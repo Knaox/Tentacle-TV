@@ -14,8 +14,8 @@ use std::ops::Range;
 use gpui::{App, Bounds, IntoElement, Pixels, Styled, Window, canvas};
 use tentacle_gpui_kit::page;
 
-/// La hauteur d'une rangée (`track_row` : `h(56)`, `flex_none`).
-pub const ROW_HEIGHT: f32 = 56.0;
+/// La hauteur d'une rangée (`track_row` : `h(52)`, `flex_none`).
+pub const ROW_HEIGHT: f32 = 52.0;
 /// En dessous, la liste se construit entière (un album, un mix : rien à gagner, et les sections de disque).
 pub const WINDOW_FROM: usize = 80;
 /// Les rangées gardées hors de l'écran, de chaque côté (un écran).

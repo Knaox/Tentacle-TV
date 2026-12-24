@@ -21,58 +21,48 @@ pub mod list_arrange;
 mod list_sort;
 pub mod list_toolbar;
 pub mod list_window;
+pub mod mix_card;
 pub mod mix_play;
 pub mod mood_card;
 pub mod quick_add;
 pub mod row_drag;
 pub mod row_drag_plan;
+pub mod scene;
 pub mod select_cell;
 pub mod selection;
 pub mod shelf_heart;
+pub mod sound_wave;
 pub mod suggested_mark;
 pub mod track_drag;
 pub mod track_list;
 pub mod track_menu;
 pub mod track_row;
-pub mod wave;
 
-use gpui::{Div, div, prelude::*, px, relative};
-use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, FONT_TEXT, WEIGHT_650, WEIGHT_SEMIBOLD};
+use gpui::{Div, prelude::*, px};
+use tentacle_gpui_kit::components::{Title, TitleSize, cap, title};
+use tentacle_gpui_kit::theme;
 
-/// `.oc-eyebrow` : petit, espacé (0,06em, non rendu), en capitales, NEUTRE.
+/// Un petit intertitre, discret (`.cap`).
 pub fn eyebrow(text: impl Into<String>) -> Div {
-    let p = theme::palette();
-    div()
-        .font_family(FONT_TEXT)
-        .text_size(px(12.0))
-        .font_weight(WEIGHT_SEMIBOLD)
-        .line_height(relative(1.2))
-        .text_color(p.text_tertiary)
-        .child(text.into().to_uppercase())
+    cap(text.into())
 }
 
-/// `.oc-heading text-xl` : un titre de section (police de titre, 650).
+/// Le titre d'une rangée (`.d3`).
 pub fn heading(text: impl Into<String>) -> Div {
     let p = theme::palette();
-    div()
-        .font_family(FONT_DISPLAY)
-        .font_weight(WEIGHT_650)
-        .text_size(px(20.0))
-        .line_height(px(28.0))
+    let size = px(27.0);
+    gpui::div()
+        .font_family(theme::title_family(size))
+        .font_weight(theme::WEIGHT_BOLD)
+        .text_size(size)
+        .line_height(px(29.0))
         .text_color(p.text_primary)
-        .child(text.into())
+        .child(theme::title_text(text.into()))
 }
 
-/// `.oc-display` : le grand titre d'une vue (police de titre, 760, interligne 1).
-pub fn display(text: impl Into<String>, size: f32) -> Div {
-    let p = theme::palette();
-    div()
-        .font_family(FONT_DISPLAY)
-        .font_weight(gpui::FontWeight(760.0))
-        .text_size(px(size))
-        .line_height(relative(1.0))
-        .text_color(p.text_primary)
-        .child(text.into())
+/// Le grand titre d'une page (`.d1`).
+pub fn display(text: impl Into<String>, width: gpui::Pixels) -> Title {
+    title(text.into(), TitleSize::D1).max_width(width).lines(2)
 }
 
 /// « 12 titres · 47 min » (`useCountAndDuration`).
@@ -87,5 +77,5 @@ pub fn count_and_duration(count: usize, duration_ms: Option<f64>) -> String {
             tentacle_gpui_kit::t!("music:count.minutes", minutes = minutes)
         });
     }
-    parts.join(" · ")
+    parts.join(", ")
 }

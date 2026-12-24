@@ -108,7 +108,8 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
         if state.since.is_some_and(|since| since.elapsed() >= live::PASSAGE) {
             state.since = None;
         }
-        let slid = state.scrolled != scrolled && (state.to.is_some() || state.since.is_some());
+        let under = state.to.is_some() || state.since.is_some() || page::foot().is_some();
+        let slid = state.scrolled != scrolled && under;
         state.scrolled = scrolled;
         (state.since.is_some(), slid)
     });
@@ -119,12 +120,19 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
             cx.refresh_windows();
         });
     }
-    slid
+    page::take_foot_moved() || slid
 }
 
 /// La couleur derrière une plaque au point (`x`, `y`) de la fenêtre, en parts.
-fn behind(picture: Option<&Picture>, scrolled: f32, x: f32, y: f32, cx: &App) -> Rgba {
+fn behind(picture: Option<&Picture>, scrolled: f32, (x, y): (f32, f32), height: f32, cx: &App) -> Rgba {
     let page = ambient::color_behind(x, y, cx);
+    // Une scène sans image (`page::claim_dark_band`) : l'aplat sombre jusqu'à son pied, puis la page.
+    if picture.is_none()
+        && theme::mode() == ThemeMode::Light
+        && page::foot().is_some_and(|foot| (y + scrolled) * height < foot)
+    {
+        return theme::dark_page_ground();
+    }
     match picture {
         Some(picture) => {
             // La scène couvre les lumières du fond : elle s'enfonce dans l'aplat seul.
@@ -211,7 +219,7 @@ impl Plate {
                 let x = f32::from(bounds.left()) + width * dx;
                 let y = f32::from(bounds.top()) + height * dy;
                 let (x, y) = (x / f32::from(whole.width), y / f32::from(whole.height));
-                behind(picture.as_ref(), scrolled, x, y, cx)
+                behind(picture.as_ref(), scrolled, (x, y), f32::from(whole.height), cx)
             })
             .collect();
         (field::plate(self.tint, self.ink, &points, readable), axis)

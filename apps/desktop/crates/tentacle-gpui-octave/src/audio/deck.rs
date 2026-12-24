@@ -59,15 +59,6 @@ impl Deck {
         }
     }
 
-    /// Le niveau RMS du son de cette platine (dBFS), si elle JOUE (`audio/level.rs`).
-    pub fn level(&self) -> Option<f64> {
-        if self.status() != "playing" {
-            return None;
-        }
-        let raw = self.core.as_ref()?.get(&super::level::property());
-        super::level::parse(raw.as_deref())
-    }
-
     /// Le volume de CETTE platine (0 à 1) : mpv le compte de 0 à 100.
     pub fn set_volume(&self, volume: f64) {
         self.set("volume", &format!("{:.1}", volume.clamp(0.0, 1.0) * 100.0));

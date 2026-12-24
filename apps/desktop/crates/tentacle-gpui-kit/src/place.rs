@@ -45,6 +45,8 @@ thread_local! {
     static PLACE: Cell<Place> = const { Cell::new(Place { left: px(0.0), top: px(0.0), right: px(8.0) }) };
     static BLEEDS: Cell<bool> = const { Cell::new(false) };
     static DARK: Cell<bool> = const { Cell::new(false) };
+    static FOOT: Cell<Option<f32>> = const { Cell::new(None) };
+    static FOOT_MOVED: Cell<bool> = const { Cell::new(false) };
     static SILENT: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -111,6 +113,36 @@ pub(crate) fn dark_scene() -> bool {
     DARK.get()
 }
 
+/// Ma boîte passe sous la colonne SANS image dessous : en clair, une scène sombre l'habite jusqu'à une
+/// hauteur que je dis à chaque mise en page (`scene_foot`), et le reste est la page. Pour une page dont la
+/// scène est un aplat (Octave). Dit `claim_dark_scene`.
+pub fn claim_dark_band(cx: &mut App) {
+    claim_dark_scene(cx);
+    FOOT.set(Some(0.0));
+}
+
+/// Le pied de ma scène, en points depuis le haut de la page (défilement compris) ; 0 : aucune. À dire à la
+/// mise en page : ce qui est posé dessus (la colonne, le retour) se repeint s'il a bougé.
+pub fn scene_foot(foot: Pixels, window: &mut Window) {
+    let foot = f32::from(foot).max(0.0);
+    let Some(before) = FOOT.get().filter(|_| speaks()) else {
+        return;
+    };
+    if (before - foot).abs() > 0.5 {
+        FOOT.set(Some(foot));
+        FOOT_MOVED.set(true);
+        window.on_next_frame(|window, _| window.refresh());
+    }
+}
+
+pub(crate) fn foot() -> Option<f32> {
+    FOOT.get()
+}
+
+pub(crate) fn take_foot_moved() -> bool {
+    FOOT_MOVED.take()
+}
+
 /// Ce que le CONTENU d'une page qui passe sous la colonne laisse à gauche ; 0 pour les autres.
 pub fn bleed() -> Pixels {
     if BLEEDS.get() { place().left } else { px(0.0) }
@@ -139,6 +171,7 @@ pub fn bleeds() -> bool {
 /// La coquille : une page va naître, elle redira ce qu'elle veut. Rend ce que voulait la précédente.
 pub fn reset_bleed() -> bool {
     DARK.set(false);
+    FOOT.set(None);
     BLEEDS.replace(false)
 }
 

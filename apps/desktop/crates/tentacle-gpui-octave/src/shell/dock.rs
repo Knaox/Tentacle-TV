@@ -1,49 +1,93 @@
-//! La barre de lecture, le « dock » — `shell/PlayerBar.tsx` : une capsule de verre sombre qui
-//! FLOTTE au-dessus des pages (la page défile dessous), TOUJOURS sombre (la nuit d'Octave). Le
-//! titre en cours à gauche, transport et progression au centre, l'arrêt, la file et le volume à
-//! droite. Une vue À ELLE : seule elle se redessine pendant la lecture (la progression glisse).
-
+//! LA BARRE DE LECTURE (`.dock`) : une plaque du verre de la colonne qui flotte au bas de la page, à ses
+//! couleurs. Le titre en cours à gauche, le transport, la vague du titre et ses heures, puis la file et le
+//! volume. Une vue À ELLE : seule elle se redessine pendant la lecture, une fois par seconde.
 use std::time::Duration;
 
 use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
+use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::icons::Icon;
-use tentacle_gpui_kit::t;
+use tentacle_gpui_kit::paint::frost::Grade;
+use tentacle_gpui_kit::{bench, page, t};
 
-use super::dock_fit::dock_fit;
+use super::dock_fit::{DockFit, dock_fit};
 use super::format_badge::format_badge;
 use super::now_playing::now_playing;
-use super::range::{Fill, range, seek_row};
+use super::range::{duration_label, range};
 use super::transport::{round_button, transport};
+use crate::components::sound_wave::seek_wave;
 use crate::player::actions;
 use crate::player::runtime::{self, OctavePlayer};
+use crate::player::state::Snapshot;
 use crate::theme as oc;
 
-/// Entre deux nouvelles du moteur, la progression avance à ce pas (la barre glisse, l'heure suit).
-const TICK: Duration = Duration::from_millis(250);
+/// L'heure avance d'une seconde à la fois : une image par seconde, pas une de plus.
+pub const TICK: Duration = Duration::from_secs(1);
+
+/// Ce que la barre montre, hors de l'heure qui passe : les nouvelles du moteur qui n'y changent rien ne la
+/// redessinent pas.
+#[derive(Clone, PartialEq)]
+struct Shown {
+    snapshot: Snapshot,
+    shuffle: bool,
+    repeat: String,
+    queue_open: bool,
+    running: bool,
+}
+
+impl Shown {
+    fn of(player: &OctavePlayer) -> Self {
+        Self {
+            snapshot: player.snapshot.clone(),
+            shuffle: player.queue.shuffle,
+            repeat: player.queue.repeat.clone(),
+            queue_open: player.queue_open,
+            running: player.running(),
+        }
+    }
+}
 
 pub struct Dock {
     player: Entity<OctavePlayer>,
+    shown: Shown,
+    /// L'endroit du titre au dernier dessin : un saut se voit tout de suite.
+    at: f64,
     ticking: bool,
-    _player: Subscription,
+    _watching: Vec<Subscription>,
 }
 
 impl Dock {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let player = runtime::get(cx);
-        let watch = cx.observe(&player, |dock, _, cx| {
-            dock.keep_ticking(cx);
-            cx.notify();
-        });
+        let watching = vec![
+            cx.observe(&player, |dock, player, cx| {
+                dock.keep_ticking(cx);
+                let (now, at) = {
+                    let player = player.read(cx);
+                    (Shown::of(player), player.position_ms())
+                };
+                if now != dock.shown || (at - dock.at).abs() > 1500.0 {
+                    dock.shown = now;
+                    cx.notify();
+                }
+            }),
+            // Une pochette arrivée, un cœur, un menu, un survol.
+            crate::data::art::observe(cx),
+            crate::data::likes::observe(cx),
+            crate::components::track_menu::observe(cx),
+            crate::components::fade::observe(cx),
+        ];
+        let shown = Shown::of(player.read(cx));
         let mut dock = Self {
             player,
+            shown,
+            at: 0.0,
             ticking: false,
-            _player: watch,
+            _watching: watching,
         };
         dock.keep_ticking(cx);
         dock
     }
 
-    /// Tant que la lecture court, la vue se redessine au pas `TICK` (et rien au repos).
     fn keep_ticking(&mut self, cx: &mut Context<Self>) {
         if self.ticking || !self.player.read(cx).running() {
             return;
@@ -52,14 +96,13 @@ impl Dock {
         cx.spawn(async move |dock, cx| {
             loop {
                 cx.background_executor().timer(TICK).await;
-                let running = dock
-                    .update(cx, |dock, cx| {
-                        cx.notify();
-                        dock.player.read(cx).running()
-                    })
-                    .unwrap_or(false);
-                if !running {
-                    let _ = dock.update(cx, |dock, _| dock.ticking = false);
+                let going = dock.update(cx, |dock, cx| {
+                    let running = dock.player.read(cx).running();
+                    dock.ticking = running;
+                    cx.notify();
+                    running
+                });
+                if !going.unwrap_or(false) {
                     break;
                 }
             }
@@ -68,169 +111,164 @@ impl Dock {
     }
 }
 
-impl Render for Dock {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // `.octave-night` : tout ce que le dock pose lit les jetons de la nuit (`oc::here`).
-        oc::in_night(|| self.build(window, cx))
-    }
+/// Le bouton de la file d'attente ; allumé quand elle est ouverte.
+pub fn queue_button(player: &Entity<OctavePlayer>, cx: &gpui::App) -> impl IntoElement + use<> {
+    let open = player.read(cx).queue_open;
+    let player = player.clone();
+    let glyph = if open { Icon::PlaylistFill } else { Icon::Playlist };
+    round_button("octave-queue", glyph, 18.0, open, true, t!("music:player.queue")).on_click(move |_, _, cx| {
+        player.update(cx, |player, cx| {
+            player.queue_open = !player.queue_open;
+            cx.notify();
+        })
+    })
+}
+
+/// Le muet, et la glissière du volume si elle tient.
+pub fn volume(id: &'static str, snapshot: &Snapshot, slider: Option<f32>) -> impl IntoElement + use<> {
+    let shown = if snapshot.muted { 0.0 } else { snapshot.volume };
+    let speaker = if shown == 0.0 {
+        Icon::SpeakerX
+    } else if shown < 0.5 {
+        Icon::SpeakerLow
+    } else {
+        Icon::SpeakerHigh
+    };
+    let hint = t!(if snapshot.muted {
+        "music:player.unmute"
+    } else {
+        "music:player.mute"
+    });
+    div()
+        .flex()
+        .items_center()
+        .gap(px(2.0))
+        .child(
+            round_button(
+                gpui::SharedString::from(format!("{id}-mute")),
+                speaker,
+                18.0,
+                false,
+                true,
+                hint,
+            )
+            .on_click(|_, _, cx| actions::simple("toggleMute", cx)),
+        )
+        .children(slider.map(|width| {
+            div()
+                .w(px(width))
+                .mr(px(6.0))
+                .child(range(id, shown as f32, false, |at, _, cx| {
+                    actions::set_volume(f64::from(at), cx);
+                }))
+        }))
+}
+
+/// L'arrêt : la file se vide.
+pub fn stop_button(id: &'static str) -> impl IntoElement {
+    round_button(id, Icon::SquareFill, 14.0, false, true, t!("music:player.stop"))
+        .on_click(|_, _, cx| actions::simple("clear", cx))
+}
+
+/// L'heure ou la durée, à la même place à chaque seconde.
+pub fn clock(ms: Option<f64>, end: bool) -> gpui::Div {
+    div()
+        .flex()
+        .flex_none()
+        .min_w(px(40.0))
+        .when(!end, |clock| clock.justify_end())
+        .text_size(px(13.5))
+        .line_height(px(20.0))
+        .text_color(oc::palette().base.text_tertiary)
+        .child(duration_label(ms))
 }
 
 impl Dock {
-    fn build(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
-        let night = oc::night();
+    fn right(&self, fit: DockFit, cx: &mut Context<Self>) -> gpui::Div {
+        let snapshot = &self.shown.snapshot;
+        let has_track = snapshot.current.is_some();
+        let availability = snapshot.current.as_ref().filter(|_| fit.meta).and_then(|track| {
+            let from = &track.availability;
+            crate::components::availability_mark::availability_mark("octave-dock-availability", from, false, true, cx)
+        });
+        let quality = snapshot.format.as_ref().filter(|_| fit.meta);
+        let quality = quality.and_then(|format| format_badge(format, false, oc::palette().accent));
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(2.0))
+            .children(availability)
+            .children(quality.map(|quality| div().px_1().child(quality)))
+            .children((has_track && fit.extra).then(|| super::crossfade_chip::crossfade_chip(false, cx)))
+            .children((has_track && fit.extra).then(|| stop_button("octave-stop")))
+            .child(queue_button(&self.player, cx))
+            .child(volume("octave-volume", snapshot, fit.volume))
+    }
+}
+
+impl Render for Dock {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let player = self.player.read(cx);
-        let position = player.position_ms();
-        let duration = player.duration_ms();
-        let has_track = player.snapshot.current.is_some();
-        let (volume, muted) = (player.snapshot.volume, player.snapshot.muted);
-        let shown_volume = if muted { 0.0 } else { volume };
-        let queue_open = player.queue_open;
-        let speaker = if shown_volume == 0.0 {
-            Icon::SpeakerX
-        } else if shown_volume < 0.5 {
-            Icon::SpeakerLow
-        } else {
-            Icon::SpeakerHigh
-        };
-        // La colonne du centre : la fenêtre moins le rail et, file ouverte, son îlot (340 + 8).
-        let zone = f32::from(window.viewport_size().width)
-            - f32::from(oc::SIDEBAR_WIDTH)
-            - if queue_open {
-                f32::from(oc::QUEUE_WIDTH) + 8.0
-            } else {
-                0.0
-            };
-        let fit = dock_fit(zone);
-        let snapshot = player.snapshot.clone();
-        let left = now_playing(&snapshot, fit, cx);
-        let quality = snapshot
-            .format
-            .as_ref()
-            .filter(|_| fit.meta)
-            .and_then(|format| format_badge(format, !fit.quality_label, night.accent));
-        let middle = div()
-            .flex()
-            .flex_col()
-            .min_w_0()
-            .items_center()
-            .child(transport(self.player.read(cx), false))
-            .child(seek_row("octave-seek", position, duration));
-        let player_entity = self.player.clone();
-        let right = div()
-            .flex()
-            .min_w_0()
-            .items_center()
-            .justify_end()
-            .gap(px(6.0))
-            // D'où vient le titre : dans la bibliothèque (le ton de réussite), prêt, en attente… (`AvailabilityMark`).
-            .children(snapshot.current.as_ref().filter(|_| fit.meta).and_then(|track| {
-                crate::components::availability_mark::availability_mark(
-                    "octave-dock-availability",
-                    &track.availability,
-                    false,
-                    true,
+        self.shown = Shown::of(player);
+        let (position, duration) = (player.position_ms(), player.duration_ms());
+        self.at = position;
+        let controls = transport(player, false);
+        let width = f32::from(window.viewport_size().width - page::bleed() - oc::DOCK_SIDE * 2.0);
+        let fit = dock_fit(width);
+        let seed = self.shown.snapshot.current.as_ref().map(|track| track.key.clone());
+        let wave = fit.wave.then(|| {
+            div()
+                .flex()
+                .flex_grow(1.35)
+                .flex_basis(px(0.0))
+                .min_w_0()
+                .items_center()
+                .gap(px(10.0))
+                .child(clock(Some(position), false))
+                .child(div().flex_1().min_w_0().h(px(40.0)).child(seek_wave(
+                    "octave-seek",
+                    seed.as_deref().unwrap_or_default(),
+                    (position, duration),
+                    window,
                     cx,
-                )
-            }))
-            .children(quality)
-            .children(
-                fit.extra
-                    .then(|| super::crossfade_chip::crossfade_chip(fit.crossfade_label, cx)),
-            )
-            .children((has_track && fit.extra).then(|| {
-                round_button(
-                    "octave-stop",
-                    Icon::SquareFill,
-                    14.0,
-                    false,
-                    true,
-                    t!("music:player.stop"),
-                )
-                .on_click(|_, _, cx| actions::simple("clear", cx))
-            }))
-            .child(
-                round_button(
-                    "octave-queue",
-                    if queue_open { Icon::PlaylistFill } else { Icon::Playlist },
-                    18.0,
-                    queue_open,
-                    true,
-                    t!("music:player.queue"),
-                )
-                .on_click(move |_, _, cx| {
-                    player_entity.update(cx, |player, cx| {
-                        player.queue_open = !player.queue_open;
-                        cx.notify();
-                    })
-                }),
-            )
+                )))
+                .child(clock(duration, true))
+        });
+        // À l'étroit : un filet au pied de la barre, du titre à son bout.
+        let total = duration.unwrap_or(0.0);
+        let thread = (!fit.wave && total > 0.0).then(|| {
+            let seek = move |at: f32, _: &mut Window, cx: &mut gpui::App| actions::seek(f64::from(at) * total, cx);
+            div()
+                .absolute()
+                .left(px(22.0))
+                .right(px(22.0))
+                .bottom(px(-9.0))
+                .child(range("octave-seek", (position / total) as f32, false, seek))
+        });
+        let snapshot = self.shown.snapshot.clone();
+        glass::surface("octave.dock", GlassSpec::bar().radius(24.0))
+            .id("octave-dock")
+            // Elle ARRÊTE le pointeur : un clic sur la vague ne lit pas aussi la rangée qui passe dessous.
+            .occlude()
+            .size_full()
+            .children(bench::probe("octave-dock"))
+            .plate(oc::RADIUS_DOCK, Grade::Light)
+            .shadow(oc::shadow_float())
+            .text_color(oc::palette().base.text_primary)
             .child(
                 div()
+                    .size_full()
                     .flex()
                     .items_center()
-                    .gap_1()
-                    .child(
-                        round_button(
-                            "octave-mute",
-                            speaker,
-                            18.0,
-                            false,
-                            true,
-                            t!(if muted {
-                                "music:player.unmute"
-                            } else {
-                                "music:player.mute"
-                            }),
-                        )
-                        .on_click(|_, _, cx| actions::simple("toggleMute", cx)),
-                    )
-                    .children(fit.volume.map(|width| {
-                        div().w(px(width)).child(range(
-                            "octave-volume",
-                            Fill::Volume,
-                            shown_volume as f32,
-                            false,
-                            |at, _, cx| actions::set_volume(f64::from(at), cx),
-                        ))
-                    })),
-            );
-        // La zone ne prend pas les clics : la page reste cliquable autour du dock.
-        div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .bottom_0()
-            .px(oc::DOCK_INSET)
-            .pb(oc::DOCK_INSET)
-            .flex()
-            .justify_center()
-            .child(
-                // Le verre de la maquette, ton sombre forcé (`PlayerBar` : `material: "pane"`, `tone: "dark"`) ;
-                // verre coupé, l'habit d'avant : l'encre de nuit, son ombre.
-                tentacle_gpui_kit::glass::surface("octave.dock", tentacle_gpui_kit::glass::GlassSpec::bar().dark())
-                    // Le dock ARRÊTE le pointeur : un clic sur la barre de progression ne lit pas aussi la rangée de la
-                    // page qui passe dessous (le dock flotte au-dessus d'elle).
-                    .occlude()
-                    .flex()
-                    .items_center()
-                    .gap_4()
-                    .px_3()
-                    .w_full()
-                    .max_w(oc::DOCK_MAX)
-                    .h(oc::DOCK_HEIGHT)
-                    .rounded(oc::RADIUS_DOCK)
-                    .bg(night.dock_bg)
-                    .shadow(oc::dock_shadow())
-                    // Trois colonnes égales ; à l'étroit, `auto · 1fr · 84px` (puis `36px`).
-                    .child(match fit.aside_fixed {
-                        Some(_) => div().flex_none().min_w_0().child(left),
-                        None => div().flex_1().min_w_0().child(left),
-                    })
-                    .child(div().flex_1().min_w_0().child(middle))
-                    .child(match fit.aside_fixed {
-                        Some(width) => div().w(px(width)).flex_none().min_w_0().child(right),
-                        None => div().flex_1().min_w_0().child(right),
-                    }),
+                    .gap(px(if fit.wave { 20.0 } else { 12.0 }))
+                    .pl(px(11.0))
+                    .pr(px(14.0))
+                    .child(div().flex_1().min_w_0().child(now_playing(&snapshot, fit, cx)))
+                    .child(div().flex_none().child(controls))
+                    .children(wave)
+                    .child(self.right(fit, cx)),
             )
+            .children(thread)
     }
 }

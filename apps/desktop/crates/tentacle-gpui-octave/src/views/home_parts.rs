@@ -11,20 +11,30 @@ use crate::data::models::Track;
 use crate::player::{actions, runtime};
 use crate::theme as oc;
 
-/// Une étagère : son titre (et son action), puis son contenu (`flex-col gap-3`).
+/// Une étagère (`.sec`) : son titre (et son action), puis son contenu.
 pub fn shelf(title: String, action: Option<AnyElement>, content: AnyElement) -> AnyElement {
+    shelf_said(title, None, action, content)
+}
+
+/// La même, avec une phrase à côté du titre.
+pub fn shelf_said(
+    title: String,
+    said: Option<AnyElement>,
+    action: Option<AnyElement>,
+    content: AnyElement,
+) -> AnyElement {
     div()
         .flex()
         .flex_col()
-        .gap_3()
+        .gap(px(18.0))
         .child(
             div()
                 .flex()
-                .items_end()
-                .justify_between()
-                .gap_4()
-                .px_2()
+                .items_baseline()
+                .gap(px(14.0))
                 .child(heading(title))
+                .children(said)
+                .child(div().flex_1())
                 .children(action),
         )
         .child(content)
@@ -33,7 +43,7 @@ pub fn shelf(title: String, action: Option<AnyElement>, content: AnyElement) -> 
 
 /// `TILE_MIN_PX`, `TILE_GAP_PX`, `MAX_COLUMNS`, `ROWS` de `QuickPicks.tsx`.
 const TILE_MIN: f32 = 240.0;
-const TILE_GAP: f32 = 8.0;
+const TILE_GAP: f32 = 12.0;
 
 /// Le nombre de tuiles montrées (`quickPickCount`) : des rangées pleines, deux au plus.
 fn quick_pick_count(available: usize, columns: usize) -> usize {
@@ -52,7 +62,7 @@ fn quick_pick_count(available: usize, columns: usize) -> usize {
 pub fn quick_picks(tracks: &[Track], width: f32, window: &mut gpui::Window, cx: &mut App) -> Div {
     let oc = oc::palette();
     let p = oc.base;
-    let inner = (width - 16.0).max(0.0);
+    let inner = width.max(0.0);
     let columns = (((inner + TILE_GAP) / (TILE_MIN + TILE_GAP)).floor() as usize).clamp(1, 3);
     let count = quick_pick_count(tracks.len(), columns);
     let tile_width = (inner - TILE_GAP * (columns as f32 - 1.0)) / columns as f32;
@@ -85,7 +95,7 @@ pub fn quick_picks(tracks: &[Track], width: f32, window: &mut gpui::Window, cx: 
             .p_1()
             .pr_2()
             .cursor_pointer()
-            .bg(fade::over(oc.hover, reveal))
+            .bg(fade::mix(oc.hover, oc.selected, reveal))
             .child(
                 div().rounded(oc::RADIUS_ART_SM).shadow(oc::shadow_art()).child(
                     Artwork::new(
@@ -126,7 +136,7 @@ pub fn quick_picks(tracks: &[Track], width: f32, window: &mut gpui::Window, cx: 
                     ),
             )
             .child(if is_current && playing {
-                icon(Icon::Waves, px(16.0), oc.accent).into_any_element()
+                icon(Icon::WaveformBold, px(16.0), oc.accent).into_any_element()
             } else {
                 div()
                     .flex()
@@ -155,7 +165,7 @@ pub fn quick_picks(tracks: &[Track], width: f32, window: &mut gpui::Window, cx: 
     while tiles.peek().is_some() {
         rows.push(div().flex().gap(px(TILE_GAP)).children(tiles.by_ref().take(columns)));
     }
-    div().flex().flex_col().gap(px(TILE_GAP)).px_2().children(rows)
+    div().flex().flex_col().gap(px(TILE_GAP)).children(rows)
 }
 
 /// Le mot d'accueil : la phrase choisie par le moteur (`octave.page` › `greeting`), redite pendant

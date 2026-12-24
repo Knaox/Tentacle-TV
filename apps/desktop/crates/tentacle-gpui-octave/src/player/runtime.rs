@@ -28,8 +28,8 @@ pub struct OctavePlayer {
     pub queue: QueueShown,
     /// La file d'attente ouverte (îlot de droite).
     pub queue_open: bool,
-    /// Le lecteur « En cours » ouvert (par-dessus tout).
-    pub sheet_open: bool,
+    /// Change quand la file change (la comparer entière coûterait à chaque nouvelle).
+    pub queue_epoch: u64,
     /// Le moteur audio a démarré (sinon Octave le dit et ne joue rien).
     #[allow(dead_code)] // lu par le lecteur « en cours » (pas encore porté).
     pub available: bool,
@@ -102,13 +102,13 @@ impl OctavePlayer {
             position_at: Instant::now(),
             queue: QueueShown::default(),
             queue_open: false,
-            sheet_open: false,
+            queue_epoch: 0,
             available: port.is_some(),
             port,
             news: tx,
             _events: engine::on_event(cx, |player, event, cx| player.on_engine_event(event, cx)),
-            // Échap ferme ce qui flotte dans Octave : le menu d'un titre, puis la feuille « En cours ».
-            _keys: cx.observe_keystrokes(|player, event, _, cx| {
+            // Échap ferme ce qui flotte dans Octave : le menu d'un titre, une bulle, une sélection.
+            _keys: cx.observe_keystrokes(|_, event, _, cx| {
                 // En sélection, Cmd/Ctrl-A choisit toute la liste (`useListSelection`).
                 let keystroke = &event.keystroke;
                 if keystroke.key == "a" && (keystroke.modifiers.platform || keystroke.modifiers.control) {
@@ -125,11 +125,8 @@ impl OctavePlayer {
                     || crate::shell::crossfade_chip::close_any(cx)
                     || crate::components::selection::close_any(cx)
                 {
-                    return;
-                }
-                if player.sheet_open {
-                    player.sheet_open = false;
-                    cx.notify();
+                    // Ce qui flottait s'est fermé : la même frappe ne ramène pas aussi en arrière.
+                    tentacle_gpui_kit::comeback::escape_spent();
                 }
             }),
             _route: route::observe(cx, |player, cx| {
@@ -175,6 +172,7 @@ impl OctavePlayer {
             if let Ok(live) = door::live_queue(&client).await {
                 let _ = this.update(cx, |player, cx| {
                     player.queue = QueueShown::read(&live);
+                    player.queue_epoch += 1;
                     cx.notify();
                 });
             }
@@ -228,6 +226,7 @@ impl OctavePlayer {
             if let Ok(live) = door::live_queue(&client).await {
                 let _ = this.update(cx, |player, cx| {
                     player.queue = QueueShown::read(&live);
+                    player.queue_epoch += 1;
                     cx.notify();
                 });
             }
@@ -246,11 +245,6 @@ impl OctavePlayer {
             self.position_at = Instant::now();
         }
         cx.notify();
-    }
-
-    /// Le niveau RMS du son qui joue (dBFS), si le moteur audio le mesure — pour la houle (`energy.rs`).
-    pub fn level(&self) -> Option<f64> {
-        self.port.as_ref()?.level()
     }
 
     /// La position À CET INSTANT (glissée depuis la dernière nouvelle si la lecture court).

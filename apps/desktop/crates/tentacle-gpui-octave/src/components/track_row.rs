@@ -5,7 +5,7 @@
 
 use gpui::{AnyElement, App, Div, SharedString, Stateful, Window, div, prelude::*, px};
 use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::theme::WEIGHT_MEDIUM;
+use tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD;
 use tentacle_gpui_kit::{components, t};
 
 use crate::components::artwork::Artwork;
@@ -23,16 +23,44 @@ pub struct RowShape {
     pub album: bool,
 }
 
-/// La largeur de la colonne Album rapportée à celle du titre (`minmax(0,1.4fr) minmax(0,1fr)`).
-pub const TITLE_FLEX: f32 = 1.4;
+/// La place des colonnes d'une rangée, d'après la largeur de la page (`.trk` : 34 · le titre · 170 · 60 · 30).
+#[derive(Clone, Copy)]
+pub struct Columns {
+    /// Les artistes ont leur colonne ; sinon ils se lisent sous le titre.
+    pub credit: bool,
+    pub album: bool,
+}
 
-/// La case du numéro (32 px) : numéro, ou Lecture au survol ; le titre en cours, son état.
+/// La largeur de la colonne des artistes, de celle de l'album.
+pub const CREDIT: f32 = 190.0;
+pub const ALBUM: f32 = 200.0;
+
+pub fn columns(shape: RowShape, window: &Window) -> Columns {
+    let width = f32::from(tentacle_gpui_kit::page::width(window));
+    Columns {
+        credit: width >= 720.0,
+        album: shape.album && width >= 980.0,
+    }
+}
+
+/// Une rangée, et l'en-tête de sa liste : du même pas, ils se lisent sur les mêmes colonnes. Elle déborde de la
+/// marge de la page : ses numéros s'alignent sur les titres, son fond et sa case de sélection vivent autour.
+pub fn frame(row: Stateful<Div>) -> Stateful<Div> {
+    row.flex()
+        .items_center()
+        .gap(px(12.0))
+        .ml(px(-26.0))
+        .mr(px(-12.0))
+        .pl(px(2.0))
+        .pr(px(8.0))
+}
+
+/// La case du numéro (34 px) : numéro, ou Lecture au survol ; le titre en cours, son état.
 fn number_cell(reveal: f32, number: usize, current: bool, playing: bool) -> Div {
     let oc = oc::palette();
     let p = oc.base;
     let resting = if current {
-        // La houle du titre en cours (`OceanSwell`) : son glyphe, à la teinte franche.
-        icon(Icon::Waves, px(16.0), oc.accent).into_any_element()
+        icon(Icon::WaveformBold, px(17.0), oc.accent).into_any_element()
     } else {
         div().child(number.to_string()).into_any_element()
     };
@@ -44,11 +72,12 @@ fn number_cell(reveal: f32, number: usize, current: bool, playing: bool) -> Div 
     div()
         .relative()
         .flex()
-        .size_8()
+        .w(px(28.0))
+        .h_8()
+        .ml(px(-12.0))
         .flex_none()
         .items_center()
-        .justify_center()
-        .text_sm()
+        .text_size(px(15.0))
         .text_color(p.text_tertiary)
         .child(div().opacity(1.0 - reveal).child(resting))
         .child(
@@ -57,27 +86,22 @@ fn number_cell(reveal: f32, number: usize, current: bool, playing: bool) -> Div 
                 .inset_0()
                 .flex()
                 .items_center()
-                .justify_center()
                 .opacity(reveal)
                 .child(icon(hover_glyph, px(16.0), p.text_primary)),
         )
 }
 
-/// La durée d'un titre, ou sa place (`oc-meta w-12 text-right text-[13px]`).
+/// La durée d'un titre, ou sa place.
 fn duration_cell(track: &Track) -> Div {
-    let p = oc::palette().base;
-    let label = track
-        .duration_ms
-        .map(|ms| crate::shell::duration_label(Some(ms)))
-        .unwrap_or_default();
+    let label = track.duration_ms.map(|ms| crate::shell::duration_label(Some(ms)));
     div()
-        .w_12()
+        .w(px(46.0))
         .flex_none()
         .flex()
         .justify_end()
-        .text_size(px(13.0))
-        .text_color(p.text_tertiary)
-        .child(label)
+        .text_size(px(15.0))
+        .text_color(oc::palette().base.text_tertiary)
+        .child(label.unwrap_or_default())
 }
 
 /// Le cœur d'une rangée (`HeartButton quiet`) : plein à la teinte franche si aimé, sinon au survol.
@@ -158,106 +182,78 @@ pub fn track_row(
     } else {
         p.text_primary
     };
-    // Fenêtre large (`lg`) : l'album a sa colonne ; la ligne du dessous ne dit que les artistes.
+    let columns = columns(shape, window);
     let credit = track.artist_line();
-    let title_block = div()
+    let marks = super::availability_mark::row_marks(&id, track, state.mark_library, cx);
+    let explicit = track.explicit.then(|| {
+        div()
+            .flex_none()
+            .rounded(px(4.0))
+            .bg(p.fill_medium)
+            .px_1()
+            .text_size(px(10.0))
+            .line_height(px(16.0))
+            .font_weight(gpui::FontWeight::BOLD)
+            .text_color(p.text_secondary)
+            .child("E")
+    });
+    let artwork = shape.artwork.then(|| {
+        let id = SharedString::from(format!("{id}-art"));
+        let album = track.album.as_ref().map(|album| album.title.clone());
+        Artwork::new(id, track.artwork_url.as_deref(), px(38.0))
+            .label(album.unwrap_or_else(|| track.title.clone()))
+            .thumb()
+            .render(cx)
+    });
+    let name = div()
         .flex()
         .min_w_0()
         .items_center()
-        .gap_3()
-        .when(shape.artwork, |block| {
-            block.child(
-                Artwork::new(
-                    SharedString::from(format!("{id}-art")),
-                    track.artwork_url.as_deref(),
-                    px(40.0),
-                )
-                .label(
-                    track
-                        .album
-                        .as_ref()
-                        .map_or(track.title.clone(), |album| album.title.clone()),
-                )
-                .thumb()
-                .render(cx),
-            )
-        })
-        .child(
-            div()
-                .min_w_0()
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(6.0))
-                        .truncate()
-                        .text_size(px(15.0))
-                        .line_height(px(20.0))
-                        .font_weight(WEIGHT_MEDIUM)
-                        .text_color(title_color)
-                        .child(div().truncate().child(track.title.clone()))
-                        .children(track.explicit.then(|| {
-                            div()
-                                .flex_none()
-                                .rounded(px(4.0))
-                                .bg(p.fill_medium)
-                                .px_1()
-                                .text_size(px(10.0))
-                                .line_height(px(16.0))
-                                .font_weight(gpui::FontWeight::BOLD)
-                                .text_color(p.text_secondary)
-                                .child("E")
-                        })),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .min_w_0()
-                        .items_center()
-                        .gap(px(6.0))
-                        .children(super::availability_mark::row_marks(&id, track, state.mark_library, cx))
-                        .child(
-                            div()
-                                .truncate()
-                                .text_size(px(13.0))
-                                .line_height(px(20.0))
-                                .text_color(p.text_tertiary)
-                                .child(credit),
-                        ),
-                ),
-        );
-    let album_cell = shape.album.then(|| {
+        .gap(px(7.0))
+        .text_size(px(15.0))
+        .line_height(px(20.0))
+        .font_weight(WEIGHT_SEMIBOLD)
+        .text_color(title_color)
+        .child(div().min_w_0().truncate().child(track.title.clone()))
+        .children(explicit)
+        .children(marks);
+    let quiet = |text: String| {
         div()
-            .flex_1()
-            .min_w_0()
             .truncate()
-            .text_size(px(13.0))
+            .text_size(px(14.0))
+            .line_height(px(19.0))
             .text_color(p.text_tertiary)
-            .child(
-                track
-                    .album
-                    .as_ref()
-                    .map(|album| album.title.clone())
-                    .unwrap_or_default(),
-            )
+            .child(text)
+    };
+    let under = (!columns.credit).then(|| quiet(credit.clone()));
+    let title_block = div()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .items_center()
+        .gap(px(13.0))
+        .children(artwork)
+        .child(div().min_w_0().child(name).children(under));
+    let credit_cell = columns.credit.then(|| quiet(credit).w(px(CREDIT)).flex_none());
+    let album_cell = columns.album.then(|| {
+        let album = track.album.as_ref().map(|album| album.title.clone());
+        quiet(album.unwrap_or_default()).w(px(ALBUM)).flex_none()
     });
+    // La poignée au bout de la rangée : la liste reste alignée, qu'on la réordonne ou non.
     let grip = match &state.reorder {
         Some(reorder) => Some(super::row_drag::grip(reorder, &id, state.index, &track.title, reveal)),
         None => state.grip_space.then(|| div().w_5().flex_none().into_any_element()),
     };
-    let row = div()
-        .id(id.clone())
+    let row = frame(div().id(id.clone()))
         .group(id.clone())
-        .flex()
-        .h(px(56.0))
+        .h(px(super::list_window::ROW_HEIGHT))
         .flex_none()
-        .items_center()
-        .gap_3()
-        .rounded(oc::RADIUS_NAV)
-        .px_2()
+        .rounded(oc::RADIUS_ART)
         .cursor_pointer()
         .bg(if state.selected {
             oc.selected
+        } else if state.current {
+            oc.accent_soft
         } else {
             super::fade::over(oc.hover, reveal)
         })
@@ -265,17 +261,10 @@ pub fn track_row(
             let key = id.clone();
             move |hovered, _, cx| super::fade::hovered(&key, *hovered, cx)
         })
-        .children(grip)
         .child(super::select_cell::select_cell(&id, &track.title, reveal, &state))
         .child(number_cell(reveal, state.number, state.current, state.playing))
-        .child(
-            div()
-                .flex_grow(if shape.album { TITLE_FLEX } else { 1.0 })
-                .flex_basis(px(0.0))
-                .flex_shrink(1.0)
-                .min_w_0()
-                .child(title_block),
-        )
+        .child(title_block)
+        .children(credit_cell)
         .children(album_cell)
         .child(
             div()
@@ -284,6 +273,7 @@ pub fn track_row(
                 .items_center()
                 .gap_1()
                 .child(heart_cell(&id, reveal, track, cx))
+                .children(grip)
                 .child(duration_cell(track))
                 .child(super::track_menu::track_menu(
                     &id,

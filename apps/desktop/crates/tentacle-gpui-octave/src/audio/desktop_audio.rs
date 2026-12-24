@@ -249,10 +249,6 @@ impl AudioPort for DesktopAudio {
     fn absolute_sources(&self) -> bool {
         true
     }
-
-    fn level(&self) -> Option<f64> {
-        self.decks[self.cur()].borrow().level()
-    }
 }
 
 #[cfg(test)]

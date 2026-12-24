@@ -7,12 +7,13 @@ use std::time::Duration;
 use gpui::{AnyElement, Context, Entity, IntoElement, Render, SharedString, Window, canvas, div, prelude::*, px};
 use serde_json::{Value, json};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
-use tentacle_gpui_kit::{components, t};
+use tentacle_gpui_kit::{components, engine, t};
 
 use super::home_parts::shelf;
 use crate::components::cards::{CardItem, card_grid};
-use crate::components::collection_header::{Header, back_row, collection_header};
+use crate::components::collection_header::{Header, collection_header};
 use crate::components::hover::HoverTrack;
+use crate::components::scene::{on_stage, plain};
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
 use crate::data::{door, models::Artist, music};
@@ -75,6 +76,14 @@ async fn load(client: tentacle_client::Client, id: String) -> Result<Loaded, Ref
     Ok(Loaded { artist, groups })
 }
 
+/// On vise cette page : ce qu'elle demandera part tout de suite, sous la même clé.
+pub(super) fn prepare(id: &str, cx: &mut gpui::App) {
+    let wanted = id.to_owned();
+    engine::prefetch(cx, QueryKey::new("octave.artist", &wanted), FRESH, move |client| {
+        load(client, wanted)
+    });
+}
+
 impl ArtistView {
     /// « Réessayer » : redemande, en gardant l'échec affiché jusqu'à la réponse (`refetch`).
     fn retry(&mut self, cx: &mut Context<Self>) {
@@ -109,17 +118,15 @@ impl Render for ArtistView {
             Loadable::Ready(loaded) => loaded.clone(),
             Loadable::Loading => {
                 return div()
-                    .child(back_row())
-                    .child(components::loading_state())
+                    .child(plain().child(components::loading_state()))
                     .into_any_element();
             }
             Loadable::Failed(_) => {
                 return div()
-                    .child(back_row())
-                    .child(crate::components::empty::error(
+                    .child(plain().child(crate::components::empty::error(
                         t!("music:artist.notFound"),
                         cx.listener(|view, _, _, cx| view.retry(cx)),
-                    ))
+                    )))
                     .into_any_element();
             }
         };
@@ -133,14 +140,16 @@ impl Render for ArtistView {
         let (play_top, shuffle_top) = (top.clone(), top.clone());
         let (play_context, shuffle_context) = (context.clone(), context.clone());
         let releases = artist.albums.len();
-        let extra = crate::components::shelf_heart::shelf_heart("artists", artist.jellyfin_id.as_deref(), cx);
+        let extra =
+            on_stage(|| crate::components::shelf_heart::shelf_heart("artists", artist.jellyfin_id.as_deref(), cx));
         let header = collection_header(
             Header {
                 id: SharedString::from(format!("octave-artist-{}", self.id)),
                 kicker: t!("music:artist.kicker"),
                 title: artist.name.clone(),
+                // Sans photo : les couleurs de sa première parution.
                 artwork_url: artist.image_url.clone(),
-                round: true,
+                artist: true,
                 meta: (releases > 0).then(|| {
                     div()
                         .child(t!("music:views.releases", count = releases))
@@ -148,13 +157,13 @@ impl Render for ArtistView {
                 }),
                 can_play: !top.is_empty(),
                 emblem: None,
-                sub: true,
                 mosaic: Vec::new(),
                 description: None,
                 extra,
             },
             move |cx| actions::play_list(&play_top, 0, Some(play_context.clone()), cx),
             move |cx| actions::play_shuffled(&shuffle_top, shuffle_context.clone(), cx),
+            window,
             cx,
         );
         let mut sections: Vec<AnyElement> = Vec::new();
@@ -226,7 +235,6 @@ impl Render for ArtistView {
         let measure = me.downgrade();
         div()
             .pb_10()
-            .child(back_row())
             .child(header)
             .child(
                 div()

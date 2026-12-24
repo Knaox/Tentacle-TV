@@ -1,30 +1,30 @@
-//! « Reprendre » en tête de l'accueil — `home/ResumeCard.tsx` : le titre gardé par le lecteur, là où on
-//! s'était arrêté. La carte n'apparaît qu'à l'ARRIVÉE (`resumeShown` : un titre gardé, en pause, dans les
-//! 1,5 s qui suivent l'arrivée — `RESUME_WINDOW_MS`) puis RESTE tant qu'il y a un titre — lecture, pause :
-//! elle ne surgit jamais sous les yeux. Pochette de 80, « REPRENDRE », titre, artistes, la jauge au
-//! dégradé, et Lecture/Pause (48, `octave-brand-fill`). Une vue à elle : la jauge suit la lecture.
+//! LE HÉROS de l'accueil : le titre en cours, ou celui qu'on avait laissé — sa pochette en grand, son nom, sa
+//! vague, « Reprendre ». Un clic ailleurs que sur le bouton ouvre l'écoute.
+//!
+//! Une vue à elle, qui ne se redessine que si un bâtonnet de la vague s'allume (toutes les deux ou trois
+//! secondes) : la barre de lecture dit déjà l'heure, seconde par seconde.
+use std::time::Duration;
 
-use std::time::{Duration, Instant};
-
-use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px, relative};
-use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{components, t};
+use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::icons::Icon;
+use tentacle_gpui_kit::{bench, page, route, t, theme};
 
 use crate::components::artwork::Artwork;
-use crate::components::eyebrow;
+use crate::components::sound_wave::{lit, wave};
+use crate::paths;
 use crate::player::actions;
 use crate::player::runtime::{self, OctavePlayer};
 use crate::theme as oc;
 
-const RESUME_WINDOW: Duration = Duration::from_millis(1500);
-const TICK: Duration = Duration::from_millis(250);
+const TICK: Duration = Duration::from_secs(1);
 
 pub struct ResumeCard {
     player: Entity<OctavePlayer>,
-    arrived: Instant,
-    shown: bool,
     ticking: bool,
+    /// La largeur de la vague au dernier rendu, et ce qui s'y voyait : bâtonnets allumés, titre, joue-t-il.
+    width: f32,
+    shown: (usize, Option<String>, bool),
     _player: Subscription,
 }
 
@@ -33,34 +33,47 @@ impl ResumeCard {
         let player = runtime::get(cx);
         let watch = cx.observe(&player, |card, _, cx| {
             card.keep_ticking(cx);
-            cx.notify();
+            card.settle(cx);
         });
-        Self {
+        let mut card = Self {
             player,
-            arrived: Instant::now(),
-            shown: false,
             ticking: false,
+            width: 0.0,
+            shown: (0, None, false),
             _player: watch,
+        };
+        card.keep_ticking(cx);
+        card
+    }
+
+    fn now(&self, cx: &gpui::App) -> (usize, Option<String>, bool) {
+        let player = self.player.read(cx);
+        let key = player.snapshot.current.as_ref().map(|track| track.key.clone());
+        (lit(self.width, false, ratio(player)), key, player.snapshot.wants_play)
+    }
+
+    fn settle(&mut self, cx: &mut Context<Self>) {
+        let now = self.now(cx);
+        if now != self.shown {
+            self.shown = now;
+            cx.notify();
         }
     }
 
-    /// La jauge avance au pas de la lecture, tant que la carte est là et que ça joue.
     fn keep_ticking(&mut self, cx: &mut Context<Self>) {
-        if self.ticking || !self.shown || !self.player.read(cx).running() {
+        if self.ticking || !self.player.read(cx).running() {
             return;
         }
         self.ticking = true;
         cx.spawn(async move |card, cx| {
             loop {
                 cx.background_executor().timer(TICK).await;
-                let going = card
-                    .update(cx, |card, cx| {
-                        cx.notify();
-                        card.player.read(cx).running()
-                    })
-                    .unwrap_or(false);
-                if !going {
-                    let _ = card.update(cx, |card, _| card.ticking = false);
+                let going = card.update(cx, |card, cx| {
+                    card.settle(cx);
+                    card.ticking = card.player.read(cx).running();
+                    card.ticking
+                });
+                if !going.unwrap_or(false) {
                     break;
                 }
             }
@@ -69,122 +82,117 @@ impl ResumeCard {
     }
 }
 
-impl ResumeCard {
-    /// `resumeShown` : posée à l'arrivée (un titre gardé, en pause, dans la fenêtre), puis gardée tant
-    /// qu'il y a un titre.
-    pub fn decide(&mut self, cx: &gpui::App) -> bool {
-        let snapshot = &self.player.read(cx).snapshot;
-        self.shown = snapshot.current.is_some()
-            && (self.shown || (!snapshot.wants_play && self.arrived.elapsed() < RESUME_WINDOW));
-        self.shown
+fn ratio(player: &OctavePlayer) -> f32 {
+    match player.duration_ms() {
+        Some(duration) if duration > 0.0 => (player.position_ms() / duration).clamp(0.0, 1.0) as f32,
+        _ => 0.0,
     }
 }
 
 impl Render for ResumeCard {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if !self.decide(cx) {
-            return div().into_any_element();
-        }
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let player = self.player.read(cx);
         let Some(track) = player.snapshot.current.clone() else {
             return div().into_any_element();
         };
         let playing = player.snapshot.wants_play;
-        let ratio = match player.duration_ms() {
-            Some(duration) if duration > 0.0 => (player.position_ms() / duration).clamp(0.0, 1.0) as f32,
-            _ => 0.0,
-        };
-        let oc = oc::palette();
-        let p = oc.base;
-        let tip = if playing {
-            t!("music:player.pause")
+        let (part, position) = (ratio(player), player.position_ms());
+        let whole = f32::from(window.viewport_size().width);
+        let side = px((whole * 0.28).clamp(180.0, 330.0));
+        let gap = px(36.0);
+        let room = page::width(window) - page::PAD_LEFT - page::PAD_RIGHT - side - gap;
+        self.width = f32::from(room);
+        self.shown = self.now(cx);
+        let p = theme::palette();
+        let mut credit = track.artist_line();
+        if let Some(album) = track.album.as_ref().filter(|album| album.title != track.title) {
+            credit.push_str(", ");
+            credit.push_str(&album.title);
+        }
+        let line = if playing {
+            t!("mueOctave:listening")
         } else {
-            t!("music:octaveHome.resumePlay", title = track.title.clone())
+            t!(
+                "mueOctave:resumeAt",
+                time = crate::shell::duration_label(Some(position))
+            )
         };
-        let gauge = div()
-            .h_1()
-            .w_full()
-            .overflow_hidden()
-            .rounded_full()
-            .bg(p.fill_soft)
-            .child(
-                div()
-                    .h_full()
-                    .w(relative(ratio))
-                    .rounded_full()
-                    .bg(theme::gauge_gradient()),
-            );
-        let button = div()
-            .flex()
-            .flex_none()
-            .size_12()
-            .items_center()
-            .justify_center()
-            .rounded_full()
-            .bg(theme::cta_brand_gradient())
-            .shadow(oc::shadow_play())
-            .child(div().when(!playing, |glyph| glyph.ml(px(2.0))).child(icon(
-                if playing { Icon::PauseFill } else { Icon::PlayFill },
-                px(20.0),
-                oc::night().base.cta_brand_fg,
-            )));
+        let button = Button::new(
+            "octave-resume-play",
+            if playing {
+                t!("music:player.pause")
+            } else {
+                t!("common:resume")
+            },
+        )
+        .variant(ButtonVariant::Play)
+        .size(ButtonSize::Large)
+        .icon(if playing { Icon::PauseFill } else { Icon::PlayFill })
+        .on_click(|_, _, cx| {
+            cx.stop_propagation();
+            actions::simple("toggle", cx);
+        });
         div()
-            .px_2()
+            .id("octave-resume")
+            .children(bench::probe("octave-resume"))
+            .mt(px(34.0))
+            .flex()
+            .items_end()
+            .gap(gap)
+            .cursor_pointer()
+            .on_click(|_, _, cx| route::navigate(paths::LISTENING, cx))
             .child(
                 div()
-                    .id("octave-resume")
-                    .flex()
-                    .w_full()
-                    .max_w(px(576.0))
-                    .items_center()
-                    .gap_4()
-                    .p_2()
-                    .pr_4()
+                    .flex_none()
+                    .size(side)
                     .rounded(oc::RADIUS_ART_LG)
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(oc.hover))
-                    .tooltip(components::tip(tip))
+                    .shadow(oc::shadow_art_lg())
                     .child(
-                        div().rounded(oc::RADIUS_ART).shadow(oc::shadow_art()).child(
-                            Artwork::new("octave-resume-art", track.artwork_url.as_deref(), px(80.0))
-                                .label(
-                                    track
-                                        .album
-                                        .as_ref()
-                                        .map_or(track.title.clone(), |album| album.title.clone()),
-                                )
-                                .eager()
-                                .render(cx),
-                        ),
-                    )
+                        Artwork::new("octave-resume-art", track.artwork_url.as_deref(), side)
+                            .label(track.title.clone())
+                            .radius(oc::RADIUS_ART_LG)
+                            .eager()
+                            .render(cx),
+                    ),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .pb(px(6.0))
                     .child(
                         div()
-                            .flex()
-                            .flex_1()
-                            .min_w_0()
-                            .flex_col()
-                            .gap_1()
-                            .child(eyebrow(t!("music:octaveHome.resume")))
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_base()
-                                    .font_weight(WEIGHT_SEMIBOLD)
-                                    .text_color(p.text_primary)
-                                    .child(track.title.clone()),
-                            )
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_sm()
-                                    .line_height(px(20.0))
-                                    .text_color(p.text_tertiary)
-                                    .child(track.artist_line()),
-                            )
-                            .child(gauge),
+                            .text_size(px(16.0))
+                            .line_height(px(22.0))
+                            .font_weight(theme::WEIGHT_650)
+                            .text_color(p.accent)
+                            .child(line),
                     )
-                    .child(button)
-                    .on_click(|_, _, cx| actions::simple("toggle", cx)),
+                    .child(
+                        div().mt(px(6.0)).child(
+                            title(track.title.clone(), TitleSize::D0)
+                                .points(px((whole * 0.09).clamp(56.0, 150.0)))
+                                .max_width(room)
+                                .lines(2),
+                        ),
+                    )
+                    .child(div().mt(px(18.0)).h(px(40.0)).child(wave(&track.key, part)))
+                    .child(
+                        div()
+                            .mt(px(20.0))
+                            .flex()
+                            .items_center()
+                            .gap(px(14.0))
+                            .child(button)
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_size(px(15.0))
+                                    .text_color(p.text_secondary)
+                                    .child(credit),
+                            ),
+                    ),
             )
             .into_any_element()
     }

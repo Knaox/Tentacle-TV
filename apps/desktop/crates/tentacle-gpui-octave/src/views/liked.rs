@@ -1,20 +1,21 @@
-//! « Titres likés » — `views/LikedView.tsx` : la tête à l'EMBLÈME (le cœur plein sur la teinte
-//! franche douce), « n titres · durée », puis la liste ENTIÈRE (pochette, album, en-tête de colonnes).
+//! « Titres aimés » : le titre de la page, « n titres, durée », « Tout lire », puis la liste ENTIÈRE.
 
 use std::time::Duration;
 
-use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*};
+use gpui::{Context, IntoElement, Render, Window, div, prelude::*, px};
 use serde_json::json;
+use tentacle_gpui_kit::components::{self, Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::icons::Icon;
-use tentacle_gpui_kit::{components, t};
+use tentacle_gpui_kit::{engine, t};
 
-use crate::components::collection_header::{Header, collection_header};
+use crate::components::collection_header::round;
 use crate::components::count_and_duration;
 use crate::components::list_arrange::{Arranged, ListSearch, arrange, no_match};
+use crate::components::scene::{head, plain};
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
-use crate::data::{door, list_view, models::Track, music};
+use crate::data::{cover, door, list_view, models::Track, music};
 use crate::player::actions;
 
 const FRESH: Duration = Duration::from_secs(30);
@@ -66,6 +67,11 @@ async fn with_pending(client: &tentacle_client::Client, tracks: Vec<Track>) -> V
     }
 }
 
+/// On vise cette page : sa liste part tout de suite.
+pub(super) fn prepare(cx: &mut gpui::App) {
+    engine::prefetch(cx, QueryKey::new("octave.liked", &()), FRESH, load);
+}
+
 impl LikedView {
     /// « Réessayer » : redemande, en gardant l'échec affiché jusqu'à la réponse (`refetch`).
     fn retry(&mut self, cx: &mut Context<Self>) {
@@ -102,31 +108,33 @@ impl Render for LikedView {
                 false,
             ),
         };
-        let meta = self.liked.get().map(|_| {
+        // Les couleurs du premier titre aimé.
+        cover::of_page(all.iter().find_map(|track| track.artwork_url.as_deref()), cx);
+        let said = (!all.is_empty()).then(|| {
             div()
                 .child(count_and_duration(all.len(), Some(duration)))
                 .into_any_element()
         });
         let (play, shuffle) = (tracks.clone(), tracks.clone());
-        let header = collection_header(
-            Header {
-                id: SharedString::from("octave-liked"),
-                kicker: t!("music:liked.kicker"),
-                title: t!("music:liked.title"),
-                artwork_url: None,
-                round: false,
-                meta,
-                can_play: !all.is_empty(),
-                emblem: Some(Icon::HeartFill),
-                sub: false,
-                mosaic: Vec::new(),
-                description: None,
-                extra: None,
-            },
-            move |cx| actions::play_list(&play, 0, Some("liked".to_owned()), cx),
-            move |cx| actions::play_shuffled(&shuffle, "liked".to_owned(), cx),
-            cx,
-        );
+        let gestures = (!tracks.is_empty()).then(|| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(10.0))
+                .child(
+                    round("octave-shuffle-all", Icon::Shuffle, t!("music:common.shuffle"))
+                        .on_click(move |_, _, cx| actions::play_shuffled(&shuffle, "liked".to_owned(), cx)),
+                )
+                .child(
+                    Button::new("octave-play-all", t!("mueOctave:listen"))
+                        .variant(ButtonVariant::Play)
+                        .size(ButtonSize::Large)
+                        .icon(Icon::PlayFill)
+                        .on_click(move |_, _, cx| actions::play_list(&play, 0, Some("liked".to_owned()), cx)),
+                )
+                .into_any_element()
+        });
+        let head = head(t!("music:liked.title"), said, gestures, window, cx);
         let body = match self.liked.state() {
             Loadable::Loading => components::loading_state().into_any_element(),
             Loadable::Failed(_) => {
@@ -159,9 +167,6 @@ impl Render for LikedView {
             )
             .into_any_element(),
         };
-        div()
-            .pb_10()
-            .child(header)
-            .child(div().px_6().children(bar).child(body))
+        plain().child(head).child(div().mt(px(30.0)).children(bar).child(body))
     }
 }

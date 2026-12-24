@@ -7,8 +7,9 @@
 //! n'en a pas), et une extension en retard garde sa place (`external_pending`).
 
 use gpui::{AnyElement, Context, SharedString, Window, div, prelude::*, px, relative};
+use tentacle_gpui_kit::components::{self, Chip};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
-use tentacle_gpui_kit::{components, route, t};
+use tentacle_gpui_kit::{route, t};
 
 use super::home_parts::shelf;
 use super::search::SearchView;
@@ -49,42 +50,18 @@ fn label(filter: &str) -> String {
     }
 }
 
-/// `octave-pill` : 36 de haut, `px-4`, 14 / 500 ; la choisie sur `--surface-4` avec son liseré
-/// (`shadow-edge`), les autres sur `--fill-subtle`, survol `--fill-medium`.
+/// Les puces : tout, puis une nature à la fois.
 fn chips(query: &str, current: &str) -> AnyElement {
-    let p = theme::palette();
-    let pills = FILTERS.into_iter().map(|filter| {
-        let selected = filter == current;
+    let chips = FILTERS.into_iter().map(|filter| {
         let query = query.to_owned();
-        let pill = div()
-            .id(SharedString::from(format!("octave-search-filter-{filter}")))
-            .h_9()
-            .flex()
-            .items_center()
-            .rounded_full()
-            .px_4()
-            .text_sm()
-            .font_weight(WEIGHT_MEDIUM)
-            .cursor_pointer()
-            .child(label(filter));
-        let pill = if selected {
-            pill.bg(p.surface_4)
-                .text_color(p.text_primary)
-                .shadow(theme::box_shadow(theme::shadows().shadow_edge))
-        } else {
-            pill.bg(p.fill_subtle)
-                .text_color(p.text_secondary)
-                .hover(move |style| style.bg(p.fill_medium).text_color(p.text_primary))
-        };
-        pill.on_click(move |_, _, cx| go_filter(&query, filter, cx))
+        Chip::new(
+            SharedString::from(format!("octave-search-filter-{filter}")),
+            label(filter),
+        )
+        .on(filter == current)
+        .on_click(move |_, _, cx| go_filter(&query, filter, cx))
     });
-    div()
-        .flex()
-        .flex_wrap()
-        .gap_2()
-        .px_2()
-        .children(pills)
-        .into_any_element()
+    div().flex().flex_wrap().gap(px(8.0)).children(chips).into_any_element()
 }
 
 /// « Tout afficher » (`SeeAll`) : vers la puce de la section.
@@ -145,8 +122,7 @@ fn pending_shelf() -> AnyElement {
             .flex()
             .items_center()
             .gap_3()
-            .h(px(56.0))
-            .px_2()
+            .h(px(52.0))
             .child(components::skeleton(
                 SharedString::from(format!("octave-search-ghost-art-{index}")),
                 px(40.0),
@@ -215,7 +191,7 @@ pub fn results(
     if filter == "all" {
         match &layout.top {
             Some(top) => {
-                // `lg:grid-cols-[5fr_7fr]` : la carte et ses titres côte à côte, l'un sous l'autre en fenêtre étroite.
+                // La carte et ses titres côte à côte, l'un sous l'autre en fenêtre étroite.
                 let wide = view.width >= 900.0;
                 let more = (layout.tracks.len() > layout.side_tracks.len()).then(|| see_all(&query, "tracks"));
                 let side = (!layout.side_tracks.is_empty()).then(|| {
@@ -230,13 +206,8 @@ pub fn results(
                     div()
                         .flex()
                         .when(!wide, |row| row.flex_col())
-                        .gap_6()
-                        .child(
-                            div()
-                                .min_w_0()
-                                .when(wide, |cell| cell.w(relative(5.0 / 12.0)))
-                                .child(card),
-                        )
+                        .gap(px(44.0))
+                        .child(div().min_w_0().when(wide, |cell| cell.w(relative(0.56))).child(card))
                         .children(side.map(|side| div().min_w_0().flex_1().child(side)))
                         .into_any_element(),
                 );

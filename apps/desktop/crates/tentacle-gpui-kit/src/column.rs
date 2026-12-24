@@ -28,9 +28,12 @@ pub struct ColumnEntry {
     pub address: String,
     /// Le clic droit (le menu d'une playlist), à la place du pointeur.
     pub on_menu: Option<Rc<OnMenu>>,
+    /// Ce que la zone ajoute à la ligne : accueillir un titre qu'on y dépose (`on_drop`, `drag_over`).
+    pub dress: Option<Rc<Dress>>,
 }
 
 type OnMenu = dyn Fn(gpui::Point<gpui::Pixels>, &mut Window, &mut App);
+type Dress = dyn Fn(gpui::Stateful<gpui::Div>) -> gpui::Stateful<gpui::Div>;
 
 impl ColumnEntry {
     pub fn new(
@@ -46,6 +49,7 @@ impl ColumnEntry {
             filled: None,
             address: address.into(),
             on_menu: None,
+            dress: None,
         }
     }
 
@@ -58,6 +62,21 @@ impl ColumnEntry {
         self.on_menu = Some(Rc::new(on_menu));
         self
     }
+
+    pub fn dress(mut self, dress: impl Fn(gpui::Stateful<gpui::Div>) -> gpui::Stateful<gpui::Div> + 'static) -> Self {
+        self.dress = Some(Rc::new(dress));
+        self
+    }
+}
+
+/// Le geste d'un groupe, au bout de son intertitre (« Importer une playlist »). Repliée, la colonne ne le
+/// montre pas : la zone l'offre aussi sur une page.
+#[derive(Clone)]
+pub struct SectionAction {
+    pub key: SharedString,
+    pub title: SharedString,
+    pub icon: Icon,
+    pub run: Rc<dyn Fn(&mut Window, &mut App)>,
 }
 
 /// Un groupe de lignes, sous son intertitre.
@@ -65,18 +84,40 @@ impl ColumnEntry {
 pub struct ColumnSection {
     pub title: Option<SharedString>,
     pub entries: Vec<ColumnEntry>,
+    pub action: Option<SectionAction>,
 }
 
 impl ColumnSection {
     pub fn new(entries: Vec<ColumnEntry>) -> Self {
-        Self { title: None, entries }
+        Self {
+            title: None,
+            entries,
+            action: None,
+        }
     }
 
     pub fn titled(title: impl Into<SharedString>, entries: Vec<ColumnEntry>) -> Self {
         Self {
             title: Some(title.into()),
             entries,
+            action: None,
         }
+    }
+
+    pub fn action(
+        mut self,
+        key: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        icon: Icon,
+        run: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.action = Some(SectionAction {
+            key: key.into(),
+            title: title.into(),
+            icon,
+            run: Rc::new(run),
+        });
+        self
     }
 }
 

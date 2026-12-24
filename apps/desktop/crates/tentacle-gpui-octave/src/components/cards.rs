@@ -14,16 +14,16 @@ use super::artwork::Artwork;
 use super::collection_menu;
 use super::collection_subject::Subject;
 use super::hover::{HoverTrack, eased};
-use crate::data::for_you::Mix;
 use crate::data::models::{Album, Artist, Playlist};
 use crate::data::{known, pending_totals};
 use crate::paths;
 use crate::player::actions;
 use crate::theme as oc;
 
-/// `CARD_MIN_PX`, `CARD_GAP_PX` (`cardGrid.ts`).
-const CARD_MIN: f32 = 160.0;
-const CARD_GAP: f32 = 4.0;
+/// Une grille de pochettes (`repeat(auto-fill, minmax(190px, 1fr))`, 18 d'écart, 26 entre deux rangées).
+const CARD_MIN: f32 = 176.0;
+pub const CARD_GAP: f32 = 18.0;
+const ROW_GAP: f32 = 26.0;
 
 /// Une carte à montrer.
 #[derive(Clone)]
@@ -31,8 +31,6 @@ pub enum CardItem {
     Album(Album),
     Artist(Artist),
     Playlist(Playlist),
-    /// Un mix du jour (`MixCard`) : sa mosaïque, sa propre file (`home:mix:<id>`).
-    Mix(Mix),
 }
 
 impl CardItem {
@@ -41,7 +39,6 @@ impl CardItem {
             Self::Album(album) => album.key.clone(),
             Self::Artist(artist) => artist.key.clone(),
             Self::Playlist(playlist) => playlist.jellyfin_id.clone(),
-            Self::Mix(mix) => mix.context(),
         }
     }
 }
@@ -57,16 +54,13 @@ pub fn columns_for(width: f32) -> (usize, f32) {
 }
 
 /// Le bouton Lecture d'une carte (`PlayOverlay`) : 44 px, `bottom-2 right-2`, monté de 6 px au repos.
-fn play_overlay(id: SharedString, amount: f32, item: &CardItem, cx: &App) -> Option<gpui::Stateful<Div>> {
+fn play_overlay(id: SharedString, amount: f32, item: &CardItem) -> Option<gpui::Stateful<Div>> {
     let p = theme::palette();
-    if let CardItem::Mix(mix) = item {
-        return Some(super::mix_play::mix_play(id, amount, mix, cx));
-    }
     let rise = (theme::ease_out())(amount);
     let target = match item {
         CardItem::Album(album) => album.jellyfin_id.clone().map(|id| ("album", id)),
         CardItem::Playlist(playlist) => Some(("playlist", playlist.jellyfin_id.clone())),
-        CardItem::Artist(_) | CardItem::Mix(_) => None,
+        CardItem::Artist(_) => None,
     };
     let (kind, target) = target?;
     let button = div()
@@ -103,14 +97,13 @@ pub fn card<V: 'static>(
 ) -> AnyElement {
     let p = theme::palette();
     let key = SharedString::from(format!("octave-card-{}", item.key()));
-    let art_side = width - px(16.0);
+    let art_side = width;
     let grow = eased(track.amount(&key, theme::DURATION_CARD, window));
     let lift = track.amount(&key, Duration::from_millis(200), window);
     // `transform: scale(--card-hover-scale)` : la pochette grandit SANS déplacer la carte (marges négatives).
     let extra = art_side * ((theme::CARD_HOVER_SCALE - 1.0) * grow) / 2.0;
     let mosaic = match item {
         CardItem::Playlist(playlist) => Some(playlist.cover_urls()),
-        CardItem::Mix(mix) => Some(mix.mosaic()),
         _ => None,
     };
     let (url, title, subtitle, round, label) = match item {
@@ -141,7 +134,6 @@ pub fn card<V: 'static>(
             false,
             playlist.name.clone(),
         ),
-        CardItem::Mix(mix) => (None, mix.title(), mix.subtitle(), false, mix.title()),
     };
     let mut art = Artwork::new(
         SharedString::from(format!("{key}-art")),
@@ -172,16 +164,15 @@ pub fn card<V: 'static>(
             ),
             None => art.render(cx),
         })
-        .children(play_overlay(SharedString::from(format!("{key}-play")), lift, item, cx));
+        .children(play_overlay(SharedString::from(format!("{key}-play")), lift, item));
     let text = div()
         .min_w_0()
-        .px(px(2.0))
         .when(round, |text| text.flex().flex_col().items_center())
         .child(
             div()
                 .w_full()
                 .truncate()
-                .text_sm()
+                .text_size(px(15.0))
                 .line_height(px(20.0))
                 .font_weight(WEIGHT_SEMIBOLD)
                 .text_color(p.text_primary)
@@ -206,7 +197,6 @@ pub fn card<V: 'static>(
         },
         CardItem::Artist(artist) => artist.target().map(|id| (paths::artist(&id), None)),
         CardItem::Playlist(playlist) => Some((paths::playlist(&playlist.jellyfin_id), None)),
-        CardItem::Mix(mix) => Some((paths::home_mix(&mix.id), None)),
     };
     // Le menu de la carte (`CardMenuFrame`) : « … » sous la pochette, en bas à droite, révélé au survol ; le clic
     // droit l'ouvre aussi. Rien pour un mix, ni si le menu n'a rien à offrir.
@@ -218,19 +208,19 @@ pub fn card<V: 'static>(
         .as_ref()
         .filter(|_| menu.is_some())
         .map(|subject| collection_menu::key_of("card", subject));
-    div()
+    let aimed = destination.as_ref().map(|(to, _)| to.clone());
+    let whole = SharedString::from(format!("{key}-aim"));
+    let card = div()
         .id(key)
         .relative()
         .flex()
         .flex_col()
-        .gap_2()
+        .gap(px(10.0))
         .w(width)
         .min_w_0()
-        .rounded(oc::RADIUS_ART)
-        .p_2()
         .child(art)
         .child(text)
-        .children(menu.map(|menu| div().absolute().bottom_2().right_1().child(menu)))
+        .children(menu.map(|menu| div().absolute().bottom(px(2.0)).right(px(-6.0)).child(menu)))
         .when_some(menu_key, |card, key| {
             card.on_mouse_down(gpui::MouseButton::Right, move |_, _, cx| {
                 cx.stop_propagation();
@@ -257,8 +247,13 @@ pub fn card<V: 'static>(
                 }
                 route::navigate(to.as_str(), cx);
             })
-        })
-        .into_any_element()
+        });
+    // Visée, sa page se prépare : au clic, elle est là.
+    let line = div().id(whole).child(card);
+    match aimed {
+        Some(to) => route::aimed(line, to).into_any_element(),
+        None => line.into_any_element(),
+    }
 }
 
 /// La grille de cartes, à la largeur mesurée de son conteneur (`width`).
@@ -281,18 +276,19 @@ pub fn card_grid<V: 'static>(
             )
         })
         .collect();
-    div().flex().flex_col().gap(px(CARD_GAP)).children(rows)
+    div().flex().flex_col().gap(px(ROW_GAP)).children(rows)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::columns_for;
+    use super::{CARD_GAP, columns_for};
 
     #[test]
     fn les_colonnes_suivent_la_largeur_comme_auto_fill() {
-        assert_eq!(columns_for(1000.0).0, 6);
+        // La page d'une fenêtre de 1440, colonne ouverte : cinq pochettes de front, comme la maquette.
+        assert_eq!(columns_for(1132.0).0, 5);
         assert_eq!(columns_for(159.0).0, 1);
         let (columns, card) = columns_for(1000.0);
-        assert!((card * columns as f32 + 4.0 * (columns as f32 - 1.0) - 1000.0).abs() < 0.01);
+        assert!((card * columns as f32 + CARD_GAP * (columns as f32 - 1.0) - 1000.0).abs() < 0.01);
     }
 }

@@ -109,16 +109,25 @@ impl Mix {
         }
     }
 
-    /// Quatre pochettes DISTINCTES pour une mosaïque ; moins de quatre : la première seule (`mixMosaic`).
-    pub fn mosaic(&self) -> Vec<String> {
+    /// Les `count` premières pochettes DISTINCTES du mix.
+    pub fn covers(&self, count: usize) -> Vec<String> {
         let mut urls: Vec<String> = Vec::new();
         for url in self.tracks.iter().filter_map(|track| track.artwork_url.clone()) {
+            if urls.len() == count {
+                break;
+            }
             if !urls.contains(&url) {
                 urls.push(url);
             }
-            if urls.len() == 4 {
-                return urls;
-            }
+        }
+        urls
+    }
+
+    /// Quatre pochettes DISTINCTES pour une mosaïque ; moins de quatre : la première seule (`mixMosaic`).
+    pub fn mosaic(&self) -> Vec<String> {
+        let mut urls = self.covers(4);
+        if urls.len() == 4 {
+            return urls;
         }
         urls.truncate(1);
         urls

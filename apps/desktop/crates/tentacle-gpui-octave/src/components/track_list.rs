@@ -3,12 +3,12 @@
 //! Un clic lit la liste à partir de ce titre, dans SON contexte (`album:<id>`…) ; sur le titre en
 //! cours de ce contexte, il met en pause ou reprend.
 
-use gpui::{AnyElement, App, Div, SharedString, Window, div, prelude::*};
+use gpui::{AnyElement, App, Div, SharedString, Stateful, Window, div, prelude::*, px};
 use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD;
 
 use super::track_menu::RemoveFrom;
-use super::track_row::{RowShape, RowState, TITLE_FLEX, track_row};
+use super::track_row::{ALBUM, CREDIT, RowShape, RowState, columns, frame, track_row};
 use crate::data::models::Track;
 use crate::player::actions;
 use crate::player::runtime;
@@ -38,24 +38,15 @@ pub struct Removable {
     pub entries: Vec<String>,
 }
 
-/// L'en-tête ; `start` : la liste qu'ouvre « Sélectionner » (hors sélection, plus d'un titre).
-fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>) -> Div {
-    let oc = oc::palette();
-    let p = oc.base;
-    let cell = |text: String| div().child(text.to_uppercase());
-    div()
-        .flex()
-        .items_center()
-        .gap_3()
-        .mb_1()
-        .border_b_1()
-        .border_color(oc.line)
-        .px_2()
-        .pb_2()
-        .text_xs()
+/// L'en-tête, discret ; `start` : la liste qu'ouvre « Sélectionner » (hors sélection, plus d'un titre).
+fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>, window: &Window) -> Stateful<Div> {
+    let columns = columns(shape, window);
+    let cell = |text: String| div().truncate().child(text);
+    frame(div().id("octave-list-header"))
+        .h(px(34.0))
+        .text_size(px(13.0))
         .font_weight(WEIGHT_SEMIBOLD)
-        .text_color(p.text_tertiary)
-        .when(grip, |header| header.child(div().w_5().flex_none()))
+        .text_color(oc::palette().base.text_tertiary)
         .child(
             div()
                 .w_6()
@@ -66,25 +57,31 @@ fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>)
         )
         .child(
             div()
-                .w_8()
+                .w(px(28.0))
+                .ml(px(-12.0))
                 .flex_none()
-                .flex()
-                .justify_center()
                 .child(cell(t!("music:track.number"))),
+        )
+        .child(div().flex_1().min_w_0().child(cell(t!("music:track.title"))))
+        .children(
+            columns
+                .credit
+                .then(|| div().w(px(CREDIT)).flex_none().child(cell(t!("music:track.artist")))),
+        )
+        .children(
+            columns
+                .album
+                .then(|| div().w(px(ALBUM)).flex_none().child(cell(t!("music:track.album")))),
         )
         .child(
             div()
-                .flex_1()
-                .min_w_0()
-                .child(cell(t!("music:track.title")))
-                .flex_grow(if shape.album { TITLE_FLEX } else { 1.0 }),
+                .flex_none()
+                .w(px(32.0 + 46.0 + 32.0 + 8.0 + if grip { 24.0 } else { 0.0 }))
+                .pr(px(36.0))
+                .flex()
+                .justify_end()
+                .child(cell(t!("music:track.duration"))),
         )
-        .children(
-            shape
-                .album
-                .then(|| div().flex_1().min_w_0().child(cell(t!("music:track.album")))),
-        )
-        .child(div().flex_none().pr_9().child(cell(t!("music:track.duration"))))
 }
 
 /// « Sélectionner » (28, rond) : les cases paraissent, un clic coche (Cmd/Maj-clic restent).
@@ -146,7 +143,7 @@ pub fn track_list(
     let mut rows: Vec<AnyElement> = Vec::with_capacity(tracks.len() + 2);
     if shape.header {
         let start = (!selecting && tracks.len() > 1).then(|| selection.clone());
-        rows.push(header(shape.row, shape.reorder.is_some(), start).into_any_element());
+        rows.push(header(shape.row, shape.reorder.is_some(), start, window).into_any_element());
     }
     // Une longue liste (sans sections de disque) : seules les rangées proches de l'écran se construisent, entre
     // deux cales à la hauteur des autres (`list_window`, L-6).
@@ -166,9 +163,8 @@ pub fn track_list(
             let number = disc.unwrap_or(1.0) as i64;
             rows.push(
                 div()
-                    .px_2()
                     .pb_1()
-                    .pt_4()
+                    .pt_5()
                     .text_sm()
                     .font_weight(WEIGHT_SEMIBOLD)
                     .text_color(p.text_secondary)

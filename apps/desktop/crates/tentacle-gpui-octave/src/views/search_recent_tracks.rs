@@ -126,7 +126,6 @@ pub fn recent_tracks(clear: Option<AnyElement>, cx: &mut App) -> Option<AnyEleme
                     .items_center()
                     .justify_between()
                     .gap_2()
-                    .px_2()
                     .child(heading(t!("music:searchHistory.tracksTitle")))
                     .children(clear),
             )

@@ -7,19 +7,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, Bounds, Div, ElementId, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Stateful, Window, canvas, div,
+    App, Bounds, ElementId, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Stateful, Window, canvas, div,
     prelude::*, px,
 };
-use tentacle_gpui_kit::theme;
 
 use crate::theme as oc;
-
-/// Ce que la glissière remplit.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Fill {
-    Progress,
-    Volume,
-}
 
 /// Un rapport (0 à 1) visé par le pointeur, d'après la place du rail.
 fn ratio_at(x: Pixels, bounds: Bounds<Pixels>) -> f32 {
@@ -33,13 +25,12 @@ fn ratio_at(x: Pixels, bounds: Bounds<Pixels>) -> f32 {
 /// Une glissière ; `on_pick` reçoit le rapport visé (appui, puis glisser bouton tenu).
 pub fn range(
     id: impl Into<ElementId>,
-    fill: Fill,
     ratio: f32,
     disabled: bool,
     on_pick: impl Fn(f32, &mut Window, &mut App) + 'static,
-) -> Stateful<Div> {
-    let night = oc::here();
-    let p = night.base;
+) -> Stateful<gpui::Div> {
+    let oc = oc::palette();
+    let p = oc.base;
     let bounds: Rc<Cell<Option<Bounds<Pixels>>>> = Rc::new(Cell::new(None));
     let id: ElementId = id.into();
     let group = format!("{id}-range");
@@ -58,19 +49,16 @@ pub fn range(
                 .absolute()
                 .size_full(),
         )
-        .child({
-            let filled = div()
+        .child(
+            div()
                 .absolute()
                 .top_0()
                 .left_0()
                 .h_full()
                 .rounded_full()
-                .w(gpui::relative(ratio));
-            match fill {
-                Fill::Progress => filled.bg(theme::gauge_gradient()),
-                Fill::Volume => filled.bg(night.accent),
-            }
-        });
+                .w(gpui::relative(ratio))
+                .bg(oc.accent),
+        );
     // La tête : `--oc-thumb-size` 12, `--oc-thumb` ivoire, anneau `--oc-thumb-ring` de 2 px.
     let head = div()
         .absolute()
@@ -114,40 +102,6 @@ pub fn range(
                     }
                 })
         })
-}
-
-/// La progression (`SeekBar`) : l'heure, la glissière, la durée (`oc-meta text-[11px]`, 40 px de part et d'autre).
-pub fn seek_row(id: &'static str, position: f64, duration: Option<f64>) -> Div {
-    let p = oc::here().base;
-    let seek_to = duration.unwrap_or(0.0);
-    let ratio = if seek_to > 0.0 {
-        (position / seek_to) as f32
-    } else {
-        0.0
-    };
-    div()
-        .flex()
-        .w_full()
-        .items_center()
-        .gap(px(10.0))
-        .text_size(px(11.0))
-        .text_color(p.text_tertiary)
-        .child(
-            div()
-                .w_10()
-                .flex_none()
-                .flex()
-                .justify_end()
-                .child(duration_label(Some(position))),
-        )
-        .child(
-            div()
-                .flex_1()
-                .child(range(id, Fill::Progress, ratio, seek_to <= 0.0, move |at, _, cx| {
-                    crate::player::actions::seek(f64::from(at) * seek_to, cx)
-                })),
-        )
-        .child(div().w_10().flex_none().child(duration_label(duration)))
 }
 
 /// `durationLabel` : « 3:07 », « 1:02:09 » ; inconnue : « –:–– » — la règle du MOTEUR

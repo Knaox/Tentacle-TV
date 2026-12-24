@@ -12,6 +12,7 @@ use tentacle_gpui_kit::{engine, t, theme};
 
 use crate::components::artwork::Artwork;
 use crate::components::collection_header::{Header, collection_header};
+use crate::components::scene::after;
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
 use crate::components::{empty, heading};
@@ -157,17 +158,17 @@ impl Render for DeviceView {
                 kicker: t!("musicOffline:view.kicker"),
                 title,
                 artwork_url: open.as_ref().and_then(|c| c["artworkUrl"].as_str().map(str::to_owned)),
-                round: false,
+                artist: false,
                 meta: self.model.is_some().then(|| div().child(meta).into_any_element()),
                 can_play: !tracks.is_empty(),
                 emblem: open.is_none().then_some(Icon::DownloadSimpleFill),
-                sub: open.is_some(),
                 mosaic: Vec::new(),
                 description: None,
                 extra: None,
             },
             move |cx| actions::play_list(&play, 0, Some(ctx_play.clone()), cx),
             move |cx| actions::play_shuffled(&shuffle, ctx_shuffle.clone(), cx),
+            window,
             cx,
         );
         let mut body: Vec<AnyElement> = Vec::new();
@@ -199,9 +200,9 @@ impl Render for DeviceView {
                 div()
                     .flex()
                     .flex_col()
-                    .gap_3()
-                    .child(heading(t!("musicOffline:view.collections")).px_2())
-                    .child(div().flex().flex_wrap().gap_1().children(cards))
+                    .gap(px(18.0))
+                    .child(heading(t!("musicOffline:view.collections")))
+                    .child(div().flex().flex_wrap().gap(px(18.0)).children(cards))
                     .into_any_element(),
             );
         }
@@ -220,15 +221,12 @@ impl Render for DeviceView {
                 None => div()
                     .flex()
                     .flex_col()
-                    .gap_3()
-                    .child(heading(t!("musicOffline:view.tracks")).px_2())
+                    .gap(px(18.0))
+                    .child(heading(t!("musicOffline:view.tracks")))
                     .child(list)
                     .into_any_element(),
             });
         }
-        div()
-            .pb_10()
-            .child(header)
-            .child(div().flex().flex_col().gap_8().px_6().children(body))
+        div().child(header).child(after().gap(px(46.0)).children(body))
     }
 }

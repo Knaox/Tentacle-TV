@@ -1,13 +1,11 @@
-//! « À suivre » — `shell/QueuePanel.tsx` : le titre en cours (à la teinte franche), puis les DEUX
-//! files dans l'ordre réel de lecture : la file de l'utilisateur (avec « Vider »), puis la suite du
-//! contexte. Un clic sur une entrée y saute ; son plateau (monter, descendre, retirer) paraît au
-//! survol, par-dessus la fin de la ligne. Un îlot à l'encre de panneau, qui ENTRE en glissant
-//! (`octaveSlideIn` : 24 px et l'opacité, 320 ms, `--ease-drawer`).
+//! « À suivre » : le titre en cours (à la couleur vive), puis les DEUX files dans l'ordre réel de lecture : la
+//! file de l'utilisateur (avec « Vider »), puis la suite du contexte. Un clic sur une entrée y saute ; son
+//! plateau (monter, descendre, retirer) paraît au survol, par-dessus la fin de la ligne.
 
-use gpui::{Animation, AnimationExt, AnyElement, App, Div, SharedString, Stateful, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Div, SharedString, Stateful, Window, div, prelude::*, px};
 use serde_json::json;
 use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{components, t};
 
 use crate::components::{artwork::Artwork, eyebrow, fade, suggested_mark};
@@ -109,7 +107,12 @@ fn entry(
                 .when(item.suggested, |line| line.child(suggested_mark::mark()))
                 // Le titre en cours : sa houle, au bout (`NowSwell ml-auto mr-1`).
                 .when(current, |line| {
-                    line.child(div().ml_auto().mr_1().child(icon(Icon::Waves, px(16.0), oc.accent)))
+                    line.child(
+                        div()
+                            .ml_auto()
+                            .mr_1()
+                            .child(icon(Icon::WaveformBold, px(16.0), oc.accent)),
+                    )
                 }),
         )
         .child(crate::components::track_menu::track_menu(
@@ -232,11 +235,7 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
                 .px_4()
                 .pb_2()
                 .pt_4()
-                .child(
-                    crate::components::heading(t!("music:queue.upNext"))
-                        .text_size(px(18.0))
-                        .line_height(px(28.0)),
-                )
+                .child(crate::components::heading(t!("music:queue.upNext")))
                 .child(
                     small("octave-queue-close", Icon::X, true, t!("music:queue.close"))
                         .on_click(move |_, _, cx| close(cx)),
@@ -263,30 +262,4 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
                         .child(t!("music:queue.empty"))
                 })),
         )
-}
-
-/// L'îlot de la file (`octave-drawer octave-island my-2 mr-2 w-[--oc-queue-width]`), qui ENTRE en glissant.
-pub fn island(content: Div) -> AnyElement {
-    let oc = oc::palette();
-    div()
-        .flex_none()
-        .w(oc::QUEUE_WIDTH)
-        .my_2()
-        .mr_2()
-        .rounded(oc::RADIUS_PANEL)
-        .overflow_hidden()
-        .bg(oc.ink_raised)
-        .shadow(oc::shadow_panel())
-        .child(content)
-        .with_animation(
-            "octave-queue-in",
-            Animation::new(oc::DURATION_SLOW).with_easing(theme::ease_drawer()),
-            |panel, delta| {
-                panel
-                    .opacity(delta)
-                    .ml(px(24.0 * (1.0 - delta)))
-                    .mr(px(8.0 - 24.0 * (1.0 - delta)))
-            },
-        )
-        .into_any_element()
 }
