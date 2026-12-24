@@ -1,8 +1,6 @@
 //! LA BARRE DE LECTURE (`.dock`) : une plaque du verre de la colonne qui flotte au bas de la page, à ses
 //! couleurs. Le titre en cours à gauche, le transport, la vague du titre et ses heures, puis la file et le
 //! volume. Une vue À ELLE : seule elle se redessine pendant la lecture, une fois par seconde.
-use std::time::Duration;
-
 use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::icons::Icon;
@@ -19,9 +17,6 @@ use crate::player::actions;
 use crate::player::runtime::{self, OctavePlayer};
 use crate::player::state::Snapshot;
 use crate::theme as oc;
-
-/// L'heure avance d'une seconde à la fois : une image par seconde, pas une de plus.
-pub const TICK: Duration = Duration::from_secs(1);
 
 /// Ce que la barre montre, hors de l'heure qui passe : les nouvelles du moteur qui n'y changent rien ne la
 /// redessinent pas.
@@ -97,7 +92,10 @@ impl Dock {
         self.ticking = true;
         cx.spawn(async move |dock, cx| {
             loop {
-                cx.background_executor().timer(TICK).await;
+                let Ok(wait) = dock.read_with(cx, |dock, cx| dock.player.read(cx).next_second()) else {
+                    break;
+                };
+                cx.background_executor().timer(wait).await;
                 let going = dock.update(cx, |dock, cx| {
                     let running = dock.player.read(cx).running();
                     dock.ticking = running;

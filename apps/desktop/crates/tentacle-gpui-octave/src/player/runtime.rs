@@ -6,7 +6,7 @@
 //! s'ARRÊTE quand on quitte Octave (`OctavePlayerProvider` démonté sur le web : `dispose`).
 
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use futures_channel::mpsc::{UnboundedSender, unbounded};
 use futures_util::StreamExt;
@@ -248,6 +248,12 @@ impl OctavePlayer {
             Some(duration) if duration > 0.0 => at.min(duration),
             _ => at,
         }
+    }
+
+    /// Le temps d'ici la prochaine seconde du titre : l'heure affichée change alors, et n'en saute aucune.
+    pub fn next_second(&self) -> Duration {
+        let into = self.position_ms().rem_euclid(1000.0);
+        Duration::from_millis((1000.0 - into) as u64 + 15)
     }
 
     pub fn duration_ms(&self) -> Option<f64> {

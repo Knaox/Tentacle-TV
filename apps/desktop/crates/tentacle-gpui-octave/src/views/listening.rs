@@ -15,7 +15,7 @@ use crate::components::{empty, eyebrow};
 use crate::data::models::Track;
 use crate::player::runtime::{self, OctavePlayer};
 use crate::player::state::QueueEntry;
-use crate::shell::dock::{Shown, TICK, clock, queue_button, stop_button, volume};
+use crate::shell::dock::{Shown, clock, queue_button, stop_button, volume};
 use crate::shell::now_playing::{heart, trouble};
 use crate::shell::queue_view::{Place, QueueView};
 use crate::shell::{listening_chips, transport};
@@ -69,7 +69,10 @@ impl ListeningView {
         self.ticking = true;
         cx.spawn(async move |view, cx| {
             loop {
-                cx.background_executor().timer(TICK).await;
+                let Ok(wait) = view.read_with(cx, |view, cx| view.player.read(cx).next_second()) else {
+                    break;
+                };
+                cx.background_executor().timer(wait).await;
                 let going = view.update(cx, |view, cx| {
                     let running = view.player.read(cx).running();
                     view.ticking = running;
