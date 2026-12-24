@@ -29,6 +29,7 @@ mod keys;
 mod render;
 mod source;
 mod stage;
+mod waiting;
 
 use gpui::{Action, App, AppContext, Global};
 use serde::Deserialize;

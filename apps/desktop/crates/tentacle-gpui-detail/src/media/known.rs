@@ -33,6 +33,11 @@ enum Late {
 }
 
 impl LateImage {
+    /// Un voyage l'amène, déjà peinte (`shell/voyage`) : elle ne se fond pas une seconde fois.
+    pub fn posed(&self) {
+        self.0.set(Late::Never);
+    }
+
     /// Ce qu'on voit d'elle à cette image ; vrai tant qu'elle se fond.
     pub fn opacity(&self, ready: bool) -> (f32, bool) {
         match (self.0.get(), ready) {

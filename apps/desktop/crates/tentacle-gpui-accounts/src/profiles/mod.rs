@@ -16,6 +16,7 @@ mod fallback;
 mod foreground;
 mod keys;
 pub(crate) mod launch;
+mod letter;
 mod model;
 mod motion;
 pub(crate) mod octave_slot;

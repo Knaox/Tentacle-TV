@@ -43,6 +43,7 @@ pub fn wide(id: &'static str, glyph: Icon, label: String) -> Button {
 /// « Lire » NAVIGUE vers le lecteur (reprise, flux, pistes : au moteur), la carte reçue remise avec.
 fn play_button(label: String, target: String, version: Option<String>, card: Option<CardModel>) -> Button {
     Button::new("detail.play", label)
+        .aims(versions::watch_path(&target, version.as_deref()))
         .variant(ButtonVariant::Play)
         .size(ButtonSize::Large)
         .icon(Icon::PlayFill)

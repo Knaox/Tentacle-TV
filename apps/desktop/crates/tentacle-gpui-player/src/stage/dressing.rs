@@ -94,6 +94,7 @@ impl PlayerStage {
             frame: self.chrome.trick_frame.clone().filter(|_| aimed.is_some()),
             ribbon: self.film.ribbon.clone(),
             notches: chapters::notches(&self.film.chapters, view.duration, f32::from(width)),
+            waits: self.stall.light(std::time::Instant::now()),
         })
         .id("player-timeline")
         .occlude()

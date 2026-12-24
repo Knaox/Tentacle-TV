@@ -69,6 +69,9 @@ impl Rail {
     }
 
     fn apply_cards(&mut self, models: Vec<CardModel>, cx: &mut Context<Self>) {
+        if self.cards.is_empty() && !models.is_empty() {
+            crate::comeback::track(&self.id, &self.scroll, cx);
+        }
         // Les mêmes cartes, aux mêmes modèles : rien à faire (appelé à chaque rendu de la rangée).
         if models.len() == self.cards.len()
             && models

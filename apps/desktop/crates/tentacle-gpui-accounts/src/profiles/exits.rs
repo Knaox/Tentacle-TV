@@ -13,7 +13,7 @@ const FAMILY_SETTINGS: &str = "/settings/family";
 impl WhoIsWatching {
     /// L'ARRIVÉE (`commitPick.ts`, `ProfileLaunchScreen.tsx`) : SON profil retrouvé depuis la
     /// barre — l'écran s'efface sur la page, rien ne bascule ; sinon le rideau tombe au nom du
-    /// profil (200 ms, sur l'écran), puis l'app du profil se pose DESSOUS et il se lève.
+    /// profil, sur la colonne ouverte à toute la fenêtre, puis l'app du profil se pose DESSOUS et il se lève.
     pub(super) fn arrive(&mut self, tile: Tile, switched: bool, cx: &mut Context<Self>) {
         let landing = self.landing.take();
         // « Ne plus proposer » a pu changer : « Changer de profil » et Réglages se relisent.
@@ -25,14 +25,19 @@ impl WhoIsWatching {
             }
             return;
         }
-        super::curtain::fall(tile, cx);
+        // Le rideau est le portrait ouvert : il prend sa place quand la colonne l'est, pas avant. D'un code tapé, il se fond.
+        let (open, opening) = (self.entering.is_some(), self.opening_left());
         let to = match (landing, self.overlay) {
             (Some(landing), _) => landing.to_owned(),
             (None, true) => "/".to_owned(),
             (None, false) => super::return_address(),
         };
         cx.spawn(async move |_, cx| {
-            cx.background_executor().timer(super::curtain::FALL).await;
+            cx.background_executor().timer(opening).await;
+            let falls = cx.update(|cx| super::curtain::fall(tile, open, cx));
+            if !falls.is_zero() {
+                cx.background_executor().timer(falls).await;
+            }
             cx.update(|cx| {
                 super::switch::dismiss(cx);
                 route::replace(to, cx);

@@ -13,7 +13,7 @@ use tentacle_client::PlaybackTrickplayFrame;
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::ribbon::{self, Ribbon, RibbonLook, RibbonSource};
 use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{bench, route};
+use tentacle_gpui_kit::{arrival, bench, route};
 
 use super::reel_data::{self, ReelData};
 use super::versions::watch_path_at;
@@ -167,8 +167,15 @@ impl Render for ReelView {
         let probe = {
             let (place, asked, view) = (self.place.clone(), self.asked, cx.weak_entity());
             let height = window.viewport_size().height;
+            let (source, progress) = (self.source(), self.subject.progress.unwrap_or_default());
             canvas(
                 move |bounds, window, cx| {
+                    // « Lire » : ce ruban devient celui du lecteur.
+                    arrival::show_strip(arrival::Strip {
+                        source: source.clone(),
+                        bounds,
+                        progress,
+                    });
                     if !asked {
                         let screen = Bounds::new(point(px(0.0), px(0.0)), window.viewport_size());
                         tentacle_gpui_kit::carry::bound(bounds, screen, window);

@@ -19,10 +19,12 @@ use tentacle_gpui_kit::cards::ask::set_user_data;
 use tentacle_gpui_kit::engine::{self, Loadable, Resource};
 use tentacle_gpui_kit::i18n::{self, Lang};
 use tentacle_gpui_kit::route::{self, Chrome, Route};
-use tentacle_gpui_kit::{page, theme};
+use tentacle_gpui_kit::theme::film;
+use tentacle_gpui_kit::{page, session};
 
-/// La marge de la page (`px-12` du web).
-const GUTTER: f32 = 48.0;
+/// La marge de la page (`5vw`), et où elle commence.
+const GUTTER: f32 = 72.0;
+const GUTTER_NARROW: f32 = 40.0;
 
 pub fn init(cx: &mut App) {
     route::register_with(cx, "/share/:token", Chrome::Bare, |_, params, _, cx| {
@@ -140,8 +142,9 @@ impl SharePage {
 
 impl Render for SharePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let width = f32::from(tentacle_gpui_kit::page::width(window)) - 2.0 * GUTTER;
+        let whole = f32::from(page::width(window));
+        let gutter = if whole > 1100.0 { GUTTER } else { GUTTER_NARROW };
+        let width = whole - 2.0 * gutter;
         let (body, bar) = match self.view.state() {
             Loadable::Loading => (states::skeleton(width).into_any_element(), None),
             Loadable::Failed(refused) => {
@@ -165,8 +168,24 @@ impl Render for SharePage {
                     series: *series as usize,
                     off_server: *off_server as usize,
                 };
+                let server = session::view(cx).map(|view| view.server_url).unwrap_or_default();
+                // La page prend les couleurs de la première affiche.
+                film::show(
+                    items.iter().find_map(|item| grid::poster_of(item, &server)).as_deref(),
+                    cx,
+                );
+                let selectable = items.iter().filter(|item| !item.id.is_empty());
+                let selectable: Vec<String> = selectable.map(|item| item.id.clone()).collect();
                 let body = div()
-                    .child(header::header(owner_username, likes, &counts, width))
+                    .child(header::header(
+                        self,
+                        owner_username,
+                        likes,
+                        &counts,
+                        selectable,
+                        width,
+                        cx,
+                    ))
                     .child(if items.is_empty() {
                         states::empty(owner_username).into_any_element()
                     } else {
@@ -180,16 +199,13 @@ impl Render for SharePage {
             .id("share-page")
             .relative()
             .size_full()
-            .bg(p.surface_0)
             .child(
                 div()
                     .id("share-scroll")
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .child(header::backdrop())
-                    .child(header::top_bar())
-                    .child(div().px(px(GUTTER)).pb(px(128.0)).child(body)),
+                    .child(div().px(px(gutter)).pt(page::TOP).pb(px(128.0)).child(body)),
             )
             .children(bar)
     }

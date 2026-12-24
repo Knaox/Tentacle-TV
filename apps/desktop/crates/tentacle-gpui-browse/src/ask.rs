@@ -171,6 +171,19 @@ pub async fn library_page_cards(
     }
 }
 
+/// Des titres connus par leur identifiant, en cartes entières : résumé, logo, décor (les cartes d'une grille n'en
+/// portent pas).
+pub async fn cards_by_ids(client: &Client, ids: Vec<String>) -> Result<Vec<CardModel>, Refused> {
+    let intent = CardsIntentRemote::CardsByIds {
+        ids,
+        image_sizes: Some(PAGE_IMAGES),
+    };
+    match client.ask(LibraryIntent::RemoteCards(intent)).await? {
+        LibraryAnswer::RemoteCards(CardsAnswerRemote::CardsByIds(cards)) => Ok(cards),
+        _ => Err(Refused::internal()),
+    }
+}
+
 /// Les genres d'une bibliothèque (le menu « Genres »).
 pub async fn library_genres(client: Client, library_id: String) -> Result<Vec<LibraryFacet>, Refused> {
     let intent = RemoteDataIntent::LibraryGenres { library_id };

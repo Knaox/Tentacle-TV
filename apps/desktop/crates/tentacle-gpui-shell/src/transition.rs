@@ -11,6 +11,9 @@ use tentacle_gpui_kit::theme;
 /// `duration.pageOut` : le fondu de la page quittée.
 pub const PAGE_OUT: Duration = Duration::from_millis(120);
 
+/// Celui de ses verres natifs.
+const GLASS_OUT: Duration = Duration::from_millis(50);
+
 /// En deçà, on est encore dans l'image où la page d'arrivée est née.
 const BIRTH: Duration = Duration::from_millis(3);
 
@@ -34,6 +37,11 @@ impl Exit {
         }
         let t = elapsed.as_secs_f32() / PAGE_OUT.as_secs_f32();
         (t < 1.0).then(|| 1.0 - (theme::ease_out_css())(t))
+    }
+
+    /// Ce qu'on voit de ses verres natifs : ils s'éteignent d'abord, leur habit dessous.
+    pub fn glass(&self, now: Instant) -> f32 {
+        tentacle_gpui_kit::glass::leaves(now - self.since, GLASS_OUT)
     }
 
     /// Est-ce encore elle qu'on voit surtout ? Un second clic pendant ce temps change la page DESSOUS, sans

@@ -4,7 +4,7 @@
 //! (Le `dropdown` du kit s'ancrait SUR son déclencheur : `besoins/socle.md`.)
 //!
 //! Et `CheckRow` : la ligne cochable des menus — une case pour ce qui se cumule (genres,
-//! plateformes), une coche d'accent à gauche pour un choix unique (le tri).
+//! plateformes).
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -12,9 +12,9 @@ use gpui::{
     Anchor, App, Bounds, ClickEvent, Div, ElementId, IntoElement, MouseDownEvent, Pixels, SharedString, Window, canvas,
     div, point, prelude::*, px,
 };
+use tentacle_gpui_kit::bench;
 use tentacle_gpui_kit::components::{floating, menu_check};
 use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, bench, icon};
 
 /// L'écart entre la pastille et son panneau.
 const GAP: f32 = 8.0;
@@ -49,35 +49,15 @@ pub fn anchored_menu(
     holder.child(floating(id, corner, point(x, top), content, on_close))
 }
 
-/// La marque d'une ligne cochable.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Mark {
-    /// `mark="box"` : une case (`.ui-check`).
-    Box,
-    /// `mark="check"` : une coche à l'accent, seule, dans 16 points.
-    Check,
-}
-
-/// `CheckRow` (`.ui-menu-item`) : la marque, puis le libellé coupé d'une ellipse.
+/// `CheckRow` (`.ui-menu-item`) : la case, puis le libellé coupé d'une ellipse.
 pub fn check_row(
     id: SharedString,
     label: String,
-    mark: Mark,
     checked: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
     let p = theme::palette();
     let ink = if checked { p.text_primary } else { p.text_secondary };
-    let marker = match mark {
-        Mark::Box => menu_check(checked),
-        Mark::Check => div()
-            .w(px(16.0))
-            .flex_none()
-            .flex()
-            .justify_center()
-            .children(checked.then(|| icon(Icon::CheckBold, px(15.0), p.accent)))
-            .into_any_element(),
-    };
     // `title={label}` (H-6) : un libellé long (un genre importé, une plateforme) se lit en entier au survol.
     div()
         .id(id.clone())
@@ -96,6 +76,6 @@ pub fn check_row(
         .cursor_pointer()
         .hover(move |style| style.bg(p.fill_soft).text_color(p.text_primary))
         .on_click(on_click)
-        .child(marker)
+        .child(menu_check(checked))
         .child(div().flex_1().min_w_0().truncate().child(label))
 }

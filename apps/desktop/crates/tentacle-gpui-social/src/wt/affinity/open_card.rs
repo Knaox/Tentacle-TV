@@ -88,7 +88,7 @@ impl Affinity {
         if let Some(item_id) = text(&card, "jellyfinItemId") {
             // La fiche s'ouvre depuis la carte : le vol de l'affiche, comme d'une rangée.
             if let Some(bounds) = place {
-                cards::set_detail_origin(cx, item_id.clone(), bounds, poster);
+                cards::set_detail_origin(cx, item_id.clone(), bounds);
             }
             self.hide(cx);
             route::navigate(format!("/media/{item_id}").as_str(), cx);

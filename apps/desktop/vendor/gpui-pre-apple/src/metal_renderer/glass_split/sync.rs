@@ -7,7 +7,8 @@
 //! par image (vague 4E) : au clic sur un onglet de la barre, la couche « dessus » prend son nouveau
 //! cadre UNE image avant sa nouvelle image — l'ancienne, étirée sur toute la bannière. Tant qu'un verre
 //! vit, tout se présente donc DANS la transaction du tour de boucle, actions implicites coupées (une vue hôte
-//! d'une couche glisserait sinon d'une image à l'autre). `TENTACLE_GLASS_SYNC=off` : le chemin d'avant
+//! d'une couche glisserait sinon d'une image à l'autre). Et une image SANS verre de la même fenêtre aussi (`one_queue`) :
+//! changer de file en route laisserait passer une page d'avant. `TENTACLE_GLASS_SYNC=off` : le chemin d'avant
 //! (banc de comparaison).
 use std::sync::OnceLock;
 

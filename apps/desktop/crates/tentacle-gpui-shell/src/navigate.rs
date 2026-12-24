@@ -8,7 +8,7 @@
 //! - **la même page** (même section : une rubrique des réglages, un filtre) : remplacée d'un coup,
 //!   sans sortie ; une page GARDÉE (`route::keep_in_place`, la recherche qui suit la frappe) n'est
 //!   même pas reconstruite : elle est réveillée et relit l'adresse ;
-//! - **le lecteur** n'entre jamais dans la transition : on y va et on en sort d'un coup.
+//! - **le lecteur** n'entre pas dans cette transition : on y va et on en sort par un voyage (`voyage`), ou d'un coup.
 use std::time::Instant;
 
 use gpui::{Context, Window, px};
@@ -56,6 +56,7 @@ impl ShellRoot {
         // La page quittée garde sa place pendant sa sortie (pleine largeur, sous la colonne…).
         let left_place = place_for(self.chrome, page::own_scroll(cx).is_some(), page::bleeds(), window);
         self.scrolls.insert(self.visit, page::scroll_top(cx));
+        let left_visit = self.visit;
         let came_back = route::visit_id(cx) < self.visit;
         self.visit = route::visit_id(cx);
         // Où l'on revient, une page retrouve ce qu'elle avait gardé et sait d'où l'on vient.
@@ -78,9 +79,15 @@ impl ShellRoot {
         let left_bled = page::reset_bleed();
         page::set_place(place_for(route::chrome(cx), false, false, window));
         tentacle_gpui_kit::wheel::forget_tracks();
+        // La carte devient la page, la page se replie dans sa carte (`voyage`).
+        self.sail(&previous.path, &next.path, left_visit, window, cx);
         let arriving = build_page(window, cx);
         // Une navigation SANS sortie (un rideau couvre déjà l'arrivée) se remplace d'un coup.
-        let swap = route::take_no_exit(cx) || swaps(&previous.path, &next.path);
+        let no_exit = route::take_no_exit(cx);
+        if no_exit {
+            self.voyage = None;
+        }
+        let swap = self.voyage.is_none() && (no_exit || swaps(&previous.path, &next.path));
         nav_clock::born(route::navigated_at(cx), swap);
         self.page_born_in_draw = true;
         let left = std::mem::replace(&mut self.page, arriving);
@@ -96,12 +103,15 @@ impl ShellRoot {
         crate::double_press::opened(came_back);
         self.arriving = Some(Arriving::new(now));
         page::set_transition_busy(true, cx);
-        page::set_revealed(cx);
-        // Quelque chose couvre déjà l'écran, ou le système demande moins d'animations : d'un coup.
-        let instant = page::claimed_arrival(cx).is_some_and(|claim| claim.instant);
-        if instant || tentacle_gpui_kit::device::reduced_motion() {
+        let sails = self.voyage.is_some();
+        // En voyage, elle monte le reste d'elle-même une fois posée (`advance_voyage`).
+        if !sails {
+            page::set_revealed(cx);
+        }
+        // Quelque chose couvre déjà l'écran : d'un coup. Mouvement réduit : ce fondu court, et lui seul.
+        if !sails && page::claimed_arrival(cx).is_some_and(|claim| claim.instant) {
             self.leaving = None;
-        } else if !self.leaving.as_ref().is_some_and(|leaving| leaving.exit.covers(now)) {
+        } else if sails || !self.leaving.as_ref().is_some_and(|leaving| leaving.exit.covers(now)) {
             self.leaving = Some(Leaving {
                 page: left,
                 was_shell,
@@ -143,6 +153,10 @@ impl ShellRoot {
         let now = Instant::now();
         let busy = self.leaving.is_some() || self.arriving.is_some();
         let whole = self.follow_arrival(now, window, cx);
+        // Un voyage n'attend pas ce verdict pour bouger : il montre la page dans son cadre dès qu'il tombe.
+        if self.voyage.is_some() {
+            return self.advance_voyage(whole, window, cx).then_some(1.0);
+        }
         let opacity = self.leaving.as_ref().and_then(|leaving| leaving.exit.opacity(now));
         match opacity {
             Some(opacity) => {
@@ -162,6 +176,9 @@ impl ShellRoot {
 
     /// Depuis quand la page d'arrivée attend de quoi se remplir (`None` : elle a tout).
     pub(crate) fn waiting_since(&self) -> Option<Instant> {
+        if self.voyage.as_ref().is_some_and(|voyage| voyage.ready()) {
+            return None;
+        }
         self.arriving.map(|arriving| arriving.since)
     }
 }

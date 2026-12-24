@@ -10,25 +10,31 @@
 //! let quittee = comeback::left(cx);                   // l'adresse d'où l'on revient (`/media/<id>`)
 //! carte.children(comeback::halo(&item.id, theme::RADIUS_LG, cx))      // l'affiche quittée se signale
 //! ```
+//! La carte qui porte ce halo dit aussi sa PLACE (`landing`) : la page quittée se replie dedans.
 //! Un panneau qui se ferme à Échap en OBSERVANT la touche dit `comeback::escape_spent()`.
 //!
 //! Ce qui est gardé l'est par VISITE de l'historique : la même bibliothèque ouverte deux fois a deux
 //! hauteurs et deux tris ; une visite sortie de l'historique est oubliée.
 use std::any::Any;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Animation, AnimationExt, App, Global, IntoElement, Pixels, SharedString, Styled, div};
+use gpui::{
+    Animation, AnimationExt, App, Bounds, Global, IntoElement, ParentElement, Pixels, ScrollHandle, SharedString,
+    Styled, canvas, div,
+};
 
 use crate::route::{self, Route};
-use crate::{page, theme};
+use crate::{arrival, page, theme};
 
 #[derive(Default)]
 struct Memory {
     names: HashMap<u64, SharedString>,
     states: HashMap<u64, HashMap<&'static str, Rc<dyn Any>>>,
+    /// Les pistes qui défilent de côté : la poignée garde sa place même quand sa page n'est plus.
+    tracks: HashMap<u64, HashMap<SharedString, ScrollHandle>>,
     /// L'adresse quittée par un RETOUR, et la visite où l'on est revenu.
     left: Option<(Route, u64)>,
 }
@@ -68,6 +74,19 @@ pub fn kept<T: Clone + 'static>(key: &'static str, cx: &App) -> Option<T> {
     value.downcast_ref::<T>().cloned()
 }
 
+/// Une piste qui défile de côté (une rangée) : à dire quand ses cartes arrivent. Au retour, elle retrouve sa place, donc
+/// la carte quittée la sienne. `id` : la rangée dans sa page.
+pub fn track(id: &SharedString, handle: &ScrollHandle, cx: &mut App) {
+    if !page::speaks() {
+        return;
+    }
+    let visit = route::visit_id(cx);
+    let tracks = cx.default_global::<Memory>().tracks.entry(visit).or_default();
+    if let Some(before) = tracks.insert(id.clone(), handle.clone()) {
+        handle.set_offset(before.offset());
+    }
+}
+
 /// L'adresse d'où l'on vient de REVENIR ; `None` : on est arrivé en avançant.
 pub fn left(cx: &App) -> Option<Route> {
     let (route, visit) = cx.try_global::<Memory>()?.left.as_ref()?;
@@ -78,15 +97,19 @@ pub fn left(cx: &App) -> Option<Route> {
 pub fn navigated(from: Route, back: bool, cx: &mut App) {
     let visit = route::visit_id(cx);
     let alive = route::visits(cx);
+    LANDINGS.take();
     let memory = cx.default_global::<Memory>();
     memory.left = back.then_some((from, visit));
     memory.names.retain(|visit, _| alive.contains(visit));
     memory.states.retain(|visit, _| alive.contains(visit));
+    memory.tracks.retain(|visit, _| alive.contains(visit));
 }
 
 thread_local! {
     /// Le bouton de retour de la coquille est à l'écran.
     static BUTTON: Cell<bool> = const { Cell::new(false) };
+    /// Les cartes d'où l'on était parti, là où elles sont peintes, et leurs coins.
+    static LANDINGS: RefCell<Vec<(Bounds<Pixels>, Pixels)>> = const { RefCell::new(Vec::new()) };
     /// L'Échap en cours a déjà servi (un panneau, une sélection, un aperçu qui se ferme).
     static ESCAPE: Cell<bool> = const { Cell::new(false) };
 }
@@ -112,14 +135,47 @@ pub fn take_escape_spent() -> bool {
     ESCAPE.replace(false)
 }
 
+/// La carte d'où l'on était parti, là où elle est sur la page retrouvée, et ses coins. Le même titre peut y être deux
+/// fois (une reprise, un ajout) : la plus proche de `near`, où l'on avait cliqué.
+pub fn landing(near: Bounds<Pixels>) -> Option<(Bounds<Pixels>, Pixels)> {
+    let far = |place: &Bounds<Pixels>| {
+        let (from, to) = (near.center(), place.center());
+        f32::from(from.x - to.x).hypot(f32::from(from.y - to.y))
+    };
+    LANDINGS.with_borrow(|places| {
+        let nearest = places.iter().min_by(|a, b| far(&a.0).total_cmp(&far(&b.0)));
+        nearest.copied()
+    })
+}
+
+/// Une carte retrouvée dit sa place ; peinte deux fois, la dernière compte.
+fn lands(place: Bounds<Pixels>, radius: Pixels) {
+    LANDINGS.with_borrow_mut(|places| {
+        places.retain(|(known, _)| !known.intersects(&place));
+        places.push((place, radius));
+    });
+}
+
 /// Le halo de l'affiche quittée : 1,5 s en tout, tenu un peu plus de la moitié.
 const HALO: Duration = Duration::from_millis(1500);
 const HELD: f32 = 0.55;
 
-/// L'affiche d'où l'on revient se signale : un trait de la couleur vive qui s'éteint. `item` :
-/// l'identifiant de la carte ; `radius` : ses coins. À poser en DERNIER enfant d'une boîte
-/// `relative()`. Rien pour les autres cartes, rien quand on n'est pas revenu.
+/// Une tuile qui ouvre un titre : la page s'ouvre d'elle (`arrival::source`), et le halo quand on y revient. `item` :
+/// l'identifiant du titre ; `radius` : ses coins. À poser en DERNIER enfant d'une boîte `relative()`.
 pub fn halo(item: &str, radius: Pixels, cx: &App) -> Option<impl IntoElement + use<>> {
+    let ring = ring(item, radius, cx);
+    (!item.is_empty()).then(|| {
+        div()
+            .absolute()
+            .inset_0()
+            .child(arrival::source(item, radius))
+            .children(ring)
+    })
+}
+
+/// L'affiche d'où l'on revient se signale : un trait de la couleur vive qui s'éteint. Rien pour les autres cartes, rien
+/// quand on n'est pas revenu. (La carte du kit : elle dit elle-même d'où elle part.)
+pub(crate) fn ring(item: &str, radius: Pixels, cx: &App) -> Option<impl IntoElement + use<>> {
     let route = left(cx)?;
     let mut parts = route.path.rsplit('/');
     if item.is_empty() || !parts.any(|part| part == item) {
@@ -133,11 +189,19 @@ pub fn halo(item: &str, radius: Pixels, cx: &App) -> Option<impl IntoElement + u
         .rounded(radius)
         .border_3()
         .border_color(theme::palette().accent);
-    Some(ring.with_animation(
+    let ring = ring.with_animation(
         gpui::ElementId::Name(format!("comeback-{visit}-{generation}").into()),
         Animation::new(HALO),
         |ring, t| ring.opacity(1.0 - ((t - HELD) / (1.0 - HELD)).clamp(0.0, 1.0)),
-    ))
+    );
+    let place = canvas(move |bounds, _, _| lands(bounds, radius), |_, (), _, _| {});
+    Some(
+        div()
+            .absolute()
+            .inset_0()
+            .child(place.absolute().size_full())
+            .child(ring),
+    )
 }
 
 #[cfg(test)]
@@ -160,8 +224,14 @@ mod tests {
             assert!(route::back(cx));
             navigated(Route::parse("/media/42"), true, cx);
             assert_eq!(kept::<u8>("tri", cx), Some(3));
-            assert!(halo("42", gpui::px(8.0), cx).is_some());
-            assert!(halo("43", gpui::px(8.0), cx).is_none() && halo("", gpui::px(8.0), cx).is_none());
+            assert!(ring("42", gpui::px(8.0), cx).is_some());
+            assert!(ring("43", gpui::px(8.0), cx).is_none() && halo("", gpui::px(8.0), cx).is_none());
+            // Une piste retrouve sa place, même par une poignée neuve.
+            let (before, after) = (ScrollHandle::new(), ScrollHandle::new());
+            track(&"r".into(), &before, cx);
+            before.set_offset(gpui::point(gpui::px(-300.0), gpui::px(0.0)));
+            track(&"r".into(), &after, cx);
+            assert_eq!(after.offset().x, gpui::px(-300.0));
             // Une nouvelle visite de la même bibliothèque repart de zéro, et l'ancienne branche s'oublie.
             route::navigate("/library/b", cx);
             navigated(Route::parse("/library/a"), false, cx);
