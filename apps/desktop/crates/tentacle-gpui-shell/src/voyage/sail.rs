@@ -79,6 +79,10 @@ impl Origins {
         // En avant, la page s'ouvre depuis sa source ; en arrière, celle qu'on quitte y retourne.
         let back = reached < left;
         let (opened, _) = opens(if back { leg.from } else { leg.to })?;
+        // Un film qu'on quitte sans son image (un geste de retour, mpv trop lent) : rien à replier qu'une boîte noire.
+        if opens(leg.from).is_some_and(|(role, _)| role == Role::Film) && leg.left.is_none() {
+            return None;
+        }
         let source = self.0.get(if back { &left } else { &reached })?;
         let place = |role: Role| match role {
             Role::Film => whole,
