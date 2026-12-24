@@ -1,8 +1,8 @@
 //! Le RENDU d'un volet : ses trois états (pas encore là, refusé, la vue), sa tête (`head.rs`), sa scène s'il s'ouvre
 //! sur une image, puis ses nœuds. Une page de la coquille pose ses gouttières (`place.rs`) ; montée chez un hôte
 //! (Octave, l'administration) ou dans une feuille, elle a sa hauteur naturelle et n'en a aucune.
-use gpui::{AnyElement, Context, Div, IntoElement, Render, Window, div, prelude::*, px};
-use tentacle_client::{ViewDocument, ViewNode};
+use gpui::{AnyElement, Context, Div, IntoElement, Render, Rgba, Window, div, prelude::*, px};
+use tentacle_client::{ViewDocument, ViewImage, ViewNode};
 use tentacle_gpui_kit::cards::markers::ON_MEDIA_PILL;
 use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, round_back, skeleton};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
@@ -20,6 +20,14 @@ use crate::ask;
 const SHEET_PAD: f32 = 28.0;
 /// Le pied d'une page.
 const FOOT: f32 = 72.0;
+
+/// L'image de l'en-tête sur lequel une vue s'ouvre.
+fn opening(doc: &ViewDocument) -> Option<&ViewImage> {
+    match doc.body.first() {
+        Some(ViewNode::Header { backdrop, .. }) => backdrop.as_ref(),
+        _ => None,
+    }
+}
 
 impl Pane {
     /// La vue ne s'est pas lue : la cause en mots, et « Réessayer ».
@@ -101,16 +109,19 @@ impl Pane {
         controls
     }
 
+    /// Le fond d'une feuille plein cadre, aux couleurs de son image. La feuille le pose SOUS ce qui défile : ses coins
+    /// restent ronds en bas, où que l'on soit dans la fiche.
+    pub(crate) fn sheet_ground(&mut self, cx: &mut Context<Self>) -> Option<Rgba> {
+        let doc = self.doc.clone().filter(|doc| doc.toolbar.is_empty())?;
+        let film = self.skin_of(opening(&doc)?, cx);
+        let ground = || theme::palette().surface_0;
+        Some(film.map_or_else(ground, |skin| theme::in_scope(Scope::Film(skin), ground)))
+    }
+
     /// Une feuille dont la vue s'ouvre sur un en-tête à fond d'image (la fiche d'un titre) : l'image touche ses
     /// bords et porte la croix, et toute la feuille prend les couleurs de cette image.
     fn hero_sheet(&mut self, doc: &ViewDocument, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let film = match doc.body.first() {
-            Some(ViewNode::Header {
-                backdrop: Some(backdrop),
-                ..
-            }) => self.skin_of(backdrop, cx),
-            _ => None,
-        };
+        let film = opening(doc).and_then(|image| self.skin_of(image, cx));
         let build = |pane: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
             let p = theme::palette();
             let mut body = pane.nodes(&doc.body, "n", 0, window, cx);
@@ -119,8 +130,6 @@ impl Pane {
                 .w_full()
                 .flex()
                 .flex_col()
-                .rounded(crate::nodes::sheet_radius())
-                .bg(p.surface_0)
                 .text_color(p.text_primary)
                 .children(bench::probe("ext.page"))
                 .child(div().relative().w_full().child(banner).children(pane.hero_controls(cx)))
@@ -245,9 +254,7 @@ impl Render for Pane {
             self.drawn = stamp;
             crate::trace::mark("render", &self.address.path, "");
         }
-        let hero = self.in_sheet(cx)
-            && doc.toolbar.is_empty()
-            && matches!(doc.body.first(), Some(ViewNode::Header { backdrop: Some(_), .. }));
+        let hero = self.in_sheet(cx) && doc.toolbar.is_empty() && opening(&doc).is_some();
         self.ui.hero = hero;
         self.ui.film = None;
         (self.ui.skipped, self.ui.after_skip) = (false, false);

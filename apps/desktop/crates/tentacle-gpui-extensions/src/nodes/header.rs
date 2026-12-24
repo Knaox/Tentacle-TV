@@ -18,15 +18,9 @@ const BANNER_HEIGHT: f32 = 400.0;
 const HERO_HEIGHT: f32 = 560.0;
 const HERO_PAD: f32 = 36.0;
 
-/// Le rayon de la feuille du kit (`components::sheet`) : 28 sous le verre, 24 sans (M-16 : GPUI ne découpe
-/// qu'en rectangle, une bannière sans coins débordait de la feuille arrondie).
-pub(crate) fn sheet_radius() -> gpui::Pixels {
-    if tentacle_gpui_kit::glass::enabled() {
-        px(28.0)
-    } else {
-        theme::RADIUS_3XL
-    }
-}
+/// Le rayon de la feuille du kit (`components::sheet`), avec et sans verre. GPUI ne découpe qu'en rectangle : ce qui
+/// touche les bords de la feuille porte ses coins (la bannière en haut, le fond de la feuille en bas).
+pub(crate) const SHEET_RADIUS: gpui::Pixels = px(26.0);
 
 impl Pane {
     pub(super) fn header_node(
@@ -228,7 +222,7 @@ impl Pane {
             .text_color(p.text_primary);
         let content = div().absolute().left_0().right_0().bottom_0().p(px(pad)).child(content);
         if hero.is_some() {
-            let radius = sheet_radius();
+            let radius = SHEET_RADIUS;
             let corners = gpui::Corners {
                 top_left: radius,
                 top_right: radius,

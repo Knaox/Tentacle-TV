@@ -1,5 +1,6 @@
 //! CE QUI SE VOIT DE LA PAGE, dans l'ordre : la page affichée, celle qu'on quitte par-dessus elle le temps de sa sortie —
-//! ou les deux dans un voyage (`voyage`) —, la barre de défilement, le bouton de retour, la colonne.
+//! ou les deux dans un voyage (`voyage`) —, le bandeau du haut d'une page défilée, la barre de défilement, le bouton
+//! de retour, la colonne.
 use std::time::Instant;
 
 use gpui::{Context, Div, Window, div, prelude::*, px};
@@ -8,6 +9,7 @@ use tentacle_gpui_kit::motion::stack::stack;
 use tentacle_gpui_kit::motion::{aside, homecoming};
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::ambient;
+use tentacle_gpui_kit::paint::frost::crown;
 use tentacle_gpui_kit::route::Chrome;
 
 use crate::app::{Leaving, ShellRoot, cache_at_birth};
@@ -143,6 +145,10 @@ impl ShellRoot {
             opacity: self.voyage.as_ref().map_or(1.0, |voyage| voyage.arrived()),
             ..glassy(if home.is_some() { 1.0 } else { glass })
         };
+        // Sous le bouton de retour, ce que la page défilée y ferait passer.
+        if shell_route {
+            stage = stage.child(plane(arrives, crown::over_page()));
+        }
         // La gouttière de la barre de défilement (8 points), comme le web — pas sur la scène du lecteur.
         if self.chrome != Chrome::Stage {
             stage = stage.child(plane(arrives, crate::scrollbar::page_scrollbar(window, cx)));

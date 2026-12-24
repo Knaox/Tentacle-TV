@@ -31,6 +31,7 @@ pub use showcase::install as install_showcase;
 use gpui::{AnyView, Context, Entity, IntoElement, Render, StyleRefinement, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::Resource;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
+use tentacle_gpui_kit::paint::frost::crown;
 use tentacle_gpui_kit::route::Route;
 use tentacle_gpui_kit::{carry, page, session};
 
@@ -76,6 +77,8 @@ impl OctavePage {
         ambient::set_backdrop(Backdrop::Ours, cx);
         // La scène d'une page (`components::scene`) passe sous la colonne, et reste sombre en clair.
         page::claim_dark_band(cx);
+        // La file flotte jusqu'en haut : le bandeau d'une page défilée passe sous elle.
+        crown::claim(cx);
         // La page prendra les couleurs de sa pochette, ou de celle du titre en cours, dès son premier rendu.
         cover::reset(cx);
         first_visit::arm(cx);
@@ -191,6 +194,7 @@ impl Render for OctavePage {
             .inset_0()
             .children(self.sea.clone().map(|sea| div().absolute().inset_0().child(held(sea))))
             .child(div().absolute().inset_0().child(self.body.clone()))
+            .child(crown::own())
             .children(crate::components::selection::bar::bar(cx))
             .children(queue)
             .children(dock)

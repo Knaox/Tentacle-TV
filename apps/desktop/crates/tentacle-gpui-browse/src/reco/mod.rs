@@ -35,6 +35,7 @@ use tentacle_client::{
 };
 use tentacle_gpui_kit::carry::pane::{self, Pane};
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::paint::frost::crown;
 use tentacle_gpui_kit::{comeback, components, i18n, page, session};
 
 use crate::home::scene::decor::Decor;
@@ -106,6 +107,7 @@ impl RecoPage {
     pub fn new(cx: &mut Context<Self>) -> Self {
         // Le décor passe sous la colonne, et reste sombre en clair.
         page::claim_dark_scene(cx);
+        crown::claim(cx);
         let filters = cx.new(filters::RecoFiltersMenu::new);
         Self {
             _filters: cx.subscribe(&filters, |page: &mut Self, _, _: &filters::FiltersChanged, cx| {
@@ -202,7 +204,8 @@ impl RecoPage {
 impl Render for RecoPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let pill = self.floating_pill(cx);
-        div().relative().size_full().child(self.pane.element()).children(pill)
+        let page = div().relative().size_full().child(self.pane.element());
+        page.child(crown::own()).children(pill)
     }
 }
 

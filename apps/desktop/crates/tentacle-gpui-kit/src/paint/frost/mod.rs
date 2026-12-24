@@ -15,6 +15,7 @@
 //!
 //! ⚠️ Un enfant d'HABIT : le vrai verre, quand il est là, prend sa place. ⚠️ La boîte ne peint pas de fond
 //! à elle, et ne défile pas (la matière défilerait avec elle) : ce qui défile va dans un enfant.
+pub mod crown;
 mod ease;
 mod field;
 mod grade;

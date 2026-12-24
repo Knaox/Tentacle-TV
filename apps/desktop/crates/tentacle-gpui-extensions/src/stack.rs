@@ -12,7 +12,7 @@ use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, WeakEntity, Windo
 use tentacle_gpui_kit::carry::carry_whole;
 use tentacle_gpui_kit::components::{self, modal};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
-use tentacle_gpui_kit::paint::frost::Grade;
+use tentacle_gpui_kit::paint::frost::{Grade, crown};
 use tentacle_gpui_kit::{bench, motion, page, route, theme};
 
 use crate::ask::ViewAddress;
@@ -45,6 +45,8 @@ impl ViewStack {
     /// Une page de la coquille ; `scroll` : la poignée de la page, prise à sa naissance ; `stacked` : c'est une page
     /// qu'un geste a ouverte, pas celle de l'entrée.
     pub fn page(address: ViewAddress, stacked: bool, scroll: ScrollHandle, cx: &mut Context<Self>) -> Self {
+        // Ses onglets accrochés passent sur le bandeau d'une page défilée.
+        crown::claim(cx);
         let root = if stacked { PaneKind::Stacked } else { PaneKind::Page };
         Self::build(address, StackKind::Page, root, scroll, None, cx)
     }
@@ -127,6 +129,7 @@ impl ViewStack {
         scroll: ScrollHandle,
         cx: &mut Context<Self>,
     ) -> Self {
+        crown::claim(cx);
         Self {
             kind: StackKind::Page,
             scroll,
@@ -227,6 +230,7 @@ impl Render for ViewStack {
                     .size_full()
                     .relative()
                     .child(scroll)
+                    .child(crown::own())
                     .children(pinned.map(|bar| {
                         let place = div()
                             .absolute()
@@ -259,6 +263,7 @@ impl Render for ViewStack {
                     cx.defer(move |cx| modal::set_width(cx, me, crate::sheet::sheet_width(width)));
                 }
                 let room = crate::sheet::sheet_room(window, cx);
+                let ground = (top.as_ref()).and_then(|pane| pane.update(cx, |pane, cx| pane.sheet_ground(cx)));
                 let scroll = div()
                     .id("ext-sheet-scroll")
                     .w_full()
@@ -271,6 +276,10 @@ impl Render for ViewStack {
                 div()
                     .relative()
                     .w_full()
+                    .children(ground.map(|ground| {
+                        let ground = div().absolute().inset_0().bg(ground);
+                        ground.rounded(crate::nodes::SHEET_RADIUS)
+                    }))
                     .child(scroll)
                     .children(components::scroll_thumb(&self.scroll))
                     .into_any_element()

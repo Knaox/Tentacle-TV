@@ -186,6 +186,7 @@ pub fn reset_bleed() -> bool {
     SCENE.set(px(0.0));
     SHORE.set(px(0.0));
     FLAT.set(false);
+    crate::paint::frost::crown::release();
     BLEEDS.replace(false)
 }
 
