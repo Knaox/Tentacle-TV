@@ -20,6 +20,15 @@ export interface ViewSelect {
   actions: ViewAction[];
 }
 
+/**
+ * Additif (24/12) : un PARCOURS en ruban d'étapes — où en est l'élément, et la phrase de la suite (« Arrive vers
+ * 21 h 40 »). Deux à six étapes.
+ */
+export interface ViewJourney {
+  steps: Array<{ label: string; state: ViewStepState }>;
+  hint: string | null;
+}
+
 export interface ViewListItem {
   id: string;
   title: string;
@@ -41,12 +50,20 @@ export interface ViewListItem {
   controls: ViewField[];
   /** Le détail DÉPLIABLE de la ligne (saisons d'une demande…). */
   detail: ViewNode[];
+  /** Additif (24/12) : la part de SES COULEURS que l'image a déjà (0 grise, 1 entière) ; absent, l'app en juge. */
+  reveal?: number;
+  /** Additif (24/12) : son parcours, en ruban d'étapes. */
+  journey?: ViewJourney;
 }
 
 export type ViewGridLayout = "poster" | "landscape" | "square" | "round";
 /** La forme de la vignette des lignes d'une liste : carrée (une pochette), affiche 2:3, ronde (une personne). */
 /** `wide` : une vignette 16:9 (l'image d'un épisode) — additif du 05/12/2026, lu `square` par un client d'avant. */
 export type ViewThumb = "square" | "poster" | "round" | "wide";
+/** Additif (24/12) : l'habit d'une liste — `wall`, un MUR de ses images (une affiche par élément) ; absent, l'app en juge. */
+export type ViewListLook = "rows" | "wall";
+/** Additif (24/12) : l'habit de filtres titrés — `chips`, une PUCE par section, qui s'ouvre sur ses champs. */
+export type ViewFiltersLook = "panel" | "chips";
 /** L'habit d'un bloc de gestes : des boutons, ou des TUILES pleine largeur (les entrées d'un hub). */
 export type ViewActionsStyle = "buttons" | "tiles";
 
@@ -94,6 +111,8 @@ export interface ViewGridItem {
   open: ViewAction | null;
   primary: ViewAction | null;
   actions: ViewAction[];
+  /** Additif (24/12) : la part de SES COULEURS que l'image a déjà (0 grise, 1 entière) ; absent, l'app en juge. */
+  reveal?: number;
 }
 
 export interface ViewCalendarEvent {
@@ -110,6 +129,8 @@ export interface ViewCalendarEvent {
   logos: ViewLogo[];
   subject: ViewTitleKey | null;
   open: ViewAction | null;
+  /** Additif (24/12) : l'image de FOND (16:9), là où une colonne la montre ; sinon l'affiche. */
+  backdrop?: ViewImage;
 }
 
 export type ViewCalendarMode = "month" | "week" | "agenda";
@@ -157,6 +178,8 @@ export interface ViewSlide {
   subject: ViewTitleKey | null;
   open: ViewAction | null;
   actions: ViewAction[];
+  /** Additif (24/12) : le LOGO du titre (fond transparent), montré à la place du titre écrit. */
+  logo?: ViewImage;
 }
 
 export interface ViewFilterSection {
@@ -201,16 +224,16 @@ export type ViewNode =
   /** `aside` : la DERNIÈRE colonne est une colonne de côté (plus étroite, ses sections en panneaux — la fiche d'un titre). */
   | { kind: "columns"; children: ViewNode[]; aside?: boolean }
   /** `icon` : la tuile d'un en-tête d'ADMINISTRATION (sans image ni fond), qui se dessine alors en carte. */
-  | { kind: "header"; eyebrow?: string | null; title: string; subtitle: string | null; image: ViewImage | null; backdrop: ViewImage | null; meta: string[]; text: string | null; badges: ViewBadge[]; logos: ViewLogo[]; subject: ViewTitleKey | null; open: ViewAction | null; actions: ViewAction[]; icon?: ViewIcon | null }
+  | { kind: "header"; eyebrow?: string | null; title: string; subtitle: string | null; image: ViewImage | null; backdrop: ViewImage | null; meta: string[]; text: string | null; badges: ViewBadge[]; logos: ViewLogo[]; subject: ViewTitleKey | null; open: ViewAction | null; actions: ViewAction[]; icon?: ViewIcon | null; logo?: ViewImage; journey?: ViewJourney }
   /** `sticky` : la barre reste accrochée en haut de la page au défilement (faux par défaut). */
   | { kind: "tabs"; param: string; style: ViewTabsStyle; selected: string | null; tabs: ViewTab[]; sticky: boolean; align?: ViewAlign }
-  | { kind: "list"; total: number | null; items: ViewListItem[]; empty: ViewEmpty | null; more: ViewMore | null; select: ViewSelect | null; thumb: ViewThumb }
+  | { kind: "list"; total: number | null; items: ViewListItem[]; empty: ViewEmpty | null; more: ViewMore | null; select: ViewSelect | null; thumb: ViewThumb; look?: ViewListLook }
   | { kind: "grid"; layout: ViewGridLayout; row: boolean; total: number | null; items: ViewGridItem[]; empty: ViewEmpty | null; more: ViewMore | null; select: ViewSelect | null; seeAll: ViewAction | null }
   | { kind: "carousel"; slides: ViewSlide[] }
   | { kind: "calendar"; mode: ViewCalendarMode; param: string; value: string; title: string; prev: string | null; next: string | null; today: string | null; events: ViewCalendarEvent[] }
   | { kind: "rating"; label: string | null; value: number | null; min: number; max: number; step: number; submit: ViewAction; clear: ViewAction | null }
   | { kind: "form"; id: string; fields: ViewField[]; submit: ViewAction; secondary: ViewAction[] }
-  | { kind: "filters"; sections: ViewFilterSection[]; resultCount: number | null; live: boolean; align?: ViewAlign }
+  | { kind: "filters"; sections: ViewFilterSection[]; resultCount: number | null; live: boolean; align?: ViewAlign; look?: ViewFiltersLook }
   | { kind: "table"; columns: ViewColumn[]; rows: ViewRow[]; empty: ViewEmpty | null }
   | { kind: "notice"; tone: ViewTone; title: string | null; text: string; actions: ViewAction[] }
   | { kind: "stats"; items: ViewStat[] }
