@@ -37,6 +37,8 @@ struct Entry {
 }
 
 thread_local! {
+    /// Monte à chaque changement de compte : une réponse demandée avant n'est plus à personne ici.
+    static EPOCH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     static ENTRIES: RefCell<HashMap<QueryKey, Entry>> = RefCell::new(HashMap::new());
 }
 
@@ -106,5 +108,11 @@ pub fn invalidate_named(_: &mut App, name: &str) {
 
 /// Oublie tout (changement de compte, de profil, de serveur).
 pub fn invalidate_all(_: &mut App) {
+    EPOCH.set(EPOCH.get() + 1);
     forget(|_| true);
+}
+
+/// Le compte (la séance) dont le cache garde les réponses.
+pub(super) fn epoch() -> u64 {
+    EPOCH.get()
 }

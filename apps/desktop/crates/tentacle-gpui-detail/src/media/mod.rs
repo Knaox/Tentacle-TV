@@ -122,7 +122,8 @@ impl MediaPage {
                 FRESH,
                 |page| &mut page.view,
                 move |client| ask::fiche_view(client, wanted),
-            ),
+            )
+            .remembering(QueryKey::new("detail.view", &item_id)),
             scroll: page::scroll(cx),
             cast: Default::default(),
             text_height: Default::default(),

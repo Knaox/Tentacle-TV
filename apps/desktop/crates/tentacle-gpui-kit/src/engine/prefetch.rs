@@ -45,10 +45,9 @@ pub fn prefetch_then<T: Clone + 'static, Fut>(
     if let Some((value, _)) = cache::read::<T>(&key).filter(|(_, age)| *age <= fresh) {
         return then(&value, cx);
     }
-    let kept = key.clone();
-    let asked = flight::join(cx, &key, move |_, value: &T| cache::write(&kept, value.clone()), ask);
+    let asked = flight::join(cx, &key, ask);
     cx.spawn(async move |cx| {
-        if let Ok(value) = asked.await {
+        if let (Ok(value), true) = asked.await {
             cx.update(|cx| then(&value, cx));
         }
     })
@@ -70,13 +69,14 @@ where
     let ready = cache::read::<T>(&key).filter(|(_, age)| *age <= fresh);
     let asked = match ready {
         Some((value, _)) => Err(value),
-        None => Ok(flight::join(cx, &key, |_, _: &T| {}, ask)),
+        None => Ok(flight::join(cx, &key, ask)),
     };
-    cache::take(&key);
     async move {
-        match asked {
-            Ok(flight) => flight.await,
+        let answer = match asked {
+            Ok(flight) => flight.await.0,
             Err(value) => Ok(value),
-        }
+        };
+        cache::take(&key);
+        answer
     }
 }

@@ -69,7 +69,8 @@ impl PersonPage {
                 FRESH,
                 |page| &mut page.view,
                 move |client| ask::person_view(client, wanted),
-            ),
+            )
+            .remembering(view_key(&person_id)),
             liked: Resource::idle(),
             liked_for: None,
             like_pending: false,

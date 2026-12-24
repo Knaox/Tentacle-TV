@@ -18,8 +18,11 @@ use tentacle_client::{Client, Refused};
 
 use super::cache::QueryKey;
 
+/// La réponse, et si elle VAUT encore (rien ne l'a rendue fausse pendant qu'elle volait).
+pub(super) type Answer<T> = (Result<T, Refused>, bool);
+
 struct Landing<T> {
-    answer: RefCell<Option<Result<T, Refused>>>,
+    answer: RefCell<Option<Answer<T>>>,
     waiting: RefCell<Vec<Waker>>,
     /// La demande elle-même : elle tombe avec le dernier qui l'attend.
     task: RefCell<Option<Task<()>>>,
@@ -52,11 +55,10 @@ pub(super) fn forget(matches: impl Fn(&QueryKey) -> bool) {
     FLYING.with_borrow_mut(|flying| flying.retain(|key, _| !matches(key)));
 }
 
-/// Attend cette demande : celle déjà en vol, sinon elle part. `store` range la réponse, une fois.
+/// Attend cette demande : celle déjà en vol, sinon elle part. Sa réponse entre au cache, une fois.
 pub(super) fn join<T: Clone + 'static, Fut>(
     cx: &mut App,
     key: &QueryKey,
-    store: impl FnOnce(&mut App, &T) + 'static,
     ask: impl FnOnce(Client) -> Fut + 'static,
 ) -> Flight<T>
 where
@@ -77,7 +79,7 @@ where
     });
     let client = super::client(cx);
     let (mine, key) = (Rc::downgrade(&landing), key.clone());
-    let task = cx.spawn(async move |cx| {
+    let task = cx.spawn(async move |_| {
         let answer = ask(client).await;
         let Some(landing) = mine.upgrade() else { return };
         let shared: Rc<dyn Any> = landing.clone();
@@ -89,9 +91,9 @@ where
             ours
         });
         if let (true, Ok(value)) = (current, &answer) {
-            cx.update(|cx| store(cx, value));
+            super::cache::write(&key, value.clone());
         }
-        *landing.answer.borrow_mut() = Some(answer);
+        *landing.answer.borrow_mut() = Some((answer, current));
         for waker in landing.waiting.take() {
             waker.wake();
         }
@@ -101,7 +103,7 @@ where
 }
 
 impl<T: Clone> Future for Flight<T> {
-    type Output = Result<T, Refused>;
+    type Output = Answer<T>;
 
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         if let Some(answer) = &*self.landing.answer.borrow() {
