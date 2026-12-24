@@ -19,6 +19,10 @@ impl TitleCard {
     /// Le pointeur est entré ou sorti, ou quelque chose l'interdit maintenant (Échap, une fenêtre, un
     /// menu) : la carte le dit à `turn`, une fois par changement.
     pub(crate) fn sync_open(&mut self, cx: &mut Context<Self>) {
+        // Mille cartes l'entendent quand la page se met à défiler : seules la survolée et l'ouverte ont à répondre.
+        if !self.hovered && !self.wants_open {
+            return;
+        }
         let leaving = crate::route::current(cx).path != self.born_path;
         let covered = crate::components::modal::is_open(cx) || self.context_menu_open();
         let wants = self.hovered && self.opens(cx) && !leaving && !covered && !self.dismissed;
@@ -113,6 +117,11 @@ impl TitleCard {
     /// Ouverte, ou en train de s'ouvrir : sa rangée la montre entière.
     pub fn is_open(&self) -> bool {
         self.open.target() >= 1.0
+    }
+
+    /// La largeur que sa rangée lui donne.
+    pub(crate) fn rest_width(&self) -> Pixels {
+        self.width
     }
 
     /// La largeur qu'elle a, ouverte.
