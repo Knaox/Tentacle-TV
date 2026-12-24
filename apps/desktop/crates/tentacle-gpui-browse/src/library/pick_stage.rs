@@ -3,7 +3,7 @@ use gpui::{AnyElement, App, ClickEvent, Context, WeakEntity, Window, div, prelud
 use tentacle_client::CardModel;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton};
 use tentacle_gpui_kit::motion::mover::{Go, Pose, mover};
-use tentacle_gpui_kit::motion::spring::VOYAGE;
+use tentacle_gpui_kit::motion::spring::SHEET;
 use tentacle_gpui_kit::motion::swap::Turn;
 use tentacle_gpui_kit::{Icon, arrival, route, t};
 
@@ -16,22 +16,12 @@ pub(super) struct PickStage {
     pub leaving: Option<AnyElement>,
 }
 
-/// Une carte qu'on bat : la proposée part à gauche en se fondant, la suivante arrive par-dessus, de la droite ; la
-/// première descend de la tête de la page.
+/// L'une se fond dans l'autre, à la même place : on demande souvent plusieurs fois de suite.
 const SHUFFLE: Turn = Turn {
-    enters: Pose {
-        x: 150.0,
-        ..Pose::born(0.94)
-    },
-    leaves: Pose {
-        x: -120.0,
-        ..Pose::born(0.9)
-    },
-    how: Go::with(VOYAGE),
-    born: Pose {
-        y: -34.0,
-        ..Pose::born(0.95)
-    },
+    enters: Pose::born(1.0),
+    leaves: Pose::born(1.0),
+    how: Go::with(SHEET),
+    born: Pose::born(1.0),
 };
 
 impl LibraryPage {

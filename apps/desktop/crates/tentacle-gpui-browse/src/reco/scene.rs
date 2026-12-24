@@ -12,7 +12,7 @@ use tentacle_client::{RecoPageView, RecoSpotlightItem};
 use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::motion::aside;
 use tentacle_gpui_kit::motion::mover::{self, Go, Pose, mover};
-use tentacle_gpui_kit::motion::spring::SLIDE;
+use tentacle_gpui_kit::motion::spring::SHEET;
 use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, film, scoped};
 use tentacle_gpui_kit::{bench, comeback, page};
@@ -20,7 +20,6 @@ use tentacle_gpui_kit::{bench, comeback, page};
 use super::switch::{RecoSection, section_switch};
 use super::{RecoPage, choices, maquette, words};
 use crate::home::scene::glow::{Inks, needed};
-use crate::home::scene::grow::Thumbs;
 use crate::home::scene::veils::edge;
 
 /// `max(84vh, 620px)`, sans jamais dépasser une petite fenêtre.
@@ -31,10 +30,8 @@ const TOP: f32 = 62.0;
 const FOOT: f32 = 30.0;
 /// La largeur des mots.
 const WORDS: f32 = 900.0;
-/// L'entrée des mots d'un titre choisi : ils montent d'autant en paraissant.
-const RISE: f32 = 18.0;
 /// Le temps d'une lueur.
-const ENTRY: Duration = Duration::from_millis(460);
+const ENTRY: Duration = Duration::from_millis(240);
 /// Ce que « Pour vous » garde pour quand on y revient : le titre choisi.
 pub(super) const KEPT: &str = "reco.picked";
 
@@ -63,10 +60,8 @@ pub(super) fn layout(window: f32, line: f32) -> Layout {
 
 /// Les lueurs derrière la raison, les faits et le résumé, et l'entrée des mots.
 pub(super) struct Dressing {
-    /// Un titre vient d'être choisi : ses mots montent, son image sort de sa vignette.
+    /// Un titre vient d'être choisi : ses mots paraissent en fondu, à leur place.
     turned: bool,
-    /// La place de chaque vignette « Ou bien », par titre.
-    pub thumbs: Thumbs,
     glows: [Tween; words::GLOWS],
 }
 
@@ -74,7 +69,6 @@ impl Default for Dressing {
     fn default() -> Self {
         Self {
             turned: false,
-            thumbs: Default::default(),
             glows: [Tween::at(0.0); words::GLOWS],
         }
     }
@@ -120,7 +114,6 @@ impl RecoPage {
             return;
         }
         comeback::keep(KEPT, key.clone(), cx);
-        self.dressing.thumbs.choose(&key);
         self.picked = Some(key);
         self.dressing.turned = true;
         cx.notify();
@@ -182,17 +175,13 @@ impl RecoPage {
         let words_key = mover::key(("reco.words", cx.entity_id()));
         let turned = std::mem::take(&mut self.dressing.turned);
         if turned {
-            let from = Pose {
-                y: RISE,
-                ..Pose::born(1.0)
-            };
-            mover::leave_from(words_key, from, Go::with(SLIDE), window, cx);
+            mover::leave_from(words_key, Pose::born(1.0), Go::with(SHEET), window, cx);
         }
-        let thumb = self.dressing.thumbs.take(&item.key);
+        let chosen = self.picked.is_some();
         self.decor.update(cx, |decor, cx| {
             decor.place(full, left, cx);
             match &art {
-                Some((url, aspect)) => decor.show(url, *aspect, thumb, cx),
+                Some((url, aspect)) => decor.show(url, *aspect, chosen, cx),
                 None => decor.show_nothing(cx),
             }
         });
@@ -210,7 +199,7 @@ impl RecoPage {
             let lines = text.lines(point(left, px(at.height - FOOT)), window);
             let glows = self.glows(&lines, full, window, cx);
             let gestures = self.gestures(&item, card.as_ref(), cx);
-            let more = choices::strip(&choices, &item.key, content, &self.dressing.thumbs, cx);
+            let more = choices::strip(&choices, &item.key, content, cx);
             div()
                 .absolute()
                 .inset_0()

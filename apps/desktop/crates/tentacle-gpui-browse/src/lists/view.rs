@@ -9,7 +9,6 @@ use tentacle_gpui_kit::theme::film;
 use tentacle_gpui_kit::{comeback, components, i18n, page};
 
 use super::{ListPage, panel, wall};
-use crate::library::flock::Laid;
 use crate::library::grid::{self, Over};
 use crate::library::heading::{content, content_width, list_heading};
 use crate::library::skeletons;
@@ -84,16 +83,9 @@ impl ListPage {
         }
         let rows = grid::row_count(shown.len(), columns);
         let visible = grid::placed_rows(rows, top, f32::from(window.viewport_size().height), stride);
-        let laid = Laid {
-            columns,
-            card: card_width,
-            stride,
-            top,
-            view: f32::from(window.viewport_size().height),
-        };
         let over = Self::watcher(cx);
         self.flock
-            .grid(&shown, laid, visible, &over, window, cx)
+            .grid(&shown, (columns, stride), visible, &over, window, cx)
             .into_any_element()
     }
 }

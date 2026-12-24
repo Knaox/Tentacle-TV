@@ -48,7 +48,7 @@ pub fn button(
         cx,
     );
     let mark = crate::bench::probe(id.clone());
-    let (shape, arm) = crate::motion::gesture::glyph(id.clone(), glyph, glyph_size, (ink, ink), window, cx);
+    let (shape, arm) = crate::motion::gesture::glyph(id.clone(), glyph, glyph_size, ink, window, cx);
     let button = div()
         .id(id)
         .relative()

@@ -248,16 +248,7 @@ pub fn track_menu(
             move |cx| route::navigate(paths::artist(&id), cx),
         ));
     }
-    // La plaque ne défile pas : ses lignes, si.
-    let panel = menu().w(px(272.0)).child(
-        div()
-            .id(SharedString::from(format!("{key}-list")))
-            .max_h(px(384.0))
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
-            .children(rows),
-    );
+    let panel = menu().w(px(272.0)).children(rows);
     let id = SharedString::from(format!("{key}-panel"));
     dropdown_right(id, true, trigger, panel, |_, _, cx| set_open(None, cx)).into_any_element()
 }

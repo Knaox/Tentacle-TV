@@ -17,6 +17,7 @@ use gpui::{
 use super::habit::{self, Marker, MarkerCell, OwnHabit};
 use super::sentinel::{self, Mark};
 use super::{GlassSpec, GlassStyle, registry};
+use crate::components::scroll_rows;
 use crate::paint::frost::{self, Grade, Plate};
 use crate::theme::{self, ThemeMode};
 
@@ -32,6 +33,7 @@ pub fn surface(id: impl Into<ElementId>, spec: GlassSpec) -> GlassSurface {
         habit: Vec::new(),
         content: Vec::new(),
         under: None,
+        bounded: false,
     }
 }
 
@@ -45,9 +47,17 @@ pub struct GlassSurface {
     content: Vec<AnyElement>,
     /// La matière peinte SOUS le vrai verre.
     under: Option<Plate>,
+    /// Son contenu défile dans la hauteur de la fenêtre (`components::menu`).
+    bounded: bool,
 }
 
 impl GlassSurface {
+    /// Une surface qui s'allonge avec ses lignes ne sort jamais de la fenêtre : elles défilent.
+    pub(crate) fn bounded(mut self) -> Self {
+        self.bounded = true;
+        self
+    }
+
     /// Change l'identifiant (comme `div().id(…)` : une surface commune reçoit celui de sa page).
     pub fn id(mut self, id: impl Into<ElementId>) -> Self {
         let id = id.into();
@@ -117,6 +127,9 @@ impl IntoElement for GlassSurface {
     type Element = GlassElement;
 
     fn into_element(mut self) -> GlassElement {
+        if self.bounded {
+            self.content = vec![scroll_rows::of_menu(std::mem::take(&mut self.content)).into_any_element()];
+        }
         let glass =
             (super::enabled() && !self.spec.off).then(|| (habit::take(self.div.style()), Rc::new(Cell::new(None))));
         let marker = glass

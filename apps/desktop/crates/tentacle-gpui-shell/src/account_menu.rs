@@ -8,7 +8,7 @@
 //! (`feature_available` : le registre du moteur) et qu'un profil ouvert y a droit (`entries.rs`).
 use gpui::{AnyElement, App, ClickEvent, Div, WeakEntity, Window, div, prelude::*, px};
 use tentacle_gpui_kit::bar::{self, BarAction};
-use tentacle_gpui_kit::components::Switch;
+use tentacle_gpui_kit::components::{Switch, scroll_rows};
 use tentacle_gpui_kit::focus::MenuFocus;
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::icons::Icon;
@@ -26,6 +26,9 @@ use crate::queue_ring;
 /// La largeur du menu (`.pop`), et la marge de ce qu'il porte.
 pub(crate) const WIDTH: f32 = 380.0;
 pub(crate) const PAD: f32 = 16.0;
+
+/// Dans une fenêtre plus basse que lui, il défile.
+const TALLEST: f32 = 760.0;
 
 pub type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
@@ -208,29 +211,31 @@ pub fn account_menu(nav: &WeakEntity<Column>, focus: &MenuFocus, window: &Window
         sign_out(nav),
         rows,
     );
+    let lines = div()
+        .flex()
+        .flex_col()
+        .gap(px(gap))
+        .pb(px(12.0))
+        .child(identity(nav, &view.user_name, cx))
+        .children(who)
+        .children(often(&entries, nav, rows, cx))
+        .when(!device.is_empty(), |menu| {
+            menu.child(div().flex().flex_col().children(device))
+        })
+        .child(rule())
+        .child(about(&entries, nav, rows))
+        .child(rule())
+        .child(out);
     // Une surface de VERRE du kit.
     Some(
         glass::surface("nav.account-menu", GlassSpec::surface().radius(24.0))
             .relative()
             .w(px(WIDTH))
-            .flex()
-            .flex_col()
-            .gap(px(gap))
             .overflow_hidden()
-            .pb(px(12.0))
             .plate(px(24.0), Grade::Deep)
             .shadow(theme::shadow_dropdown())
             .text_color(p.text_primary)
             .child(veil(p.glass_tint_strong))
-            .child(identity(nav, &view.user_name, cx))
-            .children(who)
-            .children(often(&entries, nav, rows, cx))
-            .when(!device.is_empty(), |menu| {
-                menu.child(div().flex().flex_col().children(device))
-            })
-            .child(rule())
-            .child(about(&entries, nav, rows))
-            .child(rule())
-            .child(out),
+            .child(scroll_rows("nav-account-rows", TALLEST, [lines]).flush()),
     )
 }

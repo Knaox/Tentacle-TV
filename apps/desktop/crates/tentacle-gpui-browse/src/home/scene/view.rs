@@ -15,9 +15,8 @@ use super::layout::layout;
 use super::veils::edge;
 use super::{Scene, words};
 
-/// L'entrée des mots d'un titre : ils montent de 14 points en paraissant.
-const ENTRY: Duration = Duration::from_millis(460);
-const RISE: f32 = 14.0;
+/// L'entrée des mots d'un titre : un fondu, à leur place.
+const ENTRY: Duration = Duration::from_millis(240);
 /// La largeur des mots (`.scene > .in`).
 const WORDS: f32 = 900.0;
 
@@ -87,7 +86,7 @@ impl Render for Scene {
         }
         self.height = px(at.height);
         let full = size(page::bleed() + page::width(window) + page::bleed_right(), px(at.height));
-        let thumb = self.thumbs.take(&title.id);
+        let chosen = self.chosen;
         self.decor.update(cx, |decor, cx| {
             decor.place(full, left, cx);
             let aspect = if title.backdrop.is_some() {
@@ -96,7 +95,7 @@ impl Render for Scene {
                 2.0 / 3.0
             };
             match &art {
-                Some(url) => decor.show(url, aspect, thumb, cx),
+                Some(url) => decor.show(url, aspect, chosen, cx),
                 None => decor.show_nothing(cx),
             }
         });
@@ -126,8 +125,6 @@ impl Render for Scene {
             let lines = words::lines(&title, &at, left, window);
             let glows = self.glows(&lines, full, window, cx);
             let words = div()
-                .relative()
-                .top(px(RISE * (1.0 - entry)))
                 .opacity(entry)
                 .max_w(px(WORDS))
                 .child(words::words(&title, &at, px(content.min(WORDS)), &lines, &glows))

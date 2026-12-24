@@ -82,7 +82,7 @@ impl Spectrum {
         cx.notify();
     }
 
-    /// Il vient de s'ouvrir (il descend de la barre), ou de se fermer (il se fond) : sa place, elle, change d'un coup,
+    /// Il vient de s'ouvrir (il paraît), ou de se fermer (il se fond) : sa place, elle, change d'un coup,
     /// et la grille glisse (`motion::flow`).
     fn turn(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let was = self.was.replace(self.open);
@@ -91,15 +91,10 @@ impl Spectrum {
         }
         if self.open {
             self.fades = None;
-            let from = Pose {
-                y: -26.0,
-                hidden: [0.0, 0.0, 0.9, 0.0],
-                ..Pose::born(1.0)
-            };
-            mover::leave_from(self.key, from, Go::with(SLIDE), window, cx);
+            mover::leave_from(self.key, Pose::born(1.0), Go::with(SLIDE), window, cx);
         } else {
             let key = self.key;
-            mover::go(key, Pose::born(0.98), Go::with(SLIDE), window, cx);
+            mover::go(key, Pose::born(1.0), Go::with(SLIDE), window, cx);
             self.fades = Some(cx.spawn_in(window, async move |spectrum, cx| {
                 cx.background_executor().timer(FADES.mul_f32(slowed())).await;
                 let _ = spectrum.update_in(cx, |spectrum, window, cx| {

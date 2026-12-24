@@ -8,7 +8,6 @@ use tentacle_gpui_kit::engine::{Loadable, Resource};
 use tentacle_gpui_kit::theme::{self, film};
 use tentacle_gpui_kit::{Icon, carry, comeback, i18n, page, t};
 
-use super::flock::Laid;
 use super::heading::{content, content_width, library_heading};
 use super::{LibraryPage, deletion_host, grid, prepare, series, stage};
 
@@ -88,15 +87,8 @@ impl LibraryPage {
                 let over: grid::Over = Rc::new(move |poster, cx| {
                     let _ = page.update(cx, |page, cx| page.over(poster, cx));
                 });
-                let laid = Laid {
-                    columns,
-                    card: card_width,
-                    stride,
-                    top,
-                    view: f32::from(window.viewport_size().height),
-                };
                 self.flock
-                    .grid(&self.shelf.shown, laid, visible, &over, window, cx)
+                    .grid(&self.shelf.shown, (columns, stride), visible, &over, window, cx)
                     .into_any_element()
             }
         }

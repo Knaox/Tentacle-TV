@@ -241,8 +241,6 @@ impl Render for ShellRoot {
                 .children((place.top > px(0.0)).then(band))
                 .child(stage)
         };
-        // Les couleurs changent : la neuve se répand depuis l'endroit touché.
-        let root = root.children((self.chrome != Chrome::Stage).then(ambient::front).flatten());
         // « La page arrive » : la barre fine, si l'arrivée se fait attendre (serveur lent).
         let root = root.children(crate::route_progress::bar(self.waiting_since(), window));
         // Les calques de racine (lecteur hors des routes, recouvrements), puis l'ouverture (sa nuit est SOUS

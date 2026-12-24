@@ -155,7 +155,7 @@ impl FieldSet {
             ViewFieldKind::Multiselect if super::checklist::wants_checklist(field) => {
                 self.checklist(field, cx).into_any_element()
             }
-            ViewFieldKind::Multiselect => self.chips(field, cx).into_any_element(),
+            ViewFieldKind::Multiselect => self.chips(field, window, cx).into_any_element(),
             ViewFieldKind::Slider => self.slider(field, cx).into_any_element(),
             ViewFieldKind::Range => self.range(field, cx).into_any_element(),
         }

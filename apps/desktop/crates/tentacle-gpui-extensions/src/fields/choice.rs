@@ -1,6 +1,6 @@
 //! Les champs à CHOIX et à CURSEUR : le multi-choix en puces (logo, libellé, aide en infobulle, un
 //! choix désactivé reste lisible et ne se prend pas), le curseur et la plage `[bas, haut]`.
-use gpui::{AnyElement, Context, Div, ElementId, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, ElementId, Window, div, prelude::*, px};
 use tentacle_client::{ViewField, ViewOption, ViewValue};
 use tentacle_gpui_kit::components::{self, Range, Select};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
@@ -51,11 +51,13 @@ impl FieldSet {
     }
 
     /// Le multi-choix : une puce par choix, celle qui est prise à l'accent.
-    pub(super) fn chips(&mut self, field: &ViewField, cx: &mut Context<Self>) -> Div {
+    pub(super) fn chips(&mut self, field: &ViewField, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();
         let chosen = as_list(&self.value(&field.key));
         let mut row = div().w_full().flex().flex_wrap().gap(px(8.0));
-        for (index, option) in field.options.iter().enumerate() {
+        let long = self.long_choice(field, &chosen, window, cx);
+        for index in long.shown {
+            let option = &field.options[index];
             let on = chosen.contains(&option.value);
             let option_key = format!("{}-opt-{index}", field.key);
             let mut chip = div()
@@ -123,7 +125,14 @@ impl FieldSet {
             }
             row = row.child(chip);
         }
-        row
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .children(long.search)
+            .child(row)
+            .children(long.after)
     }
 
     /// Les bornes d'un curseur (le lecteur du contrat les exige pour `slider` et `range`).

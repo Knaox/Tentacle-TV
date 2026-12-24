@@ -57,7 +57,6 @@ pub fn input_probe() -> impl gpui::IntoElement {
                 if phase != DispatchPhase::Capture {
                     return;
                 }
-                tentacle_gpui_kit::paint::ambient::touched(event.position);
                 if crate::double_press::spent(event) {
                     window.prevent_default();
                     cx.stop_propagation();

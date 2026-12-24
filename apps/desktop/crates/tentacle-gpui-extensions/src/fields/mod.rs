@@ -8,10 +8,11 @@
 //! serveur ne remplace celle d'un champ que si l'utilisateur n'y a pas touché.
 mod checklist;
 mod choice;
+mod long_choice;
 mod render;
 mod values;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use gpui::{Context, Entity, EventEmitter, Subscription};
 use tentacle_client::{ViewField, ViewFieldKind, ViewValue, state_text};
@@ -56,6 +57,8 @@ pub struct FieldSet {
     pub(crate) edits: BTreeMap<String, ViewValue>,
     inputs: HashMap<String, (Entity<InputState>, Subscription)>,
     areas: HashMap<String, (Entity<TextAreaState>, Subscription)>,
+    /// Les longs choix qu'on a demandé à voir entiers (`long_choice`).
+    whole: HashSet<String>,
     /// Le dernier texte du SERVEUR posé dans chaque champ de saisie.
     synced: HashMap<String, String>,
     /// Un geste est en vol : les champs attendent.
@@ -75,6 +78,7 @@ impl FieldSet {
             edits: BTreeMap::new(),
             inputs: HashMap::new(),
             areas: HashMap::new(),
+            whole: HashSet::new(),
             synced: HashMap::new(),
             disabled: false,
             flagged: false,

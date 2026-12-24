@@ -32,9 +32,7 @@ pub fn init(cx: &mut gpui::App) {
     titles::saga_slot::install(cx);
     titles::store::install(cx);
     // Le champ de recherche de la barre et ⌘K : la palette.
-    bar::provide(cx, BarAction::Search, |anchor, window, cx| {
-        search::palette::open(anchor, window, cx)
-    });
+    bar::provide(cx, BarAction::Search, |_, window, cx| search::palette::open(window, cx));
     route::register(cx, "/", |_, _, _, cx| cx.new(home::HomePage::new).into());
     route::register(cx, "/recommendations", |_, _, _, cx| cx.new(reco::RecoPage::new).into());
     route::register(cx, "/recommendations/refine", |_, _, window, cx| {

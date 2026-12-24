@@ -15,7 +15,6 @@ mod head;
 mod last;
 mod lists;
 mod own;
-mod pill;
 mod row;
 mod state;
 

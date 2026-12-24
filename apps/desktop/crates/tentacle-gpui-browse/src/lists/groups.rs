@@ -166,7 +166,6 @@ impl ListPage {
                     0..grid::row_count(cards.len(), columns),
                     &over,
                     None,
-                    Vec::new(),
                 )
             };
             sections.push(grid.into_any_element());
