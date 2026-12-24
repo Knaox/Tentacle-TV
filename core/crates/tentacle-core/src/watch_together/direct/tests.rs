@@ -3,7 +3,7 @@
 //! socket), dont l'horloge avance de 24 ms sur celle de l'appareil — comme le
 //! Jellyfin du relevé réel. Les formes des messages sont celles du relevé.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde_json::{Value, json};
@@ -22,6 +22,8 @@ pub(super) struct Bench {
     events: Rc<RefCell<Vec<(u64, Value)>>>,
     /// Les appels reçus par le faux Jellyfin : (chemin, corps).
     pub(super) calls: Rc<RefCell<Vec<(String, Value)>>>,
+    /// Jellyfin ne compte plus l'appareil dans le groupe : 403, jusqu'à ce qu'il y revienne.
+    pub(super) outside: Rc<Cell<bool>>,
 }
 
 impl Bench {
@@ -35,7 +37,8 @@ impl Bench {
             }
         });
         let calls = Rc::new(RefCell::new(Vec::new()));
-        let (seen, clock) = (calls.clone(), host.clone());
+        let outside = Rc::new(Cell::new(false));
+        let (seen, clock, out) = (calls.clone(), host.clone(), outside.clone());
         host.http.handle(move |request| {
             let path = path_and_query(&request.url).to_owned();
             if path == "/GetUtcTime" {
@@ -50,12 +53,18 @@ impl Bench {
             }
             if request.method == HttpMethod::Post && path.starts_with("/SyncPlay/") {
                 let body = request.body.as_deref().and_then(|bytes| serde_json::from_slice(bytes).ok()).unwrap_or(Value::Null);
+                out.set(out.get() && path != "/SyncPlay/Join");
                 seen.borrow_mut().push((path, body));
-                return Some(Ok(json_response(204, "")));
+                return Some(Ok(json_response(if out.get() { 403 } else { 204 }, "")));
             }
             None
         });
-        Self { host, events, calls }
+        Self {
+            host,
+            events,
+            calls,
+            outside,
+        }
     }
 
     pub(super) fn ask(&self, kind: &str, fields: Value) -> Value {
@@ -102,7 +111,7 @@ impl Bench {
     }
 
     /// Un groupe créé, où un titre vient d'être lancé à 5 s : l'appareil est dedans, la socket ouverte.
-    fn in_a_group() -> Self {
+    pub(super) fn in_a_group() -> Self {
         let bench = Self::new(TestHost::with_direct_session());
         let reply = bench.ask("syncplayCreate", json!({ "groupName": "Salon" }));
         assert_eq!(reply["status"], "ok", "{reply}");

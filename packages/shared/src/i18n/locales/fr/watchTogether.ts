@@ -82,6 +82,8 @@ export default {
   /** Le compte a perdu Watch Together (SyncPlayAccess « Interdit ») : il est sorti du groupe. */
   accessRevoked: "Watch Together n'est plus autorisé pour votre compte : vous avez quitté le groupe",
   memberCantPlay: "{{name}} ne peut pas lire ce média",
+  /** En direct, à plusieurs : Jellyfin refuse le titre au groupe sans dire à qui il manque. */
+  titleNotForAll: "Ce titre n'est pas parti pour le groupe : l'un de vous n'y a pas accès",
   // La lecture (pas le groupe) : qui y arrive, n'y arrive pas, la quitte.
   memberArriving: "{{name}} rejoint la lecture",
   memberArrivalCancelled: "{{name}} n'a pas rejoint la lecture",
