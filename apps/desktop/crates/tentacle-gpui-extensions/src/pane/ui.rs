@@ -96,6 +96,8 @@ pub struct Ui {
     pub open_day: Option<String>,
     /// La période montrée par chaque calendrier, et le sens du dernier passage de l'une à l'autre.
     pub periods: HashMap<String, (String, f32)>,
+    /// La couleur de chaque affiche qui arrive, et la hauteur d'où elle monte (`nodes/reveal.rs`).
+    pub rises: HashMap<String, crate::nodes::Rise>,
     /// Les places relevées des lignes des longues listes (leur fenêtrage, `pane/rows.rs`).
     pub rows: super::rows::RowPlaces,
 }

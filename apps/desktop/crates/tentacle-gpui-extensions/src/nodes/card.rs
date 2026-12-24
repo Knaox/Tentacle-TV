@@ -149,7 +149,7 @@ impl Pane {
             );
         }
         if let Some(value) = arriving {
-            frame = frame.child(
+            frame = frame.child(super::reveal::figure_shade(clip)).child(
                 div().absolute().top(px(11.0)).left(px(12.0)).child(
                     title(crate::parts::percent(value), TitleSize::D2)
                         .points(px((width * 0.19).clamp(28.0, 44.0)))
