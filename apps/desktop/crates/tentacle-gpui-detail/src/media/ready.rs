@@ -14,8 +14,6 @@ pub(crate) struct StageArt {
     pub backdrop: Art,
     /// L'affiche : elle fait la scène d'un titre sans décor, et le visuel du vol.
     pub poster: Art,
-    /// Le logo du TITRE (`title::LOGO`), pas celui qu'un épisode emprunte à sa série.
-    pub logo: Art,
 }
 
 impl StageArt {
@@ -24,17 +22,12 @@ impl StageArt {
         let alone = matches!(backdrop, Art::Missing | Art::Failed);
         Self {
             poster: Art::fetch(view.poster_url.as_deref().filter(|_| alone), window, cx),
-            logo: Art::fetch(
-                (view.logo_url.as_deref()).filter(|url| title::LOGO && url.contains(&format!("/Items/{}/", view.id))),
-                window,
-                cx,
-            ),
             backdrop,
         }
     }
 
     fn settled(&self) -> bool {
-        self.backdrop.settled() && self.poster.settled() && self.logo.settled()
+        self.backdrop.settled() && self.poster.settled()
     }
 
     pub(super) fn any(&self) -> bool {
@@ -72,6 +65,7 @@ impl MediaPage {
         self.ensure_rows(view, cx);
         // Rien ne se montre avant que l'image de la scène soit décodée.
         if holding {
+            title::warm(view, geometry.content().min(1000.0), window, cx);
             return stage::placeholder(geometry).into_any_element();
         }
         if revealed || self.scroll.offset().y < px(-1.0) {

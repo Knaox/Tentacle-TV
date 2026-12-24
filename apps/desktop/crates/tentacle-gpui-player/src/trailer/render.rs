@@ -51,7 +51,7 @@ impl TrailerStage {
                     .children(bench::probe("trailer.close"))
                     .on_click(cx.listener(|this, _, window, cx| this.leave(window, cx))),
             )
-            .child(heading(&self.heading(), window, cx))
+            .child(heading(&self.heading(), window))
             .child(div().flex_1())
             .child(self.top_chips(cx).occlude())
     }

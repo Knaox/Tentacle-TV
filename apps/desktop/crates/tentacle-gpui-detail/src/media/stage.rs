@@ -142,7 +142,7 @@ fn stage(
         .flex_col()
         .items_start()
         .children(title::kicker(view, page.rows.collection.count(), &mut lines))
-        .child(title::title(view, (&stage_art.logo, room), window, &mut lines))
+        .child(title::title(view, room, window, &mut lines))
         .child(
             // Ce qui se LIT, sous le titre : le voile du bas monte jusque-là.
             div()
