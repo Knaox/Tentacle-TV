@@ -50,7 +50,7 @@ pub use probes::{
 };
 pub use raw::{ProblemFacts, RawProblem, Reachability, StreamForm, StreamProbe};
 pub use redact::redact_secrets;
-pub use refusal::{page_problem_of_refusal, raw_of_refusal};
+pub use refusal::{cause_in, page_problem_of_refusal, raw_of_refusal};
 pub use types::{
     ProblemAction, ProblemActionKey, ProblemAvailability, ProblemCause, ProblemContext, ProblemDetail, ProblemIcon,
     ProblemModel, ProblemPresentation, ProblemSeverity, ProblemValue, ProblemValues, wire_name,

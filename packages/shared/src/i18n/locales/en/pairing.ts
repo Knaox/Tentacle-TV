@@ -130,4 +130,22 @@ export default {
   tvLoginJellyfinDown: "The server can't reach Jellyfin. Try again in a moment.",
   tvLoginServerError: "The server returned an error ({{status}}). Try again in a moment.",
   tvLoginFailed: "Sign-in failed. Try again in a moment.",
+
+  // Quick Connect: a Tentacle server's, and Jellyfin's own when connected directly (engine, `pair_entry`).
+  quick: {
+    already: "This code is already approved: the device is signing in.",
+    approved: "Done: the device is signing in to your account.",
+    badCode: "The code has six digits.",
+    busy: "Connecting…",
+    codeLabel: "Quick Connect code",
+    expireNote: "A code lasts ten minutes. If it has expired, ask the device for a new one.",
+    failed: "The sign-in didn't go through. Try again.",
+    hint: "On the device you want to connect, choose “Quick Connect”, then enter here the six-digit code it shows.",
+    lead: "Connect any device to your account: a TV, a phone, another computer, any Jellyfin app.",
+    name: "Quick Connect",
+    nameJellyfin: "Jellyfin Quick Connect",
+    off: "Quick Connect is not active on this server. Ask your server administrator to enable it.",
+    submit: "Connect the device",
+    unknown: "Unknown Quick Connect code. A code lasts ten minutes: ask the device for a new one.",
+  },
 } as const;

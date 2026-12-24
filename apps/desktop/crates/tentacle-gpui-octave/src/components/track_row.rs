@@ -3,7 +3,7 @@
 //! liste, il met en pause ou reprend. Le numéro cède à « Lecture » au survol ; le titre en cours est
 //! à la teinte franche. Le cœur (discret : au survol, sauf aimé) et la durée ferment la rangée.
 
-use gpui::{AnyElement, App, Div, SharedString, Stateful, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Div, MouseButton, SharedString, Stateful, Window, div, prelude::*, px};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD;
 use tentacle_gpui_kit::{components, t};
@@ -294,6 +294,7 @@ pub fn track_row(
                     cx,
                 )),
         )
+        .on_mouse_down(MouseButton::Right, super::track_menu::on_right_click(&id))
         .on_click(move |event, _, cx| on_click(event.modifiers(), cx));
     super::track_drag::finish(row, track, state.index, state.reorder)
 }

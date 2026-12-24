@@ -15,7 +15,7 @@ mod report;
 use gpui::Context;
 use tentacle_core::playback::problems::{
     DescribeProblemInput, DiagnosedFailure, PlaybackDiagnosisEnv, PlaybackFailureScene, ProblemAvailability,
-    ProblemModel, describe_problem, finish_playback_diagnosis, plan_playback_diagnosis, wire_name,
+    ProblemModel, cause_in, describe_problem, finish_playback_diagnosis, plan_playback_diagnosis, wire_name,
 };
 use tentacle_core::playback::recovery::{
     DiagnosisQualityPreset, PlaybackFailure, PlaybackVersionSource, lower_quality_tier, next_version_id,
@@ -203,7 +203,7 @@ impl PlayerStage {
             ..ProblemAvailability::default()
         };
         Some(describe_problem(&DescribeProblemInput {
-            cause: diagnosed.cause,
+            cause: cause_in(diagnosed.cause, tentacle_gpui_kit::session::direct(cx)),
             context: diagnosed.context,
             availability: Some(availability),
             details: Some(diagnosed.details.clone()),

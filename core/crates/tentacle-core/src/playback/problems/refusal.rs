@@ -8,7 +8,7 @@
 use super::describe::{DescribeProblemInput, describe_problem};
 use super::details::problem_details;
 use super::raw::{ProblemFacts, RawProblem};
-use super::types::{ProblemAvailability, ProblemContext, ProblemModel};
+use super::types::{ProblemAvailability, ProblemCause, ProblemContext, ProblemModel};
 use crate::playback::recovery::{PlaybackFailureKind as Kind, PlaybackFailureTarget as Target};
 
 /// L'échec brut que dit un code de refus de la porte (cible : une route relayée par le serveur,
@@ -34,11 +34,20 @@ pub fn raw_of_refusal(code: &str) -> RawProblem {
     }
 }
 
+/// En connexion DIRECTE, il n'y a pas de serveur Tentacle : ce qui ne répond pas, c'est Jellyfin.
+pub fn cause_in(cause: ProblemCause, direct: bool) -> ProblemCause {
+    match cause {
+        ProblemCause::ServerUnreachable | ProblemCause::ServerTimeout if direct => ProblemCause::JellyfinUnreachable,
+        ProblemCause::ServerError if direct => ProblemCause::JellyfinError,
+        cause => cause,
+    }
+}
+
 /// Le message de la page : sa cause, ses gestes (`availability` : ce qui a un sens ici), et les
-/// détails repliés (le statut, le code).
-pub fn page_problem_of_refusal(code: &str, availability: ProblemAvailability) -> ProblemModel {
+/// détails repliés (le statut, le code). `direct` : la session parle à Jellyfin, sans serveur Tentacle.
+pub fn page_problem_of_refusal(code: &str, availability: ProblemAvailability, direct: bool) -> ProblemModel {
     let raw = raw_of_refusal(code);
-    let cause = super::classify::classify_problem(&raw);
+    let cause = cause_in(super::classify::classify_problem(&raw), direct);
     let details = problem_details(&ProblemFacts {
         status: raw.status,
         message: raw.message.clone(),
@@ -57,15 +66,19 @@ pub fn page_problem_of_refusal(code: &str, availability: ProblemAvailability) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::playback::problems::ProblemCause;
 
     fn page(code: &str) -> ProblemModel {
+        page_in(code, false)
+    }
+
+    fn page_in(code: &str, direct: bool) -> ProblemModel {
         page_problem_of_refusal(
             code,
             ProblemAvailability {
                 can_go_back: Some(true),
                 ..ProblemAvailability::default()
             },
+            direct,
         )
     }
 
@@ -83,6 +96,14 @@ mod tests {
         assert_eq!(page("timeout").cause, ProblemCause::ServerTimeout);
         assert_eq!(page("jellyfin_unavailable").cause, ProblemCause::JellyfinUnreachable);
         assert_eq!(page("jellyfin_unauthorized").cause, ProblemCause::SessionExpired);
+    }
+
+    #[test]
+    fn without_a_tentacle_server_the_one_that_is_silent_is_jellyfin() {
+        for code in ["unreachable", "timeout"] {
+            assert_eq!(page_in(code, true).cause, ProblemCause::JellyfinUnreachable, "{code}");
+        }
+        assert_eq!(page_in("jellyfin_not_found", true).cause, ProblemCause::ItemNotFound);
     }
 
     #[test]

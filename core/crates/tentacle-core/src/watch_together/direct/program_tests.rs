@@ -4,6 +4,7 @@
 use serde_json::{Value, json};
 
 use super::tests::{Bench, ITEM, PLAYLIST_ITEM};
+use crate::host::HttpMethod;
 use crate::host::testing::{TestHost, json_response, path_and_query};
 
 const GROUP: &str = "0d3c1b5400004000800000000000a1b2";
@@ -148,6 +149,9 @@ fn a_doubt_about_being_alone_stops_nobody() {
 fn who_joins_while_a_title_waits_learns_it_from_the_list_of_groups() {
     let host = TestHost::with_direct_session();
     let carrier = format!("Invitation → Knaoxtest | Salon | titre:{ITEM} | tentacle:1:{GROUP}");
+    // Ses droits, servis : les redemander à un Jellyfin muet ferait passer du temps à chaque regard sur la salle.
+    let me = json!({ "Id": "moi", "Name": "Knaoxtest", "Policy": { "SyncPlayAccess": "CreateAndJoinGroups" } });
+    host.http.json(HttpMethod::Get, "/Users/Me", 200, &me.to_string());
     host.http.handle(move |request| {
         (path_and_query(&request.url) == "/SyncPlay/List").then(|| {
             let groups = json!([

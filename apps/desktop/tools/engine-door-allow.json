@@ -23,6 +23,7 @@
     "tentacle-gpui-player playback::overlay::flash::self": "module",
     "tentacle-gpui-player playback::problems::STREAM_PROBE_DEPTH": "constante",
     "tentacle-gpui-player playback::problems::STREAM_PROBE_TIMEOUT_MS": "constante",
+    "tentacle-gpui-player playback::problems::cause_in": "règle",
     "tentacle-gpui-player playback::problems::describe_problem": "règle",
     "tentacle-gpui-player playback::problems::detail_text": "règle",
     "tentacle-gpui-player playback::problems::finish_playback_diagnosis": "règle",

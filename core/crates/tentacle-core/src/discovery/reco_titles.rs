@@ -106,6 +106,7 @@ mod tests {
                 &json!({ "state": "ready", "titles": told }).to_string(),
             )))
         });
+        host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
         (host, asked)
     }
 
