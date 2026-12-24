@@ -97,9 +97,9 @@ pub fn runtime(card: &tentacle_client::CardModel) -> Option<String> {
 pub fn spaced(label: &str) -> String {
     let whole = label.strip_suffix("min").unwrap_or(label);
     match whole.split_once("h ") {
-        Some((hours, minutes)) => format!("{hours} h {minutes}"),
-        None if whole.len() < label.len() => format!("{whole} min"),
-        None => label.to_owned(),
+        Some((hours, minutes)) if !hours.ends_with(' ') => format!("{hours} h {minutes}"),
+        None if whole.len() < label.len() && !whole.ends_with(' ') => format!("{whole} min"),
+        _ => label.to_owned(),
     }
 }
 
@@ -112,6 +112,7 @@ mod tests {
         assert_eq!(spaced("1h 42min"), "1 h 42");
         assert_eq!(spaced("3min"), "3 min");
         assert_eq!(spaced("2 h 08"), "2 h 08");
+        assert_eq!(spaced("15 min"), "15 min");
     }
 
     #[test]
