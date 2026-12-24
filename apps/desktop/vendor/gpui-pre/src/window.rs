@@ -70,6 +70,8 @@ use uuid::Uuid;
 pub(crate) mod a11y;
 // TENTACLE (retouche n° 2) : une vue qui n'a fait que bouger se rejoue, décalée.
 pub(crate) mod carry;
+// TENTACLE (retouche n° 6) : le déplacement vivant.
+mod live;
 // TENTACLE (retouche n° 3) : une image agrandie en une passe.
 mod smooth_image;
 mod prompts;
@@ -1328,6 +1330,8 @@ pub struct Window {
     pub(crate) content_mask_stack: Vec<ContentMask<Pixels>>,
     /// TENTACLE (retouche n° 2) : les vues portées.
     pub(crate) carry: carry::Carry,
+    /// TENTACLE (retouche n° 6) : où se montre ce qui porte une clé (`scene/live.rs`).
+    pub(crate) scene_moves: crate::scene::live::SharedMoves,
     pub(crate) requested_autoscroll: Option<Bounds<Pixels>>,
     /// The [`TextInputConfiguration`] most recently forwarded to the platform
     /// window, so that only actual changes are forwarded (reconfiguring a live
@@ -2457,6 +2461,7 @@ impl Window {
             element_offset_stack: Vec::new(),
             content_mask_stack: Vec::new(),
             carry: carry::Carry::default(), // TENTACLE (retouche n° 2)
+            scene_moves: Default::default(), // TENTACLE (retouche n° 6)
             element_opacity: 1.0,
             requested_autoscroll: None,
             last_text_input_configuration: None,
@@ -3755,6 +3760,9 @@ impl Window {
         }
         self.invalidate_entities();
         self.carry.begin_frame(self.refreshing); // TENTACLE (retouche n° 2)
+        // TENTACLE (retouche n° 6) : l'image qui commence lit la table de la fenêtre.
+        self.scene_moves.borrow_mut().scale_factor = self.scale_factor();
+        self.next_frame.scene.moves = self.scene_moves.clone();
         cx.entities.clear_accessed();
         debug_assert!(self.rendered_entity_stack.is_empty());
         self.invalidator.set_dirty(false);

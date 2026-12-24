@@ -76,6 +76,9 @@ impl Scene {
                 PaintOperation::EndLayer => self.pop_layer(),
                 PaintOperation::StartCarry(within) => self.push_carry(place(*within)),
                 PaintOperation::EndCarry => self.pop_carry(),
+                // Retouche n° 6 : sa clé se relit, il se montre où il en est MAINTENANT.
+                PaintOperation::StartMove(id, bounds, within) => self.push_move(*id, place(*bounds), place(*within)),
+                PaintOperation::EndMove => self.pop_move(),
             }
         }
     }
