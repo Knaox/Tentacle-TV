@@ -51,6 +51,36 @@ pub struct Ribbon {
     look: RibbonLook,
     progress: Option<f32>,
     chapters: Vec<f32>,
+    raised: Option<Raised>,
+}
+
+/// Ses tranches se soulèvent sous le pointeur, comme les icônes du Dock.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Raised {
+    /// Où est le pointeur, de 0 à 1.
+    pub at: f32,
+    /// De combien la plus proche monte, en points.
+    pub by: f32,
+}
+
+/// La largeur d'une tranche, et jusqu'où le pointeur en soulève.
+const SLICE: f32 = 12.0;
+const REACH: f32 = 84.0;
+
+/// Les tranches soulevées d'un ruban de `width` : `(début, fin, montée)` en points. PUR.
+fn slices(raised: Raised, width: f32) -> Vec<(f32, f32, f32)> {
+    let x = raised.at * width;
+    let first = ((x - REACH) / SLICE).floor().max(0.0) as usize;
+    let last = ((x + REACH) / SLICE).ceil() as usize;
+    let slice = |rank: usize| {
+        let (from, to) = (rank as f32 * SLICE, ((rank + 1) as f32 * SLICE).min(width));
+        let near = (1.0 - ((from + to) / 2.0 - x).abs() / REACH).max(0.0);
+        (from, to, raised.by * near * near * (3.0 - 2.0 * near))
+    };
+    (first..last)
+        .map(slice)
+        .filter(|(from, to, up)| to > from && *up > 0.2)
+        .collect()
 }
 
 impl Ribbon {
@@ -60,6 +90,7 @@ impl Ribbon {
             look: RibbonLook::default(),
             progress: None,
             chapters: Vec::new(),
+            raised: None,
         }
     }
 
@@ -77,6 +108,14 @@ impl Ribbon {
     /// Les débuts de chapitre (0 à 1) : un cran sombre dans le ruban.
     pub fn chapters(mut self, chapters: &[f32]) -> Self {
         self.chapters = chapters.to_vec();
+        self
+    }
+}
+
+impl Ribbon {
+    /// Ses tranches se soulèvent sous le pointeur ; `None`, ou `by` à zéro : il est plat.
+    pub fn raised(mut self, raised: Option<Raised>) -> Self {
+        self.raised = raised.filter(|raised| raised.by > 0.2);
         self
     }
 }
@@ -114,6 +153,17 @@ impl Band {
     }
 }
 
+impl Band {
+    /// Une tranche soulevée : ses coins du haut à peine ronds.
+    fn slice(&self, part: Bounds<Pixels>, whole: Bounds<Pixels>, window: &mut Window) {
+        let square = Self {
+            radius: px(2.0),
+            ..self.clone()
+        };
+        square.paint(part, whole, true, window);
+    }
+}
+
 impl RenderOnce for Ribbon {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = theme::palette();
@@ -146,6 +196,7 @@ impl RenderOnce for Ribbon {
                 rest.paint(slimmed, bounds, true, window);
             },
         );
+        let (raised, lifted) = (self.raised, played.clone());
         let (chapters, with_mark) = (self.chapters, self.progress.is_some() && seen > 0.0 && seen < 1.0);
         let (ink, notch) = (p.text_primary, theme::hex_alpha(0x0B0B0F, 0.8));
         let front = canvas(
@@ -155,6 +206,20 @@ impl RenderOnce for Ribbon {
                 if seen > 0.0 {
                     let part = Bounds::from_corners(bounds.origin, point(split, bounds.bottom()));
                     played.paint(part, bounds, seen >= 1.0, window);
+                }
+                for (from, to, up) in raised
+                    .map(|raised| slices(raised, f32::from(bounds.size.width)))
+                    .unwrap_or_default()
+                {
+                    // Une tranche porte sa couleur jusqu'en haut ; un demi-point de plus : aucune couture.
+                    let slice = Bounds::from_corners(
+                        point(bounds.left() + px(from), bounds.top() - px(up)),
+                        point(
+                            bounds.left() + px((to + 0.5).min(f32::from(bounds.size.width))),
+                            bounds.bottom(),
+                        ),
+                    );
+                    lifted.slice(slice, bounds, window);
                 }
                 let upright = |x: Pixels, over: Pixels| {
                     Bounds::from_corners(
@@ -181,5 +246,25 @@ impl RenderOnce for Ribbon {
                 el.child(div().absolute().inset_0().opacity(dim).child(resting.size_full()))
             })
             .child(front.absolute().inset_0().size_full())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_slices_rise_most_under_the_pointer() {
+        let rises = slices(Raised { at: 0.5, by: 12.0 }, 1200.0);
+        let highest = rises
+            .iter()
+            .copied()
+            .fold((0.0, 0.0, 0.0), |a, b| if b.2 > a.2 { b } else { a });
+        assert!(highest.0 <= 600.0 && highest.1 >= 594.0 && highest.2 > 11.0);
+        assert!(rises.len() < 15 && rises.iter().all(|(from, _, _)| (from - 600.0).abs() <= REACH + SLICE));
+        // Au bord, rien ne sort du ruban.
+        let edge = slices(Raised { at: 1.0, by: 12.0 }, 1201.0);
+        assert!(edge.iter().all(|(_, to, _)| *to <= 1201.0) && !edge.is_empty());
+        assert!(slices(Raised { at: 0.5, by: 0.0 }, 1200.0).is_empty());
     }
 }

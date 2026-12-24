@@ -9,6 +9,15 @@
 //! | `VOYAGE` | une page s'ouvre depuis sa carte | ~400 ms |
 //! | `RETURN` | elle se replie dans sa carte | ~340 ms |
 //! | `GRAND` | les moments rares : le film s'ouvre, un profil s'ouvre | ~560 ms |
+//! | `SLIDE` | un bloc glisse sous ce qui s'ouvre au-dessus de lui ; une feuille, une colonne qui s'ouvre | ~380 ms |
+//! | `FLIGHT`, `FLIGHT_RISE` | une affiche vole à sa place dans sa grille : la largeur, et la hauteur (une courbe) | ~520 ms |
+//! | `SHEET` | une feuille sort de son bouton, y rentre ; appelée au clavier, elle est courte | ~240 ms |
+//! | `LEADS`, `TRAILS` | le bord d'attaque d'une pastille, et celui qui traîne : elle coule | 240, ~380 ms |
+//! | `COUNTS` | un chiffre roule, une barre pousse : on ne le voit qu'une fois | ~600 ms |
+//! | `BOUNCE`, `BURST` | le cœur, le signet, un visage dans son fauteuil : un vrai rebond ; ses éclats | ~420 ms |
+//! | `PAINTS` | un ruban se peint, une seule fois | ~800 ms |
+//! | `SOAR` | une réaction s'envole et s'éteint | ~1 s |
+//! | `LEANS` | une carte se penche vers le pointeur, et se redresse | ~300 ms |
 //! | `TOUCH` | un survol, un bouton, une carte sous le pointeur ; un souffle de rebond | ~200 ms |
 //!
 //! Les trois premiers dépassent leur but de moins de deux points sur toute la largeur d'une fenêtre : cela ne se voit
@@ -27,6 +36,18 @@ pub struct Spring {
 pub const VOYAGE: Spring = Spring::new(0.42, 0.92);
 pub const RETURN: Spring = Spring::new(0.36, 0.92);
 pub const GRAND: Spring = Spring::new(0.56, 0.94);
+pub const SLIDE: Spring = Spring::new(0.4, 0.94);
+pub const FLIGHT: Spring = Spring::new(0.5, 0.82);
+pub const FLIGHT_RISE: Spring = Spring::new(0.58, 0.86);
+pub const SHEET: Spring = Spring::new(0.26, 0.9);
+pub const LEADS: Spring = Spring::new(0.26, 0.92);
+pub const TRAILS: Spring = Spring::new(0.42, 0.9);
+pub const COUNTS: Spring = Spring::new(0.7, 0.9);
+pub const BOUNCE: Spring = Spring::new(0.34, 0.5);
+pub const BURST: Spring = Spring::new(0.55, 1.0);
+pub const PAINTS: Spring = Spring::new(1.0, 1.0);
+pub const SOAR: Spring = Spring::new(1.15, 1.0);
+pub const LEANS: Spring = Spring::new(0.32, 0.72);
 pub const TOUCH: Spring = Spring::new(0.24, 0.78);
 
 impl Spring {
@@ -157,7 +178,7 @@ mod tests {
 
     #[test]
     fn a_spring_moves_the_same_at_every_frame_rate() {
-        for spring in [VOYAGE, RETURN, GRAND, TOUCH, Spring::new(0.4, 1.0)] {
+        for spring in [VOYAGE, RETURN, GRAND, SLIDE, FLIGHT, TOUCH, Spring::new(0.4, 1.0)] {
             let start = Sprung::toward(0.0, 1.0);
             let (slow, _) = run(start, spring, 0.2, 30.0);
             let (fast, _) = run(start, spring, 0.2, 120.0);

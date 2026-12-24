@@ -124,9 +124,16 @@ fn moved(bounds: Bounds<Pixels>, told: Pixels) -> Bounds<Pixels> {
 }
 
 fn picture_now((picture, told): (Picture, Pixels)) -> Picture {
+    // Au défilement, elle traîne derrière sa page (`motion::depth`) ; un film, lui, tient la fenêtre.
+    let lag = if picture.film {
+        Pixels::ZERO
+    } else {
+        crate::motion::depth::lag()
+    };
+    let late = |bounds: Bounds<Pixels>| Bounds::new(bounds.origin + gpui::point(Pixels::ZERO, lag), bounds.size);
     Picture {
-        bounds: moved(picture.bounds, told),
-        whole: moved(picture.whole, told),
+        bounds: late(moved(picture.bounds, told)),
+        whole: late(moved(picture.whole, told)),
         scene: moved(picture.scene, told),
         ..picture
     }
