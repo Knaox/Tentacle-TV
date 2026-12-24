@@ -19,12 +19,16 @@ use crate::chrome::still::give_back;
 
 /// Le plus long qu'une sortie attende l'image du film.
 const PATIENCE: Duration = Duration::from_millis(120);
+/// Une page sans image (son serveur est lent) ne reste pas figée derrière l'attente : passé ce temps, l'attente se montre
+/// sans elle, et l'image y paraît en fondu quand elle vient.
+const BARE_AFTER: Duration = Duration::from_millis(180);
 /// La largeur, en pixels, de l'image qui se replie.
 pub(super) const STILL: usize = 1920;
 
 #[derive(Default)]
 pub(super) struct Passage {
     gate: Option<page::ArrivalClaim>,
+    since: Option<Instant>,
     /// L'attente était à l'écran à l'image d'avant, et son déroulé.
     veiled: bool,
     pub(super) wait: Wait,
@@ -53,6 +57,7 @@ impl PlayerStage {
         self.passage.give_back(cx);
         self.passage = Passage {
             gate: Some(page::claim_arrival(cx)),
+            since: Some(Instant::now()),
             ..Passage::default()
         };
     }
@@ -126,7 +131,8 @@ impl PlayerStage {
             Some(url) if backdrop.whole => matches!(images::status(url, cx), images::ImageStatus::Ready { .. }),
             full => there(full),
         };
-        let ready = started || backdrop.here.0.is_some() || self.film.bare() || there(&backdrop.near) || full;
+        let late = self.passage.since.is_some_and(|since| since.elapsed() > BARE_AFTER);
+        let ready = late || started || backdrop.here.0.is_some() || self.film.bare() || there(&backdrop.near) || full;
         gate.report(page::Arrival { ready, instant: false }, cx);
     }
 
