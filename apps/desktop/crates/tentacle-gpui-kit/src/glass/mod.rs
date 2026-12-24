@@ -27,7 +27,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::Rgba;
 
-pub use appear::Appearing;
+pub use appear::{Appearing, leaves};
 pub use registry::{note_frame, spec_of};
 pub use sentinel::{SENTINEL_END, SENTINEL_HABIT, SENTINEL_HUE, SENTINEL_ID_SCALE, SENTINEL_START};
 pub use surface::{GlassSurface, surface};

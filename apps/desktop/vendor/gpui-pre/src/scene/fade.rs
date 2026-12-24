@@ -1,4 +1,4 @@
-//! TENTACLE (retouche n° 2) : LA SCÈNE FONDUE — ce qui se peint ensuite est montré à une OPACITÉ, multipliée dans
+//! TENTACLE (retouche n° 4) : LA SCÈNE FONDUE — ce qui se peint ensuite est montré à une OPACITÉ, multipliée dans
 //! les primitives à leur entrée dans la scène, comme l'échelle (`zoom.rs`). L'opacité d'un élément, elle, se lit au
 //! rendu : elle redessine à chaque image toute vue gardée en cache. Ici la vue se rejoue telle quelle : le fondu
 //! d'une page entière ne coûte que sa copie. Une couleur ou une texture à la fois, comme l'opacité d'un élément :

@@ -114,6 +114,8 @@ pub struct TitleCard {
     /// Le groupe du son de la mini-carte est survolé ; l'ouverture de sa réglette du volume.
     pub(super) sound_hover: bool,
     pub(super) sound_open: Tween,
+    /// Ce qu'elle occupait à son dernier dessin : sa place, hors champ (`away.rs`).
+    pub(super) laid: super::away::Laid,
     /// Le menu du clic droit, ouvert (`context_menu.rs`).
     pub(super) context_menu: Option<super::context_menu::ContextMenu>,
 }
@@ -172,6 +174,7 @@ impl TitleCard {
             pointer_inside: false,
             meta: None,
             meta_asked: false,
+            laid: Default::default(),
             context_menu: None,
         }
     }
@@ -204,6 +207,7 @@ impl TitleCard {
         if self.model != model {
             self.states = states_of(&model);
             self.model = model;
+            self.forget_place();
             cx.notify();
         }
     }

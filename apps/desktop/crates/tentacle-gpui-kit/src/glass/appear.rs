@@ -13,6 +13,12 @@ fn seen(since: Instant, now: Instant) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// Ce qui reste d'un verre `elapsed` après que sa page a commencé à partir, s'il s'éteint en `within`.
+pub fn leaves(elapsed: Duration, within: Duration) -> f32 {
+    let t = (elapsed.as_secs_f32() / within.as_secs_f32()).min(1.0);
+    1.0 - t * t * (3.0 - 2.0 * t)
+}
+
 /// Les verres d'une page (ou de la colonne), d'une image à l'autre.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Appearing {
@@ -76,5 +82,7 @@ mod tests {
         assert!((glass.step(false, at(160)) - 0.5).abs() < 1e-3);
         assert_eq!(glass.step(false, at(220)), 1.0);
         assert_eq!(glass, Appearing::There);
+        let left = |ms: u64| leaves(Duration::from_millis(ms), Duration::from_millis(40));
+        assert_eq!((left(0), left(40), left(90)), (1.0, 0.0, 0.0));
     }
 }

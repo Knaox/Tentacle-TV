@@ -157,7 +157,7 @@ fn navigation() -> DebugSection {
         )
         .line("se voit", ms(clock.reveal, origin), quick)
         .line("fondu fini", ms(clock.gone, origin), None)
-        .line("images tenues", clock.held_frames.to_string(), None)
+        .line("complète", ms(clock.whole, origin), None)
         .line("en place", if clock.in_place { "oui" } else { "non" }, None)
 }
 

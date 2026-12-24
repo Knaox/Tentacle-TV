@@ -1,21 +1,19 @@
-//! LA FICHE, SON TITRE CONNU : ce qu'elle demande, ses couleurs, l'arrivée (rien ne se montre avant l'image
-//! de la scène), puis la scène.
+//! LA FICHE, SON TITRE CONNU : ce qu'elle demande, ses couleurs, l'arrivée, puis la scène — son image s'y fond
+//! quand elle est décodée (`known.rs`).
 use gpui::{AnyElement, App, Context, IntoElement, Window, px};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::{comeback, page, theme::film};
 
 use super::geometry::Geometry;
-use super::{MediaPage, stage, title};
+use super::{MediaPage, stage};
 use crate::paint::art::Art;
 
 /// Les images de la scène, demandées à chaque rendu (elles restent « en service »).
 pub(crate) struct StageArt {
     pub backdrop: Art,
-    /// L'affiche : elle fait la scène d'un titre sans décor, et le visuel du vol.
+    /// L'affiche : elle fait la scène d'un titre sans décor.
     pub poster: Art,
-    /// Le logo du TITRE (`title::LOGO`), pas celui qu'un épisode emprunte à sa série.
-    pub logo: Art,
 }
 
 impl StageArt {
@@ -24,17 +22,17 @@ impl StageArt {
         let alone = matches!(backdrop, Art::Missing | Art::Failed);
         Self {
             poster: Art::fetch(view.poster_url.as_deref().filter(|_| alone), window, cx),
-            logo: Art::fetch(
-                (view.logo_url.as_deref()).filter(|url| title::LOGO && url.contains(&format!("/Items/{}/", view.id))),
-                window,
-                cx,
-            ),
             backdrop,
         }
     }
 
     fn settled(&self) -> bool {
-        self.backdrop.settled() && self.poster.settled() && self.logo.settled()
+        self.backdrop.settled() && self.poster.settled()
+    }
+
+    /// Son image se charge : la place est déjà la sienne, sombre dans les deux schémas.
+    pub(super) fn coming(&self) -> bool {
+        matches!(self.backdrop, Art::Loading) || matches!(self.poster, Art::Loading)
     }
 
     pub(super) fn any(&self) -> bool {
@@ -70,11 +68,12 @@ impl MediaPage {
         // elles n'attendent plus un aller-retour de plus. Leurs images, elles, ne partent qu'avec elles.
         self.ensure_seasons(view, cx);
         self.ensure_rows(view, cx);
-        // Rien ne se montre avant que l'image de la scène soit décodée.
-        if holding {
-            return stage::placeholder(geometry).into_any_element();
+        // La scène d'abord, ses sections à l'image d'après : la première image d'une page est la plus chère.
+        let staged = std::mem::replace(&mut self.staged, true);
+        if !staged {
+            window.request_animation_frame();
         }
-        if revealed || self.scroll.offset().y < px(-1.0) {
+        if staged && (revealed || self.scroll.offset().y < px(-1.0)) {
             self.sections_ready = true;
             self.ensure_reel(view, cx);
             self.center_ribbons(geometry);

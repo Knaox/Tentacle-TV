@@ -1,6 +1,6 @@
 //! UN PLAN : une page (ou tout un sous-arbre) montrée ailleurs qu'elle n'est — plus petite, déplacée, rognée, fondue —
 //! SANS être remise en page ni redessinée. Sa vue reste en cache ; seules ses primitives sont multipliées à leur entrée
-//! dans la scène (`vendor/gpui-pre`, retouches n° 1 à 3). C'est ce qui rend un grand mouvement gratuit.
+//! dans la scène (`vendor/gpui-pre`, retouches n° 1, 4 et 5). C'est ce qui rend un grand mouvement gratuit.
 //!
 //! ```ignore
 //! plane(Shown { zoom: Some(zoom), opacity: 0.6, frozen: true, glass: 0.0 }, PageHost::element(&host, true))

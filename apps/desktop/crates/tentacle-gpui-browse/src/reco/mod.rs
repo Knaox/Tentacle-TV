@@ -21,18 +21,18 @@ mod visit;
 
 use std::time::Duration;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{
     CardModel, Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryRecoAnswer, DiscoveryRecoIntent, RecoFeedbackAction,
     RecoPageView, RecoSpotlightItem, Refused,
 };
 use tentacle_gpui_kit::cards::CardShape;
 use tentacle_gpui_kit::cards::sizes::{self, CardSize};
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::rail::{self, row_skeleton};
 use tentacle_gpui_kit::{components, i18n, page, session, theme};
 
-use crate::frame::page_frame;
 use crate::home::hero::stage::{self, HeroStage, StageSlide};
 pub(crate) use absent::{Dismiss, absent_card};
 pub(crate) use cards::cards_by_ids;
@@ -77,6 +77,7 @@ pub struct RecoPage {
     cold: cold::Cold,
     actors: Option<(Entity<actors::ActorsPanel>, Subscription)>,
     scroll: ScrollHandle,
+    pane: Pane,
     _session: Subscription,
     /// Les titres hors bibliothèque (état, survol) : chaque arrivée redessine la page.
     _titles: Subscription,
@@ -109,6 +110,7 @@ impl RecoPage {
             cards: Default::default(),
             asked: Default::default(),
             scroll: page::scroll(cx),
+            pane: Pane::vertical("reco-scroll", &page::scroll(cx), Self::content, cx),
             _titles: crate::titles::store::observe(cx),
             _session: session::observe(cx, |page, cx| {
                 page.view.reload(cx, |page| &mut page.view, reco_view);
@@ -155,7 +157,7 @@ impl RecoPage {
         if self.card.as_ref().is_some_and(|(known, _)| known == &id) {
             return;
         }
-        // La une sans ses faits : la page quittée tient jusqu'à eux (`INSTANTANE.md`).
+        // La une sans ses faits : la page n'est complète qu'avec eux.
         let first = self.card.is_none().then(tentacle_gpui_kit::activity::first_load);
         let client = engine::client(cx);
         cx.spawn(async move |page, cx| {
@@ -289,7 +291,15 @@ impl RecoPage {
 }
 
 impl Render for RecoPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let pill = self.floating_pill(cx);
+        div().relative().size_full().child(self.pane.element()).children(pill)
+    }
+}
+
+impl RecoPage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let body = match self.view.state() {
             // La toute première visite : la forme de la page (`RecoPageSkeleton`).
             Loadable::Loading => states::page_skeleton(window),
@@ -303,11 +313,10 @@ impl Render for RecoPage {
                 cold::held(self, &view, window, cx).unwrap_or_else(|| self.body(&view, window, cx))
             }
         };
-        let content = div()
+        div()
             .pt(theme::TOPNAV_HEIGHT)
             .child(section_switch(RecoSection::ForYou))
-            .child(body);
-        let pill = self.floating_pill(cx);
-        page_frame("reco-scroll", &self.scroll, content.into_any_element()).children(pill)
+            .child(body)
+            .into_any_element()
     }
 }

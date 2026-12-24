@@ -1,9 +1,10 @@
 //! L'ÉTAT d'un voyage et ce qui le fait avancer, image par image.
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use gpui::{Pixels, Window};
 use tentacle_gpui_kit::arrival::{self, Picture, Strip};
 use tentacle_gpui_kit::comeback;
+use tentacle_gpui_kit::glass;
 use tentacle_gpui_kit::motion::spring::{Clock, GRAND, RETURN, Spring, Sprung, VOYAGE};
 
 use super::fade::Fader;
@@ -26,6 +27,9 @@ const FILM_IN: f32 = 0.24;
 /// La part du trajet où l'image cède la place à la carte ; celle où le film paraît sur l'image qui s'ouvre.
 const HANDS_OVER: f32 = 0.5;
 const FILM_SHOWS: f32 = 0.3;
+/// Les verres natifs de la page quittée s'éteignent SUR PLACE, leur habit dessous : elle ne bouge qu'après. Un verre qui
+/// suivrait la caméra se verrait à côté de sa page. Les fondus, eux, partent à l'image du geste.
+const HELD: Duration = Duration::from_millis(33);
 /// Les images où le ruban arrivé couvre encore celui du lecteur.
 const STRIP_COVERS: u8 = 3;
 /// Jusqu'à cette part du trajet, la page qui se replie couvre encore presque toute la fenêtre.
@@ -51,6 +55,11 @@ pub(crate) struct Voyage {
     pub(super) radius: f32,
     path: (String, String),
     clock: Clock,
+    /// Sa première image ; `turned` : il bougeait déjà.
+    since: Option<Instant>,
+    turned: bool,
+    /// Ce qu'on voit encore de ces verres.
+    pub(super) glass_left: f32,
     /// La page d'arrivée est prête à se montrer ; elle sait qu'elle peut se compléter.
     ready: bool,
     told: bool,
@@ -78,6 +87,9 @@ impl Voyage {
             radius: radius.into(),
             path: Default::default(),
             clock: Clock::new(),
+            since: None,
+            turned: false,
+            glass_left: 1.0,
             ready: false,
             told: false,
             log: Log::new("voyage"),
@@ -128,6 +140,7 @@ impl Voyage {
         self.frame.turn(self.arriving.place);
         self.ready = false;
         self.told = false;
+        self.turned = true;
         self.along(&to, &from)
     }
 
@@ -163,7 +176,15 @@ impl Voyage {
         // La page s'est complétée à une image D'AVANT : sans le cadre, elle montre déjà la même chose.
         let complete = self.told;
         self.follow(window_frame(window));
-        self.step(dt);
+        let since = *self.since.get_or_insert(at);
+        self.glass_left = match self.turned {
+            true => 0.0,
+            false => glass::leaves(at.saturating_duration_since(since), HELD),
+        };
+        if self.glass_left <= 0.0 {
+            self.glide(dt);
+        }
+        self.fade(dt);
         !(complete && self.frame.rests() && self.along.value > 0.99 && self.settled() && self.strip_handed())
     }
 
@@ -202,7 +223,7 @@ impl Voyage {
         self.frame.aim(self.arriving.place);
     }
 
-    pub(super) fn step(&mut self, dt: f32) {
+    fn glide(&mut self, dt: f32) {
         let spring = self.spring();
         // Vers une carte, la largeur va plus vite : le cadre est déjà une affiche quand il s'y pose.
         let width = match self.arriving.role {
@@ -211,7 +232,6 @@ impl Voyage {
         };
         self.frame.step(spring, width, dt);
         self.along.step(spring, dt);
-        self.fade(dt);
     }
 
     /// Une règle tient tous les fondus : à tout instant un calque PLEIN couvre ce qui bouge. Jamais deux calques à demi

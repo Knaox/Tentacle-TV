@@ -210,7 +210,7 @@ pub fn import_album(album: Album, target: Target, cx: &mut App) {
             .unwrap_or_default()
             .into_iter()
             .filter(|track| track.availability == "library")
-            .filter_map(|track| track.jellyfin_id)
+            .filter_map(|track| track.jellyfin_id.clone())
             .collect();
         let next = if items.is_empty() {
             IntoState {

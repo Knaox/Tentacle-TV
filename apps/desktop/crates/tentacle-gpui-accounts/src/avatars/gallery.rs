@@ -144,7 +144,7 @@ impl Gallery {
                 .await;
             let _ = view.update(cx, |view, cx| match (read, picked_type(&name)) {
                 (Some(bytes), Some(content_type)) => view.send(bytes, content_type, cx),
-                _ => toast::show(cx, t!("profile:avatarUpdateFailed")),
+                _ => toast::failed(cx, t!("profile:avatarUpdateFailed")),
             });
         }));
     }

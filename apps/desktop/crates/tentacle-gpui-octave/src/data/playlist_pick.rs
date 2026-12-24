@@ -72,7 +72,7 @@ fn insert_with(
                     None => components::toast::show(cx, said),
                 }
             } else {
-                components::toast::show(cx, t!("music:common.error"));
+                components::toast::failed(cx, t!("music:common.error"));
             }
         });
     })
@@ -204,7 +204,7 @@ pub fn create_and_add(tracks: &[Track], name: String, done: impl FnOnce(bool, &m
                 done(true, cx);
             }
             None => {
-                components::toast::show(cx, t!("music:refusal.failed"));
+                components::toast::failed(cx, t!("music:refusal.failed"));
                 done(false, cx);
             }
         });

@@ -57,7 +57,8 @@ impl Default for Placement {
 
 fn clamp_size(wanted: Size<Pixels>, window: Size<Pixels>) -> Size<Pixels> {
     let max_w = px(MAX_W).min(window.width - px(40.0)).max(px(MIN_W));
-    let max_h = px(MAX_H).min(window.height - px(240.0)).max(px(MIN_H));
+    // Le bas du lecteur dessous, son en-tête (et les visages du groupe) dessus : le panneau ne passe pas sous eux.
+    let max_h = px(MAX_H).min(window.height - px(270.0)).max(px(MIN_H));
     size(
         wanted.width.max(px(MIN_W)).min(max_w),
         wanted.height.max(px(MIN_H)).min(max_h),

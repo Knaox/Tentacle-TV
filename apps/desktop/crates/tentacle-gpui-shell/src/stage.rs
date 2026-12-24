@@ -5,6 +5,7 @@ use std::time::Instant;
 use gpui::{Context, Div, Window, div, prelude::*, px};
 use tentacle_gpui_kit::motion::homecoming;
 use tentacle_gpui_kit::motion::plane::{Shown, plane};
+use tentacle_gpui_kit::motion::stack::stack;
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::ambient;
 use tentacle_gpui_kit::route::Chrome;
@@ -63,9 +64,10 @@ impl ShellRoot {
         // La colonne revient quand un film se replie.
         let column_shown = self.voyage.as_ref().and_then(|voyage| voyage.column(aside, window));
         let now = Instant::now();
-        let moves = self.voyage.is_some() || left_page_opacity.is_some() || home.is_some() || self.page_born_in_draw;
+        let entering = home.is_some() || homecoming::covered();
+        let moves = self.voyage.is_some() || left_page_opacity.is_some() || entering || self.page_born_in_draw;
         let glass = self.page_glass.step(moves, now);
-        let column_glass = self.column_glass.step(home.is_some() || column_shown.is_some(), now);
+        let column_glass = self.column_glass.step(entering || column_shown.is_some(), now);
         if glass.min(column_glass) < 1.0 {
             window.request_animation_frame();
         }
@@ -98,31 +100,37 @@ impl ShellRoot {
             // Dessous : la page d'arrivée. Par-dessus : la page quittée, sur sa plaque d'encre (sans elle, l'arrivée se
             // lirait à travers pendant le fondu). La colonne : dessus entre deux pages de la coquille ; AVEC la page
             // quittée vers une page nue ; SOUS la page nue qui s'efface.
-            stage = stage.child(if home.is_some() {
-                page.build().into_any_element()
+            let page = page.build().when(leaving.is_some(), InteractiveElement::occlude);
+            let mut layers = vec![if home.is_some() {
+                page.into_any_element()
             } else {
-                plane(glassy(glass), page.build()).into_any_element()
-            });
+                plane(glassy(glass), page).into_any_element()
+            }];
             if shell_route && !column_on_top {
-                stage = stage.child(column_layer(&self.nav, true));
+                layers.push(column_layer(&self.nav, true).into_any_element());
             }
+            let arrived = layers.len();
+            // Un clic va à la page qu'on VOIT : à celle qui s'efface tant qu'elle couvre l'autre, puis à l'arrivée.
+            let covered = leaving.is_none_or(|(leaving, _)| leaving.exit.covers(now));
             if let Some((leaving, opacity)) = leaving {
                 // Le fondu se fait sur la SCÈNE : rien ne se redessine, la page quittée ne change plus.
                 let shown = Shown {
                     opacity,
                     frozen: true,
-                    glass: 0.0,
+                    glass: leaving.exit.glass(now),
                     ..Shown::PLAIN
                 };
                 let layer = PageLayer {
                     backdrop: Some(plate(leaving, window, cx)),
                     ..left_page(leaving)
                 };
-                stage = stage.child(plane(shown, layer.build().occlude()));
+                layers.push(plane(shown, layer.build().occlude()).into_any_element());
                 if leaving.was_shell && !shell_route {
-                    stage = stage.child(plane(shown, column_layer(&self.nav, true)));
+                    layers.push(plane(shown, column_layer(&self.nav, true)).into_any_element());
                 }
             }
+            let near = if covered { 0..layers.len() } else { 0..arrived };
+            stage = stage.child(stack(layers, &near.collect::<Vec<_>>()));
         }
         // Ce que la coquille pose sur la page d'arrivée paraît avec elle.
         let arrives = Shown {

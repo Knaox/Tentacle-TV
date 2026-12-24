@@ -3,12 +3,10 @@
 //! au-dessus et défile avec le reste.
 use std::rc::Rc;
 
-use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, Pixels, Render, SharedString, Styled, Window, div, prelude::*, px,
-};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Pixels, Render, SharedString, Styled, Window, div, px};
 use tentacle_client::SettingsHere;
 use tentacle_gpui_kit::components::{
-    SearchField, SettingsShell, ShellSection, TitleSize, error_state, loading_state, title,
+    SearchField, SettingsShell, ShellSection, TitleSize, error_state, loading_state, skeleton, title,
 };
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::{comeback, i18n, page, route, session, t, theme};
@@ -44,6 +42,17 @@ fn panel_width(window: &Window) -> Pixels {
 /// Ce qu'un grand panneau laisse à son titre.
 pub(crate) fn body_width(window: &Window) -> Pixels {
     panel_width(window) - px(48.0)
+}
+
+/// Les panneaux, avant que le compte ait dit ses réglages.
+fn panels_to_come(width: Pixels) -> gpui::Div {
+    let block = |id: &'static str, height: f32| skeleton(id, width, px(height), theme::RADIUS_LG);
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(20.0))
+        .child(block("settings-wait-a", 320.0))
+        .child(block("settings-wait-b", 180.0))
 }
 
 impl SettingsPage {
@@ -115,10 +124,17 @@ impl SettingsPage {
     }
 }
 
-impl Render for SettingsPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+/// Ce que l'adresse montre : le catalogue, les rubriques offertes ici, celle qui est ouverte.
+struct Shown {
+    here: SettingsHere,
+    sections: Vec<Section>,
+    selected: String,
+}
+
+impl SettingsPage {
+    fn shown(&self, cx: &gpui::App) -> Option<Shown> {
         let Loadable::Ready(here) = self.here.state() else {
-            return self.waiting();
+            return None;
         };
         let here = here.clone();
         let mut sections = place(&here.view, &extras::entries());
@@ -126,77 +142,89 @@ impl Render for SettingsPage {
         if session::profile_session(cx).is_some_and(|profile| profile.guest) {
             sections.retain(|section| section.id != "family");
         }
-        if let Some(target) = self.elsewhere(&here, &sections, cx) {
+        let selected = self.section.clone().unwrap_or_default();
+        Some(Shown {
+            here,
+            sections,
+            selected,
+        })
+    }
+
+    /// Ce qui défile, porté d'un bloc (`carry::pane`) : le titre, la phrase, les panneaux ; étroite, le sommaire
+    /// au-dessus.
+    pub(super) fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let Some(shown) = self.shown(cx) else {
+            return div().into_any_element();
+        };
+        let (sections, selected) = (&shown.sections, &shown.selected);
+        let width = panel_width(window);
+        let query = self.typed(cx);
+        let (head, body) = if query.is_empty() {
+            let label = i18n::tr(&format!("settingsWeb:sections.{selected}.label"));
+            let intro = i18n::tr(&format!("settingsWeb:sections.{selected}.intro"));
+            (
+                Self::head(label.into(), Some(intro), width),
+                if self.docs.waiting(selected) {
+                    panels_to_come(width)
+                } else {
+                    self.panels(sections, selected, window, cx)
+                },
+            )
+        } else {
+            (
+                Self::head(t!("settingsWeb:search.title", query = query).into(), None, width),
+                self.results(sections, &query, window, cx),
+            )
+        };
+        let content = div().w(width).max_w_full().child(head).child(body);
+        let frame = div().pt(page::TOP).pb(BOTTOM);
+        if !self.narrow {
+            return frame.pl(page::PAD_LEFT + RAIL + GAP).child(content).into_any_element();
+        }
+        frame
+            .pl(page::PAD_LEFT)
+            .pr(page::PAD_RIGHT)
+            .flex()
+            .flex_col()
+            .gap(px(20.0))
+            .child(self.rail(&shown.here, sections, selected).rail(true))
+            .child(content)
+            .into_any_element()
+    }
+}
+
+impl Render for SettingsPage {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let Some(shown) = self.shown(cx) else {
+            return self.waiting();
+        };
+        if let Some(target) = self.elsewhere(&shown.here, &shown.sections, cx) {
             cx.defer(move |cx| route::replace(target, cx));
             return div().into_any_element();
         }
-        let Some(selected) = self.section.clone() else {
+        if self.section.is_none() {
             return div().into_any_element();
-        };
-        let label = i18n::tr(&format!("settingsWeb:sections.{selected}.label"));
-        comeback::name(label.clone(), cx);
+        }
+        let selected = &shown.selected;
+        comeback::name(i18n::tr(&format!("settingsWeb:sections.{selected}.label")), cx);
         // Là où l'on choisit ses couleurs et ses visages, le thème parle à pleine voix.
         if matches!(selected.as_str(), "appearance" | "family") {
             theme::film::own_theme(cx);
         }
         self.narrow = stacked(window);
-        let width = panel_width(window);
-        let query = self.typed(cx);
-        let (head, body) = if query.is_empty() {
-            let intro = i18n::tr(&format!("settingsWeb:sections.{selected}.intro"));
-            (
-                Self::head(label.into(), Some(intro), width),
-                self.panels(&sections, &selected, window, cx),
-            )
-        } else {
-            (
-                Self::head(t!("settingsWeb:search.title", query = query).into(), None, width),
-                self.results(&sections, &query, window, cx),
-            )
-        };
-        let mut shell = self.rail(&here, &sections, &selected);
-        let content = div().w(width).max_w_full().child(head).child(body);
-        let scroll = div()
-            .id("settings-scroll")
-            .size_full()
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll);
-        if self.narrow {
-            return scroll
-                .child(
-                    div()
-                        .pt(page::TOP)
-                        .pb(BOTTOM)
-                        .pl(page::PAD_LEFT)
-                        .pr(page::PAD_RIGHT)
-                        .flex()
-                        .flex_col()
-                        .gap(px(20.0))
-                        .child(shell.rail(true))
-                        .child(content),
-                )
-                .into_any_element();
-        }
+        let rail = (!self.narrow).then(|| {
+            div()
+                .absolute()
+                .left(page::PAD_LEFT)
+                .top(page::TOP)
+                .w(RAIL)
+                .child(self.rail(&shown.here, &shown.sections, selected).rail(false))
+        });
         div()
             .size_full()
             .relative()
-            .child(
-                scroll.child(
-                    div()
-                        .pt(page::TOP)
-                        .pb(BOTTOM)
-                        .pl(page::PAD_LEFT + RAIL + GAP)
-                        .child(content),
-                ),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .left(page::PAD_LEFT)
-                    .top(page::TOP)
-                    .w(RAIL)
-                    .child(shell.rail(false)),
-            )
+            .child(self.pane.element())
+            .children(rail)
             .into_any_element()
     }
 }

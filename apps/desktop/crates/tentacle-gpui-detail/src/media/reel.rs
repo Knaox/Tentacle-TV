@@ -7,8 +7,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, Bounds, Context, IntoElement, MouseMoveEvent, Pixels, Render, Subscription, Task, Window, canvas, div,
-    prelude::*, px,
+    App, Bounds, Context, IntoElement, MouseMoveEvent, Pixels, Render, Task, Window, canvas, div, point, prelude::*, px,
 };
 use tentacle_client::PlaybackTrickplayFrame;
 use tentacle_gpui_kit::engine::{self, Resource};
@@ -42,11 +41,10 @@ pub struct ReelView {
     hover: Option<f32>,
     pub(super) frame: Option<(i64, Option<PlaybackTrickplayFrame>)>,
     place: Rc<Cell<Option<Bounds<Pixels>>>>,
-    _redraw: Subscription,
 }
 
 impl ReelView {
-    pub fn new(subject: Subject, cx: &mut Context<Self>) -> Self {
+    pub fn new(subject: Subject) -> Self {
         Self {
             subject,
             data: Resource::idle(),
@@ -55,7 +53,6 @@ impl ReelView {
             hover: None,
             frame: None,
             place: Rc::default(),
-            _redraw: super::state::refresh_on_notify(cx),
         }
     }
 
@@ -172,13 +169,17 @@ impl Render for ReelView {
             let height = window.viewport_size().height;
             let (source, progress) = (self.source(), self.subject.progress.unwrap_or_default());
             canvas(
-                move |bounds, _, cx| {
+                move |bounds, window, cx| {
                     // « Lire » : ce ruban devient celui du lecteur.
                     arrival::show_strip(arrival::Strip {
                         source: source.clone(),
                         bounds,
                         progress,
                     });
+                    if !asked {
+                        let screen = Bounds::new(point(px(0.0), px(0.0)), window.viewport_size());
+                        tentacle_gpui_kit::carry::bound(bounds, screen, window);
+                    }
                     let moved = place.get().is_none_or(|known| known.size != bounds.size);
                     place.set(Some(bounds));
                     let on_screen = bounds.top() < height && bounds.bottom() > px(0.0);

@@ -17,6 +17,7 @@ mod gallery;
 pub(crate) mod geometry;
 mod gestures;
 mod keep;
+mod known;
 mod overview;
 mod panels;
 mod rating;
@@ -38,14 +39,17 @@ pub(crate) mod state;
 mod strip;
 mod strip_dress;
 mod tech;
-mod title;
+pub(crate) mod title;
 mod together;
 mod trailer_hint;
 mod versions;
 mod viewer;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, point, prelude::*, px};
+use gpui::{
+    AnyElement, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, point, prelude::*, px,
+};
 use tentacle_client::FicheView;
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{comeback, page, session};
 
@@ -57,8 +61,7 @@ use geometry::Geometry;
 pub const SEASON_PARAM: &str = "season";
 /// La fraîcheur de la fiche (`useMediaItem` : `staleTime` de 30 s).
 pub(crate) const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
-/// Celle de ce qui ne bouge guère (similaires, saga, extras, bandes-annonces) : une fiche rouverte ne les
-/// redemande pas.
+/// Celle de ce qui ne bouge guère (similaires, saga, extras, bandes-annonces) : jamais redemandé en rouvrant.
 pub(crate) const STEADY: std::time::Duration = std::time::Duration::from_secs(300);
 
 pub struct MediaPage {
@@ -67,6 +70,8 @@ pub struct MediaPage {
     pub(crate) open_season: Option<String>,
     view: Resource<FicheView>,
     scroll: ScrollHandle,
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    pane: Pane,
     pub(crate) cast: strip::Strip, // la rangée du générique
     /// La hauteur du texte de la scène : son voile en dépend.
     pub(crate) text_height: tentacle_gpui_kit::paint::scene_veil::TextHeight,
@@ -77,8 +82,13 @@ pub struct MediaPage {
     /// Le film en couleurs.
     pub(crate) reel: Option<Entity<reel::ReelView>>,
     arrival: Arrival,
-    /// La porte d'arrivée (`usePageArrivalGate`) : la page quittée tient tant que la fiche n'est pas prête.
+    /// La porte d'arrivée (`usePageArrivalGate`) : la fiche dit elle-même quand elle est prête.
     pub(crate) gate: page::ArrivalClaim,
+    /// Le titre montré avant que la fiche ne réponde ; l'image qui la rejoint.
+    pub(crate) known: known::KnownTitle,
+    pub(crate) image: known::LateImage,
+    /// La scène s'est dessinée une fois : les sections montent à l'image d'après.
+    staged: bool,
     pub(crate) rows: rows::RowsState,
     pub(crate) actions: gestures::ActionsState,
     pub(crate) together: together::TogetherState,
@@ -102,7 +112,6 @@ pub struct MediaPage {
     pub(crate) reveals: reveal::Reveals,
     _session: Subscription,
     _capabilities: Subscription,
-    _arriving: Subscription,
     _escape: Subscription,
 }
 
@@ -119,6 +128,7 @@ impl MediaPage {
                 move |client| ask::fiche_view(client, wanted),
             )
             .remembering(QueryKey::new("detail.view", &item_id)),
+            pane: Pane::new("detail-scroll", &page::scroll(cx), Self::content, cx),
             scroll: page::scroll(cx),
             cast: Default::default(),
             text_height: Default::default(),
@@ -128,6 +138,9 @@ impl MediaPage {
             arrival: Arrival::new(cx),
             gate: page::claim_arrival(cx),
             handed: tentacle_gpui_kit::arrival::received(cx, &item_id),
+            known: Default::default(),
+            image: Default::default(),
+            staged: false,
             rows: rows::RowsState::default(),
             actions: gestures::ActionsState::default(),
             together: Default::default(),
@@ -142,7 +155,6 @@ impl MediaPage {
             reveals: reveal::Reveals::new(&item_id),
             _session: session::observe(cx, |page, cx| page.reload(cx)),
             _capabilities: state::follow(cx),
-            _arriving: state::refresh_on_notify(cx),
             _escape: cx.observe_keystrokes(|page, event, _, cx| page.escape(&event.keystroke.key, cx)),
             item_id,
             open_season,
@@ -199,7 +211,7 @@ impl MediaPage {
         };
         match &self.reel {
             Some(reel) => reel.update(cx, |reel, cx| reel.update(subject, cx)),
-            None => self.reel = Some(cx.new(|cx| reel::ReelView::new(subject, cx))),
+            None => self.reel = Some(cx.new(|_| reel::ReelView::new(subject))),
         }
     }
 
@@ -220,10 +232,13 @@ impl MediaPage {
     }
 }
 
-impl Render for MediaPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+impl MediaPage {
+    /// Ce qui défile : la scène et ses sections.
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         crate::text::begin(window);
         let geometry = Geometry::of(window);
+        // Sous la colonne aussi, la scène s'arrête à son pied.
+        page::scene_height(px(geometry.scene_height), cx);
         for strip in [
             &mut self.seasons.strip,
             &mut self.seasons.ribbons,
@@ -238,7 +253,7 @@ impl Render for MediaPage {
             window.request_animation_frame();
         }
         let body = match self.view.state() {
-            Loadable::Loading => stage::placeholder(&geometry).into_any_element(),
+            Loadable::Loading => self.waiting(&geometry, window, cx),
             Loadable::Failed(refused) => {
                 let refused = refused.clone();
                 // L'échec se montre tout de suite.
@@ -250,22 +265,27 @@ impl Render for MediaPage {
                 self.ready(&view, &geometry, window, cx)
             }
         };
+        self.reveals.end(window);
+        div()
+            .pl(page::bleed())
+            .pr(page::bleed_right())
+            // Les sections attendent l'arrivée, ou le premier défilement.
+            .children((!self.sections_ready).then(tentacle_gpui_kit::carry::pin))
+            .child(body)
+            .into_any_element()
+    }
+}
+
+impl Render for MediaPage {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // « Voir les images » se pose par-dessus la page, hors de son défilement ; sinon la barre de la sélection.
         let shown = self.view.get().cloned();
         let overlay =
             (shown.and_then(|view| viewer::overlay(self, &view, window, cx))).or_else(|| selection::bar(self, cx));
-        self.reveals.end(window);
         div()
             .relative()
             .size_full()
-            .child(
-                div()
-                    .id("detail-scroll")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
-                    .child(div().pl(page::bleed()).pr(page::bleed_right()).child(body)),
-            )
+            .child(self.pane.element())
             .child(div().absolute().inset_0().left(page::bleed()).children(overlay))
     }
 }

@@ -202,6 +202,7 @@ impl TitleCard {
             move |bounds, window, cx| {
                 anchor.set(Some(bounds));
                 if let Some(subject) = &subject {
+                    crate::carry::bound(bounds, super::preview::warm::region(window.viewport_size()), window);
                     super::preview::warm::seen(subject, bounds, window.viewport_size(), cx);
                 }
             },
@@ -229,6 +230,7 @@ impl TitleCard {
         self.listen(div().id(SharedString::from(format!("card-{key}"))), cx)
             .relative()
             .children(bench::probe(format!("card.{key}")))
+            .child(self.laid_probe())
             .w(whole.width)
             .flex_none()
             .cursor_pointer()

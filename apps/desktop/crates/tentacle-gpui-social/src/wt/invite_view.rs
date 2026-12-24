@@ -260,7 +260,7 @@ fn send(sheet: &mut InviteSheet, cx: &mut Context<InviteSheet>) {
                     sheet.seat.update(cx, |seat, cx| seat.refresh(cx));
                     modal::close(cx);
                 }
-                _ => toast::show(cx, i18n::tr("watchTogether:errorGeneric")),
+                _ => toast::failed(cx, i18n::tr("watchTogether:errorGeneric")),
             }
             cx.notify();
         });

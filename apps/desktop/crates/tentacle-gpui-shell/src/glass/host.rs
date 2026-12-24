@@ -184,11 +184,9 @@ impl WindowGlass {
         before
             .into_iter()
             .for_each(|content| self.leaving.content(content.overlay, now));
-        // Les verres : ceux qui partent s'attardent, les nouveaux sont créés, tous posés.
-        let gone = self
-            .regions
-            .extract_if(|id, _| !live.iter().any(|glass| glass.region.id == *id));
-        gone.for_each(|(id, region)| self.leaving.glass(id, region, now));
+        // Les verres : ceux qui partent sont retirés, les nouveaux créés, tous posés.
+        self.regions
+            .retain(|id, _| live.iter().any(|glass| glass.region.id == *id));
         for glass in live {
             let blur = spec_of(glass.region.id).is_some_and(|spec| spec.blur);
             if self
@@ -199,12 +197,7 @@ impl WindowGlass {
                 self.regions.remove(&glass.region.id);
             }
             if let Entry::Vacant(slot) = self.regions.entry(glass.region.id) {
-                // Reparu avant d'être retiré : c'est le même.
-                let back = self
-                    .leaving
-                    .back(glass.region.id)
-                    .filter(|region| region.is_blur() == blur);
-                let Some(region) = back.or_else(|| Region::new(blur)) else {
+                let Some(region) = Region::new(blur) else {
                     continue;
                 };
                 slot.insert(region);

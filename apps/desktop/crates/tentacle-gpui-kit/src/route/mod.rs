@@ -31,6 +31,7 @@ pub mod legacy;
 mod pattern;
 mod place;
 mod prepare;
+mod press;
 
 use std::rc::Rc;
 use std::time::Instant;
@@ -43,6 +44,7 @@ pub use keys::{PLAYER_GROUP, group_key, is_another_page, section_key};
 pub use pattern::{Params, Pattern};
 pub use place::{keep_in_place, navigate_without_exit, replace_without_exit, stays_in_place, take_no_exit};
 pub use prepare::{Prepare, aimed, on_prepare, prepare};
+pub use press::{leads, on_press};
 
 /// Ce que la coquille pose autour d'une page.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

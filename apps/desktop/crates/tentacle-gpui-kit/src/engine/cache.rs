@@ -37,8 +37,10 @@ struct Entry {
 }
 
 thread_local! {
-    /// Monte à chaque changement de compte : une réponse demandée avant n'est plus à personne ici.
+    /// Monte chaque fois qu'on oublie tout : une réponse demandée avant n'entre plus au cache.
     static EPOCH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// Monte quand un AUTRE compte (ou serveur) prend la place : une réponse du précédent ne se montre pas.
+    static OWNER: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     static ENTRIES: RefCell<HashMap<QueryKey, Entry>> = RefCell::new(HashMap::new());
 }
 
@@ -112,7 +114,44 @@ pub fn invalidate_all(_: &mut App) {
     forget(|_| true);
 }
 
-/// Le compte (la séance) dont le cache garde les réponses.
-pub(super) fn epoch() -> u64 {
-    EPOCH.get()
+/// Un AUTRE compte, un autre serveur : ce qu'on demandait pour le précédent ne sera ni gardé ni montré.
+pub(crate) fn change_owner() {
+    OWNER.set(OWNER.get() + 1);
+}
+
+/// Quand une demande part : à quelle époque, pour qui.
+#[derive(Clone, Copy)]
+pub(super) struct Asked {
+    epoch: u64,
+    owner: u64,
+}
+
+/// Ce que vaut une réponse à son arrivée.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Standing {
+    /// Elle se montre et se garde.
+    Good,
+    /// Un geste l'a rendue fausse pendant qu'elle volait : montrée (une relecture la suit), jamais gardée.
+    Outdated,
+    /// Demandée pour un autre compte : ni montrée, ni gardée.
+    Foreign,
+}
+
+pub(super) fn asking() -> Asked {
+    Asked {
+        epoch: EPOCH.get(),
+        owner: OWNER.get(),
+    }
+}
+
+impl Asked {
+    pub fn standing(self) -> Standing {
+        if self.owner != OWNER.get() {
+            Standing::Foreign
+        } else if self.epoch != EPOCH.get() {
+            Standing::Outdated
+        } else {
+            Standing::Good
+        }
+    }
 }
