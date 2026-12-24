@@ -50,9 +50,7 @@ pub(super) fn hero(
     let person = found.top_is_person;
     let card = found.top_card.clone();
     let path = line.path.clone().unwrap_or_else(|| "/search".to_owned());
-    let place = card
-        .as_ref()
-        .map(|card| Departure::new(&card.item.id, line.image_url.clone()));
+    let place = card.as_ref().map(|card| Departure::new(&card.item.id));
     let open = {
         let (path, place) = (path.clone(), place.clone());
         std::rc::Rc::new(move |cx: &mut gpui::App| {

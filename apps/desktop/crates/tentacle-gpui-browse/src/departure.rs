@@ -9,15 +9,13 @@ use tentacle_gpui_kit::cards;
 #[derive(Clone)]
 pub(crate) struct Departure {
     item_id: String,
-    image_url: Option<String>,
     place: Rc<Cell<Option<Bounds<Pixels>>>>,
 }
 
 impl Departure {
-    pub fn new(item_id: &str, image_url: Option<String>) -> Self {
+    pub fn new(item_id: &str) -> Self {
         Self {
             item_id: item_id.to_owned(),
-            image_url,
             place: Rc::default(),
         }
     }
@@ -34,7 +32,7 @@ impl Departure {
     /// À appeler AVANT la navigation vers la fiche.
     pub fn leave(&self, cx: &mut App) {
         if let Some(bounds) = self.place.get() {
-            cards::set_detail_origin(cx, self.item_id.clone(), bounds, self.image_url.clone());
+            cards::set_detail_origin(cx, self.item_id.clone(), bounds);
         }
     }
 }

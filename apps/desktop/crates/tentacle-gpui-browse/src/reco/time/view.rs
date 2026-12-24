@@ -75,7 +75,7 @@ impl TimeBudget {
         } else {
             time
         };
-        let place = Departure::new(&pick.id, pick.poster.clone());
+        let place = Departure::new(&pick.id);
         div()
             .id(name.clone())
             .relative()

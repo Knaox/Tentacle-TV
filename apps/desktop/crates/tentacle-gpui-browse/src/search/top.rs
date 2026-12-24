@@ -125,7 +125,7 @@ fn title_row(index: usize, card: &CardModel) -> AnyElement {
         .collect();
     let address = format!("/media/{}", item.id);
     let name = SharedString::from(format!("search.row.{}", item.id));
-    let place = Departure::new(&item.id, card.poster_url.clone());
+    let place = Departure::new(&item.id);
     let from = place.clone();
     div()
         .id(name.clone())
