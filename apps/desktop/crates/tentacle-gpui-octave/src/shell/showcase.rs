@@ -82,7 +82,7 @@ impl Render for Showcase {
             .unwrap_or_default();
         let top = heard.first().map(|track| {
             let top = Top::Track(track.clone());
-            let card = crate::views::search_top::card(&top, &heard, "search:vitrine", cx);
+            let card = crate::views::search_top::card(&top, &heard, "vitrine", cx);
             div().w(px(room * 0.56)).child(card)
         });
         plain()

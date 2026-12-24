@@ -168,10 +168,10 @@ impl OctavePlayer {
                 }
             }
             Some("playerChanged") => {
-                if let Some(snapshot) = event.get("snapshot") {
-                    if self.take(Snapshot::read(snapshot), cx) {
-                        cx.notify();
-                    }
+                if let Some(snapshot) = event.get("snapshot")
+                    && self.take(Snapshot::read(snapshot), cx)
+                {
+                    cx.notify();
                 }
             }
             Some("queueChanged") => self.reload_queue(cx),
