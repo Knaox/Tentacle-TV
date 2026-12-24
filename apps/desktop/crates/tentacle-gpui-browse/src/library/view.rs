@@ -159,7 +159,7 @@ impl LibraryPage {
                 .on_click(cx.listener(|page, _: &ClickEvent, _, cx| page.pick_one(cx)))
                 .into_any_element()
         });
-        let head = library_heading(name.clone(), self.facts(cx), hazard, window);
+        let head = library_heading(name.clone(), self.facts(), hazard, window);
         let scene = self
             .pick_stage(width, window, cx)
             .or_else(|| self.series_stage(width, window, cx));

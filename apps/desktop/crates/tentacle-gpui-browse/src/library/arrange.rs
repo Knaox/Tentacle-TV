@@ -25,6 +25,8 @@ const PACE: Duration = Duration::from_millis(1600);
 const FIRST_HUE: f32 = 14.0;
 /// Les pages lues ensemble pour finir la bibliothèque.
 const TOGETHER: usize = 3;
+/// Les cartes créées d'un coup.
+const BORN_TOGETHER: usize = 40;
 /// La taille d'une page du moteur (`catalog_filters`).
 const PAGE: i64 = 50;
 
@@ -38,6 +40,8 @@ pub(super) struct Shelf {
     stale: bool,
     /// Toutes les affiches ont été lues : ce qui n'a pas de ton n'en aura pas (un titre sans affiche).
     read: bool,
+    /// La durée de tous ses films, une fois la bibliothèque entière.
+    pub ticks: Option<i64>,
     arranged: Option<Instant>,
     wave: Option<Task<()>>,
     reading: Option<Task<()>>,
@@ -93,6 +97,7 @@ impl LibraryPage {
 
     /// Range la grille d'après ce qu'on sait maintenant, et le dit au spectre.
     pub(super) fn arrange(&mut self, cx: &mut Context<Self>) {
+        self.shelf.ticks = self.whole_ticks(cx);
         (self.shelf.stale, self.shelf.wave) = (false, None);
         self.shelf.arranged = Some(Instant::now());
         if !self.by_color() {
@@ -108,8 +113,8 @@ impl LibraryPage {
             })
             .collect();
         toned.sort_by(|(a, _), (b, _)| compare(a.as_ref(), b.as_ref(), reversed));
-        let bands: Vec<(Tone, CardModel)> = (toned.iter())
-            .filter_map(|(tone, card)| Some(((*tone)?, card.read(cx).model().clone())))
+        let bands: Vec<(Tone, Entity<TitleCard>)> = (toned.iter())
+            .filter_map(|(tone, card)| Some(((*tone)?, card.clone())))
             .collect();
         let total = if self.shelf.read {
             bands.len()
@@ -213,14 +218,26 @@ impl LibraryPage {
                     more.extend(found.cards);
                 }
             }
+            // Mille cartes naissent par petits paquets : aucune image ne les attend toutes.
+            let mut born = Vec::with_capacity(more.len());
+            let mut more = more.into_iter().peekable();
+            while more.peek().is_some() {
+                let lot: Vec<CardModel> = more.by_ref().take(BORN_TOGETHER).collect();
+                let Ok(lot) = page.update(cx, |_, cx| {
+                    lot.into_iter().map(|model| Self::card(model, cx)).collect::<Vec<_>>()
+                }) else {
+                    return;
+                };
+                born.extend(lot);
+                cx.background_executor().timer(Duration::from_millis(4)).await;
+            }
             let _ = page.update(cx, |page, cx| {
                 if page.generation != generation || !matches!(page.first, Loadable::Ready(())) {
                     return;
                 }
                 page.loading_more = false;
                 page.next = next;
-                let more: Vec<_> = more.into_iter().map(|model| Self::card(model, cx)).collect();
-                page.cards.extend(more);
+                page.cards.extend(born);
                 if page.shelf.held {
                     // Sous la main : la suite se pose après ce qu'on regarde, le rangement attend.
                     let shown = page.shelf.shown.len();

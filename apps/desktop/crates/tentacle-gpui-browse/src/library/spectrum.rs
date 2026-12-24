@@ -7,9 +7,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Bounds, Context, EventEmitter, IntoElement, Pixels, Render, Window, canvas, div, prelude::*, px};
-use tentacle_client::CardModel;
-use tentacle_gpui_kit::cards::card_title;
+use gpui::{
+    App, Bounds, Context, Entity, EventEmitter, IntoElement, Pixels, Render, Window, canvas, div, prelude::*, px,
+};
+use tentacle_gpui_kit::cards::{TitleCard, card_title};
 use tentacle_gpui_kit::motion::Tween;
 use tentacle_gpui_kit::theme::extract::Tone;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
@@ -55,7 +56,7 @@ impl Spectrum {
         }
     }
 
-    pub fn show(&mut self, bands: Vec<(Tone, CardModel)>, total: usize, cx: &mut Context<Self>) {
+    pub fn show(&mut self, bands: Vec<(Tone, Entity<TitleCard>)>, total: usize, cx: &mut Context<Self>) {
         let bands = bands.into_iter().map(|(tone, card)| Band::new(tone, card));
         self.bands = Rc::new(bands.collect());
         self.total = total;
@@ -110,13 +111,13 @@ impl Spectrum {
             tween.go(1.0, GROW, theme::ease_out());
             self.grown.push((at, tween));
         }
-        let poster = over.and_then(|at| self.bands[at].card.poster_url.clone());
+        let poster = over.and_then(|at| self.bands[at].card.read(cx).model().poster_url.clone());
         cx.emit(SpectrumOver(poster));
         cx.notify();
     }
 
     fn open_title(&self, cx: &mut Context<Self>) {
-        let Some(card) = self.over.map(|at| &self.bands[at].card) else {
+        let Some(card) = self.over.map(|at| self.bands[at].card.read(cx).model().clone()) else {
             return;
         };
         arrival::hand_over(cx, &card.item.id, card.clone());
@@ -124,7 +125,7 @@ impl Spectrum {
     }
 
     /// Le nom du trait visé, au-dessus de lui.
-    fn name(&self) -> Option<impl IntoElement + use<>> {
+    fn name(&self, cx: &App) -> Option<impl IntoElement + use<>> {
         let at = self.over?;
         let p = theme::palette();
         let edges = edges(self.bands.len(), self.share(), &self.wide());
@@ -145,7 +146,7 @@ impl Spectrum {
             .font_weight(WEIGHT_SEMIBOLD)
             .text_color(p.text_primary)
             .truncate()
-            .child(card_title(&self.bands[at].card));
+            .child(card_title(self.bands[at].card.read(cx).model()));
         // Calé du côté où le trait se trouve quand la boîte bute sur un bord.
         let place = div().absolute().top(px(-14.0)).left(px(left)).w(px(half * 2.0)).flex();
         let place = if middle < half {
@@ -187,7 +188,7 @@ impl Render for Spectrum {
                     .text_size(px(13.5))
                     .font_weight(WEIGHT_SEMIBOLD)
                     .text_color(p.text_tertiary)
-                    .child(t!("mue:library.reading", count = self.total))
+                    .child(t!("mue:library.reading", count = self.total - self.bands.len()))
             })
         });
         let strip = div()
@@ -223,7 +224,7 @@ impl Render for Spectrum {
             }))
             .on_click(cx.listener(|spectrum, _, _, cx| spectrum.open_title(cx)));
         holder
-            .child(div().relative().child(strip).children(self.name()))
+            .child(div().relative().child(strip).children(self.name(cx)))
             .into_any_element()
     }
 }

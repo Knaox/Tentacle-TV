@@ -9,6 +9,7 @@ use tentacle_gpui_kit::{Icon, i18n, route, t};
 use super::SharePage;
 
 const AVATAR: f32 = 88.0;
+const NARROW: f32 = 1000.0;
 
 pub struct Counts {
     pub total: usize,
@@ -65,7 +66,13 @@ fn words(owner: &str, likes: bool, counts: &Counts, room: f32) -> Div {
     );
     div()
         .min_w_0()
-        .child(title(heading, TitleSize::D1).max_width(px(room)).lines(2))
+        .flex_1()
+        .child(
+            title(heading, TitleSize::D1)
+                .max_width(px(room))
+                .lines(2)
+                .color(p.text_primary),
+        )
         .child(
             div()
                 .mt(px(8.0))
@@ -116,21 +123,22 @@ pub fn header(
     let gestures = div()
         .flex()
         .flex_none()
-        .flex_wrap()
+        // Une page étroite les empile : le nom garde sa place.
+        .when(width < NARROW, |gestures| gestures.flex_col().items_end())
         .gap(px(10.0))
         .child(Button::new("share-open-app", t!("share:openApp")).on_click(|_, _, cx| route::navigate("/", cx)))
         .children(add_all);
     let author = div()
         .min_w_0()
+        .flex_1()
         .flex()
         .items_center()
         .gap(px(20.0))
         .child(avatar(owner))
-        .child(words(owner, likes, counts, width * 0.6));
+        .child(words(owner, likes, counts, width * 0.5));
     div()
         .mb(px(34.0))
         .flex()
-        .flex_wrap()
         .items_center()
         .justify_between()
         .gap(px(20.0))
