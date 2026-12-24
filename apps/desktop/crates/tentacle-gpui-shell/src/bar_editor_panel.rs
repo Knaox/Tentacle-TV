@@ -3,7 +3,7 @@
 //! Mesures : 460 de large, coins de 24, en-tête (titre `heading-2`, phrase 13 / 21 tertiaire), lignes de 44
 //! tous les 50 (`bar_editor_lift.rs`), pied (« Réinitialiser » fantôme, « Terminé » plein, petits).
 use gpui::{AnyElement, Context, Div, SharedString, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, eyebrow};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, eyebrow, scroll_thumb};
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::i18n;
 use tentacle_gpui_kit::icons::Icon;
@@ -102,6 +102,8 @@ impl Editor {
             .px(px(16.0))
             .py(px(PAD))
             .child(self.lists(entries, cx));
+        // Trente lignes : le pouce dit où l'on en est.
+        let body = div().relative().child(body).children(scroll_thumb(&self.scroll));
         let button = |id: &'static str, label: &str, variant| {
             Button::new(SharedString::from(id), i18n::tr(label))
                 .variant(variant)

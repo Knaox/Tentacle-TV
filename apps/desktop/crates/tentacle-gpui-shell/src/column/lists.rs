@@ -1,16 +1,19 @@
 //! Le MILIEU de la colonne : la navigation, les bibliothèques et les extensions dans l'ordre de
 //! l'utilisateur, puis « Autres » — ce qu'il en a retiré reste à deux clics. Il défile seul : à la
-//! taille minimale de la fenêtre, tout reste atteignable.
-use gpui::{App, Bounds, Context, Div, SharedString, Stateful, canvas, div, fill, point, prelude::*, px, size};
+//! taille minimale de la fenêtre, tout reste atteignable. Trente bibliothèques se replient (`fold.rs`), et la
+//! page ouverte est toujours à l'écran.
+use gpui::{
+    AnyElement, App, Bounds, Context, Div, SharedString, Stateful, canvas, div, fill, point, prelude::*, px, size,
+};
 use serde_json::json;
 use tentacle_gpui_kit::column::{self, ColumnEntry, SectionAction};
 use tentacle_gpui_kit::components::IconButton;
 use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{bar, connectivity, i18n, route, theme};
 
-use super::Column;
 use super::own::Lists;
 use super::row::{caption, row};
+use super::{Column, fold};
 use crate::nav_menu::NavMenu;
 
 /// L'entrée allumée : celle de la page ; sur une fiche ou une personne, la dernière section d'où l'on
@@ -47,6 +50,21 @@ fn warming(line: Stateful<Div>, entry: &ColumnEntry) -> Stateful<Div> {
             cx.dispatch_action(action.as_ref());
         }
     })
+}
+
+/// La ligne qui déplie une section longue, ou la replie (`fold.rs`).
+fn fold_line(name: &'static str, left: usize, unfolded: bool, thin: bool, cx: &mut Context<Column>) -> Stateful<Div> {
+    let (glyph, label) = if unfolded {
+        (Icon::CaretUp, i18n::tr("mue:column.less"))
+    } else {
+        let count = [("count", left.to_string())];
+        (Icon::CaretDown, i18n::tr_with("mue:column.more", &count))
+    };
+    let id = SharedString::from(format!("nav-fold-{name}"));
+    row(id, glyph, label.into(), false, thin).on_click(cx.listener(move |_, _, _, cx| {
+        fold::toggle(name, cx);
+        cx.notify();
+    }))
 }
 
 /// Le geste d'un groupe, au bout de son intertitre.
@@ -86,7 +104,8 @@ fn tally(count: String, thin: bool) -> Div {
 }
 
 impl Column {
-    pub(super) fn middle(&self, thin: bool, cx: &mut Context<Self>) -> Div {
+    pub(super) fn middle(&mut self, thin: bool, tall: f32, cx: &mut Context<Self>) -> Div {
+        let first = fold::first(tall);
         let path = route::current(cx).path;
         let offline = connectivity::offline(cx);
         let zone = column::sections(&path, cx);
@@ -136,23 +155,38 @@ impl Column {
             .iter()
             .position(|section| section.title.as_deref() == Some(libraries.as_str()));
         let button = customizable && !thin && holder.is_some();
-        let mut out = div()
-            .id("column-middle")
-            .size_full()
-            .flex()
-            .flex_col()
-            .gap(px(2.0))
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll);
+        let mut out: Vec<AnyElement> = Vec::new();
+        // Le rang de la ligne allumée, parmi ce qui est posé.
+        let mut lit_at = None;
         for (index, section) in lists.sections.iter().enumerate() {
             // Des places rangées sous un groupe titré : un filet, elles ne sont pas des siennes.
             if ours && index > 0 && section.title.is_none() {
-                out = out.children(caption(Some(SharedString::default()), true));
+                out.extend(caption(Some(SharedString::default()), true).map(IntoElement::into_any_element));
             }
             let title = caption(section.title.clone(), thin)
                 .map(|title| title.when(button && holder == Some(index), |title| title.child(self.customize(cx))))
                 .map(|title| title.children(section.action.clone().filter(|_| !thin).map(section_action)));
-            out = out.children(title).children(section.entries.iter().map(line));
+            out.extend(title.map(IntoElement::into_any_element));
+            let entries = &section.entries;
+            // Une liste d'un seul tenant, ou celle d'une zone, se montre entière : elle défile.
+            let name = section
+                .title
+                .as_ref()
+                .filter(|_| ours)
+                .map(|title| if *title == libraries { "libraries" } else { "extensions" });
+            let folded = name.and_then(|name| {
+                let unfolded = fold::unfolded(name, cx);
+                let seen = fold::seen(entries.len(), first, entries.iter().position(on), unfolded)?;
+                Some((seen, unfolded, name))
+            });
+            let seen = (folded.as_ref()).map_or_else(|| (0..entries.len()).collect(), |(seen, ..)| seen.clone());
+            for at in &seen {
+                lit_at = on(&entries[*at]).then_some(out.len()).or(lit_at);
+                out.push(line(&entries[*at]).into_any_element());
+            }
+            if let Some((_, unfolded, name)) = folded {
+                out.push(fold_line(name, entries.len() - seen.len(), unfolded, thin, cx).into_any_element());
+            }
         }
         if !lists.others.is_empty() {
             // La page courante est rangée là : « Autres » reste ouvert, elle s'y voit.
@@ -169,14 +203,31 @@ impl Column {
                 nav.others = !nav.others;
                 cx.notify();
             }));
-            out = out.child(others);
-            if unfolded {
-                out = out.children(lists.others.iter().map(line));
+            out.push(others.into_any_element());
+            for entry in lists.others.iter().filter(|_| unfolded) {
+                lit_at = on(entry).then_some(out.len()).or(lit_at);
+                out.push(line(entry).into_any_element());
             }
         }
         if customizable && !button {
-            out = out.child(self.customize_line(thin, cx));
+            out.push(self.customize_line(thin, cx).into_any_element());
         }
+        // Une autre page s'ouvre : sa ligne vient à l'écran, une fois ; ensuite, la main fait ce qu'elle veut.
+        if self.revealed != lit {
+            if let Some(at) = lit_at {
+                self.scroll.scroll_to_item(at);
+            }
+            self.revealed = lit;
+        }
+        let out = div()
+            .id("column-middle")
+            .size_full()
+            .flex()
+            .flex_col()
+            .gap(px(2.0))
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .children(out);
         div().relative().flex_1().min_h_0().child(out).child(self.edges())
     }
 

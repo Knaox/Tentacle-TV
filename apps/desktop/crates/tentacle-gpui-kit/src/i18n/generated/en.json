@@ -3309,6 +3309,8 @@
 "mue:column.expand":"Expand the sidebar",
 "mue:column.inColumn":"In the sidebar",
 "mue:column.inOthers":"Under “Others”",
+"mue:column.less":"Show less",
+"mue:column.more":"{{count}} more",
 "mue:column.notKept":"That change could not be saved. The sidebar is back as it was.",
 "mue:column.others":"Others",
 "mue:column.othersEmpty":"Nothing here: everything is in the sidebar.",

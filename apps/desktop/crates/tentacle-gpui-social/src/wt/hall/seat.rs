@@ -118,9 +118,11 @@ pub fn seat(who: Seated, width: f32, inks: &Inks) -> AnyElement {
     let group = SharedString::from(format!("wt-seat-{}", who.id));
     let name = clipped(SharedString::from(format!("wt-seat-name-{}", who.id)), who.name);
     let head = portrait(&who.face, cut.face, who.ring)
-        .when(who.faded, |head| head.opacity(0.5))
+        .when(who.faded, |head| head.child(shade(0.5)))
         .children(bench::probe(format!("wt.seat.{}", who.id)));
-    let back = back(&cut, name.into_any_element(), who.state, inks).bg(cloth(inks));
+    let back = back(&cut, name.into_any_element(), who.state, inks)
+        .bg(cloth(inks))
+        .when(who.faded, |back| back.opacity(0.6));
     let kick = who.kick.map(|kick| {
         let hover = inks.danger;
         div()
@@ -145,7 +147,6 @@ pub fn seat(who: Seated, width: f32, inks: &Inks) -> AnyElement {
     shell(&cut, head, back)
         .relative()
         .group(group)
-        .when(who.faded, |seat| seat.opacity(0.75))
         .children(kick)
         .into_any_element()
 }
@@ -178,16 +179,27 @@ pub fn invite(width: f32, inks: &Inks, act: Act) -> AnyElement {
 pub fn beckon(id: &str, name: String, face: &WtAvatarFace, width: f32, inks: &Inks, act: Act) -> AnyElement {
     let cut = Cut::of(width);
     let label = clipped(SharedString::from(format!("wt-beckon-name-{id}")), name).into_any_element();
-    let back = back(&cut, label, t!("watchTogether:invite"), inks).bg(inks.free);
+    let group = SharedString::from(format!("wt-beckon-{id}"));
+    let lit = |part: Div| part.opacity(0.6).group_hover(group.clone(), |style| style.opacity(1.0));
+    let back = lit(back(&cut, label, t!("watchTogether:invite"), inks).bg(inks.free));
+    let night = shade(0.45).group_hover(group.clone(), |style| style.opacity(0.0));
     div()
-        .id(SharedString::from(format!("wt-beckon-{id}")))
+        .id(group.clone())
         .children(bench::probe(format!("wt.beckon.{id}")))
-        .opacity(0.55)
+        .group(group.clone())
         .cursor_pointer()
-        .hover(|style| style.opacity(1.0))
-        .child(shell(&cut, portrait(face, cut.face, None), back))
+        .child(shell(&cut, portrait(face, cut.face, None).child(night), back))
         .on_click(act)
         .into_any_element()
+}
+
+/// La pénombre sur un visage. Un voile, pas une opacité : estompé, un portrait laisserait voir l'initiale dessous.
+fn shade(depth: f32) -> Div {
+    div()
+        .absolute()
+        .inset_0()
+        .rounded(theme::RADIUS_PILL)
+        .bg(theme::hex_alpha(0x000000, depth))
 }
 
 /// Un fauteuil vide et éteint : la salle quand personne n'y est.

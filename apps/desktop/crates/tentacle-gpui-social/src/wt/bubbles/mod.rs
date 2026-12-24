@@ -130,7 +130,7 @@ impl Bubbles {
 }
 
 /// La pile, posée d'après la place du chat (appelé par le calque du chat, à chaque rendu). `quiet` : le fil est
-/// à l'écran, les messages écrits n'y volent pas en double.
+/// à l'écran (la salle) : il montre déjà tout, réactions et GIF compris, rien ne vole en double.
 pub(in crate::wt) fn layer(
     spot: ChatSpot,
     ink: Ink,
@@ -138,13 +138,12 @@ pub(in crate::wt) fn layer(
     window: &mut Window,
     cx: &mut App,
 ) -> Option<AnyElement> {
-    let bubbles = handle(cx)?;
+    let bubbles = handle(cx).filter(|_| !quiet)?;
     let stack = bubbles.read(cx);
     if stack.stack.bubbles().is_empty() {
         return None;
     }
-    let flies = |bubble: &&rules::Bubble| !quiet || !matches!(bubble.body, rules::Body::Text { .. });
-    let shown: Vec<rules::Bubble> = stack.stack.bubbles().iter().filter(flies).cloned().collect();
+    let shown: Vec<rules::Bubble> = stack.stack.bubbles().to_vec();
     let now = stack.now();
     Some(view::stack(&shown, place::anchor(spot), ink, now, window, cx))
 }

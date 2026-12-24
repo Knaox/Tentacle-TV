@@ -65,6 +65,8 @@ pub struct HomeRow {
     model: HomeRowModel,
     kind: Option<HomeRowKind>,
     size: CardSize,
+    /// Combien de cartes elle montre au plus, si elle est de « Derniers ajouts » (`few::cards`).
+    most: usize,
     rail: Entity<Rail>,
     cards: Resource<Vec<CardModel>>,
     /// Une rangée reco (`recoRow`) : la page « Pour vous », d'où elle tire ses titres.
@@ -87,7 +89,7 @@ async fn cards_of(client: Client, kind: Option<HomeRowKind>, library: RowLibrary
 }
 
 impl HomeRow {
-    pub fn new(model: HomeRowModel, size: CardSize, cx: &mut Context<Self>) -> Self {
+    pub fn new(model: HomeRowModel, size: CardSize, most: usize, cx: &mut Context<Self>) -> Self {
         let kind = kind_of(model.source);
         let shape = shape_of(&model);
         let (key, title, see_all) = (model.key.clone(), title_of(&model), model.see_all.clone());
@@ -122,6 +124,7 @@ impl HomeRow {
         let mut row = Self {
             kind,
             size,
+            most,
             rail,
             cards,
             reco,
@@ -145,6 +148,14 @@ impl HomeRow {
         row
     }
 
+    /// Une bibliothèque de plus ou de moins change ce que chaque rangée montre.
+    pub fn set_most(&mut self, most: usize, cx: &mut Context<Self>) {
+        if self.most != most {
+            self.most = most;
+            cx.notify();
+        }
+    }
+
     fn library_of(model: &HomeRowModel) -> RowLibrary {
         model
             .library
@@ -162,7 +173,11 @@ impl HomeRow {
     /// la langue courante.
     fn sync(&mut self, cx: &mut Context<Self>) {
         let title = title_of(&self.model);
-        let cards = self.cards.get().cloned();
+        let most = match self.model.source {
+            HomeRowSource::Latest => self.most,
+            _ => usize::MAX,
+        };
+        let cards = self.cards.get().map(|cards| cards.iter().take(most).cloned().collect());
         self.rail.update(cx, |rail, cx| {
             rail.set_title(title, cx);
             if let Some(cards) = cards {

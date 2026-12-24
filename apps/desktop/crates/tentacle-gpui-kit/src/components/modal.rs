@@ -20,6 +20,7 @@ use gpui::{
     ParentElement, StatefulInteractiveElement, Styled, Window, actions, div, prelude::*, px,
 };
 
+use super::scroll_rows::scroll_rows;
 use super::surfaces::{scrim, sheet};
 
 /// La feuille latérale.
@@ -226,11 +227,12 @@ fn layer(open: &Open, window: &Window) -> AnyElement {
         .overflow_hidden()
         // Plus haute que la fenêtre (960 × 600), elle défile : ni son titre ni ses boutons ne sortent.
         .child(
-            div()
-                .id(("modal-body", serial))
-                .max_h((window.viewport_size().height - px(open.top + MARGIN * 2.0)).max(px(0.0)))
-                .overflow_y_scroll()
-                .child(view),
+            scroll_rows(
+                format!("modal-body-{serial}"),
+                f32::from(window.viewport_size().height) - open.top - MARGIN * 2.0,
+                [view],
+            )
+            .flush(),
         );
     let leaf = motion::rise_in(("modal-in", serial), leaf, theme::DURATION_SHEET_IN, 16.0);
     // Le voile : `.ui-scrim` du kit (sa couleur ; un flou dessous, sur demande : `glass::setting::modal_blur`),

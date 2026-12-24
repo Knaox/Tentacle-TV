@@ -45,9 +45,10 @@ impl Render for Body {
 impl Column {
     fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
         let thin = thin();
-        let short = window.viewport_size().height < px(SHORT);
+        let tall = window.viewport_size().height;
+        let short = tall < px(SHORT);
         state::set_dense(thin && short);
-        let middle = self.middle(thin, cx);
+        let middle = self.middle(thin, f32::from(tall), cx);
         let end = end::end(self, thin, short, cx);
         div()
             .size_full()
