@@ -124,6 +124,26 @@ fn warming(line: Stateful<Div>, entry: &ColumnEntry) -> Stateful<Div> {
     })
 }
 
+/// Le compteur d'une page ajoutée (`bar::set_page_counts`), discret ; repliée, un point en coin.
+fn tally(count: String, thin: bool) -> Div {
+    let p = theme::palette();
+    if thin {
+        return div()
+            .absolute()
+            .top(px(6.0))
+            .right(px(9.0))
+            .size(px(7.0))
+            .rounded(theme::RADIUS_PILL)
+            .bg(p.accent);
+    }
+    div()
+        .flex_none()
+        .text_size(px(12.5))
+        .font_weight(theme::WEIGHT_650)
+        .text_color(p.accent)
+        .child(count)
+}
+
 impl Column {
     pub(super) fn middle(&self, thin: bool, cx: &mut Context<Self>) -> Div {
         let path = route::current(cx).path;
@@ -144,12 +164,14 @@ impl Column {
         let addresses: Vec<&str> = shown.map(|entry| entry.address.as_str()).collect();
         let lit = current(&addresses, cx);
         let on = |entry: &ColumnEntry| lit.as_deref() == Some(entry.address.as_str());
+        let counts = bar::page_counts(cx);
         let line = |entry: &ColumnEntry| {
             let is_on = on(entry);
             let glyph = entry.filled.filter(|_| is_on).unwrap_or(entry.icon);
             let target = entry.address.clone();
             let line = row(entry.key.clone(), glyph, entry.label.clone(), is_on, thin)
                 .on_click(move |_, _, cx| route::navigate(target.as_str(), cx));
+            let line = line.children(counts.get(&entry.address).map(|count| tally(count.clone(), thin)));
             let line = match entry.on_menu.clone() {
                 Some(menu) => line.on_mouse_down(gpui::MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();

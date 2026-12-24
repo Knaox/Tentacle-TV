@@ -11,10 +11,55 @@
 //! ```
 //! Sans zone déclarée, ou des arguments d'un autre type que ceux fournis : rien — jamais une panique.
 use std::any::Any;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use gpui::{AnyElement, App, Global, Window};
+
+/// L'emplacement où une EXTENSION prend place hors de ses pages (`ExtensionSlot`), fourni par la zone des extensions.
+pub const EXTENSION: &str = "extension.slot";
+
+/// Un lieu de l'app où une extension peut poser une vue.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SlotPlace {
+    Home,
+    Title,
+    Search,
+}
+
+/// Le lieu, et ce que la vue doit savoir de lui (ses paramètres).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExtensionSlot {
+    pub place: SlotPlace,
+    pub params: BTreeMap<String, String>,
+}
+
+impl ExtensionSlot {
+    /// L'accueil, avec ses rangées.
+    pub fn home() -> Self {
+        Self::of(SlotPlace::Home, &[])
+    }
+
+    /// La fiche d'un titre ; `title` : sa clé (« movie:603 », « tv:1399 ») ; `item` : son identifiant Jellyfin.
+    pub fn title(title: &str, item: &str) -> Self {
+        Self::of(SlotPlace::Title, &[("title", title), ("item", item)])
+    }
+
+    /// Sous les résultats de cette recherche.
+    pub fn search(query: &str) -> Self {
+        Self::of(SlotPlace::Search, &[("q", query)])
+    }
+
+    fn of(place: SlotPlace, params: &[(&str, &str)]) -> Self {
+        let params = params
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()));
+        Self {
+            place,
+            params: params.collect(),
+        }
+    }
+}
 
 type Render<A> = Rc<dyn Fn(&A, &mut Window, &mut App) -> Option<AnyElement>>;
 
