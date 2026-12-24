@@ -4,6 +4,7 @@
 use std::time::Duration;
 
 use gpui::{AnyElement, Context, Entity, IntoElement, Render, Window, canvas, div, prelude::*, px};
+use tentacle_gpui_kit::carry::watch_below;
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::route::Route;
 use tentacle_gpui_kit::{comeback, components, engine, t};
@@ -195,7 +196,8 @@ impl LibraryView {
         let me = cx.entity().downgrade();
         let viewport = f32::from(window.viewport_size().height);
         let sentinel = canvas(
-            move |bounds, _, cx| {
+            move |bounds, window, cx| {
+                watch_below(bounds, 600.0, window);
                 if f32::from(bounds.origin.y) < viewport + 600.0 {
                     let _ = me.update(cx, |view, cx| view.fetch_more(cx));
                 }

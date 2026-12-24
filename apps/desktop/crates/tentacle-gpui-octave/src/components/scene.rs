@@ -67,12 +67,10 @@ fn ground() -> impl IntoElement {
     })
 }
 
-/// Dit à la coquille où finit la scène : la colonne et le retour, posés dessus, en prennent la couleur.
+/// Dit à la coquille la hauteur de la scène : la colonne et le retour, posés dessus, en prennent la couleur.
 fn measure() -> impl IntoElement {
     canvas(
-        |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
-            page::scene_foot(bounds.bottom() + page::scroll_top(cx), window);
-        },
+        |bounds: Bounds<Pixels>, _: &mut Window, cx: &mut App| page::scene_height(bounds.size.height, cx),
         |_, (), _, _| {},
     )
     .absolute()

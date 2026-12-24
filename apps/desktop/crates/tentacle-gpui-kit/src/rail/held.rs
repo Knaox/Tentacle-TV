@@ -26,6 +26,15 @@ impl Rail {
     /// Les cartes de la rangée : tenue, elle les reçoit sans bouger ; sinon une carte déjà là (même
     /// clé) garde son entité (et son survol), une nouvelle naît, une partie s'en va.
     pub fn set_cards(&mut self, models: Vec<CardModel>, cx: &mut Context<Self>) {
+        self.follow_cards(&models, cx);
+    }
+
+    /// Les mêmes, relues à chaque rendu d'une page : rien n'est copié tant qu'elles n'ont pas changé.
+    pub fn follow_cards(&mut self, models: &[CardModel], cx: &mut Context<Self>) {
+        if self.hold.latest == models {
+            return;
+        }
+        let models = models.to_vec();
         if self.hold.frozen.is_some() {
             for model in &models {
                 self.hold.last_seen.insert(model.key.clone(), model.clone());
@@ -83,6 +92,8 @@ impl Rail {
                     if detail_click { card.detail_click() } else { card }
                 }),
             };
+            // La rangée n'a plus les mêmes cartes : la hauteur de chacune se relève.
+            card.read(cx).forget_place();
             kept.push(card);
         }
         self.cards = kept;

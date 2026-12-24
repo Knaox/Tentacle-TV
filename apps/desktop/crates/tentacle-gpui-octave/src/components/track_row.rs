@@ -43,16 +43,12 @@ pub fn columns(shape: RowShape, window: &Window) -> Columns {
     }
 }
 
-/// Une rangée, et l'en-tête de sa liste : du même pas, ils se lisent sur les mêmes colonnes. Elle déborde de la
-/// marge de la page : ses numéros s'alignent sur les titres, son fond et sa case de sélection vivent autour.
+/// Ce dont une liste déborde de la marge gauche de la page.
+pub const OUTSET: f32 = 26.0;
+
+/// Une rangée, et l'en-tête de sa liste : du même pas, ils se lisent sur les mêmes colonnes.
 pub fn frame(row: Stateful<Div>) -> Stateful<Div> {
-    row.flex()
-        .items_center()
-        .gap(px(12.0))
-        .ml(px(-26.0))
-        .mr(px(-12.0))
-        .pl(px(2.0))
-        .pr(px(8.0))
+    row.w_full().flex().items_center().gap(px(12.0)).pl(px(2.0)).pr(px(8.0))
 }
 
 /// La case du numéro (34 px) : numéro, ou Lecture au survol ; le titre en cours, son état.

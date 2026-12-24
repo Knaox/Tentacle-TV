@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ops::Range;
 
-use gpui::{App, Bounds, IntoElement, Pixels, Styled, Window, canvas};
+use gpui::{App, Bounds, IntoElement, Pixels, Styled, Window, canvas, px};
 use tentacle_gpui_kit::page;
 
 /// La hauteur d'une rangée (`track_row` : `h(52)`, `flex_none`).
@@ -68,12 +68,15 @@ pub fn probe(id: &str) -> impl IntoElement {
         move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
             let (top, at) = (f32::from(bounds.origin.y), f32::from(page::scroll_top(cx)));
             let view = f32::from(window.viewport_size().height);
-            let missing = SEEN.with_borrow_mut(|seen| {
+            let (missing, course) = SEEN.with_borrow_mut(|seen| {
                 let entry = seen.entry(id).or_default();
                 entry.measured = Some((top, at));
                 let wanted = rows_in_view(entry.count, Some(top), view);
-                !covers(&entry.built, &wanted)
+                let course = course(&entry.built, entry.count, top, view);
+                (!covers(&entry.built, &wanted), course)
             });
+            // Portée par la page qui défile, la liste se reconstruit avant d'arriver au bout de ses rangées.
+            window.limit_carry(px(-FAR)..px(FAR), px(course.start)..px(course.end));
             // Le relevé montre des rangées que ce rendu n'a pas construites (une page rouverte loin dans la
             // liste, avant tout relevé) : une image de plus, construite au bon endroit.
             if missing {
@@ -84,6 +87,21 @@ pub fn probe(id: &str) -> impl IntoElement {
     )
     .w_full()
     .h_0()
+}
+
+const FAR: f32 = 1.0e6;
+
+/// De combien la liste peut se déplacer avant qu'il reste moins d'un demi-écran de rangées construites d'un côté.
+/// PUR, testé.
+fn course(built: &Range<usize>, count: usize, top: f32, view: f32) -> Range<f32> {
+    let margin = view * OVERSCAN_SCREENS / 2.0;
+    let (first, last) = (
+        top + built.start as f32 * ROW_HEIGHT,
+        top + built.end as f32 * ROW_HEIGHT,
+    );
+    let down = if built.start == 0 { FAR } else { -margin - first };
+    let up = if built.end >= count { -FAR } else { view + margin - last };
+    up.min(0.0)..down.max(0.0)
 }
 
 /// `built` contient-il tout `wanted` ? (Une fenêtre vide est toujours couverte.) PUR, testé.
@@ -114,6 +132,18 @@ mod tests {
         let rows = rows_in_view(1534, Some(-50_000.0), 900.0);
         assert_eq!(rows, 876..925);
         assert_eq!(rows_in_view(100, Some(-50_000.0), 900.0), 100..100);
+    }
+
+    #[test]
+    fn the_list_travels_half_a_screen_before_it_is_built_again() {
+        // En tête de liste, construite de 0 à 25 (jusqu'à 1 800 points) : elle descend sans fin, monte de 450.
+        let top = 400.0;
+        assert_eq!(course(&(0..25), 1534, top, 900.0), -450.0..FAR);
+        // Loin dedans : un demi-écran de chaque côté, à une rangée près.
+        let free = course(&(876..925), 1534, -50_000.0, 900.0);
+        assert!((-520.0..=-440.0).contains(&free.start) && (440.0..=520.0).contains(&free.end));
+        // Une liste entière n'est jamais retenue.
+        assert_eq!(course(&(0..30), 30, 0.0, 900.0), -FAR..FAR);
     }
 
     #[test]

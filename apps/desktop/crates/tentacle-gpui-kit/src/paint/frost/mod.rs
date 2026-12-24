@@ -57,13 +57,27 @@ impl Grade {
 }
 
 /// L'image sous les plaques : d'où l'on part, où l'on va.
-#[derive(Default)]
 struct State {
     from: Option<Picture>,
     to: Option<Picture>,
     since: Option<Instant>,
     /// La hauteur de page passée au-dessus de la fenêtre, en parts de sa hauteur.
     scrolled: f32,
+    /// Combien de scènes tiennent dans la fenêtre (`page::scene_height`).
+    scenes: f32,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        let (from, to, since) = (None, None, None);
+        Self {
+            from,
+            to,
+            since,
+            scrolled: 0.0,
+            scenes: 1.0,
+        }
+    }
 }
 
 impl State {
@@ -102,15 +116,16 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
     /// Un cran de défilement : 1/90 de la fenêtre, une dizaine de points.
     const NOTCHES: f32 = 90.0;
     let height = f32::from(window.viewport_size().height).max(1.0);
-    let scrolled = (f32::from(page::scroll_top(cx)) / height).clamp(0.0, 1.2);
+    let scenes = page::scenes_in(height);
+    let scrolled = (f32::from(page::scroll_top(cx)) / height).clamp(0.0, 1.2 / scenes.min(1.0));
     let scrolled = (scrolled * NOTCHES).round() / NOTCHES;
     let (moving, slid) = STATE.with_borrow_mut(|state| {
         if state.since.is_some_and(|since| since.elapsed() >= live::PASSAGE) {
             state.since = None;
         }
-        let under = state.to.is_some() || state.since.is_some() || page::foot().is_some();
-        let slid = state.scrolled != scrolled && under;
-        state.scrolled = scrolled;
+        let under = state.to.is_some() || state.since.is_some() || page::flat_scene();
+        let slid = (state.scrolled, state.scenes) != (scrolled, scenes) && under;
+        (state.scrolled, state.scenes) = (scrolled, scenes);
         (state.since.is_some(), slid)
     });
     // Les couleurs changent en même temps : leur passage redessine déjà tout (`live::drive`).
@@ -120,17 +135,15 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
             cx.refresh_windows();
         });
     }
-    page::take_foot_moved() || slid
+    slid
 }
 
-/// La couleur derrière une plaque au point (`x`, `y`) de la fenêtre, en parts.
-fn behind(picture: Option<&Picture>, scrolled: f32, (x, y): (f32, f32), height: f32, cx: &App) -> Rgba {
+/// La couleur derrière une plaque au point (`x`, `y`) de la fenêtre, en parts. `place` : ce qui a défilé, et les
+/// scènes dans une fenêtre.
+fn behind(picture: Option<&Picture>, (scrolled, scenes): (f32, f32), x: f32, y: f32, cx: &App) -> Rgba {
     let page = ambient::color_behind(x, y, cx);
     // Une scène sans image (`page::claim_dark_band`) : l'aplat sombre jusqu'à son pied, puis la page.
-    if picture.is_none()
-        && theme::mode() == ThemeMode::Light
-        && page::foot().is_some_and(|foot| (y + scrolled) * height < foot)
-    {
+    if picture.is_none() && page::flat_scene() && theme::mode() == ThemeMode::Light && (y + scrolled) * scenes < 1.0 {
         return theme::dark_page_ground();
     }
     match picture {
@@ -144,7 +157,7 @@ fn behind(picture: Option<&Picture>, scrolled: f32, (x, y): (f32, f32), height: 
             } else {
                 page
             };
-            field::scene(picture, veil, page, live::edge(), x, y + scrolled)
+            field::scene(picture, veil, page, live::edge(), x, (y + scrolled) * scenes)
         }
         None => page,
     }
@@ -199,7 +212,7 @@ impl Plate {
         /// Une couleur tous les tant de points, au plus tant de tranches.
         const EVERY: f32 = 40.0;
         const MOST: f32 = 24.0;
-        let (picture, scrolled) = STATE.with_borrow(|state| (state.shown(), state.scrolled));
+        let (picture, place) = STATE.with_borrow(|state| (state.shown(), (state.scrolled, state.scenes)));
         let whole = window.viewport_size();
         let (width, height) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
         let axis = if width > height {
@@ -219,7 +232,7 @@ impl Plate {
                 let x = f32::from(bounds.left()) + width * dx;
                 let y = f32::from(bounds.top()) + height * dy;
                 let (x, y) = (x / f32::from(whole.width), y / f32::from(whole.height));
-                behind(picture.as_ref(), scrolled, (x, y), f32::from(whole.height), cx)
+                behind(picture.as_ref(), place, x, y, cx)
             })
             .collect();
         (field::plate(self.tint, self.ink, &points, readable), axis)
@@ -227,6 +240,7 @@ impl Plate {
 
     /// Sans verre : la matière entière.
     fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &App) {
+        follows_its_place(bounds, window);
         let (colors, axis) = self.colors(bounds, field::READABLE, window, cx);
         slices::paint(bounds, self.radius, &colors, axis, window);
     }
@@ -243,6 +257,7 @@ impl Plate {
         window: &mut Window,
         cx: &App,
     ) {
+        follows_its_place(bounds, window);
         let light = theme::mode() == ThemeMode::Light;
         // En clair, une scène sombre qui passe au travers mange le contraste d'un texte sombre.
         let cover = match (self.grade, light) {
@@ -261,6 +276,17 @@ impl Plate {
             .map(|color| field::before_glass(*color, cover * opacity))
             .collect();
         slices::paint(bounds, radius, &colors, axis, window);
+    }
+}
+
+/// La couleur d'une plaque est celle de ce qu'elle a derrière elle : dans une vue portée (`crate::carry`), elle se
+/// recalcule où elle va. Hors de l'écran, elle attend d'y revenir.
+fn follows_its_place(bounds: Bounds<Pixels>, window: &mut Window) {
+    let screen = Bounds::new(point(px(0.0), px(0.0)), window.viewport_size());
+    if bounds.intersects(&screen) {
+        window.never_carry();
+    } else {
+        crate::carry::bound(bounds, screen, window);
     }
 }
 

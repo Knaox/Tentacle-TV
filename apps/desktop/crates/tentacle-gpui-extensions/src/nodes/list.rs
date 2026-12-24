@@ -55,11 +55,12 @@ impl Pane {
             let row = match &places {
                 Some(places) => {
                     let scope = format!("{key}/{}", item.id);
-                    let row = match places.far_height(&scope, window) {
+                    let far = places.far_height(&scope, window);
+                    let row = match far {
                         Some(height) => div().w_full().flex_none().h(px(height)),
                         None => self.list_row(key, item, (*thumb, framed), compact, window, cx),
                     };
-                    row.relative().child(places.probe(scope, window))
+                    row.relative().child(places.probe(scope, far.is_some(), window))
                 }
                 None => self.list_row(key, item, (*thumb, framed), compact, window, cx),
             };

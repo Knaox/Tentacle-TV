@@ -2439,7 +2439,12 @@ impl Interactivity {
                         style.overflow_mask(bounds, window.rem_size()),
                         |window| {
                             let hitbox = if self.should_insert_hitbox(&style, window, cx) {
-                                Some(window.insert_hitbox(bounds, self.hitbox_behavior))
+                                let hitbox = window.insert_hitbox(bounds, self.hitbox_behavior);
+                                // TENTACLE (retouche n° 2) : il se peint autrement sous le pointeur, ou son groupe.
+                                if self.hover_style.is_some() || self.group.is_some() {
+                                    window.watch_pointer();
+                                }
+                                Some(hitbox)
                             } else {
                                 None
                             };

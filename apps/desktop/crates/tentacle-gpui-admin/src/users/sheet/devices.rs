@@ -117,7 +117,7 @@ impl UserSheet {
                     toast::show(cx, t!("admin:userDeviceRevoked"));
                     cx.notify();
                 }
-                _ => toast::show(cx, t!("admin:userDeviceRevokeError")),
+                _ => toast::failed(cx, t!("admin:userDeviceRevokeError")),
             });
         })
         .detach();

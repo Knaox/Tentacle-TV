@@ -1,7 +1,8 @@
 //! LA PAGE d'Octave, en vue à elle : la vue de l'adresse dans le défilement de la page. Elle ne se redessine que
 //! pour ce qu'elle montre — un titre qui change, une pochette, un cœur, un survol —, jamais pour l'heure qui
 //! passe.
-use gpui::{AnyView, Context, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
+use gpui::{AnyElement, AnyView, Context, IntoElement, Render, Subscription, Window, div, prelude::*, px};
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::route::Route;
 
@@ -38,7 +39,7 @@ fn heard(player: &OctavePlayer) -> Heard {
 pub struct Body {
     view: AnyView,
     route: Route,
-    scroll: ScrollHandle,
+    pane: Pane,
     heard: Heard,
     queue_open: bool,
     /// La portée a changé (Octave passe hors ligne, ou en revient) : la page se refait au prochain rendu.
@@ -75,7 +76,7 @@ impl Body {
         Self {
             view: views::build(route, window, cx),
             route: route.clone(),
-            scroll: page::scroll(cx),
+            pane: Pane::new("octave-main", &page::scroll(cx), Self::content, cx),
             heard,
             queue_open,
             rebuild: false,
@@ -84,8 +85,9 @@ impl Body {
     }
 }
 
-impl Render for Body {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+impl Body {
+    /// Tout ce qui défile. Construit pour ce qu'il montre, pas pour où il en est : un défilement le rejoue.
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if std::mem::take(&mut self.rebuild) {
             // La vue de l'adresse, refaite pour la nouvelle portée (une page qu'elle ne sert plus mène à
             // l'accueil : `views::build`).
@@ -93,17 +95,17 @@ impl Render for Body {
         }
         let listening = View::of(&self.route.path) == View::Listening;
         div()
-            .id("octave-main")
-            .size_full()
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
+            .w_full()
             .pl(page::bleed())
             .pr(page::bleed_right() + pushed(window, cx))
-            .child(
-                div()
-                    .w_full()
-                    .when(!listening, |content| content.pb(oc::DOCK_ROOM))
-                    .child(self.view.clone()),
-            )
+            .when(!listening, |content| content.pb(oc::DOCK_ROOM))
+            .child(self.view.clone())
+            .into_any_element()
+    }
+}
+
+impl Render for Body {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(self.pane.element())
     }
 }

@@ -28,7 +28,7 @@ use gpui::{AnyView, Context, Entity, IntoElement, Render, StyleRefinement, Subsc
 use tentacle_gpui_kit::engine::Resource;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::route::Route;
-use tentacle_gpui_kit::{page, session};
+use tentacle_gpui_kit::{carry, page, session};
 
 use crate::data::{art, cover, models::Playlist, queries};
 use crate::paths::View;
@@ -57,9 +57,9 @@ fn heard(player: &OctavePlayer) -> (Option<String>, bool) {
     (current.and_then(|track| track.artwork_url.clone()), player.queue_open)
 }
 
-/// Une vue en cache, à la place que sa boîte lui donne.
-fn cached(view: impl Into<AnyView>) -> impl IntoElement {
-    view.into().cached(StyleRefinement::default().size_full())
+/// Une vue qui remplit sa boîte, et se rejoue tant qu'elle n'a rien de neuf.
+fn held(view: impl Into<AnyView>) -> impl IntoElement {
+    carry::carry_in(view.into(), StyleRefinement::default().size_full())
 }
 
 impl OctavePage {
@@ -166,7 +166,7 @@ impl Render for OctavePage {
                 .bottom(oc::DOCK_HEIGHT + oc::DOCK_BOTTOM * 2.0)
                 .w(oc::QUEUE_WIDTH)
                 .opacity(shown)
-                .child(cached(self.queue.clone()))
+                .child(held(self.queue.clone()))
         });
         let dock = (!self.listening).then(|| {
             div()
@@ -175,13 +175,13 @@ impl Render for OctavePage {
                 .right(oc::DOCK_SIDE)
                 .bottom(oc::DOCK_BOTTOM)
                 .h(oc::DOCK_HEIGHT)
-                .child(cached(self.dock.clone()))
+                .child(held(self.dock.clone()))
         });
         div()
             .id("octave-shell")
             .absolute()
             .inset_0()
-            .child(div().absolute().inset_0().child(cached(self.body.clone())))
+            .child(div().absolute().inset_0().child(self.body.clone()))
             .children(crate::components::selection::bar::bar(cx))
             .children(queue)
             .children(dock)

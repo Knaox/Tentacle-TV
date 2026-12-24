@@ -1,9 +1,6 @@
 //! LE DESSIN de la page : ses états, puis ses sections dans l'ordre de la maquette ; ce qu'elle ne montre
 //! pas suit, dans le même esprit.
-use gpui::{
-    AnyElement, Context, Div, IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement, Styled, Window,
-    div, prelude::*, px,
-};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Pixels, Render, Styled, Window, div, px};
 use serde_json::Value;
 use tentacle_client::StatsPage;
 use tentacle_gpui_kit::components::{Button, ButtonVariant, Segmented, skeleton};
@@ -198,8 +195,15 @@ fn waiting(room: Pixels) -> Div {
 }
 
 impl Render for StatsScreen {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.settle(cx);
+        self.pane.element()
+    }
+}
+
+impl StatsScreen {
+    /// Ce qui défile : tout, porté d'un bloc (`carry::pane`).
+    pub(super) fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let room = page::width(window) - page::PAD_LEFT - page::PAD_RIGHT;
         let answer = self.stats.get().cloned();
         let content = match answer.as_deref() {
@@ -215,18 +219,13 @@ impl Render for StatsScreen {
             }
             None => waiting(room),
         };
-        div()
-            .id("stats-page")
-            .size_full()
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
+        content
+            .relative()
             .children(bench::probe("stats.page"))
-            .child(
-                content
-                    .pt(page::TOP)
-                    .pb(px(110.0))
-                    .pl(page::PAD_LEFT)
-                    .pr(page::PAD_RIGHT),
-            )
+            .pt(page::TOP)
+            .pb(px(110.0))
+            .pl(page::PAD_LEFT)
+            .pr(page::PAD_RIGHT)
+            .into_any_element()
     }
 }

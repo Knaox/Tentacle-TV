@@ -45,8 +45,8 @@ thread_local! {
     static PLACE: Cell<Place> = const { Cell::new(Place { left: px(0.0), top: px(0.0), right: px(8.0) }) };
     static BLEEDS: Cell<bool> = const { Cell::new(false) };
     static DARK: Cell<bool> = const { Cell::new(false) };
-    static FOOT: Cell<Option<f32>> = const { Cell::new(None) };
-    static FOOT_MOVED: Cell<bool> = const { Cell::new(false) };
+    static SCENE: Cell<Pixels> = const { Cell::new(px(0.0)) };
+    static FLAT: Cell<bool> = const { Cell::new(false) };
     static SILENT: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -113,34 +113,32 @@ pub(crate) fn dark_scene() -> bool {
     DARK.get()
 }
 
-/// Ma boîte passe sous la colonne SANS image dessous : en clair, une scène sombre l'habite jusqu'à une
-/// hauteur que je dis à chaque mise en page (`scene_foot`), et le reste est la page. Pour une page dont la
-/// scène est un aplat (Octave). Dit `claim_dark_scene`.
+/// Ma boîte passe sous la colonne SANS image dessous : ma scène est un aplat sombre même en clair (Octave), haute
+/// de ce que `scene_height` en dit — un point, s'il n'y en a pas : la page est alors toute la page. Dit
+/// `claim_dark_scene`.
 pub fn claim_dark_band(cx: &mut App) {
     claim_dark_scene(cx);
-    FOOT.set(Some(0.0));
+    FLAT.set(true);
+    SCENE.set(px(1.0));
 }
 
-/// Le pied de ma scène, en points depuis le haut de la page (défilement compris) ; 0 : aucune. À dire à la
-/// mise en page : ce qui est posé dessus (la colonne, le retour) se repeint s'il a bougé.
-pub fn scene_foot(foot: Pixels, window: &mut Window) {
-    let foot = f32::from(foot).max(0.0);
-    let Some(before) = FOOT.get().filter(|_| speaks()) else {
-        return;
-    };
-    if (before - foot).abs() > 0.5 {
-        FOOT.set(Some(foot));
-        FOOT_MOVED.set(true);
-        window.on_next_frame(|window, _| window.refresh());
+pub(crate) fn flat_scene() -> bool {
+    FLAT.get()
+}
+
+/// La hauteur de MA scène, quand elle n'est pas celle de la fenêtre (une fiche : neuf dixièmes) : ce qui se
+/// calcule sous la colonne et le retour s'arrête alors à son pied. À dire à chaque rendu (elle suit la fenêtre) ;
+/// 0 : la fenêtre. Oubliée à la navigation.
+pub fn scene_height(height: Pixels, cx: &mut App) {
+    if speaks() && SCENE.replace(height) != height {
+        cx.refresh_windows();
     }
 }
 
-pub(crate) fn foot() -> Option<f32> {
-    FOOT.get()
-}
-
-pub(crate) fn take_foot_moved() -> bool {
-    FOOT_MOVED.take()
+/// Combien de scènes tiennent dans une fenêtre haute de `window` : 1 d'office.
+pub(crate) fn scenes_in(window: f32) -> f32 {
+    let height = f32::from(SCENE.get());
+    if height > 0.0 { window / height } else { 1.0 }
 }
 
 /// Ce que le CONTENU d'une page qui passe sous la colonne laisse à gauche ; 0 pour les autres.
@@ -171,13 +169,29 @@ pub fn bleeds() -> bool {
 /// La coquille : une page va naître, elle redira ce qu'elle veut. Rend ce que voulait la précédente.
 pub fn reset_bleed() -> bool {
     DARK.set(false);
-    FOOT.set(None);
+    SCENE.set(px(0.0));
+    FLAT.set(false);
     BLEEDS.replace(false)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[gpui::test]
+    fn a_scene_says_its_height_until_the_next_page(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            reset_bleed();
+            assert_eq!(scenes_in(900.0), 1.0);
+            scene_height(px(810.0), cx);
+            assert!((scenes_in(900.0) - 900.0 / 810.0).abs() < 1e-6);
+            // Une page quittée se dessine encore : elle ne parle plus pour la colonne.
+            in_silence(place(), true, || scene_height(px(500.0), cx));
+            assert!((scenes_in(900.0) - 900.0 / 810.0).abs() < 1e-6);
+            reset_bleed();
+            assert_eq!(scenes_in(900.0), 1.0);
+        });
+    }
 
     #[test]
     fn a_page_that_leaves_keeps_its_own_place() {

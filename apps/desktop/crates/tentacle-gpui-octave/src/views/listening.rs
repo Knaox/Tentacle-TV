@@ -77,8 +77,8 @@ impl ListeningView {
     /// Les prochains titres, dans l'ordre où ils joueront.
     fn coming(&self, count: usize, cx: &gpui::App) -> Vec<QueueEntry> {
         let queue = &self.player.read(cx).queue;
-        let next = queue.user_queue.iter().chain(&queue.context_queue);
-        next.chain(&queue.suggestions).take(count).cloned().collect()
+        let next = queue.user_queue.iter().chain(queue.context_queue.iter());
+        next.chain(queue.suggestions.iter()).take(count).cloned().collect()
     }
 }
 
