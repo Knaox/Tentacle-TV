@@ -99,7 +99,7 @@ impl OctavePlayer {
             let _ = sink_tx.unbounded_send(news);
         });
         let port = audio::create(sink, cx);
-        let mut player = Self {
+        let player = Self {
             snapshot: Snapshot::default(),
             position: Position::default(),
             position_at: Instant::now(),
