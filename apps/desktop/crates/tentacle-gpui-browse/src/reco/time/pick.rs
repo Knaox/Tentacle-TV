@@ -44,7 +44,7 @@ pub fn pick_of(card: &CardModel, source: Source) -> Option<Pick> {
     let at = seen
         .and_then(|data| data.playback_position_ticks)
         .filter(|at| *at > 0 && *at < total);
-    if at.is_none() && seen.is_some_and(|data| data.played) {
+    if at.is_none() && seen.is_some_and(|data| data.played == Some(true)) {
         return None;
     }
     let minutes = ((total - at.unwrap_or(0) + TICKS_PER_MINUTE / 2) / TICKS_PER_MINUTE).max(1);

@@ -11,13 +11,13 @@ mod view;
 use std::collections::HashMap;
 use std::time::Duration;
 
-use gpui::{App, Context, Task, prelude::*};
+use gpui::{App, Context, Task};
 use tentacle_client::{
     CardModel, CardsAnswerRemote, CardsIntentRemote, Client, HomeRowKind, LibraryAnswer, LibraryBrowseState,
     LibraryIntent, Refused, UserList,
 };
 use tentacle_gpui_kit::cards::Tween;
-use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
+use tentacle_gpui_kit::engine::{QueryKey, Resource};
 use tentacle_gpui_kit::{device, session};
 
 use crate::ask::{self, ROW_IMAGES};
@@ -82,10 +82,10 @@ async fn unseen(client: Client) -> Result<Cards, Refused> {
     let mut cards = Vec::new();
     let films = libraries
         .into_iter()
-        .filter(|library| library.collection_type.as_deref() == Some("movies"));
+        .filter(|library| library.view.collection_type.as_deref() == Some("movies"));
     for library in films.take(2) {
         // Une bibliothèque en panne n'éteint pas l'autre.
-        if let Ok(page) = ask::library_page_cards(client.clone(), library.id, state.clone(), 0).await {
+        if let Ok(page) = ask::library_page_cards(client.clone(), library.view.id, state.clone(), 0).await {
             cards.extend(page.cards);
         }
     }

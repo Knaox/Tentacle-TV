@@ -6,7 +6,7 @@
 //! Grille, « aimé », notes, accusé et reconstruction du profil : au moteur (`door_cold`).
 use std::collections::HashMap;
 
-use gpui::{Context, Div, prelude::*};
+use gpui::{Context, Div};
 use tentacle_client::{
     COLD_START_TARGET, ColdStartCard, ColdStartTitle, DiscoveryAnswer, DiscoveryColdAnswer, DiscoveryColdIntent,
     DiscoveryIntent, RecoPageView,

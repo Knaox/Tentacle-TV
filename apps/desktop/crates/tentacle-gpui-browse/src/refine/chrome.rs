@@ -1,5 +1,5 @@
 //! L'HABILLAGE d'« Affiner » : les compteurs, les cinq gestes sous la pile, la légende du clavier.
-use gpui::{AnyElement, ClickEvent, Context, Div, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, ClickEvent, Context, Div, Window, div, prelude::*, px};
 use tentacle_client::SwipeVerdict;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton};
 use tentacle_gpui_kit::{Icon, i18n, page, theme};
@@ -28,11 +28,19 @@ pub(super) fn counts(page: &RefinePage) -> Div {
         .child(said.join(" · "))
 }
 
+/// Le geste d'un bouton : ce verdict, ou (`None`) l'annulation du dernier.
+fn judge(
+    verdict: Option<SwipeVerdict>,
+    cx: &Context<RefinePage>,
+) -> impl Fn(&ClickEvent, &mut Window, &mut App) + use<> {
+    let page = cx.entity().downgrade();
+    move |_, window, cx| {
+        let _ = page.update(cx, |page, cx| page.decide(verdict, window, cx));
+    }
+}
+
 /// Les cinq gestes : annuler, pas pour moi, coup de cœur, j'aime, passer.
-pub(super) fn controls(top: bool, undo: bool, cx: &mut Context<RefinePage>) -> Div {
-    let judge = |verdict: Option<SwipeVerdict>, cx: &mut Context<RefinePage>| {
-        cx.listener(move |page: &mut RefinePage, _: &ClickEvent, window, cx| page.decide(verdict, window, cx))
-    };
+pub(super) fn controls(top: bool, undo: bool, cx: &Context<RefinePage>) -> Div {
     let small = |id: &'static str, glyph: Icon, label: &str, on: bool| {
         IconButton::new(id, glyph).disabled(!on).title(i18n::tr(label))
     };

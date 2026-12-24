@@ -23,17 +23,12 @@ mod view;
 
 use std::time::Duration;
 
-use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Task, Window, div, prelude::*,
-    px,
-};
-use tentacle_gpui_kit::components::{self, InputEvent, InputState};
-use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::theme;
+use gpui::{App, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Task, Window, div, prelude::*, px};
+use tentacle_gpui_kit::components::{InputEvent, InputState};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::{i18n, page, route, session};
 
 use crate::frame::page_frame;
-use crate::library::grid;
 pub(crate) use address::encode;
 use groups::Groups;
 use header::SearchTab;
