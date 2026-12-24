@@ -1,59 +1,63 @@
-//! La grille des comptes (`UsersGrid.tsx`) : une carte par compte (photo, nom, pastilles, activité,
-//! appareils, chevron), les squelettes en attente, « Aucun compte », « Aucun résultat », et le refus
-//! de Jellyfin (absent, injoignable) avec ses gestes.
+//! La liste des comptes (`.ln` de la maquette) : le visage, le nom et le rôle, la dernière activité, les
+//! appareils, « Voir en tant que » et la fiche ; les squelettes en attente, « Aucun compte », « Aucun
+//! résultat », et le refus de Jellyfin (absent, injoignable) avec ses gestes.
 use gpui::{
-    App, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    div, prelude::FluentBuilder, px,
+    App, Context, Div, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
+    Styled, Window, div, prelude::FluentBuilder, px,
 };
 use tentacle_client::{AdminUserFilter, AdminUserRow, AdminUsersView};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, empty_state, panel, skeleton};
-use tentacle_gpui_kit::{Icon, icon, route, t, theme};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, IconButton, Titled as _, empty_state, skeleton,
+};
+use tentacle_gpui_kit::{Icon, bench, route, t, theme};
 
 use super::UsersPage;
 use crate::kit::{self, Tone};
+use crate::pan;
+use crate::screen::narrow;
 
-/// `grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]` : trois colonnes dans la page à 1440.
-const COLUMNS: u16 = 3;
+/// Le panneau de la liste : ses lignes portent leur marge.
+fn list() -> Div {
+    pan::pan().py(px(6.0))
+}
 
-pub fn grid(view: Option<&AdminUsersView>, cx: &mut Context<UsersPage>) -> Div {
-    let Some(view) = view else {
-        let mut grid = div().grid().grid_cols(COLUMNS).gap(px(12.0));
-        for index in 0..8usize {
-            grid = grid.child(
-                panel()
+fn waiting() -> Div {
+    list().child(pan::lines((0..8usize).map(|index| {
+        div()
+            .py(px(12.0))
+            .flex()
+            .items_center()
+            .gap(px(16.0))
+            .child(skeleton(
+                ("user-wait-face", index),
+                px(42.0),
+                px(42.0),
+                theme::RADIUS_PILL,
+            ))
+            .child(
+                div()
                     .flex()
-                    .items_center()
-                    .gap(px(12.0))
-                    .p(px(12.0))
+                    .flex_col()
+                    .gap(px(8.0))
                     .child(skeleton(
-                        ("user-wait-face", index),
-                        px(48.0),
-                        px(48.0),
-                        theme::RADIUS_PILL,
+                        ("user-wait-name", index),
+                        px(96.0),
+                        px(14.0),
+                        theme::RADIUS_XS,
                     ))
-                    .child(
-                        div()
-                            .flex_1()
-                            .flex()
-                            .flex_col()
-                            .gap(px(8.0))
-                            .child(skeleton(
-                                ("user-wait-name", index),
-                                px(96.0),
-                                px(14.0),
-                                theme::RADIUS_XS,
-                            ))
-                            .child(skeleton(
-                                ("user-wait-line", index),
-                                px(150.0),
-                                px(12.0),
-                                theme::RADIUS_XS,
-                            )),
-                    ),
-            );
-        }
-        return grid;
-    };
+                    .child(skeleton(
+                        ("user-wait-line", index),
+                        px(150.0),
+                        px(12.0),
+                        theme::RADIUS_XS,
+                    )),
+            )
+            .into_any_element()
+    })))
+}
+
+pub fn grid(view: Option<&AdminUsersView>, window: &Window, cx: &mut Context<UsersPage>) -> Div {
+    let Some(view) = view else { return waiting() };
     if view.counts.as_ref().is_some_and(|counts| counts.all == 0) {
         return div().child(empty_state(t!("admin:noUsers"), String::new()));
     }
@@ -74,83 +78,110 @@ pub fn grid(view: Option<&AdminUsersView>, cx: &mut Context<UsersPage>) -> Div {
                     })),
             );
     }
-    view.rows
-        .iter()
-        .fold(div().grid().grid_cols(COLUMNS).gap(px(12.0)), |grid, row| {
-            grid.child(card(row))
-        })
+    let narrow = narrow(window);
+    list().child(pan::lines(
+        view.rows.iter().map(|row| account(row, narrow).into_any_element()),
+    ))
 }
 
-fn card(row: &AdminUserRow) -> impl IntoElement {
-    let p = theme::palette();
+/// « Administrateur, vous » ; un compte coupé le dit d'abord.
+fn role(row: &AdminUserRow) -> String {
     let user = &row.user;
-    let group = format!("user-card-{}", user.id);
+    let mut said = Vec::new();
+    if user.is_disabled {
+        said.push(t!("admin:userDisabled"));
+    }
+    if user.is_administrator {
+        said.push(t!("mueAdmin:users.administrator"));
+    } else if !user.is_disabled {
+        said.push(t!("mueAdmin:users.member"));
+    }
+    if row.is_self {
+        said.push(t!("mueAdmin:users.you"));
+    }
+    said.join(", ")
+}
+
+fn devices(row: &AdminUserRow) -> String {
+    match row.device_count {
+        None => String::new(),
+        Some(0) => t!("mueAdmin:users.noDevice"),
+        Some(count) => t!("mueAdmin:users.devices", count = count),
+    }
+}
+
+/// Une ligne ; elle ouvre la fiche du compte.
+fn account(row: &AdminUserRow, narrow: bool) -> impl IntoElement {
+    let user = &row.user;
     let activity = match (&row.activity, &user.last_activity_date) {
         (Some(time), Some(_)) => t!("admin:userActive", time = time.clone()),
         _ => t!("admin:lastActivityNever"),
     };
-    let devices = row
-        .device_count
-        .filter(|count| *count > 0)
-        .map(|count| format!(" · {}", t!("admin:userDevices", count = count)));
-    let mut badges = div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap_x(px(8.0))
-        .gap_y(px(4.0))
+    let name = div()
+        .min_w_0()
         .child(
             div()
-                .truncate()
-                .text_size(px(14.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(if user.is_disabled {
-                    p.text_secondary
-                } else {
-                    p.text_primary
-                })
-                .child(user.name.clone()),
-        );
-    if user.is_administrator {
-        badges = badges.child(kit::pill(Tone::Brand, t!("admin:userAdmin"), true));
-    }
-    if user.is_disabled {
-        badges = badges.child(kit::pill(Tone::Error, t!("admin:userDisabled"), true));
-    }
-    if row.is_self {
-        badges = badges.child(kit::pill_plain(Tone::Neutral, t!("admin:userYou"), true));
-    }
-    let opened = row.clone();
-    panel()
-        .id(gpui::ElementId::Name(group.clone().into()))
-        .group(group.clone())
-        .h_full()
+                .id(SharedString::from(format!("user-name-{}", user.id)))
+                .title(user.name.clone())
+                .child(pan::name(user.name.clone()).truncate()),
+        )
+        .child(pan::hint(role(row)).truncate())
+        .when(narrow, |name| name.child(pan::hint(activity.clone()).truncate()));
+    // Ni soi, ni un administrateur ne se regarde de l'intérieur : la fiche dit pourquoi.
+    let watched = !row.is_self && !user.is_administrator;
+    let (id, said) = (user.id.clone(), user.name.clone());
+    let as_them = Button::new(
+        SharedString::from(format!("user-as-{}", user.id)),
+        t!("mueAdmin:users.seeAs"),
+    )
+    .size(ButtonSize::Small)
+    .variant(ButtonVariant::Ghost)
+    .icon(Icon::Eye)
+    .on_click(move |_, _, cx: &mut App| {
+        cx.stop_propagation();
+        super::sheet::confirm_impersonation(id.clone(), said.clone(), cx);
+    });
+    let (opened, more) = (row.clone(), row.clone());
+    div()
+        .id(SharedString::from(format!("user-row-{}", user.id)))
+        .relative()
+        .children(bench::probe(format!("admin.user.{}", user.name)))
+        .py(px(12.0))
         .flex()
         .items_center()
-        .gap(px(12.0))
-        .p(px(12.0))
+        .gap(px(16.0))
         .cursor_pointer()
-        .hover(|style| style.bg(theme::palette().surface_2))
+        .when(user.is_disabled, |line| line.opacity(0.6))
         .on_click(move |_, window, cx| super::sheet::open(opened.clone(), window, cx))
-        .relative()
-        .children(tentacle_gpui_kit::bench::probe(format!("admin.user.{}", user.name)))
+        .child(kit::user_avatar(&user.name, row.photo.as_deref(), 42.0))
+        .child(if narrow {
+            name.flex_1()
+        } else {
+            name.w(px(190.0)).flex_none()
+        })
+        .when(!narrow, |line| {
+            line.child(pan::hint(activity).flex_1().min_w_0().truncate())
+                .child(pan::hint(devices(row)).w(px(110.0)).flex_none().truncate())
+        })
         .child(
-            crate::kit::user_avatar(&user.name, row.photo.as_deref(), 48.0)
-                .when(user.is_disabled, |face| face.opacity(0.8)),
-        )
-        .child(
-            div().min_w_0().flex_1().child(badges).child(
-                div()
-                    .mt(px(4.0))
-                    .truncate()
-                    .text_size(px(12.0))
-                    .text_color(p.text_tertiary)
-                    .child(activity + &devices.unwrap_or_default()),
-            ),
-        )
-        .child(
-            icon(Icon::CaretRight, px(16.0), p.text_quaternary)
-                .group_hover(group, |style| style.text_color(theme::palette().text_secondary)),
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_end()
+                .gap(px(4.0))
+                .when(!narrow, |gestures| gestures.min_w(px(210.0)))
+                .children(watched.then_some(as_them))
+                .child(
+                    IconButton::new(SharedString::from(format!("user-more-{}", user.id)), Icon::DotsThree)
+                        .size(ButtonSize::Small)
+                        .variant(ButtonVariant::Ghost)
+                        .title(t!("mueAdmin:users.open", name = user.name.clone()))
+                        .on_click(move |_, window, cx| {
+                            cx.stop_propagation();
+                            super::sheet::open(more.clone(), window, cx);
+                        }),
+                ),
         )
 }
 
@@ -161,6 +192,7 @@ pub fn error(status: u16, cx: &mut Context<UsersPage>) -> Div {
             if primary { "users-services" } else { "users-services-2" },
             t!("admin:usersOpenServices"),
         )
+        .size(ButtonSize::Small)
         .variant(if primary {
             ButtonVariant::Solid
         } else {
@@ -169,9 +201,10 @@ pub fn error(status: u16, cx: &mut Context<UsersPage>) -> Div {
         .on_click(|_, _, cx: &mut App| route::navigate("/admin/services", cx))
     };
     let retry = Button::new("users-retry", t!("admin:retry"))
+        .size(ButtonSize::Small)
         .variant(ButtonVariant::Soft)
         .on_click(cx.listener(|page, _, _, cx| {
-            page.ranked = false;
+            page.ranked = None;
             page.roster = tentacle_gpui_kit::engine::Resource::load(cx, |page| &mut page.roster, super::roster);
             cx.notify();
         }));
@@ -181,22 +214,18 @@ pub fn error(status: u16, cx: &mut Context<UsersPage>) -> Div {
             Some(t!("admin:usersJellyfinMissing")),
             t!("admin:usersJellyfinMissingHint"),
         )
-        .child(div().mt(px(12.0)).child(services(true))),
+        .items_center()
+        .child(services(true)),
         502 => kit::notice(
             Tone::Error,
             Some(t!("admin:usersUnreachable")),
             t!("admin:usersUnreachableHint"),
         )
-        .child(
-            div()
-                .mt(px(12.0))
-                .flex()
-                .gap(px(8.0))
-                .child(retry)
-                .child(services(false)),
-        ),
-        _ => {
-            kit::notice(Tone::Error, Some(t!("admin:usersError")), String::new()).child(div().mt(px(12.0)).child(retry))
-        }
+        .items_center()
+        .child(retry)
+        .child(services(false)),
+        _ => kit::notice(Tone::Error, Some(t!("admin:usersError")), String::new())
+            .items_center()
+            .child(retry),
     }
 }

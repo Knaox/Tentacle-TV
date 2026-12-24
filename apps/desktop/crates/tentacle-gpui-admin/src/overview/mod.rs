@@ -7,6 +7,7 @@ mod activity;
 mod copy;
 mod details;
 mod entry;
+mod headline;
 mod jellyfin_details;
 mod panel;
 mod recommended;
@@ -16,21 +17,26 @@ mod server_card;
 mod server_card_parts;
 mod server_report;
 
+pub(crate) use headline::Watching;
 pub(crate) use server_card::{recheck_button, refresh_then_overview, render as server_card, retry_button};
-mod status;
 mod watch;
 
 use std::collections::HashSet;
 use std::time::Duration;
 
-use gpui::{AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div, px};
+use gpui::{
+    AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
+    px,
+};
 use tentacle_client::{
     AdminActivity, AdminAnswer, AdminCompatView, AdminIntent, AdminOverview, Client, LinkCheckVerdict, Refused,
 };
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::{bench, t, theme};
+use tentacle_gpui_kit::{bench, t};
 
 use crate::kit::{self, Header};
+use crate::pan;
+use crate::sessions::SessionsPage;
 
 /// La vue d'ensemble se relit à chaque visite, mais s'affiche tout de suite depuis le cache.
 const FRESH: Duration = Duration::from_secs(10);
@@ -49,11 +55,14 @@ pub struct OverviewPage {
     compat_checking: bool,
     /// « Extensions recommandées ».
     recommended: Entity<recommended::RecommendedSection>,
+    /// « En ce moment » : les lectures en cours, et la main pour intervenir.
+    live: Entity<SessionsPage>,
     /// Les entrées dépliées.
     open: HashSet<String>,
     show_hidden: bool,
     /// « Revérifier » en cours.
     checking: bool,
+    _live: Subscription,
 }
 
 pub fn page(_: &mut Window, cx: &mut App) -> AnyView {
@@ -76,6 +85,16 @@ async fn overview(client: Client) -> Result<AdminOverview, Refused> {
 
 impl OverviewPage {
     fn new(cx: &mut Context<Self>) -> Self {
+        let live = cx.new(SessionsPage::glimpse);
+        // Le titre dit combien regardent : la page se redit quand ce nombre change, pas à chaque seconde.
+        let mut said = None;
+        let _live = cx.observe(&live, move |_, live, cx| {
+            let now = live.read(cx).watching();
+            if now != said {
+                said = now;
+                cx.notify();
+            }
+        });
         Self {
             overview: Resource::cached(
                 cx,
@@ -91,8 +110,9 @@ impl OverviewPage {
                 |page| &mut page.activity,
                 activity,
             ),
-            compat: Resource::load(
+            compat: Resource::remembered(
                 cx,
+                QueryKey::new("admin.compat", &tentacle_gpui_kit::i18n::current_lang().code()),
                 |page| &mut page.compat,
                 |client| crate::services::load_compat(client, false),
             ),
@@ -101,6 +121,8 @@ impl OverviewPage {
             open: HashSet::new(),
             show_hidden: false,
             checking: false,
+            live,
+            _live,
         }
     }
 
@@ -197,61 +219,68 @@ impl OverviewPage {
 }
 
 impl Render for OverviewPage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let mut header = Header::new(t!("admin:navOverview")).description(t!("admin:overviewDescription"));
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut body = kit::body();
-        match self.overview.state().clone() {
+        let header = match self.overview.state().clone() {
             Loadable::Ready(overview) => {
-                let jellyfin_down = overview
-                    .attention
+                let attention = &overview.attention;
+                let jellyfin_down = attention
                     .blocking
                     .iter()
                     .any(|entry| JELLYFIN_DOWN.contains(&panel::id_of(&entry.id).as_str()));
-                header = header.summary(status::render(&overview.attention, overview.services_failed));
+                let watching = self.live.read(cx).watching().or_else(|| {
+                    let sessions = self.activity.get()?.sessions.as_ref()?;
+                    Some(headline::Watching {
+                        playing: sessions.playing,
+                        paused: sessions.paused,
+                        groups: sessions.groups,
+                    })
+                });
+                let playing = watching.is_some_and(|now| now.playing > 0);
+                // Des chiffres arrivés sans l'état du serveur : on ne dit pas que tout va bien.
+                let unread = self.activity.get().is_some_and(|activity| activity.health.is_none());
+                let verdict = headline::verdict(
+                    attention.settled,
+                    attention.blocking.len(),
+                    overview.services_failed || unread,
+                );
+                let activity = self.activity.get().cloned();
                 body = body
-                    .children(panel::render(&overview.attention, self, cx))
-                    // `grid xl:grid-cols-2` : la carte du serveur et l'état du serveur côte à côte.
-                    .child(
-                        div()
-                            .flex()
-                            .gap(px(16.0))
-                            .child(div().flex_1().min_w_0().flex().flex_col().child(server_card::render(
-                                &overview,
-                                Some(recheck_button(
-                                    self.checking,
-                                    cx.listener(|page: &mut OverviewPage, _, _, cx| page.recheck(cx)),
-                                )),
-                                Some(server_card::retry_button(
-                                    cx.listener(|page: &mut OverviewPage, _, _, cx| page.recheck(cx)),
-                                )),
-                            )))
-                            .child(activity::health_card(self.activity.get())),
-                    )
-                    .child(activity::tiles(self.activity.get()))
+                    .children(panel::blocking(attention, self, cx))
+                    .children(playing.then(|| self.live.clone()))
+                    .child(activity::tiles(activity.as_ref(), window))
+                    .children(panel::recommendations(attention, self, cx))
+                    .child(activity::states(activity.as_ref(), &overview, window))
+                    .children(server_card::matters(&overview).then(|| {
+                        let recheck = |page: &mut OverviewPage, _: &_, _: &mut _, cx: &mut Context<_>| page.recheck(cx);
+                        server_card::render(
+                            &overview,
+                            Some(recheck_button(self.checking, cx.listener(recheck))),
+                            Some(server_card::retry_button(cx.listener(recheck))),
+                        )
+                    }))
                     .children((!jellyfin_down).then(|| self.compat_section(cx)))
                     .child(self.recommended.clone())
                     .child(activity::shortcuts(cx));
+                Header::new(headline::title(verdict)).description(headline::sentence(attention, verdict, watching))
             }
             Loadable::Failed(refused) => {
-                body = body.child(div().text_size(px(14.0)).text_color(p.status_error_fg).child(format!(
-                    "{} ({})",
-                    t!("admin:homeHealthUnavailable"),
-                    refused.code
-                )));
+                body = body.child(kit::notice(
+                    kit::Tone::Error,
+                    None,
+                    format!("{} ({})", t!("admin:homeHealthUnavailable"), refused.code),
+                ));
+                Header::new(t!("mueAdmin:overview.titleUnknown")).description(t!("admin:overviewDescription"))
             }
             Loadable::Loading => {
-                body = body.child(
-                    div()
-                        .text_size(px(14.0))
-                        .text_color(p.text_tertiary)
-                        .child(t!("adminOverview:statusChecking")),
-                );
+                body = body.child(activity::tiles(None, window)).child(pan::pan().h(px(160.0)));
+                Header::new(t!("mueAdmin:overview.titleChecking")).description(t!("adminOverview:statusChecking"))
             }
-        }
+        };
         div()
+            .relative()
             .children(bench::probe("admin.overview"))
-            .child(header.render())
+            .child(header.render(window))
             .child(body)
     }
 }

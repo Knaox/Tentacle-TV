@@ -1,24 +1,16 @@
-//! Les briques des pages d'administration (`components/admin/kit`) : l'en-tête de page
-//! (`AdminPageHeader` : Retour, titre, phrase, pastilles, actions, résumé), la carte de section
-//! (`AdminSection`, `.ui-panel`), la pastille d'état (`StatusPill`), l'encadré (`AdminNotice`).
-use gpui::{
-    AnyElement, App, Div, FontWeight, IntoElement, ParentElement, Rgba, StatefulInteractiveElement, Styled, div,
-    prelude::FluentBuilder, px,
-};
-use tentacle_gpui_kit::components::{self, back_button};
-use tentacle_gpui_kit::route;
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+//! Les briques des pages d'administration : l'en-tête d'une page, la pile de ses panneaux, l'étiquette d'un
+//! état. Le panneau et ses lignes : `pan.rs` ; l'encadré : `notice.rs`.
+use gpui::{AnyElement, Div, IntoElement, ParentElement, Rgba, Styled, Window, div, prelude::FluentBuilder, px};
+use tentacle_gpui_kit::components::{self, TitleSize};
+use tentacle_gpui_kit::theme;
 
-/// L'en-tête d'une page (`mb-7`) : Retour (`-ml-1`), le titre (30 / 650, interligne 1,15), la phrase
-/// (14, `leading-relaxed`, 65 caractères au plus), puis le résumé sur toute la largeur (`mt-5`).
+/// L'en-tête d'une page (`head` de la maquette) : le titre à l'affiche, ses étiquettes, la phrase ; les
+/// gestes à droite, au pied. Le retour est à la coquille.
 pub struct Header {
-    pub title: String,
-    pub description: Option<String>,
-    pub badges: Vec<AnyElement>,
-    pub actions: Vec<AnyElement>,
-    pub summary: Option<AnyElement>,
-    /// Des onglets à côté de Retour (`AdminPage nav`) : le titre passe alors sur sa propre ligne.
-    pub nav: Option<AnyElement>,
+    title: String,
+    description: Option<String>,
+    badges: Vec<AnyElement>,
+    actions: Vec<AnyElement>,
 }
 
 impl Header {
@@ -28,23 +20,11 @@ impl Header {
             description: None,
             badges: Vec::new(),
             actions: Vec::new(),
-            summary: None,
-            nav: None,
         }
     }
 
     pub fn description(mut self, description: impl Into<String>) -> Self {
         self.description = Some(description.into());
-        self
-    }
-
-    pub fn nav(mut self, nav: impl IntoElement) -> Self {
-        self.nav = Some(nav.into_any_element());
-        self
-    }
-
-    pub fn summary(mut self, summary: impl IntoElement) -> Self {
-        self.summary = Some(summary.into_any_element());
         self
     }
 
@@ -58,175 +38,61 @@ impl Header {
         self
     }
 
-    pub fn render(self) -> Div {
+    pub fn render(self, window: &Window) -> Div {
         let p = theme::palette();
-        let back = || {
-            back_button("admin-back", false).on_click(|_, _, cx: &mut App| {
-                if !route::back(cx) {
-                    route::replace("/", cx);
-                }
-            })
+        let room = crate::screen::room(window);
+        let aside: Vec<AnyElement> = self.badges.into_iter().chain(self.actions).collect();
+        // Le titre laisse aux gestes la place d'un bouton ; page étroite, ils passent dessous.
+        let reserved = if aside.is_empty() || crate::screen::narrow(window) {
+            px(0.0)
+        } else {
+            px(220.0)
         };
-        let titles = div()
+        let text = div()
             .min_w_0()
             .flex_1()
-            .pt(px(2.0))
+            .min_w(px(280.0))
             .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap_x(px(12.0))
-                    .gap_y(px(8.0))
-                    .child(
-                        div()
-                            .text_size(px(30.0))
-                            .line_height(px(34.5))
-                            .font_weight(FontWeight(650.0))
-                            .text_color(p.text_primary)
-                            .child(self.title),
-                    )
-                    .children(self.badges),
+                components::title(self.title, TitleSize::D1)
+                    .max_width(room - reserved)
+                    .lines(2)
+                    .color(p.text_primary),
             )
-            .when_some(self.description, |titles, description| {
-                titles.child(
-                    div()
-                        .mt(px(6.0))
-                        // `max-w-[65ch]` d'un texte de 14 : 583,2 dans la référence.
-                        .max_w(px(583.2))
-                        .text_size(px(14.0))
-                        .line_height(px(22.75))
-                        .text_color(p.text_secondary)
-                        .child(description),
-                )
-            });
-        let nav = self.nav;
-        let with_nav = nav.is_some();
-        let lead = div().min_w_0().flex_1().flex().items_start().gap(px(12.0));
-        let lead = if with_nav {
-            lead.child(titles)
-        } else {
-            lead.child(div().ml(px(-4.0)).child(back())).child(titles)
-        };
-        let top = div()
-            .flex()
-            .items_start()
-            .justify_between()
-            .gap_x(px(24.0))
-            .child(lead)
-            .when(!self.actions.is_empty(), |top| {
-                top.child(
-                    div()
-                        .flex_none()
-                        .flex()
-                        .flex_wrap()
-                        .items_center()
-                        .gap(px(8.0))
-                        .children(self.actions),
-                )
-            });
-        // `AdminPage nav` : Retour et les onglets sur une ligne (`mb-5`), le titre dessous.
-        let header = match nav {
-            Some(nav) => div().child(
+            .children(self.description.map(|description| {
                 div()
-                    .mb(px(20.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(12.0))
-                    .child(div().ml(px(-4.0)).child(back()))
-                    // `nav.pb-1` : 40 de haut, les onglets (36) en haut — 2 au-dessus du centre de Retour.
-                    .child(div().pb(px(4.0)).child(nav)),
-            ),
-            None => div(),
-        };
-        header
-            .mb(px(28.0))
-            .child(top)
-            .when_some(self.summary, |header, summary| {
-                header.child(div().mt(px(20.0)).child(summary))
-            })
-    }
-}
-
-/// Le corps d'une page : ses sections espacées de 24 (`space-y-6`).
-pub fn body() -> Div {
-    div().flex().flex_col().gap(px(24.0))
-}
-
-/// Une carte de section (`lg-content ui-panel`) : en-tête `px-5 pt-5` (titre `text-heading-3`,
-/// phrase 14 relaxed), puis le corps (`p-5`, ou bord à bord avec `flush`).
-pub fn section(title: Option<String>, description: Option<String>, flush: bool) -> Div {
-    section_with(title, description, flush, None)
-}
-
-/// `section`, avec l'action de l'en-tête (`AdminSection actions`) à droite du titre.
-pub fn section_with(
-    title: Option<String>,
-    description: Option<String>,
-    flush: bool,
-    action: Option<AnyElement>,
-) -> Div {
-    section_head(title, description, flush, None, action)
-}
-
-/// `section`, avec sa pastille d'état à côté du titre (`AdminSection badges`).
-pub fn section_badged(title: String, description: String, badge: AnyElement) -> Div {
-    section_head(Some(title), Some(description), false, Some(badge), None)
-}
-
-fn section_head(
-    title: Option<String>,
-    description: Option<String>,
-    flush: bool,
-    badge: Option<AnyElement>,
-    action: Option<AnyElement>,
-) -> Div {
-    let p = theme::palette();
-    let has_header = title.is_some() || description.is_some();
-    components::panel()
-        .when(flush, |panel| panel.overflow_hidden())
-        .when(has_header, |panel| {
-            let text = div()
-                .min_w_0()
-                .flex_1()
-                .when_some(title, |head, title| {
-                    head.child(
+                    .mt(px(12.0))
+                    .max_w(px(640.0))
+                    .text_size(px(16.0))
+                    .line_height(px(24.0))
+                    .text_color(p.text_secondary)
+                    .child(description)
+            }));
+        div().mb(px(30.0)).child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_end()
+                .justify_between()
+                .gap(px(20.0))
+                .child(text)
+                .when(!aside.is_empty(), |top| {
+                    top.child(
                         div()
+                            .flex_none()
                             .flex()
                             .flex_wrap()
                             .items_center()
                             .gap(px(8.0))
-                            .child(
-                                div()
-                                    .text_scale(theme::HEADING_3)
-                                    .text_color(p.text_primary)
-                                    .child(title),
-                            )
-                            .children(badge),
+                            .children(aside),
                     )
-                })
-                .when_some(description, |head, description| {
-                    head.child(
-                        div()
-                            .mt(px(4.0))
-                            .max_w(px(628.0))
-                            .text_size(px(14.0))
-                            .line_height(px(22.75))
-                            .text_color(p.text_secondary)
-                            .child(description),
-                    )
-                });
-            panel.child(
-                div()
-                    .px(px(20.0))
-                    .pt(px(20.0))
-                    .flex()
-                    .items_start()
-                    .gap(px(12.0))
-                    .child(text)
-                    .children(action.map(|action| div().flex_none().child(action))),
-            )
-        })
+                }),
+        )
+    }
+}
+
+/// Le corps d'une page : ses panneaux à la suite, à 14 l'un de l'autre.
+pub fn body() -> Div {
+    div().flex().flex_col().gap(crate::pan::BETWEEN)
 }
 
 /// Le ton d'une pastille (`StatusPill`) — les six de la référence, servis au fil des pages.
@@ -254,37 +120,33 @@ pub fn tone_colors(tone: Tone) -> (Rgba, Rgba, Rgba) {
     }
 }
 
-/// `StatusPill` : la pilule pleine, le point de 6 devant le libellé ; `small` : 24 de haut, 11 points.
+fn tag_tone(tone: Tone) -> components::Tone {
+    match tone {
+        Tone::Success => components::Tone::Success,
+        Tone::Warning => components::Tone::Warning,
+        Tone::Error => components::Tone::Danger,
+        Tone::Info => components::Tone::Info,
+        Tone::Neutral => components::Tone::Neutral,
+        Tone::Brand => components::Tone::Key,
+    }
+}
+
+/// Un état (`.tag` de la maquette) : une petite étiquette pleine ; hors d'une liste, un peu plus grande.
 pub fn pill(tone: Tone, label: impl Into<String>, small: bool) -> Div {
-    let (_, _, dot) = tone_colors(tone);
-    pill_frame(tone, small)
-        .child(div().size(px(6.0)).rounded(theme::RADIUS_PILL).bg(dot))
-        .child(label.into())
-}
-
-/// `StatusPill dot={false}` : la pastille sans son point (« Non enregistré », « Vous »).
-pub fn pill_plain(tone: Tone, label: impl Into<String>, small: bool) -> Div {
-    pill_frame(tone, small).child(label.into())
-}
-
-fn pill_frame(tone: Tone, small: bool) -> Div {
-    let (fill, ink, _) = tone_colors(tone);
-    div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .h(px(if small { 24.0 } else { 28.0 }))
-        .px(px(if small { 8.0 } else { 10.0 }))
-        .rounded(theme::RADIUS_PILL)
-        .bg(fill)
-        .text_size(px(if small { 11.0 } else { 12.0 }))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(ink)
+    let tag = components::tag(label.into(), tag_tone(tone));
+    if small {
+        tag
+    } else {
+        tag.px(px(12.0))
+            .py(px(6.0))
+            .rounded(px(8.0))
+            .text_size(px(14.0))
+            .line_height(px(20.0))
+    }
 }
 
 pub use crate::notice::{notice, notice_with};
 
-pub use crate::people::{initial_avatar, user_avatar, users_tabs};
+pub use crate::people::{face, user_avatar};
 
 pub use crate::form::{eyebrow, field_label, scoped_section, server_scope};

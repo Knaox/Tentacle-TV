@@ -56,6 +56,7 @@ import familyMobile from "./familyMobile";
 import metadataHint from "./metadataHint";
 import mue from "./mue";
 import mueSettings from "./mueSettings";
+import mueAdmin from "./mueAdmin";
 import mueDetail from "./mueDetail";
 import profilePicker from "./profilePicker";
 import familyRightsSummary from "./familyRightsSummary";
@@ -106,6 +107,7 @@ export default {
   metadataHint,
   mue,
   mueSettings,
+  mueAdmin,
   mueDetail,
   profilePicker,
   familyRightsSummary,

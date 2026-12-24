@@ -9,8 +9,8 @@ use super::run::{PLUGINS, STEPS, in_place, step_state};
 
 fn small(text: String, color: gpui::Rgba) -> Div {
     div()
-        .text_size(px(12.0))
-        .line_height(px(19.5))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
         .text_color(color)
         .child(text)
 }
@@ -30,8 +30,8 @@ impl SetupSection {
         let p = theme::palette();
         let run = self.run.as_ref().filter(|run| run.running || run.finished)?;
         let mut view = div()
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
+            .rounded(px(14.0))
+            .bg(p.fill_subtle)
             .p(px(12.0))
             .flex()
             .flex_col()

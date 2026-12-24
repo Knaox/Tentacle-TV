@@ -1,17 +1,24 @@
-//! La carte d'une famille du serveur : le propriétaire, le compte des profils contre la limite,
-//! chaque membre (rôle, « peut créer des profils invités », son code PIN posé ou non, « Retirer »),
+//! Une famille du serveur : sur sa ligne, ses visages, son propriétaire, le compte des profils contre la
+//! limite ; dépliée, chaque membre (rôle, « peut créer des profils invités », son code PIN posé ou non, « Retirer »),
 //! les profils invités, puis « Ajouter un compte » et « Dissoudre ». Chaque geste passe par le
 //! moteur et la carte se redessine d'après la liste qu'il rend — jamais d'après le clic.
-use gpui::{Context, Div, FontWeight, ParentElement, SharedString, Styled, div, px};
+use gpui::{
+    Context, Div, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
+    div, prelude::FluentBuilder, px,
+};
 use tentacle_client::{AdminFamiliesIntent, AdminFamiliesView, AdminFamilyCard, AdminFamilyProfile, AdminMemberRole};
 use tentacle_gpui_kit::components::{
     Button, ButtonSize, ButtonVariant, ConfirmSpec, IconButton, Segmented, confirm_dialog, modal,
 };
-use tentacle_gpui_kit::{Icon, t, theme};
+use tentacle_gpui_kit::{Icon, bench, icon, t, theme};
 
 use super::families::FamiliesSection;
 use crate::kit::{self, Tone};
+use crate::pan;
 use crate::switch::switch;
+
+/// Les visages montrés sur la ligne d'une famille.
+const FACES: usize = 6;
 
 fn role_key(role: AdminMemberRole) -> &'static str {
     match role {
@@ -45,7 +52,7 @@ impl FamiliesSection {
             .items_center()
             .gap(px(12.0))
             .py(px(10.0))
-            .child(kit::initial_avatar(&member.name, 32.0))
+            .child(kit::face(&member.name, 34.0))
             .child(
                 div()
                     .min_w(px(120.0))
@@ -54,14 +61,8 @@ impl FamiliesSection {
                     .flex_wrap()
                     .items_center()
                     .gap(px(8.0))
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .child(member.name.clone()),
-                    )
-                    .children(owner.then(|| kit::pill_plain(Tone::Brand, t!("familyAdmin:ownerLabel"), true)))
+                    .child(pan::name(member.name.clone()).truncate())
+                    .children(owner.then(|| kit::pill(Tone::Brand, t!("familyAdmin:ownerLabel"), true)))
                     .child(pin),
             );
         if owner {
@@ -119,6 +120,7 @@ impl FamiliesSection {
         let name = member.name.clone();
         let remove = IconButton::new(SharedString::from(format!("family-remove-{user_id}")), Icon::Trash)
             .size(ButtonSize::Small)
+            .variant(ButtonVariant::Ghost)
             .title(t!("familyAdmin:removeMember", name = name.clone()))
             .disabled(self.busy)
             .on_click(cx.listener(move |section, _, _, cx| {
@@ -208,51 +210,67 @@ impl FamiliesSection {
             .disabled(self.busy)
             .on_click(move |_, _, cx| super::compose::open_add(me.clone(), add_id.clone(), add_owner.clone(), room, cx))
         });
-        div()
-            .rounded(theme::RADIUS_XL)
-            .border_1()
-            .border_color(p.border_subtle)
-            .bg(p.surface_1)
-            .p(px(16.0))
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .child(
+        let open = self.open.contains(&family.id);
+        let faces = pan::stacked_faces(
+            family
+                .members
+                .iter()
+                .map(|member| member.name.as_str())
+                .chain(family.guests.iter().map(|guest| guest.name.as_str()))
+                .take(FACES)
+                .map(|name| kit::face(name, 38.0)),
+        );
+        let toggled = family.id.clone();
+        let head = div()
+            .id(SharedString::from(format!("family-open-{index}")))
+            .relative()
+            .children(bench::probe(format!("family-open-{index}")))
+            .cursor_pointer()
+            .on_click(cx.listener(move |section, _, _, cx| {
+                if !section.open.remove(&toggled) {
+                    section.open.insert(toggled.clone());
+                }
+                cx.notify();
+            }))
+            .child(pan::line(
+                Some(faces.into_any_element()),
+                t!("mueAdmin:family.of", name = family.owner_name.clone()),
+                Some(t!("familyAdmin:profiles", count = family.profiles, max = view.max_profiles).into()),
+                Some(
+                    icon(
+                        if open { Icon::CaretUp } else { Icon::CaretDown },
+                        px(16.0),
+                        p.text_tertiary,
+                    )
+                    .into_any_element(),
+                ),
+            ));
+        div().child(head).when(open, |card| {
+            card.child(
                 div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(12.0))
+                    .mb(px(14.0))
+                    .rounded(px(14.0))
+                    .bg(p.fill_subtle)
+                    .px(px(16.0))
+                    .py(px(8.0))
+                    .child(members)
+                    .child(
+                        pan::hint(format!("{} : {guests}", t!("familyAdmin:guestsTitle")))
+                            .py(px(10.0))
+                            .border_t_1()
+                            .border_color(p.border_subtle),
+                    )
                     .child(
                         div()
-                            .text_size(px(15.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .child(family.owner_name.clone()),
-                    )
-                    .child(kit::pill_plain(
-                        Tone::Neutral,
-                        t!("familyAdmin:profiles", count = family.profiles, max = view.max_profiles),
-                        true,
-                    )),
+                            .py(px(8.0))
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .gap(px(8.0))
+                            .child(div().flex().children(add))
+                            .child(dissolve),
+                    ),
             )
-            .child(members)
-            .child(
-                div()
-                    .text_size(px(13.0))
-                    .line_height(px(20.0))
-                    .text_color(p.text_tertiary)
-                    .child(format!("{} : {guests}", t!("familyAdmin:guestsTitle"))),
-            )
-            .child(
-                div()
-                    .mt(px(4.0))
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.0))
-                    .child(div().flex().children(add))
-                    .child(dissolve),
-            )
+        })
     }
 }

@@ -1,319 +1,205 @@
-//! L'activité de la vue d'ensemble (`AdminHome.tsx`) : la carte « État du serveur » (`HealthCard` :
-//! Jellyfin, base de données), les six tuiles (`OverviewTiles.tsx` : sessions, tickets, plugins,
-//! comptes, invitations, téléchargements — chacune mène à sa page) et les « Raccourcis ». Les
-//! chiffres viennent du moteur (`admin.activity`), déjà résumés.
+//! L'activité de la vue d'ensemble : les quatre chiffres (comptes, tickets, invitations, mises à jour), les
+//! trois états (Jellyfin, la base, le serveur Tentacle) — chacun mène à sa page — et les « Raccourcis ».
+//! Les chiffres viennent du moteur (`admin.activity`), déjà résumés.
 use gpui::{
-    App, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
-    prelude::FluentBuilder, px,
+    App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px,
 };
-use tentacle_client::{AdminActivity, AdminServiceHealth};
-use tentacle_gpui_kit::components::{Button, ButtonVariant};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
-use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
+use tentacle_client::{AdminActivity, AdminOverview, AdminServiceHealth};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_gpui_kit::{Icon, i18n, route, t, theme};
 
 use crate::kit::{self, Tone};
-use crate::tile::{TileTone, stat_tile};
+use crate::pan;
+use crate::screen::{narrow, room};
+use crate::tile::{TileTone, stat_tile, state_tile};
 
-/// « a · b » des fragments présents (`joined`) ; rien : `None`.
+/// « a · b » des fragments présents ; rien : `None`.
 fn joined(parts: &[Option<String>]) -> Option<String> {
-    let parts: Vec<&String> = parts.iter().flatten().collect();
-    (!parts.is_empty()).then(|| parts.iter().map(|part| part.as_str()).collect::<Vec<_>>().join(" · "))
+    let parts: Vec<&str> = parts.iter().flatten().map(String::as_str).collect();
+    (!parts.is_empty()).then(|| parts.join(" · "))
 }
 
-/// Une tuile qui mène à sa page (`StatTile to=…`).
-fn linked(tile: Div, id: &'static str, path: &'static str) -> impl IntoElement {
+/// Un panneau qui mène à sa page.
+fn linked(id: &'static str, path: &'static str, content: Div) -> impl IntoElement {
     div()
-        .id(id)
-        .flex_1()
+        .id(ElementId::from(id))
+        .relative()
+        .children(tentacle_gpui_kit::bench::probe(id))
         .min_w_0()
+        .rounded(px(18.0))
         .cursor_pointer()
-        .child(tile)
+        .hover(|style| style.opacity(0.88))
+        .child(content)
         .on_click(move |_, _, cx: &mut App| route::navigate(path, cx))
 }
 
-/// Une ligne de la carte de santé (`HealthRow`) : l'icône, le nom, l'état, le détail.
-/// `versioned` : Jellyfin dit « Version 10.11.11 » ; la base, son moteur tel quel (« SQLite 3.46.0 »).
-fn health_row(glyph: Icon, name: String, health: Option<&AdminServiceHealth>, versioned: bool) -> Div {
-    let p = theme::palette();
-    let state = health.map(|health| health.state);
-    let (tone, key) = match state {
-        Some("connected") => (Tone::Success, "admin:homeStateConnected"),
-        Some("error") => (Tone::Error, "admin:homeStateError"),
-        Some("not_configured") => (Tone::Neutral, "admin:homeStateNotConfigured"),
-        _ => (Tone::Neutral, "admin:homeStateUnknown"),
-    };
-    let detail = health.and_then(|health| health.version.clone()).map(|version| {
-        if versioned {
-            t!("admin:homeVersion", version = version)
-        } else {
-            version
-        }
-    });
-    div()
-        .flex_1()
-        .min_w_0()
-        .flex()
-        .items_start()
-        .gap(px(12.0))
-        .rounded(theme::RADIUS_XL)
-        .bg(p.surface_2)
-        .p(px(12.0))
-        .child(
-            div()
-                .size(px(36.0))
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::RADIUS_MD)
-                .bg(p.fill_soft)
-                .child(icon(glyph, px(18.0), p.text_secondary)),
-        )
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .child(
-                    div()
-                        .truncate()
-                        .text_size(px(14.0))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(p.text_primary)
-                        .child(name),
-                )
-                .child(
-                    div()
-                        .mt(px(6.0))
-                        .flex()
-                        .flex_wrap()
-                        .items_center()
-                        .gap_x(px(8.0))
-                        .gap_y(px(4.0))
-                        .child(kit::pill(tone, t!(key), true))
-                        .children(
-                            detail.map(|detail| div().text_size(px(12.0)).text_color(p.text_tertiary).child(detail)),
-                        ),
-                ),
-        )
+fn warning_if(yes: bool) -> TileTone {
+    if yes { TileTone::Warning } else { TileTone::Default }
 }
 
-/// « État du serveur » : Jellyfin et la base, et « Jellyfin › » vers la page des services.
-pub(super) fn health_card(activity: Option<&AdminActivity>) -> Div {
-    let p = theme::palette();
-    let health = activity.and_then(|activity| activity.health.as_ref());
-    // `btn btn-ghost btn-sm` : « Jellyfin » et son chevron.
-    let manage = div()
-        .id("health-manage")
-        .h(px(32.0))
-        .px(px(12.0))
-        .flex()
-        .items_center()
-        .gap(px(4.0))
-        .rounded(theme::RADIUS_PILL)
-        .text_size(px(13.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.text_secondary)
-        .cursor_pointer()
-        .hover(|style| style.bg(theme::palette().fill_subtle))
-        .child(t!("admin:homeHealthManage"))
-        .child(icon(Icon::CaretRight, px(14.0), p.text_tertiary))
-        .on_click(|_, _, cx: &mut App| route::navigate("/admin/services", cx));
-    let body = match (activity, health) {
-        (Some(_), None) => div()
-            .text_size(px(14.0))
-            .text_color(p.text_tertiary)
-            .child(t!("admin:homeHealthUnavailable")),
-        _ => div()
-            .flex()
-            .gap(px(12.0))
-            .child(health_row(
-                Icon::FilmSlate,
-                t!("admin:homeJellyfin"),
-                health.map(|health| &health.jellyfin),
-                true,
-            ))
-            .child(health_row(
-                Icon::Database,
-                t!("admin:homeDatabase"),
-                health.map(|health| &health.database),
-                false,
-            )),
-    };
-    tentacle_gpui_kit::components::panel()
-        .flex_1()
-        .min_w_0()
-        .p(px(20.0))
-        .child(
-            div()
-                .mb(px(16.0))
-                .flex()
-                .items_center()
-                .justify_between()
-                .child(
-                    div()
-                        .text_scale(theme::HEADING_3)
-                        .text_color(p.text_primary)
-                        .child(t!("admin:homeHealthTitle")),
-                )
-                .child(manage),
-        )
-        .child(body)
-}
-
-/// Les six tuiles, trois par ligne.
-pub(super) fn tiles(activity: Option<&AdminActivity>) -> Div {
+/// Les quatre chiffres.
+pub(super) fn tiles(activity: Option<&AdminActivity>, window: &Window) -> Div {
     let loading = activity.is_none();
+    let count = if narrow(window) { 2 } else { 4 };
+    let width = (room(window) - pan::BETWEEN * (f32::from(count) - 1.0)) / f32::from(count);
     let unavailable = || Some(t!("admin:homeUnavailable"));
-    let sessions = activity.and_then(|a| a.sessions.as_ref());
-    let sessions_tile = stat_tile(
-        "tile-sessions",
-        t!("admin:homeSessionsLabel"),
-        sessions.map(|s| s.playing.to_string()),
-        match sessions {
-            None => unavailable(),
-            Some(s) if s.playing == 0 && s.groups == 0 => Some(t!("admin:homeSessionsNone")),
-            Some(s) => joined(&[
-                (s.paused > 0).then(|| t!("admin:homeSessionsPaused", count = s.paused)),
-                (s.groups > 0).then(|| t!("admin:homeSessionsGroups", count = s.groups)),
-            ]),
-        },
-        Icon::MonitorPlay,
-        if sessions.is_some_and(|s| s.playing > 0) {
-            TileTone::Brand
-        } else {
-            TileTone::Default
-        },
+    let accounts = activity.and_then(|a| a.accounts.as_ref());
+    let allowed = activity.and_then(|a| a.downloads.as_ref());
+    let accounts_tile = stat_tile(
+        "tile-accounts",
+        t!("admin:homeAccountsLabel"),
+        accounts.map(|a| a.total.to_string()),
+        accounts.map_or_else(unavailable, |a| {
+            joined(&[
+                Some(t!("admin:homeAccountsAdmins", count = a.admins)),
+                (a.disabled > 0).then(|| t!("admin:homeAccountsDisabled", count = a.disabled)),
+                allowed.map(|d| t!("mueAdmin:overview.downloads", count = d.allowed)),
+            ])
+        }),
+        TileTone::Default,
         loading,
+        width,
     );
     let open = activity.and_then(|a| a.tickets_open);
     let in_progress = activity.and_then(|a| a.tickets_in_progress).unwrap_or(0.0);
     let tickets_tile = stat_tile(
         "tile-tickets",
-        t!("admin:homeTicketsLabel"),
+        t!("mueAdmin:overview.tickets", count = open.unwrap_or(0.0)),
         open.map(|open| format!("{open}")),
         match open {
             None => unavailable(),
             Some(_) if in_progress > 0.0 => Some(t!("admin:homeTicketsInProgress", count = in_progress)),
             Some(0.0) => Some(t!("admin:homeTicketsNone")),
-            Some(_) => None,
+            Some(_) => Some(t!("mueAdmin:overview.ticketsWaiting")),
         },
-        Icon::Lifebuoy,
-        if open.is_some_and(|open| open > 0.0) {
-            TileTone::Warning
-        } else {
-            TileTone::Default
-        },
-        loading,
-    );
-    let plugins = activity.and_then(|a| a.plugins.as_ref());
-    let plugins_tile = stat_tile(
-        "tile-plugins",
-        t!("admin:homePluginsLabel"),
-        plugins.and_then(|p| p.updates).map(|updates| updates.to_string()),
-        match plugins {
-            None => unavailable(),
-            Some(p) => joined(&[
-                (p.restart_required > 0).then(|| t!("admin:homePluginsRestart")),
-                Some(if p.updates.is_none() {
-                    t!("admin:homePluginsCatalogError")
-                } else {
-                    t!("admin:homePluginsInstalled", count = p.installed)
-                }),
-            ]),
-        },
-        Icon::PuzzlePiece,
-        if plugins.is_some_and(|p| p.updates.unwrap_or(0) > 0 || p.restart_required > 0) {
-            TileTone::Warning
-        } else {
-            TileTone::Default
-        },
-        loading,
-    );
-    let accounts = activity.and_then(|a| a.accounts.as_ref());
-    let accounts_tile = stat_tile(
-        "tile-accounts",
-        t!("admin:homeAccountsLabel"),
-        accounts.map(|a| a.total.to_string()),
-        match accounts {
-            None => unavailable(),
-            Some(a) => joined(&[
-                Some(t!("admin:homeAccountsAdmins", count = a.admins)),
-                (a.disabled > 0).then(|| t!("admin:homeAccountsDisabled", count = a.disabled)),
-            ]),
-        },
-        Icon::Users,
         TileTone::Default,
         loading,
+        width,
     );
     let invites = activity.and_then(|a| a.invites.as_ref());
     let invites_tile = stat_tile(
         "tile-invites",
-        t!("admin:homeInvitesLabel"),
+        t!("mueAdmin:overview.invites", count = invites.map_or(0, |i| i.active)),
         invites.map(|i| i.active.to_string()),
         match invites {
             None => unavailable(),
             Some(i) if i.active > 0 => Some(t!("admin:homeInvitesSeats", count = i.seats_left)),
             Some(_) => Some(t!("admin:homeInvitesNone")),
         },
-        Icon::EnvelopeSimple,
         TileTone::Default,
         loading,
+        width,
     );
-    let downloads = activity.and_then(|a| a.downloads.as_ref());
-    let downloads_tile = stat_tile(
-        "tile-downloads",
-        t!("admin:homeDownloadsLabel"),
-        downloads.map(|d| d.allowed.to_string()),
-        match downloads {
-            None => unavailable(),
-            Some(d) => Some(t!("admin:homeDownloadsOf", count = d.total)),
-        },
-        Icon::DownloadSimple,
-        TileTone::Default,
+    let plugins = activity.and_then(|a| a.plugins.as_ref());
+    let updates = plugins.and_then(|p| p.updates);
+    let restart = plugins.is_some_and(|p| p.restart_required > 0);
+    let plugins_tile = stat_tile(
+        "tile-plugins",
+        t!("mueAdmin:overview.updates", count = updates.unwrap_or(0)),
+        updates.map(|updates| updates.to_string()),
+        plugins.map_or_else(unavailable, |p| {
+            joined(&[
+                restart.then(|| t!("admin:homePluginsRestart")),
+                Some(if p.updates.is_none() {
+                    t!("admin:homePluginsCatalogError")
+                } else {
+                    t!("admin:homePluginsInstalled", count = p.installed)
+                }),
+            ])
+        }),
+        warning_if(restart || updates.is_some_and(|updates| updates > 0)),
         loading,
+        width,
     );
-    let row = || div().flex().gap(px(16.0));
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(16.0))
-        .child(
-            row()
-                .child(linked(sessions_tile, "go-sessions", "/admin/sessions"))
-                .child(linked(tickets_tile, "go-tickets", "/admin/tickets"))
-                .child(linked(plugins_tile, "go-plugins", "/admin/plugins")),
-        )
-        .child(
-            row()
-                .child(linked(accounts_tile, "go-accounts", "/admin/users"))
-                .child(linked(invites_tile, "go-invites", "/admin/invites"))
-                .child(linked(downloads_tile, "go-downloads", "/admin/downloads")),
-        )
+    pan::columns(count)
+        .child(linked("go-accounts", "/admin/users", accounts_tile))
+        .child(linked("go-tickets", "/admin/tickets", tickets_tile))
+        .child(linked("go-invites", "/admin/invites", invites_tile))
+        .child(linked("go-plugins", "/admin/plugins", plugins_tile))
+}
+
+fn health_tag(health: Option<&AdminServiceHealth>) -> Div {
+    let (tone, key) = match health.map(|health| health.state) {
+        Some("connected") => (Tone::Success, "admin:homeStateConnected"),
+        Some("error") => (Tone::Error, "admin:homeStateError"),
+        Some("not_configured") => (Tone::Neutral, "admin:homeStateNotConfigured"),
+        _ => (Tone::Neutral, "admin:homeStateUnknown"),
+    };
+    kit::pill(tone, t!(key), true)
+}
+
+/// Jellyfin, la base de données, le serveur Tentacle.
+pub(super) fn states(activity: Option<&AdminActivity>, overview: &AdminOverview, window: &Window) -> Div {
+    let health = activity.and_then(|activity| activity.health.as_ref());
+    let known = activity.is_some();
+    let version = |health: Option<&AdminServiceHealth>, jellyfin: bool| match health {
+        Some(health) => health.version.clone().map(|version| {
+            if jellyfin {
+                t!("admin:homeVersion", version = version)
+            } else {
+                version
+            }
+        }),
+        None if known => Some(t!("admin:homeHealthUnavailable")),
+        None => None,
+    };
+    let jellyfin = health.map(|health| &health.jellyfin);
+    let database = health.map(|health| &health.database);
+    let server = overview
+        .server_current
+        .clone()
+        .map(|current| t!("admin:homeVersion", version = current));
+    let server_tag = super::server_card::state_tag(overview);
+    pan::columns(if narrow(window) { 1 } else { 3 })
+        .child(linked(
+            "health-manage",
+            "/admin/services",
+            state_tile(
+                t!("admin:homeJellyfin"),
+                known.then(|| health_tag(jellyfin)),
+                version(jellyfin, true),
+            ),
+        ))
+        .child(linked(
+            "health-database",
+            "/admin/system",
+            state_tile(
+                t!("admin:homeDatabase"),
+                known.then(|| health_tag(database)),
+                version(database, false),
+            ),
+        ))
+        .child(linked(
+            "health-server",
+            "/admin/system",
+            state_tile(t!("adminOverview:serverTitle"), Some(server_tag), server),
+        ))
 }
 
 /// « Raccourcis » : créer une invitation, jumeler un téléviseur, voir l'app comme un utilisateur.
 pub(super) fn shortcuts(cx: &App) -> Div {
     let shortcut = |id: &'static str, glyph: Icon, label: String, path: &'static str| {
         Button::new(id, label)
+            .size(ButtonSize::Small)
             .variant(ButtonVariant::Soft)
             .icon(glyph)
             .on_click(move |_, _, cx| route::navigate(path, cx))
     };
-    kit::section(Some(t!("admin:homeShortcutsTitle")), None, false).child(
+    pan::titled(t!("admin:homeShortcutsTitle")).child(
         div()
-            .px(px(20.0))
-            .pb(px(20.0))
-            .pt(px(16.0))
+            .mt(px(8.0))
             .flex()
             .flex_wrap()
             .gap(px(8.0))
+            .text_color(theme::palette().text_primary)
             .child(shortcut(
                 "shortcut-invite",
                 Icon::UserPlus,
                 t!("admin:homeShortcutInvite"),
                 "/admin/invites",
             ))
-            // `/pair-device` (zone `comptes`) : proposé seulement s'il existe, comme dans la barre.
+            // `/pair-device` (zone `comptes`) : proposé seulement s'il existe, comme dans la colonne.
             .when(route::knows("/pair-device", cx), |row| {
                 row.child(shortcut(
                     "shortcut-pair",

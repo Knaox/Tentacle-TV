@@ -104,7 +104,9 @@ fn term(label: String, value: String, mono: bool) -> Div {
     let mut value_line = div()
         .mt(px(2.0))
         .truncate()
-        .text_size(px(14.0))
+        .text_size(px(15.0))
+        .line_height(px(22.0))
+        .font_weight(theme::WEIGHT_SEMIBOLD)
         .text_color(p.text_primary);
     if mono {
         value_line = value_line.font_family(theme::FONT_MONO);
@@ -112,7 +114,7 @@ fn term(label: String, value: String, mono: bool) -> Div {
     div()
         .min_w_0()
         .flex_1()
-        .child(div().text_size(px(12.0)).text_color(p.text_tertiary).child(label))
+        .child(crate::pan::hint(label))
         .child(value_line.child(if value.is_empty() { "—".to_owned() } else { value }))
 }
 

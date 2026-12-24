@@ -1,17 +1,16 @@
-//! Les colonnes et les cartes du tableau (`TicketColumn.tsx`, `TicketCard.tsx`) : une colonne par
-//! statut (`ui-panel p-3`, 70 % de la fenêtre au plus), son point, son nom, son compte ; une carte
-//! (`ui-tile p-3`, survol `--surface-3`) : le sujet, le titre concerné, la catégorie, les messages,
-//! l'âge ; l'auteur côté administration.
+//! Les colonnes et les cartes du tableau : une colonne par statut, son nom, son compte ; une carte, un
+//! panneau : qui demande, la catégorie, le sujet, le titre concerné, les messages, l'âge.
 use gpui::{
-    AppContext, Context, Div, FontWeight, InteractiveElement, ParentElement, Rgba, StatefulInteractiveElement, Styled,
-    div, prelude::FluentBuilder, px,
+    AppContext, Context, Div, InteractiveElement, ParentElement, Rgba, StatefulInteractiveElement, Styled, div,
+    prelude::FluentBuilder, px,
 };
 use tentacle_client::TicketCard;
-use tentacle_gpui_kit::components::{check, skeleton};
+use tentacle_gpui_kit::components::{Tone, check, panel, skeleton, tag};
 use tentacle_gpui_kit::{i18n, t, theme};
 
 use super::TicketsBoard;
 use super::drag::{DraggedTicket, Ghost};
+use crate::pan;
 use crate::text::ago_text;
 
 /// Le point d'une colonne (`STATUS_STYLE[…].dot`).
@@ -22,15 +21,6 @@ fn dot(status: &str) -> Rgba {
         "in_progress" => p.status_info_fg,
         "resolved" => p.accent,
         _ => p.text_quaternary,
-    }
-}
-
-/// Le rappel du cycle de vie sous l'en-tête.
-fn hint(status: &str) -> Option<String> {
-    match status {
-        "resolved" => Some(t!("tickets:resolvedAutoClose")),
-        "closed" => Some(t!("tickets:closedAutoHide")),
-        _ => None,
     }
 }
 
@@ -45,31 +35,22 @@ pub fn column(
     let count = tickets.map_or(0, <[TicketCard]>::len);
     let header = div()
         .mb(px(12.0))
-        .px(px(4.0))
         .flex()
         .items_center()
         .gap(px(8.0))
-        .child(div().size(px(10.0)).rounded(theme::RADIUS_PILL).bg(dot(status)))
         .child(
             div()
-                .text_size(px(14.0))
-                .line_height(px(20.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(i18n::tr(label)),
-        )
-        .child(
-            div()
-                .ml_auto()
-                .h(px(24.0))
-                .px(px(10.0))
-                .flex()
-                .items_center()
+                .size(px(8.0))
+                .flex_none()
                 .rounded(theme::RADIUS_PILL)
-                .bg(p.fill_soft)
-                .text_size(px(12.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(p.text_secondary)
+                .bg(dot(status)),
+        )
+        .child(pan::heading(i18n::tr(label)).truncate())
+        .child(
+            div()
+                .text_size(px(16.0))
+                .line_height(px(22.0))
+                .text_color(p.text_tertiary)
                 .child(count.to_string()),
         );
     let mut cards = div()
@@ -77,25 +58,27 @@ pub fn column(
         .min_h(px(64.0))
         .flex()
         .flex_col()
-        .gap(px(8.0))
+        .gap(px(10.0))
         .overflow_y_scroll();
     match tickets {
         None => {
             for index in 0..3 {
                 cards = cards.child(skeleton(
                     ("ticket-wait", status_index(status) * 10 + index),
-                    px(280.0),
-                    px(88.0),
-                    theme::RADIUS_LG,
+                    px(180.0),
+                    px(112.0),
+                    px(18.0),
                 ));
             }
         }
         Some([]) => {
             cards = cards.child(
                 div()
-                    .py(px(32.0))
+                    .py(px(28.0))
+                    .rounded(px(18.0))
+                    .bg(p.fill_faint)
                     .text_center()
-                    .text_size(px(12.0))
+                    .text_size(px(13.0))
                     .text_color(p.text_tertiary)
                     .child(t!("tickets:noTicketsInColumn")),
             );
@@ -106,20 +89,19 @@ pub fn column(
             }
         }
     }
-    // `ui-panel p-3` ; le filet de dépôt (`shadow-[inset_0_0_0_1.5px_var(--accent)]`) est une
-    // bordure de 1,5 toujours là, transparente au repos, prise sur la marge : rien ne bouge.
+    // La colonne n'a pas de fond : ses cartes sont des panneaux. Le filet de dépôt est une bordure
+    // toujours là, transparente au repos, prise sur la marge : rien ne bouge.
     let accent = p.accent;
-    let surface = p.surface_2;
+    let surface = p.fill_subtle;
     let column = div()
         .id(("ticket-drop", status_index(status)))
-        .rounded(theme::RADIUS_2XL)
-        .bg(p.surface_1)
-        .shadow(theme::box_shadow(theme::shadows().shadow_edge))
+        .rounded(px(20.0))
         .border(px(1.5))
         .border_color(gpui::transparent_black())
         .flex()
         .flex_col()
-        .p(px(10.5))
+        .m(px(-7.5))
+        .p(px(6.0))
         .min_w_0()
         .flex_1();
     let column = if board.all {
@@ -135,19 +117,7 @@ pub fn column(
     } else {
         column
     };
-    column
-        .child(header)
-        .children(hint(status).map(|hint| {
-            div()
-                .mt(px(-8.0))
-                .mb(px(12.0))
-                .px(px(4.0))
-                .text_size(px(11.0))
-                .line_height(px(14.0))
-                .text_color(p.text_tertiary)
-                .child(hint)
-        }))
-        .child(cards)
+    column.child(header).child(cards)
 }
 
 fn status_index(status: &str) -> usize {
@@ -169,6 +139,8 @@ fn ticket_card(board: &TicketsBoard, card: &TicketCard, cx: &mut Context<Tickets
     let id = ticket.id.clone();
     let face = card_face(card, board.all, selecting, selected)
         .id(gpui::ElementId::Name(format!("ticket-{}", ticket.id).into()))
+        .relative()
+        .children(tentacle_gpui_kit::bench::probe(format!("ticket-{}", ticket.id)))
         .when(board.dragging.as_deref() == Some(ticket.id.as_str()), |face| {
             face.opacity(0.5)
         })
@@ -194,8 +166,8 @@ fn ticket_card(board: &TicketsBoard, card: &TicketCard, cx: &mut Context<Tickets
     })
 }
 
-/// La face d'une carte (`TicketCard.tsx`, `ui-tile p-3`) : le sujet, le titre concerné, la
-/// catégorie, les messages, l'âge ; l'auteur côté administration ; la coche en sélection.
+/// La face d'une carte : qui demande et la catégorie, le sujet, le titre concerné, les messages et l'âge ;
+/// la coche en sélection.
 pub(super) fn card_face(card: &TicketCard, all: bool, selecting: bool, selected: bool) -> Div {
     let p = theme::palette();
     let ticket = &card.ticket;
@@ -203,67 +175,62 @@ pub(super) fn card_face(card: &TicketCard, all: bool, selecting: bool, selected:
         .count
         .as_ref()
         .and_then(|count| count.get("messages"))
-        .and_then(serde_json::Value::as_u64);
-    // `.ui-tile` du kit (`components::tile`), sans identifiant : la face sert aussi à l'image de glisser.
-    let face = div().rounded(theme::RADIUS_XL);
+        .and_then(serde_json::Value::as_u64)
+        .map(|count| t!("tickets:messagesCount", count = count));
+    let face = panel().p(px(16.0));
     let face = if selected {
-        face.bg(p.accent_soft).border_1().border_color(p.accent)
+        // Le trait de la choisie prend sur la marge : rien ne bouge.
+        face.p(px(14.0)).border_2().border_color(p.accent)
     } else {
-        face.bg(p.surface_2).hover(|style| style.bg(theme::palette().surface_3))
+        face.hover(|style| style.bg(theme::palette().surface_2))
     };
-    face.relative()
-        .p(px(12.0))
-        .when(selecting, |tile| {
-            tile.child(div().absolute().right(px(8.0)).top(px(8.0)).child(check(selected)))
+    let author = ticket.username.clone();
+    let head = div()
+        .flex()
+        .items_center()
+        .gap(px(10.0))
+        .when(all, |head| {
+            // En sélection, la case prend la place du visage : le nom garde la sienne.
+            let mark = if selecting {
+                div().w(px(28.0)).flex_none().child(check(selected))
+            } else {
+                crate::kit::face(&author, 28.0)
+            };
+            head.child(mark).child(pan::hint(author.clone()).min_w_0().truncate())
         })
         .child(
             div()
-                .when(selecting, |subject| subject.pr(px(24.0)))
-                .line_clamp(2)
-                .text_size(px(14.0))
-                .line_height(px(20.0))
-                .font_weight(FontWeight::SEMIBOLD)
+                .ml_auto()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(px(8.0))
+                .child(tag(i18n::tr(card.category_label_key), Tone::Neutral))
+                .when(selecting && !all, |right| right.child(check(selected))),
+        );
+    let when = [messages, Some(ago_text(&card.updated_ago))]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+    face.child(head)
+        .child(
+            div()
+                .mt(px(10.0))
+                .mb(px(2.0))
+                .line_clamp(3)
+                .text_ellipsis()
+                .text_size(px(16.0))
+                .line_height(px(22.0))
+                .font_weight(theme::WEIGHT_650)
                 .text_color(p.text_primary)
                 .child(ticket.subject.clone()),
         )
-        .children(ticket.media_item_name.clone().map(|name| {
-            div()
-                .mt(px(4.0))
-                .truncate()
-                .text_size(px(12.0))
-                .text_color(p.accent)
-                .child(name)
-        }))
-        .child(
-            div()
-                .mt(px(8.0))
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_x(px(8.0))
-                .gap_y(px(4.0))
-                .text_size(px(11.0))
-                .text_color(p.text_tertiary)
-                .child(
-                    div()
-                        .rounded(theme::RADIUS_SM)
-                        .bg(p.fill_soft)
-                        .px(px(6.0))
-                        .py(px(2.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.text_secondary)
-                        .child(i18n::tr(card.category_label_key)),
-                )
-                .children(messages.map(|count| t!("tickets:messagesCount", count = count)))
-                .child(div().ml_auto().child(ago_text(&card.updated_ago))),
+        .children(
+            ticket
+                .media_item_name
+                .clone()
+                .map(|name| pan::hint(name).truncate().text_color(p.accent)),
         )
-        .when(all, |tile| {
-            tile.child(
-                div()
-                    .mt(px(4.0))
-                    .text_size(px(11.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("tickets:by", username = ticket.username.clone())),
-            )
-        })
+        .child(pan::hint(when))
 }
