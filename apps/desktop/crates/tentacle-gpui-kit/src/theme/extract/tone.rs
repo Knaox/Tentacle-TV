@@ -25,8 +25,11 @@ const BINS: usize = 48;
 const STEP: f32 = 360.0 / BINS as f32;
 /// Sous cette intensité, un pixel n'a pas de couleur.
 const GREY: f32 = 0.03;
-/// Sous cette part de couleur (surface × intensité), l'affiche est grise à l'œil.
-const FAINT: f32 = 0.013;
+/// Au-delà, une couleur plus vive ne pèse pas plus : c'est la surface qui compte, pas l'éclat d'un titre.
+const VIVID: f32 = 0.11;
+/// Sous cette part de couleur, rapportée à sa clarté, l'affiche est grise à l'œil (un noir et blanc au titre
+/// rouge, une nuit presque sans teinte). Réglé sur les vingt-quatre affiches de la maquette.
+const FAINT: f32 = 0.031;
 
 /// Ce qu'on retient d'une affiche.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -53,7 +56,8 @@ pub(super) fn tone(sample: &[[u8; 4]], side: usize) -> Option<Tone> {
     for pixel in pixels.iter().filter(|p| p.chroma > GREY) {
         wheel[(pixel.hue.rem_euclid(360.0) / STEP) as usize % BINS] += weight(pixel);
     }
-    let total: f32 = wheel.iter().sum();
+    let light = pixels.iter().map(|p| p.light).sum::<f32>() / count;
+    let colour = wheel.iter().sum::<f32>() / count / light.max(0.05);
     let smooth: [f32; BINS] = std::array::from_fn(|i| {
         let side = |k: usize| wheel[(i + k) % BINS] + wheel[(i + BINS - k) % BINS];
         wheel[i] + side(1) * 0.75 + side(2) * 0.35
@@ -68,15 +72,15 @@ pub(super) fn tone(sample: &[[u8; 4]], side: usize) -> Option<Tone> {
         y += sin * wheel[bin];
     }
     Some(Tone {
-        hue: (total / count >= FAINT).then(|| y.atan2(x).to_degrees().rem_euclid(360.0)),
-        light: pixels.iter().map(|p| p.light).sum::<f32>() / count,
+        hue: (colour >= FAINT).then(|| y.atan2(x).to_degrees().rem_euclid(360.0)),
+        light,
         tints: ribbon::tints(sample, side),
     })
 }
 
-/// Ce qu'un pixel pèse : son intensité, moins au bord du noir et du blanc, où l'œil ne la voit guère.
+/// Ce qu'un pixel pèse : son intensité (bornée), moins au bord du noir et du blanc, où l'œil ne la voit guère.
 fn weight(p: &Lch) -> f32 {
-    p.chroma * ((p.light - 0.16) / 0.24).clamp(0.0, 1.0) * ((1.02 - p.light) / 0.14).clamp(0.15, 1.0)
+    p.chroma.min(VIVID) * ((p.light - 0.16) / 0.24).clamp(0.0, 1.0) * ((1.02 - p.light) / 0.14).clamp(0.15, 1.0)
 }
 
 fn pack(tone: &Tone) -> [u8; SIZE] {
