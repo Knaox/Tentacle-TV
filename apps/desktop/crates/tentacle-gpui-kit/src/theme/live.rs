@@ -1,7 +1,7 @@
 //! LA PEAU EN COURS et le passage de l'une à l'autre : le thème au repos, le film qui l'éclaire, ce que
 //! l'utilisateur veut entre eux. `palette()` rend le résultat à toute l'app, aucun écran ne le sait.
 //!
-//! Le passage dure 700 ms, en `ease-out`, par le plus court chemin des teintes, et repart de ce qui
+//! Le passage dure 320 ms, en `ease-out`, par le plus court chemin des teintes, et repart de ce qui
 //! est À L'ÉCRAN quand on l'interrompt. La racine le mène (`drive`) : une image complète seulement
 //! quand les couleurs ont bougé d'un pas visible, rien du tout quand rien ne bouge. Mouvement
 //! réduit : les couleurs changent d'un coup.
@@ -15,7 +15,7 @@ use super::oklch::oklch;
 use super::skin::Skin;
 
 /// Le passage d'une peau à l'autre.
-pub const PASSAGE: Duration = Duration::from_millis(700);
+pub const PASSAGE: Duration = Duration::from_millis(320);
 /// Les pas d'un passage : au-delà, l'œil ne voit plus la marche.
 const STEPS: f32 = 48.0;
 

@@ -88,7 +88,7 @@ impl RenderOnce for IconButton {
         let ink = if self.on && !keeps { p.accent } else { rest };
         let ink = if self.disabled { composed(ink, behind) } else { ink };
         let key = self.id.clone();
-        let (glyph, arm) = gesture::glyph(key.clone(), self.icon, m.icon, (ink, p.accent), window, cx);
+        let (glyph, arm) = gesture::glyph(key.clone(), self.icon, m.icon, ink, window, cx);
         let on_click = self.on_click.map(|act| -> Click {
             Box::new(move |event, window, cx| {
                 arm();

@@ -17,6 +17,7 @@ use crate::theme::{self, WEIGHT_SEMIBOLD};
 use crate::{Icon, icon};
 
 /// Un menu (`.pop` de la « Mue », en petit) : 220 au moins, marge de 8, coins de 18.
+/// Il ne sort jamais de la fenêtre : trop long, ses lignes défilent (`scroll_rows`).
 /// Une surface de VERRE (`glass`) : verre natif allumé, le vrai verre ; sinon la liste d'avant.
 pub fn menu() -> GlassSurface {
     let p = theme::palette();
@@ -28,6 +29,7 @@ pub fn menu() -> GlassSurface {
         .plate(px(18.0), Grade::Deep)
         .shadow(theme::shadow_dropdown())
         .text_color(p.text_primary)
+        .bounded()
 }
 
 /// `.ui-menu-label` : un intertitre du menu.
@@ -184,6 +186,9 @@ impl RenderOnce for MenuItem {
                 .unwrap_or_else(|| crate::focus::handle(self.id.clone(), window, cx))
         });
         // « Le choix du clavier se voit comme le survol » (`.ui-menu-item:focus-visible`).
+        let aimed = (focus.as_ref())
+            .filter(|focus| focus.is_focused(window))
+            .map(|focus| super::scroll_rows::follow(focus));
         let keyed = focus
             .as_ref()
             .is_some_and(|focus| crate::focus::shows_ring(focus, window));
@@ -191,7 +196,9 @@ impl RenderOnce for MenuItem {
             .id(self.id)
             .relative()
             .children(mark)
+            .children(aimed)
             .w_full()
+            .flex_none()
             .min_h(px(38.0))
             .px(px(10.0))
             .py(px(6.0))

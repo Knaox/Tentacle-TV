@@ -1,5 +1,5 @@
 //! LE RÉSULTAT, net : un signe, une phrase, ce qu'on peut faire ensuite.
-use gpui::{AnyElement, Div, ParentElement, Pixels, Styled, div, prelude::*, px};
+use gpui::{AnyElement, Div, ParentElement, Pixels, Styled, div, px};
 use tentacle_gpui_kit::components::{TitleSize, title};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme;

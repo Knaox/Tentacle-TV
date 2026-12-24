@@ -6,7 +6,6 @@ use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{connectivity, i18n, route, session, theme};
 
 use super::Column;
-use super::pill::Lit;
 use super::row::{hint, row};
 use crate::account_face::{Look, face};
 use crate::nav_menu::NavMenu;
@@ -126,7 +125,7 @@ fn line(foot: Foot, tight: bool) -> Stateful<Div> {
         .into(),
         _ => foot.label,
     };
-    let line = row(foot.id.into(), foot.glyph, label, Lit::still(foot.on), tight);
+    let line = row(foot.id.into(), foot.glyph, label, foot.on, tight);
     let line = match foot.act {
         Act::Go(address) => route::leads(line, address),
         Act::Open(act) => line.on_click(move |_, window, cx| act(window, cx)),

@@ -48,7 +48,7 @@ pub(super) fn tray_button(
     let ink = crate::motion::mix_rgba(tone.ink, tone.hover_ink, level);
     let glyph_size = s.px(size.glyph());
     let mark = crate::bench::probe(id.clone());
-    let (shape, arm) = gesture::glyph(id.clone(), glyph, f32::from(glyph_size), (ink, tone.ink), window, cx);
+    let (shape, arm) = gesture::glyph(id.clone(), glyph, f32::from(glyph_size), ink, window, cx);
     let button = div()
         .id(id)
         .relative()

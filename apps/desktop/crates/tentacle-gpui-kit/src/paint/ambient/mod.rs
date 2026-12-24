@@ -267,13 +267,7 @@ pub fn layer(backdrop: Backdrop, cx: &App) -> Option<AnyElement> {
         )
     });
     let layers = div().absolute().inset_0().children(layers);
-    Some(
-        div()
-            .absolute()
-            .inset_0()
-            .child(layers)
-            .into_any_element(),
-    )
+    Some(layers.into_any_element())
 }
 
 #[cfg(test)]

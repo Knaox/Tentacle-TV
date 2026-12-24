@@ -6,7 +6,7 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 use tentacle_client::{AdminMetadataPage, admin_filter_countries};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, SearchField, dropdown, menu};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, SearchField, dropdown, menu, scroll_rows};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::MetadataPage;
@@ -134,11 +134,7 @@ impl MetadataPage {
             }));
         let query = self.query.read(cx).value().to_string();
         let filtered = admin_filter_countries(&data.countries, &query);
-        let mut rows = div()
-            .id("region-options")
-            .max_h(px(288.0))
-            .overflow_y_scroll()
-            .py(px(4.0));
+        let mut rows = div().py(px(4.0));
         for (index, option) in filtered.iter().enumerate() {
             let selected = option.code == draft;
             let code = option.code.clone();
@@ -184,7 +180,7 @@ impl MetadataPage {
         let list = menu()
             .w(px(LIST_WIDTH))
             .child(div().pb(px(6.0)).child(SearchField::new(&self.query)))
-            .child(rows)
+            .child(scroll_rows("region-options", 288.0, [rows]))
             .when(filtered.is_empty(), |list| {
                 list.child(
                     div()

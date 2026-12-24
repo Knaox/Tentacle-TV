@@ -7,7 +7,6 @@ use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme;
 
-use super::pill::{Lit, pill};
 use crate::nav_places::place;
 
 /// La hauteur d'une ligne ; resserrée (`state::dense`), pour que les bibliothèques tiennent.
@@ -16,9 +15,8 @@ pub(super) fn height() -> f32 {
 }
 
 /// Une ligne, à compléter (`on_click`, un compte au bout).
-pub(super) fn row(id: SharedString, glyph: Icon, label: SharedString, lit: Lit, thin: bool) -> Stateful<Div> {
+pub(super) fn row(id: SharedString, glyph: Icon, label: SharedString, on: bool, thin: bool) -> Stateful<Div> {
     let p = theme::palette();
-    let on = lit != Lit::Off;
     let ink = if on { p.accent } else { p.text_secondary };
     div()
         .id(id.clone())
@@ -26,7 +24,7 @@ pub(super) fn row(id: SharedString, glyph: Icon, label: SharedString, lit: Lit, 
         .tab_index(0)
         .focus_visible(|style| style.shadow(tentacle_gpui_kit::focus::ring_shadow()))
         .relative()
-        .child(place(id.clone()))
+        .child(place(id))
         .w_full()
         .h(px(height()))
         .flex()
@@ -39,12 +37,9 @@ pub(super) fn row(id: SharedString, glyph: Icon, label: SharedString, lit: Lit, 
         .line_height(px(20.0))
         .map(|row| {
             if on {
-                row.map(|row| match lit {
-                    Lit::Flowing => row.child(pill(id)),
-                    _ => row.bg(theme::nav_current()),
-                })
-                .text_color(p.text_primary)
-                .font_weight(theme::WEIGHT_650)
+                row.bg(theme::nav_current())
+                    .text_color(p.text_primary)
+                    .font_weight(theme::WEIGHT_650)
             } else {
                 row.text_color(p.text_secondary)
                     .font_weight(theme::WEIGHT_MEDIUM)

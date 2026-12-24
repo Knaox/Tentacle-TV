@@ -10,7 +10,6 @@ use tentacle_gpui_kit::{bar, connectivity, i18n, route, theme};
 
 use super::Column;
 use super::own::Lists;
-use super::pill::Lit;
 use super::row::{caption, row};
 use crate::nav_menu::NavMenu;
 
@@ -111,7 +110,7 @@ impl Column {
         let line = |entry: &ColumnEntry| {
             let is_on = on(entry);
             let glyph = entry.filled.filter(|_| is_on).unwrap_or(entry.icon);
-            let line = row(entry.key.clone(), glyph, entry.label.clone(), Lit::flowing(is_on), thin);
+            let line = row(entry.key.clone(), glyph, entry.label.clone(), is_on, thin);
             // Le compteur d'une extension au bout de sa ligne ; la ligne part à l'appui (`route::leads`).
             let line = line.children(counts.get(&entry.address).map(|count| tally(count.clone(), thin)));
             let line = route::leads(line, entry.address.clone());
@@ -163,7 +162,7 @@ impl Column {
                 "nav-more".into(),
                 glyph,
                 SharedString::from(i18n::tr("mue:column.others")),
-                Lit::Off,
+                false,
                 thin,
             )
             .on_click(cx.listener(|nav, _, _, cx| {
@@ -210,7 +209,7 @@ impl Column {
     /// « Personnaliser », en ligne.
     fn customize_line(&self, thin: bool, cx: &mut Context<Self>) -> Stateful<Div> {
         let label = i18n::tr("mue:column.arrange").into();
-        row("nav-customize".into(), Icon::SlidersHorizontal, label, Lit::Off, thin)
+        row("nav-customize".into(), Icon::SlidersHorizontal, label, false, thin)
             .on_click(cx.listener(|nav, _, _, cx| nav.toggle(NavMenu::Editor, cx)))
     }
 

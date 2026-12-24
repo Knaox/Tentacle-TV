@@ -6,7 +6,7 @@
 //!
 //! ```ignore
 //! // Dans `init` de la zone :
-//! bar::provide(cx, BarAction::Search, |anchor, window, cx| palette::open(window, cx));
+//! bar::provide(cx, BarAction::Search, |_, window, cx| palette::open(window, cx));
 //! ```
 //! `anchor` : la place du bouton dans la fenêtre (un panneau s'y ancre) ; `None` quand le geste
 //! vient d'un raccourci (⌘K). Sans zone déclarée, la coquille ne fait rien — et le dit (`run`).
