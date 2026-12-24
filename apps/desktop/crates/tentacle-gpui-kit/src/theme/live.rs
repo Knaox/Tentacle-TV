@@ -228,6 +228,20 @@ fn advance(now: Instant) -> bool {
     })
 }
 
+/// Le passage en cours se finit TOUT DE SUITE : pendant un voyage (`shell/voyage`), la page qui grandit porte déjà ses
+/// couleurs, et c'est elle qui les répand — un passage par-dessus redessinerait tout à chaque image, pour rien.
+pub fn finish(cx: &mut App) {
+    let ended = STATE.with_borrow_mut(|state| {
+        let passage = state.passage.take()?;
+        state.shown = passage.to;
+        wear(state);
+        Some(())
+    });
+    if ended.is_some() {
+        cx.refresh_windows();
+    }
+}
+
 /// La racine l'appelle à chaque rendu : un passage en cours se poursuit d'image en image, puis tout
 /// s'arrête.
 pub fn drive(window: &mut Window) {

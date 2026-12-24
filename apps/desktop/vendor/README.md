@@ -15,8 +15,11 @@ entrées `[[example]]` et `[[test]]` de `Cargo.toml`), licence Apache-2.0 (`LICE
 |---|---|---|
 | 1 | **La scène à l'échelle** — `Window::set_scene_zoom(Option<SceneZoom<Pixels>>)` : ce qui se peint ENSUITE est montré à un facteur unique, déplacé et rogné (l'app dans l'écran de la mascotte, `tentacle-gpui-shell/src/opening/`). GPUI n'a pas de transformation d'arbre ; ici les PRIMITIVES sont multipliées à leur entrée dans la scène (bornes, découpes, rayons, traits, sommets, pivots des sprites tournés), les textures gardent leur taille. Ni la mise en page, ni la souris n'en savent rien ; aucun rendu (Metal, wgpu, DirectX), aucun nuanceur n'est touché : le même code sert les trois systèmes. L'opération gardée pour les vues en cache est l'ORIGINALE : rejouée sous un autre zoom, ou sans, elle est juste. `hidden` : peinte (ses images montent), pas montrée. Sans zoom (toujours, hors de l'ouverture) : un test par primitive. | `src/scene/zoom.rs` (neuf) ; `src/scene.rs` : `mod zoom;`, le champ `zoom`, `clear`, `push_layer`, `insert_primitive` (lignes `TENTACLE`) ; `src/window.rs` : `set_scene_zoom` |
 
-**Rejouer la retouche sur une copie neuve** : recopier `src/scene/zoom.rs`, puis les lignes `TENTACLE` de `scene.rs` et de
-`window.rs` (`diff` contre la crate publiée : une cinquantaine de lignes).
+| 2 | **La scène fondue** — `Window::set_scene_fade(Option<SceneFade>)` : ce qui se peint ENSUITE est montré à une opacité, multipliée dans les primitives comme l'échelle. L'opacité d'un élément redessine à chaque image toute vue gardée en cache ; celle-ci la REJOUE : le fondu d'une page entière ne coûte que sa copie. `without_border_hue` : les sentinelles du verre natif, qu'une page en mouvement ne doit pas montrer (`tentacle-gpui-kit/src/motion/plane.rs`). Une image vidéo (`Surface`) n'a pas d'opacité. | `src/scene/fade.rs` (neuf) ; `src/scene.rs` : `mod fade;`, le champ `fade`, `clear`, `insert_primitive` ; `src/window.rs` : `set_scene_fade` |
+| 3 | **Une page quittée ne change plus** — `Window::with_frozen_views(bool, f)` : les vues en cache placées pendant `f` se rejouent tant que leur boîte est la même, même si l'app entière se redessine (un changement de couleurs) ou si elles l'ont demandé. La page qui s'en va garde ses couleurs et ne coûte rien. | `src/window.rs` : le champ `views_frozen`, `with_frozen_views` ; `src/view.rs` : la condition de `prepaint_view` |
+
+**Rejouer les retouches sur une copie neuve** : recopier `src/scene/zoom.rs` et `src/scene/fade.rs`, puis les lignes `TENTACLE` de
+`scene.rs`, `window.rs` et `view.rs` (`diff` contre la crate publiée : une centaine de lignes).
 
 ## `gpui-pre-linux` 0.3.11 (plateforme Linux de GPUI : Wayland et X11)
 

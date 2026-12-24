@@ -37,7 +37,9 @@ impl From<bool> for PaddedBool32 {
 }
 
 // TENTACLE (retouche n° 1) : ce qui se peint ensuite est montré réduit et rogné.
+mod fade;
 mod zoom;
+pub use fade::SceneFade;
 pub use zoom::SceneZoom;
 
 #[derive(Default)]
@@ -46,6 +48,8 @@ pub struct Scene {
     pub(crate) paint_operations: Vec<PaintOperation>,
     /// TENTACLE (retouche n° 1) : le zoom de ce qui se peint en ce moment (`Window::set_scene_zoom`).
     pub(crate) zoom: Option<SceneZoom<ScaledPixels>>,
+    /// TENTACLE (retouche n° 2) : le fondu de ce qui se peint en ce moment (`Window::set_scene_fade`).
+    pub(crate) fade: Option<SceneFade>,
     primitive_bounds: BoundsTree<ScaledPixels>,
     layer_stack: Vec<DrawOrder>,
     pub shadows: Vec<Shadow>,
@@ -63,6 +67,7 @@ impl Scene {
     pub fn clear(&mut self) {
         self.paint_operations.clear();
         self.zoom = None; // TENTACLE (retouche n° 1)
+        self.fade = None; // TENTACLE (retouche n° 2)
         self.primitive_bounds.clear();
         self.layer_stack.clear();
         self.paths.clear();
@@ -106,13 +111,21 @@ impl Scene {
         // TENTACLE (retouche n° 1) : la primitive est GARDÉE telle que peinte (une vue en cache la rejouera, sous un
         // autre zoom ou sans) et MONTRÉE réduite ; hors de la découpe, elle est gardée sans être montrée.
         let mut painted = None;
-        if let Some(zoom) = self.zoom {
+        if self.zoom.is_some() || self.fade.is_some() {
             painted = Some(primitive.clone());
-            zoom.apply(&mut primitive);
-            clipped_bounds = primitive
-                .bounds()
-                .intersect(&primitive.content_mask().bounds);
-            if zoom.hidden || clipped_bounds.is_empty() {
+            let mut shown = true;
+            if let Some(zoom) = self.zoom {
+                zoom.apply(&mut primitive);
+                clipped_bounds = primitive
+                    .bounds()
+                    .intersect(&primitive.content_mask().bounds);
+                shown = !zoom.hidden && !clipped_bounds.is_empty();
+            }
+            // TENTACLE (retouche n° 2) : de même pour le fondu.
+            if let Some(fade) = self.fade {
+                shown = shown && fade.apply(&mut primitive);
+            }
+            if !shown {
                 self.paint_operations
                     .extend(painted.map(PaintOperation::Primitive));
                 return;

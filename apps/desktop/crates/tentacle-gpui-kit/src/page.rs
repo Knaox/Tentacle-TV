@@ -14,6 +14,15 @@ pub use crate::place::{
 };
 pub(crate) use crate::place::{dark_scene, in_silence};
 
+/// L'aplat sous la page affichée : le sien, sombre même en clair sous une scène (`claim_dark_scene`).
+pub fn ground() -> gpui::Rgba {
+    if dark_scene() {
+        crate::theme::dark_page_ground()
+    } else {
+        crate::theme::page_palette().surface_0
+    }
+}
+
 use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 
