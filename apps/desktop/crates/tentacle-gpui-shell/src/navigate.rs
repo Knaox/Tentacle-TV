@@ -162,8 +162,8 @@ impl ShellRoot {
                 page::set_revealed(cx);
                 // Une chorégraphie d'arrivée (le vol de l'affiche) part de ce signal.
                 PageHost::wake(&self.page, cx);
-                // Quelque chose couvre déjà l'écran, ou le système demande moins d'animations : d'un coup.
-                if claim.is_some_and(|claim| claim.instant) || tentacle_gpui_kit::device::reduced_motion() {
+                // Quelque chose couvre déjà l'écran : d'un coup. Mouvement réduit : ce fondu court, et lui seul.
+                if claim.is_some_and(|claim| claim.instant) {
                     self.leaving = None;
                     page::set_transition_busy(false, cx);
                     nav_clock::gone();

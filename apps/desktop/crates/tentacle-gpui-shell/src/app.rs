@@ -8,13 +8,13 @@ use gpui::{AnyView, App, Context, Entity, Pixels, Subscription, Window, div, pre
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::frost;
 use tentacle_gpui_kit::route::{self, Chrome, Route};
-use tentacle_gpui_kit::{comeback, images, motion, page, theme};
+use tentacle_gpui_kit::{comeback, images, page, theme};
 
 use crate::column::Column;
 use crate::page_host::PageHost;
 use crate::page_layers::{lights_at, place_for};
 use crate::transition::Exit;
-use crate::voyage::{Origins, Voyage};
+use crate::voyage::{Log, Origins, Voyage};
 
 /// La page quittée, tenue à l'écran puis effacée par-dessus l'arrivée (`navigate.rs`).
 pub(crate) struct Leaving {
@@ -45,6 +45,8 @@ pub struct ShellRoot {
     /// Le voyage d'une page à l'autre, et d'où est partie chaque page de titre de l'historique.
     pub(crate) voyage: Option<Voyage>,
     pub(crate) origins: Origins,
+    /// Le bilan du profil qui rentre.
+    pub(crate) home_log: Option<Log>,
     /// Le défilement laissé à chaque visite de l'historique (rendu au retour).
     pub(crate) scrolls: HashMap<u64, Pixels>,
     /// La page d'arrivée est née PENDANT ce rendu : sa première image se fait SANS cache (voir
@@ -96,6 +98,7 @@ impl ShellRoot {
             leaving: None,
             voyage: None,
             origins: Origins::default(),
+            home_log: None,
             scrolls: HashMap::new(),
             page_born_in_draw: false,
             lights: lights_at(route::chrome(cx)),
@@ -183,11 +186,7 @@ impl Render for ShellRoot {
         self.place_lights(window);
 
         let p = theme::palette();
-        motion::homecoming::advance(
-            crate::nav_places::of("nav-face"),
-            place.left + px(page::COLUMN_INSET),
-            window,
-        );
+        self.advance_homecoming(place.left + px(page::COLUMN_INSET), window);
         let stage = self.stage(place, exit_opacity, column_moves, window, cx);
         let layers = tentacle_gpui_kit::layers::render(window, cx);
         let (night, opening) = crate::opening::frame(window, cx)

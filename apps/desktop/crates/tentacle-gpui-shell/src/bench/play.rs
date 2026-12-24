@@ -88,7 +88,7 @@ fn play(step: &Value, at: u32, frames: u32, window: &mut Window, cx: &mut App) {
                 1.0
             };
             let every = (number(step, "every") as u32).max(1);
-            if at % every == 0 {
+            if at.is_multiple_of(every) {
                 let notch = step.get("notch").and_then(Value::as_bool) == Some(true);
                 let delta = (number(step, "dx") * left, number(step, "dy") * left);
                 let place = point(px(number(step, "x")), px(number(step, "y")));

@@ -2,10 +2,12 @@
 //! quand se montrer, puis quand monter le reste d'elle-même.
 use std::time::Instant;
 
-use gpui::{Context, Window};
+use gpui::{Context, Pixels, Window};
+use tentacle_gpui_kit::motion::homecoming;
 use tentacle_gpui_kit::{arrival, images, page, route, theme};
 
 use super::Leg;
+use super::log::Log;
 use crate::app::ShellRoot;
 use crate::nav_clock;
 use crate::page_host::PageHost;
@@ -25,6 +27,19 @@ impl ShellRoot {
         self.voyage = self.origins.sail(leg, now, window, cx);
         arrival::set_sailing(self.voyage.is_some());
         arrival::set_strip_flies(self.voyage.as_ref().is_some_and(|voyage| voyage.strip.is_some()));
+    }
+
+    /// Le profil choisi se range en avatar : l'app monte autour. Avancé avant que rien ne le lise.
+    pub(crate) fn advance_homecoming(&mut self, aside: Pixels, window: &mut Window) {
+        let playing = homecoming::now().is_some();
+        homecoming::advance(crate::nav_places::of("nav-face"), aside, window);
+        if playing {
+            self.home_log
+                .get_or_insert_with(|| Log::new("le portrait devient l'avatar"))
+                .note(Instant::now());
+        } else if let Some(log) = self.home_log.take() {
+            log.write();
+        }
     }
 
     /// Une image de plus. `ready` : la page d'arrivée peut se montrer. Rend faux quand on est arrivé.

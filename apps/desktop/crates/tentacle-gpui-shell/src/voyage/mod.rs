@@ -26,6 +26,7 @@ mod sail;
 mod state;
 
 pub(crate) use layers::Pages;
+pub(crate) use log::Log;
 pub(crate) use sail::Origins;
 pub(crate) use state::Voyage;
 

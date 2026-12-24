@@ -25,6 +25,8 @@ const FILM_IN: f32 = 0.24;
 /// La part du trajet où l'image cède la place à la carte ; celle où le film paraît sur l'image qui s'ouvre.
 const HANDS_OVER: f32 = 0.5;
 const FILM_SHOWS: f32 = 0.3;
+/// Jusqu'à cette part du trajet, la page qui se replie couvre encore presque toute la fenêtre.
+const STILL_COVERED: f32 = 0.3;
 /// La part du trajet où la page d'arrivée monte le reste d'elle-même (ses sections) : le cadre ne bouge plus d'un
 /// point, une image perdue ne se voit pas.
 const NEARLY_THERE: f32 = 0.985;
@@ -214,7 +216,10 @@ impl Voyage {
             }
             (_, Role::Cards) => {
                 self.leaving.fade.go(0.0);
-                if self.ready {
+                if self.ready && far < STILL_COVERED {
+                    // Tout l'écran est encore couvert : les cartes sont là d'un coup, pas à travers un voile.
+                    self.arriving.fade = Fader::at(1.0);
+                } else if self.ready {
                     self.arriving.fade.go(1.0);
                 }
                 if self.arriving.fade.full() && far > HANDS_OVER {
