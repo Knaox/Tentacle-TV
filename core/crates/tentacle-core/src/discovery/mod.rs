@@ -43,6 +43,7 @@ mod reco_people_tests;
 pub mod reco_query;
 pub mod reco_reason;
 pub mod reco_spotlight;
+pub mod reco_titles;
 pub mod reco_view;
 mod reco_view_card;
 pub mod reco_visit;

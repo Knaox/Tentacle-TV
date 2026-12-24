@@ -24,6 +24,7 @@ le relais (`session/route`). Une fonction absente n'a ni bouton, ni requête, ni
 | `discovery.trailerRelay` | serveur si `trailers.player` → Jellyfin en direct seulement | Jellyfin | serveur | — (absente) |
 | `discovery.trailerPreview` | serveur si `trailers.preview` → Jellyfin en direct seulement | Jellyfin | serveur | — (absente) |
 | `discovery.trailerPreviewWarm` | serveur si `trailers.previewWarm` | — (absente) | serveur | — (absente) |
+| `discovery.titleMatches` | serveur si `reco.titles` | — (absente) | serveur | — (absente) |
 | `discovery.trendingNow` | serveur si `reco.trending` | — (absente) | serveur | — (absente) |
 | `discovery.outsideLibrary` | serveur | — (absente) | serveur | serveur |
 | `discovery.dismiss` | serveur → Jellyfin | Jellyfin | serveur | serveur |

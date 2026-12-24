@@ -129,6 +129,11 @@ pub enum DiscoveryRecoIntent {
     UnlikePerson {
         person_id: f64,
     },
+    /// Une liste DONNÉE (Ma liste), chaque titre noté pour ce compte sur l'échelle de la page (`reco_titles`) :
+    /// son identifiant Jellyfin, ou sa clé TMDB (« movie:603 »).
+    RecoTitles {
+        titles: Vec<String>,
+    },
     /// Le panneau « Filtres » de « Pour vous » : les plateformes de la région, la sélection (`reco_filters`).
     RecoFilters {},
     /// Une plateforme choisie ou retirée (son id principal) ; sans id : toutes les plateformes.
@@ -174,6 +179,7 @@ pub enum DiscoveryRecoAnswer {
     PeopleLiked(Vec<Option<f64>>),
     LikePerson,
     UnlikePerson,
+    RecoTitles(super::reco_titles::RecoTitles),
     RecoFilters(super::reco_filters::RecoFilters),
     ToggleRecoPlatform(super::reco_filters::RecoFilters),
 }
@@ -291,6 +297,7 @@ pub async fn handle(context: &CoreContext, intent: DiscoveryRecoIntent) -> Resul
             super::reco_people::unlike_person(context, person_id).await?;
             A::UnlikePerson
         }
+        I::RecoTitles { titles } => A::RecoTitles(super::reco_titles::reco_titles(context, &titles).await?),
         I::RecoFilters {} => A::RecoFilters(super::reco_filters::reco_filters(context).await?),
         I::ToggleRecoPlatform { id } => {
             A::ToggleRecoPlatform(super::reco_filters::toggle_reco_platform(context, id).await?)
