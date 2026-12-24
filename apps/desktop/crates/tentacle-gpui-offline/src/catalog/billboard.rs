@@ -4,7 +4,7 @@
 use gpui::{Div, SharedString, Window, div, prelude::*, px};
 use serde_json::Value;
 use tentacle_client::OfflineCatalogEntry;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::ribbon::{Ribbon, RibbonSource};
 use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, route, t};
@@ -159,7 +159,7 @@ pub fn content(hero: &Hero, window: &Window) -> Div {
                     i18n::tr(hero.eyebrow).to_lowercase()
                 )),
         )
-        .child(title(name, TitleSize::D0).max_width(px(scene::room(window))).lines(2))
+        .child(scene::headline(&entry.item_id, name, 2, window))
         .child(
             line(15.0)
                 .mt(px(20.0))
