@@ -104,6 +104,8 @@ thread_local! {
     static SCROLLED: Cell<Pixels> = const { Cell::new(Pixels::ZERO) };
     /// Celle de la page affichée, avec le défilement où elle a été dite.
     static PICTURE: RefCell<Option<(Picture, Pixels)>> = const { RefCell::new(None) };
+    /// Le titre de la dernière fiche, et l'adresse de sa grande image.
+    static ADDRESS: RefCell<Option<(String, String)>> = const { RefCell::new(None) };
     /// Celle d'où le film s'est ouvert.
     static LEFT: RefCell<Option<Picture>> = const { RefCell::new(None) };
     static SAILING: Cell<bool> = const { Cell::new(false) };
@@ -135,6 +137,22 @@ pub fn show_picture(picture: Picture) {
     if page::speaks() {
         PICTURE.set(Some((picture, SCROLLED.get())));
     }
+}
+
+/// La fiche de ce titre dit l'adresse de sa grande image, dès qu'elle la demande : prête ou non, son lecteur attend la
+/// MÊME, au lieu d'en télécharger une autre.
+pub fn show_address(item_id: &str, url: &str) {
+    ADDRESS.with_borrow_mut(|told| {
+        let same = |(id, at): &(String, String)| id == item_id && at == url;
+        if !told.as_ref().is_some_and(same) {
+            *told = Some((item_id.to_owned(), url.to_owned()));
+        }
+    });
+}
+
+/// L'adresse que la fiche de ce titre a dite, si c'est la dernière ouverte.
+pub fn address_of(item_id: &str) -> Option<String> {
+    ADDRESS.with_borrow(|told| Some(told.as_ref().filter(|(id, _)| id == item_id)?.1.clone()))
 }
 
 /// La grande image de la page affichée.
@@ -258,6 +276,9 @@ mod tests {
             );
             hand_over(cx, "a", String::from("Titre"));
             assert_eq!(received::<String>(cx, "a").as_deref(), Some("Titre"));
+            show_address("a", "http://a.jpg");
+            assert_eq!(address_of("a").as_deref(), Some("http://a.jpg"));
+            assert_eq!(address_of("b"), None, "l'image d'un autre titre");
             assert_eq!(received::<u32>(cx, "a"), None, "un autre type");
         });
     }

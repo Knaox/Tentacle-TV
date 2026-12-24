@@ -13,11 +13,13 @@
 
 mod animated;
 pub use animated::{AnimatedStatus, animated};
+pub use by_hand::{picture, whole_picture};
 mod animated_sample;
 pub use animated_sample::sample_gif;
 mod approach;
 mod blur;
 mod boxed;
+mod by_hand;
 mod bytes;
 pub(crate) use bytes::bytes;
 mod cap;
@@ -165,21 +167,6 @@ pub fn keep(
     let pipeline = pipeline(cx);
     let image = pipeline.update(cx, |pipeline, cx| pipeline.fetch_in_view(uri, false, window, cx));
     image.and_then(Result::ok).map(|image| types::bytes_of(&image))
-}
-
-/// L'image elle-même, décodée pour cette taille d'affichage, si elle est prête (demandée sinon, et tenue en service) :
-/// pour un grand mouvement qui la peint lui-même (`Window::paint_image`), à une place qui change à chaque image.
-pub fn picture(
-    url: &str,
-    display: gpui::Size<gpui::Pixels>,
-    window: &mut Window,
-    cx: &mut App,
-) -> Option<std::sync::Arc<gpui::RenderImage>> {
-    let uri = fit::cache_uri(url, display, window.scale_factor(), false, None, None);
-    let pipeline = pipeline(cx);
-    pipeline
-        .update(cx, |pipeline, cx| pipeline.fetch_in_view(uri, true, window, cx))
-        .and_then(Result::ok)
 }
 
 /// À la place d'une boîte qui ne se dessine plus : son image reste en service si elle l'était, sans être

@@ -21,6 +21,8 @@ pub(crate) struct Arrived {
     pub title: Option<SharedString>,
     pub subtitle: Option<SharedString>,
     pub image: Option<String>,
+    /// L'adresse de la grande image de sa fiche (`arrival::address_of`).
+    pub address: Option<String>,
     /// L'image d'où le film s'ouvre, déjà décodée.
     pub here: Here,
 }
@@ -33,6 +35,7 @@ impl Arrived {
     pub(crate) fn of(cx: &App, item_id: &str) -> Self {
         Self {
             here: Here(arrival::take_left_picture()),
+            address: arrival::address_of(item_id),
             ..Self::told(cx, item_id)
         }
     }
@@ -51,7 +54,7 @@ impl Arrived {
             title: Some(title.into()),
             subtitle: subtitle.map(SharedString::from),
             image: card.image_url.clone(),
-            here: Here::default(),
+            ..Self::default()
         }
     }
 
@@ -69,7 +72,7 @@ impl Arrived {
             title: Some(title.into()),
             subtitle: subtitle.map(SharedString::from),
             image: card.banner_url.clone(),
-            here: Here::default(),
+            ..Self::default()
         }
     }
 }
