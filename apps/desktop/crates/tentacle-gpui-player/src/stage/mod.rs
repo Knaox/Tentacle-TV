@@ -1,7 +1,6 @@
-//! La SCÈNE du lecteur : UNE entité pour toute l'app, rendue par la route `/watch/:itemId`. « Lire »
-//! d'une carte ou d'une fiche y navigue ; elle demande la séance au moteur (`session::WatchSession`), tient le lecteur
-//! (`video::Player`) et rend : l'attente jusqu'à la première image, la vidéo, puis l'habillage (`chrome/`).
-//! Sans lecture ouverte, la scène ne peint RIEN et ne tient aucun lecteur.
+//! La SCÈNE du lecteur : UNE entité pour toute l'app, rendue par la route `/watch/:itemId`. « Lire » y navigue ; elle
+//! demande la séance au moteur (`session::WatchSession`), tient le lecteur (`video::Player`) et rend l'attente, la vidéo,
+//! puis l'habillage (`chrome/`). Sans lecture ouverte, elle ne peint RIEN et ne tient aucun lecteur.
 
 pub(crate) mod actions;
 mod attach;

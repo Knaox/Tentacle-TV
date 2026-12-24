@@ -247,7 +247,7 @@ impl Render for CatalogPage {
         let heading = (hero.is_none() && !profile).then(|| {
             div()
                 .text_color(p.text_primary)
-                .child(title(i18n::tr("downloads:heroLabel"), TitleSize::D1).max_width(px(scene::room(window))))
+                .child(title(i18n::tr("nav:downloads"), TitleSize::D1).max_width(px(scene::room(window))))
         });
         let top = if hero.is_some() { px(56.0) } else { page::TOP };
         page.children(hero).child(scene::framed(

@@ -53,16 +53,17 @@ mod tests {
 
     use super::*;
 
+    /// On vient de passer à la saison suivante.
+    fn to_the_right(since: Instant) -> EpisodesState {
+        let mut state = EpisodesState::default();
+        state.turn = Some(Turn { side: 1.0, since });
+        state
+    }
+
     #[test]
     fn the_pictures_come_from_the_side_one_goes_to_and_settle() {
         let start = Instant::now();
-        let state = EpisodesState {
-            turn: Some(Turn {
-                side: 1.0,
-                since: start,
-            }),
-            ..EpisodesState::default()
-        };
+        let state = to_the_right(start);
         let at = |order: usize, ms: u64| state.entrance(order, start + Duration::from_millis(ms));
         assert_eq!(at(0, 0).0, 0.0);
         assert!(at(0, 0).1 > 50.0, "de la droite");
@@ -77,13 +78,7 @@ mod tests {
     #[test]
     fn the_season_left_goes_the_other_way_and_is_gone_first() {
         let start = Instant::now();
-        let state = EpisodesState {
-            turn: Some(Turn {
-                side: 1.0,
-                since: start,
-            }),
-            ..EpisodesState::default()
-        };
+        let state = to_the_right(start);
         let at = |ms: u64| state.departure(start + Duration::from_millis(ms));
         assert_eq!(at(0), Some((1.0, 0.0)));
         let (seen, aside) = at(100).unwrap();

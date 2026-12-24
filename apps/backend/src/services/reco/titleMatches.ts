@@ -56,7 +56,7 @@ function toldOf(userId: string, stamp: string): Map<string, Told> {
 }
 
 /** Le titre de chaque référence, dans la bibliothèque du compte ou chez TMDB ; null : inconnu d'ici. */
-interface Wanted {
+export interface Wanted {
   ref: string;
   key: string;
   mediaType: "movie" | "tv";
@@ -98,7 +98,7 @@ async function metasOf(wanted: readonly Wanted[], userId: string): Promise<Map<s
   return metas;
 }
 
-function candidateOf(wanted: Wanted, meta: TitleMeta | undefined): Candidate | null {
+export function candidateOf(wanted: Wanted, meta: TitleMeta | undefined): Candidate | null {
   const { entry } = wanted;
   if (!entry && !meta) return null;
   const jellyfin = entry ? facetsFromJellyfin(entry) : [];
@@ -118,17 +118,17 @@ function candidateOf(wanted: Wanted, meta: TitleMeta | undefined): Candidate | n
   };
 }
 
-/** Note ces titres comme le pool l'a fait des siens. */
-async function scoreAgainst(
+/** Note ces titres comme le pool l'a fait des siens (le banc compare les deux). */
+export async function scoreAgainst(
   userId: string,
+  anchors: { anchors: string | null } | null,
   pool: PoolPayload,
   candidates: Candidate[],
   library: LibraryIndex,
   profile: TasteVector,
   labels: Record<string, string>
 ): Promise<Map<string, Told>> {
-  const row = await getPrisma().tasteProfile.findUnique({ where: { jellyfinUserId: userId }, select: { anchors: true } });
-  const taste = await preparePoolTaste(userId, row, library);
+  const taste = await preparePoolTaste(userId, anchors, library);
   applyNeighborSupport(candidates, taste);
   const { strategy } = taste;
   const basket = pool.entries.map((entry) => entry.candidate);
@@ -183,7 +183,8 @@ export async function matchTitles(userId: string, refs: readonly TitleRef[]): Pr
       const candidate = candidateOf(w, metas.get(w.key));
       if (candidate) candidates.set(w.key, candidate);
     }
-    const scored = await scoreAgainst(userId, pool, [...candidates.values()], library, ctx.profile, labels);
+    const row = await getPrisma().tasteProfile.findUnique({ where: { jellyfinUserId: userId }, select: { anchors: true } });
+    const scored = await scoreAgainst(userId, row, pool, [...candidates.values()], library, ctx.profile, labels);
     // Noté sans sa fiche, un titre se renote quand elle arrive.
     for (const [key, value] of scored) if (metas.has(key)) told.set(key, value);
     return { state: ctx.state, titles: wanted.map((w) => tell(w.ref, told.get(w.key) ?? scored.get(w.key))) };

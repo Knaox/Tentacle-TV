@@ -26,14 +26,8 @@ pub fn entries(cx: &App) -> Vec<ColumnEntry> {
         return Vec::new();
     }
     vec![
-        // « Sur cet appareil » (I-9 : le nom de la page et du menu du compte), puis « Téléchargements », le nom
-        // de cette page au pied de la colonne : « Gérer les téléchargements » n'y tenait pas.
-        ColumnEntry::new(
-            "nav-tab-on-device",
-            i18n::tr("nav:downloads"),
-            Icon::HardDrive,
-            ON_DEVICE,
-        ),
+        // Hors ligne, ce qu'on peut regarder tient lieu d'accueil ; « Téléchargements » est la page qui les gère.
+        ColumnEntry::new("nav-tab-on-device", i18n::tr("nav:home"), Icon::House, ON_DEVICE).filled(Icon::HouseFill),
         ColumnEntry::new(
             "nav-tab-downloads",
             i18n::tr("nav:downloads"),
