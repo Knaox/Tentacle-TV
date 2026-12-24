@@ -10,7 +10,6 @@ use tentacle_gpui_kit::{Icon, arrival, bench, i18n, route};
 use super::load::SearchFound;
 use super::palette::rows::said;
 use super::top::{POSTER, picture};
-use crate::departure::Departure;
 use crate::titles::seasons::SeasonTarget;
 
 fn meta_of(line: &OmniboxLine) -> String {
@@ -50,15 +49,9 @@ pub(super) fn hero(
     let person = found.top_is_person;
     let card = found.top_card.clone();
     let path = line.path.clone().unwrap_or_else(|| "/search".to_owned());
-    let place = card.as_ref().map(|card| Departure::new(&card.item.id));
     let open = {
-        let (path, place) = (path.clone(), place.clone());
-        std::rc::Rc::new(move |cx: &mut gpui::App| {
-            if let Some(place) = &place {
-                place.leave(cx);
-            }
-            route::navigate(path.as_str(), cx)
-        })
+        let path = path.clone();
+        std::rc::Rc::new(move |cx: &mut gpui::App| route::navigate(path.as_str(), cx))
     };
     let overview = card
         .as_ref()
@@ -122,7 +115,11 @@ pub(super) fn hero(
     } else {
         picture(line.title.clone(), line.image_url.clone(), None, POSTER, 11.0)
     };
-    let art = art.relative().children(place.as_ref().map(Departure::probe));
+    // La fiche, ou le film (l'épisode à lire d'une série), s'ouvre de cette image.
+    let art = art
+        .relative()
+        .children((card.as_ref()).map(|card| arrival::source(&card.item.id, px(11.0))))
+        .children((line.play_id.as_deref()).map(|id| arrival::source(id, px(11.0))));
     panel()
         .id("search.top")
         .relative()

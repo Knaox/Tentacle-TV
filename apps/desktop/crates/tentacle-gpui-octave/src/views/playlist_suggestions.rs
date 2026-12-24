@@ -13,7 +13,7 @@ use tentacle_gpui_kit::carry::watch_below;
 use tentacle_gpui_kit::{engine, t};
 
 use super::playlist::PlaylistView;
-use crate::components::track_row::{RowShape, RowState, track_row};
+use crate::components::track_row::{OUTSET, RowShape, RowState, track_row};
 use crate::data::continuation::{self, Rubric};
 use crate::data::models::Track;
 use crate::player::{actions, runtime};
@@ -175,14 +175,8 @@ impl PageSuggestions {
         div()
             .child(probe)
             .pt_10()
-            .child(
-                crate::components::heading(t!("music:suggestions.continuous.heading"))
-                    .px_2()
-                    .pb_3()
-                    .text_size(px(18.0))
-                    .line_height(px(28.0)),
-            )
-            .child(div().flex().flex_col().children(rows))
+            .child(crate::components::heading(t!("music:suggestions.continuous.heading")).pb(px(14.0)))
+            .child(div().ml(px(-OUTSET)).mr(px(-12.0)).flex().flex_col().children(rows))
             .into_any_element()
     }
 }

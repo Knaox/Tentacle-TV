@@ -1,7 +1,6 @@
-//! MA LISTE (`/watchlist`) et MES FAVORIS (`/favorites`) — `pages/Watchlist.tsx`,
-//! `pages/Favorites.tsx` du web : la bannière de la liste (le fond d'un de ses titres, son nom,
-//! son nombre), le panneau d'outils (étapes et type pour Ma liste, grille ou liste), puis ses
-//! affiches en grille. La liste vient du moteur (`userListPage`), relue quand il dit qu'elle a
+//! MA LISTE (`/watchlist`) et MES FAVORIS (`/favorites`) : le nom de la liste et sa phrase, ses gestes
+//! (« Partager », « Lancer la soirée »), la barre, puis ses titres — Ma liste en lignes, chacune son ruban,
+//! Mes favoris en grandes affiches. La liste vient du moteur (`userListPage`), relue quand il dit qu'elle a
 //! bougé ; c'est lui qui filtre, trie et sort de Ma liste ce qui est vu (D-50).
 mod actions;
 pub mod address;
@@ -14,28 +13,31 @@ mod rows;
 mod selection;
 mod sync;
 mod tiles;
+mod view;
+mod wall;
 
+use std::cell::Cell;
 use std::collections::HashSet;
+use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
+use gpui::{Context, Entity, Subscription, Window, prelude::*};
 use tentacle_client::{Event, LibraryEvent, UserList, UserListPage};
 use tentacle_gpui_kit::cards::{CardShape, TitleCard};
 use tentacle_gpui_kit::carry::pane::Pane;
-use tentacle_gpui_kit::engine::{self, Loadable, Resource};
+use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::rail::Rail;
-use tentacle_gpui_kit::{components, i18n, page, rail, route, session, theme};
+use tentacle_gpui_kit::{i18n, page, route, session};
 
-use crate::library::banner::{BannerText, collection_banner, collection_banner_height};
 use crate::library::bar::{BarOptions, BrowseBar, BrowseBarChanged};
-use crate::library::grid;
+use crate::library::sort::LIST_SORTS;
+use crate::library::tint::Tint;
+pub(crate) use actions::play_title;
 pub(crate) use prepare::prepare;
 use query::{ListQuery, list_view_stored, load, store_list_view};
 
 /// La fraîcheur de la liste.
 const FRESH: Duration = Duration::from_secs(30);
-/// La marge de la grille (`md:px-8`).
-const GRID_GUTTER: f32 = 32.0;
 
 pub struct ListPage {
     list: UserList,
@@ -61,6 +63,10 @@ pub struct ListPage {
     /// La barre de la bibliothèque (recherche, tri, filtres) : elle fait avancer `query.state`.
     bar: Entity<BrowseBar>,
     pane: Pane,
+    /// Où commencent les titres dans la page (relevé à chaque image).
+    body_top: Rc<Cell<f32>>,
+    /// La page prend la couleur du titre visé.
+    tint: Tint,
     _bar: Subscription,
     _session: Subscription,
     _events: Subscription,
@@ -80,6 +86,8 @@ impl ListPage {
         let options = BarOptions {
             show_status: false,
             show_favorite: list == UserList::Watchlist,
+            sorts: &LIST_SORTS,
+            sorts_lead: false,
         };
         let bar = cx.new(|cx| BrowseBar::new(options, window, cx));
         panel::install_slots(&bar, list, cx);
@@ -120,6 +128,8 @@ impl ListPage {
             }),
             bar,
             pane: Pane::vertical("list-scroll", &page::scroll(cx), Self::content, cx),
+            body_top: Rc::new(Cell::new(300.0)),
+            tint: Tint::default(),
             // La session ou les fonctions du serveur changent : on relit (« Partager » compris).
             _session: session::observe(cx, |page, cx| {
                 page.reload(cx);
@@ -163,6 +173,8 @@ impl ListPage {
         self.list == UserList::Watchlist
             && self.query.stage == "all"
             && !self.query.is_filtered()
+            // En lignes, chaque titre commencé dit déjà ce qu'il en reste, son ruban à moitié vu.
+            && !self.list_view
             && !self.selecting
             && !self.resume_models.is_empty()
     }
@@ -174,129 +186,5 @@ impl ListPage {
             cx.notify();
             self.bar.update(cx, |_, cx| cx.notify());
         }
-    }
-}
-
-impl Render for ListPage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let selection_bar = self.selecting.then(|| self.selection_bar(cx));
-        div()
-            .relative()
-            .size_full()
-            .child(self.pane.element())
-            .children(selection_bar)
-    }
-}
-
-impl ListPage {
-    /// Ce qui défile, porté d'un bloc (`carry::pane`).
-    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        self.sync_cards(cx);
-        let (title, kicker) = match self.list {
-            UserList::Watchlist => (i18n::tr("common:myList"), i18n::tr("watchlist:kicker")),
-            UserList::Favorites => (i18n::tr("common:myFavorites"), i18n::tr("favorites:kicker")),
-        };
-        let featured = self
-            .cards
-            .iter()
-            .find_map(|card| card.read(cx).model().banner_url.clone());
-        let width = f32::from(rail::page_width(window)) - 2.0 * GRID_GUTTER;
-        let columns = grid::columns(width, f32::from(tentacle_gpui_kit::page::width(window)));
-        let card_width = grid::card_width(width, columns);
-        let stride = grid::row_stride(card_width);
-        for card in &self.cards {
-            card.update(cx, |card, cx| card.set_width(px(card_width), cx));
-        }
-        let grid_top = f32::from(collection_banner_height(window)) - 56.0 + 24.0;
-        let rows = grid::row_count(self.cards.len(), columns);
-        // Les rangées posées : celles que l'écran montre (une liste se monte entière sous les cases).
-        let visible = grid::placed_rows(
-            rows,
-            f32::from(page::scroll_top(cx)) - grid_top,
-            f32::from(window.viewport_size().height),
-            stride,
-        );
-        let (body, facts, panel) = match self.found.state() {
-            Loadable::Loading => (
-                div()
-                    .flex()
-                    .gap(px(grid::GAP))
-                    .children((0..columns).map(|index| {
-                        components::skeleton(
-                            ("list-skeleton", index),
-                            px(card_width),
-                            px(card_width * 1.5),
-                            theme::RADIUS_LG,
-                        )
-                    }))
-                    .into_any_element(),
-                Vec::new(),
-                None,
-            ),
-            Loadable::Failed(refused) => (
-                components::error_state(i18n::tr("common:contentErrorTitle"), refused).into_any_element(),
-                Vec::new(),
-                None,
-            ),
-            Loadable::Ready(found) => {
-                let facts = panel::summary_facts(self.list, found);
-                let found = found.clone();
-                self.feed_bar(&found, window, cx);
-                // Mes favoris : le bilan en tuiles, sous le panneau.
-                let tiles = (found.total > 0 && self.list == UserList::Favorites)
-                    .then(|| self.favorites_tiles(&found.tiles, cx));
-                let panel = (found.total > 0).then(|| {
-                    div()
-                        .child(div().mb(px(24.0)).child(self.bar.clone()))
-                        .children(tiles)
-                        .into_any_element()
-                });
-                let shown: Vec<Entity<TitleCard>> = self
-                    .cards
-                    .iter()
-                    .filter(|card| !self.removed.contains(&card.read(cx).model().list_target_id))
-                    .cloned()
-                    .collect();
-                let body = if shown.is_empty() {
-                    self.empty_body(&found, cx).into_any_element()
-                } else if self.list_view && self.list == UserList::Watchlist {
-                    let rows: Vec<_> = found
-                        .cards
-                        .iter()
-                        .zip(&found.rows)
-                        .filter(|(card, _)| !self.removed.contains(&card.list_target_id))
-                        .map(|(card, facts)| self.list_row(card, facts, cx).into_any_element())
-                        .collect();
-                    div().flex().flex_col().gap(px(8.0)).children(rows).into_any_element()
-                } else if !found.groups.is_empty() {
-                    self.grouped_body(&found.groups, &shown, columns, stride, cx)
-                        .into_any_element()
-                } else if self.selecting {
-                    self.selectable_grid(&shown, columns, stride, cx).into_any_element()
-                } else {
-                    grid::poster_grid(&shown, columns, stride, visible).into_any_element()
-                };
-                (self.held_body(body, cx), facts, panel)
-            }
-        };
-        let text = BannerText { kicker, title, facts };
-        div()
-            .pb(px(80.0))
-            .child(collection_banner(key_of(self.list), featured, text, window))
-            .child(
-                div()
-                    .relative()
-                    .mt(px(-56.0))
-                    // `-mt-14 pt-6` (`CollectionPage`) : la bibliothèque n'a pas ce `pt-6`, les listes si.
-                    .pt(px(24.0))
-                    .px(px(GRID_GUTTER))
-                    .children(panel)
-                    .children(
-                        self.shows_resume()
-                            .then(|| div().mb(px(8.0)).child(self.resume.clone())),
-                    )
-                    .child(body),
-            )
-            .into_any_element()
     }
 }

@@ -52,24 +52,30 @@ pub(super) fn search_caption(card: &tentacle_client::CardModel) -> String {
     }
 }
 
-/// La légende d'une affiche de GRILLE (`LibraryGridCard`) : l'année, puis « Film » ou « Série » —
-/// deux mots côte à côte, sans point. Un ÉPISODE (le seul qui reste d'une série de Ma liste, D-50)
-/// se légende comme en rangée : « S01E02 · Titre de l'épisode », la série en titre de carte.
+/// La légende d'une affiche de GRILLE : l'année et la durée d'un film (« 1958 · 2 h 08 »), « 2008 · Série ».
+/// Un ÉPISODE (le seul qui reste d'une série de Ma liste, D-50) se légende comme en rangée : « S01E02 · Titre
+/// de l'épisode », la série en titre de carte.
 pub(super) fn grid_caption(card: &tentacle_client::CardModel) -> Vec<String> {
     let item = &card.item;
     if item.r#type == "Episode" {
         return row_caption(card).filter(|text| !text.is_empty()).into_iter().collect();
     }
-    let kind = if item.r#type == "Movie" {
-        i18n::tr("common:movie")
-    } else {
-        i18n::tr("common:series")
+    let kind = match item.r#type.as_str() {
+        // Sans durée connue, on dit au moins ce que c'est.
+        "Movie" => (item.run_time_ticks.and_then(length)).unwrap_or_else(|| i18n::tr("common:movie")),
+        _ => i18n::tr("common:series"),
     };
-    item.production_year
-        .map(|year| year.to_string())
-        .into_iter()
-        .chain(std::iter::once(kind))
-        .collect()
+    let year = item.production_year.map(|year| year.to_string());
+    vec![year.into_iter().chain(Some(kind)).collect::<Vec<_>>().join(" · ")]
+}
+
+/// « 2 h 08 », « 12 min ». PUR.
+fn length(ticks: i64) -> Option<String> {
+    match (ticks + 300_000_000) / 600_000_000 {
+        ..1 => None,
+        minutes @ 1..60 => Some(format!("{minutes} min")),
+        minutes => Some(format!("{} h {:02}", minutes / 60, minutes % 60)),
+    }
 }
 
 /// La légende d'une vignette 16:9 : « S01E03 · Titre » d'un épisode, sinon l'année et la durée.
@@ -80,4 +86,16 @@ pub(super) fn landscape_caption(card: &tentacle_client::CardModel) -> Option<Str
     let year = card.item.production_year.map(|year| year.to_string());
     let parts: Vec<String> = year.into_iter().chain(card.runtime_label.clone()).collect();
     (!parts.is_empty()).then(|| parts.join(" · "))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::length;
+
+    #[test]
+    fn a_length_is_written_short() {
+        assert_eq!(length(0), None);
+        assert_eq!(length(15 * 600_000_000).as_deref(), Some("15 min"));
+        assert_eq!(length(128 * 600_000_000).as_deref(), Some("2 h 08"));
+    }
 }

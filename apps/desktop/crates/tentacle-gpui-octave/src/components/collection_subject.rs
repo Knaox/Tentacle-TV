@@ -32,7 +32,6 @@ impl Subject {
                 name: artist.name.clone(),
             }),
             CardItem::Playlist(playlist) => Some(Self::Playlist(playlist.clone())),
-            CardItem::Mix(_) => None,
         }
     }
 

@@ -11,6 +11,7 @@ use super::card::{CardCaption, TitleCard};
 use super::frame::{FrameSpec, card_frame};
 use super::open::flap;
 use super::tray::{Click, TrayAction};
+use crate::components::{self, TitleSize};
 use crate::ribbon::{Ribbon, RibbonLook};
 use crate::theme::{self, Scope, WEIGHT_650, WEIGHT_SEMIBOLD, extract};
 use crate::{bench, comeback};
@@ -108,7 +109,7 @@ impl TitleCard {
         } else {
             let words = match self.caption {
                 CardCaption::Row => row_caption(&self.model).into_iter().collect(),
-                CardCaption::Grid => grid_caption(&self.model),
+                CardCaption::Grid | CardCaption::Grand => grid_caption(&self.model),
                 CardCaption::Search => vec![search_caption(&self.model)],
             };
             (card_title(&self.model), words)
@@ -118,27 +119,34 @@ impl TitleCard {
         } else {
             (14.0, WEIGHT_SEMIBOLD)
         };
-        div()
-            .w(self.width)
-            .child(
-                div()
-                    .text_size(px(points))
-                    .line_height(px(20.0))
-                    .font_weight(weight)
-                    .text_color(p.text_primary)
-                    .truncate()
-                    .child(title),
-            )
-            .children((!words.is_empty()).then(|| {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .text_size(px(13.0))
-                    .line_height(px(20.0))
-                    .text_color(p.text_tertiary)
-                    .children(words.into_iter().map(|text| div().truncate().child(text)))
-            }))
+        let grand = !self.landscape() && self.caption == CardCaption::Grand;
+        let name = if grand {
+            // `clamp(26px, 2.7vw, 40px)`.
+            let points = (self.window_width * 0.027).clamp(26.0, 40.0);
+            let name = components::title(title, TitleSize::D2)
+                .points(px(points))
+                .max_width(self.width)
+                .lines(2);
+            div().pt(px(6.0)).pb(px(4.0)).text_color(p.text_primary).child(name)
+        } else {
+            div()
+                .text_size(px(points))
+                .line_height(px(20.0))
+                .font_weight(weight)
+                .text_color(p.text_primary)
+                .truncate()
+                .child(title)
+        };
+        div().w(self.width).child(name).children((!words.is_empty()).then(|| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_size(px(13.0))
+                .line_height(px(20.0))
+                .text_color(p.text_tertiary)
+                .children(words.into_iter().map(|text| div().truncate().child(text)))
+        }))
     }
 
     /// Le ruban d'une vignette, sous son image : la part vue, ou le film entier.

@@ -16,7 +16,7 @@ use tentacle_gpui_kit::{Icon, bench, icon};
 
 use super::card_band::{BAND_HEIGHT, PLATE, band};
 use super::card_motion::{self, HoverLook};
-pub use super::card_shape::CardShape;
+pub use super::card_shape::{CardShape, card_height};
 use super::tray::rate_title;
 use crate::pane::Pane;
 use crate::{look, media};

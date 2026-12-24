@@ -73,12 +73,21 @@ impl GlassSurface {
 impl GlassSurface {
     /// Ses coins, et sa matière quand le vrai verre n'est pas là (`paint::frost`) : la teinte du lieu sur
     /// les couleurs de ce qui est derrière. À la place de `.rounded(…).bg(…)`.
-    pub fn plate(mut self, radius: Pixels, grade: Grade) -> Self {
-        self.under = Some(Plate::new(radius, grade));
+    pub fn plate(self, radius: Pixels, grade: Grade) -> Self {
+        self.plated(Plate::new(radius, grade), radius)
+    }
+
+    /// La plaque de la COLONNE : la même, et sa teinte ne saute pas quand les couleurs de l'app changent d'un coup.
+    pub fn easing_plate(self, radius: Pixels, grade: Grade) -> Self {
+        self.plated(Plate::new(radius, grade).easing(true), radius)
+    }
+
+    fn plated(mut self, plate: Plate, radius: Pixels) -> Self {
+        self.under = Some(plate);
         // Le verre lui-même reste incolore : sa couleur est dessous.
         self.spec = self.spec.tint(gpui::rgba(0x0000_0001));
         self.spec.plated = true;
-        self.habit_child(frost::plate(radius, grade))
+        self.habit_child(frost::plate(plate))
             .habit_child(frost::rim(radius))
             .rounded(radius)
     }

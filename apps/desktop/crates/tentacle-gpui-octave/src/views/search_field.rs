@@ -1,93 +1,72 @@
-//! Le champ de la recherche — `search/SearchView.tsx` : la loupe, le texte, ✕ (vide le champ et revient à
-//! la recherche nue), cerné de la teinte franche quand il a le focus ; à côté, « Rechercher ».
-
-use gpui::{App, Div, Entity, Focusable, Window, div, prelude::*, px};
+//! LE CHAMP DE RECHERCHE : ce qu'on tape est le titre de la page, en très grand. Entrée cherche ; à droite,
+//! effacer et chercher.
+use gpui::{App, Div, Entity, Window, div, prelude::*, px, relative};
 use gpui_base::input::InputState;
-use tentacle_gpui_kit::components::ThemedInput;
-use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::route;
-use tentacle_gpui_kit::{t, theme};
+use tentacle_gpui_kit::components::{ButtonSize, ButtonVariant, IconButton, ThemedInput, focus_on_press};
+use tentacle_gpui_kit::icons::Icon;
+use tentacle_gpui_kit::{route, t, theme};
 
 use crate::paths;
 
+/// La taille de la saisie : `clamp(66px, 11.2vw, 190px)` pour un mot, plus petite quand elle s'allonge.
+fn size_of(text: &str, window: &Window) -> f32 {
+    let whole = f32::from(window.viewport_size().width);
+    let long = text.chars().count();
+    let share = match long {
+        1..=12 => 1.0,
+        13..=22 => 0.72,
+        // Vide (l'invite se lit en entier), ou une longue saisie.
+        _ => 0.5,
+    };
+    ((whole * 0.112).clamp(66.0, 150.0) * share).max(40.0)
+}
+
 pub fn field(input_state: &Entity<InputState>, window: &mut Window, cx: &mut App) -> Div {
     let p = theme::palette();
-    let oc = crate::theme::palette();
-    let input = input_state.clone();
-    let has_text = !input_state.read(cx).value().is_empty();
-    // `focus:border-octave-accent` : le champ saisi se cerne de la teinte franche.
-    let focused = input_state.read(cx).focus_handle(cx).is_focused(window);
+    let text = input_state.read(cx).value().to_string();
+    let has_text = !text.trim().is_empty();
+    let size = size_of(&text, window);
+    let (clearing, sending) = (input_state.clone(), input_state.clone());
+    let clear = (!text.is_empty()).then(|| {
+        IconButton::new("octave-search-clear", Icon::X)
+            .title(t!("music:search.clear"))
+            .on_click(move |_, window, cx| {
+                clearing.update(cx, |state, cx| state.set_value("", window, cx));
+                route::replace(paths::SEARCH, cx);
+            })
+    });
+    let submit = IconButton::new("octave-search-submit", Icon::MagnifyingGlass)
+        .size(ButtonSize::Large)
+        .variant(if has_text {
+            ButtonVariant::Play
+        } else {
+            ButtonVariant::Soft
+        })
+        .disabled(!has_text)
+        .title(t!("music:search.submit"))
+        .on_click(move |_, _, cx| {
+            let text = sending.read(cx).value().trim().to_owned();
+            route::navigate(format!("{}?q={}", paths::SEARCH, paths::encode(&text)).as_str(), cx);
+        });
     let field = div()
-        .relative()
-        .flex()
         .flex_1()
         .min_w_0()
-        .h_12()
-        .items_center()
-        .rounded_full()
-        .border_1()
-        .border_color(if focused { oc.accent } else { oc.line })
-        .bg(p.fill_subtle)
-        .pl_12()
-        .pr_12()
-        .text_base()
-        .text_color(p.text_primary)
-        .child(
-            div()
-                .absolute()
-                .left_4()
-                .child(icon(Icon::MagnifyingGlass, px(20.0), p.text_tertiary)),
-        )
-        .child(div().flex_1().child(ThemedInput::new(input_state)))
-        .children(has_text.then(|| {
-            div()
-                .id("octave-search-clear")
-                .absolute()
-                .right_2()
-                .flex()
-                .size_9()
-                .items_center()
-                .justify_center()
-                .rounded_full()
-                .cursor_pointer()
-                .child(icon(Icon::X, px(16.0), p.text_tertiary))
-                .on_click(move |_, window, cx| {
-                    input.update(cx, |state, cx| state.set_value("", window, cx));
-                    route::replace(paths::SEARCH, cx);
-                })
-        }));
-    // « Rechercher » (`octave-pill h-12 px-5 text-sm font-bold bg-fill-subtle`), éteint sans texte.
-    let submit = {
-        let input = input_state.clone();
-        div()
-            .id("octave-search-submit")
-            .flex()
-            .flex_none()
-            .h_12()
-            .items_center()
-            .rounded_full()
-            .px_5()
-            .bg(p.fill_subtle)
-            .text_sm()
-            .font_weight(theme::WEIGHT_BOLD)
-            .text_color(p.text_primary)
-            .child(t!("music:search.submit"))
-            .when(!has_text, |button| button.opacity(0.4))
-            .when(has_text, |button| {
-                button
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(oc.hover))
-                    .on_click(move |_, _, cx| {
-                        let text = input.read(cx).value().trim().to_owned();
-                        route::navigate(format!("{}?q={}", paths::SEARCH, paths::encode(&text)).as_str(), cx);
-                    })
-            })
-    };
-    div()
+        .h(px(size * 1.12))
         .flex()
-        .max_w(px(672.0))
         .items_center()
-        .gap_2()
-        .child(field)
+        .font_family(theme::title_family(px(size)))
+        .font_weight(theme::WEIGHT_EXTRABOLD)
+        .text_size(px(size))
+        .line_height(relative(1.1))
+        .text_color(p.text_primary)
+        .child(div().flex_1().min_w_0().child(ThemedInput::new(input_state)));
+    div()
+        .w_full()
+        .h(px(150.0))
+        .flex()
+        .items_center()
+        .gap(px(10.0))
+        .child(field.on_mouse_down(gpui::MouseButton::Left, focus_on_press(input_state)))
+        .children(clear)
         .child(submit)
 }

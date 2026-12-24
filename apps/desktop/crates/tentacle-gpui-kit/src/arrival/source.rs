@@ -34,8 +34,11 @@ pub fn next_frame() {
 /// Dit où est l'image de ce titre. Remplit son parent (`relative`).
 pub fn source(item: &str, radius: Pixels) -> impl IntoElement + use<> {
     let item = item.to_owned();
+    // Au coin, dit : posé après l'affiche sans le dire, il se placerait dessous.
     canvas(move |bounds, _, _| note(item, bounds, radius), |_, (), _, _| {})
         .absolute()
+        .top_0()
+        .left_0()
         .size_full()
 }
 

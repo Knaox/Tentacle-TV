@@ -25,7 +25,6 @@ pub(super) fn stats(items: &[ViewStat]) -> Div {
                 .child(
                     title(item.value.clone(), TitleSize::D2)
                         .points(px(54.0))
-                        .max_width(px(420.0))
                         .color(look::tone_text(item.tone, p.text_primary)),
                 )
                 .child(

@@ -7,11 +7,10 @@ use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::components::{Range, panel, tip};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, TextScaleExt, TitleSize, WEIGHT_650};
-use tentacle_gpui_kit::{bench, device, page, rail, route, t};
+use tentacle_gpui_kit::{arrival, bench, device, page, rail, route, t};
 
 use super::TimeBudget;
 use super::pick::{Pick, ends, fitting, longest};
-use crate::departure::Departure;
 
 /// La plus petite affiche, et les écarts (`minmax(104px, 1fr)`, 22 sur 14).
 const NARROWEST: f32 = 104.0;
@@ -75,7 +74,6 @@ impl TimeBudget {
         } else {
             time
         };
-        let place = Departure::new(&pick.id);
         div()
             .id(name.clone())
             .relative()
@@ -84,13 +82,7 @@ impl TimeBudget {
             .opacity(light)
             .cursor_pointer()
             .tooltip(tip(pick.name.clone()))
-            .on_click({
-                let place = place.clone();
-                move |_, _, cx| {
-                    place.leave(cx);
-                    route::navigate(address.as_str(), cx)
-                }
-            })
+            .on_click(move |_, _, cx| route::navigate(address.as_str(), cx))
             .child(
                 div()
                     .relative()
@@ -98,7 +90,7 @@ impl TimeBudget {
                     .h(px(height))
                     .rounded(px(8.0))
                     .bg(p.surface_2)
-                    .child(place.probe())
+                    .child(arrival::source(&pick.id, px(8.0)))
                     .child(
                         ImageBox::new(
                             SharedString::from(format!("reco-time-{}", pick.id)),

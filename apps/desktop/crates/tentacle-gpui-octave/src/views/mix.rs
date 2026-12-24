@@ -8,7 +8,8 @@ use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*, 
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{components, t, theme};
 
-use crate::components::collection_header::{Header, back_row, collection_header};
+use crate::components::collection_header::{Header, collection_header};
+use crate::components::scene::{after, on_stage, plain};
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
 use crate::data::music::{self, Home};
@@ -51,50 +52,49 @@ impl Render for MixView {
             Loadable::Ready(home) => home.clone(),
             Loadable::Loading => {
                 return div()
-                    .child(back_row())
-                    .child(components::loading_state())
+                    .child(plain().child(components::loading_state()))
                     .into_any_element();
             }
             Loadable::Failed(_) => {
                 return div()
-                    .child(back_row())
-                    .child(crate::components::empty::error(
+                    .child(plain().child(crate::components::empty::error(
                         t!("music:common.error"),
                         cx.listener(|view, _, _, cx| view.retry(cx)),
-                    ))
+                    )))
                     .into_any_element();
             }
         };
         let Some(mix) = home.for_you.mixes.iter().find(|mix| mix.id == self.id).cloned() else {
             return div()
-                .child(back_row())
                 .child(components::empty_state(
                     t!("music:octaveHome.mixNotFound"),
                     String::new(),
                 ))
                 .into_any_element();
         };
-        let p = theme::palette();
         let context = mix.context();
         let tracks = mix.tracks.clone();
         let subtitle = mix.subtitle();
-        let meta = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_x(px(6.0))
-            .when(!subtitle.is_empty(), |line| {
-                line.child(
-                    div()
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .text_color(p.text_primary)
-                        .child(subtitle.clone()),
-                )
+        let meta = on_stage(|| {
+            let p = theme::palette();
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_x(px(6.0))
+                .when(!subtitle.is_empty(), |line| {
+                    line.child(
+                        div()
+                            .font_weight(theme::WEIGHT_SEMIBOLD)
+                            .text_color(p.text_primary)
+                            .child(subtitle.clone()),
+                    )
+                    .child("·")
+                })
+                .child(t!("music:octaveHome.mixCount", count = tracks.len()))
                 .child("·")
-            })
-            .child(t!("music:octaveHome.mixCount", count = tracks.len()))
-            .child("·")
-            .child(t!("music:octaveHome.mixFresh"));
+                .child(t!("music:octaveHome.mixFresh"))
+        });
         let (play, shuffle) = (tracks.clone(), tracks.clone());
         let (play_context, shuffle_context) = (context.clone(), context.clone());
         let header = collection_header(
@@ -103,17 +103,18 @@ impl Render for MixView {
                 kicker: t!("music:octaveHome.mixKicker"),
                 title: mix.title(),
                 artwork_url: None,
-                round: false,
+                artist: false,
                 meta: Some(meta.into_any_element()),
                 can_play: !tracks.is_empty(),
                 emblem: None,
-                sub: true,
                 mosaic: mix.mosaic(),
+                color_from: None,
                 description: None,
                 extra: None,
             },
             move |cx| actions::play_list(&play, 0, Some(play_context.clone()), cx),
             move |cx| actions::play_shuffled(&shuffle, shuffle_context.clone(), cx),
+            window,
             cx,
         );
         let body = if tracks.is_empty() {
@@ -138,9 +139,8 @@ impl Render for MixView {
         };
         div()
             .pb_10()
-            .child(back_row())
             .child(header)
-            .child(div().px_6().child(body))
+            .child(after().child(body))
             .into_any_element()
     }
 }

@@ -50,39 +50,6 @@ pub fn available(cx: &App) -> bool {
     })
 }
 
-/// L'entrée du rail (`ImportEntryButton variant="rail"`) : 28, ronde, dans l'en-tête « Vos playlists ».
-pub fn rail_entry(cx: &App) -> Option<gpui::AnyElement> {
-    use gpui::prelude::*;
-    if !available(cx) {
-        return None;
-    }
-    let oc = crate::theme::palette();
-    let p = oc.base;
-    Some(
-        gpui::div()
-            .id("octave-rail-import")
-            .group("octave-rail-import")
-            .flex()
-            .size_7()
-            .items_center()
-            .justify_center()
-            .rounded_full()
-            .cursor_pointer()
-            .hover(move |style| style.bg(oc.hover))
-            .tooltip(tentacle_gpui_kit::components::tip(t!("musicImport:entry")))
-            .child(
-                tentacle_gpui_kit::icons::icon(
-                    tentacle_gpui_kit::icons::Icon::ArrowSquareIn,
-                    gpui::px(16.0),
-                    p.text_tertiary,
-                )
-                .group_hover("octave-rail-import", move |style| style.text_color(p.text_primary)),
-            )
-            .on_click(|_, _, cx| open(cx))
-            .into_any_element(),
-    )
-}
-
 pub fn open(cx: &mut App) {
     open_with(None, cx);
 }

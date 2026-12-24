@@ -25,6 +25,11 @@ pub(super) fn follow(cx: &mut Context<OctavePlayer>) {
     cx.observe_self(sync).detach();
 }
 
+/// La session « À l'écoute » du système est-elle à nous ?
+pub(super) fn claimed() -> bool {
+    CLAIMED.get()
+}
+
 /// Ce que l'instantané dit, posé au moyeu (qui ne retransmet que ce qui change).
 fn sync(player: &mut OctavePlayer, cx: &mut Context<OctavePlayer>) {
     let Some(track) = player.snapshot.current.clone() else {

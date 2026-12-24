@@ -1,14 +1,14 @@
 //! « REGROUPER » de Mes favoris — `FavoritesGroupPicker`, `FavoritesGroupedBody`,
 //! `FavoritesSectionHeader` du web : le segmenté « Regrouper : Aucun · Type · Visionnage · Genre ·
-//! Décennie » à l'étage du bas de la barre (là où la bibliothèque pose le statut, que les tuiles
-//! portent déjà ici), puis la grille découpée en SECTIONS repliables. Les groupes viennent du
+//! Décennie » dans le tiroir des filtres, puis la grille découpée en SECTIONS repliables. Les groupes viennent du
 //! moteur (`userListPage` → `groups`) ; ici on ne fait que les poser.
 use std::collections::HashMap;
 
 use gpui::{AnyElement, Context, Div, Entity, SharedString, div, prelude::*, px};
 use tentacle_client::{FavoritesGroupLabel, FavoritesGroupMode, UserListGroup};
 use tentacle_gpui_kit::cards::TitleCard;
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
 
 use super::ListPage;
@@ -96,13 +96,9 @@ fn section_header(
             }))
             .child(
                 div()
-                    .truncate()
-                    .font_family(theme::FONT_DISPLAY)
-                    .text_size(px(22.0))
-                    .line_height(px(28.0))
-                    .font_weight(WEIGHT_BOLD)
+                    .min_w_0()
                     .text_color(p.text_primary)
-                    .child(group_title(&group.label)),
+                    .child(title(group_title(&group.label), TitleSize::D3).lines(1)),
             )
             .child(
                 div()
@@ -142,6 +138,7 @@ impl ListPage {
         stride: f32,
         cx: &mut Context<Self>,
     ) -> Div {
+        let over = Self::watcher(cx);
         let mut sections: Vec<AnyElement> = Vec::new();
         let known: HashMap<&str, &Entity<TitleCard>> = shown.iter().map(|card| (card.read(cx).key(), card)).collect();
         let sorted: Vec<Vec<Entity<TitleCard>>> = groups
@@ -162,7 +159,7 @@ impl ListPage {
             let grid = if self.selecting {
                 self.selectable_grid(&cards, columns, stride, cx)
             } else {
-                grid::poster_grid(&cards, columns, stride, 0..grid::row_count(cards.len(), columns))
+                grid::poster_grid(&cards, columns, stride, 0..grid::row_count(cards.len(), columns), &over)
             };
             sections.push(grid.into_any_element());
         }

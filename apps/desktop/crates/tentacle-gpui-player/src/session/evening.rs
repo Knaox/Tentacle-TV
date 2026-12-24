@@ -1,35 +1,32 @@
-//! LA SOIRÉE (« Lancer la soirée », Ma liste) : le titre qui suit celui-ci y prend la place de l'épisode suivant, celui
-//! qui le précède, celle du précédent. Un titre qui n'en est pas garde ses épisodes.
-
+//! LA SOIRÉE (« Lancer la soirée », Ma liste) : un titre qui en est a pour suivant et précédent ceux de la liste,
+//! à la place des épisodes voisins. La carte « À suivre », son décompte, les touches N et P, le bouton Suivant
+//! et le PiP n'en savent rien : ils lisent `next_episode`.
 use std::rc::Rc;
 
-use tentacle_client::PlaybackWatchItem;
-use tentacle_core::playback::watch::WatchEpisode;
+use tentacle_client::{PlaybackWatchEpisode, PlaybackWatchItem};
 use tentacle_gpui_kit::playback::evening::{self, EveningTitle};
 
-fn card(title: EveningTitle) -> WatchEpisode {
-    WatchEpisode {
+fn episode(title: EveningTitle) -> PlaybackWatchEpisode {
+    PlaybackWatchEpisode {
         item_id: title.item_id,
-        title: title
-            .series
-            .map_or_else(|| title.name.clone(), |series| format!("{series} — {}", title.name)),
+        title: match title.series {
+            Some(series) => format!("{series} · {}", title.name),
+            None => title.name,
+        },
         image_url: title.image,
         description: None,
     }
 }
 
-/// Le titre, ses voisins remplacés par ceux de la soirée.
-pub(super) fn placed(watch: Rc<PlaybackWatchItem>) -> Rc<PlaybackWatchItem> {
-    let (after, before) = (evening::after(&watch.item_id), evening::before(&watch.item_id));
-    if after.is_none() && before.is_none() {
+/// Un titre hors de la soirée : rien ne change.
+pub(super) fn follow(watch: Rc<PlaybackWatchItem>) -> Rc<PlaybackWatchItem> {
+    let id = &watch.item_id;
+    let (before, after) = (evening::before(id), evening::after(id));
+    if before.is_none() && after.is_none() {
         return watch;
     }
-    let mut watch = (*watch).clone();
-    if let Some(after) = after {
-        watch.next_episode = Some(card(after));
-    }
-    if let Some(before) = before {
-        watch.previous_episode = Some(card(before));
-    }
+    let mut watch = PlaybackWatchItem::clone(&watch);
+    watch.next_episode = after.map(episode);
+    watch.previous_episode = before.map(episode);
     Rc::new(watch)
 }

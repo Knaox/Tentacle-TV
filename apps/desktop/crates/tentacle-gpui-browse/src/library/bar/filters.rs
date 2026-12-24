@@ -39,9 +39,8 @@ impl BrowseBar {
         clear: Vec<LibraryBrowseGesture>,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<Div> {
-        let p = theme::palette();
         let active = value.is_some();
-        let ink = if active { p.accent } else { p.text_primary };
+        let ink = super::toolbar::chip_ink(active);
         let trigger = chip(name, active)
             .on_click(Self::toggle_menu(which, cx))
             .child(div().max_w(px(224.0)).truncate().child(value.unwrap_or(label)));
@@ -62,7 +61,7 @@ impl BrowseBar {
                 .items_center()
                 .justify_center()
                 .rounded(theme::RADIUS_PILL)
-                .hover(move |style| style.bg(gpui::Rgba { a: 0.2, ..p.accent }))
+                .hover(move |style| style.bg(gpui::Rgba { a: 0.18, ..ink }))
                 .on_click(cx.listener(move |bar, _: &ClickEvent, window, cx| {
                     cx.stop_propagation();
                     bar.open_menu = None;

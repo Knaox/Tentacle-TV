@@ -14,8 +14,8 @@ use std::ops::Range;
 use gpui::{App, Bounds, IntoElement, Pixels, Styled, Window, canvas, px};
 use tentacle_gpui_kit::page;
 
-/// La hauteur d'une rangée (`track_row` : `h(56)`, `flex_none`).
-pub const ROW_HEIGHT: f32 = 56.0;
+/// La hauteur d'une rangée (`track_row` : `h(52)`, `flex_none`).
+pub const ROW_HEIGHT: f32 = 52.0;
 /// En dessous, la liste se construit entière (un album, un mix : rien à gagner, et les sections de disque).
 pub const WINDOW_FROM: usize = 80;
 /// Les rangées gardées hors de l'écran, de chaque côté (un écran).
@@ -115,32 +115,32 @@ mod tests {
 
     #[test]
     fn before_any_measure_the_first_two_screens_only() {
-        // Écran de 900 : 1 800 points, 33 rangées (sur 1 534).
-        assert_eq!(rows_in_view(1534, None, 900.0), 0..33);
+        // Écran de 900 : 1 800 points, 35 rangées (sur 1 534).
+        assert_eq!(rows_in_view(1534, None, 900.0), 0..35);
         assert_eq!(rows_in_view(10, None, 900.0), 0..10);
     }
 
     #[test]
     fn the_list_below_the_header_mounts_what_reaches_the_screen() {
         // Rangées qui commencent 400 points sous le haut de l'écran : jusqu'à 1 400 points plus bas.
-        assert_eq!(rows_in_view(1534, Some(400.0), 900.0), 0..25);
+        assert_eq!(rows_in_view(1534, Some(400.0), 900.0), 0..27);
     }
 
     #[test]
     fn scrolled_far_down_keeps_one_screen_each_side() {
-        // Défilé de 50 000 points : rangées 876 à 925 (± un écran de 900).
+        // Défilé de 50 000 points : rangées 944 à 997 (± un écran de 900).
         let rows = rows_in_view(1534, Some(-50_000.0), 900.0);
-        assert_eq!(rows, 876..925);
+        assert_eq!(rows, 944..997);
         assert_eq!(rows_in_view(100, Some(-50_000.0), 900.0), 100..100);
     }
 
     #[test]
     fn the_list_travels_half_a_screen_before_it_is_built_again() {
-        // En tête de liste, construite de 0 à 25 (jusqu'à 1 800 points) : elle descend sans fin, monte de 450.
+        // En tête de liste, construite de 0 à 27 (jusqu'à 1 804 points) : elle descend sans fin, monte de 454.
         let top = 400.0;
-        assert_eq!(course(&(0..25), 1534, top, 900.0), -450.0..FAR);
+        assert_eq!(course(&(0..27), 1534, top, 900.0), -454.0..FAR);
         // Loin dedans : un demi-écran de chaque côté, à une rangée près.
-        let free = course(&(876..925), 1534, -50_000.0, 900.0);
+        let free = course(&(944..997), 1534, -50_000.0, 900.0);
         assert!((-520.0..=-440.0).contains(&free.start) && (440.0..=520.0).contains(&free.end));
         // Une liste entière n'est jamais retenue.
         assert_eq!(course(&(0..30), 30, 0.0, 900.0), -FAR..FAR);

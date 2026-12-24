@@ -209,7 +209,9 @@ pub(super) fn shell(
             )
         }
         // Sur la scène d'un film : la couleur de ce qui est derrière, sous la teinte (`paint::frost`).
-        (ButtonVariant::OnMedia, _) if frosted => base.child(frost::plate(theme::RADIUS_PILL, Grade::Image)),
+        (ButtonVariant::OnMedia, _) if frosted => {
+            base.child(frost::plate(frost::Plate::new(theme::RADIUS_PILL, Grade::Image)))
+        }
         (_, Some(color)) => base.bg(color),
         _ => base,
     };

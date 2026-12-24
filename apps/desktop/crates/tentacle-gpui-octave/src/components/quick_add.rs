@@ -32,7 +32,7 @@ pub fn quick_add(menu: &SharedString, track: &Track, cx: &App) -> Option<Statefu
         Some(playlist) => t!("music:playlist.quickAdd", name = playlist.name.clone()),
         None => t!("music:playlist.addTo"),
     };
-    let p = crate::theme::here().base;
+    let p = crate::theme::palette().base;
     let (track, menu) = (track.clone(), menu.clone());
     Some(
         div()

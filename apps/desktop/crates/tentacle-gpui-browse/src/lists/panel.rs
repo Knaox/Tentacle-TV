@@ -1,51 +1,45 @@
-//! Le PANNEAU d'outils de Ma liste et de Mes favoris (`CollectionToolbarPanel`) et ce qui
-//! l'entoure : le résumé de la bannière (`useSummaryLine`), les états vides (`WatchlistStates`).
+//! Ce qui entoure une liste : sa phrase, ses gestes, ce qu'elle pose dans la barre, ses états vides.
 //!
-//! Le panneau EST la barre de la bibliothèque (`library::bar::BrowseBar`, sans le statut de
-//! visionnage) : recherche, nombre, tri et sens, Favoris, Genres, Année, Note, Plateformes, filtres
-//! posés ; Ma liste y pose ses étapes et son type (étage du bas) et grille ou liste (étage du haut).
+//! La barre EST celle de la bibliothèque (`library::bar::BrowseBar`) : une liste y met en tête ses étapes ou
+//! son bilan, et ses tris dans le tiroir.
 use std::rc::Rc;
 
 use gpui::{Context, Div, Entity, IntoElement, WeakEntity, Window, div, prelude::*, px};
 use tentacle_client::{CommunityAnswer, CommunityIntent, LibraryFacet, UserList, UserListPage};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
-use tentacle_gpui_kit::{Icon, components, engine, i18n, theme};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, Chip};
+use tentacle_gpui_kit::{Icon, components, engine, i18n, t, theme};
 
 use super::ListPage;
 use super::controls::{OnPick, kind_segments, segmented, stage_segments, view_segments};
 use super::groups::group_picker;
+use super::tiles::favorites_tiles;
 use crate::library::bar::{BrowseBar, Slot};
+use crate::library::length;
 
-/// « 29 titres · 8 en cours · 5 terminés » (Ma liste) ; « 12 titres · 31 h de films » (Mes
-/// favoris, les heures entières des films). Les étapes vides se taisent.
-pub(super) fn summary_facts(list: UserList, found: &UserListPage) -> Vec<String> {
+/// La phrase sous le nom : « 7 titres, 7 h 26. La longueur de chaque ruban, c'est la durée du film. » (Ma
+/// liste) ; « 12 titres, 31 h de films. Ceux qu'on montre aux amis. » (Mes favoris). Les étapes vides se taisent.
+pub(super) fn summary(list: UserList, found: &UserListPage, list_view: bool) -> String {
     let summary = &found.summary;
     let total = summary.total.to_string();
-    match list {
-        UserList::Favorites => {
-            let hours = (found.movie_minutes / 60.0).floor() as i64;
-            [
-                Some(i18n::tr_with("common:itemCount", &[("count", total)])),
-                (hours > 0).then(|| i18n::tr_with("favorites:summaryMovieHours", &[("count", hours.to_string())])),
-            ]
-            .into_iter()
-            .flatten()
-            .collect()
-        }
-        UserList::Watchlist => [
+    let count = |key: &str, count: usize| (count > 0).then(|| i18n::tr_with(key, &[("count", count.to_string())]));
+    let time = length((found.movie_minutes * 600_000_000.0) as i64);
+    let facts = match list {
+        UserList::Favorites => vec![
+            Some(i18n::tr_with("common:itemCount", &[("count", total)])),
+            time.map(|time| t!("mue:library.ofFilms", time = time)),
+        ],
+        UserList::Watchlist => vec![
             Some(i18n::tr_with("watchlist:statTotal", &[("count", total)])),
-            (summary.in_progress > 0).then(|| {
-                i18n::tr_with(
-                    "watchlist:statInProgress",
-                    &[("count", summary.in_progress.to_string())],
-                )
-            }),
-            (summary.watched > 0)
-                .then(|| i18n::tr_with("watchlist:statWatched", &[("count", summary.watched.to_string())])),
-        ]
-        .into_iter()
-        .flatten()
-        .collect(),
+            time,
+            count("watchlist:statInProgress", summary.in_progress),
+            count("watchlist:statWatched", summary.watched),
+        ],
+    };
+    let facts = facts.into_iter().flatten().collect::<Vec<_>>().join(", ");
+    match list {
+        UserList::Favorites => format!("{facts}. {}", t!("mue:library.favoritesLead")),
+        UserList::Watchlist if list_view => format!("{facts}. {}", t!("mue:library.ribbonLead")),
+        UserList::Watchlist => format!("{facts}."),
     }
 }
 
@@ -57,24 +51,34 @@ fn pick(page: &WeakEntity<ListPage>, apply: fn(&mut ListPage, &'static str, &mut
     })
 }
 
-/// Les emplacements que Ma liste remplit dans la barre de la bibliothèque, posés UNE fois : la
-/// barre les redessine avec elle, d'après la page lue à ce moment-là. Étage du bas : les étapes
-/// et le type (Ma liste), « Regrouper » (Mes favoris) ; étage du haut : grille ou liste.
+/// Les emplacements que la liste remplit dans la barre, posés UNE fois : la barre les redessine avec elle,
+/// d'après la page lue à ce moment-là. En tête : les étapes (Ma liste), le bilan (Mes favoris) ; dans le
+/// tiroir : le type, le regroupement ; à droite : sélectionner, grille ou liste.
 pub(super) fn install_slots(bar: &Entity<BrowseBar>, list: UserList, cx: &mut Context<ListPage>) {
     let page = cx.entity().downgrade();
-    let (for_segment, for_actions) = (page.clone(), page);
+    let (for_segment, for_drawer, for_actions) = (page.clone(), page.clone(), page);
     let segment: Slot = Rc::new(move |_, cx| {
         let Some(page) = for_segment.upgrade() else {
             return div().into_any_element();
         };
-        let (stage, kind, stages) = {
-            let page = page.read(cx);
-            let stages = page.found.get().map(|found| found.stages).unwrap_or_default();
-            (page.query.stage, page.query.kind, stages)
+        let weak = page.downgrade();
+        let page = page.read(cx);
+        if list == UserList::Favorites {
+            let tiles = page.found.get().map(|found| found.tiles).unwrap_or_default();
+            return favorites_tiles(&weak, &tiles, cx).into_any_element();
+        }
+        let stages = page.found.get().map(|found| found.stages).unwrap_or_default();
+        let stage = page.query.stage;
+        let on_stage = pick(&weak, |page, key, cx| page.set_query(|query| query.stage = key, cx));
+        segmented("watchlist.stage", stage_segments(stage, &stages), stage, on_stage).into_any_element()
+    });
+    let drawer: Slot = Rc::new(move |_, cx| {
+        let Some(page) = for_drawer.upgrade() else {
+            return div().into_any_element();
         };
         let weak = page.downgrade();
+        let query = page.read(cx).query.clone();
         if list == UserList::Favorites {
-            let mode = page.read(cx).query.group;
             let on_group = pick(&weak, |page, key, cx| {
                 let mode = super::query::GROUP_MODES
                     .iter()
@@ -82,24 +86,12 @@ pub(super) fn install_slots(bar: &Entity<BrowseBar>, list: UserList, cx: &mut Co
                     .map_or(tentacle_client::FavoritesGroupMode::None, |(mode, _, _)| *mode);
                 page.set_group(mode, cx);
             });
-            return group_picker(mode, on_group).into_any_element();
+            return group_picker(query.group, on_group).into_any_element();
         }
-        let on_stage = pick(&weak, |page, key, cx| page.set_query(|query| query.stage = key, cx));
         let on_kind = pick(&weak, |page, key, cx| page.set_query(|query| query.kind = key, cx));
-        div()
-            .flex()
-            .items_center()
-            .gap(px(8.0))
-            .child(segmented(
-                "watchlist.stage",
-                stage_segments(stage, &stages),
-                stage,
-                on_stage,
-            ))
-            .child(segmented("watchlist.kind", kind_segments(), kind, on_kind))
-            .into_any_element()
+        segmented("watchlist.kind", kind_segments(), query.kind, on_kind).into_any_element()
     });
-    // Partager, sélectionner, grille ou liste — absents sous les cases (la capsule les remplace).
+    // Sélectionner, grille ou liste — absents sous les cases (la capsule les remplace).
     let actions: Slot = Rc::new(move |_, cx| {
         let Some(page) = for_actions.upgrade() else {
             return div().into_any_element();
@@ -112,30 +104,17 @@ pub(super) fn install_slots(bar: &Entity<BrowseBar>, list: UserList, cx: &mut Co
             return div().into_any_element();
         }
         let weak = page.downgrade();
-        let select = Button::new("list.select", i18n::tr("common:select"))
+        let select = Chip::new("list.select", t!("mue:library.select"))
             .icon(Icon::CheckSquare)
-            .size(ButtonSize::Small)
             .on_click(move |_, _, cx| {
                 weak.update(cx, |page, cx| page.enter_selection(cx)).ok();
             });
-        // `ShareMyListButton` : la pilule du socle, derrière le droit « Partage public ».
-        let share = page.read(cx).share_allowed.then(|| {
-            let label = match list {
-                UserList::Watchlist => i18n::tr("common:shareMyList"),
-                UserList::Favorites => i18n::tr("common:shareMyFavorites"),
-            };
-            Button::new("list.share", label)
-                .icon(Icon::Link)
-                .size(ButtonSize::Small)
-                .on_click(move |_, _, cx| crate::share::link::open(list == UserList::Favorites, cx))
-        });
         let on_view = pick(&page.downgrade(), |page, key, cx| page.set_list_view(key == "list", cx));
         let selected = if list_view { "list" } else { "grid" };
         div()
             .flex()
             .items_center()
             .gap(px(8.0))
-            .children(share)
             .child(select)
             .when(list == UserList::Watchlist, |row| {
                 row.child(segmented("watchlist.view", view_segments(list_view), selected, on_view))
@@ -144,11 +123,12 @@ pub(super) fn install_slots(bar: &Entity<BrowseBar>, list: UserList, cx: &mut Co
     });
     bar.update(cx, |bar, cx| {
         bar.set_segment(Some(segment), cx);
+        bar.set_drawer(Some(drawer), cx);
         bar.set_actions(Some(actions), cx);
     });
 }
 
-/// Le droit « Partage public » (`usePublicSharingAllowed`, la règle du moteur) : connu, la barre
+/// Le droit « Partage public » (`usePublicSharingAllowed`, la règle du moteur) : connu, la page
 /// se redessine avec « Partager ».
 pub(super) fn ask_share_access(cx: &mut Context<ListPage>) {
     let client = engine::client(cx);
@@ -159,13 +139,31 @@ pub(super) fn ask_share_access(cx: &mut Context<ListPage>) {
         );
         let _ = page.update(cx, |page, cx| {
             page.share_allowed = allowed;
-            page.bar.update(cx, |_, cx| cx.notify());
+            cx.notify();
         });
     })
     .detach();
 }
 
 impl ListPage {
+    /// Les gestes de la page, à droite de son nom : « Partager » (derrière le droit « Partage public »), et pour
+    /// Ma liste « Lancer la soirée ».
+    pub(super) fn head_gestures(&self, some: bool, cx: &mut Context<Self>) -> Div {
+        let likes = self.list == UserList::Favorites;
+        let share = (some && self.share_allowed).then(|| {
+            Button::new("list.share", t!("mue:library.share"))
+                .icon(Icon::ShareNetwork)
+                .on_click(move |_, _, cx| crate::share::link::open(likes, cx))
+        });
+        let evening = (some && !likes).then(|| {
+            Button::new("list.evening", t!("mue:library.evening"))
+                .variant(ButtonVariant::Play)
+                .icon(Icon::PlayFill)
+                .on_click(cx.listener(|page, _, _, cx| page.start_evening(cx)))
+        });
+        div().flex().flex_none().gap(px(10.0)).children(share).children(evening)
+    }
+
     /// Ce que la barre montre de la liste : l'invite, les genres des titres, le nombre retenu.
     pub(super) fn feed_bar(&self, found: &UserListPage, window: &mut Window, cx: &mut Context<Self>) {
         let name = match self.list {
@@ -186,7 +184,7 @@ impl ListPage {
             bar.set_invite(invite, window, cx);
             bar.set_genres(genres, cx);
             bar.set_platforms(platforms, cx);
-            bar.set_total(Some(total), cx);
+            bar.set_total(total, cx);
         });
     }
 

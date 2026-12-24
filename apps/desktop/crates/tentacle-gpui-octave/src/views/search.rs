@@ -3,9 +3,7 @@
 //! La recherche vit dans l'adresse (`?q=`, la puce `?f=`) : Entrée en ouvre une NOUVELLE (une page de plus)
 //! et la garde en tête des recherches récentes (`search_home`).
 
-use gpui::{
-    AnyElement, Context, Entity, Focusable, IntoElement, Render, Subscription, Window, canvas, div, prelude::*, px,
-};
+use gpui::{AnyElement, Context, Entity, Focusable, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use gpui_base::input::{InputEvent, InputState};
 use tentacle_gpui_kit::engine::{Loadable, Refused, Resource};
 use tentacle_gpui_kit::route::{self, Route};
@@ -14,6 +12,7 @@ use tentacle_gpui_kit::{components, t, theme};
 use super::home_parts::shelf;
 use crate::components::cards::{CardItem, card_grid, columns_for};
 use crate::components::hover::HoverTrack;
+use crate::components::scene::{content_width, plain};
 use crate::data::models::{Album, Artist};
 use crate::data::music::{self, Found};
 
@@ -140,7 +139,7 @@ impl Render for SearchView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
         let me: Entity<Self> = cx.entity();
-        let measure = me.downgrade();
+        self.width = content_width(window, cx);
         let field = super::search_field::field(&self.input, window, cx);
         let focused = self.input.read(cx).focus_handle(cx).is_focused(window);
         let suggestions = super::search_suggest::list(&self.suggest, focused, cx);
@@ -156,9 +155,8 @@ impl Render for SearchView {
                     if self.home.get().is_some() {
                         sections.push(
                             div()
-                                .px_2()
-                                .py_10()
-                                .child(crate::components::display(t!("music:search.emptyTitle"), 24.0))
+                                .py_4()
+                                .child(crate::components::heading(t!("music:search.emptyTitle")))
                                 .child(
                                     div()
                                         .mt_2()
@@ -218,69 +216,37 @@ impl Render for SearchView {
                 }
             },
         }
-        div()
-            .relative()
-            .flex()
-            .flex_col()
-            .gap_8()
-            .px_6()
-            .pb_10()
-            .pt_6()
-            .child(
-                canvas(
-                    move |bounds, _, cx| {
-                        let width = f32::from(bounds.size.width);
-                        let _ = measure.update(cx, |view, cx| {
-                            if (view.width - width).abs() > 0.5 {
-                                view.width = width;
-                                cx.notify();
-                            }
-                        });
-                    },
-                    |_, _, _, _| {},
-                )
-                .absolute()
-                .left(px(24.0))
-                .right(px(24.0))
-                .h(px(1.0)),
-            )
+        plain()
             .child(
                 div()
-                    .pb_2()
-                    .pt_1()
-                    .child(
-                        div()
-                            .relative()
-                            .max_w(px(672.0))
-                            // Les flèches parcourent les suggestions, Échap les ferme (`OctaveSearchBox`).
-                            // Tab prend la suggestion : il arrive en action `FocusNext` (GPUI joue les liaisons avant tout `key_down`).
-                            .key_context(tentacle_gpui_kit::completion::CONTEXT)
-                            .on_action(cx.listener(Self::accept_suggestion))
-                            .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, _, cx| {
-                                let count = view.suggest.items.len();
-                                let step = match event.keystroke.key.as_str() {
-                                    "down" => 1,
-                                    "up" => -1,
-                                    "escape" if view.suggest.open && count > 0 => {
-                                        view.suggest.open = false;
-                                        view.suggest.active = -1;
-                                        cx.stop_propagation();
-                                        cx.notify();
-                                        return;
-                                    }
-                                    _ => return,
-                                };
-                                view.suggest.open = true;
-                                view.suggest.active =
-                                    super::search_suggest::move_active(view.suggest.active, count, step);
+                    .relative()
+                    .w_full()
+                    // Les flèches parcourent les suggestions, Échap les ferme (`OctaveSearchBox`).
+                    // Tab prend la suggestion : il arrive en action `FocusNext` (GPUI joue les liaisons avant tout `key_down`).
+                    .key_context(tentacle_gpui_kit::completion::CONTEXT)
+                    .on_action(cx.listener(Self::accept_suggestion))
+                    .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, _, cx| {
+                        let count = view.suggest.items.len();
+                        let step = match event.keystroke.key.as_str() {
+                            "down" => 1,
+                            "up" => -1,
+                            "escape" if view.suggest.open && count > 0 => {
+                                view.suggest.open = false;
+                                view.suggest.active = -1;
                                 cx.stop_propagation();
                                 cx.notify();
-                            }))
-                            .child(field)
-                            .children(suggestions),
-                    )
-                    .child(div().mt_2().h(px(2.0))),
+                                return;
+                            }
+                            _ => return,
+                        };
+                        view.suggest.open = true;
+                        view.suggest.active = super::search_suggest::move_active(view.suggest.active, count, step);
+                        cx.stop_propagation();
+                        cx.notify();
+                    }))
+                    .child(field)
+                    .children(suggestions),
             )
-            .children(sections)
+            .child(div().mt(px(30.0)).flex().flex_col().gap(px(46.0)).children(sections))
     }
 }
