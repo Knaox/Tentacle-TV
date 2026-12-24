@@ -40,6 +40,8 @@ fn lines(facts: Vec<String>) -> Div {
 pub fn library_heading(name: String, facts: Vec<String>, action: Option<AnyElement>, window: &Window) -> Div {
     // Les nombres restent à côté du nom ; un nom interminable rapetisse, puis passe à la ligne.
     let room = content_width(window) * 0.62;
+    // Sur une ligne, le titre a la largeur de ses lettres ; sur deux, toute la sienne.
+    let rows = if name.chars().count() > 18 { 2 } else { 1 };
     let words = div()
         .min_w_0()
         .flex_1()
@@ -50,7 +52,7 @@ pub fn library_heading(name: String, facts: Vec<String>, action: Option<AnyEleme
             title(name, TitleSize::D0)
                 .points(px(points(window)))
                 .max_width(px(room))
-                .lines(2)
+                .lines(rows)
                 .color(theme::palette().text_primary),
         )
         .child(lines(facts));

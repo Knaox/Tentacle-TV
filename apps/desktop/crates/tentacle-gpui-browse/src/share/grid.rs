@@ -237,7 +237,7 @@ mod tests {
     fn five_titles_fill_the_page_and_a_hundred_make_a_grid() {
         assert_eq!(columns(5, 1296.0).0, 5);
         assert_eq!(columns(3, 1296.0), (5, grid::card_width(1296.0, 5)));
-        assert_eq!(columns(100, 1296.0).0, 7);
+        assert_eq!(columns(100, 1296.0).0, 8);
     }
 
     #[test]

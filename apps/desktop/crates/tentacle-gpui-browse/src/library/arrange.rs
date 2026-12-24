@@ -69,6 +69,8 @@ fn compare(a: Option<&Tone>, b: Option<&Tone>, reversed: bool) -> Ordering {
     })
 }
 
+const SIDES: [&str; 4] = ["maxHeight", "fillHeight", "maxWidth", "fillWidth"];
+
 /// L'adresse d'une petite image de la même affiche : elle suffit à sa couleur. PUR.
 fn small(url: &str) -> String {
     let Some((path, query)) = url.split_once('?') else {
@@ -77,12 +79,7 @@ fn small(url: &str) -> String {
     let parts: Vec<String> = query
         .split('&')
         .map(|part| match part.split_once('=') {
-            Some((name, _)) if name.eq_ignore_ascii_case("maxHeight") || name.eq_ignore_ascii_case("fillHeight") => {
-                format!("{name}=96")
-            }
-            Some((name, _)) if name.eq_ignore_ascii_case("maxWidth") || name.eq_ignore_ascii_case("fillWidth") => {
-                format!("{name}=96")
-            }
+            Some((name, _)) if SIDES.iter().any(|side| name.eq_ignore_ascii_case(side)) => format!("{name}=96"),
             _ => part.to_owned(),
         })
         .collect();
@@ -116,7 +113,12 @@ impl LibraryPage {
         let bands: Vec<(Tone, Entity<TitleCard>)> = (toned.iter())
             .filter_map(|(tone, card)| Some(((*tone)?, card.clone())))
             .collect();
-        let total = if self.shelf.read {
+        // Tout est lu, ou il ne manque que des titres sans affiche : le spectre est plein.
+        let missing = |(tone, card): &(Option<Tone>, Entity<TitleCard>)| {
+            tone.is_none() && card.read(cx).model().poster_url.is_some()
+        };
+        let whole = self.next.is_none() && !toned.iter().any(missing);
+        let total = if whole || self.shelf.read {
             bands.len()
         } else {
             usize::try_from(self.total).unwrap_or(0).max(toned.len())
