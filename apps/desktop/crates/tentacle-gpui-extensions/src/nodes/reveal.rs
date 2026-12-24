@@ -2,7 +2,9 @@
 //! pied à mesure que l'élément arrive, un trait vif à la frontière. Générique : une part de 0 à 1, une image.
 use std::time::{Duration, Instant};
 
-use gpui::{Animation, AnimationExt, AnyElement, Context, Div, div, prelude::*, px, size};
+use gpui::{
+    Animation, AnimationExt, AnyElement, Context, Div, div, linear_color_stop, linear_gradient, prelude::*, px, size,
+};
 use tentacle_client::ViewImage;
 use tentacle_gpui_kit::cards::clip::CardClip;
 use tentacle_gpui_kit::{device, theme};
@@ -14,6 +16,7 @@ use crate::{look, media};
 const DIM: f32 = 0.5;
 /// Le trait de la frontière.
 const LINE: f32 = 3.0;
+const SHADE: f32 = 96.0;
 /// Le temps d'une montée, et le pas (en parts de l'affiche) en dessous duquel la couleur se pose sans monter.
 const CLIMB: Duration = Duration::from_millis(900);
 const STEP: f32 = 0.012;
@@ -24,6 +27,13 @@ const GRAY: f32 = 0.01;
 /// testé.
 fn lit_height(height: f32, share: f32) -> f32 {
     (height * share.clamp(0.0, 1.0) * 2.0).round() / 2.0
+}
+
+/// L'ombre du haut d'une affiche, sous son pourcentage : il se lit aussi sur une affiche claire presque arrivée.
+pub(super) fn figure_shade(clip: CardClip) -> Div {
+    let stop = |alpha: f32, at: f32| linear_color_stop(theme::scrim_media(alpha), at);
+    clip.top(px(SHADE))
+        .bg(linear_gradient(180.0, stop(0.66, 0.0), stop(0.0, 1.0)))
 }
 
 impl Pane {

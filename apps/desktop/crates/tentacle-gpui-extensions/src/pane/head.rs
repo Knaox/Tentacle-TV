@@ -77,13 +77,21 @@ impl Pane {
         };
         let room = self.content_width(doc, window) * if doc.width.is_some() { 1.0 } else { 0.62 };
         let busy = self.is_busy() || self.stale;
+        // La scène montre déjà le nom de la page en géant : il ne se redit pas au-dessus.
+        let told = on_scene && matches!(doc.body.first(), Some(ViewNode::Header { title, .. }) if *title == doc.title);
         let name = div().flex().items_center().gap(px(14.0)).child(
             title(doc.title.clone(), size)
                 .max_width(if in_sheet { px(720.0) } else { room })
                 .lines(2)
                 .color(p.text_primary),
         );
-        let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(14.0)).child(name);
+        let mut words = div()
+            .min_w_0()
+            .flex_1()
+            .flex()
+            .flex_col()
+            .gap(px(14.0))
+            .children((!told).then_some(name));
         if let Some(subtitle) = doc.subtitle.as_ref().filter(|_| !on_scene) {
             words = words.child(
                 div()
