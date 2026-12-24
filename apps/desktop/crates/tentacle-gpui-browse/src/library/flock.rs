@@ -80,13 +80,18 @@ enum Step {
 
 /// Le plan d'une volée : le rang dans l'ordre neuf (ou dans l'ancien, pour celles qui partent), et ce qu'elle fait.
 /// `built` : les rangs que la grille construira. PUR.
-fn plan(before: &[EntityId], after: &[EntityId], laid: &Laid, built: &Range<usize>) -> Vec<(usize, Step)> {
+fn plan(
+    (before, old): (&[EntityId], &Laid),
+    after: &[EntityId],
+    laid: &Laid,
+    built: &Range<usize>,
+) -> Vec<(usize, Step)> {
     let was: HashMap<EntityId, usize> = before.iter().copied().zip(0..).collect();
     let mut steps = Vec::new();
     for at in built.clone() {
         let Some(id) = after.get(at) else { break };
         let to = laid.place(at);
-        match was.get(id).map(|at| laid.place(*at)) {
+        match was.get(id).map(|at| old.place(*at)) {
             Some(from) if from == to => {}
             Some(from) if laid.seen(from.1) || laid.seen(to.1) => {
                 // Une affiche posée hors de l'écran s'en va par son bord ; une qui en vient y entre.
@@ -98,7 +103,7 @@ fn plan(before: &[EntityId], after: &[EntityId], laid: &Laid, built: &Range<usiz
     }
     let now: HashMap<EntityId, usize> = after.iter().copied().zip(0..).collect();
     for (at, id) in before.iter().enumerate() {
-        let from = laid.place(at);
+        let from = old.place(at);
         if !laid.seen(from.1) {
             continue;
         }
@@ -126,7 +131,7 @@ pub struct Flock {
     order: Vec<EntityId>,
     /// L'ordre d'avant, pour retrouver celles qui partent.
     cards: Vec<Entity<TitleCard>>,
-    laid: Option<(usize, f32)>,
+    laid: Option<Laid>,
     leaving: Vec<Ghost>,
     /// Elles sont effacées : elles ne se dessinent plus.
     gone: Rc<Cell<bool>>,
@@ -188,16 +193,15 @@ impl Flock {
 
     fn settle(&mut self, cards: &[Entity<TitleCard>], laid: &Laid, window: &mut Window, cx: &mut App) {
         let order: Vec<EntityId> = cards.iter().map(Entity::entity_id).collect();
-        let placed = (laid.columns, laid.card);
-        // La première fois, ou la fenêtre change de taille : rien ne vole.
-        let same_place = self.laid.replace(placed) == Some(placed) || self.waited;
-        if order == self.order {
+        let was = self.laid.replace(*laid).unwrap_or(*laid);
+        // La fenêtre s'étire : les affiches la suivent sans voler ; une colonne de plus ou de moins, elles se rangent.
+        if order == self.order && was.columns == laid.columns {
             return;
         }
         let before = std::mem::replace(&mut self.order, order);
         let old = std::mem::replace(&mut self.cards, cards.to_vec());
         let waited = std::mem::take(&mut self.waited);
-        if !same_place || (before.is_empty() && !waited) {
+        if before.is_empty() && !waited {
             return;
         }
         let built = laid.built(cards.len());
@@ -208,7 +212,7 @@ impl Flock {
             .drain(..)
             .map(|ghost| (ghost.card.entity_id(), ghost.at))
             .collect();
-        for (at, step) in plan(&before, &self.order, laid, &built) {
+        for (at, step) in plan((&before, &was), &self.order, laid, &built) {
             match step {
                 Step::Flies(dx, dy) => {
                     let key = self.key(self.order[at]);

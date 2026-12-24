@@ -24,6 +24,7 @@ use super::boxed::{ImageBox, Placeholder};
 use super::fit::cache_uri;
 use super::paint_layer::Layer;
 use super::pipeline::ImageStatus;
+use super::resized::{Kept, resized};
 use crate::theme;
 
 pub(super) struct NearState {
@@ -32,6 +33,8 @@ pub(super) struct NearState {
     pub(super) texels: Option<(f32, f32)>,
     /// Taille mesurée de la boîte (à défaut de `display_size`).
     size: Option<Size<Pixels>>,
+    /// Sa dernière image prête (`resized.rs`).
+    pub(super) kept: Option<Kept>,
 }
 
 impl RenderOnce for ImageBox {
@@ -44,6 +47,7 @@ impl RenderOnce for ImageBox {
             near: eager,
             size: None,
             texels: None,
+            kept: None,
         });
         // La taille de décodage : celle donnée, sinon celle mesurée à l'image
         // d'avant (l'image attend alors une image de plus).
@@ -66,6 +70,14 @@ impl RenderOnce for ImageBox {
             }
             (_, uri) => uri,
         };
+        // Sa boîte change de taille : la même image, à l'ancienne, tient la place de la neuve.
+        let (uri, settled) = match (&self.pin, &self.url, uri) {
+            (None, Some(url), Some(uri)) if state.read(cx).near => {
+                let (uri, settled) = resized(&state, url, uri, window, cx);
+                (Some(uri), settled)
+            }
+            (_, _, uri) => (uri, false),
+        };
         let status = match (&self.url, &uri) {
             (None, _) => ImageStatus::Failed,
             (Some(_), None) => ImageStatus::Unknown,
@@ -78,6 +90,7 @@ impl RenderOnce for ImageBox {
 
         let opacity = match status {
             ImageStatus::Ready { fade: false, .. } => 1.0,
+            ImageStatus::Ready { .. } if settled => 1.0,
             ImageStatus::Ready { since, fade: true } => {
                 let t = since.elapsed().as_secs_f32() / theme::DURATION_CARD.as_secs_f32();
                 if t < 1.0 {
