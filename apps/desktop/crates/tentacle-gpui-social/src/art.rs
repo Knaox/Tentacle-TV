@@ -9,7 +9,7 @@ use tentacle_client::{
 /// La hauteur d'une vignette de liste — et de toute affiche lue seulement pour sa couleur.
 pub(crate) const THUMB: f64 = 120.0;
 
-/// L'image `kind` (`Primary`, `Backdrop`) d'un titre, à cette hauteur ; `None` : identifiant refusé.
+/// L'image `kind` (`Primary`, `Backdrop`, `Logo`) d'un titre, à cette hauteur ; `None` : identifiant refusé.
 pub(crate) async fn address(client: &Client, item_id: &str, kind: &str, height: f64) -> Option<String> {
     let intent = PlaybackIntent::Address(Box::new(PlaybackAddressIntent::MediaImageUrl {
         item_id: item_id.to_owned(),
