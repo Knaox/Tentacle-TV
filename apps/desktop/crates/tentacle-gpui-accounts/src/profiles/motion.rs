@@ -11,7 +11,7 @@ use super::strips::{self, Focus};
 
 const SLIDE: Duration = Duration::from_millis(600);
 /// Le profil choisi prend toute la fenêtre : plus vif, le rideau d'arrivée le suit.
-const OPEN: Duration = Duration::from_millis(380);
+const OPEN: Duration = Duration::from_millis(320);
 
 #[derive(Default)]
 pub(super) struct Glide {
