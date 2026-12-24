@@ -70,12 +70,15 @@ fn key(name: &'static str) -> QueryKey {
 }
 
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
+/// Les affiches de la bibliothèque sont tirées au hasard : relues à chaque visite, l'aperçu changeait de film sous les
+/// yeux, cinq demandes et une image de plus à chaque fois.
+const SAME_POSTERS: std::time::Duration = std::time::Duration::from_secs(1800);
 
 /// Les documents de la première rubrique (« Lecture »), demandés d'avance ; lus il y a peu, rien ne part.
 pub(super) fn prepare(cx: &mut App) {
     prepare_rows(cx);
     engine::prefetch(cx, key("libraries"), FRESH, super::track_names::read_libraries);
-    engine::prefetch(cx, key("showcase"), FRESH, super::showcase::read_showcase);
+    engine::prefetch(cx, key("showcase"), SAME_POSTERS, super::showcase::read_showcase);
 }
 
 /// Les deux sans lesquels « Lecture » n'a pas de lignes à montrer.
@@ -100,7 +103,11 @@ fn document<T: Clone + 'static, Fut>(
 where
     Fut: Future<Output = Result<T, Refused>> + 'static,
 {
-    let read = || Resource::remembered(cx, key(name), field, ask);
+    beside(section, name, || Resource::remembered(cx, key(name), field, ask))
+}
+
+/// Une demande que la rubrique ne montre pas ne compte pas dans son arrivée.
+fn beside<R>(section: Option<&str>, name: &str, read: impl FnOnce() -> R) -> R {
     if section.is_some_and(|section| shown_in(name).contains(&section)) {
         read()
     } else {
@@ -191,13 +198,15 @@ impl Docs {
                 |page| &mut page.docs.libraries,
                 super::track_names::read_libraries,
             ),
-            showcase: document(
-                cx,
-                section,
-                "showcase",
-                |page| &mut page.docs.showcase,
-                super::showcase::read_showcase,
-            ),
+            showcase: beside(section, "showcase", || {
+                Resource::cached(
+                    cx,
+                    key("showcase"),
+                    SAME_POSTERS,
+                    |page| &mut page.docs.showcase,
+                    super::showcase::read_showcase,
+                )
+            }),
             next_preview: cx.new(|_| super::up_next_preview::NextPreview::new()),
         }
     }
