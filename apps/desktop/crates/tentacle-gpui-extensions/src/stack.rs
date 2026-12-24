@@ -13,7 +13,7 @@ use tentacle_gpui_kit::carry::carry_whole;
 use tentacle_gpui_kit::components::{self, modal};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::paint::frost::Grade;
-use tentacle_gpui_kit::{bench, page, route, theme};
+use tentacle_gpui_kit::{bench, motion, page, route, theme};
 
 use crate::ask::ViewAddress;
 use crate::pane::{Pane, PaneKind};
@@ -22,6 +22,8 @@ use crate::pane::{Pane, PaneKind};
 const MAX_STACKED: usize = 3;
 /// La barre d'onglets accrochée : à la hauteur du bouton de retour.
 pub(crate) const PINNED_TOP: f32 = 14.0;
+/// Elle vient en fondu.
+const PINNED_IN: std::time::Duration = std::time::Duration::from_millis(140);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StackKind {
@@ -226,7 +228,7 @@ impl Render for ViewStack {
                     .relative()
                     .child(scroll)
                     .children(pinned.map(|bar| {
-                        div()
+                        let place = div()
                             .absolute()
                             .top(px(PINNED_TOP))
                             .left(page::bleed())
@@ -241,7 +243,8 @@ impl Render for ViewStack {
                                     .plate(px(24.0), Grade::Deep)
                                     .shadow(theme::shadow_dropdown())
                                     .child(bar),
-                            )
+                            );
+                        motion::fade_in("ext-pinned-tabs-in", place, PINNED_IN)
                     }))
                     .children(crate::trace::frame_end(frame))
                     .into_any_element()

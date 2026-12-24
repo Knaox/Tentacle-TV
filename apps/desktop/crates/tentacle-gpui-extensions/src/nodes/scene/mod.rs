@@ -14,11 +14,13 @@ pub(super) use banner::foot_veil;
 pub use decor::Decor;
 pub(super) use words::facts_line;
 
+use std::time::Duration;
+
 use gpui::{AnyElement, Context, Div, Window, div, linear_color_stop, linear_gradient, prelude::*, px, size};
 use tentacle_client::{ViewAction, ViewBadge, ViewDocument, ViewImage, ViewLogo, ViewNode, ViewSlide};
 use tentacle_gpui_kit::paint::scene_veil;
 use tentacle_gpui_kit::theme::{self, Scope};
-use tentacle_gpui_kit::{bench, page};
+use tentacle_gpui_kit::{bench, motion, page};
 
 use crate::media;
 use crate::pane::Pane;
@@ -91,6 +93,8 @@ impl<'a> Shown<'a> {
 
 /// La hauteur que la tête prend sur la scène.
 const HEAD: f32 = 168.0;
+/// Le fondu des mots d'une autre diapositive.
+const WORDS: Duration = Duration::from_millis(420);
 /// L'ombre qui la porte.
 const SHADE: f32 = 300.0;
 /// Le titre d'une scène, en parts de celui d'une fiche : la page porte déjà son nom.
@@ -171,6 +175,14 @@ impl Pane {
                     head = head.child(self.lead_tabs(doc, lead, window, cx));
                 }
                 let words = self.scene_words(&shown, &key, &at, points, px(content.min(900.0)), cx);
+                // Une autre diapositive : ses mots viennent en fondu, comme son image (la première suit sa page).
+                let words = match self.ui.slide.get(&key) {
+                    Some(index) => {
+                        let id = crate::look::id(&key, &format!("words-{index}"));
+                        motion::fade_in(id, words, WORDS).into_any_element()
+                    }
+                    None => words.into_any_element(),
+                };
                 let foot = framed(gutters).absolute().left_0().bottom(px(at.foot)).child(
                     div()
                         .relative()

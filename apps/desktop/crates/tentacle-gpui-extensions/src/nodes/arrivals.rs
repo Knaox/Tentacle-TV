@@ -118,6 +118,9 @@ impl Pane {
                 ),
             ),
         };
+        if value.is_some() && item.image.is_some() {
+            frame = frame.child(super::reveal::figure_shade(clip));
+        }
         // En haut à gauche : le pourcentage de ce qui avance, sinon l'état en pastille.
         let mark: AnyElement = match value {
             Some(value) => title(parts::percent(value), TitleSize::D2)

@@ -58,6 +58,7 @@ use crate::pane::Pane;
 pub(crate) use filters::section_scope;
 pub(crate) use header::sheet_radius;
 pub(crate) use hero_toggles::is_mark;
+pub use reveal::Rise;
 pub use scene::Decor;
 
 impl Pane {
