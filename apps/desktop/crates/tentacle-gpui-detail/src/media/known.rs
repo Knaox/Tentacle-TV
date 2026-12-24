@@ -92,6 +92,12 @@ impl KnownTitle {
 }
 
 impl MediaPage {
+    /// Le logo de ce titre, si la carte l'avait.
+    pub(super) fn card_logo(&self) -> Option<&str> {
+        let card = self.handed.as_ref().filter(|card| card.item.id == self.item_id)?;
+        (card.logo_url.as_deref()).filter(|url| title::is_of(url, &self.item_id))
+    }
+
     /// La fiche qui n'a pas encore répondu : le titre de la carte, dans ses couleurs.
     pub(super) fn waiting(&mut self, geometry: &Geometry, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let card = self.handed.as_ref().filter(|card| card.item.id == self.item_id);
@@ -100,6 +106,7 @@ impl MediaPage {
             comeback::name(card.item.name.clone(), cx);
         }
         let name = card.map(|card| card.item.name.clone());
+        let logo = self.card_logo().map(str::to_owned);
         let known = self.known.clone();
         scoped(Scope::Dark, || {
             let told = canvas(
@@ -115,7 +122,7 @@ impl MediaPage {
                         .left(px(PAD_LEFT))
                         .bottom(px(BELOW))
                         .child(told.absolute().size_full())
-                        .child(title::written(&name, geometry.content().min(1000.0), window))
+                        .child(title::title(&name, logo.as_deref(), title::room(geometry), window))
                 }))
         })
         .into_any_element()

@@ -146,10 +146,12 @@ fn stage(
         .flex_col()
         .items_start()
         .children(title::kicker(view, page.rows.collection.count(), &mut lines))
-        .child(super::known::joining(
-            &page.known,
-            title::title(view, (&stage_art.logo, room), window, &mut lines),
-        ))
+        .child(super::known::joining(&page.known, {
+            // Le logo déjà montré avec le titre de la carte : la même image, à une autre taille.
+            let shown = page.card_logo().filter(|_| page.known.shown());
+            let logo = shown.or(title::own_logo(view));
+            lines.title(title::title(&view.name, logo, room, window))
+        }))
         .child(
             // Ce qui se LIT, sous le titre : le voile du bas monte jusque-là.
             div()

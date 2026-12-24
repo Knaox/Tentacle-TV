@@ -6,7 +6,7 @@ use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::{comeback, page, theme::film};
 
 use super::geometry::Geometry;
-use super::{MediaPage, stage, title};
+use super::{MediaPage, stage};
 use crate::paint::art::Art;
 
 /// Les images de la scène, demandées à chaque rendu (elles restent « en service »).
@@ -14,8 +14,6 @@ pub(crate) struct StageArt {
     pub backdrop: Art,
     /// L'affiche : elle fait la scène d'un titre sans décor, et le visuel du vol.
     pub poster: Art,
-    /// Le logo du TITRE (`title::LOGO`), pas celui qu'un épisode emprunte à sa série.
-    pub logo: Art,
 }
 
 impl StageArt {
@@ -24,17 +22,12 @@ impl StageArt {
         let alone = matches!(backdrop, Art::Missing | Art::Failed);
         Self {
             poster: Art::fetch(view.poster_url.as_deref().filter(|_| alone), window, cx),
-            logo: Art::fetch(
-                (view.logo_url.as_deref()).filter(|url| title::LOGO && url.contains(&format!("/Items/{}/", view.id))),
-                window,
-                cx,
-            ),
             backdrop,
         }
     }
 
     fn settled(&self) -> bool {
-        self.backdrop.settled() && self.poster.settled() && self.logo.settled()
+        self.backdrop.settled() && self.poster.settled()
     }
 
     /// Son image se charge : la place est déjà la sienne, sombre dans les deux schémas.

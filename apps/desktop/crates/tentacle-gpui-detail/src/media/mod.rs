@@ -40,7 +40,7 @@ pub(crate) mod state;
 mod strip;
 mod strip_dress;
 mod tech;
-mod title;
+pub(crate) mod title;
 mod together;
 mod trailer_hint;
 mod versions;
@@ -62,8 +62,7 @@ use geometry::Geometry;
 pub const SEASON_PARAM: &str = "season";
 /// La fraîcheur de la fiche (`useMediaItem` : `staleTime` de 30 s).
 pub(crate) const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
-/// Celle de ce qui ne bouge guère (similaires, saga, extras, bandes-annonces) : une fiche rouverte ne les
-/// redemande pas.
+/// Celle de ce qui ne bouge guère (similaires, saga, extras, bandes-annonces) : jamais redemandé en rouvrant.
 pub(crate) const STEADY: std::time::Duration = std::time::Duration::from_secs(300);
 
 pub struct MediaPage {
@@ -88,7 +87,7 @@ pub struct MediaPage {
     pub(crate) gate: page::ArrivalClaim,
     /// Le visuel de la carte cliquée, en vol vers la scène.
     flight: Option<flight::Flight>,
-    /// Le titre montré avant que la fiche ne réponde.
+    /// Le titre montré avant que la fiche ne réponde ; l'image qui la rejoint.
     pub(crate) known: known::KnownTitle,
     pub(crate) image: known::LateImage,
     /// La scène s'est dessinée une fois : les sections montent à l'image d'après.
@@ -244,6 +243,8 @@ impl MediaPage {
     fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         crate::text::begin(window);
         let geometry = Geometry::of(window);
+        // Sous la colonne aussi, la scène s'arrête à son pied.
+        page::scene_height(px(geometry.scene_height), cx);
         for strip in [
             &mut self.seasons.strip,
             &mut self.seasons.ribbons,
