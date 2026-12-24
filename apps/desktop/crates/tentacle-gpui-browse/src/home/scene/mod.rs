@@ -10,6 +10,7 @@ mod buttons;
 pub(crate) mod decor;
 mod gestures;
 pub(crate) mod glow;
+mod keeping;
 mod layout;
 mod resume;
 mod skeleton;
@@ -20,11 +21,14 @@ mod turning;
 pub(crate) mod veils;
 mod view;
 pub(crate) mod words;
+mod writes;
 
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{Context, Entity, Pixels, ScrollHandle, Subscription, Task, prelude::*};
+use gpui::{Bounds, Context, Entity, Pixels, ScrollHandle, Subscription, Task, prelude::*};
 use tentacle_client::{HeroSlide, HomePageModel};
 use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::cards::shared::{CardShared, shared};
@@ -32,10 +36,12 @@ use tentacle_gpui_kit::cards::tray::slot;
 use tentacle_gpui_kit::{comeback, page};
 
 use decor::Decor;
+use keeping::{Folding, Keeping};
 use resume::Resume;
 pub use skeleton::skeleton;
 use strip_menu::StripMenu;
 use title::{SceneTitle, SceneTitles};
+use writes::Writes;
 
 /// Ce que la scène garde pour quand on y revient : le titre choisi.
 const KEPT: &str = "scene";
@@ -74,6 +80,14 @@ pub struct Scene {
     strip: ScrollHandle,
     strip_hovered: bool,
     menu: Option<StripMenu>,
+    /// Ce qui retient la bande, et le départ de la main, le temps de grâce (`keeping`).
+    keeping: Keeping,
+    release: Option<Task<()>>,
+    /// Où sont les mots, les boutons et la bande : la main y est chez elle.
+    hands: Rc<Cell<Option<Bounds<Pixels>>>>,
+    /// Les vignettes en train de partir.
+    folding: Vec<Folding>,
+    writes: Rc<RefCell<Writes>>,
     _shared: Subscription,
 }
 
@@ -105,6 +119,11 @@ impl Scene {
             strip: ScrollHandle::new(),
             strip_hovered: false,
             menu: None,
+            keeping: Keeping::default(),
+            release: None,
+            hands: Rc::default(),
+            folding: Vec::new(),
+            writes: Rc::default(),
         }
     }
 
@@ -134,6 +153,7 @@ impl Scene {
     pub fn forget(&mut self, cx: &mut Context<Self>) {
         self.known = false;
         self.titles = SceneTitles::default();
+        self.folding.clear();
         self.slides.clear();
         self.states.clear();
         self.dismissed.clear();
@@ -169,7 +189,8 @@ impl Scene {
             let known = titles.find(id).map(SceneTitle::states);
             known.is_some_and(|known| known != *states)
         });
-        self.titles = titles;
+        let before = std::mem::replace(&mut self.titles, titles);
+        self.part(&before);
         let shown = self.shown.as_ref().filter(|id| self.titles.find(id).is_some());
         if shown.is_none() {
             let first = self.titles.first().map(|title| title.id.clone());
@@ -209,12 +230,16 @@ impl Scene {
         if self.shown.as_deref() == Some(id) {
             return;
         }
-        self.shown = Some(id.to_owned());
+        self.turn_to(id.to_owned());
+        cx.notify();
+    }
+
+    fn turn_to(&mut self, id: String) {
+        self.shown = Some(id);
         self.since = Some(Instant::now());
         self.glows = [Tween::at(0.0); words::LINES];
         self.rating = false;
         self.star = None;
-        cx.notify();
     }
 
     /// Un titre choisi à la main ; déjà montré, il se lit.

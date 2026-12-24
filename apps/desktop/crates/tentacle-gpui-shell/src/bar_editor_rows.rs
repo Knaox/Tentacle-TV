@@ -1,287 +1,195 @@
-//! Les LIGNES de « Personnaliser la colonne » (`NavBarEditorRow.tsx`) : dans la colonne, la POIGNÉE
-//! seule démarre le glisser (un clic sur ↑, ↓ ou le retrait ne déplace rien par accident) ; hors
-//! d'elle, un seul geste — l'ajouter (elle rejoint le bout).
+//! Les LIGNES de « Personnaliser la colonne » (`NavBarEditorRow.tsx`). Dans la colonne, la ligne se prend
+//! toute entière, sauf ses boutons (↑, ↓, retirer) : un clic sur l'un d'eux ne déplace rien par accident.
+//! Hors d'elle, un seul geste : l'y remettre.
 use gpui::{
-    AnimationExt, Context, Div, IntoElement, Render, SharedString, Stateful, WeakEntity, Window, div, prelude::*, px,
+    AnyElement, Context, Div, MouseButton, MouseDownEvent, SharedString, Stateful, WeakEntity, div, prelude::*, px,
 };
-use tentacle_gpui_kit::bar::BarPage;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, tip};
 use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::{i18n, t, theme};
+use tentacle_gpui_kit::{bench, i18n, t, theme};
 
-use crate::bar_editor::Entry;
+use crate::bar_editor::{Editor, Entry};
+use crate::bar_editor_lift::{Line, ROW};
 use crate::column::Column;
-use crate::nav_rules::{moved, nudge};
+use crate::nav_rules::nudge;
 
-/// La destination qu'on glisse (sa clé, son libellé, son icône), et ce qui suit le pointeur.
-#[derive(Clone)]
-struct Dragged(String, String, Icon);
+/// De combien la ligne tenue déborde de chaque côté : elle est au-dessus des autres.
+const RISE: f32 = 5.0;
 
-/// La LIGNE qu'on glisse (`whileDrag={{ scale: 1.02 }}`) : poignée, icône et libellé, qui grandit
-/// de 1 à 1,02 sous le pointeur (GPUI n'a pas d'échelle : la taille et le texte suivent).
-struct Ghost(String, Icon);
-
-/// La largeur d'une ligne dans le panneau (460, moins `px-4` de chaque côté).
-const ROW_WIDTH: f32 = 428.0;
-
-impl Render for Ghost {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        div()
-            .h(px(44.0))
-            .w(px(ROW_WIDTH))
-            .pl(px(4.0))
-            .pr(px(6.0))
-            .flex()
-            .items_center()
-            .gap(px(8.0))
-            .rounded(theme::RADIUS_LG)
-            .bg(p.surface_2)
-            .shadow(theme::shadow_dropdown())
-            .text_size(px(14.0))
-            .text_color(p.text_primary)
-            .child(div().size(px(32.0)).flex().items_center().justify_center().child(icon(
-                Icon::DotsSixVertical,
-                px(16.0),
-                p.text_quaternary,
-            )))
-            .child(icon(self.1, px(16.0), p.text_secondary))
-            .child(self.0.clone())
-            .with_animation(
-                "nav-editor-ghost",
-                gpui::Animation::new(std::time::Duration::from_millis(160)).with_easing(theme::ease_out()),
-                |row, t| {
-                    let scale = 1.0 + 0.02 * t;
-                    row.w(px(ROW_WIDTH * scale))
-                        .h(px(44.0 * scale))
-                        .text_size(px(14.0 * scale))
-                },
-            )
-    }
-}
-
-type Act = std::rc::Rc<dyn Fn(&mut Column, &mut Context<Column>)>;
+type Act = Box<dyn Fn(&mut Column, &mut Context<Column>)>;
 
 /// `icon-btn btn-sm` (32) ; `danger` : le survol rouge du retrait.
-fn small_icon(
-    id: SharedString,
+struct Small {
+    id: String,
     glyph: Icon,
     label: String,
     enabled: bool,
     danger: bool,
-    nav: &WeakEntity<Column>,
-    act: Act,
-) -> Stateful<Div> {
-    let p = theme::palette();
-    let nav = nav.clone();
-    div()
-        .id(id)
-        .size(px(32.0))
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .rounded(theme::RADIUS_PILL)
-        .text_color(p.text_secondary)
-        .when(!enabled, |button| button.opacity(0.45))
-        .when(enabled, |button| {
-            button.cursor_pointer().hover(move |style| {
-                if danger {
-                    style.bg(p.danger_surface).text_color(p.status_error_fg)
-                } else {
-                    style.bg(p.fill_subtle).text_color(p.text_primary)
+}
+
+impl Small {
+    fn draw(self, nav: &WeakEntity<Column>, act: Act) -> Stateful<Div> {
+        let p = theme::palette();
+        let (nav, enabled, danger) = (nav.clone(), self.enabled, self.danger);
+        div()
+            .id(SharedString::from(self.id.clone()))
+            .relative()
+            .children(bench::probe(self.id))
+            .size(px(32.0))
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .rounded(theme::RADIUS_PILL)
+            .text_color(p.text_secondary)
+            .when(!enabled, |button| button.opacity(0.45))
+            .when(enabled, |button| {
+                button.cursor_pointer().hover(move |style| {
+                    if danger {
+                        style.bg(p.danger_surface).text_color(p.status_error_fg)
+                    } else {
+                        style.bg(p.fill_subtle).text_color(p.text_primary)
+                    }
+                })
+            })
+            .tooltip(tip(self.label))
+            .child(icon(self.glyph, px(16.0), p.text_secondary))
+            .on_click(move |_, _, cx| {
+                if enabled {
+                    nav.update(cx, |nav, cx| act(nav, cx)).ok();
                 }
             })
-        })
-        .tooltip(tentacle_gpui_kit::components::tip(label))
-        .child(icon(glyph, px(16.0), p.text_secondary))
+    }
+}
+
+/// ↑, ↓ et le retrait.
+fn gestures(entry: &Entry, column: &[String], nav: &WeakEntity<Column>) -> [Stateful<Div>; 3] {
+    let key = &entry.key;
+    let at = column.iter().position(|known| known == key).unwrap_or(0);
+    let step = |delta: isize| -> Act {
+        let order = nudge(column, key, delta);
+        Box::new(move |nav, cx| nav.reorder(order.clone(), cx))
+    };
+    let small = |name: &str, glyph, label, enabled, danger| Small {
+        id: format!("nav-editor-{name}-{key}"),
+        glyph,
+        label,
+        enabled,
+        danger,
+    };
+    let out = key.clone();
+    [
+        small("up", Icon::CaretUp, t!("nav:moveUp", name = entry.label), at > 0, false).draw(nav, step(-1)),
+        small(
+            "down",
+            Icon::CaretDown,
+            t!("nav:moveDown", name = entry.label),
+            at + 1 < column.len(),
+            false,
+        )
+        .draw(nav, step(1)),
+        small("unpin", Icon::PushPinSlash, i18n::tr("mue:column.remove"), true, true)
+            .draw(nav, Box::new(move |nav, cx| nav.pin(out.clone(), false, cx))),
+    ]
+}
+
+/// Remettre dans la colonne.
+fn pin(entry: &Entry, nav: &WeakEntity<Column>) -> Button {
+    let (nav, key) = (nav.clone(), entry.key.clone());
+    Button::new(SharedString::from(format!("nav-editor-pin-{key}")), i18n::tr("nav:pin"))
+        .icon(Icon::PushPin)
+        .variant(ButtonVariant::Soft)
+        .size(ButtonSize::Small)
         .on_click(move |_, _, cx| {
-            if enabled {
-                nav.update(cx, |nav, cx| act(nav, cx)).ok();
-            }
+            nav.update(cx, |nav, cx| nav.pin(key.clone(), true, cx)).ok();
         })
 }
 
-fn kind_tag(kind: Option<&'static str>) -> Option<Div> {
-    kind.map(|key| {
+/// Une ligne, à sa hauteur de l'image. `column` : l'ordre où elle est, si elle y est.
+pub(crate) fn row(
+    entry: &Entry,
+    line: Line,
+    column: &[String],
+    held: bool,
+    nav: &WeakEntity<Column>,
+    cx: &mut Context<Editor>,
+) -> AnyElement {
+    let p = theme::palette();
+    let inside = column.contains(&entry.key);
+    let lift = line.lift.value.clamp(0.0, 1.0);
+    let key = entry.key.clone();
+    let press = cx.listener(move |editor, event: &MouseDownEvent, _, _| editor.press(key.clone(), event.position));
+    let kind = entry.kind.map(|kind| {
         div()
             .flex_none()
-            .text_size(px(11.0))
+            .text_size(px(12.0))
             .font_weight(theme::WEIGHT_MEDIUM)
-            .text_color(theme::palette().text_quaternary)
-            .child(i18n::tr(key))
-    })
-}
-
-pub(crate) fn pinned_row(entry: &Entry, pinned: &[String], nav: &WeakEntity<Column>) -> Stateful<Div> {
-    let p = theme::palette();
-    let at = pinned.iter().position(|key| *key == entry.key).unwrap_or(0);
-    let key = entry.key.clone();
-    let (up, down, out, drop_order) = (pinned.to_vec(), pinned.to_vec(), key.clone(), pinned.to_vec());
-    let (key_up, key_down, key_drop) = (key.clone(), key.clone(), key.clone());
-    let grip = div()
-        .id(SharedString::from(format!("nav-editor-grip-{key}")))
-        .h(px(36.0))
-        .w(px(28.0))
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .rounded(px(10.0))
-        .cursor_grab()
-        .tooltip(tentacle_gpui_kit::components::tip(t!(
-            "nav:dragToReorder",
-            name = entry.label
-        )))
-        .child(icon(Icon::DotsSixVertical, px(16.0), p.text_quaternary))
-        .on_drag(
-            Dragged(key.clone(), entry.label.clone(), entry.glyph),
-            |dragged, _, _, cx| {
-                let (label, glyph) = (dragged.1.clone(), dragged.2);
-                cx.new(|_| Ghost(label, glyph))
-            },
-        );
-    let label = entry.label.clone();
-    let nav_drop = nav.clone();
-    div()
-        .id(SharedString::from(format!("nav-editor-pinned-{key}")))
+            .text_color(p.text_tertiary)
+            .child(i18n::tr(kind))
+    });
+    // Ce qui se prend : la poignée le dit, toute la ligne le fait.
+    let body = div()
+        .id(SharedString::from(format!("nav-editor-hold-{}", entry.key)))
         .relative()
-        .h(px(44.0))
+        .children(bench::probe(format!("nav-editor-row-{}", entry.key)))
+        .flex_1()
+        .min_w_0()
+        .h_full()
         .flex()
         .items_center()
-        .gap(px(8.0))
-        .pl(px(4.0))
-        .pr(px(6.0))
-        .rounded(theme::RADIUS_LG)
-        .bg(p.surface_2)
-        .drag_over::<Dragged>(move |style, _, _, _| style.bg(p.fill_soft))
-        .on_drop(move |dragged: &Dragged, _, cx| {
-            let order = moved(&drop_order, &dragged.0, &key_drop);
-            nav_drop.update(cx, |nav, cx| nav.reorder(order, cx)).ok();
+        .gap(px(10.0))
+        .when(inside, |body| {
+            let body = body.child(icon(Icon::DotsSixVertical, px(16.0), p.text_tertiary));
+            let body = body.on_mouse_down(MouseButton::Left, press);
+            if held {
+                body.cursor_grabbing()
+            } else {
+                body.cursor_grab()
+            }
         })
-        .child(grip)
-        .child(icon(entry.glyph, px(16.0), p.text_secondary))
+        .child(icon(
+            entry.glyph,
+            px(17.0),
+            if inside { p.text_secondary } else { p.text_tertiary },
+        ))
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .truncate()
                 .text_size(px(14.0))
-                .font_weight(theme::WEIGHT_MEDIUM)
-                .text_color(p.text_primary)
-                .child(label.clone()),
-        )
-        .children(kind_tag(entry.kind))
-        .child(small_icon(
-            format!("nav-editor-up-{key}").into(),
-            Icon::CaretUp,
-            t!("nav:moveUp", name = label),
-            at > 0,
-            false,
-            nav,
-            std::rc::Rc::new(move |nav, cx| nav.reorder(nudge(&up, &key_up, -1), cx)),
-        ))
-        .child(small_icon(
-            format!("nav-editor-down-{key}").into(),
-            Icon::CaretDown,
-            t!("nav:moveDown", name = label),
-            at + 1 < pinned.len(),
-            false,
-            nav,
-            std::rc::Rc::new(move |nav, cx| nav.reorder(nudge(&down, &key_down, 1), cx)),
-        ))
-        .child(small_icon(
-            format!("nav-editor-unpin-{key}").into(),
-            Icon::PushPinSlash,
-            i18n::tr("mue:column.remove"),
-            true,
-            true,
-            nav,
-            std::rc::Rc::new(move |nav, cx| nav.pin(out.clone(), false, cx)),
-        ))
-}
-
-pub(crate) fn shelf_row(entry: &Entry, nav: &WeakEntity<Column>) -> Stateful<Div> {
-    let p = theme::palette();
-    let (nav, key) = (nav.clone(), entry.key.clone());
-    div()
-        .id(SharedString::from(format!("nav-editor-shelf-{key}")))
-        .h(px(44.0))
-        .flex()
-        .items_center()
-        .gap(px(8.0))
-        .pl(px(12.0))
-        .pr(px(6.0))
-        .rounded(theme::RADIUS_LG)
-        .hover(move |style| style.bg(p.fill_subtle))
-        .child(icon(entry.glyph, px(16.0), p.text_tertiary))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .text_size(px(14.0))
-                .text_color(p.text_secondary)
+                .when(inside, |label| label.font_weight(theme::WEIGHT_MEDIUM))
+                .text_color(if inside { p.text_primary } else { p.text_secondary })
                 .child(entry.label.clone()),
         )
-        .children(kind_tag(entry.kind))
-        .child(
-            Button::new(SharedString::from(format!("nav-editor-pin-{key}")), i18n::tr("nav:pin"))
-                .icon(Icon::PushPin)
-                .variant(ButtonVariant::Soft)
-                .size(ButtonSize::Small)
-                .on_click(move |_, _, cx| {
-                    nav.update(cx, |nav, cx| nav.pin(key.clone(), true, cx)).ok();
-                }),
-        )
-}
-
-/// Une page d'extension : son épingle est l'action nommée de la zone qui la fournit (aucune dépendance
-/// vers elle). Son rang est celui de son extension : ni poignée, ni flèches.
-pub(crate) fn page_row(page: &BarPage) -> Stateful<Div> {
-    let p = theme::palette();
-    let (key, pinned) = (page.key.to_string(), page.in_bar);
-    let act = move |_: &gpui::ClickEvent, _: &mut Window, cx: &mut gpui::App| {
-        let data = serde_json::json!({ "key": key, "pin": !pinned });
-        if let Ok(action) = cx.build_action("extensions::PinPage", Some(data)) {
-            // Envoyée APRÈS le clic : dans un `on_click`, la propagation repartirait.
-            cx.defer(move |cx| cx.dispatch_action(action.as_ref()));
-        }
-    };
-    let button = if pinned {
-        Button::new(
-            SharedString::from(format!("nav-editor-page-unpin-{}", page.key)),
-            i18n::tr("nav:unpin"),
-        )
-        .icon(Icon::PushPinSlash)
-        .variant(ButtonVariant::Ghost)
-    } else {
-        Button::new(
-            SharedString::from(format!("nav-editor-page-pin-{}", page.key)),
-            i18n::tr("nav:pin"),
-        )
-        .icon(Icon::PushPin)
-    };
+        .children(kind);
     div()
-        .id(SharedString::from(format!("nav-editor-page-{}", page.key)))
-        .h(px(44.0))
+        .id(SharedString::from(format!("nav-editor-line-{}", entry.key)))
+        .absolute()
+        .top(px(line.y.value - lift))
+        .left(px(-RISE * lift))
+        .right(px(-RISE * lift))
+        .h(px(ROW + 2.0 * lift))
+        .pl(px(10.0 + RISE * lift))
+        .pr(px(6.0 + RISE * lift))
         .flex()
         .items_center()
-        .gap(px(8.0))
-        .pl(px(12.0))
-        .pr(px(6.0))
+        .gap(px(4.0))
         .rounded(theme::RADIUS_LG)
-        .when(pinned, |row| row.bg(p.surface_2))
-        .child(icon(page.icon, px(16.0), p.text_secondary))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .text_size(px(14.0))
-                .text_color(p.text_primary)
-                .child(page.label.clone()),
-        )
-        .children(kind_tag(Some("nav:kindExtension")))
-        .child(button.size(ButtonSize::Small).on_click(act))
+        .map(|row| match (inside, lift > 0.0) {
+            // Tenue, elle passe au-dessus des autres : opaque, et son ombre avec elle.
+            (true, true) => row.bg(p.surface_3).shadow(theme::shadow_dropdown()),
+            (true, false) => row.bg(p.surface_2),
+            _ => row.hover(move |style| style.bg(p.fill_subtle)),
+        })
+        .when(held, |row| row.occlude())
+        .child(body)
+        .map(|row| {
+            if inside {
+                row.children(gestures(entry, column, nav))
+            } else {
+                row.child(pin(entry, nav))
+            }
+        })
+        .into_any_element()
 }

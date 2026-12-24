@@ -46,6 +46,8 @@ thread_local! {
     static BLEEDS: Cell<bool> = const { Cell::new(false) };
     static DARK: Cell<bool> = const { Cell::new(false) };
     static SCENE: Cell<Pixels> = const { Cell::new(px(0.0)) };
+    /// Le passage de ma scène à la page claire (`paint::shore`).
+    static SHORE: Cell<Pixels> = const { Cell::new(px(0.0)) };
     static FLAT: Cell<bool> = const { Cell::new(false) };
     static SILENT: Cell<bool> = const { Cell::new(false) };
 }
@@ -135,6 +137,18 @@ pub fn scene_height(height: Pixels, cx: &mut App) {
     }
 }
 
+/// La hauteur du passage sous ma scène, en clair (`paint::shore` la dit) : la colonne le voit aussi.
+pub(crate) fn shore_height(height: Pixels, cx: &mut App) {
+    if speaks() && SHORE.replace(height) != height {
+        cx.refresh_windows();
+    }
+}
+
+/// Ce passage, en parts de la scène, dans une fenêtre haute de `window`.
+pub(crate) fn shore_in(window: f32) -> f32 {
+    f32::from(SHORE.get()) * scenes_in(window) / window
+}
+
 /// Combien de scènes tiennent dans une fenêtre haute de `window` : 1 d'office.
 pub(crate) fn scenes_in(window: f32) -> f32 {
     let height = f32::from(SCENE.get());
@@ -170,6 +184,7 @@ pub fn bleeds() -> bool {
 pub fn reset_bleed() -> bool {
     DARK.set(false);
     SCENE.set(px(0.0));
+    SHORE.set(px(0.0));
     FLAT.set(false);
     BLEEDS.replace(false)
 }

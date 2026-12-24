@@ -17,6 +17,8 @@ mod avatar_offline;
 #[cfg(windows)]
 mod background_windows;
 mod bar_editor;
+mod bar_editor_lift;
+mod bar_editor_panel;
 mod bar_editor_rows;
 mod bench;
 mod column;

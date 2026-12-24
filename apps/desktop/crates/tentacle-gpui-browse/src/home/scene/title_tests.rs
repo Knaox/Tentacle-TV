@@ -1,6 +1,6 @@
 use super::*;
 
-fn card(id: &str, kind: &str, at: i64) -> CardModel {
+pub(crate) fn card(id: &str, kind: &str, at: i64) -> CardModel {
     let item = serde_json::json!({
         "Id": id, "Name": format!("Titre {id}"), "Type": kind, "SeriesName": "La série", "SeriesId": "s",
         "ParentIndexNumber": 1, "IndexNumber": 3, "RunTimeTicks": 6_000_000_000_i64,
@@ -15,7 +15,7 @@ fn card(id: &str, kind: &str, at: i64) -> CardModel {
     serde_json::from_value(model).expect("une carte")
 }
 
-fn slide(id: &str) -> HeroSlide {
+pub(crate) fn slide(id: &str) -> HeroSlide {
     let card = card(id, "Movie", 0);
     let text = serde_json::json!({
         "eyebrow": {}, "displayName": format!("Bandeau {id}"), "year": 2019, "officialRating": null,
