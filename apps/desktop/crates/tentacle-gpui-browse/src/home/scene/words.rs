@@ -1,13 +1,14 @@
 //! LES MOTS de la scène : le logo du film ou son titre géant, la ligne de faits, le résumé.
 use gpui::{App, Bounds, Div, Empty, IntoElement, Pixels, SharedString, Window, div, point, prelude::*, px, size};
 use tentacle_gpui_kit::cards::markers::star_ink;
-use tentacle_gpui_kit::components::{Tone, tag, title};
+use tentacle_gpui_kit::components::title;
 use tentacle_gpui_kit::theme::{self, TitleSize, WEIGHT_650, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::title_logo::{FilmTitle, film_title};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::glow::glow;
 use super::layout::{LINE, Layout};
+use super::shade::{ink, mark, shaded};
 use super::title::SceneTitle;
 
 /// La hauteur de la ligne de faits.
@@ -39,23 +40,23 @@ fn facts(title: &SceneTitle) -> Div {
         .text_size(px(15.0))
         .line_height(px(24.0))
         .font_weight(WEIGHT_MEDIUM)
-        .text_color(p.text_secondary);
+        .text_color(ink());
+    let said = |text: String| shaded(text, |line| line);
     let lead = title.episode_line().or_else(|| title.year.map(|year| year.to_string()));
-    line = line.children(lead.map(|lead| div().child(lead)));
+    line = line.children(lead.map(said));
     if !title.genres.is_empty() {
-        line = line.child(div().child(title.genres.join(", ")));
+        line = line.child(said(title.genres.join(", ")));
     }
-    let quality = title.quality.iter().map(|quality| tag(quality.clone(), Tone::Neutral));
+    let quality = title.quality.iter().map(|quality| mark(quality.clone()));
     line = line.children(quality);
     if let Some(left) = title.left() {
         line = line.child(
-            div()
+            said(t!("mue:scene.left", time = left))
                 .font_weight(WEIGHT_650)
-                .text_color(p.accent)
-                .child(t!("mue:scene.left", time = left)),
+                .text_color(p.accent),
         );
     } else {
-        line = line.children(title.runtime.clone().map(|runtime| div().child(runtime)));
+        line = line.children(title.runtime.clone().map(said));
     }
     line = line.children(title.community_rating.filter(|note| *note > 0.0).map(|note| {
         div()
@@ -63,10 +64,10 @@ fn facts(title: &SceneTitle) -> Div {
             .items_center()
             .gap(px(5.0))
             .child(icon(Icon::StarFill, px(13.0), star_ink()))
-            .child(rating(note))
+            .child(said(rating(note)))
     }));
-    line.children(title.official_rating.clone().map(|rating| tag(rating, Tone::Neutral)))
-        .children(title.languages.clone().map(|languages| tag(languages, Tone::Neutral)))
+    line.children(title.official_rating.clone().map(mark))
+        .children(title.languages.clone().map(mark))
 }
 
 /// Le logo du film, ou de la série d'une reprise ; sans lui, son nom, géant. Pas plus haut que les lignes que la scène
@@ -84,8 +85,8 @@ pub fn warm(scene: &SceneTitle, at: &Layout, width: Pixels, window: &Window, cx:
 
 /// Les lignes qui se lisent : les faits, et le résumé (trois au plus).
 pub const LINES: usize = 4;
-/// À peu près la largeur des faits.
-const FACTS_WIDTH: f32 = 360.0;
+/// À peu près la largeur des faits et de leurs étiquettes.
+const FACTS_WIDTH: f32 = 600.0;
 
 fn overview(scene: &SceneTitle, at: &Layout) -> Option<String> {
     let text = scene.card.item.overview.as_deref()?.trim();
@@ -138,14 +139,10 @@ pub fn words(scene: &SceneTitle, at: &Layout, width: Pixels, lines: &[Bounds<Pix
             .max_w(px(OVERVIEW))
             .children(behind)
             .child(
-                div()
-                    .relative()
+                shaded(text, |lines| lines.line_clamp(at.overview_lines).text_ellipsis())
                     .text_size(px(OVERVIEW_SIZE))
                     .line_height(px(LINE))
-                    .text_color(p.text_secondary)
-                    .line_clamp(at.overview_lines)
-                    .text_ellipsis()
-                    .child(text),
+                    .text_color(ink()),
             )
     });
     div()

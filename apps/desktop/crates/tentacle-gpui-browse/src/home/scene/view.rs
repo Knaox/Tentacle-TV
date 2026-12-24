@@ -34,7 +34,7 @@ impl Scene {
             let inks = Inks {
                 page: p.surface_0,
                 edge: edge(p.surface_0),
-                text: p.text_secondary,
+                text: super::shade::ink(),
             };
             for (glow, line) in self.glows.iter_mut().zip(lines) {
                 glow.go(needed(lights, scene, *line, inks), ENTRY, theme::ease_out());

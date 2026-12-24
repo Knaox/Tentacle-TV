@@ -132,7 +132,7 @@ impl RecoPage {
             let inks = Inks {
                 page: p.surface_0,
                 edge: edge(p.surface_0),
-                text: p.text_secondary,
+                text: crate::home::scene::shade::ink(),
             };
             for (glow, line) in glows.iter_mut().zip(lines) {
                 glow.go(needed(lights, scene, *line, inks), ENTRY, theme::ease_out());

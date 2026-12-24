@@ -13,6 +13,7 @@ use tentacle_gpui_kit::{Icon, arrival, i18n, icon, route, t};
 use super::RecoPage;
 use super::scene::Layout;
 use crate::home::scene::glow::glow;
+use crate::home::scene::shade::{ink, shaded};
 use crate::home::scene::words::rating;
 
 /// La ligne de la raison et ce qui la suit ; celle des faits et ce qui la précède ; une ligne du résumé ; les
@@ -130,7 +131,7 @@ impl Words {
     }
 
     fn facts_line(&self) -> Div {
-        let p = theme::palette();
+        let said = |text: String| shaded(text, |line| line);
         div()
             .relative()
             .h(px(24.0))
@@ -142,15 +143,15 @@ impl Words {
             .text_size(px(15.0))
             .line_height(px(24.0))
             .font_weight(WEIGHT_MEDIUM)
-            .text_color(p.text_secondary)
-            .children(self.facts.iter().map(|fact| div().child(fact.clone())))
+            .text_color(ink())
+            .children(self.facts.iter().map(|fact| said(fact.clone())))
             .children(self.note.map(|note| {
                 div()
                     .flex()
                     .items_center()
                     .gap(px(5.0))
                     .child(icon(Icon::StarFill, px(13.0), star_ink()))
-                    .child(rating(note))
+                    .child(said(rating(note)))
             }))
             .children(self.on_demand.then(|| tag(t!("reco:onDemandBadge"), Tone::Key)))
     }
@@ -176,14 +177,11 @@ impl Words {
             .children(self.why.map(|why| {
                 div().mb(px(12.0)).flex().child(
                     div().relative().min_w_0().children(glow(0)).child(
-                        div()
-                            .relative()
-                            .truncate()
+                        shaded(why, |line| line.truncate())
                             .text_size(px(17.0))
                             .line_height(px(26.0))
                             .font_weight(WEIGHT_650)
-                            .text_color(p.accent)
-                            .child(why),
+                            .text_color(p.accent),
                     ),
                 )
             }))
@@ -201,14 +199,12 @@ impl Words {
                     .max_w(px(OVERVIEW))
                     .children(behind)
                     .child(
-                        div()
-                            .relative()
-                            .text_size(px(OVERVIEW_SIZE))
-                            .line_height(px(LINE))
-                            .text_color(p.text_secondary)
-                            .line_clamp(self.at.overview_lines)
-                            .text_ellipsis()
-                            .child(overview),
+                        shaded(overview, |lines| {
+                            lines.line_clamp(self.at.overview_lines).text_ellipsis()
+                        })
+                        .text_size(px(OVERVIEW_SIZE))
+                        .line_height(px(LINE))
+                        .text_color(ink()),
                     )
             }))
     }

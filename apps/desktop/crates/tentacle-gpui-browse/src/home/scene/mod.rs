@@ -13,6 +13,7 @@ pub(crate) mod glow;
 mod keeping;
 mod layout;
 mod resume;
+pub(crate) mod shade;
 mod shot;
 mod skeleton;
 mod strip;

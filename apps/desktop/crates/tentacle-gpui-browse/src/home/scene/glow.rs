@@ -1,10 +1,10 @@
-//! LA LUEUR DERRIÈRE UNE LIGNE : les voiles de la scène suffisent à presque toutes les images. Quand l'une
-//! d'elles est vraiment claire SOUS une ligne de faits ou de résumé (une petite fenêtre, une image blanche), la
-//! ligne reçoit une ombre serrée, à sa largeur. Elle ne doit jamais se voir : plafonnée, elle laisse l'image
-//! l'emporter sur le contraste.
+//! LA PÉNOMBRE DERRIÈRE UNE LIGNE : les voiles de la scène suffisent à presque toutes les images. Quand l'une
+//! d'elles est vraiment claire SOUS une ligne de faits ou de résumé (des fleurs, un visage, une image blanche), la
+//! ligne reçoit une pénombre très étalée, sans bord. Elle ne doit jamais se voir : plafonnée, elle laisse l'image
+//! l'emporter ; l'ombre des lettres (`shade`) fait le reste.
 //!
-//! On juge la clarté MOYENNE derrière la ligne : un reflet isolé ne rend pas une ligne illisible. L'image est
-//! relue une fois, en petit (`images::pixels`).
+//! On juge la clarté du TIERS le plus clair derrière la ligne : c'est là qu'un mot se perd ; un reflet isolé, lui, n'en
+//! gêne aucun. L'image est relue une fois, en petit (`images::pixels`).
 use gpui::{Bounds, BoxShadow, Div, Pixels, Rgba, Size, div, point, prelude::*, px};
 use tentacle_gpui_kit::theme::oklch::{luminance, over};
 
@@ -14,13 +14,13 @@ use super::veils::{EDGE, FOOT, left};
 pub const SIDE: u32 = 64;
 /// En deçà, une ligne se lit mal.
 const READABLE: f32 = 4.5;
-/// L'opacité la plus forte : au-delà, on verrait la lueur.
-const MOST: f32 = 0.3;
+/// L'opacité la plus forte : au-delà, on la verrait.
+const MOST: f32 = 0.45;
 /// Elle monte par crans : un passage de couleurs ne la fait pas trembler.
 const NOTCH: f32 = 0.05;
 /// Son flou (un écart type, chez GPUI), et ce qu'elle déborde de la ligne.
-const BLUR: f32 = 16.0;
-const SPREAD: f32 = 6.0;
+const BLUR: f32 = 32.0;
+const SPREAD: f32 = 12.0;
 
 /// Une image relue : ses couleurs, et sa forme (largeur sur hauteur).
 pub struct Lights {
@@ -91,7 +91,10 @@ pub fn needed(lights: &Lights, scene: Size<Pixels>, line: Bounds<Pixels>, inks: 
         .collect();
     let reads = |a: f32| {
         let light = |ground: &Rgba| luminance(over(veil(inks.page, a), *ground));
-        let mean = grounds.iter().map(light).sum::<f32>() / grounds.len() as f32;
+        let mut lights: Vec<f32> = grounds.iter().map(light).collect();
+        lights.sort_by(|a, b| b.total_cmp(a));
+        let brightest = &lights[..lights.len() / 3];
+        let mean = brightest.iter().sum::<f32>() / brightest.len() as f32;
         // Un gris de cette clarté : le contraste ne lit qu'elle.
         (luminance(inks.text) + 0.05) / (mean + 0.05) >= READABLE
     };
