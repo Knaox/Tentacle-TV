@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use gpui::{AnyView, App, Context, Entity, Pixels, Subscription, Window, div, prelude::*, px, relative};
+use tentacle_gpui_kit::glass::Appearing;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::frost;
 use tentacle_gpui_kit::route::{self, Chrome, Route};
@@ -45,6 +46,9 @@ pub struct ShellRoot {
     /// Le voyage d'une page à l'autre, et d'où est partie chaque page de titre de l'historique.
     pub(crate) voyage: Option<Voyage>,
     pub(crate) origins: Origins,
+    /// Les verres natifs de la page et de la colonne : ils paraissent une fois posées.
+    pub(crate) page_glass: Appearing,
+    pub(crate) column_glass: Appearing,
     /// Le bilan du profil qui rentre.
     pub(crate) home_log: Option<Log>,
     /// Le défilement laissé à chaque visite de l'historique (rendu au retour).
@@ -98,6 +102,8 @@ impl ShellRoot {
             leaving: None,
             voyage: None,
             origins: Origins::default(),
+            page_glass: Appearing::default(),
+            column_glass: Appearing::default(),
             home_log: None,
             scrolls: HashMap::new(),
             page_born_in_draw: false,

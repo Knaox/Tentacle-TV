@@ -730,7 +730,6 @@ impl MetalRenderer {
             layer,
             drawable,
             command_buffer,
-            finished: false,
         })
     }
 

@@ -10,10 +10,11 @@
 //! le moindre cadre, puis tout est présenté après la pose : entre la pose et la présentation, plus
 //! aucun appel ne touche la transaction.
 //!
-//! « Mue » (24/12) : il restait un éclair d'une image quand un verre part ou revient (la colonne étirée sur la fenêtre, ou la
-//! barre de filtres écrasée dans la colonne). Relevé : une image présentée dans la transaction mais que la carte n'a pas
-//! FINIE au moment où elle se valide (état 3, « planifié ») arrive une trame APRÈS les cadres — 8 départs sur 10, 3 retours
-//! sur 10. Une image qui change un cadre est donc finie (`finish`) avant la pose ; les autres ne l'attendent pas.
+//! ⚠️ Cela ne SUFFIT pas (« Mue », 24/12) : le Mac occupé, une image arrive encore une trame ou deux après son cadre — une
+//! fois sur deux au retour d'une fiche. Rejoué hors de l'app (une page, une couche, un cadre qui saute) : ni attendre la
+//! carte, ni couper la synchronisation, ni vider la file n'y changent rien. Rien ne doit donc DÉPENDRE de cet accord : une
+//! couche qui montre quelque chose ne change plus de cadre (`slots`), un verre paraît en fondu (`join`), et ce qui part
+//! s'attarde (la coquille).
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{MTLCommandBuffer, MTLDrawable};
@@ -26,28 +27,9 @@ pub(crate) struct Prepared {
     pub(crate) layer: Retained<CAMetalLayer>,
     pub(crate) drawable: Retained<ProtocolObject<dyn CAMetalDrawable>>,
     pub(crate) command_buffer: Retained<ProtocolObject<dyn MTLCommandBuffer>>,
-    /// Déjà partie, et finie (`finish`).
-    pub(crate) finished: bool,
 }
 
 impl Prepared {
-    /// L'envoie à la carte. `finish` attend ensuite toutes celles d'une même image.
-    pub(crate) fn send(&mut self) {
-        // TENTACLE (retouche n° 5) : banc — son coût sur la carte graphique, son arrivée à l'écran.
-        super::super::gpu_probe::watch(
-            Retained::as_ptr(&self.layer) as usize,
-            &self.command_buffer,
-            ProtocolObject::from_ref(&*self.drawable),
-        );
-        self.command_buffer.commit();
-        self.finished = true;
-    }
-
-    /// Attend que la carte l'ait finie : validée avec les cadres, elle arrive avec eux.
-    pub(crate) fn finish(&self) {
-        self.command_buffer.waitUntilCompleted();
-    }
-
     /// Présente l'image : dans la transaction courante (`in_transaction`, D-29) ou par la file de
     /// Metal (le chemin de GPUI). `what` : (numéro d'image, couche) pour le banc.
     pub(crate) fn present(self, in_transaction: bool, what: Option<(u64, String)>) {
@@ -55,7 +37,6 @@ impl Prepared {
             layer,
             drawable,
             command_buffer,
-            finished,
         } = self;
         if layer.presentsWithTransaction() != in_transaction {
             layer.setPresentsWithTransaction(in_transaction);
@@ -63,22 +44,18 @@ impl Prepared {
         // TENTACLE (retouche n° 3) : la réserve d'images de cette couche se rendra au repos.
         super::super::drawable_rest::presented(&layer);
         // TENTACLE (retouche n° 5) : banc — son coût sur la carte graphique, son arrivée à l'écran.
-        if !finished {
-            super::super::gpu_probe::watch(
-                Retained::as_ptr(&layer) as usize,
-                &command_buffer,
-                ProtocolObject::from_ref(&*drawable),
-            );
-        }
+        super::super::gpu_probe::watch(
+            objc2::rc::Retained::as_ptr(&layer) as usize,
+            &command_buffer,
+            ProtocolObject::from_ref(&*drawable),
+        );
         let what = what.filter(|_| trace::on());
         if let Some((n, name)) = &what {
             trace::watch(*n, name, ProtocolObject::from_ref(&*drawable));
         }
-        if in_transaction || finished {
-            if !finished {
-                command_buffer.commit();
-                command_buffer.waitUntilScheduled();
-            }
+        if in_transaction {
+            command_buffer.commit();
+            command_buffer.waitUntilScheduled();
             // Banc : l'état du rendu au moment de la présentation (3 = planifié, 4 = terminé).
             if let Some((n, name)) = &what {
                 trace::detail(format!("S {n} {name} {}", command_buffer.status().0));

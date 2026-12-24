@@ -18,6 +18,8 @@ use super::{LiveGlass, SentinelKind, sentinel_of};
 
 /// La primitive est retirée de l'image.
 pub const DROP: u8 = u8::MAX;
+/// La couche LIBRE du niveau `n` : `FREE + n`. En dessous, le contenu du `i`-ième verre vivant : `i + 1`.
+pub const FREE: u8 = 100;
 /// Le plus haut niveau de verre (le budget de la coquille en tient 8).
 pub const MAX_LEVEL: u8 = 8;
 /// Les familles de primitives, dans l'ordre de `Scene`.
@@ -87,8 +89,13 @@ pub fn lengths(scene: &Scene) -> [usize; KINDS] {
     ]
 }
 
-/// Range chaque primitive (`targets[kind][index]` : 0 = la page, n = la couche du niveau n,
-/// `DROP` = retirée) et pose le niveau de chaque verre vivant. Rend le plus haut niveau employé.
+/// La couche de ce qui est monté à ce niveau sans être le contenu d'un verre (0 : la page).
+fn free(level: u8) -> u8 {
+    if level == 0 { 0 } else { FREE + level }
+}
+
+/// Range chaque primitive (`targets[kind][index]` : 0 = la page, `i + 1` = la couche du verre `live[i]`, `FREE + n` = la
+/// couche libre du niveau n, `DROP` = retirée) et pose le niveau de chaque verre vivant. Rend le plus haut niveau employé.
 pub fn assign(scene: &Scene, live: &mut [LiveGlass], targets: &mut [Vec<u8>; KINDS]) -> u8 {
     let lengths = lengths(scene);
     for (kind, target) in targets.iter_mut().enumerate() {
@@ -134,20 +141,23 @@ pub fn assign(scene: &Scene, live: &mut [LiveGlass], targets: &mut [Vec<u8>; KIN
         // Le verre le plus INTÉRIEUR qui le contient (une feuille dans le flou d'un voile).
         let inside = live
             .iter()
-            .filter(|g| {
+            .enumerate()
+            .filter(|(_, g)| {
                 g.level > 0 && order > g.region.start && order < g.region.end && bounds.intersects(&g.region.bounds)
             })
-            .max_by_key(|g| g.region.start);
-        let target = match inside {
+            .max_by_key(|(_, g)| g.region.start);
+        let (level, target) = match inside {
             // Un verre qui paraît : son habit reste SOUS lui, où il s'éteint (`join`).
-            Some(glass) if order < glass.region.habit && glass.region.joining => lift(&levels, live, &bounds, order),
-            Some(glass) if order < glass.region.habit => DROP,
-            Some(glass) => glass.level,
-            None => lift(&levels, live, &bounds, order),
+            Some((_, glass)) if order < glass.region.habit && !glass.region.joining => (0, DROP),
+            Some((at, glass)) if order > glass.region.habit => (glass.level, at as u8 + 1),
+            _ => {
+                let level = lift(&levels, live, &bounds, order);
+                (level, free(level))
+            }
         };
         targets[kind][index] = target;
-        if target != DROP && target > 0 {
-            levels[target as usize].add(bounds);
+        if level > 0 {
+            levels[level as usize].add(bounds);
         }
     }
     top
@@ -164,15 +174,20 @@ fn lift(levels: &[Level], live: &[LiveGlass], bounds: &Bounds<ScaledPixels>, ord
     level
 }
 
-/// Remplit la page et les couches « dessus » d'après `targets` (les listes restent triées) ; les
-/// glyphes du contenu d'un verre prennent les encres de son ton (`inks`).
+/// Remplit la page et les couches « dessus » (`overlays[i]` reçoit ce qui va à `codes[i]`) d'après `targets` ; les listes
+/// restent triées. Les glyphes du contenu d'un verre prennent les encres de son ton (`inks`).
 pub(crate) fn split_into(
     scene: &Scene,
     targets: &[Vec<u8>; KINDS],
     page: &mut Scene,
     overlays: &mut [Scene],
+    codes: &[u8],
     inks: Option<&Inks<'_>>,
 ) {
+    let mut slots = [usize::MAX; 256];
+    for (slot, code) in codes.iter().enumerate() {
+        slots[*code as usize] = slot;
+    }
     let joins = inks.and_then(|inks| Joins::of(inks.live));
     page.clear();
     for overlay in overlays.iter_mut() {
@@ -180,37 +195,40 @@ pub(crate) fn split_into(
     }
     macro_rules! route {
         ($field:ident, $kind:expr, $copy:expr) => {
-            route!($field, $kind, $copy, |_: &mut _, _: u8| {})
+            route!($field, $kind, $copy, |_: &mut _, _: usize| {})
         };
         ($field:ident, $kind:expr, $copy:expr, $ink:expr) => {
             for (index, primitive) in scene.$field.iter().enumerate() {
-                let level = targets[$kind][index];
-                let destination = match level {
-                    DROP => continue,
-                    0 => &mut *page,
-                    n => match overlays.get_mut(n as usize - 1) {
-                        Some(overlay) => overlay,
-                        None => continue,
-                    },
-                };
-                let mut copied = $copy(primitive);
-                if level > 0 {
-                    $ink(&mut copied, level);
+                let code = targets[$kind][index];
+                if code == DROP {
+                    continue;
                 }
+                let mut copied = $copy(primitive);
+                // Le contenu d'un verre qui paraît passe de la page à sa couche en fondu.
                 if let Some(joins) = &joins {
                     joins.dim(&mut copied);
+                    if let Some(over) = joins.crosses(code, &mut copied) {
+                        page.$field.push(copied);
+                        copied = over;
+                    }
                 }
-                destination.$field.push(copied);
+                if code == 0 {
+                    page.$field.push(copied);
+                } else if let Some(overlay) = overlays.get_mut(slots[code as usize]) {
+                    if code < FREE {
+                        $ink(&mut copied, code as usize - 1);
+                    }
+                    overlay.$field.push(copied);
+                }
             }
         };
     }
     // Les glyphes (texte, icônes, soulignés) d'un contenu de verre prennent les encres de son ton.
     macro_rules! ink {
         ($ty:ty) => {
-            |p: &mut $ty, level: u8| {
+            |p: &mut $ty, glass: usize| {
                 if let Some(inks) = inks {
-                    let bounds = p.bounds.intersect(&p.content_mask.bounds);
-                    inks.recolor(level, p.order, &bounds, &mut p.color);
+                    inks.recolor(glass, &mut p.color);
                 }
             }
         };

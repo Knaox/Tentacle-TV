@@ -1,5 +1,7 @@
 //! CE QUI SE VOIT DE LA PAGE, dans l'ordre : la page affichée, celle qu'on quitte par-dessus elle le temps de sa sortie —
 //! ou les deux dans un voyage (`voyage`) —, la barre de défilement, le bouton de retour, la colonne.
+use std::time::Instant;
+
 use gpui::{Context, Div, Window, div, prelude::*, px};
 use tentacle_gpui_kit::motion::homecoming;
 use tentacle_gpui_kit::motion::plane::{Shown, plane};
@@ -55,6 +57,19 @@ impl ShellRoot {
         cx: &mut Context<Self>,
     ) -> Div {
         let shell_route = self.chrome == Chrome::Shell;
+        // Un profil vient d'être choisi : l'app monte à sa place, la colonne entre par la gauche.
+        let home = homecoming::now().filter(|_| self.voyage.is_none());
+        let aside = px(page::COLUMN_INSET) * 2.0 + place.left;
+        // La colonne revient quand un film se replie.
+        let column_shown = self.voyage.as_ref().and_then(|voyage| voyage.column(aside, window));
+        let now = Instant::now();
+        let moves = self.voyage.is_some() || left_page_opacity.is_some() || home.is_some() || self.page_born_in_draw;
+        let glass = self.page_glass.step(moves, now);
+        let column_glass = self.column_glass.step(home.is_some() || column_shown.is_some(), now);
+        if glass.min(column_glass) < 1.0 {
+            window.request_animation_frame();
+        }
+        let glassy = |glass: f32| Shown { glass, ..Shown::PLAIN };
         let page = PageLayer {
             cached: self.cached(window),
             host: &self.page,
@@ -83,7 +98,11 @@ impl ShellRoot {
             // Dessous : la page d'arrivée. Par-dessus : la page quittée, sur sa plaque d'encre (sans elle, l'arrivée se
             // lirait à travers pendant le fondu). La colonne : dessus entre deux pages de la coquille ; AVEC la page
             // quittée vers une page nue ; SOUS la page nue qui s'efface.
-            stage = stage.child(page.build());
+            stage = stage.child(if home.is_some() {
+                page.build().into_any_element()
+            } else {
+                plane(glassy(glass), page.build()).into_any_element()
+            });
             if shell_route && !column_on_top {
                 stage = stage.child(column_layer(&self.nav, true));
             }
@@ -108,7 +127,7 @@ impl ShellRoot {
         // Ce que la coquille pose sur la page d'arrivée paraît avec elle.
         let arrives = Shown {
             opacity: self.voyage.as_ref().map_or(1.0, |voyage| voyage.arrived()),
-            ..Shown::PLAIN
+            ..glassy(if home.is_some() { 1.0 } else { glass })
         };
         // La gouttière de la barre de défilement (8 points), comme le web — pas sur la scène du lecteur.
         if self.chrome != Chrome::Stage {
@@ -123,19 +142,15 @@ impl ShellRoot {
         } else if self.chrome == Chrome::Bare && page::bleeds() {
             stage = stage.children(window_grip(cx));
         }
-        let aside = px(page::COLUMN_INSET) * 2.0 + place.left;
         let size = window.viewport_size();
         let column = (shell_route && (column_on_top || self.voyage.is_some())).then(|| {
-            // Elle revient quand il se replie.
-            let shown = self.voyage.as_ref().and_then(|voyage| voyage.column(aside, window));
             let layer = column_layer(&self.nav, !column_moves);
-            match shown {
-                Some(shown) => plane(shown, layer).into_any_element(),
-                None => layer.into_any_element(),
+            if home.is_some() {
+                return layer.into_any_element();
             }
+            plane(column_shown.unwrap_or(glassy(column_glass)), layer).into_any_element()
         });
-        // Un profil vient d'être choisi : l'app monte à sa place, la colonne entre par la gauche.
-        let Some(home) = homecoming::now().filter(|_| self.voyage.is_none()) else {
+        let Some(home) = home else {
             return stage.children(column);
         };
         div()

@@ -13,9 +13,13 @@
 mod host;
 mod lab;
 #[cfg(target_os = "macos")]
+mod leaving;
+#[cfg(target_os = "macos")]
 pub(crate) mod native;
 #[cfg(target_os = "macos")]
 mod shape;
+#[cfg(target_os = "macos")]
+mod stack;
 #[cfg(all(test, target_os = "macos"))]
 mod tests;
 #[cfg(target_os = "macos")]

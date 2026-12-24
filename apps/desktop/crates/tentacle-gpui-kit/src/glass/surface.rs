@@ -223,19 +223,25 @@ impl Element for GlassElement {
                 .min(bounds.size.width / 2.0),
             None => habit::radius(&style, bounds, window),
         };
+        let seen = super::appear::released();
+        let (opacity, appearing) = (own.opacity * seen, seen < 1.0);
+        if appearing {
+            window.request_animation_frame();
+        }
         cell.set(Some(Marker {
             id: glass,
             bounds,
             radius,
-            opacity: own.opacity,
+            opacity,
+            appearing,
         }));
         if let Some(under) = self.under {
             under.paint_under(bounds, radius, own.opacity, window, cx);
         }
-        sentinel::paint(window, Mark::Start, glass, bounds, radius, own.opacity);
+        sentinel::paint(window, Mark::Start, glass, bounds, radius, opacity, appearing);
         style.paint(bounds, window, cx, |_, _| {});
         // La `div` peint ses enfants d'habit, la sentinelle `Habit`, puis le contenu.
         self.child.paint(window, cx);
-        sentinel::paint(window, Mark::End, glass, bounds, radius, own.opacity);
+        sentinel::paint(window, Mark::End, glass, bounds, radius, opacity, appearing);
     }
 }

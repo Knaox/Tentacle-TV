@@ -4,7 +4,7 @@ use gpui::{
     point, prelude::*, px,
 };
 use tentacle_gpui_kit::arrival::{self, Picture};
-use tentacle_gpui_kit::motion::plane::{Shown, glass_near, plane};
+use tentacle_gpui_kit::motion::plane::{Shown, plane};
 use tentacle_gpui_kit::motion::stack::{Stack, stack};
 use tentacle_gpui_kit::paint::ambient;
 use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook};
@@ -102,14 +102,13 @@ impl Voyage {
     pub(crate) fn layers(&self, pages: Pages, window: &Window) -> Stack {
         let whole = window_frame(window);
         let clip = self.clip(whole);
-        let shown = |layer: &Layer, frozen: bool, far: f32| Shown {
+        let shown = |layer: &Layer, frozen: bool| Shown {
             zoom: self.zoom(layer, clip, whole),
             opacity: layer.fade.value(),
             frozen,
-            glass: glass_near(far),
+            glass: 0.0,
         };
-        let t = self.t();
-        let (leaving, arriving) = (shown(&self.leaving, true, t), shown(&self.arriving, false, 1.0 - t));
+        let (leaving, arriving) = (shown(&self.leaving, true), shown(&self.arriving, false));
         // (rang de ce qu'on voit, rang à la souris, le calque)
         let mut layers = vec![
             (
@@ -240,7 +239,7 @@ impl Voyage {
             }),
             opacity: 1.0,
             frozen: false,
-            glass: glass_near(away),
+            glass: 0.0,
         })
     }
 }

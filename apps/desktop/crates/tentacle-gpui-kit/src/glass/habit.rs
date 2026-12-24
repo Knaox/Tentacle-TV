@@ -65,6 +65,7 @@ pub(super) struct Marker {
     pub bounds: Bounds<Pixels>,
     pub radius: Pixels,
     pub opacity: f32,
+    pub appearing: bool,
 }
 
 pub(super) type MarkerCell = Rc<Cell<Option<Marker>>>;
@@ -83,6 +84,7 @@ pub(super) fn habit_marker(cell: MarkerCell) -> AnyElement {
                     marker.bounds,
                     marker.radius,
                     marker.opacity,
+                    marker.appearing,
                 );
             }
         },

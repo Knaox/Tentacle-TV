@@ -11,6 +11,8 @@
 //! coquille choisit les verres vivants (budget de 8, jamais de verre sur du verre) ; une surface qui
 //! n'est pas retenue garde son habit. Ailleurs (verre coupé, macOS < 26, Windows, Linux) : rien de
 //! déclaré, la surface EST la `div` d'avant.
+/// Un verre paraît en fondu.
+mod appear;
 mod habit;
 /// Les encres du contenu posé sur le verre (menus, palette).
 pub mod ink;
@@ -25,6 +27,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::Rgba;
 
+pub use appear::Appearing;
 pub use registry::{note_frame, spec_of};
 pub use sentinel::{SENTINEL_END, SENTINEL_HABIT, SENTINEL_HUE, SENTINEL_ID_SCALE, SENTINEL_START};
 pub use surface::{GlassSurface, surface};
@@ -152,9 +155,11 @@ pub fn enabled() -> bool {
 
 /// L'ouverture montre la page RÉDUITE dans l'écran de la mascotte : un verre natif, posé par-dessus la fenêtre à
 /// l'échelle 1, n'y a pas sa place. Tant qu'il est retenu, chaque surface est son habit ; à appeler avec un
-/// rafraîchissement de la fenêtre quand on le rend.
+/// rafraîchissement de la fenêtre quand on le rend : il paraît alors en fondu.
 pub fn hold(on: bool) {
-    HELD.store(on, Ordering::Relaxed);
+    if HELD.swap(on, Ordering::Relaxed) && !on {
+        appear::release();
+    }
 }
 
 /// La coquille dit si le verre est allumé (au démarrage, puis à chaque bascule du réglage).

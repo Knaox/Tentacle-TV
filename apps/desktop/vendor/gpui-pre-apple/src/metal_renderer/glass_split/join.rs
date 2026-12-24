@@ -1,6 +1,8 @@
-//! TENTACLE (retouche n° 1, « Mue ») — un verre qui PARAÎT ou s'efface pendant que sa page bouge : son habit reste sous
-//! lui et s'éteint à mesure qu'il se montre. Avant, il prenait sa place en une image, au moment où la page se posait : la
-//! barre de filtres passait de l'encre au verre d'un coup.
+//! TENTACLE (retouche n° 1, « Mue ») — un verre qui PARAÎT : son habit reste sous lui et s'éteint à mesure qu'il se montre ;
+//! son contenu, peint dans la page tant qu'il n'y avait pas de verre, passe dans sa couche en fondu. Avant, tout changeait
+//! de place en une image : la barre de filtres passait de l'encre au verre d'un coup, et — le cadre d'une couche arrivant
+//! parfois avant son image (`present`) — la colonne se voyait en double. Ici, à chaque bout du fondu, ce qui arrive ou part
+//! est transparent : une trame d'écart ne se voit pas.
 use gpui::{Bounds, ContentMask, Path, PolychromeSprite, Quad, ScaledPixels, Shadow, SubpixelSprite, Underline};
 use gpui::{MonochromeSprite, PaintSurface};
 
@@ -23,6 +25,20 @@ impl<'a> Joins<'a> {
                 region.joining && order > region.start && order < region.habit && bounds.intersects(&region.bounds)
             })
             .map(|region| 1.0 - region.opacity)
+    }
+
+    /// Le contenu d'un verre qui paraît, au premier niveau : `primitive` devient ce qui en reste dans la PAGE, et sa part
+    /// dans la couche du verre est rendue. À mi-chemin les deux sont pleines : rien ne pâlit.
+    pub(super) fn crosses<P: Habit + Clone>(&self, code: u8, primitive: &mut P) -> Option<P> {
+        let glass = self.0.get((code as usize).checked_sub(1)?)?;
+        if !glass.region.joining || glass.level != 1 {
+            return None;
+        }
+        let seen = glass.region.opacity.clamp(0.0, 1.0);
+        let mut over = primitive.clone();
+        over.fade((2.0 * seen).min(1.0));
+        primitive.fade((2.0 * (1.0 - seen)).min(1.0));
+        Some(over)
     }
 
     pub(super) fn dim<P: Habit>(&self, primitive: &mut P) {

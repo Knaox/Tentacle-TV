@@ -3,7 +3,7 @@
 use gpui::{
     BorderStyle, Bounds, ContentMask, Corners, Edges, Hsla, Quad, ScaledPixels, Scene, black, point, size, white,
 };
-use gpui_apple::metal_renderer::glass_split::assign::{self, DROP, KINDS};
+use gpui_apple::metal_renderer::glass_split::assign::{self, DROP, FREE, KINDS};
 use gpui_apple::metal_renderer::glass_split::{self as split, LiveGlass, SentinelKind, sentinel_color};
 use tentacle_gpui_kit::glass as kit;
 
@@ -124,9 +124,61 @@ fn le_voile_d_une_modale_passe_au_dessus_du_verre_et_sa_feuille_au_niveau_2() {
     scene.finish();
     let (targets, levels) = layers(&scene, &[7, 9]);
     // page, verre 7 (5), voile, verre 9 (5)
-    assert_eq!(targets[6], 1, "le voile recouvre la barre : au-dessus de son verre");
-    assert_eq!(&targets[7..], &[DROP, DROP, DROP, 2, DROP]);
+    assert_eq!(
+        targets[6],
+        FREE + 1,
+        "le voile recouvre la barre : au-dessus de son verre"
+    );
+    assert_eq!(&targets[7..], &[DROP, DROP, DROP, 2, DROP], "la feuille : le 2e verre");
     assert_eq!(levels, vec![(7, 1), (9, 2)]);
+}
+
+/// La colonne et la barre de filtres, côte à côte au même niveau : la seconde qui paraît ne touche pas la couche de la
+/// première (la colonne étirée sur toute la fenêtre, 24/12).
+#[test]
+fn chaque_verre_a_sa_couche() {
+    let mut scene = Scene::default();
+    scene.insert_primitive(plain(rect(0.0, 0.0, 1000.0, 800.0)));
+    glass(
+        &mut scene,
+        7,
+        rect(20.0, 10.0, 200.0, 700.0),
+        rect(30.0, 15.0, 50.0, 30.0),
+    );
+    glass(
+        &mut scene,
+        9,
+        rect(300.0, 10.0, 600.0, 80.0),
+        rect(320.0, 20.0, 100.0, 20.0),
+    );
+    scene.finish();
+    let (targets, levels) = layers(&scene, &[7, 9]);
+    assert_eq!(levels, vec![(7, 1), (9, 1)]);
+    let at = |bounds| {
+        let quad = scene.quads.iter().position(|quad| quad.bounds == bounds);
+        targets[quad.expect("le contenu")]
+    };
+    assert_eq!(at(rect(30.0, 15.0, 50.0, 30.0)), 1);
+    assert_eq!(at(rect(320.0, 20.0, 100.0, 20.0)), 2);
+}
+
+/// Un verre qui paraît (la marque de son habit en pointillés) garde son habit SOUS lui, dans la page.
+#[test]
+fn un_verre_qui_parait_garde_son_habit_dans_la_page() {
+    let mut scene = Scene::default();
+    let bounds = rect(20.0, 10.0, 300.0, 46.0);
+    scene.insert_primitive(plain(rect(0.0, 0.0, 1000.0, 800.0)));
+    scene.insert_primitive(mark(SentinelKind::Start, 7, bounds));
+    scene.insert_primitive(plain(bounds));
+    scene.insert_primitive(Quad {
+        border_style: BorderStyle::Dashed,
+        ..mark(SentinelKind::Habit, 7, bounds)
+    });
+    scene.insert_primitive(plain(rect(30.0, 15.0, 50.0, 30.0)));
+    scene.insert_primitive(mark(SentinelKind::End, 7, bounds));
+    scene.finish();
+    let (targets, _) = layers(&scene, &[7]);
+    assert_eq!(targets, vec![0, DROP, 0, DROP, 1, DROP]);
 }
 
 #[test]
