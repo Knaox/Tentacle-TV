@@ -91,6 +91,19 @@ impl TimeBudget {
                     .rounded(px(8.0))
                     .bg(p.surface_2)
                     .child(arrival::source(&pick.id, px(8.0)))
+                    // Son nom, que l'affiche recouvre : un film qui n'en a pas n'est jamais une case muette.
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .p(px(8.0))
+                            .overflow_hidden()
+                            .text_size(px(13.0))
+                            .line_height(px(17.0))
+                            .font_weight(WEIGHT_650)
+                            .text_color(p.text_secondary)
+                            .child(pick.name.clone()),
+                    )
                     .child(
                         ImageBox::new(
                             SharedString::from(format!("reco-time-{}", pick.id)),
