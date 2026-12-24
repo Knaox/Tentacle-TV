@@ -18,6 +18,9 @@ pub(crate) struct StageArt {
 
 impl StageArt {
     fn fetch(view: &FicheView, window: &mut Window, cx: &mut App) -> Self {
+        if let Some(url) = &view.backdrop_url {
+            tentacle_gpui_kit::arrival::show_address(&view.id, url);
+        }
         let backdrop = Art::fetch(view.backdrop_url.as_deref(), window, cx);
         let alone = matches!(backdrop, Art::Missing | Art::Failed);
         Self {

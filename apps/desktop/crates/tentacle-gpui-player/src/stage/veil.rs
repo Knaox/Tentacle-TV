@@ -6,7 +6,7 @@ use gpui::{
     Size, StatefulInteractiveElement, Styled, Window, div, point, px,
 };
 use tentacle_core::playback::problems::ProblemActionKey;
-use tentacle_gpui_kit::{bench, images, t};
+use tentacle_gpui_kit::{bench, images, motion, t};
 
 use super::PlayerStage;
 use super::wait::{Look, Step, smooth};
@@ -21,6 +21,8 @@ use crate::session::WatchSession;
 
 /// La grande image couvre la petite en ce temps (secondes).
 const SHARPEN: f32 = 0.32;
+/// Rien dessous : elle paraît plus vite.
+const APPEAR: f32 = 0.16;
 
 impl PlayerStage {
     /// Où en est l'ouverture.
@@ -57,10 +59,10 @@ impl PlayerStage {
     /// L'image du film : celle d'où l'on vient, ou la petite de la carte, puis la grande par-dessus.
     fn scene(&mut self, area: Size<Pixels>, look: Look, window: &mut Window, cx: &mut Context<Self>) -> Scene {
         let backdrop = self.film.backdrop.clone();
-        let full = backdrop
-            .full
-            .as_deref()
-            .and_then(|url| images::picture(url, area, window, cx));
+        let full = backdrop.full.as_deref().and_then(|url| match backdrop.whole {
+            true => images::whole_picture(url, window, cx),
+            false => images::picture(url, area, window, cx),
+        });
         let near = backdrop
             .near
             .as_deref()
@@ -71,8 +73,16 @@ impl PlayerStage {
         let now = std::time::Instant::now();
         let sharpened = full.as_ref().map_or(0.0, |_| {
             let since = *self.passage.wait.sharp.get_or_insert(now);
-            smooth(now.saturating_duration_since(since).as_secs_f32() / SHARPEN)
+            let over = first.is_some() || self.passage.parting.is_some();
+            let span = if over { SHARPEN } else { APPEAR };
+            smooth(now.saturating_duration_since(since).as_secs_f32() / span)
         });
+        let coloured = if self.film.bare() {
+            let since = *self.passage.wait.sharp.get_or_insert(now);
+            smooth(now.saturating_duration_since(since).as_secs_f32() / SHARPEN)
+        } else {
+            0.0
+        };
         let frame = self.framed(area, look, cx);
         let under = self.passage.parting.clone().map(|image| {
             let pixels = image.size(0);
@@ -81,12 +91,14 @@ impl PlayerStage {
         });
         // Sur la dernière image de l'épisode quitté, celle du suivant se fond ; ailleurs, l'image est là d'emblée.
         let alpha = if under.is_some() { sharpened } else { 1.0 };
+        let chained = under.is_some();
         // Fondue, elle ne sert plus : l'opacité se compte couche par couche, elle se reverrait au travers à la fin.
         let under = under.filter(|_| alpha < 1.0);
-        // De même la petite image sous la grande ; et sur l'épisode quitté, une seule couche se fond.
+        // De même la petite image sous la grande ; et sur l'épisode quitté, une seule couche se fond. Sans rien dessous,
+        // elle paraît sur les couleurs du film.
         let first = first.filter(|_| sharpened < 1.0);
         let mut layers: Vec<Still> = first.into_iter().map(|image| Still { image, alpha: 1.0 }).collect();
-        let grown = if layers.is_empty() { 1.0 } else { sharpened };
+        let grown = if chained { 1.0 } else { sharpened };
         layers.extend(full.map(|image| Still { image, alpha: grown }));
         Scene {
             under,
@@ -94,7 +106,9 @@ impl PlayerStage {
             layers,
             frame,
             scale: drift(look.age),
-            ground: ground(),
+            // Son image arrive : la nuit de la page d'où l'on vient. Ses couleurs ne se savent qu'avec elle — on montrerait
+            // celles du film d'avant (un aplat vert, brun, 24/12). Elles sont pour un titre qui n'a aucune image.
+            ground: motion::mix_rgba(shade(1.0), ground(), coloured),
             backed: look.covers(),
         }
     }

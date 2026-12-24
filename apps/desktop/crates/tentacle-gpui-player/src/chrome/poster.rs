@@ -47,6 +47,8 @@ pub struct Backdrop {
     pub near: Option<String>,
     /// Celle du titre, à la taille de l'écran : elle couvre la première dès qu'elle est décodée.
     pub full: Option<String>,
+    /// `full` est l'adresse de la fiche, dont l'image ENTIÈRE est déjà demandée.
+    pub whole: bool,
 }
 
 impl From<Option<String>> for Backdrop {
@@ -65,6 +67,7 @@ pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, area: Size<P
         carried,
         near,
         full,
+        ..
     } = image.into();
     let layer = |id: ElementId, url: String| {
         let image = ImageBox::new(id, Some(url)).display_size(area);

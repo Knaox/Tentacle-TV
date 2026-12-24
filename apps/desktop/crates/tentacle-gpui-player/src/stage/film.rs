@@ -30,6 +30,11 @@ pub(super) struct Film {
 }
 
 impl Film {
+    /// Un titre sans aucune image — une fois qu'on le SAIT : avant la réponse du moteur, on n'en sait rien.
+    pub fn bare(&self) -> bool {
+        self.watch.is_some() && self.backdrop.near.is_none() && self.backdrop.full.is_none()
+    }
+
     /// Le nom du chapitre où l'on est à `seconds`.
     pub fn chapter_at(&self, seconds: f64) -> Option<SharedString> {
         chapters::at(&self.chapters, seconds).map(|chapter| chapter.label().into())
@@ -68,7 +73,9 @@ impl PlayerStage {
                 here: self.arrived.here.clone(),
                 carried: false,
                 near: self.arrived.image.clone(),
-                full: watch.as_ref().and_then(|watch| watch.poster_url.clone()),
+                full: (self.arrived.address.clone())
+                    .or_else(|| watch.as_ref().and_then(|watch| watch.poster_url.clone())),
+                whole: self.arrived.address.is_some(),
             };
             let picture = backdrop.near.clone().or_else(|| backdrop.full.clone());
             self.film = Film {

@@ -66,14 +66,16 @@ impl PlayerStage {
         cx: &mut Context<Self>,
     ) -> Option<Look> {
         self.passage.area = area;
-        let sailing = page::transition_in_progress(cx);
+        // Le film ne s'ouvre d'une image que si la page d'avant en avait une. Sinon, rien ne l'amène : dès que la vidéo est
+        // là, elle se montre.
+        let sailing = page::transition_in_progress(cx) && self.film.backdrop.here.0.is_some();
         if !started || sailing {
-            self.tell_ready(area, window, cx);
             self.passage.veiled = true;
         }
         if !self.passage.veiled {
             return None;
         }
+        self.tell_ready(started, area, window, cx);
         let (now, flying, calm) = (Instant::now(), arrival::strip_flies(), device::reduced_motion());
         // Le voyage porte encore l'image : l'attente commence quand elle est posée.
         if sailing {
@@ -112,17 +114,19 @@ impl PlayerStage {
         arrival::sailing() && !shown && self.film.backdrop.here.0.is_some()
     }
 
-    /// L'attente se montre avec une image : celle d'où l'on vient, sinon celle de la carte, décodée.
-    fn tell_ready(&self, area: Size<Pixels>, window: &Window, cx: &mut Context<Self>) {
+    /// L'attente se montre avec une image : celle d'où l'on vient, sinon celle de la carte, décodée ; ou déjà celle du film.
+    fn tell_ready(&self, started: bool, area: Size<Pixels>, window: &Window, cx: &mut Context<Self>) {
         let Some(gate) = self.passage.gate else { return };
         let there = |url: &Option<String>| {
             let url = url.as_deref();
             url.is_some_and(|url| images::decoded(url, area, false, window, cx).is_some())
         };
         let backdrop = &self.film.backdrop;
-        // Un titre sans aucune image : ses couleurs sont là tout de suite, rien ne sert d'attendre.
-        let bare = backdrop.near.is_none() && backdrop.full.is_none();
-        let ready = backdrop.here.0.is_some() || bare || there(&backdrop.near) || there(&backdrop.full);
+        let full = match &backdrop.full {
+            Some(url) if backdrop.whole => matches!(images::status(url, cx), images::ImageStatus::Ready { .. }),
+            full => there(full),
+        };
+        let ready = started || backdrop.here.0.is_some() || self.film.bare() || there(&backdrop.near) || full;
         gate.report(page::Arrival { ready, instant: false }, cx);
     }
 
