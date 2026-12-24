@@ -17,7 +17,7 @@ use std::time::Duration;
 use gpui::{Animation, AnimationExt, AnyElement, Context, Div, ElementId, Window, div, prelude::*, px};
 use tentacle_client::{ViewCalendarEvent, ViewCalendarMode, ViewNode};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, IconButton, TitleSize, title};
-use tentacle_gpui_kit::{Icon, device, t, theme};
+use tentacle_gpui_kit::{Icon, bench, device, t, theme};
 
 use crate::look;
 use crate::pane::Pane;
@@ -86,14 +86,18 @@ impl Pane {
         if prev.is_some() || next.is_some() {
             nav = nav
                 .child(
-                    IconButton::new(look::id(key, "prev"), Icon::CaretLeft)
-                        .disabled(prev.is_none())
-                        .on_click(go_to(param, prev.as_ref(), cx)),
+                    div().relative().children(bench::probe("ext.period.prev")).child(
+                        IconButton::new(look::id(key, "prev"), Icon::CaretLeft)
+                            .disabled(prev.is_none())
+                            .on_click(go_to(param, prev.as_ref(), cx)),
+                    ),
                 )
                 .child(
-                    IconButton::new(look::id(key, "next"), Icon::CaretRight)
-                        .disabled(next.is_none())
-                        .on_click(go_to(param, next.as_ref(), cx)),
+                    div().relative().children(bench::probe("ext.period.next")).child(
+                        IconButton::new(look::id(key, "next"), Icon::CaretRight)
+                            .disabled(next.is_none())
+                            .on_click(go_to(param, next.as_ref(), cx)),
+                    ),
                 );
         }
         let mut head = div()
