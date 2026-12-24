@@ -21,10 +21,13 @@ use gpui::{
 };
 use gpui_base::input::{InputEvent, InputState};
 use tentacle_client::{LibraryBrowseGesture, LibraryBrowseState, LibraryFacet, PlatformOption};
-use tentacle_gpui_kit::{engine, i18n};
+use tentacle_gpui_kit::{comeback, engine, i18n};
 
 use super::sort::{LIBRARY_SORTS, SortChoice};
 use crate::ask;
+
+/// Où l'état du tiroir se garde pour le retour (`comeback`).
+const DRAWER: &str = "bar.drawer";
 
 /// Le menu ouvert de la barre.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +82,8 @@ pub struct BrowseBar {
     genres: Vec<LibraryFacet>,
     /// Les plateformes du menu (`PLATFORMS`), servies avec chaque page de cartes.
     platforms: Vec<PlatformOption>,
-    total: i64,
+    /// `None` : pas encore de réponse, rien ne se dit.
+    total: Option<i64>,
     /// Un filtre est posé (`hasActiveFilters` du moteur) : le nombre dit « résultats », la rangée
     /// des filtres posés paraît.
     narrowed: bool,
@@ -142,11 +146,12 @@ impl BrowseBar {
             invite: String::new(),
             debounce: None,
             open_menu: None,
-            drawer_open: false,
+            // Au retour d'une fiche, le tiroir est comme on l'a laissé : la grille n'a pas bougé.
+            drawer_open: comeback::kept(DRAWER, cx).unwrap_or(false),
             searching: false,
             genres: Vec::new(),
             platforms: Vec::new(),
-            total: 0,
+            total: None,
             narrowed: false,
             genre_search,
             year_from,
@@ -209,7 +214,7 @@ impl BrowseBar {
     }
 
     /// Le nombre de titres, dit à côté du tri.
-    pub fn set_total(&mut self, total: i64, cx: &mut Context<Self>) {
+    pub fn set_total(&mut self, total: Option<i64>, cx: &mut Context<Self>) {
         if self.total != total {
             self.total = total;
             cx.notify();

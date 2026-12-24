@@ -8,36 +8,28 @@
 //!   s'en aille.
 //! - Les affiches grises à la fin ; celles qu'on n'a pas encore lues, après elles.
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use gpui::{Context, Entity, Task};
-use tentacle_client::CardModel;
+use gpui::{App, Context, Entity, Task};
 use tentacle_gpui_kit::cards::TitleCard;
-use tentacle_gpui_kit::engine::{self, Loadable};
 use tentacle_gpui_kit::theme::extract::{self, Tone};
 
 use super::{LibraryPage, sort};
-use crate::ask;
 
 /// Au moins ce temps entre deux vagues : la grille ne frémit pas à chaque affiche lue.
 const PACE: Duration = Duration::from_millis(1600);
 /// Où commence l'arc-en-ciel : juste avant le rouge, entre les roses et lui.
 const FIRST_HUE: f32 = 14.0;
-/// Les pages lues ensemble pour finir la bibliothèque.
-const TOGETHER: usize = 3;
-/// Les cartes créées d'un coup.
-const BORN_TOGETHER: usize = 40;
-/// La taille d'une page du moteur (`catalog_filters`).
-const PAGE: i64 = 50;
 
 #[derive(Default)]
 pub(super) struct Shelf {
     /// Les affiches dans l'ordre de l'écran.
     pub shown: Vec<Entity<TitleCard>>,
     /// Le pointeur est sur les affiches.
-    held: bool,
+    pub held: bool,
     /// Un ordre plus juste attend qu'il s'en aille.
-    stale: bool,
+    pub stale: bool,
     /// Toutes les affiches ont été lues : ce qui n'a pas de ton n'en aura pas (un titre sans affiche).
     read: bool,
     /// La durée de tous ses films, une fois la bibliothèque entière.
@@ -45,7 +37,7 @@ pub(super) struct Shelf {
     arranged: Option<Instant>,
     wave: Option<Task<()>>,
     reading: Option<Task<()>>,
-    rest: Option<Task<()>>,
+    pub rest: Option<Task<()>>,
 }
 
 /// La place d'une affiche. PUR.
@@ -103,13 +95,13 @@ impl LibraryPage {
             return;
         }
         let reversed = self.shown_state.sort_order == "Descending";
-        let mut toned: Vec<(Option<Tone>, Entity<TitleCard>)> = (self.cards.iter())
-            .map(|card| {
-                let url = card.read(cx).model().poster_url.as_deref();
-                (url.and_then(extract::tone_of), card.clone())
-            })
-            .collect();
+        let mut toned = self.toned(cx);
         toned.sort_by(|(a, _), (b, _)| compare(a.as_ref(), b.as_ref(), reversed));
+        self.lay(toned, cx);
+    }
+
+    /// Pose les affiches dans cet ordre, et le dit au spectre.
+    fn lay(&mut self, toned: Vec<(Option<Tone>, Entity<TitleCard>)>, cx: &mut Context<Self>) {
         let bands: Vec<(Tone, Entity<TitleCard>)> = (toned.iter())
             .filter_map(|(tone, card)| Some(((*tone)?, card.clone())))
             .collect();
@@ -126,6 +118,23 @@ impl LibraryPage {
         self.shelf.shown = toned.into_iter().map(|(_, card)| card).collect();
         self.spectrum.update(cx, |spectrum, cx| spectrum.show(bands, total, cx));
         cx.notify();
+    }
+
+    fn toned(&self, cx: &App) -> Vec<(Option<Tone>, Entity<TitleCard>)> {
+        let tone = |card: &Entity<TitleCard>| extract::tone_of(card.read(cx).model().poster_url.as_deref()?);
+        self.cards.iter().map(|card| (tone(card), card.clone())).collect()
+    }
+
+    /// La grille telle qu'on l'avait quittée, titre pour titre : le retour d'une fiche se replie dans son affiche.
+    /// Ce qui s'est appris depuis attend la vague suivante.
+    fn lay_as_left(&mut self, order: &[String], cx: &mut Context<Self>) {
+        self.shelf.ticks = self.whole_ticks(cx);
+        (self.shelf.stale, self.shelf.wave) = (false, None);
+        self.shelf.arranged = Some(Instant::now());
+        let rank: HashMap<&String, usize> = order.iter().zip(0..).collect();
+        let mut toned = self.toned(cx);
+        toned.sort_by_key(|(_, card)| rank.get(&card.read(cx).model().item.id).copied().unwrap_or(usize::MAX));
+        self.lay(toned, cx);
     }
 
     /// Des tons de plus : une vague part, au plus tôt `PACE` après la précédente, jamais sous la main.
@@ -161,10 +170,15 @@ impl LibraryPage {
     }
 
     /// Une grille vient d'être posée : rangée, puis la suite de la bibliothèque et les tons qui manquent.
-    pub(super) fn settle(&mut self, cx: &mut Context<Self>) {
+    /// `left` : l'ordre où on l'avait laissée.
+    pub(super) fn settle(&mut self, left: &[String], cx: &mut Context<Self>) {
         (self.shelf.reading, self.shelf.rest) = (None, None);
         (self.loading_more, self.shelf.read) = (false, false);
-        self.arrange(cx);
+        if self.by_color() && !left.is_empty() {
+            self.lay_as_left(left, cx);
+        } else {
+            self.arrange(cx);
+        }
         if !self.by_color() {
             return;
         }
@@ -175,82 +189,17 @@ impl LibraryPage {
         }
     }
 
-    fn read_tones(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn read_tones(&mut self, cx: &mut Context<Self>) {
         // Dans l'ordre de l'écran : ce qu'on regarde se range d'abord.
         let urls: Vec<String> = (self.shelf.shown.iter())
             .filter_map(|card| card.read(cx).model().poster_url.as_deref().map(small))
             .collect();
         let page = cx.entity().downgrade();
-        let app: &mut gpui::App = cx;
+        let app: &mut App = cx;
         self.shelf.reading = Some(extract::tones(urls, app, move |done, cx| {
             let _ = page.update(cx, |page, cx| {
                 page.shelf.read = done && page.next.is_none();
                 page.more_tones(cx);
-            });
-        }));
-    }
-
-    /// La couleur range la bibliothèque ENTIÈRE : le reste de ses pages, trois à la fois, posées d'un coup.
-    fn read_rest(&mut self, cx: &mut Context<Self>) {
-        let Some(start) = self.next else { return };
-        self.loading_more = true;
-        let (generation, id, state) = (self.generation, self.id.clone(), sort::wire(&self.shown_state));
-        let (client, total) = (engine::client(cx), self.total);
-        // Les tons de la première page n'attendent pas la dernière.
-        self.read_tones(cx);
-        self.shelf.rest = Some(cx.spawn(async move |page, cx| {
-            let mut more: Vec<CardModel> = Vec::new();
-            let mut next = Some(start);
-            let starts: Vec<i64> = (0..).map(|k| start + k * PAGE).take_while(|at| *at < total).collect();
-            'reading: for lot in starts.chunks(TOGETHER) {
-                let asked: Vec<_> = lot
-                    .iter()
-                    .map(|at| {
-                        let (client, id, state, at) = (client.clone(), id.clone(), state.clone(), *at);
-                        cx.spawn(async move |_| ask::library_page_cards(client, id, state, at).await)
-                    })
-                    .collect();
-                for (one, at) in asked.into_iter().zip(lot) {
-                    // Une page qui manque : la grille s'arrête là, sa suite se demandera en défilant.
-                    let Ok(found) = one.await else {
-                        next = Some(*at);
-                        break 'reading;
-                    };
-                    next = found.next_page_start;
-                    more.extend(found.cards);
-                }
-            }
-            // Mille cartes naissent par petits paquets : aucune image ne les attend toutes.
-            let mut born = Vec::with_capacity(more.len());
-            let mut more = more.into_iter().peekable();
-            while more.peek().is_some() {
-                let lot: Vec<CardModel> = more.by_ref().take(BORN_TOGETHER).collect();
-                let Ok(lot) = page.update(cx, |_, cx| {
-                    lot.into_iter().map(|model| Self::card(model, cx)).collect::<Vec<_>>()
-                }) else {
-                    return;
-                };
-                born.extend(lot);
-                cx.background_executor().timer(Duration::from_millis(4)).await;
-            }
-            let _ = page.update(cx, |page, cx| {
-                if page.generation != generation || !matches!(page.first, Loadable::Ready(())) {
-                    return;
-                }
-                page.loading_more = false;
-                page.next = next;
-                page.cards.extend(born);
-                if page.shelf.held {
-                    // Sous la main : la suite se pose après ce qu'on regarde, le rangement attend.
-                    let shown = page.shelf.shown.len();
-                    let tail = page.cards.iter().skip(shown).cloned().collect::<Vec<_>>();
-                    page.shelf.shown.extend(tail);
-                    page.shelf.stale = true;
-                } else {
-                    page.arrange(cx);
-                }
-                page.read_tones(cx);
-                cx.notify();
             });
         }));
     }

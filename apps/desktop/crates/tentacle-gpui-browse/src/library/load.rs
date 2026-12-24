@@ -12,6 +12,7 @@ use super::memory::{self, KeptGrid, Reread};
 use super::prepare::first_key;
 use super::{LibraryPage, sort};
 use crate::ask;
+use crate::deletion::DeletionHost;
 
 /// Une première page préparée depuis moins que ceci se montre sans se redemander.
 const PREPARED: Duration = Duration::from_secs(10);
@@ -55,7 +56,7 @@ impl LibraryPage {
         self.next = grid.next;
         self.total = grid.total;
         self.first = Loadable::Ready(());
-        self.settle(cx);
+        self.settle(&grid.order, cx);
     }
 
     /// La page s'en va, ou sa barre change d'état : la grille se garde comme elle est.
@@ -69,6 +70,7 @@ impl LibraryPage {
             cards: self.cards.iter().map(|card| card.read(cx).model().clone()).collect(),
             next: self.next,
             total: self.total,
+            order: self.shown_order(cx).unwrap_or_default(),
             platforms: self.platforms.clone(),
         };
         memory::keep(&self.id, &self.shown_state, grid);
@@ -203,6 +205,7 @@ impl LibraryPage {
 
 fn whole(page: CardPage) -> KeptGrid {
     KeptGrid {
+        order: Vec::new(),
         cards: page.cards,
         next: page.next_page_start,
         total: page.total,

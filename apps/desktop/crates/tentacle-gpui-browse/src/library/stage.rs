@@ -150,7 +150,8 @@ pub fn stage(
                 .text_size(px(15.0))
                 .line_height(px(22.0))
                 .font_weight(WEIGHT_650)
-                .text_color(p.accent)
+                // Un blanc à peine éteint : la couleur vive se perdait sur une image grise.
+                .text_color(p.text_secondary)
                 .child(text)
         });
         let resume = (card.item.overview.as_deref())
