@@ -1,6 +1,6 @@
 //! La FORME d'une case de grille : son cadre (affiche 2:3, vignette 16:9, logo carré, rond d'une
 //! personne), sa largeur quand ses colonnes remplissent le bloc, son rayon.
-use tentacle_client::ViewGridLayout;
+use tentacle_client::{ViewGridItem, ViewGridLayout};
 use tentacle_gpui_kit::theme;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,4 +62,16 @@ impl CardShape {
             _ => gpui::px(14.0),
         }
     }
+}
+
+/// La hauteur d'une affiche et de sa légende, sans la dessiner : la cale d'une case hors de la fenêtre. Rien pour une
+/// case dont la légende n'a pas une hauteur sue d'avance (des logos, une progression, un rond). PUR.
+#[allow(clippy::cast_precision_loss)]
+pub(super) fn card_height(item: &ViewGridItem, shape: CardShape, frame: f32) -> Option<f32> {
+    let known = matches!(shape, CardShape::Poster | CardShape::Landscape);
+    if !known || !item.logos.is_empty() || item.progress.is_some() {
+        return None;
+    }
+    let subtitle = if item.subtitle.is_some() { 20.0 } else { 0.0 };
+    Some(frame + 9.0 + 20.0 + subtitle + item.lines.len() as f32 * 18.0)
 }

@@ -100,10 +100,23 @@ impl Pane {
                     );
                     break;
                 }
-                // Deux SECTIONS voisines d'une page respirent : 48 entre elles (24 ailleurs).
-                (ViewNode::Section { title: Some(_), .. }, _) if index > from && key == "n" => {
-                    let section = self.node(node, &here, window, cx);
-                    out.push(div().w_full().pt(px(24.0)).child(section).into_any_element());
+                (ViewNode::Section { title, .. }, _) if key == "n" => {
+                    let scope = format!("section/{here}/{}", title.as_deref().unwrap_or_default());
+                    let places = self.ui.rows.clone();
+                    let far = places.far_height(&scope, window);
+                    let block = match far {
+                        // Loin de l'écran, une section n'est qu'une cale de sa hauteur (dix rangées de vingt affiches).
+                        Some(height) => {
+                            self.ui.skipped = true;
+                            div().h(px(height))
+                        }
+                        // Deux SECTIONS voisines d'une page respirent : 48 entre elles (24 ailleurs).
+                        None => div()
+                            .when(index > from && title.is_some(), |block| block.pt(px(24.0)))
+                            .child(self.node(node, &here, window, cx)),
+                    };
+                    let probe = places.probe(scope, far.is_some(), window);
+                    out.push(block.w_full().relative().child(probe).into_any_element());
                 }
                 _ => out.push(self.node(node, &here, window, cx)),
             }

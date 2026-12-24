@@ -31,22 +31,24 @@ impl Pane {
             && let Some(url) = image.and_then(|image| media::shown_url(image, cx))
         {
             self.ui.film = Some(url);
+            self.ui.after_skip = self.ui.skipped;
         }
     }
 
     /// La page s'éclaire de l'image mise en avant ; sans image, elle revient au thème.
     pub(super) fn light(&mut self, cx: &mut Context<Self>) {
-        match self.ui.film.clone() {
-            Some(url) => {
-                film::show(Some(url.as_str()), cx);
-                self.ui.lit = true;
-            }
-            None if self.ui.lit => {
-                film::clear(cx);
-                self.ui.lit = false;
-            }
+        // Ce qui l'éclaire a pu défiler loin (une cale à sa place) : la page garde ses couleurs.
+        let unsure = self.ui.after_skip || (self.ui.film.is_none() && self.ui.skipped);
+        let film = match &self.ui.lit {
+            Some(lit) if unsure => Some(lit.clone()),
+            _ => self.ui.film.clone(),
+        };
+        match &film {
+            Some(url) => film::show(Some(url.as_str()), cx),
+            None if self.ui.lit.is_some() => film::clear(cx),
             None => {}
         }
+        self.ui.lit = film;
     }
 
     pub(super) fn arm_skins(&mut self, cx: &mut Context<Self>) {
