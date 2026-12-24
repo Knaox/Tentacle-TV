@@ -1,15 +1,16 @@
-//! Les PIÈCES des scènes (`FauxCursor`, `FauxCard`, `FauxChip`, `FauxToggle`, `FauxRow` de l'ancien
-//! web) : de faux morceaux de l'app, posés en points du canevas, qui ne réagissent à rien — c'est
-//! la scène qui les « survole » et les « clique ». Les affiches sont les VRAIES (`whatsNewMedia`) ;
-//! sans donnée, un dégradé tiré des jetons, jamais une image inventée.
+//! Les PIÈCES des scènes : de faux morceaux de l'app, posés en points du canevas, qui ne réagissent à rien —
+//! c'est la scène qui les « survole » et les « clique ». Leurs couleurs sont celles du film de la scène.
 use gpui::{
-    AnyElement, Div, IntoElement, ParentElement, Rgba, SharedString, Styled, div, linear_color_stop, linear_gradient,
-    size,
+    AnyElement, Background, Div, FontWeight, IntoElement, ParentElement, Rgba, SharedString, Styled, div,
+    linear_color_stop, linear_gradient,
 };
-use tentacle_gpui_kit::images::{ImageBox, Placeholder};
+use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::theme::{Scope, Skin};
 use tentacle_gpui_kit::{Icon, icon, theme};
 
 use super::stage::{Motion, Stage};
+
+pub const WHITE: u32 = 0xffffff;
 
 pub fn alpha(color: Rgba, a: f32) -> Rgba {
     Rgba {
@@ -18,150 +19,87 @@ pub fn alpha(color: Rgba, a: f32) -> Rgba {
     }
 }
 
-/// Le repli d'une affiche sans donnée : un dégradé des couleurs de la marque (`CARD_TONES`).
-pub fn tone(stage: &Stage, index: usize) -> gpui::Background {
-    let p = stage.palette;
-    let (from, to) = match index % 4 {
-        0 => (p.brand, p.brand_accent),
-        1 => (p.brand_dark, p.brand),
-        2 => (p.brand_accent, p.brand_accent_light),
-        _ => (p.fill_strong, p.fill_medium),
-    };
-    linear_gradient(160.0, linear_color_stop(from, 0.0), linear_color_stop(to, 1.0))
+/// Le dégradé des gestes, du thème de l'utilisateur à la couleur vive de ce film.
+pub fn gesture(skin: Skin) -> Background {
+    let (from, to) = theme::in_scope(Scope::Film(skin), || theme::action().straight());
+    linear_gradient(100.0, linear_color_stop(from, 0.0), linear_color_stop(to, 1.0))
 }
 
-/// Une image du canevas (affiche, décor) qui remplit sa boîte ; un dégradé sans adresse.
-pub fn picture(
-    stage: &Stage,
-    id: &str,
-    url: Option<String>,
-    w: f32,
-    h: f32,
-    radius: f32,
-    fallback: usize,
-) -> AnyElement {
-    match url {
-        Some(url) => ImageBox::new(SharedString::from(format!("whatsNew.scene.{id}")), Some(url))
-            .display_size(size(stage.s(w), stage.s(h)))
-            .rounded(stage.s(radius))
-            .placeholder(Placeholder::Color(stage.palette.surface_3))
-            .eager()
-            .into_any_element(),
-        None => div()
-            .size_full()
-            .rounded(stage.s(radius))
-            .bg(tone(stage, fallback))
-            .into_any_element(),
-    }
+/// Un voile de `from` (en bas, ou à gauche) à `to`.
+pub fn veil(angle: f32, from: Rgba, to: Rgba) -> Background {
+    linear_gradient(angle, linear_color_stop(from, 0.0), linear_color_stop(to, 1.0))
 }
 
-/// LA carte de l'accueil, en faux : l'affiche 2:3, sa note, sa reprise.
-pub fn poster(stage: &Stage, index: usize, x: f32, y: f32, w: f32) -> Div {
-    let p = stage.palette;
-    let h = w * 1.5;
-    let found = stage.poster(index);
-    let url = found.map(|poster| poster.url.clone());
-    let rating = found.and_then(|poster| poster.rating);
-    let progress = found
-        .and_then(|poster| poster.progress)
-        .filter(|value| *value > 0.0 && *value < 100.0);
-    stage
-        .place(x, y, w, h)
-        .rounded(stage.s(6.0))
-        .overflow_hidden()
-        .bg(p.surface_3)
-        .shadow(theme::box_shadow(theme::shadows().elev_1))
-        .child(picture(stage, &format!("poster.{index}.{x}"), url, w, h, 6.0, index))
-        .children(rating.map(|rating| {
-            div()
-                .absolute()
-                .left(stage.s(4.0))
-                .bottom(stage.s(if progress.is_some() { 8.0 } else { 4.0 }))
-                .px(stage.s(4.0))
-                .py(stage.s(1.0))
-                .rounded(stage.s(4.0))
-                .bg(theme::scrim_media(0.62))
-                .flex()
-                .items_center()
-                .gap(stage.s(2.0))
-                .child(icon(Icon::StarFill, stage.s(7.0), p.brand_accent_light))
-                .child(
-                    div()
-                        .text_size(stage.s(7.5))
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .text_color(theme::hex(0xffffff))
-                        .child(format!("{rating:.1}")),
-                )
-        }))
-        .children(progress.map(|percent| {
-            div()
-                .absolute()
-                .left_0()
-                .right_0()
-                .bottom_0()
-                .h(stage.s(3.0))
-                .bg(theme::scrim_media(0.5))
-                .child(
-                    div()
-                        .h_full()
-                        .w(gpui::relative(percent as f32 / 100.0))
-                        .bg(p.brand_accent),
-                )
-        }))
-}
-
-/// Une pastille (« Lecture », un réglage) : icône et libellé ; `primary` : le dégradé de la marque.
-pub fn chip(stage: &Stage, x: f32, y: f32, label: String, glyph: Option<Icon>, primary: bool) -> Div {
-    let p = stage.palette;
-    let ink = if primary { theme::hex(0xffffff) } else { p.text_primary };
-    let chip = stage
-        .place(x, y, 0.0, 22.0)
-        .w_auto()
-        .px(stage.s(9.0))
-        .flex()
-        .items_center()
-        .gap(stage.s(4.0))
-        .rounded(stage.s(11.0))
-        .text_size(stage.s(9.0))
-        .font_weight(theme::WEIGHT_SEMIBOLD)
-        .text_color(ink)
-        .whitespace_nowrap()
-        .children(glyph.map(|glyph| icon(glyph, stage.s(10.0), ink)))
-        .child(label);
-    if primary {
-        chip.bg(linear_gradient(
-            90.0,
-            linear_color_stop(p.brand, 0.0),
-            linear_color_stop(p.brand_accent, 1.0),
-        ))
-    } else {
-        chip.bg(p.fill_soft).border_1().border_color(p.border_subtle)
-    }
-}
-
-/// Un interrupteur ; `on` de 0 à 1 (animé par l'appelant).
-pub fn toggle(stage: &Stage, x: f32, y: f32, on: f32) -> Div {
-    let p = stage.palette;
-    let track = if on > 0.5 { p.accent } else { p.fill_strong };
-    stage.place(x, y, 30.0, 17.0).rounded(stage.s(9.0)).bg(track).child(
-        div()
-            .absolute()
-            .top(stage.s(2.0))
-            .left(stage.s(2.0 + 13.0 * on))
-            .size(stage.s(13.0))
-            .rounded(stage.s(7.0))
-            .bg(theme::hex(0xffffff))
-            .shadow(theme::box_shadow(theme::shadows().elev_1)),
+/// Un titre de film, dans la condensée des affiches ; il rapetisse pour tenir dans `w`.
+pub fn headline(stage: &Stage, (x, y, w): (f32, f32, f32), points: f32, color: Rgba, text: String) -> Div {
+    stage.place(x, y, w, points * 1.1).child(
+        title(text, TitleSize::D1)
+            .points(stage.s(points))
+            .max_width(stage.s(w))
+            .color(color),
     )
 }
 
-/// Un trait de texte gris (une ligne qu'on ne lit pas).
-pub fn line(stage: &Stage, x: f32, y: f32, w: f32, strong: bool) -> Div {
-    let p = stage.palette;
+/// Une ligne de texte.
+pub fn words(
+    stage: &Stage,
+    (x, y, w): (f32, f32, f32),
+    size: f32,
+    weight: FontWeight,
+    color: Rgba,
+    text: impl Into<SharedString>,
+) -> Div {
     stage
-        .place(x, y, w, if strong { 7.0 } else { 5.0 })
-        .rounded(stage.s(3.0))
-        .bg(if strong { p.fill_strong } else { p.fill_medium })
+        .place(x, y, w, size * 1.4)
+        .text_size(stage.s(size))
+        .line_height(stage.s(size * 1.4))
+        .font_weight(weight)
+        .text_color(color)
+        .truncate()
+        .child(text.into())
+}
+
+/// Une pastille à libellé, large de ce qu'elle dit : icône et mot.
+pub fn pill(
+    stage: &Stage,
+    (x, y, h): (f32, f32, f32),
+    glyph: Option<Icon>,
+    label: String,
+    fill: Background,
+    ink: Rgba,
+) -> Div {
+    stage
+        .place(x, y, 0.0, h)
+        .w_auto()
+        .px(stage.s(h * 0.42))
+        .flex()
+        .items_center()
+        .gap(stage.s(h * 0.2))
+        .rounded(stage.s(h / 2.0))
+        .bg(fill)
+        .text_size(stage.s(h * 0.41))
+        .font_weight(theme::WEIGHT_650)
+        .text_color(ink)
+        .whitespace_nowrap()
+        .children(glyph.map(|glyph| icon(glyph, stage.s(h * 0.46), ink)))
+        .child(label)
+}
+
+/// Un bouton rond.
+pub fn round(stage: &Stage, x: f32, y: f32, side: f32, glyph: Icon, fill: Rgba, ink: Rgba) -> Div {
+    stage
+        .place(x, y, side, side)
+        .rounded(stage.s(side / 2.0))
+        .bg(fill)
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(icon(glyph, stage.s(side * 0.48), ink))
+}
+
+/// Un trait de texte qu'on ne lit pas.
+pub fn line(stage: &Stage, x: f32, y: f32, w: f32, color: Rgba) -> Div {
+    stage.place(x, y, w, 6.0).rounded(stage.s(3.0)).bg(color)
 }
 
 /// Le pointeur : blanc bordé de noir, comme partout (un dessin, pas du chrome). `at(pas)` : sa

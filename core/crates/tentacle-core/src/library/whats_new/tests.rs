@@ -33,7 +33,10 @@ fn the_registry_runs_newest_first() {
         );
     }
     let total: usize = WHATS_NEW_RELEASES.iter().map(|release| release.features.len()).sum();
-    assert_eq!(total, 69, "le registre de l'ancien web, entier, et les 8 de la 1.50");
+    assert_eq!(
+        total, 75,
+        "le registre de l'ancien web, entier, les 8 de la 1.50 et les 6 de la 1.60"
+    );
 }
 
 #[test]
@@ -213,4 +216,22 @@ fn a_screen_closed_before_its_revision_is_shown_once_more() {
     let host = TestHost::with_direct_session();
     host.platform.set_item("tentacle_whats_new_seen", "1.51.0");
     assert_eq!(decide(&host, "1.50.0")["kind"], "nothing");
+}
+
+#[test]
+fn the_1_60_waits_for_its_number_then_shows_once() {
+    let host = TestHost::with_direct_session();
+    host.platform.set_item("tentacle_whats_new_seen", "1.50.0");
+    assert_eq!(
+        decide(&host, "1.52.0")["kind"],
+        "nothing",
+        "écrite d'avance, jamais annoncée avant la mise à jour"
+    );
+    let shown = decide(&host, "1.60.0");
+    assert_eq!(shown["kind"], "show", "{shown}");
+    let features = shown["selection"]["features"].as_array().unwrap();
+    assert_eq!(features.len(), 6, "{shown}");
+    assert!(features.iter().all(|feature| feature["version"] == "1.60.0"), "{shown}");
+    host.ask(json!({ "domain": "library", "type": "whatsNewSeen", "version": "1.60.0" }));
+    assert_eq!(decide(&host, "1.60.0")["kind"], "nothing", "une fois seulement");
 }
