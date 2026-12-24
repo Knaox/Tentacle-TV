@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use gpui::{AnyElement, Context, IntoElement, Render, SharedString, Window, div, prelude::*, px, size};
 use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::components::{Range, panel, tip};
-use tentacle_gpui_kit::images::ImageBox;
+use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, TextScaleExt, TitleSize, WEIGHT_650};
 use tentacle_gpui_kit::{arrival, bench, device, page, rail, route, t};
 
@@ -109,6 +109,7 @@ impl TimeBudget {
                             SharedString::from(format!("reco-time-{}", pick.id)),
                             pick.poster.clone(),
                         )
+                        .placeholder(Placeholder::None)
                         .display_size(size(px(width), px(height)))
                         .rounded(px(8.0)),
                     ),
