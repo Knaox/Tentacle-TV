@@ -1,10 +1,11 @@
 //! LES DÉPARTS en direct (« le Watch Together ne se lançait pas pour le player 2 quand le player 1
 //! lançait », 24/12) : ce que le banc à deux apps a montré, rejoué par la porte — un second film, un
-//! film relancé, un titre refusé à l'autre, une socket tombée.
+//! film relancé, un titre refusé à l'autre, une socket tombée, « Regarder ensemble » d'une fiche.
 
 use serde_json::{Value, json};
 
 use super::tests::{Bench, ITEM, PLAYLIST_ITEM, rooms};
+use crate::host::testing::TestHost;
 
 const OTHER: &str = "00000000000000000000000000000810";
 
@@ -192,4 +193,31 @@ fn a_launch_refused_because_the_device_is_out_of_the_group_is_asked_again_from_i
     let back = said.iter().position(|path| path == "/SyncPlay/Join");
     let launched = said.iter().rposition(|path| path == "/SyncPlay/SetNewQueue");
     assert!(back.is_some() && back < launched, "{said:?}");
+}
+
+#[test]
+fn watching_together_from_a_page_puts_the_title_on_the_programme_without_launching_it() {
+    let bench = Bench::new(TestHost::with_direct_session());
+    let reply = bench.ask("sessionCreate", json!({ "itemId": ITEM, "groupName": "Salon" }));
+    assert_eq!(reply["status"], "ok", "{reply}");
+    bench.update(
+        "GroupJoined",
+        json!({ "GroupId": "g1", "GroupName": "Salon", "State": "Idle",
+        "Participants": ["Knaoxtest"], "LastUpdatedAt": "2026-11-13T00:51:25.206Z" }),
+    );
+    let view = bench.ask("sessionView", json!({}));
+    let room = &view["data"]["room"];
+    assert_eq!(room["itemId"], ITEM, "{view}");
+    assert_eq!(
+        room["members"][0]["inPlayback"], false,
+        "personne ne regarde encore : {room}"
+    );
+    assert!(!bench.paths().contains(&"/SyncPlay/SetNewQueue".to_owned()));
+    // « Lancer pour tous » : le titre part, à la reprise du lanceur.
+    opens(&bench, ITEM, json!(12.0));
+    assert!(
+        bench.paths().contains(&"/SyncPlay/SetNewQueue".to_owned()),
+        "{:?}",
+        bench.paths()
+    );
 }
