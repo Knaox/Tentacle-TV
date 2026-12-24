@@ -26,6 +26,7 @@ import { RELEASE_1_42_0 } from "./v1_42_0";
 import { RELEASE_1_50_0 } from "./v1_50_0";
 import { RELEASE_1_51_0 } from "./v1_51_0";
 import { RELEASE_1_52_0 } from "./v1_52_0";
+import { RELEASE_1_60_0 } from "./v1_60_0";
 import { RELEASE_1_40_0 } from "./v1_40_0";
 import { RELEASE_1_31_2 } from "./v1_31_2";
 
@@ -36,6 +37,7 @@ import { RELEASE_1_31_2 } from "./v1_31_2";
  * entrée, vide — elle dit « rien », elle ne laisse pas supposer « oublié ».
  */
 export const WHATS_NEW_RELEASES: readonly WhatsNewRelease[] = [
+  RELEASE_1_60_0,
   RELEASE_1_52_0,
   RELEASE_1_51_0,
   RELEASE_1_50_0,
