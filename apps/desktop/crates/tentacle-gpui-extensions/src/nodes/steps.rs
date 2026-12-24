@@ -36,7 +36,7 @@ impl Pane {
         let p = theme::palette();
         let mut card = div()
             .w_full()
-            .rounded(px(18.0))
+            .rounded(theme::RADIUS_2XL)
             .bg(p.surface_1)
             .border_1()
             .border_color(p.border_subtle)

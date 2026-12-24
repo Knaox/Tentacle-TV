@@ -11,10 +11,10 @@ use tentacle_client::ViewGridItem;
 use tentacle_gpui_kit::cards::clip::CardClip;
 use tentacle_gpui_kit::cards::markers::ON_MEDIA_PILL;
 use tentacle_gpui_kit::components::check;
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon};
 
-use super::card_band::{BAND_HEIGHT, band, rating_mark, state_line};
+use super::card_band::{BAND_HEIGHT, PLATE, band};
 use super::card_motion::{self, HoverLook};
 pub use super::card_shape::CardShape;
 use super::tray::rate_title;
@@ -68,18 +68,7 @@ impl Pane {
             .overflow_hidden()
             .bg(p.surface_2)
             .shadow(vec![ring]);
-        // Un titre qui arrive : son affiche attend en gris et reprend ses couleurs ; son état se lit dessous.
-        let arrival = self.arrival(item, shape);
         frame = match &item.image {
-            Some(image) if arrival.is_some() => frame.child(super::card_arrival::picture(
-                &scope,
-                image,
-                arrival.unwrap_or_default(),
-                (width, height),
-                motion.scale(),
-                radius,
-                cx,
-            )),
             Some(image) => frame.child(
                 media::image_box(look::id(&scope, "img"), image, size(px(width), px(height)), cx)
                     .zoom(motion.scale())
@@ -123,14 +112,31 @@ impl Pane {
                     })),
             );
         }
-        let plate = item.band.as_ref().filter(|_| arrival.is_none());
-        let lift = if plate.is_some() { BAND_HEIGHT } else { 0.0 };
+        let lift = if item.band.is_some() { BAND_HEIGHT } else { 0.0 };
         if let Some(rating) = rated {
             // La note : en haut à droite de l'image (la coche du mode sélection prend sa place) —
             // `RatingChip` de la page de demandes : `right-1.5 top-1.5 px-1.5 py-0.5 text-[10px]`, l'étoile ambre.
-            frame = frame.child(rating_mark(rating));
+            frame = frame.child(
+                div()
+                    .absolute()
+                    .top(px(6.0))
+                    .right(px(6.0))
+                    .h(px(18.0))
+                    .px(px(6.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(2.0))
+                    .rounded(theme::RADIUS_PILL)
+                    .bg(PLATE)
+                    .text_color(WHITE)
+                    .text_size(px(10.0))
+                    .line_height(px(14.0))
+                    .font_weight(WEIGHT_BOLD)
+                    .child(icon(Icon::StarFill, px(10.0), theme::hex(0xF59E0B)))
+                    .child(format!("{rating:.1}")),
+            );
         }
-        if let Some(state) = plate {
+        if let Some(state) = &item.band {
             frame = frame.child(band(state, clip));
         }
         if has_tray && motion.mounted() {
@@ -157,8 +163,8 @@ impl Pane {
         } else if !tile {
             caption = caption.child(
                 div()
-                    .text_size(px(15.0))
-                    .line_height(px(21.0))
+                    .text_size(px(13.0))
+                    .line_height(px(20.0))
                     .font_weight(WEIGHT_SEMIBOLD)
                     .text_color(p.text_primary)
                     .truncate()
@@ -171,22 +177,19 @@ impl Pane {
         if let Some(subtitle) = &item.subtitle {
             caption = caption.child(
                 div()
-                    .text_size(px(13.5))
-                    .line_height(px(19.0))
+                    .text_size(px(12.0))
+                    .line_height(px(16.0))
                     .text_color(p.text_tertiary)
                     .truncate()
                     .when(shape == CardShape::Round, |line| line.text_center())
                     .child(subtitle.clone()),
             );
         }
-        if let Some(state) = item.band.as_ref().filter(|_| arrival.is_some()) {
-            caption = caption.child(state_line(state));
-        }
         for line in &item.lines {
             caption = caption.child(
                 div()
-                    .text_size(px(13.0))
-                    .line_height(px(18.0))
+                    .text_size(px(12.0))
+                    .line_height(px(16.0))
                     .font_weight(WEIGHT_MEDIUM)
                     .text_color(p.text_secondary)
                     .truncate()
@@ -196,19 +199,7 @@ impl Pane {
         }
         caption = caption.children(media::logos(&scope, &item.logos, 18.0, 5, cx).map(|row| row.mt(px(3.0))));
         if let Some(progress) = &item.progress {
-            // L'affiche montre déjà la part arrivée : il n'en reste que les mots.
-            caption = if arrival.is_some_and(|share| share > 0.0) {
-                caption.children(progress.label.clone().map(|label| {
-                    div()
-                        .text_size(px(13.5))
-                        .line_height(px(19.0))
-                        .text_color(look::tone_text(progress.tone, p.text_tertiary))
-                        .truncate()
-                        .child(label)
-                }))
-            } else {
-                caption.child(div().mt(px(4.0)).child(self.progress_bar(progress, false)))
-            };
+            caption = caption.child(div().mt(px(4.0)).child(self.progress_bar(progress, false)));
         }
 
         let (hover_scope, click_scope, item_id, open) =
@@ -222,7 +213,7 @@ impl Pane {
             .w(px(width))
             .flex()
             .flex_col()
-            .gap(px(10.0))
+            .gap(px(6.0))
             .children(bench::probe(format!("ext.item.{}", item.id)))
             .group(scope.clone())
             .child(

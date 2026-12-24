@@ -5,9 +5,9 @@
 use gpui::{AnyElement, Context, Div, IntoElement, Render, Window, div, prelude::*, px};
 use tentacle_client::{ViewDocument, ViewNode};
 use tentacle_gpui_kit::cards::markers::ON_MEDIA_PILL;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, IconButton, TitleSize, modal, round_back, skeleton, title};
-use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, bench, icon, page, t};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, IconButton, modal, round_back, skeleton};
+use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, TextScaleExt, WEIGHT_EXTRABOLD};
+use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::life::SKELETON_AFTER;
 use super::{Pane, PaneKind};
@@ -56,61 +56,56 @@ impl Pane {
             .flex()
             .flex_col()
             .gap(px(20.0))
-            .child(block("ext-sk-title", 340.0, 70.0, theme::RADIUS_MD))
+            .child(block("ext-sk-title", 260.0, 34.0, theme::RADIUS_MD))
             .child(block("ext-sk-line", 420.0, 16.0, theme::RADIUS_SM))
             .child(block("ext-sk-tabs", 480.0, 40.0, theme::RADIUS_PILL))
             .child(posters)
     }
 
-    /// L'en-tête : le Retour d'une page empilée, le titre à l'affiche et sa phrase, la barre d'outils à
-    /// droite, au pied.
-    fn header(&mut self, doc: &ViewDocument, window: &Window, cx: &mut Context<Self>) -> Div {
+    /// L'en-tête : le Retour d'une page empilée, le titre et sa phrase, la barre d'outils à droite.
+    fn header(&mut self, doc: &ViewDocument, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();
         let page = self.kind == PaneKind::Page;
-        let room = page::width(window) - page::PAD_LEFT - page::PAD_RIGHT;
-        let words = if page {
-            // Montée chez un hôte (l'administration), la page est moins large que la sienne.
-            let embedded = self.stack.upgrade().is_some_and(|stack| stack.read(cx).is_embedded());
-            let width = if embedded { room - EMBEDDED } else { room };
-            title(doc.title.clone(), TitleSize::D1)
-                .max_width(width.max(px(320.0)))
-                .lines(2)
+        let mut title = div()
+            .min_w_0()
+            .flex()
+            .items_center()
+            .gap(px(10.0))
+            .font_family(FONT_DISPLAY)
+            .text_color(p.text_primary)
+            .child(div().min_w_0().truncate().child(doc.title.clone()));
+        // `text-3xl font-extrabold tracking-tight` pour la page, le titre d'une feuille en dessous.
+        title = if page {
+            title
+                .text_size(px(30.0))
+                .line_height(px(36.0))
+                .font_weight(WEIGHT_EXTRABOLD)
         } else {
-            title(doc.title.clone(), TitleSize::D2).max_width(px(560.0)).lines(2)
-        }
-        .color(p.text_primary);
-        let busy = (self.is_busy() || self.stale).then(|| {
-            div()
+            title.text_scale(theme::HEADING_3)
+        };
+        if self.is_busy() || self.stale {
+            title = title
                 .child(spinner("ext-busy", 16.0, p.text_tertiary))
-                .children(bench::probe("ext.busy"))
-        });
-        let mut text = div()
-            .min_w(px(280.0))
-            .flex_1()
-            .child(div().flex().items_end().gap(px(14.0)).child(words).children(busy));
+                .children(bench::probe("ext.busy"));
+        }
+        let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(4.0)).child(title);
         if let Some(subtitle) = &doc.subtitle {
-            text = text.child(
+            words = words.child(
                 div()
-                    .mt(px(if page { 12.0 } else { 6.0 }))
                     .max_w(px(672.0))
-                    .text_size(px(if page { 16.0 } else { 14.0 }))
-                    .line_height(px(if page { 24.0 } else { 20.0 }))
-                    .text_color(p.text_secondary)
+                    .text_size(px(14.0))
+                    .line_height(px(20.0))
+                    .text_color(p.text_tertiary)
                     .child(subtitle.clone()),
             );
         }
-        let mut row = div().w_full().flex().gap(px(14.0));
-        row = if page {
-            row.flex_wrap().items_end()
-        } else {
-            row.items_start()
-        };
+        let mut row = div().w_full().flex().items_start().gap(px(12.0));
         if self.kind == PaneKind::Stacked {
             row = row.child(round_back("ext-back", false).on_click(cx.listener(|pane, _, _, cx| pane.close(cx))));
         }
-        row = row.child(text);
+        row = row.child(words);
         if !doc.toolbar.is_empty() {
-            let mut tools = div().flex_none().flex().flex_wrap().items_center().gap(px(8.0));
+            let mut tools = div().flex_none().flex().items_center().gap(px(8.0));
             for action in &doc.toolbar {
                 tools = tools.child(self.action_button(action, "toolbar", cx));
             }
@@ -123,9 +118,6 @@ impl Pane {
         row
     }
 }
-
-/// Ce que l'administration garde pour son sommaire, à gauche d'une page d'extension.
-const EMBEDDED: gpui::Pixels = px(254.0);
 
 /// La marge d'une feuille.
 const SHEET_PAD: f32 = 24.0;
@@ -223,7 +215,7 @@ impl Render for Pane {
             && doc.toolbar.is_empty()
             && matches!(doc.body.first(), Some(ViewNode::Header { .. }))
             && self.stack.upgrade().is_some_and(|stack| stack.read(cx).is_embedded());
-        let header = (!titled).then(|| self.header(&doc, window, cx));
+        let header = (!titled).then(|| self.header(&doc, cx));
         let busy = titled && (self.is_busy() || self.stale);
         // L'en-tête d'un HUB (une page qui porte une barre d'onglets accrochée, `HubHeader.tsx`) : 16
         // de l'en-tête au premier nœud (`mt-4` de la recherche) et du dernier nœud aux onglets
@@ -239,6 +231,18 @@ impl Render for Pane {
             .when(busy, |root| root.children(bench::probe("ext.busy")))
             .children(body)
             .into_any_element()
+    }
+}
+
+impl Pane {
+    /// Ce volet est-il un HUB (une page dont l'en-tête porte la barre d'onglets accrochée) ? Seul un
+    /// hub a le halo de marque : la référence le peint dans `HubHeader.tsx` — une page sans hub
+    /// (une liste en colonne d'une extension de musique) n'en a aucun.
+    pub(crate) fn is_hub(&self) -> bool {
+        let page = self.kind == PaneKind::Page;
+        self.doc
+            .as_ref()
+            .is_some_and(|doc| hub_tabs_at(&doc.body, page).is_some())
     }
 }
 

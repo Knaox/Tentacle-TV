@@ -29,8 +29,10 @@ impl Pane {
                 .flex()
                 .items_center()
                 .gap(px(12.0))
-                .rounded(px(15.0))
+                .rounded(theme::RADIUS_XL)
                 .bg(p.fill_subtle)
+                .border_1()
+                .border_color(p.border_subtle)
                 .children(bench::probe(format!("ext.action.{}", action.id)));
             if let Some(glyph) = look::action_glyph(action) {
                 tile = tile.child(

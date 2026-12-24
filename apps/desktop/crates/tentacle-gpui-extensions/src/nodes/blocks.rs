@@ -2,8 +2,7 @@
 //! (`steps`) : `steps.rs`.
 use gpui::{Div, div, prelude::*, px};
 use tentacle_client::{ViewFact, ViewStat, ViewTone};
-use tentacle_gpui_kit::components::{self, TitleSize};
-use tentacle_gpui_kit::theme::{WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 
 use crate::look;
 
@@ -19,27 +18,28 @@ pub(super) fn stats(items: &[ViewStat]) -> Div {
             .flex()
             .flex_col()
             .gap(px(4.0))
-            .rounded(px(18.0))
-            .bg(p.surface_1)
+            .rounded(theme::RADIUS_LG)
+            .bg(p.surface_2)
             .child(
-                components::title(item.value.clone(), TitleSize::D2)
-                    .points(px(44.0))
-                    .max_width(px(200.0))
-                    .color(look::tone_text(item.tone, p.text_primary)),
+                div()
+                    .text_size(px(12.0))
+                    .font_weight(WEIGHT_MEDIUM)
+                    .text_color(p.text_tertiary)
+                    .child(item.label.clone()),
             )
             .child(
                 div()
-                    .text_size(px(15.0))
-                    .line_height(px(22.0))
-                    .font_weight(WEIGHT_SEMIBOLD)
-                    .text_color(p.text_primary)
-                    .child(item.label.clone()),
+                    .font_family(FONT_DISPLAY)
+                    .text_size(px(28.0))
+                    .line_height(px(34.0))
+                    .font_weight(WEIGHT_BOLD)
+                    .text_color(look::tone_text(item.tone, p.text_primary))
+                    .child(item.value.clone()),
             );
         if let Some(hint) = &item.hint {
             tile = tile.child(
                 div()
-                    .text_size(px(14.0))
-                    .line_height(px(20.0))
+                    .text_size(px(12.0))
                     .text_color(p.text_tertiary)
                     .child(hint.clone()),
             );

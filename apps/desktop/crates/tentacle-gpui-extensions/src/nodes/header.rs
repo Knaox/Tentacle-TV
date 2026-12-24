@@ -3,8 +3,7 @@
 //! constant (c'est l'image qui commande le contraste) ; sans fond, l'affiche et les mots sur la page.
 use gpui::{Context, Div, Stateful, div, linear_color_stop, linear_gradient, prelude::*, px, relative, size};
 use tentacle_client::ViewNode;
-use tentacle_gpui_kit::components::{self, TitleSize};
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
+use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_EXTRABOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 
 use super::header_card::HeaderCard;
 
@@ -15,12 +14,15 @@ const BANNER_HEIGHT: f32 = 380.0;
 /// La bannière d'une feuille plein cadre : plus haute, ses coins du HAUT à ceux de la feuille.
 const HERO_HEIGHT: f32 = 460.0;
 
-/// Le rayon de la feuille du kit (`components::sheet`) : GPUI ne découpe qu'en rectangle, une bannière sans
-/// coins débordait de la feuille arrondie (M-16).
+/// Le rayon de la feuille du kit (`components::sheet`) : 28 sous le verre, 24 sans (M-16 : GPUI ne découpe
+/// qu'en rectangle, une bannière sans coins débordait de la feuille arrondie).
 fn sheet_radius() -> gpui::Pixels {
-    px(26.0)
+    if tentacle_gpui_kit::glass::enabled() {
+        px(28.0)
+    } else {
+        theme::RADIUS_3XL
+    }
 }
-
 /// Le fond de l'en-tête de cinéma sous son image (`--vg-hero-bg` : #0C0C12), le même dans les deux thèmes.
 const HERO_GROUND: gpui::Rgba = gpui::Rgba {
     r: 12.0 / 255.0,
@@ -117,15 +119,24 @@ impl Pane {
         };
         let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(8.0));
         if let Some(eyebrow) = eyebrow {
-            // La méta en SURTITRE, en toutes lettres : « Film · 1999 · 2 h 16 ».
-            words = words.child(components::cap(eyebrow.to_owned()).text_size(px(13.5)).text_color(soft));
+            // La méta en SURTITRE (`text-xs font-semibold uppercase tracking-[0.12em]`) : « FILM · 1999 · 2H 16MIN ».
+            words = words.child(
+                div()
+                    .text_size(px(12.0))
+                    .line_height(px(16.0))
+                    .font_weight(WEIGHT_SEMIBOLD)
+                    .text_color(soft)
+                    .child(look::tracked(&eyebrow.to_uppercase(), 12.0, 1.4)),
+            );
         }
         words = words.child(
-            components::title(title.clone(), TitleSize::D1)
-                .points(px(if hero { 60.0 } else { 52.0 }))
-                .max_width(px(if hero { 520.0 } else { 640.0 }))
-                .lines(2)
-                .color(ink),
+            div()
+                .font_family(FONT_DISPLAY)
+                .text_size(px(if hero { 44.0 } else { 36.0 }))
+                .line_height(px(if hero { 50.0 } else { 42.0 }))
+                .font_weight(WEIGHT_EXTRABOLD)
+                .text_color(ink)
+                .child(title.clone()),
         );
         if let Some(subtitle) = subtitle {
             words = words.child(div().text_size(px(16.0)).text_color(soft).child(subtitle.clone()));

@@ -1,5 +1,5 @@
 //! Le reste de l'HABIT des vues (`look.rs`) : la pastille « media » d'un en-tête sombre, la méta en rangée avec
-//! l'étoile de la note.
+//! l'étoile de la note, les capitales espacées d'un surtitre.
 use gpui::{Div, Rgba, SharedString, div, prelude::*, px};
 use tentacle_client::{ViewBadge, ViewTone};
 use tentacle_gpui_kit::theme;
@@ -48,6 +48,24 @@ pub fn badge_on_media(badge: &ViewBadge) -> Div {
         .font_weight(theme::WEIGHT_BOLD)
         .children(glyph)
         .child(badge.label.clone())
+}
+
+/// Des capitales ESPACÉES (`tracking-[0.12em]` de la référence) : GPUI n'espace pas les lettres, et une
+/// espace ultrafine glissée entre elles lui fait perdre les vraies espaces (« MEILLEURRÉSULTAT ») — chaque
+/// lettre est donc posée seule, `spacing` points entre deux (une espace vaut un quart de cadratin).
+pub fn tracked(text: &str, size: f32, spacing: f32) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(spacing))
+        .children(text.chars().map(move |c| {
+            if c.is_whitespace() {
+                div().w(px(size * 0.25))
+            } else {
+                div().child(SharedString::from(c.to_string()))
+            }
+        }))
 }
 
 /// La MÉTA d'un titre en rangée : les faits séparés d'un point médian, sauf la NOTE (« ★ 7.8 ») qui suit sans point,

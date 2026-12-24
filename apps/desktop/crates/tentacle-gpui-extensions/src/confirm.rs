@@ -103,7 +103,7 @@ impl Render for ConfirmSheet {
             .children(bench::probe("ext.confirm"))
             .child(
                 div()
-                    .text_scale(theme::title_at(theme::TitleSize::D3, px(1440.0)))
+                    .text_scale(theme::HEADING_3)
                     .text_color(p.text_primary)
                     .child(confirm.title.clone()),
             )

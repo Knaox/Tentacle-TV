@@ -240,8 +240,8 @@ impl Pane {
             .flex()
             .items_start()
             .gap(px(10.0))
-            .rounded(px(12.0))
-            .bg(p.surface_1)
+            .rounded(theme::RADIUS_MD)
+            .bg(p.surface_2)
             .child(
                 div()
                     .flex_none()
@@ -252,7 +252,7 @@ impl Pane {
             )
             .children(thumb)
             .child(words)
-            .hover(move |style| style.bg(p.surface_2));
+            .hover(move |style| style.bg(p.surface_3));
         self.clickable(card, &scope, event.open.as_ref(), cx)
     }
 }
