@@ -13,11 +13,12 @@ pub const ON_MEDIA_PILL: Rgba = theme::hex_alpha(0x0C0B12, 0.8);
 /// L'étoile d'une note publique : l'or, sur toute image et dans les deux schémas.
 pub const STAR: Rgba = theme::hex(0xFFD166);
 
-/// La même, posée sur la page ou dans un volet : en clair, un or assez sombre pour se lire.
+/// La même, posée sur la page ou dans un volet : là où l'on écrit en sombre, un or assez sombre pour se lire.
 pub fn star_ink() -> Rgba {
-    match theme::mode() {
-        theme::ThemeMode::Dark => STAR,
-        theme::ThemeMode::Light => theme::hex(0x9A6700),
+    if theme::reads_light() {
+        theme::hex(0x9A6700)
+    } else {
+        STAR
     }
 }
 
