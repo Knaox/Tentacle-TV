@@ -57,6 +57,8 @@ export interface PoolComputeDeps {
 export interface ComputedPool {
   payload: PoolPayload;
   providers: { known: number; unknown: number };
+  /** Fiches TMDB à apprendre pour la prochaine génération (titres proches des goûts, encore sans fiche). */
+  wanted: Array<{ mediaType: "movie" | "tv"; tmdbId: number }>;
 }
 
 function parseFacets(raw: string | undefined): Record<string, number> {
@@ -104,7 +106,7 @@ export async function computePool(input: PoolComputeInput, deps: PoolComputeDeps
     .filter((p) => p.role === "actor" && !likedPeople.some((l) => l.personId === p.id))
     .slice(0, IMPLICIT_PEOPLE_MAX)
     .map((p) => ({ personId: p.id, name: p.name }));
-  const pool = await gatherCandidates({
+  const { pool, wanted } = await gatherCandidates({
     quick, includeVigie, animeShare, likedPeople: [...likedPeople, ...implicitActors], profile, library, taste,
     vigieSource: deps.vigieSource,
   });
@@ -161,5 +163,5 @@ export async function computePool(input: PoolComputeInput, deps: PoolComputeDeps
     entries: scored,
     labels,
   };
-  return { payload, providers };
+  return { payload, providers, wanted };
 }

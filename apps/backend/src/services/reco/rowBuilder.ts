@@ -7,9 +7,10 @@ import { pickCapped } from "./rowCaps";
 import { drawNarrow } from "./rowDraw";
 import type { RowDraw } from "./rowDraw";
 import type { TasteVector } from "./scoring/strategy";
+import { citeFirst } from "./recoWhy";
 import { REASONS_MAX, toItem } from "./rowItem";
 import {
-  BECAUSE_FRANCHISE_MAX, SEED_FRANCHISE_MAX, capPerCollection, hasEvidence, inPersonRegister, isFranchiseEntry, isRealKin, worthFilling,
+  SEED_FRANCHISE_MAX, capPerCollection, closestKin, hasEvidence, inPersonRegister, isFranchiseEntry, isRealKin, worthFilling,
 } from "./rowFilters";
 import type { BuiltRow, RecoReason } from "./rowItem";
 import type { ProviderRef } from "../tmdb/providerNormalize";
@@ -138,7 +139,7 @@ function themedPeople(pool: PoolPayload, inLibraryOnly: boolean): Array<{ key: s
   const entries = pool.entries.filter((e) => !inLibraryOnly || e.candidate.jellyfinItemId);
   if (pool.lovedPeople?.length) {
     return pool.lovedPeople
-      .filter((p) => entries.filter((e) => inPersonRegister(e, p.key, p)).length >= THEMED_PERSON_MIN_ITEMS)
+      .filter((p) => entries.filter((e) => inPersonRegister(e, p.key, p) && worthFilling(e)).length >= THEMED_PERSON_MIN_ITEMS)
       .slice(0, THEMED_PEOPLE_MAX)
       .map((p) => ({ key: p.key, name: p.name }));
   }
@@ -162,7 +163,7 @@ function buildPersonRow(pool: PoolPayload, rowKey: string, eligible: PoolEntry[]
   const loved = pool.lovedPeople?.find((p) => p.key === facet);
   const name = loved?.name ?? pool.labels[facet];
   if (!name) return null;
-  const related = capPerCollection(eligible.filter((e) => inPersonRegister(e, facet, loved)), opts.profile.facets);
+  const related = capPerCollection(eligible.filter((e) => inPersonRegister(e, facet, loved) && worthFilling(e)), opts.profile.facets);
   if (related.length < THEMED_PERSON_MIN_ITEMS) return null;
   const items = inDisplayOrder(mmrPick(related, BECAUSE_SIZE, opts.lambda)).map((e) => toItem(e, pool.labels, opts.providerRefOf, pool.lovedPeople));
   const role = loved?.role ?? (facet.startsWith("actor:") ? "actor" : "director");
@@ -215,7 +216,7 @@ export function buildRow(pool: PoolPayload, rowKey: string, opts: RowBuildOption
     // Plafonnée (auteur, acteur, saga, ancre : cf. rowCaps), comme les quatre suivantes.
     const main = pickCapped(eligible, size - quota, (list, n) => pickWithUniverseQuota(list, n, opts.lambda, share), narrow(size - quota));
     const mainKeys = new Set(main.map((e) => e.candidate.key));
-    const explo = explorationPicks(eligible, opts.profile, quota, mainKeys);
+    const explo = explorationPicks(eligible.filter(worthFilling), opts.profile, quota, mainKeys);
     // Le pas de côté prend la place de sa correspondance, comme les autres.
     return done([...main, ...explo], undefined, new Set(explo.map((e) => e.candidate.key)));
   }
@@ -257,15 +258,14 @@ export function buildRow(pool: PoolPayload, rowKey: string, opts: RowBuildOption
     const related = capPerCollection(eligible.filter((e) => isRealKin(e, { key: seedKey, universes: seed.universes, animated: seed.animated })), opts.profile.facets);
     if (related.length < BECAUSE_MIN_ITEMS) return null;
     const seedReason: RecoReason = { kind: "seed", seedTitle: seed.title };
-    // Pas de remplissage d'une même franchise : trois titres au plus.
-    let franchiseLeft = BECAUSE_FRANCHISE_MAX;
-    const varied = related.filter((e) => !isFranchiseEntry(e) || franchiseLeft-- > 0);
-    if (varied.length < BECAUSE_MIN_ITEMS) return null;
-    const row = done(mmrPick(varied, BECAUSE_SIZE, opts.lambda), seed.title);
+    const closest = closestKin(related, seedKey, Math.ceil(BECAUSE_SIZE * 1.5));
+    if (closest.length < BECAUSE_MIN_ITEMS) return null;
+    const row = done(mmrPick(closest, BECAUSE_SIZE, opts.lambda), seed.title);
     // La graine de la rangée remplace le titre aimé le plus proche : deux
     // « Parce que vous avez aimé » à la suite se contrediraient.
     for (const item of row.items) {
       item.reasons = [seedReason, ...item.reasons.filter((r) => r.kind !== "seed")].slice(0, REASONS_MAX);
+      item.why = citeFirst(item.why, { key: seedKey, title: seed.title });
     }
     return row;
   }
@@ -290,7 +290,7 @@ export function buildRow(pool: PoolPayload, rowKey: string, opts: RowBuildOption
     // Hors de la tête du classement : ces titres-là, « Pour vous » et « Dans
     // votre bibliothèque » les montrent déjà.
     const head = new Set(eligible.slice(0, EXPLORATION_SKIP_TOP).map((e) => e.candidate.key));
-    return done(explorationPicks(capPerCollection(eligible, opts.profile.facets), opts.profile, ROW_SIZES.exploration, head), undefined, true);
+    return done(explorationPicks(capPerCollection(eligible.filter(worthFilling), opts.profile.facets), opts.profile, ROW_SIZES.exploration, head), undefined, true);
   }
 
   return null;

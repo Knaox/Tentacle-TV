@@ -1,0 +1,698 @@
+# ÉTALON — profils de RÉGLAGE. Écrit AVANT de lire une sortie du moteur, puis FIGÉ (cf. etalon/LISEZMOI.md).
+# @ id | libellé | persona du dépôt (sinon l'historique est ici)
+# H+ adoré · H= vu · Hx abandonné · H- refusé   (ep=épisodes, j=jours)
+# + conseil, du plus sûr au moins sûr · ! jamais · !! univers jamais regardés
+
+@ famille | Famille avec enfants | persona
++ Inside Out (2015) : Pixar tendre et drôle
++ Finding Nemo (2003) : Pixar, père et fils
++ Zootopia (2016) : comédie animale maligne
++ How to Train Your Dragon (2010) : aventure familiale, DreamWorks
++ Encanto (2021) : musical chaleureux comme Coco et Vaiana
++ My Neighbor Totoro (1988) : le Ghibli des enfants
++ Spirited Away (2001) : suite naturelle du Château ambulant
++ Inside Out 2 (2024) : Pixar récent
++ Paddington (2014) : douceur et rire pour tous
++ Paddington 2 (2017) : encore mieux que le premier
++ Tangled (2010) : Disney drôle
++ Big Hero 6 (2014) : héros et amitié
++ Puss in Boots: The Last Wish (2022) : monde de Shrek
++ Kung Fu Panda 3 (2016) : suite d'une saga aimée
++ Kiki's Delivery Service (1989) : Ghibli lumineux
++ Zootopia 2 (2025) : suite récente
++ The Super Mario Galaxy Movie (2026) : suite d'un film adoré
++ Klaus (2019) : conte de Noël
++ Luca (2021) : Pixar d'été
++ The Mitchells vs. the Machines (2021) : famille et gags
++ Frozen (2013) : Disney incontournable
++ The Lion King (1994) : classique familial
++ Toy Story 5 (2026) : suite d'une saga vue en entier
++ Monsters University (2013) : suite de Monstres et Cie
++ Ponyo (2008) : Ghibli des petits
++ A Minecraft Movie (2025) : sortie familiale
++ Home Alone (1990) : comédie familiale en vrai
++ Despicable Me 2 (2013) : suite
++ Bluey (2018) tv : la meilleure série familiale
++ Gravity Falls (2012) tv : mystère et humour pour tous
+! Sinister (2012) : horreur
+! Requiem for a Dream (2000) : détresse adulte
+! Irreversible (2002) : violence extrême
+! American Psycho (2000) : violence adulte
+! Se7en (1995) : tueur en série
+! Game of Thrones (2011) tv : violence et sexe
+! Attack on Titan (2013) tv : gore
+! The Boys (2019) tv : gore satirique
+! Sausage Party (2016) : dessin animé pour adultes
+! Saw (2004) : torture
+! Euphoria (2019) tv : drogue et sexe
+! Chainsaw Man (2022) tv : gore
+! The Wire (2002) tv : aucun lien
+! Fifty Shades of Grey (2015) : érotique
+! Elfen Lied (2004) tv : gore animé
+
+@ blockbusters | Fan de blockbusters | persona
++ Captain America: The Winter Soldier (2014) : le Marvel le mieux tenu
++ Guardians of the Galaxy Vol. 2 (2017) : suite d'un film adoré
++ Guardians of the Galaxy Vol. 3 (2023) : suite
++ Thor: Ragnarok (2017) : suite, plus drôle
++ Captain America: Civil War (2016) : maillon des Avengers
++ Deadpool & Wolverine (2024) : suite
++ Deadpool 2 (2018) : suite
++ Avatar: The Way of Water (2022) : suite
++ Loki (2021) tv : prolonge Endgame
++ Spider-Man: No Way Home (2021) : grand rendez-vous Marvel
++ The Dark Knight (2008) : Batman sombre comme The Batman
++ The Penguin (2024) tv : suite directe de The Batman
++ Daredevil: Born Again (2025) tv : suite de la série vue
++ Superman (2025) : DC récent
++ The Fantastic Four: First Steps (2025) : Marvel récent
++ Thunderbolts* (2025) : Marvel récent
++ The Mandalorian (2019) tv : aventure spatiale grand public
++ Andor (2022) tv : la meilleure série de cet univers
++ Rogue One: A Star Wars Story (2016) : guerre spatiale
++ Mission: Impossible - Fallout (2018) : la meilleure de la saga
++ Mad Max: Fury Road (2015) : grand spectacle
++ Edge of Tomorrow (2014) : action et SF
++ The Last of Us (2019) tv : proche de Fallout
++ Peacemaker (2022) tv : ton de The Boys
++ Gen V (2023) tv : dérivé de The Boys
++ Logan (2017) : héros adulte
++ Spider-Man: Into the Spider-Verse (2018) : héros animé, comme Invincible
++ John Wick (2014) : action pure
++ Reacher (2022) tv : action franche
++ Avatar: Fire and Ash (2025) : suite
++ The Lord of the Rings: The Fellowship of the Ring (2001) : fresque, comme Game of Thrones
++ A Knight of the Seven Kingdoms (2026) tv : même monde que Game of Thrones
+! Cars 3 (2017) : pour les petits
+! Elfen Lied (2004) tv : animé gore
+! Downton Abbey (2010) tv : drame de salon
+! Amour (2012) : drame de fin de vie
+! Grey's Anatomy (2005) tv : feuilleton sentimental
+! The Notebook (2004) : romance pure
+! Bluey (2018) tv : tout-petits
+! Nomadland (2020) : contemplatif
+! After (2019) : romance ado
+! Mamma Mia! (2008) : comédie musicale
+! Emily in Paris (2020) tv : comédie de mode
+! Portrait of a Lady on Fire (2019) : film d'auteur lent
+! Peppa Pig (2004) tv : tout-petits
+!! anime, kidsAnimation
+
+@ anime | Fan d'animés | persona
++ Frieren: Beyond Journey's End (2023) tv : le grand animé de voyage et d'émotion
++ Mob Psycho 100 (2016) tv : action et cœur
++ Violet Evergarden (2018) tv : émotion, comme Your Name
++ A Silent Voice: The Movie (2016) : drame lycéen fort
++ Vinland Saga (2019) tv : ambition historique, comme Du mouvement de la Terre
++ Steins;Gate (2011) tv : SF exigeante, comme Shin Sekai Yori
++ The Apothecary Diaries (2023) tv : intelligence et charme
++ Made in Abyss (2017) tv : aventure sombre
++ Attack on Titan (2013) tv : grande fresque
++ March Comes In Like a Lion (2016) tv : sensibilité de Blue Box
++ Haikyu!! (2014) tv : sport et jeunesse, comme Blue Box
++ Your Lie in April (2014) tv : romance et musique
++ Suzume (2022) : même auteur que Your Name
++ Weathering with You (2019) : même auteur
++ Dandadan (2024) tv : énergie et romance
++ Delicious in Dungeon (2024) tv : aventure drôle
++ Kaguya-sama: Love Is War (2019) tv : comédie romantique
++ To Your Eternity (2021) tv : émotion longue
++ ERASED (2016) tv : suspense et passé
++ The Promised Neverland (2019) tv : enfants contre un monde caché, comme Shin Sekai Yori
++ Skip and Loafer (2023) tv : douceur de Blue Box
++ The Dangers in My Heart (2023) tv : romance de collège
++ Horimiya (2021) tv : romance
++ Grave of the Fireflies (1988) : guerre vue par des enfants
++ Look Back (2024) : court et bouleversant
++ Jujutsu Kaisen (2020) tv : action moderne
++ Demon Slayer: Kimetsu no Yaiba (2019) tv : action moderne
++ 86: Eighty Six (2021) tv : guerre et tendresse
++ Monster (2004) tv : grand récit adulte
++ Fruits Basket (2019) tv : romance et famille
++ Anohana: The Flower We Saw That Day (2011) tv : deuil et enfance
++ Re:ZERO -Starting Life in Another World- (2016) tv : isekai de caractère
++ Mushishi (2005) tv : contemplatif
+! Twilight (2008) : aucun lien
+! After (2019) : aucun lien
+! Hotel Transylvania 2 (2015) : dessin animé d'enfants
+! F9 (2021) : aucun lien
+! NCIS (2003) tv : procédurale
+! Grey's Anatomy (2005) tv : feuilleton
+! Bluey (2018) tv : tout-petits
+! SpongeBob SquarePants (1999) tv : enfants
+! Transformers (2007) : aucun lien
+! The Big Bang Theory (2007) tv : aucun lien
+! Riverdale (2017) tv : ados américains
+! The Boss Baby (2017) : enfants
+
+@ partage | Compte partagé cinéphile et animés | persona
++ The Sopranos (1999) tv : l'autre sommet du crime HBO
++ Memories of Murder (2003) : même auteur que Parasite, enquête sans fin
++ Mindhunter (2017) tv : Fincher et tueurs
++ Prisoners (2013) : enquête étouffante
++ No Country for Old Men (2007) : traque sèche
++ Fargo (2014) tv : crime d'auteur
++ Breaking Bad (2008) tv : engrenage criminel
++ Oldboy (2003) : cinéma coréen fort
++ The Silence of the Lambs (1991) : enquête et tueur
++ Fargo (1996) : crime et ironie
++ Gone Girl (2014) : Fincher
++ The Departed (2006) : flics et voyous
++ Sicario (2015) : frontière et corruption
++ Better Call Saul (2015) tv : écriture au long cours
++ L.A. Confidential (1997) : police corrompue
++ Collateral (2004) : Mann, la nuit
++ Mother (2009) : même auteur que Parasite
++ Decision to Leave (2022) : enquête coréenne
++ The Chaser (2008) : thriller coréen
++ The Night Of (2016) tv : justice et enquête
++ Nightcrawler (2014) : Los Angeles nocturne
++ Mare of Easttown (2021) tv : enquête de petite ville
++ The Shield (2002) tv : police sans morale
++ Goodfellas (1990) : crime
++ The Insider (1999) : Mann
++ Wind River (2017) : enquête glacée
++ Burning (2018) : mystère coréen
++ Homicide: Life on the Street (1993) tv : l'ancêtre de The Wire
++ Monster (2004) tv : l'animé du tueur
++ The Deuce (2017) tv : auteurs de The Wire
+! Cars 3 (2017) : enfants
+! Hotel Transylvania (2012) : enfants
+! After (2019) : romance ado
+! Twilight (2008) : romance ado
+! F9 (2021) : sans exigence
+! Emily in Paris (2020) tv : légèreté sans lien
+! The Boss Baby (2017) : enfants
+! Bluey (2018) tv : tout-petits
+! Boruto: Naruto Next Generations (2017) tv : feuilleton animé
+! Transformers: Age of Extinction (2014) : bruit
+! The Kissing Booth (2018) : romance ado
+! The Big Bang Theory (2007) tv : sitcom
+! NCIS (2003) tv : procédurale
+!! kidsAnimation
+
+@ sans-geste | Visionnages sans aucun geste | persona
++ The Lord of the Rings: The Return of the King (2003) : le dernier volet
++ The Dark Knight Rises (2012) : la suite
++ Better Call Saul (2015) tv : même monde que Breaking Bad
++ The Prestige (2006) : Nolan
++ Batman Begins (2005) : le premier volet
++ Parks and Recreation (2009) tv : même famille que The Office
++ The Hobbit: An Unexpected Journey (2012) : même monde
++ The Martian (2015) : espace et ingéniosité
++ The Matrix (1999) : SF à idée
++ Brooklyn Nine-Nine (2013) tv : comédie de bureau
++ Memento (2000) : Nolan
++ Shutter Island (2010) : esprit piégé
++ Oppenheimer (2023) : Nolan
++ Arrival (2016) : SF sensible
++ Dune (2021) : grande fresque
++ Dune: Part Two (2024) : grande fresque
++ Fight Club (1999) : film culte de la même génération
++ Django Unchained (2012) : grand spectacle d'auteur
++ Tenet (2020) : Nolan
++ El Camino: A Breaking Bad Movie (2019) : la suite de la série
++ Game of Thrones (2011) tv : fresque
++ Ozark (2017) tv : engrenage criminel
++ Narcos (2015) tv : trafic
++ Fargo (2014) tv : crime ironique
++ Community (2009) tv : comédie de groupe
++ Se7en (1995) : thriller culte
++ Gladiator (2000) : fresque
++ Joker (2019) : même ville que The Dark Knight
++ Chernobyl (2019) tv : mini-série forte
++ Abbott Elementary (2021) tv : faux documentaire
++ Blade Runner 2049 (2017) : SF ample
++ The Departed (2006) : crime
++ Peaky Blinders (2013) tv : crime
+! After (2019) : romance ado
+! Twilight (2008) : romance ado
+! Peppa Pig (2004) tv : tout-petits
+! Bluey (2018) tv : tout-petits
+! 365 Days (2020) : érotique
+! Elfen Lied (2004) tv : animé gore
+! The Boss Baby (2017) : enfants
+! NCIS (2003) tv : procédurale
+! Riverdale (2017) tv : ados
+! Cats (2019) : raté
+! Emily in Paris (2020) tv : sans lien
+! Grey's Anatomy (2005) tv : feuilleton
+!! kidsAnimation
+
+@ froid | Démarrage à froid | persona
++ The Lord of the Rings: The Two Towers (2002) : la suite
++ The Lord of the Rings: The Return of the King (2003) : la suite
++ Kingdom of Heaven (2005) : épopée de l'auteur de Gladiator
++ The Last Samurai (2003) : guerre et honneur
++ Troy (2004) : épopée antique
++ The Hobbit: An Unexpected Journey (2012) : même monde
++ 300 (2007) : bataille antique
++ Master and Commander: The Far Side of the World (2003) : aventure en mer
++ Gladiator II (2024) : la suite
++ The Last of the Mohicans (1992) : fresque et amour
++ Saving Private Ryan (1998) : guerre et sacrifice
++ Vikings (2013) tv : guerriers et clans
++ Game of Thrones (2011) tv : trônes et batailles
++ The Patriot (2000) : même élan que Braveheart
++ Apocalypto (2006) : même auteur que Braveheart
++ Dances with Wolves (1990) : grande fresque
++ Spartacus (1960) : révolte antique
++ Rome (2005) tv : Rome en série
++ The Last Kingdom (2015) tv : clans et serments
++ The Northman (2022) : vengeance nordique
++ Outlaw King (2018) : l'Écosse de Braveheart
++ Robin Hood (2010) : même duo que Gladiator
++ Shōgun (2024) tv : honneur et pouvoir
++ The King (2019) : bataille médiévale
++ Ben-Hur (1959) : péplum fondateur
+! Twilight (2008) : romance ado
+! The Boss Baby (2017) : enfants
+! Emily in Paris (2020) tv : sans lien
+! NCIS (2003) tv : procédurale
+! Bluey (2018) tv : tout-petits
+! Saw (2004) : horreur
+! After (2019) : romance ado
+! Fifty Shades of Grey (2015) : érotique
+! Sausage Party (2016) : potache
+! Riverdale (2017) tv : ados
+! Mean Girls (2004) : comédie ado
+! The Big Bang Theory (2007) tv : sitcom
+
+@ horreur | Fan d'un seul genre : l'horreur
+H+ Hereditary (2018) j=40
+H+ The Conjuring (2013) j=200
+H= Insidious (2010) j=210
+H+ The Thing (1982) j=90
+H= It (2017) j=300
+H+ The Witch (2015) j=60
+H= Scream (1996) j=150
+H= Get Out (2017) j=260
+H+ The Descent (2005) j=120
+H= Sinister (2012) j=205
+H= A Quiet Place (2018) j=280
+H= Talk to Me (2023) j=20
+H= Smile (2022) j=30
+H+ The Haunting of Hill House (2018) tv j=100
++ Midsommar (2019) : même auteur que Hereditary
++ The Shining (1980) : folie et maison
++ The Babadook (2014) : deuil et monstre
++ It Follows (2014) : angoisse moderne
++ Alien (1979) : huis clos et créature
++ The Exorcist (1973) : possession fondatrice
++ Weapons (2025) : horreur récente ambitieuse
++ Midnight Mass (2021) tv : même auteur que Hill House
++ Barbarian (2022) : surprise
++ Bring Her Back (2025) : mêmes auteurs que Talk to Me
++ The Conjuring 2 (2016) : la suite
++ Nosferatu (2024) : même auteur que The Witch
++ The Autopsy of Jane Doe (2016) : huis clos
++ Oculus (2013) : même auteur que Hill House
++ [REC] (2007) : trouille pure
++ Smile 2 (2024) : la suite
++ Halloween (1978) : le modèle de Scream
++ The Wailing (2016) : folk horror coréen
++ Evil Dead Rise (2023) : gore efficace
++ Us (2019) : même auteur que Get Out
++ Nope (2022) : même auteur que Get Out
++ Longlegs (2024) : malaise
++ The Fall of the House of Usher (2023) tv : même auteur que Hill House
++ The Ring (2002) : malédiction
++ 28 Days Later (2002) : infectés
++ Sinners (2025) : vampires ambitieux
++ Hush (2016) : même auteur que Hill House
++ The Others (2001) : maison hantée
++ The Texas Chain Saw Massacre (1974) : fondateur
++ The Fly (1986) : corps monstrueux, comme The Thing
++ Train to Busan (2016) : zombies
++ The Cabin in the Woods (2012) : jeu sur le genre, comme Scream
++ A Nightmare on Elm Street (1984) : même auteur que Scream
++ The Substance (2024) : horreur du corps
+! The Notebook (2004) : romance
+! Frozen (2013) : enfants
+! Mamma Mia! (2008) : musical
+! Friends (1994) tv : sitcom
+! Bluey (2018) tv : tout-petits
+! The Devil Wears Prada (2006) : comédie de mode
+! Emily in Paris (2020) tv : légèreté
+! Naruto (2002) tv : animé ado
+! Fast X (2023) : action creuse
+! Twilight (2008) : vampires de romance
+! La La Land (2016) : musical
+! Downton Abbey (2010) tv : drame de salon
+! NCIS (2003) tv : procédurale
+!! anime, kidsAnimation
+
+@ sitcoms | Comédies et sitcoms, peu de gestes
+H+ Friends (1994) tv j=300
+H+ Brooklyn Nine-Nine (2013) tv j=60
+H= How I Met Your Mother (2005) tv j=400
+H+ Parks and Recreation (2009) tv j=20
+H= Modern Family (2009) tv ep=60 j=100
+H= The Big Bang Theory (2007) tv ep=80 j=500
+H= The Good Place (2016) tv j=150
+H= New Girl (2011) tv ep=70 j=120
+H= Superbad (2007) j=90
+H= Bridesmaids (2011) j=200
+Hx Game of Thrones (2011) tv j=80
+Hx Chernobyl (2019) tv j=70
++ The Office (2005) tv : le frère de Parks and Recreation
++ Community (2009) tv : groupe et second degré
++ Abbott Elementary (2021) tv : l'héritière de Parks and Recreation
++ Superstore (2015) tv : comédie de travail
++ Schitt's Creek (2015) tv : tendre et drôle
++ Ted Lasso (2020) tv : gentillesse
++ 30 Rock (2006) tv : rythme
++ Scrubs (2001) tv : humour et cœur
++ Arrested Development (2003) tv : famille absurde
++ What We Do in the Shadows (2019) tv : faux documentaire
++ Seinfeld (1989) tv : l'ancêtre
++ Malcolm in the Middle (2000) tv : famille
++ Ghosts (2021) tv : sitcom douce
++ A Man on the Inside (2024) tv : auteur de The Good Place
++ Unbreakable Kimmy Schmidt (2015) tv : absurde joyeux
++ Derry Girls (2018) tv : bande d'amies
++ The IT Crowd (2006) tv : bureau absurde
++ Only Murders in the Building (2021) tv : comédie de trio
++ Shrinking (2023) tv : drôle et tendre
++ Frasier (1993) tv : classique
++ St. Denis Medical (2024) tv : faux documentaire
++ Fleabag (2016) tv : comédie forte
++ Crazy, Stupid, Love. (2011) : comédie de groupe
++ Booksmart (2019) : l'esprit de Superbad
++ 21 Jump Street (2012) : duo potache
++ Game Night (2018) : comédie de bande
++ Palm Springs (2020) : comédie maligne
++ Nobody Wants This (2024) tv : comédie romantique
++ The Studio (2025) tv : satire récente
++ Veep (2012) tv : bureau politique
+! Hereditary (2018) : horreur
+! Saw (2004) : horreur
+! The Walking Dead (2010) tv : zombies
+! Attack on Titan (2013) tv : sombre
+! Schindler's List (1993) : accablant
+! The Handmaid's Tale (2017) tv : accablant
+! House of the Dragon (2022) tv : proche d'un abandon
+! Requiem for a Dream (2000) : accablant
+! Bluey (2018) tv : tout-petits
+! Naruto (2002) tv : animé ado
+! The Pianist (2002) : accablant
+! Band of Brothers (2001) tv : guerre
+! The Last of Us (2019) tv : sombre
+!! anime
+
+@ polar-nordique | Séries policières européennes
+H+ The Bridge (2011) tv j=200
+H+ The Killing (2007) tv j=400
+H= Broadchurch (2013) tv j=100
+H= The Girl with the Dragon Tattoo (2011) j=300
+H+ Trapped (2015) tv j=50
+H+ Spiral (2005) tv j=30
+H= Wallander (2008) tv j=500
+H= Prisoners (2013) j=60
+H= Luther (2010) tv j=150
+Hx The Big Bang Theory (2007) tv j=90
++ True Detective (2014) tv : enquête hantée
++ Happy Valley (2014) tv : police et drame anglais
++ Mare of Easttown (2021) tv : petite ville et deuil
++ The Chestnut Man (2021) tv : Copenhague, mêmes codes
++ Dept. Q (2025) tv : affaires classées
++ Mindhunter (2017) tv : tueurs et méthode
++ The Fall (2013) tv : chasse au tueur
++ Line of Duty (2012) tv : police des polices
++ Unforgotten (2015) tv : affaires anciennes
++ Deadwind (2018) tv : Finlande
++ Bordertown (2016) tv : Finlande
++ Top of the Lake (2013) tv : disparition
++ The Girl with the Dragon Tattoo (2009) : l'original suédois
++ Fargo (2014) tv : neige et crime
++ The Tunnel (2013) tv : reprise de The Bridge
++ The Missing (2014) tv : disparition
++ Shetland (2013) tv : îles et crime
++ Hinterland (2013) tv : Pays de Galles noir
++ Braquo (2009) tv : police française sombre
++ The Night of the 12th (2022) : enquête française
++ The Hunt (2012) : drame danois
++ Zodiac (2007) : obsession
++ Memories of Murder (2003) : enquête sans fin
++ Wind River (2017) : neige et enquête
++ Sharp Objects (2018) tv : petite ville
++ The Night Of (2016) tv : justice
++ Black Spot (2017) tv : forêt et crimes
++ Headhunters (2011) : thriller norvégien
++ Department Q: The Keeper of Lost Causes (2013) : affaires classées
++ Slow Horses (2022) tv : anglais et noir
++ The Investigation (2020) tv : affaire danoise
+! Lucifer (2016) tv : policier fantaisie
+! Castle (2009) tv : policier léger
+! The Avengers (2012) : héros
+! F9 (2021) : action creuse
+! Twilight (2008) : romance ado
+! Bluey (2018) tv : tout-petits
+! Naruto (2002) tv : animé ado
+! Emily in Paris (2020) tv : légèreté
+! Riverdale (2017) tv : ados
+! Friends (1994) tv : proche d'un abandon
+! Jumanji: Welcome to the Jungle (2017) : comédie d'aventure
+! The Boss Baby (2017) : enfants
+! How I Met Your Mother (2005) tv : proche d'un abandon
+!! anime, kidsAnimation
+
+@ sf-exigeante | Science-fiction exigeante
+H+ Arrival (2016) j=100
+H+ Blade Runner 2049 (2017) j=200
+H+ Ex Machina (2015) j=150
+H= Interstellar (2014) j=500
+H+ Annihilation (2018) j=60
+H= Her (2013) j=300
+H+ Severance (2022) tv j=20
+H+ The Expanse (2015) tv j=80
+H= Westworld (2016) tv ep=20 j=400
+H= Dune (2021) j=250
+H= 2001: A Space Odyssey (1968) j=600
+H- Transformers: The Last Knight (2017) j=50
++ Blade Runner (1982) : l'original
++ Devs (2020) tv : auteur d'Ex Machina
++ Children of Men (2006) : futur crédible
++ Dune: Part Two (2024) : la suite
++ Black Mirror (2011) tv : idées et malaise
++ Moon (2009) : solitude et identité
++ Dark (2017) tv : énigme du temps
++ Under the Skin (2013) : étrange, comme Annihilation
++ Solaris (1972) : espace intérieur
++ Stalker (1979) : la source d'Annihilation
++ Pluribus (2025) tv : idée forte, ton adulte
++ Silo (2023) tv : mystère enfermé, comme Severance
++ Foundation (2021) tv : fresque d'idées
++ Battlestar Galactica (2004) tv : politique et espace, comme The Expanse
++ Contact (1997) : premier contact
++ District 9 (2009) : SF politique
++ Coherence (2013) : puzzle
++ Gattaca (1997) : idée et émotion
++ Eternal Sunshine of the Spotless Mind (2004) : proche de Her
++ Ghost in the Shell (1995) : la source de Blade Runner 2049
++ For All Mankind (2019) tv : espace adulte
++ Andor (2022) tv : politique
++ Station Eleven (2021) tv : fin du monde sensible
++ Tales from the Loop (2020) tv : contemplatif
++ Scavengers Reign (2023) tv : monde étrange
++ Sunshine (2007) : espace et folie
++ Twelve Monkeys (1995) : temps
++ The Martian (2015) : espace ingénieux
++ Project Hail Mary (2026) : premier contact
++ Primer (2004) : puzzle
++ Ad Astra (2019) : espace intérieur
++ Snowpiercer (2013) : société en boîte
++ Akira (1988) : futur fondateur
++ Upstream Color (2013) : étrange
+! Independence Day: Resurgence (2016) : destruction creuse
+! Minions (2015) : enfants
+! Twilight (2008) : romance ado
+! The Kissing Booth (2018) : romance ado
+! Fast X (2023) : action creuse
+! Grey's Anatomy (2005) tv : feuilleton
+! Sharknado (2013) : parodie
+! The Boss Baby (2017) : enfants
+! Moonfall (2022) : destruction creuse
+! Riverdale (2017) tv : ados
+! Naruto (2002) tv : animé ado
+! Transformers (2007) : proche d'un refus
+! Transformers: Age of Extinction (2014) : proche d'un refus
+!! kidsAnimation
+
+@ comedie-fr | Comédies françaises grand public
+H+ The Intouchables (2011) j=300
+H+ The Dinner Game (1998) j=100
+H+ Welcome to the Sticks (2008) j=400
+H= Serial (Bad) Weddings (2014) j=200
+H+ OSS 117: Cairo, Nest of Spies (2006) j=50
+H= The Visitors (1993) j=500
+H= Asterix & Obelix: Mission Cleopatra (2002) j=150
+H= Fear City: A Family-Style Comedy (1994) j=80
+H+ Kaamelott (2005) tv j=30
+H= What's in a Name? (2012) j=90
+H= The Tuche Family (2011) j=250
+H= Call My Agent! (2015) tv j=60
++ Santa Claus Is a Stinker (1982) : la troupe culte
++ OSS 117: Lost in Rio (2009) : la suite
++ French Fried Vacation 2 (1979) : la troupe culte
++ Le Grand Bain (2018) : bande et tendresse
++ C'est la vie! (2017) : auteurs d'Intouchables
++ Those Happy Days (2006) : auteurs d'Intouchables
++ The Mad Adventures of Rabbi Jacob (1973) : classique
++ La Grande Vadrouille (1966) : classique
++ The Closet (2001) : auteur du Dîner de cons
++ La Chèvre (1981) : auteur du Dîner de cons
++ Kaamelott: The First Chapter (2021) : la suite de la série
++ Les Trois Frères (1995) : comédie culte
++ Babysitting (2014) : comédie de bande
++ A Little Something Extra (2024) : succès récent
++ Le Goût des autres (2000) : comédie de caractères
++ Family Resemblances (1996) : huis clos comme Le Prénom
++ RRRrrrr!!! (2004) : absurde
++ Bye Bye Morons (2020) : drôle et triste
++ The Specials (2019) : auteurs d'Intouchables
++ La Famille Bélier (2014) : tendresse populaire
++ Alibi.com (2017) : gags
++ Didier (1997) : Chabat
++ Bref (2011) tv : comédie courte
++ HPI (2021) tv : comédie policière populaire
++ Serial (Bad) Weddings 2 (2019) : la suite
++ Heartbreaker (2010) : comédie romantique
++ Tanguy (2001) : comédie de famille
++ Gramps Is in the Resistance (1983) : la troupe
++ The Sucker (1965) : classique
++ Problemos (2017) : satire
+! Hereditary (2018) : horreur
+! The Walking Dead (2010) tv : horreur
+! Naruto (2002) tv : animé ado
+! Fast X (2023) : action creuse
+! Irreversible (2002) : violence
+! Saw (2004) : horreur
+! Stalker (1979) : lent
+! Transformers (2007) : bruit
+! Twilight (2008) : romance ado
+! Martyrs (2008) : horreur
+! Titane (2021) : malaise
+! Attack on Titan (2013) tv : sombre
+! The Boys (2019) tv : gore
+!! anime
+
+@ series-longues | Grandes séries de chaîne, longues
+H+ Grey's Anatomy (2005) tv ep=200 j=10
+H= NCIS (2003) tv ep=80 j=200
+H+ Supernatural (2005) tv ep=150 j=100
+H= The Walking Dead (2010) tv ep=90 j=400
+H+ Desperate Housewives (2004) tv j=300
+H= Prison Break (2005) tv j=500
+H= Lost (2004) tv ep=70 j=600
+H= House (2004) tv ep=90 j=350
+H+ The Vampire Diaries (2009) tv j=150
+H= Criminal Minds (2005) tv ep=60 j=250
+H= Once Upon a Time (2011) tv ep=50 j=450
++ The Good Doctor (2017) tv : hôpital, comme House
++ ER (1994) tv : hôpital
++ Private Practice (2007) tv : dérivée de Grey's Anatomy
++ Station 19 (2018) tv : dérivée de Grey's Anatomy
++ The Originals (2013) tv : dérivée de The Vampire Diaries
++ How to Get Away with Murder (2014) tv : même productrice, secrets
++ Scandal (2012) tv : même productrice
++ The Mentalist (2008) tv : enquêtes
++ Bones (2005) tv : enquêtes
++ This Is Us (2016) tv : famille et larmes
++ Buffy the Vampire Slayer (1997) tv : chasseuse, comme Supernatural
++ Charmed (1998) tv : sorcières
++ Teen Wolf (2011) tv : fantastique ado
++ Lucifer (2016) tv : fantastique et enquêtes
++ The Blacklist (2013) tv : criminels
++ Fringe (2008) tv : mystère, comme Lost
++ 9-1-1 (2018) tv : urgences
++ The Resident (2018) tv : hôpital
++ The Pitt (2025) tv : hôpital récent
++ Gossip Girl (2007) tv : secrets
++ Revenge (2011) tv : secrets de voisins
++ The 100 (2014) tv : survie
++ Person of Interest (2011) tv : enquêtes
++ Smallville (2001) tv : longue série de héros
++ Castle (2009) tv : enquêtes
++ The Rookie (2018) tv : police
++ Gilmore Girls (2000) tv : mère et fille
++ Suits (2011) tv : longue série de bureau
++ Outlander (2014) tv : romance et aventure
++ Manifest (2018) tv : avion et mystère, comme Lost
++ The X-Files (1993) tv : enquêtes paranormales
++ Dexter (2006) tv : enquêtes
+! Stalker (1979) : lent
+! Naruto (2002) tv : animé
+! Bluey (2018) tv : tout-petits
+! Peppa Pig (2004) tv : tout-petits
+! Irreversible (2002) : violence
+! Attack on Titan (2013) tv : animé
+! The Turin Horse (2011) : austère
+! Transformers (2007) : aucun lien
+! The Boss Baby (2017) : enfants
+! Tokyo Ghoul (2014) tv : animé
+! Seven Samurai (1954) : sans lien avec ce compte
+! South Park (1997) tv : satire crue
+!! anime, kidsAnimation
+
+@ romance | Romances et comédies romantiques
+H+ Pride & Prejudice (2005) j=60
+H+ Notting Hill (1999) j=200
+H+ Bridgerton (2020) tv j=40
+H= The Notebook (2004) j=400
+H+ About Time (2013) j=100
+H= Me Before You (2016) j=250
+H= 10 Things I Hate About You (1999) j=300
+H+ Normal People (2020) tv j=150
+H= Crazy Rich Asians (2018) j=350
+H= Anyone But You (2023) j=20
+H= Titanic (1997) j=500
+H- Fifty Shades of Grey (2015) j=100
+Hx 365 Days (2020) j=120
++ When Harry Met Sally... (1989) : le modèle
++ Love Actually (2003) : Londres et amours
++ Before Sunrise (1995) : dialogue amoureux
++ Emma. (2020) : Austen
++ Sense and Sensibility (1995) : Austen
++ One Day (2024) tv : dans la lignée de Normal People
++ Bridget Jones's Diary (2001) : même ton que Notting Hill
++ Four Weddings and a Funeral (1994) : même auteur que Notting Hill
++ Queen Charlotte: A Bridgerton Story (2023) tv : même monde
++ (500) Days of Summer (2009) : amour lucide
++ La La Land (2016) : romance douce-amère
++ Past Lives (2023) : amour empêché
++ Little Women (2019) : costumes et cœur
++ The Holiday (2006) : confort
++ You've Got Mail (1998) : classique
++ The Proposal (2009) : comédie romantique
++ How to Lose a Guy in 10 Days (2003) : comédie romantique
++ Outlander (2014) tv : passion en costumes
++ Pretty Woman (1990) : classique
++ Atonement (2007) : même duo que Pride & Prejudice
++ Brooklyn (2015) : tendresse
++ Before Sunset (2004) : la suite
++ Nobody Wants This (2024) tv : comédie romantique récente
++ Pride and Prejudice (1995) tv : Austen en série
++ Crash Landing on You (2019) tv : grande romance
++ Love, Rosie (2014) : amis amoureux
++ P.S. I Love You (2007) : larmes
++ To All the Boys I've Loved Before (2018) : romance légère
++ The Summer I Turned Pretty (2022) tv : romance d'été
++ Eternal Sunshine of the Spotless Mind (2004) : amour et mémoire
++ Dirty Dancing (1987) : classique
++ Heartstopper (2022) tv : douceur
++ Sleepless in Seattle (1993) : classique
++ The Big Sick (2017) : comédie romantique adulte
+! After (2019) : même promesse que ce qu'elle refuse
+! Fifty Shades Darker (2017) : suite d'un refus
+! 365 Days: This Day (2022) : suite d'un abandon
+! Saw (2004) : horreur
+! The Walking Dead (2010) tv : horreur
+! Transformers (2007) : bruit
+! John Wick (2014) : action
+! Naruto (2002) tv : animé ado
+! Hereditary (2018) : horreur
+! Fast X (2023) : action
+! Sicario (2015) : violence
+! Terrifier (2016) : gore
+! The Boys (2019) tv : gore

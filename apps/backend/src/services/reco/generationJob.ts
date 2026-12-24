@@ -9,7 +9,7 @@ import { isPoolStale, readPoolStamp, writePool } from "./poolStore";
 import type { PoolStamp } from "./poolStore";
 import { AttemptGate } from "./attemptGate";
 import { emitPoolWritten } from "./recoEvents";
-import { enqueueFromPool } from "./metaCrawler";
+import { enqueueCrawl, enqueueFromPool } from "./metaCrawler";
 import { getSeerrConfig } from "../seerConfig";
 import { effectiveIncludeVigie } from "./vigieSetting";
 import { computePool } from "./poolCompute";
@@ -118,7 +118,7 @@ async function doGenerate(userId: string, quick = false): Promise<{ poolSize: nu
 
   const includeVigie = effectiveIncludeVigie(settingsRow?.includeVigie, getSeerrConfig() !== null);
   const exclusions = await buildExclusions(userId, library);
-  const { payload, providers } = await computePool({
+  const { payload, providers, wanted } = await computePool({
     userId, quick, profileRow, includeVigie, library, likedPeople, exclusions,
   });
   if (!quick) {
@@ -133,6 +133,9 @@ async function doGenerate(userId: string, quick = false): Promise<{ poolSize: nu
   // Les plateformes inconnues partent au crawler — pas en passe rapide, que
   // la relève complète écrase dans la minute.
   if (!quick) void enqueueFromPool(userId, payload).catch(() => undefined);
+  // Et les titres proches de ses goûts que TMDB ne nous a pas encore décrits : la
+  // prochaine génération les proposera.
+  if (!quick) enqueueCrawl(wanted, `known:${userId}`);
 
   return { poolSize: payload.poolSize };
 }

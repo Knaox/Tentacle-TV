@@ -7,6 +7,8 @@ import { candidatesFromDiscover, candidatesFromSeeds } from "./candidates/tmdbSo
 import { candidatesFromVigie } from "./candidates/vigieSource";
 import { candidatesFromVigieDiscover } from "./candidates/vigieDiscover";
 import { candidatesFromAnimeDiscover } from "./candidates/animeSource";
+import { candidatesFromKnowledge } from "./candidates/knowledgeSource";
+import type { KnownCandidates } from "./candidates/knowledgeSource";
 import { applyCachedMeta } from "./poolEnrichment";
 import { applyNeighborSupport, candidatesFromNeighbors } from "./poolTaste";
 import type { PoolTaste } from "./poolTaste";
@@ -35,7 +37,18 @@ async function defaultVigieSource(profile: TasteVector): Promise<Candidate[]> {
   return [...discover, ...featured];
 }
 
-export async function gatherCandidates(opts: GatherOptions): Promise<Candidate[]> {
+/** Candidats HORS bibliothèque au plus. Compté à part : une bibliothèque de trois mille
+ *  titres remplissait le panier à elle seule, et ni les graines, ni les auteurs, ni Vigie
+ *  n'y entraient plus — le moteur ne connaissait alors que ses mots-clés. */
+const OUTSIDE_LIBRARY_MAX = 3000;
+
+export interface GatheredPool {
+  pool: Candidate[];
+  /** Titres décrits, proches des goûts, dont la fiche TMDB manque encore (cf. knowledgeSource). */
+  wanted: KnownCandidates["wanted"];
+}
+
+export async function gatherCandidates(opts: GatherOptions): Promise<GatheredPool> {
   const { quick, includeVigie, library, taste } = opts;
   // Sources — bibliothèque d'abord (elle porte jellyfinItemId), puis les
   // découvertes. Chaque source dégrade en liste vide, jamais en erreur.
@@ -65,18 +78,26 @@ export async function gatherCandidates(opts: GatherOptions): Promise<Candidate[]
   // Les voisins collaboratifs des ancres : cache seul, donc dès la passe rapide.
   const fromNeighbors = await candidatesFromNeighbors(taste);
 
-  // L'animé juste après les graines : le plafond d'assemblage (POOL_MAX) coupe
-  // les sources tardives, et celle-ci n'existe que pour être servie.
+  // Le catalogue décrit, parcouru pour ce compte (cache, plus quelques fiches payées). Il
+  // ne produit que du hors bibliothèque : ce que la bibliothèque tient se classe déjà.
+  const known: KnownCandidates = includeVigie && taste.index
+    ? await candidatesFromKnowledge(taste.index, { quick, inLibrary: (key) => library.byKey.has(key) })
+    : { candidates: [], wanted: [] };
+
+  // L'animé juste après les graines : le plafond d'assemblage coupe les sources
+  // tardives, et celle-ci n'existe que pour être servie.
+  const fromLibrary = libraryCandidates(library);
   const pool = assemblePool([
-    libraryCandidates(library),
+    fromLibrary,
     fromSeeds,
+    known.candidates,
     fromNeighbors,
     fromAnime,
     fromPeople,
     fromAuthors,
     fromVigie,
     fromDiscover,
-  ]);
+  ], fromLibrary.length + OUTSIDE_LIBRARY_MAX);
 
   // Un candidat externe déjà en bibliothèque récupère son jellyfinItemId :
   // c'est lui qui décide de la navigation (fiche Jellyfin, pas fiche Vigie).
@@ -91,5 +112,5 @@ export async function gatherCandidates(opts: GatherOptions): Promise<Candidate[]
   // ancres qui recommandent chaque candidat, d'où qu'il vienne.
   await applyCachedMeta(pool);
   applyNeighborSupport(pool, taste);
-  return pool;
+  return { pool, wanted: known.wanted };
 }

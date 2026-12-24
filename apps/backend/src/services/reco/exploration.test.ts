@@ -40,11 +40,10 @@ describe("sélection d'exploration", () => {
       { key: "connu", novelty: 0.1, quality: 0.8, relevance: 0.9, negative: 0 },
       { key: "refus", novelty: 0.9, quality: 0.8, relevance: 0.7, negative: 0.5 }, // ressemble à un refus
       { key: "faible", novelty: 0.9, quality: 0.5, relevance: 0.8, negative: 0 }, // qualité trop basse
-      // Le gros du panier : peu relié aux goûts (fixe la médiane).
-      { key: "x1", novelty: 0.9, quality: 0.8, relevance: 0.1, negative: 0 },
-      { key: "x2", novelty: 0.9, quality: 0.8, relevance: 0.1, negative: 0 },
-      { key: "x3", novelty: 0.9, quality: 0.8, relevance: 0.2, negative: 0 },
+      // Le gros du panier : peu relié aux goûts (fixe le seuil : le dixième le plus proche).
+      ...Array.from({ length: 40 }, (_, i) => ({ key: `x${i}`, novelty: 0.9, quality: 0.8, relevance: 0.1 + i * 0.005, negative: 0 })),
     ];
-    expect(pickExplorationKeys(items, 2)).toEqual(["voisin", "connu"]);
+    // Les deux seuls reliés aux goûts, de bonne qualité et loin des refus — et rien d'autre.
+    expect(pickExplorationKeys(items, 2).sort()).toEqual(["connu", "voisin"]);
   });
 });

@@ -1,0 +1,96 @@
+# ÉTALON — troisième lot GARDÉ À PART, écrit le 24/12/2026 après que « cinema-indien » a montré que le savoir ignorait
+# des cinémas entiers, et AVANT d'élargir ce savoir comme de lire une sortie du moteur sur ceux-ci. Figé.
+
+@ cinema-italien | Cinéma italien
+H+ Life Is Beautiful (1997) j=200
+H+ Cinema Paradiso (1988) j=60
+H+ The Great Beauty (2013) j=40
+H= The Best of Youth (2003) j=100
+H= Perfect Strangers (2016) j=150
+H+ La Strada (1954) j=80
+H= I'm Not Scared (2003) j=250
+H= The Good, the Bad and the Ugly (1966) j=300
+H- Fast X (2023) j=50
++ La Dolce Vita (1960) : Fellini
++ Bicycle Thieves (1948) : néoréalisme
++ 8½ (1963) : Fellini
++ Amarcord (1973) : Fellini
++ Nights of Cabiria (1957) : Fellini
++ The Hand of God (2021) : même auteur que La Grande Bellezza
++ Youth (2015) : même auteur que La Grande Bellezza
++ Il Divo (2008) : même auteur que La Grande Bellezza
++ The Consequences of Love (2004) : même auteur que La Grande Bellezza
++ Il Postino: The Postman (1994) : tendresse
++ Malèna (2000) : même auteur que Cinema Paradiso
++ The Legend of 1900 (1998) : même auteur que Cinema Paradiso
++ Il Sorpasso (1962) : comédie amère
++ A Special Day (1977) : deux solitudes
++ We All Loved Each Other So Much (1974) : amitié et temps, comme Nos meilleures années
++ Rome, Open City (1945) : néoréalisme
++ Umberto D. (1952) : néoréalisme
++ The Leopard (1963) : fresque
++ Rocco and His Brothers (1960) : famille
++ Mediterraneo (1991) : douceur
++ The Conformist (1970) : exigence
++ Happy as Lazzaro (2018) : poésie récente
++ There's Still Tomorrow (2023) : succès récent
++ Call Me by Your Name (2017) : été italien
++ Once Upon a Time in the West (1968) : même auteur que Le Bon, la Brute et le Truand
++ My Brilliant Friend (2018) tv : amitié et époque
++ The Son's Room (2001) : deuil
++ Gomorrah (2008) : Italie d'aujourd'hui
+! Naruto (2002) tv : animé ado
+! The Boss Baby (2017) : enfants
+! NCIS (2003) tv : procédurale
+! Riverdale (2017) tv : ados
+! Transformers (2007) : proche d'un refus
+! F9 (2021) : suite d'un refus
+! Saw (2004) : torture
+! The Kissing Booth (2018) : romance ado
+! South Park (1997) tv : satire crue
+! Emily in Paris (2020) tv : légèreté
+!! anime, kidsAnimation
+
+@ series-turques | Séries turques
+H+ Kara Sevda (2015) tv j=60
+H+ Forbidden Love (2008) tv j=200
+H= The Magnificent Century (2011) tv j=300
+H+ You Knock on My Door (2020) tv j=30
+H= The Protector (2018) tv j=150
+H= Love Is in the Air (2020) tv j=30
+H= Fatmagul (2010) tv j=250
+H= Ethos (2020) tv j=100
+Hx Stranger Things (2016) tv j=90
++ Ezel (2009) tv : vengeance, même époque
++ Love 101 (2020) tv : jeunesse
++ The Gift (2019) tv : mystère, comme The Protector
++ Brave and Beautiful (2016) tv : amour et vengeance
++ Daydreamer (2018) tv : comédie romantique
++ Bitter Lands (2018) tv : passion et propriété
++ The Pit (2017) tv : clan criminel
++ Midnight at the Pera Palace (2022) tv : Istanbul et le temps
++ The Club (2021) tv : Istanbul d'époque
++ As the Crow Flies (2022) tv : ambition
++ Another Self (2022) tv : amitié et blessures
++ Black Money Love (2014) tv : amour et enquête
++ Resurrection: Ertugrul (2014) tv : fresque ottomane
++ The Tailor (2023) tv : secret et passion
++ Intersection (2016) tv : passion
++ Rise of Empires: Ottoman (2020) tv : histoire ottomane
++ Shahmaran (2023) tv : amour fantastique
++ The Innocents (2020) tv : famille et blessures
++ Miracle in Cell No. 7 (2019) : larmes
++ Endless Love (2015) tv
++ Woman (2017) tv : mère courage
++ Shadow Family (2020) tv
+! NCIS (2003) tv : procédurale
+! Naruto (2002) tv : animé ado
+! Bluey (2018) tv : tout-petits
+! South Park (1997) tv : satire crue
+! The Walking Dead (2010) tv : horreur
+! Fast X (2023) : action creuse
+! The Boss Baby (2017) : enfants
+! Transformers (2007) : bruit
+! The Umbrella Academy (2019) tv : proche d'un abandon
+! Rick and Morty (2013) tv : sans lien
+!! anime, kidsAnimation

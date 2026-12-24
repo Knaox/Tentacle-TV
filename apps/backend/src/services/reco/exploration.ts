@@ -53,19 +53,22 @@ const ADJACENT_QUALITY_FLOOR = 0.62;
 const ADJACENT_NEGATIVE_MAX = 0.3;
 /** Au-delà, le titre est d'un univers que le compte évite. */
 const ADJACENT_AVERSION_MAX = 0.3;
-/** Part de la nouveauté dans le tri — le reste est la proximité aux goûts. */
-const ADJACENT_NOVELTY_SHARE = 0.6;
+/** Part de la nouveauté dans le tri — le reste est la proximité aux goûts. Un pas de côté se
+ *  fait depuis ce qu'on aime : à 0,6, la rangée montrait surtout ce que le compte ne verra jamais. */
+const ADJACENT_NOVELTY_SHARE = 0.25;
+/** Proximité exigée : le dixième du panier le plus proche des goûts. */
+const ADJACENT_RELEVANCE_QUANTILE = 0.9;
 
-function median(values: number[]): number {
+function quantile(values: number[], q: number): number {
   if (values.length === 0) return 0;
   const sorted = values.slice().sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
 }
 
 /**
  * Choisit les entrées d'exploration. Avec le classement à ancres : une
- * exploration VOISINE — un titre relié aux goûts (proximité au-dessus de la
- * médiane du panier), de bonne qualité, jamais proche d'un refus, et qui
+ * exploration VOISINE — un titre relié aux goûts (proximité dans le dixième
+ * haut du panier), de bonne qualité, jamais proche d'un refus, et qui
  * emmène ailleurs (nouveauté d'abord). L'ancienne règle prenait le plus
  * éloigné du profil : la rangée montrait, par construction, ce que le compte
  * aimait le moins. Sans proximité (vieux pool) : l'ancienne règle.
@@ -79,7 +82,7 @@ export function pickExplorationKeys(items: ExplorationItem[], count: number): st
       .slice(0, count)
       .map((i) => i.key);
   }
-  const floor = median(items.map((i) => i.relevance ?? 0));
+  const floor = quantile(items.map((i) => i.relevance ?? 0), ADJACENT_RELEVANCE_QUANTILE);
   const value = (i: ExplorationItem) =>
     ADJACENT_NOVELTY_SHARE * i.novelty + (1 - ADJACENT_NOVELTY_SHARE) * (i.relevance ?? 0);
   return items

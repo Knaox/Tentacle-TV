@@ -1,4 +1,5 @@
 import type { FacetEntry } from "../facets";
+import { KinshipIndex } from "../knowledge/kinship";
 import { refusalTraitsOf } from "./tasteTerms";
 import type { RefusalTraits } from "./tasteTerms";
 
@@ -43,6 +44,7 @@ export interface IndexedAnchor {
 export class TasteIndex {
   readonly anchors: IndexedAnchor[] = [];
   private readonly postings = new Map<string, Array<{ anchor: number; value: number }>>();
+  private readonly kin = new KinshipIndex();
 
   constructor(private readonly idfFor: (key: string) => number) {}
 
@@ -50,10 +52,11 @@ export class TasteIndex {
     return this.anchors.length;
   }
 
-  add(anchor: IndexedAnchor, facets: readonly FacetEntry[]): void {
+  add(anchor: IndexedAnchor, facets: readonly FacetEntry[], rating: number | null = null): void {
     const vec = normalizedVector(facets, this.idfFor);
     if (vec.size === 0) return;
     const index = this.anchors.length;
+    this.kin.add({ key: anchor.key, facetKeys: facets.map((f) => f.key), rating });
     this.anchors.push({ ...anchor, traits: refusalTraitsOf(facets.map((f) => f.key)) });
     for (const [key, value] of vec) {
       let list = this.postings.get(key);
@@ -75,5 +78,16 @@ export class TasteIndex {
       for (const p of list) sims.set(p.anchor, (sims.get(p.anchor) ?? 0) + value * p.value);
     }
     return sims;
+  }
+
+  /** La PARENTÉ du candidat à chaque ancre : le savoir figé (ton, promesse, parents), le contenu en appoint. */
+  kinship(candidate: { key: string; facets: readonly FacetEntry[]; voteAverage: number | null }): Map<number, number> {
+    const title = { key: candidate.key, facetKeys: candidate.facets.map((f) => f.key), rating: candidate.voteAverage };
+    return this.kin.similarities(title, this.similarities(candidate.facets));
+  }
+
+  /** La même, sur le seul savoir : pour parcourir tout le catalogue décrit sans charger une fiche. */
+  knownKinship(key: string): Map<number, number> {
+    return this.kin.similarities({ key, facetKeys: [], rating: null });
   }
 }

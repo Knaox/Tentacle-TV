@@ -5,6 +5,7 @@ import { withoutFamilyGuests } from "../family/familyGuestMarkers";
 import { generatePool } from "./generationJob";
 import { isPoolStale, readPool } from "./poolStore";
 import { PROFILE_SCHEMA_VERSION, rebuildProfile } from "./profileBuilder";
+import { isOutdatedStrategy } from "./scoring/tasteStrategy";
 
 /**
  * Fan-out : calculer profil + pool de TOUS les comptes en arrière-plan, pour
@@ -133,7 +134,10 @@ async function runFanout(opts: FanoutOptions): Promise<void> {
       const pool = await readPool(user.id);
       // Un pool est désormais servi au-delà de sa fraîcheur : c'est ici qu'il
       // se régénère, pas dans une requête.
-      if (!opts.force && profileFresh && pool && !pool.preliminary && !isPoolStale(pool.generatedAt)) {
+      // Un pool classé par le moteur d'avant se refait au démarrage : personne n'attend
+      // six heures ce que la mise à jour a changé.
+      const poolFresh = !!pool && !pool.preliminary && !isPoolStale(pool.generatedAt) && !isOutdatedStrategy(pool.strategyId);
+      if (!opts.force && profileFresh && poolFresh) {
         skipped++;
         processed++;
         continue;
@@ -142,10 +146,9 @@ async function runFanout(opts: FanoutOptions): Promise<void> {
         await rebuildProfile(user.id);
         worked = true;
       }
-      const poolAfter = await readPool(user.id);
       // Un profil reconstruit régénère son pool : un pool calculé sur
       // l'ancien profil servirait des rangées d'avant.
-      if (opts.force || worked || !poolAfter || poolAfter.preliminary) {
+      if (opts.force || worked || !poolFresh) {
         await generatePool(user.id);
         worked = true;
       }

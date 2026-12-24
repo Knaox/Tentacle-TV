@@ -87,7 +87,8 @@ export function buildCentroid(
 export function buildTasteIndex(
   anchors: readonly Anchor[],
   facetsOf: FacetsOf,
-  idfFor: (key: string) => number
+  idfFor: (key: string) => number,
+  ratingOf: (anchor: Anchor) => number | null = () => null
 ): TasteIndex {
   const index = new TasteIndex(idfFor);
   for (const a of anchors) {
@@ -97,7 +98,7 @@ export function buildTasteIndex(
       a.consumption || a.kinds.some((k) => k === "favorite" || k === "like" || k === "swipe_like" || k === "superlike");
     // La même règle que les personnes aimées et la barre de qualité.
     const loved = isLoved(a);
-    index.add({ key: a.key, title: a.title, weight: a.weight, mediaType: a.mediaType, liked, loved }, facets);
+    index.add({ key: a.key, title: a.title, weight: a.weight, mediaType: a.mediaType, liked, loved }, facets, ratingOf(a));
   }
   return index;
 }

@@ -11,6 +11,7 @@ import { facetsFromTmdb } from "./facets";
 import { idfFor } from "./idfStore";
 import { FacetScoringStrategy } from "./scoring/facetStrategy";
 import type { Candidate, ScoringStrategy } from "./scoring/strategy";
+import type { TasteIndex } from "./scoring/tasteIndex";
 import { TasteScoringStrategy } from "./scoring/tasteStrategy";
 import { pickSeeds } from "./seedPicker";
 import { buildTasteIndex, recencyAffinity } from "./tasteModel";
@@ -18,6 +19,9 @@ import { buildCalibration } from "./calibration";
 import { animeFloorOf, lovedAuthorsOf, lovedPeopleOf, qualityBarOf } from "./lovedTaste";
 import { isAnimated } from "./rowFilters";
 import type { LovedPerson } from "./lovedTaste";
+import { accountRegister } from "./knowledge/register";
+import { languageLoyalty, languageOf, shunsAnimation } from "./languageLoyalty";
+import { profileOf } from "./knowledge/tasteVector";
 
 /**
  * Ce que la génération du pool tire du profil : la stratégie de classement,
@@ -27,6 +31,8 @@ import type { LovedPerson } from "./lovedTaste";
  */
 export interface PoolTaste {
   strategy: ScoringStrategy;
+  /** Les titres du compte, prêts à être comparés ; `null` pour un profil d'avant les ancres. */
+  index: TasteIndex | null;
   seeds: SeedRef[];
   /** clé candidate → soutien cumulé des ancres qui la recommandent. */
   neighborSupport: Map<string, { support: number; anchorKey: string }>;
@@ -61,6 +67,7 @@ export async function preparePoolTaste(
   if (!anchors || anchors.length === 0) {
     return {
       strategy: new FacetScoringStrategy(idfFor),
+      index: null,
       seeds: await deriveSeeds(userId, library),
       neighborSupport: new Map(),
       anchors: [],
@@ -108,7 +115,7 @@ export async function preparePoolTaste(
     }
   }
 
-  const index = buildTasteIndex(anchors, facetsOf, idfFor);
+  const index = buildTasteIndex(anchors, facetsOf, idfFor, (a) => metaOf(a)?.voteAverage ?? null);
   const lovedPeople = lovedPeopleOf(anchors, metaOf);
   const strategy = new TasteScoringStrategy({
     index,
@@ -124,9 +131,16 @@ export async function preparePoolTaste(
     qualityBar: qualityBarOf(anchors, metaOf),
     animeFloor: animeFloorOf(anchors, metaOf, (a) => (facetsOf(a as StoredAnchor) ?? []).some((f) => f.key === "universe:anime")),
     lovedPeople: new Map(lovedPeople.map((p) => [p.key, p])),
+    loyalty: languageLoyalty(anchors.map((a) => ({ language: languageOf((facetsOf(a) ?? []).map((f) => f.key)), weight: a.weight }))),
+    shunsAnimation: shunsAnimation(anchors.map((a) => ({ animated: isAnimated((facetsOf(a) ?? []).map((f) => f.key)), weight: a.weight }))),
+    register: accountRegister(
+      anchors
+        .filter((a) => a.weight > 0)
+        .map((a) => ({ weight: a.weight, profile: profileOf(a.key, [], metaOf(a)?.voteAverage ?? null) }))
+    ),
   });
   return {
-    strategy, seeds, neighborSupport, anchors, facetsOf: (a: Anchor) => facetsOf(a as StoredAnchor), lovedPeople,
+    strategy, index, seeds, neighborSupport, anchors, facetsOf: (a: Anchor) => facetsOf(a as StoredAnchor), lovedPeople,
     lovedAuthors: lovedAuthorsOf(anchors, metaOf),
   };
 }

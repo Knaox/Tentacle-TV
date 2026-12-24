@@ -1,4 +1,6 @@
 import { tmdbConfigured } from "../tmdb/client";
+import { readableTitle, titleIn } from "../tmdb/titleTranslations";
+import { titleLanguage } from "./titleLanguage";
 import { getCachedMetaMany, getTitleMeta, metaKey } from "../tmdb/metaCache";
 import type { TitleMeta } from "../tmdb/metaCache";
 import { facetsFromTmdb, mergeUniverseFacets } from "./facets";
@@ -49,6 +51,20 @@ function harvestLabels(meta: TitleMeta, labels: Record<string, string>): void {
   for (const n of meta.networks) if (n.name) labels[`network:${n.id}`] = n.name;
 }
 
+/** Le titre dans la langue du serveur, si la fiche le connaît et que la liste ne l'a pas donné. */
+function localizeTitle(candidate: Candidate, meta: TitleMeta): void {
+  const language = titleLanguage();
+  if (!candidate.titleLocalized) {
+    const title = titleIn(meta.localTitles, language);
+    if (title) {
+      candidate.title = title;
+      candidate.titleLocalized = true;
+    }
+  }
+  // Un titre de la bibliothèque est celui de Jellyfin : il ne se retouche pas.
+  if (!candidate.jellyfinItemId) candidate.title = readableTitle(candidate.title, meta.title, language);
+}
+
 /**
  * Facettes COMPLÈTES pour tout le panier, depuis le cache seul (zéro réseau) :
  * sans elles, un titre de bibliothèque n'était comparé au profil que sur sa
@@ -65,6 +81,7 @@ export async function applyCachedMeta(candidates: Candidate[]): Promise<void> {
   for (const c of candidates) {
     const meta = metas.get(metaKey(c.mediaType, c.tmdbId));
     if (!meta) continue;
+    localizeTitle(c, meta);
     c.facets = mergeUniverseFacets(c.facets, facetsFromTmdb(meta));
     c.posterPath = c.posterPath ?? meta.posterPath;
     c.backdropPath = c.backdropPath ?? meta.backdropPath;
@@ -123,6 +140,7 @@ export async function enrichTopEntries(
         meta;
     }
     if (!meta) continue;
+    localizeTitle(candidate, meta);
     harvestLabels(meta, labels);
     // La fiche complète dit aussi où le titre est inclus — posé sur l'entrée.
     entry.providers = providerIdsOf(meta);
