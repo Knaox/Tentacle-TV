@@ -60,6 +60,22 @@ pub struct DirectInvites {
     sent: Vec<(PendingInvite, f64)>,
 }
 
+/// La veille des invitations tourne : une séance en direct est ouverte.
+pub fn is_watching(context: &CoreContext) -> bool {
+    context.read_state(|invites: &DirectInvites| invites.watching)
+}
+
+/// La session a changé : rien de ce qui était reçu, refusé ou envoyé n'est au nouveau compte.
+pub fn forget(context: &CoreContext) {
+    context.with_state(|invites: &mut DirectInvites| {
+        *invites = DirectInvites {
+            generation: invites.generation + 1,
+            ..DirectInvites::default()
+        };
+    });
+    courier::abandon(context);
+}
+
 /// Les invitations reçues.
 pub fn received(context: &CoreContext) -> Vec<WtInvite> {
     context.read_state(|invites: &DirectInvites| invites.received.clone())

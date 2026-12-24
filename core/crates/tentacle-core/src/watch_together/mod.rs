@@ -19,6 +19,7 @@ pub mod engine;
 mod event;
 mod features;
 pub mod inbox_shown;
+pub mod journal;
 pub mod js_num;
 pub mod lobby;
 pub mod messages;
@@ -34,6 +35,9 @@ mod route;
 pub mod schedule;
 pub mod seek_token;
 pub mod server;
+pub(crate) mod session_change;
+#[cfg(test)]
+mod session_change_tests;
 pub mod session_rules;
 #[cfg(test)]
 mod sim;
@@ -56,6 +60,7 @@ pub use event::WatchTogetherEvent;
 pub use features::FEATURES;
 pub use room_notices::playback_presence_toasts;
 pub use route::handle;
+pub(crate) use session_change::session_changed;
 
 /// Ce qu'un client demande à ce domaine : tenir le moteur de synchronisation
 /// de son appareil (`drive`). Le client garde son lecteur — il en pousse des

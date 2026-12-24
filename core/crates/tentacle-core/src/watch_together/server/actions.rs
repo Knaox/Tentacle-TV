@@ -6,6 +6,7 @@
 use super::super::direct::invites as direct_invites;
 use super::super::direct::session as syncplay;
 use super::super::direct::state as direct_state;
+use super::super::direct::{rejoin as syncplay_rejoin, tell};
 use super::super::model::WtRoomState;
 use super::super::room_state::{WtAction, WtFollow};
 use super::rest::{self, InvitableUser};
@@ -135,9 +136,21 @@ pub async fn join_playback(context: &CoreContext) -> Result<(), Refusal> {
     } else {
         context.read_state(|server: &WtServer| server.room().cloned())
     };
-    let Some(item_id) = room.and_then(|room| room.item_id) else {
+    let Some(mut item_id) = room.and_then(|room| room.item_id) else {
         return Ok(());
     };
+    if direct(context) {
+        // Le groupe redit sa file et sa position, et nous attend — ou l'on dit pourquoi rien ne se passera.
+        if let Err(refusal) = syncplay_rejoin(context).await {
+            tell(context, "channelSilent");
+            return Err(refusal);
+        }
+        let Some(fresh) = direct_state::room(context).and_then(|room| room.item_id) else {
+            tell(context, "joinGone");
+            return Ok(());
+        };
+        item_id = fresh;
+    }
     if !direct(context)
         && context.capabilities.server_has("watchTogether.arrival")
         && let Ok(frozen) = rest::arrive(context).await

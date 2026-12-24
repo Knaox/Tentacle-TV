@@ -96,6 +96,18 @@ pub(super) async fn carry(context: &CoreContext, name: &str) -> Result<(), Refus
     Ok(())
 }
 
+/// Lâche tout sans un mot à Jellyfin (la session n'est plus celle du porteur) : la socket fermée, il défait
+/// le groupe porteur de lui-même.
+pub(super) fn abandon(context: &CoreContext) {
+    let courier = context.with_state(|courier: &mut Courier| std::mem::take(courier));
+    if let Some(serving) = courier.serving {
+        serving.cancel();
+    }
+    if let Some(socket) = courier.socket {
+        socket.close(1000);
+    }
+}
+
 /// Ne porte plus rien : le groupe porteur est quitté (il disparaît), la socket rendue.
 pub(super) async fn rest(context: &CoreContext) {
     let (carried, socket, serving) = context

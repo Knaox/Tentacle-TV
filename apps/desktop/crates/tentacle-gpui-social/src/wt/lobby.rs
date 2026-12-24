@@ -45,8 +45,14 @@ impl Lobby {
                 lobby.busy = false;
                 match answer {
                     Ok(_) => lobby.seat.update(cx, |seat, cx| seat.refresh(cx)),
-                    Err(_) => {
-                        lobby.failure = Some(failed);
+                    Err(why) => {
+                        // La socket de Jellyfin fermée : ce qu'il faut faire, pas seulement « impossible ».
+                        let blocked = why.code == "wt_channel_closed";
+                        lobby.failure = Some(if blocked {
+                            "watchTogether:channelBlocked"
+                        } else {
+                            failed
+                        });
                         lobby.lobby.reload(cx, |lobby| &mut lobby.lobby, read);
                     }
                 }

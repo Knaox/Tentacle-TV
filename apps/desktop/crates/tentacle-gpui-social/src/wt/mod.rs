@@ -192,19 +192,7 @@ impl Seat {
                 // La pastille du bouton de la barre : les invitations en attente de réponse.
                 bar::set_badge(cx, BarAction::WatchTogether, view.invites.len());
                 for said in toasts {
-                    let params: Vec<(&str, String)> = said
-                        .params
-                        .iter()
-                        .flatten()
-                        .map(|(name, value)| (*name, value.clone()))
-                        .collect();
-                    // Les clés des avis du moteur sont celles de l'espace `watchTogether` (`invitedBy`…).
-                    let key = if said.key.contains(':') {
-                        said.key.to_string()
-                    } else {
-                        format!("watchTogether:{}", said.key)
-                    };
-                    toast::show(cx, i18n::tr_with(&key, &params));
+                    notices::say(said, cx);
                 }
                 // Le titre que la salle lance : on le suit (le premier du groupe : tout le monde).
                 if let Some(follow) = follow {
@@ -259,6 +247,8 @@ impl Seat {
                         page::open(cx);
                     }
                     Ok(_) => {}
+                    // Le moteur a déjà dit pourquoi (le canal de Jellyfin) : pas deux avis.
+                    Err(why) if why.code.starts_with("wt_channel") => {}
                     Err(_) => toast::failed(cx, i18n::tr(refused)),
                 }
                 cx.notify();

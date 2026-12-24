@@ -1,6 +1,7 @@
 //! Le JOURNAL de l'app : la sortie d'erreur ET un fichier du dossier de données
 //! (`logs/tentacle-gpui.log`), au niveau de `RUST_LOG` (`error`, `warn`, `info`, `debug`, `trace` ;
-//! `warn` par défaut). Le chemin du fichier est dit au lancement.
+//! `warn` par défaut). « Regarder ensemble » s'y écrit toujours : deux appareils qui ne se suivent pas ne
+//! se rejouent pas à la demande. Le chemin du fichier est dit au lancement.
 //!
 //! ⚠️ Rien de ce qui s'écrit ici ne porte une adresse de serveur, un jeton ou un pseudo : un refus
 //! se journalise par son CODE.
@@ -12,6 +13,9 @@ use std::time::Instant;
 
 use log::{Level, LevelFilter, Log, Metadata, Record};
 
+/// La rubrique écrite quel que soit le niveau (`tentacle_core::watch_together::journal`).
+const ALWAYS: &str = "watch-together";
+
 struct Journal {
     level: LevelFilter,
     started: Instant,
@@ -20,7 +24,7 @@ struct Journal {
 
 impl Log for Journal {
     fn enabled(&self, metadata: &Metadata) -> bool {
-        metadata.level() <= self.level
+        metadata.level() <= self.level || (metadata.target() == ALWAYS && self.level != LevelFilter::Off)
     }
 
     fn log(&self, record: &Record) {
@@ -80,7 +84,11 @@ pub fn open(data_dir: &Path) -> Option<PathBuf> {
         file: Mutex::new(file),
     });
     if log::set_logger(journal).is_ok() {
-        log::set_max_level(level);
+        log::set_max_level(if level == LevelFilter::Off {
+            level
+        } else {
+            level.max(LevelFilter::Info)
+        });
     }
     written.then_some(path)
 }

@@ -34,6 +34,12 @@ pub struct WtDirect {
     pub(super) program: Option<String>,
     /// Le dernier retour dans le groupe demandé après un refus (heure de l'appareil, ms).
     pub(super) restored_at: f64,
+    /// Combien de messages la socket du canal a reçus : ce qui dit qu'elle vit (`witness`).
+    pub(super) heard: u64,
+    /// L'entrée demandée, tant que Jellyfin ne l'a pas dite par la socket (`witness`).
+    pub(super) entering: Option<SyncPlayCall>,
+    /// La dernière socket ouverte parce que la précédente se taisait (heure de l'appareil, ms).
+    pub(super) reopened_at: f64,
 }
 
 /// Ce que le siège lit du canal en direct à l'instant d'un pas.

@@ -64,6 +64,11 @@ impl SyncPlayAdapter {
         std::mem::take(&mut self.queue_expected)
     }
 
+    /// Une file est attendue de Jellyfin, pas encore venue.
+    pub fn queue_expected(&self) -> bool {
+        self.queue_expected
+    }
+
     /// Les appels qui font RETROUVER son groupe à un appareil que Jellyfin en a sorti (sa socket est
     /// tombée) ; `watching` : un lecteur est ouvert ici — sans quoi le groupe ne l'attend pas.
     pub fn restore(&mut self, watching: bool) -> Vec<SyncPlayCall> {

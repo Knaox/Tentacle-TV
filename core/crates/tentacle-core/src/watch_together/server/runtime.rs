@@ -29,7 +29,14 @@ use crate::session::SessionMode;
 /// Pas de séance avec serveur ici : la session est directe, ou personne n'est connecté.
 pub const REFUSAL_NO_SERVER: &str = "wt_no_server";
 
+/// La séance AVEC serveur tourne : ouverte, et la session passe bien par un serveur Tentacle (en direct, le
+/// groupe est celui de Jellyfin — jamais la salle d'un serveur quitté).
 pub fn is_running(context: &CoreContext) -> bool {
+    is_open(context) && context.session.mode() == Some(SessionMode::Server)
+}
+
+/// Un écran l'a ouverte, et rien ne l'a fermée.
+pub(in crate::watch_together) fn is_open(context: &CoreContext) -> bool {
     context.read_state(|server: &WtServer| server.running)
 }
 
@@ -113,6 +120,12 @@ pub async fn open(context: &CoreContext) -> Result<(), Refusal> {
 
 /// Ferme la séance : plus rien n'est lu, la vue redevient inerte.
 pub fn close(context: &CoreContext) {
+    forget(context);
+    say(context, Vec::new(), None, None);
+}
+
+/// Oublie la séance sans rien en dire (la session n'est déjà plus la sienne).
+pub(in crate::watch_together) fn forget(context: &CoreContext) {
     set_clock_sampling(context, None);
     context.with_state(|server: &mut WtServer| {
         *server = WtServer {
@@ -120,7 +133,6 @@ pub fn close(context: &CoreContext) {
             ..WtServer::default()
         };
     });
-    say(context, Vec::new(), None, None);
 }
 
 /// Relit par REST ce que la socket ne redira pas : l'accès, les invitations, le groupe, l'avis « ailleurs ».

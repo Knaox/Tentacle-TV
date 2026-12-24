@@ -84,6 +84,13 @@ export default {
   memberCantPlay: "{{name}} ne peut pas lire ce média",
   /** En direct, à plusieurs : Jellyfin refuse le titre au groupe sans dire à qui il manque. */
   titleNotForAll: "Ce titre n'est pas parti pour le groupe : l'un de vous n'y a pas accès",
+  // En direct (SyncPlay) : ce que Jellyfin n'a pas dit, et quoi faire.
+  channelBlocked:
+    "Votre serveur ne laisse pas passer la liaison en direct de Jellyfin (WebSocket) : regarder ensemble est impossible. Dans Nginx Proxy Manager, cochez « Websockets Support »",
+  channelSilent:
+    "La liaison en direct avec Jellyfin ne répond plus : rien n'est synchronisé. Réessayez ; si ça recommence, vérifiez le proxy devant Jellyfin (WebSocket)",
+  joinNoAccess: "Vous n'avez pas accès au titre que ce groupe regarde",
+  joinGone: "Ce groupe n'existe plus",
   // La lecture (pas le groupe) : qui y arrive, n'y arrive pas, la quitte.
   memberArriving: "{{name}} rejoint la lecture",
   memberArrivalCancelled: "{{name}} n'a pas rejoint la lecture",

@@ -24,10 +24,22 @@ pub(super) struct Bench {
     pub(super) calls: Rc<RefCell<Vec<(String, Value)>>>,
     /// Jellyfin ne compte plus l'appareil dans le groupe : 403, jusqu'à ce qu'il y revienne.
     pub(super) outside: Rc<Cell<bool>>,
+    /// La socket ne répond plus rien, pas même aux signes de vie.
+    pub(super) deaf: Rc<Cell<bool>>,
+    /// Ce que Jellyfin redit de lui-même à qui (re)demande l'entrée : le groupe, puis sa file.
+    pub(super) answers_join: Rc<RefCell<Vec<Value>>>,
 }
 
 impl Bench {
     pub(super) fn new(host: TestHost) -> Self {
+        let deaf = Rc::new(Cell::new(false));
+        let mute = deaf.clone();
+        host.sockets.serve(move |text| {
+            let alive = text.contains("KeepAlive") && !mute.get();
+            alive.then(|| text.to_owned()).into_iter().collect()
+        });
+        let answers_join: Rc<RefCell<Vec<Value>>> = Rc::default();
+        let (again, sockets) = (answers_join.clone(), host.sockets.clone());
         let events = Rc::new(RefCell::new(Vec::new()));
         let (sink, clock) = (events.clone(), host.clone());
         host.core().subscribe(move |json| {
@@ -54,6 +66,14 @@ impl Bench {
             if request.method == HttpMethod::Post && path.starts_with("/SyncPlay/") {
                 let body = request.body.as_deref().and_then(|bytes| serde_json::from_slice(bytes).ok()).unwrap_or(Value::Null);
                 out.set(out.get() && path != "/SyncPlay/Join");
+                if path == "/SyncPlay/Join"
+                    && let Some(socket) = sockets.last()
+                {
+                    for update in again.borrow().iter() {
+                        let message = json!({ "MessageType": "SyncPlayGroupUpdate", "MessageId": "m", "Data": update });
+                        socket.server_sends(&message.to_string());
+                    }
+                }
                 seen.borrow_mut().push((path, body));
                 return Some(Ok(json_response(if out.get() { 403 } else { 204 }, "")));
             }
@@ -64,6 +84,8 @@ impl Bench {
             events,
             calls,
             outside,
+            deaf,
+            answers_join,
         }
     }
 
@@ -100,6 +122,24 @@ impl Bench {
         let data = json!({ "GroupId": "g1", "PlaylistItemId": PLAYLIST_ITEM, "When": format_utc_ms(when),
             "PositionTicks": position_ticks, "Command": command, "EmittedAt": format_utc_ms(self.server_now()) });
         self.tells("SyncPlayCommand", data);
+    }
+
+    /// Dès lors, Jellyfin répond à une entrée par le groupe et sa file (ce titre, à cette place).
+    pub(super) fn says_the_group_again(&self, item: &str, ticks: i64) {
+        let update = |kind: &str, data: Value| json!({ "GroupId": "g1", "Type": kind, "Data": data });
+        *self.answers_join.borrow_mut() = vec![
+            update(
+                "GroupJoined",
+                json!({ "GroupId": "g1", "GroupName": "Salon", "State": "Playing",
+                "Participants": ["Knaoxtest2", "Knaoxtest"], "LastUpdatedAt": "2026-11-13T00:51:25.206Z" }),
+            ),
+            update(
+                "PlayQueue",
+                json!({ "Reason": "NewPlaylist", "LastUpdate": "2026-11-13T00:51:25.9Z",
+                "Playlist": [{ "ItemId": item, "PlaylistItemId": PLAYLIST_ITEM }], "PlayingItemIndex": 0,
+                "StartPositionTicks": ticks, "IsPlaying": false, "ShuffleMode": "Sorted", "RepeatMode": "RepeatNone" }),
+            ),
+        ];
     }
 
     pub(super) fn drain(&self) -> Vec<(u64, Value)> {
@@ -285,8 +325,9 @@ fn a_lost_socket_is_reopened_and_a_dissolved_group_empties_the_room() {
     bench.host.advance(200);
     assert_eq!(bench.host.sockets.attempts().len(), 2);
     // Jellyfin demande un signe de vie : on répond.
-    bench.tells("ForceKeepAlive", json!(60));
     let socket = bench.host.sockets.last().unwrap_or_else(|| panic!("aucune socket"));
+    socket.clear_sent();
+    bench.tells("ForceKeepAlive", json!(60));
     assert_eq!(socket.sent_texts(), [r#"{"MessageType":"KeepAlive"}"#]);
     // Le groupe est dissous côté serveur : la salle se vide.
     bench.update("GroupLeft", json!("00000000-0000-0000-0000-000000000801"));

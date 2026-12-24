@@ -220,7 +220,10 @@ impl SyncPlayAdapter {
                 self.changed("join")
             }
             GroupUpdate::UserLeft { username } => {
-                self.participants.retain(|name| name != username);
+                // Mon compte, parti d'un AUTRE appareil (son téléphone, l'interface web) : moi, j'y suis toujours
+                // — mon départ à moi se dit par `GroupLeft`.
+                let self_name = &self.self_name;
+                self.participants.retain(|name| name != username || name == self_name);
                 self.changed("leave")
             }
             GroupUpdate::StateUpdate { state, reason } => {

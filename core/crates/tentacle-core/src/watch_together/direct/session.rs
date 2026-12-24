@@ -9,9 +9,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
 
+use super::super::journal;
 use super::super::messages::WtClientMessage;
+use super::super::syncplay::SyncPlayCall;
 use super::state::{WtDirect, is_current};
-use super::{channel, outbox};
+use super::{channel, outbox, witness};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::JellyfinRequest;
@@ -64,9 +66,19 @@ async fn enter(context: &CoreContext, path: &'static str, body: Value, release_n
     let outcome: Result<(), Refusal> = entered.await;
     match &outcome {
         // Rien n'est entré : le canal ne reste pas ouvert pour rien.
-        Err(_) => channel::stop(context),
-        Ok(()) if !release_now => release_unless_watching(context),
-        Ok(()) => {}
+        Err(refusal) => {
+            journal::alert(format_args!("groupe : entrée refusée ({})", refusal.0));
+            channel::stop(context);
+            if refusal.0 == channel::REFUSAL_CHANNEL_CLOSED {
+                witness::tell(context, "channelBlocked");
+            }
+        }
+        Ok(()) => {
+            witness::entry(context, SyncPlayCall::new(path, body));
+            if !release_now {
+                release_unless_watching(context);
+            }
+        }
     }
     outcome
 }
@@ -77,7 +89,7 @@ async fn enter(context: &CoreContext, path: &'static str, body: Value, release_n
 /// était recalé). Le garde-fou ne joue donc qu'après `FOLLOW_GRACE_MS`, si aucun lecteur ne s'est
 /// ouvert ici (un groupe sans titre, un appareil qui ne suit pas) — par la file des appels, dans
 /// l'ordre de ce que le moteur a dit.
-fn release_unless_watching(context: &CoreContext) {
+pub(super) fn release_unless_watching(context: &CoreContext) {
     let generation = context.read_state(|direct: &WtDirect| direct.generation);
     let task = context.clone();
     context.tasks.spawn(async move {

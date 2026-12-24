@@ -65,13 +65,38 @@ use crate::door::{Event, Refusal};
 /// déclare. Toute ouverture, reprise ou fermeture passe par ici.
 pub(crate) fn install(context: &CoreContext, session: Option<Session>) -> Option<SessionView> {
     let view = session.as_ref().map(Session::view);
+    let other = !same_voice(context.session.current().as_deref(), session.as_ref());
     context.session.set(session);
     context
         .events
         .emit(&Event::Session(SessionEvent::Changed { session: view.clone() }));
     route::session_changed(context);
     crate::capabilities::session_changed(context);
+    if other {
+        // Les canaux d'avant parlaient au nom d'un autre compte ou d'un autre serveur : fermés, puis
+        // rouverts pour celui-ci. Restée ouverte, la séance d'un serveur Tentacle quitté cachait au
+        // lecteur le groupe Jellyfin rejoint ensuite en direct (24/12).
+        crate::watch_together::session_changed(context);
+        crate::library::live::session_changed(context);
+    }
     view
+}
+
+/// Ces deux sessions parlent-elles au nom du même compte, par le même serveur, avec le même jeton ?
+fn same_voice(before: Option<&Session>, after: Option<&Session>) -> bool {
+    match (before, after) {
+        (None, None) => true,
+        (Some(before), Some(after)) => {
+            let server = |session: &Session| session.server.as_ref().map(|server| server.server_url.clone());
+            let (one, two) = (&before.jellyfin, &after.jellyfin);
+            before.mode == after.mode
+                && before.user.id == after.user.id
+                && server(before) == server(after)
+                && (&one.base_url, &one.token, &one.identity.device_id)
+                    == (&two.base_url, &two.token, &two.identity.device_id)
+        }
+        _ => false,
+    }
 }
 
 pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<SessionAnswer, Refusal> {

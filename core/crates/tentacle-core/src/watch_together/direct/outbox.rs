@@ -5,6 +5,7 @@
 use serde_json::Value;
 
 use super::super::constants::{WT_CLOCK_BURST_COUNT, WT_CLOCK_BURST_SPACING_MS, WT_CLOCK_SAMPLE_MS};
+use super::super::journal;
 use super::super::messages::WtClientMessage;
 use super::super::syncplay::{SET_NEW_QUEUE, SyncPlayCall, parse_utc_time_response};
 use super::launch;
@@ -84,10 +85,15 @@ async fn drain(context: CoreContext) {
             request = request.json(&call.body);
         }
         let outcome = jellyfin.execute(request).await;
+        match &outcome {
+            Ok(()) if call.path == "/SyncPlay/Ping" => {}
+            Ok(()) => journal::note(format_args!("demandé : {}", call.path)),
+            Err(error) => journal::alert(format_args!("demandé : {} → refusé ({error:?})", call.path)),
+        }
         if outcome.is_err_and(|error| error == JellyfinError::Forbidden) {
             come_back(&context, call);
         } else if call.path == SET_NEW_QUEUE {
-            launch::check_answer(&context);
+            launch::check_answer(&context, call);
         }
     }
 }

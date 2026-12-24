@@ -185,7 +185,7 @@ pub struct SyncPlayCall {
 }
 
 impl SyncPlayCall {
-    pub(super) fn new(path: &'static str, body: Value) -> Self {
+    pub fn new(path: &'static str, body: Value) -> Self {
         Self { path, body }
     }
 

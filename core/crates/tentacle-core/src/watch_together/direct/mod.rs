@@ -7,7 +7,8 @@
 //!   datées et les états du groupe ; l'adaptateur (`syncplay`) en fait l'état
 //!   de salle que le moteur connaît, dit aux clients (`room`) et donné au siège ;
 //! - `outbox` : ce que le moteur veut dire au groupe, traduit en appels
-//!   `/SyncPlay/…` portés dans l'ordre ; l'heure du serveur (`/GetUtcTime`).
+//!   `/SyncPlay/…` portés dans l'ordre ; l'heure du serveur (`/GetUtcTime`) ;
+//! - `witness` : ce que Jellyfin aurait dû dire et n'a pas dit — réparé, sinon dit à l'écran.
 //!
 //! Le moteur est LE MÊME que sur le canal du serveur Tentacle : seul change ce
 //! qui l'entoure. Ni chat, ni réactions : SyncPlay n'en a pas. Les INVITATIONS,
@@ -30,8 +31,13 @@ mod join_tests;
 pub mod launch;
 #[cfg(test)]
 mod launch_tests;
+mod line;
 pub mod outbox;
 pub mod session;
 pub mod state;
+mod witness;
+pub(super) use witness::{rejoin, tell};
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
+#[cfg(test)]
+mod witness_tests;

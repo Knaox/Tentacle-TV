@@ -62,9 +62,7 @@ impl ReqwestSockets {
                 let builder = reqwest::Client::builder()
                     .http1_only()
                     .connect_timeout(Duration::from_secs(10));
-                crate::tls_provider::bench_authority(builder)
-                    .build()
-                    .ok()
+                crate::tls_provider::bench_authority(builder).build().ok()
             })
             .as_ref()
             .ok_or(SocketError::Other)
