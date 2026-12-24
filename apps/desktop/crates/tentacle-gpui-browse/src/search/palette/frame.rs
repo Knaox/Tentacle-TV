@@ -1,15 +1,15 @@
-//! LE CADRE de la palette : le voile (0,62 de la page ; un appui le ferme), la feuille
-//! (`lg-sheet lg-palette` : 760 au plus, 10 points sous le bandeau, `max-h-[min(78vh,720px)]`,
-//! rayon 20, `--surface-modal`, son ombre et son filet), le champ (64 de haut) et le pied des
-//! raccourcis (40). Le clavier est pris en CAPTURE sur la feuille, avant le champ.
-use gpui::{AnyElement, App, Context, Div, KeyDownEvent, Render, SharedString, Window, div, prelude::*, px, relative};
+//! LE CADRE de la palette : la page effacée dans ses couleurs (`veil` ; un appui la ferme), la feuille (760
+//! au plus, coins de 26, la matière des plaques, aux couleurs du premier résultat), le grand champ et le
+//! pied des raccourcis. Le clavier est pris en CAPTURE sur la feuille, avant le champ.
+use gpui::{AnyElement, App, Context, Div, KeyDownEvent, Render, SharedString, Window, div, prelude::*, px};
 use tentacle_gpui_kit::completion;
 use tentacle_gpui_kit::components::{ThemedInput, kbd};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::paint::frost::Grade;
-use tentacle_gpui_kit::theme;
+use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_MEDIUM, scoped};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
 
+use super::veil::veil;
 use super::{Palette, close, current};
 
 /// Le calque : rien tant que la palette est fermée.
@@ -98,10 +98,10 @@ impl Palette {
         }
     }
 
-    fn field(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    fn field(&self, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();
         let value = self.value(cx);
-        // La complétion : la saisie invisible, puis la suite à l'encre quaternaire, sous le champ.
+        // La suite du meilleur résultat : la saisie invisible, puis ce qui la complète, grisé, sous le champ.
         let ghost = self.completion(cx).map(|rest| {
             div()
                 .absolute()
@@ -130,47 +130,41 @@ impl Palette {
                     .on_click(cx.listener(|palette, _: &gpui::ClickEvent, window, cx| {
                         palette.set_query(String::new(), window, cx)
                     }))
-                    .child(icon(Icon::XBold, px(16.0), p.text_secondary))
+                    .child(icon(Icon::XBold, px(14.0), p.text_secondary))
             });
         let escape = div()
             .id("palette.escape")
+            .flex_none()
             .cursor_pointer()
+            .text_size(px(14.0))
+            .line_height(px(20.0))
+            .text_color(p.text_tertiary)
+            .hover(move |style| style.text_color(p.text_primary))
             .on_click(|_, window, cx| close(window, cx))
-            .child(kbd(i18n::tr("search:escape")));
-        let _ = window;
+            .child(i18n::tr("search:escape"));
         div()
             .relative()
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(12.0))
-            .h(px(64.0))
-            .px(px(20.0))
-            .border_b_1()
-            .border_color(p.border_subtle)
-            .child(icon(Icon::MagnifyingGlass, px(20.0), p.text_secondary))
+            .gap(px(14.0))
+            .h(px(56.0))
+            .px(px(12.0))
+            .mb(px(8.0))
+            .child(icon(Icon::MagnifyingGlass, px(20.0), p.text_primary))
             .child(
                 div()
                     .relative()
                     .flex_1()
                     .min_w_0()
-                    .text_size(px(17.0))
-                    .line_height(px(24.0))
+                    .text_size(px(22.0))
+                    .line_height(px(30.0))
+                    .font_weight(WEIGHT_MEDIUM)
                     .children(ghost)
                     .child(ThemedInput::new(&self.input)),
             )
             .children(clear)
             .child(escape)
-            // La recherche en vol : un trait à l'accent sous le champ (`omnibox-progress`).
-            .children(self.fetching.then(|| {
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .bottom(px(-1.0))
-                    .h(px(2.0))
-                    .child(div().w(relative(0.33)).h_full().bg(gpui::Rgba { a: 0.6, ..p.accent }))
-            }))
     }
 
     fn footer(&self, cx: &App) -> Div {
@@ -187,20 +181,12 @@ impl Palette {
             .flex_none()
             .items_center()
             .gap(px(16.0))
-            .h(px(40.0))
-            .px(px(16.0))
-            .border_t_1()
-            // Verre allumé : un pied sans filet (`.lg-palette-foot`), comme Spotlight.
-            .border_color(if glass::enabled() {
-                gpui::Rgba {
-                    a: 0.0,
-                    ..p.border_subtle
-                }
-            } else {
-                p.border_subtle
-            })
-            .text_size(px(11.0))
-            .text_color(p.text_quaternary)
+            .h(px(34.0))
+            .mt(px(6.0))
+            .px(px(12.0))
+            .text_size(px(12.0))
+            .line_height(px(18.0))
+            .text_color(p.text_tertiary)
             .child(hint(&["↑", "↓"], i18n::tr("search:hintNavigate")))
             .child(hint(&["↵"], i18n::tr("search:hintOpen")))
             .children(
@@ -215,16 +201,32 @@ impl Palette {
             }))
             .child(div().ml_auto().children(took))
     }
-}
 
-impl Render for Palette {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let viewport = window.viewport_size();
-        let max_height = (viewport.height * 0.78).min(px(720.0));
-        // `lg-sheet lg-palette` : la feuille est une surface de VERRE (le verre du système, rayon 28,
-        // quand il est allumé ; sinon l'habit ci-dessous, rayon 20, au pixel près).
-        let sheet = glass::surface("palette", GlassSpec::surface().radius(26.0))
+    /// « Aucun résultat » : le serveur a répondu à cette saisie, et il n'a rien.
+    fn nothing(&self, cx: &App) -> Option<Div> {
+        use tentacle_client::OmniboxSection;
+        let shown = self
+            .shown
+            .as_ref()
+            .filter(|_| self.current(cx) && self.asked.is_none())?;
+        let empty = shown.options.iter().all(|option| option.section == OmniboxSection::All);
+        (empty && !shown.query.trim().is_empty()).then(|| {
+            div()
+                .px(px(12.0))
+                .pt(px(6.0))
+                .pb(px(10.0))
+                .text_size(px(15.0))
+                .line_height(px(22.0))
+                .text_color(theme::palette().text_secondary)
+                .child(i18n::tr_with(
+                    "search:noResults",
+                    &[("query", shown.query.trim().to_owned())],
+                ))
+        })
+    }
+
+    fn sheet(&self, max_height: gpui::Pixels, cx: &mut Context<Self>) -> AnyElement {
+        glass::surface("palette", GlassSpec::surface().radius(26.0))
             .children(bench::probe("palette"))
             .track_focus(&self.focus)
             .key_context(completion::CONTEXT)
@@ -237,57 +239,57 @@ impl Render for Palette {
             .w_full()
             .max_w(px(760.0))
             .max_h(max_height)
+            .p(px(14.0))
             .overflow_hidden()
             .plate(px(26.0), Grade::Deep)
-            .shadow(vec![
-                gpui::BoxShadow {
-                    color: theme::hex_alpha(0x000000, 0.9).into(),
-                    offset: gpui::point(px(0.0), px(40.0)),
-                    blur_radius: px(90.0),
-                    spread_radius: px(-20.0),
-                    inset: false,
-                },
-                gpui::BoxShadow {
-                    color: theme::hex_alpha(0xFFFFFF, 0.07).into(),
-                    offset: gpui::point(px(0.0), px(0.0)),
-                    blur_radius: px(0.0),
-                    spread_radius: px(1.0),
-                    inset: false,
-                },
-            ])
-            .child(self.field(window, cx))
+            .shadow(theme::shadow_modal())
+            .text_color(theme::palette().text_primary)
+            .child(self.field(cx))
             .child(
                 div()
                     .id(SharedString::from("palette.list"))
-                    // `min-h-0 flex-1` dans une feuille à hauteur de contenu : la liste ne prend que
-                    // sa place (rétrécissable par défaut), et défile au-delà de `max-h`.
+                    // La feuille prend la hauteur de son contenu ; au-delà, la liste seule défile.
                     .min_h_0()
                     .overflow_y_scroll()
                     .track_scroll(&self.reveal.scroll)
-                    .p(px(8.0))
+                    .children(self.nothing(cx))
                     .child(self.list(cx)),
             )
-            .child(self.footer(cx));
-        // Le voile : `rgba(var(--scrim-page-rgb), 0.62)` ; verre allumé, `--lgc-scrim` (`.lg-scrim`),
-        // plus léger. Un appui dessus ferme.
-        let scrim = if glass::enabled() {
-            glass::ink::scrim()
-        } else {
-            gpui::Rgba { a: 0.62, ..p.surface_0 }
+            .child(self.footer(cx))
+            .into_any_element()
+    }
+}
+
+/// Le haut de la feuille, en part de la fenêtre (`9vh`), et sa hauteur au plus.
+const TOP: f32 = 0.09;
+const TALLEST: f32 = 0.82;
+
+impl Render for Palette {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let height = window.viewport_size().height;
+        // Le premier résultat habille la feuille : son bouton, sa matière, ce qui est à la couleur vive.
+        let sheet = match self.skin {
+            Some(skin) => scoped(Scope::Film(skin), || self.sheet(height * TALLEST, cx)).into_any_element(),
+            None => self.sheet(height * TALLEST, cx),
         };
         div()
             .id("palette-veil")
             .absolute()
             .inset_0()
-            .bg(scrim)
             .occlude()
             .on_mouse_down(gpui::MouseButton::Left, |_, window, cx| close(window, cx))
-            .flex()
-            .justify_center()
-            // La feuille à hauteur de son contenu (sans cela, la rangée l'étire).
-            .items_start()
-            .px(px(12.0))
-            .pt(theme::BAND_HEIGHT + px(10.0))
-            .child(sheet)
+            .child(veil())
+            .child(
+                div()
+                    .relative()
+                    .size_full()
+                    .flex()
+                    .justify_center()
+                    // La feuille à hauteur de son contenu (sans cela, la rangée l'étire).
+                    .items_start()
+                    .px(px(16.0))
+                    .pt(height * TOP)
+                    .child(sheet),
+            )
     }
 }

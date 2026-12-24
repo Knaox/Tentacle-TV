@@ -1,0 +1,20 @@
+// « Mue » : « Pour vous », Affiner et la recherche.
+export default {
+  searchField: "Chercher",
+  foundIn: "{{titles}}, trouvé en {{ms}} ms",
+  emptyHint: "Un titre, une actrice, un genre. Même avec une faute de frappe.",
+  timeTitle: "Combien de temps avez-vous ?",
+  timeHint: "Seuls les titres qui tiennent dans la soirée restent allumés.",
+  timeEnd: "Fini à {{time}}",
+  timeCount_one: "{{count}} titre possible",
+  timeCount_other: "{{count}} titres possibles",
+  timeNone: "Rien d'aussi court",
+  timeLeft: "encore {{time}}",
+  timeSlider: "Temps disponible",
+  timeAll: "Tous les films",
+  hours: "{{hours}} h {{minutes}}",
+  minutes: "{{count}} min",
+  because: "{{match}}, {{reason}}",
+  dislikes_one: "{{count}} pas pour moi",
+  dislikes_other: "{{count}} pas pour moi",
+};

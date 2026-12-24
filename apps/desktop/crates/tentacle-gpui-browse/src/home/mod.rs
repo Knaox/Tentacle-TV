@@ -4,12 +4,9 @@
 mod far;
 mod mirror;
 mod row;
-mod scene;
+pub(crate) mod scene;
 
-/// Le décor partagé avec « Pour vous » : il vit dans le kit (`motion::billboard`).
-pub(crate) mod hero {
-    pub use tentacle_gpui_kit::motion::billboard as stage;
-}
+pub(crate) use row::cache_key as row_key;
 
 use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{

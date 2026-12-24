@@ -18,7 +18,7 @@ const OVERVIEW_SIZE: f32 = 16.5;
 const OVERVIEW_GAP: f32 = 12.0;
 
 /// Une note à une décimale, écrite comme la langue l'écrit (« 7,6 »).
-fn rating(note: f64) -> String {
+pub(crate) fn rating(note: f64) -> String {
     let text = format!("{note:.1}");
     match tentacle_gpui_kit::i18n::current_lang() {
         tentacle_gpui_kit::i18n::Lang::Fr => text.replace('.', ","),

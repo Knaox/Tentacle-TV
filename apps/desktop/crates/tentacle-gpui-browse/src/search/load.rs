@@ -22,6 +22,8 @@ pub struct PersonHit {
     pub id: String,
     pub name: String,
     pub photo: Option<String>,
+    /// Ses rôles et son nombre de titres (« Interprétation · 3 titres »).
+    pub line: Option<String>,
 }
 
 /// Ce que la recherche a trouvé pour `query`, prêt à dessiner.
@@ -35,6 +37,8 @@ pub struct SearchFound {
     pub people: Vec<PersonHit>,
     /// Les nombres de chaque type (`totals` : films, séries, collections, personnes).
     pub totals: [Option<i64>; 4],
+    /// Le temps du moteur de recherche, en millisecondes.
+    pub took_ms: Option<i64>,
     /// La saisie corrigée (« Résultats pour … »), quand le moteur en a cherché une autre.
     pub correction: Option<String>,
     /// Aucun titre ne contient tous les mots : les plus proches.
@@ -94,6 +98,11 @@ fn person_of(person: &Value) -> Option<PersonHit> {
         id: text(person, "id")?,
         name: text(person, "name").unwrap_or_default(),
         photo: text(person, "imageUrl"),
+        line: {
+            let (roles, titles) = tentacle_client::search_labels::person_meta(person);
+            let line: Vec<String> = roles.iter().chain(&titles).map(super::palette::rows::said).collect();
+            Some(line.join(" · ")).filter(|line| !line.is_empty())
+        },
     })
 }
 
@@ -196,6 +205,7 @@ pub async fn search_found(client: Client, query: String, wide: bool) -> Result<S
                 .and_then(|totals| totals.get(kind))
                 .and_then(Value::as_i64)
         }),
+        took_ms: page.get("tookMs").and_then(Value::as_f64).map(|ms| ms.round() as i64),
         correction: text(&page, "correction"),
         partial: page.get("partial").and_then(Value::as_bool) == Some(true),
         ready: page.get("ready").and_then(Value::as_bool) != Some(false),
