@@ -26,6 +26,7 @@ mod gestures;
 pub mod hover;
 mod hover_group;
 pub mod keep_mark;
+mod leaning;
 pub mod markers;
 mod meta_chips;
 pub mod open;

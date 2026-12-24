@@ -103,7 +103,7 @@ impl StatsScreen {
                 .children(taste::potential(stats, raw))
                 .child(about);
         }
-        body = body.children(self.year(raw)).child(hero::counters(stats));
+        body = body.children(self.year(raw)).child(hero::counters(stats, window));
         let hours = rhythm::rhythm(raw);
         let side = div()
             .flex()

@@ -159,7 +159,15 @@ impl ListPage {
             let grid = if self.selecting {
                 self.selectable_grid(&cards, columns, stride, cx)
             } else {
-                grid::poster_grid(&cards, columns, stride, 0..grid::row_count(cards.len(), columns), &over)
+                grid::poster_grid(
+                    &cards,
+                    columns,
+                    stride,
+                    0..grid::row_count(cards.len(), columns),
+                    &over,
+                    None,
+                    Vec::new(),
+                )
             };
             sections.push(grid.into_any_element());
         }

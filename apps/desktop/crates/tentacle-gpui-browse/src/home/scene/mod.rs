@@ -10,9 +10,11 @@ mod buttons;
 pub(crate) mod decor;
 mod gestures;
 pub(crate) mod glow;
+pub(crate) mod grow;
 mod keeping;
 mod layout;
 mod resume;
+mod shot;
 mod skeleton;
 mod strip;
 mod strip_menu;
@@ -65,6 +67,8 @@ pub struct Scene {
     /// Les recommandations écartées ici.
     dismissed: Vec<String>,
     decor: Entity<Decor>,
+    /// Le décor choisi sort de sa vignette.
+    thumbs: grow::Thumbs,
     /// La lueur derrière chaque ligne : les faits, puis le résumé (`glow`).
     glows: [Tween; words::LINES],
     shared: Entity<CardShared>,
@@ -107,6 +111,7 @@ impl Scene {
             states: HashMap::new(),
             dismissed: Vec::new(),
             decor: cx.new(Decor::new),
+            thumbs: Default::default(),
             glows: [Tween::at(0.0); words::LINES],
             _shared: cx.observe(&shared, |_, _, cx| cx.notify()),
             shared,

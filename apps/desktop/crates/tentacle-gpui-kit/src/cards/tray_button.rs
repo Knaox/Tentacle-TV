@@ -4,9 +4,10 @@ use gpui::{App, Div, Rgba, SharedString, Stateful, Window, div, prelude::*};
 
 use super::frame::Scale;
 use super::tray::{Click, TraySize};
+use crate::Icon;
 use crate::components::tip;
+use crate::motion::gesture;
 use crate::theme;
-use crate::{Icon, icon};
 
 pub(super) struct Tone {
     pub(super) rest: Option<Rgba>,
@@ -47,6 +48,7 @@ pub(super) fn tray_button(
     let ink = crate::motion::mix_rgba(tone.ink, tone.hover_ink, level);
     let glyph_size = s.px(size.glyph());
     let mark = crate::bench::probe(id.clone());
+    let (shape, arm) = gesture::glyph(id.clone(), glyph, f32::from(glyph_size), (ink, tone.ink), window, cx);
     let button = div()
         .id(id)
         .relative()
@@ -64,8 +66,9 @@ pub(super) fn tray_button(
         .on_click(move |event, window, cx| {
             // Le clic d'un bouton n'est pas celui de la carte.
             cx.stop_propagation();
+            arm();
             on_click(event, window, cx);
         })
-        .child(icon(glyph, glyph_size, ink));
+        .child(shape);
     crate::motion::press_round(button, side, pressing, press)
 }

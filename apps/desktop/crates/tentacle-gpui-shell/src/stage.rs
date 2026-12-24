@@ -3,9 +3,9 @@
 use std::time::Instant;
 
 use gpui::{Context, Div, Window, div, prelude::*, px};
-use tentacle_gpui_kit::motion::homecoming;
 use tentacle_gpui_kit::motion::plane::{Shown, plane};
 use tentacle_gpui_kit::motion::stack::stack;
+use tentacle_gpui_kit::motion::{aside, homecoming};
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::ambient;
 use tentacle_gpui_kit::route::Chrome;
@@ -65,9 +65,15 @@ impl ShellRoot {
         let column_shown = self.voyage.as_ref().and_then(|voyage| voyage.column(aside, window));
         let now = Instant::now();
         let entering = home.is_some() || homecoming::covered();
+        // Ouvrir ou replier la colonne : elle change de largeur, la page glisse avec son bord.
+        let column_grows = crate::column::advance(window, cx);
+        let column_moves = column_moves || column_grows;
+        self.push_page(place, window, cx);
         let moves = self.voyage.is_some() || left_page_opacity.is_some() || entering || self.page_born_in_draw;
         let glass = self.page_glass.step(moves, now);
-        let column_glass = self.column_glass.step(entering || column_shown.is_some(), now);
+        let column_glass = self
+            .column_glass
+            .step(entering || column_grows || column_shown.is_some(), now);
         if glass.min(column_glass) < 1.0 {
             window.request_animation_frame();
         }
@@ -104,7 +110,7 @@ impl ShellRoot {
             let mut layers = vec![if home.is_some() {
                 page.into_any_element()
             } else {
-                plane(glassy(glass), page).into_any_element()
+                plane(glassy(glass), aside::page(page)).into_any_element()
             }];
             if shell_route && !column_on_top {
                 layers.push(column_layer(&self.nav, true).into_any_element());
@@ -166,6 +172,19 @@ impl ShellRoot {
             .inset_0()
             .child(plane(home.app(size), stage))
             .children(column.map(|column| plane(home.column(size), column)))
+    }
+
+    /// La colonne a changé de largeur sous la même page : la page part de là où elle était.
+    fn push_page(&mut self, place: page::Place, window: &mut Window, cx: &mut Context<Self>) {
+        let now = (self.visit, window.viewport_size().width, place.left);
+        let before = self.placed.replace(now);
+        if let Some((visit, width, left)) = before
+            && (visit, width) == (now.0, now.1)
+            && left != place.left
+            && self.chrome == Chrome::Shell
+        {
+            aside::shift(f32::from(left - place.left), page::bleeds(), window, cx);
+        }
     }
 
     /// La page affichée se rejoue-t-elle de son cache ? Née PENDANT ce rendu (`follow_route`), elle se dessine une image

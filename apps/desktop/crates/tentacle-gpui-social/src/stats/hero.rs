@@ -3,8 +3,8 @@
 use gpui::{AnyElement, Div, ParentElement, Pixels, Styled, Window, div, prelude::FluentBuilder, px};
 use serde_json::Value;
 use tentacle_client::StatsPage;
-use tentacle_gpui_kit::components::{TitleSize, title};
-use tentacle_gpui_kit::theme::{self, TextScale, TextScaleExt};
+use tentacle_gpui_kit::components::{TitleSize, rolling};
+use tentacle_gpui_kit::theme::{self, TextScale};
 use tentacle_gpui_kit::{Icon, icon, t};
 
 use super::words::short_day;
@@ -57,10 +57,8 @@ pub fn hero(
                 )
                 .child(
                     div()
-                        .text_scale(scale)
-                        .whitespace_nowrap()
                         .text_color(p.text_primary)
-                        .child(total),
+                        .child(rolling("stats.total", total, scale)),
                 ),
         )
         .child(
@@ -113,7 +111,7 @@ fn little_history(raw: &Value) -> bool {
 }
 
 /// Les quatre comptes de la période, en grand, sans boîte.
-pub fn counters(stats: &StatsPage) -> Div {
+pub fn counters(stats: &StatsPage, window: &Window) -> Div {
     let p = theme::palette();
     let counts = [
         (&stats.movies, t!("stats:kpiMovies", count = stats.counts.movies)),
@@ -130,8 +128,10 @@ pub fn counters(stats: &StatsPage) -> Div {
         .flex_wrap()
         .gap_x(px(56.0))
         .gap_y(px(20.0))
-        .children(counts.into_iter().map(|(value, label)| {
-            div().child(title(value.clone(), TitleSize::D2)).child(
+        .children(counts.into_iter().enumerate().map(|(at, (value, label))| {
+            let scale = theme::title(TitleSize::D2, window);
+            let value = rolling(("stats.count", at), value.clone(), scale);
+            div().child(div().text_color(p.text_primary).child(value)).child(
                 div()
                     .mt(px(4.0))
                     .text_size(px(15.0))

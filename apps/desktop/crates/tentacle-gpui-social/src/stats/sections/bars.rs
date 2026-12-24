@@ -1,6 +1,6 @@
 //! LES RÉPARTITIONS, un panneau chacune : films, séries et animés ; les décennies ; les écrans ; l'origine
 //! des titres ; les langues entendues. Ce qui n'est pas nommé (« autres », « inconnue ») est en neutre.
-use gpui::{Div, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Div, IntoElement, ParentElement, Styled, div, px};
 use serde_json::Value;
 use tentacle_gpui_kit::t;
 
@@ -25,7 +25,7 @@ fn line(label: String, fill: f64, value: String) -> Line {
 }
 
 /// Des temps, chacun face au plus grand, avec sa part du tout.
-fn by_time(entries: Vec<(String, f64)>) -> Option<Div> {
+fn by_time(entries: Vec<(String, f64)>) -> Option<AnyElement> {
     let most = entries.iter().map(|(_, s)| *s).fold(0.0_f64, f64::max);
     let total: f64 = entries.iter().map(|(_, s)| s).sum();
     if most <= 0.0 {
@@ -35,11 +35,11 @@ fn by_time(entries: Vec<(String, f64)>) -> Option<Div> {
         .into_iter()
         .filter(|(_, s)| *s > 0.0)
         .map(|(label, s)| line(label, s / most, percent(s / total)));
-    Some(bars(lines.collect(), LABEL))
+    Some(bars(lines.collect(), LABEL).into_any_element())
 }
 
 /// Des parts nommées par le serveur, puis le reste en neutre.
-fn by_share(list: &Value, rest: [(String, f64); 2]) -> Option<Div> {
+fn by_share(list: &Value, rest: [(String, f64); 2]) -> Option<AnyElement> {
     let named: Vec<(String, f64)> = list
         .as_array()?
         .iter()
@@ -67,7 +67,7 @@ fn by_share(list: &Value, rest: [(String, f64); 2]) -> Option<Div> {
         muted: true,
         ..line(label, share / most, percent(share))
     }));
-    Some(bars(lines, LABEL))
+    Some(bars(lines, LABEL).into_any_element())
 }
 
 /// « Films, séries, animés ».

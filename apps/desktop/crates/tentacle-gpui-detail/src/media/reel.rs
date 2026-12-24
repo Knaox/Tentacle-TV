@@ -16,6 +16,7 @@ use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{arrival, bench, route};
 
 use super::reel_data::{self, ReelData};
+use super::reel_motion::{Rise, painted};
 use super::versions::watch_path_at;
 
 /// Ce que la fiche dit de son titre.
@@ -41,6 +42,8 @@ pub struct ReelView {
     hover: Option<f32>,
     pub(super) frame: Option<(i64, Option<PlaybackTrickplayFrame>)>,
     place: Rc<Cell<Option<Bounds<Pixels>>>>,
+    /// Ses tranches se soulèvent sous le pointeur : où, et de combien.
+    rise: Rise,
 }
 
 impl ReelView {
@@ -53,6 +56,7 @@ impl ReelView {
             hover: None,
             frame: None,
             place: Rc::default(),
+            rise: Rise::default(),
         }
     }
 
@@ -202,7 +206,9 @@ impl Render for ReelView {
         let mut ribbon = Ribbon::new(self.source()).look(RibbonLook::Full);
         // Le premier chapitre commence avec le film : pas de cran au bord.
         let notches: Vec<f32> = starts.iter().copied().filter(|start| *start > 0.002).collect();
-        ribbon = ribbon.chapters(&notches);
+        ribbon = ribbon
+            .chapters(&notches)
+            .raised(self.rise.advance(self.hover, window, cx));
         if let Some(progress) = self.subject.progress {
             ribbon = ribbon.progress(progress);
         }
@@ -228,7 +234,7 @@ impl Render for ReelView {
                         }
                     }))
                     .child(probe)
-                    .child(ribbon)
+                    .child(painted(&self.subject.item_id, ribbon))
                     .children(self.hover.map(|at| {
                         let p = theme::palette();
                         div()

@@ -43,6 +43,7 @@ mod pins;
 mod pipeline;
 mod pixels;
 mod raw;
+mod resized;
 mod scope;
 mod slots;
 mod spill;

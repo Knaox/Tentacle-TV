@@ -5,6 +5,7 @@ use gpui::{
     Bounds, Context, IntoElement, MouseMoveEvent, Pixels, Render, Size, Window, canvas, div, prelude::*, px, size,
 };
 use tentacle_gpui_kit::cards::Tween;
+use tentacle_gpui_kit::motion::aside;
 use tentacle_gpui_kit::motion::billboard::timing::fade;
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, film, scoped};
 use tentacle_gpui_kit::{bench, device, page, rail};
@@ -86,6 +87,7 @@ impl Render for Scene {
         }
         self.height = px(at.height);
         let full = size(page::bleed() + page::width(window) + page::bleed_right(), px(at.height));
+        let thumb = self.thumbs.take(&title.id);
         self.decor.update(cx, |decor, cx| {
             decor.place(full, left, cx);
             let aspect = if title.backdrop.is_some() {
@@ -94,7 +96,7 @@ impl Render for Scene {
                 2.0 / 3.0
             };
             match &art {
-                Some(url) => decor.show(url, aspect, cx),
+                Some(url) => decor.show(url, aspect, thumb, cx),
                 None => decor.show_nothing(cx),
             }
         });
@@ -157,7 +159,7 @@ impl Render for Scene {
                 .inset_0()
                 // Sous une image absente. En sombre, c'est déjà la couleur de la page.
                 .bg(theme::palette().surface_0)
-                .child(div().absolute().inset_0().child(self.decor.clone()))
+                .child(aside::behind(div().absolute().inset_0().child(self.decor.clone()), cx))
                 .child(column)
         });
         div()

@@ -8,6 +8,7 @@ use tentacle_gpui_kit::theme::{self, WEIGHT_650};
 use tentacle_gpui_kit::{bench, t};
 
 use super::RecoPage;
+use crate::home::scene::grow::Thumbs;
 
 const GAP: f32 = 10.0;
 /// Une vignette : jamais plus large, jamais plus étroite (alors il y en a moins).
@@ -39,6 +40,7 @@ pub(super) fn strip(
     choices: &[RecoSpotlightItem],
     selected: &str,
     content: f32,
+    places: &Thumbs,
     cx: &mut Context<RecoPage>,
 ) -> Option<Div> {
     let (count, width) = fit(content, choices.len());
@@ -70,6 +72,7 @@ pub(super) fn strip(
                 .id(name.clone())
                 .relative()
                 .children(bench::probe(name))
+                .child(places.place(&item.key).absolute().inset_0())
                 .flex_none()
                 .w(px(width))
                 .h(px(height))
@@ -78,6 +81,16 @@ pub(super) fn strip(
                 .cursor_pointer()
                 .tooltip(tip(item.title.clone()))
                 .when(!chosen, |thumb| thumb.opacity(0.78).hover(|style| style.opacity(1.0)))
+                // Visée, son grand décor vient déjà : il sortira de sa vignette à l'image du clic.
+                .on_hover({
+                    let url = item.backdrop_url.clone();
+                    cx.listener(move |page, hovered: &bool, window, cx| {
+                        if let Some(url) = url.as_deref().filter(|_| *hovered) {
+                            let scale = window.scale_factor();
+                            page.decor.update(cx, |decor, cx| decor.expect(url, scale, cx));
+                        }
+                    })
+                })
                 .on_click(cx.listener(move |page, _, _, cx| page.pick(key.clone(), cx)))
                 // Sans décor chez Jellyfin, l'affiche posée dessous paraît.
                 .children(poster_of(item).map(|url| {

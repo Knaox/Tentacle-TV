@@ -30,6 +30,7 @@ use tentacle_gpui_kit::rail::Rail;
 use tentacle_gpui_kit::{i18n, page, route, session};
 
 use crate::library::bar::{BarOptions, BrowseBar, BrowseBarChanged};
+use crate::library::flock::Flock;
 use crate::library::sort::LIST_SORTS;
 use crate::library::tint::Tint;
 pub(crate) use actions::play_title;
@@ -55,6 +56,8 @@ pub struct ListPage {
     collapsed: HashSet<String>,
     found: Resource<UserListPage>,
     cards: Vec<Entity<TitleCard>>,
+    /// Un tri, un filtre, un titre retiré : les affiches volent à leur place.
+    flock: Flock,
     /// Survolée, la grille ne bouge pas sous le curseur (H-30, `sync.rs`).
     hold: sync::GridHold,
     /// « Reprendre » (Ma liste) : les titres commencés, en vignettes qui lancent la lecture.
@@ -111,6 +114,7 @@ impl ListPage {
                 move |client| load(client, list, arrival.clone()),
             ),
             cards: Vec::new(),
+            flock: Flock::new(cx.entity_id()),
             resume: cx.new(|cx| {
                 Rail::new(
                     "watchlist.resume",

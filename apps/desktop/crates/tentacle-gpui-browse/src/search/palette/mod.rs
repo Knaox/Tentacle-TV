@@ -11,6 +11,7 @@
 //! Échap ferme.
 mod answer;
 mod chips;
+mod emerge;
 mod frame;
 mod memory;
 mod order;
@@ -22,7 +23,7 @@ mod veil;
 
 use std::time::Duration;
 
-use gpui::{App, Context, Entity, FocusHandle, Global, Subscription, Task, Window, prelude::*};
+use gpui::{App, Bounds, Context, Entity, FocusHandle, Global, Pixels, Subscription, Task, Window, prelude::*};
 use tentacle_client::{
     Client, LibraryAnswer, LibraryIntent, OmniboxPalette, OmniboxTarget, Refused, SearchQueryAnswer, SearchQueryIntent,
 };
@@ -31,9 +32,12 @@ use tentacle_gpui_kit::engine::{self, QueryKey};
 use tentacle_gpui_kit::theme::Skin;
 use tentacle_gpui_kit::{i18n, layers, route};
 
-/// La palette ouverte (une seule), et le focus d'avant, rendu à sa fermeture.
+/// La palette ouverte (une seule), et le focus d'avant, rendu à sa fermeture ; celle qui rentre dans son bouton.
 #[derive(Default)]
-struct Open(Option<(Entity<Palette>, Option<FocusHandle>)>);
+struct Open(
+    Option<(Entity<Palette>, emerge::Emerge, Option<FocusHandle>)>,
+    Option<Entity<Palette>>,
+);
 impl Global for Open {}
 
 pub struct Palette {
@@ -53,6 +57,8 @@ pub struct Palette {
     skin: Option<Skin>,
     skin_of: Option<String>,
     reading: Option<Task<()>>,
+    /// D'où elle sort, où elle rentre (`emerge.rs`).
+    emerge: emerge::Emerge,
     _input: Subscription,
 }
 
@@ -91,33 +97,46 @@ pub fn install(cx: &mut App) {
     layers::register(cx, layers::MODAL, frame::render);
 }
 
-/// Ouvre la palette (le champ de la barre, ⌘K) ; déjà ouverte : rien.
-pub fn open(window: &mut Window, cx: &mut App) {
-    open_with("", window, cx);
+/// Ouvre la palette (le champ de la barre, ⌘K) ; déjà ouverte : rien. `anchor` : le bouton d'où elle sort.
+pub fn open(anchor: Option<Bounds<Pixels>>, window: &mut Window, cx: &mut App) {
+    show("", anchor, window, cx);
 }
 
 /// Ouvre la palette avec une saisie déjà posée (`openOmnibox(q)` : « Chercher dans tout Tentacle »).
 pub fn open_with(query: &str, window: &mut Window, cx: &mut App) {
+    show(query, None, window, cx);
+}
+
+fn show(query: &str, anchor: Option<Bounds<Pixels>>, window: &mut Window, cx: &mut App) {
     if cx.global::<Open>().0.is_some() {
         return;
     }
     let previous = window.focused(cx);
-    let palette = cx.new(|cx| Palette::new(query, window, cx));
-    cx.global_mut::<Open>().0 = Some((palette, previous));
+    let palette = cx.new(|cx| Palette::new(query, anchor, window, cx));
+    let emerge = palette.read(cx).emerge.clone();
+    let open = cx.global_mut::<Open>();
+    (open.0, open.1) = (Some((palette, emerge, previous)), None);
     window.refresh();
 }
 
-/// Ferme la palette ; le focus revient où il était.
+/// Ferme la palette ; le focus revient où il était, tout de suite. Elle, elle rentre dans son bouton : on ne la touche
+/// plus.
 pub fn close(window: &mut Window, cx: &mut App) {
-    if let Some((_, Some(previous))) = cx.global_mut::<Open>().0.take() {
-        window.focus(&previous, cx);
+    if let Some((palette, emerge, previous)) = cx.global_mut::<Open>().0.take() {
+        if let Some(previous) = previous {
+            window.focus(&previous, cx);
+        }
+        emerge.withdraw(window, cx);
+        cx.global_mut::<Open>().1 = Some(palette);
     }
     window.refresh();
 }
 
 /// La palette ouverte, pour le calque.
 fn current(cx: &App) -> Option<Entity<Palette>> {
-    cx.try_global::<Open>()?.0.as_ref().map(|(palette, _)| palette.clone())
+    let open = cx.try_global::<Open>()?;
+    let palette = open.0.as_ref().map(|(palette, ..)| palette);
+    palette.or(open.1.as_ref()).cloned()
 }
 
 /// L'adresse de tous les résultats d'une saisie.
@@ -131,7 +150,7 @@ pub fn results_address(query: &str) -> String {
 }
 
 impl Palette {
-    fn new(query: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(query: &str, anchor: Option<Bounds<Pixels>>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx).placeholder(i18n::tr("search:launcher")));
         input.update(cx, |state, cx| {
             if !query.is_empty() {
@@ -155,6 +174,7 @@ impl Palette {
             skin: None,
             skin_of: None,
             reading: None,
+            emerge: emerge::Emerge::from(anchor, cx.entity_id()),
             _input: subscription,
         };
         palette.answer_from_here(cx);

@@ -1,6 +1,6 @@
 //! Le BOUTON ROND (`.btn.r`) : une icône seule. Sans fond d'office ; `variant` lui donne celui d'un
 //! bouton simple, sur image, blanc ou gris sur vidéo. ALLUMÉ, son icône prend la couleur vive.
-//! Socle commun : `button.rs`.
+//! Un cœur, un signet, une coche s'animent au clic qui les allume (`motion::gesture`). Socle commun : `button.rs`.
 use gpui::{
     App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
     prelude::FluentBuilder as _, px,
@@ -9,8 +9,9 @@ use gpui::{
 use super::button::{ButtonSize, ButtonVariant, Click, composed, keyboard, shell};
 use super::button_colors::dressed;
 use super::tooltip::Titled;
+use crate::Icon;
+use crate::motion::gesture;
 use crate::theme;
-use crate::{Icon, icon};
 
 /// Un bouton rond ; `on` = l'état allumé.
 #[derive(IntoElement)]
@@ -87,9 +88,16 @@ impl RenderOnce for IconButton {
         let ink = if self.on && !keeps { p.accent } else { rest };
         let ink = if self.disabled { composed(ink, behind) } else { ink };
         let key = self.id.clone();
-        let button = shell(self.id, self.variant, m.height, self.disabled, behind, self.on_click)
+        let (glyph, arm) = gesture::glyph(key.clone(), self.icon, m.icon, (ink, p.accent), window, cx);
+        let on_click = self.on_click.map(|act| -> Click {
+            Box::new(move |event, window, cx| {
+                arm();
+                act(event, window, cx);
+            })
+        });
+        let button = shell(self.id, self.variant, m.height, self.disabled, behind, on_click)
             .w(px(m.height))
-            .child(icon(self.icon, px(m.icon), ink).relative())
+            .child(glyph)
             .when_some(self.title, |button, text| button.title(text));
         keyboard(button, key, self.disabled, window, cx)
     }

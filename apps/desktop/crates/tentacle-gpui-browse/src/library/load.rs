@@ -1,5 +1,6 @@
 //! Le CHARGEMENT de la grille : la première page de l'état courant, la suivante à l'approche de
 //! la fin ; l'état vient de l'adresse, puis de la barre (`bar::BrowseBar`).
+use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{App, Context, Entity, prelude::*};
@@ -52,7 +53,7 @@ impl LibraryPage {
         self.platforms = grid.platforms.clone();
         self.bar.update(cx, |bar, cx| bar.set_platforms(grid.platforms, cx));
         self.account = session::view(cx).map(|view| view.user_id);
-        self.cards = grid.cards.into_iter().map(|model| Self::card(model, cx)).collect();
+        self.cards = self.cards_for(grid.cards, cx);
         self.next = grid.next;
         self.total = grid.total;
         self.first = Loadable::Ready(());
@@ -168,6 +169,23 @@ impl LibraryPage {
         }
         self.show(whole(found), cx);
         None
+    }
+
+    /// Les cartes de ces titres. Celle qu'on montrait déjà reste la même : la grille se range, elle ne se refait pas.
+    fn cards_for(&mut self, models: Vec<CardModel>, cx: &mut Context<Self>) -> Vec<Entity<TitleCard>> {
+        let cards = std::mem::take(&mut self.cards);
+        let mut known: HashMap<String, Entity<TitleCard>> = cards
+            .into_iter()
+            .map(|card| (card.read(cx).key().to_owned(), card))
+            .collect();
+        let mut card = |model: CardModel| match known.remove(&model.key) {
+            Some(card) => {
+                card.update(cx, |card, cx| card.set_model(model, cx));
+                card
+            }
+            None => Self::card(model, cx),
+        };
+        models.into_iter().map(&mut card).collect()
     }
 
     pub(super) fn card(model: tentacle_client::CardModel, cx: &mut Context<Self>) -> Entity<TitleCard> {

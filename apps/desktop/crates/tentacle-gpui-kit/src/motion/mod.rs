@@ -12,20 +12,36 @@
 //! - `spring` : les ressorts, en jetons nommés — tout ce que la main touche ;
 //! - `homecoming` : le portrait d'un profil se range en avatar, l'app monte autour ;
 //! - `stack` : des calques qui se voient dans un ordre et se cliquent dans un autre ;
+//! - `aside` : la page glisse quand la colonne s'ouvre ou se replie ;
+//! - `depth` : au défilement, l'image d'une scène traîne derrière sa page ;
+//! - `flow` : les blocs d'une page glissent quand ce qui les précède change de hauteur ;
+//! - `swap` : à la même place, un titre en chasse un autre ;
+//! - `gesture` : le cœur éclate, le signet tombe, la coche se trace ; `seen` : ce qui se joue quand on le voit ;
+//! - `grow` : une barre pousse ;
+//! - `lean` : une carte se penche vers le pointeur ;
+//! - `mover` : tout ce qui bouge DANS une page (une affiche qui vole, une feuille qui sort de son bouton) ;
 //! - `plane` : une page entière montrée à une autre échelle, à une autre place, fondue, sans être redessinée.
 //!
-//! GPUI n'a pas de `transform` d'élément, mais notre copie (`vendor/gpui-pre`) sait multiplier les PRIMITIVES d'un
-//! sous-arbre : une vraie échelle, une vraie translation, une vraie opacité, textures nettes, vues en cache rejouées
-//! telles quelles. C'est `plane`, et c'est la voie d'un grand mouvement : une page qui grandit, qui se replie, qui se
-//! fond. Pour un PETIT élément dans une page (un bouton qui s'enfonce, une carte qui se lève), la mise en page suffit :
-//! taille et marges animées (`components::button`), une position relative pour une montée.
+//! GPUI n'a pas de `transform` d'élément, mais notre copie (`vendor/gpui-pre`) multiplie les PRIMITIVES d'un sous-arbre :
+//! une vraie échelle, une vraie translation, une vraie opacité, textures nettes, vues en cache rejouées telles quelles.
+//! `plane` le fait d'une page entière ; `mover`, de n'importe quel élément, sans que sa page se redessine. Préfère-les
+//! à toute taille, marge ou opacité animée : elles refont une mise en page, ou une vue, à chaque image.
+pub mod aside;
 pub mod billboard;
+pub mod depth;
 pub mod entrance;
+pub mod flow;
+pub mod gesture;
+pub mod grow;
 pub mod homecoming;
+pub mod lean;
+pub mod mover;
 pub mod plane;
+pub mod seen;
 pub mod smooth_scroll;
 pub mod spring;
 pub mod stack;
+pub mod swap;
 pub mod transition;
 
 use std::time::Duration;

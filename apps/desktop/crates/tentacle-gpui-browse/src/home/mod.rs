@@ -190,6 +190,7 @@ impl HomePage {
             .filter(|_| waiting)
             .map(|id| row_skeleton(id, CardShape::Poster, CardSize::Medium, width));
         let shore = scene.as_ref().and_then(|_| shore::below(window));
+        let shore = shore.map(|shore| tentacle_gpui_kit::motion::aside::behind(shore, cx));
         div().flex().flex_col().children(scene).children(shore).child(
             div()
                 .flex()

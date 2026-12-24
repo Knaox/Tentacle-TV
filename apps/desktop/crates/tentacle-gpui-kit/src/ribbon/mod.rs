@@ -29,7 +29,7 @@ use crate::theme::extract;
 pub use reel::Grid;
 pub(crate) use reel::harvest;
 pub use strip::{COLUMNS, Strip};
-pub use view::{Ribbon, RibbonLook};
+pub use view::{Raised, Ribbon, RibbonLook};
 
 pub use strip::{ACROSS, Matter, ROWS};
 

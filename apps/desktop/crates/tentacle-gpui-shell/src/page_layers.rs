@@ -109,7 +109,7 @@ pub(crate) fn column_layer(column: &Entity<Column>, cached: bool) -> Div {
         .top(px(COLUMN_INSET))
         .left(px(COLUMN_INSET))
         .bottom(px(COLUMN_INSET))
-        .w(px(column_width()))
+        .w(px(column::seen_width()))
         .child(theme::scoped(theme::Scope::Frame, content))
         .child(images::release())
 }

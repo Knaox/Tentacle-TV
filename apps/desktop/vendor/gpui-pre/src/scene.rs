@@ -43,6 +43,9 @@ pub use fade::{SceneFade, SceneMarks};
 pub use zoom::SceneZoom;
 // TENTACLE (retouche n° 2) : ce qu'une vue portée a peint, remontré plus loin.
 mod carry;
+// TENTACLE (retouche n° 6) : ce qui porte une clé se montre où la table le dit.
+pub(crate) mod live;
+pub use live::SceneMove;
 
 #[derive(Default)]
 #[expect(missing_docs)]
@@ -54,6 +57,9 @@ pub struct Scene {
     pub(crate) fade: Option<SceneFade>,
     /// TENTACLE (retouche n° 2) : ce qu'on voit de la vue portée en cours, et de celles qui la contiennent.
     carry: Vec<Bounds<ScaledPixels>>,
+    /// TENTACLE (retouche n° 6) : les déplacements en cours, et la table qui les dit (commune à la fenêtre).
+    moving: Vec<live::Moving>,
+    pub(crate) moves: live::SharedMoves,
     primitive_bounds: BoundsTree<ScaledPixels>,
     layer_stack: Vec<DrawOrder>,
     pub shadows: Vec<Shadow>,
@@ -73,6 +79,7 @@ impl Scene {
         self.zoom = None; // TENTACLE (retouche n° 1)
         self.fade = None; // TENTACLE (retouche n° 4)
         self.carry.clear(); // TENTACLE (retouche n° 2)
+        self.moving.clear(); // TENTACLE (retouche n° 6)
         self.primitive_bounds.clear();
         self.layer_stack.clear();
         self.paths.clear();
@@ -92,6 +99,7 @@ impl Scene {
     pub fn push_layer(&mut self, bounds: Bounds<ScaledPixels>) {
         // TENTACLE (retouche n° 1) : l'ordre se calcule là où la couche se VOIT ; l'opération gardée est l'originale.
         let seen = self.carry_clip(bounds); // TENTACLE (retouche n° 2)
+        let seen = self.moved_bounds(seen); // TENTACLE (retouche n° 6)
         let seen = self.zoom.map_or(seen, |zoom| zoom.bounds(seen));
         let order = self.primitive_bounds.insert(seen);
         self.layer_stack.push(order);
@@ -121,6 +129,7 @@ impl Scene {
         if self.zoom.is_some() || self.fade.is_some() || !self.carry.is_empty() {
             painted = Some(primitive.clone());
             self.clip_carried(&mut primitive);
+            self.move_primitive(&mut primitive); // TENTACLE (retouche n° 6)
             if let Some(zoom) = self.zoom {
                 zoom.apply(&mut primitive);
             }
@@ -129,7 +138,9 @@ impl Scene {
                 .intersect(&primitive.content_mask().bounds);
             let mut shown = !self.zoom.is_some_and(|zoom| zoom.hidden) && !clipped_bounds.is_empty();
             // TENTACLE (retouche n° 4) : de même pour le fondu.
-            if let Some(fade) = self.fade {
+            // (Retouche n° 6 : avec celui de son déplacement.)
+            let fade = self.moving.last().map_or(self.fade, |moving| moving.fade(self.fade));
+            if let Some(fade) = fade {
                 shown = shown && fade.apply(&mut primitive);
             }
             if !shown {
@@ -257,6 +268,9 @@ pub(crate) enum PaintOperation {
     /// TENTACLE (retouche n° 2) : une vue portée commence, vue à travers ce rectangle.
     StartCarry(Bounds<ScaledPixels>),
     EndCarry,
+    /// TENTACLE (retouche n° 6) : ce qui suit porte cette clé ; sa boîte, et ce que ses parents en laissent voir.
+    StartMove(u64, Bounds<ScaledPixels>, Bounds<ScaledPixels>),
+    EndMove,
 }
 
 #[derive(Clone)]

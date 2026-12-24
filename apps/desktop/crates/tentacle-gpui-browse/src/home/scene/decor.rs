@@ -2,18 +2,23 @@
 //! colonne. Un titre choisi : son image attend d'être décodée, puis fond par-dessus la précédente,
 //! restée pleine (700 ms) ; elle se resserre lentement (1,06 → 1 en 8 s). L'horloge ne bat que pendant
 //! une attente, un fondu ou ce mouvement ; au repos, rien.
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{App, Context, Div, Pixels, SharedString, Size, Task, Window, div, prelude::*};
+use gpui::{Bounds, Context, Div, Pixels, SharedString, Size, Task, Window, canvas, div, prelude::*};
 use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
-use tentacle_gpui_kit::motion::billboard::timing::{ENTRY_FADE, ROTATE, TICK, fade};
-use tentacle_gpui_kit::{device, theme};
+use tentacle_gpui_kit::motion::billboard::timing::TICK;
+use tentacle_gpui_kit::motion::depth;
+use tentacle_gpui_kit::motion::mover::{self, Go, mover};
+use tentacle_gpui_kit::motion::spring::VOYAGE;
+use tentacle_gpui_kit::theme;
 
 use super::glow::{Lights, SIDE};
+use super::grow::out_of;
+use super::shot::Shot;
 use super::veils::veils;
 
-/// Le fondu d'un décor à l'autre : le temps du passage des couleurs.
-const CROSSFADE: Duration = Duration::from_millis(700);
 /// L'image arrive un peu plus grande et se pose.
 const ZOOM: f32 = 0.06;
 /// Une image qui ne vient pas n'est plus attendue : la scène garde la sienne.
@@ -21,36 +26,6 @@ const PATIENCE: Duration = Duration::from_secs(12);
 
 /// Les images dont on retient la clarté : la bande d'une fenêtre ordinaire, et de quoi revenir.
 const KEPT: usize = 12;
-
-struct Shot {
-    /// `None` : un titre sans image, la couleur de la page.
-    url: Option<String>,
-    since: Instant,
-    /// La toute première image : un fondu court, jamais une seconde de fond nu.
-    entry: bool,
-}
-
-impl Shot {
-    fn length(&self) -> Duration {
-        if self.entry { ENTRY_FADE } else { CROSSFADE }
-    }
-
-    fn opacity(&self) -> f32 {
-        fade(self.since.elapsed(), self.length())
-    }
-
-    fn settled(&self) -> bool {
-        self.since.elapsed() >= self.length()
-    }
-
-    /// L'avancée de son lent mouvement ; immobile quand le mouvement est réduit.
-    fn travel(&self) -> f32 {
-        if self.url.is_none() || device::reduced_motion() || device::power_saving() {
-            return 1.0;
-        }
-        (self.since.elapsed().as_secs_f32() / ROTATE.as_secs_f32()).clamp(0.0, 1.0)
-    }
-}
 
 pub struct Decor {
     /// La taille de la scène : celle où l'image se décode.
@@ -63,6 +38,9 @@ pub struct Decor {
     shots: Vec<Shot>,
     /// L'image voulue, pas encore décodée.
     wanted: Option<(String, Instant)>,
+    /// La vignette d'où elle sortira ; et la place de la scène, dans la fenêtre.
+    from: Option<Bounds<Pixels>>,
+    here: Rc<Cell<Bounds<Pixels>>>,
     ticker: Option<Task<()>>,
 }
 
@@ -74,20 +52,30 @@ impl Decor {
             lights: Vec::new(),
             shots: Vec::new(),
             wanted: None,
+            from: None,
+            here: Rc::default(),
             ticker: None,
         }
     }
 
-    /// Montre cette image (rien si c'est déjà la sienne) ; `aspect` : sa largeur sur sa hauteur.
-    pub fn show(&mut self, url: &str, aspect: f32, cx: &mut Context<Self>) {
-        let current = self
-            .wanted
-            .as_ref()
-            .map(|(url, _)| url)
-            .or(self.shots.last().and_then(|shot| shot.url.as_ref()));
-        if current.is_some_and(|current| current == url) {
+    /// Celle qu'elle montre, ou attend.
+    fn current(&self) -> Option<&String> {
+        let wanted = self.wanted.as_ref().map(|(url, _)| url);
+        wanted.or(self.shots.last().and_then(|shot| shot.url.as_ref()))
+    }
+
+    /// Cette image sera peut-être choisie : elle se décode, à la taille de la scène.
+    pub fn expect(&self, url: &str, scale: f32, cx: &mut Context<Self>) {
+        images::warm_at(url, self.size, scale, cx);
+    }
+
+    /// Montre cette image (rien si c'est déjà la sienne) ; `aspect` : sa largeur sur sa hauteur ; `from` : la vignette
+    /// (sa place dans la fenêtre) d'où elle sort, en grandissant jusqu'à être la scène.
+    pub fn show(&mut self, url: &str, aspect: f32, from: Option<Bounds<Pixels>>, cx: &mut Context<Self>) {
+        if self.current().is_some_and(|current| current == url) {
             return;
         }
+        self.from = from;
         // Revenir à l'image encore à l'écran : elle ne s'attend pas.
         self.wanted = Some((url.to_owned(), Instant::now()));
         self.light(url, aspect, cx);
@@ -103,6 +91,7 @@ impl Decor {
                 url: None,
                 since: Instant::now(),
                 entry: false,
+                grows: None,
             });
             self.wake(cx);
             cx.notify();
@@ -148,17 +137,24 @@ impl Decor {
     }
 
     /// L'image attendue est-elle là ? Elle prend la scène ; une image qui a échoué, ou trop longue, la laisse.
-    fn settle(&mut self, window: &Window, cx: &App) {
+    fn settle(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some((url, since)) = &self.wanted {
             match images::decoded(url, self.size, false, window, cx) {
                 Some(true) => {
                     let entry = self.shots.is_empty();
                     let url = url.clone();
                     self.wanted = None;
+                    let grows = self.from.take().filter(|_| !entry).and_then(|from| {
+                        let key = mover::key(("decor", cx.entity_id(), &url));
+                        let pose = out_of(from, self.here.get())?;
+                        mover::leave_from(key, pose, Go::with(VOYAGE), window, cx);
+                        (!cx.reduce_motion()).then_some(key)
+                    });
                     self.shots.push(Shot {
                         url: Some(url),
                         since: Instant::now(),
                         entry,
+                        grows,
                     });
                 }
                 Some(false) => self.wanted = None,
@@ -172,7 +168,7 @@ impl Decor {
         }
     }
 
-    fn layers(&mut self, window: &mut Window, cx: &App) -> Vec<Div> {
+    fn layers(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<Div> {
         self.settle(window, cx);
         let (size, page) = (self.size, theme::palette().surface_0);
         if self.shots.iter().any(|shot| !shot.settled()) {
@@ -194,7 +190,13 @@ impl Decor {
             .map(|shot| {
                 let settled = theme::ease_out()(shot.travel());
                 match &shot.url {
-                    Some(url) => layer(url, 1.0 + ZOOM * (1.0 - settled), shot.opacity()),
+                    Some(url) => {
+                        let image = layer(url, 1.0 + ZOOM * (1.0 - settled), shot.opacity());
+                        match shot.grows {
+                            Some(key) => div().absolute().inset_0().child(mover(key, image)),
+                            None => image,
+                        }
+                    }
                     None => div().absolute().inset_0().bg(page).opacity(shot.opacity()),
                 }
             })
@@ -239,10 +241,20 @@ impl Decor {
 
 impl Render for Decor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (here, layers) = (self.here.clone(), self.layers(window, cx));
+        let probe = canvas(move |bounds, _, _| here.set(bounds), |_, _, _, _| {});
         div()
             .relative()
             .size_full()
-            .children(self.layers(window, cx))
+            .child(probe.absolute().inset_0())
+            // La scène garde ses bords : l'image traîne derrière elle au défilement.
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .overflow_hidden()
+                    .child(depth::far(div().absolute().inset_0().children(layers), cx)),
+            )
             .child(veils(self.words).absolute().inset_0().size_full())
     }
 }

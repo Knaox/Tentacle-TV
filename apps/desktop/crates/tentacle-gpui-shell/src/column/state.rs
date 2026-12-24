@@ -5,11 +5,15 @@
 //! page (`usePinnedNav.ts` : tout le document) : un `false` n'y dit donc rien d'un choix. Celui que le
 //! moteur écrit ne vient que d'un geste sur cette liste-là. D'où une reprise, une seule fois par appareil ;
 //! après elle, le document ne dit plus que des choix, et le moteur seul le lit.
+use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 
-use gpui::App;
+use gpui::{App, Window};
 use serde_json::{Value, json};
 use tentacle_gpui_kit::device;
+use tentacle_gpui_kit::motion::spring::{Clock, SLIDE, Sprung};
+use tentacle_gpui_kit::page::{COLUMN_THIN, COLUMN_WIDTH};
 
 /// `true` : repliée. Jamais renommée.
 const KEY: &str = "tentacle_column_thin";
@@ -96,6 +100,44 @@ fn slot() -> (&'static AtomicBool, &'static str) {
 
 pub fn thin() -> bool {
     slot().0.load(Ordering::Relaxed)
+}
+
+/// La largeur de la colonne, repliée ou non.
+fn width_of(thin: bool) -> f32 {
+    if thin { COLUMN_THIN } else { COLUMN_WIDTH }
+}
+
+thread_local! {
+    /// Ce qu'on en voit : ouvrir et replier est un ressort. La page, elle, a sa place tout de suite.
+    static SEEN: Cell<Option<(Sprung, Clock)>> = const { Cell::new(None) };
+}
+
+/// La colonne telle qu'on la voit à cette image, et bouge-t-elle ? Une fois par image, par la coquille.
+pub(crate) fn advance(window: &mut Window, cx: &App) -> bool {
+    let target = width_of(thin());
+    let Some((mut seen, mut clock)) = SEEN.get().filter(|_| !cx.reduce_motion()) else {
+        SEEN.set(Some((Sprung::at(target), Clock::new())));
+        return false;
+    };
+    if seen.target != target {
+        seen.target = target;
+        clock = Clock::new();
+    }
+    let moves = seen.value != target;
+    if moves {
+        seen.step(SLIDE, clock.tick(Instant::now()));
+        if seen.rests(0.3) {
+            seen.land();
+        }
+        window.request_animation_frame();
+    }
+    SEEN.set(Some((seen, clock)));
+    moves
+}
+
+/// Sa largeur à cette image.
+pub(crate) fn seen_width() -> f32 {
+    SEEN.get().map_or_else(|| width_of(thin()), |(seen, _)| seen.value)
 }
 
 static DENSE: AtomicBool = AtomicBool::new(false);

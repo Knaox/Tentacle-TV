@@ -27,7 +27,7 @@ pub fn genres(stats: &StatsPage, raw: &Value) -> Option<Div> {
     Some(
         div()
             .child(title(t!("stats:genresTitle"), TitleSize::D3))
-            .child(bars(lines.collect(), 116.0).mt(px(14.0)))
+            .child(div().mt(px(14.0)).child(bars(lines.collect(), 116.0)))
             .child(small(t!("stats:genresNote")).mt(px(6.0))),
     )
 }

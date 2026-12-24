@@ -1,11 +1,11 @@
 //! LE ROND d'un geste posé sur une carte : sa taille, ses fonds, son glyphe, son libellé ; survol et appui
 //! en transition, clic qui n'est pas celui de la carte.
-use gpui::{App, Rgba, SharedString, Stateful, Window, div, prelude::*, px};
+use gpui::{App, Rgba, SharedString, Stateful, Window, div, prelude::*};
 
+use crate::Icon;
 use crate::cards::tray::Click;
 use crate::components::tip;
 use crate::theme;
-use crate::{Icon, icon};
 
 /// Un bouton rond du plateau de la mini-carte (`.card-preview-btn`) : sa taille, ses fonds, son
 /// glyphe, son libellé.
@@ -48,6 +48,7 @@ pub fn button(
         cx,
     );
     let mark = crate::bench::probe(id.clone());
+    let (shape, arm) = crate::motion::gesture::glyph(id.clone(), glyph, glyph_size, (ink, ink), window, cx);
     let button = div()
         .id(id)
         .relative()
@@ -65,8 +66,9 @@ pub fn button(
         .tooltip(tip(label))
         .on_click(move |event, window, cx| {
             cx.stop_propagation();
+            arm();
             on_click(event, window, cx);
         })
-        .child(icon(glyph, px(glyph_size), ink));
+        .child(shape);
     crate::motion::press_round(button, side, pressing, press)
 }

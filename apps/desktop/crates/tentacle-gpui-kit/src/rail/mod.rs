@@ -16,6 +16,7 @@ mod builders;
 pub mod entrance;
 pub mod follow;
 mod held;
+mod jostle;
 mod parts;
 pub mod scroll;
 mod spacing;
@@ -23,7 +24,8 @@ mod spacing;
 use std::time::Instant;
 
 use gpui::{
-    Context, Entity, IntoElement, Pixels, Render, ScrollHandle, SharedString, Window, div, point, prelude::*, px,
+    Context, Entity, EntityId, IntoElement, Pixels, Render, ScrollHandle, SharedString, Window, div, point, prelude::*,
+    px,
 };
 
 use crate::cards::open::open_index;
@@ -79,6 +81,8 @@ pub struct Rail {
     track_bounds: entrance::TrackBounds,
     /// Survolée, la rangée ne bouge pas sous le curseur (`held.rs`).
     hold: held::Hold,
+    /// La carte ouverte au dernier rendu (`jostle.rs`).
+    opened: Option<EntityId>,
 }
 
 impl Rail {
@@ -105,6 +109,7 @@ impl Rail {
             entrance: entrance::Entrance::new(),
             track_bounds: Default::default(),
             hold: Default::default(),
+            opened: None,
         }
     }
 
@@ -232,6 +237,8 @@ impl Render for Rail {
         let left = draw(ScrollSide::Left, more_left, window, cx);
         let right = draw(ScrollSide::Right, more_right, window, cx);
 
+        self.jostle(window, cx);
+        let cards = self.spaced_cards(f32::from(viewport), cx);
         let track = div()
             .id(SharedString::from(format!("rail-track-{}", self.id)))
             .flex()
@@ -243,7 +250,7 @@ impl Render for Rail {
             // Seul le geste HORIZONTAL fait défiler la piste : la molette verticale reste à la page.
             .horizontal_track()
             .track_scroll(&self.scroll)
-            .children(self.spaced_cards(f32::from(viewport), cx));
+            .children(cards);
         let header = entrance::header(
             self.entrance,
             &self.id,

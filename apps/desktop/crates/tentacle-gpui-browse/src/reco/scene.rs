@@ -5,19 +5,22 @@
 //!
 //! Calme par construction : rien ne tourne ; le titre ne change qu'au clic. Sombre dans les deux schémas :
 //! en clair l'image garde ses couleurs, et la scène s'arrête net sur la page.
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gpui::{AnyElement, Bounds, Context, Pixels, Size, Window, div, point, prelude::*, px, size};
 use tentacle_client::{RecoPageView, RecoSpotlightItem};
 use tentacle_gpui_kit::cards::Tween;
-use tentacle_gpui_kit::motion::billboard::timing::fade;
+use tentacle_gpui_kit::motion::aside;
+use tentacle_gpui_kit::motion::mover::{self, Go, Pose, mover};
+use tentacle_gpui_kit::motion::spring::SLIDE;
 use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, film, scoped};
-use tentacle_gpui_kit::{bench, comeback, device, page};
+use tentacle_gpui_kit::{bench, comeback, page};
 
 use super::switch::{RecoSection, section_switch};
 use super::{RecoPage, choices, maquette, words};
 use crate::home::scene::glow::{Inks, needed};
+use crate::home::scene::grow::Thumbs;
 use crate::home::scene::veils::edge;
 
 /// `max(84vh, 620px)`, sans jamais dépasser une petite fenêtre.
@@ -28,9 +31,10 @@ const TOP: f32 = 62.0;
 const FOOT: f32 = 30.0;
 /// La largeur des mots.
 const WORDS: f32 = 900.0;
-/// L'entrée des mots d'un titre choisi : ils montent de 14 points en paraissant.
+/// L'entrée des mots d'un titre choisi : ils montent d'autant en paraissant.
+const RISE: f32 = 18.0;
+/// Le temps d'une lueur.
 const ENTRY: Duration = Duration::from_millis(460);
-const RISE: f32 = 14.0;
 /// Ce que « Pour vous » garde pour quand on y revient : le titre choisi.
 pub(super) const KEPT: &str = "reco.picked";
 
@@ -59,14 +63,18 @@ pub(super) fn layout(window: f32, line: f32) -> Layout {
 
 /// Les lueurs derrière la raison, les faits et le résumé, et l'entrée des mots.
 pub(super) struct Dressing {
-    since: Option<Instant>,
+    /// Un titre vient d'être choisi : ses mots montent, son image sort de sa vignette.
+    turned: bool,
+    /// La place de chaque vignette « Ou bien », par titre.
+    pub thumbs: Thumbs,
     glows: [Tween; words::GLOWS],
 }
 
 impl Default for Dressing {
     fn default() -> Self {
         Self {
-            since: None,
+            turned: false,
+            thumbs: Default::default(),
             glows: [Tween::at(0.0); words::GLOWS],
         }
     }
@@ -112,21 +120,10 @@ impl RecoPage {
             return;
         }
         comeback::keep(KEPT, key.clone(), cx);
+        self.dressing.thumbs.choose(&key);
         self.picked = Some(key);
-        self.dressing.since = Some(Instant::now());
+        self.dressing.turned = true;
         cx.notify();
-    }
-
-    /// L'avancée de l'entrée des mots ; posés d'emblée à la première image.
-    fn entry(&self, window: &mut Window) -> f32 {
-        let Some(since) = self.dressing.since.filter(|_| !device::reduced_motion()) else {
-            return 1.0;
-        };
-        let elapsed = since.elapsed();
-        if elapsed < ENTRY {
-            window.request_animation_frame();
-        }
-        fade(elapsed, ENTRY)
     }
 
     fn glows(
@@ -182,14 +179,23 @@ impl RecoPage {
         let at = layout(f32::from(page::height(window)), line);
         let full = size(page::bleed() + page::width(window) + page::bleed_right(), px(at.height));
         page::scene_height(full.height, cx);
+        let words_key = mover::key(("reco.words", cx.entity_id()));
+        let turned = std::mem::take(&mut self.dressing.turned);
+        if turned {
+            let from = Pose {
+                y: RISE,
+                ..Pose::born(1.0)
+            };
+            mover::leave_from(words_key, from, Go::with(SLIDE), window, cx);
+        }
+        let thumb = self.dressing.thumbs.take(&item.key);
         self.decor.update(cx, |decor, cx| {
             decor.place(full, left, cx);
             match &art {
-                Some((url, aspect)) => decor.show(url, *aspect, cx),
+                Some((url, aspect)) => decor.show(url, *aspect, thumb, cx),
                 None => decor.show_nothing(cx),
             }
         });
-        let entry = self.entry(window);
         // Les faits du titre pas encore là : les mots l'attendent, son logo ne remplace pas un titre déjà lu.
         let known = item.jellyfin_item_id.is_none()
             || self
@@ -198,18 +204,19 @@ impl RecoPage {
                 .is_some_and(|(id, _)| item.jellyfin_item_id.as_ref() == Some(id));
         let card = self.card.as_ref().filter(|_| known).and_then(|(_, card)| card.clone());
         let card = card.filter(|_| item.jellyfin_item_id.is_some());
+        let decor = aside::behind(div().absolute().inset_0().child(self.decor.clone()), cx);
         let scene = scoped(Scope::Dark, || {
             let text = words::Words::new(&item, card.as_ref(), at, px(content.min(WORDS)));
             let lines = text.lines(point(left, px(at.height - FOOT)), window);
             let glows = self.glows(&lines, full, window, cx);
             let gestures = self.gestures(&item, card.as_ref(), cx);
-            let more = choices::strip(&choices, &item.key, content, cx);
+            let more = choices::strip(&choices, &item.key, content, &self.dressing.thumbs, cx);
             div()
                 .absolute()
                 .inset_0()
                 // Sous une image absente. En sombre, c'est déjà la couleur de la page.
                 .bg(theme::palette().surface_0)
-                .child(div().absolute().inset_0().child(self.decor.clone()))
+                .child(decor)
                 .child(
                     div()
                         .absolute()
@@ -229,14 +236,10 @@ impl RecoPage {
                         .right(right)
                         .bottom(px(FOOT))
                         .when(!known, |foot| foot.opacity(0.0))
-                        .child(
-                            div()
-                                .relative()
-                                .top(px(RISE * (1.0 - entry)))
-                                .opacity(entry)
-                                .max_w(px(WORDS))
-                                .child(text.draw(&lines, &glows)),
-                        )
+                        .child(mover(
+                            words_key,
+                            div().max_w(px(WORDS)).child(text.draw(&lines, &glows)),
+                        ))
                         .child(
                             div()
                                 .mt(px(22.0))
@@ -257,7 +260,8 @@ impl RecoPage {
             .flex_none()
             .overflow_hidden()
             .child(scene);
-        Some(div().child(scene).children(shore::below(window)).into_any_element())
+        let shore = shore::below(window).map(|shore| aside::behind(shore, cx));
+        Some(div().child(scene).children(shore).into_any_element())
     }
 }
 
