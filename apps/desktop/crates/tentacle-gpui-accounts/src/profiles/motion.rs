@@ -40,6 +40,21 @@ impl WhoIsWatching {
         }
     }
 
+    /// Le profil choisi s'ouvre : où il en est, de 0 à 1.
+    pub(super) fn opening_part(&self) -> f32 {
+        let part = self
+            .glide
+            .since
+            .map_or(1.0, |since| since.elapsed().as_secs_f32() / OPEN.as_secs_f32());
+        theme::ease_out()(part.min(1.0))
+    }
+
+    /// Ce qu'il lui reste à s'ouvrir.
+    pub(super) fn opening_left(&self) -> Duration {
+        let since = self.glide.since.filter(|_| self.entering.is_some());
+        since.map_or(Duration::ZERO, |since| OPEN.saturating_sub(since.elapsed()))
+    }
+
     /// Les largeurs des colonnes à CETTE image ; en demande une autre tant qu'elles bougent.
     pub(super) fn widths_now(&mut self, count: usize, room: f32, window: &Window) -> Vec<f32> {
         let focus = self.focus_of();

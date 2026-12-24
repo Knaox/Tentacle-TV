@@ -3,35 +3,47 @@
 //! le rideau se lève. Rien de l'ancien profil ne se voit entre les deux, et aucune attente ne se montre
 //! (D-8).
 //!
-//! Durées : chute 200 ms ; tenu au moins 450 ms (la page se pose dessous), puis jusqu'au calme du réseau,
-//! 650 ms au plus ; levée en 260 ms.
+//! Puis le portrait SE RANGE : de toute la fenêtre à l'avatar au pied de la colonne, pendant que l'app monte autour de
+//! lui (`kit::motion::homecoming`). L'app se clique dès la première image.
+//!
+//! Durées : 90 ms sur la colonne déjà ouverte (la même image) ; tenu au moins 140 ms, puis jusqu'au calme du réseau,
+//! 650 ms au plus. Mouvement réduit : il se fond en 260 ms.
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, App, Global, IntoElement, ParentElement, SharedString, Styled, Window, div,
-    prelude::*, px,
+    Animation, AnimationExt, AnyElement, App, Bounds, Corners, Global, IntoElement, ParentElement, Pixels, SceneFade,
+    SharedString, Size, Styled, Window, canvas, div, fill, point, prelude::*, px, size,
 };
+use tentacle_gpui_kit::motion::homecoming::{self, Homecoming};
+use tentacle_gpui_kit::motion::plane::{Shown, onto, plane};
 use tentacle_gpui_kit::{activity, layers, page, theme};
 
 use super::column::foot;
 use super::model::Tile;
-use super::portrait::{Room, foot_veil, portrait};
+use super::portrait::{Room, foot_veil, full_picture, initial, paper, portrait};
 use super::strips;
 use super::view::NAME_BOTTOM;
 
-pub(super) const FALL: Duration = Duration::from_millis(200);
-const HOLD: Duration = Duration::from_millis(450);
+pub(super) const FALL: Duration = Duration::from_millis(90);
+const HOLD: Duration = Duration::from_millis(140);
+/// On regarde si la page est prête à ce rythme.
+const LOOK: Duration = Duration::from_millis(16);
 const IDLE_TIMEOUT: Duration = Duration::from_millis(650);
 /// La sortie de la page quittée (`PAGE_HOLD_*` de la coquille) : au plus ce temps de plus.
 const EXIT_TIMEOUT: Duration = Duration::from_millis(1600);
 const LIFT: Duration = Duration::from_millis(260);
+/// Le portrait est rangé bien avant ; il ne se dessine plus dès qu'il y est.
+const PUT_AWAY: Duration = Duration::from_millis(1200);
 /// Au-dessus de tout (`z-[9000]`), avis compris.
 const RANK: u16 = layers::TOAST + 50;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Phase {
     Falling,
+    /// Il se fond (mouvement réduit).
     Leaving,
+    /// Il se range en avatar.
+    Landing,
 }
 
 #[derive(Default)]
@@ -75,13 +87,18 @@ pub fn fall(tile: Tile, cx: &mut App) {
             if (network_done && !leaving) || waited >= EXIT_TIMEOUT {
                 break;
             }
-            cx.background_executor().timer(Duration::from_millis(40)).await;
-            waited += Duration::from_millis(40);
+            cx.background_executor().timer(LOOK).await;
+            waited += LOOK;
         }
-        if !set_phase(cx, serial, Some(Phase::Leaving)) {
+        let (phase, length) = if cx.update(|_| homecoming::begin()) {
+            (Phase::Landing, PUT_AWAY)
+        } else {
+            (Phase::Leaving, LIFT + Duration::from_millis(40))
+        };
+        if !set_phase(cx, serial, Some(phase)) {
             return;
         }
-        cx.background_executor().timer(LIFT + Duration::from_millis(40)).await;
+        cx.background_executor().timer(length).await;
         if set_phase(cx, serial, None) {
             cx.update(super::offer::reconsider);
         }
@@ -119,7 +136,11 @@ fn render(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
         picture: px(strips::picture_width(1, width, height)),
         height: viewport.height,
         column: px(width.min(height)),
+        opens: None,
     };
+    if phase == Phase::Landing {
+        return homecoming::now().map(|home| landing(tile, home, room, window, cx));
+    }
     let screen = div()
         .id("profile-curtain")
         .occlude()
@@ -152,11 +173,65 @@ fn render(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
                 |screen, t| screen.opacity(1.0 - t),
             )
             .into_any_element(),
+        Phase::Landing => return None,
     })
 }
 
+/// Le portrait, en route vers le rond du compte : sa photo recadrée, ou son initiale, dans un cadre qui s'arrondit.
+fn landing(tile: Tile, home: Homecoming, room: Room, window: &mut Window, cx: &mut App) -> AnyElement {
+    let viewport = window.viewport_size();
+    let whole = Bounds::new(point(px(0.0), px(0.0)), viewport);
+    let (frame, radius) = home.portrait(viewport);
+    let opacity = home.portrait_opacity();
+    let carried = |opacity: f32| Shown {
+        zoom: Some(onto(whole, frame, frame.size.height / viewport.height, frame)),
+        opacity,
+        frozen: false,
+    };
+    let picture = full_picture(&tile, room, window, cx);
+    let letter = picture.is_none().then(|| {
+        let letter = initial(&tile, room.column, room.height);
+        plane(carried(opacity), div().absolute().inset_0().child(letter))
+    });
+    let paper = paper(&tile);
+    let paint = move |_, (), window: &mut Window, _: &mut App| {
+        window.set_scene_fade(Some(SceneFade {
+            opacity,
+            without_border_hue: None,
+        }));
+        let corners = Corners::all(radius);
+        window.paint_quad(fill(frame, paper).corner_radii(corners));
+        if let Some(picture) = picture {
+            let pixels = picture.size(0).map(|side| side.0 as f32);
+            let shown = covering(frame, size(px(pixels.width), px(pixels.height)));
+            let _ = window.paint_image(frame, shown, corners, picture, 0, false);
+        }
+        window.set_scene_fade(None);
+    };
+    let words = div().absolute().inset_0().child(foot_veil()).child(foot(
+        &quiet(tile),
+        viewport.width - px(80.0),
+        NAME_BOTTOM,
+        false,
+        window,
+    ));
+    div()
+        .absolute()
+        .inset_0()
+        .child(canvas(|_, _, _| (), paint).absolute().size_full())
+        .children(letter)
+        .child(plane(carried(home.words_opacity()), words))
+        .into_any_element()
+}
+
+/// Où poser l'image entière, au milieu, pour qu'elle couvre ce cadre.
+fn covering(frame: Bounds<Pixels>, image: Size<Pixels>) -> Bounds<Pixels> {
+    let scale = (frame.size.width / image.width).max(frame.size.height / image.height);
+    Bounds::centered_at(frame.center(), size(image.width * scale, image.height * scale))
+}
+
 /// Le profil qui arrive : son nom seul, plus rien à savoir avant de l'ouvrir.
-fn quiet(mut tile: Tile) -> Tile {
+pub(super) fn quiet(mut tile: Tile) -> Tile {
     tile.needs_pin = false;
     tile.locked = false;
     tile.caption = None;

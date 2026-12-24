@@ -13,7 +13,7 @@ use tentacle_gpui_kit::{Icon, first_screen, page, t, theme};
 use super::column::{ColumnProps, profile_column};
 use super::model::Listing;
 use super::pin_pad::{DIGITS, PinPadProps, Press, pin_screen};
-use super::portrait::Room;
+use super::portrait::{Opens, Room};
 use super::screen::WhoIsWatching;
 use super::strips;
 use crate::auth::{form_width, halves, lead};
@@ -21,6 +21,8 @@ use crate::auth::{form_width, halves, lead};
 /// `.who span { bottom: 44px }`, et ce que la case « Ne plus proposer » y ajoute.
 pub(super) const NAME_BOTTOM: f32 = 40.0;
 const STAY_ROOM: f32 = 58.0;
+/// La ligne sous le nom (« Invité »), et son écart : le nom choisi la perd.
+const CAPTION: f32 = 28.0;
 /// Le haut des gestes ; à gauche, ils commencent après les feux de macOS.
 const TOP: f32 = 18.0;
 
@@ -54,18 +56,31 @@ impl WhoIsWatching {
             picture: px(strips::picture_width(count, room, height)),
             height: viewport.height,
             column: px(strips::narrow_shown(count, room).min(height)),
+            opens: None,
         };
         let bottom = NAME_BOTTOM + if self.stay_shown().is_some() { STAY_ROOM } else { 0.0 };
         let entering = self.entering.clone();
         let mut columns = Vec::with_capacity(count);
         for (index, (tile, edge)) in listing.tiles.iter().zip(strips::edges(&widths)).enumerate() {
+            // Le profil choisi s'ouvre jusqu'à être l'écran d'arrivée : même initiale, même nom au même endroit.
+            let chosen = entering.as_deref() == Some(tile.id.as_str());
+            let part = if chosen { self.opening_part() } else { 0.0 };
+            let opens = chosen.then(|| Opens {
+                part,
+                left: px(edge.0) + self.strip.offset().x,
+                width: px(edge.1),
+                full: px(room.min(height)),
+            });
+            let lost = if tile.caption.is_some() { CAPTION } else { 0.0 };
+            let foot = bottom + (NAME_BOTTOM - bottom) * part + lost * (1.0 - part);
+            let quiet = chosen.then(|| super::curtain::quiet(tile.clone()));
             columns.push(profile_column(
                 ColumnProps {
-                    tile,
+                    tile: quiet.as_ref().unwrap_or(tile),
                     index,
                     edge,
-                    room: place,
-                    foot: bottom,
+                    room: Room { opens, ..place },
+                    foot: if chosen { foot } else { bottom },
                     opening: self.spinning && entering.as_deref() == Some(tile.id.as_str()),
                     disabled: entering.is_some(),
                 },
