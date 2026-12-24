@@ -23,6 +23,8 @@ function makeRoom(hostSettings: Room["hostSettings"]): Room {
     hostSettings,
     contextItemId: null,
     itemId: "item-1",
+    program: null,
+    programSerial: 0,
     paused: false,
     positionTicks: 0,
     stateAtServerTime: 0,
