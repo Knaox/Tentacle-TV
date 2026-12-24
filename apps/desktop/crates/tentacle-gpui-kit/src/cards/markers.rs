@@ -68,6 +68,27 @@ pub enum RatingPlace {
     TopLeft,
 }
 
+/// « 94 % », en haut à gauche : ce qu'un titre vaut pour le compte, là où l'on trie ainsi.
+pub fn match_badge(percent: f64, rest: f32) -> Div {
+    let number = i18n::tr_with("mue:library.matchBadge", &[("match", format!("{percent:.0}"))]);
+    div()
+        .absolute()
+        .left(px(7.0))
+        .top(px(7.0))
+        .flex()
+        .items_center()
+        .h(px(22.0))
+        .px(px(8.0))
+        .rounded(px(CHIP_RADIUS))
+        .bg(ON_MEDIA_PILL)
+        .opacity(rest)
+        .text_size(px(12.0))
+        .line_height(px(14.0))
+        .font_weight(WEIGHT_BOLD)
+        .text_color(theme::palette().on_media_primary)
+        .child(number)
+}
+
 fn rating_segment(s: Scale, score: String, (star, ink): (Rgba, Rgba), divider: bool) -> Div {
     let segment = div()
         .flex()

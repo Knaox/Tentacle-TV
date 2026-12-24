@@ -205,7 +205,7 @@ export default {
     },
     trailerPreviews: {
       label: "Aperçus au survol",
-      description: "Laissez le pointeur sur une affiche : sa bande-annonce se lance, avec le son.",
+      description: "Laissez le pointeur sur une affiche de l'accueil : sa bande-annonce se lance, avec le son.",
       keywords: "bande-annonce, trailer, survol, vidéo, son, aperçu",
     },
     trailerPreviewDelay: {

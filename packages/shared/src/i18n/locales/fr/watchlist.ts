@@ -12,7 +12,7 @@ export default {
   stageFilterLabel: "Filtrer par progression",
   typeFilterLabel: "Filtrer par type",
   stageAll: "Tout",
-  stageNew: "À découvrir",
+  stageNew: "Pas commencés",
   stageInProgress: "En cours",
   stageWatched: "Terminés",
 

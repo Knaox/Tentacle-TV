@@ -6,6 +6,7 @@ mod actions;
 pub mod address;
 mod controls;
 mod groups;
+mod matches;
 mod panel;
 mod prepare;
 mod query;
@@ -58,6 +59,8 @@ pub struct ListPage {
     cards: Vec<Entity<TitleCard>>,
     /// Un tri, un filtre, un titre retiré : les affiches volent à leur place.
     flock: Flock,
+    /// « 94 % pour vous », par titre (Ma liste).
+    matches: matches::Matches,
     /// Survolée, la grille ne bouge pas sous le curseur (H-30, `sync.rs`).
     hold: sync::GridHold,
     /// « Reprendre » (Ma liste) : les titres commencés, en vignettes qui lancent la lecture.
@@ -126,6 +129,7 @@ impl ListPage {
             }),
             resume_models: Vec::new(),
             hold: Default::default(),
+            matches: Default::default(),
             _bar: cx.subscribe(&bar, |page: &mut Self, _, changed: &BrowseBarChanged, cx| {
                 let state = changed.0.clone();
                 page.set_query(|query| query.state = state, cx);
@@ -173,14 +177,15 @@ impl ListPage {
     }
 
     /// « Reprendre » : Ma liste entière (aucune étape, aucun filtre), s'il y a des titres commencés.
-    fn shows_resume(&self) -> bool {
+    fn shows_resume(&self, cx: &gpui::App) -> bool {
         self.list == UserList::Watchlist
             && self.query.stage == "all"
             && !self.query.is_filtered()
             // En lignes, chaque titre commencé dit déjà ce qu'il en reste, son ruban à moitié vu.
             && !self.list_view
             && !self.selecting
-            && !self.resume_models.is_empty()
+            // La rangée tient ce qu'on a sous la main : son dernier titre vu ne la fait pas disparaître sous un clic.
+            && !self.resume.read(cx).is_empty()
     }
 
     fn set_list_view(&mut self, list_view: bool, cx: &mut Context<Self>) {

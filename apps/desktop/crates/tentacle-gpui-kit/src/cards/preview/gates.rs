@@ -29,6 +29,14 @@ const WHEEL_CAUSED: Duration = Duration::from_millis(300);
 /// Le défilement est fini ce temps après son dernier évènement.
 const SCROLL_SETTLE: Duration = Duration::from_millis(180);
 
+/// La main tremble sans bouger ; arrêtée depuis ce temps, elle a choisi.
+const HAND_SLOP: f32 = 4.0;
+const AT_REST: Duration = Duration::from_millis(140);
+
+fn distance(a: Point<Pixels>, b: Point<Pixels>) -> f32 {
+    f32::from(b.x - a.x).hypot(f32::from(b.y - a.y))
+}
+
 pub struct PreviewGates {
     quiet: bool,
     /// Où était le pointeur quand la porte s'est fermée (`None` : le premier mouvement compte).
@@ -45,6 +53,9 @@ pub struct PreviewGates {
     wanting: HashSet<EntityId>,
     /// Quand la dernière a cessé de l'être.
     released: Option<Instant>,
+    /// La main a bougé depuis le dernier défilement ; et depuis quand elle se tient au même endroit.
+    hand_moved: bool,
+    rest: Option<(Point<Pixels>, Instant)>,
     /// Tentacle est devant et la main y est ; elle ne fait que passer (`crate::front`).
     present: bool,
     passing: bool,
@@ -71,6 +82,8 @@ pub fn gates(cx: &mut App) -> Entity<PreviewGates> {
         settle: None,
         wanting: HashSet::new(),
         released: None,
+        hand_moved: true,
+        rest: None,
         present: true,
         passing: false,
         _front: None,
@@ -111,6 +124,29 @@ impl PreviewGates {
     /// Rien ne COMMENCE : la page défile, ou la main ne fait que passer.
     pub fn is_moving(&self) -> bool {
         self.scrolling || self.passing
+    }
+
+    /// La main a bougé depuis le dernier défilement : ce qu'elle a sous elle, elle l'a visé.
+    pub fn hand_moved(&self) -> bool {
+        self.hand_moved
+    }
+
+    /// Ce qu'il reste à attendre pour que la main soit vraiment arrêtée.
+    pub fn until_rest(&self) -> Duration {
+        self.rest
+            .map_or(Duration::ZERO, |(_, since)| AT_REST.saturating_sub(since.elapsed()))
+    }
+
+    /// Tout mouvement de la souris dans la fenêtre (`crate::front::pointer_watch`).
+    pub fn hand(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        if self.rest.is_some_and(|(from, _)| distance(from, at) <= HAND_SLOP) {
+            return;
+        }
+        self.rest = Some((at, Instant::now()));
+        if !self.hand_moved && !self.scrolling {
+            self.hand_moved = true;
+            cx.notify();
+        }
     }
 
     /// Tentacle est devant, et la main y a bougé depuis son retour : sinon tout s'arrête.
@@ -166,10 +202,7 @@ impl PreviewGates {
     /// Le pointeur a bougé (sur une carte ou sa mini-carte).
     pub fn pointer_moved(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         self.last = Some(at);
-        let far = self.anchor.is_none_or(|anchor| {
-            let (dx, dy) = (f32::from(at.x - anchor.x), f32::from(at.y - anchor.y));
-            dx.hypot(dy) > QUIET_SLOP
-        });
+        let far = self.anchor.is_none_or(|anchor| distance(anchor, at) > QUIET_SLOP);
         if self.quiet && far {
             self.open(cx);
         }
@@ -187,6 +220,8 @@ impl PreviewGates {
         let now = Instant::now();
         self.wheel_at = Some(now);
         self.last = Some(at);
+        self.hand_moved = false;
+        self.rest = Some((at, now));
         self.reopen = None;
         self.quiet(cx);
         self.reopen = Some(cx.spawn(async move |gates, cx| {

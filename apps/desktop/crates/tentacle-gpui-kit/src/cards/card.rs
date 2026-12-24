@@ -63,6 +63,8 @@ pub struct TitleCard {
     pub(super) reveal: Tween,
     /// `[Ma liste, favori, vu]`, gestes en vol compris.
     pub(super) states: [bool; 3],
+    /// Marqué « vu » d'ici alors qu'il était dans Ma liste, qui le laisse partir : l'annuler l'y remet.
+    pub(super) left_list: bool,
     /// Le demi-cran d'étoile survolé.
     pub(super) star_hover: Option<u8>,
     pub(super) shared: Entity<CardShared>,
@@ -110,6 +112,9 @@ pub struct TitleCard {
     pub(super) detail_click: bool,
     /// La carte vit dans une rangée, qui écarte ses voisines pour la mini-carte.
     pub(super) in_rail: bool,
+    /// Hors d'une rangée, elle s'ouvre d'elle-même quand même ; et sa bande-annonce a été demandée (`still`).
+    pub(super) unrolls: bool,
+    pub(super) asked: bool,
     /// L'adresse de la page qui a fait naître la carte : une autre adresse, c'est qu'on la quitte
     /// (`useRouteHeld` : aucun aperçu ne s'ouvre sous le curseur pendant la sortie).
     pub(super) born_path: String,
@@ -135,6 +140,8 @@ pub struct TitleCard {
     pub(super) context_menu: Option<super::context_menu::ContextMenu>,
     /// Un titre hors bibliothèque : ce que son hôte en dit, et la main qui reçoit ses gestes (`outside`).
     pub(super) outside: Option<super::outside::Outside>,
+    /// Combien il correspond aux goûts du compte (0 à 100), quand sa page est rangée ainsi.
+    pub(super) matched: Option<f64>,
     /// Dans une grille : l'écart entre deux colonnes, et le bas d'une barre accrochée de la page.
     pub(super) grid_gap: f32,
     pub(super) ceiling: Option<Rc<Cell<Option<f32>>>>,
@@ -162,6 +169,7 @@ impl TitleCard {
             hovered: false,
             lift: Tween::at(0.0),
             reveal: Tween::at(0.0),
+            left_list: false,
             star_hover: None,
             _shared: cx.observe(&shared, |_, _, cx| cx.notify()),
             shared,
@@ -190,6 +198,8 @@ impl TitleCard {
             me: cx.entity_id(),
             detail_click: false,
             in_rail: false,
+            unrolls: false,
+            asked: false,
             sound_hover: false,
             sound_open: Tween::at(0.0),
             awake: Tween::at(1.0),
@@ -203,6 +213,7 @@ impl TitleCard {
             laid: Default::default(),
             context_menu: None,
             outside: None,
+            matched: None,
             grid_gap: super::sizes::ROW_GAP,
             ceiling: None,
         }

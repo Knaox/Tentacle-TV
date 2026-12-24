@@ -47,6 +47,8 @@ pub enum TrayAction {
     RemoveFromDevice,
     Details,
     Dismiss,
+    /// Dérouler la carte et jouer sa bande-annonce (`still`).
+    Trailer,
 }
 
 pub type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -230,7 +232,33 @@ pub fn action_tray(
             button
         });
     }
+    if let Some(click) = on(TrayAction::Trailer) {
+        buttons.push(trailer_button(name("trailer"), (s, size), click, window, cx));
+    }
     capsule(s, buttons)
+}
+
+/// « Bande-annonce », au bout du plateau d'une carte tranquille.
+pub(super) fn trailer_button(
+    id: SharedString,
+    size: (Scale, TraySize),
+    click: Click,
+    window: &mut Window,
+    cx: &mut App,
+) -> Stateful<Div> {
+    let white = theme::palette().on_media_primary;
+    let tone = Tone {
+        rest: None,
+        hover: theme::hex_alpha(0xFFFFFF, 0.32),
+        ink: white,
+        hover_ink: white,
+    };
+    let look = Look {
+        glyph: Icon::MonitorPlay,
+        tone,
+        label: i18n::tr("common:trailer"),
+    };
+    tray_button(id, size, look, click, window, cx)
 }
 
 /// L'écart de deux ronds d'un plateau.

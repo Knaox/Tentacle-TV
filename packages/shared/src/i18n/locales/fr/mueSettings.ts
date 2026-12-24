@@ -37,7 +37,7 @@ export default {
     },
     cardOpen: {
       label: "Ouvrir la carte",
-      description: "Le résumé et les gestes paraissent à côté de l'affiche.",
+      description: "Dans une rangée, le résumé et les gestes paraissent à côté de l'affiche visée.",
       keywords: "carte, survol, affiche, résumé, ouvrir",
     },
     signOut: {

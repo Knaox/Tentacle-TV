@@ -40,6 +40,7 @@ pub(crate) fn absent_card(
         dismiss,
         width,
         in_rail: true,
+        unrolls: false,
     };
     card::absent_card(title, window, cx)
 }

@@ -61,6 +61,7 @@ impl TitleCard {
         self.give_back_video(cx);
         self.mini = Tween::at(0.0);
         self.open.snap(0.0);
+        self.forget_trailer();
         self.card_hover = false;
         self.mini_hover = false;
         self.set_hovered(false, cx);

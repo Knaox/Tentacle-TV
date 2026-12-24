@@ -185,10 +185,14 @@ async fn process<H: PreviewHost>(client: &Client, card: &WeakEntity<H>, msg: Msg
         }
     };
     // Aperçus coupés (réglage de l'appareil) : la machine ne démarre pas.
-    if !settings.enabled {
+    let asked = card.update(cx, |card, _| card.preview_asked()).ok()?;
+    if !settings.enabled && !asked {
         return Some(());
     }
-    let timing = settings.timing;
+    let mut timing = settings.timing;
+    if asked {
+        (timing.intent_ms, timing.intent_still_ms, timing.reveal_ms) = (0.0, 0.0, 0.0);
+    }
     // Un message qui ne dit rien à la machine (une minuterie périmée, la réponse d'un autre
     // cycle) n'arrête pas le pilote : seul la carte disparue l'arrête.
     let pending = card

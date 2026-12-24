@@ -35,12 +35,42 @@ pub fn hover_veil(clip: CardClip, above_band: bool) -> Div {
         .child(foot.bg(linear_gradient(180.0, stop(0.0, 0.0), stop(0.92, 1.0))))
 }
 
+/// Le voile d'une seule ligne de gestes : le pied de l'image, jamais son milieu.
+fn slim_veil(clip: CardClip, above_band: bool) -> Div {
+    let stop = |alpha: f32, at: f32| linear_color_stop(theme::hex_alpha(0x0A0912, alpha), at);
+    let foot = if above_band {
+        div().absolute().bottom_0().left_0().right_0().h(gpui::px(SLIM))
+    } else {
+        clip.bottom(gpui::px(SLIM))
+    };
+    let shade = foot.bg(linear_gradient(180.0, stop(0.0, 0.0), stop(0.88, 0.75)));
+    div().absolute().inset_0().child(shade)
+}
+
+/// Ce qu'une coque montre : voir `hover_shell`.
+#[derive(Clone, Copy, Debug)]
+pub struct Shell {
+    pub corner: bool,
+    pub foot: f32,
+    pub veil: f32,
+    /// Une ligne de gestes au pied de l'image, l'affiche reste à lire au-dessus.
+    pub slim: bool,
+}
+
+/// La hauteur assombrie sous une seule ligne de gestes.
+const SLIM: f32 = 66.0;
+
 /// La coque : `corner` range le groupe dans le coin bas-droit (vignette 16:9) ; sinon il est
 /// centré, pleine largeur (affiche). `foot` : la hauteur d'un bandeau posé au pied de l'image, qu'elle laisse
 /// voir. `veil` : son voile, qui s'efface devant une bande-annonce. `opacity` : l'avancée du fondu (0 → 1).
 pub fn hover_shell(
     s: Scale,
-    (corner, foot, veil): (bool, f32, f32),
+    Shell {
+        corner,
+        foot,
+        veil,
+        slim,
+    }: Shell,
     opacity: f32,
     group: impl IntoIterator<Item = AnyElement>,
 ) -> Div {
@@ -60,6 +90,13 @@ pub fn hover_shell(
     let clip = CardClip::new(theme::RADIUS_LG);
     clip.above(gpui::px(foot))
         .opacity(opacity)
-        .children((veil > 0.001).then(|| hover_veil(clip, foot > 0.0).opacity(veil)))
+        .children((veil > 0.001).then(|| {
+            let shade = if slim {
+                slim_veil(clip, foot > 0.0)
+            } else {
+                hover_veil(clip, foot > 0.0)
+            };
+            shade.opacity(veil)
+        }))
         .child(column.children(group))
 }

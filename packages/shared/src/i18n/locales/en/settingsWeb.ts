@@ -201,7 +201,7 @@ export default {
     },
     trailerPreviews: {
       label: "Hover previews",
-      description: "Rest the pointer on a poster: its trailer starts, with sound.",
+      description: "Rest the pointer on a poster on the home screen: its trailer starts, with sound.",
       keywords: "trailer, hover, video, sound, preview",
     },
     trailerPreviewDelay: {

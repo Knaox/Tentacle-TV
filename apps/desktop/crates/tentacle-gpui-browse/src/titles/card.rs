@@ -42,6 +42,8 @@ pub struct AbsentTitle<'a> {
     pub width: f32,
     /// Dans une rangée : elle s'y ouvre.
     pub in_rail: bool,
+    /// Dans une grille où elle s'ouvre d'elle-même (la filmographie d'une personne).
+    pub unrolls: bool,
 }
 
 /// La carte de ce titre, gardée tant que sa page la dessine.
@@ -85,12 +87,16 @@ pub fn absent_card(title: AbsentTitle<'_>, window: &mut Window, cx: &mut App) ->
         ..OutsideTitle::default()
     };
     let hand = hand(title.key.map(str::to_owned), offer, href, title.dismiss);
-    let in_rail = title.in_rail;
+    let (in_rail, unrolls) = (title.in_rail, title.unrolls);
     let card = TitleCard::outside(
         title.id,
         (model.model(), Outside::new(face, hand)),
         CardShape::Poster,
-        |card| if in_rail { card.in_rail() } else { card },
+        |card| match (in_rail, unrolls) {
+            (true, _) => card.in_rail(),
+            (_, true) => card.unrolls(),
+            _ => card,
+        },
         window,
         cx,
     );

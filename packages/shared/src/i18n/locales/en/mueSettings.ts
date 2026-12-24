@@ -37,7 +37,7 @@ export default {
     },
     cardOpen: {
       label: "Open the card",
-      description: "The summary and actions appear beside the poster.",
+      description: "In a row, the summary and actions appear beside the poster you point at.",
       keywords: "card, hover, poster, summary, open",
     },
     signOut: {

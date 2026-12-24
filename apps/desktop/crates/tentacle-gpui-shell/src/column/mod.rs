@@ -10,6 +10,7 @@
 pub(crate) mod arrange;
 mod body;
 mod end;
+mod fold;
 mod gestures;
 mod head;
 mod last;
@@ -52,6 +53,8 @@ pub struct Column {
     /// Le clavier du menu du compte (entrée du focus, ↑ ↓, retour au rond).
     focus: NavFocus,
     scroll: gpui::ScrollHandle,
+    /// L'entrée allumée que la liste a déjà amenée à l'écran (`lists.rs`).
+    revealed: Option<String>,
     /// Ce que porte la plaque, en vue à part (`body.rs`).
     body: gpui::Entity<body::Body>,
     _watching: Vec<Subscription>,
@@ -105,6 +108,7 @@ impl Column {
             me: cx.weak_entity(),
             focus: NavFocus::new(cx),
             scroll: gpui::ScrollHandle::new(),
+            revealed: None,
             body: body::Body::of(&cx.entity(), cx),
             _watching: watching,
         }

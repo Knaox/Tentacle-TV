@@ -3,6 +3,7 @@
 use gpui::{Div, HighlightStyle, StyledText, div, prelude::*, px};
 use tentacle_client::OmniboxLine;
 use tentacle_client::search_highlight::highlight_ranges;
+use tentacle_gpui_kit::components::kbd;
 use tentacle_gpui_kit::theme::{self, TextScaleExt, TitleSize, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 
 use super::rows::said;
@@ -75,4 +76,19 @@ pub(super) fn texts(line: &OmniboxLine, hero: bool, terms: &[String]) -> Div {
             .children(reason)
     });
     div().flex_1().min_w_0().child(title).children(facts)
+}
+
+/// Un raccourci du pied : ses touches, son libellé.
+pub(super) fn hint(keys: &[&str], label: String) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(6.0))
+        .child(
+            div()
+                .flex()
+                .gap(px(2.0))
+                .children(keys.iter().map(|key| kbd(key.to_string()).min_w(px(18.0)))),
+        )
+        .child(label)
 }

@@ -104,6 +104,7 @@ impl Render for ListPage {
 impl ListPage {
     /// Ce qui défile, porté d'un bloc (`carry::pane`).
     pub(super) fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.ask_matches(cx);
         self.sync_cards(cx);
         let name = match self.list {
             UserList::Watchlist => i18n::tr("common:myList"),
@@ -129,7 +130,7 @@ impl ListPage {
                 false,
             ),
             Loadable::Ready(found) => {
-                let found = found.clone();
+                let found = self.arranged(found.clone());
                 let some = found.total > 0;
                 let line = if some {
                     panel::summary(self.list, &found, self.list_view)
@@ -153,7 +154,7 @@ impl ListPage {
         .top_0()
         .left_0()
         .size_full();
-        let resume = self.shows_resume().then(|| {
+        let resume = self.shows_resume(cx).then(|| {
             // La rangée a ses propres marges : elle reprend celles de la page.
             let place = div().ml(-page::PAD_LEFT).mr(-page::PAD_RIGHT);
             place.mt(px(24.0)).mb(px(8.0)).child(self.resume.clone())

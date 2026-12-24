@@ -13,6 +13,7 @@ use super::line::Lines;
 use super::{DWELL, GRACE, GRID_DWELL, GRID_RELAY, RELAY};
 use crate::cards::TitleCard;
 use crate::cards::preview::gates;
+use crate::cards::still::ASKED_GRACE;
 
 #[derive(Default)]
 pub struct OpenTurn {
@@ -86,6 +87,10 @@ impl OpenTurn {
         }
         let relay = self.open.as_ref().is_some_and(|open| open.upgrade().is_some());
         self.wanted = Some(card.downgrade());
+        // Demandée par un geste : tout de suite.
+        if card.read(cx).asked() {
+            return self.settle(true, cx);
+        }
         let delay = match (relay, card.read(cx).in_grid()) {
             (true, false) => RELAY,
             (true, true) => GRID_RELAY,
@@ -98,16 +103,18 @@ impl OpenTurn {
     fn wait(&mut self, delay: std::time::Duration, cx: &mut Context<Self>) {
         self.opening = Some(cx.spawn(async move |turn, cx| {
             cx.background_executor().timer(delay).await;
-            let _ = turn.update(cx, |turn, cx| turn.settle(cx));
+            let _ = turn.update(cx, |turn, cx| turn.settle(false, cx));
         }));
     }
 
     /// Le pointeur est resté : elle s'ouvre, l'autre se referme. Pendant un défilement, ou sous une main qui ne
     /// fait que passer, on attend sa fin.
-    fn settle(&mut self, cx: &mut Context<Self>) {
+    fn settle(&mut self, asked: bool, cx: &mut Context<Self>) {
         self.opening = None;
-        if gates::gates(cx).read(cx).is_moving() {
-            return self.wait(RELAY, cx);
+        let gates = gates::gates(cx);
+        let (moving, left) = (gates.read(cx).is_moving(), gates.read(cx).until_rest());
+        if !asked && (moving || !left.is_zero()) {
+            return self.wait(if moving { RELAY } else { left }, cx);
         }
         let Some(card) = self.wanted.take() else {
             return;
@@ -132,8 +139,11 @@ impl OpenTurn {
             self.opening = None;
         }
         if is(&self.open, id) || (self.open.is_some() && self.wanted.is_none()) {
+            let open = self.open.as_ref().and_then(WeakEntity::upgrade);
+            let asked = open.is_some_and(|card| card.read(cx).asked());
+            let grace = if asked { ASKED_GRACE } else { GRACE };
             self.closing = Some(cx.spawn(async move |turn, cx| {
-                cx.background_executor().timer(GRACE).await;
+                cx.background_executor().timer(grace).await;
                 let _ = turn.update(cx, |turn, cx| {
                     turn.closing = None;
                     // Une voisine est visée : c'est elle qui refermera, en s'ouvrant.

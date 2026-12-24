@@ -32,6 +32,8 @@ pub struct FrameSpec {
     pub size: Size<Pixels>,
     /// L'avancée du survol, déjà passée par sa courbe (0 → 1).
     pub hover: f32,
+    /// Elle se lève, avec son ombre ; sinon le liseré seul, et rien ne bouge.
+    pub rises: bool,
     pub opacity: f32,
 }
 
@@ -41,7 +43,7 @@ pub const LIFT: f32 = 6.0;
 pub const RING: f32 = 2.5;
 
 /// L'ombre portée et le cercle du survol, à leur avancée : ils existent seulement pendant lui.
-fn halo(hover: f32) -> Option<Div> {
+fn halo(hover: f32, rises: bool) -> Option<Div> {
     let accent = theme::palette().accent;
     let shadow = |color: gpui::Rgba, y: f32, blur: f32, spread: f32| gpui::BoxShadow {
         color: color.into(),
@@ -51,15 +53,13 @@ fn halo(hover: f32) -> Option<Div> {
         inset: false,
     };
     (hover > 0.001).then(|| {
+        let fall = rises.then(|| shadow(theme::hex_alpha(0x000000, 0.8), 22.0, 40.0, -18.0));
         div()
             .absolute()
             .inset_0()
             .rounded(theme::RADIUS_LG)
             .opacity(hover)
-            .shadow(vec![
-                shadow(theme::hex_alpha(0x000000, 0.8), 22.0, 40.0, -18.0),
-                shadow(accent, 0.0, 0.0, RING),
-            ])
+            .shadow(fall.into_iter().chain([shadow(accent, 0.0, 0.0, RING)]).collect())
     })
 }
 
@@ -71,11 +71,11 @@ pub fn card_frame(spec: FrameSpec, layers: impl IntoIterator<Item = AnyElement>)
     let visual = div()
         .absolute()
         .left_0()
-        .top(px(-LIFT * spec.hover))
+        .top(px(if spec.rises { -LIFT * spec.hover } else { 0.0 }))
         .w(width)
         .h(height)
         .opacity(spec.opacity)
-        .children(halo(spec.hover))
+        .children(halo(spec.hover, spec.rises))
         .child(
             div()
                 .relative()

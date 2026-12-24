@@ -58,8 +58,14 @@ pub fn library_heading(name: String, facts: Vec<String>, action: Option<AnyEleme
         .min_w_0()
         .flex_1()
         .flex()
-        .items_end()
-        .gap_x(px(22.0))
+        // À côté d'un nom long, il n'y a plus la place : les nombres passent dessous, jamais sous le bouton.
+        .map(|words| {
+            if short {
+                words.items_end().gap_x(px(22.0))
+            } else {
+                words.flex_col().gap(px(10.0))
+            }
+        })
         .child(div().flex_none().child(heading))
         .child(lines(facts));
     div()

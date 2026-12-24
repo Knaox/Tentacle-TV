@@ -3,12 +3,13 @@
 //! pied des raccourcis. Le clavier est pris en CAPTURE sur la feuille, avant le champ.
 use gpui::{AnyElement, App, Context, Div, KeyDownEvent, Render, SharedString, Window, div, prelude::*, px};
 use tentacle_gpui_kit::completion;
-use tentacle_gpui_kit::components::{ThemedInput, kbd};
+use tentacle_gpui_kit::components::{ThemedInput, scroll_thumb};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_MEDIUM, scoped};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
 
+use super::text::hint;
 use super::veil::veil;
 use super::{Palette, close, current};
 
@@ -26,21 +27,6 @@ fn step(current: i64, delta: i64, length: i64) -> i64 {
         return if delta > 0 { 0 } else { length - 1 };
     }
     (current + delta + length) % length
-}
-
-/// Un raccourci du pied : ses touches, son libellé.
-fn hint(keys: &[&str], label: String) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .child(
-            div()
-                .flex()
-                .gap(px(2.0))
-                .children(keys.iter().map(|key| kbd(key.to_string()).min_w(px(18.0)))),
-        )
-        .child(label)
 }
 
 impl Palette {
@@ -250,13 +236,21 @@ impl Palette {
             .child(self.field(cx))
             .child(
                 div()
-                    .id(SharedString::from("palette.list"))
-                    // La feuille prend la hauteur de son contenu ; au-delà, la liste seule défile.
+                    .relative()
                     .min_h_0()
-                    .overflow_y_scroll()
-                    .track_scroll(&self.reveal.scroll)
-                    .children(self.nothing(cx))
-                    .child(self.list(cx)),
+                    .flex()
+                    .flex_col()
+                    .child(
+                        div()
+                            .id(SharedString::from("palette.list"))
+                            // La feuille prend la hauteur de son contenu ; au-delà, la liste seule défile.
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.reveal.scroll)
+                            .children(self.nothing(cx))
+                            .child(self.list(cx)),
+                    )
+                    .children(scroll_thumb(&self.reveal.scroll).map(|thumb| thumb.right(px(-9.0)))),
             )
             .child(self.footer(cx))
             .into_any_element()

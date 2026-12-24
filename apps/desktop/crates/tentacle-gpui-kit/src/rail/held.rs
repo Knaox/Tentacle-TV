@@ -5,17 +5,15 @@
 //! survol attend aussi. Chaque carte gardée prend sa dernière version (progression, marqueurs) ;
 //! une carte que la liste a perdue garde la dernière qu'on lui a vue.
 //!
-//! Le menu du clic droit déborde de la rangée, et la souris la quitte en y entrant : la rangée tient jusqu'à ce que le
-//! menu soit fermé ET que la main bouge ailleurs. Sinon l'épisode suivant prenait la place sous le menu ouvert, et le
-//! clic sur « Marquer comme non vu » lançait la carte du dessous (24/12).
+//! Le menu du clic droit en déborde sans la lâcher (`cards::parting`).
 use std::collections::HashMap;
-use std::time::Duration;
 
-use gpui::{AppContext, Context, Entity, IntoElement, MouseMoveEvent, Styled, Task, canvas};
+use gpui::{AppContext, Context, Entity};
 use tentacle_client::{CardModel, held_row_view};
 
 use super::Rail;
 use crate::cards::TitleCard;
+use crate::cards::parting::{Holds, Parting};
 
 #[derive(Default)]
 pub(super) struct Hold {
@@ -26,12 +24,8 @@ pub(super) struct Hold {
     /// La dernière version vue de chaque carte, le temps du survol.
     last_seen: HashMap<String, CardModel>,
     /// La main est partie par un menu : la rangée attend de la voir bouger ailleurs.
-    parting: bool,
-    leaving: Option<Task<()>>,
+    pub(super) parting: Parting,
 }
-
-/// Le temps laissé à la main pour revenir du menu à la carte.
-const GRACE: Duration = Duration::from_millis(600);
 
 impl Rail {
     /// Les cartes de la rangée : tenue, elle les reçoit sans bouger ; sinon une carte déjà là (même
@@ -53,65 +47,6 @@ impl Rail {
         }
         self.hold.latest = models;
         self.show_held(cx);
-    }
-
-    fn menu_open(&self, cx: &Context<Self>) -> bool {
-        self.cards.iter().any(|card| card.read(cx).context_menu_open())
-    }
-
-    /// Le survol de la rangée change ; un menu ouvert la tient encore.
-    pub(super) fn hand(&mut self, over: bool, cx: &mut Context<Self>) {
-        self.hold.leaving = None;
-        self.hold.parting = !over && self.menu_open(cx);
-        if !self.hold.parting {
-            self.hold(over, cx);
-        }
-    }
-
-    /// La main est partie par un menu : ce qui la suit dans la fenêtre, le temps qu'elle s'éloigne.
-    pub(super) fn hand_watch(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
-        self.hold.parting.then(|| {
-            let rail = cx.entity().downgrade();
-            canvas(
-                |_, _, _| (),
-                move |_, (), window, _| {
-                    window.on_mouse_event(move |_: &MouseMoveEvent, _, _, cx| {
-                        let _ = rail.update(cx, |rail, cx| rail.hand_moved(cx));
-                    });
-                },
-            )
-            .absolute()
-            .size_0()
-        })
-    }
-
-    fn hand_moved(&mut self, cx: &mut Context<Self>) {
-        if !self.hold.parting || self.hold.leaving.is_some() || self.menu_open(cx) {
-            return;
-        }
-        self.hold.leaving = Some(cx.spawn(async move |rail, cx| {
-            cx.background_executor().timer(GRACE).await;
-            let _ = rail.update(cx, |rail, cx| {
-                rail.hold.leaving = None;
-                // Un autre menu ouvert entre-temps : elle tient toujours.
-                if rail.hold.parting && !rail.menu_open(cx) {
-                    rail.hold.parting = false;
-                    rail.hold(false, cx);
-                    cx.notify();
-                }
-            });
-        }));
-    }
-
-    /// Le survol commence : la photographie ; il finit : la rangée suit ses données.
-    fn hold(&mut self, held: bool, cx: &mut Context<Self>) {
-        if held {
-            let shown = self.cards.iter().map(|card| card.read(cx).model().clone()).collect();
-            self.hold.frozen = Some(shown);
-        } else if self.hold.frozen.take().is_some() {
-            self.hold.last_seen.clear();
-            self.show_held(cx);
-        }
     }
 
     fn show_held(&mut self, cx: &mut Context<Self>) {
@@ -160,5 +95,26 @@ impl Rail {
         }
         self.cards = kept;
         cx.notify();
+    }
+}
+
+impl Holds for Rail {
+    fn parting(&mut self) -> &mut Parting {
+        &mut self.hold.parting
+    }
+
+    fn held_cards(&self) -> &[Entity<TitleCard>] {
+        &self.cards
+    }
+
+    /// Le survol commence : la photographie ; il finit : la rangée suit ses données.
+    fn hold(&mut self, held: bool, cx: &mut Context<Self>) {
+        if held {
+            let shown = self.cards.iter().map(|card| card.read(cx).model().clone()).collect();
+            self.hold.frozen = Some(shown);
+        } else if self.hold.frozen.take().is_some() {
+            self.hold.last_seen.clear();
+            self.show_held(cx);
+        }
     }
 }
