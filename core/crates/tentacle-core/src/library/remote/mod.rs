@@ -41,6 +41,8 @@ pub mod latest;
 mod latest_tests;
 pub mod libraries;
 pub mod libraries_memo;
+#[cfg(test)]
+mod logo_tests;
 pub mod platform_filter;
 #[cfg(test)]
 mod recorded_tests;

@@ -12,7 +12,7 @@ use gpui::{App, Context};
 use tentacle_client::MediaItem;
 
 use super::card::{CardShape, TitleCard};
-use crate::arrival;
+use crate::{arrival, images};
 
 impl TitleCard {
     /// Son clic ouvre-t-il la fiche (une affiche), ou lance-t-il la lecture (une vignette) ?
@@ -20,8 +20,17 @@ impl TitleCard {
         self.shape != CardShape::Landscape || self.detail_click
     }
 
+    /// Le LOGO du titre, à l'adresse qu'auront sa fiche et son lecteur : demandé avec la fiche, pas après elle — en
+    /// connexion directe à un Jellyfin lointain, il arrivait trop tard et le nom restait écrit (24/12).
+    fn fetch_logo(&self, cx: &App) {
+        if let Some(logo) = &self.model.logo_url {
+            images::fetch_ahead(logo.clone(), cx);
+        }
+    }
+
     /// À l'appui : le clic ouvrira la fiche, elle part tout de suite.
     pub(super) fn prefetch_on_press(&self, cx: &mut Context<Self>) {
+        self.fetch_logo(cx);
         if self.opens_details() {
             arrival::prefetch_detail(cx, &self.model.item.id);
         }
@@ -29,7 +38,7 @@ impl TitleCard {
 
     /// Au survol : la fiche se prépare si le survol tient ; à sa fin, rien ne part.
     pub(super) fn prefetch_on_hold(&mut self, hovered: bool, cx: &mut Context<Self>) {
-        if !hovered || !self.opens_details() {
+        if !hovered {
             self.prefetch = None;
             return;
         }
@@ -37,7 +46,10 @@ impl TitleCard {
             cx.background_executor().timer(arrival::DETAIL_PREFETCH_HOLD).await;
             let _ = card.update(cx, |card, cx| {
                 if card.hovered {
-                    arrival::prefetch_detail(cx, &card.model.item.id);
+                    card.fetch_logo(cx);
+                    if card.opens_details() {
+                        arrival::prefetch_detail(cx, &card.model.item.id);
+                    }
                 }
             });
         }));

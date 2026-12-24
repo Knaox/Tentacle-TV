@@ -12,7 +12,7 @@ use tentacle_client::{
 pub const ROW_IMAGES: CardImageSizes = CardImageSizes {
     poster_height: 450,
     banner_height: 400,
-    logo_height: 120,
+    logo_height: tentacle_gpui_kit::title_logo::FILE_HEIGHT,
     quality: Some(90),
 };
 
@@ -55,7 +55,7 @@ pub async fn home_row_cards(
 pub const PAGE_IMAGES: CardImageSizes = CardImageSizes {
     poster_height: 450,
     banner_height: 1080,
-    logo_height: 120,
+    logo_height: tentacle_gpui_kit::title_logo::FILE_HEIGHT,
     quality: Some(85),
 };
 

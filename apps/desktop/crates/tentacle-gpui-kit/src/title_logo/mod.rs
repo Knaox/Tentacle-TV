@@ -10,7 +10,8 @@
 //! - Sa taille se règle à la SURFACE (`place`) ; son bord gauche et son pied tombent où tombent ceux du titre.
 //! - Il reste lisible (`read`, `bake`) : une encre qui se perdrait est refaite ou éclairée, jamais une plaque.
 //! - La décision se prend UNE fois par visite : la place est tenue, le logo arrive avec la page ; s'il manque, ou
-//!   tarde plus de `PATIENCE`, le titre s'écrit et y reste. Rien ne se change sous les yeux.
+//!   tarde plus de `PATIENCE`, le titre s'écrit. Rien ne se change sous les yeux : un logo en retard se pose dès que le
+//!   titre a défilé hors de l'écran, sinon à la visite d'après.
 //!
 //! ⚠️ Les couleurs sont celles du lieu : dans `theme::Scope::Dark`, le logo se compose pour du sombre.
 mod bake;
@@ -22,9 +23,9 @@ mod visit;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, App, Bounds, Corners, Div, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Rgba,
-    Role, SharedString, StatefulInteractiveElement, Styled, Window, canvas, div, point, prelude::FluentBuilder, px,
-    size,
+    AnyElement, App, Bounds, Corners, Div, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    Rgba, Role, SharedString, StatefulInteractiveElement, Styled, Window, canvas, div, point, prelude::FluentBuilder,
+    px, size,
 };
 
 use crate::theme::{self, TitleSize};
@@ -32,6 +33,10 @@ use crate::{bench, device};
 use place::{Room, fit};
 use store::{Logo, Status, Wanted};
 use visit::{Choice, Visit};
+
+/// La hauteur à laquelle un logo se demande, partout : celle du moteur (`LOGO_HEIGHT`). Plus petit, il n'est pas net
+/// à la taille d'un titre géant et le nom s'écrit ; à une autre taille, c'est un autre fichier à attendre.
+pub const FILE_HEIGHT: u32 = 320;
 
 /// Celui qui arrive après la page paraît en un souffle.
 const LATE: Duration = Duration::from_millis(160);
@@ -175,9 +180,26 @@ impl RenderOnce for FilmTitle {
             }
             // Sa place, tenue par le titre qui y serait.
             (Choice::Waiting, _) => holder.child(div().invisible().child(self.written)),
+            // Le logo est venu trop tard : il guette le moment où personne ne voit le titre.
+            (Choice::Written, Status::Ready(_)) => holder.child(self.written).child(unseen(visit)),
             _ => holder.child(self.written),
         }
     }
+}
+
+/// Dit à la visite que son titre ne se voit pas : il a défilé hors de l'écran.
+fn unseen(visit: Entity<Visit>) -> impl IntoElement {
+    canvas(
+        move |bounds, window, cx| {
+            let shown = bounds.intersect(&window.content_mask().bounds).size;
+            if shown.height <= px(0.0) {
+                visit.update(cx, |visit, cx| visit.settle_unseen(cx));
+            }
+        },
+        |_, (), _, _| (),
+    )
+    .absolute()
+    .inset_0()
 }
 
 /// L'avancée de son entrée quand il arrive après la page.

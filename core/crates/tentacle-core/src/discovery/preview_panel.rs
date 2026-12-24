@@ -13,7 +13,7 @@ use super::trailer_catalog::item_id_of;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::models::MediaItem;
-use crate::library::cards::image_url::{ImageBox, image_url_boxed};
+use crate::library::cards::image_url::title_logo_url;
 use crate::library::cards::markers::format_community_rating;
 use crate::library::cards::quality::{QualityBadge, quality_badges_of};
 use crate::library::detail::images::resolve_logo_image;
@@ -185,8 +185,8 @@ pub fn preview_lines(item: &MediaItem) -> (Option<PreviewLine>, Option<PreviewLi
     (first, last)
 }
 
-/// Le bandeau d'un titre de la bibliothèque : sa fiche lue chez Jellyfin, son logo (500 de
-/// large, comme la bannière) et ses lignes. L'identifiant part dans une adresse : il se lit avant.
+/// Le bandeau d'un titre de la bibliothèque : sa fiche lue chez Jellyfin, son logo (celui de
+/// la fiche) et ses lignes. L'identifiant part dans une adresse : il se lit avant.
 pub async fn preview_panel(context: &CoreContext, item_id: &str) -> Result<PreviewPanel, Refusal> {
     context.session.current().ok_or(Refusal("no_session"))?;
     let id = serde_json::Value::from(item_id);
@@ -195,16 +195,7 @@ pub async fn preview_panel(context: &CoreContext, item_id: &str) -> Result<Previ
     let item = detail::item(&remote, &item_id)
         .await
         .map_err(|error| Refusal(error.code()))?;
-    let logo_url = resolve_logo_image(&item).map(|logo| {
-        image_url_boxed(
-            &remote.jellyfin,
-            &logo.id,
-            "Logo",
-            ImageBox::width(500),
-            Some(90),
-            Some(&logo.tag),
-        )
-    });
+    let logo_url = resolve_logo_image(&item).map(|logo| title_logo_url(&remote.jellyfin, &logo));
     let (first, last) = preview_lines(&item);
     Ok(PreviewPanel { logo_url, first, last })
 }

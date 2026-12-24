@@ -13,7 +13,7 @@ use tentacle_client::{
     LibraryIntent, held_row_view,
 };
 use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
-use tentacle_gpui_kit::session;
+use tentacle_gpui_kit::{images, session};
 
 use crate::ask;
 use crate::home::{mirror, row};
@@ -27,6 +27,8 @@ pub struct Resume {
     /// Le grand décor de chaque titre visé (`target`), et ceux déjà demandés.
     wide: HashMap<String, String>,
     asked: Vec<String>,
+    /// Les logos demandés d'avance : la scène passe d'une reprise à l'autre, chacun est déjà là.
+    logos: Vec<String>,
     /// La photographie de la bande, le temps du survol.
     frozen: Option<Vec<CardModel>>,
     _subscriptions: [Subscription; 2],
@@ -65,6 +67,7 @@ impl Resume {
             ),
             asked: wide.keys().cloned().collect(),
             wide,
+            logos: Vec::new(),
             frozen: None,
             _subscriptions: [
                 engine::on_event(cx, |resume: &mut Self, event, cx| {
@@ -123,6 +126,12 @@ impl Resume {
     /// Demande le grand décor des reprises que `covered` ne couvre pas, une seule fois par titre.
     pub fn want_wide(&mut self, covered: impl Fn(&str) -> bool, cx: &mut Context<Self>) {
         let cards = self.cards.get().map_or(&[][..], Vec::as_slice);
+        for logo in cards.iter().filter_map(|card| card.logo_url.as_ref()) {
+            if !self.logos.contains(logo) {
+                self.logos.push(logo.clone());
+                images::fetch_ahead(logo.clone(), cx);
+            }
+        }
         let mut ids: Vec<String> = Vec::new();
         for card in cards.iter().filter(|card| !covered(&card.item.id)) {
             let id = target(card).to_owned();

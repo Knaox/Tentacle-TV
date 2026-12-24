@@ -8,7 +8,7 @@ use ts_rs::TS;
 use super::account::list_target_id;
 use crate::jellyfin::JellyfinClient;
 use crate::jellyfin::models::MediaItem;
-use crate::library::cards::image_url::{CardImageSizes, card_image_url, halo_image_url, logo_image_url};
+use crate::library::cards::image_url::{CardImageSizes, LOGO_QUALITY, card_image_url, halo_image_url, logo_image_url};
 use crate::library::cards::markers::{
     CardMarkerInput, CardMarkerLabelPart, CardMarkers, card_marker_label_parts, is_empty_card_markers,
     resolve_card_markers,
@@ -163,7 +163,7 @@ pub fn card_model(facts: CardFacts<'_>, options: &CardOptions, jellyfin: &Jellyf
         poster_url: url(poster.as_ref(), |sizes| sizes.poster_height),
         logo_url: sizes
             .zip(logo.as_ref())
-            .map(|(sizes, logo)| logo_image_url(jellyfin, logo, sizes.logo_height, sizes.quality)),
+            .map(|(sizes, logo)| logo_image_url(jellyfin, logo, sizes.logo_height, Some(LOGO_QUALITY))),
         banner_halo_url: sizes
             .zip(banner.as_ref())
             .map(|(_, image)| halo_image_url(jellyfin, &image.id, image.r#type, image.tag.as_deref())),
