@@ -2,18 +2,26 @@
 //! colonne. Un titre choisi : son image attend d'être décodée, puis fond par-dessus la précédente,
 //! restée pleine (700 ms) ; elle se resserre lentement (1,06 → 1 en 8 s). L'horloge ne bat que pendant
 //! une attente, un fondu ou ce mouvement ; au repos, rien.
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{App, Context, Div, Pixels, SharedString, Size, Task, Window, div, prelude::*};
+use gpui::{Bounds, Context, Div, Pixels, SharedString, Size, Task, Window, canvas, div, prelude::*};
 use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
 use tentacle_gpui_kit::motion::billboard::timing::{ENTRY_FADE, ROTATE, TICK, fade};
+use tentacle_gpui_kit::motion::depth;
+use tentacle_gpui_kit::motion::mover::{self, Go, mover};
+use tentacle_gpui_kit::motion::spring::{VOYAGE, slowed};
 use tentacle_gpui_kit::{device, theme};
 
 use super::glow::{Lights, SIDE};
+use super::grow::out_of;
 use super::veils::veils;
 
 /// Le fondu d'un décor à l'autre : le temps du passage des couleurs.
 const CROSSFADE: Duration = Duration::from_millis(700);
+/// Le temps qu'une image sortie de sa vignette met à remplir la scène.
+const GROWS: Duration = Duration::from_millis(620);
 /// L'image arrive un peu plus grande et se pose.
 const ZOOM: f32 = 0.06;
 /// Une image qui ne vient pas n'est plus attendue : la scène garde la sienne.
@@ -28,14 +36,23 @@ struct Shot {
     since: Instant,
     /// La toute première image : un fondu court, jamais une seconde de fond nu.
     entry: bool,
+    /// Elle sort d'une vignette (`show_from`) et grandit par-dessus la précédente : entière d'emblée.
+    grows: Option<u64>,
 }
 
 impl Shot {
     fn length(&self) -> Duration {
-        if self.entry { ENTRY_FADE } else { CROSSFADE }
+        match (self.entry, self.grows) {
+            (true, _) => ENTRY_FADE,
+            (_, Some(_)) => GROWS.mul_f32(slowed()),
+            _ => CROSSFADE,
+        }
     }
 
     fn opacity(&self) -> f32 {
+        if self.grows.is_some() {
+            return 1.0;
+        }
         fade(self.since.elapsed(), self.length())
     }
 
@@ -63,6 +80,9 @@ pub struct Decor {
     shots: Vec<Shot>,
     /// L'image voulue, pas encore décodée.
     wanted: Option<(String, Instant)>,
+    /// La vignette d'où elle sortira ; et la place de la scène, dans la fenêtre.
+    from: Option<Bounds<Pixels>>,
+    here: Rc<Cell<Bounds<Pixels>>>,
     ticker: Option<Task<()>>,
 }
 
@@ -74,6 +94,8 @@ impl Decor {
             lights: Vec::new(),
             shots: Vec::new(),
             wanted: None,
+            from: None,
+            here: Rc::default(),
             ticker: None,
         }
     }
@@ -95,6 +117,14 @@ impl Decor {
         cx.notify();
     }
 
+    /// De même, et elle sort de cette vignette (sa place dans la fenêtre) : elle grandit jusqu'à être la scène.
+    pub fn show_from(&mut self, url: &str, aspect: f32, from: Option<Bounds<Pixels>>, cx: &mut Context<Self>) {
+        if self.wanted.as_ref().is_none_or(|(wanted, _)| wanted != url) {
+            self.from = from;
+        }
+        self.show(url, aspect, cx);
+    }
+
     /// Un titre sans image : le décor du précédent s'efface, il n'est pas le sien.
     pub fn show_nothing(&mut self, cx: &mut Context<Self>) {
         self.wanted = None;
@@ -103,6 +133,7 @@ impl Decor {
                 url: None,
                 since: Instant::now(),
                 entry: false,
+                grows: None,
             });
             self.wake(cx);
             cx.notify();
@@ -148,17 +179,24 @@ impl Decor {
     }
 
     /// L'image attendue est-elle là ? Elle prend la scène ; une image qui a échoué, ou trop longue, la laisse.
-    fn settle(&mut self, window: &Window, cx: &App) {
+    fn settle(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some((url, since)) = &self.wanted {
             match images::decoded(url, self.size, false, window, cx) {
                 Some(true) => {
                     let entry = self.shots.is_empty();
                     let url = url.clone();
                     self.wanted = None;
+                    let grows = self.from.take().filter(|_| !entry).and_then(|from| {
+                        let key = mover::key(("decor", cx.entity_id(), &url));
+                        let pose = out_of(from, self.here.get())?;
+                        mover::leave_from(key, pose, Go::with(VOYAGE), window, cx);
+                        (!cx.reduce_motion()).then_some(key)
+                    });
                     self.shots.push(Shot {
                         url: Some(url),
                         since: Instant::now(),
                         entry,
+                        grows,
                     });
                 }
                 Some(false) => self.wanted = None,
@@ -172,7 +210,7 @@ impl Decor {
         }
     }
 
-    fn layers(&mut self, window: &mut Window, cx: &App) -> Vec<Div> {
+    fn layers(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<Div> {
         self.settle(window, cx);
         let (size, page) = (self.size, theme::palette().surface_0);
         if self.shots.iter().any(|shot| !shot.settled()) {
@@ -194,7 +232,13 @@ impl Decor {
             .map(|shot| {
                 let settled = theme::ease_out()(shot.travel());
                 match &shot.url {
-                    Some(url) => layer(url, 1.0 + ZOOM * (1.0 - settled), shot.opacity()),
+                    Some(url) => {
+                        let image = layer(url, 1.0 + ZOOM * (1.0 - settled), shot.opacity());
+                        match shot.grows {
+                            Some(key) => div().absolute().inset_0().child(mover(key, image)),
+                            None => image,
+                        }
+                    }
                     None => div().absolute().inset_0().bg(page).opacity(shot.opacity()),
                 }
             })
@@ -239,10 +283,20 @@ impl Decor {
 
 impl Render for Decor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (here, layers) = (self.here.clone(), self.layers(window, cx));
+        let probe = canvas(move |bounds, _, _| here.set(bounds), |_, _, _, _| {});
         div()
             .relative()
             .size_full()
-            .children(self.layers(window, cx))
+            .child(probe.absolute().inset_0())
+            // La scène garde ses bords : l'image traîne derrière elle au défilement.
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .overflow_hidden()
+                    .child(depth::far(div().absolute().inset_0().children(layers), cx)),
+            )
             .child(veils(self.words).absolute().inset_0().size_full())
     }
 }

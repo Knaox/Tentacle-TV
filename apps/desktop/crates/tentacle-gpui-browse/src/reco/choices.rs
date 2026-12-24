@@ -1,13 +1,20 @@
 //! « OU BIEN » : les autres titres de la une, en vignettes au pied de la scène, à droite des gestes. Un clic
 //! met le titre à la une. Montrées dès deux titres ; celle du titre montré porte l'anneau.
-use gpui::{Context, Div, SharedString, div, prelude::*, px, size};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui::{Bounds, Context, Div, Pixels, SharedString, canvas, div, prelude::*, px, size};
 use tentacle_client::RecoSpotlightItem;
 use tentacle_gpui_kit::components::tip;
-use tentacle_gpui_kit::images::{ImageBox, Placeholder};
+use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, WEIGHT_650};
 use tentacle_gpui_kit::{bench, t};
 
 use super::RecoPage;
+
+/// La place de chaque vignette dans la fenêtre : celle d'où sort le décor choisi.
+type Places = Rc<RefCell<HashMap<String, Bounds<Pixels>>>>;
 
 const GAP: f32 = 10.0;
 /// Une vignette : jamais plus large, jamais plus étroite (alors il y en a moins).
@@ -39,6 +46,7 @@ pub(super) fn strip(
     choices: &[RecoSpotlightItem],
     selected: &str,
     content: f32,
+    places: &Places,
     cx: &mut Context<RecoPage>,
 ) -> Option<Div> {
     let (count, width) = fit(content, choices.len());
@@ -53,7 +61,13 @@ pub(super) fn strip(
         .map(|item| {
             let chosen = item.key == selected;
             let name = SharedString::from(format!("reco.spotlight.pick.{}", item.key));
-            let key = item.key.clone();
+            let (key, places, at) = (item.key.clone(), places.clone(), item.key.clone());
+            let place = canvas(
+                move |bounds, _, _| {
+                    places.borrow_mut().insert(at.clone(), bounds);
+                },
+                |_, _, _, _| {},
+            );
             // L'anneau, à trois points de l'image, comme la vignette choisie de l'accueil.
             let ring = |color: gpui::Rgba| {
                 div()
@@ -70,6 +84,7 @@ pub(super) fn strip(
                 .id(name.clone())
                 .relative()
                 .children(bench::probe(name))
+                .child(place.absolute().inset_0())
                 .flex_none()
                 .w(px(width))
                 .h(px(height))
@@ -78,6 +93,15 @@ pub(super) fn strip(
                 .cursor_pointer()
                 .tooltip(tip(item.title.clone()))
                 .when(!chosen, |thumb| thumb.opacity(0.78).hover(|style| style.opacity(1.0)))
+                // Visée, son grand décor vient déjà : il sortira de sa vignette à l'image du clic.
+                .on_hover({
+                    let decor = item.backdrop_url.clone();
+                    move |hovered, _, cx| {
+                        if let Some(url) = decor.clone().filter(|_| *hovered) {
+                            images::fetch_ahead(url, cx);
+                        }
+                    }
+                })
                 .on_click(cx.listener(move |page, _, _, cx| page.pick(key.clone(), cx)))
                 // Sans décor chez Jellyfin, l'affiche posée dessous paraît.
                 .children(poster_of(item).map(|url| {

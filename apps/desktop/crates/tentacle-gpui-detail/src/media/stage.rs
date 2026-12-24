@@ -4,6 +4,7 @@
 use gpui::{AnyElement, Context, Corners, Div, IntoElement, Window, div, prelude::*, px};
 use tentacle_client::{FicheView, ProblemActionKey, ProblemAvailability, Refused, page_problem_of_refusal};
 use tentacle_gpui_kit::components::page_problem;
+use tentacle_gpui_kit::motion::{aside, depth};
 use tentacle_gpui_kit::paint::scene_veil::{self, TextHeight};
 use tentacle_gpui_kit::theme::{self, Scope, scoped};
 use tentacle_gpui_kit::{arrival, bench, route};
@@ -157,12 +158,13 @@ fn stage(
         .flex_col()
         .items_start()
         .children(title::kicker(view, page.rows.collection.count(), &mut lines))
-        .child(super::known::joining(&page.known, {
+        .child({
             // Le logo déjà montré avec le titre de la carte : la même image, à une autre taille.
             let shown = page.card_logo().filter(|_| page.known.shown());
             let logo = shown.or(title::own_logo(view));
-            lines.title(title::title(&view.name, logo, room, window))
-        }))
+            let written = lines.title(title::title(&view.name, logo, room, window));
+            depth::ahead(super::known::joining(&page.known, written), cx)
+        })
         .child(
             // Ce qui se LIT, sous le titre : le voile du bas monte jusque-là.
             div()
@@ -209,9 +211,14 @@ fn stage(
         .pb(px(34.0))
         .pl(px(PAD_LEFT))
         .pr(px(PAD_RIGHT))
-        .children(ground)
-        .children(image)
-        .children(veils)
+        // La colonne s'ouvre : la page glisse, l'image qui passe dessous reste où elle est.
+        .children(ground.map(|ground| aside::behind(ground, cx)))
+        .children(image.map(|image| {
+            // Au défilement, l'image traîne derrière sa scène, sans en sortir.
+            let scene = div().absolute().inset_0().overflow_y_hidden();
+            aside::behind(scene.child(depth::far(image, cx)), cx)
+        }))
+        .children(veils.map(|veils| aside::behind(veils, cx)))
         .child(column)
 }
 

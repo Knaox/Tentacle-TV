@@ -5,6 +5,7 @@ use gpui::{
     Bounds, Context, IntoElement, MouseMoveEvent, Pixels, Render, Size, Window, canvas, div, prelude::*, px, size,
 };
 use tentacle_gpui_kit::cards::Tween;
+use tentacle_gpui_kit::motion::aside;
 use tentacle_gpui_kit::motion::billboard::timing::fade;
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, film, scoped};
 use tentacle_gpui_kit::{bench, device, page, rail};
@@ -145,7 +146,7 @@ impl Render for Scene {
                 .inset_0()
                 // Sous une image absente. En sombre, c'est déjà la couleur de la page.
                 .bg(theme::palette().surface_0)
-                .child(div().absolute().inset_0().child(self.decor.clone()))
+                .child(aside::behind(div().absolute().inset_0().child(self.decor.clone()), cx))
                 .child(column)
         });
         div()

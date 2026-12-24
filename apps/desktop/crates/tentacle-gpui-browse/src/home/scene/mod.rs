@@ -10,6 +10,7 @@ mod buttons;
 pub(crate) mod decor;
 mod gestures;
 pub(crate) mod glow;
+mod grow;
 mod layout;
 mod resume;
 mod skeleton;

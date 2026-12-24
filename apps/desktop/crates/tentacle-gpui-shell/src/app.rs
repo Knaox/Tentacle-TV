@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use gpui::{AnyView, App, Context, Entity, Pixels, Subscription, Window, div, prelude::*, px, relative};
 use tentacle_gpui_kit::glass::Appearing;
+use tentacle_gpui_kit::motion::depth;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::frost;
 use tentacle_gpui_kit::route::{self, Chrome, Route};
@@ -57,6 +58,8 @@ pub struct ShellRoot {
     pub(crate) page_born_in_draw: bool,
     /// Où sont posés les feux de macOS.
     lights: gpui::Point<Pixels>,
+    /// La page telle qu'elle était posée à l'image d'avant : sa visite, la fenêtre, son bord gauche (`stage`).
+    pub(crate) placed: Option<(u64, Pixels, Pixels)>,
     /// Le focus de la racine, pris quand rien d'autre ne l'a : sans lui, une touche (« / ») n'atteint
     /// que la racine de la fenêtre, jamais celle de la coquille.
     focus: gpui::FocusHandle,
@@ -108,6 +111,7 @@ impl ShellRoot {
             scrolls: HashMap::new(),
             page_born_in_draw: false,
             lights: lights_at(route::chrome(cx)),
+            placed: None,
             focus: cx.focus_handle(),
             // Une navigation réveille la racine ; la page change au rendu (il lui faut la fenêtre).
             _route: route::observe(cx, |_, cx| cx.notify()),
@@ -185,6 +189,7 @@ impl Render for ShellRoot {
         ambient::advance(window, cx);
         page::settle_scroll(window, cx);
         arrival::scrolled(page::scroll_top(cx));
+        depth::advance(page::scroll_top(cx), window, cx);
         let column_moves = frost::advance(window, cx);
         let exit_opacity = self.advance_exit(window, cx);
         // La place de la page AVANT que rien ne la lise ; les feux suivent la colonne.
@@ -233,6 +238,8 @@ impl Render for ShellRoot {
                 .children((place.top > px(0.0)).then(band))
                 .child(stage)
         };
+        // Les couleurs changent : la neuve se répand depuis l'endroit touché.
+        let root = root.children((self.chrome != Chrome::Stage).then(ambient::glow).flatten());
         // « La page arrive » : la barre fine, si l'arrivée se fait attendre (serveur lent).
         let root = root.children(crate::route_progress::bar(self.waiting_since(), window));
         // Les calques de racine (lecteur hors des routes, recouvrements), puis l'ouverture (sa nuit est SOUS

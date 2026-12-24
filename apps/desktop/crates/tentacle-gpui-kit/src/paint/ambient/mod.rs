@@ -6,8 +6,11 @@
 //! suit la palette image par image ; les lumières, elles, se FONDENT de l'ancien jeu au nouveau : rien
 //! ne clignote et rien ne se recalcule en route. Au repos : un rectangle texturé, aucune image de plus.
 //!
+//! Un changement de couleurs se répand depuis l'endroit touché : `wave.rs`.
+//!
 //! La COQUILLE les peint, sous le bandeau et la colonne compris ; une page ne peint pas de fond.
 mod field;
+mod wave;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -22,6 +25,7 @@ use crate::theme::oklch::over;
 use crate::theme::{self, live};
 
 pub use field::{Light, Lights, color_at};
+pub use wave::{glow, touched};
 
 /// Ce que la page affichée a derrière elle.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -238,7 +242,15 @@ pub fn layer(backdrop: Backdrop, cx: &App) -> Option<AnyElement> {
             .size_full(),
         )
     });
-    Some(div().absolute().inset_0().children(layers).into_any_element())
+    let layers = div().absolute().inset_0().children(layers);
+    Some(
+        div()
+            .absolute()
+            .inset_0()
+            .children(wave::ground())
+            .child(layers)
+            .into_any_element(),
+    )
 }
 
 #[cfg(test)]
