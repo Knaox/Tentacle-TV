@@ -288,15 +288,14 @@ mod tests {
             });
             let mut visual = VisualTestContext::from_window(window.into(), cx);
             // Trois images : la première, celle qui la mesure, celle qui la rejoue.
-            let images = [false, true, false].map(|again| {
+            [false, true, false].map(|again| {
                 if again {
                     row.update(&mut visual, |_, cx| cx.notify());
                 }
                 visual.update(|window, _| window.refresh());
                 visual.run_until_parked();
                 seen(&mut visual)
-            });
-            images
+            })
         });
         assert_eq!(shown[0], shown[1]);
     }
