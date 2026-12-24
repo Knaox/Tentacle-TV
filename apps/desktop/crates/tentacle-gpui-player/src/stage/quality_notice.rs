@@ -1,27 +1,23 @@
 //! « QUALITÉ RÉDUITE » (`QualityDropNotice.tsx`) : quand la lecture sert moins que la source (réseau
-//! trop lent, limite du serveur, conversion), une carte d'avis le dit — sous la barre du haut, au
-//! centre, 6 s, suspendues au survol ; une fois par baisse (le moteur décide :
-//! `quality_drop_notice_due`, les clés déjà dites lui sont rendues). « Ne plus afficher » (un rappel
-//! du COMPTE) attend les préférences du compte : jamais proposé ici, jamais masqué pour de bon.
+//! trop lent, limite du serveur, conversion), un avis le dit (`kit::notice`), 6 s, suspendues au survol ;
+//! une fois par baisse (le moteur décide : `quality_drop_notice_due`, les clés déjà dites lui sont
+//! rendues). « Ne plus afficher » (un rappel du COMPTE) attend les préférences du compte : jamais proposé
+//! ici, jamais masqué pour de bon.
 
 use std::time::{Duration, Instant};
 
-use gpui::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, px};
+use gpui::Context;
 use tentacle_client::{QualityDrop, QualityDropNoticeView};
-use tentacle_gpui_kit::components::{NoticeCard, NoticeCountdown, NoticeSeverity, NoticeSurface};
+use tentacle_gpui_kit::notice::{Clock, Notice, Weight};
 use tentacle_gpui_kit::{Icon, i18n, t};
 
-use super::PlayerStage;
-use crate::chrome::tokens::{ROUND, head_top};
+use super::{PlayerStage, notices};
 use crate::session::auto_quality::drop_notice;
 
 /// L'avis à l'écran.
 struct Shown {
     view: QualityDropNoticeView,
-    since: Instant,
-    /// Le temps suspendu (survol) déjà écoulé, et le début du survol en cours.
-    paused: Duration,
-    hover_since: Option<Instant>,
+    clock: Clock,
 }
 
 #[derive(Default)]
@@ -33,11 +29,13 @@ pub(super) struct QualityNotice {
     shown: Option<Shown>,
 }
 
-impl Shown {
-    fn remaining(&self, now: Instant) -> Duration {
-        let held = self.paused + self.hover_since.map_or(Duration::ZERO, |at| now - at);
-        let total = Duration::from_secs_f64(self.view.duration_ms / 1000.0);
-        total.saturating_sub((now - self.since).saturating_sub(held))
+impl QualityNotice {
+    pub(super) fn clock(&mut self) -> Option<&mut Clock> {
+        self.shown.as_mut().map(|shown| &mut shown.clock)
+    }
+
+    pub(super) fn finish(&mut self) {
+        self.shown = None;
     }
 }
 
@@ -64,13 +62,12 @@ impl PlayerStage {
             };
             let _ = stage.update(cx, |stage, cx| {
                 stage.quality.said.push(view.key.clone());
+                let length = Duration::from_secs_f64(view.duration_ms / 1000.0);
                 stage.quality.shown = Some(Shown {
                     view,
-                    since: Instant::now(),
-                    paused: Duration::ZERO,
-                    hover_since: None,
+                    clock: Clock::new(length, Instant::now()),
                 });
-                cx.notify();
+                stage.tick_notices(cx);
             });
         })
         .detach();
@@ -82,72 +79,16 @@ impl PlayerStage {
         self.quality.shown = None;
     }
 
-    pub(super) fn quality_notice_layer(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let now = Instant::now();
-        let remaining = self.quality.shown.as_ref()?.remaining(now);
-        if remaining.is_zero() {
-            self.quality.shown = None;
-            return None;
-        }
+    pub(super) fn quality_notice(&self, cx: &Context<Self>) -> Option<Notice> {
         let shown = self.quality.shown.as_ref()?;
-        // La barre se vide : une image par image tant que l'avis est là (6 s).
-        window.request_animation_frame();
-        let total = shown.view.duration_ms / 1000.0;
-        let values: Vec<(&str, String)> = shown
-            .view
-            .text
-            .values
-            .iter()
+        let text = &shown.view.text;
+        let values: Vec<(&str, String)> = (text.values.iter())
             .map(|(key, value)| (key, value.to_owned()))
             .collect();
-        let line = i18n::tr_with(&shown.view.text.key, &values);
-        let countdown = NoticeCountdown {
-            seconds_left: remaining.as_secs_f64().ceil() as u32,
-            running: shown.hover_since.is_none(),
-            remaining: (remaining.as_secs_f64() / total).clamp(0.0, 1.0) as f32,
-        };
-        let stage = cx.entity().downgrade();
-        let hover = stage.clone();
-        let card = NoticeCard::new("player-quality-drop", NoticeSeverity::Info, Icon::Gauge)
-            .surface(NoticeSurface::Player)
+        let notice = Notice::new("player-quality-drop", Weight::Info, Icon::Gauge)
             .title(t!("player:qualityDropTitle"))
-            .line(line)
-            .countdown(Some(countdown))
-            .on_hover(move |hovered, _, cx| {
-                let _ = hover.update(cx, |stage, cx| {
-                    if let Some(shown) = stage.quality.shown.as_mut() {
-                        let now = Instant::now();
-                        match (hovered, shown.hover_since) {
-                            (true, None) => shown.hover_since = Some(now),
-                            (false, Some(at)) => {
-                                shown.paused += now - at;
-                                shown.hover_since = None;
-                            }
-                            _ => {}
-                        }
-                    }
-                    cx.notify();
-                });
-            })
-            .on_close(move |_, _, cx| {
-                let _ = stage.update(cx, |stage, cx| {
-                    stage.quality.shown = None;
-                    cx.notify();
-                });
-            });
-        Some(
-            div()
-                .absolute()
-                .top(head_top(window) + ROUND + px(18.0))
-                .left_0()
-                .right_0()
-                .px(px(16.0))
-                .flex()
-                .justify_center()
-                // L'avis arrête le clic et le survol (H-29) : un clic sur son corps ne met plus la
-                // vidéo en pause par la surface dessous. La bande autour, elle, reste traversable.
-                .child(div().occlude().child(card))
-                .into_any_element(),
-        )
+            .line(i18n::tr_with(&text.key, &values))
+            .close(notices::act(cx, |stage, _| stage.quality.finish()));
+        Some(notices::timed(notice, &shown.clock, cx, |stage| stage.quality.clock()))
     }
 }

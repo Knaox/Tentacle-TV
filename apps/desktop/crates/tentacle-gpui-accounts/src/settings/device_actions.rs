@@ -95,7 +95,7 @@ impl SettingsPage {
             .size(ButtonSize::Small)
             .on_click(move |_, _, cx| {
                 if admin {
-                    toast::show(cx, t!("profile:deleteAccountAdminError"));
+                    toast::failed(cx, t!("profile:deleteAccountAdminError"));
                     return;
                 }
                 let words = spec(
@@ -124,9 +124,9 @@ impl SettingsPage {
                                 (false, Err(refused))
                                     if refused.code.contains("forbidden") || refused.code.contains("403") =>
                                 {
-                                    toast::show(cx, t!("profile:deleteAccountAdminError"));
+                                    toast::failed(cx, t!("profile:deleteAccountAdminError"));
                                 }
-                                _ => toast::show(cx, t!("profile:deleteAccountError")),
+                                _ => toast::failed(cx, t!("profile:deleteAccountError")),
                             }
                         });
                     })

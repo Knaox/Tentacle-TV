@@ -138,7 +138,7 @@ impl KeepSheet {
                             toast::show(cx, t!("downloads:seasonQueued", count = accepted));
                             modal::close(cx);
                         } else {
-                            toast::show(cx, i18n::tr("downloads:startFailed"));
+                            toast::failed(cx, i18n::tr("downloads:startFailed"));
                         }
                         cx.notify();
                     })
@@ -172,7 +172,7 @@ impl KeepSheet {
                                 free = kept.free_text
                             ));
                         }
-                        Err(_) => toast::show(cx, i18n::tr("downloads:startFailed")),
+                        Err(_) => toast::failed(cx, i18n::tr("downloads:startFailed")),
                     }
                     cx.notify();
                 })

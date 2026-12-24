@@ -61,8 +61,7 @@ pub fn init(cx: &mut App) {
     cx.set_global(Handle(affinity.clone()));
     let layer = affinity.clone();
     layers::register(cx, layers::MODAL, move |window, cx| modal::layer(&layer, window, cx));
-    let pill = cx.new(|cx| pill::Pill::new(affinity.clone(), cx));
-    layers::register(cx, layers::OVERLAY, move |_, cx| pill::layer(&affinity, &pill, cx));
+    pill::install(affinity, cx);
 }
 
 fn handle(cx: &App) -> Option<Entity<Affinity>> {

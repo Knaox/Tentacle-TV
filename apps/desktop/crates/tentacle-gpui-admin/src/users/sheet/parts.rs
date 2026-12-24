@@ -238,7 +238,7 @@ fn confirm_impersonation(user_id: String, name: String, cx: &mut App) {
                             sheet::close(cx);
                             route::replace("/", cx);
                         }
-                        _ => toast::show(cx, t!("admin:impersonateError")),
+                        _ => toast::failed(cx, t!("admin:impersonateError")),
                     });
                 })
                 .detach();

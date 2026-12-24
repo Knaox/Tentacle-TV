@@ -36,7 +36,7 @@ pub fn request(key: String, offer: &TitleRequestOffer, settled: Settled, cx: &mu
                 settled(state, cx);
             }
             None => {
-                toast::show(cx, i18n::tr("cards:requestFailed"));
+                toast::failed(cx, i18n::tr("cards:requestFailed"));
                 settled(None, cx);
             }
         });

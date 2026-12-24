@@ -46,6 +46,8 @@ pub mod keys;
 pub mod launch_clock;
 pub mod layers;
 pub mod motion;
+/// Tout ce qui surgit : pannes, mises à jour, messages, confirmations. Une famille, un hôte.
+pub mod notice;
 /// Les prises : une vue qu'une zone fabrique et qu'une autre monte (les pages d'extension).
 pub mod outlet;
 /// Ce paquet, tel qu'il a été compilé (son numéro de build).
@@ -89,6 +91,7 @@ pub fn init(cx: &mut gpui::App) {
     page::install(cx);
     images::install(cx);
     route::install(cx);
+    notice::install(cx);
     components::install(cx);
     focus::install(cx);
     cards::opening::install(cx);
