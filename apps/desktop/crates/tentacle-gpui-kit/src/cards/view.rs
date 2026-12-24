@@ -187,13 +187,29 @@ impl TitleCard {
         let layers = [Some(probe.into_any_element()), Some(face.into_any_element()), halo];
         let layers = layers.into_iter().chain([floating, context_menu]).flatten();
         let layers: Vec<AnyElement> = layers.collect();
-        self.listen(div().id(SharedString::from(format!("card-{key}"))), cx)
-            .relative()
-            .children(bench::probe(format!("card.{key}")))
+        let surface = div()
+            .id(SharedString::from(format!("card-{key}")))
+            .when(self.leads_somewhere(), |card| card.cursor_pointer());
+        let surface = self.listen(surface, cx).children(bench::probe(format!("card.{key}")));
+        let base = if self.in_grid() {
+            // Dans une grille, sa place reste une colonne : c'est sa surface qui s'élargit, et la ligne qui s'écarte.
+            // L'hôte qui écrit la légende déplace lui-même le tout (`cards::aside`).
+            let hosted = self.outside.as_ref().is_some_and(|outside| outside.face.bare);
+            let (left, seen) = if hosted { (0.0, 1.0) } else { self.drift(cx) };
+            let surface = surface.absolute().top_0().left_0().bottom_0().w(whole.width);
+            div()
+                .id(SharedString::from(format!("card-seat-{key}")))
+                .left(px(left))
+                .w(rest.width)
+                .opacity(seen)
+                .when(seen <= 0.001, |card| card.invisible())
+                .child(surface)
+        } else {
+            surface.w(whole.width)
+        };
+        base.relative()
             .child(self.laid_probe())
-            .w(whole.width)
             .flex_none()
-            .when(self.leads_somewhere(), |card| card.cursor_pointer())
             // La place de l'image (posée en absolu par-dessus), puis l'écart de la légende — en
             // REMBOURRAGE : une marge du premier enfant fusionnerait avec celle d'un parent bloc.
             .pt(rest.height + px(10.0))

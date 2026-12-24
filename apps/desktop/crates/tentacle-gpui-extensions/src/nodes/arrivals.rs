@@ -60,17 +60,21 @@ impl Pane {
         if let Some((_, item)) = nearest {
             self.feature(item.image.as_ref(), cx);
         }
-        let (card, _) = columns(width);
+        let (card, columns) = columns(width);
         let places = self.ui.rows.clone();
         let cards: Vec<AnyElement> = items
             .iter()
-            .map(|item| {
+            .enumerate()
+            .map(|(index, item)| {
                 let scope = format!("{key}/{}", item.id);
                 // Loin de l'écran, une affiche n'est qu'une cale de sa hauteur.
                 let far = places.far_height(&scope, window);
                 let content = match far {
                     Some(height) => div().w(px(card)).h(px(height)).into_any_element(),
-                    None => self.arrival(key, item, card, window, cx),
+                    None => {
+                        let seat = Seat::of(key, index, columns, GAP);
+                        self.arrival(key, item, (card, seat), window, cx)
+                    }
                 };
                 div()
                     .relative()
@@ -94,7 +98,7 @@ impl Pane {
         &mut self,
         key: &str,
         item: &ViewListItem,
-        width: f32,
+        width: (f32, Seat),
         window: &mut gpui::Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -179,7 +183,7 @@ impl Pane {
         &mut self,
         key: &str,
         item: &ViewListItem,
-        width: f32,
+        (width, seat): (f32, Seat),
         window: &mut gpui::Window,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<Div> {
@@ -193,16 +197,20 @@ impl Pane {
 
         // Un titre : la carte de l'app, son survol, sa bande-annonce ; ici, ce qui se dit dessous.
         let titled = item.subject.as_deref().and_then(title_of).is_some() && item.image.is_some() && !selecting;
+        // Sa ligne se déroule : l'affiche et ce qui se dit dessous s'écartent ensemble.
+        let mut aside = (0.0, 1.0);
         let frame = if titled {
             let spot = Spot {
                 shape: CardShape::Poster,
                 width,
                 row: false,
                 gap: GAP,
+                seat: Some(seat),
                 figure: value,
                 bare: true,
             };
             let card = self.title_card(&scope, &as_case(item, share), spot, window, cx);
+            aside = cards::aside(&card, cx);
             // La carte réserve dix points sous son image, pour une légende qu'elle n'écrit pas ici.
             div().w(px(width)).h(px(height)).child(card)
         } else {
@@ -247,6 +255,9 @@ impl Pane {
         div()
             .id(look::id(&scope, "arrival"))
             .relative()
+            .left(px(aside.0))
+            .opacity(aside.1)
+            .when(aside.1 <= 0.001, |card| card.invisible())
             .w(px(width))
             .flex()
             .flex_col()

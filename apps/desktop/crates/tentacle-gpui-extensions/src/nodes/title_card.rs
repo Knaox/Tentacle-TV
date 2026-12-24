@@ -137,6 +137,8 @@ pub(super) struct Spot {
     /// Dans une rangée : elle s'y ouvre. Sinon l'écart entre deux colonnes de sa grille.
     pub row: bool,
     pub gap: f32,
+    /// Sa place dans une grille qui se déroule.
+    pub seat: Option<cards::Seat>,
     /// Le pourcentage écrit sur l'affiche qui arrive.
     pub figure: Option<f64>,
     /// Le volet écrit lui-même la légende.
@@ -158,6 +160,7 @@ impl Pane {
             width,
             row,
             gap,
+            seat,
             figure,
             bare,
         } = spot;
@@ -241,7 +244,10 @@ impl Pane {
             window,
             cx,
         );
-        card.update(cx, |card, cx| card.set_width(px(width), cx));
+        card.update(cx, |card, cx| {
+            card.set_seat(seat);
+            card.set_width(px(width), cx);
+        });
         card
     }
 }

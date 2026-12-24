@@ -97,6 +97,10 @@ pub struct TitleCard {
     /// L'ouverture dans sa rangée (0 fermée, 1 ouverte), et si elle la demande (`open`).
     pub(super) open: Tween,
     pub(super) wants_open: bool,
+    /// Sa place dans sa grille, et la première colonne de la carte ouverte (`open::line`).
+    pub(super) seat: Option<super::open::line::Seat>,
+    pub(super) first: Option<usize>,
+    pub(super) me: gpui::EntityId,
     /// Une vignette 16:9 dont le clic ouvre la FICHE, comme une affiche (Ma liste).
     pub(super) detail_click: bool,
     /// La carte vit dans une rangée, qui écarte ses voisines pour la mini-carte.
@@ -175,6 +179,9 @@ impl TitleCard {
             page_area: Bounds::default(),
             open: Tween::at(0.0),
             wants_open: false,
+            seat: None,
+            first: None,
+            me: cx.entity_id(),
             detail_click: false,
             in_rail: false,
             sound_hover: false,

@@ -48,6 +48,7 @@ mod view;
 
 pub use caption::{card_title, runtime, spaced};
 pub use card::{CardCaption, CardDismissed, CardShape, TitleCard};
+pub use open::line::{Seat, aside};
 pub use origin::set_detail_origin;
 pub use prefetch::keep_offline;
 pub use sizes::CardSize;

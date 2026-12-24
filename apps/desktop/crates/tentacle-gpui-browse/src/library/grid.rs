@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use gpui::{AnyElement, App, Div, Entity, SharedString, div, prelude::*, px};
-use tentacle_gpui_kit::cards::TitleCard;
+use tentacle_gpui_kit::cards::{Seat, TitleCard};
 use tentacle_gpui_kit::near::{Reach, near};
 
 /// L'écart entre deux affiches (`.grid` : `gap: 22px 14px`), et entre deux rangées.
@@ -86,6 +86,7 @@ pub fn poster_grid(
         let end = (start + columns).min(cards.len());
         let (line, over) = (cards[start.min(end)..end].to_vec(), over.clone());
         let line = near(px(stride - ROW_GAP), move |reach, _, cx| {
+            seat(&line, columns, cx);
             let cells = line.iter().map(|card| cell(card, reach, &over, cx));
             let cells: Vec<AnyElement> = cells.collect();
             Some(div().w_full().flex().gap(px(GAP)).children(cells).into_any_element())
@@ -98,6 +99,22 @@ pub fn poster_grid(
             .child(line)
     });
     div().relative().w_full().h(px(total as f32 * stride)).children(lines)
+}
+
+/// Dit à chaque affiche sa place : la ligne de celle qu'on survole se déroule. La première affiche distingue la
+/// grille.
+pub fn seat(cards: &[Entity<TitleCard>], columns: usize, cx: &mut App) {
+    let Some(first) = cards.first().map(Entity::entity_id) else {
+        return;
+    };
+    for (index, card) in cards.iter().enumerate() {
+        card.update(cx, |card, _| card.set_seat(Some(Seat::of(first, index, columns, GAP))));
+    }
+}
+
+/// Combien d'affiches de `card` tiennent dans une ligne de `width`.
+pub fn across(width: f32, card: f32) -> usize {
+    (((width + GAP) / (card + GAP) + 0.01).floor() as usize).max(1)
 }
 
 /// Une affiche dans sa case. Loin de l'écran, elle ne tient que sa place et son image.
