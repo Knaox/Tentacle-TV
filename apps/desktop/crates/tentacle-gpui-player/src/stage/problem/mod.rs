@@ -83,6 +83,7 @@ impl PlayerStage {
         let opening_failed = opening.is_some();
         let player_failed = failed.is_some();
         let mut reports = Vec::new();
+        let mut fresh = None;
         if opening_failed && !self.problem.opening_failed {
             reports.extend(opening);
         }
@@ -92,10 +93,14 @@ impl PlayerStage {
                 self.leave_pip_for_problem(cx);
                 cx.notify();
             }
-            reports.extend(report::player_failure(error));
+            fresh = Some(error);
         }
         self.problem.opening_failed = opening_failed;
         self.problem.player_failed = player_failed;
+        // Une simple coupure se rouvre d'elle-même ; tout le reste est un échec.
+        if let Some(error) = fresh.filter(|error| !self.reopen_if_cut(*error, cx)) {
+            reports.extend(report::player_failure(error));
+        }
         for failure in reports {
             self.problem.pending = Some(failure);
             self.report_to_gate(cx);
