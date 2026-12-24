@@ -145,7 +145,7 @@ impl TicketsBoard {
             let ok = client.ask(intent).await.is_ok();
             cx.update(|cx| {
                 if !ok {
-                    tentacle_gpui_kit::components::toast::show(cx, t!("tickets:statusUpdateFailed"));
+                    tentacle_gpui_kit::components::toast::failed(cx, t!("tickets:statusUpdateFailed"));
                 }
                 // `onSettled` : le tableau et la fiche ouverte relisent.
                 live::changed(cx);

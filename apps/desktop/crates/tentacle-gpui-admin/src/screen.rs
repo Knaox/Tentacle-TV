@@ -7,6 +7,7 @@ use gpui::{
     prelude::*, px,
 };
 use tentacle_client::{AdminAnswer, AdminIntent, AdminSection, Client, Refused};
+use tentacle_gpui_kit::carry::carry_whole;
 use tentacle_gpui_kit::engine::{QueryKey, Resource};
 use tentacle_gpui_kit::{bench, comeback, page, session};
 
@@ -90,7 +91,7 @@ impl Render for AdminScreen {
         let list: &[AdminSection] = self.sections.get().map_or(&[], Vec::as_slice);
         let stacked = stacked(window);
         let rail = shell::rail(list, self.active, stacked);
-        let content = div().w(room(window)).max_w_full().child(self.page.clone());
+        let content = div().w(room(window)).max_w_full().child(carry_whole(self.page.clone()));
         let scroll = div()
             .id("admin-page")
             .size_full()

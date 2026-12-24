@@ -37,6 +37,12 @@ impl Prepared {
         }
         // TENTACLE (retouche n° 3) : la réserve d'images de cette couche se rendra au repos.
         super::super::drawable_rest::presented(&layer);
+        // TENTACLE (retouche n° 5) : banc — son coût sur la carte graphique, son arrivée à l'écran.
+        super::super::gpu_probe::watch(
+            objc2::rc::Retained::as_ptr(&layer) as usize,
+            &command_buffer,
+            ProtocolObject::from_ref(&*drawable),
+        );
         let what = what.filter(|_| trace::on());
         if let Some((n, name)) = &what {
             trace::watch(*n, name, ProtocolObject::from_ref(&*drawable));

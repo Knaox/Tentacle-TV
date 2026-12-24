@@ -81,7 +81,7 @@ impl NewTicket {
                         let _ = board.update(cx, |board, cx| board.reload(cx));
                         let _ = window_handle.update(cx, |_, window, cx| super::detail::open(id, false, window, cx));
                     }
-                    None => toast::show(cx, i18n::tr("watchTogether:errorGeneric")),
+                    None => toast::failed(cx, i18n::tr("watchTogether:errorGeneric")),
                 }
                 cx.notify();
             });

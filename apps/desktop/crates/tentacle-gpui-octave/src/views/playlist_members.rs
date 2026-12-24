@@ -156,7 +156,7 @@ pub fn confirm_leave(playlist: Playlist, owner: Option<String>, cx: &mut App) {
                         route::navigate(paths::PLAYLISTS, cx);
                     } else {
                         let _ = dialog.update(cx, |dialog, cx| dialog.set_pending(false, cx));
-                        components::toast::show(cx, t!("musicPlaylistMembers:failed"));
+                        components::toast::failed(cx, t!("musicPlaylistMembers:failed"));
                     }
                 });
             })

@@ -3,6 +3,8 @@
 //! Décennie » à l'étage du bas de la barre (là où la bibliothèque pose le statut, que les tuiles
 //! portent déjà ici), puis la grille découpée en SECTIONS repliables. Les groupes viennent du
 //! moteur (`userListPage` → `groups`) ; ici on ne fait que les poser.
+use std::collections::HashMap;
+
 use gpui::{AnyElement, Context, Div, Entity, SharedString, div, prelude::*, px};
 use tentacle_client::{FavoritesGroupLabel, FavoritesGroupMode, UserListGroup};
 use tentacle_gpui_kit::cards::TitleCard;
@@ -141,12 +143,15 @@ impl ListPage {
         cx: &mut Context<Self>,
     ) -> Div {
         let mut sections: Vec<AnyElement> = Vec::new();
-        for group in groups {
-            let cards: Vec<Entity<TitleCard>> = group
-                .cards
-                .iter()
-                .filter_map(|model| shown.iter().find(|card| card.read(cx).key() == model.key).cloned())
-                .collect();
+        let known: HashMap<&str, &Entity<TitleCard>> = shown.iter().map(|card| (card.read(cx).key(), card)).collect();
+        let sorted: Vec<Vec<Entity<TitleCard>>> = groups
+            .iter()
+            .map(|group| {
+                let found = group.cards.iter().filter_map(|model| known.get(model.key.as_str()));
+                found.map(|card| (*card).clone()).collect()
+            })
+            .collect();
+        for (group, cards) in groups.iter().zip(sorted) {
             if cards.is_empty() {
                 continue;
             }

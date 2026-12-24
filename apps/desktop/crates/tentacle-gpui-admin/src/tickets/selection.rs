@@ -146,7 +146,7 @@ fn confirm_delete(board: WeakEntity<TicketsBoard>, count: usize, cx: &mut App) {
             cx.update(|cx| {
                 modal::close(cx);
                 if !ok {
-                    toast::show(cx, t!("tickets:deleteFailed"));
+                    toast::failed(cx, t!("tickets:deleteFailed"));
                 }
                 let _ = board.update(cx, |board, cx| {
                     board.deleting = false;

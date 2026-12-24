@@ -6,18 +6,12 @@
 //! promet cette pastille.
 //!
 //! L'état se relit à chaque changement de COMPTE (`AdminIntent::ImpersonationState`) ; jamais sur la
-//! scène du lecteur. L'habit : celui du web (pilule d'encre, filet et halo de la marque), entrée en
-//! montant de 20 comme les pilules de Watch Together.
-use std::time::Duration;
-
-use gpui::{
-    App, AppContext, BoxShadow, Context, Entity, IntoElement, Render, Rgba, Subscription, Window, div, point,
-    prelude::*, px,
-};
+//! scène du lecteur. Un avis parmi les autres (`kit::notice`), sans croix : le mode dure tant qu'on n'en sort pas.
+use gpui::{App, AppContext, Context, Entity, Subscription};
 use tentacle_client::{AdminAnswer, AdminIntent, ImpersonationState};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, toast};
-use tentacle_gpui_kit::route::{self, Chrome};
-use tentacle_gpui_kit::{bench, engine, layers, motion, session, t, theme};
+use tentacle_gpui_kit::components::toast;
+use tentacle_gpui_kit::notice::{self, Notice, Stage, Weight};
+use tentacle_gpui_kit::{Icon, engine, route, session, t};
 
 struct Pill {
     state: Option<ImpersonationState>,
@@ -77,7 +71,7 @@ impl Pill {
                         pill.state = None;
                         route::replace("/", cx);
                     }
-                    _ => toast::show(cx, t!("common:error")),
+                    _ => toast::failed(cx, t!("common:error")),
                 }
             })
             .ok();
@@ -86,86 +80,23 @@ impl Pill {
     }
 }
 
-/// Une couleur du thème à cette opacité (les `rgba(var(--brand-rgb), a)` du web).
-fn faded(color: Rgba, alpha: f32) -> Rgba {
-    Rgba { a: alpha, ..color }
-}
-
-impl Render for Pill {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some(state) = self.state.clone() else { return div() };
-        let label = if self.leaving {
-            t!("common:impersonationLeaving")
-        } else {
-            t!("common:impersonationLeave")
-        };
-        // Une encre sombre dans les deux thèmes : elle flotte sur n'importe quelle page, affiches comprises.
-        let body = theme::scoped(theme::Scope::Dark, || {
-            let p = theme::palette();
-            // `border-[rgba(var(--brand-rgb),0.4)]`, halo `0 8px 32px rgba(var(--brand-rgb),0.35)`.
-            let glow = BoxShadow {
-                color: faded(p.brand, 0.35).into(),
-                offset: point(px(0.0), px(8.0)),
-                blur_radius: px(16.0),
-                spread_radius: px(0.0),
-                inset: false,
-            };
-            let dot = div().flex_none().size(px(8.0)).rounded_full().bg(gpui::linear_gradient(
-                135.0,
-                gpui::linear_color_stop(p.brand, 0.0),
-                gpui::linear_color_stop(p.accent, 1.0),
-            ));
-            div()
-                .occlude()
-                .children(bench::probe("impersonation.pill"))
-                .max_w(px(640.0))
-                .flex()
-                .items_center()
-                .gap(px(12.0))
-                .pl(px(16.0))
-                .pr(px(8.0))
-                .py(px(8.0))
-                .rounded(theme::RADIUS_PILL)
-                .bg(faded(p.surface_1, 0.94))
-                .border_1()
-                .border_color(faded(p.brand, 0.4))
-                .shadow(vec![glow])
-                .child(dot)
-                .child(
-                    div()
-                        .min_w_0()
-                        .truncate()
-                        .text_size(px(14.0))
-                        .font_weight(theme::WEIGHT_MEDIUM)
-                        .text_color(p.text_secondary)
-                        .child(t!("common:impersonationActive", name = state.target_name)),
-                )
-                .child(
-                    Button::new("impersonation-leave", label)
-                        .variant(ButtonVariant::Solid)
-                        .size(ButtonSize::Small)
-                        .disabled(self.leaving)
-                        .on_click(cx.listener(|pill, _, _, cx| pill.leave(cx))),
-                )
-        });
-        div()
-            .absolute()
-            .bottom(px(20.0))
-            .left_0()
-            .right_0()
-            .px(px(16.0))
-            .flex()
-            .justify_center()
-            .child(motion::rise_in(
-                "impersonation-pill",
-                div().max_w_full().child(body),
-                Duration::from_millis(220),
-                20.0,
-            ))
+/// Ce que l'avis dit : rien hors du mode, rien sur le lecteur.
+fn said(pill: &Entity<Pill>, stage: Stage, cx: &App) -> Option<Notice> {
+    let state = pill.read(cx).state.as_ref().filter(|_| stage == Stage::Page)?;
+    let notice = Notice::new("impersonation", Weight::Info, Icon::Eye);
+    if pill.read(cx).leaving {
+        return Some(notice.title(t!("common:impersonationLeaving")).busy());
     }
+    let pill = pill.downgrade();
+    let notice = notice
+        .title(t!("common:impersonationActive", name = state.target_name))
+        .primary(t!("common:impersonationLeave"), move |_, cx| {
+            pill.update(cx, |pill, cx| pill.leave(cx)).ok();
+        });
+    Some(notice)
 }
 
-/// Le calque de la pastille (rang des recouvrements) : rien hors du mode, rien sur le lecteur.
+/// La source de l'avis, qui suit le compte.
 pub(crate) fn install(cx: &mut App) {
     let pill: Entity<Pill> = cx.new(|cx| {
         let mut pill = Pill {
@@ -177,8 +108,6 @@ pub(crate) fn install(cx: &mut App) {
         pill.follow(cx);
         pill
     });
-    layers::register(cx, layers::OVERLAY, move |_, cx| {
-        let shown = pill.read(cx).state.is_some() && route::chrome(cx) != Chrome::Stage;
-        shown.then(|| pill.clone().into_any_element())
-    });
+    cx.observe(&pill, |_, cx| notice::changed(cx)).detach();
+    notice::source(cx, move |stage, _, cx| said(&pill, stage, cx).into_iter().collect());
 }

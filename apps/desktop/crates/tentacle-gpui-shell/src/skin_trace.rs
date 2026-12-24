@@ -7,6 +7,8 @@ use std::time::Instant;
 use serde_json::{Value, json};
 use tentacle_gpui_kit::theme;
 
+use crate::frame_trace::spread;
+
 #[derive(Default)]
 struct Trace {
     on: bool,
@@ -57,16 +59,6 @@ pub(crate) fn frame() {
         // La dernière image du passage est comptée : elle repeint tout, elle aussi.
         trace.on = theme::live::moving() || trace.wall.is_empty();
     });
-}
-
-fn spread(values: &[f64]) -> Value {
-    let mut sorted = values.to_vec();
-    sorted.sort_by(f64::total_cmp);
-    let at = |share: f64| {
-        let index = ((sorted.len() as f64 - 1.0) * share).round() as usize;
-        sorted.get(index).map(|ms| (ms * 100.0).round() / 100.0)
-    };
-    json!({ "median": at(0.5), "p95": at(0.95), "max": at(1.0) })
 }
 
 pub(crate) fn report() -> Value {

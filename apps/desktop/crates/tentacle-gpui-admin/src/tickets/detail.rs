@@ -89,7 +89,7 @@ impl TicketDetail {
             let _ = sheet.update(cx, |sheet, cx| {
                 sheet.sending = false;
                 if !ok {
-                    toast::show(cx, t!("tickets:statusUpdateFailed"));
+                    toast::failed(cx, t!("tickets:statusUpdateFailed"));
                 }
                 // Le tableau derrière et cette fiche relisent (`onSettled`).
                 super::live::changed(cx);

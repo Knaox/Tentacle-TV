@@ -7,6 +7,7 @@
 //! Ses destinations viennent du MOTEUR (`NavBarIntent::NavBar`) : l'ordre et le masquage sont ceux de
 //! l'appareil, ce qui est masqué reste rangé sous « Autres » (`lists.rs`). Une zone peut y mettre SA
 //! liste (`kit::column` : Octave). Ce qu'elle OUVRE : `nav_menu.rs`.
+mod body;
 mod end;
 mod head;
 mod last;
@@ -43,6 +44,8 @@ pub struct Column {
     /// Le clavier du menu du compte (entrée du focus, ↑ ↓, retour au rond).
     focus: NavFocus,
     scroll: gpui::ScrollHandle,
+    /// Ce que porte la plaque, en vue à part (`body.rs`).
+    body: gpui::Entity<body::Body>,
     _watching: Vec<Subscription>,
 }
 
@@ -92,6 +95,7 @@ impl Column {
             me: cx.weak_entity(),
             focus: NavFocus::new(cx),
             scroll: gpui::ScrollHandle::new(),
+            body: body::Body::of(&cx.entity(), cx),
             _watching: watching,
         }
     }
@@ -179,23 +183,18 @@ impl Column {
 
 impl Render for Column {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // La colonne est en cache : ses images (la photo du compte) sont les siennes, en service tant que
+        // La colonne est en cache : ses images (les visages de son menu) sont les siennes, en service tant que
         // son dernier rendu les a demandées — jamais comptées à la page (I-6).
         let images_owner = cx.entity_id().as_u64();
         tentacle_gpui_kit::images::enter_owner(images_owner, cx);
         if let Some(bar) = self.bar.get() {
             last::write(bar, cx);
         }
-        let thin = thin();
-        let short = window.viewport_size().height < px(SHORT);
-        state::set_dense(thin && short);
-        let middle = self.middle(thin, cx);
-        let end = end::end(self, thin, short, cx);
         self.focus.rows.start();
         let menu = open_menu(self.open, &self.me, self.bar.get(), &self.focus.rows, window, cx);
         let keys = self.focus.settle(self.open == Some(NavMenu::Account), window, cx);
         let menu = menu.map(|menu| div().when_some(keys, |keyed, keys| keyed.on_key_down(keys)).child(menu));
-        let width = if thin { page::COLUMN_THIN } else { page::COLUMN_WIDTH };
+        let width = if thin() { page::COLUMN_THIN } else { page::COLUMN_WIDTH };
         // Le menu HORS de la colonne : un enfant flottant compte quand même dans sa mise en page.
         div()
             .size_full()
@@ -214,19 +213,7 @@ impl Render for Column {
                             }
                         }),
                     )
-                    .child(
-                        div()
-                            .size_full()
-                            .flex()
-                            .flex_col()
-                            .gap(px(2.0))
-                            .pt(px(14.0))
-                            .pb(px(10.0))
-                            .px(px(if thin { 9.0 } else { 10.0 }))
-                            .child(head::head(&self.me, thin, window, cx))
-                            .child(middle)
-                            .child(end),
-                    ),
+                    .child(body::Body::element(&self.body)),
             )
     }
 }

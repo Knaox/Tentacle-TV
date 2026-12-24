@@ -10,7 +10,7 @@ use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{AnyElement, Bounds, IntoElement, Pixels, Window, canvas, div, prelude::*};
+use gpui::{AnyElement, Bounds, IntoElement, Pixels, Window, canvas, div, point, prelude::*, px};
 use tentacle_gpui_kit::theme;
 
 /// Une section paraît dès qu'elle entre : le titre de la première se lit au pied de la scène.
@@ -119,6 +119,12 @@ impl Reveals {
         let probe = canvas(
             move |bounds, window, _| {
                 place.set(Some(bounds));
+                if waiting {
+                    // Elle paraît en entrant : dans une page portée, on y revient à ce moment.
+                    let seen =
+                        Bounds::from_corners(point(px(-1.0e6), px(MARGIN)), point(px(1.0e6), px(viewport - MARGIN)));
+                    tentacle_gpui_kit::carry::bound(bounds, seen, window);
+                }
                 let (top, bottom) = (f32::from(bounds.top()), f32::from(bounds.bottom()));
                 if waiting && top < viewport - MARGIN && bottom > MARGIN {
                     window.request_animation_frame();

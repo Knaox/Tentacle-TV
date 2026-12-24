@@ -2,8 +2,9 @@
 //! rubrique de l'adresse, la recherche, les replis ouverts. Le dessin : `view.rs` ; les lignes : `rows.rs`.
 use std::collections::BTreeMap;
 
-use gpui::{AppContext, Context, Entity, ScrollHandle, Subscription, Window};
+use gpui::{AppContext, Context, Entity, Subscription, Window};
 use tentacle_client::{SettingsHere, WideSettingsSearchHit};
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::components::{InputEvent, InputState};
 use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::{i18n, page, route, session, t};
@@ -35,7 +36,7 @@ pub struct SettingsPage {
     pub(super) password: Entity<super::password::PasswordForm>,
     /// Le réveil de la fenêtre quand le catalogue arrive (`wake.rs`).
     _wake: gpui::Task<()>,
-    pub(super) scroll: ScrollHandle,
+    pub(super) pane: Pane,
     _subscriptions: [Subscription; 3],
     /// « Je comprends… » cochée avant « Dissoudre la famille ».
     pub(super) dissolve_understood: bool,
@@ -139,7 +140,7 @@ impl SettingsPage {
             family_open: None,
             dissolve_understood: false,
             _wake: crate::wake::wake_when(cx, |page: &Self| !page.here.is_loading()),
-            scroll: page::scroll(cx),
+            pane: Pane::new("settings-scroll", &page::scroll(cx), Self::content, cx),
             _subscriptions: subscriptions,
         }
     }

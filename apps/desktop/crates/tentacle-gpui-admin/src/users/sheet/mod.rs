@@ -168,7 +168,7 @@ impl UserSheet {
                             sheet.confirm(field, patch, cx);
                         }
                         if let Some(refusal) = write.refusal.clone() {
-                            toast::show(cx, t!(&format!("userRights:{}", refusal.key)));
+                            toast::failed(cx, t!(&format!("userRights:{}", refusal.key)));
                             sheet.refusal = Some((refusal.key, refusal.fields));
                         }
                         if let Some(view) = write.sheet.clone() {
@@ -176,7 +176,7 @@ impl UserSheet {
                             toast::show(cx, t!("userRights:saved"));
                         }
                     }
-                    _ => toast::show(cx, t!("userRights:refusal.unknown")),
+                    _ => toast::failed(cx, t!("userRights:refusal.unknown")),
                 }
                 cx.notify();
             });

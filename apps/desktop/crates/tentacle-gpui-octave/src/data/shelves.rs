@@ -101,7 +101,7 @@ pub fn toggle(section: &'static str, jellyfin_id: String, favorite: bool, cx: &m
                 reload(cx);
             } else {
                 cx.default_global::<Shelves>().overrides.remove(&jellyfin_id);
-                components::toast::show(cx, t!("music:common.error"));
+                components::toast::failed(cx, t!("music:common.error"));
                 crate::components::fade::poke(cx);
             }
         });

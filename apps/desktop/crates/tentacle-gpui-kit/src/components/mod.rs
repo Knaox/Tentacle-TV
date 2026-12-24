@@ -15,8 +15,6 @@ mod input_tip;
 mod menu;
 pub mod modal;
 mod not_found;
-mod notice_card;
-mod notice_look;
 mod opening;
 mod page_problem;
 mod page_search;
@@ -54,7 +52,6 @@ pub use great_mascot::{GreatMascot, great_mascot};
 pub use icon_button::IconButton;
 pub use menu::{MenuItem, dropdown, dropdown_right, floating, menu, menu_label, menu_separator};
 pub use not_found::not_found_body;
-pub use notice_card::{NoticeCard, NoticeCountdown, NoticeSeverity, NoticeSurface};
 pub use page_problem::page_problem;
 pub use page_search::focus_page_search;
 pub use range::Range;
@@ -74,7 +71,7 @@ pub use switch::Switch;
 pub use text_area::{TextArea, TextAreaState};
 pub use title::{Title, title};
 pub use tooltip::{Titled, clipped, tip};
-pub use trouble::{SEA, retry_note, server_silent, silence_told};
+pub use trouble::{GreatScene, SEA, great_scene, retry_note, server_silent, silence_told};
 
 /// Pose les calques des composants (modales, avis) et leurs raccourcis.
 pub(crate) fn install(cx: &mut gpui::App) {

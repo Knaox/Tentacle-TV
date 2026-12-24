@@ -3,6 +3,9 @@
 //! et la file (`QueueView` + ses entrées). Un contexte posé une fois par
 //! `OctaveAudioHost` ; les composants lisent ses signaux, jamais un calcul.
 
+use std::collections::HashMap;
+use std::rc::Rc;
+
 use serde_json::Value;
 
 use crate::data::models::{AudioFormat, Track};
@@ -79,10 +82,10 @@ pub struct QueueEntry {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct QueueShown {
     pub current: Option<QueueEntry>,
-    pub user_queue: Vec<QueueEntry>,
-    pub context_queue: Vec<QueueEntry>,
+    pub user_queue: Rc<[QueueEntry]>,
+    pub context_queue: Rc<[QueueEntry]>,
     /// Les titres que la lecture continue a mis au bout de la suite (M-17), dans leur ordre.
-    pub suggestions: Vec<QueueEntry>,
+    pub suggestions: Rc<[QueueEntry]>,
     /// La clé i18n (espace `music`) du titre de la suite du contexte.
     pub context_title_key: String,
     pub shuffle: bool,
@@ -108,7 +111,7 @@ impl QueueShown {
                         let mut track = Track::from_value(item.get("track")?)?;
                         // La marque de la rangée (`enrich::is_suggestion`) : jamais gardée hors ligne non plus.
                         if suggested {
-                            track.raw["suggested"] = Value::Bool(true);
+                            track = track.suggested();
                         }
                         Some(QueueEntry {
                             uid: item.get("uid")?.as_str()?.to_owned(),
@@ -119,11 +122,10 @@ impl QueueShown {
                     .collect()
             })
             .unwrap_or_default();
-        let entry = |uid: &Value| {
-            uid.as_str()
-                .and_then(|uid| items.iter().find(|item| item.uid == uid).cloned())
-        };
-        let entries = |name: &str| -> Vec<QueueEntry> {
+        // La suite d'une playlist de 1 500 titres : chercher chacun d'un bout à l'autre prenait dix millisecondes.
+        let by_uid: HashMap<&str, &QueueEntry> = items.iter().rev().map(|item| (item.uid.as_str(), item)).collect();
+        let entry = |uid: &Value| by_uid.get(uid.as_str()?).map(|item| QueueEntry::clone(item));
+        let entries = |name: &str| -> Rc<[QueueEntry]> {
             view.get(name)
                 .and_then(Value::as_array)
                 .map(|uids| uids.iter().filter_map(entry).collect())

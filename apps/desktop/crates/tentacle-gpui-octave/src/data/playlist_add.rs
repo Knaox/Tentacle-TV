@@ -94,7 +94,7 @@ pub fn remove(playlist: &str, entry: &str, name: String, cx: &mut App) {
                 cx.notify(tick.entity_id());
                 components::toast::show(cx, t!("music:playlist.removed", name = name));
             } else {
-                components::toast::show(cx, t!("music:common.error"));
+                components::toast::failed(cx, t!("music:common.error"));
             }
         });
     })

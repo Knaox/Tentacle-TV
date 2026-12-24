@@ -30,9 +30,7 @@ impl Rubric {
 
 /// Un titre de la rubrique : marqué « suggéré » (sa pastille ; jamais gardé hors ligne), comme dans la file.
 fn suggested(raw: &Value) -> Option<Track> {
-    let mut track = Track::from_value(raw)?;
-    track.raw["suggested"] = Value::Bool(true);
-    Some(track)
+    Some(Track::from_value(raw)?.suggested())
 }
 
 /// La rubrique de la page de `playlist` ; `keys` : ses titres dans l'ordre affiché ; `near` : le bas de la page va

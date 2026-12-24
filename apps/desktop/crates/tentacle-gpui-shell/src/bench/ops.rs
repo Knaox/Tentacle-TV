@@ -107,9 +107,15 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
     let Some(handle): Option<AnyWindowHandle> = cx.update(|cx| cx.windows().get(index).copied()) else {
         return refused("no_window");
     };
-    let done = || json!({ "ok": true });
     // La fenêtre est tenue, jamais une entité : un évènement injecté rappelle ses écouteurs.
-    let answer = handle.update(cx, |_, window, cx| match op {
+    let answer = handle.update(cx, |_, window, cx| act(op, request, window, cx));
+    answer.unwrap_or_else(|_| refused("no_window"))
+}
+
+/// Une requête faite À la fenêtre (d'un banc au-dehors, ou d'un parcours joué dedans : `play.rs`).
+pub(super) fn act(op: &str, request: &Value, window: &mut Window, cx: &mut App) -> Value {
+    let done = || json!({ "ok": true });
+    match op {
         "state" => super::report::state(window, cx),
         "navTimes" => super::report::nav_times(cx),
         "go" => match text(request, "route") {
@@ -162,6 +168,7 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
         "ribbonTrace" => super::ribbon::report(),
         "skin" => super::skin::run(request, cx),
         "skinTrace" => crate::skin_trace::report(),
+        "play" | "frames" | "census" => super::play::run(op, request, window),
         "lang" => {
             i18n::set_lang(i18n::Lang::from_tag(text(request, "lang").unwrap_or("fr")), cx);
             crate::menus::set_menus(cx);
@@ -290,6 +297,5 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
             done()
         }
         _ => refused("bad_request"),
-    });
-    answer.unwrap_or_else(|_| refused("no_window"))
+    }
 }
