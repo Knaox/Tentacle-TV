@@ -8676,6 +8676,7 @@
 "watchTogether:startPlayback":"Lancer",
 "watchTogether:syncing":"Synchronisation…",
 "watchTogether:title":"Watch Together",
+"watchTogether:titleNotForAll":"Ce titre n'est pas parti pour le groupe : l'un de vous n'y a pas accès",
 "watchTogether:typingMany_one":"{{name}} et {{count}} autre personne écrivent…",
 "watchTogether:typingMany_other":"{{name}} et {{count}} autres personnes écrivent…",
 "watchTogether:typingOne":"{{name}} est en train d'écrire…",

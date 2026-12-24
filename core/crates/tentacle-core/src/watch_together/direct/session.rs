@@ -82,7 +82,7 @@ fn release_unless_watching(context: &CoreContext) {
     let task = context.clone();
     context.tasks.spawn(async move {
         task.timers.wait(FOLLOW_GRACE_MS).await;
-        if is_current(&task, generation) && !task.read_state(|direct: &WtDirect| direct.watching) {
+        if is_current(&task, generation) && task.read_state(|direct: &WtDirect| direct.watched.is_none()) {
             let idle = WtClientMessage::Presence {
                 in_playback: false,
                 item_id: None,

@@ -19,7 +19,7 @@ pub struct RoomChange {
     pub own: bool,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct SyncPlayAdapter {
     /// Le compte de cet appareil : son identifiant (celui du moteur) et son
     /// nom (le groupe ne nomme ses participants que par leur nom).
@@ -50,6 +50,11 @@ pub struct SyncPlayAdapter {
     pub(super) epoch: f64,
     /// Mes demandes en attente d'écho : (sorte de commande, heure du serveur).
     pub(super) own_requests: Vec<(CommandKind, f64)>,
+    /// Une file est attendue de Jellyfin (titre lancé ici, groupe retrouvé) : d'ici là, ce lecteur
+    /// ne dit ni « je charge » ni « prêt » (voir `expect_queue`).
+    pub(super) queue_expected: bool,
+    /// Le groupe vient d'être retrouvé après une coupure : sa file redit un titre déjà connu.
+    pub(super) restoring: bool,
 }
 
 impl SyncPlayAdapter {
@@ -58,24 +63,8 @@ impl SyncPlayAdapter {
             self_id: self_id.into(),
             self_name: self_name.into(),
             device: device.into(),
-            group_id: None,
-            group_name: String::new(),
-            participants: Vec::new(),
-            state: GroupState::Idle,
-            resume: false,
-            item_id: None,
-            playlist_item_id: None,
-            position_ticks: 0.0,
-            when_ms: 0.0,
             paused: true,
-            awaiting_ready: false,
-            barrier_id: 0.0,
-            wait_cause: None,
-            seek_token: None,
-            own_seeks: Vec::new(),
-            seek_seq: 0.0,
-            epoch: 0.0,
-            own_requests: Vec::new(),
+            ..Self::default()
         }
     }
 
@@ -184,6 +173,8 @@ impl SyncPlayAdapter {
                 // Tout le groupe se cale sur la cible, puis chacun dit « prêt ».
                 self.resume = self.state == GroupState::Playing || (self.state == GroupState::Waiting && self.resume);
                 self.state = GroupState::Waiting;
+                // Le groupe attend mon « prêt » sur SON titre : une file qui n'est pas venue ne le retient plus.
+                self.queue_expected = false;
                 self.expect_ready("seek");
                 let target = command.position_ticks.unwrap_or(self.position_ticks);
                 self.seek_token = self
@@ -200,6 +191,7 @@ impl SyncPlayAdapter {
                 self.paused = true;
                 self.awaiting_ready = false;
                 self.state = GroupState::Idle;
+                (self.queue_expected, self.restoring) = (false, false);
                 self.changed("sync")
             }
         }
@@ -266,9 +258,12 @@ impl SyncPlayAdapter {
                 item_id,
                 playlist_item_id,
                 start_position_ticks,
+                new_playlist,
                 ..
             } => {
-                let launched = *item_id != self.item_id;
+                // Le même titre relancé est un lancement ; redit après une coupure, non.
+                let launched = *item_id != self.item_id || (*new_playlist && !self.restoring);
+                (self.queue_expected, self.restoring) = (false, false);
                 self.item_id.clone_from(item_id);
                 self.playlist_item_id.clone_from(playlist_item_id);
                 self.position_ticks = *start_position_ticks;
@@ -288,6 +283,7 @@ impl SyncPlayAdapter {
                 self.item_id = None;
                 self.awaiting_ready = false;
                 self.state = GroupState::Idle;
+                (self.queue_expected, self.restoring) = (false, false);
                 None
             }
         }
