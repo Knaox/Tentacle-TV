@@ -133,15 +133,12 @@ impl Pane {
             .rounded(theme::RADIUS_PILL)
             .tooltip(tip(label_of(action, None)));
         round = match tone {
-            Tone::Brand => round
-                .bg(theme::cta_brand_gradient())
-                .border_1()
-                .border_color(theme::hex_alpha(0xFFFFFF, 0.25))
-                .shadow(vec![shadow(Rgba { a: 0.5, ..p.brand }, 2.0, 10.0)]),
-            Tone::Quiet => round
-                .bg(theme::hex_alpha(0xFFFFFF, 0.2))
-                .border_1()
-                .border_color(theme::hex_alpha(0xFFFFFF, 0.3)),
+            Tone::Brand => {
+                round
+                    .bg(theme::cta_brand_gradient())
+                    .shadow(vec![shadow(Rgba { a: 0.5, ..p.brand }, 2.0, 10.0)])
+            }
+            Tone::Quiet => round.bg(theme::hex_alpha(0xFFFFFF, 0.2)),
             Tone::Plain => round,
             Tone::On(_) => round.bg(theme::hex_alpha(0xFFFFFF, 0.15)),
         };
@@ -184,7 +181,7 @@ impl Pane {
             .into_any_element()
     }
 
-    /// La capsule : `rounded-full border-white/15 bg-white/12 p-0.5 gap-0.5`, l'ombre du web.
+    /// La capsule : sans trait autour : un fond et son ombre.
     fn capsule(&mut self, scope: &str, item: &ViewGridItem, live: bool, cx: &mut Context<Self>) -> Option<Div> {
         let mut buttons: Vec<AnyElement> = Vec::new();
         if let Some(primary) = &item.primary {
@@ -231,8 +228,6 @@ impl Pane {
                 .gap(px(2.0))
                 .p(px(2.0))
                 .rounded(theme::RADIUS_PILL)
-                .border_1()
-                .border_color(theme::hex_alpha(0xFFFFFF, 0.15))
                 .bg(theme::hex_alpha(0xFFFFFF, 0.12))
                 .shadow(vec![shadow(theme::hex_alpha(0x000000, 0.35), 4.0, 14.0)])
                 .children(buttons)
