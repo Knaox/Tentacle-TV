@@ -1,299 +1,233 @@
-//! CE QUE MONTRE « Affiner » — `SwipeHeader`, `SwipeStack`, `SwipeControls`,
-//! `SwipeShortcutsLegend`, `SwipeStates` : la phrase et les compteurs, la pile (la carte du
-//! dessus, deux derrière, réduites de 5 % et descendues de 12 par rang), les cinq boutons, la
-//! légende du clavier ; le squelette, l'erreur, la pile vide, l'avis « bibliothèque seulement ».
-use gpui::{AnyElement, Context, SharedString, Window, div, prelude::*, px};
-use tentacle_client::SwipeVerdict;
-use tentacle_gpui_kit::components::{self, Button, ButtonVariant};
-use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, route};
+//! CE QUE MONTRE « Affiner » : l'en-tête (« Pour vous · Affiner », les compteurs), puis la pile entre ses mots
+//! et ses touches, les gestes ; et ses états — la première attente, la panne, la pile vide, « votre
+//! bibliothèque seulement », un jugement qui n'a pas été gardé.
+use gpui::{AnyElement, Context, Div, SharedString, Window, div, prelude::*, px};
+use tentacle_gpui_kit::components::{self, Button, ButtonVariant, title};
+use tentacle_gpui_kit::theme::{self, TitleSize, extract, film};
+use tentacle_gpui_kit::{bench, i18n, page, route, session};
 
 use super::RefinePage;
-use super::card::{RADIUS, face};
-use super::chrome::{LIKE, NOPE, card_width, control, header, legend};
+use super::card::{RADIUS, face, text};
+use super::chrome::{card_width, controls, counts, legend};
 use super::session::key_of;
+use super::side::words;
+use crate::reco::switch::{RecoSection, section_switch};
+
+/// Les cartes visibles, et ce que chaque rang perd : 16 points plus bas, 6 % plus petite, 28 % plus pâle.
+const SHOWN: usize = 3;
+const STEP: (f32, f32, f32) = (16.0, 0.06, 0.28);
+/// L'écart des trois colonnes, et la largeur sous laquelle les touches passent sous les gestes.
+const GAP: f32 = 40.0;
+const LEGEND_FROM: f32 = 860.0;
 
 impl RefinePage {
+    /// Les couleurs de l'affiche du dessus ; celles des suivantes se lisent d'avance.
+    fn dress(&mut self, cx: &mut Context<Self>) {
+        let posters: Vec<Option<String>> = self.visible().take(SHOWN).map(|card| text(card, "posterUrl")).collect();
+        match posters.first() {
+            Some(top) => film::show(top.as_deref(), cx),
+            None if page::speaks() && self.deck.loaded => film::clear(cx),
+            None => {}
+        }
+        let next: Vec<String> = posters
+            .into_iter()
+            .flatten()
+            .filter(|url| extract::known(url).is_none())
+            .collect();
+        if !next.is_empty() && self.skins.is_none() {
+            let reading = extract::stream(next, cx, |_, _| {});
+            self.skins = Some(cx.spawn(async move |page, cx| {
+                reading.await;
+                let _ = page.update(cx, |page, _| page.skins = None);
+            }));
+        }
+    }
+
     fn stack(&mut self, width: f32, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let (dx, dy) = self.top_offset(window, cx);
-        let cards: Vec<_> = self.deck.queue.iter().take(3).collect();
+        // La carte du dessus s'en va : celles de dessous montent d'un rang.
+        let lift = self.lift();
         let height = width * 1.5;
-        let mut stack = div().relative().w(px(width)).h(px(height));
-        // Du fond vers le dessus : la carte de rang `depth` réduite de 5 % et descendue de 12.
+        let count = SHOWN + usize::from(lift > 0.0);
+        let cards: Vec<_> = self.visible().take(count).cloned().collect();
+        let mut stack = div().relative().flex_none().w(px(width)).h(px(height));
         for (depth, card) in cards.iter().enumerate().rev() {
-            let scale = 1.0 - depth as f32 * 0.05;
+            if depth == 0 {
+                let top = div()
+                    .absolute()
+                    .left(px(dx as f32))
+                    .top(px(dy as f32))
+                    .cursor_pointer()
+                    .children(bench::probe("refine.top"))
+                    .child(face(card, width))
+                    .children(super::drag::stamps((dx, dy)));
+                stack = stack.child(self.grab(top, cx));
+                continue;
+            }
+            let rank = depth as f32 - lift;
+            let scale = 1.0 - rank * STEP.1;
             let (w, h) = (width * scale, height * scale);
-            let verso = self.versos.get(&key_of(card)).and_then(Option::as_ref);
-            // La carte du dessus suit le glissé (ou son envol), ses tampons dessus ; on la saisit.
-            let (x, y) = if depth == 0 { (dx as f32, dy as f32) } else { (0.0, 0.0) };
             stack = stack.child(
                 div()
                     .absolute()
-                    .left(px((width - w) / 2.0 + x))
-                    .top(px((height - h) / 2.0 + depth as f32 * 12.0 + y))
-                    .child(face(card, verso, depth == 0, self.info_open, w))
-                    .children((depth == 0).then(|| super::drag::stamps((dx, dy))).flatten())
-                    .children((depth == 0).then(|| self.info_button(cx)))
-                    .when(depth == 0, |top| self.grab(top, cx)),
+                    .left(px((width - w) / 2.0))
+                    .top(px((height - h) / 2.0 + rank * STEP.0))
+                    .opacity((1.0 - rank * STEP.2).clamp(0.0, 1.0))
+                    .child(face(card, w)),
             );
         }
         stack.into_any_element()
     }
 
-    /// ⓘ (`absolute bottom-4 right-4 h-11 w-11`, voile noir à 60 %, liseré blanc à 25 %) : le synopsis.
-    fn info_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let black = |a: f32| gpui::Rgba {
-            r: 0.0,
-            g: 0.0,
-            b: 0.0,
-            a,
-        };
+    /// L'en-tête : les deux sections, et ce qu'on a déjà jugé.
+    fn head(&self) -> Div {
         div()
-            .id("refine-info")
-            // `title={infoOpen ? t("hideInfo") : t("showInfo")}` (H-6).
-            .tooltip(tentacle_gpui_kit::components::tip(i18n::tr(if self.info_open {
-                "swipe:hideInfo"
-            } else {
-                "swipe:showInfo"
-            })))
-            .absolute()
-            .bottom(px(16.0))
-            .right(px(16.0))
-            .size(px(44.0))
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .justify_between()
+            .gap(px(14.0))
+            .child(section_switch(RecoSection::Refine))
+            .child(counts(self))
+    }
+
+    /// La pile, entre ses mots et ses touches.
+    fn trio(&mut self, room: f32, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let width = card_width(window);
+        let beside = room >= LEGEND_FROM;
+        let side = if beside {
+            (room - width) / 2.0 - GAP
+        } else {
+            room - width - GAP
+        };
+        let stack = if self.deck.loaded {
+            self.stack(width, window, cx)
+        } else {
+            components::skeleton("refine-skeleton", px(width), px(width * 1.5), px(RADIUS)).into_any_element()
+        };
+        let top = self.visible().next();
+        let words = top.map(|card| {
+            let verso = self.versos.get(&key_of(card)).and_then(Option::as_ref);
+            words(card, verso, self.info_open, side)
+        });
+        div()
+            .relative()
+            .min_h(px(width * 1.5))
             .flex()
             .items_center()
-            .justify_center()
-            .rounded(theme::RADIUS_PILL)
-            .border_1()
-            .border_color(gpui::Rgba {
-                r: 1.0,
-                g: 1.0,
-                b: 1.0,
-                a: 0.25,
-            })
-            .bg(black(0.6))
-            .hover(move |style| style.bg(black(0.8)))
-            .cursor_pointer()
-            .child(icon(Icon::Info, px(20.0), theme::hex(0xFFFFFF)))
-            // L'appui ne saisit pas la carte (le glissé part de `on_mouse_down`).
-            .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .on_click(cx.listener(|page, _, _, cx| {
-                page.info_open = !page.info_open;
-                cx.notify();
+            .gap(px(GAP))
+            .child(div().w(px(side)).flex_none().children(words))
+            // La place de la pile : elle-même se dessine en dernier, une affiche qu'on tire passe devant tout.
+            .child(div().w(px(width)).flex_none())
+            .children(beside.then(|| div().flex_1().min_w_0().child(legend(true))))
+            .child(div().absolute().left(px(side + GAP)).top_0().child(stack))
+            .into_any_element()
+    }
+
+    /// Un état à la place de la pile : un titre, une phrase, un geste.
+    fn state(&self, heading: &str, body: Option<&str>, action: Button, room: f32) -> AnyElement {
+        let p = theme::palette();
+        div()
+            .py(px(56.0))
+            .child(
+                title(i18n::tr(heading), TitleSize::D1)
+                    .max_width(px(room))
+                    .lines(2)
+                    .color(p.text_primary),
+            )
+            .children(body.map(|body| {
+                div()
+                    .mt(px(14.0))
+                    .max_w(px(560.0))
+                    .text_size(px(16.5))
+                    .line_height(px(25.0))
+                    .text_color(p.text_secondary)
+                    .child(i18n::tr(body))
             }))
+            .child(div().mt(px(24.0)).flex().child(action))
+            .into_any_element()
+    }
+
+    /// Ce qu'il faut savoir de la pile : à quoi elle sert, et pourquoi elle ne sort pas de la bibliothèque.
+    fn note(&self, cx: &Context<Self>) -> Div {
+        // En connexion directe la pile ne sort pas de la bibliothèque, et aucune clé TMDB n'est en cause (F-22).
+        let direct = session::view(cx).is_some_and(|view| view.mode == tentacle_client::SessionMode::Direct);
+        let key = match (direct, self.tmdb) {
+            (true, _) => "swipe:libraryOnlyBodyDirect",
+            (false, false) => "swipe:libraryOnlyBody",
+            (false, true) => "swipe:subtitle",
+        };
+        div()
+            .max_w(px(640.0))
+            .text_center()
+            .text_size(px(14.0))
+            .line_height(px(21.0))
+            .text_color(theme::palette().text_tertiary)
+            .child(i18n::tr(key))
     }
 
     pub(super) fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.dress(cx);
         let p = theme::palette();
-        // En connexion directe la pile ne sort pas de la bibliothèque : l'avis le dit, sans parler de clé TMDB (F-22).
-        let direct =
-            tentacle_gpui_kit::session::view(cx).is_some_and(|view| view.mode == tentacle_client::SessionMode::Direct);
-        let width = card_width(window, self.tmdb && !direct);
-        let empty = self.deck.loaded && self.deck.queue.is_empty();
-        let top = !self.deck.queue.is_empty();
-        let main: AnyElement = if self.failed {
-            div()
-                .py(px(64.0))
-                .flex()
-                .flex_col()
-                .items_center()
-                .child(icon(Icon::WarningCircle, px(32.0), p.status_warning))
-                .child(
-                    div()
-                        .mt(px(16.0))
-                        .text_scale(theme::HEADING_2)
-                        .text_color(p.text_primary)
-                        .child(i18n::tr("swipe:errorTitle")),
-                )
-                .child(
-                    div().mt(px(24.0)).child(
-                        Button::new("refine.retry", i18n::tr("swipe:retry"))
-                            .variant(ButtonVariant::Soft)
-                            .on_click(cx.listener(|page, _: &gpui::ClickEvent, _, cx| {
-                                page.failed = false;
-                                page.refill(cx);
-                            })),
-                    ),
-                )
-                .into_any_element()
-        } else if !self.deck.loaded {
-            components::skeleton("refine-skeleton", px(width), px(width * 1.5), px(RADIUS)).into_any_element()
-        } else if empty {
-            div()
-                .max_w(px(448.0))
-                .py(px(64.0))
-                .flex()
-                .flex_col()
-                .items_center()
-                .text_center()
-                .child(
-                    div()
-                        .size(px(64.0))
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(theme::cta_brand_gradient())
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(icon(Icon::Sparkle, px(28.0), theme::hex(0xFFFFFF))),
-                )
-                .child(
-                    div()
-                        .mt(px(20.0))
-                        .text_scale(theme::HEADING_2)
-                        .text_color(p.text_primary)
-                        .child(i18n::tr("swipe:emptyTitle")),
-                )
-                .child(
-                    div()
-                        .mt(px(8.0))
-                        .text_color(p.text_secondary)
-                        .child(i18n::tr("swipe:emptyBody")),
-                )
-                .child(
-                    div().mt(px(24.0)).child(
-                        Button::new("refine.backToReco", i18n::tr("swipe:emptyCta"))
-                            .variant(ButtonVariant::Solid)
-                            .on_click(|_, _, cx| route::replace(crate::reco::switch::RECO_PATH, cx)),
-                    ),
-                )
-                .into_any_element()
-        } else {
-            self.stack(width, window, cx)
-        };
+        let room = f32::from(page::width(window) - page::PAD_LEFT - page::PAD_RIGHT);
+        let empty = self.deck.loaded && self.visible().next().is_none();
         let undo = !self.deck.history.is_empty();
-        let judge = |verdict: Option<SwipeVerdict>| {
-            cx.listener(move |page: &mut RefinePage, _: &gpui::ClickEvent, _, cx| page.judge(verdict, cx))
+        let main = if self.failed {
+            let retry = Button::new("refine.retry", i18n::tr("swipe:retry"))
+                .variant(ButtonVariant::Solid)
+                .on_click(cx.listener(|page, _: &gpui::ClickEvent, _, cx| {
+                    page.failed = false;
+                    page.refill(cx);
+                    cx.notify();
+                }));
+            self.state("swipe:errorTitle", None, retry, room)
+        } else if empty && self.gesture.gone.is_none() {
+            let back = Button::new("refine.backToReco", i18n::tr("swipe:emptyCta"))
+                .variant(ButtonVariant::Solid)
+                .on_click(|_, _, cx| route::replace(crate::reco::switch::RECO_PATH, cx));
+            self.state("swipe:emptyTitle", Some("swipe:emptyBody"), back, room)
+        } else {
+            self.trio(room, window, cx)
         };
-        let controls = (!self.failed && (!empty || undo)).then(|| {
-            div()
-                .flex()
-                .items_start()
-                .justify_center()
-                .gap(px(12.0))
-                .child(
-                    control(
-                        "refine.undo",
-                        i18n::tr("swipe:undoShort"),
-                        Icon::ArrowCounterClockwiseBold,
-                        false,
-                        p.text_secondary,
-                        undo,
-                    )
-                    .on_click(judge(None)),
-                )
-                .child(
-                    control(
-                        "refine.dislike",
-                        i18n::tr("swipe:dislike"),
-                        Icon::XBold,
-                        true,
-                        theme::hex(NOPE),
-                        top,
-                    )
-                    .on_click(judge(Some(SwipeVerdict::Dislike))),
-                )
-                .child(
-                    control(
-                        "refine.superlike",
-                        i18n::tr("swipe:superlike"),
-                        Icon::StarFill,
-                        true,
-                        theme::hex(0xFFFFFF),
-                        top,
-                    )
-                    .on_click(judge(Some(SwipeVerdict::Superlike))),
-                )
-                .child(
-                    control(
-                        "refine.like",
-                        i18n::tr("swipe:like"),
-                        Icon::HeartFill,
-                        true,
-                        theme::hex(LIKE),
-                        top,
-                    )
-                    .on_click(judge(Some(SwipeVerdict::Like))),
-                )
-                .child(
-                    control(
-                        "refine.skip",
-                        i18n::tr("swipe:skip"),
-                        Icon::SkipForwardBold,
-                        false,
-                        p.text_secondary,
-                        top,
-                    )
-                    .on_click(judge(Some(SwipeVerdict::Skip))),
-                )
-        });
-        let notice = (!self.tmdb || direct).then(|| {
-            div()
-                .w_full()
-                .max_w(px(576.0))
-                .flex()
-                .items_start()
-                .gap(px(12.0))
-                .px(px(16.0))
-                .py(px(12.0))
-                .rounded(px(16.0))
-                .border_1()
-                .border_color(p.border_subtle)
-                .bg(p.fill_subtle)
-                .text_size(px(14.0))
-                .child(icon(Icon::BookOpen, px(18.0), p.brand_light))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(
-                            div()
-                                .font_weight(WEIGHT_SEMIBOLD)
-                                .text_color(p.text_primary)
-                                .child(i18n::tr("swipe:libraryOnlyTitle")),
-                        )
-                        .child(
-                            div()
-                                .mt(px(2.0))
-                                .text_color(p.text_secondary)
-                                // En connexion directe, aucune clé TMDB n'est en cause (F-22).
-                                .child(i18n::tr(if direct {
-                                    "swipe:libraryOnlyBodyDirect"
-                                } else {
-                                    "swipe:libraryOnlyBody"
-                                })),
-                        ),
-                )
-        });
         let failed_save = self.save_failed.then(|| {
             div()
                 .px(px(16.0))
-                .py(px(8.0))
+                .py(px(9.0))
                 .rounded(px(12.0))
-                .border_1()
-                .border_color(p.danger_border)
                 .bg(p.status_error_bg)
                 .text_size(px(14.0))
+                .line_height(px(20.0))
                 .text_color(p.status_error_fg)
                 .child(i18n::tr("swipe:saveFailed"))
         });
+        let gestures = (!self.failed && (!empty || undo)).then(|| controls(!empty, undo, cx));
+        // Une petite fenêtre garde ses gestes à l'écran.
+        let air = if page::height(window) < px(720.0) { 18.0 } else { 34.0 };
         let root = div().id(SharedString::from("refine-body"));
-        super::drag::listeners(root, width, cx)
+        super::drag::listeners(root, card_width(window), cx)
+            .relative()
             .children(bench::probe("refine"))
-            .w_full()
-            .max_w(px(896.0))
-            .px(theme::ROW_GUTTER_DESKTOP)
-            .pt(px(8.0))
+            .min_h(page::height(window))
+            .pt(page::TOP)
+            .pl(page::PAD_LEFT)
+            .pr(page::PAD_RIGHT)
             .pb(px(40.0))
             .flex()
             .flex_col()
-            .items_center()
-            .gap(px(16.0))
-            .child(header(self))
-            .children(notice)
-            .child(main)
-            .children(failed_save)
-            .children(controls)
-            .child(legend())
+            .child(self.head())
+            .child(div().mt(px(air)).child(main))
+            .child(
+                div()
+                    .mt(px(air))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(18.0))
+                    .children(failed_save)
+                    .children(gestures)
+                    .children((!self.failed && !empty).then(|| self.note(cx)))
+                    .children((!self.failed && !empty && room < LEGEND_FROM).then(|| legend(false))),
+            )
             .into_any_element()
     }
 }

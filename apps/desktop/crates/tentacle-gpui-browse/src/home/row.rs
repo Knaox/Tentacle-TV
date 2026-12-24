@@ -21,7 +21,7 @@ mod reco_shelf;
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// La clé de cache des cartes d'une rangée (sa clé dans la mise en page).
-pub(super) fn cache_key(row: &str) -> QueryKey {
+pub(crate) fn cache_key(row: &str) -> QueryKey {
     QueryKey::new("home.row", &row.to_owned())
 }
 

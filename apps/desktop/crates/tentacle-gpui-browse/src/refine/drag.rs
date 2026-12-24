@@ -1,7 +1,7 @@
-//! LE GLISSÉ d'« Affiner » (`SwipeCard.tsx`, `SwipeStamps.tsx`) : la carte du dessus suit la souris,
-//! les tampons (« J'aime », « Non merci », « Coup de cœur », « Passer ») montent avec la distance, et
-//! au lâcher le verdict du MOTEUR décide (`SwipeVerdict::from_drag`, `stamp_strength`, `exit_from`) :
-//! jugée, la carte s'envole hors de la fenêtre (220 ms) puis le verdict part ; sinon elle revient.
+//! LE GLISSÉ d'« Affiner » : l'affiche du dessus suit la souris, le tampon de son verdict monte avec la
+//! distance, et au lâcher la règle du MOTEUR décide (`SwipeVerdict::from_drag`, `stamp_strength`,
+//! `exit_from`) : jugée, elle s'envole hors de la fenêtre pendant que celles de dessous montent d'un rang ;
+//! sinon elle revient. Un bouton ou une touche la fait partir de même, de sa place.
 //!
 //! Écart : GPUI ne fait pas tourner un bloc — ni la carte ni les tampons ne s'inclinent.
 use std::time::{Duration, Instant};
@@ -10,8 +10,8 @@ use gpui::{
     Context, Div, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, div, prelude::*, px,
 };
 use tentacle_client::{DragPoint, SwipeVerdict};
-use tentacle_gpui_kit::i18n;
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
+use tentacle_gpui_kit::theme;
+use tentacle_gpui_kit::{device, i18n};
 
 use super::RefinePage;
 
@@ -44,11 +44,15 @@ pub(super) struct Flight {
 pub(super) struct Gesture {
     pub drag: Option<Drag>,
     pub flight: Option<Flight>,
+    /// La carte partie, dont la pile n'est pas encore refaite : elle ne reparaît pas à sa place.
+    pub gone: Option<String>,
+    /// Le geste fait pendant que la pile se refait (`None` au second : annuler) : il part dès qu'elle est là.
+    pub next: Option<Option<SwipeVerdict>>,
 }
 
 impl RefinePage {
     pub(super) fn drag_start(&mut self, event: &MouseDownEvent, cx: &mut Context<Self>) {
-        if self.gesture.flight.is_some() || self.info_open {
+        if self.gesture.flight.is_some() {
             return;
         }
         let now = Instant::now();
@@ -88,15 +92,71 @@ impl RefinePage {
         let (dx, dy) = drag.offset;
         let (vx, vy) = drag.velocity;
         if let Some(verdict) = SwipeVerdict::from_drag(dx, dy, vx, vy) {
-            let to = verdict.exit_from(f64::from(width), DragPoint { x: dx, y: dy });
-            self.gesture.flight = Some(Flight {
-                verdict,
-                from: (dx, dy),
-                to: (to.x, to.y),
-                started: Instant::now(),
-            });
+            self.fly(verdict, (dx, dy), width);
         }
         cx.notify();
+    }
+
+    fn fly(&mut self, verdict: SwipeVerdict, from: (f64, f64), width: f32) {
+        let to = verdict.exit_from(f64::from(width), DragPoint { x: from.0, y: from.1 });
+        self.gesture.flight = Some(Flight {
+            verdict,
+            from,
+            to: (to.x, to.y),
+            started: Instant::now(),
+        });
+    }
+
+    /// Un bouton ou une touche : la carte part de sa place. Une rafale ne s'attend pas elle-même : le verdict
+    /// d'avant est rendu aussitôt, celui-ci part dès que la pile est refaite. `None` : annuler — la carte en
+    /// l'air revient, sinon le dernier geste se défait.
+    pub(crate) fn decide(&mut self, verdict: Option<SwipeVerdict>, window: &gpui::Window, cx: &mut Context<Self>) {
+        self.gesture.drag = None;
+        cx.notify();
+        if let Some(flight) = self.gesture.flight.take() {
+            if verdict.is_none() {
+                return;
+            }
+            self.land(flight, cx);
+        }
+        if self.gesture.gone.is_some() {
+            self.gesture.next = Some(verdict);
+            return;
+        }
+        let Some(verdict) = verdict else {
+            return self.judge(None, cx);
+        };
+        if self.visible().next().is_none() {
+            return;
+        }
+        if device::reduced_motion() {
+            self.gesture.gone = self.top_key();
+            return self.judge(Some(verdict), cx);
+        }
+        self.fly(verdict, (0.0, 0.0), super::chrome::card_width(window));
+    }
+
+    /// La pile est refaite : la carte partie n'est plus à cacher, et le geste fait entre-temps part.
+    pub(super) fn settled(&mut self, cx: &mut Context<Self>) {
+        self.gesture.gone = None;
+        match self.gesture.next.take() {
+            Some(Some(verdict)) if !self.deck.queue.is_empty() => self.fly(verdict, (0.0, 0.0), 0.0),
+            Some(None) => self.judge(None, cx),
+            _ => {}
+        }
+    }
+
+    /// L'envol fini : la carte ne reparaît plus, son verdict part.
+    fn land(&mut self, flight: Flight, cx: &mut Context<Self>) {
+        self.gesture.gone = self.top_key();
+        self.judge(Some(flight.verdict), cx);
+    }
+
+    /// L'avancée de l'envol : celles de dessous montent d'autant.
+    pub(super) fn lift(&self) -> f32 {
+        self.gesture.flight.map_or(0.0, |flight| {
+            theme::ease_out()((flight.started.elapsed().as_secs_f32() / FLIGHT.as_secs_f32()).min(1.0))
+        })
     }
 
     /// Où est la carte du dessus maintenant ; l'envol fini, le verdict part.
@@ -105,7 +165,7 @@ impl RefinePage {
             let t = (flight.started.elapsed().as_secs_f64() / FLIGHT.as_secs_f64()).min(1.0);
             if t >= 1.0 {
                 self.gesture.flight = None;
-                self.judge(Some(flight.verdict), cx);
+                self.land(flight, cx);
                 return (0.0, 0.0);
             }
             window.request_animation_frame();
@@ -118,69 +178,46 @@ impl RefinePage {
     }
 }
 
-/// Un tampon (`SwipeStamps` : 3 de bordure, fond noir à 55 %, capitales grasses), à sa force.
-fn stamp(key: &str, ink: u32, strength: f64) -> Div {
-    let color = theme::hex(ink);
+/// Un tampon : le verdict en étroite, sur la couleur vive du film, à sa force.
+fn stamp(key: &str, strength: f64) -> Div {
+    let p = theme::palette();
     div()
         .absolute()
-        .px(px(12.0))
-        .py(px(6.0))
+        .top(px(22.0))
+        .px(px(14.0))
+        .py(px(7.0))
         .rounded(px(12.0))
-        .border(px(3.0))
-        .border_color(color)
-        .bg(theme::hex_alpha(0x000000, 0.55))
-        .text_size(px(20.0))
-        .font_weight(WEIGHT_BOLD)
-        .text_color(color)
+        .bg(p.accent)
+        .font_family(theme::title_family(px(34.0)))
+        .font_weight(gpui::FontWeight::EXTRA_BOLD)
+        .text_size(px(34.0))
+        .line_height(px(38.0))
+        .whitespace_nowrap()
+        .text_color(p.on_accent)
         .opacity(strength as f32)
-        .child(tentacle_gpui_kit::components::spaced(
-            i18n::tr(key).to_uppercase(),
-            0.05,
-        ))
+        .child(i18n::tr(key))
 }
 
-/// Les quatre tampons de la carte du dessus, selon son déplacement.
+/// Le tampon du verdict que le déplacement annonce ; du côté d'où l'on vient, pour rester lisible.
 pub(super) fn stamps(offset: (f64, f64)) -> Option<Div> {
     let (dx, dy) = offset;
-    if dx == 0.0 && dy == 0.0 {
-        return None;
-    }
-    let force = |verdict: SwipeVerdict| verdict.stamp_strength(dx, dy);
-    Some(
-        div()
-            .absolute()
-            .inset_0()
-            .child(
-                stamp("swipe:stampLike", 0x6EE7B7, force(SwipeVerdict::Like))
-                    .left(px(24.0))
-                    .top(px(32.0)),
-            )
-            .child(
-                stamp("swipe:stampNope", 0xFDA4AF, force(SwipeVerdict::Dislike))
-                    .right(px(24.0))
-                    .top(px(32.0)),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .bottom(px(160.0))
-                    .flex()
-                    .justify_center()
-                    .child(stamp("swipe:stampSuper", 0xF5D0FE, force(SwipeVerdict::Superlike)).relative()),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .top(px(32.0))
-                    .flex()
-                    .justify_center()
-                    .child(stamp("swipe:stampSkip", 0xF1F5F9, force(SwipeVerdict::Skip)).relative()),
-            ),
-    )
+    [
+        (SwipeVerdict::Like, "swipe:stampLike", false),
+        (SwipeVerdict::Dislike, "swipe:stampNope", true),
+        (SwipeVerdict::Superlike, "swipe:stampSuper", false),
+        (SwipeVerdict::Skip, "swipe:stampSkip", false),
+    ]
+    .into_iter()
+    .map(|(verdict, key, right)| (verdict.stamp_strength(dx, dy), key, right))
+    .find(|(strength, ..)| *strength > 0.0)
+    .map(|(strength, key, right)| {
+        let stamp = stamp(key, strength);
+        if right {
+            stamp.right(px(20.0))
+        } else {
+            stamp.left(px(20.0))
+        }
+    })
 }
 
 /// Les écouteurs du glissé, posés sur toute la page (la souris peut quitter la carte).
