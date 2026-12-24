@@ -53,7 +53,7 @@ fn avatar(owner: &str) -> Div {
         .child(letter)
 }
 
-fn words(owner: &str, likes: bool, counts: &Counts, room: f32) -> Div {
+fn words(owner: &str, likes: bool, counts: &Counts, width: f32) -> Div {
     let p = theme::palette();
     let name = [("name", owner.to_owned())];
     let heading = i18n::tr_with(
@@ -69,8 +69,8 @@ fn words(owner: &str, likes: bool, counts: &Counts, room: f32) -> Div {
         .flex_1()
         .child(
             title(heading, TitleSize::D1)
-                .max_width(px(room))
-                .lines(2)
+                .max_width(px(width * 0.55))
+                .lines(if width < NARROW { 2 } else { 1 })
                 .color(p.text_primary),
         )
         .child(
@@ -135,7 +135,7 @@ pub fn header(
         .items_center()
         .gap(px(20.0))
         .child(avatar(owner))
-        .child(words(owner, likes, counts, width * 0.5));
+        .child(words(owner, likes, counts, width));
     div()
         .mb(px(34.0))
         .flex()
