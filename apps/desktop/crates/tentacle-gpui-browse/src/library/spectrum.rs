@@ -22,6 +22,8 @@ const HEIGHT: f32 = 86.0;
 const ABOVE: f32 = 22.0;
 const BELOW: f32 = 28.0;
 const BELOW_CLOSED: f32 = 24.0;
+/// En dessous, pas de spectre.
+const FEWEST: usize = 5;
 const GROW: Duration = Duration::from_millis(350);
 const OPEN: Duration = Duration::from_millis(500);
 
@@ -58,7 +60,8 @@ impl Spectrum {
         self.bands = Rc::new(bands.collect());
         self.total = total;
         (self.over, self.grown) = (None, Vec::new());
-        self.turn(1.0);
+        // Une poignée de titres n'a pas d'arc-en-ciel à montrer.
+        self.turn(if total < FEWEST { 0.0 } else { 1.0 });
         cx.notify();
     }
 

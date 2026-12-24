@@ -36,6 +36,8 @@ pub(super) struct Shelf {
     held: bool,
     /// Un ordre plus juste attend qu'il s'en aille.
     stale: bool,
+    /// Toutes les affiches ont été lues : ce qui n'a pas de ton n'en aura pas (un titre sans affiche).
+    read: bool,
     arranged: Option<Instant>,
     wave: Option<Task<()>>,
     reading: Option<Task<()>>,
@@ -109,7 +111,11 @@ impl LibraryPage {
         let bands: Vec<(Tone, CardModel)> = (toned.iter())
             .filter_map(|(tone, card)| Some(((*tone)?, card.read(cx).model().clone())))
             .collect();
-        let total = usize::try_from(self.total).unwrap_or(0).max(toned.len());
+        let total = if self.shelf.read {
+            bands.len()
+        } else {
+            usize::try_from(self.total).unwrap_or(0).max(toned.len())
+        };
         self.shelf.shown = toned.into_iter().map(|(_, card)| card).collect();
         self.spectrum.update(cx, |spectrum, cx| spectrum.show(bands, total, cx));
         cx.notify();
@@ -150,7 +156,7 @@ impl LibraryPage {
     /// Une grille vient d'être posée : rangée, puis la suite de la bibliothèque et les tons qui manquent.
     pub(super) fn settle(&mut self, cx: &mut Context<Self>) {
         (self.shelf.reading, self.shelf.rest) = (None, None);
-        self.loading_more = false;
+        (self.loading_more, self.shelf.read) = (false, false);
         self.arrange(cx);
         if !self.by_color() {
             return;
@@ -169,8 +175,11 @@ impl LibraryPage {
             .collect();
         let page = cx.entity().downgrade();
         let app: &mut gpui::App = cx;
-        self.shelf.reading = Some(extract::tones(urls, app, move |_, cx| {
-            let _ = page.update(cx, |page, cx| page.more_tones(cx));
+        self.shelf.reading = Some(extract::tones(urls, app, move |done, cx| {
+            let _ = page.update(cx, |page, cx| {
+                page.shelf.read = done && page.next.is_none();
+                page.more_tones(cx);
+            });
         }));
     }
 

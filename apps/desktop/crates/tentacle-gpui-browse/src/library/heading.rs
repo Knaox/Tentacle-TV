@@ -28,7 +28,8 @@ pub fn height(window: &Window) -> f32 {
 
 fn lines(facts: Vec<String>) -> Div {
     div()
-        .pb(px(14.0))
+        .flex_none()
+        .pb(px(10.0))
         .text_size(px(16.0))
         .line_height(px(24.0))
         .text_color(theme::palette().text_secondary)
@@ -37,11 +38,12 @@ fn lines(facts: Vec<String>) -> Div {
 
 /// La tête d'une bibliothèque : `facts`, une ligne chacune.
 pub fn library_heading(name: String, facts: Vec<String>, action: Option<AnyElement>, window: &Window) -> Div {
-    let room = content_width(window) * if action.is_some() { 0.72 } else { 1.0 };
+    // Les nombres restent à côté du nom ; un nom interminable rapetisse, puis passe à la ligne.
+    let room = content_width(window) * 0.62;
     let words = div()
         .min_w_0()
+        .flex_1()
         .flex()
-        .flex_wrap()
         .items_end()
         .gap_x(px(22.0))
         .child(
@@ -66,9 +68,10 @@ pub fn library_heading(name: String, facts: Vec<String>, action: Option<AnyEleme
 pub fn list_heading(name: String, line: String, actions: AnyElement, window: &Window) -> Div {
     let words = div()
         .min_w_0()
+        .flex_1()
         .child(
             title(name, TitleSize::D1)
-                .max_width(px(content_width(window) * 0.7))
+                .max_width(px(content_width(window) * 0.56))
                 .lines(2)
                 .color(theme::palette().text_primary),
         )
@@ -84,7 +87,6 @@ pub fn list_heading(name: String, line: String, actions: AnyElement, window: &Wi
         );
     div()
         .flex()
-        .flex_wrap()
         .items_end()
         .justify_between()
         .gap(px(20.0))

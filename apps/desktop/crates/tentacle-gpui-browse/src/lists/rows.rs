@@ -152,7 +152,7 @@ impl Row {
                 .items_center()
                 .gap(px(4.0))
                 .child(tentacle_gpui_kit::icon(Icon::StarFill, px(12.0), markers::star_ink()))
-                .child(markers::format_community_rating(note))
+                .child(markers::community_rating(note))
         });
         let heading = div()
             .flex()
@@ -184,6 +184,7 @@ impl Row {
             .id(name.clone())
             .relative()
             .children(bench::probe(name))
+            .w_full()
             .h(px(STRIDE))
             .flex()
             .items_center()
@@ -238,6 +239,7 @@ impl Row {
             .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(
                 IconButton::new(SharedString::from(format!("watchlist.play.{id}")), Icon::PlayFill)
+                    .variant(ButtonVariant::Soft)
                     .title(i18n::tr(if resume { "watchlist:resume" } else { "watchlist:play" }))
                     .on_click(move |_: &ClickEvent, _, cx| {
                         cx.stop_propagation();

@@ -50,6 +50,11 @@ fn local(number: String) -> String {
     }
 }
 
+/// La note du public, dans la langue de l'interface (« 7,7 »).
+pub fn community_rating(rating: f64) -> String {
+    local(format_community_rating(rating))
+}
+
 /// Où la note se pose sur l'image.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum RatingPlace {

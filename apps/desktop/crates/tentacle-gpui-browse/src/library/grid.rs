@@ -12,9 +12,10 @@ pub const GAP: f32 = 14.0;
 pub const ROW_GAP: f32 = 22.0;
 /// La légende sous l'affiche : 10 d'écart, deux lignes de 20.
 const CAPTION: f32 = 50.0;
-/// La plus petite affiche (`minmax(150px, 1fr)`) ; un peu moins dans une page étroite.
+/// La plus petite affiche (`minmax(150px, 1fr)`, moins la place de notre barre de défilement : sept colonnes à
+/// 1440, comme la maquette) ; un peu moins dans une page étroite.
 const MIN_CARD: f32 = 128.0;
-const MIN_CARD_WIDE: f32 = 150.0;
+const MIN_CARD_WIDE: f32 = 148.0;
 const WIDE_FROM: f32 = 640.0;
 /// Les rangées gardées hors de l'écran, de chaque côté (un écran).
 const OVERSCAN_SCREENS: f32 = 1.0;
@@ -124,10 +125,10 @@ mod tests {
 
     #[test]
     fn the_reference_window_gives_seven_columns() {
-        // La maquette à 1440 : 1140 pour la grille, sept affiches de 150,9.
-        assert_eq!(columns(1140.0, 1206.0), 7);
-        assert!((card_width(1140.0, 7) - 150.857).abs() < 0.01);
-        assert!((row_stride(card_width(1140.0, 7)) - 298.28).abs() < 0.01);
+        // La maquette à 1440 : 1132 pour la grille, sept affiches de 149,7.
+        assert_eq!(columns(1132.0, 1206.0), 7);
+        assert!((card_width(1132.0, 7) - 149.714).abs() < 0.01);
+        assert!((row_stride(card_width(1132.0, 7)) - 296.57).abs() < 0.01);
         // La fenêtre la plus petite : 794, quatre affiches.
         assert_eq!(columns(794.0, 868.0), 4);
         assert_eq!(columns(526.0, 600.0), 3);

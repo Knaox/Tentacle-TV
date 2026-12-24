@@ -61,7 +61,7 @@ fn facts(card: &CardModel) -> Div {
             .items_center()
             .gap(px(5.0))
             .child(icon(Icon::StarFill, px(14.0), markers::star_ink()))
-            .child(markers::format_community_rating(note))
+            .child(markers::community_rating(note))
     });
     div()
         .mt(px(10.0))
@@ -163,6 +163,7 @@ pub fn stage(
             .h(px(height))
             .rounded(RADIUS)
             .bg(p.surface_1)
+            .text_color(p.text_primary)
             .child(
                 // L'image suit le titre : un autre tirage, une autre image, qui fond par-dessus le fond.
                 ImageBox::new(image_id(format!("{}.{}", stage.id, card.item.id)), image)

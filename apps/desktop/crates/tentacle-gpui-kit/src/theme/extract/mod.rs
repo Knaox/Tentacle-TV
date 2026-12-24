@@ -76,14 +76,14 @@ pub fn tone_of(url: &str) -> Option<Tone> {
     tone::get(key(url))
 }
 
-/// Les affiches d'un lot dont le ton manque se lisent, quatre à la fois, derrière l'écran ; `on_some` : combien
-/// viennent d'arriver. Une image illisible compte aussi : le lot finit toujours. Tâche lâchée, tout s'arrête.
-/// Demander de PETITES images.
-pub fn tones(urls: Vec<String>, cx: &mut App, mut on_some: impl FnMut(usize, &mut App) + 'static) -> Task<()> {
+/// Les affiches d'un lot dont le ton manque se lisent, quatre à la fois, derrière l'écran ; `on_some` : il en est
+/// venu ; `true` : c'était la fin (dite une fois, même si rien ne manquait). Une image illisible compte aussi : le
+/// lot finit toujours. Tâche lâchée, tout s'arrête. Demander de PETITES images.
+pub fn tones(urls: Vec<String>, cx: &mut App, mut on_some: impl FnMut(bool, &mut App) + 'static) -> Task<()> {
     const TOGETHER: usize = 4;
     let missing: Vec<String> = urls.into_iter().filter(|url| !tone::contains(key(url))).collect();
     cx.spawn(async move |cx| {
-        let (mut told, mut read) = (Instant::now(), 0);
+        let mut told = Instant::now();
         for lot in missing.chunks(TOGETHER) {
             let reading: Vec<_> = (lot.iter())
                 .map(|url| {
@@ -97,16 +97,13 @@ pub fn tones(urls: Vec<String>, cx: &mut App, mut on_some: impl FnMut(usize, &mu
                 .collect();
             for one in reading {
                 one.await;
-                read += 1;
             }
             if told.elapsed() >= REPORT {
                 told = Instant::now();
-                cx.update(|cx| on_some(std::mem::take(&mut read), cx));
+                cx.update(|cx| on_some(false, cx));
             }
         }
-        if read > 0 {
-            cx.update(|cx| on_some(read, cx));
-        }
+        cx.update(|cx| on_some(true, cx));
     })
 }
 

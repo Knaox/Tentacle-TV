@@ -152,7 +152,7 @@ impl ListPage {
         let resume = self.shows_resume().then(|| {
             // La rangée a ses propres marges : elle reprend celles de la page.
             let place = div().ml(-page::PAD_LEFT).mr(-page::PAD_RIGHT);
-            place.mb(px(8.0)).child(self.resume.clone())
+            place.mt(px(24.0)).mb(px(8.0)).child(self.resume.clone())
         });
         content()
             .pb(px(if self.selecting { 112.0 } else { 80.0 }))
