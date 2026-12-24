@@ -86,9 +86,12 @@ pub struct Ui {
     /// Le décor de la scène, gardé d'une image à l'autre (son fondu).
     pub decor: Option<Entity<crate::nodes::Decor>>,
     pub scene_strip: gpui::ScrollHandle,
-    /// L'image que la page met en avant à cette image, et si elle l'éclaire (`pane/film.rs`).
+    /// L'image que la page met en avant à cette image, et celle qui l'éclaire (`pane/film.rs`).
     pub film: Option<String>,
-    pub lit: bool,
+    pub lit: Option<String>,
+    /// Une section loin de l'écran n'est qu'une cale à cette image ; l'image mise en avant vient d'après elle.
+    pub skipped: bool,
+    pub after_skip: bool,
     pub skins_missing: bool,
     pub skins_armed: bool,
     pub skins_tries: u8,

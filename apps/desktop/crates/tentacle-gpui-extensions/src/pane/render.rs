@@ -246,6 +246,7 @@ impl Render for Pane {
             && matches!(doc.body.first(), Some(ViewNode::Header { backdrop: Some(_), .. }));
         self.ui.hero = hero;
         self.ui.film = None;
+        (self.ui.skipped, self.ui.after_skip) = (false, false);
         // La barre accrochée se redit à chaque rendu (une relecture peut l'avoir retirée).
         self.ui.sticky = None;
         let root = if hero {
