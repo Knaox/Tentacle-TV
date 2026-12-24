@@ -34,7 +34,7 @@ pub fn close_any(cx: &mut App) -> bool {
 
 /// La pastille (et sa bulle ouverte) ; `labelled` : la valeur s'écrit (zone de 416 et plus).
 pub fn crossfade_chip(labelled: bool, cx: &mut App) -> AnyElement {
-    let night = oc::here();
+    let night = oc::palette();
     let p = night.base;
     let ms = stored_ms(cx);
     let on = ms > 0.0;

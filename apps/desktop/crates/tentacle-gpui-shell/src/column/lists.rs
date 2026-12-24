@@ -4,7 +4,7 @@
 use gpui::{App, Bounds, Context, Div, SharedString, Stateful, canvas, div, fill, point, prelude::*, px, size};
 use serde_json::json;
 use tentacle_client::NavBarView;
-use tentacle_gpui_kit::column::{self, ColumnEntry, ColumnSection};
+use tentacle_gpui_kit::column::{self, ColumnEntry, ColumnSection, SectionAction};
 use tentacle_gpui_kit::components::IconButton;
 use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{bar, connectivity, i18n, route, theme};
@@ -124,6 +124,22 @@ fn warming(line: Stateful<Div>, entry: &ColumnEntry) -> Stateful<Div> {
     })
 }
 
+/// Le geste d'un groupe, au bout de son intertitre.
+fn section_action(action: SectionAction) -> impl IntoElement {
+    let run = action.run;
+    div()
+        .relative()
+        .my(px(-9.0))
+        .mr(px(-8.0))
+        .child(crate::nav_places::place(action.key.clone()))
+        .child(
+            IconButton::new(action.key, action.icon)
+                .size(tentacle_gpui_kit::components::ButtonSize::Small)
+                .title(action.title)
+                .on_click(move |_, window, cx| run(window, cx)),
+        )
+}
+
 /// Le compteur d'une page ajoutée (`bar::set_page_counts`), discret ; repliée, un point en coin.
 fn tally(count: String, thin: bool) -> Div {
     let p = theme::palette();
@@ -179,6 +195,10 @@ impl Column {
                 }),
                 None => line,
             };
+            let line = match &entry.dress {
+                Some(dress) => dress(line),
+                None => line,
+            };
             warming(line, entry)
         };
         let customizable = self.customizable(cx);
@@ -199,7 +219,8 @@ impl Column {
             .track_scroll(&self.scroll);
         for (index, section) in lists.sections.iter().enumerate() {
             let title = caption(section.title.clone(), thin)
-                .map(|title| title.when(button && holder == Some(index), |title| title.child(self.customize(cx))));
+                .map(|title| title.when(button && holder == Some(index), |title| title.child(self.customize(cx))))
+                .map(|title| title.children(section.action.clone().filter(|_| !thin).map(section_action)));
             out = out.children(title).children(section.entries.iter().map(line));
         }
         if !lists.others.is_empty() {

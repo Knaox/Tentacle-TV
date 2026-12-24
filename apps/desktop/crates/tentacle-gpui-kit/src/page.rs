@@ -10,9 +10,10 @@
 //! transition de page est son entrée » : elle ne rejoue pas ses animations d'entrée.
 pub use crate::place::{
     COLUMN_INSET, COLUMN_THIN, COLUMN_WIDTH, PAD_LEFT, PAD_RIGHT, Place, TOP, bleed, bleed_right, bleeds, bounds,
-    claim_bleed, claim_dark_scene, height, lights, place, reset_bleed, scene_height, set_place, speaks, width,
+    claim_bleed, claim_dark_band, claim_dark_scene, height, lights, place, reset_bleed, scene_height, set_place,
+    speaks, width,
 };
-pub(crate) use crate::place::{dark_scene, in_silence, scenes_in};
+pub(crate) use crate::place::{dark_scene, flat_scene, in_silence, scenes_in};
 
 /// L'aplat sous la page affichée : le sien, sombre même en clair sous une scène (`claim_dark_scene`).
 pub fn ground() -> gpui::Rgba {

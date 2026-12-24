@@ -1,11 +1,11 @@
-//! Le haut de la bibliothèque — `views/LibraryView.tsx` : les puces d'onglets (`.octave-chip`) et, sur les albums,
+//! Le haut de la bibliothèque — `views/LibraryView.tsx` : les onglets et, sur les albums,
 //! « Trier par » (`LIBRARY_ALBUM_SORTS` : ajout récent, titre, année), gardé sur l'appareil
 //! (`tentacle_octave_album_sort`, défaut « recent »).
 
-use gpui::{AnyElement, App, IntoElement, SharedString, div, prelude::*};
-use tentacle_gpui_kit::components::Select;
+use gpui::{AnyElement, App, IntoElement, div, prelude::*, px};
+use tentacle_gpui_kit::components::{Segmented, Select};
 use tentacle_gpui_kit::route;
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{device, t};
 
 use super::library::Tab;
@@ -62,45 +62,25 @@ pub fn sort_control(selected: &'static str, on_change: impl Fn(&'static str, &mu
 
 /// Le tri sur SA ligne, à gauche (`restAction` de `ShelfSections` sans favoris : `flex px-2`) — REC-18.
 pub(super) fn sort_row(selected: &'static str, on_change: impl Fn(&'static str, &mut App) + 'static) -> AnyElement {
-    div()
-        .flex()
-        .px_2()
-        .child(sort_control(selected, on_change))
-        .into_any_element()
+    div().flex().child(sort_control(selected, on_change)).into_any_element()
 }
 
-/// La colonne du panneau d'un onglet (`flex flex-col gap-4`) : l'état ou la grille, et la ligne du tri.
+/// La colonne du panneau d'un onglet (`flex flex-col`) : l'état ou la grille, et la ligne du tri.
 pub(super) fn panel(parts: impl IntoIterator<Item = AnyElement>) -> AnyElement {
-    div().flex().flex_col().gap_4().children(parts).into_any_element()
+    div().flex().flex_col().gap(px(20.0)).children(parts).into_any_element()
 }
 
-/// `.octave-chip` : 36 px, pilule, `--fill-subtle` → `--fill-soft` au survol ; choisie : `--surface-4` et l'arête.
-pub(super) fn chip(tab: Tab, selected: bool) -> AnyElement {
-    let p = theme::palette();
-    let chip = div()
-        .id(SharedString::from(format!("octave-library-tab-{}", tab.name())))
-        .flex()
-        .h_9()
-        .items_center()
-        .px_4()
-        .rounded_full()
-        .text_sm()
-        .font_weight(WEIGHT_SEMIBOLD)
-        .cursor_pointer();
-    let chip = if selected {
-        chip.bg(p.surface_4)
-            .text_color(p.text_primary)
-            .shadow(theme::box_shadow(theme::shadows().shadow_edge))
-    } else {
-        chip.bg(p.fill_subtle)
-            .text_color(p.text_secondary)
-            .hover(move |style| style.bg(p.fill_soft).text_color(p.text_primary))
-    };
-    chip.child(t!(&format!("music:library.{}", tab.name())))
-        .on_click(move |_, _, cx| {
-            let to = match tab {
-                Tab::Albums => paths::LIBRARY.to_owned(),
-                _ => format!("{}?tab={}", paths::LIBRARY, tab.name()),
+/// Albums, Artistes, Playlists : l'onglet est dans l'adresse.
+pub(super) fn tabs(selected: Tab) -> AnyElement {
+    let mut tabs = Segmented::new("octave-library-tab");
+    for tab in [Tab::Albums, Tab::Artists, Tab::Playlists] {
+        tabs = tabs.option(tab.name(), t!(&format!("music:library.{}", tab.name())));
+    }
+    tabs.selected(selected.name())
+        .on_select(|name, _, cx| {
+            let to = match name {
+                "albums" => paths::LIBRARY.to_owned(),
+                _ => format!("{}?tab={name}", paths::LIBRARY),
             };
             route::replace(to.as_str(), cx);
         })

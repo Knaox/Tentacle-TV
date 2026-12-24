@@ -70,7 +70,7 @@ pub fn options(silent: bool) -> Vec<(&'static str, &'static str)> {
         ("config", "no"),
         ("force-window", "no"),
         ("audio-client-name", "Tentacle"),
-        // Le filtre de MESURE du niveau (la houle d'Octave le lit) : il ne touche pas au son.
+        // Le filtre de MESURE du niveau (la houle de l'écoute le lit) : il ne touche pas au son.
         ("af", super::level::FILTER),
     ];
     if silent {
