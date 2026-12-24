@@ -15,8 +15,8 @@ mod trailers;
 
 use gpui::{AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div, px};
 use tentacle_client::{AdminAnswer, AdminIntent, AdminMetadataNotice, AdminMetadataPage, Client, Refused};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, InputEvent, InputState, skeleton};
-use tentacle_gpui_kit::engine::{Loadable, Resource};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, skeleton};
+use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{bench, i18n, t, theme};
 
 use crate::kit::{self, Header, Tone};
@@ -93,7 +93,12 @@ impl MetadataPage {
         // Une passe de calcul en cours se suit toutes les 4 s ; la boucle finit avec la page.
         Self::follow_fanout(cx);
         Self {
-            page: Resource::load(cx, |page| &mut page.page, load),
+            page: Resource::remembered(
+                cx,
+                QueryKey::new("admin.metadata", &tentacle_gpui_kit::i18n::current_lang().code()),
+                |page| &mut page.page,
+                load,
+            ),
             key,
             reveal: false,
             hint: None,
@@ -121,7 +126,7 @@ impl Render for MetadataPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let header = Header::new(t!("adminMetadata:title"))
             .description(t!("adminMetadata:description"))
-            .render();
+            .render(window);
         let body = match (self.page.get().cloned(), self.page.state()) {
             (Some(data), _) => {
                 let wanted = self.wanted_region(&data);
@@ -129,37 +134,7 @@ impl Render for MetadataPage {
                 let tmdb = self.tmdb_card(&data, cx);
                 let region = self.region_card(&data, cx);
                 let trailers = data.trailers.as_ref().map(|view| self.trailers_card(view, cx));
-                // `grid items-start gap-6 xl:grid-cols-2` : deux colonnes dès 1 280 de large, et la
-                // carte des bandes-annonces sous la plus haute des deux premières.
-                if tentacle_gpui_kit::page::width(window) >= px(1060.0) {
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(24.0))
-                        .child(
-                            div()
-                                .flex()
-                                .items_start()
-                                .gap(px(24.0))
-                                .child(div().flex_1().min_w_0().child(tmdb))
-                                .child(div().flex_1().min_w_0().child(region)),
-                        )
-                        .children(trailers.map(|card| {
-                            div()
-                                .flex()
-                                .gap(px(24.0))
-                                .child(div().flex_1().min_w_0().child(card))
-                                .child(div().flex_1())
-                        }))
-                } else {
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(24.0))
-                        .child(tmdb)
-                        .child(region)
-                        .children(trailers)
-                }
+                kit::body().child(tmdb).children(trailers).child(region)
             }
             (None, Loadable::Failed(_)) => kit::notice(
                 Tone::Error,
@@ -168,14 +143,13 @@ impl Render for MetadataPage {
             )
             .child(
                 Button::new("metadata-retry", t!("adminMetadata:retry"))
+                    .size(ButtonSize::Small)
                     .variant(ButtonVariant::Soft)
                     .on_click(cx.listener(|page, _, _, cx| page.reload(cx))),
             ),
-            _ => div()
-                .flex()
-                .gap(px(24.0))
-                .child(skeleton("metadata-wait-1", px(520.0), px(280.0), theme::RADIUS_2XL))
-                .child(skeleton("metadata-wait-2", px(520.0), px(280.0), theme::RADIUS_2XL)),
+            _ => kit::body()
+                .child(skeleton("metadata-wait-1", px(620.0), px(220.0), px(18.0)))
+                .child(skeleton("metadata-wait-2", px(620.0), px(220.0), px(18.0))),
         };
         div().children(bench::probe("admin.metadata")).child(header).child(body)
     }

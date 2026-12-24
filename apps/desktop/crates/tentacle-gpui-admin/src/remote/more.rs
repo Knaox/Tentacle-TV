@@ -7,7 +7,7 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 use tentacle_gpui_kit::components;
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, icon, t};
 
 use super::RemotePage;
@@ -16,7 +16,7 @@ use super::RemotePage;
 fn prose(text: String) -> Div {
     div()
         .text_size(px(14.0))
-        .line_height(px(22.75))
+        .line_height(px(20.0))
         .text_color(theme::palette().text_secondary)
         .child(text)
 }
@@ -30,13 +30,13 @@ impl RemotePage {
             div()
                 .id("remote-more")
                 .min_h(px(56.0))
-                .px(px(20.0))
+                .px(crate::pan::SIDE)
                 .py(px(12.0))
                 .flex()
                 .items_center()
                 .justify_between()
                 .gap(px(12.0))
-                .rounded(theme::RADIUS_2XL)
+                .rounded(px(18.0))
                 .cursor_pointer()
                 .hover(|style| style.bg(theme::palette().surface_2))
                 .text_size(px(15.0))
@@ -59,14 +59,16 @@ impl RemotePage {
                 div()
                     .id("remote-plan-b")
                     .min_h(px(44.0))
-                    .px(px(20.0))
+                    .px(crate::pan::SIDE)
                     .py(px(16.0))
                     .flex()
                     .items_center()
                     .justify_between()
                     .gap(px(12.0))
                     .cursor_pointer()
-                    .text_scale(theme::HEADING_3)
+                    .text_size(px(16.0))
+                    .line_height(px(22.0))
+                    .font_weight(theme::WEIGHT_650)
                     .text_color(p.text_primary)
                     .child(t!("remoteAccess:planBTitle"))
                     .child(icon(
@@ -82,7 +84,7 @@ impl RemotePage {
             .when(plan_b_open, |panel| {
                 panel.child(
                     div()
-                        .px(px(20.0))
+                        .px(crate::pan::SIDE)
                         .pb(px(20.0))
                         .child(prose(t!("remoteAccess:planBBody"))),
                 )
@@ -91,12 +93,14 @@ impl RemotePage {
         for key in ["security_default", "security_secrets", "security_https"] {
             notes = notes.child(prose(format!("• {}", t!(&format!("remoteAccess:{key}")))));
         }
-        let security = components::panel().p(px(20.0)).child(
+        let security = crate::pan::pan().child(
             div()
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .text_scale(theme::HEADING_3)
+                .text_size(px(16.0))
+                .line_height(px(22.0))
+                .font_weight(theme::WEIGHT_650)
                 .text_color(p.text_primary)
                 .child(icon(Icon::ShieldCheck, px(16.0), p.text_tertiary))
                 .child(t!("remoteAccess:securityTitle")),
@@ -104,14 +108,14 @@ impl RemotePage {
         div().child(toggle).when(open, |section| {
             section.child(
                 div()
-                    .mt(px(16.0))
+                    .mt(crate::pan::BETWEEN)
                     .flex()
                     .flex_col()
-                    .gap(px(24.0))
+                    .gap(crate::pan::BETWEEN)
                     .child(
                         div()
                             .text_size(px(14.0))
-                            .line_height(px(22.75))
+                            .line_height(px(20.0))
                             .text_color(p.text_tertiary)
                             .child(t!("remoteAccess:moreIntro")),
                     )

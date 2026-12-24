@@ -251,7 +251,7 @@ impl Render for ComposeDialog {
             .gap(px(16.0))
             .child(
                 div()
-                    .text_scale(theme::HEADING_3)
+                    .text_scale(theme::title(theme::TitleSize::D3))
                     .text_color(p.text_primary)
                     .child(title),
             )

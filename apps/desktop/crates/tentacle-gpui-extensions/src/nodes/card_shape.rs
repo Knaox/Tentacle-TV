@@ -59,7 +59,8 @@ impl CardShape {
             Self::Round => theme::RADIUS_PILL,
             // `rounded-2xl` de Tailwind : 16 points.
             Self::Square => theme::RADIUS_XL,
-            _ => theme::RADIUS_LG,
+            // Les affiches de la refonte.
+            _ => px(14.0),
         }
     }
 }

@@ -87,6 +87,46 @@ pub(super) fn band(band: &ViewBand, clip: CardClip) -> Div {
         .child(div().min_w_0().truncate().child(band.label.clone()))
 }
 
+/// La note, en haut à droite de l'image (la coche du mode sélection prend sa place).
+pub(super) fn rating_mark(rating: f64) -> Div {
+    div()
+        .absolute()
+        .top(px(8.0))
+        .right(px(8.0))
+        .h(px(20.0))
+        .px(px(7.0))
+        .flex()
+        .items_center()
+        .gap(px(3.0))
+        .rounded(theme::RADIUS_SM)
+        .bg(PLATE)
+        .text_color(WHITE)
+        .text_size(px(11.5))
+        .line_height(px(14.0))
+        .font_weight(WEIGHT_BOLD)
+        .child(icon(tentacle_gpui_kit::Icon::StarFill, px(11.0), theme::hex(0xF59E0B)))
+        .child(format!("{rating:.1}"))
+}
+
+/// L'état d'un titre qui arrive, sous son affiche : le mot de l'extension, à la couleur de son ton.
+pub(super) fn state_line(band: &ViewBand) -> Div {
+    let ink = look::tone(band.tone).strong;
+    div()
+        .flex()
+        .items_center()
+        .gap(px(5.0))
+        .text_size(px(13.5))
+        .line_height(px(19.0))
+        .text_color(ink)
+        .children(
+            band.icon
+                .as_deref()
+                .and_then(look::glyph)
+                .map(|glyph| icon(glyph, px(14.0), ink).flex_none()),
+        )
+        .child(div().min_w_0().truncate().child(band.label.clone()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::filled_share;

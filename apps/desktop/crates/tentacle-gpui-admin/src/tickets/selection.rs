@@ -92,7 +92,7 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
         .py(px(8.0))
         .pl(px(20.0))
         .pr(px(8.0))
-        .rounded(theme::RADIUS_2XL)
+        .rounded(px(26.0))
         .bg(p.surface_3)
         .shadow(theme::shadow_dropdown())
         .child(

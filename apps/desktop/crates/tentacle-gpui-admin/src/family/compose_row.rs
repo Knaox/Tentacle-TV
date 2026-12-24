@@ -34,7 +34,7 @@ impl ComposeDialog {
         if included && !self.adding() {
             let owner_id = id.clone();
             controls = controls.child(if is_owner {
-                kit::pill_plain(kit::Tone::Brand, t!("familyAdmin:ownerLabel"), true).into_any_element()
+                kit::pill(kit::Tone::Brand, t!("familyAdmin:ownerLabel"), true).into_any_element()
             } else {
                 Button::new(
                     SharedString::from(format!("compose-owner-{index}")),
@@ -89,7 +89,7 @@ impl ComposeDialog {
                     .on_click(cx.listener(move |dialog, _, _, cx| dialog.toggle(&candidate_for_click, cx)))
             })
             .child(div().opacity(if free { 1.0 } else { 0.4 }).child(check(included)))
-            .child(kit::initial_avatar(&candidate.name, 32.0))
+            .child(kit::face(&candidate.name, 32.0))
             .child(
                 div()
                     .min_w_0()

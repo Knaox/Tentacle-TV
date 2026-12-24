@@ -4,7 +4,8 @@
 //! le titre, sa méta, ses pastilles, deux lignes de résumé et les gestes.
 use gpui::{Context, Div, Rgba, Stateful, div, linear_color_stop, linear_gradient, prelude::*, px, size};
 use tentacle_client::{ViewAction, ViewBadge, ViewImage, ViewLogo, ViewTextStyle, ViewTone};
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
+use tentacle_gpui_kit::components::{self, TitleSize};
+use tentacle_gpui_kit::theme;
 
 use crate::pane::Pane;
 use crate::{look, media};
@@ -33,26 +34,18 @@ impl Pane {
             .flex()
             .flex_col()
             .justify_center()
-            // `text-[11px] font-bold uppercase tracking-[0.12em] text-brand-light`.
             .child(
-                div()
-                    .text_size(px(11.0))
-                    .line_height(px(16.0))
-                    .font_weight(WEIGHT_BOLD)
-                    .text_color(p.brand_light)
-                    .child(look::tracked(&card.eyebrow.to_uppercase(), 11.0, 1.3)),
+                components::cap(card.eyebrow.to_owned())
+                    .text_size(px(13.5))
+                    .text_color(p.accent),
             )
-            // `mt-1 line-clamp-2 text-3xl font-bold leading-tight`.
             .child(
-                div()
-                    .mt(px(4.0))
-                    .text_size(px(30.0))
-                    .line_height(px(36.0))
-                    .font_weight(WEIGHT_BOLD)
-                    .text_color(p.text_primary)
-                    .line_clamp(2)
-                    .text_ellipsis()
-                    .child(card.title.to_owned()),
+                div().mt(px(6.0)).child(
+                    components::title(card.title.to_owned(), TitleSize::D2)
+                        .max_width(px(640.0))
+                        .lines(2)
+                        .color(p.text_primary),
+                ),
             );
         let meta: Vec<String> = card
             .subtitle
@@ -111,7 +104,7 @@ impl Pane {
                         .rounded(theme::RADIUS_LG),
                 )
         });
-        let radius = theme::RADIUS_3XL;
+        let radius = px(18.0);
         let backdrop = card.backdrop.map(|backdrop| {
             div()
                 .absolute()
@@ -133,8 +126,6 @@ impl Pane {
             .overflow_hidden()
             .rounded(radius)
             .bg(p.surface_1)
-            .border_1()
-            .border_color(p.border_subtle)
             .children(backdrop)
             .child(veil)
             .child(

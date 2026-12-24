@@ -10,6 +10,7 @@ mod danger;
 mod database;
 mod downloads;
 mod empty;
+mod faces;
 mod family;
 mod form;
 mod impersonation_pill;
@@ -19,6 +20,7 @@ mod metadata;
 mod migration;
 mod notice;
 mod overview;
+mod pan;
 mod people;
 mod plugins;
 mod remote;
@@ -97,7 +99,8 @@ pub fn init(cx: &mut App) {
         cx.new(|cx| AdminScreen::new("users", users::page, window, cx)).into()
     });
     route::register(cx, "/admin/invites", |_, _, window, cx| {
-        cx.new(|cx| AdminScreen::new("users", invites::page, window, cx)).into()
+        cx.new(|cx| AdminScreen::new("invites", invites::page, window, cx))
+            .into()
     });
     route::register(cx, "/admin/services", |_, _, window, cx| {
         cx.new(|cx| AdminScreen::new("services", services::page, window, cx))
@@ -161,8 +164,10 @@ struct HeaderPage {
 }
 
 impl gpui::Render for HeaderPage {
-    fn render(&mut self, _: &mut gpui::Window, _: &mut gpui::Context<Self>) -> impl gpui::IntoElement {
+    fn render(&mut self, window: &mut gpui::Window, _: &mut gpui::Context<Self>) -> impl gpui::IntoElement {
         use gpui::ParentElement;
-        gpui::div().child((self.header)().render()).child(self.content.clone())
+        gpui::div()
+            .child((self.header)().render(window))
+            .child(self.content.clone())
     }
 }

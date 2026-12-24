@@ -2,11 +2,11 @@
 //! cliqué s'allume DANS L'IMAGE du clic (avant la réponse), sa vue vient du cache si elle y est.
 //! Survoler un onglet un instant PRÉCHARGE sa vue : le clic qui suit n'attend rien.
 //!
-//! Trois habits : `tabs` — la barre soulignée d'une page (le hub) ; `segmented` et `pills` — `choice.rs`.
+//! Trois habits : `tabs` — la barre d'une page (le hub) ; `segmented` et `pills` — `choice.rs`.
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use gpui::{Context, Div, canvas, div, linear_color_stop, linear_gradient, prelude::*, px};
+use gpui::{Context, Div, canvas, div, prelude::*, px};
 use tentacle_client::{ViewFieldKind, ViewNode, ViewTab, ViewTabsStyle};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{bench, icon};
@@ -67,25 +67,25 @@ impl Pane {
             ViewTabsStyle::Tabs => {}
         }
         let p = theme::palette();
-        // La barre de la référence (`HubHeader.tsx`) : des onglets de 48, `gap-1`, le filet du bas.
+        // Les onglets d'une page : ceux de la refonte, une piste et l'onglet courant à l'encre inversée.
         let mut bar = div()
-            .w_full()
+            .max_w_full()
             .flex()
-            .items_end()
-            .gap(px(4.0))
-            .border_b_1()
-            .border_color(p.border_subtle);
+            .flex_wrap()
+            .items_center()
+            .gap(px(2.0))
+            .p(px(3.0))
+            .rounded(px(24.0))
+            .bg(p.fill_subtle);
         for (index, tab) in tabs.iter().enumerate() {
             let on = current.as_deref() == Some(tab.value.as_str());
             let (click_param, click_value) = (param.to_owned(), tab.value.clone());
             let (hover_param, hover_value) = (param.to_owned(), tab.value.clone());
-            // `px-4 gap-2 text-sm font-semibold` ; l'icône de 18, à la couleur de marque si l'onglet est le courant.
             let glyph = tab
                 .icon
                 .as_deref()
                 .and_then(look::glyph)
-                .map(|glyph| icon(glyph, px(18.0), if on { p.brand_light } else { p.text_tertiary }));
-            // La pastille : `h-5 min-w-[20px] rounded-full bg-brand-soft px-1.5 text-[11px] font-bold text-brand-light`.
+                .map(|glyph| icon(glyph, px(17.0), if on { p.cta_primary_fg } else { p.text_secondary }));
             let badge = tab.badge.as_ref().map(|badge| {
                 if let Some(dot) = super::choice::tab_mark(badge) {
                     return dot;
@@ -98,8 +98,8 @@ impl Pane {
                     .items_center()
                     .justify_center()
                     .rounded(theme::RADIUS_PILL)
-                    .bg(p.brand_soft)
-                    .text_color(p.brand_light)
+                    .bg(p.accent_soft)
+                    .text_color(if on { p.cta_primary_fg } else { p.accent })
                     .text_size(px(11.0))
                     .font_weight(WEIGHT_BOLD)
                     .child(badge.label.clone())
@@ -107,8 +107,9 @@ impl Pane {
             let mut item = div()
                 .id(look::id(key, &format!("tab-{index}")))
                 .relative()
-                .min_h(px(48.0))
+                .min_h(px(40.0))
                 .px(px(16.0))
+                .rounded(theme::RADIUS_PILL)
                 .flex()
                 .items_center()
                 .gap(px(8.0))
@@ -132,28 +133,15 @@ impl Pane {
                     pane.restate(set, cx);
                 }));
             item = if on {
-                // L'onglet courant : l'encre franche et le trait dégradé de la marque (`inset-x-2 h-[3px]`).
-                item.text_color(p.text_primary).child(
-                    div()
-                        .absolute()
-                        .left(px(8.0))
-                        .right(px(8.0))
-                        .bottom(px(-1.0))
-                        .h(px(3.0))
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(linear_gradient(
-                            90.0,
-                            linear_color_stop(p.brand, 0.0),
-                            linear_color_stop(p.brand_accent, 1.0),
-                        )),
-                )
+                item.bg(p.cta_primary_bg).text_color(p.cta_primary_fg)
             } else {
-                item.text_color(p.text_tertiary)
-                    .hover(move |style| style.text_color(p.text_primary))
+                item.text_color(p.text_secondary)
+                    .hover(move |style| style.bg(p.fill_subtle).text_color(p.text_primary))
             };
             bar = bar.child(item);
         }
-        bar
+        // En rangée : la piste garde la largeur de ses onglets.
+        div().w_full().flex().child(bar)
     }
 
     /// La sonde d'une barre accrochée : sa place dans le CONTENU défilé (sa distance au bord haut de
@@ -207,12 +195,7 @@ impl Pane {
         else {
             return None;
         };
-        // Le filet est porté par la bande, d'un bord à l'autre de la fenêtre (`border-b` de la bande
-        // accrochée de la référence) : pas un second sous les onglets.
-        Some(
-            self.tabs_node(&key, param, *style, selected.as_deref(), tabs, cx)
-                .border_b_0(),
-        )
+        Some(self.tabs_node(&key, param, *style, selected.as_deref(), tabs, cx))
     }
 }
 

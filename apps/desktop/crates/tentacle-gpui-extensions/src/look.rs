@@ -7,7 +7,7 @@ use tentacle_gpui_kit::components::ButtonVariant;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, icon};
 
-pub use crate::look_more::{badge_on_media, meta_row, tracked};
+pub use crate::look_more::{badge_on_media, meta_row};
 
 /// L'icône du kit pour un nom du contrat (`docs/EXTENSIONS-VUES.md` § 3) ou d'un manifeste.
 pub fn glyph(name: &str) -> Option<Icon> {
@@ -157,7 +157,7 @@ pub fn tone_text(value: ViewTone, neutral: Rgba) -> Rgba {
     }
 }
 
-/// Une pastille (`{ label, tone }`) : 22 de haut, 11 demi-gras, en pilule.
+/// Une étiquette (`{ label, tone }`) : 22 de haut, 12 / 650, coins de 6.
 /// Une pastille (`StateBadge` de la référence, variante `chip`) : son icône de 14 devant le mot, s'il y en a une.
 pub fn badge(badge: &ViewBadge) -> Div {
     let ink = tone(badge.tone);
@@ -172,19 +172,19 @@ pub fn pill(label: impl Into<SharedString>, ink: ToneInk) -> Div {
     pill_frame(ink).child(div().min_w_0().truncate().child(label.into()))
 }
 
-/// Le cadre d'une pastille (22 de haut, `px-2`, 11 demi-gras), sans son contenu.
+/// Le cadre d'une pastille (22 de haut, 12 / 650), sans son contenu.
 fn pill_frame(ink: ToneInk) -> Div {
     div()
         .h(px(22.0))
-        .px(px(8.0))
+        .px(px(7.0))
         .flex()
         .items_center()
-        .rounded(theme::RADIUS_PILL)
+        .rounded(theme::RADIUS_SM)
         .bg(ink.fill)
         .text_color(ink.ink)
         .max_w_full()
-        .text_size(px(11.0))
-        .font_weight(WEIGHT_SEMIBOLD)
+        .text_size(px(12.0))
+        .font_weight(theme::WEIGHT_650)
 }
 
 /// Une rangée de pastilles (rien si la liste est vide).

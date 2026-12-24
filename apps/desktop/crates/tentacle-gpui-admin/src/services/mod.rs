@@ -19,12 +19,13 @@ use gpui::{
 use tentacle_client::{
     AdminAnswer, AdminCompatView, AdminIntent, AdminServiceTile, AdminServicesPage, Client, Refused,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, InputState};
-use tentacle_gpui_kit::engine::{Loadable, Resource};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputState};
+use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{Icon, bench, t};
 
-use crate::kit::{self, Header};
-use crate::tile::{TileTone, word_tile};
+use crate::kit::{self, Header, Tone};
+use crate::pan;
+use crate::tile::state_tile;
 
 pub struct ServicesPage {
     page: Resource<AdminServicesPage>,
@@ -57,23 +58,22 @@ async fn load(client: Client, refresh: bool) -> Result<AdminServicesPage, Refuse
     }
 }
 
-/// Le titre et l'icône de chaque tuile.
-fn tile_frame(id: &str) -> (&'static str, Icon) {
+/// Le titre de chaque état.
+fn tile_title(id: &str) -> &'static str {
     match id {
-        "jellyfin" => ("jellyfinTitle", Icon::HardDrives),
-        "database" => ("databaseTitle", Icon::Database),
-        "publicurl" => ("publicUrlTitle", Icon::Globe),
-        _ => ("directTitle", Icon::Lightning),
+        "jellyfin" => "jellyfinTitle",
+        "database" => "databaseTitle",
+        "publicurl" => "publicUrlTitle",
+        _ => "directTitle",
     }
 }
 
 fn tile(service: &AdminServiceTile, loading: bool) -> Div {
-    let (title, glyph) = tile_frame(&service.id);
     let tone = match service.tone.as_str() {
-        "success" => TileTone::Success,
-        "warning" => TileTone::Warning,
-        "error" => TileTone::Error,
-        _ => TileTone::Default,
+        "success" => Tone::Success,
+        "warning" => Tone::Warning,
+        "error" => Tone::Error,
+        _ => Tone::Neutral,
     };
     let hint = service.detail.clone().or_else(|| {
         service
@@ -81,21 +81,8 @@ fn tile(service: &AdminServiceTile, loading: bool) -> Div {
             .as_ref()
             .map(|key| t!(&format!("adminServices:{key}")))
     });
-    let id: &'static str = match service.id.as_str() {
-        "jellyfin" => "svc-jellyfin",
-        "database" => "svc-database",
-        "publicurl" => "svc-publicurl",
-        _ => "svc-direct",
-    };
-    word_tile(
-        id,
-        t!(&format!("adminServices:{title}")),
-        Some(t!(&format!("adminServices:{}", service.label))),
-        hint,
-        glyph,
-        tone,
-        loading,
-    )
+    let tag = (!loading).then(|| kit::pill(tone, t!(&format!("adminServices:{}", service.label)), true));
+    state_tile(t!(&format!("adminServices:{}", tile_title(&service.id))), tag, hint)
 }
 
 impl ServicesPage {
@@ -117,8 +104,18 @@ impl ServicesPage {
             .detach();
         }
         Self {
-            page: Resource::load(cx, |page| &mut page.page, |client| load(client, false)),
-            compat: Resource::load(cx, |page| &mut page.compat, |client| load_compat(client, false)),
+            page: Resource::remembered(
+                cx,
+                QueryKey::new("admin.services", &()),
+                |page| &mut page.page,
+                |client| load(client, false),
+            ),
+            compat: Resource::remembered(
+                cx,
+                QueryKey::new("admin.compat", &tentacle_gpui_kit::i18n::current_lang().code()),
+                |page| &mut page.compat,
+                |client| load_compat(client, false),
+            ),
             checking: false,
             compat_checking: false,
             all_features: false,
@@ -185,6 +182,7 @@ impl Render for ServicesPage {
                         t!("adminServices:recheck")
                     },
                 )
+                .size(ButtonSize::Small)
                 .variant(ButtonVariant::Soft)
                 .icon(Icon::ArrowsClockwise)
                 .disabled(self.checking)
@@ -203,13 +201,11 @@ impl Render for ServicesPage {
                 })
                 .collect(),
         };
-        let row = tiles.iter().fold(div().flex().gap(px(12.0)), |row, service| {
-            row.child(tile(service, loading))
-        });
+        let row = pan::columns(2).children(tiles.iter().map(|service| tile(service, loading)));
         let connection = self.connection_section(&state, cx);
         div()
             .children(bench::probe("admin.services"))
-            .child(header.render())
+            .child(header.render(window))
             .child(
                 kit::body()
                     .child(row)

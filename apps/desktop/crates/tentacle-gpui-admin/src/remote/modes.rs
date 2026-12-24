@@ -44,11 +44,15 @@ pub(super) fn modes(state: &Value) -> Div {
         } else {
             (t!("remoteAccess:modePrivateTitle"), t!("remoteAccess:modePrivateBody"))
         };
-        tentacle_gpui_kit::components::panel()
+        div()
             .flex_1()
             .min_w_0()
+            .rounded(px(14.0))
+            .bg(p.fill_subtle)
             .p(px(16.0))
-            .when(active, |card| card.bg(p.accent_soft).border_2().border_color(p.accent))
+            .when(active, |card| {
+                card.p(px(14.0)).bg(p.accent_soft).border_2().border_color(p.accent)
+            })
             .child(
                 div()
                     .flex()
@@ -70,21 +74,16 @@ pub(super) fn modes(state: &Value) -> Div {
                 div()
                     .mt(px(4.0))
                     .text_size(px(14.0))
-                    .line_height(px(22.75))
+                    .line_height(px(20.0))
                     .text_color(p.text_secondary)
                     .child(body),
             )
     };
-    div()
+    crate::pan::pan()
         .flex()
         .flex_col()
         .gap(px(12.0))
-        .child(
-            div()
-                .text_scale(theme::HEADING_3)
-                .text_color(p.text_primary)
-                .child(t!("remoteAccess:modesTitle")),
-        )
+        .child(crate::pan::heading(t!("remoteAccess:modesTitle")))
         .child(div().flex().gap(px(12.0)).child(card(false)).child(card(true)))
 }
 

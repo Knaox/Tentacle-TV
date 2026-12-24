@@ -26,8 +26,8 @@ pub(crate) use sources::plain_pill;
 use gpui::{AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div, px};
 use serde_json::Value;
 use tentacle_client::{AdminCallMethod, Client, Refused};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, InputEvent, InputState, skeleton};
-use tentacle_gpui_kit::engine::{Loadable, Resource};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, skeleton};
+use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{Icon, bench, route, t, theme};
 
 use crate::kit::{self, Header, Tone};
@@ -81,7 +81,12 @@ pub fn page(window: &mut Window, cx: &mut App) -> AnyView {
         PluginsPage {
             market_query,
             category: None,
-            data: Resource::load(cx, |page: &mut PluginsPage| &mut page.data, load),
+            data: Resource::remembered(
+                cx,
+                QueryKey::new("admin.plugins", &()),
+                |page: &mut PluginsPage| &mut page.data,
+                load,
+            ),
             tab,
             busy: None,
             refreshing: false,
@@ -154,7 +159,7 @@ impl PluginsPage {
 }
 
 impl Render for PluginsPage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let refresh = Button::new(
             "plugins-refresh",
             t!(if self.refreshing {
@@ -164,19 +169,20 @@ impl Render for PluginsPage {
             }),
         )
         .icon(Icon::ArrowsClockwise)
+        .size(ButtonSize::Small)
         .variant(ButtonVariant::Soft)
         .disabled(self.refreshing)
         .on_click(cx.listener(|page, _, _, cx| page.refresh(cx)));
         let header = Header::new(t!("adminPlugins:pageTitle"))
             .description(t!("adminPlugins:subtitle"))
             .action(refresh)
-            .render();
+            .render(window);
         let data = self.data.get().cloned();
         let body = match (&data, self.data.state()) {
             (Some(data), _) => match self.tab {
-                "marketplace" => self.market_tab(data, cx),
+                "marketplace" => self.market_tab(data, window, cx),
                 "sources" => self.sources_tab(data, cx),
-                _ => self.installed_tab(data, cx),
+                _ => self.installed_tab(data, window, cx),
             },
             (None, Loadable::Failed(_)) => kit::notice(Tone::Error, None, t!("adminPlugins:loadInstalledError")).child(
                 Button::new("plugins-retry", t!("common:retry"))
@@ -185,9 +191,9 @@ impl Render for PluginsPage {
             ),
             _ => div()
                 .flex()
-                .gap(px(16.0))
-                .child(skeleton("plugins-wait-1", px(520.0), px(208.0), theme::RADIUS_2XL))
-                .child(skeleton("plugins-wait-2", px(520.0), px(208.0), theme::RADIUS_2XL)),
+                .gap(crate::pan::BETWEEN)
+                .child(skeleton("plugins-wait-1", px(400.0), px(230.0), px(18.0)))
+                .child(skeleton("plugins-wait-2", px(400.0), px(230.0), px(18.0))),
         };
         let restart = data.as_ref().and_then(|data| self.restart_panel(&data.installed, cx));
         div()

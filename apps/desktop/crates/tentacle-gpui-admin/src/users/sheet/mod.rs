@@ -18,6 +18,8 @@ mod rows;
 mod schedules;
 mod tags;
 
+pub(crate) use parts::confirm_impersonation;
+
 use std::collections::HashSet;
 
 use gpui::{

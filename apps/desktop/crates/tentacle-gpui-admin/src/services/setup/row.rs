@@ -3,19 +3,21 @@
 //! lancer une génération), sinon la page du tableau de bord de Jellyfin, qui devient alors
 //! l'action principale de la ligne ; les bandes-annonces ont en plus leur guide.
 use gpui::{
-    App, AppContext, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    App, AppContext, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
 };
 use tentacle_client::AdminButtonStatus;
-use tentacle_gpui_kit::components::modal;
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, modal};
 use tentacle_gpui_kit::{Icon, icon, route, t, theme};
 
 use super::SetupSection;
 use super::details::details;
 use super::model::{
-    Check, confirm_copy, fixes, language_choice, level_label, progress, split_libraries, state_label, state_tone,
+    Check, confirm_copy, fixes, language_choice, level_label, progress, settled, split_libraries, state_label,
+    state_tone,
 };
 use crate::kit::{self, Tone};
+use crate::pan;
 use crate::sessions::pills::{PillTone, action_pill};
 
 fn state_icon(state: &str) -> Icon {
@@ -48,25 +50,16 @@ fn action_label(action: &str, check: &Check, french: bool) -> String {
     }
 }
 
-/// Un lien discret (`btn-ghost`) ou le geste principal (`btn-soft`).
-fn link(id: (&'static str, usize), main: bool, glyph: Icon, label: String) -> gpui::Stateful<Div> {
-    let p = theme::palette();
-    div()
-        .id(id)
-        .h(px(32.0))
-        .px(px(12.0))
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .rounded(theme::RADIUS_PILL)
-        .text_size(px(13.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.text_primary)
-        .cursor_pointer()
-        .when(main, |link| link.bg(p.cta_secondary_bg))
-        .hover(|style| style.bg(theme::palette().fill_subtle))
-        .child(label)
-        .child(icon(glyph, px(14.0), p.text_secondary))
+/// Un lien vers un tableau de bord ou un guide ; `main` : c'est lui, le geste de la ligne.
+fn link(id: (&'static str, usize), main: bool, glyph: Icon, label: String) -> Button {
+    Button::new(id, label)
+        .size(ButtonSize::Small)
+        .variant(if main {
+            ButtonVariant::Soft
+        } else {
+            ButtonVariant::Ghost
+        })
+        .icon(glyph)
 }
 
 impl SetupSection {
@@ -74,7 +67,7 @@ impl SetupSection {
         let p = theme::palette();
         let french = self.french();
         let tone = state_tone(check);
-        let (fill, ink, _) = kit::tone_colors(if tone == Tone::Neutral { Tone::Neutral } else { tone });
+        let (_, ink, _) = kit::tone_colors(if tone == Tone::Neutral { Tone::Neutral } else { tone });
         let report = self.report();
         let dashboard = report
             .and_then(|report| report.dashboard_url.clone())
@@ -83,7 +76,13 @@ impl SetupSection {
         let fixable = check.action.as_deref().is_some_and(fixes);
         // Rien en un clic et quelque chose à faire : le tableau de bord EST le geste.
         let dashboard_main = !fixable && matches!(check.state.as_str(), "todo" | "unknown");
-        let mut actions = div().mt(px(12.0)).flex().flex_wrap().items_center().gap(px(8.0));
+        let mut actions = div()
+            .mt(px(10.0))
+            .ml(px(-2.0))
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(8.0));
         if let Some(action) = check.action.clone() {
             let status = if self.running.as_deref() == Some(action.as_str()) {
                 AdminButtonStatus::Busy
@@ -166,68 +165,47 @@ impl SetupSection {
         }
         let has_actions =
             check.action.is_some() || report.is_some_and(|r| r.dashboard_url.is_some()) || check.id == "trailers";
-        div()
-            .flex()
-            .gap(px(12.0))
-            .py(px(16.0))
-            .child(
+        let shut = settled(check) && !self.open.contains(&check.id);
+        let id = check.id.clone();
+        let tag = kit::pill(tone, t!(&format!("adminJellyfin:{}", state_label(&check.state))), true);
+        let level = pan::hint(t!(&format!("adminJellyfin:{}", level_label(&check.level))))
+            .text_size(px(12.0))
+            .flex_none();
+        let head = pan::line_with(
+            Some(icon(state_icon(&check.state), px(20.0), ink).into_any_element()),
+            div()
+                .max_w(px(600.0))
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_x(px(10.0))
+                        .child(pan::name(t!(&format!("adminJellyfin:check_{}", check.id))))
+                        .when(!settled(check), |line| line.child(level)),
+                )
+                .child(pan::hint(t!(&format!("adminJellyfin:why_{}", check.id)))),
+            Some(tag.into_any_element()),
+        );
+        // Un réglage en place tient sur sa ligne ; un clic en montre le détail et ses gestes.
+        let head = div()
+            .id(SharedString::from(format!("setup-line-{}", check.id)))
+            .child(head)
+            .when(settled(check), |head| {
+                head.cursor_pointer().on_click(cx.listener(move |section, _, _, cx| {
+                    if !section.open.remove(&id) {
+                        section.open.insert(id.clone());
+                    }
+                    cx.notify();
+                }))
+            });
+        div().child(head).when(!shut, |row| {
+            row.child(
                 div()
-                    .mt(px(2.0))
-                    .size(px(36.0))
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_MD)
-                    .bg(fill)
-                    .child(icon(state_icon(&check.state), px(18.0), ink)),
-            )
-            .child(
-                div()
-                    .min_w_0()
-                    .flex_1()
+                    .pl(px(36.0))
+                    .pb(px(14.0))
                     .child(
                         div()
-                            .flex()
-                            .flex_wrap()
-                            .items_center()
-                            .gap_x(px(8.0))
-                            .gap_y(px(4.0))
-                            .child(
-                                div()
-                                    .text_size(px(14.0))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(p.text_primary)
-                                    .child(t!(&format!("adminJellyfin:check_{}", check.id))),
-                            )
-                            .child(kit::pill(
-                                tone,
-                                t!(&format!("adminJellyfin:{}", state_label(&check.state))),
-                                true,
-                            ))
-                            .child(
-                                div()
-                                    .text_size(px(11.0))
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .text_color(p.text_quaternary)
-                                    .child(tentacle_gpui_kit::components::spaced(
-                                        t!(&format!("adminJellyfin:{}", level_label(&check.level))).to_uppercase(),
-                                        0.05,
-                                    )),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .mt(px(4.0))
-                            .max_w(px(720.0))
-                            .text_size(px(14.0))
-                            .line_height(px(22.75))
-                            .text_color(p.text_tertiary)
-                            .child(t!(&format!("adminJellyfin:why_{}", check.id))),
-                    )
-                    .child(
-                        div()
-                            .mt(px(6.0))
                             .flex()
                             .flex_col()
                             .gap(px(4.0))
@@ -235,6 +213,7 @@ impl SetupSection {
                     )
                     .when(has_actions, |body| body.child(actions)),
             )
+        })
     }
 }
 
@@ -262,7 +241,6 @@ impl SetupSection {
             );
         Some(
             div()
-                .ml_auto()
                 .flex()
                 .items_center()
                 .gap(px(12.0))

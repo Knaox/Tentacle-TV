@@ -14,8 +14,8 @@ mod tested;
 use gpui::{AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Window, div, px};
 use serde_json::Value;
 use tentacle_client::{AdminAnswer, AdminCallMethod, AdminIntent, Client, Refused};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, InputEvent, InputState, skeleton};
-use tentacle_gpui_kit::engine::{Loadable, Resource};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, skeleton};
+use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{bench, t, theme};
 
 use crate::kit::{self, Header, Tone};
@@ -93,7 +93,7 @@ impl RemotePage {
             state
         };
         Self {
-            data: Resource::load(cx, |page| &mut page.data, load),
+            data: Resource::remembered(cx, QueryKey::new("admin.remote", &()), |page| &mut page.data, load),
             public_url: field("https://tentacle.example.com", window, cx),
             private_url: field("http://192.168.1.50:8096", window, cx),
             jellyfin_public: field("https://jellyfin.example.com", window, cx),
@@ -138,7 +138,7 @@ impl Render for RemotePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let header = Header::new(t!("remoteAccess:pageTitle"))
             .description(t!("remoteAccess:pageDescription"))
-            .render();
+            .render(window);
         let body = match (self.data.get().cloned(), self.data.state()) {
             (Some(data), _) => {
                 self.fill(&data, window, cx);
@@ -150,10 +150,11 @@ impl Render for RemotePage {
             }
             (None, Loadable::Failed(_)) => kit::notice(Tone::Error, None, t!("adminServices:loadError")).child(
                 Button::new("remote-retry", t!("common:retry"))
+                    .size(ButtonSize::Small)
                     .variant(ButtonVariant::Soft)
                     .on_click(cx.listener(|page, _, _, cx| page.reload(cx))),
             ),
-            _ => div().child(skeleton("remote-wait", px(1080.0), px(320.0), theme::RADIUS_2XL)),
+            _ => div().child(skeleton("remote-wait", px(620.0), px(320.0), px(18.0))),
         };
         div()
             .children(bench::probe("admin.remoteAccess"))

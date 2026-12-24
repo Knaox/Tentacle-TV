@@ -1,7 +1,8 @@
 //! L'état vide de la référence (`components/ui/EmptyState.tsx`) AVEC son pictogramme : le rond de
 //! 64 à la marque douce (liseré de marque à 25 %), l'icône de 28, le titre (20 / 600), la phrase
 //! (14, tertiaire), le geste dessous ; centré, 448 au plus, `py-16`. Celui du kit n'a pas d'icône.
-use gpui::{AnyElement, Div, FontWeight, IntoElement, ParentElement, Rgba, Styled, div, px};
+use gpui::{AnyElement, Div, IntoElement, ParentElement, Rgba, Styled, div, px};
+use tentacle_gpui_kit::theme::TextScaleExt as _;
 use tentacle_gpui_kit::{Icon, icon, theme};
 
 pub fn empty_with_icon(glyph: Icon, title: String, description: String, action: Option<AnyElement>) -> Div {
@@ -30,9 +31,7 @@ pub fn empty_with_icon(glyph: Icon, title: String, description: String, action: 
         )
         .child(
             div()
-                .text_size(px(20.0))
-                .line_height(px(28.0))
-                .font_weight(FontWeight::SEMIBOLD)
+                .text_scale(theme::title(theme::TitleSize::D3))
                 .text_color(p.text_primary)
                 .child(title),
         )
@@ -40,7 +39,7 @@ pub fn empty_with_icon(glyph: Icon, title: String, description: String, action: 
             div()
                 .mt(px(8.0))
                 .text_size(px(14.0))
-                .line_height(px(22.75))
+                .line_height(px(20.0))
                 .text_color(p.text_tertiary)
                 .child(description),
         )

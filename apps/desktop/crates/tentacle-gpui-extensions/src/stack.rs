@@ -17,15 +17,9 @@ use crate::pane::{Pane, PaneKind};
 
 /// Au-delà, la plus ancienne page empilée cède (le moteur surveille huit vues au plus).
 const MAX_STACKED: usize = 3;
-/// La gouttière d'une page d'extension : `md:px-8` de la référence (32), pas celle des rangées de l'app.
-const PAGE_GUTTER: gpui::Pixels = px(32.0);
-/// Le haut du contenu, sous la barre : `pt-7` de l'en-tête du hub de la référence (28).
-const PAGE_TOP: gpui::Pixels = px(28.0);
-
-/// Le fond du cadre : le `--surface-0` d'ORIGINE (`tokens.css`) — le document de l'extension ne
-/// reçoit pas la surcharge du verre (`paneShell.css` : l'encre `#07050c` sous le verre).
-fn frame_ink() -> gpui::Rgba {
-    theme::palette_of(theme::mode()).surface_0
+/// Le haut du contenu, sous la bande du retour : il commence où commencent les autres pages.
+fn page_top() -> gpui::Pixels {
+    page::TOP - theme::TOPNAV_HEIGHT
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,7 +140,6 @@ impl Render for ViewStack {
                 // passe jamais sous le verre de la barre (G-6 : ses onglets s'y mêlaient au texte de la
                 // barre), et le fond d'ambiance reste derrière la barre.
                 let scroll_top = -f32::from(self.scroll.offset().y);
-                let hub = top.as_ref().is_some_and(|pane| pane.read(cx).is_hub());
                 // Une barre d'onglets ACCROCHÉE (`tabs.sticky`) passée au bord : redessinée au bord haut
                 // de la fenêtre, par-dessus le défilement, sur le fond de la page (`sticky top-0
                 // bg-surface-0`) — décidé au défilement de CETTE image.
@@ -176,12 +169,10 @@ impl Render for ViewStack {
                         div()
                             .relative()
                             .w_full()
-                            .pt(PAGE_TOP)
-                            .px(PAGE_GUTTER)
-                            .pb(px(72.0))
-                            // Le halo de marque sous l'en-tête d'un hub (`HubHeader.tsx`), qui défile
-                            // avec lui ; pleine largeur (un hub n'a pas de colonne).
-                            .when(hub, |content| content.child(crate::pane::halo::layer()))
+                            .pt(page_top())
+                            .pl(page::PAD_LEFT)
+                            .pr(page::PAD_RIGHT)
+                            .pb(px(110.0))
                             .child(body),
                     );
                 div()
@@ -205,8 +196,10 @@ impl Render for ViewStack {
                                     .top_0()
                                     .left_0()
                                     .right_0()
-                                    .px(PAGE_GUTTER)
-                                    .bg(frame_ink())
+                                    .pl(page::PAD_LEFT)
+                                    .pr(page::PAD_RIGHT)
+                                    .py(px(8.0))
+                                    .bg(theme::palette().surface_0)
                                     .border_b_1()
                                     .border_color(theme::palette().border_subtle)
                                     .child(bar)

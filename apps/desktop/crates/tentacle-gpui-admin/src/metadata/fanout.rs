@@ -139,8 +139,8 @@ impl MetadataPage {
                 };
                 div()
                     .p(px(16.0))
-                    .rounded(theme::RADIUS_LG)
-                    .bg(p.surface_2)
+                    .rounded(px(14.0))
+                    .bg(p.fill_subtle)
                     .flex()
                     .flex_col()
                     .gap(px(10.0))

@@ -141,7 +141,7 @@ impl Render for RateSheet {
             .children(bench::probe("ext.rate"))
             .child(
                 div()
-                    .text_scale(theme::HEADING_3)
+                    .text_scale(theme::title(theme::TitleSize::D3))
                     .text_color(p.text_primary)
                     .child(self.label.clone()),
             )

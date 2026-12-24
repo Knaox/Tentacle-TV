@@ -23,7 +23,7 @@ const PAD: f32 = 32.0;
 /// la hauteur, depuis le BAS) — la référence a trois arrêts, GPUI deux : trois calques jointifs. Celui
 /// qui touche le haut ou le bas du cadre en porte les coins (GPUI ne rogne qu'en rectangle).
 fn band(from: f32, to: f32, top: Rgba, bottom: Rgba) -> Div {
-    let clip = CardClip::new(theme::RADIUS_3XL);
+    let clip = CardClip::new(px(22.0));
     let layer = div()
         .absolute()
         .left_0()
@@ -75,9 +75,9 @@ impl Pane {
             div()
                 .mt(px(4.0))
                 .max_w(px(672.0))
-                .text_size(px(48.0))
+                .text_scale(theme::title(theme::TitleSize::D2))
+                .text_size(px(60.0))
                 .line_height(px(60.0))
-                .font_weight(WEIGHT_EXTRABOLD)
                 .text_color(p.on_media_primary)
                 .line_clamp(2)
                 .text_ellipsis()
@@ -163,7 +163,7 @@ impl Pane {
             .relative()
             .w_full()
             .h(px(HEIGHT))
-            .rounded(theme::RADIUS_3XL)
+            .rounded(px(22.0))
             .overflow_hidden()
             .bg(p.surface_1)
             .border_1()
@@ -173,7 +173,7 @@ impl Pane {
                 div()
                     .absolute()
                     .inset_0()
-                    .child(media::fill_box(look::id(&scope, "backdrop"), backdrop, cx).rounded(theme::RADIUS_3XL)),
+                    .child(media::fill_box(look::id(&scope, "backdrop"), backdrop, cx).rounded(px(22.0))),
             );
         }
         // Le voile de la référence : par le bas `surface-0 0 %, scrim .55 45 %, scrim .1 80 %`, puis
@@ -183,7 +183,7 @@ impl Pane {
             .child(band(0.0, 0.45, scrim(0.55), p.surface_0))
             .child(band(0.45, 0.8, scrim(0.1), scrim(0.55)))
             .child(band(0.8, 1.0, scrim(0.1), scrim(0.1)))
-            .child(CardClip::new(theme::RADIUS_3XL).left(relative(0.6)).bg(linear_gradient(
+            .child(CardClip::new(px(22.0)).left(relative(0.6)).bg(linear_gradient(
                 90.0,
                 linear_color_stop(scrim(0.7), 0.0),
                 linear_color_stop(scrim(0.0), 1.0),

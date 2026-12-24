@@ -7,6 +7,7 @@ use gpui::{
 };
 use serde_json::Value;
 use tentacle_gpui_kit::components::{Button, ButtonVariant, IconButton};
+use tentacle_gpui_kit::theme::TextScaleExt as _;
 use tentacle_gpui_kit::{Icon, i18n, t, theme};
 
 use super::changelog::{Block, Span, changelog_for, parse_changelog};
@@ -234,8 +235,7 @@ impl Render for PluginDetail {
                             .flex_1()
                             .child(
                                 div()
-                                    .text_size(px(18.0))
-                                    .font_weight(FontWeight::BOLD)
+                                    .text_scale(theme::title(theme::TitleSize::D3))
                                     .text_color(p.text_primary)
                                     .child(name.clone()),
                             )
@@ -256,7 +256,7 @@ impl Render for PluginDetail {
             .child(
                 div()
                     .text_size(px(14.0))
-                    .line_height(px(22.75))
+                    .line_height(px(20.0))
                     .text_color(p.text_secondary)
                     .child(if description.is_empty() {
                         t!("adminPlugins:noDescription")
@@ -267,8 +267,8 @@ impl Render for PluginDetail {
             .children((!changelog.is_empty()).then(|| {
                 div()
                     .p(px(16.0))
-                    .rounded(theme::RADIUS_LG)
-                    .bg(p.surface_2)
+                    .rounded(px(14.0))
+                    .bg(p.fill_subtle)
                     .flex()
                     .flex_col()
                     .gap(px(12.0))

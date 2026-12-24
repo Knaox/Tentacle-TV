@@ -90,17 +90,17 @@ impl RecommendedSection {
         let head = div()
             .flex()
             .items_start()
-            .gap(px(12.0))
+            .gap(px(16.0))
             .child(
                 div()
-                    .size(px(44.0))
+                    .size(px(48.0))
                     .flex_none()
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(theme::RADIUS_MD)
-                    .bg(p.surface_3)
-                    .child(icon(Icon::Compass, px(22.0), p.text_primary)),
+                    .rounded(px(14.0))
+                    .bg(p.accent_soft)
+                    .child(icon(Icon::Compass, px(24.0), p.accent)),
             )
             .child(
                 div()
@@ -127,7 +127,7 @@ impl RecommendedSection {
                         div()
                             .mt(px(4.0))
                             .text_size(px(14.0))
-                            .line_height(px(22.75))
+                            .line_height(px(20.0))
                             .text_color(p.text_secondary)
                             .child(say("pitch")),
                     )
@@ -145,8 +145,8 @@ impl RecommendedSection {
                                             .flex()
                                             .items_start()
                                             .gap(px(6.0))
-                                            .text_size(px(12.0))
-                                            .line_height(px(19.5))
+                                            .text_size(px(13.0))
+                                            .line_height(px(19.0))
                                             .text_color(p.text_secondary)
                                             .child(div().mt(px(3.0)).child(icon(
                                                 Icon::CheckBold,
@@ -167,18 +167,9 @@ impl RecommendedSection {
             );
         let footer = self.footer(rec, &state, &name, cx);
         div()
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
-            .p(px(16.0))
+            .py(px(14.0))
             .child(head)
-            .children(footer.map(|footer| {
-                div()
-                    .mt(px(16.0))
-                    .pt(px(16.0))
-                    .border_t_1()
-                    .border_color(p.border_subtle)
-                    .child(footer)
-            }))
+            .children(footer.map(|footer| div().mt(px(14.0)).pl(px(64.0)).child(footer)))
     }
 }
 

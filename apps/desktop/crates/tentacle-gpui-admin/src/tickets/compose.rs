@@ -137,12 +137,7 @@ impl Render for NewTicket {
                     .border_color(p.border_subtle)
                     .px(px(20.0))
                     .py(px(16.0))
-                    .child(
-                        div()
-                            .text_scale(theme::HEADING_3)
-                            .text_color(p.text_primary)
-                            .child(t!("tickets:newTicket")),
-                    )
+                    .child(crate::pan::heading(t!("tickets:newTicket")))
                     .child(close),
             )
             .child(

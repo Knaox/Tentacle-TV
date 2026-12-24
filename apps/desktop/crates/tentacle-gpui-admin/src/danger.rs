@@ -3,61 +3,44 @@
 //! jamais deux clics. Le moteur vérifie le mot (`admin.resetServer`, refus `reset_unconfirmed`) ;
 //! réussie, le serveur repart en installation : la session ne mène plus nulle part, on se déconnecte.
 use gpui::{
-    App, AppContext, Context, Entity, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div,
-    prelude::FluentBuilder, px,
+    App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div, prelude::FluentBuilder,
+    px,
 };
 use tentacle_client::{AdminIntent, SessionIntent};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputState, modal};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field, InputState, modal};
+use tentacle_gpui_kit::theme::TextScaleExt as _;
 use tentacle_gpui_kit::{Icon, engine, icon, route, t, theme};
 
-/// La section : la ligne rouge et son bouton.
+use crate::pan;
+
+/// La section, bordée de rouge, et son seul geste.
 pub fn section() -> gpui::Div {
-    let p = theme::palette();
-    let body = div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap(px(16.0))
-        .rounded(theme::RADIUS_XL)
-        .bg(p.status_error_bg)
-        .p(px(16.0))
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .child(
-                    div()
-                        .text_size(px(14.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.text_primary)
-                        .child(t!("adminServices:resetTitle")),
-                )
-                .child(
-                    div()
-                        .mt(px(4.0))
-                        .text_size(px(12.0))
-                        .line_height(px(19.5))
-                        .text_color(p.text_secondary)
-                        .child(t!("adminServices:resetDescription")),
-                ),
-        )
-        .child(
-            Button::new("system-reset", t!("adminServices:resetAction"))
-                .variant(ButtonVariant::Danger)
-                .on_click(|_, _, cx| open(cx)),
-        );
-    crate::form::scoped_section(
-        t!("adminServices:dangerTitle"),
-        Some(t!("adminServices:dangerDescription")),
-        Vec::new(),
-        body,
-    )
-    // `tone="danger"` : le liseré rouge de la carte.
-    .border_1()
-    .border_color(gpui::Rgba {
-        a: 0.4,
-        ..p.status_error_fg
-    })
+    let edge = gpui::Rgba {
+        a: 0.5,
+        ..theme::palette().status_error
+    };
+    pan::pan()
+        // Le trait prend sur la marge.
+        .border(px(1.5))
+        .border_color(edge)
+        .child(pan::pan_title(
+            t!("adminServices:dangerTitle"),
+            Some(crate::kit::server_scope().into_any_element()),
+        ))
+        .child(pan::hint(t!("adminServices:dangerDescription")))
+        .child(pan::line(
+            None,
+            t!("adminServices:resetTitle"),
+            Some(t!("adminServices:resetDescription").into()),
+            Some(
+                Button::new("system-reset", t!("adminServices:resetAction"))
+                    .size(ButtonSize::Small)
+                    .variant(ButtonVariant::Danger)
+                    .icon(Icon::Warning)
+                    .on_click(|_, _, cx| open(cx))
+                    .into_any_element(),
+            ),
+        ))
 }
 
 struct ResetDialog {
@@ -137,8 +120,7 @@ impl Render for ResetDialog {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(px(18.0))
-                                    .font_weight(FontWeight::BOLD)
+                                    .text_scale(theme::title(theme::TitleSize::D3))
                                     .text_color(p.text_primary)
                                     .child(t!("adminServices:resetConfirmTitle")),
                             )
@@ -146,7 +128,7 @@ impl Render for ResetDialog {
                                 div()
                                     .mt(px(8.0))
                                     .text_size(px(14.0))
-                                    .line_height(px(22.75))
+                                    .line_height(px(20.0))
                                     .text_color(p.text_tertiary)
                                     .child(t!("adminServices:resetConfirmBody")),
                             ),

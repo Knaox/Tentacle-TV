@@ -53,7 +53,7 @@ pub(super) fn ports(state: &Value) -> Div {
     let header = div()
         .flex()
         .py(px(8.0))
-        .bg(p.surface_3)
+        .bg(p.fill_subtle)
         .text_size(px(12.0))
         .font_weight(FontWeight::MEDIUM)
         .text_color(p.text_tertiary)
@@ -93,21 +93,15 @@ pub(super) fn ports(state: &Value) -> Div {
                     }),
             )
     });
-    tentacle_gpui_kit::components::panel()
-        .p(px(20.0))
+    crate::pan::pan()
         .flex()
         .flex_col()
         .gap(px(12.0))
-        .child(
-            div()
-                .text_scale(theme::HEADING_3)
-                .text_color(p.text_primary)
-                .child(t!("remoteAccess:portsSectionTitle")),
-        )
+        .child(crate::pan::heading(t!("remoteAccess:portsSectionTitle")))
         .child(
             div()
                 .text_size(px(14.0))
-                .line_height(px(22.75))
+                .line_height(px(20.0))
                 .text_color(p.text_secondary)
                 .child(t!("remoteAccess:portsSectionDescription")),
         )
@@ -121,7 +115,7 @@ pub(super) fn ports(state: &Value) -> Div {
         .child(
             div()
                 .text_size(px(14.0))
-                .line_height(px(22.75))
+                .line_height(px(20.0))
                 .text_color(p.text_tertiary)
                 .child(t!("remoteAccess:portsIntro")),
         )

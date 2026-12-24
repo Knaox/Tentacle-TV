@@ -8,6 +8,7 @@ use gpui::{
 use serde_json::{Value, json};
 use tentacle_client::AdminCallMethod;
 use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, IconButton, InputEvent, InputState, toast};
+use tentacle_gpui_kit::theme::TextScaleExt as _;
 use tentacle_gpui_kit::{Icon, engine, t, theme};
 
 use super::{PluginsPage, text};
@@ -193,8 +194,7 @@ impl Render for AddSource {
                     .gap(px(12.0))
                     .child(
                         div()
-                            .text_size(px(18.0))
-                            .font_weight(FontWeight::BOLD)
+                            .text_scale(theme::title(theme::TitleSize::D3))
                             .text_color(p.text_primary)
                             .child(t!("adminPlugins:addSourceTitle")),
                     )

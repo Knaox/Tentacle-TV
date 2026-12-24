@@ -1,5 +1,5 @@
-//! Admin › Utilisateurs (`AdminUsers.tsx`) : les tuiles chiffrées, la recherche, le filtre
-//! (Tous · Admins · Désactivés, avec leurs comptes), le tri, la grille des comptes. La relève vient
+//! Admin › Utilisateurs : les comptes en une phrase, la recherche, le filtre (Tous · Admins ·
+//! Désactivés, avec leurs nombres), le tri, la liste. La relève vient
 //! du moteur (`admin.usersRoster`), la liste rangée aussi (`admin.usersView` : recherche, filtre,
 //! tri, dates en mots) ; aucune règle ici.
 mod controls;
@@ -7,19 +7,19 @@ mod grid;
 pub(crate) mod sheet;
 
 use gpui::{
-    AnyView, App, AppContext, Context, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Subscription, Window, div, px,
+    AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
+    px,
 };
 use tentacle_client::{
-    AdminAnswer, AdminIntent, AdminUserFilter, AdminUserSort, AdminUsersQuery, AdminUsersRoster, AdminUsersView,
-    Client, Refused,
+    AdminAnswer, AdminIntent, AdminUserFilter, AdminUserSort, AdminUsersQuery, AdminUsersRoster, AdminUsersSummary,
+    AdminUsersView, Client, Refused,
 };
-use tentacle_gpui_kit::components::{InputEvent, InputState, SearchField};
-use tentacle_gpui_kit::engine::Resource;
-use tentacle_gpui_kit::{Icon, bench, i18n, route, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, SearchField};
+use tentacle_gpui_kit::engine::{QueryKey, Resource};
+use tentacle_gpui_kit::{Icon, bench, i18n, route, t};
 
 use crate::kit::Header;
-use crate::tile::{TileTone, stat_tile};
+use crate::pan;
 
 pub struct UsersPage {
     roster: Resource<AdminUsersRoster>,
@@ -27,7 +27,6 @@ pub struct UsersPage {
     search: Entity<InputState>,
     filter: AdminUserFilter,
     sort: AdminUserSort,
-    sort_open: bool,
     /// La première mise en rang est partie (à l'arrivée de la relève).
     ranked: bool,
     _search: Subscription,
@@ -66,12 +65,11 @@ impl UsersPage {
             }
         });
         Self {
-            roster: Resource::load(cx, |page| &mut page.roster, roster),
+            roster: Resource::remembered(cx, QueryKey::new("admin.roster", &()), |page| &mut page.roster, roster),
             view: Resource::idle(),
             search,
             filter: AdminUserFilter::default(),
             sort: AdminUserSort::default(),
-            sort_open: false,
             ranked: false,
             _search,
         }
@@ -93,75 +91,55 @@ impl UsersPage {
     }
 }
 
+/// « 10 comptes, dont 2 administrateurs. 6 actifs cette semaine… 17 appareils jumelés. »
+fn sentence(summary: Option<&AdminUsersSummary>, devices_failed: bool) -> String {
+    let Some(summary) = summary else {
+        return t!("admin:usersDescription");
+    };
+    let devices = match summary.devices {
+        _ if devices_failed => Some(t!("admin:userDevicesError")),
+        Some(count) => Some(t!("mueAdmin:users.paired", count = count)),
+        None => None,
+    };
+    [
+        Some(t!("mueAdmin:users.accounts", count = summary.accounts)),
+        Some(t!("mueAdmin:users.admins", count = summary.admins)),
+        Some(t!("mueAdmin:users.activeWeek", count = summary.active_week)),
+        Some(t!("mueAdmin:users.activeToday", count = summary.active_today)),
+        devices,
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" ")
+}
+
 impl Render for UsersPage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // La relève arrivée, la liste se range une première fois.
         if self.roster.get().is_some() && !self.ranked {
             self.rerank(cx);
         }
-        let summary = self.view.get().and_then(|view| view.summary.clone());
-        let loading = summary.is_none();
         let devices_failed = self.roster.get().is_some_and(|roster| roster.devices.is_none());
-        let summary = summary.unwrap_or(tentacle_client::AdminUsersSummary {
-            accounts: 0,
-            admins: 0,
-            active_week: 0,
-            active_today: 0,
-            devices: None,
-            accounts_with_devices: 0,
-        });
-        let devices_hint = if devices_failed {
-            Some(t!("admin:userDevicesError"))
-        } else {
-            summary
-                .devices
-                .map(|_| t!("admin:usersStatDevices", count = summary.accounts_with_devices))
-        };
-        let tiles = div()
-            .flex()
-            .gap(px(12.0))
-            .child(stat_tile(
-                "users-accounts",
-                t!("admin:usersStatAccounts"),
-                Some(summary.accounts.to_string()),
-                Some(t!("admin:usersStatAdmins", count = summary.admins)),
-                Icon::Users,
-                TileTone::Default,
-                loading,
-            ))
-            .child(stat_tile(
-                "users-active",
-                t!("admin:usersStatActive"),
-                Some(summary.active_week.to_string()),
-                Some(t!("admin:usersStatActiveToday", count = summary.active_today)),
-                Icon::Pulse,
-                TileTone::Brand,
-                loading,
-            ))
-            .child(stat_tile(
-                "users-devices",
-                t!("admin:pairedDevices"),
-                summary.devices.map(|count| count.to_string()),
-                devices_hint,
-                Icon::Devices,
-                TileTone::Default,
-                loading || (summary.devices.is_none() && !devices_failed),
-            ));
+        let summary = self.view.get().and_then(|view| view.summary.as_ref());
         let header = Header::new(t!("admin:usersTitle"))
-            .nav(crate::kit::users_tabs(false))
-            .description(t!("admin:usersDescription"))
-            .summary(tiles);
+            .description(sentence(summary, devices_failed))
+            .action(
+                Button::new("users-invite", t!("mueAdmin:users.invite"))
+                    .variant(ButtonVariant::Solid)
+                    .icon(Icon::UserPlus)
+                    .on_click(|_, _, cx: &mut App| route::replace("/admin/invites", cx)),
+            );
         let failed = self
             .roster
             .get()
             .and_then(|roster| roster.users.is_none().then_some(roster.error_status.unwrap_or(0)));
         let body = match failed {
-            Some(status) => grid::error(status, cx).into_any_element(),
+            Some(status) => grid::error(status, cx),
             None => div()
                 .flex()
                 .flex_col()
-                .gap(px(24.0))
+                .gap(px(16.0))
                 .child(
                     div()
                         .flex()
@@ -171,37 +149,33 @@ impl Render for UsersPage {
                         .child(
                             div()
                                 .min_w(px(224.0))
-                                .max_w(px(448.0))
+                                .max_w(px(320.0))
                                 .flex_1()
                                 .child(SearchField::new(&self.search)),
                         )
                         .child(self.filter_group(cx))
                         .child(self.sort_select(cx)),
                 )
-                .child(grid::grid(self.view.get(), cx))
-                .into_any_element(),
+                .child(grid::grid(self.view.get(), window, cx)),
         };
         div()
+            .relative()
             .children(bench::probe("admin.users"))
-            .child(header.render())
+            .child(header.render(window))
             .child(body)
             .child(
                 div()
-                    .mt(px(32.0))
+                    .mt(px(20.0))
                     .flex()
+                    .flex_wrap()
+                    .items_center()
                     .gap(px(4.0))
-                    .text_size(px(14.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("admin:usersFamilyMoved"))
+                    .child(pan::hint(t!("admin:usersFamilyMoved")))
                     .child(
-                        div()
-                            .id("users-family-link")
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(p.accent)
-                            .cursor_pointer()
-                            .hover(|style| style.underline())
-                            .child(t!("admin:usersFamilyMovedLink"))
-                            .on_click(|_, _, cx: &mut App| route::navigate("/admin/family", cx)),
+                        Button::new("users-family-link", t!("admin:usersFamilyMovedLink"))
+                            .size(ButtonSize::Small)
+                            .variant(ButtonVariant::Ghost)
+                            .on_click(|_, _, cx: &mut App| route::replace("/admin/family", cx)),
                     ),
             )
     }

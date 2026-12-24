@@ -4,16 +4,17 @@
 //! croix, champ d'ajout vérifié par le moteur) ; « Enregistrer » envoie TOUT, puis repart de la
 //! réponse du serveur. Lecture, validation et écriture : le moteur (`admin.bandwidth*`).
 use gpui::{
-    AnyView, App, AppContext, Context, Div, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
+    AnyView, App, AppContext, Context, Div, Entity, IntoElement, ParentElement, Render, Styled, Window, div,
+    prelude::FluentBuilder, px,
 };
 use tentacle_client::{AdminAnswer, AdminBandwidth, AdminCapDraft, AdminIntent};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputState, toast};
-use tentacle_gpui_kit::{Icon, engine, icon, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field, InputState, toast};
+use tentacle_gpui_kit::{engine, t, theme};
 
 use crate::kit::{self, Tone};
-use crate::switch::switch;
+use crate::pan;
 
+mod cap;
 mod ips;
 
 pub struct BandwidthCard {
@@ -144,128 +145,22 @@ impl BandwidthCard {
         })
         .detach();
     }
-
-    fn row(&self, label: String, external: bool, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
-        let on = if external { self.external_on } else { self.internal_on };
-        let field = if external { &self.external } else { &self.internal };
-        div()
-            .min_h(px(64.0))
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(px(12.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
-            .px(px(16.0))
-            .py(px(12.0))
-            .child(
-                div()
-                    .min_w_0()
-                    .flex_1()
-                    .text_size(px(14.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(p.text_primary)
-                    .child(label),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .gap(px(8.0))
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(p.text_tertiary)
-                            .child(t!("admin:bandwidthLimit")),
-                    )
-                    .child(switch(
-                        if external {
-                            "bandwidth-external"
-                        } else {
-                            "bandwidth-internal"
-                        },
-                        on,
-                        false,
-                        true,
-                        cx.listener(move |card, _, _, cx| {
-                            if external {
-                                card.external_on = !card.external_on;
-                            } else {
-                                card.internal_on = !card.internal_on;
-                            }
-                            card.invalid = false;
-                            cx.notify();
-                        }),
-                    )),
-            )
-            .when(!external, |row| {
-                row.child(
-                    div()
-                        .id("bandwidth-add-ip")
-                        .size(px(32.0))
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .justify_center()
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(p.cta_secondary_bg)
-                        .cursor_pointer()
-                        .hover(|style| style.bg(theme::palette().cta_secondary_bg_hover))
-                        .tooltip(tentacle_gpui_kit::components::tip(t!("admin:bandwidthAddIp")))
-                        .child(icon(Icon::Plus, px(16.0), p.text_secondary))
-                        .on_click(cx.listener(|card, _, _, cx| {
-                            card.adding = !card.adding;
-                            cx.notify();
-                        })),
-                )
-            })
-            .child(if on {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .child(div().w(px(112.0)).child(Field::new(field).invalid(self.invalid)))
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .text_color(p.text_tertiary)
-                            .child(t!("admin:bandwidthUnit")),
-                    )
-            } else {
-                div()
-                    .text_size(px(12.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("admin:bandwidthUnlimited"))
-            })
-    }
 }
 
 impl Render for BandwidthCard {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
-        let mut body = div().flex().flex_col().gap(px(8.0)).child(
-            // Dans CEF, la note fait partie de la phrase de la section (`span.mt-2.block.text-xs`,
-            // `max-w-[70ch]`) : 8 sous elle, et les lignes 16 plus bas (`pt-4`).
-            div()
-                .mt(px(-8.0))
-                .mb(px(8.0))
-                .max_w(px(628.0))
-                .text_size(px(12.0))
-                .line_height(px(16.0))
-                .text_color(p.text_tertiary)
-                .child(t!("admin:bandwidthPoolsHelp")),
-        );
+        let mut body = div();
         if self.failed {
             body = body.child(kit::notice(Tone::Error, None, t!("admin:bandwidthLoadError")));
         } else if let Some(saved) = self.saved.clone() {
             let (external, internal) = self.drafts(cx);
             let unchanged = external == saved.external && internal == saved.internal && self.ips == saved.internal_ips;
             body = body
-                .child(self.row(t!("admin:bandwidthExternal"), true, cx))
-                .child(self.row(t!("admin:bandwidthInternal"), false, cx))
+                .child(pan::lines([
+                    self.row(t!("admin:bandwidthExternal"), true, cx).into_any_element(),
+                    self.row(t!("admin:bandwidthInternal"), false, cx).into_any_element(),
+                ]))
                 .children(ips::ips(self, cx))
                 .child(
                     div()
@@ -283,6 +178,7 @@ impl Render for BandwidthCard {
                                     t!("admin:save")
                                 },
                             )
+                            .size(ButtonSize::Small)
                             .variant(ButtonVariant::Solid)
                             .disabled(unchanged || self.saving)
                             .on_click(cx.listener(|card, _, window, cx| card.save(window, cx))),
@@ -297,12 +193,13 @@ impl Render for BandwidthCard {
                         }),
                 );
         }
-        // `AdminSection scope="server"` : la pastille « Tout le serveur » à côté du titre.
-        crate::form::scoped_section(
-            t!("admin:bandwidthTitle"),
-            Some(t!("admin:bandwidthIntro")),
-            Vec::new(),
-            body,
-        )
+        pan::pan()
+            .child(pan::pan_title(
+                t!("admin:bandwidthTitle"),
+                Some(kit::server_scope().into_any_element()),
+            ))
+            .child(pan::hint(t!("admin:bandwidthIntro")).max_w(px(640.0)))
+            .child(pan::hint(t!("admin:bandwidthPoolsHelp")).mt(px(4.0)).max_w(px(640.0)))
+            .child(body)
     }
 }

@@ -18,17 +18,15 @@ use crate::pane::forms::FieldSink;
 pub(super) fn chip(badge: &ViewBadge) -> Div {
     let ink = look::tone(badge.tone);
     div()
-        .h(px(24.0))
-        .px(px(10.0))
+        .h(px(26.0))
+        .px(px(9.0))
         .flex()
         .items_center()
-        .gap(px(6.0))
-        .rounded(theme::RADIUS_PILL)
+        .rounded(px(7.0))
         .bg(ink.fill)
         .text_color(ink.ink)
-        .text_size(px(12.0))
-        .font_weight(WEIGHT_SEMIBOLD)
-        .child(div().size(px(6.0)).flex_none().rounded(theme::RADIUS_PILL).bg(ink.ink))
+        .text_size(px(12.5))
+        .font_weight(theme::WEIGHT_650)
         .child(div().whitespace_nowrap().child(badge.label.clone()))
 }
 
@@ -97,7 +95,7 @@ impl Pane {
                     .line_height(px(16.0))
                     .font_weight(WEIGHT_SEMIBOLD)
                     .text_color(p.text_tertiary)
-                    .child(title.to_uppercase()),
+                    .child(title.to_owned()),
             );
         }
         let mut panel = div()
@@ -105,10 +103,8 @@ impl Pane {
             .flex()
             .flex_col()
             .overflow_hidden()
-            .rounded(theme::RADIUS_2XL)
-            .bg(p.fill_subtle)
-            .border_1()
-            .border_color(p.border_subtle);
+            .rounded(px(18.0))
+            .bg(p.surface_1);
         let mut rest: Vec<AnyElement> = Vec::new();
         let mut first = true;
         for (index, child) in children.iter().enumerate() {

@@ -73,11 +73,9 @@ impl Pane {
         let panel = |content: AnyElement| {
             div()
                 .w_full()
-                .p(px(24.0))
-                .rounded(theme::RADIUS_3XL)
+                .p(px(22.0))
+                .rounded(px(18.0))
                 .bg(p.surface_1)
-                .border_1()
-                .border_color(p.border_subtle)
                 .child(content)
         };
         let mut column = div().flex_none().w(px(320.0)).flex().flex_col().gap(px(16.0));
