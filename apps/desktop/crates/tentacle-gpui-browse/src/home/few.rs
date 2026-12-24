@@ -8,6 +8,16 @@ use tentacle_gpui_kit::{comeback, page};
 
 use super::HomePage;
 
+/// Jusqu'à tant de rangées « Derniers ajouts », chacune montre tout ce que le moteur donne ; au-delà, `FEWER` cartes,
+/// et « Tout voir » pour la suite. L'ordre et les rangées sont ceux des réglages : rien n'est déplacé ni éteint.
+const PLENTY: usize = 5;
+const FEWER: usize = 12;
+
+/// Combien de cartes montre une rangée « Derniers ajouts », quand l'accueil en a `rows`. PUR.
+pub(super) fn cards(rows: usize) -> usize {
+    if rows > PLENTY { FEWER } else { usize::MAX }
+}
+
 const FIRST: usize = 5;
 const MORE: usize = 3;
 /// La suite se monte quand la fin est à moins de ceci de l'écran.
@@ -63,5 +73,16 @@ impl Few {
             |_, _, _, _| {},
         );
         Some(gpui::Styled::h(gpui::Styled::w_full(watch), px(1.0)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn many_libraries_make_shorter_rows() {
+        assert_eq!((cards(1), cards(5)), (usize::MAX, usize::MAX));
+        assert_eq!((cards(6), cards(30)), (12, 12));
     }
 }

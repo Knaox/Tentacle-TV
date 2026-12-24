@@ -127,8 +127,13 @@ impl HomePage {
             (None, Some(early)) => (&early.rows, &early.card_density),
             (None, None) => return,
         };
+        let latest = rows.iter().filter(|row| row.source == HomeRowSource::Latest).count();
+        let most = few::cards(latest);
         let rows = rows.iter().filter(|row| !is_resume(row));
         let rows: Vec<HomeRowModel> = self.few.take(rows).cloned().collect();
+        for (_, row) in &self.rows {
+            row.update(cx, |row, cx| row.set_most(most, cx));
+        }
         if rows.len() == self.rows.len() && rows.iter().zip(&self.rows).all(|(row, (key, _))| &row.key == key) {
             return;
         }
@@ -136,7 +141,7 @@ impl HomePage {
         let mut kept = Vec::with_capacity(rows.len());
         for row in rows {
             let existing = self.rows.iter().find(|(key, _)| key == &row.key).cloned();
-            kept.push(existing.unwrap_or_else(|| (row.key.clone(), cx.new(|cx| HomeRow::new(row, size, cx)))));
+            kept.push(existing.unwrap_or_else(|| (row.key.clone(), cx.new(|cx| HomeRow::new(row, size, most, cx)))));
         }
         self.rows = kept;
     }
