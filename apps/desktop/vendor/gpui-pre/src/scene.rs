@@ -37,7 +37,9 @@ impl From<bool> for PaddedBool32 {
 }
 
 // TENTACLE (retouche n° 1) : ce qui se peint ensuite est montré réduit et rogné.
+mod fade;
 mod zoom;
+pub use fade::{SceneFade, SceneMarks};
 pub use zoom::SceneZoom;
 // TENTACLE (retouche n° 2) : ce qu'une vue portée a peint, remontré plus loin.
 mod carry;
@@ -48,6 +50,8 @@ pub struct Scene {
     pub(crate) paint_operations: Vec<PaintOperation>,
     /// TENTACLE (retouche n° 1) : le zoom de ce qui se peint en ce moment (`Window::set_scene_zoom`).
     pub(crate) zoom: Option<SceneZoom<ScaledPixels>>,
+    /// TENTACLE (retouche n° 4) : le fondu de ce qui se peint en ce moment (`Window::set_scene_fade`).
+    pub(crate) fade: Option<SceneFade>,
     /// TENTACLE (retouche n° 2) : ce qu'on voit de la vue portée en cours, et de celles qui la contiennent.
     carry: Vec<Bounds<ScaledPixels>>,
     primitive_bounds: BoundsTree<ScaledPixels>,
@@ -67,6 +71,7 @@ impl Scene {
     pub fn clear(&mut self) {
         self.paint_operations.clear();
         self.zoom = None; // TENTACLE (retouche n° 1)
+        self.fade = None; // TENTACLE (retouche n° 4)
         self.carry.clear(); // TENTACLE (retouche n° 2)
         self.primitive_bounds.clear();
         self.layer_stack.clear();
@@ -113,7 +118,7 @@ impl Scene {
         // autre zoom ou sans) et MONTRÉE réduite ; hors de la découpe, elle est gardée sans être montrée.
         // (Retouche n° 2 : de même, elle est gardée sans les découpes des parents de sa vue portée, et montrée dessous.)
         let mut painted = None;
-        if self.zoom.is_some() || !self.carry.is_empty() {
+        if self.zoom.is_some() || self.fade.is_some() || !self.carry.is_empty() {
             painted = Some(primitive.clone());
             self.clip_carried(&mut primitive);
             if let Some(zoom) = self.zoom {
@@ -122,7 +127,12 @@ impl Scene {
             clipped_bounds = primitive
                 .bounds()
                 .intersect(&primitive.content_mask().bounds);
-            if self.zoom.is_some_and(|zoom| zoom.hidden) || clipped_bounds.is_empty() {
+            let mut shown = !self.zoom.is_some_and(|zoom| zoom.hidden) && !clipped_bounds.is_empty();
+            // TENTACLE (retouche n° 4) : de même pour le fondu.
+            if let Some(fade) = self.fade {
+                shown = shown && fade.apply(&mut primitive);
+            }
+            if !shown {
                 self.paint_operations
                     .extend(painted.map(PaintOperation::Primitive));
                 return;

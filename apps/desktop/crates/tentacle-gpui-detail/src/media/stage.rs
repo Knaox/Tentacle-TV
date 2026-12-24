@@ -6,7 +6,7 @@ use tentacle_client::{FicheView, ProblemActionKey, ProblemAvailability, Refused,
 use tentacle_gpui_kit::components::page_problem;
 use tentacle_gpui_kit::paint::scene_veil::{self, TextHeight};
 use tentacle_gpui_kit::theme::{self, Scope, scoped};
-use tentacle_gpui_kit::{bench, route};
+use tentacle_gpui_kit::{arrival, bench, route};
 
 use super::arrival::Cascade;
 use super::geometry::{Geometry, PAD_LEFT, PAD_RIGHT, POSTER_ZOOM};
@@ -59,9 +59,14 @@ pub fn failed(geometry: &Geometry, refused: &Refused, window: &mut Window, cx: &
     div().relative().w_full().min_h(px(geometry.scene_height)).child(body)
 }
 
-/// L'image de la scène, et ses voiles à part : ce qui vole jusqu'à elle passe entre les deux. Rien quand le
+/// L'image de la scène, et ses voiles. Rien quand le
 /// titre n'a ni décor ni affiche (les lumières du fond la remplacent).
-fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &TextHeight) -> Option<(Div, Div)> {
+fn picture(
+    view: &FicheView,
+    (stage_art, geometry): (&StageArt, &Geometry),
+    text: &TextHeight,
+    carried: bool,
+) -> Option<(Div, Div)> {
     let layer = || {
         div()
             .absolute()
@@ -75,7 +80,11 @@ fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &T
         let fit = Fit::Cover { focus_x, focus_y };
         let wide = || layer().left(px(-geometry.bleed));
         return Some((
-            wide().child(art::painted(image.clone(), url, fit, Corners::default())),
+            wide()
+                .child(art::told(image.clone(), BACKDROP_FOCUS, 1.0))
+                .when(!carried, |place| {
+                    place.child(art::painted(image.clone(), url, fit, Corners::default()))
+                }),
             wide().child(scene_veil::scene(text.clone())),
         ));
     }
@@ -83,26 +92,28 @@ fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &T
     let (focus_x, focus_y) = POSTER_FOCUS;
     let fit = Fit::Cover { focus_x, focus_y };
     let (width, over) = (geometry.poster_width(), (POSTER_ZOOM - 1.0) / 2.0);
-    let image = layer().w(px(width)).child(
-        // L'affiche déborde de sa boîte d'un huitième de chaque côté : ses marges n'y sont plus.
-        div()
-            .absolute()
-            .left(px(-width * over))
-            .right(px(-width * over))
-            .top(px(-geometry.scene_height * over))
-            .bottom(px(-geometry.scene_height * over))
-            .child(art::painted(image.clone(), url, fit, Corners::default())),
-    );
+    let told = art::told(image.clone(), POSTER_FOCUS, POSTER_ZOOM);
+    let image = layer().w(px(width)).child(told).when(!carried, |place| {
+        place.child(
+            // L'affiche déborde de sa boîte d'un huitième de chaque côté : ses marges n'y sont plus.
+            div()
+                .absolute()
+                .left(px(-width * over))
+                .right(px(-width * over))
+                .top(px(-geometry.scene_height * over))
+                .bottom(px(-geometry.scene_height * over))
+                .child(art::painted(image.clone(), url, fit, Corners::default())),
+        )
+    });
     Some((image, layer().w(px(width)).child(scene_veil::poster(text.clone()))))
 }
 
-/// La scène, puis les sections. `flying` : le visuel de la carte cliquée, qui grandit jusqu'à l'image,
-/// SOUS le texte.
+/// La scène, puis les sections.
 pub fn scene(
     page: &MediaPage,
     view: &FicheView,
     (stage_art, geometry): (&StageArt, &Geometry),
-    (cascade, flying): (Cascade, Option<AnyElement>),
+    cascade: Cascade,
     window: &mut Window,
     cx: &mut Context<MediaPage>,
 ) -> Div {
@@ -110,9 +121,9 @@ pub fn scene(
     // Sombre dans les deux schémas dès qu'une image l'habite : en clair, elle garde sa vivacité, et la scène
     // s'arrête net sur la page. Sans image, la scène est la page elle-même.
     let stage = if stage_art.any() || stage_art.coming() {
-        scoped(Scope::Dark, || stage(page, view, arts, (cascade, flying), window, cx)).into_any_element()
+        scoped(Scope::Dark, || stage(page, view, arts, cascade, window, cx)).into_any_element()
     } else {
-        stage(page, view, arts, (cascade, flying), window, cx).into_any_element()
+        stage(page, view, arts, cascade, window, cx).into_any_element()
     };
     div()
         .relative()
@@ -128,7 +139,7 @@ fn stage(
     page: &MediaPage,
     view: &FicheView,
     (stage_art, geometry): (&StageArt, &Geometry),
-    (cascade, flying): (Cascade, Option<AnyElement>),
+    cascade: Cascade,
     window: &mut Window,
     cx: &mut Context<MediaPage>,
 ) -> Div {
@@ -173,14 +184,19 @@ fn stage(
                     div().relative().w_full().h(px(0.0)).child(line)
                 })),
         );
-    let (image, veils) = picture(view, stage_art, geometry, &page.text_height).unzip();
+    // Le voyage qui l'amène peint l'image lui-même, coins ronds compris, jusqu'à ce que la page soit posée.
+    let carried = arrival::sailing() && !page.gate.revealed(cx);
+    let (image, veils) = picture(view, (stage_art, geometry), &page.text_height, carried).unzip();
+    if carried {
+        page.image.posed();
+    }
     let (opacity, fading) = page.image.opacity(image.is_some() || !stage_art.coming());
     if fading {
         window.request_animation_frame();
     }
     let image = image.map(|image| image.opacity(opacity));
     // Sous une affiche, qui ne couvre que la droite, et sous l'image qui se fond.
-    let ground = (image.is_some() || stage_art.coming()).then(|| ground(geometry));
+    let ground = ((image.is_some() || stage_art.coming()) && !carried).then(|| ground(geometry));
     div()
         .relative()
         .w_full()
@@ -195,23 +211,6 @@ fn stage(
         .pr(px(PAD_RIGHT))
         .children(ground)
         .children(image)
-        // Partie d'une carte plus basse que la scène, elle n'en dépasse pas : rien ne la voilerait dessous.
-        .children(flying.map(|picture| {
-            div()
-                .absolute()
-                .inset_0()
-                .left(px(-geometry.bleed))
-                .right(px(-geometry.bleed_right))
-                .overflow_hidden()
-                .child(
-                    div()
-                        .absolute()
-                        .left(px(geometry.bleed))
-                        .top_0()
-                        .size_full()
-                        .child(picture),
-                )
-        }))
         .children(veils)
         .child(column)
 }

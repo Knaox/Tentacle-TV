@@ -29,8 +29,10 @@ pub enum CardShape {
 pub enum CardCaption {
     /// Une rangée : ce qu'une carte regroupée apporte, « S01E02 · Titre » d'un épisode, sinon l'année.
     Row,
-    /// Une grille de bibliothèque : l'année, puis « Film » ou « Série ».
+    /// Une grille de bibliothèque : « 1958 · 2 h 08 » d'un film, « 2008 · Série ».
     Grid,
+    /// Une GRANDE affiche (Mes favoris) : son nom en lettres étroites, dessous l'année et la durée.
+    Grand,
     /// Un résultat de la RECHERCHE (et du parcours d'une personne, d'un genre) : « Film · 1968 ».
     Search,
 }
@@ -198,6 +200,15 @@ impl TitleCard {
     pub fn set_width(&mut self, width: Pixels, cx: &mut Context<Self>) {
         if self.width != width {
             self.width = width;
+            cx.notify();
+        }
+    }
+
+    /// Une grille passe du mur de grandes affiches à la grille ordinaire, sans perdre la carte.
+    pub fn set_grand(&mut self, grand: bool, cx: &mut Context<Self>) {
+        let caption = if grand { CardCaption::Grand } else { CardCaption::Grid };
+        if self.caption != caption {
+            self.caption = caption;
             cx.notify();
         }
     }

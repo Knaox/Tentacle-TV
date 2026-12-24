@@ -69,9 +69,9 @@ pub(super) async fn load(client: Client, list: UserList, query: ListQuery) -> Re
     }
 }
 
-/// La vue LISTE est-elle retenue sur cet appareil ?
+/// La vue LISTE, d'office ; la grille si cet appareil l'a retenue.
 pub(super) fn list_view_stored(cx: &App) -> bool {
-    device::get(VIEW_STORAGE_KEY, cx).as_deref() == Some("list")
+    device::get(VIEW_STORAGE_KEY, cx).as_deref() != Some("grid")
 }
 
 pub(super) fn store_list_view(list_view: bool, cx: &App) {

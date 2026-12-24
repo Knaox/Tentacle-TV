@@ -59,11 +59,13 @@ mod scrollbar;
 mod secure;
 mod settle;
 mod skin_trace;
+mod stage;
 mod store;
 mod transition;
 mod update;
 mod update_ui;
 mod vault;
+mod voyage;
 mod witness;
 #[cfg(target_os = "linux")]
 mod x11_scale;

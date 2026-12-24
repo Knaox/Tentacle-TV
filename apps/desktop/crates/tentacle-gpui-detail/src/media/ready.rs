@@ -1,6 +1,6 @@
 //! LA FICHE, SON TITRE CONNU : ce qu'elle demande, ses couleurs, l'arrivée, puis la scène — son image s'y fond
 //! quand elle est décodée (`known.rs`).
-use gpui::{AnyElement, App, Bounds, Context, IntoElement, Window, point, px, size};
+use gpui::{AnyElement, App, Context, IntoElement, Window, px};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::{comeback, page, theme::film};
@@ -12,7 +12,7 @@ use crate::paint::art::Art;
 /// Les images de la scène, demandées à chaque rendu (elles restent « en service »).
 pub(crate) struct StageArt {
     pub backdrop: Art,
-    /// L'affiche : elle fait la scène d'un titre sans décor, et le visuel du vol.
+    /// L'affiche : elle fait la scène d'un titre sans décor.
     pub poster: Art,
 }
 
@@ -78,28 +78,7 @@ impl MediaPage {
             self.ensure_reel(view, cx);
             self.center_ribbons(geometry);
         }
-        // Le visuel de la carte grandit jusqu'à la boîte de l'image, et s'y fond.
-        let poster_scene = art.backdrop.image().is_none();
-        let left = if poster_scene {
-            geometry.width + geometry.bleed_right - geometry.poster_width()
-        } else {
-            -geometry.bleed
-        };
-        let target = Bounds::new(
-            point(px(left), px(0.0)),
-            size(
-                px(geometry.width + geometry.bleed_right - left),
-                px(geometry.scene_height),
-            ),
-        );
-        let flying = self.flight.as_mut().and_then(|flight| {
-            let picture = art.poster.image().cloned().zip(view.poster_url.clone());
-            flight.element(target, picture, revealed, window, cx)
-        });
-        if self.flight.as_ref().is_some_and(|flight| flight.over()) {
-            self.flight = None;
-        }
         let cascade = self.arrival.cascade();
-        stage::scene(self, view, (&art, geometry), (cascade, flying), window, cx).into_any_element()
+        stage::scene(self, view, (&art, geometry), cascade, window, cx).into_any_element()
     }
 }

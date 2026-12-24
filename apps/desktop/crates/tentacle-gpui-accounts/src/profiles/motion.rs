@@ -11,7 +11,7 @@ use super::strips::{self, Focus};
 
 const SLIDE: Duration = Duration::from_millis(600);
 /// Le profil choisi prend toute la fenêtre : plus vif, le rideau d'arrivée le suit.
-const OPEN: Duration = Duration::from_millis(380);
+const OPEN: Duration = Duration::from_millis(320);
 
 #[derive(Default)]
 pub(super) struct Glide {
@@ -38,6 +38,21 @@ impl WhoIsWatching {
             _ if self.glide.keyboard => Focus::Lit(self.focused.min(tiles.len().saturating_sub(1))),
             _ => Focus::None,
         }
+    }
+
+    /// Le profil choisi s'ouvre : où il en est, de 0 à 1.
+    pub(super) fn opening_part(&self) -> f32 {
+        let part = self
+            .glide
+            .since
+            .map_or(1.0, |since| since.elapsed().as_secs_f32() / OPEN.as_secs_f32());
+        theme::ease_out()(part.min(1.0))
+    }
+
+    /// Ce qu'il lui reste à s'ouvrir.
+    pub(super) fn opening_left(&self) -> Duration {
+        let since = self.glide.since.filter(|_| self.entering.is_some());
+        since.map_or(Duration::ZERO, |since| OPEN.saturating_sub(since.elapsed()))
     }
 
     /// Les largeurs des colonnes à CETTE image ; en demande une autre tant qu'elles bougent.

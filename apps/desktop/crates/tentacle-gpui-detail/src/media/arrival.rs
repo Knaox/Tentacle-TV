@@ -36,14 +36,16 @@ pub struct Cascade {
 }
 
 impl Arrival {
-    /// `flying` : le visuel d'une carte vole vers l'affiche — la fiche rend son état final.
-    pub fn new(flying: bool, cx: &App) -> Self {
+    pub fn new(cx: &App) -> Self {
         Self {
             known_at: None,
             shown: false,
             // Rien derrière dans l'historique : l'app s'est ouverte sur cette fiche — personne n'a
-            // cliqué sur rien, elle ne joue rien (`landingPath`). Sortie du lecteur : on la retrouve.
-            skip_entrance: flying || !route::can_go_back(cx) || route::can_go_forward(cx),
+            // cliqué sur rien, elle ne joue rien (`landingPath`). Sortie du lecteur : on la retrouve. Ouverte
+            // depuis sa carte : le voyage de la coquille l'amène, texte compris.
+            skip_entrance: tentacle_gpui_kit::arrival::sailing()
+                || !route::can_go_back(cx)
+                || route::can_go_forward(cx),
         }
     }
 

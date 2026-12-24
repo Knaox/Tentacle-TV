@@ -132,6 +132,7 @@ impl Pane {
         let state_changed = self.doc.as_ref().is_some_and(|previous| previous.state != doc.state);
         if state_changed {
             self.ui.more.clear();
+            self.ui.lit = None;
             self.ui.leave_selection();
         }
         self.doc = Some(doc);
@@ -197,6 +198,7 @@ impl Pane {
         if let Some((doc, _)) = cached {
             self.doc = Some(doc);
             self.ui.more.clear();
+            self.ui.lit = None;
         }
         self.ui.leave_selection();
         self.keep_state(&state, cx);

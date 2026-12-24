@@ -5,13 +5,16 @@
 //! - Trop petite pour cette hauteur, elle ne s'étire jamais en flou : elle se pose nette, en carré, sur
 //!   les couleurs du profil.
 //! - Sans photo : son initiale, à l'affiche, sur son dégradé.
+use std::sync::Arc;
+
 use gpui::{
-    App, Div, IntoElement, ParentElement, Pixels, Rgba, SharedString, Styled, Window, div, linear_color_stop,
-    linear_gradient, px, size,
+    App, Background, Div, IntoElement, ParentElement, Pixels, RenderImage, Rgba, SharedString, Styled, Window, div,
+    linear_color_stop, linear_gradient, px, size,
 };
 use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
-use tentacle_gpui_kit::theme::{self, Skin, TextScale, TextScaleExt, extract, oklch};
+use tentacle_gpui_kit::theme::{self, Skin, extract, oklch};
 
+use super::letter;
 use super::model::Tile;
 
 /// La largeur demandée à Jellyfin (il n'agrandit jamais). Un portrait plus fin ne se verrait pas : une
@@ -67,11 +70,11 @@ pub fn skin_of(tile: &Tile) -> Skin {
     Skin::new(ground.hue, ground.chroma * 0.4, key.hue, key.chroma.max(0.12), 0.8).clamped()
 }
 
-/// Le fond d'un portrait : les couleurs de sa photo (elles l'entourent sans jurer), sinon le dégradé de
+/// Le fond d'un portrait, de haut en bas : les couleurs de sa photo (elles l'entourent sans jurer), sinon le dégradé de
 /// sa pastille ; neutre s'il est déconnecté.
-fn ground(tile: &Tile) -> Div {
+fn stops(tile: &Tile) -> [Rgba; 2] {
     let from_photo = photo_of(tile).and_then(|url| extract::known(&url));
-    let [from, to] = if tile.signed_out {
+    if tile.signed_out {
         // Une image : toujours l'habit sombre, l'initiale est blanche.
         let grey = theme::palette_of(theme::ThemeMode::Dark).surface_4;
         [grey, grey]
@@ -80,44 +83,25 @@ fn ground(tile: &Tile) -> Div {
         [shade(0.46), shade(0.3)]
     } else {
         tile.stops
-    };
-    div().absolute().inset_0().bg(linear_gradient(
-        160.0,
-        linear_color_stop(from, 0.0),
-        linear_color_stop(to, 1.0),
-    ))
+    }
 }
 
-/// L'initiale, presque de toute la hauteur ; `column` : la largeur où elle doit tenir.
-fn initial(tile: &Tile, column: Pixels, height: Pixels) -> Div {
-    let letter = tile
-        .name
-        .trim()
-        .chars()
-        .next()
-        .map_or_else(|| "?".to_owned(), |first| first.to_uppercase().collect());
-    // Une capitale de la condensée est large comme la moitié de son corps, un « M » comme les deux tiers.
-    let points = (height * 0.86).min(column * 1.35);
-    let scale = TextScale {
-        size: points,
-        line_height: points,
-        weight: Some(theme::WEIGHT_EXTRABOLD),
-        display: true,
-        tracking_em: 0.0,
-    };
-    div()
-        .absolute()
-        .inset_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .pb(height * 0.08)
-        .text_scale(scale)
-        .text_color(Rgba {
-            a: if tile.signed_out { 0.5 } else { 0.92 },
-            ..theme::hex(0xFFFFFF)
-        })
-        .child(theme::title_text(letter))
+pub(super) fn paper(tile: &Tile) -> Background {
+    let [from, to] = stops(tile);
+    linear_gradient(160.0, linear_color_stop(from, 0.0), linear_color_stop(to, 1.0))
+}
+
+fn ground(tile: &Tile) -> Div {
+    div().absolute().inset_0().bg(paper(tile))
+}
+
+/// La photo qui remplit la fenêtre, telle que `portrait` la montre : pour la peindre en mouvement (`curtain`). `None` :
+/// pas de photo, pas encore là, ou trop petite (posée en carré).
+pub(super) fn full_picture(tile: &Tile, room: Room, window: &mut Window, cx: &mut App) -> Option<Arc<RenderImage>> {
+    let picture = images::picture(&photo_of(tile)?, size(room.picture, room.height), window, cx)?;
+    let pixels = picture.size(0).map(|side| side.0 as f32);
+    let wanted = f32::from(room.picture.max(room.height)) * window.scale_factor();
+    fills(pixels.width.max(pixels.height), wanted).then_some(picture)
 }
 
 /// Ce dont un portrait a besoin pour se poser.
@@ -128,6 +112,20 @@ pub struct Room {
     pub height: Pixels,
     /// La colonne au plus étroit : l'initiale et la photo posée y tiennent entières.
     pub column: Pixels,
+    /// Le profil choisi s'ouvre à toute la fenêtre : son initiale grandit avec lui.
+    pub opens: Option<Opens>,
+}
+
+/// L'ouverture d'un portrait.
+#[derive(Clone, Copy)]
+pub struct Opens {
+    /// De 0 à 1.
+    pub part: f32,
+    /// Sa colonne à cette image, dans la fenêtre.
+    pub left: Pixels,
+    pub width: Pixels,
+    /// La largeur que l'initiale aura, une fois ouvert.
+    pub full: Pixels,
 }
 
 /// Le portrait ; il remplit son parent (`relative`, `overflow_hidden`) et s'y centre. `key` distingue
@@ -135,12 +133,12 @@ pub struct Room {
 pub fn portrait(tile: &Tile, room: Room, key: &'static str, window: &mut Window, cx: &mut App) -> Div {
     let base = div().absolute().inset_0().child(ground(tile));
     let Some(url) = photo_of(tile) else {
-        return base.child(initial(tile, room.column, room.height));
+        return base.child(letter::shown(tile, room));
     };
     let boxed = size(room.picture, room.height);
     let bytes = images::keep(&url, boxed, false, window, cx);
     if bytes.is_none() && images::decoded(&url, boxed, false, window, cx) == Some(false) {
-        return base.child(initial(tile, room.column, room.height));
+        return base.child(letter::shown(tile, room));
     }
     let id = |part: &str| SharedString::from(format!("portrait-{part}-{key}-{}", tile.id));
     let saturation = if tile.signed_out { 0.0 } else { 1.0 };

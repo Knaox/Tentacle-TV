@@ -7,6 +7,8 @@ use tentacle_client::{UserDataToggle, UserList};
 use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::cards::ask::set_user_data;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, ConfirmSpec, confirm_dialog, modal};
+use tentacle_gpui_kit::glass::{self, GlassSpec};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, engine, i18n, icon};
 
@@ -149,16 +151,15 @@ impl ListPage {
             .flex()
             .justify_center()
             .child(
-                div()
+                glass::surface("list.selection", GlassSpec::surface().radius(24.0))
                     .flex()
                     .items_center()
                     .gap(px(20.0))
                     .py(px(8.0))
                     .pl(px(20.0))
                     .pr(px(8.0))
-                    .rounded(px(20.0))
-                    .bg(p.surface_3)
-                    .shadow(theme::box_shadow(theme::shadows().shadow_edge))
+                    .plate(px(24.0), Grade::Deep)
+                    .shadow(theme::shadow_dropdown())
                     .child(
                         div()
                             .text_size(px(14.0))

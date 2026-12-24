@@ -27,6 +27,7 @@ use gpui::{AnyElement, App, Context, Entity, IntoElement, Render, Subscription, 
 use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::components::{InputEvent, InputState};
 use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
+use tentacle_gpui_kit::view_slot::{self, ExtensionSlot};
 use tentacle_gpui_kit::{i18n, page, route, session};
 
 pub(crate) use address::encode;
@@ -242,6 +243,16 @@ impl SearchPage {
             .child(field::field(&self.input, width, window, cx, on_clear))
             .children(heading)
             .child(body)
+            .children(self.extensions(window, cx))
             .into_any_element()
+    }
+
+    /// Ce que les extensions posent sous les résultats de cette recherche ; rien si aucune n'a rien à dire.
+    fn extensions(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        if self.query.is_empty() || self.tab != SearchTab::All {
+            return None;
+        }
+        let slot = ExtensionSlot::search(&self.query);
+        view_slot::render(view_slot::EXTENSION, &slot, window, cx).map(|view| div().mt(px(56.0)).child(view))
     }
 }

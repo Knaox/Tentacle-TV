@@ -12,8 +12,9 @@ use objc2_quartz_core::CAMetalLayer;
 use super::super::MetalRenderer;
 use super::assign::{self, KINDS};
 use super::ink::{InkMap, Inks};
-use super::sample::{self, Below, Measures, Request, Texture};
-use super::{GlassRegion, LiveGlass, OverlayLayer, Prepared, layer, local, regions, same, sync, trace, with_host};
+use super::sample::{self, Below, Measures, Request};
+use super::slots::{self, Shown};
+use super::{GlassRegion, LiveGlass, OverlayLayer, Prepared, layer, linger, regions, same, sync, trace, with_host};
 
 /// Ce que la découpe garde d'une image à l'autre (aucune allocation au fil des images).
 #[derive(Default)]
@@ -24,14 +25,17 @@ pub(crate) struct GlassState {
     targets: [Vec<u8>; KINDS],
     page: Scene,
     overlays: Vec<Scene>,
+    /// Où va chaque scène de `overlays` avant le tri (`slots::codes`).
+    codes: Vec<u8>,
     layers: Vec<OverlayLayer>,
-    /// Ce que montre chaque couche « dessus » (sa dernière image présentée), à quelle place, et
-    /// cette image (le ton d'un verre posé au-dessus s'y mesure).
-    shown: Vec<Option<(Scene, Bounds<ScaledPixels>, Texture)>>,
+    /// Ce que montre chaque couche « dessus » (le ton d'un verre posé au-dessus s'y mesure).
+    shown: Vec<Shown>,
     /// Les images rendues de cette image, en attente de présentation (vidée à chaque image).
     pending: Vec<Option<Prepared>>,
     /// Les tons mesurés, en route depuis le processeur graphique.
     measures: Measures,
+    /// La fenêtre a un hôte de verres : acquis (`one_queue`).
+    hosted: bool,
     /// L'image d'avant avait des verres posés (ou des couches « dessus ») à retirer.
     placed: bool,
     /// Banc de D-29 (`trace`) : le numéro de l'image, et ce qui était posé à l'image d'avant.
@@ -51,6 +55,20 @@ pub(crate) fn draw_split(renderer: &mut MetalRenderer, scene: &Scene) -> bool {
     };
     renderer.glass = state;
     drew
+}
+
+/// Une image SANS verre d'une fenêtre qui peut en montrer se présente comme les autres, dans la transaction. L'autre file
+/// de Metal garde une ou deux images d'avance : à l'instant où un verre revenait, il se posait sur la page d'AVANT, et on
+/// voyait la colonne en double, grossie au travers (24/12).
+pub(crate) fn one_queue(renderer: &mut MetalRenderer) -> bool {
+    if !sync::enabled() {
+        return false;
+    }
+    if !renderer.glass.hosted {
+        let Some(page) = renderer.layer.as_ref() else { return false };
+        renderer.glass.hosted = with_host(|host| host.hosts(page)).unwrap_or(false);
+    }
+    renderer.glass.hosted
 }
 
 fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
@@ -78,17 +96,9 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
             }),
     );
     let top = assign::assign(scene, &mut state.live, &mut state.targets);
-    state.live.retain(|glass| glass.level > 0);
-    let wanted = if state.live.is_empty() { 0 } else { top as usize };
-    while state.layers.len() < wanted {
-        state.layers.push(OverlayLayer {
-            layer: layer::new_overlay(renderer, &page_layer),
-            frame: Bounds::default(),
-        });
-    }
-    state.layers.truncate(wanted);
-    state.shown.resize_with(wanted, || None);
-    state.overlays.resize_with(wanted, Scene::default);
+    slots::codes(&state.live, top, &mut state.codes);
+    let most = state.overlays.len().max(state.codes.len());
+    state.overlays.resize_with(most, Scene::default);
     let maps: Vec<Option<InkMap>> = state
         .live
         .iter()
@@ -98,15 +108,10 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
         live: &state.live,
         maps: &maps,
     };
-    assign::split_into(scene, &state.targets, &mut state.page, &mut state.overlays, Some(&inks));
-    // Chaque couche prend l'enveloppe de son contenu ; son contenu est décalé d'autant.
-    let page = page_layer.drawableSize();
-    let page = (page.width as f32, page.height as f32);
-    for (overlay, scene) in state.layers.iter_mut().zip(&mut state.overlays) {
-        overlay.frame = local::frame_of(scene, page).unwrap_or_default();
-        local::shift(scene, overlay.frame.origin.x.0, overlay.frame.origin.y.0);
-        layer::fit(&overlay.layer, &page_layer, overlay.frame);
-    }
+    assign::split_into(scene, &state.targets, &mut state.page, &mut state.overlays, &state.codes, Some(&inks));
+    let GlassState { live, codes, overlays, layers, shown, .. } = state;
+    slots::settle(renderer, &page_layer, live, codes, overlays, layers, shown);
+    state.live.retain(|glass| glass.level > 0);
     // D-29 : la pose des verres, la page et les couches « dessus » dans UNE transaction (`sync`).
     renderer.glass_sync = sync::enabled();
     state.frame += 1;
@@ -128,7 +133,7 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
     let place_first = sync::place_first();
     let mut probe = None;
     if place_first {
-        place(renderer, &page_layer, state, wanted);
+        place(renderer, &page_layer, state);
         probe = trace::FlushProbe::arm(&state.layers);
     }
     let page = renderer.prepare_page(&state.page);
@@ -162,7 +167,7 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
         rendered.push(prepared);
     }
     if !place_first {
-        place(renderer, &page_layer, state, wanted);
+        place(renderer, &page_layer, state);
     }
     if let Some(page) = page {
         renderer.present_page(page);
@@ -186,14 +191,17 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
 }
 
 /// La pose des verres et des couches « dessus » (l'hôte), dans la transaction du tour de boucle.
-fn place(renderer: &MetalRenderer, page_layer: &CAMetalLayer, state: &mut GlassState, wanted: usize) {
+fn place(renderer: &MetalRenderer, page_layer: &CAMetalLayer, state: &mut GlassState) {
     if renderer.glass_sync {
         sync::quiet_transaction();
     }
-    if wanted > 0 || state.placed {
-        with_host(|host| host.place(page_layer, &state.live, &state.layers));
+    let some = !state.live.is_empty() || !state.layers.is_empty();
+    if (some || state.placed)
+        && with_host(|host| host.place(page_layer, &state.live, &state.layers)).unwrap_or(false)
+    {
+        linger::sweep_later();
     }
-    state.placed = wanted > 0;
+    state.placed = some;
 }
 
 /// Banc : verres déclarés (ordres, boîte), retenus (niveau), couches « dessus », glyphes de la page.
@@ -230,12 +238,12 @@ fn measure(renderer: &mut MetalRenderer, state: &GlassState) {
     let below: Vec<Below> = state
         .shown
         .iter()
-        .enumerate()
-        .filter_map(|(index, shown)| {
+        .zip(&state.layers)
+        .filter_map(|(shown, layer)| {
             shown.as_ref().map(|(_, frame, texture)| Below {
                 texture: texture.clone(),
                 frame: *frame,
-                level: index as u8 + 1,
+                level: layer.level,
             })
         })
         .collect();
@@ -262,6 +270,6 @@ pub(crate) fn without_glass(scene: &Scene) -> Option<Scene> {
     let mut targets: [Vec<u8>; KINDS] = Default::default();
     assign::assign(scene, &mut [], &mut targets);
     let mut page = Scene::default();
-    assign::split_into(scene, &targets, &mut page, &mut [], None);
+    assign::split_into(scene, &targets, &mut page, &mut [], &[], None);
     Some(page)
 }

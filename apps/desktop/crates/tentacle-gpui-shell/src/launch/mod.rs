@@ -23,6 +23,8 @@ pub struct Launch {
     pub background: bool,
     /// `TENTACLE_BENCH_PORT` : le canal de banc sur `127.0.0.1` (variable d'environnement SEULEMENT).
     pub bench_port: Option<u16>,
+    /// Banc (`TENTACLE_BENCH_FULL_RATE=1`) : pas de bride à 30 images par seconde en arrière-plan.
+    pub full_rate: bool,
     /// `TENTACLE_BENCH_SESSION` : la session de banc posée avant le démarrage du moteur.
     pub bench_session: Option<PathBuf>,
     /// `TENTACLE_VAULT=memory` : le coffre en mémoire (rien sur le disque, rien au Trousseau).
@@ -96,6 +98,7 @@ impl Launch {
             fresh,
             background: flag("--background") || var("TENTACLE_BACKGROUND").is_some_and(|v| v == "1"),
             bench_port: var("TENTACLE_BENCH_PORT").and_then(|port| port.parse().ok()),
+            full_rate: cfg!(feature = "bench") && var("TENTACLE_BENCH_FULL_RATE").is_some(),
             bench_session: var("TENTACLE_BENCH_SESSION").map(PathBuf::from),
             vault_in_memory: var("TENTACLE_VAULT").is_some_and(|v| v == "memory"),
             start_route: var("TENTACLE_ROUTE"),

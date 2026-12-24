@@ -3,6 +3,8 @@
 //! les titres : Ma liste pour une liste partagée, les favoris pour des titres likés.
 use gpui::{AnyElement, Context, div, prelude::*, px};
 use tentacle_gpui_kit::components::{Button, ButtonVariant};
+use tentacle_gpui_kit::glass::{self, GlassSpec};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::{i18n, t};
 
@@ -38,19 +40,15 @@ pub fn bar(count: usize, adding: bool, added: bool, likes: bool, cx: &mut Contex
             .flex()
             .justify_center()
             .child(
-                div()
-                    .id("share-add-bar")
+                glass::surface("share-add-bar", GlassSpec::surface().radius(26.0))
                     .flex()
                     .items_center()
                     .gap(px(16.0))
                     .py(px(8.0))
                     .pl(px(20.0))
                     .pr(px(8.0))
-                    .rounded(theme::RADIUS_PILL)
-                    .border_1()
-                    .border_color(p.border_strong)
-                    .bg(p.surface_toolbar)
-                    .shadow(theme::box_shadow(theme::shadows().shadow_edge))
+                    .plate(px(26.0), Grade::Deep)
+                    .shadow(theme::shadow_dropdown())
                     .child(
                         div()
                             .text_size(px(14.0))

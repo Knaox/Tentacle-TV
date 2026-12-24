@@ -75,6 +75,11 @@ pub(crate) fn learn_picture(url: &str, sample: &[[u8; 4]], side: usize) {
     );
 }
 
+/// Les couleurs d'une affiche pour son trait dans un spectre (`theme::extract::tone`).
+pub(crate) fn tints(sample: &[[u8; 4]], side: usize) -> [[u8; 3]; extract::TINTS] {
+    strip::tints(sample, side)
+}
+
 pub(crate) fn knows_picture(url: &str) -> bool {
     MATTERS.contains(extract::key(url))
 }

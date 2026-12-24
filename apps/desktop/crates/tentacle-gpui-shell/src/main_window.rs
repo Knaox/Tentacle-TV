@@ -64,11 +64,11 @@ pub(crate) fn open(launch: &Launch, cx: &mut App) {
             WindowKind::Normal
         },
         focus: !launch.background,
-        // Une fenêtre qui n'est pas active ne se dessine qu'à 30 images par seconde ; un banc qui filme l'ouverture, qui
-        // ne l'est jamais, garde la cadence de l'écran.
+        // Une fenêtre qui n'est pas active ne se dessine qu'à 30 images par seconde ; un banc qui filme
+        // l'ouverture ou mesure la fluidité, qui ne l'est jamais, garde la cadence de l'écran.
         inactive_frame_interval: WindowOptions::default()
             .inactive_frame_interval
-            .filter(|_| !crate::opening::on_a_bench() && !bench_full_rate()),
+            .filter(|_| !crate::opening::on_a_bench() && !launch.full_rate && !bench_full_rate()),
         window_min_size: Some(size(px(960.0), px(600.0))),
         // La couche de GPUI n'est pas opaque : la vidéo vit dans une vue SOUS elle et ne paraît que
         // là où rien n'est peint (`Chrome::Stage`). Le lecteur remet la NSWindow opaque lui-même
