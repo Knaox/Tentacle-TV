@@ -19,6 +19,9 @@ pub mod bar;
 pub mod bench;
 /// Les cartes d'un titre (session `parcourir`).
 pub mod cards;
+#[cfg(test)]
+mod carried_tests;
+pub mod carry;
 pub mod column;
 pub mod comeback;
 /// Tab complète une barre de recherche (la suite grisée) : la règle, et pourquoi la barre écoute `FocusNext`.
@@ -46,6 +49,7 @@ pub mod keys;
 pub mod launch_clock;
 pub mod layers;
 pub mod motion;
+pub mod near;
 /// Les prises : une vue qu'une zone fabrique et qu'une autre monte (les pages d'extension).
 pub mod outlet;
 /// Ce paquet, tel qu'il a été compilé (son numéro de build).
