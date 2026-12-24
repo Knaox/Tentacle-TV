@@ -8960,7 +8960,7 @@
 "watchlist:stageEmptyWatched":"Aucun titre terminé dans votre liste.",
 "watchlist:stageFilterLabel":"Filtrer par progression",
 "watchlist:stageInProgress":"En cours",
-"watchlist:stageNew":"À découvrir",
+"watchlist:stageNew":"Pas commencés",
 "watchlist:stageWatched":"Terminés",
 "watchlist:statInProgress":"{{count}} en cours",
 "watchlist:statTotal_one":"{{count}} titre",

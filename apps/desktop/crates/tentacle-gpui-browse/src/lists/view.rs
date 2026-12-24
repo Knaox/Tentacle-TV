@@ -161,7 +161,7 @@ impl ListPage {
         .top_0()
         .left_0()
         .size_full();
-        let resume = self.shows_resume().then(|| {
+        let resume = self.shows_resume(cx).then(|| {
             // La rangée a ses propres marges : elle reprend celles de la page.
             let place = div().ml(-page::PAD_LEFT).mr(-page::PAD_RIGHT);
             place.mt(px(24.0)).mb(px(8.0)).child(self.resume.clone())

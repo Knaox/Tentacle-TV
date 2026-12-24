@@ -3,11 +3,12 @@
 //!
 //! Survolée, la grille ne bouge pas sous le curseur (H-30, la rangée tenue du moteur,
 //! `held_row_view`) : le cœur décoché dans Mes favoris, Ma liste retirée, « vu » qui sort un titre
-//! de Ma liste — la carte reste à sa place jusqu'au LÂCHER, dans sa dernière version.
+//! de Ma liste — la carte reste à sa place jusqu'au LÂCHER, dans sa dernière version, menu du clic droit compris.
 use std::collections::HashMap;
 
-use gpui::{AnyElement, AppContext, Context, div, prelude::*};
+use gpui::{AnyElement, AppContext, Context, Entity, div, prelude::*};
 use tentacle_client::{CardModel, held_row_view};
+use tentacle_gpui_kit::cards::parting::{self, Holds, Parting};
 use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
 
 use super::ListPage;
@@ -17,26 +18,19 @@ use super::ListPage;
 pub(super) struct GridHold {
     frozen: Option<Vec<CardModel>>,
     last_seen: HashMap<String, CardModel>,
+    /// Partie par le menu du clic droit : la grille tient encore.
+    parting: Parting,
 }
 
 impl ListPage {
     /// Le corps de la page, qui tient la grille tant que le pointeur est dessus.
-    pub(super) fn held_body(&self, body: AnyElement, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn held_body(&mut self, body: AnyElement, cx: &mut Context<Self>) -> AnyElement {
         div()
             .id("list-body")
-            .on_hover(cx.listener(|page, hovered: &bool, _, cx| page.hold_grid(*hovered, cx)))
+            .on_hover(cx.listener(|page, hovered: &bool, _, cx| parting::hand(page, *hovered, cx)))
+            .children(parting::hand_watch(self, cx))
             .child(body)
             .into_any_element()
-    }
-
-    fn hold_grid(&mut self, held: bool, cx: &mut Context<Self>) {
-        if held {
-            self.hold.frozen = Some(self.cards.iter().map(|card| card.read(cx).model().clone()).collect());
-        } else if self.hold.frozen.take().is_some() {
-            self.hold.last_seen.clear();
-            self.sync_cards(cx);
-            cx.notify();
-        }
     }
 
     /// Les cartes de la liste connue : une carte déjà là (même clé) garde son entité.
@@ -86,5 +80,25 @@ impl ListPage {
             });
         }
         self.cards = kept;
+    }
+}
+
+impl Holds for ListPage {
+    fn parting(&mut self) -> &mut Parting {
+        &mut self.hold.parting
+    }
+
+    fn held_cards(&self) -> &[Entity<TitleCard>] {
+        &self.cards
+    }
+
+    fn hold(&mut self, held: bool, cx: &mut Context<Self>) {
+        if held {
+            self.hold.frozen = Some(self.cards.iter().map(|card| card.read(cx).model().clone()).collect());
+        } else if self.hold.frozen.take().is_some() {
+            self.hold.last_seen.clear();
+            self.sync_cards(cx);
+            cx.notify();
+        }
     }
 }

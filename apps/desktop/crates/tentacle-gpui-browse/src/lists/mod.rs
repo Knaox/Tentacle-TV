@@ -173,14 +173,15 @@ impl ListPage {
     }
 
     /// « Reprendre » : Ma liste entière (aucune étape, aucun filtre), s'il y a des titres commencés.
-    fn shows_resume(&self) -> bool {
+    fn shows_resume(&self, cx: &gpui::App) -> bool {
         self.list == UserList::Watchlist
             && self.query.stage == "all"
             && !self.query.is_filtered()
             // En lignes, chaque titre commencé dit déjà ce qu'il en reste, son ruban à moitié vu.
             && !self.list_view
             && !self.selecting
-            && !self.resume_models.is_empty()
+            // La rangée tient ce qu'on a sous la main : son dernier titre vu ne la fait pas disparaître sous un clic.
+            && !self.resume.read(cx).is_empty()
     }
 
     fn set_list_view(&mut self, list_view: bool, cx: &mut Context<Self>) {

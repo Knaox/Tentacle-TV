@@ -34,6 +34,7 @@ pub mod opening;
 mod origin;
 pub mod outside;
 mod overlay_set;
+pub mod parting;
 mod pointer;
 mod prefetch;
 pub mod preview;

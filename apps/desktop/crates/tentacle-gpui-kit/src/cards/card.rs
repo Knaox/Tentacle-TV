@@ -63,6 +63,8 @@ pub struct TitleCard {
     pub(super) reveal: Tween,
     /// `[Ma liste, favori, vu]`, gestes en vol compris.
     pub(super) states: [bool; 3],
+    /// Marqué « vu » d'ici alors qu'il était dans Ma liste, qui le laisse partir : l'annuler l'y remet.
+    pub(super) left_list: bool,
     /// Le demi-cran d'étoile survolé.
     pub(super) star_hover: Option<u8>,
     pub(super) shared: Entity<CardShared>,
@@ -165,6 +167,7 @@ impl TitleCard {
             hovered: false,
             lift: Tween::at(0.0),
             reveal: Tween::at(0.0),
+            left_list: false,
             star_hover: None,
             _shared: cx.observe(&shared, |_, _, cx| cx.notify()),
             shared,
