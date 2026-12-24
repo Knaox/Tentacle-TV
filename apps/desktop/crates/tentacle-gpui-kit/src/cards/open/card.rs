@@ -11,9 +11,14 @@ use crate::cards::{CardShape, TitleCard, card_title};
 use crate::theme;
 
 impl TitleCard {
-    /// Peut-elle s'ouvrir ? Une affiche, dans une rangée, le réglage allumé.
+    /// Dans une grille dont la ligne peut se dérouler.
+    pub(crate) fn in_grid(&self) -> bool {
+        self.seat().is_some_and(|seat| seat.holds())
+    }
+
+    /// Peut-elle s'ouvrir ? Une affiche, dans une rangée ou une grille, le réglage allumé.
     pub(crate) fn opens(&self, cx: &gpui::App) -> bool {
-        self.in_rail && self.shape == CardShape::Poster && setting::enabled(cx)
+        (self.in_rail || self.in_grid()) && self.shape == CardShape::Poster && setting::enabled(cx)
     }
 
     /// Le pointeur est entré ou sorti, ou quelque chose l'interdit maintenant (Échap, une fenêtre, un
@@ -89,7 +94,14 @@ impl TitleCard {
                 TrayAction::Request | TrayAction::Details => None,
                 _ => Some(Self::click(&entity, action)),
             };
-            row(&id, (overlay, about), width - PAD * 2.0, on, window, cx)
+            row(
+                &id,
+                (overlay, about),
+                (width - PAD * 2.0, self.playing(cx)),
+                on,
+                window,
+                cx,
+            )
         });
         let stars = overlay.as_ref().filter(|overlay| overlay.rate).map(|_| {
             let p = theme::palette();
@@ -115,7 +127,11 @@ impl TitleCard {
             facts: None,
             stars,
             chips: quality.chain(languages).collect(),
-            gestures: div().relative().children(gestures).child(self.control_zone(1)),
+            gestures: div()
+                .relative()
+                .flex_none()
+                .children(gestures)
+                .child(self.control_zone(1)),
         }
     }
 
@@ -131,6 +147,9 @@ impl TitleCard {
 
     /// La largeur qu'elle a, ouverte.
     pub fn open_width(&self) -> Pixels {
+        if let Some(seat) = self.seat().filter(|_| !self.in_rail) {
+            return px(seat.open_width(f32::from(self.width)));
+        }
         let height = f32::from(self.width) * 1.5;
         px(geometry::open_width(self.window_width, height))
     }

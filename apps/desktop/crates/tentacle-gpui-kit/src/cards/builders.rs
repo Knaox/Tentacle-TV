@@ -33,6 +33,11 @@ impl TitleCard {
         self
     }
 
+    /// Qui prévenir quand on la vise. La carte le dit elle-même : ouverte, elle est plus large que sa case.
+    pub fn watch(&mut self, watcher: super::card::Watcher) {
+        self.watcher = Some(watcher);
+    }
+
     pub fn caption(mut self, caption: CardCaption) -> Self {
         self.caption = caption;
         self

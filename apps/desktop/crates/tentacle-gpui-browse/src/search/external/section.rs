@@ -4,6 +4,7 @@
 //! carte : la vraie prend sa place sans rien pousser.
 use gpui::{AnyElement, Context, SharedString, Window, div, prelude::*, px};
 use tentacle_client::{ExternalCardVariant, ExternalKind, ExternalSearchItem, ExternalSearchResult};
+use tentacle_gpui_kit::cards::Seat;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, components, i18n, icon, route};
 
@@ -70,7 +71,8 @@ impl ExternalResults {
             )
             .children(see_all);
         let mut cells: Vec<AnyElement> = Vec::with_capacity(items.len() + waiting);
-        for item in items {
+        let columns = grid::across(crate::search::top::room(window), self.width);
+        for (index, item) in items.iter().enumerate() {
             let key = key_of(item);
             let title = AbsentTitle {
                 id: SharedString::from(format!("{name}.{}", item.id)),
@@ -88,7 +90,10 @@ impl ExternalResults {
                 width: self.width,
                 in_rail: false,
             };
-            cells.push(absent_card(title, window, cx).into_any_element());
+            let card = absent_card(title, window, cx);
+            let seat = Seat::of(name.as_ref(), index, columns, grid::GAP);
+            card.update(cx, |card, _| card.set_seat(Some(seat)));
+            cells.push(card.into_any_element());
         }
         cells.extend((0..waiting).map(|index| waiting_cell(&name, items.len() + index, self.width)));
         div()

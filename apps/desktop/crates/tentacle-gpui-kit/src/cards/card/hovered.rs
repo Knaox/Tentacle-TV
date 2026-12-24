@@ -24,6 +24,10 @@ impl TitleCard {
                 self.dismissed = false;
             }
         }
+        if let Some(watcher) = self.watcher.clone() {
+            let poster = self.model.poster_url.clone().filter(|_| hovered);
+            cx.defer(move |cx| watcher(poster, cx));
+        }
         self.sync_reveal();
         self.sync_open(cx);
         if hovered && !self.hand_back(OutsideAct::Aimed, cx) && engine::is_installed(cx) {

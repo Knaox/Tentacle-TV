@@ -9,6 +9,15 @@ use super::shared::rating_identity;
 use super::stars::{HoverHalf, Pick, hover_stars};
 use super::tray::{TrayAction, TraySize, TrayTitle, action_tray, tray_scale};
 
+/// Des étoiles qui cèdent la vue à la bande-annonce ; à demi parties, elles ne prennent plus un clic.
+pub(super) fn yielding(stars: AnyElement, playing: f32) -> AnyElement {
+    div()
+        .opacity(1.0 - playing)
+        .when(playing > 0.5, |stars| stars.invisible())
+        .child(stars)
+        .into_any_element()
+}
+
 impl TitleCard {
     /// Le groupe du bas du survol : les étoiles (si le moteur offre la note), puis le plateau.
     pub(super) fn hover_group(
@@ -27,6 +36,7 @@ impl TitleCard {
             Scale(s.0 * self.tray_scale(overlay))
         };
         let mut group = Vec::new();
+        let playing = self.playing(cx);
         if overlay.rate {
             let stars = match rating_identity(&self.model) {
                 Some(identity) => {
@@ -39,7 +49,7 @@ impl TitleCard {
                 // La note n'est pas encore connue : sa place est tenue (`h-4`).
                 None => div().h(s.px(16.0)).into_any_element(),
             };
-            group.push(stars);
+            group.push(yielding(stars, playing));
         }
         let size = if corner { TraySize::Md } else { TraySize::Sm };
         let title = match (corner, self.model.item.r#type.as_str(), &self.model.item.series_name) {

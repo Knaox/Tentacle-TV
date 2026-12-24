@@ -93,6 +93,7 @@ impl TitleCard {
         // Un vrai mouvement rouvre la porte du silence ; la place du pointeur décide de l'aperçu.
         super::preview::gates::gates(cx).update(cx, |gates, cx| gates.pointer_moved(position, cx));
         self.locate_pointer(position, cx);
+        self.stir(cx);
         let Some(drive) = &self.preview else {
             return;
         };
@@ -127,8 +128,9 @@ impl TitleCard {
         element
             .hover_listener_mode(HoverListenerMode::InputModalityIndependent)
             .on_hover(cx.listener(|card, hovered: &bool, window, cx| card.hover_changed(true, *hovered, window, cx)))
-            .on_mouse_move(cx.listener(|_, event: &MouseMoveEvent, _, cx| {
+            .on_mouse_move(cx.listener(|card, event: &MouseMoveEvent, _, cx| {
                 let position = event.position;
+                card.stir(cx);
                 super::preview::gates::gates(cx).update(cx, |gates, cx| gates.pointer_moved(position, cx));
             }))
             .on_scroll(cx.listener(|card, event: &ScrollEvent, _, cx| card.wheel_turned(event.position, cx)))

@@ -231,7 +231,7 @@ impl BrowsePage {
                 String::new(),
             )
             .into_any_element(),
-            Loadable::Ready(_) => cards_grid(&self.cards, card_width, cx),
+            Loadable::Ready(_) => cards_grid(&self.cards, (card_width, columns), cx),
         };
         let portrait = person.then(|| self.portrait(&name));
         let words = width - if person { PORTRAIT + 28.0 } else { 0.0 };

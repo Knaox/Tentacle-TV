@@ -7,7 +7,7 @@ use std::ops::Range;
 use gpui::{AnyElement, Context, Div, IntoElement, Pixels, Window, canvas, div, prelude::*, px};
 use tentacle_client::{MoreKind, ViewGridItem, ViewGridLayout, ViewNode};
 
-use tentacle_gpui_kit::cards::TitleCard;
+use tentacle_gpui_kit::cards::{Seat, TitleCard};
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::rail::arrows::with_arrows;
 
@@ -150,6 +150,8 @@ impl Pane {
         // La carte ouverte de la rangée : son rang, sa largeur ouverte.
         let mut opened = None;
         let selecting = self.is_selecting(key);
+        let columns = self.ui.widths.get(key).copied().filter(|_| !*row);
+        let columns = columns.map(|room| ((room + GAP) / (width + GAP) + 0.01).floor() as usize);
         for (index, item) in items.iter().chain(extra.iter()).enumerate() {
             let tall = card_height(item, shape, height);
             let blank = |tall: f32| div().flex_none().w(px(width)).h(px(tall));
@@ -167,6 +169,7 @@ impl Pane {
                         width,
                         row: *row,
                         gap: GAP,
+                        seat: columns.map(|columns| Seat::of(key, index, columns, GAP)),
                         figure: coming.filter(|share| *share < 1.0 && shape == CardShape::Poster),
                         bare: false,
                     };

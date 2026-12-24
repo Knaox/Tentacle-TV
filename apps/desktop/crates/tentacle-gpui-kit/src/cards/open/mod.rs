@@ -8,12 +8,15 @@
 //! - `setting` : « Ouvrir la carte au survol », gardé sur l'appareil. Coupé, l'affiche garde son plateau.
 //! - `flap` : le volet. `gestures` : ses boutons, ceux de la vidéo, ceux d'une affiche de grille.
 //!
-//! Hors d'une rangée (une grille), rien ne peut s'écarter : l'affiche se lève et montre son plateau.
+//! - `line` : dans une grille, la ligne se déroule de même, sur des colonnes entières.
+//!
+//! Ailleurs (un mur aux lignes décalées, le réglage éteint), l'affiche se lève et montre son plateau.
 mod card;
 pub use card::open_index;
 pub mod flap;
 pub mod geometry;
 pub mod gestures;
+pub mod line;
 pub mod setting;
 pub mod turn;
 
@@ -21,8 +24,11 @@ use std::time::Duration;
 
 /// Le pointeur posé tant de temps sur une affiche l'ouvre.
 pub const DWELL: Duration = Duration::from_millis(240);
+/// Dans une grille, un peu plus : on la traverse sans tout faire bouger.
+pub const GRID_DWELL: Duration = Duration::from_millis(400);
 /// Une carte déjà ouverte : la voisine prend le relais plus vite.
 pub const RELAY: Duration = Duration::from_millis(140);
+pub const GRID_RELAY: Duration = Duration::from_millis(240);
 /// Le pointeur parti, elle se referme après ce répit (l'écart entre deux cartes se traverse).
 pub const GRACE: Duration = Duration::from_millis(120);
 /// L'ouverture (`.card`, `transition: width .42s`).

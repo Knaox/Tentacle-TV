@@ -1,12 +1,12 @@
 //! LE VOLET de la carte ouverte, à droite de son affiche : le titre, les faits, les étoiles, le résumé, le
 //! ruban, les gestes. Dessiné dans la portée de son film (`Scope::Film`) : tout y prend ses couleurs.
-use gpui::{AnyElement, Div, Rgba, Window, div, linear_color_stop, linear_gradient, prelude::*, px};
+use gpui::{AnyElement, Div, Rgba, Window, div, prelude::*, px};
 use tentacle_client::CardModel;
 
 use crate::cards::markers::{format_community_rating, star_ink};
 use crate::components::{Tone, tag, title};
 use crate::ribbon::{Ribbon, RibbonSource};
-use crate::theme::{self, ThemeMode, TitleSize};
+use crate::theme::{self, Scope, ThemeMode, TitleSize};
 use crate::title_logo::film_title;
 use crate::{Icon, i18n, icon};
 
@@ -87,25 +87,28 @@ fn overview_lines(height: f32, title_lines: usize, stars: bool) -> usize {
     (((height - taken) / LINE).floor().max(0.0) as usize).min(5)
 }
 
-/// Le volet, dans `width` × `height`. `playing` : l'avancée de la bande-annonce ; le résumé lui cède la vue, rien
-/// d'autre ne change ni ne bouge.
-pub fn flap(card: &CardModel, (width, height): (f32, f32), parts: FlapParts, playing: f32, window: &Window) -> Div {
+/// Où en est la bande-annonce de la carte.
+#[derive(Clone, Copy, Debug)]
+pub struct Film {
+    /// L'image a cédé à la vidéo (0 à 1).
+    pub playing: f32,
+    /// Le titre et les gestes sont là (1), ou laissent la vidéo seule (0).
+    pub awake: f32,
+}
+
+/// Le volet, dans `width` × `height`. Pendant la bande-annonce, la vidéo d'abord : ne restent que le titre et les
+/// gestes, exactement où ils étaient ; rien n'est posé derrière eux.
+pub fn flap(card: &CardModel, (width, height): (f32, f32), parts: FlapParts, film: Film, window: &Window) -> Div {
     let p = theme::palette();
-    let room = width - PAD * 2.0;
+    // Le coin du son est tenu dès le survol : le titre ne change jamais de largeur.
+    let room = width - PAD * 2.0 - CORNER;
     // Un logo prend la place de deux lignes : il se lit mieux qu'à la hauteur d'une seule.
     let title_lines = if card.logo_url.is_none() && one_line(&parts.name, room - 2.0, window) {
         1
     } else {
         2
     };
-    let written = title(parts.name.clone(), TitleSize::D3)
-        .max_width(px(room))
-        .lines(title_lines)
-        .color(p.text_primary);
-    let heading = film_title("card.flap", parts.name, card.logo_url.as_deref(), written)
-        .like(TitleSize::D3)
-        .room(px(room))
-        .max_height(px(LOGO));
+    let heading = heading(card, &parts.name, (room, title_lines), film.playing);
     let told = parts.facts.unwrap_or_else(|| facts(card));
     let overview = card
         .item
@@ -126,6 +129,59 @@ pub fn flap(card: &CardModel, (width, height): (f32, f32), parts: FlapParts, pla
     } else {
         ribbon
     };
+    let told = div()
+        .mt(px(5.0))
+        .flex()
+        .flex_none()
+        .gap(px(8.0))
+        .text_size(px(13.0))
+        .line_height(px(18.0))
+        .text_color(p.text_tertiary)
+        .child(div().min_w_0().truncate().child(told))
+        .children(note(card).map(|note| {
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(px(4.0))
+                .child(icon(Icon::StarFill, px(12.0), star_ink()))
+                .child(note)
+        }));
+    let extras = extras.then(|| {
+        let chips = parts.chips.into_iter().map(|chip| tag(chip, Tone::Neutral));
+        div()
+            .mt(px(8.0))
+            .h(px(20.0))
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(8.0))
+            .overflow_hidden()
+            .children(parts.stars)
+            .children(chips)
+    });
+    let overview = overview.filter(|_| lines > 0).map(|text| {
+        div()
+            .my(px(9.0))
+            .flex_none()
+            .text_size(px(13.5))
+            .line_height(px(LINE))
+            .text_color(p.text_secondary)
+            .line_clamp(lines)
+            .text_ellipsis()
+            .child(text)
+    });
+    // Tout ceci cède la vue à la vidéo, sans rendre sa place ; à demi parti, il ne prend plus un clic.
+    let words = div()
+        .flex()
+        .flex_col()
+        .flex_none()
+        .opacity(1.0 - film.playing)
+        .when(film.playing > 0.5, |words| words.invisible())
+        .child(told)
+        .children(extras)
+        .children(overview)
+        .child(div().flex_none().w_full().mt(px(above)).child(ribbon));
     div()
         .w(px(width))
         .h(px(height))
@@ -133,99 +189,74 @@ pub fn flap(card: &CardModel, (width, height): (f32, f32), parts: FlapParts, pla
         .pb(px(16.0))
         .flex()
         .flex_col()
-        .child(heading)
-        .child(
-            div()
-                .mt(px(5.0))
-                .flex()
-                .flex_none()
-                .gap(px(8.0))
-                .text_size(px(13.0))
-                .line_height(px(18.0))
-                .text_color(p.text_tertiary)
-                .child(div().min_w_0().truncate().child(told))
-                .children(note(card).map(|note| {
-                    div()
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .gap(px(4.0))
-                        .child(icon(Icon::StarFill, px(12.0), star_ink()))
-                        .child(note)
-                })),
-        )
-        .children(extras.then(|| {
-            let chips = parts.chips.into_iter().map(|chip| tag(chip, Tone::Neutral));
-            div()
-                .mt(px(8.0))
-                .h(px(20.0))
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(px(8.0))
-                .overflow_hidden()
-                .children(parts.stars)
-                .children(chips)
-        }))
-        .children(overview.filter(|_| lines > 0).map(|text| {
-            div()
-                .my(px(9.0))
-                .flex_none()
-                .opacity(1.0 - playing)
-                .text_size(px(13.5))
-                .line_height(px(LINE))
-                .text_color(p.text_secondary)
-                .line_clamp(lines)
-                .text_ellipsis()
-                .child(text)
-        }))
-        .child(div().flex_none().w_full().mt(px(above)).child(ribbon))
-        .child(div().mt_auto().child(parts.gestures))
+        .child(heading.opacity(film.awake))
+        .child(words)
+        .child(div().mt_auto().flex().opacity(film.awake).child(parts.gestures))
 }
 
-/// Ce qui garde le volet lisible sur la bande-annonce : le fond de la carte, à ses couleurs, qui monte de l'image vers
-/// les mots. Deux dégradés d'un seul tenant, l'un dans l'autre : la montée est douce aux deux bouts, et aucune arête ne
-/// se voit (des tranches posées côte à côte faisaient des rayures en clair). `image` : la largeur de l'image, `whole` :
-/// la taille de la carte.
-pub fn veil(image: f32, whole: gpui::Size<gpui::Pixels>, playing: f32) -> Div {
-    let ground = ground();
-    // Une encre sombre sur une image sombre demande plus : le voile clair porte presque tout.
-    let dense = match theme::mode() {
-        ThemeMode::Dark => 0.7,
-        ThemeMode::Light => 0.86,
+/// Le nom du film : son logo, ou son titre écrit. Sur la vidéo, le même à la même place, en blanc, une ombre serrée
+/// sous les lettres.
+fn heading(card: &CardModel, name: &str, (room, lines): (f32, usize), playing: f32) -> Div {
+    let written = |ink: Rgba| {
+        title(name.to_owned(), TitleSize::D3)
+            .max_width(px(room))
+            .lines(lines)
+            .color(ink)
     };
-    let each = half_of(dense);
-    let end = image + OVER;
-    let layer = |from: f32| {
-        let width = f32::from(whole.width) - from;
-        let ink = |alpha: f32| Rgba { a: alpha, ..ground };
-        let full = ((end - from) / width).clamp(0.0, 1.0);
-        let stops = (linear_color_stop(ink(0.0), 0.0), linear_color_stop(ink(each), full));
-        div()
-            .absolute()
-            .top_0()
-            .bottom_0()
-            .left(px(from))
-            .right_0()
-            .rounded_r(theme::RADIUS_LG)
-            .bg(linear_gradient(90.0, stops.0, stops.1))
+    let of = |id: &'static str, written: AnyElement| {
+        film_title(id, name.to_owned(), card.logo_url.as_deref(), written)
+            .like(TitleSize::D3)
+            .room(px(room))
+            .max_height(px(LOGO))
     };
+    let rest = of("card.flap", written(theme::palette().text_primary).into_any_element());
+    let over = (playing > 0.001).then(|| {
+        theme::scoped(Scope::Video, || {
+            let shade = SHADE.iter().map(|&(x, y, alpha)| {
+                div()
+                    .absolute()
+                    .top(px(y))
+                    .left(px(x))
+                    .w_full()
+                    .child(written(theme::hex_alpha(0x000000, alpha)))
+            });
+            // En colonne : la marge du titre ne se perd pas dans celle de sa boîte, et l'ombre tombe sous ses lettres.
+            let words = div()
+                .relative()
+                .flex()
+                .flex_col()
+                .children(shade)
+                .child(written(theme::hex(0xFFFFFF)));
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .w_full()
+                .opacity(playing)
+                .child(of("card.flap.film", words.into_any_element()))
+        })
+    });
+    // Le titre au repos tient la place, et s'efface à mesure.
     div()
-        .absolute()
-        .inset_0()
-        .opacity(playing)
-        .child(layer(end - RISE))
-        .child(layer(end - RISE * 0.6))
+        .relative()
+        .flex_none()
+        .child(div().opacity(1.0 - playing).child(rest))
+        .children(over)
 }
 
-/// La densité de chacun de deux voiles pareils pour qu'ensemble ils fassent `dense`. PUR.
-fn half_of(dense: f32) -> f32 {
-    1.0 - (1.0 - dense).sqrt()
-}
+/// L'ombre des lettres : des copies noires, serrées, plus bas que haut. GPUI n'a pas d'ombre de texte.
+const SHADE: [(f32, f32, f32); 7] = [
+    (0.0, 1.0, 0.45),
+    (0.0, 2.0, 0.3),
+    (-1.0, 0.5, 0.3),
+    (1.0, 0.5, 0.3),
+    (-1.5, 2.0, 0.16),
+    (1.5, 2.0, 0.16),
+    (0.0, 3.5, 0.16),
+];
 
-/// La montée du voile sur l'image, et ce qu'elle mord sur le volet avant le premier mot.
-const RISE: f32 = 128.0;
-const OVER: f32 = 14.0;
+/// La place du bouton du son au coin de la carte, prise sur la largeur du titre.
+const CORNER: f32 = 34.0;
 
 /// Le voile qui découvre le volet pendant que la carte s'élargit : il paraît après elle (`.12s`).
 pub fn reveal(open: f32) -> f32 {
@@ -242,13 +273,6 @@ mod tests {
         assert_eq!(overview_lines(267.0, 2, true), 2);
         // Les plus petites cartes : le titre et les gestes d'abord.
         assert_eq!(overview_lines(180.0, 2, true), 0);
-    }
-
-    #[test]
-    fn the_veil_is_whole_before_the_first_word() {
-        assert!(OVER < PAD);
-        let each = half_of(0.7);
-        assert!((1.0 - (1.0 - each) * (1.0 - each) - 0.7).abs() < 1e-5);
     }
 
     #[test]

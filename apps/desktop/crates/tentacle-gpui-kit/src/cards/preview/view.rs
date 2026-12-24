@@ -2,7 +2,7 @@
 //! fondu, et rien d'autre ne change. Les boutons, le titre, les étoiles sont ceux du survol, au même endroit, le même
 //! élément — la vidéo passe DESSOUS. Seul le bouton du son s'ajoute, dans le coin de l'image.
 //!
-//! - la carte ouverte d'une rangée : la vidéo remplit la carte, le volet reste écrit dessus (`flap::veil`) ;
+//! - la carte ouverte d'une rangée : la vidéo remplit la carte, le volet reste écrit dessus (`flap`) ;
 //! - une vignette : la vidéo remplit l'image, son plateau reste dessus ;
 //! - une affiche de grille, où rien ne peut s'écarter : la vidéo couvre des colonnes entières à la hauteur de
 //!   l'affiche, et le plateau reste où il était, sur sa colonne.
@@ -14,9 +14,7 @@ use super::metrics::MuteMetrics;
 use super::mute::mute_button;
 use super::{port, sound, volume};
 use crate::cards::TitleCard;
-use crate::cards::clip::CardClip;
 use crate::cards::frame::LIFT;
-use crate::cards::hover::hover_veil;
 use crate::cards::open::geometry;
 use crate::theme::{self, Scope};
 
@@ -106,6 +104,7 @@ impl TitleCard {
         if playing <= 0.001 {
             return None;
         }
+        let awake = self.awake.value(theme::ease_out());
         let m = MuteMetrics::of(width);
         let muted = self.preview.as_ref().is_none_or(|drive| drive.muted);
         let (toggles, slides, hovers) = (cx.entity(), cx.entity(), cx.entity());
@@ -131,7 +130,7 @@ impl TitleCard {
             .left_0()
             .w(px(width))
             .h(px(m.mute + m.edge * 2.0));
-        Some(corner.opacity(playing).child(group).into_any_element())
+        Some(corner.opacity(playing * awake).child(group).into_any_element())
     }
 
     /// Au-dessus d'une grille : la vidéo, peinte après le reste de la page. `controls` : le plateau de la carte, à
@@ -164,11 +163,7 @@ impl TitleCard {
             .inset_0()
             .rounded(theme::RADIUS_LG)
             .opacity(playing)
-            .shadow(vec![
-                shadow(theme::hex_alpha(0x000000, 0.8), 22.0, 40.0, -18.0),
-                shadow(theme::palette().accent, 0.0, 0.0, crate::cards::frame::RING),
-            ]);
-        let veil = hover_veil(CardClip::new(theme::RADIUS_LG), false).opacity(playing);
+            .shadow(vec![shadow(theme::hex_alpha(0x000000, 0.8), 22.0, 40.0, -18.0)]);
         let tray: Div = div().absolute().left(px(x)).top(px(y)).w(rest.width).h(rest.height);
         let surface = div().id(self.named(".mini.surface"));
         let surface = TitleCard::mini_pointer(surface, cx)
@@ -186,7 +181,6 @@ impl TitleCard {
             .on_mouse_down_out(cx.listener(|card, _: &gpui::MouseDownEvent, _, cx| card.dismiss_preview(true, cx)))
             .child(ground)
             .child(video)
-            .child(veil)
             .child(tray.children(controls))
             .children(sound.map(|sound| theme::scoped(Scope::Video, || sound)));
         Some(deferred(surface).with_priority(1).into_any_element())
