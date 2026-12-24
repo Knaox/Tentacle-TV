@@ -12,6 +12,8 @@ pub(super) struct Content {
     pub overlay: Overlay,
     pub level: u8,
     pub free: bool,
+    /// Le verre dont c'est le contenu (`OverlayLayer::key`).
+    pub key: u32,
 }
 
 /// Un rangement : (verre, niveau) dans l'ordre, et le rang de chaque couche « dessus ».

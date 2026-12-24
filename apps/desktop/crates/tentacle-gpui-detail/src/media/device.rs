@@ -120,7 +120,7 @@ impl MediaPage {
             .iter()
             .all(|episode| self.device_file(&episode.id, cx).is_some());
         Some(if all_complete {
-            "cards:status.onDevice"
+            "mue:kept.copy"
         } else {
             "downloads:statusDownloading"
         })

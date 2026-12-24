@@ -70,17 +70,19 @@ pub(super) fn local_input_to_iso(text: &str, tz_minutes: i32) -> Option<String> 
     Some(format!("{}:00.000Z", format_civil(utc, 'T').0))
 }
 
+/// L'ISO du serveur, en millisecondes UTC (à la minute).
+pub(super) fn iso_ms(iso: &str) -> Option<i64> {
+    let (date, time) = iso.split_once('T')?;
+    let mut date = date.split('-');
+    let (year, month, day) = (number(date.next()?)?, number(date.next()?)?, number(date.next()?)?);
+    let mut clock = time.split(':');
+    let (hour, minute) = (number(clock.next()?)?, number(clock.next()?.get(..2)?)?);
+    civil_ms(year, month, day, hour, minute)
+}
+
 /// L'ISO du serveur → « AAAA-MM-JJ HH:MM » à l'heure de l'appareil ; rien d'illisible : vide.
 pub(super) fn iso_to_local_input(iso: &str, tz_minutes: i32) -> String {
-    let parse = || -> Option<i64> {
-        let (date, time) = iso.split_once('T')?;
-        let mut date = date.split('-');
-        let (year, month, day) = (number(date.next()?)?, number(date.next()?)?, number(date.next()?)?);
-        let mut clock = time.split(':');
-        let (hour, minute) = (number(clock.next()?)?, number(clock.next()?.get(..2)?)?);
-        civil_ms(year, month, day, hour, minute)
-    };
-    parse()
+    iso_ms(iso)
         .map(|utc| format_civil(utc + i64::from(tz_minutes) * 60_000, ' ').0)
         .unwrap_or_default()
 }

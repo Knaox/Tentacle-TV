@@ -25,7 +25,7 @@ use tentacle_gpui_kit::glass::ink::{material, surface_material};
 use tentacle_gpui_kit::glass::note_frame;
 use tentacle_gpui_kit::glass::{GlassRole, GlassStyle, spec_of};
 
-use super::leaving::Leaving;
+use super::leaving::{Leaving, parts};
 use super::native::{Look, Overlay, Region};
 use super::shape::shaped;
 use super::stack::{Content, Stack};
@@ -38,6 +38,8 @@ const BUDGET: usize = 8;
 struct WindowGlass {
     view: Retained<NSView>,
     regions: HashMap<u32, Region>,
+    /// Les verres que la scène déclare à cette image, retenus ou non.
+    declared: Vec<u32>,
     contents: Vec<Content>,
     leaving: Leaving,
     stack: Stack,
@@ -71,6 +73,7 @@ pub(crate) fn register(view: Retained<NSView>) {
     shared.0.borrow_mut().windows.push(WindowGlass {
         view,
         regions: HashMap::new(),
+        declared: Vec::new(),
         contents: Vec::new(),
         leaving: Leaving::default(),
         stack: Stack::default(),
@@ -93,8 +96,13 @@ fn area(bounds: &Bounds<ScaledPixels>) -> f32 {
 impl GlassHost for SharedHost {
     fn select(&mut self, page: &CAMetalLayer, regions: &[GlassRegion], live: &mut Vec<u32>) {
         note_frame();
-        if !self.hosts(page) {
-            return;
+        {
+            let windows = &mut self.0.borrow_mut().windows;
+            let Some(window) = windows.iter_mut().find(|w| is_page_of(&w.view, page)) else {
+                return;
+            };
+            window.declared.clear();
+            window.declared.extend(regions.iter().map(|region| region.id));
         }
         // Un FLOU (voile de modale) n'est pas un verre : ce qui est posé dans son contenu (la
         // feuille) reste du verre.
@@ -160,6 +168,13 @@ impl WindowGlass {
         };
         let now = Instant::now();
         self.leaving.sweep(now);
+        // Un verre que la scène ne déclare plus est PARTI (un menu refermé) : rien, dans la page, ne reprend ce
+        // qu'il portait. Celui qui reste déclaré retrouve son habit : son contenu l'y attend.
+        let declared = std::mem::take(&mut self.declared);
+        let parted: Vec<u32> = (self.regions.iter())
+            .filter(|(id, region)| parts(declared.contains(id), spec_of(**id), region.opacity()))
+            .map(|(id, _)| *id)
+            .collect();
         // Les couches « dessus » : une vue hôte chacune, à la place de son contenu.
         let mut before = std::mem::take(&mut self.contents);
         for wanted in overlays {
@@ -179,12 +194,23 @@ impl WindowGlass {
                 overlay,
                 level: wanted.level,
                 free: wanted.free,
+                key: wanted.key,
             });
+        }
+        for id in parted {
+            let Some(mut region) = self.regions.remove(&id) else {
+                continue;
+            };
+            let backing = spec_of(id).and_then(|spec| spec.backing);
+            region.part(backing.map(|c| [c.r, c.g, c.b, c.a].map(f64::from)));
+            let content = before.iter().position(|content| !content.free && content.key == id);
+            let content = content.map(|at| before.swap_remove(at).overlay);
+            self.leaving.surface(region, content, now);
         }
         before
             .into_iter()
             .for_each(|content| self.leaving.content(content.overlay, now));
-        // Les verres : ceux qui partent sont retirés, les nouveaux créés, tous posés.
+        // Les verres : ceux qui reprennent leur habit sont retirés, les nouveaux créés, tous posés.
         self.regions
             .retain(|id, _| live.iter().any(|glass| glass.region.id == *id));
         for glass in live {

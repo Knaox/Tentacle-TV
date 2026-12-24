@@ -3,13 +3,13 @@
 //!
 //! Le moteur décide comment l'entrée se présente, d'après QUI rend la fonction
 //! (`accounts/pair_entry.rs` › `pair_entry_with`) : un serveur qui offre la connexion rapide
-//! (`account.quickConnect`) ou Jellyfin en direct → « Connexion rapide ». Sinon chaque écran garde
-//! SON mot, celui de la référence (« Jumeler la TV », « Jumeler un téléviseur », « Jumeler un
-//! appareil »). Jamais une clé renommée : on choisit la clé, la valeur reste celle des locales.
+//! (`account.quickConnect`) ou Jellyfin en direct → « Connexion rapide », le même nom partout dans le
+//! bureau (Damien, 24/12). Sinon, un serveur d'avant, qui ne sait connecter qu'une TV : `fallback`.
+//! Jamais une clé renommée : on choisit la clé, la valeur reste celle des locales.
 use gpui::App;
 use tentacle_client::{PairEntryKind, pair_entry_with};
 
-/// La clé du libellé : celle du moteur quand l'entrée est la connexion rapide, `fallback` sinon (ou
+/// La clé du libellé : « Connexion rapide » quand le moteur dit que c'en est une, `fallback` sinon (ou
 /// tant que le serveur n'a pas dit ce qu'il sait faire).
 pub fn pair_entry_key(fallback: &'static str, cx: &App) -> &'static str {
     let Some(features) = crate::session::features(cx) else {
@@ -24,7 +24,7 @@ pub fn pair_entry_key(fallback: &'static str, cx: &App) -> &'static str {
     };
     let entry = pair_entry_with(provider_of("account.pairTv"), provider_of("account.quickConnect"));
     match entry {
-        Some(entry) if entry.kind == PairEntryKind::QuickConnect => entry.menu_key,
+        Some(entry) if entry.kind == PairEntryKind::QuickConnect => "quickConnect:title",
         _ => fallback,
     }
 }

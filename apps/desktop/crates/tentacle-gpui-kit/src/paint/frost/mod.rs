@@ -229,7 +229,7 @@ impl Plate {
     /// SOUS le vrai verre, dans la page : ce que le verre prend pour son dessous. Il l'éclaircit ; on
     /// l'assombrit d'autant, et la plaque a la même couleur avec et sans lui, fenêtre active ou non. (La
     /// teinte propre du verre, elle, vire au gris dès que la fenêtre n'est plus active.) Un peu de la vraie
-    /// page passe au travers.
+    /// page passe au travers. Rend sa couleur, à mi-chemin.
     pub(crate) fn paint_under(
         &self,
         bounds: Bounds<Pixels>,
@@ -237,7 +237,7 @@ impl Plate {
         opacity: f32,
         window: &mut Window,
         cx: &App,
-    ) {
+    ) -> Option<Rgba> {
         follows_its_place(bounds, window);
         let light = theme::mode() == ThemeMode::Light;
         // En clair, une scène sombre qui passe au travers mange le contraste d'un texte sombre.
@@ -258,6 +258,7 @@ impl Plate {
             .map(|color| field::before_glass(*color, cover * opacity))
             .collect();
         slices::paint(bounds, radius, &colors, axis, window);
+        colors.get(colors.len() / 2).copied()
     }
 }
 

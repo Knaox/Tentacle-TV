@@ -15,13 +15,17 @@ use tentacle_gpui_kit::{engine, t};
 
 #[derive(Clone)]
 pub(crate) enum Step {
-    /// La saisie ; `said` : ce que le dernier geste a donné (refus, appareil connecté).
+    /// La saisie ; `said` : pourquoi le dernier code n'a pas abouti.
     Typing {
-        said: Option<(bool, String)>,
+        said: Option<String>,
     },
     Looking,
     Confirm(RapidRequest),
     Answering(RapidRequest),
+    /// Le geste a abouti ; `connected` : le nom de l'appareil (vide : le serveur ne le dit pas), rien s'il est refusé.
+    Done {
+        connected: Option<String>,
+    },
 }
 
 pub struct RapidPanel {
@@ -64,7 +68,9 @@ impl RapidPanel {
         let input = cx.new(|cx| InputState::new(window, cx).placeholder("482 913"));
         cx.subscribe_in(&input, window, |panel, state, event: &InputEvent, _, cx| match event {
             InputEvent::Change => {
-                if matches!(panel.step, Step::Typing { said: Some((false, _)) }) {
+                let typed = !state.read(cx).value().is_empty();
+                // On corrige, ou l'on tape déjà le code suivant.
+                if typed && matches!(panel.step, Step::Typing { said: Some(_) } | Step::Done { .. }) {
                     panel.step = Step::Typing { said: None };
                 }
                 if complete(&state.read(cx).value()) {
@@ -102,13 +108,13 @@ impl RapidPanel {
                 panel.step = match answer {
                     Ok(RapidAnswer::Lookup(RapidLookup::Found(request))) => Step::Confirm(request),
                     Ok(RapidAnswer::Lookup(RapidLookup::BadCode)) => Step::Typing {
-                        said: Some((false, t!("quickConnect:badCode"))),
+                        said: Some(t!("quickConnect:badCode")),
                     },
                     Ok(RapidAnswer::Lookup(RapidLookup::Refused { code })) => Step::Typing {
-                        said: Some((false, refusal(code))),
+                        said: Some(refusal(code)),
                     },
                     _ => Step::Typing {
-                        said: Some((false, refusal("server_error"))),
+                        said: Some(refusal("server_error")),
                     },
                 };
                 cx.notify();
@@ -135,30 +141,24 @@ impl RapidPanel {
             };
             let answer = client.ask(intent).await;
             let _ = panel.update_in(cx, |panel, window, cx| {
-                let said = match answer {
-                    Ok(RapidAnswer::Approve(RapidApproval::Done { device_name })) => (
-                        true,
-                        match device_name {
-                            Some(name) => t!("quickConnect:approved", name = name),
-                            None => t!("quickConnect:approvedUnnamed"),
-                        },
-                    ),
-                    Ok(RapidAnswer::Deny(RapidApproval::Done { .. })) => (true, t!("quickConnect:denied")),
+                let refused = |said: String| Step::Typing { said: Some(said) };
+                let step = match answer {
+                    Ok(RapidAnswer::Approve(RapidApproval::Done { device_name })) => Step::Done {
+                        connected: Some(device_name.unwrap_or_default()),
+                    },
+                    Ok(RapidAnswer::Deny(RapidApproval::Done { .. })) => Step::Done { connected: None },
                     Ok(
                         RapidAnswer::Approve(RapidApproval::Refused { code })
                         | RapidAnswer::Deny(RapidApproval::Refused { code }),
-                    ) => (false, refusal(code)),
-                    Ok(RapidAnswer::Approve(RapidApproval::AccountRefused { code, max_sessions })) => (
-                        false,
-                        t!(
-                            &format!("accountAccess:refusals.{code}"),
-                            count = max_sessions.unwrap_or(1.0) as i64
-                        ),
-                    ),
-                    _ => (false, refusal("server_error")),
+                    ) => refused(refusal(code)),
+                    Ok(RapidAnswer::Approve(RapidApproval::AccountRefused { code, max_sessions })) => refused(t!(
+                        &format!("accountAccess:refusals.{code}"),
+                        count = max_sessions.unwrap_or(1.0) as i64
+                    )),
+                    _ => refused(refusal("server_error")),
                 };
-                let connected = said.0 && approve;
-                panel.step = Step::Typing { said: Some(said) };
+                let connected = matches!(step, Step::Done { connected: Some(_) });
+                panel.step = step;
                 input.update(cx, |state, cx| {
                     state.set_value("", window, cx);
                     state.focus(window, cx);
@@ -170,6 +170,16 @@ impl RapidPanel {
             });
         })
         .detach();
+    }
+
+    /// « Connecter un autre appareil » : le code repart de zéro.
+    pub(crate) fn again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.step = Step::Typing { said: None };
+        self.input.update(cx, |state, cx| {
+            state.set_value("", window, cx);
+            state.focus(window, cx);
+        });
+        cx.notify();
     }
 
     /// « Déconnecter » un appareil connecté par code, après confirmation ; la liste relue.

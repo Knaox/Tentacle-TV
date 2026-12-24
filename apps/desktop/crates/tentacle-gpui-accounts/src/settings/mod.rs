@@ -73,7 +73,7 @@ pub(crate) fn open_own_pin_at_startup(closed: fn(&mut gpui::App), cx: &mut gpui:
     own_pin::OwnPinDialog::open_at_startup(closed, cx);
 }
 pub use page::SettingsPage;
-pub(crate) use security_rows::{AfterRevoke, device_row, local_date};
+pub(crate) use security_rows::local_date;
 pub(crate) use showcase::read_showcase;
 pub(crate) use view::body_width;
 

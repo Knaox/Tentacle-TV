@@ -30,7 +30,7 @@ pub fn entries(cx: &App) -> Vec<ColumnEntry> {
         // de cette page au pied de la colonne : « Gérer les téléchargements » n'y tenait pas.
         ColumnEntry::new(
             "nav-tab-on-device",
-            i18n::tr("nav:onDevice"),
+            i18n::tr("nav:downloads"),
             Icon::HardDrive,
             ON_DEVICE,
         ),
