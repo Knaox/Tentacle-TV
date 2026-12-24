@@ -67,6 +67,12 @@ fn prepare(target: WatchTarget, cx: &mut App) {
     if known || !engine::is_installed(cx) {
         return;
     }
+    // La bibliothèque de mpv se charge du disque à la première lecture du lancement (60 à 80 ms) : pas pendant le clic.
+    cx.background_executor()
+        .spawn(async {
+            let _ = crate::video::mpv::ffi::api();
+        })
+        .detach();
     let client = engine::client(cx);
     let wanted = target.clone();
     let work = cx.spawn(async move |cx| ask(&client, &wanted, cx).await).shared();

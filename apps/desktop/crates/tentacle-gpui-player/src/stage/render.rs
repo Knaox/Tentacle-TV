@@ -138,7 +138,7 @@ impl Render for PlayerStage {
                     .inset_0()
                     .on_click(cx.listener(Self::on_surface_click)),
             );
-        content = content.children(self.witness_layers(started, now, window, cx));
+        content = content.children(self.witness_layers(started, now, window));
         let held = self.held_picture(cx).is_some();
         let veil = self.veil(started, area, window, cx);
         self.follow_stall(veil.is_some() && held, now, window, cx);

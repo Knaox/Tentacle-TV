@@ -5,7 +5,6 @@ use std::time::{Duration, Instant};
 
 use gpui::{Context, Window};
 use tentacle_gpui_kit::bar::{self, BarAction};
-use tentacle_gpui_kit::route;
 
 use super::PlayerStage;
 use crate::chrome::Panel;

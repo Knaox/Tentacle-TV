@@ -6,17 +6,14 @@
 //! image dès la première image, comme CEF que le cache de requêtes du web (`useItem`) sert
 //! aussitôt. La réponse du moteur prend la place dès qu'elle est là.
 
-use gpui::{App, Context, Div, Entity, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div};
+use gpui::{App, Context, Div, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div};
 use tentacle_client::{CardModel, FicheCard};
 use tentacle_gpui_kit::arrival;
 
 use super::PlayerStage;
-use crate::chrome::View;
-use crate::chrome::loading::{Loading, loading};
-use crate::chrome::poster::{Backdrop, Here};
+use crate::chrome::poster::Here;
 use crate::chrome::tokens::{HEAD_INLINE, head_top};
 use crate::chrome::top::back;
-use crate::session::WatchSession;
 
 /// Ce que l'attente sait du titre avant le moteur.
 #[derive(Clone, Debug, Default, PartialEq)]

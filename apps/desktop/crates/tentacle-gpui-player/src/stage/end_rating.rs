@@ -58,7 +58,7 @@ impl PlayerStage {
         if is_final {
             self.ensure_end_rating(cx);
         }
-        let shown = overlay.read(cx).view.as_ref().map(|(view, _)| view.overlay.clone());
+        let shown = overlay.read(cx).view.as_ref().map(|(view, _)| view.overlay);
         self.prepare_next(&shown.unwrap_or(PlayerOverlay::None), cx);
         cx.notify();
     }

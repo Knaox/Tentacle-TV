@@ -8,7 +8,7 @@ use gpui::{
     div,
 };
 use tentacle_client::PlaybackEpisodesPanel;
-use tentacle_gpui_kit::{motion, route, t, theme};
+use tentacle_gpui_kit::{motion, t, theme};
 
 use super::PlayerStage;
 use crate::chrome::episodes::{WIDTH, episode_row, list, note, season_chip};
