@@ -7,8 +7,8 @@ use serde_json::Value;
 use super::super::constants::{WT_CLOCK_BURST_COUNT, WT_CLOCK_BURST_SPACING_MS, WT_CLOCK_SAMPLE_MS};
 use super::super::messages::WtClientMessage;
 use super::super::syncplay::{SET_NEW_QUEUE, SyncPlayCall, parse_utc_time_response};
-use super::launch;
 use super::state::{WtDirect, is_current};
+use super::{launch, program};
 use crate::context::CoreContext;
 use crate::jellyfin::{JellyfinError, JellyfinRequest};
 
@@ -18,7 +18,8 @@ const RESTORE_GAP_MS: f64 = 10_000.0;
 /// Un message du moteur : traduit, mis en file, porté.
 pub fn send(context: &CoreContext, message: &WtClientMessage) {
     let now = context.now_ms() as f64;
-    let (calls, relaunched) = context.with_state(|direct: &mut WtDirect| {
+    let (calls, relaunched, watching) = context.with_state(|direct: &mut WtDirect| {
+        let before = direct.watched.clone();
         let relaunched = match message {
             WtClientMessage::Presence {
                 in_playback, item_id, ..
@@ -34,9 +35,14 @@ pub fn send(context: &CoreContext, message: &WtClientMessage) {
             .as_mut()
             .map(|adapter| adapter.translate(message, server_now))
             .unwrap_or_default();
-        (calls, relaunched)
+        // Le lecteur s'est ouvert ou fermé : `Some(le titre quitté, s'il y en a un)`.
+        let left = before.clone().filter(|_| direct.watched.is_none());
+        (calls, relaunched, (before != direct.watched).then_some(left))
     });
     carry(context, calls);
+    if let Some(left) = watching {
+        program::watching_changed(context, left);
+    }
     if let Some(item_id) = relaunched {
         launch::relaunch(context, item_id);
     }

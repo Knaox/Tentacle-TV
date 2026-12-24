@@ -38,6 +38,8 @@ pub struct WtServer {
     pub(super) state: WtState,
     pub(super) elsewhere: Option<WtElsewhere>,
     pub(super) pending: Vec<PendingInvite>,
+    /// Le titre choisi seul, qui attend dans la salle (`program`) ; rien une fois un titre lancé.
+    pub(in crate::watch_together) program: Option<String>,
     /// L'accès du compte ; `None` tant qu'il n'est pas connu (rien ne s'ouvre).
     pub(super) access: Option<WtAccess>,
     /// Anti-rafale des messages : clé → dernière fois dite (ms).
@@ -47,7 +49,7 @@ pub struct WtServer {
 }
 
 impl WtServer {
-    pub(super) fn room(&self) -> Option<&WtRoomState> {
+    pub(in crate::watch_together) fn room(&self) -> Option<&WtRoomState> {
         self.state.room.as_ref()
     }
 
@@ -59,6 +61,7 @@ impl WtServer {
         if after.map(|room| &room.group_id) != before.as_ref() {
             // Une autre salle, ou plus de salle : les invitations d'avant ne la concernent pas.
             self.pending.clear();
+            self.program = None;
         }
         if let Some(room) = after {
             // Arrivé dans la salle : l'invitation a abouti.

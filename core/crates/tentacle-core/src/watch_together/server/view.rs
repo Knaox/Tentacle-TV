@@ -8,6 +8,7 @@ use super::super::direct::invites;
 use super::super::direct::state as direct;
 use super::super::model::{WtElsewhere, WtInvite, WtRoomState};
 use super::super::presentation::{WtAccess, may_create, may_join};
+use super::super::program::choice_waits;
 use super::super::ui_model::{WtLabel, WtMemberRow, elsewhere_label, room_member_rows, waiting_notice};
 use super::state::{PendingInvite, WtServer};
 use crate::context::CoreContext;
@@ -58,6 +59,12 @@ pub struct SessionView {
     pub waiting: Option<WtLabel>,
     /// Ce que dit l'avis « groupe sur un autre appareil ».
     pub elsewhere_label: Option<WtLabel>,
+    /// Le titre choisi, qui attend dans la salle qu'on le lance ; rien : la salle montre `room.itemId`.
+    #[serde(default)]
+    pub waiting_item_id: Option<String>,
+    /// Un titre choisi ici ATTEND dans la salle au lieu de se lancer : on y est seul (`program`).
+    #[serde(default)]
+    pub choice_waits: bool,
 }
 
 impl SessionView {
@@ -81,6 +88,8 @@ impl SessionView {
             member_rows,
             waiting,
             elsewhere_label: None,
+            waiting_item_id: None,
+            choice_waits: false,
             self_name: None,
             is_in_group: room.is_some(),
             is_host,
@@ -120,6 +129,8 @@ impl SessionView {
             member_faces: Vec::new(),
             waiting: None,
             elsewhere_label: None,
+            waiting_item_id: None,
+            choice_waits: false,
         }
     }
 }
@@ -142,6 +153,10 @@ pub fn server_view(context: &CoreContext) -> SessionView {
                 server.access,
             );
             view.self_name.clone_from(&self_name);
+            let mine = |room: &WtRoomState| room.member(self_id.as_deref()?).map(|member| member.in_playback);
+            let watching = view.room.as_ref().and_then(mine).unwrap_or(false);
+            view.choice_waits = choice_waits(view.room.as_ref(), self_id.as_deref(), watching);
+            view.waiting_item_id = server.program.clone().filter(|_| view.is_in_group);
             if allowed {
                 view.invites = server.state.invites.clone();
                 view.pending_invites = server.pending.clone();
@@ -199,10 +214,14 @@ fn direct_waiting(room: &WtRoomState) -> Option<WtLabel> {
 pub fn direct_view(context: &CoreContext, access: Option<WtAccess>) -> SessionView {
     // Rien de lancé encore : le titre choisi en créant le groupe se montre au programme.
     let mut room = direct::room(context);
+    let self_id = context.session.user_id();
+    let waits = choice_waits(room.as_ref(), self_id.as_deref(), direct::watches(context));
+    let waiting = direct::program(context).filter(|_| room.is_some());
     if let Some(room) = room.as_mut().filter(|room| room.item_id.is_none()) {
-        room.item_id = direct::program(context);
+        room.item_id.clone_from(&waiting);
     }
-    let mut view = SessionView::of(Transport::Syncplay, context.session.user_id(), room, access);
+    let mut view = SessionView::of(Transport::Syncplay, self_id, room, access);
+    (view.waiting_item_id, view.choice_waits) = (waiting, waits);
     // Le nom du compte : celui du groupe qu'il crée (« Groupe de … »).
     view.self_name = context.session.current().map(|session| session.user.name.clone());
     // Les invitations en direct : reçues (lues dans la liste des groupes), envoyées (portées par un groupe).

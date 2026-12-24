@@ -3,6 +3,7 @@
 use super::super::chat::runtime as chat;
 use super::super::chat::view::chat_view;
 use super::super::lobby;
+use super::super::program;
 use super::super::{WatchTogetherAnswer as A, WatchTogetherIntent as I};
 use super::view::{SessionView, direct_view, server_view};
 use super::{actions, runtime};
@@ -58,6 +59,11 @@ pub async fn handle(context: &CoreContext, intent: I) -> Result<Result<A, Refusa
         I::SessionKick { user_id } => actions::kick(context, &user_id).await.map(|()| A::SessionKick),
         I::SessionJoinHere => actions::join_here(context).await.map(|()| A::SessionJoinHere),
         I::SessionJoinPlayback => actions::join_playback(context).await.map(|()| A::SessionJoinPlayback),
+        I::SessionProgram { item_id } => program::choose(context, item_id).await.map(|()| A::SessionProgram),
+        I::SessionLaunch { item_id } => {
+            program::prepare_launch(context, &item_id).await;
+            Ok(A::SessionLaunch)
+        }
         I::InboxClaim { invite_ids } => super::super::inbox_shown::claim_on_device(context, &invite_ids)
             .await
             .map(A::InboxClaim),

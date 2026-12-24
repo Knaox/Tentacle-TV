@@ -3,13 +3,17 @@
 //! quel canal il passe. Ce que SyncPlay ne sait pas faire est refusé
 //! (`wt_unavailable`) ; l'écran ne l'offre pas (fonctions du cœur).
 
+use serde_json::json;
+
 use super::super::direct::invites as direct_invites;
+use super::super::direct::program as direct_program;
 use super::super::direct::session as syncplay;
 use super::super::direct::state as direct_state;
 use super::super::model::WtRoomState;
+use super::super::program::someone_watches;
 use super::super::room_state::{WtAction, WtFollow};
 use super::rest::{self, InvitableUser};
-use super::runtime::say;
+use super::runtime::{self, say};
 use super::state::{PendingInvite, WtServer};
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -22,13 +26,24 @@ fn direct(context: &CoreContext) -> bool {
     context.session.mode() == Some(SessionMode::Direct)
 }
 
-/// Entré dans une salle (invitation acceptée, « rejoindre ici ») : son lecteur, si elle joue.
-fn entered(context: &CoreContext, room: WtRoomState) {
-    let follow = room.item_id.clone().map(|item_id| WtFollow {
+/// Entré dans une salle (invitation acceptée, « rejoindre ici ») : son lecteur, si quelqu'un y REGARDE. Sinon
+/// rien ne démarre : la salle montre son titre — celui de l'invitation (`invited`) s'il attend encore.
+fn entered(context: &CoreContext, room: WtRoomState, invited: Option<String>) {
+    let self_id = context.session.user_id();
+    let live = someone_watches(&room, self_id.as_deref());
+    let item_id = room.item_id.clone();
+    context.with_state(|server: &mut WtServer| {
+        server.apply(WtAction::SetRoom { room: Some(room) });
+        server.program = invited.filter(|_| item_id.is_none());
+    });
+    if item_id.is_some() && !live {
+        // Le serveur croit que mon lecteur arrive : il n'en viendra pas.
+        runtime::send(context, &json!({ "type": "wt:presence", "inPlayback": false }));
+    }
+    let follow = item_id.filter(|_| live).map(|item_id| WtFollow {
         item_id,
         first_launch: true,
     });
-    context.with_state(|server: &mut WtServer| server.apply(WtAction::SetRoom { room: Some(room) }));
     say(context, Vec::new(), follow, None);
 }
 
@@ -40,17 +55,18 @@ pub async fn create(context: &CoreContext, item_id: Option<String>, group_name: 
             // tout de suite dans la file de Jellyfin le faisait jouer sans personne (24/12).
             Some(item_id) => {
                 syncplay::create(context, group_name).await?;
-                direct_state::set_program(context, item_id);
-                say(context, Vec::new(), None, None);
-                Ok(())
+                direct_program::choose(context, Some(item_id))
             }
             None => syncplay::create(context, group_name).await,
         };
     }
     let room = rest::create(context, item_id.as_deref()).await?;
     context.with_state(|server: &mut WtServer| {
+        let launched = room.item_id.is_some();
         server.apply(WtAction::SetRoom { room: Some(room) });
         server.elsewhere = None;
+        // Le serveur ne redit pas le titre choisi en créant le groupe : il attend dans la salle.
+        server.program = item_id.filter(|_| !launched);
     });
     say(context, Vec::new(), None, None);
     Ok(())
@@ -89,14 +105,17 @@ pub async fn respond(context: &CoreContext, invite_id: String, accept: bool) -> 
         say(context, Vec::new(), None, None);
         return answered;
     }
-    context.with_state(|server: &mut WtServer| {
+    let invited = context.with_state(|server: &mut WtServer| {
+        let invite = server.state.invites.iter().find(|invite| invite.invite_id == invite_id);
+        let invited = invite.and_then(|invite| invite.item_id.clone());
         server.apply(WtAction::RemoveInvite {
             invite_id: invite_id.clone(),
-        })
+        });
+        invited
     });
     say(context, Vec::new(), None, None);
     if let Some(room) = rest::respond(context, &invite_id, accept).await?.filter(|_| accept) {
-        entered(context, room);
+        entered(context, room, invited);
     }
     Ok(())
 }
@@ -124,7 +143,7 @@ pub async fn join_here(context: &CoreContext) -> Result<(), Refusal> {
         return Err(Refusal(REFUSAL_UNAVAILABLE));
     }
     let room = rest::join_here(context).await?;
-    entered(context, room);
+    entered(context, room, None);
     Ok(())
 }
 

@@ -187,9 +187,12 @@ pub fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, text: &str) {
         Some("SyncPlayCommand") => {
             SendCommand::parse(data).and_then(|command| read(&|adapter, now| adapter.on_command(&command, now)))
         }
-        Some("SyncPlayGroupUpdate") => {
-            GroupUpdate::parse(data).and_then(|update| read(&|adapter, now| adapter.on_group_update(&update, now)))
-        }
+        Some("SyncPlayGroupUpdate") => GroupUpdate::parse(data).and_then(|update| {
+            if let GroupUpdate::UserJoined { username } = &update {
+                super::invites::greet(context, username);
+            }
+            read(&|adapter, now| adapter.on_group_update(&update, now))
+        }),
         // Jellyfin ne remet un message qu'à UNE socket de l'appareil (la plus récemment active) : ce
         // qui n'est pas à SyncPlay (ajouts, santé du serveur) est à la bibliothèque, qui tient l'autre.
         Some(kind) if !kind.starts_with("SyncPlay") => {
@@ -216,7 +219,8 @@ pub fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, text: &str) {
 fn say_room(context: &CoreContext, room: Option<super::super::model::WtRoomState>, cause: &str, own: bool) {
     let self_id = context.session.user_id().unwrap_or_default();
     let previous = context.with_state(|direct: &mut WtDirect| std::mem::replace(&mut direct.said, room.clone()));
-    if room.as_ref().is_some_and(|room| room.item_id.is_some()) {
+    // Un titre est lancé : plus rien n'attend dans la salle.
+    if cause == "setItem" && room.as_ref().is_some_and(|room| room.item_id.is_some()) {
         context.with_state(|direct: &mut WtDirect| direct.program = None);
     }
     let effects = room

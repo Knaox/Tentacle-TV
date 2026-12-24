@@ -8,6 +8,8 @@
 //! Un changement de salle (entrée, sortie, arrivée d'un membre) fait un pas
 //! tout de suite. Rien ne tourne hors d'une session directe.
 
+use serde_json::Value;
+
 use super::super::super::lobby;
 use super::super::super::model::WtInvite;
 use super::super::super::presentation::{WtAccess, may_join};
@@ -133,7 +135,7 @@ async fn once(context: &CoreContext) {
         changed |= people::unknown(context, &names) < missing;
     }
     // Ce que ce compte a reçu : seulement hors d'un groupe, et s'il a le droit de rejoindre.
-    let fresh: Vec<WtInvite> = if room.is_some() || !may_receive(context).await {
+    let mut fresh: Vec<WtInvite> = if room.is_some() || !may_receive(context).await {
         Vec::new()
     } else {
         let Ok(groups) = session::groups(context).await else {
@@ -145,8 +147,13 @@ async fn once(context: &CoreContext) {
         let declined = context.read_state(|invites: &DirectInvites| invites.declined.clone());
         inbox::received(&groups, &name, &declined)
     };
+    name_titles(context, &mut fresh).await;
     let arrived: Vec<WtInvite> = context.with_state(|invites: &mut DirectInvites| {
-        let known = |invite: &WtInvite| invites.received.iter().any(|seen| seen.invite_id == invite.invite_id);
+        // Le même groupe, réinvité sous un autre titre : l'avis a déjà été dit.
+        let known = |invite: &WtInvite| {
+            let same = |seen: &WtInvite| seen.invite_id == invite.invite_id || seen.group_id == invite.group_id;
+            invites.received.iter().any(same)
+        };
         let arrived: Vec<WtInvite> = fresh.iter().filter(|invite| !known(invite)).cloned().collect();
         changed |= invites.received != fresh;
         invites.received = fresh;
@@ -155,9 +162,39 @@ async fn once(context: &CoreContext) {
     if changed {
         let toasts = arrived
             .iter()
-            .map(|invite| WtToastEffect::named("info", "invitedBy", &invite.from_username))
+            .map(|invite| match invite.item_name.as_deref() {
+                Some(title) => {
+                    WtToastEffect::named("info", "invitedByWithItem", &invite.from_username).with("title", title)
+                }
+                None => WtToastEffect::named("info", "invitedBy", &invite.from_username),
+            })
             .collect();
         say(context, toasts, None, arrived.into_iter().next());
+    }
+}
+
+/// Le nom du titre qui attend, au bout de chaque invitation qui en porte un : déjà su, sinon lu une fois.
+async fn name_titles(context: &CoreContext, fresh: &mut [WtInvite]) {
+    let seen = context.read_state(|invites: &DirectInvites| invites.received.clone());
+    for invite in fresh {
+        let Some(item_id) = invite.item_id.clone() else {
+            continue;
+        };
+        if let Some(seen) = seen.iter().find(|seen| seen.item_id.as_ref() == Some(&item_id)) {
+            invite.item_name.clone_from(&seen.item_name);
+            continue;
+        }
+        let user_id = context.session.user_id().unwrap_or_default();
+        let Ok(jellyfin) = context.jellyfin() else { return };
+        let item: Option<Value> = jellyfin
+            .get(&format!("/Users/{user_id}/Items/{item_id}"), &[])
+            .await
+            .ok();
+        let name = item.and_then(|item| {
+            let name = item["SeriesName"].as_str().or_else(|| item["Name"].as_str());
+            name.map(str::to_owned)
+        });
+        invite.item_name = name;
     }
 }
 

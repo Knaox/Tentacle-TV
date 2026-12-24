@@ -50,7 +50,7 @@ pub fn received(groups: &[SyncPlayGroup], account: &str, declined: &BTreeSet<Str
             // SyncPlay ne nomme que par le nom : il tient lieu d'identifiant, comme pour les membres.
             from_user_id: from.clone(),
             from_username: from.clone(),
-            item_id: None,
+            item_id: invitation.item_id,
             item_name: None,
         });
     }
@@ -85,6 +85,7 @@ mod tests {
             invitees: invitees.iter().map(|name| (*name).to_owned()).collect(),
             group_name: "Groupe de Chloé".to_owned(),
             group_id: ROOM.to_owned(),
+            item_id: None,
         }
         .write();
         group(id, &name, &["Chloé"])

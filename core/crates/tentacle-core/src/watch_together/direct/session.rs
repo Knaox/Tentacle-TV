@@ -47,6 +47,7 @@ const FOLLOW_GRACE_MS: u64 = 8_000;
 /// Entrer dans un groupe. `release_now` : dire tout de suite à Jellyfin de ne pas m'attendre.
 async fn enter(context: &CoreContext, path: &'static str, body: Value, release_now: bool) -> Result<(), Refusal> {
     channel::start(context)?;
+    context.with_state(|direct: &mut WtDirect| direct.program = None);
     let entered = async {
         channel::opened(context).await?;
         let jellyfin = context.jellyfin()?;
@@ -99,7 +100,14 @@ pub async fn create(context: &CoreContext, group_name: &str) -> Result<(), Refus
 }
 
 pub async fn join(context: &CoreContext, group_id: &str) -> Result<(), Refusal> {
-    enter(context, "/SyncPlay/Join", json!({ "GroupId": group_id }), false).await
+    join_for(context, group_id, None).await
+}
+
+/// Rejoint un groupe ; `waiting` : le titre qui y attend, d'après l'invitation.
+pub(super) async fn join_for(context: &CoreContext, group_id: &str, waiting: Option<String>) -> Result<(), Refusal> {
+    enter(context, "/SyncPlay/Join", json!({ "GroupId": group_id }), false).await?;
+    super::program::learn(context, group_id, waiting);
+    Ok(())
 }
 
 /// Quitte le groupe ; le canal se ferme même si Jellyfin ne répond pas. Ce que l'appareil avait

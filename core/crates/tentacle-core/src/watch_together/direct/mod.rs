@@ -31,6 +31,9 @@ pub mod launch;
 #[cfg(test)]
 mod launch_tests;
 pub mod outbox;
+pub mod program;
+#[cfg(test)]
+mod program_tests;
 pub mod session;
 pub mod state;
 #[cfg(test)]

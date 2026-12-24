@@ -12,7 +12,7 @@ use crate::host::testing::{TEST_USER_ID, TestHost, json_response, path_and_query
 use crate::watch_together::messages::WtServerMessage;
 use crate::watch_together::presentation::WtAccess;
 
-fn room(epoch: f64, item: Option<&str>, members: &[&str]) -> Value {
+pub(super) fn room(epoch: f64, item: Option<&str>, members: &[&str]) -> Value {
     let members: Vec<Value> = members
         .iter()
         .map(|id| json!({ "userId": id, "username": format!("nom-{id}") }))
@@ -27,7 +27,7 @@ fn state(epoch: f64, item: Option<&str>, members: &[&str], cause: &str, origin: 
     )
 }
 
-fn allowed() -> WtServer {
+pub(super) fn allowed() -> WtServer {
     WtServer {
         running: true,
         access: Some(WtAccess::Full),
