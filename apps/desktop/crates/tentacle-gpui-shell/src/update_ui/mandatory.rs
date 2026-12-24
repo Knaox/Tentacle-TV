@@ -9,7 +9,7 @@ use tentacle_gpui_kit::notice::{quiet_link, strip};
 use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme;
 
-use super::poster::working;
+use super::pieces::working;
 use super::words::{button_words, channel_hint, localized, phase_words};
 use super::{act, press};
 
