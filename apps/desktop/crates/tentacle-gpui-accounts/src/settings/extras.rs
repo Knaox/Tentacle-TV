@@ -34,6 +34,12 @@ const EXTRAS: [(&str, Option<&str>, &str, &str); 9] = [
         "mueSettings:entries.bootIntro.description",
     ),
     (
+        "animations",
+        Some("device"),
+        "mueSettings:entries.animations.label",
+        "mueSettings:entries.animations.description",
+    ),
+    (
         "cardOpen",
         Some("device"),
         "mueSettings:entries.cardOpen.label",
