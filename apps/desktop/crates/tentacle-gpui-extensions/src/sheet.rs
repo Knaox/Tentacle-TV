@@ -16,8 +16,10 @@ use tentacle_gpui_kit::components::modal;
 use tentacle_gpui_kit::{route, theme};
 
 use crate::ask::ViewAddress;
+use crate::cache;
 use crate::pane::Pane;
-use crate::stack::{StackKind, ViewStack};
+use crate::seed::Seed;
+use crate::stack::ViewStack;
 
 /// La largeur d'une feuille (la fiche d'un titre, une liste de saisons) : `max-w-5xl` de la référence.
 const SHEET_WIDTH: f32 = 1024.0;
@@ -66,18 +68,20 @@ pub(crate) fn init(cx: &mut App) {
             path: action.path.clone(),
             state: action.params.clone(),
         };
-        open(address, None, cx);
+        open(address, None, None, cx);
     });
 }
 
 /// Ouvre la feuille ; `opener` : le volet dont un geste l'ouvre (relu quand elle se ferme sur un
-/// geste abouti).
-pub fn open(address: ViewAddress, opener: Option<WeakEntity<Pane>>, cx: &mut App) {
-    modal::open_in_page(cx, SHEET_WIDTH, move |_, cx| {
+/// geste abouti) ; `seed` : ce qu'il sait déjà de ce qu'elle montrera. La feuille naît à la largeur de la dernière vue
+/// de cette route.
+pub fn open(address: ViewAddress, opener: Option<WeakEntity<Pane>>, seed: Option<Seed>, cx: &mut App) {
+    let known = cache::shape(cx, &address).and_then(|shape| shape.width);
+    modal::open_in_page(cx, sheet_width(known), move |_, cx| {
         let stack = cx.new(|cx| {
             OPEN.set(OPEN.get() + 1);
             cx.on_release(|_, _| OPEN.set(OPEN.get().saturating_sub(1))).detach();
-            ViewStack::new(address, StackKind::Sheet, opener, cx)
+            ViewStack::sheet(address, opener, seed, cx)
         });
         stack.into()
     });

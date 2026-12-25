@@ -5,27 +5,31 @@
 //! « Ultra réactif » : la vue reste affichée pendant toute relecture (jamais de retour au
 //! squelette) ; un état déjà vu (onglet, filtre, période) se montre dans l'image du clic depuis le
 //! cache, puis la réponse le remplace ; un état jamais vu garde la vue d'avant, l'onglet cliqué
-//! déjà allumé. Un volet lâché cesse d'être surveillé.
+//! déjà allumé. Une feuille jamais vue s'ouvre avec ce que la carte cliquée savait (`seed.rs`). Un volet lâché
+//! cesse d'être surveillé, et ce qu'il attendait n'est plus demandé.
 mod arrival;
 mod film;
 pub mod forms;
 pub(crate) mod head;
 mod life;
+mod lost;
 pub(crate) mod memory;
 pub(crate) mod place;
 mod render;
 pub mod rows;
+pub(crate) mod seeded;
 pub mod ui;
 
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{Context, Subscription, WeakEntity};
+use gpui::{Context, Subscription, Task, WeakEntity};
 use tentacle_client::{Event, ExtensionsEvent, ViewDocument};
 use tentacle_gpui_kit::engine;
 
 use crate::ask::ViewAddress;
+use crate::seed::Seed;
 use crate::stack::ViewStack;
 use crate::{cache, media};
 use ui::Ui;
@@ -51,6 +55,8 @@ pub struct Pane {
     pub(crate) opener: Option<WeakEntity<Pane>>,
     pub(crate) handle: Option<u32>,
     pub(crate) doc: Option<Rc<ViewDocument>>,
+    /// Ce que la carte cliquée savait : montré tant que la vue n'est pas là.
+    pub(crate) seed: Option<Seed>,
     /// L'état VOULU (onglet cliqué, filtre posé), montré avant que la réponse n'arrive.
     pub(crate) wanted: Option<BTreeMap<String, String>>,
     /// Les clés que ce changement en attente a touchées (un onglet ne s'allume d'avance que si
@@ -61,13 +67,15 @@ pub struct Pane {
     /// La vue ne se relit plus (`viewLost`) : la dernière reste affichée, on réessaie.
     pub(crate) stale: bool,
     pub(crate) restating: bool,
-    pub(crate) queued: Option<BTreeMap<String, String>>,
     pub(crate) refreshing: usize,
     /// Les gestes en vol (clé : `<portée>/<id du geste>`) : leur bouton dit « en cours » aussitôt.
     pub(crate) running: HashSet<String>,
     pub(crate) ui: Ui,
     pub(crate) born: Instant,
     pub(crate) watch_serial: u64,
+    /// La lecture en vol de la vue, et celle du dernier état demandé : lâchées, elles s'arrêtent.
+    watching: Option<Task<()>>,
+    turning: Option<Task<()>>,
     /// La vue dessinée à la dernière image (la trace de réactivité dit quand une NOUVELLE paraît).
     pub(crate) drawn: usize,
     /// La première vue est arrivée : le `open` d'un document ne s'ouvre qu'à CETTE arrivée.
@@ -81,11 +89,18 @@ impl Pane {
         kind: PaneKind,
         stack: WeakEntity<ViewStack>,
         opener: Option<WeakEntity<Pane>>,
+        seed: Option<Seed>,
         cx: &mut Context<Self>,
     ) -> Self {
         // Le cache d'abord : une page déjà vue (ou préchargée au survol) est là dans l'image.
-        let doc = cache::read(cx, &cache::key(&address)).map(|(doc, _)| doc);
-        crate::trace::mark("open", &address.path, if doc.is_some() { "cache" } else { "attente" });
+        let doc = cache::read(cx, &address);
+        let seed = seed.filter(|_| doc.is_none());
+        let shown = match (&doc, &seed) {
+            (Some(_), _) => "cache",
+            (None, Some(_)) => "graine",
+            (None, None) => "attente",
+        };
+        crate::trace::mark("open", &address.path, shown);
         let subscriptions = vec![
             engine::on_event(cx, |pane: &mut Pane, event, cx| pane.on_engine_event(event, cx)),
             media::sources::observe(cx),
@@ -98,22 +113,25 @@ impl Pane {
             opener,
             handle: None,
             doc,
+            seed,
             wanted: None,
             touched: Vec::new(),
             failed: None,
             stale: false,
             restating: false,
-            queued: None,
             refreshing: 0,
             running: HashSet::new(),
             ui: Ui::default(),
             born: Instant::now(),
             watch_serial: 0,
+            watching: None,
+            turning: None,
             drawn: 0,
             arrived: false,
             _subscriptions: subscriptions,
         };
         pane.recall_more(cx);
+        pane.sow(cx);
         pane.watch(cx);
         pane.arm_skeleton(cx);
         pane
@@ -133,17 +151,19 @@ impl Pane {
             opener: None,
             handle: None,
             doc: Some(doc),
+            seed: None,
             wanted: None,
             touched: Vec::new(),
             failed: None,
             stale: false,
             restating: false,
-            queued: None,
             refreshing: 0,
             running: HashSet::new(),
             ui: Ui::default(),
             born: Instant::now(),
             watch_serial: 0,
+            watching: None,
+            turning: None,
             drawn: 0,
             arrived: true,
             _subscriptions: vec![media::sources::observe(cx)],

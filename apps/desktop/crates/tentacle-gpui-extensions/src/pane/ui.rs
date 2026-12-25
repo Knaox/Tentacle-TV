@@ -72,6 +72,13 @@ pub struct Ui {
     /// La vue se montre en feuille PLEIN CADRE : son en-tête à fond d'image touche les bords de la
     /// feuille et porte la croix (posé à chaque rendu).
     pub hero: bool,
+    /// Les couleurs de cette fiche, les dernières sues ; elle s'est ouverte avant sa vue (`pane/seeded.rs`), et depuis
+    /// quand sa grande image couvre celle de la carte.
+    pub hero_skin: Option<tentacle_gpui_kit::theme::Skin>,
+    pub sown: bool,
+    /// Ce que l'en-tête d'une fiche semée garde sous son titre, quoi qu'il arrive : le titre ne bouge plus.
+    pub under_title: gpui::Pixels,
+    pub covered: Option<std::time::Instant>,
     /// La barre d'onglets ACCROCHÉE de la page (`tabs.sticky`) : sa clé et son nœud (posés au rendu),
     /// sa place dans le CONTENU défilé (mesurée à chaque peinture), et si la pile la redessine au
     /// bord haut de la fenêtre de défilement (décidé au rendu de la pile, au défilement de l'image).
