@@ -11,6 +11,7 @@ export default {
     filmColors: "Quand un film est à l'écran",
     rows: "Les rangées, dans leur ordre",
     hover: "Au survol d'une affiche",
+    updates: "Mises à jour",
     devices: "Appareils jumelés",
     myPin: "Mon code PIN",
   },
@@ -46,7 +47,10 @@ export default {
       keywords: "déconnexion, quitter, compte, sortir",
     },
     appUpdateQuiet: { keywords: "mise à jour, avis, version, silence, notification" },
-    appUpdateBeta: { keywords: "mise à jour, bêta, version, essai" },
+    appUpdateBeta: { keywords: "mise à jour, bêta, beta, version, essai, test, production, prod, stable, canal, avance" },
+    cardDensity: {
+      description: "La taille des affiches et des vignettes, partout : accueil, bibliothèques, Ma liste, recherche, fiches.",
+    },
   },
   theme: {
     mode: "Clair ou sombre",
