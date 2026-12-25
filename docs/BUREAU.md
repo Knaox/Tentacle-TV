@@ -238,6 +238,17 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
   mouvement réduit ; Windows : `GetSystemPowerStatus`, `SPI_GETCLIENTAREAANIMATION` ; macOS : le mode vaut tel quel, comme avant.
 - **Une seule réponse** : `device::reduced_motion()` et `App::reduce_motion()` disent la même chose (`setting::settle`) ; la bride des
   fenêtres suit (`App::override_power_mode`, retouche n° 7 de `vendor/gpui-pre`).
+- **« Mode performances », Linux seulement, automatique d'office** (`tentacle-gpui-shell/src/power_hold/`, clé
+  `tentacle_performance_mode` : absente ou `auto`, `true` toujours, `false` jamais) : l'app TIENT le profil « performance » de
+  power-profiles-daemon ou de `tuned-ppd` (`HoldProfile`) tant que sa fenêtre est active, dès le lancement, et le rend quatre secondes
+  après. Sur secteur quel que soit le profil du PC ; sur batterie à partir de 40 % et jusqu'à 35 %, jamais par-dessus une économie
+  d'énergie. Règle pure : `rule.rs` ; ce que le fil retient : `ledger.rs`. Les deux services annoncent `ProfileReleased` AUSSI quand
+  c'est l'app qui rend : seul un cookie encore tenu prouve une main. Un profil choisi à la main l'emporte jusqu'au prochain lancement,
+  qu'il l'ait été profil tenu (le signal) ou l'app ailleurs (le profil du PC n'est plus celui d'avant) ; changé avec le câble, c'est
+  le bureau qui suit le courant (KDE), pas une main. Un profil TuneD posé par l'utilisateur (`tuned-ppd` répond « unknown ») ne se
+  recouvre pas : le service ne saurait pas le rendre.
+- **Un banc ne tient jamais le profil de la machine** : `TENTACLE_BENCH_PORT` ou `TENTACLE_BACKGROUND` sans
+  `DBUS_SYSTEM_BUS_ADDRESS` (un bus à lui, avec un faux service), et le mode performances ne demande rien.
 - Le portail de Plasma garde l'ancienne `AnimationDurationFactor` jusqu'à la fin de la session : la clé de la norme
   (`org.freedesktop.appearance`, `reduced-motion`) l'emporte dès qu'elle existe.
 - **Ce qui se referme s'éteint** (`Window::with_scene_parting`, retouche n° 8) : menu, feuille, panneau, voile, en 120 ms, sur les trois

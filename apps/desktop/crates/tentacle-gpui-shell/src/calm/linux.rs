@@ -1,11 +1,11 @@
 //! Linux : le mouvement réduit par le PORTAIL du bureau (GNOME, KDE Plasma et les autres y publient leur réglage), la
-//! source du courant par UPower, ou par le noyau si UPower ne répond pas (`linux_supplies.rs`).
+//! source du courant et la charge à côté (`linux_energy.rs`).
 //!
 //! D-Bus vit sur UN fil à lui, qui s'abonne et dort entre deux changements ; l'app ne lit que des valeurs déjà là et
 //! n'attend jamais le bus. Pas de portail (un gestionnaire de fenêtres nu) : `kdeglobals` se lit au lancement ; à
 //! défaut, les animations se jouent.
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
@@ -14,10 +14,8 @@ use zbus::proxy::{Builder, CacheProperties};
 use zbus::zvariant::{OwnedValue, Value};
 use zbus::{Connection, Proxy};
 
-use super::{Source, linux_supplies};
+use super::linux_energy;
 
-const UPOWER: &str = "org.freedesktop.UPower";
-const UPOWER_PATH: &str = "/org/freedesktop/UPower";
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_PATH: &str = "/org/freedesktop/portal/desktop";
 const PORTAL_SETTINGS: &str = "org.freedesktop.portal.Settings";
@@ -39,20 +37,10 @@ type Settings = HashMap<String, HashMap<String, OwnedValue>>;
 const FIRST_ANSWER: Duration = Duration::from_millis(60);
 
 static REDUCES: AtomicBool = AtomicBool::new(false);
-/// 0 : UPower n'a rien dit ; 1 : secteur ; 2 : batterie.
-static UPOWER_SAYS: AtomicU8 = AtomicU8::new(0);
 static ANSWERED: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
 
 pub(super) fn reduces() -> bool {
     REDUCES.load(Ordering::Relaxed)
-}
-
-pub(super) fn source() -> Source {
-    match UPOWER_SAYS.load(Ordering::Relaxed) {
-        1 => Source::Mains,
-        2 => Source::Battery,
-        _ => linux_supplies::source(),
-    }
 }
 
 /// Ouvre le fil du bus.
@@ -66,12 +54,7 @@ pub(super) fn watch() {
                 }
                 answered();
             },
-            async {
-                if let Err(err) = follow_upower().await {
-                    log::info!("UPower indisponible, la batterie se lit au noyau : {err}");
-                }
-                UPOWER_SAYS.store(0, Ordering::Relaxed);
-            },
+            linux_energy::follow(),
         ));
     });
     if spawned.is_err() {
@@ -91,31 +74,6 @@ pub(super) fn wait_for_first_answer() {
     let (said, bell) = &ANSWERED;
     if let Ok(said) = said.lock() {
         let _ = bell.wait_timeout_while(said, FIRST_ANSWER, |said| !*said);
-    }
-}
-
-async fn follow_upower() -> zbus::Result<()> {
-    let bus = Connection::system().await?;
-    let upower: Proxy<'_> = Builder::new(&bus)
-        .destination(UPOWER)?
-        .path(UPOWER_PATH)?
-        .interface(UPOWER)?
-        .cache_properties(CacheProperties::No)
-        .build()
-        .await?;
-    let properties = zbus::fdo::PropertiesProxy::builder(&bus)
-        .destination(UPOWER)?
-        .path(UPOWER_PATH)?
-        .build()
-        .await?;
-    // S'abonner avant de lire : un changement entre les deux n'est pas perdu.
-    let mut changes = properties.receive_properties_changed().await?;
-    loop {
-        let on_battery: bool = upower.get_property("OnBattery").await?;
-        UPOWER_SAYS.store(if on_battery { 2 } else { 1 }, Ordering::Relaxed);
-        if changes.next().await.is_none() {
-            return Ok(());
-        }
     }
 }
 

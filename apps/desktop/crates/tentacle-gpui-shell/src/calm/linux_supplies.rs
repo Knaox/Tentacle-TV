@@ -1,10 +1,10 @@
-//! La source du courant lue au NOYAU (`/sys/class/power_supply`), quand UPower ne répond pas.
+//! La source du courant et la charge lues au NOYAU (`/sys/class/power_supply`), quand UPower ne répond pas.
 //!
 //! Le noyau y range aussi la pile d'une souris ou d'un casque sans fil (`scope` : `Device`), toujours « en
 //! décharge » : elle ne fait pas d'un PC fixe un portable.
 use std::path::Path;
 
-use super::Source;
+use super::{Energy, Source};
 
 const SUPPLIES: &str = "/sys/class/power_supply";
 
@@ -16,13 +16,20 @@ struct Supply {
     online: String,
     status: String,
     present: String,
+    capacity: String,
 }
 
-pub(super) fn source() -> Source {
-    std::fs::read_dir(SUPPLIES).map_or(Source::Unknown, |supplies| {
-        let read: Vec<Supply> = supplies.flatten().map(|supply| Supply::read(&supply.path())).collect();
-        source_of(&read)
-    })
+/// Quelques petits fichiers, que le contrôleur d'un portable peut mettre des millisecondes à rendre : jamais sur le fil
+/// de l'interface.
+pub(super) fn read() -> Energy {
+    let Ok(supplies) = std::fs::read_dir(SUPPLIES) else {
+        return Energy::UNKNOWN;
+    };
+    let read: Vec<Supply> = supplies.flatten().map(|supply| Supply::read(&supply.path())).collect();
+    Energy {
+        source: source_of(&read),
+        charge: charge_of(&read),
+    }
 }
 
 impl Supply {
@@ -38,6 +45,7 @@ impl Supply {
             online: line("online"),
             status: line("status"),
             present: line("present"),
+            capacity: line("capacity"),
         }
     }
 
@@ -45,13 +53,17 @@ impl Supply {
         self.scope != "Device"
     }
 
+    fn stores(&self) -> bool {
+        matches!(self.kind.as_str(), "Battery" | "UPS")
+    }
+
     /// Une batterie ou un onduleur qui se vide.
     fn drains(&self) -> bool {
-        matches!(self.kind.as_str(), "Battery" | "UPS") && self.present != "0" && self.status == "Discharging"
+        self.stores() && self.present != "0" && self.status == "Discharging"
     }
 
     fn is_plugged(&self) -> bool {
-        !matches!(self.kind.as_str(), "Battery" | "UPS") && self.online == "1"
+        !self.stores() && self.online == "1"
     }
 }
 
@@ -63,6 +75,17 @@ fn source_of(supplies: &[Supply]) -> Source {
     } else {
         Source::Battery
     }
+}
+
+/// PUR : la charge DE LA MACHINE, en pour cent ; un portable à deux batteries rend leur moyenne.
+fn charge_of(supplies: &[Supply]) -> Option<u8> {
+    let own: Vec<u32> = supplies
+        .iter()
+        .filter(|supply| supply.feeds_the_machine() && supply.stores() && supply.present != "0")
+        .filter_map(|supply| supply.capacity.parse::<u32>().ok())
+        .collect();
+    let mean = own.iter().sum::<u32>().checked_div(u32::try_from(own.len()).ok()?)?;
+    u8::try_from(mean.min(100)).ok()
 }
 
 #[cfg(test)]
@@ -110,5 +133,18 @@ mod tests {
             ..battery("System", "Discharging")
         };
         assert_eq!(source_of(&[bay]), Source::Mains);
+    }
+    #[test]
+    fn the_charge_is_the_machine_s_own() {
+        let charged = |scope: &str, capacity: &str| Supply {
+            capacity: capacity.into(),
+            ..battery(scope, "Discharging")
+        };
+        // La souris sans fil de Damien, à 90 % : son PC n'a pas de charge.
+        assert_eq!(charge_of(&[charged("Device", "90")]), None);
+        assert_eq!(charge_of(&[charged("Device", "5"), charged("System", "80")]), Some(80));
+        assert_eq!(charge_of(&[charged("", "20"), charged("System", "61")]), Some(40));
+        assert_eq!(charge_of(&[charged("", "")]), None);
+        assert_eq!(charge_of(&[]), None);
     }
 }

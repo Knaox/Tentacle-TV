@@ -7,7 +7,8 @@
 //! seconde. Sous macOS, le mode est un choix fait pour ce Mac, sur secteur compris : il vaut tel quel.
 //!
 //! Chaque système dit ses deux réponses dans son fichier (`linux.rs`, `macos.rs`, `windows.rs`) : `reduces()` et
-//! `source()`. Le réglage « Animations » de l'app passe après (`kit/motion/setting.rs`).
+//! `source()` (Linux : `energy()`, avec la charge, que lit aussi le mode performances). Le réglage « Animations » de
+//! l'app passe après (`kit/motion/setting.rs`).
 //!
 //! Bancs : `TENTACLE_REDUCE_MOTION=1` (ou `0`) impose le mouvement réduit (ou les animations), quoi que dise le
 //! système ; `TENTACLE_POWER_MODE=low` (ou `normal`), l'économie d'énergie sur batterie (ou son absence).
@@ -18,6 +19,8 @@ use tentacle_gpui_kit::{device, motion::setting};
 
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+mod linux_energy;
 #[cfg(target_os = "linux")]
 mod linux_supplies;
 #[cfg(target_os = "macos")]
@@ -45,6 +48,36 @@ pub(crate) enum Source {
     Unknown,
 }
 
+/// Ce que la machine a pour tourner.
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Energy {
+    pub source: Source,
+    /// La batterie DE LA MACHINE, en pour cent ; `None` : aucune, ou elle ne le dit pas.
+    pub charge: Option<u8>,
+}
+
+#[cfg(target_os = "linux")]
+impl Energy {
+    pub(crate) const UNKNOWN: Self = Self {
+        source: Source::Unknown,
+        charge: None,
+    };
+}
+
+/// Une valeur déjà là, tenue par le fil du bus.
+#[cfg(target_os = "linux")]
+pub(crate) fn energy() -> Energy {
+    linux_energy::get()
+}
+
+fn source() -> Source {
+    #[cfg(target_os = "linux")]
+    return energy().source;
+    #[cfg(not(target_os = "linux"))]
+    system::source()
+}
+
 /// PUR : le mode d'économie d'énergie (`low`) calme-t-il l'app ? `chosen_for_battery` : le système ne l'active que
 /// pour ménager une machine portable, ou à la demande (macOS) ; ailleurs, seule la batterie le prouve.
 fn power_saves(low: bool, source: Source, chosen_for_battery: bool) -> bool {
@@ -70,7 +103,7 @@ fn read(cx: &App) -> Calm {
         saving: match bench("TENTACLE_POWER_MODE").as_deref() {
             Some("low") => true,
             Some("normal") => false,
-            _ => low && power_saves(low, system::source(), cfg!(target_os = "macos")),
+            _ => low && power_saves(low, source(), cfg!(target_os = "macos")),
         },
     }
 }
@@ -91,6 +124,11 @@ pub(crate) fn follow(cx: &mut App) {
     cx.spawn(async move |cx| {
         loop {
             cx.background_executor().timer(EVERY).await;
+            #[cfg(target_os = "linux")]
+            if linux_energy::is_kernel_only() {
+                let read = async { linux_energy::read_the_kernel() };
+                cx.background_executor().spawn(read).await;
+            }
             cx.update(|cx| {
                 let now = read(cx);
                 if now != last {
@@ -98,6 +136,9 @@ pub(crate) fn follow(cx: &mut App) {
                     apply(now, cx);
                     cx.refresh_windows();
                 }
+                // Le câble, la charge, le mouvement réduit : le mode performances suit au même pas.
+                #[cfg(target_os = "linux")]
+                crate::power_hold::keep_up();
             });
         }
     })
