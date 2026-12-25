@@ -11,11 +11,14 @@
 //! Aucune ligne propre à une extension.
 
 pub mod images;
+pub mod kept;
 pub mod live;
 pub mod marks;
+mod messages;
 pub mod nav;
 pub mod progress;
 pub mod prune;
+pub mod reading;
 pub mod registry;
 pub mod request;
 pub mod slots;
@@ -30,167 +33,14 @@ mod tests_title;
 pub mod title;
 pub mod watch;
 
-use std::collections::BTreeMap;
-
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
+pub use messages::{KeptPages, ViewsAnswer, ViewsIntent, WatchedView};
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
-use crate::extensions::views::{MoreKind, ViewActionResult, ViewDo, ViewDocument, ViewMore, ViewMorePage, ViewValue};
-use progress::{ProgressQuery, progress_values};
+use crate::extensions::views::ViewValue;
+use progress::progress_values;
 use registry::ViewPage;
-use request::{ViewClientContext, call_action, more_items, open_view};
-
-/// Ce qu'un client demande aux pages d'extension.
-#[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
-#[ts(export, rename = "ExtViewsIntent")]
-pub enum ViewsIntent {
-    /// Les pages que la navigation montre, dessinées par une vue (relit `/api/plugins/active`) ;
-    /// `platform` : celles que l'extension déclare pour cette plateforme (`web`, `desktop`, `mobile`, `tv`).
-    ViewPages {
-        lang: String,
-        platform: String,
-    },
-    /// Les entrées de navigation des pages d'extension (place dans la barre, épingles de l'appareil).
-    ViewNav {
-        lang: String,
-        platform: String,
-    },
-    /// Épingle une page d'extension dans la barre ou l'en retire (`key` : `<extension>:<chemin>`).
-    ViewNavPin {
-        lang: String,
-        platform: String,
-        key: String,
-        pin: bool,
-    },
-    /// Les emplacements qu'une extension déclare hors de ses pages (accueil, fiche, recherche).
-    ViewSlots {
-        lang: String,
-    },
-    /// Les compteurs des lignes de navigation d'extension, du moment.
-    ViewBadges {
-        lang: String,
-    },
-    /// Lit une vue, une fois.
-    ViewOpen {
-        plugin_id: String,
-        path: String,
-        #[serde(default)]
-        state: BTreeMap<String, String>,
-        client: ViewClientContext,
-    },
-    /// Lit une vue et la SURVEILLE (relectures, génération) jusqu'à `viewUnwatch`.
-    ViewWatch {
-        plugin_id: String,
-        path: String,
-        #[serde(default)]
-        state: BTreeMap<String, String>,
-        client: ViewClientContext,
-    },
-    /// Change l'état d'une vue surveillée (onglet, filtre, période) et la relit ; `values` :
-    /// des valeurs de champ (filtres), mises en texte par le moteur, posées par-dessus `state`.
-    ViewRestate {
-        handle: u32,
-        state: BTreeMap<String, String>,
-        #[serde(default)]
-        values: BTreeMap<String, ViewValue>,
-    },
-    /// Relit une vue surveillée maintenant ; `fresh` : la relecture SUIT un geste abouti de
-    /// l'utilisateur (« Actualiser », un `call`, un geste de titre) — la clé réservée `fresh=1`.
-    ViewRefresh {
-        handle: u32,
-        #[serde(default)]
-        #[ts(optional)]
-        fresh: Option<bool>,
-    },
-    ViewUnwatch {
-        handle: u32,
-    },
-    /// Fait partir un geste `call` ; `values` : ce que l'utilisateur a saisi, `ids` : la sélection.
-    ViewCall {
-        plugin_id: String,
-        action: Box<ViewDo>,
-        #[serde(default)]
-        values: BTreeMap<String, ViewValue>,
-        #[serde(default)]
-        #[ts(optional)]
-        ids: Option<Vec<String>>,
-        client: ViewClientContext,
-    },
-    /// La page suivante d'une liste ou d'une grille.
-    ViewMore {
-        plugin_id: String,
-        more: ViewMore,
-        kind: MoreKind,
-        client: ViewClientContext,
-    },
-    /// Les progressions qui avancent seules, à l'heure dite.
-    ViewProgress(ProgressQuery),
-    /// Où est un titre TMDB d'une vue dans la bibliothèque du compte (gestes d'app `title`).
-    ViewTitle {
-        title: String,
-    },
-    /// Les images d'une vue servies par l'extension, rendues affichables (adresse absolue, jeton
-    /// du compte) pour un hôte qui ne joint ni cookie ni en-tête à une image.
-    ViewImages {
-        urls: Vec<String>,
-    },
-    /// Bascule Ma liste ou « j'aime » d'un titre TMDB d'une vue (gestes d'app `title`) ; `on` :
-    /// le sens voulu quand l'app le connaît, sinon il est lu au moment du geste.
-    ViewMark {
-        title: String,
-        kind: marks::MarkKind,
-        #[serde(default)]
-        #[ts(optional)]
-        on: Option<bool>,
-    },
-    /// La note du compte sur un titre TMDB d'une vue.
-    ViewScore {
-        title: String,
-    },
-    /// Pose la note du compte (1 à 10) sur un titre TMDB d'une vue, ou la retire (`score` absent).
-    ViewRate {
-        title: String,
-        #[serde(default)]
-        #[ts(optional)]
-        score: Option<f64>,
-    },
-}
-
-/// Ce que les pages répondent — une variante par intention, du MÊME `type`.
-#[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(tag = "type", content = "data", rename_all = "camelCase")]
-#[ts(export, rename = "ExtViewsAnswer")]
-pub enum ViewsAnswer {
-    ViewPages(Vec<ViewPage>),
-    ViewNav(Vec<nav::NavEntry>),
-    ViewNavPin(Vec<nav::NavEntry>),
-    ViewSlots(Vec<slots::SlotEntry>),
-    ViewBadges(Vec<slots::NavBadge>),
-    ViewOpen(Box<ViewDocument>),
-    ViewWatch(WatchedView),
-    ViewRestate(Box<ViewDocument>),
-    ViewRefresh(bool),
-    ViewUnwatch(bool),
-    ViewCall(Box<ViewActionResult>),
-    ViewMore(Box<ViewMorePage>),
-    ViewProgress(progress::ProgressValues),
-    ViewTitle(title::TitleTarget),
-    ViewImages(Vec<String>),
-    ViewMark(marks::MarkOutcome),
-    ViewScore(marks::TitleScore),
-    ViewRate(marks::TitleScore),
-}
-
-/// Une vue surveillée : son numéro (pour `viewRestate`, `viewUnwatch`, les évènements) et la vue lue.
-#[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[ts(export, rename = "ExtWatchedView")]
-pub struct WatchedView {
-    pub handle: u32,
-    pub view: Box<ViewDocument>,
-}
+use request::{call_action, more_items};
 
 /// Une valeur de champ mise en texte pour l'état d'une vue (le contrat : multi-choix et plage joints
 /// par des virgules, interrupteur « 1 » ou vide, rien → vide).
@@ -205,6 +55,14 @@ pub fn state_text(value: &ViewValue) -> String {
     }
 }
 
+/// Les pages de ces extensions qui ont leur place sur cette plateforme.
+fn pages_on(plugins: Vec<registry::PluginViews>, platform: &str) -> Vec<ViewPage> {
+    let pages = plugins.into_iter().flat_map(|plugin| plugin.pages);
+    pages
+        .filter(|page| registry::page_on(&page.platforms, platform))
+        .collect()
+}
+
 pub async fn handle(context: &CoreContext, intent: ViewsIntent) -> Result<ViewsAnswer, Refusal> {
     Ok(match intent {
         ViewsIntent::ViewPages { lang, platform } => {
@@ -215,13 +73,23 @@ pub async fn handle(context: &CoreContext, intent: ViewsIntent) -> Result<ViewsA
             {
                 return Ok(ViewsAnswer::ViewPages(Vec::new()));
             }
-            let plugins = registry::refresh(context, &lang).await?;
-            let pages = plugins.into_iter().flat_map(|plugin| plugin.pages);
-            ViewsAnswer::ViewPages(
-                pages
-                    .filter(|page| registry::page_on(&page.platforms, &platform))
-                    .collect(),
-            )
+            ViewsAnswer::ViewPages(pages_on(registry::refresh(context, &lang).await?, &platform))
+        }
+        ViewsIntent::ViewPagesKept { lang, platform } => {
+            let Some(plugins) = registry::restore(context, &lang) else {
+                return Ok(ViewsAnswer::ViewPagesKept(None));
+            };
+            let nav = nav::entries(context, &lang, &platform).await?;
+            let pages = pages_on(plugins, &platform);
+            ViewsAnswer::ViewPagesKept(Some(KeptPages { pages, nav }))
+        }
+        ViewsIntent::ViewKept {
+            plugin_id,
+            path,
+            state,
+            client,
+        } => {
+            ViewsAnswer::ViewKept(kept::view(context, &kept::key_of(&plugin_id, &path, &state, &client)).map(Box::new))
         }
         ViewsIntent::ViewNav { lang, platform } => ViewsAnswer::ViewNav(nav::entries(context, &lang, &platform).await?),
         ViewsIntent::ViewNavPin {
@@ -237,7 +105,11 @@ pub async fn handle(context: &CoreContext, intent: ViewsIntent) -> Result<ViewsA
             path,
             state,
             client,
-        } => ViewsAnswer::ViewOpen(Box::new(open_view(context, &plugin_id, &path, &state, &client).await?)),
+        } => {
+            let ask = reading::ViewAsk::new(&plugin_id, &path, &state, &client);
+            let read = reading::read(context, &ask, false).await?;
+            ViewsAnswer::ViewOpen(Box::new((*read.view).clone()))
+        }
         ViewsIntent::ViewWatch {
             plugin_id,
             path,
@@ -274,6 +146,7 @@ pub async fn handle(context: &CoreContext, intent: ViewsIntent) -> Result<ViewsA
             client,
         } => {
             let result = call_action(context, &plugin_id, &action, &values, ids.as_deref(), &client).await?;
+            reading::outdated(context);
             ViewsAnswer::ViewCall(Box::new(result))
         }
         ViewsIntent::ViewMore {
@@ -286,9 +159,15 @@ pub async fn handle(context: &CoreContext, intent: ViewsIntent) -> Result<ViewsA
         ViewsIntent::ViewTitle { title } => ViewsAnswer::ViewTitle(title::resolve_title(context, &title).await?),
         ViewsIntent::ViewImages { urls } => ViewsAnswer::ViewImages(images::displayable_images(context, &urls)?),
         ViewsIntent::ViewMark { title, kind, on } => {
-            ViewsAnswer::ViewMark(marks::toggle(context, &title, kind, on).await?)
+            let outcome = marks::toggle(context, &title, kind, on).await?;
+            reading::outdated(context);
+            ViewsAnswer::ViewMark(outcome)
         }
         ViewsIntent::ViewScore { title } => ViewsAnswer::ViewScore(marks::score_of(context, &title).await?),
-        ViewsIntent::ViewRate { title, score } => ViewsAnswer::ViewRate(marks::rate(context, &title, score).await?),
+        ViewsIntent::ViewRate { title, score } => {
+            let score = marks::rate(context, &title, score).await?;
+            reading::outdated(context);
+            ViewsAnswer::ViewRate(score)
+        }
     })
 }

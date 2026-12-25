@@ -4,6 +4,7 @@
 //! portent `X-Tentacle-View`, que le serveur vérifie une seconde fois.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -104,15 +105,20 @@ fn origin_of(context: &CoreContext) -> Option<String> {
 }
 
 /// Envoie une requête bornée et rend la réponse, quel que soit son statut (un refus est montré aux guets).
+/// `etag` : l'empreinte de la vue qu'on a déjà — inchangée, le serveur répond 304, sans corps.
 async fn send(
     context: &CoreContext,
     plugin_id: &str,
     method: HttpMethod,
     url: &str,
     body: Option<&Value>,
+    etag: Option<&str>,
 ) -> Result<HttpResponse, Refusal> {
     let server = context.tentacle()?;
     let mut request = server.request(method, url, &[]).header(VIEW_REQUEST_HEADER, plugin_id);
+    if let Some(etag) = etag {
+        request = request.header("If-None-Match", etag);
+    }
     if let Some(body) = body {
         request = request.json(body);
     }
@@ -123,7 +129,7 @@ async fn send(
             return Err(Refusal(error.code()));
         }
     };
-    if !response.is_success() {
+    if !response.is_success() && response.status != NOT_MODIFIED {
         let path = url.split('?').next().unwrap_or_default();
         context.net.report_refused(&RefusedResponse {
             upstream: Upstream::Tentacle,
@@ -145,19 +151,18 @@ fn refusal_of(response: &HttpResponse) -> Refusal {
     }
 }
 
-/// Lit une vue de l'extension : son chemin, son état, ce que l'app dit d'elle.
-pub async fn open_view(
-    context: &CoreContext,
-    plugin_id: &str,
-    path: &str,
-    state: &BTreeMap<String, String>,
-    client: &ViewClientContext,
-) -> Result<ViewDocument, Refusal> {
-    read_view(context, plugin_id, path, state, client, false).await
+const NOT_MODIFIED: u16 = 304;
+
+/// Une vue lue, et l'empreinte que le serveur lui donne.
+#[derive(Clone, Debug)]
+pub struct Etagged {
+    pub view: Rc<ViewDocument>,
+    pub etag: Option<String>,
 }
 
-/// La lecture d'une vue ; `fresh` : elle SUIT un geste abouti de l'utilisateur (la clé réservée
-/// `fresh=1` : « ne servez pas une copie gardée ») — jamais posée par une relecture de fond.
+/// Lit une vue de l'extension : son chemin, son état, ce que l'app dit d'elle ; `fresh` : la lecture SUIT un geste abouti de l'utilisateur (la clé réservée
+/// `fresh=1` : « ne servez pas une copie gardée ») — jamais posée par une relecture de fond. `known` : la même vue, lue
+/// plus tôt ; inchangée chez le serveur, elle est rendue telle quelle (rien à relire).
 pub async fn read_view(
     context: &CoreContext,
     plugin_id: &str,
@@ -165,28 +170,36 @@ pub async fn read_view(
     state: &BTreeMap<String, String>,
     client: &ViewClientContext,
     fresh: bool,
-) -> Result<ViewDocument, Refusal> {
+    known: Option<&Etagged>,
+) -> Result<Etagged, Refusal> {
     let (source, _) = source_of(context, plugin_id, client.lang()).await?;
     let mut params = client.params(state, origin_of(context).as_deref());
     if fresh {
         params.insert("fresh".to_owned(), "1".to_owned());
     }
     let url = view_request_url(plugin_id, path, &params).ok_or(Refusal("view_out_of_bounds"))?;
-    let response = send(context, plugin_id, HttpMethod::Get, &url, None).await?;
+    let etag = known.and_then(|known| known.etag.as_deref());
+    let response = send(context, plugin_id, HttpMethod::Get, &url, None, etag).await?;
+    if let (NOT_MODIFIED, Some(known)) = (response.status, known) {
+        return Ok(known.clone());
+    }
     if !response.is_success() {
         return Err(refusal_of(&response));
     }
     let raw: Value = response.json().ok_or(Refusal("view_invalid"))?;
     let mut view = read_view_document(Some(&raw), &source).ok_or(Refusal("view_invalid"))?;
     prune_document(&mut view, client.marks());
-    Ok(view)
+    Ok(Etagged {
+        view: Rc::new(view),
+        etag: response.header("ETag").map(str::to_owned),
+    })
 }
 
 /// Lit une route de l'extension telle quelle (le compteur d'une ligne de navigation), sous la même borne qu'une vue.
 pub async fn read_route(context: &CoreContext, plugin_id: &str, path: &str, lang: &str) -> Result<Value, Refusal> {
     let params = BTreeMap::from([("lang".to_owned(), lang.to_owned())]);
     let url = view_request_url(plugin_id, path, &params).ok_or(Refusal("view_out_of_bounds"))?;
-    let response = send(context, plugin_id, HttpMethod::Get, &url, None).await?;
+    let response = send(context, plugin_id, HttpMethod::Get, &url, None, None).await?;
     if !response.is_success() {
         return Err(refusal_of(&response));
     }
@@ -236,7 +249,7 @@ pub async fn call_action(
     let url = view_request_url(plugin_id, path, &client.params(params, origin_of(context).as_deref()))
         .ok_or(Refusal("view_out_of_bounds"))?;
     let body = (*method != ViewMethod::Get).then(|| call_body(body, values, ids));
-    let response = send(context, plugin_id, method_of(*method), &url, body.as_ref()).await?;
+    let response = send(context, plugin_id, method_of(*method), &url, body.as_ref(), None).await?;
     let raw: Option<Value> = response.json();
     Ok(read_action_result(raw.as_ref(), response.is_success(), &source))
 }
@@ -256,7 +269,7 @@ pub async fn more_items(
         &client.params(&more.params, origin_of(context).as_deref()),
     )
     .ok_or(Refusal("view_out_of_bounds"))?;
-    let response = send(context, plugin_id, HttpMethod::Get, &url, None).await?;
+    let response = send(context, plugin_id, HttpMethod::Get, &url, None, None).await?;
     if !response.is_success() {
         return Err(refusal_of(&response));
     }
@@ -272,7 +285,7 @@ pub async fn more_items(
 /// La génération d'une extension (`{ generation }` de sa route), ou rien.
 pub async fn read_generation(context: &CoreContext, plugin_id: &str, route: &str) -> Option<Value> {
     let url = view_request_url(plugin_id, route, &BTreeMap::new())?;
-    let response = send(context, plugin_id, HttpMethod::Get, &url, None).await.ok()?;
+    let response = send(context, plugin_id, HttpMethod::Get, &url, None, None).await.ok()?;
     let raw: Value = response.is_success().then(|| response.json()).flatten()?;
     raw.get("generation")
         .filter(|value| value.is_string() || value.is_number())

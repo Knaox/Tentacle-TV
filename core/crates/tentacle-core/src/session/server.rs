@@ -253,6 +253,10 @@ pub async fn logout(context: &CoreContext, session: &Session) -> Result<(), Refu
 /// fermée, puis son adresse et l'identité adoptée sont oubliées. La graine de
 /// l'appareil reste.
 pub async fn change_server(context: &CoreContext) -> Result<(), Refusal> {
+    // Les vues d'extension que ce serveur avait servies à ce compte restent chez lui.
+    if let Some(owner) = crate::extensions::pages::kept::owner(context) {
+        let _ = crate::extensions::pages::kept::forget(&context.storage, &owner);
+    }
     if let Some(session) = context.session.current() {
         let platform = context.services.device().await.map_err(host_refusal)?.platform;
         if let Some(server) = &session.server {
