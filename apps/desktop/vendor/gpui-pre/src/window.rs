@@ -77,6 +77,8 @@ mod wheel;
 // TENTACLE (retouche n° 10) : qui réveille quoi, pour le banc.
 pub(crate) mod wake_trace;
 pub use wake_trace::{set_wake_trace, wake_trace};
+// TENTACLE (retouche n° 12) : une entité qui se tait le temps d'un geste.
+pub(crate) mod hush;
 // TENTACLE (retouche n° 3) : une image agrandie en une passe.
 mod smooth_image;
 mod prompts;
