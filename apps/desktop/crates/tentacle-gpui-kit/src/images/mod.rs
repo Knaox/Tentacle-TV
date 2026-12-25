@@ -266,6 +266,7 @@ pub fn stats(cx: &App) -> ImageStats {
 
 /// À appeler une fois par image dessinée, AVANT les pages (racine).
 pub fn begin_frame(window: &mut Window, cx: &mut App) {
+    crate::runtime::frame_drawn();
     let pipeline = pipeline(cx);
     pipeline.update(cx, |pipeline, cx| pipeline.begin_frame(window, cx));
 }

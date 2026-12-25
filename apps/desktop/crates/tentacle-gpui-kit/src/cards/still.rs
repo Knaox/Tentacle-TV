@@ -81,7 +81,7 @@ impl TitleCard {
         self.asked = !self.asked;
         self.dismissed = false;
         if self.preview.is_none() {
-            self.preview = Some(PreviewDrive::new(cx));
+            self.preview = Some(Box::new(PreviewDrive::new(cx)));
         }
         if let Some(port) = port::port(cx) {
             port.warm(cx);

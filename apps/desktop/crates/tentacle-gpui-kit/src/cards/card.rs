@@ -88,8 +88,9 @@ pub struct TitleCard {
     _gates: Subscription,
     /// Où le pointeur a dit son dernier mouvement à la machine de l'aperçu.
     pub(super) pointer: Option<Point<Pixels>>,
-    /// Le pilote de l'aperçu (né au premier survol).
-    pub(super) preview: Option<PreviewDrive>,
+    /// Le pilote de l'aperçu (né au premier survol) ; à part : une bibliothèque a des milliers de cartes, et une seule
+    /// en survole un.
+    pub(super) preview: Option<Box<PreviewDrive>>,
     /// La mini-carte : 0 rangée, 1 montrée (linéaire en temps, lue par `MiniPhase`).
     pub(super) mini: Tween,
     /// Le cadre de l'image dans la fenêtre, tel que la dernière image l'a posé.

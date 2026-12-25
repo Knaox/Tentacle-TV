@@ -15,7 +15,9 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-// I-7 : les grands blocs (≥ 256 Kio : images décodées, leurs fantômes) au système, le reste à
+use crate::code_watch::CodeWatch;
+
+// I-7 : les grands blocs (`BIG` : images décodées, leurs fantômes) au système, le reste à
 // mimalloc (`big_alloc.rs`).
 #[global_allocator]
 static ALLOCATOR: crate::big_alloc::BigAlloc = crate::big_alloc::BigAlloc(mimalloc::MiMalloc);
@@ -46,6 +48,17 @@ pub fn reclaim() {
 pub fn reclaim_now() {
     // SAFETY : idem.
     unsafe { mi_collect(true) };
+}
+
+/// Le ramassage d'un fil de fond (celui de la purge, ceux de travail) : ENTIER. Sans forcer, mimalloc 3 ne regarde
+/// qu'une partie de ses arènes par passage, et saute les pages pleines. `TENTACLE_RECLAIM=soft` : le témoin d'une mesure.
+fn sweep() {
+    static SOFT: OnceLock<bool> = OnceLock::new();
+    if *SOFT.get_or_init(|| std::env::var_os("TENTACLE_RECLAIM").is_some_and(|value| value == "soft")) {
+        reclaim();
+    } else {
+        reclaim_now();
+    }
 }
 
 /// Un cœur de mpv vient de partir : le code de la chaîne de lecture (mpv, FFmpeg, libplacebo) ne
@@ -101,7 +114,7 @@ pub fn watch_workers(executor: gpui::BackgroundExecutor) {
 /// Chaque tâche tient son fil deux millisecondes : les autres fils prennent les suivantes.
 fn collect_workers() {
     fn collect_here() {
-        reclaim();
+        sweep();
         std::thread::sleep(Duration::from_millis(2));
     }
     if let Some(workers) = WORKERS.get() {
@@ -114,7 +127,7 @@ fn collect_workers() {
             engine.spawn(async { collect_here() });
         }
     }
-    tentacle_gpui_kit::runtime::collect_on_blocking_threads(BLOCKING_THREADS * 2, reclaim);
+    tentacle_gpui_kit::runtime::collect_on_blocking_threads(BLOCKING_THREADS * 2, sweep);
 }
 
 /// La purge périodique, sur un fil à elle (dort entre deux passages).
@@ -128,127 +141,23 @@ pub fn start_reclaimer() {
         let _own_heap = std::hint::black_box(Box::new(0u8));
         let mut pass = 0u32;
         let mut watch = CodeWatch::default();
+        let mut drawn = 0;
         // `TENTACLE_WORKERS_COLLECT=off` : les fils de travail gardent leurs pages (témoin de mesure).
         let workers = std::env::var_os("TENTACLE_WORKERS_COLLECT").is_none_or(|value| value != "off");
         loop {
             std::thread::sleep(RECLAIM_EVERY);
-            reclaim();
+            sweep();
             pass = pass.wrapping_add(1);
             if workers && pass.is_multiple_of(WORKERS_EVERY) {
                 collect_workers();
             }
             let due = CODE_DUE.swap(false, Ordering::Relaxed);
             let planned = pass == CODE_FIRST_PASS || pass == CODE_SETTLED_PASS || pass.is_multiple_of(CODE_EVERY);
-            if watch.pass(due || planned, crate::code_pages::resident_files()) {
+            let frames = tentacle_gpui_kit::runtime::frames_drawn() - drawn;
+            drawn += frames;
+            if watch.pass(due || planned, crate::code_pages::resident_files(), frames) {
                 crate::code_pages::release();
             }
         }
     });
-}
-
-/// Quand rendre le code hors des rendez-vous : il a REGROSSI depuis le dernier rendu.
-///
-/// Un rendu retire tout le code du processus ; celui qui sert revient dans la minute qui suit
-/// (mesuré à l'accueil : 28 Mo de fichiers résidents juste après, 58 quarante secondes plus tard —
-/// le noyau remappe seize pages autour de chaque faute) : c'est le PLANCHER, relevé `REST`
-/// passages après le rendu. Ensuite, une page visitée ou un défilement en rappellent davantage,
-/// qui ne resservira pas (75 Mo après quatre pages) : au-delà de `GROWTH` au-dessus du plancher,
-/// on rend de nouveau — et le plancher se relève une minute plus tard.
-/// Au repos rien ne dépasse le plancher : rien n'est rendu, aucune faute de page pour rien.
-#[derive(Default)]
-struct CodeWatch {
-    /// Les pages de fichiers résidentes `REST` passages après le dernier rendu (`None` avant).
-    floor: Option<usize>,
-    /// Les passages depuis le dernier rendu (0 : il vient d'avoir lieu).
-    since: u32,
-    released: bool,
-}
-
-impl CodeWatch {
-    /// Ce qui est revenu au-dessus du plancher et vaut un rendu (16 Mio).
-    const GROWTH: usize = 16 << 20;
-    /// Les passages entre un rendu et le relevé du plancher (une minute) : jamais deux rendus
-    /// dans la minute — le code qui revient coûte ses fautes de page (mineures).
-    const REST: u32 = 15;
-
-    /// Un passage du fil de purge : faut-il rendre le code ? `asked` : un rendez-vous (lancement,
-    /// cinq minutes, fin d'un cœur de mpv). `resident` : les pages de fichiers du processus, en
-    /// octets (`None` : pas de mesure sur ce système — seuls les rendez-vous comptent).
-    fn pass(&mut self, asked: bool, resident: Option<usize>) -> bool {
-        if self.released {
-            self.since = self.since.saturating_add(1);
-            if self.since == Self::REST {
-                self.floor = resident;
-            }
-        }
-        let grown = matches!((self.floor, resident), (Some(floor), Some(now)) if now >= floor + Self::GROWTH);
-        if asked || grown {
-            self.released = true;
-            self.since = 0;
-            self.floor = None;
-            return true;
-        }
-        false
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::CodeWatch;
-
-    const MB: usize = 1 << 20;
-
-    /// Un rendu demandé, puis la minute où le code qui sert revient : le plancher est posé.
-    fn settled(floor_mb: usize) -> CodeWatch {
-        let mut watch = CodeWatch::default();
-        assert!(watch.pass(true, Some(140 * MB)));
-        for pass in 1..=CodeWatch::REST {
-            let back = floor_mb.min(28 + 2 * pass as usize);
-            assert!(!watch.pass(false, Some(back * MB)), "passage {pass}");
-        }
-        watch
-    }
-
-    #[test]
-    fn nothing_is_released_before_the_first_appointment() {
-        let mut watch = CodeWatch::default();
-        assert!(!watch.pass(false, Some(200 * MB)));
-        assert!(!watch.pass(false, Some(400 * MB)));
-        assert!(watch.pass(true, Some(400 * MB)));
-    }
-
-    #[test]
-    fn the_code_that_serves_comes_back_without_a_new_release() {
-        // 28 Mo juste après le rendu, 58 une minute plus tard : c'est le plancher, pas une hausse.
-        let mut watch = settled(58);
-        for _ in 0..200 {
-            assert!(!watch.pass(false, Some(60 * MB)));
-        }
-    }
-
-    #[test]
-    fn code_called_back_by_a_visit_is_released_again() {
-        let mut watch = settled(58);
-        // Quatre pages visitées : 75 Mo — rendu au passage même.
-        assert!(!watch.pass(false, Some(70 * MB)));
-        assert!(watch.pass(false, Some(75 * MB)));
-        // Puis plus rien dans la minute, même si le code revient plus haut…
-        for _ in 1..CodeWatch::REST {
-            assert!(!watch.pass(false, Some(90 * MB)));
-        }
-        // … où le plancher se relève (90 Mo : on navigue encore), sans rendu.
-        assert!(!watch.pass(false, Some(90 * MB)));
-        assert!(!watch.pass(false, Some(95 * MB)));
-        assert!(watch.pass(false, Some(106 * MB)));
-    }
-
-    #[test]
-    fn without_a_measure_only_appointments_count() {
-        let mut watch = CodeWatch::default();
-        assert!(watch.pass(true, None));
-        for _ in 0..40 {
-            assert!(!watch.pass(false, None));
-        }
-        assert!(watch.pass(true, None));
-    }
 }

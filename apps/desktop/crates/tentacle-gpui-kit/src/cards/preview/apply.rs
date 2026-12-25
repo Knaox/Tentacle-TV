@@ -99,7 +99,7 @@ impl TitleCard {
 
 impl PreviewHost for TitleCard {
     fn preview_drive(&mut self) -> Option<&mut PreviewDrive> {
-        self.preview.as_mut()
+        self.preview.as_deref_mut()
     }
 
     fn preview_key(&self) -> String {

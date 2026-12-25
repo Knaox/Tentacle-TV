@@ -51,7 +51,7 @@ impl TitleCard {
             // Une carte tranquille ne prépare rien : sa bande-annonce est un geste (`still`).
             let has_preview = self.aims_at().is_some() && !leaving && enabled && !self.still();
             if self.preview.is_none() && hovered && has_preview {
-                self.preview = Some(PreviewDrive::new(cx));
+                self.preview = Some(Box::new(PreviewDrive::new(cx)));
             }
             // Le lecteur d'aperçu se préchauffe dès le survol, AVANT l'intention : son cœur est
             // prêt quand le flux arrive (la référence charge hls.js d'avance, D-5).
