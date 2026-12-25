@@ -61,6 +61,8 @@ export * from "./person/castCredits";
 export * from "./saga/sagaTypes";
 export * from "./saga/sagaModel";
 export * from "./saga/sagaLabels";
+// Les titres à la demande de Ma liste et de Mes favoris : le contrat de /api/*/pending/titles (miroir backend).
+export * from "./watchlist/pendingTitles";
 // Les « Derniers ajouts » regroupés par série au serveur : ce que la carte de
 // la série apporte de neuf (miroir backend).
 export * from "./latestAdditions/latestAdditionsTypes";

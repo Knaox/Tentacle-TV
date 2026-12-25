@@ -5,6 +5,7 @@ import type { JellyfinUser } from "../middleware/auth";
 import { findLibraryItemByTmdb } from "../services/jellyfinTmdbLookup";
 import { likeItemForUser, unlikeItemForUser } from "../services/jellyfinLikes";
 import { dropPendingFlag, holdPendingFlag, pendingKey } from "../services/watchlistPending";
+import { pendingTitles } from "../services/watchlistPendingTitles";
 import { broadcastToUser } from "../services/wsManager";
 import { pokeProfile } from "../services/reco/jobs";
 
@@ -20,6 +21,7 @@ const mediaTypeSchema = z.enum(["movie", "tv"]);
 const tmdbIdSchema = z.coerce.number().int().min(1).max(2_147_483_647);
 const bodySchema = z.object({ mediaType: mediaTypeSchema, tmdbId: tmdbIdSchema });
 const paramsSchema = z.object({ mediaType: mediaTypeSchema, tmdbId: tmdbIdSchema });
+export const pendingTitlesQuery = z.object({ lang: z.enum(["fr", "en"]).catch("fr") });
 
 /** L'utilisateur posé par `requireAuth` (hook du parent, routes/watchlist.ts). */
 function userOf(request: FastifyRequest): JellyfinUser {
@@ -32,6 +34,7 @@ function userOf(request: FastifyRequest): JellyfinUser {
  * recherche d'une extension, affiche de l'extension de demandes) :
  *
  *   GET    /pending               — les titres mis de côté, pas encore arrivés
+ *   GET    /pending/titles        — les mêmes, avec de quoi dessiner leur carte
  *   PUT    /tmdb                  — mettre un titre dans Ma liste : déjà dans la
  *                                   bibliothèque, il y entre tout de suite
  *                                   (`listed`) ; sinon il est mis de côté et y
@@ -55,6 +58,11 @@ export const watchlistTmdbRoutes: FastifyPluginAsync = async (app) => {
     return rows.map((r) => pendingKey(r.mediaType as "movie" | "tv", r.tmdbId));
   });
 
+  app.get("/pending/titles", async (request) => {
+    const { lang } = pendingTitlesQuery.parse(request.query);
+    return pendingTitles(userOf(request).userId, "watchlist", lang);
+  });
+
   app.put("/tmdb", async (request) => {
     const user = userOf(request);
     const { mediaType, tmdbId } = bodySchema.parse(request.body);
@@ -66,6 +74,8 @@ export const watchlistTmdbRoutes: FastifyPluginAsync = async (app) => {
       return { state: "listed" as const, itemId: lookup.id };
     }
     await holdPendingFlag(user.userId, mediaType, tmdbId, "watchlist");
+    // Il a sa place dans la page de Ma liste (« à la demande ») : les autres écrans du compte la relisent.
+    broadcastToUser(user.userId, "watchlist");
     return { state: "pending" as const };
   });
 
@@ -73,7 +83,10 @@ export const watchlistTmdbRoutes: FastifyPluginAsync = async (app) => {
     const user = userOf(request);
     const { mediaType, tmdbId } = paramsSchema.parse(request.params);
     // Mis de côté, il n'était pas encore là : rien à défaire chez Jellyfin.
-    if (await dropPendingFlag(user.userId, mediaType, tmdbId, "watchlist")) return { state: "none" as const };
+    if (await dropPendingFlag(user.userId, mediaType, tmdbId, "watchlist")) {
+      broadcastToUser(user.userId, "watchlist");
+      return { state: "none" as const };
+    }
     const lookup = await findLibraryItemByTmdb(tmdbId, mediaType, user.userId);
     if (lookup.kind === "found") {
       if (!(await unlikeItemForUser(user.userId, lookup.id))) throw new Error("Jellyfin n'a pas retiré le titre de Ma liste");

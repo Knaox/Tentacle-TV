@@ -50,6 +50,7 @@ pub const SERVER_CAPABILITIES: &[(&str, &str)] = &[
     ("watchTogether.arrival", "1.31.1"),
     ("watchTogether.program", "1.60.0"),
     ("reco.titles", "1.60.0"),
+    ("watchlist.pendingTitles", "1.61.0"),
     ("family.mobileProfiles", "1.31.1"),
     ("rights.live", "1.31.1"),
     ("offline.verdicts", "1.31.1"),
