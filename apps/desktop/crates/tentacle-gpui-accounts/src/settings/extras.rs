@@ -8,7 +8,7 @@ use tentacle_gpui_kit::i18n;
 use super::placement::{Section, text_ref};
 
 /// `(identifiant, portée, libellé, phrase)`.
-const EXTRAS: [(&str, Option<&str>, &str, &str); 10] = [
+const EXTRAS: [(&str, Option<&str>, &str, &str); 11] = [
     (
         "colorTheme",
         Some("device"),
