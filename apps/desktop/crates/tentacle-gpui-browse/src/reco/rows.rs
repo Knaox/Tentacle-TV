@@ -8,10 +8,10 @@ use std::collections::HashMap;
 
 use gpui::{AnyElement, App, Div, Entity, ScrollHandle, SharedString, Stateful, Window, div, prelude::*, px, size};
 use tentacle_client::{RecoCard, RecoRowView};
-use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::cards::frame::Scale;
 use tentacle_gpui_kit::cards::markers::{RatingPlace, rating_badge};
 use tentacle_gpui_kit::cards::sizes::ROW_GAP;
+use tentacle_gpui_kit::cards::{TitleCard, out_of_sight};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::rail::{self, follow::Follower};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
@@ -129,10 +129,11 @@ pub(super) type Tracks = HashMap<String, Track>;
 
 /// Les cartes d'une rangée, et celle qui est ouverte (son rang, sa largeur ouverte) — ici comme sur l'accueil. Un
 /// titre de la bibliothèque et un titre absent ont la même carte ; tant que la première n'est pas là, l'affiche
-/// simple tient sa place.
+/// simple tient sa place. Hors de l'écran sur le côté, une carte ne tient que la sienne, comme dans une rangée du kit ;
+/// `scroll` : le défilement de la piste.
 pub(crate) fn cells(
     row: &RecoRowView,
-    width: f32,
+    (width, scroll): (f32, &ScrollHandle),
     known: &HashMap<String, Entity<TitleCard>>,
     dismissed: &[String],
     dismiss: &Dismiss,
@@ -140,7 +141,16 @@ pub(crate) fn cells(
     cx: &mut App,
 ) -> (Vec<AnyElement>, Option<(usize, f32)>) {
     let (mut cells, mut opened) = (Vec::new(), None);
+    let view = f32::from(rail::page_width(window));
+    let start = f32::from(rail::GUTTER_LEFT + scroll.offset().x);
     for card in row.items.iter().filter(|card| !dismissed.contains(&card.key)) {
+        let left = start + cells.len() as f32 * (width + ROW_GAP);
+        if out_of_sight((left, left + width), view) {
+            let known = card.jellyfin_item_id.as_ref().and_then(|id| known.get(id));
+            let place = known.and_then(|card| card.read(cx).away(cx));
+            cells.push(place.unwrap_or_else(|| div().flex_none().w(px(width)).into_any_element()));
+            continue;
+        }
         let entity = match &card.jellyfin_item_id {
             Some(id) => known.get(id).cloned(),
             None => Some(absent_card(&row.key, card, width, Some(dismiss), window, cx)),
@@ -152,7 +162,7 @@ pub(crate) fn cells(
                     title.is_open().then(|| f32::from(title.open_width()))
                 });
                 opened = open.map(|wide| (cells.len(), wide)).or(opened);
-                entity.into_any_element()
+                TitleCard::element(&entity, cx)
             }
             None => reco_card(&row.key, card, width).into_any_element(),
         };
@@ -173,7 +183,7 @@ pub(super) fn reco_row(
     cx: &mut App,
 ) -> Div {
     want_absent(row, cx);
-    let (cards, opened) = cells(row, width, known, dismissed, dismiss, window, cx);
+    let (cards, opened) = cells(row, (width, &track.scroll), known, dismissed, dismiss, window, cx);
     track.follow.step(&track.scroll, opened, width + ROW_GAP, window);
     let piste = div()
         .id(SharedString::from(format!("reco-track-{}", row.key)))

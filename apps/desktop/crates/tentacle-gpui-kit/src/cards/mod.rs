@@ -14,6 +14,7 @@
 //! ```
 pub mod ask;
 pub(crate) mod away;
+pub use away::out_of_sight;
 mod builders;
 mod caption;
 mod card;
