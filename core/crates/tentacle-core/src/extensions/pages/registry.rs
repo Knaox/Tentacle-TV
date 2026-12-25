@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::kept;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::extensions::views::read::{get, read_line, record};
@@ -55,7 +56,13 @@ pub struct PluginViews {
 
 #[derive(Default)]
 struct RegistryState {
-    plugins: Option<Vec<PluginViews>>,
+    /// La séance dont c'est la liste, et la liste.
+    plugins: Option<(Option<String>, Vec<PluginViews>)>,
+}
+
+fn remember(context: &CoreContext, plugins: Vec<PluginViews>) {
+    let owner = kept::owner(context);
+    context.with_state(|state: &mut RegistryState| state.plugins = Some((owner, plugins)));
 }
 
 /// Le nom d'une page : celui que l'extension a réglé, sinon ceux du manifeste dans la langue, sinon le nom de l'extension.
@@ -143,7 +150,13 @@ async fn capabilities_settled(context: &CoreContext) {
 pub async fn refresh(context: &CoreContext, lang: &str) -> Result<Vec<PluginViews>, Refusal> {
     capabilities_settled(context).await;
     if !context.capabilities.server_has(VIEWS_CAPABILITY) {
-        context.with_state(|state: &mut RegistryState| state.plugins = Some(Vec::new()));
+        // Un serveur muet (éteint, qui redémarre) n'a pas dit qu'il n'avait aucune extension : la liste d'avant reste,
+        // et l'appareil garde ses vues.
+        if !context.capabilities.known() {
+            return Err(Refusal("server_unavailable"));
+        }
+        remember(context, Vec::new());
+        kept::keep_pages(context, &Value::Array(Vec::new()), &[]);
         return Ok(Vec::new());
     }
     let active: Value = context.tentacle()?.get("/api/plugins/active").await?;
@@ -151,13 +164,36 @@ pub async fn refresh(context: &CoreContext, lang: &str) -> Result<Vec<PluginView
         .as_array()
         .map(|list| list.iter().filter_map(|raw| read_plugin(raw, lang)).collect())
         .unwrap_or_default();
-    context.with_state(|state: &mut RegistryState| state.plugins = Some(plugins.clone()));
+    remember(context, plugins.clone());
+    if active.is_array() {
+        kept::keep_pages(context, &active, &plugins);
+    }
     Ok(plugins)
 }
 
-/// Les extensions déjà lues pour cette session (rien tant que `refresh` n'a pas répondu).
+/// Au lancement : la liste que l'appareil a gardée pour cette séance, en attendant celle du serveur. Une vue s'ouvre
+/// alors sans attendre qu'il ait répondu ; `refresh` la remplace.
+pub fn restore(context: &CoreContext, lang: &str) -> Option<Vec<PluginViews>> {
+    if let Some(plugins) = known(context) {
+        return Some(plugins);
+    }
+    let active = kept::pages(context)?;
+    let plugins: Vec<PluginViews> = active
+        .as_array()?
+        .iter()
+        .filter_map(|raw| read_plugin(raw, lang))
+        .collect();
+    remember(context, plugins.clone());
+    Some(plugins)
+}
+
+/// Les extensions connues pour cette session (rien tant que ni `refresh` ni `restore` n'ont répondu).
 pub fn known(context: &CoreContext) -> Option<Vec<PluginViews>> {
-    context.read_state(|state: &RegistryState| state.plugins.clone())
+    let owner = kept::owner(context);
+    context.read_state(|state: &RegistryState| {
+        let (of, plugins) = state.plugins.as_ref()?;
+        (*of == owner).then(|| plugins.clone())
+    })
 }
 
 /// Ce qu'une lecture sait d'une extension (ses hôtes d'images), relu une fois si elle n'est pas connue.
@@ -166,8 +202,7 @@ pub async fn source_of(
     plugin_id: &str,
     lang: &str,
 ) -> Result<(ViewSource, Option<String>), Refusal> {
-    let known = context.read_state(|state: &RegistryState| state.plugins.clone());
-    let plugins = match known {
+    let plugins = match known(context) {
         Some(plugins) if plugins.iter().any(|plugin| plugin.plugin_id == plugin_id) => plugins,
         _ => refresh(context, lang).await?,
     };
@@ -180,11 +215,6 @@ pub async fn source_of(
         image_hosts: plugin.meta.image_hosts,
     };
     Ok((source, plugin.meta.generation))
-}
-
-/// Oublie ce qui est gardé (changement de session).
-pub fn forget(context: &CoreContext) {
-    context.with_state(|state: &mut RegistryState| state.plugins = None);
 }
 
 #[cfg(test)]

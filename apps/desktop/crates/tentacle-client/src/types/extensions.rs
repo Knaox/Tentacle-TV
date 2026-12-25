@@ -11,7 +11,7 @@ pub use tentacle_core::extensions::pages::slots::{NavBadge, SlotEntry};
 pub use tentacle_core::extensions::pages::title::TitleTarget;
 // Les codes d'une surveillance PERDUE (`viewLost`) : le volet s'y ré-abonne (L-13).
 pub use tentacle_core::extensions::pages::watch::{EVICTED as VIEW_EVICTED, NOT_WATCHED as VIEW_NOT_WATCHED};
-pub use tentacle_core::extensions::pages::{ViewsAnswer, ViewsIntent, WatchedView, state_text};
+pub use tentacle_core::extensions::pages::{KeptPages, ViewsAnswer, ViewsIntent, WatchedView, state_text};
 pub use tentacle_core::extensions::views::document::MoreKind;
 pub use tentacle_core::extensions::views::{
     ViewAction, ViewActionResult, ViewActionTone, ViewActionsStyle, ViewAfter, ViewAlign, ViewBadge, ViewBand,
