@@ -1417,7 +1417,9 @@ impl App {
 
     /// Schedules all windows in the application to be redrawn. This can be called
     /// multiple times in an update cycle and still result in a single redraw.
+    #[track_caller]
     pub fn refresh_windows(&mut self) {
+        crate::window::wake_trace::woken("refresh", std::panic::Location::caller()); // TENTACLE (retouche n° 10)
         self.pending_effects.push_back(Effect::RefreshWindows);
     }
 
@@ -3170,7 +3172,9 @@ impl App {
     }
 
     /// Tell GPUI that an entity has changed and observers of it should be notified.
+    #[track_caller] // TENTACLE (retouche n° 10)
     pub fn notify(&mut self, entity_id: EntityId) {
+        crate::window::wake_trace::woken("notify", std::panic::Location::caller()); // TENTACLE (retouche n° 10)
         let window_invalidators = mem::take(
             self.window_invalidators_by_entity
                 .entry(entity_id)

@@ -57,10 +57,12 @@ pub(crate) fn start() {
     });
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     gpu_probe::set(true);
+    gpui::set_wake_trace(true);
 }
 
 pub(crate) fn stop() {
     TRACE.with_borrow_mut(|trace| trace.on = false);
+    gpui::set_wake_trace(false);
     #[cfg(target_os = "linux")]
     gpu_probe::set(false);
 }
@@ -145,6 +147,12 @@ pub(crate) fn report(hz: f64, raw: bool) -> Value {
         {
             out["screen"] = json!({ "missed": missed(&trace.wall, 1000.0 / hz) });
         }
+        let wakes: Vec<String> = gpui::wake_trace()
+            .into_iter()
+            .take(12)
+            .map(|(cause, count)| format!("{count} × {cause}"))
+            .collect();
+        out["wakes"] = json!(wakes);
         if raw {
             out["raw"] = json!({ "cpu": trace.cpu, "wall": trace.wall });
         }
