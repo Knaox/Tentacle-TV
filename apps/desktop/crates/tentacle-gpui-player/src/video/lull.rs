@@ -1,12 +1,12 @@
 //! ENTRE DEUX IMAGES DU FILM (Linux, NVIDIA — 25/12).
 //!
-//! Ouvrir l'incrustation crée une fenêtre, donc une surface Vulkan, sur l'affichage Wayland où mpv présente aussi : le
-//! pilote propriétaire de NVIDIA n'y tient pas toujours. Deux vidages : le fil vidéo de mpv tombe en déposant son image,
-//! seul dans le pilote, quand le fil de l'interface vient de créer cette surface. Rare — une à trois ouvertures sur cent.
+//! Ouvrir l'incrustation crée une fenêtre, donc une surface Vulkan, sur l'affichage Wayland où mpv présente aussi. La
+//! fenêtre naît et meurt entre deux images : une précaution, prise avant de connaître la vraie cause des chutes à
+//! l'ouverture (nos dépôts au milieu des envois de mpv : `surface/linux_wayland/deposit.rs`). Deux vidages sur quatre
+//! n'ont pas livré leur cause : elle reste tant qu'une longue série sans elle n'a pas dit qu'elle est de trop.
 //!
-//! mpv ne touche au pilote que deux fois par image : quand il la dessine, dès qu'il l'annonce, et quand il la montre, à
-//! la fin de son temps. Entre les deux il dort : la fenêtre naît et meurt dans ce creux. Le son ne s'interrompt pas, rien
-//! n'est gardé en mémoire. L'attente vaut une image au plus.
+//! mpv dessine une image dès qu'il l'annonce et la montre à la fin de son temps. Le son ne s'interrompt pas, rien n'est
+//! gardé en mémoire. L'attente vaut une image au plus.
 use std::time::{Duration, Instant};
 
 use gpui::{AsyncApp, Context, WeakEntity, WindowHandle};
