@@ -55,9 +55,13 @@ export default {
       keywords: "carte, survol, affiche, résumé, ouvrir",
     },
     performanceMode: {
-      label: "Mode performances pendant que Tentacle est ouvert",
-      description: "Votre PC passe en mode performances tant que la fenêtre de Tentacle est active, puis revient à votre réglage. Il consomme davantage.",
-      keywords: "performance, performances, énergie, économie, batterie, processeur, fluide, vitesse, rapide, alimentation",
+      label: "Mode performances",
+      description: "Automatique : votre PC passe en mode performances tant que la fenêtre de Tentacle est active, puis revient à votre réglage. Il n'y passe pas si la batterie est faible ou en économie d'énergie. « Jamais » : Tentacle n'y touche pas.",
+      keywords: "performance, performances, automatique, auto, toujours, jamais, énergie, économie, batterie, secteur, processeur, animations, fluide, vitesse, rapide, alimentation",
+      auto: "Automatique",
+      always: "Toujours",
+      never: "Jamais",
+      reason: "Des animations fluides tant que sa fenêtre est active",
     },
     signOut: {
       label: "Se déconnecter",

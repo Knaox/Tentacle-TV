@@ -57,6 +57,7 @@ mod opening;
 mod page_host;
 mod page_layers;
 pub mod platform;
+#[cfg(target_os = "linux")]
 mod power_hold;
 mod profile_import;
 mod queue_ring;
@@ -125,7 +126,8 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     account_sign_out::install(cx);
     // Les animations se jouent-elles ? Le réglage de l'app, le système, la batterie.
     calm::follow(cx);
-    power_hold::install(cx);
+    #[cfg(target_os = "linux")]
+    power_hold::install(launch.background || launch.bench_port.is_some(), cx);
     apply_bench_appearance(cx);
 
     witness::register(cx);

@@ -55,9 +55,13 @@ export default {
       keywords: "card, hover, poster, summary, open",
     },
     performanceMode: {
-      label: "Performance mode while Tentacle is open",
-      description: "Your PC switches to performance mode while Tentacle's window is active, then goes back to your setting. It uses more power.",
-      keywords: "performance, power, energy, saver, battery, processor, smooth, speed, fast",
+      label: "Performance mode",
+      description: "Automatic: your PC runs in performance mode while Tentacle's window is active, then goes back to your setting. This is skipped when the battery is low or in power saving mode. \"Never\": Tentacle leaves your PC as it is.",
+      keywords: "performance, automatic, auto, always, never, power, energy, saver, battery, plugged, processor, animations, smooth, speed, fast",
+      auto: "Automatic",
+      always: "Always",
+      never: "Never",
+      reason: "Smooth animations while its window is active",
     },
     signOut: {
       label: "Sign out",
