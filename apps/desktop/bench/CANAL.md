@@ -57,7 +57,8 @@ Codes de refus (liste fermée) : `bad_json`, `bad_request`, `no_window`, `not_fo
   d'ouverture), `TENTACLE_THEME`, `TENTACLE_LANG`, `TENTACLE_WINDOW=<largeur>x<hauteur>` (la taille de la
   fenêtre en points, 960 × 600 au moins ; défaut 1440 × 900), `TENTACLE_OPENING` (l'ouverture du lancement, tue sur un
   banc : `1`, à sa vitesse ; `8`, huit fois plus lente ; `@1160,1600`, figée, une touche mène au suivant puis la joue),
-  `TENTACLE_REDUCE_MOTION=1` (mouvement réduit).
+  `TENTACLE_REDUCE_MOTION=1` ou `0` (mouvement réduit, ou les animations, quoi que dise le système),
+  `TENTACLE_POWER_MODE=low` ou `normal` (économie d'énergie sur batterie, ou non).
 - **La cadence** : GPUI bride une fenêtre inactive à 30 images par seconde. `TENTACLE_BENCH_FULL_RATE=1` lève la bride : la
   fenêtre de banc, toujours en arrière-plan, dessine à la cadence de l'écran (120 Hz), comme au premier plan. ⚠️ Son
   processeur reste celui d'une app en arrière-plan sur un Mac au calme (2 GHz au lieu de 3,4 à 4).
