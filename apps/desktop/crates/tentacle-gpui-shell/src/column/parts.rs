@@ -180,11 +180,16 @@ mod tests {
         cx.update(|cx| {
             cx.on_action(move |warm: &Warm, _| heard.borrow_mut().push(warm.nav.clone()));
         });
-        let entry = ColumnEntry::new("nav-tab-page-seer:/discover", "Vigie", Icon::CaretUp, "seer:/discover");
+        let entry = ColumnEntry::new(
+            "nav-tab-page-recettes:/recettes",
+            "Recettes",
+            Icon::CaretUp,
+            "recettes:/recettes",
+        );
         let (_, cx) = cx.add_window_view(|_, _| Line(entry));
         cx.update(|window, _| window.activate_window());
         cx.simulate_mouse_move(point(px(50.0), px(50.0)), None, gpui::Modifiers::default());
         cx.run_until_parked();
-        assert_eq!(*warmed.borrow(), ["seer:/discover"]);
+        assert_eq!(*warmed.borrow(), ["recettes:/recettes"]);
     }
 }
