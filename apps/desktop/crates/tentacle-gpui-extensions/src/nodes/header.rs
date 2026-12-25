@@ -13,7 +13,8 @@ use tentacle_gpui_kit::title_logo::film_title;
 use super::header_card::HeaderCard;
 use super::scene::facts_line;
 use crate::pane::Pane;
-use crate::pane::seeded::{ARRIVAL, hero_size};
+use crate::pane::landing::ARRIVAL;
+use crate::pane::seeded::hero_size;
 use crate::{look, media};
 
 const BANNER_HEIGHT: f32 = 400.0;
@@ -178,16 +179,21 @@ impl Pane {
             words = words.child(titled).child(below);
             let poster = image.as_ref().map(|image| {
                 let (width, height) = if hero { POSTER } else { (150.0, 225.0) };
+                let shown = size(px(width), px(height));
+                let faces = if hero {
+                    pane.hero_poster(key, image, shown, cx)
+                } else {
+                    vec![media::image_box(look::id(key, "poster"), image, shown, cx)]
+                };
+                let faces = faces.into_iter().map(|face| face.rounded(px(14.0)));
                 div()
+                    .relative()
                     .flex_none()
                     .w(px(width))
                     .h(px(height))
                     .rounded(px(14.0))
                     .shadow(theme::elev_2())
-                    .child(
-                        media::image_box(look::id(key, "poster"), image, size(px(width), px(height)), cx)
-                            .rounded(px(14.0)),
-                    )
+                    .children(faces.map(|face| div().absolute().inset_0().child(face)))
             });
             let content = div()
                 .w_full()

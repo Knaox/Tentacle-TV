@@ -9,6 +9,7 @@ use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, Skin};
 
 use super::Pane;
+use super::landing::TELL_AFTER;
 use super::render::{SHEET_PAD, opening};
 use crate::ask::ViewAddress;
 use crate::cache::{self, Shape};
@@ -26,10 +27,6 @@ const SOFT_BLUR: Pixels = px(7.0);
 /// pour un élément qui dit où il en est.
 const BELOW: f32 = 136.0;
 const ONE_MORE: f32 = 36.0;
-/// Le résumé connu ne remplace l'attente qu'après ce temps : la vue, d'ordinaire, est là avant lui.
-const TELL_AFTER: Duration = Duration::from_millis(350);
-/// Le fondu de ce qui prend la place d'une attente.
-pub(crate) const ARRIVAL: Duration = Duration::from_millis(180);
 /// La petite image reste dessous le temps du fondu de la grande.
 const UNDER: Duration = Duration::from_millis(320);
 
@@ -73,6 +70,7 @@ impl Pane {
     pub(super) fn sow(&mut self, cx: &mut Context<Self>) {
         let Some(seed) = &self.seed else { return };
         self.ui.sown = true;
+        self.ui.card = Some(seed.clone());
         self.ui.under_title = px(BELOW + if seed.told { ONE_MORE } else { 0.0 });
         summaries::want(seed.subject.as_deref(), cx);
         cx.spawn(async move |pane, cx| {
@@ -155,17 +153,6 @@ impl Pane {
         }
     }
 
-    /// Le corps d'une feuille semée : la place de ce qui vient, ou le refus.
-    pub(super) fn seeded_body(&mut self, cx: &mut Context<Self>) -> gpui::Div {
-        if let Some(code) = self.failed.clone() {
-            return self.failed_view(&code, cx);
-        }
-        let subject = self.seed.as_ref().and_then(|seed| seed.subject.clone());
-        let late = self.born.elapsed() >= TELL_AFTER;
-        let overview = summaries::of(subject.as_deref(), cx).filter(|_| late);
-        self.sheet_wait(overview.as_deref(), cx)
-    }
-
     /// Une feuille dont on ne sait rien : à la forme de la dernière de sa route.
     pub(super) fn sheet_skeleton(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let shape = cache::shape(cx, &self.address).unwrap_or_default();
@@ -180,7 +167,7 @@ impl Pane {
                 .p(px(36.0))
                 .child(waiting::gestures())
         });
-        let body = self.sheet_wait(None, cx);
+        let body = self.sheet_wait(None, true, cx);
         div()
             .w_full()
             .children(hero)

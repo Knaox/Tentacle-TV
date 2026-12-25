@@ -8,6 +8,7 @@ use tentacle_gpui_kit::{Icon, icon, t};
 use crate::look;
 use crate::pane::Pane;
 use crate::parts::paragraphs;
+use crate::waiting::SECTION_GAP;
 
 /// Au-delà de ce nombre de signes par ligne repliée, un texte a (sans doute) une suite à lire.
 const CLAMP_CHARS_PER_LINE: usize = 90;
@@ -99,7 +100,7 @@ impl Pane {
 
     /// Une section : son titre (repliable si la vue le dit), sa phrase, ses gestes à droite.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn section_node(
+    pub(crate) fn section_node(
         &mut self,
         key: &str,
         title: Option<&str>,
@@ -136,7 +137,7 @@ impl Pane {
                     ..
                 })
             );
-        let mut section = div().w_full().flex().flex_col().gap(px(18.0));
+        let mut section = div().w_full().flex().flex_col().gap(SECTION_GAP);
         if title.is_some() || subtitle.is_some() || !actions.is_empty() {
             let mut words = div().min_w_0().flex().flex_col().gap(px(4.0));
             if let Some(title) = title {
