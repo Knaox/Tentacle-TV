@@ -83,18 +83,15 @@ fn pointer_watch(stage: WeakEntity<PlayerStage>) -> impl IntoElement {
                     let _ = on_move.update(cx, |stage, cx| stage.on_mouse_move(event, window, cx));
                 }
             });
-            // Un appui, la molette : une présence. En phase BULLE : l'encart arrête les siens.
+            // Un appui, la molette : un geste, même souris immobile — les commandes ne s'effacent pas sous qui clique
+            // dix fois la même flèche. Et une présence, celle-ci en phase BULLE : l'encart arrête les siens.
             let on_down = stage.clone();
             window.on_mouse_event(move |_: &MouseDownEvent, phase, _, cx| {
-                if phase == DispatchPhase::Bubble {
-                    let _ = on_down.update(cx, |stage, cx| stage.still_activity(cx));
-                }
+                let _ = on_down.update(cx, |stage, cx| stage.on_gesture(phase, cx));
             });
             let on_wheel = stage.clone();
             window.on_mouse_event(move |_: &ScrollEvent, phase, _, cx| {
-                if phase == DispatchPhase::Bubble {
-                    let _ = on_wheel.update(cx, |stage, cx| stage.still_activity(cx));
-                }
+                let _ = on_wheel.update(cx, |stage, cx| stage.on_gesture(phase, cx));
             });
             let on_up = stage.clone();
             window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {

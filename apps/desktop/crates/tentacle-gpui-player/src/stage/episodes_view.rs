@@ -8,6 +8,7 @@ use gpui::{
     prelude::*, px,
 };
 use tentacle_client::PlaybackEpisodesPanel;
+use tentacle_gpui_kit::rail::scroll::ScrollSide;
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{bench, motion, t, theme};
 
@@ -15,13 +16,15 @@ use super::PlayerStage;
 use super::episodes::WAITING;
 use super::episodes_band::{note, title};
 use crate::chrome::View;
+use crate::chrome::edge_arrows::{self, Click, Frame};
 use crate::chrome::episode_card::{Extra, episode_card, ghost, numbered, overflows};
-use crate::chrome::season_strip::{ARROWS, arrows};
 use crate::chrome::shelf::{HEAD_GAP, Shelf};
 use crate::chrome::tokens::{INLINE, panel_bottom};
 
 /// Le rayon monte d'autant en paraissant.
 const RISE: f32 = 26.0;
+/// L'anneau de l'épisode en cours déborde de sa carte : la bande lui laisse sa place, en haut comme en bas.
+const RING_ROOM: f32 = 6.0;
 
 impl PlayerStage {
     /// Le rayon, à `level` de son entrée (0 : parti, 1 : posé).
@@ -96,7 +99,7 @@ impl PlayerStage {
             };
             let (card, _) = episode_card(episode, extra, shelf, window, cx);
             card.absolute()
-                .top(px(6.0))
+                .top(px(RING_ROOM))
                 .left(px(shelf.left(rank) - scrolled + aside))
         });
         Some(div().absolute().inset_0().opacity(opacity * seen).children(cards))
@@ -157,35 +160,29 @@ impl PlayerStage {
             .id("player-episodes-list")
             .size_full()
             .flex()
-            // L'anneau de l'épisode en cours déborde de sa carte : la bande lui laisse sa place.
-            .py(px(6.0))
+            .py(px(RING_ROOM))
             .horizontal_track()
             .track_scroll(&self.episodes.list)
             .child(band);
-        let (level, hover) = motion::hover(
-            "player-cards.hover",
-            (theme::DURATION_HOVER, theme::DURATION_HOVER),
-            theme::ease_css(),
-            window,
-            cx,
-        );
+        // Au milieu des images, pas des cartes.
+        let frame = Frame {
+            band: self.episodes.list.clone(),
+            top: RING_ROOM,
+            height: shelf.picture(),
+        };
+        let hover = edge_arrows::CARDS.hover(frame, window, cx);
         let stage = cx.entity().downgrade();
-        let go = |left: bool| -> crate::chrome::season_strip::Click {
+        let go = |side: ScrollSide| -> Click {
             let stage = stage.clone();
-            let by = if left { -shelf.stride() } else { shelf.stride() };
+            let by = match side {
+                ScrollSide::Left => -shelf.stride(),
+                ScrollSide::Right => shelf.stride(),
+            };
             Box::new(move |_, _, cx| {
                 let _ = stage.update(cx, |stage, cx| stage.glide_shelf(by, shelf, cx));
             })
         };
-        let sides = arrows(
-            ("player-cards-left", "player-cards-right"),
-            ARROWS.0,
-            (scrolled, shelf.reach(count)),
-            level,
-            window,
-            cx,
-            go,
-        );
+        let sides = edge_arrows::CARDS.draw(&hover, (scrolled, shelf.reach(count)), window, cx, go);
         let waits = motion::transition(
             "player-cards-wait",
             self.episodes.waiting,
@@ -207,18 +204,17 @@ impl PlayerStage {
                 .absolute()
                 .left_0()
                 .right_0()
-                .top(px(-6.0))
-                .bottom(px(-6.0))
-                .on_hover(hover)
+                .top(px(-RING_ROOM))
+                .bottom(px(-RING_ROOM))
+                .on_hover(hover.track)
                 .children(leaving)
                 .child(div().absolute().inset_0().opacity(seen).child(track))
-                // Au milieu des images, pas des cartes.
                 .child(
                     div()
                         .absolute()
                         .left_0()
                         .right_0()
-                        .top(px(6.0))
+                        .top(px(RING_ROOM))
                         .h(px(shelf.picture()))
                         .children(sides),
                 ),

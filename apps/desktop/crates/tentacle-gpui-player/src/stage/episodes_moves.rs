@@ -44,7 +44,9 @@ impl PlayerStage {
             let at = glide.value.clamp(0.0, shelf.reach(count));
             episodes.list.set_offset(point(px(-at), px(0.0)));
         }
-        if let Some(rank) = episodes.shown().and_then(|id| episodes.rank_of(id)) {
+        // Une seule saison : son nom, sans bande où le ramener. L'attendre redessinait la scène sans fin.
+        let banded = loaded.seasons.len() > 1;
+        if banded && let Some(rank) = episodes.shown().and_then(|id| episodes.rank_of(id)) {
             let id = loaded.seasons[rank].id.clone();
             if episodes.revealed.as_ref() != Some(&id) {
                 if reveal(&episodes.band, rank) {
