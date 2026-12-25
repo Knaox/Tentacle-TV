@@ -229,6 +229,25 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
 - **Mesurer** : l'horloge ment sur une machine chargée. Compter les demandes, lire `navTimes` (`reveal`, `whole`), et
   rejouer avec 80 puis 300 ms de latence : c'est là qu'une demande en série se voit.
 
+## Repères de fluidité sous Linux (25/12/2026)
+
+- **Le budget** : à 240 Hz, une image a 4,2 ms de fil d'interface. La carte graphique n'est jamais en cause (0,2 ms par image
+  en 3840 × 2160). Une page qui se REFAIT coûte 5 à 12 ms ; une page portée (`carry::pane`), 1 à 2.
+- **Qui réveille ma page ?** `{"op":"frames"}` rend `wakes` : chaque réveil avec la ligne de code qui le demande, chaque vue
+  portée refaite avec sa raison. À lire avant tout profil. `screen` (temps de carte, images manquées, heure d'arrivée) vaut
+  maintenant sous Linux comme sous macOS.
+- **Ce qui défait une page portée** : un `never_carry` posé par UN enfant (préférer `carry::bound` : la page se refait quand il
+  change de côté, pas à chaque image) ; un `request_animation_frame` pour un fondu ou une entrée (préférer `motion::timed`,
+  ou `motion::mover` : le mouvement se joue dans la scène) ; un `Input` de `gpui-base` nu (`ThemedInput`, `Field`).
+- **Les cartes** ne sont portées qu'« au repos » (`cards/away.rs` › `at_rest`) : une condition toujours fausse, et toute grille
+  se redessine en entier. Un essai la garde (`cards/view_tests.rs`).
+- **Hors de vue, jamais tout dans la même image** : une ligne de grille se construit quatre cartes par image
+  (`near::may_build`), ses affiches se demandent trois par image (`images/calls.rs`). Sous les yeux, tout de suite.
+- **La molette** : un cran glisse (`vendor/gpui-pre`, retouche n° 9), en fractions de ligne sur une quarantaine d'images. Ce qui
+  compte des crans lit `wheel::notches(event, window)`, jamais `event.delta`.
+- **Une fenêtre visible mais inactive** garde la cadence de l'écran sous Linux (`main_window.rs`) : cachée, le compositeur ne
+  lui demande plus d'image.
+
 ## Ce qui n'est PAS fait (29/11/2026)
 
 - **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une
