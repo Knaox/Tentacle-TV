@@ -7,11 +7,12 @@
 //              À BLANC contre le flux en service (`--previous`, sinon `updates/desktop/<canal>.json`
 //              du commit figé). Écrit, pour `$GITHUB_OUTPUT` :
 //              feed=<adresse compilée> channel=<beta|stable> key_id=<la clé qui signera>
-//                --cran test|store --version X.Y.Z [--previous F]
+//                --cran test|store --version X.Y.Z [--mandatory] [--previous F]
 //                env : SIGNING_KEY, PUBLIC_KEYS
 //   decide     les archives de la Release + le flux en service → manifeste décidé, flux SIGNÉ
 //                --cran test|store --version X.Y.Z --tag T --sums F --listing F --build-info F
 //                --changelog F --out D --previous F   (le flux relu de `main` ; absent : premier flux)
+//                [--mandatory]   cran store : plancher à cette version, tout appareil plus ancien bloque
 //                env : SIGNING_KEY, PUBLIC_KEYS, GITHUB_REPOSITORY
 //              écrit D/<canal>.json, D/decided.json, D/plan.json
 //   review     ce que l'app relit (`tentacle-update-verify`, une relecture par archive) et ce qui
@@ -24,7 +25,7 @@ import { extractSection, toPlainText, truncateAtBullet } from './lib/changelog.m
 import { deliveryManifest, reviewProblems } from './lib/desktop-feed.mjs';
 import { parsePublicKeys, signingKey } from './lib/desktop-feed-dev.mjs';
 import {
-  builtForChannel, parseDefaults, readBackDevice, releaseAssets, releaseChannel, releaseFeedFile, releaseFeedUrl,
+  builtForChannel, mandatoryDecision, parseDefaults, readBackDevice, releaseAssets, releaseChannel, releaseFeedFile, releaseFeedUrl,
   releasePageUrl, verdictProblems,
 } from './lib/desktop-feed-release.mjs';
 import { openEnvelope, signEnvelope } from './lib/desktop-feed-sign.mjs';
@@ -83,7 +84,7 @@ if (command === 'preflight') {
   const { problems: dry } = deliveryManifest({
     // Un build fictif au-dessus de celui en service (le bêta le compte ; le vrai vient du paquet).
     version, channel, level: 'normal', build: (served?.build ?? 0) + 1,
-    previous: served, targets: ['linux-x86_64-appimage'],
+    previous: served, targets: ['linux-x86_64-appimage'], ...mandatoryDecision('mandatory' in opt, version),
     assets: { 'linux-x86_64-appimage': { url: 'https://example.invalid/a', sha256: '0'.repeat(64), size: 1 } },
     notes: { fr: '', en: '' }, now: Math.floor(Date.now() / 1000),
   });
@@ -112,6 +113,7 @@ if (command === 'preflight') {
   // Le build que le paquet a COMPILÉ (celui que l'app compare) : écrit au flux là où il compte (bêta).
   const { problems, manifest } = deliveryManifest({
     version, channel, level: 'normal', build: info?.build, previous, targets: Object.keys(assets),
+    ...mandatoryDecision('mandatory' in opt, version),
     assets: Object.fromEntries(Object.entries(assets).map(([key, { url, sha256, size }]) => [key, { url, sha256, size }])),
     notes: { fr: plain(section.fr), en: plain(section.en) },
     notesUrl: releasePageUrl(repo, tag), downloadUrl: releasePageUrl(repo, tag),
@@ -125,7 +127,7 @@ if (command === 'preflight') {
   const plan = { channel, file: releaseFeedFile(channel), keys: Object.keys(manifest.assets), ...device };
   writeFileSync(join(out, 'plan.json'), `${JSON.stringify(plan)}\n`);
   const before = previous ? `${previous.version}${previous.build ? `+${previous.build}` : ''}` : 'aucun';
-  console.log(`Flux ${channel} décidé : ${version}, normal (avant : ${before}) — ${plan.keys.join(', ')} ; règle jouée depuis ${device.current} : « ${device.expected} ».`);
+  console.log(`Flux ${channel} décidé : ${version}, ${'mandatory' in opt ? 'OBLIGATOIRE' : 'normal'} (avant : ${before}) — ${plan.keys.join(', ')} ; règle jouée depuis ${device.current} : « ${device.expected} ».`);
 } else if (command === 'review') {
   const decided = readJson(need('decided'));
   const plan = readJson(need('plan'));

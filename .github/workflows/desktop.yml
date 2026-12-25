@@ -39,8 +39,9 @@
 #   • store — macOS soumis à l'examen, mise en vente automatique à l'approbation.
 #             Windows soumis au Microsoft Store (publication immédiate après
 #             certification ; son bloc du manifeste suit, par store-watch.yml). Case
-#             `mandatory` : le plancher `microsoftStore.minVersion` est posé dès la
-#             soumission acceptée — l'app Windows bloque une fois la version servie.
+#             `mandatory` : le plancher (`microsoftStore.minVersion`, `macAppStore.minVersion`)
+#             est posé dès la soumission acceptée — l'app bloque une fois la version servie ;
+#             Linux : le même plancher, dans le flux signé `stable`.
 #             Linux : Release publiée et manifeste patché — PAS tant que le bureau GPUI
 #             n'y lit pas la vidéo (`apps/desktop/packaging/linux/READY`, voir `prepare`) ;
 #             paquets compilés sur le flux signé `stable`, publié en dernier (`release-feed`).
@@ -73,7 +74,7 @@
 #
 # Mises à jour INTÉGRÉES : LINUX lit un flux signé à chaque cran qui publie — `dev` (Release
 # roulante), `beta` (cran test) et `stable` (cran store), `updates/desktop/<canal>.json` sur main
-# (job `release-feed`, niveau normal, plancher reporté : `lib/desktop-feed-release.mjs`). Le paquet
+# (job `release-feed`, plancher posé par `mandatory`, sinon reporté : `lib/desktop-feed-release.mjs`). Le paquet
 # ne compile plus son canal géré : l'app le lit À L'EXÉCUTION (`$APPIMAGE`, puis le fichier
 # `managed-by` que chaque paquet porte). macOS et Windows : inchangés (boutiques,
 # TENTACLE_UPDATE_MANAGED_BY). Les entrées `level` et `mandatory_below` de
@@ -111,7 +112,7 @@ on:
         type: boolean
         default: false
       mandatory:
-        description: "Mise à jour OBLIGATOIRE : cran dev (tout build plus ancien), ou Windows au cran store (toute version plus ancienne)"
+        description: "Mise à jour OBLIGATOIRE : cran dev (tout build plus ancien) ou cran store (toute version plus ancienne)"
         type: boolean
         default: false
 
@@ -162,8 +163,11 @@ jobs:
       # (cran store) — jamais le flux `dev` au cran test, même s'il est préparé pour macOS.
       linux_update_feed: ${{ steps.plan.outputs.channel == 'dev' && steps.devfeed.outputs.feed || steps.releasefeed.outputs.feed }}
       linux_update_channel: ${{ steps.plan.outputs.channel == 'dev' && steps.devfeed.outputs.channel || steps.releasefeed.outputs.channel }}
-      # Windows au cran store, case `mandatory` : le plancher du Microsoft Store (`windows-floor`).
-      store_floor: ${{ steps.mandatory.outputs.floor }}
+      # Cran store, case `mandatory` : le plancher de chaque boutique (`windows-floor`, `mac-floor`), et
+      # celui du flux stable de Linux (`release-feed`).
+      windows_floor: ${{ steps.mandatory.outputs.windows }}
+      mac_floor: ${{ steps.mandatory.outputs.macos }}
+      linux_floor: ${{ steps.mandatory.outputs.linux }}
     steps:
       - name: Le cran dev ne bumpe jamais
         if: inputs.channel == 'dev' && inputs.version != ''
@@ -191,9 +195,9 @@ jobs:
           node-version: 20
 
       # « Obligatoire » ne se dit que là où quelque chose est publié pour l'app : au cran dev (le flux
-      # signé dev.json), ou pour WINDOWS au cran store (le plancher du Microsoft Store, job
-      # `windows-floor`). Ailleurs : refus ICI, avant le bump. Règle : .github/scripts/lib/store-floor.mjs.
-      - name: L'obligatoire, au cran dev ou pour Windows au cran store
+      # signé dev.json) ou au cran store (le plancher des boutiques et du flux stable). Ailleurs : refus
+      # ICI, avant le bump. Règle : .github/scripts/lib/store-floor.mjs.
+      - name: L'obligatoire, au cran dev ou au cran store
         id: mandatory
         if: inputs.mandatory
         env:
@@ -370,11 +374,14 @@ jobs:
         env:
           CRAN: ${{ steps.plan.outputs.channel }}
           VERSION: ${{ steps.plan.outputs.version }}
+          FLOOR: ${{ steps.mandatory.outputs.linux }}
           SIGNING_KEY: ${{ secrets.TENTACLE_UPDATE_SIGNING_KEY }}
           PUBLIC_KEYS: ${{ vars.TENTACLE_UPDATE_PUBLIC_KEYS }}
         run: |
           set -euo pipefail
-          if ! OUT=$(node .github/scripts/desktop-feed-release.mjs preflight --cran "$CRAN" --version "$VERSION"); then
+          ARGS=(--cran "$CRAN" --version "$VERSION")
+          [ "$FLOOR" = true ] && ARGS+=(--mandatory)
+          if ! OUT=$(node .github/scripts/desktop-feed-release.mjs preflight "${ARGS[@]}"); then
             echo "$OUT"
             exit 1
           fi
@@ -830,7 +837,7 @@ jobs:
   # suivantes le gardent. Le fichier est repris de `main`, comme au job « manifest ».
   windows-floor:
     needs: [prepare, windows-store]
-    if: needs.prepare.outputs.store_floor == 'true' && needs.prepare.outputs.channel == 'store'
+    if: needs.prepare.outputs.windows_floor == 'true' && needs.prepare.outputs.channel == 'store'
     name: Windows — plancher de la mise à jour obligatoire
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -854,6 +861,39 @@ jobs:
         with:
           paths: updates/store-versions.json
           message: "chore(update) : plancher Microsoft Store v${{ needs.prepare.outputs.version }} (obligatoire)"
+
+  # ── macOS au cran store, case `mandatory` : le même PLANCHER, pour le Mac App Store ──
+  # `macAppStore.minVersion`, posé dès l'envoi à l'examen réussi ; l'app ne bloque qu'une fois l'App Store
+  # SERVANT la version. `result == 'success'` en toutes lettres : à la reprise (`promote`), `mac-attach` est
+  # SAUTÉ, et la condition implicite sauterait ce job avec lui.
+  mac-floor:
+    needs: [prepare, mac-review]
+    if: >-
+      !cancelled() && needs['mac-review'].result == 'success'
+      && needs.prepare.outputs.mac_floor == 'true' && needs.prepare.outputs.channel == 'store'
+    name: macOS — plancher de la mise à jour obligatoire
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Poser le plancher (macAppStore.minVersion)
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          git fetch --depth=1 origin main
+          git checkout FETCH_HEAD -- updates/store-versions.json
+          node .github/scripts/store-floor.mjs raise --version "$VERSION" --block macAppStore
+      - uses: ./.github/actions/push-main
+        with:
+          paths: updates/store-versions.json
+          message: "chore(update) : plancher Mac App Store v${{ needs.prepare.outputs.version }} (obligatoire)"
 
   # ── Linux : AppImage, .deb, .rpm, .pkg.tar.zst, AppDir → Release desktop-vX.Y.Z ──
   #
@@ -1117,6 +1157,7 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       CRAN: ${{ needs.prepare.outputs.channel }}
       CHANNEL: ${{ needs.prepare.outputs.linux_update_channel }}
+      FLOOR: ${{ needs.prepare.outputs.linux_floor }}
       PUBLIC_KEYS: ${{ vars.TENTACLE_UPDATE_PUBLIC_KEYS }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -1170,7 +1211,9 @@ jobs:
           SIGNING_KEY: ${{ secrets.TENTACLE_UPDATE_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          node .github/scripts/desktop-feed-release.mjs decide --cran "$CRAN" --version "$VERSION" --tag "$TAG" \
+          ARGS=(--cran "$CRAN" --version "$VERSION" --tag "$TAG")
+          [ "$FLOOR" = true ] && ARGS+=(--mandatory)
+          node .github/scripts/desktop-feed-release.mjs decide "${ARGS[@]}" \
             --sums rel/SHA256SUMS --listing rel/listing.json --build-info rel/build-info.json \
             --changelog changelogs/desktop.md --previous "previous/${CHANNEL}.json" --out out
 

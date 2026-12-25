@@ -2,12 +2,13 @@
 // L'obligatoire d'une livraison du bureau (règle : lib/store-floor.mjs), joué par desktop.yml :
 //
 //   node .github/scripts/store-floor.mjs guard --channel store --targets windows
-//       dans `prepare`, AVANT le bump : refuse un « mandatory » qui ne dirait rien ; écrit
-//       `floor=true|false` (pour GITHUB_OUTPUT) et ce qui part en normale.
-//   node .github/scripts/store-floor.mjs raise --version X.Y.Z [--file updates/store-versions.json]
-//       job `windows-floor`, après la soumission acceptée : pose `microsoftStore.minVersion`.
+//       dans `prepare`, AVANT le bump : refuse un « mandatory » qui ne dirait rien ; écrit, pour
+//       GITHUB_OUTPUT, qui reçoit son plancher au cran store (`windows=`, `macos=`, `linux=`).
+//   node .github/scripts/store-floor.mjs raise --version X.Y.Z [--block B] [--file updates/store-versions.json]
+//       jobs `windows-floor` et `mac-floor`, après la soumission acceptée : pose `<bloc>.minVersion`
+//       (`microsoftStore` d'office, ou `macAppStore`).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { mandatoryScope, raiseFloor } from './lib/store-floor.mjs';
+import { WINDOWS_BLOCK, mandatoryScope, raiseFloor } from './lib/store-floor.mjs';
 
 const [command, ...args] = process.argv.slice(2);
 const opt = {};
@@ -21,23 +22,23 @@ if (command === 'guard') {
     console.error(`::error::${scope.refusal}`);
     process.exit(1);
   }
-  if (scope.warning) console.error(`::warning::${scope.warning}`);
-  console.log(`floor=${scope.floor}`);
+  for (const system of ['windows', 'macos', 'linux']) console.log(`${system}=${scope[system]}`);
 } else if (command === 'raise') {
   const file = opt.file || 'updates/store-versions.json';
+  const block = opt.block || WINDOWS_BLOCK;
   try {
-    const { manifest, before, after, changed } = raiseFloor(JSON.parse(readFileSync(file, 'utf8')), opt.version);
+    const { manifest, before, after, changed } = raiseFloor(JSON.parse(readFileSync(file, 'utf8')), opt.version, block);
     writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
     console.log(
       changed
-        ? `microsoftStore.minVersion : ${before ?? '(aucun)'} → ${after}`
-        : `microsoftStore.minVersion reste ${after} (jamais baissé)`,
+        ? `${block}.minVersion : ${before ?? '(aucun)'} → ${after}`
+        : `${block}.minVersion reste ${after} (jamais baissé)`,
     );
   } catch (error) {
-    console.error(`::error::plancher du Microsoft Store impossible : ${error.message}`);
+    console.error(`::error::plancher de ${block} impossible : ${error.message}`);
     process.exit(1);
   }
 } else {
-  console.error('usage : store-floor.mjs guard --channel C --targets T | raise --version X.Y.Z [--file F]');
+  console.error('usage : store-floor.mjs guard --channel C --targets T | raise --version X.Y.Z [--block B] [--file F]');
   process.exit(2);
 }

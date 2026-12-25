@@ -9,14 +9,25 @@
 //
 // QUOI. Les VRAIES archives de la Release `desktop-vX.Y.Z` : chaque format présent dans son
 // `SHA256SUMS` (AppImage, deb, rpm, pacman), avec l'adresse de téléchargement de la Release,
-// l'empreinte de `SHA256SUMS` et la taille que la Release annonce. Niveau `normal` seulement
-// (les entrées `level` et `mandatory_below` de CI-PROPOSITION § 1 ne sont pas posées) : le
-// plancher et la dernière importante en service sont REPORTÉS par `deliveryManifest`.
+// l'empreinte de `SHA256SUMS` et la taille que la Release annonce. Niveau `normal` ; OBLIGATOIRE
+// (cran store, entrée `mandatory`, 25/12), le flux porte en plus un PLANCHER à cette version : tout
+// appareil plus ancien bloque. Le plancher et la dernière importante en service sont REPORTÉS par
+// `deliveryManifest` : une livraison normale suivante garde l'obligatoire de celle-ci.
 import { releaseLabel } from './desktop-feed.mjs';
 import { compareVersions, isVersion } from './versions.mjs';
 
 /** Le cran de desktop.yml → le canal compilé dans l'app (TENTACLE_UPDATE_CHANNEL). */
 export const RELEASE_CHANNEL_OF = Object.freeze({ test: 'beta', store: 'stable' });
+
+/** POURQUOI une version obligatoire bloque (l'écran plein de l'app, signé avec le flux). */
+export const RELEASE_MANDATORY_REASON = Object.freeze({
+  fr: 'Cette version remplace toutes les précédentes : installez-la pour continuer à utiliser Tentacle.',
+  en: 'This version replaces all earlier ones: install it to keep using Tentacle.',
+});
+
+/** Ce qu'une livraison obligatoire ajoute à la décision du flux : son plancher et sa raison. */
+export const mandatoryDecision = (mandatory, version) =>
+  (mandatory ? { mandatoryBelow: version, reason: RELEASE_MANDATORY_REASON } : {});
 
 /** Le canal d'un cran, ou une erreur (le cran dev a son propre flux, `desktop-feed-dev.mjs`). */
 export function releaseChannel(cran) {

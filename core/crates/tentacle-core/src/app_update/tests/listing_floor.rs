@@ -124,6 +124,29 @@ fn a_floor_the_store_does_not_serve_yet_never_blocks() {
 }
 
 #[test]
+fn the_mac_app_store_has_its_own_floor() {
+    // 25/12 : `desktop.yml` pose aussi `macAppStore.minVersion` (job `mac-floor`), dès l'envoi à l'examen.
+    let text = |served: &str| {
+        json!({ "macAppStore": { "version": served, "appId": "6760205634", "minVersion": "1.60.0" } }).to_string()
+    };
+    let mac = Desk::new(json!({ "kind": "store", "store": "mac-app-store" }));
+    mac.ask(
+        "start",
+        json!({ "current": "1.52.0", "feedChannel": "stable", "platformKey": "",
+                "install": { "kind": "store", "store": "mac-app-store" }, "enabled": true }),
+    );
+    feed_listing(&mac, &text("1.52.0"));
+    assert_eq!(
+        prompt_and_code(&mac),
+        (json!("none"), json!("up-to-date")),
+        "l'examen n'est pas fini"
+    );
+    feed_listing(&mac, &text("1.60.0"));
+    assert_eq!(prompt_and_code(&mac), (json!("block"), json!("below-min")));
+    assert_eq!(mac.view()["action"], "openStore");
+}
+
+#[test]
 fn a_floor_speaks_only_to_its_own_store() {
     // Le plancher du bloc `microsoftStore` ne dit rien à une installation de l'App Store.
     let text = json!({
