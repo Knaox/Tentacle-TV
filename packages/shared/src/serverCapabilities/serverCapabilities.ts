@@ -214,6 +214,11 @@ export const SERVER_CAPABILITIES = {
   /** NOTER une liste donnée pour ce compte (`POST /api/reco/titles`) : Ma liste se trie par recommandation, sur
    *  l'échelle de « Pour vous ». Sans elle, ce tri n'est pas proposé. */
   "reco.titles": "1.60.0",
+  /** Les titres À LA DEMANDE d'un compte — dans Ma liste ou aimés, pas encore sur le serveur — rendus avec de quoi
+   *  les dessiner (`GET /api/watchlist/pending/titles`, `GET /api/likes/pending/titles`) : nom, année, affiche, genres,
+   *  jour d'ajout. Sans elle, le serveur ne rend que leurs clés (`/pending`) : le bureau complète avec ce que l'appareil
+   *  a retenu et ce qu'il trouve ; ailleurs, rien ne change. */
+  "watchlist.pendingTitles": "1.61.0",
   /** « Qui regarde ? » sur le MOBILE (téléphone, tablette) : la plateforme `mobile` des routes
    *  `/api/family/picker/*` (`FAMILY_PICKER_PLATFORMS`) — profils de la famille, session de
    *  profil de l'appareil, PIN vérifié par le serveur, comme le bureau. Sans elle, le mobile
