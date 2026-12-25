@@ -9,7 +9,10 @@ use gpui_util::ResultExt;
 use windows::Win32::{
     Foundation::HWND,
     Graphics::Dwm::{DWM_TIMING_INFO, DwmFlush, DwmGetCompositionTimingInfo},
-    System::Performance::QueryPerformanceFrequency,
+    System::{
+        Performance::QueryPerformanceFrequency,
+        Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST},
+    },
 };
 
 static QPC_TICKS_PER_SECOND: LazyLock<u64> = LazyLock::new(|| {
@@ -30,6 +33,10 @@ pub(crate) struct VSyncProvider {
 
 impl VSyncProvider {
     pub(crate) fn new() -> Self {
+        // TENTACLE (retouche n° 5) : ce fil dort entre deux images et n'a que quelques microsecondes de travail, mais
+        // c'est lui qui donne le départ de chacune. À la priorité ordinaire, il attendait son tour derrière les fils du
+        // décodage d'une vidéo ou d'une pochette, et l'image partait en retard.
+        unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) }.log_err();
         let interval = get_dwm_interval()
             .context("Failed to get DWM interval")
             .log_err()

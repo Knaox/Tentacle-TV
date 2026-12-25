@@ -61,8 +61,10 @@ pub struct WindowsWindowState {
     pub last_reported_modifiers: Cell<Option<Modifiers>>,
     pub last_reported_capslock: Cell<Option<Capslock>>,
     pub hovered: Cell<bool>,
+    /// TENTACLE (retouche n° 10) : voilée jusqu'à sa première image.
+    pub(crate) veil: crate::first_image::Veil,
     pub last_visibility: Cell<Option<WindowVisibility>>,
-    pub direct_manipulation: DirectManipulationHandler,
+    pub direct_manipulation: Option<DirectManipulationHandler>,
 
     pub renderer: RefCell<DirectXRenderer>,
     /// Set when the next `draw_window` call must be treated as a forced
@@ -156,8 +158,11 @@ impl WindowsWindowState {
         let fullscreen = None;
         let initial_placement = None;
 
+        // TENTACLE (retouche n° 9) : sans le pavé tactile de précision, l'app s'ouvre quand même ; d'origine, la fenêtre
+        // était refusée. Le pavé tactile y rend alors des crans de molette, comme un pavé ordinaire.
         let direct_manipulation = DirectManipulationHandler::new(hwnd, scale_factor)
-            .context("initializing Direct Manipulation")?;
+            .context("initializing Direct Manipulation")
+            .log_err();
 
         Ok(Self {
             origin: Cell::new(origin),
@@ -177,6 +182,7 @@ impl WindowsWindowState {
             last_reported_modifiers: Cell::new(last_reported_modifiers),
             last_reported_capslock: Cell::new(last_reported_capslock),
             hovered: Cell::new(hovered),
+            veil: Default::default(),
             last_visibility: Cell::new(None),
             renderer: RefCell::new(renderer),
             force_render_pending: Cell::new(false),
@@ -581,6 +587,10 @@ impl WindowsWindow {
             let mut placement = placement;
             if !params.focus {
                 placement.showCmd = SW_SHOWNOACTIVATE.0 as u32;
+            }
+            // TENTACLE (retouche n° 10).
+            if !disable_direct_composition {
+                this.state.veil.drop_over(hwnd);
             }
             unsafe { SetWindowPlacement(hwnd, &placement)? };
         } else {
@@ -1041,6 +1051,7 @@ impl PlatformWindow for WindowsWindow {
             .borrow_mut()
             .draw(scene, self.state.background_appearance.get())
             .log_err();
+        self.state.veil.lift(self.0.hwnd);
     }
 
     #[cfg(feature = "test-support")]

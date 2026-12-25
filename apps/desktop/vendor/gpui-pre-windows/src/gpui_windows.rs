@@ -11,12 +11,17 @@ mod directx_renderer;
 mod dispatcher;
 mod display;
 mod events;
+mod fine_timers;
+mod first_image;
 mod keyboard;
+mod paint_debt;
+mod path_on_demand;
 mod platform;
 mod system_notifications;
 mod system_settings;
 mod util;
 mod vsync;
+mod wheel_turn;
 mod window;
 mod wrapper;
 

@@ -109,7 +109,7 @@ impl WindowsWindowInner {
             WM_CLOSE => self.handle_close_msg(),
             WM_DESTROY => self.handle_destroy_msg(handle),
             WM_MOUSEMOVE => self.handle_mouse_move_msg(handle, lparam, wparam),
-            WM_MOUSELEAVE | WM_NCMOUSELEAVE => self.handle_mouse_leave_msg(),
+            WM_MOUSELEAVE | WM_NCMOUSELEAVE => self.handle_mouse_leave_msg(handle),
             WM_NCMOUSEMOVE => self.handle_nc_mouse_move_msg(handle, lparam),
             // Treat double click as a second single click, since we track the double clicks ourselves.
             // If you don't interact with any elements, this will fall through to the windows default
@@ -306,6 +306,9 @@ impl WindowsWindowInner {
                 WindowsDispatcher::execute_runnable(runnable);
             }
             self.handle_paint_msg(handle)
+        } else if wparam.0 == crate::first_image::TIMER_ID {
+            self.state.veil.lift(handle);
+            Some(0)
         } else {
             None
         }
@@ -392,7 +395,8 @@ impl WindowsWindowInner {
         if handled { Some(0) } else { Some(1) }
     }
 
-    fn handle_mouse_leave_msg(&self) -> Option<isize> {
+    fn handle_mouse_leave_msg(&self, handle: HWND) -> Option<isize> {
+        self.tell_mouse_exited(handle);
         self.state.hovered.set(false);
         // The next window's `WM_SETCURSOR` picks its own cursor, so we just clear
         // the flag for tight `is_cursor_visible()` semantics.
@@ -406,6 +410,38 @@ impl WindowsWindowInner {
         }
 
         Some(0)
+    }
+
+    /// TENTACLE (retouche n° 8) : le pointeur a quitté la fenêtre. macOS, Wayland et X11 le disent à GPUI
+    /// (`MouseExited`) ; Windows ne le disait pas — sorti d'un geste vif, sans passer par le cadre, il laissait
+    /// survolé ce qu'il venait de quitter : une carte restait ouverte et sa bande-annonce partait.
+    fn tell_mouse_exited(&self, handle: HWND) {
+        let (mut at, mut client) = (POINT::default(), RECT::default());
+        let under = unsafe {
+            GetCursorPos(&mut at).log_err();
+            let under = WindowFromPoint(at);
+            ScreenToClient(handle, &mut at).ok().log_err();
+            GetClientRect(handle, &mut client).log_err();
+            under
+        };
+        // Le message peut arriver après le premier mouvement de l'autre côté : venu de la barre de titre, le pointeur
+        // est alors déjà sur la page, et rien ne l'a quittée.
+        if under == handle && unsafe { PtInRect(&client, at) }.as_bool() {
+            return;
+        }
+        let position = logical_point(at.x as f32, at.y as f32, self.state.scale_factor.get());
+        // Revenu au même pixel (une fenêtre s'est ouverte puis fermée par-dessus), c'est une entrée : un mouvement
+        // à la dernière place connue est sinon écarté (`handle_mouse_move_msg`).
+        self.state.mouse_position.set(point(px(f32::MIN), px(f32::MIN)));
+        let Some(mut func) = self.state.callbacks.input.take() else {
+            return;
+        };
+        func(PlatformInput::MouseExited(MouseExitEvent {
+            position,
+            pressed_button: None,
+            modifiers: current_modifiers(),
+        }));
+        self.state.callbacks.input.set(Some(func));
     }
 
     fn handle_syskeyup_msg(&self, wparam: WPARAM, lparam: LPARAM) -> Option<isize> {
@@ -574,8 +610,13 @@ impl WindowsWindowInner {
                 .get(),
         };
 
-        let wheel_distance =
-            (wparam.signed_hiword() as f32 / WHEEL_DELTA as f32) * wheel_scroll_amount as f32;
+        // TENTACLE (retouche n° 2) : « un écran à la fois » vaut un écran, pas quatre milliards de lignes.
+        let visible = self.state.logical_size.get();
+        let wheel_distance = crate::wheel_turn::lines(
+            wparam.signed_hiword(),
+            wheel_scroll_amount,
+            f32::from(if modifiers.shift { visible.width } else { visible.height }),
+        );
         let mut cursor_point = POINT {
             x: lparam.signed_loword().into(),
             y: lparam.signed_hiword().into(),
@@ -619,8 +660,9 @@ impl WindowsWindowInner {
             .wheel_scroll_chars
             .get();
 
-        let wheel_distance =
-            (-wparam.signed_hiword() as f32 / WHEEL_DELTA as f32) * wheel_scroll_chars as f32;
+        // TENTACLE (retouche n° 2).
+        let visible = f32::from(self.state.logical_size.get().width);
+        let wheel_distance = -crate::wheel_turn::lines(wparam.signed_hiword(), wheel_scroll_chars, visible);
         let mut cursor_point = POINT {
             x: lparam.signed_loword().into(),
             y: lparam.signed_hiword().into(),
@@ -883,9 +925,9 @@ impl WindowsWindowInner {
         self.state.scale_factor.set(new_scale_factor);
         self.state.border_offset.update(handle).log_err();
 
-        self.state
-            .direct_manipulation
-            .set_scale_factor(new_scale_factor);
+        if let Some(direct_manipulation) = &self.state.direct_manipulation {
+            direct_manipulation.set_scale_factor(new_scale_factor);
+        }
 
         if is_maximized {
             // Get the monitor and its work area at the new DPI
@@ -1223,13 +1265,13 @@ impl WindowsWindowInner {
 
             self.system_settings().update(wparam.0);
         } else {
-            self.handle_system_theme_changed(handle, lparam)?;
+            self.handle_system_theme_changed(lparam)?;
         };
 
         Some(0)
     }
 
-    fn handle_system_theme_changed(&self, handle: HWND, lparam: LPARAM) -> Option<isize> {
+    fn handle_system_theme_changed(&self, lparam: LPARAM) -> Option<isize> {
         // lParam is a pointer to a string that indicates the area containing the system parameter
         // that was changed.
         let parameter = PCWSTR::from_raw(lparam.0 as _);
@@ -1244,11 +1286,12 @@ impl WindowsWindowInner {
 
                 if new_appearance != self.state.appearance.get() {
                     self.state.appearance.set(new_appearance);
+                    // TENTACLE (retouche n° 7) : la barre de titre n'est plus remise aux couleurs du système
+                    // (`configure_dwm_dark_mode`) : elle est à l'app (`tentacle-gpui-shell/src/title_bar.rs`).
                     let mut callback = self.state.callbacks.appearance_changed.take()?;
 
                     callback();
                     self.state.callbacks.appearance_changed.set(Some(callback));
-                    configure_dwm_dark_mode(handle, new_appearance);
                 }
             }
         }
@@ -1345,7 +1388,9 @@ impl WindowsWindowInner {
     }
 
     fn handle_dm_pointer_hit_test(&self, wparam: WPARAM) -> Option<isize> {
-        self.state.direct_manipulation.on_pointer_hit_test(wparam);
+        if let Some(direct_manipulation) = &self.state.direct_manipulation {
+            direct_manipulation.on_pointer_hit_test(wparam);
+        }
         None
     }
 
@@ -1367,9 +1412,14 @@ impl WindowsWindowInner {
         };
         let mut request_frame = self.state.callbacks.request_frame.take()?;
 
-        self.state.direct_manipulation.update();
-
-        let events = self.state.direct_manipulation.drain_events();
+        let events = self
+            .state
+            .direct_manipulation
+            .as_ref()
+            .map_or_else(Vec::new, |direct_manipulation| {
+                direct_manipulation.update();
+                direct_manipulation.drain_events()
+            });
         if !events.is_empty() {
             if let Some(mut func) = self.state.callbacks.input.take() {
                 for event in events {

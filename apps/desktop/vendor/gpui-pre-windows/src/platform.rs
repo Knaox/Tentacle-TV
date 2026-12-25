@@ -29,7 +29,10 @@ use windows::{
             Power::*,
             SystemInformation::*,
             SystemServices::{GUID_POWER_SAVING_STATUS, POWER_REQUEST_CONTEXT_VERSION},
-            Threading::{POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0},
+            Threading::{
+                GetCurrentThread, POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0,
+                SetThreadPriority, THREAD_PRIORITY_ABOVE_NORMAL,
+            },
         },
         UI::{Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*},
     },
@@ -57,6 +60,8 @@ pub struct WindowsPlatform {
     initial_windowing: RefCell<Option<WindowingRequest>>,
     /// Set to stop the current `VSyncProvider` thread, which runs while windowed.
     vsync_stop: RefCell<Option<Arc<AtomicBool>>>,
+    /// TENTACLE (retouche n° 6) : l'horloge à la milliseconde, tant que l'app a des fenêtres.
+    fine_timers: RefCell<Option<crate::fine_timers::FineTimers>>,
     // The below members will never change throughout the entire lifecycle of the app.
     /// Created with `headless()`: never windowed, and without a real text system.
     headless: bool,
@@ -85,6 +90,8 @@ struct WindowsPlatformInner {
     validation_number: usize,
     main_receiver: PriorityQueueReceiver<RunnableVariant>,
     dispatcher: Arc<WindowsDispatcher>,
+    /// TENTACLE (retouche n° 3) : l'image qui attend que les tâches lui laissent le fil.
+    paint_debt: Cell<crate::paint_debt::PaintDebt>,
 }
 
 pub(crate) struct WindowsPlatformState {
@@ -283,6 +290,7 @@ impl WindowsPlatform {
             raw_window_handles,
             initial_windowing: RefCell::new(None),
             vsync_stop: RefCell::new(None),
+            fine_timers: RefCell::new(None),
             headless,
             icon,
             background_executor,
@@ -426,6 +434,7 @@ impl WindowsPlatform {
             text_system.handle_gpu_lost(&devices)?;
         }
         *self.inner.state.directx_devices.borrow_mut() = Some(devices);
+        self.fine_timers.replace(Some(crate::fine_timers::FineTimers::hold()));
         self.begin_vsync_thread();
         Ok(())
     }
@@ -441,6 +450,7 @@ impl WindowsPlatform {
             text_system.release_gpu();
         }
         self.inner.state.directx_devices.borrow_mut().take();
+        self.fine_timers.take();
     }
 
     fn begin_vsync_thread(&self) {
@@ -596,6 +606,10 @@ impl Platform for WindowsPlatform {
 
     fn run(&self, on_finish_launching: Box<dyn 'static + FnOnce()>) {
         if !self.headless {
+            // TENTACLE (retouche n° 5) : le fil de l'interface devant ceux du décodage, comme dans un navigateur.
+            unsafe {
+                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL).log_err();
+            }
             self.connect_initially();
         }
         on_finish_launching();
@@ -603,10 +617,10 @@ impl Platform for WindowsPlatform {
         let mut msg = MSG::default();
         unsafe {
             while GetMessageW(&mut msg, None, 0, 0).as_bool() {
-                if !self.inner.translate_accelerator(&msg) {
-                    _ = TranslateMessage(&msg);
-                    DispatchMessageW(&msg);
-                }
+                // TENTACLE (retouche n° 3) : le corps d'origine, dans `dispatch` ; et l'image qui attend derrière
+                // les mouvements d'une souris rapide passe aussi.
+                self.inner.dispatch(&msg);
+                self.inner.paint_if_due();
             }
         }
 
@@ -1186,6 +1200,7 @@ impl WindowsPlatformInner {
                 .context("missing dispatcher")?
                 .clone(),
             validation_number: context.validation_number,
+            paint_debt: Cell::default(),
             main_receiver: context
                 .main_receiver
                 .take()
@@ -1326,6 +1341,73 @@ impl WindowsPlatformInner {
         lock.is_empty()
     }
 
+    /// TENTACLE (retouche n° 3) : ce genre de message attend-il dans la file ?
+    fn queued(kind: QUEUE_STATUS_FLAGS) -> bool {
+        (unsafe { GetQueueStatus(kind) } >> 16) & kind.0 != 0
+    }
+
+    /// TENTACLE (retouche n° 3) : au plus un message de ce genre sort de la file et suit son chemin ordinaire.
+    fn process_one(&self, kind: PEEK_MESSAGE_REMOVE_TYPE) -> bool {
+        let mut msg = MSG::default();
+        if !unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE | kind) }.as_bool() {
+            return false;
+        }
+        self.dispatch(&msg);
+        true
+    }
+
+    /// TENTACLE (retouche n° 3) : un message suit son chemin ordinaire ; une image dit ce qu'elle a coûté.
+    fn dispatch(&self, msg: &MSG) {
+        let painting = (msg.message == WM_PAINT).then(std::time::Instant::now);
+        if !self.translate_accelerator(msg) {
+            _ = unsafe { TranslateMessage(msg) };
+            unsafe { DispatchMessageW(msg) };
+        }
+        if let Some(started) = painting {
+            let mut debt = self.paint_debt.get();
+            debt.paid(started.elapsed());
+            self.paint_debt.set(debt);
+        }
+    }
+
+    /// TENTACLE (retouche n° 3) : entre deux messages, entre deux tâches, l'image qui attend depuis trop longtemps passe —
+    /// une par fenêtre au plus : une page dont chaque image dépasse l'intervalle de l'écran en demanderait une autre sans fin.
+    fn paint_if_due(&self) -> bool {
+        let mut debt = self.paint_debt.get();
+        let due = debt.is_due(Self::queued(QS_PAINT), std::time::Instant::now());
+        self.paint_debt.set(debt);
+        if !due {
+            return false;
+        }
+        let windows = self.raw_window_handles.upgrade().map_or(1, |all| all.read().len());
+        let _ = (0..windows.max(1)).all(|_| self.process_one(PM_QS_PAINT));
+        true
+    }
+
+    /// The tasks have used up their budget: let the system's messages through before going on.
+    ///
+    /// TENTACLE (retouche n° 3) : le corps d'origine de la branche `MAIN_TASK_TIMEOUT`, à un détail près — la suite
+    /// des tâches est demandée AVANT de rendre la main. Un geste peut ouvrir une boucle du système (le menu de la
+    /// barre de titre) : demandée après, elle attendait la fin de cette boucle, et l'app avec elle.
+    fn yield_to_system(&self) {
+        unsafe {
+            if let Err(_) = PostMessageW(
+                Some(self.dispatcher.platform_window_handle.as_raw()),
+                WM_GPUI_TASK_DISPATCHED_ON_MAIN_THREAD,
+                WPARAM(self.validation_number),
+                LPARAM(0),
+            ) {
+                self.dispatcher.wake_posted.store(false, Ordering::Release);
+            };
+        }
+        // We need to process a paint message here as otherwise we will re-enter `run_foreground_task` before painting if we have work remaining.
+        // The reason for this is that windows prefers custom application message processing over system messages.
+        self.process_one(PM_QS_PAINT);
+        while self.process_one(PM_QS_INPUT) {
+            self.paint_if_due();
+        }
+    }
+
     #[inline]
     fn run_foreground_task(&self) -> Option<isize> {
         const MAIN_TASK_TIMEOUT: u128 = 10;
@@ -1335,43 +1417,20 @@ impl WindowsPlatformInner {
             'timeout_loop: loop {
                 if start.elapsed().as_millis() >= MAIN_TASK_TIMEOUT {
                     log::debug!("foreground task timeout reached");
-                    // we spent our budget on gpui tasks, we likely have a lot of work queued so drain system events first to stay responsive
-                    // then quit out of foreground work to allow us to process other gpui events first before returning back to foreground task work
-                    // if we don't we might not for example process window quit events
-                    let mut msg = MSG::default();
-                    let process_message = |msg: &_| {
-                        if !self.translate_accelerator(msg) {
-                            _ = unsafe { TranslateMessage(msg) };
-                            unsafe { DispatchMessageW(msg) };
-                        }
-                    };
-                    let peek_msg = |msg: &mut _, msg_kind| unsafe {
-                        PeekMessageW(msg, None, 0, 0, PM_REMOVE | msg_kind).as_bool()
-                    };
-                    // We need to process a paint message here as otherwise we will re-enter `run_foreground_task` before painting if we have work remaining.
-                    // The reason for this is that windows prefers custom application message processing over system messages.
-                    if peek_msg(&mut msg, PM_QS_PAINT) {
-                        process_message(&msg);
-                    }
-                    while peek_msg(&mut msg, PM_QS_INPUT) {
-                        process_message(&msg);
-                    }
-                    // Allow the main loop to process other gpui events before going back into `run_foreground_task`
-                    unsafe {
-                        if let Err(_) = PostMessageW(
-                            Some(self.dispatcher.platform_window_handle.as_raw()),
-                            WM_GPUI_TASK_DISPATCHED_ON_MAIN_THREAD,
-                            WPARAM(self.validation_number),
-                            LPARAM(0),
-                        ) {
-                            self.dispatcher.wake_posted.store(false, Ordering::Release);
-                        };
-                    }
+                    // TENTACLE (retouche n° 3) : le corps de cette branche est devenu `yield_to_system`.
+                    self.yield_to_system();
                     break 'tasks;
                 }
                 let mut main_receiver = self.main_receiver.clone();
                 match main_receiver.try_pop() {
-                    Ok(Some(runnable)) => WindowsDispatcher::execute_runnable(runnable),
+                    Ok(Some(runnable)) => {
+                        WindowsDispatcher::execute_runnable(runnable);
+                        // TENTACLE (retouche n° 3) : une image attendait ; un geste aussi, on lui rend la main.
+                        if self.paint_if_due() && Self::queued(QS_INPUT) {
+                            self.yield_to_system();
+                            break 'tasks;
+                        }
+                    }
                     _ => break 'timeout_loop,
                 }
             }

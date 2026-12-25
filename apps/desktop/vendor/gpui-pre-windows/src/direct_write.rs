@@ -485,15 +485,25 @@ impl DirectWriteState {
         let fontset = unsafe { collection.GetFontSet().log_err()? };
         let font_family_h = HSTRING::from(family.as_str());
         let font = unsafe {
-            fontset
-                .GetMatchingFonts(
-                    &font_family_h,
-                    font_weight_to_dwrite(weight),
-                    DWRITE_FONT_STRETCH_NORMAL,
-                    font_style_to_dwrite(style),
-                )
-                .log_err()?
+            fontset.GetMatchingFonts(
+                &font_family_h,
+                font_weight_to_dwrite(weight),
+                DWRITE_FONT_STRETCH_NORMAL,
+                font_style_to_dwrite(style),
+            )
         };
+        // TENTACLE (retouche n° 11) : Wine n'a pas cette recherche ; l'app s'y essaie quand même (jamais dans un paquet).
+        #[cfg(debug_assertions)]
+        if font.is_err() {
+            return Some(FontInfo {
+                font_face: unsafe { face_by_family(collection, &font_family_h, weight, style)? },
+                font_family_h,
+                features: unsafe { Self::generate_font_features(factory, features).log_err()? },
+                fallbacks: None,
+                font_collection: collection.clone(),
+            });
+        }
+        let font = font.log_err()?;
         let total_number = unsafe { font.GetFontCount() };
         for index in 0..total_number {
             let res = maybe!({
@@ -1812,6 +1822,32 @@ fn font_style_from_dwrite(value: DWRITE_FONT_STYLE) -> FontStyle {
         1 => FontStyle::Italic,
         2 => FontStyle::Oblique,
         _ => unreachable!(),
+    }
+}
+
+/// TENTACLE (retouche n° 11) : la même police, cherchée par sa famille (Wine).
+#[cfg(debug_assertions)]
+unsafe fn face_by_family(
+    collection: &IDWriteFontCollection1,
+    family: &HSTRING,
+    weight: FontWeight,
+    style: FontStyle,
+) -> Option<IDWriteFontFace3> {
+    let (mut index, mut exists) = (0, BOOL::default());
+    unsafe {
+        collection.FindFamilyName(family, &mut index, &mut exists).ok()?;
+        if !exists.as_bool() {
+            return None;
+        }
+        let family: IDWriteFontFamily = collection.cast::<IDWriteFontCollection>().ok()?.GetFontFamily(index).ok()?;
+        let font = family
+            .GetFirstMatchingFont(
+                font_weight_to_dwrite(weight),
+                DWRITE_FONT_STRETCH_NORMAL,
+                font_style_to_dwrite(style),
+            )
+            .ok()?;
+        font.CreateFontFace().ok()?.cast().ok()
     }
 }
 
