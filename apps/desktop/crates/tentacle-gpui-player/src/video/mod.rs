@@ -48,6 +48,8 @@ mod tests;
 mod translate;
 #[cfg(target_os = "macos")]
 mod vulkan_driver;
+/// Ce que la première lecture ne paie qu'une fois, d'avance.
+pub(crate) mod warm;
 
 pub use host::SurfaceHost;
 pub use load::{RESERVE_OPTION, open_options, reserve_options};
