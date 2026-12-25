@@ -5,6 +5,7 @@ mod extensions;
 mod far;
 mod few;
 mod mirror;
+mod notices;
 mod row;
 pub(crate) mod scene;
 
@@ -12,17 +13,17 @@ pub(crate) use row::cache_key as row_key;
 
 use gpui::{AnyElement, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{
-    Client, HomePageModel, HomePageState, HomeRowModel, HomeRowSource, HomeRowsModel, LibraryAnswer, LibraryIntent,
-    RemoteHomeAnswer, RemoteHomeIntent,
+    Client, HomePageModel, HomeRowModel, HomeRowSource, HomeRowsModel, LibraryAnswer, LibraryIntent, RemoteHomeAnswer,
+    RemoteHomeIntent,
 };
 use tentacle_gpui_kit::cards::CardShape;
 use tentacle_gpui_kit::carry::{carry_whole, pane::Pane};
-use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::rail::{self, row_skeleton};
 use tentacle_gpui_kit::theme::{Scope, scoped};
-use tentacle_gpui_kit::{components, first_screen, i18n, page, session};
+use tentacle_gpui_kit::{first_screen, page, session};
 
 use crate::ask;
 use row::HomeRow;
@@ -178,23 +179,6 @@ impl HomePage {
     }
 }
 
-/// Un état de page entière, au milieu : un titre, une phrase.
-fn notice(title: String, hint: String, window: &Window) -> gpui::Div {
-    middle(window).child(components::empty_state(title, hint))
-}
-
-/// Le milieu d'une page qui n'a rien d'autre à montrer.
-fn middle(window: &Window) -> gpui::Div {
-    div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .justify_center()
-        .min_h(page::height(window) - TOP * 2.0)
-        .pl(rail::GUTTER_LEFT)
-        .pr(rail::GUTTER_RIGHT)
-}
-
 impl HomePage {
     /// La scène (ou son attente), puis les rangées, après la colonne.
     fn body(&self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
@@ -266,45 +250,14 @@ impl HomePage {
         if window.told_anew() || !std::mem::replace(&mut self.synced, true) {
             self.sync_rows(cx);
         }
-        let placed = |state: gpui::AnyElement| {
-            // La page dit ce qu'il en est : l'ouverture peut y entrer.
-            first_screen::report_ready("/");
-            div()
-                .pl(page::bleed())
-                .pr(page::bleed_right())
-                .pt(TOP)
-                .child(state)
-                .into_any_element()
-        };
-        match self.page.state() {
-            Loadable::Failed(refused) => {
-                let problem = components::error_state(i18n::tr("common:contentErrorTitle"), refused);
-                placed(middle(window).child(problem).into_any_element())
+        match notices::of(self.page.state(), window) {
+            Some(notice) => {
+                // La page dit ce qu'il en est : l'ouverture peut y entrer.
+                first_screen::report_ready("/");
+                notice
             }
-            Loadable::Ready(HomePageModel {
-                state: HomePageState::Unavailable,
-                ..
-            }) => placed(
-                notice(
-                    i18n::tr("common:contentErrorTitle"),
-                    i18n::tr("common:contentErrorMessage"),
-                    window,
-                )
-                .into_any_element(),
-            ),
-            Loadable::Ready(HomePageModel {
-                state: HomePageState::EmptyLibraries,
-                ..
-            }) => placed(
-                notice(
-                    i18n::tr("common:emptyHomeTitle"),
-                    i18n::tr("common:emptyHomeHint"),
-                    window,
-                )
-                .into_any_element(),
-            ),
             // En attente, ce qui est déjà décrit (`homeRows`) se montre sous la scène en creux.
-            _ => self.body(window, cx).into_any_element(),
+            None => self.body(window, cx).into_any_element(),
         }
     }
 }

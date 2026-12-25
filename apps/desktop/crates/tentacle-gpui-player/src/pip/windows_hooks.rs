@@ -217,9 +217,7 @@ fn is_edge(hit: u32) -> bool {
     )
 }
 
-/// La garde du geste : le cadre proposé par le système, corrigé sur place par la règle commune
-/// (`resize::pulled_box`) — le bord tiré mène, le ratio et les bornes tiennent, le bord d'en face
-/// ne bouge pas.
+/// La garde du geste : le cadre proposé par le système, corrigé sur place par la règle commune (`resize::pulled_box`).
 fn guard(edge: u32, r: &mut RECT, aspect: f64, limits: WidthLimits) {
     let proposed = Box2 {
         x: f64::from(r.left),
@@ -250,8 +248,7 @@ unsafe extern "system" fn subclass(
                 return LRESULT(hit as isize);
             }
         }
-        // Un bord pressé : la boucle de redimensionnement du SYSTÈME, sans passer par GPUI (voir
-        // l'en-tête). Un double clic sur un bord ne fait rien (ni « revenir au lecteur »).
+        // Un bord pressé : la boucle de redimensionnement du SYSTÈME, sans GPUI (l'en-tête). Double clic : rien.
         WM_NCLBUTTONDOWN if is_edge(wparam.0 as u32) => {
             // SAFETY : le traitement par défaut du système pour ce message, sur une fenêtre vivante.
             return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
