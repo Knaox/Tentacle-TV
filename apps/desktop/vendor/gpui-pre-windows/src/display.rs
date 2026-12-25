@@ -101,6 +101,12 @@ impl WindowsDisplay {
     }
 
     /// Check if the center point of given bounds is inside this monitor
+    /// TENTACLE (retouche n° 12) : l'écran sans la barre des tâches, en pixels.
+    pub(crate) fn work_area(&self) -> crate::first_place::Edges {
+        let area = self.visible_bounds.to_device_pixels(self.scale_factor);
+        [area.left().0, area.top().0, area.right().0, area.bottom().0]
+    }
+
     pub fn check_given_bounds(&self, bounds: Bounds<Pixels>) -> bool {
         let center = bounds.center();
         let center = POINT {

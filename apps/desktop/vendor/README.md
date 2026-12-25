@@ -64,13 +64,14 @@ Copie : `~/.cargo/registry/src/*/gpui-pre-windows-0.3.11/` (sans `.cargo-ok`), l
 | 9 | **L'app s'ouvre sans Direct Manipulation** — le service du pavé tactile de précision, refusé, faisait échouer l'ouverture de la fenêtre entière (« fenêtre impossible ») ; elle s'ouvre, le pavé y rend des crans ordinaires. C'est aussi ce qui permet d'essayer l'app sous Wine. | `src/window.rs`, `src/events.rs` : le champ `direct_manipulation` |
 | 10 | **La fenêtre naît avec sa première image** — GPUI la montre avant de l'avoir dessinée : au lancement, une barre de titre au-dessus d'un trou par où l'on voyait le bureau. DWM la garde voilée (`DWMWA_CLOAK`) jusqu'à sa première présentation, une seconde et demie au plus. | `src/first_image.rs` (neuf) ; `window.rs` : le champ `veil`, `WindowsWindow::new`, `draw` ; `events.rs` : `handle_timer_msg` |
 | 11 | **Les polices sous Wine** — `IDWriteFontSet::GetMatchingFonts` n'y existe pas : la police se cherche par sa famille. Compilé avec les assertions seulement (`packaging/cross/windows.sh exe`), jamais dans un paquet. | `src/direct_write.rs` : `face_by_family` |
+| 12 | **La fenêtre tient dans son écran** — la taille demandée est celle de la page, bornée à la zone de travail ; le cadre et la barre de titre s'ajoutaient autour. Sur un portable de 1920 × 1080 à 150 %, elle s'ouvrait avec les deux tiers de sa barre de titre au-dessus de l'écran. La taille minimale ne dépasse plus non plus un petit écran. | `src/first_place.rs` (neuf, pur, testé) ; `display.rs` : `work_area` ; `window.rs` : `retrieve_window_placement` ; `events.rs` : `handle_get_min_max_info_msg` |
 
 La source des images reste `DwmFlush` : Zed est revenu de `DCompositionWaitForCompositorClock` (ses bogues, `zed#39913`).
 
-Les règles pures (`paint_debt.rs`, `path_on_demand.rs`, `wheel_turn.rs`) se jouent par `rustc --edition 2024 --test <fichier>`, sur
+Les règles pures (`first_place.rs`, `paint_debt.rs`, `path_on_demand.rs`, `wheel_turn.rs`) se jouent par `rustc --edition 2024 --test <fichier>`, sur
 n'importe quel système. Le reste se vérifie par la compilation croisée (`packaging/cross/windows.sh`).
 
-**Rejouer les retouches sur une copie neuve** : chercher `TENTACLE` ; les quatre fichiers neufs se recopient, le reste tient en
+**Rejouer les retouches sur une copie neuve** : chercher `TENTACLE` ; les fichiers neufs se recopient, le reste tient en
 quelques lignes marquées.
 
 ## `gpui-pre-apple` 0.3.11 (rendu Metal de GPUI, `zed@f816e1f`)

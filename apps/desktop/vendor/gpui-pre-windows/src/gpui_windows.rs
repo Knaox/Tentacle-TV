@@ -13,6 +13,7 @@ mod display;
 mod events;
 mod fine_timers;
 mod first_image;
+mod first_place;
 mod keyboard;
 mod paint_debt;
 mod path_on_demand;

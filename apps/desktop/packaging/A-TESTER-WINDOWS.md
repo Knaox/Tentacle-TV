@@ -11,7 +11,7 @@ Store, ou l'artefact `tentacle-tv-msix` d'un run Windows de `desktop.yml`.
 
 | # | Où | Geste | Ce qui doit se voir |
 |---|---|---|---|
-| 1 | Bureau de Windows | Lancer Tentacle TV | la fenêtre paraît d'un coup, DÉJÀ dessinée (pas une barre de titre au-dessus d'un trou), puis l'ouverture du poulpe |
+| 1 | Bureau de Windows (un portable, si possible) | Lancer Tentacle TV | la fenêtre paraît d'un coup, DÉJÀ dessinée (pas une barre de titre au-dessus d'un trou), ENTIÈRE dans l'écran, barre de titre comprise ; puis l'ouverture du poulpe |
 | 2 | Barre de titre | La regarder, changer de thème (Réglages › Apparence), lancer un film | elle a la couleur de la page et la suit ; noire pendant le film ; ses trois boutons se lisent toujours 🍷 (Windows 10 : seulement sombre ou claire) |
 | 3 | Accueil | Un cran de molette, puis dix d'affilée | la page GLISSE et s'arrête en douceur, sans saut ni dépassement ; un clic l'arrête net 🍷 |
 | 4 | Accueil | Survoler une affiche une demi-seconde, puis cliquer | la carte s'ouvre en 16:9, ses voisines s'écartent ; au clic elle devient la page ; Échap l'y ramène |
