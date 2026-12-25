@@ -3,4 +3,12 @@
 /**
  * Une rangée de l'éditeur : son titre est une clé i18n (`ns:key`) et, au besoin, un paramètre.
  */
-export type HomeRowEntry = { key: string, enabled: boolean, labelKey: string, paramName: string | null, paramValue: string | null, };
+export type HomeRowEntry = { key: string, enabled: boolean, labelKey: string, paramName: string | null, paramValue: string | null, 
+/**
+ * Le titre lui-même, déjà dans la langue : celui qu'une extension donne à sa rangée (`label_key` est alors vide).
+ */
+title?: string, 
+/**
+ * Sa place se garde sur CET APPAREIL : le serveur ne sait pas la garder au compte.
+ */
+onDevice?: boolean, };

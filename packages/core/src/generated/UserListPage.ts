@@ -2,6 +2,7 @@
 import type { CardModel } from "./CardModel";
 import type { CollectionGenre } from "./CollectionGenre";
 import type { FavoritesTiles } from "./FavoritesTiles";
+import type { LibraryPresenceCounts } from "./LibraryPresenceCounts";
 import type { PlatformOption } from "./PlatformOption";
 import type { UserListGroup } from "./UserListGroup";
 import type { WatchlistRowFacts } from "./WatchlistRowFacts";
@@ -54,4 +55,8 @@ groups: Array<UserListGroup>,
 /**
  * La durée cumulée des films de la liste entière, en minutes (« · 12 h de films »).
  */
-movieMinutes: number, };
+movieMinutes: number, 
+/**
+ * Les titres sur le serveur et ceux à la demande, sous les autres filtres.
+ */
+presence: LibraryPresenceCounts, };

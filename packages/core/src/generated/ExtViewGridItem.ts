@@ -13,4 +13,8 @@ export type ExtViewGridItem = { id: string, title: string, subtitle: string | nu
 /**
  * L'image de FOND du titre (16:9) : la mini-carte de son aperçu s'y pose ; sinon l'affiche.
  */
-backdrop: ExtViewImage | null, badges: Array<ExtViewBadge>, band: ExtViewBand | null, lines: Array<string>, logos: Array<ExtViewLogo>, progress: ExtViewProgress | null, rating: number | null, subject: string | null, open: ExtViewAction | null, primary: ExtViewAction | null, actions: Array<ExtViewAction>, };
+backdrop: ExtViewImage | null, badges: Array<ExtViewBadge>, band: ExtViewBand | null, lines: Array<string>, logos: Array<ExtViewLogo>, progress: ExtViewProgress | null, rating: number | null, subject: string | null, open: ExtViewAction | null, primary: ExtViewAction | null, actions: Array<ExtViewAction>, 
+/**
+ * La part de SES COULEURS que l'image a déjà (additif, 24/12).
+ */
+reveal?: number, };

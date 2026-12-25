@@ -4,6 +4,7 @@ import type { CardRatingScope } from "./CardRatingScope";
 import type { FavoritesGroupMode } from "./FavoritesGroupMode";
 import type { HomeRowKind } from "./HomeRowKind";
 import type { LibraryBrowseState } from "./LibraryBrowseState";
+import type { LibraryListPresence } from "./LibraryListPresence";
 import type { MediaItem } from "./MediaItem";
 import type { PosterImageMode } from "./PosterImageMode";
 import type { UserList } from "./UserList";
@@ -24,4 +25,8 @@ stage?: string | null,
 /**
  * Mes favoris : le regroupement (« none » par défaut).
  */
-group?: FavoritesGroupMode, imageSizes?: CardImageSizes | null, };
+group?: FavoritesGroupMode, 
+/**
+ * Tous (par défaut), sur le serveur, ou à la demande.
+ */
+presence?: LibraryListPresence, imageSizes?: CardImageSizes | null, };

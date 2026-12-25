@@ -8,4 +8,8 @@ export type HomeRowsModel = {
 /**
  * `compact`, `normal`, `large`.
  */
-cardDensity: string, rows: Array<HomeRowModel>, };
+cardDensity: string, rows: Array<HomeRowModel>, 
+/**
+ * Les extensions dont la rangée est éteinte (`describe_rows`).
+ */
+extensionsOff: Array<string>, };

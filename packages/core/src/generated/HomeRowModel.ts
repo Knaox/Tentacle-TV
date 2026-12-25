@@ -27,4 +27,8 @@ recoRow: string | null,
 /**
  * La rangée se tait tant qu'elle est vide.
  */
-hideWhenEmpty: boolean, };
+hideWhenEmpty: boolean, 
+/**
+ * Une rangée d'extension : son identifiant.
+ */
+extension?: string, };

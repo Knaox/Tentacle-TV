@@ -3,8 +3,18 @@ import type { ExtViewAction } from "./ExtViewAction";
 import type { ExtViewBadge } from "./ExtViewBadge";
 import type { ExtViewField } from "./ExtViewField";
 import type { ExtViewImage } from "./ExtViewImage";
+import type { ExtViewJourney } from "./ExtViewJourney";
 import type { ExtViewLogo } from "./ExtViewLogo";
 import type { ExtViewNode } from "./ExtViewNode";
 import type { ExtViewProgress } from "./ExtViewProgress";
 
-export type ExtViewListItem = { id: string, title: string, subtitle: string | null, text: string | null, image: ExtViewImage | null, icon: string | null, badges: Array<ExtViewBadge>, meta: Array<string>, logos: Array<ExtViewLogo>, progress: ExtViewProgress | null, subject: string | null, open: ExtViewAction | null, primary: ExtViewAction | null, actions: Array<ExtViewAction>, controls: Array<ExtViewField>, detail: Array<ExtViewNode>, };
+export type ExtViewListItem = { id: string, title: string, subtitle: string | null, text: string | null, image: ExtViewImage | null, icon: string | null, badges: Array<ExtViewBadge>, meta: Array<string>, logos: Array<ExtViewLogo>, progress: ExtViewProgress | null, subject: string | null, open: ExtViewAction | null, primary: ExtViewAction | null, actions: Array<ExtViewAction>, controls: Array<ExtViewField>, detail: Array<ExtViewNode>, 
+/**
+ * La part de SES COULEURS que l'image a déjà (0 grise, 1 entière) ; rien : l'app en juge. Additif (24/12) :
+ * absent du fil tant qu'il n'est pas posé, comme tous ceux de cette date.
+ */
+reveal?: number, 
+/**
+ * Son parcours, en ruban d'étapes.
+ */
+journey?: ExtViewJourney, };

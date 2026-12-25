@@ -5,4 +5,8 @@ import type { ExtViewImage } from "./ExtViewImage";
 import type { ExtViewLogo } from "./ExtViewLogo";
 import type { ExtViewTone } from "./ExtViewTone";
 
-export type ExtViewCalendarEvent = { id: string, date: string, time: string | null, title: string, subtitle: string | null, image: ExtViewImage | null, tone: ExtViewTone, badges: Array<ExtViewBadge>, logos: Array<ExtViewLogo>, subject: string | null, open: ExtViewAction | null, };
+export type ExtViewCalendarEvent = { id: string, date: string, time: string | null, title: string, subtitle: string | null, image: ExtViewImage | null, tone: ExtViewTone, badges: Array<ExtViewBadge>, logos: Array<ExtViewLogo>, subject: string | null, open: ExtViewAction | null, 
+/**
+ * L'image de FOND (16:9), là où une colonne la montre (additif, 24/12).
+ */
+backdrop?: ExtViewImage, };

@@ -58,4 +58,16 @@ waiting: WtLabel | null,
 /**
  * Ce que dit l'avis « groupe sur un autre appareil ».
  */
-elsewhereLabel: WtLabel | null, };
+elsewhereLabel: WtLabel | null, 
+/**
+ * Le titre choisi, qui attend dans la salle qu'on le lance ; rien : la salle montre `room.itemId`.
+ */
+waitingItemId: string | null, 
+/**
+ * Un titre attend, que ce compte n'a pas le droit de voir : la salle le dit sans le nommer.
+ */
+waitingHidden: boolean, 
+/**
+ * Un titre choisi ici ATTEND dans la salle au lieu de se lancer : on y est seul (`program`).
+ */
+choiceWaits: boolean, };

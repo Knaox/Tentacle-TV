@@ -10,10 +10,13 @@ import type { ExtViewEmpty } from "./ExtViewEmpty";
 import type { ExtViewFact } from "./ExtViewFact";
 import type { ExtViewField } from "./ExtViewField";
 import type { ExtViewFilterSection } from "./ExtViewFilterSection";
+import type { ExtViewFiltersLook } from "./ExtViewFiltersLook";
 import type { ExtViewGridItem } from "./ExtViewGridItem";
 import type { ExtViewGridLayout } from "./ExtViewGridLayout";
 import type { ExtViewImage } from "./ExtViewImage";
+import type { ExtViewJourney } from "./ExtViewJourney";
 import type { ExtViewListItem } from "./ExtViewListItem";
+import type { ExtViewListLook } from "./ExtViewListLook";
 import type { ExtViewLogo } from "./ExtViewLogo";
 import type { ExtViewMore } from "./ExtViewMore";
 import type { ExtViewProgress } from "./ExtViewProgress";
@@ -52,7 +55,11 @@ eyebrow: string | null, title: string, subtitle: string | null, image: ExtViewIm
  * La tuile d'icône d'un en-tête d'ADMINISTRATION (sans image ni fond) : il se dessine en carte.
  * Additif : absent du fil tant qu'il n'est pas posé.
  */
-icon?: string, } | { "kind": "tabs", param: string, style: ExtViewTabsStyle, selected: string | null, tabs: Array<ExtViewTab>, 
+icon?: string, 
+/**
+ * Le LOGO du titre, à la place du titre écrit ; son parcours en ruban (additifs, 24/12).
+ */
+logo?: ExtViewImage, journey?: ExtViewJourney, } | { "kind": "tabs", param: string, style: ExtViewTabsStyle, selected: string | null, tabs: Array<ExtViewTab>, 
 /**
  * La barre reste accrochée en haut de la page au défilement (faux par défaut).
  */
@@ -60,8 +67,16 @@ sticky: boolean,
 /**
  * Sa place dans la rangée d'outils (le début par défaut).
  */
-align: ExtViewAlign, } | { "kind": "list", total: number | null, items: Array<ExtViewListItem>, empty: ExtViewEmpty | null, more: ExtViewMore | null, select: ExtViewSelect | null, thumb: ExtViewThumb, } | { "kind": "grid", layout: ExtViewGridLayout, row: boolean, total: number | null, items: Array<ExtViewGridItem>, empty: ExtViewEmpty | null, more: ExtViewMore | null, select: ExtViewSelect | null, seeAll: ExtViewAction | null, } | { "kind": "carousel", slides: Array<ExtViewSlide>, } | { "kind": "calendar", mode: ExtViewCalendarMode, param: string, value: string, title: string, prev: string | null, next: string | null, today: string | null, events: Array<ExtViewCalendarEvent>, } | { "kind": "rating", label: string | null, value: number | null, min: number, max: number, step: number, submit: ExtViewAction, clear: ExtViewAction | null, } | { "kind": "form", id: string, fields: Array<ExtViewField>, submit: ExtViewAction, secondary: Array<ExtViewAction>, } | { "kind": "filters", sections: Array<ExtViewFilterSection>, resultCount: number | null, live: boolean, 
+align: ExtViewAlign, } | { "kind": "list", total: number | null, items: Array<ExtViewListItem>, empty: ExtViewEmpty | null, more: ExtViewMore | null, select: ExtViewSelect | null, thumb: ExtViewThumb, 
+/**
+ * L'habit de la liste (additif, 24/12).
+ */
+look?: ExtViewListLook, } | { "kind": "grid", layout: ExtViewGridLayout, row: boolean, total: number | null, items: Array<ExtViewGridItem>, empty: ExtViewEmpty | null, more: ExtViewMore | null, select: ExtViewSelect | null, seeAll: ExtViewAction | null, } | { "kind": "carousel", slides: Array<ExtViewSlide>, } | { "kind": "calendar", mode: ExtViewCalendarMode, param: string, value: string, title: string, prev: string | null, next: string | null, today: string | null, events: Array<ExtViewCalendarEvent>, } | { "kind": "rating", label: string | null, value: number | null, min: number, max: number, step: number, submit: ExtViewAction, clear: ExtViewAction | null, } | { "kind": "form", id: string, fields: Array<ExtViewField>, submit: ExtViewAction, secondary: Array<ExtViewAction>, } | { "kind": "filters", sections: Array<ExtViewFilterSection>, resultCount: number | null, live: boolean, 
 /**
  * Sa place dans la rangée d'outils (le début par défaut).
  */
-align: ExtViewAlign, } | { "kind": "table", columns: Array<ExtViewColumn>, rows: Array<ExtViewRow>, empty: ExtViewEmpty | null, } | { "kind": "notice", tone: ExtViewTone, title: string | null, text: string, actions: Array<ExtViewAction>, } | { "kind": "stats", items: Array<ExtViewStat>, } | { "kind": "facts", rows: Array<ExtViewFact>, } | { "kind": "progress", progress: ExtViewProgress, } | { "kind": "steps", items: Array<ExtViewStep>, } | { "kind": "code", text: string, copy: boolean, } | { "kind": "image", image: ExtViewImage, caption: string | null, } | { "kind": "actions", items: Array<ExtViewAction>, style: ExtViewActionsStyle, } | { "kind": "empty", empty: ExtViewEmpty, } | { "kind": "divider" };
+align: ExtViewAlign, 
+/**
+ * L'habit de filtres titrés (additif, 24/12).
+ */
+look?: ExtViewFiltersLook, } | { "kind": "table", columns: Array<ExtViewColumn>, rows: Array<ExtViewRow>, empty: ExtViewEmpty | null, } | { "kind": "notice", tone: ExtViewTone, title: string | null, text: string, actions: Array<ExtViewAction>, } | { "kind": "stats", items: Array<ExtViewStat>, } | { "kind": "facts", rows: Array<ExtViewFact>, } | { "kind": "progress", progress: ExtViewProgress, } | { "kind": "steps", items: Array<ExtViewStep>, } | { "kind": "code", text: string, copy: boolean, } | { "kind": "image", image: ExtViewImage, caption: string | null, } | { "kind": "actions", items: Array<ExtViewAction>, style: ExtViewActionsStyle, } | { "kind": "empty", empty: ExtViewEmpty, } | { "kind": "divider" };

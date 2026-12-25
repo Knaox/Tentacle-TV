@@ -17,4 +17,8 @@ recoHeroKind: string | null, hero: HeroMediaPick,
 /**
  * Les titres de la bannière avec leurs images (fond, logo), aux tailles de l'ancien web.
  */
-heroSlides: Array<HeroSlide>, rows: Array<HomeRowModel>, };
+heroSlides: Array<HeroSlide>, rows: Array<HomeRowModel>, 
+/**
+ * Les extensions dont la rangée est éteinte (`describe_rows`).
+ */
+extensionsOff: Array<string>, };

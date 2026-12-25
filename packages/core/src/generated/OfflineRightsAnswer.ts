@@ -6,4 +6,4 @@ import type { OfflineSessionFallback } from "./OfflineSessionFallback";
 import type { OfflineSurface } from "./OfflineSurface";
 import type { OfflineVariantPlan } from "./OfflineVariantPlan";
 
-export type OfflineRightsAnswer = { "type": "offlineOwner", "data": OfflineOwnerReading } | { "type": "keepRight", "data": OfflineKeepRight } | { "type": "offlineSurface", "data": OfflineSurface } | { "type": "sessionFallback", "data": OfflineSessionFallback } | { "type": "pickerUnreachableExits", "data": OfflinePickerUnreachableExits } | { "type": "offlineVariants", "data": OfflineVariantPlan } | { "type": "estimateLightSize", "data": number | null };
+export type OfflineRightsAnswer = { "type": "offlineOwner", "data": OfflineOwnerReading } | { "type": "keepRight", "data": OfflineKeepRight } | { "type": "lastKeepRight", "data": boolean | null } | { "type": "offlineSurface", "data": OfflineSurface } | { "type": "sessionFallback", "data": OfflineSessionFallback } | { "type": "pickerUnreachableExits", "data": OfflinePickerUnreachableExits } | { "type": "offlineVariants", "data": OfflineVariantPlan } | { "type": "estimateLightSize", "data": number | null };

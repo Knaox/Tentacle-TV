@@ -3,4 +3,4 @@
 /**
  * D'où viennent les titres d'une rangée.
  */
-export type HomeRowSource = "resume" | "nextUp" | "watched" | "watchlist" | "favorites" | "latest" | "reco";
+export type HomeRowSource = "resume" | "nextUp" | "watched" | "watchlist" | "favorites" | "latest" | "reco" | "extension";

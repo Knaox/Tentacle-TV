@@ -7,4 +7,8 @@ export type ExtViewSlide = { id: string,
 /**
  * Le surtitre au-dessus du titre (« Tendance cette semaine », 60), sinon rien.
  */
-eyebrow: string | null, title: string, subtitle: string | null, text: string | null, backdrop: ExtViewImage | null, poster: ExtViewImage | null, badges: Array<ExtViewBadge>, subject: string | null, open: ExtViewAction | null, actions: Array<ExtViewAction>, };
+eyebrow: string | null, title: string, subtitle: string | null, text: string | null, backdrop: ExtViewImage | null, poster: ExtViewImage | null, badges: Array<ExtViewBadge>, subject: string | null, open: ExtViewAction | null, actions: Array<ExtViewAction>, 
+/**
+ * Le LOGO du titre, à la place du titre écrit (additif, 24/12).
+ */
+logo?: ExtViewImage, };
