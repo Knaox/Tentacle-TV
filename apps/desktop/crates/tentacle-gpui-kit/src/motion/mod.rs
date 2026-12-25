@@ -42,6 +42,7 @@ pub mod smooth_scroll;
 pub mod spring;
 pub mod stack;
 pub mod swap;
+pub mod timed;
 pub mod transition;
 
 use std::time::Duration;

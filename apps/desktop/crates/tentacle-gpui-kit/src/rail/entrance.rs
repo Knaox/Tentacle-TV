@@ -8,15 +8,17 @@
 //! // `track` : le cadre de la piste, posé par un `canvas` à chaque dessin (comme `Rail`) ; `content` : la
 //! // signature du contenu (les clés des cartes jointes) — un contenu revenu se pose sans mouvement.
 //! self.entrance = entrance::advance(self.entrance, track.get(), !cartes.is_empty(), visibles, &content, window, cx);
-//! entrance::header(self.entrance, &id, titre); entrance::card(self.entrance, &id, index, carte)
+//! entrance::header(self.entrance, titre); entrance::card(self.entrance, index, carte)
 //! ```
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{AnyElement, App, Bounds, Div, IntoElement, Pixels, Window, div, point, prelude::*, px};
+use gpui::{AnyElement, App, Bounds, Div, IntoElement, Pixels, SceneMove, Window, div, point, prelude::*, px};
 
 use crate::motion::entrance::{self, CARD_ENTER, CARD_FROM, HEADER_ENTER, HEADER_FROM};
+use crate::motion::{mover, timed};
+use crate::theme;
 
 /// `ENTRANCE_VISIBLE_RATIO`, `ENTRANCE_HOLD_MAX_MS`, `ENTRANCE_GIVE_UP_MS`.
 const VISIBLE_RATIO: f32 = 0.2;
@@ -138,11 +140,14 @@ pub fn advance(
                 return Entrance::Held { since, near };
             }
             match entrance::row_slot(content, cx) {
+                // Mouvement réduit : posée d'emblée.
+                Some(_) if cx.reduce_motion() => Entrance::Done,
                 Some(base_ms) => {
-                    window.request_animation_frame();
+                    let started = Instant::now();
+                    play(base_ms, started, visible_cards, window, cx);
                     Entrance::Playing {
                         base_ms,
-                        started: Instant::now(),
+                        started,
                         cards: visible_cards,
                     }
                 }
@@ -154,11 +159,10 @@ pub fn advance(
             started,
             cards,
         } => {
-            let spread = entrance::card_delays(cards).last().copied().unwrap_or(0.0);
-            let total = Duration::from_secs_f32((base_ms + spread) / 1000.0) + CARD_ENTER;
-            if started.elapsed() >= total {
+            if started.elapsed() >= lasts(base_ms, cards) {
                 Entrance::Done
             } else {
+                play(base_ms, started, cards, window, cx);
                 state
             }
         }
@@ -166,37 +170,56 @@ pub fn advance(
     }
 }
 
+/// Toute l'entrée, de son départ à la dernière carte posée.
+fn lasts(base_ms: f32, cards: usize) -> Duration {
+    let spread = entrance::card_delays(cards).last().copied().unwrap_or(0.0);
+    Duration::from_secs_f32((base_ms + spread) / 1000.0) + CARD_ENTER.max(HEADER_ENTER)
+}
+
+/// La clé du titre (`None`) ou d'une carte de l'entrée partie à `started`.
+fn key(started: Instant, card: Option<usize>) -> u64 {
+    mover::key(("rail.enter", started, card))
+}
+
+/// Le titre et les cartes se posent, sans que la rangée ni sa page se redessinent (`motion::timed`).
+fn play(base_ms: f32, started: Instant, cards: usize, window: &mut Window, cx: &mut App) {
+    let ease = theme::ease_out();
+    let pose = |delay_ms: f32, enters: Duration, from: f32| -> timed::Pose {
+        let (ease, delay) = (ease.clone(), Duration::from_secs_f32(delay_ms.max(0.0) / 1000.0));
+        Rc::new(move |after: Duration| {
+            let own = after.saturating_sub(delay).as_secs_f32() / enters.as_secs_f32();
+            let (opacity, rise) = entrance::entrance_frame(ease(own.min(1.0)), from);
+            SceneMove {
+                shift: point(px(0.0), px(rise)),
+                opacity,
+                ..SceneMove::default()
+            }
+        })
+    };
+    let title = (key(started, None), pose(base_ms, HEADER_ENTER, HEADER_FROM));
+    let delays = entrance::card_delays(cards).into_iter().enumerate();
+    let cards_in =
+        delays.map(|(index, delay)| (key(started, Some(index)), pose(base_ms + delay, CARD_ENTER, CARD_FROM)));
+    let poses = std::iter::once(title).chain(cards_in).collect();
+    timed::play(key(started, None), started, lasts(base_ms, cards), poses, window, cx);
+}
+
 /// Le titre de la rangée, selon l'entrée.
-pub fn header(state: Entrance, id: &str, header: Div) -> AnyElement {
+pub fn header(state: Entrance, header: Div) -> AnyElement {
     match state {
         Entrance::Held { .. } => header.opacity(0.0).into_any_element(),
-        Entrance::Playing { base_ms, .. } => entrance::enter(
-            gpui::ElementId::Name(format!("rail-header-{id}").into()),
-            header,
-            base_ms,
-            HEADER_ENTER,
-            HEADER_FROM,
-        )
-        .into_any_element(),
+        Entrance::Playing { started, .. } => mover::mover(key(started, None), header).into_any_element(),
         Entrance::Done => header.into_any_element(),
     }
 }
 
 /// Une carte de la piste (`index` : son rang), selon l'entrée.
-pub fn card(state: Entrance, id: &str, index: usize, card: AnyElement) -> AnyElement {
+pub fn card(state: Entrance, index: usize, card: AnyElement) -> AnyElement {
     match state {
         Entrance::Held { .. } => div().flex().flex_none().opacity(0.0).child(card).into_any_element(),
-        Entrance::Playing { base_ms, cards, .. } if index < cards => {
-            let delay = entrance::card_delays(cards)[index];
+        Entrance::Playing { started, cards, .. } if index < cards => {
             let slot = div().flex().flex_none().child(card);
-            entrance::enter(
-                gpui::ElementId::Name(format!("rail-card-{id}-{index}").into()),
-                slot,
-                base_ms + delay,
-                CARD_ENTER,
-                CARD_FROM,
-            )
-            .into_any_element()
+            mover::mover(key(started, Some(index)), slot).into_any_element()
         }
         _ => card,
     }

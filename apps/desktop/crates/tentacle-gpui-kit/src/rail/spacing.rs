@@ -44,7 +44,7 @@ impl Rail {
                         .into_any_element()
                 };
                 let element = mover(jostle::key(card.entity_id()), element).into_any_element();
-                entrance::card(self.entrance, &self.id, index, element)
+                entrance::card(self.entrance, index, element)
             })
             .collect()
     }
