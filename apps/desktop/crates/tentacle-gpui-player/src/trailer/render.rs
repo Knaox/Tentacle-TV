@@ -226,7 +226,7 @@ impl Render for TrailerStage {
             window.defer(cx, move |window, cx| window.focus(&focus, cx));
         }
         if std::mem::take(&mut self.cursor_hide_pending) && window.is_window_active() {
-            crate::stage::cursor::hide_until_moved();
+            crate::stage::cursor::hide_until_moved(cx);
         }
         let mut content = div()
             .relative()

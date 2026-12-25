@@ -133,7 +133,7 @@ impl Render for PlayerStage {
             window.toggle_fullscreen();
         }
         if std::mem::take(&mut self.cursor_hide_pending) && window.is_window_active() {
-            cursor::hide_until_moved();
+            cursor::hide_until_moved(cx);
         }
         let mut content = div()
             .relative()
