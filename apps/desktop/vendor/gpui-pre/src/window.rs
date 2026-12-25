@@ -1341,6 +1341,7 @@ pub struct Window {
     pub(crate) scene_moves: crate::scene::live::SharedMoves,
     /// TENTACLE (retouche n° 8) : les surfaces refermées qui s'éteignent.
     leaving: parting::Leaving,
+    held_images: Vec<Arc<RenderImage>>,
     pub(crate) requested_autoscroll: Option<Bounds<Pixels>>,
     /// The [`TextInputConfiguration`] most recently forwarded to the platform
     /// window, so that only actual changes are forwarded (reconfiguring a live
@@ -2476,6 +2477,7 @@ impl Window {
             carry: carry::Carry::default(), // TENTACLE (retouche n° 2)
             scene_moves: Default::default(), // TENTACLE (retouche n° 6)
             leaving: Default::default(), // TENTACLE (retouche n° 8)
+            held_images: Vec::new(),
             element_opacity: 1.0,
             requested_autoscroll: None,
             last_text_input_configuration: None,
@@ -5466,6 +5468,7 @@ impl Window {
             return Ok(());
         }
 
+        self.keep_image(data.id); // TENTACLE (retouche n° 8)
         let params = RenderImageParams {
             image_id: data.id,
             frame_index,
@@ -5570,6 +5573,16 @@ impl Window {
 
     /// Removes an image from the sprite atlas.
     pub fn drop_image(&mut self, data: Arc<RenderImage>) -> Result<()> {
+        // TENTACLE (retouche n° 8) : une surface refermée se rejoue encore ; ses images attendent qu'elle soit partie.
+        let Some(data) = self.hold_image(data) else {
+            return Ok(());
+        };
+        self.remove_image(&data);
+        Ok(())
+    }
+
+    // TENTACLE (retouche n° 8) : le corps du `drop_image` d'origine.
+    fn remove_image(&self, data: &RenderImage) {
         for frame_index in 0..data.frame_count() {
             let params = RenderImageParams {
                 image_id: data.id,
@@ -5578,8 +5591,6 @@ impl Window {
 
             self.sprite_atlas.remove(&params.clone().into());
         }
-
-        Ok(())
     }
 
     /// Returns whether every frame of an image is present in the sprite atlas.
