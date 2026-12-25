@@ -1973,6 +1973,7 @@ impl Window {
             let mut cx = cx.to_async();
             let invalidator = invalidator.clone();
             let active = active.clone();
+            let hovered = hovered.clone();
             let needs_present = needs_present.clone();
             let next_frame_callbacks = next_frame_callbacks.clone();
             let input_rate_tracker = input_rate_tracker.clone();
@@ -2041,8 +2042,9 @@ impl Window {
                     || high_rate_input;
 
                 let should_throttle = !request_frame_options.require_presentation;
+                // TENTACLE (retouche n° 12) : la fenêtre sous la souris garde la cadence de l'écran, active ou non.
                 let inactive_without_high_rate_input =
-                    should_throttle && !active.get() && !high_rate_input;
+                    should_throttle && !active.get() && !hovered.get() && !high_rate_input;
                 let (thermal_state, power_mode) =
                     power_state.unwrap_or((ThermalState::Nominal, crate::PowerMode::Unknown));
                 let min_frame_interval = minimum_frame_interval(
