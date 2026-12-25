@@ -7,4 +7,8 @@ export type HomeRowEntry = { key: string, enabled: boolean, labelKey: string, pa
 /**
  * Le titre lui-même, déjà dans la langue : celui qu'une extension donne à sa rangée (`label_key` est alors vide).
  */
-title?: string, };
+title?: string, 
+/**
+ * Sa place se garde sur CET APPAREIL : le serveur ne sait pas la garder au compte.
+ */
+onDevice?: boolean, };
