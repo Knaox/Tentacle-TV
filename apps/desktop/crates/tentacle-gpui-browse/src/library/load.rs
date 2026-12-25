@@ -40,7 +40,7 @@ impl LibraryPage {
 
     /// La grille telle qu'on l'avait laissée dans cet état de la barre, s'il en reste une.
     pub(super) fn remount(&mut self, cx: &mut Context<Self>) {
-        if let Some(kept) = memory::recall(&self.id, &self.state) {
+        if let Some(kept) = memory::take(&self.id, &self.state) {
             self.shown_state = self.state.clone();
             self.show(kept, cx);
         }

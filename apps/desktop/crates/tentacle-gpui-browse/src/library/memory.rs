@@ -45,13 +45,15 @@ fn key() -> QueryKey {
     QueryKey::new("library.grids", &())
 }
 
-/// La grille laissée dans cet état de la barre.
-pub(super) fn recall(id: &str, state: &LibraryBrowseState) -> Option<KeptGrid> {
-    let shelf: Shelf = engine::recall(&key())?;
-    let mut shelf = shelf.into_iter();
-    shelf
-        .find(|((known, at), _)| known == id && at == state)
-        .map(|(_, grid)| Rc::unwrap_or_clone(grid))
+/// La grille laissée dans cet état de la barre, REPRISE : la page qui la montre la remettra en partant. Laissée là, ses
+/// titres vivaient deux fois tant que la page était ouverte, et une copie de milliers de titres coûtait une image.
+pub(super) fn take(id: &str, state: &LibraryBrowseState) -> Option<KeptGrid> {
+    let mut shelf: Shelf = engine::recall(&key())?;
+    let at = shelf.iter().position(|((known, at), _)| known == id && at == state)?;
+    let (_, grid) = shelf.remove(at)?;
+    // L'étagère d'avant s'en va avec cette écriture : la grille n'est plus qu'à nous, rien ne se copie.
+    engine::keep(&key(), shelf);
+    Some(Rc::unwrap_or_clone(grid))
 }
 
 /// Une grille est-elle gardée pour cet état ? Sans rien copier.
@@ -102,6 +104,29 @@ fn verdict(shown: &[&str], total: i64, fresh: &[&str], fresh_total: i64, more: b
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_grid_is_taken_back_once_and_left_again() {
+        let state = LibraryBrowseState::default();
+        let card = crate::home::scene::card_for_tests("a", "Movie", 0);
+        let grid = KeptGrid {
+            cards: vec![card],
+            next: None,
+            total: 1,
+            order: vec!["a".to_owned()],
+            platforms: Vec::new(),
+        };
+        keep("films", &state, grid);
+        assert!(knows("films", &state) && !knows("séries", &state));
+        let back = take("films", &state).expect("la grille quittée");
+        assert_eq!((back.cards.len(), back.total), (1, 1));
+        assert!(
+            !knows("films", &state) && take("films", &state).is_none(),
+            "la page la tient"
+        );
+        keep("films", &state, back);
+        assert!(knows("films", &state), "elle la remet en partant");
+    }
 
     #[test]
     fn the_grids_we_left_stay_within_bounds() {
