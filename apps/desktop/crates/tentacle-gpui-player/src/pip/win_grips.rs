@@ -28,6 +28,13 @@ pub fn grips_of(mode: PipMode) -> Grips {
     }
 }
 
+/// Un clic sur la fenêtre l'active-t-il ? Ancrée, non : elle fait partie de la page. Active, elle rendait celle de
+/// l'application INACTIVE — GPUI la bride alors à 30 images par seconde, toute l'app traînait jusqu'au clic suivant, et
+/// ses raccourcis ne répondaient plus. Flottante au-dessus d'une autre app, oui : Espace et I sont pour elle.
+pub fn takes_focus(mode: PipMode) -> bool {
+    mode == PipMode::Floating
+}
+
 /// Le bord sous `point` (pixels, repère de la fenêtre de taille `window`), à l'échelle `scale`
 /// (DPI / 96).
 pub fn grip_under(grips: Grips, point: (f64, f64), window: (f64, f64), scale: f64) -> Option<Grip> {
@@ -40,6 +47,12 @@ mod tests {
     use super::*;
 
     const WINDOW: (f64, f64) = (480.0, 270.0);
+
+    #[test]
+    fn a_click_on_the_docked_window_leaves_the_app_active() {
+        assert!(!takes_focus(PipMode::Docked));
+        assert!(takes_focus(PipMode::Floating));
+    }
 
     #[test]
     fn a_floating_window_offers_four_edges_and_wide_corners() {
