@@ -39,6 +39,10 @@ objc2-core-foundation = { workspace = true }
 objc2-quartz-core = { workspace = true }
 gpui_apple = { workspace = true }
 
+# Linux : la sonde du banc (`frame_trace/linux.rs`).
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui_wgpu = { workspace = true }
+
 # Windows : la fenêtre de banc posée au fond, sans activation (`background_windows.rs`). La version
 # de `windows` que GPUI tire déjà (`gpui-pre-windows`), comme le lecteur : rien de plus au verrou.
 [target.'cfg(windows)'.dependencies]

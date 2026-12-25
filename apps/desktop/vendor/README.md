@@ -43,9 +43,21 @@ Copie : `~/.cargo/registry/src/*/gpui-pre-linux-0.3.11/` (sans `.cargo-ok`), lic
 | N° | Retouche | Où |
 |---|---|---|
 | 1 | **X11 : la taille minimale à l'échelle de l'écran** — GPUI posait `WM_NORMAL_HINTS` (taille minimale) avec les POINTS de `window_min_size`, que le gestionnaire lit en pixels de l'écran : à l'échelle 2 (`Xft.dpi: 192`), la fenêtre de 960 × 600 points se réduisait à 480 × 300 (relevé sur le banc `apps/desktop/bench/x11/`). La taille passe par `to_device_pixels(scale_factor)`, comme les bornes de la fenêtre. | `src/linux/x11/window.rs`, une ligne `TENTACLE:` dans `X11WindowState::new` |
+| 2 | **L'heure d'arrivée des images** (nuit du 25/12, axe `cadence`) — banc : pendant une mesure (`frames`, `play`), chaque image déposée demande au compositeur l'heure où elle est arrivée à l'écran (`wp_presentation`), pour la sonde de `gpui-pre-wgpu`. Rien n'est demandé hors d'une mesure. | `src/linux/wayland/presented.rs` (neuf) ; `client.rs` : le global `presentation` ; `window.rs` : une ligne dans `draw` |
+| 3 | **Un essai de plus attend UNE image de cet écran** (même nuit) — quand un tour d'animation ne dessinait rien, ou qu'une image était remise à plus tard, GPUI redemandait la suite 16,7 ms après, quel que soit l'écran : quatre images d'un écran à 240 Hz. Le délai suit la cadence de l'écran où est la fenêtre (2 ms au moins, 16,7 au plus). | `src/linux/wayland/client.rs` : `frame_retry_interval`, `schedule_frame_retry` ; `window.rs` : ses deux appels |
 
-**Rejouer la retouche sur une copie neuve** : dans `X11WindowState::new`, `size_hints.min_size` reçoit
-`size.to_device_pixels(scale_factor)` au lieu des points bruts (chercher `TENTACLE:`).
+**Rejouer les retouches sur une copie neuve** : dans `X11WindowState::new`, `size_hints.min_size` reçoit
+`size.to_device_pixels(scale_factor)` au lieu des points bruts ; recopier `presented.rs`, puis les lignes `TENTACLE`.
+
+## `gpui-pre-wgpu` 0.3.11 (le rendu de GPUI sous Linux : wgpu, Vulkan)
+
+Copie : `~/.cargo/registry/src/*/gpui-pre-wgpu-0.3.11/` (sans `.cargo-ok`, `Cargo.lock` ni `benches/`, et sans son entrée
+`[[bench]]` ni ses `[dev-dependencies]`), licence Apache-2.0 (`LICENSE-APACHE`, conservée). Prise le 25/12/2026 (axe
+`cadence`).
+
+| N° | Retouche | Où |
+|---|---|---|
+| 1 | **La sonde du banc** — le pendant de la retouche n° 5 de `gpui-pre-apple` : éteinte d'office (un booléen lu par image) ; allumée par le canal de banc (`frames`, `play`, `census`), elle relève le temps de rendu sur la carte (deux horodatages autour des passes ; le pilote n'est sollicité que dans un processus de banc, `TENTACLE_BENCH_PORT`), l'attente d'une image libre, l'écriture de l'image par le fil de l'interface, l'heure d'arrivée à l'écran, et recense les primitives d'une page. | `src/gpu_probe.rs` (neuf) ; lignes `TENTACLE` de `gpui_wgpu.rs`, `wgpu_context.rs` (`create_device`) et `wgpu_renderer.rs` (`draw`, `render_frame`, `record_frame`) |
 
 ## `gpui-pre-apple` 0.3.11 (rendu Metal de GPUI, `zed@f816e1f`)
 

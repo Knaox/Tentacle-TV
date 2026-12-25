@@ -63,6 +63,8 @@ objc2-core-foundation = { version = "=0.3.2", default-features = false, features
 # Le verre natif : la couche Metal de GPUI et le rendu retouché (`vendor/gpui-pre-apple`).
 objc2-quartz-core = { version = "=0.3.2", default-features = false, features = ["std", "CALayer", "CAMetalLayer"] }
 gpui_apple = { package = "gpui-pre-apple", version = "=0.3.11" }
+# La sonde du banc sous Linux (`vendor/gpui-pre-wgpu`, `gpu_probe`).
+gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.11" }
 # L'allocateur du bureau (session `memoire`, vague 3) : le code Rust ne partage plus ses pages avec
 # le cache de mpv, et mimalloc rend au système ce qu'il libère (purge toutes les 4 s).
 # `no_thp` (Linux, sans effet ailleurs) : sans pages énormes transparentes. mimalloc 3 les demande
@@ -131,3 +133,4 @@ gpui-pre = { path = "vendor/gpui-pre" }
 gpui-pre-apple = { path = "vendor/gpui-pre-apple" }
 gpui-pre-linux = { path = "vendor/gpui-pre-linux" }
 gpui-pre-macos = { path = "vendor/gpui-pre-macos" }
+gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
