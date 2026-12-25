@@ -14,7 +14,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{AnyElement, App, Bounds, Div, IntoElement, Pixels, Window, div, prelude::*};
+use gpui::{AnyElement, App, Bounds, Div, IntoElement, Pixels, Window, div, point, prelude::*, px};
 
 use crate::motion::entrance::{self, CARD_ENTER, CARD_FROM, HEADER_ENTER, HEADER_FROM};
 
@@ -22,6 +22,8 @@ use crate::motion::entrance::{self, CARD_ENTER, CARD_FROM, HEADER_ENTER, HEADER_
 const VISIBLE_RATIO: f32 = 0.2;
 const HOLD_MAX: Duration = Duration::from_millis(450);
 const GIVE_UP: Duration = Duration::from_secs(2);
+/// Plus large que tout écran : seule la hauteur compte.
+const FAR: f32 = 1.0e6;
 
 #[derive(Clone, Copy, Debug)]
 pub enum Entrance {
@@ -88,8 +90,11 @@ pub fn track_probe(track: TrackBounds, rail: gpui::EntityId, held: bool) -> gpui
         move |bounds, window, _| {
             track.set(Some(bounds));
             if held {
-                // Elle guette le moment où on la voit : à relire à chaque image.
-                window.never_carry();
+                // Elle guette le moment où on la voit : la page qui la porte se refait quand elle entre à l'écran, pas
+                // à chaque image — une seule rangée pas encore vue refaisait sinon toute la page qui défile.
+                let screen =
+                    Bounds::from_corners(point(px(-FAR), px(0.0)), point(px(FAR), window.viewport_size().height));
+                crate::carry::bound(bounds, screen, window);
             }
             if held && on_screen(bounds, window) {
                 window.on_next_frame(move |_, cx| cx.notify(rail));
