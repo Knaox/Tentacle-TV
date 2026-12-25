@@ -250,8 +250,8 @@ ce que chaque titre, chaque logo et chaque fil de travail gardait. Mesurer : `be
 - **Le tas** : mimalloc range par taille et par FIL. Vingt-six fils, des affiches encodées de 64 à 256 Kio : 42 Mo vivants
   en occupaient 92. Sous Linux, un bloc va droit au système dès 64 Kio (`big_alloc.rs`).
 - **Compter anonyme + échange.** Sur un poste chargé, le noyau pousse 40 Mo en échange d'un coup : l'anonyme seul
-  « redescend » sans que rien ne soit rendu. Jamais au premier lancement d'un binaire : le pilote y compile ses
-  shaders, 15 Mo de plus pour toute la séance.
+  « redescend » sans que rien ne soit rendu. Jamais aux deux premiers lancements d'un binaire : le pilote y
+  compile ses shaders, 15 Mo de plus pour toute la séance.
 
 ## Ce qui n'est PAS fait (29/11/2026)
 
