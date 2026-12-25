@@ -17,7 +17,8 @@ const MOST_TITLES: usize = 3_000;
 
 #[derive(Clone)]
 pub(super) struct KeptGrid {
-    pub cards: Vec<CardModel>,
+    /// Les titres des cartes elles-mêmes : garder une grille ne copie que des adresses.
+    pub cards: Vec<Rc<CardModel>>,
     pub next: Option<i64>,
     pub total: i64,
     /// L'ordre de l'écran (la couleur range ici) : au retour d'une fiche, l'affiche quittée est où on l'a laissée,
@@ -110,7 +111,7 @@ mod tests {
         let state = LibraryBrowseState::default();
         let card = crate::home::scene::card_for_tests("a", "Movie", 0);
         let grid = KeptGrid {
-            cards: vec![card],
+            cards: vec![Rc::new(card)],
             next: None,
             total: 1,
             order: vec!["a".to_owned()],

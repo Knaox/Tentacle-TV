@@ -1,6 +1,7 @@
 //! Le CHARGEMENT de la grille : la première page de l'état courant, la suivante à l'approche de
 //! la fin ; l'état vient de l'adresse, puis de la barre (`bar::BrowseBar`).
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{App, Context, Entity, prelude::*};
@@ -68,7 +69,7 @@ impl LibraryPage {
             return;
         }
         let grid = KeptGrid {
-            cards: self.cards.iter().map(|card| card.read(cx).model().clone()).collect(),
+            cards: self.cards.iter().map(|card| card.read(cx).shared_model()).collect(),
             next: self.next,
             total: self.total,
             order: self.shown_order(cx).unwrap_or_default(),
@@ -172,13 +173,13 @@ impl LibraryPage {
     }
 
     /// Les cartes de ces titres. Celle qu'on montrait déjà reste la même : la grille se range, elle ne se refait pas.
-    fn cards_for(&mut self, models: Vec<CardModel>, cx: &mut Context<Self>) -> Vec<Entity<TitleCard>> {
+    fn cards_for(&mut self, models: Vec<Rc<CardModel>>, cx: &mut Context<Self>) -> Vec<Entity<TitleCard>> {
         let cards = std::mem::take(&mut self.cards);
         let mut known: HashMap<String, Entity<TitleCard>> = cards
             .into_iter()
             .map(|card| (card.read(cx).key().to_owned(), card))
             .collect();
-        let mut card = |model: CardModel| match known.remove(&model.key) {
+        let mut card = |model: Rc<CardModel>| match known.remove(&model.key) {
             Some(card) => {
                 card.update(cx, |card, cx| card.set_model(model, cx));
                 card
@@ -188,7 +189,7 @@ impl LibraryPage {
         models.into_iter().map(&mut card).collect()
     }
 
-    pub(super) fn card(model: tentacle_client::CardModel, cx: &mut Context<Self>) -> Entity<TitleCard> {
+    pub(super) fn card(model: impl Into<Rc<CardModel>>, cx: &mut Context<Self>) -> Entity<TitleCard> {
         cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Grid))
     }
 
@@ -224,7 +225,7 @@ impl LibraryPage {
 fn whole(page: CardPage) -> KeptGrid {
     KeptGrid {
         order: Vec::new(),
-        cards: page.cards,
+        cards: page.cards.into_iter().map(Rc::new).collect(),
         next: page.next_page_start,
         total: page.total,
         platforms: page.platforms,
@@ -242,8 +243,7 @@ async fn read_until(
     let mut grid = whole(first);
     while let Some(start) = grid.next.filter(|_| grid.cards.len() < wanted) {
         let page = ask::library_page_cards(client.clone(), id.clone(), state.clone(), start).await?;
-        let more: Vec<CardModel> = page.cards;
-        grid.cards.extend(more);
+        grid.cards.extend(page.cards.into_iter().map(Rc::new));
         grid.next = page.next_page_start;
     }
     Ok(grid)

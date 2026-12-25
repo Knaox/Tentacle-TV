@@ -50,7 +50,8 @@ impl gpui::EventEmitter<CardDismissed> for TitleCard {}
 pub type Watcher = Rc<dyn Fn(Option<String>, &mut gpui::App)>;
 
 pub struct TitleCard {
-    pub(super) model: CardModel,
+    /// PARTAGÉ : la grille qu'on garde en quittant une bibliothèque tient les mêmes titres, sans les recopier.
+    pub(super) model: Rc<CardModel>,
     pub(super) shape: CardShape,
     /// Une recommandation : le survol prend la variante `reco`.
     pub(super) reco: bool,
@@ -157,7 +158,8 @@ fn states_of(model: &CardModel) -> [bool; 3] {
 }
 
 impl TitleCard {
-    pub fn new(model: CardModel, shape: CardShape, cx: &mut Context<Self>) -> Self {
+    pub fn new(model: impl Into<Rc<CardModel>>, shape: CardShape, cx: &mut Context<Self>) -> Self {
+        let model = model.into();
         let shared = shared::shared(cx);
         let gates = super::preview::gates::gates(cx);
         Self {
@@ -229,6 +231,11 @@ impl TitleCard {
         &self.model
     }
 
+    /// Le titre lui-même, pour qui le garde après la carte : rien ne se copie.
+    pub fn shared_model(&self) -> Rc<CardModel> {
+        self.model.clone()
+    }
+
     /// Le pointeur est sur la mini-carte d'aperçu de cette carte (elle prend le pointeur : sa
     /// rangée ne le voit plus, mais il est toujours « dans » la rangée).
     pub fn mini_hovered(&self) -> bool {
@@ -253,8 +260,9 @@ impl TitleCard {
     }
 
     /// Le moteur a relu le titre : la carte garde son survol, prend le nouveau modèle.
-    pub fn set_model(&mut self, model: CardModel, cx: &mut Context<Self>) {
-        if self.model != model {
+    pub fn set_model(&mut self, model: impl Into<Rc<CardModel>>, cx: &mut Context<Self>) {
+        let model = model.into();
+        if !Rc::ptr_eq(&self.model, &model) && self.model != model {
             self.states = states_of(&model);
             self.model = model;
             self.forget_place();
