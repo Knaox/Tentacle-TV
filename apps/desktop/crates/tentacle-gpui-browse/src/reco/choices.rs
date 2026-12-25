@@ -15,14 +15,14 @@ use super::RecoPage;
 const GAP: f32 = 10.0;
 /// Une vignette : jamais plus large ; plus étroite que `NARROWEST`, la bande défile, ses vignettes à `SCROLLED`.
 const WIDEST: f32 = 148.0;
-const NARROWEST: f32 = 112.0;
+const NARROWEST: f32 = 104.0;
 const SCROLLED: f32 = 128.0;
 /// La bande la plus courte : une vignette, et assez de la suivante pour savoir qu'elle continue.
 const SHORTEST: f32 = 190.0;
-/// La place des boutons, au plus large (« Demander », « Voir la fiche », Ma liste, J'aime, « Ne plus me proposer »),
-/// quel que soit le titre montré : d'un titre à l'autre, les vignettes ne bougent pas. Une langue plus bavarde prend sur
-/// la bande, qui défile alors un peu.
-const BUTTONS: f32 = 512.0;
+/// La place des boutons au plus large, une série à demander (« Choisir les saisons », « Voir la fiche », Ma liste, J'aime,
+/// « Ne plus me proposer »), quel que soit le titre montré : d'un titre à l'autre, les vignettes ne bougent pas. Une
+/// langue plus bavarde prend sur la bande, qui défile alors un peu.
+const BUTTONS: f32 = 556.0;
 /// L'air entre les boutons et la bande.
 pub(super) const AIR: f32 = 32.0;
 /// La place de l'anneau, que la piste couperait.
@@ -135,7 +135,6 @@ pub(super) fn strip(
         .flex()
         .gap(px(GAP))
         .p(px(RING))
-        .m(px(-RING))
         .horizontal_track()
         .track_scroll(scroll)
         .children(thumbs);
@@ -153,14 +152,15 @@ pub(super) fn strip(
                     .text_color(p.text_secondary)
                     .child(t!("reco:spotlightAlternatives")),
             )
-            .child(with_arrows_over(
+            // Le cadre des flèches fait la taille de la piste, anneau compris : c'est lui qui déborde.
+            .child(div().m(px(-RING)).child(with_arrows_over(
                 "reco-spotlight-arrows",
                 scroll,
                 0.0,
                 track,
                 window,
                 cx,
-            )),
+            ))),
     )
 }
 
@@ -176,7 +176,7 @@ mod tests {
     fn five_choices_fit_beside_the_buttons() {
         // La page de Damien (25/12) : la cinquième sortait de l'écran.
         let his = fit(1200.0, 5).expect("une bande");
-        assert_eq!((his.thumb, his.band), (123.0, needs(123.0, 5.0)));
+        assert_eq!((his.thumb, his.band), (114.0, needs(114.0, 5.0)));
         assert!(BUTTONS + AIR + his.band <= 1200.0);
         assert_eq!(fit(2000.0, 5).map(|fit| fit.thumb), Some(WIDEST));
     }
