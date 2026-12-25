@@ -100,7 +100,9 @@ impl Render for Scene {
             }
         });
         // Loin au-dessus de l'écran : sa place seule, ses couleurs restent.
-        if page::scroll_top(cx) > self.height + px(200.0) {
+        let away = page::scroll_top(cx) > self.height + px(200.0);
+        self.decor.update(cx, |decor, _| decor.set_away(away));
+        if away {
             let place = div().relative().w(full.width).h(full.height).flex_none();
             return place.child(carry::watch(200.0)).into_any_element();
         }
