@@ -42,12 +42,18 @@ pub fn holds(side: ScrollSide, more: bool, hot: Hot) -> bool {
 /// page qui se refait sous la souris ne l'oublie pas. PUR.
 pub fn hot_at(mouse: Point<Pixels>, track: Bounds<Pixels>, foot: f32) -> Hot {
     let image = Bounds::new(track.origin, size(track.size.width, track.size.height - px(foot)));
+    hot_in(mouse, image, ZONE)
+}
+
+/// Le même, pour une piste dont les images occupent `image` et les zones `zone` points (le rayon des épisodes, dans le
+/// lecteur, a les siennes). PUR.
+pub fn hot_in(mouse: Point<Pixels>, image: Bounds<Pixels>, zone: f32) -> Hot {
     if !image.contains(&mouse) {
         return None;
     }
-    if mouse.x < image.left() + px(ZONE) {
+    if mouse.x < image.left() + px(zone) {
         Some(ScrollSide::Left)
-    } else if mouse.x >= image.right() - px(ZONE) {
+    } else if mouse.x >= image.right() - px(zone) {
         Some(ScrollSide::Right)
     } else {
         None
@@ -58,8 +64,21 @@ pub fn hot_at(mouse: Point<Pixels>, track: Bounds<Pixels>, foot: f32) -> Hot {
 /// sans flèche, et le clic tombait sur la carte. Posé dans la piste, ce témoin relit la place et la fait se redessiner
 /// si le côté dessiné (`drawn`) n'est pas le bon.
 pub fn recheck(scroll: ScrollHandle, foot: f32, drawn: Hot, redraw: impl Fn(&mut Window, &mut App) + 'static) -> Div {
+    recheck_by(
+        move |window| hot_at(window.mouse_position(), scroll.bounds(), foot),
+        drawn,
+        redraw,
+    )
+}
+
+/// Le même témoin, quand la piste a ses propres zones : `read` relit le côté tenu.
+pub fn recheck_by(
+    read: impl Fn(&Window) -> Hot + 'static,
+    drawn: Hot,
+    redraw: impl Fn(&mut Window, &mut App) + 'static,
+) -> Div {
     let look = move |_: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
-        if hot_at(window.mouse_position(), scroll.bounds(), foot) != drawn {
+        if read(window) != drawn {
             window.defer(cx, redraw);
         }
     };

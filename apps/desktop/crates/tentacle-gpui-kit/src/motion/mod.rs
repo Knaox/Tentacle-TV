@@ -51,7 +51,9 @@ use gpui::{Animation, AnimationElement, AnimationExt, ElementId, IntoElement, St
 pub use crate::cards::Tween;
 use crate::theme;
 pub use smooth_scroll::{SMOOTH_SCROLL, smooth_scroll, smooth_scroll_at};
-pub use transition::{HoverTrack, PressTrack, hover, mix, mix_rgba, press, press_round, transition, transition_in_out};
+pub use transition::{
+    HoverTrack, PressTrack, hover, hover_held, mix, mix_rgba, press, press_round, transition, transition_in_out,
+};
 
 /// Fondu d'apparition (`opacity 0 → 1`), à la courbe `ease-out` du CSS.
 pub fn fade_in<E: IntoElement + Styled + 'static>(
