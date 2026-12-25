@@ -17,6 +17,7 @@ pub(crate) mod shade;
 mod shot;
 mod skeleton;
 mod strip;
+mod strip_arrows;
 mod strip_menu;
 mod title;
 mod turning;
@@ -35,6 +36,7 @@ use tentacle_client::{HeroSlide, HomePageModel};
 use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::cards::shared::{CardShared, shared};
 use tentacle_gpui_kit::cards::tray::slot;
+use tentacle_gpui_kit::rail::scroll::Glide;
 use tentacle_gpui_kit::{comeback, page};
 
 use decor::Decor;
@@ -80,7 +82,10 @@ pub struct Scene {
     rating: bool,
     star: Option<u8>,
     strip: ScrollHandle,
+    /// La souris est à la bande ; `strip_under` : d'après GPUI, donc hors de ses flèches (`strip_arrows`).
     strip_hovered: bool,
+    strip_under: bool,
+    strip_glide: Option<Glide>,
     menu: Option<StripMenu>,
     /// Ce qui retient la bande, et le départ de la main, le temps de grâce (`keeping`).
     keeping: Keeping,
@@ -120,6 +125,8 @@ impl Scene {
             star: None,
             strip: ScrollHandle::new(),
             strip_hovered: false,
+            strip_under: false,
+            strip_glide: None,
             menu: None,
             keeping: Keeping::default(),
             release: None,
