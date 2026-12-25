@@ -123,8 +123,9 @@ mod tests {
     #[test]
     fn the_version_follows_the_date_and_the_size() {
         let path = Path::new("/tmp/a b.img");
-        let at = UNIX_EPOCH + std::time::Duration::from_nanos(0x2a);
-        assert_eq!(versioned_url(path, at, 16), "file:///tmp/a%20b.img?v=2a-10");
+        // Un multiple de 100 ns : Windows ne date pas plus finement.
+        let at = UNIX_EPOCH + std::time::Duration::from_nanos(0x2a00 * 100);
+        assert_eq!(versioned_url(path, at, 16), "file:///tmp/a%20b.img?v=106800-10");
         assert_ne!(versioned_url(path, at, 17), versioned_url(path, at, 16));
         assert_eq!(copy_url(Path::new("/nulle/part.img")), None, "pas de copie : rien");
     }

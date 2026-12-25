@@ -96,11 +96,12 @@ mod tests {
         assert_eq!(first, LockState::Held);
         // Un second descripteur (une autre instance) : occupé, tant que le premier vit.
         assert_eq!(try_acquire(&dir).0, LockState::Busy);
+        drop(held);
+        // Relu une fois rendu : sous Windows, un fichier verrouillé ne se lit pas.
         assert_eq!(
             std::fs::read_to_string(dir.join(LOCK_FILE)).expect("fichier").trim(),
             std::process::id().to_string()
         );
-        drop(held);
         assert_eq!(try_acquire(&dir).0, LockState::Held, "rendu avec son détenteur");
         let _ = std::fs::remove_dir_all(&dir);
     }
