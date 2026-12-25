@@ -23,6 +23,7 @@ pub mod hdr;
 pub mod hooks;
 pub mod keep_awake;
 pub mod media_session;
+mod opening_sound;
 pub mod pip;
 pub mod preview;
 mod remote_control;
@@ -70,5 +71,7 @@ pub fn init(cx: &mut gpui::App) {
     // Le tableau de bord d'administration commande le lecteur qui joue, par le même moyeu.
     remote_control::install(cx);
     trailer::init(cx);
+    // Le « ta-dum » de l'ouverture : la coquille dit quand, le lecteur sait jouer.
+    opening_sound::plug();
     debug_actions::install(cx);
 }

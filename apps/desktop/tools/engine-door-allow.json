@@ -184,6 +184,7 @@
   },
   "keys": {
     "tentacle-gpui-accounts tentacle_boot_intro": "",
+    "tentacle-gpui-accounts tentacle_boot_sound": "",
     "tentacle-gpui-accounts tentacle_data_saver": "",
     "tentacle-gpui-accounts tentacle_language": "",
     "tentacle-gpui-accounts tentacle_language_pending": "",
@@ -239,6 +240,7 @@
     "tentacle-gpui-shell tentacle_admin_user": "",
     "tentacle-gpui-shell tentacle_app_last_run": "",
     "tentacle-gpui-shell tentacle_boot_intro": "",
+    "tentacle-gpui-shell tentacle_boot_sound": "",
     "tentacle-gpui-shell tentacle_column_last": "",
     "tentacle-gpui-shell tentacle_column_lists": "",
     "tentacle-gpui-shell tentacle_column_thin": "",

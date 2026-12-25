@@ -13,7 +13,9 @@
 //!   d'ouverture, l'encre se fond dans l'app ;
 //! - jamais sur un banc (sauf `TENTACLE_OPENING=1` ; `=8` : huit fois plus lente ; `=@1160,1600` : FIGÉE à ces instants,
 //!   une touche mène au suivant, puis la joue), ni au retour d'une mise à jour, ni dans Octave, ni quand le réglage « Animation
-//!   d'ouverture » est coupé sur l'appareil (`SETTING`).
+//!   d'ouverture » est coupé sur l'appareil (`SETTING`) ;
+//! - LE SON, le « ta-dum » du mobile, suit l'image : préparé quand elle commence (`kit::opening_sound`), lancé à l'heure de
+//!   l'appui dès qu'elle est sûre, éteint si on presse le pas. Coupé par `SOUND_SETTING`, et sans l'ouverture il n'existe pas.
 mod arrival;
 mod camera;
 mod clock;
@@ -33,7 +35,7 @@ use std::time::{Duration, Instant};
 
 use gpui::{AnyElement, App, Hsla, IntoElement, Pixels, Size, Subscription, Window, deferred, div, prelude::*, rgb};
 use tentacle_gpui_kit::paint::ambient;
-use tentacle_gpui_kit::{bench, device, first_screen, glass, launch_clock};
+use tentacle_gpui_kit::{bench, device, first_screen, glass, launch_clock, opening_sound};
 
 use camera::Plan;
 use clock::Clock;
@@ -44,6 +46,8 @@ use stage::Moment;
 
 /// Le réglage d'appareil, le même que sur le mobile : absent ou `true`, elle se joue ; `false`, non.
 pub(crate) const SETTING: &str = "tentacle_boot_intro";
+/// « Son au démarrage », la clé du mobile : absent ou `true`, il se joue ; `false`, non.
+const SOUND_SETTING: &str = "tentacle_boot_sound";
 /// Mouvement réduit : l'encre se fond dans l'app.
 const FADE: Duration = Duration::from_millis(240);
 /// Le verre natif revient ce temps après l'arrivée. À la dernière image de la plongée, les précédentes sont encore en
@@ -60,6 +64,8 @@ struct Play {
     window: Size<Pixels>,
     /// Banc : les instants où elle reste figée.
     frozen: Vec<f32>,
+    /// Le son a reçu son heure.
+    cued: bool,
     _keys: Subscription,
 }
 
@@ -123,6 +129,11 @@ fn set_off(window: &mut Window, cx: &mut App) -> State {
     // Le verre natif se pose PAR-DESSUS la fenêtre, à l'échelle 1 : il attend l'arrivée, son habit le remplace.
     glass::hold(true);
     first_screen::opening_starts();
+    // Ni ralentie ni figée (un banc) : le son ne sait jouer qu'à sa vitesse.
+    let whole = SLOWED.get() <= 1.0 && FROZEN.with_borrow(Vec::is_empty);
+    if whole && device::get(SOUND_SETTING, cx).as_deref() != Some("false") {
+        opening_sound::prepare();
+    }
     let keys = cx.intercept_keystrokes(|event, _, cx| {
         hurry(cx);
         // La touche qui la presse n'écrit rien dans l'app ; un raccourci (quitter, plein écran) garde son effet.
@@ -138,6 +149,7 @@ fn set_off(window: &mut Window, cx: &mut App) -> State {
         frames: Frames::new(),
         window: window.viewport_size(),
         frozen: FROZEN.take(),
+        cued: false,
         _keys: keys,
     }))
 }
@@ -147,7 +159,10 @@ fn hurry(cx: &mut App) {
     STATE.with_borrow_mut(|state| {
         if let State::Playing(play) = state {
             match play.frozen.len() {
-                0 => play.clock.hurry(Instant::now()),
+                0 => {
+                    play.clock.hurry(Instant::now());
+                    opening_sound::cut();
+                }
                 1 => {
                     // Le dernier instant quitté : elle se joue, du début (pour la filmer depuis sa première image).
                     play.frozen.clear();
@@ -213,6 +228,7 @@ fn playing(mut play: Box<Play>, window: &mut Window, cx: &mut App) -> Option<Fra
     if size != std::mem::replace(&mut play.window, size) && play.clock.press_at().is_some() {
         // La fenêtre change pendant la plongée : on arrive aussitôt. Avant, le logo la suit.
         play.clock.hurry(now);
+        opening_sound::cut();
     }
     play.frames.note(now, play.clock.scene);
     if let Some(at) = play.frozen.first() {
@@ -221,8 +237,11 @@ fn playing(mut play: Box<Play>, window: &mut Window, cx: &mut App) -> Option<Fra
         land(*play, window, cx);
         return None;
     }
-    if play.clock.press_at().is_some() {
+    if let Some(press) = play.clock.press_at() {
         launch_clock::mark("ouverture : l'appui est sûr");
+        if !std::mem::replace(&mut play.cued, true) {
+            opening_sound::start(press - Duration::from_secs_f32(score::SOUND_LEAD / 1000.0));
+        }
     }
     window.request_animation_frame();
     let plan = Plan::of(f32::from(size.width), f32::from(size.height));

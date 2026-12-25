@@ -54,6 +54,7 @@ pub mod motion;
 pub mod near;
 /// Tout ce qui surgit : pannes, mises à jour, messages, confirmations. Une famille, un hôte.
 pub mod notice;
+pub mod opening_sound;
 /// Les prises : une vue qu'une zone fabrique et qu'une autre monte (les pages d'extension).
 pub mod outlet;
 /// Ce paquet, tel qu'il a été compilé (son numéro de build).

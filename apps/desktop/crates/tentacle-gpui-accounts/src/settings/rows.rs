@@ -81,6 +81,7 @@ impl SettingsPage {
             "liquidGlass" => row.trailing = Some(self.liquid_glass(cx)),
             "colorRibbon" => row.trailing = Some(self.color_ribbon()),
             "bootIntro" => row.trailing = Some(self.boot_intro(cx)),
+            "bootSound" => row.trailing = Some(self.boot_sound(cx)?),
             "animations" => row.trailing = Some(self.animations()),
             "octaveStartup" => row.trailing = Some(super::octave_startup::startup_choice(cx)),
             "octaveAppearance" => {
