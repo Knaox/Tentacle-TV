@@ -94,6 +94,10 @@ impl ShellRoot {
         // Les menus de la barre s'ancrent aux places de CETTE fenêtre ; ⌘K et Échap la retrouvent.
         crate::nav_places::set_main(window);
         crate::nav_menu::set_handle(nav.downgrade(), window.window_handle(), cx);
+        cx.observe_window_activation(window, |_, window, cx| {
+            crate::power_hold::activated(window.is_window_active(), cx);
+        })
+        .detach();
         Self {
             generation: route::generation(cx),
             visit: route::visit_id(cx),

@@ -113,8 +113,8 @@ impl SettingsPage {
             // Le geste et sa fenêtre sont à la coquille : pas de ligne quand elle ne l'offre pas.
             "signOut" if !bar::available(BarAction::SignOut, cx) => return None,
             "signOut" => row.trailing = Some(self.sign_out_button()),
-            // Les mises à jour du bureau : leur fente est vide là où le choix n'est pas offert.
-            "appUpdateQuiet" | "appUpdateBeta" => {
+            // Les mises à jour du bureau, le mode performances : leur fente est vide là où le choix n'est pas offert.
+            "appUpdateQuiet" | "appUpdateBeta" | "performanceMode" => {
                 row.trailing = Some(settings_slot::render(&format!("{id}.trailing"), window, cx)?);
             }
             // Une ligne dont une AUTRE zone sait le contrôle : `<id>` dessous, `<id>.trailing` à droite.

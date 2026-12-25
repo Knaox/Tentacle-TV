@@ -41,6 +41,11 @@ export default {
       description: "Dans une rangée, le résumé et les gestes paraissent à côté de l'affiche visée.",
       keywords: "carte, survol, affiche, résumé, ouvrir",
     },
+    performanceMode: {
+      label: "Mode performances pendant que Tentacle est ouvert",
+      description: "Votre PC passe en mode performances tant que la fenêtre de Tentacle est active, puis revient à votre réglage. Il consomme davantage.",
+      keywords: "performance, performances, énergie, économie, batterie, processeur, fluide, vitesse, rapide, alimentation",
+    },
     signOut: {
       label: "Se déconnecter",
       description: "Ferme votre compte sur cet appareil.",
