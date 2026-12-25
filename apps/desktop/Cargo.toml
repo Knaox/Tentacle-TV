@@ -45,11 +45,11 @@ gpui_platform = { package = "gpui-pre-platform", version = "=0.3.11", features =
 gpui-base = { version = "=0.9.0" }
 
 # Déjà dans le verrou (par GPUI ou par le moteur), aux MÊMES versions : aucune crate nouvelle.
-tokio = { version = "=1.54.1", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time"] }
+tokio = { version = "=1.54.2", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time"] }
 # Le reqwest du MOTEUR (rustls, vérification par le système) : les images acceptent exactement
 # les certificats que les requêtes du moteur acceptent.
 reqwest = { version = "=0.13.5", default-features = false }
-rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 # `gif` : la première image d'un GIF (les GIF du chat de Watch Together) — le crate `gif` est déjà au verrou.
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 # Un SVG reçu comme image (le kit, `images/svg.rs`) : la version que GPUI emploie déjà, aucun crate de plus.
@@ -81,8 +81,8 @@ libc = "=0.2.191"
 smol = "=2.0.2"
 log = { version = "=0.4.35", features = ["std"] }
 anyhow = "=1.0.104"
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 
 # Les crates du bureau. Une ZONE ne dépend que de `tentacle-client`, `tentacle-gpui-kit`, `gpui`,
 # `gpui-base` et `serde*` (`apps/desktop/tools/gpui-deps-check.mjs`).

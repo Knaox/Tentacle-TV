@@ -54,10 +54,10 @@ tentacle-updater = { path = "apps/desktop/crates/tentacle-updater" }
 dioxus = { version = "=0.8.0-alpha.3", default-features = false }
 
 async-trait = "=0.1.92"
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 # `float_roundtrip` : un flottant relu est EXACTEMENT celui qui a été écrit
 # (note 7,3 → 7.3, jamais 7.300000000000001) — la parité avec JavaScript en dépend.
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 rusqlite = { version = "=0.41.1", default-features = false }
 ts-rs = { version = "=12.0.1", default-features = false, features = ["serde-compat", "no-serde-warnings"] }
 # `String.prototype.normalize` (NFD, NFC…) : la recherche sans accents, les
@@ -78,10 +78,10 @@ qrcodegen = "=1.8.0"
 url = "=2.5.9"
 
 # Hôte natif.
-tokio = { version = "=1.54.1", default-features = false, features = ["rt", "sync", "time"] }
+tokio = { version = "=1.54.2", default-features = false, features = ["rt", "sync", "time"] }
 reqwest = { version = "=0.13.5", default-features = false }
-rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
-jni = "=0.22.4"
+rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+jni = "=0.22.5"
 rustls-platform-verifier = "=0.7.1"
 # Sockets : le PROTOCOLE seulement (trames, poignée de main) — la connexion et
 # le TLS restent ceux de reqwest, pour que les sockets acceptent exactement
@@ -99,7 +99,7 @@ web-sys = "=0.3.107"
 # SQLite dans la page : ses fonctions d'hôte (heure, hasard) par wasm-bindgen,
 # et le stockage persistant du navigateur (OPFS, depuis un Worker).
 sqlite-wasm-rs = { version = "=0.6.3", features = ["wasm-bindgen"] }
-sqlite-wasm-vfs = { version = "=0.3.0", features = ["sahpool"] }
+sqlite-wasm-vfs = { version = "=0.3.1", features = ["sahpool"] }
 
 # Bureau Dioxus (`ui/crates/tentacle-desktop`) : le lancement maison de Dioxus
 # Native (ses pièces publiques), le tri du texte (ICU4X, données CLDR compilées —
