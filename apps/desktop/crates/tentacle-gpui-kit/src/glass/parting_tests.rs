@@ -35,9 +35,16 @@ fn seen(cx: &mut VisualTestContext) -> Option<f32> {
     })
 }
 
+/// L'heure de l'extinction est tenue par l'essai, et n'avance qu'ici.
+fn wait(ms: u64, cx: &mut VisualTestContext) {
+    cx.update(|window, _| window.advance_parting_clock(Duration::from_millis(ms)));
+}
+
 fn page(role: GlassRole, cx: &mut TestAppContext) -> (gpui::Entity<Page>, &mut VisualTestContext) {
     crate::device::set_reduced_motion(false);
-    cx.add_window_view(move |_, _| Page { open: true, role })
+    let (page, cx) = cx.add_window_view(move |_, _| Page { open: true, role });
+    wait(0, cx);
+    (page, cx)
 }
 
 #[gpui::test]
@@ -51,15 +58,15 @@ fn a_closed_panel_fades_away_and_a_reopened_one_is_there_at_once(cx: &mut TestAp
     };
     assert_eq!(seen(cx), Some(1.0));
     turn(false, cx);
-    let first = seen(cx).expect("elle part, elle ne disparaît pas");
-    std::thread::sleep(Duration::from_millis(20));
+    assert_eq!(seen(cx), Some(1.0), "elle part, elle ne disparaît pas");
+    wait(60, cx);
     let later = seen(cx).expect("à mi-chemin");
-    assert!(later < first && later > 0.0, "{first} puis {later}");
+    assert!((later - 0.5).abs() < 0.01, "{later}");
     turn(true, cx);
     assert_eq!(seen(cx), Some(1.0));
     turn(false, cx);
     assert!(seen(cx).is_some());
-    std::thread::sleep(Duration::from_millis(130));
+    wait(120, cx);
     assert_eq!(seen(cx), None);
 }
 
@@ -100,6 +107,7 @@ impl Render for Carried {
 fn before_and_after(key: u64, glass: bool, opacity: f32, cx: &mut TestAppContext) -> (Option<f32>, Option<f32>) {
     crate::device::set_reduced_motion(false);
     let (page, cx) = cx.add_window_view(move |_, _| Carried { open: true, key, glass });
+    wait(0, cx);
     cx.update(|window, _| {
         window.set_scene_move(
             key,

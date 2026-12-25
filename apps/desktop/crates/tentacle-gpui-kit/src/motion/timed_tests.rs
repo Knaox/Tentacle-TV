@@ -12,7 +12,7 @@ use crate::motion::mover::mover;
 const KEY: u64 = 77;
 /// L'horloge est la vraie : une machine d'intégration chargée dort 40 ms là où l'essai en demande 5. La course jouée
 /// jusqu'au bout laisse donc la place d'en voir plusieurs images, celle qui ne doit pas finir dure bien plus que l'essai.
-const PLAYED: Duration = Duration::from_millis(800);
+const PLAYED: Duration = Duration::from_millis(1500);
 const UNFINISHED: Duration = Duration::from_secs(600);
 
 /// Une vue qui compte ses rendus, et dont le carré se fond tant que la course n'est pas finie.

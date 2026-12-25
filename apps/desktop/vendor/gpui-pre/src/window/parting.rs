@@ -22,6 +22,20 @@ const PARTS_IN: Duration = Duration::from_millis(120);
 /// Depuis quand chacune s'en va.
 pub(crate) type Leaving = FxHashMap<u64, Instant>;
 
+#[cfg(any(test, feature = "test-support"))]
+thread_local! {
+    static HELD: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// L'heure ; dans un essai, celle qu'il tient.
+fn now() -> Instant {
+    #[cfg(any(test, feature = "test-support"))]
+    if let Some(held) = HELD.get() {
+        return held;
+    }
+    Instant::now()
+}
+
 /// Ce qu'on voit d'une surface refermée depuis `elapsed` ; `None` : plus rien. PUR.
 fn remains(elapsed: Duration) -> Option<f32> {
     let t = elapsed.as_secs_f32() / PARTS_IN.as_secs_f32();
@@ -50,6 +64,13 @@ impl Window {
         self.with_scene_move(id, bounds, paint)
     }
 
+    /// Essais : arrête l'heure de l'extinction, puis l'avance d'autant à chaque appel (ce fil seulement). Dormir en
+    /// espérant tomber au milieu de 120 ms ne tient pas sur une machine d'intégration qui cale.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn advance_parting_clock(&self, by: Duration) {
+        HELD.set(Some(HELD.get().unwrap_or_else(Instant::now) + by));
+    }
+
     /// Ce qui vient de se refermer, par-dessus le reste.
     pub(super) fn paint_leaving(&mut self) {
         let before = &self.rendered_frame.scene;
@@ -59,7 +80,7 @@ impl Window {
             self.release_images();
             return;
         }
-        let now = Instant::now();
+        let now = now();
         let fade = self.next_frame.scene.fade.take();
         let mut leaving = Leaving::default();
         for parting in gone {

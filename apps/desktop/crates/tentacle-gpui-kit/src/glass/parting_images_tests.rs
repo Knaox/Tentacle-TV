@@ -48,6 +48,8 @@ fn page(cx: &mut TestAppContext) -> (Entity<Page>, Arc<RenderImage>, &mut Visual
         art: true,
         poster: shown,
     });
+    // L'heure de l'extinction est tenue par l'essai : elle n'avance que quand il le dit.
+    cx.update(|window, _| window.advance_parting_clock(Duration::ZERO));
     (page, poster, cx)
 }
 
@@ -79,7 +81,7 @@ fn a_closed_sheet_keeps_its_poster_until_it_is_gone(cx: &mut TestAppContext) {
     change(&page, cx, |page| page.sheet = false);
     give_back(&poster, cx);
     assert!(held(&poster, cx), "elle pâlit : son affiche est encore à l'écran");
-    std::thread::sleep(Duration::from_millis(130));
+    cx.update(|window, _| window.advance_parting_clock(Duration::from_millis(120)));
     assert!(!held(&poster, cx), "partie, elle rend sa case");
 }
 
