@@ -12,6 +12,7 @@ mod choices;
 mod cold;
 mod far;
 mod filters;
+mod gestures;
 mod maquette;
 mod prepare;
 mod reason;
@@ -81,6 +82,8 @@ pub struct RecoPage {
     /// Les cartes du kit des titres de la bibliothèque, par identifiant ; ceux déjà demandés.
     cards: std::collections::HashMap<String, Entity<tentacle_gpui_kit::cards::TitleCard>>,
     asked: std::collections::HashSet<String>,
+    /// Ma liste et J'aime du titre à la une, tels qu'un clic d'ici les a mis, par identifiant.
+    states: gestures::States,
     /// Le défilement de chaque rangée, et leur place dans la page (loin de l'écran, elles ne se dessinent pas).
     tracks: rows::Tracks,
     far: far::FarRows,
@@ -99,7 +102,7 @@ pub struct RecoPage {
     shelf: AnyView,
     _session: Subscription,
     /// Les titres hors bibliothèque (état, survol) : chaque arrivée redessine la page.
-    _titles: Subscription,
+    _titles: crate::titles::store::Watch,
     _filters: Subscription,
 }
 
@@ -128,6 +131,7 @@ impl RecoPage {
             card: None,
             cards: Default::default(),
             asked: Default::default(),
+            states: Default::default(),
             tracks: Default::default(),
             far: Default::default(),
             time: cx.new(time::TimeBudget::new),

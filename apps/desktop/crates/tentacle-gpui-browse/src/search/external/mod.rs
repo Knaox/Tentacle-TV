@@ -11,7 +11,7 @@ mod section;
 
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, IntoElement, Render, SharedString, Subscription, Task, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, IntoElement, Render, SharedString, Task, Window, div, prelude::*, px};
 use tentacle_client::{
     ExternalKind, ExternalSearchAsk, ExternalSearchItem, ExternalSearchPass, LibraryTwin, title_key, title_media_type,
 };
@@ -48,7 +48,7 @@ pub struct ExternalResults {
     unrolls: bool,
     task: Option<Task<()>>,
     /// Où en est chaque titre, ses marques, sa note : la mémoire de toutes les pages (`titles::store`).
-    _store: Option<Subscription>,
+    _store: Option<store::Watch>,
 }
 
 impl ExternalResults {

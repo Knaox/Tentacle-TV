@@ -1,16 +1,15 @@
 //! CE QUE LA SCÈNE ÉCRIT : « 94 % pour vous, parce que vous avez aimé Tears of Steel », le logo du film ou son
-//! titre géant, ses faits (année, durée, genres, note, « À la demande »), son résumé ; puis ses gestes —
-//! « Lire » (une série ouvre sa fiche ; « Reprendre » s'il est en cours), « Voir la fiche », et « Ne plus me
-//! proposer ». Les faits et le logo viennent de la carte du titre.
-use gpui::{AnyElement, Bounds, Context, Div, Pixels, Point, SharedString, Window, div, point, prelude::*, px, size};
+//! titre géant, ses faits (année, durée, genres, note, « À la demande » ou l'état de sa demande), son résumé. Les
+//! faits et le logo viennent de la carte du titre ; d'un titre à la demande, de ce que l'extension en dit. Ses gestes
+//! sont dessous (`gestures.rs`).
+use gpui::{Bounds, Div, Pixels, Point, SharedString, Window, div, point, prelude::*, px, size};
 use tentacle_client::{CardModel, RecoSpotlightItem};
 use tentacle_gpui_kit::cards::markers::star_ink;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, Tone, tag, title};
+use tentacle_gpui_kit::components::{Tone, tag, title};
 use tentacle_gpui_kit::theme::{self, TitleSize, WEIGHT_650, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::title_logo::film_title;
-use tentacle_gpui_kit::{Icon, arrival, i18n, icon, route, t};
+use tentacle_gpui_kit::{Icon, i18n, icon};
 
-use super::RecoPage;
 use super::scene::Layout;
 use crate::home::scene::glow::glow;
 use crate::home::scene::shade::{ink, shaded};
@@ -44,6 +43,12 @@ fn sentence(matched: Option<String>, reason: Option<String>) -> Option<String> {
     }
 }
 
+/// Ce que l'extension dit d'un titre à la demande : sa pastille, son résumé.
+pub(super) struct Absent {
+    pub state: String,
+    pub overview: Option<String>,
+}
+
 /// Les mots d'un titre, prêts à mesurer puis à dessiner.
 pub(super) struct Words {
     why: Option<String>,
@@ -51,14 +56,20 @@ pub(super) struct Words {
     logo: Option<String>,
     facts: Vec<String>,
     note: Option<f64>,
-    on_demand: bool,
+    /// Un titre à la demande : où il en est.
+    on_demand: Option<String>,
     overview: Option<String>,
     at: Layout,
     width: Pixels,
 }
 
 impl Words {
-    pub fn new(item: &RecoSpotlightItem, card: Option<&CardModel>, at: Layout, width: Pixels) -> Self {
+    pub fn new(
+        item: &RecoSpotlightItem,
+        (card, absent): (Option<&CardModel>, Option<Absent>),
+        at: Layout,
+        width: Pixels,
+    ) -> Self {
         let media = card.map(|card| &card.item);
         let year = item
             .year
@@ -87,11 +98,12 @@ impl Words {
                 .and_then(|media| media.community_rating)
                 .or(item.vote_average)
                 .filter(|note| *note > 0.0),
-            on_demand: item.jellyfin_item_id.is_none(),
             overview: media
                 .and_then(|media| media.overview.as_deref())
+                .or(absent.as_ref().and_then(|absent| absent.overview.as_deref()))
                 .map(|text| text.trim().replace('\n', " "))
                 .filter(|text| !text.is_empty() && at.overview_lines > 0),
+            on_demand: absent.map(|absent| absent.state),
             at,
             width,
         }
@@ -153,7 +165,7 @@ impl Words {
                     .child(icon(Icon::StarFill, px(13.0), star_ink()))
                     .child(said(rating(note)))
             }))
-            .children(self.on_demand.then(|| tag(t!("reco:onDemandBadge"), Tone::Key)))
+            .children(self.on_demand.clone().map(|state| tag(state, Tone::Key)))
     }
 
     pub fn draw(self, lines: &[Bounds<Pixels>], glows: &[f32]) -> Div {
@@ -207,52 +219,6 @@ impl Words {
                         .text_color(ink()),
                     )
             }))
-    }
-}
-
-impl RecoPage {
-    pub(super) fn gestures(&self, item: &RecoSpotlightItem, card: Option<&CardModel>, cx: &mut Context<Self>) -> Div {
-        let series = item.media_type == "tv";
-        let library = item.jellyfin_item_id.clone().map(|id| {
-            let started = !series && card.is_some_and(|card| card.progress_percent > 0.0);
-            let detail = format!("/media/{id}");
-            let play = if series { detail.clone() } else { format!("/watch/{id}") };
-            let card = card.cloned().filter(|_| !series);
-            [
-                Button::new(
-                    "reco.spotlight.play",
-                    i18n::tr(if started { "cards:resume" } else { "cards:play" }),
-                )
-                .variant(ButtonVariant::Play)
-                .size(ButtonSize::Large)
-                .icon(Icon::PlayFill)
-                .on_click(move |_, _, cx| {
-                    // Un film : le lecteur montre aussitôt son titre et son décor (`kit::arrival`).
-                    if let Some(card) = card.clone() {
-                        arrival::hand_over(cx, &id, card);
-                    }
-                    route::navigate(play.as_str(), cx)
-                }),
-                Button::new("reco.spotlight.detail", i18n::tr("reco:heroOpenDetail"))
-                    .variant(ButtonVariant::OnMedia)
-                    .size(ButtonSize::Large)
-                    .on_click(move |_, _, cx| route::navigate(detail.as_str(), cx)),
-            ]
-        });
-        let key = item.key.clone();
-        let dismiss = IconButton::new("reco.spotlight.dismiss", Icon::Prohibit)
-            .variant(ButtonVariant::OnMedia)
-            .size(ButtonSize::Large)
-            .title(i18n::tr("reco:dismissAction"))
-            .on_click(cx.listener(move |page, _, _, cx| page.dismiss(key.clone(), cx)));
-        let buttons = library.into_iter().flatten().map(IntoElement::into_any_element);
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(10.0))
-            .children(buttons.collect::<Vec<AnyElement>>())
-            .child(dismiss)
     }
 }
 

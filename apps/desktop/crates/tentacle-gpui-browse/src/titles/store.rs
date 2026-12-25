@@ -5,31 +5,39 @@
 //! - l'ÉTAT que l'extension donne de chaque titre (« movie:603 ») : sa pastille, son offre de
 //!   demande, sa page — demandé une fois par titre ;
 //! - le SURVOL que le moteur rend pour chaque variante (`externalCardOverlay`) — une fois ;
-//! - les MARQUES posées d'ici (Ma liste à l'arrivée, J'aime) et la NOTE du compte, lue au premier
-//!   survol d'un titre.
+//! - les MARQUES du compte (`marks` : Ma liste, J'aime), les DEMANDES en route (`live`), et la NOTE, lue au
+//!   premier survol d'un titre ;
+//! - ce que le compte a le DROIT de faire (`gate`).
 //!
 //! Une page qui la lit s'y abonne (`observe`) : chaque arrivée la redessine. On ne la lit au
 //! dessin que par `try_global` (une écriture réveille les abonnés).
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
-use gpui::{App, Context, Global, Subscription};
-use tentacle_client::{ExternalCardOverlay, ExternalCardVariant, MarkKind, TitleState};
+use gpui::{App, AppContext, Context, Entity, Global, Subscription};
+use tentacle_client::{Event, ExternalCardOverlay, ExternalCardVariant, LibraryEvent, TitleState, TitlesGate};
 use tentacle_gpui_kit::{engine, i18n, session};
 
 use super::ask;
+use super::live::{self, Requests};
+use super::marks::{self, Marks};
 
 #[derive(Default)]
 pub struct TitleStore {
-    states: BTreeMap<String, TitleState>,
+    pub(super) states: BTreeMap<String, TitleState>,
     asked: HashSet<String>,
     /// Ceux dont la réponse est là, même vide.
     answered: HashSet<String>,
     /// `[affiche, recommandation]`, rendus par le moteur.
     overlays: Option<[ExternalCardOverlay; 2]>,
     overlays_asked: bool,
-    /// `[Ma liste à l'arrivée, J'aime]` tels que les gestes d'ici les ont laissés.
-    marks: HashMap<String, [bool; 2]>,
+    pub(super) marks: Marks,
+    pub(super) requests: Requests,
     scores: HashMap<String, Option<u8>>,
+    /// Ce que le compte peut faire de ces titres ; `None` : pas encore su.
+    gate: Option<TitlesGate>,
+    /// L'oreille du moteur : une liste a bougé, ici ou ailleurs.
+    ears: Option<Entity<Ears>>,
     /// La séance dont tout ceci vient (adresse du serveur, compte).
     owner: Option<String>,
 }
@@ -52,17 +60,62 @@ pub fn install(cx: &mut App) {
     session::observe_app(cx, |cx| {
         let owner = owner_of(cx);
         if cx.try_global::<TitleStore>().is_some_and(|store| store.owner != owner) {
+            // Les pages déjà ouvertes comptent toujours.
+            let pages = cx.default_global::<TitleStore>().requests.pages.clone();
             cx.set_global(TitleStore {
                 owner,
+                requests: Requests::shown_by(pages),
                 ..TitleStore::default()
             });
         }
     });
 }
 
+/// Une liste du compte a bougé : ses marques se relisent.
+struct Ears {
+    _events: Subscription,
+}
+
+impl Ears {
+    fn new(cx: &mut Context<Self>) -> Self {
+        Self {
+            _events: engine::on_event(cx, |_, event, cx| {
+                let Event::Library(LibraryEvent::HomeUpdate { carousels, .. }) = event else {
+                    return;
+                };
+                if carousels.iter().any(|name| name == "watchlist" || name == "favorites") {
+                    marks::learn(cx);
+                }
+            }),
+        }
+    }
+}
+
+/// Une page qui montre des titres hors bibliothèque : tant qu'elle le tient, leurs demandes se suivent.
+pub struct Watch {
+    _changes: Subscription,
+    _here: Rc<()>,
+}
+
 /// La page `view` se redessine à chaque arrivée.
-pub fn observe<V: 'static>(cx: &mut Context<V>) -> Subscription {
-    cx.observe_global::<TitleStore>(|_, cx| cx.notify())
+pub fn observe<V: 'static>(cx: &mut Context<V>) -> Watch {
+    live::wake(cx);
+    Watch {
+        _here: cx.default_global::<TitleStore>().requests.pages.clone(),
+        _changes: cx.observe_global::<TitleStore>(|_, cx| cx.notify()),
+    }
+}
+
+/// Ce qu'on sait d'un titre vient de changer : une page qui ne s'y abonne pas (la saga d'une fiche, par l'emplacement du
+/// kit) se redessine aussi.
+pub(super) fn told_everywhere(cx: &mut App) {
+    cx.refresh_windows();
+}
+
+/// Les saisons d'une série se choisissent ici, sans passer par la page de l'extension.
+pub fn picks_seasons(cx: &App) -> bool {
+    let gate = cx.try_global::<TitleStore>().and_then(|store| store.gate.as_ref());
+    gate.is_some_and(|gate| gate.can_request && gate.seasons)
 }
 
 pub fn state<'a>(key: &str, cx: &'a App) -> Option<&'a TitleState> {
@@ -71,12 +124,6 @@ pub fn state<'a>(key: &str, cx: &'a App) -> Option<&'a TitleState> {
 
 pub fn overlay(variant: ExternalCardVariant, cx: &App) -> Option<&ExternalCardOverlay> {
     Some(&cx.try_global::<TitleStore>()?.overlays.as_ref()?[slot(variant)])
-}
-
-pub fn marks(key: &str, cx: &App) -> [bool; 2] {
-    cx.try_global::<TitleStore>()
-        .and_then(|store| store.marks.get(key).copied())
-        .unwrap_or_default()
 }
 
 pub fn score(key: &str, cx: &App) -> Option<u8> {
@@ -120,6 +167,7 @@ pub fn want(keys: impl IntoIterator<Item = String>, cx: &mut App) {
     let overlays = !std::mem::replace(&mut store.overlays_asked, true);
     let client = engine::client(cx);
     if overlays {
+        first_time(cx);
         let client = client.clone();
         cx.spawn(async move |cx| {
             let variants = [ExternalCardVariant::Poster, ExternalCardVariant::Reco];
@@ -143,19 +191,24 @@ pub fn want(keys: impl IntoIterator<Item = String>, cx: &mut App) {
             let store = cx.default_global::<TitleStore>();
             store.answered.extend(missing);
             store.states.extend(states);
-            // Une page qui ne s'y abonne pas (la saga d'une fiche, par l'emplacement du kit) se redessine aussi.
-            cx.refresh_windows();
+            told_everywhere(cx);
         });
     })
     .detach();
 }
 
-/// L'état rendu par l'extension après un geste (« Demandé ») remplace celui d'avant.
-pub fn settle(key: String, state: Option<TitleState>, cx: &mut App) {
-    let store = cx.default_global::<TitleStore>();
-    if let Some(state) = state {
-        store.states.insert(key, state);
-    }
+/// Au premier titre hors bibliothèque de la séance : ce que le compte a posé, ce qu'il attend, ce qu'il peut faire.
+fn first_time(cx: &mut App) {
+    let ears = cx.new(Ears::new);
+    cx.default_global::<TitleStore>().ears = Some(ears);
+    marks::learn(cx);
+    live::follow(cx);
+    let client = engine::client(cx);
+    cx.spawn(async move |cx| {
+        let gate = ask::gate(&client).await;
+        cx.update(|cx| cx.default_global::<TitleStore>().gate = gate);
+    })
+    .detach();
 }
 
 /// La note du compte, lue au premier survol d'un titre.
@@ -193,24 +246,6 @@ pub fn rate(key: &str, picked: u8, cx: &mut App) {
         cx.update(|cx| {
             let kept = held.map_or(previous, |held| held.map(to_half));
             cx.default_global::<TitleStore>().scores.insert(key, kept);
-        });
-    })
-    .detach();
-}
-
-/// Bascule Ma liste à l'arrivée (`Watchlist`) ou J'aime (`Like`) : l'inverse se voit tout de suite,
-/// le moteur lit le vrai sens au moment du geste et sa réponse fait foi.
-pub fn toggle(key: &str, kind: MarkKind, cx: &mut App) {
-    let index = usize::from(kind == MarkKind::Like);
-    let store = cx.default_global::<TitleStore>();
-    let marks = store.marks.entry(key.to_owned()).or_default();
-    let before = marks[index];
-    marks[index] = !before;
-    let (client, key) = (engine::client(cx), key.to_owned());
-    cx.spawn(async move |cx| {
-        let on = ask::mark(&client, key.clone(), kind).await.unwrap_or(before);
-        cx.update(|cx| {
-            cx.default_global::<TitleStore>().marks.entry(key).or_default()[index] = on;
         });
     })
     .detach();

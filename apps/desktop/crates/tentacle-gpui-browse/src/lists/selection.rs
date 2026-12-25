@@ -3,15 +3,14 @@
 //! une case (grille comme liste, le clic coche au lieu d'ouvrir) ; une capsule flotte en bas — le
 //! compte, « Tout sélectionner », « Annuler », « Retirer (N) » ; le retrait EN LOT se confirme.
 use gpui::{Animation, AnimationExt, AnyElement, Context, Div, Entity, SharedString, div, prelude::*, px};
-use tentacle_client::{UserDataToggle, UserList};
+use tentacle_client::{AbsentFace, UserList};
 use tentacle_gpui_kit::cards::TitleCard;
-use tentacle_gpui_kit::cards::ask::set_user_data;
 use tentacle_gpui_kit::components::{
     Button, ButtonSize, ButtonVariant, ConfirmSpec, check_over_image, confirm_dialog, float_bar, modal,
 };
 use tentacle_gpui_kit::{bench, engine, i18n, theme};
 
-use super::ListPage;
+use super::{ListPage, absent};
 use crate::library::grid;
 
 impl ListPage {
@@ -147,9 +146,10 @@ impl ListPage {
         if count == 0 {
             return;
         }
-        let (title, toggle) = match self.list {
-            UserList::Watchlist => ("common:removeFromWatchlistTitle", UserDataToggle::Watchlist),
-            UserList::Favorites => ("common:removeFromFavoritesTitle", UserDataToggle::Favorite),
+        let list = self.list;
+        let title = match list {
+            UserList::Watchlist => "common:removeFromWatchlistTitle",
+            UserList::Favorites => "common:removeFromFavoritesTitle",
         };
         let spec = ConfirmSpec {
             title: i18n::tr_with(title, &[("count", count.to_string())]).into(),
@@ -159,25 +159,29 @@ impl ListPage {
             danger: true,
         };
         let page = cx.entity().downgrade();
-        let targets: Vec<String> = self.selected.iter().cloned().collect();
+        // Chaque titre et, à la demande, de quoi le redire au serveur.
+        let targets: Vec<(String, Option<AbsentFace>)> = (self.cards.iter())
+            .map(|card| card.read(cx).model())
+            .filter(|card| self.selected.contains(&card.list_target_id))
+            .map(|card| {
+                let face = absent::key_of(card).map(|_| absent::face_of(card));
+                (card.list_target_id.clone(), face)
+            })
+            .collect();
         confirm_dialog(cx, spec, move |_, _, cx| {
             modal::close(cx);
             let client = engine::client(cx);
             let targets = targets.clone();
             page.update(cx, |page, cx| {
-                page.removed.extend(targets.iter().cloned());
+                page.removed.extend(targets.iter().map(|(target, _)| target.clone()));
                 page.exit_selection(cx);
             })
             .ok();
             let page = page.clone();
             cx.spawn(async move |cx| {
-                for target in &targets {
-                    if set_user_data(&client, toggle, target, false).await.is_err() {
-                        page.update(cx, |page, cx| {
-                            page.removed.remove(target);
-                            cx.notify();
-                        })
-                        .ok();
+                for (target, face) in targets {
+                    if !absent::write(&client, list, &target, face, false).await {
+                        page.update(cx, |page, cx| page.give_back(&target, cx)).ok();
                     }
                 }
             })

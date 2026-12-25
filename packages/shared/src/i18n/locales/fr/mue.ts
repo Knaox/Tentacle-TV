@@ -142,5 +142,17 @@ export default {
     ofFilms: "{{time}} de films",
     ribbonLead: "La longueur de chaque ruban, c'est la durée du film.",
     favoritesLead: "Ceux qu'on montre aux amis.",
+    // Ma liste et Mes favoris : les titres gardés qui ne sont pas encore sur le serveur.
+    presenceAll: "Tous",
+    presenceServer: "Sur le serveur",
+    presenceOnDemand: "À la demande",
+    onDemandCount: "{{count}} à la demande",
+    nothingOnDemand: "Tout ce que vous avez gardé est déjà sur le serveur.",
+    onDemandUnread: "Les titres à la demande ne se lisent pas pour l'instant.",
+    nothingOnServer: "Rien de cette liste n'est encore sur le serveur.",
+  },
+  // Un titre que la bibliothèque n'a pas (« Pour vous », une liste, une recherche).
+  absent: {
+    requested: "Demandé",
   },
 } as const;

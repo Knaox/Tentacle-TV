@@ -1,7 +1,9 @@
 //! MA LISTE (`/watchlist`) et MES FAVORIS (`/favorites`) : le nom de la liste et sa phrase, ses gestes
 //! (« Partager », « Lancer la soirée »), la barre, puis ses titres — Ma liste en lignes, chacune son ruban,
 //! Mes favoris en grandes affiches. La liste vient du moteur (`userListPage`), relue quand il dit qu'elle a
-//! bougé ; c'est lui qui filtre, trie et sort de Ma liste ce qui est vu (D-50).
+//! bougé ; c'est lui qui filtre, trie et sort de Ma liste ce qui est vu (D-50), et y range les titres À LA DEMANDE —
+//! gardés, pas encore sur le serveur (`absent.rs`, leur filtre `presence.rs`).
+mod absent;
 mod actions;
 pub mod address;
 mod controls;
@@ -9,6 +11,7 @@ mod groups;
 mod matches;
 mod panel;
 mod prepare;
+mod presence;
 mod query;
 mod rows;
 mod selection;
@@ -23,7 +26,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{Context, Entity, Subscription, Window, prelude::*};
-use tentacle_client::{Event, LibraryEvent, UserList, UserListPage};
+use tentacle_client::{Event, LibraryEvent, ListPresence, UserList, UserListPage};
 use tentacle_gpui_kit::cards::{CardShape, TitleCard};
 use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{self, Resource};
@@ -34,6 +37,7 @@ use crate::library::bar::{BarOptions, BrowseBar, BrowseBarChanged};
 use crate::library::flock::Flock;
 use crate::library::sort::LIST_SORTS;
 use crate::library::tint::Tint;
+use crate::titles::store;
 pub(crate) use actions::play_title;
 pub(crate) use prepare::prepare;
 use query::{ListQuery, list_view_stored, load, store_list_view};
@@ -77,6 +81,8 @@ pub struct ListPage {
     _session: Subscription,
     _events: Subscription,
     _route: Subscription,
+    /// Les titres à la demande : leur état, leur demande, leurs marques redessinent la page.
+    _titles: store::Watch,
 }
 
 fn key_of(list: UserList) -> &'static str {
@@ -143,6 +149,7 @@ impl ListPage {
                 page.reload(cx);
                 panel::ask_share_access(cx);
             }),
+            _titles: store::observe(cx),
             _route: route::observe(cx, |page: &mut Self, cx| page.route_changed(cx)),
             // Le moteur dit que les listes ont bougé (un titre ajouté ailleurs, un titre vu) : on relit.
             _events: engine::on_event(cx, |page: &mut Self, event, cx| {
@@ -186,6 +193,12 @@ impl ListPage {
             && !self.selecting
             // La rangée tient ce qu'on a sous la main : son dernier titre vu ne la fait pas disparaître sous un clic.
             && !self.resume.read(cx).is_empty()
+    }
+
+    /// Tous, sur le serveur, à la demande : le choix se retient sur l'appareil.
+    fn set_presence(&mut self, wanted: ListPresence, cx: &mut Context<Self>) {
+        presence::store(self.list, wanted, cx);
+        self.set_query(|query| query.presence = wanted, cx);
     }
 
     fn set_list_view(&mut self, list_view: bool, cx: &mut Context<Self>) {
