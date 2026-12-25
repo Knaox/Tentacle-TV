@@ -92,6 +92,13 @@ const PLAN: &[Planned] = &[
         "settingsWeb:groups.security.signIn",
         &["password"],
     ),
+    // Haut placé : « Recevoir les versions bêta » se cherche dans Compte et sécurité (Damien, 25/12).
+    (
+        "security",
+        "updates",
+        "mueSettings:panels.updates",
+        &["appUpdateBeta", "appUpdateQuiet"],
+    ),
     ("security", "devices", "mueSettings:panels.devices", &["pairedDevices"]),
     (
         "security",
@@ -103,13 +110,7 @@ const PLAN: &[Planned] = &[
         "security",
         "thisDevice",
         "settingsWeb:groups.security.thisDevice",
-        &[
-            "changeServer",
-            "clearCache",
-            "performanceMode",
-            "appUpdateQuiet",
-            "appUpdateBeta",
-        ],
+        &["changeServer", "clearCache", "performanceMode"],
     ),
     (
         "security",

@@ -59,6 +59,10 @@ d'avant les ignorent — rien ne change pour eux.
 - Un emplacement par lieu (le premier gagne). La vue est un document ordinaire ; l'app n'en montre ni le `title`, ni
   le `subtitle`, ni la `toolbar` : ce sont ses sections qui portent les titres.
 - **Rien à dire ? Répondez 404** (ou un corps vide) : l'emplacement ne prend aucune place, ni squelette ni erreur.
+- L'emplacement `home` est une RANGÉE de l'accueil comme les autres (serveur 1.61, capacité `home.extensionRows`) : le
+  compte la montre ou non et la déplace dans Réglages › Accueil et découverte. Elle y porte le `title` de la vue, puis le
+  nom de l'extension (« Mes recettes — Recettes ») ; son nom seul quand la vue n'a rien à dire. Jamais réglée, elle vient
+  après toutes les autres. Sa place vit dans le document `home-layout`, à part des rangées (`extensionRows`).
 - `badge` d'une page : une route bon marché, relue chaque minute, qui rend `{ "badge": { "label": "3" } }` ou
   `{ "badge": null }` — le compteur au bout de sa ligne dans la navigation.
 

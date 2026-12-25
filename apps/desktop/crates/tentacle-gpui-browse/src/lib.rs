@@ -4,6 +4,7 @@
 //! `tentacle-client` (`ask(Intent) → Answer`).
 
 mod ask;
+mod card_density;
 mod deletion;
 mod frame;
 mod home;
@@ -24,6 +25,7 @@ use tentacle_gpui_kit::route;
 /// Branche la crate dans l'app (routes, raccourcis, globaux) : appelée une fois par le binaire.
 pub fn init(cx: &mut gpui::App) {
     preview_port::install(cx);
+    card_density::install(cx);
     share::init(cx);
     search::palette::install(cx);
     // La filmographie hors bibliothèque, sous la page d'une personne (`fiche`).

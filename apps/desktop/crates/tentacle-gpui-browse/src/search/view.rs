@@ -1,6 +1,7 @@
 //! CE QUE LA PAGE DE RECHERCHE MONTRE sous son champ : l'accueil de la recherche, la première attente, les
 //! résultats ou leur absence ; ses puces par type ; ses couleurs, celles du premier résultat.
 use gpui::{AnyElement, Context, div, prelude::*, px};
+use tentacle_gpui_kit::cards::density;
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::{components, i18n, page, theme};
 
@@ -11,9 +12,10 @@ use crate::library::grid;
 impl SearchPage {
     /// Ce que la page montre sous son champ.
     pub(super) fn body(&mut self, width: f32, cx: &mut Context<Self>) -> AnyElement {
-        let columns = (((width + grid::GAP) / (POSTER_MIN + grid::GAP)).floor() as usize).max(1);
-        let poster = grid::card_width(width, columns);
-        let episode = grid::card_width(width, EPISODE_COLUMNS);
+        let normal = (((width + grid::GAP) / (POSTER_MIN + grid::GAP)).floor() as usize).max(1);
+        let size = density::current();
+        let poster = grid::card_width(width, size.columns(normal));
+        let episode = grid::card_width(width, size.columns(EPISODE_COLUMNS));
         if self.query.is_empty() {
             return self.empty_page(cx);
         }

@@ -20,11 +20,25 @@ const rowKeySchema = z.string().max(80).refine(isKnownHomeRowKey, { message: "un
  */
 export const HERO_MODES = ["resume", "random", "reco", "recoMovies", "recoSeries", "fixed"] as const;
 
+/**
+ * Les rangées que les EXTENSIONS posent sur l'accueil (capacité `home.extensionRows`) : gardées à part de `rows`,
+ * chacune avec la rangée qui la précède (`after`, null : elle ouvre la liste). Une clé inconnue DANS `rows` ferait
+ * refuser toute la mise en page par un client d'avant (le bureau 1.60 la vérifie avant de l'écrire).
+ */
+const extensionRowSchema = z.object({
+  key: z.string().max(80).regex(/^extension:[A-Za-z0-9._-]+$/, { message: "unknown row key" }),
+  enabled: z.boolean(),
+  after: z.string().max(80).nullable(),
+});
+export type HomeExtensionRow = z.infer<typeof extensionRowSchema>;
+
 const layoutSchema = z.object({
   heroMode: z.enum(HERO_MODES),
   heroFixedItemId: z.string().max(64).nullish(),
   rows: z.array(z.object({ key: rowKeySchema, enabled: z.boolean() })).max(60),
   cardDensity: z.enum(["compact", "normal", "large"]),
+  // Absent (un client d'avant) : ce que le compte gardait reste.
+  extensionRows: z.array(extensionRowSchema).max(20).optional(),
 });
 
 export type HomeLayoutPayload = z.infer<typeof layoutSchema>;
@@ -41,6 +55,16 @@ export type HomeLayoutPayload = z.infer<typeof layoutSchema>;
  */
 export function defaultHomeLayout(catalog: HomeRowDescriptor[]): HomeLayoutPayload {
   return { heroMode: "reco", heroFixedItemId: null, rows: catalog, cardDensity: "normal" };
+}
+
+function readExtensionRows(stored: string | null): { extensionRows?: HomeExtensionRow[] } {
+  if (!stored) return {};
+  try {
+    const rows = z.array(extensionRowSchema).safeParse(JSON.parse(stored));
+    return rows.success && rows.data.length > 0 ? { extensionRows: rows.data } : {};
+  } catch {
+    return {};
+  }
 }
 
 /** GET /home-layout — jamais 404 : défauts servis (`stored: false`), et le
@@ -75,6 +99,7 @@ export function registerHomeLayoutRoutes(app: FastifyInstance): void {
         heroFixedItemId: row.heroFixedItemId,
         rows,
         cardDensity: row.cardDensity,
+        ...readExtensionRows(row.extensionRows),
       },
       ...(fixedMissing ? { heroFixedMissing: true } : {}),
       catalog,
@@ -90,6 +115,7 @@ export function registerHomeLayoutRoutes(app: FastifyInstance): void {
       heroFixedItemId: layout.heroFixedItemId ?? null,
       rows: JSON.stringify(layout.rows),
       cardDensity: layout.cardDensity,
+      ...(layout.extensionRows ? { extensionRows: JSON.stringify(layout.extensionRows) } : {}),
     };
     await prisma.homeLayout.upsert({
       where: { jellyfinUserId: user.userId },

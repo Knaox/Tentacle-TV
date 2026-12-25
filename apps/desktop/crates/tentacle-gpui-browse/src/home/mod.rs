@@ -14,7 +14,7 @@ use tentacle_client::{
     Client, HomePageModel, HomePageState, HomeRowModel, HomeRowSource, HomeRowsModel, LibraryAnswer, LibraryIntent,
     RemoteHomeAnswer, RemoteHomeIntent,
 };
-use tentacle_gpui_kit::cards::{CardShape, CardSize};
+use tentacle_gpui_kit::cards::CardShape;
 use tentacle_gpui_kit::carry::{carry_whole, pane::Pane};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
@@ -75,6 +75,7 @@ impl HomePage {
     pub fn new(cx: &mut Context<Self>) -> Self {
         // Le décor de la scène passe sous la colonne, et reste sombre en clair (`scene/view.rs`).
         page::claim_dark_scene(cx);
+        crate::card_density::read(cx);
         let scene = cx.new(Scene::new);
         Self {
             // L-7 : au lancement, le dernier contenu connu (miroir du moteur) d'un trait, le réseau ensuite.
@@ -123,9 +124,9 @@ impl HomePage {
             scene.refresh(cx);
         });
         // La page entière fait foi ; avant elle, les rangées seules.
-        let (rows, density) = match (self.page.get(), self.early_rows.get()) {
-            (Some(model), _) => (&model.rows, &model.card_density),
-            (None, Some(early)) => (&early.rows, &early.card_density),
+        let rows = match (self.page.get(), self.early_rows.get()) {
+            (Some(model), _) => &model.rows,
+            (None, Some(early)) => &early.rows,
             (None, None) => return,
         };
         let latest = rows.iter().filter(|row| row.source == HomeRowSource::Latest).count();
@@ -138,11 +139,10 @@ impl HomePage {
         if rows.len() == self.rows.len() && rows.iter().zip(&self.rows).all(|(row, (key, _))| &row.key == key) {
             return;
         }
-        let size = CardSize::from_density(density);
         let mut kept = Vec::with_capacity(rows.len());
         for row in rows {
             let existing = self.rows.iter().find(|(key, _)| key == &row.key).cloned();
-            kept.push(existing.unwrap_or_else(|| (row.key.clone(), cx.new(|cx| HomeRow::new(row, size, most, cx)))));
+            kept.push(existing.unwrap_or_else(|| (row.key.clone(), cx.new(|cx| HomeRow::new(row, most, cx)))));
         }
         self.rows = kept;
     }
@@ -199,7 +199,7 @@ impl HomePage {
         let skeletons = ["home-0", "home-1"]
             .into_iter()
             .filter(|_| waiting)
-            .map(|id| row_skeleton(id, CardShape::Poster, CardSize::Medium, width));
+            .map(|id| row_skeleton(id, CardShape::Poster, width));
         let shore = scene.as_ref().and_then(|_| shore::below(window));
         let shore = shore.map(|shore| tentacle_gpui_kit::motion::aside::behind(shore, cx));
         div().flex().flex_col().children(scene).children(shore).child(

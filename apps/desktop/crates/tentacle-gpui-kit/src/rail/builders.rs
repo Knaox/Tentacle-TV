@@ -1,8 +1,7 @@
-//! Les réglages de construction d'une rangée (`Rail::new(…).subtitle(…).see_all(…).size(…)`).
+//! Les réglages de construction d'une rangée (`Rail::new(…).subtitle(…).see_all(…)`).
 use gpui::SharedString;
 
 use super::Rail;
-use crate::cards::CardSize;
 
 impl Rail {
     /// Des vignettes dont le clic ouvre la fiche (Ma liste, Mes favoris).
@@ -19,11 +18,6 @@ impl Rail {
 
     pub fn see_all(mut self, path: Option<String>) -> Self {
         self.see_all = path;
-        self
-    }
-
-    pub fn size(mut self, size: CardSize) -> Self {
-        self.size = size;
         self
     }
 }

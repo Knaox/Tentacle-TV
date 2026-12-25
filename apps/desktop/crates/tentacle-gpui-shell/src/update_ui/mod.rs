@@ -77,7 +77,7 @@ pub fn install(cx: &mut App) {
     cx.observe(&layer, |_, cx| notice::changed(cx)).detach();
     // L'avis « serveur Tentacle à mettre à jour » (H-23), dans la même peau.
     server_notice::install(cx);
-    // Les interrupteurs de Réglages › Cet appareil (« Ne plus m'informer », « versions bêta »).
+    // Les interrupteurs de Réglages › Compte et sécurité (« Ne plus m'informer », « versions bêta »).
     let weak = cx.global::<demo::Handle>().0.clone();
     switches::provide(cx, weak);
 }

@@ -12,12 +12,23 @@ export interface HomeRowDescriptor {
   enabled: boolean;
 }
 
+/** Une rangée qu'une EXTENSION pose sur l'accueil (capacité `home.extensionRows`) : sa clé
+ *  (`extension:<identifiant>`), et la rangée qui la précède (null : elle ouvre la liste). */
+export interface HomeExtensionRow {
+  key: string;
+  enabled: boolean;
+  after: string | null;
+}
+
 export interface HomeLayoutData {
   heroMode: HeroMode;
   heroFixedItemId: string | null;
   /** Ordonné : la position dans le tableau EST l'ordre d'affichage. */
   rows: HomeRowDescriptor[];
   cardDensity: CardDensity;
+  /** La place des rangées d'extension, à part de `rows`. Seul le bureau les pose sur son accueil ;
+   *  les autres clients les rendent au serveur telles qu'ils les ont lues. */
+  extensionRows?: HomeExtensionRow[];
   /** false : rien d'enregistré, ce sont les défauts serveur — le client peut
    *  alors ancrer les bibliothèques dans l'ordre du défaut. Drapeau de
    *  LECTURE seulement, jamais renvoyé au serveur. */
