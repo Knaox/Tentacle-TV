@@ -6,7 +6,7 @@ use std::time::Instant;
 use gpui::{Context, ScrollDelta, ScrollEvent, Window, point, px, size};
 use tentacle_client::PlaybackEpisodesPanel;
 use tentacle_gpui_kit::motion::spring::{Clock, Spring, Sprung};
-use tentacle_gpui_kit::{device, images};
+use tentacle_gpui_kit::{device, images, wheel};
 
 use super::PlayerStage;
 use crate::chrome::season_strip::reveal;
@@ -96,9 +96,9 @@ impl PlayerStage {
         }
         cx.stop_propagation();
         match event.delta {
-            ScrollDelta::Lines(lines) => {
+            ScrollDelta::Lines(_) => {
                 let step = shelf.left(1) - shelf.left(0);
-                self.glide_shelf(-lines.y.signum() * step, shelf, cx);
+                self.glide_shelf(-wheel::notches(event, window).y * step, shelf, cx);
             }
             ScrollDelta::Pixels(_) => {
                 let count = self.episodes.loaded.as_ref().map_or(0, |loaded| loaded.episodes.len());
