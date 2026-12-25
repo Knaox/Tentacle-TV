@@ -26,6 +26,8 @@ use super::marks::{self, Marks};
 pub struct TitleStore {
     pub(super) states: BTreeMap<String, TitleState>,
     asked: HashSet<String>,
+    /// La langue où ils ont été demandés : leurs mots sont ceux de l'extension.
+    lang: &'static str,
     /// Ceux dont la réponse est là, même vide.
     answered: HashSet<String>,
     /// `[affiche, recommandation]`, rendus par le moteur.
@@ -153,8 +155,11 @@ pub fn want(keys: impl IntoIterator<Item = String>, cx: &mut App) {
         return;
     }
     // Lue d'abord SANS écrire : une écriture réveille les pages abonnées, qui redemanderaient.
+    let lang = i18n::current_lang().code();
     let keys: Vec<String> = match cx.try_global::<TitleStore>() {
-        Some(store) if store.overlays_asked => keys.into_iter().filter(|key| !store.asked.contains(key)).collect(),
+        Some(store) if store.overlays_asked && store.lang == lang => {
+            keys.into_iter().filter(|key| !store.asked.contains(key)).collect()
+        }
         _ => keys.into_iter().collect(),
     };
     if keys.is_empty() && cx.try_global::<TitleStore>().is_some_and(|store| store.overlays_asked) {
@@ -163,6 +168,10 @@ pub fn want(keys: impl IntoIterator<Item = String>, cx: &mut App) {
     let owner = owner_of(cx);
     let store = cx.default_global::<TitleStore>();
     store.owner = owner;
+    // L'interface a changé de langue : les mots d'avant restent le temps que les nouveaux arrivent.
+    if std::mem::replace(&mut store.lang, lang) != lang {
+        store.asked.clear();
+    }
     let missing: Vec<String> = keys.into_iter().filter(|key| store.asked.insert(key.clone())).collect();
     let overlays = !std::mem::replace(&mut store.overlays_asked, true);
     let client = engine::client(cx);
@@ -184,7 +193,6 @@ pub fn want(keys: impl IntoIterator<Item = String>, cx: &mut App) {
     if missing.is_empty() {
         return;
     }
-    let lang = i18n::current_lang().code();
     cx.spawn(async move |cx| {
         let states = ask::states(&client, missing.clone(), lang).await;
         cx.update(|cx| {
