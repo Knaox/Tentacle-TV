@@ -71,6 +71,8 @@ pub struct RecoPage {
     view: Resource<RecoPageView>,
     /// Le titre mis à la une par un clic dans « Ou bien » (sinon la une du moteur).
     picked: Option<String>,
+    /// Où en est la bande « Ou bien », quand elle défile.
+    strip: ScrollHandle,
     /// Les titres retirés ici (« Ne plus me proposer ») : ils partent TOUT DE SUITE.
     dismissed: Vec<String>,
     /// Le décor de la scène (celui de l'accueil), le titre qu'elle montre, l'habit de ses mots.
@@ -125,6 +127,7 @@ impl RecoPage {
             view: Resource::cached(cx, page_key(), FRESH, |page: &mut Self| &mut page.view, reco_view)
                 .remembering(page_key()),
             picked: comeback::kept::<String>(scene::KEPT, cx),
+            strip: ScrollHandle::new(),
             dismissed: Vec::new(),
             decor: cx.new(Decor::new),
             staged: None,

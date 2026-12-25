@@ -18,6 +18,18 @@ pub fn with_arrows(
     window: &mut Window,
     cx: &mut App,
 ) -> Stateful<Div> {
+    with_arrows_over(id, scroll, arrow::CAPTION, track, window, cx)
+}
+
+/// La même, quand il reste `foot` points sous les images de la piste ; 0 : des vignettes nues.
+pub fn with_arrows_over(
+    id: impl Into<SharedString>,
+    scroll: &ScrollHandle,
+    foot: f32,
+    track: Stateful<Div>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Stateful<Div> {
     let id: SharedString = id.into();
     // Ses flèches changent : sa vue se redessine, pas la fenêtre entière (13 à 15 ms, à chaque rangée qu'on traverse).
     let view = window.current_view();
@@ -38,7 +50,7 @@ pub fn with_arrows(
     }
     // La souris sur une flèche n'est plus « dans » la piste pour GPUI (la flèche la couvre) : les flèches restent, et
     // leur fondu ne repart pas de rien quand elle en redescend.
-    let held = arrow::hot_at(window.mouse_position(), scroll.bounds(), arrow::CAPTION);
+    let held = arrow::hot_at(window.mouse_position(), scroll.bounds(), foot);
     let (fade, track_hover) = crate::motion::hover_held(
         ElementId::Name(SharedString::from(format!("{id}.arrows"))),
         held.is_some(),
@@ -73,11 +85,7 @@ pub fn with_arrows(
             row_arrow(
                 SharedString::from(format!("{id}.{side:?}")),
                 side,
-                ArrowLook {
-                    fade,
-                    more,
-                    foot: arrow::CAPTION,
-                },
+                ArrowLook { fade, more, foot },
                 click,
                 redraw,
                 window,
@@ -93,9 +101,7 @@ pub fn with_arrows(
         .w_full()
         .on_hover(move |hovered, window, cx| track_hover(hovered, window, cx))
         .child(track)
-        .child(arrow::recheck(scroll.clone(), arrow::CAPTION, held, move |_, cx| {
-            cx.notify(view)
-        }))
+        .child(arrow::recheck(scroll.clone(), foot, held, move |_, cx| cx.notify(view)))
         .children(left)
         .children(right)
 }

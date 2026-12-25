@@ -203,7 +203,7 @@ impl RecoPage {
             let lines = text.lines(point(left, px(at.height - FOOT)), window);
             let glows = self.glows(&lines, full, window, cx);
             let gestures = self.gestures(&item, card.as_ref(), cx);
-            let more = choices::strip(&choices, &item.key, content, cx);
+            let more = choices::strip(&choices, &item.key, content, &self.strip, window, cx);
             div()
                 .absolute()
                 .inset_0()
@@ -239,7 +239,7 @@ impl RecoPage {
                                 .flex()
                                 .items_end()
                                 .justify_between()
-                                .gap(px(32.0))
+                                .gap(px(choices::AIR))
                                 .child(gestures)
                                 .children(more),
                         ),

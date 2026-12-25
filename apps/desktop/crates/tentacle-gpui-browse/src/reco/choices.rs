@@ -1,31 +1,54 @@
 //! « OU BIEN » : les autres titres de la une, en vignettes au pied de la scène, à droite des gestes. Un clic
-//! met le titre à la une. Montrées dès deux titres ; celle du titre montré porte l'anneau.
-use gpui::{Context, Div, SharedString, div, prelude::*, px, size};
+//! met le titre à la une. Montrées dès deux titres ; celle du titre montré porte l'anneau. Elles se serrent pour
+//! tenir toutes ; trop serrées, la bande défile de côté, une flèche à chaque bout pendant le survol.
+use gpui::{Context, Div, ScrollHandle, SharedString, Window, div, prelude::*, px, size};
 use tentacle_client::RecoSpotlightItem;
 use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
+use tentacle_gpui_kit::rail::arrows::with_arrows_over;
 use tentacle_gpui_kit::theme::{self, WEIGHT_650};
+use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{bench, t};
 
 use super::RecoPage;
 
 const GAP: f32 = 10.0;
-/// Une vignette : jamais plus large, jamais plus étroite (alors il y en a moins).
+/// Une vignette : jamais plus large ; plus étroite que `NARROWEST`, la bande défile, ses vignettes à `SCROLLED`.
 const WIDEST: f32 = 148.0;
-const NARROWEST: f32 = 88.0;
-/// La place des trois boutons, et l'air avant les vignettes.
-const BUTTONS: f32 = 372.0;
+const NARROWEST: f32 = 112.0;
+const SCROLLED: f32 = 128.0;
+/// La bande la plus courte : une vignette, et assez de la suivante pour savoir qu'elle continue.
+const SHORTEST: f32 = 190.0;
+/// La place des boutons, au plus large (« Demander », « Voir la fiche », Ma liste, J'aime, « Ne plus me proposer »),
+/// quel que soit le titre montré : d'un titre à l'autre, les vignettes ne bougent pas. Une langue plus bavarde prend sur
+/// la bande, qui défile alors un peu.
+const BUTTONS: f32 = 512.0;
+/// L'air entre les boutons et la bande.
+pub(super) const AIR: f32 = 32.0;
+/// La place de l'anneau, que la piste couperait.
+const RING: f32 = 6.0;
 
-/// `(combien de vignettes, leur largeur)` dans une page de cette largeur utile. PUR.
-fn fit(content: f32, count: usize) -> (usize, f32) {
-    let room = (content - BUTTONS).max(0.0);
-    let most = ((room + GAP) / (NARROWEST + GAP)).floor() as usize;
-    let count = count.min(most);
-    if count == 0 {
-        return (0, 0.0);
+/// La bande dans une page de cette largeur utile.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Fit {
+    thumb: f32,
+    /// Sa largeur ; plus courte que ses vignettes, elle défile.
+    band: f32,
+}
+
+/// `None` : pas même une vignette. PUR.
+fn fit(content: f32, count: usize) -> Option<Fit> {
+    let room = content - BUTTONS - AIR;
+    if count < 2 || room < SHORTEST {
+        return None;
     }
-    let width = (room - GAP * (count - 1) as f32) / count as f32;
-    (count, width.min(WIDEST).floor())
+    let gaps = GAP * (count - 1) as f32;
+    let shared = ((room - gaps) / count as f32).min(WIDEST).floor();
+    let thumb = if shared < NARROWEST { SCROLLED } else { shared };
+    Some(Fit {
+        thumb,
+        band: (thumb * count as f32 + gaps).min(room),
+    })
 }
 
 /// L'affiche du même titre, quand sa vignette est un décor de Jellyfin (qu'il n'a peut-être pas).
@@ -39,17 +62,15 @@ pub(super) fn strip(
     choices: &[RecoSpotlightItem],
     selected: &str,
     content: f32,
+    scroll: &ScrollHandle,
+    window: &mut Window,
     cx: &mut Context<RecoPage>,
 ) -> Option<Div> {
-    let (count, width) = fit(content, choices.len());
-    if count < 2 {
-        return None;
-    }
+    let Fit { thumb: width, band } = fit(content, choices.len())?;
     let p = theme::palette();
     let height = (width * 9.0 / 16.0).round();
     let thumbs: Vec<_> = choices
         .iter()
-        .take(count)
         .map(|item| {
             let chosen = item.key == selected;
             let name = SharedString::from(format!("reco.spotlight.pick.{}", item.key));
@@ -109,9 +130,19 @@ pub(super) fn strip(
                 .children(chosen.then(|| ring(p.accent)))
         })
         .collect();
+    let track = div()
+        .id("reco-spotlight-strip")
+        .flex()
+        .gap(px(GAP))
+        .p(px(RING))
+        .m(px(-RING))
+        .horizontal_track()
+        .track_scroll(scroll)
+        .children(thumbs);
     Some(
         div()
-            .flex_none()
+            .w(px(band))
+            .min_w_0()
             .mb(px(2.0))
             .child(
                 div()
@@ -122,20 +153,45 @@ pub(super) fn strip(
                     .text_color(p.text_secondary)
                     .child(t!("reco:spotlightAlternatives")),
             )
-            .child(div().flex().gap(px(GAP)).children(thumbs)),
+            .child(with_arrows_over(
+                "reco-spotlight-arrows",
+                scroll,
+                0.0,
+                track,
+                window,
+                cx,
+            )),
     )
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{WIDEST, fit};
+    use super::{AIR, BUTTONS, GAP, SCROLLED, WIDEST, fit};
+
+    fn needs(thumb: f32, count: f32) -> f32 {
+        thumb * count + GAP * (count - 1.0)
+    }
 
     #[test]
-    fn five_choices_fit_beside_the_buttons_and_a_small_window_shows_fewer() {
-        assert_eq!(fit(1132.0, 5), (5, 144.0));
-        let (count, width) = fit(790.0, 5);
-        assert!((2..5).contains(&count) && width >= 88.0, "{count} {width}");
-        assert_eq!(fit(2000.0, 5), (5, WIDEST));
-        assert_eq!(fit(300.0, 5).0, 0);
+    fn five_choices_fit_beside_the_buttons() {
+        // La page de Damien (25/12) : la cinquième sortait de l'écran.
+        let his = fit(1200.0, 5).expect("une bande");
+        assert_eq!((his.thumb, his.band), (123.0, needs(123.0, 5.0)));
+        assert!(BUTTONS + AIR + his.band <= 1200.0);
+        assert_eq!(fit(2000.0, 5).map(|fit| fit.thumb), Some(WIDEST));
+    }
+
+    #[test]
+    fn a_smaller_window_scrolls_instead_of_losing_any() {
+        let small = fit(900.0, 5).expect("une bande");
+        assert_eq!(small.thumb, SCROLLED);
+        assert_eq!(
+            small.band,
+            900.0 - BUTTONS - AIR,
+            "toute la place, et pas un point de plus"
+        );
+        assert!(small.band < needs(SCROLLED, 5.0), "elle défile");
+        assert_eq!(fit(700.0, 5), None);
+        assert_eq!(fit(2000.0, 1), None);
     }
 }
