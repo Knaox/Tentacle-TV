@@ -9,9 +9,10 @@ use tentacle_gpui_kit::{bench, page, t};
 
 use super::dock_fit::{DockFit, dock_fit};
 use super::format_badge::format_badge;
-use super::now_playing::now_playing;
+use super::now_playing::{self, now_playing};
 use super::range::{duration_label, range};
 use super::transport::{round_button, transport};
+use crate::components::cover_turn::{self, CoverTurn};
 use crate::components::sound_wave::seek_wave;
 use crate::player::actions;
 use crate::player::runtime::{self, OctavePlayer};
@@ -49,6 +50,7 @@ pub struct Dock {
     /// L'endroit du titre au dernier dessin : un saut se voit tout de suite.
     at: f64,
     ticking: bool,
+    cover: CoverTurn,
     _watching: Vec<Subscription>,
 }
 
@@ -79,6 +81,7 @@ impl Dock {
             shown,
             at: 0.0,
             ticking: false,
+            cover: CoverTurn::new(cx.entity_id(), "dock"),
             _watching: watching,
         };
         dock.keep_ticking(cx);
@@ -212,6 +215,11 @@ impl Render for Dock {
         let player = self.player.read(cx);
         self.shown = Shown::of(player);
         let (position, duration) = (player.position_ms(), player.duration_ms());
+        let next = player
+            .queue
+            .coming()
+            .next()
+            .and_then(|entry| entry.track.artwork_url.clone());
         self.at = position;
         let controls = transport(player, false);
         let width = f32::from(window.viewport_size().width - page::bleed() - oc::DOCK_SIDE * 2.0);
@@ -247,6 +255,11 @@ impl Render for Dock {
                 .child(range("octave-seek", (position / total) as f32, false, seek))
         });
         let snapshot = self.shown.snapshot.clone();
+        let art = snapshot.current.as_ref().and_then(|track| track.artwork_url.as_deref());
+        self.cover.follow(art, now_playing::COVER, true, window, cx);
+        if let Some(next) = next {
+            cover_turn::warm(&next, now_playing::COVER, true, window, cx);
+        }
         glass::surface("octave.dock", GlassSpec::bar().radius(24.0))
             .id("octave-dock")
             // Elle ARRÊTE le pointeur : un clic sur la vague ne lit pas aussi la rangée qui passe dessous.
@@ -264,7 +277,12 @@ impl Render for Dock {
                     .gap(px(if fit.wave { 20.0 } else { 12.0 }))
                     .pl(px(11.0))
                     .pr(px(14.0))
-                    .child(div().flex_1().min_w_0().child(now_playing(&snapshot, fit, cx)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(now_playing(&snapshot, fit, &self.cover, cx)),
+                    )
                     .child(div().flex_none().child(controls))
                     .children(wave)
                     .child(self.right(fit, cx)),

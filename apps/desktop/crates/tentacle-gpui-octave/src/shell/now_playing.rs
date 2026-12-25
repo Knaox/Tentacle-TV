@@ -1,18 +1,28 @@
 //! Le titre en cours dans la barre de lecture : la pochette (56 px, vers l'écoute), le titre (vers son album),
 //! ses artistes (ou l'échec, ou « Lecture dans un instant… »), et ses gestes.
 
-use gpui::{SharedString, div, prelude::*, px};
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui::{Bounds, Pixels, SharedString, canvas, div, prelude::*, px};
 use tentacle_gpui_kit::icons::Icon;
+use tentacle_gpui_kit::motion::mover::mover;
 use tentacle_gpui_kit::{route, t};
 
 use crate::components::artwork::Artwork;
+use crate::components::cover_turn::CoverTurn;
 use crate::paths;
 use crate::theme as oc;
+use crate::views::listening_moves;
+
+/// Le côté de la pochette de la barre.
+pub(super) const COVER: Pixels = px(56.0);
 
 /// Le titre en cours : pochette 52 px, titre (vers l'album), artistes · album ; sinon « Rien en cours ».
 pub fn now_playing(
     snapshot: &crate::player::state::Snapshot,
     fit: super::dock_fit::DockFit,
+    cover: &CoverTurn,
     cx: &mut gpui::App,
 ) -> gpui::AnyElement {
     let p = oc::palette().base;
@@ -28,6 +38,19 @@ pub fn now_playing(
     let album = track.album.as_ref().and_then(|album| album.jellyfin_id.clone());
     let line = track.artist_line();
     let subtitle = trouble(snapshot).unwrap_or(line);
+    // Où elle est : l'écoute s'ouvre d'elle (`views/listening_moves`).
+    let place: Rc<Cell<Option<Bounds<Pixels>>>> = Rc::default();
+    let measure = {
+        let place = place.clone();
+        canvas(move |bounds, _, _| place.set(Some(bounds)), |_, (), _, _| {})
+    };
+    let art = |id: &'static str, url: Option<&str>| {
+        Artwork::new(id, url, COVER)
+            .label(track.title.clone())
+            .radius(oc::RADIUS_ART)
+            .thumb()
+            .eager()
+    };
     div()
         .flex()
         .min_w_0()
@@ -44,14 +67,17 @@ pub fn now_playing(
                 .shadow(oc::shadow_art())
                 .cursor_pointer()
                 .tooltip(tentacle_gpui_kit::components::tip(t!("music:player.open")))
-                .child(
-                    Artwork::new("octave-dock-art", track.artwork_url.as_deref(), px(56.0))
-                        .label(track.title.clone())
-                        .radius(oc::RADIUS_ART)
-                        .thumb()
-                        .eager()
+                .child(measure.absolute().inset_0().size_full())
+                .children(cover.before().map(|url| {
+                    let before = art("octave-dock-art-before", Some(url)).render(cx);
+                    div().absolute().inset_0().child(before)
+                }))
+                .child(mover(
+                    cover.key(),
+                    art("octave-dock-art", track.artwork_url.as_deref())
+                        .over(cover.before().is_some())
                         .render(cx),
-                )
+                ))
                 .child(
                     div()
                         .absolute()
@@ -69,7 +95,12 @@ pub fn now_playing(
                             tentacle_gpui_kit::theme::hex(0xFFFFFF),
                         )),
                 )
-                .on_click(|_, _, cx| route::navigate(paths::LISTENING, cx)),
+                .on_click(move |_, _, cx| {
+                    if let Some(place) = place.get() {
+                        listening_moves::launch_from(place, cx);
+                    }
+                    route::navigate(paths::LISTENING, cx);
+                }),
         )
         .child(
             div()

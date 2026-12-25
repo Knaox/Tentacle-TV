@@ -1,32 +1,27 @@
 //! LES SAISONS du rayon : leurs noms sur une ligne, un trait clair sous celle qu'on montre — il glisse de l'une à
-//! l'autre. Et ce qui les amène où il faut : la saison montrée ramenée au centre si elle sort de la bande (`reveal`),
-//! les flèches de bord au survol, du côté qui déborde.
+//! l'autre. Et ce qui les amène où il faut : la saison montrée ramenée au centre si elle sort de la bande (`reveal`).
+//! Leurs flèches de bord : `edge_arrows`.
 use std::sync::Arc;
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, App, Bounds, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, Point,
-    ScrollHandle, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, point, px,
+    App, Bounds, Div, ElementId, InteractiveElement, ParentElement, Pixels, Point, ScrollHandle, SharedString,
+    Stateful, StatefulInteractiveElement, Styled, Window, div, point, px,
 };
 use tentacle_client::PlaybackEpisodesSeason;
 use tentacle_gpui_kit::motion::spring::{Clock, Spring, Sprung};
 use tentacle_gpui_kit::theme::WEIGHT_650;
 use tentacle_gpui_kit::wheel::HorizontalTrack;
-use tentacle_gpui_kit::{Icon, bench, device, icon, motion, theme};
+use tentacle_gpui_kit::{bench, device, motion, theme};
 
 use super::shelf::HEAD;
-use super::tokens::{HOVER, INLINE, fg, ink, ink_hover};
+use super::tokens::{HOVER, INLINE, fg};
 
 /// La largeur d'un bord : une saison qui s'y trouve n'est pas « visible » (`EDGE`).
 const EDGE: f32 = 64.0;
-/// Une bande déborde au-delà de ceci (`EDGE_EPSILON`).
-const EPSILON: f32 = 4.0;
 /// Le trait : son épaisseur, et le ressort qui le mène.
 const RULE: f32 = 3.0;
 const GLIDE: Spring = Spring::new(0.36, 1.0);
-/// Le côté d'une flèche : celles des images, celles des saisons.
-pub const ARROWS: (f32, f32) = (44.0, 28.0);
-
 /// La bande : elle défile de côté, suivie par `handle`.
 pub fn strip(id: &'static str, handle: &ScrollHandle) -> Stateful<Div> {
     div()
@@ -160,78 +155,6 @@ pub fn reveal(handle: &ScrollHandle, ix: usize) -> bool {
         handle.set_offset(offset);
     }
     true
-}
-
-/// Les flèches de bord d'une bande survolée : de quel côté elle déborde encore, et le geste de chacune.
-/// `level` : ce qu'on en voit.
-pub fn arrows(
-    id: (&'static str, &'static str),
-    side: f32,
-    (scrolled, max): (f32, f32),
-    level: f32,
-    window: &mut Window,
-    cx: &mut App,
-    go: impl Fn(bool) -> Click,
-) -> Vec<AnyElement> {
-    if level <= 0.001 {
-        return Vec::new();
-    }
-    let mut out = Vec::new();
-    if scrolled > EPSILON {
-        out.push(arrow((id.0, true), side, level, window, cx, go(true)));
-    }
-    if scrolled < max - EPSILON {
-        out.push(arrow((id.1, false), side, level, window, cx, go(false)));
-    }
-    out
-}
-
-pub type Click = Box<dyn Fn(&gpui::ClickEvent, &mut Window, &mut App)>;
-
-/// Une flèche : un rond d'encre, à cheval sur la marge.
-fn arrow(
-    (id, left): (&'static str, bool),
-    size: f32,
-    level: f32,
-    window: &mut Window,
-    cx: &mut App,
-    go: Click,
-) -> AnyElement {
-    let (hover, track) = motion::hover(
-        SharedString::from(format!("{id}.hover")),
-        (HOVER, HOVER),
-        theme::ease_css(),
-        window,
-        cx,
-    );
-    let glyph = if left { Icon::CaretLeft } else { Icon::CaretRight };
-    let button = div()
-        .id(id)
-        .relative()
-        .size(px(size))
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme::RADIUS_PILL)
-        .bg(motion::mix_rgba(ink(), ink_hover(), hover))
-        .cursor_pointer()
-        .occlude()
-        .children(bench::probe(id))
-        .on_hover(track)
-        .on_click(move |event, window, cx| {
-            cx.stop_propagation();
-            go(event, window, cx);
-        })
-        .child(icon(glyph, px(size * 0.44), fg()));
-    let side = div()
-        .absolute()
-        .top_0()
-        .bottom_0()
-        .flex()
-        .items_center()
-        .opacity(level)
-        .child(button);
-    if left { side.left(px(8.0)) } else { side.right(px(8.0)) }.into_any_element()
 }
 
 #[cfg(test)]

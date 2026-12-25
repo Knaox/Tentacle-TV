@@ -19,19 +19,21 @@ fn layer(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
     let stage = cx.try_global::<GlobalStage>()?.0.read(cx);
     let playing = stage.playing.as_ref().filter(|_| stage.in_pip())?;
     let player = playing.player.read(cx);
-    let at = player.pip_cover()?;
     // L'image regagne le lecteur : la page s'enfonce dans son noir en même temps qu'elle grandit.
     let growth = player.pip_growth;
     let night = (growth > 0.0).then(|| div().absolute().inset_0().bg(gpui::rgba(0x0000_00FF)).opacity(growth));
-    let cover = div()
-        .id("pip-cover")
-        .absolute()
-        .left(at.origin.x)
-        .top(at.origin.y)
-        .w(at.size.width)
-        .h(at.size.height)
-        .cursor(CursorStyle::Arrow)
-        .occlude()
-        .children(tentacle_gpui_kit::bench::probe("player.pip-cover"));
-    Some(div().size_full().children(night).child(cover).into_any_element())
+    // Sous Wayland, le compositeur ne remet le pointeur qu'à la surface du dessus : rien à cacher.
+    let cover = player.pip_cover().map(|at| {
+        div()
+            .id("pip-cover")
+            .absolute()
+            .left(at.origin.x)
+            .top(at.origin.y)
+            .w(at.size.width)
+            .h(at.size.height)
+            .cursor(CursorStyle::Arrow)
+            .occlude()
+            .children(tentacle_gpui_kit::bench::probe("player.pip-cover"))
+    });
+    (night.is_some() || cover.is_some()).then(|| div().size_full().children(night).children(cover).into_any_element())
 }

@@ -1403,6 +1403,12 @@ impl App {
         self.platform.is_cursor_visible()
     }
 
+    /// TENTACLE (retouche n° 10) : cache le curseur jusqu'à son prochain mouvement, comme le fait une frappe. Un film
+    /// qui joue le demande quand ses commandes s'effacent ; GPUI ne l'ouvrait qu'à son clavier.
+    pub fn hide_cursor_until_mouse_moves(&self) {
+        self.platform.hide_cursor_until_mouse_moves();
+    }
+
     /// Returns whether non-essential animations (e.g. loading spinners) should
     /// be rendered in a static state instead of animating.
     pub fn reduce_motion(&self) -> bool {
