@@ -30,6 +30,7 @@ pub const SERVER_CAPABILITIES: &[(&str, &str)] = &[
     ("family.parentalControls", "1.30.0"),
     ("notifications.targets", "1.30.0"),
     ("home.heroRecoKinds", "1.30.0"),
+    ("home.extensionRows", "1.61.0"),
     ("library.delete", "1.30.0"),
     ("share.publicRight", "1.30.0"),
     ("family.roles", "1.30.0"),

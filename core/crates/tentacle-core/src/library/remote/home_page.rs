@@ -16,7 +16,7 @@ use ts_rs::TS;
 use super::fetch::{Remote, join_all};
 pub use super::hero_slides::HeroSlide;
 use super::hero_slides::hero_slides;
-use super::home_parts::reco_hero_items;
+use super::home_parts::{describe_rows, reco_hero_items};
 use super::libraries::{LibraryEntry, futures_pair, libraries};
 use super::{detail, home};
 use crate::context::CoreContext;
@@ -53,6 +53,8 @@ pub enum HomeRowSource {
     Latest,
     /// Une rangée de la page « Pour vous » (`recoRow`).
     Reco,
+    /// Ce qu'une extension pose sur l'accueil (`extension`) : elle le dessine elle-même.
+    Extension,
 }
 
 /// La bibliothèque d'une rangée « Derniers ajouts ».
@@ -84,6 +86,10 @@ pub struct HomeRowModel {
     pub reco_row: Option<String>,
     /// La rangée se tait tant qu'elle est vide.
     pub hide_when_empty: bool,
+    /// Une rangée d'extension : son identifiant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub extension: Option<String>,
 }
 
 /// L'état de la page, avant ses rangées.
@@ -114,6 +120,9 @@ pub struct HomePageModel {
     /// Les titres de la bannière avec leurs images (fond, logo), aux tailles de l'ancien web.
     pub hero_slides: Vec<HeroSlide>,
     pub rows: Vec<HomeRowModel>,
+    /// Les extensions dont la rangée est éteinte (`describe_rows`).
+    #[serde(default)]
+    pub extensions_off: Vec<String>,
 }
 
 /// Une rangée de la mise en page, décrite ; `None` : une clé que l'accueil ne sait pas rendre.
@@ -127,6 +136,7 @@ pub fn describe_row(key: &str, libraries: &[LibraryEntry]) -> Option<HomeRowMode
         see_all: see_all.map(str::to_owned),
         reco_row: None,
         hide_when_empty: true,
+        extension: None,
     };
     use HomeRowShape as S;
     use HomeRowSource as R;
@@ -276,17 +286,14 @@ pub async fn home_page(context: &CoreContext) -> Result<HomePageModel, Refusal> 
             .find(|(item, _)| item.id == slide.item.id)
             .map(|(_, key)| key.clone());
     }
+    let (rows, extensions_off) = describe_rows(&view.rows, &entries);
     Ok(HomePageModel {
         state,
         reco_hero_kind: reco_kind,
         hero_slides: slides,
         hero,
-        rows: view
-            .rows
-            .iter()
-            .filter(|row| row.enabled)
-            .filter_map(|row| describe_row(&row.key, &entries))
-            .collect(),
+        rows,
+        extensions_off,
         hero_mode: layout.hero_mode,
         card_density: layout.card_density,
     })
