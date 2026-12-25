@@ -127,6 +127,11 @@ mod tests {
         assert!(!sender.awake(), "il attend : on peut déposer");
         drop(tell);
         let _ = thread.join();
+        // Rendu à qui l'attendait, un fil met encore un instant à quitter la liste du noyau.
+        let until = Instant::now() + Duration::from_secs(5);
+        while sender.awake() && Instant::now() < until {
+            std::thread::yield_now();
+        }
         assert!(!sender.awake(), "parti, il ne retient personne");
     }
 }
