@@ -38,28 +38,28 @@
   },
   "linux": {
     "$comment": "Auto-updater Linux (custom, aucun store). MAINTENU AUTOMATIQUEMENT par .github/workflows/desktop.yml (job « manifest ») à chaque release desktop-v*. `version`==version desktop courante ⇒ aucune MAJ proposée. `assets.<format>.name` = nom exact du fichier sur la Release `<tag>`, `.sha256` = son empreinte (vérifiée avant install).",
-    "version": "1.52.0",
-    "tag": "desktop-v1.52.0",
+    "version": "1.60.0",
+    "tag": "desktop-v1.60.0",
     "notes": {
-      "fr": "• « Voir en tant que » : la pastille « Quitter », en bas de la fenêtre, vous ramène à votre compte sans vous déconnecter\n• Octave : l'import d'une playlist fonctionne aussi en « voir en tant que » (serveur Tentacle 1.52) ; un import refusé le dit, au lieu d'annoncer que le serveur ne répond pas\n• Octave : un titre ajouté à une playlist partagée entre en tête, comme dans vos propres playlists, ou au bout selon son réglage « Nouveaux titres » (serveur Tentacle 1.52)\n• Watch Together : dans l'Affinité, un clic sur la carte du dessus ouvre la fiche du titre ; de même dans « Affiner »\n• Une photo de profil changée paraît aussitôt, sans redémarrer l'app, et hors ligne aussi ; dans Watch Together, la photo de chaque membre suit ses changements (serveur Tentacle 1.52)\n• Hors ligne : garder une saison ou une série ne reprend plus les épisodes déjà sur l'ordinateur ; la liste des épisodes suit ce que l'ordinateur garde et laisse décochés ceux déjà vus\n• Bibliothèque : le curseur paraît dans la recherche, et les champs des filtres prennent le clic sur toute leur largeur\n• Ouvrir « Plus » ne fait plus disparaître le dernier onglet de la barre\n• Linux : Réglages › Cet appareil › « Recevoir les versions bêta »",
-      "en": "• \"View as\": the \"Leave\" pill at the bottom of the window takes you back to your account without signing out\n• Octave: importing a playlist also works in \"View as\" (Tentacle server 1.52); a refused import says so, instead of claiming the server is not responding\n• Octave: a track added to a shared playlist goes to the top, as in your own playlists, or to the bottom depending on its \"New tracks\" setting (Tentacle server 1.52)\n• Watch Together: in Affinity, clicking the top card opens the title's page; the same goes for \"Refine\"\n• A changed profile picture shows right away, without restarting the app, and offline too; in Watch Together, each member's picture follows their changes (Tentacle server 1.52)\n• Offline: keeping a season or a series no longer fetches episodes already on the computer again; the episode list follows what the computer keeps and leaves those already watched unchecked\n• Library: the cursor shows in the search field, and the filter fields take a click across their whole width\n• Opening \"More\" no longer hides the last tab of the bar\n• Linux: Settings › This device › \"Receive beta versions\""
+      "fr": "• Tentacle fait peau neuve : tout est redessiné, et ce sont vos films qui donnent les couleurs\n• Une affiche s'ouvre sous la souris : sur l'accueil, la carte se déroule, ses voisines s'écartent, et la bande-annonce joue dedans quand il y en a une\n• Regardez ensemble, dans votre salle : chacun a son fauteuil, vous discutez à côté, et le film part pour tout le monde en même temps, aussi en connexion directe à Jellyfin\n• Un lecteur qui s'efface : la barre n'est plus qu'un trait fin, les épisodes se choisissent sur de grandes images\n• Combien de temps avez-vous ? Réglez la durée de votre soirée : seuls les titres qui tiennent dedans restent allumés\n• Rangez vos films par couleur : votre bibliothèque devient un arc-en-ciel\n• Téléchargements : l'avancement total, et chaque titre avec le sien\n• Ma liste se trie par recommandation (serveur Tentacle 1.60)\n• Une coupure de réseau ne quitte plus le film : la lecture reprend au même endroit",
+      "en": "• Tentacle has a whole new look: everything is redesigned, and your films set the colours\n• A poster opens under the mouse: on the home screen the card unfolds, its neighbours move aside, and the trailer plays inside when there is one\n• Watch together, in your own room: everyone has a seat, you chat on the side, and the film starts for everybody at once, also when connected directly to Jellyfin\n• A player that steps back: the bar is now a thin line, and episodes are picked from large pictures\n• How much time do you have? Set the length of your evening: only the titles that fit stay lit\n• Sort your films by colour: your library becomes a rainbow\n• Downloads: the overall progress, and each title with its own\n• My list can be sorted by recommendation (Tentacle server 1.60)\n• A network drop no longer closes the film: playback resumes at the same spot"
     },
     "assets": {
       "appimage": {
-        "name": "Tentacle_TV-1.52.0-x86_64.AppImage",
-        "sha256": "284ea54848bf8cc5d615f4b060e8344bcedcdabb084b043ce4e0c6eadec03245"
+        "name": "Tentacle_TV-1.60.0-x86_64.AppImage",
+        "sha256": "cb84f58adb588ebc9b21c3212de403f1145f5b30a714330893caf0467662141f"
       },
       "deb": {
-        "name": "tentacle-tv_1.52.0_amd64.deb",
-        "sha256": "c15af02675c0a1ae6b9b597787d91326e3420d356fc2c40105079617262a9598"
+        "name": "tentacle-tv_1.60.0_amd64.deb",
+        "sha256": "fbfea35addac81a7b0b7d9a208c0dc038e860bfb02d50b43d671d839429001c5"
       },
       "rpm": {
-        "name": "tentacle-tv_1.52.0_x86_64.rpm",
-        "sha256": "19f241c8112b0cbc51e06c1a61323aeefe42fc2632a72240d13cd1f30c117c67"
+        "name": "tentacle-tv_1.60.0_x86_64.rpm",
+        "sha256": "fd2f618c4dde609737d933cc3d7b78b77f39d4d85268a817fe5279cc795d2146"
       },
       "pacman": {
-        "name": "tentacle-tv_1.52.0_x64.pkg.tar.zst",
-        "sha256": "89f67ea8c97e1883ad7cac9d9fdf4e09878b84cf6c1b712f9a9fe7df0dcb4b20"
+        "name": "tentacle-tv_1.60.0_x64.pkg.tar.zst",
+        "sha256": "4b9fde3c9e2026651831083c99487907f567978ea7fa5bdec7dfbd087eb1f22e"
       }
     }
   }
