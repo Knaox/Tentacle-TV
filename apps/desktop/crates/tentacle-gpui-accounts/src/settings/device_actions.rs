@@ -61,7 +61,7 @@ impl SettingsPage {
             .into_any_element()
     }
 
-    /// « Vider le cache » : les réponses gardées de l'app oubliées ; la session et la langue
+    /// « Vider le cache » : les réponses et les images gardées de l'app oubliées ; la session et la langue
     /// restent (`clearLocalCache` garde `KEPT_ON_CACHE_CLEAR`), puis la page se relit.
     pub(super) fn clear_cache_button(&self, cx: &mut Context<Self>) -> AnyElement {
         let page = cx.entity().downgrade();
@@ -79,6 +79,7 @@ impl SettingsPage {
                 confirm_dialog(cx, words, move |_, _, cx| {
                     modal::close(cx);
                     engine::invalidate_all(cx);
+                    tentacle_gpui_kit::images::clear_disk_cache();
                     page.update(cx, |page, cx| page.reload_documents(cx)).ok();
                     cx.refresh_windows();
                 });

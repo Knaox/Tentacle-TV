@@ -38,6 +38,7 @@ pub use ghost::painted;
 mod glide;
 mod hosts;
 mod image_box;
+mod kept;
 mod loader;
 mod local;
 pub use local::file_url;
@@ -88,7 +89,18 @@ fn budget_from_env(name: &str, default_mb: usize) -> usize {
 /// Le dossier du cache DISQUE des images décodées (`spill.rs`), sous le dossier de données : posé
 /// par la coquille au lancement. Sans lui, une image évincée se redécode de ses octets.
 pub fn set_disk_cache(dir: std::path::PathBuf) {
+    // Celles que le serveur a envoyées, telles quelles, à côté (`kept.rs`).
+    let free = crate::device::free_space().and_then(|free| u64::try_from(free).ok());
+    kept::set_dir(dir.with_file_name("images-kept"), free);
     spill::set_dir(dir);
+}
+
+/// « Vider le cache » : les images gardées sur le disque partent, hors du fil de l'interface ; celles à l'écran restent.
+pub fn clear_disk_cache() {
+    let dirs = [kept::dir(), spill::dir()].into_iter().flatten();
+    for dir in dirs {
+        std::thread::spawn(move || spill::prune(dir, 0));
+    }
 }
 
 /// Le cache des images, à créer avant la fenêtre.

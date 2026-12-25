@@ -1,0 +1,70 @@
+use super::*;
+
+const POSTER: &str = "https://chez.moi/Items/42/Images/Primary?fillWidth=400&tag=abc";
+
+#[test]
+fn only_an_image_that_cannot_change_is_kept() {
+    assert!(lasting(POSTER).is_some());
+    assert!(lasting("https://image.tmdb.org/t/p/w342/x.jpg").is_some());
+    assert_eq!(
+        lasting("https://chez.moi/Items/42/Images/Primary"),
+        None,
+        "sans version"
+    );
+    assert_eq!(
+        lasting("https://chez.moi/Items/42/Images/Primary?tag="),
+        None,
+        "version vide"
+    );
+    assert_eq!(lasting("https://chez.moi/api/plugins/x/logo.png?w=2"), None);
+    // Un site qui se fait passer pour TMDB dans son chemin n'en est pas un.
+    assert_eq!(lasting("https://ailleurs.test/https://image.tmdb.org/t/p/x.jpg"), None);
+}
+
+#[test]
+fn a_new_sign_in_finds_the_same_image_and_no_token_is_written() {
+    let signed = |key: &str, token: &str| lasting(&format!("{POSTER}&{key}={token}")).expect("versionnée");
+    assert_eq!(signed("api_key", "un"), signed("ApiKey", "deux"));
+    assert_eq!(signed("api_key", "un"), lasting(POSTER).expect("versionnée"));
+    assert!(!signed("api_key", "SECRET").contains("SECRET"));
+}
+
+#[test]
+fn another_version_another_size_or_another_account_is_another_image() {
+    let base = lasting(POSTER);
+    for other in [
+        "https://chez.moi/Items/42/Images/Primary?fillWidth=400&tag=abd",
+        "https://chez.moi/Items/42/Images/Primary?fillWidth=800&tag=abc",
+        "https://ailleurs.test/Items/42/Images/Primary?fillWidth=400&tag=abc",
+    ] {
+        assert_ne!(lasting(other), base, "{other}");
+    }
+    let photo = |user: &str| lasting(&format!("https://chez.moi/Users/{user}/Images/Primary?tag=t"));
+    assert_ne!(photo("moi"), photo("toi"));
+}
+
+#[test]
+fn it_never_fills_a_disk() {
+    const GB: u64 = 1024 * 1024 * 1024;
+    assert_eq!(budget(Some(86 * GB)), MOST);
+    assert_eq!(budget(Some(5 * GB)), 5 * GB / SHARE);
+    assert_eq!(budget(Some(0)), 0);
+    assert_eq!(budget(None), MOST);
+}
+
+#[test]
+fn a_file_that_is_no_image_goes_away() {
+    let dir = std::env::temp_dir().join(format!("tentacle-kept-{}", std::process::id()));
+    fs::create_dir_all(&dir).expect("dossier d'essai");
+    let (good, bad) = (dir.join("a.img"), dir.join("b.img"));
+    let mut png = Vec::new();
+    image::RgbaImage::new(2, 2)
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("encodée");
+    fs::write(&good, &png).expect("écrit");
+    fs::write(&bad, b"<html>panne</html>").expect("écrit");
+    assert_eq!(read_file(&good).as_deref(), Some(png.as_slice()));
+    assert_eq!(read_file(&bad), None);
+    assert!(!bad.exists());
+    let _ = fs::remove_dir_all(dir);
+}
