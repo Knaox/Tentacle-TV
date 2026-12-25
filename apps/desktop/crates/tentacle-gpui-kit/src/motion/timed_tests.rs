@@ -10,24 +10,29 @@ use crate::carry::carry;
 use crate::motion::mover::mover;
 
 const KEY: u64 = 77;
-const LASTS: Duration = Duration::from_millis(60);
+/// L'horloge est la vraie : une machine d'intégration chargée dort 40 ms là où l'essai en demande 5. La course jouée
+/// jusqu'au bout laisse donc la place d'en voir plusieurs images, celle qui ne doit pas finir dure bien plus que l'essai.
+const PLAYED: Duration = Duration::from_millis(800);
+const UNFINISHED: Duration = Duration::from_secs(600);
 
 /// Une vue qui compte ses rendus, et dont le carré se fond tant que la course n'est pas finie.
 struct Card {
     since: Option<Instant>,
+    lasts: Duration,
     built: Rc<Cell<usize>>,
 }
 
 impl Render for Card {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.built.set(self.built.get() + 1);
-        if let Some(since) = self.since.filter(|since| since.elapsed() < LASTS) {
-            let pose: Pose = Rc::new(|after| SceneMove {
-                opacity: after.as_secs_f32() / LASTS.as_secs_f32(),
+        let lasts = self.lasts;
+        if let Some(since) = self.since.filter(|since| since.elapsed() < lasts) {
+            let pose: Pose = Rc::new(move |after| SceneMove {
+                opacity: after.as_secs_f32() / lasts.as_secs_f32(),
                 shift: point(px(0.0), px(4.0)),
                 ..SceneMove::default()
             });
-            play(KEY, since, LASTS, vec![(KEY, pose)], window, cx);
+            play(KEY, since, lasts, vec![(KEY, pose)], window, cx);
         }
         div()
             .size_full()
@@ -62,6 +67,7 @@ fn a_course_moves_the_scene_and_wakes_its_view_once(cx: &mut TestAppContext) {
     let (card, cx) = page(
         Card {
             since: None,
+            lasts: PLAYED,
             built: seen,
         },
         cx,
@@ -74,6 +80,7 @@ fn a_course_moves_the_scene_and_wakes_its_view_once(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(built.get(), 1, "au départ");
     let mut opacities = Vec::new();
+    let begun = Instant::now();
     loop {
         std::thread::sleep(Duration::from_millis(5));
         let played = cx.update(|window, cx| window.simulate_next_frame(cx));
@@ -83,10 +90,10 @@ fn a_course_moves_the_scene_and_wakes_its_view_once(cx: &mut TestAppContext) {
             break;
         };
         opacities.push(shown.opacity);
-        assert!(opacities.len() < 200, "la course ne finit pas");
+        assert!(begun.elapsed() < PLAYED * 20, "la course ne finit pas");
         assert_eq!(built.get(), 1, "en route, rien ne se reconstruit");
     }
-    assert!(opacities.len() > 4 && opacities.is_sorted(), "{opacities:?}");
+    assert!(opacities.len() > 1 && opacities.is_sorted(), "{opacities:?}");
     assert_eq!(built.get(), 2, "à l'arrivée, une fois");
     assert!(cx.update(|_, cx| cx.global::<Running>().0.is_empty()));
 }
@@ -99,6 +106,7 @@ fn asked_again_on_the_way_it_keeps_its_clock(cx: &mut TestAppContext) {
     let (card, cx) = page(
         Card {
             since: Some(since),
+            lasts: UNFINISHED,
             built: seen,
         },
         cx,

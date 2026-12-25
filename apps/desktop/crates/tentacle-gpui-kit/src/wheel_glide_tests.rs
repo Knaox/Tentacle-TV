@@ -100,7 +100,8 @@ fn a_notch_crosses_the_page_frame_by_frame(cx: &mut TestAppContext) {
     while frame(cx) {
         places.push(f32::from(seen.left.offset().y));
     }
-    assert!(places.len() > 8, "une course, pas un saut : {places:?}");
+    // Au moins une place entre le départ et l'arrivée : leur nombre est celui des images que la machine a eu le temps de voir.
+    assert!(places.len() > 2, "une course, pas un saut : {places:?}");
     assert!(places.is_sorted_by(|a, b| a >= b), "jamais en arrière : {places:?}");
     // Un cran vaut 120 points, comme dans Chrome sous KDE — et la rangée qu'il traverse ne le prend pas.
     assert!((places.last().expect("une place") + 120.0).abs() < 0.1, "{places:?}");
@@ -141,8 +142,8 @@ fn the_course_stays_where_the_notch_fell(cx: &mut TestAppContext) {
 fn a_press_stops_the_page_dead(cx: &mut TestAppContext) {
     let (seen, cx) = page(cx);
     notch(cx, point(0.0, -9.0));
-    for _ in 0..4 {
-        frame(cx);
+    while seen.left.offset().y == px(0.0) {
+        assert!(frame(cx), "la page part");
     }
     cx.simulate_mouse_down(ON_LEFT, MouseButton::Left, Modifiers::default());
     let held = seen.left.offset().y;

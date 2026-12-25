@@ -52,7 +52,7 @@ fn a_closed_panel_fades_away_and_a_reopened_one_is_there_at_once(cx: &mut TestAp
     assert_eq!(seen(cx), Some(1.0));
     turn(false, cx);
     let first = seen(cx).expect("elle part, elle ne disparaît pas");
-    std::thread::sleep(Duration::from_millis(60));
+    std::thread::sleep(Duration::from_millis(20));
     let later = seen(cx).expect("à mi-chemin");
     assert!(later < first && later > 0.0, "{first} puis {later}");
     turn(true, cx);
