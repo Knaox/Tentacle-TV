@@ -36,6 +36,14 @@ export default {
       description: "Le logo s'anime au lancement, puis s'ouvre sur votre premier écran. Un geste abrège.",
       keywords: "ouverture, lancement, démarrage, poulpe, logo, animation, intro",
     },
+    animations: {
+      label: "Animations",
+      description: "Automatique : elles suivent votre système, et se calment sur batterie en économie d'énergie.",
+      keywords: "animations, mouvement, transitions, effets, réduire, fluide, batterie, économie d'énergie, accessibilité",
+      auto: "Automatique",
+      always: "Toujours",
+      reduced: "Réduites",
+    },
     cardOpen: {
       label: "Ouvrir la carte",
       description: "Dans une rangée, le résumé et les gestes paraissent à côté de l'affiche visée.",

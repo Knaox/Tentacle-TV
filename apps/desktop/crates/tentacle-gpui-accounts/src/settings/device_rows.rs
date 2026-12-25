@@ -4,6 +4,7 @@
 //! délai (`TrailerPreviewSetting.tsx`, `tentacle_trailer_previews` « 1 »/« 0 »,
 //! `tentacle_trailer_preview_delay` en millisecondes).
 use gpui::{AnyElement, Context, IntoElement, SharedString};
+use tentacle_gpui_kit::motion::setting::{self, MotionChoice};
 use tentacle_gpui_kit::{device, i18n, t};
 
 use super::controls::toggle_switch;
@@ -129,6 +130,19 @@ impl SettingsPage {
     /// « Animation d'ouverture » : le logo qui s'ouvre sur le premier écran.
     pub(super) fn boot_intro(&self, cx: &mut Context<Self>) -> AnyElement {
         Self::device_switch("settings.bootIntro", BOOT_INTRO_KEY, ("false", "true"), cx)
+    }
+
+    /// « Animations » : le kit garde la clé et redessine tout.
+    pub(super) fn animations(&self) -> AnyElement {
+        let words = [
+            ("auto", t!("mueSettings:entries.animations.auto")),
+            ("always", t!("mueSettings:entries.animations.always")),
+            ("reduced", t!("mueSettings:entries.animations.reduced")),
+        ];
+        let choice = segmented("animations", setting::choice().key(), segments(words), |id, _, cx| {
+            setting::set(MotionChoice::from_key(id), cx);
+        });
+        choice.into_any_element()
     }
 
     /// « Ruban de couleurs » : le kit garde la clé et redessine les fenêtres.

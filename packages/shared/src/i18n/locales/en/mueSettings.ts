@@ -36,6 +36,14 @@ export default {
       description: "The logo comes to life at launch, then opens onto your first screen. Any gesture cuts it short.",
       keywords: "opening, launch, startup, octopus, logo, animation, intro",
     },
+    animations: {
+      label: "Animations",
+      description: "Automatic: they follow your system, and calm down on battery in power saving mode.",
+      keywords: "animations, motion, transitions, effects, reduce, smooth, battery, power saving, accessibility",
+      auto: "Automatic",
+      always: "Always",
+      reduced: "Reduced",
+    },
     cardOpen: {
       label: "Open the card",
       description: "In a row, the summary and actions appear beside the poster you point at.",
