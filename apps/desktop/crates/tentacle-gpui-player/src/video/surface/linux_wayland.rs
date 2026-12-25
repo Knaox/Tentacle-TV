@@ -11,22 +11,26 @@
 //! La sous-surface et sa `wl_surface` (`Parts`) SURVIVENT au cœur de mpv (`outlive_core`), dont le
 //! contexte Vulkan la tient.
 
+mod deposit;
 mod helper;
 mod lend;
+mod parts;
 mod place;
 
+use std::cell::RefCell;
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
 use wayland_backend::client::ObjectId;
-use wayland_client::protocol::{wl_subsurface, wl_surface};
-use wayland_client::{Connection, Proxy};
-use wayland_protocols::wp::viewporter::client::wp_viewport;
+use wayland_client::Proxy;
+use wayland_client::protocol::wl_surface;
 
 pub use lend::PipHost;
 
+use self::deposit::Sender;
 use self::helper::with_helper;
+use self::parts::Parts;
 use super::{RectPt, VideoSurface};
 
 /// Doit rester identique à `struct mpv_wlhost_target` du correctif 0004 (version 1).
@@ -78,33 +82,6 @@ impl WindowAnchor {
     }
 }
 
-/// Ce qui doit survivre au contexte Vulkan de mpv : la `wl_surface` où il dessine.
-struct Parts {
-    conn: Connection,
-    child: wl_surface::WlSurface,
-    sub: Option<wl_subsurface::WlSubsurface>,
-    viewport: Option<wp_viewport::WpViewport>,
-    /// Lue par mpv à la naissance de sa sortie (`--wid`).
-    target: Box<WlhostTarget>,
-}
-
-// SAFETY : les objets Wayland et la connexion sont sûrs entre fils (libwayland) ; `target` n'est
-// qu'une donnée lue par mpv. `Parts` part au fil qui détruit le cœur, puis y meurt.
-unsafe impl Send for Parts {}
-
-impl Drop for Parts {
-    fn drop(&mut self) {
-        if let Some(v) = self.viewport.take() {
-            v.destroy();
-        }
-        if let Some(sub) = self.sub.take() {
-            sub.destroy();
-        }
-        self.child.destroy();
-        let _ = self.conn.flush();
-    }
-}
-
 pub struct WaylandSurface {
     display: NonNull<c_void>,
     /// `None` une fois confiées au cœur qui s'en va (`outlive_core`) : la surface est inerte.
@@ -130,6 +107,8 @@ pub struct WaylandSurface {
     frame: RectPt,
     visible: bool,
     size: (u32, u32),
+    /// Le fil qui envoie les images : nos dépôts ne passent jamais au milieu des siens (`deposit.rs`).
+    sender: RefCell<Sender>,
 }
 
 impl WaylandSurface {
@@ -187,6 +166,7 @@ impl WaylandSurface {
             frame: RectPt::default(),
             visible: false,
             size: (0, 0),
+            sender: RefCell::default(),
         })
     }
 }
