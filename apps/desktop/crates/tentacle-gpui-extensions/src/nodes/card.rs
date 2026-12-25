@@ -226,6 +226,7 @@ impl Pane {
         let (hover_scope, click_scope, item_id, open) =
             (scope.clone(), scope.clone(), item.id.clone(), item.open.clone());
         let rate = rate_title(item).map(str::to_owned);
+        let aimed = item.open.clone().filter(|_| !selecting);
         let clickable = selecting || item.open.as_ref().is_some_and(|open| !open.disabled);
         div()
             .id(look::id(&scope, "card"))
@@ -261,8 +262,14 @@ impl Pane {
             )
             .child(caption)
             .when(clickable, |card| card.cursor_pointer())
-            .when(has_tray || zooms, |card| {
+            .when(has_tray || zooms || aimed.is_some(), |card| {
                 card.on_hover(cx.listener(move |pane, hovered: &bool, _, cx| {
+                    if *hovered {
+                        pane.aim(aimed.as_ref(), cx);
+                    }
+                    if !has_tray && !zooms {
+                        return;
+                    }
                     card_motion::hover(&hover_scope, *hovered);
                     if let Some(title) = rate.as_deref().filter(|_| *hovered) {
                         pane.learn_score(title, cx);

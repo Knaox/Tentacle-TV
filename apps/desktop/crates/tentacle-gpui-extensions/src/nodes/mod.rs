@@ -26,6 +26,7 @@ mod form;
 mod grid;
 mod header;
 mod header_card;
+mod header_veil;
 mod hero_toggles;
 mod journey;
 mod list;
@@ -57,10 +58,11 @@ use tentacle_client::{ViewActionsStyle, ViewFiltersLook, ViewNode, ViewSectionLo
 use crate::pane::Pane;
 
 pub(crate) use filters::section_scope;
-pub(crate) use header::SHEET_RADIUS;
+pub(crate) use header::{POSTER, SHEET_RADIUS};
 pub(crate) use hero_toggles::is_mark;
 pub use reveal::Rise;
 pub use scene::Decor;
+pub(crate) use scene::coming_size;
 
 impl Pane {
     pub(crate) fn node(

@@ -5,18 +5,21 @@ use gpui::{AnyElement, Context, Div, Stateful, Window, div, prelude::*, px, size
 use tentacle_client::ViewNode;
 use tentacle_gpui_kit::cards::clip::CardClip;
 use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::images::Placeholder;
+use tentacle_gpui_kit::motion;
 use tentacle_gpui_kit::theme::{self, Scope};
 use tentacle_gpui_kit::title_logo::film_title;
 
 use super::header_card::HeaderCard;
 use super::scene::facts_line;
 use crate::pane::Pane;
+use crate::pane::seeded::{ARRIVAL, hero_size};
 use crate::{look, media};
 
 const BANNER_HEIGHT: f32 = 400.0;
-/// La scène d'une fiche, dans sa feuille.
-const HERO_HEIGHT: f32 = 560.0;
 const HERO_PAD: f32 = 36.0;
+/// L'affiche d'une fiche.
+pub(crate) const POSTER: (f32, f32) = (176.0, 264.0);
 
 /// Le rayon de la feuille du kit (`components::sheet`), avec et sans verre. GPUI ne découpe qu'en rectangle : ce qui
 /// touche les bords de la feuille porte ses coins (la bannière en haut, le fond de la feuille en bas).
@@ -126,12 +129,21 @@ impl Pane {
                 .like(TitleSize::D1)
                 .points(points)
                 .room(room);
-            words = words
-                .child(titled)
+            let sown = hero && pane.ui.sown;
+            // Ce qui prend la place d'une attente vient en fondu.
+            let arrived = sown && !pane.is_seeded();
+            let arriving = |id: &str, row: Div| {
+                if arrived {
+                    motion::fade_in(look::id(key, id), row, ARRIVAL).into_any_element()
+                } else {
+                    row.into_any_element()
+                }
+            };
+            let mut below = div()
                 .children(facts_line(&facts).map(|line| line.mt(px(14.0))))
-                .children(media::logos(key, logos, 26.0, 6, cx).map(|row| row.mt(px(12.0))));
+                .children(media::logos(key, logos, 26.0, 6, cx).map(|row| arriving("logos", row.mt(px(12.0)))));
             if let Some(text) = text {
-                words = words.child(
+                below = below.child(
                     div()
                         .mt(px(12.0))
                         .max_w(px(640.0))
@@ -143,20 +155,29 @@ impl Pane {
                         .child(text.clone()),
                 );
             }
-            let gestures = if on_media {
-                pane.action_row_on_media(actions, key, cx)
-            } else {
-                pane.action_row(actions, key, cx)
-            };
-            words = words.children(journey.as_ref().map(|journey| {
+            below = below.children(journey.as_ref().map(|journey| {
                 div()
                     .mt(px(18.0))
                     .max_w(px(560.0))
                     .child(super::journey::ribbon(journey, true))
             }));
-            words = words.children(gestures.map(|row| row.mt(px(20.0))));
+            // Ouverte avant sa vue, la fiche garde sous son titre la place qu'elle s'est donnée : ses gestes au pied, ce
+            // qui manque au-dessus d'eux. Le titre ne monte ni ne descend.
+            below = below.flex().flex_col();
+            if sown {
+                below = below.min_h(pane.ui.under_title).child(div().flex_1());
+            }
+            let gestures = if hero && pane.is_seeded() {
+                pane.failed.is_none().then(crate::waiting::gestures)
+            } else if on_media {
+                pane.action_row_on_media(actions, key, cx)
+            } else {
+                pane.action_row(actions, key, cx)
+            };
+            below = below.children(gestures.map(|row| arriving("acts", row.mt(px(20.0)))));
+            words = words.child(titled).child(below);
             let poster = image.as_ref().map(|image| {
-                let (width, height) = if hero { (176.0, 264.0) } else { (150.0, 225.0) };
+                let (width, height) = if hero { POSTER } else { (150.0, 225.0) };
                 div()
                     .flex_none()
                     .w(px(width))
@@ -178,13 +199,12 @@ impl Pane {
             let Some(backdrop) = backdrop else {
                 return content.into_any_element();
             };
-            // Dans une petite fenêtre, la fiche garde ses boutons à l'écran, et un peu de sa suite.
-            let tall = hero.then(|| f32::from(crate::sheet::sheet_room(window, cx) - px(44.0)).min(HERO_HEIGHT));
-            pane.header_scene(key, backdrop, content, tall, cx).into_any_element()
+            pane.header_scene(key, backdrop, content, hero, window, cx)
+                .into_any_element()
         };
         // Sur une image, l'en-tête est sombre dans les deux thèmes.
         let film = if hero {
-            backdrop.as_ref().and_then(|image| self.skin_of(image, cx))
+            backdrop.as_ref().and_then(|image| self.hero_skin(image, cx))
         } else {
             None
         };
@@ -201,27 +221,31 @@ impl Pane {
         self.clickable(frame, key, open.as_deref(), cx)
     }
 
-    /// L'image, son voile et ce qui s'y pose. Plein cadre (`hero` : sa hauteur), elle porte les coins du haut de sa feuille et se
+    /// L'image, son voile et ce qui s'y pose. Plein cadre (`hero`), elle porte les coins du haut de sa feuille et se
     /// fond dans son fond ; ailleurs, les siens.
     fn header_scene(
         &mut self,
         key: &str,
         backdrop: &tentacle_client::ViewImage,
         content: Div,
-        hero: Option<f32>,
+        hero: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Div {
         let p = theme::palette();
-        let (height, pad) = hero.map_or((BANNER_HEIGHT, 28.0), |tall| (tall, HERO_PAD));
-        let picture = media::fill_box(look::id(key, "backdrop"), backdrop, cx);
+        let (height, pad) = if hero {
+            (hero_size(window, cx).height, HERO_PAD)
+        } else {
+            (px(BANNER_HEIGHT), 28.0)
+        };
         let frame = div()
             .relative()
             .w_full()
-            .h(px(height))
+            .h(height)
             .overflow_hidden()
             .text_color(p.text_primary);
         let content = div().absolute().left_0().right_0().bottom_0().p(px(pad)).child(content);
-        if hero.is_some() {
+        if hero {
             let radius = SHEET_RADIUS;
             let corners = gpui::Corners {
                 top_left: radius,
@@ -229,12 +253,26 @@ impl Pane {
                 bottom_right: px(0.0),
                 bottom_left: px(0.0),
             };
+            // Ouverte avant sa vue : l'image de la carte dessous, la grande vient par-dessus quand elle est décodée.
+            let under = self.under(key, backdrop, corners, window, cx);
+            let picture = (!self.is_seeded()).then(|| {
+                let shown = hero_size(window, cx);
+                let picture = media::image_box(look::id(key, "backdrop"), backdrop, shown, cx).corners(corners);
+                let bare = under.is_some();
+                div().absolute().inset_0().child(if bare {
+                    picture.placeholder(Placeholder::None)
+                } else {
+                    picture
+                })
+            });
             return frame
                 .rounded_t(radius)
-                .child(div().absolute().inset_0().child(picture.corners(corners)))
-                .children(sheet_veil(radius))
+                .children(under)
+                .children(picture)
+                .children(super::header_veil::sheet_veil(radius))
                 .child(content);
         }
+        let picture = media::fill_box(look::id(key, "backdrop"), backdrop, cx);
         let clip = CardClip::new(theme::RADIUS_3XL);
         frame
             .rounded(clip.radius())
@@ -242,30 +280,4 @@ impl Pane {
             .children(super::scene::foot_veil(clip))
             .child(content)
     }
-}
-
-/// Le voile d'une fiche : l'image s'enfonce dans le fond de la feuille, par le bas et par la gauche.
-fn sheet_veil(radius: gpui::Pixels) -> [Div; 3] {
-    use gpui::{Rgba, linear_color_stop, linear_gradient, relative};
-    let page = theme::palette().surface_0;
-    let stop = |a: f32, at: f32| linear_color_stop(Rgba { a, ..page }, at);
-    let band = || div().absolute().left_0().right_0();
-    [
-        div()
-            .absolute()
-            .top_0()
-            .bottom_0()
-            .left_0()
-            .w(relative(0.62))
-            .rounded_tl(radius)
-            .bg(linear_gradient(90.0, stop(0.62, 0.0), stop(0.0, 1.0))),
-        band()
-            .bottom(relative(0.36))
-            .h(relative(0.34))
-            .bg(linear_gradient(180.0, stop(0.0, 0.0), stop(0.62, 1.0))),
-        band()
-            .bottom_0()
-            .h(relative(0.36))
-            .bg(linear_gradient(180.0, stop(0.62, 0.0), stop(1.0, 0.92))),
-    ]
 }

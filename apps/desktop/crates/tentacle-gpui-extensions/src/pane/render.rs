@@ -8,21 +8,22 @@ use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, round_back, sk
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope};
-use tentacle_gpui_kit::{Icon, bench, comeback, icon, page, t};
+use tentacle_gpui_kit::{Icon, bench, comeback, icon, motion, page, t};
 
 use super::head::{Lead, lead_of};
 use super::life::SKELETON_AFTER;
 use super::place::framed;
+use super::seeded::ARRIVAL;
 use super::{Pane, PaneKind};
 use crate::ask;
 
 /// La marge d'une feuille.
-const SHEET_PAD: f32 = 28.0;
+pub(super) const SHEET_PAD: f32 = 28.0;
 /// Le pied d'une page.
 const FOOT: f32 = 72.0;
 
 /// L'image de l'en-tête sur lequel une vue s'ouvre.
-fn opening(doc: &ViewDocument) -> Option<&ViewImage> {
+pub(super) fn opening(doc: &ViewDocument) -> Option<&ViewImage> {
     match doc.body.first() {
         Some(ViewNode::Header { backdrop, .. }) => backdrop.as_ref(),
         _ => None,
@@ -31,7 +32,7 @@ fn opening(doc: &ViewDocument) -> Option<&ViewImage> {
 
 impl Pane {
     /// La vue ne s'est pas lue : la cause en mots, et « Réessayer ».
-    fn failed_view(&self, code: &str, cx: &mut Context<Self>) -> Div {
+    pub(super) fn failed_view(&self, code: &str, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();
         div()
             .w_full()
@@ -112,8 +113,8 @@ impl Pane {
     /// Le fond d'une feuille plein cadre, aux couleurs de son image. La feuille le pose SOUS ce qui défile : ses coins
     /// restent ronds en bas, où que l'on soit dans la fiche.
     pub(crate) fn sheet_ground(&mut self, cx: &mut Context<Self>) -> Option<Rgba> {
-        let doc = self.doc.clone().filter(|doc| doc.toolbar.is_empty())?;
-        let film = self.skin_of(opening(&doc)?, cx);
+        let doc = self.shown_doc().filter(|doc| doc.toolbar.is_empty())?;
+        let film = self.hero_skin(opening(&doc)?, cx);
         let ground = || theme::palette().surface_0;
         Some(film.map_or_else(ground, |skin| theme::in_scope(Scope::Film(skin), ground)))
     }
@@ -121,29 +122,39 @@ impl Pane {
     /// Une feuille dont la vue s'ouvre sur un en-tête à fond d'image (la fiche d'un titre) : l'image touche ses
     /// bords et porte la croix, et toute la feuille prend les couleurs de cette image.
     fn hero_sheet(&mut self, doc: &ViewDocument, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let film = opening(doc).and_then(|image| self.skin_of(image, cx));
+        let film = opening(doc).and_then(|image| self.hero_skin(image, cx));
+        // Semée, elle a déjà sa hauteur : la vue qui arrive ne la fait ni grandir ni se recentrer.
+        let waits = self.is_seeded();
+        let room = waits.then(|| crate::sheet::sheet_room(window, cx));
         let build = |pane: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
             let p = theme::palette();
             let mut body = pane.nodes(&doc.body, "n", 0, window, cx);
             let banner = body.remove(0);
+            let rest = div()
+                .w_full()
+                .px(px(SHEET_PAD))
+                .pt(px(8.0))
+                .pb(px(SHEET_PAD))
+                .flex()
+                .flex_col()
+                .gap(px(28.0))
+                .children(body)
+                .children(waits.then(|| pane.seeded_body(cx)));
+            // Ce qui prend la place de l'attente vient en fondu, là où il restera.
+            let rest = if pane.ui.sown && !waits {
+                motion::fade_in("ext-sheet-rest", rest, ARRIVAL).into_any_element()
+            } else {
+                rest.into_any_element()
+            };
             div()
                 .w_full()
+                .when_some(room, |sheet, room| sheet.min_h(room))
                 .flex()
                 .flex_col()
                 .text_color(p.text_primary)
-                .children(bench::probe("ext.page"))
+                .children(bench::probe(if waits { "ext.seed" } else { "ext.page" }))
                 .child(div().relative().w_full().child(banner).children(pane.hero_controls(cx)))
-                .child(
-                    div()
-                        .w_full()
-                        .px(px(SHEET_PAD))
-                        .pt(px(8.0))
-                        .pb(px(SHEET_PAD))
-                        .flex()
-                        .flex_col()
-                        .gap(px(28.0))
-                        .children(body),
-                )
+                .child(rest)
         };
         match film {
             Some(skin) => theme::scoped(Scope::Film(skin), || build(self, window, cx)).into_any_element(),
@@ -240,10 +251,12 @@ impl Render for Pane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let _clock = crate::trace::DrawClock::start("draw.pane", &self.address.path);
         let shell = self.is_page(cx);
-        let Some(doc) = self.doc.clone() else {
+        let Some(doc) = self.shown_doc() else {
+            let in_sheet = self.in_sheet(cx);
             let waiting: AnyElement = match self.failed.clone() {
                 Some(code) => self.failed_view(&code, cx).into_any_element(),
                 None if self.born.elapsed() < SKELETON_AFTER => div().w_full().into_any_element(),
+                None if in_sheet => return self.sheet_skeleton(window, cx),
                 None => self.skeleton_view().into_any_element(),
             };
             let top = if shell { page::TOP } else { px(0.0) };
@@ -252,10 +265,15 @@ impl Render for Pane {
         let stamp = std::rc::Rc::as_ptr(&doc) as usize;
         if self.drawn != stamp {
             self.drawn = stamp;
-            crate::trace::mark("render", &self.address.path, "");
+            let what = if self.is_seeded() { "graine" } else { "" };
+            crate::trace::mark("render", &self.address.path, what);
         }
         let hero = self.in_sheet(cx) && doc.toolbar.is_empty() && opening(&doc).is_some();
         self.ui.hero = hero;
+        if self.doc.is_some() && !hero {
+            // La vue n'a pas la forme attendue : rien de la carte ne reste dessous.
+            self.seed = None;
+        }
         self.ui.film = None;
         (self.ui.skipped, self.ui.after_skip) = (false, false);
         // La barre accrochée se redit à chaque rendu (une relecture peut l'avoir retirée).

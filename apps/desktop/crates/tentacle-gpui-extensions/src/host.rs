@@ -55,7 +55,7 @@ impl PageHost {
             }
             cx.new(|cx| ViewStack::page(address, stacked, scroll, cx))
         } else {
-            cx.new(|cx| ViewStack::new(address, kind, None, cx))
+            cx.new(|cx| ViewStack::new(address, kind, cx))
         });
     }
 }

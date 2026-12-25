@@ -17,6 +17,7 @@ use tentacle_gpui_kit::{bench, motion, page, route, theme};
 
 use crate::ask::ViewAddress;
 use crate::pane::{Pane, PaneKind};
+use crate::seed::Seed;
 
 /// Au-delà, la plus ancienne page empilée cède (le moteur surveille huit vues au plus).
 const MAX_STACKED: usize = 3;
@@ -48,21 +49,22 @@ impl ViewStack {
         // Ses onglets accrochés passent sur le bandeau d'une page défilée.
         crown::claim(cx);
         let root = if stacked { PaneKind::Stacked } else { PaneKind::Page };
-        Self::build(address, StackKind::Page, root, scroll, None, cx)
+        Self::build(address, StackKind::Page, root, scroll, (None, None), cx)
     }
 
-    pub fn new(
+    pub fn new(address: ViewAddress, kind: StackKind, cx: &mut Context<Self>) -> Self {
+        Self::build(address, kind, PaneKind::Page, ScrollHandle::new(), (None, None), cx)
+    }
+
+    /// Une feuille ; `opener` : le volet dont un geste l'ouvre, `seed` : ce qu'il sait déjà de ce qu'elle montrera.
+    pub fn sheet(
         address: ViewAddress,
-        kind: StackKind,
         opener: Option<WeakEntity<Pane>>,
+        seed: Option<Seed>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let root = if kind == StackKind::Sheet {
-            PaneKind::Sheet
-        } else {
-            PaneKind::Page
-        };
-        Self::build(address, kind, root, ScrollHandle::new(), opener, cx)
+        let (kind, root) = (StackKind::Sheet, PaneKind::Sheet);
+        Self::build(address, kind, root, ScrollHandle::new(), (opener, seed), cx)
     }
 
     fn build(
@@ -70,11 +72,11 @@ impl ViewStack {
         kind: StackKind,
         root: PaneKind,
         scroll: ScrollHandle,
-        opener: Option<WeakEntity<Pane>>,
+        (opener, seed): (Option<WeakEntity<Pane>>, Option<Seed>),
         cx: &mut Context<Self>,
     ) -> Self {
         let me = cx.weak_entity();
-        let root = cx.new(|cx| Pane::new(address, root, me, opener, cx));
+        let root = cx.new(|cx| Pane::new(address, root, me, opener, seed, cx));
         Self {
             kind,
             panes: vec![root],
@@ -87,7 +89,7 @@ impl ViewStack {
     /// Une vue posée hors des pages de son extension (`slots.rs`) : sans titre, sans place tant qu'elle ne dit rien.
     pub fn slot(address: ViewAddress, cx: &mut Context<Self>) -> Self {
         let kind = StackKind::Embedded;
-        let mut stack = Self::build(address, kind, PaneKind::Slot, ScrollHandle::new(), None, cx);
+        let mut stack = Self::build(address, kind, PaneKind::Slot, ScrollHandle::new(), (None, None), cx);
         let root = stack.panes[0].clone();
         stack.says = root.read(cx).doc.is_some();
         stack._watch = Some(cx.observe(&root, |stack, root, cx| {
@@ -138,7 +140,7 @@ impl ViewStack {
     }
 
     /// Empile une page (geste `view` en page) ; `from` : le volet dont le geste l'ouvre.
-    pub fn push(&mut self, address: ViewAddress, from: WeakEntity<Pane>, cx: &mut Context<Self>) {
+    pub fn push(&mut self, address: ViewAddress, from: WeakEntity<Pane>, seed: Option<Seed>, cx: &mut Context<Self>) {
         if self.kind == StackKind::Page {
             return crate::address::go(&address, cx);
         }
@@ -146,7 +148,7 @@ impl ViewStack {
             self.panes.remove(1);
         }
         let me = cx.weak_entity();
-        let pane = cx.new(|cx| Pane::new(address, PaneKind::Stacked, me, Some(from), cx));
+        let pane = cx.new(|cx| Pane::new(address, PaneKind::Stacked, me, Some(from), seed, cx));
         self.panes.push(pane);
         self.scroll.set_offset(point(px(0.0), px(0.0)));
         cx.notify();
@@ -255,9 +257,7 @@ impl Render for ViewStack {
             }
             StackKind::Sheet => {
                 // La largeur que la vue du dessus demande (`width` du document), appliquée à la feuille.
-                let width = top
-                    .as_ref()
-                    .and_then(|pane| pane.read(cx).doc.as_ref().map(|doc| doc.width));
+                let width = top.as_ref().and_then(|pane| pane.read(cx).sheet_width(cx));
                 if let Some(width) = width {
                     let me = cx.entity_id();
                     cx.defer(move |cx| modal::set_width(cx, me, crate::sheet::sheet_width(width)));

@@ -30,7 +30,7 @@ pub(super) fn footnote(text: &str, tone: ViewTone) -> Div {
 }
 
 impl Pane {
-    pub(super) fn text_node(
+    pub(crate) fn text_node(
         &mut self,
         key: &str,
         text: &str,

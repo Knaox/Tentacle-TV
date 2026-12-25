@@ -160,6 +160,7 @@ impl Pane {
         }
 
         let (toggle_scope, item_id, open) = (scope.clone(), item.id.clone(), item.open.clone());
+        let aimed = item.open.clone().filter(|_| !selecting);
         let row = div()
             .id(look::id(&scope, "row"))
             .w_full()
@@ -180,6 +181,13 @@ impl Pane {
             .when(chosen, |row| row.bg(p.accent_soft))
             .when(selecting || expandable || open.is_some(), |row| {
                 row.cursor_pointer().hover(move |style| style.bg(p.fill_faint))
+            })
+            .when(aimed.is_some(), |row| {
+                row.on_hover(cx.listener(move |pane, hovered: &bool, _, cx| {
+                    if *hovered {
+                        pane.aim(aimed.as_ref(), cx);
+                    }
+                }))
             })
             .on_click(cx.listener(move |pane, _, _, cx| {
                 if pane.ui.selecting.is_some() {
