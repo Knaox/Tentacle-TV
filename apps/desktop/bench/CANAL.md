@@ -222,6 +222,8 @@ python3 apps/desktop/bench/mem_defile.py <port> <pid> <dossier> tours extension 
   La couleur range une bibliothèque ENTIÈRE dès son ouverture (`library/rest.rs`) : toutes ses cartes naissent.
 - **Une vraie souris**, ou l'on ne mesure pas ce que vit l'utilisateur : une carte survolée prépare sa fiche (son décor,
   son logo), sa bande-annonce, ses couleurs. Le même accueil défilé : 107 Mo par le canal, 157 à la main.
+- **Jamais au premier lancement d'un binaire** (un nouveau chemin suffit) : le pilote NVIDIA y compile ses shaders, 15 Mo
+  de plus du début à la fin. Le lancer une fois pour rien, puis mesurer.
 - **Qui tient le tas** : un binaire `bench` lancé avec `TENTACLE_HEAP_TRACE=<dossier>` (`tentacle-gpui/src/heap_trace.rs`)
   écrit à chaque `touch <dossier>/ask` les blocs vivants par pile d'appels et les pages de mimalloc ; `TAS=<dossier>`
   le demande au bout de chaque étape. `heap_trace.py <dossier> <rang>` les nomme ; `--against <rang>` : ce qui a

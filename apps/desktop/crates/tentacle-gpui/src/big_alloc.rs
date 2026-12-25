@@ -17,10 +17,10 @@
 //!
 //! Linux, le seuil (25/12, relevé par `heap_pages.rs`, une bibliothèque de 2 480 films) : mimalloc range les blocs de 64
 //! à 256 Kio dans des pages de 512 Kio et de 4 Mio, une par taille ET par fil ; une affiche encodée gardée y retient
-//! toute la page, sur vingt-six fils. 12 Mo occupés pour 6 vivants à la seule taille de 160 Kio. À 64 Kio au lieu de 256,
-//! le ramassage entier compris (`allocator::sweep`), même binaire : 126 → 107 Mo à l'accueil, 147 → 122 à l'ouverture
-//! de la bibliothèque, 176 → 142 défilée ; le même processeur par image (médiane 5,3 ms, p95 7). À 32 Kio, 2 à 6 Mo
-//! de moins seulement : on s'en tient à 64. macOS garde le seuil qui y a été mesuré.
+//! toute la page, sur vingt-six fils. 12 Mo occupés pour 6 vivants à la seule taille de 160 Kio. De 256 à 64 Kio, deux
+//! passages chacun, même binaire : 114 → 89 Mo à l'accueil, 134 → 118 à l'ouverture de la bibliothèque, 158 → 141
+//! défilée ; le même processeur par image (médiane 5,3 ms, p95 7). À 32 Kio, 3 à 5 Mo de moins seulement : on s'en tient
+//! à 64. macOS garde le seuil qui y a été mesuré.
 //!
 //! NB : mimalloc étiquette ses pages 100, l'étiquette `VM_MEMORY_IOACCELERATOR` de macOS — la ligne
 //! « IOAccelerator » de `footprint` est donc, pour l'essentiel, NOTRE tas, pas la carte graphique.

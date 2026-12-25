@@ -140,11 +140,13 @@ pub fn start() {
     ON.store(true, Ordering::Relaxed);
     let watch = move || {
         INSIDE.with(|inside| inside.set(true));
-        for rank in 1.. {
-            while std::fs::remove_file(dir.join("ask")).is_err() {
-                std::thread::sleep(Duration::from_millis(300));
+        let mut rank = 0;
+        loop {
+            std::thread::sleep(Duration::from_millis(300));
+            if std::fs::remove_file(dir.join("ask")).is_ok() {
+                rank += 1;
+                write(&dir, rank);
             }
-            write(&dir, rank);
         }
     };
     let _ = std::thread::Builder::new().name("heap-trace".into()).spawn(watch);
