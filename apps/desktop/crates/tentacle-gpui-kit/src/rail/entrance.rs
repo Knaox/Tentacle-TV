@@ -82,28 +82,27 @@ fn visible_share(bounds: Bounds<Pixels>, window: &Window) -> f32 {
     ((bottom - top) / height).clamp(0.0, 1.0)
 }
 
-/// La piste touche-t-elle la fenêtre (son réveil, `Rail::render`) ?
-pub fn on_screen(bounds: Bounds<Pixels>, window: &Window) -> bool {
-    visible_share(bounds, window) > 0.0
-}
-
-/// La sonde de la piste (un `canvas` couvrant) : elle relève son cadre à chaque image et, la rangée
-/// encore RETENUE, la réveille à l'image suivante dès que la piste touche la fenêtre — la page qui
-/// défile ne re-rend pas une rangée (vue en cache) : sans ce réveil elle restait invisible jusqu'au
-/// premier mouvement du pointeur (vu sous Windows, 18/11 : « Prochains épisodes » vide, sa place
-/// prise, après un défilement à la molette).
-pub fn track_probe(track: TrackBounds, rail: gpui::EntityId, held: bool) -> gpui::Canvas<()> {
+/// La sonde de la piste (un `canvas` couvrant) : elle relève son cadre et, la rangée encore RETENUE, la réveille quand la
+/// piste touche la fenêtre, puis quand on en voit assez — la page qui défile ne re-rend pas une rangée (vue en cache) :
+/// sans ces réveils elle restait invisible jusqu'au premier mouvement du pointeur (vu sous Windows, 18/11 : « Prochains
+/// épisodes » vide, sa place prise, après un défilement à la molette).
+///
+/// ⚠️ Un réveil par passage, jamais un par image : elle réveillait la rangée, donc la page, tant que l'entrée durait.
+pub fn track_probe(track: TrackBounds, rail: gpui::EntityId, state: Entrance) -> gpui::Canvas<()> {
     gpui::canvas(
         move |bounds, window, _| {
             track.set(Some(bounds));
-            if held {
-                // Elle guette le moment où on la voit : la page qui la porte se refait quand elle entre à l'écran, pas
-                // à chaque image — une seule rangée pas encore vue refaisait sinon toute la page qui défile.
-                let screen =
-                    Bounds::from_corners(point(px(-FAR), px(0.0)), point(px(FAR), window.viewport_size().height));
-                crate::carry::bound(bounds, screen, window);
-            }
-            if held && on_screen(bounds, window) {
+            let Entrance::Held { near, .. } = state else { return };
+            // La page qui la porte se refait quand la piste passe ce seuil : le bord, puis la part qu'il faut voir.
+            let wanted = if near.is_some() { VISIBLE_RATIO } else { 0.0 };
+            let edge = bounds.size.height * wanted;
+            let seen = Bounds::from_corners(
+                point(px(-FAR), edge),
+                point(px(FAR), window.viewport_size().height - edge),
+            );
+            crate::carry::bound(bounds, seen, window);
+            let share = visible_share(bounds, window);
+            if share > 0.0 && share >= wanted {
                 window.on_next_frame(move |_, cx| cx.notify(rail));
             }
         },
@@ -132,6 +131,7 @@ pub fn advance(
                 };
             }
             let share = bounds.map_or(0.0, |bounds| visible_share(bounds, window));
+            let first = near.is_none() && share > 0.0;
             let near = if share > 0.0 {
                 near.or(Some(Instant::now()))
             } else {
@@ -139,8 +139,14 @@ pub fn advance(
             };
             let ready = share >= VISIBLE_RATIO || near.is_some_and(|at| at.elapsed() >= HOLD_MAX);
             if !ready {
-                if near.is_some() {
-                    window.request_animation_frame();
+                if first {
+                    // Le bord bas de la fenêtre ne la retient pas plus longtemps que ça.
+                    let rail = window.current_view();
+                    cx.spawn(async move |cx| {
+                        cx.background_executor().timer(HOLD_MAX).await;
+                        cx.update(|cx| cx.notify(rail));
+                    })
+                    .detach();
                 }
                 return Entrance::Held { since, near };
             }

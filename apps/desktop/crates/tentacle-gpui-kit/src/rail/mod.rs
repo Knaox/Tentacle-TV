@@ -14,6 +14,8 @@ pub mod arrow;
 pub mod arrows;
 mod builders;
 pub mod entrance;
+#[cfg(test)]
+mod entrance_tests;
 pub mod follow;
 mod held;
 mod jostle;
@@ -206,7 +208,7 @@ impl Render for Rail {
             let has_cards = !self.cards.is_empty();
             self.entrance = entrance::advance(self.entrance, bounds, has_cards, visible, &content, window, cx);
         }
-        let track_probe = entrance::track_probe(self.track_bounds.clone(), cx.entity_id(), !self.entrance.settled())
+        let track_probe = entrance::track_probe(self.track_bounds.clone(), cx.entity_id(), self.entrance)
             .absolute()
             .inset_0();
         // Sur une de ses flèches, ou sur la bande-annonce d'une de ses cartes, la souris est toujours dans la rangée.
