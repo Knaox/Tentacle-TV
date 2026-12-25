@@ -198,7 +198,7 @@ fn a_refused_write_is_a_refusal_and_lists_are_read_like_today() {
     );
     assert_eq!(
         param(&all, "Fields").as_deref(),
-        Some("Overview,Genres,PrimaryImageAspectRatio,MediaSources,ProviderIds,Studios")
+        Some("Overview,Genres,PrimaryImageAspectRatio,MediaSources,ProviderIds,Studios,DateCreated")
     );
     assert_eq!(
         ask(&host, json!({ "type": "userListSeriesIds", "list": "watchlist" }))["data"],
