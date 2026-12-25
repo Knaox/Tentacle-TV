@@ -135,9 +135,12 @@ impl Render for PlayerStage {
         if std::mem::take(&mut self.cursor_hide_pending) && window.is_window_active() {
             cursor::hide_until_moved(cx);
         }
+        // Sous Linux l'image en vol passe AU-DESSUS de cette page, déjà là : sans ce noir, on verrait le bureau autour.
+        let night = (cfg!(target_os = "linux") && away).then(|| div().absolute().inset_0().bg(gpui::rgb(0x0000_0000)));
         let mut content = div()
             .relative()
             .size_full()
+            .children(night)
             .child(div().absolute().inset_0().child(video_slot(player)))
             .child(
                 div()
