@@ -124,7 +124,17 @@ impl Placement {
     }
 
     /// La part du dessin que la boîte montre, en unités du dessin (arrondie dehors, à l'unité).
+    /// Une boîte sans surface (fenêtre pas encore dimensionnée, ou réduite, sous Windows) n'en montre
+    /// rien : l'unité y vaut zéro, et la division donnerait des NaN, que `clamp` refuse en paniquant.
     pub fn shown(&self, room: Bounds<Pixels>) -> Part {
+        if room.is_empty() {
+            return Part {
+                x: 0.0,
+                y: 0.0,
+                width: 0.0,
+                height: 0.0,
+            };
+        }
         let units = |length: Pixels| f32::from(length) / self.unit;
         let left = units(room.left() - self.origin.x).floor().clamp(0.0, UNITS);
         let top = units(room.top() - self.origin.y).floor().clamp(0.0, UNITS);
@@ -245,6 +255,15 @@ mod tests {
         let narrow = Placement::of(room(900.0, 531.0, 900.0));
         assert!(narrow.at(LEFTMOST, 0.0).x >= px(899.9));
         assert!(narrow.shown(room(900.0, 531.0, 900.0)).width < UNITS - LEFTMOST);
+    }
+
+    #[test]
+    fn a_room_without_surface_shows_nothing() {
+        for (width, height) in [(0.0, 0.0), (800.0, 0.0), (0.0, 600.0)] {
+            let empty = room(0.0, width, height);
+            let part = Placement::of(empty).shown(empty);
+            assert_eq!((part.width, part.height), (0.0, 0.0), "{width} × {height}");
+        }
     }
 
     #[test]
