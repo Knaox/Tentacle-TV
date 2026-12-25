@@ -79,6 +79,9 @@ pub struct Ui {
     /// Ce que l'en-tête d'une fiche semée garde sous son titre, quoi qu'il arrive : le titre ne bouge plus.
     pub under_title: gpui::Pixels,
     pub covered: Option<std::time::Instant>,
+    /// Ce que la carte savait, gardé une fois la vue là, et l'arrivée de cette vue (`pane/landing.rs`).
+    pub card: Option<crate::seed::Seed>,
+    pub landed: Option<super::landing::Landed>,
     /// La barre d'onglets ACCROCHÉE de la page (`tabs.sticky`) : sa clé et son nœud (posés au rendu),
     /// sa place dans le CONTENU défilé (mesurée à chaque peinture), et si la pile la redessine au
     /// bord haut de la fenêtre de défilement (décidé au rendu de la pile, au défilement de l'image).

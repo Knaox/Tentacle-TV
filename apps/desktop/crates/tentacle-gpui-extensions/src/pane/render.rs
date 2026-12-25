@@ -8,12 +8,11 @@ use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, round_back, sk
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope};
-use tentacle_gpui_kit::{Icon, bench, comeback, icon, motion, page, t};
+use tentacle_gpui_kit::{Icon, bench, comeback, icon, page, t};
 
 use super::head::{Lead, lead_of};
 use super::life::SKELETON_AFTER;
 use super::place::framed;
-use super::seeded::ARRIVAL;
 use super::{Pane, PaneKind};
 use crate::ask;
 
@@ -128,24 +127,8 @@ impl Pane {
         let room = waits.then(|| crate::sheet::sheet_room(window, cx));
         let build = |pane: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
             let p = theme::palette();
-            let mut body = pane.nodes(&doc.body, "n", 0, window, cx);
-            let banner = body.remove(0);
-            let rest = div()
-                .w_full()
-                .px(px(SHEET_PAD))
-                .pt(px(8.0))
-                .pb(px(SHEET_PAD))
-                .flex()
-                .flex_col()
-                .gap(px(28.0))
-                .children(body)
-                .children(waits.then(|| pane.seeded_body(cx)));
-            // Ce qui prend la place de l'attente vient en fondu, là où il restera.
-            let rest = if pane.ui.sown && !waits {
-                motion::fade_in("ext-sheet-rest", rest, ARRIVAL).into_any_element()
-            } else {
-                rest.into_any_element()
-            };
+            let banner = pane.nodes(&doc.body[..1], "n", 0, window, cx);
+            let rest = pane.sheet_rest(doc, window, cx);
             div()
                 .w_full()
                 .when_some(room, |sheet, room| sheet.min_h(room))
@@ -153,7 +136,13 @@ impl Pane {
                 .flex_col()
                 .text_color(p.text_primary)
                 .children(bench::probe(if waits { "ext.seed" } else { "ext.page" }))
-                .child(div().relative().w_full().child(banner).children(pane.hero_controls(cx)))
+                .child(
+                    div()
+                        .relative()
+                        .w_full()
+                        .children(banner)
+                        .children(pane.hero_controls(cx)),
+                )
                 .child(rest)
         };
         match film {

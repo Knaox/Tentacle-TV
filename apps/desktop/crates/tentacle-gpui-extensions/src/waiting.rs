@@ -1,6 +1,6 @@
 //! CE QUI MANQUE ENCORE d'une feuille ouverte : des places à la forme de ce qui vient — ses gestes sous le titre, son
 //! résumé, une rangée —, posées dans une feuille qui a déjà sa hauteur. Rien ne bouge quand la vue arrive.
-use gpui::{Context, Div, div, prelude::*, px};
+use gpui::{Context, Div, Pixels, div, prelude::*, px};
 use tentacle_client::{ViewTextStyle, ViewTone};
 use tentacle_gpui_kit::components::skeleton;
 use tentacle_gpui_kit::theme::{TextScaleExt, TitleSize};
@@ -11,6 +11,10 @@ use crate::pane::Pane;
 /// Les gestes d'une fiche : un grand, deux moyens, des ronds.
 const GESTURES: [f32; 5] = [148.0, 172.0, 40.0, 40.0, 40.0];
 const GESTURE: f32 = 40.0;
+/// Entre le titre d'une section et ce qu'elle porte.
+pub(crate) const SECTION_GAP: Pixels = px(18.0);
+/// La clé du résumé pendant l'attente (déplié ou non).
+pub(crate) const WORDS_KEY: &str = "ext-wait";
 const FACES: usize = 8;
 const FACE: f32 = 96.0;
 
@@ -33,11 +37,21 @@ fn heading(id: &'static str, width: f32) -> Div {
 }
 
 impl Pane {
-    /// Le corps d'une fiche qui attend : son résumé s'il est su, sinon ses lignes, puis une rangée de visages.
-    pub(crate) fn sheet_wait(&mut self, overview: Option<&str>, cx: &mut Context<Self>) -> Div {
+    /// La ligne d'une accroche, vide : une fiche en a une au-dessus de son résumé, ou pas ; il n'en bouge pas.
+    pub(crate) fn lead_line(&mut self, cx: &mut Context<Self>) -> Div {
+        let line = self.text_node("ext-lead", "·", ViewTextStyle::Caption, ViewTone::Neutral, None, cx);
+        line.invisible()
+    }
+
+    /// Le corps d'une fiche qui attend : son résumé s'il est su (`shown` : à l'écran, sinon sa place seule), sinon ses
+    /// lignes, puis une rangée de visages.
+    pub(crate) fn sheet_wait(&mut self, overview: Option<&str>, shown: bool, cx: &mut Context<Self>) -> Div {
+        let lead = self.lead_line(cx);
         let words =
             match overview {
-                Some(told) => self.text_node("ext-wait", told, ViewTextStyle::Body, ViewTone::Neutral, Some(4), cx),
+                Some(told) => self
+                    .text_node(WORDS_KEY, told, ViewTextStyle::Body, ViewTone::Neutral, Some(4), cx)
+                    .when(!shown, |words| words.invisible()),
                 None => div().w_full().max_w(px(820.0)).flex().flex_col().children(
                     [("a", 1.0), ("b", 0.96), ("c", 0.58)].map(|(line, share)| {
                         let id = gpui::SharedString::from(format!("ext-wait-line-{line}"));
@@ -65,8 +79,9 @@ impl Pane {
                     .w_full()
                     .flex()
                     .flex_col()
-                    .gap(px(18.0))
+                    .gap(SECTION_GAP)
                     .child(heading("ext-wait-words", 150.0))
+                    .child(lead)
                     .child(words),
             )
             .child(
@@ -75,7 +90,7 @@ impl Pane {
                     .pt(px(24.0))
                     .flex()
                     .flex_col()
-                    .gap(px(18.0))
+                    .gap(SECTION_GAP)
                     .child(heading("ext-wait-row", 190.0))
                     .child(div().w_full().flex().gap(px(14.0)).overflow_hidden().children(faces)),
             )
