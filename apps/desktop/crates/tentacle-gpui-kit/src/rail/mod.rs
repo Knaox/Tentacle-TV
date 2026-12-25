@@ -238,7 +238,7 @@ impl Render for Rail {
         let right = draw(ScrollSide::Right, more_right, window, cx);
 
         self.jostle(window, cx);
-        let cards = self.spaced_cards(f32::from(viewport), cx);
+        let cards = self.spaced_cards(f32::from(viewport), window, cx);
         let track = div()
             .id(SharedString::from(format!("rail-track-{}", self.id)))
             .flex()

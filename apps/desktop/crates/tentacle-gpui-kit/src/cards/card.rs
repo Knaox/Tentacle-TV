@@ -136,6 +136,8 @@ pub struct TitleCard {
     pub(super) rest_watch: Option<gpui::Task<()>>,
     /// Ce qu'elle occupait à son dernier dessin : sa place, hors champ (`away.rs`).
     pub(super) laid: super::away::Laid,
+    /// Elle se dessine dans sa grille ; loin de l'écran, elle n'y tient que sa place (`stands`).
+    pub(super) stands: bool,
     /// Le menu du clic droit, ouvert (`context_menu.rs`).
     pub(super) context_menu: Option<super::context_menu::ContextMenu>,
     /// Un titre hors bibliothèque : ce que son hôte en dit, et la main qui reçoit ses gestes (`outside`).
@@ -211,6 +213,7 @@ impl TitleCard {
             meta: None,
             meta_asked: false,
             laid: Default::default(),
+            stands: false,
             context_menu: None,
             outside: None,
             matched: None,

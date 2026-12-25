@@ -29,7 +29,7 @@ use crate::motion::mover::mover;
 use crate::theme;
 
 pub(super) struct NearState {
-    near: bool,
+    pub(super) near: bool,
     /// La taille de l'image décodée, en texels (relevée à sa peinture) : le zoom continu en dépend.
     pub(super) texels: Option<(f32, f32)>,
     /// Taille mesurée de la boîte (à défaut de `display_size`).
@@ -105,12 +105,24 @@ impl RenderOnce for ImageBox {
             let known = state.read(cx).size;
             // Son image est-elle demandée par CE rendu ? Sinon, à l'écran, l'arrivée de la page l'attend.
             let unasked = self.url.is_some() && !failed && !(near && uri.is_some());
+            // Sa taille mesurée ne sert que si l'appelant ne l'a pas dite : sinon elle se note sans la redessiner.
+            let sized = self.display.is_some();
             canvas(
                 move |bounds, window, cx| {
                     let mask = window.content_mask().bounds;
                     let now_near = eager || approaching(bounds, mask, window.viewport_size(), near);
                     super::approach::bound_carry(bounds, now_near, window);
                     let measured = Some(bounds.size.map(|v| v.round()));
+                    if now_near && !near && !super::approach::shown(bounds, mask) {
+                        // Elle approche, encore hors de vue : son tour vient dans une ou deux images.
+                        state.update(cx, |state, _| state.size = measured);
+                        super::calls::wait_its_turn(&state, window, cx);
+                        return;
+                    }
+                    if now_near == near && sized {
+                        state.update(cx, |state, _| (state.near, state.size) = (now_near, measured));
+                        return;
+                    }
                     if now_near != near || measured != known {
                         if unasked && super::approach::shown(bounds, mask) {
                             super::pipeline(cx).update(cx, |pipeline, _| pipeline.will_ask());
@@ -219,6 +231,16 @@ impl RenderOnce for ImageBox {
 }
 
 impl NearState {
+    #[cfg(test)]
+    pub(super) fn far() -> Self {
+        Self {
+            near: false,
+            texels: None,
+            size: None,
+            kept: None,
+        }
+    }
+
     /// La sonde a-t-elle déjà mesuré la boîte ?
     fn probed(&self) -> bool {
         self.size.is_some()

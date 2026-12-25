@@ -57,6 +57,11 @@ impl Entrance {
         }
     }
 
+    /// Retenue : rien n'en est montré, sa place seule.
+    pub fn held(&self) -> bool {
+        matches!(self, Self::Held { .. })
+    }
+
     /// Plus rien ne bouge : la rangée est posée.
     pub fn settled(&self) -> bool {
         matches!(self, Self::Done)

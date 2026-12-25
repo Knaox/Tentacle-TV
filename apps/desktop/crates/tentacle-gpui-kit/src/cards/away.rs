@@ -28,6 +28,20 @@ impl TitleCard {
         .inset_0()
     }
 
+    /// Sa grille dit si elle la dessine, ou si elle n'y tient que sa place : une carte qui revient se construit en entier.
+    pub fn set_standing(&mut self, stands: bool) {
+        self.stands = stands;
+    }
+
+    pub fn is_standing(&self) -> bool {
+        self.stands
+    }
+
+    /// Jamais dessinée (ou son contenu vient de changer).
+    pub(crate) fn is_new(&self) -> bool {
+        self.laid.get().is_none()
+    }
+
     /// Son contenu ou sa rangée ont changé : sa place se relève à nouveau.
     pub(crate) fn forget_place(&self) {
         self.laid.set(None);

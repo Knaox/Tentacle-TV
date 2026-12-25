@@ -22,6 +22,7 @@ mod boxed;
 mod by_hand;
 mod bytes;
 pub(crate) use bytes::bytes;
+mod calls;
 mod cap;
 mod decodes;
 mod diagnose;
