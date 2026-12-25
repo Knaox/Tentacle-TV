@@ -8,6 +8,7 @@ use collections::FxHashSet;
 
 use super::{ViewElementCacheKey, ViewElementState};
 use crate::window::carry::{Room, Touched};
+use crate::window::wake_trace::rebuilt;
 use crate::{
     AnyElement, App, AvailableSpace, Bounds, ContentMask, EntityId, GlobalElementId, IntoElement, LayoutId,
     LineLayoutIndex, PaintIndex, ParentElement, Pixels, Point, PrepaintStateIndex, Style, Styled, TextStyle, Window, div,
@@ -94,6 +95,9 @@ pub(super) fn request_layout_whole(
     render: Render,
 ) -> (LayoutId, Option<AnyElement>, Option<Laid>) {
     let changed = window.carry.refresh || window.dirty_views.contains(&view);
+    if changed {
+        rebuilt(if window.carry.refresh { "la fenêtre entière" } else { "réveillée" });
+    }
     let (known, fresh) = window.with_element_state::<ViewElementState, _>(id, |state, window| {
         let state = state.unwrap_or_else(|| unknown(view, Bounds::default(), window));
         ((state.cache_key.bounds.size, state.carry.fresh(window)), state)
@@ -240,6 +244,9 @@ pub(super) fn prepaint_carried(
             (state.carry.by, state.carry.drift, state.cache_key) = (by, drift, key);
             return (None, state);
         }
+    }
+    if !window.carry.refresh && !window.dirty_views.contains(&view) {
+        rebuilt("sa taille, son style, ou la course permise");
     }
     let bounds = key.bounds;
     let available = if whole {

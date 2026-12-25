@@ -76,6 +76,9 @@ mod live;
 mod wheel;
 // TENTACLE (retouche n° 8) : ce qui se referme s'éteint.
 mod parting;
+// TENTACLE (retouche n° 11) : qui réveille quoi, pour le banc.
+pub(crate) mod wake_trace;
+pub use wake_trace::{set_wake_trace, wake_trace};
 // TENTACLE (retouche n° 3) : une image agrandie en une passe.
 mod smooth_image;
 mod prompts;
@@ -2691,7 +2694,9 @@ impl Window {
     }
 
     /// Mark the window as dirty, scheduling it to be redrawn on the next frame.
+    #[track_caller]
     pub fn refresh(&mut self) {
+        wake_trace::woken("refresh", std::panic::Location::caller()); // TENTACLE (retouche n° 11)
         if self.invalidator.not_drawing() {
             self.refreshing = true;
             self.invalidator.set_dirty(true);
@@ -3042,7 +3047,9 @@ impl Window {
     /// which automatically respects [`App::reduce_motion`]. When using this
     /// method directly for decorative motion, check [`App::reduce_motion`]
     /// and skip the frame request when it is set.
+    #[track_caller]
     pub fn request_animation_frame(&self) {
+        wake_trace::woken("frame", std::panic::Location::caller()); // TENTACLE (retouche n° 11)
         let entity = self.current_view();
         self.on_next_frame(move |_, cx| cx.notify(entity));
     }

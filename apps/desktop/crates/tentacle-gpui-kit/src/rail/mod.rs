@@ -253,7 +253,6 @@ impl Render for Rail {
             .children(cards);
         let header = entrance::header(
             self.entrance,
-            &self.id,
             row_header_animated(
                 &self.id,
                 self.title.clone(),

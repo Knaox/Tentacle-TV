@@ -1466,7 +1466,10 @@ impl WgpuRendererCore {
         // TENTACLE (retouche n° 1) : le recensement du banc.
         gpu_probe::count(scene, (size.width.0 as f64, size.height.0 as f64));
         self.atlas.before_frame();
-        self.ensure_intermediate_textures(size);
+        // TENTACLE (retouche n° 2) : les textures des tracés, à la taille de la page (165 Mo en 4K), pour une page qui en a.
+        if !scene.paths.is_empty() {
+            self.ensure_intermediate_textures(size);
+        }
 
         let gamma_params = GammaParams {
             gamma_ratios: self.rendering_params.gamma_ratios,

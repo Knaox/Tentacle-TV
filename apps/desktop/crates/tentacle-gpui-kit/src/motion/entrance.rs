@@ -4,14 +4,12 @@
 //! rangées qui entrent ensemble (ouverture de page) se suivent de 60 ms (180 au plus) ; une rangée
 //! qui entre seule part tout de suite. Une rangée revenue avec le MÊME contenu ne la rejoue pas.
 //!
-//! GPUI n'a pas de `transform` : la montée est un décalage RELATIF (la place reste prise, rien ne
-//! bouge autour) ; rien ne tourne une fois la rangée posée.
+//! La montée se montre dans la scène (`rail::entrance`, `motion::timed`) : la place reste prise, rien ne bouge autour ni
+//! ne se reconstruit ; rien ne tourne une fois la rangée posée.
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use gpui::{Animation, AnimationElement, AnimationExt, App, ElementId, Global, IntoElement, Styled, px};
-
-use crate::theme;
+use gpui::{App, Global};
 
 /// `CARD_ENTER_MS`, `HEADER_ENTER_MS`.
 pub const CARD_ENTER: Duration = Duration::from_millis(260);
@@ -81,25 +79,6 @@ pub fn row_slot(content: &str, cx: &mut App) -> Option<f32> {
         return None;
     }
     Some(clock.slot(Instant::now()))
-}
-
-/// Joue l'entrée d'un élément : il attend `delay` (invisible, sa place prise), puis monte de
-/// `from` points en `duration` sur `--ease-out`. `id` : l'entrée se joue UNE fois par identifiant.
-pub fn enter<E: IntoElement + Styled + 'static>(
-    id: impl Into<ElementId>,
-    element: E,
-    delay_ms: f32,
-    duration: Duration,
-    from: f32,
-) -> AnimationElement<E> {
-    let total = Duration::from_secs_f32(delay_ms.max(0.0) / 1000.0) + duration;
-    let delay_share = delay_ms.max(0.0) / 1000.0 / total.as_secs_f32();
-    let ease = theme::ease_out();
-    element.with_animation(id, Animation::new(total), move |element, t| {
-        let own = ((t - delay_share) / (1.0 - delay_share)).clamp(0.0, 1.0);
-        let (opacity, offset) = entrance_frame(ease(own), from);
-        element.opacity(opacity).relative().top(px(offset))
-    })
 }
 
 #[cfg(test)]

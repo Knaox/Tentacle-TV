@@ -25,6 +25,7 @@ use super::fit::cache_uri;
 use super::paint_layer::Layer;
 use super::pipeline::ImageStatus;
 use super::resized::{Kept, resized};
+use crate::motion::mover::mover;
 use crate::theme;
 
 pub(super) struct NearState {
@@ -88,23 +89,13 @@ impl RenderOnce for ImageBox {
         let ready = matches!(status, ImageStatus::Ready { .. });
         let near = state.read(cx).near || (ready && !state.read(cx).probed());
 
-        let opacity = match status {
-            ImageStatus::Ready { fade: false, .. } => 1.0,
-            ImageStatus::Ready { .. } if settled => 1.0,
-            ImageStatus::Ready { since, fade: true } => {
-                let t = since.elapsed().as_secs_f32() / theme::DURATION_CARD.as_secs_f32();
-                if t < 1.0 {
-                    window.request_animation_frame();
-                    (theme::ease_out_css())(t)
-                } else {
-                    1.0
-                }
-            }
-            _ => 0.0,
+        // Son fondu : depuis quand, et où il en est.
+        let fading = match status {
+            ImageStatus::Ready { since, fade: true } if !settled => super::fade::at(since).map(|at| (since, at)),
+            _ => None,
         };
-        let waiting = !near
-            || matches!(status, ImageStatus::Unknown | ImageStatus::Loading)
-            || (opacity < 1.0 && !matches!(status, ImageStatus::Failed));
+        let opacity = if ready { 1.0 } else { 0.0 };
+        let waiting = !near || matches!(status, ImageStatus::Unknown | ImageStatus::Loading) || fading.is_some();
         let failed = matches!(status, ImageStatus::Failed);
 
         // La sonde : la boîte est-elle à l'approche de la zone visible, et
@@ -149,8 +140,19 @@ impl RenderOnce for ImageBox {
             .texels
             .filter(|_| cell.is_none())
             .and_then(|texels| super::glide::glide(self.zoom, texels));
+        // Zoomée en plusieurs couches, une opacité posée sur elles toutes les dérèglerait : elle se redessine.
+        let square = self.corners == gpui::Corners::default();
+        let single = glide.is_none() || (square && !contain && blur.is_none() && !self.left);
+        let (faded, live) = match fading {
+            Some((since, _)) if single => (1.0, Some(super::fade::play(state.entity_id(), since, window, cx))),
+            Some((_, at)) => {
+                window.request_animation_frame();
+                (at, None)
+            }
+            None => (1.0, None),
+        };
         // L'opacité de l'image : son propre fondu × celle que l'appelant lui donne (`group_opacity`).
-        let shown = opacity * self.group_opacity;
+        let shown = opacity * faded * self.group_opacity;
         let painter = uri.filter(|_| near && !failed).map(|uri| {
             let spec = Layer {
                 uri,
@@ -162,8 +164,7 @@ impl RenderOnce for ImageBox {
                 blurred: blur.is_some(),
             };
             // Coins droits, sans flou : une seule passe, au zoom exact.
-            let square = self.corners == gpui::Corners::default();
-            if glide.is_some() && square && !contain && blur.is_none() && !self.left {
+            if glide.is_some() && single {
                 let layer = spec.paint_through(Some(state.clone()));
                 return div().absolute().size_full().opacity(shown).child(layer);
             }
@@ -210,7 +211,10 @@ impl RenderOnce for ImageBox {
                 d.bg(theme::palette().surface_2)
             })
             .child(probe)
-            .children(painter)
+            .map(|boxed| match (live, painter) {
+                (Some(key), Some(painter)) => boxed.child(mover(key, painter.absolute().size_full())),
+                (_, painter) => boxed.children(painter),
+            })
     }
 }
 

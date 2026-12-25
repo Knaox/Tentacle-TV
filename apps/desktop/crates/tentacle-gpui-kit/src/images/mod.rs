@@ -27,6 +27,7 @@ mod decodes;
 mod diagnose;
 mod encoded;
 mod eviction;
+mod fade;
 mod first_screen;
 pub use first_screen::read_ahead;
 mod fit;
