@@ -4,7 +4,8 @@
 //!
 //! D'une carte, seules les puces du survol relisent les pistes (`kit/cards/meta_chips.rs` → `cardMeta` du moteur) : la
 //! qualité (l'image, le son) et les langues (le son ; « VOSTFR » se lit aux sous-titres français) de la PREMIÈRE
-//! source. Le reste part à l'arrivée. La fiche, le lecteur et le hors ligne lisent leur titre eux-mêmes.
+//! source. Le reste part à l'arrivée : les autres pistes, et ce qui a déjà donné ce qu'on en montre (les étiquettes
+//! d'images, devenues des adresses). La fiche, le lecteur et le hors ligne lisent leur titre eux-mêmes.
 use tentacle_client::CardModel;
 
 fn french(language: Option<&str>) -> bool {
@@ -31,8 +32,15 @@ pub fn light(mut card: CardModel) -> CardModel {
         });
         streams.shrink_to_fit();
     }
-    // Les planches de vignettes : la case d'une reprise est déjà calculée (`resume_frame`).
+    // Les planches de vignettes : la case d'une reprise est déjà calculée (`resume_frame`). Les images : leurs adresses
+    // aussi (`poster_url`, `banner_url`, `logo_url`). Personne ne lit le reste d'une carte.
     item.trickplay = None;
+    item.image_tags = None;
+    item.studios = None;
+    item.people = None;
+    item.chapters = None;
+    item.external_urls = None;
+    item.remote_trailers = None;
     card
 }
 
@@ -82,6 +90,7 @@ mod tests {
         streams.extend(subtitles);
         let light = light(card(json!({
             "Id": "f", "Name": "F", "Type": "Movie", "Overview": "Un film.",
+            "ProviderIds": { "Tmdb": "603" }, "ImageTags": { "Primary": "a" }, "Studios": [{ "Name": "S", "Id": "s" }],
             "MediaSources": [{ "Id": "a", "MediaStreams": streams }, { "Id": "b", "MediaStreams": streams }],
             "MediaStreams": streams,
         })));
@@ -107,6 +116,9 @@ mod tests {
             Some("Un film."),
             "le reste du titre ne bouge pas"
         );
+        // Sa bande-annonce se cherche par là.
+        assert!(light.item.provider_ids.is_some());
+        assert!(light.item.image_tags.is_none() && light.item.studios.is_none());
     }
 
     #[test]
