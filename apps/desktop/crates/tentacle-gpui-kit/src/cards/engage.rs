@@ -126,7 +126,7 @@ impl TitleCard {
     /// sienne sous un pointeur immobile. Pas quand une autre prend la place, ni quand le survol a
     /// pris fin, ni après une fermeture qui l'a déjà fait (`dismissed`).
     pub(super) fn watch_hidden(&mut self, cx: &mut Context<Self>) {
-        let shown = self.preview.as_ref().is_some_and(PreviewDrive::visible);
+        let shown = self.preview.as_deref().is_some_and(PreviewDrive::visible);
         let hidden = self.was_shown && !shown;
         self.was_shown = shown;
         // Une page couverte par une fenêtre a QUITTÉ la carte (référence) : pas de silence pour autant.
