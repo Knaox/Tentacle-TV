@@ -73,6 +73,24 @@ fn image_is_on_top(shape: CardShape, in_rail: bool, cx: &mut TestAppContext) {
     );
 }
 
+/// La fiche et le lecteur reprennent ce que la carte leur remet par son TYPE : un titre partagé (`Rc`) n'y serait pas
+/// reconnu, et la page s'ouvrirait sans rien savoir.
+#[gpui::test]
+fn a_card_hands_over_a_title_its_page_can_read(cx: &mut TestAppContext) {
+    cx.update(init);
+    let title = OutsideTitle {
+        key: "movie:1".into(),
+        name: "Un film".into(),
+        ..OutsideTitle::default()
+    };
+    let model = title.model();
+    let id = model.item.id.clone();
+    let card = cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx));
+    card.update(cx, |card, cx| card.open_details(cx));
+    let known = cx.update(|cx| crate::arrival::received::<tentacle_client::CardModel>(cx, &id));
+    assert_eq!(known.map(|card| card.item.name), Some("Un film".to_owned()));
+}
+
 #[gpui::test]
 fn a_wide_card_shows_its_picture_above_its_caption(cx: &mut TestAppContext) {
     image_is_on_top(CardShape::Landscape, true, cx);
