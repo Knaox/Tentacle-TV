@@ -1,7 +1,7 @@
-//! L'OUVERTURE d'un menu ancré (`floatingMotion.ts`) : il SORT de son bouton — hors verre, opacité
-//! 0 → 1 et échelle 0,96 → 1 depuis le coin d'ancrage, 180 ms, `ease-out` ; verre allumé, échelle
-//! 0,9 → 1 sur un ressort court (`GLASS`). Ouvert au CLAVIER : d'un coup (`initial={false}`) ;
-//! mouvement réduit : le fondu seul.
+//! L'OUVERTURE d'un menu ancré : il NAÎT de son bouton — échelle 0,9 → 1 sur un ressort court, opacité en 128 ms, depuis
+//! le coin d'ancrage. Le même geste partout, verre natif ou pas : la référence web gardait hors verre un pas plus
+//! timide (0,96, 180 ms), et Linux comme Windows n'avaient que lui (25/12/2026). Ouvert au CLAVIER : d'un coup ;
+//! mouvement réduit : le fondu seul. Refermé, il s'éteint (`glass/surface.rs`).
 //!
 //! GPUI n'a pas d'échelle d'élément : la BOÎTE grandit de 96 % à 100 % depuis le coin d'ancrage
 //! (mesurée à sa première image, invisible), rognée ; le contenu garde sa taille. Le verre natif suit
@@ -16,18 +16,14 @@ use gpui::{
 
 use crate::{device, theme};
 
-const FROM_SCALE: f32 = 0.96;
-const DURATION: Duration = Duration::from_millis(180);
-
-/// Verre allumé (`floatingMotion.ts`, `GLASS`) : le menu NAÎT de son bouton — échelle 0,9 → 1 sur le
-/// ressort `MENU_OPEN_SPRING` (réponse 0,3 s, amortissement 0,86 : un dépassement < 1 %), opacité en
-/// 128 ms (`duration.fast × 0,8`, `easeOut`) ; mouvement réduit : le fondu seul, 160 ms.
-const GLASS_FROM_SCALE: f32 = 0.9;
-const GLASS_RESPONSE: f32 = 0.3;
-const GLASS_DAMPING: f32 = 0.86;
-const GLASS_OPACITY: Duration = Duration::from_millis(128);
+/// Le ressort `MENU_OPEN_SPRING` (réponse 0,3 s, amortissement 0,86 : un dépassement < 1 %), l'opacité en 128 ms
+/// (`duration.fast × 0,8`, `easeOut`) ; mouvement réduit : le fondu seul, 160 ms.
+const FROM_SCALE: f32 = 0.9;
+const RESPONSE: f32 = 0.3;
+const DAMPING: f32 = 0.86;
+const OPACITY: Duration = Duration::from_millis(128);
 /// Le ressort posé (écart au but < 0,001, `springSettleSeconds`) : 419 ms.
-const GLASS_SETTLE: Duration = Duration::from_millis(420);
+const SETTLE: Duration = Duration::from_millis(420);
 
 /// `springPosition` de la référence (`theme/glass/springs.ts`) : 0 → 1, vitesse nulle au départ ;
 /// amortissement < 1 (le seul employé ici).
@@ -42,30 +38,17 @@ fn spring_position(response: f32, damping: f32, t: f32) -> f32 {
 }
 
 /// L'échelle et l'opacité à `elapsed` depuis l'ouverture ; `None` : posé.
-fn frame(elapsed: Duration, glass: bool, reduced: bool) -> Option<(f32, f32)> {
+fn frame(elapsed: Duration, reduced: bool) -> Option<(f32, f32)> {
     let t = elapsed.as_secs_f32();
-    if !glass {
-        let progress = t / DURATION.as_secs_f32();
-        if progress >= 1.0 {
-            return None;
-        }
-        let eased = (theme::ease_out_css())(progress);
-        let scale = if reduced {
-            1.0
-        } else {
-            FROM_SCALE + (1.0 - FROM_SCALE) * eased
-        };
-        return Some((scale, eased));
-    }
     if reduced {
         let progress = t / theme::DURATION_FAST.as_secs_f32();
         return (progress < 1.0).then(|| (1.0, (theme::ease_out())(progress)));
     }
-    if elapsed >= GLASS_SETTLE {
+    if elapsed >= SETTLE {
         return None;
     }
-    let opacity = (theme::ease_out())((t / GLASS_OPACITY.as_secs_f32()).min(1.0));
-    let scale = GLASS_FROM_SCALE + (1.0 - GLASS_FROM_SCALE) * spring_position(GLASS_RESPONSE, GLASS_DAMPING, t);
+    let opacity = (theme::ease_out())((t / OPACITY.as_secs_f32()).min(1.0));
+    let scale = FROM_SCALE + (1.0 - FROM_SCALE) * spring_position(RESPONSE, DAMPING, t);
     Some((scale, opacity))
 }
 
@@ -129,7 +112,7 @@ impl RenderOnce for Opening {
                 .size_full(),
             );
         };
-        let shown = since.and_then(|since| frame(since.elapsed(), crate::glass::enabled(), device::reduced_motion()));
+        let shown = since.and_then(|since| frame(since.elapsed(), device::reduced_motion()));
         let Some((scale, eased)) = shown else {
             return div().child(self.panel);
         };
@@ -158,8 +141,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn le_verre_nait_a_0_9_et_se_pose_sur_le_ressort_de_la_reference() {
-        let at = |ms: u64| frame(Duration::from_millis(ms), true, false);
+    fn it_is_born_at_nine_tenths_and_settles_on_the_reference_spring() {
+        let at = |ms: u64| frame(Duration::from_millis(ms), false);
         assert_eq!(at(0), Some((0.9, 0.0)));
         let (scale, opacity) = at(160).unwrap();
         assert!((scale - 0.9914).abs() < 0.001 && opacity == 1.0);
@@ -169,10 +152,8 @@ mod tests {
     }
 
     #[test]
-    fn hors_verre_rien_ne_change_et_le_mouvement_reduit_n_a_que_le_fondu() {
-        assert_eq!(frame(Duration::from_millis(0), false, false), Some((0.96, 0.0)));
-        assert_eq!(frame(Duration::from_millis(180), false, false), None);
-        assert_eq!(frame(Duration::from_millis(80), true, true).unwrap().0, 1.0);
-        assert_eq!(frame(Duration::from_millis(160), true, true), None);
+    fn with_reduced_motion_it_only_fades() {
+        assert_eq!(frame(Duration::from_millis(80), true).unwrap().0, 1.0);
+        assert_eq!(frame(Duration::from_millis(160), true), None);
     }
 }
