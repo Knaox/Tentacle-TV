@@ -200,6 +200,8 @@ impl Render for ShellRoot {
         self.place_lights(window);
 
         let p = theme::palette();
+        let on_stage = self.chrome == Chrome::Stage && self.voyage.is_none();
+        crate::title_bar::follow((!on_stage).then(ambient::ink), p.text_primary, window);
         self.advance_homecoming(place.left + px(page::COLUMN_INSET), window);
         let stage = self.stage(place, exit_opacity, column_moves, window, cx);
         let layers = tentacle_gpui_kit::layers::render(window, cx);

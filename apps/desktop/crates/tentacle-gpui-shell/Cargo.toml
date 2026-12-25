@@ -44,7 +44,7 @@ gpui_apple = { workspace = true }
 # de `windows` que GPUI tire déjà (`gpui-pre-windows`), comme le lecteur : rien de plus au verrou.
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = { workspace = true }
-windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_System_Power", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Power", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"] }
 
 # Linux : la sonde du banc (`frame_trace/linux.rs`) ; le portail des réglages et UPower (`calm/linux.rs`) — la version
 # que GPUI et le lecteur tirent déjà.

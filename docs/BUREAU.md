@@ -243,6 +243,19 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
 - **Bancs** : `TENTACLE_REDUCE_MOTION=0|1`, `TENTACLE_POWER_MODE=low|normal`. Une main factice doit ralentir avant de s'arrêter, sinon
   l'app la croit de passage et aucune carte ne s'ouvre (`kit/src/front/rules.rs`).
 
+## Repères de Windows (25/12/2026)
+
+- **Vérifier sans PC** : `apps/desktop/packaging/cross/windows.sh` (mingw-w64, cible `x86_64-pc-windows-gnu`) — types et clippy
+  de tout l'espace, et un vrai `.exe` qui s'ouvre sous Wine avec `GPUI_DISABLE_DIRECT_COMPOSITION=1` : moteur, pages, molette,
+  clavier, barre de titre. Ni la vidéo, ni le PiP, ni le HDR (Wine n'a pas DirectComposition), ni la vraie cadence (son
+  `DwmFlush` ne fait rien). Aucun job de `quality.yml` ne compile pour Windows : le jouer avant de pousser du `cfg(windows)`.
+- **La plateforme de GPUI est retouchée** (`vendor/gpui-pre-windows`, dix retouches au `vendor/README.md`). Celle qui compte le
+  plus : `WM_PAINT` ne sort de la file que vide, donc une tâche ou un mouvement de souris passait devant une image. Ce qui
+  poste beaucoup de messages au fil de l'interface n'a plus à s'en soucier, tant qu'une tâche SEULE reste courte.
+- **Un minuteur de Windows tombe tous les 15,6 ms** hors de l'app ; dans l'app, l'horloge est tenue à la milliseconde.
+- **La barre de titre** est celle du système, peinte par DWM aux couleurs de la page (`tentacle-gpui-shell/src/title_bar.rs`).
+- Ce qu'un vrai PC doit encore dire : `apps/desktop/packaging/A-TESTER-WINDOWS.md`.
+
 ## Ce qui n'est PAS fait (29/11/2026)
 
 - **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une

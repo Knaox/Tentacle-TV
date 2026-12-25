@@ -60,6 +60,33 @@ Copie : `~/.cargo/registry/src/*/gpui-pre-wgpu-0.3.11/` (sans `.cargo-ok`, `Carg
 |---|---|---|
 | 1 | **La sonde du banc** — le pendant de la retouche n° 5 de `gpui-pre-apple` : éteinte d'office (un booléen lu par image) ; allumée par le canal de banc (`frames`, `play`, `census`), elle relève le temps de rendu sur la carte (deux horodatages autour des passes ; le pilote n'est sollicité que dans un processus de banc, `TENTACLE_BENCH_PORT`), l'attente d'une image libre, l'écriture de l'image par le fil de l'interface, l'heure d'arrivée à l'écran, et recense les primitives d'une page. | `src/gpu_probe.rs` (neuf) ; lignes `TENTACLE` de `gpui_wgpu.rs`, `wgpu_context.rs` (`create_device`) et `wgpu_renderer.rs` (`draw`, `render_frame`, `record_frame`) |
 
+## `gpui-pre-windows` 0.3.11 (plateforme Windows de GPUI : fenêtre, rythme des images, rendu DirectX)
+
+Copie : `~/.cargo/registry/src/*/gpui-pre-windows-0.3.11/` (sans `.cargo-ok`), licence Apache-2.0
+(`LICENSE-APACHE`, conservée). Prise le 25/12/2026 (nuit « Linux et Windows », axe `windows`).
+
+| N° | Retouche | Où |
+|---|---|---|
+| 1 | **Pas de liseré au bord des images** — l'échantillonneur était en `WRAP` : une image qui emplit sa texture (au moins 1024 px de côté : bannière, fond de fiche) prenait à son bord la couleur du bord d'en face dès qu'elle est mise à l'échelle. `CLAMP`, comme Metal et wgpu. | `src/directx_renderer.rs` : `DirectXGlobalElements::new` |
+| 2 | **La molette suit les réglages de Windows** — « un écran à la fois » (`WHEEL_PAGESCROLL`, `u32::MAX`) valait quatre milliards de lignes : un cran envoyait la page tout en bas ; il vaut un écran moins un huitième. Un réglage changé en cours de route n'était lu qu'au lancement suivant (`WM_SETTINGCHANGE` porte `SPI_SET…`, comparé à `SPI_GET…`). La course en douceur d'un cran est dans `gpui-pre` (`window/wheel.rs`), commune avec Linux. | `src/wheel_turn.rs` (neuf, pur, testé) ; `events.rs` : les deux gestes de molette ; `system_settings.rs` : `update` |
+| 3 | **Une image qui attend passe devant le travail** — `WM_PAINT` ne sort de la file que sans message posté devant, et les tâches du fil de l'interface en sont un : une passe de tâches rendait la main après 10 ms (deux images à 240 Hz), et des réponses arrivant une à une remettaient l'horloge à zéro ; les mouvements d'une souris à 1000 Hz ou plus passaient aussi devant. Entre deux messages et entre deux tâches, l'image qui attend depuis une milliseconde se dessine ; une page lourde laisse à ses données la moitié de ce qu'a coûté sa dernière image, 10 ms au plus. La suite des tâches est redemandée AVANT de rendre la main au système (un geste peut ouvrir une boucle : le menu de la barre de titre). | `src/paint_debt.rs` (neuf, pur, testé) ; `platform.rs` : `run`, `queued`, `process_one`, `dispatch`, `paint_if_due`, `yield_to_system`, `run_foreground_task`, le champ `paint_debt` |
+| 4 | **Les textures des tracés à la demande** — la retouche n° 2 de `gpui-pre-apple`, pour DirectX : 158 Mio de mémoire graphique en 3840 × 2160 (quatre échantillons par pixel, plus la copie résolue), nés avec la fenêtre et refaits à chaque pas d'un bord tiré, chemin ou pas. Nées au premier chemin, rendues après cinq secondes sans. | `src/path_on_demand.rs` (la règle, recopiée, testée) ; `directx_renderer.rs` : `PathTextures`, `settle_path_textures`, `create_resources` |
+| 5 | **Les deux fils des images, prioritaires** — celui qui en donne le départ dort entre deux (`DwmFlush`), celui de l'interface les dessine ; à la priorité ordinaire, ils attendaient leur tour derrière les fils du décodage (vidéo, pochettes). | `src/vsync.rs` : `VSyncProvider::new` ; `src/platform.rs` : `run` |
+| 6 | **L'horloge à la milliseconde** — les minuteurs de Windows tombent tous les 15,6 ms : `timer(33 ms)` rend entre 31 et 47. Le travelling des bannières et l'envol du PiP, menés par un minuteur, allaient par à-coups. `timeBeginPeriod(1)` tant que l'app a des fenêtres (Windows 11 l'ignore quand elles sont réduites). | `src/fine_timers.rs` (neuf) ; `platform.rs` : `attach_gpu`, `detach_gpu`, le champ `fine_timers` |
+| 7 | **La barre de titre est à l'app** — quand Windows passe du clair au sombre, GPUI remettait la barre aux couleurs du système ; il ne le fait plus qu'à la naissance de la fenêtre, l'app l'habille ensuite (`tentacle-gpui-shell/src/title_bar.rs`). | `src/events.rs` : `handle_system_theme_changed` |
+| 8 | **Le pointeur parti est dit à GPUI** — `WM_MOUSELEAVE` ne donnait aucun `MouseExited`, que macOS, Wayland et X11 envoient : le guet du kit (`tentacle-gpui-kit/src/pointer_leave.rs`) ne se déclenchait jamais, et une carte quittée d'un geste vif (vers le PiP, un autre écran) restait survolée, bande-annonce comprise. | `src/events.rs` : `handle_mouse_leave_msg`, `tell_mouse_exited` |
+| 9 | **L'app s'ouvre sans Direct Manipulation** — le service du pavé tactile de précision, refusé, faisait échouer l'ouverture de la fenêtre entière (« fenêtre impossible ») ; elle s'ouvre, le pavé y rend des crans ordinaires. C'est aussi ce qui permet d'essayer l'app sous Wine. | `src/window.rs`, `src/events.rs` : le champ `direct_manipulation` |
+| 10 | **La fenêtre naît avec sa première image** — GPUI la montre avant de l'avoir dessinée : au lancement, une barre de titre au-dessus d'un trou par où l'on voyait le bureau. DWM la garde voilée (`DWMWA_CLOAK`) jusqu'à sa première présentation, une seconde et demie au plus. | `src/first_image.rs` (neuf) ; `window.rs` : le champ `veil`, `WindowsWindow::new`, `draw` ; `events.rs` : `handle_timer_msg` |
+| 11 | **Les polices sous Wine** — `IDWriteFontSet::GetMatchingFonts` n'y existe pas : la police se cherche par sa famille. Compilé avec les assertions seulement (`packaging/cross/windows.sh exe`), jamais dans un paquet. | `src/direct_write.rs` : `face_by_family` |
+
+La source des images reste `DwmFlush` : Zed est revenu de `DCompositionWaitForCompositorClock` (ses bogues, `zed#39913`).
+
+Les règles pures (`paint_debt.rs`, `path_on_demand.rs`, `wheel_turn.rs`) se jouent par `rustc --edition 2024 --test <fichier>`, sur
+n'importe quel système. Le reste se vérifie par la compilation croisée (`packaging/cross/windows.sh`).
+
+**Rejouer les retouches sur une copie neuve** : chercher `TENTACLE` ; les quatre fichiers neufs se recopient, le reste tient en
+quelques lignes marquées.
+
 ## `gpui-pre-apple` 0.3.11 (rendu Metal de GPUI, `zed@f816e1f`)
 
 Copie : `~/.cargo/registry/src/*/gpui-pre-apple-0.3.11/` (sans `.cargo-ok`), licence Apache-2.0

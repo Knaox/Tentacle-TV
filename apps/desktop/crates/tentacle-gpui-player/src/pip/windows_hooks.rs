@@ -9,6 +9,7 @@
 //!   largeur choisie est retenue ;
 //! - la TAILLE suivie (`WM_SIZE`) : la couche se repose DANS le message (`Live`), la sortie de
 //!   mpv prend la taille de la fenêtre — au lâcher seulement pendant un tirage ;
+//! - le CLAVIER (`WM_MOUSEACTIVATE`) : ancrée, un clic sur elle ne l'active pas (`win_grips::takes_focus`) ;
 //! - le GLISSER (fenêtre flottante) : demandé par la vue, joué APRÈS son évènement (message posté),
 //!   jamais au milieu de la distribution de GPUI.
 
@@ -19,16 +20,17 @@ use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     DefWindowProcW, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT,
-    PostMessageW, SC_MOVE, SendMessageW, WM_APP, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK,
-    WM_NCLBUTTONDOWN, WM_SIZE, WM_SIZING, WM_SYSCOMMAND, WMSZ_BOTTOM, WMSZ_BOTTOMLEFT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP,
-    WMSZ_TOPLEFT, WMSZ_TOPRIGHT,
+    MA_NOACTIVATE, PostMessageW, SC_MOVE, SendMessageW, WM_APP, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE, WM_MOUSEACTIVATE,
+    WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_SIZE, WM_SIZING, WM_SYSCOMMAND, WMSZ_BOTTOM,
+    WMSZ_BOTTOMLEFT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP, WMSZ_TOPLEFT, WMSZ_TOPRIGHT,
 };
 
 use super::resize::{self, Grip, Grips};
 use super::rules::{Box2, WidthLimits};
-use super::win_grips::grip_under;
+use super::win_grips::{grip_under, grips_of, takes_focus};
 use super::windows_geometry::{scale_of, window_rect};
 use super::windows_ops::{Op, Ops, WM_PIP_OPS};
+use crate::contract::PipMode;
 
 /// Le message posté par la vue pour glisser la fenêtre.
 const WM_PIP_DRAG: u32 = WM_APP + 0x71;
@@ -40,6 +42,8 @@ struct HookData {
     limits: Cell<WidthLimits>,
     /// Les bords libres du mode (`win_grips::grips_of`).
     grips: Cell<Grips>,
+    /// Un clic l'active-t-il (`win_grips::takes_focus`) ?
+    takes_focus: Cell<bool>,
     /// La main a changé la taille pendant le geste en cours (un simple déplacement : non).
     sized: Cell<bool>,
     on_resize: Box<dyn Fn()>,
@@ -91,6 +95,7 @@ impl Hooks {
                 max: f64::MAX,
             }),
             grips: Cell::new(Grips::default()),
+            takes_focus: Cell::new(false),
             sized: Cell::new(false),
             on_resize,
             on_resize_end,
@@ -135,12 +140,15 @@ impl Hooks {
         data.limits.set(limits_px);
     }
 
-    /// Les bords libres du mode.
-    pub(super) fn set_grips(&self, grips: Grips) {
-        if !self.data.is_null() {
-            // SAFETY : la donnée vit tant que `self` (fil de l'interface).
-            unsafe { &*self.data }.grips.set(grips);
+    /// Le mode : ses bords libres, et si un clic active la fenêtre.
+    pub(super) fn set_mode(&self, mode: PipMode) {
+        if self.data.is_null() {
+            return;
         }
+        // SAFETY : la donnée vit tant que `self` (fil de l'interface).
+        let data = unsafe { &*self.data };
+        data.grips.set(grips_of(mode));
+        data.takes_focus.set(takes_focus(mode));
     }
 
     pub(super) fn remove(&mut self) {
@@ -235,6 +243,8 @@ unsafe extern "system" fn subclass(
     // SAFETY : `data` est la `HookData` de `Hooks::install`, vivante tant que la sous-classe l'est.
     let data = unsafe { &*(data as *const HookData) };
     match msg {
+        // Le clic, lui, est remis comme les autres.
+        WM_MOUSEACTIVATE if !data.takes_focus.get() => return LRESULT(MA_NOACTIVATE as isize),
         WM_NCHITTEST => {
             if let Some(hit) = edge_hit(hwnd, lparam, data.grips.get()) {
                 return LRESULT(hit as isize);

@@ -66,6 +66,7 @@ mod settle;
 mod skin_trace;
 mod stage;
 mod store;
+mod title_bar;
 mod transition;
 mod update;
 mod update_ui;

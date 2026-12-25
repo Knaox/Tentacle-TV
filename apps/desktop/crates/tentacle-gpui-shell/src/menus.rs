@@ -42,12 +42,12 @@ fn on_window(cx: &mut App, gesture: impl FnOnce(&mut Window) + 'static) {
     });
 }
 
-/// Les touches du plein écran EN PLUS de `ctrl-cmd-f` (celle de macOS, liée partout). Linux : F11 —
-/// KWin ne lie d'office aucune touche au plein écran, et une fenêtre en plein écran n'y a plus de barre
-/// de titre : sans F11, la page retrouvée en plein écran à la sortie du lecteur n'offrait aucune
-/// sortie (retour de Damien, 03/12). macOS et Windows : rien de plus, inchangés.
+/// Les touches du plein écran EN PLUS de `ctrl-cmd-f` (celle de macOS, liée partout). Linux et Windows :
+/// F11 — aucun des deux ne lie d'office une touche au plein écran, et une fenêtre en plein écran n'y a plus
+/// de barre de titre : sans F11, la page retrouvée en plein écran à la sortie du lecteur n'offrait aucune
+/// sortie (retour de Damien, 03/12). macOS : rien de plus.
 const fn extra_fullscreen_keys() -> &'static [&'static str] {
-    if cfg!(target_os = "linux") { &["f11"] } else { &[] }
+    if cfg!(target_os = "macos") { &[] } else { &["f11"] }
 }
 
 /// Les touches de « Quitter » EN PLUS de `cmd-q`. Linux : Ctrl+Q, la touche des apps du bureau (GNOME,
@@ -197,14 +197,10 @@ mod tests {
     }
 
     #[test]
-    fn f11_toggles_fullscreen_on_linux_and_nowhere_else() {
+    fn f11_toggles_fullscreen_wherever_the_title_bar_goes_away() {
         let keys = extra_fullscreen_keys();
-        assert_eq!(keys.contains(&"f11"), cfg!(target_os = "linux"));
-        assert_eq!(
-            keys.is_empty(),
-            !cfg!(target_os = "linux"),
-            "macOS et Windows : inchangés"
-        );
+        assert_eq!(keys.contains(&"f11"), cfg!(any(target_os = "linux", windows)));
+        assert_eq!(keys.is_empty(), cfg!(target_os = "macos"), "macOS : inchangé");
         // Chaque touche est une frappe que GPUI sait lire (`KeyBinding::new` paniquerait au lancement).
         for key in keys {
             assert!(gpui::Keystroke::parse(key).is_ok(), "{key}");
