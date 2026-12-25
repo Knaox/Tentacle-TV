@@ -19,6 +19,8 @@ pub fn with_arrows(
     cx: &mut App,
 ) -> Stateful<Div> {
     let id: SharedString = id.into();
+    // Ses flèches changent : sa vue se redessine, pas la fenêtre entière (13 à 15 ms, à chaque rangée qu'on traverse).
+    let view = window.current_view();
     let glide = window.use_keyed_state(
         ElementId::Name(SharedString::from(format!("{id}.glide"))),
         cx,
@@ -51,7 +53,7 @@ pub fn with_arrows(
     let draw = |side: ScrollSide, more: bool, window: &mut Window, cx: &mut App| {
         (fade > 0.001 && arrow::holds(side, more, held)).then(|| {
             let (scroll, glide) = (scroll.clone(), glide.clone());
-            let redraw = |window: &mut Window, _: &mut App| window.refresh();
+            let redraw = move |_: &mut Window, cx: &mut App| cx.notify(view);
             let click = move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
                 let at = -f32::from(scroll.offset().x);
                 let range = f32::from(scroll.max_offset().x);
@@ -91,8 +93,8 @@ pub fn with_arrows(
         .w_full()
         .on_hover(move |hovered, window, cx| track_hover(hovered, window, cx))
         .child(track)
-        .child(arrow::recheck(scroll.clone(), arrow::CAPTION, held, |window, _| {
-            window.refresh()
+        .child(arrow::recheck(scroll.clone(), arrow::CAPTION, held, move |_, cx| {
+            cx.notify(view)
         }))
         .children(left)
         .children(right)

@@ -269,7 +269,7 @@ impl Plate {
 /// sur ce chemin, sa couleur ne change pas d'un niveau visible ; au repos, elle est exacte (`carry`). Hors de l'écran,
 /// elle attend d'y revenir.
 fn follows_its_place(bounds: Bounds<Pixels>, window: &mut Window) {
-    const DRIFT: Pixels = px(32.0);
+    const DRIFT: Pixels = px(64.0);
     let screen = Bounds::new(point(px(0.0), px(0.0)), window.viewport_size());
     if bounds.intersects(&screen) {
         window.limit_carry(-DRIFT..DRIFT, -DRIFT..DRIFT);

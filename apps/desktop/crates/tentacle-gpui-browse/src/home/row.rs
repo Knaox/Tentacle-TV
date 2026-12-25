@@ -202,7 +202,10 @@ impl Render for HomeRow {
                 None => div().into_any_element(),
             };
         }
-        self.sync(cx);
+        // Refaite parce que sa rangée bouge, elle n'a rien appris : ses titres sont déjà passés au rail.
+        if window.told_anew() {
+            self.sync(cx);
+        }
         match self.cards.state() {
             Loadable::Loading => row_skeleton(
                 &self.model.key,
