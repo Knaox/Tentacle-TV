@@ -96,6 +96,25 @@ l'utilisateur (un `call` abouti, un geste d'app sur un titre, « Actualiser ») 
 - Refusé (rien n'est dessiné) : `contract` ≠ 1, titre vide, corps vide. Un nœud, un geste, un champ qui ne
   se lit pas disparaît seul ; un formulaire à qui il manque un champ disparaît en entier.
 
+### Une vue rapide
+
+Ce que l'app et le serveur font d'office, et ce que l'extension y gagne à savoir :
+
+- **Déjà vue, elle est là tout de suite.** Le bureau garde la dernière réponse de chaque vue sur l'appareil (par compte et
+  par serveur, 48 vues et 8 Mio au plus, quatorze jours), la montre entière à l'ouverture, puis la remplace par la réponse
+  fraîche. N'y vont jamais : la page d'administration d'une extension et ses sous-pages, une vue où l'on a tapé (un champ
+  `search` ou `text` d'un filtre rempli), l'emplacement `search`. La déconnexion efface tout.
+- **Lue d'avance.** Une vue peut être demandée avant d'être ouverte : la page d'une entrée visée, un onglet, un élément
+  dont le geste `open` ouvre une vue, et, une fois par lancement, les pages que la navigation montre. Un GET de vue ne
+  doit donc rien changer chez vous, ni compter une visite.
+- **Une fiche s'ouvre avant sa vue.** L'app sème la feuille avec ce que l'élément cliqué disait (`title`, `image`,
+  `backdrop`, `rating`, l'année au bout du `subtitle`, son résumé par le contrat `titles`) quand sa vue s'ouvre sur un
+  `header` à `backdrop`. Donnez un `backdrop` à vos cases : la fiche s'ouvre sur son image.
+- **Partielle plutôt que tardive.** Répondez avec ce que vous avez, et `refreshMs: 2000` : l'app relit et complète. Ce qui
+  vient ensuite se pose mieux au pied de la vue qu'en son milieu.
+- **`ETag`** : le serveur Tentacle donne une empreinte à chaque vue, et répond 304 à l'app qui relit la même. Rien à faire,
+  sauf éviter ce qui change sans rien dire (un horodatage à la seconde). Une extension isolée peut poser la sienne.
+
 ## 3. Les nœuds (`kind`, liste fermée)
 
 | `kind` | Champs |
