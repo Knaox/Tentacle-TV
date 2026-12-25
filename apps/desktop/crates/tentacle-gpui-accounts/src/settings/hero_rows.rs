@@ -9,7 +9,7 @@ use tentacle_client::{
     Client, HomeLayout, HomeLayoutInput, LibraryAnswer, LibraryIntent, RemoteHomeAnswer, RemoteHomeIntent,
 };
 use tentacle_gpui_kit::engine::Refused;
-use tentacle_gpui_kit::{Icon, engine, session, t};
+use tentacle_gpui_kit::{Icon, engine, route, session, t};
 
 use super::controls::{ChoiceTile, choice_tiles};
 use super::line::line_hint;
@@ -27,11 +27,13 @@ const MODES: [(&str, Icon, &str); 6] = [
 
 /// Un réglage d'« Accueil et découverte » vient d'être ÉCRIT (D-40, D-41) : l'accueil et « Pour
 /// vous » se redemandent à leur prochaine ouverture au lieu de remontrer leur page en cache (30 s
-/// de fraîcheur) — le réglage se voit tout de suite, comme l'invalidation des requêtes du web.
+/// de fraîcheur) — le réglage se voit tout de suite, comme l'invalidation des requêtes du web. L'accueil
+/// repart aussitôt : prêt avant qu'on y revienne.
 pub(super) fn home_changed(cx: &mut gpui::App) {
     engine::invalidate(cx, &engine::QueryKey::new("home.page", &()));
     engine::invalidate(cx, &engine::QueryKey::new("home.rows", &()));
     engine::invalidate(cx, &engine::QueryKey::new("reco.page", &()));
+    route::prepare("/", cx);
 }
 
 fn reco_kinds_served(cx: &gpui::App) -> bool {

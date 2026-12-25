@@ -33,6 +33,7 @@ fn kind_of(source: HomeRowSource) -> Option<HomeRowKind> {
         HomeRowSource::Watchlist => HomeRowKind::Watchlist,
         HomeRowSource::Favorites => HomeRowKind::Favorites,
         HomeRowSource::Latest => HomeRowKind::Latest,
+        // Lue ailleurs : la page « Pour vous », ou l'extension elle-même.
         HomeRowSource::Reco | HomeRowSource::Extension => return None,
     })
 }

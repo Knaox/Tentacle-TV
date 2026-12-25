@@ -52,6 +52,7 @@ pub fn init(cx: &mut gpui::App) {
         });
     }
     // Ce que demande chaque page, d'avance, quand sa ligne de la colonne est visée.
+    route::on_prepare(cx, "/", |_, _, cx| home::prepare(cx));
     route::on_prepare(cx, "/library/:libraryId", |route, params, cx| {
         if let (Some(id), false) = (params.get("libraryId"), route.address().contains('?')) {
             library::prepare(id, cx);

@@ -32,12 +32,17 @@ pub enum SlotPlace {
 pub struct ExtensionSlot {
     pub place: SlotPlace,
     pub params: BTreeMap<String, String>,
+    /// Une seule extension (son identifiant) ; `None` : toutes celles qui ont une vue pour ce lieu.
+    pub plugin: Option<String>,
 }
 
 impl ExtensionSlot {
-    /// L'accueil, avec ses rangées.
-    pub fn home() -> Self {
-        Self::of(SlotPlace::Home, &[])
+    /// L'accueil, à la place de la rangée de CETTE extension (`on_home` : celles qui en ont une).
+    pub fn home(plugin: &str) -> Self {
+        Self {
+            plugin: Some(plugin.to_owned()),
+            ..Self::of(SlotPlace::Home, &[])
+        }
     }
 
     /// La fiche d'un titre ; `title` : sa clé (« movie:603 », « tv:1399 ») ; `item` : son identifiant Jellyfin.
@@ -57,8 +62,24 @@ impl ExtensionSlot {
         Self {
             place,
             params: params.collect(),
+            plugin: None,
         }
     }
+}
+
+/// Les extensions qui posent une vue sur l'accueil, dans leur ordre.
+#[derive(Default)]
+struct OnHome(Vec<String>);
+
+impl Global for OnHome {}
+
+/// La zone des extensions dit lesquelles posent une vue sur l'accueil.
+pub fn set_on_home(cx: &mut App, plugins: Vec<String>) {
+    cx.set_global(OnHome(plugins));
+}
+
+pub fn on_home(cx: &App) -> Vec<String> {
+    cx.try_global::<OnHome>().map(|home| home.0.clone()).unwrap_or_default()
 }
 
 type Render<A> = Rc<dyn Fn(&A, &mut Window, &mut App) -> Option<AnyElement>>;
