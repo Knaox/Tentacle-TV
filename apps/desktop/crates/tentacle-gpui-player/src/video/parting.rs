@@ -70,12 +70,14 @@ impl Player {
     /// au système) et la couche.
     pub fn stop(&mut self, cx: &mut Context<Self>) {
         // La fenêtre PiP part avec la lecture (sa fenêtre GPUI comprise).
+        let reduced = self.inner.pip.is_some() && super::options::nvidia_driver();
         self.exit_pip(false, cx);
         let me = &mut self.inner;
         me.generation += 1; // les évènements du cœur qui s'en va s'écartent
         me.slot.detach();
         let parting = me.part();
-        if std::mem::take(&mut self.parts_late) {
+        // Sa fenêtre se ferme d'abord : le pilote de NVIDIA ne rend pas deux surfaces à la fois (`lull.rs`).
+        if std::mem::take(&mut self.parts_late) || reduced {
             parting.linger(cx);
         } else {
             drop(parting);

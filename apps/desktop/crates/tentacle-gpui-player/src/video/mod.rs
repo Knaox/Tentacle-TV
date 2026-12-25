@@ -11,6 +11,7 @@
 //! - `load.rs`, `translate.rs` : ouverture et propriétés, PURS (testés sans mpv) ;
 //! - `diagnose.rs` : la trace vue de l'interface et le verdict HDR (le couple source / sortie) ;
 //! - `driver_lock.rs` : le périphérique du film ne naît ni ne meurt pendant un mouvement (NVIDIA) ;
+//! - `lull.rs` (Linux) : la fenêtre de l'incrustation naît et meurt entre deux images du film (NVIDIA) ;
 //! - `slot.rs` : la place de la vidéo dans l'arbre de GPUI.
 
 pub mod diagnose;
@@ -26,6 +27,8 @@ mod inner;
 #[cfg(target_os = "linux")]
 mod inpage_pip;
 mod load;
+#[cfg(target_os = "linux")]
+mod lull;
 pub mod mpv;
 mod options;
 mod parting;
