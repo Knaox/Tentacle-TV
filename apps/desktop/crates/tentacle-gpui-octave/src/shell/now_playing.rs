@@ -16,7 +16,7 @@ use crate::theme as oc;
 use crate::views::listening_moves;
 
 /// Le côté de la pochette de la barre.
-pub(super) const COVER: Pixels = px(56.0);
+pub(crate) const COVER: Pixels = px(56.0);
 
 /// Le titre en cours : pochette 52 px, titre (vers l'album), artistes · album ; sinon « Rien en cours ».
 pub fn now_playing(

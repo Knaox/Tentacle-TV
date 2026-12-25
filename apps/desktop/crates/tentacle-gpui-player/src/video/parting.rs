@@ -53,7 +53,7 @@ impl Parting {
                 cx.background_executor().timer(TURN).await;
             }
             // Le film qui se replie n'est pas arrêté en route par son propre départ.
-            super::driver_lock::page_at_rest(cx).await;
+            super::driver_lock::before_parting(cx).await;
             drop(self);
         })
         .detach();

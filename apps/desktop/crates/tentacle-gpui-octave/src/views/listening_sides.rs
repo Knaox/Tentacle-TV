@@ -11,7 +11,7 @@ use crate::components::eyebrow;
 use crate::data::models::Track;
 use crate::player::state::QueueEntry;
 use crate::shell::listening_chips;
-use crate::shell::now_playing::{heart, trouble};
+use crate::shell::now_playing::{COVER, heart, trouble};
 use crate::theme as oc;
 
 impl ListeningView {
@@ -45,10 +45,17 @@ impl ListeningView {
                 .radius(oc::RADIUS_ART_LG)
                 .eager()
         };
-        let before = self.moves.cover.before().map(|url| {
-            let before = cover("octave-listening-art-before", Some(url)).render(cx);
-            div().absolute().inset_0().child(before)
-        });
+        // Sous la grande : celle d'avant ; ou, à l'ouverture, la vignette de la barre, le temps qu'elle se décode.
+        let turn = &self.moves.cover;
+        let before = match turn.before() {
+            Some(url) => Some(cover("octave-listening-art-before", Some(url))),
+            None => (turn.is_young()).then(|| {
+                cover("octave-listening-art-small", track.artwork_url.as_deref())
+                    .decoded_at(COVER)
+                    .thumb()
+            }),
+        };
+        let before = before.map(|before| div().absolute().inset_0().child(before.render(cx)));
         let over = before.is_some();
         let gestures = div()
             .mt(px(12.0))
