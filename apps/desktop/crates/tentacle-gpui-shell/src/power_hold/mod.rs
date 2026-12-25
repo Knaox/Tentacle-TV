@@ -7,8 +7,8 @@
 //! disparaît (sa connexion au bus se ferme).
 //!
 //! - AUTOMATIQUE le tient sur secteur quel que soit le profil du PC, et sur batterie tant qu'elle est assez chargée
-//!   (`rule.rs`) — jamais par-dessus une économie d'énergie demandée sur batterie, ni quand les animations sont
-//!   réduites, ni après qu'un profil a été choisi à la main (`ledger.rs`).
+//!   (`rule.rs`) — jamais par-dessus une économie d'énergie demandée sur batterie ou un profil que le service ne saurait
+//!   rendre, ni quand les animations sont réduites, ni après qu'un profil a été choisi à la main (`ledger.rs`).
 //! - TOUJOURS le tient sans condition ; un profil choisi à la main l'emporte jusqu'à la prochaine activation.
 //! - JAMAIS ne demande rien.
 //!

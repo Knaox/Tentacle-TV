@@ -3,6 +3,9 @@
 use super::rule::Ask;
 
 const SAVER: &str = "power-saver";
+/// Les profils que le service sait RENDRE. `tuned-ppd` en dit un autre (« unknown ») quand l'utilisateur a posé un profil
+/// TuneD à lui : une prise le remplacerait pour de bon, le service reviendrait au dernier de ceux-ci.
+const RETURNABLE: [&str; 3] = [SAVER, "balanced", "performance"];
 
 /// Le service, lu quand rien n'est tenu par nous.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -59,6 +62,7 @@ impl Ledger {
             (Some(_), _) | (None, Ask::Rest) => Step::Nothing,
             (None, Ask::Always) => Step::Hold,
             (None, Ask::Auto { on_battery: true }) if seen.active == SAVER => Step::Nothing,
+            (None, Ask::Auto { .. }) if !RETURNABLE.contains(&seen.active.as_str()) => Step::Nothing,
             (None, Ask::Auto { .. }) => {
                 self.given_up |= self.changed_by_hand(seen);
                 if self.given_up { Step::Nothing } else { Step::Hold }
@@ -75,7 +79,7 @@ impl Ledger {
     fn changed_by_hand(&self, seen: &Seen) -> bool {
         let same_source = |before: &&Before| before.on_battery == self.on_battery;
         let before = self.before.as_ref().filter(same_source);
-        !seen.borrowed && !seen.active.is_empty() && before.is_some_and(|before| before.profile != seen.active)
+        !seen.borrowed && before.is_some_and(|before| before.profile != seen.active)
     }
 
     /// Le service a accepté.

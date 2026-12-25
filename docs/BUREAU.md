@@ -245,7 +245,8 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
   d'énergie. Règle pure : `rule.rs` ; ce que le fil retient : `ledger.rs`. Les deux services annoncent `ProfileReleased` AUSSI quand
   c'est l'app qui rend : seul un cookie encore tenu prouve une main. Un profil choisi à la main l'emporte jusqu'au prochain lancement,
   qu'il l'ait été profil tenu (le signal) ou l'app ailleurs (le profil du PC n'est plus celui d'avant) ; changé avec le câble, c'est
-  le bureau qui suit le courant (KDE), pas une main.
+  le bureau qui suit le courant (KDE), pas une main. Un profil TuneD posé par l'utilisateur (`tuned-ppd` répond « unknown ») ne se
+  recouvre pas : le service ne saurait pas le rendre.
 - **Un banc ne tient jamais le profil de la machine** : `TENTACLE_BENCH_PORT` ou `TENTACLE_BACKGROUND` sans
   `DBUS_SYSTEM_BUS_ADDRESS` (un bus à lui, avec un faux service), et le mode performances ne demande rien.
 - Le portail de Plasma garde l'ancienne `AnimationDurationFactor` jusqu'à la fin de la session : la clé de la norme

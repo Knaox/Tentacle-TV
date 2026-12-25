@@ -174,17 +174,26 @@ fn another_app_s_hold_is_not_a_choice() {
 }
 
 #[test]
+fn a_profile_the_service_cannot_give_back_is_never_covered() {
+    // Un profil TuneD posé à la main : `tuned-ppd` le dit « unknown ». Muet : rien ne prouve ce qu'il rendrait.
+    for own in ["unknown", ""] {
+        let mut pc = pc(own);
+        assert!(!pc.says(PLUGGED) && !pc.says(AWAY));
+        pc.own = "balanced";
+        assert!(pc.says(PLUGGED), "un profil connu revenu, l'automatique reprend");
+    }
+    assert!(pc("unknown").says(Ask::Always), "« Toujours » est un choix explicite");
+}
+
+#[test]
 fn a_service_that_does_not_answer_proves_no_hand() {
-    let mut ledger = Ledger::default();
-    let balanced = Seen {
-        active: "balanced".into(),
-        borrowed: false,
-    };
-    assert_eq!(ledger.step(PLUGGED, &balanced), Step::Hold);
-    ledger.held(1, balanced);
-    assert_eq!(ledger.step(Ask::Rest, &Seen::default()), Step::Release(1));
-    ledger.released();
-    assert_eq!(ledger.step(PLUGGED, &Seen::default()), Step::Hold);
+    let mut pc = pc("balanced");
+    assert!(pc.says(PLUGGED));
+    assert!(!pc.says(Ask::Rest));
+    pc.own = "";
+    assert!(!pc.says(PLUGGED));
+    pc.own = "balanced";
+    assert!(pc.says(PLUGGED));
 }
 
 #[test]
