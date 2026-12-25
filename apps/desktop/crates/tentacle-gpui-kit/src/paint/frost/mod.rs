@@ -264,11 +264,15 @@ impl Plate {
 }
 
 /// La couleur d'une plaque est celle de ce qu'elle a derrière elle : dans une vue portée (`crate::carry`), elle se
-/// recalcule où elle va. Hors de l'écran, elle attend d'y revenir.
+/// recalcule où elle va — tous les `DRIFT`, pas à chaque image : un seul bouton posé sur une image refaisait toute la
+/// page qui défile. Ce qui est derrière est déjà réduit à quelques cases de fenêtre, et défile d'ordinaire avec elle :
+/// sur ce chemin, sa couleur ne change pas d'un niveau visible ; au repos, elle est exacte (`carry`). Hors de l'écran,
+/// elle attend d'y revenir.
 fn follows_its_place(bounds: Bounds<Pixels>, window: &mut Window) {
+    const DRIFT: Pixels = px(32.0);
     let screen = Bounds::new(point(px(0.0), px(0.0)), window.viewport_size());
     if bounds.intersects(&screen) {
-        window.never_carry();
+        window.limit_carry(-DRIFT..DRIFT, -DRIFT..DRIFT);
     } else {
         crate::carry::bound(bounds, screen, window);
     }

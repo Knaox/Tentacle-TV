@@ -72,6 +72,8 @@ pub(crate) mod a11y;
 pub(crate) mod carry;
 // TENTACLE (retouche n° 6) : le déplacement vivant.
 mod live;
+// TENTACLE (retouche n° 9) : la molette qui glisse.
+mod wheel;
 // TENTACLE (retouche n° 3) : une image agrandie en une passe.
 mod smooth_image;
 mod prompts;
@@ -1371,6 +1373,8 @@ pub struct Window {
     #[cfg(feature = "profiler")]
     pub(crate) window_profiler: profiler::WindowProfiler,
     last_input_modality: InputModality,
+    /// TENTACLE (retouche n° 9) : la course des crans de la molette (`window/wheel.rs`).
+    wheel: wheel::Wheel,
     touch_gestures: TouchGestureRecognizer,
     touch_prediction_enabled: bool,
     long_press_timer: Option<Task<()>>,
@@ -2495,6 +2499,7 @@ impl Window {
             #[cfg(feature = "profiler")]
             window_profiler: profiler::WindowProfiler::new(handle.window_id())?,
             last_input_modality: InputModality::Mouse,
+            wheel: Default::default(),
             touch_gestures: TouchGestureRecognizer::new(
                 cx.platform
                     .gestures()
@@ -6128,6 +6133,21 @@ impl Window {
             }
             PlatformInput::KeyDown(_) | PlatformInput::KeyUp(_) => event,
         };
+
+        // TENTACLE (retouche n° 9) : un cran de molette part en course ; un appui, une touche l'arrêtent net.
+        match &event {
+            PlatformInput::Scroll(scroll) if self.wheel_takes(scroll, cx) => {
+                self.input_rate_tracker.borrow_mut().record_input();
+                #[cfg(feature = "profiler")]
+                self.window_profiler.end_input(false);
+                return DispatchEventResult {
+                    propagate: true,
+                    default_prevented: false,
+                };
+            }
+            PlatformInput::MouseDown(_) | PlatformInput::KeyDown(_) | PlatformInput::Touch(_) => self.wheel.stop(),
+            _ => {}
+        }
 
         if let Some(any_mouse_event) = event.mouse_event() {
             self.dispatch_mouse_event(any_mouse_event, cx);

@@ -999,8 +999,10 @@ impl WaylandWindowStatePtr {
             self.frame_loop.set(FrameLoop::RetryScheduled);
             let surface_id = state.surface.id();
             let client = state.client.clone();
+            // TENTACLE (retouche n° 3)
+            let refresh = state.display.as_ref().and_then(|(_, display)| display.refresh_interval);
             drop(state);
-            client.schedule_frame_retry(&surface_id);
+            client.schedule_frame_retry(&surface_id, refresh);
             return;
         }
 
@@ -1008,8 +1010,10 @@ impl WaylandWindowStatePtr {
             self.frame_loop.set(FrameLoop::RetryScheduled);
             let surface_id = state.surface.id();
             let client = state.client.clone();
+            // TENTACLE (retouche n° 3)
+            let refresh = state.display.as_ref().and_then(|(_, display)| display.refresh_interval);
             drop(state);
-            client.schedule_frame_retry(&surface_id);
+            client.schedule_frame_retry(&surface_id, refresh);
             return;
         }
 
@@ -2056,6 +2060,7 @@ impl PlatformWindow for WaylandWindow {
             let callback = state.surface.frame(&state.globals.qh, state.surface.id());
             state.pending_frame_callback = Some(callback);
         }
+        super::presented::ask(&state.globals, &state.surface);
         if renderer.draw(scene) {
             state.presentation = PresentationState::Presented;
             self.0.frame_loop.set(FrameLoop::AwaitingCallback);
