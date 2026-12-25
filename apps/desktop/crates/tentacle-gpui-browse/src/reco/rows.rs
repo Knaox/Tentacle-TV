@@ -124,9 +124,6 @@ pub(super) struct Track {
     follow: Follower,
 }
 
-/// Les pistes de la page, par clé de rangée.
-pub(super) type Tracks = HashMap<String, Track>;
-
 /// Les cartes d'une rangée, et celle qui est ouverte (son rang, sa largeur ouverte) — ici comme sur l'accueil. Un
 /// titre de la bibliothèque et un titre absent ont la même carte ; tant que la première n'est pas là, l'affiche
 /// simple tient sa place. Hors de l'écran sur le côté, une carte ne tient que la sienne, comme dans une rangée du kit ;

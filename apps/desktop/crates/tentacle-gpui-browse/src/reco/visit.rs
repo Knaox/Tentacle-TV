@@ -3,6 +3,8 @@
 //! sinon elle attend, et si elle apporte du nouveau (`has_new_reco_content`), la pastille
 //! « Nouvelles suggestions » la propose (flottante sous la barre, un clic l'affiche et remonte en
 //! tête). Ce qu'elle a seulement RETIRÉ sort tout de suite de l'écran (`visibleRecoPage`).
+use std::rc::Rc;
+
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::RecoPageView;
 use tentacle_client::reco_visit::{ServedPageVerdict, has_new_reco_content, served_page_verdict};
@@ -13,7 +15,8 @@ use super::RecoPage;
 
 #[derive(Default)]
 pub(super) struct Visit {
-    shown: Option<RecoPageView>,
+    /// Partagée : la page et chaque rangée la relisent à chaque rendu, sans recopier ses deux cents titres.
+    shown: Option<Rc<RecoPageView>>,
     pending: Option<RecoPageView>,
     /// La première page de la visite a été montrée.
     arrived: bool,
@@ -37,30 +40,30 @@ fn without_removed(shown: &RecoPageView, served: &RecoPageView) -> RecoPageView 
 
 impl Visit {
     /// La page à l'écran.
-    pub(super) fn current(&self) -> Option<RecoPageView> {
+    pub(super) fn current(&self) -> Option<Rc<RecoPageView>> {
         self.shown.clone()
     }
 
     /// La page à montrer, d'après celle que le moteur sert.
-    pub(super) fn show(&mut self, served: &RecoPageView) -> RecoPageView {
-        match served_page_verdict(self.shown.as_ref(), Some(served), !self.arrived) {
+    pub(super) fn show(&mut self, served: &RecoPageView) -> Rc<RecoPageView> {
+        match served_page_verdict(self.shown.as_deref(), Some(served), !self.arrived) {
             ServedPageVerdict::Adopt => {
-                self.shown = Some(served.clone());
+                self.shown = Some(Rc::new(served.clone()));
                 self.pending = None;
                 self.arrived = true;
             }
             ServedPageVerdict::Hold => {
-                let shown = self.shown.clone().unwrap_or_else(|| served.clone());
+                let shown = self.shown.clone().unwrap_or_else(|| Rc::new(served.clone()));
                 if has_new_reco_content(&shown, served) {
                     self.pending = Some(served.clone());
                 } else {
-                    self.shown = Some(without_removed(&shown, served));
+                    self.shown = Some(Rc::new(without_removed(&shown, served)));
                     self.pending = None;
                 }
             }
             ServedPageVerdict::Keep => {}
         }
-        self.shown.clone().unwrap_or_else(|| served.clone())
+        self.shown.clone().unwrap_or_else(|| Rc::new(served.clone()))
     }
 }
 
@@ -97,7 +100,7 @@ impl RecoPage {
                         .cursor_pointer()
                         .on_click(cx.listener(|reco, _, _, cx| {
                             if let Some(pending) = reco.visit.pending.take() {
-                                reco.visit.shown = Some(pending);
+                                reco.visit.shown = Some(Rc::new(pending));
                             }
                             reco.scroll.set_offset(gpui::point(px(0.0), px(0.0)));
                             cx.notify();
