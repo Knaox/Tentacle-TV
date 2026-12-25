@@ -69,7 +69,7 @@ pub fn toggle_patch(toggle: UserDataToggle, on: bool) -> UserItemData {
 }
 
 /// Une liste du compte : Ma liste (`Likes`) ou ses favoris (`IsFavorite`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum UserList {
@@ -90,7 +90,8 @@ impl UserList {
 /// vingt premiers (la rangée de l'accueil), ou TOUS (la page de la liste).
 pub async fn user_list(remote: &Remote, list: UserList, all: bool) -> Result<Vec<MediaItem>, JellyfinError> {
     let fields = if all {
-        format!("{FIELDS},Studios")
+        // Leur date d'arrivée : un titre à la demande se range parmi eux (`library::absent::merge`).
+        format!("{FIELDS},Studios,DateCreated")
     } else {
         FIELDS.to_owned()
     };

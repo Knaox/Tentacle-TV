@@ -20,7 +20,12 @@ use super::platform_filter::{PlatformOption, filter_by_platforms, platform_optio
 use super::user_list_groups::{UserListGroup, user_list_groups};
 use super::watchlist_upkeep::{WatchlistView, watchlist_view};
 use crate::context::CoreContext;
+use crate::discovery::reco_gate::join2;
 use crate::door::Refusal;
+use crate::jellyfin::models::MediaItem;
+use crate::library::absent::face::AbsentTitle;
+use crate::library::absent::merge::{self, ListPresence, PresenceCounts, is_absent};
+use crate::library::absent::read::absent_titles;
 use crate::library::account::watchlist::{
     WatchStage, WatchlistRowFacts, WatchlistSummary, filter_by_watch_stage, resume_queue, summarize_watchlist,
     watchlist_row_facts,
@@ -41,6 +46,8 @@ pub struct UserListShape<'a> {
     pub kind: &'a str,
     pub stage: Option<WatchStage>,
     pub group: FavoritesGroupMode,
+    /// Tous, ceux qui sont sur le serveur, ceux qui n'y sont pas encore.
+    pub presence: ListPresence,
 }
 
 /// La page d'une liste.
@@ -74,13 +81,13 @@ pub struct UserListPage {
     /// La durée cumulée des films de la liste entière, en minutes (« · 12 h de films »).
     #[serde(default)]
     pub movie_minutes: f64,
+    /// Les titres sur le serveur et ceux à la demande, sous les autres filtres.
+    #[serde(default)]
+    pub presence: PresenceCounts,
 }
 
 /// La pilule « Favoris » : seulement les titres mis en favori.
-pub fn keep_favorites(
-    items: Vec<crate::jellyfin::models::MediaItem>,
-    on: bool,
-) -> Vec<crate::jellyfin::models::MediaItem> {
+pub fn keep_favorites(items: Vec<MediaItem>, on: bool) -> Vec<MediaItem> {
     if !on {
         return items;
     }
@@ -115,8 +122,15 @@ pub async fn user_list_page(
     shape: UserListShape<'_>,
     options: CardOptions,
 ) -> Result<UserListPage, Refusal> {
-    let UserListShape { kind, stage, group } = shape;
-    let items = user_list(remote, list, true).await?;
+    let UserListShape {
+        kind,
+        stage,
+        group,
+        presence,
+    } = shape;
+    // De front : ce que Jellyfin a de la liste, et ce que le serveur retient en attendant.
+    let (items, absents) = join2(user_list(remote, list, true), absent_titles(context, list)).await;
+    let items = items?;
     // Ma liste (D-50) : ce qui est vu n'y est plus ; l'épisode qui reste d'une série la remplace
     // à l'affichage, la série gardant sa place pour filtrer et trier.
     let view = match list {
@@ -126,19 +140,24 @@ pub async fn user_list_page(
             ..WatchlistView::default()
         },
     };
-    let items = view.items.clone();
+    let items = merge::merged(view.items.clone(), absents.titles.clone());
+    let on_demand_total = items.iter().filter(|item| is_absent(item)).count();
     let total = items.len();
     let genres = collection_genres(context, &items).await?;
-    let tiles = favorites_tiles(&items, kind, state.status_filter.as_deref());
+    let sided: Vec<_> = items.iter().filter(|item| presence.keeps(item)).cloned().collect();
+    let tiles = favorites_tiles(&sided, kind, state.status_filter.as_deref());
     let summary = summarize_watchlist(&items);
-    let movie_minutes = summarize_favorites(&items).movie_minutes;
+    // Les heures d'une liste sont celles qu'on peut regarder ce soir.
+    let movie_minutes = summarize_favorites(&view.items).movie_minutes;
     let resume = match list {
         UserList::Watchlist => resume_queue(&items, RESUME_LIMIT),
         UserList::Favorites => Vec::new(),
     };
     let kept = filter_collection(context, items, &collection_filter_of(state, kind)).await?;
     let kept = keep_favorites(kept, state.is_favorite && list == UserList::Watchlist);
-    let kept = filter_by_platforms(context, kept, &state.platform_ids).await;
+    let mut kept = filter_by_platforms(context, kept, &state.platform_ids).await;
+    let counts = merge::count(&kept, on_demand_total, absents.unread);
+    kept.retain(|item| presence.keeps(item));
     let stages = summarize_watchlist(&kept);
     let shown = view.shown(filter_by_watch_stage(&kept, stage));
     let rows: Vec<WatchlistRowFacts> = match list {
@@ -154,7 +173,7 @@ pub async fn user_list_page(
     } else {
         FavoritesGroupMode::None
     };
-    let cards = build_cards(context, remote, shown.clone(), options).await;
+    let cards = cards_of(context, remote, &shown, &absents.titles, options).await;
     let groups = user_list_groups(context, &shown, &cards, group).await?;
     Ok(UserListPage {
         cards,
@@ -168,5 +187,26 @@ pub async fn user_list_page(
         rows,
         groups,
         movie_minutes,
+        presence: counts,
     })
+}
+
+/// Les cartes de ces titres, dans leur ordre : celles de Jellyfin, et celles des titres à la demande.
+async fn cards_of(
+    context: &CoreContext,
+    remote: &Remote,
+    shown: &[MediaItem],
+    absents: &[AbsentTitle],
+    options: CardOptions,
+) -> Vec<CardModel> {
+    let here: Vec<MediaItem> = shown.iter().filter(|item| !is_absent(item)).cloned().collect();
+    let mut built = build_cards(context, remote, here, options).await.into_iter();
+    let absent = |item: &MediaItem| absents.iter().find(|absent| absent.face.key == item.id);
+    shown
+        .iter()
+        .filter_map(|item| match absent(item) {
+            Some(absent) => Some(absent.face.card()),
+            None => built.next(),
+        })
+        .collect()
 }
