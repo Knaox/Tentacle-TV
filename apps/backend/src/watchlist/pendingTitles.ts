@@ -5,7 +5,8 @@
  *   GET /api/watchlist/pending/titles?lang=fr   ceux de Ma liste
  *   GET /api/likes/pending/titles?lang=fr       ceux que le compte aime
  *
- * Du dernier gardé au plus ancien. `/pending`, lui, ne rend toujours que les clés (« movie:603 ») : les clients livrés le
+ * Du dernier gardé au plus ancien. 503 `{ error: "rights-unavailable" }` : le serveur ne peut pas encore juger des droits
+ * du compte (il démarre) — à redemander, ce n'est pas une liste vide. `/pending`, lui, ne rend toujours que les clés (« movie:603 ») : les clients livrés le
  * lisent. Où en est la demande d'un titre n'est pas ici : c'est à l'extension qui sait demander de le dire (`titles`).
  *
  * MIROIR : recopié octet pour octet dans `apps/backend/src/watchlist/` (`pendingTitlesMirror.test.ts`). Aucun import.

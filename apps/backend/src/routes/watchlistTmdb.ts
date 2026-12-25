@@ -21,6 +21,8 @@ const mediaTypeSchema = z.enum(["movie", "tv"]);
 const tmdbIdSchema = z.coerce.number().int().min(1).max(2_147_483_647);
 const bodySchema = z.object({ mediaType: mediaTypeSchema, tmdbId: tmdbIdSchema });
 const paramsSchema = z.object({ mediaType: mediaTypeSchema, tmdbId: tmdbIdSchema });
+/** Les droits du compte ne se lisent pas encore : à redemander, ce n'est pas une liste vide. */
+export const PENDING_UNREADABLE = { error: "rights-unavailable" } as const;
 export const pendingTitlesQuery = z.object({ lang: z.enum(["fr", "en"]).catch("fr") });
 
 /** L'utilisateur posé par `requireAuth` (hook du parent, routes/watchlist.ts). */
@@ -58,9 +60,9 @@ export const watchlistTmdbRoutes: FastifyPluginAsync = async (app) => {
     return rows.map((r) => pendingKey(r.mediaType as "movie" | "tv", r.tmdbId));
   });
 
-  app.get("/pending/titles", async (request) => {
+  app.get("/pending/titles", async (request, reply) => {
     const { lang } = pendingTitlesQuery.parse(request.query);
-    return pendingTitles(userOf(request).userId, "watchlist", lang);
+    return (await pendingTitles(userOf(request).userId, "watchlist", lang)) ?? reply.code(503).send(PENDING_UNREADABLE);
   });
 
   app.put("/tmdb", async (request) => {

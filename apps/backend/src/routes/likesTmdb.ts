@@ -6,7 +6,7 @@ import { findLibraryItemByTmdb } from "../services/jellyfinTmdbLookup";
 import { favoriteItemForUser, unfavoriteItemForUser } from "../services/jellyfinLikes";
 import { dropPendingFlag, holdPendingFlag, likeMediaType, pendingKey } from "../services/watchlistPending";
 import { pendingTitles } from "../services/watchlistPendingTitles";
-import { pendingTitlesQuery } from "./watchlistTmdb";
+import { PENDING_UNREADABLE, pendingTitlesQuery } from "./watchlistTmdb";
 import { patchLibraryMemo } from "../services/reco/candidates/libraryMemo";
 import { broadcastToUser } from "../services/wsManager";
 import { pokeProfile } from "../services/reco/jobs";
@@ -83,9 +83,9 @@ export const likesTmdbRoutes: FastifyPluginAsync = async (app) => {
     return [...keys];
   });
 
-  app.get("/pending/titles", async (request) => {
+  app.get("/pending/titles", async (request, reply) => {
     const { lang } = pendingTitlesQuery.parse(request.query);
-    return pendingTitles(userOf(request).userId, "favorite", lang);
+    return (await pendingTitles(userOf(request).userId, "favorite", lang)) ?? reply.code(503).send(PENDING_UNREADABLE);
   });
 
   app.put("/tmdb", async (request) => {

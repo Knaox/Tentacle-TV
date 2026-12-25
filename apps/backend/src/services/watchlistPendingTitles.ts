@@ -2,6 +2,7 @@ import type { PendingTitle, PendingTitles } from "../watchlist/pendingTitles";
 import { getPrisma } from "./db";
 import { enqueueCrawl } from "./reco/metaCrawler";
 import { filterByRights } from "./reco/recoRights";
+import { libraryRightsFor } from "./search/libraryRights";
 import { tmdbGenreName, type SwipeLang } from "./swipe/tmdbGenres";
 import { getCachedMetaMany, getTitleMeta, metaKey, type TitleMeta } from "./tmdb/metaCache";
 import { titleIn } from "./tmdb/titleTranslations";
@@ -83,11 +84,15 @@ export function describePending(ref: PendingRef, meta: TitleMeta | undefined, la
 
 /**
  * Les titres à la demande de Ma liste (`watchlist`) ou de Mes favoris (`favorite`), ceux que les droits du compte
- * laissent voir. Un titre sans fiche y est quand même, sans nom : le client dit ce qu'il en sait.
+ * laissent voir. Un titre sans fiche y est quand même, sans nom : le client dit ce qu'il en sait. `null` : le serveur
+ * ne peut pas encore juger de ses droits — la route le dit (503), jamais une liste faussement vide.
  */
-export async function pendingTitles(userId: string, flag: PendingFlag, lang: SwipeLang): Promise<PendingTitles> {
-  const refs = await filterByRights(userId, await pendingRefs(userId, flag));
-  if (refs.length === 0) return { titles: [] };
+export async function pendingTitles(userId: string, flag: PendingFlag, lang: SwipeLang): Promise<PendingTitles | null> {
+  const kept = await pendingRefs(userId, flag);
+  if (kept.length === 0) return { titles: [] };
+  // Droits pas encore lisibles (le serveur démarre, Jellyfin muet) : on ne dit pas que la liste est vide.
+  if ((await libraryRightsFor(userId)) === null) return null;
+  const refs = await filterByRights(userId, kept);
   const metas = await metasOf(refs, userId);
   return { titles: refs.map((ref) => describePending(ref, metas.get(metaKey(ref.mediaType, ref.tmdbId)), lang)) };
 }
