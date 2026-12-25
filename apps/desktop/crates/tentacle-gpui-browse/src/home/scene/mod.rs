@@ -44,6 +44,8 @@ use keeping::{Folding, Keeping};
 use resume::Resume;
 pub use skeleton::skeleton;
 use strip_menu::StripMenu;
+#[cfg(test)]
+pub(crate) use title::tests::card as card_for_tests;
 use title::{SceneTitle, SceneTitles};
 use writes::Writes;
 

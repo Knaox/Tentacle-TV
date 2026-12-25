@@ -10,7 +10,8 @@ l'anonyme en échange d'un coup, ce qui ressemble à une mémoire rendue. À lan
   parcours   l'accueil défilé jusqu'en bas et remonté ; chaque bibliothèque de la colonne, entière, et remontée ;
              trois fiches ; l'accueil
   repos      60 s sans rien toucher (`REPOS_S`)
-  tours      dix allers-retours accueil ↔ bibliothèque ↔ fiche (`TOURS`), un relevé par tour : la courbe doit être plate
+  tours      dix allers-retours accueil ↔ bibliothèque ↔ fiche (`TOURS`), un relevé par tour : la courbe doit être plate ;
+             chaque bibliothèque a `LECTURE_S` (5) pour finir de se lire
   extension  la première page d'extension de la colonne, défilée et remontée
   couleur    la plus longue bibliothèque (`ROUTES`), ouverte, à peine défilée, quittée : ce qu'elle laisse
   octave     la bibliothèque d'Octave (ses pochettes), défilée et remontée
@@ -205,6 +206,9 @@ def rounds(on):
         on.go("/")
         on.scroll(True)
         on.go(library)
+        # Rangée par couleur, elle lit sa suite derrière l'écran : quittée avant la fin, elle n'en garde rien, et deux
+        # passages ne se comparent plus.
+        time.sleep(int(os.environ.get("LECTURE_S", "5")))
         titles = on.titles()
         on.scroll(True)
         if titles:

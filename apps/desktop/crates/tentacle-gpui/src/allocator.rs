@@ -51,7 +51,8 @@ pub fn reclaim_now() {
 }
 
 /// Le ramassage d'un fil de fond (celui de la purge, ceux de travail) : ENTIER. Sans forcer, mimalloc 3 ne regarde
-/// qu'une partie de ses arènes par passage, et saute les pages pleines. `TENTACLE_RECLAIM=soft` : le témoin d'une mesure.
+/// qu'une partie de ses arènes par passage, et saute les pages pleines. Une bibliothèque de 2 480 films défilée, deux
+/// passages : 178 → 158 Mo ; quittée : 185 → 160. `TENTACLE_RECLAIM=soft` : le témoin d'une mesure.
 fn sweep() {
     static SOFT: OnceLock<bool> = OnceLock::new();
     if *SOFT.get_or_init(|| std::env::var_os("TENTACLE_RECLAIM").is_some_and(|value| value == "soft")) {

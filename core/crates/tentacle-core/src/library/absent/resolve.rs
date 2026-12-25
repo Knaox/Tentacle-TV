@@ -64,7 +64,7 @@ impl Search {
     /// Le lot est fini : les listes à relire — la sienne si elle a du neuf ou d'autres titres à chercher. PUR.
     fn done(&mut self, list: UserList, more: bool) -> Vec<UserList> {
         self.running = false;
-        let mut lists: HashSet<UserList> = self.waiting.drain().collect();
+        let mut lists = std::mem::take(&mut self.waiting);
         if more {
             lists.insert(list);
         }

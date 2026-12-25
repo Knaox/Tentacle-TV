@@ -1,6 +1,7 @@
 //! Les logos TIRÉS : lus et composés une fois hors de l'interface, gardés pour le retour, rendus à la carte
 //! graphique quand d'autres les chassent.
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use gpui::{App, AppContext, Context, Entity, Global, ImageId, RenderImage, Rgba, Task, Window, px, size};
 
@@ -11,6 +12,13 @@ use crate::images;
 
 /// Une page, ce qu'elle vient de quitter, la bande de l'accueil : au-delà, le plus ancien s'en va.
 const KEPT: usize = 14;
+/// Ceux qu'on a tirés sans jamais les peindre (une carte visée, quittée avant de s'ouvrir) : les derniers seulement.
+/// Leurs pixels sont encore en mémoire vive, 2 à 3 Mo pièce sur un écran 4K — un accueil défilé à la main en laissait
+/// huit.
+const PREPARED: usize = 3;
+/// Demandé depuis moins que ceci, un titre est peut-être à l'écran, en attente ou déjà écrit : il ne se retire pas. Le
+/// retirer réveillerait sa page, qui le redemanderait aussitôt.
+const ASKED_LATELY: Duration = Duration::from_secs(3);
 /// Une fenêtre qu'on étire ne retire le logo qu'au-delà de cet écart ; d'ici là, l'image s'étire.
 const SLACK: (f32, f32) = (0.8, 1.04);
 
@@ -46,6 +54,7 @@ struct Entry {
     status: Status,
     task: Option<Task<()>>,
     used: u64,
+    asked: Instant,
     /// Sa copie en mémoire vive est rendue : la carte graphique l'a.
     slim: bool,
 }
@@ -67,6 +76,18 @@ pub fn shared(cx: &mut App) -> Entity<Store> {
     let store = cx.new(|_| Store::default());
     cx.set_global(Shared(store.clone()));
     store
+}
+
+/// Parmi des logos jamais peints (depuis quand on ne les demande plus, logo), ceux de trop : les plus anciens, au-delà de
+/// `PREPARED`, si plus personne ne les demande. PUR.
+fn too_many<T>(mut unseen: Vec<(Duration, T)>) -> Vec<T> {
+    unseen.sort_by_key(|(idle, _)| std::cmp::Reverse(*idle));
+    let excess = unseen.len().saturating_sub(PREPARED);
+    let old = unseen
+        .into_iter()
+        .take(excess)
+        .filter(|(idle, _)| *idle >= ASKED_LATELY);
+    old.map(|(_, logo)| logo).collect()
 }
 
 /// Ce qu'on veut d'un logo : sa place, l'échelle de l'écran, le fond et l'encre du lieu.
@@ -96,6 +117,7 @@ impl Store {
                     status: Status::Coming,
                     task: None,
                     used: 0,
+                    asked: Instant::now(),
                     slim: false,
                 });
                 let last = self.entries.len() - 1;
@@ -104,7 +126,7 @@ impl Store {
             }
         };
         let entry = &mut self.entries[index];
-        entry.used = self.clock;
+        (entry.used, entry.asked) = (self.clock, Instant::now());
         if let (Status::Ready(logo), None) = (&entry.status, &entry.task)
             && let Some(at) = fit(logo.shape, wanted.room, wanted.scale)
         {
@@ -124,6 +146,24 @@ impl Store {
                 && logo.image.id == image
             {
                 images::painted(&mut logo.image, &mut entry.slim, cx);
+            }
+        }
+    }
+
+    /// Un logo préparé de plus : le plus ancien de ceux qu'on n'a jamais montrés s'en va. Montré un jour, il se retirera.
+    fn forget_prepared(&mut self, cx: &mut Context<Self>) {
+        let unseen = self.entries.iter().filter(|entry| !entry.slim);
+        let unseen = unseen.filter_map(|entry| match &entry.status {
+            Status::Ready(logo) => Some((entry.asked.elapsed(), logo.image.id)),
+            _ => None,
+        });
+        for image in too_many(unseen.collect()) {
+            let at = (self.entries.iter())
+                .position(|entry| matches!(&entry.status, Status::Ready(logo) if logo.image.id == image));
+            if let Some(at) = at
+                && let Status::Ready(logo) = self.entries.swap_remove(at).status
+            {
+                cx.drop_image(logo.image, None);
             }
         }
     }
@@ -154,6 +194,7 @@ impl Store {
         if let Status::Ready(before) = before {
             cx.drop_image(before.image, None);
         }
+        self.forget_prepared(cx);
         cx.notify();
     }
 }
@@ -184,4 +225,22 @@ fn make(bytes: &[u8], wanted: Wanted) -> Option<Logo> {
         pixels: (width, height),
         reach: print.reach as f32,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_last_logos_nobody_saw_wait_for_their_page() {
+        let idle = |seconds, name| (Duration::from_secs(seconds), name);
+        let swept = vec![idle(20, "dune"), idle(60, "alien"), idle(4, "drive"), idle(30, "her")];
+        assert_eq!(too_many(swept), ["alien"]);
+        let more = vec![idle(20, "a"), idle(60, "b"), idle(4, "c"), idle(30, "d"), idle(9, "e")];
+        assert_eq!(too_many(more), ["b", "d"]);
+        // Une page de cinq titres, tous demandés à l'instant : aucun ne chasse l'autre.
+        let page = ["a", "b", "c", "d", "e"].map(|name| idle(0, name));
+        assert!(too_many(page.to_vec()).is_empty());
+        assert!(too_many(vec![idle(90, "seul")]).is_empty());
+    }
 }
