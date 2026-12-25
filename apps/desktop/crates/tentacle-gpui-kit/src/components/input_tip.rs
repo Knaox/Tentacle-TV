@@ -12,7 +12,7 @@ use gpui::{
     AnyElement, App, AppContext, Entity, IntoElement, ParentElement, Pixels, SharedString, StatefulInteractiveElement,
     Styled, TextRun, Window, canvas, div, font, prelude::*,
 };
-use gpui_base::input::{Input, InputState};
+use gpui_base::input::InputState;
 
 use super::tooltip::tip;
 use crate::theme;
@@ -43,7 +43,7 @@ pub(super) fn input_slot(
         .flex_1()
         .min_w_0()
         .child(probe)
-        .child(Input::new(state))
+        .child(super::still_input::still_input(state))
         .tooltip(move |window, cx| {
             let field = watched.read(cx);
             let placeholder = field.presentation().placeholder().clone();

@@ -14,8 +14,8 @@ use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook, RibbonSource};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
 use tentacle_gpui_kit::{Icon, arrival, bench, comeback, i18n, route, t};
 
-use super::ListPage;
 use super::actions::play_title;
+use super::{ListPage, absent};
 use crate::library::{grid, length};
 
 /// L'affiche, sa marge haute et basse, et la hauteur d'une ligne.
@@ -132,6 +132,7 @@ impl Row {
         let points = px((f32::from(window.viewport_size().width) * 0.03).clamp(28.0, 42.0));
         let source = RibbonSource::new(&id, card.banner_url.as_deref().or(card.poster_url.as_deref()));
         let ribbon = Ribbon::new(source).look(RibbonLook::Thick);
+        let on_demand = absent::key_of(card).map(str::to_owned);
         let ribbon = match (facts.stage, facts.progress) {
             (WatchStage::InProgress, Some(percent)) => ribbon.progress((percent / 100.0) as f32),
             _ => ribbon,
@@ -186,7 +187,15 @@ impl Row {
             .flex_1()
             .min_w_0()
             .child(heading)
-            .child(div().mt(px(9.0)).w(relative(self.share)).child(ribbon));
+            .child(div().mt(px(9.0)).map(|place| match &on_demand {
+                Some(key) => place.child(absent::track(key, self.share, cx)),
+                None => place.w(relative(self.share)).child(ribbon),
+            }));
+        let (state, ink) = match &on_demand {
+            Some(key) => absent::state(key, cx),
+            None => (state_line(card, facts), p.text_primary),
+        };
+        let gestures = (!self.selecting).then(|| self.gestures(cx));
         div()
             .id(name.clone())
             .relative()
@@ -210,6 +219,10 @@ impl Row {
                     let _ = clicked.update(cx, |page, cx| page.toggle_selected(target, cx));
                     return;
                 }
+                if let Some(key) = absent::key_of(&open) {
+                    absent::open(key, cx);
+                    return;
+                }
                 arrival::hand_over(cx, &open.item.id, open.clone());
                 route::navigate(format!("/media/{}{}", open.item.id, open.detail_query).as_str(), cx);
             })
@@ -225,34 +238,36 @@ impl Row {
                     .text_right()
                     .text_size(px(15.0))
                     .font_weight(WEIGHT_BOLD)
-                    .text_color(p.text_primary)
-                    .child(state_line(card, facts)),
+                    .text_color(ink)
+                    .child(state),
             )
-            .when(!self.selecting, |row| row.child(self.gestures()))
+            .children(gestures)
             .into_any_element()
     }
 
-    /// Lire (ou Reprendre) et Retirer (le signet plein) : leur clic n'ouvre pas la fiche.
-    fn gestures(&self) -> Div {
+    /// Lire (ou Reprendre ; à la demande : Demander) et Retirer (le signet plein) : leur clic n'ouvre pas la fiche.
+    fn gestures(&self, cx: &App) -> Div {
         let (card, facts, page) = (&self.card, &self.facts, self.page.clone());
         let id = &card.item.id;
         let resume = facts.stage == WatchStage::InProgress;
         let (play, remove) = (card.clone(), card.clone());
+        let play_button = IconButton::new(SharedString::from(format!("watchlist.play.{id}")), Icon::PlayFill)
+            .variant(ButtonVariant::Soft)
+            .title(i18n::tr(if resume { "watchlist:resume" } else { "watchlist:play" }))
+            .on_click(move |_: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                play_title(&play, cx);
+            });
         div()
             .flex_none()
             .flex()
             .items_center()
             .gap(px(4.0))
             .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(
-                IconButton::new(SharedString::from(format!("watchlist.play.{id}")), Icon::PlayFill)
-                    .variant(ButtonVariant::Soft)
-                    .title(i18n::tr(if resume { "watchlist:resume" } else { "watchlist:play" }))
-                    .on_click(move |_: &ClickEvent, _, cx| {
-                        cx.stop_propagation();
-                        play_title(&play, cx);
-                    }),
-            )
+            .children(match absent::key_of(card) {
+                Some(_) => absent::ask_button(card, cx),
+                None => Some(play_button),
+            })
             .child(
                 IconButton::new(
                     SharedString::from(format!("watchlist.remove.{id}")),

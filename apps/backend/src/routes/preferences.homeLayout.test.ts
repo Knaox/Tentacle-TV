@@ -314,3 +314,45 @@ describe("GET/PUT /api/preferences/home-layout", () => {
     });
   });
 });
+
+describe("les rangées d'extension (capacité `home.extensionRows`)", () => {
+  const extensionRows = [{ key: "extension:recettes", enabled: false, after: "resume" }];
+  const put = (app: Awaited<ReturnType<typeof makeApp>>, payload: unknown) =>
+    app.inject({ method: "PUT", url: URL_PATH, headers, payload: payload as object });
+  const read = async (app: Awaited<ReturnType<typeof makeApp>>) =>
+    (await app.inject({ method: "GET", url: URL_PATH, headers })).json();
+
+  it("se gardent à part de `rows`, jamais dans le catalogue", async () => {
+    const app = await makeApp();
+    const layout = layoutWith([{ key: "resume", enabled: true }]);
+    expect((await put(app, { ...layout, extensionRows })).statusCode).toBe(200);
+    const answer = await read(app);
+    expect(answer.layout.extensionRows).toEqual(extensionRows);
+    expect(answer.layout.rows).toEqual(layout.rows);
+    expect(answer.catalog).toEqual(FULL);
+  });
+
+  it("restent quand un client d'avant réécrit la mise en page sans elles", async () => {
+    const app = await makeApp();
+    await put(app, { ...layoutWith([{ key: "resume", enabled: true }]), extensionRows });
+    expect((await put(app, layoutWith([{ key: "watchlist", enabled: true }]))).statusCode).toBe(200);
+    const answer = await read(app);
+    expect(answer.layout.rows).toEqual([{ key: "watchlist", enabled: true }]);
+    expect(answer.layout.extensionRows).toEqual(extensionRows);
+  });
+
+  it("s'oublient par une liste vide ; un compte qui n'en a pas n'en dit rien", async () => {
+    const app = await makeApp();
+    await put(app, { ...layoutWith([{ key: "resume", enabled: true }]), extensionRows });
+    await put(app, { ...layoutWith([{ key: "resume", enabled: true }]), extensionRows: [] });
+    expect((await read(app)).layout).not.toHaveProperty("extensionRows");
+  });
+
+  it("refuse une clé qui n'est pas celle d'une extension, et la leur dans `rows`", async () => {
+    const app = await makeApp();
+    const layout = layoutWith([{ key: "resume", enabled: true }]);
+    const wrong = [{ key: "resume", enabled: true, after: null }];
+    expect((await put(app, { ...layout, extensionRows: wrong })).statusCode).toBe(400);
+    expect((await put(app, layoutWith([{ key: "extension:recettes", enabled: true }]))).statusCode).toBe(400);
+  });
+});

@@ -25,6 +25,10 @@ pub(super) struct PipSession {
 /// Le ratio de départ de la fenêtre PiP (celui de l'image le remplace dès l'ouverture).
 const PIP_RATIO: f64 = 16.0 / 9.0;
 
+/// L'image grandit de sa place quand c'est la ROUTE du film qui la rappelle. Windows : pas encore éprouvé, elle y revient
+/// d'un coup.
+const GROWS_ON_ITS_ROUTE: bool = cfg!(any(target_os = "macos", target_os = "linux"));
+
 impl PlayerStage {
     /// Une lecture est réduite : quitter la route du lecteur ne la ferme pas.
     pub(super) fn in_pip(&self) -> bool {
@@ -152,7 +156,7 @@ impl PlayerStage {
         self.fullscreen_due = session.fullscreen;
         if let Some(playing) = &self.playing {
             playing.player.update(cx, |player, cx| {
-                if cfg!(target_os = "macos") {
+                if GROWS_ON_ITS_ROUTE {
                     player.grow_back(cx);
                 } else {
                     player.exit_pip(true, cx);
@@ -160,7 +164,7 @@ impl PlayerStage {
             });
         }
         // Les commandes attendent l'image.
-        if !cfg!(target_os = "macos") {
+        if !GROWS_ON_ITS_ROUTE {
             self.wake(cx);
         }
     }

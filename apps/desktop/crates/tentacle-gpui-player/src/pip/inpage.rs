@@ -239,7 +239,7 @@ fn layer(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
             })
             .on_scroll(|event, window, _| {
                 let up = match event.delta {
-                    ScrollDelta::Lines(lines) => wheel_lines(f64::from(lines.y)),
+                    ScrollDelta::Lines(_) => wheel_lines(f64::from(window.wheel_lines(event).y)),
                     ScrollDelta::Pixels(points) => f64::from(f32::from(points.y)),
                 };
                 if up != 0.0 {

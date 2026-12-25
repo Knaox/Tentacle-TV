@@ -131,17 +131,19 @@ build obligatoire reste bloqué jusqu'à le dépasser. La relecture du run atten
 Hors du cran `dev`, la case est refusée (aucun flux signé n'y est publié). ⚠️ Une app d'AVANT L-15
 (build ≤ 1538301) ignore `minBuild` : elle n'y lit qu'une normale (Linux la pose quand même à la fermeture).
 
-**Windows (Microsoft Store) : OBLIGATOIRE au cran store (06/12, axe `win-maj`)**. Le paquet du Store
-n'a pas de flux signé : il lit la liste publique `updates/store-versions.json`, bloc `microsoftStore`
-(au lancement, puis toutes les 6 h, et par « Rechercher une mise à jour »). `desktop.yml` cran `store`,
-Windows dans les cibles, case `mandatory` : dès la soumission acceptée, le job `windows-floor` pose
-`microsoftStore.minVersion` = cette version (repris de `main`, jamais baissé — `lib/store-floor.mjs`).
+**OBLIGATOIRE au cran store (Windows le 06/12, axe `win-maj` ; Mac et Linux le 25/12)** : la case `mandatory` y vaut
+pour chaque système livré. Une boutique (Microsoft Store, Mac App Store) n'a pas de flux signé : son installation lit
+la liste publique `updates/store-versions.json`, bloc `microsoftStore` ou `macAppStore`
+(au lancement, puis toutes les 6 h, et par « Rechercher une mise à jour »). Dès la soumission acceptée, les
+jobs `windows-floor` et `mac-floor` y posent `minVersion` = cette version (repris de `main`, jamais baissé —
+`lib/store-floor.mjs`). Linux : le flux signé `stable.json` porte le même plancher (`release-feed`,
+`desktop-feed-release.mjs decide --mandatory`), avec sa raison (`RELEASE_MANDATORY_REASON`), dès sa publication.
 L'app ne bloque qu'une fois le Store SERVANT cette version (le veilleur `store-watch.yml` change
 `version` à la mise en ligne) : écran plein, lecture, PiP et séance fermés (`update_ui/settle.rs`, les
-portes des trois systèmes), « Ouvrir la boutique » ouvre la fiche du Microsoft Store — l'app ne s'installe pas
-elle-même. Les livraisons normales suivantes gardent le plancher. Refusée aux crans build et test, et au
-cran store sans Windows ; les autres cibles d'un même run partent en normale (avertissement). Un plancher
-posé par erreur se retire à la main dans `updates/store-versions.json` sur `main`. ⚠️ Electron (≤ 1.49)
+portes des trois systèmes), « Ouvrir la boutique » ouvre la fiche — l'app ne s'installe pas
+elle-même. Les livraisons normales suivantes gardent le plancher. Refusée aux crans build et test. Un plancher
+de boutique posé par erreur se retire à la main dans `updates/store-versions.json` sur `main` ; celui de Linux est
+SIGNÉ, il demande une livraison. ⚠️ Electron (≤ 1.49)
 ignore tout « obligatoire » : il ne montre que son avis.
 
 Le flux `dev` vit dans une Release ROULANTE du dépôt, `desktop-dev` (pré-version, jamais « latest ») :

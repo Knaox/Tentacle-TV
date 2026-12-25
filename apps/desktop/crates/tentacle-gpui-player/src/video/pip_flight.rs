@@ -159,6 +159,12 @@ impl Player {
             }
         }
         let (shown, arrived) = flight.step(now);
+        // L'image regagne le lecteur : la page s'enfonce dans son noir en même temps qu'elle grandit (`stage/pip/cover`).
+        self.pip_growth = if flight.after == AfterFlight::Restore {
+            flight.along()
+        } else {
+            0.0
+        };
         if let Some(surface) = self.inner.surface.as_deref_mut() {
             surface.fly_lent(rect(&shown));
         }

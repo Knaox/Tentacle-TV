@@ -9,7 +9,7 @@ use std::cell::RefCell;
 
 use gpui::{AnyElement, App, Context, Div, Entity, ScrollHandle, Window, div, prelude::*, px};
 use tentacle_client::{CardModel, ExternalSearchItem, FicheSagaView, FicheView, SagaCue};
-use tentacle_gpui_kit::cards::sizes::{self, CardSize};
+use tentacle_gpui_kit::cards::sizes;
 use tentacle_gpui_kit::cards::{self, CardCaption, CardShape, TitleCard};
 use tentacle_gpui_kit::engine::{QueryKey, Resource};
 use tentacle_gpui_kit::rail::follow::Follower;
@@ -25,8 +25,7 @@ use crate::media::MediaPage;
 /// calée sur la fenêtre), comme « Titres similaires ».
 fn card_width(window: &Window) -> f32 {
     sizes::fitted_width(
-        sizes::poster_widths(CardSize::Medium),
-        sizes::POSTER_VW,
+        sizes::POSTER,
         f32::from(rail::page_width(window)),
         f32::from(theme::ROW_GUTTER_DESKTOP),
     )

@@ -264,7 +264,11 @@ impl Player {
     }
 }
 
-/// Ferme la fenêtre PiP par GPUI, après la mise à jour en cours (jamais pendant la sienne).
+/// Ferme la fenêtre PiP par GPUI, après la mise à jour en cours (jamais pendant la sienne) ; sous Linux, entre deux
+/// images du film (`lull.rs`).
+#[cfg(target_os = "linux")]
+pub(super) use super::lull::close_window;
+#[cfg(not(target_os = "linux"))]
 pub(super) fn close_window(handle: WindowHandle<PipView>, cx: &mut Context<Player>) {
     cx.defer(move |cx| {
         let _ = handle.update(cx, |_, window, _| window.remove_window());

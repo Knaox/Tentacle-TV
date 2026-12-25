@@ -37,6 +37,7 @@ import { adminSegmentRoutes } from "./adminSegments";
 import { downloadRoutes } from "./downloads";
 import { preparedDownloadRoutes } from "./downloadsPrepared";
 import { pluginRoutes } from "./plugins";
+import { viewConditional } from "../plugins/viewConditional";
 import { pluginViewGuard } from "../plugins/viewGuard";
 import { pairRoutes } from "./pair";
 import { quickConnectRoutes } from "./quickConnect";
@@ -86,6 +87,8 @@ import { musicOpenPublicRoutes } from "../music/sharedLinks/sharedLinkRoutes";
 export async function registerApplicationRoutes(app: FastifyInstance): Promise<void> {
   // La borne des vues d'extension, AVANT toute route : une requête `X-Tentacle-View` ne sort pas de `/api/plugins/<id>/`.
   app.addHook("onRequest", pluginViewGuard);
+  // Une vue relue sans changement : 304, sans corps (`plugins/viewConditional.ts`).
+  app.addHook("onSend", viewConditional);
   await app.register(authRoutes, { prefix: "/api/auth" });
   await app.register(accountAccessRoutes, { prefix: "/api/account" });
   await app.register(accountAbilitiesRoutes, { prefix: "/api/account" });

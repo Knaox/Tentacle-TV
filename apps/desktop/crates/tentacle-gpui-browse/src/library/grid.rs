@@ -4,9 +4,9 @@
 use std::rc::Rc;
 
 use gpui::{AnyElement, App, Div, Entity, EntityId, div, prelude::*, px};
-use tentacle_gpui_kit::cards::{Seat, TitleCard, Watcher};
+use tentacle_gpui_kit::cards::{CardSize, Seat, TitleCard, Watcher, density};
 use tentacle_gpui_kit::motion::mover::mover;
-use tentacle_gpui_kit::near::{Reach, near};
+use tentacle_gpui_kit::near::{Reach, may_build, near};
 
 /// L'écart entre deux affiches (`.grid` : `gap: 22px 14px`), et entre deux rangées.
 pub const GAP: f32 = 14.0;
@@ -30,8 +30,18 @@ pub type Over = Watcher;
 /// La clé d'une affiche qui peut paraître en fondu (`flock.rs`).
 pub type Keyed = Rc<dyn Fn(EntityId) -> u64>;
 
-/// Le nombre de colonnes d'une grille de `width` dans une fenêtre de `window_width`.
+/// Le nombre de colonnes d'une grille de `width` dans une fenêtre de `window_width`, à la taille de cartes du moment.
 pub fn columns(width: f32, window_width: f32) -> usize {
+    columns_at(density::current(), width, window_width)
+}
+
+/// La même, à une taille donnée. PUR.
+pub fn columns_at(size: CardSize, width: f32, window_width: f32) -> usize {
+    size.columns(normal_columns(width, window_width))
+}
+
+/// Celles de la taille normale.
+fn normal_columns(width: f32, window_width: f32) -> usize {
     let min = if window_width >= WIDE_FROM {
         MIN_CARD_WIDE
     } else {
@@ -91,9 +101,13 @@ pub fn poster_grid(
         let start = row * columns;
         let end = (start + columns).min(cards.len());
         let (line, over, keyed) = (cards[start.min(end)..end].to_vec(), over.clone(), keyed.cloned());
-        let line = near(px(stride - ROW_GAP), move |reach, _, cx| {
+        let line = near(px(stride - ROW_GAP), move |reach, window, cx| {
             seat(&line, columns, cx);
             let cells = line.iter().map(|card| {
+                // Une ligne qui approche se construit en quelques images, avant qu'on la voie.
+                if reach == Reach::Close && !card.read(cx).is_standing() && !may_build(window) {
+                    return div().flex_none().w(card.read(cx).rest_width()).into_any_element();
+                }
                 let cell = cell(card, reach, &over, cx);
                 match &keyed {
                     Some(key) => mover(key(card.entity_id()), cell).into_any_element(),
@@ -133,10 +147,14 @@ pub fn across(width: f32, card: f32) -> usize {
 pub fn cell(card: &Entity<TitleCard>, reach: Reach, over: &Over, cx: &mut App) -> AnyElement {
     let place = (reach == Reach::Held).then(|| card.read(cx).away(cx)).flatten();
     if let Some(place) = place {
+        card.update(cx, |card, _| card.set_standing(false));
         return place;
     }
     let over = over.clone();
-    card.update(cx, |card, _| card.watch(over));
+    card.update(cx, |card, _| {
+        card.set_standing(true);
+        card.watch(over);
+    });
     div().flex_none().child(TitleCard::element(card, cx)).into_any_element()
 }
 
@@ -153,6 +171,20 @@ mod tests {
         // La fenêtre la plus petite : 794, quatre affiches.
         assert_eq!(columns(794.0, 868.0), 4);
         assert_eq!(columns(526.0, 600.0), 3);
+    }
+
+    #[test]
+    fn the_three_sizes_differ_at_every_width() {
+        // Une fenêtre de 960, colonne ouverte (page de 726), à une de 3840, colonne fermée.
+        for page in 700..=3840_u16 {
+            let (page, room) = (f32::from(page), f32::from(page) - 74.0);
+            let width = |size| card_width(room, columns_at(size, room, page));
+            let [small, medium, large] = [CardSize::Small, CardSize::Medium, CardSize::Large].map(width);
+            assert!(
+                small * 1.16 < medium && medium * 1.16 < large,
+                "{page} : {small}, {medium}, {large}"
+            );
+        }
     }
 
     #[test]

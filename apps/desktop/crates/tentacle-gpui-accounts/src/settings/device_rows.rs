@@ -4,6 +4,7 @@
 //! délai (`TrailerPreviewSetting.tsx`, `tentacle_trailer_previews` « 1 »/« 0 »,
 //! `tentacle_trailer_preview_delay` en millisecondes).
 use gpui::{AnyElement, Context, IntoElement, SharedString};
+use tentacle_gpui_kit::motion::setting::{self, MotionChoice};
 use tentacle_gpui_kit::{device, i18n, t};
 
 use super::controls::toggle_switch;
@@ -14,6 +15,7 @@ pub const DATA_SAVER_KEY: &str = "tentacle_data_saver";
 pub const PREVIEWS_KEY: &str = "tentacle_trailer_previews";
 /// L'ouverture du lancement (« false » la coupe) : allumée d'office.
 const BOOT_INTRO_KEY: &str = "tentacle_boot_intro";
+const BOOT_SOUND_KEY: &str = "tentacle_boot_sound";
 pub const PREVIEW_DELAY_KEY: &str = "tentacle_trailer_preview_delay";
 /// `TRAILER_PREVIEW_DELAYS` (shared `previewDelay.ts`), 800 par défaut.
 const DELAYS: [&str; 4] = ["500", "800", "1200", "2000"];
@@ -129,6 +131,25 @@ impl SettingsPage {
     /// « Animation d'ouverture » : le logo qui s'ouvre sur le premier écran.
     pub(super) fn boot_intro(&self, cx: &mut Context<Self>) -> AnyElement {
         Self::device_switch("settings.bootIntro", BOOT_INTRO_KEY, ("false", "true"), cx)
+    }
+
+    /// Le « ta-dum » de l'ouverture : absent, il se joue. Rien à régler quand l'ouverture est coupée.
+    pub(super) fn boot_sound(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let opens = device::get(BOOT_INTRO_KEY, cx).as_deref() != Some("false");
+        opens.then(|| Self::device_switch("settings.bootSound", BOOT_SOUND_KEY, ("false", "true"), cx))
+    }
+
+    /// « Animations » : le kit garde la clé et redessine tout.
+    pub(super) fn animations(&self) -> AnyElement {
+        let words = [
+            ("auto", t!("mueSettings:entries.animations.auto")),
+            ("always", t!("mueSettings:entries.animations.always")),
+            ("reduced", t!("mueSettings:entries.animations.reduced")),
+        ];
+        let choice = segmented("animations", setting::choice().key(), segments(words), |id, _, cx| {
+            setting::set(MotionChoice::from_key(id), cx);
+        });
+        choice.into_any_element()
     }
 
     /// « Ruban de couleurs » : le kit garde la clé et redessine les fenêtres.

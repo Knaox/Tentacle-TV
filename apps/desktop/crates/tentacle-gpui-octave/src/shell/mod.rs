@@ -30,6 +30,9 @@ pub use showcase::install as install_showcase;
 
 use gpui::{AnyView, Context, Entity, IntoElement, Render, StyleRefinement, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::Resource;
+use tentacle_gpui_kit::motion::mover::{self, Go, Pose, mover};
+use tentacle_gpui_kit::motion::spring::SLIDE;
+use tentacle_gpui_kit::motion::swap::{Swap, Turn};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::frost::crown;
 use tentacle_gpui_kit::route::Route;
@@ -52,11 +55,36 @@ pub struct OctavePage {
     sea: Option<Entity<sea_view::SeaView>>,
     /// L'écran de l'écoute a son propre transport : ni barre de lecture, ni file à droite.
     listening: bool,
+    /// La file, qui entre et qui sort ; la barre, qui remonte quand on revient de l'écoute.
+    drawer: Swap<()>,
+    dock_rises: bool,
     playlists: Resource<Vec<Playlist>>,
     /// La séance pour laquelle les adresses de pochettes et les playlists valent.
     session: Option<tentacle_client::SessionView>,
     _subscriptions: Vec<Subscription>,
 }
+
+/// Hors de l'écran, à droite, puis en bas.
+const AWAY_RIGHT: Pose = Pose {
+    x: 56.0,
+    ..Pose::born(1.0)
+};
+const AWAY_BELOW: Pose = Pose {
+    y: 44.0,
+    ..Pose::born(1.0)
+};
+const DRAWER: Turn = Turn {
+    enters: AWAY_RIGHT,
+    leaves: AWAY_RIGHT,
+    how: Go::with(SLIDE).glassy(),
+    born: AWAY_RIGHT,
+};
+
+/// La dernière page d'Octave était-elle l'écoute, qui n'a pas de barre ?
+#[derive(Default)]
+struct LastPage(bool);
+
+impl gpui::Global for LastPage {}
 
 /// La pochette du titre en cours, et la file est-elle ouverte ?
 fn heard(player: &OctavePlayer) -> (Option<String>, bool) {
@@ -144,6 +172,8 @@ impl OctavePage {
             heard: heard(player.read(cx)),
             player,
             listening,
+            drawer: Swap::new(cx.entity_id(), "queue"),
+            dock_rises: std::mem::replace(&mut cx.default_global::<LastPage>().0, listening) && !listening,
             playlists,
             session: session::view(cx),
             _subscriptions: subscriptions,
@@ -159,26 +189,24 @@ impl Render for OctavePage {
         crate::data::playlist_add::remember(&playlists, cx);
         rail::publish(&playlists, cx);
         let left = page::bleed() + oc::DOCK_SIDE;
+        // La file glisse du bord droit, et y retourne.
         let queue_open = self.heard.1 && !self.listening;
-        let queue = queue_open.then(|| {
-            // Elle glisse du bord droit en paraissant.
-            let shown = tentacle_gpui_kit::motion::transition(
-                "octave-queue-in",
-                true,
-                std::time::Duration::from_millis(320),
-                tentacle_gpui_kit::theme::ease_drawer(),
-                window,
-                cx,
-            );
+        self.drawer
+            .follow(queue_open.then_some(("queue", ())), DRAWER, window, cx);
+        let drawn = (self.drawer.ghost().map(|(key, ())| key)).or(queue_open.then(|| self.drawer.key()));
+        let queue = drawn.map(|key| {
             div()
                 .absolute()
                 .top(px(14.0))
-                .right(oc::DOCK_SIDE - px(24.0 * (1.0 - shown)))
+                .right(oc::DOCK_SIDE)
                 .bottom(oc::DOCK_HEIGHT + oc::DOCK_BOTTOM * 2.0)
                 .w(oc::QUEUE_WIDTH)
-                .opacity(shown)
-                .child(held(self.queue.clone()))
+                .child(mover(key, div().size_full().child(held(self.queue.clone()))))
         });
+        let dock_key = mover::key(("octave-dock", cx.entity_id()));
+        if std::mem::take(&mut self.dock_rises) {
+            mover::leave_from(dock_key, AWAY_BELOW, Go::with(SLIDE).glassy(), window, cx);
+        }
         let dock = (!self.listening).then(|| {
             div()
                 .absolute()
@@ -186,7 +214,7 @@ impl Render for OctavePage {
                 .right(oc::DOCK_SIDE)
                 .bottom(oc::DOCK_BOTTOM)
                 .h(oc::DOCK_HEIGHT)
-                .child(held(self.dock.clone()))
+                .child(mover(dock_key, div().size_full().child(held(self.dock.clone()))))
         });
         div()
             .id("octave-shell")

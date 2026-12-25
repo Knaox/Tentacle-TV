@@ -42,8 +42,13 @@ pub(super) fn side_sheet(
         Animation::new(theme::DURATION_SHEET_IN).with_easing(theme::ease_drawer()),
         move |panel, t| panel.right(px(-width * (1.0 - t) - bleed)),
     );
+    // Le voile, une surface sans verre : refermée, la feuille s'éteint avec lui (`glass/surface.rs`).
+    let shade = crate::glass::surface(("side-sheet-shade", serial), GlassSpec::blur().off())
+        .absolute()
+        .inset_0()
+        .bg(p.surface_overlay);
     let shade = veil(("side-sheet-scrim", serial), &focus, primary)
-        .bg(p.surface_overlay)
+        .child(shade)
         .child(panel);
     motion::fade_in(("side-sheet-veil", serial), shade, theme::DURATION_SHEET_OUT).into_any_element()
 }

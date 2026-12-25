@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use gpui::{ScrollHandle, Window, point, px};
 use tentacle_gpui_kit::cards::Tween;
+use tentacle_gpui_kit::rail::arrow;
 use tentacle_gpui_kit::rail::scroll::{Glide, ScrollSide, scroll_edges};
 use tentacle_gpui_kit::theme;
 
@@ -24,6 +25,11 @@ const REVEAL: Duration = Duration::from_millis(150);
 const STEP_SHARE: f32 = 0.85;
 /// `h-9 w-9` : le disque d'une bande de pastilles (`size="sm"`).
 pub(super) const DISC: f32 = 36.0;
+/// Ce que `horizontal_track` pose dans la piste avant son premier élément : son repère, invisible. Oublié, chaque
+/// élément prenait l'opacité de son voisin de gauche, et le premier s'éteignait dès que la bande bougeait.
+pub(super) const PROBES: usize = 1;
+/// Du bord de la bande au rond.
+pub(super) const ASIDE: f32 = 4.0;
 /// `hoverScale` et `tapScale` de `PressableGlass` : l'échelle rendue par la taille.
 pub(super) const HOVER_SCALE: f32 = 1.08;
 pub(super) const TAP_SCALE: f32 = 0.92;
@@ -74,14 +80,14 @@ impl Strip {
             return false;
         }
         self.hovered = hovered;
-        let tween = self.reveal.get_or_insert_with(|| Tween::at(0.0));
-        let (target, duration) = if hovered {
-            (1.0, REVEAL)
-        } else {
-            (0.0, REVEAL.mul_f32(0.65))
-        };
-        tween.go(target, duration, theme::ease_out_css());
         true
+    }
+
+    /// La souris est sur l'une de ses flèches, qui couvrent la bande : pour GPUI elle n'y est plus, elle y reste
+    /// pourtant — sans quoi la flèche s'en irait sous elle et reviendrait, sans fin.
+    fn holds(&self, window: &Window) -> bool {
+        let zone = ASIDE + DISC * HOVER_SCALE;
+        arrow::hot_in(window.mouse_position(), self.scroll.bounds(), zone).is_some()
     }
 
     /// Un pas de flèche, en douceur (depuis la cible d'un pas déjà en route).
@@ -104,15 +110,12 @@ impl Strip {
         // bouge-t-elle, l'image suivante les reprend.
         let view = self.scroll.bounds();
         let (left, width) = (f32::from(view.origin.x), f32::from(view.size.width));
-        self.alphas = (0..self.scroll.children_count())
-            .map(|ix| match self.scroll.bounds_for_item(ix) {
-                Some(item) => {
-                    let start = f32::from(item.origin.x) - left;
-                    item_alpha(start, start + f32::from(item.size.width), width, frame)
-                }
-                None => 1.0,
-            })
-            .collect();
+        let places = (0..self.scroll.children_count()).map(|ix| {
+            let item = self.scroll.bounds_for_item(ix)?;
+            let start = f32::from(item.origin.x) - left;
+            Some((start, start + f32::from(item.size.width)))
+        });
+        self.alphas = alphas(places, width, frame);
     }
 
     /// L'état peint à ce rendu.
@@ -135,6 +138,16 @@ impl Strip {
             } else {
                 window.request_animation_frame();
             }
+        }
+        let shown = self.hovered || self.reveal.is_some_and(|tween| tween.target() > 0.0) && self.holds(window);
+        if shown || self.reveal.is_some() {
+            let (target, duration) = if shown {
+                (1.0, REVEAL)
+            } else {
+                (0.0, REVEAL.mul_f32(0.65))
+            };
+            let tween = self.reveal.get_or_insert_with(|| Tween::at(0.0));
+            tween.go(target, duration, theme::ease_out_css());
         }
         let reveal = self.reveal.as_ref().map_or(0.0, |tween| {
             if tween.is_running() {
@@ -164,6 +177,12 @@ pub fn mask_at(x: f32, width: f32, frame: StripFrame) -> f32 {
         alpha = alpha.min(ramp(width - x));
     }
     alpha
+}
+
+/// Ce qu'on voit de chaque élément, d'après la place des enfants de la piste ; son repère n'en est pas un.
+fn alphas(children: impl Iterator<Item = Option<(f32, f32)>>, width: f32, frame: StripFrame) -> Vec<f32> {
+    let alpha = |place: Option<(f32, f32)>| place.map_or(1.0, |(start, end)| item_alpha(start, end, width, frame));
+    children.skip(PROBES).map(alpha).collect()
 }
 
 /// GPUI n'a pas de MASQUE : un élément prend l'opacité MOYENNE du masque sur sa largeur — le fond de
@@ -198,6 +217,20 @@ mod tests {
         // Une carte de 112 qui dépasse de 12 du bord droit : à moitié effacée.
         let a = item_alpha(900.0, 1012.0, 1000.0, both);
         assert!((a - 0.536).abs() < 0.01, "{a}");
+    }
+
+    #[test]
+    fn the_first_picture_does_not_vanish_when_the_strip_moves() {
+        let frame = StripFrame {
+            more_left: true,
+            more_right: true,
+            reveal: 1.0,
+        };
+        // La piste défilée de 30 points : son repère, puis deux images.
+        let children = [Some((-30.0, -29.0)), Some((-30.0, 489.0)), Some((503.0, 1022.0))];
+        let seen = alphas(children.into_iter(), 800.0, frame);
+        assert_eq!(seen.len(), 2);
+        assert!(seen[0] > 0.8, "la première, presque entière : {}", seen[0]);
     }
 
     #[test]

@@ -2,7 +2,7 @@
 //! « en cours » dans l'image du clic (l'anneau à la place de l'icône, le bouton qui attend). Le menu
 //! « ⋯ » d'une ligne range ses gestes dans le menu du kit.
 use gpui::{AnyElement, Context, Div, IntoElement, div, prelude::*, px};
-use tentacle_client::{ViewAction, ViewActionTone};
+use tentacle_client::{ViewAction, ViewActionTone, ViewDo};
 use tentacle_gpui_kit::components::{
     Button, ButtonSize, ButtonVariant, IconButton, MenuItem, dropdown_right, menu, tip,
 };
@@ -85,16 +85,27 @@ impl Pane {
         if let Some(glyph) = look::action_glyph(action) {
             button = button.icon(glyph);
         }
+        // Un bouton qui ouvre une vue la prépare quand on le vise.
+        let aimed = matches!(action.action, ViewDo::View { .. }).then(|| action.clone());
         let (action, scope_owned) = (action.clone(), scope.to_owned());
-        let probe = bench::probe(format!("ext.action.{}", action.id));
+        let (probe, id) = (
+            bench::probe(format!("ext.action.{}", action.id)),
+            look::id(scope, &format!("aim-{}", action.id)),
+        );
         // Un bouton posé sur un bloc cliquable (une ligne, une bannière) ne déclenche que LUI.
         let button = button.on_click(cx.listener(move |pane, _, _, cx| {
             cx.stop_propagation();
             pane.act(&action, &scope_owned, Default::default(), None, cx);
         }));
-        div()
-            .relative()
-            .flex_none()
+        let place = div().id(id).relative().flex_none();
+        place
+            .when_some(aimed, |place, aimed| {
+                place.on_hover(cx.listener(move |pane, hovered: &bool, _, cx| {
+                    if *hovered {
+                        pane.aim(Some(&aimed), cx);
+                    }
+                }))
+            })
             .child(button)
             .children(probe)
             .into_any_element()

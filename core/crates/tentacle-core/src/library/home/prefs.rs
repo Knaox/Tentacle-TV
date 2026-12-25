@@ -12,8 +12,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
 
+use super::extension_rows::{self, HomeExtensionRow};
+use super::extension_rows_kept;
 use super::hero::is_hero_mode;
-use super::layout::{HOME_ROW_CAPABILITIES, HomeRowDescriptor, LibraryRef, reconcile_home_rows, visible_home_rows};
+use super::layout::{HOME_ROW_CAPABILITIES, HomeRowDescriptor, LibraryRef, reconcile_home_rows};
 use crate::accounts::{PrefDocument, read_pref_document, write_pref_document};
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -22,7 +24,7 @@ use crate::session::SessionMode;
 pub const REFUSAL_HOME_LAYOUT_INVALID: &str = "library_home_layout_invalid";
 
 /// Le document de préférences de la mise en page (celui que connaît `accounts`).
-const HOME_LAYOUT_DOCUMENT: PrefDocument = PrefDocument {
+pub(super) const HOME_LAYOUT_DOCUMENT: PrefDocument = PrefDocument {
     name: "home-layout",
     server_path: "/api/preferences/home-layout",
 };
@@ -91,6 +93,11 @@ pub struct HomeLayout {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub catalog: Option<Vec<HomeRowDescriptor>>,
+    /// Les rangées que les extensions posent sur l'accueil, telles que le compte les a réglées
+    /// (`extension_rows.rs`) ; `HomeLayoutInput` ne les porte pas : le serveur garde alors les siennes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<HomeExtensionRow>>")]
+    pub extension_rows: Vec<HomeExtensionRow>,
 }
 
 /// Ce qu'on écrit : la mise en page sans ce que le fournisseur y ajoute.
@@ -113,7 +120,15 @@ fn default_layout(catalog: Vec<HomeRowDescriptor>) -> HomeLayout {
         card_density: "normal".to_owned(),
         stored: false,
         catalog: Some(catalog),
+        extension_rows: Vec::new(),
     }
+}
+
+/// Les rangées d'extension d'un document de serveur ; illisibles ou absentes : aucune.
+pub fn extension_rows_of(document: &Value) -> Vec<HomeExtensionRow> {
+    let rows = document.get("layout").and_then(|layout| layout.get("extensionRows"));
+    rows.and_then(|rows| serde_json::from_value(rows.clone()).ok())
+        .unwrap_or_default()
 }
 
 /// La mise en page d'après le document lu : la réponse du serveur
@@ -135,6 +150,7 @@ pub fn layout_from_document(document: Option<Value>, mode: SessionMode) -> HomeL
                     card_density: layout.card_density,
                     stored: document.get("stored").and_then(Value::as_bool) == Some(true),
                     catalog,
+                    extension_rows: extension_rows_of(&document),
                 },
                 None => HomeLayout {
                     catalog: catalog.clone(),
@@ -150,6 +166,7 @@ pub fn layout_from_document(document: Option<Value>, mode: SessionMode) -> HomeL
                 card_density: layout.card_density,
                 stored: true,
                 catalog: Some(direct_home_catalog()),
+                extension_rows: Vec::new(),
             },
             None => default_layout(direct_home_catalog()),
         },
@@ -177,7 +194,16 @@ pub async fn home_layout(context: &CoreContext) -> Result<HomeLayoutView, Refusa
         Box::pin(crate::library::remote::libraries::library_views(&remote)),
     )
     .await;
-    let layout = layout_from_document(document?, mode);
+    let document = document?;
+    let answer = document.as_ref().filter(|_| mode == SessionMode::Server);
+    let placed_rows = extension_rows_kept::kept(context, answer.unwrap_or(&Value::Null)).await;
+    if let Some(answer) = answer {
+        extension_rows_kept::move_to_account(context, answer);
+    }
+    let layout = HomeLayout {
+        extension_rows: placed_rows,
+        ..layout_from_document(document, mode)
+    };
     // Une bibliothèque que Tentacle ne montre pas (musique…) n'a pas de rangée (D-15) : déjà écartée.
     let libraries: Vec<LibraryRef> = views?
         .into_iter()
@@ -194,7 +220,8 @@ pub async fn home_layout(context: &CoreContext) -> Result<HomeLayoutView, Refusa
         .filter(|(_, capability)| context.capabilities.server_has(capability))
         .map(|(_, capability)| (*capability).to_owned())
         .collect();
-    let rows = visible_home_rows(&reconciled, catalog, Some(&declared));
+    let placed = extension_rows::arranged(&reconciled, &layout.extension_rows);
+    let rows = extension_rows::visible(&placed, catalog, &declared);
     Ok(HomeLayoutView { layout, rows })
 }
 

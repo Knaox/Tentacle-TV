@@ -90,6 +90,7 @@ impl Player {
         let signals = self.pip_tx.clone();
         // Réduire : l'image vole du lecteur à sa carte (un changement de mode : sur place).
         let fly = self.inner.pip.is_none() && Self::flies(cx);
+        self.inner.wait_for_lull();
         let opened = cx.open_window(options, move |window, cx| {
             window.set_input_region(Some(&[card]));
             cx.new(|cx| {

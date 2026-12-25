@@ -31,7 +31,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 | `skin` | `theme` : un thème prêt (`ink`, `lagoon`, `abyss`, `moss`, `gold`, `ember`, `cherry`, `silver`) ou un code (`mue-298-68-330-150-77`), `mode` : `keep` \| `blend` \| `take`, `film` : un code ou `null`, `from` : l'adresse d'une image (`file://` comprise) — tous facultatifs | les couleurs, comme les réglages les posent ; rend `theme`, `mode`, `film`, `moving`, `page`, `key` ; un code faux : `bad_request`, rien ne change |
 | `skinTrace` | — | le coût du dernier `skin` : `done`, `frames`, `wallMs` et `cpuMs` (`median`, `p95`, `max` par image ; le processeur du fil de l'interface) |
 | `play` | `steps` : `[{ "do", "frames", … }]` | joue un PARCOURS dans l'app, un évènement par image de l'écran, et le mesure (`frames`). `wheel` : `x`, `y`, `dx`, `dy` à chaque image (`coast` : l'élan d'un pavé tactile, qui s'éteint ; `notch` : une souris ; `every` : une image sur n) · `move` : le pointeur de `x`, `y` à `x1`, `y1` (`pressed` : bouton tenu) · `ask` : une `request` du canal, une fois · `wait` : rien. `frames.playing` dit quand il finit |
-| `frames` | `start`, `stop`, `raw`, `hz` (120) | le coût de chaque image depuis `start` (ou `play`) : `cpuMs` (le fil de l'interface, d'une image à la suivante, évènements compris), `minstr` (millions d'instructions du processus), `wallMs` ; sous macOS `screen` : `gpuMs` (la carte graphique, page et couches du verre), `shownMs` (entre deux arrivées à l'écran), `missed` (images manquées à `hz`), `waitedMs` (attente d'une image libre). `raw` : chaque valeur. Le parcours d'une minute, prêt à lancer : `bench/fluide.py <port>` |
+| `frames` | `start`, `stop`, `raw`, `hz` (120) | le coût de chaque image depuis `start` (ou `play`) : `cpuMs` (le fil de l'interface, d'une image à la suivante, évènements compris), `minstr` (millions d'instructions du processus), `wallMs` ; `wakes` : qui a demandé ces images (la ligne de code), et pourquoi une vue portée s'est reconstruite ; sous macOS et Linux `screen` : `gpuMs` (la carte graphique ; sous macOS, page et couches du verre), `shownMs` (entre deux arrivées à l'écran), `missed` (images manquées à `hz`), `waitedMs` (attente d'une image libre), sous Linux `encodedMs` (l'écriture de l'image par le fil de l'interface). `raw` : chaque valeur. Le parcours d'une minute, prêt à lancer : `bench/fluide.py <port>` |
 | `census` | `ask` | recense la prochaine page dessinée, puis la rend : primitives, lots, et `painted` — combien de fois l'écran est peint, par sorte (`invisible` : à l'opacité nulle) |
 | `ribbon` | `item`, `picture`, `sheets` (les adresses des planches de vignettes), `columns`, `rows`, `count` | le ruban de CE titre à la planche `/dev/mue`, et la lecture de son film entier |
 | `ribbonTrace` | — | `done`, `ms`, `read` (y avait-il à lire ?) de la dernière lecture |
@@ -57,7 +57,9 @@ Codes de refus (liste fermée) : `bad_json`, `bad_request`, `no_window`, `not_fo
   d'ouverture), `TENTACLE_THEME`, `TENTACLE_LANG`, `TENTACLE_WINDOW=<largeur>x<hauteur>` (la taille de la
   fenêtre en points, 960 × 600 au moins ; défaut 1440 × 900), `TENTACLE_OPENING` (l'ouverture du lancement, tue sur un
   banc : `1`, à sa vitesse ; `8`, huit fois plus lente ; `@1160,1600`, figée, une touche mène au suivant puis la joue),
-  `TENTACLE_REDUCE_MOTION=1` (mouvement réduit).
+  `TENTACLE_REDUCE_MOTION=1` ou `0` (mouvement réduit, ou les animations, quoi que dise le système),
+  `TENTACLE_POWER_MODE=low` ou `normal` (économie d'énergie sur batterie, ou non), `DBUS_SYSTEM_BUS_ADDRESS` (Linux : un bus à
+  soi, avec un faux service d'énergie ; sans lui, un banc ne demande jamais le mode performances à la machine).
 - **La cadence** : GPUI bride une fenêtre inactive à 30 images par seconde. `TENTACLE_BENCH_FULL_RATE=1` lève la bride : la
   fenêtre de banc, toujours en arrière-plan, dessine à la cadence de l'écran (120 Hz), comme au premier plan. ⚠️ Son
   processeur reste celui d'une app en arrière-plan sur un Mac au calme (2 GHz au lieu de 3,4 à 4).
@@ -205,3 +207,30 @@ python3 apps/desktop/bench/mem_linux.py <pid>               # un relevé, ventil
   `org_kde_kwin_fake_input` qui RESTE vivant le temps du survol (le périphérique part avec lui).
 - Le plancher du cadre : `cargo build --profile fast -p tentacle-gpui --example blank_window` (une fenêtre GPUI
   vide), puis `TENTACLE_GPUI_BIN=…/examples/blank_window mem_linux.sh <port> <profil> <dossier> -- python3 apps/desktop/bench/mem_linux.py`.
+
+## La mémoire au défilement (`mem_defile.py`) et qui tient le tas (`heap_trace.py`)
+
+`mem_linux.sh` mesure un écran au repos ; `mem_defile.py`, une app qu'on parcourt, d'une version à l'autre :
+
+```bash
+python3 apps/desktop/bench/mem_defile.py <port> <pid> <dossier> parcours repos     # l'app tourne, canal ouvert
+SOURIS="fakeinput -" python3 apps/desktop/bench/mem_defile.py … parcours            # une main : les cartes se survolent
+python3 apps/desktop/bench/mem_defile.py <port> <pid> <dossier> tours extension octave
+```
+
+- **`tenu` = anonyme + ÉCHANGE**, la colonne qui se compare. Sur une machine chargée, le noyau pousse d'un coup 40 à
+  50 Mo d'anonyme en échange : l'anonyme seul « redescend » sans que rien ne soit rendu.
+- **La taille du catalogue compte plus que tout** : 120 films ne montraient aucun écart entre deux versions, 2 500 si.
+  La couleur range une bibliothèque ENTIÈRE dès son ouverture (`library/rest.rs`) : toutes ses cartes naissent.
+- **Une vraie souris**, ou l'on ne mesure pas ce que vit l'utilisateur : une carte survolée prépare sa fiche (son décor,
+  son logo), sa bande-annonce, ses couleurs. Le même accueil défilé : 107 Mo par le canal, 157 à la main.
+- **Jamais aux premiers lancements d'un binaire** (un nouveau chemin suffit) : le pilote NVIDIA y compile ses shaders, 15 Mo
+  de plus du début à la fin, au premier et parfois au deuxième. Le lancer pour rien tant que l'étape `départ` baisse.
+- **Qui tient le tas** : un binaire `bench` lancé avec `TENTACLE_HEAP_TRACE=<dossier>` (`tentacle-gpui/src/heap_trace.rs`)
+  écrit à chaque `touch <dossier>/ask` les blocs vivants par pile d'appels et les pages de mimalloc ; `TAS=<dossier>`
+  le demande au bout de chaque étape. `heap_trace.py <dossier> <rang>` les nomme ; `--against <rang>` : ce qui a
+  grossi ; `--pages` : ce que le tas garde pour rien. Le binaire doit garder ses noms : le profil `fast` les retire au
+  lien (`strip`) ; un `cc` placé devant dans le `PATH`, qui ôte `-Wl,--strip-all`, évite de tout recompiler.
+- **Témoins** : `TENTACLE_IMAGE_GHOST=off` (les images peintes gardent leur copie), `TENTACLE_RECLAIM=soft` (les fils de
+  fond ramassent sans forcer), `TENTACLE_IMAGE_ENCODED_MB`, `TENTACLE_IMAGE_CACHE_MB` ; binaire `bench` :
+  `TENTACLE_BIG_KB` (à partir de quelle taille un bloc va droit au système).

@@ -220,13 +220,18 @@ fn drawn(logo: &Logo, wanted: Wanted, foot: Pixels) -> Option<Div> {
     let image = logo.image.clone();
     let picture = canvas(
         |_, _, _| (),
-        move |bounds: Bounds<Pixels>, (), window, _| {
+        move |bounds: Bounds<Pixels>, (), window, cx| {
             // Sur un pixel entier : à sa taille, l'image se pose telle quelle, nette.
             let scale = window.scale_factor();
             let snap = |v: Pixels| px((f32::from(v) * scale).round() / scale);
             let origin = point(snap(bounds.left()) - reach, snap(bounds.top()) - reach);
             let full = Bounds::new(origin, size(at.width + reach * 2.0, at.height + reach * 2.0));
-            let _ = window.paint_image(full, full, Corners::default(), image.clone(), 0, false);
+            if window
+                .paint_image(full, full, Corners::default(), image.clone(), 0, false)
+                .is_ok()
+            {
+                store::shared(cx).update(cx, |store, cx| store.painted(image.id, cx));
+            }
         },
     );
     Some(

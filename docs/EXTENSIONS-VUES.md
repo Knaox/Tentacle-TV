@@ -59,6 +59,12 @@ d'avant les ignorent — rien ne change pour eux.
 - Un emplacement par lieu (le premier gagne). La vue est un document ordinaire ; l'app n'en montre ni le `title`, ni
   le `subtitle`, ni la `toolbar` : ce sont ses sections qui portent les titres.
 - **Rien à dire ? Répondez 404** (ou un corps vide) : l'emplacement ne prend aucune place, ni squelette ni erreur.
+- L'emplacement `home` est une RANGÉE de l'accueil comme les autres (au compte dès le serveur 1.60, capacité
+  `home.extensionRows`) : le
+  compte la montre ou non et la déplace dans Réglages › Accueil et découverte. Elle y porte le `title` de la vue, puis le
+  nom de l'extension (« Mes recettes — Recettes ») ; son nom seul quand la vue n'a rien à dire. Jamais réglée, elle vient
+  après toutes les autres. Sa place vit dans le document `home-layout`, à part des rangées (`extensionRows`) ; face à un
+  serveur d'avant, le bureau la garde sur l'appareil.
 - `badge` d'une page : une route bon marché, relue chaque minute, qui rend `{ "badge": { "label": "3" } }` ou
   `{ "badge": null }` — le compteur au bout de sa ligne dans la navigation.
 
@@ -95,6 +101,27 @@ l'utilisateur (un `call` abouti, un geste d'app sur un titre, « Actualiser ») 
   d'état ; ne renvoyez pas la clé d'arrivée dans `state`. Une app d'avant l'ignore : elle montre la page.
 - Refusé (rien n'est dessiné) : `contract` ≠ 1, titre vide, corps vide. Un nœud, un geste, un champ qui ne
   se lit pas disparaît seul ; un formulaire à qui il manque un champ disparaît en entier.
+
+### Une vue rapide
+
+Ce que l'app et le serveur font d'office, et ce que l'extension y gagne à savoir :
+
+- **Déjà vue, elle est là tout de suite.** Le bureau garde la dernière réponse de chaque vue sur l'appareil (par compte et
+  par serveur, 48 vues et 8 Mio au plus, quatorze jours), la montre entière à l'ouverture, puis la remplace par la réponse
+  fraîche. N'y vont jamais : la page d'administration d'une extension et ses sous-pages, une vue où l'on a tapé (un champ
+  `search` ou `text` d'un filtre rempli), l'emplacement `search`. La déconnexion efface tout.
+- **Lue d'avance.** Une vue peut être demandée avant d'être ouverte : la page d'une entrée visée, un onglet, un élément
+  dont le geste `open` ouvre une vue, et, une fois par lancement, les pages que la navigation montre. Un GET de vue ne
+  doit donc rien changer chez vous, ni compter une visite.
+- **Une fiche s'ouvre avant sa vue.** L'app sème la feuille avec ce que l'élément cliqué disait (`title`, `image`,
+  `backdrop`, `rating`, l'année au bout du `subtitle`, son résumé par le contrat `titles`) quand sa vue s'ouvre sur un
+  `header` à `backdrop`. Donnez un `backdrop` à vos cases : la fiche s'ouvre sur son image.
+  Le résumé s'y lit déjà : dites-le mot pour mot en texte `body`, dans la première section, une ligne `caption` au plus
+  avant lui ; il reste alors à sa place quand votre vue arrive, et seul le neuf paraît.
+- **Partielle plutôt que tardive.** Répondez avec ce que vous avez, et `refreshMs: 2000` : l'app relit et complète. Ce qui
+  vient ensuite se pose mieux au pied de la vue qu'en son milieu.
+- **`ETag`** : le serveur Tentacle donne une empreinte à chaque vue, et répond 304 à l'app qui relit la même. Rien à faire,
+  sauf éviter ce qui change sans rien dire (un horodatage à la seconde). Une extension isolée peut poser la sienne.
 
 ## 3. Les nœuds (`kind`, liste fermée)
 

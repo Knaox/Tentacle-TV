@@ -3,7 +3,7 @@ export {
   useHomeLayout, useSaveHomeLayout, useRecoSettings, useSaveRecoSettings, useResetTasteProfile,
   HOME_LAYOUT_KEY, RECO_SETTINGS_KEY, HOME_LAYOUT_SAVE_KEY, RECO_SETTINGS_SAVE_KEY,
   fetchHomeLayout, fetchRecoSettings, putHomeLayout, putRecoSettings,
-  type HomeLayoutInput, type HeroMode, type CardDensity, type HomeRowDescriptor, type HomeLayoutData, type RecoSettingsData,
+  type HomeLayoutInput, type HeroMode, type CardDensity, type HomeRowDescriptor, type HomeLayoutData, type HomeExtensionRow, type RecoSettingsData,
 } from "../hooks/useHomeLayout";
 // Les blocs de préférences suivis en direct d'un appareil à l'autre
 // (cf. hooks/usePreferencesLive)

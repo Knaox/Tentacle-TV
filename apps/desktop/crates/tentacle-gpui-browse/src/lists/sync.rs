@@ -46,6 +46,9 @@ impl ListPage {
         let Some(found) = self.found.get().cloned() else {
             return;
         };
+        // Un titre parti de la liste n'est plus « retiré d'ici » : il peut y revenir.
+        self.removed
+            .retain(|target| found.cards.iter().any(|card| &card.list_target_id == target));
         let found = self.arranged(found);
         let held = self.hold.frozen.is_some();
         if held {

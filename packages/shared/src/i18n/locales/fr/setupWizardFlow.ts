@@ -6,7 +6,7 @@
  */
 export default {
   chosenLabel: "Le Jellyfin choisi",
-  chosenServer: "Jellyfin “{{name}}” · {{state}}",
+  chosenServer: "Jellyfin « {{name}} » · {{state}}",
   chosenState_fresh: "neuf",
   chosenState_configured: "déjà configuré",
   chosenInStack: "dans cette pile",

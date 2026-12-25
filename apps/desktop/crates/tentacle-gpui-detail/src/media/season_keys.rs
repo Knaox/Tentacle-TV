@@ -5,7 +5,7 @@
 use gpui::{Context, KeyDownEvent, point, px};
 
 use super::MediaPage;
-use super::strip::EDGE;
+use super::strip::{EDGE, PROBES};
 
 /// Où la bande doit se poser pour montrer cet onglet en entier, hors des bords fondus (`reveal`) ;
 /// `None` : il l'est déjà. Les places sont relatives au début de la bande.
@@ -47,7 +47,7 @@ impl MediaPage {
         cx.stop_propagation();
         self.seasons.cursor = Some(next);
         let strip = &self.seasons.strip.scroll;
-        if let Some(tab) = strip.bounds_for_item(next) {
+        if let Some(tab) = strip.bounds_for_item(next + PROBES) {
             let view = strip.bounds();
             let scroll_left = -f32::from(strip.offset().x);
             let left = f32::from(tab.origin.x - view.origin.x) + scroll_left;

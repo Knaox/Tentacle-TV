@@ -10,6 +10,11 @@
 mod allocator;
 mod big_alloc;
 mod code_pages;
+mod code_watch;
+#[cfg(all(feature = "bench", target_os = "linux"))]
+mod heap_pages;
+#[cfg(all(feature = "bench", target_os = "linux"))]
+mod heap_trace;
 mod octave_launch;
 mod settings_slots;
 mod system_heap;
@@ -22,6 +27,9 @@ fn main() {
     system_heap::relaunch_space_efficient();
     // L'horloge du lancement part avec le processus (L-7 : les jalons du démarrage, au journal).
     tentacle_gpui_kit::launch_clock::begin();
+    // Un banc demande qui tient le tas (`heap_trace.rs`).
+    #[cfg(all(feature = "bench", target_os = "linux"))]
+    heap_trace::start();
     // Ce que ce binaire porte (la connexion directe à Jellyfin, H-11 ; son numéro de build et le
     // canal de ses mises à jour), pour les paquets et le pré-vol de la livraison : écrit, puis
     // rien d'autre — ni fenêtre, ni moteur.

@@ -111,6 +111,7 @@ impl Loader {
         decoded.map_err(|err| {
             // Des octets qui ne se décodent pas ne restent pas : le prochain essai les retélécharge.
             self.encoded.lock().unwrap().remove(url);
+            super::kept::forget(url);
             diagnose::undecoded(url, &kept, err)
         })
     }
@@ -136,8 +137,14 @@ impl Loader {
         if let Some(bytes) = cached() {
             return Ok(bytes);
         }
+        // Déjà reçue un jour (`kept.rs`) : du disque, sans prendre une connexion ni attendre le serveur.
+        if let Some(bytes) = super::kept::read(&url).await {
+            self.encoded.lock().unwrap().insert(url, bytes.clone());
+            return Ok(bytes);
+        }
         let _slot = self.slots.acquire(ticket).await;
         let bytes: Arc<[u8]> = self.fetch(url.clone()).await?.into();
+        super::kept::write(&url, &bytes);
         self.encoded.lock().unwrap().insert(url, bytes.clone());
         Ok(bytes)
     }

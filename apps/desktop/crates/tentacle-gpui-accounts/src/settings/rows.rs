@@ -72,10 +72,17 @@ impl SettingsPage {
                 row.trailing = Some(super::appearance::mode_choice(cx));
                 row.label = t!("mueSettings:theme.mode").into();
             }
-            "cardDensity" => row.trailing = self.card_density(cx),
+            "cardDensity" => {
+                // Les mots du catalogue sont ceux du web, où seules les rangées de l'accueil la suivent.
+                row.description = t!("mueSettings:entries.cardDensity.description").into();
+                row.trailing = self.card_density(cx);
+                row.control = (!found).then(|| below(self.card_size_preview(window)));
+            }
             "liquidGlass" => row.trailing = Some(self.liquid_glass(cx)),
             "colorRibbon" => row.trailing = Some(self.color_ribbon()),
             "bootIntro" => row.trailing = Some(self.boot_intro(cx)),
+            "bootSound" => row.trailing = Some(self.boot_sound(cx)?),
+            "animations" => row.trailing = Some(self.animations()),
             "octaveStartup" => row.trailing = Some(super::octave_startup::startup_choice(cx)),
             "octaveAppearance" => {
                 (row.trailing, row.control) = (Some(self.octave_theme(cx)), Some(self.octave_appearance(cx)));
@@ -113,9 +120,10 @@ impl SettingsPage {
             // Le geste et sa fenêtre sont à la coquille : pas de ligne quand elle ne l'offre pas.
             "signOut" if !bar::available(BarAction::SignOut, cx) => return None,
             "signOut" => row.trailing = Some(self.sign_out_button()),
-            // Les mises à jour du bureau : leur fente est vide là où le choix n'est pas offert.
-            "appUpdateQuiet" | "appUpdateBeta" => {
+            // Les mises à jour du bureau, le mode performances : leur fente est vide là où le choix n'est pas offert.
+            "appUpdateQuiet" | "appUpdateBeta" | "performanceMode" => {
                 row.trailing = Some(settings_slot::render(&format!("{id}.trailing"), window, cx)?);
+                row.control = settings_slot::render(id, window, cx).map(below);
             }
             // Une ligne dont une AUTRE zone sait le contrôle : `<id>` dessous, `<id>.trailing` à droite.
             _ => {

@@ -44,7 +44,7 @@ pub fn library_only(page: &mut Value) {
 }
 
 /// Deux demandes menées de front (`Promise.all` à deux), sans tâche de fond.
-pub(super) async fn join2<A, B>(a: impl Future<Output = A>, b: impl Future<Output = B>) -> (A, B) {
+pub(crate) async fn join2<A, B>(a: impl Future<Output = A>, b: impl Future<Output = B>) -> (A, B) {
     let (mut a, mut b) = (std::pin::pin!(a), std::pin::pin!(b));
     let (mut left, mut right) = (None, None);
     std::future::poll_fn(|cx| {

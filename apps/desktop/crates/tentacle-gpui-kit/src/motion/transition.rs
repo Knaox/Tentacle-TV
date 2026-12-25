@@ -71,13 +71,28 @@ pub fn hover(
     window: &mut Window,
     cx: &mut App,
 ) -> (f32, HoverTrack) {
+    hover_held(id, false, durations, ease, window, cx)
+}
+
+/// Le survol d'un élément dont un ENFANT couvre la souris (`occlude`, `block_mouse_except_scroll`) : pour GPUI la souris
+/// posée sur l'enfant n'est plus sur le parent. Un enfant que ce survol fait paraître — une flèche de bord — s'en
+/// allait donc sous la souris, rendait le survol, revenait, sans fin : on ne pouvait pas le cliquer (25/12, le rayon
+/// des épisodes). `held` : la souris est sur lui, d'après sa PLACE ; le survol tient.
+pub fn hover_held(
+    id: impl Into<ElementId>,
+    held: bool,
+    durations: (Duration, Duration),
+    ease: impl Fn(f32) -> f32 + Clone,
+    window: &mut Window,
+    cx: &mut App,
+) -> (f32, HoverTrack) {
     let id: ElementId = id.into();
     let hovered = window.use_keyed_state(
         ElementId::NamedChild(Arc::new(id.clone()), "hover".into()),
         cx,
         |_, _| false,
     );
-    let on = *hovered.read(cx);
+    let on = held || *hovered.read(cx);
     let level = transition_in_out(id, on, durations, ease, window, cx);
     let track: HoverTrack = Box::new(move |now: &bool, _: &mut Window, cx: &mut App| {
         let now = *now;

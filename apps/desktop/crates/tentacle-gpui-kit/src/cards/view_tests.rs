@@ -73,6 +73,24 @@ fn image_is_on_top(shape: CardShape, in_rail: bool, cx: &mut TestAppContext) {
     );
 }
 
+/// La fiche et le lecteur reprennent ce que la carte leur remet par son TYPE : un titre partagé (`Rc`) n'y serait pas
+/// reconnu, et la page s'ouvrirait sans rien savoir.
+#[gpui::test]
+fn a_card_hands_over_a_title_its_page_can_read(cx: &mut TestAppContext) {
+    cx.update(init);
+    let title = OutsideTitle {
+        key: "movie:1".into(),
+        name: "Un film".into(),
+        ..OutsideTitle::default()
+    };
+    let model = title.model();
+    let id = model.item.id.clone();
+    let card = cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx));
+    card.update(cx, |card, cx| card.open_details(cx));
+    let known = cx.update(|cx| crate::arrival::received::<tentacle_client::CardModel>(cx, &id));
+    assert_eq!(known.map(|card| card.item.name), Some("Un film".to_owned()));
+}
+
 #[gpui::test]
 fn a_wide_card_shows_its_picture_above_its_caption(cx: &mut TestAppContext) {
     image_is_on_top(CardShape::Landscape, true, cx);
@@ -91,4 +109,26 @@ fn a_wide_card_does_not_move_under_the_pointer_outside_a_row(cx: &mut TestAppCon
 #[gpui::test]
 fn a_poster_does_not_move_under_the_pointer_outside_a_row(cx: &mut TestAppContext) {
     image_is_on_top(CardShape::Poster, false, cx);
+}
+
+/// Une carte à qui il n'arrive rien tient sa place hors champ, et se porte avec sa page. Le 24/12, un halo rendu pour tout
+/// titre l'en empêchait : une grille redessinait toutes ses cartes à chaque image.
+#[gpui::test]
+fn a_card_nobody_looks_at_is_at_rest(cx: &mut TestAppContext) {
+    cx.update(init);
+    let (shelf, cx) = cx.add_window_view(|_, cx| {
+        let title = OutsideTitle {
+            key: "movie:1".into(),
+            name: "Un film".into(),
+            ..OutsideTitle::default()
+        };
+        let mut model = title.model();
+        model.item.id = "0123456789abcdef".into();
+        let card = cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx));
+        card.update(cx, |card, cx| card.set_width(px(WIDTH), cx));
+        Shelf { card }
+    });
+    cx.run_until_parked();
+    let waits = cx.update(|_, cx| shelf.read(cx).card.read(cx).away(cx).is_some());
+    assert!(waits, "dessinée une fois, sa place suffit");
 }

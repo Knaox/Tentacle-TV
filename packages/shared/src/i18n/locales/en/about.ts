@@ -71,5 +71,6 @@ export default {
   licenseTentacle: "Tentacle TV's own licence",
   // Bureau (paquets Linux à flux signé) : lire le flux `beta` au lieu du flux `stable`.
   updatesBetaLabel: "Get beta versions",
-  updatesBetaDescription: "Test versions reach this app before everyone else; they may still have flaws. When off, the app only offers versions released to everyone.",
+  updatesBetaPackage: "You installed it from a {{format}} package: the app tells you about every test version, you install the new package.",
+  updatesBetaDescription: "When on, you get every test version as soon as it is out, even from the released version; it may still have flaws. To go back, turn it off: you keep the version you have, then the next released version replaces it.",
 } as const;

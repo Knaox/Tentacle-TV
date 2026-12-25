@@ -50,7 +50,8 @@ impl gpui::EventEmitter<CardDismissed> for TitleCard {}
 pub type Watcher = Rc<dyn Fn(Option<String>, &mut gpui::App)>;
 
 pub struct TitleCard {
-    pub(super) model: CardModel,
+    /// PARTAGÉ : la grille qu'on garde en quittant une bibliothèque tient les mêmes titres, sans les recopier.
+    pub(super) model: Rc<CardModel>,
     pub(super) shape: CardShape,
     /// Une recommandation : le survol prend la variante `reco`.
     pub(super) reco: bool,
@@ -88,8 +89,9 @@ pub struct TitleCard {
     _gates: Subscription,
     /// Où le pointeur a dit son dernier mouvement à la machine de l'aperçu.
     pub(super) pointer: Option<Point<Pixels>>,
-    /// Le pilote de l'aperçu (né au premier survol).
-    pub(super) preview: Option<PreviewDrive>,
+    /// Le pilote de l'aperçu (né au premier survol) ; à part : une bibliothèque a des milliers de cartes, et une seule
+    /// en survole un.
+    pub(super) preview: Option<Box<PreviewDrive>>,
     /// La mini-carte : 0 rangée, 1 montrée (linéaire en temps, lue par `MiniPhase`).
     pub(super) mini: Tween,
     /// Le cadre de l'image dans la fenêtre, tel que la dernière image l'a posé.
@@ -136,6 +138,8 @@ pub struct TitleCard {
     pub(super) rest_watch: Option<gpui::Task<()>>,
     /// Ce qu'elle occupait à son dernier dessin : sa place, hors champ (`away.rs`).
     pub(super) laid: super::away::Laid,
+    /// Elle se dessine dans sa grille ; loin de l'écran, elle n'y tient que sa place (`stands`).
+    pub(super) stands: bool,
     /// Le menu du clic droit, ouvert (`context_menu.rs`).
     pub(super) context_menu: Option<super::context_menu::ContextMenu>,
     /// Un titre hors bibliothèque : ce que son hôte en dit, et la main qui reçoit ses gestes (`outside`).
@@ -156,7 +160,8 @@ fn states_of(model: &CardModel) -> [bool; 3] {
 }
 
 impl TitleCard {
-    pub fn new(model: CardModel, shape: CardShape, cx: &mut Context<Self>) -> Self {
+    pub fn new(model: impl Into<Rc<CardModel>>, shape: CardShape, cx: &mut Context<Self>) -> Self {
+        let model = model.into();
         let shared = shared::shared(cx);
         let gates = super::preview::gates::gates(cx);
         Self {
@@ -211,6 +216,7 @@ impl TitleCard {
             meta: None,
             meta_asked: false,
             laid: Default::default(),
+            stands: false,
             context_menu: None,
             outside: None,
             matched: None,
@@ -226,6 +232,11 @@ impl TitleCard {
 
     pub fn model(&self) -> &CardModel {
         &self.model
+    }
+
+    /// Le titre lui-même, pour qui le garde après la carte : rien ne se copie.
+    pub fn shared_model(&self) -> Rc<CardModel> {
+        self.model.clone()
     }
 
     /// Le pointeur est sur la mini-carte d'aperçu de cette carte (elle prend le pointeur : sa
@@ -252,8 +263,9 @@ impl TitleCard {
     }
 
     /// Le moteur a relu le titre : la carte garde son survol, prend le nouveau modèle.
-    pub fn set_model(&mut self, model: CardModel, cx: &mut Context<Self>) {
-        if self.model != model {
+    pub fn set_model(&mut self, model: impl Into<Rc<CardModel>>, cx: &mut Context<Self>) {
+        let model = model.into();
+        if !Rc::ptr_eq(&self.model, &model) && self.model != model {
             self.states = states_of(&model);
             self.model = model;
             self.forget_place();

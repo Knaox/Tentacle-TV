@@ -97,6 +97,8 @@ pub struct ImagePipeline {
     /// La demande en cours vient d'une boîte HORS de l'écran (à l'approche seulement).
     pub(super) offscreen: bool,
     pub(super) evictions: u64,
+    /// Des images sont parties depuis la dernière purge : le tas a de quoi rendre (`eviction.rs`).
+    pub(super) freed: bool,
     /// Les images demandées depuis chaque `begin_demands` : ce qu'une vue portée tiendra en service.
     pub(super) demands: Vec<Vec<u64>>,
     /// Les images ÉPINGLÉES (la photo du compte, I-6) : jamais évincées (`pins.rs`).
@@ -123,6 +125,7 @@ impl ImagePipeline {
             via_img: false,
             offscreen: false,
             evictions: 0,
+            freed: false,
             demands: Vec::new(),
             pins: Default::default(),
             about_to_ask: None,

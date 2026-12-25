@@ -12,9 +12,11 @@ mod choices;
 mod cold;
 mod far;
 mod filters;
+mod gestures;
 mod maquette;
 mod prepare;
 mod reason;
+mod row_view;
 mod rows;
 mod scene;
 mod states;
@@ -69,6 +71,8 @@ pub struct RecoPage {
     view: Resource<RecoPageView>,
     /// Le titre mis à la une par un clic dans « Ou bien » (sinon la une du moteur).
     picked: Option<String>,
+    /// Où en est la bande « Ou bien », quand elle défile.
+    strip: ScrollHandle,
     /// Les titres retirés ici (« Ne plus me proposer ») : ils partent TOUT DE SUITE.
     dismissed: Vec<String>,
     /// Le décor de la scène (celui de l'accueil), le titre qu'elle montre, l'habit de ses mots.
@@ -81,8 +85,10 @@ pub struct RecoPage {
     /// Les cartes du kit des titres de la bibliothèque, par identifiant ; ceux déjà demandés.
     cards: std::collections::HashMap<String, Entity<tentacle_gpui_kit::cards::TitleCard>>,
     asked: std::collections::HashSet<String>,
-    /// Le défilement de chaque rangée, et leur place dans la page (loin de l'écran, elles ne se dessinent pas).
-    tracks: rows::Tracks,
+    /// Ma liste et J'aime du titre à la une, tels qu'un clic d'ici les a mis, par identifiant.
+    states: gestures::States,
+    /// Chaque rangée, une vue à elle, et leur place dans la page (loin de l'écran, elles ne se dessinent pas).
+    rows: std::collections::HashMap<String, Entity<row_view::RowView>>,
     far: far::FarRows,
     /// « Combien de temps avez-vous ? ».
     time: Entity<time::TimeBudget>,
@@ -99,7 +105,7 @@ pub struct RecoPage {
     shelf: AnyView,
     _session: Subscription,
     /// Les titres hors bibliothèque (état, survol) : chaque arrivée redessine la page.
-    _titles: Subscription,
+    _titles: crate::titles::store::Watch,
     _filters: Subscription,
 }
 
@@ -121,6 +127,7 @@ impl RecoPage {
             view: Resource::cached(cx, page_key(), FRESH, |page: &mut Self| &mut page.view, reco_view)
                 .remembering(page_key()),
             picked: comeback::kept::<String>(scene::KEPT, cx),
+            strip: ScrollHandle::new(),
             dismissed: Vec::new(),
             decor: cx.new(Decor::new),
             staged: None,
@@ -128,7 +135,8 @@ impl RecoPage {
             card: None,
             cards: Default::default(),
             asked: Default::default(),
-            tracks: Default::default(),
+            states: Default::default(),
+            rows: Default::default(),
             far: Default::default(),
             time: cx.new(time::TimeBudget::new),
             scroll: page::scroll(cx),
@@ -229,7 +237,7 @@ impl RecoPage {
                     .into_any_element()
             }
             Loadable::Ready(served) => {
-                let view = self.visit.show(&served.clone());
+                let view = self.visit.show(served);
                 self.follow_cold(&view, cx);
                 cold::held(self, &view, window, cx).unwrap_or_else(|| self.body(&view, window, cx))
             }

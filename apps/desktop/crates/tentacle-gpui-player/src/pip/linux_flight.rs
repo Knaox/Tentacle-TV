@@ -120,17 +120,27 @@ impl Flight {
         }
     }
 
+    /// La part du temps écoulée (0 à 1).
+    fn part(&self) -> f64 {
+        if self.ms > 0.0 {
+            (self.elapsed / self.ms).min(1.0)
+        } else {
+            1.0
+        }
+    }
+
+    /// Où en est l'image de son trajet (0 à 1).
+    pub fn along(&self) -> f32 {
+        ease_out_cubic(self.part()) as f32
+    }
+
     /// Une image de plus : le cadre où poser le TAMPON, et `true` à l'arrivée.
     pub fn step(&mut self, now: Instant) -> (Box2, bool) {
         if let Some(last) = self.last {
             self.elapsed += (now.duration_since(last).as_secs_f64() * 1000.0).min(MAX_STEP_MS);
         }
         self.last = Some(now);
-        let t = if self.ms > 0.0 {
-            (self.elapsed / self.ms).min(1.0)
-        } else {
-            1.0
-        };
+        let t = self.part();
         let e = ease_out_cubic(t);
         let lerp = |a: f64, b: f64| a + (b - a) * e;
         let picture = Box2 {

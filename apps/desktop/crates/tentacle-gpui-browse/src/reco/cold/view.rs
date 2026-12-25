@@ -3,6 +3,7 @@
 //! « Afficher d'autres titres », et la pilule de bascule une fois le compte atteint.
 use gpui::{AnyElement, Context, Div, SharedString, Window, div, prelude::*, px, size};
 use tentacle_client::{ColdStartCard, RecoPageView};
+use tentacle_gpui_kit::cards::density;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, check_over_image, float_bar, title};
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::images::ImageBox;
@@ -17,9 +18,10 @@ const GAP_X: f32 = 16.0;
 /// La plus petite affiche de la grille.
 const NARROWEST: f32 = 150.0;
 
-/// `(colonnes, largeur d'une affiche)` dans cette largeur utile. PUR.
+/// `(colonnes, largeur d'une affiche)` dans cette largeur utile, à la taille de cartes du moment.
 fn columns(room: f32) -> (usize, f32) {
-    let count = (((room + GAP_X) / (NARROWEST + GAP_X)).floor() as usize).max(2);
+    let normal = (((room + GAP_X) / (NARROWEST + GAP_X)).floor() as usize).max(2);
+    let count = density::current().columns(normal);
     (count, (room - GAP_X * (count as f32 - 1.0)) / count as f32)
 }
 

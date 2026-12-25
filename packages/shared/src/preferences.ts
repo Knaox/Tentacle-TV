@@ -88,7 +88,7 @@ export const SUBTITLE_MODES = [
   { value: "none", label: "Désactivés" },
   { value: "always", label: "Toujours affichés" },
   { value: "forced", label: "Forcés uniquement" },
-  { value: "signs", label: "Signs & Songs" },
+  { value: "signs", label: "Panneaux et chansons" },
 ] as const;
 
 // ── Language alias groups ──

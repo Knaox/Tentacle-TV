@@ -17,7 +17,7 @@ use super::runtime::LiveState;
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::library::LibraryEvent;
-use crate::library::remote::account::UserDataToggle;
+use crate::library::remote::account::{UserDataToggle, UserList};
 
 /// Les rangées (`CarouselId`) qu'une bascule réussie fait relire : « vu »
 /// change « Reprendre », « Prochains épisodes » (`continue_watching`) et
@@ -53,6 +53,17 @@ pub fn tell_gesture(context: &CoreContext, user_id: &str, toggle: UserDataToggle
 pub fn tell_stop(context: &CoreContext) {
     if let Some(user_id) = context.session.user_id() {
         announce(context, &user_id, &STOP_CAROUSELS);
+    }
+}
+
+/// Ce qu'une liste montre vient de changer sans que Jellyfin en sache rien (un titre à la demande, son nom trouvé).
+pub fn tell_list(context: &CoreContext, list: UserList) {
+    if let Some(user_id) = context.session.user_id() {
+        let toggle = match list {
+            UserList::Watchlist => UserDataToggle::Watchlist,
+            UserList::Favorites => UserDataToggle::Favorite,
+        };
+        announce(context, &user_id, toggle_carousels(toggle));
     }
 }
 

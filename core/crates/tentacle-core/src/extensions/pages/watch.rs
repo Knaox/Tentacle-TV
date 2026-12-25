@@ -5,14 +5,19 @@
 //! les 10 s tant qu'une de ses vues est surveillée). Une vue relue qui n'a
 //! pas changé ne dit rien ; une vue changée part en évènement (`viewUpdated`).
 //! L'app arrête de surveiller une vue qui quitte l'écran (`viewUnwatch`).
+//!
+//! Un changement d'état n'attend pas le précédent : chacun part tout de suite, et seul le DERNIER demandé compte
+//! (`turn`) — une réponse dépassée, d'un onglet ou d'une relecture, ne remplace jamais rien.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use serde_json::Value;
 
 use super::live::next_read_ms;
+use super::reading::{self, Read, ViewAsk};
 use super::registry::source_of;
-use super::request::{ViewClientContext, open_view, read_generation, read_view};
+use super::request::{ViewClientContext, read_generation};
 use crate::context::CoreContext;
 use crate::door::{Event, Refusal};
 use crate::extensions::ExtensionsEvent;
@@ -33,8 +38,16 @@ struct Watch {
     path: String,
     state: BTreeMap<String, String>,
     client: ViewClientContext,
-    last: Option<String>,
+    last: Rc<ViewDocument>,
+    /// Monte à chaque changement d'état demandé.
+    turn: u32,
     timer: Option<TaskHandle>,
+}
+
+impl Watch {
+    fn ask(&self) -> ViewAsk {
+        ViewAsk::new(&self.plugin_id, &self.path, &self.state, &self.client)
+    }
 }
 
 #[derive(Default)]
@@ -49,7 +62,7 @@ fn emit(context: &CoreContext, event: ExtensionsEvent) {
     context.events.emit(&Event::Extensions(event));
 }
 
-/// Ouvre une vue et la surveille ; rend son numéro et la vue lue.
+/// Ouvre une vue et la surveille ; rend son numéro et la vue lue (celle d'un survol, si elle vient d'arriver).
 pub async fn watch(
     context: &CoreContext,
     plugin_id: &str,
@@ -57,7 +70,7 @@ pub async fn watch(
     state: &BTreeMap<String, String>,
     client: &ViewClientContext,
 ) -> Result<(u32, ViewDocument), Refusal> {
-    let view = open_view(context, plugin_id, path, state, client).await?;
+    let Read { view, age_ms } = reading::read(context, &ViewAsk::new(plugin_id, path, state, client), true).await?;
     let (_, generation) = source_of(context, plugin_id, client.lang()).await?;
     let (handle, dropped) = context.with_state(|watches: &mut WatchState| {
         watches.next = watches.next.wrapping_add(1).max(1);
@@ -70,7 +83,8 @@ pub async fn watch(
             path: path.to_owned(),
             state: view.state.clone(),
             client: client.clone(),
-            last: serde_json::to_string(&view).ok(),
+            last: view.clone(),
+            turn: 0,
             timer: None,
         };
         watches.watches.insert(handle, entry);
@@ -88,11 +102,16 @@ pub async fn watch(
             },
         );
     }
-    schedule(context, handle, next_read_ms(&view));
+    schedule(context, handle, next_read_ms(&view).map(|delay| after(delay, age_ms)));
     if let Some(route) = generation {
         follow_generation(context, plugin_id, &route);
     }
-    Ok((handle, view))
+    Ok((handle, (*view).clone()))
+}
+
+/// Le délai qui reste à une vue lue il y a `age_ms` : sa relecture tombe à l'heure qu'elle avait dite.
+fn after(delay: u32, age_ms: i64) -> u32 {
+    delay.saturating_sub(u32::try_from(age_ms).unwrap_or(0)).max(1)
 }
 
 /// Programme la relecture d'une vue surveillée (rien si la vue ne le demande pas).
@@ -117,16 +136,8 @@ fn schedule(context: &CoreContext, handle: u32, refresh_ms: Option<u32>) {
 /// Relit une vue surveillée ; dit ce qui a changé, puis reprogramme. `fresh` : la relecture suit
 /// un geste de l'utilisateur (jamais une relecture de fond).
 pub async fn reload(context: &CoreContext, handle: u32, fresh: bool) {
-    let Some((plugin_id, path, state, client)) = context.read_state(|watches: &WatchState| {
-        watches.watches.get(&handle).map(|watch| {
-            (
-                watch.plugin_id.clone(),
-                watch.path.clone(),
-                watch.state.clone(),
-                watch.client.clone(),
-            )
-        })
-    }) else {
+    let watched = |watches: &WatchState| watches.watches.get(&handle).map(|watch| (watch.ask(), watch.turn));
+    let Some((ask, turn)) = context.read_state(watched) else {
         // Une relecture demandée pour une surveillance qui n'est plus : le volet l'apprend (il se ré-abonne) au lieu
         // de croire, pour toujours, sa vue relue.
         emit(
@@ -138,27 +149,33 @@ pub async fn reload(context: &CoreContext, handle: u32, fresh: bool) {
         );
         return;
     };
-    match read_view(context, &plugin_id, &path, &state, &client, fresh).await {
+    let answer = if fresh {
+        reading::read_fresh(context, &ask).await
+    } else {
+        reading::read(context, &ask, false).await.map(|read| read.view)
+    };
+    let changed = context.with_state(|watches: &mut WatchState| {
+        let watch = watches.watches.get_mut(&handle).filter(|watch| watch.turn == turn)?;
+        Some(match &answer {
+            Ok(view) if watch.last != *view => {
+                watch.last = view.clone();
+                true
+            }
+            _ => false,
+        })
+    });
+    // Lâchée, ou passée à un autre état pendant qu'on la relisait : cette réponse ne dit plus rien.
+    let Some(changed) = changed else { return };
+    match answer {
         Ok(view) => {
-            let text = serde_json::to_string(&view).ok();
-            let changed = context.with_state(|watches: &mut WatchState| match watches.watches.get_mut(&handle) {
-                Some(watch) if watch.last != text => {
-                    watch.last = text;
-                    Some(true)
-                }
-                Some(_) => Some(false),
-                None => None,
-            });
-            match changed {
-                Some(true) => emit(
+            if changed {
+                emit(
                     context,
                     ExtensionsEvent::ViewUpdated {
                         handle,
-                        view: Box::new(view.clone()),
+                        view: Box::new((*view).clone()),
                     },
-                ),
-                Some(false) => {}
-                None => return,
+                );
             }
             schedule(context, handle, next_read_ms(&view));
         }
@@ -172,28 +189,33 @@ pub async fn reload(context: &CoreContext, handle: u32, fresh: bool) {
     }
 }
 
-/// Change l'état d'une vue surveillée (onglet, filtre, période) et la relit aussitôt.
+/// Change l'état d'une vue surveillée (onglet, filtre, période) et la relit aussitôt. Une autre demande partie
+/// entre-temps l'emporte : la vue lue est rendue, la surveillance reste à la dernière.
 pub async fn restate(
     context: &CoreContext,
     handle: u32,
     state: BTreeMap<String, String>,
 ) -> Result<ViewDocument, Refusal> {
-    let found = context.read_state(|watches: &WatchState| {
-        watches
-            .watches
-            .get(&handle)
-            .map(|watch| (watch.plugin_id.clone(), watch.path.clone(), watch.client.clone()))
+    let found = context.with_state(|watches: &mut WatchState| {
+        let watch = watches.watches.get_mut(&handle)?;
+        watch.turn += 1;
+        watch.state = state;
+        Some((watch.ask(), watch.turn))
     });
-    let (plugin_id, path, client) = found.ok_or(Refusal("view_not_watched"))?;
-    let view = open_view(context, &plugin_id, &path, &state, &client).await?;
-    context.with_state(|watches: &mut WatchState| {
-        if let Some(watch) = watches.watches.get_mut(&handle) {
-            watch.state = view.state.clone();
-            watch.last = serde_json::to_string(&view).ok();
+    let (ask, turn) = found.ok_or(Refusal("view_not_watched"))?;
+    let answer = reading::read(context, &ask, true).await;
+    let next = context.with_state(|watches: &mut WatchState| {
+        let watch = watches.watches.get_mut(&handle).filter(|watch| watch.turn == turn)?;
+        let age = answer.as_ref().map_or(0, |read| read.age_ms);
+        if let Ok(read) = &answer {
+            watch.last = read.view.clone();
         }
+        // Refusé : la vue montrée reste celle d'avant, et c'est elle qui se relit.
+        watch.state = watch.last.state.clone();
+        next_read_ms(&watch.last).map(|delay| after(delay, age))
     });
-    schedule(context, handle, next_read_ms(&view));
-    Ok(view)
+    schedule(context, handle, next);
+    answer.map(|read| (*read.view).clone())
 }
 
 /// Arrête de surveiller une vue ; la dernière vue d'une extension arrête aussi sa génération.

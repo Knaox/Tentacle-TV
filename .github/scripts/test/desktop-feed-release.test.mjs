@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { deliveryManifest } from '../lib/desktop-feed.mjs';
 import {
-  assetKeyOf, builtForChannel, parseDefaults, readBackDevice, releaseAssetUrl, releaseAssets, releaseChannel,
+  RELEASE_MANDATORY_REASON, assetKeyOf, builtForChannel, parseDefaults, readBackDevice, releaseAssetUrl, releaseAssets, releaseChannel,
   releaseFeedFile, releaseFeedUrl, verdictProblems,
 } from '../lib/desktop-feed-release.mjs';
 import { openEnvelope, publicKeyOf } from '../lib/desktop-feed-sign.mjs';
@@ -221,6 +221,24 @@ test('script : décide, signe, puis la relecture et le retéléchargement fermen
   const tampered = review();
   assert.equal(tampered.status, 1);
   assert.match(tampered.stdout, /« linux-x86_64-deb » : ce qui est en ligne .* n'a pas l'empreinte signée/);
+});
+
+test('script : obligatoire, le flux porte son plancher et sa raison, et un appareil plus ancien doit BLOQUER', () => {
+  const dir = bench();
+  const decided = decide(dir, ['--mandatory']);
+  assert.equal(decided.status, 0, decided.stdout + decided.stderr);
+  assert.match(decided.stdout, /1\.50\.0, OBLIGATOIRE .* depuis 1\.49\.0 : « block »/);
+  const manifest = JSON.parse(readFileSync(join(dir, 'out/decided.json'), 'utf8'));
+  // Un plancher, pas un niveau : la livraison normale suivante le reporte, l'obligatoire ne se perd pas.
+  assert.deepEqual([manifest.minVersion, manifest.severity], ['1.50.0', 'minor']);
+  assert.deepEqual(manifest.reason, { ...RELEASE_MANDATORY_REASON });
+  assert.equal(JSON.parse(readFileSync(join(dir, 'out/plan.json'), 'utf8')).expected, 'block');
+  // Sans la case : ni plancher ni raison.
+  assert.equal(decide(dir).status, 0);
+  const normal = JSON.parse(readFileSync(join(dir, 'out/decided.json'), 'utf8'));
+  assert.deepEqual([normal.minVersion, normal.reason], [undefined, undefined]);
+  const preflight = run(['preflight', '--cran', 'store', '--version', '1.50.0', '--mandatory', '--previous', '/nulle/part.json']);
+  assert.equal(preflight.status, 0, preflight.stdout);
 });
 
 test('script : un second flux REPORTE ce qui est en service et ne recule jamais', () => {

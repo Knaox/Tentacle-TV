@@ -108,9 +108,12 @@ fn hand(pane: WeakEntity<Pane>, scope: String, item: ViewGridItem) -> Hand {
         match act {
             OutsideAct::Aimed => {
                 summaries::want(item.subject.as_deref(), cx);
-                if let Some(title) = &rated {
-                    let _ = pane.update(cx, |pane, cx| pane.learn_score(title, cx));
-                }
+                let _ = pane.update(cx, |pane, cx| {
+                    pane.aim(item.open.as_ref(), cx);
+                    if let Some(title) = &rated {
+                        pane.learn_score(title, cx);
+                    }
+                });
             }
             OutsideAct::Open => item.open.iter().for_each(|open| run(open, cx)),
             OutsideAct::Gesture(id) if id == DETAILS => item.open.iter().for_each(|open| run(open, cx)),

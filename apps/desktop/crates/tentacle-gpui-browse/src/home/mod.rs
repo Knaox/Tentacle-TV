@@ -1,30 +1,31 @@
 //! L'ACCUEIL (`/`) : LA SCÈNE (la bannière et « Reprendre » n'en font qu'une, `scene/`), puis les rangées
 //! dans l'ordre du moteur (les derniers ajouts de chaque bibliothèque, Ma liste…). La page entière vient du
 //! moteur (`homePage`) ; chaque rangée lit ses cartes. Le décor de la scène passe SOUS la colonne.
+mod extensions;
 mod far;
 mod few;
 mod mirror;
+mod notices;
 mod row;
 pub(crate) mod scene;
 
 pub(crate) use row::cache_key as row_key;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{
-    Client, HomePageModel, HomePageState, HomeRowModel, HomeRowSource, HomeRowsModel, LibraryAnswer, LibraryIntent,
-    RemoteHomeAnswer, RemoteHomeIntent,
+    Client, HomePageModel, HomeRowModel, HomeRowSource, HomeRowsModel, LibraryAnswer, LibraryIntent, RemoteHomeAnswer,
+    RemoteHomeIntent,
 };
-use tentacle_gpui_kit::cards::{CardShape, CardSize};
-use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::cards::CardShape;
+use tentacle_gpui_kit::carry::{carry_whole, pane::Pane};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::rail::{self, row_skeleton};
 use tentacle_gpui_kit::theme::{Scope, scoped};
-use tentacle_gpui_kit::view_slot::{self, ExtensionSlot};
-use tentacle_gpui_kit::{components, first_screen, i18n, page, session};
+use tentacle_gpui_kit::{first_screen, page, session};
 
 use crate::ask;
-use crate::frame::page_frame;
 use row::HomeRow;
 use scene::Scene;
 
@@ -50,8 +51,25 @@ fn is_resume(row: &HomeRowModel) -> bool {
     row.source == HomeRowSource::Resume
 }
 
+/// Une rangée montée : la nôtre, ou la place d'une extension, qui la dessine.
+enum Shown {
+    Ours(Entity<HomeRow>),
+    Extension(String),
+}
+
 fn rows_key() -> QueryKey {
     QueryKey::new("home.rows", &())
+}
+
+fn page_key() -> QueryKey {
+    QueryKey::new("home.page", &())
+}
+
+/// Demande l'accueil d'avance : sa ligne est visée, ou un réglage vient de le changer — il s'ouvre alors tel
+/// qu'on l'a réglé, sans repasser par son ancien ordre.
+pub(crate) fn prepare(cx: &mut gpui::App) {
+    engine::prefetch(cx, rows_key(), FRESH, home_rows);
+    engine::prefetch(cx, page_key(), FRESH, ask::home_page);
 }
 
 pub struct HomePage {
@@ -59,14 +77,19 @@ pub struct HomePage {
     /// Les rangées seules, arrivées d'ordinaire avant la page (la page, arrivée, fait foi).
     early_rows: Resource<HomeRowsModel>,
     /// Les rangées montées pour la page connue (clé de la rangée, sa vue).
-    rows: Vec<(String, Entity<HomeRow>)>,
+    rows: Vec<(String, Shown)>,
+    /// Les extensions dont le compte a réglé la rangée, montrée ou non.
+    settled: Vec<String>,
     /// Où est chacune dans la page : loin de l'écran, elle ne se dessine pas (`far`).
     far: far::FarRows,
     /// Combien de rangées sont montées (`few`) : les suivantes, à l'approche.
     few: few::Few,
     scene: Entity<Scene>,
     _scene: Subscription,
-    scroll: ScrollHandle,
+    /// Son cadre : elle défile sans se reconstruire, ses rangées non plus.
+    pane: Pane,
+    /// Ses rangées suivent ce que le moteur a dit (`sync_rows`).
+    synced: bool,
     _session: Subscription,
 }
 
@@ -74,12 +97,13 @@ impl HomePage {
     pub fn new(cx: &mut Context<Self>) -> Self {
         // Le décor de la scène passe sous la colonne, et reste sombre en clair (`scene/view.rs`).
         page::claim_dark_scene(cx);
+        crate::card_density::read(cx);
         let scene = cx.new(Scene::new);
         Self {
             // L-7 : au lancement, le dernier contenu connu (miroir du moteur) d'un trait, le réseau ensuite.
             page: Resource::mirrored(
                 cx,
-                QueryKey::new("home.page", &()),
+                page_key(),
                 mirror::page(),
                 FRESH,
                 |home: &mut Self| &mut home.page,
@@ -94,12 +118,14 @@ impl HomePage {
                 home_rows,
             ),
             rows: Vec::new(),
+            settled: Vec::new(),
             far: Default::default(),
             few: few::Few::new(cx),
             // La scène sait seule si elle a de quoi se montrer : la page se redessine avec elle.
             _scene: cx.observe(&scene, |_, _, cx| cx.notify()),
             scene,
-            scroll: page::scroll(cx),
+            pane: Pane::vertical("home-scroll", &page::scroll(cx), Self::content, cx),
+            synced: false,
             // Le compte change (connexion, profil) : la page se redemande.
             _session: session::observe(cx, |home, cx| {
                 home.rows.clear();
@@ -122,52 +148,35 @@ impl HomePage {
             scene.refresh(cx);
         });
         // La page entière fait foi ; avant elle, les rangées seules.
-        let (rows, density) = match (self.page.get(), self.early_rows.get()) {
-            (Some(model), _) => (&model.rows, &model.card_density),
-            (None, Some(early)) => (&early.rows, &early.card_density),
+        let (rows, off) = match (self.page.get(), self.early_rows.get()) {
+            (Some(model), _) => (&model.rows, &model.extensions_off),
+            (None, Some(early)) => (&early.rows, &early.extensions_off),
             (None, None) => return,
         };
+        self.settled = extensions::settled(rows, off);
         let latest = rows.iter().filter(|row| row.source == HomeRowSource::Latest).count();
         let most = few::cards(latest);
         let rows = rows.iter().filter(|row| !is_resume(row));
         let rows: Vec<HomeRowModel> = self.few.take(rows).cloned().collect();
         for (_, row) in &self.rows {
-            row.update(cx, |row, cx| row.set_most(most, cx));
+            if let Shown::Ours(row) = row {
+                row.update(cx, |row, cx| row.set_most(most, cx));
+            }
         }
         if rows.len() == self.rows.len() && rows.iter().zip(&self.rows).all(|(row, (key, _))| &row.key == key) {
             return;
         }
-        let size = CardSize::from_density(density);
-        let mut kept = Vec::with_capacity(rows.len());
+        let mut before = std::mem::take(&mut self.rows);
         for row in rows {
-            let existing = self.rows.iter().find(|(key, _)| key == &row.key).cloned();
-            kept.push(existing.unwrap_or_else(|| (row.key.clone(), cx.new(|cx| HomeRow::new(row, size, most, cx)))));
+            let existing = before.iter().position(|(key, _)| key == &row.key);
+            let shown = match (existing, &row.extension) {
+                (Some(at), _) => before.swap_remove(at).1,
+                (None, Some(plugin)) => Shown::Extension(plugin.clone()),
+                (None, None) => Shown::Ours(cx.new(|cx| HomeRow::new(row.clone(), most, cx))),
+            };
+            self.rows.push((row.key, shown));
         }
-        self.rows = kept;
     }
-}
-
-/// Un état de page entière, au milieu : un titre, une phrase.
-fn notice(title: String, hint: String, window: &Window) -> gpui::Div {
-    middle(window).child(components::empty_state(title, hint))
-}
-
-/// Ce que les extensions posent sur l'accueil, à la suite des rangées ; rien si aucune n'a rien à dire.
-fn extensions(window: &mut Window, cx: &mut gpui::App) -> Option<gpui::Div> {
-    let slot = view_slot::render(view_slot::EXTENSION, &ExtensionSlot::home(), window, cx)?;
-    Some(div().pl(rail::GUTTER_LEFT).pr(rail::GUTTER_RIGHT).child(slot))
-}
-
-/// Le milieu d'une page qui n'a rien d'autre à montrer.
-fn middle(window: &Window) -> gpui::Div {
-    div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .justify_center()
-        .min_h(page::height(window) - TOP * 2.0)
-        .pl(rail::GUTTER_LEFT)
-        .pr(rail::GUTTER_RIGHT)
 }
 
 impl HomePage {
@@ -179,7 +188,7 @@ impl HomePage {
             first_screen::report_ready("/");
         }
         let scene = match (empty, loading || self.scene.read(cx).waiting(cx)) {
-            (false, _) => Some(self.scene.clone().into_any_element()),
+            (false, _) => Some(carry_whole(self.scene.clone().into()).into_any_element()),
             (true, true) => Some(scoped(Scope::Dark, || scene::skeleton(window)).into_any_element()),
             (true, false) => None,
         };
@@ -198,7 +207,19 @@ impl HomePage {
         let skeletons = ["home-0", "home-1"]
             .into_iter()
             .filter(|_| waiting)
-            .map(|id| row_skeleton(id, CardShape::Poster, CardSize::Medium, width));
+            .map(|id| row_skeleton(id, CardShape::Poster, width));
+        let mut rows: Vec<gpui::AnyElement> = Vec::with_capacity(self.rows.len());
+        for (key, row) in &self.rows {
+            match row {
+                Shown::Ours(row) => rows.push(self.far.row(key, row, window, cx)),
+                Shown::Extension(plugin) => {
+                    rows.extend(extensions::row(plugin, window, cx).map(IntoElement::into_any_element));
+                }
+            }
+        }
+        // Celles que personne n'a réglées, une fois toutes les autres montées.
+        let whole = !waiting && self.few.whole();
+        let rest = whole.then(|| extensions::rest(&self.settled, window, cx));
         let shore = scene.as_ref().and_then(|_| shore::below(window));
         let shore = shore.map(|shore| tentacle_gpui_kit::motion::aside::behind(shore, cx));
         div().flex().flex_col().children(scene).children(shore).child(
@@ -210,56 +231,33 @@ impl HomePage {
                 .pt(top)
                 .pb(px(96.0))
                 .children(skeletons)
-                .children(self.rows.iter().map(|(key, row)| self.far.row(key, row, window, cx)))
+                .children(rows)
                 .children(self.few.more(cx))
-                .children(extensions(window, cx).filter(|_| !waiting && self.few.whole())),
+                .children(rest.into_iter().flatten()),
         )
     }
 }
 
 impl Render for HomePage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.sync_rows(cx);
-        let placed = |state: gpui::AnyElement| {
-            // La page dit ce qu'il en est : l'ouverture peut y entrer.
-            first_screen::report_ready("/");
-            div()
-                .pl(page::bleed())
-                .pr(page::bleed_right())
-                .pt(TOP)
-                .child(state)
-                .into_any_element()
-        };
-        let body = match self.page.state() {
-            Loadable::Failed(refused) => {
-                let problem = components::error_state(i18n::tr("common:contentErrorTitle"), refused);
-                placed(middle(window).child(problem).into_any_element())
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.pane.element()
+    }
+}
+
+impl HomePage {
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        // Refaite pour ce qu'elle porte (le décor avance trente fois par seconde, une carte s'ouvre), elle n'a rien appris.
+        if window.told_anew() || !std::mem::replace(&mut self.synced, true) {
+            self.sync_rows(cx);
+        }
+        match notices::of(self.page.state(), window) {
+            Some(notice) => {
+                // La page dit ce qu'il en est : l'ouverture peut y entrer.
+                first_screen::report_ready("/");
+                notice
             }
-            Loadable::Ready(HomePageModel {
-                state: HomePageState::Unavailable,
-                ..
-            }) => placed(
-                notice(
-                    i18n::tr("common:contentErrorTitle"),
-                    i18n::tr("common:contentErrorMessage"),
-                    window,
-                )
-                .into_any_element(),
-            ),
-            Loadable::Ready(HomePageModel {
-                state: HomePageState::EmptyLibraries,
-                ..
-            }) => placed(
-                notice(
-                    i18n::tr("common:emptyHomeTitle"),
-                    i18n::tr("common:emptyHomeHint"),
-                    window,
-                )
-                .into_any_element(),
-            ),
             // En attente, ce qui est déjà décrit (`homeRows`) se montre sous la scène en creux.
-            _ => self.body(window, cx).into_any_element(),
-        };
-        page_frame("home-scroll", &self.scroll, body)
+            None => self.body(window, cx).into_any_element(),
+        }
     }
 }

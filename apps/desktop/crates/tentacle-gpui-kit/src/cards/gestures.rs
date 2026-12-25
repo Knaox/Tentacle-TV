@@ -24,7 +24,7 @@ impl TitleCard {
     /// Lire CE titre : la carte remise au lecteur (titre et décor sur son écran de chargement).
     pub(super) fn play(&self, cx: &mut Context<Self>) {
         self.depart(self.model.item.id.clone(), cx);
-        crate::arrival::hand_over(cx, &self.model.item.id, self.model.clone());
+        crate::arrival::hand_over(cx, &self.model.item.id, self.model().clone());
         route::navigate(self.play_path().as_str(), cx);
     }
 
@@ -40,7 +40,7 @@ impl TitleCard {
     pub(super) fn open_details(&mut self, cx: &mut Context<Self>) {
         self.depart(self.model.item.id.clone(), cx);
         // La carte remise à la fiche (titre, affiche, décor tout de suite), qui la rend au lecteur.
-        crate::arrival::hand_over(cx, &self.model.item.id, self.model.clone());
+        crate::arrival::hand_over(cx, &self.model.item.id, self.model().clone());
         route::navigate(self.detail_path().as_str(), cx);
     }
 

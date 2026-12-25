@@ -22,18 +22,23 @@ mod boxed;
 mod by_hand;
 mod bytes;
 pub(crate) use bytes::bytes;
+mod calls;
 mod cap;
 mod decodes;
 mod diagnose;
 mod encoded;
 mod eviction;
+mod fade;
 mod first_screen;
 pub use first_screen::read_ahead;
 mod fit;
 mod gates;
+mod ghost;
+pub use ghost::painted;
 mod glide;
 mod hosts;
 mod image_box;
+mod kept;
 mod loader;
 mod local;
 pub use local::file_url;
@@ -84,7 +89,18 @@ fn budget_from_env(name: &str, default_mb: usize) -> usize {
 /// Le dossier du cache DISQUE des images décodées (`spill.rs`), sous le dossier de données : posé
 /// par la coquille au lancement. Sans lui, une image évincée se redécode de ses octets.
 pub fn set_disk_cache(dir: std::path::PathBuf) {
+    // Celles que le serveur a envoyées, telles quelles, à côté (`kept.rs`).
+    let free = crate::device::free_space().and_then(|free| u64::try_from(free).ok());
+    kept::set_dir(dir.with_file_name("images-kept"), free);
     spill::set_dir(dir);
+}
+
+/// « Vider le cache » : les images gardées sur le disque partent, hors du fil de l'interface ; celles à l'écran restent.
+pub fn clear_disk_cache() {
+    let dirs = [kept::dir(), spill::dir()].into_iter().flatten();
+    for dir in dirs {
+        std::thread::spawn(move || spill::prune(dir, 0));
+    }
 }
 
 /// Le cache des images, à créer avant la fenêtre.
@@ -263,6 +279,7 @@ pub fn stats(cx: &App) -> ImageStats {
 
 /// À appeler une fois par image dessinée, AVANT les pages (racine).
 pub fn begin_frame(window: &mut Window, cx: &mut App) {
+    crate::runtime::frame_drawn();
     let pipeline = pipeline(cx);
     pipeline.update(cx, |pipeline, cx| pipeline.begin_frame(window, cx));
 }

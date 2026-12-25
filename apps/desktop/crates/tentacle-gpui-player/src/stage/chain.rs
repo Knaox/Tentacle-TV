@@ -11,9 +11,13 @@ use tentacle_gpui_kit::{device, images, route};
 
 use super::PlayerStage;
 use super::passage::STILL;
+use crate::video::driver_lock;
 
 /// Le plus long qu'on attende la dernière image. L'épisode quitté joue encore pendant ce temps : rien ne se fige.
 const PATIENCE: Duration = Duration::from_millis(700);
+
+/// L'image de l'épisode qui vient se lit, puis se fond sur la dernière du précédent (`veil.rs`).
+const MELT: Duration = Duration::from_millis(100 + (super::veil::SHARPEN * 1000.0) as u64);
 
 /// L'épisode qu'on enchaîne.
 pub(super) struct Coming {
@@ -87,6 +91,9 @@ impl PlayerStage {
         self.arrived.subtitle = self.arrived.subtitle.take().or(coming.subtitle);
         self.passage.wait.shaded = coming.shaded;
         self.passage.parting = coming.parting;
+        if self.passage.parting.is_some() {
+            driver_lock::scene_moves_for(MELT);
+        }
     }
 
     /// La carte « À suivre » est là : la lecture qu'elle propose se prépare, une fois.

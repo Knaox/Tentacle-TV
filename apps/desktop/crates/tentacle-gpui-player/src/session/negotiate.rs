@@ -17,7 +17,7 @@ use super::native_tracks::{image_subtitle, open_tracks};
 use super::opening::{Opening, lighten_resume, load_request, step, stream_bitrate};
 use super::watch::WatchSession;
 use crate::chrome::still::give_back;
-use crate::video::RESERVE_OPTION;
+use crate::video::{RESERVE_OPTION, driver_lock};
 
 /// Le plus long qu'on attende la dernière image : au-delà, on rouvre sans elle.
 const STILL_WAIT: Duration = Duration::from_millis(160);
@@ -121,6 +121,8 @@ impl WatchSession {
             } else {
                 None
             };
+            // L'image qui s'ouvre à toute la fenêtre gagne sa place d'abord.
+            driver_lock::before_opening(cx).await;
             let passed = this.update(cx, |session, cx| {
                 if session.negotiation != negotiation || session.closed {
                     return false;

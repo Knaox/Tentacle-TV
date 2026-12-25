@@ -54,6 +54,7 @@ pub mod motion;
 pub mod near;
 /// Tout ce qui surgit : pannes, mises à jour, messages, confirmations. Une famille, un hôte.
 pub mod notice;
+pub mod opening_sound;
 /// Les prises : une vue qu'une zone fabrique et qu'une autre monte (les pages d'extension).
 pub mod outlet;
 /// Ce paquet, tel qu'il a été compilé (son numéro de build).
@@ -79,6 +80,8 @@ pub mod title_logo;
 pub mod view_slot;
 /// La molette : une piste horizontale ne prend que le geste horizontal (F-6).
 pub mod wheel;
+#[cfg(test)]
+mod wheel_glide_tests;
 /// Les dates à l'écran : la règle du moteur, à l'heure de l'appareil (H-10).
 pub mod when;
 

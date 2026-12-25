@@ -213,7 +213,8 @@ describe("/api/likes/tmdb", () => {
     calls.length = 0;
     const res = await app.inject({ method: "DELETE", url: "/api/likes/tmdb/tv/1399", headers });
     expect(res.json()).toEqual({ state: "none" });
-    expect(calls).toEqual(["poke u1"]);
+    // Rien chez Jellyfin ; les autres écrans du compte relisent ses favoris.
+    expect(calls).toEqual(["broadcast u1 favorites", "poke u1"]);
     expect(pending).toHaveLength(0);
     expect(likes).toHaveLength(0);
     await app.close();

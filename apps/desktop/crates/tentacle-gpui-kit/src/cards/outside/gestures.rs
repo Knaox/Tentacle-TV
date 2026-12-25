@@ -11,8 +11,9 @@ use crate::cards::open::flap::{FlapParts, PAD};
 use crate::cards::open::gestures::{Lead, RoundAct, lay};
 use crate::cards::preview::controls;
 use crate::cards::stars::{hover_stars, stars_in};
-use crate::cards::tray::{Click, TrayAction, TraySize, capsule, trailer_button, tray_scale};
+use crate::cards::tray::{Click, TrayAction, TraySize, capsule, trailer_button};
 use crate::cards::tray_button::{Look, Tone, tray_button};
+use crate::cards::tray_fit::tray_fit;
 use crate::cards::{TitleCard, card_title};
 use crate::theme;
 
@@ -121,7 +122,8 @@ impl TitleCard {
         if count == 0 && face.stars.is_none() {
             return Some(Vec::new());
         }
-        let s = Scale(tray_scale(f32::from(self.rest_width()), count));
+        let fit = tray_fit(f32::from(self.rest_width()), count);
+        let s = Scale(fit.scale);
         let me = cx.entity();
         let white = theme::palette().on_media_primary;
         let buttons = face.gestures.iter().map(|gesture| {
@@ -164,7 +166,7 @@ impl TitleCard {
             group.push(yielding(stars.into_any_element(), self.playing(cx)));
         }
         if count > 0 {
-            let tray = capsule(s, buttons).children(more).relative();
+            let tray = fit.lay(capsule(s, buttons).children(more)).relative();
             group.push(tray.child(self.control_zone(controls::TRAY)).into_any_element());
         }
         Some(group)

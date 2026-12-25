@@ -18,7 +18,21 @@ pub fn with_arrows(
     window: &mut Window,
     cx: &mut App,
 ) -> Stateful<Div> {
+    with_arrows_over(id, scroll, arrow::CAPTION, track, window, cx)
+}
+
+/// La même, quand il reste `foot` points sous les images de la piste ; 0 : des vignettes nues.
+pub fn with_arrows_over(
+    id: impl Into<SharedString>,
+    scroll: &ScrollHandle,
+    foot: f32,
+    track: Stateful<Div>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Stateful<Div> {
     let id: SharedString = id.into();
+    // Ses flèches changent : sa vue se redessine, pas la fenêtre entière (13 à 15 ms, à chaque rangée qu'on traverse).
+    let view = window.current_view();
     let glide = window.use_keyed_state(
         ElementId::Name(SharedString::from(format!("{id}.glide"))),
         cx,
@@ -34,8 +48,12 @@ pub fn with_arrows(
             window.request_animation_frame();
         }
     }
-    let (fade, track_hover) = crate::motion::hover(
+    // La souris sur une flèche n'est plus « dans » la piste pour GPUI (la flèche la couvre) : les flèches restent, et
+    // leur fondu ne repart pas de rien quand elle en redescend.
+    let held = arrow::hot_at(window.mouse_position(), scroll.bounds(), foot);
+    let (fade, track_hover) = crate::motion::hover_held(
         ElementId::Name(SharedString::from(format!("{id}.arrows"))),
+        held.is_some(),
         (crate::cards::hover::REVEAL_IN, crate::cards::hover::REVEAL_IN),
         theme::ease_out(),
         window,
@@ -44,13 +62,10 @@ pub fn with_arrows(
     let offset = -f32::from(scroll.offset().x);
     let range = f32::from(scroll.max_offset().x);
     let (more_left, more_right) = scroll_edges(offset, range);
-    // La souris sur une flèche n'est plus « dans » la piste pour GPUI (la flèche la couvre) : les flèches restent.
-    let held = arrow::hot_at(window.mouse_position(), scroll.bounds(), arrow::CAPTION);
-    let fade = if held.is_some() { 1.0 } else { fade };
     let draw = |side: ScrollSide, more: bool, window: &mut Window, cx: &mut App| {
         (fade > 0.001 && arrow::holds(side, more, held)).then(|| {
             let (scroll, glide) = (scroll.clone(), glide.clone());
-            let redraw = |window: &mut Window, _: &mut App| window.refresh();
+            let redraw = move |_: &mut Window, cx: &mut App| cx.notify(view);
             let click = move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
                 let at = -f32::from(scroll.offset().x);
                 let range = f32::from(scroll.max_offset().x);
@@ -70,11 +85,7 @@ pub fn with_arrows(
             row_arrow(
                 SharedString::from(format!("{id}.{side:?}")),
                 side,
-                ArrowLook {
-                    fade,
-                    more,
-                    foot: arrow::CAPTION,
-                },
+                ArrowLook { fade, more, foot },
                 click,
                 redraw,
                 window,
@@ -90,9 +101,7 @@ pub fn with_arrows(
         .w_full()
         .on_hover(move |hovered, window, cx| track_hover(hovered, window, cx))
         .child(track)
-        .child(arrow::recheck(scroll.clone(), arrow::CAPTION, held, |window, _| {
-            window.refresh()
-        }))
+        .child(arrow::recheck(scroll.clone(), foot, held, move |_, cx| cx.notify(view)))
         .children(left)
         .children(right)
 }

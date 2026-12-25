@@ -305,7 +305,16 @@ L'audio de l'émulateur ne suit pas le temps réel : n'y juger que l'image.
   pouvant plus s'imposer, le serveur ayant répondu ou non, et la page montrée d'un bloc (`first_screen::report_ready` du
   kit : l'accueil, « Qui regarde ? »). Un serveur muet : le poulpe attend sur son bouton, puis entre dans l'app hors
   ligne. Le code PIN conseillé, l'invitation, les nouveautés et la photo attendent l'arrivée, comme sur le mobile.
-- **Pas de son** pour l'instant ; l'horloge dit l'heure exacte de l'appui 200 ms d'avance (`Clock::press_at`).
+- **Le son** (25/12/2026) : le fichier de la TV et du mobile (`boot-tadum.m4a`, dérivé de la partition), embarqué tel quel
+  et joué par un cœur de libmpv sans image, sur un fil à part (`tentacle-gpui-player/src/opening_sound.rs`) ; la coquille
+  et le lecteur se parlent par `kit::opening_sound`. Le cœur naît en pause quand l'ouverture commence, part à l'heure que
+  l'horloge donne 200 ms d'avance (`Clock::press_at`, moins `SOUND_LEAD` : le fichier commence par la vague), et meurt
+  avec la dernière note. L'ordre part 50 ms plus tôt : mesuré au banc, 53 ms du « joue » au premier son, sortie endormie
+  ou non. En retard, il saute ce qui est passé ; le « dum » passé, il se tait. Presser le pas l'éteint en 0,2 s (le cœur
+  survit au tampon de la sortie, sinon le son se coupe net). Volume 80
+  (−6 dB), sortie partagée : il se mêle à une musique. Réglage d'appareil « Son au démarrage » (`tentacle_boot_sound`, la clé
+  du mobile), à côté de « Animation d'ouverture » ; un banc est toujours muet. macOS et Windows : le même code, jamais
+  entendu ; leur avance reste à mesurer.
 - **Bancs** : `TENTACLE_OPENING=1` (à sa vitesse), `=8` (huit fois plus lente), `=@1160,1600` (figée ; une touche mène au
   suivant, puis la joue). Le bilan des images est au journal (`[ouverture]`, niveau `info`).
 
@@ -338,7 +347,8 @@ et plongée, ≈ 2 s après que l'accueil est prêt.
 - Android TV : la fluidité de la plongée mesurée sur la Shield (le mode de
   mesure `debug.tentacle.perf`), et sur un appareil Lite.
 - Le web : le même pur et la même partition (plan :
-  `docs/OUVERTURE-SON-PLAN.md` du dossier principal). Le bureau : le son, à trancher.
+  `docs/OUVERTURE-SON-PLAN.md` du dossier principal). Le bureau : l'avance du son
+  à mesurer sous macOS et Windows.
 - Mobile : essais iPhone et iPad (portrait, paysage, encoche), Android (coins
   arrondis de la découpe en nouvelle architecture, avance de la sortie),
   ressenti du poulpe à l'écran de téléphone (étirement des bras) — non vus à

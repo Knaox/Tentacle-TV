@@ -17,7 +17,7 @@ use tentacle_gpui_kit::{engine, t};
 
 use crate::ask::{self, ViewAddress};
 use crate::pane::{Pane, PaneKind};
-use crate::{confirm, sheet};
+use crate::{confirm, sheet, warm};
 
 /// La clé d'un geste en vol : sa portée (la ligne, la case, la barre) et son identifiant.
 pub fn run_key(scope: &str, action_id: &str) -> String {
@@ -93,12 +93,31 @@ impl Pane {
         // Une feuille ouverte DEPUIS une feuille la remplace (avec son Retour) : jamais deux voiles
         // l'un sur l'autre — la fiche d'un titre ouverte depuis une autre fiche.
         let in_sheet = self.in_sheet(cx);
+        let seed = self
+            .seed_for(&address, cx)
+            .filter(|_| in_sheet || presentation == ViewPresentation::Sheet);
         match presentation {
-            ViewPresentation::Sheet if !in_sheet => sheet::open(address, Some(me), cx),
+            ViewPresentation::Sheet if !in_sheet => sheet::open(address, Some(me), seed, cx),
             _ => {
-                let _ = self.stack.update(cx, |stack, cx| stack.push(address, me, cx));
+                let _ = self.stack.update(cx, |stack, cx| stack.push(address, me, seed, cx));
             }
         }
+    }
+
+    /// Le pointeur s'arrête sur un élément dont ce geste ouvre une vue : elle se lit d'avance, et ce que sa feuille
+    /// montrera dans l'image du clic se prépare.
+    pub(crate) fn aim(&mut self, open: Option<&ViewAction>, cx: &mut Context<Self>) {
+        let Some(ViewDo::View { path, params, .. }) = open.filter(|open| !open.disabled).map(|open| &open.action)
+        else {
+            return;
+        };
+        let address = ViewAddress {
+            plugin_id: self.address.plugin_id.clone(),
+            path: path.clone(),
+            state: params.clone(),
+        };
+        let seed = self.seed_for(&address, cx);
+        warm::aim(address, seed, cx);
     }
 
     /// Une destination de l'APP : une fiche, ou la page d'une extension (les feuilles se ferment).

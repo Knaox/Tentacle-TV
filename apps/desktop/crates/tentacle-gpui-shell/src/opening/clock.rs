@@ -2,9 +2,8 @@
 //! pas prêt (le bouton scintille), puis repart d'un trait — l'appui, l'allumage, la plongée. PUR, testé ; le jumeau de
 //! `useIntroClock.ts`.
 //!
-//! LE SON n'est pas là (Damien n'a pas tranché), sa place si : `Clock::press_at` dit, dès qu'elle est sûre, l'heure
-//! exacte de l'appui (le « ta »), 200 ms d'avance au moins. À partir de là l'horloge suit le temps réel : un son lancé
-//! à cette heure resterait calé sur l'image.
+//! LE SON s'y cale : `Clock::press_at` dit, dès qu'elle est sûre, l'heure exacte de l'appui (le « ta »), 200 ms d'avance
+//! au moins. À partir de là l'horloge suit le temps réel : lancé à cette heure, il reste sur l'image.
 use std::time::{Duration, Instant};
 
 use super::score::{CUE_AT, END_AT, HOLD_AT, IDLE_FADE, MAX_HOLD, PRESS_AT, RELEASE};

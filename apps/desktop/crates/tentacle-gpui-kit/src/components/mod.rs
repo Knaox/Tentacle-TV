@@ -38,6 +38,7 @@ pub mod sortable;
 mod spaced;
 mod spinner;
 mod state;
+mod still_input;
 mod surface_scope;
 mod surfaces;
 mod switch;

@@ -16,9 +16,16 @@ impl Pane {
         let Some(open) = open.filter(|open| !open.disabled) else {
             return block;
         };
-        let (open, scope) = (open.clone(), scope.to_owned());
-        block.cursor_pointer().on_click(cx.listener(move |pane, _, _, cx| {
-            pane.act(&open, &scope, Default::default(), None, cx);
-        }))
+        let (open, scope, aimed) = (open.clone(), scope.to_owned(), open.clone());
+        block
+            .cursor_pointer()
+            .on_hover(cx.listener(move |pane, hovered: &bool, _, cx| {
+                if *hovered {
+                    pane.aim(Some(&aimed), cx);
+                }
+            }))
+            .on_click(cx.listener(move |pane, _, _, cx| {
+                pane.act(&open, &scope, Default::default(), None, cx);
+            }))
     }
 }

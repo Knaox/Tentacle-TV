@@ -6,7 +6,7 @@
 
 use std::time::Instant;
 
-use gpui::{ClickEvent, Context, KeyDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Window};
+use gpui::{ClickEvent, Context, DispatchPhase, KeyDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Window};
 
 use super::PlayerStage;
 use crate::chrome::tokens::INLINE;
@@ -104,6 +104,15 @@ impl PlayerStage {
         if self.chrome.volume_drag {
             let volume = volume_at(event.position.x, self.chrome.volume_bounds.get());
             self.set_volume(volume, cx);
+        }
+    }
+
+    /// Un appui ou un cran de molette : il réveille les commandes où qu'il tombe, et vaut une présence s'il n'a été pris
+    /// par personne.
+    pub(super) fn on_gesture(&mut self, phase: DispatchPhase, cx: &mut Context<Self>) {
+        match phase {
+            DispatchPhase::Capture => self.wake(cx),
+            DispatchPhase::Bubble => self.still_activity(cx),
         }
     }
 

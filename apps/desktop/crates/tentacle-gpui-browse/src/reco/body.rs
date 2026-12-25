@@ -1,11 +1,8 @@
 //! LE CORPS de « Pour vous » : la tête (la scène, ou le titre de la page), le temps qu'on a, le bandeau
 //! d'état, les rangées, l'accroche d'Affiner au milieu d'elles, et « Vos acteurs ».
-use std::rc::Rc;
-
 use gpui::{AnyElement, Context, Div, Entity, Window, div, prelude::*, px};
 use tentacle_client::RecoPageView;
 use tentacle_gpui_kit::cards::CardShape;
-use tentacle_gpui_kit::cards::sizes::CardSize;
 use tentacle_gpui_kit::carry::carry_whole;
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
@@ -13,8 +10,9 @@ use tentacle_gpui_kit::rail::{self, row_skeleton};
 use tentacle_gpui_kit::theme;
 
 use super::filters::RecoFiltersMenu;
+use super::row_view::RowView;
 use super::switch::{RecoSection, section_switch};
-use super::{RecoPage, absent, rows, states, teaser};
+use super::{RecoPage, states, teaser};
 
 /// Une page sans scène, après la colonne : « Pour vous · Affiner » en tête, les filtres en face.
 pub(super) fn framed(filters: Option<Entity<RecoFiltersMenu>>) -> Div {
@@ -90,33 +88,20 @@ impl RecoPage {
             .filter(|row| row.for_you && !row.items.is_empty())
             .collect();
         if view.generating && rows.is_empty() {
-            let waiting = (0..3).map(|index| {
-                row_skeleton(
-                    &format!("reco-{index}"),
-                    CardShape::Poster,
-                    CardSize::Medium,
-                    page_width,
-                )
-            });
+            let waiting = (0..3).map(|index| row_skeleton(&format!("reco-{index}"), CardShape::Poster, page_width));
             return div().children(waiting).into_any_element();
         }
-        let size = CardSize::from_density(&view.card_density);
-        let width = rail::card_width(CardShape::Poster, size, window);
         // Les titres de la bibliothèque deviennent les cartes du kit (`cards.rs`).
         self.want_cards(&rows, cx);
-        let page = cx.entity().downgrade();
-        let dismiss: absent::Dismiss = Rc::new(move |key, cx| {
-            let _ = page.update(cx, |page, cx| page.dismiss(key, cx));
-        });
+        let page = cx.entity();
         // L'accroche « Affiner » après la rangée que le moteur désigne (`teaserAfter`).
         let teaser_after = view.teaser_after.map(|index| index as usize);
         let mut shelf = div();
         for (index, row) in rows.into_iter().enumerate() {
             let drawn = self.far.waits(&row.key, window, cx).unwrap_or_else(|| {
-                let track = self.tracks.entry(row.key.clone()).or_default();
-                let known = (&self.cards, self.dismissed.as_slice(), &dismiss);
-                let row_view = rows::reco_row(row, width, track, known, window, cx);
-                self.far.shown(&row.key, row_view)
+                let new = || cx.new(|cx| RowView::new(&page, &row.key, cx));
+                let own = self.rows.entry(row.key.clone()).or_insert_with(new).clone();
+                self.far.shown(&row.key, own.into())
             });
             shelf = shelf.child(drawn);
             if teaser_after == Some(index) {

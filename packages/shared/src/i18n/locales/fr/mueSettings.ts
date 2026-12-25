@@ -11,6 +11,7 @@ export default {
     filmColors: "Quand un film est à l'écran",
     rows: "Les rangées, dans leur ordre",
     hover: "Au survol d'une affiche",
+    updates: "Mises à jour",
     devices: "Appareils jumelés",
     myPin: "Mon code PIN",
   },
@@ -35,10 +36,32 @@ export default {
       description: "Le logo s'anime au lancement, puis s'ouvre sur votre premier écran. Un geste abrège.",
       keywords: "ouverture, lancement, démarrage, poulpe, logo, animation, intro",
     },
+    bootSound: {
+      label: "Son au démarrage",
+      description: "Le « ta-dum » de l'animation d'ouverture, discret. Il se mêle à votre musique sans la couper.",
+      keywords: "son, démarrage, ouverture, lancement, ta-dum, bruit, muet, volume",
+    },
+    animations: {
+      label: "Animations",
+      description: "Automatique : elles suivent votre système, et se calment sur batterie en économie d'énergie.",
+      keywords: "animations, mouvement, transitions, effets, réduire, fluide, batterie, économie d'énergie, accessibilité",
+      auto: "Automatique",
+      always: "Toujours",
+      reduced: "Réduites",
+    },
     cardOpen: {
       label: "Ouvrir la carte",
       description: "Dans une rangée, le résumé et les gestes paraissent à côté de l'affiche visée.",
       keywords: "carte, survol, affiche, résumé, ouvrir",
+    },
+    performanceMode: {
+      label: "Mode performances",
+      description: "Automatique : votre PC passe en mode performances tant que la fenêtre de Tentacle est active, puis revient à votre réglage. Il n'y passe pas si la batterie est faible ou en économie d'énergie. « Jamais » : Tentacle n'y touche pas.",
+      keywords: "performance, performances, automatique, auto, toujours, jamais, énergie, économie, batterie, secteur, processeur, animations, fluide, vitesse, rapide, alimentation",
+      auto: "Automatique",
+      always: "Toujours",
+      never: "Jamais",
+      reason: "Des animations fluides tant que sa fenêtre est active",
     },
     signOut: {
       label: "Se déconnecter",
@@ -46,7 +69,10 @@ export default {
       keywords: "déconnexion, quitter, compte, sortir",
     },
     appUpdateQuiet: { keywords: "mise à jour, avis, version, silence, notification" },
-    appUpdateBeta: { keywords: "mise à jour, bêta, version, essai" },
+    appUpdateBeta: { keywords: "mise à jour, bêta, beta, version, essai, test, production, prod, stable, canal, avance" },
+    cardDensity: {
+      description: "La taille des affiches et des vignettes, partout : accueil, bibliothèques, Ma liste, recherche, fiches.",
+    },
   },
   theme: {
     mode: "Clair ou sombre",

@@ -10,6 +10,8 @@ pub(super) const BODY_AT: f32 = 60.0;
 pub(super) const HOLD_AT: f32 = 1160.0;
 /// L'appui sur lecture (le « ta » du mobile).
 pub(super) const PRESS_AT: f32 = 1240.0;
+/// Le fichier du son commence par la vague : il part ce temps AVANT l'appui (ms), pour que son « ta » y tombe.
+pub(super) const SOUND_LEAD: f32 = 40.0;
 /// L'écran s'allume (le « dum »).
 pub(super) const LIT_AT: f32 = 1520.0;
 /// L'app est à l'échelle 1.

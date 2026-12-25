@@ -1,5 +1,8 @@
 //! LES MESURES de la scène, toutes PURES : la bande tient d'abord, entière, puis les boutons, puis les
 //! mots — c'est le résumé qui cède dans une petite fenêtre, puis une ligne du titre.
+//!
+//! La bande suit la taille des cartes (Apparence) : c'est la première chose qu'on voit de l'accueil.
+use tentacle_gpui_kit::cards::{CardSize, density};
 
 /// L'écart de deux vignettes.
 pub const STRIP_GAP: f32 = 12.0;
@@ -35,16 +38,23 @@ pub struct Layout {
 /// `content` : la largeur utile (gouttières retranchées) ; `height` : celle de la page ; `line` : la
 /// hauteur d'une ligne du titre ; `thumbs` : les vignettes à montrer.
 pub fn layout(content: f32, height: f32, line: f32, thumbs: usize) -> Layout {
+    layout_at(density::current(), content, height, line, thumbs)
+}
+
+/// La même, à une taille de cartes donnée. PUR.
+fn layout_at(size: CardSize, content: f32, height: f32, line: f32, thumbs: usize) -> Layout {
     let height = height.max(LOWEST);
     let low = height < 700.0;
     let (strip_top, foot) = if low { (24.0, 20.0) } else { (34.0, 30.0) };
     let room = ((content + STRIP_GAP) / (THUMB_MAX + STRIP_GAP)).floor() as usize;
-    let visible = room.max(THUMBS).min(thumbs);
+    let normal = room.max(THUMBS).min(thumbs);
+    let across = size.columns(normal);
+    let visible = across.min(thumbs);
     let thumb = if visible == 0 {
         0.0
     } else {
-        let gaps = STRIP_GAP * (visible - 1) as f32;
-        ((content - gaps) / visible as f32).min(THUMB_MAX)
+        let gaps = STRIP_GAP * (across - 1) as f32;
+        ((content - gaps) / across as f32).min(size.scaled(THUMB_MAX))
     };
     let strip = if visible == 0 {
         0.0
@@ -119,6 +129,25 @@ mod tests {
         assert_eq!(layout(1140.0, 900.0, 135.0, 1).thumb, 236.0);
         let none = layout(1140.0, 900.0, 135.0, 0);
         assert_eq!((none.thumb, none.visible), (0.0, 0));
+    }
+
+    #[test]
+    fn the_strip_follows_the_card_size_and_the_scene_still_holds() {
+        for (content, height, line) in [(812.0, 600.0, 91.0), (1140.0, 900.0, 135.0), (3500.0, 2100.0, 200.0)] {
+            for thumbs in 1..=12 {
+                let [small, medium, large] = [CardSize::Small, CardSize::Medium, CardSize::Large]
+                    .map(|size| layout_at(size, content, height, line, thumbs));
+                assert!(
+                    small.thumb * 1.1 < medium.thumb && medium.thumb * 1.1 < large.thumb,
+                    "{content}, {thumbs} : {}, {}, {}",
+                    small.thumb,
+                    medium.thumb,
+                    large.thumb
+                );
+                assert!(used(&large, line) <= height, "{content}, {thumbs} : {large:?}");
+                assert_eq!(medium, layout(content, height, line, thumbs));
+            }
+        }
     }
 
     #[test]

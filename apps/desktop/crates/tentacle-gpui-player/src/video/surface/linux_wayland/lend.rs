@@ -144,7 +144,7 @@ impl WaylandSurface {
                 Some(v) => v.set_destination(w, h),
                 None => parts.child.set_buffer_scale((scale.round() as i32).max(1)),
             }
-            parts.child.commit();
+            self.deposit(parts);
         }
         let _ = parts.conn.flush();
         drain(self.display);

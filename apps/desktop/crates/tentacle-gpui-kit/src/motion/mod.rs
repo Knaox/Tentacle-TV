@@ -19,6 +19,7 @@
 //! - `gesture` : le cœur éclate, le signet tombe, la coche se trace ; `seen` : ce qui se joue quand on le voit ;
 //! - `grow` : une barre pousse ;
 //! - `lean` : une carte se penche vers le pointeur ;
+//! - `setting` : le réglage « Animations », et l'accord de GPUI avec `device::reduced_motion` ;
 //! - `mover` : tout ce qui bouge DANS une page (une affiche qui vole, une feuille qui sort de son bouton) ;
 //! - `plane` : une page entière montrée à une autre échelle, à une autre place, fondue, sans être redessinée.
 //!
@@ -38,10 +39,12 @@ pub mod lean;
 pub mod mover;
 pub mod plane;
 pub mod seen;
+pub mod setting;
 pub mod smooth_scroll;
 pub mod spring;
 pub mod stack;
 pub mod swap;
+pub mod timed;
 pub mod transition;
 
 use std::time::Duration;
@@ -51,7 +54,9 @@ use gpui::{Animation, AnimationElement, AnimationExt, ElementId, IntoElement, St
 pub use crate::cards::Tween;
 use crate::theme;
 pub use smooth_scroll::{SMOOTH_SCROLL, smooth_scroll, smooth_scroll_at};
-pub use transition::{HoverTrack, PressTrack, hover, mix, mix_rgba, press, press_round, transition, transition_in_out};
+pub use transition::{
+    HoverTrack, PressTrack, hover, hover_held, mix, mix_rgba, press, press_round, transition, transition_in_out,
+};
 
 /// Fondu d'apparition (`opacity 0 → 1`), à la courbe `ease-out` du CSS.
 pub fn fade_in<E: IntoElement + Styled + 'static>(

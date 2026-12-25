@@ -8,12 +8,14 @@ use ts_rs::TS;
 
 use super::detail;
 use super::fetch::{Remote, join_all};
-use super::home_page::{HomeRowModel, describe_row};
-use super::libraries::{futures_pair, library_views};
+use super::home_page::{HomeRowModel, HomeRowShape, HomeRowSource, describe_row};
+use super::libraries::{LibraryEntry, futures_pair, library_views};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::models::MediaItem;
+use crate::library::home::extension_rows::plugin_of;
 use crate::library::home::hero::has_hero_image;
+use crate::library::home::layout::HomeRowDescriptor;
 use crate::library::home::prefs::home_layout;
 use crate::library::home::reco_hero::{RecoPick, reco_hero_picks, visit_seed};
 
@@ -25,6 +27,39 @@ pub struct HomeRowsModel {
     /// `compact`, `normal`, `large`.
     pub card_density: String,
     pub rows: Vec<HomeRowModel>,
+    /// Les extensions dont la rangée est éteinte (`describe_rows`).
+    #[serde(default)]
+    pub extensions_off: Vec<String>,
+}
+
+/// La rangée d'une extension : sa place seulement, elle la dessine et la titre elle-même.
+fn extension_row(key: &str) -> Option<HomeRowModel> {
+    Some(HomeRowModel {
+        key: key.to_owned(),
+        source: HomeRowSource::Extension,
+        shape: HomeRowShape::Poster,
+        title_key: None,
+        library: None,
+        see_all: None,
+        reco_row: None,
+        hide_when_empty: true,
+        extension: Some(plugin_of(key)?.to_owned()),
+    })
+}
+
+/// Les rangées allumées, décrites, et les extensions dont la rangée est éteinte. Une extension que ni l'une
+/// ni l'autre ne nomme n'a jamais été réglée : sa rangée vient après toutes les autres.
+pub(super) fn describe_rows(
+    rows: &[HomeRowDescriptor],
+    libraries: &[LibraryEntry],
+) -> (Vec<HomeRowModel>, Vec<String>) {
+    let describe = |row: &HomeRowDescriptor| extension_row(&row.key).or_else(|| describe_row(&row.key, libraries));
+    let shown = rows.iter().filter(|row| row.enabled);
+    let off = rows.iter().filter(|row| !row.enabled);
+    (
+        shown.filter_map(describe).collect(),
+        off.filter_map(|row| plugin_of(&row.key)).map(str::to_owned).collect(),
+    )
 }
 
 /// Les rangées visibles du compte, dans son ordre (celles de `home_page`, à l'identique).
@@ -36,14 +71,11 @@ pub async fn home_rows(context: &CoreContext) -> Result<HomeRowsModel, Refusal> 
     let (view, entries) = futures_pair(home_layout(context), library_views(&remote)).await;
     let view = view?;
     let entries = entries.unwrap_or_default();
+    let (rows, extensions_off) = describe_rows(&view.rows, &entries);
     Ok(HomeRowsModel {
         card_density: view.layout.card_density,
-        rows: view
-            .rows
-            .iter()
-            .filter(|row| row.enabled)
-            .filter_map(|row| describe_row(&row.key, &entries))
-            .collect(),
+        rows,
+        extensions_off,
     })
 }
 

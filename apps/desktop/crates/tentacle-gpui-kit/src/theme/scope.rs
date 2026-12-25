@@ -42,8 +42,10 @@ pub enum Scope {
     Dark,
 }
 
-/// Les habits des films récemment dessinés : une page de cartes n'en recalcule aucun.
-const KEPT: usize = 48;
+/// Les habits des films récemment dessinés : une page de cartes n'en recalcule aucun. Une grille en construit une
+/// centaine sur un grand écran, toujours dans le même ordre : une place de moins qu'il n'en faut, et le plus ancien,
+/// qui part, est chaque fois le prochain demandé — tout se recalculait (12 % du processeur d'un défilement en 4K).
+const KEPT: usize = 192;
 type Kept = Vec<([Option<Skin>; 2], super::FilmMode, bool, Arc<Dress>)>;
 
 thread_local! {

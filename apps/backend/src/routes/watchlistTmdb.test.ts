@@ -22,6 +22,7 @@ const calls: string[] = [];
 
 /** Les titres présents que les droits du compte lui cachent. */
 const hiddenFromAccount = new Set<string>();
+const unreadableRights = { value: false };
 vi.mock("../services/configStore", () => ({
   getJellyfinUrl: () => "http://jf.test",
 }));
@@ -43,6 +44,10 @@ vi.mock("../services/wsManager", () => ({
   broadcastToUser: (userId: string, carousel: string) => calls.push(`broadcast ${userId} ${carousel}`),
 }));
 vi.mock("../services/reco/jobs", () => ({ pokeProfile: () => undefined }));
+vi.mock("../services/watchlistPendingTitles", () => ({
+  pendingTitles: async (userId: string, flag: string, lang: string) =>
+    unreadableRights.value ? null : { titles: [{ asked: `${userId} ${flag} ${lang}` }] },
+}));
 vi.mock("../services/jellyfinLikes", () => ({
   likeItemForUser: async (userId: string, itemId: string) => { calls.push(`like ${userId} ${itemId}`); return true; },
   unlikeItemForUser: async (userId: string, itemId: string) => { calls.push(`unlike ${userId} ${itemId}`); return true; },
@@ -152,13 +157,30 @@ describe("/api/watchlist/tmdb", () => {
     await app.close();
   });
 
+  it("les titres mis de côté se lisent aussi avec de quoi dessiner leur carte", async () => {
+    const app = await makeApp();
+    await app.inject({ method: "PUT", url: "/api/watchlist/tmdb", headers, payload: { mediaType: "tv", tmdbId: 1399 } });
+    const res = await app.inject({ method: "GET", url: "/api/watchlist/pending/titles?lang=en", headers });
+    expect(res.json()).toEqual({ titles: [{ asked: "u1 watchlist en" }] });
+    // Une langue inconnue vaut le français ; sans jeton, rien.
+    expect((await app.inject({ method: "GET", url: "/api/watchlist/pending/titles?lang=xx", headers })).json())
+      .toEqual({ titles: [{ asked: "u1 watchlist fr" }] });
+    expect((await app.inject({ method: "GET", url: "/api/watchlist/pending/titles" })).statusCode).toBe(401);
+    // Des droits pas encore lisibles : « redemandez », jamais une liste vide.
+    unreadableRights.value = true;
+    expect((await app.inject({ method: "GET", url: "/api/watchlist/pending/titles", headers })).statusCode).toBe(503);
+    unreadableRights.value = false;
+    await app.close();
+  });
+
   it("retirer un titre mis de côté ne touche pas Jellyfin", async () => {
     const app = await makeApp();
     await app.inject({ method: "PUT", url: "/api/watchlist/tmdb", headers, payload: { mediaType: "tv", tmdbId: 1399 } });
     calls.length = 0;
     const res = await app.inject({ method: "DELETE", url: "/api/watchlist/tmdb/tv/1399", headers });
     expect(res.json()).toEqual({ state: "none" });
-    expect(calls).toEqual([]);
+    // Rien chez Jellyfin ; les autres écrans du compte relisent sa liste.
+    expect(calls).toEqual(["broadcast u1 watchlist"]);
     expect(rows).toHaveLength(0);
     await app.close();
   });

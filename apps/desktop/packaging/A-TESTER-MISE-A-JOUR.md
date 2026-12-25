@@ -113,7 +113,7 @@ pas elle-même). Preuves du Mac : `MISE-A-JOUR.md` et le rapport `win-maj`.
 
 **Le PC** : Windows 10 ou 11 x64, Tentacle TV **Electron** installé depuis le Microsoft Store (1.42.0),
 connecté, un film à portée. Le profil repris est vérifié par la section de l'axe `win-profil`
-(`A-TESTER-WINDOWS.md`).
+(`A-TESTER-WINDOWS-PROFIL.md`).
 
 ### A. Electron → bureau Rust
 

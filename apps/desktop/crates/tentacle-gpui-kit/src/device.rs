@@ -10,8 +10,11 @@
 //! réglage du COMPTE (langue, lecture, rappels masqués) passe par le moteur, pas par ici ; un
 //! jeton ne se lit jamais par ici.
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::{App, Global};
+
+use crate::motion::setting;
 
 /// Le stockage de l'app, tel que la coquille le prête.
 pub trait DeviceStore {
@@ -84,34 +87,34 @@ pub fn tz_offset_minutes() -> i32 {
     }
 }
 
-static REDUCED_MOTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static POWER_SAVING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static REDUCED_MOTION: AtomicBool = AtomicBool::new(false);
+static POWER_SAVING: AtomicBool = AtomicBool::new(false);
 
-/// « Réduire les animations » du système (`prefers-reduced-motion`), lu par la coquille au lancement :
-/// la transition de page part d'un coup, la barre « la page arrive » est posée sans course, une
-/// animation d'agrément ne se joue pas. Vrai aussi en ÉCONOMIE D'ÉNERGIE (`power_saving`, M-8) :
-/// les mêmes animations se taisent.
+/// Les animations se calment-elles ? « Réduire les animations » du système (`prefers-reduced-motion`) ou son ÉCONOMIE
+/// D'ÉNERGIE sur batterie (`power_saving`, M-8), sauf si le réglage « Animations » en décide autrement
+/// (`motion::setting`) : la transition de page part d'un coup, une animation d'agrément ne se joue pas. LA question à
+/// poser, ici ou par `App::reduce_motion` de GPUI : les deux disent la même chose (`motion::setting::settle`).
 pub fn reduced_motion() -> bool {
-    REDUCED_MOTION.load(std::sync::atomic::Ordering::Relaxed) || power_saving()
+    let asked = REDUCED_MOTION.load(Ordering::Relaxed) || POWER_SAVING.load(Ordering::Relaxed);
+    setting::choice().calms(asked)
 }
 
-/// La coquille seule l'appelle (le réglage du système, au lancement).
+/// La coquille seule l'appelle (le réglage du système, suivi en direct), puis `motion::setting::settle`.
 pub fn set_reduced_motion(reduced: bool) {
-    REDUCED_MOTION.store(reduced, std::sync::atomic::Ordering::Relaxed);
+    REDUCED_MOTION.store(reduced, Ordering::Relaxed);
 }
 
-/// Le mode d'ÉCONOMIE D'ÉNERGIE du système (M-8, vague 4M) : macOS « Mode Économie d'énergie »,
-/// Linux le profil `power-saver` (power-profiles-daemon : KDE, GNOME), Windows « Économiseur
-/// d'énergie » — lu par GPUI (`App::power_mode`), suivi par la coquille. Il fait taire les
-/// animations (`reduced_motion`), la rotation et le travelling de la bannière, les aperçus des
-/// bandes-annonces au survol ; GPUI y bride déjà la cadence à 30 images par seconde.
+/// Le mode d'ÉCONOMIE D'ÉNERGIE du système (M-8, vague 4M) : macOS « Mode Économie d'énergie » ; Linux le profil
+/// `power-saver`, Windows l'« Économiseur d'énergie », SUR BATTERIE seulement (`tentacle-gpui-shell/src/calm/` : un PC
+/// fixe n'a rien à ménager). Il fait taire les animations (`reduced_motion`), la rotation et le travelling de la
+/// bannière, les aperçus des bandes-annonces au survol ; GPUI y bride la cadence à 30 images par seconde.
 pub fn power_saving() -> bool {
-    POWER_SAVING.load(std::sync::atomic::Ordering::Relaxed)
+    setting::choice().saves(POWER_SAVING.load(Ordering::Relaxed))
 }
 
-/// La coquille seule l'appelle (le mode du système, suivi en direct).
+/// La coquille seule l'appelle (le mode du système, suivi en direct), puis `motion::setting::settle`.
 pub fn set_power_saving(saving: bool) {
-    POWER_SAVING.store(saving, std::sync::atomic::Ordering::Relaxed);
+    POWER_SAVING.store(saving, Ordering::Relaxed);
 }
 
 /// L'espace LIBRE du disque des médias gardés hors ligne (octets) — la sonde est posée par le

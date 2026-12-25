@@ -4,7 +4,7 @@
 //! Un constat, jamais une alerte : ni couleur d'avertissement, ni reproche.
 use gpui::{AnyElement, Context, Div, SharedString, Window, div, prelude::*, px};
 use tentacle_client::{RecoBanner, RecoPageView};
-use tentacle_gpui_kit::cards::{CardShape, CardSize};
+use tentacle_gpui_kit::cards::CardShape;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, panel, skeleton, title};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::paint::shore;
@@ -209,8 +209,7 @@ pub fn page_skeleton(window: &mut Window, cx: &mut Context<super::RecoPage>) -> 
             )
     });
     let width = f32::from(rail::page_width(window));
-    let rows =
-        (0..2).map(|index| rail::row_skeleton(&format!("reco-{index}"), CardShape::Poster, CardSize::Medium, width));
+    let rows = (0..2).map(|index| rail::row_skeleton(&format!("reco-{index}"), CardShape::Poster, width));
     div()
         .min_h(page::height(window))
         .child(scene)

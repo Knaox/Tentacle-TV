@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{App, Context};
-use tentacle_client::{Refused, VIEW_EVICTED, VIEW_NOT_WATCHED, ViewDocument, WatchedView};
+use tentacle_client::{Refused, ViewDocument, WatchedView};
 use tentacle_gpui_kit::components::toast;
 use tentacle_gpui_kit::engine;
 
@@ -14,22 +14,21 @@ use crate::{cache, trace};
 
 /// Avant ce délai, une vue qui n'est pas encore là ne montre RIEN (pas de squelette d'une image).
 pub(super) const SKELETON_AFTER: Duration = Duration::from_millis(150);
-/// Une vue perdue (`viewLost`) se redemande après ce délai.
-const LOST_RETRY: Duration = Duration::from_secs(5);
 
 impl Pane {
-    /// Ouvre la vue et la surveille (une surveillance d'avant est lâchée).
+    /// Ouvre la vue et la surveille (une surveillance d'avant est lâchée ; une lecture d'avant s'arrête).
     pub(super) fn watch(&mut self, cx: &mut Context<Self>) {
         self.failed = None;
         self.watch_serial += 1;
         let serial = self.watch_serial;
-        let previous = self.handle.take();
         let client = engine::client(cx);
+        if let Some(previous) = self.handle.take() {
+            let client = client.clone();
+            cx.spawn(async move |_, _| ask::unwatch(&client, previous).await)
+                .detach();
+        }
         let address = self.address.clone();
-        cx.spawn(async move |pane, cx| {
-            if let Some(previous) = previous {
-                ask::unwatch(&client, previous).await;
-            }
+        self.watching = Some(cx.spawn(async move |pane, cx| {
             let answer = ask::watch(&client, address.clone()).await;
             let handle = answer.as_ref().ok().map(|watched| watched.handle);
             // Le volet est parti, ou une autre surveillance l'a remplacée : celle-ci se lâche.
@@ -39,8 +38,7 @@ impl Pane {
             if let (false, Some(handle)) = (kept, handle) {
                 ask::unwatch(&client, handle).await;
             }
-        })
-        .detach();
+        }));
     }
 
     fn watched(
@@ -71,9 +69,7 @@ impl Pane {
                     self.forget_arrival_keys(cx);
                 }
             }
-            // Une vue du cache reste affichée : seul un volet VIDE dit le refus.
-            Err(refused) if self.doc.is_none() => self.failed = Some(refused.code),
-            Err(_) => self.stale = true,
+            Err(refused) => self.lost(&refused.code, cx),
         }
         cx.notify();
         true
@@ -81,7 +77,7 @@ impl Pane {
 
     /// Le squelette ne paraît qu'après `SKELETON_AFTER` : une vue qui arrive avant ne clignote pas.
     pub(super) fn arm_skeleton(&mut self, cx: &mut Context<Self>) {
-        if self.doc.is_some() {
+        if self.doc.is_some() || self.seed.is_some() {
             return;
         }
         cx.spawn(async move |pane, cx| {
@@ -107,14 +103,6 @@ impl Pane {
             .is_some_and(|stack| stack.read(cx).top_id() == Some(me))
     }
 
-    /// Redevenu le dessus de sa pile : un volet dont la surveillance s'est perdue pendant qu'il était caché s'y
-    /// ré-abonne.
-    pub(crate) fn resume_if_orphan(&mut self, cx: &mut Context<Self>) {
-        if self.handle.is_none() && self.stale && self.doc.is_some() {
-            self.watch(cx);
-        }
-    }
-
     /// Le volet tombe : le moteur cesse de relire sa vue.
     pub(super) fn released(&mut self, cx: &mut App) {
         let Some(handle) = self.handle.take() else { return };
@@ -128,6 +116,11 @@ impl Pane {
     /// Pose une vue lue : elle est gardée pour la prochaine fois, et l'état d'interface qui n'a
     /// plus d'objet (sélection, pages suivantes d'un autre état) est oublié.
     pub(crate) fn set_doc(&mut self, doc: Rc<ViewDocument>, asked: &ViewAddress, cx: &mut Context<Self>) {
+        // Relue sans rien de neuf : la vue montrée reste la même, rien ne se refait.
+        let doc = match &self.doc {
+            Some(shown) if **shown == *doc => shown.clone(),
+            _ => doc,
+        };
         cache::write(cx, asked, &doc);
         let state_changed = self.doc.as_ref().is_some_and(|previous| previous.state != doc.state);
         if state_changed {
@@ -136,34 +129,6 @@ impl Pane {
             self.ui.leave_selection();
         }
         self.doc = Some(doc);
-    }
-
-    /// La vue ne se relit plus : la dernière reste, on redemande après un délai (le moteur ne
-    /// reprogramme rien après un refus).
-    pub(super) fn lost(&mut self, code: &str, cx: &mut Context<Self>) {
-        // La surveillance n'est plus (lâchée à la borne du moteur, ou disparue) : le volet n'a plus de numéro, et
-        // la redemande plus bas le ré-abonne (`reload` sans numéro = `watch`) — s'il est le dessus de sa pile ; un
-        // volet caché le fera quand la pile le redécouvre (`resume_if_orphan`).
-        if code == VIEW_EVICTED || code == VIEW_NOT_WATCHED {
-            self.handle = None;
-        }
-        if self.doc.is_none() {
-            self.failed = Some(code.to_owned());
-            cx.notify();
-            return;
-        }
-        self.stale = true;
-        cx.notify();
-        let serial = self.watch_serial;
-        cx.spawn(async move |pane, cx| {
-            cx.background_executor().timer(LOST_RETRY).await;
-            let _ = pane.update(cx, |pane, cx| {
-                if pane.stale && serial == pane.watch_serial && (pane.handle.is_some() || pane.is_top(cx)) {
-                    pane.reload(false, cx);
-                }
-            });
-        })
-        .detach();
     }
 
     /// Change des clés de l'état (onglet, filtre, période) : montré aussitôt, relu par le moteur.
@@ -189,13 +154,13 @@ impl Pane {
             ..self.address.clone()
         };
         // Un état déjà vu : sa vue dans l'image du clic, la réponse la remplacera.
-        let cached = cache::read(cx, &cache::key(&target));
+        let cached = cache::read(cx, &target);
         trace::mark(
             "restate",
             &self.address.path,
             if cached.is_some() { "cache" } else { "attente" },
         );
-        if let Some((doc, _)) = cached {
+        if let Some(doc) = cached {
             self.doc = Some(doc);
             self.ui.more.clear();
             self.ui.lit = None;
@@ -204,14 +169,10 @@ impl Pane {
         self.keep_state(&state, cx);
         self.wanted = Some(state.clone());
         cx.notify();
-        if self.restating {
-            // Un seul changement en vol : le dernier demandé part quand celui-ci revient.
-            self.queued = Some(state);
-        } else {
-            self.send_restate(state, cx);
-        }
+        self.send_restate(state, cx);
     }
 
+    /// Il part tout de suite, sans attendre le précédent : celui-là, dépassé, s'arrête.
     fn send_restate(&mut self, state: BTreeMap<String, String>, cx: &mut Context<Self>) {
         let asked = ViewAddress {
             state: state.clone(),
@@ -225,23 +186,14 @@ impl Pane {
         };
         self.restating = true;
         let client = engine::client(cx);
-        cx.spawn(async move |pane, cx| {
+        self.turning = Some(cx.spawn(async move |pane, cx| {
             let answer = ask::restate(&client, handle, state, BTreeMap::new()).await;
             let _ = pane.update(cx, |pane, cx| pane.restated(&asked, answer, cx));
-        })
-        .detach();
+        }));
     }
 
     fn restated(&mut self, asked: &ViewAddress, answer: Result<ViewDocument, Refused>, cx: &mut Context<Self>) {
         self.restating = false;
-        if let Some(next) = self.queued.take() {
-            // Dépassée par un changement plus récent : gardée pour plus tard, jamais montrée.
-            if let Ok(doc) = answer {
-                cache::write(cx, asked, &Rc::new(doc));
-            }
-            self.send_restate(next, cx);
-            return;
-        }
         self.wanted = None;
         self.touched.clear();
         trace::mark(
@@ -266,7 +218,7 @@ impl Pane {
     }
 
     /// Relit la vue maintenant ; ce qui a changé arrive en évènement.
-    fn reload(&mut self, fresh: bool, cx: &mut Context<Self>) {
+    pub(super) fn reload(&mut self, fresh: bool, cx: &mut Context<Self>) {
         let Some(handle) = self.handle else {
             self.watch(cx);
             return;

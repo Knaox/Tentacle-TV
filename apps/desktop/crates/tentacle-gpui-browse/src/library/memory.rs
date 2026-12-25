@@ -3,16 +3,22 @@
 //!
 //! Quatre grilles au plus (celles d'un aller-retour entre bibliothèques), une par état de la barre — les
 //! réponses du moteur, pas les images. Oubliées avec le compte, comme toute réponse gardée.
+//!
+//! La couleur range une bibliothèque ENTIÈRE : une grille gardée peut compter des milliers de titres, à cinq kilo-octets
+//! et plus chacun. Au-delà de `MOST_TITLES` en tout, les plus anciennes partent ; la dernière quittée reste toujours.
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 use tentacle_client::{CardModel, CardPage, LibraryBrowseState, PlatformOption};
 use tentacle_gpui_kit::engine::{self, QueryKey};
 
 const MOST: usize = 4;
+const MOST_TITLES: usize = 3_000;
 
 #[derive(Clone)]
 pub(super) struct KeptGrid {
-    pub cards: Vec<CardModel>,
+    /// Les titres des cartes elles-mêmes : garder une grille ne copie que des adresses.
+    pub cards: Vec<Rc<CardModel>>,
     pub next: Option<i64>,
     pub total: i64,
     /// L'ordre de l'écran (la couleur range ici) : au retour d'une fiche, l'affiche quittée est où on l'a laissée,
@@ -22,19 +28,39 @@ pub(super) struct KeptGrid {
     pub platforms: Vec<PlatformOption>,
 }
 
-type Shelf = VecDeque<((String, LibraryBrowseState), KeptGrid)>;
+/// Partagées : relire l'étagère ne copie pas ses grilles.
+type Shelf = VecDeque<((String, LibraryBrowseState), Rc<KeptGrid>)>;
+
+/// Combien de grilles garder, de la plus récente à la plus ancienne, d'après leur nombre de titres. PUR.
+fn kept(titles: impl IntoIterator<Item = usize>) -> usize {
+    let mut room = MOST_TITLES;
+    let fits = titles.into_iter().take(MOST).enumerate().take_while(|(rank, count)| {
+        let fits = *rank == 0 || *count <= room;
+        room = room.saturating_sub(*count);
+        fits
+    });
+    fits.count()
+}
 
 fn key() -> QueryKey {
     QueryKey::new("library.grids", &())
 }
 
-/// La grille laissée dans cet état de la barre.
-pub(super) fn recall(id: &str, state: &LibraryBrowseState) -> Option<KeptGrid> {
-    let shelf: Shelf = engine::recall(&key())?;
-    let mut shelf = shelf.into_iter();
-    shelf
-        .find(|((known, at), _)| known == id && at == state)
-        .map(|(_, grid)| grid)
+/// La grille laissée dans cet état de la barre, REPRISE : la page qui la montre la remettra en partant. Laissée là, ses
+/// titres vivaient deux fois tant que la page était ouverte, et une copie de milliers de titres coûtait une image.
+pub(super) fn take(id: &str, state: &LibraryBrowseState) -> Option<KeptGrid> {
+    let mut shelf: Shelf = engine::recall(&key())?;
+    let at = shelf.iter().position(|((known, at), _)| known == id && at == state)?;
+    let (_, grid) = shelf.remove(at)?;
+    // L'étagère d'avant s'en va avec cette écriture : la grille n'est plus qu'à nous, rien ne se copie.
+    engine::keep(&key(), shelf);
+    Some(Rc::unwrap_or_clone(grid))
+}
+
+/// Une grille est-elle gardée pour cet état ? Sans rien copier.
+pub(super) fn knows(id: &str, state: &LibraryBrowseState) -> bool {
+    let shelf: Option<Shelf> = engine::recall(&key());
+    (shelf.iter().flatten()).any(|((known, at), _)| known == id && at == state)
 }
 
 /// Garde la grille telle qu'on la quitte ; une grille vide ne se garde pas.
@@ -44,8 +70,9 @@ pub(super) fn keep(id: &str, state: &LibraryBrowseState, grid: KeptGrid) {
     }
     let mut shelf: Shelf = engine::recall(&key()).unwrap_or_default();
     shelf.retain(|((known, at), _)| !(known == id && at == state));
-    shelf.push_front(((id.to_owned(), state.clone()), grid));
-    shelf.truncate(MOST);
+    shelf.push_front(((id.to_owned(), state.clone()), Rc::new(grid)));
+    let kept = kept(shelf.iter().map(|(_, grid)| grid.cards.len()));
+    shelf.truncate(kept);
     engine::keep(&key(), shelf);
 }
 
@@ -78,6 +105,39 @@ fn verdict(shown: &[&str], total: i64, fresh: &[&str], fresh_total: i64, more: b
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_grid_is_taken_back_once_and_left_again() {
+        let state = LibraryBrowseState::default();
+        let card = crate::home::scene::card_for_tests("a", "Movie", 0);
+        let grid = KeptGrid {
+            cards: vec![Rc::new(card)],
+            next: None,
+            total: 1,
+            order: vec!["a".to_owned()],
+            platforms: Vec::new(),
+        };
+        keep("films", &state, grid);
+        assert!(knows("films", &state) && !knows("séries", &state));
+        let back = take("films", &state).expect("la grille quittée");
+        assert_eq!((back.cards.len(), back.total), (1, 1));
+        assert!(
+            !knows("films", &state) && take("films", &state).is_none(),
+            "la page la tient"
+        );
+        keep("films", &state, back);
+        assert!(knows("films", &state), "elle la remet en partant");
+    }
+
+    #[test]
+    fn the_grids_we_left_stay_within_bounds() {
+        assert_eq!(kept([120, 40, 300, 80, 60]), 4, "quatre grilles ordinaires");
+        // Une bibliothèque de cinq mille titres se garde, seule.
+        assert_eq!(kept([5_000, 40]), 1);
+        assert_eq!(kept([40, 5_000, 40]), 1);
+        assert_eq!(kept([1_000, 1_500, 500, 1]), 3);
+        assert_eq!(kept([]), 0);
+    }
 
     #[test]
     fn a_grid_scrolled_far_never_shrinks_under_the_eyes() {

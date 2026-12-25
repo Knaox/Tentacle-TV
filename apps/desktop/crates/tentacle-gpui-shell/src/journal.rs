@@ -41,7 +41,7 @@ impl Log for Journal {
         let line = format!(
             "{:>9.3} {mark:<6} {} — {}\n",
             self.started.elapsed().as_secs_f64(),
-            record.target(),
+            origin(record.target(), record.file(), record.line()),
             record.args()
         );
         eprint!("{line}");
@@ -53,6 +53,18 @@ impl Log for Journal {
     }
 
     fn flush(&self) {}
+}
+
+/// D'où vient cette ligne. GPUI ne nomme pas ses erreurs (« window not found », sans rubrique) : on dit alors le fichier
+/// et la ligne qui les ont écrites, sans le chemin de la machine qui a compilé.
+fn origin(target: &str, file: Option<&str>, line: Option<u32>) -> String {
+    if !target.is_empty() {
+        return target.to_owned();
+    }
+    let Some(file) = file else { return "?".to_owned() };
+    let mut last: Vec<&str> = file.rsplit(['/', '\\']).take(3).collect();
+    last.reverse();
+    format!("{}:{}", last.join("/"), line.unwrap_or_default())
 }
 
 /// Le niveau demandé par `RUST_LOG` (son premier mot : `info`, `debug,gpui=warn` → `debug`).
@@ -96,6 +108,18 @@ pub fn open(data_dir: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_nameless_error_says_where_it_was_written_and_nothing_of_the_machine() {
+        assert_eq!(origin("gpui::app", Some("/x/y.rs"), Some(3)), "gpui::app");
+        let built = Some("/home/quelqu-un/vendor/gpui-pre/src/app.rs");
+        assert_eq!(origin("", built, Some(2972)), "gpui-pre/src/app.rs:2972");
+        assert_eq!(
+            origin("", Some(r"C:\b\gpui-pre\src\app.rs"), Some(7)),
+            "gpui-pre/src/app.rs:7"
+        );
+        assert_eq!(origin("", None, None), "?");
+    }
 
     #[test]
     fn the_level_is_the_first_word_of_rust_log() {

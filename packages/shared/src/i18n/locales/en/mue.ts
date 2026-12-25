@@ -141,5 +141,17 @@ export default {
     ofFilms: "{{time}} of films",
     ribbonLead: "Each ribbon is as long as its film.",
     favoritesLead: "The ones you show your friends.",
+    // My List and Favorites: titles kept that aren't on the server yet.
+    presenceAll: "All",
+    presenceServer: "On the server",
+    presenceOnDemand: "On demand",
+    onDemandCount: "{{count}} on demand",
+    nothingOnDemand: "Everything you kept is already on the server.",
+    onDemandUnread: "On-demand titles can't be read right now.",
+    nothingOnServer: "Nothing in this list is on the server yet.",
+  },
+  // A title the library doesn't have ("For you", a list, a search).
+  absent: {
+    requested: "Requested",
   },
 } as const;

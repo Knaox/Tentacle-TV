@@ -3,10 +3,11 @@
 use std::collections::BTreeMap;
 
 use tentacle_client::{
-    CardsAnswer, CardsIntent, Client, ExtensionsAnswer, ExtensionsIntent, ExternalCardAsk, ExternalCardOverlay,
-    ExternalCardOverlayInput, ExternalCardVariant, ExternalFilmographyAsk, ExternalSearchAsk, ExternalSearchPass,
-    LibraryAnswer, LibraryIntent, MarkKind, RemoteAnswer, RemoteIntent, SeasonSheet, TitleRequestOutcome, TitleSeason,
-    TitleState, ViewsAnswer, ViewsIntent,
+    AbsentAnswer, AbsentFace, AbsentIntent, AbsentMarks, CardsAnswer, CardsIntent, Client, ExtensionsAnswer,
+    ExtensionsIntent, ExternalCardAsk, ExternalCardOverlay, ExternalCardOverlayInput, ExternalCardVariant,
+    ExternalFilmographyAsk, ExternalSearchAsk, ExternalSearchPass, LibraryAnswer, LibraryIntent, MarkKind, MyTitle,
+    RemoteAnswer, RemoteIntent, SeasonSheet, TitleRequestOutcome, TitleSeason, TitleState, TitlesGate, ViewsAnswer,
+    ViewsIntent,
 };
 
 async fn ask(client: &Client, intent: RemoteIntent) -> Option<RemoteAnswer> {
@@ -131,21 +132,41 @@ async fn views(client: &Client, intent: ViewsIntent) -> Option<ViewsAnswer> {
     }
 }
 
-/// Bascule « Ma liste à l'arrivée » ou « J'aime » d'un titre absent (le sens se lit au geste) ;
-/// rend la marque posée (vrai) ou retirée (faux), `None` : le geste n'est pas passé.
-pub async fn mark(client: &Client, key: String, kind: MarkKind) -> Option<bool> {
-    match views(
-        client,
-        ViewsIntent::ViewMark {
-            title: key,
-            kind,
-            on: None,
-        },
-    )
-    .await?
-    {
-        ViewsAnswer::ViewMark(outcome) => Some(outcome.on),
+/// Ce que le compte a posé sur des titres absents ; `None` : le serveur ne l'a pas dit.
+pub async fn marks(client: &Client) -> Option<AbsentMarks> {
+    match client.ask(LibraryIntent::Absent(AbsentIntent::AbsentMarks {})).await {
+        Ok(LibraryAnswer::Absent(AbsentAnswer::AbsentMarks(marks))) => Some(marks),
         _ => None,
+    }
+}
+
+/// Pose ou retire Ma liste ou J'aime d'un titre absent ; rend l'état tenu, `None` : le geste n'est pas passé.
+pub async fn mark(client: &Client, face: AbsentFace, kind: MarkKind, on: bool) -> Option<bool> {
+    let intent = AbsentIntent::AbsentMark {
+        face: Box::new(face),
+        kind,
+        on: Some(on),
+    };
+    match client.ask(LibraryIntent::Absent(intent)).await {
+        Ok(LibraryAnswer::Absent(AbsentAnswer::AbsentMark(outcome))) => Some(outcome.on),
+        _ => None,
+    }
+}
+
+/// Ce que le compte peut faire des titres hors bibliothèque.
+pub async fn gate(client: &Client) -> Option<TitlesGate> {
+    match ask(client, RemoteIntent::TitlesGate {}).await {
+        Some(RemoteAnswer::TitlesGate(gate)) => Some(gate),
+        _ => None,
+    }
+}
+
+/// Les titres que le compte attend, par clé.
+pub async fn mine(client: &Client, lang: &str) -> BTreeMap<String, MyTitle> {
+    let lang = lang.to_owned();
+    match ask(client, RemoteIntent::MyTitles { lang }).await {
+        Some(RemoteAnswer::MyTitles(titles)) => titles.into_iter().map(|title| (title.key.clone(), title)).collect(),
+        _ => BTreeMap::new(),
     }
 }
 

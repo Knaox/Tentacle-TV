@@ -1,6 +1,10 @@
 //! Domaine `library` : accueil, bibliothèques, cartes, fiche, recherche.
 
 // ── parcourir : le surlignage des mots tapés (règle pure, appelée telle quelle par l'écran).
+// ── à la demande : les titres gardés qui ne sont pas encore sur le serveur.
+pub use tentacle_core::library::absent::door::{AbsentAnswer, AbsentIntent, AbsentMarks};
+pub use tentacle_core::library::absent::face::AbsentFace;
+pub use tentacle_core::library::absent::merge::{ListPresence, PresenceCounts};
 pub use tentacle_core::library::account::door::{AccountAnswer, AccountIntent};
 pub use tentacle_core::library::cards::door::{CardsAnswer, CardsIntent};
 pub use tentacle_core::library::cards::meta::CardMeta;

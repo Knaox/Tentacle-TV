@@ -7,7 +7,8 @@ use super::card::TitleCard;
 use super::frame::Scale;
 use super::shared::rating_identity;
 use super::stars::{HoverHalf, Pick, hover_stars};
-use super::tray::{TrayAction, TraySize, TrayTitle, action_tray, tray_scale};
+use super::tray::{TrayAction, TraySize, TrayTitle, action_tray};
+use super::tray_fit::{TrayFit, tray_fit};
 
 /// Des étoiles qui cèdent la vue à la bande-annonce ; à demi parties, elles ne prennent plus un clic.
 pub(super) fn yielding(stars: AnyElement, playing: f32) -> AnyElement {
@@ -30,11 +31,8 @@ impl TitleCard {
         let corner = self.landscape();
         let details = corner && !self.detail_click;
         let id = format!("card.{}", self.model.key);
-        let s = if corner {
-            s
-        } else {
-            Scale(s.0 * self.tray_scale(overlay))
-        };
+        let fit = (!corner).then(|| self.tray_fit(overlay));
+        let s = fit.map_or(s, |fit| Scale(s.0 * fit.scale));
         let mut group = Vec::new();
         let playing = self.playing(cx);
         // Une carte tranquille reste une affiche : une seule ligne de gestes, la note vit sur sa fiche.
@@ -84,14 +82,18 @@ impl TitleCard {
             window,
             cx,
         );
+        let tray = match fit {
+            Some(fit) => fit.lay(tray),
+            None => tray,
+        };
         group.push(tray.child(self.control_zone(1)).into_any_element());
         group
     }
 
-    /// Le plateau se resserre sur une affiche étroite (`tray_scale`).
-    fn tray_scale(&self, overlay: &CardOverlay) -> f32 {
+    /// Le plateau se resserre sur une affiche étroite, ou passe sur deux lignes (`tray_fit`).
+    fn tray_fit(&self, overlay: &CardOverlay) -> TrayFit {
         let play = usize::from(overlay.play_in_tray && overlay.play.is_some());
-        tray_scale(
+        tray_fit(
             f32::from(self.width),
             play + overlay.toggles.len() + overlay.extras.len(),
         )

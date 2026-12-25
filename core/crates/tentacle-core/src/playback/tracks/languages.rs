@@ -108,6 +108,6 @@ pub const SUBTITLE_MODES: [SubtitleModeOption; 4] = [
     },
     SubtitleModeOption {
         value: SubtitleMode::Signs,
-        label: "Signs & Songs",
+        label: "Panneaux et chansons",
     },
 ];

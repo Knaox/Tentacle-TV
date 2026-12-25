@@ -11,6 +11,7 @@ use tentacle_gpui_kit::near::{Reach, near};
 use tentacle_gpui_kit::theme::{WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{components, t};
 
+use crate::components::playing_bars::playing_bars;
 use crate::components::{artwork::Artwork, eyebrow, fade, suggested_mark};
 use crate::player::actions;
 use crate::player::state::{QueueEntry, QueueShown};
@@ -108,12 +109,13 @@ fn entry(
                 .when(item.suggested, |line| line.child(suggested_mark::mark()))
                 // Le titre en cours : sa vague, au bout.
                 .when(current, |line| {
-                    line.child(
-                        div()
-                            .ml_auto()
-                            .mr_1()
-                            .child(icon(Icon::WaveformBold, px(16.0), oc.accent)),
-                    )
+                    line.child(div().ml_auto().mr_1().child(playing_bars(
+                        format!("{group}-bars"),
+                        px(16.0),
+                        oc.accent,
+                        window,
+                        cx,
+                    )))
                 }),
         )
         .child(crate::components::track_menu::track_menu(

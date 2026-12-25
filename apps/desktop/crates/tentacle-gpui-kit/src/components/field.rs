@@ -138,7 +138,7 @@ impl RenderOnce for ThemedInput {
             style.muted_foreground = invite.into();
         }
         self.state.update(cx, |state, _| state.set_editor_style(style));
-        gpui_base::input::Input::new(&self.state)
+        super::still_input::still_input(&self.state)
     }
 }
 

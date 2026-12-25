@@ -1,13 +1,18 @@
 //! LE DÉCOR de la scène : le grand décor du titre montré, d'un bord à l'autre de la fenêtre et sous la
 //! colonne. Un titre choisi : son image attend d'être décodée, puis fond par-dessus la précédente,
 //! restée pleine. Celle qui TOURNE se resserre lentement (1,06 → 1 en 8 s) ; celle qu'on a choisie à la main
-//! paraît à sa place, sans rien d'autre. L'horloge ne bat que pendant une attente, un fondu ou ce mouvement.
+//! paraît à sa place, sans rien d'autre. L'horloge ne bat que pendant une attente, un fondu ou ce mouvement ; lui se
+//! joue dans la scène (`mover`) : trente fois par seconde, il redessinait l'accueil entier.
 use std::time::{Duration, Instant};
 
-use gpui::{Context, Div, Pixels, SharedString, Size, Task, Window, div, prelude::*};
+use gpui::{
+    AnyElement, AnyWindowHandle, Context, EntityId, Pixels, SceneMove, SharedString, Size, Task, Window, div,
+    prelude::*,
+};
 use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
 use tentacle_gpui_kit::motion::billboard::timing::TICK;
 use tentacle_gpui_kit::motion::depth;
+use tentacle_gpui_kit::motion::mover::{self, mover};
 use tentacle_gpui_kit::theme;
 
 use super::glow::{Lights, SIDE};
@@ -36,6 +41,24 @@ pub struct Decor {
     /// Un clic l'a demandée : elle paraîtra sans bouger.
     chosen: bool,
     ticker: Option<Task<()>>,
+    /// Où elle se montre.
+    window: Option<AnyWindowHandle>,
+    /// La scène est loin de l'écran : l'horloge tourne, rien ne se redessine.
+    away: bool,
+}
+
+/// La clé sous laquelle une image se resserre.
+fn key(decor: EntityId, url: &str) -> u64 {
+    mover::key(("scene.decor", decor, url))
+}
+
+/// Où en est son lent mouvement ; `None` : à sa place.
+fn closing(shot: &Shot) -> Option<SceneMove> {
+    let travel = shot.travel();
+    (travel < 1.0).then(|| SceneMove {
+        scale: 1.0 + ZOOM * (1.0 - theme::ease_out()(travel)),
+        ..SceneMove::default()
+    })
 }
 
 impl Decor {
@@ -48,7 +71,14 @@ impl Decor {
             wanted: None,
             chosen: false,
             ticker: None,
+            window: None,
+            away: false,
         }
+    }
+
+    /// La scène est-elle loin de l'écran ?
+    pub fn set_away(&mut self, away: bool) {
+        self.away = away;
     }
 
     /// Celle qu'elle montre, ou attend.
@@ -105,19 +135,35 @@ impl Decor {
         self.ticker = Some(cx.spawn(async move |decor, cx| {
             loop {
                 cx.background_executor().timer(TICK).await;
-                let more = decor.update(cx, |decor, cx| {
-                    cx.notify();
+                let told = decor.update(cx, |decor, cx| {
                     let more = decor.busy();
+                    let glide = decor.glides(cx.entity_id());
+                    if glide.is_none() || !more {
+                        cx.notify();
+                    }
                     if !more {
                         decor.ticker = None;
                     }
-                    more
+                    (more, glide.filter(|_| more && !decor.away))
                 });
-                if !matches!(more, Ok(true)) {
-                    break;
+                let Ok((true, glide)) = told else { break };
+                if let Some((window, key, at)) = glide {
+                    let _ = window.update(cx, |_, window, _| {
+                        window.set_scene_move(key, Some(at));
+                        window.redraw_scene();
+                    });
                 }
             }
         }));
+    }
+
+    /// Il ne reste que le lent mouvement de l'image pleine : où elle en est.
+    fn glides(&self, me: EntityId) -> Option<(AnyWindowHandle, u64, SceneMove)> {
+        let shot = self
+            .shots
+            .last()
+            .filter(|shot| shot.settled() && self.wanted.is_none())?;
+        Some((self.window?, key(me, shot.url.as_ref()?), closing(shot)?))
     }
 
     /// Y a-t-il encore quelque chose à attendre ou à mener ?
@@ -151,40 +197,48 @@ impl Decor {
         }
         // Une image pleine cache tout ce qui est dessous.
         if let Some(full) = self.shots.iter().rposition(Shot::settled) {
-            self.shots.drain(..full);
+            for url in self.shots.drain(..full).filter_map(|shot| shot.url) {
+                window.set_scene_move(key(cx.entity_id(), &url), None);
+            }
         }
     }
 
-    fn layers(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<Div> {
+    fn layers(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        self.window = Some(window.window_handle());
         self.settle(window, cx);
         let (size, page) = (self.size, theme::palette().surface_0);
         if self.shots.iter().any(|shot| !shot.settled()) {
             window.request_animation_frame();
         }
-        let layer = |url: &str, zoom: f32, opacity: f32| {
+        let layer = |url: &str, opacity: f32| {
             div().absolute().inset_0().child(
                 ImageBox::new(SharedString::from(format!("scene-{url}")), Some(url.to_owned()))
                     .display_size(size)
                     .placeholder(Placeholder::None)
                     .eager()
-                    .group_opacity(opacity)
-                    .zoom(zoom),
+                    .group_opacity(opacity),
             )
         };
-        let mut layers: Vec<Div> = self
+        let me = cx.entity_id();
+        let mut layers: Vec<AnyElement> = self
             .shots
             .iter()
-            .map(|shot| {
-                let settled = theme::ease_out()(shot.travel());
-                match &shot.url {
-                    Some(url) => layer(url, 1.0 + ZOOM * (1.0 - settled), shot.opacity()),
-                    None => div().absolute().inset_0().bg(page).opacity(shot.opacity()),
+            .map(|shot| match &shot.url {
+                Some(url) => {
+                    window.set_scene_move(key(me, url), closing(shot));
+                    mover(key(me, url), layer(url, shot.opacity())).into_any_element()
                 }
+                None => div()
+                    .absolute()
+                    .inset_0()
+                    .bg(page)
+                    .opacity(shot.opacity())
+                    .into_any_element(),
             })
             .collect();
         // Attendue, elle se charge sans se voir : `0.001`, une opacité nulle ne la demanderait pas.
         if let Some((url, _)) = &self.wanted {
-            layers.push(layer(url, 1.0, 0.001));
+            layers.push(layer(url, 0.001).into_any_element());
         }
         layers
     }

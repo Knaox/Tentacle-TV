@@ -8,7 +8,7 @@ use tentacle_gpui_kit::i18n;
 use super::placement::{Section, text_ref};
 
 /// `(identifiant, portée, libellé, phrase)`.
-const EXTRAS: [(&str, Option<&str>, &str, &str); 8] = [
+const EXTRAS: [(&str, Option<&str>, &str, &str); 11] = [
     (
         "colorTheme",
         Some("device"),
@@ -34,6 +34,18 @@ const EXTRAS: [(&str, Option<&str>, &str, &str); 8] = [
         "mueSettings:entries.bootIntro.description",
     ),
     (
+        "bootSound",
+        Some("device"),
+        "mueSettings:entries.bootSound.label",
+        "mueSettings:entries.bootSound.description",
+    ),
+    (
+        "animations",
+        Some("device"),
+        "mueSettings:entries.animations.label",
+        "mueSettings:entries.animations.description",
+    ),
+    (
         "cardOpen",
         Some("device"),
         "mueSettings:entries.cardOpen.label",
@@ -50,6 +62,12 @@ const EXTRAS: [(&str, Option<&str>, &str, &str); 8] = [
         Some("device"),
         "about:updatesBetaLabel",
         "about:updatesBetaDescription",
+    ),
+    (
+        "performanceMode",
+        Some("device"),
+        "mueSettings:entries.performanceMode.label",
+        "mueSettings:entries.performanceMode.description",
     ),
     (
         "signOut",

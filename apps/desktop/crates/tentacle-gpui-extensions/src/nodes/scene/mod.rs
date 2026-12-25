@@ -16,7 +16,9 @@ pub(super) use words::facts_line;
 
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, Div, Window, div, linear_color_stop, linear_gradient, prelude::*, px, size};
+use gpui::{
+    AnyElement, Context, Div, Pixels, Size, Window, div, linear_color_stop, linear_gradient, prelude::*, px, size,
+};
 use tentacle_client::{ViewAction, ViewBadge, ViewDocument, ViewImage, ViewLogo, ViewNode, ViewSlide};
 use tentacle_gpui_kit::paint::scene_veil;
 use tentacle_gpui_kit::theme::{self, Scope};
@@ -99,6 +101,12 @@ const WORDS: Duration = Duration::from_millis(420);
 const SHADE: f32 = 300.0;
 /// Le titre d'une scène, en parts de celui d'une fiche : la page porte déjà son nom.
 const TITLE: f32 = 0.78;
+
+/// La taille de la scène d'une page pas encore ouverte, d'un bord à l'autre de la fenêtre : son image se prépare à elle.
+pub(crate) fn coming_size(window: &Window) -> Size<Pixels> {
+    let height = layout::height(f32::from(page::height(window)));
+    size(window.viewport_size().width, px(height))
+}
 
 /// L'ombre du haut : le nom de la page, ses onglets et sa recherche se lisent sur n'importe quelle image.
 fn head_shade() -> Div {

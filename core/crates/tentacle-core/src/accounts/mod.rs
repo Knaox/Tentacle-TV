@@ -25,6 +25,7 @@ mod features;
 pub mod hints;
 #[cfg(test)]
 mod hints_tests;
+mod home_extension_titles;
 pub mod home_rows;
 pub mod js_object;
 pub mod library_prefs;

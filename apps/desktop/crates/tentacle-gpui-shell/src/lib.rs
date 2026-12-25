@@ -22,6 +22,7 @@ mod bar_editor_lift;
 mod bar_editor_panel;
 mod bar_editor_rows;
 mod bench;
+mod calm;
 mod column;
 mod comeback;
 mod covered;
@@ -56,6 +57,8 @@ mod opening;
 mod page_host;
 mod page_layers;
 pub mod platform;
+#[cfg(target_os = "linux")]
+mod power_hold;
 mod profile_import;
 mod queue_ring;
 mod route_progress;
@@ -65,6 +68,7 @@ mod settle;
 mod skin_trace;
 mod stage;
 mod store;
+mod title_bar;
 mod transition;
 mod update;
 mod update_ui;
@@ -101,6 +105,7 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
         launch.data_dir.display()
     );
     tentacle_gpui_kit::runtime::set_handle(launch::runtime().handle().clone());
+    calm::watch();
     engine_boot::start(launch, cx);
     tentacle_gpui_kit::launch_clock::mark("moteur démarré, séance relue");
     // Le mode hors ligne : la sonde du moteur, la bascule, les gardes, le message de passage.
@@ -119,7 +124,10 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     theme::choice::install(cx);
     column::install(cx);
     account_sign_out::install(cx);
-    platform::follow_reduce_motion(cx);
+    // Les animations se jouent-elles ? Le réglage de l'app, le système, la batterie.
+    calm::follow(cx);
+    #[cfg(target_os = "linux")]
+    power_hold::install(launch.background || launch.bench_port.is_some(), cx);
     apply_bench_appearance(cx);
 
     witness::register(cx);

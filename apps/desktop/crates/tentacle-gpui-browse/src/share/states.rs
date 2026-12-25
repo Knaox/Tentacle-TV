@@ -3,6 +3,7 @@
 //! erreur, une reprise et une sortie). `unavailable` : le lien existe mais son auteur n'a plus le
 //! droit « Partage public » (403 `share_unavailable`) — il reviendra.
 use gpui::{Context, Div, div, prelude::*, px};
+use tentacle_gpui_kit::cards::density;
 use tentacle_gpui_kit::components::{self, Button, ButtonVariant};
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
@@ -27,8 +28,9 @@ pub fn skeleton(width: f32) -> Div {
                         .child(block("share-wait-summary", width * 0.25, 16.0, theme::RADIUS_PILL)),
                 ),
         );
-    let poster = grid::card_width(width, 5);
-    let posters = (0..5usize).map(|index| {
+    let columns = density::current().columns(5);
+    let poster = grid::card_width(width, columns);
+    let posters = (0..columns).map(|index| {
         components::skeleton(
             ("share-wait-poster", index),
             px(poster),

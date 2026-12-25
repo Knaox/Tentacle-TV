@@ -1,10 +1,12 @@
 //! Les DEMANDES au moteur du contrat des vues (`extensions.views`) : une fonction, un type de
 //! retour. Aucune adresse, aucune requête ici — le moteur borne tout à la racine de l'extension.
 use std::collections::BTreeMap;
+use std::future::Future;
+use std::task::{Context, Poll, Waker};
 
 use tentacle_client::{
-    Client, ExtensionsAnswer, ExtensionsIntent, MarkKind, MarkOutcome, MoreKind, NavBadge, NavEntry, Refused,
-    SlotEntry, TitleTarget, ViewActionResult, ViewClientContext, ViewDo, ViewDocument, ViewMore, ViewMorePage,
+    Client, ExtensionsAnswer, ExtensionsIntent, KeptPages, MarkKind, MarkOutcome, MoreKind, NavBadge, NavEntry,
+    Refused, SlotEntry, TitleTarget, ViewActionResult, ViewClientContext, ViewDo, ViewDocument, ViewMore, ViewMorePage,
     ViewPage, ViewValue, ViewsAnswer, ViewsIntent, WatchedView,
 };
 use tentacle_gpui_kit::i18n;
@@ -57,6 +59,33 @@ pub async fn pages(client: Client) -> Result<Vec<ViewPage>, Refused> {
     match views(&client, intent).await? {
         ViewsAnswer::ViewPages(pages) => Ok(pages),
         _ => Err(Refused::internal()),
+    }
+}
+
+/// Au lancement : les pages et leurs entrées telles que l'appareil les a gardées, avant que le serveur réponde.
+pub async fn kept_pages(client: &Client) -> Option<KeptPages> {
+    let intent = ViewsIntent::ViewPagesKept {
+        lang: i18n::current_lang().code().to_owned(),
+        platform: "desktop".to_owned(),
+    };
+    match views(client, intent).await {
+        Ok(ViewsAnswer::ViewPagesKept(kept)) => kept,
+        _ => None,
+    }
+}
+
+/// La dernière vue connue de l'appareil, d'un trait : le moteur la relit dans sa base sans attendre. Rien sinon.
+pub fn kept(client: &Client, address: &ViewAddress) -> Option<ViewDocument> {
+    let intent = ViewsIntent::ViewKept {
+        plugin_id: address.plugin_id.clone(),
+        path: address.path.clone(),
+        state: address.state.clone(),
+        client: client_context(),
+    };
+    let mut asked = Box::pin(views(client, intent));
+    match asked.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+        Poll::Ready(Ok(ViewsAnswer::ViewKept(view))) => view.map(|view| *view),
+        _ => None,
     }
 }
 

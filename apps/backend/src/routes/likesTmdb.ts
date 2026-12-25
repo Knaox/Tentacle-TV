@@ -5,6 +5,8 @@ import type { JellyfinUser } from "../middleware/auth";
 import { findLibraryItemByTmdb } from "../services/jellyfinTmdbLookup";
 import { favoriteItemForUser, unfavoriteItemForUser } from "../services/jellyfinLikes";
 import { dropPendingFlag, holdPendingFlag, likeMediaType, pendingKey } from "../services/watchlistPending";
+import { pendingTitles } from "../services/watchlistPendingTitles";
+import { PENDING_UNREADABLE, pendingTitlesQuery } from "./watchlistTmdb";
 import { patchLibraryMemo } from "../services/reco/candidates/libraryMemo";
 import { broadcastToUser } from "../services/wsManager";
 import { pokeProfile } from "../services/reco/jobs";
@@ -46,6 +48,7 @@ async function dropOffLibraryLike(userId: string, mediaType: TmdbMediaType, tmdb
  * affiche de l'extension de demandes) :
  *
  *   GET    /pending               — les titres aimés, pas encore arrivés
+ *   GET    /pending/titles        — les mêmes, avec de quoi dessiner leur carte
  *   PUT    /tmdb                  — aimer un titre : déjà dans la bibliothèque,
  *                                   le cœur est posé tout de suite (`favorited`) ;
  *                                   sinon c'est un like du catalogue — le goût
@@ -80,6 +83,11 @@ export const likesTmdbRoutes: FastifyPluginAsync = async (app) => {
     return [...keys];
   });
 
+  app.get("/pending/titles", async (request, reply) => {
+    const { lang } = pendingTitlesQuery.parse(request.query);
+    return (await pendingTitles(userOf(request).userId, "favorite", lang)) ?? reply.code(503).send(PENDING_UNREADABLE);
+  });
+
   app.put("/tmdb", async (request) => {
     const user = userOf(request);
     const { mediaType, tmdbId } = bodySchema.parse(request.body);
@@ -99,6 +107,7 @@ export const likesTmdbRoutes: FastifyPluginAsync = async (app) => {
       }),
       holdPendingFlag(user.userId, mediaType, tmdbId, "favorite"),
     ]);
+    broadcastToUser(user.userId, "favorites");
     pokeProfile(user.userId);
     return { state: "pending" as const };
   });
@@ -108,6 +117,7 @@ export const likesTmdbRoutes: FastifyPluginAsync = async (app) => {
     const { mediaType, tmdbId } = paramsSchema.parse(request.params);
     // Aimé avant son arrivée : rien à défaire chez Jellyfin.
     if (await dropOffLibraryLike(user.userId, mediaType, tmdbId)) {
+      broadcastToUser(user.userId, "favorites");
       pokeProfile(user.userId);
       return { state: "none" as const };
     }

@@ -8,7 +8,7 @@ use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD;
 use tentacle_gpui_kit::{components, t};
 
-use crate::components::artwork::Artwork;
+use crate::components::{artwork::Artwork, playing_bars::playing_bars};
 use crate::data::likes;
 use crate::data::models::Track;
 use crate::theme as oc;
@@ -58,15 +58,15 @@ pub fn frame(row: Stateful<Div>) -> Stateful<Div> {
 }
 
 /// La case du numéro (34 px) : numéro, ou Lecture au survol ; le titre en cours, son état.
-fn number_cell(reveal: f32, number: usize, current: bool, playing: bool) -> Div {
+fn number_cell(reveal: f32, id: &SharedString, state: &RowState, window: &mut Window, cx: &mut App) -> Div {
     let oc = oc::palette();
     let p = oc.base;
-    let resting = if current {
-        icon(Icon::WaveformBold, px(17.0), oc.accent).into_any_element()
+    let resting = if state.current {
+        playing_bars(format!("{id}-bars"), px(17.0), oc.accent, window, cx).into_any_element()
     } else {
-        div().child(number.to_string()).into_any_element()
+        div().child(state.number.to_string()).into_any_element()
     };
-    let hover_glyph = if current && playing {
+    let hover_glyph = if state.current && state.playing {
         Icon::PauseFill
     } else {
         Icon::PlayFill
@@ -270,7 +270,7 @@ pub fn track_row(
         // En sélection, la case prend la place du numéro.
         .child(
             super::select_cell::select_cell(&id, &track.title, &state)
-                .unwrap_or_else(|| number_cell(reveal, state.number, state.current, state.playing).into_any_element()),
+                .unwrap_or_else(|| number_cell(reveal, &id, &state, window, cx).into_any_element()),
         )
         .child(title_block)
         .children(credit_cell)

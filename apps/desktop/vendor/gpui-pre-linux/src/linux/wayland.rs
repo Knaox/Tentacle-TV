@@ -3,6 +3,8 @@ mod clipboard;
 mod cursor;
 mod display;
 mod popup;
+/// TENTACLE (retouche n° 2) : la sonde du banc.
+mod presented;
 mod serial;
 mod window;
 

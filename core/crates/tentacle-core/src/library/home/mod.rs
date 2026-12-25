@@ -4,6 +4,10 @@
 
 pub mod billboard;
 pub mod door;
+pub mod extension_rows;
+pub mod extension_rows_kept;
+#[cfg(test)]
+mod extension_rows_tests;
 pub mod hero;
 pub mod hero_door;
 pub mod latest;

@@ -4,10 +4,12 @@
 //! `tentacle-client` (`ask(Intent) → Answer`).
 
 mod ask;
+mod card_density;
 mod deletion;
 mod frame;
 mod home;
 mod library;
+mod light;
 mod lists;
 mod not_found;
 mod preview_port;
@@ -24,6 +26,7 @@ use tentacle_gpui_kit::route;
 /// Branche la crate dans l'app (routes, raccourcis, globaux) : appelée une fois par le binaire.
 pub fn init(cx: &mut gpui::App) {
     preview_port::install(cx);
+    card_density::install(cx);
     share::init(cx);
     search::palette::install(cx);
     // La filmographie hors bibliothèque, sous la page d'une personne (`fiche`).
@@ -50,6 +53,7 @@ pub fn init(cx: &mut gpui::App) {
         });
     }
     // Ce que demande chaque page, d'avance, quand sa ligne de la colonne est visée.
+    route::on_prepare(cx, "/", |_, _, cx| home::prepare(cx));
     route::on_prepare(cx, "/library/:libraryId", |route, params, cx| {
         if let (Some(id), false) = (params.get("libraryId"), route.address().contains('?')) {
             library::prepare(id, cx);

@@ -83,18 +83,15 @@ fn pointer_watch(stage: WeakEntity<PlayerStage>) -> impl IntoElement {
                     let _ = on_move.update(cx, |stage, cx| stage.on_mouse_move(event, window, cx));
                 }
             });
-            // Un appui, la molette : une présence. En phase BULLE : l'encart arrête les siens.
+            // Un appui, la molette : un geste, même souris immobile — les commandes ne s'effacent pas sous qui clique
+            // dix fois la même flèche. Et une présence, celle-ci en phase BULLE : l'encart arrête les siens.
             let on_down = stage.clone();
             window.on_mouse_event(move |_: &MouseDownEvent, phase, _, cx| {
-                if phase == DispatchPhase::Bubble {
-                    let _ = on_down.update(cx, |stage, cx| stage.still_activity(cx));
-                }
+                let _ = on_down.update(cx, |stage, cx| stage.on_gesture(phase, cx));
             });
             let on_wheel = stage.clone();
             window.on_mouse_event(move |_: &ScrollEvent, phase, _, cx| {
-                if phase == DispatchPhase::Bubble {
-                    let _ = on_wheel.update(cx, |stage, cx| stage.still_activity(cx));
-                }
+                let _ = on_wheel.update(cx, |stage, cx| stage.on_gesture(phase, cx));
             });
             let on_up = stage.clone();
             window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
@@ -136,11 +133,14 @@ impl Render for PlayerStage {
             window.toggle_fullscreen();
         }
         if std::mem::take(&mut self.cursor_hide_pending) && window.is_window_active() {
-            cursor::hide_until_moved();
+            cursor::hide_until_moved(cx);
         }
+        // Sous Linux l'image en vol passe AU-DESSUS de cette page, déjà là : sans ce noir, on verrait le bureau autour.
+        let night = (cfg!(target_os = "linux") && away).then(|| div().absolute().inset_0().bg(gpui::rgb(0x0000_0000)));
         let mut content = div()
             .relative()
             .size_full()
+            .children(night)
             .child(div().absolute().inset_0().child(video_slot(player)))
             .child(
                 div()

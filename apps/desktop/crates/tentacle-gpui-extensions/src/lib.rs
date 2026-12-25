@@ -18,6 +18,7 @@
 
 mod act;
 mod address;
+mod ahead;
 mod ask;
 mod cache;
 mod confirm;
@@ -35,6 +36,7 @@ mod parts;
 mod rate_sheet;
 mod registry;
 mod registry_state;
+mod seed;
 mod sheet;
 mod slots;
 mod stack;
@@ -42,6 +44,7 @@ mod stars;
 mod summaries;
 mod title;
 mod trace;
+mod waiting;
 mod warm;
 
 pub use nav::PinPage;

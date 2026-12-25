@@ -26,10 +26,15 @@ pub struct Layout {
     pub text_lines: usize,
 }
 
+/// La hauteur d'une scène dans une page de `window` points.
+pub fn height(window: f32) -> f32 {
+    (window * SHARE).max(LOWEST).round()
+}
+
 /// `content` : la largeur utile ; `window` : la hauteur de la page ; `head` : ce que la tête prend ; `line` : une ligne
 /// du titre ; `slides` : ce que la bande porte (une seule diapositive n'en a pas).
 pub fn layout(content: f32, window: f32, head: f32, line: f32, slides: usize) -> Layout {
-    let height = (window * SHARE).max(LOWEST).round();
+    let height = height(window);
     let (strip_top, foot) = if window < 700.0 { (20.0, 18.0) } else { (28.0, 26.0) };
     let shown = if slides > 1 { slides } else { 0 };
     let room = ((content + STRIP_GAP) / (THUMB_MAX + STRIP_GAP)).floor() as usize;

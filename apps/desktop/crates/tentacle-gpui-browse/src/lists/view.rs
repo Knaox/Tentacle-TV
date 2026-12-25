@@ -106,6 +106,7 @@ impl ListPage {
     pub(super) fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.ask_matches(cx);
         self.sync_cards(cx);
+        self.dress_absents(cx);
         let name = match self.list {
             UserList::Watchlist => i18n::tr("common:myList"),
             UserList::Favorites => i18n::tr("common:myFavorites"),

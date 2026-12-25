@@ -10,6 +10,7 @@
 //! `health::door`, `home::door`…) : chaque sujet a les siennes, ce fichier ne fait que les
 //! réunir. Leur `type` est unique dans tout le domaine.
 
+pub mod absent;
 pub mod account;
 pub mod cards;
 pub mod catalog;
@@ -38,6 +39,7 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use absent::door::{AbsentAnswer, AbsentIntent};
 use account::door::{AccountAnswer, AccountIntent};
 use cards::door::{CardsAnswer, CardsIntent};
 use catalog::browse_door::{BrowseAnswer, BrowseIntent};
@@ -66,6 +68,7 @@ use whats_new::door::{WhatsNewAnswer, WhatsNewIntent};
 #[serde(untagged)]
 #[ts(export)]
 pub enum LibraryIntent {
+    Absent(AbsentIntent),
     Account(AccountIntent),
     Cards(CardsIntent),
     Catalog(CatalogIntent),
@@ -95,6 +98,7 @@ pub enum LibraryIntent {
 #[serde(untagged)]
 #[ts(export)]
 pub enum LibraryAnswer {
+    Absent(AbsentAnswer),
     Account(AccountAnswer),
     Cards(CardsAnswer),
     Catalog(CatalogAnswer),
@@ -160,6 +164,7 @@ pub enum LibraryEvent {
 
 pub async fn handle(context: &CoreContext, intent: LibraryIntent) -> Result<LibraryAnswer, Refusal> {
     Ok(match intent {
+        LibraryIntent::Absent(intent) => LibraryAnswer::Absent(absent::door::handle(context, intent).await?),
         LibraryIntent::Account(intent) => LibraryAnswer::Account(account::door::handle(intent)),
         LibraryIntent::Cards(intent) => LibraryAnswer::Cards(cards::door::handle(intent)),
         LibraryIntent::Catalog(intent) => LibraryAnswer::Catalog(catalog::door::handle(intent)),

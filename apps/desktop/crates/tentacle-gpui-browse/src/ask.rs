@@ -8,6 +8,8 @@ use tentacle_client::{
     RemoteHomeIntent,
 };
 
+use crate::light::light_all;
+
 /// Les tailles d'images des rangées (pixels réels) — celles du web (`PosterCard`, `EpisodeCard`).
 pub const ROW_IMAGES: CardImageSizes = CardImageSizes {
     poster_height: 450,
@@ -45,7 +47,7 @@ pub async fn home_row_cards(
         image_sizes: Some(ROW_IMAGES),
     };
     match client.ask(LibraryIntent::RemoteCards(intent)).await? {
-        LibraryAnswer::RemoteCards(CardsAnswerRemote::HomeRowCards(cards)) => Ok(cards),
+        LibraryAnswer::RemoteCards(CardsAnswerRemote::HomeRowCards(cards)) => Ok(light_all(cards)),
         _ => Err(Refused::internal()),
     }
 }
@@ -166,7 +168,10 @@ pub async fn library_page_cards(
         image_sizes: Some(PAGE_IMAGES),
     };
     match client.ask(LibraryIntent::RemoteCards(intent)).await? {
-        LibraryAnswer::RemoteCards(CardsAnswerRemote::BrowseCards(page)) => Ok(*page),
+        LibraryAnswer::RemoteCards(CardsAnswerRemote::BrowseCards(page)) => Ok(CardPage {
+            cards: light_all(page.cards),
+            ..*page
+        }),
         _ => Err(Refused::internal()),
     }
 }

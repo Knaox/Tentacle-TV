@@ -19,7 +19,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use gpui::{Axis, Div, ElementId, Global, Pixels, ScrollEvent, Stateful, TouchPhase, canvas, prelude::*, px};
+use gpui::{
+    Axis, Div, ElementId, Global, Pixels, Point, ScrollEvent, Stateful, TouchPhase, Window, canvas, prelude::*, px,
+};
 
 /// Deux crans à moins de ça : le même geste (`SCROLL_EVENT_SEPARATION` de GPUI).
 const SAME_GESTURE: Duration = Duration::from_millis(28);
@@ -76,6 +78,24 @@ fn dominant(dx: f32, dy: f32) -> Axis {
         Axis::Horizontal
     } else {
         Axis::Vertical
+    }
+}
+
+/// Les CRANS que la molette vient de donner avec cet évènement, signés (`y` positif : vers le haut). Sous Linux et
+/// Windows, un cran glisse sur plusieurs images (`vendor/gpui-pre`, retouche n° 9) : la première les porte tous, les
+/// suivantes zéro. Pour ce qui avance d'un cran à la fois ; ce qui défile lit `delta`. Un pavé tactile n'en donne aucun.
+pub fn notches(event: &ScrollEvent, window: &Window) -> Point<f32> {
+    window
+        .wheel_lines(event)
+        .map(|lines| as_notches(lines, cfg!(target_os = "macos")))
+}
+
+/// Trois lignes font un cran ; macOS les accélère à son gré, chaque évènement y vaut un cran.
+fn as_notches(lines: f32, accelerated: bool) -> f32 {
+    match (lines == 0.0, accelerated) {
+        (true, _) => 0.0,
+        (_, true) => lines.signum(),
+        (_, false) => lines / 3.0,
     }
 }
 
@@ -209,6 +229,17 @@ mod tests {
         // Sans phase (plateformes qui ne la disent pas) : 28 ms de silence font un geste neuf.
         let later = start + Duration::from_millis(60);
         assert!(!track_takes(&mut latch, -2.0, -30.0, true, MOVED, later));
+    }
+
+    #[test]
+    fn three_lines_make_a_notch_and_a_fine_wheel_gives_fractions() {
+        assert_eq!(as_notches(3.0, false), 1.0);
+        assert_eq!(as_notches(-6.0, false), -2.0);
+        assert_eq!(as_notches(0.375, false), 0.125);
+        // macOS : un évènement, un cran, quelle que soit son accélération.
+        assert_eq!(as_notches(-0.1, true), -1.0);
+        assert_eq!(as_notches(7.0, true), 1.0);
+        assert_eq!(as_notches(0.0, true), 0.0);
     }
 
     /// La garde de F-6 : aucun défilement horizontal écrit à la main dans les crates du bureau —

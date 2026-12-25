@@ -197,7 +197,9 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
             if let Some(session) = context.session.current() {
                 // Ce qu'elle a montré au premier écran part avec elle (L-7).
                 let view = session.view();
-                let _ = launch_mirror::forget(&context.storage, &launch_mirror::owner(&view.server_url, &view.user_id));
+                let owner = launch_mirror::owner(&view.server_url, &view.user_id);
+                let _ = launch_mirror::forget(&context.storage, &owner);
+                let _ = crate::extensions::pages::kept::forget(&context.storage, &owner);
                 store::remember_mode(context, session.mode)
                     .await
                     .map_err(|error| Refusal(error.code()))?;

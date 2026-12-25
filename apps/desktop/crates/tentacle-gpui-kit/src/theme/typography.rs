@@ -24,9 +24,18 @@ pub const FONT_DISPLAY: &str = "Bricolage Grotesque";
 ///
 /// Un navigateur règle l'axe optique de la police sur la taille du texte ; GPUI ne sait pas : un même
 /// titre sortait 15 % trop étroit à 27 points. D'où deux autres dessins, et `title_family` qui choisit.
-pub const FONT_TITLE: &str = "Bricolage Condensed";
-const FONT_TITLE_MID: &str = "Bricolage Condensed Mid";
-const FONT_TITLE_TEXT: &str = "Bricolage Condensed Text";
+pub const FONT_TITLE: &str = TITLE_FAMILIES[0][HERE];
+const FONT_TITLE_MID: &str = TITLE_FAMILIES[1][HERE];
+const FONT_TITLE_TEXT: &str = TITLE_FAMILIES[2][HERE];
+
+/// Leurs trois dessins, et le nom de chacun sous Windows, qui lit « Condensed » dans un nom de famille comme une LARGEUR
+/// et range la police sous « Bricolage » (`fonts.rs`).
+pub(super) const TITLE_FAMILIES: [[&str; 2]; 3] = [
+    ["Bricolage Condensed", "Bricolage Kondensed"],
+    ["Bricolage Condensed Mid", "Bricolage Kondensed Mid"],
+    ["Bricolage Condensed Text", "Bricolage Kondensed Text"],
+];
+const HERE: usize = cfg!(windows) as usize;
 
 /// La famille d'un titre à cette taille. `.text_scale(…)` et `components::title` la prennent d'eux-mêmes ; à
 /// employer pour un texte composé à la main.

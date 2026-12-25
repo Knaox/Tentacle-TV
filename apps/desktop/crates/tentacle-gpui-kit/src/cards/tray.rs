@@ -273,24 +273,3 @@ pub(super) fn capsule(s: Scale, buttons: Vec<Stateful<Div>>) -> Div {
         .gap(s.px(TRAY_GAP))
         .children(buttons)
 }
-
-/// Le plateau se resserre sur une affiche étroite, sans jamais déborder ; jamais sous 24 points par rond. PUR.
-pub(super) fn tray_scale(width: f32, count: usize) -> f32 {
-    let count = count.max(1) as f32;
-    let wanted = count * TraySize::Sm.button() + (count - 1.0) * TRAY_GAP;
-    ((width - 12.0) / wanted).clamp(24.0 / 28.0, 1.0)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_narrow_poster_tightens_its_tray() {
-        assert_eq!(tray_scale(178.0, 4), 1.0);
-        // Cinq ronds sur l'affiche d'une petite fenêtre.
-        let tight = tray_scale(150.0, 5);
-        assert!((24.0 / 28.0..1.0).contains(&tight));
-        assert_eq!(tray_scale(80.0, 9), 24.0 / 28.0);
-    }
-}

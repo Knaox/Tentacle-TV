@@ -20,7 +20,7 @@ use crate::contract::PlayerPhase;
 use crate::session::WatchSession;
 
 /// La grande image couvre la petite en ce temps (secondes).
-const SHARPEN: f32 = 0.32;
+pub(super) const SHARPEN: f32 = 0.32;
 /// Rien dessous : elle paraît plus vite.
 const APPEAR: f32 = 0.16;
 

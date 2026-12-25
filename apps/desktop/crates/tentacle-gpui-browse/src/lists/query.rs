@@ -3,7 +3,7 @@
 use gpui::App;
 use tentacle_client::{
     CardsAnswerRemote, CardsIntentRemote, Client, FavoritesGroupMode, LibraryAnswer, LibraryBrowseState, LibraryIntent,
-    Refused, UserList, UserListPage,
+    ListPresence, Refused, UserList, UserListPage,
 };
 use tentacle_gpui_kit::device;
 
@@ -35,6 +35,8 @@ pub(super) struct ListQuery {
     pub kind: &'static str,
     pub stage: &'static str,
     pub group: FavoritesGroupMode,
+    /// Tous, sur le serveur, à la demande.
+    pub presence: ListPresence,
 }
 
 impl Default for ListQuery {
@@ -44,6 +46,7 @@ impl Default for ListQuery {
             kind: "all",
             stage: "all",
             group: FavoritesGroupMode::None,
+            presence: ListPresence::All,
         }
     }
 }
@@ -51,7 +54,7 @@ impl Default for ListQuery {
 impl ListQuery {
     /// Une demande qui filtre quelque chose (« Reprendre » ne se montre que sans filtre).
     pub fn is_filtered(&self) -> bool {
-        self.kind != "all" || self.state != LibraryBrowseState::default()
+        self.kind != "all" || self.state != LibraryBrowseState::default() || self.presence == ListPresence::OnDemand
     }
 }
 
@@ -62,6 +65,7 @@ pub(super) async fn load(client: Client, list: UserList, query: ListQuery) -> Re
         kind: query.kind.to_owned(),
         stage: Some(query.stage.to_owned()),
         group: Some(query.group),
+        presence: Some(query.presence),
         image_sizes: Some(PAGE_IMAGES),
     };
     match client.ask(LibraryIntent::RemoteCards(intent)).await? {

@@ -231,6 +231,107 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
 - **Mesurer** : l'horloge ment sur une machine chargée. Compter les demandes, lire `navTimes` (`reveal`, `whole`), et
   rejouer avec 80 puis 300 ms de latence : c'est là qu'une demande en série se voit.
 
+## Repères du mouvement (nuit du 25/12/2026)
+
+- **Quand l'app se calme** (`tentacle-gpui-shell/src/calm/`, réglage `kit/src/motion/setting.rs`) : « Réduire les animations » du
+  système, ou son économie d'énergie SUR BATTERIE. Un PC fixe vit souvent au profil `power-saver` sans batterie à ménager : la
+  1.60.0 y perdait toutes ses animations, et GPUI y bridait ses fenêtres à 30 images par seconde. Linux : UPower (`OnBattery`), le
+  noyau en repli (`/sys/class/power_supply`, sans la pile d'une souris sans fil : `scope` = `Device`), et le portail pour le
+  mouvement réduit ; Windows : `GetSystemPowerStatus`, `SPI_GETCLIENTAREAANIMATION` ; macOS : le mode vaut tel quel, comme avant.
+- **Une seule réponse** : `device::reduced_motion()` et `App::reduce_motion()` disent la même chose (`setting::settle`) ; la bride des
+  fenêtres suit (`App::override_power_mode`, retouche n° 7 de `vendor/gpui-pre`).
+- **« Mode performances », Linux seulement, automatique d'office** (`tentacle-gpui-shell/src/power_hold/`, clé
+  `tentacle_performance_mode` : absente ou `auto`, `true` toujours, `false` jamais) : l'app TIENT le profil « performance » de
+  power-profiles-daemon ou de `tuned-ppd` (`HoldProfile`) tant que sa fenêtre est active, dès le lancement, et le rend quatre secondes
+  après. Sur secteur quel que soit le profil du PC ; sur batterie à partir de 40 % et jusqu'à 35 %, jamais par-dessus une économie
+  d'énergie. Règle pure : `rule.rs` ; ce que le fil retient : `ledger.rs`. Les deux services annoncent `ProfileReleased` AUSSI quand
+  c'est l'app qui rend : seul un cookie encore tenu prouve une main. Un profil choisi à la main l'emporte jusqu'au prochain lancement,
+  qu'il l'ait été profil tenu (le signal) ou l'app ailleurs (le profil du PC n'est plus celui d'avant) ; changé avec le câble, c'est
+  le bureau qui suit le courant (KDE), pas une main. Un profil TuneD posé par l'utilisateur (`tuned-ppd` répond « unknown ») ne se
+  recouvre pas : le service ne saurait pas le rendre.
+- **Un banc ne tient jamais le profil de la machine** : `TENTACLE_BENCH_PORT` ou `TENTACLE_BACKGROUND` sans
+  `DBUS_SYSTEM_BUS_ADDRESS` (un bus à lui, avec un faux service), et le mode performances ne demande rien.
+- Le portail de Plasma garde l'ancienne `AnimationDurationFactor` jusqu'à la fin de la session : la clé de la norme
+  (`org.freedesktop.appearance`, `reduced-motion`) l'emporte dès qu'elle existe.
+- **Ce qui se referme s'éteint** (`Window::with_scene_parting`, retouche n° 8) : menu, feuille, panneau, voile, en 120 ms, sur les trois
+  systèmes ; posé par `glass::surface`, rien à faire dans un écran.
+- **Bancs** : `TENTACLE_REDUCE_MOTION=0|1`, `TENTACLE_POWER_MODE=low|normal`. Une main factice doit ralentir avant de s'arrêter, sinon
+  l'app la croit de passage et aucune carte ne s'ouvre (`kit/src/front/rules.rs`).
+
+## Repères de Windows (25/12/2026)
+
+- **Vérifier sans PC** : `apps/desktop/packaging/cross/windows.sh` (mingw-w64, cible `x86_64-pc-windows-gnu`) — types et clippy
+  de tout l'espace, et un vrai `.exe` qui s'ouvre sous Wine avec `GPUI_DISABLE_DIRECT_COMPOSITION=1` : moteur, pages, molette,
+  clavier, barre de titre. Ni la vidéo, ni le PiP, ni le HDR (Wine n'a pas DirectComposition), ni la vraie cadence (son
+  `DwmFlush` ne fait rien). Aucun job de `quality.yml` ne compile pour Windows : le jouer avant de pousser du `cfg(windows)`.
+- **La plateforme de GPUI est retouchée** (`vendor/gpui-pre-windows`, ses retouches au `vendor/README.md`). Celle qui compte le
+  plus : `WM_PAINT` ne sort de la file que vide, donc une tâche ou un mouvement de souris passait devant une image. Ce qui
+  poste beaucoup de messages au fil de l'interface n'a plus à s'en soucier, tant qu'une tâche SEULE reste courte.
+- **Un minuteur de Windows tombe tous les 15,6 ms** hors de l'app ; dans l'app, l'horloge est tenue à la milliseconde.
+- **La barre de titre** est celle du système, peinte par DWM aux couleurs de la page (`tentacle-gpui-shell/src/title_bar.rs`).
+- **Un nom de police** ne porte jamais un mot de style : DirectWrite lit « Condensed », « Light » ou « Bold » dans un nom de
+  famille et l'en retire ; la police n'existe plus sous ce nom (`theme/fonts.rs`, un essai garde les nôtres).
+- **La première lecture** se prépare une fois l'ouverture finie et l'app au calme, hors du fil de l'interface (`video/warm.rs`) : libmpv
+  y pèse 96 Mo, et l'antivirus la relit.
+- Ce qu'un vrai PC doit encore dire : `apps/desktop/packaging/A-TESTER-WINDOWS.md`.
+## Repères de mémoire (25/12/2026)
+
+La 1.60 montait au défilement là où la 1.52 redescendait. Ni une fuite, ni le cache des images (borné, il l'est resté) :
+ce que chaque titre, chaque logo et chaque fil de travail gardait. Mesurer : `bench/mem_defile.py`, `bench/heap_trace.py`.
+
+- **Le catalogue fait la mesure.** Avec 124 films, les deux versions finissaient au repos au même niveau ; avec
+  2 480 films à vingt-sept pistes, 217 Mo contre 117. Rangée par couleur, une bibliothèque est lue EN ENTIER dès son
+  ouverture (`library/rest.rs`) : le poids d'un titre se paie autant de fois qu'elle en a. Une carte ne porte donc que ce
+  qu'elle montre (`browse/src/light.rs`), et ce qu'on ajoute à `TitleCard` se met dans une boîte (`Box`) s'il ne sert
+  qu'à la carte survolée.
+- **Une grille gardée se REPREND, elle ne se copie pas** (`library/memory.rs`, `take`) : la page qui la remontre la tient
+  seule, et la remet en partant. Quatre au plus, trois mille titres en tout.
+- **Une image peinte n'a plus rien à faire en mémoire vive** : la carte graphique l'a (`images/ghost.rs`). Le cache le fait
+  pour les siennes ; qui tient une `Arc<RenderImage>` ailleurs appelle `images::painted` après l'avoir peinte. Les logos
+  des titres l'avaient oublié : 22 Mo après un défilement de l'accueil.
+- **Préparer n'est pas garder** : `images::warm` met sur le disque ; en mémoire, l'image préparée part après dix
+  secondes. Une page quittée garde trente secondes ce qu'elle a PEINT, pas ce qu'elle a chargé à l'approche. Un logo tiré
+  pour une carte qu'on ne fait que traverser : les trois derniers seulement (`title_logo/store.rs`).
+- **Le tas** : mimalloc range par taille et par FIL. Vingt-six fils, des affiches encodées de 64 à 256 Kio : 42 Mo vivants
+  en occupaient 92. Sous Linux, un bloc va droit au système dès 64 Kio (`big_alloc.rs`).
+- **Compter anonyme + échange.** Sur un poste chargé, le noyau pousse 40 Mo en échange d'un coup : l'anonyme seul
+  « redescend » sans que rien ne soit rendu. Jamais aux deux premiers lancements d'un binaire : le pilote y
+  compile ses shaders, 15 Mo de plus pour toute la séance.
+
+## Repères de fluidité sous Linux (25/12/2026)
+
+- **Le budget** : à 240 Hz, une image a 4,2 ms de fil d'interface. La carte graphique n'est jamais en cause (0,2 ms par image
+  en 3840 × 2160). Une page qui se REFAIT coûte 5 à 12 ms ; une page portée (`carry::pane`), 1 à 2.
+- **Qui réveille ma page ?** `{"op":"frames"}` rend `wakes` : chaque réveil avec la ligne de code qui le demande, chaque vue
+  portée refaite avec sa raison. À lire avant tout profil. `screen` (temps de carte, images manquées, heure d'arrivée) vaut
+  maintenant sous Linux comme sous macOS.
+- **Ce qui défait une page portée** : un `never_carry` posé par UN enfant (préférer `carry::bound` : la page se refait quand il
+  change de côté, pas à chaque image) ; un `request_animation_frame` pour un fondu ou une entrée (préférer `motion::timed`,
+  ou `motion::mover` : le mouvement se joue dans la scène) ; un `Input` de `gpui-base` nu (`ThemedInput`, `Field`).
+- **Les cartes** ne sont portées qu'« au repos » (`cards/away.rs` › `at_rest`) : une condition toujours fausse, et toute grille
+  se redessine en entier. Un essai la garde (`cards/view_tests.rs`).
+- **Hors de vue, jamais tout dans la même image** : une ligne de grille se construit quatre cartes par image
+  (`near::may_build`), ses affiches se demandent trois par image (`images/calls.rs`). Sous les yeux, tout de suite.
+- **La molette** : un cran glisse (`vendor/gpui-pre`, retouche n° 9), en fractions de ligne sur une quarantaine d'images. Ce qui
+  compte des crans lit `wheel::notches(event, window)`, jamais `event.delta`.
+- **Une fenêtre visible mais inactive** garde la cadence de l'écran sous Linux (`main_window.rs`) : cachée, le compositeur ne
+  lui demande plus d'image.
+## Repères des titres à la demande (25/12/2026)
+
+Un titre « à la demande » est gardé ou recommandé, pas encore sur le serveur : son identifiant est une clé TMDB (« movie:603 »).
+
+- **Ma liste et Mes favoris les mêlent aux autres** : le moteur les y range avant filtres et tris (`library/absent/`), la page
+  les dessine (`tentacle-gpui-browse/src/lists/absent.rs`, le filtre `presence.rs`, retenu par liste sur l'appareil :
+  `tentacle_watchlist_presence`, `tentacle_favorites_presence`). Sans extension qui sache demander, il n'y en a pas (D-45).
+- **D'où viennent leur nom et leur affiche** : du serveur (`watchlist.pendingTitles`, 1.60) ; d'un serveur d'avant, qui n'en
+  donne que les clés, de ce que l'appareil a retenu (`tentacle_absent_titles`), puis d'une recherche en fond (`resolve.rs`).
+- **« Aucun » ne se dit que si le serveur a répondu** : 503 `rights-unavailable` ou coupure, la page garde ce qu'elle savait ou dit
+  qu'elle ne sait pas (`unread`), et relit seule.
+- **Une seule mémoire de ces titres** (`tentacle-gpui-browse/src/titles/`) : `store` (états, droits), `marks` (Ma liste, J'aime : une
+  écriture à la fois par marque, la dernière volonté gagne), `live` (les demandes, relues toutes les 10 s tant qu'une avance et
+  qu'une page en montre). La réponse à une demande n'a ni page ni résumé : ceux d'avant se gardent (`after_request`).
+- Mêmes mots et mêmes icônes qu'un titre présent, sur la carte, au clic droit et dans la scène de « Pour vous ».
+
 ## Ce qui n'est PAS fait (29/11/2026)
 
 - **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une

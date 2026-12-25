@@ -61,9 +61,12 @@ describe("capacités du serveur", () => {
     expect(resolveServerCapabilities({ version: "1.41.0" }).has("sessions.groupChat")).toBe(false);
     // Les vues déclaratives des extensions (1.50.0) non plus en 1.41.0.
     expect(resolveServerCapabilities({ version: "1.41.0" }).has("plugins.views")).toBe(false);
-    // Le titre qui attend dans une salle (1.60.0) non plus en 1.50.0 ; un 1.60.0 les a toutes.
+    // Le titre qui attend dans une salle (1.60.0) non plus en 1.50.0.
     expect(resolveServerCapabilities({ version: "1.50.0" }).size).toBe(since(["1.60.0"]).length);
     expect(resolveServerCapabilities({ version: "1.50.0" }).has("watchTogether.program")).toBe(false);
+    // Les titres à la demande décrits par le serveur, la place des rangées d'extension (1.60.0) non plus ; un 1.60.0 a tout.
+    expect(resolveServerCapabilities({ version: "1.50.0" }).has("watchlist.pendingTitles")).toBe(false);
+    expect(resolveServerCapabilities({ version: "1.50.0" }).has("home.extensionRows")).toBe(false);
     expect(resolveServerCapabilities({ version: "1.60.0" }).size).toBe(SERVER_CAPABILITY_KEYS.length);
   });
 

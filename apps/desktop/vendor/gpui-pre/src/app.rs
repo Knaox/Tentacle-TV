@@ -978,6 +978,8 @@ pub struct App {
     /// Origin of the shared clock that phase-locks synced repeating animations.
     pub(crate) synced_animation_epoch: Instant,
     power_mode: PowerMode,
+    // TENTACLE (retouche n° 7) : le mode que l'app retient à la place de celui du système.
+    power_mode_override: Option<PowerMode>,
     /// Whether the app was created by [`Application::new_inaccessible`]. No
     /// accesskit APIs will be called when this flag is set.
     pub(crate) accessibility_force_disabled: bool,
@@ -1089,6 +1091,7 @@ impl App {
                 reduce_motion: false,
                 synced_animation_epoch,
                 power_mode,
+                power_mode_override: None,
                 accessibility_force_disabled: false,
 
                 #[cfg(any(test, feature = "test-support", debug_assertions))]
@@ -1400,6 +1403,12 @@ impl App {
         self.platform.is_cursor_visible()
     }
 
+    /// TENTACLE (retouche n° 10) : cache le curseur jusqu'à son prochain mouvement, comme le fait une frappe. Un film
+    /// qui joue le demande quand ses commandes s'effacent ; GPUI ne l'ouvrait qu'à son clavier.
+    pub fn hide_cursor_until_mouse_moves(&self) {
+        self.platform.hide_cursor_until_mouse_moves();
+    }
+
     /// Returns whether non-essential animations (e.g. loading spinners) should
     /// be rendered in a static state instead of animating.
     pub fn reduce_motion(&self) -> bool {
@@ -1417,7 +1426,9 @@ impl App {
 
     /// Schedules all windows in the application to be redrawn. This can be called
     /// multiple times in an update cycle and still result in a single redraw.
+    #[track_caller]
     pub fn refresh_windows(&mut self) {
+        crate::window::wake_trace::woken("refresh", std::panic::Location::caller()); // TENTACLE (retouche n° 11)
         self.pending_effects.push_back(Effect::RefreshWindows);
     }
 
@@ -1867,8 +1878,22 @@ impl App {
 
     /// Returns the operating system's power mode, or [`PowerMode::Unknown`]
     /// when the platform cannot determine it.
+    ///
+    /// TENTACLE (retouche n° 7) : le mode retenu par l'app, s'il y en a un (`override_power_mode`) ;
+    /// les fenêtres le lisent à chaque image pour leur bride (`low_power_frame_interval`).
     pub fn power_mode(&self) -> PowerMode {
+        self.power_mode_override.unwrap_or(self.power_mode)
+    }
+
+    /// TENTACLE (retouche n° 7) : ce que dit le système, sans ce que l'app en retient.
+    pub fn system_power_mode(&self) -> PowerMode {
         self.power_mode
+    }
+
+    /// TENTACLE (retouche n° 7) : un PC fixe peut vivre en économie d'énergie sans batterie à ménager. L'app
+    /// décide si le mode la concerne ; `None` rend la main au système.
+    pub fn override_power_mode(&mut self, mode: Option<PowerMode>) {
+        self.power_mode_override = mode;
     }
 
     /// Writes data to the platform clipboard.
@@ -3170,7 +3195,12 @@ impl App {
     }
 
     /// Tell GPUI that an entity has changed and observers of it should be notified.
+    #[track_caller] // TENTACLE (retouche n° 11)
     pub fn notify(&mut self, entity_id: EntityId) {
+        if crate::window::hush::hushed(entity_id) {
+            return; // TENTACLE (retouche n° 13)
+        }
+        crate::window::wake_trace::woken("notify", std::panic::Location::caller()); // TENTACLE (retouche n° 11)
         let window_invalidators = mem::take(
             self.window_invalidators_by_entity
                 .entry(entity_id)

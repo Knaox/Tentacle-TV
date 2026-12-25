@@ -28,6 +28,20 @@ impl TitleCard {
         .inset_0()
     }
 
+    /// Sa grille dit si elle la dessine, ou si elle n'y tient que sa place : une carte qui revient se construit en entier.
+    pub fn set_standing(&mut self, stands: bool) {
+        self.stands = stands;
+    }
+
+    pub fn is_standing(&self) -> bool {
+        self.stands
+    }
+
+    /// Jamais dessinée (ou son contenu vient de changer).
+    pub(crate) fn is_new(&self) -> bool {
+        self.laid.get().is_none()
+    }
+
     /// Son contenu ou sa rangée ont changé : sa place se relève à nouveau.
     pub(crate) fn forget_place(&self) {
         self.laid.set(None);
@@ -45,7 +59,8 @@ impl TitleCard {
             && !self.mini.is_running()
             && !self.context_menu_open()
             && self.aside(cx) == Default::default()
-            && crate::comeback::halo(&self.model.item.id, theme::RADIUS_LG, cx).is_none()
+            // `ring`, pas `halo` : lui rend quelque chose pour tout titre, et plus aucune carte n'était jamais au repos.
+            && crate::comeback::ring(&self.model.item.id, theme::RADIUS_LG, cx).is_none()
     }
 
     /// La carte dans sa liste : au repos, portée par le défilement (`crate::carry`) ; dès qu'il s'y passe quelque

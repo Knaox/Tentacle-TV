@@ -60,7 +60,7 @@ impl FirstScreen {
 /// Demande ce que la page `/library/<id>` demandera en naissant.
 pub(crate) fn prepare(id: &str, cx: &mut App) {
     let state = sort::arrival(id, cx);
-    if memory::recall(id, &state).is_some() {
+    if memory::knows(id, &state) {
         return;
     }
     let ids: [String; 3] = std::array::from_fn(|_| id.to_owned());

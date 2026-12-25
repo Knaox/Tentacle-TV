@@ -14,6 +14,7 @@ use super::{home, latest};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::models::MediaItem;
+use crate::library::absent::merge::ListPresence;
 use crate::library::account::watchlist::parse_watch_stage_filter;
 use crate::library::cards::image_url::CardImageSizes;
 use crate::library::catalog::browse::BrowseState;
@@ -135,6 +136,10 @@ pub enum CardsIntentRemote {
         #[serde(default)]
         #[ts(optional)]
         group: Option<FavoritesGroupMode>,
+        /// Tous (par défaut), sur le serveur, ou à la demande.
+        #[serde(default)]
+        #[ts(optional)]
+        presence: Option<ListPresence>,
         #[ts(optional = nullable)]
         image_sizes: Option<CardImageSizes>,
     },
@@ -270,6 +275,7 @@ pub async fn handle(context: &CoreContext, intent: CardsIntentRemote) -> Result<
             kind,
             stage,
             group,
+            presence,
             image_sizes,
         } => {
             let options = CardOptions {
@@ -282,6 +288,7 @@ pub async fn handle(context: &CoreContext, intent: CardsIntentRemote) -> Result<
                 kind: &kind,
                 stage,
                 group: group.unwrap_or_default(),
+                presence: presence.unwrap_or_default(),
             };
             let page = user_list_page(context, &remote, list, &state, shape, options).await?;
             CardsAnswerRemote::UserListPage(Box::new(page))

@@ -22,6 +22,8 @@ use crate::extensions::titles::{ParsedTitleKey, TitleMediaType, parse_title_key}
 use crate::host::HttpMethod;
 use crate::library::account::watchlist_fate::in_watchlist;
 use crate::library::detail::personal::{PersonalIdentity, RatingMediaType, delete_rating, my_ratings, rate_item};
+use crate::library::live::gesture::tell_list;
+use crate::library::remote::account::UserList;
 use crate::library::remote::fetch::Remote;
 
 /// Ce qu'un geste de marque bascule.
@@ -34,6 +36,14 @@ pub enum MarkKind {
 }
 
 impl MarkKind {
+    /// La liste du compte où cette marque range un titre.
+    fn list(self) -> UserList {
+        match self {
+            Self::Watchlist => UserList::Watchlist,
+            Self::Like => UserList::Favorites,
+        }
+    }
+
     /// La racine des routes du serveur pour cette marque.
     fn root(self) -> &'static str {
         match self {
@@ -163,6 +173,7 @@ pub async fn toggle(
         let path = format!("{}/tmdb/{media_type}/{}", kind.root(), key.tmdb_id);
         let request = server.request(HttpMethod::Delete, &path, &[]);
         server.send(request, &format!("{}/tmdb", kind.root())).await?;
+        tell_list(context, kind.list());
         return Ok(MarkOutcome {
             on: false,
             pending: false,
@@ -175,6 +186,8 @@ pub async fn toggle(
     let state = response
         .json()
         .and_then(|value: Value| value.get("state").and_then(Value::as_str).map(str::to_owned));
+    // Un titre mis de côté ne passe pas par Jellyfin : personne d'autre ne dirait aux écrans que la liste a changé.
+    tell_list(context, kind.list());
     Ok(MarkOutcome {
         on: true,
         pending: state.as_deref() == Some("pending"),

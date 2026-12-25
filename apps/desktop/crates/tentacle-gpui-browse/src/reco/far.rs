@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, IntoElement, Pixels, Window, canvas, div, prelude::*, px};
+use gpui::{AnyElement, AnyView, App, Pixels, Window, canvas, div, prelude::*, px};
 use tentacle_gpui_kit::{carry, page};
 
 /// Une rangée se dessine dès qu'elle est à moins de ceci de l'écran : jamais une rangée vide sous les yeux.
@@ -37,9 +37,10 @@ impl FarRows {
         far(top, height, page::scroll_top(cx), screen).then(|| boxed(place, div().h(height)))
     }
 
-    /// La rangée dessinée, et sa place relevée.
-    pub fn shown(&self, key: &str, row: impl IntoElement) -> AnyElement {
-        boxed(self.place(key), div().child(row))
+    /// La rangée dessinée, et sa place relevée. Portée, elle compte sa marge de pied dans sa hauteur ; posée nue, la
+    /// marge sortait de la boîte relevée, et la page sautait de 44 points quand la rangée s'éloignait.
+    pub fn shown(&self, key: &str, row: AnyView) -> AnyElement {
+        boxed(self.place(key), div().child(carry::carry_whole(row)))
     }
 }
 

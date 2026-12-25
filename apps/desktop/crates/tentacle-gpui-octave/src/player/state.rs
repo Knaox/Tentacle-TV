@@ -96,6 +96,12 @@ pub struct QueueShown {
 }
 
 impl QueueShown {
+    /// Les prochains titres, dans l'ordre où ils joueront.
+    pub fn coming(&self) -> impl Iterator<Item = &QueueEntry> {
+        let next = self.user_queue.iter().chain(self.context_queue.iter());
+        next.chain(self.suggestions.iter())
+    }
+
     /// D'après la file VIVANTE du moteur (`octave.liveQueue` : la file, sa vue par `uid`).
     pub fn read(live: &Value) -> Self {
         let queue = live.get("queue").cloned().unwrap_or(Value::Null);

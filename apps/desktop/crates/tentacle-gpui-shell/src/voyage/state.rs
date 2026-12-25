@@ -1,5 +1,5 @@
 //! L'ÉTAT d'un voyage et ce qui le fait avancer, image par image.
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use gpui::{Pixels, Window};
 use tentacle_gpui_kit::arrival::{self, Picture, Strip};
@@ -7,7 +7,7 @@ use tentacle_gpui_kit::comeback;
 use tentacle_gpui_kit::glass;
 use tentacle_gpui_kit::motion::spring::{Clock, GRAND, RETURN, Spring, Sprung, VOYAGE};
 
-use super::fade::Fader;
+use super::fade::{Fader, glass_left};
 use super::geometry::Frame;
 use super::log::Log;
 use super::moving::Moving;
@@ -27,9 +27,6 @@ const FILM_IN: f32 = 0.24;
 /// La part du trajet où l'image cède la place à la carte ; celle où le film paraît sur l'image qui s'ouvre.
 const HANDS_OVER: f32 = 0.5;
 const FILM_SHOWS: f32 = 0.3;
-/// Les verres natifs de la page quittée s'éteignent SUR PLACE, leur habit dessous : elle ne bouge qu'après. Un verre qui
-/// suivrait la caméra se verrait à côté de sa page. Les fondus, eux, partent à l'image du geste.
-const HELD: Duration = Duration::from_millis(33);
 /// Les images où le ruban arrivé couvre encore celui du lecteur.
 const STRIP_COVERS: u8 = 3;
 /// Jusqu'à cette part du trajet, la page qui se replie couvre encore presque toute la fenêtre.
@@ -177,10 +174,8 @@ impl Voyage {
         let complete = self.told;
         self.follow(window_frame(window));
         let since = *self.since.get_or_insert(at);
-        self.glass_left = match self.turned {
-            true => 0.0,
-            false => glass::leaves(at.saturating_duration_since(since), HELD),
-        };
+        let elapsed = at.saturating_duration_since(since);
+        self.glass_left = glass_left(self.turned, glass::enabled(), elapsed);
         if self.glass_left <= 0.0 {
             self.glide(dt);
         }

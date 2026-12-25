@@ -7,6 +7,9 @@
 //! Sans serveur, sans la capacité `plugins.views` ou sans extension : aucune page, aucune route,
 //! aucune erreur.
 //!
+//! Au lancement, la liste que l'appareil a gardée (`viewPagesKept`) se montre d'abord : ses pages s'ouvrent sans
+//! attendre que le serveur ait répondu ; sa réponse la confirme ou la remplace.
+//!
 //! G-3 (29/11) : une lecture REFUSÉE (serveur qui redémarre) n'est jamais une liste vide qui fait
 //! foi — l'ancienne liste reste, la lecture se redemande d'elle-même ; la liste se relit quand les
 //! extensions changent (action `extensions::Refresh`, comme `refreshPlugins()` de CEF) ; et la
@@ -24,7 +27,7 @@ use crate::ask::{self, ViewAddress};
 use crate::host::PageHost;
 use crate::registry_state::{ListState, Mount};
 use crate::stack::StackKind;
-use crate::{address, cache, media, nav, sheet, slots};
+use crate::{address, cache, media, nav, sheet, slots, warm};
 
 /// Relire la liste des pages (une extension installée, allumée, éteinte, mise à jour, retirée ;
 /// le serveur revenu) — l'administration la lance sans dépendre de cette crate.
@@ -107,6 +110,7 @@ fn on_session(cx: &mut App) {
     cache::clear(cx);
     media::sources::forget(cx);
     slots::forget(cx);
+    warm::forget();
     let pages = cx.global_mut::<Pages>();
     pages.session = now.clone();
     pages.list.clear();
@@ -115,8 +119,33 @@ fn on_session(cx: &mut App) {
     let tick = tick(cx);
     cx.notify(tick.entity_id());
     if now.is_some() {
+        recall(cx);
         refresh(cx);
     }
+}
+
+/// Les pages gardées sur l'appareil, le temps que le serveur dise les siennes.
+fn recall(cx: &mut App) {
+    if !engine::is_installed(cx) {
+        return;
+    }
+    let (client, session) = (engine::client(cx), cx.global::<Pages>().session.clone());
+    cx.spawn(async move |cx| {
+        let Some(kept) = ask::kept_pages(&client).await else {
+            return;
+        };
+        cx.update(|cx| {
+            // Le serveur a répondu entre-temps, ou un autre compte est là : sa liste l'emporte.
+            let pages = cx.global::<Pages>();
+            if pages.state.settled || pages.session != session || kept.pages.is_empty() {
+                return;
+            }
+            crate::trace::mark("pages", "", "gardées");
+            post(cx, kept.pages);
+            nav::show(cx, &kept.nav);
+        });
+    })
+    .detach();
 }
 
 /// Redemande la liste au moteur (une seule demande à la fois compte : la dernière).
@@ -144,8 +173,10 @@ pub fn refresh(cx: &mut App) {
         let entries = ask::nav(&client).await.unwrap_or_default();
         cx.update(|cx| {
             if settle(cx, serial, list) {
+                crate::trace::mark("pages", "", "dites");
                 nav::show(cx, &entries);
                 slots::refresh(cx);
+                warm::at_launch(cx);
             }
         });
     })
@@ -173,6 +204,13 @@ fn settle(cx: &mut App, serial: u64, list: Vec<ViewPage>) -> bool {
     if cx.global::<Pages>().state.serial != serial {
         return false;
     }
+    cx.global_mut::<Pages>().state.accept(serial);
+    post(cx, list);
+    true
+}
+
+/// Montre cette liste : chaque page a sa route, ce qui les attendait se réveille.
+fn post(cx: &mut App, list: Vec<ViewPage>) {
     let known: Vec<String> = cx.global::<Pages>().list.iter().map(|page| page.nav.clone()).collect();
     for page in list.iter().filter(|page| !page.admin) {
         // La route de la page : SON chemin, sous la barre du haut. Une page d'administration se
@@ -187,15 +225,22 @@ fn settle(cx: &mut App, serial: u64, list: Vec<ViewPage>) -> bool {
     let arrived = list
         .iter()
         .any(|page| !page.admin && page.nav == current.path && !known.contains(&page.nav));
-    let pages = cx.global_mut::<Pages>();
-    pages.list = list;
-    pages.state.accept(serial);
+    cx.global_mut::<Pages>().list = list;
     let tick = tick(cx);
     cx.notify(tick.entity_id());
     if arrived {
         route::replace(current, cx);
     }
-    true
+}
+
+/// Les vues des pages que la navigation montre à ce compte, dans leur ordre.
+pub fn front(cx: &App) -> Vec<ViewAddress> {
+    let pages = cx
+        .try_global::<Pages>()
+        .map(|pages| pages.list.as_slice())
+        .unwrap_or_default();
+    let shown = pages.iter().filter(|page| !page.admin && !page.hidden);
+    shown.filter_map(|page| Some(address_of(&page.nav, cx)?.0)).collect()
 }
 
 /// L'hôte d'une page inconnue peut-il dire « introuvable » (registre établi, aucune lecture en vol) ?

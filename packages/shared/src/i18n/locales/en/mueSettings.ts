@@ -11,6 +11,7 @@ export default {
     filmColors: "When a film is on screen",
     rows: "The rows, in order",
     hover: "Hovering a poster",
+    updates: "Updates",
     devices: "Paired devices",
     myPin: "My PIN code",
   },
@@ -35,10 +36,32 @@ export default {
       description: "The logo comes to life at launch, then opens onto your first screen. Any gesture cuts it short.",
       keywords: "opening, launch, startup, octopus, logo, animation, intro",
     },
+    bootSound: {
+      label: "Startup sound",
+      description: "The \"ta-dum\" of the opening animation, kept low. It blends with your music without stopping it.",
+      keywords: "sound, startup, opening, launch, ta-dum, noise, mute, volume",
+    },
+    animations: {
+      label: "Animations",
+      description: "Automatic: they follow your system, and calm down on battery in power saving mode.",
+      keywords: "animations, motion, transitions, effects, reduce, smooth, battery, power saving, accessibility",
+      auto: "Automatic",
+      always: "Always",
+      reduced: "Reduced",
+    },
     cardOpen: {
       label: "Open the card",
       description: "In a row, the summary and actions appear beside the poster you point at.",
       keywords: "card, hover, poster, summary, open",
+    },
+    performanceMode: {
+      label: "Performance mode",
+      description: "Automatic: your PC runs in performance mode while Tentacle's window is active, then goes back to your setting. This is skipped when the battery is low or in power saving mode. \"Never\": Tentacle leaves your PC as it is.",
+      keywords: "performance, automatic, auto, always, never, power, energy, saver, battery, plugged, processor, animations, smooth, speed, fast",
+      auto: "Automatic",
+      always: "Always",
+      never: "Never",
+      reason: "Smooth animations while its window is active",
     },
     signOut: {
       label: "Sign out",
@@ -46,7 +69,10 @@ export default {
       keywords: "sign out, log out, leave, account",
     },
     appUpdateQuiet: { keywords: "update, notice, version, quiet, notification" },
-    appUpdateBeta: { keywords: "update, beta, version, preview" },
+    appUpdateBeta: { keywords: "update, beta, version, preview, test, production, stable, channel, early" },
+    cardDensity: {
+      description: "The size of posters and thumbnails, everywhere: home, libraries, My list, search, title pages.",
+    },
   },
   theme: {
     mode: "Light or dark",
