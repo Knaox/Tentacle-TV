@@ -35,7 +35,8 @@ fn another_version_another_size_or_another_account_is_another_image() {
     for other in [
         "https://chez.moi/Items/42/Images/Primary?fillWidth=400&tag=abd",
         "https://chez.moi/Items/42/Images/Primary?fillWidth=800&tag=abc",
-        "https://ailleurs.test/Items/42/Images/Primary?fillWidth=400&tag=abc",
+        "https://chez.moi/Items/43/Images/Primary?fillWidth=400&tag=abc",
+        "https://chez.moi/Items/42/Images/Logo?fillWidth=400&tag=abc",
     ] {
         assert_ne!(lasting(other), base, "{other}");
     }
@@ -67,4 +68,15 @@ fn a_file_that_is_no_image_goes_away() {
     assert_eq!(read_file(&bad), None);
     assert!(!bad.exists());
     let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn an_image_of_jellyfin_is_the_same_by_either_way() {
+    let through = lasting("https://chez.moi/api/jellyfin/Items/42/Images/Primary?fillWidth=400&tag=abc&ApiKey=x");
+    let direct = lasting("http://192.168.1.2:8096/jellyfin/Items/42/Images/Primary?fillWidth=400&tag=abc&api_key=y");
+    assert_eq!(through, direct);
+    assert_eq!(direct, lasting(POSTER));
+    // Ce que Jellyfin ne nomme pas garde son serveur.
+    let art = |server: &str| lasting(&format!("https://{server}/api/music/artwork/7?tag=t"));
+    assert_ne!(art("chez.moi"), art("ailleurs.test"));
 }

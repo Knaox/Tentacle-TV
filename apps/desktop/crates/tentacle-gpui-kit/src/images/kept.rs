@@ -4,8 +4,10 @@
 //!
 //! - Seulement ce qui ne CHANGE pas sous la même adresse : une image de Jellyfin ou de Tentacle qui porte sa version
 //!   (`tag=`), une image de TMDB. Le reste repart au serveur, comme avant.
-//! - L'adresse porte le serveur, et l'image d'un compte porte ce compte : personne ne lit la photo d'un autre. Le jeton
-//!   n'entre pas dans le nom du fichier — il change à chaque connexion, l'image non —, et rien ne l'écrit.
+//! - Une image de Jellyfin se reconnaît d'où qu'elle vienne : par le serveur Tentacle, ou par Jellyfin en direct dès qu'il
+//!   est joint. Sans quoi chaque affiche du lancement se téléchargeait deux fois. Les autres portent leur serveur.
+//! - L'image d'un compte porte ce compte : personne ne lit la photo d'un autre. Le jeton n'entre pas dans le nom du
+//!   fichier — il change à chaque connexion, l'image non —, et rien ne l'écrit.
 //! - Borné : `MOST` octets, jamais plus d'un cinquantième de la place libre du disque ; les moins relues partent.
 //! - Ce n'est qu'un cache : écrit hors du fil de l'interface, un refus (disque plein) ne se voit pas.
 use std::fs;
@@ -44,6 +46,14 @@ pub(super) fn dir() -> Option<&'static Path> {
     HOME.get().map(|(dir, _)| dir.as_path())
 }
 
+/// PUR : la part d'une adresse que Jellyfin nomme, la même par le serveur Tentacle et en direct : `/Items/<id>/Images/…`.
+fn of_jellyfin(path: &str) -> Option<&str> {
+    ["/Items/", "/Users/"].iter().find_map(|root| {
+        let named = &path[path.find(root)?..];
+        named.contains("/Images/").then_some(named)
+    })
+}
+
 /// PUR : l'adresse sans son jeton, si l'image qu'elle nomme ne peut pas changer.
 fn lasting(url: &str) -> Option<String> {
     let (path, query) = url.split_once('?').unwrap_or((url, ""));
@@ -61,6 +71,7 @@ fn lasting(url: &str) -> Option<String> {
     if !versioned && !path.starts_with("https://image.tmdb.org/t/p/") {
         return None;
     }
+    let path = of_jellyfin(path).unwrap_or(path);
     let query: Vec<&str> = query
         .split('&')
         .filter(|param| !param.is_empty() && !secret(param))
