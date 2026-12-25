@@ -138,10 +138,56 @@ fn another_setting_leaves_it_where_it_is() {
 }
 
 #[test]
-fn a_server_of_before_never_hears_of_it() {
+fn a_server_of_before_never_hears_of_it_and_the_device_keeps_it() {
     let (host, kept) = server(&["plugins.views"]);
-    let rows = editor(&host);
-    assert!(rows.iter().all(|row| row["key"] != "extension:recettes"), "{rows:?}");
+    let before = kept.borrow().clone();
+    let mut rows = editor(&host);
+    let last = rows.last().expect("des rangées");
+    assert_eq!(
+        (&last["key"], &last["onDevice"]),
+        (&json!("extension:recettes"), &json!(true))
+    );
+    assert_eq!(rows[0].get("onDevice"), None, "les autres sont au compte");
+
+    // Montée en tête : l'accueil la montre là, le compte n'est pas touché.
+    rows.rotate_right(1);
+    let saved = save(&host, &rows);
+    assert_eq!(saved["data"][0]["key"], "extension:recettes", "{saved}");
+    assert_eq!(home(&host).0[0], "extension:recettes");
+    assert_eq!(*kept.borrow(), before, "aucune écriture au compte");
+
+    // Éteinte : elle quitte l'accueil et le reste.
+    rows[0]["enabled"] = json!(false);
+    save(&host, &rows);
+    let (shown, off) = home(&host);
+    assert!(!shown.contains(&"extension:recettes".to_owned()) && off == json!(["recettes"]));
+    assert_eq!(*kept.borrow(), before);
+
+    // Une autre rangée réglée, elle, s'écrit au compte — sans un mot de celle-ci.
+    rows[1]["enabled"] = json!(false);
     save(&host, &rows);
     assert!(kept.borrow().get("extensionRows").is_none());
+    assert_eq!(kept.borrow()["rows"][0], json!({ "key": "resume", "enabled": false }));
+    assert_eq!(editor(&host)[0]["enabled"], false);
+}
+
+#[test]
+fn the_choice_of_the_device_passes_to_the_account_once() {
+    let (host, kept) = server(&BOTH);
+    let user = crate::host::testing::TEST_USER_ID.replace('-', "").to_ascii_lowercase();
+    let key = format!("tentacle_home_extension_rows:{user}");
+    let device = json!([{ "key": "extension:recettes", "enabled": false, "after": "resume" }]);
+    let context = host.context();
+    let stored = device.to_string();
+    host.block_on(async { context.services.store.set(&key, &stored).await })
+        .expect("posé");
+
+    assert_eq!(home(&host).1, json!(["recettes"]), "il vaut dès le premier accueil");
+    host.settle();
+    assert_eq!(kept.borrow()["extensionRows"], device);
+    let left = host
+        .block_on(async { context.services.store.get(&key).await })
+        .expect("lu");
+    assert_eq!(left, None, "l'appareil ne le garde plus");
+    assert_eq!(home(&host).1, json!(["recettes"]));
 }

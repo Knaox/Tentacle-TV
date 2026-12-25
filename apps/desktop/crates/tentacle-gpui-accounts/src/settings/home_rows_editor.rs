@@ -13,12 +13,15 @@ use tentacle_gpui_kit::engine::{self, Refused};
 use tentacle_gpui_kit::{Icon, i18n, icon, theme};
 
 use super::controls::toggle_switch;
+use super::group::scope_badge;
 use super::page::SettingsPage;
 use super::setting_parts::leak_probe;
 
 pub async fn read_home_rows(client: Client) -> Result<Vec<HomeRowEntry>, Refused> {
     match client
-        .ask(AccountsIntent::HomeRows(HomeRowsIntent::HomeRowsEditor))
+        .ask(AccountsIntent::HomeRows(HomeRowsIntent::HomeRowsEditor {
+            lang: lang(),
+        }))
         .await?
     {
         AccountsAnswer::HomeRows(HomeRowsAnswer::HomeRowsEditor(rows)) => Ok(rows),
@@ -26,8 +29,17 @@ pub async fn read_home_rows(client: Client) -> Result<Vec<HomeRowEntry>, Refused
     }
 }
 
-/// Le titre d'une rangée (`labelFor`) : sa clé i18n, et son paramètre (le nom d'une bibliothèque).
+/// La langue des titres que les extensions donnent à leurs rangées.
+fn lang() -> String {
+    i18n::current_lang().code().to_owned()
+}
+
+/// Le titre d'une rangée (`labelFor`) : celui de son extension, sinon sa clé i18n et son paramètre (le nom d'une
+/// bibliothèque).
 fn label_of(row: &HomeRowEntry) -> String {
+    if let Some(title) = &row.title {
+        return title.clone();
+    }
     match (&row.param_name, &row.param_value) {
         (Some(name), Some(value)) => i18n::tr_with(&row.label_key, &[(name.as_str(), value.clone())]),
         _ => i18n::tr(&row.label_key),
@@ -73,12 +85,21 @@ impl SettingsPage {
                     div()
                         .min_w_0()
                         .flex_1()
-                        .truncate()
-                        .text_size(px(15.0))
-                        .line_height(px(22.0))
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .text_color(if enabled { p.text_primary } else { p.text_tertiary })
-                        .child(label_of(row)),
+                        .flex()
+                        .items_center()
+                        .gap(px(10.0))
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .text_size(px(15.0))
+                                .line_height(px(22.0))
+                                .font_weight(theme::WEIGHT_SEMIBOLD)
+                                .text_color(if enabled { p.text_primary } else { p.text_tertiary })
+                                .child(label_of(row)),
+                        )
+                        // Le panneau dit « Compte » ; celle que le serveur ne sait pas garder dit la sienne.
+                        .children(row.on_device.then(|| scope_badge("device"))),
                 )
                 .child(
                     div()
@@ -173,7 +194,7 @@ impl SettingsPage {
         cx.notify();
         let client = engine::client(cx);
         cx.spawn(async move |page, cx| {
-            let intent = AccountsIntent::HomeRows(HomeRowsIntent::HomeRowsSave { visible });
+            let intent = AccountsIntent::HomeRows(HomeRowsIntent::HomeRowsSave { visible, lang: lang() });
             let kept = match client.ask(intent).await {
                 Ok(AccountsAnswer::HomeRows(HomeRowsAnswer::HomeRowsSave(rows))) => Some(rows),
                 _ => None,

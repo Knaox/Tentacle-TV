@@ -1,6 +1,7 @@
 //! L'ACCUEIL (`/`) : LA SCÈNE (la bannière et « Reprendre » n'en font qu'une, `scene/`), puis les rangées
 //! dans l'ordre du moteur (les derniers ajouts de chaque bibliothèque, Ma liste…). La page entière vient du
 //! moteur (`homePage`) ; chaque rangée lit ses cartes. Le décor de la scène passe SOUS la colonne.
+mod extensions;
 mod far;
 mod few;
 mod mirror;
@@ -16,12 +17,11 @@ use tentacle_client::{
 };
 use tentacle_gpui_kit::cards::CardShape;
 use tentacle_gpui_kit::carry::{carry_whole, pane::Pane};
-use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::rail::{self, row_skeleton};
 use tentacle_gpui_kit::theme::{Scope, scoped};
-use tentacle_gpui_kit::view_slot::{self, ExtensionSlot};
 use tentacle_gpui_kit::{components, first_screen, i18n, page, session};
 
 use crate::ask;
@@ -50,8 +50,25 @@ fn is_resume(row: &HomeRowModel) -> bool {
     row.source == HomeRowSource::Resume
 }
 
+/// Une rangée montée : la nôtre, ou la place d'une extension, qui la dessine.
+enum Shown {
+    Ours(Entity<HomeRow>),
+    Extension(String),
+}
+
 fn rows_key() -> QueryKey {
     QueryKey::new("home.rows", &())
+}
+
+fn page_key() -> QueryKey {
+    QueryKey::new("home.page", &())
+}
+
+/// Demande l'accueil d'avance : sa ligne est visée, ou un réglage vient de le changer — il s'ouvre alors tel
+/// qu'on l'a réglé, sans repasser par son ancien ordre.
+pub(crate) fn prepare(cx: &mut gpui::App) {
+    engine::prefetch(cx, rows_key(), FRESH, home_rows);
+    engine::prefetch(cx, page_key(), FRESH, ask::home_page);
 }
 
 pub struct HomePage {
@@ -59,7 +76,9 @@ pub struct HomePage {
     /// Les rangées seules, arrivées d'ordinaire avant la page (la page, arrivée, fait foi).
     early_rows: Resource<HomeRowsModel>,
     /// Les rangées montées pour la page connue (clé de la rangée, sa vue).
-    rows: Vec<(String, Entity<HomeRow>)>,
+    rows: Vec<(String, Shown)>,
+    /// Les extensions dont le compte a réglé la rangée, montrée ou non.
+    settled: Vec<String>,
     /// Où est chacune dans la page : loin de l'écran, elle ne se dessine pas (`far`).
     far: far::FarRows,
     /// Combien de rangées sont montées (`few`) : les suivantes, à l'approche.
@@ -81,7 +100,7 @@ impl HomePage {
             // L-7 : au lancement, le dernier contenu connu (miroir du moteur) d'un trait, le réseau ensuite.
             page: Resource::mirrored(
                 cx,
-                QueryKey::new("home.page", &()),
+                page_key(),
                 mirror::page(),
                 FRESH,
                 |home: &mut Self| &mut home.page,
@@ -96,6 +115,7 @@ impl HomePage {
                 home_rows,
             ),
             rows: Vec::new(),
+            settled: Vec::new(),
             far: Default::default(),
             few: few::Few::new(cx),
             // La scène sait seule si elle a de quoi se montrer : la page se redessine avec elle.
@@ -124,39 +144,40 @@ impl HomePage {
             scene.refresh(cx);
         });
         // La page entière fait foi ; avant elle, les rangées seules.
-        let rows = match (self.page.get(), self.early_rows.get()) {
-            (Some(model), _) => &model.rows,
-            (None, Some(early)) => &early.rows,
+        let (rows, off) = match (self.page.get(), self.early_rows.get()) {
+            (Some(model), _) => (&model.rows, &model.extensions_off),
+            (None, Some(early)) => (&early.rows, &early.extensions_off),
             (None, None) => return,
         };
+        self.settled = extensions::settled(rows, off);
         let latest = rows.iter().filter(|row| row.source == HomeRowSource::Latest).count();
         let most = few::cards(latest);
         let rows = rows.iter().filter(|row| !is_resume(row));
         let rows: Vec<HomeRowModel> = self.few.take(rows).cloned().collect();
         for (_, row) in &self.rows {
-            row.update(cx, |row, cx| row.set_most(most, cx));
+            if let Shown::Ours(row) = row {
+                row.update(cx, |row, cx| row.set_most(most, cx));
+            }
         }
         if rows.len() == self.rows.len() && rows.iter().zip(&self.rows).all(|(row, (key, _))| &row.key == key) {
             return;
         }
-        let mut kept = Vec::with_capacity(rows.len());
+        let mut before = std::mem::take(&mut self.rows);
         for row in rows {
-            let existing = self.rows.iter().find(|(key, _)| key == &row.key).cloned();
-            kept.push(existing.unwrap_or_else(|| (row.key.clone(), cx.new(|cx| HomeRow::new(row, most, cx)))));
+            let existing = before.iter().position(|(key, _)| key == &row.key);
+            let shown = match (existing, &row.extension) {
+                (Some(at), _) => before.swap_remove(at).1,
+                (None, Some(plugin)) => Shown::Extension(plugin.clone()),
+                (None, None) => Shown::Ours(cx.new(|cx| HomeRow::new(row.clone(), most, cx))),
+            };
+            self.rows.push((row.key, shown));
         }
-        self.rows = kept;
     }
 }
 
 /// Un état de page entière, au milieu : un titre, une phrase.
 fn notice(title: String, hint: String, window: &Window) -> gpui::Div {
     middle(window).child(components::empty_state(title, hint))
-}
-
-/// Ce que les extensions posent sur l'accueil, à la suite des rangées ; rien si aucune n'a rien à dire.
-fn extensions(window: &mut Window, cx: &mut gpui::App) -> Option<gpui::Div> {
-    let slot = view_slot::render(view_slot::EXTENSION, &ExtensionSlot::home(), window, cx)?;
-    Some(div().pl(rail::GUTTER_LEFT).pr(rail::GUTTER_RIGHT).child(slot))
 }
 
 /// Le milieu d'une page qui n'a rien d'autre à montrer.
@@ -200,6 +221,18 @@ impl HomePage {
             .into_iter()
             .filter(|_| waiting)
             .map(|id| row_skeleton(id, CardShape::Poster, width));
+        let mut rows: Vec<gpui::AnyElement> = Vec::with_capacity(self.rows.len());
+        for (key, row) in &self.rows {
+            match row {
+                Shown::Ours(row) => rows.push(self.far.row(key, row, window, cx)),
+                Shown::Extension(plugin) => {
+                    rows.extend(extensions::row(plugin, window, cx).map(IntoElement::into_any_element));
+                }
+            }
+        }
+        // Celles que personne n'a réglées, une fois toutes les autres montées.
+        let whole = !waiting && self.few.whole();
+        let rest = whole.then(|| extensions::rest(&self.settled, window, cx));
         let shore = scene.as_ref().and_then(|_| shore::below(window));
         let shore = shore.map(|shore| tentacle_gpui_kit::motion::aside::behind(shore, cx));
         div().flex().flex_col().children(scene).children(shore).child(
@@ -211,9 +244,9 @@ impl HomePage {
                 .pt(top)
                 .pb(px(96.0))
                 .children(skeletons)
-                .children(self.rows.iter().map(|(key, row)| self.far.row(key, row, window, cx)))
+                .children(rows)
                 .children(self.few.more(cx))
-                .children(extensions(window, cx).filter(|_| !waiting && self.few.whole())),
+                .children(rest.into_iter().flatten()),
         )
     }
 }

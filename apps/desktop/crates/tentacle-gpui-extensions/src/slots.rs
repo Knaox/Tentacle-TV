@@ -3,7 +3,7 @@
 //!
 //! ```ignore
 //! // Dans la page, là où l'extension peut prendre place (rien si aucune n'a rien à dire) :
-//! view_slot::render("extension.slot", &ExtensionSlot::home(), window, cx)
+//! view_slot::render("extension.slot", &ExtensionSlot::title(&key, &item), window, cx)
 //! ```
 //! Une vue d'emplacement se dessine sans son titre ni sa barre d'outils ; elle ne prend AUCUNE place tant qu'elle n'a
 //! rien à montrer (ni squelette, ni erreur), et se relit comme une page tant qu'elle est à l'écran.
@@ -33,7 +33,13 @@ pub(crate) fn init(cx: &mut App) {
 
 /// Oublie tout (un autre compte, un autre serveur).
 pub(crate) fn forget(cx: &mut App) {
-    cx.set_global(Slots::default());
+    know(cx, Vec::new());
+}
+
+fn know(cx: &mut App, slots: Vec<SlotEntry>) {
+    let home = slots.iter().filter(|entry| entry.place == ViewSlotPlace::Home);
+    view_slot::set_on_home(cx, home.map(|entry| entry.plugin_id.clone()).collect());
+    cx.set_global(Slots(slots));
 }
 
 /// Relit les emplacements et les compteurs : la liste des extensions vient d'être lue.
@@ -45,7 +51,7 @@ pub(crate) fn refresh(cx: &mut App) {
     cx.spawn(async move |cx| {
         let slots = ask::slots(&client).await.unwrap_or_default();
         cx.update(|cx| {
-            cx.set_global(Slots(slots));
+            know(cx, slots);
             cx.refresh_windows();
         });
         read_badges(&client, cx).await;
@@ -104,6 +110,7 @@ fn render(slot: &ExtensionSlot, window: &mut Window, cx: &mut App) -> Option<Any
         .0
         .iter()
         .filter(|entry| entry.place == place)
+        .filter(|entry| slot.plugin.as_ref().is_none_or(|plugin| plugin == &entry.plugin_id))
         .cloned()
         .collect();
     let mut shown = Vec::new();
