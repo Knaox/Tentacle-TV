@@ -229,6 +229,25 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
 - **Mesurer** : l'horloge ment sur une machine chargée. Compter les demandes, lire `navTimes` (`reveal`, `whole`), et
   rejouer avec 80 puis 300 ms de latence : c'est là qu'une demande en série se voit.
 
+## Repères de mémoire (25/12/2026)
+
+La 1.60 montait au défilement là où la 1.52 redescendait. Ni une fuite, ni le cache des images (borné, il l'est resté) :
+ce que chaque titre, chaque logo et chaque fil de travail gardait. Mesurer : `bench/mem_defile.py`, `bench/heap_trace.py`.
+
+- **Le catalogue fait la mesure.** Avec 124 films, deux versions se valaient ; avec 2 480 films à vingt-sept pistes, 217 Mo
+  contre 117. Rangée par couleur, une bibliothèque est lue EN ENTIER dès son ouverture (`library/rest.rs`) : le poids d'un
+  titre se paie autant de fois qu'elle en a. Une carte ne porte donc que ce qu'elle montre (`browse/src/light.rs`), et ce
+  qu'on ajoute à `TitleCard` se met dans une boîte (`Box`) s'il ne sert qu'à la carte survolée.
+- **Une image peinte n'a plus rien à faire en mémoire vive** : la carte graphique l'a (`images/ghost.rs`). Le cache le fait
+  pour les siennes ; qui tient une `Arc<RenderImage>` ailleurs appelle `images::painted` après l'avoir peinte. Les logos
+  des titres l'avaient oublié : 22 Mo après un défilement de l'accueil.
+- **Préparer n'est pas garder** : `images::warm` met sur le disque ; en mémoire, l'image préparée part après dix
+  secondes. Une page quittée garde trente secondes ce qu'elle a MONTRÉ, pas ce qu'elle a chargé à l'approche.
+- **Le tas** : mimalloc range par taille et par FIL. Vingt-six fils, des affiches encodées de 64 à 256 Kio : la moitié de
+  ses pages ne tenait qu'un bloc. Sous Linux, un bloc va droit au système dès 64 Kio (`big_alloc.rs`).
+- **Compter anonyme + échange.** Sur un poste chargé, le noyau pousse 40 Mo en échange d'un coup : l'anonyme seul
+  « redescend » sans que rien ne soit rendu.
+
 ## Ce qui n'est PAS fait (29/11/2026)
 
 - **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une

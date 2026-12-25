@@ -205,3 +205,28 @@ python3 apps/desktop/bench/mem_linux.py <pid>               # un relevé, ventil
   `org_kde_kwin_fake_input` qui RESTE vivant le temps du survol (le périphérique part avec lui).
 - Le plancher du cadre : `cargo build --profile fast -p tentacle-gpui --example blank_window` (une fenêtre GPUI
   vide), puis `TENTACLE_GPUI_BIN=…/examples/blank_window mem_linux.sh <port> <profil> <dossier> -- python3 apps/desktop/bench/mem_linux.py`.
+
+## La mémoire au défilement (`mem_defile.py`) et qui tient le tas (`heap_trace.py`)
+
+`mem_linux.sh` mesure un écran au repos ; `mem_defile.py`, une app qu'on parcourt, d'une version à l'autre :
+
+```bash
+python3 apps/desktop/bench/mem_defile.py <port> <pid> <dossier> parcours repos     # l'app tourne, canal ouvert
+SOURIS="fakeinput -" python3 apps/desktop/bench/mem_defile.py … parcours            # une main : les cartes se survolent
+python3 apps/desktop/bench/mem_defile.py <port> <pid> <dossier> tours extension octave
+```
+
+- **`tenu` = anonyme + ÉCHANGE**, la colonne qui se compare. Sur une machine chargée, le noyau pousse d'un coup 40 à
+  50 Mo d'anonyme en échange : l'anonyme seul « redescend » sans que rien ne soit rendu.
+- **La taille du catalogue compte plus que tout** : 120 films ne montraient aucun écart entre deux versions, 2 500 si.
+  La couleur range une bibliothèque ENTIÈRE dès son ouverture (`library/rest.rs`) : toutes ses cartes naissent.
+- **Une vraie souris**, ou l'on ne mesure pas ce que vit l'utilisateur : une carte survolée prépare sa fiche (son décor,
+  son logo), sa bande-annonce, ses couleurs. Le même accueil défilé : 107 Mo par le canal, 157 à la main.
+- **Qui tient le tas** : un binaire `bench` lancé avec `TENTACLE_HEAP_TRACE=<dossier>` (`tentacle-gpui/src/heap_trace.rs`)
+  écrit à chaque `touch <dossier>/ask` les blocs vivants par pile d'appels et les pages de mimalloc ; `TAS=<dossier>`
+  le demande au bout de chaque étape. `heap_trace.py <dossier> <rang>` les nomme ; `--against <rang>` : ce qui a
+  grossi ; `--pages` : ce que le tas garde pour rien. Le binaire doit garder ses noms : le profil `fast` les retire au
+  lien (`strip`) ; un `cc` placé devant dans le `PATH`, qui ôte `-Wl,--strip-all`, évite de tout recompiler.
+- **Témoins** : `TENTACLE_IMAGE_GHOST=off` (les images peintes gardent leur copie), `TENTACLE_RECLAIM=soft` (les fils de
+  fond ramassent sans forcer), `TENTACLE_IMAGE_ENCODED_MB`, `TENTACLE_IMAGE_CACHE_MB` ; binaire `bench` :
+  `TENTACLE_BIG_KB` (à partir de quelle taille un bloc va droit au système).
