@@ -23,7 +23,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::HSTRING;
 
 use super::rules::{self, Box2};
-use super::win_grips::grips_of;
 use super::windows_geometry::{caption, client_on_screen, scale_of, to_pixels, to_rules, window_rect, work_area};
 use super::windows_hooks::{Callbacks, Hooks};
 use super::windows_ops::Op;
@@ -227,7 +226,7 @@ impl PipWindow {
     /// Le titre, le propriétaire et le niveau du mode.
     fn start_mode(&mut self, mode: PipMode) {
         let floating = mode == PipMode::Floating && !behind();
-        self.hooks.set_grips(grips_of(mode));
+        self.hooks.set_mode(mode);
         // SAFETY : HWND vivants, fil de l'interface. Possédée, la fenêtre reste devant la principale
         // (et part avec elle si elle se réduit) ; flottante, elle n'a plus de propriétaire.
         unsafe {

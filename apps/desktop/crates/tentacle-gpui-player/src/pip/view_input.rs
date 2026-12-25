@@ -56,9 +56,9 @@ impl PipView {
     /// La molette règle la taille : un cran de souris (des LIGNES — 3 par cran sous Linux et
     /// Windows, un peu moins d'une sous macOS) ou le mouvement continu d'un pavé tactile (des
     /// points) ; Ctrl (un pincement) va trois fois plus vite. GPUI compte positif vers le HAUT.
-    pub(super) fn on_wheel(&mut self, event: &ScrollEvent, _: &mut Window, _: &mut Context<Self>) {
+    pub(super) fn on_wheel(&mut self, event: &ScrollEvent, window: &mut Window, _: &mut Context<Self>) {
         let up = match event.delta {
-            ScrollDelta::Lines(lines) => wheel_lines(f64::from(lines.y)),
+            ScrollDelta::Lines(_) => wheel_lines(f64::from(window.wheel_lines(event).y)),
             ScrollDelta::Pixels(points) => f64::from(f32::from(points.y)),
         };
         if up != 0.0 {

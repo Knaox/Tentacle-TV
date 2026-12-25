@@ -236,7 +236,7 @@ impl Render for Rail {
         let right = draw(ScrollSide::Right, more_right, window, cx);
 
         self.jostle(window, cx);
-        let cards = self.spaced_cards(f32::from(viewport), cx);
+        let cards = self.spaced_cards(f32::from(viewport), window, cx);
         let track = div()
             .id(SharedString::from(format!("rail-track-{}", self.id)))
             .flex()
@@ -251,7 +251,6 @@ impl Render for Rail {
             .children(cards);
         let header = entrance::header(
             self.entrance,
-            &self.id,
             row_header_animated(
                 &self.id,
                 self.title.clone(),

@@ -64,8 +64,10 @@ describe("capacités du serveur", () => {
     // Le titre qui attend dans une salle (1.60.0) non plus en 1.50.0.
     expect(resolveServerCapabilities({ version: "1.50.0" }).size).toBe(since(["1.60.0", "1.61.0"]).length);
     expect(resolveServerCapabilities({ version: "1.50.0" }).has("watchTogether.program")).toBe(false);
-    // La place des rangées d'extension (1.61.0) non plus en 1.60.0 ; un 1.61.0 les a toutes.
+    // Les titres à la demande décrits par le serveur, la place des rangées d'extension (1.61.0) non plus en 1.60.0 ; un
+    // 1.61.0 les a toutes.
     expect(resolveServerCapabilities({ version: "1.60.0" }).size).toBe(since(["1.61.0"]).length);
+    expect(resolveServerCapabilities({ version: "1.60.0" }).has("watchlist.pendingTitles")).toBe(false);
     expect(resolveServerCapabilities({ version: "1.60.0" }).has("home.extensionRows")).toBe(false);
     expect(resolveServerCapabilities({ version: "1.61.0" }).size).toBe(SERVER_CAPABILITY_KEYS.length);
   });

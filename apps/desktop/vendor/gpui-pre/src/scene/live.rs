@@ -134,6 +134,11 @@ impl Moving {
         }
     }
 
+    /// Retouche n° 8 : rien n'y est déplacé, ni réduit, ni fondu.
+    pub(super) fn rests(&self) -> bool {
+        self.opacity >= 1.0 && self.zoom.factor == 1.0 && self.zoom.offset == Point::default()
+    }
+
     /// Les bords d'un aplat, déplacés ; il peut ne plus rien en rester, jamais moins.
     fn reshape(&self, bounds: &mut Bounds<ScaledPixels>) {
         if let Some([top, right, bottom, left]) = self.edges {
@@ -158,6 +163,7 @@ impl Moving {
 impl Scene {
     /// Ce qui suit porte cette clé. `bounds` : sa boîte ; `within` : ce que ses parents en laissent voir.
     pub(crate) fn push_move(&mut self, id: u64, bounds: Bounds<ScaledPixels>, within: Bounds<ScaledPixels>) {
+        self.open_parting(); // Retouche n° 8.
         self.paint_operations.push(PaintOperation::StartMove(id, bounds, within));
         let moves = self.moves.borrow();
         let to = moves.table.get(&id).copied().unwrap_or_default();
@@ -173,6 +179,7 @@ impl Scene {
         self.moving.pop();
         self.carry.pop();
         self.paint_operations.push(PaintOperation::EndMove);
+        self.close_parting(); // Retouche n° 8.
     }
 
     /// Où se voit cette boîte, tous les déplacements comptés.

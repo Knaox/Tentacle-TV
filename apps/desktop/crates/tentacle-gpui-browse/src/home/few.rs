@@ -4,7 +4,7 @@
 use std::cell::Cell;
 
 use gpui::{Context, IntoElement, Pixels, canvas, px};
-use tentacle_gpui_kit::{comeback, page};
+use tentacle_gpui_kit::{carry, comeback, page};
 
 use super::HomePage;
 
@@ -58,6 +58,7 @@ impl Few {
         let home = cx.weak_entity();
         let watch = canvas(
             move |bounds, window, cx| {
+                carry::bound(bounds, super::far::within(NEAR, window), window);
                 if bounds.top() > page::height(window) + NEAR {
                     return;
                 }

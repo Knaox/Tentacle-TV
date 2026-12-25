@@ -60,6 +60,7 @@ use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_v3::{
 use wayland_protocols::wp::text_input::zv3::client::{
     zwp_text_input_manager_v3, zwp_text_input_v3,
 };
+use wayland_protocols::wp::presentation_time::client::wp_presentation;
 use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
 use wayland_protocols::xdg::activation::v1::client::{xdg_activation_token_v1, xdg_activation_v1};
 use wayland_protocols::xdg::decoration::zv1::client::{
@@ -252,6 +253,8 @@ pub struct Globals {
     pub shm: wl_shm::WlShm,
     pub seat: wl_seat::WlSeat,
     pub viewporter: Option<wp_viewporter::WpViewporter>,
+    /// TENTACLE (retouche n° 2) : l'heure d'arrivée des images, pour le banc (`presented.rs`).
+    pub presentation: Option<wp_presentation::WpPresentation>,
     pub fractional_scale_manager:
         Option<wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1>,
     pub decoration_manager: Option<zxdg_decoration_manager_v1::ZxdgDecorationManagerV1>,
@@ -305,6 +308,7 @@ impl Globals {
                 .bind(&qh, 1..=6, ())
                 .context("Wayland compositor does not provide xdg_wm_base")?,
             viewporter: globals.bind(&qh, 1..=1, ()).ok(),
+            presentation: globals.bind(&qh, 1..=1, ()).ok(),
             fractional_scale_manager: globals.bind(&qh, 1..=1, ()).ok(),
             decoration_manager: globals.bind(&qh, 1..=1, ()).ok(),
             layer_shell: globals.bind(&qh, 1..=5, ()).ok(),
@@ -636,13 +640,14 @@ impl WaylandClientStatePtr {
     /// Queue a retry tick for `surface_id` one refresh interval from now. An immediate
     /// retry would spin against the frame-rate throttle that deferred the draw in the
     /// first place.
-    pub fn schedule_frame_retry(&self, surface_id: &ObjectId) {
+    pub fn schedule_frame_retry(&self, surface_id: &ObjectId, refresh: Option<Duration>) {
         let client = self.get_client();
         let state = client.borrow();
         let surface_id = surface_id.clone();
         let this = self.clone();
         if let Err(err) = state.loop_handle.insert_source(
-            Timer::from_duration(FRAME_RETRY_INTERVAL),
+            // TENTACLE (retouche n° 3) : une période de CET écran.
+            Timer::from_duration(frame_retry_interval(refresh)),
             move |deadline, _, _| {
                 let Some(client) = this.0.upgrade() else {
                     return TimeoutAction::Drop;
@@ -1703,6 +1708,13 @@ impl Dispatch<WlCallback, ObjectId> for WaylandClientStatePtr {
             }));
         }
     }
+}
+
+/// TENTACLE (retouche n° 3) : le délai d'un essai de plus. GPUI attendait 16,7 ms quel que soit l'écran : quatre images
+/// d'un écran à 240 Hz, un trou visible chaque fois qu'un tour d'animation ne dessinait rien. Jamais plus long.
+fn frame_retry_interval(refresh: Option<Duration>) -> Duration {
+    const SHORTEST: Duration = Duration::from_millis(2);
+    refresh.map_or(FRAME_RETRY_INTERVAL, |refresh| refresh.clamp(SHORTEST, FRAME_RETRY_INTERVAL))
 }
 
 fn frame_callback_signal_at(callback_data: u32) -> Instant {

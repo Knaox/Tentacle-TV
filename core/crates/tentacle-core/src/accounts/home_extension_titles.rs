@@ -4,8 +4,9 @@
 use std::collections::BTreeMap;
 
 use crate::context::CoreContext;
+use crate::extensions::pages::reading::{self, ViewAsk};
 use crate::extensions::pages::registry;
-use crate::extensions::pages::request::{ViewClientContext, read_view};
+use crate::extensions::pages::request::ViewClientContext;
 use crate::extensions::pages::slots::{self, SlotEntry};
 use crate::extensions::views::ViewSlotPlace;
 use crate::library::home::extension_rows::row_key;
@@ -32,10 +33,13 @@ async fn title_of(context: &CoreContext, slot: &SlotEntry, lang: &str) -> String
         client: "desktop".to_owned(),
         ..ViewClientContext::default()
     };
-    let state = BTreeMap::new();
-    let read = read_view(context, &slot.plugin_id, &slot.view, &state, &client, false);
-    let view = context.timers.timeout(TITLE_WAIT_MS, read).await;
-    let title = view.ok().and_then(Result::ok).map(|view| view.title);
+    // Une vue lue à l'instant (l'accueil vient de la montrer) sert encore : rien ne repart au serveur.
+    let ask = ViewAsk::new(&slot.plugin_id, &slot.view, &BTreeMap::new(), &client);
+    let view = context
+        .timers
+        .timeout(TITLE_WAIT_MS, reading::read(context, &ask, true))
+        .await;
+    let title = view.ok().and_then(Result::ok).map(|read| read.view.title.clone());
     extension_title(title.as_deref(), &slot.plugin_name)
 }
 

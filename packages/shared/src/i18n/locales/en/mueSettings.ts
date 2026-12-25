@@ -54,6 +54,11 @@ export default {
       description: "In a row, the summary and actions appear beside the poster you point at.",
       keywords: "card, hover, poster, summary, open",
     },
+    performanceMode: {
+      label: "Performance mode while Tentacle is open",
+      description: "Your PC switches to performance mode while Tentacle's window is active, then goes back to your setting. It uses more power.",
+      keywords: "performance, power, energy, saver, battery, processor, smooth, speed, fast",
+    },
     signOut: {
       label: "Sign out",
       description: "Closes your account on this device.",

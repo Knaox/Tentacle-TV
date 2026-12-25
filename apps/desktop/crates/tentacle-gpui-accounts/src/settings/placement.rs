@@ -110,7 +110,7 @@ const PLAN: &[Planned] = &[
         "security",
         "thisDevice",
         "settingsWeb:groups.security.thisDevice",
-        &["changeServer", "clearCache"],
+        &["changeServer", "clearCache", "performanceMode"],
     ),
     (
         "security",

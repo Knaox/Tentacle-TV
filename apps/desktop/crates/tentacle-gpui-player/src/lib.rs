@@ -50,6 +50,7 @@ pub fn init(cx: &mut gpui::App) {
     #[cfg(target_os = "macos")]
     cx.defer(|_| background_mac::settle());
     video::prepare_platform();
+    video::warm::install(cx);
     read_device_settings(cx);
     stage::install(cx);
     // La sortie de l'app (et la mise à jour, `shell/update_ui/settle.rs`) : la lecture se ferme — PiP

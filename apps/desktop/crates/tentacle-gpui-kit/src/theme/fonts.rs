@@ -9,6 +9,11 @@
 //! La copie donnée à DirectWrite (`for_direct_write`) est donc retouchée en place : `STAT` ignorée,
 //! sous-nom typographique ramené à « Regular » — il lit alors la famille et la graisse (OS/2)
 //! comme Core Text, et chaque graisse embarquée est servie exactement.
+//!
+//! Il lit aussi les noms de famille (25/12, sonde sous Wine, qui suit la même règle : c'est elle qui range « Arial Narrow »
+//! dans « Arial ») : « Bricolage Condensed » y devient la famille « Bricolage », largeur étroite. Demandée par son nom, elle
+//! n'existe pas, et tous les grands titres de la 1.60 tombaient en police de repli. Sa copie s'appelle donc
+//! « Bricolage Kondensed », de largeur ordinaire (`typography::TITLE_FAMILIES`).
 use std::borrow::Cow;
 
 use gpui::App;
@@ -83,7 +88,8 @@ fn be32(bytes: &[u8], at: usize) -> Option<usize> {
 ///    répertoire qui reste TRIÉ (on y cherche par dichotomie) ;
 /// 2. chaque sous-nom typographique (nameID 17, « W650 ») pointe sur la chaîne du sous-nom de la
 ///    même plateforme (nameID 2, « Regular ») — une chaîne PARTAGÉE, permis par la table `name` ;
-/// 3. les sommes de contrôle de `name` et du fichier (`head.checkSumAdjustment`) sont recalculées.
+/// 3. dans la table `name`, « Condensed » devient « Kondensed » ; dans `OS/2`, la largeur redevient ordinaire ;
+/// 4. les sommes de contrôle de ces deux tables et du fichier (`head.checkSumAdjustment`) sont recalculées.
 #[cfg(any(windows, test))]
 fn for_direct_write(bytes: &[u8]) -> Vec<u8> {
     let mut out = bytes.to_vec();
@@ -99,9 +105,17 @@ fn for_direct_write(bytes: &[u8]) -> Vec<u8> {
         tables.push((at, out[at..at + 4].to_vec(), offset, length));
     }
     let find = |tag: &[u8]| tables.iter().find(|(_, t, ..)| t == tag).cloned();
-    if let Some((record_at, _, name, length)) = find(b"name") {
+    if let Some((_, _, name, length)) = find(b"name") {
         share_regular_subfamily(&mut out, name);
-        let sum = table_checksum(out.get(name..name + length).unwrap_or_default());
+        if let Some(names) = out.get_mut(name..name + length) {
+            hide_the_width(names);
+        }
+    }
+    if let Some(width) = find(b"OS/2").and_then(|(_, _, os2, _)| out.get_mut(os2 + 6..os2 + 8)) {
+        width.copy_from_slice(&ORDINARY_WIDTH.to_be_bytes());
+    }
+    for (record_at, _, offset, length) in [b"name", b"OS/2"].into_iter().filter_map(|tag| find(tag)) {
+        let sum = table_checksum(out.get(offset..offset + length).unwrap_or_default());
         out[record_at + 4..record_at + 8].copy_from_slice(&sum.to_be_bytes());
     }
     // `checkSumAdjustment` (décalage 8 de `head`) = 0xB1B0AFBA − la somme du fichier, champ à zéro.
@@ -114,6 +128,24 @@ fn for_direct_write(bytes: &[u8]) -> Vec<u8> {
         out[field..field + 4].copy_from_slice(&adjust.to_be_bytes());
     }
     out
+}
+
+/// `OS/2.usWidthClass` d'une police ni étroite, ni large.
+#[cfg(any(windows, test))]
+const ORDINARY_WIDTH: u16 = 5;
+
+/// Le mot que DirectWrite prendrait pour une largeur change d'initiale, en UTF-16 comme en ASCII : même longueur, rien
+/// d'autre ne bouge.
+#[cfg(any(windows, test))]
+fn hide_the_width(names: &mut [u8]) {
+    let wide: Vec<u8> = "Condensed".encode_utf16().flat_map(u16::to_be_bytes).collect();
+    for (word, initial) in [(wide.as_slice(), 1), (b"Condensed".as_slice(), 0)] {
+        for at in 0..names.len().saturating_sub(word.len() - 1) {
+            if names[at..].starts_with(word) {
+                names[at + initial] = b'K';
+            }
+        }
+    }
 }
 
 /// Dans la table `name` (à `name`) : chaque enregistrement 17 prend la chaîne de l'enregistrement 2
@@ -199,9 +231,57 @@ mod tests {
                 "{:?}",
                 names(&patched, 17)
             );
-            assert_eq!(names(&patched, 16), names(font, 16), "la famille ne bouge pas");
             assert_eq!(table_checksum(font), 0xB1B0_AFBA, "l'original est cohérent");
             assert_eq!(table_checksum(&patched), 0xB1B0_AFBA, "la copie aussi");
         }
+    }
+
+    /// Les mots que DirectWrite retire d'un nom de famille : une largeur, une graisse, une pente.
+    const READ_AS_A_STYLE: [&str; 16] = [
+        "Condensed",
+        "Compressed",
+        "Narrow",
+        "Expanded",
+        "Extended",
+        "Wide",
+        "Thin",
+        "Light",
+        "Book",
+        "Regular",
+        "Medium",
+        "Bold",
+        "Black",
+        "Heavy",
+        "Italic",
+        "Oblique",
+    ];
+
+    #[test]
+    fn windows_finds_every_family_under_the_name_we_ask_for() {
+        use crate::theme::typography::{FONT_DISPLAY, FONT_TEXT, TITLE_FAMILIES};
+        let mut asked: Vec<[&str; 2]> = vec![[FONT_TEXT; 2], [FONT_DISPLAY; 2]];
+        asked.extend(TITLE_FAMILIES);
+        let mut served = Vec::new();
+        for font in FONTS {
+            let patched = for_direct_write(font);
+            let (elsewhere, windows) = (names(font, 16).remove(0), names(&patched, 16).remove(0));
+            assert!(
+                asked.contains(&[elsewhere.as_str(), windows.as_str()]),
+                "{elsewhere} : {windows}"
+            );
+            assert_eq!(names(&patched, 1), [windows.as_str()]);
+            for word in windows.split(' ') {
+                assert!(!READ_AS_A_STYLE.contains(&word), "« {word} » de {windows}");
+            }
+            let at = tags(&patched).iter().position(|tag| tag == b"OS/2").expect("OS/2");
+            let os2 = be32(&patched, 12 + 16 * at + 8).expect("décalage");
+            assert_eq!(be16(&patched, os2 + 6), Some(usize::from(ORDINARY_WIDTH)));
+            served.push(windows);
+        }
+        assert!(
+            asked
+                .iter()
+                .all(|[_, windows]| served.iter().any(|name| name == windows))
+        );
     }
 }

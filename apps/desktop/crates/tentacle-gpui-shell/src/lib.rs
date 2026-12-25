@@ -57,6 +57,7 @@ mod opening;
 mod page_host;
 mod page_layers;
 pub mod platform;
+mod power_hold;
 mod profile_import;
 mod queue_ring;
 mod route_progress;
@@ -66,6 +67,7 @@ mod settle;
 mod skin_trace;
 mod stage;
 mod store;
+mod title_bar;
 mod transition;
 mod update;
 mod update_ui;
@@ -123,6 +125,7 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     account_sign_out::install(cx);
     // Les animations se jouent-elles ? Le réglage de l'app, le système, la batterie.
     calm::follow(cx);
+    power_hold::install(cx);
     apply_bench_appearance(cx);
 
     witness::register(cx);

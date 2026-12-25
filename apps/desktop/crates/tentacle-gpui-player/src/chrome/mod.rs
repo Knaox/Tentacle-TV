@@ -7,6 +7,7 @@ pub mod buttons;
 pub mod chapters;
 pub mod choice;
 pub mod drawn;
+pub mod edge_arrows;
 pub mod episode_card;
 pub mod episode_picture;
 pub mod final_card;

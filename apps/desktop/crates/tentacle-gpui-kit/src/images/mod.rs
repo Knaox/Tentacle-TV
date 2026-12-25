@@ -22,15 +22,19 @@ mod boxed;
 mod by_hand;
 mod bytes;
 pub(crate) use bytes::bytes;
+mod calls;
 mod cap;
 mod decodes;
 mod diagnose;
 mod encoded;
 mod eviction;
+mod fade;
 mod first_screen;
 pub use first_screen::read_ahead;
 mod fit;
 mod gates;
+mod ghost;
+pub use ghost::painted;
 mod glide;
 mod hosts;
 mod image_box;
@@ -263,6 +267,7 @@ pub fn stats(cx: &App) -> ImageStats {
 
 /// À appeler une fois par image dessinée, AVANT les pages (racine).
 pub fn begin_frame(window: &mut Window, cx: &mut App) {
+    crate::runtime::frame_drawn();
     let pipeline = pipeline(cx);
     pipeline.update(cx, |pipeline, cx| pipeline.begin_frame(window, cx));
 }

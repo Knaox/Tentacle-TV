@@ -2,10 +2,12 @@
 
 use gpui::{Context, Div, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, Window, div, px};
 use tentacle_client::PlaybackEpisodesPanel;
-use tentacle_gpui_kit::{motion, t, theme};
+use tentacle_gpui_kit::rail::scroll::ScrollSide;
+use tentacle_gpui_kit::{t, theme};
 
 use super::PlayerStage;
-use crate::chrome::season_strip::{ARROWS, arrows, rule, season_tab, strip};
+use crate::chrome::edge_arrows::{self, Click, Frame};
+use crate::chrome::season_strip::{rule, season_tab, strip};
 use crate::chrome::shelf::HEAD;
 use crate::chrome::tokens::{INLINE, fg, fg_3};
 
@@ -33,40 +35,31 @@ impl PlayerStage {
             .position(|season| Some(&season.id) == shown.as_ref());
         let band = self.episodes.band.clone();
         let line = rank.and_then(|rank| rule(&mut self.episodes.rule, &band, rank, window));
-        let (level, track) = motion::hover(
-            "player-seasons.hover",
-            (theme::DURATION_HOVER, theme::DURATION_HOVER),
-            theme::ease_css(),
-            window,
-            cx,
-        );
+        let frame = Frame {
+            band: band.clone(),
+            top: 0.0,
+            height: HEAD,
+        };
+        let hover = edge_arrows::SEASONS.hover(frame, window, cx);
         let places = (-f32::from(band.offset().x), f32::from(band.max_offset().x));
-        let go = |left: bool| -> crate::chrome::season_strip::Click {
+        let go = |side: ScrollSide| -> Click {
             let band = band.clone();
             Box::new(move |_, window, _| {
                 let step = band.bounds().size.width * 0.85;
-                let at = -band.offset().x + if left { -step } else { step };
-                let at = at.max(px(0.0)).min(band.max_offset().x);
+                let step = if side == ScrollSide::Left { -step } else { step };
+                let at = (-band.offset().x + step).max(px(0.0)).min(band.max_offset().x);
                 band.set_offset(gpui::point(-at, band.offset().y));
                 window.refresh();
             })
         };
-        let sides = arrows(
-            ("player-seasons-left", "player-seasons-right"),
-            ARROWS.1,
-            places,
-            level,
-            window,
-            cx,
-            go,
-        );
+        let sides = edge_arrows::SEASONS.draw(&hover, places, window, cx, go);
         div().h(px(HEAD)).child(
             div()
                 .id("player-seasons-zone")
                 .relative()
                 .size_full()
                 .overflow_hidden()
-                .on_hover(track)
+                .on_hover(hover.track)
                 .child(names)
                 .children(line)
                 .children(sides),

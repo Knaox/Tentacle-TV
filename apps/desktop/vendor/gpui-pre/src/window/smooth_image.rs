@@ -27,6 +27,7 @@ impl Window {
         if seen.size.width <= Pixels::ZERO || seen.size.height <= Pixels::ZERO {
             return Ok(());
         }
+        self.keep_image(data.id);
         let params = RenderImageParams {
             image_id: data.id,
             frame_index,

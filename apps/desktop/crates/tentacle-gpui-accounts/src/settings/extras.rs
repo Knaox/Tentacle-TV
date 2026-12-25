@@ -64,6 +64,12 @@ const EXTRAS: [(&str, Option<&str>, &str, &str); 10] = [
         "about:updatesBetaDescription",
     ),
     (
+        "performanceMode",
+        Some("device"),
+        "mueSettings:entries.performanceMode.label",
+        "mueSettings:entries.performanceMode.description",
+    ),
+    (
         "signOut",
         None,
         "mueSettings:entries.signOut.label",

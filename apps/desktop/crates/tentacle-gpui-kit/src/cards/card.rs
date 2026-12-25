@@ -88,8 +88,9 @@ pub struct TitleCard {
     _gates: Subscription,
     /// Où le pointeur a dit son dernier mouvement à la machine de l'aperçu.
     pub(super) pointer: Option<Point<Pixels>>,
-    /// Le pilote de l'aperçu (né au premier survol).
-    pub(super) preview: Option<PreviewDrive>,
+    /// Le pilote de l'aperçu (né au premier survol) ; à part : une bibliothèque a des milliers de cartes, et une seule
+    /// en survole un.
+    pub(super) preview: Option<Box<PreviewDrive>>,
     /// La mini-carte : 0 rangée, 1 montrée (linéaire en temps, lue par `MiniPhase`).
     pub(super) mini: Tween,
     /// Le cadre de l'image dans la fenêtre, tel que la dernière image l'a posé.
@@ -136,6 +137,8 @@ pub struct TitleCard {
     pub(super) rest_watch: Option<gpui::Task<()>>,
     /// Ce qu'elle occupait à son dernier dessin : sa place, hors champ (`away.rs`).
     pub(super) laid: super::away::Laid,
+    /// Elle se dessine dans sa grille ; loin de l'écran, elle n'y tient que sa place (`stands`).
+    pub(super) stands: bool,
     /// Le menu du clic droit, ouvert (`context_menu.rs`).
     pub(super) context_menu: Option<super::context_menu::ContextMenu>,
     /// Un titre hors bibliothèque : ce que son hôte en dit, et la main qui reçoit ses gestes (`outside`).
@@ -211,6 +214,7 @@ impl TitleCard {
             meta: None,
             meta_asked: false,
             laid: Default::default(),
+            stands: false,
             context_menu: None,
             outside: None,
             matched: None,

@@ -1,6 +1,7 @@
 //! Ce que COÛTE chaque image de la fenêtre (canal de banc, `frames`) : l'intervalle depuis la précédente, le
 //! temps de PROCESSEUR du fil de l'interface, les instructions du processus ; sous macOS, le temps de la carte
-//! graphique et l'heure où l'image est arrivée à l'écran (`gpui_apple`, retouche n° 5). Inerte hors d'une mesure.
+//! graphique et l'heure où l'image est arrivée à l'écran (`gpui_apple`, retouche n° 5 ; Linux : `gpui-pre-wgpu`,
+//! retouche n° 1). Inerte hors d'une mesure.
 use std::cell::RefCell;
 use std::time::Instant;
 
@@ -8,8 +9,15 @@ use serde_json::{Value, json};
 
 #[cfg(target_os = "macos")]
 use gpui_apple::metal_renderer::gpu_probe;
+#[cfg(target_os = "linux")]
+use gpui_wgpu::gpu_probe;
 
 use crate::skin_trace::thread_ms;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+use linux::screen;
 
 #[derive(Default)]
 struct Trace {
@@ -47,12 +55,16 @@ pub(crate) fn start() {
         on: true,
         ..Trace::default()
     });
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     gpu_probe::set(true);
+    gpui::set_wake_trace(true);
 }
 
 pub(crate) fn stop() {
     TRACE.with_borrow_mut(|trace| trace.on = false);
+    gpui::set_wake_trace(false);
+    #[cfg(target_os = "linux")]
+    gpu_probe::set(false);
 }
 
 /// Une image de la racine commence.
@@ -124,15 +136,23 @@ fn screen(period: f64, raw: bool) -> Value {
 /// Ce que la mesure a relevé. `hz` : la cadence de l'écran, pour compter les images manquées.
 pub(crate) fn report(hz: f64, raw: bool) -> Value {
     TRACE.with_borrow(|trace| {
-        #[cfg_attr(not(target_os = "macos"), expect(unused_mut, reason = "la carte n'est lue que sous macOS"))]
         let mut out = json!({ "ok": true, "frames": trace.wall.len(), "wallMs": spread(&trace.wall),
             "cpuMs": spread(&trace.cpu), "cpuTotalMs": trace.cpu.iter().sum::<f64>().round(), "minstr": spread(&trace.work) });
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         {
             out["screen"] = screen(1000.0 / hz, raw);
         }
-        #[cfg(not(target_os = "macos"))]
-        let _ = missed(&trace.wall, 1000.0 / hz);
+        // Windows : la carte ne se lit pas, les images se comptent à leur départ.
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        {
+            out["screen"] = json!({ "missed": missed(&trace.wall, 1000.0 / hz) });
+        }
+        let wakes: Vec<String> = gpui::wake_trace()
+            .into_iter()
+            .take(12)
+            .map(|(cause, count)| format!("{count} × {cause}"))
+            .collect();
+        out["wakes"] = json!(wakes);
         if raw {
             out["raw"] = json!({ "cpu": trace.cpu, "wall": trace.wall });
         }
@@ -142,7 +162,7 @@ pub(crate) fn report(hz: f64, raw: bool) -> Value {
 
 /// Demande le recensement de la prochaine page dessinée, ou le rend.
 pub(crate) fn census(ask: bool) -> Value {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         if ask {
             gpu_probe::want_census();

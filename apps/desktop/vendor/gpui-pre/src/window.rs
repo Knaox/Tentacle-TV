@@ -72,6 +72,15 @@ pub(crate) mod a11y;
 pub(crate) mod carry;
 // TENTACLE (retouche n° 6) : le déplacement vivant.
 mod live;
+// TENTACLE (retouche n° 9) : la molette qui glisse.
+mod wheel;
+// TENTACLE (retouche n° 8) : ce qui se referme s'éteint.
+mod parting;
+// TENTACLE (retouche n° 11) : qui réveille quoi, pour le banc.
+pub(crate) mod wake_trace;
+pub use wake_trace::{set_wake_trace, wake_trace};
+// TENTACLE (retouche n° 13) : une entité qui se tait le temps d'un geste.
+pub(crate) mod hush;
 // TENTACLE (retouche n° 3) : une image agrandie en une passe.
 mod smooth_image;
 mod prompts;
@@ -1332,6 +1341,9 @@ pub struct Window {
     pub(crate) carry: carry::Carry,
     /// TENTACLE (retouche n° 6) : où se montre ce qui porte une clé (`scene/live.rs`).
     pub(crate) scene_moves: crate::scene::live::SharedMoves,
+    /// TENTACLE (retouche n° 8) : les surfaces refermées qui s'éteignent.
+    leaving: parting::Leaving,
+    held_images: Vec<Arc<RenderImage>>,
     pub(crate) requested_autoscroll: Option<Bounds<Pixels>>,
     /// The [`TextInputConfiguration`] most recently forwarded to the platform
     /// window, so that only actual changes are forwarded (reconfiguring a live
@@ -1371,6 +1383,8 @@ pub struct Window {
     #[cfg(feature = "profiler")]
     pub(crate) window_profiler: profiler::WindowProfiler,
     last_input_modality: InputModality,
+    /// TENTACLE (retouche n° 9) : la course des crans de la molette (`window/wheel.rs`).
+    wheel: wheel::Wheel,
     touch_gestures: TouchGestureRecognizer,
     touch_prediction_enabled: bool,
     long_press_timer: Option<Task<()>>,
@@ -1973,6 +1987,7 @@ impl Window {
             let mut cx = cx.to_async();
             let invalidator = invalidator.clone();
             let active = active.clone();
+            let hovered = hovered.clone();
             let needs_present = needs_present.clone();
             let next_frame_callbacks = next_frame_callbacks.clone();
             let input_rate_tracker = input_rate_tracker.clone();
@@ -2041,8 +2056,9 @@ impl Window {
                     || high_rate_input;
 
                 let should_throttle = !request_frame_options.require_presentation;
+                // TENTACLE (retouche n° 12) : la fenêtre sous la souris garde la cadence de l'écran, active ou non.
                 let inactive_without_high_rate_input =
-                    should_throttle && !active.get() && !high_rate_input;
+                    should_throttle && !active.get() && !hovered.get() && !high_rate_input;
                 let (thermal_state, power_mode) =
                     power_state.unwrap_or((ThermalState::Nominal, crate::PowerMode::Unknown));
                 let min_frame_interval = minimum_frame_interval(
@@ -2462,6 +2478,8 @@ impl Window {
             content_mask_stack: Vec::new(),
             carry: carry::Carry::default(), // TENTACLE (retouche n° 2)
             scene_moves: Default::default(), // TENTACLE (retouche n° 6)
+            leaving: Default::default(), // TENTACLE (retouche n° 8)
+            held_images: Vec::new(),
             element_opacity: 1.0,
             requested_autoscroll: None,
             last_text_input_configuration: None,
@@ -2495,6 +2513,7 @@ impl Window {
             #[cfg(feature = "profiler")]
             window_profiler: profiler::WindowProfiler::new(handle.window_id())?,
             last_input_modality: InputModality::Mouse,
+            wheel: Default::default(),
             touch_gestures: TouchGestureRecognizer::new(
                 cx.platform
                     .gestures()
@@ -2681,7 +2700,9 @@ impl Window {
     }
 
     /// Mark the window as dirty, scheduling it to be redrawn on the next frame.
+    #[track_caller]
     pub fn refresh(&mut self) {
+        wake_trace::woken("refresh", std::panic::Location::caller()); // TENTACLE (retouche n° 11)
         if self.invalidator.not_drawing() {
             self.refreshing = true;
             self.invalidator.set_dirty(true);
@@ -3032,7 +3053,9 @@ impl Window {
     /// which automatically respects [`App::reduce_motion`]. When using this
     /// method directly for decorative motion, check [`App::reduce_motion`]
     /// and skip the frame request when it is set.
+    #[track_caller]
     pub fn request_animation_frame(&self) {
+        wake_trace::woken("frame", std::panic::Location::caller()); // TENTACLE (retouche n° 11)
         let entity = self.current_view();
         self.on_next_frame(move |_, cx| cx.notify(entity));
     }
@@ -4082,6 +4105,7 @@ impl Window {
         self.paint_inspector(inspector_element, cx);
 
         self.paint_deferred_draws(cx);
+        self.paint_leaving(); // TENTACLE (retouche n° 8)
 
         if let Some(mut prompt_element) = prompt_element {
             prompt_element.paint(self, cx);
@@ -5446,6 +5470,7 @@ impl Window {
             return Ok(());
         }
 
+        self.keep_image(data.id); // TENTACLE (retouche n° 8)
         let params = RenderImageParams {
             image_id: data.id,
             frame_index,
@@ -5550,6 +5575,16 @@ impl Window {
 
     /// Removes an image from the sprite atlas.
     pub fn drop_image(&mut self, data: Arc<RenderImage>) -> Result<()> {
+        // TENTACLE (retouche n° 8) : une surface refermée se rejoue encore ; ses images attendent qu'elle soit partie.
+        let Some(data) = self.hold_image(data) else {
+            return Ok(());
+        };
+        self.remove_image(&data);
+        Ok(())
+    }
+
+    // TENTACLE (retouche n° 8) : le corps du `drop_image` d'origine.
+    fn remove_image(&self, data: &RenderImage) {
         for frame_index in 0..data.frame_count() {
             let params = RenderImageParams {
                 image_id: data.id,
@@ -5558,8 +5593,6 @@ impl Window {
 
             self.sprite_atlas.remove(&params.clone().into());
         }
-
-        Ok(())
     }
 
     /// Returns whether every frame of an image is present in the sprite atlas.
@@ -6128,6 +6161,21 @@ impl Window {
             }
             PlatformInput::KeyDown(_) | PlatformInput::KeyUp(_) => event,
         };
+
+        // TENTACLE (retouche n° 9) : un cran de molette part en course ; un appui, une touche l'arrêtent net.
+        match &event {
+            PlatformInput::Scroll(scroll) if self.wheel_takes(scroll, cx) => {
+                self.input_rate_tracker.borrow_mut().record_input();
+                #[cfg(feature = "profiler")]
+                self.window_profiler.end_input(false);
+                return DispatchEventResult {
+                    propagate: true,
+                    default_prevented: false,
+                };
+            }
+            PlatformInput::MouseDown(_) | PlatformInput::KeyDown(_) | PlatformInput::Touch(_) => self.wheel.stop(),
+            _ => {}
+        }
 
         if let Some(any_mouse_event) = event.mouse_event() {
             self.dispatch_mouse_event(any_mouse_event, cx);

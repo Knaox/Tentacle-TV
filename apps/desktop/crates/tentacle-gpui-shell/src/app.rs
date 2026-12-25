@@ -94,6 +94,10 @@ impl ShellRoot {
         // Les menus de la barre s'ancrent aux places de CETTE fenêtre ; ⌘K et Échap la retrouvent.
         crate::nav_places::set_main(window);
         crate::nav_menu::set_handle(nav.downgrade(), window.window_handle(), cx);
+        cx.observe_window_activation(window, |_, window, cx| {
+            crate::power_hold::activated(window.is_window_active(), cx);
+        })
+        .detach();
         Self {
             generation: route::generation(cx),
             visit: route::visit_id(cx),
@@ -200,6 +204,8 @@ impl Render for ShellRoot {
         self.place_lights(window);
 
         let p = theme::palette();
+        let on_stage = self.chrome == Chrome::Stage && self.voyage.is_none();
+        crate::title_bar::follow((!on_stage).then(ambient::ink), p.text_primary, window);
         self.advance_homecoming(place.left + px(page::COLUMN_INSET), window);
         let stage = self.stage(place, exit_opacity, column_moves, window, cx);
         let layers = tentacle_gpui_kit::layers::render(window, cx);

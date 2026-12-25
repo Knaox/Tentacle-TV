@@ -1,5 +1,5 @@
-//! Les GRANDS blocs (≥ 256 Kio) directement au système, sous macOS (I-7, vague 4I) et sous Linux
-//! (03/12/2026) ; le reste à mimalloc.
+//! Les GRANDS blocs directement au système, sous macOS (≥ 256 Kio ; I-7, vague 4I) et sous Linux (≥ 64 Kio ;
+//! 03/12/2026, le seuil abaissé le 25/12) ; le reste à mimalloc.
 //!
 //! Mesuré (accueil, bibliothèque) : chaque image décodée coûtait DEUX fois à l'empreinte — sa
 //! texture, et sa copie processeur. Le cache des images rend pourtant cette copie dès que l'image est
@@ -15,6 +15,13 @@
 //! image (mimalloc remet à zéro une mémoire qu'il réutilise) ; un bloc qui grandit (`Vec`) suit par
 //! `mremap`, sans copie.
 //!
+//! Linux, le seuil (25/12, relevé par `heap_pages.rs`, une bibliothèque de 2 480 films) : mimalloc range les blocs de 64
+//! à 256 Kio dans des pages de 512 Kio et de 4 Mio, une par taille ET par fil ; une affiche encodée gardée y retient
+//! toute la page, sur vingt-six fils. 12 Mo occupés pour 6 vivants à la seule taille de 160 Kio. À 64 Kio au lieu de 256,
+//! le ramassage entier compris (`allocator::sweep`), même binaire : 126 → 107 Mo à l'accueil, 147 → 122 à l'ouverture
+//! de la bibliothèque, 176 → 142 défilée ; le même processeur par image (médiane 5,3 ms, p95 7). À 32 Kio, 2 à 6 Mo
+//! de moins seulement : on s'en tient à 64. macOS garde le seuil qui y a été mesuré.
+//!
 //! NB : mimalloc étiquette ses pages 100, l'étiquette `VM_MEMORY_IOACCELERATOR` de macOS — la ligne
 //! « IOAccelerator » de `footprint` est donc, pour l'essentiel, NOTRE tas, pas la carte graphique.
 //! Ces grands blocs-ci portent l'étiquette des données d'application (240).
@@ -23,7 +30,11 @@ use std::alloc::{GlobalAlloc, Layout};
 /// À partir de cette taille, un bloc va au système (une affiche décodée : ~0,5 Mo).
 /// Sous Windows, `BIG`, `PAGE` et `big` ne servent qu'aux essais : l'allocateur y délègue tout à mimalloc.
 #[cfg_attr(windows, allow(dead_code))]
-pub const BIG: usize = 256 * 1024;
+pub const BIG: usize = if cfg!(target_os = "linux") {
+    64 * 1024
+} else {
+    256 * 1024
+};
 /// La plus petite page (Mac Intel, Linux x86-64) : un `mmap` est toujours aligné au moins sur elle.
 #[cfg_attr(windows, allow(dead_code))]
 const PAGE: usize = 4096;
@@ -126,32 +137,60 @@ mod sys {
 #[inline]
 #[cfg_attr(windows, allow(dead_code))]
 fn big(layout: &Layout) -> bool {
-    MAPPED && layout.size() >= BIG && layout.align() <= PAGE
+    MAPPED && layout.size() >= trace::from(BIG) && layout.align() <= PAGE
+}
+
+/// Le relevé du tas d'un banc, et son seuil (`heap_trace.rs`) ; rien ailleurs.
+mod trace {
+    #[cfg(all(feature = "bench", target_os = "linux"))]
+    pub use crate::heap_trace::{born, from, gone};
+
+    #[cfg(not(all(feature = "bench", target_os = "linux")))]
+    #[inline(always)]
+    pub const fn from(size: usize) -> usize {
+        size
+    }
+
+    #[cfg(not(all(feature = "bench", target_os = "linux")))]
+    #[inline(always)]
+    #[cfg_attr(windows, allow(dead_code))]
+    pub fn born(_at: *mut u8, _size: usize) {}
+    #[cfg(not(all(feature = "bench", target_os = "linux")))]
+    #[inline(always)]
+    #[cfg_attr(windows, allow(dead_code))]
+    pub fn gone(_at: *mut u8) {}
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 unsafe impl GlobalAlloc for BigAlloc {
     #[inline]
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        if big(&layout) {
-            return sys::map(layout.size());
-        }
-        // SAFETY : délégué tel quel.
-        unsafe { self.0.alloc(layout) }
+        let at = if big(&layout) {
+            sys::map(layout.size())
+        } else {
+            // SAFETY : délégué tel quel.
+            unsafe { self.0.alloc(layout) }
+        };
+        trace::born(at, layout.size());
+        at
     }
 
     #[inline]
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        if big(&layout) {
+        let at = if big(&layout) {
             // Des pages neuves sont déjà à zéro : rien à écrire.
-            return sys::map(layout.size());
-        }
-        // SAFETY : délégué tel quel.
-        unsafe { self.0.alloc_zeroed(layout) }
+            sys::map(layout.size())
+        } else {
+            // SAFETY : délégué tel quel.
+            unsafe { self.0.alloc_zeroed(layout) }
+        };
+        trace::born(at, layout.size());
+        at
     }
 
     #[inline]
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        trace::gone(ptr);
         if big(&layout) {
             // SAFETY : `ptr` vient de `map(layout.size())` (même disposition, même décision).
             unsafe { sys::unmap(ptr, layout.size()) };
@@ -164,16 +203,22 @@ unsafe impl GlobalAlloc for BigAlloc {
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
         // SAFETY : `new_size` non nul et sans débordement une fois aligné (contrat de `realloc`).
         let new_layout = unsafe { Layout::from_size_align_unchecked(new_size, layout.align()) };
-        if !big(&layout) && !big(&new_layout) {
+        // Chez mimalloc, ou d'un grand bloc à un autre sous Linux (les mêmes pages, ailleurs s'il le faut) : le bloc
+        // change de taille, sans copie.
+        let moved = if !big(&layout) && !big(&new_layout) {
             // SAFETY : délégué tel quel.
-            return unsafe { self.0.realloc(ptr, layout, new_size) };
-        }
-        // Grand bloc qui reste grand, sous Linux : les mêmes pages, ailleurs s'il le faut.
-        if big(&layout)
-            && big(&new_layout)
+            Some(unsafe { self.0.realloc(ptr, layout, new_size) })
+        } else if big(&layout) && big(&new_layout) {
             // SAFETY : `ptr` vient de `map(layout.size())`.
-            && let Some(moved) = unsafe { sys::remap(ptr, layout.size(), new_size) }
-        {
+            unsafe { sys::remap(ptr, layout.size(), new_size) }
+        } else {
+            None
+        };
+        if let Some(moved) = moved {
+            if !moved.is_null() {
+                trace::gone(ptr);
+                trace::born(moved, new_size);
+            }
             return moved;
         }
         // Un côté au moins est un grand bloc : nouveau bloc, copie, rendu de l'ancien.

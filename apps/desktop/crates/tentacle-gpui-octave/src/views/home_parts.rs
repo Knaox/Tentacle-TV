@@ -6,6 +6,7 @@ use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 
 use crate::components::artwork::Artwork;
+use crate::components::playing_bars::playing_bars;
 use crate::components::{fade, heading};
 use crate::data::models::Track;
 use crate::player::{actions, runtime};
@@ -136,7 +137,7 @@ pub fn quick_picks(tracks: &[Track], width: f32, window: &mut gpui::Window, cx: 
                     ),
             )
             .child(if is_current && playing {
-                icon(Icon::WaveformBold, px(16.0), oc.accent).into_any_element()
+                playing_bars(format!("{id}-bars"), px(16.0), oc.accent, window, cx).into_any_element()
             } else {
                 div()
                     .flex()

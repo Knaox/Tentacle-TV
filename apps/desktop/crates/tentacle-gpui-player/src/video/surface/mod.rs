@@ -13,6 +13,8 @@ mod windows;
 #[cfg(windows)]
 mod windows_anchor;
 #[cfg(windows)]
+mod windows_device;
+#[cfg(windows)]
 mod windows_flight;
 #[cfg(windows)]
 mod windows_pose;
@@ -20,6 +22,8 @@ mod windows_pose;
 pub use windows::WinSurface;
 #[cfg(windows)]
 pub use windows_anchor::WindowAnchor;
+#[cfg(windows)]
+pub(crate) use windows_device::warm_device;
 
 #[cfg(target_os = "linux")]
 mod linux_render;

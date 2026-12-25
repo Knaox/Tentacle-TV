@@ -10,12 +10,13 @@ pub(crate) mod scene;
 
 pub(crate) use row::cache_key as row_key;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{
     Client, HomePageModel, HomePageState, HomeRowModel, HomeRowSource, HomeRowsModel, LibraryAnswer, LibraryIntent,
     RemoteHomeAnswer, RemoteHomeIntent,
 };
 use tentacle_gpui_kit::cards::CardShape;
+use tentacle_gpui_kit::carry::{carry_whole, pane::Pane};
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::shore;
@@ -24,7 +25,6 @@ use tentacle_gpui_kit::theme::{Scope, scoped};
 use tentacle_gpui_kit::{components, first_screen, i18n, page, session};
 
 use crate::ask;
-use crate::frame::page_frame;
 use row::HomeRow;
 use scene::Scene;
 
@@ -85,7 +85,10 @@ pub struct HomePage {
     few: few::Few,
     scene: Entity<Scene>,
     _scene: Subscription,
-    scroll: ScrollHandle,
+    /// Son cadre : elle défile sans se reconstruire, ses rangées non plus.
+    pane: Pane,
+    /// Ses rangées suivent ce que le moteur a dit (`sync_rows`).
+    synced: bool,
     _session: Subscription,
 }
 
@@ -120,7 +123,8 @@ impl HomePage {
             // La scène sait seule si elle a de quoi se montrer : la page se redessine avec elle.
             _scene: cx.observe(&scene, |_, _, cx| cx.notify()),
             scene,
-            scroll: page::scroll(cx),
+            pane: Pane::vertical("home-scroll", &page::scroll(cx), Self::content, cx),
+            synced: false,
             // Le compte change (connexion, profil) : la page se redemande.
             _session: session::observe(cx, |home, cx| {
                 home.rows.clear();
@@ -200,7 +204,7 @@ impl HomePage {
             first_screen::report_ready("/");
         }
         let scene = match (empty, loading || self.scene.read(cx).waiting(cx)) {
-            (false, _) => Some(self.scene.clone().into_any_element()),
+            (false, _) => Some(carry_whole(self.scene.clone().into()).into_any_element()),
             (true, true) => Some(scoped(Scope::Dark, || scene::skeleton(window)).into_any_element()),
             (true, false) => None,
         };
@@ -251,8 +255,17 @@ impl HomePage {
 }
 
 impl Render for HomePage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.sync_rows(cx);
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.pane.element()
+    }
+}
+
+impl HomePage {
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        // Refaite pour ce qu'elle porte (le décor avance trente fois par seconde, une carte s'ouvre), elle n'a rien appris.
+        if window.told_anew() || !std::mem::replace(&mut self.synced, true) {
+            self.sync_rows(cx);
+        }
         let placed = |state: gpui::AnyElement| {
             // La page dit ce qu'il en est : l'ouverture peut y entrer.
             first_screen::report_ready("/");
@@ -263,7 +276,7 @@ impl Render for HomePage {
                 .child(state)
                 .into_any_element()
         };
-        let body = match self.page.state() {
+        match self.page.state() {
             Loadable::Failed(refused) => {
                 let problem = components::error_state(i18n::tr("common:contentErrorTitle"), refused);
                 placed(middle(window).child(problem).into_any_element())
@@ -292,7 +305,6 @@ impl Render for HomePage {
             ),
             // En attente, ce qui est déjà décrit (`homeRows`) se montre sous la scène en creux.
             _ => self.body(window, cx).into_any_element(),
-        };
-        page_frame("home-scroll", &self.scroll, body)
+        }
     }
 }

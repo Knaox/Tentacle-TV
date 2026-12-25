@@ -579,6 +579,17 @@ pub enum ScrollDelta {
     Lines(Point<f32>),
 }
 
+/// TENTACLE (retouche n° 9) : une ligne de molette, en points. GPUI la mesurait au texte sous la souris (78 points par
+/// cran sur nos pages, 60 dans une liste) ; un navigateur en fait une centaine, partout. macOS dose les siennes.
+fn wheel_line(line_height: Pixels, os: &str) -> Pixels {
+    const LINE: Pixels = crate::px(40.);
+    if os == "macos" {
+        line_height
+    } else {
+        line_height.max(LINE)
+    }
+}
+
 impl Default for ScrollDelta {
     fn default() -> Self {
         Self::Lines(Default::default())
@@ -635,7 +646,11 @@ impl ScrollDelta {
     pub fn pixel_delta(&self, line_height: Pixels) -> Point<Pixels> {
         match self {
             ScrollDelta::Pixels(delta) => *delta,
-            ScrollDelta::Lines(delta) => point(line_height * delta.x, line_height * delta.y),
+            // TENTACLE (retouche n° 9) : la même course partout, quel que soit le corps du texte sous la souris.
+            ScrollDelta::Lines(delta) => {
+                let line = wheel_line(line_height, std::env::consts::OS);
+                point(line * delta.x, line * delta.y)
+            }
         }
     }
 

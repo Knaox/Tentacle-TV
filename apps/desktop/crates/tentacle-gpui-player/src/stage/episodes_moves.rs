@@ -6,7 +6,7 @@ use std::time::Instant;
 use gpui::{Context, ScrollDelta, ScrollEvent, Window, point, px, size};
 use tentacle_client::PlaybackEpisodesPanel;
 use tentacle_gpui_kit::motion::spring::{Clock, Spring, Sprung};
-use tentacle_gpui_kit::{device, images};
+use tentacle_gpui_kit::{device, images, wheel};
 
 use super::PlayerStage;
 use crate::chrome::season_strip::reveal;
@@ -44,7 +44,9 @@ impl PlayerStage {
             let at = glide.value.clamp(0.0, shelf.reach(count));
             episodes.list.set_offset(point(px(-at), px(0.0)));
         }
-        if let Some(rank) = episodes.shown().and_then(|id| episodes.rank_of(id)) {
+        // Une seule saison : son nom, sans bande où le ramener. L'attendre redessinait la scène sans fin.
+        let banded = loaded.seasons.len() > 1;
+        if banded && let Some(rank) = episodes.shown().and_then(|id| episodes.rank_of(id)) {
             let id = loaded.seasons[rank].id.clone();
             if episodes.revealed.as_ref() != Some(&id) {
                 if reveal(&episodes.band, rank) {
@@ -96,9 +98,9 @@ impl PlayerStage {
         }
         cx.stop_propagation();
         match event.delta {
-            ScrollDelta::Lines(lines) => {
+            ScrollDelta::Lines(_) => {
                 let step = shelf.left(1) - shelf.left(0);
-                self.glide_shelf(-lines.y.signum() * step, shelf, cx);
+                self.glide_shelf(-wheel::notches(event, window).y * step, shelf, cx);
             }
             ScrollDelta::Pixels(_) => {
                 let count = self.episodes.loaded.as_ref().map_or(0, |loaded| loaded.episodes.len());

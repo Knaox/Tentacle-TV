@@ -1,15 +1,12 @@
 //! LA BANDE du pied de la scène : une vignette par titre, son ruban, ce qu'il reste. Un clic la choisit,
 //! un second la lit ; le clic droit ouvre ses états. Plus de titres que la place n'en montre : elle défile
-//! de côté, une flèche à chaque bout pendant le survol.
-use gpui::{
-    AnyElement, App, ClickEvent, Context, Div, MouseButton, SharedString, Window, div, point, prelude::*, px, size,
-};
-use tentacle_gpui_kit::components::{ButtonVariant, IconButton};
+//! de côté, une flèche à chaque bout pendant le survol (`strip_arrows`).
+use gpui::{AnyElement, App, ClickEvent, Context, Div, MouseButton, SharedString, Window, div, prelude::*, px, size};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook, RibbonSource};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
-use tentacle_gpui_kit::{Icon, bench, comeback, motion};
+use tentacle_gpui_kit::{bench, comeback, motion};
 
 use super::Scene;
 use super::keeping::Folding;
@@ -85,7 +82,7 @@ fn leaving(folding: &Folding, width: f32) -> AnyElement {
 }
 
 impl Scene {
-    pub(super) fn strip(&self, at: &Layout, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(super) fn strip(&mut self, at: &Layout, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         // Rien au pied, mais un bandeau à part : ses tirets restent.
         let dashes = self.dashes(cx).map(|dashes| dashes.bottom_auto().top(px(-32.0)));
         if at.visible == 0 {
@@ -104,6 +101,7 @@ impl Scene {
             thumbs.insert(at, leaving(folding, width));
         }
         let more = self.titles.strip.len() > at.visible;
+        self.glide_strip(window);
         let track = div()
             .id("scene-strip")
             .flex()
@@ -126,15 +124,18 @@ impl Scene {
                 .relative()
                 .children(bench::probe("scene.strip"))
                 .mt(px(at.strip_top))
-                .on_hover(cx.listener(|scene, hovered: &bool, _, cx| scene.strip_hover(*hovered, cx)))
+                .on_hover(cx.listener(|scene, hovered: &bool, window, cx| {
+                    scene.strip_under = *hovered;
+                    scene.aim_strip(window, cx);
+                }))
                 .child(track)
                 .children(dashes)
-                .children(self.arrows(more, stride, at.thumb * 9.0 / 16.0, cx))
+                .children(self.arrows(more, stride, at.thumb * 9.0 / 16.0, window, cx))
                 .into_any_element(),
         )
     }
 
-    fn strip_hover(&mut self, hovered: bool, cx: &mut Context<Self>) {
+    pub(super) fn strip_hover(&mut self, hovered: bool, cx: &mut Context<Self>) {
         if self.strip_hovered == hovered {
             return;
         }
@@ -219,37 +220,5 @@ impl Scene {
                             .map(|left| div().flex_none().text_color(p.text_tertiary).child(left)),
                     ),
             )
-    }
-
-    /// Une flèche à chaque bout où la bande continue, le temps du survol.
-    fn arrows(&self, more: bool, stride: f32, height: f32, cx: &mut Context<Self>) -> Vec<Div> {
-        if !more || !self.strip_hovered {
-            return Vec::new();
-        }
-        let (offset, range) = (-f32::from(self.strip.offset().x), f32::from(self.strip.max_offset().x));
-        let arrow = |left: bool, cx: &mut Context<Self>| {
-            let glyph = if left { Icon::CaretLeft } else { Icon::CaretRight };
-            let to = if left { offset - stride } else { offset + stride }.clamp(0.0, range);
-            let button = IconButton::new(if left { "scene.strip.prev" } else { "scene.strip.next" }, glyph)
-                .variant(ButtonVariant::OnMedia)
-                .on_click(cx.listener(move |scene, _: &ClickEvent, _, cx| {
-                    scene.strip.set_offset(point(px(-to), px(0.0)));
-                    cx.notify();
-                }));
-            let place = div().absolute().top(px((height - 44.0) / 2.0)).child(button);
-            if left {
-                place.left(px(-14.0))
-            } else {
-                place.right(px(-14.0))
-            }
-        };
-        let mut arrows = Vec::new();
-        if offset > 1.0 {
-            arrows.push(arrow(true, cx));
-        }
-        if offset < range - 1.0 {
-            arrows.push(arrow(false, cx));
-        }
-        arrows
     }
 }

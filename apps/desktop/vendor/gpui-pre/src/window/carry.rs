@@ -151,6 +151,11 @@ impl Carry {
 }
 
 impl Window {
+    /// Le numéro de l'image en cours : ce qui se compte « par image » s'y tient.
+    pub fn frame_number(&self) -> u64 {
+        self.carry.frame
+    }
+
     /// La vue en cours de rendu, ou l'une de celles qui la contiennent jusqu'à la vue portée la plus proche (qui ne
     /// dépend que d'elle-même), a-t-elle du neuf ? Sinon, elle n'est refaite que pour une vue qu'elle contient, ou
     /// parce qu'elle a bougé : ce qu'elle dit aux autres n'a pas changé.

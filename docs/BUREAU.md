@@ -240,8 +240,63 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
   fenêtres suit (`App::override_power_mode`, retouche n° 7 de `vendor/gpui-pre`).
 - Le portail de Plasma garde l'ancienne `AnimationDurationFactor` jusqu'à la fin de la session : la clé de la norme
   (`org.freedesktop.appearance`, `reduced-motion`) l'emporte dès qu'elle existe.
+- **Ce qui se referme s'éteint** (`Window::with_scene_parting`, retouche n° 8) : menu, feuille, panneau, voile, en 120 ms, sur les trois
+  systèmes ; posé par `glass::surface`, rien à faire dans un écran.
 - **Bancs** : `TENTACLE_REDUCE_MOTION=0|1`, `TENTACLE_POWER_MODE=low|normal`. Une main factice doit ralentir avant de s'arrêter, sinon
   l'app la croit de passage et aucune carte ne s'ouvre (`kit/src/front/rules.rs`).
+
+## Repères de Windows (25/12/2026)
+
+- **Vérifier sans PC** : `apps/desktop/packaging/cross/windows.sh` (mingw-w64, cible `x86_64-pc-windows-gnu`) — types et clippy
+  de tout l'espace, et un vrai `.exe` qui s'ouvre sous Wine avec `GPUI_DISABLE_DIRECT_COMPOSITION=1` : moteur, pages, molette,
+  clavier, barre de titre. Ni la vidéo, ni le PiP, ni le HDR (Wine n'a pas DirectComposition), ni la vraie cadence (son
+  `DwmFlush` ne fait rien). Aucun job de `quality.yml` ne compile pour Windows : le jouer avant de pousser du `cfg(windows)`.
+- **La plateforme de GPUI est retouchée** (`vendor/gpui-pre-windows`, ses retouches au `vendor/README.md`). Celle qui compte le
+  plus : `WM_PAINT` ne sort de la file que vide, donc une tâche ou un mouvement de souris passait devant une image. Ce qui
+  poste beaucoup de messages au fil de l'interface n'a plus à s'en soucier, tant qu'une tâche SEULE reste courte.
+- **Un minuteur de Windows tombe tous les 15,6 ms** hors de l'app ; dans l'app, l'horloge est tenue à la milliseconde.
+- **La barre de titre** est celle du système, peinte par DWM aux couleurs de la page (`tentacle-gpui-shell/src/title_bar.rs`).
+- **Un nom de police** ne porte jamais un mot de style : DirectWrite lit « Condensed », « Light » ou « Bold » dans un nom de
+  famille et l'en retire ; la police n'existe plus sous ce nom (`theme/fonts.rs`, un essai garde les nôtres).
+- **La première lecture** se prépare trois secondes après le lancement, hors du fil de l'interface (`video/warm.rs`) : libmpv
+  y pèse 96 Mo, et l'antivirus la relit.
+- Ce qu'un vrai PC doit encore dire : `apps/desktop/packaging/A-TESTER-WINDOWS.md`.
+## Repères de mémoire (25/12/2026)
+
+La 1.60 montait au défilement là où la 1.52 redescendait. Ni une fuite, ni le cache des images (borné, il l'est resté) :
+ce que chaque titre, chaque logo et chaque fil de travail gardait. Mesurer : `bench/mem_defile.py`, `bench/heap_trace.py`.
+
+- **Le catalogue fait la mesure.** Avec 124 films, deux versions se valaient ; avec 2 480 films à vingt-sept pistes, 217 Mo
+  contre 117. Rangée par couleur, une bibliothèque est lue EN ENTIER dès son ouverture (`library/rest.rs`) : le poids d'un
+  titre se paie autant de fois qu'elle en a. Une carte ne porte donc que ce qu'elle montre (`browse/src/light.rs`), et ce
+  qu'on ajoute à `TitleCard` se met dans une boîte (`Box`) s'il ne sert qu'à la carte survolée.
+- **Une image peinte n'a plus rien à faire en mémoire vive** : la carte graphique l'a (`images/ghost.rs`). Le cache le fait
+  pour les siennes ; qui tient une `Arc<RenderImage>` ailleurs appelle `images::painted` après l'avoir peinte. Les logos
+  des titres l'avaient oublié : 22 Mo après un défilement de l'accueil.
+- **Préparer n'est pas garder** : `images::warm` met sur le disque ; en mémoire, l'image préparée part après dix
+  secondes. Une page quittée garde trente secondes ce qu'elle a MONTRÉ, pas ce qu'elle a chargé à l'approche.
+- **Le tas** : mimalloc range par taille et par FIL. Vingt-six fils, des affiches encodées de 64 à 256 Kio : la moitié de
+  ses pages ne tenait qu'un bloc. Sous Linux, un bloc va droit au système dès 64 Kio (`big_alloc.rs`).
+- **Compter anonyme + échange.** Sur un poste chargé, le noyau pousse 40 Mo en échange d'un coup : l'anonyme seul
+  « redescend » sans que rien ne soit rendu.
+## Repères de fluidité sous Linux (25/12/2026)
+
+- **Le budget** : à 240 Hz, une image a 4,2 ms de fil d'interface. La carte graphique n'est jamais en cause (0,2 ms par image
+  en 3840 × 2160). Une page qui se REFAIT coûte 5 à 12 ms ; une page portée (`carry::pane`), 1 à 2.
+- **Qui réveille ma page ?** `{"op":"frames"}` rend `wakes` : chaque réveil avec la ligne de code qui le demande, chaque vue
+  portée refaite avec sa raison. À lire avant tout profil. `screen` (temps de carte, images manquées, heure d'arrivée) vaut
+  maintenant sous Linux comme sous macOS.
+- **Ce qui défait une page portée** : un `never_carry` posé par UN enfant (préférer `carry::bound` : la page se refait quand il
+  change de côté, pas à chaque image) ; un `request_animation_frame` pour un fondu ou une entrée (préférer `motion::timed`,
+  ou `motion::mover` : le mouvement se joue dans la scène) ; un `Input` de `gpui-base` nu (`ThemedInput`, `Field`).
+- **Les cartes** ne sont portées qu'« au repos » (`cards/away.rs` › `at_rest`) : une condition toujours fausse, et toute grille
+  se redessine en entier. Un essai la garde (`cards/view_tests.rs`).
+- **Hors de vue, jamais tout dans la même image** : une ligne de grille se construit quatre cartes par image
+  (`near::may_build`), ses affiches se demandent trois par image (`images/calls.rs`). Sous les yeux, tout de suite.
+- **La molette** : un cran glisse (`vendor/gpui-pre`, retouche n° 9), en fractions de ligne sur une quarantaine d'images. Ce qui
+  compte des crans lit `wheel::notches(event, window)`, jamais `event.delta`.
+- **Une fenêtre visible mais inactive** garde la cadence de l'écran sous Linux (`main_window.rs`) : cachée, le compositeur ne
+  lui demande plus d'image.
 
 ## Ce qui n'est PAS fait (29/11/2026)
 

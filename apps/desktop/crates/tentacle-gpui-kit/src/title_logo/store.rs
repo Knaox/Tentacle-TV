@@ -2,7 +2,7 @@
 //! graphique quand d'autres les chassent.
 use std::sync::Arc;
 
-use gpui::{App, AppContext, Context, Entity, Global, RenderImage, Rgba, Task, Window, px, size};
+use gpui::{App, AppContext, Context, Entity, Global, ImageId, RenderImage, Rgba, Task, Window, px, size};
 
 use super::bake;
 use super::place::{Room, Shape, fit};
@@ -46,6 +46,8 @@ struct Entry {
     status: Status,
     task: Option<Task<()>>,
     used: u64,
+    /// Sa copie en mémoire vive est rendue : la carte graphique l'a.
+    slim: bool,
 }
 
 #[derive(Default)]
@@ -94,6 +96,7 @@ impl Store {
                     status: Status::Coming,
                     task: None,
                     used: 0,
+                    slim: false,
                 });
                 let last = self.entries.len() - 1;
                 self.entries[last].task = Some(draw(key.clone(), wanted, cx));
@@ -111,6 +114,18 @@ impl Store {
             }
         }
         self.entries[index].status.clone()
+    }
+
+    /// Ce logo vient d'être peint : à la taille d'un titre géant sur un écran 4K, il pesait 3 à 5 Mo de mémoire vive,
+    /// quatorze fois.
+    pub fn painted(&mut self, image: ImageId, cx: &App) {
+        for entry in &mut self.entries {
+            if let Status::Ready(logo) = &mut entry.status
+                && logo.image.id == image
+            {
+                images::painted(&mut logo.image, &mut entry.slim, cx);
+            }
+        }
     }
 
     fn forget_oldest(&mut self, window: Option<&mut Window>, cx: &mut Context<Self>) {
@@ -134,6 +149,7 @@ impl Store {
         if logo.is_none() && matches!(entry.status, Status::Ready(_)) {
             return;
         }
+        entry.slim = false;
         let before = std::mem::replace(&mut entry.status, logo.map_or(Status::Nothing, Status::Ready));
         if let Status::Ready(before) = before {
             cx.drop_image(before.image, None);

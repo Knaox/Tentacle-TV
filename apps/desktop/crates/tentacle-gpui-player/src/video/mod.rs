@@ -10,11 +10,13 @@
 //! - `inner.rs` : l'état du lecteur et les évènements de mpv ; `player.rs` : l'entité et ses gestes ;
 //! - `load.rs`, `translate.rs` : ouverture et propriétés, PURS (testés sans mpv) ;
 //! - `diagnose.rs` : la trace vue de l'interface et le verdict HDR (le couple source / sortie) ;
+//! - `driver_lock.rs` : le périphérique du film ne naît ni ne meurt pendant un mouvement (NVIDIA) ;
 //! - `slot.rs` : la place de la vidéo dans l'arbre de GPUI.
 
 pub mod diagnose;
 mod disk_free;
 mod disk_reserve;
+pub(crate) mod driver_lock;
 mod ending;
 #[cfg(target_os = "linux")]
 pub(crate) mod gpu_choice;
@@ -48,6 +50,8 @@ mod tests;
 mod translate;
 #[cfg(target_os = "macos")]
 mod vulkan_driver;
+/// Ce que la première lecture ne paie qu'une fois, d'avance.
+pub(crate) mod warm;
 
 pub use host::SurfaceHost;
 pub use load::{RESERVE_OPTION, open_options, reserve_options};

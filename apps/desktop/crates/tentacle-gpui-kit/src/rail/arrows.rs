@@ -34,8 +34,12 @@ pub fn with_arrows(
             window.request_animation_frame();
         }
     }
-    let (fade, track_hover) = crate::motion::hover(
+    // La souris sur une flèche n'est plus « dans » la piste pour GPUI (la flèche la couvre) : les flèches restent, et
+    // leur fondu ne repart pas de rien quand elle en redescend.
+    let held = arrow::hot_at(window.mouse_position(), scroll.bounds(), arrow::CAPTION);
+    let (fade, track_hover) = crate::motion::hover_held(
         ElementId::Name(SharedString::from(format!("{id}.arrows"))),
+        held.is_some(),
         (crate::cards::hover::REVEAL_IN, crate::cards::hover::REVEAL_IN),
         theme::ease_out(),
         window,
@@ -44,9 +48,6 @@ pub fn with_arrows(
     let offset = -f32::from(scroll.offset().x);
     let range = f32::from(scroll.max_offset().x);
     let (more_left, more_right) = scroll_edges(offset, range);
-    // La souris sur une flèche n'est plus « dans » la piste pour GPUI (la flèche la couvre) : les flèches restent.
-    let held = arrow::hot_at(window.mouse_position(), scroll.bounds(), arrow::CAPTION);
-    let fade = if held.is_some() { 1.0 } else { fade };
     let draw = |side: ScrollSide, more: bool, window: &mut Window, cx: &mut App| {
         (fade > 0.001 && arrow::holds(side, more, held)).then(|| {
             let (scroll, glide) = (scroll.clone(), glide.clone());

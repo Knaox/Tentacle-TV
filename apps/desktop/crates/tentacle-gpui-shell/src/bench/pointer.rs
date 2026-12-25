@@ -17,7 +17,8 @@ pub(super) fn wheel(
     phase: Option<&str>,
 ) {
     let delta = if notch {
-        let line = f32::from(window.line_height()).max(1.0);
+        let line = ScrollDelta::Lines(point(1.0, 1.0)).pixel_delta(window.line_height());
+        let line = f32::from(line.y).max(1.0);
         ScrollDelta::Lines(point(delta.0 / line, delta.1 / line))
     } else {
         ScrollDelta::Pixels(point(px(delta.0), px(delta.1)))
