@@ -3,13 +3,15 @@
 //! tombe en plein mouvement : la page devient le film (260 ms figées, vues dans l'app Windows sous Wine).
 //!
 //! Partout, dès qu'on vise « Lire » (`session/ahead.rs`). Sous Windows, sans attendre : la bibliothèque y pèse 96 Mo, que
-//! l'antivirus relit à la première ouverture, bien plus longtemps qu'un pointeur ne met à cliquer.
+//! l'antivirus relit à la première ouverture, bien plus longtemps qu'un pointeur ne met à cliquer. L'ouverture finie et
+//! l'accueil servi : créer un périphérique occupe le pilote, la plongée du poulpe y perdait 160 ms.
 use std::time::{Duration, Instant};
 
 use gpui::App;
+use tentacle_gpui_kit::{activity, first_screen};
 
-/// Le premier écran est servi, ses images aussi.
-const AFTER_LAUNCH: Duration = Duration::from_secs(3);
+/// Le lancement d'abord ; puis on regarde à ce rythme si l'ouverture se joue encore.
+const LOOK: Duration = Duration::from_secs(2);
 
 /// À jouer hors du fil de l'interface ; sans effet une fois fait.
 pub(crate) fn warm() {
@@ -27,19 +29,22 @@ pub(crate) fn install(cx: &App) {
     if !without_waiting(std::env::consts::OS) {
         return;
     }
-    let executor = cx.background_executor().clone();
-    let launch = executor.timer(AFTER_LAUNCH);
-    executor
-        .spawn(async move {
-            launch.await;
-            let started = Instant::now();
-            warm();
-            log::info!(
-                "la première lecture est prête d'avance ({} ms)",
-                started.elapsed().as_millis()
-            );
-        })
-        .detach();
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(LOOK).await;
+            if !first_screen::opening_plays() {
+                break;
+            }
+        }
+        activity::calm(cx).await;
+        let started = Instant::now();
+        cx.background_executor().spawn(async { warm() }).await;
+        log::info!(
+            "la première lecture est prête d'avance ({} ms)",
+            started.elapsed().as_millis()
+        );
+    })
+    .detach();
 }
 
 #[cfg(test)]
