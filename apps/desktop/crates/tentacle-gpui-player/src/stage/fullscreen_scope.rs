@@ -10,10 +10,9 @@
 //!   rendu le plein écran (`pip.rs`), macOS le GARDE pendant le PiP (L-1) ; le retour au lecteur
 //!   en ouvre une autre, sur la fenêtre telle que l'utilisateur l'a laissée pendant le PiP.
 //!
-//! Linux SEULEMENT pour ce qui est RENDU (`GIVES_BACK`) : une fenêtre en plein écran n'y a plus de
+//! Linux et Windows pour ce qui est RENDU (`GIVES_BACK`) : une fenêtre en plein écran n'y a plus de
 //! barre de titre, et la page retrouvée n'offrait aucune sortie (retour de Damien, 03/12). macOS garde
-//! son espace plein écran, comme la référence ; Windows reste tel quel tant qu'il n'a pas été éprouvé
-//! sur une vraie machine (`packaging/A-TESTER-WINDOWS.md`).
+//! son espace plein écran, comme la référence.
 
 use gpui::{AnyWindowHandle, Context, Window};
 use tentacle_gpui_kit::route;
@@ -21,7 +20,7 @@ use tentacle_gpui_kit::route;
 use super::PlayerStage;
 
 /// Ce système rend-il, à la sortie du lecteur, le plein écran que le lecteur a pris ?
-const GIVES_BACK: bool = cfg!(target_os = "linux");
+const GIVES_BACK: bool = !cfg!(target_os = "macos");
 
 /// Ce système GARDE-t-il le plein écran de la fenêtre en passant en PiP ?
 ///
