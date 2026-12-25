@@ -8,6 +8,7 @@ mod deletion;
 mod frame;
 mod home;
 mod library;
+mod light;
 mod lists;
 mod not_found;
 mod preview_port;
