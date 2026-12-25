@@ -24,7 +24,7 @@ export default {
   creditsDisclaimer: "Cette page est fournie à titre informatif. Les noms et marques appartiennent à leurs propriétaires respectifs.",
   techReact: "Interface utilisateur",
   techTypeScript: "Typage statique",
-  techVite: "Bundler & dev server",
+  techVite: "Assemblage du web et serveur de développement",
   techTailwind: "Framework CSS utilitaire",
   techFramerMotion: "Animations",
   techTanStack: "Gestion de cache & requêtes",
@@ -71,5 +71,6 @@ export default {
   licenseTentacle: "La licence de Tentacle TV",
   // Bureau (paquets Linux à flux signé) : lire le flux `beta` au lieu du flux `stable`.
   updatesBetaLabel: "Recevoir les versions bêta",
-  updatesBetaDescription: "Les versions de test arrivent ici avant tout le monde ; elles peuvent encore avoir des défauts. Éteint, l'application ne propose que les versions publiées pour tous.",
+  updatesBetaPackage: "Vous l'avez installée par un paquet {{format}} : l'application vous annonce chaque version de test, vous posez le nouveau paquet.",
+  updatesBetaDescription: "Allumé, vous recevez chaque version de test dès sa sortie, même depuis la version publiée ; elle peut encore avoir des défauts. Pour revenir, éteignez : vous gardez la version en place, puis la prochaine version publiée la remplace.",
 } as const;

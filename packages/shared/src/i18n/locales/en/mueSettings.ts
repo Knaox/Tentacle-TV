@@ -11,6 +11,7 @@ export default {
     filmColors: "When a film is on screen",
     rows: "The rows, in order",
     hover: "Hovering a poster",
+    updates: "Updates",
     devices: "Paired devices",
     myPin: "My PIN code",
   },
@@ -46,7 +47,10 @@ export default {
       keywords: "sign out, log out, leave, account",
     },
     appUpdateQuiet: { keywords: "update, notice, version, quiet, notification" },
-    appUpdateBeta: { keywords: "update, beta, version, preview" },
+    appUpdateBeta: { keywords: "update, beta, version, preview, test, production, stable, channel, early" },
+    cardDensity: {
+      description: "The size of posters and thumbnails, everywhere: home, libraries, My list, search, title pages.",
+    },
   },
   theme: {
     mode: "Light or dark",

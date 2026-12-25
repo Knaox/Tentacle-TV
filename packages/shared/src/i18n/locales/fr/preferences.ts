@@ -126,7 +126,7 @@ export default {
   modeDisabled: "Désactivés",
   modeAlwaysOn: "Toujours affichés",
   modeForcedOnly: "Forcés uniquement",
-  modeSignsSongs: "Signs & Songs",
+  modeSignsSongs: "Panneaux et chansons",
   langOriginal: "VO (langue originale)",
   langFr: "Français",
   langFrVff: "Français VFF",
