@@ -39,6 +39,8 @@ vi.mock("./reco/metaCrawler", () => ({
 vi.mock("./reco/recoRights", () => ({
   filterByRights: async (_user: string, refs: Array<{ mediaType: string; tmdbId: number }>) => refs.filter((r) => !hidden.has(`${r.mediaType}:${r.tmdbId}`)),
 }));
+const readable = { rights: true };
+vi.mock("./search/libraryRights", () => ({ libraryRightsFor: async () => (readable.rights ? {} : null) }));
 vi.mock("./watchlistPending", () => ({}));
 
 import { pendingTitles } from "./watchlistPendingTitles";
@@ -53,6 +55,7 @@ const matrix = {
 beforeEach(() => {
   for (const list of [pending, likes, crawled, fetched]) list.length = 0;
   for (const known of [cached, remote, hidden]) known.clear();
+  readable.rights = true;
 });
 
 describe("les titres à la demande", () => {
@@ -65,7 +68,7 @@ describe("les titres à la demande", () => {
     );
     cached.set("movie:603", matrix);
     cached.set("tv:1399", { title: "Game of Thrones", year: 2011, genres: [], runtimeMinutes: 60, posterPath: null, backdropPath: null, voteAverage: 0 });
-    const { titles } = await pendingTitles("u1", "watchlist", "fr");
+    const { titles } = (await pendingTitles("u1", "watchlist", "fr"))!;
     expect(titles.map((t) => t.key)).toEqual(["tv:1399", "movie:603"]);
     expect(titles[1]).toEqual({
       key: "movie:603", mediaType: "movie", tmdbId: 603, title: "Matrix", year: 1999, posterPath: "/m.jpg", backdropPath: "/b.jpg",
@@ -74,7 +77,7 @@ describe("les titres à la demande", () => {
     // Une série n'a pas de durée, un zéro n'est pas une note.
     expect(titles[0]).toMatchObject({ title: "Game of Thrones", runtimeMinutes: null, voteAverage: null });
     const english = await pendingTitles("u1", "watchlist", "en");
-    expect(english.titles[1]).toMatchObject({ title: "The Matrix", genres: ["Action", "Science Fiction"] });
+    expect(english!.titles[1]).toMatchObject({ title: "The Matrix", genres: ["Action", "Science Fiction"] });
     expect(fetched).toEqual([]);
   });
 
@@ -85,14 +88,14 @@ describe("les titres à la demande", () => {
       { jellyfinUserId: "u1", mediaType: "movie", tmdbId: 603, createdAt: at(5) }
     );
     cached.set("movie:603", matrix);
-    const { titles } = await pendingTitles("u1", "favorite", "fr");
+    const { titles } = (await pendingTitles("u1", "favorite", "fr"))!;
     expect(titles.map((t) => t.key)).toEqual(["movie:603", "tv:1399"]);
   });
 
   it("un titre sans fiche s'apprend, le reste part au crawler ; il est là quand même, sans nom", async () => {
     for (let id = 1; id <= 15; id++) pending.push({ jellyfinUserId: "u1", mediaType: "movie", tmdbId: id, flag: "watchlist", createdAt: at(id) });
     remote.set("movie:15", { ...matrix, title: "Quinze", localTitles: undefined });
-    const { titles } = await pendingTitles("u1", "watchlist", "fr");
+    const { titles } = (await pendingTitles("u1", "watchlist", "fr"))!;
     expect(titles).toHaveLength(15);
     expect(titles[0]).toMatchObject({ key: "movie:15", title: "Quinze" });
     expect(titles[1]).toMatchObject({ key: "movie:14", title: null, posterPath: null });
@@ -105,5 +108,12 @@ describe("les titres à la demande", () => {
     cached.set("movie:603", matrix);
     hidden.add("movie:603");
     expect(await pendingTitles("u1", "watchlist", "fr")).toEqual({ titles: [] });
+  });
+
+  it("des droits illisibles ne font pas une liste vide ; une liste vide le reste", async () => {
+    readable.rights = false;
+    expect(await pendingTitles("u1", "watchlist", "fr")).toEqual({ titles: [] });
+    pending.push({ jellyfinUserId: "u1", mediaType: "movie", tmdbId: 603, flag: "watchlist", createdAt: at(1) });
+    expect(await pendingTitles("u1", "watchlist", "fr")).toBeNull();
   });
 });

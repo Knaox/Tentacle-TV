@@ -22,6 +22,7 @@ const calls: string[] = [];
 
 /** Les titres présents que les droits du compte lui cachent. */
 const hiddenFromAccount = new Set<string>();
+const unreadableRights = { value: false };
 vi.mock("../services/configStore", () => ({
   getJellyfinUrl: () => "http://jf.test",
 }));
@@ -44,7 +45,8 @@ vi.mock("../services/wsManager", () => ({
 }));
 vi.mock("../services/reco/jobs", () => ({ pokeProfile: () => undefined }));
 vi.mock("../services/watchlistPendingTitles", () => ({
-  pendingTitles: async (userId: string, flag: string, lang: string) => ({ titles: [{ asked: `${userId} ${flag} ${lang}` }] }),
+  pendingTitles: async (userId: string, flag: string, lang: string) =>
+    unreadableRights.value ? null : { titles: [{ asked: `${userId} ${flag} ${lang}` }] },
 }));
 vi.mock("../services/jellyfinLikes", () => ({
   likeItemForUser: async (userId: string, itemId: string) => { calls.push(`like ${userId} ${itemId}`); return true; },
@@ -164,6 +166,10 @@ describe("/api/watchlist/tmdb", () => {
     expect((await app.inject({ method: "GET", url: "/api/watchlist/pending/titles?lang=xx", headers })).json())
       .toEqual({ titles: [{ asked: "u1 watchlist fr" }] });
     expect((await app.inject({ method: "GET", url: "/api/watchlist/pending/titles" })).statusCode).toBe(401);
+    // Des droits pas encore lisibles : « redemandez », jamais une liste vide.
+    unreadableRights.value = true;
+    expect((await app.inject({ method: "GET", url: "/api/watchlist/pending/titles", headers })).statusCode).toBe(503);
+    unreadableRights.value = false;
     await app.close();
   });
 
