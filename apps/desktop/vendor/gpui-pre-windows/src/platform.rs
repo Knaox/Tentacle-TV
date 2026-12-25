@@ -473,8 +473,10 @@ impl WindowsPlatform {
             .name("VSyncProvider".to_owned())
             .spawn(move || {
                 let vsync_provider = VSyncProvider::new();
+                // TENTACLE (retouche n° 13).
+                let mut metronome = crate::metronome::Metronome::new();
                 loop {
-                    let signal_source = vsync_provider.wait_for_vsync();
+                    let signal_source = vsync_provider.wait_for(&mut metronome);
                     let signal_at = PlatformFrameSignal::capture(scheduler::Instant::now);
                     if stop.load(Ordering::Acquire) {
                         break;
@@ -495,6 +497,11 @@ impl WindowsPlatform {
                     let Some(all_windows) = all_windows.upgrade() else {
                         break;
                     };
+                    // TENTACLE (retouche n° 13) : l'écran de la première fenêtre visible, la principale.
+                    let seen = all_windows.read().iter().map(TrackedWindow::as_raw).find(|hwnd| unsafe {
+                        IsWindowVisible(*hwnd).as_bool() && !IsIconic(*hwnd).as_bool()
+                    });
+                    metronome.beat(seen);
                     for hwnd in all_windows.read().iter() {
                         unsafe {
                             if let Some(signal_at) = signal_at {

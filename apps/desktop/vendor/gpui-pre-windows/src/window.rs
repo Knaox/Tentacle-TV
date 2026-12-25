@@ -1610,7 +1610,11 @@ fn retrieve_window_placement(
     // and would otherwise throw off the physical position (e.g. leaving the window
     // partially off-screen when moved to a monitor with a different scale factor).
     let bounds = bounds.to_device_pixels(display.scale_factor());
-    placement.rcNormalPosition = calculate_window_rect(bounds, border_offset);
+    // TENTACLE (retouche n° 12) : cadre et barre de titre compris, elle tient dans l'écran.
+    let rect = calculate_window_rect(bounds, border_offset);
+    let [left, top, right, bottom] =
+        crate::first_place::fit([rect.left, rect.top, rect.right, rect.bottom], display.work_area());
+    placement.rcNormalPosition = RECT { left, top, right, bottom };
     Ok(placement)
 }
 

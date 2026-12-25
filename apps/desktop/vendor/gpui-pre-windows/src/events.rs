@@ -210,10 +210,14 @@ impl WindowsWindowInner {
 
         unsafe {
             let minmax_info = &mut *(lparam.0 as *mut MINMAXINFO);
-            minmax_info.ptMinTrackSize.x = min_size.width.scale(scale_factor).as_f32() as i32
-                + boarder_offset.width_offset.get();
-            minmax_info.ptMinTrackSize.y = min_size.height.scale(scale_factor).as_f32() as i32
-                + boarder_offset.height_offset.get();
+            // TENTACLE (retouche n° 12) : jamais plus grande que l'écran.
+            let asked = (
+                min_size.width.scale(scale_factor).as_f32() as i32 + boarder_offset.width_offset.get(),
+                min_size.height.scale(scale_factor).as_f32() as i32 + boarder_offset.height_offset.get(),
+            );
+            let smallest = crate::first_place::smallest(asked, self.state.display.get().work_area());
+            minmax_info.ptMinTrackSize.x = smallest.0;
+            minmax_info.ptMinTrackSize.y = smallest.1;
         }
         Some(0)
     }

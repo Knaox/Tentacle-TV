@@ -251,7 +251,7 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
   de tout l'espace, et un vrai `.exe` qui s'ouvre sous Wine avec `GPUI_DISABLE_DIRECT_COMPOSITION=1` : moteur, pages, molette,
   clavier, barre de titre. Ni la vidéo, ni le PiP, ni le HDR (Wine n'a pas DirectComposition), ni la vraie cadence (son
   `DwmFlush` ne fait rien). Aucun job de `quality.yml` ne compile pour Windows : le jouer avant de pousser du `cfg(windows)`.
-- **La plateforme de GPUI est retouchée** (`vendor/gpui-pre-windows`, dix retouches au `vendor/README.md`). Celle qui compte le
+- **La plateforme de GPUI est retouchée** (`vendor/gpui-pre-windows`, ses retouches au `vendor/README.md`). Celle qui compte le
   plus : `WM_PAINT` ne sort de la file que vide, donc une tâche ou un mouvement de souris passait devant une image. Ce qui
   poste beaucoup de messages au fil de l'interface n'a plus à s'en soucier, tant qu'une tâche SEULE reste courte.
 - **Un minuteur de Windows tombe tous les 15,6 ms** hors de l'app ; dans l'app, l'horloge est tenue à la milliseconde.
