@@ -28,6 +28,14 @@ fn bench_full_rate() -> bool {
     cfg!(feature = "bench") && std::env::var("TENTACLE_BENCH_RATE").as_deref() == Ok("full")
 }
 
+/// Une fenêtre visible mais pas active (la main est dans une autre) se dessine-t-elle à la cadence de l'écran ? GPUI
+/// la bride à 30 images par seconde, pour l'économie. Sous Linux elle reste entière sous les yeux, souvent sur le second
+/// écran, et la molette la fait défiler sans la rendre active : bridée, elle saccade. Cachée, le compositeur ne lui
+/// demande plus d'image : rien n'est perdu. PUR, testé.
+fn full_rate_in_background(os: &str) -> bool {
+    os == "linux"
+}
+
 /// La fenêtre de l'app : 1440 × 900 (celle du banc CEF), bande de titre transparente, feux de macOS dans
 /// la colonne (`page_layers::lights_at`).
 pub(crate) fn open(launch: &Launch, cx: &mut App) {
@@ -64,10 +72,11 @@ pub(crate) fn open(launch: &Launch, cx: &mut App) {
             WindowKind::Normal
         },
         focus: !launch.background,
-        // Une fenêtre qui n'est pas active ne se dessine qu'à 30 images par seconde ; un banc qui filme
-        // l'ouverture ou mesure la fluidité, qui ne l'est jamais, garde la cadence de l'écran.
+        // Une fenêtre qui n'est pas active ne se dessine qu'à 30 images par seconde (sauf sous Linux) ; un banc qui
+        // filme l'ouverture ou mesure la fluidité, qui ne l'est jamais, garde la cadence de l'écran.
         inactive_frame_interval: WindowOptions::default()
             .inactive_frame_interval
+            .filter(|_| !full_rate_in_background(std::env::consts::OS))
             .filter(|_| !crate::opening::on_a_bench() && !launch.full_rate && !bench_full_rate()),
         window_min_size: Some(size(px(960.0), px(600.0))),
         // La couche de GPUI n'est pas opaque : la vidéo vit dans une vue SOUS elle et ne paraît que
@@ -121,7 +130,13 @@ pub(crate) fn open(launch: &Launch, cx: &mut App) {
 
 #[cfg(test)]
 mod tests {
-    use super::background_corner;
+    use super::{background_corner, full_rate_in_background};
+
+    #[test]
+    fn a_window_in_view_never_stutters_under_linux() {
+        assert!(full_rate_in_background("linux"));
+        assert!(!full_rate_in_background("macos") && !full_rate_in_background("windows"));
+    }
 
     #[test]
     fn two_benches_never_hide_each_other() {

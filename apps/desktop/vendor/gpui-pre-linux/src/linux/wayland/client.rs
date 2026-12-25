@@ -640,13 +640,14 @@ impl WaylandClientStatePtr {
     /// Queue a retry tick for `surface_id` one refresh interval from now. An immediate
     /// retry would spin against the frame-rate throttle that deferred the draw in the
     /// first place.
-    pub fn schedule_frame_retry(&self, surface_id: &ObjectId) {
+    pub fn schedule_frame_retry(&self, surface_id: &ObjectId, refresh: Option<Duration>) {
         let client = self.get_client();
         let state = client.borrow();
         let surface_id = surface_id.clone();
         let this = self.clone();
         if let Err(err) = state.loop_handle.insert_source(
-            Timer::from_duration(FRAME_RETRY_INTERVAL),
+            // TENTACLE (retouche n° 3) : une période de CET écran.
+            Timer::from_duration(frame_retry_interval(refresh)),
             move |deadline, _, _| {
                 let Some(client) = this.0.upgrade() else {
                     return TimeoutAction::Drop;
@@ -1707,6 +1708,13 @@ impl Dispatch<WlCallback, ObjectId> for WaylandClientStatePtr {
             }));
         }
     }
+}
+
+/// TENTACLE (retouche n° 3) : le délai d'un essai de plus. GPUI attendait 16,7 ms quel que soit l'écran : quatre images
+/// d'un écran à 240 Hz, un trou visible chaque fois qu'un tour d'animation ne dessinait rien. Jamais plus long.
+fn frame_retry_interval(refresh: Option<Duration>) -> Duration {
+    const SHORTEST: Duration = Duration::from_millis(2);
+    refresh.map_or(FRAME_RETRY_INTERVAL, |refresh| refresh.clamp(SHORTEST, FRAME_RETRY_INTERVAL))
 }
 
 fn frame_callback_signal_at(callback_data: u32) -> Instant {
