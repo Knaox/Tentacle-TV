@@ -116,6 +116,8 @@ Ce que l'app et le serveur font d'office, et ce que l'extension y gagne à savoi
 - **Une fiche s'ouvre avant sa vue.** L'app sème la feuille avec ce que l'élément cliqué disait (`title`, `image`,
   `backdrop`, `rating`, l'année au bout du `subtitle`, son résumé par le contrat `titles`) quand sa vue s'ouvre sur un
   `header` à `backdrop`. Donnez un `backdrop` à vos cases : la fiche s'ouvre sur son image.
+  Le résumé s'y lit déjà : dites-le mot pour mot en texte `body`, dans la première section, une ligne `caption` au plus
+  avant lui ; il reste alors à sa place quand votre vue arrive, et seul le neuf paraît.
 - **Partielle plutôt que tardive.** Répondez avec ce que vous avez, et `refreshMs: 2000` : l'app relit et complète. Ce qui
   vient ensuite se pose mieux au pied de la vue qu'en son milieu.
 - **`ETag`** : le serveur Tentacle donne une empreinte à chaque vue, et répond 304 à l'app qui relit la même. Rien à faire,
