@@ -3,13 +3,18 @@
 //! l'image d'avant : la fenêtre les y reprend, telles quelles, et les éteint en `PARTS_IN`. Rien n'est reconstruit,
 //! rien n'est gardé en mémoire de plus, et ce qui part ne prend plus ni souris ni clavier : le geste d'après porte
 //! déjà sur la page. macOS le faisait pour le verre natif (`tentacle-gpui-shell/src/glass/leaving.rs`), lui seul.
+//!
+//! Ses images, elles, peuvent être rendues à la carte graphique dès qu'aucun élément ne les montre : leur case d'atlas
+//! irait à une autre, et le menu qui pâlit montrerait l'affiche d'un autre titre. `drop_image` les garde donc jusqu'à la
+//! première image où plus rien ne s'éteint.
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use collections::FxHashMap;
 
 use super::Window;
 use crate::scene::parting::Parting;
-use crate::{Bounds, Pixels, SceneFade};
+use crate::{Bounds, ImageId, Pixels, RenderImage, SceneFade};
 
 /// Le temps qu'une surface refermée met à s'éteindre : celui du verre natif.
 const PARTS_IN: Duration = Duration::from_millis(120);
@@ -51,6 +56,7 @@ impl Window {
         let gone = gone(&before.partings.all, &self.next_frame.scene.partings.all, &self.leaving);
         if gone.is_empty() {
             self.leaving.clear();
+            self.release_images();
             return;
         }
         let now = Instant::now();
@@ -68,6 +74,31 @@ impl Window {
         self.leaving = leaving;
         // Une image de plus : la suivante la montre plus éteinte, ou plus du tout.
         self.redraw_scene();
+        if self.leaving.is_empty() {
+            self.release_images();
+        }
+    }
+
+    /// Une image rendue : gardée si une surface peut encore la montrer en s'éteignant (`None`), sinon rendue à qui
+    /// l'enlève. Une image de plus la libère, même si plus rien ne bouge.
+    pub(super) fn hold_image(&mut self, image: Arc<RenderImage>) -> Option<Arc<RenderImage>> {
+        if self.leaving.is_empty() && self.rendered_frame.scene.partings.all.is_empty() {
+            return Some(image);
+        }
+        self.held_images.push(image);
+        self.redraw_scene();
+        None
+    }
+
+    /// Peinte de nouveau : elle n'est plus à enlever.
+    pub(super) fn keep_image(&mut self, id: ImageId) {
+        self.held_images.retain(|held| held.id != id);
+    }
+
+    fn release_images(&mut self) {
+        for image in std::mem::take(&mut self.held_images) {
+            self.remove_image(&image);
+        }
     }
 }
 
