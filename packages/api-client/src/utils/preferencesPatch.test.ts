@@ -77,6 +77,15 @@ describe("applyHomeLayoutPatch — la copie fraîche, réconciliée puis patché
   });
 });
 
+describe("les rangées d'extension — le web, le mobile et la TV ne les montrent pas, mais ne les perdent pas", () => {
+  it("un réglage changé ailleurs les renvoie au serveur telles qu'elles ont été lues", async () => {
+    const extensionRows = [{ key: "extension:recettes", enabled: false, after: "resume" }];
+    const write = vi.fn(async () => undefined);
+    await pushHomeLayoutPatch({ cardDensity: "large" }, undefined, { read: async () => ({ ...FRESH_DEFAULT, extensionRows }), write });
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ cardDensity: "large", extensionRows }));
+  });
+});
+
 describe("pushHomeLayoutPatch — lire, puis écrire le bloc fusionné", () => {
   it("relit le serveur avant d'écrire, et envoie le bloc nu", async () => {
     const order: string[] = [];

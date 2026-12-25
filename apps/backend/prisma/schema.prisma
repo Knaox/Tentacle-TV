@@ -853,6 +853,9 @@ model HomeLayout {
   heroFixedItemId String?
   rows            String
   cardDensity     String   @default("normal") // "compact" | "normal" | "large"
+  /// 1.61.0 (`home.extensionRows`) : la place des rangées que les EXTENSIONS posent sur l'accueil (JSON), à part
+  /// de `rows` — un client d'avant refuserait une clé qu'il ne connaît pas. Null : personne ne les a réglées.
+  extensionRows   String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

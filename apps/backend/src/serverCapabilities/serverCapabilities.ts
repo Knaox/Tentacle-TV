@@ -119,6 +119,11 @@ export const SERVER_CAPABILITIES = {
    *  l'accueil (`heroMode` `recoMovies` / `recoSeries`, `/api/preferences/home-layout`) :
    *  un serveur d'avant refuserait la mise en page qui les porte. */
   "home.heroRecoKinds": "1.30.0",
+  /** Le document `home-layout` garde à part la place des rangées que les EXTENSIONS posent sur l'accueil
+   *  (`extensionRows` : la clé `extension:<identifiant>`, allumée ou non, la rangée qui la précède). Un PUT
+   *  sans ce champ — un client d'avant — les laisse telles quelles. Sans la capacité, ces rangées restent
+   *  après les autres et l'éditeur ne les liste pas. */
+  "home.extensionRows": "1.61.0",
   /** Supprimer des titres de la bibliothèque (web, bureau) : `GET /api/library/deletion/rights`
    *  dit où le compte peut supprimer, `POST /api/library/deletion` supprime par le jeton DU
    *  COMPTE, titre par titre (Jellyfin juge chacun), et fait tomber les caches du serveur. */
