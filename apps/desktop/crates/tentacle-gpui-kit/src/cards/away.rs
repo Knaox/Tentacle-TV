@@ -45,7 +45,8 @@ impl TitleCard {
             && !self.mini.is_running()
             && !self.context_menu_open()
             && self.aside(cx) == Default::default()
-            && crate::comeback::halo(&self.model.item.id, theme::RADIUS_LG, cx).is_none()
+            // `ring`, pas `halo` : lui rend quelque chose pour tout titre, et plus aucune carte n'était jamais au repos.
+            && crate::comeback::ring(&self.model.item.id, theme::RADIUS_LG, cx).is_none()
     }
 
     /// La carte dans sa liste : au repos, portée par le défilement (`crate::carry`) ; dès qu'il s'y passe quelque
