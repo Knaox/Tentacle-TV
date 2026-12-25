@@ -8,7 +8,7 @@ use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::motion::aside;
 use tentacle_gpui_kit::motion::billboard::timing::fade;
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, film, scoped};
-use tentacle_gpui_kit::{bench, device, page, rail};
+use tentacle_gpui_kit::{bench, carry, device, page, rail};
 
 use super::glow::{Inks, needed};
 use super::layout::layout;
@@ -101,7 +101,8 @@ impl Render for Scene {
         });
         // Loin au-dessus de l'écran : sa place seule, ses couleurs restent.
         if page::scroll_top(cx) > self.height + px(200.0) {
-            return div().w(full.width).h(full.height).flex_none().into_any_element();
+            let place = div().relative().w(full.width).h(full.height).flex_none();
+            return place.child(carry::watch(200.0)).into_any_element();
         }
         self.arm(cx);
         let entry = self.entry(window);
@@ -168,6 +169,8 @@ impl Render for Scene {
             .overflow_hidden()
             .child(picture)
             .child(watcher.absolute().size_0())
+            // La page défile sans la refaire : elle le fera quand la scène sera loin (`scroll_top`, plus haut).
+            .child(carry::watch(200.0))
             // Hors de la portée sombre : un menu se dessine après l'arbre, aux couleurs de la page.
             .children(self.menu_layer(cx))
             .into_any_element()

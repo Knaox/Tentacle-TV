@@ -5,7 +5,8 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Entity, Pixels, Window, canvas, div, prelude::*, px};
+use gpui::{AnyElement, App, Bounds, Entity, Pixels, Window, canvas, div, point, prelude::*, px};
+use tentacle_gpui_kit::carry::{self, carry_whole};
 use tentacle_gpui_kit::page;
 
 use super::row::HomeRow;
@@ -43,15 +44,23 @@ impl FarRows {
         }
         div()
             .relative()
-            .child(row.clone())
+            .child(carry_whole(row.clone().into()))
             .child(probe(place, None))
             .into_any_element()
     }
 }
 
+/// L'écran, et `margin` au-dessus et au-dessous.
+pub(super) fn within(margin: Pixels, window: &Window) -> Bounds<Pixels> {
+    const FAR: Pixels = px(1.0e6);
+    Bounds::from_corners(point(-FAR, -margin), point(FAR, page::height(window) + margin))
+}
+
 fn probe(place: Place, height: Option<Pixels>) -> impl IntoElement {
     canvas(
-        move |bounds, _, cx| {
+        move |bounds, window, cx| {
+            // La page défile sans se refaire : elle le fera quand cette place passera la limite de `far`.
+            carry::bound(bounds, within(MARGIN, window), window);
             let top = bounds.top() + page::scroll_top(cx);
             place.set(Some((top, height.unwrap_or(bounds.size.height))));
         },
