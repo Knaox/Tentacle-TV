@@ -1,6 +1,7 @@
 //! L'environnement tokio du bureau : celui du MOTEUR (reqwest, minuteries), créé par la coquille
 //! et ENTRÉ sur le fil de l'interface. Le kit n'y lance que le chargement des images.
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use tokio::runtime::Handle;
 
@@ -28,6 +29,18 @@ pub fn reclaim() {
     if let Some(reclaim) = RECLAIM.get() {
         reclaim();
     }
+}
+
+static FRAMES: AtomicU64 = AtomicU64::new(0);
+
+/// La racine dessine une image de l'interface.
+pub fn frame_drawn() {
+    FRAMES.fetch_add(1, Ordering::Relaxed);
+}
+
+/// Combien l'interface en a dessiné depuis le lancement : la purge du binaire y lit si l'app est au calme.
+pub fn frames_drawn() -> u64 {
+    FRAMES.load(Ordering::Relaxed)
 }
 
 /// Les fils du groupe `blocking` (smol : lecture et décodage des images) rendent leurs pages libres

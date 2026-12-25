@@ -11,9 +11,13 @@ use gpui::{App, RenderImage};
 use image::Frame;
 use smallvec::SmallVec;
 
-/// Au-delà, un tampon de pixels va droit au système (`big_alloc`) : des zéros n'y coûtent rien. En dessous, ils
-/// coûteraient autant que l'image.
-pub(super) const BIG_BUFFER: usize = 256 * 1024;
+/// Au-delà, un tampon de pixels va droit au système (`big_alloc::BIG`, le même seuil) : des zéros n'y coûtent rien. En
+/// dessous, ils coûteraient autant que l'image.
+pub(super) const BIG_BUFFER: usize = if cfg!(target_os = "linux") {
+    64 * 1024
+} else {
+    256 * 1024
+};
 
 /// Le fantôme de `image` ; `None` : trop petite pour y gagner, animée, ou témoin d'une mesure
 /// (`TENTACLE_IMAGE_GHOST=off`).

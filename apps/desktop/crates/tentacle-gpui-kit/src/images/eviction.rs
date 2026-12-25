@@ -19,8 +19,9 @@ use super::types::{ImageStats, bytes_of};
 /// décodées de Chromium purge de même ses entrées inutilisées).
 pub(super) const UNUSED_MAX_AGE: Duration = Duration::from_secs(30);
 /// Préparée d'avance (`warm` : le décor d'une carte survolée) et demandée par personne : écrite sur le disque, elle n'a
-/// rien à faire en mémoire vive au-delà du clic qu'elle attendait — un fond en 1080p y pèse 8 Mo.
-const PREPARED_MAX_AGE: Duration = Duration::from_secs(4);
+/// rien à faire en mémoire vive au-delà du clic qu'elle attendait — un fond en 1080p y pèse 8 Mo. Le temps de lire ce
+/// que dit la carte avant d'y cliquer.
+const PREPARED_MAX_AGE: Duration = Duration::from_secs(10);
 /// Un échec n'est oublié que si plus personne ne l'a demandé depuis ce délai : d'ici là il garde son compte
 /// d'essais et son délai de réessai (`RETRY_DELAYS`).
 pub(super) const FAILED_FORGET_AFTER: Duration = Duration::from_secs(5);
@@ -40,9 +41,9 @@ struct Unused {
     prepared: bool,
 }
 
-/// CE QUI PART : tout ce qui n'a pas servi depuis `UNUSED_MAX_AGE` (`PREPARED_MAX_AGE`, jamais demandé), puis les plus anciennes chargées jusqu'à ce que le
-/// reste tienne dans `budget`. Une image en service n'arrive jamais ici : ce que le défilement laisse derrière lui
-/// tient donc dans ce budget, quelle que soit la longueur de la page. PUR.
+/// CE QUI PART : tout ce qui n'a pas servi depuis `UNUSED_MAX_AGE` (`PREPARED_MAX_AGE` si personne ne l'a demandé), puis
+/// les plus anciennes chargées, jusqu'à ce que le reste tienne dans `budget`. Une image en service n'arrive jamais ici :
+/// ce que le défilement laisse derrière lui tient donc dans ce budget, quelle que soit la longueur de la page. PUR.
 fn to_let_go(mut unused: Vec<Unused>, budget: usize) -> Vec<u64> {
     unused.sort_unstable_by_key(|image| image.loaded);
     let mut left: usize = unused.iter().map(|image| image.bytes).sum();
@@ -273,7 +274,7 @@ mod tests {
             prepared: true,
             ..image(1, 7 * MB, idle)
         };
-        assert!(to_let_go(vec![prepared(2)], 8 * MB).is_empty());
-        assert_eq!(to_let_go(vec![prepared(4)], 8 * MB), [101]);
+        assert!(to_let_go(vec![prepared(8)], 8 * MB).is_empty());
+        assert_eq!(to_let_go(vec![prepared(10)], 8 * MB), [101]);
     }
 }
