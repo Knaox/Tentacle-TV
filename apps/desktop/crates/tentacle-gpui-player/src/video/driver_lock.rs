@@ -18,7 +18,7 @@ use gpui::AsyncApp;
 use tentacle_gpui_kit::page;
 
 /// Le plus long qu'un film attende l'envol de son image.
-const OPENING: Duration = Duration::from_millis(240);
+const OPENING: Duration = Duration::from_millis(320);
 /// Le plus long qu'un cœur quitté reste sous la page : cela ne retarde rien, un voyage dure 560 ms avec sa queue.
 const PARTING: Duration = Duration::from_millis(700);
 const STEP: Duration = Duration::from_millis(8);
@@ -98,7 +98,7 @@ mod tests {
             !waits(Motion::default(), soon, OPENING),
             "la page est posée : le film s'ouvre"
         );
-        assert!(!waits(page, OPENING, OPENING), "un quart de seconde, jamais plus");
+        assert!(!waits(page, OPENING, OPENING), "un tiers de seconde, jamais plus");
         // Un cœur quitté peut rester : personne ne l'attend.
         assert!(waits(page, Duration::from_millis(560), PARTING) && !waits(page, PARTING, PARTING));
         // D'un épisode au suivant, le fondu va au bout.
