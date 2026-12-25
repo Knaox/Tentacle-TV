@@ -79,6 +79,7 @@ impl Scene {
                 // Retouche n° 6 : sa clé se relit, il se montre où il en est MAINTENANT.
                 PaintOperation::StartMove(id, bounds, within) => self.push_move(*id, place(*bounds), place(*within)),
                 PaintOperation::EndMove => self.pop_move(),
+                PaintOperation::Parts(id) => self.mark_parting(*id), // Retouche n° 8.
             }
         }
     }

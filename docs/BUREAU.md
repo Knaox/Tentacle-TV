@@ -240,6 +240,8 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
   fenêtres suit (`App::override_power_mode`, retouche n° 7 de `vendor/gpui-pre`).
 - Le portail de Plasma garde l'ancienne `AnimationDurationFactor` jusqu'à la fin de la session : la clé de la norme
   (`org.freedesktop.appearance`, `reduced-motion`) l'emporte dès qu'elle existe.
+- **Ce qui se referme s'éteint** (`Window::with_scene_parting`, retouche n° 8) : menu, feuille, panneau, voile, en 120 ms, sur les trois
+  systèmes ; posé par `glass::surface`, rien à faire dans un écran.
 - **Bancs** : `TENTACLE_REDUCE_MOTION=0|1`, `TENTACLE_POWER_MODE=low|normal`. Une main factice doit ralentir avant de s'arrêter, sinon
   l'app la croit de passage et aucune carte ne s'ouvre (`kit/src/front/rules.rs`).
 

@@ -16,8 +16,9 @@ use gpui::{
 
 use super::habit::{self, Marker, MarkerCell, OwnHabit};
 use super::sentinel::{self, Mark};
-use super::{GlassSpec, GlassStyle, registry};
+use super::{GlassRole, GlassSpec, GlassStyle, registry};
 use crate::components::scroll_rows;
+use crate::device;
 use crate::paint::frost::{self, Grade, Plate};
 use crate::theme::{self, ThemeMode};
 
@@ -220,7 +221,14 @@ impl Element for GlassElement {
         cx: &mut App,
     ) {
         let Some((own, cell)) = &self.glass else {
-            self.child.paint(window, cx);
+            // Refermée, elle s'éteint au lieu de disparaître — ce que le vrai verre fait de lui-même (`shell/glass/
+            // leaving.rs`). Une barre, un bouton font corps avec leur page : ils partent avec elle.
+            if self.spec.role == GlassRole::Surface && !device::reduced_motion() {
+                let id = u64::from(sentinel_id(id));
+                window.with_scene_parting(id, bounds, |window| self.child.paint(window, cx));
+            } else {
+                self.child.paint(window, cx);
+            }
             return;
         };
         // Là où le vrai verre trahit la couleur d'une plaque, la matière calculée reste : une plaque MINCE (la
