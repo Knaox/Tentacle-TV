@@ -37,7 +37,7 @@ pub use tentacle_core::extensions::season_pick::{
 pub use tentacle_core::extensions::text::{ExtBadge, ExtTone};
 pub use tentacle_core::extensions::title_seasons::{TitleSeason, TitleSeasonsAnswer};
 pub use tentacle_core::extensions::title_state::{
-    TitleRequestMode, TitleRequestOffer, TitleRequestOutcome, TitleState,
+    TitlePageLink, TitleRequestMode, TitleRequestOffer, TitleRequestOutcome, TitleState,
 };
 pub use tentacle_core::extensions::titles::{TitleMediaType, title_key, title_media_type};
 pub use tentacle_core::extensions::titles_mine::{MyTitle, MyTitleState};

@@ -7,6 +7,8 @@ use tentacle_gpui_kit::cards::markers::ON_MEDIA_PILL;
 use tentacle_gpui_kit::cards::outside::OutsideBadge;
 use tentacle_gpui_kit::{i18n, theme};
 
+use super::live::Told;
+
 fn ink(tone: ExtTone) -> Rgba {
     match tone {
         ExtTone::Neutral => theme::hex(0xFFFFFF),
@@ -16,22 +18,19 @@ fn ink(tone: ExtTone) -> Rgba {
     }
 }
 
-pub fn badge_of(badge: &ExtBadge) -> OutsideBadge {
+pub fn badge_of(told: &Told) -> OutsideBadge {
     OutsideBadge {
-        label: badge.label.clone(),
-        ink: ink(badge.tone),
+        label: told.label.clone(),
+        ink: ink(told.tone),
     }
 }
 
-/// « À la demande » d'une recommandation absente, ou l'état que l'extension en donne (« Demandé »).
-pub fn on_demand_badge(state: Option<&ExtBadge>) -> OutsideBadge {
-    state.map_or_else(
-        || OutsideBadge {
-            label: i18n::tr("reco:onDemandBadge"),
-            ink: ink(ExtTone::Neutral),
-        },
-        badge_of,
-    )
+/// « À la demande » : rien d'autre n'est dit du titre.
+pub fn on_demand() -> Told {
+    Told {
+        label: i18n::tr("reco:onDemandBadge"),
+        tone: ExtTone::Neutral,
+    }
 }
 
 /// La même pastille, hors d'une carte (une ligne de ⌘K).

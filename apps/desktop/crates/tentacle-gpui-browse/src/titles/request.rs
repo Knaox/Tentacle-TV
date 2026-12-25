@@ -1,53 +1,64 @@
 //! LE GESTE « DEMANDER » d'un titre hors bibliothèque (`useExternalTitleActions` › `request`) :
 //!
-//! - l'extension demande un CHOIX (les saisons d'une série, offre `open`) : on ouvre SA page, à
-//!   l'adresse qu'elle donne ;
-//! - sinon la demande part sur place, et la phrase de l'extension (« … est demandé — vous serez
-//!   prévenu à son arrivée ») est dite par un avis ; sans phrase, les mots de l'app.
+//! - une SÉRIE se demande par saisons : elles se choisissent ici (`seasons`) quand l'extension sait les dire ; sinon
+//!   sur SA page, à l'adresse qu'elle donne ;
+//! - un FILM part sur place : son bouton dit « Demandé » dans l'image du clic, et la phrase de l'extension (« … est
+//!   demandé — vous serez prévenu à son arrivée ») est dite par un avis ; sans phrase, les mots de l'app.
 //!
-//! Un refus de l'extension (quota, droits, déjà demandé) est un RÉSULTAT, dit avec ses mots —
-//! jamais une panne.
+//! Un refus de l'extension (quota, droits, déjà demandé) est un RÉSULTAT, dit avec ses mots — jamais une panne ; le
+//! bouton redevient ce qu'il était.
+use std::rc::Rc;
+
 use gpui::App;
-use tentacle_client::{TitleRequestMode, TitleRequestOffer, TitleRequestOutcome, TitleState};
+use tentacle_client::{TitleRequestMode, TitleRequestOffer, TitleRequestOutcome};
 use tentacle_gpui_kit::components::toast;
 use tentacle_gpui_kit::{engine, i18n, route};
 
-use super::ask;
+use super::seasons::{self, SeasonTarget};
+use super::{ask, live, store};
 
-/// Ce que le geste a changé : le nouvel état du titre quand l'extension le rend (« Demandé »).
-pub type Settled = Box<dyn FnOnce(Option<TitleState>, &mut App)>;
-
-/// Demande `key` selon `offer` ; `settled` est appelé quand la demande est revenue (jamais pour
-/// une page ouverte).
-pub fn request(key: String, offer: &TitleRequestOffer, settled: Settled, cx: &mut App) {
+/// Demande le titre `key` selon l'offre de l'extension ; son état se tient dans la mémoire partagée (`store`), et
+/// toutes les cartes du titre le disent.
+pub fn request(key: &str, name: &str, offer: &TitleRequestOffer, cx: &mut App) {
+    // Déjà parti : le même bouton, qui dit « Demandé ».
+    if live::requested(key, cx) {
+        return;
+    }
+    if key.starts_with("tv:") && store::picks_seasons(cx) {
+        let asked = key.to_owned();
+        let target = SeasonTarget {
+            series_id: None,
+            key: key.to_owned(),
+            name: name.to_owned(),
+            on_requested: Some(Rc::new(move |cx| live::settled(&asked, true, None, cx))),
+        };
+        seasons::open(target, cx);
+        return;
+    }
     if let (TitleRequestMode::Open, Some(href)) = (offer.mode, offer.href.as_deref()) {
         route::navigate(href, cx);
         return;
     }
-    let client = engine::client(cx);
+    live::sent(key, cx);
+    let (client, key) = (engine::client(cx), key.to_owned());
     let lang = i18n::current_lang().code();
     cx.spawn(async move |cx| {
-        let outcome = ask::request(&client, key, lang, None).await;
+        let outcome = ask::request(&client, key.clone(), lang, None).await;
         cx.update(|cx| match outcome {
-            Some(TitleRequestOutcome::Open { href }) => route::navigate(href.as_str(), cx),
+            Some(TitleRequestOutcome::Open { href }) => {
+                live::settled(&key, false, None, cx);
+                route::navigate(href.as_str(), cx);
+            }
             Some(TitleRequestOutcome::Done { ok, message, state }) => {
                 let fallback = if ok { "cards:requestSent" } else { "cards:requestFailed" };
                 toast::show(cx, message.unwrap_or_else(|| i18n::tr(fallback)));
-                settled(state, cx);
+                live::settled(&key, ok, state, cx);
             }
             None => {
                 toast::failed(cx, i18n::tr("cards:requestFailed"));
-                settled(None, cx);
+                live::settled(&key, false, None, cx);
             }
         });
     })
     .detach();
-}
-
-/// Le même, pour un titre lu dans la mémoire partagée (`store`) : l'état rendu par l'extension y remplace l'ancien,
-/// et toutes les cartes du titre le disent.
-pub fn from_store(key: &str, offer: &TitleRequestOffer, cx: &mut App) {
-    let settled_key = key.to_owned();
-    let settled: Settled = Box::new(move |state, cx| super::store::settle(settled_key, state, cx));
-    request(key.to_owned(), offer, settled, cx);
 }

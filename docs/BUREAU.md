@@ -229,6 +229,22 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
 - **Mesurer** : l'horloge ment sur une machine chargée. Compter les demandes, lire `navTimes` (`reveal`, `whole`), et
   rejouer avec 80 puis 300 ms de latence : c'est là qu'une demande en série se voit.
 
+## Repères des titres à la demande (25/12/2026)
+
+Un titre « à la demande » est gardé ou recommandé, pas encore sur le serveur : son identifiant est une clé TMDB (« movie:603 »).
+
+- **Ma liste et Mes favoris les mêlent aux autres** : le moteur les y range avant filtres et tris (`library/absent/`), la page
+  les dessine (`tentacle-gpui-browse/src/lists/absent.rs`, le filtre `presence.rs`, retenu par liste sur l'appareil :
+  `tentacle_watchlist_presence`, `tentacle_favorites_presence`). Sans extension qui sache demander, il n'y en a pas (D-45).
+- **D'où viennent leur nom et leur affiche** : du serveur (`watchlist.pendingTitles`, 1.61) ; d'un serveur d'avant, qui n'en
+  donne que les clés, de ce que l'appareil a retenu (`tentacle_absent_titles`), puis d'une recherche en fond (`resolve.rs`).
+- **« Aucun » ne se dit que si le serveur a répondu** : 503 `rights-unavailable` ou coupure, la page garde ce qu'elle savait ou dit
+  qu'elle ne sait pas (`unread`), et relit seule.
+- **Une seule mémoire de ces titres** (`tentacle-gpui-browse/src/titles/`) : `store` (états, droits), `marks` (Ma liste, J'aime : une
+  écriture à la fois par marque, la dernière volonté gagne), `live` (les demandes, relues toutes les 10 s tant qu'une avance et
+  qu'une page en montre). La réponse à une demande n'a ni page ni résumé : ceux d'avant se gardent (`after_request`).
+- Mêmes mots et mêmes icônes qu'un titre présent, sur la carte, au clic droit et dans la scène de « Pour vous ».
+
 ## Ce qui n'est PAS fait (29/11/2026)
 
 - **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une

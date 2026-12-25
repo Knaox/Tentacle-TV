@@ -21,6 +21,7 @@ use super::switch::{RecoSection, section_switch};
 use super::{RecoPage, choices, maquette, words};
 use crate::home::scene::glow::{Inks, needed};
 use crate::home::scene::veils::edge;
+use crate::titles::store;
 
 /// `max(84vh, 620px)`, sans jamais dépasser une petite fenêtre.
 const SHARE: f32 = 0.84;
@@ -152,6 +153,8 @@ impl RecoPage {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let choices = self.choices(view);
+        let absent = choices.iter().filter(|choice| choice.jellyfin_item_id.is_none());
+        store::want(absent.map(|choice| choice.key.clone()), cx);
         let item = self
             .picked
             .as_ref()
@@ -195,7 +198,8 @@ impl RecoPage {
         let card = card.filter(|_| item.jellyfin_item_id.is_some());
         let decor = aside::behind(div().absolute().inset_0().child(self.decor.clone()), cx);
         let scene = scoped(Scope::Dark, || {
-            let text = words::Words::new(&item, card.as_ref(), at, px(content.min(WORDS)));
+            let absent = Self::absent_words(&item, cx);
+            let text = words::Words::new(&item, (card.as_ref(), absent), at, px(content.min(WORDS)));
             let lines = text.lines(point(left, px(at.height - FOOT)), window);
             let glows = self.glows(&lines, full, window, cx);
             let gestures = self.gestures(&item, card.as_ref(), cx);

@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use gpui::{Context, Div, Entity, IntoElement, WeakEntity, Window, div, prelude::*, px};
-use tentacle_client::{CommunityAnswer, CommunityIntent, LibraryFacet, UserList, UserListPage};
+use tentacle_client::{CommunityAnswer, CommunityIntent, LibraryFacet, ListPresence, UserList, UserListPage};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, Chip};
 use tentacle_gpui_kit::{Icon, components, engine, i18n, t, theme};
 
@@ -13,6 +13,7 @@ use super::ListPage;
 use super::controls::{OnPick, kind_segments, segmented, stage_segments, view_segments};
 use super::groups::group_picker;
 use super::tiles::favorites_tiles;
+use super::{absent, presence};
 use crate::library::bar::{BrowseBar, Slot};
 use crate::library::length;
 
@@ -23,16 +24,19 @@ pub(super) fn summary(list: UserList, found: &UserListPage, list_view: bool) -> 
     let total = summary.total.to_string();
     let count = |key: &str, count: usize| (count > 0).then(|| i18n::tr_with(key, &[("count", count.to_string())]));
     let time = length((found.movie_minutes * 600_000_000.0) as i64);
+    let on_demand = count("mue:library.onDemandCount", found.presence.on_demand_total);
     let facts = match list {
         UserList::Favorites => vec![
             Some(i18n::tr_with("common:itemCount", &[("count", total)])),
             time.map(|time| t!("mue:library.ofFilms", time = time)),
+            on_demand,
         ],
         UserList::Watchlist => vec![
             Some(i18n::tr_with("watchlist:statTotal", &[("count", total)])),
             time,
             count("watchlist:statInProgress", summary.in_progress),
             count("watchlist:statWatched", summary.watched),
+            on_demand,
         ],
     };
     let facts = facts.into_iter().flatten().collect::<Vec<_>>().join(", ");
@@ -41,6 +45,19 @@ pub(super) fn summary(list: UserList, found: &UserListPage, list_view: bool) -> 
         UserList::Watchlist if list_view => format!("{facts}. {}", t!("mue:library.ribbonLead")),
         UserList::Watchlist => format!("{facts}."),
     }
+}
+
+/// Rien de ce côté-ci : une phrase, et sous elle de quoi en sortir.
+fn emptied(message: String) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .gap(px(12.0))
+        .py(px(48.0))
+        .text_size(px(14.0))
+        .text_color(theme::palette().text_secondary)
+        .child(message)
 }
 
 /// Une clé choisie appliquée à la page (une page refermée : rien).
@@ -63,18 +80,31 @@ pub(super) fn install_slots(bar: &Entity<BrowseBar>, list: UserList, cx: &mut Co
         };
         let weak = page.downgrade();
         let page = page.read(cx);
+        let row = div().flex().flex_wrap().items_center().gap(px(8.0));
+        // Sur le serveur, à la demande : la première question d'une liste qui a des deux.
+        let sides = page.found.get().map(|found| found.presence).unwrap_or_default();
+        let sides = presence::segments(page.query.presence, &sides);
+        let on_side = pick(&weak, |page, key, cx| {
+            if let Some(wanted) = presence::of_key(key) {
+                page.set_presence(wanted, cx);
+            }
+        });
+        let side = presence::key_of(page.query.presence);
+        let row = row.when(!sides.is_empty(), |row| {
+            row.child(segmented("list.presence", sides, side, on_side))
+        });
         if list == UserList::Favorites {
             let tiles = page.found.get().map(|found| found.tiles).unwrap_or_default();
-            return favorites_tiles(&weak, &tiles, cx).into_any_element();
+            return row.child(favorites_tiles(&weak, &tiles, cx)).into_any_element();
         }
         let stages = page.found.get().map(|found| found.stages).unwrap_or_default();
         let stage = page.query.stage;
         let tabs = stage_segments(stage, &stages);
-        if tabs.is_empty() {
-            return div().into_any_element();
-        }
         let on_stage = pick(&weak, |page, key, cx| page.set_query(|query| query.stage = key, cx));
-        segmented("watchlist.stage", tabs, stage, on_stage).into_any_element()
+        row.when(!tabs.is_empty(), |row| {
+            row.child(segmented("watchlist.stage", tabs, stage, on_stage))
+        })
+        .into_any_element()
     });
     let drawer: Slot = Rc::new(move |_, cx| {
         let Some(page) = for_drawer.upgrade() else {
@@ -159,7 +189,12 @@ impl ListPage {
                 .icon(Icon::ShareNetwork)
                 .on_click(move |_, _, cx| crate::share::link::open(likes, cx))
         });
-        let evening = (some && !likes).then(|| {
+        // Une soirée se joue de ce qui est là.
+        let playable = self
+            .found
+            .get()
+            .is_some_and(|found| found.total > found.presence.on_demand_total);
+        let evening = (some && playable && !likes).then(|| {
             Button::new("list.evening", t!("mue:library.evening"))
                 .variant(ButtonVariant::Play)
                 .icon(Icon::PlayFill)
@@ -200,6 +235,14 @@ impl ListPage {
             "watched" => Some("watchlist:stageEmptyWatched"),
             _ => None,
         };
+        // L'autre côté de la liste a des titres, celui-ci non.
+        let side = absent::nothing(self.query.presence, &found.presence);
+        if let Some(message) = side.filter(|_| found.total > 0) {
+            let show = Button::new("list.show-all", i18n::tr("watchlist:showAll"))
+                .variant(ButtonVariant::Soft)
+                .on_click(cx.listener(|page, _, _, cx| page.set_presence(ListPresence::All, cx)));
+            return emptied(i18n::tr(message)).child(show);
+        }
         let body = match (found.total, stage_empty) {
             (0, _) => {
                 let (empty, hint) = match self.list {
@@ -208,15 +251,7 @@ impl ListPage {
                 };
                 components::empty_state(i18n::tr(empty), i18n::tr(hint)).into_any_element()
             }
-            (_, Some(message)) => div()
-                .flex()
-                .flex_col()
-                .items_center()
-                .gap(px(12.0))
-                .py(px(48.0))
-                .text_size(px(14.0))
-                .text_color(theme::palette().text_secondary)
-                .child(i18n::tr(message))
+            (_, Some(message)) => emptied(i18n::tr(message))
                 .child(
                     Button::new("watchlist.show-all", i18n::tr("watchlist:showAll"))
                         .variant(ButtonVariant::Soft)

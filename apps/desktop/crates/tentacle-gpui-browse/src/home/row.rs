@@ -73,7 +73,7 @@ pub struct HomeRow {
     reco: Resource<RecoPageView>,
     _events: Subscription,
     /// Une rangée reco montre des titres absents : leur état redessine la rangée.
-    _titles: Subscription,
+    _titles: crate::titles::store::Watch,
     /// Une rangée reco : les cartes du kit de ses titres de la bibliothèque.
     shelf: reco_shelf::RecoShelf,
 }
