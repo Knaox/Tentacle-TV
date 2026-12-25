@@ -53,6 +53,11 @@ impl CoverTurn {
         self.before.as_deref()
     }
 
+    /// La première vient de paraître, ou se lit encore : sa vignette, déjà là, tient la place dessous.
+    pub fn is_young(&self) -> bool {
+        self.now.is_some() && self.before.is_none() && self.loaded.is_none_or(|at| at.elapsed() < DONE)
+    }
+
     /// Celle qu'on montre à cette image. PUR, l'horloge et l'état de l'image donnés.
     fn step(&mut self, url: Option<&str>, ready: bool, now: Instant) -> Step {
         let mut step = Step::Still;
@@ -124,7 +129,9 @@ mod tests {
     #[test]
     fn the_first_cover_replaces_nothing() {
         let (mut turn, t0) = (turn(), Instant::now());
+        assert!(!turn.is_young(), "rien à montrer");
         assert_eq!(turn.step(Some("a"), false, t0), Step::Still);
+        assert!(turn.is_young(), "sa vignette tient la place");
         assert_eq!(turn.step(Some("a"), true, t0), Step::Still);
         assert_eq!(turn.before(), None);
     }
