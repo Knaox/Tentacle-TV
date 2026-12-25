@@ -121,6 +121,7 @@ impl SettingsPage {
             // Les mises à jour du bureau : leur fente est vide là où le choix n'est pas offert.
             "appUpdateQuiet" | "appUpdateBeta" => {
                 row.trailing = Some(settings_slot::render(&format!("{id}.trailing"), window, cx)?);
+                row.control = settings_slot::render(id, window, cx).map(below);
             }
             // Une ligne dont une AUTRE zone sait le contrôle : `<id>` dessous, `<id>.trailing` à droite.
             _ => {
