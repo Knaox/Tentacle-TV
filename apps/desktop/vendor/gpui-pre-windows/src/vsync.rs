@@ -45,6 +45,20 @@ impl VSyncProvider {
         Self { interval, f }
     }
 
+    /// TENTACLE (retouche n° 13) : le balayage de l'écran de la fenêtre, quand `DwmFlush` ne le suit pas
+    /// (`metronome.rs`). Revenu aussitôt, c'est qu'il n'attend rien : l'écran dort, ou n'est plus là.
+    pub(crate) fn wait_for(&self, metronome: &mut crate::metronome::Metronome) -> FrameRequestSource {
+        if let Some(output) = metronome.output() {
+            let started = Instant::now();
+            let waited = unsafe { output.WaitForVBlank() }.is_ok();
+            if waited && started.elapsed() >= VSYNC_INTERVAL_THRESHOLD {
+                return FrameRequestSource::NativeCallback;
+            }
+            metronome.let_go();
+        }
+        self.wait_for_vsync()
+    }
+
     pub(crate) fn wait_for_vsync(&self) -> FrameRequestSource {
         let vsync_start = Instant::now();
         let wait_succeeded = (self.f)();

@@ -15,6 +15,8 @@ mod fine_timers;
 mod first_image;
 mod first_place;
 mod keyboard;
+mod metronome;
+mod pace;
 mod paint_debt;
 mod path_on_demand;
 mod platform;

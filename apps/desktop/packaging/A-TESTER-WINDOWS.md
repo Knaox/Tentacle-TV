@@ -28,7 +28,7 @@ Store, ou l'artefact `tentacle-tv-msix` d'un run Windows de `desktop.yml`.
 | 10 | Accueil | Dès l'ouverture, faire défiler pendant que les rangées se chargent | aucun à-coup pendant le chargement |
 | 11 | Une grande bannière | La regarder bouger lentement (travelling) | un mouvement régulier, sans tressautement ; aucun liseré d'un pixel au bord de l'image |
 | 12 | Coin de la fenêtre | Le tirer vite dans tous les sens, dix secondes | la page suit la main |
-| 13 | Écran à 120, 144 ou 240 Hz | Molette et survols | aussi fluide que le bureau. **Deux écrans de cadences différentes : essayer sur chacun**, et noter lequel est le principal — c'est le point le moins sûr |
+| 13 | Écran à 120, 144 ou 240 Hz | Molette et survols | aussi fluide que le bureau. **Deux écrans de cadences différentes : essayer sur chacun**, attendre trois secondes, et noter lequel est le principal — c'est le point le moins sûr (journal : `DwmFlush bat trop lentement` si le garde-fou a servi) |
 | 14 | Deux écrans | Écrire dans une autre app sur le premier, faire défiler Tentacle à la molette sur le second, sans cliquer dedans | aussi fluide que si elle était active |
 
 ## Le plein écran et le PiP
