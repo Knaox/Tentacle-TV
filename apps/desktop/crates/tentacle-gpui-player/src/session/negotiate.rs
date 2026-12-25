@@ -121,8 +121,8 @@ impl WatchSession {
             } else {
                 None
             };
-            // L'image qui s'ouvre à toute la fenêtre finit son envol d'abord.
-            driver_lock::page_at_rest(cx).await;
+            // L'image qui s'ouvre à toute la fenêtre gagne sa place d'abord.
+            driver_lock::before_opening(cx).await;
             let passed = this.update(cx, |session, cx| {
                 if session.negotiation != negotiation || session.closed {
                     return false;
