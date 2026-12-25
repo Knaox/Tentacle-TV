@@ -16,6 +16,7 @@ mod gestures;
 mod maquette;
 mod prepare;
 mod reason;
+mod row_view;
 mod rows;
 mod scene;
 mod states;
@@ -84,8 +85,8 @@ pub struct RecoPage {
     asked: std::collections::HashSet<String>,
     /// Ma liste et J'aime du titre à la une, tels qu'un clic d'ici les a mis, par identifiant.
     states: gestures::States,
-    /// Le défilement de chaque rangée, et leur place dans la page (loin de l'écran, elles ne se dessinent pas).
-    tracks: rows::Tracks,
+    /// Chaque rangée, une vue à elle, et leur place dans la page (loin de l'écran, elles ne se dessinent pas).
+    rows: std::collections::HashMap<String, Entity<row_view::RowView>>,
     far: far::FarRows,
     /// « Combien de temps avez-vous ? ».
     time: Entity<time::TimeBudget>,
@@ -132,7 +133,7 @@ impl RecoPage {
             cards: Default::default(),
             asked: Default::default(),
             states: Default::default(),
-            tracks: Default::default(),
+            rows: Default::default(),
             far: Default::default(),
             time: cx.new(time::TimeBudget::new),
             scroll: page::scroll(cx),
@@ -233,7 +234,7 @@ impl RecoPage {
                     .into_any_element()
             }
             Loadable::Ready(served) => {
-                let view = self.visit.show(&served.clone());
+                let view = self.visit.show(served);
                 self.follow_cold(&view, cx);
                 cold::held(self, &view, window, cx).unwrap_or_else(|| self.body(&view, window, cx))
             }
