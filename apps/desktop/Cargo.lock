@@ -6460,6 +6460,7 @@ dependencies = [
  "raw-window-handle",
  "reqwest",
  "rusqlite",
+ "schemars",
  "security-framework",
  "serde",
  "serde_json",
