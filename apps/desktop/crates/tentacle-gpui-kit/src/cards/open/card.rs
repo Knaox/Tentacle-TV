@@ -155,7 +155,7 @@ impl TitleCard {
     }
 
     /// La largeur que sa rangée lui donne.
-    pub(crate) fn rest_width(&self) -> Pixels {
+    pub fn rest_width(&self) -> Pixels {
         self.width
     }
 

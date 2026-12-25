@@ -3197,6 +3197,9 @@ impl App {
     /// Tell GPUI that an entity has changed and observers of it should be notified.
     #[track_caller] // TENTACLE (retouche n° 11)
     pub fn notify(&mut self, entity_id: EntityId) {
+        if crate::window::hush::hushed(entity_id) {
+            return; // TENTACLE (retouche n° 13)
+        }
         crate::window::wake_trace::woken("notify", std::panic::Location::caller()); // TENTACLE (retouche n° 11)
         let window_invalidators = mem::take(
             self.window_invalidators_by_entity

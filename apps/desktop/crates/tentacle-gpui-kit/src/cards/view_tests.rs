@@ -92,3 +92,25 @@ fn a_wide_card_does_not_move_under_the_pointer_outside_a_row(cx: &mut TestAppCon
 fn a_poster_does_not_move_under_the_pointer_outside_a_row(cx: &mut TestAppContext) {
     image_is_on_top(CardShape::Poster, false, cx);
 }
+
+/// Une carte à qui il n'arrive rien tient sa place hors champ, et se porte avec sa page. Le 24/12, un halo rendu pour tout
+/// titre l'en empêchait : une grille redessinait toutes ses cartes à chaque image.
+#[gpui::test]
+fn a_card_nobody_looks_at_is_at_rest(cx: &mut TestAppContext) {
+    cx.update(init);
+    let (shelf, cx) = cx.add_window_view(|_, cx| {
+        let title = OutsideTitle {
+            key: "movie:1".into(),
+            name: "Un film".into(),
+            ..OutsideTitle::default()
+        };
+        let mut model = title.model();
+        model.item.id = "0123456789abcdef".into();
+        let card = cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx));
+        card.update(cx, |card, cx| card.set_width(px(WIDTH), cx));
+        Shelf { card }
+    });
+    cx.run_until_parked();
+    let waits = cx.update(|_, cx| shelf.read(cx).card.read(cx).away(cx).is_some());
+    assert!(waits, "dessinée une fois, sa place suffit");
+}

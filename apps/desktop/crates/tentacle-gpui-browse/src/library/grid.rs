@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui::{AnyElement, App, Div, Entity, EntityId, div, prelude::*, px};
 use tentacle_gpui_kit::cards::{CardSize, Seat, TitleCard, Watcher, density};
 use tentacle_gpui_kit::motion::mover::mover;
-use tentacle_gpui_kit::near::{Reach, near};
+use tentacle_gpui_kit::near::{Reach, may_build, near};
 
 /// L'écart entre deux affiches (`.grid` : `gap: 22px 14px`), et entre deux rangées.
 pub const GAP: f32 = 14.0;
@@ -101,9 +101,13 @@ pub fn poster_grid(
         let start = row * columns;
         let end = (start + columns).min(cards.len());
         let (line, over, keyed) = (cards[start.min(end)..end].to_vec(), over.clone(), keyed.cloned());
-        let line = near(px(stride - ROW_GAP), move |reach, _, cx| {
+        let line = near(px(stride - ROW_GAP), move |reach, window, cx| {
             seat(&line, columns, cx);
             let cells = line.iter().map(|card| {
+                // Une ligne qui approche se construit en quelques images, avant qu'on la voie.
+                if reach == Reach::Close && !card.read(cx).is_standing() && !may_build(window) {
+                    return div().flex_none().w(card.read(cx).rest_width()).into_any_element();
+                }
                 let cell = cell(card, reach, &over, cx);
                 match &keyed {
                     Some(key) => mover(key(card.entity_id()), cell).into_any_element(),
@@ -143,10 +147,14 @@ pub fn across(width: f32, card: f32) -> usize {
 pub fn cell(card: &Entity<TitleCard>, reach: Reach, over: &Over, cx: &mut App) -> AnyElement {
     let place = (reach == Reach::Held).then(|| card.read(cx).away(cx)).flatten();
     if let Some(place) = place {
+        card.update(cx, |card, _| card.set_standing(false));
         return place;
     }
     let over = over.clone();
-    card.update(cx, |card, _| card.watch(over));
+    card.update(cx, |card, _| {
+        card.set_standing(true);
+        card.watch(over);
+    });
     div().flex_none().child(TitleCard::element(card, cx)).into_any_element()
 }
 

@@ -87,6 +87,8 @@ pub struct HomePage {
     _scene: Subscription,
     /// Son cadre : elle défile sans se reconstruire, ses rangées non plus.
     pane: Pane,
+    /// Ses rangées suivent ce que le moteur a dit (`sync_rows`).
+    synced: bool,
     _session: Subscription,
 }
 
@@ -122,6 +124,7 @@ impl HomePage {
             _scene: cx.observe(&scene, |_, _, cx| cx.notify()),
             scene,
             pane: Pane::vertical("home-scroll", &page::scroll(cx), Self::content, cx),
+            synced: false,
             // Le compte change (connexion, profil) : la page se redemande.
             _session: session::observe(cx, |home, cx| {
                 home.rows.clear();
@@ -259,7 +262,10 @@ impl Render for HomePage {
 
 impl HomePage {
     fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        self.sync_rows(cx);
+        // Refaite pour ce qu'elle porte (le décor avance trente fois par seconde, une carte s'ouvre), elle n'a rien appris.
+        if window.told_anew() || !std::mem::replace(&mut self.synced, true) {
+            self.sync_rows(cx);
+        }
         let placed = |state: gpui::AnyElement| {
             // La page dit ce qu'il en est : l'ouverture peut y entrer.
             first_screen::report_ready("/");
