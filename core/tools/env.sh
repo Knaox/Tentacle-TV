@@ -43,3 +43,12 @@ esac
 # Dix cœurs pour tout le chantier : une compilation n'en prend que quatre, et les
 # commandes lourdes passent par la file d'attente commune (`core/tools/heavy.sh`).
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
+
+# LA CONNEXION DIRECTE À JELLYFIN, compilée dans le moteur (H-11, `tentacle-core/jellyfin-direct`) :
+# ÉTEINTE d'office, comme au bureau (`apps/desktop/packaging/build-info.sh`). `TENTACLE_JELLYFIN_DIRECT=1`
+# l'allume dans les bibliothèques d'Apple et d'Android ; `$core_features` se passe à cargo.
+case "${TENTACLE_JELLYFIN_DIRECT:-0}" in
+  1 | true) core_features="--features tentacle-core/jellyfin-direct" ;;
+  "" | 0 | false) core_features="" ;;
+  *) echo "TENTACLE_JELLYFIN_DIRECT : 1 ou 0, pas « $TENTACLE_JELLYFIN_DIRECT »" >&2; return 2 2>/dev/null || exit 2 ;;
+esac

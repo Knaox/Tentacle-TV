@@ -30,7 +30,9 @@ framework="packages/core-native/ios/TentacleCore.xcframework"
 libraries=""
 for platform in ${*:-ios ios-sim tvos tvos-sim macos}; do
   triple="$(triple_of "$platform")"
-  cargo rustc --locked -p tentacle-core-native --release --target "$triple" --crate-type staticlib
+  # `$core_features` : la connexion directe, ou rien (`env.sh`).
+  # shellcheck disable=SC2086
+  cargo rustc --locked -p tentacle-core-native --release $core_features --target "$triple" --crate-type staticlib
   library="$CARGO_TARGET_DIR/$triple/release/libtentacle_core_native.a"
   printf '%s : %s octets\n' "$platform" "$(wc -c < "$library" | tr -d ' ')"
   libraries="$libraries -library $library -headers $headers"
