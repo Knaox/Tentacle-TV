@@ -2,8 +2,9 @@
 //! ni au retour, ni au lancement d'après, ni à une autre taille d'affichage. `spill.rs` garde les pixels décodés, un
 //! mégaoctet l'affiche en 4K : deux cent cinquante suffisent à l'emplir. Les octets reçus en pèsent quarante Kio.
 //!
-//! - Seulement ce qui ne CHANGE pas sous la même adresse : une image de Jellyfin ou de Tentacle qui porte sa version
-//!   (`tag=`), une image de TMDB. Le reste repart au serveur, comme avant.
+//! - Seulement ce qui ne CHANGE pas sous la même adresse : une image de Jellyfin ou une pochette de Tentacle qui porte sa
+//!   version (`tag=`), une image de TMDB. Le reste repart au serveur, comme avant — l'image d'une extension surtout : elle
+//!   peut en rendre une autre à chaque compte sous la même adresse.
 //! - Une image de Jellyfin se reconnaît d'où qu'elle vienne : par le serveur Tentacle, ou par Jellyfin en direct dès qu'il
 //!   est joint. Sans quoi chaque affiche du lancement se téléchargeait deux fois. Les autres portent leur serveur.
 //! - L'image d'un compte porte ce compte : personne ne lit la photo d'un autre. Le jeton n'entre pas dans le nom du
@@ -68,10 +69,12 @@ fn lasting(url: &str) -> Option<String> {
             .any(|name| named(param, name))
     };
     let versioned = query.split('&').any(|param| named(&param, "tag"));
-    if !versioned && !path.starts_with("https://image.tmdb.org/t/p/") {
+    let jellyfin = of_jellyfin(path).filter(|_| !path.contains("/api/plugins/"));
+    let ours = jellyfin.is_some() || path.contains("/api/music/artwork/");
+    if !(versioned && ours) && !path.starts_with("https://image.tmdb.org/t/p/") {
         return None;
     }
-    let path = of_jellyfin(path).unwrap_or(path);
+    let path = jellyfin.unwrap_or(path);
     let query: Vec<&str> = query
         .split('&')
         .filter(|param| !param.is_empty() && !secret(param))

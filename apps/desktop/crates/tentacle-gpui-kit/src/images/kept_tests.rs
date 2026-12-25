@@ -16,7 +16,15 @@ fn only_an_image_that_cannot_change_is_kept() {
         None,
         "version vide"
     );
+    // Une extension peut rendre une autre image à chaque compte : jamais gardée, version ou non.
     assert_eq!(lasting("https://chez.moi/api/plugins/x/logo.png?w=2"), None);
+    assert_eq!(lasting("https://chez.moi/api/plugins/x/logo.png?tag=1"), None);
+    assert_eq!(
+        lasting("https://chez.moi/api/plugins/x/Items/42/Images/Primary?tag=1"),
+        None
+    );
+    assert_eq!(lasting("https://chez.moi/une/autre/image?tag=1"), None);
+    assert!(lasting("https://chez.moi/api/music/artwork/7?tag=t").is_some());
     // Un site qui se fait passer pour TMDB dans son chemin n'en est pas un.
     assert_eq!(lasting("https://ailleurs.test/https://image.tmdb.org/t/p/x.jpg"), None);
 }
