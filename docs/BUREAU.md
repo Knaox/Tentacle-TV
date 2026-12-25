@@ -321,7 +321,7 @@ Un titre « à la demande » est gardé ou recommandé, pas encore sur le serveu
 - **Ma liste et Mes favoris les mêlent aux autres** : le moteur les y range avant filtres et tris (`library/absent/`), la page
   les dessine (`tentacle-gpui-browse/src/lists/absent.rs`, le filtre `presence.rs`, retenu par liste sur l'appareil :
   `tentacle_watchlist_presence`, `tentacle_favorites_presence`). Sans extension qui sache demander, il n'y en a pas (D-45).
-- **D'où viennent leur nom et leur affiche** : du serveur (`watchlist.pendingTitles`, 1.61) ; d'un serveur d'avant, qui n'en
+- **D'où viennent leur nom et leur affiche** : du serveur (`watchlist.pendingTitles`, 1.60) ; d'un serveur d'avant, qui n'en
   donne que les clés, de ce que l'appareil a retenu (`tentacle_absent_titles`), puis d'une recherche en fond (`resolve.rs`).
 - **« Aucun » ne se dit que si le serveur a répondu** : 503 `rights-unavailable` ou coupure, la page garde ce qu'elle savait ou dit
   qu'elle ne sait pas (`unread`), et relit seule.

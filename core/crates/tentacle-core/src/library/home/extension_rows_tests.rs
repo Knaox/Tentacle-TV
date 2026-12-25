@@ -22,7 +22,7 @@ fn server(capabilities: &[&str]) -> (TestHost, Rc<RefCell<Value>>) {
     ));
     let (drawer, config) = (
         kept.clone(),
-        json!({ "version": "1.61.0", "capabilities": capabilities }).to_string(),
+        json!({ "version": "1.60.0", "capabilities": capabilities }).to_string(),
     );
     host.http.handle(move |request| {
         let path = path_and_query(&request.url);

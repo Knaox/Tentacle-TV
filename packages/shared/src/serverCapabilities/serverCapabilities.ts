@@ -123,7 +123,7 @@ export const SERVER_CAPABILITIES = {
    *  (`extensionRows` : la clé `extension:<identifiant>`, allumée ou non, la rangée qui la précède). Un PUT
    *  sans ce champ — un client d'avant — les laisse telles quelles. Sans la capacité, le bureau garde leur
    *  place sur l'appareil, et la remet au compte le jour où le serveur sait la garder. */
-  "home.extensionRows": "1.61.0",
+  "home.extensionRows": "1.60.0",
   /** Supprimer des titres de la bibliothèque (web, bureau) : `GET /api/library/deletion/rights`
    *  dit où le compte peut supprimer, `POST /api/library/deletion` supprime par le jeton DU
    *  COMPTE, titre par titre (Jellyfin juge chacun), et fait tomber les caches du serveur. */
@@ -223,7 +223,7 @@ export const SERVER_CAPABILITIES = {
    *  les dessiner (`GET /api/watchlist/pending/titles`, `GET /api/likes/pending/titles`) : nom, année, affiche, genres,
    *  jour d'ajout. Sans elle, le serveur ne rend que leurs clés (`/pending`) : le bureau complète avec ce que l'appareil
    *  a retenu et ce qu'il trouve ; ailleurs, rien ne change. */
-  "watchlist.pendingTitles": "1.61.0",
+  "watchlist.pendingTitles": "1.60.0",
   /** « Qui regarde ? » sur le MOBILE (téléphone, tablette) : la plateforme `mobile` des routes
    *  `/api/family/picker/*` (`FAMILY_PICKER_PLATFORMS`) — profils de la famille, session de
    *  profil de l'appareil, PIN vérifié par le serveur, comme le bureau. Sans elle, le mobile
