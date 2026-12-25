@@ -124,7 +124,6 @@ fn screen(period: f64, raw: bool) -> Value {
 /// Ce que la mesure a relevé. `hz` : la cadence de l'écran, pour compter les images manquées.
 pub(crate) fn report(hz: f64, raw: bool) -> Value {
     TRACE.with_borrow(|trace| {
-        #[cfg_attr(not(target_os = "macos"), expect(unused_mut, reason = "la carte n'est lue que sous macOS"))]
         let mut out = json!({ "ok": true, "frames": trace.wall.len(), "wallMs": spread(&trace.wall),
             "cpuMs": spread(&trace.cpu), "cpuTotalMs": trace.cpu.iter().sum::<f64>().round(), "minstr": spread(&trace.work) });
         #[cfg(target_os = "macos")]
