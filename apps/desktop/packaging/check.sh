@@ -27,6 +27,11 @@ export TS_RS_EXPORT_DIR="${TS_RS_EXPORT_DIR:-${CARGO_TARGET_DIR:-$HOME/.cache/te
 desktop_target="$CARGO_TARGET_DIR"
 engine_target="$CARGO_TARGET_DIR/engine"
 heavy() { if [[ -x core/tools/heavy.sh && -z "${CI:-}" ]]; then core/tools/heavy.sh "$@"; else "$@"; fi; }
+# Sous Windows, `python3` est souvent l'alias VIDE du Microsoft Store (il ne fait que renvoyer à la
+# boutique) : on prend le premier qui s'exécute vraiment, en UTF-8 (sinon la page de code du système).
+python=python3
+python3 -c "" >/dev/null 2>&1 || python=python
+export PYTHONUTF8=1
 step() { printf '\n== %s\n' "$1"; }
 
 if [[ "$scope" == all || "$scope" == --core ]]; then
@@ -50,7 +55,7 @@ if [[ "$scope" == all || "$scope" == --desktop ]]; then
   cd apps/desktop
   step "bureau : format"; cargo fmt --all --check
   step "bureau : zones"; node tools/gpui-deps-check.mjs
-  step "bureau : thème"; python3 tools/gen-theme.py --check
+  step "bureau : thème"; "$python" tools/gen-theme.py --check
   # Toute clé de texte demandée existe en français et en anglais (M-22 : une clé absente s'affiche brute).
   step "bureau : textes"; node tools/i18n-keys-check.mjs
   step "bureau : clippy (bench)"

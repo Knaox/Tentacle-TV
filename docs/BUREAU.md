@@ -24,6 +24,8 @@ pnpm check:desktop                # fmt, zones, thème, clippy, essais — burea
 
 - **Prérequis** : la chaîne Rust (`rustup` ; la version est fixée par `rust-toolchain.toml`), Node et pnpm (outils),
   Python 3 (contrôle du thème). macOS : Xcode (Metal) ; pour `desktop:deps`, Homebrew (`meson`, `ninja`, `nasm`…).
+  Windows : Git pour Windows (son shell joue les scripts, trouvé par `apps/desktop/tools/sh.mjs` même hors du PATH) et
+  les Build Tools de Visual Studio (C++).
 - **Le profil** : `pnpm dev:desktop` ouvre le profil de l'APP INSTALLÉE — même session, mêmes réglages, mêmes titres
   gardés, même musique (décision de Damien : macOS le 01/12, les trois systèmes le 03/12). UNE règle, pure et testée,
   dans le binaire (`apps/desktop/crates/tentacle-gpui-shell/src/launch/profile/rule.rs`, table système × état du dossier
