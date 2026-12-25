@@ -33,7 +33,7 @@ impl HomeRow {
         let dismiss: crate::reco::Dismiss = Rc::new(move |key, cx| {
             let _ = home.update(cx, |row, cx| row.dismiss_reco(key, cx));
         });
-        let width = rail::card_width(CardShape::Poster, self.size, window);
+        let width = rail::card_width(CardShape::Poster, window);
         let stride = width + ROW_GAP;
         let (known, dismissed) = (&self.shelf.known, self.shelf.dismissed.as_slice());
         let (cards, opened) = crate::reco::cells(row, width, known, dismissed, &dismiss, window, cx);

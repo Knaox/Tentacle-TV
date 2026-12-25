@@ -29,7 +29,7 @@ use gpui::{
 };
 
 use crate::cards::open::open_index;
-use crate::cards::sizes::{self, CardSize, ROW_GAP};
+use crate::cards::sizes::{self, ROW_GAP};
 use crate::cards::{CardShape, TitleCard, Tween, parting};
 use crate::theme;
 use crate::wheel::HorizontalTrack;
@@ -49,13 +49,13 @@ pub const GUTTER_RIGHT: Pixels = crate::page::PAD_RIGHT;
 /// Leur moyenne : la largeur des cartes se cale sur ce qui reste entre les deux.
 const GUTTER: f32 = 37.0;
 
-/// La largeur d'une carte de rangée dans cette page : un nombre entier la remplit.
-pub fn card_width(shape: CardShape, size: CardSize, window: &Window) -> f32 {
-    let (widths, vw) = match shape {
-        CardShape::Poster => (sizes::poster_widths(size), sizes::POSTER_VW),
-        CardShape::Landscape => (sizes::episode_widths(size), sizes::EPISODE_VW),
+/// La largeur d'une carte de rangée dans cette page, à la taille du moment : un nombre entier la remplit.
+pub fn card_width(shape: CardShape, window: &Window) -> f32 {
+    let widths = match shape {
+        CardShape::Poster => sizes::POSTER,
+        CardShape::Landscape => sizes::EPISODE,
     };
-    sizes::fitted_width(widths, vw, f32::from(page_width(window)), GUTTER)
+    sizes::fitted_width(widths, f32::from(page_width(window)), GUTTER)
 }
 
 pub struct Rail {
@@ -67,7 +67,6 @@ pub struct Rail {
     shape: CardShape,
     /// Les vignettes ouvrent la fiche (`TitleCard::detail_click`).
     detail_click: bool,
-    size: CardSize,
     cards: Vec<Entity<TitleCard>>,
     scroll: ScrollHandle,
     hovered: bool,
@@ -99,7 +98,6 @@ impl Rail {
             subtitle: None,
             shape,
             detail_click: false,
-            size: CardSize::default(),
             cards: Vec::new(),
             scroll: ScrollHandle::new(),
             hovered: false,
@@ -157,7 +155,7 @@ impl Rail {
 impl Render for Rail {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let viewport = page_width(window);
-        let width = px(card_width(self.shape, self.size, window));
+        let width = px(card_width(self.shape, window));
         for card in &self.cards {
             card.update(cx, |card, cx| card.set_width(width, cx));
         }

@@ -5,7 +5,6 @@ use std::rc::Rc;
 use gpui::{AnyElement, Context, Div, Entity, Window, div, prelude::*, px};
 use tentacle_client::RecoPageView;
 use tentacle_gpui_kit::cards::CardShape;
-use tentacle_gpui_kit::cards::sizes::CardSize;
 use tentacle_gpui_kit::carry::carry_whole;
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
@@ -90,18 +89,10 @@ impl RecoPage {
             .filter(|row| row.for_you && !row.items.is_empty())
             .collect();
         if view.generating && rows.is_empty() {
-            let waiting = (0..3).map(|index| {
-                row_skeleton(
-                    &format!("reco-{index}"),
-                    CardShape::Poster,
-                    CardSize::Medium,
-                    page_width,
-                )
-            });
+            let waiting = (0..3).map(|index| row_skeleton(&format!("reco-{index}"), CardShape::Poster, page_width));
             return div().children(waiting).into_any_element();
         }
-        let size = CardSize::from_density(&view.card_density);
-        let width = rail::card_width(CardShape::Poster, size, window);
+        let width = rail::card_width(CardShape::Poster, window);
         // Les titres de la bibliothèque deviennent les cartes du kit (`cards.rs`).
         self.want_cards(&rows, cx);
         let page = cx.entity().downgrade();

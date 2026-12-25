@@ -15,6 +15,7 @@ use gpui::{
     prelude::*, px,
 };
 use tentacle_client::{PersonTitle, PersonView};
+use tentacle_gpui_kit::cards::density;
 use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::components::{error_state, skeleton};
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
@@ -198,7 +199,13 @@ impl PersonPage {
         // La page prend les couleurs de son film le mieux noté, à défaut de son premier.
         let first = self.titles.iter().find_map(|title| title.card.image_url.clone());
         film::show_any(&[person.backdrop_url.as_deref(), first.as_deref()], cx);
-        let elsewhere = external::section(person, self.role.as_deref(), 178.0, window, cx);
+        let elsewhere = external::section(
+            person,
+            self.role.as_deref(),
+            density::current().scaled(178.0),
+            window,
+            cx,
+        );
         let (place, scrolled) = (self.elsewhere_top.clone(), f32::from(self.scroll.offset().y));
         let probe = canvas(
             move |bounds, _, _| place.set(Some(f32::from(bounds.top()) - scrolled)),

@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use gpui::{AnyElement, App, Div, Entity, EntityId, div, prelude::*, px};
-use tentacle_gpui_kit::cards::{Seat, TitleCard, Watcher};
+use tentacle_gpui_kit::cards::{CardSize, Seat, TitleCard, Watcher, density};
 use tentacle_gpui_kit::motion::mover::mover;
 use tentacle_gpui_kit::near::{Reach, near};
 
@@ -30,8 +30,18 @@ pub type Over = Watcher;
 /// La clé d'une affiche qui peut paraître en fondu (`flock.rs`).
 pub type Keyed = Rc<dyn Fn(EntityId) -> u64>;
 
-/// Le nombre de colonnes d'une grille de `width` dans une fenêtre de `window_width`.
+/// Le nombre de colonnes d'une grille de `width` dans une fenêtre de `window_width`, à la taille de cartes du moment.
 pub fn columns(width: f32, window_width: f32) -> usize {
+    columns_at(density::current(), width, window_width)
+}
+
+/// La même, à une taille donnée. PUR.
+pub fn columns_at(size: CardSize, width: f32, window_width: f32) -> usize {
+    size.columns(normal_columns(width, window_width))
+}
+
+/// Celles de la taille normale.
+fn normal_columns(width: f32, window_width: f32) -> usize {
     let min = if window_width >= WIDE_FROM {
         MIN_CARD_WIDE
     } else {
@@ -153,6 +163,20 @@ mod tests {
         // La fenêtre la plus petite : 794, quatre affiches.
         assert_eq!(columns(794.0, 868.0), 4);
         assert_eq!(columns(526.0, 600.0), 3);
+    }
+
+    #[test]
+    fn the_three_sizes_differ_at_every_width() {
+        // Une fenêtre de 960, colonne ouverte (page de 726), à une de 3840, colonne fermée.
+        for page in 700..=3840_u16 {
+            let (page, room) = (f32::from(page), f32::from(page) - 74.0);
+            let width = |size| card_width(room, columns_at(size, room, page));
+            let [small, medium, large] = [CardSize::Small, CardSize::Medium, CardSize::Large].map(width);
+            assert!(
+                small * 1.16 < medium && medium * 1.16 < large,
+                "{page} : {small}, {medium}, {large}"
+            );
+        }
     }
 
     #[test]

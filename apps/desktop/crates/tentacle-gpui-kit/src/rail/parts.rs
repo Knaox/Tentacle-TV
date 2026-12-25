@@ -2,7 +2,7 @@
 use gpui::{App, Div, SharedString, Stateful, Window, div, prelude::*, px};
 
 use crate::cards::CardShape;
-use crate::cards::sizes::{self, CardSize, ROW_GAP};
+use crate::cards::sizes::{self, ROW_GAP};
 use crate::components::skeleton;
 use crate::theme::{self, TextScaleExt, TitleSize, WEIGHT_SEMIBOLD};
 use crate::{i18n, route};
@@ -83,12 +83,12 @@ fn header(id: &str, title: SharedString, subtitle: Option<SharedString>, see_all
 }
 
 /// Le squelette d'une rangée en attente, à la FORME de la rangée : son titre, puis ses cartes.
-pub fn row_skeleton(id: &str, shape: CardShape, size: CardSize, viewport: f32) -> Div {
-    let (widths, vw, ratio) = match shape {
-        CardShape::Poster => (sizes::poster_widths(size), sizes::POSTER_VW, 1.5),
-        CardShape::Landscape => (sizes::episode_widths(size), sizes::EPISODE_VW, 9.0 / 16.0),
+pub fn row_skeleton(id: &str, shape: CardShape, viewport: f32) -> Div {
+    let (widths, ratio) = match shape {
+        CardShape::Poster => (sizes::POSTER, 1.5),
+        CardShape::Landscape => (sizes::EPISODE, 9.0 / 16.0),
     };
-    let width = sizes::fitted_width(widths, vw, viewport, super::GUTTER);
+    let width = sizes::fitted_width(widths, viewport, super::GUTTER);
     let count = ((viewport - super::GUTTER) / (width + ROW_GAP)).ceil().max(1.0) as usize;
     let name = |part: &str, index: usize| SharedString::from(format!("rail-skeleton-{id}-{part}-{index}"));
     div()

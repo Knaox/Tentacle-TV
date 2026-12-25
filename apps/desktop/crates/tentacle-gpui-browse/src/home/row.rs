@@ -6,7 +6,7 @@ use tentacle_client::{
     CardModel, Client, Event, HomeRowKind, HomeRowModel, HomeRowShape, HomeRowSource, LibraryEvent, RecoPageView,
     Refused,
 };
-use tentacle_gpui_kit::cards::{CardShape, CardSize};
+use tentacle_gpui_kit::cards::CardShape;
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::i18n;
 use tentacle_gpui_kit::rail::{self, Rail, row_skeleton};
@@ -33,7 +33,7 @@ fn kind_of(source: HomeRowSource) -> Option<HomeRowKind> {
         HomeRowSource::Watchlist => HomeRowKind::Watchlist,
         HomeRowSource::Favorites => HomeRowKind::Favorites,
         HomeRowSource::Latest => HomeRowKind::Latest,
-        HomeRowSource::Reco => return None,
+        HomeRowSource::Reco | HomeRowSource::Extension => return None,
     })
 }
 
@@ -64,7 +64,6 @@ fn shape_of(row: &HomeRowModel) -> CardShape {
 pub struct HomeRow {
     model: HomeRowModel,
     kind: Option<HomeRowKind>,
-    size: CardSize,
     /// Combien de cartes elle montre au plus, si elle est de « Derniers ajouts » (`few::cards`).
     most: usize,
     rail: Entity<Rail>,
@@ -89,13 +88,13 @@ async fn cards_of(client: Client, kind: Option<HomeRowKind>, library: RowLibrary
 }
 
 impl HomeRow {
-    pub fn new(model: HomeRowModel, size: CardSize, most: usize, cx: &mut Context<Self>) -> Self {
+    pub fn new(model: HomeRowModel, most: usize, cx: &mut Context<Self>) -> Self {
         let kind = kind_of(model.source);
         let shape = shape_of(&model);
         let (key, title, see_all) = (model.key.clone(), title_of(&model), model.see_all.clone());
         let details = opens_details(&model);
         let rail = cx.new(|cx| {
-            let rail = Rail::new(key, title, shape, cx).see_all(see_all).size(size);
+            let rail = Rail::new(key, title, shape, cx).see_all(see_all);
             if details { rail.detail_click() } else { rail }
         });
         let library = Self::library_of(&model);
@@ -123,7 +122,6 @@ impl HomeRow {
         };
         let mut row = Self {
             kind,
-            size,
             most,
             rail,
             cards,
@@ -208,7 +206,6 @@ impl Render for HomeRow {
             Loadable::Loading => row_skeleton(
                 &self.model.key,
                 shape_of(&self.model),
-                self.size,
                 f32::from(rail::page_width(window)),
             )
             .into_any_element(),

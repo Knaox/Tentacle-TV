@@ -72,7 +72,12 @@ impl SettingsPage {
                 row.trailing = Some(super::appearance::mode_choice(cx));
                 row.label = t!("mueSettings:theme.mode").into();
             }
-            "cardDensity" => row.trailing = self.card_density(cx),
+            "cardDensity" => {
+                // Les mots du catalogue sont ceux du web, où seules les rangées de l'accueil la suivent.
+                row.description = t!("mueSettings:entries.cardDensity.description").into();
+                row.trailing = self.card_density(cx);
+                row.control = (!found).then(|| below(self.card_size_preview(window)));
+            }
             "liquidGlass" => row.trailing = Some(self.liquid_glass(cx)),
             "colorRibbon" => row.trailing = Some(self.color_ribbon()),
             "bootIntro" => row.trailing = Some(self.boot_intro(cx)),

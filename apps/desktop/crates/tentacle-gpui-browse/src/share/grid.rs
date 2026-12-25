@@ -5,6 +5,7 @@
 //! personnel (ni note, ni signet, ni « vu ») : le partage ne transmet que les titres.
 use gpui::{Context, Div, SharedString, div, prelude::*, px};
 use tentacle_client::SharedListItemView;
+use tentacle_gpui_kit::cards::{CardSize, density};
 use tentacle_gpui_kit::components::{Chip, check_over_image};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
@@ -145,15 +146,16 @@ fn cell(
         )
 }
 
-/// Peu de titres : de grandes affiches, cinq par ligne au plus ; au-delà, la grille des bibliothèques. PUR.
+/// Peu de titres : de grandes affiches, cinq par ligne au plus ; au-delà, la grille des bibliothèques.
 fn columns(count: usize, width: f32) -> (usize, f32) {
-    let columns = if count <= 10 {
+    let normal = if count <= 10 {
         (((width + grid::GAP) / 210.0) as usize).clamp(1, 5)
     } else {
         // Cette page est plus large qu'une bibliothèque : la règle de la maquette (150 au moins), au cran près.
         let roomy = ((width + grid::GAP) / (150.0 + grid::GAP)) as usize;
-        grid::columns(width, width).min(roomy).max(1)
+        grid::columns_at(CardSize::Medium, width, width).min(roomy).max(1)
     };
+    let columns = density::current().columns(normal);
     (columns, grid::card_width(width, columns).min(300.0))
 }
 

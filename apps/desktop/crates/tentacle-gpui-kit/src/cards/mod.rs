@@ -19,6 +19,7 @@ mod caption;
 mod card;
 pub mod clip;
 mod context_menu;
+pub mod density;
 mod engage;
 mod face;
 pub mod frame;
@@ -45,6 +46,7 @@ mod still;
 pub mod tip;
 pub mod tray;
 mod tray_button;
+mod tray_fit;
 pub mod tween;
 mod view;
 #[cfg(test)]
