@@ -65,7 +65,7 @@ const PLAN: &[Planned] = &[
         "appearance",
         "effects",
         "settingsWeb:groups.appearance.effects",
-        &["animations", "liquidGlass", "colorRibbon", "bootIntro"],
+        &["animations", "liquidGlass", "colorRibbon", "bootIntro", "bootSound"],
     ),
     (
         "appearance",

@@ -36,6 +36,11 @@ export default {
       description: "Le logo s'anime au lancement, puis s'ouvre sur votre premier écran. Un geste abrège.",
       keywords: "ouverture, lancement, démarrage, poulpe, logo, animation, intro",
     },
+    bootSound: {
+      label: "Son au démarrage",
+      description: "Le « ta-dum » de l'animation d'ouverture, discret. Il se mêle à votre musique sans la couper.",
+      keywords: "son, démarrage, ouverture, lancement, ta-dum, bruit, muet, volume",
+    },
     animations: {
       label: "Animations",
       description: "Automatique : elles suivent votre système, et se calment sur batterie en économie d'énergie.",

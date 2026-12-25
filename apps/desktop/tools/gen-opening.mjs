@@ -106,6 +106,8 @@ pub(super) const BODY_AT: f32 = ${num(T.body.at)};
 pub(super) const HOLD_AT: f32 = ${num(intro.INTRO_HOLD_AT)};
 /// L'appui sur lecture (le « ta » du mobile).
 pub(super) const PRESS_AT: f32 = ${num(T.press.at)};
+/// Le fichier du son commence par la vague : il part ce temps AVANT l'appui (ms), pour que son « ta » y tombe.
+pub(super) const SOUND_LEAD: f32 = ${num(T.press.at - intro.BOOT_SOUND_FILE_AT)};
 /// L'écran s'allume (le « dum »).
 pub(super) const LIT_AT: f32 = ${num(T.tvOn)};
 /// L'app est à l'échelle 1.
