@@ -4,8 +4,9 @@
 //! que CE serveur sait servir et offrir, chacune avec son titre) et ENREGISTRER une édition
 //! de la partie visible (relue fraîche, les rangées cachées remises à leur place). Les règles
 //! sont celles de l'accueil (`library::home::layout`). Ce que les extensions posent sur l'accueil y
-//! est une rangée comme les autres, sous le titre qu'ELLES donnent (`library::home::extension_rows`),
-//! quand le serveur sait garder leur place.
+//! est une rangée comme les autres, sous le titre qu'ELLES donnent (`library::home::extension_rows`) ;
+//! leur place est au compte, ou sur cet appareil face à un serveur qui ne sait pas la garder
+//! (`extension_rows_kept`).
 
 use std::collections::BTreeMap;
 
@@ -13,26 +14,19 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::home_extension_titles::extension_titles;
 use super::pref_shapes::{account_pref_shape, read_shaped_pref};
 use super::prefs::{account_pref_document, read_pref_document, write_pref_document};
 use crate::context::CoreContext;
 use crate::discovery::reco_view::reco_row_title;
 use crate::door::Refusal;
-use crate::extensions::pages::registry;
-use crate::extensions::pages::request::{ViewClientContext, read_view};
-use crate::extensions::pages::slots::{self, SlotEntry};
-use crate::extensions::views::ViewSlotPlace;
-use crate::library::home::extension_rows::{
-    EXTENSION_ROWS_CAPABILITY, HomeExtensionRow, arranged, plugin_of, row_key, separated, unset_at, visible,
-};
+use crate::library::home::extension_rows::{HomeExtensionRow, arranged, plugin_of, separated, unset_at, visible};
+use crate::library::home::extension_rows_kept as kept_rows;
 use crate::library::home::layout::{HomeRowDescriptor, LibraryRef, merge_hidden_home_rows, reconcile_home_rows};
-use crate::library::home::prefs::extension_rows_of;
 use crate::library::remote::fetch::Remote;
 use crate::library::remote::libraries::{futures_pair, libraries};
 
 const DOCUMENT: &str = "home-layout";
-/// Le temps laissé à une extension pour dire son titre ; au-delà, la rangée porte le nom de sa page.
-const TITLE_WAIT_MS: u64 = 1_500;
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -65,6 +59,10 @@ pub struct HomeRowEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub title: Option<String>,
+    /// Sa place se garde sur CET APPAREIL : le serveur ne sait pas la garder au compte.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub on_device: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -153,6 +151,7 @@ fn entries(
     rows: &[HomeRowDescriptor],
     libraries: &[LibraryRef],
     titles: &BTreeMap<String, String>,
+    at_account: bool,
 ) -> Vec<HomeRowEntry> {
     let entry = |row: &HomeRowDescriptor| {
         let title = titles.get(&row.key).cloned();
@@ -167,50 +166,34 @@ fn entries(
             param_name,
             param_value,
             title,
+            on_device: !at_account && plugin_of(&row.key).is_some(),
         }
     };
     rows.iter().map(entry).collect()
 }
 
-/// « Vos demandes — Recettes » : ce que la vue dit d'elle, puis l'extension qui la pose ; le nom de l'extension
-/// seul quand la vue n'a rien à dire aujourd'hui, ou qu'elle tarde. PUR.
-fn extension_title(view: Option<&str>, plugin: &str) -> String {
-    match view
-        .map(str::trim)
-        .filter(|title| !title.is_empty() && *title != plugin)
-    {
-        Some(title) if plugin.is_empty() => title.to_owned(),
-        Some(title) => format!("{title} — {plugin}"),
-        None => plugin.to_owned(),
+/// Écrit la mise en page au compte ; `placed` : les rangées d'extension, quand ce serveur sait les garder.
+async fn write_layout(
+    context: &CoreContext,
+    doc: &Value,
+    rows: &[HomeRowDescriptor],
+    placed: Option<&[HomeExtensionRow]>,
+) -> Result<(), Refusal> {
+    // La route n'accepte que la mise en page elle-même (`layoutSchema`).
+    let mut body = doc.get("layout").cloned().unwrap_or_else(|| doc.clone());
+    if let Some(object) = body.as_object_mut() {
+        for read_only in ["stored", "catalog", "extensionRows"] {
+            object.remove(read_only);
+        }
     }
-}
-
-async fn title_of(context: &CoreContext, slot: &SlotEntry, lang: &str) -> String {
-    let client = ViewClientContext {
-        lang: lang.to_owned(),
-        client: "desktop".to_owned(),
-        ..ViewClientContext::default()
-    };
-    let state = BTreeMap::new();
-    let read = read_view(context, &slot.plugin_id, &slot.view, &state, &client, false);
-    let view = context.timers.timeout(TITLE_WAIT_MS, read).await;
-    let title = view.ok().and_then(Result::ok).map(|view| view.title);
-    extension_title(title.as_deref(), &slot.plugin_name)
-}
-
-/// Les rangées que les extensions posent sur l'accueil, et leur titre ; aucune si ce serveur ne sait pas garder leur
-/// place : elles restent alors après les autres, comme avant.
-async fn extension_titles(context: &CoreContext, lang: &str) -> BTreeMap<String, String> {
-    let none = registry::known(context).is_some_and(|plugins| plugins.is_empty());
-    if none || !context.capabilities.server_has(EXTENSION_ROWS_CAPABILITY) {
-        return BTreeMap::new();
+    let invalid = |_| Refusal("accounts_pref_invalid");
+    body["rows"] = serde_json::to_value(rows).map_err(invalid)?;
+    if let Some(placed) = placed {
+        body["extensionRows"] = serde_json::to_value(placed).map_err(invalid)?;
     }
-    let slots = slots::entries(context, lang).await.unwrap_or_default();
-    let mut titles = BTreeMap::new();
-    for slot in slots.iter().filter(|slot| slot.place == ViewSlotPlace::Home) {
-        titles.insert(row_key(&slot.plugin_id), title_of(context, slot, lang).await);
-    }
-    titles
+    let document = account_pref_document(DOCUMENT).ok_or(Refusal("accounts_pref_document_unknown"))?;
+    write_pref_document(context, document, &body).await?;
+    Ok(())
 }
 
 pub async fn handle_home_rows(context: &CoreContext, intent: HomeRowsIntent) -> Result<HomeRowsAnswer, Refusal> {
@@ -220,7 +203,8 @@ pub async fn handle_home_rows(context: &CoreContext, intent: HomeRowsIntent) -> 
     };
     let (read, titles) = futures_pair(layout(context), extension_titles(context, &lang)).await;
     let (doc, full, catalog, refs) = read?;
-    let kept = extension_rows_of(&doc);
+    let kept = kept_rows::kept(context, &doc).await;
+    let at_account = kept_rows::at_account(context);
     // Ce que l'éditeur montre d'une mise en page : ce que le serveur sert, et les extensions là aujourd'hui.
     let shown = |rows: &[HomeRowDescriptor], placed: &[HomeExtensionRow]| {
         let mut rows = visible(&arranged(rows, placed), catalog.as_deref(), &capabilities);
@@ -234,27 +218,23 @@ pub async fn handle_home_rows(context: &CoreContext, intent: HomeRowsIntent) -> 
                 rows.insert(unset_at(&rows), row);
             }
         }
-        entries(&rows, &refs, &titles)
+        entries(&rows, &refs, &titles, at_account)
     };
     match intent {
         HomeRowsIntent::HomeRowsEditor { .. } => Ok(HomeRowsAnswer::HomeRowsEditor(shown(&full, &kept))),
         HomeRowsIntent::HomeRowsSave { visible: edited, .. } => {
             let (rows, placed) = separated(&edited, &kept);
             let merged = merge_hidden_home_rows(&full, &rows, catalog.as_deref());
-            // La route n'accepte que la mise en page elle-même (`layoutSchema`).
-            let mut body = doc.get("layout").cloned().unwrap_or_else(|| doc.clone());
-            if let Some(object) = body.as_object_mut() {
-                object.remove("stored");
-                object.remove("catalog");
-                object.remove("extensionRows");
+            if !at_account {
+                kept_rows::keep_on_device(context, &placed).await?;
             }
-            body["rows"] = serde_json::to_value(&merged).map_err(|_| Refusal("accounts_pref_invalid"))?;
-            // Sans la capacité, le champ ne part pas : ce serveur ne saurait pas quoi en faire.
-            if context.capabilities.server_has(EXTENSION_ROWS_CAPABILITY) {
-                body["extensionRows"] = serde_json::to_value(&placed).map_err(|_| Refusal("accounts_pref_invalid"))?;
+            // Seule la rangée d'une extension a bougé, et l'appareil la garde : le compte n'a rien à écrire.
+            if at_account || merged != full {
+                write_layout(context, &doc, &merged, at_account.then_some(placed.as_slice())).await?;
             }
-            let document = account_pref_document(DOCUMENT).ok_or(Refusal("accounts_pref_document_unknown"))?;
-            write_pref_document(context, document, &body).await?;
+            if at_account {
+                kept_rows::keep_on_device(context, &[]).await?;
+            }
             Ok(HomeRowsAnswer::HomeRowsSave(shown(&merged, &placed)))
         }
     }
@@ -277,17 +257,5 @@ mod tests {
             ("common:latestAdditions", Some("name"), Some("Films"))
         );
         assert!(label_of("reco:forYou", &libs).0.starts_with("reco:"));
-    }
-
-    #[test]
-    fn an_extension_names_its_row() {
-        assert_eq!(
-            extension_title(Some("Mes recettes"), "Recettes"),
-            "Mes recettes — Recettes"
-        );
-        assert_eq!(extension_title(None, "Recettes"), "Recettes");
-        assert_eq!(extension_title(Some(" "), "Recettes"), "Recettes");
-        assert_eq!(extension_title(Some("Recettes"), "Recettes"), "Recettes");
-        assert_eq!(extension_title(Some("Mes recettes"), ""), "Mes recettes");
     }
 }

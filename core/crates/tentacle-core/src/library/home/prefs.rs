@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use ts_rs::TS;
 
 use super::extension_rows::{self, HomeExtensionRow};
+use super::extension_rows_kept;
 use super::hero::is_hero_mode;
 use super::layout::{HOME_ROW_CAPABILITIES, HomeRowDescriptor, LibraryRef, reconcile_home_rows};
 use crate::accounts::{PrefDocument, read_pref_document, write_pref_document};
@@ -23,7 +24,7 @@ use crate::session::SessionMode;
 pub const REFUSAL_HOME_LAYOUT_INVALID: &str = "library_home_layout_invalid";
 
 /// Le document de préférences de la mise en page (celui que connaît `accounts`).
-const HOME_LAYOUT_DOCUMENT: PrefDocument = PrefDocument {
+pub(super) const HOME_LAYOUT_DOCUMENT: PrefDocument = PrefDocument {
     name: "home-layout",
     server_path: "/api/preferences/home-layout",
 };
@@ -193,7 +194,16 @@ pub async fn home_layout(context: &CoreContext) -> Result<HomeLayoutView, Refusa
         Box::pin(crate::library::remote::libraries::library_views(&remote)),
     )
     .await;
-    let layout = layout_from_document(document?, mode);
+    let document = document?;
+    let answer = document.as_ref().filter(|_| mode == SessionMode::Server);
+    let placed_rows = extension_rows_kept::kept(context, answer.unwrap_or(&Value::Null)).await;
+    if let Some(answer) = answer {
+        extension_rows_kept::move_to_account(context, answer);
+    }
+    let layout = HomeLayout {
+        extension_rows: placed_rows,
+        ..layout_from_document(document, mode)
+    };
     // Une bibliothèque que Tentacle ne montre pas (musique…) n'a pas de rangée (D-15) : déjà écartée.
     let libraries: Vec<LibraryRef> = views?
         .into_iter()

@@ -121,8 +121,8 @@ export const SERVER_CAPABILITIES = {
   "home.heroRecoKinds": "1.30.0",
   /** Le document `home-layout` garde à part la place des rangées que les EXTENSIONS posent sur l'accueil
    *  (`extensionRows` : la clé `extension:<identifiant>`, allumée ou non, la rangée qui la précède). Un PUT
-   *  sans ce champ — un client d'avant — les laisse telles quelles. Sans la capacité, ces rangées restent
-   *  après les autres et l'éditeur ne les liste pas. */
+   *  sans ce champ — un client d'avant — les laisse telles quelles. Sans la capacité, le bureau garde leur
+   *  place sur l'appareil, et la remet au compte le jour où le serveur sait la garder. */
   "home.extensionRows": "1.61.0",
   /** Supprimer des titres de la bibliothèque (web, bureau) : `GET /api/library/deletion/rights`
    *  dit où le compte peut supprimer, `POST /api/library/deletion` supprime par le jeton DU
