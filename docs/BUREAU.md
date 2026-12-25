@@ -256,6 +256,10 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
   poste beaucoup de messages au fil de l'interface n'a plus à s'en soucier, tant qu'une tâche SEULE reste courte.
 - **Un minuteur de Windows tombe tous les 15,6 ms** hors de l'app ; dans l'app, l'horloge est tenue à la milliseconde.
 - **La barre de titre** est celle du système, peinte par DWM aux couleurs de la page (`tentacle-gpui-shell/src/title_bar.rs`).
+- **Un nom de police** ne porte jamais un mot de style : DirectWrite lit « Condensed », « Light » ou « Bold » dans un nom de
+  famille et l'en retire ; la police n'existe plus sous ce nom (`theme/fonts.rs`, un essai garde les nôtres).
+- **La première lecture** se prépare trois secondes après le lancement, hors du fil de l'interface (`video/warm.rs`) : libmpv
+  y pèse 96 Mo, et l'antivirus la relit.
 - Ce qu'un vrai PC doit encore dire : `apps/desktop/packaging/A-TESTER-WINDOWS.md`.
 ## Repères de mémoire (25/12/2026)
 

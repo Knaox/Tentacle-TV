@@ -25,7 +25,8 @@ use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
 use windows::core::{IUnknown, Interface};
 
-use super::windows_anchor::{WindowAnchor, composition_device, format_name};
+use super::windows_anchor::{WindowAnchor, format_name};
+use super::windows_device::composition_device;
 use super::windows_flight::FlightWindow;
 use super::windows_pose::Poser;
 use super::{RectPt, SurfaceColorState, VideoSurface};
