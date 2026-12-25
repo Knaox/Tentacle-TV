@@ -29,6 +29,10 @@ pub mod overview;
 #[cfg(test)]
 mod overview_tests;
 pub mod remote;
+pub mod screen_answers;
+pub mod screen_door;
+#[cfg(test)]
+mod screen_door_tests;
 pub mod sections;
 pub mod server_update;
 pub mod services_page;
@@ -51,6 +55,7 @@ use ts_rs::TS;
 use attention::advice::{AdviceLocale, JellyfinAdvice, SetupCheck};
 use attention::{AdminAttention, AttentionSources};
 use remote::{RemoteCheckReport, RemoteVerdict};
+use screen_door::{AdminScreenAnswer, AdminScreenIntent};
 use server_update::commands::{ServerInstall, ServerUpdateCommands};
 use server_update::{ServerUpdateInput, ServerUpdateVerdict};
 
@@ -258,6 +263,9 @@ pub enum AdminIntent {
         roster: Box<users_list::AdminUsersRoster>,
         query: users_list::UsersQuery,
     },
+    /// Les règles que les pages rejouent en dessinant (`countrySearch`, `livePositions`, `accountFamily`…).
+    #[serde(untagged)]
+    Screen(AdminScreenIntent),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -344,4 +352,6 @@ pub enum AdminAnswer {
     SessionAction(sessions_page::SessionActionResult),
     #[serde(rename = "usersView")]
     UsersView(Box<users_list::UsersView>),
+    #[serde(untagged)]
+    Screen(Box<AdminScreenAnswer>),
 }

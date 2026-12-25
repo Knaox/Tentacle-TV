@@ -47,4 +47,15 @@ mod tests {
         assert_eq!(server_address_label("https://moi:secret@maison.fr/jf"), "maison.fr/jf");
         assert_eq!(server_address_label("https://[::1]:8096/jf"), "[::1]:8096/jf");
     }
+
+    #[test]
+    fn a_list_of_servers_is_labelled_through_the_door() {
+        let reply = crate::host::testing::TestHost::new().ask(serde_json::json!({ "domain": "session",
+            "type": "serverAddressLabels", "urls": ["https://maison.fr/jellyfin/", "http://192.168.1.20:8096"] }));
+        assert_eq!(
+            reply["data"],
+            serde_json::json!(["maison.fr/jellyfin", "192.168.1.20:8096"]),
+            "{reply}"
+        );
+    }
 }

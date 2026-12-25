@@ -11,6 +11,14 @@ export function notifyUserChange(): void {
   userListeners.forEach((cb) => cb());
 }
 
+/** Hors de React : prévenu à chaque `notifyUserChange` (le moteur relit alors la session). */
+export function onUserChange(listener: () => void): () => void {
+  userListeners.add(listener);
+  return () => {
+    userListeners.delete(listener);
+  };
+}
+
 /** Whether we are in a browser environment with localStorage available. */
 const HAS_LOCAL_STORAGE = typeof localStorage !== "undefined";
 

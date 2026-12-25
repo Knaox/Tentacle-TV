@@ -30,6 +30,17 @@ pub enum OfflineRightsIntent {
         #[ts(optional = nullable)]
         last_known: Option<bool>,
     },
+    /// Le dernier mot du serveur retenu pour ce compte (`stored` : la valeur de la clé
+    /// `tentacle_offline_keep_right`, telle quelle) ; `null` : il n'a jamais été dit.
+    #[serde(rename = "lastKeepRight", rename_all = "camelCase")]
+    LastKeepRight {
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        stored: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        account_id: Option<String>,
+    },
     /// Ce que la session voit du hors ligne : rien, ou tout — et peut-elle garder.
     #[serde(rename = "offlineSurface")]
     OfflineSurface { input: OfflineSurfaceInput },
@@ -102,6 +113,8 @@ pub enum OfflineRightsAnswer {
     OfflineOwner(OfflineOwnerReading),
     #[serde(rename = "keepRight")]
     KeepRight(OfflineKeepRight),
+    #[serde(rename = "lastKeepRight")]
+    LastKeepRight(Option<bool>),
     #[serde(rename = "offlineSurface")]
     OfflineSurface(OfflineSurface),
     #[serde(rename = "sessionFallback")]
@@ -122,6 +135,9 @@ pub fn handle(intent: OfflineRightsIntent) -> Result<OfflineRightsAnswer, Refusa
         }),
         OfflineRightsIntent::KeepRight { state, last_known } => {
             OfflineRightsAnswer::KeepRight(rights::keep_right_of(&state, last_known))
+        }
+        OfflineRightsIntent::LastKeepRight { stored, account_id } => {
+            OfflineRightsAnswer::LastKeepRight(rights::last_keep_right(stored.as_deref(), account_id.as_deref()))
         }
         OfflineRightsIntent::OfflineSurface { input } => {
             OfflineRightsAnswer::OfflineSurface(rights::offline_surface_of(&input))

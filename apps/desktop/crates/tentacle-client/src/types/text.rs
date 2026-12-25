@@ -2,5 +2,5 @@
 //! une vue les appelle au lieu de les recopier.
 
 pub use tentacle_core::text::calendar::{CivilTime, civil_from_days, civil_time, days_from_civil};
-pub use tentacle_core::text::clock::{UNKNOWN_CLOCK, media_clock, media_clock_ms};
-pub use tentacle_core::text::when::{WhenStyle, format_day_text, format_when, month_long, month_short};
+pub use tentacle_core::text::clock::{media_clock, media_clock_ms};
+pub use tentacle_core::text::when::{WhenStyle, format_day_text, format_when};

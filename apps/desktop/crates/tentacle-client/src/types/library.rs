@@ -111,11 +111,11 @@ pub use tentacle_core::library::cards::external::{
 pub use tentacle_core::library::cards::{ExternalCardAsk, ExternalCardView};
 // La rangée TENUE : rien ne bouge sous le curseur (`heldRowView`).
 pub use tentacle_core::library::cards::held_row::{
-    HeldEntry as HeldRowEntry, HeldSource as HeldRowSource, held_row, held_row_view,
+    HeldEntry as HeldRowEntry, HeldSource as HeldRowSource, held_row_view,
 };
 pub use tentacle_core::library::detail::watch_state::WatchStatus;
 // La bannière qui tourne : sa règle et ses temps sont ceux du moteur (H-10).
 pub use tentacle_core::library::home::billboard::{
     BILLBOARD_CROSSFADE_MS, BILLBOARD_ENTRY_FADE_MS, BILLBOARD_IDLE_MS, BILLBOARD_ROTATE_MS, BillboardActivity,
-    BillboardPlacement, billboard_activity, billboard_idle, remaining_in_cycle,
+    BillboardPlacement, billboard_activity, billboard_idle,
 };

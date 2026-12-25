@@ -2,22 +2,28 @@
 //! lui arrive par une file de commandes.
 //!
 //! Les trois fonctions de la porte, pour un hôte écrit en Rust : `start`,
-//! `dispatch`, `subscribe`. L'habit C (`ffi`) et l'habit Android (`android`)
+//! `dispatch`, `subscribe` — et ce qui les défait ou les range : `unsubscribe`,
+//! `serve_host` (`listeners`). L'habit C (`ffi`) et l'habit Android (`android`)
 //! ne font que les appeler. Une instance par processus : un second `start`
 //! (rechargement du JavaScript d'une app React Native) garde le cœur en place.
 
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::{Mutex, OnceLock, mpsc};
 
 use tentacle_core::Core;
-use tentacle_core::host::{Host, Spawner};
+use tentacle_core::door::{Event, Intent};
+use tentacle_core::host::bridge::{HostEvent, HostIntent};
+use tentacle_core::host::{Host, HostResult, Spawner};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use crate::clock::{LocalSpawner, SystemClock, TokioSleeper};
 use crate::datagram::UdpProbe;
 use crate::entropy::SystemEntropy;
 use crate::http::ReqwestTransport;
+use crate::listeners::{Listeners, Role};
 use crate::socket::ReqwestSockets;
+
+pub use crate::listeners::ListenerId;
 
 /// Pourquoi le cœur n'a pas démarré — les codes de `tentacle_core_start`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,11 +37,11 @@ const REFUSED_NOT_STARTED: &str = r#"{"status":"refused","code":"not_started"}"#
 const REFUSED_INTERNAL: &str = r#"{"status":"refused","code":"internal"}"#;
 
 type ReplyFn = Box<dyn FnOnce(&str) + Send>;
-type ListenerFn = Box<dyn Fn(&str) + Send>;
 
-enum Command {
-    Dispatch { intent: String, reply: ReplyGuard },
-    Subscribe { listener: ListenerFn },
+/// Une intention en route vers le fil du cœur.
+struct Command {
+    intent: String,
+    reply: ReplyGuard,
 }
 
 /// La réponse d'une intention, rendue UNE fois quoi qu'il arrive : si la
@@ -58,6 +64,10 @@ impl Drop for ReplyGuard {
         }
     }
 }
+
+/// Qui écoute le cœur, et qui sert la plateforme. Le registre vit pour le
+/// processus, comme le cœur : s'abonner avant `start` ne perd rien.
+pub(crate) static LISTENERS: Listeners = Listeners::new();
 
 static COMMANDS: OnceLock<UnboundedSender<Command>> = OnceLock::new();
 /// Un seul démarrage à la fois : deux appels concurrents ne créent pas deux cœurs.
@@ -87,17 +97,51 @@ pub fn dispatch(intent_json: &str, reply: impl FnOnce(&str) + Send + 'static) {
         return;
     };
     // Un envoi refusé (fil du cœur arrêté) lâche la garde : l'appelant reçoit un refus.
-    let _ = commands.send(Command::Dispatch {
+    let _ = commands.send(Command {
         intent: intent_json.to_owned(),
         reply: ReplyGuard(Some(Box::new(reply))),
     });
 }
 
-/// Abonne `listener` aux évènements, pour la vie du processus.
-pub fn subscribe(listener: impl Fn(&str) + Send + 'static) {
-    if let Some(commands) = COMMANDS.get() {
-        let _ = commands.send(Command::Subscribe {
-            listener: Box::new(listener),
+/// Abonne `listener` aux évènements, jusqu'à `unsubscribe`. Il les reçoit sur
+/// le fil du cœur : il recopie et rend la main.
+pub fn subscribe(listener: impl Fn(&str) + Send + 'static) -> ListenerId {
+    LISTENERS.add(Role::Events, None, Box::new(listener))
+}
+
+/// Confie à `service` les demandes du cœur à la plateforme (`host/request`) :
+/// il les reçoit SEUL, et répond à chacune par l'intention `host/response`. Un
+/// service à la fois : celui d'avant est ôté avant le retour. Sans service, ces
+/// demandes vont à tous les abonnés (une app dont le JavaScript y répond).
+pub fn serve_host(service: impl Fn(&str) + Send + 'static) -> ListenerId {
+    LISTENERS.add(Role::HostRequests, None, Box::new(service))
+}
+
+/// Ôte un abonné ou un service. Au retour il n'est pas en cours d'appel et ne
+/// sera plus appelé ; depuis l'écouteur lui-même, l'appel en cours est le
+/// dernier. Ne pas appeler en tenant un verrou que l'écouteur attend.
+pub fn unsubscribe(id: ListenerId) {
+    LISTENERS.remove(id);
+}
+
+/// Le seul abonné du cœur : il répartit chaque évènement.
+fn relay(core: &Weak<Core>, event: &Event) {
+    let request = match event {
+        Event::Host(HostEvent::Request { id, .. }) => Some(*id),
+        _ => None,
+    };
+    let heard = !LISTENERS.is_empty()
+        && serde_json::to_string(event).is_ok_and(|json| match request {
+            Some(_) => LISTENERS.request(&json),
+            None => LISTENERS.tell(&json),
+        });
+    // Une demande que personne n'entend : le refus tout de suite, pas après dix secondes.
+    if let (false, Some(id), Some(core)) = (heard, request, core.upgrade()) {
+        let result = HostResult::Failed {
+            code: "unavailable".to_owned(),
+        };
+        tokio::task::spawn_local(async move {
+            let _ = core.ask(Intent::Host(HostIntent::Response { id, result })).await;
         });
     }
 }
@@ -118,7 +162,8 @@ fn run(config: &str, mut inbox: UnboundedReceiver<Command>, ready: &mpsc::Sender
             sockets: Rc::new(ReqwestSockets::new(spawner.clone())),
             spawner,
             entropy: Rc::new(SystemEntropy::new()),
-            // Les services de la plateforme se demandent par la porte, au JavaScript.
+            // Les services de la plateforme se demandent par la porte : au service natif
+            // (`serve_host`), sinon au JavaScript.
             bridge: None,
             // L'UDP du réseau local : la découverte de Jellyfin.
             datagrams: Some(Rc::new(UdpProbe)),
@@ -136,19 +181,16 @@ fn run(config: &str, mut inbox: UnboundedReceiver<Command>, ready: &mpsc::Sender
                 return;
             }
         };
+        let relayed = Rc::downgrade(&core);
+        core.subscribe_typed(move |event| relay(&relayed, event));
         let _ = ready.send(Ok(()));
-        while let Some(command) = inbox.recv().await {
-            match command {
-                Command::Dispatch { intent, reply } => {
-                    let core = core.clone();
-                    // Chaque intention est une tâche : un appel réseau lent n'en retient aucune autre.
-                    tokio::task::spawn_local(async move {
-                        let json = core.dispatch(&intent).await;
-                        reply.answer(&json);
-                    });
-                }
-                Command::Subscribe { listener } => core.subscribe(move |event| listener(event)),
-            }
+        while let Some(Command { intent, reply }) = inbox.recv().await {
+            let core = core.clone();
+            // Chaque intention est une tâche : un appel réseau lent n'en retient aucune autre.
+            tokio::task::spawn_local(async move {
+                let json = core.dispatch(&intent).await;
+                reply.answer(&json);
+            });
         }
     });
 }

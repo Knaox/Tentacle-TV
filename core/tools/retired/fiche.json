@@ -22,19 +22,19 @@
         "removeRecentSearch"
       ],
       "replacedBy": "library.recentSearchList",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "apps/tv/src/storage/recentSearches.ts",
       "symbols": [],
       "replacedBy": "library.recentSearchPush",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "apps/mobile/src/components/search/useRecentSearches.ts",
       "symbols": [],
       "replacedBy": "library.recentSearchPush",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/trailers/preview/previewMachine.ts",
@@ -43,7 +43,7 @@
         "trailerPreviewReducer"
       ],
       "replacedBy": "discovery.previewReduce",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/trailers/preview/previewMachineSelectors.ts",
@@ -56,7 +56,7 @@
         "trailerPreviewWantsStream"
       ],
       "replacedBy": "discovery.previewReduce",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/tv-core/src/cards/trailerPreviewTv.ts#temps",
@@ -65,7 +65,7 @@
         "TV_TRAILER_PREVIEW_PACE"
       ],
       "replacedBy": "discovery.previewTimingFor",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/api-client/src/swipe/swipeDeckState.ts",
@@ -74,7 +74,7 @@
         "deckExcludeKeys"
       ],
       "replacedBy": "discovery.refineReduce",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/help/trailerHint.ts",
@@ -83,7 +83,7 @@
         "describeTrailerReadiness"
       ],
       "replacedBy": "discovery.shouldShowTrailerHint",
-      "keptFor": "web-legacy",
+      "keptFor": "clients",
       "note": "shouldShowTrailerHint est aussi le nom de l'intention du cœur que le client nomme : non déclarable"
     },
     {
@@ -93,13 +93,13 @@
         "seasonHasExtras"
       ],
       "replacedBy": "library.localExtras",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/extras/ficheExtras.ts",
       "symbols": [],
       "replacedBy": "library.ficheExtrasPlan",
-      "keptFor": null,
+      "keptFor": "clients",
       "note": "ficheExtrasPlan est aussi le nom de l'intention du cœur que le client nomme : non déclarable"
     },
     {
@@ -109,7 +109,7 @@
         "useSpecialFeatures"
       ],
       "replacedBy": "library.localExtras",
-      "keptFor": null
+      "keptFor": "clients"
     }
   ]
 }

@@ -132,6 +132,7 @@ impl Core {
             Intent::Setup(intent) => Answer::Setup(setup::handle(context, intent).await?),
             Intent::AppUpdate(intent) => Answer::AppUpdate(crate::app_update::handle(context, intent).await?),
             Intent::Rapid(intent) => Answer::Rapid(crate::session::rapid::handle(context, intent).await?),
+            Intent::Text(intent) => Answer::Text(crate::text::door::handle(intent)),
         })
     }
 }

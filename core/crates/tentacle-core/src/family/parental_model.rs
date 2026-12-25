@@ -3,16 +3,22 @@
 //! classés, les étiquettes, les plages horaires, et le résumé de ce qui sera EN VIGUEUR. Tout se
 //! montre comme l'onglet « Contrôle parental » du tableau de bord de Jellyfin 10.11.
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use super::parental::{
     AccessScheduleDto, GuestParentalCeiling, GuestParentalControls, effective_guest_parental, guest_schedule_never,
 };
 use super::parental_age::ParentalRating;
 
 /// Un niveau de l'échelle : plusieurs pays y posent leur nom (« 12 », « PG-13 »…).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "ParentalRatingChoice")]
 pub struct RatingChoice {
     pub key: String,
     pub score: i64,
+    #[ts(type = "number | null")]
     pub sub_score: Option<i64>,
     pub names: Vec<String>,
 }

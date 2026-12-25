@@ -4,13 +4,13 @@
       "module": "packages/shared/src/player/qualityDrop.ts",
       "symbols": ["servedReasons"],
       "replacedBy": "playback.openBuiltStream",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/playback/engineCapabilities.ts",
       "symbols": ["withHdr"],
       "replacedBy": "playback.openBuiltStream",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     }
   ]
 }

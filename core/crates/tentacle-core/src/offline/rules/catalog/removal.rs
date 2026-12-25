@@ -5,11 +5,16 @@
 //! Le geste ne s'offre que si une copie COMPLÈTE est là (ce que dit le vert « sur cet appareil ») ;
 //! ce qui n'est qu'en route se gère depuis les transferts.
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use crate::offline::engine::listing::OfflineListEntry;
 use crate::offline::engine::rows::OfflineStatus;
 
 /// Ce que vise le geste.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", content = "id", rename_all = "camelCase")]
+#[ts(export, rename = "OfflineRemovalTarget")]
 pub enum RemovalTarget {
     /// Un film ou un épisode.
     Item(String),

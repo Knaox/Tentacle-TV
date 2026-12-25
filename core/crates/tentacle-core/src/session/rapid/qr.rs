@@ -27,6 +27,13 @@ pub struct RapidQr {
     /// Les lignes, de haut en bas ; chacune a `size` signes, `1` = module noir,
     /// `0` = blanc. Autour, une marge blanche de `RAPID_QR_QUIET_ZONE` modules.
     pub rows: Vec<String>,
+    /// La marge blanche à dessiner autour, en modules (`RAPID_QR_QUIET_ZONE`).
+    #[serde(default = "quiet_zone")]
+    pub quiet_zone: u16,
+}
+
+fn quiet_zone() -> u16 {
+    RAPID_QR_QUIET_ZONE
 }
 
 impl RapidQr {
@@ -54,5 +61,6 @@ pub fn encode(text: &str) -> Option<RapidQr> {
     Some(RapidQr {
         size: u16::try_from(size).ok()?,
         rows,
+        quiet_zone: RAPID_QR_QUIET_ZONE,
     })
 }

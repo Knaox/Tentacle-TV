@@ -9,6 +9,7 @@
 
 pub mod calendar;
 pub mod clock;
+pub mod door;
 pub mod when;
 
 /// Les blancs de JavaScript (`WhiteSpace` et `LineTerminator` d'ECMAScript) —

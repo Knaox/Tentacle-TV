@@ -11,10 +11,14 @@
 //!   règle du bouton « Lire » d'une série) et le lecteur s'y rend ; sans épisode à lire, sa fiche ;
 //! - tout autre CONTENEUR (saison, collection, dossier, playlist) : sa fiche.
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 
 /// Ce qu'un titre est pour le lecteur.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub enum WatchKind {
     /// Il a un flux : il se lit.
     Playable,

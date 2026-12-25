@@ -29,9 +29,8 @@ pub use tentacle_core::admin::invites::{
     InvitesView as AdminInvitesView,
 };
 pub use tentacle_core::admin::invites_page::{
-    INVITE_EXPIRY_HOURS_LIMIT, INVITE_MAX_USES_LIMIT, InviteCreated as AdminInviteCreated,
-    InviteDraft as AdminInviteDraft, InviteDraftResult as AdminInviteDraftResult, InviteLine as AdminInviteLine,
-    InviteRow as AdminInviteRow, InvitesPage as AdminInvitesPage,
+    InviteCreated as AdminInviteCreated, InviteDraft as AdminInviteDraft, InviteDraftResult as AdminInviteDraftResult,
+    InviteLine as AdminInviteLine, InviteRow as AdminInviteRow, InvitesPage as AdminInvitesPage,
 };
 // ── admin : la fiche d'un compte (droits relus, résumés), « voir en tant que ».
 pub use tentacle_core::accounts::user_rights::{SYNC_PLAY_ACCESS, USER_RIGHTS_FIELDS};

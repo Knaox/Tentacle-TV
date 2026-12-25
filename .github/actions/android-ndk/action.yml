@@ -1,0 +1,29 @@
+name: Installer le NDK d'Android du dépôt
+description: >-
+  La version de `apps/mobile/android/gradle.properties` (`android.ndkVersion`), posée dans
+  `ANDROID_NDK_HOME`. Aucune action tierce : le SDK d'Android est déjà sur les runners GitHub.
+
+# POURQUOI CETTE VERSION, ET ELLE SEULE. Le libc++_shared.so du NDK de l'app est celui qui part
+# dans le paquet, et libmpv-android 1.0.0 exige celui de cette génération. Le moteur Rust
+# (`core/tools/build-android.sh`) prend `ANDROID_NDK_HOME` : sans cette étape il hériterait du NDK
+# préinstallé sur le runner, qui change avec l'image. Une seule source : gradle.properties.
+
+runs:
+  using: composite
+  steps:
+    - name: NDK (version de gradle.properties)
+      shell: bash
+      run: |
+        set -euo pipefail
+        ndk="$(sed -n 's/^android\.ndkVersion=\([0-9.]*\).*/\1/p' apps/mobile/android/gradle.properties)"
+        [ -n "$ndk" ] || { echo "::error::android.ndkVersion introuvable dans apps/mobile/android/gradle.properties"; exit 1; }
+        home="$ANDROID_HOME/ndk/$ndk"
+        if [ ! -d "$home/toolchains/llvm/prebuilt" ]; then
+          # `yes` meurt d'un SIGPIPE quand sdkmanager a fini de lire : pas de pipefail ici.
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+          set -o pipefail
+        fi
+        [ -d "$home/toolchains/llvm/prebuilt" ] || { echo "::error::NDK $ndk absent de $home"; exit 1; }
+        echo "ANDROID_NDK_HOME=$home" >> "$GITHUB_ENV"
+        echo "NDK $ndk : $home"

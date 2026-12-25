@@ -6,6 +6,7 @@
 //! avec ce qui est possible À CET INSTANT.
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::classify::classify_problem;
 use super::details::problem_details;
@@ -16,7 +17,9 @@ use crate::playback::recovery::{PlaybackFailure, collect_playback_failure};
 
 /// Ce que le lecteur sait de sa lecture au moment de l'échec (`PlaybackFailureContext`, sans les
 /// adresses : la plateforme les garde pour ses sondes).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
 pub struct PlaybackFailureScene {
     /// La première image est passée : « La lecture s'est arrêtée ».
     pub started: bool,
@@ -31,7 +34,9 @@ pub struct PlaybackFailureScene {
 }
 
 /// Ce que l'appareil apporte (`PlaybackDiagnosisEnv`, sans sa sonde).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
 pub struct PlaybackDiagnosisEnv {
     pub transcode_allowed: Option<bool>,
     pub device_offline: Option<bool>,
@@ -40,7 +45,9 @@ pub struct PlaybackDiagnosisEnv {
 }
 
 /// Le plan : l'échec brut complet, ses faits, et les sondes à lancer.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct PlaybackDiagnosisPlan {
     pub raw: RawProblem,
     pub facts: ProblemFacts,
@@ -53,7 +60,8 @@ pub struct PlaybackDiagnosisPlan {
 }
 
 /// `DiagnosedFailure`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct DiagnosedFailure {
     pub cause: ProblemCause,
     pub context: ProblemContext,

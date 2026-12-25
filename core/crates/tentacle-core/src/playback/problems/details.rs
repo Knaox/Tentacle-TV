@@ -4,6 +4,11 @@
 //! montrés ou copiés. La traduction des lignes (`detailText`, `problemCopyText`) est à la plateforme,
 //! qui passe la sienne à `detail_text` et `problem_copy_text`.
 
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use super::raw::{ProblemFacts, StreamForm};
 use super::redact::redact_secrets;
 use super::types::{ProblemDetail, ProblemModel, ProblemValue, ProblemValues};
@@ -96,27 +101,63 @@ pub fn problem_details(facts: &ProblemFacts) -> Vec<ProblemDetail> {
 /// La traduction de la plateforme : une clé qualifiée (« errors:detailHttp ») et ses valeurs, en texte.
 pub type ProblemTranslate = dyn Fn(&str, &[(String, String)]) -> String;
 
-/// `detailText` : une ligne traduite — une valeur qui est elle-même une clé (`stream`) l'est aussi.
-/// `translate` reçoit la clé qualifiée et ses valeurs, en texte.
-pub fn detail_text(detail: &ProblemDetail, translate: &ProblemTranslate) -> String {
-    let values: Vec<(String, String)> = detail
-        .values
-        .iter()
-        .map(|(name, value)| {
-            let shown = match value {
-                ProblemValue::Text(key) if key.starts_with("errors:") => translate(key, &[]),
-                ProblemValue::Text(text) => text.clone(),
-                ProblemValue::Number(number) => js_number_string(*number),
-            };
-            (name.clone(), shown)
-        })
-        .collect();
-    translate(&detail.key, &values)
+/// Une valeur d'une ligne : un texte à dire tel quel, ou une clé à traduire elle aussi (`stream`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", content = "value", rename_all = "camelCase")]
+#[ts(export)]
+pub enum ProblemLineValue {
+    Text(String),
+    Key(String),
 }
 
-/// `problemCopyText` : ce que « Copier » met dans le presse-papiers — quoi, pourquoi, les détails.
-pub fn problem_copy_text(model: &ProblemModel, translate: &ProblemTranslate) -> String {
-    let values: Vec<(String, String)> = model
+/// Une ligne à traduire par la plateforme : sa clé qualifiée, et ses valeurs nommées.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProblemLine {
+    pub key: String,
+    pub values: BTreeMap<String, ProblemLineValue>,
+}
+
+impl ProblemLine {
+    fn translated(&self, translate: &ProblemTranslate) -> String {
+        let values: Vec<(String, String)> = self
+            .values
+            .iter()
+            .map(|(name, value)| {
+                let shown = match value {
+                    ProblemLineValue::Key(key) => translate(key, &[]),
+                    ProblemLineValue::Text(text) => text.clone(),
+                };
+                (name.clone(), shown)
+            })
+            .collect();
+        translate(&self.key, &values)
+    }
+}
+
+/// La ligne que dit un détail — une valeur qui est elle-même une clé se traduit aussi.
+pub fn detail_line(detail: &ProblemDetail) -> ProblemLine {
+    let values = detail
+        .values
+        .iter()
+        .map(|(name, value)| {
+            let shown = match value {
+                ProblemValue::Text(key) if key.starts_with("errors:") => ProblemLineValue::Key(key.clone()),
+                ProblemValue::Text(text) => ProblemLineValue::Text(text.clone()),
+                ProblemValue::Number(number) => ProblemLineValue::Text(js_number_string(*number)),
+            };
+            (name.clone(), shown)
+        })
+        .collect();
+    ProblemLine {
+        key: detail.key.clone(),
+        values,
+    }
+}
+
+/// Les lignes de « Copier » : quoi, pourquoi, les détails — une par ligne du presse-papiers.
+pub fn problem_copy_lines(model: &ProblemModel) -> Vec<ProblemLine> {
+    let values = model
         .values
         .iter()
         .map(|(name, value)| {
@@ -124,10 +165,33 @@ pub fn problem_copy_text(model: &ProblemModel, translate: &ProblemTranslate) -> 
                 ProblemValue::Text(text) => text.clone(),
                 ProblemValue::Number(number) => js_number_string(*number),
             };
-            (name.clone(), shown)
+            (name.clone(), ProblemLineValue::Text(shown))
         })
         .collect();
-    let mut lines = vec![translate(&model.title_key, &[]), translate(&model.reason_key, &values)];
-    lines.extend(model.details.iter().map(|detail| detail_text(detail, translate)));
+    let mut lines = vec![
+        ProblemLine {
+            key: model.title_key.clone(),
+            values: BTreeMap::new(),
+        },
+        ProblemLine {
+            key: model.reason_key.clone(),
+            values,
+        },
+    ];
+    lines.extend(model.details.iter().map(detail_line));
+    lines
+}
+
+/// `detailText` : une ligne traduite. `translate` reçoit la clé qualifiée et ses valeurs, en texte.
+pub fn detail_text(detail: &ProblemDetail, translate: &ProblemTranslate) -> String {
+    detail_line(detail).translated(translate)
+}
+
+/// `problemCopyText` : ce que « Copier » met dans le presse-papiers.
+pub fn problem_copy_text(model: &ProblemModel, translate: &ProblemTranslate) -> String {
+    let lines: Vec<String> = problem_copy_lines(model)
+        .iter()
+        .map(|line| line.translated(translate))
+        .collect();
     lines.join("\n")
 }

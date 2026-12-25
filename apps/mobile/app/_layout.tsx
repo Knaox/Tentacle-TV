@@ -11,6 +11,7 @@ import { setPreferencesBackendUrl, fetchInterfaceLanguage } from "@tentacle-tv/a
 import { ErrorBoundary } from "@/providers/ErrorBoundary";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { AppProviders } from "@/providers/AppProviders";
+import { bootCore } from "@/core/coreBoot";
 import { WatchTogetherProvider } from "@/watchTogether/WatchTogetherProvider";
 import { ServerUrlContext, useServerUrl } from "@/providers/ServerUrlContext";
 import { BrandSpinner } from "@/components/ui";
@@ -76,6 +77,7 @@ export default function RootLayout() {
             setTimeout(() => reject(new Error("hydration_timeout")), 5000)
           ),
         ]);
+        bootCore(storage); // Le moteur Rust : une fois le stockage relu, sans que rien ne l'attende (`src/core/coreBoot.ts`).
       } catch (e) {
         console.warn("[RootLayout] Hydration failed:", e);
       }

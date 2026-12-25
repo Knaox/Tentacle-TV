@@ -206,6 +206,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.90.21
         version: 5.90.21(react@19.2.4)
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@types/jsonwebtoken':
         specifier: ^9.0.7
         version: 9.0.10
@@ -266,6 +269,12 @@ importers:
       '@tentacle-tv/brand-intro-native':
         specifier: workspace:*
         version: link:../../packages/brand-intro-native
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@tentacle-tv/core-native':
+        specifier: workspace:*
+        version: link:../../packages/core-native
       '@tentacle-tv/offline-core':
         specifier: workspace:*
         version: link:../../packages/offline-core
@@ -713,6 +722,9 @@ importers:
         specifier: ^0.1.3
         version: 0.1.3
     devDependencies:
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@types/react':
         specifier: ^19.0.0
         version: 19.2.14
@@ -749,6 +761,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.62.0
         version: 5.90.21(react@19.2.4)
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../core
       '@tentacle-tv/shared':
         specifier: workspace:*
         version: link:../shared
@@ -775,12 +790,43 @@ importers:
         specifier: workspace:*
         version: link:../theme
 
+  packages/core:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.8)(vite@6.4.6(@types/node@22.20.8)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/core-native:
+    dependencies:
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.8)(vite@6.4.6(@types/node@22.20.8)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
   packages/offline-core:
     dependencies:
       '@tentacle-tv/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -822,6 +868,9 @@ importers:
         specifier: ^16.6.6
         version: 16.6.6(i18next@26.7.2(typescript@5.9.3))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(typescript@5.9.3)
     devDependencies:
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../core
       typescript:
         specifier: ^5.7.0
         version: 5.9.3
@@ -854,6 +903,9 @@ importers:
         specifier: '>=18'
         version: 19.2.4
     devDependencies:
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -2779,9 +2831,6 @@ packages:
 
   '@jridgewell/source-map@0.3.11':
     resolution: {integrity: sha512-ZMp1V8ZFcPG5dIWnQLr3NSI1MiCU7UETdS/A0G8V/XWHvJv3ZsFqutJn1Y5RPmAPX6F3BiE397OqveU/9NCuIA==}
-
-  '@jridgewell/sourcemap-codec@1.5.5':
-    resolution: {integrity: sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==}
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
@@ -8163,14 +8212,14 @@ snapshots:
   '@babel/core@7.29.7':
     dependencies:
       '@babel/code-frame': 7.29.17
-      '@babel/generator': 7.29.17
+      '@babel/generator': 7.29.19
       '@babel/helper-compilation-targets': 7.29.7
       '@babel/helper-module-transforms': 7.29.7(@babel/core@7.29.7)
       '@babel/helpers': 7.29.10
-      '@babel/parser': 7.29.17
+      '@babel/parser': 7.29.19
       '@babel/template': 7.29.17
       '@babel/traverse': 7.29.7
-      '@babel/types': 7.29.17
+      '@babel/types': 7.29.18
       '@jridgewell/remapping': 2.3.5
       convert-source-map: 2.0.0
       debug: 4.4.3
@@ -10734,8 +10783,6 @@ snapshots:
     dependencies:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
-
-  '@jridgewell/sourcemap-codec@1.5.5': {}
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
@@ -14627,7 +14674,7 @@ snapshots:
 
   magic-string@0.30.21:
     dependencies:
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/sourcemap-codec': 1.6.0
 
   makeerror@1.0.12:
     dependencies:
@@ -17050,7 +17097,7 @@ snapshots:
       std-env: 4.3.0
       tinybench: 2.9.0
       tinyexec: 1.0.2
-      tinyglobby: 0.2.15
+      tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
       vite: 6.4.6(@types/node@22.20.8)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
       why-is-node-running: 2.3.0
@@ -17077,7 +17124,7 @@ snapshots:
       std-env: 4.3.0
       tinybench: 2.9.0
       tinyexec: 1.0.2
-      tinyglobby: 0.2.15
+      tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
       vite: 6.4.6(@types/node@26.6.12)(jiti@1.21.7)(lightningcss@1.32.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
       why-is-node-running: 2.3.0
@@ -17104,7 +17151,7 @@ snapshots:
       std-env: 4.3.0
       tinybench: 2.9.0
       tinyexec: 1.0.2
-      tinyglobby: 0.2.15
+      tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
       vite: 6.4.6(@types/node@26.6.12)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
       why-is-node-running: 2.3.0

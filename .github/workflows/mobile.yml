@@ -127,6 +127,7 @@ jobs:
       ios: ${{ steps.plan.outputs.ios }}
       play_track: ${{ steps.plan.outputs.play_track }}
       tag: ${{ steps.plan.outputs.tag }}
+      abis: ${{ steps.abis.outputs.list }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -243,6 +244,16 @@ jobs:
             echo "play_track=$TRACK"; echo "tag=mobile-v$VERSION"
           } >> "$GITHUB_OUTPUT"
 
+      # Les ABI que l'app empaquette, lues là où Gradle les lit : l'AAB sert un paquet
+      # par ABI, et le module `packages/core-native` refuse d'en construire un sans moteur.
+      - name: ABI de l'app (gradle.properties)
+        id: abis
+        run: |
+          set -euo pipefail
+          LIST=$(sed -n 's/^reactNativeArchitectures=//p' apps/mobile/android/gradle.properties)
+          [ -n "$LIST" ] || { echo "::error::reactNativeArchitectures introuvable dans gradle.properties"; exit 1; }
+          echo "list=$(jq -cn --arg l "$LIST" '$l | split(",")')" >> "$GITHUB_OUTPUT"
+
       # LA GARDE DE LICENCE iOS. Les binaires MPVKit du fork Streamyfin sont
       # GPL : jamais vers TestFlight ni l'App Store. Seule la Release LGPL de
       # mpvkit.yml passe (lib/podspec-license.mjs). Le cran build reste libre.
@@ -267,10 +278,70 @@ jobs:
             --changelog changelogs/mobile.md --version "${{ steps.plan.outputs.version }}" \
             --check play --check asc:ios
 
+  # ── Le moteur Rust d'Android, une ABI par job : l'optimisation finale n'occupe qu'un
+  #    cœur, une dizaine de minutes chacune. À la suite, elles doublaient la livraison.
+  android-core:
+    needs: prepare
+    if: needs.prepare.outputs.android == 'build'
+    name: Moteur Rust Android (${{ matrix.abi }})
+    strategy:
+      matrix:
+        abi: ${{ fromJSON(needs.prepare.outputs.abis) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Un VOISIN du dépôt, jamais `…/../…` : `actions/cache` refuse un chemin avec `..`.
+      CARGO_TARGET_DIR: ${{ github.workspace }}-rust-target
+      ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - uses: ./.github/actions/android-ndk
+
+      # La correspondance ABI → cible Rust vit dans android-env.sh ; une ABI inconnue y échoue.
+      - name: Cible Rust de l'ABI
+        id: target
+        run: |
+          set -euo pipefail
+          . core/tools/android-env.sh
+          android_target "$ABI"
+          echo "triple=$android_triple" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: ${{ steps.target.outputs.triple }}
+
+      - name: Cache de cargo
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: mobile-rust-android-${{ matrix.abi }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: mobile-rust-android-${{ matrix.abi }}-
+
+      # Le script finit par le contrôle des pages de 16 Ko.
+      - name: Construire libtentacle_core.so
+        run: sh core/tools/build-android.sh "$ABI"
+
+      - name: Transmettre la bibliothèque
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: core-android-${{ matrix.abi }}
+          path: packages/core-native/android/src/main/jniLibs
+          retention-days: 1
+          if-no-files-found: error
+
   # ── Android : l'AAB seulement. La publication est un job à part (voir « play »),
   #    pour que la sérialisation avec la TV dure des secondes et non l'heure du build.
   android:
-    needs: prepare
+    needs: [prepare, android-core]
     if: needs.prepare.outputs.android == 'build'
     name: Android mobile (AAB)
     runs-on: ubuntu-latest
@@ -322,9 +393,18 @@ jobs:
       # NDK 29.0.14206865 (android.ndkVersion dans gradle.properties et app.json) :
       # celui avec lequel libmpv-android 1.0.0 est construit — son libmpv.so
       # exige le libc++ de cette génération, et c'est le libc++_shared.so du NDK
-      # de l'app qui est paqueté. Le runner ne le préinstalle pas forcément.
-      - name: NDK 29 (libmpv-android)
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;29.0.14206865" > /dev/null
+      # de l'app qui est paqueté. Le moteur Rust se construit avec le même.
+      - uses: ./.github/actions/android-ndk
+
+      # AVANT Gradle : le module `packages/core-native` lie ces bibliothèques, jamais
+      # commitées, et s'arrête s'il en manque une.
+      - name: Récupérer le moteur Rust (une bibliothèque par ABI)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: core-android-*
+          path: packages/core-native/android/src/main/jniLibs
+          merge-multiple: true
+
       - name: Decode upload keystore
         id: keystore
         env:
@@ -382,6 +462,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/aab"
           cp bundle/release/app-release.aab mapping/release/mapping.txt "$RUNNER_TEMP/aab/"
           ls -l "$RUNNER_TEMP/aab"
+
+      # TOUTES les bibliothèques du paquet, pas seulement la nôtre : une seule 64 bits
+      # alignée sur 4 Ko, et l'app ne démarre pas sur un appareil à pages de 16 Ko.
+      - name: Pages de 16 Ko (toutes les .so de l'AAB)
+        run: node core/tools/page-size-check.mjs "$RUNNER_TEMP/aab/app-release.aab"
 
       # AAB signé toujours archivé, son mapping à côté : PREMIÈRE soumission Play
       # (upload manuel dans la console), secours si l'API échoue, et désobscurcir
@@ -463,7 +548,10 @@ jobs:
     if: needs.prepare.outputs.ios == 'build'
     name: Build + envoi iOS
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 110
+    env:
+      # Un VOISIN du dépôt, jamais `…/../…` : `actions/cache` refuse un chemin avec `..`.
+      CARGO_TARGET_DIR: ${{ github.workspace }}-rust-target
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -482,6 +570,26 @@ jobs:
 
       - name: Install dependencies (monorepo)
         run: pnpm install --frozen-lockfile
+
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cache de cargo
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: mobile-rust-ios-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: mobile-rust-ios-
+
+      # AVANT `pod install` : le pod de `packages/core-native` lie ce XCFramework,
+      # jamais commité. La tranche de l'appareil seule, l'archive n'a pas de simulateur ;
+      # APRÈS le choix de Xcode, dont le SDK compile le C de SQLite et de ring.
+      - name: Moteur Rust (TentacleCore.xcframework, appareil)
+        run: sh core/tools/build-apple.sh ios
 
       # Le binaire MPVKit (257 Mio) est téléchargé par CocoaPods : mis en cache
       # avec les pods, clé sur le lockfile ET le podspec qui porte l'URL/la somme.

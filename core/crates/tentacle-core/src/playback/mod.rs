@@ -18,6 +18,8 @@ mod door_outage_parity_tests;
 #[cfg(test)]
 mod door_outage_tests;
 #[cfg(test)]
+mod door_problems_tests;
+#[cfg(test)]
 mod door_recovery_tests;
 #[cfg(test)]
 mod door_reports_flush_parity_tests;
@@ -31,6 +33,8 @@ mod door_reports_parity_tests;
 mod door_reports_slow_store_tests;
 #[cfg(test)]
 mod door_reports_tests;
+#[cfg(test)]
+mod door_screen_tests;
 #[cfg(test)]
 mod door_segments_load_parity_tests;
 #[cfg(test)]
@@ -84,9 +88,11 @@ use intents::open::{PlaybackOpenAnswer, PlaybackOpenIntent};
 use intents::outage::{PlaybackOutageAnswer, PlaybackOutageIntent};
 use intents::overlay::{PlaybackOverlayAnswer, PlaybackOverlayIntent};
 use intents::plan::{PlaybackPlanAnswer, PlaybackPlanIntent};
+use intents::problems::{PlaybackProblemsAnswer, PlaybackProblemsIntent};
 use intents::quality::{PlaybackQualityAnswer, PlaybackQualityIntent};
 use intents::recovery::{PlaybackRecoveryAnswer, PlaybackRecoveryIntent};
 use intents::reports::{PlaybackReportsAnswer, PlaybackReportsIntent};
+use intents::screen::{PlaybackScreenAnswer, PlaybackScreenIntent};
 use intents::segments::{PlaybackSegmentsAnswer, PlaybackSegmentsIntent};
 use intents::segments_load::{PlaybackSegmentsLoadAnswer, PlaybackSegmentsLoadIntent};
 use intents::still_watching::{PlaybackStillWatchingAnswer, PlaybackStillWatchingIntent};
@@ -117,6 +123,8 @@ pub enum PlaybackIntent {
     Open(Box<PlaybackOpenIntent>),
     Address(Box<PlaybackAddressIntent>),
     Watch(Box<PlaybackWatchIntent>),
+    Problems(Box<PlaybackProblemsIntent>),
+    Screen(Box<PlaybackScreenIntent>),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -140,6 +148,8 @@ pub enum PlaybackAnswer {
     Open(Box<PlaybackOpenAnswer>),
     Address(Box<PlaybackAddressAnswer>),
     Watch(Box<PlaybackWatchAnswer>),
+    Problems(Box<PlaybackProblemsAnswer>),
+    Screen(Box<PlaybackScreenAnswer>),
 }
 
 /// Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
@@ -202,5 +212,10 @@ pub async fn handle(context: &CoreContext, intent: PlaybackIntent) -> Result<Pla
         PlaybackIntent::Watch(intent) => {
             PlaybackAnswer::Watch(Box::new(intents::watch::handle(context, *intent).await?))
         }
+        PlaybackIntent::Problems(intent) => {
+            let direct = context.session.mode() == Some(crate::session::SessionMode::Direct);
+            PlaybackAnswer::Problems(Box::new(intents::problems::handle(*intent, direct)))
+        }
+        PlaybackIntent::Screen(intent) => PlaybackAnswer::Screen(Box::new(intents::screen::handle(*intent))),
     })
 }

@@ -118,6 +118,9 @@ pub enum SessionIntent {
     /// La réponse fraîche de cette demande, gardée pour le prochain lancement.
     #[serde(rename = "mirrorWrite")]
     MirrorWrite { slot: String, body: String },
+    /// Des adresses de serveur telles qu'on les montre : l'hôte et son chemin, sans le protocole.
+    #[serde(rename = "serverAddressLabels")]
+    ServerAddressLabels { urls: Vec<String> },
 }
 
 /// Le code à afficher pendant qu'un compte l'approuve.
@@ -173,6 +176,8 @@ pub enum SessionAnswer {
     /// `false` : la réponse n'entre pas au miroir (demande hors liste, trop grande).
     #[serde(rename = "mirrorWrite")]
     MirrorWrite(bool),
+    #[serde(rename = "serverAddressLabels")]
+    ServerAddressLabels(Vec<String>),
 }
 
 /// Où en est un code Quick Connect.
