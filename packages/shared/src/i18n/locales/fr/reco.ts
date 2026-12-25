@@ -94,8 +94,8 @@ export default {
   reasonActor: "Avec {{name}}",
   reasonGenre: "Parce que vous aimez le genre {{name}}",
   // Genres TMDB (ids stables, films + séries) — les libellés du cache de
-  // métadonnées arrivent en anglais, on traduit ici. La locale anglaise n'a
-  // pas ces clés : elle retombe sur le libellé TMDB, déjà anglais.
+  // métadonnées arrivent en anglais, on traduit ici. La locale anglaise a les
+  // mêmes clés (25/12) : sans elles, le bureau montrait le mot français.
   genreLabel_28: "Action",
   genreLabel_12: "Aventure",
   genreLabel_16: "Animation",
