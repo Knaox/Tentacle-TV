@@ -21,7 +21,9 @@ pub(super) fn warming(line: Stateful<Div>, entry: &ColumnEntry) -> Stateful<Div>
     line.on_hover(move |hovered, _, cx| {
         let data = json!({ "nav": nav });
         if let (true, Ok(action)) = (*hovered, cx.build_action("extensions::Warm", Some(data))) {
-            cx.dispatch_action(action.as_ref());
+            // Après ce geste : sa fenêtre y est prise, l'action ne la trouverait pas et se perdrait (« window not
+            // found » au journal, la page jamais préparée — jusqu'au 25/12/2026).
+            cx.defer(move |cx| cx.dispatch_action(action.as_ref()));
         }
     })
 }
@@ -142,5 +144,47 @@ impl Column {
                         me.update(cx, |nav, cx| nav.toggle(NavMenu::Editor, cx)).ok();
                     }),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use gpui::{Action, Context, IntoElement, Render, TestAppContext, Window, div, point, prelude::*, px};
+    use tentacle_gpui_kit::column::ColumnEntry;
+    use tentacle_gpui_kit::icons::Icon;
+
+    use super::warming;
+
+    /// Celle que la zone des extensions fournit dans l'app (`tentacle-gpui-extensions/src/warm.rs`).
+    #[derive(Clone, PartialEq, serde::Deserialize, schemars::JsonSchema, Action)]
+    #[action(namespace = extensions)]
+    struct Warm {
+        nav: String,
+    }
+
+    struct Line(ColumnEntry);
+
+    impl Render for Line {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            warming(div().id("line").size(px(100.0)), &self.0)
+        }
+    }
+
+    #[gpui::test]
+    fn the_page_of_an_extension_warms_when_its_line_is_aimed_at(cx: &mut TestAppContext) {
+        let warmed = Rc::new(RefCell::new(Vec::new()));
+        let heard = warmed.clone();
+        cx.update(|cx| {
+            cx.on_action(move |warm: &Warm, _| heard.borrow_mut().push(warm.nav.clone()));
+        });
+        let entry = ColumnEntry::new("nav-tab-page-seer:/discover", "Vigie", Icon::CaretUp, "seer:/discover");
+        let (_, cx) = cx.add_window_view(|_, _| Line(entry));
+        cx.update(|window, _| window.activate_window());
+        cx.simulate_mouse_move(point(px(50.0), px(50.0)), None, gpui::Modifiers::default());
+        cx.run_until_parked();
+        assert_eq!(*warmed.borrow(), ["seer:/discover"]);
     }
 }

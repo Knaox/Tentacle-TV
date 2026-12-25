@@ -55,6 +55,8 @@ zbus = { version = "=5.19.0", default-features = false, features = ["async-io"] 
 [dev-dependencies]
 # Les essais de la reprise du profil fabriquent des bases du hors ligne (`profile_import/tests.rs`).
 rusqlite = { workspace = true }
+# L'action nommée d'une autre zone, jouée dans un essai (`column/parts.rs`) : la version des zones.
+schemars = "=1.2.3"
 
 [features]
 # Le banc : `shot` relit le rendu SANS écran (`Window::render_to_image`).
