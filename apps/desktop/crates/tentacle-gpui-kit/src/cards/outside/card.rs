@@ -4,10 +4,11 @@ use gpui::{
     AnyElement, App, Context, Div, ElementId, Entity, IntoElement, Pixels, SharedString, Size, Window, div, prelude::*,
     px,
 };
-use tentacle_client::CardModel;
+use tentacle_client::{CardModel, CardStatusKind};
 
 use super::{Layer, Outside, OutsideAct, TitleRef};
 use crate::cards::markers::ON_MEDIA_PILL;
+use crate::cards::tray::slot;
 use crate::cards::{CardShape, TitleCard};
 use crate::theme;
 
@@ -30,14 +31,32 @@ impl TitleCard {
         });
         card.update(cx, |card, cx| {
             card.set_model(model, cx);
-            let known = card.outside.as_ref().map(|outside| &outside.face);
-            if known != Some(&outside.face) {
-                card.forget_place();
-                cx.notify();
-            }
-            card.outside = Some(outside);
+            card.set_outside(outside, cx);
         });
         card
+    }
+
+    /// Ce que l'hôte dit du titre, relu : une carte née d'un modèle (une grille mêlée) devient celle d'un titre hors
+    /// bibliothèque ; rien ne se redessine si rien n'a changé.
+    pub fn set_outside(&mut self, outside: Outside, cx: &mut Context<Self>) {
+        let known = self.outside.as_ref().map(|outside| &outside.face);
+        if known != Some(&outside.face) {
+            self.forget_place();
+            cx.notify();
+        }
+        self.outside = Some(outside);
+    }
+
+    /// Ma liste, J'aime : les marques du compte sur ce titre, à la place où une carte montre les siennes.
+    pub fn set_statuses(&mut self, statuses: &[CardStatusKind], cx: &mut Context<Self>) {
+        let mut states = [false; 3];
+        for kind in statuses {
+            states[slot(*kind)] = true;
+        }
+        if self.states != states {
+            self.states = states;
+            cx.notify();
+        }
     }
 
     /// Le titre TMDB de cette carte, si c'est un titre hors bibliothèque.
@@ -89,11 +108,12 @@ impl TitleCard {
     /// puis ses pastilles.
     pub(in crate::cards) fn dressed(&self, size: Size<Pixels>, window: &mut Window, cx: &mut App) -> Vec<AnyElement> {
         let over = self.outside_layer(|dress| &dress.over, size, window, cx);
-        over.into_iter().chain(self.outside_badges()).collect()
+        let badges = self.outside_badges(f32::from(size.width));
+        over.into_iter().chain(badges).collect()
     }
 
     /// Ses pastilles, en haut à gauche de l'image : les mots de l'extension, jamais coupés en capitales.
-    fn outside_badges(&self) -> Option<AnyElement> {
+    fn outside_badges(&self, width: f32) -> Option<AnyElement> {
         let badges = &self.outside.as_ref()?.face.badges;
         if badges.is_empty() {
             return None;
@@ -114,10 +134,12 @@ impl TitleCard {
                 .text_color(badge.ink)
                 .child(div().min_w_0().truncate().child(badge.label.clone()))
         });
+        let marks = self.states.iter().filter(|on| **on).count();
+        let longest = badges.iter().map(|badge| badge.label.chars().count()).max();
         let row = div()
             .absolute()
             .left(px(8.0))
-            .top(px(8.0))
+            .top(px(badge_top(width, marks, longest.unwrap_or_default())))
             .right(px(8.0))
             .flex()
             .flex_wrap()
@@ -144,5 +166,35 @@ impl TitleCard {
     /// Le nom de la carte dans l'arbre, pour ses calques.
     pub(in crate::cards) fn named(&self, part: &str) -> SharedString {
         SharedString::from(format!("card.{}{part}", self.model.key))
+    }
+}
+
+/// À quelle hauteur poser les pastilles : la première ligne, ou la suivante quand une petite affiche ne tient pas la plus
+/// longue (`letters`) à côté des marques du compte, en haut à droite. PUR.
+fn badge_top(width: f32, marks: usize, letters: usize) -> f32 {
+    const EDGE: f32 = 8.0;
+    const ROUND: f32 = 24.0;
+    const GAP: f32 = 4.0;
+    let pill = 16.0 + letters as f32 * 6.8;
+    let taken = marks as f32 * (ROUND + GAP);
+    if marks == 0 || EDGE * 2.0 + pill + taken <= width {
+        EDGE
+    } else {
+        EDGE + ROUND + GAP
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::badge_top;
+
+    #[test]
+    fn a_long_badge_leaves_the_marks_their_corner() {
+        let long = "En cours · 52 %".chars().count();
+        // Une affiche de grille : à côté d'un signet et d'un cœur, il n'y a pas la place.
+        assert_eq!(badge_top(149.0, 2, long), 36.0);
+        assert_eq!(badge_top(149.0, 0, long), 8.0);
+        assert_eq!(badge_top(149.0, 1, "Demandé".chars().count()), 8.0);
+        assert_eq!(badge_top(300.0, 2, long), 8.0);
     }
 }
