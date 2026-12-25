@@ -14,7 +14,7 @@ use super::pipeline::{Entry, ImagePipeline, Slot};
 
 /// Une image de la dernière page quittée (à `left`) sert-elle encore ? Celles qui chargent vont au bout.
 fn kept_after_leaving(entry: &Entry, left: Instant) -> bool {
-    let unseen = matches!(entry.slot, Slot::Ready(_)) && entry.shown.is_none();
+    let unseen = matches!(entry.slot, Slot::Ready(_)) && !entry.painted;
     !unseen && left.elapsed() < UNUSED_MAX_AGE
 }
 
@@ -36,8 +36,8 @@ impl ImagePipeline {
     /// quittée, gardées en service `UNUSED_MAX_AGE` (30 s) : un retour d'Octave, de la fiche ou du
     /// lecteur dans ce délai retrouve ses images DÉCODÉES (le fond de la bannière coûtait 70 ms de
     /// décodage, et la transition attendait les images à l'écran : besoin d'`octave`, F-8). Celles qu'elle a
-    /// MONTRÉES seulement : une affiche chargée à l'approche et jamais peinte tient encore ses pixels en mémoire vive
-    /// (27 Mo pour une bibliothèque défilée puis quittée), et elle est déjà sur le disque.
+    /// PEINTES seulement : une affiche arrivée à l'approche, ou trop tard pour paraître, tient encore ses pixels en
+    /// mémoire vive (27 Mo pour une bibliothèque défilée puis quittée), et elle est déjà sur le disque.
     pub fn forget_owner(&mut self, owner: u64) {
         let Some((tour, _)) = self.owner_tours.remove(&owner) else {
             return;

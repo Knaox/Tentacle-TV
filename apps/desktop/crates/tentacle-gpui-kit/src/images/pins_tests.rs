@@ -110,22 +110,22 @@ fn la_barre_en_cache_garde_ses_images_pendant_que_la_page_defile(cx: &mut TestAp
     });
 }
 
-/// La dernière page quittée garde ce qu'elle a MONTRÉ ; ses affiches chargées à l'approche, jamais peintes, tiennent
-/// encore leurs pixels en mémoire vive : elles partent avec elle. Celle qui charge encore va au bout.
+/// La dernière page quittée garde ce qu'elle a PEINT ; une affiche arrivée à l'approche, ou trop tard pour paraître, tient
+/// encore ses pixels en mémoire vive : elle part avec sa page. Celle qui charge encore va au bout.
 #[gpui::test]
-fn une_affiche_jamais_montree_part_avec_sa_page(cx: &mut TestAppContext) {
+fn une_affiche_jamais_peinte_part_avec_sa_page(cx: &mut TestAppContext) {
     let pipeline = cx.new(|cx| ImagePipeline::new(0, 1 << 20, cx));
     cx.update(|cx| {
         pipeline.update(cx, |pipeline, cx| {
             let page = 7;
             pipeline.tour = 10;
             pipeline.enter_owner(page);
-            let seen = Entry {
-                shown: Some((page, 10)),
-                ..ready(64, page, 10, 1)
+            let late = Entry {
+                painted: false,
+                ..ready(64, page, 10, 2)
             };
-            pipeline.entries.insert(1, seen);
-            pipeline.entries.insert(2, ready(64, page, 10, 2));
+            pipeline.entries.insert(1, ready(64, page, 10, 1));
+            pipeline.entries.insert(2, late);
             pipeline.entries.insert(3, loading(page, 10, 3));
             pipeline.purge_stale(cx);
             assert_eq!(pipeline.entries.len(), 3, "tant qu'elle est là, tout sert");
