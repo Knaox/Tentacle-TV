@@ -140,10 +140,12 @@ pub fn start() {
     ON.store(true, Ordering::Relaxed);
     let watch = move || {
         INSIDE.with(|inside| inside.set(true));
-        for rank in 1.. {
+        let mut rank = 0;
+        loop {
             while std::fs::remove_file(dir.join("ask")).is_err() {
                 std::thread::sleep(Duration::from_millis(300));
             }
+            rank += 1;
             write(&dir, rank);
         }
     };
