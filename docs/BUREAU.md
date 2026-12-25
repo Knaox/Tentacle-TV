@@ -229,6 +229,20 @@ Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
 - **Mesurer** : l'horloge ment sur une machine chargée. Compter les demandes, lire `navTimes` (`reveal`, `whole`), et
   rejouer avec 80 puis 300 ms de latence : c'est là qu'une demande en série se voit.
 
+## Repères du mouvement (nuit du 25/12/2026)
+
+- **Quand l'app se calme** (`tentacle-gpui-shell/src/calm/`, réglage `kit/src/motion/setting.rs`) : « Réduire les animations » du
+  système, ou son économie d'énergie SUR BATTERIE. Un PC fixe vit souvent au profil `power-saver` sans batterie à ménager : la
+  1.60.0 y perdait toutes ses animations, et GPUI y bridait ses fenêtres à 30 images par seconde. Linux : UPower (`OnBattery`), le
+  noyau en repli (`/sys/class/power_supply`, sans la pile d'une souris sans fil : `scope` = `Device`), et le portail pour le
+  mouvement réduit ; Windows : `GetSystemPowerStatus`, `SPI_GETCLIENTAREAANIMATION` ; macOS : le mode vaut tel quel, comme avant.
+- **Une seule réponse** : `device::reduced_motion()` et `App::reduce_motion()` disent la même chose (`setting::settle`) ; la bride des
+  fenêtres suit (`App::override_power_mode`, retouche n° 7 de `vendor/gpui-pre`).
+- Le portail de Plasma garde l'ancienne `AnimationDurationFactor` jusqu'à la fin de la session : la clé de la norme
+  (`org.freedesktop.appearance`, `reduced-motion`) l'emporte dès qu'elle existe.
+- **Bancs** : `TENTACLE_REDUCE_MOTION=0|1`, `TENTACLE_POWER_MODE=low|normal`. Une main factice doit ralentir avant de s'arrêter, sinon
+  l'app la croit de passage et aucune carte ne s'ouvre (`kit/src/front/rules.rs`).
+
 ## Ce qui n'est PAS fait (29/11/2026)
 
 - **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une

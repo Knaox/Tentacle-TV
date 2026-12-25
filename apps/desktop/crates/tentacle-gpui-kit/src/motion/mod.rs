@@ -19,6 +19,7 @@
 //! - `gesture` : le cœur éclate, le signet tombe, la coche se trace ; `seen` : ce qui se joue quand on le voit ;
 //! - `grow` : une barre pousse ;
 //! - `lean` : une carte se penche vers le pointeur ;
+//! - `setting` : le réglage « Animations », et l'accord de GPUI avec `device::reduced_motion` ;
 //! - `mover` : tout ce qui bouge DANS une page (une affiche qui vole, une feuille qui sort de son bouton) ;
 //! - `plane` : une page entière montrée à une autre échelle, à une autre place, fondue, sans être redessinée.
 //!
@@ -38,6 +39,7 @@ pub mod lean;
 pub mod mover;
 pub mod plane;
 pub mod seen;
+pub mod setting;
 pub mod smooth_scroll;
 pub mod spring;
 pub mod stack;
