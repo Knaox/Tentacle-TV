@@ -72,6 +72,8 @@ pub(crate) mod a11y;
 pub(crate) mod carry;
 // TENTACLE (retouche n° 6) : le déplacement vivant.
 mod live;
+// TENTACLE (retouche n° 8) : ce qui se referme s'éteint.
+mod parting;
 // TENTACLE (retouche n° 3) : une image agrandie en une passe.
 mod smooth_image;
 mod prompts;
@@ -1332,6 +1334,8 @@ pub struct Window {
     pub(crate) carry: carry::Carry,
     /// TENTACLE (retouche n° 6) : où se montre ce qui porte une clé (`scene/live.rs`).
     pub(crate) scene_moves: crate::scene::live::SharedMoves,
+    /// TENTACLE (retouche n° 8) : les surfaces refermées qui s'éteignent.
+    leaving: parting::Leaving,
     pub(crate) requested_autoscroll: Option<Bounds<Pixels>>,
     /// The [`TextInputConfiguration`] most recently forwarded to the platform
     /// window, so that only actual changes are forwarded (reconfiguring a live
@@ -2462,6 +2466,7 @@ impl Window {
             content_mask_stack: Vec::new(),
             carry: carry::Carry::default(), // TENTACLE (retouche n° 2)
             scene_moves: Default::default(), // TENTACLE (retouche n° 6)
+            leaving: Default::default(), // TENTACLE (retouche n° 8)
             element_opacity: 1.0,
             requested_autoscroll: None,
             last_text_input_configuration: None,
@@ -4082,6 +4087,7 @@ impl Window {
         self.paint_inspector(inspector_element, cx);
 
         self.paint_deferred_draws(cx);
+        self.paint_leaving(); // TENTACLE (retouche n° 8)
 
         if let Some(mut prompt_element) = prompt_element {
             prompt_element.paint(self, cx);

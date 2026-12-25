@@ -46,6 +46,8 @@ mod carry;
 // TENTACLE (retouche n° 6) : ce qui porte une clé se montre où la table le dit.
 pub(crate) mod live;
 pub use live::SceneMove;
+// TENTACLE (retouche n° 8) : les surfaces qui savent partir.
+pub(crate) mod parting;
 
 #[derive(Default)]
 #[expect(missing_docs)]
@@ -60,6 +62,8 @@ pub struct Scene {
     /// TENTACLE (retouche n° 6) : les déplacements en cours, et la table qui les dit (commune à la fenêtre).
     moving: Vec<live::Moving>,
     pub(crate) moves: live::SharedMoves,
+    /// TENTACLE (retouche n° 8) : les surfaces qui savent partir.
+    pub(crate) partings: parting::Partings,
     primitive_bounds: BoundsTree<ScaledPixels>,
     layer_stack: Vec<DrawOrder>,
     pub shadows: Vec<Shadow>,
@@ -80,6 +84,7 @@ impl Scene {
         self.fade = None; // TENTACLE (retouche n° 4)
         self.carry.clear(); // TENTACLE (retouche n° 2)
         self.moving.clear(); // TENTACLE (retouche n° 6)
+        self.partings.clear(); // TENTACLE (retouche n° 8)
         self.primitive_bounds.clear();
         self.layer_stack.clear();
         self.paths.clear();
@@ -271,6 +276,8 @@ pub(crate) enum PaintOperation {
     /// TENTACLE (retouche n° 6) : ce qui suit porte cette clé ; sa boîte, et ce que ses parents en laissent voir.
     StartMove(u64, Bounds<ScaledPixels>, Bounds<ScaledPixels>),
     EndMove,
+    /// TENTACLE (retouche n° 8) : le déplacement qui suit porte une surface qui sait partir ; la sienne, sa clé.
+    Parts(u64),
 }
 
 #[derive(Clone)]

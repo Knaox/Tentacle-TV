@@ -18,6 +18,8 @@ mod habit;
 pub mod ink;
 /// La preuve de lisibilité des surfaces (pire contraste sur tout dessous).
 pub mod legibility;
+#[cfg(test)]
+mod parting_tests;
 mod registry;
 mod sentinel;
 pub mod setting;
