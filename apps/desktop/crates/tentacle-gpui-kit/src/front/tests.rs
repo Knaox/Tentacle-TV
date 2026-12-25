@@ -71,3 +71,47 @@ fn being_told_twice_changes_nothing() {
     let back = Presence::Behind.activated(true).moved((5.0, 5.0));
     assert_eq!(back.activated(true), back);
 }
+
+#[test]
+fn a_hand_that_stops_dead_inside_has_chosen() {
+    let ms = Duration::from_millis;
+    let fast = course((100.0, 400.0), (900.0, 400.0), 304, false);
+    assert!(fast.passes(VIEW));
+    assert!(
+        !fast.until_stopped(ms(344)).is_zero(),
+        "quarante millisecondes : on ne sait pas encore"
+    );
+    assert!(fast.until_stopped(ms(480)).is_zero());
+    assert!(fast.stopped_here(VIEW, true));
+    // Sortie de la fenêtre, ou sous le Dock : ce n'est pas ici qu'elle s'est arrêtée.
+    assert!(!fast.stopped_here(VIEW, false));
+    // Contre un bord : elle attend ce qui s'y cache.
+    let edge = course((700.0, 200.0), (690.0, 900.0), 304, false);
+    assert!(!edge.stopped_here(VIEW, true));
+}
+
+/// Une main qui file jusqu'à une affiche et n'y bouge plus ; `leaves` : elle est sortie de la fenêtre.
+fn still_passing_after_a_stop(leaves: bool, cx: &mut gpui::TestAppContext) -> bool {
+    let entity = cx.update(super::front);
+    entity.update(cx, |front, cx| {
+        front.born = std::time::Instant::now() - Duration::from_millis(304);
+        front.course = course((100.0, 400.0), (900.0, 400.0), 296, false);
+        front.moved((905.0, 400.0), VIEW, cx);
+        assert!(front.passing());
+        front.outside = leaves;
+    });
+    std::thread::sleep(Duration::from_millis(180));
+    cx.executor().advance_clock(Duration::from_millis(200));
+    cx.run_until_parked();
+    entity.read_with(cx, |front, _| front.passing())
+}
+
+#[gpui::test]
+fn the_app_learns_that_the_hand_has_stopped_without_another_move(cx: &mut gpui::TestAppContext) {
+    assert!(!still_passing_after_a_stop(false, cx));
+}
+
+#[gpui::test]
+fn a_hand_gone_from_the_window_keeps_passing(cx: &mut gpui::TestAppContext) {
+    assert!(still_passing_after_a_stop(true, cx));
+}

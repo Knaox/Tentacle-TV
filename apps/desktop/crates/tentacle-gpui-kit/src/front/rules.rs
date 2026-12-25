@@ -13,6 +13,8 @@ const LEAVING: f32 = 220.0;
 const EDGE_IN: f32 = 0.3;
 /// Posé contre un bord : il appelle ce qui s'y cache (le Dock, la barre des tâches, un coin actif).
 const EDGE: f32 = 2.0;
+/// Sans nouvelle de la main depuis ce temps, elle s'est arrêtée (une souris qui bouge parle au moins toutes les 16 ms).
+const STOPPED: Duration = Duration::from_millis(160);
 /// Un vrai mouvement, pas un tremblement ni le premier avis d'une fenêtre qui revient.
 const REAL_MOVE: f32 = 3.0;
 
@@ -55,14 +57,27 @@ impl Course {
         ((b.0 - a.0) / seconds, (b.1 - a.1) / seconds)
     }
 
-    /// Ne fait-il que passer dans une fenêtre de cette taille ? Vrai jusqu'à son prochain mouvement lent : un
-    /// pointeur parti sans ralentir ne s'est pas arrêté là, il est sorti de ce qu'on voit.
+    /// Ce qu'il reste à attendre pour savoir qu'il s'est arrêté.
+    pub fn until_stopped(&self, now: Duration) -> Duration {
+        self.seen.back().map_or(Duration::ZERO, |(then, _)| {
+            STOPPED.saturating_sub(now.saturating_sub(*then))
+        })
+    }
+
+    /// Arrêté net, s'est-il posé DANS la fenêtre ? `ours` : le système l'y voit toujours. Une souris de jeu va vite et
+    /// s'arrête d'un coup : son dernier mouvement est encore rapide, et elle vise pourtant ce qu'elle a sous elle. Contre
+    /// un bord, elle appelle toujours ce qui s'y cache.
+    pub fn stopped_here(&self, view: Spot, ours: bool) -> bool {
+        ours && self.seen.back().is_some_and(|(_, at)| !on_the_edge(*at, view))
+    }
+
+    /// Ne fait-il que passer dans une fenêtre de cette taille ? Vrai jusqu'à son prochain mouvement lent, ou jusqu'à ce
+    /// qu'on le sache arrêté là (`stopped_here`) : un pointeur parti sans ralentir peut être sorti de ce qu'on voit.
     pub fn passes(&self, view: Spot) -> bool {
         let Some((_, at)) = self.seen.back().copied() else {
             return false;
         };
-        let touches = |at: f32, size: f32| at <= EDGE || at >= size - EDGE;
-        if touches(at.0, view.0) || touches(at.1, view.1) {
+        if on_the_edge(at, view) {
             return true;
         }
         let speed = self.speed();
@@ -76,6 +91,11 @@ impl Course {
         };
         reaches(at.0, speed.0, view.0) || reaches(at.1, speed.1, view.1)
     }
+}
+
+fn on_the_edge(at: Spot, view: Spot) -> bool {
+    let touches = |at: f32, size: f32| at <= EDGE || at >= size - EDGE;
+    touches(at.0, view.0) || touches(at.1, view.1)
 }
 
 /// L'app devant, derrière, ou revenue devant sans que la main ait encore bougé.
