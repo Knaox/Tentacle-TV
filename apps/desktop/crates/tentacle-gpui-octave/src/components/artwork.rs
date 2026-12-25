@@ -80,6 +80,8 @@ pub struct Artwork {
     artist: bool,
     thumb: bool,
     eager: bool,
+    /// Posée sur une autre : rien ne la cache tant qu'elle n'est pas là.
+    over: bool,
 }
 
 impl Artwork {
@@ -94,6 +96,7 @@ impl Artwork {
             artist: false,
             thumb: false,
             eager: false,
+            over: false,
         }
     }
 
@@ -148,6 +151,12 @@ impl Artwork {
         self
     }
 
+    /// Posée sur celle d'avant (`cover_turn`) : pas d'aplat d'attente.
+    pub fn over(mut self, over: bool) -> Self {
+        self.over = over;
+        self
+    }
+
     pub fn render(self, cx: &mut App) -> Div {
         let p = theme::palette();
         let shown = self.url.as_deref().and_then(|url| {
@@ -163,13 +172,17 @@ impl Artwork {
             .rounded_bl(self.corners.bottom_left)
             .rounded_br(self.corners.bottom_right)
             .overflow_hidden()
-            .bg(p.fill_soft);
+            .when(!self.over, |frame| frame.bg(p.fill_soft));
         if let Some(url) = shown {
             let decode = self.decode_side();
             let mut image = ImageBox::new(self.id, Some(url))
                 .display_size(size(decode, decode))
                 .corners(self.corners)
-                .placeholder(Placeholder::Color(p.fill_soft));
+                .placeholder(if self.over {
+                    Placeholder::None
+                } else {
+                    Placeholder::Color(p.fill_soft)
+                });
             if self.eager {
                 image = image.eager();
             }
