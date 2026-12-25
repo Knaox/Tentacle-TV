@@ -12,6 +12,12 @@ use gpui::{App, ImageCacheError, RenderImage, Window};
 use super::eviction::UNUSED_MAX_AGE;
 use super::pipeline::{Entry, ImagePipeline, Slot};
 
+/// Une image de la dernière page quittée (à `left`) sert-elle encore ? Celles qui chargent vont au bout.
+fn kept_after_leaving(entry: &Entry, left: Instant) -> bool {
+    let unseen = matches!(entry.slot, Slot::Ready(_)) && entry.shown.is_none();
+    !unseen && left.elapsed() < UNUSED_MAX_AGE
+}
+
 impl ImagePipeline {
     /// Un hôte de page commence son rendu (ou sa mise en place) : les
     /// demandes qui suivent sont les siennes.
@@ -29,7 +35,9 @@ impl ImagePipeline {
     /// L'hôte d'une page quittée : ses images ne servent plus — sauf celles de la DERNIÈRE page
     /// quittée, gardées en service `UNUSED_MAX_AGE` (30 s) : un retour d'Octave, de la fiche ou du
     /// lecteur dans ce délai retrouve ses images DÉCODÉES (le fond de la bannière coûtait 70 ms de
-    /// décodage, et la transition attendait les images à l'écran : besoin d'`octave`, F-8).
+    /// décodage, et la transition attendait les images à l'écran : besoin d'`octave`, F-8). Celles qu'elle a
+    /// MONTRÉES seulement : une affiche chargée à l'approche et jamais peinte tient encore ses pixels en mémoire vive
+    /// (27 Mo pour une bibliothèque défilée puis quittée), et elle est déjà sur le disque.
     pub fn forget_owner(&mut self, owner: u64) {
         let Some((tour, _)) = self.owner_tours.remove(&owner) else {
             return;
@@ -63,7 +71,7 @@ impl ImagePipeline {
             _ => self
                 .owner_tours
                 .get(owner)
-                .is_some_and(|(last, left)| last == tour && left.is_none_or(|at| at.elapsed() < UNUSED_MAX_AGE)),
+                .is_some_and(|(last, left)| last == tour && left.is_none_or(|at| kept_after_leaving(entry, at))),
         })
     }
 

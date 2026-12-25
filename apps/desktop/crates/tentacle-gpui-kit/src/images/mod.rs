@@ -32,6 +32,8 @@ mod first_screen;
 pub use first_screen::read_ahead;
 mod fit;
 mod gates;
+mod ghost;
+pub use ghost::painted;
 mod glide;
 mod hosts;
 mod image_box;

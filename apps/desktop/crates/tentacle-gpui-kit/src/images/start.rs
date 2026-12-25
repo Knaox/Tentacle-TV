@@ -67,8 +67,10 @@ impl ImagePipeline {
                         Ok(image) => {
                             entry.slot = Slot::Ready(image);
                             entry.loaded_at = Some(Instant::now());
-                            // Préparée d'avance, elle n'a encore été montrée à personne.
-                            if !entry.uses.is_empty() {
+                            // Préparée d'avance, elle n'a encore été montrée à personne : son sursis part d'ici.
+                            if entry.uses.is_empty() {
+                                entry.used_at = Instant::now();
+                            } else {
                                 this.seen.insert(key);
                             }
                         }
@@ -83,9 +85,9 @@ impl ImagePipeline {
                         }
                     }
                 }
-                // Fin d'une rafale : le tas rend les tampons de décodage.
+                // Fin d'une rafale : le tas rendra les tampons de décodage, au prochain passage de la purge.
                 if !this.entries.values().any(|entry| matches!(entry.slot, Slot::Loading)) {
-                    super::eviction::release_freed_memory();
+                    this.freed = true;
                 }
             });
             drop(busy);
