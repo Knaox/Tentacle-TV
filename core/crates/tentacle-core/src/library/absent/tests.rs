@@ -1,5 +1,4 @@
-//! Les titres à la demande d'un compte, PAR LA PORTE : un serveur qui les décrit, un serveur qui n'en donne que les
-//! clés, aucune extension, la connexion directe, une coupure, une arrivée.
+//! Les titres à la demande, PAR LA PORTE : décrits par le serveur, ou leurs clés seules ; sans extension, en direct.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -160,6 +159,37 @@ fn a_title_kept_elsewhere_is_named_then_found_by_the_extension_and_the_list_read
     assert_eq!(page["cards"][0]["item"]["ProductionYear"], 1999);
     // Une fois par titre : une relecture ne recommence pas.
     assert_eq!(asked(&host, "/api/swipe/details"), 1);
+}
+
+#[test]
+fn dozens_of_titles_are_named_one_batch_after_the_other_and_the_list_reads_again_now_and_then() {
+    let host = server("", ACTIVE);
+    let keys: Vec<String> = (1..=100).map(|id| format!("movie:{id}")).collect();
+    host.http
+        .json(HttpMethod::Get, "/api/watchlist/pending", 200, &json!(keys).to_string());
+    host.http.handle(|request| {
+        let path = path_and_query(&request.url);
+        let id = path.strip_prefix("/api/swipe/details/movie/")?.split('?').next()?;
+        Some(Ok(json_response(
+            200,
+            &json!({ "title": format!("Film {id}") }).to_string(),
+        )))
+    });
+    let updates: Rc<Cell<usize>> = Rc::default();
+    let heard = updates.clone();
+    host.core().subscribe(move |event| {
+        heard.set(heard.get() + usize::from(event.contains("homeUpdate") && event.contains("watchlist")));
+    });
+    list(&host, "onDemand");
+    assert_eq!(
+        asked(&host, "/api/swipe/details"),
+        60,
+        "un lot, pas cent demandes d'un coup"
+    );
+    assert!((1..=6).contains(&updates.get()), "{} relectures", updates.get());
+    assert_eq!(names(&list(&host, "onDemand")).len(), 60);
+    assert_eq!(names(&list(&host, "onDemand")).len(), 100);
+    assert_eq!(asked(&host, "/api/swipe/details"), 100, "une fois par titre");
 }
 
 #[test]
