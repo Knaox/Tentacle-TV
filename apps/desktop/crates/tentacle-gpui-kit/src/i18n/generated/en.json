@@ -6241,6 +6241,7 @@
 "quickConnect:phone.readCode":"Read a code",
 "quickConnect:phone.requestHere":"This QR code is approved from a device that's already connected. On this one, sign in first.",
 "quickConnect:phone.showCode":"Show a code",
+"quickConnect:phone.showQr":"Or aim at it from a phone that's already connected.",
 "quickConnect:phone.showWayHint":"It aims at a QR code, with nothing to type.",
 "quickConnect:phone.tvHint":"Four characters, and the TV is yours.",
 "quickConnect:phone.tvLead":"Open Tentacle on the TV: it shows four characters.",

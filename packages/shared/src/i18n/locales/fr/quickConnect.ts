@@ -70,6 +70,7 @@ export default {
     joinWhere: "Sur l'ordinateur, ouvrez Connexion rapide, puis « Connecter un téléphone ».",
     orCode: "Ou le code",
     showCode: "Afficher un code",
+    showQr: "Ou visez-le depuis un téléphone déjà connecté.",
     readCode: "Lire un code",
     confirmThere: "Confirmez sur l'autre appareil",
     confirmThereHint: "Il demande si c'est bien le vôtre. Répondez oui, et vous êtes connecté ici.",

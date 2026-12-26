@@ -13,10 +13,10 @@ import { RapidPage } from "@/quickConnect/RapidPage";
 
 /** « TV et appareils », plein écran sur téléphone. Sur tablette, `DevicesPane` est le volet de « Moi ». */
 export function DevicesScreen() {
-  const { t } = useTranslation(["settingsMobile", "common"]);
+  const { t } = useTranslation(["settingsMobile", "nav"]);
   const { back } = useScreenBack();
   return (
-    <RapidPage title={t("settingsMobile:sections.tv")} back={{ label: t("common:back"), onPress: back }}>
+    <RapidPage title={t("settingsMobile:sections.tv")} back={{ label: t("nav:me"), onPress: back }}>
       <Devices />
     </RapidPage>
   );

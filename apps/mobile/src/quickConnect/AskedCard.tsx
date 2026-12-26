@@ -34,9 +34,10 @@ export const AskedCard = memo(function AskedCard({ request, invited, said, answe
           <Icon name={kindIcon(request.kind)} size={30} tone="key" />
         </View>
         <View style={st.grow}>
-          <Txt kind="note" tone="ink2">{t(invited ? "invite.askedHint" : "confirmTitle")}</Txt>
+          {invited ? null : <Txt kind="note" tone="ink2">{t("confirmTitle")}</Txt>}
           <Title size="card" lines={3}>{invited ? t("invite.asked", { name }) : name}</Title>
-          <Txt kind="note" tone="ink3">{[kind, t(`origin.${request.origin}`)].filter(Boolean).join(", ")}</Txt>
+          {invited ? <Txt kind="note" tone="ink2">{t("invite.askedHint")}</Txt> : null}
+          <Txt kind="note" tone="ink3">{[kind, t(`origin.${request.origin}`)].filter(Boolean).join(" · ")}</Txt>
         </View>
       </View>
       <View style={st.facts}>

@@ -1,11 +1,12 @@
 import { useCallback, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClockVeil } from "@/auth/gate/ClockVeil";
+import { GateButtonPlace, useFormInReach } from "@/auth/gate/useFormInReach";
 import { KeyboardAvoidingArea } from "@/components/ui/KeyboardAvoidingArea";
-import { Button, GiantTitle, Gutter, SkinProvider, Txt, useGutters, useKitSize } from "@/kit";
-import { ScreenScroll } from "@/kit/navigation";
+import { Button, GiantTitle, Gutter, SkinProvider, Txt, useGutters, useKitSize, useSkin } from "@/kit";
+import { PullGuard, useScreenScroll } from "@/kit/navigation";
 import { useShellInsets } from "@/kit/shell";
 
 interface RapidPageProps {
@@ -32,38 +33,53 @@ function Page({ title, lead, back, children, beside, alone = false }: RapidPageP
   const shell = useShellInsets();
   const { left } = useGutters();
   const { wide } = useKitSize();
+  const { styles } = useSkin();
   const top = Math.max(safe.top, 16);
-  const scrollY = useSharedValue(0);
-  const follow = useCallback((y: number) => {
-    "worklet";
-    scrollY.value = y;
-  }, [scrollY]);
+  /** Le bas du bouton de retour : ce qui défile s'efface avant de passer dessous. */
+  const head = top + BACK.gap + BACK.height;
+  const { ref, onScroll, scrollEventThrottle, scrollY } = useScreenScroll();
+  const { button, scroll } = useFormInReach(head);
+  const { ref: own, ...reach } = scroll;
+  const both = useCallback((view: Animated.ScrollView | null) => {
+    ref(view as Animated.ScrollView);
+    own.current = view;
+  }, [ref, own]);
   return (
-    <>
-      <KeyboardAvoidingArea>
-        <View style={st.fill}>
-          <ScreenScroll
-            onScrollY={follow}
-            contentContainerStyle={{ paddingTop: top + BACK.gap + BACK.height + BACK.foot, paddingBottom: alone ? safe.bottom + 32 : shell.bottom }}
-          >
-            <Gutter>
-              <GiantTitle size="page">{title}</GiantTitle>
-              {lead ? <Txt tone="ink2" style={st.lead}>{lead}</Txt> : null}
-              {wide && beside ? (
-                <View style={st.columns}>
-                  <View style={st.first}>{children}</View>
-                  <View style={st.second}>{beside}</View>
-                </View>
-              ) : <View style={st.body}>{children}{beside}</View>}
-            </Gutter>
-          </ScreenScroll>
-        </View>
-      </KeyboardAvoidingArea>
-      <ClockVeil top={top} scrollY={scrollY} typing={false} />
+    // Le fond va jusque sous le clavier : ses coins ronds laissent voir ce qu'il y a derrière.
+    <Animated.View style={[st.fill, styles.fill.bg]}>
       <View style={[st.back, { top: top + BACK.gap, left: left - 4 }]}>
         <Button kind="glass" size="small" icon="arrow_left-bold" onPress={back.onPress} style={st.pill}>{back.label}</Button>
       </View>
-    </>
+      <KeyboardAvoidingArea>
+        <PullGuard>
+          <Animated.ScrollView
+            {...reach}
+            ref={both}
+            onScroll={onScroll}
+            scrollEventThrottle={scrollEventThrottle}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            style={st.fill}
+            contentContainerStyle={{ paddingTop: head + BACK.foot, paddingBottom: alone ? safe.bottom + 32 : shell.bottom }}
+          >
+            <GateButtonPlace.Provider value={button}>
+              <Gutter>
+                <GiantTitle size="page">{title}</GiantTitle>
+                {lead ? <Txt tone="ink2" style={st.lead}>{lead}</Txt> : null}
+                {wide && beside ? (
+                  <View style={st.columns}>
+                    <View style={st.first}>{children}</View>
+                    <View style={st.second}>{beside}</View>
+                  </View>
+                ) : <View style={st.body}>{children}{beside}</View>}
+              </Gutter>
+            </GateButtonPlace.Provider>
+          </Animated.ScrollView>
+        </PullGuard>
+      </KeyboardAvoidingArea>
+      <ClockVeil top={head} scrollY={scrollY} typing={false} />
+    </Animated.View>
   );
 }
 
@@ -74,6 +90,6 @@ const st = StyleSheet.create({
   columns: { marginTop: 24, flexDirection: "row", gap: 44 },
   first: { width: 400, flexShrink: 1, gap: 22 },
   second: { flex: 1, maxWidth: 560 },
-  back: { position: "absolute" },
+  back: { position: "absolute", zIndex: 2 },
   pill: { height: BACK.height, borderRadius: BACK.height / 2 },
 });

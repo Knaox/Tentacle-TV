@@ -66,6 +66,7 @@ export default {
     joinWhere: "On the computer, open Quick Connect, then “Connect a phone”.",
     orCode: "Or the code",
     showCode: "Show a code",
+    showQr: "Or aim at it from a phone that's already connected.",
     readCode: "Read a code",
     confirmThere: "Confirm on the other device",
     confirmThereHint: "It's asking whether this is yours. Say yes, and you're connected here.",

@@ -6241,6 +6241,7 @@
 "quickConnect:phone.readCode":"Lire un code",
 "quickConnect:phone.requestHere":"Ce QR code se valide depuis un appareil déjà connecté. Sur celui-ci, connectez-vous d'abord.",
 "quickConnect:phone.showCode":"Afficher un code",
+"quickConnect:phone.showQr":"Ou visez-le depuis un téléphone déjà connecté.",
 "quickConnect:phone.showWayHint":"Il vise un QR code, et n'a rien à taper.",
 "quickConnect:phone.tvHint":"Quatre caractères, et le téléviseur est à vous.",
 "quickConnect:phone.tvLead":"Ouvrez Tentacle sur le téléviseur : il affiche quatre caractères.",

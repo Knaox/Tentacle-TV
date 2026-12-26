@@ -3,7 +3,7 @@
  * demande, puis « Connecter » ou « Ce n'est pas moi ». L'autre sens (montrer un code ici) et les appareils déjà connectés
  * suivent. Ce que ce serveur ne sait pas faire n'est pas là. En direct, c'est le Quick Connect de Jellyfin.
  */
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreFeatures, useCoreQuery } from "@tentacle-tv/api-client";
@@ -17,10 +17,10 @@ import { ConnectedDevices } from "./ConnectedDevices";
 import { DoneCard } from "./DoneCard";
 import { InviteSheet } from "./InviteSheet";
 import { JellyfinApprove } from "./JellyfinApprove";
-import { linkWaits, subscribeLink, takeLink } from "./pendingLink";
 import { RapidPage } from "./RapidPage";
 import { refusalText } from "./refusalWords";
 import { useApproval, type Approval } from "./useApproval";
+import { useScannedLink } from "./useScannedLink";
 import { VIEWFINDER, Viewfinder } from "./Viewfinder";
 
 
@@ -65,16 +65,7 @@ function Reading({ approval, tvOnly }: { approval: Approval; tvOnly: boolean }) 
   const { wide } = useKitSize();
   const { step, scanned, typed, decide, read } = approval;
 
-  // Un QR code visé par l'appareil photo du système : il a ouvert l'app, ou il arrive pendant qu'on est là.
-  const linked = useSyncExternalStore(subscribeLink, linkWaits, linkWaits);
-  useEffect(() => {
-    if (!linked) return;
-    const link = takeLink();
-    if (!link) return;
-    read();
-    scanned(link);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'arrivée d'un lien, une fois
-  }, [linked]);
+  useScannedLink((link) => { read(); scanned(link); });
 
   const open = step.kind === "asked" || step.kind === "done";
   // La feuille garde ce qu'elle disait pendant qu'elle s'en va.

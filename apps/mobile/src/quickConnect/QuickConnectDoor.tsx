@@ -27,5 +27,5 @@ export function JellyfinQuickConnectDoor({ baseUrl }: { baseUrl: string }) {
   const router = useRouter();
   const open = useCoreQuery({ domain: "connect", type: "quickConnectEnabled", baseUrl });
   if (!open.data) return null;
-  return <Button wide icon="device_mobile-regular" onPress={() => router.push(ENTRY_ROUTE)}>{t("quickConnectUse")}</Button>;
+  return <Button wide icon="device_mobile-regular" onPress={() => router.push(ENTRY_ROUTE)}>{t("auth:quickConnectUse")}</Button>;
 }

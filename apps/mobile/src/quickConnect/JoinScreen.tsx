@@ -3,7 +3,7 @@
  * taper ses six chiffres), ou en montrer un. Rien à taper d'autre : la session s'ouvre dès que l'autre a dit oui, et la
  * garde de l'app mène à l'accueil. Le QR code porte l'adresse du serveur : le viseur marche avant même qu'on la connaisse.
  */
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -13,11 +13,11 @@ import { useServerUrl } from "@/providers/ServerUrlContext";
 import { clock } from "./codeShape";
 import { CodeField } from "./CodeField";
 import type { JoinStep, Said } from "./joinSteps";
-import { linkWaits, subscribeLink, takeLink } from "./pendingLink";
 import { RapidPage } from "./RapidPage";
 import { refusalText } from "./refusalWords";
 import { ShownCode } from "./ShownCode";
 import { useJoin } from "./useJoin";
+import { useScannedLink } from "./useScannedLink";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { VIEWFINDER, Viewfinder } from "./Viewfinder";
 
@@ -33,15 +33,7 @@ export function JoinScreen() {
   const canShow = ways.data?.showCode === true;
   const onlyShow = canShow && !canType;
 
-  const linked = useSyncExternalStore(subscribeLink, linkWaits, linkWaits);
-  useEffect(() => {
-    if (!linked) return;
-    const link = takeLink();
-    if (!link) return;
-    read();
-    scanned(link);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'arrivée d'un lien, une fois
-  }, [linked]);
+  useScannedLink((link) => { read(); scanned(link); });
 
   // Rien à lire chez ce serveur : le code se montre d'emblée, une fois.
   const offered = useRef(false);
@@ -101,7 +93,7 @@ function Pending({ step, canRead, onShow, onRead }: { step: JoinStep; canRead: b
     <View style={[st.form, st.showing]}>
       {step.kind === "showing" ? (
         <ShownCode
-          code={step.code.code} qr={step.code.qr} until={step.until} how={t("quickConnect:showQr")}
+          code={step.code.code} qr={step.code.qr} until={step.until} how={t("quickConnect:phone.showQr")}
           note={step.code.via === "relay" ? t("quickConnect:relayNote") : step.code.serverName && t("quickConnect:phone.waitingOn", { name: step.code.serverName })}
         />
       ) : null}
@@ -123,7 +115,7 @@ function Waiting({ name, until, onCancel }: { name: string | null; until: number
           <View style={st.line}><Spinner tone="key" /><Title size="card" style={st.grow}>{t("quickConnect:phone.confirmThere")}</Title></View>
           <Txt tone="ink2">{t("quickConnect:phone.confirmThereHint")}</Txt>
           <Txt kind="note" tone="ink3" num>
-            {[name && t("quickConnect:phone.waitingOn", { name }), t("quickConnect:expiresIn", { time: clock(seconds) })].filter(Boolean).join(", ")}
+            {[name && t("quickConnect:phone.waitingOn", { name }), t("quickConnect:expiresIn", { time: clock(seconds) })].filter(Boolean).join("\n")}
           </Txt>
         </View>
       </Panel>

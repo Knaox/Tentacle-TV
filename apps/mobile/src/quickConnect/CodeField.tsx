@@ -1,8 +1,9 @@
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useContext, useState } from "react";
 import { StyleSheet, View, type KeyboardTypeOptions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "@tentacle-tv/api-client";
-import { Button, Field } from "@/kit";
+import { GateButtonPlace } from "@/auth/gate/useFormInReach";
+import { Button, Field, Txt } from "@/kit";
 import { lastDigitTyped } from "./codeShape";
 
 interface CodeFieldProps {
@@ -34,11 +35,14 @@ export const CodeField = memo(function CodeField({ busy, error, keyboard, onCode
   return (
     <View style={st.form}>
       <Field
-        label={label ?? t("quickConnect:phone.orCode")} value={code} onChange={change} placeholder="482 913" error={error} help={help}
+        label={label ?? t("quickConnect:phone.orCode")} value={code} onChange={change} placeholder="482 913" error={error}
         keyboardType={keyboard} autoCapitalize="characters" autoCorrect={false} autoComplete="off" textContentType="none" spellCheck={false}
         returnKeyType="go" editable={!busy} onSubmitEditing={() => send(code)}
       />
-      <Button kind="action" wide busy={busy} disabled={!code.trim()} onPress={() => send(code)}>{submit ?? t("common:continueLabel")}</Button>
+      <View ref={useContext(GateButtonPlace)} collapsable={false}>
+        <Button kind="action" wide busy={busy} disabled={!code.trim()} onPress={() => send(code)}>{submit ?? t("common:continueLabel")}</Button>
+      </View>
+      {help ? <Txt kind="note" tone="ink3">{help}</Txt> : null}
     </View>
   );
 });
