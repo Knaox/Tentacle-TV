@@ -1,0 +1,95 @@
+import { memo, type ComponentProps, type ReactNode } from "react";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { GestureDetector } from "react-native-gesture-handler";
+import Animated from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
+
+import { Icon, type IconName } from "../icons/Icon";
+import { useGutters, useSkin } from "../theme";
+import { ActionGradient } from "./SkinGradient";
+
+type AnyGesture = ComponentProps<typeof GestureDetector>["gesture"];
+type Moving = StyleProp<ViewStyle>;
+
+export interface SwipeRowProps {
+  /** Ce que rend `useSwipeRow` (`kit/motion`) : le geste, le mouvement de la ligne, l'apparition de chaque côté. */
+  swipe: { gesture: AnyGesture; style: Moving; leftStyle: Moving; rightStyle: Moving };
+  /** Ce qui se découvre en glissant vers la droite (reprendre), et vers la gauche (retirer). */
+  leftIcon?: IconName;
+  rightIcon?: IconName;
+  children: ReactNode;
+}
+
+/**
+ * Une ligne qui se glisse, d'un bord à l'autre de l'écran. Ce geste double toujours un bouton ou une feuille : personne
+ * n'est obligé de le deviner. Le mouvement vient de `kit/motion` ; ici, le dessin.
+ */
+export const SwipeRow = memo(function SwipeRow({ swipe, leftIcon = "play-fill", rightIcon = "trash-regular", children }: SwipeRowProps) {
+  const { styles } = useSkin();
+  const { left, right } = useGutters();
+  return (
+    <View style={[st.swipe, { marginLeft: -left, marginRight: -right }]}>
+      <Animated.View pointerEvents="none" style={[st.side, st.left, swipe.leftStyle]}>
+        <ActionGradient />
+        <Icon name={leftIcon} size={22} color="#ffffff" />
+      </Animated.View>
+      <Animated.View pointerEvents="none" style={[st.side, st.right, swipe.rightStyle]}>
+        <LinearGradient colors={REMOVE} start={LEFT} end={RIGHT} style={StyleSheet.absoluteFill} />
+        <Icon name={rightIcon} size={22} color="#ffffff" />
+      </Animated.View>
+      <GestureDetector gesture={swipe.gesture}>
+        <Animated.View style={[{ paddingLeft: left, paddingRight: right }, swipe.style, styles.fill.bg]}>{children}</Animated.View>
+      </GestureDetector>
+    </View>
+  );
+});
+
+/** Le rouge d'un retrait : le même sur toutes les peaux. */
+const REMOVE = ["#c3203c", "#c3203c"] as const;
+const LEFT = { x: 0, y: 0.5 };
+const RIGHT = { x: 1, y: 0.5 };
+
+export interface OrderRowProps {
+  /** Ce que rend `useDragOrder` pour cette ligne. */
+  drag: { gesture: AnyGesture; style: Moving };
+  /** Tenue par le doigt : elle se soulève. */
+  lifted?: boolean;
+  /** « Déplacer Spring » : le nom de la poignée. */
+  handleLabel: string;
+  /** Pour ranger sans glisser : VoiceOver propose « monter » et « descendre ». */
+  onNudge?: (by: -1 | 1) => void;
+  nudgeLabels?: { up: string; down: string };
+  children: ReactNode;
+}
+
+/** Une ligne qu'on range : la poignée seule prend le doigt, le reste laisse défiler. */
+export const OrderRow = memo(function OrderRow({ drag, lifted = false, handleLabel, onNudge, nudgeLabels, children }: OrderRowProps) {
+  const { styles } = useSkin();
+  return (
+    <Animated.View style={[st.order, lifted && st.lifted, drag.style]}>
+      {lifted ? <Animated.View style={[StyleSheet.absoluteFill, st.liftedGround, styles.fill.bg2]} /> : null}
+      <GestureDetector gesture={drag.gesture}>
+        <View
+          accessible accessibilityRole="adjustable" accessibilityLabel={handleLabel} style={st.handle}
+          accessibilityActions={onNudge && nudgeLabels ? [{ name: "up", label: nudgeLabels.up }, { name: "down", label: nudgeLabels.down }] : undefined}
+          onAccessibilityAction={(event) => onNudge?.(event.nativeEvent.actionName === "up" ? -1 : 1)}
+        >
+          <Icon name="dots_six_vertical-regular" size={21} tone="ink3" />
+        </View>
+      </GestureDetector>
+      <View style={st.grow}>{children}</View>
+    </Animated.View>
+  );
+});
+
+const st = StyleSheet.create({
+  swipe: { overflow: "hidden" },
+  side: { position: "absolute", top: 0, bottom: 0, width: "50%", justifyContent: "center", paddingHorizontal: 26 },
+  left: { left: 0, alignItems: "flex-start" },
+  right: { right: 0, alignItems: "flex-end" },
+  order: { flexDirection: "row", alignItems: "center" },
+  lifted: { zIndex: 3, marginHorizontal: -10, paddingHorizontal: 10 },
+  liftedGround: { borderRadius: 14, boxShadow: "0px 16px 40px -12px rgba(0, 0, 0, 0.7)" },
+  handle: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
+  grow: { flex: 1 },
+});
