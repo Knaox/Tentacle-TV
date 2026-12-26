@@ -55,6 +55,12 @@ export interface RequestInput {
   code?: string;
   /** Relais : la clé qui autorise CE serveur à répondre. */
   relayAnswerKey?: string;
+  /** Née d'une invitation (`inviteStore.ts`) : le compte qui a invité, le SEUL à pouvoir la confirmer. */
+  invitedBy?: string;
+  /** La clé de l'appareil est prouvée par le témoin du QR code (invitation). */
+  keyVerified?: boolean;
+  /** Le temps laissé pour valider ; sans lui, celui d'un code affiché. */
+  ttlSeconds?: number;
 }
 
 export interface QuickConnectRequest extends RequestInput {
@@ -69,7 +75,7 @@ export interface QuickConnectRequest extends RequestInput {
 export class RequestStore {
   private readonly byId = new Map<string, QuickConnectRequest>();
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(private readonly now: () => number = () => Date.now()) {}
 
   /** Une demande neuve ; `null` : plafond atteint (ou plus un code libre). */
   create(input: RequestInput): QuickConnectRequest | null {
@@ -89,7 +95,7 @@ export class RequestStore {
       id: crypto.randomBytes(16).toString("hex"),
       code,
       createdAt,
-      expiresAt: createdAt + QUICK_CONNECT_CODE_TTL_S * 1000,
+      expiresAt: createdAt + (input.ttlSeconds ?? QUICK_CONNECT_CODE_TTL_S) * 1000,
       state: "pending",
     };
     this.byId.set(request.id, request);

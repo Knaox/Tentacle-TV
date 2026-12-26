@@ -1,0 +1,7 @@
+{"cases":[
+{"name":"témoin, code, empreinte et clé","input":{"pass":"temoin-factice-abcdef0","code":"482913","verifier":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","key":"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"},"expected":{"proof":"5L4IIMZZ1pM_RCtHlh46VDoR6DaUicKAwxV54XOzRbI"}},
+{"name":"sans clé (un hôte qui ne sait pas sceller)","input":{"pass":"temoin-factice-abcdef0","code":"482913","verifier":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"},"expected":{"proof":"ylSMEG3HwSPUG4QER2sYBVDThwWLkGpuI2bkRDpw9NI"}},
+{"name":"un autre code","input":{"pass":"temoin-factice-abcdef0","code":"000000","verifier":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","key":"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"},"expected":{"proof":"G7sSXg9wxqJG_EHKtCD76facl7lmw89bPY4R0B6Xg_8"}},
+{"name":"un autre témoin","input":{"pass":"autre-temoin-factice-0","code":"482913","verifier":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","key":"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"},"expected":{"proof":"TKLV8dpq9OkA04DC2XD5-694HjZrIga1vWvHu8Y82N0"}},
+{"name":"un témoin plus long qu'un bloc de SHA-256","input":{"pass":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","code":"482913","verifier":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","key":"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"},"expected":{"proof":"ul352u9eIQt_Un0tRXSCpdYqLQBzaggPdr-kSqtVsVc"}}
+]}
