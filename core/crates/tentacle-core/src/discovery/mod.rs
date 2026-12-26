@@ -66,6 +66,7 @@ mod tests_trailers_direct;
 mod tests_trailers_online;
 pub mod trailer_audio;
 pub mod trailer_catalog;
+pub mod trailer_dailymotion;
 pub mod trailer_hint;
 pub mod trailer_library;
 pub mod trailer_library_catalog;
@@ -89,6 +90,7 @@ pub mod trailer_preview_warm_titles;
 #[cfg(test)]
 mod trailer_preview_warm_titles_tests;
 pub mod trailer_rank;
+pub mod trailer_report;
 #[cfg(test)]
 mod trailer_rules_tests;
 pub mod trailer_show;
@@ -96,6 +98,7 @@ pub mod trailer_show;
 mod trailer_show_tests;
 pub mod trailer_stream;
 pub mod trailer_stream_direct;
+pub mod trailer_subtitles;
 pub mod trailer_target;
 mod trailer_youtube_id;
 pub mod trailers;

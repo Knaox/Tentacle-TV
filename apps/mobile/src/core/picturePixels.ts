@@ -9,15 +9,15 @@ import { readPixels } from "@tentacle-tv/core-native";
 
 let born: Promise<unknown> | null = null;
 
-/** `side` : assez pour lire 64 × 64 pixels, sans décoder une affiche entière. */
-export async function picturePixels(url: string, side: number): Promise<string> {
+/** `side` : assez pour lire 64 × 64 pixels, sans décoder une affiche entière. `out` : le carré rendu, quand 64 ne suffit pas. */
+export async function picturePixels(url: string, side: number, out?: number): Promise<string> {
   const load = () => Image.loadAsync({ uri: url }, { maxWidth: side, maxHeight: side });
   if (born === null) {
     const first = load();
     // Manquée ou réussie, le chargeur existe.
     born = first.catch(() => undefined);
-    return readPixels(await first);
+    return readPixels(await first, out);
   }
   await born;
-  return readPixels(await load());
+  return readPixels(await load(), out);
 }

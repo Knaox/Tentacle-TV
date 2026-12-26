@@ -3,6 +3,7 @@
  * une carte mémoïsée la reçoit telle quelle. Elle est dessinée une fois pour toute l'app (`TitleSheetHost`).
  */
 import { useSyncExternalStore, type ReactNode } from "react";
+import type { SkinFace } from "@/kit";
 
 /** Ce que la carte sait déjà : la feuille le montre tout de suite, le moteur dit le reste. */
 interface CardFace {
@@ -10,6 +11,8 @@ interface CardFace {
   /** La ligne sous le titre, écrite. Absente : l'année, la durée et le genre que le moteur rend. */
   note?: string;
   poster?: string | null;
+  /** La peau de la fiche qui l'ouvre. Absente : la feuille prend les couleurs de l'affiche. */
+  skin?: SkinFace;
   /** « Pourquoi ce titre » : la phrase, prête. */
   why?: ReactNode;
   /** « Ne plus me proposer » : le geste n'existe que donné. La feuille se referme ensuite. */

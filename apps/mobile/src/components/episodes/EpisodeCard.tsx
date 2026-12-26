@@ -2,6 +2,7 @@ import { memo, useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { LibraryFicheCard } from "@tentacle-tv/core/generated/LibraryFicheCard";
+import { useFicheFace } from "@/components/detail/ficheFace";
 import { Icon, Picture, PictureProgress, Press, Ring, RoundButton, SeenMark, Txt } from "@/kit";
 import { usePlay } from "@/player/openPlayer";
 import { openTitleSheet } from "@/title/titleSheetStore";
@@ -20,7 +21,8 @@ export const EpisodeCard = memo(function EpisodeCard({ card, current }: EpisodeC
   const { t } = useTranslation("titleMobile");
   const { aim, open } = usePlay(card.id);
   const keep = useKeepOffline(card);
-  const more = useCallback(() => { haptic("longPress"); openTitleSheet({ id: card.id, title: card.name }); }, [card.id, card.name]);
+  const skin = useFicheFace();
+  const more = useCallback(() => { haptic("longPress"); openTitleSheet({ id: card.id, title: card.name, skin }); }, [card.id, card.name, skin]);
   const title = card.indexNumber !== null ? t("episodeTitle", { number: card.indexNumber, name: card.name }) : card.name;
   const started = card.progressPercent > 0 && !card.watched;
   const minutes = started ? card.remainingMinutes : card.runtimeMinutes;

@@ -32,6 +32,12 @@ describe("le titre ajusté", () => {
       for (const line of lines) expect(textWidth(line, cut) * size).toBeLessThanOrEqual(353);
     }
   });
+  it("un emoji a sa place, ce qui le compose n'en a pas", () => {
+    expect(textWidth("\ud83c\udfac", "large")).toBeGreaterThan(1.25);
+    expect(textWidth("\ud842\udfb7", "large")).toBeLessThan(1.1);
+    expect(textWidth("\u2764\ufe0f", "large")).toBe(textWidth("\u2764", "large"));
+    expect(textWidth("\ud83d\udc4d\ud83c\udffd", "large")).toBe(textWidth("\ud83d\udc4d", "large"));
+  });
   it("un titre interminable prend des lignes, pas une loupe", () => {
     const { size, lines } = fitTitle("Docteur Folamour ou : comment j’ai appris à ne plus m’en faire et à aimer la bombe", phone);
     expect(lines.length).toBeLessThanOrEqual(4);

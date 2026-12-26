@@ -2,11 +2,10 @@
 
 use serde_json::{Value, json};
 
-use super::trailer_show::{
-    SUBTITLE_KEY, TrailerPlace, TrailerStep, TrailerSubtitle, dailymotion_master, failure_step, offered_subtitle,
-    read_subtitles, start_subtitle,
-};
+use super::trailer_dailymotion::dailymotion_master;
+use super::trailer_show::{TrailerPlace, TrailerStep, failure_step};
 use super::trailer_stream::RelayedPlayback;
+use super::trailer_subtitles::{SUBTITLE_KEY, TrailerSubtitle, offered_subtitle, read_subtitles, start_subtitle};
 use crate::host::HttpMethod;
 use crate::host::testing::{TEST_USER_ID, TestHost};
 
