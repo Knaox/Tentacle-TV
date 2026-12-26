@@ -1,8 +1,8 @@
 /**
- * Le pilote de transfert du mobile : le téléchargeur natif d'expo-file-system
- * (module hérité, `createDownloadResumable`) derrière le `TransferDriver` du
- * cœur. La politique — reprise, intégrité, arrêt du transcodage, codes
- * d'erreur — reste dans le cœur ; ce fichier tire un flux dans le `.part`.
+ * Tirer un flux dans le `.part`, comme le moteur le demande : le téléchargeur
+ * natif d'expo-file-system (module hérité, `createDownloadResumable`). La
+ * politique — reprise, intégrité, arrêt du transcodage, codes d'erreur — est
+ * au moteur ; ce fichier exécute et dit comment il s'est arrêté.
  *
  * Deux natifs, deux comportements, lus dans les sources d'expo-file-system :
  * - **Android** pose lui-même `Range: bytes=<resumeData>-` et AJOUTE au fichier
@@ -15,41 +15,36 @@
  *   (`resumeSidecar`, rendu possible par `patches/expo-file-system.patch`).
  *   Un jeton périmé (conteneur renommé à une mise à jour) fait échouer la
  *   reprise → on l'oublie, la politique repart de zéro.
- * - Sur les deux, les en-têtes de réponse n'arrivent qu'à la résolution :
- *   `onHeaders` n'est jamais appelé — la session de transcodage est choisie
- *   par le client (voir `worker.ts`) et le serveur l'honore.
+ * - Sur les deux, les en-têtes de réponse n'arrivent qu'à la fin : la session
+ *   de transcodage est choisie par le moteur, et le serveur l'honore.
  */
 
 import { Platform } from "react-native";
 import { createDownloadResumable, FileSystemSessionType } from "expo-file-system/legacy";
-import type { FileStore, TransferDriver, TransferOutcome, TransferRequest } from "@tentacle-tv/offline-core";
+import type { OfflineDriverOutcome } from "@tentacle-tv/core/generated/OfflineDriverOutcome";
+import type { OfflineTransferRequest } from "@tentacle-tv/core/generated/OfflineTransferRequest";
+import { removeLocal } from "./engine/deviceFiles";
+import type { TransferSignal } from "./engine/transferSignal";
 import { dropResumeSidecar, readResumeSidecar } from "./resumeSidecar";
-import type { ResumeTokenStore } from "./resumeTokens";
+import { resumeTokens as tokens } from "./resumeTokens";
 import { isBackgroundTransfers } from "./settings";
 
 const IS_ANDROID = Platform.OS === "android";
 
-export function createExpoTransferDriver(files: FileStore, tokens: ResumeTokenStore): TransferDriver {
-  return {
-    download: (request) => download(files, tokens, request),
-    stopTranscode: async (url, headers) => {
-      try {
-        await fetch(url, { method: "DELETE", headers });
-      } catch {
-        // Best-effort : Jellyfin finira par libérer la session tout seul.
-      }
-    },
-    forget: (partPath) => tokens.forget(partPath),
-  };
+export interface PullRequest extends OfflineTransferRequest {
+  signal: TransferSignal;
+  /** Le total écrit jusqu'ici, reprise comprise. */
+  onBytes(bytes: number): void;
+  onTotal(totalBytes: number): void;
 }
 
-/** Jette un `.part` ; déjà absent : rien de mieux à faire ici. */
-function discard(files: FileStore, partPath: string): void {
-  try {
-    files.remove(partPath);
-  } catch {
-    // Un `.part` qui reste sera jeté au prochain passage.
-  }
+/**
+ * Classement par le message natif : ni iOS ni Android ne rendent de code errno à travers Expo. Les libellés
+ * « disque plein » sont ceux de `NSFileWriteOutOfSpaceError` et d'`ENOSPC` (« No space left on device »).
+ */
+function isDiskFull(error: unknown): boolean {
+  const text = error instanceof Error ? error.message : String(error);
+  return /no space left|not enough space|out of space|ENOSPC|insufficient storage/i.test(text);
 }
 
 function lowercaseKeys(headers: Record<string, string>): Record<string, string> {
@@ -59,7 +54,7 @@ function lowercaseKeys(headers: Record<string, string>): Record<string, string> 
 }
 
 /** Jeton d'une pause, sinon celui d'une coupure — consommé au passage. */
-async function pickResumeToken(tokens: ResumeTokenStore, partPath: string): Promise<string | null> {
+async function pickResumeToken(partPath: string): Promise<string | null> {
   const paused = tokens.get(partPath);
   if (paused !== null) return paused;
   const afterOutage = await readResumeSidecar(partPath);
@@ -67,17 +62,17 @@ async function pickResumeToken(tokens: ResumeTokenStore, partPath: string): Prom
   return afterOutage;
 }
 
-async function download(
-  files: FileStore,
-  tokens: ResumeTokenStore,
-  request: TransferRequest,
-): Promise<TransferOutcome> {
+export async function pullToPart(request: PullRequest): Promise<OfflineDriverOutcome> {
+  if (request.forgetResumeState) {
+    tokens.forget(request.partPath);
+    await dropResumeSidecar(request.partPath);
+  }
   // iOS : d'abord le jeton d'une pause explicite, sinon celui qu'une coupure a
   // laissé à côté du `.part` — sans lui, une erreur réseau coûtait le fichier
   // entier. Ce dernier ne sert QU'UNE fois : consommé tout de suite, il ne peut
   // pas boucler s'il est périmé, et le natif en réécrira un frais au prochain
   // échec s'il en a un.
-  const resumeToken = IS_ANDROID ? null : await pickResumeToken(tokens, request.partPath);
+  const resumeToken = IS_ANDROID ? null : await pickResumeToken(request.partPath);
   const resumeData = IS_ANDROID
     ? request.resumeFrom > 0
       ? String(request.resumeFrom)
@@ -92,14 +87,14 @@ async function download(
   const task = createDownloadResumable(
     request.url,
     request.partPath,
-    { headers: request.headers, sessionType },
+    { headers: request.headers as Record<string, string>, sessionType },
     ({ totalBytesWritten, totalBytesExpectedToWrite }) => {
       bytesKnown = totalBytesWritten;
       request.onBytes(totalBytesWritten);
       // iOS rend -1 quand la longueur est inconnue (transcodage progressif au
       // tout début) ; la politique ignore aussi les valeurs répétées.
       if (totalBytesExpectedToWrite > 0) {
-        request.onTotal?.(request.resumeFrom + totalBytesExpectedToWrite);
+        request.onTotal(request.resumeFrom + totalBytesExpectedToWrite);
       }
     },
     resumeData,
@@ -128,14 +123,14 @@ async function download(
   try {
     // Bascule déjà posée avant que le transfert ne démarre : on ne lance rien.
     if (request.signal.cancel) {
-      discard(files, request.partPath);
+      removeLocal(request.partPath);
       return { kind: "canceled" };
     }
     if (request.signal.pause) return { kind: "paused", bytesKnown };
     result = await task.downloadAsync();
   } catch (error) {
     if (request.signal.cancel) {
-      discard(files, request.partPath);
+      removeLocal(request.partPath);
       return { kind: "canceled" };
     }
     if (request.signal.pause) return { kind: "paused", bytesKnown };
@@ -143,17 +138,16 @@ async function download(
     // de zéro. Le natif vient d'écrire un jeton frais à côté du `.part` :
     // c'est lui qui servira au prochain essai.
     if (resumeToken !== null) tokens.forget(request.partPath);
-    const cause = files.classify(error) === "disk-full" ? "disk-full" : "network";
-    return { kind: "failed", cause, bytesKnown };
+    return { kind: "failed", cause: isDiskFull(error) ? "disk-full" : "network", bytesKnown };
   } finally {
     unsubscribe();
   }
-  // Le jeton doit être rangé AVANT de rendre la main : le moteur relit la base.
+  // Le jeton doit être rangé AVANT de rendre la main : la reprise le relit.
   if (pausing !== null) await pausing;
 
   if (result === undefined) {
     if (request.signal.cancel) {
-      discard(files, request.partPath);
+      removeLocal(request.partPath);
       if (!IS_ANDROID) {
         tokens.forget(request.partPath);
         void dropResumeSidecar(request.partPath);
@@ -173,14 +167,10 @@ async function download(
 
   // Android a AJOUTÉ un corps complet à la suite du `.part` : corrompu.
   if (IS_ANDROID && result.status === 200 && request.resumeFrom > 0) {
-    discard(files, request.partPath);
+    removeLocal(request.partPath);
     return { kind: "failed", cause: "range-ignored", bytesKnown: 0 };
   }
 
   const headers = lowercaseKeys(result.headers ?? {});
-  return {
-    kind: "done",
-    status: result.status,
-    header: (name) => headers[name.toLowerCase()] ?? null,
-  };
+  return { kind: "done", status: result.status, retryAfter: headers["retry-after"] ?? null };
 }

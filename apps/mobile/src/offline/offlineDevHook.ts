@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import type { JellyfinClient } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
-import type { EnqueueOutcome, OfflineVariantKind } from "@tentacle-tv/offline-core";
-import { keepOffline, listOfflineEntries, type OfflineEntry } from "./engineApi";
+import type { OfflineVariantKind } from "@tentacle-tv/offline-core";
+import { keepOffline, listOfflineEntries, type EnqueueOutcome, type OfflineEntry } from "./engineApi";
 import { buildKeepItem } from "./keepTargets";
 
 export interface OfflineDevHook {
@@ -28,7 +28,7 @@ export function useOfflineDevHook(client: JellyfinClient, userId: string | null)
       keep: async (itemId, kind = "original") => {
         const item = await client.fetch<MediaItem>(`/Users/${userId}/Items/${itemId}?Fields=MediaSources,MediaStreams`);
         const options = { kind, preset: "p720" as const, autoDeleteAfterWatch: false, autoDeleteDelayMinutes: 0 };
-        return keepOffline(userId, [buildKeepItem(item, options)]);
+        return keepOffline([buildKeepItem(item, options)]);
       },
       entries: () => listOfflineEntries(userId),
     };

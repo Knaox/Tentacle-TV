@@ -1,5 +1,5 @@
 /**
- * La musique gardée sur le mobile : le compte de l'appareil, la base ouverte
+ * La musique gardée sur le mobile : le compte de l'appareil, la liste lue
  * seulement au premier abonnement, le fichier gardé remis au lecteur
  * (`kept.localUri`), et la file hors ligne faite des seuls titres gardés.
  */
@@ -11,13 +11,13 @@ const h = vi.hoisted(() => ({ listed: 0, offline: false, tracks: [] as KeptMusic
 
 vi.mock("../../offline/engineRuntime", () => ({ subscribeOfflineChanged: () => () => undefined, subscribeOfflineProgress: () => () => undefined }));
 vi.mock("../../offline/engineMusicApi", () => ({
-  listKeptMusic: () => {
+  listKeptMusic: async () => {
     h.listed += 1;
     return { tracks: h.tracks, collections: [] };
   },
-  keepMusicOffline: () => ({ accepted: true, neededBytes: 0 }),
+  keepMusicOffline: async () => ({ accepted: true, neededBytes: 0 }),
   removeKeptMusic: async () => undefined,
-  saveKeptMusicCollections: () => undefined,
+  saveKeptMusicCollections: async () => undefined,
   keptMusicFileUri: () => h.fileUri,
   keptMusicResourceUri: (rel: string) => `file:///doc/offline/${rel}`,
 }));
@@ -44,7 +44,7 @@ describe("musique gardée (mobile)", () => {
     h.tracks = [kept("jf:a"), kept("jf:b", { status: "downloading" })];
   });
 
-  it("la base ne s'ouvre qu'au premier abonnement, même s'il précède le stockage", async () => {
+  it("la liste ne se lit qu'au premier abonnement, même s'il précède le stockage", async () => {
     expect(h.listed).toBe(0);
     const off = subscribeKeptMusic(() => undefined);
     expect(h.listed).toBe(0);

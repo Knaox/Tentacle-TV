@@ -1,284 +1,180 @@
 /**
- * Le moteur hors ligne du mobile, et ce qui l'entoure : le pilote expo, la
- * base et la racine locales, ce qui tient un transfert vivant en arrière-plan
- * (`backgroundTransfers.ts`), la purge des échéances et la réparation au
- * démarrage.
+ * Le hors ligne du mobile, tenu par le MOTEUR : c'est lui qui ouvre la base des titres gardés
+ * (`Documents/offline/tentacle-offline.db`, celle des versions d'avant), qui décide des transferts et qui
+ * purge. Ici, ce qu'il ne peut pas faire seul : dire où est la base, mener les transferts qu'il demande
+ * (`engine/transferPilot.ts`), et tenir l'app en vie pendant ce temps (`backgroundTransfers.ts`).
  *
- * Singleton de module, construit au premier appel : un utilisateur qui ne
- * garde rien hors ligne n'ouvre ni base ni dossier. Les évènements du moteur
- * (`downloads://changed`, `downloads://progress`) sont rendus à l'interface
- * par deux abonnements — l'équivalent du canal IPC du bureau.
+ * ⚠️ Un seul maître : plus rien en JavaScript n'ouvre cette base. Deux SQLite dans le même processus ne
+ * voient pas les verrous l'un de l'autre.
  */
-
-import {
-  DownloadEngine,
-  heal,
-  purgeDueClaims,
-  repairUsage,
-  type Creds,
-  type EngineEvent,
-  type FinalizeVerdict,
-  type ProgressPayload,
-  runningFileIds,
-  userPausedFileIds,
-} from "@tentacle-tv/offline-core";
-import { finalizeMp4, setExcludedFromBackup } from "../../modules/offline-storage";
+import { onCoreDoorReady } from "@tentacle-tv/api-client";
+import type { OfflineEngineLimits } from "@tentacle-tv/core/generated/OfflineEngineLimits";
+import type { OfflineEvent } from "@tentacle-tv/core/generated/OfflineEvent";
 import { publicLog } from "../../modules/offline-storage/publicLog";
-import {
-  onEngineBusy,
-  onEngineHeld,
-  onEngineProgress,
-  onEngineQueueChanged,
-  setPauseAllHandler,
-  stopBackgroundTransfers,
-} from "./backgroundTransfers";
-import { isOfflineMode } from "./connectivityStore";
-import { localDb } from "./database";
-import { nowPlayingItemId } from "./nowPlaying";
-import { transferImmediateRetries, transferParallelLimit, transferMusicParallelLimit } from "./backgroundParallel";
-import { serverPrepareForEngine } from "./serverPrepare";
-import { canStartTransfers } from "./transferGate";
-import { expoFileStore } from "./expoFileStore";
+import { setExcludedFromBackup } from "../../modules/offline-storage";
+import { getAppSession, onSessionChange } from "../session/appSession";
+import { onEngineBusy, onEngineHeld, onEngineProgress, onEngineQueueChanged, setPauseAllHandler, stopBackgroundTransfers } from "./backgroundTransfers";
+import { askOffline, askOfflineNow, setOfflineGate, tellOffline } from "./engine/askOffline";
+import { prepareOfflineRoot } from "./engine/deviceFiles";
+import { engineStatus, loadSettings, refreshMirror } from "./engine/mirror";
+import { finalizeTransfer, signalTransfer, startTransfer, traceUnexpected } from "./engine/transferPilot";
+import { engineLimits } from "./engineLimits";
 import { runHevcRepair } from "./hevcRepair";
-import { createExpoTransferDriver } from "./expoTransferDriver";
-import { makeFetcher, makePublicFetcher } from "./fetcher";
-import { resumeTokens } from "./resumeTokens";
-import { offlineVolume } from "./volume";
 
-/** Tour de purge, comme le bureau. */
-const PURGE_TICK_MS = 60_000;
+export const DB_FILE_NAME = "tentacle-offline.db";
+
+export type OfflineProgress = Omit<Extract<OfflineEvent, { type: "progress" }>, "type">;
 
 const changedListeners = new Set<() => void>();
-const progressListeners = new Set<(payload: ProgressPayload) => void>();
+const progressListeners = new Set<(payload: OfflineProgress) => void>();
 const playbackListeners = new Set<() => void>();
 
-/** « Quelque chose a changé » : les listes locales se rechargent. */
-export function subscribeOfflineChanged(listener: () => void): () => void {
-  changedListeners.add(listener);
-  return () => {
-    changedListeners.delete(listener);
-  };
+function subscribe<T>(listeners: Set<T>, listener: T): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 }
 
-/** Progression brute d'un transfert (déjà étranglée par le cœur). */
-export function subscribeOfflineProgress(listener: (payload: ProgressPayload) => void): () => void {
-  progressListeners.add(listener);
-  return () => {
-    progressListeners.delete(listener);
-  };
+/** « Quelque chose a changé » : la liste est déjà relue quand l'écouteur est prévenu. */
+export const subscribeOfflineChanged = (listener: () => void): (() => void) => subscribe(changedListeners, listener);
+
+/** Progression d'un transfert (déjà étranglée par le moteur). */
+export const subscribeOfflineProgress = (listener: (payload: OfflineProgress) => void): (() => void) => subscribe(progressListeners, listener);
+
+/** La progression LOCALE d'une lecture a changé : listes et états se relisent — jamais la source du lecteur. */
+export const subscribeOfflinePlaybackChanged = (listener: () => void): (() => void) => subscribe(playbackListeners, listener);
+
+const tellAll = (listeners: Set<() => void>): void => {
+  for (const listener of [...listeners]) listener();
+};
+
+async function onChanged(): Promise<void> {
+  await refreshMirror();
+  onEngineQueueChanged(engineStatus()?.pending ?? 0);
+  tellAll(changedListeners);
 }
 
-/**
- * La progression LOCALE a changé (position, vu) : les listes et états se
- * rechargent — jamais la source du lecteur, qui rechargerait le média.
- */
-export function subscribeOfflinePlaybackChanged(listener: () => void): () => void {
-  playbackListeners.add(listener);
-  return () => {
-    playbackListeners.delete(listener);
-  };
+function hear(event: OfflineEvent, root: string): void {
+  switch (event.type) {
+    case "transfer":
+      return startTransfer(event);
+    case "signal":
+      return signalTransfer(event);
+    case "finalize":
+      return finalizeTransfer(event);
+    case "progress":
+      for (const listener of [...progressListeners]) listener(event);
+      return onEngineProgress(event);
+    case "changed":
+      // Une fin de transfert en est un : certaines opérations du système remettent cet attribut à zéro.
+      setExcludedFromBackup(root, true);
+      void onChanged();
+      return;
+    case "playbackChanged":
+      void refreshMirror().then(() => tellAll(playbackListeners));
+      return;
+    case "busy":
+      return onEngineBusy(event.busy);
+    case "held":
+      return onEngineHeld(event);
+    case "unexpected":
+      return traceUnexpected(event);
+  }
 }
 
-export function notifyOfflinePlaybackChanged(): void {
-  for (const listener of playbackListeners) listener();
-}
+let opened: Promise<boolean> | null = null;
 
-export function notifyOfflineChanged(): void {
-  // Certaines opérations système remettent l'attribut « ne pas sauvegarder »
-  // à zéro : on le repose à chaque changement — une fin de transfert en est un.
+/** Ouvre la base au nom de l'appareil. Personne n'est connecté, ou elle ne répond pas : faux, et on réessaiera. */
+async function open(): Promise<boolean> {
+  if (getAppSession().mode === null) return false;
   try {
-    setExcludedFromBackup(offlineVolume().root, true);
-  } catch {
-    // Sans racine (jamais créée), rien à exclure.
+    const root = prepareOfflineRoot();
+    // Un rechargement du JavaScript laisse le moteur ouvert, ses transferts sans pilote : on repart de la base.
+    await askOfflineNow({ domain: "offline", type: "engineClose" });
+    const status = await askOfflineNow({
+      domain: "offline",
+      type: "engineOpen",
+      dbPath: `${root}/${DB_FILE_NAME}`,
+      mediaRoot: root,
+      limits: engineLimits(),
+    });
+    const { found, saved, climbDeferred, rebuilt } = status.opening;
+    if (saved || climbDeferred || rebuilt) publicLog("hors-ligne-fond", `base ouverte : palier ${found}, copie ${saved}, montée remise ${climbDeferred}, refaite ${rebuilt}`);
+    return true;
+  } catch (error) {
+    publicLog("hors-ligne-fond", `la base ne s'ouvre pas (${error instanceof Error ? error.message : "inconnu"})`, "warn");
+    return false;
   }
-  for (const listener of changedListeners) listener();
 }
 
-function emit(event: EngineEvent, payload: unknown): void {
-  if (event === "downloads://changed") {
-    notifyOfflineChanged();
-    onEngineQueueChanged(engine?.pending() ?? 0);
-    return;
-  }
-  const progress = payload as ProgressPayload;
-  for (const listener of progressListeners) listener(progress);
-  onEngineProgress(progress);
-}
-
-let engine: DownloadEngine | null = null;
-let purgeTimer: ReturnType<typeof setInterval> | null = null;
-let creds: Creds | null = null;
-
-async function finalizeLightFile(absPath: string): Promise<FinalizeVerdict> {
-  const outcome = await finalizeMp4(absPath);
-  // Un fichier arrivé sans son index n'est pas un remux raté : le moteur le
-  // jette et repart du transfert plutôt que de rejouer un remux impossible.
-  if (outcome === "unusable") return "unusable";
-  // Un titre muet non plus : le retélécharger donnerait le même fichier.
-  if (outcome === "noaudio") return "noaudio";
-  if (outcome === "failed") throw new Error("finalizeMp4 failed");
-  return "ok";
-}
-
-/** Le moteur, construit au premier appel. */
-export function offlineEngine(): DownloadEngine {
-  if (engine !== null) return engine;
-  engine = new DownloadEngine({
-    db: localDb(),
-    volume: offlineVolume,
-    driver: createExpoTransferDriver(expoFileStore, resumeTokens),
-    makeFetcher,
-    // Les pochettes d'ailleurs des titres d'Octave gardés : sans jeton.
-    makePublicFetcher,
-    emit,
-    now: () => Date.now(),
-    // Wi-Fi seulement, réseau identifié, serveur joignable : la garde est
-    // consultée à chaque relance, jamais mise en cache.
-    canTransfer: canStartTransfers,
-    // Un seul transfert à la fois quand l'application est là ; plusieurs le
-    // temps d'une suspension iOS, où rien de neuf ne peut plus partir.
-    parallelLimit: transferParallelLimit,
-    // Les titres d'Octave, trois à la fois : leurs préparations par le serveur se recouvrent.
-    musicParallelLimit: transferMusicParallelLimit,
-    // iPhone derrière : une coupure repart aussitôt, la session d'arrière-plan
-    // attend le réseau à notre place (aucun minuteur n'y sonnerait).
-    immediateNetworkRetries: transferImmediateRetries,
-    // L'Allégé préparé par le serveur, que l'application soit là ou non
-    // (`offline.serverPrepare`) ; sans la capacité, le transcodage en direct.
-    serverPrepare: serverPrepareForEngine,
-    // Le fichier Allégé est un MP4 fragmenté : remux indexé par le module natif
-    // avant « complete » ; sans module (ancien build), il reste tel quel.
-    finalizeMedia: finalizeLightFile,
-    // Service de premier plan Android, session d'arrière-plan iOS ou
-    // anti-veille de l'écran : voir `backgroundTransfers.ts`.
-    onBusy: onEngineBusy,
-    // …et ce qui la tient au-delà des transferts en vol : une relance programmée,
-    // une préparation du serveur qu'on attend (`engineHold.ts`).
-    onHeld: onEngineHeld,
-    // Le statut en base ne dira que « imprévu » : la cause ne vit que là.
-    onUnexpected: (context, error) => {
-      publicLog("transferts", `${context} : ${String(error)}`, "warn");
-    },
-    onStarted: (started) => {
-      // Le bouton « Pause » de la notification passe par ici : le module des
-      // transferts d'arrière-plan reçoit le geste, il ne va pas le chercher.
-      setPauseAllHandler(pauseAllTransfers);
-      startPeriodicPurge();
-      // Le disque, lui, est toujours là : ces deux passes tournent même hors
-      // ligne, contrairement à `heal` qui a besoin du serveur.
-      runUsageRepair();
-      runHevcRepair();
-      if (!isOfflineMode()) runHeal(started);
-    },
+/** La base est ouverte. Une seule ouverture à la fois ; un échec se retente à la demande suivante. */
+function whenOpen(): Promise<boolean> {
+  opened ??= open().then((ok) => {
+    if (!ok) opened = null;
+    return ok;
   });
-  return engine;
+  return opened;
 }
 
-/**
- * « Tout mettre en pause » — le bouton de la notification et celui de l'écran
- * de gestion. Une pause EXPLICITE, fichier par fichier : elle survit au retour
- * du réseau, contrairement à la pause système, et ne se relance qu'au geste.
- * Rend le nombre de transferts touchés.
- */
-export function pauseAllTransfers(): number {
-  const ids = runningFileIds(localDb());
-  const engine = offlineEngine();
-  for (const id of ids) engine.pause(id);
-  return ids.length;
+let ready: Promise<void> | null = null;
+
+/** La base est ouverte, ses réglages et sa liste sont lus — ou elle ne s'ouvre pas, et il n'y a rien à montrer. */
+export function whenOfflineReady(): Promise<void> {
+  ready ??= start().then((ok) => {
+    if (!ok) ready = null;
+  });
+  return ready;
 }
 
-/** L'inverse : ne relance QUE ce que l'utilisateur avait mis en pause. */
-export function resumeAllTransfers(): number {
-  const ids = userPausedFileIds(localDb());
-  const engine = offlineEngine();
-  for (const id of ids) engine.resume(id);
-  return ids.length;
+async function start(): Promise<boolean> {
+  if (!(await whenOpen())) return false;
+  await loadSettings().catch(() => undefined);
+  tellAll(settingsListeners);
+  pushEngineLimits();
+  await onChanged();
+  // Le disque est toujours là, même hors ligne : l'espace se recale, les restes d'un arrêt s'effacent.
+  tellOffline({ domain: "offline", type: "repairUsage", removeOrphans: true });
+  runHevcRepair();
+  return true;
 }
 
-/** Le moteur s'il existe déjà — sans le construire (ni ouvrir la base). */
-export function offlineEngineIfStarted(): DownloadEngine | null {
-  return engine;
-}
+const settingsListeners = new Set<() => void>();
+/** Les réglages de la base viennent d'être lus. */
+export const onOfflineSettingsLoaded = (listener: () => void): (() => void) => subscribe(settingsListeners, listener);
 
-/** Identifiants connus du runtime (`null` avant le premier démarrage en ligne). */
-export function offlineCreds(): Creds | null {
-  return creds;
-}
-
-/**
- * Démarrage ou reconnexion : pose les identifiants, normalise la file et
- * relance. À appeler à chaque passage en ligne et à chaque changement de
- * compte — `start` est prévu pour être rappelé.
- */
-export function startOfflineRuntime(next: Creds): void {
-  creds = next;
-  offlineEngine().start(next);
-}
-
-/** Jeton rafraîchi : les transferts suivants l'utilisent, sans re-normaliser. */
-export function updateOfflineCreds(next: Creds): void {
-  creds = next;
-  engine?.setCreds(next);
-}
-
-/**
- * Purge des échéances d'auto-suppression. Première itération IMMÉDIATE (elle
- * rattrape ce qui est arrivé à échéance pendant que l'application était
- * fermée), puis un tour par minute — et un tour à chaque retour au premier
- * plan, parce qu'iOS gèle les minuteurs d'une application en arrière-plan.
- */
-export function purgeTick(): void {
-  try {
-    if (purgeDueClaims(localDb(), offlineVolume(), Date.now(), null, nowPlayingItemId()) > 0) notifyOfflineChanged();
-  } catch {
-    // Base ou racine indisponible : on retentera au prochain tour.
-  }
-}
-
-function startPeriodicPurge(): void {
-  if (purgeTimer !== null) return;
-  purgeTick();
-  purgeTimer = setInterval(purgeTick, PURGE_TICK_MS);
-}
-
-/**
- * Recale l'espace occupé sur ce qui est réellement sur l'appareil, et efface
- * ce qui n'a plus de propriétaire — un remux tué laisse son temporaire, une
- * suppression interrompue laisse son média.
- */
-function runUsageRepair(): void {
-  const running = engine;
-  if (running === null) return;
-  const alive = new Set<number>();
-  for (const row of localDb().prepare("SELECT id FROM files WHERE status = 'downloading'").all()) {
-    const id = Number(row["id"]);
-    if (running.isActive(id)) alive.add(id);
-  }
-  try {
-    const report = repairUsage(localDb(), offlineVolume(), Date.now(), {
-      skipFileIds: alive,
-      removeOrphans: true,
+/** Suit le moteur et ouvre la base dès qu'une session existe. Une fois par lancement (`core/coreBoot.ts`). */
+export function followEngineOffline(): void {
+  setOfflineGate(whenOpen);
+  setPauseAllHandler(() => void askOffline({ domain: "offline", type: "pauseAll" }).catch(() => undefined));
+  onCoreDoorReady((door) => {
+    const root = prepareOfflineRoot();
+    door.subscribe((event) => {
+      if (event.domain === "offline") hear(event, root);
     });
-    if (report.rebased + report.missing + report.removed > 0) notifyOfflineChanged();
-  } catch {
-    // Best-effort : elle repassera au prochain démarrage.
-  }
+    void whenOfflineReady();
+  });
+  onSessionChange(({ identity }) => {
+    if (!identity) return;
+    // Un autre compte, un profil, plus personne : à qui appartient ce qui se montre se relit au moteur.
+    if (opened === null) void whenOfflineReady();
+    else followAccount();
+  });
 }
 
-/** Réparation en tâche de fond, jamais attendue. */
-function runHeal(started: Creds): void {
-  void heal(makeFetcher(started.token), localDb(), started.serverUrl, offlineVolume(), Date.now(), makePublicFetcher())
-    .then((healed) => {
-      if (healed > 0) notifyOfflineChanged();
-    })
-    .catch(() => {
-      // Best-effort : elle repassera au prochain démarrage.
-    });
+function followAccount(): void {
+  void askOffline({ domain: "offline", type: "engineRefreshProvider" })
+    .catch(() => undefined)
+    .then(onChanged);
 }
 
-/** Arrête le minuteur de purge et rend le service, la notification et l'anti-veille. */
-export function stopOfflineRuntime(): void {
-  if (purgeTimer !== null) clearInterval(purgeTimer);
-  purgeTimer = null;
-  stopBackgroundTransfers();
+let pushed: OfflineEngineLimits | null = null;
+
+/** Dit au moteur ce que la plateforme permet maintenant (réseau, app derrière). Sans changement : rien. */
+export function pushEngineLimits(): void {
+  const limits = engineLimits();
+  if (pushed !== null && JSON.stringify(pushed) === JSON.stringify(limits)) return;
+  pushed = limits;
+  tellOffline({ domain: "offline", type: "engineLimits", limits });
 }
+
+/** Déconnexion, vidage du cache : le service, la notification et l'anti-veille sont rendus. */
+export const stopOfflineRuntime = (): void => stopBackgroundTransfers();

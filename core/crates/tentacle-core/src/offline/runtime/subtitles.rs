@@ -73,6 +73,27 @@ async fn body(jellyfin: &JellyfinClient, request: &SubtitleRequest) -> Option<Ve
     fits.then_some(response.body)
 }
 
+/// Le média de ce fichier vient d'être remis au pilote : ses sous-titres viennent en tâche de fond, au
+/// mieux. Aucun prévu, ou tous déjà là : rien ne se demande.
+pub fn follow(context: &CoreContext, file_id: i64) {
+    let wanted = with_base(context, |opened| {
+        let file = stored(get_file(opened.engine.db(), file_id))?;
+        Ok(file.is_some_and(|file| {
+            let expected = file.subtitles_json.as_deref().map_or(0, |json| parse_specs(json).len());
+            file.source_path.is_none()
+                && expected > 0
+                && file.subtitles_done.unwrap_or(0) < i64::try_from(expected).unwrap_or(i64::MAX)
+        }))
+    });
+    if !wanted.unwrap_or(false) {
+        return;
+    }
+    let background = context.clone();
+    context.tasks.spawn(async move {
+        let _ = fetch(&background, file_id).await;
+    });
+}
+
 /// Fait venir les sous-titres texte qui manquent à ce fichier, pour le compte
 /// de l'appareil (pendant un profil : refusé). L'interface relit ses listes
 /// si le compte des side-cars a bougé.

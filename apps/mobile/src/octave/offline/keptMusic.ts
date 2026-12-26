@@ -2,7 +2,7 @@
  * Octave (mobile) — la musique GARDÉE sur ce téléphone, pour le compte de
  * l'appareil : le magasin et les gestes COMMUNS au bureau
  * (`@tentacle-tv/offline-core/music`), branchés ici sur le moteur du mobile
- * (`offline/engineMusicApi.ts`, appels directs). Lu SANS React par le lecteur
+ * (`offline/engineMusicApi.ts`). Lu SANS React par le lecteur
  * (`keptPlayback.ts`) et par l'interface (`useKeptMusic.ts`).
  *
  * Le hors ligne appartient au COMPTE DE L'APPAREIL (`offlineOwnerOf`) : la liste
@@ -45,10 +45,10 @@ const owner = () => (storage ? offlineOwnerOf(storage) : null);
 export const keptMusicStore = createKeptMusicStore({
   enabled: () => storage !== null,
   ownerUserId: () => owner()?.userId ?? null,
-  list: async (userId) => listKeptMusic(userId),
+  list: () => listKeptMusic(),
   listen: (onChanged, onProgress) => {
     subscribeOfflineChanged(onChanged);
-    subscribeOfflineProgress((p) => onProgress(p.fileId, p.bytesDone, p.expectedSize ?? null));
+    subscribeOfflineProgress((p) => onProgress(p.fileId, p.bytesDone, p.expectedSize));
   },
 });
 
@@ -63,8 +63,8 @@ export const keepActions = createKeepActions({
     return current?.token ? { userId: current.userId } : null;
   },
   fetchPlan: fetchMusicOfflinePlan,
-  enqueue: async (userId, items, collection) => keepMusicOffline(userId, items, collection),
-  remove: (userId, fileIds, collectionKey) => removeKeptMusic(userId, fileIds, collectionKey),
-  saveCollections: async (userId, save, remove) => saveKeptMusicCollections(userId, save, remove),
+  enqueue: (_userId, items, collection) => keepMusicOffline(items, collection),
+  remove: (_userId, fileIds, collectionKey) => removeKeptMusic(fileIds, collectionKey),
+  saveCollections: (_userId, save, remove) => saveKeptMusicCollections(save, remove),
   refresh: keptMusicStore.refresh,
 });
