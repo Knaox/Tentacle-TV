@@ -9,6 +9,11 @@ describe("la coquille de l'écran regardé", () => {
     expect(shellRootOf({ index: 1, routes: [tabs(1), { name: "media/[itemId]" }] })).toEqual({ mode: "films", tab: "libraries", stacked: true });
   });
 
+  it("une bibliothèque allume « Bibliothèque », d'où qu'on l'ouvre", () => {
+    expect(shellRootOf({ index: 1, routes: [tabs(0), { name: "library/[libraryId]" }] }).tab).toBe("libraries");
+    expect(shellRootOf({ index: 0, routes: [tabs(0), { name: "library/[libraryId]" }] }).tab).toBe("index");
+  });
+
   it("Octave, qu'il soit la base ou posé sur les films par un lien", () => {
     expect(shellRootOf({ index: 0, routes: [{ name: "octave" }] }).mode).toBe("music");
     expect(shellRootOf({ index: 1, routes: [tabs(0), { name: "octave" }] })).toMatchObject({ mode: "music", stacked: false });
