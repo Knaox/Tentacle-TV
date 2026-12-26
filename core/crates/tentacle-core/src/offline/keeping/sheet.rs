@@ -9,13 +9,13 @@ use ts_rs::TS;
 
 use super::choice::{IMAGE_SUBTITLES, kept_audio};
 use super::device::OfflineKeepDevice;
-use super::{codec, flag, language, source, streams, text, whole};
+use super::versions::versions;
+use super::{codec, flag, language, streams, text, whole};
 use crate::offline::rules::catalog::DeviceIndex;
 use crate::offline::rules::local_playback::language_display_name;
 use crate::offline::rules::sync::OfflineDownloadCapabilities;
 use crate::offline::rules::variants::{
-    LIGHT_PRESETS, OfflineExclusionReason, OfflineVariantItem, OfflineVariantKind, OfflineVariantPlan,
-    estimate_light_size_bytes, offline_variants_for,
+    OfflineExclusionReason, OfflineVariantItem, OfflineVariantKind, OfflineVariantPlan, offline_variants_for,
 };
 
 /// Ce qu'on garde, quand la demande part d'un épisode ou d'une série.
@@ -128,61 +128,10 @@ fn track(stream: &Value) -> Option<OfflineKeepTrack> {
     })
 }
 
-/// La définition de l'image, comme sur une boîte.
-fn picture(item: &Value) -> Option<String> {
-    let video = streams(item, "Video").next()?;
-    let (width, height) = (whole(video, "Width")?, whole(video, "Height")?);
-    let name = match () {
-        () if width >= 3_800 || height >= 2_000 => "4K",
-        () if width >= 1_800 || height >= 1_000 => "1080p",
-        () if width >= 1_200 || height >= 700 => "720p",
-        () => return (height > 0).then(|| format!("{height}p")),
-    };
-    Some(name.to_owned())
-}
-
 fn plan_of(item: &Value, ask: &SheetAsk<'_>) -> OfflineVariantPlan {
     let item = serde_json::from_value::<OfflineVariantItem>(item.clone()).ok();
     item.map(|item| offline_variants_for(&item, &ask.device.support(), ask.rights))
         .unwrap_or_default()
-}
-
-fn light_size(item: &Value, preset: &str) -> Option<i64> {
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
-    estimate_light_size_bytes(whole(item, "RunTimeTicks").map(|ticks| ticks as f64), preset).map(|bytes| bytes as i64)
-}
-
-fn versions(ask: &SheetAsk<'_>, plans: &[OfflineVariantPlan]) -> Vec<OfflineKeepVersion> {
-    let every = |kind: OfflineVariantKind| {
-        !plans.is_empty() && plans.iter().all(|plan| plan.cards.iter().any(|card| card.kind == kind))
-    };
-    let mut out = Vec::new();
-    if every(OfflineVariantKind::Original) {
-        out.push(OfflineKeepVersion {
-            id: "original".to_owned(),
-            picture: ask.titles.first().and_then(picture),
-            sizes: ask
-                .titles
-                .iter()
-                .map(|item| {
-                    source(item)
-                        .and_then(|source| whole(source, "Size"))
-                        .filter(|size| *size > 0)
-                })
-                .collect(),
-        });
-    }
-    if every(OfflineVariantKind::Light) {
-        // Du plus beau au plus léger (l'ordre de la table) ; ce que le serveur ne sert pas ne se propose pas.
-        let served = |id: &str| ask.rights.light_presets.iter().any(|known| known == id);
-        let presets = LIGHT_PRESETS.iter().filter(|preset| served(preset.id));
-        out.extend(presets.map(|preset| OfflineKeepVersion {
-            id: preset.id.to_owned(),
-            picture: Some(format!("{}p", preset.max_height)),
-            sizes: ask.titles.iter().map(|item| light_size(item, preset.id)).collect(),
-        }));
-    }
-    out
 }
 
 /// Les langues du lot, une fois chacune, dans l'ordre où elles se présentent.
@@ -251,7 +200,7 @@ fn scopes(asked: &Value) -> Vec<OfflineKeepScope> {
 /// Ce que montre la feuille.
 pub fn sheet(ask: &SheetAsk<'_>) -> OfflineKeepSheet {
     let plans: Vec<OfflineVariantPlan> = ask.titles.iter().map(|item| plan_of(item, ask)).collect();
-    let versions = versions(ask, &plans);
+    let offered = versions(ask, &plans);
     let single = match ask.titles {
         [single] if ask.scope == OfflineKeepScope::Title => Some(single),
         _ => None,
@@ -290,7 +239,7 @@ pub fn sheet(ask: &SheetAsk<'_>) -> OfflineKeepSheet {
             .filter(|stream| IMAGE_SUBTITLES.contains(&codec(stream).as_str()) && !flag(stream, "IsExternal"))
             .filter_map(track)
             .collect(),
-        notes: notes(ask, &plans, &versions),
-        versions,
+        notes: notes(ask, &plans, &offered),
+        versions: offered,
     }
 }

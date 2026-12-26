@@ -77,7 +77,8 @@ impl QueueWatch {
         let running = |entry: &OfflineListEntry| entry.file.status == OfflineStatus::Downloading;
         for entry in entries.iter_mut().filter(|entry| running(entry)) {
             if let Some((_, seen)) = self.seen.iter().find(|(id, _)| *id == entry.file.id) {
-                entry.file.bytes_done = entry.file.bytes_done.max(*seen);
+                // La base n'écrit que de temps en temps : ce qu'on a vu passer fait foi, en arrière aussi.
+                entry.file.bytes_done = *seen;
             }
         }
         let alive = |id: i64| entries.iter().any(|entry| entry.file.id == id && running(entry));

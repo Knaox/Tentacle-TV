@@ -33,7 +33,7 @@ fn rights() -> OfflineDownloadCapabilities {
 fn film(video: &str, container: &str) -> Value {
     json!({
         "Id": "film", "Type": "Movie", "Name": "Large", "RunTimeTicks": 36_000_000_000_i64,
-        "MediaSources": [{ "Id": "ms", "Container": container, "Size": 4_000_000_000_i64, "MediaStreams": [
+        "MediaSources": [{ "Id": "ms", "Container": container, "Size": 9_000_000_000_i64, "MediaStreams": [
             { "Type": "Video", "Index": 0, "Codec": video, "Width": 3840, "Height": 1608 },
             { "Type": "Audio", "Index": 1, "Codec": "aac", "Language": "eng", "DisplayTitle": "Anglais 5.1", "IsDefault": true },
             { "Type": "Audio", "Index": 2, "Codec": "inconnu", "Language": "fra", "DisplayTitle": "Français" },
@@ -48,7 +48,7 @@ fn episode(n: i64, container: &str) -> Value {
     json!({
         "Id": format!("e{n}"), "Type": "Episode", "Name": format!("Épisode {n}"), "SeriesId": "s", "SeriesName": "Zone",
         "IndexNumber": n, "ParentIndexNumber": 1, "SeasonName": "Saison 1", "RunTimeTicks": 6_000_000_000_i64,
-        "MediaSources": [{ "Container": container, "Size": 100, "MediaStreams": [
+        "MediaSources": [{ "Container": container, "Size": 1_000_000_000_i64, "MediaStreams": [
             { "Type": "Video", "Index": 0, "Codec": "h264", "Width": 1920, "Height": 800 },
             { "Type": "Audio", "Index": n, "Codec": "aac", "Language": "jpn" },
         ] }],
@@ -84,7 +84,7 @@ fn a_film_offers_its_original_then_what_the_server_lightens() {
     // Le palier que le serveur ne sert pas (720p) et l'ancien `pmax` ne se proposent pas.
     assert_eq!(ids(&sheet), ["original", "p1080", "p480"]);
     assert_eq!(sheet.versions[0].picture.as_deref(), Some("4K"));
-    assert_eq!(sheet.versions[0].sizes, [Some(4_000_000_000)]);
+    assert_eq!(sheet.versions[0].sizes, [Some(9_000_000_000)]);
     assert!(sheet.versions[1].sizes[0] > sheet.versions[2].sizes[0]);
     assert!(sheet.scopes.is_empty());
     let labels = |tracks: &[super::sheet::OfflineKeepTrack]| tracks.iter().map(|t| t.label.clone()).collect::<Vec<_>>();
@@ -114,6 +114,25 @@ fn an_original_this_phone_cannot_read_is_not_offered() {
 }
 
 #[test]
+fn a_light_version_is_never_taller_nor_heavier_than_what_it_lightens() {
+    let mut small = film("h264", "mkv");
+    small["MediaSources"][0]["MediaStreams"][0]["Width"] = json!(1280);
+    small["MediaSources"][0]["MediaStreams"][0]["Height"] = json!(534);
+    let of = |film: &Value| {
+        let sheet = seen(OfflineKeepScope::Title, film, std::slice::from_ref(film), IPHONE);
+        ids(&sheet).into_iter().map(str::to_owned).collect::<Vec<_>>()
+    };
+    assert_eq!(of(&small), ["original", "p480"], "pas de 1080p tiré d'un 720p");
+    small["MediaSources"][0]["Size"] = json!(300_000_000);
+    assert_eq!(of(&small), ["original"], "l'original pèse déjà moins");
+    // Illisible ici et tout petit : le plus léger reste, sans lui rien ne se garderait.
+    small["MediaSources"][0]["MediaStreams"][0]["Codec"] = json!("av1");
+    small["MediaSources"][0]["MediaStreams"][0]["Width"] = json!(640);
+    small["MediaSources"][0]["MediaStreams"][0]["Height"] = json!(360);
+    assert_eq!(of(&small), ["p480"]);
+}
+
+#[test]
 fn a_season_offers_only_what_every_episode_offers_and_says_what_is_already_here() {
     let mut taken = episode(2, "mkv");
     taken["Id"] = json!("i2");
@@ -121,7 +140,7 @@ fn a_season_offers_only_what_every_episode_offers_and_says_what_is_already_here(
     let sheet = seen(OfflineKeepScope::Season, &season[0], &season, IPHONE);
     assert_eq!((sheet.name.as_str(), sheet.scopes.len()), ("Zone", 3));
     assert_eq!(ids(&sheet)[0], "original");
-    assert_eq!(sheet.versions[0].sizes, [Some(100), Some(100)]);
+    assert_eq!(sheet.versions[0].sizes, [Some(1_000_000_000), Some(1_000_000_000)]);
     let state: Vec<bool> = sheet.titles.iter().map(|title| title.taken).collect();
     assert_eq!(state, [false, true]);
     // Une langue, pas une piste : ses index changent d'un épisode à l'autre.
@@ -160,7 +179,7 @@ fn subtitles_follow_the_player_that_will_read_the_file() {
     assert_eq!(subtitles(&mkv), std::slice::from_ref(&external));
     assert_eq!(
         (mkv.container_ext.as_str(), mkv.expected_size),
-        ("mkv", Some(4_000_000_000))
+        ("mkv", Some(9_000_000_000))
     );
     // Android le lit avec son lecteur, comme l'Allégé partout : la piste a son fichier.
     let android = entry_of(&film("hevc", "mkv"), &choice("original"), ANDROID).expect("une entrée");

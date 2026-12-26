@@ -4,8 +4,12 @@ use super::rates::Rates;
 use crate::offline::engine::listing::OfflineListEntry;
 use crate::offline::engine::rows::OfflineStatus;
 use crate::offline::rules::catalog::{
-    OfflineLiveReading, OfflineOverviewEntry, OfflineQueueLot, OfflineQueueLotProgress, advance_queue_lot,
+    OfflineLiveReading, OfflineOverviewEntry, OfflineQueueLot, OfflineQueueLotProgress, OfflineQueueLotStep,
+    advance_queue_lot,
 };
+
+/// Au-delà de cette part perdue, ce n'est plus un relevé en retard : un transfert est reparti de zéro.
+const RESTARTED: f64 = 0.05;
 
 /// Ce que la règle du moteur lit d'une ligne.
 fn overview(entry: &OfflineListEntry) -> OfflineOverviewEntry {
@@ -26,14 +30,26 @@ pub fn step<'a>(
     now_ms: u64,
 ) -> (Option<OfflineQueueLot>, Option<OfflineQueueLotProgress>) {
     let entries: Vec<OfflineOverviewEntry> = entries.into_iter().map(overview).collect();
-    let step = advance_queue_lot(previous, &entries, |id| {
+    let live = |id| {
         let entry = entries.iter().find(|entry| entry.id == id)?;
         Some(OfflineLiveReading {
             bytes_done: entry.bytes_done,
             expected_size: entry.expected_size,
             rate_bps: rates.of(id as i64, now_ms),
         })
+    };
+    let step = advance_queue_lot(previous, &entries, live);
+    // La barre ne recule pas pour un relevé en retard. Un transfert reparti de zéro, lui, se dit.
+    let forgotten = previous.map(|lot| OfflineQueueLot {
+        peak_ratio: None,
+        ..lot.clone()
     });
+    let honest = advance_queue_lot(forgotten.as_ref(), &entries, live);
+    let ratio = |step: &OfflineQueueLotStep| step.progress.and_then(|progress| progress.ratio);
+    let step = match (ratio(&step), ratio(&honest)) {
+        (Some(shown), Some(real)) if shown - real > RESTARTED => honest,
+        _ => step,
+    };
     (step.lot, step.progress)
 }
 
@@ -57,6 +73,21 @@ pub fn keep_ahead(before: &[OfflineListEntry], mut now: Vec<OfflineListEntry>) -
 mod tests {
     use super::super::testing::entry;
     use super::*;
+
+    #[test]
+    fn a_transfer_that_starts_over_is_told_and_a_late_reading_is_not() {
+        use OfflineStatus::Downloading;
+        let rates = Rates::default();
+        let at = |bytes| [entry(1, Downloading, (bytes, Some(1_000)), None)];
+        let ratio = |progress: Option<OfflineQueueLotProgress>| progress.and_then(|lot| lot.ratio);
+        let (lot, _) = step(None, &at(990), &rates, 0);
+        let (lot, progress) = step(lot.as_ref(), &at(960), &rates, 0);
+        assert_eq!(ratio(progress), Some(0.99), "un relevé en retard");
+        let (lot, progress) = step(lot.as_ref(), &at(340), &rates, 0);
+        assert_eq!(ratio(progress), Some(0.34), "reparti de zéro");
+        let (_, progress) = step(lot.as_ref(), &at(350), &rates, 0);
+        assert_eq!(ratio(progress), Some(0.35));
+    }
 
     #[test]
     fn a_finished_title_stays_in_the_lot_and_nothing_goes_back() {

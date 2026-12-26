@@ -17,9 +17,14 @@ pub enum Sort {
     Recent,
 }
 
-/// La taille d'un titre : attendue pendant son transfert, réelle ensuite.
+/// La taille d'un titre : attendue pendant son transfert, réelle ensuite (celle d'un Allégé n'était qu'une
+/// estimation : il en pèse parfois cent fois moins).
 pub fn size_of(entry: &OfflineListEntry) -> i64 {
-    entry.file.expected_size.unwrap_or(0).max(entry.file.bytes_done).max(0)
+    let done = entry.file.bytes_done.max(0);
+    if entry.file.status == OfflineStatus::Complete && done > 0 {
+        return done;
+    }
+    entry.file.expected_size.unwrap_or(0).max(done)
 }
 
 /// Une ligne de la base, telle que les règles du catalogue la lisent (les mêmes champs, `camelCase`).

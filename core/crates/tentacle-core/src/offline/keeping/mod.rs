@@ -2,6 +2,7 @@
 //!
 //! - `device` : ce que CET appareil lit sans personne pour transcoder ;
 //! - `sheet` : les versions, les titres du lot, les pistes, et ce qu'on y perd ;
+//! - `versions` : celles qu'il vaut la peine de proposer ;
 //! - `choice` : un choix de la feuille, en entrées de la mise en file.
 //!
 //! Tout est PUR : les titres de Jellyfin entrent, des nombres et des états sortent. Les mots sont à l'app.
@@ -11,6 +12,7 @@ pub mod device;
 pub mod sheet;
 #[cfg(test)]
 mod tests;
+mod versions;
 
 use serde_json::Value;
 
