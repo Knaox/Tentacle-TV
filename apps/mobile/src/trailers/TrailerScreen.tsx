@@ -31,6 +31,10 @@ export function TrailerScreen() {
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [awake, setAwake] = useState(true);
+  // La vidéo dont la première image est venue : avant elle, un écran noir ne se distinguerait pas d'une panne.
+  const [seen, setSeen] = useState<string | null>(null);
+  const key = show.entry?.key ?? null;
+  const waits = !show.play || seen !== key;
 
   // Le geste le plus récent repousse l'effacement.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -39,8 +43,10 @@ export function TrailerScreen() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setAwake(false), QUIET_MS);
   }, []);
-  useEffect(() => { wake(); return () => clearTimeout(timer.current); }, [wake, show.entry?.key]);
-  const visible = awake || paused || !show.play;
+  useEffect(() => { wake(); return () => clearTimeout(timer.current); }, [wake, key]);
+  // La voisine n'hérite ni de la durée ni de la place de la précédente.
+  useEffect(() => { setLength(0); progress.value = 0; }, [key, progress]);
+  const visible = awake || paused || waits;
   const veil = useAnimatedStyle(() => ({ opacity: withTiming(visible ? 1 : 0, { duration: 220 }) }), [visible]);
 
   const seek = useCallback((seconds: number) => { wake(); video.current?.seek(seconds); }, [wake]);
@@ -52,7 +58,7 @@ export function TrailerScreen() {
         {show.play ? (
           <TrailerVideo
             ref={video} stream={show.play.stream} headers={show.play.headers} paused={paused} muted={muted} subtitleUrl={url} progress={progress}
-            onLength={setLength} onStarted={show.onStarted} onFailed={show.onFailed} onEnded={show.onEnded}
+            onLength={setLength} onStarted={() => { setSeen(key); wake(); show.onStarted(); }} onFailed={show.onFailed} onEnded={show.onEnded}
           />
         ) : null}
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => (visible && !paused ? setAwake(false) : wake())} />
@@ -64,10 +70,10 @@ export function TrailerScreen() {
           </View>
         ) : (
           <>
-            {show.play ? null : <View pointerEvents="none" style={st.center}><Spinner size={34} /></View>}
+            {waits ? <View pointerEvents="none" style={st.center}><Spinner size={34} /></View> : null}
             <Animated.View pointerEvents={visible ? "box-none" : "none"} style={[StyleSheet.absoluteFill, veil]}>
               <TrailerHud
-                show={show} paused={paused} muted={muted} progress={progress} length={length} onClose={back} onSeek={seek}
+                show={show} waits={waits} paused={paused} muted={muted} progress={progress} length={length} onClose={back} onSeek={seek}
                 onPause={() => { wake(); setPaused(!paused); }} onMute={() => { wake(); setMuted(!muted); }}
               />
             </Animated.View>
