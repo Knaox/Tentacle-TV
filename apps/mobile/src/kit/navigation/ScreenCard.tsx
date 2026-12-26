@@ -40,7 +40,7 @@ export const ScreenCard = memo(function ScreenCard({
   entry, above, active, root, stage, motion, orientation, contentStyle, callbacks, back, children,
 }: ScreenCardProps) {
   const pull = usePull(entry, motion, stage, active && !root, callbacks);
-  const contentReady = useDeferredContent(entry);
+  const contentReady = useDeferredContent(entry, stage);
   const handle = useMemo<ScreenHandle>(() => ({ entry, root, back, pull }), [entry, root, back, pull]);
   const cutting = entry.mode === "zoom";
 

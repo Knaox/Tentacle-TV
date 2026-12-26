@@ -7,13 +7,16 @@
 import { startTransition, useEffect, useState } from "react";
 import { fadeTo } from "../motion";
 import type { MotionEntry } from "./motionEntry";
+import { PATIENCE_MS } from "./sceneGate";
+import { fillsScene, type Stage } from "./zoomGeometry";
 
 /** Le temps qu'une page montée se dessine, puis celui du fondu. */
 const DRAW_MS = 60;
 const REVEAL_MS = 200;
 
-export function useDeferredContent(entry: MotionEntry): boolean {
-  const { hold, opened, image, scene, departure } = entry;
+export function useDeferredContent(entry: MotionEntry, stage: Stage): boolean {
+  const { hold, opened, image, scene, departure, aspect } = entry;
+  const fills = fillsScene(aspect, stage);
   const [ready, setReady] = useState(entry.image === null || entry.opened);
   useEffect(() => {
     if (ready) return undefined;
@@ -32,9 +35,9 @@ export function useDeferredContent(entry: MotionEntry): boolean {
   useEffect(() => {
     if (!ready || opened || image === null) return undefined;
     const reveal = () => { hold.value = fadeTo(0, REVEAL_MS); };
-    if (scene) return scene.wait(reveal);
+    if (scene) return scene.wait(reveal, fills ? PATIENCE_MS : 0);
     const timer = setTimeout(reveal, DRAW_MS);
     return () => clearTimeout(timer);
-  }, [ready, opened, image, scene, hold]);
+  }, [ready, opened, image, scene, fills, hold]);
   return ready;
 }

@@ -8,7 +8,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTheme } from "@/theme";
 import { INK } from "../theme/inkFace";
 import type { MotionEntry } from "./motionEntry";
-import { zoomFrame, type Stage } from "./zoomGeometry";
+import { fillsScene, zoomFrame, type Stage } from "./zoomGeometry";
 
 export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
   const { p, rect, settled, how, hold, radius, image, aspect, departure, scene } = entry;
@@ -25,7 +25,7 @@ export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
   const height = stage.width * aspect;
   return (
     <>
-      {scene && height < stage.height ? <Plate hold={hold} top={height - 1} onPage={height > stage.height * PAGE_FROM} /> : null}
+      {scene && height < stage.height ? <Plate hold={hold} top={height - 1} onPage={fillsScene(aspect, stage)} /> : null}
       <Animated.View pointerEvents="none" style={[styles.lens, { width: stage.width, height }, style]}>
         <Image
           source={image} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} priority="high" cachePolicy="memory-disk"
@@ -35,9 +35,6 @@ export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
     </>
   );
 }
-
-/** Une affiche finit à peu près où finit la scène ; une vignette large s'arrête bien au-dessus. */
-const PAGE_FROM = 0.55;
 
 /**
  * Sous l'image qui attend le décor, rien de la page : son bas couperait un bouton en deux. Un fond uni, qui se lève avec

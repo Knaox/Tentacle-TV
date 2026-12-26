@@ -4,7 +4,10 @@
  * passé un instant, l'affiche se floute à sa place et le décor s'y fondra quand il viendra. Sans React ni Reanimated.
  */
 
-/** Ce qu'on accorde au décor avant de montrer la page sur l'affiche floutée. */
+/**
+ * Ce qu'on accorde au décor avant de montrer la page sur l'affiche floutée. Rien si l'image ne remplit pas la scène (une
+ * vignette large) : nette, elle laisserait un grand vide sous elle ; floutée, elle couvre tout.
+ */
 export const PATIENCE_MS = 480;
 /** Au-delà, la page paraît quoi qu'il arrive : une image qui ne dit rien ne bloque jamais un écran. */
 export const LIMIT_MS = 1400;
@@ -15,7 +18,7 @@ export interface SceneGate {
   /** L'affiche floutée est à l'écran, sous le décor attendu. */
   standsIn: () => void;
   /** La page a son contenu : le compte part. `reveal` n'est appelé qu'une fois. Rend de quoi arrêter. */
-  wait: (reveal: () => void) => () => void;
+  wait: (reveal: () => void, patience?: number) => () => void;
 }
 
 export function createSceneGate(later: (run: () => void, ms: number) => () => void): SceneGate {
@@ -34,10 +37,11 @@ export function createSceneGate(later: (run: () => void, ms: number) => () => vo
   return {
     shown: () => { decor = true; look(); },
     standsIn: () => { standIn = true; look(); },
-    wait: (run) => {
+    wait: (run, patience = PATIENCE_MS) => {
       reveal = run;
+      patient = patience > 0;
       const stops = [
-        later(() => { patient = false; look(); }, PATIENCE_MS),
+        later(() => { patient = false; look(); }, patience),
         later(() => look(true), LIMIT_MS),
       ];
       look();

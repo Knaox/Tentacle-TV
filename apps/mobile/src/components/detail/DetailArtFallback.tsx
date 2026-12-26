@@ -37,34 +37,53 @@ export const DetailBackdropFallback = memo(function DetailBackdropFallback() {
   );
 });
 
+interface BackdropArtProps {
+  uri: string | null;
+  /** Lu sur le disque : rien à garder en mémoire, et les voiles seuls quand il manque. */
+  local?: boolean;
+}
+
+/**
+ * Le décor d'une fiche. Tant qu'il n'est pas affiché, s'il manque ou s'il échoue : l'affiche d'où l'on vient, floutée ;
+ * par un lien, le décor de marque.
+ */
+export const DetailBackdropArt = memo(function DetailBackdropArt({ uri, local = false }: BackdropArtProps) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const opening = useOpeningImage();
+  const fallback = opening || local ? null : <DetailBackdropFallback />;
+  if (!uri || failed === uri) return opening ? <OpeningArt final /> : fallback;
+  return (
+    <>
+      {fallback}
+      <ArrivingArt>
+        {(onDisplay) => (
+          <Image
+            source={{ uri }}
+            style={{ width: "100%", height: "100%" }}
+            contentFit="cover"
+            contentPosition={{ top: "30%", left: "50%" }}
+            cachePolicy={local ? "none" : undefined}
+            transition={400}
+            onError={() => setFailed(uri)}
+            onDisplay={onDisplay}
+          />
+        )}
+      </ArrivingArt>
+    </>
+  );
+});
+
 /**
  * Le décor de la scène : le premier décor de la galerie (le sien, sinon
  * celui de la série), adressé par son tag — ou le repli, sans décor ou en
- * échec : l'affiche d'où l'on vient, floutée ; par un lien, le décor de marque.
+ * échec.
  */
 export const DetailBackdropImage = memo(function DetailBackdropImage({ decor }: { decor: DetailImageRef | undefined }) {
   const client = useJellyfinClient();
   const uri = decor
     ? client.getImageUrl(decor.itemId, "Backdrop", { width: 1200, quality: 85, ...(decor.tag ? { tag: decor.tag } : {}) })
     : null;
-  const [failed, setFailed] = useState<string | null>(null);
-  const opening = useOpeningImage();
-  if (!uri || failed === uri) return opening ? <OpeningArt final /> : <DetailBackdropFallback />;
-  return (
-    <ArrivingArt>
-      {(onDisplay) => (
-        <Image
-          source={{ uri }}
-          style={{ width: "100%", height: "100%" }}
-          contentFit="cover"
-          contentPosition={{ top: "30%", left: "50%" }}
-          transition={400}
-          onError={() => setFailed(uri)}
-          onDisplay={onDisplay}
-        />
-      )}
-    </ArrivingArt>
-  );
+  return <DetailBackdropArt uri={uri} />;
 });
 
 /** L'affiche de repli (colonne gauche de l'iPad paysage) : dégradé de marque et titre. */

@@ -51,6 +51,14 @@ describe("l'affiche ne se lève que sur un décor affiché", () => {
     time.to(PATIENCE_MS);
     expect(count()).toBe(1);
   });
+  it("vignette large, qui ne remplit pas la scène : dès que sa copie floutée est là, sans attendre", () => {
+    const gate = createSceneGate(clock().later);
+    let revealed = 0;
+    gate.wait(() => { revealed += 1; }, 0);
+    expect(revealed).toBe(0);
+    gate.standsIn();
+    expect(revealed).toBe(1);
+  });
   it("rien n'est encore affiché : la patience passée ne lève pas l'affiche sur du vide", () => {
     const { gate, time, count } = open();
     time.to(PATIENCE_MS + 100);

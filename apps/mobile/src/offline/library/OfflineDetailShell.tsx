@@ -1,11 +1,11 @@
 import { type ReactNode } from "react";
 import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
-import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { GradientOverlay, IconButton } from "@/components/ui";
+import { DetailBackdropArt } from "@/components/detail/DetailArtFallback";
 import { DetailTopBar } from "@/components/detail/DetailTopBar";
 import { StageFocus } from "@/components/detail/StageFocus";
 import type { useMediaDetailAnimations } from "@/hooks/useMediaDetailAnimations";
@@ -73,7 +73,7 @@ export function OfflineDetailShell({ backdropUri, title, anims, metrics, stage, 
   if (metrics.twoCol) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.colors.surface.s0 }}>
-        {backdropUri && <Image source={{ uri: backdropUri }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="none" transition={400} />}
+        <View style={StyleSheet.absoluteFill}><DetailBackdropArt uri={backdropUri} local /></View>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(theme.colors.surface.s0Tint, 0.86, theme.colors.overlay.scrimHeavy) }]} />
         <View pointerEvents="box-none" style={{ position: "absolute", top: topInset + 8, left: spacing.screenPadding, zIndex: 10 }}>
           <IconButton
@@ -101,9 +101,7 @@ export function OfflineDetailShell({ backdropUri, title, anims, metrics, stage, 
       <AnimatedScrollView onScroll={anims.scrollHandler} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: spacing.xxxl + 40 }} showsVerticalScrollIndicator={false}>
         <View style={{ width: "100%", minHeight: metrics.backdropH, justifyContent: "flex-end", overflow: "hidden", backgroundColor: theme.colors.surface.s2 }}>
           <Animated.View style={[StyleSheet.absoluteFillObject, anims.backdropStyle]}>
-            {backdropUri && (
-              <Image source={{ uri: backdropUri }} style={{ width: "100%", height: "100%" }} contentFit="cover" contentPosition={{ top: "30%", left: "50%" }} cachePolicy="none" transition={400} />
-            )}
+            <DetailBackdropArt uri={backdropUri} local />
           </Animated.View>
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <GradientOverlay direction="top" height={120 + insets.top} intensity="soft" />

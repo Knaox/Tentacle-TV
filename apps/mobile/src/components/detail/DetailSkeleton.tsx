@@ -1,8 +1,8 @@
-import { View, useWindowDimensions } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GradientOverlay, Skeleton } from "@/components/ui";
 import { OpeningArt, useOpeningImage } from "@/kit/navigation/ArrivingArt";
-import { spacing, RADIUS, DETAIL_MAX_WIDTH, useTheme } from "@/theme";
+import { spacing, RADIUS, DETAIL_MAX_WIDTH, useResponsive, useTheme, withAlpha } from "@/theme";
 
 /**
  * Skeleton MediaDetailScreen — backdrop, poster overlay, ligne titre/meta,
@@ -11,11 +11,12 @@ import { spacing, RADIUS, DETAIL_MAX_WIDTH, useTheme } from "@/theme";
 export function DetailSkeleton({ top }: { top: number }) {
   const opening = useOpeningImage();
   const { colors } = useTheme();
-  const { width: sw, height: sh } = useWindowDimensions();
+  const { width: sw, height: sh, isTablet, isLandscape } = useResponsive();
   // Bornés comme la scène réelle (70 %, cap 680) + colonne 920 centrée → pas de saut
   // de contenu à l'arrivée des données sur iPad.
   const backdropH = Math.min(680, Math.round(sh * 0.7));
-  if (opening) return <ArrivingSkeleton backdropH={backdropH} />;
+  // La scène d'une tablette debout est plus haute ; couchée, le décor voilé couvre tout l'écran.
+  if (opening) return isTablet && isLandscape ? <ArrivingVeiled /> : <ArrivingSkeleton backdropH={isTablet ? Math.min(860, Math.round(sh * 0.64)) : backdropH} />;
   const posterW = Math.min(200, Math.round(sw * 0.32));
   const posterH = Math.round(posterW * 1.5);
   return (
@@ -34,6 +35,17 @@ export function DetailSkeleton({ top }: { top: number }) {
           <Skeleton width="100%" height={52} radius={RADIUS.pill} />
         </View>
       </View>
+    </View>
+  );
+}
+
+/** iPad couché : l'affiche floutée sous le voile de la fiche en deux colonnes, qui n'a pas de scène. */
+function ArrivingVeiled() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface.s0 }}>
+      <OpeningArt />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(colors.surface.s0Tint, 0.86, colors.overlay.scrimHeavy) }]} />
     </View>
   );
 }

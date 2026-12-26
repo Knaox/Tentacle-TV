@@ -24,7 +24,7 @@ pas bougé. Seul le dessin est à nous.
   la colonne changent de taille par UNE mise en page, puis `LinearTransition` porte chaque vue de l'ancien rectangle au nouveau.
 - **Le mouvement part à l'image qui suit l'appui.** L'écran se monte en deux temps : l'image d'abord, son contenu pendant qu'elle grandit. L'image (`hold`) ne se lève que sur une page montée.
 - **Et que sur un décor AFFICHÉ** (`scene: true` dans la table, `sceneGate`). Un décor lent : l'affiche nette tient 480 ms, puis le titre et les gestes paraissent sur l'affiche floutée, et le décor s'y fond quand il vient.
-  Absent ou en échec : l'affiche floutée reste. Jamais un trou, qui serait un éclair en clair. `Scene` le fait seul ; un décor à soi passe par `ArrivingArt`, un squelette par `OpeningArt`.
+  Une vignette large, qui ne remplit pas la scène, n'attend pas : nette, elle laisserait un grand vide sous elle. Absent ou en échec : l'affiche floutée reste. Jamais un trou, qui serait un éclair en clair. `Scene` le fait seul ; un décor à soi passe par `ArrivingArt`, un squelette par `OpeningArt`.
 - **L'image ne part que peinte** (`departure`) : Android charge la copie une ou deux images plus tard, et la carte devenait un rectangle noir. La carte se cache APRÈS, sous l’écran qui grandit et la couvre toujours, deux images comptées par le fil d’affichage (`afterShown`) ; comptées côté JavaScript, sa place restait vide un instant sur un écran chargé.
 - **Un geste se décide au premier mouvement** (5 points), sur le fil d'interface, avant que la liste ne parte ; sinon il s'efface et le défilement reste natif. `scrollTop` dit si la page est en haut :
   un écran qui ne l'a pas déclaré (`ScreenScroll`, `useScreenScroll`) ne se tire pas vers le bas.
