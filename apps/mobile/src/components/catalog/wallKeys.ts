@@ -37,3 +37,9 @@ export function bandAt(at: number, read: number, total: number): number {
   if (read <= 0) return -1;
   return Math.min(read - 1, Math.max(0, Math.floor(at * Math.max(total, 1))));
 }
+
+/** La rangée que tient l'emplacement `at` d'un lot de `pool`, quand l'écran commence à la rangée `first` : il n'en change que pour rentrer de l'autre côté. */
+export function ghostRow(at: number, first: number, pool: number): number {
+  "worklet";
+  return first + ((((at - first) % pool) + pool) % pool);
+}

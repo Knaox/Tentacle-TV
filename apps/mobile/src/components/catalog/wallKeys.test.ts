@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandAt, rowsAt, withTail } from "./wallKeys";
+import { bandAt, rowsAt, withTail, ghostRow } from "./wallKeys";
 
 describe("l'ordre montré d'un mur", () => {
   it("ne bouge pas sous le doigt : la suite se pose après", () => {
@@ -35,5 +35,14 @@ describe("le trait sous le doigt", () => {
     expect(bandAt(1, 20, 20)).toBe(19);
     expect(bandAt(0.9, 5, 20)).toBe(4);
     expect(bandAt(0.5, 0, 20)).toBe(-1);
+  });
+});
+
+describe("les emplacements d'un mur", () => {
+  it("couvrent toujours l'écran, et ne changent de rangée que pour rentrer de l'autre côté", () => {
+    const rows = (first: number) => Array.from({ length: 6 }, (_, at) => ghostRow(at, first, 6));
+    for (const first of [0, 1, 5, 6, 997]) expect([...rows(first)].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5].map((at) => first + at));
+    // Une rangée de défilement : une seule change de place.
+    expect(rows(41).filter((row, at) => row !== rows(40)[at])).toEqual([46]);
   });
 });

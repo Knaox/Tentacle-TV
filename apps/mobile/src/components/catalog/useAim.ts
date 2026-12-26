@@ -10,7 +10,7 @@ import type { useScreenScroll } from "@/kit/navigation";
 
 const LINGER_MS = 900;
 /** Le doigt s'arrête sur un titre : alors seulement l'affiche s'entoure et la page se teinte. */
-const REST_MS = 110;
+const REST_MS = 200;
 /** Où tombe le titre visé : au tiers de l'écran, au-dessus du pouce. */
 const PLACE = 0.36;
 

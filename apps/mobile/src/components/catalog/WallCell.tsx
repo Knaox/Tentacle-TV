@@ -16,6 +16,7 @@ export interface WallCellProps {
   spoken?: string;
   holdLabel?: string;
   marked: boolean;
+  tint?: string;
   /** `undefined` : pas de sélection en cours. */
   selected?: boolean;
   onOpen: (tile: TitleTile) => void;
@@ -23,7 +24,7 @@ export interface WallCellProps {
 }
 
 export const WallCell = memo(function WallCell({
-  tile, x, y, width, epoch, rating, spoken, holdLabel, marked, selected, onOpen, onHold,
+  tile, x, y, width, epoch, rating, spoken, holdLabel, marked, tint, selected, onOpen, onHold,
 }: WallCellProps) {
   const open = useCallback(() => onOpen(tile), [onOpen, tile]);
   const aimed = useAimTile();
@@ -34,7 +35,7 @@ export const WallCell = memo(function WallCell({
     <Placed x={x} y={y} epoch={epoch} style={{ width }}>
       <PosterCard
         bare width={width} title={tile.title} spoken={spoken} rating={rating} seen={tile.watched} progress={tile.progress}
-        picture={tile.poster} origin={!choosing && !tile.onDemand ? originOf(tile) : undefined} marked={marked}
+        picture={tile.poster} origin={!choosing && !tile.onDemand ? originOf(tile) : undefined} marked={marked} tone={tint}
         onPressIn={choosing ? undefined : aim} onPress={open} onLongPress={onHold && !choosing ? hold : undefined} holdLabel={holdLabel}
       />
       {choosing ? <SelectMark on={selected} /> : null}

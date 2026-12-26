@@ -34,6 +34,8 @@ const HELD = 30;
 export const LYING = 64;
 /** Le trait visé : assez large pour se voir parmi trois mille. */
 const BAND = 34;
+/** Entre deux noms dits, deux vibrations. */
+const PACE_MS = 70;
 /** La zone du doigt, plus large que le trait. */
 const REACH = 36;
 
@@ -48,19 +50,19 @@ export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, on
   // Debout, vingt points par titre : une couleur chacun. Couché, toutes celles de son affiche.
   const drawn = vertical ? ribbon.whole : colors;
 
-  // Le doigt va plus vite que React : une seule réponse par image, au dernier titre visé.
+  // Le doigt va plus vite que React : une réponse de temps en temps, au dernier titre visé.
   const next = useRef<number | null>(null);
   const aim = useCallback((index: number) => {
     const waiting = next.current !== null;
     next.current = index;
     if (waiting) return;
-    requestAnimationFrame(() => {
+    setTimeout(() => {
       const at = next.current ?? -1;
       next.current = null;
       setAimed(at);
       if (at >= 0) haptic("select");
       onAim(at);
-    });
+    }, PACE_MS);
   }, [onAim]);
 
   const gesture = useMemo(() => {

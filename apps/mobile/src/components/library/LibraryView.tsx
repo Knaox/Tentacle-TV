@@ -97,6 +97,12 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
   const pull = usePullToRefresh(() => Promise.all([wall.reload(), facts.reload(), now.reload()]));
   const tint = useSettledColor("ink3");
   const spine = wall.order?.ribbon ?? null;
+  // La couleur de chaque titre par sa clé : sous la main, le mur garde un ordre que le ruban a déjà dépassé.
+  const tints = useMemo(() => {
+    if (!wall.order || !spine) return undefined;
+    const known = new Map(spine.whole.map((color, at) => [wall.order!.keys[at], color]));
+    return wall.tiles.map((tile) => known.get(tile.key));
+  }, [wall.order, wall.tiles, spine]);
   const beside = spine !== null && !pad;
   const reset = useCallback(() => { apply({ kind: "setSearch", value: "" }); chips.forEach((chip) => apply(chip.remove)); setSearching(false); }, [apply, chips]);
   const { aim, follow } = useAim({ tiles: wall.tiles, grid: drawn, scroll, top, setAimed, hold: wall.hold });
@@ -116,7 +122,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
           {now.data && !narrowed ? <View style={st.series}><SeriesNowCard now={now.data} width={width} /></View> : null}
           {spine && pad ? <NoPull style={st.lying}><ColorSpine ribbon={spine} tiles={wall.tiles} vertical={false} onAim={aim} follow={follow} /></NoPull> : null}
         </Gutter>
-          <WallBody drawn={drawn} wall={wall} scrollY={scroll.scrollY} top={top} marked={aimed?.key ?? null} onOpen={openTile} onHold={holdTile} narrowed={narrowed} onReset={reset} />
+          <WallBody drawn={drawn} wall={wall} scrollY={scroll.scrollY} top={top} marked={aimed?.key ?? null} tints={tints} onOpen={openTile} onHold={holdTile} narrowed={narrowed} onReset={reset} />
         </GutterProvider>
         <Gutter><BeyondSections beyond={beyond} grid /></Gutter>
       </WallScroll>
@@ -142,6 +148,7 @@ interface WallBodyProps {
   scrollY: SharedValue<number>;
   top: SharedValue<number>;
   marked: string | null;
+  tints?: readonly (string | undefined)[];
   narrowed: boolean;
   onOpen: (tile: TitleTile) => void;
   onHold?: (tile: TitleTile) => void;
@@ -149,7 +156,7 @@ interface WallBodyProps {
 }
 
 /** Le mur, ou ce qui tient sa place. */
-function WallBody({ drawn, wall, scrollY, top, marked, narrowed, onOpen, onHold, onReset }: WallBodyProps) {
+function WallBody({ drawn, wall, scrollY, top, marked, tints, narrowed, onOpen, onHold, onReset }: WallBodyProps) {
   const { t } = useTranslation(["library", "common"]);
   const { left, right } = useGutters();
   const grid = useGrid();
@@ -167,7 +174,7 @@ function WallBody({ drawn, wall, scrollY, top, marked, narrowed, onOpen, onHold,
   }
   return (
     <PosterWall
-      tiles={wall.tiles} grid={grid} scrollY={scrollY} top={top} marked={marked} onOpen={onOpen} onHold={onHold} onEnd={wall.more}
+      tiles={wall.tiles} grid={grid} scrollY={scrollY} top={top} marked={marked} tints={tints} onOpen={onOpen} onHold={onHold} onEnd={wall.more}
       style={{ marginLeft: left, marginRight: right }}
     />
   );
