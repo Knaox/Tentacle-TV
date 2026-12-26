@@ -27,6 +27,8 @@ const iconSize = (size: number) => (size <= 36 ? 16 : size <= 42 ? 18 : Math.rou
 export interface RoundButtonProps extends RoundBase {
   icon: IconName;
   onPress?: () => void;
+  /** Le doigt se pose (`Press`). */
+  onPressIn?: () => void;
   onLongPress?: () => void;
   /** Un point de couleur : du neuf à voir. */
   dot?: boolean;
@@ -35,12 +37,12 @@ export interface RoundButtonProps extends RoundBase {
 
 /** Un geste réduit à son icône. */
 export const RoundButton = memo(function RoundButton({
-  icon, label, hint, kind = "plain", size = 50, dot, busy, disabled, onPress, onLongPress, style, testID,
+  icon, label, hint, kind = "plain", size = 50, dot, busy, disabled, onPress, onPressIn, onLongPress, style, testID,
 }: RoundButtonProps) {
   return (
     <Press
       testID={testID} label={label} hint={hint} disabled={disabled} pales={false} busy={busy}
-      onPress={onPress} onLongPress={onLongPress} hitSlop={reach(size)}
+      onPress={onPress} onPressIn={onPressIn} onLongPress={onLongPress} hitSlop={reach(size)}
       style={[st.round, { width: size, height: size, borderRadius: size / 2 }, style]}
     >
       <ButtonFace kind={kind} radius={size / 2} disabled={disabled}>
