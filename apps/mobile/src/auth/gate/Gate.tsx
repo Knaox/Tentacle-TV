@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAvoidingArea } from "@/components/ui/KeyboardAvoidingArea";
 import { GiantTitle, SkinProvider, Txt, useKitSize, useSkin, type KitSize } from "@/kit";
 import { GateMascot } from "./GateMascot";
+import { useFormInReach } from "./useFormInReach";
 
 /** Le titre d'une porte, un cran sous celui d'une page. */
 const TITLE_MAX = 60;
@@ -62,8 +63,8 @@ function gateShape({ pad, wide, width, height }: KitSize, insets: { top: number;
 
 /**
  * La PORTE D'ENTRÉE de l'app — serveur, connexion, inscription, mot de passe oublié : la mascotte, une phrase, un
- * formulaire. Sur téléphone le formulaire est au pouce, en bas ; clavier ouvert, il remonte et la page défile, rien
- * n'est coupé.
+ * formulaire. Sur téléphone le formulaire est au pouce, en bas ; clavier ouvert, il remonte jusqu'à son bouton et la
+ * page défile, rien n'est coupé.
  */
 export function Gate(props: GateProps) {
   return (
@@ -76,10 +77,12 @@ export function Gate(props: GateProps) {
 function GatePage({ title, lead, shy = false, children }: GateProps) {
   const { styles } = useSkin();
   const shape = gateShape(useKitSize(), useSafeAreaInsets());
+  const reach = useFormInReach();
   return (
     <Animated.View style={[st.fill, styles.fill.bg]}>
       <KeyboardAvoidingArea>
         <ScrollView
+          {...reach}
           contentContainerStyle={[st.page, shape.page]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
