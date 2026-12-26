@@ -12,7 +12,7 @@ const IOS = Platform.OS === "ios";
 
 /** « Tentacle 1.41.0, iOS 26.3 » : l'app et son système, pour les détails d'un échec transmis à l'administrateur. */
 function appLabel(): string {
-  const system = IOS ? (Platform.isPad ? "iPadOS" : "iOS") : "Android";
+  const system = Platform.OS === "ios" ? (Platform.isPad ? "iPadOS" : "iOS") : "Android";
   return `Tentacle ${MOBILE_VERSION}, ${system} ${String(Platform.Version)}`;
 }
 
