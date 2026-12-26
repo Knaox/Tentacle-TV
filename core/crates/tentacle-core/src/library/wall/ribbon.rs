@@ -28,6 +28,8 @@ pub fn whole(tints: &[[u8; 3]; TINTS]) -> [f32; 3] {
 pub struct WallRibbon {
     /// Les couleurs, bout à bout ; `per_title` à la suite pour chaque titre.
     pub colors: Vec<Srgb>,
+    /// Une seule couleur par titre, à la suite : un ruban étroit (un téléphone) n'a pas la place des autres.
+    pub whole: Vec<Srgb>,
     /// 16 dans une petite bibliothèque, 1 dans une grande.
     pub per_title: usize,
     /// Les titres déjà lus : autant de traits, dans l'ordre de la grille.
@@ -46,13 +48,18 @@ pub fn ribbon_of(tones: &[Tone], total: usize) -> Option<WallRibbon> {
         return None;
     }
     let detailed = total <= DETAILED;
-    let colors = tones.iter().flat_map(|tone| {
-        let one = whole(&tone.tints).map(|v| (v * 255.0).round() as u8);
-        let every = detailed.then_some(tone.tints).into_iter().flatten();
-        every.chain((!detailed).then_some(one)).map(srgb)
-    });
+    let whole: Vec<Srgb> = tones
+        .iter()
+        .map(|tone| srgb(whole(&tone.tints).map(|v| (v * 255.0).round() as u8)))
+        .collect();
+    let colors = if detailed {
+        tones.iter().flat_map(|tone| tone.tints).map(srgb).collect()
+    } else {
+        whole.clone()
+    };
     Some(WallRibbon {
-        colors: colors.collect(),
+        colors,
+        whole,
         per_title: if detailed { TINTS } else { 1 },
         read: tones.len(),
         total: total.max(tones.len()),
