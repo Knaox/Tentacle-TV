@@ -12,12 +12,14 @@
  * servis en natif (`TentacleHost`, core-native), JavaScript endormi ou non. Ce qu'il peut écrire :
  * `engineKeys.ts`.
  */
-import { provideCoreDoor, setCoreLanguage } from "@tentacle-tv/api-client";
+import { attachCoreData, provideCoreDoor, setCoreLanguage } from "@tentacle-tv/api-client";
 import { nativeCoreDoor } from "@tentacle-tv/core-native";
 import { i18n } from "@tentacle-tv/shared";
+import { queryClient } from "../providers/queryClient";
 import { followEngineSession, openSession } from "../session/engineSession";
 import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
 import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "./deviceIdentity";
+import { bindEngineLooks } from "./engineLooks";
 
 let booted = false;
 
@@ -30,6 +32,9 @@ function boot(): void {
   if (!door) return;
   followEngineSession(i18n.language);
   i18n.on("languageChanged", setCoreLanguage);
+  // Ce qui est frais, ce qui est périmé, ce qui se montre dès l'ouverture : le tableau du moteur, appliqué au cache.
+  attachCoreData(queryClient);
+  bindEngineLooks();
   // Le banc de la porte : jamais dans l'app livrée, l'adresse se pose à la construction (`coreBench.ts`).
   const benchSink = process.env.EXPO_PUBLIC_CORE_BENCH;
   if (benchSink) void import("./coreBench").then(({ runCoreBench }) => runCoreBench(benchSink));
