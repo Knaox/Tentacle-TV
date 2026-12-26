@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import type { ColorValue } from "react-native";
-import { useAnimatedProps, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 
-import { ACTION_AT_PARTS, ACTION_DEGREES, gradientOf, PAINTS_BACKGROUND } from "./gradient";
+import { ACTION_AT_PARTS, ACTION_DEGREES, gradientOf } from "./gradient";
 import { colorNow } from "./mix";
 import { ACTION_AT, roleAt, type Role } from "./roles";
 
@@ -53,9 +53,6 @@ export interface SkinBase {
   rest: () => number;
 }
 
-/** La même poignée animée ; un style sur Android, des props sur iOS (`gradient.ts`). */
-const useGradient = (PAINTS_BACKGROUND ? useAnimatedStyle : useAnimatedProps) as typeof useAnimatedStyle;
-
 type Prop = "color" | "backgroundColor" | "borderColor";
 
 function useRole({ now, rest }: SkinSource, base: SkinBase, role: Role, prop: Prop) {
@@ -96,8 +93,7 @@ export function useSkinStyles(source: SkinSource, bases: SkinBases): SkinStyles 
   const text = useRoles(source, bases, TEXT_ROLES, "color");
   const fill = useRoles(source, bases, FILL_ROLES, "backgroundColor");
   const edge = useRoles(source, bases, EDGE_ROLES, "borderColor");
-  const action = useGradient(() => {
-    "worklet"; // Dit à la main : le transformateur ne reconnaît que les crochets appelés par leur vrai nom.
+  const action = useAnimatedStyle(() => {
     const stops = _WORKLET
       ? ACTION_AT_PARTS.map((_, i) => colorNow(now.value, from.value, was.value, turn.value, ACTION_AT + i))
       : rest().slice(restFrom() + ACTION_AT, restFrom() + ACTION_AT + 5);
