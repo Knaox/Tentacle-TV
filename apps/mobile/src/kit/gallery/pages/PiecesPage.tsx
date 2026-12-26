@@ -70,10 +70,10 @@ export function PiecesPage() {
         <CountBadge count={3} /><CountBadge count={128} /><Dot />
       </View>
       <View style={[st.wrap, st.gap, st.middle]}>
-        <Face picture={FACE as never} name="Nora" size={56} selected />
-        <Face picture={FACE as never} name="Nora" size={40} />
+        <Face picture={FACE} name="Nora" size={56} selected />
+        <Face picture={FACE} name="Nora" size={40} />
         <Face name="Émile" size={56} />
-        <Face picture={FACE as never} name="Nora" size={56} radius={16} />
+        <Face picture={FACE} name="Nora" size={56} radius={16} />
         <Icon name="heart-fill" tone="key" /><Icon name="film_strip-regular" size={28} /><Icon name="warning-regular" tone="bad" />
       </View>
       <Meta strong="Reste 5 min" items={["2012", null, "12 min", "Science-fiction, Action"]} style={st.gap}><Star value="7,6" /></Meta>

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
   Easing, ReduceMotion, runOnUI, useDerivedValue, useSharedValue, withTiming, type SharedValue,
 } from "react-native-reanimated";
@@ -92,7 +92,7 @@ function useSkinValue(drive: SkinDrive, mode: SkinMode): SkinValue {
 }
 
 interface SkinProviderProps {
-  /** La peau de l'écran ; la changer, c'est la vêtir en fondu. Absente : « Encre ». */
+  /** La peau de l'écran ; la changer, c'est la vêtir en fondu. Absente : « Encre », ou celle qu'on portait déjà. */
   face?: SkinFace;
   /** `dark` : l'écran reste sombre en thème clair aussi (lecteur, « Qui regarde ? »). Absent : l'apparence de l'app. */
   mode?: SkinMode;
@@ -100,11 +100,11 @@ interface SkinProviderProps {
 }
 
 /** Un par écran. */
-export function SkinProvider({ face = INK, mode, children }: SkinProviderProps) {
+export function SkinProvider({ face, mode, children }: SkinProviderProps) {
   const theme = useTheme();
-  const drive = useDrive(face);
+  const drive = useDrive(face ?? INK);
   const value = useSkinValue(drive, mode ?? theme.scheme);
-  useEffect(() => drive.wear(face), [drive, face]);
+  useEffect(() => { if (face) drive.wear(face); }, [drive, face]);
   return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;
 }
 
@@ -112,6 +112,17 @@ function useSkinInside(): SkinValue {
   const skin = useContext(SkinContext);
   if (!skin) throw new Error("useSkin : cet écran n'a pas de <SkinProvider>.");
   return skin;
+}
+
+/**
+ * La peau d'un écran, portée AILLEURS dans l'arbre : une feuille se dessine dans la coquille et garde les couleurs de
+ * l'écran qui l'ouvre, fondus compris. Rend un composant à poser autour d'elle ; l'écran doit rester monté dessous.
+ */
+export function useSkinBridge(): ComponentType<{ children: ReactNode }> {
+  const skin = useContext(SkinContext);
+  return useCallback(({ children }: { children: ReactNode }) => (
+    skin ? <SkinContext.Provider value={skin}>{children}</SkinContext.Provider> : <SkinProvider>{children}</SkinProvider>
+  ), [skin]);
 }
 
 export function useSkin(): Skin {
@@ -123,18 +134,18 @@ export function useSkin(): Skin {
  * `place` vit sur le fil d'interface (un défilement) ; `settled` est la page posée, dite par React.
  */
 export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, settled: number): void {
-  const { drive } = useSkinInside();
+  // Un à un : `drive` entier dans un worklet y emporterait `live`, que React écrit, et Reanimated le figerait.
+  const { track, place: target, live } = useSkinInside().drive;
   useEffect(() => {
     if (faces.length === 0) return;
-    drive.live.faces = faces;
+    live.faces = faces;
     const packed = faces.map(pack);
     runOnUI(() => {
       "worklet";
-      drive.track.value = packed;
+      track.value = packed;
     })();
-  }, [drive, faces]);
-  useEffect(() => { drive.live.at = Math.min(Math.max(0, settled), Math.max(0, drive.live.faces.length - 1)); }, [drive, settled]);
-  const target = drive.place;
+  }, [track, live, faces]);
+  useEffect(() => { live.at = Math.min(Math.max(0, settled), Math.max(0, live.faces.length - 1)); }, [live, settled]);
   useDerivedValue(() => {
     if (_WORKLET) target.value = place.value;
   });

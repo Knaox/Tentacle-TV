@@ -1,15 +1,15 @@
 import { memo, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import type { ImageSource } from "expo-image";
 import { Image } from "expo-image";
 import Animated from "react-native-reanimated";
 
 import { DarkSkin, useGutters, useKitSize, useSkin } from "../theme";
-import type { PictureProps } from "./Picture";
+import { withOrigin } from "./origin";
+import { pictureKey, type PictureProps, type PictureSource } from "./Picture";
 import { SkinFade } from "./SkinGradient";
 
 export interface SceneProps {
-  picture?: string | ImageSource | null;
+  picture?: PictureSource | null;
   focus?: PictureProps["focus"];
   /** La hauteur, en points. `useSceneHeight` donne celles de la maquette. */
   height: number;
@@ -19,6 +19,8 @@ export interface SceneProps {
   art?: ReactNode;
   /** Ce qui bouge l'image sous le doigt (parallaxe) : un style animé de transformation. */
   artStyle?: StyleProp<ViewStyle>;
+  /** `media:<id>` : la fiche part de cette image. */
+  origin?: string;
   /** L'espace sous le contenu. */
   bottom?: number;
   style?: StyleProp<ViewStyle>;
@@ -28,19 +30,19 @@ export interface SceneProps {
  * LA SCÈNE : l'image prend tout, le titre s'y pose. Elle reste sombre en thème clair, et rejoint alors la page par un long
  * dégradé (`Shore`) : jamais un voile blanc sur une image.
  */
-export const Scene = memo(function Scene({ picture, focus, height, children, art, artStyle, bottom, style }: SceneProps) {
+export const Scene = memo(function Scene({ picture, focus, height, children, art, artStyle, origin, bottom, style }: SceneProps) {
   const { left, right } = useGutters();
   const { pad } = useKitSize();
   return (
     <DarkSkin>
       <SceneGround height={height} style={style}>
         <Animated.View style={[StyleSheet.absoluteFill, artStyle]}>
-          {art ?? (picture ? (
+          {art ?? (picture ? withOrigin(origin, pictureKey(picture), 0, (
             <Image
               source={picture} style={StyleSheet.absoluteFill} contentFit="cover" priority="high" transition={FADE} accessible={false}
               contentPosition={focus ? { left: `${Math.round(focus.x * 100)}%`, top: `${Math.round(focus.y * 100)}%` } : undefined}
             />
-          ) : null)}
+          )) : null)}
         </Animated.View>
         <SkinFade role="stage" at={UP_AT} alphas={UP} style={StyleSheet.absoluteFill} />
         <SkinFade role="stage" at={DOWN_AT} alphas={DOWN} style={st.top} />
@@ -68,12 +70,13 @@ const FADE = { duration: 220, effect: "cross-dissolve" } as const;
 
 /**
  * Le rivage : en thème clair seulement, le sombre de la scène rejoint la page par un long dégradé, sous ce qui la suit. En
- * sombre, la page a déjà la couleur du bas de l'image : rien.
+ * sombre, la page a déjà la couleur du bas de l'image : rien. `before` : ce qui vient ensuite. Un bouton se pose sur le
+ * dégradé ; un titre l'attend un peu plus bas, là où l'encre se lit.
  */
-export const Shore = memo(function Shore() {
+export const Shore = memo(function Shore({ before = "button" }: { before?: "button" | "text" }) {
   const { mode } = useSkin();
   if (mode === "dark") return null;
-  return <SkinFade role="stage" at={SHORE_AT} alphas={SHORE} style={st.shore} />;
+  return <SkinFade role="stage" at={SHORE_AT} alphas={SHORE} style={[st.shore, before === "text" && st.lower]} />;
 });
 const SHORE_AT = [0, 0.34, 0.68, 1] as const;
 const SHORE = [1, 0.55, 0.16, 0] as const;
@@ -94,4 +97,5 @@ const st = StyleSheet.create({
   top: { position: "absolute", left: 0, right: 0, top: 0, height: "17%" },
   content: { position: "absolute" },
   shore: { height: 130, marginBottom: -100 },
+  lower: { marginBottom: -58 },
 });

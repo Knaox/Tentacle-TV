@@ -2,10 +2,10 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
-  ActionRow, Button, ColorRibbon, FilmTitle, Gutter, Lines, Meta, NamedAction, PosterCard, Rail, RateStars, RoundButton, Row, Scene, Section, Shore, Star, ToggleButton, Txt,
+  ActionRow, Button, ButtonRow, ColorRibbon, FilmTitle, Gutter, Lines, Meta, NamedAction, PersonCard, PosterCard, Rail, RateStars, RoundButton, Row, Scene, Section, Shore, Star, ToggleButton, Txt,
   useKitSize, useSceneHeight,
 } from "../..";
-import { FILMS, RESUMABLE } from "../demo";
+import { FACE, FILMS, RESUMABLE } from "../demo";
 import { DEMO_RIBBON } from "../demoRibbon";
 
 export function FilmPage() {
@@ -22,7 +22,7 @@ export function FilmPage() {
   ];
   return (
     <>
-      <Scene picture={film.backdrop as never} focus={film.focus} height={height} bottom={10}>
+      <Scene picture={film.backdrop} focus={film.focus} height={height} bottom={10}>
         <FilmTitle title={film.title} max={pad ? 116 : 104} lines={pad ? 1 : 2} width={pad ? 760 : undefined} />
         <Meta items={[film.year, film.length, film.genres]} style={st.meta}><Star value={film.rating} /></Meta>
         {pad ? <Txt kind="lead" tone="ink2" lines={3} style={st.story}>{film.story}</Txt> : null}
@@ -44,10 +44,10 @@ export function FilmPage() {
               <ActionRow>{toggles("plain", 54).map((button, i) => <NamedAction key={i} name={["Ma liste", "Favoris", "Vu", "Hors ligne"][i]}>{button}</NamedAction>)}</ActionRow>
             </View>
             <Txt kind="lead" tone="ink2">{film.story}</Txt>
-            <View style={st.pair}>
-              <Button icon="monitor_play-regular" style={st.half}>Bande-annonce</Button>
-              <Button icon="users_three-regular" style={st.half}>Ensemble</Button>
-            </View>
+            <ButtonRow style={st.pair}>
+              <Button icon="monitor_play-regular">Bande-annonce</Button>
+              <Button icon="users_three-regular">Ensemble</Button>
+            </ButtonRow>
           </>
         )}
         <Section title="Le film en couleurs" note="Du premier plan au générique. Touchez pour y aller.">
@@ -61,8 +61,11 @@ export function FilmPage() {
             <Row title="Image" value="4K, HDR, Atmos" />
           </Lines>
         </Section>
+        <Section title="Distribution">
+          <Rail items={["Derek de Lint", "Sergio Hasselbaink", "Rogier Schippers", "Vanja Rukavina", "Denise Rebergen"]} keyOf={(name) => name} render={(name, i) => <PersonCard name={name} note={["Vieux Thom", "Barley", "Capitaine", "Jeune Thom", "Celia"][i]} picture={i === 0 ? FACE : null} />} />
+        </Section>
         <Section title="Pour prolonger" more="Tout voir">
-          <Rail items={FILMS} keyOf={(one) => one.id} render={(one) => <PosterCard title={one.title} note={one.year} rating={one.rating} seen={one.seen} picture={one.poster as never} />} />
+          <Rail items={FILMS} keyOf={(one) => one.id} render={(one) => <PosterCard title={one.title} note={one.year} rating={one.rating} seen={one.seen} picture={one.poster} />} />
         </Section>
       </Gutter>
     </>
@@ -75,6 +78,5 @@ const st = StyleSheet.create({
   padActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 20 },
   body: { paddingTop: 16 },
   four: { marginTop: 18, marginBottom: 20 },
-  pair: { flexDirection: "row", gap: 10, marginTop: 18 },
-  half: { flex: 1, paddingHorizontal: 12 },
+  pair: { marginTop: 18 },
 });

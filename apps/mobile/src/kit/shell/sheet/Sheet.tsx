@@ -3,9 +3,9 @@
  * pile. Pas de `Modal` : elle vit dans la même fenêtre que l'app, se prend au doigt en plein mouvement, et
  * la page redevient touchable dès qu'elle part.
  */
-import { useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { NavigationContext, NavigationRouteContext } from "@react-navigation/native";
-import type { SkinFace, SkinMode } from "../../theme";
+import { SkinProvider, useSkinBridge, type SkinFace, type SkinMode } from "../../theme";
 import { claimSheetId, orphanSheet, putSheet, type SheetPlacement } from "./sheetStore";
 
 export interface SheetProps {
@@ -15,7 +15,7 @@ export interface SheetProps {
   /** Elle a fini de partir. */
   onClosed?: () => void;
   placement?: SheetPlacement;
-  /** La peau du film dont elle parle ; absente, celle du thème. */
+  /** La peau du film dont elle parle ; absente, celle de son écran. */
   face?: SkinFace;
   mode?: SkinMode;
   label?: string;
@@ -26,7 +26,12 @@ export function Sheet({ visible, onClose, onClosed, placement = "auto", face, mo
   const [id] = useState(claimSheetId);
   const navigation = useContext(NavigationContext);
   const route = useContext(NavigationRouteContext);
-  // Ce qu'on met dans une feuille navigue comme l'écran qui l'a ouverte.
+  const Bridge = useSkinBridge();
+  const own = face !== undefined || mode !== undefined;
+  // Ce qu'on met dans une feuille navigue comme l'écran qui l'a ouverte, et porte sa peau, fondus compris.
+  const skin = useCallback((node: ReactNode) => (
+    own ? <SkinProvider face={face} mode={mode}>{node}</SkinProvider> : <Bridge>{node}</Bridge>
+  ), [own, face, mode, Bridge]);
   const content = useMemo(() => (
     <NavigationContext.Provider value={navigation}>
       <NavigationRouteContext.Provider value={route}>{children}</NavigationRouteContext.Provider>
@@ -34,8 +39,8 @@ export function Sheet({ visible, onClose, onClosed, placement = "auto", face, mo
   ), [navigation, route, children]);
 
   useLayoutEffect(() => {
-    putSheet({ id, visible, placement, face, mode, label, onClose, onClosed, content });
-  }, [id, visible, placement, face, mode, label, onClose, onClosed, content]);
+    putSheet({ id, visible, placement, skin, label, onClose, onClosed, content });
+  }, [id, visible, placement, skin, label, onClose, onClosed, content]);
   useEffect(() => () => orphanSheet(id), [id]);
   return null;
 }

@@ -51,7 +51,7 @@ export function SettingsPage() {
     <Gutter style={{ flexDirection: "row", gap }}>
       <View style={{ width: side }}>
         <GutterProvider left={0} right={0} room={side}>
-          <Row title="Nora" note="tentacle.exemple.fr" left={<Face picture={FACE as never} name="Nora" size={58} />} />
+          <Row title="Nora" note="tentacle.exemple.fr" left={<Face picture={FACE} name="Nora" size={58} />} />
           <Panel style={st.menu}>
             <Row title="Compte" icon="user-regular" onPress={() => {}} />
             <Row title="Lecture et apparence" icon="play-regular" selected onPress={() => {}} />

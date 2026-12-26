@@ -42,8 +42,9 @@ export const Field = memo(forwardRef<TextInput, FieldProps>(function Field(
   return (
     <View style={st.field}>
       <Txt kind="chip" tone="ink2">{label}</Txt>
-      <Animated.View key={error ? "wrong" : String(focused)} style={[st.box, multiline && st.tall, (focused || !!error) && st.thick, styles.fill.fill, edge]} />
       <View style={[st.inside, multiline && st.tall]}>
+        {/* Le fond est un frère du champ, pas son parent : son liseré se remonte (`key`), le champ garde le clavier. */}
+        <Animated.View key={error ? "wrong" : String(focused)} style={[st.box, (focused || !!error) && st.thick, styles.fill.fill, edge]} />
         <AnimatedInput
           {...native}
           ref={ref as never}
@@ -114,12 +115,10 @@ export const SearchField = memo(forwardRef<TextInput, SearchFieldProps>(function
 }));
 
 const HEIGHT = 54;
-/** Le nom du champ (18) et l'espace qui le suit (7) : la boîte commence dessous. */
-const TOP = 25;
 
 const st = StyleSheet.create({
   field: { gap: 7 },
-  box: { position: "absolute", left: 0, right: 0, top: TOP, height: HEIGHT, borderRadius: 16, borderWidth: 1 },
+  box: { ...StyleSheet.absoluteFillObject, borderRadius: 16, borderWidth: 1 },
   thick: { borderWidth: 2 },
   wrong: { borderColor: "#f0645c" },
   inside: { height: HEIGHT, flexDirection: "row", alignItems: "center" },

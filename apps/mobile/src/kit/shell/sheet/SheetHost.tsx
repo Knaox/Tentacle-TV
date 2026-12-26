@@ -1,8 +1,8 @@
 /** Les feuilles de l'app, la dernière ouverte devant. Rien n'est monté quand aucune n'est là. */
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Keyboard, useWindowDimensions, type KeyboardEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SkinProvider, useKitSize } from "../../theme";
+import { useKitSize } from "../../theme";
 import { useSheets } from "./sheetStore";
 import { SheetView } from "./SheetView";
 import type { SheetRoom } from "./sheetGeometry";
@@ -20,9 +20,7 @@ function Sheets() {
   return (
     <>
       {sheets.map((sheet) => (
-        <SkinProvider key={sheet.id} face={sheet.face} mode={sheet.mode}>
-          <SheetView sheet={sheet} pad={pad} room={room} />
-        </SkinProvider>
+        <Fragment key={sheet.id}>{sheet.skin(<SheetView sheet={sheet} pad={pad} room={room} />)}</Fragment>
       ))}
     </>
   );

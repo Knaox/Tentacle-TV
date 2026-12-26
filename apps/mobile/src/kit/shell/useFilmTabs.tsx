@@ -30,8 +30,11 @@ const glyph = (rest: IconName, on: IconName) => (active: boolean, size: number) 
 export function useGoToRoot(): (href: Href) => void {
   const router = useRouter();
   return useCallback((href: Href) => {
-    setNextHow("fade");
-    router.dismissTo(href);
+    if (router.canDismiss()) {
+      setNextHow("fade");
+      router.dismissAll();
+    }
+    router.navigate(href);
   }, [router]);
 }
 

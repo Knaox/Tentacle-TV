@@ -1,0 +1,43 @@
+import { StyleSheet, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Button, FilmTitle, Gutter, Meta, PosterCard, Rail, RoundButton, Scene, Section, Shore, Txt, useSceneHeight } from "../..";
+import { FILMS } from "../../gallery/demo";
+import { ScreenScroll, useScreenBack } from "../../navigation";
+import { openTitle } from "./BenchHome";
+
+/** Une fiche factice, au poids d'une vraie : une scène, des textes, deux rangées. */
+export function BenchTitle() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const film = FILMS.find((one) => one.id === id) ?? FILMS[0];
+  const height = useSceneHeight("film");
+  const router = useRouter();
+  const { back } = useScreenBack();
+  return (
+    <>
+      <ScreenScroll>
+        <Scene picture={film.backdrop ?? film.poster} focus={film.focus} height={height} bottom={10}>
+          <FilmTitle title={film.title} max={104} lines={2} />
+          <Meta items={[film.year, film.length, film.genres]} />
+        </Scene>
+        <Shore />
+        <Gutter>
+          <Button kind="action" size="big" wide icon="play-fill">Reprendre</Button>
+          <Txt kind="lead" tone="ink2" style={st.story}>{film.story}</Txt>
+          {["Pour prolonger", "De la même équipe"].map((title) => (
+            <Section key={title} title={title}>
+              <Rail
+                items={FILMS.filter((one) => one.id !== film.id)} keyOf={(one) => one.id}
+                render={(one) => (
+                  <PosterCard origin={`media:${one.id}`} title={one.title} note={one.year} picture={one.poster} bare onPress={() => router.push(openTitle(one.id))} />
+                )}
+              />
+            </Section>
+          ))}
+        </Gutter>
+      </ScreenScroll>
+      <View style={st.back}><RoundButton icon="arrow_left-bold" label="Retour" kind="glass" size={40} onPress={back} /></View>
+    </>
+  );
+}
+
+const st = StyleSheet.create({ story: { marginTop: 18 }, back: { position: "absolute", left: 16, top: 62 } });

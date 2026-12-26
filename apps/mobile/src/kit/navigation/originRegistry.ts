@@ -3,8 +3,12 @@
  * désigne. La pile lui demande sa place au moment d'ouvrir, puis au moment de refermer : même si la rangée
  * a changé entre-temps, l'image retrouve SA carte.
  */
+import type { ImageSource } from "expo-image";
 import type { Rect, Stage } from "./zoomGeometry";
 import { isReachable } from "./zoomGeometry";
+
+/** Une adresse, ou une image embarquée. */
+export type OriginImage = string | number | ImageSource;
 
 export interface OriginHandle {
   /** Unique par montage. */
@@ -13,7 +17,7 @@ export interface OriginHandle {
   id: string | null;
   /** L'écran (l'onglet) où il vit : on ne revient jamais vers une carte d'un onglet caché. */
   scope: string | null;
-  image: string | null;
+  image: OriginImage | null;
   radius: number;
   measure: () => Rect | null;
   setHidden: (hidden: boolean) => void;

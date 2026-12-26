@@ -17,9 +17,9 @@ interface TitleBase {
 interface GiantTitleProps extends TitleBase {
   /**
    * `film` : le titre d'une scène, d'une fiche. `page` : celui d'une page (« Ma liste »). Chacun prend la plus grande
-   * taille qui tient, sans couper un mot.
+   * taille qui tient, sans couper un mot. `caption` : un nom dans un petit cadre (une affiche absente).
    */
-  size: "film" | "page";
+  size: "film" | "page" | "caption";
   /** Le plus grand corps, à l'échelle de la maquette (un écran de 393 points) : 104 pour un film, 66 pour une page. */
   max?: number;
   lines?: number;
@@ -28,7 +28,7 @@ interface GiantTitleProps extends TitleBase {
 }
 
 /** L'interligne d'un titre géant, et la boîte où chaque ligne se dessine : assez haute pour ses accents. */
-const GIANT = { film: { max: 104, min: 46, leading: 0.87 }, page: { max: 66, min: 34, leading: 0.92 } } as const;
+const GIANT = { film: { max: 104, min: 46, leading: 0.87 }, page: { max: 66, min: 34, leading: 0.92 }, caption: { max: 22, min: 13, leading: 1.04 } } as const;
 const BOX = 1.24;
 
 /**
@@ -45,6 +45,16 @@ export const GiantTitle = memo(function GiantTitle({ children, size, max, lines 
     () => fitTitle(children, { width: room, max: (max ?? spec.max) * unit, min: spec.min * unit, lines }),
     [children, room, max, spec, unit, lines],
   );
+  if (fitted.broken) {
+    return (
+      <Animated.Text
+        key={tone} accessibilityRole="header" allowFontScaling={false} numberOfLines={4}
+        style={[{ fontFamily: TITLE_FAMILY[fitted.cut], fontSize: fitted.size, lineHeight: Math.round(fitted.size * 1.14), textAlign: center ? "center" : "left" }, style as StyleProp<TextStyle>, styles.text[tone]]}
+      >
+        {children}
+      </Animated.Text>
+    );
+  }
   const box = Math.round(fitted.size * BOX);
   const overlap = (fitted.size * spec.leading - box) / 2;
   const text: TextStyle = {

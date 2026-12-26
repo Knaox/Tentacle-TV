@@ -3,6 +3,7 @@
  * styles se lisent sur le fil d'interface, sans repasser par React.
  */
 import { makeMutable, type SharedValue } from "react-native-reanimated";
+import type { OriginImage } from "./originRegistry";
 import type { MotionMode, Rect } from "./zoomGeometry";
 
 export interface OriginMemory {
@@ -22,6 +23,8 @@ export interface MotionEntry {
   /** Le mouvement joué en ce moment : un fondu quand l'écran en remplace un autre. */
   how: SharedValue<MotionMode>;
   rect: SharedValue<Rect>;
+  /** 1 : la page n'a pas encore son contenu ; l'image d'origine la couvre, où qu'en soit le mouvement. */
+  hold: SharedValue<number>;
   /** Le haut de la page qui défile ; négatif tant qu'aucune ne s'est déclarée. */
   scrollTop: SharedValue<number>;
   /** Une zone garde le doigt pour elle (curseur, carte à lancer). */
@@ -29,7 +32,7 @@ export interface MotionEntry {
   mode: MotionMode;
   /** Déjà ouvert à son premier rendu (lancement, lien profond) : rien à jouer. */
   opened: boolean;
-  image: string | null;
+  image: OriginImage | null;
   radius: number;
   /** La forme de l'image de départ, hauteur sur largeur. */
   aspect: number;
@@ -48,7 +51,7 @@ export function createEntry(
   mode: MotionMode,
   rect: Rect,
   opened: boolean,
-  source: { origin: OriginMemory | null; image: string | null; radius: number },
+  source: { origin: OriginMemory | null; image: OriginImage | null; radius: number },
 ): MotionEntry {
   return {
     key,
@@ -58,6 +61,7 @@ export function createEntry(
     settled: makeMutable(opened ? 1 : 0),
     how: makeMutable<MotionMode>(mode),
     rect: makeMutable(rect),
+    hold: makeMutable(!opened && source.image !== null ? 1 : 0),
     scrollTop: makeMutable(NO_SCROLL),
     held: makeMutable(false),
     mode,
