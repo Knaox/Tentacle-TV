@@ -3,7 +3,7 @@
  * glisse dessus : le trait visé s'élargit, dit son nom, et le mur y défile. Debout au bord droit d'un téléphone, couché
  * sous le titre sur une tablette. Tant que des affiches restent à lire, il se remplit.
  */
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
@@ -20,8 +20,10 @@ interface ColorSpineProps {
   /** Les tuiles dans l'ordre du mur : les `ribbon.read` premières ont leur trait. */
   tiles: readonly TitleTile[];
   vertical: boolean;
-  /** Le titre visé ; `null` : le doigt s'est levé. */
-  onAim: (tile: TitleTile | null) => void;
+  /** Le rang du titre visé ; -1 : le doigt s'est levé. */
+  onAim: (index: number) => void;
+  /** Le même, sur le fil d'interface : le mur y défile. Un worklet. */
+  follow: (index: number) => void;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -35,7 +37,7 @@ const BAND = 34;
 /** La zone du doigt, plus large que le trait. */
 const REACH = 36;
 
-export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, onAim, style }: ColorSpineProps) {
+export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, onAim, follow, style }: ColorSpineProps) {
   const { t } = useTranslation("library");
   const [aimed, setAimed] = useState(-1);
   const long = useSharedValue(1);
@@ -46,11 +48,20 @@ export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, on
   // Debout, vingt points par titre : une couleur chacun. Couché, toutes celles de son affiche.
   const drawn = vertical ? ribbon.whole : colors;
 
+  // Le doigt va plus vite que React : une seule réponse par image, au dernier titre visé.
+  const next = useRef<number | null>(null);
   const aim = useCallback((index: number) => {
-    setAimed(index);
-    if (index >= 0) haptic("select");
-    onAim(index >= 0 ? (tiles[index] ?? null) : null);
-  }, [onAim, tiles]);
+    const waiting = next.current !== null;
+    next.current = index;
+    if (waiting) return;
+    requestAnimationFrame(() => {
+      const at = next.current ?? -1;
+      next.current = null;
+      setAimed(at);
+      if (at >= 0) haptic("select");
+      onAim(at);
+    });
+  }, [onAim]);
 
   const gesture = useMemo(() => {
     const move = (at: number) => {
@@ -59,6 +70,7 @@ export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, on
       const index = bandAt(along.value / Math.max(1, long.value), read, total);
       if (index === last.value) return;
       last.value = index;
+      if (index >= 0) follow(index);
       runOnJS(aim)(index);
     };
     return Gesture.Pan()
@@ -71,7 +83,7 @@ export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, on
         last.value = -1;
         runOnJS(aim)(-1);
       });
-  }, [vertical, read, total, aim, along, long, held, last]);
+  }, [vertical, read, total, aim, follow, along, long, held, last]);
 
   const measure = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;

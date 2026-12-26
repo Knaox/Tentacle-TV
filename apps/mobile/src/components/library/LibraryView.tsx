@@ -5,15 +5,15 @@
  * L'onglet et une bibliothèque ouverte d'ailleurs partagent cette vue ; l'onglet y ajoute les puces qui passent de l'une à
  * l'autre.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { runOnJS, useAnimatedReaction, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
-import { useAim, useAimedLook } from "@/components/catalog/useAim";
+import { useAim, useAimedLook, type DrawnGrid } from "@/components/catalog/useAim";
 import { ColorSpine } from "@/components/catalog/ColorSpine";
-import { PosterWall } from "@/components/catalog/PosterWall";
+import { PosterWall, rowHeight } from "@/components/catalog/PosterWall";
 import { PageBack } from "@/components/catalog/PageBack";
 import { holdTile, useOpenTile, useTileImages } from "@/components/catalog/tile";
 import { WallScroll } from "@/components/catalog/WallScroll";
@@ -25,7 +25,7 @@ import { useFilterChips } from "@/components/filters/useFilterWords";
 import { BeyondSections } from "@/components/search/Beyond";
 import { useBeyond } from "@/components/search/useBeyond";
 import {
-  Button, Gutter, GutterProvider, Message, SkinProvider, useContentWidth, useGrid, useGutters, useKitSize, useSettledColor, type GridLayout,
+  Button, Gutter, GutterProvider, Message, SkinProvider, useContentWidth, useGrid, useGutters, useKitSize, useSettledColor,
 } from "@/kit";
 import { NoPull, useScreenScroll } from "@/kit/navigation";
 import { useShellInsets } from "@/kit/shell";
@@ -70,7 +70,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
   const grid = useGrid();
   const images = useTileImages(grid.cell);
   // Le ruban prend une place au mur du téléphone : ses mesures sont les siennes.
-  const drawn = useRef(grid);
+  const drawn = useSharedValue<DrawnGrid>({ columns: grid.columns, step: rowHeight(grid) });
   const [filtering, setFiltering] = useState(false);
   const [searching, setSearching] = useState(false);
   const { id, kind } = library;
@@ -99,7 +99,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
   const spine = wall.order?.ribbon ?? null;
   const beside = spine !== null && !pad;
   const reset = useCallback(() => { apply({ kind: "setSearch", value: "" }); chips.forEach((chip) => apply(chip.remove)); setSearching(false); }, [apply, chips]);
-  const aim = useAim({ tiles: wall.tiles, grid: drawn, scroll, top, setAimed, hold: wall.hold });
+  const { aim, follow } = useAim({ tiles: wall.tiles, grid: drawn, scroll, top, setAimed, hold: wall.hold });
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -114,7 +114,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
           {searching ? <LibrarySearch key={id} name={library.name} onSearch={(value) => apply({ kind: "setSearch", value })} onClose={() => { setSearching(false); apply({ kind: "setSearch", value: "" }); }} /> : null}
           <ActiveFilters chips={chips} apply={apply} />
           {now.data && !narrowed ? <View style={st.series}><SeriesNowCard now={now.data} width={width} /></View> : null}
-          {spine && pad ? <NoPull style={st.lying}><ColorSpine ribbon={spine} tiles={wall.tiles} vertical={false} onAim={aim} /></NoPull> : null}
+          {spine && pad ? <NoPull style={st.lying}><ColorSpine ribbon={spine} tiles={wall.tiles} vertical={false} onAim={aim} follow={follow} /></NoPull> : null}
         </Gutter>
           <WallBody drawn={drawn} wall={wall} scrollY={scroll.scrollY} top={top} marked={aimed?.key ?? null} onOpen={openTile} onHold={holdTile} narrowed={narrowed} onReset={reset} />
         </GutterProvider>
@@ -122,7 +122,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
       </WallScroll>
       {beside && spine ? (
         <NoPull style={[st.standing, { top: insets.top + 64, bottom: insets.bottom + 14 }]}>
-          <ColorSpine ribbon={spine} tiles={wall.tiles} vertical onAim={aim} style={st.fill} />
+          <ColorSpine ribbon={spine} tiles={wall.tiles} vertical onAim={aim} follow={follow} style={st.fill} />
         </NoPull>
       ) : null}
       {libraries ? null : <PageBack title={library.name} />}
@@ -137,7 +137,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
 }
 
 interface WallBodyProps {
-  drawn: RefObject<GridLayout>;
+  drawn: SharedValue<DrawnGrid>;
   wall: Wall;
   scrollY: SharedValue<number>;
   top: SharedValue<number>;
@@ -153,7 +153,7 @@ function WallBody({ drawn, wall, scrollY, top, marked, narrowed, onOpen, onHold,
   const { t } = useTranslation(["library", "common"]);
   const { left, right } = useGutters();
   const grid = useGrid();
-  useEffect(() => { drawn.current = grid; }, [drawn, grid]);
+  useEffect(() => { drawn.value = { columns: grid.columns, step: rowHeight(grid) }; }, [drawn, grid]);
   if (wall.status === "loading") return <Gutter><WallWaiting grid={grid} /></Gutter>;
   if (wall.status === "refused") return <Gutter style={st.state}><PageTrouble onRetry={() => void wall.reload()} /></Gutter>;
   if (wall.tiles.length === 0) {
