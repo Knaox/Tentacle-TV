@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use serde_json::{Value, json};
 
+use crate::host::HttpMethod;
 use crate::host::testing::{TestHost, json_response, path_and_query};
 
 /// Ce que le faux serveur répond : 200, 500, ou une base en migration.
@@ -81,6 +82,26 @@ fn checking_then_online_then_offline_after_two_failures_with_the_server_case() {
     let back = ask(&host, "view", json!({}));
     assert_eq!(back["data"]["state"], "online", "{back}");
     assert!(back["data"]["case"].is_null());
+}
+
+#[test]
+fn a_probe_before_start_sets_no_cadence_and_start_sets_the_platform_one() {
+    let (host, _) = bench();
+    let probes = |host: &TestHost| host.http.count(HttpMethod::Get, "/api/health");
+    // Un autre domaine demande une sonde, l'app n'a pas démarré le sondeur : une sonde, et rien après elle.
+    let once = ask(&host, "probe", json!({}));
+    assert_eq!(once["data"]["state"], "online", "{once}");
+    let before = probes(&host);
+    host.advance(1_000);
+    assert_eq!(probes(&host), before, "aucune sonde périodique sans `start`");
+    // Démarré ensuite, il prend la cadence de la plateforme.
+    ask(&host, "start", json!({ "onlineIntervalMs": 90_000 }));
+    host.advance(1_000);
+    let started = probes(&host);
+    host.advance(80_000);
+    assert_eq!(probes(&host), started, "pas avant la cadence dite");
+    host.advance(20_000);
+    assert_eq!(probes(&host), started + 1, "une sonde par cadence");
 }
 
 #[test]
