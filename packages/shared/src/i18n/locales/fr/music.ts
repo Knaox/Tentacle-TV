@@ -7,6 +7,7 @@ import rights from "./musicRights";
 import octaveHome from "./musicHome";
 import moods from "./musicMoods";
 import suggestions from "./musicSuggestions";
+import listening from "./musicListening";
 import listOrder from "./musicListOrder";
 import playlistManage from "./musicPlaylistManage";
 import searchHistory from "./musicSearchHistory";
@@ -314,6 +315,7 @@ export default {
     likedName: "Titres likés",
     openHint: "Ferme le lecteur et ouvre la page",
   },
+  listening,
   refusal: {
     title: "Action impossible",
     quota: "Limite d'ajouts du jour atteinte. Elle repart à minuit.",
