@@ -8,6 +8,7 @@ import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { Screen, type ScreenProps } from "react-native-screens";
+import { CoreScreenActive } from "@tentacle-tv/api-client";
 import { clamp } from "../motion/springConfig";
 import { Ground } from "./Ground";
 import { Lens } from "./Lens";
@@ -99,7 +100,8 @@ export const ScreenCard = memo(function ScreenCard({
 
   const content = (
     <ScreenHandleContext.Provider value={handle}>
-      {contentReady ? children : null}
+      {/* Un écran recouvert ne redemande rien au moteur ; il se relit en revenant devant, si quelque chose l'a périmé. */}
+      {contentReady ? <CoreScreenActive active={active}>{children}</CoreScreenActive> : null}
     </ScreenHandleContext.Provider>
   );
 
