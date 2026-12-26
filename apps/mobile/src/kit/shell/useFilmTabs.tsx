@@ -22,8 +22,8 @@ import type { ShellTab, ShellTabs } from "./shellTypes";
 export const FILM_ROOTS = { index: "/", "for-you": "/for-you", libraries: "/libraries", extensions: "/extensions", profile: "/profile" } as const;
 export type FilmTab = keyof typeof FILM_ROOTS;
 
-const glyph = (rest: IconName, on: IconName) => (active: boolean, size: number) => (
-  <Icon name={active ? on : rest} size={size} tone={active ? "key" : "ink2"} />
+const glyph = (rest: IconName, on: IconName) => (active: boolean, size: number, lit: "key" | "ink" = "key") => (
+  <Icon name={active ? on : rest} size={size} tone={active ? lit : "ink2"} />
 );
 
 /** Aller à une racine : ce qui était empilé dessus fond, il ne se range pas dans une carte d'un autre onglet. */
@@ -71,7 +71,7 @@ export function useFilmTabs(current: string, stacked: boolean) {
         key: "extensions", label: extensionLabel, onPress: () => press("extensions"), onLongPress: listeners.tabLongPress,
         icon: multiPlugin
           ? glyph("puzzle_piece-regular", "puzzle_piece-fill")
-          : (active, size) => <ExtensionGlyph name={extensionIcon} active={active} size={size} />,
+          : (active, size, lit = "key") => <ExtensionGlyph name={extensionIcon} tone={active ? lit : "ink2"} size={size} />,
       },
       { key: "profile", label: t("me"), icon: (active) => <MyFace active={active} />, onPress: () => press("profile") },
     ];
@@ -86,9 +86,9 @@ export function useFilmTabs(current: string, stacked: boolean) {
 }
 
 /** L'icône que l'extension a choisie : celle de son manifeste. */
-function ExtensionGlyph({ name, active, size }: { name: keyof typeof Feather.glyphMap; active: boolean; size: number }) {
+function ExtensionGlyph({ name, tone, size }: { name: keyof typeof Feather.glyphMap; tone: "key" | "ink" | "ink2"; size: number }) {
   const { color } = useSkin();
-  return <Feather name={name} size={size - 1} color={color(active ? "key" : "ink2")} />;
+  return <Feather name={name} size={size - 1} color={color(tone)} />;
 }
 
 /** Mon visage : celui du profil en cours. */

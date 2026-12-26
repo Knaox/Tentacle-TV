@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 export interface ShellTab {
   key: string;
   label: string;
-  /** L'icône, pleine quand on y est. */
-  icon: (on: boolean, size: number) => ReactNode;
+  /** L'icône, pleine quand on y est. `lit` : son encre allumée — la vive dans la barre, le blanc sur le dégradé de la colonne. */
+  icon: (on: boolean, size: number, lit?: "key" | "ink") => ReactNode;
   /** Un nombre à voir (demandes d'une extension). */
   count?: number;
   /** Un point : du travail en cours (des titres partent). */
