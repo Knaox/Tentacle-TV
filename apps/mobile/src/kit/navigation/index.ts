@@ -10,3 +10,4 @@ export { useOpenFrom } from "./useOpenFrom";
 export { useScreenBack } from "./useScreenBack";
 export { useScreenMotion } from "./screenContext";
 export { useScreenScroll } from "./useScreenScroll";
+export { useSceneEdge } from "./useSceneEdge";

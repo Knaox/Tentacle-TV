@@ -9,6 +9,7 @@ import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { Screen, type ScreenProps } from "react-native-screens";
 import { clamp } from "../motion/springConfig";
+import { Ground } from "./Ground";
 import { Lens } from "./Lens";
 import type { Cover, MotionEntry } from "./motionEntry";
 import type { ResolvedMotion } from "./motionTypes";
@@ -118,6 +119,7 @@ export const ScreenCard = memo(function ScreenCard({
             {cutting ? (
               <Animated.View style={[styles.fill, styles.cut, cutStyle]}>
                 <Animated.View style={[styles.fill, contentStyle, uncutStyle]}>
+                  <Ground entry={entry} />
                   {content}
                   <Lens entry={entry} stage={stage} />
                 </Animated.View>

@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { LinearTransition, runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { clamp, EASE, fadeTo, springTo, TIME, useCalm } from "../../motion";
-import { GutterProvider, useSkin } from "../../theme";
+import { SHEET_SHADOW, GutterProvider, useSkin } from "../../theme";
 import { SheetScrollContext } from "./SheetScroll";
 import { sheetCloses, sheetFrame, sheetTravel, type SheetRoom } from "./sheetGeometry";
 import { removeSheet, type SheetSpec } from "./sheetStore";
@@ -18,7 +18,7 @@ const FAR = 4000;
 const HANDLE_ZONE = 34;
 
 export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean; room: SheetRoom }) {
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
   const { t } = useTranslation("common");
   const calm = useCalm();
   const { id, visible } = sheet;
@@ -128,7 +128,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
               accessibilityLabel={sheet.label}
               style={[
                 { maxHeight, borderRadius: radius, paddingBottom: shape === "bottom" && room.keyboard === 0 ? Math.max(0, room.safeBottom - 14) : 0 },
-                side && st.tall, st.sheet, styles.fill.bg1,
+                side && st.tall, st.sheet, { boxShadow: SHEET_SHADOW[mode] }, styles.fill.bg1,
               ]}
             >
               {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
@@ -148,6 +148,6 @@ const st = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
   edge: { position: "absolute" },
   tall: { flex: 1 },
-  sheet: { overflow: "hidden", boxShadow: "0px -20px 60px -20px rgba(0, 0, 0, 0.6)" },
+  sheet: { overflow: "hidden" },
   handle: { width: 38, height: 5, borderRadius: 3, alignSelf: "center", marginTop: 9 },
 });

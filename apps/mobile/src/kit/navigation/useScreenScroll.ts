@@ -29,22 +29,28 @@ export function useScreenScroll({ onScrollY }: ScreenScrollOptions = {}) {
   const top = entry?.scrollTop ?? null;
   const shared = shell?.scrollY ?? null;
   const fold = shell?.fold ?? null;
+  // Seul l'écran de devant commande la coquille : une liste recouverte dit encore un défilement en partant, et la barre
+  // se repliait sur la page qui venait de s'ouvrir.
+  const front = useSharedValue(false);
 
   /** L'écran prend la main : la barre est dépliée, l'en-tête lit SA place. */
   const take = useCallback(() => {
     runOnUI((y: SharedValue<number>) => {
       "worklet";
+      front.value = true;
       if (top) top.value = y.value;
       if (shared) shared.value = y.value;
       if (fold) fold.value = { ...UNFOLDED, lastY: y.value };
     })(scrollY);
     setFolded(false);
-  }, [top, shared, fold, scrollY]);
+  }, [top, shared, fold, scrollY, front]);
 
   useEffect(() => {
     if (!navigation || navigation.isFocused()) take();
-    return navigation?.addListener("focus", take);
-  }, [navigation, take]);
+    const offFocus = navigation?.addListener("focus", take);
+    const offBlur = navigation?.addListener("blur", () => { front.value = false; });
+    return () => { offFocus?.(); offBlur?.(); };
+  }, [navigation, take, front]);
 
   useEffect(() => onTabAgain(() => {
     // Sans vue attachée (une liste qui remonte par ses propres moyens), il n'y a rien à faire défiler.
@@ -60,8 +66,8 @@ export function useScreenScroll({ onScrollY }: ScreenScrollOptions = {}) {
       const y = event.contentOffset.y;
       scrollY.value = y;
       if (top) top.value = y;
-      if (shared) shared.value = y;
-      if (fold) {
+      if (shared && front.value) shared.value = y;
+      if (fold && front.value) {
         const was = fold.value.folded;
         fold.value = nextFold(fold.value, y, event.contentSize.height - event.layoutMeasurement.height - y);
         if (fold.value.folded !== was) runOnJS(setFolded)(fold.value.folded);

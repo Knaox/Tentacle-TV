@@ -6,7 +6,7 @@ import { usePrefetchPluginBundles } from "@/hooks/useActivePlugins";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { ShellHeader } from "@/kit/shell/ShellHeader";
 import { TIME, useCalm } from "@/kit/motion";
-import { SkinProvider, useKitSize } from "@/kit/theme";
+import { useKitSize } from "@/kit/theme";
 import { useTheme } from "@/theme";
 import { useOctaveLaunchRedirectPending } from "@/octave/launch/octaveLaunch";
 
@@ -60,7 +60,7 @@ function TentacleTabs() {
         <Tabs.Screen name="extensions" />
         <Tabs.Screen name="profile" />
       </Tabs>
-      {pad ? null : <SkinProvider><ShellHeader /></SkinProvider>}
+      {pad ? null : <ShellHeader />}
     </View>
   );
 }

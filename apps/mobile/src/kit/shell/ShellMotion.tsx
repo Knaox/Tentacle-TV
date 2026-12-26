@@ -7,10 +7,16 @@ import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import { fadeTo, TIME, timeTo } from "../motion";
 import { UNFOLDED, type FoldState } from "./foldRule";
 import { useShell } from "./shellStore";
+import { NO_SCENE } from "../theme/sceneEdge";
+
+/** Où commence la page sous l'image de l'écran regardé, dans son contenu ; et qui l'a dit. */
+export interface SceneEdge { by: string; at: number }
+export const NOBODY: SceneEdge = { by: "", at: NO_SCENE };
 
 export interface ShellMotion {
   /** Le défilement de la page regardée, en points. */
   scrollY: SharedValue<number>;
+  edge: SharedValue<SceneEdge>;
   fold: SharedValue<FoldState>;
   /** 0 (barre dépliée) à 1 (repliée) : ce qui suit la barre s'y accroche. */
   collapsed: SharedValue<number>;
@@ -29,11 +35,12 @@ const VeilContext = createContext<ShellVeil | null>(null);
 
 export function ShellMotionProvider({ children }: { children: ReactNode }) {
   const scrollY = useSharedValue(0);
+  const edge = useSharedValue<SceneEdge>(NOBODY);
   const fold = useSharedValue<FoldState>(UNFOLDED);
   const collapsed = useSharedValue(0);
   const folded = useShell((s) => s.folded);
   useEffect(() => { collapsed.value = timeTo(folded ? 1 : 0, TIME.fold); }, [collapsed, folded]);
-  const motion = useMemo(() => ({ scrollY, fold, collapsed }), [scrollY, fold, collapsed]);
+  const motion = useMemo(() => ({ scrollY, edge, fold, collapsed }), [scrollY, edge, fold, collapsed]);
 
   const progress = useSharedValue(0);
   const [active, setActive] = useState(false);
