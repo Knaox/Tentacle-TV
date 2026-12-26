@@ -81,4 +81,8 @@ sagaCollectionId: number | null,
 /**
  * La licence d'un film ouvert (`useMediaLicense`) : le panneau « Licence » ; `null` : aucun.
  */
-license: MediaResolvedLicense | null, };
+license: MediaResolvedLicense | null, 
+/**
+ * Jellyfin n'a pas (encore) trouvé ce titre : ni identifiant, ni résumé (`missing_metadata`).
+ */
+lacksMetadata: boolean, };
