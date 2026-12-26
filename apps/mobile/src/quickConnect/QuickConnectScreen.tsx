@@ -1,117 +1,131 @@
 /**
- * Connexion rapide (mobile, S1205) — « Connecter un appareil » : viser le QR code qu'affiche l'appareil à connecter
- * (le bureau, une TV, un autre téléphone) ou saisir son code, voir CE QUE le serveur sait de la demande, puis
- * « Connecter » ou « Ce n'est pas moi ». Le viseur et la saisie sont sur le même écran : un appareil photo refusé
- * ou absent (simulateur) ne bloque rien. Ouvert aussi par un lien `tentacle://quick-connect#…` (`initialLink`).
+ * « Connexion rapide », sur un appareil DÉJÀ CONNECTÉ : viser le QR code d'un appareil neuf ou taper son code, voir qui
+ * demande, puis « Connecter » ou « Ce n'est pas moi ». L'autre sens (montrer un code ici) et les appareils déjà connectés
+ * suivent. Ce que ce serveur ne sait pas faire n'est pas là. En direct, c'est le Quick Connect de Jellyfin.
  */
-
-import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
-import { Feather } from "@expo/vector-icons";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { quickConnectTargetOfScan, quickConnectTargetOfTyped } from "@tentacle-tv/shared";
-import { spacing, typography, useTheme, useThemedStyles, type AppTheme } from "@/theme";
-import { AuthNotice, AuthPrimaryButton } from "@/components/auth/AuthControls";
-import { AuthTextField } from "@/components/auth/AuthTextField";
-import { backOrHome } from "@/utils/backOrHome";
-import { SettingsScaffold } from "@/screens/settings/SettingsScaffold";
-import { QuickConnectConfirmCard } from "./QuickConnectConfirmCard";
-import { QuickConnectScanner } from "./QuickConnectScanner";
-import { useQuickConnectApproval } from "./useQuickConnectApproval";
+import { useCoreFeatures, useCoreQuery } from "@tentacle-tv/api-client";
+import { useIsProfileSession } from "@/accountAccess/profileSessionAdapter";
+import { Bone, Button, Message, Panel, Row, Txt, useKitSize } from "@/kit";
+import { AfterOpen, useScreenBack } from "@/kit/navigation";
+import { Sheet, SheetScroll } from "@/kit/shell";
+import { AskedCard } from "./AskedCard";
+import { CodeField } from "./CodeField";
+import { ConnectedDevices } from "./ConnectedDevices";
+import { DoneCard } from "./DoneCard";
+import { InviteSheet } from "./InviteSheet";
+import { JellyfinApprove } from "./JellyfinApprove";
+import { linkWaits, subscribeLink, takeLink } from "./pendingLink";
+import { RapidPage } from "./RapidPage";
+import { refusalText } from "./refusalWords";
+import { useApproval, type Approval } from "./useApproval";
+import { VIEWFINDER, Viewfinder } from "./Viewfinder";
 
-export function QuickConnectScreen({ initialLink }: { initialLink?: string }) {
-  const { t } = useTranslation("quickConnect");
-  const theme = useTheme();
-  const st = useThemedStyles(makeStyles);
-  const router = useRouter();
-  const { step, submit, decide, reset } = useQuickConnectApproval();
-  const [typed, setTyped] = useState("");
-  const [badCode, setBadCode] = useState(false);
 
-  // Arrivé par un lien de QR (l'appareil photo d'iOS l'a ouvert) : on le vérifie tout de suite.
-  useEffect(() => {
-    const target = initialLink ? quickConnectTargetOfScan(initialLink) : null;
-    if (target) submit(target);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- une fois, à l'arrivée
-  }, [initialLink]);
-
-  const checkTyped = () => {
-    const target = quickConnectTargetOfTyped(typed);
-    setBadCode(target === null);
-    if (target) submit(target);
-  };
-
-  const looking = step.kind === "looking";
-  const choosing = step.kind === "idle" || step.kind === "looking" || step.kind === "refused";
-
+export function QuickConnectScreen() {
+  const { t } = useTranslation(["quickConnect", "settingsMobile"]);
+  const { back } = useScreenBack();
+  const { settled, byKey } = useCoreFeatures();
+  const provider = byKey.get("account.quickConnect")?.provider ?? null;
+  if (settled && provider === "jellyfin") return <JellyfinApprove />;
   return (
-    <SettingsScaffold title={t("connectDevice")}>
-      {choosing ? (
-        <View style={st.body}>
-          <Text style={st.intro}>{t("connectDeviceHint")}</Text>
-          <QuickConnectScanner active={step.kind === "idle" || step.kind === "refused"} onTarget={submit} />
-          {step.kind === "refused" ? (
-            <AuthNotice tone="error" style={st.notice}>
-              {step.refusal === "other_server" ? t("otherServer") : t(`refusals.${step.refusal}`)}
-            </AuthNotice>
-          ) : null}
-          <Text style={st.or} accessibilityRole="header">{t("typeCodeInstead")}</Text>
-          <AuthTextField
-            label={t("codeLabel")}
-            icon="hash"
-            value={typed}
-            onChangeText={(text) => {
-              setTyped(text);
-              setBadCode(false);
-            }}
-            placeholder="123456"
-            hint={badCode ? t("badCode") : t("approveExpireNote")}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            returnKeyType="go"
-            onSubmitEditing={checkTyped}
-            editable={!looking}
-          />
-          <AuthPrimaryButton label={t("checkCode")} loadingLabel={t("checking")} loading={looking} disabled={typed.trim() === ""} onPress={checkTyped} style={st.check} />
-        </View>
-      ) : null}
-
-      {step.kind === "confirm" || step.kind === "deciding" ? (
-        <QuickConnectConfirmCard lookup={step.lookup} deciding={step.kind === "deciding" ? step.approving : null} onDecide={decide} />
-      ) : null}
-
-      {step.kind === "approved" || step.kind === "denied" ? (
-        <View style={st.done} accessibilityLiveRegion="polite">
-          <Feather name={step.kind === "approved" ? "check-circle" : "x-circle"} size={44} color={step.kind === "approved" ? theme.colors.brand.light : theme.colors.text.tertiary} />
-          <Text style={st.doneText}>
-            {step.kind === "approved" ? (step.deviceName ? t("approved", { name: step.deviceName }) : t("approvedUnnamed")) : t("denied")}
-          </Text>
-          <AuthPrimaryButton label={t("done")} onPress={() => backOrHome(router)} style={st.check} />
-          <Text
-            style={st.again}
-            accessibilityRole="button"
-            onPress={() => {
-              setTyped("");
-              reset();
-            }}
-          >
-            {t("connectDevice")}
-          </Text>
-        </View>
-      ) : null}
-    </SettingsScaffold>
+    <RapidPage title={t("quickConnect:title")} lead={t("quickConnect:phone.approveLead")} back={{ label: t("settingsMobile:sections.tv"), onPress: back }} beside={<Beside />}>
+      <Approving waiting={!settled} offered={provider === "tentacle"} />
+    </RapidPage>
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
-    body: { gap: spacing.md },
-    intro: { ...typography.body, color: t.colors.text.secondary },
-    notice: { marginTop: 0 },
-    or: { ...typography.caption, color: t.colors.text.tertiary, marginTop: spacing.md },
-    check: { marginTop: spacing.sm },
-    done: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.xl },
-    doneText: { ...typography.subtitle, color: t.colors.text.primary, textAlign: "center" },
-    again: { ...typography.body, color: t.colors.brand.light, paddingVertical: spacing.sm, minHeight: 44 },
-  });
+const ENTRY = { domain: "rapid", type: "entry" } as const;
+
+/** Ce que cette session peut faire ici ; `null` : on ne sait pas encore. */
+function useEntry() {
+  const entry = useCoreQuery(ENTRY);
+  const profile = useIsProfileSession();
+  return { entry, profile };
+}
+
+function Approving({ waiting, offered }: { waiting: boolean; offered: boolean }) {
+  const { t } = useTranslation(["quickConnect", "common"]);
+  const { entry, profile } = useEntry();
+  const approval = useApproval();
+  if (profile) return <Closed text={t("quickConnect:refusals.personal_session_required")} />;
+  if (waiting || (offered && entry.status === "loading")) return <View style={st.waiting}><Bone width={VIEWFINDER} height={VIEWFINDER} radius={34} /></View>;
+  if (!offered) return <Closed text={t("quickConnect:refusals.rapid_unavailable")} />;
+  if (entry.status === "refused") {
+    return <Closed text={refusalText(entry.code, t)}><Button wide onPress={() => void entry.reload()}>{t("common:retry")}</Button></Closed>;
+  }
+  if (!entry.data?.available) return <Closed text={t("quickConnect:refusals.rapid_disabled")} />;
+  return <Reading approval={approval} tvOnly={!entry.data.account} />;
+}
+
+function Reading({ approval, tvOnly }: { approval: Approval; tvOnly: boolean }) {
+  const { t } = useTranslation("quickConnect");
+  const { wide } = useKitSize();
+  const { step, scanned, typed, decide, read } = approval;
+
+  // Un QR code visé par l'appareil photo du système : il a ouvert l'app, ou il arrive pendant qu'on est là.
+  const linked = useSyncExternalStore(subscribeLink, linkWaits, linkWaits);
+  useEffect(() => {
+    if (!linked) return;
+    const link = takeLink();
+    if (!link) return;
+    read();
+    scanned(link);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'arrivée d'un lien, une fois
+  }, [linked]);
+
+  const open = step.kind === "asked" || step.kind === "done";
+  // La feuille garde ce qu'elle disait pendant qu'elle s'en va.
+  const told = useRef(step);
+  if (open) told.current = step;
+  const shown = told.current;
+  return (
+    <View style={st.reading}>
+      <View style={wide ? null : st.middle}>
+        <Viewfinder size={VIEWFINDER} reading={step.kind === "reading"} onText={scanned} instead={t("phone.typeInstead")} />
+      </View>
+      <CodeField
+        busy={step.kind === "looking"} error={step.kind === "reading" ? step.said : null} keyboard="numbers-and-punctuation"
+        help={t("approveExpireNote")} onCode={typed} onChange={step.kind === "reading" && step.said ? read : undefined}
+      />
+      {tvOnly ? <Txt kind="note" tone="ink3">{t("accountUnavailable")}</Txt> : null}
+      <Sheet visible={open} onClose={read} label={t("confirmTitle")}>
+        <SheetScroll>
+          {shown.kind === "asked" ? <AskedCard request={shown.request} invited={false} said={shown.said} answering={shown.answering} onDecide={decide} /> : null}
+          {shown.kind === "done" ? <DoneCard connected={shown.connected} onClose={read} /> : null}
+        </SheetScroll>
+      </Sheet>
+    </View>
+  );
+}
+
+/** L'autre sens, et les appareils déjà connectés : seulement là où le serveur les a. */
+function Beside() {
+  const { t } = useTranslation("quickConnect");
+  const { entry, profile } = useEntry();
+  const [inviting, setInviting] = useState(false);
+  if (profile || !entry.data?.available) return null;
+  return (
+    <AfterOpen height={260}>
+      {entry.data.invite ? (
+        <Panel><Row title={t("invite.showWay")} note={t("phone.showWayHint")} icon="device_mobile-regular" onPress={() => setInviting(true)} /></Panel>
+      ) : null}
+      {entry.data.account ? <ConnectedDevices /> : null}
+      <InviteSheet visible={inviting} onClose={() => setInviting(false)} />
+    </AfterOpen>
+  );
+}
+
+/** La page existe, la fonction non : pourquoi, et rien d'autre. */
+function Closed({ text, children }: { text: string; children?: ReactNode }) {
+  const { t } = useTranslation("quickConnect");
+  return <Message title={t("codeLabel")} text={text} art={{ icon: "device_mobile-regular" }}>{children}</Message>;
+}
+
+const st = StyleSheet.create({
+  waiting: { alignItems: "flex-start" },
+  middle: { alignItems: "center" },
+  reading: { gap: 22 },
+});

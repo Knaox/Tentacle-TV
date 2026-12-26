@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { signInErrorText } from "@/problems/signInMessage";
+import { QuickConnectDoor } from "@/quickConnect/QuickConnectDoor";
 import { signInToServer } from "@/session/engineSession";
 import { hostOf } from "../entry/entryWords";
 import { Gate } from "../gate/Gate";
@@ -12,8 +13,7 @@ import { CredentialFields } from "./CredentialFields";
 
 /**
  * « Bon retour » : la connexion par le serveur Tentacle. Connecté, la garde (`AuthRedirect`) mène à l'accueil dès
- * que le moteur a ouvert la session. La connexion rapide prendra place entre le bouton et les liens (vague 2) :
- * d'ici là, rien n'y paraît.
+ * que le moteur a ouvert la session. La connexion rapide est entre le bouton et les liens, si ce serveur l'offre.
  */
 export function TentacleLogin({ serverUrl }: { serverUrl: string }) {
   const { t } = useTranslation("auth");
@@ -52,6 +52,7 @@ export function TentacleLogin({ serverUrl }: { serverUrl: string }) {
       />
       {error ? <GateNotice>{error}</GateNotice> : expired ? <GateNotice tone="ink2">{t("sessionExpired")}</GateNotice> : null}
       <GateButton busy={busy} disabled={!username.trim() || !password} onPress={() => void submit()}>{t("signIn")}</GateButton>
+      <QuickConnectDoor serverUrl={serverUrl} />
       <GateLinks>
         <GateLink onPress={() => router.push("/(auth)/forgot-password")}>{t("forgotPassword")}</GateLink>
         <GateLink onPress={() => router.push("/(auth)/register")}>{t("createAccount")}</GateLink>
