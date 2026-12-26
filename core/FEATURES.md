@@ -72,6 +72,7 @@ le relais (`session/route`). Une fonction absente n'a ni bouton, ni requête, ni
 | `playback.segments` | serveur → Jellyfin | Jellyfin | serveur | serveur |
 | `playback.overlay` | cœur (appareil) | cœur (appareil) | cœur (appareil) | cœur (appareil) |
 | `account.quickConnect` | serveur si `account.quickConnect` → Jellyfin en direct seulement | Jellyfin | serveur | — (absente) |
+| `account.quickConnectInvite` | serveur si `account.quickConnectInvite` | — (absente) | serveur | — (absente) |
 | `watchTogether.session` | serveur → Jellyfin en direct seulement | Jellyfin | serveur | serveur |
 | `watchTogether.syncplay` | Jellyfin en direct seulement | Jellyfin | — (absente) | — (absente) |
 | `watchTogether.invitations` | serveur → Jellyfin en direct seulement | Jellyfin | serveur | serveur |

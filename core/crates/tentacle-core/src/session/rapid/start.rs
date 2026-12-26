@@ -26,6 +26,26 @@ pub(super) const CODE_LIFETIME_S: u32 = 300;
 pub(super) const CLAIM_WINDOW_S: u32 = 120;
 pub(super) const DEFAULT_INTERVAL_S: u32 = 2;
 
+/// Ce que TOUT nouvel appareil dépose chez le serveur, qu'il affiche son code (`initiate`) ou qu'il lise celui
+/// d'un appareil connecté (`join`) : qui il est, l'empreinte de son secret, sa clé publique.
+pub(super) async fn deposit(context: &CoreContext, device: &DeviceInfo, attempt: &Attempt) -> Result<Value, Refusal> {
+    let seed = super::super::store::device_seed(context)
+        .await
+        .map_err(|error| Refusal(error.code()))?;
+    let mut body = json!({
+        "kind": kind_of(device.platform),
+        "deviceName": shown_name(device),
+        "client": device.client_name,
+        "deviceId": seed,
+        "version": device.app_version,
+        "verifier": attempt.verifier,
+    });
+    if let Some(key) = attempt.key_text() {
+        body["key"] = json!(key);
+    }
+    Ok(body)
+}
+
 /// Ce qu'une tentative garde pour elle : jamais écrit, jamais journalisé.
 pub(super) struct Attempt {
     pub secret: String,
@@ -103,20 +123,7 @@ pub async fn start(context: &CoreContext, server_url: Option<&str>) -> Result<Ra
         return relay::start(context, &device, attempt).await;
     };
     let server_url = server_url.to_owned();
-    let seed = super::super::store::device_seed(context)
-        .await
-        .map_err(|error| Refusal(error.code()))?;
-    let mut body = json!({
-        "kind": kind_of(device.platform),
-        "deviceName": shown_name(&device),
-        "client": device.client_name,
-        "deviceId": seed,
-        "version": device.app_version,
-        "verifier": attempt.verifier,
-    });
-    if let Some(key) = attempt.key_text() {
-        body["key"] = json!(key);
-    }
+    let body = deposit(context, &device, &attempt).await?;
     let request = HttpRequest::post(format!("{server_url}/api/quick-connect/initiate"))
         .json(&body)
         .timeout(context.net.request_timeout_ms());

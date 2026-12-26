@@ -51,6 +51,24 @@ fn the_entry_needs_the_declared_capability_and_the_account_switch() {
     assert_eq!(offer(None), false);
 }
 
+#[test]
+fn the_ways_in_say_both_senses_at_once() {
+    let ways = |capabilities: serde_json::Value, account: bool| {
+        let host = device(Platform::Mobile, "iPhone", "Tentacle TV - Mobile");
+        let config = json!({ "capabilities": capabilities, "features": { "quickConnect": quick(true, account) } });
+        host.http.json(HttpMethod::Get, "/api/config", 200, &config.to_string());
+        host.ask(json!({ "domain": "rapid", "type": "ways", "serverUrl": SERVER }))["data"].clone()
+    };
+    let both = json!(["account.quickConnect", "account.quickConnectInvite"]);
+    assert_eq!(ways(both.clone(), true), json!({ "showCode": true, "join": true }));
+    assert_eq!(
+        ways(json!(["account.quickConnect"]), true),
+        json!({ "showCode": true, "join": false })
+    );
+    assert_eq!(ways(both, false), json!({ "showCode": false, "join": false }));
+    assert_eq!(ways(json!([]), true), json!({ "showCode": false, "join": false }));
+}
+
 fn link_with(public_url: Option<&str>) -> String {
     let host = device(Platform::Desktop, "Mac", "Tentacle TV - Desktop");
     host.http.json(
