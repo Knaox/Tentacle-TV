@@ -1,7 +1,5 @@
 //! « Playlists » : le titre de la page et ses gestes (importer, créer), puis la grille des playlists du compte.
 
-use std::time::Duration;
-
 use gpui::{AnyElement, Context, Entity, IntoElement, Render, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{components, t};
@@ -13,8 +11,6 @@ use crate::components::hover::HoverTrack;
 use crate::components::scene::{content_width, head, plain};
 use crate::data::{models::Playlist, music};
 use tentacle_gpui_kit::icons::Icon;
-
-const FRESH: Duration = Duration::from_secs(60);
 
 pub struct PlaylistsView {
     playlists: Resource<Vec<Playlist>>,
@@ -44,7 +40,6 @@ impl PlaylistsView {
             playlists: Resource::cached(
                 cx,
                 QueryKey::new("octave.playlists", &()),
-                FRESH,
                 |view| &mut view.playlists,
                 load,
             ),

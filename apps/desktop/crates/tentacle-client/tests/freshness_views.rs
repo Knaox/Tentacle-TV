@@ -33,7 +33,9 @@ fn walk(directory: &Path, found: &mut BTreeSet<String>) {
         let path = entry.path();
         if path.is_dir() {
             walk(&path, found);
-        } else if path.extension().is_some_and(|extension| extension == "rs") && !path.to_string_lossy().contains("tests") {
+        } else if path.extension().is_some_and(|extension| extension == "rs")
+            && !path.to_string_lossy().contains("tests")
+        {
             named(&fs::read_to_string(&path).unwrap(), found);
         }
     }
@@ -50,6 +52,12 @@ fn every_kept_answer_has_its_line_in_the_table_and_no_line_is_left_over() {
     let missing: Vec<_> = found.difference(&table).collect();
     let unused: Vec<_> = table.difference(&found).collect();
     assert!(found.len() > 50, "les demandes du bureau ne se lisent plus : {found:?}");
-    assert!(missing.is_empty(), "sans ligne dans `core/…/freshness/views.rs` : {missing:?}");
-    assert!(unused.is_empty(), "une ligne que plus aucune page n'emploie : {unused:?}");
+    assert!(
+        missing.is_empty(),
+        "sans ligne dans `core/…/freshness/views.rs` : {missing:?}"
+    );
+    assert!(
+        unused.is_empty(),
+        "une ligne que plus aucune page n'emploie : {unused:?}"
+    );
 }

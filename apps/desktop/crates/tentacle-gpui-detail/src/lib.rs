@@ -53,5 +53,5 @@ pub fn prefetch(cx: &mut gpui::App, item_id: &str) {
         }
     };
     let ask = move |client| ask::fiche_view(client, wanted);
-    tentacle_gpui_kit::engine::prefetch_then(cx, key, media::FRESH, ask, scene);
+    tentacle_gpui_kit::engine::prefetch_then(cx, key, ask, scene);
 }

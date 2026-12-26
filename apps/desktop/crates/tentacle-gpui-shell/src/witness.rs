@@ -22,8 +22,6 @@ const IMAGES: CardImageSizes = CardImageSizes {
 };
 const POSTER_WIDTH: f32 = 180.0;
 const POSTER_HEIGHT: f32 = 270.0;
-/// La fraîcheur de la page (le `staleTime` du web pour une grille).
-const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// Ce que la page montre : le nom de la bibliothèque, ses premières cartes, leur nombre.
 #[derive(Clone)]
@@ -82,13 +80,7 @@ impl WitnessPage {
         let wanted = library_id.clone();
         Self {
             // En cache 30 s : revenir sur la page ne remontre pas ses squelettes.
-            shelf: Resource::cached(
-                cx,
-                key,
-                FRESH,
-                |page| &mut page.shelf,
-                move |client| shelf(client, wanted),
-            ),
+            shelf: Resource::cached(cx, key, |page| &mut page.shelf, move |client| shelf(client, wanted)),
             library_id,
             scroll: page::scroll(cx),
             // Le compte change (connexion, profil) : la page se redemande.

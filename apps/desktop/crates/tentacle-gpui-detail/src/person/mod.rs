@@ -27,9 +27,6 @@ use crate::media::episode_list::ListTop;
 use crate::media::geometry::{Geometry, PAD_LEFT, PAD_RIGHT};
 use crate::media::section;
 
-/// La fraîcheur de la page (`usePersonPage` : 5 min).
-const FRESH: std::time::Duration = std::time::Duration::from_secs(300);
-
 fn view_key(id: &str) -> QueryKey {
     QueryKey::new("detail.person", &id.to_owned())
 }
@@ -37,7 +34,7 @@ fn view_key(id: &str) -> QueryKey {
 /// La personne qu'on vise (sa carte de la distribution) : sa page, demandée d'avance.
 pub(crate) fn prepare(id: &str, cx: &mut App) {
     let wanted = id.to_owned();
-    engine::prefetch(cx, view_key(id), FRESH, move |client| ask::person_view(client, wanted));
+    engine::prefetch(cx, view_key(id), move |client| ask::person_view(client, wanted));
 }
 
 pub struct PersonPage {
@@ -71,7 +68,6 @@ impl PersonPage {
             view: Resource::cached(
                 cx,
                 view_key(&person_id),
-                FRESH,
                 |page| &mut page.view,
                 move |client| ask::person_view(client, wanted),
             )

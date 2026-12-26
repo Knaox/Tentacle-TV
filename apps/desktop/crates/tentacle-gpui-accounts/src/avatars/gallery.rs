@@ -18,9 +18,6 @@ pub enum GalleryMode {
     Invite,
 }
 
-/// La troupe ne change pas pendant la vie de l'app.
-const FRESH: std::time::Duration = std::time::Duration::from_secs(3600);
-
 async fn troupe(client: Client) -> Result<AvatarTroupe, Refused> {
     match client.ask(AccountsIntent::Avatars(AvatarsIntent::Avatars)).await? {
         AccountsAnswer::Avatars(AvatarsAnswer::Avatars(troupe)) => Ok(*troupe),
@@ -62,7 +59,6 @@ impl Gallery {
             troupe: Resource::cached(
                 cx,
                 QueryKey::new("avatars.troupe", &()),
-                FRESH,
                 |view| &mut view.troupe,
                 troupe,
             ),

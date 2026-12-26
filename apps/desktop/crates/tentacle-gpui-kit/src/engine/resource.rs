@@ -144,7 +144,6 @@ impl<T: Clone + 'static> Resource<T> {
     pub fn cached<V: 'static, Fut>(
         cx: &mut Context<V>,
         key: QueryKey,
-        _: Duration,
         field: fn(&mut V) -> &mut Resource<T>,
         ask: impl FnOnce(Client) -> Fut + 'static,
     ) -> Self

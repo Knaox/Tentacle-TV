@@ -2,8 +2,6 @@
 //! (son image, son nom, combien de titres viennent de la bibliothèque), Lecture et Aléatoire, puis ses titres. Ce
 //! que l'extension de musique de la séance sert : sans elle, « introuvable », sans rien trahir.
 
-use std::time::Duration;
-
 use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*, px, size};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{components, i18n, t, theme};
@@ -17,9 +15,6 @@ use crate::components::track_row::RowShape;
 use crate::data::extension::{self, Mood, MoodMix};
 use crate::player::actions;
 use crate::theme as oc;
-
-/// Une ambiance se garde cinq minutes (`staleTime` de `useMusicMoodMix`).
-const FRESH: Duration = Duration::from_secs(300);
 
 pub struct MoodView {
     id: String,
@@ -35,7 +30,6 @@ impl MoodView {
             mix: Resource::cached(
                 cx,
                 QueryKey::new("octave.mood", &(id.clone(), lang)),
-                FRESH,
                 |view| &mut view.mix,
                 move |client| extension::mood(client, wanted, lang.to_owned()),
             ),

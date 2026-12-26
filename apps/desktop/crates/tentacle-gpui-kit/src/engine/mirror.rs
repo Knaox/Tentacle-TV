@@ -96,7 +96,6 @@ impl<T: Clone + 'static> Resource<T> {
         cx: &mut Context<V>,
         key: QueryKey,
         mirror: Mirror<T>,
-        _: Duration,
         field: fn(&mut V) -> &mut Resource<T>,
         ask: impl FnOnce(Client) -> Fut + 'static,
     ) -> Self

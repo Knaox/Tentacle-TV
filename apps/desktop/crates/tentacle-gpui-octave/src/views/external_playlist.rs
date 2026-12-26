@@ -3,8 +3,6 @@
 //! puis ses titres. Lecture seule : ce n'est pas une playlist Jellyfin. Sa vue est demandée à l'extension par la clé
 //! (`ext:<extension>:<id>`) ; sans extension, ou une playlist qu'elle ne sert plus : « introuvable ».
 
-use std::time::Duration;
-
 use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{components, t};
@@ -16,9 +14,6 @@ use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
 use crate::data::music::{self, ExternalPlaylistDetail};
 use crate::player::actions;
-
-/// Gardée cinq minutes, comme une ambiance.
-const FRESH: Duration = Duration::from_secs(300);
 
 pub struct ExternalPlaylistView {
     key: String,
@@ -36,7 +31,6 @@ impl ExternalPlaylistView {
             detail: Resource::cached(
                 cx,
                 QueryKey::new("octave.externalPlaylist", &key),
-                FRESH,
                 |view| &mut view.detail,
                 move |client| load(client, wanted),
             ),

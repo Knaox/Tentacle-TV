@@ -26,8 +26,7 @@ fn a_change_ages_what_speaks_of_it_and_the_answer_still_shows() {
         view("tests.latest", &[Subject::Latest], false),
         view("tests.fiche", &[], true),
     ]);
-    let [resume, latest, fiche] =
-        ["tests.resume", "tests.latest", "tests.fiche"].map(|name| QueryKey::new(name, &()));
+    let [resume, latest, fiche] = ["tests.resume", "tests.latest", "tests.fiche"].map(|name| QueryKey::new(name, &()));
     for key in [&resume, &latest, &fiche] {
         cache::keep(key, 1u8);
     }

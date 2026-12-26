@@ -250,12 +250,12 @@ async fn warm(cx: &mut AsyncApp) {
     let (home_tx, home_rx) = futures_channel::oneshot::channel::<Option<Home>>();
     let (lists_tx, lists_rx) = futures_channel::oneshot::channel::<Option<Vec<Playlist>>>();
     cx.update(|cx| {
-        engine::prefetch(cx, queries::home_key(), queries::FRESH, move |client| async move {
+        engine::prefetch(cx, queries::home_key(), move |client| async move {
             let answer = queries::home(client).await;
             let _ = home_tx.send(answer.as_ref().ok().cloned());
             answer
         });
-        engine::prefetch(cx, queries::playlists_key(), queries::FRESH, move |client| async move {
+        engine::prefetch(cx, queries::playlists_key(), move |client| async move {
             let answer = queries::playlists(client).await;
             let _ = lists_tx.send(answer.as_ref().ok().cloned());
             answer
@@ -264,12 +264,9 @@ async fn warm(cx: &mut AsyncApp) {
         // Les ambiances de l'extension de musique, s'il y en a une (aucune requête sinon).
         let lang = tentacle_gpui_kit::i18n::current_lang().code();
         let settled = queries::session_settled(cx);
-        engine::prefetch(
-            cx,
-            queries::moods_key(lang, settled),
-            queries::MOODS_FRESH,
-            move |client| queries::moods(client, lang),
-        );
+        engine::prefetch(cx, queries::moods_key(lang, settled), move |client| {
+            queries::moods(client, lang)
+        });
     });
     // Un envoi abandonné (réponse déjà fraîche, demande déjà en vol) : rien à préparer de plus.
     let home = home_rx.await.ok().flatten();

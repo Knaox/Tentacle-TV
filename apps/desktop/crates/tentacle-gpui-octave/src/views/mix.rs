@@ -2,8 +2,6 @@
 //! « n titres », « Renouvelé chaque jour »), puis ses titres. Le mix vient de l'accueil du cœur
 //! (même demande, gardée en cache) : aucune requête de plus.
 
-use std::time::Duration;
-
 use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{components, t, theme};
@@ -14,8 +12,6 @@ use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
 use crate::data::music::{self, Home};
 use crate::player::actions;
-
-const FRESH: Duration = Duration::from_secs(60);
 
 pub struct MixView {
     id: String,
@@ -35,13 +31,7 @@ impl MixView {
     pub fn new(id: String, cx: &mut Context<Self>) -> Self {
         Self {
             id,
-            home: Resource::cached(
-                cx,
-                QueryKey::new("octave.home", &()),
-                FRESH,
-                |view| &mut view.home,
-                load,
-            ),
+            home: Resource::cached(cx, QueryKey::new("octave.home", &()), |view| &mut view.home, load),
         }
     }
 }

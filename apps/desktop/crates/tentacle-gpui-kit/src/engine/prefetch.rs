@@ -7,7 +7,6 @@
 //! cartes) : un survol tenu, une demande. Une demande déjà en vol ou une réponse encore fraîche :
 //! rien ne part. La page ouverte avant la réponse attend CETTE demande (`flight.rs`), elle n'en refait pas une.
 use std::future::Future;
-use std::time::Duration;
 
 use gpui::App;
 use tentacle_client::{Client, Refused};
@@ -17,15 +16,11 @@ use super::{flight, policy};
 
 /// Demande d'avance ce que la page suivante demandera sous `key` (au type `T` que sa `Resource`
 /// relira). Une réponse encore fraîche est déjà là : rien ne part. Un refus ne laisse rien.
-pub fn prefetch<T: Clone + 'static, Fut>(
-    cx: &mut App,
-    key: QueryKey,
-    fresh: Duration,
-    ask: impl FnOnce(Client) -> Fut + 'static,
-) where
+pub fn prefetch<T: Clone + 'static, Fut>(cx: &mut App, key: QueryKey, ask: impl FnOnce(Client) -> Fut + 'static)
+where
     Fut: Future<Output = Result<T, Refused>> + 'static,
 {
-    prefetch_then(cx, key, fresh, ask, |_: &T, _| {});
+    prefetch_then(cx, key, ask, |_: &T, _| {});
 }
 
 /// `prefetch`, puis `then` avec la réponse, ou tout de suite avec celle qui était déjà là : ses images à
@@ -33,7 +28,6 @@ pub fn prefetch<T: Clone + 'static, Fut>(
 pub fn prefetch_then<T: Clone + 'static, Fut>(
     cx: &mut App,
     key: QueryKey,
-    _: Duration,
     ask: impl FnOnce(Client) -> Fut + 'static,
     then: impl FnOnce(&T, &mut App) + 'static,
 ) where
@@ -61,7 +55,6 @@ pub fn prefetch_then<T: Clone + 'static, Fut>(
 pub fn shared<T: Clone + 'static, Fut>(
     cx: &mut App,
     key: QueryKey,
-    _: Duration,
     ask: impl FnOnce(Client) -> Fut + 'static,
 ) -> impl Future<Output = Result<T, Refused>> + 'static
 where

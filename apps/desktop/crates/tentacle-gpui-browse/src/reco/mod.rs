@@ -26,8 +26,6 @@ mod time;
 mod visit;
 mod words;
 
-use std::time::Duration;
-
 use gpui::{
     AnyElement, AnyView, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*,
 };
@@ -45,9 +43,6 @@ pub(crate) use absent::Dismiss;
 pub(crate) use cards::cards_by_ids;
 pub(crate) use prepare::prepare;
 pub(crate) use rows::{cells, row_title};
-
-/// La fraîcheur de la page (les recommandations bougent peu).
-pub(crate) const FRESH: Duration = Duration::from_secs(60);
 
 pub(crate) async fn reco_view(client: Client) -> Result<RecoPageView, Refused> {
     let intent = DiscoveryIntent::Reco(DiscoveryRecoIntent::RecoPageView {});
@@ -124,8 +119,7 @@ impl RecoPage {
             visit: Default::default(),
             cold: Default::default(),
             actors: None,
-            view: Resource::cached(cx, page_key(), FRESH, |page: &mut Self| &mut page.view, reco_view)
-                .remembering(page_key()),
+            view: Resource::cached(cx, page_key(), |page: &mut Self| &mut page.view, reco_view).remembering(page_key()),
             picked: comeback::kept::<String>(scene::KEPT, cx),
             strip: ScrollHandle::new(),
             dismissed: Vec::new(),

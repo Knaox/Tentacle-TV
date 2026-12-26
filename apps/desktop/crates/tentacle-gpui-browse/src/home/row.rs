@@ -17,9 +17,6 @@ use crate::ask;
 #[path = "reco_shelf.rs"]
 mod reco_shelf;
 
-/// La fraîcheur d'une rangée (le `staleTime` du web pour l'accueil).
-const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
-
 /// La clé de cache des cartes d'une rangée (sa clé dans la mise en page).
 pub(crate) fn cache_key(row: &str) -> QueryKey {
     QueryKey::new("home.row", &row.to_owned())
@@ -117,20 +114,13 @@ impl HomeRow {
             cx,
             cache_key(&model.key).read_as(view_of(kind)),
             super::mirror::row(&model.key),
-            FRESH,
             |row: &mut Self| &mut row.cards,
             move |client| cards_of(client, kind, library),
         );
         // Une rangée reco lit la page « Pour vous » (une seule demande pour toutes, en cache).
         let reco = if model.reco_row.is_some() {
             let view = engine::once_known(cx, true, crate::reco::reco_view);
-            Resource::cached(
-                cx,
-                crate::reco::page_key(),
-                crate::reco::FRESH,
-                |row: &mut Self| &mut row.reco,
-                view,
-            )
+            Resource::cached(cx, crate::reco::page_key(), |row: &mut Self| &mut row.reco, view)
         } else {
             Resource::idle()
         };

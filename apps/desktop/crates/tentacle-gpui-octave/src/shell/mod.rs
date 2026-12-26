@@ -117,7 +117,6 @@ impl OctavePage {
         let playlists = Resource::cached(
             cx,
             queries::playlists_key(),
-            queries::FRESH,
             |page| &mut page.playlists,
             queries::playlists,
         );

@@ -60,10 +60,6 @@ use geometry::Geometry;
 
 /// Le paramètre d'adresse qui ouvre une série sur une saison (`DETAIL_SEASON_PARAM`).
 pub const SEASON_PARAM: &str = "season";
-/// La fraîcheur de la fiche (`useMediaItem` : `staleTime` de 30 s).
-pub(crate) const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
-/// Celle de ce qui ne bouge guère (similaires, saga, extras, bandes-annonces) : jamais redemandé en rouvrant.
-pub(crate) const STEADY: std::time::Duration = std::time::Duration::from_secs(300);
 
 pub struct MediaPage {
     item_id: String,
@@ -124,7 +120,6 @@ impl MediaPage {
             view: Resource::cached(
                 cx,
                 QueryKey::new("detail.view", &item_id),
-                FRESH,
                 |page| &mut page.view,
                 move |client| ask::fiche_view(client, wanted),
             )

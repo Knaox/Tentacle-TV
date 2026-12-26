@@ -57,7 +57,6 @@ impl MediaPage {
             self.rows.extras.cards = Resource::cached(
                 cx,
                 QueryKey::new("detail.extras", &item_id),
-                super::STEADY,
                 |page| &mut page.rows.extras.cards,
                 move |client| ask::fiche_row(client, FicheRow::ItemExtras { item_id }),
             );
@@ -76,7 +75,6 @@ impl MediaPage {
         self.rows.extras.cards = Resource::cached(
             cx,
             QueryKey::new("detail.extras", &view.id),
-            super::STEADY,
             |page| &mut page.rows.extras.cards,
             move |client| ask::fiche_row(client, FicheRow::Extras { owners: vec![owner] }),
         );

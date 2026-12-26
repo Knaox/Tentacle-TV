@@ -106,7 +106,6 @@ pub fn install(cx: &mut gpui::App) {
                 home: tentacle_gpui_kit::engine::Resource::cached(
                     cx,
                     queries::home_key(),
-                    queries::FRESH,
                     |view: &mut Showcase| &mut view.home,
                     queries::home,
                 ),

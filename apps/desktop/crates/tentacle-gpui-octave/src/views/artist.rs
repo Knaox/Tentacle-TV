@@ -2,8 +2,6 @@
 //! dix dépliés ; la file reprend les dix), puis ses parutions rangées par type (le moteur range :
 //! `octave.page` › `releaseGroups`), chacune en grille de cartes.
 
-use std::time::Duration;
-
 use gpui::{AnyElement, Context, Entity, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use serde_json::{Value, json};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
@@ -19,7 +17,6 @@ use crate::components::track_row::RowShape;
 use crate::data::{door, models::Artist, music};
 use crate::player::actions;
 
-pub(super) const FRESH: Duration = Duration::from_secs(60);
 /// `ARTIST_TOP_FOLDED`, `ARTIST_TOP_MAX`.
 const TOP_FOLDED: usize = 5;
 const TOP_MAX: usize = 10;
@@ -80,7 +77,7 @@ pub(super) async fn load(client: tentacle_client::Client, id: String) -> Result<
 /// On vise cette page : ce qu'elle demandera part tout de suite, sous la même clé.
 pub(super) fn prepare(id: &str, cx: &mut gpui::App) {
     let wanted = id.to_owned();
-    engine::prefetch(cx, QueryKey::new("octave.artist", &wanted), FRESH, move |client| {
+    engine::prefetch(cx, QueryKey::new("octave.artist", &wanted), move |client| {
         load(client, wanted)
     });
 }
@@ -99,7 +96,6 @@ impl ArtistView {
             artist: Resource::cached(
                 cx,
                 QueryKey::new("octave.artist", &id),
-                FRESH,
                 |view| &mut view.artist,
                 move |client| load(client, wanted),
             ),
