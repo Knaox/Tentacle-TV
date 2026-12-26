@@ -58,6 +58,7 @@ import mue from "./mue";
 import mueSettings from "./mueSettings";
 import mueAdmin from "./mueAdmin";
 import mueDetail from "./mueDetail";
+import titleMobile from "./titleMobile";
 import mueOctave from "./mueOctave";
 import mueDiscover from "./mueDiscover";
 import mueDownloads from "./mueDownloads";
@@ -111,7 +112,7 @@ export default {
   mue,
   mueSettings,
   mueAdmin,
-  mueDetail,
+  mueDetail, titleMobile,
   mueOctave,
   mueDiscover,
   mueDownloads,
