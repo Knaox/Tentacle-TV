@@ -44,7 +44,12 @@ pas bougé. Seul le dessin est à nous.
 - `router.dismissTo("/for-you")` ne change pas d'onglet : `dismissAll` puis `navigate` (`useGoToRoot`).
 
 ## Android, à part
-- **Pas de flou.** `expo-blur` (`dimezisBlurView`) redessine tout l'écran par logiciel avant chaque image et fermait l'app quand les écrans bougent. Le verre y est plein (`glassSolid`), avec son liseré.
+- **Rien ne change l'arbre des vues pendant le dessin.** Une liste annonce son défilement PENDANT le dessin (`computeScroll`), et Reanimated 3 y appliquait aussitôt ce qui attendait, dont le retrait d'un
+  écran fermé : une vue disparaissait sous le pinceau et l'app se fermait (`dispatchGetDisplayList`, `mViewFlags`). Notre correctif (`patches/react-native-reanimated@3.19.5.patch`) l'applique au début de
+  l'image suivante. Il est natif : un paquet JavaScript neuf dans une vieille app ne le contient pas. Reanimated 4 le fait de lui-même.
+- **Pas de flou.** `expo-blur` (`dimezisBlurView`) redessine tout l'écran par logiciel avant chaque image : lent, et trois fois plus d'occasions de tomber dans le piège ci-dessus. Le verre y est plein
+  (`glassSolid`), avec son liseré.
+- **Compter les fermetures** par `logcat -b events` (`am_crash`), pas par l'absence du processus : Android le relance tout seul pour le service de musique.
 - **Un conteneur d'écran par écran** (`ScreenSlot`) : l'enveloppe native d'un `Screen` prend le doigt même quand son contenu le laisse passer. La vue autour de son conteneur sait s'effacer.
 - **La vitesse au lâcher vaut zéro** dès que 40 ms séparent les deux derniers points : `releaseVelocity` prend alors la moyenne du trajet, sauf si le doigt s'était arrêté.
 - Le clavier est annoncé sans la barre du système : `onKeyboard` la rajoute.
