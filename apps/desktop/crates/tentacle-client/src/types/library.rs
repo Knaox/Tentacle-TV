@@ -119,3 +119,8 @@ pub use tentacle_core::library::home::billboard::{
     BILLBOARD_CROSSFADE_MS, BILLBOARD_ENTRY_FADE_MS, BILLBOARD_IDLE_MS, BILLBOARD_ROTATE_MS, BillboardActivity,
     BillboardPlacement, billboard_activity, billboard_idle,
 };
+// ── LE MUR (tri par couleur, « Au hasard », la série en cours, la soirée) : le module entier. Ses règles PURES se lisent
+// pendant le dessin (l'ordre d'une grille, la couleur d'un trait), comme celles de l'apparence.
+pub use tentacle_core::library::search::found::{PersonFound, SearchFound as EngineSearchFound};
+pub use tentacle_core::library::wall;
+pub use tentacle_core::library::wall::door::{WallAnswer, WallIntent};

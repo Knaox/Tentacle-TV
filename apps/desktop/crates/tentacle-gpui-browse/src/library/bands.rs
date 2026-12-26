@@ -1,6 +1,7 @@
 //! LES TRAITS du spectre : où ils tombent, et comment ils se peignent.
 use gpui::Entity;
 use gpui::{Bounds, Pixels, Rgba, Window, fill, point, px, size};
+use tentacle_client::wall::ribbon::whole;
 use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::theme::extract::{TINTS, Tone};
 
@@ -8,8 +9,6 @@ pub(super) const RADIUS: f32 = 14.0;
 /// Le trait visé prend 3,4 parts (`flex-grow: 3.4`) ; dans une grande bibliothèque, assez pour se voir.
 const GROWN: f32 = 3.4;
 const GROWN_LEAST: f32 = 34.0;
-/// Ce qu'on rend d'éclat à la couleur moyenne d'une affiche.
-const VIVID: f32 = 1.5;
 /// La largeur d'un aplat.
 const STRIPE: f32 = 2.5;
 
@@ -29,17 +28,8 @@ impl Band {
             a: 1.0,
         };
         let tints = tone.tints.map(color);
-        let part = |of: fn(&Rgba) -> f32| tints.iter().map(of).sum::<f32>() / TINTS as f32;
-        // Une moyenne est toujours boueuse : on lui rend son éclat.
-        let (r, g, b) = (part(|c| c.r), part(|c| c.g), part(|c| c.b));
-        let mean = (r + g + b) / 3.0;
-        let vivid = |v: f32| (mean + (v - mean) * VIVID).clamp(0.0, 1.0);
-        let whole = Rgba {
-            r: vivid(r),
-            g: vivid(g),
-            b: vivid(b),
-            a: 1.0,
-        };
+        let [r, g, b] = whole(&tone.tints);
+        let whole = Rgba { r, g, b, a: 1.0 };
         Self { tints, whole, card }
     }
 }

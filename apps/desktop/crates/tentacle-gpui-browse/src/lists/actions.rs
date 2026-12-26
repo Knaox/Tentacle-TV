@@ -2,7 +2,8 @@
 //! Retirer, optimiste, annoncé par un avis qui propose « Annuler » ; et « LANCER LA SOIRÉE », qui lit les
 //! titres montrés à la suite (`playback::evening`, que le lecteur suit).
 use gpui::{App, Context};
-use tentacle_client::{CardModel, Client};
+use tentacle_client::wall::evening::chosen;
+use tentacle_client::{CardModel, Client, LibraryAnswer, LibraryIntent, WallAnswer, WallIntent};
 use tentacle_gpui_kit::cards::ask::series_play;
 use tentacle_gpui_kit::cards::card_title;
 use tentacle_gpui_kit::components::toast;
@@ -10,9 +11,7 @@ use tentacle_gpui_kit::playback::evening::{self, EveningTitle};
 use tentacle_gpui_kit::{arrival, engine, i18n, route, t};
 
 use super::{ListPage, absent};
-
-/// Une soirée ne va pas plus loin.
-const EVENING_MOST: usize = 40;
+use crate::ask::PAGE_IMAGES;
 
 /// « Lire » un titre de la bibliothèque.
 pub(crate) fn play_title(card: &CardModel, cx: &mut App) {
@@ -33,21 +32,18 @@ pub(crate) fn play_title(card: &CardModel, cx: &mut App) {
     .detach();
 }
 
-/// Ce que la soirée lit d'un titre : le film, l'épisode, ou celui qu'une série attend (vue en entier : rien).
-async fn evening_title(client: Client, card: CardModel) -> Option<EveningTitle> {
-    let item = &card.item;
-    let series = item.r#type == "Series";
-    let item_id = if series {
-        series_play(&client, &item.id).await?.episode_id?
-    } else {
-        item.id.clone()
+/// Les titres d'une soirée, choisis et résolus par le moteur (une série : l'épisode qu'elle attend).
+async fn evening_titles(client: Client, ids: Vec<String>) -> Vec<EveningTitle> {
+    let intent = WallIntent::EveningStart {
+        ids,
+        // Déjà choisis (`chosen`) : ils en sont tous.
+        watched_only: true,
+        image_sizes: Some(PAGE_IMAGES),
     };
-    Some(EveningTitle {
-        item_id,
-        name: item.name.clone(),
-        series: item.series_name.clone(),
-        image: card.banner_url.clone().or_else(|| card.poster_url.clone()),
-    })
+    match client.ask(LibraryIntent::Wall(intent)).await {
+        Ok(LibraryAnswer::Wall(WallAnswer::EveningStart(titles))) => titles,
+        _ => Vec::new(),
+    }
 }
 
 impl ListPage {
@@ -55,26 +51,15 @@ impl ListPage {
     /// qu'eux.
     pub(super) fn start_evening(&mut self, cx: &mut Context<Self>) {
         let watched_only = self.query.stage == "watched";
-        let cards: Vec<CardModel> = (self.shown(cx).iter())
-            .map(|card| card.read(cx).model().clone())
-            // Un titre à la demande n'a encore rien à lire.
-            .filter(|card| absent::key_of(card).is_none())
-            .filter(|card| watched_only || card.watch_status != tentacle_client::WatchStatus::Watched)
-            .take(EVENING_MOST)
+        let shown = self.shown(cx);
+        let shown = shown.iter().map(|card| card.read(cx).model().clone());
+        let ids: Vec<String> = chosen(shown, watched_only)
+            .into_iter()
+            .map(|card| card.item.id)
             .collect();
         let client = engine::client(cx);
         cx.spawn(async move |_, cx| {
-            // Les séries demandent chacune leur épisode : toutes ensemble.
-            let asked: Vec<_> = (cards.into_iter())
-                .map(|card| {
-                    let client = client.clone();
-                    cx.spawn(async move |_| evening_title(client, card).await)
-                })
-                .collect();
-            let mut titles = Vec::with_capacity(asked.len());
-            for one in asked {
-                titles.extend(one.await);
-            }
+            let titles = evening_titles(client, ids).await;
             cx.update(|cx| match titles.first().map(|title| title.item_id.clone()) {
                 Some(first) => {
                     evening::start(titles);

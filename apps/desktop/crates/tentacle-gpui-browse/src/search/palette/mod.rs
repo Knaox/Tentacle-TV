@@ -17,7 +17,7 @@ mod memory;
 mod order;
 mod reveal;
 mod row;
-pub(super) mod rows;
+pub mod rows;
 mod text;
 mod veil;
 

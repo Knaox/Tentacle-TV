@@ -3,6 +3,8 @@
 //! (`Scope::Dark`) : l'image garde ses couleurs, son bord est net avec la page.
 use gpui::{AnyElement, App, Div, Pixels, Window, div, linear_color_stop, linear_gradient, prelude::*, px, relative};
 use tentacle_client::CardModel;
+/// « 2 h 16 », « 12 min » : la durée telle que toute l'app l'écrit.
+pub use tentacle_client::wall::tile::length;
 use tentacle_gpui_kit::cards::{card_title, markers};
 use tentacle_gpui_kit::components::{TitleSize, title};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
@@ -17,16 +19,6 @@ pub const FOOT: f32 = 30.0;
 /// Sa hauteur (`min(56vh, 520px)`), assez pour ses mots dans une fenêtre basse.
 pub fn height(window: &Window) -> f32 {
     (f32::from(page::height(window)) * 0.56).clamp(340.0, 520.0)
-}
-
-/// « 2 h 16 », « 12 min ». PUR.
-pub fn length(ticks: i64) -> Option<String> {
-    let minutes = (ticks as f64 / 600_000_000.0).round() as i64;
-    match minutes {
-        ..1 => None,
-        1..60 => Some(format!("{minutes} min")),
-        _ => Some(format!("{} h {:02}", minutes / 60, minutes % 60)),
-    }
 }
 
 pub struct Stage<'a> {
@@ -189,18 +181,4 @@ pub fn stage(
             .children(corner().map(|corner| div().absolute().top(px(16.0)).right(px(16.0)).child(corner)))
     })
     .into_any_element()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::length;
-
-    #[test]
-    fn a_length_is_written_short() {
-        let minutes = |n: i64| length(n * 600_000_000);
-        assert_eq!(minutes(0), None);
-        assert_eq!(minutes(12).as_deref(), Some("12 min"));
-        assert_eq!(minutes(136).as_deref(), Some("2 h 16"));
-        assert_eq!(minutes(1218).as_deref(), Some("20 h 18"));
-    }
 }

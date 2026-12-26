@@ -9,7 +9,8 @@ use tentacle_gpui_kit::theme::{self, film};
 use tentacle_gpui_kit::{Icon, carry, comeback, i18n, page, t};
 
 use super::heading::{content, content_width, library_heading};
-use super::{LibraryPage, deletion_host, grid, prepare, series, stage};
+use super::{LibraryPage, deletion_host, grid, prepare, stage};
+use crate::ask;
 
 impl LibraryPage {
     /// La bibliothèque est de séries : on demande où l'on en est, une fois.
@@ -23,7 +24,7 @@ impl LibraryPage {
             cx,
             prepare::key("library.series", &self.id),
             |page: &mut Self| page.series.get_or_insert_with(Resource::idle),
-            move |client| series::series_now(client, id),
+            move |client| ask::series_now(client, id),
         ));
     }
 
