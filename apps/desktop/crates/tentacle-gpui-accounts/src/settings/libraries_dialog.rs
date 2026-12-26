@@ -4,18 +4,16 @@
 //! politique Jellyfin du profil, jamais plus large que son plafond. Le brouillon suit
 //! `familyLibrariesModel.ts` : au moins une, et rien à envoyer s'il n'a pas changé.
 //! Ouvert pour un invité (mêmes droits que son code) ou un membre mineur (ceux de son contrôle parental).
-use std::collections::BTreeMap;
-
 use gpui::{
     AppContext, Context, IntoElement, ParentElement, Render, SharedString, Styled, WeakEntity, Window, div, prelude::*,
     px,
 };
-use serde_json::{Value, json};
-use tentacle_client::{FamilyAnswer, FamilyIntent, FamilyServerAnswer, FamilyServerIntent};
+use tentacle_client::{FamilyGestureAnswer, FamilyGestureIntent};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, CheckRow, modal, toast};
 use tentacle_gpui_kit::{engine, t, theme};
 
 use super::dialog::{PAD, dialog_text, dialog_title};
+use super::gesture::gesture;
 
 /// `None` : toutes ; une liste : celles-là seulement.
 type Draft = Option<Vec<String>>;
@@ -29,15 +27,6 @@ pub struct LibrariesDialog {
     initial: Draft,
     draft: Draft,
     pending: bool,
-}
-
-fn call(name: &str, user_id: &str, body: Option<Value>) -> FamilyIntent {
-    FamilyIntent::Server(Box::new(FamilyServerIntent::ServerCall {
-        name: name.to_owned(),
-        params: BTreeMap::from([("userId".to_owned(), user_id.to_owned())]),
-        query: BTreeMap::new(),
-        body,
-    }))
 }
 
 fn same(a: &Draft, b: &Draft) -> bool {
@@ -55,26 +44,19 @@ impl LibrariesDialog {
                 let client = engine::client(cx);
                 let id = user_id.clone();
                 cx.spawn(async move |dialog, cx| {
-                    let read = client.ask(call("profileLibraries", &id, None)).await;
+                    let read = gesture(&client, FamilyGestureIntent::FamilyLibraries { user_id: id }).await;
                     let _ = dialog.update(cx, |dialog: &mut Self, cx| {
                         match read {
-                            Ok(FamilyAnswer::Server(FamilyServerAnswer::ServerCall(value))) => {
-                                let available: Vec<(String, String)> = value["available"]
-                                    .as_array()
+                            Ok(FamilyGestureAnswer::FamilyLibraries(found)) => {
+                                let available: Vec<(String, String)> = found
+                                    .available
                                     .into_iter()
-                                    .flatten()
-                                    .filter_map(|library| {
-                                        Some((library["id"].as_str()?.to_owned(), library["name"].as_str()?.to_owned()))
-                                    })
+                                    .map(|library| (library.id, library.name))
                                     .collect();
                                 // `initialDraft` : la liste du serveur, réduite à ce que le profil peut encore voir.
-                                let initial = value["allowed"].as_array().map(|allowed| {
-                                    allowed
-                                        .iter()
-                                        .filter_map(Value::as_str)
-                                        .filter(|id| available.iter().any(|(known, _)| known == id))
-                                        .map(str::to_owned)
-                                        .collect()
+                                let initial = found.allowed.map(|allowed| {
+                                    let known = |id: &String| available.iter().any(|(known, _)| known == id);
+                                    allowed.into_iter().filter(known).collect::<Vec<String>>()
                                 });
                                 dialog.initial = initial.clone();
                                 dialog.draft = initial;
@@ -116,8 +98,7 @@ impl LibrariesDialog {
         let client = engine::client(cx);
         let (user_id, allowed) = (self.user_id.clone(), self.draft.clone());
         cx.spawn(async move |dialog, cx| {
-            let body = Some(json!({ "allowed": allowed }));
-            let done = client.ask(call("setProfileLibraries", &user_id, body)).await;
+            let done = gesture(&client, FamilyGestureIntent::FamilySetLibraries { user_id, allowed }).await;
             let _ = dialog.update(cx, |dialog, cx| {
                 dialog.pending = false;
                 match done {

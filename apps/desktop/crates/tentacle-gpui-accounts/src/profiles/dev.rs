@@ -6,9 +6,9 @@ use tentacle_gpui_kit::images::file_url;
 use tentacle_gpui_kit::route::{self, Chrome};
 use tentacle_gpui_kit::theme;
 
+use super::Mode;
 use super::entry::Entry;
 use super::model::{Listing, Tile};
-use super::ops::Mode;
 use super::screen::WhoIsWatching;
 
 const NAMES: [&str; 8] = [
@@ -57,11 +57,9 @@ fn tile(index: usize, photos: Option<&str>, pictured: usize) -> Tile {
         photo,
         needs_pin: index == 0 || index == 5,
         has_pin: index == 0,
-        rest_caption: caption.clone(),
         current: false,
         locked: index == 5,
         caption,
-        account: None,
         guest: index == 4,
         signed_out: index == 7,
     }
@@ -83,7 +81,6 @@ pub(super) fn register(cx: &mut App) {
                 .collect(),
             stay: route.query_value("stay").map(|stay| stay == "1"),
             manager: Some("dev-0".to_owned()),
-            wanted_at_launch: true,
             ..Listing::default()
         };
         crate::auth::enter_gate(cx);

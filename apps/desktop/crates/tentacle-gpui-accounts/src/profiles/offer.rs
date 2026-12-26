@@ -6,14 +6,13 @@
 use std::time::Instant;
 
 use gpui::{App, AppContext, Context, Entity, Global, Subscription};
-use tentacle_client::{
-    AccountsIntent, DirectAccountsIntent, FamilyAnswer, FamilyIntent, FamilySessionAnswer, FamilySessionIntent,
-    PickerStay,
-};
+use tentacle_client::{AccountsIntent, DirectAccountsIntent, FamilyWhoAnswer, FamilyWhoIntent, WhoOffer};
 use tentacle_gpui_kit::{connectivity, engine, session};
 
+use super::Mode;
 use super::face::{self, Face};
-use super::ops::{self, Mode};
+use super::model::{Tile, tile_of};
+use super::ops;
 
 /// L'état de « Qui regarde ? » pour la session en cours.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -40,9 +39,9 @@ pub struct ProfileOffer {
     /// Réglages › Famille (`ProfileRow` → `FamilyAvatar`).
     pub photos: Vec<(String, String)>,
     /// Tous les profils, si l'on peut en changer (les visages du menu du compte).
-    pub tiles: Vec<super::model::Tile>,
+    pub tiles: Vec<Tile>,
     /// La tuile du profil en cours (son rond dans les Réglages d'Octave).
-    pub current_tile: Option<super::model::Tile>,
+    pub current_tile: Option<Tile>,
     /// « Gérer les profils » s'offre ici (`manageTarget`).
     pub manages: bool,
 }
@@ -178,7 +177,7 @@ pub fn refresh(cx: &mut App) {
     cx.default_global::<Offers>().read_at = Some(Instant::now());
     let client = engine::client(cx);
     cx.spawn(async move |cx| {
-        let read = read(client, key.0, key.1.clone()).await;
+        let read = read(client).await;
         cx.update(|cx| {
             let offers = cx.default_global::<Offers>();
             if offers.key.as_ref() == Some(&key) {
@@ -197,100 +196,47 @@ pub fn refresh(cx: &mut App) {
     .detach();
 }
 
-async fn read(client: tentacle_client::Client, mode: Mode, user: String) -> Option<ProfileOffer> {
-    // Hors ligne : la dernière famille gardée sur la machine (la séance de profil se sait sans réseau).
-    let listing = match ops::listing(client.clone(), mode).await {
-        Ok(listing) => listing,
-        Err(_) => ops::kept_listing(&client, mode).await?,
+async fn read(client: tentacle_client::Client) -> Option<ProfileOffer> {
+    match ops::who(&client, FamilyWhoIntent::WhoOffer).await {
+        Ok(FamilyWhoAnswer::WhoOffer(offer)) => Some(offer_of(&offer)),
+        _ => None,
     }
-    .for_session(Some(&user));
-    let current = listing.tiles.iter().find(|tile| tile.current);
-    let current_pair = current.map(|tile| (tile.id.clone(), tile.has_pin));
-    let enough = listing.tiles.len() >= 2;
-    let stay_named = |id: &str| {
-        listing
-            .tiles
-            .iter()
-            .find(|tile| tile.id == id)
-            .map(|tile| tile.name.clone())
-    };
-    let profile_session = listing.profile_session(Some(&user));
-    let photos: Vec<(String, String)> = listing
-        .tiles
-        .iter()
-        .filter_map(|tile| Some((tile.id.clone(), tile.photo.clone()?)))
-        .collect();
-    Some(match listing.setting {
-        Some(setting) => ProfileOffer {
-            can_switch: setting.picker_required && enough,
-            allowed: setting.allowed,
-            asked: setting.asked,
-            proposes: setting.proposes,
-            stay_name: setting.stay_profile_id.as_deref().and_then(stay_named),
-            current: current_pair,
-            profile_session,
-            has_photo: current.map(|tile| tile.photo.is_some()),
-            // `personalColorOf` : la famille à montrer, c'est « Qui regarde ? » qui se pose.
-            face: current.map(|tile| Face::of(tile, profile_session || setting.picker_required)),
-            photos: photos.clone(),
-            tiles: if setting.picker_required && enough {
-                listing.tiles.clone()
-            } else {
-                Vec::new()
-            },
-            current_tile: current.cloned(),
-            manages: listing.manager.is_some(),
-        },
-        // En direct : dès deux comptes ; « Ne plus proposer » retient le compte en cours.
-        None => ProfileOffer {
-            can_switch: enough,
-            allowed: true,
-            asked: enough,
-            proposes: !listing.stay.unwrap_or(false),
-            stay_name: listing
-                .stay
-                .unwrap_or(false)
-                .then(|| current.map(|tile| tile.name.clone()))
-                .flatten(),
-            current: current_pair,
-            profile_session: false,
-            has_photo: None,
-            // En direct, les comptes de l'appareil tiennent lieu de famille dès qu'ils sont deux.
-            face: current.map(|tile| Face::of(tile, enough)),
-            photos: photos.clone(),
-            tiles: if enough { listing.tiles.clone() } else { Vec::new() },
-            current_tile: current.cloned(),
-            manages: listing.manager.is_some(),
-        },
-    })
+}
+
+/// L'offre du moteur, aux couleurs de l'app.
+fn offer_of(offer: &WhoOffer) -> ProfileOffer {
+    let tiles: Vec<Tile> = offer.tiles.iter().map(tile_of).collect();
+    let current = tiles.iter().find(|tile| tile.current).cloned();
+    let photo = |tile: &Tile| Some((tile.id.clone(), tile.photo.clone()?));
+    ProfileOffer {
+        can_switch: offer.can_switch,
+        allowed: offer.allowed,
+        asked: offer.asked,
+        proposes: offer.proposes,
+        stay_name: offer.stay_name.clone(),
+        current: current.as_ref().map(|tile| (tile.id.clone(), tile.has_pin)),
+        profile_session: offer.profile_session,
+        has_photo: offer.has_photo,
+        // Sans tuile en cours, l'app garde la photo de son compte (`face::publish`).
+        face: current
+            .as_ref()
+            .map(|tile| Face::of(tile, offer.face.as_ref().is_some_and(|face| face.color_stops.is_some()))),
+        photos: tiles.iter().filter_map(photo).collect(),
+        tiles: if offer.can_switch { tiles } else { Vec::new() },
+        current_tile: current,
+        manages: offer.manages,
+    }
 }
 
 /// L'interrupteur de Réglages › Famille : allumé, l'appareil propose de nouveau ; éteint, il
 /// retient le profil en cours. Puis l'offre se relit.
 pub fn set_asks(on: bool, cx: &mut App) {
-    let Some(offer) = current(cx) else { return };
-    let mode = super::mode_of(cx);
+    if current(cx).is_none() {
+        return;
+    }
     let client = engine::client(cx);
     cx.spawn(async move |cx| {
-        let _ = match mode {
-            Mode::Server => {
-                let stay = (!on)
-                    .then(|| offer.current.clone())
-                    .flatten()
-                    .map(|(profile_id, has_pin)| PickerStay { profile_id, has_pin });
-                let intent = FamilySessionIntent::PickerSetLaunch { stay };
-                client
-                    .ask(FamilyIntent::Session(Box::new(intent)))
-                    .await
-                    .map(|answer| matches!(answer, FamilyAnswer::Session(FamilySessionAnswer::PickerSetLaunch(_))))
-            }
-            Mode::Direct => client
-                .ask(AccountsIntent::Direct(DirectAccountsIntent::DirectSetStay {
-                    remember: !on,
-                }))
-                .await
-                .map(|_| true),
-        };
+        let _ = ops::who(&client, FamilyWhoIntent::WhoSetAsks { on }).await;
         cx.update(refresh);
     })
     .detach();

@@ -5,14 +5,13 @@
 //! (`ProfileReading.role_actions`, `actions.pin`) ; la session doit gérer (`sessionManages`).
 //!
 //! ⚠️ NON ÉPROUVÉ — à éprouver par Damien : aucune écriture n'est permise ici sur sa vraie famille.
-use std::collections::BTreeMap;
-
 use gpui::{AnyElement, Context, IntoElement, SharedString};
-use serde_json::{Value, json};
-use tentacle_client::{FamilyIntent, FamilyServerIntent, ServerFamily, ServerProfileReading};
+use serde_json::Value;
+use tentacle_client::{FamilyGestureIntent, FamilyRight, ServerFamily, ServerProfileReading};
 use tentacle_gpui_kit::components::{Button, ButtonSize, Switch, toast};
 use tentacle_gpui_kit::{engine, t};
 
+use super::gesture::gesture;
 use super::line::line;
 use super::page::SettingsPage;
 
@@ -124,17 +123,16 @@ impl SettingsPage {
         )
     }
 
-    /// `setMemberRole` (`{ parent }`), puis la famille se relit ; un refus se dit dans un avis.
+    /// Le rôle de parent, puis la famille se relit ; un refus se dit dans un avis.
     fn set_role(&mut self, user_id: String, parent: bool, cx: &mut Context<Self>) {
         let client = engine::client(cx);
         cx.spawn(async move |page, cx| {
-            let intent = FamilyServerIntent::ServerCall {
-                name: "setMemberRole".to_owned(),
-                params: BTreeMap::from([("userId".to_owned(), user_id)]),
-                query: BTreeMap::new(),
-                body: Some(json!({ "parent": parent })),
+            let intent = FamilyGestureIntent::FamilySetRight {
+                user_id,
+                right: FamilyRight::Parent,
+                on: parent,
             };
-            let done = client.ask(FamilyIntent::Server(Box::new(intent))).await;
+            let done = gesture(&client, intent).await;
             let _ = page.update(cx, |page, cx| {
                 match done {
                     Ok(_) => toast::show(cx, t!("familyWeb:roles.saved")),

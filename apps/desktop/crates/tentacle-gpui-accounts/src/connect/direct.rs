@@ -192,7 +192,7 @@ impl DirectLogin {
             };
             if session.is_some() {
                 // Une session ouverte ICI, en direct : s'y connecter, c'est déjà choisir son compte
-                // (la garde des routes le sait : `profiles::launch::track`).
+                // (le moteur le sait : `family/who`).
                 cx.update(|cx| session::set_status(session, cx));
             }
         }));

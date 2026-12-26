@@ -1,23 +1,16 @@
-//! Les DEMANDES de « Qui regarde ? » au moteur, dans les deux modes : lire les profils, en ouvrir
-//! un (avec son code), les touches du pavé (`family/rules` : la règle des quatre chiffres est au
-//! moteur). Un refus revient en `Opened`, déjà en mots.
+//! Les DEMANDES de « Qui regarde ? » au moteur (`family/who…`) : la question de l'ouverture, les
+//! profils, en ouvrir un (avec son code), les touches du pavé. L'EFFET d'un refus est déjà décidé ;
+//! ici, il devient des mots.
 use tentacle_client::{
-    AccountsAnswer, AccountsIntent, Client, DirectAccountsAnswer, DirectAccountsIntent, DirectAccountsState,
-    FamilyAnswer, FamilyIntent, FamilyRulesAnswer, FamilyRulesIntent, FamilySessionAnswer, FamilySessionIntent,
-    PickOutcome, PinEntry, PinPhase, PinPress, ProfileRefusal, SessionAnswer, SessionIntent, SessionView,
+    Client, FamilyAnswer, FamilyIntent, FamilyRulesAnswer, FamilyRulesIntent, FamilyWhoAnswer, FamilyWhoIntent,
+    PinEntry, PinPhase, PinPress, SessionAnswer, SessionIntent, SessionView, WhoFresh, WhoMessage, WhoOpening,
+    WhoPicked,
 };
 use tentacle_gpui_kit::engine::Refused;
 use tentacle_gpui_kit::t;
 
 use super::clock::clock_time;
-use super::model::{Listing, Tile, direct_listing, server_listing};
-
-/// Le mode de la session : la Famille d'un serveur, ou les comptes de l'appareil en direct.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
-    Server,
-    Direct,
-}
+use super::model::{Listing, Tile, listing_of};
 
 /// Ce que donne l'ouverture d'un profil.
 pub enum Opened {
@@ -48,93 +41,34 @@ pub fn pin_start() -> PinEntry {
     }
 }
 
-fn state_of(answer: AccountsAnswer) -> Option<DirectAccountsState> {
-    match answer {
-        AccountsAnswer::Direct(answer) => Some(*match answer {
-            DirectAccountsAnswer::DirectState(state)
-            | DirectAccountsAnswer::DirectRemember(state)
-            | DirectAccountsAnswer::DirectRefresh(state)
-            | DirectAccountsAnswer::DirectForget(state)
-            | DirectAccountsAnswer::DirectSignOut(state)
-            | DirectAccountsAnswer::DirectForgetServer(state)
-            | DirectAccountsAnswer::DirectForgetAll(state)
-            | DirectAccountsAnswer::DirectLeave(state)
-            | DirectAccountsAnswer::DirectSetStay(state)
-            | DirectAccountsAnswer::DirectOpen(state)
-            | DirectAccountsAnswer::DirectSetPin(state) => state,
-        }),
-        _ => None,
+pub async fn who(client: &Client, intent: FamilyWhoIntent) -> Result<FamilyWhoAnswer, Refused> {
+    match client.ask(FamilyIntent::Who(Box::new(intent))).await? {
+        FamilyAnswer::Who(answer) => Ok(answer),
+        _ => Err(Refused::internal()),
     }
 }
 
-pub async fn listing(client: Client, mode: Mode) -> Result<Listing, Refused> {
-    match mode {
-        Mode::Server => {
-            let intent = FamilyIntent::Session(Box::new(FamilySessionIntent::PickerProfiles));
-            match client.ask(intent).await? {
-                FamilyAnswer::Session(FamilySessionAnswer::PickerProfiles(view)) => Ok(server_listing(&view)),
-                _ => Err(Refused::internal()),
-            }
-        }
-        Mode::Direct => {
-            let answer = client
-                .ask(AccountsIntent::Direct(DirectAccountsIntent::DirectState))
-                .await?;
-            state_of(answer)
-                .map(|state| direct_listing(&state))
-                .ok_or_else(Refused::internal)
-        }
+/// Les profils vus de la session de l'app (« Changer de profil »).
+pub async fn session_listing(client: Client) -> Result<Listing, Refused> {
+    match who(&client, FamilyWhoIntent::WhoBoard).await? {
+        FamilyWhoAnswer::WhoBoard(board) => Ok(listing_of(&board)),
+        _ => Err(Refused::internal()),
     }
 }
 
-/// Les profils vus depuis la session de l'app (`Listing::for_session`).
-pub async fn session_listing(client: Client, mode: Mode, user: Option<String>) -> Result<Listing, Refused> {
-    Ok(listing(client, mode).await?.for_session(user.as_deref()))
-}
-
-/// La dernière famille gardée sur la machine (`family/pickerProfilesKept`) : l'ouverture décide
-/// SANS ATTENDRE le serveur, qui est redemandé en fond. `None` : rien de gardé, ou en direct
-/// (les comptes de l'appareil se lisent déjà sans réseau).
-pub async fn kept_listing(client: &Client, mode: Mode) -> Option<Listing> {
-    if mode != Mode::Server {
-        return None;
-    }
-    let intent = FamilyIntent::Session(Box::new(FamilySessionIntent::PickerProfilesKept));
-    match client.ask(intent).await {
-        Ok(FamilyAnswer::Session(FamilySessionAnswer::PickerProfilesKept(Some(view)))) => {
-            Some(server_listing(&view).at_launch())
-        }
-        _ => None,
+/// La question de l'ouverture ; `wait` : attendre le serveur s'il le faut.
+pub async fn opening(client: &Client, wait: bool) -> Result<WhoOpening, Refused> {
+    match who(client, FamilyWhoIntent::WhoOpening { wait, quiet: false }).await? {
+        FamilyWhoAnswer::WhoOpening(opening) => Ok(*opening),
+        _ => Err(Refused::internal()),
     }
 }
 
-/// À L'OUVERTURE de l'app : les profils, et si la question se pose. En direct, quand elle se
-/// pose, la session relue se referme d'abord (`directLeave` : son jeton reste au coffre) — le
-/// code du dernier profil est exigé comme pour tout autre. Rend aussi « la session s'est fermée ».
-pub async fn launch_listing(client: Client, mode: Mode) -> Result<(Listing, bool), Refused> {
-    let listing = listing(client.clone(), mode).await?.at_launch();
-    if mode == Mode::Server || !listing.wanted_at_launch {
-        return Ok((listing, false));
-    }
-    let left = client
-        .ask(AccountsIntent::Direct(DirectAccountsIntent::DirectLeave))
-        .await?;
-    let after = state_of(left).map(|state| direct_listing(&state).at_launch());
-    Ok((
-        Listing {
-            wanted_at_launch: true,
-            ..after.unwrap_or(listing)
-        },
-        true,
-    ))
-}
-
-/// Le pavé après un refus du code (`family/rules/pinRefused`).
-async fn refused_entry(client: &Client, entry: PinEntry, refusal: ProfileRefusal) -> PinEntry {
-    let intent = FamilyRulesIntent::PinRefused { entry, refusal };
-    match client.ask(FamilyIntent::Rules(Box::new(intent))).await {
-        Ok(FamilyAnswer::Rules(FamilyRulesAnswer::PinRefused(entry))) => entry,
-        _ => pin_start(),
+/// Le serveur redemandé en fond : la liste fraîche, et s'il impose la question à l'app ouverte.
+pub async fn fresh(client: &Client) -> Result<WhoFresh, Refused> {
+    match who(client, FamilyWhoIntent::WhoFresh).await? {
+        FamilyWhoAnswer::WhoFresh(fresh) => Ok(*fresh),
+        _ => Err(Refused::internal()),
     }
 }
 
@@ -159,133 +93,62 @@ pub async fn erase(client: &Client, entry: PinEntry) -> Option<PinEntry> {
     }
 }
 
-/// Un avis, ou le pavé rouvert avec ce message si un code venait d'être tapé.
-fn say(typed: bool, text: String) -> Opened {
-    if typed {
-        Opened::Pin {
-            entry: pin_start(),
-            message: Some(text),
-            reload: false,
-        }
-    } else {
-        Opened::Notice { text, reload: false }
-    }
-}
-
-async fn open_server(client: &Client, tile: &Tile, code: Option<String>, stay: Option<bool>) -> Opened {
-    let typed = code.is_some();
-    let intent = FamilySessionIntent::PickProfile {
-        profile_id: tile.id.clone(),
-        pin: code,
-        device_name: None,
-        stay,
-    };
-    let outcome = match client.ask(FamilyIntent::Session(Box::new(intent))).await {
-        Ok(FamilyAnswer::Session(FamilySessionAnswer::PickProfile(outcome))) => outcome,
-        _ => PickOutcome::Refused {
-            refusal: ProfileRefusal::Offline,
-            locked_until_ms: None,
-        },
-    };
-    let (refusal, until) = match outcome {
-        PickOutcome::Stay => return Opened::In { switched: false },
-        PickOutcome::Switched => return Opened::In { switched: true },
-        PickOutcome::Refused {
-            refusal,
-            locked_until_ms,
-        } => (refusal, locked_until_ms),
-    };
-    match refusal {
-        ProfileRefusal::PinInvalid { attempts_left } => Opened::Pin {
-            entry: refused_entry(client, pin_start(), ProfileRefusal::PinInvalid { attempts_left }).await,
-            message: Some(t!("profilePicker:pin.wrong", count = attempts_left)),
-            reload: false,
-        },
-        ProfileRefusal::Locked { until: iso } => Opened::Pin {
-            entry: refused_entry(client, pin_start(), ProfileRefusal::Locked { until: iso }).await,
-            message: Some(t!("profilePicker:pin.locked", time = clock_time(until))),
-            reload: true,
-        },
-        ProfileRefusal::PinRequired => Opened::Pin {
-            entry: pin_start(),
-            message: None,
-            reload: true,
-        },
-        ProfileRefusal::Unavailable => Opened::Notice {
-            text: t!("profilePicker:refusal.unavailable"),
-            reload: true,
-        },
-        ProfileRefusal::Disabled { code } => Opened::Notice {
-            text: if code == "family.guests_disabled" {
-                t!("profilePicker:refusal.guestsDisabled")
-            } else {
-                t!("profilePicker:refusal.disabled")
-            },
-            reload: true,
-        },
-        ProfileRefusal::Ended | ProfileRefusal::Unpaired => Opened::Ended,
-        ProfileRefusal::Offline => Opened::Offline(Box::new(say(typed, t!("profilePicker:refusal.offline")))),
-        _ => say(typed, t!("profilePicker:refusal.failed")),
-    }
-}
-
-async fn open_direct(
-    client: &Client,
-    tile: &Tile,
-    code: Option<String>,
-    entry: Option<PinEntry>,
-    remember: bool,
-) -> Opened {
-    let Some(account) = tile.account.clone() else {
-        return Opened::Notice {
-            text: t!("profilePicker:direct.failed"),
-            reload: false,
-        };
-    };
-    let intent = DirectAccountsIntent::DirectOpen {
-        account,
-        pin: code,
-        remember,
-    };
-    let Ok(Some(next)) = client.ask(AccountsIntent::Direct(intent)).await.map(state_of) else {
-        return Opened::Notice {
-            text: t!("profilePicker:direct.failed"),
-            reload: false,
-        };
-    };
-    if let Some(prompt) = next.sign_in {
-        return Opened::SignIn(prompt.server_url);
-    }
-    let Some(refusal) = next.refusal else {
-        return Opened::In {
-            switched: !tile.current,
-        };
-    };
-    let message = match &refusal {
-        ProfileRefusal::PinRequired => None,
-        ProfileRefusal::PinInvalid { attempts_left } => Some(t!("familyTv:pin.wrong", count = attempts_left)),
-        _ => Some(t!("profilePicker:direct.failed")),
-    };
-    Opened::Pin {
-        entry: refused_entry(client, entry.unwrap_or_else(pin_start), refusal).await,
-        message,
-        reload: false,
+/// Un avis du moteur, en mots.
+fn said(message: &WhoMessage) -> String {
+    match message.count {
+        Some(count) => t!(message.key, count = count),
+        None => t!(message.key, time = clock_time(message.until_ms)),
     }
 }
 
 /// Ouvre un profil ; `entry` : le pavé tel qu'il était quand le code est parti.
 pub async fn open(
     client: &Client,
-    mode: Mode,
     tile: &Tile,
     code: Option<String>,
     entry: Option<PinEntry>,
     stay: Option<bool>,
 ) -> Opened {
-    match mode {
-        Mode::Server => open_server(client, tile, code, stay).await,
-        // En direct, la case vaut toujours : cochée elle retient ce compte, décochée elle l'oublie.
-        Mode::Direct => open_direct(client, tile, code, entry, stay.unwrap_or(false)).await,
+    let intent = FamilyWhoIntent::WhoPick {
+        id: tile.id.clone(),
+        pin: code,
+        entry,
+        stay,
+        device_name: None,
+    };
+    let picked = match who(client, intent).await {
+        Ok(FamilyWhoAnswer::WhoPick(picked)) => *picked,
+        _ => {
+            return Opened::Notice {
+                text: t!("profilePicker:refusal.failed"),
+                reload: false,
+            };
+        }
+    };
+    match picked {
+        WhoPicked::Opened { switched } => Opened::In { switched },
+        WhoPicked::Pin { entry, message, reload } => Opened::Pin {
+            entry,
+            message: message.as_ref().map(said),
+            reload,
+        },
+        WhoPicked::Notice { message, reload } => Opened::Notice {
+            text: said(&message),
+            reload,
+        },
+        WhoPicked::Offline { entry, message } => {
+            let text = said(&message);
+            Opened::Offline(Box::new(match entry {
+                Some(entry) => Opened::Pin {
+                    entry,
+                    message: Some(text),
+                    reload: false,
+                },
+                None => Opened::Notice { text, reload: false },
+            }))
+        }
+        WhoPicked::SignIn { server_url, .. } => Opened::SignIn(server_url),
+        WhoPicked::Ended => Opened::Ended,
     }
 }
 

@@ -18,10 +18,17 @@ pub use tentacle_core::family::client::{
     CandidateView, IncomingInvitation, candidate_view, pick_poster_invitation, profile_color_stops,
 };
 pub use tentacle_core::family::client::{FamilyReading as ServerFamilyReading, ProfileReading as ServerProfileReading};
-// ── comptes : « Qui regarde ? » avec un serveur (la famille du compte, le choix et sa bascule).
-pub use tentacle_core::family::picker::PickerStay;
-pub use tentacle_core::family::picker_door::{PickOutcome, PickerLaunchSetting, PickerProfilesView, PickerTile};
-pub use tentacle_core::family::{FamilySessionAnswer, FamilySessionIntent};
+// ── comptes : « Qui regarde ? », la machine entière (la question, les profils, le choix, l'offre).
+pub use tentacle_core::family::who::{
+    WhoBoard, WhoCaption, WhoExits, WhoFace, WhoFresh, WhoMessage, WhoOffer, WhoOpening, WhoPicked, WhoTile,
+};
+pub use tentacle_core::family::{FamilySessionAnswer, FamilySessionIntent, FamilyWhoAnswer, FamilyWhoIntent};
+// ── comptes : les gestes typés de la Famille, l'ordre des fenêtres du démarrage.
+pub use tentacle_core::family::gestures::{
+    FamilyGestureAnswer, FamilyGestureIntent, FamilyGuestlistEntry, FamilyInvitationReply, FamilyParentalChoices,
+    FamilyProfileLibraries, FamilyRight,
+};
+pub use tentacle_core::family::startup::{StartupWindow, startup_ahead};
 // ── comptes : le contrôle parental d'un invité ou d'un membre mineur, à l'écran.
 pub use tentacle_core::family::parental::{
     AccessScheduleDto, GuestParentalCeiling, GuestParentalControls, guest_parental_none,
@@ -30,7 +37,7 @@ pub use tentacle_core::family::parental_age::ParentalRating;
 pub use tentacle_core::family::parental_model;
 // ── comptes : « Qui regarde ? » à l'ouverture d'une session (K-17), la proposition du code PIN (K-18).
 pub use tentacle_core::family::picker_opening::{
-    LAUNCH_CHECK_BUDGET_MS, OpeningQuestion, SessionOrigin, late_answer_asks, opening_question,
+    LAUNCH_CHECK_BUDGET_MS,
 };
 pub use tentacle_core::family::pin_reminder::FamilyPinReminder;
 pub use tentacle_core::family::pin_startup::{

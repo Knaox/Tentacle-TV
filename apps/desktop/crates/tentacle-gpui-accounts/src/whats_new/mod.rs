@@ -15,7 +15,7 @@ mod try_it;
 mod view;
 
 use gpui::{App, AppContext, Context, Entity, Global, Subscription};
-use tentacle_client::{LibraryAnswer, LibraryIntent, WhatsNewAnswer, WhatsNewDecision, WhatsNewIntent};
+use tentacle_client::{LibraryAnswer, LibraryIntent, StartupWindow, WhatsNewAnswer, WhatsNewDecision, WhatsNewIntent};
 use tentacle_gpui_kit::components::modal;
 use tentacle_gpui_kit::{engine, route, session};
 
@@ -96,8 +96,7 @@ pub fn consider(cx: &mut App) {
     // L'affiche d'invitation de la Famille passe AVANT. Pas encore tranchée : on la relance — elle
     // aussi s'est écartée pendant le rideau de « Qui regarde ? », et seule la porte se repose la
     // question à sa levée (sinon les nouveautés attendaient pour toujours). Tranchée, elle revient ici.
-    if !crate::family_invite::decided(cx) {
-        crate::family_invite::consider(cx);
+    if crate::startup::yields(StartupWindow::WhatsNew, cx) {
         return;
     }
     cx.global_mut::<Gate>().asking = true;

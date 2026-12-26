@@ -1,7 +1,7 @@
 //! L'HÔTE de la proposition du code PIN à la connexion (K-18, `FamilyPinStartup.tsx`) : « Action
 //! recommandée : posez votre code PIN », pour le propriétaire ou un membre d'une famille dont le
 //! profil n'a pas de code — y compris une famille que l'administrateur vient de créer pour lui.
-//! La DEUXIÈME fenêtre du démarrage (`startupOrder.ts`) : après « Qui regarde ? », avant l'affiche
+//! La DEUXIÈME fenêtre du démarrage (l'ordre est au moteur : `startup.rs`) : après « Qui regarde ? », avant l'affiche
 //! d'invitation, les nouveautés et la galerie.
 //!
 //! Le MOTEUR décide de tout : quand lire et quand se taire (`pin_startup_step`), qui la voit

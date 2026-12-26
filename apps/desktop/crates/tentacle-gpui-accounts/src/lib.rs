@@ -12,6 +12,7 @@ mod pair;
 mod pin_suggest;
 mod profiles;
 mod settings;
+mod startup;
 mod wake;
 mod whats_new;
 

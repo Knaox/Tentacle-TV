@@ -3,40 +3,31 @@
 //! compte déjà dans une famille ou qu'une invitation attend est grisé avec sa raison
 //! (`candidate_view` du moteur) et ne s'invite pas ; « Inviter » envoie (`invite`), l'avis le dit.
 //! Écart : les comptes ont leur initiale, pas leur photo.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use gpui::{
     AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task,
     WeakEntity, Window, div, prelude::*, px,
 };
-use serde_json::{Value, json};
-use tentacle_client::{FamilyAnswer, FamilyIntent, FamilyServerAnswer, FamilyServerIntent, candidate_view};
+use tentacle_client::{FamilyGestureAnswer, FamilyGestureIntent, FamilyGuestlistEntry};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, modal, toast};
 use tentacle_gpui_kit::{engine, i18n, t, theme};
 
 use super::dialog::{PAD, dialog_error, dialog_text, dialog_title};
+use super::gesture::gesture;
 use crate::auth::AuthField;
 
 pub struct InviteDialog {
     page: WeakEntity<super::page::SettingsPage>,
     query: Entity<InputState>,
     /// `None` : la liste se lit ; `Some(Err)` : refusée.
-    candidates: Option<Result<Vec<Value>, ()>>,
+    candidates: Option<Result<Vec<FamilyGuestlistEntry>, ()>>,
     sent: BTreeSet<String>,
     error: Option<SharedString>,
     pending: bool,
     _typing: Subscription,
     _search: Option<Task<()>>,
-}
-
-fn call(name: &str, query: BTreeMap<String, String>, body: Option<Value>) -> FamilyIntent {
-    FamilyIntent::Server(Box::new(FamilyServerIntent::ServerCall {
-        name: name.to_owned(),
-        params: BTreeMap::new(),
-        query,
-        body,
-    }))
 }
 
 impl InviteDialog {
@@ -73,14 +64,8 @@ impl InviteDialog {
         let client = engine::client(cx);
         self._search = Some(cx.spawn(async move |dialog, cx| {
             cx.background_executor().timer(delay).await;
-            let query = if text.is_empty() {
-                BTreeMap::new()
-            } else {
-                BTreeMap::from([("q".to_owned(), text)])
-            };
-            let read = match client.ask(call("candidates", query, None)).await {
-                Ok(FamilyAnswer::Server(FamilyServerAnswer::ServerCall(Value::Array(list)))) => Ok(list),
-                Ok(FamilyAnswer::Server(FamilyServerAnswer::ServerCall(Value::Null))) => Ok(Vec::new()),
+            let read = match gesture(&client, FamilyGestureIntent::FamilyCandidates { query: text }).await {
+                Ok(FamilyGestureAnswer::FamilyCandidates(list)) => Ok(list),
                 _ => Err(()),
             };
             let _ = dialog.update(cx, |dialog, cx| {
@@ -99,9 +84,10 @@ impl InviteDialog {
         cx.notify();
         let client = engine::client(cx);
         cx.spawn(async move |dialog, cx| {
-            let done = client
-                .ask(call("invite", BTreeMap::new(), Some(json!({ "userId": user_id }))))
-                .await;
+            let intent = FamilyGestureIntent::FamilyInvite {
+                user_id: user_id.clone(),
+            };
+            let done = gesture(&client, intent).await;
             let _ = dialog.update(cx, |dialog, cx| {
                 dialog.pending = false;
                 match done {
@@ -118,17 +104,15 @@ impl InviteDialog {
         .detach();
     }
 
-    fn row(&self, candidate: &Value, last: bool, cx: &mut Context<Self>) -> gpui::Div {
+    fn row(&self, candidate: &FamilyGuestlistEntry, last: bool, cx: &mut Context<Self>) -> gpui::Div {
         let p = theme::palette();
-        let text = |key: &str| candidate[key].as_str().unwrap_or("").to_owned();
-        let (user_id, name) = (text("userId"), text("name"));
-        let view = candidate_view(candidate["status"].as_str());
+        let (user_id, name) = (candidate.user_id.clone(), candidate.name.clone());
         let done = self.sent.contains(&user_id);
         let initial = name
             .chars()
             .next()
             .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
-        let button = view.invitable.then(|| {
+        let button = candidate.invitable.then(|| {
             let (id, who) = (user_id.clone(), name.clone());
             Button::new(
                 SharedString::from(format!("family.invite.{user_id}")),
@@ -158,7 +142,7 @@ impl InviteDialog {
                     .text_size(px(14.0))
                     .font_weight(theme::WEIGHT_BOLD)
                     .text_color(p.text_primary)
-                    .when(!view.invitable, |round| round.opacity(0.5))
+                    .when(!candidate.invitable, |round| round.opacity(0.5))
                     .child(initial),
             )
             .child(
@@ -171,14 +155,14 @@ impl InviteDialog {
                             .text_size(px(15.0))
                             .line_height(px(22.0))
                             .font_weight(theme::WEIGHT_SEMIBOLD)
-                            .text_color(if view.invitable {
+                            .text_color(if candidate.invitable {
                                 p.text_primary
                             } else {
                                 p.text_tertiary
                             })
                             .child(name),
                     )
-                    .children(view.note_key.map(|key| {
+                    .children(candidate.note_key.map(|key| {
                         div()
                             .text_size(px(14.0))
                             .text_color(p.text_tertiary)
