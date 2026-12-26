@@ -29,7 +29,8 @@ const ALONE: RouteMotion = { motion: "rise", edge: false, chrome: "none", orient
 
 export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "(auth)": { motion: "fade", chrome: "none" },
-  "(tabs)": { motion: "fade" },
+  // Chaque onglet dit s'il passe sous la colonne (`(tabs)/_layout`, `BLEED_TABS`).
+  "(tabs)": { motion: "fade", bleed: true },
   octave: { motion: "fade", bleed: true },
 
   // Regarder
