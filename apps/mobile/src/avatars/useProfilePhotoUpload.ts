@@ -1,11 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FAMILY_KEY, useJellyfinClient, useTentacleConfig } from "@tentacle-tv/api-client";
-import { refreshStoredUser } from "@/auth/storedUser";
+import { refreshStoredUser } from "@/auth/refreshStoredUser";
 import { useStoredUser } from "@/auth/useStoredUser";
+import { getAppSession, jellyfinBaseOf } from "@/session/appSession";
 import { syncAvatarCache } from "@/offline/avatarCache";
-import { rememberActiveProfilePhoto } from "@/family/profiles/profileSessionCore";
-import { parseStoredUser, STORED_USER_KEY } from "@/auth/storedUser";
 import { markPhotoPending } from "./pendingPhoto";
 import type { PhotoPayload } from "./photoSources";
 
@@ -30,14 +29,15 @@ export function useProfilePhotoUpload() {
   const inFlight = useRef(false);
 
   const upload = useCallback(async (photo: () => Promise<PhotoPayload>): Promise<PhotoUploadResult> => {
-    const serverUrl = storage.getItem("tentacle_server_url") ?? "";
+    const { serverUrl, token } = getAppSession();
+    const jellyfinBase = jellyfinBaseOf(getAppSession());
     if (inFlight.current) return "busy";
-    if (user === null || !serverUrl) return "failed";
+    if (user === null || !jellyfinBase) return "failed";
     inFlight.current = true;
     setUploading(true);
     try {
       const payload = await photo();
-      const response = await fetch(`${serverUrl}/api/jellyfin/Users/${encodeURIComponent(user.Id)}/Images/Primary`, {
+      const response = await fetch(`${jellyfinBase}/Users/${encodeURIComponent(user.Id)}/Images/Primary`, {
         method: "POST",
         headers: { Authorization: client.getAuthHeader(), "Content-Type": payload.mime },
         body: payload.base64,
@@ -45,13 +45,12 @@ export function useProfilePhotoUpload() {
       if (!response.ok) throw new Error(`${response.status}`);
       // Une relecture en échec ne fait pas de l'envoi réussi une erreur : la
       // photo est alors forcée localement jusqu'à la prochaine relecture.
-      const photoChanged = await refreshStoredUser(storage, client);
+      const photoChanged = await refreshStoredUser();
       if (!photoChanged) markPhotoPending(user.Id, user.PrimaryImageTag ?? null);
-      // Partout où le profil paraît : « Qui regarde ? », la Famille (relues), la marque d'une session de profil.
-      rememberActiveProfilePhoto(storage, parseStoredUser(storage.getItem(STORED_USER_KEY))?.PrimaryImageTag ?? null);
+      // Partout où le profil paraît : « Qui regarde ? », la Famille (relues). Pendant une session de
+      // profil, sa marque suit la liste (`ActiveProfilePhotoSync`).
       void queryClient.invalidateQueries({ queryKey: [...FAMILY_KEY] });
-      const token = storage.getItem("tentacle_token");
-      if (token) syncAvatarCache(user.Id, serverUrl, token, storage);
+      if (serverUrl && token) syncAvatarCache(user.Id, serverUrl, token, storage);
       return "sent";
     } catch {
       return "failed";

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { WtElsewhereDto, WtInvitableUserDto, WtInviteDto, WtRoomStateDto } from "@tentacle-tv/shared";
+import { refuseWithoutTentacleServer } from "../net/tentacleApiError";
 
 /**
  * Watch Together — accès REST au backend (composition du groupe).
@@ -59,6 +60,7 @@ export function wtAuthInit(): Pick<RequestInit, "headers" | "credentials"> {
 
 /** Appel REST authentifié sous /api/watch-together (partagé avec l'affinité). */
 export async function wtFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  refuseWithoutTentacleServer("/api/watch-together");
   const headers: Record<string, string> = {
     ...getAuthHeader(),
     ...(init?.headers as Record<string, string>),

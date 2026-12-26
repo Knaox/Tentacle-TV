@@ -12,8 +12,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
  */
 class TentacleCoreModule : Module() {
   /**
-   * L'écoute de CE module, qui rend aussi le stockage au moteur : un rechargement du JavaScript le
-   * recrée, et rend la sienne.
+   * L'écoute de CE module : un rechargement du JavaScript le recrée, et rend la sienne.
    */
   private val forward = CoreCallback { json -> sendEvent(EVENT, mapOf("json" to json)) }
   private var subscription: AutoCloseable? = null
@@ -25,7 +24,6 @@ class TentacleCoreModule : Module() {
 
     OnStartObserving {
       subscription?.close()
-      TentacleCore.host.attach(forward)
       subscription = TentacleCore.addListener(forward)
     }
 
@@ -46,7 +44,6 @@ class TentacleCoreModule : Module() {
   }
 
   private fun stopListening() {
-    TentacleCore.host.detach(forward)
     subscription?.close()
     subscription = null
   }

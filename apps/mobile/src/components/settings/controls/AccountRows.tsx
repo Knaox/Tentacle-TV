@@ -4,9 +4,9 @@ import { useAskAtLaunchSetting } from "@/family/profiles/useAskAtLaunchSetting";
 import { Alert, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { DESKTOP_ONLY_SETTINGS } from "@tentacle-tv/shared";
 import { profilePhotoUrl } from "@/auth/storedUser";
+import { useJellyfinBase } from "@/session/useAppSession";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { AvatarGallerySheet } from "@/avatars/gallery/AvatarGallerySheet";
 import { RADIUS, useThemedStyles, type AppTheme } from "@/theme";
@@ -29,12 +29,11 @@ export const WHO_IS_WATCHING_HREF = "/who-is-watching";
 export function PhotoRow({ scope, last }: RowProps) {
   const { t } = useTranslation(["settingsMobile", "profile"]);
   const st = useThemedStyles(makeStyles);
-  const { storage } = useTentacleConfig();
   const user = useStoredUser();
   const [open, setOpen] = useState(false);
-  const serverUrl = storage.getItem("tentacle_server_url") ?? "";
+  const jellyfinBase = useJellyfinBase();
   const name = user?.Name ?? t("profile:defaultUsername");
-  const uri = user?.Id ? profilePhotoUrl(serverUrl, user.Id, user.PrimaryImageTag ?? null) : null;
+  const uri = user?.Id ? profilePhotoUrl(jellyfinBase, user.Id, user.PrimaryImageTag ?? null) : null;
   const current = useMemo(() => ({ uri, initial: name.charAt(0).toUpperCase() }), [uri, name]);
   const close = useCallback(() => setOpen(false), []);
   return (

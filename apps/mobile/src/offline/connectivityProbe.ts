@@ -54,3 +54,24 @@ export async function runProbe(base: string): Promise<ProbeResult> {
     clearTimeout(timeout);
   }
 }
+
+/**
+ * Session DIRECTE (un Jellyfin, sans serveur Tentacle) : Jellyfin lui-même,
+ * par `GET /System/Info/Public`. « Revenu » exige son `Id` : le serveur
+ * d'attente de Jellyfin 10.11 rend un 200 sans `Id` pendant son démarrage.
+ */
+export async function runDirectProbe(jellyfinUrl: string): Promise<ProbeResult> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  const startedAt = Date.now();
+  try {
+    const res = await fetch(`${jellyfinUrl}/System/Info/Public`, { signal: controller.signal });
+    const latencyMs = Date.now() - startedAt;
+    const info = res.ok ? ((await res.json().catch(() => null)) as { Id?: unknown } | null) : null;
+    return typeof info?.Id === "string" && info.Id ? { ok: true, reason: null, latencyMs } : { ok: false, reason: "jellyfin", latencyMs };
+  } catch {
+    return { ok: false, reason: controller.signal.aborted ? "timeout" : "jellyfin", latencyMs: null };
+  } finally {
+    clearTimeout(timeout);
+  }
+}

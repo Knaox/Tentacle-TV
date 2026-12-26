@@ -43,6 +43,11 @@ object TentacleVault {
     check(preferences(context).edit().remove(key).commit()) { "failed" }
   }
 
+  /** Tout le coffre du moteur, d'un coup. */
+  fun clear(context: Context) {
+    check(preferences(context).edit().clear().commit()) { "failed" }
+  }
+
   private fun preferences(context: Context): SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 

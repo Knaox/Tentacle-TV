@@ -14,7 +14,7 @@
  * écrans de connexion, il n'y a rien à sonder.
  */
 
-import { runProbe, type OfflineReason } from "./connectivityProbe";
+import { runDirectProbe, runProbe, type OfflineReason } from "./connectivityProbe";
 import { startNetworkListeners } from "./connectivityListeners";
 import { type NetworkType } from "./networkState";
 import { isLocalPlaybackActive } from "./nowPlaying";
@@ -71,7 +71,9 @@ const HYSTERESIS: HysteresisConfig = { flipThreshold: 2, dwellMs: 10_000 };
 /** Un poste ou un téléphone avec un catalogue local préfère échouer vite. */
 const REQUEST_TIMEOUT_MS = 12_000;
 
+/** Ce que la sonde vise : le serveur Tentacle, ou — session directe — le Jellyfin lui-même (`direct`). */
 let serverUrl: string | null = null;
+let direct = false;
 let storage: StorageAdapter | null = null;
 let hooksInstalled = false;
 
@@ -149,7 +151,7 @@ async function probe(): Promise<void> {
   probing = true;
   lastProbeStartAt = Date.now();
   try {
-    const result = await runProbe(base);
+    const result = await (direct ? runDirectProbe(base) : runProbe(base));
     // Sans réseau côté appareil, un échec n'accuse pas le serveur (réducteur du cœur).
     const applied = applyProbe(core, result, Date.now(), HYSTERESIS, networkType === "none");
     core = applied.next;
@@ -200,7 +202,7 @@ function cancelLinkLost(): void {
  * À appeler à chaque changement d'URL de serveur ou de stockage hydraté. Un
  * serveur `null` (écrans d'authentification) arrête les sondes.
  */
-export function configureConnectivity(options: { serverUrl: string | null; storage: StorageAdapter }): void {
+export function configureConnectivity(options: { serverUrl: string | null; jellyfinUrl?: string | null; storage: StorageAdapter }): void {
   storage = options.storage;
   manual = storage.getItem(MANUAL_OFFLINE_STORAGE_KEY) === "1";
   if (!hooksInstalled) {
@@ -210,8 +212,11 @@ export function configureConnectivity(options: { serverUrl: string | null; stora
     // Une bascule confirmée coupe les échelles de réessai déjà en vol.
     setOfflineHintSupplier(isOfflineMode);
   }
-  if (serverUrl !== options.serverUrl) {
-    serverUrl = options.serverUrl;
+  // Session directe : `jellyfinUrl` est sondé à la place du serveur Tentacle.
+  const target = options.serverUrl ?? options.jellyfinUrl ?? null;
+  direct = options.serverUrl === null && target !== null;
+  if (serverUrl !== target) {
+    serverUrl = target;
     core = initialConnectivityCore;
     // Réseau déjà connu comme absent : hors ligne dès le premier rendu, plutôt
     // qu'un accueil serveur qui tire ses requêtes pour rien le temps d'une sonde.

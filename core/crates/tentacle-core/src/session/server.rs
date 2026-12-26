@@ -12,15 +12,16 @@
 //! garde au coffre comme aujourd'hui (`tentacle_credentials`).
 
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::direct::AuthResult;
-use super::install;
 use super::state::{Session, SessionMode, SessionUser, SessionView};
 use super::store::{self, KEY_CREDENTIALS, KEY_DEVICE_ID_JF, KEY_SERVER_URL};
 use super::tentacle::TentacleAccess;
+use super::{SessionEvent, install};
+use crate::accounts::access::account_connect_refusal_of;
 use crate::context::CoreContext;
-use crate::door::Refusal;
+use crate::door::{Event, Refusal};
 use crate::host::{HostError, HttpMethod, HttpRequest, Platform};
 use crate::jellyfin::{JellyfinClient, JellyfinError, JellyfinRequest};
 use crate::net::{RefusedResponse, Upstream, build_url, normalize_base_url};
@@ -100,6 +101,12 @@ pub(super) async fn post_login(
     if response.is_success() {
         return response.json().ok_or(Refusal("server_unreadable"));
     }
+    context.events.emit(&Event::Session(SessionEvent::LoginRefused {
+        status: response.status,
+        refusal: response
+            .json::<Value>()
+            .and_then(|body| account_connect_refusal_of(&body)),
+    }));
     context.net.report_refused(&RefusedResponse {
         upstream: Upstream::Tentacle,
         path: "/api/auth/login",
@@ -232,7 +239,12 @@ pub async fn logout(context: &CoreContext, session: &Session) -> Result<(), Refu
                 token: Some(token),
                 ..server.clone()
             };
-            farewell(context, &account, platform).await;
+            // Le mobile aussi : le serveur coupe les profils ouverts sur l'appareil (`accountLogout.ts`).
+            let voice = match platform {
+                Platform::Mobile => Platform::Desktop,
+                other => other,
+            };
+            farewell(context, &account, voice).await;
         }
     }
     context.session.set_pending(None);
@@ -259,6 +271,10 @@ pub async fn change_server(context: &CoreContext) -> Result<(), Refusal> {
     }
     if let Some(session) = context.session.current() {
         let platform = context.services.device().await.map_err(host_refusal)?.platform;
+        // Sur le mobile, la réserve du compte (un secret) ne survit pas à son serveur.
+        if platform == Platform::Mobile {
+            let _ = crate::family::picker_door::forget_profile_for_logout(context).await;
+        }
         if let Some(server) = &session.server {
             farewell(context, server, platform).await;
         }

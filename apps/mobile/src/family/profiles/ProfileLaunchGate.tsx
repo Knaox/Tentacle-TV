@@ -11,7 +11,7 @@ import { readLaunchChoice, subscribeLaunchChoice } from "./launchChoice";
 import { useMobileLaunchAsked } from "./useMobileLaunchAsked";
 import { launchGateState, launchStayToForget, nextLaunchDecision, type LaunchDecision } from "./launchGate";
 import { useActiveProfile, useAccountUserId } from "./profileSessionState";
-import { clearProfilePickerRequest, useProfilePickerRequest } from "./sessionEpoch";
+import { clearProfilePickerRequest, useProfilePickerRequest } from "./pickerRequest";
 import { forgetMobileStay } from "./switchSession";
 import { useCommitPick } from "./useCommitPick";
 import { usePickerListing } from "./usePickerListing";
@@ -101,9 +101,9 @@ export function ProfileLaunchGate() {
 
   const { refetch } = listing;
   const onStale = useCallback(() => void refetch(), [refetch]);
-  const onPicked = useCallback((picked: PickedProfileDto, stayChecked: boolean) => {
+  const onPicked = useCallback(async (picked: PickedProfileDto, stayChecked: boolean) => {
     // Sans la case (l'administration ne propose pas d'office), le choix de l'appareil reste tel quel.
-    const result = commit(picked, !asked ? undefined : stayChecked ? "stay" : "ask");
+    const result = await commit(picked, !asked ? undefined : stayChecked ? "stay" : "ask");
     if (result === "failed") return;
     clearProfilePickerRequest();
     setDecided({ account: accountId, show: false });
@@ -121,7 +121,7 @@ export function ProfileLaunchGate() {
   return (
     <BootAwareModal bootOverlay="profiles" animationType="fade" statusBarTranslucent supportedOrientations={[...MODAL_ORIENTATIONS]} onRequestClose={noop}>
       <Retained />
-      <WhoIsWatchingView listing={listing.data} mode="launch" stayOffered={asked} stayInitial={stayInitial} onPicked={onPicked} onStale={onStale} listingFailed={listing.isError} onLeave={onLeave} />
+      <WhoIsWatchingView listing={listing.data} mode="launch" stayOffered={asked} stayInitial={stayInitial} onPicked={(picked, stayChecked) => void onPicked(picked, stayChecked)} onStale={onStale} listingFailed={listing.isError} onLeave={onLeave} />
     </BootAwareModal>
   );
 }

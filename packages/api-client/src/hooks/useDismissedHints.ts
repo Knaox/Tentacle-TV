@@ -8,6 +8,7 @@ import {
   type DismissibleHint,
 } from "@tentacle-tv/shared";
 import { TentacleApiError, tentacleApiFetch } from "./usePreferences";
+import { useFunctionHere } from "../core/functionHere";
 
 /**
  * Les rappels que le compte a masqués pour de bon (`/api/preferences/hints`).
@@ -77,10 +78,12 @@ export function applyHintChange(
 }
 
 export function useDismissedHints(options: { enabled?: boolean } = {}) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("account.serverPreferences");
   return useQuery({
     queryKey: DISMISSED_HINTS_KEY,
     queryFn: fetchDismissedHints,
-    enabled: options.enabled ?? true,
+    enabled: here && (options.enabled ?? true),
     staleTime: DISMISSED_HINTS_STALE_TIME,
   });
 }

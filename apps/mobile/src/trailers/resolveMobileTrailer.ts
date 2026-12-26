@@ -1,4 +1,4 @@
-import { fetchTrailerResolve } from "@tentacle-tv/api-client";
+import { fetchTrailerResolve, functionHere } from "@tentacle-tv/api-client";
 import type { RelayedTrailerPlayback, TrailerStream } from "@tentacle-tv/shared";
 import { resolveDailymotionDirect } from "./dailymotionDirect";
 
@@ -28,6 +28,9 @@ export async function resolveMobileTrailer(playback: RelayedTrailerPlayback, ser
     const direct = await resolveDailymotionDirect(playback.videoId);
     if (direct) return { status: "ready", stream: directStream(direct) };
   }
+  // L'écran d'aujourd'hui ne connaît que le relais du serveur : sans lui (session directe), une vidéo
+  // YouTube se confie à l'app YouTube, comme quand le serveur ne peut pas l'extraire — jamais un échec.
+  if (!functionHere("server.config")) return playback.kind === "youtube" ? { status: "embed" } : { status: "unavailable" };
   if (!serverUrl) return { status: "failed" };
   return fetchTrailerResolve(playback, serverUrl);
 }

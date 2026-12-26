@@ -19,8 +19,13 @@
 //! changé (`session/networkChanged`), et après un échec du direct — repli
 //! IMMÉDIAT sur le relais (la requête en cours y est rejouée), puis nouvelle
 //! sonde après 30 s, 1, 2, puis 5 min : c'est le retour.
+//!
+//! Sur un appareil à batterie, la sonde a une fin (`rest`) : elle renonce après
+//! quelques échecs et se tait tant que l'app est derrière ; le retour au
+//! premier plan ou un changement de réseau la relancent.
 
 mod probe;
+mod rest;
 mod rules;
 mod state;
 
@@ -29,6 +34,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 pub use probe::{Outcome, PROBE_TIMEOUT_MS};
+pub(crate) use rest::app_active;
 pub use rules::{Restriction, candidates, eligibility, is_tentacle_token, restriction};
 pub use state::RouteState;
 
@@ -205,9 +211,13 @@ fn retry_delay(failures: u32) -> u64 {
 }
 
 /// Sonde (après `delay_ms`), publie, et recommence plus tard tant que
-/// Jellyfin ne répond pas d'ici. Une seule sonde à la fois.
+/// Jellyfin ne répond pas d'ici (`rest` dit jusqu'à quand). Une seule sonde à la fois.
 fn start_probe(context: &CoreContext, delay_ms: u64) {
     let generation = context.session.route().next_generation();
+    // L'app est derrière : rien ne part, la route se reverra au retour.
+    if context.session.route().asleep() {
+        return;
+    }
     let background = context.clone();
     let route = context.session.route().clone();
     let task = context.tasks.spawn(async move {
@@ -243,6 +253,9 @@ fn start_probe(context: &CoreContext, delay_ms: u64) {
                     );
                     let failures = route.failures() + 1;
                     route.set_failures(failures);
+                    if rest::gives_up(&background, failures).await {
+                        return;
+                    }
                     delay_ms = retry_delay(failures);
                 }
                 Outcome::Relay(reason) => return publish(&background, JellyfinRouteView::relay(relay, reason)),

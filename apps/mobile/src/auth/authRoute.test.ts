@@ -1,41 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { resolveAuthRoute, type AuthState } from "./authRoute";
+import { clearedStack, resolveAuthRoute } from "./authRoute";
 
-const USER = JSON.stringify({ Id: "b52628a704304f06a682f6037183b976", Name: "Knaoxtest" });
-
-const state = (patch: Partial<AuthState>): AuthState => ({
-  segments: ["(auth)", "server-setup"],
-  serverUrl: "https://tv.example",
-  token: "jeton",
-  user: USER,
-  sessionExpired: false,
-  ...patch,
-});
+const SERVER = "https://tv.example";
+const NOBODY = { mode: null, serverUrl: null } as const;
+const CHOSEN = { mode: null, serverUrl: SERVER } as const;
+const OPEN = { mode: "server", serverUrl: SERVER } as const;
+const DIRECT = { mode: "direct", serverUrl: null } as const;
 
 describe("resolveAuthRoute", () => {
   it("envoie au choix du serveur tant qu'il n'y a pas d'adresse", () => {
-    expect(resolveAuthRoute(state({ serverUrl: null, segments: [] }))).toBe("/(auth)/server-setup");
-    expect(resolveAuthRoute(state({ serverUrl: null, segments: ["(auth)", "login"] }))).toBe("/(auth)/server-setup");
-    expect(resolveAuthRoute(state({ serverUrl: null }))).toBeNull();
+    expect(resolveAuthRoute({ segments: [], session: NOBODY, jellyfinChosen: false })).toBe("/(auth)/server-setup");
+    expect(resolveAuthRoute({ segments: ["(auth)", "login"], session: NOBODY, jellyfinChosen: false })).toBe("/(auth)/server-setup");
+    expect(resolveAuthRoute({ segments: ["(auth)", "server-setup"], session: NOBODY, jellyfinChosen: false })).toBeNull();
   });
 
-  it("ouvre l'accueil d'une session complète", () => {
-    expect(resolveAuthRoute(state({}))).toBe("/(tabs)");
-    expect(resolveAuthRoute(state({ segments: ["(tabs)"] }))).toBeNull();
+  it("un Jellyfin choisi, sans serveur Tentacle : la connexion, pas le choix du serveur", () => {
+    expect(resolveAuthRoute({ segments: ["(tabs)"], session: NOBODY, jellyfinChosen: true })).toBe("/(auth)/login");
+    expect(resolveAuthRoute({ segments: ["(auth)", "server-setup"], session: NOBODY, jellyfinChosen: true })).toBe("/(auth)/login");
+    expect(resolveAuthRoute({ segments: ["(auth)", "login"], session: NOBODY, jellyfinChosen: true })).toBeNull();
   });
 
-  it("n'ouvre pas l'accueil sur un jeton sans profil (réinstallation iOS)", () => {
-    expect(resolveAuthRoute(state({ user: null }))).toBeNull();
-    expect(resolveAuthRoute(state({ user: null, segments: ["(tabs)"] }))).toBe("/(auth)/login");
-    expect(resolveAuthRoute(state({ user: "{\"Name\":\"sans Id\"}", segments: ["(tabs)"] }))).toBe("/(auth)/login");
+  it("ouvre l'accueil d'une session, par un serveur ou en direct", () => {
+    for (const session of [OPEN, DIRECT]) {
+      expect(resolveAuthRoute({ segments: ["(auth)", "login"], session, jellyfinChosen: false })).toBe("/(tabs)");
+      expect(resolveAuthRoute({ segments: ["(tabs)"], session, jellyfinChosen: false })).toBeNull();
+      expect(resolveAuthRoute({ segments: ["media", "x"], session, jellyfinChosen: false })).toBeNull();
+    }
   });
 
-  it("renvoie à la connexion sans jeton, hors du groupe d'authentification", () => {
-    expect(resolveAuthRoute(state({ token: null, segments: ["(tabs)"] }))).toBe("/(auth)/login");
-    expect(resolveAuthRoute(state({ token: null, segments: ["(auth)", "register"] }))).toBeNull();
+  it("renvoie à la connexion sans session, et laisse libre dans le groupe d'authentification", () => {
+    expect(resolveAuthRoute({ segments: ["(tabs)"], session: CHOSEN, jellyfinChosen: false })).toBe("/(auth)/login");
+    for (const screen of ["login", "register", "forgot-password", "server-setup"]) {
+      expect(resolveAuthRoute({ segments: ["(auth)", screen], session: CHOSEN, jellyfinChosen: false })).toBeNull();
+    }
+  });
+});
+
+describe("clearedStack", () => {
+  const app = (...names: string[]) => ({ routes: [{ name: "__root", state: { key: "stack-1", routes: names.map((name) => ({ name })) } }] });
+
+  it("ne laisse aucune page du compte sous la connexion", () => {
+    expect(clearedStack(app("(tabs)", "settings/devices"), "/(auth)/login")).toEqual({
+      type: "RESET",
+      target: "stack-1",
+      payload: { index: 0, routes: [{ name: "(auth)", state: { index: 0, routes: [{ name: "login" }] } }] },
+    });
   });
 
-  it("laisse la connexion tenter la reprise d'une session expirée", () => {
-    expect(resolveAuthRoute(state({ segments: ["(auth)", "login"], sessionExpired: true }))).toBeNull();
+  it("un seul écran, ou une pile pas encore née : la route se remplace", () => {
+    expect(clearedStack(app("(tabs)"), "/(auth)/login")).toBeNull();
+    expect(clearedStack(undefined, "/(auth)/login")).toBeNull();
+    expect(clearedStack({ routes: [{}] }, "/(auth)/login")).toBeNull();
   });
 });

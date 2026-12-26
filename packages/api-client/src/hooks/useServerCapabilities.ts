@@ -1,5 +1,6 @@
 import { createElement, Fragment, useMemo, type ReactNode } from "react";
 import { resolveServerCapabilities, type ServerCapability } from "@tentacle-tv/shared";
+import { useFunctionHere } from "../core/functionHere";
 import { useAppConfig } from "./useConfig";
 
 /**
@@ -20,9 +21,15 @@ export interface ServerCapabilitiesState {
   known: boolean;
 }
 
+/** Session directe : aucun serveur Tentacle, donc aucune capacité — et c'est un FAIT, établi sans rien attendre. */
+const NO_SERVER: ServerCapabilitiesState = { capabilities: new Set(), settled: true, known: true };
+
 export function useServerCapabilities(): ServerCapabilitiesState {
+  // TRANSITION — tout ce qu'une capacité du serveur garde disparaît en direct, sans requête ni erreur.
+  const server = useFunctionHere("server.config");
   const { data, isPending } = useAppConfig();
   const capabilities = useMemo(() => resolveServerCapabilities(data), [data]);
+  if (!server) return NO_SERVER;
   return { capabilities, settled: !isPending, known: data !== undefined };
 }
 

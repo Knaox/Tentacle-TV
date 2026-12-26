@@ -1,15 +1,14 @@
 import { useEffect } from "react";
 import { useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { offlineOwnerOf, offlineSessionFallback } from "@tentacle-tv/offline-core";
 import { returnToAccountOffline } from "@/family/profiles/switchSession";
-import { useServerUrl } from "@/providers/ServerUrlContext";
+import { PROFILE_GESTURES } from "@/family/profiles/useCommitPick";
 import { modeHomePath } from "@/octave/mode/octaveModeStore";
 import { setManualOffline } from "../connectivityStore";
 import { useConnectivity } from "../useConnectivity";
 import { clearAccountFallbackNotice, noteAccountFallback } from "./accountFallbackNotice";
-import { useOfflineProfileSession } from "./useOfflineOwner";
+import { useActiveProfile } from "@/family/profiles/profileSessionState";
 
 /**
  * Le hors ligne appartient au compte de l'appareil : plus de connexion pendant
@@ -23,11 +22,9 @@ import { useOfflineProfileSession } from "./useOfflineOwner";
  */
 export function OfflineAccountFallback() {
   const { storage } = useTentacleConfig();
-  const { serverUrl } = useServerUrl();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const { state } = useConnectivity();
-  const profileSession = useOfflineProfileSession();
+  const profileSession = useActiveProfile() !== null;
   const fallback = offlineSessionFallback({
     profileSession,
     connectivity: state,
@@ -40,12 +37,13 @@ export function OfflineAccountFallback() {
       return;
     }
     if (fallback !== "returnToAccount") return;
-    const name = returnToAccountOffline({ storage, serverUrl: serverUrl ?? "", clearCache: () => queryClient.clear() });
-    if (name === null) return;
-    noteAccountFallback(name);
-    if (router.canDismiss()) router.dismissAll();
-    router.replace(modeHomePath() as never);
-  }, [fallback, storage, serverUrl, queryClient, router]);
+    void returnToAccountOffline({ storage, session: PROFILE_GESTURES }).then((name) => {
+      if (name === null) return;
+      noteAccountFallback(name);
+      if (router.canDismiss()) router.dismissAll();
+      router.replace(modeHomePath() as never);
+    });
+  }, [fallback, storage, router]);
 
   // Le réseau revenu : la ligne n'a plus rien à dire.
   useEffect(() => {

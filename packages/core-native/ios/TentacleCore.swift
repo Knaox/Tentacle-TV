@@ -69,18 +69,8 @@ public final class TentacleCore {
     return String(data: completed, encoding: .utf8) ?? configJson
   }
 
-  /// La base locale : « Application Support » sur iOS. Sur tvOS il n'existe AUCUN stockage
-  /// local durable : elle vit dans « Caches », que le système peut vider.
   private static func databasePath() -> String {
-    #if os(tvOS)
-    let kind = FileManager.SearchPathDirectory.cachesDirectory
-    #else
-    let kind = FileManager.SearchPathDirectory.applicationSupportDirectory
-    #endif
-    let base = FileManager.default.urls(for: kind, in: .userDomainMask)[0]
-    let directory = base.appendingPathComponent("tentacle-core", isDirectory: true)
-    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    return directory.appendingPathComponent("core.db").path
+    TentacleFolder.url().appendingPathComponent("core.db").path
   }
 }
 

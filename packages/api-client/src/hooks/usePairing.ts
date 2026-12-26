@@ -3,6 +3,7 @@ import { accountConnectRefusalOf, type AccountConnectRefusalBody } from "@tentac
 import {
   MY_PAIRED_DEVICES_KEY, PAIRED_DEVICES_KEY, forgetPairedDevice, isAlreadyRevoked, refreshPairedDevices,
 } from "./pairedDevicesCache";
+import { refuseWithoutTentacleServer } from "../net/tentacleApiError";
 
 let _backendBase = "/api/pair";
 let _tokenOverride: string | null = null;
@@ -39,6 +40,7 @@ function refusalOf(text: string): AccountConnectRefusalBody | null {
 }
 
 async function pairFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  refuseWithoutTentacleServer("/api/pair");
   const headers: Record<string, string> = {
     ...getAuthHeader(),
     ...(init?.headers as Record<string, string>),

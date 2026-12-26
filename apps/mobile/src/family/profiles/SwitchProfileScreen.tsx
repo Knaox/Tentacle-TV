@@ -28,11 +28,11 @@ export function SwitchProfileScreen() {
 
   const { refetch } = listing;
   const onStale = useCallback(() => void refetch(), [refetch]);
-  const onPicked = useCallback((picked: PickedProfileDto) => {
-    const result = commit(picked);
+  const onPicked = useCallback(async (picked: PickedProfileDto) => {
+    const result = await commit(picked);
     if (result === "stay") close();
     else if (result === "switched") router.replace("/(tabs)" as never);
   }, [commit, close, router]);
 
-  return <WhoIsWatchingView listing={listing.data} mode="switch" onPicked={onPicked} onStale={onStale} onCancel={close} />;
+  return <WhoIsWatchingView listing={listing.data} mode="switch" onPicked={(picked) => void onPicked(picked)} onStale={onStale} onCancel={close} />;
 }

@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { refuseWithoutTentacleServer } from "../net/tentacleApiError";
 
 let _backendBase = "/api/tickets";
 
@@ -14,6 +15,7 @@ function getAuthHeader(): Record<string, string> {
 }
 
 async function ticketFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  refuseWithoutTentacleServer("/api/tickets");
   const headers: Record<string, string> = {
     ...getAuthHeader(),
     ...(init?.headers as Record<string, string>),

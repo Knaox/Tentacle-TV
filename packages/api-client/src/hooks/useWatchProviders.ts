@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { tentacleApiFetch } from "./usePreferences";
+import { useFunctionHere } from "../core/functionHere";
 
 export interface WatchProviderEntry {
   id: number;
@@ -31,8 +32,11 @@ function fetchWatchProviders(): Promise<WatchProviderDirectory> {
  * Sans clé TMDB, `providers` est vide.
  */
 export function useWatchProviders() {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("discovery.watchProviders");
   return useQuery({
     queryKey: WATCH_PROVIDERS_KEY,
+    enabled: here,
     queryFn: fetchWatchProviders,
     staleTime: WATCH_PROVIDERS_STALE_TIME,
   });

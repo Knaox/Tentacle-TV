@@ -108,6 +108,7 @@ pub async fn adopt(context: &CoreContext, account: &DeviceAccount, secret: Accou
         base_url: access.base_url.clone(),
         server_id: secret.server_id.clone(),
         device_id: secret.device_id,
+        token_mark: Some(crate::session::token_mark(&secret.token)),
     };
     let store = &context.services.store;
     store.set(KEY_TOKEN, &secret.token).await.map_err(host)?;

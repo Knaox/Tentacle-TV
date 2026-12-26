@@ -1,6 +1,6 @@
 import type { KeyValueStore, PickerProfilesDto } from "@tentacle-tv/shared";
-import { notifyStoredUserChange, parseStoredUser, STORED_USER_KEY } from "../../auth/storedUser";
-import { readActiveProfile, rememberActiveProfilePhoto } from "./profileSessionCore";
+import { parseStoredUser, STORED_USER_KEY } from "../../auth/storedUser";
+import { readActiveProfile } from "./profileSessionCore";
 
 /**
  * La photo du profil en cours pendant une SESSION DE PROFIL, reprise de
@@ -23,27 +23,18 @@ import { readActiveProfile, rememberActiveProfilePhoto } from "./profileSessionC
  * Une étiquette `null` dit « sans photo » : elle est reprise (la photo retirée
  * disparaît). Un champ absent ne dit rien : on ne touche à rien.
  *
- * Vrai si l'étiquette de `tentacle_user` a changé.
+ * Rend l'étiquette à écrire (`tag`, `null` : photo retirée), que le moteur range dans les deux clés
+ * (`session/setPhoto`) ; `null` tout court : rien à changer.
  */
-export function adoptListedProfilePhoto(storage: KeyValueStore, listing: Pick<PickerProfilesDto, "profiles"> | null | undefined): boolean {
+export function listedPhotoToAdopt(storage: Pick<KeyValueStore, "getItem">, listing: Pick<PickerProfilesDto, "profiles"> | null | undefined): { tag: string | null } | null {
   const active = readActiveProfile(storage);
-  if (active === null || !listing || !Array.isArray(listing.profiles)) return false;
+  if (active === null || !listing || !Array.isArray(listing.profiles)) return null;
   const listed = listing.profiles.find((profile) => profile.userId === active.id);
-  if (listed === undefined) return false;
+  if (listed === undefined) return null;
   const tag: unknown = listed.imageTag;
-  if (tag !== null && (typeof tag !== "string" || tag === "")) return false;
+  if (tag !== null && (typeof tag !== "string" || tag === "")) return null;
   const user = parseStoredUser(storage.getItem(STORED_USER_KEY));
-  if (user === null || user.Id !== active.id) return false;
-
-  const userChanged = (user.PrimaryImageTag ?? null) !== tag;
-  if (userChanged) {
-    const { PrimaryImageTag: _previous, ...rest } = user;
-    storage.setItem(STORED_USER_KEY, JSON.stringify(tag === null ? rest : { ...rest, PrimaryImageTag: tag }));
-  }
-  // La marque aussi (la feuille « Changer de profil », l'invitation aux avatars) ;
-  // elle prévient d'elle-même ceux qui lisent le compte stocké quand elle change.
-  const markerChanged = active.imageTag !== tag;
-  rememberActiveProfilePhoto(storage, tag);
-  if (userChanged && !markerChanged) notifyStoredUserChange();
-  return userChanged;
+  if (user === null || user.Id !== active.id) return null;
+  const known = (user.PrimaryImageTag ?? null) === tag && active.imageTag === tag;
+  return known ? null : { tag };
 }

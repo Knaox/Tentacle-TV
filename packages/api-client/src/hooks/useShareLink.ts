@@ -3,6 +3,7 @@ import type { MediaItem, SharedStatsView, StatsLocale } from "@tentacle-tv/share
 import { mayShow } from "../rights/accountAbilitiesGate";
 import { useAccountAbilities } from "../rights/useAccountAbilities";
 import { useServerCapabilities } from "./useServerCapabilities";
+import { refuseWithoutTentacleServer } from "../net/tentacleApiError";
 
 /**
  * « Partager ma liste » — hooks du lien de partage.
@@ -26,6 +27,7 @@ function getToken(): string | null {
 }
 
 async function shareFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  refuseWithoutTentacleServer("/api/share");
   const token = getToken();
   const headers: Record<string, string> = { ...(init?.headers as Record<string, string>) };
   if (token) headers.Authorization = `Bearer ${token}`;

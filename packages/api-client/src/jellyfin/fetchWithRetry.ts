@@ -3,6 +3,8 @@ import { isOfflineHinted, reportNetworkSuspect, requestTimeoutMs } from "../net/
 import { reportMaintenanceResponse } from "../databaseMigration/migrationSignal";
 import { JellyfinError } from "./types";
 import { inspectForbidden } from "../accountAccess/accountAccessSignal";
+import { directJellyfinHeaders } from "./directAuth";
+import { isLibraryViewsPath, keepSupportedLibraries } from "./directRoute";
 
 export interface FetchWithRetryOptions {
   baseUrl: string;
@@ -23,6 +25,9 @@ export interface FetchWithRetryOptions {
   /** `baseUrl` est le proxy du serveur TENTACLE (`…/api/jellyfin`) : seul lui peut
    *  dire que sa base migre. Un Jellyfin joint en direct ne dépose jamais ce signal. */
   tentacleProxy?: boolean;
+  /** Premier essai de Jellyfin EN DIRECT, un relais attendant derrière (`routedFetch.ts`) :
+   *  une panne réseau rend la main aussitôt, sans échelle ni suspicion de panne. */
+  firstLeg?: boolean;
 }
 
 export interface FetchWithRetryState {
@@ -75,10 +80,14 @@ export async function fetchWithRetry<T>(
   opts: FetchWithRetryOptions,
   state: FetchWithRetryState,
 ): Promise<T> {
+  // Vers le mandataire Tentacle : `X-Emby-*`, que tout serveur Tentacle lit. Vers Jellyfin lui-même (session
+  // directe) : `Authorization: MediaBrowser …`, la seule forme que Jellyfin 12 garde (`directAuth.ts`).
+  const auth: Record<string, string> = opts.tentacleProxy === false
+    ? directJellyfinHeaders(opts.authHeader)
+    : { [JELLYFIN_AUTH_HEADER]: opts.authHeader, ...(opts.accessToken ? { [JELLYFIN_TOKEN_HEADER]: opts.accessToken } : {}) };
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    [JELLYFIN_AUTH_HEADER]: opts.authHeader,
-    ...(opts.accessToken ? { [JELLYFIN_TOKEN_HEADER]: opts.accessToken } : {}),
+    ...auth,
     ...(opts.language ? { "Accept-Language": opts.language } : {}),
     ...(opts.init?.headers as Record<string, string>),
   };
@@ -111,6 +120,7 @@ export async function fetchWithRetry<T>(
       break;
     } catch (err) {
       networkError = err;
+      if (opts.firstLeg) break;
       // Suspicion de panne signalée DÈS la première tentative en échec : la
       // sonde de connectivité (côté app) tranche pendant que les retries
       // continuent — sans attendre la fin de l'échelle.
@@ -151,5 +161,8 @@ export async function fetchWithRetry<T>(
   state.consecutive401Count = 0;
   if (response.status === 204) return undefined as T;
   const text = await response.text();
-  return text ? JSON.parse(text) : (undefined as T);
+  if (!text) return undefined as T;
+  const body = JSON.parse(text) as T;
+  // En direct, le tri des bibliothèques que faisait le mandataire (`directRoute.ts`).
+  return opts.tentacleProxy === false && isLibraryViewsPath(opts.path) ? keepSupportedLibraries(body) : body;
 }

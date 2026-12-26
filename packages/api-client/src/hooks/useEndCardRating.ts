@@ -3,6 +3,7 @@ import type { MediaItem } from "@tentacle-tv/shared";
 import { useMediaItem } from "./useLibrary";
 import { useDeleteRating, useItemRating, useRateItem } from "./useRatings";
 import type { RatingIdentity } from "./useRatings";
+import { useFunctionHere } from "../core/functionHere";
 
 export interface EndCardRating {
   /** Note posée (1..10, écriture optimiste comprise), null sinon. */
@@ -27,7 +28,9 @@ export function useEndCardRating(
   episode: MediaItem | null | undefined,
   options?: { enabled?: boolean }
 ): EndCardRating | null {
-  const enabled = options?.enabled ?? true;
+  // TRANSITION — session directe : pas d'étoiles sur la carte de fin d'aujourd'hui (`useRatings`).
+  const here = useFunctionHere("server.config");
+  const enabled = here && (options?.enabled ?? true);
   const isEpisode =
     enabled &&
     !!episode &&

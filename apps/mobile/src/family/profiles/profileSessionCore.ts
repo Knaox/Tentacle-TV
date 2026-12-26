@@ -1,29 +1,13 @@
-import { PROFILE_SESSION_KEY, accountTokenIn, accountUserIdIn, profileMarkerIn, type ActiveProfile, type KeyValueStore } from "@tentacle-tv/shared";
-import { notifyStoredUserChange, subscribeStoredUser } from "../../auth/storedUser";
+import { accountTokenIn, accountUserIdIn, profileMarkerIn, type ActiveProfile, type KeyValueStore } from "@tentacle-tv/shared";
+import { subscribeStoredUser } from "../../auth/storedUser";
 
 /**
  * Le cœur PUR de la session de profil du mobile (sans React ni React Native :
  * testé sous vitest) — voir `profileSessionState.ts`.
  */
 
-const listeners = new Set<() => void>();
-
-/** À appeler après toute bascule (`switchSession.ts`). */
-export function notifyProfileSessionChange(): void {
-  for (const listener of listeners) listener();
-  // `tentacle_user` a changé avec la bascule : ceux qui lisent le compte stocké aussi (`useStoredUser`).
-  notifyStoredUserChange();
-}
-
-/** Abonnement aux bascules et aux réécritures de `tentacle_user`. */
-export function subscribeProfileSession(listener: () => void): () => void {
-  listeners.add(listener);
-  const unsubscribeUser = subscribeStoredUser(listener);
-  return () => {
-    listeners.delete(listener);
-    unsubscribeUser();
-  };
-}
+/** Abonnement à la session : le moteur dit chaque bascule par la relecture du compte (`engineSession.ts`). */
+export const subscribeProfileSession = subscribeStoredUser;
 
 let lastKey: string | null = null;
 let lastProfile: ActiveProfile | null = null;
@@ -45,16 +29,4 @@ export function personalToken(storage: Pick<KeyValueStore, "getItem">): string |
 /** Le compte de l'application (même pendant un profil), ou null. */
 export function accountUserId(storage: Pick<KeyValueStore, "getItem">): string | null {
   return accountUserIdIn(storage);
-}
-
-/**
- * La nouvelle photo du profil ACTIF pendant sa session (une photo choisie dans
- * la galerie) : la marque la porte aussitôt — le web fait de même
- * (`rememberActiveProfilePhoto`). Hors session de profil : rien.
- */
-export function rememberActiveProfilePhoto(storage: KeyValueStore, imageTag: string | null): void {
-  const profile = readActiveProfile(storage);
-  if (!profile || profile.imageTag === imageTag) return;
-  storage.setItem(PROFILE_SESSION_KEY, JSON.stringify({ ...profile, imageTag }));
-  notifyProfileSessionChange();
 }

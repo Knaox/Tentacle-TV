@@ -206,6 +206,19 @@ impl SessionState {
         self.0.watch.settled();
     }
 
+    /// Le compte relu de la session en cours : la session reste la même (ni route, ni capacités à
+    /// revoir). Rend sa vue ; `None` si plus personne n'est connecté sous ce compte.
+    pub(crate) fn set_user(&self, user: SessionUser) -> Option<SessionView> {
+        let current = self.current().filter(|session| session.user.id == user.id)?;
+        let next = Rc::new(Session {
+            user,
+            ..(*current).clone()
+        });
+        let view = next.view();
+        *self.0.current.borrow_mut() = Some(next);
+        Some(view)
+    }
+
     /// Remplace la tâche de connexion en cours ; l'ancienne est arrêtée.
     pub(crate) fn set_pending(&self, task: Option<TaskHandle>) {
         if let Some(previous) = self.0.pending.replace(task) {

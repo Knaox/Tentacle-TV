@@ -3,6 +3,7 @@ import {
   useAdminKeyHealth,
   useAdminMetadataStatus,
   useDismissedHints,
+  useFunctionHere,
   useServerCapabilities,
 } from "@tentacle-tv/api-client";
 
@@ -17,7 +18,9 @@ const SETTLE_CAP_MS = 10_000;
  * qui échoue a tranché ; une qui ne répond pas cesse de retenir au bout de
  * `SETTLE_CAP_MS`.
  */
-export function useNoticesSettled(isAdmin: boolean): boolean {
+export function useNoticesSettled(admin: boolean): boolean {
+  // Les avertissements parlent du serveur Tentacle : sans lui (session directe), rien à attendre.
+  const isAdmin = useFunctionHere("server.config") && admin;
   const hints = useDismissedHints({ enabled: isAdmin });
   const metadata = useAdminMetadataStatus({ enabled: isAdmin });
   const adminKey = useAdminKeyHealth({ enabled: isAdmin });

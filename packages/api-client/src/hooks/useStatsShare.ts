@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deviceTimeZone } from "@tentacle-tv/shared";
 import type { StatsShareLink, ViewingStatsPeriod } from "@tentacle-tv/shared";
 import { TentacleApiError, tentacleApiFetch } from "./usePreferences";
+import { useFunctionHere } from "../core/functionHere";
 
 /**
  * Partager ses statistiques — le lien du PROPRIÉTAIRE (`/api/share/stats`).
@@ -38,10 +39,12 @@ export const revokeStatsShare = (): Promise<{ ok: boolean }> =>
 
 /** Mon lien et la période qu'il montre ; `{ token: null, period: null }` sans lien. */
 export function useMyStatsShare(enabled = true) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("stats.watch");
   return useQuery({
     queryKey: STATS_SHARE_KEY,
     queryFn: fetchMyStatsShare,
-    enabled,
+    enabled: here && enabled,
     staleTime: 30_000,
     // Un serveur trop ancien ne répondra pas mieux à la seconde tentative.
     retry: (count, error) => statsShareFailure(error) === "error" && count < 1,

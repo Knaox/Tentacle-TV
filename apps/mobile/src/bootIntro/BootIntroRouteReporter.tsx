@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { usePathname, useSegments } from "expo-router";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { bootIntroGate, useBootIntroReport } from "@tentacle-tv/brand-intro-native";
 import { resolveAuthRoute } from "@/auth/authRoute";
-import { isSessionExpired } from "@/auth/sessionState";
-import { STORED_USER_KEY } from "@/auth/storedUser";
+import { getJellyfinTarget } from "@/auth/entry/jellyfinTarget";
 import { isServerOnlyRoute } from "@/offline/offlineRoutes";
 import { useOfflineMode } from "@/offline/useOfflineMode";
+import { useAppSession } from "@/session/useAppSession";
 import { readStartupOverlay, subscribeStartupOverlays } from "@/startup/startupOverlays";
 import {
   BOOT_FIRST_SCREEN_OVERLAYS,
@@ -35,26 +34,22 @@ export function BootIntroRouteReporter({ appReady }: { appReady: boolean }) {
   const pathname = usePathname();
   const segments = useSegments();
   const offline = useOfflineMode();
-  const { storage } = useTentacleConfig();
+  const session = useAppSession();
   const shown = useShownBootOverlays();
   const reported = useSyncExternalStore(subscribeStartupOverlays, overlayKey, overlayKey);
 
-  // CE QUE LA GARDE VA FAIRE, pas ce que le stockage dit à l'instant : `AuthRedirect` ne tranche qu'à
-  // l'app prête et à chaque changement de route. Relu à chaque rendu, un jeton effacé après coup (un 401)
-  // faisait croire à une redirection qui ne viendrait jamais — premier écran inconnu, poulpe figé.
+  // CE QUE LA GARDE VA FAIRE : la même décision qu'`AuthRedirect`, sur la même session, aux mêmes moments.
   const routeKey = segments.join("/");
   const authRedirect = useMemo(
     () =>
       appReady
         ? resolveAuthRoute({
             segments: routeKey.split("/"),
-            serverUrl: storage.getItem("tentacle_server_url"),
-            token: storage.getItem("tentacle_token"),
-            user: storage.getItem(STORED_USER_KEY),
-            sessionExpired: isSessionExpired(),
+            session,
+            jellyfinChosen: getJellyfinTarget() !== null,
           })
         : null,
-    [appReady, routeKey, storage],
+    [appReady, routeKey, session],
   );
   const overlays: BootOverlayStates = {};
   reported.split(",").forEach((state, index) => {

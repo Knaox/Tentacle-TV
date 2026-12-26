@@ -12,14 +12,24 @@ export interface TentacleCoreNative {
   addListener(event: "TentacleCoreEvent", listener: (event: { json: string }) => void): { remove(): void };
 }
 
-export interface TentacleVaultNative {
-  vaultGet(key: string): Promise<string | null>;
-  vaultSet(key: string, value: string): Promise<null>;
-  vaultRemove(key: string): Promise<null>;
+/** La copie native des clés et les secrets de l'app (`store.ts` en donne la face typée). */
+export interface TentacleStoreNative {
+  snapshot(): string;
+  replace(revision: number, json: string): boolean;
+  get(key: string): string | null;
+  write(key: string, value: string | null): void;
+  acknowledge(key: string, value: string | null): void;
+  clear(): void;
+  setEngineKeys(keys: string[]): void;
+  secretPeek(key: string): string | null;
+  secretGet(key: string): Promise<string | null>;
+  secretSet(key: string, value: string | null): Promise<null>;
+  vaultClear(): Promise<null>;
+  addListener(event: "TentacleStoreWritten", listener: (event: { key: string }) => void): { remove(): void };
 }
 
 /** La porte du moteur (`TentacleCoreModule.swift`, `TentacleCoreModule.kt`), si ce binaire la porte. */
 export const coreModule = (): TentacleCoreNative | null => requireOptionalNativeModule<TentacleCoreNative>("TentacleCore");
 
-/** Le coffre de la plateforme (`TentacleVaultModule.swift`, `TentacleVaultModule.kt`), si ce binaire le porte. */
-export const vaultModule = (): TentacleVaultNative | null => requireOptionalNativeModule<TentacleVaultNative>("TentacleVault");
+/** Le rangement de l'app (`TentacleStoreModule.swift`, `TentacleStoreModule.kt`), si ce binaire le porte. */
+export const storeModule = (): TentacleStoreNative | null => requireOptionalNativeModule<TentacleStoreNative>("TentacleStore");

@@ -1,9 +1,8 @@
 import { useCallback } from "react";
 import { useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { switchWtSession, useTentacleConfig } from "@tentacle-tv/api-client";
-import { useServerUrl } from "@/providers/ServerUrlContext";
+import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { endMobileProfileSession } from "./switchSession";
+import { PROFILE_GESTURES } from "./useCommitPick";
 
 /**
  * Mettre fin à la session de PROFIL de l'appareil (un profil que le serveur
@@ -12,15 +11,12 @@ import { endMobileProfileSession } from "./switchSession";
  * regarde ? » exigé — jamais le compte ouvert sans son code, jamais une
  * déconnexion. Rend faux hors d'une session de profil (l'appelant fait comme avant).
  */
-export function useEndProfileSession(): (reason: string) => boolean {
+export function useEndProfileSession(): (reason: string) => Promise<boolean> {
   const { storage } = useTentacleConfig();
-  const { serverUrl } = useServerUrl();
-  const queryClient = useQueryClient();
   const router = useRouter();
-  return useCallback((reason: string) => {
-    if (!serverUrl) return false;
-    if (!endMobileProfileSession({ storage, serverUrl, clearCache: () => queryClient.clear(), followSession: switchWtSession }, reason)) return false;
+  return useCallback(async (reason: string) => {
+    if (!(await endMobileProfileSession({ storage, session: PROFILE_GESTURES }, reason))) return false;
     router.replace("/(tabs)" as never);
     return true;
-  }, [storage, serverUrl, queryClient, router]);
+  }, [storage, router]);
 }

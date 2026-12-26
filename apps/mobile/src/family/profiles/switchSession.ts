@@ -1,67 +1,40 @@
 import {
-  ACCOUNT_SESSION_KEY,
-  activeProfileOf,
-  enterProfile,
-  forgetProfileSession,
   MOBILE_PROFILE_STAY_KEY,
   pickerStayOf,
-  returnToAccount,
   writeMobileStay,
   type KeyValueStore,
   type PickedProfileDto,
 } from "@tentacle-tv/shared";
-import { accountUserId, notifyProfileSessionChange, readActiveProfile } from "./profileSessionCore";
+import { accountUserId, readActiveProfile } from "./profileSessionCore";
 import { writeLaunchChoice } from "./launchChoice";
-import { bumpSessionEpoch, clearProfilePickerRequest, requestProfilePicker } from "./sessionEpoch";
+import { clearProfilePickerRequest, requestProfilePicker } from "./pickerRequest";
 
 /**
- * Les BASCULES de session du mobile — module sans React Native, testé sous
- * vitest (`switchSession.test.ts`). Le stockage s'écrit par le module pur
- * partagé (`profileSessionStore`) ; l'app « repart » ensuite au nom du
- * nouveau profil : cache vidé, époque avancée (`AppProviders` reconstruit son
- * client), puis l'appelant ramène à l'accueil.
+ * Les BASCULES de session du mobile — module sans React Native, testé sous vitest
+ * (`switchSession.test.ts`). La session elle-même est au MOTEUR (`session/openProfile`,
+ * `family/profileFallback`) : il écrit ses clés, l'app repart au nom du nouveau profil d'elle-même
+ * (`session/appSession.ts`). Ici, ce que l'APPAREIL en retient : le dernier profil choisi, et la demande
+ * de « Qui regarde ? ».
  */
+
+/** Ce que le moteur fait de la session (`session/engineSession.ts`). */
+export interface ProfileGestures {
+  /** Vrai : la session a basculé ; faux : son propre profil, déjà ouvert ; `null` : pas pu. */
+  open(picked: PickedProfileDto): Promise<boolean | null>;
+  /** Retour au compte de l'appareil. Faux : hors d'un profil, ou réserve illisible. */
+  back(): Promise<boolean>;
+}
 
 export interface SwitchDeps {
   storage: KeyValueStore;
   serverUrl: string;
-  /** Vide le cache des requêtes (`queryClient.clear`). */
-  clearCache: () => void;
-  /** Le temps réel suit la nouvelle session (`switchWtSession`, api-client) :
-   *  l'ancienne quitte sa salle Watch Together, la socket se rouvre au nom de
-   *  la nouvelle — sans quoi un profil créait une salle tenue par le compte. */
-  followSession?: (token: string | null) => void;
+  session: ProfileGestures;
 }
 
 export type SwitchResult = "stay" | "switched" | "failed";
 
 /** Ce que la case de « Qui regarde ? » à l'ouverture fixe : `stay` cochée, `ask` décochée. */
 export type LaunchChoice = "ask" | "stay";
-
-/**
- * La réserve du compte va au TROUSSEAU (`RNStorageAdapter`), qui borne ses
- * valeurs (~2 Ko côté expo-secure-store) : le `tentacle_user` mis de côté y
- * perd `Configuration` (préférences d'affichage de Jellyfin, relues au retour
- * par `refreshStoredUser`) et garde le reste, `Policy` comprise.
- */
-export function compactingStore(storage: KeyValueStore): KeyValueStore {
-  return {
-    getItem: (key) => storage.getItem(key),
-    removeItem: (key) => storage.removeItem(key),
-    setItem: (key, value) => storage.setItem(key, key === ACCOUNT_SESSION_KEY ? compactStash(value) : value),
-  };
-}
-
-function compactStash(raw: string): string {
-  try {
-    const stash = JSON.parse(raw) as { user?: unknown };
-    if (typeof stash.user !== "string") return raw;
-    const { Configuration: _dropped, ...user } = JSON.parse(stash.user) as Record<string, unknown>;
-    return JSON.stringify({ ...stash, user: JSON.stringify(user) });
-  } catch {
-    return raw;
-  }
-}
 
 /**
  * Le profil choisi devient le DERNIER choisi de l'appareil ; `launch` — la
@@ -85,26 +58,14 @@ function rememberChoice(deps: SwitchDeps, accountId: string | null, picked: Pick
  * autre → la session personnelle reprend ; un autre profil → son jeton
  * devient celui de l'app.
  */
-export function commitMobilePick(picked: PickedProfileDto, deps: SwitchDeps, launch?: LaunchChoice): SwitchResult {
+export async function commitMobilePick(picked: PickedProfileDto, deps: SwitchDeps, launch?: LaunchChoice): Promise<SwitchResult> {
+  // Le choix se retient au nom du COMPTE de l'appareil, lu avant la bascule.
   const accountId = accountUserId(deps.storage);
-  const held = readActiveProfile(deps.storage);
   clearProfilePickerRequest();
-  if (picked.personal && !held) {
-    rememberChoice(deps, accountId, picked, launch);
-    return "stay";
-  }
-  let swapped: boolean;
-  try {
-    swapped = picked.personal
-      ? returnToAccount(deps.storage)
-      : enterProfile(compactingStore(deps.storage), { token: picked.token, user: picked.user, profile: activeProfileOf(picked.profile) });
-  } catch {
-    swapped = false;
-  }
-  if (!swapped) return "failed";
+  const switched = await deps.session.open(picked);
+  if (switched === null) return "failed";
   rememberChoice(deps, accountId, picked, launch);
-  restart(deps);
-  return "switched";
+  return switched ? "switched" : "stay";
 }
 
 /** Oublie le profil retenu (« Changer de profil » : le prochain choix le remplace). */
@@ -115,20 +76,17 @@ export function forgetMobileStay(deps: Pick<SwitchDeps, "storage" | "serverUrl">
 }
 
 /**
- * La session de profil a pris fin (le serveur l'a coupée : 401 au
- * rafraîchissement) : retour EN COULISSE à la session personnelle, puis
- * « Qui regarde ? » exigé — jamais le compte sans son code, jamais une
- * déconnexion. Faux hors d'une session de profil (l'appelant fait comme avant).
+ * Mettre fin à la session de PROFIL : retour EN COULISSE à la session personnelle, puis « Qui
+ * regarde ? » exigé — jamais le compte sans son code, jamais une déconnexion. Exigé AVANT la
+ * bascule : l'accueil du compte ne paraît pas entre les deux. Faux hors d'une session de profil
+ * (l'appelant fait comme avant).
  */
-export function endMobileProfileSession(deps: SwitchDeps, reason: string): boolean {
+export async function endMobileProfileSession(deps: Pick<SwitchDeps, "storage" | "session">, reason: string): Promise<boolean> {
   if (!readActiveProfile(deps.storage)) return false;
-  if (!returnToAccount(deps.storage)) {
-    forgetProfileSession(deps.storage);
-    return false;
-  }
   requestProfilePicker(reason);
-  restart(deps);
-  return true;
+  if (await deps.session.back()) return true;
+  clearProfilePickerRequest();
+  return false;
 }
 
 /**
@@ -139,11 +97,10 @@ export function endMobileProfileSession(deps: SwitchDeps, reason: string): boole
  * profil. Rend le nom du compte revenu (`""` s'il est illisible), ou null si
  * rien n'a basculé (hors profil, réserve illisible : on ne touche à rien).
  */
-export function returnToAccountOffline(deps: SwitchDeps): string | null {
+export async function returnToAccountOffline(deps: Pick<SwitchDeps, "storage" | "session">): Promise<string | null> {
   if (!readActiveProfile(deps.storage)) return null;
-  if (!returnToAccount(deps.storage)) return null;
+  if (!(await deps.session.back())) return null;
   clearProfilePickerRequest();
-  restart(deps);
   return storedUserName(deps.storage.getItem("tentacle_user"));
 }
 
@@ -154,17 +111,4 @@ function storedUserName(raw: string | null): string {
   } catch {
     return "";
   }
-}
-
-/** La déconnexion du compte : la session de profil s'oublie avec lui. */
-export function forgetMobileProfileSession(storage: KeyValueStore): void {
-  forgetProfileSession(storage);
-  notifyProfileSessionChange();
-}
-
-function restart(deps: SwitchDeps): void {
-  deps.followSession?.(deps.storage.getItem("tentacle_token"));
-  deps.clearCache();
-  notifyProfileSessionChange();
-  bumpSessionEpoch();
 }

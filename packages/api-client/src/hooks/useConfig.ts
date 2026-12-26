@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { FamilyCapability, QuickConnectFeatures } from "@tentacle-tv/shared";
+import { functionHere, useFunctionHere } from "../core/functionHere";
 
 let _backendBase = "";
 
@@ -38,8 +39,11 @@ export function appConfigQuery() {
   return {
     // Par serveur : un changement de serveur ne garde pas les capacités de l'autre
     // (les invalidations sur `["app-config"]` couvrent toutes les entrées).
-    queryKey: ["app-config", _backendBase],
+    // TRANSITION — session directe : pas de serveur à interroger. La configuration « d'un serveur qui ne
+    // déclare rien », sans requête, sous une clé à part (l'adresse d'un serveur d'avant reste en mémoire).
+    queryKey: ["app-config", functionHere("server.config") ? _backendBase : "direct"],
     queryFn: async (): Promise<AppConfig> => {
+      if (!functionHere("server.config")) return defaultConfig;
       const res = await fetch(`${_backendBase}/api/config`);
       if (!res.ok) return defaultConfig;
       return res.json();
@@ -50,6 +54,8 @@ export function appConfigQuery() {
 }
 
 export function useAppConfig() {
+  // Suivie : la requête change de clé quand la session passe du serveur au direct, ou l'inverse.
+  useFunctionHere("server.config");
   return useQuery(appConfigQuery());
 }
 
@@ -66,7 +72,9 @@ const defaultAutoplayConfig: AutoplayConfig = { maxResumePct: 90 };
  * mise à jour dans Jellyfin s'applique en ≤ ~60 s, même en cours de lecture).
  */
 export function useAutoplayConfig(active: boolean, options?: { enabled?: boolean }) {
-  const enabled = options?.enabled ?? true;
+  // TRANSITION — session directe : le seuil par défaut (celui de Jellyfin), sans serveur à qui le demander.
+  const here = useFunctionHere("server.config");
+  const enabled = here && (options?.enabled ?? true);
   return useQuery({
     queryKey: ["autoplay-config"],
     queryFn: async (): Promise<AutoplayConfig> => {

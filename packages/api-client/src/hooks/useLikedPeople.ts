@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tentacleApiFetch } from "./usePreferences";
 import { invalidateRecoQueries } from "./useRecoPage";
+import { useFunctionHere } from "../core/functionHere";
 
 export interface LikedPerson {
   personId: number;
@@ -17,8 +18,11 @@ export interface PersonSearchResult {
 
 /** Les personnes aimées du compte — matière des rangées « Avec {acteur} ». */
 export function useLikedPeople() {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("reco.forYou");
   return useQuery({
     queryKey: ["reco", "people"],
+    enabled: here,
     queryFn: () => tentacleApiFetch<{ people: LikedPerson[] }>("/api/reco/people"),
     staleTime: 5 * 60_000,
   });
@@ -59,8 +63,11 @@ export function useUnlikePerson() {
 
 /** Des acteurs CONNUS pour amorcer la liste (personnes aimées exclues). */
 export function usePersonSuggestions() {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("reco.forYou");
   return useQuery({
     queryKey: ["reco", "people-suggestions"],
+    enabled: here,
     queryFn: () =>
       tentacleApiFetch<{ results: PersonSearchResult[] }>("/api/reco/people/suggestions"),
     staleTime: 30 * 60_000,
@@ -69,13 +76,15 @@ export function usePersonSuggestions() {
 
 /** Recherche de personne TMDB — l'appelant débounce la saisie. */
 export function usePersonSearch(query: string) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("reco.forYou");
   return useQuery({
     queryKey: ["reco", "people-search", query],
     queryFn: () =>
       tentacleApiFetch<{ results: PersonSearchResult[] }>(
         `/api/reco/people/search?query=${encodeURIComponent(query)}`
       ),
-    enabled: query.trim().length >= 2,
+    enabled: here && query.trim().length >= 2,
     staleTime: 5 * 60_000,
   });
 }

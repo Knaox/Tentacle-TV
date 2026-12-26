@@ -112,6 +112,6 @@ export function syncAvatarCache(userId: string, serverUrl: string, token: string
     return;
   }
   // La même URL que l'écran : l'image affichée et la copie ne divergent pas.
-  const url = profilePhotoUrl(serverUrl, userId, tag);
+  const url = profilePhotoUrl(`${serverUrl}/api/jellyfin`, userId, tag);
   if (url !== null) void cacheAvatarFrom(userId, tag, url, token);
 }

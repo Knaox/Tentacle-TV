@@ -22,6 +22,7 @@ import {
 import { useJellyfinClient } from "./useJellyfinClient";
 import { useUserId } from "./useUserId";
 import { tentacleApiFetch } from "./usePreferences";
+import { useFunctionHere } from "../core/functionHere";
 
 export const SAGA_KEY = "saga";
 export const SAGA_ITEMS_KEY = "saga-items";
@@ -69,11 +70,13 @@ function retryWhileIndexing(failureCount: number, error: unknown): boolean {
 }
 
 export function useSagaResponse(collectionId: number | null, lang: string) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("discovery.saga");
   return useQuery({
     queryKey: [SAGA_KEY, collectionId ?? 0, lang],
     queryFn: async () =>
       readSagaResponse(await tentacleApiFetch<unknown>(`/api/sagas/${collectionId}?lang=${encodeURIComponent(lang)}`), collectionId ?? 0),
-    enabled: collectionId !== null,
+    enabled: here && collectionId !== null,
     staleTime: SAGA_STALE_MS,
     retry: retryWhileIndexing,
     retryDelay: 8_000,

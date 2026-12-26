@@ -12,6 +12,7 @@
 //! - `server` : se connecter au serveur Tentacle, s'en déconnecter, en changer ;
 //! - `validate` : la session vit-elle encore ? ;
 //! - `verify` : est-ce un serveur Tentacle ? ;
+//! - `account_card`, `profile` : le compte gardé, et la session d'un profil (mobile) ;
 //! - `pairing` : jumeler une TV par un code (relais ou serveur) ;
 //! - `messages` : ce qui traverse la porte ;
 //! - `tentacle` : le client du serveur Tentacle ;
@@ -19,6 +20,7 @@
 //! - `route` : par où parler à Jellyfin — en direct dès qu'il est joignable,
 //!   sinon par le relais du serveur.
 
+mod account_card;
 mod address_label;
 mod direct;
 pub mod direct_gate;
@@ -30,6 +32,7 @@ pub mod impersonation;
 pub mod launch_mirror;
 mod messages;
 mod pairing;
+mod profile;
 mod quick_connect;
 pub mod rapid;
 pub mod remote;
@@ -43,6 +46,7 @@ pub mod tv;
 mod validate;
 mod verify;
 
+pub use account_card::{UserRefresh, merge_fresh_user};
 pub use address_label::server_address_label;
 pub use direct_gate::{BUILT_WITH_JELLYFIN_DIRECT, REFUSAL_JELLYFIN_DIRECT_OFF};
 pub use features::FEATURES;
@@ -52,7 +56,7 @@ pub use remote::{AdminMessage, RemoteGesture};
 pub use route::{JellyfinRouteKind, JellyfinRouteReason, JellyfinRouteView};
 pub use server_info::{PublicInfo, PublicInfoError, fetch_public_info};
 pub use state::{Provider, Session, SessionMode, SessionSettings, SessionState, SessionUser, SessionView};
-pub use store::{DirectRecord, device_seed};
+pub use store::{DirectRecord, device_seed, token_mark};
 pub use tentacle::{TentacleAccess, TentacleClient, TentacleError};
 pub use validate::{SessionVerdict, boot};
 pub use verify::{ServerCheck, normalize_server_url, verify_server};
@@ -169,6 +173,18 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
             };
             Ok(SessionAnswer::MirrorWrite(kept))
         }
+        SessionIntent::SetServer { server_url } => account_card::set_server(context, &server_url)
+            .await
+            .map(SessionAnswer::SetServer),
+        SessionIntent::RefreshUser => account_card::refresh_user(context)
+            .await
+            .map(SessionAnswer::RefreshUser),
+        SessionIntent::SetPhoto { image_tag } => account_card::set_photo(context, image_tag.as_deref())
+            .await
+            .map(SessionAnswer::SetPhoto),
+        SessionIntent::OpenProfile { picked } => profile::open_profile(context, &picked)
+            .await
+            .map(SessionAnswer::OpenProfile),
         SessionIntent::ServerAddressLabels { urls } => Ok(SessionAnswer::ServerAddressLabels(
             urls.iter().map(|url| server_address_label(url)).collect(),
         )),
@@ -250,6 +266,10 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
         SessionIntent::NetworkChanged => {
             route::network_changed(context);
             Ok(SessionAnswer::NetworkChanged(route::view(context)))
+        }
+        SessionIntent::AppActive { active } => {
+            route::app_active(context, active);
+            Ok(SessionAnswer::AppActive(route::view(context)))
         }
         SessionIntent::JellyfinRouteFailed => {
             route::direct_failed(context);

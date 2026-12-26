@@ -15,6 +15,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 use super::state::{Session, SessionMode, SessionUser};
 use super::tentacle::TentacleAccess;
@@ -43,6 +44,18 @@ pub struct DirectRecord {
     pub server_id: Option<String>,
     /// L'identité présentée à Jellyfin par CETTE session (le jeton y est lié).
     pub device_id: String,
+    /// L'empreinte du jeton de cette session : une app d'AVANT la connexion directe (retour de
+    /// TestFlight à l'App Store) écrit un autre jeton sans connaître cette marque, qui ne vaut alors
+    /// plus rien — sans elle, le jeton d'un serveur Tentacle partirait chez ce Jellyfin. Absente
+    /// d'une marque plus ancienne : on la croit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub token_mark: Option<String>,
+}
+
+/// L'empreinte d'un jeton (SHA-256, seize signes) : elle le reconnaît sans rien en dire.
+pub fn token_mark(token: &str) -> String {
+    let digest = Sha256::digest(token.as_bytes());
+    digest.iter().take(8).map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// La graine de l'appareil : relue, ou tirée et gardée à la première demande
@@ -108,7 +121,15 @@ pub async fn load(context: &CoreContext) -> Result<Option<Session>, HostError> {
     };
     let token = store.get(KEY_TOKEN).await?.filter(|token| !token.is_empty());
 
-    if let Some(direct) = store.get_json::<DirectRecord>(KEY_DIRECT).await? {
+    let direct =
+        store
+            .get_json::<DirectRecord>(KEY_DIRECT)
+            .await?
+            .filter(|record| match (&record.token_mark, &token) {
+                (Some(mark), Some(token)) => *mark == token_mark(token),
+                _ => true,
+            });
+    if let Some(direct) = direct {
         // En direct, pas de session sans jeton : rien d'autre ne l'atteste.
         let Some(token) = token else {
             return Ok(None);
@@ -159,6 +180,7 @@ pub async fn save(context: &CoreContext, session: &Session) -> Result<(), HostEr
                 base_url: session.jellyfin.base_url.clone(),
                 server_id: session.server_id.clone(),
                 device_id: session.jellyfin.identity.device_id.clone(),
+                token_mark: session.jellyfin.token.as_deref().map(token_mark),
             };
             store.set_json(KEY_DIRECT, &record).await
         }

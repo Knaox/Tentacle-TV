@@ -1,7 +1,7 @@
 import "react-native-reanimated";
 // Avant toute requête : la page reco se demande avec sa tête des tendances.
 import "@/reco/recoTrendingHead";
-import { useEffect, useState, useCallback, useMemo, type ComponentProps } from "react";
+import { useEffect, useState, useMemo, type ComponentProps } from "react";
 import { View, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SplashScreen } from "expo-router";
@@ -18,6 +18,7 @@ import { ServerUrlContext, useServerUrl } from "@/providers/ServerUrlContext";
 import { BrandSpinner } from "@/components/ui";
 import { RNStorageAdapter, RNUuidGenerator } from "@/storage/RNStorageAdapter";
 import { AuthRedirect } from "@/auth/AuthRedirect";
+import { useAppSession } from "@/session/useAppSession";
 import { OfflineShell } from "@/offline/OfflineShell";
 import { SessionMessageHost } from "@/session/SessionMessageHost";
 import { DatabaseMigrationHost } from "@/databaseMigration/DatabaseMigrationHost";
@@ -79,7 +80,8 @@ const onShell = (screen: Parameters<typeof withScreenBoundary>[0] & { options: M
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
-  const [serverUrl, setServerUrl] = useState<string | null>(null);
+  // Le serveur Tentacle de la session (`null` en direct) : le moteur l'écrit, l'app la suit.
+  const { serverUrl } = useAppSession();
   const [fontsLoaded, fontError] = useAppFonts();
 
   // Hydrate storage, read persisted values, init i18n
@@ -130,7 +132,6 @@ export default function RootLayout() {
         });
       }
 
-      setServerUrl(url);
       setReady(true);
       markBoot("ready");
     }
@@ -148,28 +149,19 @@ export default function RootLayout() {
     }
   }, [ready, fontsLoaded, fontError]);
 
-  // Callback exposed to server-setup + changeServer flows
-  const handleSetServerUrl = useCallback((url: string | null) => {
-    if (url) {
-      storage.setItem("tentacle_server_url", url);
-    } else {
-      storage.removeItem("tentacle_server_url");
-    }
-    setServerUrl(url);
-  }, []);
   // Valeur stable : un objet neuf à chaque rendu faisait re-rendre tous ses
   // consommateurs (cartes de recommandation, épisodes, accueil…).
-  const serverUrlValue = useMemo(() => ({ serverUrl, setServerUrl: handleSetServerUrl }), [serverUrl, handleSetServerUrl]);
+  const serverUrlValue = useMemo(() => ({ serverUrl }), [serverUrl]);
 
   return (
     <GestureHandlerRootView style={styles.root}>
     <ErrorBoundary>
       <SafeAreaProvider>
         <ServerUrlContext.Provider value={serverUrlValue}>
-          <AuthRedirect storage={storage} ready={ready} />
+          <AuthRedirect ready={ready} />
           {/* Lancement en Octave : la page gardée, une fois (jamais un <Redirect> qui se relance). */}
           <OctaveLaunchRedirect storage={storage} ready={ready} />
-          <AppProviders storage={storage} uuid={uuid} serverUrl={serverUrl} storageReady={ready}>
+          <AppProviders storage={storage} uuid={uuid} storageReady={ready}>
             {/* Watch Together : TOUJOURS monté (porte fermée, la séance est inerte). */}
             <WatchTogetherProvider>
               <ThemedShell showLoading={!ready || (!fontsLoaded && !fontError)} />

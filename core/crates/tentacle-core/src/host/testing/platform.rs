@@ -19,6 +19,7 @@ pub struct FakePlatform {
     device: RefCell<DeviceInfo>,
     has_vault: Cell<bool>,
     failing: Cell<bool>,
+    locked: RefCell<Vec<String>>,
     collator: RefCell<Option<Collator>>,
     calls: RefCell<Vec<HostRequest>>,
 }
@@ -36,6 +37,7 @@ impl Default for FakePlatform {
             }),
             has_vault: Cell::new(true),
             failing: Cell::new(false),
+            locked: RefCell::default(),
             collator: RefCell::new(None),
             calls: RefCell::default(),
         }
@@ -87,6 +89,11 @@ impl FakePlatform {
         self.failing.set(failing);
     }
 
+    /// Joue un téléphone verrouillé : ces clés existent, mais ne se lisent pas (`failed`).
+    pub fn lock_items(&self, keys: &[&str]) {
+        *self.locked.borrow_mut() = keys.iter().map(|key| (*key).to_owned()).collect();
+    }
+
     /// Le tri de texte de CE test : les rangs que l'hôte rend pour ces clés.
     /// Sans lui, la doublure classe par une APPROXIMATION (lettres sans
     /// accent ni casse, puis accents, puis casse ; chiffres en nombres si
@@ -107,6 +114,9 @@ impl HostBridge for FakePlatform {
     async fn call(&self, request: HostRequest) -> HostResult {
         self.calls.borrow_mut().push(request.clone());
         if self.failing.get() {
+            return failed("failed");
+        }
+        if matches!(&request, HostRequest::StorageGet { key } if self.locked.borrow().contains(key)) {
             return failed("failed");
         }
         let vault_request = matches!(

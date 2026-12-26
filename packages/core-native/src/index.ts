@@ -5,25 +5,23 @@
  *
  * Hermes n'exécute pas WebAssembly : sur React Native, le moteur est une bibliothèque native.
  */
-import { createCoreDoor, type CoreDoor, type CoreHabit, type HostServices } from "@tentacle-tv/core";
+import { createCoreDoor, type CoreDoor, type CoreHabit } from "@tentacle-tv/core";
+import type { DeviceInfo } from "@tentacle-tv/core/generated/DeviceInfo";
 import { coreModule } from "./nativeModules";
 
 /**
  * L'habit natif ; `null` si ce binaire ne porte pas le moteur.
  *
  * Les demandes du moteur à la plateforme sont servies en NATIF (`TentacleHost`, Swift et Kotlin) :
- * coffre, tri de texte, identité. De `services`, il ne prend que l'identité, donnée une fois AVANT le
- * démarrage ; seul le stockage revient encore jusqu'à la porte.
+ * stockage, coffre, tri de texte, identité. Le JavaScript n'en rend aucune ; il donne seulement
+ * l'identité, une fois, AVANT le démarrage.
  */
-export function nativeCoreHabit(services?: HostServices): CoreHabit | null {
+export function nativeCoreHabit(device: DeviceInfo): CoreHabit | null {
   const native = coreModule();
   if (!native) return null;
   return {
     start: async (configJson) => {
-      if (services) {
-        const { device } = services;
-        native.setDevice(JSON.stringify(typeof device === "function" ? await device() : device));
-      }
+      native.setDevice(JSON.stringify(device));
       return native.start(configJson);
     },
     dispatch: (intentJson) => native.dispatch(intentJson),
@@ -35,18 +33,13 @@ export function nativeCoreHabit(services?: HostServices): CoreHabit | null {
 
 let door: CoreDoor | null | undefined;
 
-/**
- * La porte du moteur de cette app — une par chargement du JavaScript ; `null` sans le module natif.
- *
- * `services` : le stockage de l'app, le coffre et l'identité de l'appareil (`HostServices`). Ils se
- * donnent au PREMIER appel, celui qui crée la porte — ensuite ils sont ignorés.
- */
-export function nativeCoreDoor(services?: HostServices): CoreDoor | null {
+/** La porte du moteur de cette app — une par chargement du JavaScript ; `null` sans le module natif. */
+export function nativeCoreDoor(device: DeviceInfo): CoreDoor | null {
   if (door === undefined) {
-    const habit = nativeCoreHabit(services);
-    door = habit ? createCoreDoor(habit, services) : null;
+    const habit = nativeCoreHabit(device);
+    door = habit ? createCoreDoor(habit) : null;
   }
   return door;
 }
 
-export { nativeVault } from "./vault";
+export { nativeStore, type NativeStore, type StoreSnapshot } from "./store";

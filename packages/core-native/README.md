@@ -19,13 +19,12 @@ construire qu'une : `-PreactNativeArchitectures=arm64-v8a`.
 
 ## Depuis le JavaScript
 
-`nativeCoreDoor(services)` rend la porte typée de `@tentacle-tv/core`, ou `null` si le binaire ne porte pas
-le moteur. L'app mobile la remet à `api-client` dans `apps/mobile/src/core/coreBoot.ts`.
+`nativeCoreDoor(device)` rend la porte typée de `@tentacle-tv/core`, ou `null` si le binaire ne porte pas
+le moteur ; `device` est l'identité que l'app annonce à Jellyfin. L'app mobile remet la porte à `api-client` dans
+`apps/mobile/src/core/coreBoot.ts`, puis le moteur relit la session et la tient.
 
-Dans l'app mobile, le moteur démarre **sans session** : il ne lit aucune clé et n'envoie aucune requête tant que
-personne n'appelle `startCoreSession()` (`api-client`). Le stockage de l'app lui est prêté en lecture seule
-(`apps/mobile/src/core/coreStorage.ts`) : brancher un domaine, c'est y ouvrir ses clés. Un service de stockage rendu en
-natif doit tenir la même règle.
+`nativeStore()` rend le rangement de l'app : la copie native des clés et les secrets, lus et écrits de façon synchrone
+(voir plus bas).
 
 ## Depuis un autre module natif
 
@@ -60,11 +59,34 @@ partie répond à chacune, et c'est `TentacleHost` (Swift, Kotlin) qui le décid
 
 | Demande | Qui répond |
 |---|---|
-| Coffre (`vault*`), tri de texte (`collate`) | le natif |
-| Identité (`deviceInfo`) | le natif, d'après ce que l'app a donné |
-| Stockage (`storage*`, les clés `tentacle_*`) | le JavaScript (`packages/core/src/hostServices.ts`), relayé par `TentacleHost`. JavaScript absent : refus immédiat |
+| Stockage (`storage*`, les clés `tentacle_*`) | `TentacleStore`, la copie native ; un secret, `TentacleSecrets` |
+| Coffre (`vault*`) | `TentacleVault` |
+| Tri de texte (`collate`) | `TentacleCollation` |
+| Identité (`deviceInfo`) | ce que l'app a donné avant le démarrage |
 
-⚠️ Ces messages portent des jetons : ils ne se journalisent jamais.
+Le JavaScript n'en rend aucune : le moteur les obtient quand il dort. ⚠️ Ces messages portent des jetons : ils ne se
+journalisent jamais.
+
+## Les clés de l'app, partagées avec le moteur
+
+| Rangement | Où | Qui l'écrit |
+|---|---|---|
+| **AsyncStorage**, la référence | où il est depuis toujours | le JavaScript seul |
+| **La copie native** (`tentacle-store.json`) | iOS : « Application Support »/`tentacle-core` ; Android : `noBackupFilesDir`/`tentacle-core` | le JavaScript et le moteur |
+| **Les secrets** : `tentacle_token`, `tentacle_account_session`, `tentacle_credentials` | là où expo-secure-store les range, au même format | le natif |
+
+- **AsyncStorage reste la référence** : une version antérieure de l'app (retour de TestFlight à l'App Store) ne lit que lui. Au
+  lancement, il l'emporte sur la copie, sauf pour les clés du **carnet** — écrites en natif et pas encore recopiées. La
+  règle est écrite une fois, en TypeScript : `apps/mobile/src/storage/reconcile.ts`.
+- **Une clé n'a qu'un maître.** Le moteur n'écrit que les clés ouvertes par `setEngineKeys` (la liste :
+  `apps/mobile/src/core/engineKeys.ts`) ; le JavaScript n'écrit plus celles-là. Brancher un domaine, c'est ouvrir ses clés
+  et retirer l'écriture TypeScript dans le même commit.
+- Quand le moteur écrit, le JavaScript reçoit le NOM de la clé (`onEngineWrite`) et relit la valeur.
+- **Écran verrouillé** : la copie, le jeton et la réserve du compte sont lisibles après le premier déverrouillage ; le nom et le
+  mot de passe, non.
+- Hors de la sauvegarde d'iCloud et de Google, comme AsyncStorage.
+- Une copie abîmée est tenue pour jamais remplie : elle se refait d'AsyncStorage au lancement suivant, et d'ici là le
+  moteur s'entend dire « indisponible », jamais « absente ».
 
 `TentacleCoreBridge` (Objective-C et Kotlin) n'est que la liaison C et JNI : on ne l'appelle pas d'ailleurs.
 Son nom Kotlin est cherché par la bibliothèque (`core/crates/tentacle-core-native/src/android.rs`).
@@ -72,7 +94,7 @@ Son nom Kotlin est cherché par la bibliothèque (`core/crates/tentacle-core-nat
 ## Où vit la base du moteur
 
 `tentacle-core/core.db`, sous « Application Support » (iOS), `filesDir` (Android), « Caches » (tvOS, qui n'a
-pas de stockage durable).
+pas de stockage durable). Hors de la sauvegarde d'iCloud, comme la copie des clés.
 
 ## Le coffre et la sauvegarde d'Android
 
@@ -80,8 +102,7 @@ pas de stockage durable).
 voyage pas : l'app qui embarque ce module DOIT écarter ce fichier de la sauvegarde du système (voir
 `apps/mobile/android/app/src/main/res/xml/offline_*_rules.xml`), sinon un téléphone restauré y lirait de l'illisible.
 Sur iOS, les éléments du trousseau sont `…ThisDeviceOnly` : rien à faire. Le trousseau survit en revanche à la
-désinstallation, et la purge d'une installation neuve (`apps/mobile/src/storage/freshInstall.ts`) ne connaît pas encore
-ce coffre ; rien n'y est rangé tant que le mobile n'a pas de connexion directe.
+désinstallation : `vaultClear` le vide à l'installation neuve (`apps/mobile/src/storage/freshInstall.ts`).
 
 ## Le vérificateur de certificats d'Android
 

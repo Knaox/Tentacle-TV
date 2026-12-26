@@ -1,6 +1,7 @@
 import type { WsClientMessage, WsServerMessage } from "@tentacle-tv/shared";
 import { recordClockSample } from "./clockSync";
 import { emitKeepaliveBeat } from "./keepaliveBeat";
+import { inDirectSession } from "../core/directSession";
 
 /**
  * Socket Tentacle partagé — UNE connexion WebSocket `/api/ws` par application,
@@ -91,7 +92,8 @@ function armClockTimer(): void {
 }
 
 function connect(): void {
-  if (refCount <= 0 || !_wsUrl || ws) return;
+  // TRANSITION — session directe : pas de serveur Tentacle, pas de canal (l'adresse d'une session d'avant reste en mémoire).
+  if (inDirectSession() || refCount <= 0 || !_wsUrl || ws) return;
   setStatus("connecting");
   try {
     ws = new WebSocket(_wsUrl);

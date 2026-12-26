@@ -19,6 +19,8 @@ struct Inner {
     probe: RefCell<Option<TaskHandle>>,
     /// Combien d'échecs du direct d'affilée (l'attente avant de revoir s'allonge).
     failures: Cell<u32>,
+    /// L'app est en arrière-plan : aucune sonde ne part (`rest`).
+    asleep: Cell<bool>,
 }
 
 impl Default for Inner {
@@ -30,6 +32,7 @@ impl Default for Inner {
             generation: Cell::new(0),
             probe: RefCell::default(),
             failures: Cell::new(0),
+            asleep: Cell::new(false),
         }
     }
 }
@@ -77,6 +80,11 @@ impl RouteState {
         }
     }
 
+    /// Une sonde court, ou attend son tour.
+    pub(super) fn probing(&self) -> bool {
+        self.0.probe.borrow().as_ref().is_some_and(|task| !task.is_finished())
+    }
+
     pub(super) fn candidates(&self) -> Vec<String> {
         self.0.candidates.borrow().clone()
     }
@@ -97,5 +105,14 @@ impl RouteState {
 
     pub(super) fn set_failures(&self, failures: u32) {
         self.0.failures.set(failures);
+    }
+
+    pub(super) fn asleep(&self) -> bool {
+        self.0.asleep.get()
+    }
+
+    /// Rend l'état d'avant.
+    pub(super) fn set_asleep(&self, asleep: bool) -> bool {
+        self.0.asleep.replace(asleep)
     }
 }

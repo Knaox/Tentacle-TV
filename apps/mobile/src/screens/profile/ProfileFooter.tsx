@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { SettingsRow, SettingsSection } from "@/components/settings";
 import { spacing, FONT_FAMILY, useThemedStyles, type AppTheme } from "@/theme";
 import type { SettingsCatalogContext } from "@tentacle-tv/shared";
+import { useFunctionHere } from "@tentacle-tv/api-client";
 
 // Version du binaire natif (patchée par les CI par plateforme) ; app.json = repli.
 const appVersion: string = Application.nativeApplicationVersion ?? require("../../../app.json").expo?.version ?? "1.0.0";
@@ -16,7 +17,9 @@ const appVersion: string = Application.nativeApplicationVersion ?? require("../.
 export function ProfileStatsCard({ ctx }: { ctx: SettingsCatalogContext }) {
   const { t } = useTranslation("profile");
   const router = useRouter();
-  if (ctx.offline) return null;
+  // Les statistiques sont calculées par le serveur Tentacle : absentes hors ligne, et sans lui (session directe).
+  const here = useFunctionHere("stats.watch");
+  if (ctx.offline || !here) return null;
   return (
     <SettingsSection>
       <SettingsRow icon="pie-chart" label={t("stats")} description={t("statsHint")} accent chevron last onPress={() => router.push("/stats")} />
