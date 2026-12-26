@@ -20,6 +20,7 @@ const tab = (key: string, label: string, icon: string, more?: Partial<ShellTab>)
 const TABS: ShellTab[] = [
   tab("home", "Accueil", "house"), tab("for-you", "Pour vous", "sparkle"), tab("library", "Bibliothèque", "film_strip"), tab("list", "Listes", "bookmark_simple", { count: 3 }), tab("me", "Moi", "user"),
 ];
+const ICONS: IconName[] = ["house-fill", "sparkle-regular", "film_strip-regular", "bookmark_simple-regular", "user-regular"];
 const SHELL: ShellTabs = { tabs: TABS, active: "home", openSearch: nothing, searchLabel: "Rechercher", searchHint: "Titre, acteur, genre" };
 
 export function ShellPreview({ mode, head }: { mode: SkinMode; head: StatusInk }) {
@@ -51,7 +52,7 @@ function Column() {
     <View style={[st.column, { top: Math.max(COLUMN.margin, top + 4), bottom: Math.max(COLUMN.margin, bottom - 8), width: wide ? COLUMN.wide : COLUMN.thin, boxShadow: COLUMN_SHADOW[mode] }]}>
       <MorphGlass radius={COLUMN.radius} />
       {wide ? <Txt kind="strong" style={st.brand}>Tentacle TV</Txt> : null}
-      {TABS.map((one, i) => <ColumnRow key={one.key} label={one.label} icon={one.icon} count={one.count} on={i === 0} thin={!wide} onPress={nothing} />)}
+      {TABS.map((one, i) => <ColumnRow key={one.key} label={one.label} icon={(on, size) => <Icon name={ICONS[i]} size={size} tone={on ? "ink" : "ink2"} />} count={one.count} on={i === 0} thin={!wide} onPress={nothing} />)}
       {wide ? <Txt kind="note" tone="ink3" style={st.caption}>Bibliothèques</Txt> : null}
       {["Films", "Séries", "Animés"].map((label) => <ColumnRow key={label} label={label} icon={(on, size) => <Icon name="film_slate-regular" size={size} tone={on ? "ink" : "ink2"} />} thin={!wide} onPress={nothing} />)}
     </View>
