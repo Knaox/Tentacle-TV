@@ -11,10 +11,9 @@ import {
   type ImageUrlOptions,
   type StreamUrlOptions,
 } from "./jellyfin/urlBuilder";
-import { fetchWithRetry, type FetchWithRetryState } from "./jellyfin/fetchWithRetry";
-
-/** La base du proxy du serveur Tentacle (`<serveur>/api/jellyfin`) ; ailleurs, un Jellyfin joint en direct. */
-const TENTACLE_PROXY_PATH = /\/api\/jellyfin$/;
+import type { FetchWithRetryState } from "./jellyfin/fetchWithRetry";
+import { routedFetch } from "./jellyfin/routedFetch";
+import { directMediaUrl } from "./jellyfin/directRoute";
 import { DirectStreamingControl } from "./jellyfin/directStreaming";
 
 // Re-exports for backward-compatible public API.
@@ -226,10 +225,11 @@ export class JellyfinClient {
     return parts.join(", ");
   }
 
+  /** Par la route que le moteur a choisie (Jellyfin en direct, ou le relais) : `routedFetch.ts`. */
   fetch<T>(path: string, init?: RequestInit, opts?: { noAuthExpiry?: boolean }): Promise<T> {
-    return fetchWithRetry<T>(
+    return routedFetch<T>(
+      this.baseUrl,
       {
-        baseUrl: this.baseUrl,
         path,
         init,
         accessToken: this.accessToken,
@@ -239,7 +239,6 @@ export class JellyfinClient {
         isLoggingIn: this._isLoggingIn,
         noAuthExpiry: opts?.noAuthExpiry,
         language: this.language,
-        tentacleProxy: TENTACLE_PROXY_PATH.test(this.baseUrl),
       },
       this.fetchState,
     );
@@ -254,29 +253,14 @@ export class JellyfinClient {
   }
 
   getStreamUrl(itemId: string, options?: StreamUrlOptions): string {
-    return buildStreamUrl(
-      {
-        baseUrl: this.baseUrl,
-        deviceId: this.deviceId,
-        accessToken: this.accessToken,
-        useCredentials: this.useCredentials,
-        resolveMediaUrl: this.resolveMediaUrl,
-      },
-      itemId,
-      options,
-    );
+    const { baseUrl, deviceId, accessToken, useCredentials, resolveMediaUrl } = this;
+    // Vers Jellyfin lui-même (session directe), le jeton part sous `ApiKey` (`directRoute.ts`).
+    return directMediaUrl(baseUrl, buildStreamUrl({ baseUrl, deviceId, accessToken, useCredentials, resolveMediaUrl }, itemId, options), accessToken);
   }
 
   getSubtitleUrl(itemId: string, mediaSourceId: string, streamIndex: number, format = "vtt"): string {
-    return buildSubtitleUrl(
-      this.baseUrl,
-      itemId,
-      mediaSourceId,
-      streamIndex,
-      format,
-      this.accessToken,
-      this.useCredentials,
-    );
+    const url = buildSubtitleUrl(this.baseUrl, itemId, mediaSourceId, streamIndex, format, this.accessToken, this.useCredentials);
+    return directMediaUrl(this.baseUrl, url, this.accessToken);
   }
 
   /** POST /Items/{id}/PlaybackInfo — server-driven stream selection.
