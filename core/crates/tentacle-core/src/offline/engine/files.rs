@@ -41,6 +41,10 @@ pub trait FileStore {
     fn rename(&self, from: &str, to: &str) -> FsResult<()>;
     /// Noms simples des FICHIERS d'un dossier ; dossier absent → vide.
     fn list_files(&self, dir: &str) -> Vec<String>;
+    /// Noms simples des DOSSIERS d'un dossier ; un magasin qui ne sait pas les énumérer → vide.
+    fn list_dirs(&self, _dir: &str) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 /// Une racine ET la façon d'y toucher.
@@ -57,7 +61,7 @@ pub struct Volume {
 pub struct StdFiles;
 
 /// Le chemin réel d'une cible : `file://…` décodé, sinon la cible elle-même.
-fn real_path(target: &str) -> std::path::PathBuf {
+pub(super) fn real_path(target: &str) -> std::path::PathBuf {
     let Some(encoded) = target.strip_prefix("file://") else {
         return std::path::PathBuf::from(target);
     };
@@ -107,7 +111,7 @@ pub fn slash_dirname(target: &str) -> String {
     }
 }
 
-fn classify(error: &std::io::Error) -> FsError {
+pub(super) fn classify(error: &std::io::Error) -> FsError {
     match error.kind() {
         std::io::ErrorKind::NotFound => FsError::NotFound,
         std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => FsError::DiskFull,
@@ -181,15 +185,24 @@ impl FileStore for StdFiles {
     }
 
     fn list_files(&self, dir: &str) -> Vec<String> {
-        let Ok(entries) = std::fs::read_dir(real_path(dir)) else {
-            return Vec::new();
-        };
-        let mut names: Vec<String> = entries
-            .filter_map(Result::ok)
-            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
-            .filter_map(|entry| entry.file_name().into_string().ok())
-            .collect();
-        names.sort();
-        names
+        list(dir, |kind| kind.is_file())
     }
+
+    fn list_dirs(&self, dir: &str) -> Vec<String> {
+        list(dir, |kind| kind.is_dir())
+    }
+}
+
+/// Les noms d'un dossier dont la nature convient, triés ; dossier absent : rien.
+fn list(dir: &str, wanted: impl Fn(&std::fs::FileType) -> bool) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(real_path(dir)) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_ok_and(|kind| wanted(&kind)))
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect();
+    names.sort();
+    names
 }

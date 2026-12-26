@@ -9,8 +9,8 @@
  * la session d'arrière-plan vont au bout sans nous, par plage d'octets, sur un
  * fichier désormais complet.
  *
- * Lancement à froid (application tuée par le système) : le moteur n'existe pas
- * encore, et son démarrage remet de lui-même la file en route.
+ * Lancement à froid (application tuée par le système) : le moteur attend que sa
+ * base soit ouverte, et son démarrage remet de lui-même la file en route.
  */
 
 import { useEffect } from "react";
@@ -18,7 +18,8 @@ import { AppState } from "react-native";
 import { publicLog } from "../../modules/offline-storage/publicLog";
 import { onOfflinePrepared } from "../../modules/offline-storage/pushWake";
 import { setTransfersSuspended } from "./backgroundParallel";
-import { offlineEngineIfStarted } from "./engineRuntime";
+import { tellOffline } from "./engine/askOffline";
+import { pushEngineLimits } from "./engineRuntime";
 
 /** Un réveil de la session d'arrière-plan (`SessionWake.itemPrefix`, Swift) plutôt qu'un titre prêt. */
 const SESSION_WAKE_PREFIX = "session:";
@@ -27,11 +28,9 @@ export function wakeForPrepared(): void {
   // Réveillée derrière, l'application l'est encore : plusieurs transferts
   // partent ensemble, et une coupure repart sans délai.
   setTransfersSuspended(AppState.currentState !== "active");
-  const engine = offlineEngineIfStarted();
-  if (engine === null) return;
-  engine.resumeSystemPauses();
-  engine.sweepRetries();
-  engine.pump();
+  pushEngineLimits();
+  tellOffline({ domain: "offline", type: "resumeSystemPauses" });
+  tellOffline({ domain: "offline", type: "sweepRetries" });
 }
 
 /** Monté une fois, avec le moteur (`OfflineRuntimeSync`). */

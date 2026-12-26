@@ -7,6 +7,7 @@ use ts_rs::TS;
 use crate::offline::engine::attempt::HostOutcome;
 use crate::offline::engine::end::FinalizeVerdict;
 use crate::offline::engine::engine_types::{EngineLimits, Provider};
+use crate::offline::engine::opening::OpenReport;
 use crate::offline::engine::transfer::DriverFailure;
 use crate::offline::rules::retry::OfflineHoldState;
 use crate::offline::state::{OfflineOpened, OfflineOwnership};
@@ -45,6 +46,10 @@ pub struct OfflineEngineLimits {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub finalizes_light: Option<bool>,
+    /// La réserve qu'un lot laisse libre sur le disque (2 Gio par défaut, moins sur un téléphone).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub margin_bytes: Option<i64>,
 }
 
 impl From<OfflineEngineLimits> for EngineLimits {
@@ -59,6 +64,7 @@ impl From<OfflineEngineLimits> for EngineLimits {
                 .unwrap_or(defaults.immediate_network_retries),
             retry_delays_ms: limits.retry_delays_ms.unwrap_or(defaults.retry_delays_ms),
             finalizes_light: limits.finalizes_light.unwrap_or(defaults.finalizes_light),
+            margin_bytes: limits.margin_bytes.unwrap_or(defaults.margin_bytes),
         }
     }
 }
@@ -193,6 +199,38 @@ pub struct OfflineEngineStatus {
     /// `offlineSurfaceOf`).
     #[serde(default)]
     pub sees: bool,
+    /// Le compte de l'APPAREIL, dont les listes rendent les titres (aussi pendant un profil).
+    #[serde(default)]
+    pub account: Option<String>,
+    /// Ce que l'ouverture de la base a dû faire.
+    #[serde(default)]
+    pub opening: OfflineOpening,
+}
+
+/// Ce que l'ouverture de la base des titres gardés a dû faire (`engine::opening`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct OfflineOpening {
+    /// Le palier trouvé ; 0 : une base neuve.
+    pub found: i64,
+    /// La base d'avant a sa copie, à côté.
+    pub saved: bool,
+    /// Disque plein : la montée attend la prochaine ouverture, les titres se lisent.
+    pub climb_deferred: bool,
+    /// La base était abîmée : elle a été refaite.
+    pub rebuilt: bool,
+}
+
+impl From<OpenReport> for OfflineOpening {
+    fn from(report: OpenReport) -> Self {
+        Self {
+            found: report.found,
+            saved: report.saved,
+            climb_deferred: report.climb_deferred,
+            rebuilt: report.rebuilt,
+        }
+    }
 }
 
 impl OfflineEngineStatus {
@@ -212,6 +250,8 @@ impl OfflineEngineStatus {
             held: engine.held(),
             next_wake_at: engine.next_wake_at().ok().flatten(),
             sees: opened.ownership == OfflineOwnership::Session && opened.seen_user.is_some(),
+            account: opened.account().map(str::to_owned),
+            opening: opened.opening.into(),
         }
     }
 }
