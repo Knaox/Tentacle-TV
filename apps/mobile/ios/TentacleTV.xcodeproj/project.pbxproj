@@ -18,6 +18,7 @@
 		BF4B73446E645D5303AD761F /* AirPlayModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 41459D7F00E9B1D3B5CDC4CF /* AirPlayModule.m */; };
 		E08C1C3BDC0C421FB45FECCD /* TransferLiveActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE64ED6F2C964D7681186676 /* TransferLiveActivityBundle.swift */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
+		5CE4E0DE0000000000000001 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE4E0DE0000000000000002 /* SceneDelegate.swift */; };
 		F495ED325C5C49BC81DE82C4 /* TransferLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 072450C50C6146A4B065799C /* TransferLiveActivity.appex */; };
 		F6543E95431449B6877AA653 /* TransferActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B243179AA9649A089EDF344 /* TransferActivityAttributes.swift */; };
 		FC1019C406659A27CAED1231 /* libPods-TentacleTV.a in Frameworks */ = {isa = PBXBuildFile; fileRef = EF37660A8EC88928F869F748 /* libPods-TentacleTV.a */; };
@@ -78,6 +79,7 @@
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		EF37660A8EC88928F869F748 /* libPods-TentacleTV.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-TentacleTV.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = TentacleTV/AppDelegate.swift; sourceTree = "<group>"; };
+		5CE4E0DE0000000000000002 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = TentacleTV/SceneDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* TentacleTV-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TentacleTV-Bridging-Header.h"; path = "TentacleTV/TentacleTV-Bridging-Header.h"; sourceTree = "<group>"; };
 		5FFA71DB0C9840EAB4FF19DA /* ShareToTentacle.appex */ = {isa = PBXFileReference; name = "ShareToTentacle.appex"; path = "ShareToTentacle.appex"; sourceTree = BUILT_PRODUCTS_DIR; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; };
 		0E6BA7387D564A24A04D28C2 /* ShareViewController.swift */ = {isa = PBXFileReference; name = "ShareViewController.swift"; path = "ShareViewController.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; includeInIndex = 0; };
@@ -113,6 +115,7 @@
 			isa = PBXGroup;
 			children = (
 				F11748412D0307B40044C1D9 /* AppDelegate.swift */,
+				5CE4E0DE0000000000000002 /* SceneDelegate.swift */,
 				F11748442D0722820044C1D9 /* TentacleTV-Bridging-Header.h */,
 				BB2F792B24A3F905000567C9 /* Supporting */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
@@ -487,6 +490,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
+				5CE4E0DE0000000000000001 /* SceneDelegate.swift in Sources */,
 				BF4B73446E645D5303AD761F /* AirPlayModule.m in Sources */,
 				B00750D0DE0000000000B001 /* TentacleBootSound.m in Sources */,
 				7E645E1364FAC695E7FFBD3A /* ExpoModulesProvider.swift in Sources */,
