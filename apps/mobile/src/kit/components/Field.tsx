@@ -33,14 +33,14 @@ export interface FieldProps extends Native {
 export const Field = memo(forwardRef<TextInput, FieldProps>(function Field(
   { label, value, onChange, placeholder, help, error, secret, multiline, after, onFocus, onBlur, ...native }, ref,
 ) {
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
   const grey = useSettledColor("ink3");
   const caret = useSettledColor("key");
   const [focused, setFocused] = useState(false);
   const [shown, setShown] = useState(false);
   const focus = useCallback((event: Parameters<NonNullable<Native["onFocus"]>>[0]) => { setFocused(true); onFocus?.(event); }, [onFocus]);
   const blur = useCallback((event: Parameters<NonNullable<Native["onBlur"]>>[0]) => { setFocused(false); onBlur?.(event); }, [onBlur]);
-  const edge = error ? st.wrong : focused ? styles.edge.key : styles.edge.line;
+  const edge = error ? (mode === "light" ? styles.edge.bad : st.wrong) : focused ? styles.edge.key : styles.edge.line;
   return (
     <View style={st.field}>
       <Txt kind="chip" tone="ink2">{label}</Txt>

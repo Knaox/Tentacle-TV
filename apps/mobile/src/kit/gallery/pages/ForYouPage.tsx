@@ -1,19 +1,24 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, FilmTitle, GiantTitle, Gutter, Panel, PosterCard, Rail, RoundButton, Scene, Section, Shore, Slider, Txt, useKitSize, useSceneHeight } from "../..";
+import { Button, FilmTitle, GiantTitle, Gutter, Panel, PosterCard, Rail, RoundButton, Scene, Section, Slider, Txt, useKitSize, useSceneHeight } from "../..";
 import { FILMS, RESUMABLE } from "../demo";
+import { HARD } from "../hard";
+import { PassageBelow, PassageScene } from "../passages/Passage";
+import { FilmArt } from "./FilmArt";
+import type { PageProps } from "./index";
 
 const hours = (minutes: number) => `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
 
-export function ForYouPage() {
+export function ForYouPage({ film: hard, passage, skin }: PageProps) {
   const { pad } = useKitSize();
   const height = useSceneHeight("page");
   const [time, setTime] = useState(100);
-  const film = RESUMABLE[3];
+  const film = HARD.find((one) => one.id === hard) ?? RESUMABLE[3];
   return (
     <>
-      <Scene picture={film.backdrop} focus={film.focus} height={height}>
+      <PassageScene kind={passage}>
+      <Scene picture={film.backdrop} art={film.backdrop ? undefined : <FilmArt poster={film.poster} />} focus={film.focus} height={height}>
         <Txt kind="strong" tone="key">94 % pour vous</Txt>
         <FilmTitle title={film.title} max={pad ? 150 : 118} style={st.title} />
         <Txt tone="ink2" style={st.why}>{`Parce que vous avez aimé Tears of Steel. ${pad ? film.story : ""}`.trim()}</Txt>
@@ -23,7 +28,8 @@ export function ForYouPage() {
           <RoundButton kind="glass" icon="prohibit-regular" label="Ne plus me proposer" />
         </View>
       </Scene>
-      <Shore before="text" />
+      </PassageScene>
+      <PassageBelow kind={passage} skin={hard ?? skin}>
       <Gutter>
         <Section title="Combien de temps avez-vous ?" style={st.first}>
           <Panel loose style={st.time}>
@@ -37,6 +43,7 @@ export function ForYouPage() {
           <Rail items={FILMS} keyOf={(one) => one.id} render={(one) => <PosterCard bare width={86} title={one.title} picture={one.poster} />} />
         </Section>
       </Gutter>
+      </PassageBelow>
     </>
   );
 }

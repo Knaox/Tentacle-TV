@@ -5,7 +5,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-nativ
 import { LinearGradient } from "expo-linear-gradient";
 
 import { haptic } from "@/utils/haptics";
-import { useSkin } from "../theme";
+import { THUMB_SHADOW, useSkin } from "../theme";
 import { snap } from "./measures";
 
 export interface SliderProps {
@@ -33,7 +33,7 @@ const THUMB = 28;
 export const Slider = memo(function Slider({
   value, min = 0, max = 1, step = 0, onChange, onDone, label, spoken, track, disabled, style,
 }: SliderProps) {
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
   const span = max - min || 1;
   /** La course de la bille, mesurée ; partagée, elle ne se perd pas si la mesure arrive tôt. */
   const run = useSharedValue(1);
@@ -105,7 +105,7 @@ export const Slider = memo(function Slider({
             <Animated.View style={[st.fill, fill, styles.fill.key]} />
           </Animated.View>
         )}
-        <Animated.View style={[st.thumb, ball]} />
+        <Animated.View style={[st.thumb, { boxShadow: THUMB_SHADOW[mode] }, ball]} />
       </View>
     </GestureDetector>
   );
@@ -120,5 +120,5 @@ const st = StyleSheet.create({
   off: { opacity: 0.42 },
   track: { height: 6, borderRadius: 3, overflow: "hidden" },
   fill: { ...StyleSheet.absoluteFillObject, transformOrigin: "left" },
-  thumb: { position: "absolute", left: 0, top: 8, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: "#ffffff", boxShadow: "0px 2px 10px 0px rgba(0, 0, 0, 0.4)" },
+  thumb: { position: "absolute", left: 0, top: 8, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: "#ffffff" },
 });

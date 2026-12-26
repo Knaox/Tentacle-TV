@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { haptic } from "@/utils/haptics";
 import { Icon, type IconName } from "../icons/Icon";
 import { Txt } from "../text/Txt";
-import { useGutters, useSkin } from "../theme";
+import { BALL_SHADOW, useGutters, useSkin } from "../theme";
 import { Press, reach } from "./Press";
 
 const EASE = Easing.bezier(0.23, 1, 0.32, 1);
@@ -124,7 +124,7 @@ export const Switch = memo(function Switch({ on, onChange, label, disabled }: Sw
 
 /** Son dessin : la piste se remplit de la couleur vive, la bille glisse. */
 export const SwitchFace = memo(function SwitchFace({ on }: { on: boolean }) {
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
   const still = useReducedMotion();
   const place = useSharedValue(on ? 1 : 0);
   useEffect(() => {
@@ -135,7 +135,7 @@ export const SwitchFace = memo(function SwitchFace({ on }: { on: boolean }) {
   return (
     <Animated.View style={[st.track, styles.fill.fill2]}>
       <Animated.View style={[StyleSheet.absoluteFill, st.lit, lit, styles.fill.key]} />
-      <Animated.View style={[st.ball, ball]} />
+      <Animated.View style={[st.ball, { boxShadow: BALL_SHADOW[mode] }, ball]} />
     </Animated.View>
   );
 });
@@ -151,5 +151,5 @@ const st = StyleSheet.create({
   segmentText: { flexShrink: 1 },
   track: { width: 52, height: 32, borderRadius: 16, justifyContent: "center" },
   lit: { borderRadius: 16 },
-  ball: { width: 26, height: 26, marginLeft: 3, borderRadius: 13, backgroundColor: "#ffffff", boxShadow: "0px 2px 6px 0px rgba(0, 0, 0, 0.35)" },
+  ball: { width: 26, height: 26, marginLeft: 3, borderRadius: 13, backgroundColor: "#ffffff" },
 });

@@ -49,7 +49,7 @@ const percent = (part: number) => `${Math.round(part * 100)}%` as const;
 export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   { source, shape = "poster", radius = 12, name, icon, focus, children, origin, priority = "normal", style }, ref,
 ) {
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
   const uri = pictureKey(source);
   // Une image qui a échoué ne se redemande que si son adresse change.
   const [broken, setBroken] = useState<string | undefined>();
@@ -72,6 +72,8 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
           accessible={false}
         />
       )}
+      {/* Une affiche blanche se perd sur une page claire : un filet d'un pixel, à l'encre, invisible sur une image sombre. */}
+      {mode === "light" ? <Animated.View pointerEvents="none" style={[st.hairline, { borderRadius: radius }, styles.edge.line]} /> : null}
       {children}
     </Animated.View>
   ));
@@ -93,5 +95,6 @@ const FADE = { duration: 180, effect: "cross-dissolve" } as const;
 
 const st = StyleSheet.create({
   frame: { overflow: "hidden" },
+  hairline: { ...StyleSheet.absoluteFillObject, borderWidth: StyleSheet.hairlineWidth },
   fallback: { flex: 1, alignItems: "center", justifyContent: "center", padding: 8 },
 });

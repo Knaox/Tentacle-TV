@@ -52,14 +52,14 @@ export const Dot = memo(function Dot({ style }: { style?: StyleProp<ViewStyle> }
   return <Animated.View style={[st.dot, style, styles.fill.key]} />;
 });
 
-/** L'or d'une note : le même sur toutes les peaux. */
+/** L'or d'une note posée SUR une image. Ailleurs, l'encre `star` : sur une page claire, cet or-là ne se voit pas (1,15:1). */
 export const STAR = "#ffd166";
 
 /** Une note de spectateurs, dans une ligne de précisions. `value` arrive écrite (« 7,6 »). */
 export const Star = memo(function Star({ value }: { value: string }) {
   return (
     <View style={st.star}>
-      <Icon name="star-fill" size={13} color={STAR} />
+      <Icon name="star-fill" size={13} tone="star" />
       <Txt kind="metaStrong" num>{value}</Txt>
     </View>
   );

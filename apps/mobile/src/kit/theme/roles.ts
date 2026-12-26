@@ -21,13 +21,19 @@ export const ROLES = [
   "scrim", "stage",
   // Ce qui s'écrit sur le dégradé des gestes principaux ; et le fond d'une note posée sur une affiche.
   "onAction", "badge",
+  // L'étoile d'une note : or sur une image ou une page sombre, or plus profond sur une page claire.
+  "star",
+  // Le haut de la nappe (`PageBelow`), tiré des autres par `pack` : en clair le ton du film, en sombre la page elle-même.
+  "lip",
 ] as const;
 
 export type Role = (typeof ROLES)[number];
+/** Ceux qu'une palette porte ; le dernier se déduit. */
+export type PaletteRole = Exclude<Role, "lip">;
 
 /** Une couleur sRGB : `#rrggbb` ou `#rrggbbaa`. */
 export type Hex = string;
-export interface Palette extends Record<Role, Hex> {
+export interface Palette extends Record<PaletteRole, Hex> {
   /** Le dégradé des gestes principaux, en cinq arrêts pris le long des teintes : du thème à la couleur du film. */
   action: readonly Hex[];
 }
@@ -60,10 +66,22 @@ export function toNumber(hex: Hex): number {
 }
 
 /**
+ * La même palette, pour qui demande plus de contraste : chaque encre prend la place de celle d'au-dessus, un remplissage
+ * celle du suivant, et un trait se voit franchement. Aucune couleur neuve : celles de la peau, autrement servies.
+ */
+export function strengthen(palette: Palette): Palette {
+  return { ...palette, ink3: palette.ink2, ink2: palette.ink, fill: palette.fill2, line: `${palette.ink.slice(0, 7)}80`, rim2: `${palette.ink.slice(0, 7)}80`, glass: palette.glassSolid, glassBar: palette.glassSolid };
+}
+
+/**
  * Une peau rangée en nombres : sa palette sombre, puis la claire. Les deux voyagent ensemble : une scène reste sombre
  * dans une page claire, et passer de l'un à l'autre ne demande qu'à lire l'autre moitié.
  */
-export function pack(face: SkinFace): number[] {
-  const palette = (one: Palette) => [...ROLES.map((role) => toNumber(one[role])), ...one.action.slice(0, 5).map(toNumber)];
-  return [...palette(face.dark), ...palette(face.light ?? face.dark)];
+export function pack(face: SkinFace, strong = false): number[] {
+  const rank = (plain: Palette, lip: Hex) => {
+    const one = strong ? strengthen(plain) : plain;
+    return [...ROLES.map((role) => toNumber(role === "lip" ? lip : one[role])), ...one.action.slice(0, 5).map(toNumber)];
+  };
+  const { dark, light = dark } = face;
+  return [...rank(dark, dark.bg), ...rank(light, light === dark ? dark.bg : light.bg3)];
 }
