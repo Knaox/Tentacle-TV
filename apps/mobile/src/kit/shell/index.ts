@@ -1,6 +1,6 @@
 /** La coquille de l'app : la barre, la colonne, les feuilles, les avis, et ce qu'une page doit en savoir. */
 export { Sheet, type SheetProps } from "./sheet/Sheet";
-export { SheetBody, SheetScroll, useSheetScroll } from "./sheet/SheetScroll";
+export { SheetBody, SheetGuard, SheetScroll, useSheetScroll } from "./sheet/SheetScroll";
 export type { SheetPlacement } from "./sheet/sheetStore";
 export { onTabAgain, setShell, useShell, type MiniLayout, type MiniPlayerProps } from "./shellStore";
 export { toast, type ToastSpec } from "./toastStore";

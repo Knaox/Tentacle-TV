@@ -1,10 +1,15 @@
 /** Ce qui défile dans une feuille : arrivé en haut, le doigt reprend la feuille elle-même. */
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from "react";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { Gesture, GestureDetector, type PanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedScrollHandler, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { Gutter } from "../../theme";
 
-export const SheetScrollContext = createContext<{ scrollTop: SharedValue<number>; held: SharedValue<boolean> } | null>(null);
+export const SheetScrollContext = createContext<{
+  scrollTop: SharedValue<number>;
+  /** Le geste de la feuille : ce qui défile attend qu'il ait décidé. */
+  drag: PanGesture;
+} | null>(null);
 
 /** Pour une liste à soi (`Animated.FlatList`) : son `onScroll`. */
 export function useSheetScroll() {
@@ -14,11 +19,22 @@ export function useSheetScroll() {
   return useAnimatedScrollHandler({ onScroll: (event) => { scrollTop.value = event.contentOffset.y; } });
 }
 
+/** Autour d'une liste à soi dans une feuille : la feuille décide d'abord si elle prend le doigt. */
+export function SheetGuard({ children }: { children: ReactElement }) {
+  const drag = useContext(SheetScrollContext)?.drag;
+  const native = useMemo(() => {
+    const gesture = Gesture.Native();
+    return drag ? gesture.requireExternalGestureToFail(drag) : gesture;
+  }, [drag]);
+  return <GestureDetector gesture={native}>{children}</GestureDetector>;
+}
+
 export function SheetScroll({ children, style, contentContainerStyle }: {
   children: ReactNode; style?: StyleProp<ViewStyle>; contentContainerStyle?: StyleProp<ViewStyle>;
 }) {
   const onScroll = useSheetScroll();
   return (
+    <SheetGuard>
     <Animated.ScrollView
       onScroll={onScroll}
       scrollEventThrottle={1}
@@ -31,6 +47,7 @@ export function SheetScroll({ children, style, contentContainerStyle }: {
     >
       <Gutter>{children}</Gutter>
     </Animated.ScrollView>
+    </SheetGuard>
   );
 }
 

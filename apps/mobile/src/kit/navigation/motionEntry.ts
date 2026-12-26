@@ -12,8 +12,18 @@ export interface OriginMemory {
   scope: string | null;
 }
 
+/** Ce que l'écran du DESSOUS lit de celui qui le couvre. À part : Reanimated fige tout objet qu'un worklet emporte. */
+export interface Cover {
+  p: SharedValue<number>;
+  how: SharedValue<MotionMode>;
+  settled: SharedValue<number>;
+  /** Il s'en va : ce qu'il couvrait se touche déjà, sans attendre que React l'apprenne. */
+  leaving: SharedValue<boolean>;
+}
+
 export interface MotionEntry {
   key: string;
+  cover: Cover;
   /** 0 : à sa place d'origine. 1 : ouvert. */
   p: SharedValue<number>;
   driftX: SharedValue<number>;
@@ -56,13 +66,18 @@ export function createEntry(
   still: boolean,
   source: { origin: OriginMemory | null; image: OriginImage | null; radius: number },
 ): MotionEntry {
+  const p = makeMutable(opened ? 1 : 0);
+  const how = makeMutable<MotionMode>(mode);
+  const settled = makeMutable(opened ? 1 : 0);
+  const leaving = makeMutable(false);
   return {
     key,
-    p: makeMutable(opened ? 1 : 0),
+    cover: { p, how, settled, leaving },
+    p,
     driftX: makeMutable(0),
     driftY: makeMutable(0),
-    settled: makeMutable(opened ? 1 : 0),
-    how: makeMutable<MotionMode>(mode),
+    settled,
+    how,
     rect: makeMutable(rect),
     hold: makeMutable(!opened && source.image !== null ? 1 : 0),
     scrollTop: makeMutable(NO_SCROLL),

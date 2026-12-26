@@ -4,6 +4,7 @@ import { StyleSheet, View, type RefreshControlProps, type StyleProp, type ViewSt
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 import { useShellInsets } from "../shell/useShellInsets";
+import { PullGuard } from "./PullGuard";
 import { useScreenHandle } from "./screenContext";
 import { useScreenScroll } from "./useScreenScroll";
 
@@ -21,6 +22,7 @@ export function ScreenScroll({ children, belowHeader = false, onScrollY, refresh
   const { ref, onScroll, scrollEventThrottle } = useScreenScroll({ onScrollY });
   const insets = useShellInsets();
   return (
+    <PullGuard>
     <Animated.ScrollView
       ref={ref}
       onScroll={onScroll}
@@ -34,6 +36,7 @@ export function ScreenScroll({ children, belowHeader = false, onScrollY, refresh
     >
       {children}
     </Animated.ScrollView>
+    </PullGuard>
   );
 }
 

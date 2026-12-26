@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { Gesture, type PanGesture } from "react-native-gesture-handler";
 import { runOnJS, useSharedValue } from "react-native-reanimated";
 import { springTo } from "../motion/springs";
-import type { MotionEntry } from "./motionEntry";
+import { NO_SCROLL, type MotionEntry } from "./motionEntry";
 import type { ResolvedMotion } from "./motionTypes";
 import { pullCloses, pullFrame, type Stage } from "./zoomGeometry";
 
@@ -32,7 +32,7 @@ export function usePull(entry: MotionEntry, motion: ResolvedMotion, stage: Stage
   const { mode, edge, pull } = motion;
 
   return useMemo(() => {
-    const { p, driftX, driftY, settled, how, scrollTop, held } = entry;
+    const { p, driftX, driftY, settled, how, scrollTop, held, hold, cover: { leaving } } = entry;
     return Gesture.Pan()
       .enabled(enabled && (edge || pull))
       .manualActivation(true)
@@ -54,7 +54,8 @@ export function usePull(entry: MotionEntry, motion: ResolvedMotion, stage: Stage
         const sideways = Math.abs(dx) > Math.abs(dy);
         const takes = sideways
           ? edge && dx > 0 && from.value.x < EDGE_WIDTH
-          : pull && dy > 0 && !held.value && scrollTop.value > -1e8 && scrollTop.value <= 0;
+          // Pas encore de contenu (l'image grandit) : rien ne défile, la page se rattrape en plein vol.
+          : pull && dy > 0 && !held.value && scrollTop.value <= 0 && (scrollTop.value > NO_SCROLL || hold.value > 0);
         from.value = { ...from.value, decided: true, sideways };
         if (takes) manager.activate();
         else manager.fail();
@@ -81,6 +82,7 @@ export function usePull(entry: MotionEntry, motion: ResolvedMotion, stage: Stage
         driftX.value = springTo(0, closes ? "drift" : "settle", { velocity: mode === "zoom" ? event.velocityX * (sideways ? 0.34 : 0.8) : 0, precision: 0.3 });
         driftY.value = springTo(0, closes ? "drift" : "settle", { velocity: mode === "zoom" ? event.velocityY * (sideways ? 0.8 : 0.34) : 0, precision: 0.3 });
         if (closes) {
+          leaving.value = true;
           p.value = springTo(0, mode === "slide" ? "slideClose" : "close", {
             velocity,
             precision: 0.002,

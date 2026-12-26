@@ -10,7 +10,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { Screen, type ScreenProps } from "react-native-screens";
 import { clamp } from "../motion/springConfig";
 import { Lens } from "./Lens";
-import type { MotionEntry } from "./motionEntry";
+import type { Cover, MotionEntry } from "./motionEntry";
 import type { ResolvedMotion } from "./motionTypes";
 import { ScreenHandleContext, type ScreenHandle } from "./screenContext";
 import { useDeferredContent } from "./useDeferredContent";
@@ -20,7 +20,7 @@ import { RISE_RADIUS, riseOffset, underFrame, zoomFrame, type Stage } from "./zo
 interface ScreenCardProps {
   entry: MotionEntry;
   /** Ce qui le couvre, du plus proche au plus haut. */
-  above: readonly MotionEntry[];
+  above: readonly Cover[];
   /** L'écran qu'on regarde : lui seul prend le doigt et la lecture d'écran. */
   active: boolean;
   root: boolean;
@@ -38,10 +38,13 @@ export const ScreenCard = memo(function ScreenCard({
 }: ScreenCardProps) {
   const pull = usePull(entry, motion, stage, active && !root, callbacks);
   const contentReady = useDeferredContent(entry);
-  const handle = useMemo<ScreenHandle>(() => ({ entry, root, back }), [entry, root, back]);
+  const handle = useMemo<ScreenHandle>(() => ({ entry, root, back, pull }), [entry, root, back, pull]);
   const cutting = entry.mode === "zoom";
 
+  const { leaving } = entry.cover;
   const underStyle = useAnimatedStyle(() => {
+    // Qui prend le doigt se décide ici aussi : la page de dessous se touche dès que l'autre s'en va.
+    let blocked = leaving.value;
     let x = 0;
     let scale = 1;
     let covered = false;
@@ -50,8 +53,9 @@ export const ScreenCard = memo(function ScreenCard({
       x += frame.x;
       scale *= frame.scale;
       if (other.settled.value === 1) covered = true;
+      if (!other.leaving.value) blocked = true;
     }
-    return { opacity: covered ? 0 : 1, transform: [{ translateX: covered ? 0 : x }, { scale: covered ? 1 : scale }] };
+    return { pointerEvents: blocked ? "none" as const : "auto" as const, opacity: covered ? 0 : 1, transform: [{ translateX: covered ? 0 : x }, { scale: covered ? 1 : scale }] };
   }, [above, stage]);
 
   const shadeStyle = useAnimatedStyle(() => {
@@ -102,7 +106,7 @@ export const ScreenCard = memo(function ScreenCard({
       activityState={active ? 2 : 1}
       screenOrientation={orientation}
       style={StyleSheet.absoluteFill}
-      pointerEvents={active ? "auto" : "none"}
+      pointerEvents="box-none"
       accessibilityElementsHidden={!active}
       importantForAccessibility={active ? "auto" : "no-hide-descendants"}
     >
