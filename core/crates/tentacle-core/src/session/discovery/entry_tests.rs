@@ -55,3 +55,20 @@ fn signing_out_of_tentacle_leads_back_to_that_server_not_to_the_last_direct_jell
         json!({ "kind": "server", "serverUrl": TEST_SERVER_URL })
     );
 }
+
+#[test]
+fn a_chosen_tentacle_server_wins_over_the_last_direct_jellyfin_before_any_login() {
+    let host = TestHost::with_direct_session();
+    for intent in [
+        json!({ "domain": "accounts", "type": "directRemember" }),
+        json!({ "domain": "session", "type": "changeServer" }),
+        json!({ "domain": "session", "type": "setServer", "serverUrl": TEST_SERVER_URL }),
+    ] {
+        assert_eq!(host.ask(intent.clone())["status"], "ok", "{intent}");
+    }
+    assert_eq!(
+        entry_start(&host),
+        json!({ "kind": "server", "serverUrl": TEST_SERVER_URL }),
+        "app fermée avant de se connecter : le serveur choisi, pas le Jellyfin d'avant"
+    );
+}
