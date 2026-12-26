@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { Children, memo, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -75,10 +75,10 @@ export const Button = memo(function Button({
       testID={testID}
       onPress={onPress}
       onLongPress={onLongPress}
-      disabled={disabled || busy}
+      disabled={disabled}
+      busy={busy}
       label={label ?? children}
       hint={hint}
-      state={{ busy: !!busy }}
       hitSlop={reach(height)}
       style={[st.button, { height, borderRadius: height / 2, paddingHorizontal: PAD[size] }, wide && st.wide, style]}
     >
@@ -90,7 +90,17 @@ export const Button = memo(function Button({
   );
 });
 
+/**
+ * Des boutons côte à côte, qui se partagent la largeur. Un libellé ne se coupe pas : sur un petit écran, ou dans une langue
+ * plus longue, celui qui ne tient plus passe à la ligne, entier.
+ */
+export function ButtonRow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[st.row, style]}>{Children.map(children, (child) => (child ? <View style={st.cell}>{child}</View> : null))}</View>;
+}
+
 const st = StyleSheet.create({
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  cell: { flexGrow: 1 },
   button: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, flexShrink: 1 },
   wide: { alignSelf: "stretch", width: "100%" },
   label: { flexShrink: 1 },

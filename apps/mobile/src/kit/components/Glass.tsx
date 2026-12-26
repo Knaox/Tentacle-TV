@@ -16,7 +16,8 @@ if (Platform.OS === "ios") {
   AccessibilityInfo.addEventListener("reduceTransparencyChanged", say);
 }
 
-function useSolidGlass(): boolean {
+/** Vrai : le système demande moins de transparence, le verre se peint en aplat (`styles.fill.glassSolid`). */
+export function useSolidGlass(): boolean {
   const [value, setValue] = useState(solid);
   useEffect(() => {
     setValue(solid);
@@ -25,6 +26,9 @@ function useSolidGlass(): boolean {
   }, []);
   return value;
 }
+
+/** Le flou d'avant iOS 26 et d'Android : une seule mesure, pour une pièce de verre qui se dessine elle-même. */
+export const GLASS_BLUR = { dark: 34, light: 42, reduction: 4 } as const;
 
 export interface GlassProps {
   radius: number;
@@ -63,7 +67,7 @@ export const Glass = memo(function Glass({ radius, weight = "control", interacti
   }
   return (
     <View pointerEvents="none" style={[shape, st.clip]}>
-      <BlurView intensity={mode === "dark" ? 34 : 42} tint={mode} experimentalBlurMethod="dimezisBlurView" blurReductionFactor={4} style={StyleSheet.absoluteFill} />
+      <BlurView intensity={GLASS_BLUR[mode]} tint={mode} experimentalBlurMethod="dimezisBlurView" blurReductionFactor={GLASS_BLUR.reduction} style={StyleSheet.absoluteFill} />
       <Animated.View style={[StyleSheet.absoluteFill, tint]} />
       <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius }, st.edge, mode === "dark" ? st.lightDark : st.lightLight, styles.edge.rim2]} />
     </View>

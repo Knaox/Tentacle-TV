@@ -41,7 +41,7 @@ export const RoundButton = memo(function RoundButton({
   const { tone, color } = inkOf(kind);
   return (
     <Press
-      testID={testID} label={label} hint={hint} disabled={disabled || busy} state={{ busy: !!busy }}
+      testID={testID} label={label} hint={hint} disabled={disabled} busy={busy}
       onPress={onPress} onLongPress={onLongPress} hitSlop={reach(size)}
       style={[st.round, { width: size, height: size, borderRadius: size / 2 }, style]}
     >

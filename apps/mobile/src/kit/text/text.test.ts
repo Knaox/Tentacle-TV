@@ -37,17 +37,18 @@ describe("le titre ajusté", () => {
     expect(lines.length).toBeLessThanOrEqual(4);
     expect(size).toBeGreaterThanOrEqual(30);
   });
-  it("un mot sans fin rapetisse et reste entier", () => {
-    const { size, lines, cut } = fitTitle("Donaudampfschifffahrtselektrizitätenhauptbetriebswerk", phone);
+  it("un long mot rapetisse et reste entier ; un mot sans fin se coupe à un corps qui se lit", () => {
+    const { size, lines, cut } = fitTitle("Donaudampfschifffahrtsgesellschaft", phone);
     expect(lines).toHaveLength(1);
     expect(textWidth(lines[0], cut) * size).toBeLessThanOrEqual(353);
+    expect(fitTitle("Donau".repeat(16), phone)).toMatchObject({ size: 18, broken: true });
   });
   it("le japonais se compte en pleines largeurs", () => {
     const { size, cut } = fitTitle("千と千尋の神隠し", phone);
     expect(textWidth("千と千尋の神隠し", cut) * size).toBeLessThanOrEqual(353);
   });
   it("un titre vide ne casse rien", () => {
-    expect(fitTitle("  ", phone).lines).toEqual([""]);
+    expect(fitTitle("  ", phone)).toMatchObject({ lines: [""], size: 104 });
   });
   it("le dessin suit le corps", () => {
     expect([cutOf(28), cutOf(50), cutOf(90)]).toEqual(["text", "mid", "large"]);

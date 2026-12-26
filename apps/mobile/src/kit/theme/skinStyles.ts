@@ -56,7 +56,10 @@ function useRole({ now, rest }: SkinSource, base: SkinBase, role: Role, prop: Pr
     // Côté JavaScript (le premier rendu d'une vue), la palette d'arrivée se lit sur place : demander sa valeur au
     // fil d'interface l'arrêterait à chaque texte monté.
     const color = _WORKLET ? now.value[from.value + index] : rest()[restFrom() + index];
-    return { [prop]: color } as unknown as { [key in Prop]: ColorValue };
+    // Pas de clé calculée dans l'objet (`{ [prop]: … }`) : Reanimated n'emporte pas `prop` sur le fil d'interface.
+    const style: Record<string, number> = {};
+    style[prop] = color;
+    return style as unknown as { [key in Prop]: ColorValue };
   });
 }
 

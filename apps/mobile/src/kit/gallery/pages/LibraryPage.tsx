@@ -27,7 +27,7 @@ export function LibraryPage() {
       {pad ? <ColorRibbon colors={DEMO_RIBBON} height={64} radius={16} style={st.ribbon} label="Parcourir par couleur" /> : null}
       <View style={pad ? null : st.beside}>
         <Grid items={MANY} keyOf={(film) => film.key} render={(film, cell) => (
-          <PosterCard bare width={cell} title={film.title} rating={film.rating} seen={film.seen} picture={film.poster as never} marked={marked === film.key} onPress={() => setMarked(film.key)} />
+          <PosterCard bare width={cell} title={film.title} rating={film.rating} seen={film.seen} picture={film.poster} marked={marked === film.key} onPress={() => setMarked(film.key)} />
         )} />
       </View>
     </Gutter>

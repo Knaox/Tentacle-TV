@@ -58,6 +58,9 @@ font.setupHorizontalHeader(ascent=UPM, descent=0)
 font.setupNameTable({"familyName": "TentacleIcons", "styleName": "Regular", "psName": "TentacleIcons"})
 font.setupOS2(sTypoAscender=UPM, sTypoDescender=0, sTypoLineGap=0, usWinAscent=UPM, usWinDescent=0)
 font.setupPost()
+# Aucune date : la même source rend le même fichier, au bit près.
+font.updateHead(created=0, modified=0)
+font.font.recalcTimestamp = False
 font.save(os.path.join(FONTS, "TentacleIcons.ttf"))
 
 HEAD = "// Écrit par `scripts/build_kit_fonts.py` : ne se retouche pas à la main.\n"
@@ -78,7 +81,8 @@ with open(os.path.join(KIT_SRC, "text/titleMetrics.generated.ts"), "w") as out:
     out.write(f"{HEAD}// Largeur (en millièmes du corps) → les caractères qui l'ont.\n")
     out.write("export const TITLE_WIDTHS: Record<\"text\" | \"mid\" | \"large\", Record<number, string>> = {\n")
     for cut, file in TITLES.items():
-        rows = "\n".join(f"    {w}: {json.dumps(c, ensure_ascii=True)}," for w, c in widths(file).items() if w)
-        out.write(f"  {cut}: {{\n{rows}\n  }},\n")
+        rows = [f"{w}: {json.dumps(c, ensure_ascii=True)}," for w, c in widths(file).items() if w]
+        lines = "\n".join("    " + " ".join(rows[i : i + 4]) for i in range(0, len(rows), 4))
+        out.write(f"  {cut}: {{\n{lines}\n  }},\n")
     out.write("};\n")
 print(len(names), "icônes ;", {f: os.path.getsize(os.path.join(FONTS, f)) for f in sorted(os.listdir(FONTS))})

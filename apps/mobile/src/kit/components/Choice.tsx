@@ -93,7 +93,7 @@ export function Segmented<K extends string>({ options, value, onChange, label, s
           style={st.segment}
         >
           {one.icon ? <Icon name={one.icon} size={15} tone={i === index ? "bg" : "ink2"} /> : null}
-          <Txt kind="chip" tone={i === index ? "bg" : "ink2"} lines={1} maxFontSizeMultiplier={1.15}>{one.label}</Txt>
+          <Txt kind="chip" tone={i === index ? "bg" : "ink2"} lines={1} maxFontSizeMultiplier={1.15} style={st.segmentText}>{one.label}</Txt>
         </Press>
       ))}
     </Animated.View>
@@ -136,12 +136,13 @@ export const SwitchFace = memo(function SwitchFace({ on }: { on: boolean }) {
 });
 
 const st = StyleSheet.create({
-  chip: { flexDirection: "row", alignItems: "center", gap: 7, height: 36, paddingHorizontal: 15, borderRadius: 18 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 7, height: 36, maxWidth: 280, paddingHorizontal: 15, borderRadius: 18 },
   chips: { flexGrow: 0, marginVertical: -4 },
   wrapped: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   segmented: { flexDirection: "row", padding: 3, borderRadius: 21 },
   thumb: { position: "absolute", left: 3, top: 3, bottom: 3, borderRadius: 18 },
   segment: { flex: 1, flexDirection: "row", gap: 6, height: 36, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  segmentText: { flexShrink: 1 },
   track: { width: 52, height: 32, borderRadius: 16, justifyContent: "center" },
   lit: { borderRadius: 16 },
   ball: { width: 26, height: 26, marginLeft: 3, borderRadius: 13, backgroundColor: "#ffffff", boxShadow: "0px 2px 6px 0px rgba(0, 0, 0, 0.35)" },
