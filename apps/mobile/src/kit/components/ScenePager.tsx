@@ -3,6 +3,7 @@ import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } f
 import Animated, {
   useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue,
 } from "react-native-reanimated";
+import { afterDraw } from "../motion/afterDraw";
 
 import { DarkSkin, useFollowSkin, useKitSize, type SkinFace } from "../theme";
 
@@ -30,7 +31,10 @@ export function ScenePager<T>({ items, keyOf, faces, render, page, onPage, place
   const settled = useRef(page);
   const still = useReducedMotion();
   useFollowSkin(faces, place, page);
-  const scroll = useAnimatedScrollHandler((event) => { place.value = event.contentOffset.x / width; }, [width]);
+  const scroll = useAnimatedScrollHandler((event) => {
+    const next = event.contentOffset.x / width;
+    afterDraw(() => { place.value = next; });
+  }, [width]);
   useEffect(() => {
     if (settled.current === page) return;
     settled.current = page;

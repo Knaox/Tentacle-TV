@@ -3,6 +3,7 @@ import { createContext, useContext, useMemo, type ReactElement, type ReactNode }
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector, type PanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedScrollHandler, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { afterDraw } from "../../motion/afterDraw";
 import { Gutter } from "../../theme";
 
 export const SheetScrollContext = createContext<{
@@ -16,7 +17,12 @@ export function useSheetScroll() {
   const context = useContext(SheetScrollContext);
   const own = useSharedValue(0);
   const scrollTop = context?.scrollTop ?? own;
-  return useAnimatedScrollHandler({ onScroll: (event) => { scrollTop.value = event.contentOffset.y; } });
+  return useAnimatedScrollHandler({
+    onScroll: (event) => {
+      const y = event.contentOffset.y;
+      afterDraw(() => { scrollTop.value = y; });
+    },
+  });
 }
 
 /** Autour d'une liste à soi dans une feuille : la feuille décide d'abord si elle prend le doigt. */

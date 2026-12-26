@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { afterDraw } from "../motion/afterDraw";
 
 import { Button, Chips, GutterProvider, INK, Glass, SkinProvider, Txt, setStrongContrast, useInkUnder, useKitSize, useSkin, type SkinMode } from "..";
 import { hardFace } from "./hard";
@@ -58,7 +59,10 @@ function GalleryPage({ state, show, scroll }: { state: GalleryState; show: Bench
   const page = PAGES[state.page];
   const Page = page.Page;
   const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => { scrollY.value = event.contentOffset.y; });
+  const onScroll = useAnimatedScrollHandler((event) => {
+    const y = event.contentOffset.y;
+    afterDraw(() => { scrollY.value = y; });
+  });
   useEffect(() => { scrollY.value = 0; }, [scrollY, state.page, state.film]);
   // Dans l'app, c'est la pile d'écrans qui le fait (`kit/navigation`).
   const clock = useInkUnder(scrollY, insets.top / 2);
