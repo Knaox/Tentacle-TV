@@ -18,6 +18,7 @@ import { LicensePanel } from "@/components/detail/LicensePanel";
 import { LostPage } from "@/components/detail/LostPage";
 import { MissingHint } from "@/components/detail/MissingHint";
 import { Overview } from "@/components/detail/Overview";
+import { FicheFaceProvider } from "@/components/detail/ficheFace";
 import { ReelSection } from "@/components/detail/ReelSection";
 import { SagaSection } from "@/components/detail/SagaSection";
 import { useFicheTrailer } from "@/components/detail/useFicheTrailer";
@@ -49,7 +50,9 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
   if (!view && fiche.status === "refused") return <LostPage onRetry={GONE.has(fiche.code ?? "") ? undefined : () => void fiche.reload()} />;
   return (
     <SkinProvider face={face}>
-      {view ? <Fiche view={view} gestures={gestures} openSeasonId={openSeasonId} reload={() => void fiche.reload()} /> : <Waiting />}
+      <FicheFaceProvider value={face}>
+        {view ? <Fiche view={view} gestures={gestures} openSeasonId={openSeasonId} reload={() => void fiche.reload()} /> : <Waiting />}
+      </FicheFaceProvider>
       <Bar view={view} face={face} />
     </SkinProvider>
   );
@@ -58,8 +61,8 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
 function Bar({ view, face }: { view: LibraryFicheView | undefined; face: ReturnType<typeof useLook> }) {
   const { back } = useScreenBack();
   const more = useCallback(() => {
-    if (view) openTitleSheet({ id: view.id, title: view.name, poster: view.posterWide ? null : view.posterUrl, onFiche: true, onDeleted: back });
-  }, [view, back]);
+    if (view) openTitleSheet({ id: view.id, title: view.name, poster: view.posterWide ? null : view.posterUrl, skin: face, onFiche: true, onDeleted: back });
+  }, [view, face, back]);
   return <FicheBar title={view?.name ?? ""} face={face} onMore={view ? more : undefined} />;
 }
 
