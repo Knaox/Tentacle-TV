@@ -19,9 +19,11 @@ export const FavoriteTiles = memo(function FavoriteTiles({ resume, unseen, statu
   const { pad } = useKitSize();
   const tap = (key: string) => () => onStatus(status === key ? null : key);
   if (resume.count === 0 && unseen.count === 0) return null;
+  // Seule sur une tablette, une tuile ne traverse pas toute la page.
+  const alone = pad && (resume.count === 0 || unseen.count === 0);
   return (
     <DarkSkin>
-      <View style={[st.row, { gap: pad ? 14 : 10 }]}>
+      <View style={[st.row, { gap: pad ? 14 : 10 }, alone && st.alone]}>
         {resume.count > 0 ? <Tile share={pad ? 1.6 : 1.35} name={t("statResume")} {...resume} on={status === "IsResumable"} onPress={tap("IsResumable")} /> : null}
         {unseen.count > 0 ? <Tile share={1} name={t("statUnplayed")} {...unseen} on={status === "IsUnplayed"} onPress={tap("IsUnplayed")} /> : null}
       </View>
@@ -56,6 +58,7 @@ const VEIL = [0, 0, 0.55, 0.9, 1] as const;
 
 const st = StyleSheet.create({
   row: { flexDirection: "row" },
+  alone: { maxWidth: 520 },
   tile: { borderRadius: 22, overflow: "hidden", borderCurve: "continuous" },
   words: { position: "absolute", left: 16, right: 16, bottom: 14, gap: 3 },
   check: { position: "absolute", right: 12, top: 12, width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },

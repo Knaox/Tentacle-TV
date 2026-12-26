@@ -5,20 +5,20 @@
  */
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
-import { Image } from "expo-image";
-import { readPixels, PIXELS_SIDE } from "@tentacle-tv/core-native";
+import { PIXELS_SIDE } from "@tentacle-tv/core-native";
 import { askOrRefuse, useCoreScreenActive } from "@tentacle-tv/api-client";
+import { picturePixels } from "@/core/picturePixels";
 
 /** Les images lues ensemble : l'écran garde ses connexions. */
 const TOGETHER = 4;
 /** Au moins ce temps entre deux vagues : le mur ne frémit pas à chaque affiche. */
 const PACE_MS = 1600;
-const LOADED = { maxWidth: 96, maxHeight: 96 };
+const SIDE = 96;
 
 async function learn(url: string): Promise<void> {
   let pixels = "";
   try {
-    pixels = await readPixels(await Image.loadAsync({ uri: url }, LOADED));
+    pixels = await picturePixels(url, SIDE);
   } catch {
     // Illisible : des pixels vides le disent au moteur, qui n'y revient qu'au prochain lancement.
   }

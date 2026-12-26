@@ -86,7 +86,7 @@ export function WatchlistScreen() {
           <Gutter>
             <ListHead
               list="watchlist" name={name} facts={facts} bare={!data || empty} onFilters={() => setFiltering(true)}
-              lead={<Button kind="action" icon="play-fill" wide busy={starting} disabled={tiles.length === 0} onPress={evening}>{t("mue:library.evening")}</Button>}
+              lead={<Button kind="action" icon="play-fill" wide={!pad} busy={starting} disabled={tiles.length === 0} onPress={evening}>{t("mue:library.evening")}</Button>}
             />
             {page.status === "loading" ? <Waiting pad={pad} /> : null}
             {page.status === "refused" ? <View style={st.state}><PageTrouble onRetry={() => void page.reload()} /></View> : null}

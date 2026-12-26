@@ -5,9 +5,12 @@
 import { type ReactElement, type ReactNode } from "react";
 import { StyleSheet, type RefreshControlProps } from "react-native";
 import Animated from "react-native-reanimated";
-import { useSkin } from "@/kit";
+import { useKitSize, useSkin } from "@/kit";
 import { PullGuard, useSceneEdge, type useScreenScroll } from "@/kit/navigation";
 import { useShellInsets } from "@/kit/shell";
+
+/** Sur une tablette, rien ne tient le haut de la page : son titre y prend un peu d'air. */
+export const PAD_HEAD = 28;
 
 interface WallScrollProps {
   scroll: ReturnType<typeof useScreenScroll>;
@@ -21,6 +24,7 @@ interface WallScrollProps {
 export function WallScroll({ scroll, children, belowHeader = true, foot = 0, refreshControl }: WallScrollProps) {
   const insets = useShellInsets();
   const { styles } = useSkin();
+  const { pad } = useKitSize();
   useSceneEdge();
   return (
     <PullGuard>
@@ -34,7 +38,7 @@ export function WallScroll({ scroll, children, belowHeader = true, foot = 0, ref
         automaticallyAdjustKeyboardInsets
         refreshControl={refreshControl}
         style={[StyleSheet.absoluteFill, styles.fill.bg]}
-        contentContainerStyle={{ paddingTop: belowHeader ? insets.top : 0, paddingBottom: insets.bottom + foot }}
+        contentContainerStyle={{ paddingTop: belowHeader ? insets.top + (pad ? PAD_HEAD : 0) : 0, paddingBottom: insets.bottom + foot }}
       >
         {children}
       </Animated.ScrollView>

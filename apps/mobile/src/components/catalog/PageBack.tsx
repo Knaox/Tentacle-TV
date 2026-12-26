@@ -6,9 +6,10 @@ import { memo } from "react";
 import { FicheBar } from "@/components/detail/FicheBar";
 import { useKitSize, type SkinFace } from "@/kit";
 import { HEADER } from "@/kit/shell/useShellInsets";
+import { PAD_HEAD } from "./WallScroll";
 
 /** Sur une tablette, la page ne laisse pas de place à un en-tête : celle que prend le retour. */
-export const PAD_BACK_ROOM = HEADER.height + 6;
+export const PAD_BACK_ROOM = HEADER.height + 6 - PAD_HEAD;
 
 interface PageBackProps {
   title: string;

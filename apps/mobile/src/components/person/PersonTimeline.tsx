@@ -1,6 +1,6 @@
 /**
  * SA FILMOGRAPHIE dans l'ordre de sa vie : une ligne qui descend, un point par titre à la couleur de son affiche, l'année en
- * géant. En trois colonnes sur une tablette. Seuls les titres qui approchent de l'écran sont montés.
+ * géant. En colonnes sur une tablette. Seuls les titres qui approchent de l'écran sont montés.
  */
 import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
@@ -22,13 +22,25 @@ const tileOf = ({ card }: LibraryPersonTitle): TitleTile => ({
 
 const PHONE = { columns: 1, row: 186, poster: 104 };
 const PAD = { columns: 3, row: 268, poster: 104 };
+/** Une tablette debout n'a pas la place de trois. */
+const UPRIGHT = { ...PAD, columns: 2 };
+const ROOMY = 760;
 const GAP = 22;
+
+/** La teinte la plus franche d'une affiche : un blanc cassé ne ferait pas un point sur une page claire. */
+function brightest(tints: readonly string[] | undefined): string | undefined {
+  const spread = (hex: string) => {
+    const parts = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+    return Math.max(...parts) - Math.min(...parts);
+  };
+  return tints?.reduce((best, one) => (spread(one) > spread(best) ? one : best));
+}
 
 export const PersonTimeline = memo(function PersonTimeline({ titles, scrollY }: { titles: readonly LibraryPersonTitle[]; scrollY: SharedValue<number> }) {
   const { pad, width: screen } = useKitSize();
   const { left } = useGutters();
   const width = useContentWidth();
-  const { columns, row, poster } = pad ? PAD : PHONE;
+  const { columns, row, poster } = pad ? (width < ROOMY ? UPRIGHT : PAD) : PHONE;
   const cell = (width - GAP * (columns - 1)) / columns;
   const rows = useRowWindow({ scrollY, row, count: Math.ceil(titles.length / columns) });
   const epoch = useEpoch(`${screen}`);
@@ -44,7 +56,7 @@ export const PersonTimeline = memo(function PersonTimeline({ titles, scrollY }: 
           <Placed key={tile.key} x={(at % columns) * (cell + GAP)} y={Math.floor(at / columns) * row} epoch={epoch} style={{ width: cell }}>
             <Stop
               title={title} tile={tile} poster={poster} height={row} pad={pad} width={cell}
-              last={at === titles.length - 1} dot={tile.poster ? tints.get(tile.poster)?.[0] : undefined}
+              last={at === titles.length - 1} dot={tile.poster ? brightest(tints.get(tile.poster)) : undefined}
             />
           </Placed>
         );
