@@ -1,8 +1,8 @@
-import { memo, type ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { memo, useCallback, useLayoutEffect, type ReactNode } from "react";
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { useKitSize, useSkin } from "../theme";
+import { NO_SCENE, useKitSize, usePageEdge, useSkin } from "../theme";
 import { SkinFade } from "./SkinGradient";
 
 /**
@@ -11,13 +11,18 @@ import { SkinFade } from "./SkinGradient";
  * des tons sales, et un titre posé dedans ne se lit plus. Son haut garde un peu du ton du film et s'éclaircit en
  * descendant : l'œil passe du sombre au clair en deux temps.
  *
- * En sombre, la page a déjà la couleur du bas de l'image : rien n'est dessiné, rien ne se déplace.
+ * En sombre, la page a déjà la couleur du bas de l'image : rien n'est dessiné, rien ne se déplace. À poser dans la page qui
+ * défile, juste après la scène : sa place dit à l'heure du téléphone quand changer d'encre.
  */
 export const PageBelow = memo(function PageBelow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { mode } = useSkin();
   const light = mode === "light";
+  const edge = usePageEdge();
+  const measure = useCallback((event: LayoutChangeEvent) => { edge.value = event.nativeEvent.layout.y; }, [edge]);
+  // Avant la mise en page de ce qui la remplace, sinon la suivante perdrait sa place.
+  useLayoutEffect(() => () => { edge.value = NO_SCENE; }, [edge]);
   return (
-    <View style={[light && st.room, style]}>
+    <View onLayout={measure} style={[light && st.room, style]}>
       {light ? <Cloth /> : null}
       {children}
     </View>

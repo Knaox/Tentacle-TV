@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { faceOfLook, type LookColors } from "./fromLook";
 import { INK } from "./inkFace";
 import { colorNow, fade, mixColor, mixTrack, toCss } from "./mix";
-import { PALETTE_SIZE, ROLES, baseOf, pack, roleAt, toNumber } from "./roles";
+import { PALETTE_SIZE, ROLES, baseOf, pack, roleAt, strengthen, toNumber } from "./roles";
 
 describe("la peau, rangée et mêlée", () => {
   it("lit six et huit chiffres, et les réécrit", () => {
@@ -52,6 +52,17 @@ describe("la peau, rangée et mêlée", () => {
 
   it("allège sans toucher à la teinte", () => {
     expect(fade(0x12345680, 0.5)).toBe(0x12345640);
+  });
+});
+
+describe("le contraste augmenté", () => {
+  it("chaque encre prend celle d'au-dessus, le verre devient plein, et rien d'autre ne bouge", () => {
+    const more = strengthen(INK.light!);
+    expect([more.ink, more.ink2, more.ink3]).toEqual([INK.light!.ink, INK.light!.ink, INK.light!.ink2]);
+    expect([more.glass, more.glassBar]).toEqual([INK.light!.glassSolid, INK.light!.glassSolid]);
+    expect([more.bg, more.key, more.stage]).toEqual([INK.light!.bg, INK.light!.key, INK.light!.stage]);
+    expect(pack(INK, true)).not.toEqual(pack(INK));
+    expect(pack(INK, false)).toEqual(pack(INK));
   });
 });
 

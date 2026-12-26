@@ -11,7 +11,7 @@ const NAMES = {
   key: "accent", onKey: "onAccent", soft: "accentSoft",
   ok: "statusSuccessFg", okBg: "statusSuccessBg", warn: "statusWarningFg", warnBg: "statusWarningBg", bad: "statusErrorFg", badBg: "statusErrorBg",
   glass: "glass", glassBar: "glassBar", glassSolid: "glassSolid", rim: "rim", rim2: "rimSoft",
-  scrim: "surfaceOverlay", stage: "stage", badge: "badge",
+  scrim: "surfaceOverlay", stage: "stage", badge: "badge", star: "star",
 } as const satisfies Record<Exclude<Role, "onAction">, string>;
 
 /** La part d'`AppearanceColors` que le kit lit. */

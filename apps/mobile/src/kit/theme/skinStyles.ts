@@ -11,12 +11,12 @@ import { ACTION_AT, roleAt, type Role } from "./roles";
  * la liste des vues qui portent un style : changer de peau, c'est une couleur calculée par rôle, posée d'un coup sur
  * toutes ces vues, sans un rendu React. Une vue de plus ne coûte ni crochet ni calcul.
  */
-export const TEXT_ROLES = ["ink", "ink2", "ink3", "key", "onKey", "onAction", "bg", "ok", "warn", "bad"] as const satisfies readonly Role[];
+export const TEXT_ROLES = ["ink", "ink2", "ink3", "key", "onKey", "onAction", "bg", "ok", "warn", "bad", "star"] as const satisfies readonly Role[];
 export const FILL_ROLES = [
   "bg", "bg1", "bg2", "bg3", "line", "fill", "fill2", "ink", "key", "soft", "okBg", "warnBg", "badBg",
   "glass", "glassBar", "glassSolid", "scrim", "stage", "badge",
 ] as const satisfies readonly Role[];
-export const EDGE_ROLES = ["line", "key", "rim2", "bg"] as const satisfies readonly Role[];
+export const EDGE_ROLES = ["line", "key", "rim2", "bg", "bad"] as const satisfies readonly Role[];
 
 export type TextRole = (typeof TEXT_ROLES)[number];
 export type FillRole = (typeof FILL_ROLES)[number];

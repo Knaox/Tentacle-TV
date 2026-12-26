@@ -15,9 +15,9 @@ export type Passage = "cloth" | "horizon" | "card";
 export const PASSAGES: Record<Passage, string> = { cloth: "La nappe", horizon: "L'horizon", card: "La carte" };
 
 /** Ce qui suit la scène. */
-export function PassageBelow({ kind = "cloth", skin, children }: { kind?: Passage; skin: string; children: ReactNode }) {
+export function PassageBelow({ kind, skin, children }: { kind?: Passage; skin: string; children: ReactNode }) {
   const { mode } = useSkin();
-  if (mode === "dark" || kind === "cloth") return <PageBelow>{children}</PageBelow>;
+  if (mode === "dark" || !kind || kind === "cloth") return <PageBelow>{children}</PageBelow>;
   if (kind === "card") return <View style={st.afterCard}>{children}</View>;
   // L'horizon : un dégradé qui reste dans la TEINTE du film, treize arrêts, sans rien poser dedans.
   return (

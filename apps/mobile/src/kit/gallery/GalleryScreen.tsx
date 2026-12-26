@@ -10,7 +10,7 @@ const PASSAGE_KEYS = Object.keys(PASSAGES) as Passage[];
 
 /** La route `/dev/kit` : la page, la peau et le mode se disent dans l'adresse. */
 export function GalleryScreen() {
-  const params = useLocalSearchParams<{ page?: string; skin?: string; mode?: string; bare?: string; film?: string; passage?: string }>();
+  const params = useLocalSearchParams<{ page?: string; skin?: string; mode?: string; bare?: string; film?: string; passage?: string; chrome?: string }>();
   const theme = useTheme();
   const initial = useMemo<GalleryState>(() => ({
     page: PAGE_KEYS.find((key) => key === params.page) ?? "pieces",
@@ -18,6 +18,7 @@ export function GalleryScreen() {
     mode: params.mode === "light" || params.mode === "dark" ? params.mode : theme.scheme,
     bare: params.bare === "1",
     film: params.film,
+    chrome: params.chrome === "1",
     passage: PASSAGE_KEYS.find((key) => key === params.passage),
   // L'adresse donne le départ ; ensuite, ce sont les boutons.
   // eslint-disable-next-line react-hooks/exhaustive-deps

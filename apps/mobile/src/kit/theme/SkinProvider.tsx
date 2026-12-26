@@ -4,8 +4,10 @@ import {
 } from "react-native-reanimated";
 
 import { useTheme } from "@/theme/appThemeContext";
+import { strongContrast, useStrongContrast } from "./contrast";
 import { INK } from "./inkFace";
 import { mixTrack, toCss } from "./mix";
+import { NO_SCENE } from "./sceneEdge";
 import { baseOf, pack, roleAt, type Role, type SkinFace, type SkinMode } from "./roles";
 import { baseFor, useSkinStyles, type SkinBase, type SkinBases, type SkinSource, type SkinStyles } from "./skinStyles";
 
@@ -49,17 +51,22 @@ interface SkinValue extends Skin {
   bases: SkinBases;
   /** La même peau pour ce qui vit SUR une image : sa moitié sombre. En sombre, c'est elle-même. */
   overPicture: SkinValue;
+  /** Où commence la page sous la scène, dans le contenu de l'écran (`PageBelow`) ; `NO_SCENE` sans image en haut. */
+  edge: SharedValue<number>;
+  /** Le système demande plus de contraste. */
+  strong: boolean;
 }
 
 const SkinContext = createContext<SkinValue | null>(null);
 
-function useDrive(face: SkinFace): SkinDrive {
+function useDrive(face: SkinFace, strong: boolean): SkinDrive {
   const [live] = useState(() => ({ faces: [face], at: 0 }));
   const [arrivals] = useState(() => new Set<() => void>());
-  const cache = useRef<{ face: SkinFace; packed: number[] } | null>(null);
+  const cache = useRef<{ face: SkinFace; strong: boolean; packed: number[] } | null>(null);
   const rest = useCallback(() => {
     const worn = live.faces[live.at];
-    if (cache.current?.face !== worn) cache.current = { face: worn, packed: pack(worn) };
+    const more = strongContrast();
+    if (cache.current?.face !== worn || cache.current.strong !== more) cache.current = { face: worn, strong: more, packed: pack(worn, more) };
     return cache.current.packed;
   }, [live]);
   const [first] = useState(() => [rest()]);
@@ -72,7 +79,7 @@ function useDrive(face: SkinFace): SkinDrive {
     live.faces = [next];
     live.at = 0;
     arrivals.forEach((tell) => tell());
-    const steps = [...via, next].map(pack);
+    const steps = [...via, next].map((one) => pack(one, strongContrast()));
     runOnUI(() => {
       "worklet";
       // Repart de la couleur AFFICHÉE : changer d'avis en route ne saute pas.
@@ -81,6 +88,21 @@ function useDrive(face: SkinFace): SkinDrive {
       place.value = withTiming(steps.length, CHANGE);
     })();
   }, [live, arrivals, place, track]);
+
+  // Le réglage du système change pendant que l'écran est là : les mêmes peaux, rangées autrement.
+  const told = useRef(strong);
+  useEffect(() => {
+    if (told.current === strong) return;
+    told.current = strong;
+    arrivals.forEach((tell) => tell());
+    const packed = live.faces.map((one) => pack(one, strong));
+    const at = live.at;
+    runOnUI(() => {
+      "worklet";
+      track.value = packed;
+      place.value = at;
+    })();
+  }, [strong, live, arrivals, track, place]);
 
   const [drive] = useState(() => ({ now, rest, track, place, live, arrivals, wear }));
   return drive;
@@ -111,7 +133,7 @@ function useBase(mode: SkinMode): SkinBase {
 }
 
 /** Les styles d'un mode, sur une peau déjà conduite. `page` : ce que lit le bas d'une scène. */
-function useSkinValue(drive: SkinDrive, mode: SkinMode, own: SkinBase, page: SkinBase, pageMode: SkinMode): Omit<SkinValue, "overPicture"> {
+function useSkinValue(drive: SkinDrive, mode: SkinMode, own: SkinBase, page: SkinBase, pageMode: SkinMode): Omit<SkinValue, "overPicture" | "edge" | "strong"> {
   const [bases] = useState<SkinBases>(() => ({ own, page }));
   const styles = useSkinStyles(drive, bases);
   return useMemo(() => ({
@@ -132,7 +154,9 @@ interface SkinProviderProps {
 /** Un par écran. */
 export function SkinProvider({ face, mode, children }: SkinProviderProps) {
   const theme = useTheme();
-  const drive = useDrive(face ?? INK);
+  const strong = useStrongContrast();
+  const drive = useDrive(face ?? INK, strong);
+  const edge = useSharedValue(NO_SCENE);
   const worn = mode ?? theme.scheme;
   const page = useBase(worn);
   const dark = useBase("dark");
@@ -141,10 +165,10 @@ export function SkinProvider({ face, mode, children }: SkinProviderProps) {
   // garde son arbre, donc son image à l'écran. En créer un en route la remontait, et l'image clignotait.
   const over = useSkinValue(drive, "dark", dark, page, worn);
   const value = useMemo<SkinValue>(() => {
-    const overPicture = { ...over } as SkinValue;
+    const overPicture = { ...over, edge, strong } as SkinValue;
     overPicture.overPicture = overPicture;
-    return { ...own, overPicture };
-  }, [own, over]);
+    return { ...own, overPicture, edge, strong };
+  }, [own, over, edge, strong]);
   useEffect(() => { if (face) drive.wear(face); }, [drive, face]);
   return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;
 }
@@ -170,25 +194,30 @@ export function useSkin(): Skin {
   return useSkinInside();
 }
 
+/** Où commence la page sous la scène : `PageBelow` l'écrit, l'heure du téléphone et l'en-tête le lisent (`statusInkAt`). */
+export function usePageEdge(): SharedValue<number> {
+  return useSkinInside().edge;
+}
+
 /**
  * La peau suit un DOIGT : la page 1,3 d'une scène qu'on glisse porte la deuxième peau, à 30 % de la troisième.
  * `place` vit sur le fil d'interface (un défilement) ; `settled` est la page posée, dite par React.
  */
 export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, settled: number): void {
   // Un à un : `drive` entier dans un worklet y emporterait `live`, que React écrit, et Reanimated le figerait.
-  const { track, place: target, live, arrivals } = useSkinInside().drive;
+  const { strong, drive: { track, place: target, live, arrivals } } = useSkinInside();
   useEffect(() => {
     if (faces.length === 0) return;
     live.faces = faces;
     live.at = Math.min(Math.max(0, settled), faces.length - 1);
-    const packed = faces.map(pack);
+    const packed = faces.map((one) => pack(one, strong));
     runOnUI(() => {
       "worklet";
       track.value = packed;
     })();
   // La page posée se suit au rendu, juste dessous.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [track, live, faces]);
+  }, [track, live, faces, strong]);
   // Pendant le rendu, pas dans un effet : ce qui se monte dans ce même rendu (le liseré de la carte choisie) prend sa
   // couleur d'arrivée ici, et rien ne viendrait plus la corriger une fois le doigt posé.
   if (faces.length > 0 && live.faces === faces) live.at = Math.min(Math.max(0, settled), faces.length - 1);
