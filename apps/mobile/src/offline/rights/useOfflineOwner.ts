@@ -16,12 +16,17 @@ import { useAccountUserId, useActiveProfile } from "@/family/profiles/profileSes
  */
 
 /**
- * Le hors ligne n'existe pas pour cette session : celle d'un profil, ou une connexion directe — l'écran
- * d'aujourd'hui ne sait garder un titre que par le serveur Tentacle (le moteur, lui, le sait déjà : axe
- * `hors-ligne`). Les titres gardés par le compte du serveur restent sur l'appareil, et reviennent avec lui.
+ * Garder un titre existe-t-il sur cette connexion ? Pas en direct : l'écran d'aujourd'hui ne sait le faire que
+ * par le serveur Tentacle (le moteur, lui, le sait déjà : axe `hors-ligne`). Les titres gardés par le compte du
+ * serveur restent sur l'appareil, et reviennent avec lui.
  */
+export function useKeepingHere(): boolean {
+  return useFunctionHere("server.config");
+}
+
+/** Le hors ligne n'existe pas pour cette session : celle d'un profil, ou une connexion qui ne sait pas garder. */
 export function useOfflineProfileSession(): boolean {
-  const here = useFunctionHere("server.config");
+  const here = useKeepingHere();
   return useActiveProfile() !== null || !here;
 }
 

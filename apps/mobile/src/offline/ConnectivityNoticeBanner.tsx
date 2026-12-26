@@ -8,8 +8,10 @@ import { CONNECTIVITY_OFFLINE_MODE_KEY } from "@tentacle-tv/shared";
 import { SHEET_MAX_WIDTH, spacing } from "@/theme";
 import { useScreenReaderEnabled } from "@/hooks/useScreenReaderEnabled";
 import { Banner } from "@/notices/NoticeHost";
+import { offlineReasonCopy } from "./offlineReasonText";
 import { useConnectivity } from "./useConnectivity";
 import { useReportStartupOverlay } from "@/startup/useStartupOverlay";
+import { useKeepingHere } from "./rights/useOfflineOwner";
 import { clearAccountFallbackNotice, useAccountFallbackNotice } from "./rights/accountFallbackNotice";
 
 /**
@@ -26,7 +28,9 @@ import { clearAccountFallbackNotice, useAccountFallbackNotice } from "./rights/a
 export const ConnectivityNoticeBanner = memo(function ConnectivityNoticeBanner() {
   const { t } = useTranslation(["errors", "offline"]);
   const insets = useSafeAreaInsets();
-  const { state, reason } = useConnectivity();
+  const connectivity = useConnectivity();
+  const keeping = useKeepingHere();
+  const { state, reason } = connectivity;
   const notice = useConnectivityNotice(state === "offline-auto", reason);
   const screenReader = useScreenReaderEnabled();
   const [root] = useSegments();
@@ -39,6 +43,7 @@ export const ConnectivityNoticeBanner = memo(function ConnectivityNoticeBanner()
   useReportStartupOverlay("connectivity", notice ? "active" : "quiet");
   // Sur le lecteur, il attend la sortie : le lecteur a ses propres messages.
   if (!notice || root === "watch") return null;
+  const copy = offlineReasonCopy(connectivity);
   return (
     <View
       pointerEvents="box-none"
@@ -49,11 +54,11 @@ export const ConnectivityNoticeBanner = memo(function ConnectivityNoticeBanner()
           key={notice.occasion}
           severity="info"
           icon={notice.kind === "device" ? "wifi-off" : "server"}
-          title={t(notice.titleKey)}
+          title={t(copy.titleKey)}
           lines={[
-            t(notice.hintKey),
+            t(copy.hintKey),
             ...(fallbackName === null ? [] : [fallbackName ? t("offline:accountFallback", { name: fallbackName }) : t("offline:accountFallbackUnnamed")]),
-            t(CONNECTIVITY_OFFLINE_MODE_KEY),
+            ...(keeping ? [t(CONNECTIVITY_OFFLINE_MODE_KEY)] : []),
           ]}
           durationMs={screenReader ? null : notice.durationMs}
           onDone={onDone}

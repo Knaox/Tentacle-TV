@@ -51,6 +51,8 @@ export interface ConnectivitySnapshot {
   linkQuality: LinkQuality;
   /** Le réseau du téléphone, d'après expo-network. */
   networkType: NetworkType;
+  /** Aucun serveur Tentacle entre l'app et Jellyfin : les mots d'une panne n'en citent pas (`offlineReasonText.ts`). */
+  jellyfinAlone: boolean;
 }
 
 /** Même clé que le web : un réglage d'appareil, comme le thème. */
@@ -89,6 +91,7 @@ const buildSnapshot = (): ConnectivitySnapshot => ({
   reason: core.reason,
   linkQuality: deriveLinkQuality(core.latency.reachable),
   networkType,
+  jellyfinAlone: direct,
 });
 
 let snapshot: ConnectivitySnapshot = buildSnapshot();
