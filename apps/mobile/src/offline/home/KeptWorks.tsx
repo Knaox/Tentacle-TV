@@ -6,6 +6,8 @@ import type { OfflineHomeCard } from "@tentacle-tv/core/generated/OfflineHomeCar
 import type { OfflineHomeView } from "@tentacle-tv/core/generated/OfflineHomeView";
 import { Chips, EmptyLine, Grid, PosterCard, SearchField, Section } from "@/kit";
 import { posterOf } from "../parts/localArt";
+import type { Say } from "../parts/words";
+import { openKeptSheet } from "./keptSheet";
 import type { OfflineHomeState } from "./useOfflineHome";
 
 /** En dessous, tout se voit d'un coup d'œil : ni recherche, ni filtre. */
@@ -27,6 +29,7 @@ export const KeptWorks = memo(function KeptWorks({ home, view }: { home: Offline
       title={card.name.title} note={card.episodes > 0 ? t("offline:rowEpisodes", { count: card.episodes }) : undefined} width={cell}
       picture={posterOf(card.itemId)} origin={`media:${card.detailId}`} seen={card.watched} progress={card.percent === null ? undefined : card.percent / 100}
       spoken={card.watched ? t("offline:watched") : undefined} onPress={() => router.push(`/media/${card.detailId}`)}
+      onLongPress={() => openKeptSheet(card, t as Say)} holdLabel={t("offline:manage")}
     />
   ), [t, router]);
   const wanted = search !== "" || library !== null;

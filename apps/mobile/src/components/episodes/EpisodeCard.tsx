@@ -43,7 +43,7 @@ export const EpisodeCard = memo(function EpisodeCard({ card, current }: EpisodeC
         <View style={st.tools}>
           {keep ? (
             <RoundButton
-              kind="quiet" size={36} label={keep.state === "idle" ? t("episodeKeep") : keep.label} busy={keep.busy || keep.state === "active"} onPress={keep.open}
+              kind="quiet" size={36} label={keep.state === "idle" ? t("episodeKeep") : keep.label} busy={keep.state === "active"} onPress={keep.open}
               icon={keep.state === "kept" ? "check-bold" : "arrow_line_down-regular"}
             />
           ) : null}

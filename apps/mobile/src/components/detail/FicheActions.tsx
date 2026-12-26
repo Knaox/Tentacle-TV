@@ -96,7 +96,7 @@ export const PadActions = memo(function PadActions(props: FicheActionsProps) {
         <ToggleButton kind="glass" icon="check_circle" label={t("watched")} on={states?.watched ?? false} onChange={gestures.setWatched} disabled={off} />
         {keep ? (
           <RoundButton
-            kind="glass" label={keep.label} busy={keep.busy || keep.state === "active"} onPress={keep.open}
+            kind="glass" label={keep.label} busy={keep.state === "active"} onPress={keep.open}
             icon={keep.state === "kept" ? "check-bold" : "arrow_line_down-regular"}
           />
         ) : null}

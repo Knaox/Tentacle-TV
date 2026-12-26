@@ -12,28 +12,12 @@ export interface KeepOfflineRequest {
   scope?: OfflineKeepScope;
 }
 
-/** Les appelants d'avant donnaient des titres entiers ; le premier suffit. Partira avec le dernier d'entre eux. */
-interface LegacyRequest {
-  mode: "single" | "season" | "series" | "selection";
-  items: readonly { Id: string }[];
-  seriesId?: string;
-  title?: string;
-}
-
 let current: KeepOfflineRequest | null = null;
 const listeners = new Set<() => void>();
 const notify = (): void => listeners.forEach((listener) => listener());
 
-function requestOf(asked: KeepOfflineRequest | LegacyRequest): KeepOfflineRequest | null {
-  if ("itemId" in asked) return asked;
-  const first = asked.items[0]?.Id;
-  if (asked.mode === "series" && asked.seriesId) return { itemId: asked.seriesId };
-  if (!first) return null;
-  return { itemId: first, scope: asked.mode === "season" || asked.mode === "series" ? asked.mode : "title" };
-}
-
-export function openKeepOffline(asked: KeepOfflineRequest | LegacyRequest): void {
-  current = requestOf(asked);
+export function openKeepOffline(asked: KeepOfflineRequest): void {
+  current = asked;
   notify();
 }
 
