@@ -11,6 +11,7 @@
 
 pub mod account;
 pub(crate) mod follow;
+mod kept;
 pub(crate) mod settings;
 mod source;
 #[cfg(test)]
@@ -91,6 +92,8 @@ pub struct Listening {
     phase: &'static str,
     /// Les écoutes quittées avec leur compte (`account.rs`).
     left: Vec<account::LeftListening>,
+    /// Les copies gardées que le lecteur a reçues (`kept.rs`).
+    kept: kept::KeptWatch,
 }
 
 /// L'hôte s'attache et dit à quoi tient la musique.
@@ -103,6 +106,7 @@ pub fn attach(context: &CoreContext, scope: MusicScope) {
         return;
     }
     follow::listen(context);
+    kept::follow(context);
     // Un titre d'extension se résout et se lit de CET appareil, JavaScript endormi ou non.
     #[cfg(not(target_arch = "wasm32"))]
     crate::octave::client_fetch::agent::configure(context, true, true);

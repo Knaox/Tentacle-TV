@@ -51,6 +51,7 @@ pub(crate) fn session_changing(context: &CoreContext, next: Option<&Session>) {
         }
         octave.player.sources.forget_account();
         octave.book.set_kept([]);
+        octave.listening.kept.forget();
         octave.continuation.forget_account();
         octave.extension.forget_provider();
         octave.radio = Default::default();

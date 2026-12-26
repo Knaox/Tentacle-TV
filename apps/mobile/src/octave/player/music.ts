@@ -10,8 +10,8 @@ import type { OctaveListeningView } from "@tentacle-tv/core/generated/octave/Oct
 import type { OctaveMusicMoment } from "@tentacle-tv/core/generated/octave/OctaveMusicMoment";
 import type { OctavePlayerAction } from "@tentacle-tv/core/generated/octave/OctavePlayerAction";
 import type { QueueGesture } from "@tentacle-tv/core/generated/octave/QueueGesture";
+import { whenOfflineReady } from "@/offline/engineRuntime";
 import { attachOctaveAudio, isOctaveAudioAvailable, onOctavePosition } from "../../../modules/octave-audio";
-import { followKeptCopies } from "./keptCopies";
 import { followLearned } from "./learned";
 
 /** La vue du moteur ; le titre en cours est celui des listes, tel quel. */
@@ -73,13 +73,14 @@ export function openMusic(): Promise<boolean> {
 
 async function open(): Promise<boolean> {
   const door = await whenCoreDoorSettled();
+  // La base du hors ligne d'abord : le moteur y prend lui-même les titres gardés, dès qu'il sait que la musique est là.
+  await whenOfflineReady();
   if (!door || !(await attachOctaveAudio())) return false;
   door.subscribe((event) => {
     if (event.domain === "octave" && (event.type === "playerChanged" || event.type === "queueChanged")) void refresh();
   });
   AppState.addEventListener("change", (state) => { if (state === "active" && late) void refresh(); });
   followLearned(door);
-  followKeptCopies((sources) => void askCore(door, { domain: "octave", type: "player", do: "kept", sources }));
   onOctavePosition((told) => {
     // Un titre qui s'ouvre : la position est encore celle du précédent, celle du moteur fait foi.
     if (view.get().snapshot.phase !== "starting") position.set({ ...told, at: Date.now() });
