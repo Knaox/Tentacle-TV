@@ -77,7 +77,7 @@ export const Row = memo(function Row({
     <>
       {selected ? <Animated.View style={[st.selected, styles.fill.soft]} /> : null}
       {left ?? (icon ? <Icon name={icon} size={20} tone={danger ? "bad" : selected ? "key" : "ink3"} /> : null)}
-      <View style={st.grow}>
+      <View style={st.words}>
         <Txt kind="row" tone={tone}>{title}</Txt>
         {note ? <Txt kind="note" tone="ink3" style={st.note}>{note}</Txt> : null}
       </View>
@@ -89,8 +89,8 @@ export const Row = memo(function Row({
   if (!onPress && !onLongPress) return <View testID={testID} style={[st.row, disabled && st.off]}>{content}</View>;
   return (
     <Press
-      testID={testID} label={[title, note, value].filter(Boolean).join(", ")} hint={hint} state={{ busy: !!busy, selected }}
-      disabled={disabled || busy} scale={0.985} onPress={onPress} onLongPress={onLongPress} style={st.row}
+      testID={testID} label={[title, note, value].filter(Boolean).join(", ")} hint={hint} state={{ selected }}
+      disabled={disabled} busy={busy} scale={0.985} onPress={onPress} onLongPress={onLongPress} style={st.row}
     >
       {content}
     </Press>
@@ -165,14 +165,16 @@ export const OptionRow = memo(function OptionRow({ title, note, icon, on, danger
 const st = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth * 2, alignSelf: "stretch" },
   panel: { borderRadius: 22, paddingHorizontal: 18, paddingVertical: 6 },
-  loose: { padding: 20 },
+  loose: { paddingHorizontal: 20, paddingVertical: 20 },
   caption: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 28, marginBottom: 10, marginHorizontal: 2 },
   grow: { flex: 1 },
+  // Une valeur ou une étiquette trop longue se coupe ; le titre garde toujours sa place.
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: "45%", minWidth: "38%" },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingVertical: 11 },
   off: { opacity: 0.42 },
   selected: { position: "absolute", top: 2, bottom: 2, left: -10, right: -10, borderRadius: 14 },
   note: { marginTop: 2 },
-  value: { maxWidth: "46%", textAlign: "right" },
+  value: { maxWidth: "46%", flexShrink: 1, textAlign: "right" },
   stacked: { paddingVertical: 14 },
   segments: { marginTop: 12 },
   option: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 54, paddingVertical: 8 },

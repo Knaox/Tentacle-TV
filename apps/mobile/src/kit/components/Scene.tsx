@@ -1,15 +1,14 @@
 import { memo, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import type { ImageSource } from "expo-image";
 import { Image } from "expo-image";
 import Animated from "react-native-reanimated";
 
 import { DarkSkin, useGutters, useKitSize, useSkin } from "../theme";
-import type { PictureProps } from "./Picture";
+import type { PictureProps, PictureSource } from "./Picture";
 import { SkinFade } from "./SkinGradient";
 
 export interface SceneProps {
-  picture?: string | ImageSource | null;
+  picture?: PictureSource | null;
   focus?: PictureProps["focus"];
   /** La hauteur, en points. `useSceneHeight` donne celles de la maquette. */
   height: number;

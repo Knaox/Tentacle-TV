@@ -71,12 +71,16 @@ export interface TitleFitOptions {
   lines: number;
   /** Le nombre de lignes à ne jamais dépasser : au-delà, la dernière se coupe. */
   hardLines?: number;
+  /** Le plus petit corps qui se lit : un mot sans fin s'y coupe, plutôt que de devenir un trait. */
+  floor?: number;
 }
 
 export interface FittedTitle {
   size: number;
   cut: TitleCut;
   lines: string[];
+  /** Un mot ne tient pas, même au plus petit corps : le texte se replie comme il peut. */
+  broken?: boolean;
 }
 
 /** L'arrondi des largeurs et le crénage : un cheveu de marge, pour qu'une ligne calculée ne se replie jamais. */
@@ -84,7 +88,7 @@ const SAFE = 0.985;
 /** Au-delà, un titre n'est plus un titre : la recherche des coupures reste courte. */
 const MAX_WORDS = 24;
 
-export function fitTitle(raw: string, { width, max, min, lines, hardLines = Math.max(lines, 4) }: TitleFitOptions): FittedTitle {
+export function fitTitle(raw: string, { width, max, min, lines, hardLines = Math.max(lines, 4), floor = min * 0.45 }: TitleFitOptions): FittedTitle {
   const text = frenchSpaces(raw.trim().replace(/[ \t\n]+/g, " "));
   const words = text.split(" ").slice(0, MAX_WORDS);
   const room = width * SAFE;
@@ -107,5 +111,6 @@ export function fitTitle(raw: string, { width, max, min, lines, hardLines = Math
     // À taille égale, le moins de lignes ; une ligne de plus doit gagner au moins un vingtième.
     if (next && (!best || next.size > best.size * 1.05)) best = next;
   }
-  return best ?? { size: Math.floor(max), cut: cutOf(max), lines: [text] };
+  if (!best || best.size < floor) return { size: Math.ceil(floor), cut: cutOf(floor), lines: [text], broken: true };
+  return best;
 }

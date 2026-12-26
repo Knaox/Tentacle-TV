@@ -13,7 +13,7 @@ export function ForYouPage() {
   const film = RESUMABLE[3];
   return (
     <>
-      <Scene picture={film.backdrop as never} focus={film.focus} height={height}>
+      <Scene picture={film.backdrop} focus={film.focus} height={height}>
         <Txt kind="strong" tone="key">94 % pour vous</Txt>
         <FilmTitle title={film.title} max={pad ? 150 : 118} style={st.title} />
         <Txt tone="ink2" style={st.why}>{`Parce que vous avez aimé Tears of Steel. ${pad ? film.story : ""}`.trim()}</Txt>
@@ -34,7 +34,7 @@ export function ForYouPage() {
             <Slider label="Temps disponible" spoken={hours(time)} value={time} min={5} max={230} step={5} onChange={setTime} />
           </Panel>
           <View style={st.gap} />
-          <Rail items={FILMS} keyOf={(one) => one.id} render={(one) => <PosterCard bare width={86} title={one.title} picture={one.poster as never} />} />
+          <Rail items={FILMS} keyOf={(one) => one.id} render={(one) => <PosterCard bare width={86} title={one.title} picture={one.poster} />} />
         </Section>
       </Gutter>
     </>

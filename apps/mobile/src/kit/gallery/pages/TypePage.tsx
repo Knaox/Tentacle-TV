@@ -16,6 +16,8 @@ export function TypePage() {
       <Title size="item" style={st.gap}>La Mort aux trousses</Title>
       <Caption>Le texte</Caption>
       {(Object.keys(TYPE) as TextKind[]).map((kind) => <Txt key={kind} kind={kind} style={st.line}>{`${kind} : une rupture vieille de quarante ans, 1 h 40`}</Txt>)}
+      <Txt>Un émoji dans un texte : 🎬 🐙</Txt>
+      <Title size="item">Et dans un titre : 🎬 🐙</Title>
       <Caption>Les encres</Caption>
       <Txt>L’encre du texte</Txt><Txt tone="ink2">L’encre seconde</Txt><Txt tone="ink3">La précision</Txt><Txt tone="key">La couleur vive</Txt><Txt tone="ok">Réussi</Txt><Txt tone="warn">Attention</Txt><Txt tone="bad">Erreur</Txt>
       <Caption>{`Les icônes : ${ICONS.length}`}</Caption>

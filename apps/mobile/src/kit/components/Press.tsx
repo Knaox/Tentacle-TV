@@ -13,7 +13,10 @@ export interface PressProps {
   hint?: string;
   role?: AccessibilityRole;
   state?: AccessibilityState;
+  /** Ne s'appuie plus, et pâlit. */
   disabled?: boolean;
+  /** Un geste en cours : ne s'appuie plus, garde son éclat, et le dit. */
+  busy?: boolean;
   /** Jusqu'où la pièce se tasse sous le doigt. */
   scale?: number;
   hitSlop?: number | Insets;
@@ -27,7 +30,7 @@ export interface PressProps {
  * En mouvement réduit, elle pâlit au lieu de bouger.
  */
 export const Press = forwardRef<View, PressProps>(function Press(
-  { onPress, onLongPress, label, hint, role = "button", state, disabled, scale = 0.965, hitSlop, style, children, testID },
+  { onPress, onLongPress, label, hint, role = "button", state, disabled, busy, scale = 0.965, hitSlop, style, children, testID },
   ref,
 ) {
   const held = useSharedValue(0);
@@ -45,8 +48,8 @@ export const Press = forwardRef<View, PressProps>(function Press(
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityHint={hint}
-      accessibilityState={{ disabled: !!disabled, ...state }}
-      disabled={disabled}
+      accessibilityState={{ disabled: !!disabled, busy: !!busy, ...state }}
+      disabled={disabled || busy}
       hitSlop={hitSlop}
       onPress={onPress}
       onLongPress={onLongPress}

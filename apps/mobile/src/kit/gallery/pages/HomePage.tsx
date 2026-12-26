@@ -28,7 +28,7 @@ export function HomePage() {
         <ScenePager
           items={RESUMABLE} faces={RESUME_FACES} keyOf={(film) => film.id} page={page} onPage={turn} place={place} height={height}
           render={(film, artStyle) => (
-            <Scene picture={film.backdrop as never} focus={film.focus} height={height} artStyle={artStyle} bottom={pad ? 256 : 198}>
+            <Scene picture={film.backdrop} focus={film.focus} height={height} artStyle={artStyle} bottom={pad ? 256 : 198}>
               <FilmTitle title={film.title} max={pad ? 128 : 104} width={pad ? 640 : undefined} />
               <Meta strong={film.left} items={[film.genres]} style={st.meta}><Star value={film.rating} /></Meta>
               {pad ? <Txt kind="lead" tone="ink2" lines={2} style={st.story}>{film.story}</Txt> : null}
@@ -51,7 +51,7 @@ export function HomePage() {
             <Rail
               listRef={shelf} items={RESUMABLE} keyOf={(film) => film.id} itemWidth={card} gap={pad ? 16 : 12}
               render={(film, index) => (
-                <ResumeCard title={film.title} note={film.left} spoken={`Reprendre ${film.title}`} picture={film.backdrop as never} focus={film.focus} progress={film.progress ?? 0} current={index === page} width={card} onPress={() => {}} onLongPress={() => {}} />
+                <ResumeCard title={film.title} note={film.left} spoken={`Reprendre ${film.title}`} picture={film.backdrop} focus={film.focus} progress={film.progress ?? 0} current={index === page} width={card} onPress={() => {}} onLongPress={() => {}} />
               )}
             />
           </Gutter>
@@ -60,10 +60,10 @@ export function HomePage() {
       <Shore />
       <Gutter>
         <Section title="Prochains épisodes" style={st.first}>
-          <Rail items={RESUMABLE.slice(1, 4)} keyOf={(film) => film.id} render={(film) => <WideCard title={film.title} note={film.genres} picture={film.backdrop as never} focus={film.focus} progress={film.progress} />} />
+          <Rail items={RESUMABLE.slice(1, 4)} keyOf={(film) => film.id} render={(film) => <WideCard title={film.title} note={film.genres} picture={film.backdrop} focus={film.focus} progress={film.progress} />} />
         </Section>
         <Section title="Pour vous" more="Tout voir" onMore={() => {}}>
-          <Rail items={FILMS} keyOf={(film) => film.id} render={(film) => <PosterCard title={film.title} note={film.year} rating={film.rating} seen={film.seen} picture={film.poster as never} />} />
+          <Rail items={FILMS} keyOf={(film) => film.id} render={(film) => <PosterCard title={film.title} note={film.year} rating={film.rating} seen={film.seen} picture={film.poster} />} />
         </Section>
       </Gutter>
     </>

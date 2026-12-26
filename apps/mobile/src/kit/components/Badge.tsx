@@ -30,7 +30,7 @@ export const Tag = memo(function Tag({ children, tone = "plain", icon, style }: 
   return (
     <Animated.View key={tone} style={[st.tag, style, styles.fill[fill]]}>
       {icon ? <Icon name={icon} size={12} tone={text} /> : null}
-      <Txt kind="tag" tone={text} num lines={1}>{children}</Txt>
+      <Txt kind="tag" tone={text} num lines={1} style={st.tagText}>{children}</Txt>
     </Animated.View>
   );
 });
@@ -82,7 +82,8 @@ export const SeenMark = memo(function SeenMark() {
 });
 
 const st = StyleSheet.create({
-  tag: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7 },
+  tag: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", flexShrink: 1, maxWidth: "100%", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7 },
+  tagText: { flexShrink: 1 },
   count: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
   dot: { width: 10, height: 10, borderRadius: 5 },
   star: { flexDirection: "row", alignItems: "center", gap: 4 },

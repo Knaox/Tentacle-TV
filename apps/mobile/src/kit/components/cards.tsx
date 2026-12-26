@@ -1,6 +1,5 @@
 import { memo, useCallback, useRef, type RefObject } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import type { ImageSource } from "expo-image";
 import Animated from "react-native-reanimated";
 
 import { haptic } from "@/utils/haptics";
@@ -8,7 +7,7 @@ import { Icon } from "../icons/Icon";
 import { Txt } from "../text/Txt";
 import { useKitSize, useSkin } from "../theme";
 import { PictureTag, SeenMark } from "./Badge";
-import { Picture, type PictureProps } from "./Picture";
+import { Picture, type PictureProps, type PictureSource } from "./Picture";
 import { Press } from "./Press";
 import { PictureProgress } from "./Progress";
 
@@ -19,7 +18,7 @@ interface CardBase {
   title: string;
   /** La ligne sous le nom : l'année, « 94 % pour vous », « Épisode 3 ». */
   note?: string;
-  picture?: string | ImageSource | null;
+  picture?: PictureSource | null;
   focus?: PictureProps["focus"];
   onPress?: (from: FromPicture) => void;
   /** Ouvre la feuille des gestes. */
@@ -105,7 +104,7 @@ export const ResumeCard = memo(function ResumeCard({
   return (
     <Press label={spokenOf(spoken ?? title, note)} hint={hint} onPress={open} onLongPress={hold} style={[{ width: width ?? (pad ? 188 : 152) }, style]}>
       <View>
-        <Picture ref={picture} shape="wide" radius={14} source={source} name={title} focus={focus}>
+        <Picture ref={picture} shape="wide" radius={14} source={source} icon={null} focus={focus}>
           <View style={st.center} pointerEvents="none">
             <View style={[st.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
               <Icon name="play-fill" size={pad ? 18 : 14} color="#ffffff" />

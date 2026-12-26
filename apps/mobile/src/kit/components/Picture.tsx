@@ -1,24 +1,33 @@
 import { forwardRef, memo, useCallback, useState, type ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import { Image, type ImageSource } from "expo-image";
 
 import { Icon, type IconName } from "../icons/Icon";
-import { Title } from "../text/Title";
+import { GiantTitle } from "../text/Title";
 import { useSkin } from "../theme";
 
 export type PictureShape = "poster" | "wide" | "square";
 const RATIO: Record<PictureShape, number> = { poster: 2 / 3, wide: 16 / 9, square: 1 };
 
+/** Une adresse, la source d'`expo-image` (en-têtes, clé de cache), ou une image de l'app (`require`). */
+export type PictureSource = string | number | ImageSource;
+
+/** Ce qui distingue une image d'une autre ; vide : il n'y en a pas. */
+export function pictureKey(source: PictureSource | null | undefined): string {
+  if (typeof source === "number") return `#${source}`;
+  return (typeof source === "string" ? source : source?.uri) ?? "";
+}
+
 export interface PictureProps {
-  /** L'adresse, ou la source d'`expo-image` (en-têtes, clé de cache). Absente : le nom prend la place de l'image. */
-  source?: string | ImageSource | null;
+  /** Absente : le nom prend la place de l'image. */
+  source?: PictureSource | null;
   shape?: PictureShape;
   radius?: number;
   /** Ce qui s'écrit quand l'image manque ou ne vient pas : jamais un rectangle vide ni un nom qui manque. */
   name?: string;
-  /** L'icône de repli, sans nom à écrire. */
-  icon?: IconName;
+  /** L'icône de repli, sans nom à écrire ; `null` : rien, la carte dit déjà le nom dessous. */
+  icon?: IconName | null;
   /** Où regarder dans l'image, en parts (0 à 1) : le visage reste dans le cadre. */
   focus?: { x: number; y: number };
   /** Au-dessus de l'image : note, avancement, bouton. */
@@ -38,7 +47,7 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   { source, shape = "poster", radius = 12, name, icon, focus, children, priority = "normal", style }, ref,
 ) {
   const { styles } = useSkin();
-  const uri = typeof source === "string" ? source : source?.uri;
+  const uri = pictureKey(source);
   // Une image qui a échoué ne se redemande que si son adresse change.
   const [broken, setBroken] = useState<string | undefined>();
   const fail = useCallback(() => setBroken(uri), [uri]);
@@ -46,12 +55,10 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   return (
     <Animated.View ref={ref} collapsable={false} style={[st.frame, { aspectRatio: RATIO[shape], borderRadius: radius }, style, styles.fill.bg2]}>
       {missing ? (
-        <View style={st.fallback}>
-          {name ? <Title size="item" tone="ink2" center lines={shape === "poster" ? 5 : 2}>{name}</Title> : <Icon name={icon ?? "image_square-regular"} size={28} tone="ink3" />}
-        </View>
+        <NoPicture name={name} icon={icon} lines={shape === "poster" ? 4 : 2} />
       ) : (
         <Image
-          source={source as string | ImageSource}
+          source={source}
           recyclingKey={uri}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
@@ -67,9 +74,21 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   );
 }));
 
+/** Le nom, ajusté au cadre sans couper un mot. Seule une image absente se mesure. */
+function NoPicture({ name, icon = "image_square-regular", lines }: { name?: string; icon?: IconName | null; lines: number }) {
+  const [width, setWidth] = useState(0);
+  const measure = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - 16), []);
+  return (
+    <View style={st.fallback} onLayout={name ? measure : undefined}>
+      {!name ? (icon ? <Icon name={icon} size={28} tone="ink3" /> : null)
+        : width > 0 ? <GiantTitle size="caption" tone="ink2" center lines={lines} width={width}>{name}</GiantTitle> : null}
+    </View>
+  );
+}
+
 const FADE = { duration: 180, effect: "cross-dissolve" } as const;
 
 const st = StyleSheet.create({
   frame: { overflow: "hidden" },
-  fallback: { flex: 1, alignItems: "center", justifyContent: "center", padding: 10 },
+  fallback: { flex: 1, alignItems: "center", justifyContent: "center", padding: 8 },
 });

@@ -20,8 +20,7 @@ export function ListPage() {
       <View style={st.actions}>
         <Button kind="action" icon="play-fill">Lancer la soirée</Button>
         <RoundButton icon="share_network-regular" label="Partager la liste" />
-        <RoundButton icon="funnel-regular" label="Trier" />
-        <RoundButton icon="dots_six_vertical-regular" label="Ranger" onPress={() => setSorting((was) => !was)} />
+        <RoundButton icon="funnel-regular" label="Ranger" onPress={() => setSorting((was) => !was)} />
       </View>
       <View style={st.filters}><Chips options={FILTERS} value={filter} onChange={setFilter} label="Montrer" /></View>
       <Lines>
@@ -37,7 +36,7 @@ function FilmLine({ film }: { film: DemoFilm }) {
   const { pad } = useKitSize();
   return (
     <View style={st.line}>
-      <Picture source={film.poster as never} name={film.title} radius={9} style={{ width: pad ? 66 : 58 }} />
+      <Picture source={film.poster} name={film.title} radius={9} style={{ width: pad ? 66 : 58 }} />
       <View style={st.grow}>
         <Title size="item" lines={2}>{film.title}</Title>
         <Txt kind="note" tone="ink3" lines={1} style={st.note}>{`${film.year}, ${film.length}, ${film.genres}`}</Txt>

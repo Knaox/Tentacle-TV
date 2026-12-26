@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, type ReactElement } from "react";
 import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import Animated, {
-  interpolateColor, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue,
+  useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue,
 } from "react-native-reanimated";
 
 import { useFollowSkin, useKitSize, type SkinFace } from "../theme";
@@ -75,27 +75,33 @@ function Page({ index, place, width, children }: { index: number; place: SharedV
   return <View style={{ width, overflow: "hidden" }}>{children(style)}</View>;
 }
 
-/** Où l'on en est dans une suite : des points, celui du moment s'allonge sous le doigt. */
+const DOT = 6;
+const GAP = 5;
+/** Ce que la pastille du moment prend de plus qu'un point. */
+const MORE = 12;
+
+/** Où l'on en est dans une suite : une pastille glisse sous le doigt, les points s'écartent devant elle. */
 export const Pips = memo(function Pips({ count, place, label }: { count: number; place: SharedValue<number>; label?: string }) {
-  const dots = useMemo(() => Array.from({ length: Math.min(count, 12) }, (_, i) => i), [count]);
+  const dots = useMemo(() => Array.from({ length: count }, (_, i) => i), [count]);
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: Math.min(count - 1, Math.max(0, place.value)) * (DOT + GAP) }] }), [count]);
   if (count < 2) return null;
   return (
-    <View style={st.pips} accessible={!!label} accessibilityLabel={label}>
+    <View style={{ width: count * (DOT + GAP) - GAP + MORE, height: DOT }} accessible={!!label} accessibilityLabel={label}>
       {dots.map((index) => <Pip key={index} index={index} place={place} />)}
+      <Animated.View style={[st.pip, st.pill, pill]} />
     </View>
   );
 });
 
 function Pip({ index, place }: { index: number; place: SharedValue<number> }) {
-  // Une pastille de 18 points dont on ne montre que 6 : elle s'étire, la rangée ne se remet pas en page.
-  const style = useAnimatedStyle(() => {
-    const near = 1 - Math.min(1, Math.abs(place.value - index));
-    return { transform: [{ scaleX: 0.34 + 0.66 * near }], backgroundColor: interpolateColor(near, [0, 1], ["rgba(255,255,255,0.36)", "#ffffff"]) };
-  });
-  return <Animated.View style={[st.pip, style]} />;
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: index * (DOT + GAP) + MORE * Math.min(1, Math.max(0, index - place.value)) }],
+  }), [index]);
+  return <Animated.View style={[st.pip, st.dot, style]} />;
 }
 
 const st = StyleSheet.create({
-  pips: { flexDirection: "row", gap: 0 },
-  pip: { width: 18, height: 6, borderRadius: 3, marginHorizontal: -2 },
+  pip: { position: "absolute", left: 0, top: 0, height: DOT, borderRadius: DOT / 2 },
+  dot: { width: DOT, backgroundColor: "rgba(255, 255, 255, 0.36)" },
+  pill: { width: DOT + MORE, backgroundColor: "#ffffff" },
 });
