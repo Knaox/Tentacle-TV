@@ -29,7 +29,8 @@ const ALONE: RouteMotion = { motion: "rise", edge: false, chrome: "none", orient
 
 export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "(auth)": { motion: "fade", chrome: "none" },
-  "(tabs)": { motion: "fade" },
+  // Chaque onglet dit s'il passe sous la colonne (`(tabs)/_layout`, `BLEED_TABS`).
+  "(tabs)": { motion: "fade", bleed: true },
   octave: { motion: "fade", bleed: true },
 
   // Une adresse que l'app ne connaît pas.
@@ -59,14 +60,14 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
 
   // Entrer, changer de profil
   "who-is-watching": { ...ALONE, gestureEnabled: false },
-  "pair-tv": { motion: "slide" },
-  "quick-connect": { motion: "slide" },
+  "pair-tv": { motion: "slide", bleed: true },
+  "quick-connect": { motion: "slide", bleed: true },
 
   // Moi et les réglages
   family: { motion: "slide" },
   "profile/[section]": { motion: "slide" },
   "settings/data": { motion: "slide" },
-  "settings/devices": { motion: "slide" },
+  "settings/devices": { motion: "slide", bleed: true },
   "settings/invites": { motion: "slide" },
   "settings/media-languages": { motion: "slide" },
   "settings/notifications": { motion: "slide" },

@@ -1,100 +1,29 @@
-import { View, Text, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { backOrHome } from "@/utils/backOrHome";
 import { useTranslation } from "react-i18next";
-import { Feather } from "@expo/vector-icons";
-import { FONT_FAMILY, useContentPadding, useTheme } from "../theme";
-import { SubtleBackground, FadeIn, IconButton, KeyboardAvoidingArea } from "../components/ui";
-import { PairTvCard } from "../components/pair/PairTvCard";
-import { PairTvMedallion } from "../components/pair/PairTvMedallion";
+import { useCoreFeatures } from "@tentacle-tv/api-client";
+import { PairedDevices } from "@/components/pair/PairedDevices";
+import { PairTvForm } from "@/components/pair/PairTvForm";
+import { Bone, Txt } from "@/kit";
+import { AfterOpen, useScreenBack } from "@/kit/navigation";
+import { JellyfinApprove } from "@/quickConnect/JellyfinApprove";
+import { RapidPage } from "@/quickConnect/RapidPage";
 
+/**
+ * « Jumeler votre TV » : les quatre caractères qu'elle affiche, puis les TV déjà jumelées. En direct il n'y a pas de
+ * jumelage : c'est le Quick Connect de Jellyfin qui connecte une TV comme tout autre appareil.
+ */
 export function PairTVScreen() {
-  const { t } = useTranslation("pairing");
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const theme = useTheme();
-  const contentPad = useContentPadding();
-
+  const { t } = useTranslation(["pairing", "quickConnect", "settingsMobile"]);
+  const { back } = useScreenBack();
+  const { settled, byKey } = useCoreFeatures();
+  const provider = byKey.get("account.pairTv")?.provider ?? null;
+  if (settled && provider === "jellyfin") return <JellyfinApprove />;
+  const offered = provider === "tentacle";
   return (
-    <SubtleBackground ambient>
-      <KeyboardAvoidingArea ios={false}>
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={{
-            flexDirection: "row",
-            alignItems: "center",
-            paddingHorizontal: 16,
-            paddingTop: Math.max(insets.top, 24) + 8,
-            marginBottom: 8,
-          }}>
-            <IconButton
-              icon="chevron-left"
-              onPress={() => backOrHome(router)}
-              size={40}
-              bgColor="transparent"
-              color={theme.colors.brand.light}
-              accessibilityLabel={t("common:back")}
-            />
-          </View>
-
-          <PairTvMedallion />
-
-          <FadeIn delay={80} translateY={10}>
-            <Text style={{
-              fontSize: 28,
-              fontFamily: FONT_FAMILY.extrabold,
-              fontWeight: "800",
-              color: theme.colors.text.primary,
-              letterSpacing: -0.6,
-              textAlign: "center",
-              marginBottom: 6,
-            }} accessibilityRole="header">
-              {t("pairYourTV")}
-            </Text>
-            <Text style={{
-              fontSize: 14,
-              fontFamily: FONT_FAMILY.medium,
-              color: theme.colors.brand.light,
-              letterSpacing: 0.3,
-              textAlign: "center",
-              marginBottom: 24,
-              paddingHorizontal: 32,
-            }}>
-              {t("enterTVCode")}
-            </Text>
-          </FadeIn>
-
-          <FadeIn delay={140} translateY={12} style={{ paddingHorizontal: contentPad }}>
-            <PairTvCard />
-          </FadeIn>
-
-          <FadeIn delay={200} translateY={8}>
-            <View style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              marginTop: 16,
-              paddingHorizontal: 16,
-            }}>
-              <Feather name="clock" size={12} color={theme.colors.text.quaternary} />
-              <Text style={{
-                color: theme.colors.text.quaternary,
-                fontSize: 12,
-                fontFamily: FONT_FAMILY.regular,
-                textAlign: "center",
-              }}>
-                {t("codeExpireNote")}
-              </Text>
-            </View>
-          </FadeIn>
-        </ScrollView>
-      </KeyboardAvoidingArea>
-    </SubtleBackground>
+    <RapidPage
+      title={t("pairing:pairYourTV")} lead={t("quickConnect:phone.tvLead")} back={{ label: t("settingsMobile:sections.tv"), onPress: back }}
+      beside={offered ? <AfterOpen height={160}><PairedDevices /></AfterOpen> : null}
+    >
+      {!settled ? <Bone height={110} radius={20} /> : offered ? <PairTvForm /> : <Txt tone="ink2">{t("pairing:pairingUnavailable")}</Txt>}
+    </RapidPage>
   );
 }

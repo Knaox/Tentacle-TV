@@ -84,6 +84,8 @@ export function followEngineSession(language: string): void {
 
 /** L'adresse du serveur Tentacle choisi, gardée avant toute connexion. */
 export function chooseServer(serverUrl: string) {
+  // « Votre session a expiré » valait pour le serveur d'avant.
+  if (serverUrl !== getAppSession().serverUrl) setSessionExpired(false);
   return askSession({ domain: "session", type: "setServer", serverUrl });
 }
 
