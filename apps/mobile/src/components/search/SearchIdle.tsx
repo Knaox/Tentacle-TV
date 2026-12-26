@@ -9,6 +9,7 @@ import type { CardModel } from "@tentacle-tv/core/generated/CardModel";
 import type { SearchGenre } from "@tentacle-tv/core/generated/SearchGenre";
 import { DarkSkin, Divider, Grid, Icon, Press, Rail, ResumeCard, Section, SkinFade, Title, Txt, useKitSize, useSkin } from "@/kit";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
+import { useCounts } from "@/hooks/useCounts";
 
 interface SearchIdleProps {
   onQuery: (query: string) => void;
@@ -90,11 +91,12 @@ function Genre({ genre, onPress }: { genre: SearchGenre; onPress: () => void }) 
 }
 
 function GenreFace({ genre, onPress }: { genre: SearchGenre; onPress: () => void }) {
+  const { counted } = useCounts();
   const { t } = useTranslation("search");
   const { pad } = useKitSize();
   const { styles } = useSkin();
   return (
-    <Press label={`${genre.name}, ${t("titles", { count: genre.count })}`} onPress={onPress}>
+    <Press label={`${genre.name}, ${t("titles", counted(genre.count))}`} onPress={onPress}>
       <Animated.View style={[st.genre, { height: pad ? 130 : 104 }, styles.fill.stage]}>
         {genre.image ? <Image source={genre.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} accessible={false} /> : null}
         <SkinFade role="stage" at={[0, 0.5, 1]} alphas={[0.1, 0.42, 0.94]} style={StyleSheet.absoluteFill} />

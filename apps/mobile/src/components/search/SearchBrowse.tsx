@@ -6,6 +6,7 @@ import { useCoreQuery } from "@tentacle-tv/api-client";
 import { originOf, holdTile, useAimTile, useOpenTile, useRating, useSpoken } from "@/components/catalog/tile";
 import { PageTrouble, WallWaiting } from "@/components/catalog/WallStates";
 import { EmptyLine, GiantTitle, Grid, PosterCard, RoundButton, Txt, useGrid } from "@/kit";
+import { useCounts } from "@/hooks/useCounts";
 
 export interface Browsed {
   kind: "genre" | "studio";
@@ -16,6 +17,7 @@ const IMAGES = { posterHeight: 450, bannerHeight: 0, logoHeight: 0, quality: 82 
 
 export const SearchBrowse = memo(function SearchBrowse({ browsed, onBack }: { browsed: Browsed; onBack: () => void }) {
   const { t } = useTranslation(["search", "common", "library"]);
+  const { counted } = useCounts();
   const grid = useGrid();
   const open = useOpenTile();
   const aim = useAimTile();
@@ -29,7 +31,7 @@ export const SearchBrowse = memo(function SearchBrowse({ browsed, onBack }: { br
         <Txt kind="note" tone="ink3">{t(browsed.kind === "genre" ? "search:genre" : "search:studio")}</Txt>
       </View>
       <GiantTitle size="page">{browsed.name}</GiantTitle>
-      <Txt tone="ink2" num style={st.count}>{data ? `${t("search:inLibrary", { count: data.total })}. ${t("search:sortedByYear")}.` : " "}</Txt>
+      <Txt tone="ink2" num style={st.count}>{data ? `${t("search:inLibrary", counted(data.total))}. ${t("search:sortedByYear")}.` : " "}</Txt>
       {status === "loading" ? <WallWaiting grid={grid} /> : null}
       {status === "refused" ? <PageTrouble onRetry={() => void reload()} /> : null}
       {data && data.tiles.length === 0 ? <EmptyLine title={t("library:emptyFilteredTitle")} /> : null}

@@ -26,6 +26,7 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { Bone, Button, Chips, Gutter, Message, SkinProvider, Txt, useGrid, useGutters, useKitSize, useLook, useSettledColor } from "@/kit";
 import { useScreenScroll } from "@/kit/navigation";
 import { useGoToRoot, useShellInsets } from "@/kit/shell";
+import { useCounts } from "@/hooks/useCounts";
 
 const STAGES: readonly { key: ListStage; label: string; empty: string }[] = [
   { key: "all", label: "stageAll", empty: "emptyBody" },
@@ -38,6 +39,7 @@ const VIEW_KEY = "tentacle_watchlist_view";
 
 export function WatchlistScreen() {
   const { t } = useTranslation(["common", "watchlist", "mue", "library"]);
+  const { counted } = useCounts();
   const { pad } = useKitSize();
   const { left, right } = useGutters();
   const insets = useShellInsets();
@@ -60,9 +62,9 @@ export function WatchlistScreen() {
   const stages = useMemo(() => STAGES.filter((one) => one.key === "all" || one.key === stage || (data?.stages[one.key] ?? 0) > 0)
     .map((one) => ({ key: one.key, label: t(`watchlist:${one.label}` as "watchlist:stageAll") })), [data, stage, t]);
   const facts = data && data.total > 0 ? [
-    t("watchlist:statTotal", { count: data.total }), data.time,
-    data.summary.inProgress > 0 ? t("watchlist:statInProgress", { count: data.summary.inProgress }) : null,
-    data.presence.onDemandTotal > 0 ? t("mue:library.onDemandCount", { count: data.presence.onDemandTotal }) : null,
+    t("watchlist:statTotal", counted(data.total)), data.time,
+    data.summary.inProgress > 0 ? t("watchlist:statInProgress", counted(data.summary.inProgress)) : null,
+    data.presence.onDemandTotal > 0 ? t("mue:library.onDemandCount", counted(data.presence.onDemandTotal)) : null,
   ].filter(Boolean).join(", ") : "";
   const clear = useCallback(() => {
     chips.forEach((chip) => browse.apply(chip.remove));

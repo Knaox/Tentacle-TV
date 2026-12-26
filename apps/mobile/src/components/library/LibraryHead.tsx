@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { WallFacts } from "@tentacle-tv/core/generated/WallFacts";
 import { Button, Chips, GiantTitle, RoundButton, Txt, useKitSize } from "@/kit";
 import type { Browse } from "@/components/filters/useBrowse";
+import { useCounts } from "@/hooks/useCounts";
 
 export interface LibraryChoice {
   id: string;
@@ -34,18 +35,19 @@ export const LibraryHead = memo(function LibraryHead({
   library, libraries, onPick, facts, time, narrowed, total, browse, onRandom, drawing, onFilters, onSearch,
 }: LibraryHeadProps) {
   const { t } = useTranslation(["library", "mue", "common"]);
+  const { counted } = useCounts();
   const { pad } = useKitSize();
   const options = useMemo(() => (libraries ?? []).map(({ id, name }) => ({ key: id, label: name })), [libraries]);
   const line = useMemo(() => {
-    if (narrowed || !facts) return total === null ? "" : t(narrowed ? "common:resultCount" : "library:titles", { count: total });
+    if (narrowed || !facts) return total === null ? "" : t(narrowed ? "common:resultCount" : "library:titles", counted(total));
     return [
-      t("library:titles", { count: facts.total }),
-      facts.unwatched > 0 ? t("library:statUnwatched", { count: facts.unwatched }) : null,
-      facts.resuming > 0 ? t("library:statInProgress", { count: facts.resuming }) : null,
+      t("library:titles", counted(facts.total)),
+      facts.unwatched > 0 ? t("library:statUnwatched", counted(facts.unwatched)) : null,
+      facts.resuming > 0 ? t("library:statInProgress", counted(facts.resuming)) : null,
       // « 50 h 00 » ne se coupe pas en bout de ligne.
       time ? t("mue:library.whole", { time: time.replace(/ /g, "\u00a0") }) : null,
     ].filter(Boolean).join(", ");
-  }, [narrowed, facts, total, time, t]);
+  }, [narrowed, facts, total, time, t, counted]);
   const { state, sorts } = browse;
   // Rien dans cette bibliothèque : la page le dit, il n'y a ni nombre à lire ni ordre à choisir.
   const bare = !narrowed && facts?.total === 0;
