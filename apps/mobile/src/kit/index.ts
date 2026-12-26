@@ -16,7 +16,7 @@ export { PosterCard, ResumeCard, Ring, WideCard, type FromPicture, type PosterCa
 export { Chip, Chips, Segmented, Switch, type Choice } from "./components/Choice";
 export { Face, type FaceProps } from "./components/Face";
 export { Field, SearchField, type FieldProps, type SearchFieldProps } from "./components/Field";
-export { Glass, type GlassProps } from "./components/Glass";
+export { GLASS_BLUR, Glass, useSolidGlass, type GlassProps } from "./components/Glass";
 export { Grid, useGrid } from "./components/Grid";
 export type { GridLayout, GridSpec } from "./components/measures";
 export { EmptyLine, Message, Notice, type MessageProps } from "./components/Message";
