@@ -57,22 +57,24 @@ function Page() {
   }, [here, back]);
 
   const edge = pad ? 60 : 24;
+  const foot = Math.max(safe.bottom, 16) + 8;
   return (
     <Animated.View style={[st.fill, styles.fill.bg]}>
       <Ground />
       <GutterProvider left={0} right={0}>
-        <View style={[st.fill, { paddingTop: Math.max(safe.top, 14) + 4, paddingBottom: Math.max(safe.bottom, 16) + 8, paddingHorizontal: edge }]}>
+        <View style={[st.fill, { paddingTop: Math.max(safe.top, 14) + 4, paddingHorizontal: edge }]}>
           <View style={st.top}>
             <RoundButton kind="quiet" size={46} icon="caret_down-bold" label={t("player.close")} onPress={back} />
             <SourceLine />
             <RoundButton kind="quiet" size={46} icon="dots_three-bold" label={t("listening.more")} onPress={() => setOpen("menu")} />
           </View>
           <View style={[st.body, wide && st.beside]}>
-            <View style={pad && !wide ? st.above : wide ? st.left : st.fill}>
+            {/* Sur tablette, la file va jusqu'au bord de l'écran : ce qui est posé au bas de la page garde seul sa marge. */}
+            <View style={pad && !wide ? st.above : [wide ? st.left : st.fill, { paddingBottom: foot }]}>
               <CoverStage radius={28} />
               <Controls pad={pad} onOpen={setOpen} />
             </View>
-            {pad ? <View style={wide ? st.right : st.below}><QueuePanel /></View> : null}
+            {pad ? <View style={wide ? st.right : st.below}><QueuePanel foot={foot + 12} /></View> : null}
           </View>
         </View>
       </GutterProvider>

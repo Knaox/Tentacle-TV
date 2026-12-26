@@ -18,15 +18,17 @@ import { queueLines, type QueueLine, type QueuePart } from "./queueRows";
 import { useQueueRows } from "./useQueueRows";
 
 const keyOf = (line: QueueLine) => line.key;
-const SCROLL = { showsVerticalScrollIndicator: false } as const;
 
 /** « À suivre » : il défile avec la file. Le titre de la première part, haut comme une ligne, remonte sous lui. */
 const HEAD = { height: 46, over: 22 } as const;
 /** Dans une feuille : ses marges, et la place d'un état vide. */
 const SHEET = { top: 14, foot: 14, least: 120 } as const;
 
-/** `tallest` : dans une feuille, la hauteur du contenu sans dépasser celle-ci ; la liste défile dedans. Sinon, toute la place. */
-export const QueuePanel = memo(function QueuePanel({ tallest }: { tallest?: number }) {
+/**
+ * `tallest` : dans une feuille, la hauteur du contenu sans dépasser celle-ci ; la liste défile dedans. Sinon, toute la place.
+ * `foot` : ce que la fin de la file laisse sous elle, quand elle va jusqu'au bord de l'écran.
+ */
+export const QueuePanel = memo(function QueuePanel({ tallest, foot = 0 }: { tallest?: number; foot?: number }) {
   const inSheet = tallest !== undefined;
   const { t } = useTranslation("music");
   const { t: tLists } = useTranslation("musicLists");
@@ -36,6 +38,7 @@ export const QueuePanel = memo(function QueuePanel({ tallest }: { tallest?: numb
   const [held, setHeld] = useState<OctaveQueueRow | null>(null);
   const scrollY = useSharedValue(0);
   const onSheetScroll = useSheetScroll();
+  const scroll = useMemo(() => ({ showsVerticalScrollIndicator: false, contentContainerStyle: { paddingBottom: foot } }), [foot]);
   const lifted = useSettledColor(inSheet ? "bg3" : "bg2");
 
   const onMove = useCallback((from: number, to: number) => {
@@ -59,7 +62,7 @@ export const QueuePanel = memo(function QueuePanel({ tallest }: { tallest?: numb
         <NoPull style={st.panel}>
           <ReorderList
             header={title} data={file.lines} keyOf={keyOf} rowHeight={ENTRY_HEIGHT} renderRow={renderRow} onMove={onMove} bounds={file.bounds} onStepped={announce}
-            scrollY={scrollY} onScroll={inSheet ? onSheetScroll : undefined} guard={inSheet ? SheetGuard : undefined} scrollProps={SCROLL} liftedBackground={lifted}
+            scrollY={scrollY} onScroll={inSheet ? onSheetScroll : undefined} guard={inSheet ? SheetGuard : undefined} scrollProps={scroll} liftedBackground={lifted}
           />
         </NoPull>
       )}
