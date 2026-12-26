@@ -71,7 +71,7 @@ export const PosterCard = memo(function PosterCard({
   return (
     <Press label={spokenOf(title, note, spoken)} hint={hint} onPress={open} onPressIn={onPressIn} onLongPress={hold} holdLabel={holdLabel} style={[{ width: wide }, style]}>
       <Picture ref={picture} source={source} name={title} focus={focus} origin={origin}>
-        {rating ? <PictureTag star>{rating}</PictureTag> : null}
+        {rating ? <PictureTag star raised={!!progress}>{rating}</PictureTag> : null}
         {seen ? <SeenMark /> : null}
         {progress ? <PictureProgress value={progress} /> : null}
       </Picture>
