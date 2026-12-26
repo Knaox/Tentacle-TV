@@ -6,6 +6,7 @@ import { Button, OptionRow, Txt } from "@/kit";
 import { TenStars } from "@/components/rating/TenStars";
 import { SeasonPickBody } from "@/components/seasons/SeasonPickBody";
 import { SeasonGapsRow } from "@/components/seasons/SeasonGapsRow";
+import { useOfflineMode } from "@/offline/useOfflineMode";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
 import { closeTitleSheet, type LibraryTitle } from "@/title/titleSheetStore";
 import { playLabel, sheetNote } from "@/title/titleWords";
@@ -34,6 +35,7 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask }: { ask:
   const { view, failed, reload, setList, setFavorite, setWatched, rate } = useTitleGestures(ask.id);
   const keep = useKeepOffline(view ?? null);
   const together = useWatchTogetherTitle(view ?? null);
+  const offline = useOfflineMode();
 
   const leave = useCallback((go: () => void) => { closeTitleSheet(); go(); }, []);
   const openTitle = (id: string) => leave(() => (ask.open ? ask.open(id) : router.push(`/media/${id}`)));
@@ -47,7 +49,8 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask }: { ask:
   }
   if (picking) return <SeasonPickBody titleKey={picking} name={ask.title} seriesId={ask.id} onDone={closeTitleSheet} />;
   const play = view?.play ?? null;
-  const shareUrl = view?.shareUrl;
+  // Hors ligne, il n'y a pas de page à partager.
+  const shareUrl = offline ? null : view?.shareUrl;
   return (
     <>
       <SheetHead title={ask.title} note={ask.note ?? (view ? sheetNote(view, t) : " ")} poster={ask.poster ?? view?.posterUrl} />

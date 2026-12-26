@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCorePrefetch, useCoreQuery } from "@tentacle-tv/api-client";
@@ -24,6 +24,7 @@ import { SagaSection } from "@/components/detail/SagaSection";
 import { useFicheTrailer } from "@/components/detail/useFicheTrailer";
 import { VersionChips } from "@/components/detail/VersionChips";
 import { SeasonsSection } from "@/components/episodes/SeasonsSection";
+import { useConnectivity } from "@/offline/useConnectivity";
 import { openTitleSheet } from "@/title/titleSheetStore";
 import { ficheIntent } from "@/title/useAimTitle";
 import { useKeepOffline } from "@/title/useKeepOffline";
@@ -47,7 +48,18 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
   const view = fiche.data;
   // Pas de couleurs avant de connaître les images : demandées trop tôt, celles du thème prendraient le nom de celles du film.
   const face = useLook(view ? { id: itemId, pictures: [view.backdropUrl, view.posterUrl].filter((url): url is string => !!url) } : { id: "" });
-  if (!view && fiche.status === "refused") return <LostPage onRetry={GONE.has(fiche.code ?? "") ? undefined : () => void fiche.reload()} />;
+  const { state } = useConnectivity();
+  const offline = state === "offline-auto" || state === "offline-manual";
+  const lost = !view && fiche.status === "refused";
+  const { reload } = fiche;
+  // Le réseau revient : le titre qu'on n'avait pas ici se redemande tout seul.
+  const cut = useRef(offline);
+  useEffect(() => {
+    if (cut.current && !offline && lost) void reload();
+    cut.current = offline;
+  }, [offline, lost, reload]);
+  if (lost && offline) return <LostPage notHere onRetry={state === "offline-auto" ? () => void reload() : undefined} />;
+  if (lost) return <LostPage onRetry={GONE.has(fiche.code ?? "") ? undefined : () => void reload()} />;
   return (
     <SkinProvider face={face}>
       <FicheFaceProvider value={face}>

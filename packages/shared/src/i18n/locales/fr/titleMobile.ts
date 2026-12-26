@@ -114,6 +114,9 @@ export default {
   lost: "Perdu en mer.",
   lostText: "Cette page n'existe pas, ou n'existe plus.",
   lostHome: "Revenir à l'accueil",
+  notHereTitle: "Ce titre n'est pas sur cet appareil.",
+  notHereText: "Il vous attend sur le serveur, dès que vous serez de nouveau en ligne.",
+  notHereHome: "Voir ce qui est ici",
   downTitle: "Rien ne répond.",
   downText: "Votre serveur ne répond pas. Réessayez dans un instant.",
   // La bande-annonce.
