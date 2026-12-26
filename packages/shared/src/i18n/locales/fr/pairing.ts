@@ -151,4 +151,11 @@ export default {
     submit: "Connecter l'appareil",
     unknown: "Code de connexion rapide inconnu. Un code vit dix minutes : demandez-en un nouveau sur l'appareil.",
   },
+  // La connexion directe à un Jellyfin (mobile, bureau).
+  directPasswordOptional: "Laissez le mot de passe vide si le compte n'en a pas.",
+  directPublicUsers: "Comptes de ce serveur",
+  directStarting: "Ce Jellyfin démarre. Réessayez dans un instant.",
+  directTooOld: "Ce Jellyfin est en version {{version}} : Tentacle demande la version {{min}} ou plus récente.",
+  directKnownServer: "Déjà utilisé",
+  directOnNetwork: "Sur ce réseau",
 } as const;

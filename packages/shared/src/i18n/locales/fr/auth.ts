@@ -67,4 +67,21 @@ export default {
   connectServer: "Continuer",
   serverLabel: "Serveur",
   forgotPasswordSentTitle: "Demande envoyée",
+  // La connexion directe à un Jellyfin, et les refus de l'inscription — les mêmes mots qu'au bureau.
+  directAccountRefused: "Ce compte ne peut pas se connecter à ce Jellyfin.",
+  directSignInSubtitle: "Connectez-vous directement à votre Jellyfin",
+  enterServerUrlAny: "Connectez-vous à votre serveur Jellyfin ou Tentacle.",
+  enterServerUrlTentacle: "Connectez-vous à votre serveur Tentacle.",
+  jellyfinUnavailable: "Jellyfin ne répond pas pour l'instant. Réessayez dans un instant.",
+  serverAddressAny: "Adresse du serveur Jellyfin ou Tentacle",
+  serverUrlHintAny: "Ex : 192.168.1.20:8096, jellyfin.maison.fr ou https://tentacle.example.com",
+  registerRefusal: {
+    invite_exhausted: "Cette invitation a déjà servi autant de fois que prévu. Demandez un nouveau lien à l'administrateur.",
+    invite_expired: "Cette invitation a expiré. Demandez un nouveau lien à l'administrateur.",
+    invite_invalid: "Cette clé d'invitation n'existe pas. Vérifiez-la, ou demandez un nouveau lien à l'administrateur.",
+    jellyfin_unconfigured: "Ce serveur n'est pas encore prêt à créer des comptes. Prévenez son administrateur.",
+    rate_limited: "Trop d'essais en peu de temps. Patientez une minute, puis réessayez.",
+    username_invalid: "Ce nom n'est pas accepté : lettres, chiffres, espaces et . - _ ' @ + seulement.",
+    username_taken: "Ce nom d'utilisateur est déjà pris : choisissez-en un autre.",
+  },
 } as const;

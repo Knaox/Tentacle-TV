@@ -148,4 +148,11 @@ export default {
     submit: "Connect the device",
     unknown: "Unknown Quick Connect code. A code lasts ten minutes: ask the device for a new one.",
   },
+  // Direct connection to a Jellyfin (mobile, desktop).
+  directPasswordOptional: "Leave the password empty if the account has none.",
+  directPublicUsers: "Accounts on this server",
+  directStarting: "This Jellyfin is starting up. Try again in a moment.",
+  directTooOld: "This Jellyfin runs version {{version}}: Tentacle needs version {{min}} or newer.",
+  directKnownServer: "Used before",
+  directOnNetwork: "On this network",
 } as const;
