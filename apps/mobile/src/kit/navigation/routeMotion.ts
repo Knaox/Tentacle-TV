@@ -33,11 +33,14 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "(tabs)": { motion: "fade", bleed: true },
   octave: { motion: "fade", bleed: true },
 
+  // Une adresse que l'app ne connaît pas.
+  "+not-found": { motion: "fade", bleed: true },
+
   // Regarder
-  "media/[itemId]": { motion: "zoom", scene: true, origin: param("media", "itemId") },
+  "media/[itemId]": { motion: "zoom", bleed: true, scene: true, origin: param("media", "itemId") },
   "person/[personId]": { motion: "zoom", bleed: true, origin: param("person", "personId") },
   "watch/[itemId]": { ...ALONE, pull: false },
-  trailer: { ...ALONE, pull: false },
+  trailer: { ...ALONE, bleed: true },
   search: { motion: "fade", bleed: true, chrome: "search" },
   "library/[libraryId]": { motion: "slide", bleed: true, column: true },
   watchlist: { motion: "slide", bleed: true, column: true },

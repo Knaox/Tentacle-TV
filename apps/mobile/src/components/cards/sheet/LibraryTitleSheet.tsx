@@ -1,0 +1,97 @@
+import { memo, useCallback, useState } from "react";
+import { Share, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { Button, OptionRow, Txt } from "@/kit";
+import { TenStars } from "@/components/rating/TenStars";
+import { SeasonPickBody } from "@/components/seasons/SeasonPickBody";
+import { SeasonGapsRow } from "@/components/seasons/SeasonGapsRow";
+import { aimPlayer, openPlayer } from "@/player/openPlayer";
+import { closeTitleSheet, type LibraryTitle } from "@/title/titleSheetStore";
+import { playLabel, sheetNote } from "@/title/titleWords";
+import { useKeepOffline } from "@/title/useKeepOffline";
+import { useTitleGestures } from "@/title/useTitleGestures";
+import { useWatchTogetherTitle } from "@/watchTogether/entry/useWatchTogetherTitle";
+import { DeleteConfirm } from "./DeleteConfirm";
+import { SheetHead } from "./SheetHead";
+import { TitleGesturesRow } from "./TitleGesturesRow";
+import { WhyRow } from "./WhyRow";
+
+/** Ce qui se note : la place des étoiles se garde tant que le moteur n'a pas dit si ce titre a une note. */
+const RATED = new Set(["Movie", "Series", "Episode"]);
+
+/**
+ * LA FEUILLE D'UN TITRE de la bibliothèque : lire ou reprendre, les quatre gestes ronds, la note, puis ce qui mène
+ * ailleurs. Une ligne n'existe que si elle mène quelque part ; les ronds et les étoiles gardent leur place pendant la
+ * demande, la feuille ne saute pas.
+ */
+export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask }: { ask: LibraryTitle }) {
+  const { t } = useTranslation("titleMobile");
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
+  /** La série dont on choisit les saisons manquantes (« tv:1399 »). */
+  const [picking, setPicking] = useState<string | null>(null);
+  const { view, failed, reload, setList, setFavorite, setWatched, rate } = useTitleGestures(ask.id);
+  const keep = useKeepOffline(view ?? null);
+  const together = useWatchTogetherTitle(view ?? null);
+
+  const leave = useCallback((go: () => void) => { closeTitleSheet(); go(); }, []);
+  const openTitle = (id: string) => leave(() => (ask.open ? ask.open(id) : router.push(`/media/${id}`)));
+  const playTitle = (itemId: string, fromStart?: boolean) => leave(() => {
+    if (ask.play && !fromStart) ask.play(itemId);
+    else openPlayer(fromStart ? { itemId, startSeconds: 0 } : itemId);
+  });
+
+  if (deleting && view) {
+    return <DeleteConfirm view={view} onCancel={() => setDeleting(false)} onDeleted={() => { closeTitleSheet(); ask.onDeleted?.(); }} />;
+  }
+  if (picking) return <SeasonPickBody titleKey={picking} name={ask.title} seriesId={ask.id} onDone={closeTitleSheet} />;
+  const play = view?.play ?? null;
+  const shareUrl = view?.shareUrl;
+  return (
+    <>
+      <SheetHead title={ask.title} note={ask.note ?? (view ? sheetNote(view, t) : " ")} poster={ask.poster ?? view?.posterUrl} />
+      {ask.why ? <WhyRow>{ask.why}</WhyRow> : null}
+      {failed ? (
+        <View style={st.failed}>
+          <Txt tone="ink2">{t("loadFailed")}</Txt>
+          <Button size="small" onPress={() => void reload()}>{t("retry")}</Button>
+        </View>
+      ) : null}
+      {!view || play ? (
+        <Button
+          kind="action" icon="play-fill" wide disabled={!play}
+          onPressIn={play ? () => aimPlayer(play.itemId) : undefined} onPress={play ? () => playTitle(play.itemId) : undefined}
+        >
+          {play ? playLabel(play, view?.seasonCount ?? null, t) : t("play")}
+        </Button>
+      ) : null}
+      <View style={st.gestures}>
+        <TitleGesturesRow
+          states={view ? { list: view.watchlist, favorite: view.favorite, watched: view.watched } : null}
+          onList={setList} onFavorite={setFavorite} onWatched={setWatched} keep={keep} beforeKeep={closeTitleSheet}
+        />
+      </View>
+      {!view || (view.rating && RATED.has(view.kind)) ? (
+        <View style={st.rate}>
+          <Txt kind="strong">{t("yourRating")}</Txt>
+          <TenStars score={view?.rating?.score ?? null} onRate={rate} />
+        </View>
+      ) : null}
+      {play?.verb === "resume" ? <OptionRow title={t("restart")} icon="arrow_counter_clockwise-regular" onPress={() => playTitle(play.itemId, true)} /> : null}
+      {ask.onFiche ? null : <OptionRow title={t("openTitle")} icon="info-regular" onPress={() => openTitle(ask.id)} />}
+      {view?.kind === "Episode" && view.seriesId ? <OptionRow title={t("openSeries")} icon="television-regular" onPress={() => openTitle(view.seriesId!)} /> : null}
+      {view?.kind === "Series" ? <SeasonGapsRow view={view} onPick={setPicking} /> : null}
+      {together ? <OptionRow title={together.label} icon="users_three-regular" disabled={together.busy} onPress={() => leave(together.run)} /> : null}
+      {shareUrl ? <OptionRow title={t("share")} icon="share_network-regular" onPress={() => void Share.share({ message: `${ask.title}\n${shareUrl}` }).catch(() => undefined)} /> : null}
+      {ask.onDismiss ? <OptionRow title={t("dismiss")} icon="prohibit-regular" onPress={() => leave(ask.onDismiss!)} /> : null}
+      {view?.canDelete ? <OptionRow title={t("delete")} icon="trash-regular" danger onPress={() => setDeleting(true)} /> : null}
+    </>
+  );
+});
+
+const st = StyleSheet.create({
+  gestures: { marginTop: 18 },
+  rate: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", minHeight: 44, marginTop: 14, marginBottom: 6 },
+  failed: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 },
+});

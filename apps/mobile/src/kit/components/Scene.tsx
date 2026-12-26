@@ -24,6 +24,8 @@ export interface SceneProps {
   artStyle?: StyleProp<ViewStyle>;
   /** `media:<id>` : la fiche part de cette image. */
   origin?: string;
+  /** On ne sait pas encore s'il y a un décor : l'image d'où l'on vient tient sa place, et celle qui a grandi reste dessus. */
+  waiting?: boolean;
   /** L'espace sous le contenu. */
   bottom?: number;
   style?: StyleProp<ViewStyle>;
@@ -34,7 +36,7 @@ export interface SceneProps {
  * la couleur du FILM au lieu de virer au noir, et la page commence dessous, en nappe (`PageBelow`) : ni voile blanc sur
  * l'image, ni fondu du sombre au clair.
  */
-export const Scene = memo(function Scene({ picture, focus, height, children, art, artStyle, origin, bottom, style }: SceneProps) {
+export const Scene = memo(function Scene({ picture, focus, height, children, art, artStyle, origin, waiting, bottom, style }: SceneProps) {
   const { left, right } = useGutters();
   const { pad } = useKitSize();
   const { page } = useSkin();
@@ -55,7 +57,7 @@ export const Scene = memo(function Scene({ picture, focus, height, children, art
                 />
               )}
             </ArrivingArt>
-          )) : <OpeningArt final />}
+          )) : <OpeningArt final={!waiting} />}
         </Animated.View>
         <SkinFade role="stage" {...veil.up} style={StyleSheet.absoluteFill} />
         <SkinFade role="stage" {...veil.down} style={st.top} />

@@ -191,5 +191,26 @@ pub const MIGRATIONS: [&str; 12] = [
     SCHEMA_V11, SCHEMA_V12,
 ];
 
+/// À quoi se reconnaît un palier déjà appliqué : la première colonne qu'il ajoute. `None` : il ne fait
+/// que des `CREATE … IF NOT EXISTS`, il se rejoue sans dommage.
+pub const TIER_MARKS: [Option<(&str, &str)>; 12] = [
+    None,
+    None,
+    Some(("files", "paused_by_user")),
+    Some(("files", "audio_stream_index")),
+    Some(("item_meta", "index_number")),
+    Some(("item_meta", "meta_version")),
+    Some(("claims", "auto_delete_delay_minutes")),
+    Some(("item_meta", "library_name")),
+    Some(("files", "retry_count")),
+    Some(("files", "subtitles_done")),
+    Some(("files", "source_path")),
+    Some(("report_queue", "unplayed")),
+];
+
+/// La plus vieille base que ce code sait LIRE telle quelle, quand le disque plein remet la montée à
+/// plus tard : celle de l'app mobile 1.40.1. Il n'y manque que le « non vu » en file (`report_queue.rs`).
+pub const READABLE_VERSION: i64 = 11;
+
 /// Version de schéma que ce code sait produire et lire.
 pub const SCHEMA_VERSION: i64 = 12;

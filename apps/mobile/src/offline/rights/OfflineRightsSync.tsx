@@ -1,27 +1,32 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { completeItemIds } from "@tentacle-tv/offline-core";
 import { useServerCapability, useUserId } from "@tentacle-tv/api-client";
-import { localDb } from "../database";
+import { askOffline } from "../engine/askOffline";
 import { subscribeOfflineChanged } from "../engineRuntime";
 import { useConnectivity } from "../useConnectivity";
 import { offlineVerdictsEnabled, offlineVerdictsKey, syncOfflineVerdicts } from "./offlineVerdictSync";
 
-/** Les titres COMPLETS gardés par l'identité, joints (une valeur stable pour la clé de requête). */
-function keptIdsOf(identity: string | null): string {
+/** Les titres COMPLETS gardés par l'identité, cachés compris, joints (une valeur stable pour la clé de requête). */
+async function keptIdsOf(identity: string | null): Promise<string> {
   if (!identity) return "";
-  try {
-    return completeItemIds(localDb(), identity).join(",");
-  } catch {
-    return "";
-  }
+  return (await askOffline({ domain: "offline", type: "completeItemIds" })).join(",");
 }
 
 function useKeptIds(identity: string | null): string {
-  const [ids, setIds] = useState(() => keptIdsOf(identity));
+  const [ids, setIds] = useState("");
   useEffect(() => {
-    setIds(keptIdsOf(identity));
-    return subscribeOfflineChanged(() => setIds(keptIdsOf(identity)));
+    let left = false;
+    const read = (): void => {
+      void keptIdsOf(identity).catch(() => "").then((next) => {
+        if (!left) setIds(next);
+      });
+    };
+    read();
+    const stop = subscribeOfflineChanged(read);
+    return () => {
+      left = true;
+      stop();
+    };
   }, [identity]);
   return ids;
 }

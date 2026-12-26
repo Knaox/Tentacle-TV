@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { StorageAdapter, UuidGenerator } from "@tentacle-tv/api-client";
 import { nativeStore, type NativeStore } from "@tentacle-tv/core-native";
-import { ENGINE_KEYS } from "../core/engineKeys";
+import { ENGINE_KEYS, isEngineKey } from "../core/engineKeys";
 import { INSTALL_MARKER_KEY, shouldPurgeSecureKeys } from "./freshInstall";
 import { reconcile } from "./reconcile";
 import { SECRET_KEYS, STORAGE_KEYS, isCopiedKey } from "./storageKeys";
@@ -153,7 +153,7 @@ export class RNStorageAdapter implements StorageAdapter {
   }
 
   private write(key: string, value: string | null): void {
-    if (ENGINE_KEYS.has(key)) return;
+    if (isEngineKey(key)) return;
     this.remember(key, value);
     if (this.hydrated) this.persist(key, value);
     else this.pendingWrites.set(key, value);
@@ -189,6 +189,7 @@ export class RNStorageAdapter implements StorageAdapter {
    */
   followEngine(): void {
     for (const key of ENGINE_KEYS) {
+      if (key.endsWith(":")) continue;
       const value = this.readNative(key);
       // Un secret que ni l'app ni le moteur n'ont pu lire ne vaut pas « effacé ».
       if (value === null && this.unreadSecrets.has(key)) continue;

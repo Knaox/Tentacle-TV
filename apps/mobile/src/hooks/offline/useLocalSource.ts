@@ -16,7 +16,7 @@ export function useLocalSource(itemId: string | undefined) {
   const enabled = userId !== null && itemId !== undefined;
   const query = useQuery({
     queryKey: [LOCAL_SOURCE_QUERY_KEY, userId, itemId],
-    queryFn: () => localSourceForItem(userId as string, itemId as string),
+    queryFn: () => localSourceForItem(itemId as string),
     enabled,
     staleTime: 0,
     gcTime: 5_000,

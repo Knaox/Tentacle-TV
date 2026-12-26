@@ -107,6 +107,7 @@ pub const READS: &[Read] = &[
     read("library.userListSeriesIds:watchlist", 60, &[Watchlist]),
     read("library.userListSeriesIds:favorites", 60, &[Favorites]),
     read("library.absentMarks", 30, &[Watchlist, Favorites]),
+    read("library.absentSheet", 30, &[Watchlist, Favorites, Requests, Ratings]),
     read("library.myRatings", 30, &[Ratings]),
     // ── la fiche, la personne
     title("library.item"),
@@ -115,6 +116,7 @@ pub const READS: &[Read] = &[
     title("library.seriesEpisodes"),
     title("library.seriesWatch"),
     title("library.ficheView"),
+    read("library.titleSheet", 30, &[Ratings, Rights]).titles(Titles::Any),
     title("library.ficheRow"),
     cards("library.ficheRow:similar", 300, &[]),
     cards("library.ficheRow:collection", 30, &[]),
@@ -156,6 +158,7 @@ pub const READS: &[Read] = &[
     read("discovery.personLiked", 300, &[LikedPeople]),
     read("discovery.peopleLiked", 300, &[LikedPeople]),
     read("discovery.ficheTrailers", 300, &[]),
+    read("discovery.trailerShow", 300, &[]),
     read("discovery.trailerReadiness", 300, &[Server]),
     read("discovery.previewPanel", 300, &[]),
     // ── les comptes et leurs réglages

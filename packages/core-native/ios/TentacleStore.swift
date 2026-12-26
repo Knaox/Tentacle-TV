@@ -144,7 +144,7 @@ public final class TentacleStore {
   func engineWrite(_ key: String, _ value: String?) throws {
     try lock.withLock {
       guard filled else { throw Failure.notFilled }
-      guard content.engineKeys.contains(key) else { throw Failure.closedKey }
+      guard opens(key) else { throw Failure.closedKey }
       put(key, value)
     }
     try disk.sync { try save() }
@@ -153,7 +153,12 @@ public final class TentacleStore {
 
   /// Le moteur peut-il écrire cette clé ? Les secrets suivent la même règle.
   func isOpen(_ key: String) -> Bool {
-    lock.withLock { content.engineKeys.contains(key) }
+    lock.withLock { opens(key) }
+  }
+
+  /// Une clé ouverte, ou d'une FAMILLE ouverte : « tentacle_trailer_subtitle: » en ouvre une par compte.
+  private func opens(_ key: String) -> Bool {
+    content.engineKeys.contains { $0 == key || ($0.hasSuffix(":") && key.hasPrefix($0)) }
   }
 
   func announce(_ key: String) {

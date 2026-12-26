@@ -37,7 +37,7 @@ export function useBulkOfflineActions(userId: string | null, selection: Readonly
 
   const applyAutoDelete = useCallback((value: AutoDeleteValue) => {
     if (userId === null) return;
-    for (const fileId of selection) setAutoDeleteAfterWatch(userId, fileId, value !== null, value ?? 0);
+    for (const fileId of selection) setAutoDeleteAfterWatch(fileId, value !== null, value ?? 0);
     onDone();
   }, [userId, selection, onDone]);
 

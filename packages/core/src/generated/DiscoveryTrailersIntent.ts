@@ -2,13 +2,15 @@
 import type { DiscoveryRelayStream } from "./DiscoveryRelayStream";
 import type { DiscoveryRelayedPlayback } from "./DiscoveryRelayedPlayback";
 import type { DiscoveryTrailerPlayable } from "./DiscoveryTrailerPlayable";
+import type { TrailerPlace } from "./TrailerPlace";
 import type { TrailerPreviewMediaType } from "./TrailerPreviewMediaType";
+import type { TrailerShowTarget } from "./TrailerShowTarget";
 
 export type DiscoveryTrailersIntent = { "type": "ficheTrailers", itemId: string, 
 /**
  * La langue de l'interface (ne sert que si le serveur ignore la sienne).
  */
-lang?: string | null, playable: Array<DiscoveryTrailerPlayable>, } | { "type": "trailerCatalogRead", value: unknown, playable: Array<DiscoveryTrailerPlayable>, } | { "type": "trailerStream", playback: DiscoveryRelayedPlayback, } | { "type": "trailerPreview", itemId: string, lang?: string | null, 
+lang?: string | null, playable: Array<DiscoveryTrailerPlayable>, } | { "type": "trailerCatalogRead", value: unknown, playable: Array<DiscoveryTrailerPlayable>, } | { "type": "trailerShow", target: TrailerShowTarget, start?: string | null, lang?: string | null, } | { "type": "trailerOpen", playback: DiscoveryRelayedPlayback, version?: string | null, language?: string | null, place: TrailerPlace, } | { "type": "trailerStarted", playback: DiscoveryRelayedPlayback, ms: number, } | { "type": "trailerFailed", playback: DiscoveryRelayedPlayback, ms: number, reason: string, place: TrailerPlace, } | { "type": "trailerSubtitle", lang?: string | null, } | { "type": "trailerStream", playback: DiscoveryRelayedPlayback, } | { "type": "trailerPreview", itemId: string, lang?: string | null, 
 /**
  * Les refus passagers déjà essuyés pendant ce survol.
  */

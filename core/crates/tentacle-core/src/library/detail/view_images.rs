@@ -14,6 +14,7 @@ use super::watch_state::{WatchStatus, format_episode_code_padded, get_progress_p
 use crate::jellyfin::models::MediaItem;
 use crate::library::cards::image_url::{halo_image_url, title_logo_url};
 use crate::library::remote::fetch::Remote;
+use crate::playback::tracking::{TrackingItem, resume_state};
 
 const QUALITY: &str = "90";
 
@@ -121,6 +122,9 @@ pub struct FicheCard {
     /// Sa durée en minutes entières (`Math.floor(RunTimeTicks / 600_000_000)`).
     #[serde(default)]
     pub runtime_minutes: Option<f64>,
+    /// Un épisode entamé : ce qu'il en reste, en minutes (`resumeState`, « Reste 8 min »).
+    #[serde(default)]
+    pub remaining_minutes: Option<f64>,
     /// Sa première diffusion, telle que Jellyfin la date (ISO 8601).
     #[serde(default)]
     pub premiere_date: Option<String>,
@@ -179,6 +183,10 @@ pub fn fiche_cards(remote: &Remote, items: &[Value], wide: bool) -> Vec<FicheCar
                     .flatten()
                     .filter(|ticks| *ticks > 0)
                     .map(|ticks| (ticks / 600_000_000) as f64),
+                remaining_minutes: episode
+                    .then(|| serde_json::from_value::<TrackingItem>(raw.clone()).ok())
+                    .flatten()
+                    .and_then(|tracked| resume_state(&tracked)?.remaining_minutes),
                 premiere_date: episode
                     .then(|| raw.get("PremiereDate").and_then(Value::as_str).map(str::to_owned))
                     .flatten(),

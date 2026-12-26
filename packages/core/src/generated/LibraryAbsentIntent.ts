@@ -2,4 +2,4 @@
 import type { ExtViewMarkKind } from "./ExtViewMarkKind";
 import type { LibraryAbsentFace } from "./LibraryAbsentFace";
 
-export type LibraryAbsentIntent = { "type": "absentMarks", } | { "type": "absentMark", face: LibraryAbsentFace, kind: ExtViewMarkKind, on?: boolean, };
+export type LibraryAbsentIntent = { "type": "absentMarks", } | { "type": "absentSheet", key: string, lang: string, } | { "type": "absentMark", face: LibraryAbsentFace, kind: ExtViewMarkKind, on?: boolean, };

@@ -7,7 +7,7 @@
 
 use rusqlite::{Connection, OptionalExtension, params};
 
-use super::schema::MIGRATIONS;
+use super::schema::{MIGRATIONS, TIER_MARKS};
 
 pub type DbResult<T> = rusqlite::Result<T>;
 
@@ -24,7 +24,7 @@ pub fn open_in_memory() -> DbResult<Connection> {
     Ok(db)
 }
 
-fn configure(db: &Connection) -> DbResult<()> {
+pub(super) fn configure(db: &Connection) -> DbResult<()> {
     // WAL : sans effet sur une base en mémoire (« memory »), ce n'est pas une erreur.
     db.execute_batch("PRAGMA journal_mode = WAL")?;
     // Le `ON DELETE CASCADE` de `claims` en dépend.
@@ -32,17 +32,48 @@ fn configure(db: &Connection) -> DbResult<()> {
     db.execute_batch("PRAGMA busy_timeout = 5000")
 }
 
-fn migrate(db: &Connection) -> DbResult<()> {
+/// Applique les paliers qui manquent.
+///
+/// Chaque palier est atomique, ET SA VERSION AVEC LUI : `user_version` s'écrit dans la même
+/// transaction. Posée après le `COMMIT` (l'`offline-core` d'aujourd'hui), une app tuée entre les deux
+/// laissait un palier appliqué sous l'ancien numéro : rejoué à l'ouverture suivante, son `ALTER TABLE`
+/// échouait à jamais et la base ne s'ouvrait plus. Un tel palier est reconnu : seul son numéro s'écrit.
+pub(super) fn migrate(db: &Connection) -> DbResult<()> {
     let version = usize::try_from(user_version(db)?).unwrap_or(usize::MAX);
     // L'INDEX vaut la version : une base déjà au dernier palier ne fait rien.
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(version) {
-        // Chaque palier est atomique : une migration à moitié appliquée
-        // laisserait une base dont la version ment sur le contenu.
-        db.execute_batch(&format!("BEGIN;\n{sql}\nCOMMIT;"))?;
+        let body = if already_applied(db, index)? { "" } else { sql };
         // `PRAGMA` n'accepte pas de paramètre lié ; `index + 1` vient de la boucle.
-        db.execute_batch(&format!("PRAGMA user_version = {}", index + 1))?;
+        let climbed = db.execute_batch(&format!(
+            "BEGIN;\n{body}\nPRAGMA user_version = {};\nCOMMIT;",
+            index + 1
+        ));
+        if let Err(error) = climbed {
+            // Un palier refusé (disque plein) ne laisse pas de transaction ouverte derrière lui.
+            let _ = db.execute_batch("ROLLBACK");
+            return Err(error);
+        }
     }
     Ok(())
+}
+
+/// Le palier d'index `index` est-il déjà dans la base, sous un numéro resté en arrière ? Sa première
+/// colonne le dit : un palier est entier ou absent. Les deux premiers se rejouent sans dommage.
+fn already_applied(db: &Connection, index: usize) -> DbResult<bool> {
+    match TIER_MARKS.get(index).copied().flatten() {
+        Some((table, column)) => has_column(db, table, column),
+        None => Ok(false),
+    }
+}
+
+/// La table porte-t-elle cette colonne ?
+pub(super) fn has_column(db: &Connection, table: &str, column: &str) -> DbResult<bool> {
+    db.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info(?) WHERE name = ?",
+        params![table, column],
+        |row| row.get::<_, i64>(0),
+    )
+    .map(|count| count > 0)
 }
 
 /// Exécute `body` dans une transaction, et annule tout s'il échoue.
@@ -116,6 +147,30 @@ mod tests {
         setting_set(&db, "storage_root", "/a").expect("écrit");
         setting_set(&db, "storage_root", "/b").expect("réécrit");
         assert_eq!(setting_get(&db, "storage_root").ok(), Some(Some("/b".to_owned())));
+    }
+
+    /// Le défaut de l'ancien moteur : le palier est là, son numéro ne l'a pas suivi. La base s'ouvre quand même.
+    #[test]
+    fn a_tier_applied_under_the_previous_number_is_not_replayed() {
+        let db = open_in_memory().expect("la base s'ouvre");
+        for tier in 0..MIGRATIONS.len() {
+            db.execute_batch(&format!("PRAGMA user_version = {tier}"))
+                .expect("le numéro recule");
+            open(&db).unwrap_or_else(|error| panic!("palier {tier} : {error}"));
+            assert_eq!(user_version(&db).ok(), Some(SCHEMA_VERSION));
+        }
+    }
+
+    /// Un palier et son numéro entrent ensemble, ou pas du tout.
+    #[test]
+    fn a_refused_tier_leaves_the_base_at_its_version() {
+        let db = Connection::open_in_memory().expect("une base vide");
+        db.execute_batch("CREATE TABLE report_queue (id INTEGER); PRAGMA user_version = 2;")
+            .expect("une base d'ailleurs");
+        // Le palier 3 cherche `files`, que cette base n'a pas.
+        assert!(open(&db).is_err());
+        assert_eq!(user_version(&db).ok(), Some(2));
+        assert!(db.is_autocommit(), "aucune transaction ne reste ouverte");
     }
 
     /// Les onze paliers du TypeScript (`offline-core`), au caractère près ; le douzième (« non vu »

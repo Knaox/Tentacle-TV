@@ -32,4 +32,8 @@ retryDelaysMs?: Array<number> | null,
  * La plateforme finalise-t-elle l'Allégé (remux du MP4 fragmenté) ? Si
  * oui, elle reçoit `finalize` et répond `finalized`.
  */
-finalizesLight?: boolean | null, };
+finalizesLight?: boolean | null, 
+/**
+ * La réserve qu'un lot laisse libre sur le disque (2 Gio par défaut, moins sur un téléphone).
+ */
+marginBytes?: number | null, };

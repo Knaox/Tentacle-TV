@@ -28,6 +28,10 @@ pub enum FicheRow {
     Collection {
         box_set_id: String,
     },
+    /// « Fait partie de » : les collections qui contiennent ce titre (Jellyfin 12.0+).
+    IncludedIn {
+        item_id: String,
+    },
     Seasons {
         series_id: String,
     },
@@ -114,6 +118,7 @@ pub async fn fiche_row(context: &CoreContext, row: &FicheRow) -> Result<Vec<Fich
     let (items, wide) = match row {
         FicheRow::Similar { item_id, parent_id } => (detail::similar(r, item_id, parent_id.as_deref()).await?, false),
         FicheRow::Collection { box_set_id } => (detail::collection_items(r, box_set_id).await?, false),
+        FicheRow::IncludedIn { item_id } => (detail::included_in(r, item_id).await?, false),
         FicheRow::Seasons { series_id } => return seasons_row(r, series_id).await,
         FicheRow::Episodes { series_id, season_id } => (
             // Avec leurs flux : la ligne d'épisode de la fiche dit sa qualité et ses langues.
