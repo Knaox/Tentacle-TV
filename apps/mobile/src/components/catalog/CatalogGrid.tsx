@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useRef, useState, type ReactElement, type Ref } from "react";
 import { View, StyleSheet, useWindowDimensions, type FlatList } from "react-native";
 import Animated, { runOnJS, useAnimatedScrollHandler, useComposedEventHandler, useSharedValue } from "react-native-reanimated";
+import { afterDraw } from "@/kit/motion/afterDraw";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { UseInfiniteQueryResult } from "@tanstack/react-query";
 import type { MediaItem } from "@tentacle-tv/shared";
@@ -82,7 +83,7 @@ export const CatalogGrid = memo(function CatalogGrid({
     onScroll: (e) => {
       const next = e.contentOffset.y > threshold ? 1 : 0;
       if (next !== shown.value) {
-        shown.value = next;
+        afterDraw(() => { shown.value = next; });
         runOnJS(setTopActive)(next === 1);
       }
     },

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated as RNAnimated, Pressable, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
 import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { afterDraw } from "@/kit/motion/afterDraw";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -62,9 +63,10 @@ export function EpisodeBrowser(props: EpisodeBrowserProps) {
     onEndDrag: (e) => { if (Math.abs(e.velocity?.x ?? 0) < 0.05) probe.end(); },
     onMomentumEnd: () => probe.end(),
     onScroll: (e) => {
-      progress.value = e.contentOffset.x / step;
+      const at = e.contentOffset.x / step;
+      afterDraw(() => { progress.value = at; });
       // Le fil JS n'apprend que le changement de carte ouverte, pas chaque image.
-      const open = openIndexAt(progress.value, count);
+      const open = openIndexAt(at, count);
       if (open !== announced.value) {
         announced.value = open;
         runOnJS(setOpenIndex)(open);
