@@ -33,9 +33,9 @@ import { PlayerTopActions } from "../components/player/PlayerTopActions";
 import { CastControlView } from "../components/player/CastControlView";
 import { usePlayerModes } from "../player/usePlayerModes";
 
-interface Props { itemId: string; version?: string }
+interface Props { itemId: string; version?: string; /** Un instant demandé (« Depuis le début » : 0) ; absent, la reprise. */ startSeconds?: number }
 
-export function PlayerScreen({ itemId, version }: Props) {
+export function PlayerScreen({ itemId, version, startSeconds }: Props) {
   const engineRef = useRef<PlayerEngineHandle>(null);
   const userId = useUserId();
 
@@ -68,7 +68,9 @@ export function PlayerScreen({ itemId, version }: Props) {
   const chrome = useChromeVisibility(overlayVisible);
 
   // La première négociation du flux — à la position du groupe en séance Watch Together.
-  const groupStart = useMobileGroupStart(itemId, pb);
+  const roomStart = useMobileGroupStart(itemId, pb);
+  const groupStart = startSeconds === undefined || roomStart.group.groupActive
+    ? roomStart : { ...roomStart, override: true, startSeconds, ticks: startTicksOf(startSeconds) };
   usePlayerStartFetch({ itemId, pb, groupStart, resumeApplied, retryCount, setIsBuffering, setPaused, setBufferedTime });
 
   // Nouveau flux (ou même URL relancée) : gardes réarmées, sinon spinner sans fin.
