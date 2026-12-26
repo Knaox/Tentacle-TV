@@ -17,6 +17,12 @@ Pièges déjà payés :
 - un worklet n'emporte jamais un objet que React écrit ensuite : prendre ses champs un à un ;
 - `minimumFontScale` n'est pas tenu par iOS : un libellé réduit devient illisible. Un bouton qui ne tient plus passe à la ligne (`ButtonRow`).
 
+- la vue d'`expo-linear-gradient` ne reçoit rien de Reanimated sur Android : un dégradé dont les couleurs changent passe par `gradientOf` (`theme/gradient.ts`), jamais par elle directement ;
+- une largeur mesurée par React et lue par un style animé arrive parfois avant que la vue soit connue du fil d'interface : la garder dans une valeur partagée, et la vue toujours montée ;
+- un worklet passé à un crochet sous un autre nom (`const useX = useAnimatedStyle`) porte `"worklet"` écrit à la main ;
+- ce qui se monte en cours de route prend la couleur d'ARRIVÉE (`rest`) : la noter pendant le rendu, pas dans un effet ;
+- la prop d'une vue native qui ne s'anime pas (texte grisé d'un champ) : `useSettledColor`.
+
 ## Le texte et les icônes
 - `scripts/build_kit_fonts.py` écrit les polices, les icônes et la largeur des lettres. Rien de ce qu'il écrit ne se retouche à la main ; il rend le même fichier au bit près.
 - Une icône est une LETTRE de `TentacleIcons.ttf` : une vue, une couleur animée. Une icône neuve se pose dans le kit du bureau (`tentacle-gpui-kit/assets/icons`), puis le script.
