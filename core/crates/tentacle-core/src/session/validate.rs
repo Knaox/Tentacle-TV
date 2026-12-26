@@ -110,11 +110,14 @@ async fn confirmed(context: &CoreContext, session: &Session) -> SessionVerdict {
 
 /// Mobile : se reconnecter avec les identifiants gardés. `Ok` : la session
 /// repart ; `Expired` : ils ne valent plus (et sont effacés) ; `Unreachable` :
-/// panne — ils restent pour un prochain essai.
+/// panne, ou identifiants sous clé (téléphone verrouillé) — ils restent pour un prochain essai.
 async fn reauthenticate(context: &CoreContext, session: &Session) -> SessionVerdict {
     let store = &context.services.store;
-    let (Some(server), Ok(Some(credentials))) = (&session.server, store.get_json::<Credentials>(KEY_CREDENTIALS).await)
-    else {
+    let kept = match store.get_json::<Credentials>(KEY_CREDENTIALS).await {
+        Ok(kept) => kept,
+        Err(_) => return SessionVerdict::Unreachable,
+    };
+    let (Some(server), Some(credentials)) = (&session.server, kept) else {
         return SessionVerdict::Expired;
     };
     match post_login(
@@ -175,8 +178,12 @@ async fn settle(context: &CoreContext, session: &Session) -> SessionVerdict {
         // dit ce qu'il a vu, l'app décide comme aujourd'hui.
         (Platform::Tv, SessionMode::Server) => return SessionVerdict::Expired,
         (Platform::Mobile, SessionMode::Server) => {
-            if super::profile::end_profile(context).await {
-                return SessionVerdict::ProfileEnded;
+            match super::profile::end_profile(context).await {
+                Ok(true) => return SessionVerdict::ProfileEnded,
+                Ok(false) => {}
+                // Le stockage se refuse (téléphone verrouillé) : est-ce un profil ? On ne sait pas, et on
+                // n'ouvre surtout pas le compte à sa place. La vérification suivante tranchera.
+                Err(_) => return SessionVerdict::Unreachable,
             }
             let retried = reauthenticate(context, session).await;
             if retried != SessionVerdict::Expired {

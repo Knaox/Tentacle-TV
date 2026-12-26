@@ -56,20 +56,17 @@ pub async fn open_profile(context: &CoreContext, picked: &Value) -> Result<bool,
 /// Le serveur a fermé la session d'un PROFIL (retiré, code changé) : ce n'est pas le compte qui a
 /// pris fin. La session redevient la sienne, et « Qui regarde ? » s'impose — jamais une reconnexion
 /// par les identifiants, jamais le compte sans son code : c'est dit (`profileEnded`) AVANT que la
-/// session du compte ne paraisse. Faux : pas de profil, ou rien à reprendre.
-pub async fn end_profile(context: &CoreContext) -> bool {
-    let Ok(keys) = keys_of(context).await else {
-        return false;
-    };
+/// session du compte ne paraisse. Faux : pas de profil, ou rien à reprendre ; une erreur : le
+/// stockage ne se lit pas, rien n'est su.
+pub async fn end_profile(context: &CoreContext) -> Result<bool, HostError> {
+    let keys = keys_of(context).await?;
     if profile_marker_in(&keys).profile.is_none() {
-        return false;
+        return Ok(false);
     }
     let Some(writes) = return_to_account(&keys, None) else {
-        return false;
+        return Ok(false);
     };
-    if write(context, writes).await.is_err() {
-        return false;
-    }
+    write(context, writes).await?;
     context.events.emit(&Event::Session(SessionEvent::ProfileEnded));
-    Box::pin(super::handle(context, SessionIntent::Restore)).await.is_ok()
+    Ok(Box::pin(super::handle(context, SessionIntent::Restore)).await.is_ok())
 }
