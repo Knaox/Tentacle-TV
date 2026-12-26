@@ -8,15 +8,14 @@ import { useTranslation } from "react-i18next";
 import { openPlaylistChooser, useLiked } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { OptionRow, Picture, Title, Txt } from "@/kit";
-import { SheetScroll, toast } from "@/kit/shell";
-import { haptic } from "@/utils/haptics";
+import { SheetScroll } from "@/kit/shell";
 import { MusicOfflineContext } from "../../offline/musicOfflineContext";
 import { useMusicOfflineProvider } from "../../offline/useMusicOfflineProvider";
 import { useMusicOfflineSurface } from "../../offline/useMusicOfflineSurface";
 import { useTrackKeep } from "../../pages/actions/useTrackKeep";
 import { useMobileTrackActions } from "../../pages/env/useMobileActionsUi";
 import { goToMusicPage } from "../goToMusicPage";
-import { music } from "../music";
+import { stopMusic } from "../stopMusic";
 import { useCover } from "../useCover";
 import { useMusic } from "../useMusic";
 
@@ -48,11 +47,6 @@ function Rows({ track, onDone }: TrackMenuProps) {
     onDone();
     act();
   };
-  const stop = () => {
-    haptic("commit");
-    music.stop();
-    toast({ text: t("listening.stopped"), icon: "stop-regular" });
-  };
   return (
     <SheetScroll>
       <View style={st.head}>
@@ -67,7 +61,7 @@ function Rows({ track, onDone }: TrackMenuProps) {
       {keep.state === "none" ? null : <OptionRow icon={keep.state === "keep" ? "arrow_line_down-regular" : "check_circle-regular"} title={tKept(keep.state === "keep" ? "keep" : "remove")} onPress={then(keep.run)} />}
       {albumPath ? <OptionRow icon="vinyl_record-regular" title={t("track.goToAlbum")} onPress={then(() => goToMusicPage(albumPath))} /> : null}
       {artistPath ? <OptionRow icon="user-regular" title={t("track.goToArtist")} onPress={then(() => goToMusicPage(artistPath))} /> : null}
-      <OptionRow icon="stop-regular" title={t("listening.stop")} onPress={then(stop)} />
+      <OptionRow icon="stop-regular" title={t("listening.stop")} onPress={then(stopMusic)} />
     </SheetScroll>
   );
 }

@@ -11,6 +11,7 @@ import { springTo, timeTo } from "@/kit/motion";
 import { liftOutcome, turnOffset, turnOutcome } from "./miniRules";
 import { music } from "./music";
 import { openListening } from "./openListening";
+import { stopMusic } from "./stopMusic";
 
 /** D'où le titre suivant entre, du côté opposé (points). */
 const ENTER = 50;
@@ -19,10 +20,6 @@ const turn = (outcome: "next" | "previous"): void => {
   haptic("select");
   if (outcome === "next") music.next();
   else music.previous();
-};
-const stop = (): void => {
-  haptic("commit");
-  music.stop();
 };
 
 /** `lifts` : il se pousse aussi vers le bas (arrêter) et vers le haut (ouvrir) ; dans la colonne d'une tablette, non. */
@@ -45,7 +42,7 @@ export function useMiniGestures({ hasNext, lifts }: { hasNext: boolean; lifts: b
           const outcome = success ? liftOutcome(event.translationY, event.velocityY) : "stay";
           if (outcome === "stop") {
             // Elle s'en va par le bas, sous la barre ; la coquille la démonte quand la musique est arrêtée.
-            y.value = timeTo(130, 180, () => { runOnJS(stop)(); });
+            y.value = timeTo(130, 180, () => { runOnJS(stopMusic)(); });
             return;
           }
           y.value = springTo(0, "settle", { velocity: event.velocityY, precision: 0.3 });
