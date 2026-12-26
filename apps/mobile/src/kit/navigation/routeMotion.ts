@@ -74,7 +74,11 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "dev/kit": { motion: "slide", chrome: "none" },
   "dev/episodes": { motion: "none", chrome: "none" },
   "dev/reorder": { motion: "slide", chrome: "none" },
-  "dev/motion": { motion: "slide", chrome: "none" },
+  // Le banc des mouvements vit DANS la coquille : c'est elle qu'il éprouve.
+  "dev/motion": { motion: "slide", bleed: true },
+  "dev/motion-title": { motion: "zoom", bleed: true, origin: param("media", "id") },
+  "dev/motion-page": { motion: "slide", bleed: true },
+  "dev/motion-rise": { motion: "rise", bleed: true, chrome: "none" },
 };
 
 /** Les pages d'Octave, dans leur propre pile : la pochette devient l'album, et y revient. */

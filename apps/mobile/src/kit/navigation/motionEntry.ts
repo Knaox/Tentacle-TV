@@ -3,6 +3,7 @@
  * styles se lisent sur le fil d'interface, sans repasser par React.
  */
 import { makeMutable, type SharedValue } from "react-native-reanimated";
+import type { OriginImage } from "./originRegistry";
 import type { MotionMode, Rect } from "./zoomGeometry";
 
 export interface OriginMemory {
@@ -29,7 +30,7 @@ export interface MotionEntry {
   mode: MotionMode;
   /** Déjà ouvert à son premier rendu (lancement, lien profond) : rien à jouer. */
   opened: boolean;
-  image: string | null;
+  image: OriginImage | null;
   radius: number;
   /** La forme de l'image de départ, hauteur sur largeur. */
   aspect: number;
@@ -48,7 +49,7 @@ export function createEntry(
   mode: MotionMode,
   rect: Rect,
   opened: boolean,
-  source: { origin: OriginMemory | null; image: string | null; radius: number },
+  source: { origin: OriginMemory | null; image: OriginImage | null; radius: number },
 ): MotionEntry {
   return {
     key,

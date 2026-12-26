@@ -6,14 +6,14 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import { NavigationRouteContext } from "@react-navigation/native";
-import { origins, type OriginHandle } from "./originRegistry";
+import { origins, type OriginHandle, type OriginImage } from "./originRegistry";
 import type { Rect } from "./zoomGeometry";
 
 export interface OriginProps {
   /** Ce qu'on montre : `media:<id>`, `person:<id>`, `album:<id>`, `playlist:<id>`. Absent : seul l'appui la désigne. */
   id?: string | null;
   /** L'adresse de l'image, celle de la carte (déjà en mémoire : elle s'affiche sans attendre). */
-  image?: string | null;
+  image?: OriginImage | null;
   /** L'arrondi de l'image. */
   radius?: number;
   style?: StyleProp<ViewStyle>;
