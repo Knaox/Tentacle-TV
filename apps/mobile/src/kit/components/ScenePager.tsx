@@ -59,7 +59,10 @@ export function ScenePager<T>({ items, keyOf, faces, render, page, onPage, place
       style={{ height }}
     >
       {items.map((item, index) => (
-        <Page key={keyOf(item)} index={index} place={place} width={width}>{(artStyle) => render(item, artStyle, index)}</Page>
+        // La page posée et ses deux voisines : les autres ne montent ni image ni verre. On ne glisse que d'une page à la fois.
+        Math.abs(index - page) > 1
+          ? <View key={keyOf(item)} style={{ width }} />
+          : <Page key={keyOf(item)} index={index} place={place} width={width}>{(artStyle) => render(item, artStyle, index)}</Page>
       ))}
     </Animated.ScrollView>
   );

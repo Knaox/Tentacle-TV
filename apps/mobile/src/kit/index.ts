@@ -26,6 +26,7 @@ export { Press, reach, type PressProps } from "./components/Press";
 export { PictureProgress, Progress, SplitProgress, type ProgressProps } from "./components/Progress";
 export { Rail, Section, type RailProps, type SectionProps } from "./components/Rail";
 export { RateStars, type RateStarsProps } from "./components/RateStars";
+export { RESUME_SHELF, ResumeShelf, type ResumeItem, type ResumeShelfProps } from "./components/ResumeShelf";
 export { ColorRibbon, type ColorRibbonProps } from "./components/Ribbon";
 export { Caption, Divider, Lines, OptionRow, Panel, Row, SegmentRow, SwitchRow, type RowProps } from "./components/Rows";
 export { Scene, Shore, useSceneHeight, type SceneProps } from "./components/Scene";
