@@ -143,6 +143,10 @@ pub struct PersonView {
     pub backdrop_url: Option<String>,
     /// Ses titres dans la bibliothèque, du plus récent au plus ancien, chacun avec ce qu'elle y a fait.
     pub titles: Vec<PersonTitle>,
+    /// Les mêmes racontés dans l'ordre d'une vie, par leur rang dans `titles` : du plus ancien au plus récent, ceux
+    /// sans année à la fin.
+    #[serde(default)]
+    pub timeline: Vec<usize>,
     /// Combien la bibliothèque en compte (la page n'en montre que deux cents).
     pub total: f64,
 }
@@ -154,6 +158,14 @@ pub struct PersonView {
 pub struct PersonTitle {
     pub card: FicheCard,
     pub role: Option<String>,
+}
+
+/// Du plus ancien au plus récent ; sans année, à la fin. PUR.
+pub fn timeline(titles: &[PersonTitle]) -> Vec<usize> {
+    let year = |rank: &usize| titles[*rank].card.year.unwrap_or(f64::MAX);
+    let mut ranks: Vec<usize> = (0..titles.len()).collect();
+    ranks.sort_by(|a, b| year(a).total_cmp(&year(b)));
+    ranks
 }
 
 /// La page d'une personne. « Aujourd'hui » (l'âge d'un vivant) est le jour UTC de l'horloge du cœur.
@@ -171,6 +183,15 @@ pub async fn person_view(context: &CoreContext, person_id: &str) -> Result<Perso
             .and_then(|item| backdrop_url(&remote, item))
     });
     let text = |key: &str| details.get(key).and_then(Value::as_str).map(str::to_owned);
+    let titles: Vec<PersonTitle> = film
+        .entries
+        .iter()
+        .filter_map(|entry| {
+            let card = fiche_cards(&remote, std::slice::from_ref(&entry["item"]), false).pop()?;
+            let role = normalize_credit_role(entry.get("role")).map(str::to_owned);
+            Some(PersonTitle { card, role })
+        })
+        .collect();
     Ok(PersonView {
         id: person_id.to_owned(),
         name: text("Name").unwrap_or_default(),
@@ -183,15 +204,8 @@ pub async fn person_view(context: &CoreContext, person_id: &str) -> Result<Perso
         profile: person_profile(&details, today),
         facets,
         backdrop_url,
-        titles: film
-            .entries
-            .iter()
-            .filter_map(|entry| {
-                let card = fiche_cards(&remote, std::slice::from_ref(&entry["item"]), false).pop()?;
-                let role = normalize_credit_role(entry.get("role")).map(str::to_owned);
-                Some(PersonTitle { card, role })
-            })
-            .collect(),
+        timeline: timeline(&titles),
+        titles,
         total: film.total,
     })
 }

@@ -33,6 +33,7 @@ mod screen_door_tests;
 pub mod search;
 #[cfg(test)]
 pub(crate) mod testing;
+pub mod wall;
 pub mod whats_new;
 
 pub use features::FEATURES;
@@ -65,6 +66,7 @@ use remote::door::{RemoteHomeAnswer, RemoteHomeIntent};
 use screen_door::{LibraryScreenAnswer, LibraryScreenIntent};
 use search::door::{SearchAnswer, SearchIntent};
 use search::query_door::{SearchQueryAnswer, SearchQueryIntent};
+use wall::door::{WallAnswer, WallIntent};
 use whats_new::door::{WhatsNewAnswer, WhatsNewIntent};
 
 /// Ce qu'un client demande à ce domaine.
@@ -96,6 +98,7 @@ pub enum LibraryIntent {
     WhatsNew(WhatsNewIntent),
     NavBar(NavBarIntent),
     Screen(LibraryScreenIntent),
+    Wall(WallIntent),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -127,6 +130,7 @@ pub enum LibraryAnswer {
     WhatsNew(WhatsNewAnswer),
     NavBar(NavBarAnswer),
     Screen(LibraryScreenAnswer),
+    Wall(WallAnswer),
 }
 
 /// Ce que ce domaine dit de lui-même, sans qu'on le lui demande — en direct,
@@ -204,5 +208,6 @@ pub async fn handle(context: &CoreContext, intent: LibraryIntent) -> Result<Libr
         LibraryIntent::WhatsNew(intent) => LibraryAnswer::WhatsNew(whats_new::door::handle(context, intent).await?),
         LibraryIntent::NavBar(intent) => LibraryAnswer::NavBar(nav_bar::handle(context, intent).await?),
         LibraryIntent::Screen(intent) => LibraryAnswer::Screen(screen_door::handle(intent)),
+        LibraryIntent::Wall(intent) => LibraryAnswer::Wall(wall::door::handle(context, intent).await?),
     })
 }

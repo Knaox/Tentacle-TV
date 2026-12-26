@@ -48,7 +48,7 @@ pub mod platform_filter;
 mod recorded_tests;
 pub mod search;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 pub mod user_list_groups;
 pub mod user_list_view;
 #[cfg(test)]
