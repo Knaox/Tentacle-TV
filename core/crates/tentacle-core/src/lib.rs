@@ -17,6 +17,7 @@
 pub mod accounts;
 pub mod admin;
 pub mod app_update;
+pub mod appearance;
 pub mod capabilities;
 pub mod community;
 pub mod connectivity;

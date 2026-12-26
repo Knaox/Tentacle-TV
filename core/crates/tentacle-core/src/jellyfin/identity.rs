@@ -86,7 +86,7 @@ pub fn direct_device_id(seed: &str, username: &str) -> String {
 }
 
 /// FNV-1a sur 64 bits : une empreinte courte et stable, sans dépendance.
-fn fnv1a_64(bytes: &[u8]) -> u64 {
+pub(crate) fn fnv1a_64(bytes: &[u8]) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for byte in bytes {
         hash ^= u64::from(*byte);

@@ -22,6 +22,7 @@ use ts_rs::TS;
 use crate::accounts::{AccountsAnswer, AccountsEvent, AccountsIntent};
 use crate::admin::{AdminAnswer, AdminIntent};
 use crate::app_update::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent};
+use crate::appearance::{AppearanceAnswer, AppearanceIntent};
 use crate::capabilities::{CapabilitiesAnswer, CapabilitiesEvent, CapabilitiesIntent};
 use crate::community::{CommunityAnswer, CommunityIntent};
 use crate::connectivity::{ConnectivityAnswer, ConnectivityEvent, ConnectivityIntent};
@@ -90,6 +91,8 @@ pub enum Intent {
     Rapid(RapidIntent),
     /// Les formats partagés : dates écrites, horloges d'un média, calendrier — par lot (`text`).
     Text(TextIntent),
+    /// Les couleurs de l'app : la peau, les thèmes, ce qu'une image donne — en sRGB, prêtes (`appearance`).
+    Appearance(AppearanceIntent),
 }
 
 /// Ce que le cœur répond à une intention acceptée.
@@ -119,6 +122,7 @@ pub enum Answer {
     AppUpdate(AppUpdateAnswer),
     Rapid(RapidAnswer),
     Text(TextAnswer),
+    Appearance(AppearanceAnswer),
 }
 
 /// La RÉPONSE à une intention. Un refus est une réponse comme une autre :

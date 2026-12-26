@@ -26,6 +26,9 @@ le moteur ; `device` est l'identité que l'app annonce à Jellyfin. L'app mobile
 `nativeStore()` rend le rangement de l'app : la copie native des clés et les secrets, lus et écrits de façon synchrone
 (voir plus bas).
 
+`readPixels(image)` rend les pixels réduits d'une image d'`expo-image`, pour que le moteur en tire ses couleurs
+(`appearance.learn` ; exemple dans `src/pixels.ts`).
+
 ## Depuis un autre module natif
 
 La porte est `TentacleCore`, une par processus — la même que celle du JavaScript. Elle ne demande ni React

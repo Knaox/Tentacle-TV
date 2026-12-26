@@ -63,6 +63,7 @@ pub fn registry() -> Vec<&'static DomainMigrations> {
         &crate::octave::shuffle_memory::MIGRATIONS,
         &crate::session::launch_mirror::MIGRATIONS,
         &crate::extensions::pages::kept::MIGRATIONS,
+        &crate::appearance::MIGRATIONS,
     ]
 }
 
