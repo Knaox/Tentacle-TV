@@ -13,7 +13,7 @@ function rootRoutes(dir = app): string[] {
     if (statSync(path).isDirectory()) {
       return readdirSync(path).includes("_layout.tsx") ? [relative(app, path)] : rootRoutes(path);
     }
-    if (name.startsWith("_") || name.startsWith("+")) return [];
+    if (name.startsWith("_") || (name.startsWith("+") && name !== "+not-found.tsx")) return [];
     return [relative(app, path).replace(/\.tsx$/, "")];
   });
 }
