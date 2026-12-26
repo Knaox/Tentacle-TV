@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::account_card::UserRefresh;
 use super::pairing::{PairingCode, PairingState, PairingVia};
 use super::remote::{AdminMessage, RemoteGesture};
 use super::route::JellyfinRouteView;
@@ -12,6 +13,7 @@ use super::server_info::PublicInfo;
 use super::state::SessionView;
 use super::validate::SessionVerdict;
 use super::verify::ServerCheck;
+use crate::accounts::access::AccountConnectRefusalBody;
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type")]
@@ -122,6 +124,25 @@ pub enum SessionIntent {
     /// La réponse fraîche de cette demande, gardée pour le prochain lancement.
     #[serde(rename = "mirrorWrite")]
     MirrorWrite { slot: String, body: String },
+    /// L'adresse du serveur Tentacle choisi, gardée avant toute connexion (mobile).
+    #[serde(rename = "setServer", rename_all = "camelCase")]
+    SetServer { server_url: String },
+    /// Relit le compte de la session chez Jellyfin : nom, droits, photo.
+    #[serde(rename = "refreshUser")]
+    RefreshUser,
+    /// La photo du compte ouvert (`null` : retirée), dite par « Qui regarde ? » pour un profil.
+    #[serde(rename = "setPhoto", rename_all = "camelCase")]
+    SetPhoto {
+        #[serde(default)]
+        image_tag: Option<String>,
+    },
+    /// La réponse du serveur au choix d'un profil (`POST /api/family/picker/sessions`) devient la
+    /// session ; pour en revenir, `family/profileFallback`.
+    #[serde(rename = "openProfile")]
+    OpenProfile {
+        #[ts(type = "unknown")]
+        picked: serde_json::Value,
+    },
     /// Des adresses de serveur telles qu'on les montre : l'hôte et son chemin, sans le protocole.
     #[serde(rename = "serverAddressLabels")]
     ServerAddressLabels { urls: Vec<String> },
@@ -182,6 +203,17 @@ pub enum SessionAnswer {
     /// `false` : la réponse n'entre pas au miroir (demande hors liste, trop grande).
     #[serde(rename = "mirrorWrite")]
     MirrorWrite(bool),
+    /// L'adresse gardée, sans barre finale.
+    #[serde(rename = "setServer")]
+    SetServer(String),
+    #[serde(rename = "refreshUser")]
+    RefreshUser(UserRefresh),
+    /// Vrai si quelque chose a changé.
+    #[serde(rename = "setPhoto")]
+    SetPhoto(bool),
+    /// Faux : son propre profil, rien n'a basculé.
+    #[serde(rename = "openProfile")]
+    OpenProfile(bool),
     #[serde(rename = "serverAddressLabels")]
     ServerAddressLabels(Vec<String>),
 }
@@ -220,6 +252,17 @@ pub enum SessionEvent {
     /// confirmé par le serveur) ; `session/changed` suit.
     #[serde(rename = "expired")]
     Expired,
+    /// La session d'un PROFIL a pris fin (mobile) : « Qui regarde ? » s'impose, et celle du compte
+    /// revient aussitôt (`session/changed` suit).
+    #[serde(rename = "profileEnded")]
+    ProfileEnded,
+    /// Le serveur Tentacle a refusé une connexion : son statut, et la raison quand il la nomme (compte
+    /// désactivé, bloqué, hors de ses heures, trop d'appareils). Dit AVANT le refus de `loginServer`.
+    #[serde(rename = "loginRefused")]
+    LoginRefused {
+        status: u16,
+        refusal: Option<AccountConnectRefusalBody>,
+    },
     /// Un code de jumelage a été confirmé, a expiré ou a échoué.
     #[serde(rename = "pairing")]
     Pairing { state: PairingState },

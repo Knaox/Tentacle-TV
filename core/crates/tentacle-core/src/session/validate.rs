@@ -44,6 +44,9 @@ pub enum SessionVerdict {
     Ok,
     /// Fin de session CONFIRMÉE : elle vient d'être fermée ici.
     Expired,
+    /// La session d'un PROFIL a pris fin (mobile) : celle du compte est revenue, et « Qui regarde ? »
+    /// s'impose.
+    ProfileEnded,
     /// Le serveur n'a pas tranché (panne, redémarrage) : la session est gardée.
     Unreachable,
     /// Rien n'a été demandé : une vérification vient d'avoir lieu, ou court encore.
@@ -172,6 +175,9 @@ async fn settle(context: &CoreContext, session: &Session) -> SessionVerdict {
         // dit ce qu'il a vu, l'app décide comme aujourd'hui.
         (Platform::Tv, SessionMode::Server) => return SessionVerdict::Expired,
         (Platform::Mobile, SessionMode::Server) => {
+            if super::profile::end_profile(context).await {
+                return SessionVerdict::ProfileEnded;
+            }
             let retried = reauthenticate(context, session).await;
             if retried != SessionVerdict::Expired {
                 return retried;
