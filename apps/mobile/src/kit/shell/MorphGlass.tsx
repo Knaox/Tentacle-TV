@@ -8,7 +8,7 @@ import Animated from "react-native-reanimated";
 import { BlurView } from "expo-blur";
 import { getLiquidGlassModule } from "@/theme/liquidGlass";
 import { useThemeMode } from "@/theme/appThemeContext";
-import { GLASS_BLUR, useSolidGlass } from "../components/Glass";
+import { GLASS_BLUR, GLASS_LIGHT, useSolidGlass } from "../components/Glass";
 import { useSkin } from "../theme";
 import { MORPH } from "./morph";
 
@@ -22,8 +22,7 @@ export const MorphGlass = memo(function MorphGlass({ radius }: { radius: number 
   const solid = useSolidGlass();
   const shape = [StyleSheet.absoluteFill, { borderRadius: radius }, st.clip];
 
-  if (solid) return <Animated.View pointerEvents="none" layout={MORPH} style={[shape, st.edge, styles.fill.glassSolid, styles.edge.rim2]} />;
-  if (AnimatedLiquid && liquidGlass.enabled) {
+  if (!solid && AnimatedLiquid && liquidGlass.enabled) {
     const props = { glassEffectStyle: "regular", colorScheme: mode } as object;
     return (
       <>
@@ -34,12 +33,9 @@ export const MorphGlass = memo(function MorphGlass({ radius }: { radius: number 
   }
   return (
     <>
-      <AnimatedBlur
-        pointerEvents="none" layout={MORPH} style={shape}
-        intensity={GLASS_BLUR[mode]} tint={mode} experimentalBlurMethod="dimezisBlurView" blurReductionFactor={GLASS_BLUR.reduction}
-      />
-      <Animated.View pointerEvents="none" layout={MORPH} style={[shape, styles.fill.glassBar]} />
-      <Animated.View pointerEvents="none" layout={MORPH} style={[shape, st.edge, styles.edge.rim2]} />
+      {solid ? null : <AnimatedBlur pointerEvents="none" layout={MORPH} style={shape} intensity={GLASS_BLUR[mode]} tint={mode} />}
+      <Animated.View pointerEvents="none" layout={MORPH} style={[shape, solid ? styles.fill.glassSolid : styles.fill.glassBar]} />
+      <Animated.View pointerEvents="none" layout={MORPH} style={[shape, st.edge, { boxShadow: GLASS_LIGHT[mode] }, styles.edge.rim2]} />
     </>
   );
 });
