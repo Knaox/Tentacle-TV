@@ -12,6 +12,7 @@
 
 use super::engine::engine::OfflineEngine;
 use super::engine::files::Volume;
+use super::engine::opening::OpenReport;
 use super::rights::OfflineOwner;
 use super::runtime::OfflineLocalState;
 use crate::host::TaskHandle;
@@ -41,6 +42,8 @@ pub struct OfflineOpened {
     /// refait rien, ailleurs est refusé tant que le moteur n'est pas fermé.
     pub db_path: String,
     pub media_root: String,
+    /// Ce que l'ouverture de la base a dû faire (copie, montée remise, base refaite).
+    pub opening: OpenReport,
     /// Le compte de la SESSION quand on a lu, pour la dernière fois, à qui
     /// appartient le hors ligne. Si la session a changé depuis, le moteur
     /// n'adopte rien avant de l'avoir relu (`runtime::refresh`).

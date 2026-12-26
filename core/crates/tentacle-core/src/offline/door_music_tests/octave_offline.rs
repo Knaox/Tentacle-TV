@@ -90,11 +90,25 @@ fn kept_online() -> Bench {
     let single = json!({ "key": format!("track:jf:{}", id(3)), "kind": "track", "title": "Écume",
         "subtitle": null, "coverItemId": null, "trackKeys": [format!("jf:{}", id(3))] });
     keep(&bench, json!([item(3, "Écume", "Mer")]), single);
+    // Le « Garder » a lancé la prise des pochettes ; une passe de plus n'a donc rien à poser.
     let context = bench.host.context();
-    let taken = bench
+    let still_missing = bench
         .host
         .block_on(async move { crate::offline::music_covers::complete_missing(&context).await });
-    assert_eq!(taken, 3, "une pochette par titre gardé");
+    assert_eq!(still_missing, 0, "les pochettes sont parties avec les titres");
+    let context = bench.host.context();
+    let posed = crate::offline::runtime::local::with_base(&context, |opened| {
+        opened
+            .engine
+            .db()
+            .query_row(
+                "SELECT COUNT(*) FROM music_meta WHERE cover_rel IS NOT NULL",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .map_err(|_| crate::door::Refusal("offline_store"))
+    });
+    assert_eq!(posed, Ok(3), "une pochette par titre gardé");
     bench
 }
 

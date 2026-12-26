@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   attachCoreData: vi.fn(),
   bindEngineLooks: vi.fn(),
   openConnectivity: vi.fn(),
-  followEngineConnectivity: vi.fn(),
+  followEngineConnectivity: vi.fn(), followEngineOffline: vi.fn(),
 }));
 
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
@@ -22,6 +22,7 @@ vi.mock("@tentacle-tv/api-client", () => ({
 }));
 vi.mock("../providers/queryClient", () => ({ queryClient: "cache" }));
 vi.mock("./engineLooks", () => ({ bindEngineLooks: mocks.bindEngineLooks }));
+vi.mock("../offline/engineRuntime", () => ({ followEngineOffline: mocks.followEngineOffline }));
 vi.mock("../offline/connectivityStore", () => ({ openConnectivity: mocks.openConnectivity, followEngineConnectivity: mocks.followEngineConnectivity }));
 vi.mock("../session/engineSession", () => ({ openSession: mocks.openSession, followEngineSession: mocks.followEngineSession }));
 

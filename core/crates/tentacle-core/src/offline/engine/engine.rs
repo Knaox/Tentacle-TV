@@ -130,6 +130,11 @@ impl OfflineEngine {
         std::mem::take(&mut self.out)
     }
 
+    /// La réserve que la plateforme laisse libre sur le disque.
+    pub fn margin_bytes(&self) -> i64 {
+        self.limits.margin_bytes
+    }
+
     /// Ce que la plateforme règle a changé : la file est relue.
     pub fn set_limits(&mut self, limits: EngineLimits, now_ms: i64) -> EngineResult<Vec<EngineOutput>> {
         self.limits = limits;

@@ -14,7 +14,6 @@ use crate::offline::engine::music::library::{
     OfflineMusicCollectionInput, delete_music_collection, list_music_collections, list_music_for_user,
     music_item_of_key, save_music_collection,
 };
-use crate::offline::engine::paths::CAPACITY_MARGIN_BYTES;
 use crate::offline::runtime::local::{stored, viewer, with_base, writer};
 use crate::offline::runtime::{self};
 
@@ -27,14 +26,14 @@ fn enqueue(
     collection: Option<OfflineMusicCollectionInput>,
 ) -> Result<OfflineEnqueueOutcome, Refusal> {
     let user_id = writer(context)?;
-    let margin = margin_bytes.unwrap_or(CAPACITY_MARGIN_BYTES);
     // En direct : les pochettes de CE Jellyfin sont acceptées (sans jeton).
     let direct_jellyfin = context
         .jellyfin()
         .ok()
         .filter(|client| client.access().route == JellyfinRoute::Direct)
         .map(|client| client.access().base_url.clone());
-    runtime::step(context, |opened, now_ms| {
+    let outcome = runtime::step(context, |opened, now_ms| {
+        let margin = margin_bytes.unwrap_or(opened.engine.margin_bytes());
         let db = opened.engine.db();
         let outcome = enqueue_music_batch(
             db,
@@ -56,7 +55,12 @@ fn enqueue(
         // « Wi-Fi seulement » en données mobiles : la file attend, comme pour un film.
         let asked = opened.engine.enqueued(now_ms)?;
         Ok((outcome, asked))
-    })
+    })?;
+    if outcome.accepted {
+        // La pochette part avec le titre, prise par le moteur lui-même.
+        crate::offline::music_covers::spawn(context);
+    }
+    Ok(outcome)
 }
 
 fn list(context: &CoreContext) -> Result<OfflineMusicKept, Refusal> {

@@ -17,7 +17,6 @@ use crate::offline::engine::enqueue::{
 };
 use crate::offline::engine::error::{EngineError, EngineResult};
 use crate::offline::engine::listing::{list_for_user, set_auto_delete, state_for_item};
-use crate::offline::engine::paths::CAPACITY_MARGIN_BYTES;
 use crate::offline::engine::usage::{OfflineUsageRepair, UsageRepairOptions, disk_usage, repair_usage};
 use crate::offline::rights::{
     OFFLINE_HIDDEN_SETTING_KEY, OfflineHiddenMap, is_offline_hidden, parse_offline_hidden, without_offline_hidden,
@@ -80,8 +79,9 @@ pub(super) fn enqueue_items(
     let items: Vec<_> = items.into_iter().map(normalize_enqueue_item).collect();
     // L'espace libre du disque est donné par le CLIENT (`free_bytes`) tant que
     // le socle n'offre pas ce service : `std` ne sait pas le mesurer.
-    let margin = margin_bytes.unwrap_or(CAPACITY_MARGIN_BYTES);
     runtime::step(context, |opened, now_ms| {
+        // Celle que la plateforme a réglée, sauf mention contraire.
+        let margin = margin_bytes.unwrap_or(opened.engine.margin_bytes());
         let outcome = enqueue_batch(opened.engine.db(), &user_id, &items, free_bytes, now_ms, margin)
             .map_err(|error| Refusal(error.code()))?;
         // Refusé en bloc faute de place : rien n'est écrit, la file ne bouge pas.

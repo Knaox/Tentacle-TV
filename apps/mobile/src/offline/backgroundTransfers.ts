@@ -30,7 +30,7 @@
 import { Platform } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { i18n } from "@tentacle-tv/shared";
-import type { HoldState, ProgressPayload } from "@tentacle-tv/offline-core";
+import type { OfflineHoldState } from "@tentacle-tv/core/generated/OfflineHoldState";
 import {
   onTransferPause,
   startTransferService,
@@ -59,10 +59,8 @@ let unlistenPause: (() => void) | null = null;
 /**
  * Le geste « tout mettre en pause », posé par le moteur.
  *
- * Il n'est pas importé : ce module est déjà une dépendance du moteur, et
- * aller y chercher la file fermerait le cercle (`engineApi → engineRuntime →
- * backgroundTransfers → engineApi`). Un cycle de modules rend des valeurs non
- * initialisées, en silence.
+ * Il n'est pas importé : `engineRuntime` importe déjà ce module, et un cycle de
+ * modules rend des valeurs non initialisées, en silence.
  */
 let pauseAll: (() => void) | null = null;
 
@@ -129,7 +127,7 @@ function notice(force: boolean): void {
 }
 
 /**
- * La bascule « au moins un transfert tourne » du moteur (`EngineDeps.onBusy`) :
+ * La bascule « au moins un transfert tourne » du moteur (`busy`) :
  * l'anti-veille de l'écran, seulement quand « Continuer en arrière-plan » est
  * désactivé — l'écran tient alors le transfert, jamais une attente.
  */
@@ -141,14 +139,14 @@ export function onEngineBusy(active: boolean): void {
 }
 
 /**
- * Ce qui tient l'application derrière (`EngineDeps.onHeld`) : des transferts en
+ * Ce qui tient l'application derrière (`held`) : des transferts en
  * vol, OU une relance programmée — des titres d'Octave que l'extension prépare
  * encore (503 + `Retry-After`), un film coupé qui attend sa relance. Le service
  * et l'horloge suivaient `onBusy` seul : quand tous les titres attendaient le
  * serveur, plus rien n'était « en vol », le service s'arrêtait, les minuteurs
  * gelaient, et la relance ne partait jamais application quittée (29/10).
  */
-export function onEngineHeld(state: HoldState): void {
+export function onEngineHeld(state: OfflineHoldState): void {
   const active = state.transferring || state.awaitingRetry;
   if (active === busy) return;
   busy = active;
@@ -187,7 +185,7 @@ export function onEngineHeld(state: HoldState): void {
 }
 
 /** Progression brute d'un transfert (déjà étranglée par le cœur). */
-export function onEngineProgress(payload: ProgressPayload): void {
+export function onEngineProgress(payload: { fileId: number; bytesDone: number; expectedSize: number | null }): void {
   if (!busy) return;
   seen.set(payload.fileId, { bytesDone: payload.bytesDone, expectedSize: payload.expectedSize });
   notice(false);

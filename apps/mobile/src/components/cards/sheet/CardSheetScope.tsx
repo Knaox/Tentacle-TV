@@ -1,40 +1,55 @@
-import { useCallback, useState, type ReactNode } from "react";
-import { useRecoCardHold } from "@tentacle-tv/api-client";
-import { MediaActionSheet } from "@/components/MediaActionSheet";
-import { RecoActionSheet } from "@/components/reco/RecoActionSheet";
+import type { ReactNode } from "react";
+import { useCallback } from "react";
+import { recoPosterUrl, useJellyfinClient, useSendRecoFeedback } from "@tentacle-tv/api-client";
+import { resolvePosterImage } from "@tentacle-tv/shared";
+import { RecoReasonList } from "@/components/reco/RecoReasonList";
+import { openTitleSheet } from "@/title/titleSheetStore";
 import { CardSheetContext, type CardSheetNavigation } from "./cardSheetContext";
 import type { CardSheetTarget } from "./cardSheetTarget";
 
 interface Props {
   children: ReactNode;
-  /** Navigation propre à la portée (la recherche, modale) ; empiler sinon. */
+  /** Navigation propre à la portée (la recherche) ; empiler sinon. */
   navigation?: CardSheetNavigation;
 }
 
 /**
- * LA feuille d'appui long d'une portée, et l'ouvreur que ses cartes lisent
- * (`useCardSheetOpener`). Une portée à la racine de l'app couvre tous les
- * écrans empilés ; la recherche, présentée en modale, a la sienne — une
- * modale React Native se présente depuis le contrôleur de sa vue, et celui
- * de la racine est déjà occupé à présenter la recherche.
- *
- * Toute carte de la bibliothèque (`MobileMediaCard`, `RecoCard`) s'y branche
- * d'elle-même : pas d'appui long à faire descendre de rangée en rangée. Une
- * recommandation HORS bibliothèque n'a pas d'item : elle ouvre la feuille des
- * cartes Vigie (« Demander », Ma liste à l'arrivée), qui lui revient.
+ * LE PONT des cartes d'avant vers la feuille neuve (`title/titleSheetStore`) : elles tiennent encore un titre de Jellyfin
+ * entier. Une carte refaite appelle `openTitleSheet` elle-même ; ce fichier part avec la dernière.
  */
 export function CardSheetScope({ children, navigation }: Props) {
-  const [target, setTarget] = useState<CardSheetTarget | null>(null);
-  const open = useCallback((next: CardSheetTarget) => setTarget(next), []);
-  const close = useCallback(() => setTarget(null), []);
-  // Feuille ouverte = carte tenue : un titre jugé quitte « Pour vous » à la fermeture.
-  useRecoCardHold(target?.reco?.key ?? target?.item?.Id ?? null);
-  const external = target?.variant === "reco" && target.item === null ? (target.reco ?? null) : null;
-  return (
-    <CardSheetContext.Provider value={open}>
-      {children}
-      <MediaActionSheet target={external ? null : target} onClose={close} navigation={navigation} />
-      <RecoActionSheet item={external} onClose={close} />
-    </CardSheetContext.Provider>
-  );
+  const client = useJellyfinClient();
+  const { mutate: judge } = useSendRecoFeedback();
+  const open = useCallback((target: CardSheetTarget) => {
+    const { item, title, reco } = target;
+    const go = target.navigation ?? navigation;
+    const why = reco && reco.reasons.length > 0 ? <RecoReasonList reasons={reco.reasons} /> : undefined;
+    const onDismiss = reco ? () => judge({ itemKey: reco.key, action: "dismissed" }) : undefined;
+    if (!item) {
+      if (!reco) return;
+      const poster = recoPosterUrl(reco, (id) => client.getImageUrl(id, "Primary", { width: 240, quality: 85 }));
+      openTitleSheet({ key: `${reco.mediaType}:${reco.tmdbId}`, title, year: reco.year, poster, why, onDismiss });
+      return;
+    }
+    if (target.local) {
+      openTitleSheet({
+        id: item.Id, title, poster: target.images?.poster,
+        kept: {
+          resume: (item.UserData?.PlayedPercentage ?? 0) > 0 && item.UserData?.Played !== true,
+          watched: target.toggles?.states.watched ?? item.UserData?.Played === true,
+          onWatched: () => target.toggles?.onToggle("watched"),
+          play: () => go?.play(item.Id),
+          open: target.variant === "landscape" && go ? () => go.open(item.Id) : undefined,
+          manage: target.manage,
+        },
+      });
+      return;
+    }
+    const image = resolvePosterImage(item, "series");
+    openTitleSheet({
+      id: item.Id, title, why, onDismiss, play: go?.play, open: go?.open,
+      poster: image ? client.getImageUrl(image.id, image.type, { width: 240, quality: 85, ...(image.tag ? { tag: image.tag } : {}) }) : null,
+    });
+  }, [client, judge, navigation]);
+  return <CardSheetContext.Provider value={open}>{children}</CardSheetContext.Provider>;
 }

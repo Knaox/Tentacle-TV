@@ -2,7 +2,7 @@
 import type { LibraryCalendarDate } from "./LibraryCalendarDate";
 import type { LibraryFicheRow } from "./LibraryFicheRow";
 
-export type LibraryFicheIntent = { "type": "ficheExtrasPlan", input: Record<string, unknown>, } | { "type": "localExtras", owners: unknown[], } | { "type": "ficheView", itemId: string, } | { "type": "ficheRow", row: LibraryFicheRow, } | { "type": "ficheSaga", collectionId: number, currentId: string, 
+export type LibraryFicheIntent = { "type": "ficheExtrasPlan", input: Record<string, unknown>, } | { "type": "localExtras", owners: unknown[], } | { "type": "ficheView", itemId: string, } | { "type": "titleSheet", itemId: string, } | { "type": "titleRescan", itemId: string, seriesId?: string | null, } | { "type": "ficheRow", row: LibraryFicheRow, } | { "type": "ficheSaga", collectionId: number, currentId: string, 
 /**
  * La langue de l'interface (deux lettres) : les volets absents dans celle-ci (venu après).
  */

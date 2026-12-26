@@ -34,6 +34,10 @@ indexNumber: number | null,
  */
 runtimeMinutes: number | null, 
 /**
+ * Un épisode entamé : ce qu'il en reste, en minutes (`resumeState`, « Reste 8 min »).
+ */
+remainingMinutes: number | null, 
+/**
  * Sa première diffusion, telle que Jellyfin la date (ISO 8601).
  */
 premiereDate: string | null, 

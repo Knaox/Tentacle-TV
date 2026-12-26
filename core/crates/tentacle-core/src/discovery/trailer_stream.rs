@@ -103,21 +103,34 @@ pub fn read_stream(body: &Value, server_url: &str) -> Option<RelayStream> {
 /// l'appareil (`trailer_stream_direct`). Sans la fonction (serveur d'avant) : indisponible,
 /// sans requête.
 pub async fn trailer_stream(context: &CoreContext, playback: &RelayedPlayback) -> Result<TrailerStreamResult, Refusal> {
+    Ok(trailer_stream_with_body(context, playback).await?.0)
+}
+
+/// La même, avec la réponse du serveur : la séance (`trailer_show`) y lit aussi les sous-titres et la piste jouée.
+pub(super) async fn trailer_stream_with_body(
+    context: &CoreContext,
+    playback: &RelayedPlayback,
+) -> Result<(TrailerStreamResult, Option<Value>), Refusal> {
     context.session.current().ok_or(Refusal("no_session"))?;
     match context.capabilities.provider_of(&TRAILER_RELAY, context) {
         Some(Provider::Tentacle) => {}
         // Connexion directe : l'appareil résout la vidéo lui-même.
-        Some(Provider::Jellyfin) => return super::trailer_stream_direct::direct_stream(context, playback).await,
-        _ => return Ok(TrailerStreamResult::Unavailable),
+        Some(Provider::Jellyfin) => {
+            return Ok((
+                super::trailer_stream_direct::direct_stream(context, playback).await?,
+                None,
+            ));
+        }
+        _ => return Ok((TrailerStreamResult::Unavailable, None)),
     }
     let query = resolve_query(playback).ok_or(Refusal("invalid_item_id"))?;
     let server = context.tentacle()?;
     let body = match server.get::<Value>(&format!("/api/trailers/resolve?{query}")).await {
         Ok(body) => body,
         // 409 : le serveur demande le lecteur officiel pour cette vidéo (`fallback: "embed"`).
-        Err(TentacleError::Status(409)) => return Ok(TrailerStreamResult::Embed),
-        Err(TentacleError::NotFound) => return Ok(TrailerStreamResult::Unavailable),
-        Err(_) => return Ok(TrailerStreamResult::Failed),
+        Err(TentacleError::Status(409)) => return Ok((TrailerStreamResult::Embed, None)),
+        Err(TentacleError::NotFound) => return Ok((TrailerStreamResult::Unavailable, None)),
+        Err(_) => return Ok((TrailerStreamResult::Failed, None)),
     };
     let access = server.access();
     // Le web servi par le serveur lui-même peut ne pas connaître d'adresse (même
@@ -133,7 +146,7 @@ pub async fn trailer_stream(context: &CoreContext, playback: &RelayedPlayback) -
         }
         stream
     });
-    Ok(match stream {
+    let result = match stream {
         Some(stream) => TrailerStreamResult::Ready {
             stream,
             headers: access
@@ -146,5 +159,6 @@ pub async fn trailer_stream(context: &CoreContext, playback: &RelayedPlayback) -
                 .collect(),
         },
         None => TrailerStreamResult::Unavailable,
-    })
+    };
+    Ok((result, Some(body)))
 }
