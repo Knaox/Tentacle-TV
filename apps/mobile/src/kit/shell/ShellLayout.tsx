@@ -15,6 +15,7 @@ import { TabBar } from "./bar/TabBar";
 import { SideColumn } from "./column/SideColumn";
 import { useFilmColumn } from "./column/useFilmColumn";
 import { SheetHost } from "./sheet/SheetHost";
+import { shellRootOf } from "./shellRoot";
 import { setShell, useShell } from "./shellStore";
 import { ToastLane } from "./ToastLane";
 import { useFilmTabs } from "./useFilmTabs";
@@ -29,19 +30,11 @@ interface ShellLayoutProps {
   children: ReactNode;
 }
 
-/** L'onglet de la coquille des films, même quand une page le recouvre. */
-function filmTabOf(state: MotionStackState): string {
-  const root = state.routes[0];
-  const nested = root.state;
-  if (root.name !== "(tabs)" || !nested) return "index";
-  return nested.routes[nested.index ?? 0]?.name ?? "index";
-}
-
 export function ShellLayout({ state, descriptors, children }: ShellLayoutProps): ReactElement {
   const top = state.routes[state.index] ?? state.routes[0];
   const options = (descriptors[top.key]?.options ?? {}) as MotionStackOptions;
   const chrome = options.chrome ?? "bar";
-  const music = state.routes[0].name === "octave";
+  const root = shellRootOf(state);
   const pathname = usePathname();
   const insets = useShellInsets();
 
@@ -52,9 +45,9 @@ export function ShellLayout({ state, descriptors, children }: ShellLayoutProps):
     <View style={st.fill}>
       {children}
       <SkinProvider>
-        {music
+        {root.mode === "music"
           ? <MusicChrome gone={chrome === "none"} />
-          : <FilmChrome current={filmTabOf(state)} stacked={state.index > 0} chrome={chrome} />}
+          : <FilmChrome current={root.tab} stacked={root.stacked} chrome={chrome} />}
         <SheetHost />
         <ToastLane left={insets.left} />
       </SkinProvider>
