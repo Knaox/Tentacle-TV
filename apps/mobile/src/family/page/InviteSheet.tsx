@@ -43,9 +43,9 @@ function Candidates() {
       />
       {error ? <Txt kind="note" tone="bad" accessibilityRole="alert" style={st.error}>{error}</Txt> : null}
       <View style={st.list}>
-        {list.status === "refused" ? <EmptyLine>{t("familyWeb:invite.loadError")}</EmptyLine>
+        {list.status === "refused" ? <EmptyLine title={t("familyWeb:invite.loadError")} />
           : list.status === "loading" ? <View style={st.wait}><Spinner size={22} tone="ink3" /></View>
-          : entries.length === 0 ? <EmptyLine>{settled ? t("familyWeb:invite.noMatch", { query: settled }) : t("familyWeb:invite.empty")}</EmptyLine>
+          : entries.length === 0 ? <EmptyLine title={settled ? t("familyWeb:invite.noMatch", { query: settled }) : t("familyWeb:invite.empty")} />
           : <Lines>{entries.map((entry) => <Candidate key={entry.userId} entry={entry} busy={pending} onInvite={invite} />)}</Lines>}
       </View>
     </SheetScroll>

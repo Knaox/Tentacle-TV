@@ -56,7 +56,7 @@ export async function askWhoGate(asks: GateAsks, quiet: boolean): Promise<void> 
   if (!opening?.follow) return;
   const fresh = await asks.fresh();
   if (mine !== turn || !fresh) return;
-  if (gate.phase === "open" ? !busy : fresh.imposes) put({ phase: "open", board: fresh.board });
+  if (readWhoGate().phase === "open" ? !busy : fresh.imposes) put({ phase: "open", board: fresh.board });
 }
 
 /** Relue pendant qu'on la montre (un profil retiré, un code bloqué). */

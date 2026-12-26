@@ -1,6 +1,5 @@
-import { backToAccount } from "@/session/engineSession";
+import { askSession, backToAccount } from "@/session/engineSession";
 import { getAppSession } from "@/session/appSession";
-import { readStoredUser } from "@/auth/storedUser";
 import { askFamily } from "../askFamily";
 import { closeWhoGate } from "../who/whoGate";
 
@@ -13,5 +12,6 @@ export async function returnToAccountOffline(): Promise<string | null> {
   if (getAppSession().mode !== "server" || !(await backToAccount())) return null;
   void askFamily({ domain: "family", type: "whoSettle" });
   closeWhoGate();
-  return readStoredUser()?.Name ?? "";
+  const session = await askSession({ domain: "session", type: "current" });
+  return session.ok ? session.data?.userName ?? "" : "";
 }
