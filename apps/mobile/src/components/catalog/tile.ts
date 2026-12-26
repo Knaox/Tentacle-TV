@@ -5,9 +5,8 @@ import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { CardImageSizes } from "@tentacle-tv/core/generated/CardImageSizes";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
-import type { MediaItem } from "@tentacle-tv/shared";
-import { useCardSheetOpener } from "@/components/cards/sheet/cardSheetContext";
-import { posterSheetTarget } from "@/components/cards/sheet/cardSheetTarget";
+import { openTitleSheet } from "@/title/titleSheetStore";
+import { useAimTitle } from "@/title/useAimTitle";
 
 /** Les hauteurs demandées : quelques-unes seulement, pour qu'une même affiche serve partout et reste en cache. */
 const STEPS = [240, 330, 450, 600] as const;
@@ -48,25 +47,23 @@ export function useSpoken(): (tile: TitleTile) => string | undefined {
 
 export const originOf = (tile: TitleTile): string => `media:${tile.id}`;
 
-/** La fiche d'une tuile ; un titre à la demande n'en a pas ici. */
+/** La fiche d'une tuile ; un titre à la demande n'en a pas ici : sa feuille. */
 export function useOpenTile(): (tile: TitleTile) => void {
   const router = useRouter();
   return useCallback((tile) => {
-    if (!tile.onDemand) router.push(`/media/${tile.id}${tile.query ?? ""}` as Href);
+    if (tile.onDemand) holdTile(tile);
+    else router.push(`/media/${tile.id}${tile.query ?? ""}` as Href);
   }, [router]);
 }
 
-/** Le visage qu'attend la feuille d'aujourd'hui ; elle relit la fiche d'elle-même. À remplacer par celle de `fiches`. */
-function asItem(tile: TitleTile): MediaItem {
-  return {
-    Id: tile.id, Name: tile.title, Type: tile.kind, ProductionYear: tile.year, CommunityRating: tile.rating,
-    ImageTags: {}, UserData: { Played: tile.watched, IsFavorite: tile.favorite, Likes: tile.listed, PlayedPercentage: (tile.progress ?? 0) * 100 },
-  } as unknown as MediaItem;
+/** La fiche se demande dès que le doigt se pose. */
+export function useAimTile(): (tile: TitleTile) => void {
+  const aim = useAimTitle();
+  return useCallback((tile) => { if (!tile.onDemand) aim(tile.id); }, [aim]);
 }
 
-/** L'appui long d'une affiche : la feuille de ses gestes. */
-export function useHoldTile(): ((tile: TitleTile) => void) | undefined {
-  const open = useCardSheetOpener();
-  const hold = useCallback((tile: TitleTile) => { if (!tile.onDemand) open?.(posterSheetTarget(asItem(tile))); }, [open]);
-  return open ? hold : undefined;
+/** L'appui long d'une affiche : la feuille de ses gestes ; d'un titre pas encore là, celle de sa demande. */
+export function holdTile(tile: TitleTile): void {
+  const face = { title: tile.title, poster: tile.poster };
+  openTitleSheet(tile.onDemand ? { key: tile.id, year: tile.year, ...face } : { id: tile.id, ...face });
 }

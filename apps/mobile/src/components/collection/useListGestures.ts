@@ -4,7 +4,7 @@ import { Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import { askOrRefuse } from "@tentacle-tv/api-client";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
-import { useHoldTile, useOpenTile } from "@/components/catalog/tile";
+import { holdTile, useOpenTile } from "@/components/catalog/tile";
 import { toast } from "@/kit/shell";
 import { openPlayer } from "@/player/openPlayer";
 import type { ListPage } from "./useListPage";
@@ -18,7 +18,6 @@ export function useListGestures(page: ListPage) {
   const selection = useSelection();
   const { keys, toggle, stop } = selection;
   const openTile = useOpenTile();
-  const hold = useHoldTile();
   const open = useCallback((tile: TitleTile) => (keys ? toggle(tile.key) : openTile(tile)), [keys, toggle, openTile]);
 
   const [undone, setUndone] = useState<{ text: string; tiles: readonly TitleTile[] } | null>(null);
@@ -66,5 +65,5 @@ export function useListGestures(page: ListPage) {
     }).catch(() => toast({ text: t("common:contentErrorTitle"), icon: "warning_circle-regular" })).finally(() => setStarting(false));
   }, [tiles, stage, t]);
 
-  return { selection, open, hold: keys ? undefined : hold, removeOne, removeChosen, busy, undo, forgetUndo, evening, starting };
+  return { selection, open, hold: keys ? undefined : holdTile, removeOne, removeChosen, busy, undo, forgetUndo, evening, starting };
 }

@@ -3,7 +3,7 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "@tentacle-tv/api-client";
-import { originOf, useHoldTile, useOpenTile, useRating, useSpoken } from "@/components/catalog/tile";
+import { originOf, holdTile, useAimTile, useOpenTile, useRating, useSpoken } from "@/components/catalog/tile";
 import { PageTrouble, WallWaiting } from "@/components/catalog/WallStates";
 import { EmptyLine, GiantTitle, Grid, PosterCard, RoundButton, Txt, useGrid } from "@/kit";
 
@@ -18,7 +18,7 @@ export const SearchBrowse = memo(function SearchBrowse({ browsed, onBack }: { br
   const { t } = useTranslation(["search", "common", "library"]);
   const grid = useGrid();
   const open = useOpenTile();
-  const hold = useHoldTile();
+  const aim = useAimTile();
   const rating = useRating();
   const spoken = useSpoken();
   const { data, status, reload } = useCoreQuery({ domain: "library", type: "searchBrowseScreen", target: browsed, imageSizes: IMAGES });
@@ -40,7 +40,7 @@ export const SearchBrowse = memo(function SearchBrowse({ browsed, onBack }: { br
           render={(tile, cell) => (
             <PosterCard
               bare width={cell} title={tile.title} picture={tile.poster} origin={originOf(tile)} rating={rating(tile.rating)} seen={tile.watched} progress={tile.progress}
-              spoken={spoken(tile)} onPress={() => open(tile)} onLongPress={hold ? () => hold(tile) : undefined}
+              spoken={spoken(tile)} onPressIn={() => aim(tile)} onPress={() => open(tile)} onLongPress={() => holdTile(tile)}
             />
           )}
         />

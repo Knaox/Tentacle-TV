@@ -11,7 +11,7 @@ import { ColorRibbon, Divider, Gutter, Icon, Picture, Press, Progress, RoundButt
 import { useSwipeRow } from "@/kit/motion";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
 import { SelectMark } from "@/components/catalog/SelectMark";
-import { originOf } from "@/components/catalog/tile";
+import { originOf, useAimTile } from "@/components/catalog/tile";
 import { useWords } from "@/components/collection/useWords";
 
 export interface TitleLineProps {
@@ -59,11 +59,12 @@ function Face({ tile, row, match, tints, selected, onOpen, onHold, onPlay }: Fac
   const line = [...meta, pad ? null : state].filter(Boolean).join(", ");
   const matched = match != null ? t("reco:spotlightMatch", { match: Math.round(match) }) : null;
   const choosing = selected !== undefined;
+  const aim = useAimTile();
   return (
     <View style={st.line}>
       <Press
         label={[tile.title, matched, line, pad ? state : null].filter(Boolean).join(", ")} state={choosing ? { selected } : undefined} scale={0.985}
-        onPress={() => onOpen(tile)} onLongPress={onHold && !choosing ? () => onHold(tile) : undefined} holdLabel={t("cards:moreActions")} style={st.main}
+        onPressIn={choosing ? undefined : () => aim(tile)} onPress={() => onOpen(tile)} onLongPress={onHold && !choosing ? () => onHold(tile) : undefined} holdLabel={t("cards:moreActions")} style={st.main}
       >
         <View>
           <Picture ref={picture} source={tile.poster} name={tile.title} radius={9} origin={choosing || tile.onDemand ? undefined : originOf(tile)} style={{ width: pad ? 66 : 58 }} />

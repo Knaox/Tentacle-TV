@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import type { LibraryPersonTitle } from "@tentacle-tv/core/generated/LibraryPersonTitle";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
 import { Placed, useEpoch } from "@/components/catalog/Placed";
-import { originOf, useHoldTile, useOpenTile } from "@/components/catalog/tile";
+import { originOf, holdTile, useAimTile, useOpenTile } from "@/components/catalog/tile";
 import { useRowWindow } from "@/components/catalog/useRowWindow";
 import { useTints } from "@/components/watchlist/useTints";
 import { GiantTitle, Picture, Press, Tag, Txt, useContentWidth, useGutters, useKitSize, useSkin } from "@/kit";
@@ -59,7 +59,7 @@ function Stop({ title, tile, poster, height, width, pad, last, dot }: {
   const { t } = useTranslation(["media", "search", "cards", "mue"]);
   const { styles } = useSkin();
   const open = useOpenTile();
-  const hold = useHoldTile();
+  const aim = useAimTile();
   const role = title.role && title.role !== "Other" ? t(`media:role${title.role}` as "media:roleActor") : null;
   const words = width - poster - 18 - (pad ? 0 : 26);
   return (
@@ -69,7 +69,7 @@ function Stop({ title, tile, poster, height, width, pad, last, dot }: {
       <Animated.View style={[st.dot, pad ? st.dotAcross : st.dotDown, styles.fill.key, dot ? { backgroundColor: dot } : null]} />
       <Press
         label={[tile.title, tile.year, role, tile.watched ? t("cards:status.watched") : null].filter(Boolean).join(", ")}
-        onPress={() => open(tile)} onLongPress={hold ? () => hold(tile) : undefined} holdLabel={t("cards:moreActions")} style={pad ? st.across : st.down}
+        onPressIn={() => aim(tile)} onPress={() => open(tile)} onLongPress={() => holdTile(tile)} holdLabel={t("cards:moreActions")} style={pad ? st.across : st.down}
       >
         <Picture source={tile.poster} name={tile.title} origin={originOf(tile)} style={{ width: poster }} />
         <View style={st.words}>

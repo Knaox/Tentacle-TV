@@ -4,7 +4,7 @@ import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
 import { PosterCard } from "@/kit";
 import { Placed } from "./Placed";
 import { SelectMark } from "./SelectMark";
-import { originOf } from "./tile";
+import { originOf, useAimTile } from "./tile";
 
 export interface WallCellProps {
   tile: TitleTile;
@@ -26,6 +26,8 @@ export const WallCell = memo(function WallCell({
   tile, x, y, width, epoch, rating, spoken, holdLabel, marked, selected, onOpen, onHold,
 }: WallCellProps) {
   const open = useCallback(() => onOpen(tile), [onOpen, tile]);
+  const aimed = useAimTile();
+  const aim = useCallback(() => aimed(tile), [aimed, tile]);
   const hold = useCallback(() => onHold?.(tile), [onHold, tile]);
   const choosing = selected !== undefined;
   return (
@@ -33,7 +35,7 @@ export const WallCell = memo(function WallCell({
       <PosterCard
         bare width={width} title={tile.title} spoken={spoken} rating={rating} seen={tile.watched} progress={tile.progress}
         picture={tile.poster} origin={!choosing && !tile.onDemand ? originOf(tile) : undefined} marked={marked}
-        onPress={open} onLongPress={onHold && !choosing ? hold : undefined} holdLabel={holdLabel}
+        onPressIn={choosing ? undefined : aim} onPress={open} onLongPress={onHold && !choosing ? hold : undefined} holdLabel={holdLabel}
       />
       {choosing ? <SelectMark on={selected} /> : null}
     </Placed>

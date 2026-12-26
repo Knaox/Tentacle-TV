@@ -9,12 +9,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { runOnJS, useAnimatedReaction, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { useCorePrefetch, useCoreQuery } from "@tentacle-tv/api-client";
+import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
 import { useAim, useAimedLook } from "@/components/catalog/useAim";
 import { ColorSpine } from "@/components/catalog/ColorSpine";
 import { PosterWall } from "@/components/catalog/PosterWall";
-import { useHoldTile, useOpenTile, useTileImages } from "@/components/catalog/tile";
+import { holdTile, useOpenTile, useTileImages } from "@/components/catalog/tile";
 import { WallScroll } from "@/components/catalog/WallScroll";
 import { PageTrouble, WallWaiting } from "@/components/catalog/WallStates";
 import { ActiveFilters } from "@/components/filters/ActiveFilters";
@@ -90,12 +90,6 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
   const random = useRandom(id, state);
 
   const openTile = useOpenTile();
-  const prefetch = useCorePrefetch();
-  const open = useCallback((tile: TitleTile) => {
-    prefetch({ domain: "library", type: "ficheView", itemId: tile.id });
-    openTile(tile);
-  }, [openTile, prefetch]);
-  const hold = useHoldTile();
   const twins = useMemo(() => wall.tiles.slice(0, 60).map(({ title, year }) => ({ name: title, year })), [wall.tiles]);
   const beyond = useBeyond({ query: state?.search ?? "", kind: ofSeries ? "series" : kind === "movies" ? "movie" : undefined, library: twins, ready: wall.status === "ready" || wall.total === 0 });
 
@@ -121,7 +115,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
           {spine && pad ? <NoPull style={st.lying}><ColorSpine ribbon={spine} tiles={wall.tiles} vertical={false} onAim={aim} /></NoPull> : null}
         </Gutter>
         <GutterProvider left={left} right={beside ? right + SPINE_ROOM : right}>
-          <WallBody drawn={drawn} wall={wall} scrollY={scroll.scrollY} top={top} marked={aimed?.key ?? null} onOpen={open} onHold={hold} narrowed={narrowed} onReset={reset} />
+          <WallBody drawn={drawn} wall={wall} scrollY={scroll.scrollY} top={top} marked={aimed?.key ?? null} onOpen={openTile} onHold={holdTile} narrowed={narrowed} onReset={reset} />
         </GutterProvider>
         <Gutter><BeyondSections beyond={beyond} grid /></Gutter>
       </WallScroll>

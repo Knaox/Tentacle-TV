@@ -8,7 +8,7 @@ import type { SearchScreen } from "@tentacle-tv/core/generated/SearchScreen";
 import type { SearchSection } from "@tentacle-tv/core/generated/SearchSection";
 import type { SearchTab } from "@tentacle-tv/core/generated/SearchTab";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
-import { originOf, useHoldTile, useOpenTile, useRating, useSpoken } from "@/components/catalog/tile";
+import { originOf, holdTile, useAimTile, useOpenTile, useRating, useSpoken } from "@/components/catalog/tile";
 import { useWords } from "@/components/collection/useWords";
 import { Chip, Grid, Icon, Message, Button, PersonCard, PosterCard, Rail, Section, Txt, WideCard, useKitSize } from "@/kit";
 import { BestResult } from "./BestResult";
@@ -33,7 +33,6 @@ export const SearchFoundView = memo(function SearchFoundView({ found, tab, elsew
   const router = useRouter();
   const words = useWords();
   const openTile = useOpenTile();
-  const hold = useHoldTile();
   const open = useCallback((tile: TitleTile) => { onUse(); openTile(tile); }, [onUse, openTile]);
   const person = useCallback((id: string) => { onUse(); router.push(`/person/${id}`); }, [onUse, router]);
   const series = useMemo(() => [...(found.top?.tile ? [found.top.tile] : []), ...found.sections.flatMap((one) => (one.tab === "series" ? one.tiles : []))], [found]);
@@ -53,7 +52,7 @@ export const SearchFoundView = memo(function SearchFoundView({ found, tab, elsew
       {!found.ready ? <Notice icon="hourglass-regular" text={t("indexing")} /> : null}
       {found.correction ? <Notice icon="magnifying_glass-regular" text={`${t("resultsFor")} « ${found.correction} »`} /> : null}
       {found.partial ? <Notice icon="info-regular" text={t("partial")} /> : null}
-      {found.top ? <BestResult top={found.top} gap={gaps.of(found.top.tile)} onOpen={open} onHold={hold} onPerson={person} onPlay={onUse} /> : null}
+      {found.top ? <BestResult top={found.top} gap={gaps.of(found.top.tile)} onOpen={open} onHold={holdTile} onPerson={person} onPlay={onUse} /> : null}
       {found.facets.length > 0 ? (
         <View style={st.facets}>
           {found.facets.map((facet) => (
@@ -64,7 +63,7 @@ export const SearchFoundView = memo(function SearchFoundView({ found, tab, elsew
       {found.sections.map((section) => (
         <Found
           key={section.tab} section={section} title={t(TITLES[section.tab] as "all")} whole={tab !== "all"} gapOf={gaps.of}
-          onMore={section.more ? () => onTab(section.tab) : undefined} onOpen={open} onHold={hold} onPerson={person}
+          onMore={section.more ? () => onTab(section.tab) : undefined} onOpen={open} onHold={holdTile} onPerson={person}
         />
       ))}
       {gaps.sheet}
@@ -90,6 +89,7 @@ function Found({ section, title, whole, gapOf, onMore, onOpen, onHold, onPerson 
   const words = useWords();
   const rating = useRating();
   const spoken = useSpoken();
+  const aim = useAimTile();
   const { tiles, people } = section;
   const poster = (tile: TitleTile, width?: number) => {
     const gap = gapOf(tile);
@@ -97,12 +97,12 @@ function Found({ section, title, whole, gapOf, onMore, onOpen, onHold, onPerson 
       <PosterCard
         title={tile.title} width={width} note={gap ? t("requests:missingSeasons", { count: gap.count }) : tile.year ? String(tile.year) : undefined}
         picture={tile.poster} origin={originOf(tile)} rating={rating(tile.rating)} seen={tile.watched} progress={tile.progress} spoken={spoken(tile)}
-        onPress={() => onOpen(tile)} onLongPress={onHold ? () => onHold(tile) : undefined} holdLabel={t("cards:moreActions")}
+        onPressIn={() => aim(tile)} onPress={() => onOpen(tile)} onLongPress={onHold ? () => onHold(tile) : undefined} holdLabel={t("cards:moreActions")}
       />
     );
   };
   const episode = (tile: TitleTile, width?: number) => (
-    <WideCard title={tile.title} width={width} note={tile.episode} picture={tile.wide ?? tile.poster} origin={originOf(tile)} progress={tile.progress} onPress={() => onOpen(tile)} onLongPress={onHold ? () => onHold(tile) : undefined} />
+    <WideCard title={tile.title} width={width} note={tile.episode} picture={tile.wide ?? tile.poster} origin={originOf(tile)} progress={tile.progress} onPressIn={() => aim(tile)} onPress={() => onOpen(tile)} onLongPress={onHold ? () => onHold(tile) : undefined} />
   );
   const face = (person: SearchPersonFound) => (
     <PersonCard name={person.name} note={person.meta.map(words).join(", ")} picture={person.photo} origin={`person:${person.id}`} onPress={() => onPerson(person.id)} />

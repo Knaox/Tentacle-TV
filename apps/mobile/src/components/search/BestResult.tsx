@@ -5,7 +5,7 @@ import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import type { SearchTop } from "@tentacle-tv/core/generated/SearchTop";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
-import { originOf } from "@/components/catalog/tile";
+import { originOf, useAimTile } from "@/components/catalog/tile";
 import { useWords } from "@/components/collection/useWords";
 import { Button, Face, Icon, Picture, PictureProgress, Press, RoundButton, SeenMark, Title, Txt, useKitSize, useSkin } from "@/kit";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
@@ -30,11 +30,12 @@ export const BestResult = memo(function BestResult({ top, gap, onOpen, onHold, o
   const reason = words(line.reason);
   const { playId } = line;
   const face = pad ? 120 : 96;
+  const aim = useAimTile();
   const open = () => (person ? onPerson(person.id) : tile ? onOpen(tile) : undefined);
   return (
     <Animated.View style={[st.best, pad && st.wide, styles.fill.bg1]}>
       <Press
-        label={[t("search:topResult"), line.title, meta, reason].filter(Boolean).join(", ")} scale={0.985} onPress={open} style={st.main}
+        label={[t("search:topResult"), line.title, meta, reason].filter(Boolean).join(", ")} scale={0.985} onPressIn={() => tile && !person && aim(tile)} onPress={open} style={st.main}
         onLongPress={tile && onHold ? () => onHold(tile) : undefined} holdLabel={t("cards:moreActions")}
       >
         {person ? <Face picture={person.photo} name={person.name} size={face} /> : (
