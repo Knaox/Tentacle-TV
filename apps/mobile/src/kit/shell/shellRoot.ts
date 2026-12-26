@@ -30,10 +30,11 @@ export function shellRootOf(state: { index: number; routes: readonly ShellRoute[
   const over = root.name === "octave" ? FILM_PAGES[state.routes[at + 1]?.name ?? ""] : undefined;
   if (over && state.index > at) return { mode: "films", tab: over, stacked: true };
   const tabs = root.name === "(tabs)" ? root.state : undefined;
+  // Une bibliothèque, et ce qu'on ouvre depuis elle, est dans « Bibliothèque », d'où qu'on y soit entré.
+  const inLibrary = state.routes.slice(at + 1, state.index + 1).some((route) => route.name === "library/[libraryId]");
   return {
     mode: root.name === "octave" ? "music" : "films",
-    // Une bibliothèque, d'où qu'on l'ouvre, est dans « Bibliothèque ».
-    tab: state.routes[at + 1]?.name === "library/[libraryId]" && state.index > at ? "libraries" : tabs?.routes[tabs.index ?? 0]?.name ?? "index",
+    tab: inLibrary ? "libraries" : tabs?.routes[tabs.index ?? 0]?.name ?? "index",
     stacked: state.index > at,
   };
 }
