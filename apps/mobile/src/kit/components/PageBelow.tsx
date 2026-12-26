@@ -19,17 +19,21 @@ import { SkinFade } from "./SkinGradient";
 export const PageBelow = memo(function PageBelow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { mode } = useSkin();
   const light = mode === "light";
-  const edge = usePageEdge();
-  const measure = useCallback((event: LayoutChangeEvent) => { edge.value = event.nativeEvent.layout.y; }, [edge]);
-  // Avant la mise en page de ce qui la remplace, sinon la suivante perdrait sa place.
-  useLayoutEffect(() => () => { edge.value = NO_SCENE; }, [edge]);
   return (
-    <View onLayout={measure} style={[light && st.room, style]}>
+    <View onLayout={usePageStart()} style={[light && st.room, style]}>
       <Cloth />
       {children}
     </View>
   );
 });
+
+/** Écrit où commence la page (`usePageEdge`) : à donner à `onLayout` du bloc qui suit la scène. */
+export function usePageStart() {
+  const edge = usePageEdge();
+  // Avant la mise en page de ce qui la remplace, sinon la suivante perdrait sa place.
+  useLayoutEffect(() => () => { edge.value = NO_SCENE; }, [edge]);
+  return useCallback((event: LayoutChangeEvent) => { edge.value = event.nativeEvent.layout.y; }, [edge]);
+}
 
 function Cloth() {
   const { styles } = useSkin();

@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PageBelow } from "../../components/PageBelow";
+import { PageBelow, usePageStart } from "../../components/PageBelow";
 import { useSkin } from "../../theme";
 import { HORIZON } from "./horizonStops";
 
@@ -19,9 +19,13 @@ export function PassageBelow({ kind, skin, children }: { kind?: Passage; skin: s
   const { mode } = useSkin();
   if (mode === "dark" || !kind || kind === "cloth") return <PageBelow>{children}</PageBelow>;
   if (kind === "card") return <View style={st.afterCard}>{children}</View>;
-  // L'horizon : un dégradé qui reste dans la TEINTE du film, treize arrêts, sans rien poser dedans.
+  return <Horizon skin={skin}>{children}</Horizon>;
+}
+
+/** Un dégradé qui reste dans la TEINTE du film, treize arrêts, sans rien poser dedans. */
+function Horizon({ skin, children }: { skin: string; children: ReactNode }) {
   return (
-    <View>
+    <View onLayout={usePageStart()}>
       <LinearGradient colors={HORIZON[skin] ?? HORIZON.ink} style={st.horizon} />
       <View style={st.afterHorizon}>{children}</View>
     </View>
