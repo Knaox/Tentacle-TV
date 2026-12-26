@@ -59,6 +59,7 @@ function GalleryPage({ state, show, scroll }: { state: GalleryState; show: Bench
   const Page = page.Page;
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => { scrollY.value = event.contentOffset.y; });
+  useEffect(() => { scrollY.value = 0; }, [scrollY, state.page, state.film]);
   // Dans l'app, c'est la pile d'écrans qui le fait (`kit/navigation`).
   const clock = useInkUnder(scrollY, insets.top / 2);
   const head = useInkUnder(scrollY, insets.top + 27);

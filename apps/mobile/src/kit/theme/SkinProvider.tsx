@@ -40,8 +40,8 @@ interface SkinDrive extends SkinSource {
   track: SharedValue<number[][]>;
   place: SharedValue<number>;
   wear: Skin["wear"];
-  /** Côté JavaScript : les peaux en jeu, et celle où l'on est ou va. */
-  live: { faces: SkinFace[]; at: number };
+  /** Côté JavaScript : les peaux en jeu, celle où l'on est ou va, et si une scène qu'on glisse les conduit. */
+  live: { faces: SkinFace[]; at: number; followed: boolean };
   /** Prévient ceux qui lisent la couleur d'arrivée (`useSettledColor`). */
   arrivals: Set<() => void>;
 }
@@ -60,7 +60,7 @@ interface SkinValue extends Skin {
 const SkinContext = createContext<SkinValue | null>(null);
 
 function useDrive(face: SkinFace, strong: boolean): SkinDrive {
-  const [live] = useState(() => ({ faces: [face], at: 0 }));
+  const [live] = useState(() => ({ faces: [face], at: 0, followed: false }));
   const [arrivals] = useState(() => new Set<() => void>());
   const cache = useRef<{ face: SkinFace; strong: boolean; packed: number[] } | null>(null);
   const rest = useCallback(() => {
@@ -169,7 +169,8 @@ export function SkinProvider({ face, mode, children }: SkinProviderProps) {
     overPicture.overPicture = overPicture;
     return { ...own, overPicture, edge, strong };
   }, [own, over, edge, strong]);
-  useEffect(() => { if (face) drive.wear(face); }, [drive, face]);
+  // Une scène qu'on glisse conduit la peau : l'écran ne la lui reprend pas, sinon les deux se mêlent.
+  useEffect(() => { if (face && !drive.live.followed) drive.wear(face); }, [drive, face]);
   return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;
 }
 
@@ -207,7 +208,8 @@ export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, set
   // Un à un : `drive` entier dans un worklet y emporterait `live`, que React écrit, et Reanimated le figerait.
   const { strong, drive: { track, place: target, live, arrivals } } = useSkinInside();
   useEffect(() => {
-    if (faces.length === 0) return;
+    if (faces.length === 0) return undefined;
+    live.followed = true;
     live.faces = faces;
     live.at = Math.min(Math.max(0, settled), faces.length - 1);
     const packed = faces.map((one) => pack(one, strong));
@@ -215,6 +217,7 @@ export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, set
       "worklet";
       track.value = packed;
     })();
+    return () => { live.followed = false; };
   // La page posée se suit au rendu, juste dessous.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [track, live, faces, strong]);
