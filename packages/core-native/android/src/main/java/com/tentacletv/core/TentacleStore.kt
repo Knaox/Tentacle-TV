@@ -151,7 +151,7 @@ internal class TentacleStore(file: File) {
       if (key !in engineKeys) throw ClosedKey()
       put(key, value)
     }
-    disk.submit(::save).get()
+    disk.submit { save() }.get()
     announce(key)
   }
 
