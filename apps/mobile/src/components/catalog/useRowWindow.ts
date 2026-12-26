@@ -1,10 +1,13 @@
 /**
  * LES RANGÉES À MONTER d'une page qui défile : celles qui approchent de l'écran. Le défilement se lit sur le fil
  * d'interface ; React n'apprend que les rangées qui entrent, par pas de deux.
+ *
+ * Un dessin à la fois : pendant que React en monte un, le défilement ne met rien en file, il retient où il en est. Le
+ * dessin posé, c'est ce DERNIER endroit qui part. Trois mille titres traversés d'un geste ne se montent pas un à un.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
-import { runOnJS, useAnimatedReaction, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { runOnJS, runOnUI, useAnimatedReaction, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useKitSize } from "@/kit";
 import { rowsAt, type Rows } from "./wallKeys";
 
@@ -30,12 +33,29 @@ export function useRowWindow({ scrollY, row, count, top: outer, onEnd }: {
   const top = outer ?? own;
   // Le premier rendu ne connaît pas encore sa place : ce qui tient dans un écran suffit.
   const [rows, setRows] = useState<Rows>(() => rowsAt(0, 0, height, row, count));
-  const show = useCallback((from: number, to: number) => setRows((was) => (was.from === from && was.to === to ? was : { from, to })), []);
+  // Un objet neuf à chaque fois : l'effet qui suit doit passer, même quand les rangées sont les mêmes.
+  const show = useCallback((from: number, to: number) => setRows({ from, to }), []);
+  const latest = useSharedValue<Rows | null>(null);
+  const drawing = useSharedValue(false);
+  useEffect(() => {
+    runOnUI(() => {
+      "worklet";
+      drawing.value = false;
+      const next = latest.value;
+      if (next === null || (next.from === rows.from && next.to === rows.to)) return;
+      drawing.value = true;
+      runOnJS(show)(next.from, next.to);
+    })();
+  }, [rows, drawing, latest, show]);
   useAnimatedReaction(
     () => rowsAt(scrollY.value, top.value, height, row, count),
     (next, was) => {
       if (was && was.from === next.from && was.to === next.to) return;
-      runOnJS(show)(next.from, next.to);
+      latest.value = next;
+      if (!drawing.value) {
+        drawing.value = true;
+        runOnJS(show)(next.from, next.to);
+      }
       if (onEnd && next.to >= count - Math.ceil((height * AHEAD) / row)) runOnJS(onEnd)();
     },
     [height, row, count, onEnd],
