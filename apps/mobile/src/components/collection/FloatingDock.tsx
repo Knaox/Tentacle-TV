@@ -34,7 +34,7 @@ export const SelectionDock = memo(function SelectionDock({ count, total, onAll, 
     <Dock>
       <RoundButton size={42} icon="x-bold" kind="quiet" label={t("common:cancel")} onPress={onStop} />
       <Press label={t(all ? "common:deselectAll" : "common:selectAll")} onPress={onAll} style={st.words}>
-        <Txt kind="strong" num lines={1}>{t("library:selected", { count })}</Txt>
+        <Txt kind="strong" num lines={1}>{count === 0 ? t("library:selectMany") : t("library:selected", { count })}</Txt>
         <Txt kind="note" tone="key" lines={1}>{t(all ? "common:deselectAll" : "common:selectAll")}</Txt>
       </Press>
       <Button size="small" icon="trash-regular" disabled={count === 0} busy={busy} onPress={onRemove} style={st.act}>{t("library:removeSelected")}</Button>
@@ -62,7 +62,7 @@ export const UndoDock = memo(function UndoDock({ text, onUndo, onGone }: { text:
 
 const st = StyleSheet.create({
   lane: { position: "absolute", right: 0, alignItems: "center", paddingHorizontal: 14 },
-  dock: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 58, width: "100%", paddingHorizontal: 8 },
+  dock: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 58, width: "100%", paddingHorizontal: 8, borderRadius: 29, boxShadow: "0px 10px 30px 0px rgba(20, 12, 36, 0.16)" },
   words: { flex: 1, paddingVertical: 8 },
   alone: { paddingLeft: 14 },
   act: { marginRight: 4 },
