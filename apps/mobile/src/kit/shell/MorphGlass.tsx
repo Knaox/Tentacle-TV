@@ -16,18 +16,25 @@ const AnimatedBlur = Animated.createAnimatedComponent(BlurView);
 const native = getLiquidGlassModule();
 const AnimatedLiquid = native ? Animated.createAnimatedComponent(native.GlassView as ComponentType<ViewProps>) : null;
 
-export const MorphGlass = memo(function MorphGlass({ radius }: { radius: number }) {
+interface MorphGlassProps {
+  radius: number;
+  /** Une pièce haute (la colonne), posée à la fois sur l'image et sur la page : en clair, un seul ton de haut en bas. */
+  even?: boolean;
+}
+
+export const MorphGlass = memo(function MorphGlass({ radius, even }: MorphGlassProps) {
   const { styles, mode } = useSkin();
   const { liquidGlass } = useThemeMode();
   const solid = useSolidGlass();
   const shape = [StyleSheet.absoluteFill, { borderRadius: radius }, st.clip];
 
   if (!solid && AnimatedLiquid && liquidGlass.enabled) {
+    const one = even && mode === "light";
     const props = { glassEffectStyle: "regular", colorScheme: mode } as object;
     return (
       <>
         <AnimatedLiquid pointerEvents="none" layout={MORPH} style={shape} {...props} />
-        <Animated.View pointerEvents="none" layout={MORPH} style={[shape, st.whisper, styles.fill.glassBar]} />
+        <Animated.View pointerEvents="none" layout={MORPH} style={[shape, one ? st.even : st.whisper, one ? styles.fill.glassSolid : styles.fill.glassBar]} />
       </>
     );
   }
@@ -43,5 +50,6 @@ export const MorphGlass = memo(function MorphGlass({ radius }: { radius: number 
 const st = StyleSheet.create({
   clip: { overflow: "hidden" },
   whisper: { opacity: 0.45 },
+  even: { opacity: 0.88 },
   edge: { borderWidth: 0.6 },
 });
