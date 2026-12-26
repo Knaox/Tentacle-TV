@@ -49,8 +49,8 @@ interface SkinDrive extends SkinSource {
 interface SkinValue extends Skin {
   drive: SkinDrive;
   bases: SkinBases;
-  /** La même peau pour ce qui vit SUR une image : sa moitié sombre. En sombre, c'est elle-même. */
-  overPicture: SkinValue;
+  /** Déjà sur une image : une scène dans une scène ne refait pas ses styles. */
+  over: boolean;
   /** Où commence la page sous la scène, dans le contenu de l'écran (`PageBelow`) ; `NO_SCENE` sans image en haut. */
   edge: SharedValue<number>;
   /** Le système demande plus de contraste. */
@@ -133,7 +133,7 @@ function useBase(mode: SkinMode): SkinBase {
 }
 
 /** Les styles d'un mode, sur une peau déjà conduite. `page` : ce que lit le bas d'une scène. */
-function useSkinValue(drive: SkinDrive, mode: SkinMode, own: SkinBase, page: SkinBase, pageMode: SkinMode): Omit<SkinValue, "overPicture" | "edge" | "strong"> {
+function useSkinValue(drive: SkinDrive, mode: SkinMode, own: SkinBase, page: SkinBase, pageMode: SkinMode): Omit<SkinValue, "over" | "edge" | "strong"> {
   const [bases] = useState<SkinBases>(() => ({ own, page }));
   const styles = useSkinStyles(drive, bases);
   return useMemo(() => ({
@@ -159,16 +159,8 @@ export function SkinProvider({ face, mode, children }: SkinProviderProps) {
   const edge = useSharedValue(NO_SCENE);
   const worn = mode ?? theme.scheme;
   const page = useBase(worn);
-  const dark = useBase("dark");
   const own = useSkinValue(drive, worn, page, page, worn);
-  // Un seul jeu par écran pour tout ce qui vit sur une image, dans les deux modes : quand le système bascule, une scène
-  // garde son arbre, donc son image à l'écran. En créer un en route la remontait, et l'image clignotait.
-  const over = useSkinValue(drive, "dark", dark, page, worn);
-  const value = useMemo<SkinValue>(() => {
-    const overPicture = { ...over, edge, strong } as SkinValue;
-    overPicture.overPicture = overPicture;
-    return { ...own, overPicture, edge, strong };
-  }, [own, over, edge, strong]);
+  const value = useMemo<SkinValue>(() => ({ ...own, over: false, edge, strong }), [own, edge, strong]);
   // Une scène qu'on glisse conduit la peau : l'écran ne la lui reprend pas, sinon les deux se mêlent.
   useEffect(() => { if (face && !drive.live.followed) drive.wear(face); }, [drive, face]);
   return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;
@@ -232,10 +224,19 @@ export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, set
 
 /**
  * Ce qui vit SUR une image reste sombre, même en thème clair : une scène, une affiche plein cadre. La peau est celle de
- * l'écran, qui continue de la conduire. Ne coûte rien : le jeu de styles sombre est celui de l'écran.
+ * l'écran, qui continue de la conduire. Un jeu de styles par appel, dans les deux modes : quand le système bascule, une
+ * scène garde son arbre, donc son image à l'écran. En créer un en route la remontait, et elle clignotait. Jamais un par
+ * carte d'une liste ; dans une autre, il ne coûte rien.
  */
 export function DarkSkin({ children }: { children: ReactNode }) {
-  return <SkinContext.Provider value={useSkinInside().overPicture}>{children}</SkinContext.Provider>;
+  return useSkinInside().over ? <>{children}</> : <OverPicture>{children}</OverPicture>;
+}
+
+function OverPicture({ children }: { children: ReactNode }) {
+  const { drive, bases, page, edge, strong } = useSkinInside();
+  const own = useSkinValue(drive, "dark", useBase("dark"), bases.page, page);
+  const value = useMemo<SkinValue>(() => ({ ...own, over: true, edge, strong }), [own, edge, strong]);
+  return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;
 }
 
 /**
