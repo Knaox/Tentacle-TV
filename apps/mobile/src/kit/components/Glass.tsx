@@ -7,8 +7,12 @@ import { useThemeMode } from "@/theme/appThemeContext";
 import { getLiquidGlassModule } from "@/theme/liquidGlass";
 import { useSkin } from "../theme";
 
-/** Le réglage du système « Réduire la transparence » : le verre devient plein. */
-let solid = false;
+/**
+ * Le verre plein : le réglage du système « Réduire la transparence », et Android toujours. Là, le flou d'`expo-blur`
+ * (`dimezisBlurView`) redessine tout l'écran par logiciel avant chaque image, et FERMAIT l'app quand les écrans bougent
+ * (trois plantages en vingt minutes d'essai : `PreDrawBlurController.updateBlur`, `BlurView.draw`).
+ */
+let solid = Platform.OS === "android";
 const watchers = new Set<(value: boolean) => void>();
 const say = (value: boolean) => { solid = value; watchers.forEach((tell) => tell(value)); };
 if (Platform.OS === "ios") {

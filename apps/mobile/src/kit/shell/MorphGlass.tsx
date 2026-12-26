@@ -22,7 +22,7 @@ export const MorphGlass = memo(function MorphGlass({ radius }: { radius: number 
   const solid = useSolidGlass();
   const shape = [StyleSheet.absoluteFill, { borderRadius: radius }, st.clip];
 
-  if (solid) return <Animated.View pointerEvents="none" layout={MORPH} style={[shape, styles.fill.glassSolid]} />;
+  if (solid) return <Animated.View pointerEvents="none" layout={MORPH} style={[shape, st.edge, styles.fill.glassSolid, styles.edge.rim2]} />;
   if (AnimatedLiquid && liquidGlass.enabled) {
     const props = { glassEffectStyle: "regular", colorScheme: mode } as object;
     return (
