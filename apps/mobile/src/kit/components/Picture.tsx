@@ -55,8 +55,8 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   const [broken, setBroken] = useState<string | undefined>();
   const fail = useCallback(() => setBroken(uri), [uri]);
   const missing = !uri || broken === uri;
-  return withOrigin(origin, uri, radius, (
-    <Animated.View ref={ref} collapsable={false} style={[st.frame, { aspectRatio: RATIO[shape], borderRadius: radius }, style, styles.fill.bg2]}>
+  return withOrigin(origin, missing ? null : source, radius, style, (own) => (
+    <Animated.View ref={ref} collapsable={false} style={[st.frame, { aspectRatio: RATIO[shape], borderRadius: radius }, own, styles.fill.bg2]}>
       {missing ? (
         <NoPicture name={name} icon={icon} lines={shape === "poster" ? 4 : 2} />
       ) : (

@@ -23,6 +23,10 @@ Pièges déjà payés :
 - `GiantTitle` calcule sa taille de la largeur des lettres : ni mesure à l'écran, ni second rendu. Chaque ligne est un texte à part, dans une boîte plus haute que l'interligne : un « É » ne se coupe pas.
 - Les titres géants ne suivent pas la taille de texte du système (ils remplissent déjà la largeur) ; tout le reste la suit, jusqu'à 1,35.
 
+## Les images
+Une pièce qui porte `origin="media:<id>"` désigne son image : l'écran qu'elle ouvre part d'elle et y revient (`kit/navigation/Origin`). `Picture` s'en entoure toute seule ; ne pas ajouter d'`<Origin>`
+autour d'une pièce du kit. Une feuille garde la peau de l'écran qui l'ouvre par `useSkinBridge()`.
+
 ## Le verre
 `Glass` est un FOND, posé en premier. Celui d'Apple sur iOS 26, un flou teinté ailleurs, un aplat si le système réduit la transparence : mêmes dimensions. Jamais de verre sur du verre, jamais un
 verre caché : une pièce qui disparaît se démonte.

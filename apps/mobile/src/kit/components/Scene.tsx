@@ -5,7 +5,7 @@ import Animated from "react-native-reanimated";
 
 import { DarkSkin, useGutters, useKitSize, useSkin } from "../theme";
 import { withOrigin } from "./origin";
-import { pictureKey, type PictureProps, type PictureSource } from "./Picture";
+import type { PictureProps, PictureSource } from "./Picture";
 import { SkinFade } from "./SkinGradient";
 
 export interface SceneProps {
@@ -37,7 +37,7 @@ export const Scene = memo(function Scene({ picture, focus, height, children, art
     <DarkSkin>
       <SceneGround height={height} style={style}>
         <Animated.View style={[StyleSheet.absoluteFill, artStyle]}>
-          {art ?? (picture ? withOrigin(origin, pictureKey(picture), 0, (
+          {art ?? (picture ? withOrigin(origin, picture, 0, StyleSheet.absoluteFill, () => (
             <Image
               source={picture} style={StyleSheet.absoluteFill} contentFit="cover" priority="high" transition={FADE} accessible={false}
               contentPosition={focus ? { left: `${Math.round(focus.x * 100)}%`, top: `${Math.round(focus.y * 100)}%` } : undefined}

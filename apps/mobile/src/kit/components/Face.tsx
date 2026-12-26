@@ -27,7 +27,7 @@ export const Face = memo(function Face({ picture, name, size = 40, radius = size
   const { styles } = useSkin();
   return (
     <View style={[{ width: size, height: size }, style]} accessible={false}>
-      {withOrigin(origin, pictureKey(picture), radius, (
+      {withOrigin(origin, picture, radius, null, () => (
       <Animated.View style={[st.face, { width: size, height: size, borderRadius: radius }, styles.fill.bg3]}>
         {/* L'initiale est dessous : elle se voit tant que l'image n'est pas là, et si elle ne vient jamais. */}
         <Title size="item" tone="ink2">{[...name.trim()][0]?.toLocaleUpperCase() ?? "?"}</Title>
