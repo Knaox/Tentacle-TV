@@ -2,10 +2,8 @@
 //! `offline/changed`, la session, les capacités), et les gestes aboutis (`writes`).
 //!
 //! L'ÉCHO : un geste de cet appareil annonce ses rangées tout de suite, puis le serveur Tentacle (ou la
-//! socket de Jellyfin) redit la même chose un peu plus tard. La seconde annonce ne périme rien : les
-//! réponses relues entre-temps disent déjà le nouvel état.
-
-use std::collections::BTreeMap;
+//! socket de Jellyfin) dit que « l'état du compte a changé » un peu plus tard, pour TOUTES ses rangées à la
+//! fois. Cette seconde annonce ne périme rien : ce que le geste changeait est déjà relu, le reste n'a pas bougé.
 
 use super::key::IntentKey;
 use super::writes::WRITES;
@@ -20,7 +18,7 @@ use crate::session::SessionEvent;
 /// Le serveur retient son `home:update` jusqu'à cinq secondes après une progression.
 pub const ECHO_MS: i64 = 7_000;
 
-/// Ce qui s'entend deux fois : l'état des titres et les rangées qui en dépendent. Une notification ou un
+/// Ce qu'un écho redit : l'état des titres et les rangées qui en dépendent. Une notification ou un
 /// ticket qui arrive juste après un geste est, elle, du nouveau.
 const ECHOED: [Subject; 5] = [
     Subject::Resume,
@@ -33,10 +31,8 @@ const ECHOED: [Subject; 5] = [
 /// Ce que ce module retient d'une annonce à l'autre.
 #[derive(Default)]
 pub struct StaleState {
-    /// Quand un geste de CET appareil a périmé ce sujet.
-    said: BTreeMap<Subject, i64>,
-    /// Quand un geste d'ici a changé l'état d'un titre.
-    titles_said: Option<i64>,
+    /// Quand un geste de CET appareil a changé l'état du compte.
+    said: Option<i64>,
     /// L'annonce en cours vient d'un geste d'ici.
     own: bool,
     /// À qui étaient les réponses.
@@ -73,19 +69,17 @@ fn say(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<String>>) 
 fn announce(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<String>>) {
     let now = context.now_ms();
     let (about, titles) = context.with_state(|state: &mut StaleState| {
+        let echoed = |subject: &Subject| ECHOED.contains(subject);
         if state.own {
-            state.said.extend(about.iter().map(|subject| (*subject, now)));
-            if titles.is_some() {
-                state.titles_said = Some(now);
+            if titles.is_some() || about.iter().any(echoed) {
+                state.said = Some(now);
             }
             return (about, titles);
         }
-        let echo = |said: Option<i64>| said.is_some_and(|at| (0..ECHO_MS).contains(&(now - at)));
-        let news = about
-            .into_iter()
-            .filter(|subject| !ECHOED.contains(subject) || !echo(state.said.get(subject).copied()))
-            .collect();
-        (news, titles.filter(|_| !echo(state.titles_said)))
+        if !state.said.is_some_and(|at| (0..ECHO_MS).contains(&(now - at))) {
+            return (about, titles);
+        }
+        (about.into_iter().filter(|subject| !echoed(subject)).collect(), None)
     });
     say(context, about, titles);
 }
@@ -159,6 +153,7 @@ fn on_event(context: &CoreContext, event: &Event) {
         Event::Library(LibraryEvent::UserData {
             item_id,
             pending: false,
+            failed: false,
             ..
         }) => by_gesture(context, || announce(context, Vec::new(), Some(vec![item_id.clone()]))),
         Event::Library(LibraryEvent::DeletionProgress { removed, .. }) if !removed.is_empty() => {
