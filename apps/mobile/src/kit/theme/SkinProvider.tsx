@@ -139,13 +139,18 @@ export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, set
   useEffect(() => {
     if (faces.length === 0) return;
     live.faces = faces;
+    live.at = Math.min(Math.max(0, settled), faces.length - 1);
     const packed = faces.map(pack);
     runOnUI(() => {
       "worklet";
       track.value = packed;
     })();
+  // La page posée se suit au rendu, juste dessous.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [track, live, faces]);
-  useEffect(() => { live.at = Math.min(Math.max(0, settled), Math.max(0, live.faces.length - 1)); }, [live, settled]);
+  // Pendant le rendu, pas dans un effet : ce qui se monte dans ce même rendu (le liseré de la carte choisie) prend sa
+  // couleur d'arrivée ici, et rien ne viendrait plus la corriger une fois le doigt posé.
+  if (faces.length > 0 && live.faces === faces) live.at = Math.min(Math.max(0, settled), faces.length - 1);
   useDerivedValue(() => {
     if (_WORKLET) target.value = place.value;
   });

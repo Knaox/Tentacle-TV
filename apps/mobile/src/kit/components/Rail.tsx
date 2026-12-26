@@ -4,7 +4,7 @@ import { FlatList, StyleSheet, View, type ListRenderItemInfo, type StyleProp, ty
 import { Txt } from "../text/Txt";
 import { Title } from "../text/Title";
 import { useGutters, useKitSize } from "../theme";
-import { Press } from "./Press";
+import { TextLink } from "./TextLink";
 
 export interface RailProps<T> {
   items: readonly T[];
@@ -65,11 +65,7 @@ export const Section = memo(function Section({ title, note, more, onMore, aside,
     <View style={[{ marginTop: pad ? 44 : 36 }, style]}>
       <View style={[st.head, note ? st.tight : null]}>
         <Title size="section" lines={2} style={st.title}>{title}</Title>
-        {aside ?? (more ? (
-          <Press label={`${more} : ${title}`} onPress={onMore} hitSlop={14}>
-            <Txt kind="note" tone="ink3">{more}</Txt>
-          </Press>
-        ) : null)}
+        {aside ?? (more ? <TextLink label={`${more} : ${title}`} onPress={onMore}>{more}</TextLink> : null)}
       </View>
       {note ? <Txt kind="note" tone="ink3" style={st.note}>{note}</Txt> : null}
       {children}
