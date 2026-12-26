@@ -1,9 +1,8 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Gesture } from "react-native-gesture-handler";
-import { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 
 import { Button, Chips, ColorRibbon, GiantTitle, Gutter, Lines, OrderRow, Picture, RoundButton, SwipeRow, Title, Txt, useKitSize } from "../..";
+import { useDragOrder, useDragOrderRow, useSwipeRow, type DragOrder } from "../../motion";
 import { FILMS, type DemoFilm } from "../demo";
 import { DEMO_RIBBON } from "../demoRibbon";
 
@@ -13,6 +12,15 @@ export function ListPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
   const [films, setFilms] = useState(FILMS.slice(0, 6));
   const [sorting, setSorting] = useState(false);
+  const { pad } = useKitSize();
+  const order = useDragOrder({
+    count: films.length, rowHeight: pad ? 118 : 106,
+    onMove: (from, to) => setFilms((was) => {
+      const next = [...was];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    }),
+  });
   return (
     <Gutter>
       <GiantTitle size="page">Ma liste</GiantTitle>
@@ -23,11 +31,9 @@ export function ListPage() {
         <RoundButton icon="funnel-regular" label="Ranger" onPress={() => setSorting((was) => !was)} />
       </View>
       <View style={st.filters}><Chips options={FILTERS} value={filter} onChange={setFilter} label="Montrer" /></View>
-      <Lines>
-        {films.map((film, i) => sorting
-          ? <Handled key={film.id} film={film} lifted={i === 1} />
-          : <Swiped key={film.id} film={film} onRemove={() => setFilms((was) => was.filter((one) => one.id !== film.id))} />)}
-      </Lines>
+      {sorting
+        ? <View>{films.map((film, i) => <Handled key={film.id} film={film} order={order} index={i} />)}</View>
+        : <Lines>{films.map((film) => <Swiped key={film.id} film={film} onRemove={() => setFilms((was) => was.filter((one) => one.id !== film.id))} />)}</Lines>}
     </Gutter>
   );
 }
@@ -47,24 +53,18 @@ function FilmLine({ film }: { film: DemoFilm }) {
   );
 }
 
-/** Le geste de `kit/motion` (`useSwipeRow`), réduit à ce que la galerie doit montrer. */
 function Swiped({ film, onRemove }: { film: DemoFilm; onRemove: () => void }) {
-  const x = useSharedValue(0);
-  const gesture = useMemo(() => Gesture.Pan().activeOffsetX([-12, 12]).failOffsetY([-10, 10])
-    .onUpdate((event) => { x.value = event.translationX; })
-    .onEnd((event) => {
-      if (event.translationX + event.velocityX * 0.15 < -170) x.value = withTiming(-500, { duration: 200 }, () => runOnJS(onRemove)());
-      else x.value = withSpring(0, { damping: 26, stiffness: 300 });
-    }), [x, onRemove]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
-  const leftStyle = useAnimatedStyle(() => ({ opacity: x.value > 0 ? 1 : 0 }));
-  const rightStyle = useAnimatedStyle(() => ({ opacity: x.value < 0 ? 1 : 0 }));
-  return <SwipeRow swipe={{ gesture, style, leftStyle, rightStyle }}><FilmLine film={film} /></SwipeRow>;
+  const swipe = useSwipeRow({ onLeft: onRemove, removesLeft: true, onRight: () => {} });
+  return <SwipeRow swipe={swipe}><FilmLine film={film} /></SwipeRow>;
 }
 
-function Handled({ film, lifted }: { film: DemoFilm; lifted: boolean }) {
-  const gesture = useMemo(() => Gesture.Pan(), []);
-  return <OrderRow drag={{ gesture, style: null }} lifted={lifted} handleLabel={`Déplacer ${film.title}`}><FilmLine film={film} /></OrderRow>;
+function Handled({ film, order, index }: { film: DemoFilm; order: DragOrder; index: number }) {
+  const drag = useDragOrderRow(order, index);
+  return (
+    <OrderRow drag={drag} lifted={order.lifted === index} handleLabel={`Déplacer ${film.title}`}>
+      <View style={{ height: order.rowHeight, justifyContent: "center" }}><FilmLine film={film} /></View>
+    </OrderRow>
+  );
 }
 
 const st = StyleSheet.create({
