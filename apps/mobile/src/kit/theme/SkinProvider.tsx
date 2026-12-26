@@ -134,18 +134,18 @@ export function useSkin(): Skin {
  * `place` vit sur le fil d'interface (un défilement) ; `settled` est la page posée, dite par React.
  */
 export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, settled: number): void {
-  const { drive } = useSkinInside();
+  // Un à un : `drive` entier dans un worklet y emporterait `live`, que React écrit, et Reanimated le figerait.
+  const { track, place: target, live } = useSkinInside().drive;
   useEffect(() => {
     if (faces.length === 0) return;
-    drive.live.faces = faces;
+    live.faces = faces;
     const packed = faces.map(pack);
     runOnUI(() => {
       "worklet";
-      drive.track.value = packed;
+      track.value = packed;
     })();
-  }, [drive, faces]);
-  useEffect(() => { drive.live.at = Math.min(Math.max(0, settled), Math.max(0, drive.live.faces.length - 1)); }, [drive, settled]);
-  const target = drive.place;
+  }, [track, live, faces]);
+  useEffect(() => { live.at = Math.min(Math.max(0, settled), Math.max(0, live.faces.length - 1)); }, [live, settled]);
   useDerivedValue(() => {
     if (_WORKLET) target.value = place.value;
   });
