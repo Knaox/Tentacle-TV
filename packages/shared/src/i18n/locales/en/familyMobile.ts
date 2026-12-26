@@ -14,6 +14,28 @@ export default {
   // v2 — ce que seul le mobile dit (les mots communs vivent dans `family`).
   memberMayCreate: "The owner lets you create guests: you manage the ones you create.",
   /** "Who's watching?" on phone and iPad (server 1.31.1, `family.mobileProfiles`). */
+  /** The Family page (Mue mobile). */
+  page: {
+    profiles_one: "{{count}} profile",
+    profiles_other: "{{count}} profiles",
+    guests_one: "including {{count}} guest",
+    guests_other: "including {{count}} guests",
+    add: "Add",
+    addGuest: "A guest",
+    you: "You, {{role}}",
+    invitesYou: "{{owner}} invites you to their family",
+    pinNote: "Asked for to open your profile",
+    pinActive: "On",
+    pinNone: "None",
+    pinRemoving: "Type your current code to remove it.",
+    ageUpTo: "Guest, up to age {{age}}",
+    allAudiences: "Guest, all audiences",
+  },
+  /** The profile that just opened is greeted, by the time of day. */
+  who: {
+    evening: "Good evening, {{name}}",
+    day: "Hello, {{name}}",
+  },
   launch: {
     caption: "To switch profiles later: Settings › Account.",
     stay: "Don't ask again at startup",
@@ -28,6 +50,7 @@ export default {
   },
   /** First launch, after signing in: PIN, home, photo — every step can be skipped. */
   firstRun: {
+    kicker: "First launch, {{current}} of {{total}}",
     step: "Step {{current}} of {{total}}",
     skip: "Skip",
     next: "Continue",

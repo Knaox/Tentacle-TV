@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import frMobile from "./locales/fr/familyMobile";
 import enMobile from "./locales/en/familyMobile";
+import frDirect from "./locales/fr/familyDirect";
+import enDirect from "./locales/en/familyDirect";
 import frWeb from "./locales/fr/familyWeb";
 import enWeb from "./locales/en/familyWeb";
 import frFamily from "./locales/fr/family";
 import enFamily from "./locales/en/family";
 
 /**
- * Le mobile lit trois espaces de la Famille : `family` (commun), `familyWeb`
+ * Le mobile lit ces espaces de la Famille : `family` (commun), `familyWeb`
  * (la page et l'affiche) et `familyMobile` (ses mots à lui). Aucun ne dit
  * « téléchargement » — les relecteurs d'Apple ouvrent ces écrans (CLAUDE.md) —,
  * et `familyMobile` a les mêmes clés et variables dans les deux langues.
@@ -37,8 +39,12 @@ describe("familyMobile — vocabulaire", () => {
     for (const key of Object.keys(FR)) expect(placeholders(EN[key]), key).toEqual(placeholders(FR[key]));
   });
 
+  it("la famille sans serveur se dit dans les deux langues", () => {
+    expect(Object.keys(flatten(enDirect as unknown as Tree)).sort()).toEqual(Object.keys(flatten(frDirect as unknown as Tree)).sort());
+  });
+
   it("aucun espace lu par le mobile ne dit « téléchargement »", () => {
-    for (const tree of [frMobile, enMobile, frWeb, enWeb, frFamily, enFamily]) {
+    for (const tree of [frMobile, enMobile, frDirect, enDirect, frWeb, enWeb, frFamily, enFamily]) {
       for (const [key, text] of Object.entries(flatten(tree as unknown as Tree))) {
         expect(text, key).not.toMatch(FORBIDDEN);
       }

@@ -51,6 +51,18 @@ export default {
     signOut: "Se déconnecter",
     signOutHint: "Pour se connecter à un autre serveur, ou avec un autre compte.",
   },
+  /** Sans serveur Tentacle : les comptes connectés sur cet appareil. */
+  direct: {
+    account: "Compte Jellyfin",
+    addAccount: "Ajouter un compte",
+    addAccountHint: "Se connecter avec un autre compte Jellyfin sur cet appareil.",
+    addProfile: "Ajouter un profil",
+    failed: "Ce compte n'a pas pu s'ouvrir. Réessayez.",
+    offline: "Jellyfin ne répond pas. Vérifiez la connexion, puis réessayez.",
+    reconnect: "Se reconnecter",
+    signedOut: "Déconnecté",
+    stay: "Ne plus proposer à l'ouverture",
+  },
   switcher: {
     title: "Changer de profil",
     cancel: "Annuler",

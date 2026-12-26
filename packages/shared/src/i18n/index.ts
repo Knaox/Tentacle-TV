@@ -29,6 +29,7 @@ const NAMESPACES = [
   "familyTv",
   "parentalTv",
   "familyMobile",
+  "familyDirect",
   "metadataHint",
   "profilePicker",
   "familyRightsSummary",

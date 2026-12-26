@@ -53,6 +53,7 @@ import familyWeb from "./familyWeb";
 import familyTv from "./familyTv";
 import parentalTv from "./parentalTv";
 import familyMobile from "./familyMobile";
+import familyDirect from "./familyDirect";
 import metadataHint from "./metadataHint";
 import mue from "./mue";
 import mueSettings from "./mueSettings";
@@ -107,6 +108,7 @@ export default {
   familyTv,
   parentalTv,
   familyMobile,
+  familyDirect,
   metadataHint,
   mue,
   mueSettings,

@@ -30,6 +30,7 @@ export default {
   notNow: "Not now",
   close: "Close",
   mobile: {
+    follows: "It follows you on all your devices.",
     pickHint: "Tap a character to get to know them.",
     tileHint: "Introduces them at the bottom of the gallery.",
     chosenHint: "Tap again to choose them.",
