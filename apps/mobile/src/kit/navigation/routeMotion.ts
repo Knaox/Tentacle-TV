@@ -32,6 +32,8 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   // Chaque onglet dit s'il passe sous la colonne (`(tabs)/_layout`, `BLEED_TABS`).
   "(tabs)": { motion: "fade", bleed: true },
   octave: { motion: "fade", bleed: true },
+  // « À l'écoute » : au-dessus des deux modes, sans en changer.
+  listening: { motion: "rise", bleed: true, edge: false, chrome: "none" },
 
   // Une adresse que l'app ne connaît pas.
   "+not-found": { motion: "fade", bleed: true },

@@ -86,8 +86,6 @@ export const STORAGE_KEYS: readonly string[] = [
   "tentacle_octave_last_playlist", "tentacle_octave_album_sort", "tentacle_octave_order_outbox",
   // Octave : les titres récemment recherchés et le versement unique de l'historique au compte (`searchHistoryDevice`).
   "tentacle_octave_recent_search_tracks", "tentacle_octave_search_history_synced",
-  // Octave : la session du lecteur reprise en pause au retour (`attachPlayerResume`, api-client).
-  "tentacle_octave_player",
   // Octave : la répétition et l'aléatoire retenus par l'appareil, la « Lecture continue » (M-17, shared › playModes).
   "tentacle_octave_play_modes", "tentacle_octave_continuous",
 ];

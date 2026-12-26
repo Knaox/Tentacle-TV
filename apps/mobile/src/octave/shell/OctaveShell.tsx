@@ -2,11 +2,11 @@
  * Octave (mobile) — la COQUILLE du mode : la pile des pages (`children`), les
  * recouvrements et fournisseurs des axes (registre). La barre, la colonne et la
  * place du mini-lecteur sont celles de l'APP (`kit/shell`) : Octave lui dit ses
- * onglets et son mini-lecteur (`MusicShellBinding`). Publie ce qu'elles occupent
+ * onglets (`MusicShellBinding`) ; sur tablette, la musique a son pied ici (`MusicDock`). Publie ce qu'elles occupent
  * (`OctaveChromeContext`) et garde la page affichée pour le prochain lancement.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useGlobalSearchParams, usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,7 +20,7 @@ import { useOctaveColors } from "../theme/octaveColors";
 import { barBottom, BAR } from "@/kit/shell/barGeometry";
 import { useShell } from "@/kit/shell/shellStore";
 import { useShellInsets } from "@/kit/shell/useShellInsets";
-import type { MiniRect } from "./MiniProbe";
+import { DOCK, MusicDock } from "../player/dock/MusicDock";
 import { MusicShellBinding } from "./MusicShellBinding";
 import { OctaveChromeContext, type OctaveChrome } from "./octaveChrome";
 import { useOctaveAndroidBack } from "./useOctaveAndroidBack";
@@ -45,7 +45,6 @@ export function OctaveShell({ children }: { children: ReactNode }) {
   const safe = useSafeAreaInsets();
   const insets = useShellInsets();
   const miniShown = useShell((s) => s.miniShown);
-  const [miniRect, setMiniRect] = useState<MiniRect | null>(null);
   usePageMemory();
   useOctaveAndroidBack();
   useEffect(() => {
@@ -57,18 +56,18 @@ export function OctaveShell({ children }: { children: ReactNode }) {
     layout: isTablet ? "tablet" : "phone",
     sidebarWidth: insets.left,
     tabBarHeight: isTablet ? 0 : barBottom(safe.bottom) + BAR.height,
-    // Sur tablette, le mini-lecteur est dans la colonne : rien à laisser sous les pages.
-    miniPlayerHeight: miniShown && !isTablet ? BAR.miniHeight : 0,
-    miniRect: miniShown ? miniRect : null,
-    bottomInset: insets.bottom,
-  }), [isTablet, insets.left, insets.bottom, safe.bottom, miniShown, miniRect]);
+    // Sur tablette, la musique a son pied sous les pages (hors d'Octave, elle est dans la colonne).
+    miniPlayerHeight: miniShown ? (isTablet ? DOCK.height : BAR.miniHeight) : 0,
+    bottomInset: insets.bottom + (isTablet && miniShown ? DOCK.height : 0),
+  }), [isTablet, insets.left, insets.bottom, safe.bottom, miniShown]);
 
   return (
     <OctaveChromeContext.Provider value={chrome}>
       {withProviders(
         <View style={[styles.root, { backgroundColor: colors.ink }]}>
           <View style={[styles.pages, { marginLeft: insets.left }]}>{children}</View>
-          <MusicShellBinding onMiniRect={setMiniRect} />
+          <MusicShellBinding />
+          {isTablet && miniShown ? <MusicDock left={insets.left} /> : null}
           {octaveOverlays.map(({ component: Overlay, requires }, i) => (
             <OctaveRequires key={i} requires={requires}>
               <Overlay />

@@ -9,17 +9,13 @@ import java.io.IOException
 import java.util.Locale
 
 /**
- * Ce que le moteur a le droit d'ouvrir : l'origine du serveur Tentacle
- * (`serverOrigin` d'`audio_engine_start`), avec ses en-têtes d'authentification,
- * les fichiers locaux (`file://`, copie gardée hors ligne), et les flux DIRECTS
- * (requêtes déléguées) : en https, SANS aucun en-tête, l'adresse exacte que la
- * page a jugée et dont le repli est du serveur. Rien d'autre.
+ * Ce que le son a le droit d'ouvrir : l'origine du serveur, avec les en-têtes que le moteur Tentacle a joints à la source,
+ * les fichiers locaux (`file://`, copie gardée hors ligne), et les flux DIRECTS (résolus par ce téléphone) : en https,
+ * SANS aucun en-tête, l'adresse exacte que le moteur a jugée et dont le repli est du serveur. Rien d'autre.
  *
- * Les en-têtes ne sont posés QUE sur une requête de cette origine : le jeton ne
- * part jamais ailleurs. La règle est jouée deux fois — par le moteur avant de
- * poser un titre (`allows`, état `error` sinon) et par la source de données à
- * chaque ouverture (`resolver`, sur le fil de chargement d'ExoPlayer : d'où un
- * instantané immuable et `@Volatile`).
+ * Les en-têtes ne sont posés QUE sur une requête de cette origine : le jeton ne part jamais ailleurs. La règle est jouée
+ * deux fois — avant de poser un titre (`allows`, état `error` sinon) et par la source de données à chaque ouverture
+ * (`resolver`, sur le fil de chargement d'ExoPlayer : d'où un instantané immuable et `@Volatile`).
  */
 internal object SourcePolicy {
     private class Origin(val scheme: String, val host: String, val port: Int, val headers: Map<String, String>)
@@ -27,11 +23,13 @@ internal object SourcePolicy {
     @Volatile
     private var origin: Origin? = null
 
-    fun configure(serverOrigin: String, headers: Map<String, String>) {
-        val uri = Uri.parse(serverOrigin)
-        val scheme = uri.scheme?.lowercase(Locale.ROOT)
-        val host = uri.host?.lowercase(Locale.ROOT)
-        origin = if (scheme == null || host == null || !isHttp(scheme)) null else Origin(scheme, host, portOf(uri), headers.toMap())
+    /** Les en-têtes d'une source disent où est le serveur : l'origine de son adresse, ou de son repli. */
+    fun trust(source: AudioSource) {
+        if (source.headers.isEmpty()) return
+        val uri = Uri.parse(source.fallbackUrl ?: source.url)
+        val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return
+        val host = uri.host?.lowercase(Locale.ROOT) ?: return
+        if (isHttp(scheme)) origin = Origin(scheme, host, portOf(uri), source.headers)
     }
 
     fun clear() {
@@ -43,8 +41,8 @@ internal object SourcePolicy {
     private var directUrls: Set<String> = emptySet()
     private const val MAX_DIRECT = 64
 
-    /** Vrai pour une source que le moteur peut lire ; un flux direct admis est retenu pour la source de données. */
-    fun allows(source: BridgeSource): Boolean {
+    /** Vrai pour une source qui peut se lire ; un flux direct admis est retenu pour la source de données. */
+    fun allows(source: AudioSource): Boolean {
         if (!source.direct) return allows(source.url)
         val fallback = source.fallbackUrl ?: return false
         if (Uri.parse(source.url).scheme?.lowercase(Locale.ROOT) != "https" || !allows(fallback)) return false
@@ -58,7 +56,7 @@ internal object SourcePolicy {
         return true
     }
 
-    /** Vrai pour une adresse que le moteur peut lire (même origine que le serveur, ou fichier local). */
+    /** Vrai pour une adresse qui peut se lire (même origine que le serveur, ou fichier local). */
     fun allows(url: String): Boolean {
         val uri = Uri.parse(url)
         return when (uri.scheme?.lowercase(Locale.ROOT)) {

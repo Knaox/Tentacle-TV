@@ -1,6 +1,6 @@
 /**
  * Octave (mobile) — ce que la COQUILLE de l'app occupe autour des pages : la barre
- * du bas (téléphone) ou la colonne (tablette), et le mini-lecteur. Les pages lisent `useOctaveChrome()` (ou les primitives
+ * du bas (téléphone) ou la colonne (tablette), et le mini-lecteur (sur tablette, le pied d'Octave). Les pages lisent `useOctaveChrome()` (ou les primitives
  * de `layout/`) pour s'écarter d'autant : rien n'est caché sous une barre fixe.
  */
 
@@ -14,13 +14,11 @@ export interface OctaveChrome {
   tabBarHeight: number;
   /** Hauteur du mini-lecteur mesurée (0 tant qu'il ne se montre pas). */
   miniPlayerHeight: number;
-  /** Où il se tient, à l'écran : « À l'écoute » en part. */
-  miniRect: { x: number; y: number; width: number; height: number } | null;
   /** Ce qu'une page laisse en bas de son défilement : barre + mini-lecteur + respiration. */
   bottomInset: number;
 }
 
-export const DEFAULT_OCTAVE_CHROME: OctaveChrome = { layout: "phone", sidebarWidth: 0, tabBarHeight: 0, miniPlayerHeight: 0, miniRect: null, bottomInset: 24 };
+export const DEFAULT_OCTAVE_CHROME: OctaveChrome = { layout: "phone", sidebarWidth: 0, tabBarHeight: 0, miniPlayerHeight: 0, bottomInset: 24 };
 
 export const OctaveChromeContext = createContext<OctaveChrome>(DEFAULT_OCTAVE_CHROME);
 

@@ -9,18 +9,17 @@
 import { DEFAULT_OCTAVE_STARTUP, OCTAVE_STARTUP_KEY, parseOctaveStartup, type OctaveStartupChoice } from "@tentacle-tv/shared/octave/mode";
 import {
   OCTAVE_AUTOSYNC_KEY,
-  OCTAVE_CONTINUOUS_KEY,
   OCTAVE_LIQUID_GLASS_KEY,
   OCTAVE_SKIP_LAUNCH_PIN_KEY,
   OCTAVE_THEME_KEY,
   octaveAutoSyncOn,
-  octaveContinuousOn,
   octaveLiquidGlassOf,
   octaveSkipLaunchPinOn,
   sanitizeOctaveTheme,
   type OctaveTheme,
 } from "@tentacle-tv/shared/octave";
 import { LIQUID_GLASS_STORAGE_KEY } from "../../theme/liquidGlass";
+import { setContinuous, useContinuous } from "../player/musicSettings";
 import { deviceSetting } from "./deviceSetting";
 
 const onOffWrite = (on: boolean): string | null => (on ? null : "0");
@@ -28,8 +27,8 @@ const onOffWrite = (on: boolean): string | null => (on ? null : "0");
 /** « Tenir à jour les playlists gardées sur cet appareil » (le hors ligne d'Octave le lit). */
 export const octaveAutoSync = deviceSetting<boolean>({ key: OCTAVE_AUTOSYNC_KEY, read: octaveAutoSyncOn, write: onOffWrite });
 
-/** « Lecture continue » (M-17) : la file finie, des titres suggérés s'enchaînent (le lecteur le lit). */
-export const octaveContinuous = deviceSetting<boolean>({ key: OCTAVE_CONTINUOUS_KEY, read: octaveContinuousOn, write: onOffWrite });
+/** « Lecture continue » (M-17) : la file finie, des titres suggérés s'enchaînent. Au moteur, qui l'écrit et l'applique. */
+export const octaveContinuous = { use: useContinuous, set: setContinuous };
 
 /** « Ne pas demander le code PIN au démarrage » (Octave seulement — la porte de « Qui regarde ? » le lit). */
 export const octaveSkipLaunchPin = deviceSetting<boolean>({ key: OCTAVE_SKIP_LAUNCH_PIN_KEY, read: octaveSkipLaunchPinOn, write: onOffWrite });

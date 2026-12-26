@@ -33,6 +33,10 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_offline_manual",
   // Le sous-titre retenu d'une bande-annonce à la suivante, par compte (`core/…/discovery/trailer_show.rs`).
   "tentacle_trailer_subtitle:",
+  // Octave : la transition douce, la lecture continue, la répétition et l'aléatoire retenus (`core/…/octave`).
+  "tentacle_octave_crossfade",
+  "tentacle_octave_continuous",
+  "tentacle_octave_play_modes",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

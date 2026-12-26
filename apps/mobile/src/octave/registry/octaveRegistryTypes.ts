@@ -4,7 +4,6 @@
  * `octaveRegistry.ts` les réunit. Un écran non branché rend la page d'attente.
  */
 
-import type { MiniLayout } from "@/kit/shell/shellStore";
 import type { ComponentType, ReactNode } from "react";
 import type { ServerCapability } from "@tentacle-tv/shared";
 
@@ -20,11 +19,6 @@ export type OctaveScreenName =
  */
 export interface OctaveScreenProps {
   params: Readonly<Record<string, string | undefined>>;
-}
-
-export interface OctaveMiniPlayerProps {
-  /** Au-dessus de la barre, replié avec elle, ou dans la colonne de la tablette (`kit/shell`). */
-  layout: MiniLayout;
 }
 
 /**
@@ -50,9 +44,7 @@ export type OctaveGated<T> = T | { component: T; requires?: OctaveRequirement };
 
 export interface OctaveAxisContribution {
   screens?: Partial<Record<OctaveScreenName, OctaveGated<ComponentType<OctaveScreenProps>>>>;
-  /** Le mini-lecteur (m2). La coquille de l'app le place : les pages s'écartent d'autant. */
-  miniPlayer?: OctaveGated<ComponentType<OctaveMiniPlayerProps>>;
-  /** Montés au-dessus de toute la coquille (lecteur plein écran, feuilles d'actions…). */
+  /** Montés au-dessus de toute la coquille (feuilles d'actions…). */
   overlays?: OctaveGated<ComponentType>[];
   /** Enveloppent la coquille d'Octave (contextes propres au mode), dans l'ordre. */
   providers?: ComponentType<{ children: ReactNode }>[];

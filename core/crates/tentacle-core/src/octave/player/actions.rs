@@ -9,9 +9,11 @@ use serde_json::Value;
 use super::start::{schedule_next, start_item};
 use super::transport::{next, previous_track};
 use super::{Cause, Effect};
+use crate::octave::listening::MusicScope;
 use crate::octave::playability::is_track_unavailable;
 use crate::octave::queue::{
-    CreateQueueOptions, QueueGesture, QueueState, apply_gesture, carry_user_queue, create_queue, jump_to, patch_tracks,
+    CreateQueueOptions, QueueGesture, QueueState, apply_gesture, carry_user_queue, create_queue, current_item, jump_to,
+    patch_tracks,
 };
 use crate::octave::state::OctaveState;
 use crate::octave::track::TrackRef;
@@ -39,6 +41,7 @@ pub fn play_list(
     now_ms: f64,
 ) {
     octave.player.failures = 0;
+    octave.launches += 1;
     let options = CreateQueueOptions {
         shuffle: Some(octave.queue.shuffle),
         repeat: Some(octave.queue.repeat),
@@ -170,7 +173,39 @@ pub fn prefetch(octave: &mut OctaveState, fx: &mut Vec<Effect>, tracks: &[TrackR
 }
 
 /// Les copies gardées sur l'appareil : elles se lisent depuis le disque, et ne sont jamais grisées.
-pub fn set_kept(octave: &mut OctaveState, kept: HashMap<String, Value>) {
+pub fn set_kept(octave: &mut OctaveState, fx: &mut Vec<Effect>, kept: HashMap<String, Value>) {
     octave.book.set_kept(kept.keys().cloned());
+    if octave.listening.scope == MusicScope::App {
+        fx.extend(from_server_now_kept(octave, &kept));
+    }
     octave.player.sources.set_kept(kept);
+}
+
+/// Une copie qui s'achève pendant l'écoute (`keptCopySwap.ts`) : le titre en cours et le suivant déjà remis au moteur
+/// passent au fichier, à la même position. Une perte de réseau ensuite ne coupe plus rien.
+fn from_server_now_kept(octave: &OctaveState, kept: &HashMap<String, Value>) -> Vec<Effect> {
+    let player = &octave.player;
+    // Une écoute posée, pas encore lancée : « Lecture » prendra la copie. Un départ choisit encore sa source.
+    if octave.restored_at_ms.is_some() {
+        return Vec::new();
+    }
+    let current = current_item(&octave.queue)
+        .filter(|_| !player.snapshot.from_device && !matches!(player.snapshot.phase, "starting" | "error"));
+    let next = player
+        .next_uid
+        .as_ref()
+        .filter(|_| !player.next_from_device)
+        .and_then(|uid| octave.queue.items.iter().find(|item| item.uid == *uid));
+    [current, next]
+        .into_iter()
+        .flatten()
+        .filter(|item| kept.contains_key(item.track.key()))
+        .filter_map(|item| {
+            Some(Effect::RefreshSource {
+                engine_key: player.engine_keys.get(&item.uid)?.clone(),
+                uid: item.uid.clone(),
+                track: item.track.clone(),
+            })
+        })
+        .collect()
 }

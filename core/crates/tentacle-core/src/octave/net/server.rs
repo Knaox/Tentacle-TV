@@ -10,6 +10,7 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::host::HttpMethod;
 use crate::octave::mode::paths::encode_uri_component;
+use crate::session::TentacleClient;
 
 /// Ce qu'un appel devient : méthode, chemin, paramètres, corps.
 pub(super) struct ServerRequest {
@@ -244,8 +245,11 @@ pub(super) fn request_of(call: &MusicCall) -> ServerRequest {
 }
 
 pub(super) async fn run(context: &CoreContext, call: MusicCall) -> Result<Value, Refusal> {
-    let client = context.tentacle()?;
-    let wanted = request_of(&call);
+    send(&context.tentacle()?, &call).await
+}
+
+pub(super) async fn send(client: &TentacleClient, call: &MusicCall) -> Result<Value, Refusal> {
+    let wanted = request_of(call);
     let query: Vec<(&str, &str)> = wanted
         .query
         .iter()

@@ -10,16 +10,16 @@ use serde_json::{Value, json};
 use crate::host::HttpMethod;
 use crate::host::testing::{TestHost, json_response, path_and_query};
 
-pub(super) struct Rig {
+pub(in crate::octave) struct Rig {
     pub host: TestHost,
     pub events: Rc<RefCell<Vec<Value>>>,
 }
 
-pub(super) fn id(n: usize) -> String {
+pub(in crate::octave) fn id(n: usize) -> String {
     format!("{n:032x}")
 }
 
-pub(super) fn track(n: usize) -> Value {
+pub(in crate::octave) fn track(n: usize) -> Value {
     json!({ "key": format!("jf:{}", id(n)), "jellyfinId": id(n), "external": null, "title": format!("Titre {n}"), "artists": [], "durationMs": 180_000, "availability": "library", "format": null, "favorite": false })
 }
 

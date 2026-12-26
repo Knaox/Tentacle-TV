@@ -1,20 +1,20 @@
 import Foundation
 import UIKit
 
-/// Le RYTHME de ce que le moteur dit à la page (lot « bat », 08/11) : chaque état poussé réveille le JS, et en
-/// pause le moteur en envoyait encore quatre par seconde pour une position figée.
+/// Le RYTHME de ce que le son rapporte au moteur Tentacle (lot « bat », 08/11).
 /// - Hors lecture (pause, fin, erreur, rien de chargé) : aucune horloge ; l'état part à chaque évènement.
 /// - En lecture, application au premier plan : la position toutes les 250 ms, seulement si elle a bougé.
 /// - Application en arrière-plan : l'horloge garde sa précision (départ du fondu, `MidTrackRecovery`, écran
-///   verrouillé) mais la page ne reçoit la position qu'au plus toutes les 5 s — un changement d'état (statut,
-///   titre, durée, volume, erreur) part aussitôt. Le retour au premier plan envoie l'état tout de suite.
+///   verrouillé) mais la position ne se dit qu'au plus toutes les 5 s — un changement d'état (statut, titre, durée,
+///   volume, erreur) part aussitôt. Le retour au premier plan envoie l'état tout de suite. Le JavaScript, lui, ne
+///   reçoit rien derrière.
 extension OctaveAudioEngine {
   /// Au premier plan : un état par battement de l'horloge (250 ms, marge pour sa gigue).
   static let foregroundStateEvery = 0.24
   /// En arrière-plan : la position au plus toutes les 5 s (rien ne la montre ; les rapports d'écoute s'en contentent).
   static let backgroundStateEvery = 5.0
 
-  /// Tout ce que la page lit d'un état, sauf la position : s'il change, l'état part aussitôt.
+  /// Tout ce qui se lit d'un état, sauf la position : s'il change, l'état part aussitôt.
   struct StateMark: Equatable {
     let status: String
     let trackKey: String?
@@ -30,7 +30,7 @@ extension OctaveAudioEngine {
   }
 
   func markOf(status: String, durationMs: Double?) -> StateMark {
-    StateMark(status: status, trackKey: current?.track.key, durationMs: durationMs, volume: volume, muted: muted, error: error)
+    StateMark(status: status, trackKey: current?.key, durationMs: durationMs, volume: volume, muted: muted, error: error)
   }
 
   /// Un battement de l'horloge : l'état part s'il a changé, ou si la position a bougé depuis assez longtemps ;
@@ -63,7 +63,7 @@ extension OctaveAudioEngine {
     }
   }
 
-  /// De retour devant : la page reçoit l'état réel tout de suite (la position a avancé derrière).
+  /// De retour devant : l'état réel tout de suite (la position a avancé derrière).
   private func enterForeground() {
     inBackground = false
     if current != nil { emitState() }

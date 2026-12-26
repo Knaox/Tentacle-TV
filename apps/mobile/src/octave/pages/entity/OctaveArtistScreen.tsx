@@ -12,7 +12,7 @@ import Animated, { LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useMusicArtistEntity, useOwnedAlbums, useOwnedTracks, useRecordMusicVisit } from "@tentacle-tv/api-client";
-import { ARTIST_TOP_FOLDED, ARTIST_TOP_MAX, groupReleases, queueActions } from "@tentacle-tv/shared/octave";
+import { ARTIST_TOP_FOLDED, ARTIST_TOP_MAX, groupReleases } from "@tentacle-tv/shared/octave";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
 import { typography, useTheme } from "@/theme";
 import { PullGuard } from "@/kit/navigation/PullGuard";
@@ -82,7 +82,7 @@ export function OctaveArtistScreen({ id }: { id: string }) {
               scrollY={scrollY}
               canPlay={top.length > 0}
               onPlay={playAll}
-              onShuffle={() => player && queueActions.playShuffled(player, top, contextId)}
+              onShuffle={() => player?.playShuffled(top, contextId)}
               meta={
                 releases > 0 || data.imported ? (
                   <>

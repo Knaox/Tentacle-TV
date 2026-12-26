@@ -38,6 +38,8 @@ pub struct SourceBook {
     refusals: HashMap<String, String>,
     /// Les copies complètes gardées sur cet appareil, par clé de titre.
     kept: HashMap<String, Value>,
+    /// Change avec le compte : une réponse demandée par le précédent n'entre pas.
+    account: u64,
     /// Le banc de trace tient la place des résolveurs (`probe.rs`).
     #[cfg(test)]
     pub probe: Option<Rc<super::probe::Probe>>,
@@ -72,6 +74,16 @@ impl SourceBook {
     /// Les copies gardées sur l'appareil (la recherche de copie de l'application).
     pub fn set_kept(&mut self, kept: HashMap<String, Value>) {
         self.kept = kept;
+    }
+
+    /// Un autre compte : ses sources, ses copies gardées et ses refus sont à lui.
+    pub fn forget_account(&mut self) {
+        self.sources.clear();
+        self.in_flight.clear();
+        self.retry_hints.clear();
+        self.refusals.clear();
+        self.kept.clear();
+        self.account += 1;
     }
 
     /// Le refus de la source pour ce titre, une seule fois.
@@ -150,7 +162,7 @@ async fn resolve(context: &CoreContext, track: &Track, intent: &'static str) -> 
 enum Plan {
     Ready(Option<Value>),
     Join(crate::host::sync::SlotReceiver<Option<Value>>),
-    Ask(u64, Waiters),
+    Ask(u64, u64, Waiters),
 }
 
 /// La source d'un titre : prête, ou demandée — une seule demande par titre.
@@ -182,16 +194,19 @@ pub async fn get_source(context: &CoreContext, track: &Track, intent: &'static s
             waiters: waiters.clone(),
         };
         book.in_flight.insert(key.clone(), flight);
-        Plan::Ask(book.next_request, waiters)
+        Plan::Ask(book.next_request, book.account, waiters)
     });
-    let (id, waiters) = match plan {
+    let (id, account, waiters) = match plan {
         Plan::Ready(source) => return source,
         Plan::Join(receiver) => return receiver.await.flatten(),
-        Plan::Ask(id, waiters) => (id, waiters),
+        Plan::Ask(id, account, waiters) => (id, account, waiters),
     };
     let resolved = resolve(context, track, intent).await;
     let source = context.with_state(|octave: &mut OctaveState| {
         let book = &mut octave.player.sources;
+        if book.account != account {
+            return None;
+        }
         let source = match resolved {
             Resolved::Retry(after_ms) => {
                 book.retry_hints.insert(key.clone(), after_ms);

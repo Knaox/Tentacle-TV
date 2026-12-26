@@ -111,7 +111,7 @@ export function reportPossibleOutage(): void {
 }
 
 /** Ce qui joue sur l'appareil : la sonde périodique se tait (règle : `core/…/connectivity/quiet.rs`). */
-export function tellPlaying(playing: { keptVideo: boolean; music: boolean }): void {
+export function tellPlaying(playing: { keptVideo: boolean }): void {
   void tell({ type: "quiet", playing });
 }
 

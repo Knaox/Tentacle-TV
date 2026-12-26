@@ -1,7 +1,7 @@
 # Le moteur audio d'Octave (mode musique) sur iOS : mpv en audio seul (MPVKit,
 # déjà embarqué par le lecteur vidéo), deux platines pour la transition douce,
-# l'écran verrouillé et le Centre de contrôle. Il parle le même pont que la
-# coquille du bureau — voir ../README.md.
+# l'écran verrouillé et le Centre de contrôle. Il obéit au moteur Tentacle —
+# voir ../README.md.
 Pod::Spec.new do |s|
   s.name           = 'OctaveAudio'
   s.version        = '1.0.0'
@@ -16,6 +16,8 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
   s.dependency 'MPVKit'
+  # Le moteur Tentacle : ses ordres arrivent en natif, sans le JavaScript (`EngineLink.swift`).
+  s.dependency 'TentacleCoreNative'
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',

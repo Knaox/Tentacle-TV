@@ -6,16 +6,16 @@
 
 import type { TFunction } from "i18next";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { queueActions, type OctavePlayer } from "@tentacle-tv/shared/octave";
 import { showNotice } from "../env/notices";
+import type { PagesPlayer } from "../env/pagesPlayer";
 
 /** `t` : l'espace `musicLists`. */
-export function playNextWithNotice(player: OctavePlayer, track: MusicTrack, t: TFunction): void {
-  queueActions.playNext(player, [track]);
+export function playNextWithNotice(player: PagesPlayer, track: MusicTrack, t: TFunction): void {
+  player.playNext([track]);
   showNotice("success", track.title, { title: t("swipe.nextNotice") });
 }
 
-export function enqueueWithNotice(player: OctavePlayer, track: MusicTrack, t: TFunction): void {
-  queueActions.enqueue(player, [track]);
+export function enqueueWithNotice(player: PagesPlayer, track: MusicTrack, t: TFunction): void {
+  player.enqueue([track]);
   showNotice("success", track.title, { title: t("swipe.queuedNotice") });
 }
