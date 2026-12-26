@@ -1,0 +1,47 @@
+import { memo } from "react";
+import { useTranslation } from "react-i18next";
+import { ActionRow, NamedAction, RoundButton, ToggleButton, type ButtonKind } from "@/kit";
+import type { KeepOffline } from "@/title/useKeepOffline";
+
+const SIZE = 54;
+
+export interface TitleGesturesRowProps {
+  /** `null` : pas encore su ; les ronds sont là, éteints. */
+  states: { list: boolean; favorite: boolean; watched: boolean } | null;
+  onList: (on: boolean) => void;
+  onFavorite: (on: boolean) => void;
+  onWatched: (on: boolean) => void;
+  /** `null` : cet appareil ne garde pas ce titre. Le quatrième rond ne se dessine pas. */
+  keep: KeepOffline | null;
+  /** Avant d'ouvrir le dialogue du hors ligne : la feuille se referme. */
+  beforeKeep?: () => void;
+  kind?: ButtonKind;
+}
+
+/** Ma liste, Favoris, Vu, Hors ligne : les quatre gestes ronds d'un titre, leur nom dessous. */
+export const TitleGesturesRow = memo(function TitleGesturesRow({ states, onList, onFavorite, onWatched, keep, beforeKeep, kind = "plain" }: TitleGesturesRowProps) {
+  const { t } = useTranslation("titleMobile");
+  const off = states === null;
+  return (
+    <ActionRow>
+      <NamedAction name={t("list")}>
+        <ToggleButton kind={kind} size={SIZE} icon="bookmark_simple" label={t("list")} on={states?.list ?? false} onChange={onList} disabled={off} />
+      </NamedAction>
+      <NamedAction name={t("favorite")}>
+        <ToggleButton kind={kind} size={SIZE} icon="heart" label={t("favorite")} on={states?.favorite ?? false} onChange={onFavorite} disabled={off} />
+      </NamedAction>
+      <NamedAction name={t("watched")}>
+        <ToggleButton kind={kind} size={SIZE} icon="check_circle" label={t("watched")} on={states?.watched ?? false} onChange={onWatched} disabled={off} />
+      </NamedAction>
+      {keep ? (
+        <NamedAction name={keep.label}>
+          <RoundButton
+            kind={kind} size={SIZE} label={keep.label} busy={keep.busy || keep.state === "active"} disabled={false}
+            icon={keep.state === "kept" ? "check-bold" : "arrow_line_down-regular"}
+            onPress={() => { beforeKeep?.(); keep.open(); }}
+          />
+        </NamedAction>
+      ) : null}
+    </ActionRow>
+  );
+});
