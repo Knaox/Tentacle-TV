@@ -176,7 +176,7 @@ pub fn boot(context: &CoreContext) {
 
 /// Ce qu'un geste change s'il aboutit ; `None` : une lecture, une règle, un geste qui s'annonce lui-même.
 pub(crate) fn changed_by(key: &IntentKey) -> Option<&'static [Subject]> {
-    // `family.serverCall` : une route connue des lectures n'est pas un geste.
+    // Une intention que son champ range parmi les lectures n'est pas un geste.
     let reading = key
         .narrowed
         .as_ref()

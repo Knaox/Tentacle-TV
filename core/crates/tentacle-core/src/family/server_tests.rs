@@ -55,14 +55,11 @@ fn a_gesture_goes_by_its_route_and_its_refusal_keeps_its_name() {
         403,
         r#"{"error":"family.not_owner"}"#,
     );
-    let reply = ask(&host, json!({ "type": "serverCall", "name": "dissolve" }));
+    let reply = ask(&host, json!({ "type": "familyDissolve" }));
     assert_eq!(
         (&reply["status"], &reply["code"]),
         (&json!("refused"), &json!("family.not_owner"))
     );
-    // Une route que le contrat ne connaît pas : rien ne part.
-    let unknown = ask(&host, json!({ "type": "serverCall", "name": "inconnue" }));
-    assert_eq!(unknown["code"], "family_route_unknown");
 }
 
 #[test]

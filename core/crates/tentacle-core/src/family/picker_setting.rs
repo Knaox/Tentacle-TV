@@ -9,8 +9,8 @@ use ts_rs::TS;
 
 use super::picker::{PickerListing, PickerStay, PickerStayState, picker_stay_state};
 use super::picker_device::{PickerDeviceChoice, device_proposes, launch_allowed, launch_asked_by_server};
-use super::picker_device_store::write_choice;
 use super::picker_door::{keys_of, personal_client};
+use super::picker_memory::set_choice;
 use super::profile_session::account_user_id_in;
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -61,12 +61,7 @@ pub async fn set_launch(context: &CoreContext, stay: Option<&PickerStay>) -> Res
     let client = personal_client(context, &keys)?;
     let server = client.access().server_url.clone();
     let account = account_user_id_in(&keys).unwrap_or_default();
-    write_choice(context, &server, &account, stay).await?;
-    Ok(if stay.is_some() {
-        PickerDeviceChoice::Stay
-    } else {
-        PickerDeviceChoice::Ask
-    })
+    set_choice(context, &server, &account, stay).await
 }
 
 #[cfg(test)]

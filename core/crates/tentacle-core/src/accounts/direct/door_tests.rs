@@ -35,7 +35,7 @@ pub(super) fn sign_in_lea(host: &TestHost) {
 }
 
 /// Deux comptes mémorisés : celui de la session de test, puis Léa (ouverte).
-pub(super) fn two_accounts() -> TestHost {
+pub(crate) fn two_accounts() -> TestHost {
     let host = TestHost::with_direct_session();
     assert_eq!(ask(&host, json!({ "type": "directRemember" }))["status"], "ok");
     sign_in_lea(&host);

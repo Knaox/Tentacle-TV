@@ -326,13 +326,11 @@ fn a_gesture_tells_what_it_changes_once_it_succeeded_and_never_when_refused() {
 }
 
 #[test]
-fn reading_a_family_route_is_not_a_gesture_and_writing_one_is() {
-    let changed = |name: &str| {
-        let intent = json!({ "domain": "family", "type": "serverCall", "name": name });
-        super::stale::changed_by(&IntentKey::of_json(&intent).unwrap())
-    };
-    assert_eq!(changed("overview"), None);
-    assert_eq!(changed("setGuestPin"), Some(&[Subject::Family, Subject::Rights][..]));
+fn reading_the_family_is_not_a_gesture_and_changing_it_is() {
+    let changed = |intent: serde_json::Value| super::stale::changed_by(&IntentKey::of_json(&intent).unwrap());
+    assert_eq!(changed(json!({ "domain": "family", "type": "familyPage" })), None);
+    let pin = json!({ "domain": "family", "type": "familySetGuestPin", "userId": "u" });
+    assert_eq!(changed(pin), Some(&[Subject::Family][..]));
 }
 
 #[test]

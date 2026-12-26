@@ -8,11 +8,9 @@
 use serde_json::{Value, json};
 
 use super::picker::PickerListing;
-use super::picker_device::{device_proposes, launch_asked_by_server, picker_stay_initial};
-use super::picker_device_store::read_choice;
 use super::picker_door::{PickerProfilesView, keys_of, personal_client};
 use super::picker_launch::personal_picker_profile;
-use super::picker_setting::launch_setting;
+use super::picker_memory::at_opening;
 use super::picker_tiles::tiles_of;
 use super::profile_session::account_user_id_in;
 use crate::context::CoreContext;
@@ -37,14 +35,26 @@ pub async fn kept_profiles(context: &CoreContext) -> Result<Option<PickerProfile
         client.access().server_url.clone(),
         account_user_id_in(&keys).unwrap_or_default(),
     );
-    let raw = context.services.store.get(PICKER_MIRROR_KEY).await.ok().flatten();
-    let Some(kept) = raw.and_then(|raw| serde_json::from_str::<Value>(&raw).ok()) else {
+    let Some(listing) = listing_kept_for(context, &server, &account).await else {
         return Ok(None);
     };
-    if kept["server"].as_str() != Some(server.as_str()) || kept["accountId"].as_str() != Some(account.as_str()) {
-        return Ok(None);
-    }
-    Ok(Some(view_of(context, &kept["listing"], &server, &account).await?))
+    Ok(Some(view_of(context, &listing, &server, &account).await?))
+}
+
+/// La réponse gardée, telle quelle, si elle est bien de ce serveur et de ce compte.
+async fn listing_kept_for(context: &CoreContext, server: &str, account: &str) -> Option<Value> {
+    let raw = context.services.store.get(PICKER_MIRROR_KEY).await.ok().flatten()?;
+    let mut kept: Value = serde_json::from_str(&raw).ok()?;
+    let same = kept["server"].as_str() == Some(server) && kept["accountId"].as_str() == Some(account);
+    same.then(|| kept["listing"].take())
+}
+
+/// La même, pour le serveur et le compte de la session (le premier lancement y lit « Reproposer »).
+pub(super) async fn kept_listing(context: &CoreContext) -> Option<Value> {
+    let keys = keys_of(context).await.ok()?;
+    let client = personal_client(context, &keys).ok()?;
+    let account = account_user_id_in(&keys).unwrap_or_default();
+    listing_kept_for(context, &client.access().server_url, &account).await
 }
 
 /// Une réponse du serveur, mise en vue avec le choix de CET appareil.
@@ -55,8 +65,7 @@ pub(super) async fn view_of(
     account: &str,
 ) -> Result<PickerProfilesView, Refusal> {
     let read: PickerListing = serde_json::from_value(listing.clone()).unwrap_or_default();
-    let (choice, stay) = read_choice(context, server, account).await?;
-    let asked = launch_asked_by_server(&read, None);
+    let opening = at_opening(context, &read, server, account).await?;
     let now = context.now_ms();
     let mut tiles = tiles_of(listing, now);
     // La photo que CET appareil vient de poser prime une minute sur la liste du serveur, qui la
@@ -75,10 +84,10 @@ pub(super) async fn view_of(
     }
     Ok(PickerProfilesView {
         tiles,
-        shows_at_launch: read.picker_required == Some(true) && asked && device_proposes(&read, choice),
-        stay_initial: asked.then(|| picker_stay_initial(&read, choice, stay.as_ref(), now)),
+        shows_at_launch: opening.shows,
+        stay_initial: opening.stay,
         personal_profile_id: personal_picker_profile(&read).map(|profile| profile.user_id.clone()),
         current_profile_id: read.current_profile_id.clone(),
-        launch_setting: launch_setting(&read, choice, stay.as_ref(), now),
+        launch_setting: opening.setting,
     })
 }

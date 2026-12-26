@@ -24,6 +24,8 @@ pub struct PickerTile {
     pub has_pin: bool,
     /// Bloqué à cet instant (trop d'essais), et jusqu'à quand (ISO).
     pub locked: bool,
+    #[serde(default)]
+    pub locked_until: Option<String>,
     pub locked_until_ms: Option<i64>,
     /// Le profil du compte lui-même.
     pub personal: bool,
@@ -78,6 +80,7 @@ pub fn tiles_of(listing: &Value, now: i64) -> Vec<PickerTile> {
                 has_pin: flag("hasPin"),
                 locked: is_picker_profile_locked(locked_until.as_deref(), now),
                 locked_until_ms: locked_until.as_deref().and_then(js_date_parse),
+                locked_until,
                 personal: flag("personal"),
                 image_tag: text("imageTag").filter(|tag| !tag.is_empty()),
                 // Posée par la porte, qui connaît le Jellyfin de la session.
