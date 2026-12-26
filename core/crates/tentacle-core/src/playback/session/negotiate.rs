@@ -13,6 +13,7 @@ use super::seat::Seat;
 use super::setup::{MobileSystem, PlayerDevice};
 use super::state::{Refused, Session};
 use super::view::PlayerOpening;
+use crate::connectivity::{self, ConnectivityIntent};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::playback::device::PlaybackRights;
@@ -127,6 +128,8 @@ struct Asked {
     device: PlayerDevice,
     rights: Option<PlaybackRights>,
     renegotiation: bool,
+    /// Ce n'est pas la première négociation de cette séance : on recommence, après une coupure ou un échec.
+    again: bool,
 }
 
 impl Session {
@@ -156,6 +159,7 @@ impl Session {
             device: self.setup.device,
             rights: self.engine.rights,
             renegotiation,
+            again: self.negotiation > 1,
             watch,
         })
     }
@@ -187,8 +191,19 @@ impl Seat {
         self.with(|session| session.negotiation == number) == Some(true)
     }
 
+    /// On RECOMMENCE alors que la veille du réseau nous croit hors ligne : on va voir. Sans cela, la demande serait
+    /// refusée d'ici même, le serveur revenu — la veille, prudente, le confirme quelques secondes après.
+    pub(super) async fn look_again(&self) {
+        if connectivity::offline_now(&self.context) {
+            let _ = connectivity::handle(&self.context, ConnectivityIntent::Retry).await;
+        }
+    }
+
     async fn negotiate(&self, asked: Asked, ahead: Option<Rc<Groundwork>>) {
         let context = &self.context;
+        if asked.again {
+            self.look_again().await;
+        }
         if asked.renegotiation {
             self.report(Dispatch::Stop).await;
         }

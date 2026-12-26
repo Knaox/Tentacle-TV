@@ -265,6 +265,9 @@ impl Seat {
         self.arm_outage();
         self.tell();
         let seat = self.clone();
-        self.spawn(async move { seat.run(target).await });
+        self.spawn(async move {
+            seat.look_again().await;
+            seat.run(target).await;
+        });
     }
 }

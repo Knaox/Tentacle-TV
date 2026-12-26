@@ -35,6 +35,35 @@ fn an_outage_is_told_silences_errors_and_reopens_the_film_where_it_was() {
 }
 
 #[test]
+fn the_return_of_jellyfin_reopens_the_film_even_while_we_still_believe_we_are_offline() {
+    let mut app = App::direct(film(0.0), as_a_file());
+    app.open_film();
+    app.starts(1, 0.0);
+    app.plays(1, 240.0);
+    app.jellyfin.borrow_mut().silent = true;
+    let probe = || app.host.ask(json!({ "domain": "connectivity", "type": "probe" }));
+    for _ in 0..3 {
+        app.host.advance(12_000);
+        probe();
+    }
+    assert_eq!(
+        probe()["data"]["reachable"],
+        false,
+        "la veille du réseau nous croit hors ligne"
+    );
+    app.health("down");
+    app.falls(1, 260.0, json!({ "kind": "mpv", "code": -13 }));
+
+    app.jellyfin.borrow_mut().silent = false;
+    app.health("up");
+    app.host.advance(6_000);
+    let loads = app.orders("load");
+    assert_eq!(loads.len(), 2, "{}", app.state());
+    assert_eq!(loads[1]["load"]["startSeconds"], 260.0);
+    assert_eq!(app.state()["problem"], json!(null));
+}
+
+#[test]
 fn a_film_that_still_plays_is_asked_whether_it_lost_its_stream() {
     let mut app = App::direct(film(0.0), as_a_file());
     app.open_film();
@@ -115,11 +144,9 @@ fn a_title_that_cannot_be_read_is_read_again_by_a_retry() {
     assert_eq!(app.told("itemRefused").len(), 1);
     assert!(app.state()["problem"].is_object(), "{}", app.state());
     app.jellyfin.borrow_mut().silent = false;
-    // La veille du réseau l'a cru hors ligne : elle voit Jellyfin revenu, puis « Réessayer » relit le titre.
-    for _ in 0..3 {
-        app.host.ask(json!({ "domain": "connectivity", "type": "probe" }));
-    }
+    // La veille du réseau nous croit encore hors ligne : « Réessayer » va voir, puis relit le titre.
     app.gesture(json!({ "kind": "problem", "key": "retry" }));
+    app.host.advance(2_000);
     assert_eq!(app.told("item").len(), 1, "{:?}", app.told("itemRefused"));
     assert_eq!(app.orders("load").len(), 1);
 }
