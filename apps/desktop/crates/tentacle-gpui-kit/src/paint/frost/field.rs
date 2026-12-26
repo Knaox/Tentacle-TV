@@ -149,7 +149,7 @@ pub(super) fn before_glass(color: Rgba, a: f32) -> Rgba {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::themes;
+    use crate::theme::{SkinPalettes, themes};
 
     fn flat(rgb: [u8; 3]) -> Picture {
         Picture {

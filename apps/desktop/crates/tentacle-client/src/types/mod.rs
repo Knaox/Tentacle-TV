@@ -8,6 +8,7 @@
 mod accounts;
 mod admin;
 mod capabilities;
+mod colors;
 mod community;
 mod connect;
 mod connectivity;
@@ -32,6 +33,7 @@ pub use accounts::*;
 pub use admin::*;
 pub use app_update::*;
 pub use capabilities::*;
+pub use colors::*;
 pub use community::*;
 pub use connect::*;
 pub use connectivity::*;

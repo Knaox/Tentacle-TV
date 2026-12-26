@@ -1,6 +1,7 @@
 //! LA PEAU D'UN FILM, d'après son image — sans requête de plus : toute affiche, tout décor que l'app
 //! décode à l'écran donne la sienne au passage (`images::loader`), hors du fil de l'interface, et
-//! elle est retenue en mémoire et sur le disque (`store.rs`).
+//! elle est retenue en mémoire et sur le disque (`store.rs`). Ce qu'une image donne est une règle du moteur
+//! (`appearance::picture`) ; ici, on trouve ses pixels et on garde le résultat.
 //!
 //! ```ignore
 //! extract::known(&affiche)                        // tout de suite, si l'image a déjà été vue
@@ -10,7 +11,6 @@
 //! ```
 //! L'image est reconnue SANS sa taille, son hôte ni son jeton : l'affiche de 96 points demandée pour
 //! une couleur est la même que celle de la carte. Pour un lot, demander de PETITES images.
-mod pick;
 mod store;
 mod tone;
 
@@ -19,50 +19,23 @@ use std::time::{Duration, Instant};
 
 use gpui::{App, RenderImage, Task};
 
-pub use pick::skin_of;
-pub use tone::{TINTS, Tone};
+use tentacle_client::appearance::picture;
+pub use tentacle_client::appearance::picture::{TINTS, Tone, skin_of};
 
 use super::oklch::turn;
 use super::skin::Skin;
-use crate::disk_table::fingerprint;
 use crate::{images, ribbon};
 
 /// Le côté de la vignette lue.
-const SIDE: u32 = 64;
+const SIDE: u32 = picture::SIDE as u32;
 /// Les images lues à la fois pour un lot : l'écran garde ses connexions.
 const WORKERS: usize = 2;
 /// Un lot rend compte au plus tous les… : la page ne se redessine pas à chaque affiche.
 const REPORT: Duration = Duration::from_millis(200);
 
-/// Ce qui reconnaît une image quelle que soit la taille demandée : son chemin et son étiquette
-/// (`tag`, qui change quand l'image est remplacée). PUR.
-fn identity(url: &str) -> String {
-    let url = url.split('#').next().unwrap_or(url);
-    let (address, query) = url.split_once('?').unwrap_or((url, ""));
-    let path = address.split_once("://").map_or(address, |(scheme, rest)| {
-        if scheme == "file" {
-            rest
-        } else {
-            rest.find('/').map_or("", |at| &rest[at..])
-        }
-    });
-    // Les tailles de TMDB sont dans le chemin (`/t/p/w342/…`).
-    let path = match path.strip_prefix("/t/p/").and_then(|rest| rest.split_once('/')) {
-        Some((_size, file)) => format!("/t/p/{file}"),
-        None => path.to_owned(),
-    };
-    let tag = query
-        .split('&')
-        .find_map(|part| {
-            part.split_once('=')
-                .filter(|(name, _)| name.eq_ignore_ascii_case("tag"))
-        })
-        .map_or("", |(_, tag)| tag);
-    format!("{path}|{tag}")
-}
-
+/// L'empreinte d'une image, reconnue quelle que soit la taille demandée.
 pub(crate) fn key(url: &str) -> u64 {
-    fingerprint(&identity(url))
+    picture::key(url)
 }
 
 /// Le fichier des peaux (la coquille, une fois, au lancement).
@@ -225,7 +198,7 @@ pub(crate) fn learn(url: &str, image: &Arc<RenderImage>) {
     }
     let sample = image
         .as_bytes(0)
-        .map(|bgra| reduce(bgra.as_chunks::<4>().0, width as usize, height as usize));
+        .map(|bgra| reduced(bgra.as_chunks::<4>().0, width as usize, height as usize));
     let Some(sample) = sample else { return };
     // La même vignette sert à la peau du film et au ruban de repli du titre.
     if !ribbon_known {
@@ -239,30 +212,9 @@ pub(crate) fn learn(url: &str, image: &Arc<RenderImage>) {
     }
 }
 
-/// Réduit des pixels BGRA à `SIDE` × `SIDE` par moyenne de leurs cases ; rend du RGBA.
-fn reduce(bgra: &[[u8; 4]], width: usize, height: usize) -> Vec<[u8; 4]> {
-    let side = SIDE as usize;
-    let span = |i: usize, full: usize| {
-        let from = i * full / side;
-        from..((i + 1) * full / side).max(from + 1).min(full)
-    };
-    let mut out = Vec::with_capacity(side * side);
-    for row in 0..side {
-        for column in 0..side {
-            let (mut sum, mut count) = ([0u32; 4], 0u32);
-            for y in span(row, height) {
-                for x in span(column, width) {
-                    let [b, g, r, a] = bgra.get(y * width + x).copied().unwrap_or_default();
-                    for (total, value) in sum.iter_mut().zip([r, g, b, a]) {
-                        *total += u32::from(value);
-                    }
-                    count += 1;
-                }
-            }
-            out.push(sum.map(|total| (total / count.max(1)) as u8));
-        }
-    }
-    out
+/// La vignette d'une image décodée pour l'écran (BGRA), en RGBA.
+fn reduced(bgra: &[[u8; 4]], width: usize, height: usize) -> Vec<[u8; 4]> {
+    picture::reduce(bgra, width, height, |[b, g, r, a]| [r, g, b, a])
 }
 
 #[cfg(test)]

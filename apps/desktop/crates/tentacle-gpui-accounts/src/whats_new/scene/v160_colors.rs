@@ -2,7 +2,7 @@
 //! une autre : l'image, le titre, les boutons et la page changent de lumière ensemble.
 use gpui::{AnyElement, Div, IntoElement, ParentElement, Styled, div};
 use tentacle_gpui_kit::icons::logo;
-use tentacle_gpui_kit::theme::Scope;
+use tentacle_gpui_kit::theme::{Scope, SkinPalettes};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::art::{CLEARING, FILMS, Framing, LIGHTHOUSE, VOLCANO, WHALE, picture, picture_cut, ribbon};

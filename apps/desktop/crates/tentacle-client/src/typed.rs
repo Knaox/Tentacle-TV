@@ -53,4 +53,5 @@ domains! {
     AppUpdate: AppUpdateIntent => AppUpdateAnswer;
     Rapid: RapidIntent => RapidAnswer;
     Freshness: FreshnessIntent => FreshnessAnswer;
+    Appearance: AppearanceIntent => AppearanceAnswer;
 }
