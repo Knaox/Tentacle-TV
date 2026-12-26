@@ -47,7 +47,8 @@ export function useScreenScroll({ onScrollY }: ScreenScrollOptions = {}) {
   }, [navigation, take]);
 
   useEffect(() => onTabAgain(() => {
-    if (navigation && !navigation.isFocused()) return;
+    // Sans vue attachée (une liste qui remonte par ses propres moyens), il n'y a rien à faire défiler.
+    if (!ref.current || (navigation && !navigation.isFocused())) return;
     runOnUI(() => {
       "worklet";
       scrollTo(ref, 0, 0, true);

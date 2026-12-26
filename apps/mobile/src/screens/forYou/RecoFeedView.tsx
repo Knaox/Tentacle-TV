@@ -10,7 +10,7 @@ import { useHeroMetrics } from "@/components/heroMetrics";
 import { useHeroInView } from "@/components/hero/useHeroInView";
 import { useHeaderHeight } from "@/components/PersistentHeader";
 import { useGlassTabBarHeight } from "@/components/navigation/GlassTabBar";
-import { useScrollChromeHandler } from "@/components/navigation/scrollChrome";
+import { useScrollChrome } from "@/components/navigation/scrollChrome";
 import { recoHeroSlides } from "@/components/reco/hero/recoHeroSlides";
 import { RecoFilterSheet } from "@/components/reco/filters/RecoFilterSheet";
 import { LikedActorsPanel } from "@/components/reco/people/LikedActorsPanel";
@@ -44,7 +44,7 @@ export function RecoFeedView({ topInset, onOpenRefine }: Props) {
   // Le contenu commence sous l'en-tête ET sous la barre des sections.
   const headerH = useHeaderHeight() + topInset;
   const tabBarH = useGlassTabBarHeight();
-  const onScrollChrome = useScrollChromeHandler();
+  const { ref: scrollRef, onScroll: onScrollChrome } = useScrollChrome();
   // Le héros défilé hors de la vue suspend sa rotation (il passe sous la
   // barre des sections avant de passer sous l'en-tête).
   const { bannerH } = useHeroMetrics();
@@ -128,6 +128,7 @@ export function RecoFeedView({ topInset, onOpenRefine }: Props) {
     <SubtleBackground ambient>
       <KeyboardAvoidingArea ios={false}>
         <Animated.ScrollView
+          ref={scrollRef}
           style={styles.fill}
           contentContainerStyle={{ paddingTop: headerH, paddingBottom: tabBarH + spacing.xl }}
           showsVerticalScrollIndicator={false}
