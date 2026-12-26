@@ -5,7 +5,7 @@ import Animated from "react-native-reanimated";
 import { Icon } from "../icons/Icon";
 import { Txt } from "../text/Txt";
 import { TYPE } from "../text/type";
-import { useSkin } from "../theme";
+import { useSettledColor, useSkin } from "../theme";
 import { Glass } from "./Glass";
 import { Press } from "./Press";
 
@@ -33,7 +33,9 @@ export interface FieldProps extends Native {
 export const Field = memo(forwardRef<TextInput, FieldProps>(function Field(
   { label, value, onChange, placeholder, help, error, secret, multiline, after, onFocus, onBlur, ...native }, ref,
 ) {
-  const { styles, color } = useSkin();
+  const { styles } = useSkin();
+  const grey = useSettledColor("ink3");
+  const caret = useSettledColor("key");
   const [focused, setFocused] = useState(false);
   const [shown, setShown] = useState(false);
   const focus = useCallback((event: Parameters<NonNullable<Native["onFocus"]>>[0]) => { setFocused(true); onFocus?.(event); }, [onFocus]);
@@ -51,8 +53,8 @@ export const Field = memo(forwardRef<TextInput, FieldProps>(function Field(
           value={value}
           onChangeText={onChange}
           placeholder={placeholder}
-          placeholderTextColor={color("ink3")}
-          selectionColor={color("key")}
+          placeholderTextColor={grey}
+          selectionColor={caret}
           secureTextEntry={!!secret && !shown}
           multiline={multiline}
           onFocus={focus}
@@ -90,7 +92,9 @@ export interface SearchFieldProps extends Native {
 export const SearchField = memo(forwardRef<TextInput, SearchFieldProps>(function SearchField(
   { value, onChange, placeholder, clearLabel, style, ...native }, ref,
 ) {
-  const { styles, color } = useSkin();
+  const { styles } = useSkin();
+  const grey = useSettledColor("ink3");
+  const caret = useSettledColor("key");
   return (
     <View style={[st.search, style]}>
       <Glass radius={28} />
@@ -101,8 +105,8 @@ export const SearchField = memo(forwardRef<TextInput, SearchFieldProps>(function
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor={color("ink3")}
-        selectionColor={color("key")}
+        placeholderTextColor={grey}
+        selectionColor={caret}
         accessibilityLabel={placeholder}
         returnKeyType="search"
         autoCorrect={false}

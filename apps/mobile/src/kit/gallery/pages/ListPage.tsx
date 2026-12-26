@@ -44,7 +44,7 @@ function FilmLine({ film }: { film: DemoFilm }) {
     <View style={st.line}>
       <Picture source={film.poster} name={film.title} radius={9} style={{ width: pad ? 66 : 58 }} />
       <View style={st.grow}>
-        <Title size="item" lines={2}>{film.title}</Title>
+        <Title size="section" lines={2}>{film.title}</Title>
         <Txt kind="note" tone="ink3" lines={1} style={st.note}>{`${film.year}, ${film.length}, ${film.genres}`}</Txt>
         {pad ? <ColorRibbon colors={DEMO_RIBBON} height={10} style={st.ribbon} /> : null}
       </View>

@@ -74,7 +74,7 @@ export const GiantTitle = memo(function GiantTitle({ children, size, max, lines 
 });
 
 interface SmallTitleProps extends TitleBase {
-  /** `card` : une feuille, une carte (34). `section` : une rangée (25, 28 sur tablette). `item` : dans une liste (22). */
+  /** `card` : une feuille, une carte (34). `section` : une rangée (25, 28 sur tablette). `item` : une tuile, la rangée de reprise (22). Une ligne de liste prend `section`. */
   size: "card" | "section" | "item";
   lines?: number;
 }

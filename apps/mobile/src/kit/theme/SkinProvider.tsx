@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import {
   Easing, ReduceMotion, runOnUI, useDerivedValue, useSharedValue, withTiming, type SharedValue,
 } from "react-native-reanimated";
@@ -24,7 +24,7 @@ export interface Skin {
    * va loin en teinte (`appearance.passage`) — en ligne droite, du violet au vert, il traverserait un gris.
    */
   wear: (face: SkinFace, via?: SkinFace[]) => void;
-  /** La couleur d'ARRIVÉE d'un rôle, pour une vue native qui ne s'anime pas. À éviter : elle ne suit pas. */
+  /** La couleur d'arrivée d'un rôle, lue UNE fois : elle ne suit pas. Pour la prop d'une vue native, `useSettledColor`. */
   color: (role: Role) => string;
 }
 
@@ -35,6 +35,8 @@ interface SkinDrive extends SkinSource {
   wear: Skin["wear"];
   /** Côté JavaScript : les peaux en jeu, et celle où l'on est ou va. */
   live: { faces: SkinFace[]; at: number };
+  /** Prévient ceux qui lisent la couleur d'arrivée (`useSettledColor`). */
+  arrivals: Set<() => void>;
 }
 
 interface SkinValue extends Skin {
@@ -46,6 +48,7 @@ const SkinContext = createContext<SkinValue | null>(null);
 
 function useDrive(face: SkinFace): SkinDrive {
   const [live] = useState(() => ({ faces: [face], at: 0 }));
+  const [arrivals] = useState(() => new Set<() => void>());
   const cache = useRef<{ face: SkinFace; packed: number[] } | null>(null);
   const rest = useCallback(() => {
     const worn = live.faces[live.at];
@@ -61,6 +64,7 @@ function useDrive(face: SkinFace): SkinDrive {
     if (live.faces[live.at].id === next.id) return;
     live.faces = [next];
     live.at = 0;
+    arrivals.forEach((tell) => tell());
     const steps = [...via, next].map(pack);
     runOnUI(() => {
       "worklet";
@@ -69,9 +73,9 @@ function useDrive(face: SkinFace): SkinDrive {
       place.value = 0;
       place.value = withTiming(steps.length, CHANGE);
     })();
-  }, [live, place, track]);
+  }, [live, arrivals, place, track]);
 
-  const [drive] = useState(() => ({ now, rest, track, place, live, wear }));
+  const [drive] = useState(() => ({ now, rest, track, place, live, arrivals, wear }));
   return drive;
 }
 
@@ -135,7 +139,7 @@ export function useSkin(): Skin {
  */
 export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, settled: number): void {
   // Un à un : `drive` entier dans un worklet y emporterait `live`, que React écrit, et Reanimated le figerait.
-  const { track, place: target, live } = useSkinInside().drive;
+  const { track, place: target, live, arrivals } = useSkinInside().drive;
   useEffect(() => {
     if (faces.length === 0) return;
     live.faces = faces;
@@ -151,6 +155,7 @@ export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, set
   // Pendant le rendu, pas dans un effet : ce qui se monte dans ce même rendu (le liseré de la carte choisie) prend sa
   // couleur d'arrivée ici, et rien ne viendrait plus la corriger une fois le doigt posé.
   if (faces.length > 0 && live.faces === faces) live.at = Math.min(Math.max(0, settled), faces.length - 1);
+  useEffect(() => { arrivals.forEach((tell) => tell()); }, [arrivals, faces, settled]);
   useDerivedValue(() => {
     if (_WORKLET) target.value = place.value;
   });
@@ -169,6 +174,20 @@ function DarkOverLight({ children }: { children: ReactNode }) {
   const { drive } = useSkinInside();
   const value = useSkinValue(drive, "dark");
   return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;
+}
+
+/**
+ * La couleur d'ARRIVÉE d'un rôle, écrite : pour la prop d'une vue native qui ne s'anime pas (le texte grisé d'un champ, son
+ * curseur). Le composant se rend une fois quand la peau change, au départ du fondu. Partout ailleurs : `styles`.
+ */
+export function useSettledColor(role: Role): string {
+  const { drive, base } = useSkinInside();
+  const { arrivals, rest } = drive;
+  const watch = useCallback((tell: () => void) => {
+    arrivals.add(tell);
+    return () => { arrivals.delete(tell); };
+  }, [arrivals]);
+  return useSyncExternalStore(watch, () => toCss(rest()[base.rest() + roleAt(role)]));
 }
 
 /**
