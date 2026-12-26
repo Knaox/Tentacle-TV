@@ -62,6 +62,32 @@ export default {
     goneHint: "La demande est restée trop longtemps sans réponse. Affichez un nouveau code.",
   },
 
+  // ── Sur téléphone et tablette : le viseur, dans les deux sens ──
+  phone: {
+    approveLead: "Visez le code affiché par l'appareil, ou tapez-le.",
+    joinLead: "Visez le QR code d'un appareil déjà connecté, ou tapez son code.",
+    joinScanLead: "Visez le QR code d'un appareil déjà connecté : il donne aussi l'adresse de votre serveur.",
+    joinWhere: "Sur l'ordinateur, ouvrez Connexion rapide, puis « Connecter un téléphone ».",
+    orCode: "Ou le code",
+    showCode: "Afficher un code",
+    showQr: "Ou visez-le depuis un téléphone déjà connecté.",
+    readCode: "Lire un code",
+    confirmThere: "Confirmez sur l'autre appareil",
+    confirmThereHint: "Il demande si c'est bien le vôtre. Répondez oui, et vous êtes connecté ici.",
+    doneHint: "Vous pourrez le déconnecter dans « TV et appareils ».",
+    waitingOn: "Serveur « {{name}} »",
+    showWayHint: "Il vise un QR code, et n'a rien à taper.",
+    enterHint: "Un appareil neuf affiche un code, vous le validez ici.",
+    tvLead: "Ouvrez Tentacle sur le téléviseur : il affiche quatre caractères.",
+    tvHint: "Quatre caractères, et le téléviseur est à vous.",
+    inviteHere: "Ce QR code sert à connecter un nouvel appareil : celui-ci l'est déjà.",
+    requestHere: "Ce QR code se valide depuis un appareil déjà connecté. Sur celui-ci, connectez-vous d'abord.",
+    cameraBusy: "L'appareil photo ne répond pas : une autre app s'en sert peut-être.",
+    cameraOff: "L'appareil photo n'est pas autorisé.",
+    typeInstead: "Tapez le code affiché, juste dessous.",
+    addressInstead: "Saisissez l'adresse de votre serveur : vous pourrez ensuite taper le code.",
+  },
+
   // ── Les sessions ouvertes par code ──
   sessionsTitle: "Appareils connectés",
   noSessions: "Aucun appareil connecté par code.",
@@ -106,6 +132,7 @@ export default {
   },
 
   refusals: {
+    other_server: "Ce QR code vient d'un autre serveur que le vôtre : connectez l'appareil à votre serveur, puis réessayez.",
     disabled: "La connexion rapide est coupée sur ce serveur.",
     invalid_request: "Cette demande n'a pas pu être lue. Réessayez.",
     too_many_requests: "Trop d'essais : patientez quelques minutes.",

@@ -46,7 +46,12 @@ export async function shownAccounts(baseUrl: string): Promise<ConnectPublicUser[
 export async function signInToJellyfin(target: JellyfinTarget, username: string, password: string): Promise<void> {
   const answer = await askSession({ domain: "session", type: "loginDirect", baseUrl: target.baseUrl, username, password });
   if (!answer.ok) throw new EngineRefusal(answer.code);
-  await askSession({ domain: "accounts", type: "directRemember", serverName: target.name, serverVersion: target.version });
+  await rememberJellyfin(target);
+}
+
+/** La session vient de s'ouvrir chez ce Jellyfin : l'appareil le retient, avec ce compte. */
+export function rememberJellyfin(target: JellyfinTarget) {
+  return askSession({ domain: "accounts", type: "directRemember", serverName: target.name, serverVersion: target.version });
 }
 
 /**

@@ -9,11 +9,11 @@ import { quickConnectIntentPath } from "@/quickConnect/quickConnectIntent";
  *   `file://` — elle devient la route de l'import des sorties (`releaseFileImportPath`) ;
  * - un lien d'OCTAVE reçu app déjà ouverte (partage de Shazam, d'une playlist…) : ce que Tentacle a empilé —
  *   une modale comprise — est fermé d'abord, Octave n'arrive jamais dans sa feuille (`octaveArrival.ts`).
- * - un lien de QR de la connexion rapide (`tentacle://quick-connect#…`) ouvre « Connecter un appareil » (S1205).
+ * - un lien de QR de la connexion rapide (`tentacle://quick-connect#…`) ouvre « Connexion rapide » ; ce qu'il porte reste en mémoire, jamais dans la route.
  * Toute autre adresse passe telle quelle.
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
-  const quickConnect = quickConnectIntentPath(path);
+  const quickConnect = quickConnectIntentPath(path, initial);
   if (quickConnect) return quickConnect;
   const next = releaseFileImportPath(path) ?? path;
   if (!initial && isOctaveLink(next)) {
