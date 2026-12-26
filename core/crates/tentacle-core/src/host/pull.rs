@@ -61,10 +61,13 @@ pub enum PullNews {
 #[derive(Clone, Default)]
 pub struct PullSwitch(Rc<SwitchState>);
 
+/// Qui suit les bascules : le tireur.
+type Follower = Box<dyn Fn(PullStop)>;
+
 #[derive(Default)]
 struct SwitchState {
     asked: Cell<PullStop>,
-    follower: RefCell<Option<Box<dyn Fn(PullStop)>>>,
+    follower: RefCell<Option<Follower>>,
 }
 
 /// Ce que le moteur demande à un tirage en vol. Une annulation l'emporte sur une pause.

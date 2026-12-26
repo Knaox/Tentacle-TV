@@ -157,7 +157,7 @@ fn subtitles_follow_the_player_that_will_read_the_file() {
     let embedded = (3.0, "vtt".to_owned(), "fra".to_owned());
     // Un MKV sur iPhone : le lecteur avancé lit la piste dans le fichier.
     let mkv = entry_of(&film("hevc", "mkv"), &choice("original"), IPHONE).expect("une entrée");
-    assert_eq!(subtitles(&mkv), [external.clone()]);
+    assert_eq!(subtitles(&mkv), std::slice::from_ref(&external));
     assert_eq!(
         (mkv.container_ext.as_str(), mkv.expected_size),
         ("mkv", Some(4_000_000_000))
