@@ -116,6 +116,8 @@ export function signOut() {
  * déconnecte d'abord — son jeton meurt chez Jellyfin et quitte le coffre : rien n'y resterait sans qu'on le voie.
  */
 export async function leaveServer() {
+  // Le but d'une connexion directe réussie est encore là : l'oublier, sinon l'app y ramènerait.
+  setJellyfinTarget(null);
   if (getAppSession().mode === "direct") await askSession({ domain: "session", type: "logout" });
   return askSession({ domain: "session", type: "changeServer" });
 }

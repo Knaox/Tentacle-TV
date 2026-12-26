@@ -142,7 +142,7 @@ describe("devant, derrière", () => {
 it("quitter une session directe ramène à la connexion de CE Jellyfin ; quitter le serveur, au choix", async () => {
   for (const [key, value] of [["tentacle_token", "jeton"], ["tentacle_user", USER], ["tentacle_direct_session", '{"baseUrl":"https://jf.example","deviceId":"d"}']] as const) engine.keys.set(key, value);
   const { signOut, leaveServer, getAppSession } = await open();
-  const { getJellyfinTarget, setJellyfinTarget } = await import("../auth/entry/jellyfinTarget");
+  const { getJellyfinTarget } = await import("../auth/entry/jellyfinTarget");
   expect(getAppSession().mode).toBe("direct");
   engine.answer = () => {
     engine.keys.clear();
@@ -150,7 +150,6 @@ it("quitter une session directe ramène à la connexion de CE Jellyfin ; quitter
   };
   await signOut();
   expect(getJellyfinTarget()?.baseUrl).toBe("https://jf.example");
-  setJellyfinTarget(null);
   await leaveServer();
   expect(getJellyfinTarget()).toBeNull();
   // Sans session, rien à déconnecter ; en direct, le compte d'abord.
