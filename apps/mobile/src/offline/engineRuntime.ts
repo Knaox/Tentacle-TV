@@ -128,7 +128,6 @@ export function whenOfflineReady(): Promise<void> {
 async function start(): Promise<boolean> {
   if (!(await whenOpen())) return false;
   await loadSettings().catch(() => undefined);
-  tellAll(settingsListeners);
   pushEngineLimits();
   await onChanged();
   // Le disque est toujours là, même hors ligne : l'espace se recale, les restes d'un arrêt s'effacent.
@@ -136,10 +135,6 @@ async function start(): Promise<boolean> {
   runHevcRepair();
   return true;
 }
-
-const settingsListeners = new Set<() => void>();
-/** Les réglages de la base viennent d'être lus. */
-export const onOfflineSettingsLoaded = (listener: () => void): (() => void) => subscribe(settingsListeners, listener);
 
 /** Suit le moteur et ouvre la base dès qu'une session existe. Une fois par lancement (`core/coreBoot.ts`). */
 export function followEngineOffline(): void {
