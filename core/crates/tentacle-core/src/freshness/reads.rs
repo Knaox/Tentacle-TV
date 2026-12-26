@@ -106,6 +106,7 @@ pub const READS: &[Read] = &[
     title("library.seriesEpisodes"),
     title("library.seriesWatch"),
     title("library.ficheView"),
+    read("library.titleSheet", 30, &[Ratings, Rights]).titles(Titles::Any),
     title("library.ficheRow"),
     cards("library.ficheRow:similar", 300, &[]),
     cards("library.ficheRow:collection", 30, &[]),

@@ -8,6 +8,7 @@ use ts_rs::TS;
 use super::extras::{ExtrasPlan, fiche_extras_plan, local_extras};
 use super::person::{Filmography, PersonView, person_details, person_filmography, person_view};
 use super::person_page::{CalendarDate, PersonFacets, PersonProfile, person_facets, person_profile};
+use super::title_sheet::{TitleSheetView, title_sheet};
 use super::view::{FicheView, fiche_view};
 use super::view_images::FicheCard;
 use super::view_rows::{FicheRow, fiche_row};
@@ -34,6 +35,9 @@ pub enum FicheIntent {
     /// Le modèle de la fiche, prêt à afficher (faits, images, distribution, données du compte).
     #[serde(rename = "ficheView")]
     FicheView { item_id: String },
+    /// La feuille d'un titre et les gestes de sa fiche : la lecture, les bascules, la note, les droits.
+    #[serde(rename = "titleSheet")]
+    TitleSheet { item_id: String },
     /// Une rangée de la fiche, en cartes prêtes à afficher.
     #[serde(rename = "ficheRow")]
     FicheRow { row: FicheRow },
@@ -89,6 +93,8 @@ pub enum FicheAnswer {
     LocalExtras(#[ts(type = "unknown")] Value),
     #[serde(rename = "ficheView")]
     FicheView(Box<FicheView>),
+    #[serde(rename = "titleSheet")]
+    TitleSheet(Box<TitleSheetView>),
     #[serde(rename = "ficheRow")]
     FicheRow(Vec<FicheCard>),
     #[serde(rename = "ficheSaga")]
@@ -119,6 +125,7 @@ pub async fn handle(context: &CoreContext, intent: FicheIntent) -> Result<FicheA
             }
             FicheAnswer::FicheView(Box::new(view))
         }
+        FicheIntent::TitleSheet { item_id } => FicheAnswer::TitleSheet(Box::new(title_sheet(context, &item_id).await?)),
         FicheIntent::FicheRow { row } => {
             let mut cards = fiche_row(context, &row)
                 .await
