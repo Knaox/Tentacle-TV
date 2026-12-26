@@ -28,6 +28,8 @@ export interface ZoomFrame {
   radius: number;
   /** De combien le bord bas est remonté, dans le repère de la page (avant l'échelle). */
   cut: number;
+  /** Ce qui manque en largeur, moitié de chaque côté : une affiche debout sur une tablette couchée. */
+  trim: number;
   /** L'image d'origine, posée sur la page : opaque au départ, partie avant la moitié. */
   lens: number;
 }
@@ -50,14 +52,17 @@ export function isReachable(rect: Rect | null, stage: Stage): rect is Rect {
 export function zoomFrame(p: number, rect: Rect, radius: number, driftX: number, driftY: number, stage: Stage): ZoomFrame {
   "worklet";
   const q = clamp(p);
-  const seed = rect.w / stage.width;
+  // L'image tient toujours ENTIÈRE dans la page au départ : on part de son plus grand côté, l'autre se découpe.
+  const seed = Math.max(rect.w / stage.width, Math.min(rect.h, stage.height) / stage.height);
   const shown = lerp(rect.h / seed, stage.height, q);
+  const wide = lerp(rect.w / seed, stage.width, q);
   return {
     x: lerp(rect.x, 0, p) + driftX,
     y: lerp(rect.y, 0, p) + driftY,
     scale: lerp(seed, 1, p),
     radius: lerp(radius / seed, stage.corner, q),
     cut: Math.max(0, stage.height - shown),
+    trim: Math.max(0, stage.width - wide),
     lens: clamp(1 - q * 2.1),
   };
 }

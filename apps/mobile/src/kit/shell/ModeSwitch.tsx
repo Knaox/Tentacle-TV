@@ -31,15 +31,18 @@ export const ModeSwitch = memo(function ModeSwitch({ mode }: { mode: ShellMode }
     <View style={st.switch} accessibilityRole="tablist">
       <Glass radius={21} />
       <Animated.View layout={MORPH} style={[st.blob, { left: music ? 49 : 3 }, styles.fill.ink]} />
-      <Press role="tab" label={t("modeFilms")} state={{ selected: !music }} onPress={music ? leave : undefined} style={st.half}>
+      <Press role="tab" label={t("modeFilms")} state={{ selected: !music }} onPress={music ? leave : undefined} hitSlop={REACH} style={st.half}>
         <Icon name={music ? "film_slate-regular" : "film_slate-fill"} size={18} tone={music ? "ink2" : "bg"} />
       </Press>
-      <Press role="tab" label={t("modeMusic")} state={{ selected: music }} onPress={music ? undefined : enter} style={st.half}>
+      <Press role="tab" label={t("modeMusic")} state={{ selected: music }} onPress={music ? undefined : enter} hitSlop={REACH} style={st.half}>
         <Icon name={music ? "music_notes-fill" : "music_notes-regular"} size={18} tone={music ? "bg" : "ink2"} />
       </Press>
     </View>
   );
 });
+
+/** 36 points de haut à l'œil, 46 sous le doigt. */
+const REACH = { top: 5, bottom: 5 };
 
 const st = StyleSheet.create({
   switch: { flexDirection: "row", height: 42, borderRadius: 21, padding: 3 },

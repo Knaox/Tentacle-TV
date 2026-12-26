@@ -28,8 +28,8 @@ function table(cut: TitleCut): Map<string, number> {
   return found;
 }
 
-/** Une lettre que la police n'a pas : le système la dessine, pleine largeur en Asie, plus large que la condensée ailleurs. */
-const missing = (char: string) => (/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7ff\uf900-\ufaff\uff00-\uff60]/.test(char) || char.length > 1 ? 1 : 0.66);
+/** Une lettre que la police n'a pas : le système la dessine, pleine largeur en Asie (et un cheveu, selon la police du système), plus large que la condensée ailleurs. */
+const missing = (char: string) => (/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7ff\uf900-\ufaff\uff00-\uff60]/.test(char) || char.length > 1 ? 1.04 : 0.66);
 
 /** La largeur d'un texte, en corps (1 = la taille des lettres). */
 export function textWidth(text: string, cut: TitleCut): number {

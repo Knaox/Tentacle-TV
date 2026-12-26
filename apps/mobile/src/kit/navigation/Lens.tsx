@@ -10,11 +10,15 @@ import { zoomFrame, type Stage } from "./zoomGeometry";
 
 export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
   const { p, rect, settled, how, hold, radius, image, aspect } = entry;
-  const style = useAnimatedStyle(() => ({
-    opacity: Math.max(hold.value, settled.value === 1 || how.value !== "zoom" ? 0 : zoomFrame(p.value, rect.value, radius, 0, 0, stage).lens),
-    // Rangée dans une autre carte, d'une autre forme : une échelle, jamais une hauteur animée.
-    transform: [{ scaleY: rect.value.h / rect.value.w / aspect }],
-  }), [stage, radius, aspect]);
+  const style = useAnimatedStyle(() => {
+    const f = zoomFrame(p.value, rect.value, radius, 0, 0, stage);
+    // La largeur que la page montre, et la forme de la carte où elle se range : deux échelles, jamais une taille animée.
+    const shown = (stage.width - f.trim) / stage.width;
+    return {
+      opacity: Math.max(hold.value, settled.value === 1 || how.value !== "zoom" ? 0 : f.lens),
+      transform: [{ translateX: f.trim / 2 }, { scaleX: shown }, { scaleY: shown * (rect.value.h / rect.value.w / aspect) }],
+    };
+  }, [stage, radius, aspect]);
   if (!image) return null;
   return (
     <Animated.View pointerEvents="none" style={[styles.lens, { width: stage.width, height: stage.width * aspect }, style]}>
@@ -24,5 +28,5 @@ export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
 }
 
 const styles = StyleSheet.create({
-  lens: { position: "absolute", left: 0, top: 0, transformOrigin: "50% 0%" },
+  lens: { position: "absolute", left: 0, top: 0, transformOrigin: "0% 0%" },
 });

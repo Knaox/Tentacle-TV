@@ -21,7 +21,6 @@ export { Grid, useGrid } from "./components/Grid";
 export type { GridLayout, GridSpec } from "./components/measures";
 export { EmptyLine, Message, Notice, type MessageProps } from "./components/Message";
 export { OrderRow, SwipeRow, type OrderRowProps, type SwipeRowProps } from "./components/Movable";
-export { setPictureOrigin, type OriginProps } from "./components/origin";
 export { Picture, type PictureProps, type PictureShape, type PictureSource } from "./components/Picture";
 export { Press, reach, type PressProps } from "./components/Press";
 export { PictureProgress, Progress, SplitProgress, type ProgressProps } from "./components/Progress";
@@ -34,5 +33,6 @@ export { Scene, Shore, useSceneHeight, type SceneProps } from "./components/Scen
 export { PersonCard, type PersonCardProps } from "./components/PersonCard";
 export { Pips, ScenePager, type ScenePagerProps } from "./components/ScenePager";
 export { ActionGradient, SkinFade } from "./components/SkinGradient";
+export { TextLink, type TextLinkProps } from "./components/TextLink";
 export { Slider, type SliderProps } from "./components/Slider";
 export { Bone, Spinner, WaitingRail } from "./components/Waiting";

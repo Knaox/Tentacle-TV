@@ -110,13 +110,14 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
 const st = StyleSheet.create({
   column: { position: "absolute", left: COLUMN.margin, borderRadius: COLUMN.radius, paddingTop: 14, paddingHorizontal: 10, paddingBottom: 10, boxShadow: "0px 24px 60px -24px rgba(0, 0, 0, 0.7)" },
   mark: { flexDirection: "row", alignItems: "center", gap: 9, height: 50, paddingHorizontal: 4, paddingBottom: 12 },
-  markThin: { flexDirection: "column", height: undefined, paddingHorizontal: 0, paddingBottom: 8 },
+  // Une hauteur dite, pas effacée : au premier repli, Fabric gardait celle de la rangée et le bouton passait sous la suite.
+  markThin: { flexDirection: "column", height: 94, paddingHorizontal: 0, paddingBottom: 8 },
   name: { flex: 1 },
   fold: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   status: { alignItems: "center", paddingBottom: 8 },
   grow: { flex: 1 },
   caption: { paddingHorizontal: 12, paddingTop: 13, paddingBottom: 4 },
   line: { height: 1, marginVertical: 9, marginHorizontal: 10 },
-  mini: { paddingTop: 8 },
+  mini: { height: COLUMN.mini, marginTop: 8 },
   foot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, marginTop: 6 },
 });

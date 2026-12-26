@@ -157,6 +157,7 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
     if (entry.away) { finish(key); return; }
     if (entry.thrown) return;
     emit("transitionStart", true, key);
+    entry.cover.leaving.value = true;
     const how: MotionMode = isCalm() && entry.mode !== "none" ? "fade" : asked ?? entry.mode;
     if (how === "none") { finish(key); return; }
     aim(entry);
@@ -194,7 +195,7 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
             <SceneCard
               key={key}
               entry={entry}
-              above={built.slice(index + 1).map((b) => b.entry)}
+              above={built.slice(index + 1).map((b) => b.entry.cover)}
               active={key === active}
               root={index === 0}
               stage={stage}

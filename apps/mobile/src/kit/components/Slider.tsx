@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect } from "react";
 import { StyleSheet, View, type AccessibilityActionEvent, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
@@ -34,9 +34,9 @@ export const Slider = memo(function Slider({
   value, min = 0, max = 1, step = 0, onChange, onDone, label, spoken, track, disabled, style,
 }: SliderProps) {
   const { styles } = useSkin();
-  const [width, setWidth] = useState(0);
   const span = max - min || 1;
-  const run = Math.max(1, width - THUMB);
+  /** La course de la bille, mesurée ; partagée, elle ne se perd pas si la mesure arrive tôt. */
+  const run = useSharedValue(1);
   const part = useSharedValue((value - min) / span);
   const from = useSharedValue(0);
   const last = useSharedValue(value);
@@ -61,7 +61,7 @@ export const Slider = memo(function Slider({
     .failOffsetY([-14, 14])
     .onBegin(() => { held.value = true; from.value = part.value; })
     .onUpdate((event) => {
-      part.value = Math.min(1, Math.max(0, from.value + event.translationX / run));
+      part.value = Math.min(1, Math.max(0, from.value + event.translationX / run.value));
       const next = snap(min + part.value * span, min, max, step);
       if (next === last.value) return;
       last.value = next;
@@ -73,16 +73,16 @@ export const Slider = memo(function Slider({
       part.value = (last.value - min) / span;
     });
   const tap = Gesture.Tap().enabled(!disabled).onEnd((event) => {
-    const next = snap(min + Math.min(1, Math.max(0, (event.x - THUMB / 2) / run)) * span, min, max, step);
+    const next = snap(min + Math.min(1, Math.max(0, (event.x - THUMB / 2) / run.value)) * span, min, max, step);
     part.value = (next - min) / span;
     last.value = next;
     runOnJS(change)(next);
     runOnJS(done)(next);
   });
 
-  const ball = useAnimatedStyle(() => ({ transform: [{ translateX: part.value * run }] }), [run]);
+  const ball = useAnimatedStyle(() => ({ transform: [{ translateX: part.value * run.value }] }));
   const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: part.value }] }));
-  const measure = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
+  const measure = useCallback((event: LayoutChangeEvent) => { run.value = Math.max(1, event.nativeEvent.layout.width - THUMB); }, [run]);
   const nudge = useCallback((event: AccessibilityActionEvent) => {
     const by = (step || span / 20) * (event.nativeEvent.actionName === "increment" ? 1 : -1);
     const next = snap(value + by, min, max, step);

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../icons/Icon";
 import { Press } from "../../components/Press";
 import { TYPE } from "../../text/type";
-import { useSkin } from "../../theme";
+import { useSettledColor, useSkin } from "../../theme";
 import { TIME } from "../../motion";
 import { BAR } from "../barGeometry";
 import { setShell, useShell } from "../shellStore";
@@ -24,7 +24,9 @@ interface BarSearchProps {
 }
 
 export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on = false }: BarSearchProps) {
-  const { styles, color, mode } = useSkin();
+  const { styles, mode } = useSkin();
+  const grey = useSettledColor("ink3");
+  const caret = useSettledColor("key");
   const { t } = useTranslation("search");
   const query = useShell((s) => s.query);
   const input = useRef<TextInput>(null);
@@ -53,8 +55,8 @@ export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on
         value={query}
         onChangeText={(text) => setShell({ query: text })}
         placeholder={hint}
-        placeholderTextColor={color("ink3")}
-        selectionColor={color("key")}
+        placeholderTextColor={grey}
+        selectionColor={caret}
         keyboardAppearance={mode}
         accessibilityLabel={label}
         returnKeyType="search"

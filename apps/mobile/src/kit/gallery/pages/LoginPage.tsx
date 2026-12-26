@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { TentacleLogo } from "@/components/TentacleLogo";
-import { Button, Field, GiantTitle, Gutter, Press, Txt, useKitSize } from "../..";
+import { Button, Field, GiantTitle, Gutter, TextLink, Txt, useKitSize } from "../..";
 
 const EYE = { show: "Montrer le mot de passe", hide: "Cacher le mot de passe" };
 
@@ -21,9 +21,10 @@ export function LoginPage() {
         <Button kind="action" wide onPress={() => setError("Mot de passe refusé. Vérifiez les majuscules, ou demandez-en un nouveau.")}>Se connecter</Button>
       </View>
       <View style={st.links}>
-        <Press label="Mot de passe oublié ?" hitSlop={12}><Txt kind="note" tone="ink3">Mot de passe oublié ?</Txt></Press>
-        <Press label="Créer un compte" hitSlop={12}><Txt kind="note" tone="ink3">Créer un compte</Txt></Press>
+        <TextLink>Mot de passe oublié ?</TextLink>
+        <TextLink>Créer un compte</TextLink>
       </View>
+      <TextLink style={st.server}>Changer de serveur</TextLink>
     </View>
   );
   return (
@@ -41,5 +42,6 @@ const st = StyleSheet.create({
   artWide: { alignItems: "center" },
   lead: { marginTop: 10, marginBottom: 20 },
   form: { gap: 16 },
-  links: { flexDirection: "row", justifyContent: "space-between", marginTop: 16 },
+  links: { flexDirection: "row", justifyContent: "space-between", marginTop: 28 },
+  server: { alignSelf: "center", marginTop: 14 },
 });

@@ -28,7 +28,7 @@ interface GiantTitleProps extends TitleBase {
 }
 
 /** L'interligne d'un titre géant, et la boîte où chaque ligne se dessine : assez haute pour ses accents. */
-const GIANT = { film: { max: 104, min: 46, leading: 0.87 }, page: { max: 66, min: 34, leading: 0.92 }, caption: { max: 22, min: 13, leading: 1.04 } } as const;
+const GIANT = { film: { max: 104, min: 46, floor: 20, leading: 0.87 }, page: { max: 66, min: 34, floor: 18, leading: 0.92 }, caption: { max: 22, min: 13, floor: 10, leading: 1.04 } } as const;
 const BOX = 1.24;
 
 /**
@@ -42,7 +42,7 @@ export const GiantTitle = memo(function GiantTitle({ children, size, max, lines 
   const spec = GIANT[size];
   const room = Math.min(width ?? content, content);
   const fitted = useMemo(
-    () => fitTitle(children, { width: room, max: (max ?? spec.max) * unit, min: spec.min * unit, lines }),
+    () => fitTitle(children, { width: room, max: (max ?? spec.max) * unit, min: spec.min * unit, floor: spec.floor * unit, lines }),
     [children, room, max, spec, unit, lines],
   );
   if (fitted.broken) {
@@ -62,7 +62,8 @@ export const GiantTitle = memo(function GiantTitle({ children, size, max, lines 
     textAlign: center ? "center" : "left", includeFontPadding: false,
   };
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel={children} style={style}>
+    // Sa boîte dépasse ses lettres : elle laisse passer le doigt vers ce qu'elle frôle, ou vers l'image d'une scène.
+    <View pointerEvents="none" accessible accessibilityRole="header" accessibilityLabel={children} style={style}>
       {fitted.lines.map((line, i) => (
         <Animated.Text key={`${tone}${i}`} allowFontScaling={false} numberOfLines={1} style={[text, styles.text[tone]]}>
           {line}
@@ -73,7 +74,7 @@ export const GiantTitle = memo(function GiantTitle({ children, size, max, lines 
 });
 
 interface SmallTitleProps extends TitleBase {
-  /** `card` : une feuille, une carte (34). `section` : une rangée (25, 28 sur tablette). `item` : dans une liste (22). */
+  /** `card` : une feuille, une carte (34). `section` : une rangée (25, 28 sur tablette). `item` : une tuile, la rangée de reprise (22). Une ligne de liste prend `section`. */
   size: "card" | "section" | "item";
   lines?: number;
 }

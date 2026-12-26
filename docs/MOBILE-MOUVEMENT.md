@@ -19,14 +19,22 @@ pas bougé. Seul le dessin est à nous.
 | `shell/barGeometry.ts`, `foldRule.ts`, `sheet/sheetGeometry.ts` | les rectangles et les règles. Purs, essayés |
 
 ## Ce qui tient la fluidité
-- **Aucune mise en page par image.** Un écran qui grandit est une translation, une échelle et un arrondi ; le bas de l'image est coupé par deux translations opposées, pas par une hauteur. La barre et
+- **Aucune mise en page par image.** Un écran qui grandit est une translation, une échelle et un arrondi ; le bas de
+  l'image est coupé par deux translations opposées, pas par une hauteur (tablette couchée : ce sont les flancs, l'affiche part toujours entière). La barre et
   la colonne changent de taille par UNE mise en page, puis `LinearTransition` porte chaque vue de l'ancien rectangle au nouveau.
 - **Le mouvement part à l'image qui suit l'appui.** L'écran se monte en deux temps : l'image d'abord, son contenu pendant qu'elle grandit. L'image (`hold`) ne se lève que sur une page montée.
 - **Un geste se décide au premier mouvement** (5 points), sur le fil d'interface, avant que la liste ne parte ; sinon il s'efface et le défilement reste natif. `scrollTop` dit si la page est en haut :
   un écran qui ne l'a pas déclaré (`ScreenScroll`, `useScreenScroll`) ne se tire pas vers le bas.
+- **La liste attend l'écran, jamais l'inverse** (`PullGuard`, `SheetGuard` : `requireExternalGestureToFail`). Sans elle, un doigt lancé vite fait partir la liste avant que l'écran n'ait décidé, et rien ne
+  se referme. `ScreenScroll` et `SheetScroll` la posent ; une `FlatList` à soi se met dans `<PullGuard>`.
 - **L'état suit le doigt, jamais l'inverse.** Lâché, l'écran part sur son ressort ; `pop` part en même temps, et la page de dessous est touchable tout de suite.
 
 ## Les pièges
+- Reanimated FIGE tout objet qu'un worklet emporte : prendre ses champs un à un avant le worklet. Ce que l'écran du dessous lit de celui du dessus est donc à part (`entry.cover`), et React peut
+  encore écrire sur l'entrée.
+- Une taille qui change se DIT (`height: 94`), elle ne s'efface pas (`height: undefined`) : au premier repli de la colonne, Fabric gardait l'ancienne.
+- La coquille qui compte est la plus proche SOUS l'écran regardé (`shellRoot.ts`), pas la première de la pile : un lien pose Octave par-dessus les films.
+- Un vrai doigt dans un essai : au moins 50 ms entre deux points, sinon XCUITest les saute et le geste paraît cassé.
 - `Origin` se mesure par `measureInWindow`, qui répond tout de suite sous Fabric. Une enveloppe sans taille (enfants en `absoluteFill`) ne mesure rien : lui donner un `style`.
 - Ne jamais mettre d'opacité sur un parent du verre d'iOS 26 : il disparaît d'un coup. La barre descend, elle ne s'efface pas.
 - Une vue qui porte `layout` (Reanimated) ne porte pas aussi une transformation animée : l'une écrase l'autre. Deux vues.
