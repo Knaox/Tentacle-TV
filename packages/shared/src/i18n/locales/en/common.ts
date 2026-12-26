@@ -282,6 +282,10 @@ export default {
   removeFromFavoritesTitle_one: "Remove this title from Favorites?",
   removeFromFavoritesTitle_other: "Remove {{count}} titles from Favorites?",
   removeFromCollectionBody: "Nothing is deleted from the library: only the list changes.",
+  // A removal that can be undone.
+  removedFromFavorites: "{{title}} left your favourites",
+  removedMany_one: "{{count}} title removed",
+  removedMany_other: "{{count}} titles removed",
   toWatch: "To watch",
   markWatched: "Mark as watched",
   markUnwatched: "Mark as unwatched",
