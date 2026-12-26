@@ -103,8 +103,13 @@ fn follow_net(context: &CoreContext) {
 }
 
 /// La cadence voulue : 15 s hors ligne, celle de la plateforme en ligne (sonde légère) — et AUCUNE
-/// sonde en mode manuel : rien ne part tant que l'utilisateur n'en sort pas (`set_manual`).
+/// sonde en mode manuel : rien ne part tant que l'utilisateur n'en sort pas (`set_manual`). Avant `start`, aucune non
+/// plus : la cadence en ligne n'est pas dite, elle vaut zéro, et le serveur recevait une sonde par milliseconde dès
+/// qu'un autre domaine en demandait une.
 fn ensure_timers(context: &CoreContext) {
+    if !context.read_state(|monitor: &Monitor| monitor.started) {
+        return;
+    }
     if context.read_state(|monitor: &Monitor| monitor.manual) {
         if let Some((_, previous)) = context.with_state(|monitor: &mut Monitor| monitor.interval.take()) {
             previous.cancel();
