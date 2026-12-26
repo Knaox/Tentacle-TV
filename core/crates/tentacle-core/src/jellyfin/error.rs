@@ -54,6 +54,7 @@ impl JellyfinError {
             Self::Forbidden => "jellyfin_forbidden",
             Self::NotFound => "jellyfin_not_found",
             Self::Unavailable(_) => "jellyfin_unavailable",
+            Self::Status(429) => crate::net::REFUSAL_RATE_LIMITED,
             Self::Status(_) => "jellyfin_error",
             Self::Unreadable => "jellyfin_unreadable",
             Self::NoSession => "no_session",

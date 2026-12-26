@@ -16,6 +16,7 @@
 use crate::context::CoreContext;
 use crate::host::{HttpRequest, HttpResponse, TransportError};
 use crate::net::policy::{RefusedResponse, Upstream};
+use crate::net::{admitted, replays};
 
 const READ_RETRY_DELAYS_MS: [u64; 4] = [300, 700, 1_500, 4_000];
 const WRITE_RETRY_DELAYS_MS: [u64; 1] = [400];
@@ -84,7 +85,14 @@ pub async fn send_with_plan(
         &WRITE_RETRY_DELAYS_MS
     };
     let mut attempt = 0;
+    let mut waited = false;
     loop {
+        // Le serveur a demandé d'attendre (429) : attendre un peu, ou ne rien envoyer (`throttle.rs`).
+        if upstream == Upstream::Tentacle
+            && let Some(refused) = admitted(context).await
+        {
+            return Ok(refused);
+        }
         let mut try_request = request.clone();
         try_request.timeout_ms = match plan.read_timeout_cap_ms {
             Some(cap) if is_read => context.net.request_timeout_ms().min(cap),
@@ -98,6 +106,10 @@ pub async fn send_with_plan(
         {
             Ok(response) => {
                 if !is_restarting(response.status) {
+                    if upstream == Upstream::Tentacle && !waited && replays(context, &response).await {
+                        waited = true;
+                        continue;
+                    }
                     return Ok(response);
                 }
                 context.net.report_suspect();
