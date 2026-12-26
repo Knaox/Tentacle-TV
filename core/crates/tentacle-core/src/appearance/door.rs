@@ -7,7 +7,8 @@ use ts_rs::TS;
 
 use super::choice::{Choice, FILM_KEY, SKIN_KEY, key};
 use super::colors::{Schemes, hue_track};
-use super::look::{FilmMode, Look, Place};
+use super::handheld::Handheld;
+use super::look::{FilmMode, Place};
 use super::picture::{SIDE, film_of, memory, reduce};
 use super::skin::Skin;
 use super::themes;
@@ -142,7 +143,7 @@ fn choice_view(choice: Choice) -> AppearanceChoice {
 }
 
 /// L'habit demandé, la peau du film qui l'habille, et les images encore à lire.
-fn look_of(context: &CoreContext, ask: &AppearanceLookAsk, choice: Choice) -> (Look, Option<Skin>, Vec<String>) {
+fn look_of(context: &CoreContext, ask: &AppearanceLookAsk, choice: Choice) -> (Handheld, Option<Skin>, Vec<String>) {
     let theme = ask.theme.map_or(choice.theme, Skin::clamped);
     let mode = ask.film_mode.unwrap_or(choice.film_mode);
     let (film, wants) = match ask.film {
@@ -156,10 +157,14 @@ fn look_of(context: &CoreContext, ask: &AppearanceLookAsk, choice: Choice) -> (L
             (film, wants.into_iter().map(|rank| urls[rank].clone()).collect())
         }
     };
-    (Look::of(ask.place.unwrap_or_default(), theme, film, mode), film, wants)
+    (
+        Handheld::of(ask.place.unwrap_or_default(), theme, film, mode),
+        film,
+        wants,
+    )
 }
 
-fn schemes_of(place: Place, look: &Look) -> Schemes {
+fn schemes_of(place: Place, look: &Handheld) -> Schemes {
     if place == Place::Video {
         Schemes::always_dark(look)
     } else {
@@ -213,7 +218,7 @@ fn all_themes() -> AppearanceThemes {
         ready: (themes::READY.iter())
             .map(|ready| AppearanceReadyTheme {
                 theme: theme_view(ready.skin),
-                schemes: Schemes::of(&Look::of(Place::Own, ready.skin, None, FilmMode::default())),
+                schemes: Schemes::of(&Handheld::of(Place::Own, ready.skin, None, FilmMode::default())),
             })
             .collect(),
         max_chroma: Skin::MAX_CHROMA,
