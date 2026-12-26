@@ -2,7 +2,7 @@ import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { OfflineQueueHead } from "@tentacle-tv/core/generated/OfflineQueueHead";
-import { Button, Divider, GiantTitle, Progress, Txt, useContentWidth } from "@/kit";
+import { Button, Divider, GiantTitle, Progress, Txt, useContentWidth, useKitSize } from "@/kit";
 import { pauseAllTransfers, resumeAllTransfers, resumeTransfer } from "../engineApi";
 import { continueOnMobileData } from "../transferGate";
 import { moodText, type Say } from "../parts/words";
@@ -19,6 +19,7 @@ interface Props {
 export const QueueSection = memo(function QueueSection({ queue, focusItemId, onMore }: Props) {
   const { t } = useTranslation(["offline", "downloads"]);
   const width = useContentWidth();
+  const { pad } = useKitSize();
   // Le titre qu'une notification vient montrer passe devant ; les autres gardent l'ordre de la file.
   const rows = useMemo(() => {
     const leads = (row: OfflineQueueHead["rows"][number]): boolean => row.titles.some((title) => title.itemId === focusItemId);
@@ -36,7 +37,7 @@ export const QueueSection = memo(function QueueSection({ queue, focusItemId, onM
       </View>
       <Progress value={(queue.percent ?? 0) / 100} height={8} label={t("offline:overviewProgressLabel")} style={st.bar} />
       <View style={st.gestures}>
-        <View style={st.grow}><MainGesture queue={queue} /></View>
+        <View style={pad ? null : st.grow}><MainGesture queue={queue} wide={!pad} /></View>
         <MoreButton onPress={onMore} />
       </View>
       <View style={st.rows}>
@@ -52,12 +53,12 @@ export const QueueSection = memo(function QueueSection({ queue, focusItemId, onM
 });
 
 /** Le geste de toute la file, celui qui vaut maintenant : attendre le Wi-Fi ou non, réessayer, reprendre, mettre en pause. */
-function MainGesture({ queue }: { queue: OfflineQueueHead }) {
+function MainGesture({ queue, wide }: { queue: OfflineQueueHead; wide: boolean }) {
   const { t } = useTranslation("offline");
-  if (queue.waits === "wifi") return <Button wide icon="wifi_high-regular" onPress={continueOnMobileData}>{t("continueOnCellular")}</Button>;
-  if (queue.canPause) return <Button wide icon="pause-fill" onPress={pauseAllTransfers}>{t("pauseAll")}</Button>;
-  if (queue.failed > 0) return <Button wide icon="arrow_clockwise-bold" onPress={() => retryFailed(queue)}>{t("retryAll")}</Button>;
-  return <Button wide icon="play-fill" disabled={!queue.canResume} onPress={resumeAllTransfers}>{t("resumeAll")}</Button>;
+  if (queue.waits === "wifi") return <Button wide={wide} icon="wifi_high-regular" onPress={continueOnMobileData}>{t("continueOnCellular")}</Button>;
+  if (queue.canPause) return <Button wide={wide} icon="pause-fill" onPress={pauseAllTransfers}>{t("pauseAll")}</Button>;
+  if (queue.failed > 0) return <Button wide={wide} icon="arrow_clockwise-bold" onPress={() => retryFailed(queue)}>{t("retryAll")}</Button>;
+  return <Button wide={wide} icon="play-fill" disabled={!queue.canResume} onPress={resumeAllTransfers}>{t("resumeAll")}</Button>;
 }
 
 /** « Tout réessayer » : chaque titre en échec repart. */

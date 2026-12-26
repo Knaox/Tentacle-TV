@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useMemo, useState, type ReactNode } from "react";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { OfflineDeviceView } from "@tentacle-tv/core/generated/OfflineDeviceView";
-import { Bone, Button, ButtonRow, Message, Txt } from "@/kit";
+import { Bone, Button, ButtonRow, Message, Txt, useKitSize } from "@/kit";
 import { setManualOffline } from "../connectivityStore";
 import { OfflinePage } from "../parts/OfflinePage";
 import { useConnectivity } from "../useConnectivity";
@@ -59,13 +59,17 @@ function ModeButtons() {
   const { t } = useTranslation(["offline", "nav", "profile"]);
   const router = useRouter();
   const { manual } = useConnectivity();
+  // Sur tablette, un bouton garde sa largeur : étiré, il se lirait comme une barre.
+  const Row = useKitSize().pad ? Pair : ButtonRow;
   return (
-    <ButtonRow style={st.buttons}>
+    <Row style={st.buttons}>
       <Button icon={manual ? "wifi_high-regular" : "wifi_slash-regular"} onPress={() => setManualOffline(!manual)}>{manual ? t("offline:backOnline") : t("nav:goOffline")}</Button>
       <Button icon="gear-regular" onPress={() => router.push("/settings/on-device")}>{t("profile:settings")}</Button>
-    </ButtonRow>
+    </Row>
   );
 }
+
+const Pair = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[st.pair, style]}>{children}</View>;
 
 function Nothing({ view }: { view: OfflineDeviceView }) {
   const { t } = useTranslation("offline");
@@ -94,6 +98,7 @@ function Waiting() {
 const st = StyleSheet.create({
   message: { marginTop: 24 },
   buttons: { marginTop: 22 },
+  pair: { flexDirection: "row", gap: 10 },
   free: { marginTop: 26 },
   waiting: { marginTop: 24, gap: 14 },
 });

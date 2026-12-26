@@ -26,6 +26,8 @@ export default {
   rowLeft: "Encore {{time}}",
   rowQueued: "En attente",
   rowPaused: "En pause",
+  lineEpisode: "S{{season}} É{{episode}}, {{title}}",
+  lineEpisodeSeries: "{{series}}, S{{season}} É{{episode}}, {{title}}",
   rowEpisodes_one: "{{count}} épisode",
   rowEpisodes_other: "{{count}} épisodes",
   rowLanded: "{{landed}} sur {{count}} arrivés",

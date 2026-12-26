@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Panel, Row } from "@/kit";
+import { Button, Panel, Row, TextLink } from "@/kit";
 import { toast } from "@/kit/shell";
 import { isOfflineMode, setManualOffline } from "../connectivityStore";
 import { useConnectivity } from "../useConnectivity";
@@ -19,7 +19,7 @@ export const StatePanel = memo(function StatePanel() {
         <Row
           icon={reachable ? "wifi_high-regular" : "wifi_slash-regular"} title={t(reachable ? "offline:serverReachableTitle" : "downloads:offlineManualEnabled")} plain
           note={reachable ? undefined : t("offline:offlineOnlyDevice")}
-          right={<Button size="small" onPress={() => setManualOffline(false)}>{t("offline:backOnline")}</Button>}
+          right={<TextLink tone="key" onPress={() => setManualOffline(false)}>{t("offline:backOnline")}</TextLink>}
         />
       </Panel>
     );

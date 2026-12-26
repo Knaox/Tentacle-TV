@@ -1,8 +1,8 @@
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { OfflineReadyRow } from "@tentacle-tv/core/generated/OfflineReadyRow";
-import { Button, Caption, Divider, useKitSize } from "@/kit";
+import { Button, Caption, Divider } from "@/kit";
 import { MoreButton } from "./MoreButton";
 import { ReadyRow } from "./ReadyRow";
 import type { Selection } from "./useSelection";
@@ -14,10 +14,9 @@ interface Props {
   onMore?: () => void;
 }
 
-/** Ce qui est prêt : un film, une série entière, sur une ligne. Deux colonnes sur une tablette couchée. */
+/** Ce qui est prêt : un film, une série entière, sur une ligne. */
 export const ReadySection = memo(function ReadySection({ rows, selection, onMore }: Props) {
   const { t } = useTranslation("offline");
-  const { wide } = useKitSize();
   const choosing = selection.chosen !== null;
   return (
     <View>
@@ -27,19 +26,12 @@ export const ReadySection = memo(function ReadySection({ rows, selection, onMore
       >
         {t("readySection")}
       </Caption>
-      <View style={wide ? st.columns : null}>
-        {rows.map((row, i) => (
-          <View key={row.key} style={wide ? st.half : null}>
-            {i > (wide ? 1 : 0) ? <Divider /> : null}
-            <ReadyRow row={row} selection={selection} />
-          </View>
-        ))}
-      </View>
+      {rows.map((row, i) => (
+        <View key={row.key}>
+          {i > 0 ? <Divider /> : null}
+          <ReadyRow row={row} selection={selection} />
+        </View>
+      ))}
     </View>
   );
-});
-
-const st = StyleSheet.create({
-  columns: { flexDirection: "row", flexWrap: "wrap", columnGap: 44 },
-  half: { width: "47%", flexGrow: 1 },
 });

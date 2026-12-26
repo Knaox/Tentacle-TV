@@ -10,6 +10,9 @@ import { posterOf } from "../parts/localArt";
 
 /** Sous cette part, un titre se perdrait : il se range avec les autres petits. */
 const SMALLEST = 0.015;
+/** En dessous de cette part de l'appareil, les titres ne se découpent plus : ce ne serait que des cheveux. */
+const SPLIT_FROM = 0.12;
+const LEAST = 0.03;
 /** Ce que la place libre prend toujours de la barre : elle se voit, même sur un appareil presque plein. */
 const TITLES_AT_MOST = 0.86;
 
@@ -18,13 +21,17 @@ export const SpaceGauge = memo(function SpaceGauge({ view }: { view: OfflineDevi
   const { t } = useTranslation("offline");
   const { styles } = useSkin();
   const { pad } = useKitSize();
-  const shown = view.ready.filter((row) => row.share >= SMALLEST);
   const taken = TITLES_AT_MOST * (view.usedShare ?? 0.5);
+  // Presque rien de pris : une seule bande, assez large pour se voir, aux couleurs du plus gros.
+  const lump = taken < SPLIT_FROM;
+  const shown = lump
+    ? [...view.ready].sort((one, other) => other.share - one.share).slice(0, 1).map((row) => ({ row, width: Math.max(taken, LEAST) }))
+    : view.ready.filter((row) => row.share >= SMALLEST).map((row) => ({ row, width: row.share * taken }));
   return (
     <View style={st.block}>
       {shown.length > 0 ? (
         <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[st.bar, { height: pad ? 44 : 34 }, styles.fill.fill]}>
-          {shown.map((row) => <Strip key={row.key} row={row} width={row.share * taken} />)}
+          {shown.map(({ row, width }) => <Strip key={row.key} row={row} width={width} />)}
         </Animated.View>
       ) : null}
       <View style={st.words}>

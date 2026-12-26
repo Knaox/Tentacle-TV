@@ -15,9 +15,14 @@ export function timeText(minutes: number, t: Say): string {
   return t("offline:timeHours", { hours: Math.floor(minutes / 60), minutes: String(minutes % 60).padStart(2, "0") });
 }
 
-/** « S2 · É5 — titre », la série devant hors d'elle ; un film, son titre. */
+/** Le nom d'un épisode dans sa série, pour le moteur. */
+export const EPISODE = "downloads:episodeLine";
+/** Le moteur nomme les phrases du bureau ; ici, celles du mobile. */
+const LINES: Record<string, string> = { [EPISODE]: "offline:lineEpisode", "downloads:episodeLineSeries": "offline:lineEpisodeSeries" };
+
+/** « S2 É5, titre », la série devant hors d'elle ; un film, son titre. */
 export function nameText(line: OfflineKeptLine, t: Say): string {
-  return line.key === null ? line.title : t(line.key, { series: line.series, season: line.season, episode: line.episode, title: line.title });
+  return line.key === null ? line.title : t(LINES[line.key] ?? line.key, { series: line.series, season: line.season, episode: line.episode, title: line.title });
 }
 
 /** Les codes d'échec du moteur, stables ; un code inconnu ne se montre jamais tel quel. */

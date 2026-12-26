@@ -43,7 +43,7 @@ export const KeptWorks = memo(function KeptWorks({ home, view }: { home: Offline
           <Chips label={t("offline:homeWorks")} options={libraries} value={library ?? ALL} onChange={(key) => setLibrary(key === ALL ? null : key)} />
         </View>
       ) : null}
-      {view.works.length > 0 ? <Grid items={view.works} keyOf={(card) => card.key} render={render} /> : <EmptyLine title={t("offline:noResults")} />}
+      {view.works.length > 0 ? <Grid rowGap={20} items={view.works} keyOf={(card) => card.key} render={render} /> : <EmptyLine title={t("offline:noResults")} />}
     </Section>
   );
 });
