@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, type StyleProp, type ViewStyle } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Keyboard, KeyboardAvoidingView, Platform, type StyleProp, type ViewStyle } from "react-native";
 import { keyboardAvoidanceBehavior } from "./keyboardAvoidance";
 
 interface KeyboardAvoidingAreaProps {
@@ -22,11 +22,27 @@ interface KeyboardAvoidingAreaProps {
  * (`keyboardAvoidance.ts`).
  */
 export function KeyboardAvoidingArea({ children, style, ios = true }: KeyboardAvoidingAreaProps) {
+  const open = useKeyboardOpen();
   return (
-    <KeyboardAvoidingView style={style ?? FILL} behavior={keyboardAvoidanceBehavior(Platform.OS, ios)}>
+    <KeyboardAvoidingView style={style ?? FILL} behavior={keyboardAvoidanceBehavior(Platform.OS, ios)} enabled={open}>
       {children}
     </KeyboardAvoidingView>
   );
+}
+
+/**
+ * Android, bord à bord : à la fermeture du clavier, React Native annonce la hauteur SANS les barres du système, et la
+ * zone gardait ce vide en bas de l'écran. Clavier fermé, elle n'évite donc plus rien. iOS dit juste : toujours vrai.
+ */
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(() => Platform.OS !== "android" || Keyboard.isVisible());
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const shown = Keyboard.addListener("keyboardDidShow", () => setOpen(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setOpen(false));
+    return () => { shown.remove(); hidden.remove(); };
+  }, []);
+  return open;
 }
 
 const FILL: ViewStyle = { flex: 1 };
