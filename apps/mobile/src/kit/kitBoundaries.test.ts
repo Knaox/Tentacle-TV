@@ -10,7 +10,8 @@ const files = readdirSync(KIT, { recursive: true, encoding: "utf8" })
 
 describe("les frontières du kit", () => {
   it("la galerie ne s'atteint que par sa route, derrière une condition que Metro réduit à la construction", () => {
-    const outside = files.filter(({ file }) => !file.startsWith("gallery"));
+    // Un banc (`shell/bench/`) prend ses films d'essai à la galerie : il vit derrière la même condition.
+    const outside = files.filter(({ file }) => !file.startsWith("gallery") && !file.includes("/bench/"));
     expect(outside.filter(({ text }) => /from "[^"]*gallery/.test(text)).map(({ file }) => file)).toEqual([]);
     const route = readFileSync(join(KIT, "../../app/dev/kit.tsx"), "utf8");
     expect(route).toContain('= __DEV__ || process.env.EXPO_PUBLIC_TENTACLE_GALLERY === "1"\n  ? require(');
