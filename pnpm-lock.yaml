@@ -260,6 +260,9 @@ importers:
       '@react-native-async-storage/async-storage':
         specifier: ~2.2.0
         version: 2.2.0(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))
+      '@react-navigation/native':
+        specifier: ^7.1.8
+        version: 7.1.28(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
       '@tanstack/react-query':
         specifier: ^5.62.0
         version: 5.90.21(react@19.1.0)
@@ -346,7 +349,7 @@ importers:
         version: 0.32.17(expo@54.0.35)(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)(typescript@5.9.3)
       expo-router:
         specifier: ~6.0.24
-        version: 6.0.24(9b801809eb7229d1d8ee0743f1ddbdd4)
+        version: 6.0.24(6ac5113a9a81f3bff303773b88daf0b4)
       expo-screen-orientation:
         specifier: ^9.0.9
         version: 9.0.9(expo@54.0.35)(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))
@@ -383,6 +386,9 @@ importers:
       react-native:
         specifier: ~0.81.5
         version: 0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0)
+      react-native-gesture-handler:
+        specifier: ~2.28.0
+        version: 2.28.0(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
       react-native-reanimated:
         specifier: ~3.19.5
         version: 3.19.5(patch_hash=64f1c2041e7b979ed0d2ba76f1ba1d76fbcd939e8b66f8b8bb27c584809259a9)(@babel/core@7.29.19)(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
@@ -2197,6 +2203,10 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
+  '@egjs/hammerjs@2.0.17':
+    resolution: {integrity: sha512-XQsZgjm2EcVUiZQf11UBJQfmZeEmOW8DpI1gsFeln6w0ae0ii4dMQEQ0kjl6DspdWX1aGY1/loyXnP0JS06e/A==}
+    engines: {node: '>=0.8.0'}
+
   '@epic-web/invariant@1.0.0':
     resolution: {integrity: sha512-lrTPqgvfFQtR/eY/qkIzp98OGdNJu0m5ji3q/nJI8v3SXkRKEnWiOxMmbvcSoAIzv/cGiuvRy57k4suKQSAdwA==}
 
@@ -3744,6 +3754,9 @@ packages:
 
   '@types/graceful-fs@4.1.9':
     resolution: {integrity: sha512-olP3sd1qOEe5dXTSaFvQG+02VdRXcdytWLAZsAq1PecU8uqQAhkrnbli7DagjtXKW/Bl7YJbUsa8MPcuc8LHEQ==}
+
+  '@types/hammerjs@2.0.46':
+    resolution: {integrity: sha512-ynRvcq6wvqexJ9brDMS4BnBLzmr0e14d6ZJTEShTBWKymQiHwlAyGu0ZPEFI2Fh1U53F7tN9ufClWM5KvqkKOw==}
 
   '@types/istanbul-lib-coverage@2.0.6':
     resolution: {integrity: sha512-2QF/t/auWm0lsy8XtKVPG19v3sSOQlJe/YHZgfjb/KBBHOGSV+J2q/S671rcq9uTBrLAXmZpqJiaQbMT+zNU1w==}
@@ -5483,6 +5496,9 @@ packages:
   hls.js@1.7.4:
     resolution: {integrity: sha512-3GlxGdPvT2YHvQYOt+yOzT/DEior/qJVNIylHA77kgeoBTdQQqi70GwefNEUmHQeNGyjC8U62+bruqW/Tpm+tg==}
 
+  hoist-non-react-statics@3.3.2:
+    resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
+
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
 
@@ -6980,6 +6996,12 @@ packages:
         optional: true
       react-native-svg:
         optional: true
+
+  react-native-gesture-handler@2.28.0:
+    resolution: {integrity: sha512-0msfJ1vRxXKVgTgvL+1ZOoYw3/0z1R+Ked0+udoJhyplC2jbVKIJ8Z1bzWdpQRCV3QcQ87Op0zJVE5DhKK2A0A==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
 
   react-native-is-edge-to-edge@1.1.7:
     resolution: {integrity: sha512-EH6i7E8epJGIcu7KpfXYXiV2JFIYITtq+rVS8uEb+92naMRBdxhTuS8Wn2Q7j9sqyO0B+Xbaaf9VdipIAmGW4w==}
@@ -10056,6 +10078,10 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
+  '@egjs/hammerjs@2.0.17':
+    dependencies:
+      '@types/hammerjs': 2.0.46
+
   '@epic-web/invariant@1.0.0': {}
 
   '@esbuild/aix-ppc64@0.25.12':
@@ -10317,7 +10343,7 @@ snapshots:
       wrap-ansi: 7.0.0
       ws: 8.23.1
     optionalDependencies:
-      expo-router: 6.0.24(9b801809eb7229d1d8ee0743f1ddbdd4)
+      expo-router: 6.0.24(6ac5113a9a81f3bff303773b88daf0b4)
       react-native: 0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0)
     transitivePeerDependencies:
       - bufferutil
@@ -12032,6 +12058,8 @@ snapshots:
     dependencies:
       '@types/node': 22.20.8
 
+  '@types/hammerjs@2.0.46': {}
+
   '@types/istanbul-lib-coverage@2.0.6': {}
 
   '@types/istanbul-lib-report@3.0.3':
@@ -13589,7 +13617,7 @@ snapshots:
       - supports-color
       - typescript
 
-  expo-router@6.0.24(9b801809eb7229d1d8ee0743f1ddbdd4):
+  expo-router@6.0.24(6ac5113a9a81f3bff303773b88daf0b4):
     dependencies:
       '@expo/metro-runtime': 6.1.2(expo@54.0.35)(react-dom@19.1.0(react@19.1.0))(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
       '@expo/schema-utils': 0.1.8
@@ -13623,6 +13651,7 @@ snapshots:
       vaul: 1.1.2(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
     optionalDependencies:
       react-dom: 19.1.0(react@19.1.0)
+      react-native-gesture-handler: 2.28.0(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
       react-native-reanimated: 3.19.5(patch_hash=64f1c2041e7b979ed0d2ba76f1ba1d76fbcd939e8b66f8b8bb27c584809259a9)(@babel/core@7.29.19)(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
     transitivePeerDependencies:
       - '@react-native-masked-view/masked-view'
@@ -14102,6 +14131,10 @@ snapshots:
     optional: true
 
   hls.js@1.7.4: {}
+
+  hoist-non-react-statics@3.3.2:
+    dependencies:
+      react-is: 16.13.1
 
   hookified@1.15.1: {}
 
@@ -15978,6 +16011,14 @@ snapshots:
       react-native-svg: 15.15.3(patch_hash=9653c744b5a9d4d9e9ce5c6cc59c7571965840936e68149181ae7fe6fcf5fdb5)(react-native-tvos@0.80.1-0)(react@19.1.0)
     transitivePeerDependencies:
       - supports-color
+
+  react-native-gesture-handler@2.28.0(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0):
+    dependencies:
+      '@egjs/hammerjs': 2.0.17
+      hoist-non-react-statics: 3.3.2
+      invariant: 2.2.4
+      react: 19.1.0
+      react-native: 0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0)
 
   react-native-is-edge-to-edge@1.1.7(react-native-tvos@0.80.1-0)(react@19.1.0):
     dependencies:
