@@ -1,7 +1,7 @@
 //! La fonction `account.quickConnect` au registre : le nom de l'entrée du menu du compte en dépend.
 
 use crate::capabilities::{Situation, problems, provider_of, registry};
-use crate::session::features::ACCOUNT_QUICK_CONNECT;
+use crate::session::features::{ACCOUNT_QUICK_CONNECT, ACCOUNT_QUICK_CONNECT_INVITE};
 use crate::session::{Provider, SessionMode};
 
 fn provider(mode: Option<SessionMode>, capabilities: &[&'static str]) -> Option<Provider> {
@@ -38,4 +38,22 @@ fn a_server_that_declares_it_gives_it_in_direct_jellyfin_and_an_older_server_not
     // En direct, le Quick Connect de Jellyfin (F-19) — jamais celui d'un serveur.
     assert_eq!(provider(Some(SessionMode::Direct), &[]), Some(Provider::Jellyfin));
     assert_eq!(provider(None, &["account.quickConnect"]), None);
+}
+
+#[test]
+fn showing_a_code_to_a_phone_needs_a_server_that_declares_it() {
+    let invite = |mode, capabilities: &[&'static str]| {
+        provider_of(
+            &ACCOUNT_QUICK_CONNECT_INVITE,
+            &Situation {
+                mode,
+                server_capabilities: capabilities,
+            },
+        )
+    };
+    let declared = ["account.quickConnect", "account.quickConnectInvite"];
+    assert_eq!(invite(Some(SessionMode::Server), &declared), Some(Provider::Tentacle));
+    assert_eq!(invite(Some(SessionMode::Server), &declared[..1]), None);
+    // En direct, rien : Jellyfin ne sait ni limiter ce code à un usage, ni le faire confirmer.
+    assert_eq!(invite(Some(SessionMode::Direct), &[]), None);
 }

@@ -15,6 +15,7 @@ ts-rs = { workspace = true }
 unicode-normalization = { workspace = true }
 scrypt = { workspace = true }
 sha2 = { workspace = true }
+hmac = { workspace = true }
 qrcodegen = { workspace = true }
 # Le journal de l'app (`watch_together/journal.rs`) : jamais un jeton, une adresse ni un nom.
 log = { workspace = true }

@@ -139,7 +139,7 @@ pub fn build_link(server_url: Option<&str>, code: &str, key: Option<&str>, serve
 }
 
 /// `decodeURIComponent` : `None` devant un `%` mal formé ou des octets qui ne sont pas de l'UTF-8.
-fn decode_uri_component(value: &str) -> Option<String> {
+pub(super) fn decode_uri_component(value: &str) -> Option<String> {
     let raw = value.as_bytes();
     let mut bytes = Vec::with_capacity(raw.len());
     let mut index = 0;
@@ -162,7 +162,7 @@ fn decode_uri_component(value: &str) -> Option<String> {
 
 /// Une adresse de serveur qu'un lien peut porter : `http(s)://` suivi d'un hôte, sans
 /// requête, fragment ni espace (le fragment du lien, lui, vient après).
-fn server_origin(url: &str) -> bool {
+pub(super) fn server_origin(url: &str) -> bool {
     let rest = url
         .strip_prefix("https://")
         .or_else(|| url.strip_prefix("http://"))
