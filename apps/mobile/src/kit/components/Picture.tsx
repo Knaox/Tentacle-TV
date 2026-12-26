@@ -6,6 +6,7 @@ import { Image, type ImageSource } from "expo-image";
 import { Icon, type IconName } from "../icons/Icon";
 import { GiantTitle } from "../text/Title";
 import { useSkin } from "../theme";
+import { withOrigin } from "./origin";
 
 export type PictureShape = "poster" | "wide" | "square";
 const RATIO: Record<PictureShape, number> = { poster: 2 / 3, wide: 16 / 9, square: 1 };
@@ -32,6 +33,8 @@ export interface PictureProps {
   focus?: { x: number; y: number };
   /** Au-dessus de l'image : note, avancement, bouton. */
   children?: ReactNode;
+  /** De quoi cette image est l'affiche (`media:<id>`) : l'écran qu'elle ouvre part d'elle, et y revient. */
+  origin?: string;
   /** Les images au-dessus du pli d'abord. */
   priority?: "low" | "normal" | "high";
   style?: StyleProp<ViewStyle>;
@@ -44,7 +47,7 @@ const percent = (part: number) => `${Math.round(part * 100)}%` as const;
  * du CADRE : c'est lui qui part vers la fiche et qui en revient.
  */
 export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
-  { source, shape = "poster", radius = 12, name, icon, focus, children, priority = "normal", style }, ref,
+  { source, shape = "poster", radius = 12, name, icon, focus, children, origin, priority = "normal", style }, ref,
 ) {
   const { styles } = useSkin();
   const uri = pictureKey(source);
@@ -52,7 +55,7 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   const [broken, setBroken] = useState<string | undefined>();
   const fail = useCallback(() => setBroken(uri), [uri]);
   const missing = !uri || broken === uri;
-  return (
+  return withOrigin(origin, uri, radius, (
     <Animated.View ref={ref} collapsable={false} style={[st.frame, { aspectRatio: RATIO[shape], borderRadius: radius }, style, styles.fill.bg2]}>
       {missing ? (
         <NoPicture name={name} icon={icon} lines={shape === "poster" ? 4 : 2} />
@@ -71,7 +74,7 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
       )}
       {children}
     </Animated.View>
-  );
+  ));
 }));
 
 /** Le nom, ajusté au cadre sans couper un mot. Seule une image absente se mesure. */

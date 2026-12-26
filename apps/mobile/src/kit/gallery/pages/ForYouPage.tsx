@@ -23,7 +23,7 @@ export function ForYouPage() {
           <RoundButton kind="glass" icon="prohibit-regular" label="Ne plus me proposer" />
         </View>
       </Scene>
-      <Shore />
+      <Shore before="text" />
       <Gutter>
         <Section title="Combien de temps avez-vous ?" style={st.first}>
           <Panel loose style={st.time}>

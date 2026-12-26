@@ -20,6 +20,8 @@ interface CardBase {
   note?: string;
   picture?: PictureSource | null;
   focus?: PictureProps["focus"];
+  /** `media:<id>` : l'écran qu'ouvre la carte part de son image, et y revient. */
+  origin?: string;
   onPress?: (from: FromPicture) => void;
   /** Ouvre la feuille des gestes. */
   onLongPress?: (from: FromPicture) => void;
@@ -59,14 +61,14 @@ export interface PosterCardProps extends CardBase {
 
 /** La carte d'affiche : 122 points de large, 150 sur tablette, ou la case d'une grille. */
 export const PosterCard = memo(function PosterCard({
-  title, note, picture: source, focus, rating, seen, progress, bare, marked, onPress, onLongPress, spoken, holdLabel, hint, width, style,
+  title, note, picture: source, focus, origin, rating, seen, progress, bare, marked, onPress, onLongPress, spoken, holdLabel, hint, width, style,
 }: PosterCardProps) {
   const { pad } = useKitSize();
   const { picture, open, hold } = useCardPress({ onPress, onLongPress });
   const wide = width ?? (pad ? 150 : 122);
   return (
     <Press label={spokenOf(title, note, spoken)} hint={hint} onPress={open} onLongPress={hold} holdLabel={holdLabel} style={[{ width: wide }, style]}>
-      <Picture ref={picture} source={source} name={title} focus={focus}>
+      <Picture ref={picture} source={source} name={title} focus={focus} origin={origin}>
         {rating ? <PictureTag star>{rating}</PictureTag> : null}
         {seen ? <SeenMark /> : null}
         {progress ? <PictureProgress value={progress} /> : null}
@@ -79,13 +81,13 @@ export const PosterCard = memo(function PosterCard({
 
 /** Une carte couchée : un épisode, une liste, un décor. */
 export const WideCard = memo(function WideCard({
-  title, note, picture: source, focus, progress, onPress, onLongPress, spoken, holdLabel, hint, width, style,
+  title, note, picture: source, focus, origin, progress, onPress, onLongPress, spoken, holdLabel, hint, width, style,
 }: CardBase & { progress?: number }) {
   const { pad } = useKitSize();
   const { picture, open, hold } = useCardPress({ onPress, onLongPress });
   return (
     <Press label={spokenOf(title, note, spoken)} hint={hint} onPress={open} onLongPress={hold} holdLabel={holdLabel} style={[{ width: width ?? (pad ? 290 : 236) }, style]}>
-      <Picture ref={picture} shape="wide" source={source} name={title} focus={focus}>
+      <Picture ref={picture} shape="wide" source={source} name={title} focus={focus} origin={origin}>
         {progress ? <PictureProgress value={progress} /> : null}
       </Picture>
       <CardName title={title} note={note} />
@@ -98,7 +100,7 @@ export const WideCard = memo(function WideCard({
  * long ouvre sa feuille. Jamais grisée, jamais sans nom. `current` : le film que montre la scène au-dessus.
  */
 export const ResumeCard = memo(function ResumeCard({
-  title, note, picture: source, focus, progress, current, onPress, onLongPress, spoken, holdLabel, hint, width, style,
+  title, note, picture: source, focus, origin, progress, current, onPress, onLongPress, spoken, holdLabel, hint, width, style,
 }: CardBase & { progress: number; current?: boolean }) {
   const { pad } = useKitSize();
   const { picture, open, hold } = useCardPress({ onPress, onLongPress });
@@ -106,7 +108,7 @@ export const ResumeCard = memo(function ResumeCard({
   return (
     <Press label={spokenOf(spoken ?? title, note)} hint={hint} onPress={open} onLongPress={hold} holdLabel={holdLabel} style={[{ width: width ?? (pad ? 188 : 152) }, style]}>
       <View>
-        <Picture ref={picture} shape="wide" radius={14} source={source} icon={null} focus={focus}>
+        <Picture ref={picture} shape="wide" radius={14} source={source} icon={null} focus={focus} origin={origin}>
           <View style={st.center} pointerEvents="none">
             <View style={[st.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
               <Icon name="play-fill" size={pad ? 18 : 14} color="#ffffff" />

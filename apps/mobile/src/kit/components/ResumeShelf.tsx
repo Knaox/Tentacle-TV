@@ -16,6 +16,8 @@ export interface ResumeItem {
   left: string;
   picture?: PictureSource | null;
   focus?: PictureProps["focus"];
+  /** `media:<id>`. */
+  origin?: string;
   /** De 0 à 1. */
   progress: number;
   /** Ce que lit VoiceOver : « Reprendre Spring ». */
@@ -53,7 +55,7 @@ export function ResumeShelf<T extends ResumeItem>({ title, items, current, place
   }, [current]);
   const render = useCallback((item: T, index: number) => (
     <ResumeCard
-      title={item.title} note={item.left} spoken={item.spoken} picture={item.picture} focus={item.focus} progress={item.progress}
+      title={item.title} note={item.left} spoken={item.spoken} picture={item.picture} focus={item.focus} origin={item.origin} progress={item.progress}
       current={index === current} width={card} holdLabel={holdLabel}
       onPress={(from) => onPress(item, from)} onLongPress={(from) => onLongPress(item, from)}
     />

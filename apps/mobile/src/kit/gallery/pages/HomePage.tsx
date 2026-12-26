@@ -40,7 +40,7 @@ export function HomePage() {
         />
         <ResumeShelf title="Là où vous en étiez" items={ITEMS} current={page} place={place} onPress={nothing} onLongPress={nothing} holdLabel="Plus de gestes" />
       </View>
-      <Shore />
+      <Shore before="text" />
       <Gutter>
         <Section title="Prochains épisodes" style={st.first}>
           <Rail items={RESUMABLE.slice(1, 4)} keyOf={(film) => film.id} render={(film) => <WideCard title={film.title} note={film.genres} picture={film.backdrop} focus={film.focus} progress={film.progress} />} />
