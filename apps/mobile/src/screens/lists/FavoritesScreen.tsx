@@ -7,6 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { FavoritesGroupMode } from "@tentacle-tv/core/generated/FavoritesGroupMode";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
+import { PageBack } from "@/components/catalog/PageBack";
 import { PosterWall } from "@/components/catalog/PosterWall";
 import { useTileImages } from "@/components/catalog/tile";
 import { WallScroll } from "@/components/catalog/WallScroll";
@@ -129,6 +130,7 @@ export function FavoritesScreen() {
             </Fragment>
           )) : null}
         </WallScroll>
+        <PageBack title={name} face={face} />
         <FilterSheet
           visible={filtering} onClose={() => setFiltering(false)} browse={browse} genres={genres} platforms={platforms} status
           count={data ? tiles.length : null}

@@ -7,7 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { PlatformOption } from "@tentacle-tv/core/generated/PlatformOption";
 import type { WallLanguages } from "@tentacle-tv/core/generated/WallLanguages";
-import { Button, Chip, Panel, Row, Segmented, SwitchRow, Title, Txt } from "@/kit";
+import { Button, Chip, Lines, Row, Segmented, SwitchRow, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { AudioPage, PlatformsPage, RatingPage, SubtitlesPage, YearsPage } from "./FilterPages";
 import { useFilterWords } from "./useFilterWords";
@@ -82,14 +82,14 @@ function Contents({ visible, onClose, browse, genres, platforms, languages, stat
         </Group>
       ) : null}
       <View style={st.panel}>
-        <Panel>
+        <Lines>
           {languages?.audio.length ? <Row title={t("common:filterAudioLanguage")} value={words.audio} onPress={() => setPage("audio")} /> : null}
           {languages?.subtitle.length ? <Row title={t("common:filterSubtitleLanguage")} value={words.subtitles} onPress={() => setPage("subtitles")} /> : null}
           {platforms.length > 0 ? <Row title={t("common:platforms")} value={words.platforms} onPress={() => setPage("platforms")} /> : null}
           <Row title={t("common:sortYear")} value={words.years} onPress={() => setPage("years")} />
           <Row title={t("common:ratingMin")} value={words.rating} onPress={() => setPage("rating")} />
           {favorites ? <SwitchRow title={t("library:onlyFavorites")} on={state.isFavorite} onChange={(value) => apply({ kind: "setIsFavorite", value })} /> : null}
-        </Panel>
+        </Lines>
       </View>
       <View style={st.foot}>
         <Button onPress={() => apply({ kind: "reset" }, { kind: "setSortBy", value: state.sortBy }, { kind: "setSortOrder", value: state.sortOrder })}>{t("common:resetFilters")}</Button>

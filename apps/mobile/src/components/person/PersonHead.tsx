@@ -25,7 +25,8 @@ export const PersonHead = memo(function PersonHead({ person }: { person: Library
   const age = life.age !== null ? t("personAge", { count: life.age }) : null;
   const roles = person.facets.roles.filter((one) => one.role !== "Other").slice(0, ROLES).map((one) => t(`role${one.role}` as "roleActor"));
   const lines = [
-    roles.join(", "),
+    // « Interprétation, réalisation » : une phrase, pas une suite de titres.
+    roles.map((role, i) => (i === 0 ? role : role.toLocaleLowerCase())).join(", "),
     birth || life.birthPlace ? `${t("personBorn")} : ${[birth, life.birthPlace, died ? null : age].filter(Boolean).join(", ")}` : "",
     death ? `${t("personDied")} : ${[death, age].filter(Boolean).join(", ")}` : "",
     person.total > 0 ? t("personInLibrary", { count: person.total }) : "",

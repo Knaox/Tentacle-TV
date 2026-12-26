@@ -18,7 +18,7 @@ export function useFilterWords(state: LibraryBrowseState | null, platforms: read
     return {
       audio: state?.audioLang ? nameOf(languages?.audio, state.audioLang) : t("common:allFilter"),
       subtitles: state?.subtitleLang ? nameOf(languages?.subtitle, state.subtitleLang) : t("common:allFilter"),
-      platforms: chosen.length > 0 ? chosen.join(", ") : t("common:allFilter"),
+      platforms: chosen.length > 0 ? chosen.join(", ") : t("common:allYears"),
       years: years ?? t("common:allYears"),
       rating: state?.ratingMin != null ? `${state.ratingMin} ${t("library:ratingAndUp")}` : t("common:ratingAny"),
     };

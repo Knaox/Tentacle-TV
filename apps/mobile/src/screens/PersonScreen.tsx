@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "@tentacle-tv/api-client";
+import { PAD_BACK_ROOM, PageBack } from "@/components/catalog/PageBack";
 import { WallScroll } from "@/components/catalog/WallScroll";
 import { PageTrouble } from "@/components/catalog/WallStates";
 import { PersonHead } from "@/components/person/PersonHead";
@@ -24,6 +25,7 @@ const NONE: never[] = [];
 export function PersonScreen({ personId, role: arrived }: { personId: string; role: string | null }) {
   const { t } = useTranslation("media");
   const insets = useShellInsets();
+  const { pad } = useKitSize();
   const scroll = useScreenScroll();
   const asked = useCoreQuery({ domain: "library", type: "personView", personId });
   const person = asked.data;
@@ -49,7 +51,7 @@ export function PersonScreen({ personId, role: arrived }: { personId: string; ro
   return (
     <SkinProvider face={face}>
       <WallScroll scroll={scroll} refreshControl={<Refresh pull={pull} top={insets.top} />}>
-        <Gutter>
+        <Gutter style={pad ? st.back : undefined}>
           {person ? <PersonHead person={person} /> : asked.status === "refused" ? <PageTrouble onRetry={() => void asked.reload()} /> : <Waiting />}
           {kinds || roles.length > 0 ? (
             <View style={st.filters}>
@@ -78,6 +80,7 @@ export function PersonScreen({ personId, role: arrived }: { personId: string; ro
           </AfterOpen>
         ) : null}
       </WallScroll>
+      <PageBack always title={person?.name ?? ""} face={face} />
     </SkinProvider>
   );
 }
@@ -96,6 +99,7 @@ function Waiting() {
 }
 
 const st = StyleSheet.create({
+  back: { paddingTop: PAD_BACK_ROOM },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 26 },
   none: { marginTop: 26 },
   above: { height: 34 },

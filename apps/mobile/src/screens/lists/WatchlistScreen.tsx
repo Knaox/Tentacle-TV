@@ -7,6 +7,7 @@ import { RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTentacleConfig } from "@tentacle-tv/api-client";
+import { PageBack } from "@/components/catalog/PageBack";
 import { PosterWall } from "@/components/catalog/PosterWall";
 import { useTileImages } from "@/components/catalog/tile";
 import { WallScroll } from "@/components/catalog/WallScroll";
@@ -116,6 +117,7 @@ export function WatchlistScreen() {
           ) : <TitleLines tiles={tiles} data={data} scrollY={scroll.scrollY} selected={keys} onOpen={open} onHold={hold} onRemove={removeOne} />) : null}
           {data && tiles.length > 0 && !asGrid && !keys ? <Gutter style={st.hint}><Txt kind="note" tone="ink3" center>{t("library:swipeHint")}</Txt></Gutter> : null}
         </WallScroll>
+        <PageBack title={name} face={face} />
         <FilterSheet
           visible={filtering} onClose={() => setFiltering(false)} browse={browse} genres={genres} platforms={platforms} favorites count={data ? tiles.length : null}
           extra={<ListFilters page={page} name={name} grid={{ on: asGrid, set: setAsGrid }} onSelect={() => { setFiltering(false); selection.start(); }} />}

@@ -14,6 +14,7 @@ import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
 import { useAim, useAimedLook } from "@/components/catalog/useAim";
 import { ColorSpine } from "@/components/catalog/ColorSpine";
 import { PosterWall } from "@/components/catalog/PosterWall";
+import { PageBack } from "@/components/catalog/PageBack";
 import { holdTile, useOpenTile, useTileImages } from "@/components/catalog/tile";
 import { WallScroll } from "@/components/catalog/WallScroll";
 import { PageTrouble, WallWaiting } from "@/components/catalog/WallStates";
@@ -103,6 +104,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
   return (
     <View style={StyleSheet.absoluteFill}>
       <WallScroll scroll={scroll} refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={tint} progressViewOffset={insets.top} />}>
+        <GutterProvider left={left} right={beside ? right + SPINE_ROOM : right}>
         <Gutter>
           <LibraryHead
             library={library} libraries={libraries} onPick={onPick} browse={browse} facts={facts.data ?? null} time={wall.time}
@@ -114,7 +116,6 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
           {now.data && !narrowed ? <View style={st.series}><SeriesNowCard now={now.data} width={width} /></View> : null}
           {spine && pad ? <NoPull style={st.lying}><ColorSpine ribbon={spine} tiles={wall.tiles} vertical={false} onAim={aim} /></NoPull> : null}
         </Gutter>
-        <GutterProvider left={left} right={beside ? right + SPINE_ROOM : right}>
           <WallBody drawn={drawn} wall={wall} scrollY={scroll.scrollY} top={top} marked={aimed?.key ?? null} onOpen={openTile} onHold={holdTile} narrowed={narrowed} onReset={reset} />
         </GutterProvider>
         <Gutter><BeyondSections beyond={beyond} grid /></Gutter>
@@ -124,6 +125,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
           <ColorSpine ribbon={spine} tiles={wall.tiles} vertical onAim={aim} style={st.fill} />
         </NoPull>
       ) : null}
+      {libraries ? null : <PageBack title={library.name} />}
       <FilterSheet
         visible={filtering} onClose={() => setFiltering(false)} browse={browse} genres={shelves} platforms={platforms} languages={languages.data}
         status favorites count={wall.status === "loading" ? null : wall.total}

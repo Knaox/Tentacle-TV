@@ -43,6 +43,8 @@ export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, on
   const held = useSharedValue(0);
   const last = useSharedValue(-1);
   const { read, total, perTitle, colors } = ribbon;
+  // Debout, vingt points par titre : une couleur chacun. Couché, toutes celles de son affiche.
+  const drawn = vertical ? ribbon.whole : colors;
 
   const aim = useCallback((index: number) => {
     setAimed(index);
@@ -98,7 +100,7 @@ export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, on
         >
           <Animated.View style={[vertical ? st.thin : st.wide, body]}>
             <Rest />
-            <ColorRibbon colors={colors} vertical={vertical} height={vertical ? HELD : LYING} radius={0} style={vertical ? { height: filled, width: "100%" } : { width: filled }} />
+            <ColorRibbon colors={drawn} vertical={vertical} height={vertical ? HELD : LYING} radius={0} style={vertical ? { height: filled, width: "100%" } : { width: filled }} />
             {tile ? (
               <Animated.View style={[vertical ? st.bandStanding : st.bandLying, band]}>
                 <ColorRibbon colors={tints} vertical={vertical} height={vertical ? HELD : LYING} radius={0} style={StyleSheet.absoluteFill} />
