@@ -14,8 +14,8 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::SessionEvent;
-use super::state::{Session, SessionUser};
-use super::store::{KEY_SERVER_URL, KEY_USER};
+use super::state::{Session, SessionMode, SessionUser};
+use super::store::{KEY_SERVER_URL, KEY_USER, remember_mode};
 use crate::context::CoreContext;
 use crate::door::{Event, Refusal};
 use crate::host::HostError;
@@ -49,16 +49,16 @@ fn host_refusal(error: HostError) -> Refusal {
     Refusal(error.code())
 }
 
-/// `session/setServer` — l'adresse du serveur Tentacle, gardée avant toute connexion.
+/// `session/setServer` — l'adresse du serveur Tentacle, gardée avant toute connexion. Choisi, il est là
+/// où l'on revient (`connect/entry`) : sans quoi un lancement ramènerait au Jellyfin direct d'avant.
 pub async fn set_server(context: &CoreContext, server_url: &str) -> Result<String, Refusal> {
     let url = normalize_base_url(server_url.trim()).to_owned();
     if url.is_empty() {
         return Err(Refusal("invalid_url"));
     }
-    context
-        .services
-        .store
-        .set(KEY_SERVER_URL, &url)
+    let store = &context.services.store;
+    store.set(KEY_SERVER_URL, &url).await.map_err(host_refusal)?;
+    remember_mode(context, SessionMode::Server)
         .await
         .map_err(host_refusal)?;
     Ok(url)
