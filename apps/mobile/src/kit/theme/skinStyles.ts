@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import type { ColorValue } from "react-native";
-import { processColor, useAnimatedProps, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { useAnimatedProps, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 
-import { toCss } from "./mix";
+import { ACTION_AT_PARTS, ACTION_DEGREES, gradientOf, PAINTS_BACKGROUND } from "./gradient";
 import { ACTION_AT, roleAt, type Role } from "./roles";
 
 /**
@@ -30,8 +30,8 @@ export interface SkinStyles {
   fill: Styles<FillRole, "backgroundColor">;
   /** `borderColor`. */
   edge: Styles<EdgeRole, "borderColor">;
-  /** Les props d'un dégradé animé (`SkinGradient`) : le geste principal. */
-  action: { colors: ColorValue[] };
+  /** Le dégradé du geste principal, pour `ActionGradient` seulement. */
+  action: object;
 }
 
 export interface SkinSource {
@@ -46,6 +46,9 @@ export interface SkinBase {
   value: SharedValue<number>;
   rest: () => number;
 }
+
+/** La même poignée animée ; un style sur Android, des props sur iOS (`gradient.ts`). */
+const useGradient = (PAINTS_BACKGROUND ? useAnimatedStyle : useAnimatedProps) as typeof useAnimatedStyle;
 
 type Prop = "color" | "backgroundColor" | "borderColor";
 
@@ -77,14 +80,11 @@ export function useSkinStyles(source: SkinSource, base: SkinBase): SkinStyles {
   const text = useRoles(source, base, TEXT_ROLES, "color");
   const fill = useRoles(source, base, FILL_ROLES, "backgroundColor");
   const edge = useRoles(source, base, EDGE_ROLES, "borderColor");
-  const action = useAnimatedProps(() => {
-    if (!_WORKLET) {
-      const at = restFrom() + ACTION_AT;
-      return { colors: rest().slice(at, at + 5).map(toCss) as unknown[] };
-    }
-    const at = from.value + ACTION_AT;
-    return { colors: now.value.slice(at, at + 5).map((color) => processColor(color)) as unknown[] };
-  }) as unknown as SkinStyles["action"];
+  const action = useGradient(() => {
+    "worklet"; // Dit à la main : le transformateur ne reconnaît que les crochets appelés par leur vrai nom.
+    const at = (_WORKLET ? from.value : restFrom()) + ACTION_AT;
+    return gradientOf((_WORKLET ? now.value : rest()).slice(at, at + 5), ACTION_AT_PARTS, ACTION_DEGREES) as object;
+  });
   // Les poignées de Reanimated ne changent jamais : la valeur du contexte non plus.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => ({ text, fill, edge, action }), []);
