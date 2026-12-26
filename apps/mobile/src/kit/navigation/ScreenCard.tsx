@@ -40,7 +40,7 @@ export const ScreenCard = memo(function ScreenCard({
   entry, above, active, root, stage, motion, orientation, contentStyle, callbacks, back, children,
 }: ScreenCardProps) {
   const pull = usePull(entry, motion, stage, active && !root, callbacks);
-  const contentReady = useDeferredContent(entry);
+  const contentReady = useDeferredContent(entry, stage);
   const handle = useMemo<ScreenHandle>(() => ({ entry, root, back, pull }), [entry, root, back, pull]);
   const cutting = entry.mode === "zoom";
 
@@ -67,13 +67,13 @@ export const ScreenCard = memo(function ScreenCard({
     return { opacity: 1 - light };
   }, [above, stage]);
 
-  const { p, driftX, driftY, how, settled, rect, radius } = entry;
+  const { p, driftX, driftY, how, settled, rect, radius, lit } = entry;
 
   const frameStyle = useAnimatedStyle(() => {
     if (settled.value === 1) return { opacity: 1, borderRadius: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
     if (how.value === "zoom") {
       const f = zoomFrame(p.value, rect.value, radius, driftX.value, driftY.value, stage);
-      return { opacity: 1, borderRadius: f.radius, transform: [{ translateX: f.x }, { translateY: f.y }, { scale: f.scale }] };
+      return { opacity: lit.value, borderRadius: f.radius, transform: [{ translateX: f.x }, { translateY: f.y }, { scale: f.scale }] };
     }
     if (how.value === "rise") {
       return { opacity: 1, borderRadius: p.value < 1 ? RISE_RADIUS : 0, transform: [{ translateX: 0 }, { translateY: riseOffset(p.value, stage) }, { scale: 1 }] };

@@ -23,6 +23,9 @@ pas bougé. Seul le dessin est à nous.
   l'image est coupé par deux translations opposées, pas par une hauteur (tablette couchée : ce sont les flancs, l'affiche part toujours entière). La barre et
   la colonne changent de taille par UNE mise en page, puis `LinearTransition` porte chaque vue de l'ancien rectangle au nouveau.
 - **Le mouvement part à l'image qui suit l'appui.** L'écran se monte en deux temps : l'image d'abord, son contenu pendant qu'elle grandit. L'image (`hold`) ne se lève que sur une page montée.
+- **Et que sur un décor AFFICHÉ** (`scene: true` dans la table, `sceneGate`). Un décor lent : l'affiche nette tient 480 ms, puis le titre et les gestes paraissent sur l'affiche floutée, et le décor s'y fond quand il vient.
+  Une vignette large, qui ne remplit pas la scène, n'attend pas : nette, elle laisserait un grand vide sous elle. Absent ou en échec : l'affiche floutée reste. Jamais un trou, qui serait un éclair en clair. `Scene` le fait seul ; un décor à soi passe par `ArrivingArt`, un squelette par `OpeningArt`.
+- **L'image ne part que peinte** (`departure`) : Android charge la copie une ou deux images plus tard, et la carte devenait un rectangle noir. La carte se cache APRÈS, sous l’écran qui grandit et la couvre toujours, deux images comptées par le fil d’affichage (`afterShown`) ; comptées côté JavaScript, sa place restait vide un instant sur un écran chargé.
 - **Un geste se décide au premier mouvement** (5 points), sur le fil d'interface, avant que la liste ne parte ; sinon il s'efface et le défilement reste natif. `scrollTop` dit si la page est en haut :
   un écran qui ne l'a pas déclaré (`ScreenScroll`, `useScreenScroll`) ne se tire pas vers le bas.
 - **La liste attend l'écran, jamais l'inverse** (`PullGuard`, `SheetGuard` : `requireExternalGestureToFail`). Sans elle, un doigt lancé vite fait partir la liste avant que l'écran n'ait décidé, et rien ne
@@ -35,7 +38,8 @@ pas bougé. Seul le dessin est à nous.
 - Une taille qui change se DIT (`height: 94`), elle ne s'efface pas (`height: undefined`) : au premier repli de la colonne, Fabric gardait l'ancienne.
 - La coquille qui compte est la plus proche SOUS l'écran regardé (`shellRoot.ts`), pas la première de la pile : un lien pose Octave par-dessus les films.
 - Un vrai doigt dans un essai : au moins 50 ms entre deux points, sinon XCUITest les saute et le geste paraît cassé.
-- `Origin` se mesure par `measureInWindow`, qui répond tout de suite sous Fabric. Une enveloppe sans taille (enfants en `absoluteFill`) ne mesure rien : lui donner un `style`.
+- `Origin` se mesure par `measureOnStage` (`measureInWindow`, qui répond tout de suite sous Fabric, moins le coin de la pile). Une enveloppe sans taille (enfants en `absoluteFill`) ne mesure rien : lui donner un `style`.
+- **L'état d'une app fraîchement ouverte n'a pas de clé** sous ses onglets tant qu'aucun n'a changé : `focusedLeaf` rend `null`, et l'image retrouve sa carte par elle-même. Essayer un retour SANS avoir changé d'onglet.
 - Ne jamais mettre d'opacité sur un parent du verre d'iOS 26 : il disparaît d'un coup. La barre descend, elle ne s'efface pas.
 - Une vue qui porte `layout` (Reanimated) ne porte pas aussi une transformation animée : l'une écrase l'autre. Deux vues.
 - Lire `sharedValue.value` depuis JavaScript arrête le fil d'interface. `springTo` et `timeTo` savent de quel côté on les appelle.
@@ -49,6 +53,7 @@ pas bougé. Seul le dessin est à nous.
   l'image suivante. Il est natif : un paquet JavaScript neuf dans une vieille app ne le contient pas. Reanimated 4 le fait de lui-même.
 - **Pas de flou.** `expo-blur` (`dimezisBlurView`) redessine tout l'écran par logiciel avant chaque image : lent, et trois fois plus d'occasions de tomber dans le piège ci-dessus. Le verre y est plein
   (`glassSolid`), avec son liseré.
+- **La barre d'état manque à deux mesures** : `measureInWindow` et la hauteur de `useWindowDimensions` ne la comptent pas, alors que la pile couvre tout le verre. On mesure par `measureOnStage`, et la hauteur vient de `useSafeAreaFrame`.
 - **Compter les fermetures** par `logcat -b events` (`am_crash`), pas par l'absence du processus : Android le relance tout seul pour le service de musique.
 - **Un conteneur d'écran par écran** (`ScreenSlot`) : l'enveloppe native d'un `Screen` prend le doigt même quand son contenu le laisse passer. La vue autour de son conteneur sait s'effacer.
 - **La vitesse au lâcher vaut zéro** dès que 40 ms séparent les deux derniers points : `releaseVelocity` prend alors la moyenne du trajet, sauf si le doigt s'était arrêté.
@@ -58,6 +63,7 @@ pas bougé. Seul le dessin est à nous.
 - `useSceneEdge` (posé par `ScreenScroll`) dit à la coquille où commence la page sous l'image : l'heure du téléphone, le voile et les petits verres du haut changent là, jamais avant.
 - Deux voiles sous l'en-tête, celui de la scène et celui de la page, découpés au même bord : ils ne se fondent jamais l'un dans l'autre (du sombre au clair, on passerait par un gris).
 - Un écran qui s'ouvre d'une image a pour fond la couleur d'une scène (`Ground`), pas la page claire : l'affiche qui pâlit ne fait pas d'éclair.
+- Sous l'affiche qui attend son décor, le fond a la couleur de ce qui viendra là (`Plate`, dans `Lens`) : la page. Sombre, il faisait un éclair en se levant, et le verre du système restait gris une demi-seconde.
 
 ## Ce qui coûte
 - Un dégradé d'`expo-linear-gradient` dont les couleurs sont ANIMÉES se repeint par le processeur à chaque défilement (la moitié du temps de l'accueil). Le kit peint ses dégradés en fond de vue.

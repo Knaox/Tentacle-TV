@@ -19,6 +19,8 @@ export interface MotionStackOptions {
   chrome?: ChromeKind;
   /** La page passe sous la colonne d'iPad et pose ses marges elle-même (`useShellInsets`). Non : posée à côté. */
   bleed?: boolean;
+  /** Il s'ouvre sur un grand décor : l'affiche de départ ne se lève que sur lui (`ArrivingArt`). */
+  scene?: boolean;
   /** Le nom de l'image d'où il part : `media:<id>`. */
   origin?: (params: Record<string, unknown>) => string | null;
   orientation?: ScreenProps["screenOrientation"];

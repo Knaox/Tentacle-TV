@@ -41,6 +41,11 @@ export function restingRect(stage: Stage): Rect {
 }
 
 /** Encore à l'écran ? Sinon l'image ne peut pas y retourner : la page redescend. */
+/** Une affiche finit à peu près où finit la scène ; une vignette large s'arrête bien au-dessus. `aspect` : hauteur sur largeur. */
+export function fillsScene(aspect: number, stage: Stage): boolean {
+  return stage.width * aspect > stage.height * 0.55;
+}
+
 export function isReachable(rect: Rect | null, stage: Stage): rect is Rect {
   "worklet";
   if (rect === null || rect.w < 8 || rect.h < 8) return false;

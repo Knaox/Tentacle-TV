@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { Shuffle } from "lucide-react-native";
 import { GlassSurface } from "@/components/ui";
 import { typography, useTheme, withAlpha } from "@/theme";
+import { useOpeningImage } from "@/kit/navigation/ArrivingArt";
 import { Artwork } from "../ui/Artwork";
 import { usePageMetrics } from "../ui/pageStyle";
 import { OctavePlayButton } from "../../layout/OctavePlayButton";
@@ -38,6 +39,7 @@ interface CollectionHeaderProps {
 }
 
 export const CollectionHeader = memo(function CollectionHeader(props: CollectionHeaderProps) {
+  const opening = useOpeningImage();
   const { kicker, title, artworkUrl, round, meta, canPlay, onPlay, onShuffle, scrollY, tint, extra, renderArt } = props;
   const { t } = useTranslation("music");
   const theme = useTheme();
@@ -54,7 +56,7 @@ export const CollectionHeader = memo(function CollectionHeader(props: Collection
       <LinearGradient colors={[withAlpha(veil, 0.32, theme.colors.brand.soft), withAlpha(veil, 0, "transparent")]} style={[StyleSheet.absoluteFill, { height: art + insets.top + 160 }]} />
       <View style={[isTablet ? styles.rowTablet : styles.colPhone, { paddingHorizontal: gutter }]}>
         <Animated.View style={[styles.shadow, artStyle]}>
-          {renderArt ? renderArt(art) : <Artwork url={artworkUrl} size={art} round={round} radius={14} kind={round ? "artist" : "album"} />}
+          {renderArt ? renderArt(art) : <Artwork url={artworkUrl} size={art} round={round} radius={14} kind={round ? "artist" : "album"} opening={opening} />}
         </Animated.View>
         <View style={[styles.text, isTablet ? styles.textTablet : styles.textPhone]}>
           <Text style={[typography.small, { color: theme.colors.text.secondary, textTransform: "uppercase", letterSpacing: 1 }]}>{kicker}</Text>

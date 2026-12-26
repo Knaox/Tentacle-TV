@@ -3,9 +3,9 @@
  * retour, et donne à chacun son départ et son arrivée. La règle de qui se montre est dans `scenes.ts`.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { runOnJS } from "react-native-reanimated";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
+import { runOnJS, runOnUI } from "react-native-reanimated";
 import { StackActions, type NavigationHelpers, type ParamListBase, type Route } from "@react-navigation/native";
 import { fadeTo, isCalm, springTo, TIME } from "../motion";
 import { takeNextHow } from "./nextTransition";
@@ -16,6 +16,8 @@ import { resolveMotion, type MotionStackEvents, type MotionStackOptions, type Mo
 import { dropScenes, reconcileScenes, STILL, topScene, type Scene } from "./scenes";
 import { ScreenCard } from "./ScreenCard";
 import { ScreenPile } from "./ScreenSlot";
+import { useScreenHandle } from "./screenContext";
+import { stageGround } from "./stageFrame";
 import type { PullCallbacks } from "./usePull";
 import { restingRect, type MotionMode, type Stage } from "./zoomGeometry";
 
@@ -30,15 +32,30 @@ interface Props {
 
 interface Snapshot { routes: readonly StackRoute[]; scenes: Scene<StackRoute>[]; change: typeof STILL }
 
+/** Tout le verre : la hauteur de la fenêtre, sur Android, oublie la barre d'état. */
 function useStage(): Stage {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const corner = insets.top >= 44 ? 50 : 30;
   return useMemo(() => ({ width, height, corner }), [width, height, corner]);
 }
 
+/**
+ * Quand ce qu'on vient d'allumer est vraiment à l'écran : deux images comptées par le fil d'affichage. La carte ne se
+ * cache qu'alors, sous l'écran qui grandit et la couvre toujours ; plus tôt, sa place restait vide un instant.
+ */
+function afterShown(run: () => void) {
+  runOnUI(() => {
+    "worklet";
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => { runOnJS(run)(); });
+    });
+  })();
+}
+
 export function MotionStackView({ state, descriptors, navigation }: Props) {
   const stage = useStage();
+  const nested = useScreenHandle() !== null;
   const entries = useRef(new Map<string, MotionEntry>()).current;
   const kept = useRef(new Map<string, Descriptor>()).current;
   const latest = useRef(state);
@@ -67,20 +84,22 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
     const quiet = (route.params as Record<string, unknown> | undefined)?.__internal_expo_router_no_animation !== undefined;
     const { mode } = quiet ? { mode: "none" as MotionMode } : resolveMotion(options, index === 0);
     const opening = change.opening === route.key;
-    let source: Parameters<typeof createEntry>[5] = { origin: null, image: null, radius: 12 };
+    let source: Parameters<typeof createEntry>[5] = { origin: null, image: null, standIn: null, radius: 12 };
     let rect = restingRect(stage);
-    // Mouvement réduit : la page fond, telle quelle ; aucune image ne grandit et sa carte ne se cache pas.
-    if (opening && mode === "zoom" && !change.replaces && !isCalm()) {
+    if (opening && mode === "zoom" && !change.replaces) {
       const below = topScene(snapshot.scenes)?.route;
       const scope = below ? focusedLeaf(below) : null;
       const id = options.origin?.((route.params ?? {}) as Record<string, unknown>) ?? null;
       const found = origins.departure(id, scope, stage, Date.now());
-      if (found) {
+      // Mouvement réduit : la page fond, telle quelle ; aucune image ne grandit et sa carte ne se cache pas.
+      if (found && isCalm()) source = { ...source, standIn: found.origin.image };
+      else if (found) {
+        const { uid, image, radius } = found.origin;
         rect = found.rect;
-        source = { origin: { uid: found.origin.uid, id, scope }, image: found.origin.image, radius: found.origin.radius };
-      } else source = { ...source, origin: { uid: 0, id, scope } };
+        source = { origin: { uid, id, scope }, image, standIn: image, radius };
+      } else if (!isCalm()) source = { ...source, origin: { uid: 0, id, scope } };
     }
-    const entry = createEntry(route.key, mode, rect, !opening, quiet || options.motion === "none", source);
+    const entry = createEntry(route.key, mode, rect, !opening, quiet || options.motion === "none", source, options.scene === true);
     entries.set(route.key, entry);
     return entry;
   };
@@ -117,6 +136,8 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
     const scope = below ? focusedLeaf(below) : null;
     const found = origins.arrival(entry.origin, scope, entry.origin?.id ?? null, stage);
     if (!found) {
+      // Sa carte n'est plus là où la ranger : on la rend tout de suite, sa place ne reste pas vide.
+      if (entry.origin) origins.get(entry.origin.uid)?.setHidden(false);
       entry.rect.value = restingRect(stage);
       return;
     }
@@ -139,7 +160,6 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
       finish(key);
       return;
     }
-    if (entry.origin?.uid) origins.get(entry.origin.uid)?.setHidden(true);
     emit("transitionStart", false, key);
     entry.how.value = how;
     const done = (finished?: boolean) => {
@@ -148,8 +168,17 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
       settled.value = 1;
       runOnJS(finish)(key);
     };
-    entry.p.value = how === "fade" ? fadeTo(1, TIME.tab, done) : springTo(1, how === "slide" ? "slide" : "open", { onDone: done });
-  }, [emit, finish]);
+    const { lit, departure } = entry;
+    departure.then(() => {
+      if (entry.cover.leaving.value) return;
+      lit.value = 1;
+      afterShown(() => {
+        if (entry.origin?.uid && !entry.cover.leaving.value && entries.get(key) === entry) origins.get(entry.origin.uid)?.setHidden(true);
+      });
+      entry.p.value = how === "fade" ? fadeTo(1, TIME.tab, done) : springTo(1, how === "slide" ? "slide" : "open", { onDone: done });
+    });
+    departure.ask(how === "zoom" && entry.image !== null);
+  }, [entries, emit, finish]);
 
   const close = useCallback((entry: MotionEntry) => {
     const asked = takeNextHow();
@@ -186,7 +215,7 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
   const built = scenes.map((scene, index) => ({ scene, entry: entryOf(scene.route, index) }));
 
   return (
-    <View style={styles.pile}>
+    <View ref={nested ? undefined : stageGround} collapsable={false} style={styles.pile}>
       <ScreenPile>
         {built.map(({ scene, entry }, index) => {
           const { key } = scene.route;

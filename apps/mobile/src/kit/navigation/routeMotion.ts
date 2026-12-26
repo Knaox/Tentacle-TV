@@ -33,7 +33,7 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   octave: { motion: "fade", bleed: true },
 
   // Regarder
-  "media/[itemId]": { motion: "zoom", origin: param("media", "itemId") },
+  "media/[itemId]": { motion: "zoom", scene: true, origin: param("media", "itemId") },
   "person/[personId]": { motion: "zoom", origin: param("person", "personId") },
   "watch/[itemId]": { ...ALONE, pull: false },
   trailer: { ...ALONE, pull: false },
@@ -51,7 +51,7 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   // Sur cet appareil
   "on-device/index": { motion: "slide", column: true },
   "on-device/library": { motion: "slide" },
-  "on-device/item/[itemId]": { motion: "zoom", origin: param("media", "itemId") },
+  "on-device/item/[itemId]": { motion: "zoom", scene: true, origin: param("media", "itemId") },
   "on-device/series/[seriesKey]": { motion: "slide" },
 
   // Entrer, changer de profil
@@ -86,7 +86,7 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "dev/reorder": { motion: "slide", chrome: "none" },
   // Le banc des mouvements vit DANS la coquille : c'est elle qu'il éprouve.
   "dev/motion": { motion: "slide", bleed: true },
-  "dev/motion-title": { motion: "zoom", bleed: true, origin: param("media", "id") },
+  "dev/motion-title": { motion: "zoom", bleed: true, scene: true, origin: param("media", "id") },
   "dev/motion-page": { motion: "slide", bleed: true },
   "dev/motion-rise": { motion: "rise", bleed: true, chrome: "none" },
 };

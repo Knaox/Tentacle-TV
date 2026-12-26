@@ -7,7 +7,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import { NavigationRouteContext } from "@react-navigation/native";
 import { origins, type OriginHandle, type OriginImage } from "./originRegistry";
-import type { Rect } from "./zoomGeometry";
+import { measureOnStage } from "./stageFrame";
 
 export interface OriginProps {
   /** Ce qu'on montre : `media:<id>`, `person:<id>`, `album:<id>`, `playlist:<id>`. Absent : seul l'appui la désigne. */
@@ -18,13 +18,6 @@ export interface OriginProps {
   radius?: number;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
-}
-
-function measureView(view: View | null): Rect | null {
-  let rect: Rect | null = null;
-  // Fabric répond tout de suite, depuis l'arbre de mise en page : transformations et défilement compris.
-  view?.measureInWindow((x, y, w, h) => { rect = { x, y, w, h }; });
-  return rect;
 }
 
 /** Le kit dit une image embarquée par son numéro, écrit : il redevient un numéro. */
@@ -39,7 +32,7 @@ export function Origin({ id = null, image = null, radius = 12, style, children }
   const scope = useContext(NavigationRouteContext)?.key ?? null;
 
   useEffect(() => {
-    const handle: OriginHandle = { uid, id, scope, image: sourceOf(image), radius, measure: () => measureView(view.current), setHidden };
+    const handle: OriginHandle = { uid, id, scope, image: sourceOf(image), radius, measure: () => measureOnStage(view.current), setHidden };
     return origins.add(handle);
   }, [uid, id, scope, image, radius]);
 
