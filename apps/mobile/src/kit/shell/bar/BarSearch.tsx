@@ -5,6 +5,7 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../icons/Icon";
 import { Press } from "../../components/Press";
+import { glassInks } from "../../components/glassTint";
 import { TYPE } from "../../text/type";
 import { useSettledColor, useSkin } from "../../theme";
 import { TIME } from "../../motion";
@@ -26,7 +27,7 @@ interface BarSearchProps {
 
 export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on = false }: BarSearchProps) {
   const { styles, mode } = useSkin();
-  const grey = useSettledColor("ink3");
+  const grey = useSettledColor(glassInks(mode).quiet);
   const caret = useSettledColor("key");
   const { t } = useTranslation("search");
   const query = useShell((s) => s.query);
@@ -71,7 +72,7 @@ export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on
       {query ? (
         <Animated.View entering={FadeIn.duration(TIME.press)} exiting={FadeOut.duration(120)}>
           <Press label={t("clear")} onPress={() => { setShell({ query: "" }); input.current?.focus(); }} style={st.clear}>
-            <Icon name="x-bold" size={16} tone="ink3" />
+            <Icon name="x-bold" size={16} tone={glassInks(mode).quiet} />
           </Press>
         </Animated.View>
       ) : null}

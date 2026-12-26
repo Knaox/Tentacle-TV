@@ -8,6 +8,7 @@ import Animated from "react-native-reanimated";
 import { BlurView } from "expo-blur";
 import { getLiquidGlassModule } from "@/theme/liquidGlass";
 import { useThemeMode } from "@/theme/appThemeContext";
+import { useGlassTint } from "../components/glassTint";
 import { GLASS_BLUR, GLASS_LIGHT, useSolidGlass } from "../components/Glass";
 import { useSkin } from "../theme";
 import { MORPH } from "./morph";
@@ -18,30 +19,30 @@ const AnimatedLiquid = native ? Animated.createAnimatedComponent(native.GlassVie
 
 interface MorphGlassProps {
   radius: number;
-  /** Une pièce haute (la colonne), posée à la fois sur l'image et sur la page : en clair, un seul ton de haut en bas. */
-  even?: boolean;
+  /** `tall` : la colonne. */
+  weight?: "bar" | "tall";
 }
 
-export const MorphGlass = memo(function MorphGlass({ radius, even }: MorphGlassProps) {
+export const MorphGlass = memo(function MorphGlass({ radius, weight = "bar" }: MorphGlassProps) {
   const { styles, mode } = useSkin();
   const { liquidGlass } = useThemeMode();
   const solid = useSolidGlass();
+  const film = useGlassTint(weight);
   const shape = [StyleSheet.absoluteFill, { borderRadius: radius }, st.clip];
 
   if (!solid && AnimatedLiquid && liquidGlass.enabled) {
-    const one = even && mode === "light";
     const props = { glassEffectStyle: "regular", colorScheme: mode } as object;
     return (
       <>
         <AnimatedLiquid pointerEvents="none" layout={MORPH} style={shape} {...props} />
-        <Animated.View pointerEvents="none" layout={MORPH} style={[shape, one ? st.even : st.whisper, one ? styles.fill.glassSolid : styles.fill.glassBar]} />
+        <Animated.View pointerEvents="none" layout={MORPH} style={[shape, { opacity: film.opacity }, styles.fill[film.role]]} />
       </>
     );
   }
   return (
     <>
       {solid ? null : <AnimatedBlur pointerEvents="none" layout={MORPH} style={shape} intensity={GLASS_BLUR[mode]} tint={mode} />}
-      <Animated.View pointerEvents="none" layout={MORPH} style={[shape, solid ? styles.fill.glassSolid : styles.fill.glassBar]} />
+      <Animated.View pointerEvents="none" layout={MORPH} style={[shape, !solid && mode === "light" && { opacity: film.opacity }, styles.fill[solid ? "glassSolid" : film.role]]} />
       <Animated.View pointerEvents="none" layout={MORPH} style={[shape, st.edge, { boxShadow: GLASS_LIGHT[mode] }, styles.edge.rim2]} />
     </>
   );
@@ -49,7 +50,5 @@ export const MorphGlass = memo(function MorphGlass({ radius, even }: MorphGlassP
 
 const st = StyleSheet.create({
   clip: { overflow: "hidden" },
-  whisper: { opacity: 0.45 },
-  even: { opacity: 0.88 },
   edge: { borderWidth: 0.6 },
 });

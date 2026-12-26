@@ -6,6 +6,7 @@ import { BlurView } from "expo-blur";
 import { useThemeMode } from "@/theme/appThemeContext";
 import { getLiquidGlassModule } from "@/theme/liquidGlass";
 import { useSkin } from "../theme";
+import { useGlassTint } from "./glassTint";
 
 /**
  * Le verre plein : le réglage du système « Réduire la transparence », et Android toujours. Là, le flou d'`expo-blur`
@@ -49,7 +50,7 @@ export interface GlassProps {
  * LE VERRE : un FOND, à poser en premier dans une pièce (il en prend la taille, jamais l'inverse). Trois matières, les
  * mêmes dimensions au point près : celle d'Apple sur iOS 26 ; un flou teinté sur iOS d'avant ; un aplat sur Android et
  * quand le système demande moins de transparence, avec le même liseré. Transparent, jamais violent : la teinte est celle
- * de la peau.
+ * de la peau, et en clair il y en a assez pour lire sur n'importe quoi (`glassTint.ts`).
  *
  * Il n'existe que monté : une pièce cachée se démonte, elle ne se rend pas invisible. Jamais de verre sur du verre.
  */
@@ -59,6 +60,7 @@ export const Glass = memo(function Glass({ radius, weight = "control", interacti
   const opaque = useSolidGlass();
   const shape = [StyleSheet.absoluteFill, { borderRadius: radius }, style];
   const tint = weight === "bar" ? styles.fill.glassBar : styles.fill.glass;
+  const film = useGlassTint(weight);
 
   const native = !opaque && liquidGlass.enabled ? getLiquidGlassModule() : null;
   if (native) {
@@ -66,15 +68,15 @@ export const Glass = memo(function Glass({ radius, weight = "control", interacti
     return (
       // `key` : monté en clair puis aussitôt passé au sombre, le verre d'Apple garderait sa première matière.
       <GlassView key={mode} pointerEvents="none" glassEffectStyle="regular" colorScheme={mode} isInteractive={interactive} style={[shape, st.clip]}>
-        {/* Le verre d'Apple porte déjà sa lumière et son bord : la peau n'y ajoute qu'un soupçon de sa teinte. */}
-        <Animated.View style={[StyleSheet.absoluteFill, st.whisper, tint]} />
+        {/* Le verre d'Apple porte déjà sa lumière et son bord : la peau n'y ajoute que sa teinte. */}
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: film.opacity }, styles.fill[film.role]]} />
       </GlassView>
     );
   }
   return (
     <View pointerEvents="none" style={[shape, st.clip]}>
       {opaque ? null : <BlurView intensity={GLASS_BLUR[mode]} tint={mode} style={StyleSheet.absoluteFill} />}
-      <Animated.View style={[StyleSheet.absoluteFill, opaque ? styles.fill.glassSolid : tint]} />
+      <Animated.View style={[StyleSheet.absoluteFill, opaque ? styles.fill.glassSolid : mode === "dark" ? tint : [{ opacity: film.opacity }, styles.fill[film.role]]]} />
       <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius }, st.edge, mode === "dark" ? st.lightDark : st.lightLight, styles.edge.rim2]} />
     </View>
   );
@@ -82,7 +84,6 @@ export const Glass = memo(function Glass({ radius, weight = "control", interacti
 
 const st = StyleSheet.create({
   clip: { overflow: "hidden" },
-  whisper: { opacity: 0.45 },
   edge: { borderWidth: 0.6 },
   lightDark: { boxShadow: GLASS_LIGHT.dark },
   lightLight: { boxShadow: GLASS_LIGHT.light },
