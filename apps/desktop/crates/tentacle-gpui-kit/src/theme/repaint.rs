@@ -75,12 +75,13 @@ mod tests {
     /// Ce que le moteur dit d'une image et ce que le CSS en dit : une seule valeur.
     #[test]
     fn the_engine_and_the_tokens_agree_on_what_lies_on_a_picture() {
-        let of = |light| rule::Material::of(Skin::BRAND, light);
+        let of = |light| rule::Material::of(Skin::BRAND, &Skin::BRAND.palette(light), light);
+        // L'étoile d'une image est celle du sombre ; en clair, le téléphone a la sienne sur la page.
+        assert_eq!(paint(of(false).star), crate::cards::markers::STAR);
         for (material, tokens) in [(of(false), tokens::DARK), (of(true), tokens::LIGHT)] {
             assert_eq!(paint(material.on_media), tokens.on_media_primary);
             assert_eq!(paint(material.on_media_secondary), tokens.on_media_secondary);
             assert_eq!(paint(material.on_media_muted), tokens.on_media_muted);
-            assert_eq!(paint(material.star), crate::cards::markers::STAR);
         }
     }
 }

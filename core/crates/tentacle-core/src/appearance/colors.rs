@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::color::Srgb;
-use super::look::Look;
+use super::handheld::Handheld;
 use super::oklch::oklch;
 use super::palette::Palette;
 use super::skin::Skin;
@@ -37,28 +37,28 @@ pub struct Material {
     /// Le reflet du bord haut d'un verre, et son contour.
     pub rim: Srgb,
     pub rim_soft: Srgb,
-    /// Le bas d'une image et la scène d'un film : la page SOMBRE, même en clair.
+    /// Le bas d'une image et la scène d'un film. En sombre, elle finit à la couleur de la page ; en clair elle n'a
+    /// rien à rejoindre : sombre encore, mais à la couleur du film, pas un trou presque noir.
     pub stage: Srgb,
     /// Le fond d'une note ou d'un repère posé sur une affiche, et ce qui s'y écrit.
     pub badge: Srgb,
     pub on_media: Srgb,
     pub on_media_secondary: Srgb,
     pub on_media_muted: Srgb,
-    /// L'étoile d'une note, la même partout.
+    /// L'étoile d'une note, la même dans toutes les peaux ; sur une page claire, un or assez profond pour se voir.
+    /// Sur une image : celle du sombre.
     pub star: Srgb,
 }
 
 impl Material {
-    pub fn of(skin: Skin, light: bool) -> Self {
+    /// `palette` : celle du même schéma ; un verre clair est au ton de ses panneaux, il n'éblouit pas.
+    pub fn of(skin: Skin, palette: &Palette, light: bool) -> Self {
         // Une peau neutre garde un verre neutre.
         let tint = |chroma: f32| chroma.min(skin.chroma);
         let glass = |l: f32, chroma: f32, a: f32| oklch(l, chroma, skin.hue, a);
         let (clear, bar, solid) = if light {
-            (
-                glass(0.985, tint(0.01), 0.62),
-                glass(0.985, tint(0.012), 0.7),
-                glass(0.985, tint(0.01), 0.95),
-            )
+            let panel = palette.surface_1;
+            (panel.fade(0.66), panel.fade(0.78), panel.fade(0.96))
         } else {
             (
                 glass(0.25, skin.chroma * 0.9, 0.5),
@@ -76,12 +76,20 @@ impl Material {
             } else {
                 Srgb::WHITE.fade(0.1)
             },
-            stage: skin.palette(false).surface_0,
+            stage: if light {
+                glass(0.28, (skin.chroma * 1.2).min(0.12), 1.0)
+            } else {
+                palette.surface_0
+            },
             badge: glass(0.14, tint(0.02), 0.78),
             on_media: Srgb::WHITE,
             on_media_secondary: Srgb::WHITE.fade(0.8),
             on_media_muted: Srgb::WHITE.fade(0.3),
-            star: Srgb::hex(0xff_d166),
+            star: if light {
+                oklch(0.58, 0.125, 76.0, 1.0)
+            } else {
+                Srgb::hex(0xff_d166)
+            },
         }
     }
 }
@@ -100,11 +108,12 @@ pub struct Colors {
 }
 
 impl Colors {
-    fn of(look: &Look, light: bool) -> Self {
-        let action = look.action[usize::from(light)];
+    fn of(hand: &Handheld, light: bool) -> Self {
+        let action = hand.look.action[usize::from(light)];
+        let palette = hand.palette(light);
         Self {
-            palette: look.skin.palette(light),
-            material: Material::of(look.skin, light),
+            palette,
+            material: Material::of(hand.look.skin, &palette, light),
             action: ActionFill {
                 stops: std::array::from_fn(|i| action.at(i as f32 / (STOPS - 1) as f32)),
                 ink: action.ink,
@@ -122,16 +131,16 @@ pub struct Schemes {
 }
 
 impl Schemes {
-    pub fn of(look: &Look) -> Self {
+    pub fn of(hand: &Handheld) -> Self {
         Self {
-            dark: Colors::of(look, false),
-            light: Colors::of(look, true),
+            dark: Colors::of(hand, false),
+            light: Colors::of(hand, true),
         }
     }
 
     /// Sur une vidéo : sombre dans les deux schémas.
-    pub fn always_dark(look: &Look) -> Self {
-        let dark = Colors::of(look, false);
+    pub fn always_dark(hand: &Handheld) -> Self {
+        let dark = Colors::of(hand, false);
         Self { dark, light: dark }
     }
 }
