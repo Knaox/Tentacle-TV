@@ -8,7 +8,6 @@ import {
   runOnJS, runOnUI, scrollTo, useAnimatedRef, useAnimatedScrollHandler, useSharedValue, type SharedValue,
 } from "react-native-reanimated";
 import type Animated from "react-native-reanimated";
-import { afterDraw } from "../motion/afterDraw";
 import { nextFold, UNFOLDED } from "../shell/foldRule";
 import { useShellMotion } from "../shell/ShellMotion";
 import { onTabAgain, setShell } from "../shell/shellStore";
@@ -65,18 +64,15 @@ export function useScreenScroll({ onScrollY }: ScreenScrollOptions = {}) {
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       const y = event.contentOffset.y;
-      const below = event.contentSize.height - event.layoutMeasurement.height - y;
-      afterDraw(() => {
-        scrollY.value = y;
-        if (top) top.value = y;
-        if (shared && front.value) shared.value = y;
-        if (fold && front.value) {
-          const was = fold.value.folded;
-          fold.value = nextFold(fold.value, y, below);
-          if (fold.value.folded !== was) runOnJS(setFolded)(fold.value.folded);
-        }
-        if (onScrollY) onScrollY(y);
-      });
+      scrollY.value = y;
+      if (top) top.value = y;
+      if (shared && front.value) shared.value = y;
+      if (fold && front.value) {
+        const was = fold.value.folded;
+        fold.value = nextFold(fold.value, y, event.contentSize.height - event.layoutMeasurement.height - y);
+        if (fold.value.folded !== was) runOnJS(setFolded)(fold.value.folded);
+      }
+      if (onScrollY) onScrollY(y);
     },
   }, [top, shared, fold, onScrollY]);
 

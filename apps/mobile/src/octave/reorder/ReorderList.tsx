@@ -21,7 +21,6 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import { afterDraw } from "@/kit/motion/afterDraw";
 import { useTheme } from "@/theme";
 import { ReorderCell, type ReorderSlot } from "./ReorderCell";
 import { decodeWindow, windowCode } from "./reorderWorklets";
@@ -95,8 +94,7 @@ export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scro
 
   const own = useAnimatedScrollHandler({
     onScroll: (e) => {
-      const y = e.contentOffset.y;
-      afterDraw(() => { scrollY.value = y; });
+      scrollY.value = e.contentOffset.y;
     },
   });
   const scrollHandler = useComposedEventHandler(onScroll ? [own, onScroll] : [own]);

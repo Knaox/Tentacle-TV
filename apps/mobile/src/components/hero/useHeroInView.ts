@@ -1,5 +1,4 @@
 import { useAnimatedScrollHandler, useSharedValue, type SharedValue } from "react-native-reanimated";
-import { afterDraw } from "@/kit/motion/afterDraw";
 
 /**
  * Le héros d'une page est-il encore dans la vue ? Suivi sur le fil UI par le
@@ -16,7 +15,7 @@ export function useHeroInView(heroBottom: number): { inView: SharedValue<number>
   const handler = useAnimatedScrollHandler({
     onScroll: (event) => {
       const next = event.contentOffset.y < heroBottom ? 1 : 0;
-      if (next !== inView.value) afterDraw(() => { inView.value = next; });
+      if (next !== inView.value) inView.value = next;
     },
   }, [heroBottom]);
   return { inView, handler };

@@ -19,6 +19,7 @@ import { OnDeviceHeaderButton } from "@/offline/entry/OnDeviceHeaderButton";
 import { useConnectivity } from "@/offline/useConnectivity";
 import { useDataSaverActive } from "@/offline/useDataSaver";
 import { useOfflineMode } from "@/offline/useOfflineMode";
+import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
 import { useProfileSwitchOffered } from "@/profileSwitch/profileSwitchEntry";
 import { Glass } from "../components/Glass";
 import { AppThemeContext, buildAppTheme, useTheme } from "@/theme";
@@ -55,6 +56,8 @@ const HeaderPieces = memo(function HeaderPieces() {
   const music = useMusicOffered("films");
   // Connexion directe : pas de notifications, donc ni cloche, ni place vide.
   const inbox = useFunctionHere("notifications.inbox");
+  // Hors ligne, le verre ne tient que le bouton « Sur cet appareil » : sans lui, pas de pastille vide.
+  const { visible: onDevice } = useOfflineVisibility();
 
   return (
     <View pointerEvents="box-none" style={[st.wrap, { height }]}>
@@ -63,17 +66,19 @@ const HeaderPieces = memo(function HeaderPieces() {
         {family ? <ProfileChip compact /> : null}
         {offline ? <ConnectivityPill variant="header" /> : saver ? <DataSaverPill /> : null}
         <View style={st.grow} pointerEvents="none" />
-        <View style={st.actions}>
-          <Glass radius={HEADER.height / 2} />
-          {localNav ? (
-            <View style={st.action}><OnDeviceHeaderButton /></View>
-          ) : (
-            <>
-              <View style={st.action}><HeaderContentMenu anchorTop={height} /></View>
-              {inbox ? <View style={st.action}><NotificationBell /></View> : null}
-            </>
-          )}
-        </View>
+        {localNav && !onDevice ? null : (
+          <View style={st.actions}>
+            <Glass radius={HEADER.height / 2} />
+            {localNav ? (
+              <View style={st.action}><OnDeviceHeaderButton /></View>
+            ) : (
+              <>
+                <View style={st.action}><HeaderContentMenu anchorTop={height} /></View>
+                {inbox ? <View style={st.action}><NotificationBell /></View> : null}
+              </>
+            )}
+          </View>
+        )}
       </View>
       <ChromeVeilLayer />
     </View>

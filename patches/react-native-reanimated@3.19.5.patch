@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/swmansion/reanimated/NodesManager.java b/android/src/main/java/com/swmansion/reanimated/NodesManager.java
-index 48c64ee..6cf2410 100644
+index 48c64ee..c901749 100644
 --- a/android/src/main/java/com/swmansion/reanimated/NodesManager.java
 +++ b/android/src/main/java/com/swmansion/reanimated/NodesManager.java
 @@ -7,6 +7,7 @@ import android.os.SystemClock;
@@ -10,7 +10,26 @@ index 48c64ee..6cf2410 100644
  import com.facebook.react.bridge.JavaOnlyMap;
  import com.facebook.react.bridge.ReactApplicationContext;
  import com.facebook.react.bridge.ReactContext;
-@@ -401,37 +402,41 @@ public class NodesManager implements EventDispatcherListener {
+@@ -351,7 +352,17 @@ public class NodesManager implements EventDispatcherListener {
+     // UI thread.
+     if (UiThreadUtil.isOnUiThread()) {
+       handleEvent(event);
+-      performOperations();
++      if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
++        // Tentacle patch : a list reports its scroll DURING the draw pass (`computeScroll`).
++        // Under Fabric, applying the pending operations right here mounts views at once, and may
++        // remove one that is being drawn : `NullPointerException` in `dispatchGetDisplayList`,
++        // `IndexOutOfBoundsException` in `dispatchDraw`, and the app closes. They are applied at
++        // the start of the next frame instead ; the same one when a finger moved the list, since
++        // touches come before animations. Reanimated 4 does the same (`DrawPassDetector`).
++        startUpdatingOnAnimationFrame();
++      } else {
++        performOperations();
++      }
+     } else {
+       String eventName = mCustomEventNamesResolver.resolveCustomEventName(event.getEventName());
+       int viewTag = event.getViewTag();
+@@ -401,37 +412,41 @@ public class NodesManager implements EventDispatcherListener {
      }
  
      // TODO: update PropsNode to use this method instead of its own way of updating props
@@ -65,7 +84,7 @@ index 48c64ee..6cf2410 100644
          WritableMap evt = Arguments.createMap();
          evt.putInt("viewTag", viewTag);
          evt.putMap("props", newJSProps);
-@@ -514,6 +519,19 @@ public class NodesManager implements EventDispatcherListener {
+@@ -514,6 +529,19 @@ public class NodesManager implements EventDispatcherListener {
      return copy;
    }
  

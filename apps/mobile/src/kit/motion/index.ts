@@ -1,4 +1,3 @@
-export { afterDraw } from "./afterDraw";
 export { calmValue, isCalm, useCalm } from "./calm";
 export { releaseVelocity, type Travel } from "./release";
 export * from "./springs";
