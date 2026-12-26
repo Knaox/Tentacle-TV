@@ -3,6 +3,7 @@ import type { ColorValue } from "react-native";
 import { useAnimatedProps, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 
 import { ACTION_AT_PARTS, ACTION_DEGREES, gradientOf, PAINTS_BACKGROUND } from "./gradient";
+import { colorNow } from "./mix";
 import { ACTION_AT, roleAt, type Role } from "./roles";
 
 /**
@@ -41,9 +42,14 @@ export interface SkinSource {
   rest: () => number[];
 }
 
-/** Où commence la palette lue (`baseOf`) : le mode, des deux côtés. */
+/**
+ * Où commence la palette lue (`baseOf`) : le mode, des deux côtés. D'un mode à l'autre, les couleurs passent de `was` à
+ * `value` pendant que `turn` va de 0 à 1 : l'écran ne bascule jamais d'un coup du noir au clair.
+ */
 export interface SkinBase {
   value: SharedValue<number>;
+  was: SharedValue<number>;
+  turn: SharedValue<number>;
   rest: () => number;
 }
 
@@ -54,11 +60,11 @@ type Prop = "color" | "backgroundColor" | "borderColor";
 
 function useRole({ now, rest }: SkinSource, base: SkinBase, role: Role, prop: Prop) {
   const index = roleAt(role);
-  const { value: from, rest: restFrom } = base;
+  const { value: from, was, turn, rest: restFrom } = base;
   return useAnimatedStyle(() => {
     // Côté JavaScript (le premier rendu d'une vue), la palette d'arrivée se lit sur place : demander sa valeur au
     // fil d'interface l'arrêterait à chaque texte monté.
-    const color = _WORKLET ? now.value[from.value + index] : rest()[restFrom() + index];
+    const color = _WORKLET ? colorNow(now.value, from.value, was.value, turn.value, index) : rest()[restFrom() + index];
     // Pas de clé calculée dans l'objet (`{ [prop]: … }`) : Reanimated n'emporte pas `prop` sur le fil d'interface.
     const style: Record<string, number> = {};
     style[prop] = color;
@@ -66,24 +72,36 @@ function useRole({ now, rest }: SkinSource, base: SkinBase, role: Role, prop: Pr
   });
 }
 
+/**
+ * Le bas d'une scène ne suit pas le contenu posé dessus (toujours sombre) mais la PAGE : en sombre il finit à sa couleur,
+ * en clair il garde celle du film au lieu de virer au noir.
+ */
+export interface SkinBases {
+  own: SkinBase;
+  page: SkinBase;
+}
+export const baseFor = ({ own, page }: SkinBases, role: Role): SkinBase => (role === "stage" ? page : own);
+
 /** Un rôle après l'autre, toujours dans le même ordre : la règle des crochets tient. */
-function useRoles<R extends Role, P extends Prop>(source: SkinSource, base: SkinBase, roles: readonly R[], prop: P): Styles<R, P> {
+function useRoles<R extends Role, P extends Prop>(source: SkinSource, bases: SkinBases, roles: readonly R[], prop: P): Styles<R, P> {
   const styles = {} as Record<string, unknown>;
   // eslint-disable-next-line react-hooks/rules-of-hooks -- la liste est une constante du module
-  for (const role of roles) styles[role] = useRole(source, base, role, prop);
+  for (const role of roles) styles[role] = useRole(source, baseFor(bases, role), role, prop);
   return styles as Styles<R, P>;
 }
 
-export function useSkinStyles(source: SkinSource, base: SkinBase): SkinStyles {
+export function useSkinStyles(source: SkinSource, bases: SkinBases): SkinStyles {
   const { now, rest } = source;
-  const { value: from, rest: restFrom } = base;
-  const text = useRoles(source, base, TEXT_ROLES, "color");
-  const fill = useRoles(source, base, FILL_ROLES, "backgroundColor");
-  const edge = useRoles(source, base, EDGE_ROLES, "borderColor");
+  const { value: from, was, turn, rest: restFrom } = bases.own;
+  const text = useRoles(source, bases, TEXT_ROLES, "color");
+  const fill = useRoles(source, bases, FILL_ROLES, "backgroundColor");
+  const edge = useRoles(source, bases, EDGE_ROLES, "borderColor");
   const action = useGradient(() => {
     "worklet"; // Dit à la main : le transformateur ne reconnaît que les crochets appelés par leur vrai nom.
-    const at = (_WORKLET ? from.value : restFrom()) + ACTION_AT;
-    return gradientOf((_WORKLET ? now.value : rest()).slice(at, at + 5), ACTION_AT_PARTS, ACTION_DEGREES) as object;
+    const stops = _WORKLET
+      ? ACTION_AT_PARTS.map((_, i) => colorNow(now.value, from.value, was.value, turn.value, ACTION_AT + i))
+      : rest().slice(restFrom() + ACTION_AT, restFrom() + ACTION_AT + 5);
+    return gradientOf(stops, ACTION_AT_PARTS, ACTION_DEGREES) as object;
   });
   // Les poignées de Reanimated ne changent jamais : la valeur du contexte non plus.
   // eslint-disable-next-line react-hooks/exhaustive-deps

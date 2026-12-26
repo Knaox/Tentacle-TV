@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 
 import { useSkin, type Role } from "../theme";
 import { gradientOf, PAINTS_BACKGROUND } from "../theme/gradient";
-import { fade } from "../theme/mix";
+import { colorNow, fade } from "../theme/mix";
 import { useColorSource } from "../theme/SkinProvider";
 
 const NativeGradient = Animated.createAnimatedComponent(LinearGradient);
@@ -48,10 +48,10 @@ interface FadeProps {
 
 /** Une couleur de la peau qui s'efface : le bas d'une image, le haut d'une page qui défile. */
 export const SkinFade = memo(function SkinFade({ role, alphas, at, horizontal = false, style }: FadeProps) {
-  const { now, from, index, rest } = useColorSource(role);
+  const { now, from, was, turn, index, rest } = useColorSource(role);
   const paint = useGradient(() => {
     "worklet"; // Dit à la main : le transformateur ne reconnaît que les crochets appelés par leur vrai nom.
-    const color = _WORKLET ? now.value[from.value + index] : rest();
+    const color = _WORKLET ? colorNow(now.value, from.value, was.value, turn.value, index) : rest();
     return gradientOf(alphas.map((alpha) => fade(color, alpha)), at, horizontal ? 90 : 180) as object;
   });
   return <Paint paint={paint} at={at} start={horizontal ? LEFT : TOP} end={horizontal ? RIGHT : BOTTOM} style={style} />;

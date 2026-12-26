@@ -69,7 +69,7 @@ export const INK: SkinFace = {
     warnBg: "#edb3452e",
     bad: "#9b0f1b",
     badBg: "#f75d5933",
-    stage: "#180a2c",
+    stage: "#2f1e4a",
     onAction: "#ffffff",
     action: [
       "#7c3aed",

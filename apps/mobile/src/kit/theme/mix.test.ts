@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { faceOfLook, type LookColors } from "./fromLook";
 import { INK } from "./inkFace";
-import { fade, mixColor, mixTrack, toCss } from "./mix";
+import { colorNow, fade, mixColor, mixTrack, toCss } from "./mix";
 import { PALETTE_SIZE, ROLES, baseOf, pack, roleAt, toNumber } from "./roles";
 
 describe("la peau, rangée et mêlée", () => {
@@ -41,6 +41,13 @@ describe("la peau, rangée et mêlée", () => {
     expect(mixTrack(track, 0.5)).toEqual([0x808080ff]);
     expect(mixTrack(track, -1)).toBe(track[0]);
     expect(mixTrack(track, 9)).toBe(track[2]);
+  });
+
+  it("du sombre au clair : part de l'un, arrive à l'autre, et rebrousse chemin sans sauter", () => {
+    const now = [0x000000ff, 0xffffffff];
+    expect([0, 0.5, 1].map((turn) => colorNow(now, 1, 0, turn, 0))).toEqual([0x000000ff, 0x808080ff, 0xffffffff]);
+    // Changer d'avis à 30 % : les deux bouts s'échangent, et l'on est à 70 % du retour, à la même couleur.
+    expect(colorNow(now, 0, 1, 0.7, 0)).toBe(colorNow(now, 1, 0, 0.3, 0));
   });
 
   it("allège sans toucher à la teinte", () => {

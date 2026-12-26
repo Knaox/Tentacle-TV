@@ -7,7 +7,7 @@ import { useTheme } from "@/theme/appThemeContext";
 import { INK } from "./inkFace";
 import { mixTrack, toCss } from "./mix";
 import { baseOf, pack, roleAt, type Role, type SkinFace, type SkinMode } from "./roles";
-import { useSkinStyles, type SkinBase, type SkinSource, type SkinStyles } from "./skinStyles";
+import { baseFor, useSkinStyles, type SkinBase, type SkinBases, type SkinSource, type SkinStyles } from "./skinStyles";
 
 /**
  * D'une peau à l'autre : la durée et la courbe de la maquette. Un fondu de couleurs ne déplace rien : il reste en
@@ -15,8 +15,13 @@ import { useSkinStyles, type SkinBase, type SkinSource, type SkinStyles } from "
  */
 const CHANGE = { duration: 550, easing: Easing.bezier(0.23, 1, 0.32, 1), reduceMotion: ReduceMotion.Never };
 
+/** Du sombre au clair (le système bascule, un réglage) : assez long pour l'œil, trop court pour attendre. */
+const TURN = { ...CHANGE, duration: 420, easing: Easing.inOut(Easing.quad) };
+
 export interface Skin {
   mode: SkinMode;
+  /** Le mode de la PAGE. Sur une image, `mode` est toujours `dark` : une scène demande ici où elle est posée. */
+  page: SkinMode;
   /** À poser dans `style` d'un composant ANIMÉ (`Animated.View`, `Txt`, `Icon`) : la couleur suit la peau toute seule. */
   styles: SkinStyles;
   /**
@@ -41,7 +46,9 @@ interface SkinDrive extends SkinSource {
 
 interface SkinValue extends Skin {
   drive: SkinDrive;
-  base: SkinBase;
+  bases: SkinBases;
+  /** La même peau pour ce qui vit SUR une image : sa moitié sombre. En sombre, c'est elle-même. */
+  overPicture: SkinValue;
 }
 
 const SkinContext = createContext<SkinValue | null>(null);
@@ -79,20 +86,39 @@ function useDrive(face: SkinFace): SkinDrive {
   return drive;
 }
 
-/** Les styles d'un mode, sur une peau déjà conduite. */
-function useSkinValue(drive: SkinDrive, mode: SkinMode): SkinValue {
+/** Où lire la palette d'un mode ; en changer est un fondu, repris d'où il en est. */
+function useBase(mode: SkinMode): SkinBase {
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const value = useSharedValue(baseOf(mode));
-  const [base] = useState<SkinBase>(() => ({ value, rest: () => baseOf(modeRef.current) }));
-  // Clair ↔ sombre : la même peau, l'autre moitié, d'un coup (tout l'écran bascule avec le système).
-  useEffect(() => { value.value = baseOf(mode); }, [mode, value]);
-  const styles = useSkinStyles(drive, base);
+  const was = useSharedValue(baseOf(mode));
+  const turn = useSharedValue(1);
+  useEffect(() => {
+    const next = baseOf(mode);
+    runOnUI(() => {
+      "worklet";
+      if (value.value === next) return;
+      // Changer d'avis en route : l'autre bout redevient le départ, au même point du chemin.
+      const reached = turn.value < 1 ? 1 - turn.value : 0;
+      was.value = value.value;
+      value.value = next;
+      turn.value = reached;
+      turn.value = withTiming(1, TURN);
+    })();
+  }, [mode, value, was, turn]);
+  const [base] = useState<SkinBase>(() => ({ value, was, turn, rest: () => baseOf(modeRef.current) }));
+  return base;
+}
+
+/** Les styles d'un mode, sur une peau déjà conduite. `page` : ce que lit le bas d'une scène. */
+function useSkinValue(drive: SkinDrive, mode: SkinMode, own: SkinBase, page: SkinBase, pageMode: SkinMode): Omit<SkinValue, "overPicture"> {
+  const [bases] = useState<SkinBases>(() => ({ own, page }));
+  const styles = useSkinStyles(drive, bases);
   return useMemo(() => ({
-    mode, styles, drive, base,
+    mode, page: pageMode, styles, drive, bases,
     wear: drive.wear,
-    color: (role) => toCss(drive.rest()[baseOf(mode) + roleAt(role)]),
-  }), [mode, styles, drive, base]);
+    color: (role) => toCss(drive.rest()[baseFor(bases, role).rest() + roleAt(role)]),
+  }), [mode, pageMode, styles, drive, bases]);
 }
 
 interface SkinProviderProps {
@@ -107,7 +133,18 @@ interface SkinProviderProps {
 export function SkinProvider({ face, mode, children }: SkinProviderProps) {
   const theme = useTheme();
   const drive = useDrive(face ?? INK);
-  const value = useSkinValue(drive, mode ?? theme.scheme);
+  const worn = mode ?? theme.scheme;
+  const page = useBase(worn);
+  const dark = useBase("dark");
+  const own = useSkinValue(drive, worn, page, page, worn);
+  // Un seul jeu par écran pour tout ce qui vit sur une image, dans les deux modes : quand le système bascule, une scène
+  // garde son arbre, donc son image à l'écran. En créer un en route la remontait, et l'image clignotait.
+  const over = useSkinValue(drive, "dark", dark, page, worn);
+  const value = useMemo<SkinValue>(() => {
+    const overPicture = { ...over } as SkinValue;
+    overPicture.overPicture = overPicture;
+    return { ...own, overPicture };
+  }, [own, over]);
   useEffect(() => { if (face) drive.wear(face); }, [drive, face]);
   return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;
 }
@@ -163,17 +200,10 @@ export function useFollowSkin(faces: SkinFace[], place: SharedValue<number>, set
 
 /**
  * Ce qui vit SUR une image reste sombre, même en thème clair : une scène, une affiche plein cadre. La peau est celle de
- * l'écran, qui continue de la conduire ; en sombre, c'est l'écran lui-même, et rien de plus.
+ * l'écran, qui continue de la conduire. Ne coûte rien : le jeu de styles sombre est celui de l'écran.
  */
 export function DarkSkin({ children }: { children: ReactNode }) {
-  const { mode } = useSkinInside();
-  return mode === "dark" ? <>{children}</> : <DarkOverLight>{children}</DarkOverLight>;
-}
-
-function DarkOverLight({ children }: { children: ReactNode }) {
-  const { drive } = useSkinInside();
-  const value = useSkinValue(drive, "dark");
-  return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;
+  return <SkinContext.Provider value={useSkinInside().overPicture}>{children}</SkinContext.Provider>;
 }
 
 /**
@@ -181,8 +211,9 @@ function DarkOverLight({ children }: { children: ReactNode }) {
  * curseur). Le composant se rend une fois quand la peau change, au départ du fondu. Partout ailleurs : `styles`.
  */
 export function useSettledColor(role: Role): string {
-  const { drive, base } = useSkinInside();
+  const { drive, bases } = useSkinInside();
   const { arrivals, rest } = drive;
+  const base = baseFor(bases, role);
   const watch = useCallback((tell: () => void) => {
     arrivals.add(tell);
     return () => { arrivals.delete(tell); };
@@ -192,13 +223,15 @@ export function useSettledColor(role: Role): string {
 
 /**
  * D'où lire la couleur du moment d'un rôle DANS un style ou des props animés :
- * `_WORKLET ? now.value[from.value + index] : rest()`. Réservé aux pièces du kit qui dessinent un dégradé : partout
+ * `_WORKLET ? colorNow(now.value, from.value, was.value, turn.value, index) : rest()`. Les valeurs se lisent UNE À UNE dans
+ * le worklet : rangées dans une fonction, Reanimated ne les verrait pas changer. Réservé aux pièces du kit qui dessinent un dégradé : partout
  * ailleurs, `styles` ne coûte rien de plus par vue.
  */
 export function useColorSource(role: Role) {
-  const { drive, base } = useSkinInside();
+  const { drive, bases } = useSkinInside();
   return useMemo(() => {
     const index = roleAt(role);
-    return { now: drive.now, from: base.value, index, rest: () => drive.rest()[base.rest() + index] };
-  }, [drive, base, role]);
+    const { value: from, was, turn, rest } = baseFor(bases, role);
+    return { now: drive.now, from, was, turn, index, rest: () => drive.rest()[rest() + index] };
+  }, [drive, bases, role]);
 }

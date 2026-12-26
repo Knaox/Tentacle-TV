@@ -29,6 +29,15 @@ export function mixTrack(track: number[][], place: number): number[] {
   return out;
 }
 
+/**
+ * Un rôle (`index`) au point où en est l'écran : de la palette qui commence à `was` vers celle qui commence à `from`, à la
+ * part `turn` du chemin. Posé, il ne se mêle rien.
+ */
+export function colorNow(now: number[], from: number, was: number, turn: number, index: number): number {
+  "worklet";
+  return turn >= 1 ? now[from + index] : mixColor(now[was + index], now[from + index], turn);
+}
+
 /** La même couleur, plus légère (`alpha` de 0 à 1, multiplié). */
 export function fade(color: number, alpha: number): number {
   "worklet";
