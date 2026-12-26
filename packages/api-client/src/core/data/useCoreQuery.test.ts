@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Intent } from "@tentacle-tv/core";
 import { CoreScreenActive } from "./coreScreenActive";
 import { attachCoreData } from "./coreData";
+import { coreKey } from "./coreKey";
 import { FakeCore, homeRow, refuse } from "./testing";
 import { useCoreQuery, type CoreQuery } from "./useCoreQuery";
 
@@ -108,7 +109,7 @@ describe("ce que le moteur périme", () => {
     let during: unknown = "?";
     await core.settle(() => {
       core.say({ domain: "freshness", type: "everything", forget: true });
-      during = core.client.getQueryData(["core", fiche("m")]);
+      during = core.client.getQueryData(coreKey(fiche("m")));
     });
     expect(during).toBeUndefined();
     expect(seen.fiche!.data).toEqual({ user: "Knaoxtest2" });
