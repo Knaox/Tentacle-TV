@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use crate::octave::listening::MusicScope;
 use crate::octave::track::TrackRef;
 
 /// L'instantané du lecteur : titre, état, volume. La FILE se lit à part
@@ -129,7 +130,13 @@ pub enum EngineEvent {
     Attach {
         #[serde(default)]
         absolute_sources: bool,
+        /// À quoi tient la musique ici (`octave/listening`) ; absent : au mode Octave.
+        #[serde(default)]
+        scope: MusicScope,
     },
+    /// L'application est fermée pour de bon (balayée) et son processus survit (Android) : la musique s'arrête, et
+    /// aucune écoute quittée ne reviendra.
+    AppClosed,
 }
 
 /// Un ordre du cœur au moteur de l'hôte (`AudioEnginePort`).
@@ -158,6 +165,9 @@ pub enum EngineCommand {
         crossfade_ms: Option<f64>,
     },
     Pause,
+    /// Une vidéo part : l'hôte rend l'écran verrouillé et les touches média, qu'il reprend au premier `play` ou
+    /// `resume`. Jamais donné au bureau (`octave/listening`).
+    HandOver,
     Resume,
     Stop,
     Seek {

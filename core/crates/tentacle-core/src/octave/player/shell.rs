@@ -17,7 +17,8 @@ use super::{CHOSEN_BUDGET_TRIES, Cause, Effect, EngineCommand, RETRY_MAX_WAIT_MS
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::octave::door::OctaveEvent;
-use crate::octave::net::{self, MusicCall};
+use crate::octave::listening::MusicScope;
+use crate::octave::net;
 use crate::octave::queue::{QueueItem, current_item};
 use crate::octave::state::OctaveState;
 use crate::octave::track::TrackRef;
@@ -68,19 +69,32 @@ pub fn act<R>(
     // Les modes retenus et la lecture continue (M-17) : après tout geste qui a touché la file ou le lecteur.
     if touched {
         crate::octave::continuation::run::settle(context, modes_before);
+        crate::octave::listening::follow::settle(context);
     }
     told
 }
 
 fn engine(context: &CoreContext, command: EngineCommand) {
-    // Un titre que l'appareil a résolu lui-même : son flux direct, quand c'est sûr.
+    let (absolute, scope) =
+        context.read_state(|octave: &OctaveState| (octave.player.absolute_sources, octave.listening.scope));
+    let for_host = |command| {
+        if absolute {
+            host_sources::for_host(context, command)
+        } else {
+            command
+        }
+    };
+    // Un titre que l'appareil a résolu lui-même : son flux direct, quand c'est sûr. Le téléphone garde le serveur en
+    // repli : l'adresse de celui-ci doit déjà être absolue, et ses en-têtes ne valent que pour elle (`fallbackUrl`).
     #[cfg(not(target_arch = "wasm32"))]
-    let command = crate::octave::client_fetch::agent::adopt_direct(context, command);
-    let absolute = context.read_state(|octave: &OctaveState| octave.player.absolute_sources);
-    let command = if absolute {
-        host_sources::for_host(context, command)
-    } else {
-        command
+    let command = match scope {
+        MusicScope::App => crate::octave::client_fetch::agent::adopt_direct(context, for_host(command)),
+        MusicScope::Mode => for_host(crate::octave::client_fetch::agent::adopt_direct(context, command)),
+    };
+    #[cfg(target_arch = "wasm32")]
+    let command = {
+        let _ = scope;
+        for_host(command)
     };
     context.events.emit(&Event::Octave(OctaveEvent::Engine { command }));
 }
@@ -188,16 +202,9 @@ fn execute(context: &CoreContext, effect: Effect) {
             event,
             completed,
         } => {
-            // Un rapport qui échoue ne dérange pas l'écoute.
-            context.tasks.spawn(async move {
-                let report = MusicCall::Playback {
-                    item_id,
-                    position_ms,
-                    event: event.to_owned(),
-                    completed,
-                };
-                let _ = net::run(&background, report).await;
-            });
+            // Le client se prend ICI : un arrêt dit en changeant de compte reste à celui qui s'en va.
+            let sent = net::report(context, item_id, position_ms, event, completed);
+            context.tasks.spawn(sent);
         }
         Effect::WaitSource {
             uid,

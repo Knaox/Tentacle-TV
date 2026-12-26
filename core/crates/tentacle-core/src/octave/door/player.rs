@@ -12,6 +12,7 @@ use ts_rs::TS;
 use super::queue::{QueueView, queue_view};
 use crate::context::CoreContext;
 use crate::octave::continuation::page_run::play_suggestion;
+use crate::octave::listening;
 use crate::octave::player::actions::{play_list, play_shuffled, prefetch, queue_gesture, set_kept};
 use crate::octave::player::engine::on_engine;
 use crate::octave::player::fade::set_crossfade;
@@ -180,7 +181,7 @@ pub fn player(context: &CoreContext, action: PlayerAction) -> PlayerTold {
             PlayerAction::Retry => retry(octave, fx, now_ms),
             PlayerAction::Queue { gesture } => added = queue_gesture(octave, fx, &gesture, draw, now_ms),
             PlayerAction::Prefetch { tracks, intent } => prefetch(octave, fx, &tracks, &intent),
-            PlayerAction::Kept { sources } => set_kept(octave, sources),
+            PlayerAction::Kept { sources } => set_kept(octave, fx, sources),
             PlayerAction::ReportStopped => report_stopped(octave, fx),
             PlayerAction::SetCrossfade { ms } => {
                 // Le suivant déjà remis au moteur l'est à nouveau, avec sa nouvelle durée de fondu.
@@ -210,10 +211,18 @@ fn report_stopped(octave: &mut OctaveState, fx: &mut Vec<Effect>) {
 
 /// Ce que le moteur de l'hôte rapporte : son état, un enchaînement, une source à rafraîchir.
 pub fn player_engine(context: &CoreContext, event: &EngineEvent) -> PlayerTold {
-    act(context, |octave, fx, now_ms, _| {
-        on_engine(octave, fx, event, now_ms);
-        told(octave, 0)
-    })
+    player_news(context, event);
+    player_state(context)
+}
+
+/// Le même rapport, sans rien en retour : un moteur audio le dit quatre fois par seconde, et la vue d'une file de
+/// mille titres ne se rend pas pour rien.
+pub fn player_news(context: &CoreContext, event: &EngineEvent) {
+    if let EngineEvent::Attach { scope, .. } = event {
+        listening::attach(context, *scope);
+    }
+    listening::notes_app_behind(context);
+    act(context, |octave, fx, now_ms, _| on_engine(octave, fx, event, now_ms));
 }
 
 pub fn player_state(context: &CoreContext) -> PlayerTold {

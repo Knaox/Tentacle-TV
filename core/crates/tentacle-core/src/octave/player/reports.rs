@@ -1,13 +1,13 @@
 //! Les RAPPORTS d'écoute — `octave/playbackReports.ts` : un titre de la
-//! bibliothèque se rapporte à Jellyfin (début, progression toutes les 15 s,
+//! bibliothèque se rapporte à Jellyfin (début, progression toutes les 15 s, moins souvent app derrière : `pace.rs`,
 //! pause, arrêt) ; un titre d'extension écouté au bout se dit à l'extension.
 
 use serde_json::Value;
 
 use super::Effect;
+use super::pace::{BEAT_CARRIES_MS, progress_every_ms};
 use crate::octave::track::TrackRef;
 
-const PROGRESS_EVERY_MS: f64 = 15_000.0;
 const COMPLETED_RATIO: f64 = 0.9;
 
 #[derive(Default)]
@@ -16,6 +16,11 @@ pub struct Reporter {
     last_progress_at: f64,
     /// Une pause a été dite : la reprise se dit au premier son.
     paused_reported: bool,
+    /// L'app est derrière (un téléphone seulement : au bureau, toujours faux).
+    pub behind: bool,
+    /// La dernière position dite en lecture, qu'un battement emportera (rien en pause).
+    pending_ms: Option<f64>,
+    last_beat_at: Option<f64>,
 }
 
 /// L'élément Jellyfin d'un titre de la bibliothèque.
@@ -40,6 +45,7 @@ impl Reporter {
         }
         self.active = Some(track.clone());
         self.paused_reported = false;
+        self.pending_ms = None;
         self.last_progress_at = now_ms;
         if let Some(item_id) = library_id(track) {
             fx.push(report(item_id, position_ms, "start", None));
@@ -50,15 +56,32 @@ impl Reporter {
         let Some(item_id) = self.active.as_ref().and_then(library_id) else {
             return;
         };
-        if !self.paused_reported && now_ms - self.last_progress_at < PROGRESS_EVERY_MS {
+        self.pending_ms = Some(position_ms);
+        let every = progress_every_ms(self.behind, self.last_beat_at, now_ms);
+        if self.paused_reported || now_ms - self.last_progress_at >= every {
+            self.send_progress(item_id, position_ms, now_ms, fx);
+        }
+    }
+
+    /// Le canal du serveur vient de répondre, modem réveillé : app derrière, la progression due part avec lui.
+    pub fn beat(&mut self, now_ms: f64, fx: &mut Vec<Effect>) {
+        self.last_beat_at = Some(now_ms);
+        if !self.behind || now_ms - self.last_progress_at < BEAT_CARRIES_MS {
             return;
         }
+        if let (Some(item_id), Some(position_ms)) = (self.active.as_ref().and_then(library_id), self.pending_ms) {
+            self.send_progress(item_id, position_ms, now_ms, fx);
+        }
+    }
+
+    fn send_progress(&mut self, item_id: String, position_ms: f64, now_ms: f64, fx: &mut Vec<Effect>) {
         self.paused_reported = false;
         self.last_progress_at = now_ms;
         fx.push(report(item_id, position_ms, "progress", None));
     }
 
     pub fn paused(&mut self, position_ms: f64, fx: &mut Vec<Effect>) {
+        self.pending_ms = None;
         if let Some(item_id) = self.active.as_ref().and_then(library_id) {
             self.paused_reported = true;
             fx.push(report(item_id, position_ms, "pause", None));
@@ -69,6 +92,7 @@ impl Reporter {
         let Some(track) = self.active.take() else {
             return;
         };
+        self.pending_ms = None;
         let duration = duration_ms.and_then(Value::as_f64);
         let completed = duration.is_some_and(|duration| duration > 0.0 && position_ms >= duration * COMPLETED_RATIO);
         match library_id(&track) {

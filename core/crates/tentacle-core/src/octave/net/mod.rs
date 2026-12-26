@@ -23,6 +23,7 @@ mod direct_playlists;
 mod duplicate;
 mod offline_kept;
 mod offline_music;
+mod report;
 mod server;
 
 #[cfg(test)]
@@ -49,6 +50,8 @@ mod playlist_tests;
 mod server_tests;
 #[cfg(test)]
 mod tests;
+
+pub use report::report;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

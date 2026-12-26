@@ -60,7 +60,7 @@ const MUSIC: &str = r#"{ "search": "/music/search", "resolve": "/music/resolve",
     "like": "/music/like", "pending": "/music/pending", "radio": "/music/radio", "album": "/music/album" }"#;
 
 /// Un serveur Tentacle qui déclare la musique, avec une extension de doublure (« demo »).
-pub(super) fn host_with_extension() -> TestHost {
+pub(in crate::octave) fn host_with_extension() -> TestHost {
     let host = TestHost::with_server_session();
     host.http
         .json(HttpMethod::Get, "/api/config", 200, r#"{ "version": "1.50.0" }"#);
@@ -72,7 +72,7 @@ pub(super) fn host_with_extension() -> TestHost {
     host
 }
 
-pub(super) fn ask(host: &TestHost, mut intent: Value, kind: &str) -> Value {
+pub(in crate::octave) fn ask(host: &TestHost, mut intent: Value, kind: &str) -> Value {
     intent["domain"] = json!("octave");
     intent["type"] = json!(kind);
     let reply = host.ask(intent);

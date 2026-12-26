@@ -37,6 +37,7 @@ use crate::door::Refusal;
 pub use account::{DeclaredAsk, DeclaredTold, MusicRightsTold, TrackKeyTold};
 pub use device_settings::{DeviceSettingsAsk, DeviceSettingsKeys, DeviceSettingsTold};
 pub use events::OctaveEvent;
+pub(crate) use extension::music_event;
 pub use extension::{ExtensionCall, MusicEventTold};
 pub use library::{SearchHistoryAsk, SearchHistoryTold, ShelvesAsk, ShelvesTold};
 pub use lists::{
@@ -70,6 +71,7 @@ pub use sharing::PlaylistSharingTold;
 pub use super::continuation::page_run::{PageSuggestionsAsk, PageSuggestionsTold};
 
 use super::continuation::page_run::page_suggestions;
+use super::listening::MusicMoment;
 use super::lists::list_move::{ListMoveAsk, ListMoveTold, list_move};
 use super::lists::list_sort::list_alias;
 use super::lists::list_view::{ListViewAsk, ListViewTold, list_view};
@@ -194,8 +196,17 @@ pub enum OctaveIntent {
     Player(Box<PlayerAction>),
     /// Ce que le moteur audio de l'hôte rapporte au lecteur.
     PlayerEngine { event: Box<EngineEvent> },
+    /// Le même rapport, sans rien en retour : pour un moteur audio qui le dit plusieurs fois par seconde.
+    PlayerNews { event: Box<EngineEvent> },
     /// L'état du lecteur : instantané, position, vue de la file.
     PlayerState,
+    /// Le mini-lecteur et « À l'écoute », en une vue courte.
+    ListeningView,
+    /// La file à venir, en rangées prêtes à dessiner : sa file d'attente, la suite, les suggestions.
+    QueueRows,
+    /// Quelque chose arrive dans l'app (une vidéo part, on quitte Octave, un code est passé) : la musique fait ce que
+    /// dit la règle (`octave/listening`). Rend l'état du lecteur après.
+    MusicMoment { moment: MusicMoment },
     /// La musique elle-même : bibliothèque, playlists, favoris, source d'un titre, rapport
     /// d'écoute — par le serveur Tentacle, ou par Jellyfin en direct (`call` dit quoi).
     Music(Box<MusicCall>),
@@ -287,7 +298,11 @@ pub enum OctaveAnswer {
     LiveRestore(LiveRestored),
     Player(Box<PlayerTold>),
     PlayerEngine(Box<PlayerTold>),
+    PlayerNews,
     PlayerState(Box<PlayerTold>),
+    ListeningView(Box<super::listening::ListeningView>),
+    QueueRows(super::listening::QueueRows),
+    MusicMoment(Box<PlayerTold>),
     /// La réponse a la forme du contrat de musique (`MusicStatus`, `MusicAlbumPage`,
     /// `MusicPlaylistDetail`… de `@tentacle-tv/shared/music`), selon l'appel.
     Music(#[ts(type = "unknown")] Value),
@@ -377,7 +392,17 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::PlayerEngine { event } => {
             OctaveAnswer::PlayerEngine(Box::new(player::player_engine(context, &event)))
         }
+        OctaveIntent::PlayerNews { event } => {
+            player::player_news(context, &event);
+            OctaveAnswer::PlayerNews
+        }
         OctaveIntent::PlayerState => OctaveAnswer::PlayerState(Box::new(player::player_state(context))),
+        OctaveIntent::ListeningView => OctaveAnswer::ListeningView(Box::new(super::listening::listening_view(context))),
+        OctaveIntent::QueueRows => OctaveAnswer::QueueRows(super::listening::queue_rows(context)),
+        OctaveIntent::MusicMoment { moment } => {
+            super::listening::happens(context, moment);
+            OctaveAnswer::MusicMoment(Box::new(player::player_state(context)))
+        }
         OctaveIntent::Music(call) => OctaveAnswer::Music(net::run(context, *call).await?),
         OctaveIntent::Extension(call) => OctaveAnswer::Extension(extension::extension(context, *call).await?),
         OctaveIntent::MusicEvent { event } => OctaveAnswer::MusicEvent(extension::music_event(context, &event)),
