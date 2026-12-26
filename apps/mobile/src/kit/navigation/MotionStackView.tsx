@@ -5,7 +5,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
-import { runOnJS } from "react-native-reanimated";
+import { runOnJS, runOnUI } from "react-native-reanimated";
 import { StackActions, type NavigationHelpers, type ParamListBase, type Route } from "@react-navigation/native";
 import { fadeTo, isCalm, springTo, TIME } from "../motion";
 import { takeNextHow } from "./nextTransition";
@@ -38,6 +38,19 @@ function useStage(): Stage {
   const insets = useSafeAreaInsets();
   const corner = insets.top >= 44 ? 50 : 30;
   return useMemo(() => ({ width, height, corner }), [width, height, corner]);
+}
+
+/**
+ * Quand ce qu'on vient d'allumer est vraiment à l'écran : deux images comptées par le fil d'affichage. La carte ne se
+ * cache qu'alors, sous l'écran qui grandit et la couvre toujours ; plus tôt, sa place restait vide un instant.
+ */
+function afterShown(run: () => void) {
+  runOnUI(() => {
+    "worklet";
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => { runOnJS(run)(); });
+    });
+  })();
 }
 
 export function MotionStackView({ state, descriptors, navigation }: Props) {
@@ -159,8 +172,7 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
     departure.then(() => {
       if (entry.cover.leaving.value) return;
       lit.value = 1;
-      // La carte se cache une image plus tard, sous celle qui s'envole : dans l'autre ordre, sa place restait vide un instant.
-      requestAnimationFrame(() => {
+      afterShown(() => {
         if (entry.origin?.uid && !entry.cover.leaving.value && entries.get(key) === entry) origins.get(entry.origin.uid)?.setHidden(true);
       });
       entry.p.value = how === "fade" ? fadeTo(1, TIME.tab, done) : springTo(1, how === "slide" ? "slide" : "open", { onDone: done });
