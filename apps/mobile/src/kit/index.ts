@@ -31,6 +31,7 @@ export { RESUME_SHELF, ResumeShelf, type ResumeItem, type ResumeShelfProps } fro
 export { ColorRibbon, type ColorRibbonProps } from "./components/Ribbon";
 export { Caption, Divider, Lines, OptionRow, Panel, Row, SegmentRow, SwitchRow, type RowProps } from "./components/Rows";
 export { Scene, Shore, useSceneHeight, type SceneProps } from "./components/Scene";
+export { PersonCard, type PersonCardProps } from "./components/PersonCard";
 export { Pips, ScenePager, type ScenePagerProps } from "./components/ScenePager";
 export { ActionGradient, SkinFade } from "./components/SkinGradient";
 export { Slider, type SliderProps } from "./components/Slider";

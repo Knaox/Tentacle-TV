@@ -2,10 +2,10 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
-  ActionRow, Button, ButtonRow, ColorRibbon, FilmTitle, Gutter, Lines, Meta, NamedAction, PosterCard, Rail, RateStars, RoundButton, Row, Scene, Section, Shore, Star, ToggleButton, Txt,
+  ActionRow, Button, ButtonRow, ColorRibbon, FilmTitle, Gutter, Lines, Meta, NamedAction, PersonCard, PosterCard, Rail, RateStars, RoundButton, Row, Scene, Section, Shore, Star, ToggleButton, Txt,
   useKitSize, useSceneHeight,
 } from "../..";
-import { FILMS, RESUMABLE } from "../demo";
+import { FACE, FILMS, RESUMABLE } from "../demo";
 import { DEMO_RIBBON } from "../demoRibbon";
 
 export function FilmPage() {
@@ -60,6 +60,9 @@ export function FilmPage() {
             <Row title="Musique" value="Joram Letwory" />
             <Row title="Image" value="4K, HDR, Atmos" />
           </Lines>
+        </Section>
+        <Section title="Distribution">
+          <Rail items={["Derek de Lint", "Sergio Hasselbaink", "Rogier Schippers", "Vanja Rukavina", "Denise Rebergen"]} keyOf={(name) => name} render={(name, i) => <PersonCard name={name} note={["Vieux Thom", "Barley", "Capitaine", "Jeune Thom", "Celia"][i]} picture={i === 0 ? FACE : null} />} />
         </Section>
         <Section title="Pour prolonger" more="Tout voir">
           <Rail items={FILMS} keyOf={(one) => one.id} render={(one) => <PosterCard title={one.title} note={one.year} rating={one.rating} seen={one.seen} picture={one.poster} />} />

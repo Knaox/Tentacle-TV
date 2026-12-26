@@ -64,7 +64,7 @@ export function ResumeShelf<T extends ResumeItem>({ title, items, current, place
     <DarkSkin>
       <Gutter style={[st.shelf, { bottom: pad ? 20 : 10 }]}>
         <View style={st.head}>
-          <Title size="item" lines={1} style={st.title}>{title}</Title>
+          <Title size={pad ? "section" : "item"} lines={1} style={st.title}>{title}</Title>
           <Pips count={items.length} place={place} />
         </View>
         <Rail listRef={list} items={items} keyOf={keyOf} itemWidth={card} gap={gap} render={render} />
