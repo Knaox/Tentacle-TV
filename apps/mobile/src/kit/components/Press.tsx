@@ -9,6 +9,8 @@ const EASE = Easing.bezier(0.23, 1, 0.32, 1);
 
 export interface PressProps {
   onPress?: () => void;
+  /** Le doigt se pose : préparer ce que l'appui ouvrira (un film, une fiche). Rien ne doit s'y voir. */
+  onPressIn?: () => void;
   onLongPress?: () => void;
   /** Le nom de l'appui long (« Plus de gestes ») : VoiceOver et TalkBack le proposent en action, personne n'a à le deviner. */
   holdLabel?: string;
@@ -36,7 +38,7 @@ export interface PressProps {
  * En mouvement réduit, elle pâlit au lieu de bouger.
  */
 export const Press = forwardRef<View, PressProps>(function Press(
-  { onPress, onLongPress, holdLabel, label, hint, role = "button", state, disabled, pales = true, busy, scale = 0.965, hitSlop, style, children, testID },
+  { onPress, onPressIn, onLongPress, holdLabel, label, hint, role = "button", state, disabled, pales = true, busy, scale = 0.965, hitSlop, style, children, testID },
   ref,
 ) {
   const held = useSharedValue(0);
@@ -44,7 +46,10 @@ export const Press = forwardRef<View, PressProps>(function Press(
   const motion = useAnimatedStyle(() => (
     still ? { opacity: 1 - held.value * 0.35 } : { transform: [{ scale: 1 - held.value * (1 - scale) }] }
   ));
-  const down = useCallback(() => { held.value = withTiming(1, { duration: 110, easing: EASE }); }, [held]);
+  const down = useCallback(() => {
+    held.value = withTiming(1, { duration: 110, easing: EASE });
+    onPressIn?.();
+  }, [held, onPressIn]);
   const actions = useMemo(() => (holdLabel && onLongPress ? [{ name: "hold", label: holdLabel }] : undefined), [holdLabel, onLongPress]);
   const act = useCallback((event: AccessibilityActionEvent) => { if (event.nativeEvent.actionName === "hold") onLongPress?.(); }, [onLongPress]);
   const up = useCallback(() => { held.value = withTiming(0, { duration: 200, easing: EASE }); }, [held]);
