@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect } from "react";
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
@@ -74,18 +74,23 @@ export function Chips<K extends string>({ options, value, onChange, label, wrap 
 export function Segmented<K extends string>({ options, value, onChange, label, style }: ChoiceProps<K> & { style?: StyleProp<ViewStyle> }) {
   const { styles } = useSkin();
   const still = useReducedMotion();
-  const [width, setWidth] = useState(0);
   const index = Math.max(0, options.findIndex((one) => one.key === value));
   const place = useSharedValue(index);
   useEffect(() => {
     place.value = still ? index : withTiming(index, { duration: 360, easing: EASE });
   }, [index, place, still]);
-  const part = Math.max(0, width - 6) / options.length;
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: place.value * part }] }), [part]);
-  const measure = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
+  // La largeur d'un segment est une valeur PARTAGÉE, et la pastille toujours montée : mesurée par React, elle arrivait
+  // parfois avant que la pastille soit connue du fil d'interface, et la laissait sur le premier choix (vu sur Android).
+  const part = useSharedValue(0);
+  const thumb = useAnimatedStyle(() => ({ opacity: part.value > 0 ? 1 : 0, transform: [{ translateX: place.value * part.value }] }));
+  const measure = useCallback((event: LayoutChangeEvent) => {
+    part.value = Math.max(0, event.nativeEvent.layout.width - 6) / options.length;
+  }, [part, options.length]);
   return (
     <Animated.View accessibilityRole="tablist" accessibilityLabel={label} onLayout={measure} style={[st.segmented, style, styles.fill.fill]}>
-      {width > 0 ? <Animated.View style={[st.thumb, { width: part }, thumb, styles.fill.ink]} /> : null}
+      <View pointerEvents="none" style={st.lane}>
+        <Animated.View style={[st.thumb, { width: `${100 / options.length}%` }, thumb, styles.fill.ink]} />
+      </View>
       {options.map((one, i) => (
         <Press
           key={one.key} role="tab" state={{ selected: i === index }} label={one.label} hitSlop={VERTICAL} scale={0.97}
@@ -140,7 +145,8 @@ const st = StyleSheet.create({
   chips: { flexGrow: 0, marginVertical: -4 },
   wrapped: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   segmented: { flexDirection: "row", padding: 3, borderRadius: 21 },
-  thumb: { position: "absolute", left: 3, top: 3, bottom: 3, borderRadius: 18 },
+  lane: { position: "absolute", left: 3, right: 3, top: 3, bottom: 3 },
+  thumb: { height: "100%", borderRadius: 18 },
   segment: { flex: 1, flexDirection: "row", gap: 6, height: 36, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   segmentText: { flexShrink: 1 },
   track: { width: 52, height: 32, borderRadius: 16, justifyContent: "center" },

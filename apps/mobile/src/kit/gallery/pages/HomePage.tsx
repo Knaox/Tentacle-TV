@@ -24,7 +24,7 @@ export function HomePage() {
         <ScenePager
           items={RESUMABLE} faces={RESUME_FACES} keyOf={(film) => film.id} page={page} onPage={setPage} place={place} height={height}
           render={(film, artStyle) => (
-            <Scene picture={film.backdrop} focus={film.focus} height={height} artStyle={artStyle} bottom={pad ? RESUME_SHELF.pad : RESUME_SHELF.phone}>
+            <Scene origin={`media:${film.id}`} picture={film.backdrop} focus={film.focus} height={height} artStyle={artStyle} bottom={pad ? RESUME_SHELF.pad : RESUME_SHELF.phone}>
               <FilmTitle title={film.title} max={pad ? 128 : 104} width={pad ? 640 : undefined} />
               <Meta strong={film.left} items={[film.genres]} style={st.meta}><Star value={film.rating} /></Meta>
               {pad ? <Txt kind="lead" tone="ink2" lines={2} style={st.story}>{film.story}</Txt> : null}
@@ -46,7 +46,7 @@ export function HomePage() {
           <Rail items={RESUMABLE.slice(1, 4)} keyOf={(film) => film.id} render={(film) => <WideCard title={film.title} note={film.genres} picture={film.backdrop} focus={film.focus} progress={film.progress} />} />
         </Section>
         <Section title="Pour vous" more="Tout voir" onMore={nothing}>
-          <Rail items={FILMS} keyOf={(film) => film.id} render={(film) => <PosterCard title={film.title} note={film.year} rating={film.rating} seen={film.seen} picture={film.poster} />} />
+          <Rail items={FILMS} keyOf={(film) => film.id} render={(film) => <PosterCard origin={`media:${film.id}`} title={film.title} note={film.year} rating={film.rating} seen={film.seen} picture={film.poster} />} />
         </Section>
       </Gutter>
     </>
