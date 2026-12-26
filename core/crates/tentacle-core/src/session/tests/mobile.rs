@@ -6,13 +6,13 @@ use crate::host::testing::{TEST_TOKEN, TEST_USER_ID};
 use crate::session::store::token_mark;
 use crate::session::{SessionMode, merge_fresh_user};
 
-const GUEST_ID: &str = "33333333333333333333333333333333";
+pub(super) const GUEST_ID: &str = "33333333333333333333333333333333";
 
-fn ask(host: &TestHost, intent: Value) -> Value {
+pub(super) fn ask(host: &TestHost, intent: Value) -> Value {
     host.ask(intent)
 }
 
-fn session(kind: &str) -> Value {
+pub(super) fn session(kind: &str) -> Value {
     json!({ "domain": "session", "type": kind })
 }
 
@@ -22,7 +22,7 @@ fn picked_guest() -> Value {
         "profile": { "userId": GUEST_ID, "name": "Lea", "kind": "guest", "color": "violet", "imageTag": "t1", "hasPin": false } })
 }
 
-fn in_guest_profile() -> TestHost {
+pub(super) fn in_guest_profile() -> TestHost {
     let host = TestHost::with_server_session();
     let answer = ask(
         &host,
@@ -191,33 +191,6 @@ fn a_profile_the_server_ends_gives_the_session_back_without_the_kept_credentials
         ["profileEnded", "changed"],
         "« Qui regarde ? » avant la session du compte"
     );
-}
-
-/// Le jeton refusé écran verrouillé : ce qui ne se lit pas n'est pas « absent ». Ni déconnexion, ni
-/// identifiants effacés, ni compte ouvert à la place d'un profil ; déverrouillé, tout se tranche.
-#[test]
-fn a_locked_phone_never_signs_out() {
-    let host = TestHost::with_server_session();
-    host.platform.set_item(
-        "tentacle_credentials",
-        r#"{"username":"Knaoxtest","password":"mot-de-passe"}"#,
-    );
-    host.platform.lock_items(&["tentacle_credentials"]);
-    host.http.replay("tentacle/auth_refresh.invalid.json");
-    assert_eq!(ask(&host, session("validate"))["data"], "unreachable");
-    assert!(host.context().session.current().is_some());
-    assert!(host.platform.item("tentacle_credentials").is_some());
-
-    host.platform.lock_items(&[]);
-    host.http.replay("tentacle/auth_refresh.invalid.json");
-    host.http.replay("tentacle/auth_login.ok.json");
-    assert_eq!(ask(&host, session("validate"))["data"], "ok");
-
-    let host = in_guest_profile();
-    host.platform.lock_items(&["tentacle_profile_session"]);
-    host.http.replay("tentacle/auth_refresh.invalid.json");
-    assert_eq!(ask(&host, session("validate"))["data"], "unreachable");
-    assert_eq!(host.context().session.user_id().as_deref(), Some(GUEST_ID));
 }
 
 #[test]

@@ -42,6 +42,11 @@ fn may_become_direct(reason: JellyfinRouteReason) -> bool {
     )
 }
 
+/// L'app est derrière : peut-être sur un téléphone verrouillé, où un secret ne se lit pas.
+pub(crate) fn app_is_behind(context: &CoreContext) -> bool {
+    context.session.route().asleep()
+}
+
 /// L'app passe derrière (`false`) ou revient devant (`true`).
 pub(crate) fn app_active(context: &CoreContext, active: bool) {
     let route = context.session.route();

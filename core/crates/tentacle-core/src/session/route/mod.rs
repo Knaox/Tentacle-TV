@@ -34,7 +34,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 pub use probe::{Outcome, PROBE_TIMEOUT_MS};
-pub(crate) use rest::app_active;
+pub(crate) use rest::{app_active, app_is_behind};
 pub use rules::{Restriction, candidates, eligibility, is_tentacle_token, restriction};
 pub use state::RouteState;
 
