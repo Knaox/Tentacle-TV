@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
 
 import { Button, Chips, GutterProvider, INK, Glass, SkinProvider, Txt, useKitSize, useSkin, type SkinMode } from "..";
+import { hardFace } from "./hard";
+import type { Passage } from "./passages/Passage";
 import { SAMPLE_FACES } from "./sampleFaces";
 import { PAGES, PAGE_KEYS, type PageKey } from "./pages";
 
@@ -15,6 +17,9 @@ export interface GalleryState {
   mode: SkinMode;
   /** Sans les commandes de la galerie : une capture à poser à côté de la maquette. */
   bare: boolean;
+  /** Une image difficile (`hard.ts`) : la page et ses couleurs. */
+  film?: string;
+  passage?: Passage;
 }
 
 const FACES = [INK, ...SAMPLE_FACES];
@@ -30,7 +35,7 @@ export function Gallery({ initial }: { initial: GalleryState }) {
     if (y !== undefined) setTimeout(() => scroll.current?.scrollTo({ y, animated: false }), 60);
   }, []);
   useEffect(() => { (globalThis as { __kit?: Bench }).__kit = { show }; }, [show]);
-  const face = FACES.find((one) => one.id === state.skin) ?? INK;
+  const face = (state.film ? hardFace(state.film) : undefined) ?? FACES.find((one) => one.id === state.skin) ?? INK;
   return (
     <GestureHandlerRootView style={st.fill}>
       <SkinProvider face={face} mode={state.mode}>
@@ -53,10 +58,10 @@ function GalleryPage({ state, show, scroll }: { state: GalleryState; show: Bench
       <StatusBar style={state.mode === "dark" || page.scene ? "light" : "dark"} />
       <GutterProvider left={side ?? (pad ? 44 : 20)} right={pad ? 44 : 20}>
         <ScrollView
-          key={state.page} ref={scroll} style={st.fill} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+          key={`${state.page}${state.film ?? ""}`} ref={scroll} style={st.fill} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingTop: page.scene ? 0 : insets.top + (pad ? 54 : 62), paddingBottom: insets.bottom + 130 }}
         >
-          <Page onSkin={(skin) => show({ skin })} skin={state.skin} mode={state.mode} />
+          <Page onSkin={(skin) => show({ skin })} skin={state.skin} mode={state.mode} film={state.film} passage={state.passage} />
         </ScrollView>
       </GutterProvider>
       {state.bare ? null : <Controls state={state} show={show} bottom={insets.bottom + 8} />}

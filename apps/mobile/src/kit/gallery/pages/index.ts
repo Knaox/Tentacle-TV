@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 
 import type { SkinMode } from "../../theme";
+import type { Passage } from "../passages/Passage";
 import { ColorsPage } from "./ColorsPage";
 import { ExtremesPage } from "./ExtremesPage";
 import { FilmPage } from "./FilmPage";
@@ -18,6 +19,10 @@ export interface PageProps {
   skin: string;
   mode: SkinMode;
   onSkin: (id: string) => void;
+  /** Une image difficile (`hard.ts`), à la place du film de la page. */
+  film?: string;
+  /** Le passage de l'image à la page, à comparer. */
+  passage?: Passage;
 }
 
 interface GalleryPageSpec {

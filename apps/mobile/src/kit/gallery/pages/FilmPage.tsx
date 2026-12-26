@@ -2,18 +2,22 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
-  ActionRow, Button, ButtonRow, ColorRibbon, FilmTitle, Gutter, Lines, Meta, NamedAction, PersonCard, PosterCard, Rail, RateStars, RoundButton, Row, Scene, Section, Shore, Star, ToggleButton, Txt,
+  ActionRow, Button, ButtonRow, ColorRibbon, FilmTitle, Gutter, Lines, Meta, NamedAction, PersonCard, PosterCard, Rail, RateStars, RoundButton, Row, Scene, Section, Star, ToggleButton, Txt,
   useKitSize, useSceneHeight,
 } from "../..";
 import { FACE, FILMS, RESUMABLE } from "../demo";
 import { DEMO_RIBBON } from "../demoRibbon";
+import { HARD } from "../hard";
+import { PassageBelow, PassageScene } from "../passages/Passage";
+import { FilmArt } from "./FilmArt";
+import type { PageProps } from "./index";
 
-export function FilmPage() {
+export function FilmPage({ film: hard, passage, skin }: PageProps) {
   const { pad } = useKitSize();
   const height = useSceneHeight("film");
   const [on, setOn] = useState({ list: false, fav: true, seen: false });
   const [rate, setRate] = useState(4);
-  const film = RESUMABLE[1];
+  const film = HARD.find((one) => one.id === hard) ?? RESUMABLE[1];
   const toggles = (kind: "plain" | "glass", size: number) => [
     <ToggleButton key="list" kind={kind} size={size} icon="bookmark_simple" label="Ma liste" on={on.list} onChange={(list) => setOn({ ...on, list })} />,
     <ToggleButton key="fav" kind={kind} size={size} icon="heart" label="Favoris" on={on.fav} onChange={(fav) => setOn({ ...on, fav })} />,
@@ -22,7 +26,8 @@ export function FilmPage() {
   ];
   return (
     <>
-      <Scene picture={film.backdrop} focus={film.focus} height={height} bottom={10}>
+      <PassageScene kind={passage}>
+      <Scene picture={film.backdrop} art={film.backdrop ? undefined : <FilmArt poster={film.poster} />} focus={film.focus} height={height} bottom={10}>
         <FilmTitle title={film.title} max={pad ? 116 : 104} lines={pad ? 1 : 2} width={pad ? 760 : undefined} />
         <Meta items={[film.year, film.length, film.genres]} style={st.meta}><Star value={film.rating} /></Meta>
         {pad ? <Txt kind="lead" tone="ink2" lines={3} style={st.story}>{film.story}</Txt> : null}
@@ -35,7 +40,8 @@ export function FilmPage() {
           </View>
         ) : null}
       </Scene>
-      <Shore />
+      </PassageScene>
+      <PassageBelow kind={passage} skin={hard ?? skin}>
       <Gutter style={st.body}>
         {pad ? null : (
           <>
@@ -68,6 +74,7 @@ export function FilmPage() {
           <Rail items={FILMS} keyOf={(one) => one.id} render={(one) => <PosterCard title={one.title} note={one.year} rating={one.rating} seen={one.seen} picture={one.poster} />} />
         </Section>
       </Gutter>
+      </PassageBelow>
     </>
   );
 }
