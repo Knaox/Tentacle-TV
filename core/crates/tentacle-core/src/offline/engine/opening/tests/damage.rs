@@ -180,6 +180,27 @@ fn an_app_killed_while_repairing_finishes_at_the_next_opening() {
     }
 }
 
+/// Un disque qui lâche : les bases mises de côté ne s'empilent pas sans fin.
+#[test]
+fn only_the_last_damaged_bases_are_kept() {
+    let device = Device::of_1_40();
+    for old in 1..=5 {
+        device.write(&format!("tentacle-offline.db.damaged-{old}"), b"abimee");
+        device.write(&format!("tentacle-offline.db.damaged-{old}-wal"), b"journal");
+    }
+    scribble(&device, root_page(&device, "report_queue"), 4_096);
+    drop(device.open().expect("la base est refaite"));
+    let aside: Vec<String> = device
+        .names()
+        .into_iter()
+        .filter(|name| name.contains(".damaged-") && !name.ends_with("-wal") && !name.ends_with("-shm"))
+        .collect();
+    let named = |at: i64| format!("tentacle-offline.db.damaged-{at}");
+    assert_eq!(aside.len(), 3, "{aside:?}");
+    assert!([4, 5, NOW].iter().all(|at| aside.contains(&named(*at))), "{aside:?}");
+    assert!(!device.names().contains(&"tentacle-offline.db.damaged-1-wal".to_owned()));
+}
+
 /// Une base qui refuse sans être abîmée reste où elle est.
 #[test]
 fn a_locked_base_is_not_a_damaged_base() {
