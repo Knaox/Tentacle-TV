@@ -4,7 +4,8 @@
  * serait du blanc sur du sombre. Ses petits verres sont sombres sur l'image et clairs sur la page. Hors ligne et en économie, la
  * pastille d'état prend le milieu. « Mes contenus » et le profil y restent tant que « Moi » n'est pas refait.
  */
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef, type ComponentType } from "react";
+import { useSegments } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFunctionHere } from "@tentacle-tv/api-client";
@@ -29,7 +30,14 @@ import { HeaderVeil } from "./HeaderVeil";
 import { useInkOver, useOwnPage } from "./pageUnder";
 import { HEADER, headerFootprint } from "./useShellInsets";
 
-export const ShellHeader = memo(function ShellHeader() {
+interface ShellHeaderProps {
+  /** L'en-tête à soi d'un onglet, par son nom : il remplace le commutateur, la cloche et le reste. */
+  pieces?: Readonly<Record<string, ComponentType>>;
+}
+
+export const ShellHeader = memo(function ShellHeader({ pieces }: ShellHeaderProps) {
+  const tab = useTabName();
+  const Own = (tab && pieces?.[tab]) || HeaderPieces;
   const theme = useTheme();
   const page = useOwnPage();
   const over = useInkOver(page, useSafeAreaInsets().top + HEADER.height / 2 + 4) === "light" && theme.scheme === "light";
@@ -39,11 +47,21 @@ export const ShellHeader = memo(function ShellHeader() {
     <>
       <SkinProvider><HeaderVeil page={page} /></SkinProvider>
       <SkinProvider mode={over ? "dark" : theme.scheme}>
-        <AppThemeContext.Provider value={over ? dark : theme}><HeaderPieces /></AppThemeContext.Provider>
+        <AppThemeContext.Provider value={over ? dark : theme}><Own /></AppThemeContext.Provider>
       </SkinProvider>
     </>
   );
 });
+
+/** L'onglet regardé, d'après la route ; `index` : l'accueil. */
+function useTabName(): string | null {
+  const segments = useSegments() as string[];
+  const [group, tab] = segments;
+  const known = useRef<string | null>(null);
+  // Une page ouverte par-dessus : l'en-tête, qui recule avec l'onglet, garde le sien.
+  if (group === "(tabs)") known.current = tab ?? "index";
+  return known.current;
+}
 
 const HeaderPieces = memo(function HeaderPieces() {
   const safe = useSafeAreaInsets();

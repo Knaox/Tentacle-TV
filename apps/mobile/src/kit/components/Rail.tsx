@@ -35,6 +35,8 @@ export function Rail<T>({ items, keyOf, render, gap = 12, itemWidth, listRef, st
       ItemSeparatorComponent={Gap}
       getItemLayout={itemWidth ? (_, index) => ({ length: itemWidth, offset: left + index * (itemWidth + gap), index }) : undefined}
       showsHorizontalScrollIndicator={false}
+      // Un titre qui arrive en tête ne déplace pas celui qu'on regarde ; au début de la rangée, on le voit arriver.
+      maintainVisibleContentPosition={HOLD}
       initialNumToRender={4}
       maxToRenderPerBatch={4}
       windowSize={5}
@@ -44,6 +46,8 @@ export function Rail<T>({ items, keyOf, render, gap = 12, itemWidth, listRef, st
     />
   );
 }
+
+const HOLD = { minIndexForVisible: 0, autoscrollToTopThreshold: 24 } as const;
 
 export interface SectionProps {
   title: string;
