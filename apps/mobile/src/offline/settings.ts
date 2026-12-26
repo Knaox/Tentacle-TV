@@ -11,8 +11,7 @@
  */
 
 import { useSyncExternalStore } from "react";
-import { settingOf, writeSetting } from "./engine/mirror";
-import { onOfflineSettingsLoaded } from "./engineRuntime";
+import { onOfflineSettingsLoaded, settingOf, writeSetting } from "./engine/mirror";
 
 const WIFI_ONLY_KEY = "wifi_only";
 const BACKGROUND_TRANSFERS_KEY = "background_transfers";

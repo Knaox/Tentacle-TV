@@ -110,17 +110,12 @@ export function whenOfflineReady(): Promise<void> {
 async function start(): Promise<boolean> {
   if (!(await whenOpen())) return false;
   await loadSettings().catch(() => undefined);
-  tellAll(settingsListeners);
   await onChanged();
   // Le disque est toujours là, même hors ligne : l'espace se recale, les restes d'un arrêt s'effacent.
   tellOffline({ domain: "offline", type: "repairUsage", removeOrphans: true });
   runHevcRepair();
   return true;
 }
-
-const settingsListeners = new Set<() => void>();
-/** Les réglages de la base viennent d'être lus. */
-export const onOfflineSettingsLoaded = (listener: () => void): (() => void) => subscribe(settingsListeners, listener);
 
 /** Le natif écoute le moteur, avec les mots de sa notification. Redit quand la langue change. */
 const listenNatively = (): void => void startOfflineHost(hostWords());
