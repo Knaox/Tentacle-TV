@@ -212,7 +212,7 @@ async fn read(remote: &Remote, item_id: &str) -> Result<Value, JellyfinError> {
 }
 
 /// La note déjà posée. Une liste de notes en panne n'emporte pas la feuille : le titre se dit « pas noté ».
-async fn score_of(context: &CoreContext, identity: Option<&PersonalIdentity>) -> Option<f64> {
+pub(crate) async fn score_of(context: &CoreContext, identity: Option<&PersonalIdentity>) -> Option<f64> {
     let key = personal_key(identity?);
     let same = |entry: &super::personal::RatingEntry| {
         personal_key(&PersonalIdentity {
