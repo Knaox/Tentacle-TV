@@ -127,6 +127,9 @@ pub struct FicheView {
     /// La licence d'un film ouvert (`useMediaLicense`) : le panneau « Licence » ; `null` : aucun.
     #[serde(default)]
     pub license: Option<super::license::ResolvedLicense>,
+    /// Jellyfin n'a pas (encore) trouvé ce titre : ni identifiant, ni résumé (`missing_metadata`).
+    #[serde(default)]
+    pub lacks_metadata: bool,
 }
 
 fn text(value: &Value, pointer: &str) -> Option<String> {
@@ -266,6 +269,7 @@ pub fn fiche_view_of(remote: &Remote, item: &Value) -> Option<FicheView> {
         default_version,
         license: super::license::resolve_license(item),
         saga_collection_id: super::saga::saga_collection_id(item),
+        lacks_metadata: super::missing_metadata::lacks_metadata(item),
         kind,
         id,
     })

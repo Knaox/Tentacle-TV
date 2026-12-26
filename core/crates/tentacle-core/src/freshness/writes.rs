@@ -38,6 +38,13 @@ pub const WRITES: &[Write] = &[
     write("library.recentSearchPush", &[]).rereads("recentSearchList", &[]),
     write("library.recentSearchRemove", &[]).rereads("recentSearchList", &[]),
     write("library.recentSearchClear", &[]).rereads("recentSearchList", &[]),
+    // Un titre supprimé quitte toutes les rangées qui le montraient.
+    write(
+        "library.deletionRun",
+        &[
+            Libraries, Resume, NextUp, Latest, Watched, Featured, Watchlist, Favorites,
+        ],
+    ),
     write("library.rateItem", &[Ratings, Recommendations]),
     write("library.deleteRating", &[Ratings, Recommendations]),
     // ── « Pour vous »

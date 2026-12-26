@@ -8,7 +8,7 @@ const NAMESPACES = [
   "tickets", "pairing", "quickConnect", "preferences", "about", "notifications", "nav",
   "adminPlugins", "adminInvites", "adminServices", "adminMetadata", "adminJellyfin", "adminRecommended", "media", "errors", "profile", "disclaimer",
   "watchTogether", "downloads", "easterEggs", "reco", "whatsNew", "offline", "sessions", "search",
-  "cards", "library", "watchlist", "favorites", "swipe",
+  "cards", "titleMobile", "library", "watchlist", "favorites", "swipe",
   "share",
   "stats",
   "statsShare",
