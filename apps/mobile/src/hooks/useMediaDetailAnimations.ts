@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import {
-  useSharedValue, useAnimatedStyle, useAnimatedScrollHandler,
+  useSharedValue, useAnimatedStyle,
   withSpring, withDelay, withTiming, Easing, interpolate, Extrapolation,
 } from "react-native-reanimated";
 import type { MediaItem } from "@tentacle-tv/shared";
+import { useScreenScroll } from "@/kit/navigation/useScreenScroll";
 
 /**
  * Animations de la fiche détail — extraites pour garder l'écran sous 300 lignes.
@@ -13,9 +14,9 @@ import type { MediaItem } from "@tentacle-tv/shared";
  */
 export function useMediaDetailAnimations(itemId: string, item: MediaItem | undefined, backdropH: number) {
   // Parallax + one-shot Ken Burns zoom (scale 1 → 1.06 over 8s, then frozen).
-  const scrollY = useSharedValue(0);
+  // Le défilement de la page est celui de la pile : tirer la fiche vers le bas, depuis le haut, la referme.
+  const { scrollY, onScroll: scrollHandler } = useScreenScroll();
   const zoomScale = useSharedValue(1);
-  const scrollHandler = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
   useEffect(() => { zoomScale.value = 1; zoomScale.value = withTiming(1.06, { duration: 8000, easing: Easing.linear }); }, [zoomScale]);
   const backdropStyle = useAnimatedStyle(() => ({
     transform: [

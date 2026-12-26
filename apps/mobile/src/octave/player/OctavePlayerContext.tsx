@@ -108,6 +108,11 @@ export function OctavePlayerProvider({ children }: { children: ReactNode }) {
   return <PlayerContext.Provider value={player}>{children}</PlayerContext.Provider>;
 }
 
+/** Rend un lecteur déjà ouvert à ce que la coquille de l'app affiche hors d'Octave (le mini-lecteur). */
+export function OctavePlayerScope({ player, children }: { player: OctavePlayer; children: ReactNode }) {
+  return <PlayerContext.Provider value={player}>{children}</PlayerContext.Provider>;
+}
+
 /** Le lecteur, ou `null` hors d'Octave (un composant partagé peut s'en passer). */
 export function useOptionalOctavePlayer(): OctavePlayer | null {
   return useContext(PlayerContext);

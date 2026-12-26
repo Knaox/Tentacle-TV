@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, type ReactNode } from "react";
 import { View, Text, Pressable } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Feather } from "@expo/vector-icons";
@@ -16,7 +16,10 @@ import { haptic } from "@/utils/haptics";
  * Le contenu est le même (`NotificationCenter`) ; la pastille dit les non
  * lues, rafraîchies à l'instant où une notification s'écrit (socket partagé).
  */
-export function NotificationBell() {
+export function NotificationBell({ trigger }: {
+  /** Ce qui ouvre le centre, à la place de la cloche de l'en-tête : la ligne « Notifications » de la colonne d'iPad. */
+  trigger?: (open: () => void, unread: number, label: string) => ReactNode;
+} = {}) {
   const { t } = useTranslation("notifications");
   const { colors } = useTheme();
   const { isTablet } = useResponsive();
@@ -34,11 +37,13 @@ export function NotificationBell() {
     setVisible(true);
   }, []);
   const close = useCallback(() => setVisible(false), []);
+  const label = count > 0 ? `${t("title")}, ${t("unreadCount", { count })}` : t("title");
 
   if (!here) return null;
   return (
     <>
-      <Pressable onPress={openCenter} hitSlop={12} style={{ position: "relative" }} accessibilityRole="button" accessibilityLabel={count > 0 ? `${t("title")}, ${t("unreadCount", { count })}` : t("title")}>
+      {trigger ? trigger(openCenter, count, label) : (
+      <Pressable onPress={openCenter} hitSlop={12} style={{ position: "relative" }} accessibilityRole="button" accessibilityLabel={label}>
         <Feather name="bell" size={21} color={colors.text.primary} />
         {count > 0 && (
           <View style={{ position: "absolute", top: -4, right: -6, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.brand.violet, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
@@ -46,6 +51,7 @@ export function NotificationBell() {
           </View>
         )}
       </Pressable>
+      )}
 
       <NotificationCenter
         open={visible}

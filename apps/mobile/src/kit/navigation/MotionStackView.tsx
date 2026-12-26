@@ -1,0 +1,256 @@
+/**
+ * La pile à l'écran : elle suit l'état d'expo-router, garde les écrans qui partent le temps de leur
+ * retour, et donne à chacun son départ et son arrivée. La règle de qui se montre est dans `scenes.ts`.
+ */
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScreenContainer } from "react-native-screens";
+import { runOnJS } from "react-native-reanimated";
+import { StackActions, type NavigationHelpers, type ParamListBase, type Route } from "@react-navigation/native";
+import { fadeTo, isCalm, springTo, TIME } from "../motion";
+import { takeNextHow } from "./nextTransition";
+import { origins } from "./originRegistry";
+import { createEntry, type MotionEntry } from "./motionEntry";
+import { focusedLeaf } from "./focusedLeaf";
+import { resolveMotion, type MotionStackEvents, type MotionStackOptions, type MotionStackState } from "./motionTypes";
+import { dropScenes, reconcileScenes, STILL, topScene, type Scene } from "./scenes";
+import { ScreenCard } from "./ScreenCard";
+import type { PullCallbacks } from "./usePull";
+import { restingRect, type MotionMode, type Stage } from "./zoomGeometry";
+
+type StackRoute = Route<string>;
+interface Descriptor { options: MotionStackOptions; render: () => ReactElement }
+
+interface Props {
+  state: MotionStackState;
+  descriptors: Record<string, Descriptor>;
+  navigation: NavigationHelpers<ParamListBase, MotionStackEvents>;
+}
+
+interface Snapshot { routes: readonly StackRoute[]; scenes: Scene<StackRoute>[]; change: typeof STILL }
+
+function useStage(): Stage {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const corner = insets.top >= 44 ? 50 : 30;
+  return useMemo(() => ({ width, height, corner }), [width, height, corner]);
+}
+
+export function MotionStackView({ state, descriptors, navigation }: Props) {
+  const stage = useStage();
+  const entries = useRef(new Map<string, MotionEntry>()).current;
+  const kept = useRef(new Map<string, Descriptor>()).current;
+  const latest = useRef(state);
+  latest.current = state;
+
+  const [snapshot, setSnapshot] = useState<Snapshot>(() => ({ routes: state.routes, ...reconcileScenes<StackRoute>([], state.routes) }));
+  let current = snapshot;
+  if (snapshot.routes !== state.routes) {
+    current = { routes: state.routes, ...reconcileScenes(snapshot.scenes, state.routes) };
+    setSnapshot(current);
+  }
+  const { scenes, change } = current;
+
+  const descriptorOf = (key: string): Descriptor | undefined => {
+    const fresh = descriptors[key];
+    if (fresh) kept.set(key, fresh);
+    return fresh ?? kept.get(key);
+  };
+
+  const optionsOf = (key: string): MotionStackOptions => descriptorOf(key)?.options ?? {};
+
+  const entryOf = (route: StackRoute, index: number): MotionEntry => {
+    const known = entries.get(route.key);
+    if (known) return known;
+    const options = optionsOf(route.key);
+    const quiet = (route.params as Record<string, unknown> | undefined)?.__internal_expo_router_no_animation !== undefined;
+    const { mode } = quiet ? { mode: "none" as MotionMode } : resolveMotion(options, index === 0);
+    const opening = change.opening === route.key;
+    let source: Parameters<typeof createEntry>[4] = { origin: null, image: null, radius: 12 };
+    let rect = restingRect(stage);
+    if (opening && mode === "zoom" && !change.replaces) {
+      const below = topScene(snapshot.scenes)?.route;
+      const scope = below ? focusedLeaf(below) : null;
+      const id = options.origin?.((route.params ?? {}) as Record<string, unknown>) ?? null;
+      const found = origins.departure(id, scope, stage, Date.now());
+      if (found) {
+        rect = found.rect;
+        source = { origin: { uid: found.origin.uid, id, scope }, image: found.origin.image, radius: found.origin.radius };
+      } else source = { ...source, origin: { uid: 0, id, scope } };
+    }
+    const entry = createEntry(route.key, mode, rect, !opening, source);
+    entries.set(route.key, entry);
+    return entry;
+  };
+
+  const emit = useCallback((type: keyof MotionStackEvents, closing: boolean, target: string) => {
+    navigation.emit({ type, data: { closing }, target });
+  }, [navigation]);
+
+  /** Un mouvement est fini : on retire ce qu'il a caché ou refermé. */
+  const finish = useCallback((key: string) => {
+    const entry = entries.get(key);
+    if (!entry) return;
+    const live = latest.current.routes.some((r) => r.key === key);
+    if (entry.thrown && live) {
+      entry.away = true;
+      return;
+    }
+    emit("transitionEnd", !live, key);
+    if (!live && entry.origin) origins.get(entry.origin.uid)?.setHidden(false);
+    setSnapshot((now) => {
+      const rest = dropScenes(now.scenes, key);
+      const alive = new Set(rest.map((s) => s.route.key));
+      for (const known of entries.keys()) if (!alive.has(known)) { entries.delete(known); kept.delete(known); }
+      return { ...now, scenes: rest, change: STILL };
+    });
+  }, [entries, kept, emit]);
+
+  /** Où l'image doit se ranger : sa carte, remesurée ; sinon sous l'écran. */
+  const aim = useCallback((entry: MotionEntry) => {
+    if (entry.mode !== "zoom") return;
+    const routes = latest.current.routes;
+    const at = routes.findIndex((r) => r.key === entry.key);
+    const below = at > 0 ? routes[at - 1] : at < 0 ? routes.at(-1) : undefined;
+    const scope = below ? focusedLeaf(below) : null;
+    const found = origins.arrival(entry.origin, scope, entry.origin?.id ?? null, stage);
+    if (!found) {
+      entry.rect.value = restingRect(stage);
+      return;
+    }
+    if (entry.origin && found.origin.uid !== entry.origin.uid) {
+      origins.get(entry.origin.uid)?.setHidden(false);
+      entry.origin = { ...entry.origin, uid: found.origin.uid };
+      found.origin.setHidden(true);
+    }
+    entry.rect.value = found.rect;
+  }, [stage]);
+
+  const open = useCallback((entry: MotionEntry, replaces: boolean) => {
+    const asked = takeNextHow();
+    const how: MotionMode = entry.mode === "none" ? "none" : replaces || isCalm() ? "fade" : asked ?? entry.mode;
+    const { key, settled } = entry;
+    if (how === "none") {
+      entry.p.value = 1;
+      settled.value = 1;
+      finish(key);
+      return;
+    }
+    if (entry.origin?.uid) origins.get(entry.origin.uid)?.setHidden(true);
+    emit("transitionStart", false, key);
+    entry.how.value = how;
+    const done = (finished?: boolean) => {
+      "worklet";
+      if (!finished) return;
+      settled.value = 1;
+      runOnJS(finish)(key);
+    };
+    entry.p.value = how === "fade" ? fadeTo(1, TIME.tab, done) : springTo(1, how === "slide" ? "slide" : "open", { onDone: done });
+  }, [emit, finish]);
+
+  const close = useCallback((entry: MotionEntry) => {
+    const asked = takeNextHow();
+    const { key } = entry;
+    if (entry.away) { finish(key); return; }
+    if (entry.thrown) return;
+    emit("transitionStart", true, key);
+    const how: MotionMode = isCalm() && entry.mode !== "none" ? "fade" : asked ?? entry.mode;
+    if (how === "none") { finish(key); return; }
+    aim(entry);
+    entry.settled.value = 0;
+    entry.how.value = how;
+    const done = (finished?: boolean) => {
+      "worklet";
+      if (finished) runOnJS(finish)(key);
+    };
+    if (how === "fade") { entry.p.value = fadeTo(0, TIME.fade, done); return; }
+    entry.driftX.value = springTo(0, "drift", { precision: 0.3 });
+    entry.driftY.value = springTo(0, "drift", { precision: 0.3 });
+    entry.p.value = springTo(0, how === "slide" ? "slideClose" : "close", { precision: 0.002, onDone: done });
+  }, [aim, emit, finish]);
+
+  useLayoutEffect(() => {
+    const opened = change.opening ? entries.get(change.opening) : undefined;
+    if (opened) open(opened, change.replaces);
+    const closed = change.closing ? entries.get(change.closing) : undefined;
+    if (closed) close(closed);
+    // Un changement ne se joue qu'une fois : `open` et `close` ne le relancent pas quand l'écran tourne.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [change]);
+
+  const active = topScene(scenes)?.route.key;
+  const built = scenes.map((scene, index) => ({ scene, entry: entryOf(scene.route, index) }));
+
+  return (
+    <View style={styles.pile}>
+      <ScreenContainer enabled hasTwoStates={false} style={styles.pile}>
+        {built.map(({ scene, entry }, index) => {
+          const { key } = scene.route;
+          const options = optionsOf(key);
+          return (
+            <SceneCard
+              key={key}
+              entry={entry}
+              above={built.slice(index + 1).map((b) => b.entry)}
+              active={key === active}
+              root={index === 0}
+              stage={stage}
+              options={options}
+              // Pendant qu'il se referme, un écran couché garde l'orientation : l'app ne tourne qu'après.
+              orientation={optionsOf(scenes.at(-1)?.route.key ?? key).orientation ?? options.orientation}
+              navigation={navigation}
+              stackKey={state.key}
+              aim={aim}
+              finish={finish}
+            >
+              {descriptorOf(key)?.render()}
+            </SceneCard>
+          );
+        })}
+      </ScreenContainer>
+    </View>
+  );
+}
+
+interface SceneCardProps extends Omit<Parameters<typeof ScreenCard>[0], "motion" | "contentStyle" | "callbacks" | "back"> {
+  options: MotionStackOptions;
+  navigation: Props["navigation"];
+  stackKey: string;
+  aim: (entry: MotionEntry) => void;
+  finish: (key: string) => void;
+}
+
+/** Donne à la carte des propriétés stables : elle ne se rend que quand SON écran change. */
+function SceneCard({ options, navigation, stackKey, aim, finish, above, entry, root, children, ...rest }: SceneCardProps) {
+  const covers = useRef(above);
+  if (covers.current.length !== above.length || covers.current.some((e, i) => e !== above[i])) covers.current = above;
+
+  const { mode, edge, pull } = resolveMotion(options, root);
+  const motion = useMemo(() => ({ mode: root ? mode : entry.mode, edge, pull }), [root, mode, entry.mode, edge, pull]);
+
+  const back = useCallback(() => {
+    navigation.dispatch({ ...StackActions.pop(), source: entry.key, target: stackKey });
+  }, [navigation, entry.key, stackKey]);
+
+  const callbacks = useMemo<PullCallbacks>(() => ({
+    onGrab: () => aim(entry),
+    onThrow: () => {
+      entry.thrown = true;
+      navigation.emit({ type: "transitionStart", data: { closing: true }, target: entry.key });
+      back();
+    },
+    onAway: () => finish(entry.key),
+  }), [aim, finish, entry, navigation, back]);
+
+  return (
+    <ScreenCard {...rest} entry={entry} root={root} above={covers.current} motion={motion} contentStyle={options.contentStyle} callbacks={callbacks} back={back}>
+      {children}
+    </ScreenCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Ce qu'on voit autour d'une page qui recule : le noir de l'appareil, en clair comme en sombre.
+  pile: { flex: 1, backgroundColor: "#000", overflow: "hidden" },
+});

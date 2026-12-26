@@ -1,0 +1,106 @@
+/**
+ * La barre du bas du téléphone : une pilule de verre pour les onglets, et la loupe à côté. Elle se replie
+ * en descendant (il ne reste que l'onglet où l'on est) et revient en remontant ; la loupe s'étire et devient
+ * le champ de recherche. Le mini-lecteur vit au-dessus, et se glisse au milieu quand elle est repliée.
+ */
+import { memo, useEffect, useState } from "react";
+import { StyleSheet, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-reanimated";
+import { TIME, timeTo } from "../../motion";
+import { BAR, barBottom, foldedTabBox, miniBox, pillBox, searchBox, tabBoxes, type BarState, type Box } from "../barGeometry";
+import { MORPH } from "../morph";
+import { MorphGlass } from "../MorphGlass";
+import { useShellVeil } from "../ShellMotion";
+import { useShell } from "../shellStore";
+import type { ShellTabs } from "../shellTypes";
+import { useSkin } from "../../theme";
+import { BarSearch } from "./BarSearch";
+import { BarTab } from "./BarTab";
+import { useKeyboardLift } from "./useKeyboardLift";
+
+interface TabBarProps {
+  shell: ShellTabs;
+  /** L'écran regardé est la recherche. */
+  searching: boolean;
+  /** L'écran regardé se passe de barre (lecteur, « Qui regarde ? ») : elle descend. */
+  gone: boolean;
+}
+
+const place = ({ x, y, w, h }: Box) => ({ position: "absolute" as const, left: x, top: y, width: w, height: h });
+
+export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarProps) {
+  const { styles } = useSkin();
+  const { width: screen } = useWindowDimensions();
+  const bottom = barBottom(useSafeAreaInsets().bottom);
+  const folded = useShell((s) => s.folded);
+  const Mini = useShell((s) => s.mini);
+  const miniShown = useShell((s) => s.miniShown);
+  const state: BarState = searching ? "search" : folded ? "folded" : "full";
+  const width = screen - 2 * BAR.side;
+
+  const [labels, setLabels] = useState<Record<string, number>>({});
+  const measure = (key: string, w: number) => setLabels((now) => (now[key] === w ? now : { ...now, [key]: w }));
+
+  // Le mot et l'icône se rangent avec la pilule : même durée, même courbe, même départ.
+  const fold = useSharedValue(state === "full" ? 0 : 1);
+  useEffect(() => { fold.value = timeTo(state === "full" ? 0 : 1, TIME.fold); }, [fold, state]);
+
+  const away = useSharedValue(gone ? 1 : 0);
+  useEffect(() => { away.value = timeTo(gone ? 1 : 0, TIME.fold); }, [away, gone]);
+  const veil = useShellVeil()?.progress;
+  const hidden = useDerivedValue(() => Math.max(away.value, veil?.value ?? 0));
+  const lift = useKeyboardLift(searching, bottom);
+  // Descendue tout entière, ombre et mini-lecteur compris. Jamais d'opacité : le verre disparaîtrait d'un coup.
+  const drop = bottom + BAR.height + BAR.miniRise + 34;
+  const wrapStyle = useAnimatedStyle(() => ({ transform: [{ translateY: hidden.value * drop - lift.value }] }), [drop]);
+
+  const pill = pillBox(state, width);
+  const boxes = tabBoxes(shell.tabs.map((tab) => labels[tab.key] ?? tab.label.length * 6), pillBox("full", width).w);
+  // Aucun onglet allumé (une recherche qui a son propre champ) : repliée, la barre montre le premier.
+  const lit = shell.tabs.findIndex((tab) => tab.key === shell.active);
+  const at = Math.max(0, lit);
+  const blob = state !== "full" ? foldedTabBox() : lit < 0 ? null : boxes[at];
+
+  return (
+    <Animated.View
+      pointerEvents={gone ? "none" : "box-none"}
+      accessibilityElementsHidden={gone}
+      importantForAccessibility={gone ? "no-hide-descendants" : "auto"}
+      style={[st.wrap, { bottom, width }, wrapStyle]}
+    >
+      {Mini && miniShown ? (
+        <Animated.View layout={MORPH} style={[place(miniBox(state, width)), st.shadow]}>
+          <Mini layout={state === "folded" ? "folded" : "bar"} />
+        </Animated.View>
+      ) : null}
+
+      <Animated.View layout={MORPH} style={[place(pill), st.shadow]}>
+        <MorphGlass radius={BAR.height / 2} />
+        <Animated.View layout={MORPH} style={[StyleSheet.absoluteFill, st.clip]} accessibilityRole="tablist">
+          {blob ? <Animated.View layout={MORPH} style={[place(blob), st.blob, styles.fill.fill2]} /> : null}
+          {shell.tabs.map((tab, index) => {
+            const on = index === at;
+            return (
+              <Animated.View key={tab.key} layout={MORPH} pointerEvents={on || state === "full" ? "auto" : "none"} style={place(on && state !== "full" ? foldedTabBox() : boxes[index])}>
+                <BarTab tab={tab} on={on && lit >= 0} shown={on} fold={fold} onLabel={measure} hidden={!on && state !== "full"} />
+              </Animated.View>
+            );
+          })}
+        </Animated.View>
+      </Animated.View>
+
+      <Animated.View layout={MORPH} style={[place(searchBox(state, width)), st.shadow]}>
+        <MorphGlass radius={BAR.height / 2} />
+        <BarSearch open={searching} onOpen={shell.openSearch} label={shell.searchLabel} hint={shell.searchHint} on={shell.searchOn} />
+      </Animated.View>
+    </Animated.View>
+  );
+});
+
+const st = StyleSheet.create({
+  wrap: { position: "absolute", left: BAR.side, height: BAR.height },
+  clip: { overflow: "hidden", borderRadius: BAR.height / 2 },
+  blob: { borderRadius: BAR.height / 2 - BAR.inset },
+  shadow: { boxShadow: "0px 12px 34px -14px rgba(0, 0, 0, 0.55)", borderRadius: BAR.height / 2 },
+});
