@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams } from "expo-router";
 import { useKeepAwake } from "expo-keep-awake";
 import { useTranslation } from "react-i18next";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Button, GRAPHITE, SkinProvider, Spinner, Title, Txt } from "@/kit";
+import { useScreenReaderEnabled } from "@/hooks/useScreenReaderEnabled";
 import { useScreenBack } from "@/kit/navigation";
 import { TrailerHud } from "./TrailerHud";
 import { parseTrailerRoute } from "./trailerRoute";
@@ -44,9 +46,11 @@ export function TrailerScreen() {
     timer.current = setTimeout(() => setAwake(false), QUIET_MS);
   }, []);
   useEffect(() => { wake(); return () => clearTimeout(timer.current); }, [wake, key]);
-  // La voisine n'hérite ni de la durée ni de la place de la précédente.
-  useEffect(() => { setLength(0); progress.value = 0; }, [key, progress]);
-  const visible = awake || paused || waits;
+  // La voisine n'hérite ni de la durée, ni de la place, ni de la pause de la précédente.
+  useEffect(() => { setLength(0); setPaused(false); progress.value = 0; }, [key, progress]);
+  // Un lecteur d'écran ne peut pas rappeler des commandes effacées : elles restent.
+  const reader = useScreenReaderEnabled();
+  const visible = awake || paused || waits || reader;
   const veil = useAnimatedStyle(() => ({ opacity: withTiming(visible ? 1 : 0, { duration: 220 }) }), [visible]);
 
   const seek = useCallback((seconds: number) => { wake(); video.current?.seek(seconds); }, [wake]);
@@ -54,6 +58,8 @@ export function TrailerScreen() {
 
   return (
     <SkinProvider face={GRAPHITE} mode="dark">
+      {/* L'heure est sur du noir, quelle que soit la page dessous ; elle s'efface avec les commandes. */}
+      <StatusBar style="light" hidden={!visible} hideTransitionAnimation="fade" />
       <View style={st.root}>
         {show.play ? (
           <TrailerVideo
