@@ -19,6 +19,7 @@ export const CORE_FEATURE_KEYS = [
   "offline.keep", "offline.serverPrepare", "offline.verdicts",
   "playback.segments", "playback.overlay",
   "account.quickConnect",
+  "account.quickConnectInvite",
   "watchTogether.session", "watchTogether.syncplay", "watchTogether.invitations", "watchTogether.chat", "watchTogether.reactions",
   "watchTogether.typing", "watchTogether.joinHere", "watchTogether.affinity", "watchTogether.kick",
   "family.profiles", "family.guests",
