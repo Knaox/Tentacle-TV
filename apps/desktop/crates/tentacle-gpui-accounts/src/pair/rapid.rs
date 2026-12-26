@@ -13,6 +13,9 @@ use tentacle_gpui_kit::components::{ConfirmSpec, InputEvent, InputState, confirm
 use tentacle_gpui_kit::engine::{Refused, Resource};
 use tentacle_gpui_kit::{engine, t};
 
+/// Le téléphone relève toutes les deux secondes, puis le serveur inscrit sa session.
+const REGISTERED_AFTER: std::time::Duration = std::time::Duration::from_millis(3_500);
+
 #[derive(Clone)]
 pub(crate) enum Step {
     /// La saisie ; `said` : pourquoi le dernier code n'a pas abouti.
@@ -59,7 +62,7 @@ pub(crate) async fn read_entry(client: Client) -> Result<RapidEntry, bool> {
     }
 }
 
-fn refusal(code: &str) -> String {
+pub(super) fn refusal(code: &str) -> String {
     t!(&format!("quickConnect:refusals.{code}"))
 }
 
@@ -167,6 +170,17 @@ impl RapidPanel {
                     panel.sessions.reload(cx, |panel| &mut panel.sessions, read_sessions);
                 }
                 cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Un appareil vient d'être confirmé : il est au registre dès qu'il a retiré sa session, deux secondes plus tard.
+    pub(super) fn reload_sessions_soon(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |panel, cx| {
+            cx.background_executor().timer(REGISTERED_AFTER).await;
+            let _ = panel.update(cx, |panel, cx| {
+                panel.sessions.reload(cx, |panel| &mut panel.sessions, read_sessions);
             });
         })
         .detach();
