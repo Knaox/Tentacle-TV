@@ -4,6 +4,7 @@
 use serde_json::{Value, json};
 
 use super::{MusicMoment, MusicScope, MusicVerdict, verdict};
+use crate::host::testing::{TEST_SERVER_ID, TEST_USER_ID};
 use crate::octave::player::rig::{Rig, id, track};
 use crate::session::{Session, install};
 
@@ -319,4 +320,37 @@ fn the_views_say_what_is_drawn_and_never_the_whole_queue() {
         "{} octets pour mille titres",
         rows.to_string().len()
     );
+}
+
+/// « Qui regarde ? », le moteur ayant sa réponse.
+fn family(rig: &Rig, mut intent: Value) -> Value {
+    intent["domain"] = json!("family");
+    let told = rig.host.ask(intent)["data"].clone();
+    rig.host.settle();
+    told
+}
+
+#[test]
+fn coming_back_to_ones_account_without_a_code_leaves_the_music_alone() {
+    let rig = listening(Some("app"));
+    let own = family(&rig, json!({ "type": "whoOffer" }))["tiles"][0]["id"].clone();
+    let picked = family(&rig, json!({ "type": "whoPick", "id": own }));
+    assert_eq!((&picked["kind"], queue_length(&rig)), (&json!("opened"), 2));
+}
+
+#[test]
+fn a_code_passed_to_come_back_to_the_same_account_stops_the_music() {
+    let rig = listening(Some("app"));
+    let account = json!({ "serverId": TEST_SERVER_ID, "userId": TEST_USER_ID });
+    let intent = json!({ "domain": "accounts", "type": "directSetPin", "account": account, "next": "4821" });
+    assert_eq!(rig.host.ask(intent)["data"]["refusal"], Value::Null);
+    let own = family(&rig, json!({ "type": "whoOffer" }))["tiles"][0]["id"].clone();
+    let refused = family(&rig, json!({ "type": "whoPick", "id": own, "pin": "0000" }));
+    assert_eq!(
+        (&refused["kind"], queue_length(&rig)),
+        (&json!("pin"), 2),
+        "un code faux n'arrête rien"
+    );
+    let passed = family(&rig, json!({ "type": "whoPick", "id": own, "pin": "4821" }));
+    assert_eq!((&passed["kind"], queue_length(&rig)), (&json!("opened"), 0));
 }
