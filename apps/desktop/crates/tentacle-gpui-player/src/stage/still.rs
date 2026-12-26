@@ -5,13 +5,12 @@
 //! l'affiche PLEINE de fin reste, l'encart se pose par-dessus.
 
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement, StatefulInteractiveElement, Window};
-use tentacle_client::PlayerOverlay;
+use tentacle_client::{PlayerGesture, PlayerOverlay, PlayerPresence};
 use tentacle_gpui_kit::t;
 
 use super::PlayerStage;
 use crate::chrome::overlay::float_slot;
-use crate::chrome::still_watching::{button, card};
-use crate::session::still_watching::StillWatchingShown;
+use crate::chrome::still_watching::{Shown, button, card};
 
 /// La hauteur de l'encart.
 const CARD: f32 = 190.0;
@@ -19,20 +18,29 @@ const CARD: f32 = 190.0;
 impl PlayerStage {
     /// Un geste qui prouve une présence (touche, appui, molette).
     pub(super) fn still_activity(&self, cx: &mut Context<Self>) {
-        if let Some(playing) = &self.playing {
-            playing.still.update(cx, |still, cx| still.activity(cx));
-        }
+        self.session_gesture(PlayerGesture::Presence, cx);
     }
 
     /// Le pointeur a bougé (compté une fois par seconde, en lecture seulement).
     pub(super) fn still_moved(&self, cx: &mut Context<Self>) {
-        if let Some(playing) = &self.playing {
-            playing.still.update(cx, |still, cx| still.moved(cx));
-        }
+        self.session_gesture(PlayerGesture::PointerMoved, cx);
     }
 
-    pub(super) fn still_shown(&self, cx: &App) -> Option<StillWatchingShown> {
-        self.playing.as_ref()?.still.read(cx).shown()
+    /// Ce que l'encart montre maintenant ; `None` : rien.
+    pub(super) fn still_shown(&self, cx: &App) -> Option<Shown> {
+        let (presence, since) = self.playing.as_ref()?.session.read(cx).presence;
+        match presence {
+            PlayerPresence::Quiet => None,
+            PlayerPresence::Paused => Some(Shown::Paused),
+            // Entre deux battements du moteur, le décompte continue de couler.
+            PlayerPresence::Asking {
+                remaining_ms,
+                countdown_ms,
+            } => Some(Shown::Asking {
+                remaining_ms: (remaining_ms - since.elapsed().as_secs_f64() * 1000.0).max(0.0),
+                countdown_ms,
+            }),
+        }
     }
 
     /// L'affiche PLEINE de fin est à l'écran : elle reste sous l'encart.
@@ -47,20 +55,20 @@ impl PlayerStage {
     pub(super) fn still_layer(&self, lift: f32, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let shown = self.still_shown(cx)?;
         let buttons = match shown {
-            StillWatchingShown::Asking { .. } => {
+            Shown::Asking { .. } => {
                 // Le décompte coule : la barre et la phrase se redessinent.
                 window.request_animation_frame();
                 vec![
                     button("continue", t!("player:stillWatching.continue").into(), true).on_click(
-                        cx.listener(|stage, _, _, cx| stage.with_still(cx, |still, cx| still.keep_watching(cx))),
+                        cx.listener(|stage, _, _, cx| stage.session_gesture(PlayerGesture::KeepWatching, cx)),
                     ),
                     button("pause", t!("player:stillWatching.pause").into(), false)
-                        .on_click(cx.listener(|stage, _, _, cx| stage.with_still(cx, |still, cx| still.pause_now(cx)))),
+                        .on_click(cx.listener(|stage, _, _, cx| stage.session_gesture(PlayerGesture::PauseNow, cx))),
                 ]
             }
-            StillWatchingShown::Paused => vec![
+            Shown::Paused => vec![
                 button("resume", t!("player:stillWatching.resume").into(), true)
-                    .on_click(cx.listener(|stage, _, _, cx| stage.with_still(cx, |still, cx| still.resume(cx)))),
+                    .on_click(cx.listener(|stage, _, _, cx| stage.session_gesture(PlayerGesture::Resume, cx))),
             ],
         };
         Some(
@@ -68,18 +76,5 @@ impl PlayerStage {
                 .child(card(shown, buttons))
                 .into_any_element(),
         )
-    }
-
-    fn with_still(
-        &self,
-        cx: &mut Context<Self>,
-        act: impl FnOnce(
-            &mut crate::session::still_watching::StillWatching,
-            &mut Context<crate::session::still_watching::StillWatching>,
-        ),
-    ) {
-        if let Some(playing) = &self.playing {
-            playing.still.update(cx, act);
-        }
     }
 }

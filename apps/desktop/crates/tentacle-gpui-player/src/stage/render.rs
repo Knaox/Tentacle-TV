@@ -8,7 +8,6 @@ use gpui::{
     MouseUpEvent, ParentElement, Pixels, Render, ScrollEvent, Size, StatefulInteractiveElement, Styled, WeakEntity,
     Window, canvas, div,
 };
-use tentacle_core::playback::recovery::PlaybackOrigin;
 
 use super::settings_read::definition_of;
 use super::{PlayerStage, cursor, lights};
@@ -24,6 +23,7 @@ impl PlayerStage {
         let player = playing.player.read(cx);
         let state = player.state();
         let session = playing.session.read(cx);
+        let kept = session.state.kept.as_ref();
         let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok());
         let duration = state
             .duration_seconds
@@ -43,7 +43,7 @@ impl PlayerStage {
             });
         Some(View {
             size: area,
-            local: self.origin(cx) == PlaybackOrigin::Device,
+            local: kept.is_some(),
             paused: state.paused,
             position,
             duration,
@@ -53,16 +53,16 @@ impl PlayerStage {
             fullscreen,
             has_previous: watch.is_some_and(|watch| watch.previous_episode.is_some()),
             has_next: watch.is_some_and(|watch| watch.next_episode.is_some()),
-            has_tracks: match session.local {
-                Some(ref source) => !state.audio_tracks.is_empty() || !source.subtitle_files.is_empty(),
+            has_tracks: match kept {
+                Some(kept) => !kept.audio.is_empty() || !kept.subtitles.is_empty(),
                 None => watch.is_some_and(|watch| !watch.audio_tracks.is_empty() || !watch.subtitle_tracks.is_empty()),
             },
-            has_quality: session.local.is_some() || !session.ladder.is_empty(),
+            has_quality: kept.is_some() || !session.state.quality.ladder.is_empty(),
             definition: definition_of(session, state),
             has_episodes: watch.is_some_and(|watch| watch.series_id.is_some()),
-            subtitles_on: match session.local {
+            subtitles_on: match kept {
                 Some(_) => state.current_subtitle != SubtitleChoice::Off,
-                None => session.subtitle.is_some(),
+                None => session.state.subtitle.is_some(),
             },
             pip: player.supports_pip(),
             rate: state.rate,

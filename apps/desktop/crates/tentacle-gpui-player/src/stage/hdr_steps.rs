@@ -1,5 +1,4 @@
-//! Ce que la scène fait après CHAQUE pas du lecteur : la session média du système, l'avis de baisse
-//! de qualité, les échecs, la panne de Jellyfin, Watch Together — et ce que le lecteur a pris de
+//! Ce que la scène fait après CHAQUE pas du lecteur : la session média du système, l'échec, Watch Together — et ce que le lecteur a pris de
 //! l'appareil : le décodeur réellement employé (gardé pour Réglages), la plage du contenu (le HDR
 //! automatique, `crate::hdr`).
 
@@ -20,9 +19,7 @@ impl PlayerStage {
 
     pub(super) fn after_player_step(&mut self, cx: &mut Context<Self>) {
         self.sync_system_media(cx);
-        self.check_quality_drop(cx);
-        self.watch_failures(cx);
-        self.watch_outage(cx);
+        self.follow_problem(cx);
         self.watch_wt(cx);
         self.watch_device(cx);
     }

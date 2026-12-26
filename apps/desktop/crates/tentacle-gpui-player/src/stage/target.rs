@@ -1,11 +1,11 @@
 //! Ce que « Lire » ouvre, lu dans l'adresse `/watch/<id>` : `?version=<MediaSourceId>`, la version
 //! choisie sur la fiche (`VERSION_QUERY_PARAM` de CEF, `pickMediaSource`) ; `?start=<secondes>`,
-//! l'instant cliqué dans le ruban ou les chapitres de la fiche.
+//! l'instant cliqué dans le ruban ou les chapitres de la fiche. Et où la séance envoie : la suite, la fin, la fiche.
 use gpui::Context;
+use tentacle_client::PlayerExit;
 use tentacle_gpui_kit::route::{self, Params, Route};
 
 use super::PlayerStage;
-use crate::session::Detour;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct WatchTarget {
@@ -51,20 +51,25 @@ impl WatchTarget {
 }
 
 impl PlayerStage {
-    /// La cible n'a pas de flux (M-5 : une série, un conteneur) : le lecteur va à l'épisode à lire,
-    /// sinon à la fiche — jamais à un écran d'échec. En PiP, l'épisode s'y joue ; la fiche, elle,
-    /// s'ouvre dans la page et la fenêtre PiP se ferme (sa lecture d'avant est déjà relâchée).
-    pub(super) fn follow_detour(&mut self, cx: &mut Context<Self>) {
+    /// Le moteur envoie ailleurs : la suite, la fin, ou un titre sans flux (une série, un conteneur) — l'épisode à lire,
+    /// sinon la fiche, jamais un écran d'échec. Réduite en incrustation, la lecture qui suit s'y joue, sans tirer
+    /// l'utilisateur hors de la page qu'il parcourt ; la fin et la fiche, elles, la ferment.
+    pub(super) fn go_where(&mut self, to: PlayerExit, cx: &mut Context<Self>) {
         let Some(playing) = &self.playing else { return };
-        let Some(detour) = playing.session.update(cx, |session, _| session.detour.take()) else {
-            return;
-        };
-        crate::video::mpv::trace::line("stage", || serde_json::json!({ "detour": format!("{detour:?}") }));
+        crate::video::mpv::trace::line("stage", || serde_json::json!({ "leave": format!("{to:?}") }));
         let in_pip = self.in_pip();
-        match detour {
-            Detour::Episode(item_id) if in_pip => self.play_in_pip(WatchTarget::title(item_id), cx),
-            Detour::Episode(item_id) => route::replace(format!("/watch/{item_id}"), cx),
-            Detour::Page(item_id) => {
+        match to {
+            PlayerExit::Next if in_pip => self.chain_in_pip(cx),
+            PlayerExit::Next => self.go_episode(true, cx),
+            PlayerExit::End if in_pip => self.close_because("end-in-pip", cx),
+            // La fiche du titre prend la place du lecteur.
+            PlayerExit::End => {
+                let item_id = playing.target.item_id.clone();
+                route::replace(format!("/media/{item_id}"), cx);
+            }
+            PlayerExit::Episode { item_id } if in_pip => self.play_in_pip(WatchTarget::title(item_id), cx),
+            PlayerExit::Episode { item_id } => route::replace(format!("/watch/{item_id}"), cx),
+            PlayerExit::Page { item_id } => {
                 self.close_because("nothing-to-play", cx);
                 let page = format!("/media/{item_id}");
                 if in_pip {

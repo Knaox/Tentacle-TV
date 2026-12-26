@@ -1,5 +1,5 @@
 //! LE MENU DES PISTES ET DE LA QUALITÉ dans la scène, branché sur la séance du moteur. Choisir une piste ou un palier
-//! passe par `WatchSession` : c'est elle qui renégocie le flux quand il le faut. Son dessin : `chrome/choice`.
+//! est un geste remis au moteur : c'est lui qui renégocie le flux quand il le faut. Son dessin : `chrome/choice`.
 
 use std::collections::HashMap;
 use std::time::Instant;
@@ -7,7 +7,7 @@ use std::time::Instant;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, SharedString, Stateful, StatefulInteractiveElement, Window,
 };
-use tentacle_client::{PlaybackWatchTrack, QualityDrop, QualityDropText, QualityKey};
+use tentacle_client::{PlaybackWatchTrack, PlayerGesture, QualityDrop, QualityDropText, QualityKey};
 use tentacle_gpui_kit::motion::spring::{Clock, Spring, Sprung};
 use tentacle_gpui_kit::{Icon, device, i18n, t};
 
@@ -18,7 +18,6 @@ use crate::chrome::choice::{Tab, WIDTH, Words, body, choice, group, state, tab, 
 use crate::chrome::panel::panel;
 use crate::chrome::quality::{hourly, preset_label, promise, source_marks};
 use crate::chrome::{Panel, View};
-use crate::session::WatchSession;
 
 /// L'onglet choisi glisse jusqu'à sa place.
 const GLIDE: Spring = Spring::new(0.3, 1.0);
@@ -36,17 +35,6 @@ pub(super) struct Settings {
 }
 
 impl PlayerStage {
-    /// Un choix remis à la séance du moteur (piste, sous-titre, palier).
-    fn with_session(
-        &mut self,
-        cx: &mut Context<Self>,
-        choose: impl FnOnce(&mut WatchSession, &mut Context<WatchSession>),
-    ) {
-        if let Some(playing) = &self.playing {
-            playing.session.update(cx, choose);
-        }
-    }
-
     /// Le menu est-il ouvert sur la qualité ?
     pub(super) fn shows_quality(&self) -> bool {
         self.chrome.panel == Some(Panel::Settings) && self.settings.tab == Choice::Quality
@@ -91,7 +79,7 @@ impl PlayerStage {
         let Some(playing) = &self.playing else {
             return frame.into_any_element();
         };
-        let choices = Choices::of(playing.session.read(cx), cx);
+        let choices = Choices::of(playing.session.read(cx));
         let all = choices.tabs();
         let Some(open) = all
             .iter()
@@ -203,7 +191,7 @@ impl PlayerStage {
                 let id = ("player-audio", index as usize);
                 self.track_row(track, id, choices.audio == Some(index), window, cx)
                     .on_click(cx.listener(move |stage, _, _, cx| {
-                        stage.with_session(cx, |session, cx| session.choose_audio(index, cx))
+                        stage.session_gesture(PlayerGesture::Audio { index }, cx);
                     }))
                     .into_any_element()
             })
@@ -216,7 +204,7 @@ impl PlayerStage {
             ..Words::default()
         };
         let none = choice("player-subtitle-off", choices.subtitle.is_none(), none, window, cx).on_click(
-            cx.listener(|stage, _, _, cx| stage.with_session(cx, |session, cx| session.show_subtitle(None, cx))),
+            cx.listener(|stage, _, _, cx| stage.session_gesture(PlayerGesture::Subtitle { index: None }, cx)),
         );
         let mut rows = vec![none.into_any_element()];
         for track in choices.watch.iter().flat_map(|watch| &watch.subtitle_tracks) {
@@ -224,7 +212,7 @@ impl PlayerStage {
             let id = ("player-subtitle", index as usize);
             let row = self.track_row(track, id, choices.subtitle == Some(index), window, cx);
             let row = row.on_click(cx.listener(move |stage, _, _, cx| {
-                stage.with_session(cx, |session, cx| session.show_subtitle(Some(index), cx));
+                stage.session_gesture(PlayerGesture::Subtitle { index: Some(index) }, cx);
             }));
             rows.push(row.into_any_element());
         }
@@ -267,7 +255,7 @@ impl PlayerStage {
                 side: bps.filter(|bps| *bps > 0.0).map(|bps| hourly(bps).into()),
             };
             let row = choice(("player-quality", rank), active, words, window, cx).on_click(cx.listener(
-                move |stage, _, _, cx| stage.with_session(cx, |session, cx| session.choose_quality(preset, cx)),
+                move |stage, _, _, cx| stage.session_gesture(PlayerGesture::Quality { key: preset.key }, cx),
             ));
             rows.push(row.into_any_element());
         }

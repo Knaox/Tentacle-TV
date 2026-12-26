@@ -25,7 +25,6 @@ mod layers;
 pub(crate) mod lights;
 mod notices;
 mod outage;
-mod outage_notice;
 mod overlay;
 pub(crate) mod panels;
 mod passage;
@@ -58,7 +57,6 @@ use tentacle_gpui_kit::route::{self, Chrome};
 
 use crate::chrome::ChromeState;
 use crate::contract::SeekMode;
-use crate::session::still_watching::StillWatching;
 use crate::session::{Overlay, WatchSession};
 use crate::video::Player;
 pub use target::WatchTarget;
@@ -69,9 +67,7 @@ struct Playing {
     session: Entity<WatchSession>,
     /// La coquille de lecture (passages à sauter, suite), tenue par le moteur.
     overlay: Entity<Overlay>,
-    /// « Vous regardez encore ? » (le moteur tient le réglage et l'horloge).
-    still: Entity<StillWatching>,
-    _observers: [Subscription; 6],
+    _observers: [Subscription; 5],
 }
 
 pub struct PlayerStage {
@@ -112,13 +108,13 @@ pub struct PlayerStage {
     coming: Option<chain::Coming>,
     /// Le titre vu par l'habillage : son nom, ses chapitres, sa couleur.
     film: film::Film,
-    /// « Qualité réduite » : la baisse soumise au moteur, et l'avis à l'écran.
+    /// « Qualité réduite » : l'avis à l'écran.
     quality: quality_notice::QualityNotice,
     /// Le temps des avis bat tant que l'un d'eux est là (`notices.rs`).
     notice_tick: Option<gpui::Task<()>>,
-    /// La panne de Jellyfin : sa santé dite par le serveur, le portillon des erreurs, le message.
-    outage: outage::OutageState,
-    /// L'échec de la lecture, diagnostiqué par cause.
+    /// La panne de Jellyfin : son message à l'écran.
+    outage: outage::OutageNoticeState,
+    /// L'échec de la lecture : ce que la scène en retient.
     problem: problem::ProblemState,
     /// La note de l'épisode vu, sur l'affiche de fin.
     end_rating: end_rating::EndRating,
@@ -168,7 +164,7 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
         film: film::Film::default(),
         quality: quality_notice::QualityNotice::default(),
         notice_tick: None,
-        outage: outage::OutageState::default(),
+        outage: outage::OutageNoticeState::default(),
         problem: problem::ProblemState::default(),
         end_rating: end_rating::EndRating::default(),
         wt: wt_port::WtPort::default(),
@@ -259,7 +255,6 @@ impl PlayerStage {
         sound::prepare_next_frame(&player, window, cx);
         self.attach(target, client, player, cx);
         self.claim_system_media(window, cx);
-        self.arm_outage(cx);
         self.mount_wt(cx);
         // Les réglages de l'appareil (décodeur, HDR automatique), relus à chaque lecture : Réglages les écrit.
         crate::read_device_settings(cx);
@@ -293,7 +288,7 @@ impl PlayerStage {
             self.release_system_media(cx);
             self.unmount_wt(cx);
             playing.player.update(cx, |player, _| crate::hdr::finish(player));
-            self.reset_quality_notice();
+            self.quality = quality_notice::QualityNotice::default();
             cx.notify();
         }
     }
