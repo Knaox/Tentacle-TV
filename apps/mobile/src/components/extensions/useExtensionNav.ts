@@ -1,18 +1,17 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter } from "expo-router";
 import { useExtensionTab, type ExtensionPluginGroup, type FeatherName } from "@/hooks/useExtensionSections";
-import type { RailMenuItem } from "@/components/navigation/RailMenu";
 import { resumeSectionFor, useActiveExtensionPlugin } from "./extensionNavState";
 
 /**
- * L'onglet des extensions dans la navigation (barre basse, rail iPad et son
- * menu) — tout ce que la mise en page des onglets en sait :
+ * L'onglet des extensions dans la navigation (barre du bas, colonne des
+ * tablettes) — tout ce que la coquille en sait :
  *
  * - un seul plugin : l'onglet porte son nom, l'appui y mène (rien à choisir) ;
  * - plusieurs : l'appui ouvre (ou referme) le sous-menu des plugins, l'appui
  *   long aussi ; sur l'onglet, il prend le nom et l'icône du plugin affiché —
  *   comme « Plus » prend le nom de la page courante sur le bureau (1.22.0) ;
- *   le menu du rail iPad liste chaque plugin.
+ *   la colonne, elle, liste chaque plugin.
  */
 export function useExtensionNav() {
   const ext = useExtensionTab();
@@ -44,22 +43,7 @@ export function useExtensionNav() {
     },
   }), [multi]);
 
-  const railItems = useMemo<RailMenuItem[]>(() => {
-    if (!ext.visible) return [];
-    if (!multi) return [{ href: "/extensions", icon: ext.icon, label: ext.label }];
-    return ext.plugins.map((plugin) => ({
-      key: `extension:${plugin.pluginId}`,
-      href: {
-        pathname: "/extensions",
-        params: { section: resumeSectionFor(plugin.pluginId, plugin.sections[0]?.id ?? "") },
-      },
-      icon: plugin.icon,
-      label: plugin.name,
-      active: onExtensions && activePluginId === plugin.pluginId,
-    }));
-  }, [ext, multi, onExtensions, activePluginId]);
-
   const label: string = current?.name ?? ext.label;
   const icon: FeatherName = current?.icon ?? ext.icon;
-  return { ext, label, icon, pickerOpen, closePicker, openPlugin, activePluginId, listeners, railItems };
+  return { ext, label, icon, pickerOpen, closePicker, openPlugin, activePluginId, listeners };
 }

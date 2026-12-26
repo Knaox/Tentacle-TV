@@ -1,0 +1,108 @@
+/**
+ * Le mouvement de chaque écran de l'app, une seule table : l'appelant ouvre une adresse, jamais une
+ * animation. Un écran refait y ajoute `bleed: true` : il passe sous la colonne d'iPad et pose ses marges
+ * lui-même (`useShellInsets`) ; ceux d'aujourd'hui sont posés à côté.
+ */
+import type { MotionStackOptions } from "./motionTypes";
+
+export type RouteMotion = MotionStackOptions & {
+  /** Sur tablette, la page est une racine de la colonne : un fondu, pas une étape de plus. */
+  column?: boolean;
+};
+
+const param = (kind: string, name: string) => (params: Record<string, unknown>) => {
+  const value = params[name];
+  return typeof value === "string" && value ? `${kind}:${value}` : null;
+};
+
+/** Seul à l'écran, sans barre : il monte, on le tire pour le quitter. */
+const ALONE: RouteMotion = { motion: "rise", edge: false, chrome: "none", orientation: "all" };
+
+export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
+  "(auth)": { motion: "fade", chrome: "none" },
+  "(tabs)": { motion: "fade" },
+  octave: { motion: "fade", bleed: true },
+
+  // Regarder
+  "media/[itemId]": { motion: "zoom", origin: param("media", "itemId") },
+  "person/[personId]": { motion: "zoom", origin: param("person", "personId") },
+  "watch/[itemId]": { ...ALONE, pull: false },
+  trailer: { ...ALONE, pull: false },
+  search: { motion: "fade", chrome: "search" },
+  "library/[libraryId]": { motion: "slide", column: true },
+  watchlist: { motion: "slide", column: true },
+  favorites: { motion: "slide", column: true },
+  swipe: { motion: "none" },
+  stats: { motion: "slide" },
+
+  // Des liens profonds : la page note la demande et rend la main à l'accueil, elle ne se montre pas.
+  "watch-together/index": { motion: "none" },
+  "watch-together/affinity": { motion: "none" },
+
+  // Sur cet appareil
+  "on-device/index": { motion: "slide", column: true },
+  "on-device/library": { motion: "slide" },
+  "on-device/item/[itemId]": { motion: "zoom", origin: param("media", "itemId") },
+  "on-device/series/[seriesKey]": { motion: "slide" },
+
+  // Entrer, changer de profil
+  "who-is-watching": { ...ALONE, gestureEnabled: false },
+  "pair-tv": { motion: "slide" },
+  "quick-connect": { motion: "slide" },
+
+  // Moi et les réglages
+  family: { motion: "slide" },
+  "profile/[section]": { motion: "slide" },
+  "settings/data": { motion: "slide" },
+  "settings/devices": { motion: "slide" },
+  "settings/invites": { motion: "slide" },
+  "settings/media-languages": { motion: "slide" },
+  "settings/notifications": { motion: "slide" },
+  "settings/on-device": { motion: "slide" },
+  "settings/password": { motion: "slide" },
+  "settings/personalization": { motion: "slide" },
+  "settings/playback": { motion: "slide" },
+  "admin/sessions": { motion: "slide" },
+  support: { motion: "slide" },
+  about: { motion: "slide" },
+  credits: { motion: "slide" },
+  licenses: { motion: "slide" },
+  "license-text": { motion: "slide" },
+  "plugin/[pluginId]": { motion: "slide" },
+
+  // Bancs de développement : seuls à l'écran.
+  "dev/kit": { motion: "slide", chrome: "none" },
+  "dev/episodes": { motion: "none", chrome: "none" },
+  "dev/reorder": { motion: "slide", chrome: "none" },
+  // Le banc des mouvements vit DANS la coquille : c'est elle qu'il éprouve.
+  "dev/motion": { motion: "slide", bleed: true },
+  "dev/motion-title": { motion: "zoom", bleed: true, origin: param("media", "id") },
+  "dev/motion-page": { motion: "slide", bleed: true },
+  "dev/motion-rise": { motion: "rise", bleed: true, chrome: "none" },
+};
+
+/** Les pages d'Octave, dans leur propre pile : la pochette devient l'album, et y revient. */
+export const octaveMotion: Readonly<Record<string, MotionStackOptions>> = {
+  index: { motion: "fade" },
+  search: { motion: "fade" },
+  library: { motion: "fade" },
+  device: { motion: "slide" },
+  liked: { motion: "slide" },
+  playlists: { motion: "slide" },
+  "album/[id]": { motion: "zoom", origin: param("album", "id") },
+  "playlist/[id]": { motion: "zoom", origin: param("playlist", "id") },
+  "artist/[id]": { motion: "zoom", origin: param("artist", "id") },
+  "mood/[id]": { motion: "slide" },
+  "mix/[key]": { motion: "slide" },
+  "home-mix/[id]": { motion: "slide" },
+  import: { motion: "slide" },
+  account: { motion: "slide" },
+  settings: { motion: "slide" },
+  profiles: { motion: "slide" },
+};
+
+/** Les options d'un écran sur CET appareil. */
+export function routeOptions(motion: RouteMotion, tablet: boolean): MotionStackOptions {
+  const { column, ...options } = motion;
+  return tablet && column ? { ...options, motion: "fade" } : options;
+}

@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
 import { useJellyfinClient } from "@tentacle-tv/api-client";
 import { castCredits, creditRoleKey, initials, type CastCredit, type CastPerson } from "@tentacle-tv/shared";
+import { Origin } from "@/kit/navigation/Origin";
 import { FONT_FAMILY, RADIUS, spacing, useThemedStyles, type AppTheme } from "../theme";
 
 export interface CastRowProps {
@@ -61,6 +62,7 @@ const CreditCard = memo(function CreditCard({ credit, readOnly }: { credit: Cast
   const st = useThemedStyles(makeStyles);
   const client = useJellyfinClient();
   const isCrew = credit.crewRoles.length > 0;
+  const photo = credit.imageTag ? client.getImageUrl(credit.id, "Primary", { height: CARD_H * 2, quality: 80, tag: credit.imageTag }) : null;
   const subtitle = isCrew ? credit.crewRoles.map((r) => t(creditRoleKey(r))).join(" · ") : credit.character;
 
   return (
@@ -75,10 +77,10 @@ const CreditCard = memo(function CreditCard({ credit, readOnly }: { credit: Cast
       accessibilityHint={readOnly ? undefined : t("personOpen", { name: credit.name })}
       style={({ pressed }) => [st.card, pressed && st.pressed]}
     >
-      <View style={st.portrait}>
-        {credit.imageTag ? (
+      <Origin id={`person:${credit.id}`} image={photo} radius={RADIUS.md} style={st.portrait}>
+        {photo ? (
           <Image
-            source={{ uri: client.getImageUrl(credit.id, "Primary", { height: CARD_H * 2, quality: 80, tag: credit.imageTag }) }}
+            source={{ uri: photo }}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={200}
@@ -89,7 +91,7 @@ const CreditCard = memo(function CreditCard({ credit, readOnly }: { credit: Cast
             <Text style={st.initials}>{initials(credit.name)}</Text>
           </View>
         )}
-      </View>
+      </Origin>
       <Text style={st.name} numberOfLines={1}>{credit.name}</Text>
       {subtitle ? <Text style={[st.sub, isCrew && st.subCrew]} numberOfLines={1}>{subtitle}</Text> : null}
     </Pressable>

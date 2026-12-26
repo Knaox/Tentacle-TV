@@ -1,0 +1,108 @@
+import { Children, memo, type ReactNode } from "react";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
+
+import { Icon, type IconName } from "../icons/Icon";
+import { Txt } from "../text/Txt";
+import type { TextKind } from "../text/type";
+import { useSkin, type TextRole } from "../theme";
+import { Glass } from "./Glass";
+import { Press, reach } from "./Press";
+import { ActionGradient } from "./SkinGradient";
+import { Spinner } from "./Waiting";
+
+/**
+ * `action` : LE geste d'un écran, en dégradé — un seul. `plain` : les autres. `glass` : posé sur une image. `quiet` : sans
+ * fond, au milieu d'un texte. `white` : le geste d'un lecteur.
+ */
+export type ButtonKind = "action" | "plain" | "glass" | "quiet" | "white";
+/** 50, 56 pour le geste d'une fiche, 36 dans une barre d'outils (44 sous le doigt). */
+export type ButtonSize = "normal" | "big" | "small";
+
+const HEIGHT = { normal: 50, big: 56, small: 36 } as const;
+const PAD = { normal: 22, big: 24, small: 15 } as const;
+const TEXT: Record<ButtonSize, TextKind> = { normal: "button", big: "buttonBig", small: "buttonSmall" };
+const ICON = { normal: 20, big: 21, small: 16 } as const;
+
+/** L'encre qui se lit sur chaque fond ; celle du bouton blanc ne suit pas la peau. */
+export function inkOf(kind: ButtonKind): { tone: TextRole; color?: string } {
+  if (kind === "action") return { tone: "onAction" };
+  if (kind === "white") return { tone: "ink", color: "#141018" };
+  return { tone: "ink" };
+}
+
+/** Le fond d'un bouton, selon son genre. */
+export function ButtonFill({ kind, radius }: { kind: ButtonKind; radius: number }) {
+  const { styles } = useSkin();
+  const shape = [StyleSheet.absoluteFill, { borderRadius: radius }];
+  switch (kind) {
+    case "action": return <ActionGradient style={{ borderRadius: radius }} />;
+    case "glass": return <Glass radius={radius} interactive />;
+    case "white": return <View style={[shape, st.white]} />;
+    case "plain": return <Animated.View style={[shape, styles.fill.fill2]} />;
+    case "quiet": return null;
+  }
+}
+
+export interface ButtonProps {
+  children: string;
+  onPress?: () => void;
+  onLongPress?: () => void;
+  icon?: IconName;
+  kind?: ButtonKind;
+  size?: ButtonSize;
+  /** Toute la largeur offerte. */
+  wide?: boolean;
+  /** En cours : le bouton garde sa taille, ne s'appuie plus et le dit. */
+  busy?: boolean;
+  disabled?: boolean;
+  hint?: string;
+  /** Ce que lit VoiceOver, quand le libellé ne suffit pas (« Reprendre Spring »). */
+  label?: string;
+  /** Une pièce après le libellé : un chevron, une pastille. */
+  after?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+export const Button = memo(function Button({
+  children, onPress, onLongPress, icon, kind = "plain", size = "normal", wide, busy, disabled, hint, label, after, style, testID,
+}: ButtonProps) {
+  const height = HEIGHT[size];
+  const { tone, color } = inkOf(kind);
+  return (
+    <Press
+      testID={testID}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      disabled={disabled}
+      busy={busy}
+      label={label ?? children}
+      hint={hint}
+      hitSlop={reach(height)}
+      style={[st.button, { height, borderRadius: height / 2, paddingHorizontal: PAD[size] }, wide && st.wide, style]}
+    >
+      <ButtonFill kind={kind} radius={height / 2} />
+      {busy ? <Spinner size={ICON[size]} tone={tone} color={color} /> : icon ? <Icon name={icon} size={ICON[size]} tone={tone} color={color} /> : null}
+      <Txt kind={TEXT[size]} tone={tone} color={color} lines={1} style={st.label}>{children}</Txt>
+      {after}
+    </Press>
+  );
+});
+
+/**
+ * Des boutons côte à côte, qui se partagent la largeur. Un libellé ne se coupe pas : sur un petit écran, ou dans une langue
+ * plus longue, celui qui ne tient plus passe à la ligne, entier.
+ */
+export function ButtonRow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[st.row, style]}>{Children.map(children, (child) => (child ? <View style={st.cell}>{child}</View> : null))}</View>;
+}
+
+const st = StyleSheet.create({
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  cell: { flexGrow: 1 },
+  button: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, flexShrink: 1 },
+  wide: { alignSelf: "stretch", width: "100%" },
+  label: { flexShrink: 1 },
+  white: { backgroundColor: "#ffffff" },
+});

@@ -10,16 +10,15 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, PanResponder, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { usePathname } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AmbientBackdrop } from "./ambient/AmbientBackdrop";
 import { NowPlayingBody } from "./NowPlayingBody";
 import { usePlayerSelector } from "./OctavePlayerContext";
 import { closeNowPlaying, useNowPlayingOpen } from "./nowPlayingStore";
 import { decideDismiss, gestureAxis, sheetDragOffset } from "./playerGestures";
 import {
-  CONTENT_FADE_RANGE, phoneMiniRect, rangeProgress, SHAPE_FADE_RANGE, SHEET_RADIUS, sheetFrame, sheetRadius, sheetOrigin, tabletMiniRect, type SheetOrigin,
+  CONTENT_FADE_RANGE, rangeProgress, SHAPE_FADE_RANGE, SHEET_RADIUS, sheetFrame, sheetRadius, sheetOrigin, type SheetOrigin,
 } from "./sheetTransition";
-import { OCTAVE_MINI_GAP, useOctaveChrome } from "../shell/octaveChrome";
+import { useOctaveChrome } from "../shell/octaveChrome";
 
 const OPEN_SPRING = { damping: 26, stiffness: 220, mass: 1 } as const;
 /** L'ouverture depuis la pastille : un ressort plus posé, qu'on voie la forme grandir (~0,45 s). */
@@ -121,16 +120,12 @@ const SheetFrame = memo(function SheetFrame({ open, onClosed }: { open: boolean;
   );
 });
 
-/** Où se tient le mini-lecteur, d'après ce que la coquille publie : le lecteur en part et y revient. */
+/** Où se tient le mini-lecteur, dans la coquille de l'app : le lecteur en part et y revient. */
 function useMiniPlayerOrigin(width: number, height: number): SheetOrigin {
-  const chrome = useOctaveChrome();
-  const insets = useSafeAreaInsets();
-  return useMemo(() => {
-    const rect = chrome.layout === "phone"
-      ? phoneMiniRect(width, height, chrome.tabBarHeight, chrome.miniPlayerHeight, OCTAVE_MINI_GAP)
-      : tabletMiniRect(width, height, chrome.miniPlayerHeight, chrome.sidebarWidth, insets);
-    return sheetOrigin(rect, width, height);
-  }, [chrome.layout, chrome.tabBarHeight, chrome.miniPlayerHeight, chrome.sidebarWidth, insets, width, height]);
+  const { miniRect } = useOctaveChrome();
+  return useMemo(() => sheetOrigin(
+    miniRect && { top: miniRect.y, left: miniRect.x, width: miniRect.width, height: miniRect.height }, width, height,
+  ), [miniRect, width, height]);
 }
 
 const styles = StyleSheet.create({

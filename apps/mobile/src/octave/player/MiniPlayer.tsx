@@ -1,6 +1,6 @@
 /**
- * Octave (mobile) — le MINI-LECTEUR, posé par la coquille au-dessus de la barre d'onglets (téléphone) ou en bas
- * du contenu (tablette) : pochette, titre, artiste, Lecture/Pause, Suivant, filet de progression, en verre.
+ * Octave (mobile) — le MINI-LECTEUR, posé par la coquille de l'app au-dessus de la barre du bas, replié avec elle
+ * (pochette, titre, Lecture/Pause), ou dans la colonne d'une tablette (repliée : la pochette seule) : pochette, titre, artiste, Lecture/Pause, Suivant, filet de progression, en verre.
  * Gestes : un appui ou un glissé vers le haut ouvre le lecteur ; un balayage de côté change de titre (gauche :
  * suivant, droite : précédent), le contenu suit le doigt. Les boutons restent là pour qui ne glisse pas. La croix
  * arrête la lecture et vide la file (`StopButton`).
@@ -14,6 +14,7 @@ import { haptic } from "@/utils/haptics";
 import { Pause, Play, SkipForward } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { GlassSurface } from "@/components/ui";
+import type { MiniLayout } from "@/kit/shell/shellStore";
 import { PlayerArtwork } from "./PlayerArtwork";
 import { ProgressLine } from "./ProgressLine";
 import { StopButton } from "./StopButton";
@@ -23,10 +24,10 @@ import { decideOpen, decideSwipe, gestureAxis, rubberBand } from "./playerGestur
 import { useOctaveColors } from "../theme/octaveColors";
 
 export interface MiniPlayerProps {
-  layout: "phone" | "tablet";
+  layout: MiniLayout;
 }
 
-const HEIGHT = 64;
+const COLUMN_HEIGHT = 60;
 const SPRING = { damping: 20, stiffness: 240, mass: 0.8 } as const;
 
 export const MiniPlayer = memo(function MiniPlayer({ layout }: MiniPlayerProps) {
@@ -96,9 +97,19 @@ const MiniPlayerBar = memo(function MiniPlayerBar({ layout }: MiniPlayerProps) {
   const artist = current?.artists.map((a) => a.name).join(", ") ?? "";
   const subtitle = notice ? t(`player.${notice}`) : artist;
 
+  const roomy = layout === "bar";
+  const column = layout === "column" || layout === "columnThin";
+  if (layout === "columnThin") {
+    return (
+      <Pressable onPress={openNowPlaying} style={styles.alone} accessibilityRole="button" accessibilityLabel={t("player.open")} accessibilityHint={current ? `${current.title} — ${artist}` : undefined}>
+        <PlayerArtwork url={current?.artworkUrl} size={48} radius={12} />
+      </Pressable>
+    );
+  }
+
   return (
-    <View onLayout={onLayout} style={[styles.outer, layout === "tablet" && styles.tablet]} {...responder.panHandlers}>
-      <GlassSurface radius={20} tier="overlay" tint="strong" interactive style={styles.glass}>
+    <View onLayout={onLayout} style={column ? styles.column : styles.outer} {...responder.panHandlers}>
+      <GlassSurface radius={column ? 16 : 29} tier="overlay" tint="strong" liquid={!column} interactive style={styles.glass}>
         <Animated.View style={[styles.row, slide]}>
           <Pressable
             style={styles.open}
@@ -122,7 +133,7 @@ const MiniPlayerBar = memo(function MiniPlayerBar({ layout }: MiniPlayerProps) {
           >
             {wantsPlay ? <Pause color={colors.text} fill={colors.text} size={22} /> : <Play color={colors.text} fill={colors.text} size={22} />}
           </Pressable>
-          <Pressable
+          {layout === "folded" ? null : <Pressable
             onPress={() => player.next()}
             disabled={!hasNext}
             hitSlop={6}
@@ -132,8 +143,8 @@ const MiniPlayerBar = memo(function MiniPlayerBar({ layout }: MiniPlayerProps) {
             accessibilityState={{ disabled: !hasNext }}
           >
             <SkipForward color={colors.text} fill={colors.text} size={20} />
-          </Pressable>
-          <StopButton shape="close" />
+          </Pressable>}
+          {roomy ? <StopButton shape="close" /> : null}
         </Animated.View>
         {width > 0 && (
           <View style={styles.progress}>
@@ -146,9 +157,10 @@ const MiniPlayerBar = memo(function MiniPlayerBar({ layout }: MiniPlayerProps) {
 });
 
 const styles = StyleSheet.create({
-  outer: {},
-  tablet: { maxWidth: 720, alignSelf: "center", width: "100%" },
-  glass: { height: HEIGHT, overflow: "hidden" },
+  outer: { flex: 1 },
+  column: { height: COLUMN_HEIGHT },
+  alone: { height: COLUMN_HEIGHT, alignItems: "center", justifyContent: "center" },
+  glass: { flex: 1, overflow: "hidden" },
   row: { flex: 1, flexDirection: "row", alignItems: "center", paddingLeft: 10, paddingRight: 4, gap: 2 },
   open: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
   texts: { flex: 1, minWidth: 0 },

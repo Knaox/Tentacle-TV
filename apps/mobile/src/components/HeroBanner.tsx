@@ -12,7 +12,8 @@ import { useDeferredMount } from "@/hooks/useDeferredMount";
 import { HeroAmbilight } from "./HeroAmbilight";
 import { useHeroMetrics } from "./heroMetrics";
 import { HERO_ROTATE_MS, HeroBackdropStack } from "./hero/HeroBackdropStack";
-import { slideHalo, type HeroSlide } from "./hero/heroSlides";
+import { slideHalo, slideVisual, type HeroSlide } from "./hero/heroSlides";
+import { Origin } from "@/kit/navigation/Origin";
 
 interface HeroBannerProps {
   /** Les diapositives — voir `hero/heroSlides` ; mémoïsées par l'appelant. */
@@ -148,7 +149,10 @@ export const HeroBanner = memo(function HeroBanner({ slides, inView }: HeroBanne
           ici décalait d'un point tout enfant absolu (voiles compris) alors que
           l'image zoomée (Ken Burns) débordait dessous : un liseré CLAIR,
           l'image nue, courait tout autour du voile sombre. */}
-      <View
+      <Origin
+        id={activeSlide?.mediaId ? `media:${activeSlide.mediaId}` : null}
+        image={activeSlide ? slideVisual(activeSlide, portrait) : null}
+        radius={radius}
         style={{
           width: slideW,
           height: bannerH,
@@ -225,7 +229,7 @@ export const HeroBanner = memo(function HeroBanner({ slides, inView }: HeroBanne
             },
           ]}
         />
-      </View>
+      </Origin>
     </View>
   );
 });

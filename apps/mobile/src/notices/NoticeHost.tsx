@@ -2,7 +2,6 @@ import { memo, useCallback, useEffect, useState, type ReactElement } from "react
 import { AccessibilityInfo, Linking, StyleSheet, View } from "react-native";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { usePathname } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import {
   closeNoticeForSession, noticeContent, useClientNotice, useSetHintDismissed, type ClientNotice,
@@ -13,6 +12,7 @@ import { useScreenReaderEnabled } from "@/hooks/useScreenReaderEnabled";
 import { MIN_SERVER_VERSION, useServerCompat } from "@/hooks/useServerCompat";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 import { useMessageCountdown } from "@/session/useMessageCountdown";
+import { useToastTop } from "@/kit/shell/ToastLane";
 import { SHEET_MAX_WIDTH, spacing } from "@/theme";
 import { haptic } from "@/utils/haptics";
 import { NoticeCard, type NoticeCardAction, type NoticeCardSeverity, type NoticeIcon } from "./NoticeCard";
@@ -32,7 +32,7 @@ interface Confirmation {
 
 /**
  * Les avertissements surgissants du mobile et de l'iPad — la politique
- * partagée rendue : un seul à la fois, en haut, sous la zone sûre, largeur
+ * partagée rendue : un seul à la fois, en haut, sous l'en-tête, largeur
  * bornée sur iPad ; jamais sur le lecteur (il attend la sortie) ni sur la
  * barre d'onglets. Une recommandation s'efface seule (6 s, suspendues tant
  * que le doigt la tient, que l'app est en arrière-plan ou qu'un lecteur
@@ -41,7 +41,8 @@ interface Confirmation {
  */
 export function NoticeHost() {
   const { t } = useTranslation(["notices", "errors"]);
-  const insets = useSafeAreaInsets();
+  // Sous l'en-tête, comme tout avis : jamais sur le commutateur, la cloche ou un bouton de retour.
+  const top = useToastTop();
   const isAdmin = useIsAdmin();
   const { serverVersion } = useServerCompat();
   const { serverUrl } = useServerUrl();
@@ -127,7 +128,7 @@ export function NoticeHost() {
   }
   if (!banner && toasts.length === 0) return null;
   return (
-    <View pointerEvents="box-none" style={[st.layer, { top: Math.max(insets.top, 12) + spacing.sm }]}>
+    <View pointerEvents="box-none" style={[st.layer, { top }]}>
       {/* Les messages brefs d'abord (ce qui vient d'arriver), puis l'avertissement. */}
       {toasts.map((toast) => (
         <Banner
