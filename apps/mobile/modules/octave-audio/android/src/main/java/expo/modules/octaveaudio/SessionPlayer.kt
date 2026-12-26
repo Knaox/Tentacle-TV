@@ -17,7 +17,7 @@ internal interface SessionCommandSink {
  * Le lecteur que voit la session média : la platine DEVANT, vue à travers ce
  * filtre (re-posé par `session.player = …` quand la platine devant change).
  *
- * - Précédent / suivant TOUJOURS proposés (la file est en JS, la platine n'en sait
+ * - Précédent / suivant TOUJOURS proposés (la file est au moteur, la platine n'en sait
  *   rien) et seulement TRANSMIS : `remote: next|previous`, rien d'autre.
  * - Lecture / pause : appliquées aux DEUX platines tout de suite (un fondu en
  *   cours suit), puis transmises (`remote: play|pause`) — c'est le moteur qui le fait.
@@ -47,13 +47,13 @@ internal class SessionPlayer(player: Player, private val sink: SessionCommandSin
 
     override fun setPlayWhenReady(playWhenReady: Boolean) = if (playWhenReady) sink.onSessionPlay() else sink.onSessionPause()
 
-    /** « Arrêter » d'un casque ou d'une montre : une pause, la file reste au JS. */
+    /** « Arrêter » d'un casque ou d'une montre : une pause, la file reste au moteur. */
     override fun stop() = sink.onSessionPause()
 
     override fun seekTo(positionMs: Long) = sink.onSessionSeek(positionMs)
 
     override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
-        // Un autre titre de la file de la platine (le suivant préchargé) : la file est au JS, on ne saute pas.
+        // Un autre titre de la file de la platine (le suivant préchargé) : la file est au moteur, on ne saute pas.
         if (mediaItemIndex == currentMediaItemIndex) sink.onSessionSeek(positionMs)
     }
 

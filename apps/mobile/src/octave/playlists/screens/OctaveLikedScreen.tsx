@@ -8,7 +8,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Heart, Search } from "lucide-react-native";
-import { queueActions } from "@tentacle-tv/shared/octave";
 import { usePagesPlayer } from "../../pages";
 import { playFrom } from "../../pages/env/playFrom";
 import { KeepLikedButton } from "../../offline/KeepLikedButton";
@@ -46,7 +45,7 @@ export function OctaveLikedScreen() {
           meta={liked.isPending ? null : meta}
           canPlay={tracks.length > 0}
           onPlay={() => playFrom(player, tracks, 0, "liked")}
-          onShuffle={() => player && queueActions.playShuffled(player, tracks, "liked")}
+          onShuffle={() => player?.playShuffled(tracks, "liked")}
           extra={!loading && natural.length > 0 ? <KeepLikedButton tracks={allTracks} /> : null}
         />
       )}

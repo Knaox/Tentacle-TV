@@ -99,7 +99,8 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
             </View>
           ))}
         </ScrollView>
-        {Mini && miniShown ? <View style={st.mini}><Mini layout={thin ? "columnThin" : "column"} /></View> : null}
+        {/* Dans Octave, la musique a son propre pied sous les pages (`octave/player/dock`). */}
+        {Mini && miniShown && mode === "films" ? <View style={st.mini}><Mini layout={thin ? "columnThin" : "column"} /></View> : null}
         <Animated.View style={[st.foot, styles.edge.line]}>{foot(thin)}</Animated.View>
       </Animated.View>
       </Animated.View>

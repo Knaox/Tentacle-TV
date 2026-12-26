@@ -3,13 +3,13 @@ package expo.modules.octaveaudio
 /**
  * Ce que le SYSTÈME fait au moteur — focus audio (appel, alarme, autre
  * application, canard), sortie débranchée, et les commandes de la session média
- * (notification, écran verrouillé, casque, montre) — et ce que le JS en apprend
- * (`remote`). Lecture / pause : appliquées ici tout de suite (réactivité), puis
- * transmises — le JS tient l'intention « lecture ». Précédent / suivant :
- * transmis seulement (la file est en JS). La position : appliquée, l'état suit.
+ * (notification, écran verrouillé, casque, montre) — et ce que le moteur Tentacle en
+ * apprend (`remote`). Lecture / pause : appliquées ici tout de suite (réactivité), puis
+ * transmises — c'est lui qui tient l'intention « lecture ». Précédent / suivant :
+ * transmis seulement (la file est à lui). La position : appliquée, l'état suit.
  */
 internal class RemoteControls(private val core: PlaybackCore) : AudioFocusKeeper.Sink, SessionCommandSink {
-    private fun send(command: String) = core.host.emit(BridgeJson.remoteEvent(command))
+    private fun send(command: String) = core.host.report(EngineReports.remote(command))
 
     override fun onFocusLoss(transient: Boolean): Boolean {
         if (!core.isPlaying()) return false
@@ -33,7 +33,7 @@ internal class RemoteControls(private val core: PlaybackCore) : AudioFocusKeeper
     }
 
     override fun onSessionPlay() {
-        // Rien de chargé (après un arrêt) : la file est au JS, il décide.
+        // Rien de chargé (après un arrêt) : la file est au moteur, il décide.
         if (core.frontOrNull?.hasMedia != true) return send("play")
         if (core.resume()) send("play")
     }

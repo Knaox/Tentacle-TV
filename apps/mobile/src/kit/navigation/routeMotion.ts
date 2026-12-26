@@ -31,6 +31,8 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "(auth)": { motion: "fade", chrome: "none" },
   "(tabs)": { motion: "fade" },
   octave: { motion: "fade", bleed: true },
+  // « À l'écoute » : au-dessus des deux modes, sans en changer.
+  listening: { motion: "rise", bleed: true, edge: false, chrome: "none" },
 
   // Regarder
   "media/[itemId]": { motion: "zoom", scene: true, origin: param("media", "itemId") },

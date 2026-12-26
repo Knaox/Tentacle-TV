@@ -28,6 +28,10 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_direct_family",
   // Le hors ligne choisi à la main (`core/…/connectivity/monitor.rs`).
   "tentacle_offline_manual",
+  // Octave : la transition douce, la lecture continue, la répétition et l'aléatoire retenus (`core/…/octave`).
+  "tentacle_octave_crossfade",
+  "tentacle_octave_continuous",
+  "tentacle_octave_play_modes",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

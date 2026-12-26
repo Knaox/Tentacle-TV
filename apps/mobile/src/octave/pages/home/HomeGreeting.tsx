@@ -14,7 +14,7 @@ import { greetingName, greetingSlot, pickGreeting, type Greeting } from "@tentac
 import type { MusicHomeResponse } from "@tentacle-tv/shared/music";
 import { typography, useTheme } from "@/theme";
 import { useDeviceStore } from "../env/pagesEnv";
-import { usePagesPlayer } from "../env/pagesPlayer";
+import { musicView } from "../../player";
 import { usePageMetrics } from "../ui/pageStyle";
 
 let said: { slot: string; greeting: Greeting } | null = null;
@@ -32,7 +32,6 @@ export const HomeGreeting = memo(function HomeGreeting() {
   const { t } = useTranslation("music");
   const theme = useTheme();
   const store = useDeviceStore();
-  const player = usePagesPlayer();
   const qc = useQueryClient();
   const { gutter, isTablet } = usePageMetrics();
   const [greeting] = useState<Greeting>(() => {
@@ -41,7 +40,7 @@ export const HomeGreeting = memo(function HomeGreeting() {
     const slot = greetingSlot(now, account.id);
     if (said?.slot === slot) return said.greeting;
     const cached = qc.getQueryData<MusicHomeResponse>(musicKeys.home());
-    const track = player?.snapshot.get().current ?? cached?.recentlyPlayed[0] ?? null;
+    const track = musicView.get().snapshot.current ?? cached?.recentlyPlayed[0] ?? null;
     const chosen = pickGreeting({ now, name: greetingName(account.name), artist: track?.artists[0]?.name ?? null, seed: account.id });
     said = { slot, greeting: chosen };
     return chosen;

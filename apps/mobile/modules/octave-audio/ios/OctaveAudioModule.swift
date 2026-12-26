@@ -1,34 +1,43 @@
 import ExpoModulesCore
 import UIKit
 
-/// Le module Expo « OctaveAudio » : la porte du pont audio (`../README.md`). Une commande, ses arguments en
-/// JSON ; un évènement, `onBridgeEvent`. Tout le travail se fait sur la file du moteur.
+/// Le module Expo « OctaveAudio » : ce que la PAGE a encore à demander au son (`../README.md`). Presque rien : la
+/// musique est menée par le moteur Tentacle, en natif (`EngineLink`). La page allume le lien, dessine la position et
+/// la vague ; ses gestes vont au moteur, jamais ici.
 public class OctaveAudioModule: Module {
   public func definition() -> ModuleDefinition {
     Name("OctaveAudio")
 
-    Events("onBridgeEvent")
-
-    // Ce build lit un flux DIRECT (`open: "direct"`, repli `fallbackUrl`) : la page peut l'adopter.
-    Constants(["directStreams": true])
+    Events("onPosition")
 
     OnCreate {
-      OctaveAudioEngine.shared.emit = { [weak self] json in
-        self?.sendEvent("onBridgeEvent", ["json": json])
-      }
+      OctaveAudioEngine.shared.showPosition = { [weak self] position in self?.sendEvent("onPosition", position) }
       OctaveAudioModule.watchTermination()
     }
 
-    // Le lancement en cours (ce processus) : la reprise du lecteur ne vaut que dans le même.
-    Function("launchId") { OctaveAudioEngine.launchId }
+    // Le premier usage d'Octave : le moteur Tentacle et le son se parlent désormais tout seuls.
+    AsyncFunction("attach") { (promise: Promise) in EngineLink.attach { promise.resolve() } }
 
-    AsyncFunction("invoke") { (command: String, argsJson: String, promise: Promise) in
-      let engine = OctaveAudioEngine.shared
-      engine.queue.async {
-        let result = engine.handle(command, BridgeJson.parse(argsJson))
-        promise.resolve(result.map { BridgeJson.string($0) } ?? "")
+    // Le niveau du son qui sort (`OctaveOutputMeter.c`), recalé sur la latence de la route.
+    AsyncFunction("level") { (promise: Promise) in
+      let audio = OctaveAudioEngine.shared
+      audio.queue.async { promise.resolve(audio.outputLevel()) }
+    }
+
+    #if DEBUG
+    // Bancs de développement : ce que le système affiche (écran verrouillé), et ses boutons rejoués par LEUR chemin.
+    AsyncFunction("debugState") { (promise: Promise) in
+      let audio = OctaveAudioEngine.shared
+      audio.queue.async { promise.resolve(BridgeJson.string(audio.debugSnapshot())) }
+    }
+
+    Function("debugRemote") { (command: String) in
+      let audio = OctaveAudioEngine.shared
+      audio.queue.async {
+        if command == "play" || command == "pause" { audio.systemPlayOnQueue(command == "play") } else { audio.sendRemote(command) }
       }
     }
+    #endif
   }
 
   /// L'application balayée pendant l'écoute : la musique s'arrête et l'écran verrouillé se vide (`terminate`).

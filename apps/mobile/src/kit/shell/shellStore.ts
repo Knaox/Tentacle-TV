@@ -12,8 +12,6 @@ export interface MiniPlayerProps { layout: MiniLayout }
 /** Ce qu'Octave dit de lui à la coquille : ses onglets (ce compte), et sa colonne sur tablette. */
 export interface MusicShell {
   tabs: ShellTabs;
-  /** « À l'écoute » couvre tout : la barre s'efface. */
-  covered: boolean;
   column: { sections: ColumnSection[]; foot: (thin: boolean) => ReactNode };
 }
 

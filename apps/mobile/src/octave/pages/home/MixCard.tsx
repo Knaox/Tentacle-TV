@@ -38,7 +38,7 @@ export const MixCard = memo(function MixCard({ mix, width }: { mix: MusicHomeMix
   const name = title.key === "octaveHome.mixArtist" ? t(title.key, { artist: title.artist }) : t(title.key);
   const toggle = () => {
     if (!player) return;
-    if (current) player.togglePlay();
+    if (current) player.toggle();
     else playFrom(player, mix.tracks, 0, contextId);
   };
   const Icon = playing ? Pause : Play;
