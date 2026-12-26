@@ -114,7 +114,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
   const free = room.height - room.keyboard;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={visible ? "auto" : "none"} accessibilityViewIsModal>
+    <View style={StyleSheet.absoluteFill} pointerEvents={visible ? "auto" : "none"} accessibilityViewIsModal onAccessibilityEscape={askClose}>
       <Animated.View style={[StyleSheet.absoluteFill, scrim, styles.fill.scrim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={askClose} accessibilityRole="button" accessibilityLabel={t("close")} />
       </Animated.View>

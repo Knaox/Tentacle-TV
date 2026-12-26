@@ -112,7 +112,8 @@ export const ScreenCard = memo(function ScreenCard({
       importantForAccessibility={active ? "auto" : "no-hide-descendants"}
     >
       <GestureDetector gesture={pull}>
-        <Animated.View style={[styles.fill, styles.under, underStyle]} collapsable={false}>
+        {/* Le geste « revenir » de VoiceOver (un Z à deux doigts) : le doigt qui tire n'y est pas possible. */}
+        <Animated.View style={[styles.fill, styles.under, underStyle]} collapsable={false} onAccessibilityEscape={root ? undefined : back}>
           <Animated.View style={[styles.fill, styles.frame, frameStyle]}>
             {cutting ? (
               <Animated.View style={[styles.fill, styles.cut, cutStyle]}>
