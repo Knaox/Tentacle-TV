@@ -63,10 +63,13 @@ fn a_page_says_its_refusal() {
 /// Sans serveur Tentacle, ce qui ne répond pas est Jellyfin : la porte le sait seule, le client ne le dit pas.
 #[test]
 fn in_direct_a_failure_names_jellyfin() {
-    let page = json!({ "type": "pageProblem", "code": "server_error" });
-    let failure =
-        json!({ "type": "describeProblem", "input": { "cause": "serverError", "context": "playbackStopped" } });
-    for (mode, cause) in both_modes().into_iter().zip(["jellyfinError", "serverError"]) {
+    let page = json!({ "type": "pageProblem", "code": "unreachable" });
+    let failure = json!({ "type": "describeProblem",
+        "input": { "cause": "serverUnreachable", "context": "playbackStopped" } });
+    for (mode, cause) in both_modes()
+        .into_iter()
+        .zip(["jellyfinUnreachable", "serverUnreachable"])
+    {
         assert_eq!(mode.ask(page.clone())["cause"], cause, "{}", mode.name);
         assert_eq!(mode.ask(failure.clone())["cause"], cause, "{}", mode.name);
     }
