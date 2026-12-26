@@ -81,17 +81,18 @@ export const ScreenCard = memo(function ScreenCard({
     return { opacity: how.value === "fade" ? clamp(p.value) : 1, borderRadius: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
   }, [stage, radius]);
 
-  // Le bas de la page suit celui de l'image : une fenêtre remontée, et la page redescendue d'autant dedans.
-  // Deux translations là où une hauteur animée referait la mise en page à chaque image.
+  // Les bords de la page suivent ceux de l'image : une fenêtre décalée, et la page ramenée d'autant dedans.
+  // Des translations là où une hauteur ou une largeur animées referaient la mise en page à chaque image.
   const cutStyle = useAnimatedStyle(() => {
-    if (!cutting || settled.value === 1 || how.value !== "zoom") return { borderRadius: 0, transform: [{ translateY: 0 }] };
+    if (!cutting || settled.value === 1 || how.value !== "zoom") return { borderRadius: 0, transform: [{ translateX: 0 }, { translateY: 0 }] };
     const f = zoomFrame(p.value, rect.value, radius, 0, 0, stage);
-    return { borderRadius: f.radius, transform: [{ translateY: -f.cut }] };
+    return { borderRadius: f.radius, transform: [{ translateX: -f.trim }, { translateY: -f.cut }] };
   }, [cutting, stage, radius]);
 
   const uncutStyle = useAnimatedStyle(() => {
-    if (!cutting || settled.value === 1 || how.value !== "zoom") return { transform: [{ translateY: 0 }] };
-    return { transform: [{ translateY: zoomFrame(p.value, rect.value, radius, 0, 0, stage).cut }] };
+    if (!cutting || settled.value === 1 || how.value !== "zoom") return { transform: [{ translateX: 0 }, { translateY: 0 }] };
+    const f = zoomFrame(p.value, rect.value, radius, 0, 0, stage);
+    return { transform: [{ translateX: f.trim / 2 }, { translateY: f.cut }] };
   }, [cutting, stage, radius]);
 
   const content = (

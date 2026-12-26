@@ -135,9 +135,11 @@ export function MediaDetailScreen({ itemId, openSeasonId }: Props) {
         {backBtn}
         <View style={{ flex: 1, flexDirection: "row", width: "100%", maxWidth: 1180, alignSelf: "center", paddingTop: Math.max(insets.top, 24) + 8 }}>
           {/* La colonne démarre sous le retour fixe (l'affiche passait dessous). */}
+          <PullGuard>
           <ScrollView style={{ width: 380, flexGrow: 0 }} contentContainerStyle={{ paddingTop: 52, paddingBottom: spacing.xl }} showsVerticalScrollIndicator={false}>
             {header}
           </ScrollView>
+          </PullGuard>
           <PullGuard>
           <AnimatedScrollView onScroll={anims.scrollHandler} scrollEventThrottle={16}
             style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xxxl + 40, paddingTop: spacing.sm }}
