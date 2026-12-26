@@ -19,6 +19,15 @@
 		E08C1C3BDC0C421FB45FECCD /* TransferLiveActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE64ED6F2C964D7681186676 /* TransferLiveActivityBundle.swift */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 		5CE4E0DE0000000000000001 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE4E0DE0000000000000002 /* SceneDelegate.swift */; };
+		F0A700000000000000000001 /* BricolageCondensed-W800.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000101 /* BricolageCondensed-W800.ttf */; };
+		F0A700000000000000000002 /* BricolageCondensedMid-W800.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000102 /* BricolageCondensedMid-W800.ttf */; };
+		F0A700000000000000000003 /* BricolageCondensedText-W700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000103 /* BricolageCondensedText-W700.ttf */; };
+		F0A700000000000000000004 /* Figtree-W400.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000104 /* Figtree-W400.ttf */; };
+		F0A700000000000000000005 /* Figtree-W500.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000105 /* Figtree-W500.ttf */; };
+		F0A700000000000000000006 /* Figtree-W600.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000106 /* Figtree-W600.ttf */; };
+		F0A700000000000000000007 /* Figtree-W650.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000107 /* Figtree-W650.ttf */; };
+		F0A700000000000000000008 /* Figtree-W700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000108 /* Figtree-W700.ttf */; };
+		F0A700000000000000000009 /* TentacleIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000109 /* TentacleIcons.ttf */; };
 		F495ED325C5C49BC81DE82C4 /* TransferLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 072450C50C6146A4B065799C /* TransferLiveActivity.appex */; };
 		F6543E95431449B6877AA653 /* TransferActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B243179AA9649A089EDF344 /* TransferActivityAttributes.swift */; };
 		FC1019C406659A27CAED1231 /* libPods-TentacleTV.a in Frameworks */ = {isa = PBXBuildFile; fileRef = EF37660A8EC88928F869F748 /* libPods-TentacleTV.a */; };
@@ -80,6 +89,15 @@
 		EF37660A8EC88928F869F748 /* libPods-TentacleTV.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-TentacleTV.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = TentacleTV/AppDelegate.swift; sourceTree = "<group>"; };
 		5CE4E0DE0000000000000002 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = TentacleTV/SceneDelegate.swift; sourceTree = "<group>"; };
+		F0A700000000000000000101 /* BricolageCondensed-W800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensed-W800.ttf"; path = "../assets/fonts/BricolageCondensed-W800.ttf"; sourceTree = "<group>"; };
+		F0A700000000000000000102 /* BricolageCondensedMid-W800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedMid-W800.ttf"; path = "../assets/fonts/BricolageCondensedMid-W800.ttf"; sourceTree = "<group>"; };
+		F0A700000000000000000103 /* BricolageCondensedText-W700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedText-W700.ttf"; path = "../assets/fonts/BricolageCondensedText-W700.ttf"; sourceTree = "<group>"; };
+		F0A700000000000000000104 /* Figtree-W400.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W400.ttf"; path = "../assets/fonts/Figtree-W400.ttf"; sourceTree = "<group>"; };
+		F0A700000000000000000105 /* Figtree-W500.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W500.ttf"; path = "../assets/fonts/Figtree-W500.ttf"; sourceTree = "<group>"; };
+		F0A700000000000000000106 /* Figtree-W600.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W600.ttf"; path = "../assets/fonts/Figtree-W600.ttf"; sourceTree = "<group>"; };
+		F0A700000000000000000107 /* Figtree-W650.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W650.ttf"; path = "../assets/fonts/Figtree-W650.ttf"; sourceTree = "<group>"; };
+		F0A700000000000000000108 /* Figtree-W700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W700.ttf"; path = "../assets/fonts/Figtree-W700.ttf"; sourceTree = "<group>"; };
+		F0A700000000000000000109 /* TentacleIcons.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "TentacleIcons.ttf"; path = "../assets/fonts/TentacleIcons.ttf"; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* TentacleTV-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TentacleTV-Bridging-Header.h"; path = "TentacleTV/TentacleTV-Bridging-Header.h"; sourceTree = "<group>"; };
 		5FFA71DB0C9840EAB4FF19DA /* ShareToTentacle.appex */ = {isa = PBXFileReference; name = "ShareToTentacle.appex"; path = "ShareToTentacle.appex"; sourceTree = BUILT_PRODUCTS_DIR; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; };
 		0E6BA7387D564A24A04D28C2 /* ShareViewController.swift */ = {isa = PBXFileReference; name = "ShareViewController.swift"; path = "ShareViewController.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; includeInIndex = 0; };
@@ -125,6 +143,15 @@
 				B00750D0DE0000000000B002 /* TentacleBootSound.m */,
 				B00750D0DE0000000000B004 /* boot-tadum.m4a */,
 				5D09CF3FDA6D0DDA9D0E0284 /* PrivacyInfo.xcprivacy */,
+				F0A700000000000000000101 /* BricolageCondensed-W800.ttf */,
+				F0A700000000000000000102 /* BricolageCondensedMid-W800.ttf */,
+				F0A700000000000000000103 /* BricolageCondensedText-W700.ttf */,
+				F0A700000000000000000104 /* Figtree-W400.ttf */,
+				F0A700000000000000000105 /* Figtree-W500.ttf */,
+				F0A700000000000000000106 /* Figtree-W600.ttf */,
+				F0A700000000000000000107 /* Figtree-W650.ttf */,
+				F0A700000000000000000108 /* Figtree-W700.ttf */,
+				F0A700000000000000000109 /* TentacleIcons.ttf */,
 			);
 			name = TentacleTV;
 			sourceTree = "<group>";
@@ -341,6 +368,15 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
 				0CC586631B812D1A40D3D265 /* PrivacyInfo.xcprivacy in Resources */,
+				F0A700000000000000000001 /* BricolageCondensed-W800.ttf in Resources */,
+				F0A700000000000000000002 /* BricolageCondensedMid-W800.ttf in Resources */,
+				F0A700000000000000000003 /* BricolageCondensedText-W700.ttf in Resources */,
+				F0A700000000000000000004 /* Figtree-W400.ttf in Resources */,
+				F0A700000000000000000005 /* Figtree-W500.ttf in Resources */,
+				F0A700000000000000000006 /* Figtree-W600.ttf in Resources */,
+				F0A700000000000000000007 /* Figtree-W650.ttf in Resources */,
+				F0A700000000000000000008 /* Figtree-W700.ttf in Resources */,
+				F0A700000000000000000009 /* TentacleIcons.ttf in Resources */,
 				B00750D0DE0000000000B003 /* boot-tadum.m4a in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

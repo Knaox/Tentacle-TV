@@ -2,7 +2,7 @@ import type { TextStyle } from "react-native";
 
 import type { TitleCut } from "./titleFit";
 
-/** Les familles, nommées comme leur fichier (`assets/fonts/`, `theme/fonts.ts`). La graisse est dans la famille. */
+/** Les familles, nommées comme leur fichier (`assets/fonts/`, embarqués : `theme/fonts.ts`). La graisse est dans la famille. */
 export const FAMILY = {
   regular: "Figtree-W400",
   medium: "Figtree-W500",

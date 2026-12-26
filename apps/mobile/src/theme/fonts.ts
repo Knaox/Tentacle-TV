@@ -20,21 +20,11 @@ import {
 } from "@expo-google-fonts/inter";
 
 /**
- * Les polices du kit (« Mue ») : Figtree pour le texte, Bricolage condensée pour les titres en trois dessins selon le
- * corps, et les icônes, qui sont des lettres. Écrites par `scripts/build_kit_fonts.py` ; une famille porte le nom de son
- * fichier (`kit/text/type.ts`).
+ * Les polices du kit (« Mue ») n'ont rien à charger : Figtree, les Bricolage condensées et les icônes sont DANS l'app
+ * (`UIAppFonts` et projet Xcode sur iOS, `assets/fonts/` de l'APK par `build.gradle`), donc là au premier dessin.
+ * Chargées d'ici, elles arrivaient après lui et les titres du premier écran restaient en police système. Une police de
+ * plus s'ajoute aux deux projets natifs ; `fonts.test.ts` le vérifie.
  */
-export const KIT_FONTS = {
-  "Figtree-W400": require("../../assets/fonts/Figtree-W400.ttf"),
-  "Figtree-W500": require("../../assets/fonts/Figtree-W500.ttf"),
-  "Figtree-W600": require("../../assets/fonts/Figtree-W600.ttf"),
-  "Figtree-W650": require("../../assets/fonts/Figtree-W650.ttf"),
-  "Figtree-W700": require("../../assets/fonts/Figtree-W700.ttf"),
-  "BricolageCondensedText-W700": require("../../assets/fonts/BricolageCondensedText-W700.ttf"),
-  "BricolageCondensedMid-W800": require("../../assets/fonts/BricolageCondensedMid-W800.ttf"),
-  "BricolageCondensed-W800": require("../../assets/fonts/BricolageCondensed-W800.ttf"),
-  TentacleIcons: require("../../assets/fonts/TentacleIcons.ttf"),
-} as const;
 
 /** Map de toutes les fontFamilies Inter requises par les `TYPE_PRESETS`. */
 export const INTER_FONTS = {
@@ -47,7 +37,7 @@ export const INTER_FONTS = {
 } as const;
 
 /**
- * Hook qui charge toutes les polices au boot de l'app : Inter (les écrans d'avant) et celles du kit.
+ * Hook qui charge Inter au boot de l'app (les écrans d'avant ; celles du kit sont embarquées).
  * Retourne `[fontsLoaded, fontError]`. À utiliser dans `_layout.tsx` :
  *
  * ```tsx
@@ -56,5 +46,5 @@ export const INTER_FONTS = {
  * ```
  */
 export function useAppFonts(): readonly [boolean, Error | null] {
-  return useFonts({ ...INTER_FONTS, ...KIT_FONTS });
+  return useFonts(INTER_FONTS);
 }

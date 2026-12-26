@@ -183,6 +183,16 @@ android {
 android.sourceSets.main.java.srcDir("$projectDir/../../../tv/android/app/src/main/java/com/tentacletv/boot")
 android.sourceSets.main.assets.srcDir("$projectDir/../../../tv/assets/sound")
 
+// Les polices du kit (`apps/mobile/assets/fonts`), embarquées sous `fonts/` : React Native les y trouve par leur nom de
+// fichier dès le premier dessin (`src/theme/fonts.ts`).
+def kitFontAssets = layout.buildDirectory.dir("generated/kitFonts")
+def copyKitFonts = tasks.register("copyKitFonts", Copy) {
+    from("$projectDir/../../assets/fonts") { include "*.ttf" }
+    into(kitFontAssets.map { it.dir("fonts") })
+}
+android.sourceSets.main.assets.srcDir(kitFontAssets)
+preBuild.dependsOn(copyKitFonts)
+
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")

@@ -83,6 +83,18 @@
 	</array>
 	<key>RCTNewArchEnabled</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>BricolageCondensed-W800.ttf</string>
+		<string>BricolageCondensedMid-W800.ttf</string>
+		<string>BricolageCondensedText-W700.ttf</string>
+		<string>Figtree-W400.ttf</string>
+		<string>Figtree-W500.ttf</string>
+		<string>Figtree-W600.ttf</string>
+		<string>Figtree-W650.ttf</string>
+		<string>Figtree-W700.ttf</string>
+		<string>TentacleIcons.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
