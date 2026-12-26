@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
-import { afterDraw } from "@/kit/motion/afterDraw";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
@@ -42,10 +41,7 @@ export function PersonScreen({ personId, role }: Props) {
   const nav = useSearchNavigation({ modal: false });
   const page = usePersonScreen(personId, role);
   const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    const y = e.contentOffset.y;
-    afterDraw(() => { scrollY.value = y; });
-  });
+  const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
 
   const backdropH = Math.min(isTablet ? 460 : 340, Math.round(height * 0.42));
   const portraitW = Math.min(isTablet ? 160 : 120, Math.round(width * 0.3));
