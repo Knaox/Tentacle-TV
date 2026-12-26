@@ -1,3 +1,5 @@
+import offlinePages from "./offlinePages";
+
 /**
  * Offline mode on MOBILE.
  *
@@ -198,9 +200,8 @@ export default {
     "This title is no longer on the device. Retry restarts playback — from the server if it can be reached.",
 
   selectEpisodes: "Select episodes",
-  unitGiB: "GiB",
-  unitMiB: "MiB",
-  unitKiB: "KiB",
+  unitGiB: "GB",
+  unitMiB: "MB",
   a11yPill: "Offline, open details",
   a11yOnDeviceButton: "On this device",
   a11yTransferActive: "transfer in progress",
@@ -243,4 +244,5 @@ export default {
   // Plus de connexion pendant la session d'un profil : retour au compte de l'appareil.
   accountFallback: "Back to this device's account, {{name}}.",
   accountFallbackUnnamed: "Back to this device's account.",
+  ...offlinePages,
 };

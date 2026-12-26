@@ -1,10 +1,22 @@
+import { useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { Sheet } from "@/kit/shell";
+import { SkinProvider } from "@/kit";
 import { KeepOfflineSheet } from "./KeepOfflineSheet";
+import { closeKeepOffline, useKeepOfflineRequest } from "./keepOfflineStore";
 
-/**
- * L'hôte du dialogue « Garder hors ligne » : monté une fois dans
- * `OfflineShell`, il présente la feuille dès qu'un point d'entrée appelle
- * `openKeepOffline`. Rien d'autre à faire ici — le magasin porte la requête.
- */
+/** La feuille « garder » de toute l'app, montée une fois ; elle garde sa demande pendant qu'elle s'en va. */
 export function KeepOfflineHost() {
-  return <KeepOfflineSheet />;
+  const { t } = useTranslation("offline");
+  const request = useKeepOfflineRequest();
+  const last = useRef(request);
+  if (request) last.current = request;
+  const shown = last.current;
+  return (
+    <SkinProvider>
+      <Sheet visible={request !== null} onClose={closeKeepOffline} label={t("dialogTitle")}>
+        {shown ? <KeepOfflineSheet key={`${shown.itemId}:${shown.scope ?? ""}`} request={shown} onClose={closeKeepOffline} /> : null}
+      </Sheet>
+    </SkinProvider>
+  );
 }

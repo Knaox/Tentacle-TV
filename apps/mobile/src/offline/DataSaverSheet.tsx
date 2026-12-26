@@ -1,57 +1,32 @@
-import { useCallback, useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { BottomSheet, Button } from "@/components/ui";
-import { spacing, typography, FONT_FAMILY, useThemedStyles, type AppTheme } from "@/theme";
+import { Button, Title, Txt } from "@/kit";
+import { Sheet, SheetBody } from "@/kit/shell";
 import { useDataSaverActive, useDataSaverSetting } from "./useDataSaver";
 
-interface Props {
-  visible: boolean;
-  onClose: () => void;
-}
-
-/**
- * La bulle de la pastille « Économie » : pourquoi le mode est actif (forcé ou
- * détecté), ce qu'il change, le rappel du retour à la normale, et le bouton
- * qui le coupe pour cet appareil.
- */
-export function DataSaverSheet({ visible, onClose }: Props) {
-  const { t } = useTranslation("downloads");
-  const { t: to } = useTranslation("offline");
+/** Pourquoi l'économie est active, ce qu'elle change, quand elle s'arrête, et comment la couper ici. */
+export function DataSaverSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { t } = useTranslation(["downloads", "offline"]);
   const active = useDataSaverActive();
   const { setting, setSetting } = useDataSaverSetting();
-  const st = useThemedStyles(makeStyles);
-
-  // Plus rien à expliquer une fois le mode inactif.
+  // Plus rien à expliquer une fois le mode éteint.
   useEffect(() => {
     if (visible && !active) onClose();
   }, [visible, active, onClose]);
-
-  const disable = useCallback(() => {
-    onClose();
-    setSetting("off");
-  }, [onClose, setSetting]);
-
   return (
-    <BottomSheet visible={visible} onClose={onClose} snapPoints={[0.42, 0.6]}>
-      <View style={st.body}>
-        <Text style={st.title} accessibilityRole="header">{t("saverPopoverTitle")}</Text>
-        <Text style={st.text}>{setting === "on" ? t("saverForcedReason") : to("saverAutoReason")}</Text>
-        <Text style={st.hint}>{t("saverEffects")}</Text>
-        {setting === "auto" && <Text style={st.hint}>{t("saverAutoHint")}</Text>}
-        <View style={st.actions}>
-          <Button title={t("saverDisable")} onPress={disable} variant="secondary" fullWidth />
+    <Sheet visible={visible} onClose={onClose} label={t("downloads:saverPopoverTitle")}>
+      <SheetBody>
+        <Title size="card">{t("downloads:saverPopoverTitle")}</Title>
+        <Txt tone="ink2" style={st.text}>{t(setting === "on" ? "downloads:saverForcedReason" : "offline:saverAutoReason")}</Txt>
+        <Txt kind="note" tone="ink3" style={st.text}>{t("downloads:saverEffects")}</Txt>
+        {setting === "auto" ? <Txt kind="note" tone="ink3" style={st.text}>{t("downloads:saverAutoHint")}</Txt> : null}
+        <View style={st.gestures}>
+          <Button wide onPress={() => { onClose(); setSetting("off"); }}>{t("downloads:saverDisable")}</Button>
         </View>
-      </View>
-    </BottomSheet>
+      </SheetBody>
+    </Sheet>
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
-    body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
-    title: { ...typography.subtitle, fontFamily: FONT_FAMILY.bold, color: t.colors.text.primary },
-    text: { ...typography.body, color: t.colors.text.secondary, lineHeight: 20 },
-    hint: { ...typography.caption, color: t.colors.text.quaternary, lineHeight: 17 },
-    actions: { gap: spacing.sm, marginTop: spacing.md },
-  });
+const st = StyleSheet.create({ text: { marginTop: 8 }, gestures: { marginTop: 20 } });

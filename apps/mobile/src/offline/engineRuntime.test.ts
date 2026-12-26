@@ -10,6 +10,7 @@ const env = vi.hoisted(() => ({
   onSession: null as ((change: { identity: boolean }) => void) | null,
 }));
 
+vi.mock("@tentacle-tv/shared", () => ({ i18n: { t: (key: string) => key, on: () => undefined } }));
 vi.mock("@tentacle-tv/api-client", () => {
   class CoreRefusal extends Error {
     constructor(readonly code: string) { super(code); }
@@ -25,18 +26,21 @@ vi.mock("@tentacle-tv/api-client", () => {
       const data: Record<string, unknown> = {
         engineOpen: { opening: { found: 12, saved: false, climbDeferred: false, rebuilt: false } },
         engineStatus: { account: "compte", pending: 0 }, list: [{ id: 1, itemId: "film" }], diskUsage: 7, settingsAll: { wifi_only: "0" },
+        surface: { visible: true, canKeep: true, canLight: true, keepRight: "granted", ready: 1, active: 0 }, onDevice: { items: [{ itemId: "film", state: "complete" }], groups: [] },
+        transferSettings: { wifiOnly: false, background: true, cellularAccepted: false, waits: null },
       };
       return { ok: true, data: data[intent.type] ?? null };
     },
   };
 });
 vi.mock("../session/appSession", () => ({ getAppSession: () => ({ mode: env.mode }), onSessionChange: (f: never) => { env.onSession = f; } }));
-vi.mock("../../modules/offline-storage", () => ({ setExcludedFromBackup: () => true }));
+vi.mock("../../modules/offline-storage", () => ({
+  setExcludedFromBackup: () => true,
+  startOfflineHost: () => { env.asked.push({ type: "startOfflineHost" }); return true; },
+}));
 vi.mock("../../modules/offline-storage/publicLog", () => ({ publicLog: () => undefined }));
 vi.mock("./engine/deviceFiles", () => ({ prepareOfflineRoot: () => "file:///doc/offline" }));
-vi.mock("./engine/transferPilot", () => ({ startTransfer: () => undefined, signalTransfer: () => undefined, finalizeTransfer: () => undefined, traceUnexpected: () => undefined }));
-vi.mock("./backgroundTransfers", () => ({ onEngineBusy: () => undefined, onEngineHeld: () => undefined, onEngineProgress: () => undefined, onEngineQueueChanged: () => undefined, setPauseAllHandler: () => undefined, stopBackgroundTransfers: () => undefined }));
-vi.mock("./engineLimits", () => ({ engineLimits: () => ({ canTransfer: true }) }));
+vi.mock("./screenAwake", () => ({ onEngineBusy: () => undefined, releaseScreen: () => undefined }));
 vi.mock("./hevcRepair", () => ({ runHevcRepair: () => undefined }));
 
 const types = (): string[] => env.asked.map((intent) => intent.type);
@@ -59,6 +63,8 @@ describe("l'ouverture de la base des titres gardés", () => {
     expect(opening).toMatchObject([{ dbPath: "file:///doc/offline/tentacle-offline.db", mediaRoot: "file:///doc/offline" }]);
     expect(mirror.entriesOf("compte")).toHaveLength(1);
     expect(mirror.settingOf("wifi_only")).toBe("0");
+    // Le natif écoute d'abord : la première demande de transfert a un pilote.
+    expect(types().indexOf("startOfflineHost")).toBeLessThan(types().indexOf("engineOpen"));
   });
 
   it("personne n'est connecté : rien ne s'ouvre ; une session arrive, elle s'ouvre", async () => {
@@ -94,7 +100,7 @@ describe("l'ouverture de la base des titres gardés", () => {
     env.listener?.({ domain: "offline", type: "changed" });
     await flush();
     await flush();
-    expect(types()).toEqual(["list", "engineStatus", "diskUsage"]);
+    expect(types()).toEqual(["list", "engineStatus", "diskUsage", "transferSettings", "surface", "onDevice"]);
     expect(seen).toEqual([1]);
   });
 });

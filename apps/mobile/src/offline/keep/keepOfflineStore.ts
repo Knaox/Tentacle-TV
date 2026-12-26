@@ -1,43 +1,40 @@
 /**
- * L'ouverture du dialogue « Garder hors ligne », par un magasin de module :
- * n'importe quel point d'entrée (fiche, ligne d'épisode, saison, série,
- * appui long) demande l'ouverture, la feuille — montée UNE fois dans
- * `OfflineShell` — s'affiche.
- *
- * Jamais deux modales à la fois : l'ouverture ATTEND que plus aucune feuille
- * ne soit montée (`whenNoModal`). Le report d'avant — `runAfterInteractions`
- * plus 120 ms — ne tenait pas : une animation `useNativeDriver: true` ne crée
- * aucun handle d'interaction, le rappel partait bien avant la fin du ressort
- * de sortie, et les deux modales se recouvraient — écran figé.
+ * Demander « Garder hors ligne », de n'importe où : `openKeepOffline({ itemId })`. La feuille, montée une fois
+ * (`KeepOfflineHost`), lit le titre au moteur et décide de ce qui se garde ici.
  */
-
 import { useSyncExternalStore } from "react";
-import { whenNoModal } from "@/components/ui/modalGate";
-import type { MediaItem } from "@tentacle-tv/shared";
-
-export type KeepOfflineMode = "single" | "season" | "series" | "selection";
+import type { OfflineKeepScope } from "@tentacle-tv/core/generated/OfflineKeepScope";
 
 export interface KeepOfflineRequest {
-  mode: KeepOfflineMode;
-  /** Les titres (films ou épisodes) — pour une série, TOUS ses épisodes. */
-  items: MediaItem[];
+  /** Un film, un épisode, une saison ou une série. */
+  itemId: string;
+  /** Ce qu'on veut garder d'abord ; absent : ce qui est désigné. */
+  scope?: OfflineKeepScope;
+}
+
+/** Les appelants d'avant donnaient des titres entiers ; le premier suffit. Partira avec le dernier d'entre eux. */
+interface LegacyRequest {
+  mode: "single" | "season" | "series" | "selection";
+  items: readonly { Id: string }[];
   seriesId?: string;
-  /** Titre d'en-tête (nom du film, de la série…). */
   title?: string;
 }
 
 let current: KeepOfflineRequest | null = null;
 const listeners = new Set<() => void>();
+const notify = (): void => listeners.forEach((listener) => listener());
 
-const notify = (): void => {
-  for (const listener of listeners) listener();
-};
+function requestOf(asked: KeepOfflineRequest | LegacyRequest): KeepOfflineRequest | null {
+  if ("itemId" in asked) return asked;
+  const first = asked.items[0]?.Id;
+  if (asked.mode === "series" && asked.seriesId) return { itemId: asked.seriesId };
+  if (!first) return null;
+  return { itemId: first, scope: asked.mode === "season" || asked.mode === "series" ? asked.mode : "title" };
+}
 
-export function openKeepOffline(request: KeepOfflineRequest): void {
-  whenNoModal(() => {
-    current = request;
-    notify();
-  });
+export function openKeepOffline(asked: KeepOfflineRequest | LegacyRequest): void {
+  current = requestOf(asked);
+  notify();
 }
 
 export function closeKeepOffline(): void {
@@ -46,15 +43,9 @@ export function closeKeepOffline(): void {
   notify();
 }
 
-const getSnapshot = (): KeepOfflineRequest | null => current;
-
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return () => void listeners.delete(listener);
 }
 
-export function useKeepOfflineRequest(): KeepOfflineRequest | null {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-}
+export const useKeepOfflineRequest = (): KeepOfflineRequest | null => useSyncExternalStore(subscribe, () => current, () => current);

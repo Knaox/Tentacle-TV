@@ -8,11 +8,10 @@
  *   (activée par défaut) ;
  * - `tentacle_offline_live_activity` : le suivi en direct d'un transfert
  *   (Live Activity d'iOS, notification permanente d'Android ; activé par
- *   défaut) ;
- * - « Continuer en données mobiles » : en MÉMOIRE seulement — vaut jusqu'au
- *   prochain retour du Wi-Fi ou au prochain lancement. Il survivait à un arrêt
- *   forcé : relancée en cellulaire, l'application transférait sans accord
- *   frais ni carte visible. L'ancienne clé de stockage est effacée.
+ *   défaut).
+ *
+ * « Continuer en données mobiles » n'est plus ici : le moteur le retient, en mémoire, jusqu'au prochain Wi-Fi
+ * (`transferGate.ts`). L'ancienne clé de stockage est effacée.
  *
  * Amorcé par `configureDeviceSettings(storage)` ; sans effet au chargement.
  */
@@ -27,7 +26,6 @@ const LIVE_KEY = "tentacle_offline_live_activity";
 let storage: StorageAdapter | null = null;
 let notifyReady = true;
 let liveTransfers = true;
-let cellularAck = false;
 const listeners = new Set<() => void>();
 
 const notify = (): void => {
@@ -66,14 +64,6 @@ export function setLiveTransfers(on: boolean): void {
   notify();
 }
 
-export const isCellularAcked = (): boolean => cellularAck;
-
-export function setCellularAck(on: boolean): void {
-  if (cellularAck === on) return;
-  cellularAck = on;
-  notify();
-}
-
 /** Un réglage d'appareil du hors ligne a changé. */
 export function subscribeDeviceSettings(listener: () => void): () => void {
   listeners.add(listener);
@@ -84,10 +74,6 @@ export function subscribeDeviceSettings(listener: () => void): () => void {
 
 export function useNotifyReady(): boolean {
   return useSyncExternalStore(subscribeDeviceSettings, isNotifyReady, isNotifyReady);
-}
-
-export function useCellularAck(): boolean {
-  return useSyncExternalStore(subscribeDeviceSettings, isCellularAcked, isCellularAcked);
 }
 
 export function useLiveTransfers(): boolean {

@@ -28,6 +28,10 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_direct_family",
   // Le hors ligne choisi à la main (`core/…/connectivity/monitor.rs`).
   "tentacle_offline_manual",
+  // Le dernier mot du serveur sur le droit de garder (`core/…/offline/runtime/surface.rs`).
+  "tentacle_offline_keep_right",
+  // L'économie de données (`core/…/connectivity/data_saver.rs`).
+  "tentacle_data_saver",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

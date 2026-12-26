@@ -17,6 +17,7 @@ import { nativeCoreDoor } from "@tentacle-tv/core-native";
 import { i18n } from "@tentacle-tv/shared";
 import { queryClient } from "../providers/queryClient";
 import { followEngineConnectivity, openConnectivity } from "../offline/connectivityStore";
+import { followEngineDataSaver } from "../offline/dataSaverStore";
 import { followEngineOffline } from "../offline/engineRuntime";
 import { followEngineSession, openSession } from "../session/engineSession";
 import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
@@ -34,6 +35,7 @@ function boot(): void {
   if (!door) return;
   followEngineSession(i18n.language);
   followEngineConnectivity();
+  followEngineDataSaver();
   followEngineOffline();
   i18n.on("languageChanged", setCoreLanguage);
   // Ce qui est frais, ce qui est périmé, ce qui se montre dès l'ouverture : le tableau du moteur, appliqué au cache.

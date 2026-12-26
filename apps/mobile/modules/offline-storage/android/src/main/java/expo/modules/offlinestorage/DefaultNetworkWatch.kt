@@ -18,12 +18,12 @@ import android.net.NetworkCapabilities
  * défaut (`registerDefaultNetworkCallback`) dit chaque bascule ET chaque
  * changement de capacités, une fois le réseau en place.
  *
- * Rend les valeurs du magasin de connectivité : `wifi` (Wi-Fi, Ethernet),
+ * Rend les valeurs du moteur (`OfflineNetworkType`) : `wifi` (Wi-Fi, Ethernet),
  * `cellular` (données mobiles facturées), `other` (autre réseau, ou cellulaire
  * NON facturé), `none`, `unknown`.
  */
-object DefaultNetworkWatch {
-  private var callback: ConnectivityManager.NetworkCallback? = null
+internal object DefaultNetworkWatch {
+  private var following = false
 
   private fun manager(context: Context): ConnectivityManager =
     context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -45,33 +45,20 @@ object DefaultNetworkWatch {
     "unknown"
   }
 
-  /** Un seul rappel à la fois ; `onChange` reçoit la nature du réseau par défaut. */
-  fun start(context: Context, onChange: (String) -> Unit) {
-    if (callback != null) return
-    val next = object : ConnectivityManager.NetworkCallback() {
-      override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-        onChange(kindOf(capabilities))
-      }
+  /** `listener` reçoit la nature du réseau par défaut à chaque changement, tant que l'app vit. */
+  fun follow(context: Context, listener: (String) -> Unit) {
+    if (following) return
+    val application = context.applicationContext
+    val callback = object : ConnectivityManager.NetworkCallback() {
+      override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = listener(kindOf(capabilities))
 
-      override fun onLost(network: Network) {
-        onChange(current(context))
-      }
+      override fun onLost(network: Network) = listener(current(application))
     }
-    try {
-      manager(context).registerDefaultNetworkCallback(next)
-      callback = next
+    following = try {
+      manager(application).registerDefaultNetworkCallback(callback)
+      true
     } catch (e: Exception) {
-      callback = null
-    }
-  }
-
-  fun stop(context: Context) {
-    val current = callback ?: return
-    callback = null
-    try {
-      manager(context).unregisterNetworkCallback(current)
-    } catch (e: Exception) {
-      // Déjà retiré.
+      false
     }
   }
 }

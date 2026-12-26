@@ -11,7 +11,7 @@ import { useCallback, useMemo } from "react";
 import { deviceModel, playableNow, playableQueue, searchKept, type KeptSearchResult } from "@tentacle-tv/offline-core/music";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { isOfflineMode } from "../../offline/connectivityStore";
-import { keptMusicResourceUri } from "../../offline/engineMusicApi";
+import { keptMusicResourceUri } from "./engineMusic";
 import { useOfflineMode } from "../../offline/useOfflineMode";
 import { keptMusicStore } from "./keptMusic";
 import { useKeptMusic } from "./useKeptMusic";

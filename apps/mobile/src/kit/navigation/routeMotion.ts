@@ -49,10 +49,11 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "watch-together/affinity": { motion: "none" },
 
   // Sur cet appareil
-  "on-device/index": { motion: "slide", column: true },
-  "on-device/library": { motion: "slide" },
-  "on-device/item/[itemId]": { motion: "zoom", scene: true, origin: param("media", "itemId") },
-  "on-device/series/[seriesKey]": { motion: "slide" },
+  "on-device/index": { motion: "slide", column: true, bleed: true },
+  "on-device/library": { motion: "slide", bleed: true },
+  // Des adresses d'hier, qui mènent à la fiche : elles ne se montrent pas.
+  "on-device/item/[itemId]": { motion: "none" },
+  "on-device/series/[seriesKey]": { motion: "none" },
 
   // Entrer, changer de profil
   "who-is-watching": { ...ALONE, gestureEnabled: false },

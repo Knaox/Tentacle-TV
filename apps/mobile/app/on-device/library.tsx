@@ -1,6 +1,6 @@
-import { OfflineLibraryScreen } from "@/offline/library/OfflineLibraryScreen";
+import { OfflineHome } from "@/offline/home/OfflineHome";
 
-/** Le catalogue hors ligne ouvert comme une page, depuis « Sur cet appareil » — même en ligne. */
+/** Le catalogue de l'appareil ouvert comme une page, depuis « Sur cet appareil » — même en ligne. */
 export default function OfflineLibraryRoute() {
-  return <OfflineLibraryScreen standalone />;
+  return <OfflineHome standalone />;
 }

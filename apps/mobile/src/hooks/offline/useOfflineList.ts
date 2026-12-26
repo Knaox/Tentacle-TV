@@ -1,7 +1,8 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useUserId } from "@tentacle-tv/api-client";
-import { LOCAL_QUERY } from "@tentacle-tv/offline-core/react";
-import { offlineDiskInfo, offlineStateForItem, readOfflineEntries, type OfflineEntry } from "@/offline/engineApi";
+import { offlineDiskInfo, readOfflineEntries } from "@/offline/engineApi";
+import { LOCAL_QUERY } from "./localQuery";
+import { useOfflineVisibility } from "./useOfflineVisibility";
 
 export const OFFLINE_LIST_QUERY_KEY = "offline-list";
 export const OFFLINE_STATE_QUERY_KEY = "offline-state";
@@ -18,18 +19,6 @@ export function useOfflineList(userId: string | null) {
     queryKey: [OFFLINE_LIST_QUERY_KEY, userId],
     queryFn: () => readOfflineEntries(userId as string),
     enabled: userId !== null,
-    staleTime: 5_000,
-    ...LOCAL_QUERY,
-  });
-}
-
-/** L'état d'un titre pour ce compte : le badge de fiche et le bouton d'épisode. */
-export function useItemOfflineState(itemId: string | undefined) {
-  const userId = useUserId();
-  return useQuery({
-    queryKey: [OFFLINE_STATE_QUERY_KEY, userId, itemId],
-    queryFn: () => offlineStateForItem(userId as string, itemId as string),
-    enabled: userId !== null && itemId !== undefined,
     staleTime: 5_000,
     ...LOCAL_QUERY,
   });
@@ -54,14 +43,6 @@ export interface OfflineActivity {
 
 /** Ce que l'icône d'en-tête et la section du profil résument. */
 export function useOfflineActivity(): OfflineActivity {
-  const userId = useUserId();
-  const { data } = useOfflineList(userId);
-  const entries: OfflineEntry[] = data ?? [];
-  let active = 0;
-  let ready = 0;
-  for (const entry of entries) {
-    if (entry.status === "queued" || entry.status === "downloading") active += 1;
-    else if (entry.status === "complete") ready += 1;
-  }
-  return { active, ready, total: entries.length };
+  const { active, ready } = useOfflineVisibility();
+  return useMemo(() => ({ active, ready, total: active + ready }), [active, ready]);
 }

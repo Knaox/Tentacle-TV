@@ -1,25 +1,23 @@
 /**
  * Le hors ligne du mobile, tenu par le MOTEUR : c'est lui qui ouvre la base des titres gardés
- * (`Documents/offline/tentacle-offline.db`, celle des versions d'avant), qui décide des transferts et qui
- * purge. Ici, ce qu'il ne peut pas faire seul : dire où est la base, mener les transferts qu'il demande
- * (`engine/transferPilot.ts`), et tenir l'app en vie pendant ce temps (`backgroundTransfers.ts`).
+ * (`Documents/offline/tentacle-offline.db`, celle des versions d'avant), qui décide des transferts, les mène avec
+ * le natif, et qui purge. Ici, ce que l'app seule sait : où est la base, et qui écoute.
  *
  * ⚠️ Un seul maître : plus rien en JavaScript n'ouvre cette base. Deux SQLite dans le même processus ne
  * voient pas les verrous l'un de l'autre.
  */
 import { onCoreDoorReady } from "@tentacle-tv/api-client";
-import type { OfflineEngineLimits } from "@tentacle-tv/core/generated/OfflineEngineLimits";
 import type { OfflineEvent } from "@tentacle-tv/core/generated/OfflineEvent";
+import { i18n } from "@tentacle-tv/shared";
+import { setExcludedFromBackup, startOfflineHost } from "../../modules/offline-storage";
 import { publicLog } from "../../modules/offline-storage/publicLog";
-import { setExcludedFromBackup } from "../../modules/offline-storage";
 import { getAppSession, onSessionChange } from "../session/appSession";
-import { onEngineBusy, onEngineHeld, onEngineProgress, onEngineQueueChanged, setPauseAllHandler, stopBackgroundTransfers } from "./backgroundTransfers";
 import { askOffline, askOfflineNow, setOfflineGate, tellOffline } from "./engine/askOffline";
 import { prepareOfflineRoot } from "./engine/deviceFiles";
-import { engineStatus, loadSettings, refreshMirror } from "./engine/mirror";
-import { finalizeTransfer, signalTransfer, startTransfer, traceUnexpected } from "./engine/transferPilot";
-import { engineLimits } from "./engineLimits";
+import { loadSettings, refreshMirror } from "./engine/mirror";
 import { runHevcRepair } from "./hevcRepair";
+import { hostWords } from "./hostWords";
+import { onEngineBusy, releaseScreen } from "./screenAwake";
 
 export const DB_FILE_NAME = "tentacle-offline.db";
 
@@ -49,21 +47,14 @@ const tellAll = (listeners: Set<() => void>): void => {
 
 async function onChanged(): Promise<void> {
   await refreshMirror();
-  onEngineQueueChanged(engineStatus()?.pending ?? 0);
   tellAll(changedListeners);
 }
 
 function hear(event: OfflineEvent, root: string): void {
   switch (event.type) {
-    case "transfer":
-      return startTransfer(event);
-    case "signal":
-      return signalTransfer(event);
-    case "finalize":
-      return finalizeTransfer(event);
     case "progress":
       for (const listener of [...progressListeners]) listener(event);
-      return onEngineProgress(event);
+      return;
     case "changed":
       // Une fin de transfert en est un : certaines opérations du système remettent cet attribut à zéro.
       setExcludedFromBackup(root, true);
@@ -74,10 +65,8 @@ function hear(event: OfflineEvent, root: string): void {
       return;
     case "busy":
       return onEngineBusy(event.busy);
-    case "held":
-      return onEngineHeld(event);
     case "unexpected":
-      return traceUnexpected(event);
+      return publicLog("transferts", `imprévu : ${event.context}`, "warn");
   }
 }
 
@@ -88,15 +77,8 @@ async function open(): Promise<boolean> {
   if (getAppSession().mode === null) return false;
   try {
     const root = prepareOfflineRoot();
-    // Un rechargement du JavaScript laisse le moteur ouvert, ses transferts sans pilote : on repart de la base.
-    await askOfflineNow({ domain: "offline", type: "engineClose" });
-    const status = await askOfflineNow({
-      domain: "offline",
-      type: "engineOpen",
-      dbPath: `${root}/${DB_FILE_NAME}`,
-      mediaRoot: root,
-      limits: engineLimits(),
-    });
+    // Un rechargement du JavaScript retrouve le moteur ouvert, ses transferts en route : rien ne se coupe.
+    const status = await askOfflineNow({ domain: "offline", type: "engineOpen", dbPath: `${root}/${DB_FILE_NAME}`, mediaRoot: root });
     const { found, saved, climbDeferred, rebuilt } = status.opening;
     if (saved || climbDeferred || rebuilt) publicLog("hors-ligne-fond", `base ouverte : palier ${found}, copie ${saved}, montée remise ${climbDeferred}, refaite ${rebuilt}`);
     return true;
@@ -129,7 +111,6 @@ async function start(): Promise<boolean> {
   if (!(await whenOpen())) return false;
   await loadSettings().catch(() => undefined);
   tellAll(settingsListeners);
-  pushEngineLimits();
   await onChanged();
   // Le disque est toujours là, même hors ligne : l'espace se recale, les restes d'un arrêt s'effacent.
   tellOffline({ domain: "offline", type: "repairUsage", removeOrphans: true });
@@ -141,12 +122,17 @@ const settingsListeners = new Set<() => void>();
 /** Les réglages de la base viennent d'être lus. */
 export const onOfflineSettingsLoaded = (listener: () => void): (() => void) => subscribe(settingsListeners, listener);
 
+/** Le natif écoute le moteur, avec les mots de sa notification. Redit quand la langue change. */
+const listenNatively = (): void => void startOfflineHost(hostWords());
+
 /** Suit le moteur et ouvre la base dès qu'une session existe. Une fois par lancement (`core/coreBoot.ts`). */
 export function followEngineOffline(): void {
   setOfflineGate(whenOpen);
-  setPauseAllHandler(() => void askOffline({ domain: "offline", type: "pauseAll" }).catch(() => undefined));
   onCoreDoorReady((door) => {
     const root = prepareOfflineRoot();
+    // AVANT l'ouverture : ses premières demandes ont un pilote, et le réseau du téléphone est connu.
+    listenNatively();
+    i18n.on("languageChanged", listenNatively);
     door.subscribe((event) => {
       if (event.domain === "offline") hear(event, root);
     });
@@ -166,15 +152,5 @@ function followAccount(): void {
     .then(onChanged);
 }
 
-let pushed: OfflineEngineLimits | null = null;
-
-/** Dit au moteur ce que la plateforme permet maintenant (réseau, app derrière). Sans changement : rien. */
-export function pushEngineLimits(): void {
-  const limits = engineLimits();
-  if (pushed !== null && JSON.stringify(pushed) === JSON.stringify(limits)) return;
-  pushed = limits;
-  tellOffline({ domain: "offline", type: "engineLimits", limits });
-}
-
-/** Déconnexion, vidage du cache : le service, la notification et l'anti-veille sont rendus. */
-export const stopOfflineRuntime = (): void => stopBackgroundTransfers();
+/** Déconnexion, vidage du cache : l'écran n'est plus tenu allumé. */
+export const stopOfflineRuntime = releaseScreen;

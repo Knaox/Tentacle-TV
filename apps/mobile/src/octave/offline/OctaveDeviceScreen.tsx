@@ -21,7 +21,7 @@ import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { offlineDiskInfo } from "@/offline/engineApi";
 import { formatBytes } from "@/offline/formatBytes";
 import { useOfflineMode } from "@/offline/useOfflineMode";
-import { keptMusicResourceUri } from "@/offline/engineMusicApi";
+import { keptMusicResourceUri } from "./engineMusic";
 import { OctaveLargeTitle, OctaveSection, OctaveTopBar, useOctaveColors, useOctaveLayout, useOctavePageScroll } from "../layout";
 import { DeviceCollectionCard } from "./DeviceCollectionCard";
 import { DeviceSummary } from "./DeviceSummary";

@@ -13,7 +13,7 @@
 import { keptSource, withKeptSources as withKept } from "@tentacle-tv/offline-core/music";
 import type { PlaybackSource } from "@tentacle-tv/shared/music";
 import type { SourceResolvers } from "@tentacle-tv/shared/octave";
-import { keptMusicFileUri } from "../../offline/engineMusicApi";
+import { keptMusicFileUri } from "./engineMusic";
 import { keptMusicStore } from "./keptMusic";
 
 /** La source de la copie complète de ce titre sur ce téléphone ; `null` : rien de gardé (ou le fichier manque). */

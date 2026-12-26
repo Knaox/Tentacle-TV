@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { LiveContent } from "@tentacle-tv/offline-core";
+import type { OfflineLiveContent } from "@tentacle-tv/core/generated/OfflineLiveContent";
 import { liveDuration, liveTexts } from "./liveText";
 
 const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}${JSON.stringify(params)}` : key);
 
-function content(over: Partial<LiveContent> = {}): LiveContent {
-  return { phase: "transferring", remaining: 3, total: 3, percent: 40, endsAtMs: 12 * 60_000, single: null, seriesName: null, ...over };
+function content(over: Partial<OfflineLiveContent> = {}): OfflineLiveContent {
+  return { phase: "transferring", remaining: 3, total: 3, percent: 40, endsAtMs: 12 * 60_000, barStartMs: 0, single: null, seriesName: null, ...over };
 }
 
 describe("liveDuration", () => {
@@ -25,8 +25,7 @@ describe("liveTexts", () => {
   });
 
   it("un seul titre se nomme (avec son code d'épisode) ; le toucher mène aux transferts", () => {
-    const single = { itemId: "abc", title: "Pilote", seriesName: "Dark", kind: "episode" };
-    const texts = liveTexts(content({ remaining: 1, single }), 0, t, () => "S01E01 · Pilote");
+    const texts = liveTexts(content({ remaining: 1, single: "abc" }), 0, t, () => "S01E01 · Pilote");
     expect(texts.headline).toBe("S01E01 · Pilote");
     // « Sur cet appareil », où l'on voit les transferts avancer, ce titre en tête (Damien, 20/10).
     expect(texts.deepLink).toBe("tentacle://on-device?item=abc");

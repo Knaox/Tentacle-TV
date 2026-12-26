@@ -1,56 +1,21 @@
-import { useEffect } from "react";
-import { useAccountAbilities, useFunctionHere, useTentacleConfig, useUserId } from "@tentacle-tv/api-client";
-import {
-  OFFLINE_KEEP_RIGHT_KEY,
-  keepRightOf,
-  lastKeepRight,
-  rememberKeepRight,
-  type KeepRight,
-} from "@tentacle-tv/offline-core";
-import { useAccountUserId, useActiveProfile } from "@/family/profiles/profileSessionState";
-
 /**
- * Le hors ligne du mobile appartient au COMPTE DE L'APPAREIL (règle pure :
- * `@tentacle-tv/offline-core` › `rights/offlineOwner`). Une session de PROFIL
- * (membre ou invité) n'en voit rien ; le compte, selon son droit `keepOffline`.
+ * Le hors ligne du mobile appartient au COMPTE DE L'APPAREIL. Une session de PROFIL (membre ou invité) n'en voit rien ; le
+ * compte, selon son droit et sa connexion. Le moteur le dit (`offline/runtime/surface.rs`) ; ici, son reflet.
  */
+import { useSyncExternalStore } from "react";
+import { useCoreFeature } from "@tentacle-tv/api-client";
+import type { OfflineKeepRight } from "@tentacle-tv/core/generated/OfflineKeepRight";
+import { useActiveProfile } from "@/family/profiles/profileSessionState";
+import { offlineSurface } from "../engine/mirror";
+import { subscribeOfflineChanged } from "../engineRuntime";
 
-/**
- * Garder un titre existe-t-il sur cette connexion ? Pas en direct : l'écran d'aujourd'hui ne sait le faire que
- * par le serveur Tentacle (le moteur, lui, le sait déjà : axe `hors-ligne`). Les titres gardés par le compte du
- * serveur restent sur l'appareil, et reviennent avec lui.
- */
-export function useKeepingHere(): boolean {
-  return useFunctionHere("server.config");
-}
+/** Garder un titre existe-t-il sur cette connexion ? Par un serveur Tentacle comme en direct chez Jellyfin. */
+export const useKeepingHere = (): boolean => useCoreFeature("offline.keep");
 
-/** Le hors ligne n'existe pas pour cette session : celle d'un profil, ou une connexion qui ne sait pas garder. */
-export function useOfflineProfileSession(): boolean {
-  const here = useKeepingHere();
-  return useActiveProfile() !== null || !here;
-}
+/** Une session de profil est ouverte : le hors ligne n'existe pas pour elle. */
+export const useOfflineProfileSession = (): boolean => useActiveProfile() !== null;
 
-/**
- * Le droit `keepOffline` du compte de l'appareil : la réponse du serveur à la
- * session DU COMPTE (retenue sur l'appareil pour le hors ligne), sinon le
- * dernier mot retenu. Pendant un profil, les droits lus sont ceux du profil :
- * ils ne sont jamais retenus au nom du compte.
- */
-export function useAccountKeepRight(): KeepRight {
-  const { storage } = useTentacleConfig();
-  const abilities = useAccountAbilities();
-  const sessionUser = useUserId();
-  const accountId = useAccountUserId();
-  const profileSession = useOfflineProfileSession();
-  const ownSession = !profileSession && !!accountId && sessionUser === accountId;
-  const said = ownSession && abilities.kind === "known" ? abilities.abilities.keepOffline : null;
+const keepRight = (): OfflineKeepRight => offlineSurface().keepRight;
 
-  useEffect(() => {
-    if (said === null || !accountId) return;
-    const next = rememberKeepRight(storage.getItem(OFFLINE_KEEP_RIGHT_KEY), accountId, said);
-    if (next !== null) storage.setItem(OFFLINE_KEEP_RIGHT_KEY, next);
-  }, [storage, accountId, said]);
-
-  const lastKnown = lastKeepRight(storage.getItem(OFFLINE_KEEP_RIGHT_KEY), accountId);
-  return keepRightOf(ownSession ? abilities : { kind: "pending" }, lastKnown);
-}
+/** Le droit de garder du compte de l'appareil, même pendant un profil. */
+export const useAccountKeepRight = (): OfflineKeepRight => useSyncExternalStore(subscribeOfflineChanged, keepRight, keepRight);

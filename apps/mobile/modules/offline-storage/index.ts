@@ -1,31 +1,15 @@
 /**
- * Le module natif local du hors ligne : l'exclusion de la sauvegarde, et le
- * service de premier plan Android des transferts.
+ * Le module natif local du hors ligne.
  *
- * Apple exige (règle 2.23) que les données re-téléchargeables gardées hors
- * ligne portent l'attribut « ne pas sauvegarder » (`isExcludedFromBackup`) —
- * Expo n'expose aucune API pour le poser, d'où ces quelques lignes de Swift.
- * Sur Android, l'exclusion passe par les règles de sauvegarde XML
- * (`res/xml/offline_*_rules.xml`) : le module y rend `false`, sans effet.
+ * Les TRANSFERTS n'y passent plus par le JavaScript : `startOfflineHost` met le natif à l'écoute du moteur, qui
+ * décide de tout. Sur iOS, `TransferPilot.swift` remet les demandes à la session d'arrière-plan du système ; sur
+ * Android, le moteur tire lui-même, et `OfflineHost.kt` tient l'app en vie avec le service de premier plan.
  *
- * Il finalise aussi les fichiers Allégé : le transcodage progressif de
- * Jellyfin est un MP4 fragmenté sans index ni durée, que les lecteurs natifs
- * ne savent pas parcourir — remux sur place à la fin du transfert.
- *
- * Sur Android, un transfert ne survit ni à l'écran éteint ni à l'application
- * passée derrière sans service de premier plan (`OfflineTransferService`) :
- * le JavaScript le démarre quand le moteur s'occupe et l'arrête quand il se
- * libère. Sa notification porte la progression et un bouton « Pause », relayé
- * ici par `onTransferPause`. iOS rend `false` : sa session d'arrière-plan
- * suffit, et le système n'y autorise pas de notification permanente.
- *
- * Le SUIVI EN DIRECT d'un lot (`src/offline/live/`) passe aussi par ici :
- * sur Android, la notification des transferts (`showLiveTransfer`) ; sur iOS,
- * la Live Activity (`presentLiveActivity`, ActivityKit, iOS 16.2+), dessinée
- * par l'extension `targets/TransferLiveActivity/`.
- *
- * Chargé en optionnel : sans le module (Expo Go, ancien build), tout marche,
- * seule l'exclusion manque — et la CI construit toujours avec.
+ * Restent ici : l'exclusion de la sauvegarde (Apple exige, règle 2.23, que les données re-transférables portent
+ * l'attribut « ne pas sauvegarder » ; sur Android, ce sont les règles XML `res/xml/offline_*_rules.xml`), et le
+ * SUIVI EN DIRECT d'un lot (`src/offline/live/`) : la notification des transferts sur Android
+ * (`showLiveTransfer`), la Live Activity sur iOS (`presentLiveActivity`, ActivityKit, iOS 16.2+), dessinée par
+ * l'extension `targets/TransferLiveActivity/`.
  */
 
 import { requireOptionalNativeModule } from "expo";
@@ -33,10 +17,7 @@ import { Platform } from "react-native";
 
 interface OfflineStorageNative {
   setExcludedFromBackup(uri: string, excluded: boolean): boolean;
-  startTransferService?(channelName: string, title: string, body: string, pauseLabel: string): Promise<boolean>;
-  /** `progress` en pour-cent ; négatif quand la taille attendue est inconnue. */
-  updateTransferService?(body: string, progress: number): boolean;
-  stopTransferService?(): Promise<boolean>;
+  startOfflineHost(words: Record<string, string>): boolean;
   showLiveTransfer?(
     channelName: string, title: string, text: string, subText: string | null, progress: number, endsAtMs: number, deepLink: string | null,
   ): boolean;
@@ -47,13 +28,8 @@ interface OfflineStorageNative {
   endLiveActivity?(): Promise<boolean>;
   holdBackgroundTime?(): boolean;
   releaseBackgroundTime?(): boolean;
-  addListener?(event: string, listener: () => void): { remove: () => void };
-  /** Verdict `"ok" | "unusable" | "failed"` ; un ancien build rend encore un booléen. */
-  finalizeMp4?(path: string): Promise<string | boolean>;
   promoteHevcTag?(path: string): Promise<boolean>;
 }
-
-export type FinalizeOutcome = "done" | "failed" | "unusable" | "noaudio" | "unavailable";
 
 const native = requireOptionalNativeModule<OfflineStorageNative>("OfflineStorage");
 
@@ -67,93 +43,31 @@ export function setExcludedFromBackup(uri: string, excluded = true): boolean {
   }
 }
 
-/** Le module quand il porte le service (Android, build récent), sinon `null`. */
-function transferServiceModule(): OfflineStorageNative | null {
-  if (Platform.OS !== "android" || native === null || typeof native.startTransferService !== "function") return null;
-  return native;
-}
-
-/** Démarre le service de premier plan ; `false` si Android refuse (arrière-plan, quota) ou sans module. */
-export async function startTransferService(
-  channelName: string,
-  title: string,
-  body: string,
-  pauseLabel: string,
-): Promise<boolean> {
-  const module = transferServiceModule();
-  if (module === null || module.startTransferService === undefined) return false;
-  try {
-    return await module.startTransferService(channelName, title, body, pauseLabel);
-  } catch {
-    // Un binaire antérieur au bouton « Pause » refuse le quatrième argument :
-    // sans service, le moteur retombe sur l'anti-veille.
-    return false;
-  }
-}
-
-/** Corps et progression de la notification ; `false` sans service en cours. */
-export function updateTransferService(body: string, progress: number): boolean {
-  const module = transferServiceModule();
-  if (module === null || module.updateTransferService === undefined) return false;
-  try {
-    return module.updateTransferService(body, progress);
-  } catch {
-    return false;
-  }
+/** Les mots de la notification des transferts (Android), dans la langue de l'app ; `{count}`, `{percent}`. */
+export interface OfflineHostWords {
+  channel: string;
+  title: string;
+  one: string;
+  many: string;
+  progress: string;
+  pauseAll: string;
 }
 
 /**
- * L'appui sur « Pause » dans la notification. Le natif ne touche pas à la
- * file : il prévient, et c'est le moteur qui met en pause.
- * Rend une fonction de retrait — sans module, elle ne fait rien.
+ * Démarre l'écoute NATIVE du moteur : les transferts, le réseau du téléphone, l'app devant ou derrière. Rien de
+ * tout cela n'a besoin du JavaScript ensuite. À appeler avant que le moteur ouvre la base, et de nouveau quand
+ * la langue change.
  */
-export function onTransferPause(listener: () => void): () => void {
-  const module = transferServiceModule();
-  if (module === null || typeof module.addListener !== "function") return () => {};
+export function startOfflineHost(words: OfflineHostWords): boolean {
   try {
-    const subscription = module.addListener("onTransferPause", listener);
-    return () => subscription.remove();
-  } catch {
-    return () => {};
-  }
-}
-
-export async function stopTransferService(): Promise<boolean> {
-  const module = transferServiceModule();
-  if (module === null || module.stopTransferService === undefined) return false;
-  try {
-    return await module.stopTransferService();
+    return native?.startOfflineHost({ ...words }) ?? false;
   } catch {
     return false;
   }
 }
 
-/**
- * Finalise un fichier Allégé : remux d'un MP4 fragmenté en MP4 indexé, et
- * promotion de l'entrée d'échantillon HEVC (voir `promoteHevcTag`).
- *
- * `unusable` dit que le fichier est arrivé SANS son index et qu'aucun remux ne
- * le sauvera — le moteur le retélécharge au lieu de s'acharner.
- * `noaudio` dit que le remux a laissé tomber la piste audio : le titre serait
- * muet, et le retélécharger donnerait le même fichier — le moteur s'arrête et
- * le dit.
- * `unavailable` sans module ou sur un build qui l'ignore : le fichier reste tel
- * quel — le moteur ne le tient pas pour un échec.
- */
-export async function finalizeMp4(path: string): Promise<FinalizeOutcome> {
-  if (native === null || typeof native.finalizeMp4 !== "function") return "unavailable";
-  try {
-    const verdict = await native.finalizeMp4(path);
-    // Un build antérieur au verdict rend un booléen : il ne sait rien dire
-    // d'un fichier sans index, et son échec reste un échec ordinaire.
-    if (typeof verdict === "boolean") return verdict ? "done" : "failed";
-    if (verdict === "ok") return "done";
-    if (verdict === "unusable") return "unusable";
-    return verdict === "noaudio" ? "noaudio" : "failed";
-  } catch {
-    return "failed";
-  }
-}
+/** La notification des transferts d'Android n'est visible qu'avec sa permission. */
+export const transfersShowNotice = Platform.OS === "android";
 
 /**
  * Renomme l'entrée d'échantillon HEVC `hev1` en `hvc1`, sur place.

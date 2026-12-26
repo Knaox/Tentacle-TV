@@ -12,6 +12,10 @@ describe("offlineRoutes", () => {
 
   it("le catalogue local n'est jamais une route du serveur", () => {
     expect(isServerOnlyRoute(["on-device"])).toBe(false);
-    expect(isServerOnlyRoute(["media", "[itemId]"])).toBe(true);
+    expect(isServerOnlyRoute(["library", "[libraryId]"])).toBe(true);
+  });
+
+  it("une fiche reste ouverte quand le réseau se tait", () => {
+    expect(isServerOnlyRoute(["media", "[itemId]"])).toBe(false);
   });
 });
