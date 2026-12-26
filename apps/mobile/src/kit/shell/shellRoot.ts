@@ -32,7 +32,8 @@ export function shellRootOf(state: { index: number; routes: readonly ShellRoute[
   const tabs = root.name === "(tabs)" ? root.state : undefined;
   return {
     mode: root.name === "octave" ? "music" : "films",
-    tab: tabs?.routes[tabs.index ?? 0]?.name ?? "index",
+    // Une bibliothèque, d'où qu'on l'ouvre, est dans « Bibliothèque ».
+    tab: state.routes[at + 1]?.name === "library/[libraryId]" && state.index > at ? "libraries" : tabs?.routes[tabs.index ?? 0]?.name ?? "index",
     stacked: state.index > at,
   };
 }
