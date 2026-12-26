@@ -5,6 +5,12 @@ import { colorNow, fade, mixColor, mixTrack, toCss } from "./mix";
 import { PALETTE_SIZE, ROLES, baseOf, pack, roleAt, strengthen, toNumber } from "./roles";
 
 describe("la peau, rangée et mêlée", () => {
+  it("le haut de la nappe : le ton du film en clair, la page en sombre", () => {
+    const packed = pack(INK);
+    expect(packed[baseOf("light") + roleAt("lip")]).toBe(toNumber(INK.light!.bg3));
+    expect(packed[baseOf("dark") + roleAt("lip")]).toBe(toNumber(INK.dark.bg));
+  });
+
   it("lit six et huit chiffres, et les réécrit", () => {
     expect(toNumber("#7c3aed")).toBe(0x7c3aedff);
     expect(toNumber("#ede7fd1f")).toBe(0xede7fd1f);
@@ -15,6 +21,7 @@ describe("la peau, rangée et mêlée", () => {
     const packed = pack(INK);
     expect(packed).toHaveLength(2 * PALETTE_SIZE);
     for (const role of ROLES) {
+      if (role === "lip") continue;
       expect(packed[baseOf("dark") + roleAt(role)]).toBe(toNumber(INK.dark[role]));
       expect(packed[baseOf("light") + roleAt(role)]).toBe(toNumber(INK.light![role]));
     }
@@ -70,7 +77,7 @@ describe("la réponse du moteur", () => {
   it("chaque rôle prend sa couleur, le dégradé et son encre aussi", () => {
     const colors = new Proxy({}, { get: (_, name) => (name === "action" ? { stops: ["#1", "#2", "#3", "#4", "#5"], ink: "#fff" } : `#${String(name)}`) }) as LookColors;
     const { dark } = faceOfLook("x", { dark: colors, light: colors });
-    for (const role of ROLES) expect(dark[role], role).toMatch(/^#\w+/);
+    for (const role of ROLES) if (role !== "lip") expect(dark[role], role).toMatch(/^#\w+/);
     expect([dark.bg, dark.key, dark.glassBar, dark.onAction]).toEqual(["#surface0", "#accent", "#glassBar", "#fff"]);
     expect(dark.action).toHaveLength(5);
   });

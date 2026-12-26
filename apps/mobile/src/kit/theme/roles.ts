@@ -23,13 +23,17 @@ export const ROLES = [
   "onAction", "badge",
   // L'étoile d'une note : or sur une image ou une page sombre, or plus profond sur une page claire.
   "star",
+  // Le haut de la nappe (`PageBelow`), tiré des autres par `pack` : en clair le ton du film, en sombre la page elle-même.
+  "lip",
 ] as const;
 
 export type Role = (typeof ROLES)[number];
+/** Ceux qu'une palette porte ; le dernier se déduit. */
+export type PaletteRole = Exclude<Role, "lip">;
 
 /** Une couleur sRGB : `#rrggbb` ou `#rrggbbaa`. */
 export type Hex = string;
-export interface Palette extends Record<Role, Hex> {
+export interface Palette extends Record<PaletteRole, Hex> {
   /** Le dégradé des gestes principaux, en cinq arrêts pris le long des teintes : du thème à la couleur du film. */
   action: readonly Hex[];
 }
@@ -74,7 +78,10 @@ export function strengthen(palette: Palette): Palette {
  * dans une page claire, et passer de l'un à l'autre ne demande qu'à lire l'autre moitié.
  */
 export function pack(face: SkinFace, strong = false): number[] {
-  const palette = (plain: Palette) => rank(strong ? strengthen(plain) : plain);
-  const rank = (one: Palette) => [...ROLES.map((role) => toNumber(one[role])), ...one.action.slice(0, 5).map(toNumber)];
-  return [...palette(face.dark), ...palette(face.light ?? face.dark)];
+  const rank = (plain: Palette, lip: Hex) => {
+    const one = strong ? strengthen(plain) : plain;
+    return [...ROLES.map((role) => toNumber(role === "lip" ? lip : one[role])), ...one.action.slice(0, 5).map(toNumber)];
+  };
+  const { dark, light = dark } = face;
+  return [...rank(dark, dark.bg), ...rank(light, light === dark ? dark.bg : light.bg3)];
 }

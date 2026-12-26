@@ -11,8 +11,10 @@ import { SkinFade } from "./SkinGradient";
  * des tons sales, et un titre posé dedans ne se lit plus. Son haut garde un peu du ton du film et s'éclaircit en
  * descendant : l'œil passe du sombre au clair en deux temps.
  *
- * En sombre, la page a déjà la couleur du bas de l'image : rien n'est dessiné, rien ne se déplace. À poser dans la page qui
- * défile, juste après la scène : sa place dit à l'heure du téléphone quand changer d'encre.
+ * En sombre, la page a déjà la couleur du bas de l'image : la nappe s'y confond et rien ne se déplace. Elle reste montée
+ * pour passer en fondu avec le reste quand le système change de mode : née claire à ce moment-là, elle faisait un éclair.
+ *
+ * À poser dans la page qui défile, juste après la scène : sa place dit à l'heure du téléphone quand changer d'encre.
  */
 export const PageBelow = memo(function PageBelow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { mode } = useSkin();
@@ -23,7 +25,7 @@ export const PageBelow = memo(function PageBelow({ children, style }: { children
   useLayoutEffect(() => () => { edge.value = NO_SCENE; }, [edge]);
   return (
     <View onLayout={measure} style={[light && st.room, style]}>
-      {light ? <Cloth /> : null}
+      <Cloth />
       {children}
     </View>
   );
@@ -38,7 +40,7 @@ function Cloth() {
       {/* Derrière les coins, le bas de la scène continue. */}
       <Animated.View style={[st.behind, { height: round.borderTopLeftRadius }, styles.fill.stage]} />
       <Animated.View style={[st.sheet, round, styles.fill.bg]}>
-        <SkinFade role="bg3" at={LIP_AT} alphas={LIP} style={StyleSheet.absoluteFill} />
+        <SkinFade role="lip" at={LIP_AT} alphas={LIP} style={StyleSheet.absoluteFill} />
       </Animated.View>
     </View>
   );

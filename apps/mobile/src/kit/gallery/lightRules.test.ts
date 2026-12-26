@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INK } from "../theme/inkFace";
 import { mixColor, toCss } from "../theme/mix";
-import { toNumber, type Palette, type Role } from "../theme/roles";
+import { toNumber, type Palette, type PaletteRole } from "../theme/roles";
 import { HARD_FACES } from "./hardFaces";
 import { SAMPLE_FACES } from "./sampleFaces";
 
@@ -19,7 +19,7 @@ const contrast = (a: number, b: number) => {
 };
 /** Une couleur translucide posée sur une autre. */
 const over = (top: number, below: number) => mixColor(below, ((top & 0xffffff00) | 255) >>> 0, (top & 255) / 255);
-const of = (palette: Palette, role: Role) => toNumber(palette[role]);
+const of = (palette: Palette, role: PaletteRole) => toNumber(palette[role]);
 
 /** Le haut de la nappe (`PageBelow`) : `bg3` à 72 % sur la page. */
 const lip = (light: Palette) => mixColor(of(light, "bg"), of(light, "bg3"), 0.72);
