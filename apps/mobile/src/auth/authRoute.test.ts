@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveAuthRoute } from "./authRoute";
+import { clearedStack, resolveAuthRoute } from "./authRoute";
 
 const SERVER = "https://tv.example";
 const NOBODY = { mode: null, serverUrl: null } as const;
@@ -33,5 +33,23 @@ describe("resolveAuthRoute", () => {
     for (const screen of ["login", "register", "forgot-password", "server-setup"]) {
       expect(resolveAuthRoute({ segments: ["(auth)", screen], session: CHOSEN, jellyfinChosen: false })).toBeNull();
     }
+  });
+});
+
+describe("clearedStack", () => {
+  const app = (...names: string[]) => ({ routes: [{ name: "__root", state: { key: "stack-1", routes: names.map((name) => ({ name })) } }] });
+
+  it("ne laisse aucune page du compte sous la connexion", () => {
+    expect(clearedStack(app("(tabs)", "settings/devices"), "/(auth)/login")).toEqual({
+      type: "RESET",
+      target: "stack-1",
+      payload: { index: 0, routes: [{ name: "(auth)", state: { index: 0, routes: [{ name: "login" }] } }] },
+    });
+  });
+
+  it("un seul écran, ou une pile pas encore née : la route se remplace", () => {
+    expect(clearedStack(app("(tabs)"), "/(auth)/login")).toBeNull();
+    expect(clearedStack(undefined, "/(auth)/login")).toBeNull();
+    expect(clearedStack({ routes: [{}] }, "/(auth)/login")).toBeNull();
   });
 });

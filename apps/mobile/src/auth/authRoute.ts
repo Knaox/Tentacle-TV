@@ -31,3 +31,21 @@ export function resolveAuthRoute({ segments, session, jellyfinChosen }: AuthStat
   if (jellyfinChosen && screen === "server-setup") return "/(auth)/login";
   return inAuthGroup ? null : "/(auth)/login";
 }
+
+interface StackState {
+  key?: string;
+  routes: readonly { name?: string; state?: StackState }[];
+}
+
+/**
+ * Une session finie VIDE la pile : l'action qui la ramène à cette seule route, ou `null` s'il n'y a qu'un écran (la
+ * route se remplace alors). `root` : l'état du conteneur, dont le premier écran est la racine d'expo-router
+ * (`__root`) et porte la pile de l'app.
+ */
+export function clearedStack(root: StackState | undefined, route: AuthRoute) {
+  const stack = root?.routes[0]?.state;
+  if (!stack?.key || stack.routes.length < 2) return null;
+  const [group, screen] = route.slice(1).split("/");
+  const entry = { name: group, ...(screen ? { state: { index: 0, routes: [{ name: screen }] } } : null) };
+  return { type: "RESET" as const, payload: { index: 0, routes: [entry] }, target: stack.key };
+}
