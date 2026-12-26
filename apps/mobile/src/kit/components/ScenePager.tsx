@@ -4,7 +4,7 @@ import Animated, {
   useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue,
 } from "react-native-reanimated";
 
-import { useFollowSkin, useKitSize, type SkinFace } from "../theme";
+import { DarkSkin, useFollowSkin, useKitSize, type SkinFace } from "../theme";
 
 export interface ScenePagerProps<T> {
   items: readonly T[];
@@ -45,6 +45,8 @@ export function ScenePager<T>({ items, keyOf, faces, render, page, onPage, place
     onPage(index);
   }, [width, onPage]);
   return (
+    // Une fois pour toutes les pages : en clair, chaque `Scene` poserait sinon son propre jeu de styles sombres.
+    <DarkSkin>
     <Animated.ScrollView
       ref={list}
       horizontal
@@ -65,6 +67,7 @@ export function ScenePager<T>({ items, keyOf, faces, render, page, onPage, place
           : <Page key={keyOf(item)} index={index} place={place} width={width}>{(artStyle) => render(item, artStyle, index)}</Page>
       ))}
     </Animated.ScrollView>
+    </DarkSkin>
   );
 }
 
