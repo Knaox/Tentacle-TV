@@ -14,6 +14,7 @@ import { Lens } from "./Lens";
 import type { Cover, MotionEntry } from "./motionEntry";
 import type { ResolvedMotion } from "./motionTypes";
 import { ScreenHandleContext, type ScreenHandle } from "./screenContext";
+import { ONE_EACH, ScreenSlot } from "./ScreenSlot";
 import { useDeferredContent } from "./useDeferredContent";
 import { usePull, type PullCallbacks } from "./usePull";
 import { RISE_RADIUS, riseOffset, underFrame, zoomFrame, type Stage } from "./zoomGeometry";
@@ -103,35 +104,37 @@ export const ScreenCard = memo(function ScreenCard({
   );
 
   return (
-    <Screen
-      enabled
-      activityState={active ? 2 : 1}
-      screenOrientation={orientation}
-      style={StyleSheet.absoluteFill}
-      pointerEvents="box-none"
-      accessibilityElementsHidden={!active}
-      importantForAccessibility={active ? "auto" : "no-hide-descendants"}
-    >
-      <GestureDetector gesture={pull}>
-        {/* Le geste « revenir » de VoiceOver (un Z à deux doigts) : le doigt qui tire n'y est pas possible. */}
-        <Animated.View style={[styles.fill, styles.under, underStyle]} collapsable={false} onAccessibilityEscape={root ? undefined : back}>
-          <Animated.View style={[styles.fill, styles.frame, frameStyle]}>
-            {cutting ? (
-              <Animated.View style={[styles.fill, styles.cut, cutStyle]}>
-                <Animated.View style={[styles.fill, contentStyle, uncutStyle]}>
-                  <Ground entry={entry} />
-                  {content}
-                  <Lens entry={entry} stage={stage} />
+    <ScreenSlot leaving={leaving} active={active}>
+      <Screen
+        enabled
+        activityState={active || ONE_EACH ? 2 : 1}
+        screenOrientation={orientation}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="box-none"
+        accessibilityElementsHidden={!active}
+        importantForAccessibility={active ? "auto" : "no-hide-descendants"}
+      >
+        <GestureDetector gesture={pull}>
+          {/* Le geste « revenir » de VoiceOver (un Z à deux doigts) : le doigt qui tire n'y est pas possible. */}
+          <Animated.View style={[styles.fill, styles.under, underStyle]} collapsable={false} onAccessibilityEscape={root ? undefined : back}>
+            <Animated.View style={[styles.fill, styles.frame, frameStyle]}>
+              {cutting ? (
+                <Animated.View style={[styles.fill, styles.cut, cutStyle]}>
+                  <Animated.View style={[styles.fill, contentStyle, uncutStyle]}>
+                    <Ground entry={entry} />
+                    {content}
+                    <Lens entry={entry} stage={stage} />
+                  </Animated.View>
                 </Animated.View>
-              </Animated.View>
-            ) : (
-              <Animated.View style={[styles.fill, contentStyle]}>{content}</Animated.View>
-            )}
+              ) : (
+                <Animated.View style={[styles.fill, contentStyle]}>{content}</Animated.View>
+              )}
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={[styles.fill, styles.shade, shadeStyle]} />
           </Animated.View>
-          <Animated.View pointerEvents="none" style={[styles.fill, styles.shade, shadeStyle]} />
-        </Animated.View>
-      </GestureDetector>
-    </Screen>
+        </GestureDetector>
+      </Screen>
+    </ScreenSlot>
   );
 });
 

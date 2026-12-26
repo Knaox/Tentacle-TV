@@ -7,8 +7,12 @@ import { useThemeMode } from "@/theme/appThemeContext";
 import { getLiquidGlassModule } from "@/theme/liquidGlass";
 import { useSkin } from "../theme";
 
-/** Le réglage du système « Réduire la transparence » : le verre devient plein. */
-let solid = false;
+/**
+ * Le verre plein : le réglage du système « Réduire la transparence », et Android toujours. Là, le flou d'`expo-blur`
+ * (`dimezisBlurView`) redessine tout l'écran par logiciel avant chaque image, et FERMAIT l'app quand les écrans bougent
+ * (trois plantages en vingt minutes d'essai : `PreDrawBlurController.updateBlur`, `BlurView.draw`).
+ */
+let solid = Platform.OS === "android";
 const watchers = new Set<(value: boolean) => void>();
 const say = (value: boolean) => { solid = value; watchers.forEach((tell) => tell(value)); };
 if (Platform.OS === "ios") {
@@ -27,8 +31,10 @@ export function useSolidGlass(): boolean {
   return value;
 }
 
-/** Le flou d'avant iOS 26 et d'Android : une seule mesure, pour une pièce de verre qui se dessine elle-même. */
-export const GLASS_BLUR = { dark: 34, light: 42, reduction: 4 } as const;
+/** Le flou d'avant iOS 26 : une seule mesure, pour une pièce de verre qui se dessine elle-même. */
+export const GLASS_BLUR = { dark: 34, light: 42 } as const;
+/** La lumière prise par le bord du haut, un demi-point : jamais un contour blanc. */
+export const GLASS_LIGHT = { dark: "inset 0px 0.6px 0px 0px rgba(255, 255, 255, 0.26)", light: "inset 0px 0.6px 0px 0px rgba(255, 255, 255, 0.8)" } as const;
 
 export interface GlassProps {
   radius: number;
@@ -41,8 +47,9 @@ export interface GlassProps {
 
 /**
  * LE VERRE : un FOND, à poser en premier dans une pièce (il en prend la taille, jamais l'inverse). Trois matières, les
- * mêmes dimensions au point près : celle d'Apple sur iOS 26 ; un flou teinté sur iOS d'avant et Android ; un aplat quand
- * le système demande moins de transparence. Transparent, jamais violent : la teinte est celle de la peau.
+ * mêmes dimensions au point près : celle d'Apple sur iOS 26 ; un flou teinté sur iOS d'avant ; un aplat sur Android et
+ * quand le système demande moins de transparence, avec le même liseré. Transparent, jamais violent : la teinte est celle
+ * de la peau.
  *
  * Il n'existe que monté : une pièce cachée se démonte, elle ne se rend pas invisible. Jamais de verre sur du verre.
  */
@@ -53,9 +60,7 @@ export const Glass = memo(function Glass({ radius, weight = "control", interacti
   const shape = [StyleSheet.absoluteFill, { borderRadius: radius }, style];
   const tint = weight === "bar" ? styles.fill.glassBar : styles.fill.glass;
 
-  if (opaque) return <Animated.View pointerEvents="none" style={[shape, styles.fill.glassSolid]} />;
-
-  const native = liquidGlass.enabled ? getLiquidGlassModule() : null;
+  const native = !opaque && liquidGlass.enabled ? getLiquidGlassModule() : null;
   if (native) {
     const { GlassView } = native;
     return (
@@ -67,8 +72,8 @@ export const Glass = memo(function Glass({ radius, weight = "control", interacti
   }
   return (
     <View pointerEvents="none" style={[shape, st.clip]}>
-      <BlurView intensity={GLASS_BLUR[mode]} tint={mode} experimentalBlurMethod="dimezisBlurView" blurReductionFactor={GLASS_BLUR.reduction} style={StyleSheet.absoluteFill} />
-      <Animated.View style={[StyleSheet.absoluteFill, tint]} />
+      {opaque ? null : <BlurView intensity={GLASS_BLUR[mode]} tint={mode} style={StyleSheet.absoluteFill} />}
+      <Animated.View style={[StyleSheet.absoluteFill, opaque ? styles.fill.glassSolid : tint]} />
       <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius }, st.edge, mode === "dark" ? st.lightDark : st.lightLight, styles.edge.rim2]} />
     </View>
   );
@@ -78,7 +83,6 @@ const st = StyleSheet.create({
   clip: { overflow: "hidden" },
   whisper: { opacity: 0.45 },
   edge: { borderWidth: 0.6 },
-  // La lumière prise par le bord du haut, un demi-point : jamais un contour blanc.
-  lightDark: { boxShadow: "inset 0px 0.6px 0px 0px rgba(255, 255, 255, 0.26)" },
-  lightLight: { boxShadow: "inset 0px 0.6px 0px 0px rgba(255, 255, 255, 0.8)" },
+  lightDark: { boxShadow: GLASS_LIGHT.dark },
+  lightLight: { boxShadow: GLASS_LIGHT.light },
 });

@@ -43,6 +43,22 @@ pas bougé. Seul le dessin est à nous.
 - Un lecteur ou une page couchée garde l'orientation jusqu'à la fin de sa fermeture : l'app ne tourne qu'après.
 - `router.dismissTo("/for-you")` ne change pas d'onglet : `dismissAll` puis `navigate` (`useGoToRoot`).
 
+## Android, à part
+- **Pas de flou.** `expo-blur` (`dimezisBlurView`) redessine tout l'écran par logiciel avant chaque image et fermait l'app quand les écrans bougent. Le verre y est plein (`glassSolid`), avec son liseré.
+- **Un conteneur d'écran par écran** (`ScreenSlot`) : l'enveloppe native d'un `Screen` prend le doigt même quand son contenu le laisse passer. La vue autour de son conteneur sait s'effacer.
+- **La vitesse au lâcher vaut zéro** dès que 40 ms séparent les deux derniers points : `releaseVelocity` prend alors la moyenne du trajet, sauf si le doigt s'était arrêté.
+- Le clavier est annoncé sans la barre du système : `onKeyboard` la rajoute.
+
+## Le thème clair
+- `useSceneEdge` (posé par `ScreenScroll`) dit à la coquille où commence la page sous l'image : l'heure du téléphone, le voile et les petits verres du haut changent là, jamais avant.
+- Deux voiles sous l'en-tête, celui de la scène et celui de la page, découpés au même bord : ils ne se fondent jamais l'un dans l'autre (du sombre au clair, on passerait par un gris).
+- Un écran qui s'ouvre d'une image a pour fond la couleur d'une scène (`Ground`), pas la page claire : l'affiche qui pâlit ne fait pas d'éclair.
+
+## Ce qui coûte
+- Un dégradé d'`expo-linear-gradient` dont les couleurs sont ANIMÉES se repeint par le processeur à chaque défilement (la moitié du temps de l'accueil). Le kit peint ses dégradés en fond de vue.
+- Une page montée d'un bloc coûte une image de plusieurs dizaines de millisecondes en plein vol : ce qui est sous le pli va dans `<AfterOpen>`.
+- Tout se mesure en Release : `EXPO_PUBLIC_TENTACLE_GALLERY=1` ouvre `/dev/motion`.
+
 ## Ajouter un écran
 1. Le fichier dans `app/`, une ligne dans `routeMotion.ts` (l'essai la réclame).
 2. Refait avec le kit : `bleed: true`, un `ScreenScroll`, `useShellInsets()` pour ce qui ne défile pas.

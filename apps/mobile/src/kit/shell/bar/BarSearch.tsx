@@ -11,6 +11,9 @@ import { TIME } from "../../motion";
 import { BAR } from "../barGeometry";
 import { setShell, useShell } from "../shellStore";
 
+// Animé pour l'encre de la peau : un champ ordinaire ne lit pas un style animé, le texte tapé restait noir.
+const AnimatedInput = Animated.createAnimatedComponent(TextInput);
+
 interface BarSearchProps {
   open: boolean;
   onOpen: () => void;
@@ -49,7 +52,7 @@ export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on
       <View style={st.lead}><Icon name="magnifying_glass-regular" size={22} tone="ink2" /></View>
       {/* L'entrée est sur l'enveloppe : le champ peut déjà recevoir des lettres pendant qu'elle se joue. */}
       <Animated.View entering={FadeIn.duration(TIME.tab).delay(80)} style={st.words}>
-        <TextInput
+        <AnimatedInput
           ref={input}
           value={query}
           onChangeText={(text) => setShell({ query: text })}
