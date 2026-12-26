@@ -16,7 +16,9 @@ export type ShellMode = "films" | "music";
 
 export function useMusicOffered(mode: ShellMode): boolean {
   const facts = useOctaveModeFacts();
-  return mode === "music" || octaveSwitchShown(facts);
+  // Entre la configuration du serveur et le mot de la musique : ce que ce compte voyait la dernière fois, pas un trou.
+  const waiting = !facts.fresh.settled && facts.mirrorAvailable;
+  return mode === "music" || waiting || octaveSwitchShown(facts);
 }
 
 export const ModeSwitch = memo(function ModeSwitch({ mode }: { mode: ShellMode }) {

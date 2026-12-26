@@ -25,6 +25,7 @@ import { useProfileSwitchOffered } from "@/profileSwitch/profileSwitchEntry";
 import { Glass } from "../components/Glass";
 import { AppThemeContext, buildAppTheme, useTheme } from "@/theme";
 import { ModeSwitch, useMusicOffered } from "./ModeSwitch";
+import { useAsLastTime } from "./useAsLastTime";
 import { SkinProvider } from "../theme";
 import { HeaderVeil } from "./HeaderVeil";
 import { useInkOver, useOwnPage } from "./pageUnder";
@@ -70,7 +71,7 @@ const HeaderPieces = memo(function HeaderPieces() {
   const offline = state === "offline-auto" || state === "offline-manual";
   const localNav = useOfflineMode();
   const saver = useDataSaverActive();
-  const family = useProfileSwitchOffered() && !localNav;
+  const family = useAsLastTime("profiles", useProfileSwitchOffered(), localNav ? false : undefined) && !localNav;
   const music = useMusicOffered("films");
   // Connexion directe : pas de notifications, donc ni cloche, ni place vide.
   const inbox = useFunctionHere("notifications.inbox");
