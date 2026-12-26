@@ -18,7 +18,7 @@ use serde::de::DeserializeOwned;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::host::{HttpMethod, HttpRequest, HttpResponse, TransportError};
-use crate::net::{RefusedResponse, Upstream, build_url};
+use crate::net::{RefusedResponse, Upstream, admitted, build_url, replays};
 
 /// Comment joindre le serveur Tentacle, et au nom de qui.
 #[derive(Clone, Debug)]
@@ -79,6 +79,7 @@ impl TentacleError {
             Self::Unauthorized => "server_unauthorized",
             Self::Forbidden => "server_forbidden",
             Self::NotFound => "server_not_found",
+            Self::Status(429) => crate::net::REFUSAL_RATE_LIMITED,
             Self::Status(_) => "server_error",
             Self::Unavailable(_) => "server_unavailable",
             Self::Unreadable => "server_unreadable",
@@ -138,20 +139,11 @@ impl TentacleClient {
         if crate::connectivity::offline_now(&self.context) {
             return Err(TentacleError::Transport(TransportError::Unreachable));
         }
-        let http = &self.context.host.http;
-        let response = match self
-            .context
-            .net
-            .coalescer()
-            .send(request, |request| http.send(request))
-            .await
-        {
-            Ok(response) => response,
-            Err(error) => {
-                self.context.net.report_suspect();
-                return Err(TentacleError::Transport(error));
-            }
-        };
+        let mut response = self.send_admitted(request.clone()).await?;
+        // La limite du serveur (429), et une attente courte : la demande repart une fois.
+        if replays(&self.context, &response).await {
+            response = self.send_admitted(request).await?;
+        }
         if response.is_success() {
             return Ok(response);
         }
@@ -161,6 +153,22 @@ impl TentacleClient {
             response: &response,
         });
         Err(TentacleError::from_status(response.status))
+    }
+
+    /// Un envoi, si le serveur n'a pas demandé d'attendre (`net/throttle.rs`).
+    async fn send_admitted(&self, request: HttpRequest) -> Result<HttpResponse, TentacleError> {
+        if let Some(refused) = admitted(&self.context).await {
+            return Ok(refused);
+        }
+        let http = &self.context.host.http;
+        let coalescer = self.context.net.coalescer();
+        coalescer
+            .send(request, |request| http.send(request))
+            .await
+            .map_err(|error| {
+                self.context.net.report_suspect();
+                TentacleError::Transport(error)
+            })
     }
 
     /// `GET path`, lu en JSON.

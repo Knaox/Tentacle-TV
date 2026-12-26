@@ -64,7 +64,7 @@ pub async fn title_stream(
         retries,
     });
     match client.ask(intent).await.ok()? {
-        DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(outcome)) => Some(outcome),
+        DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreviewTitle(outcome)) => Some(outcome),
         _ => None,
     }
 }
@@ -112,7 +112,7 @@ pub async fn warm_titles(client: &Client, titles: Vec<String>, lang: &str) -> Op
         lang: Some(lang.to_owned()),
     });
     match client.ask(intent).await.ok()? {
-        DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreviewWarm(warm)) => Some(warm),
+        DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreviewWarmTitles(warm)) => Some(warm),
         _ => None,
     }
 }

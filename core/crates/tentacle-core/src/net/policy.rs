@@ -13,6 +13,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::coalesce::Coalescer;
+use super::throttle::Throttle;
 use crate::host::HttpResponse;
 
 /// 30 s : la borne historique des vrais blocages. Le bureau pousse 12 s.
@@ -56,6 +57,8 @@ struct Inner {
     refused: RefCell<Vec<RefusedListener>>,
     /// Les lectures identiques en vol, mises en commun (`coalesce.rs`).
     coalescer: Coalescer,
+    /// La limite du serveur Tentacle, quand il l'a dite atteinte (`throttle.rs`).
+    throttle: Throttle,
 }
 
 impl Default for NetPolicy {
@@ -70,6 +73,7 @@ impl Default for NetPolicy {
                 suspect: RefCell::default(),
                 refused: RefCell::default(),
                 coalescer: Coalescer::default(),
+                throttle: Throttle::default(),
             }),
         }
     }
@@ -79,6 +83,10 @@ impl NetPolicy {
     /// Les lectures en vol mises en commun (`send_with_plan` y passe).
     pub(crate) fn coalescer(&self) -> &Coalescer {
         &self.inner.coalescer
+    }
+
+    pub(crate) fn throttle(&self) -> &Throttle {
+        &self.inner.throttle
     }
 
     /// Le délai d'une tentative (`requestTimeoutMs`).

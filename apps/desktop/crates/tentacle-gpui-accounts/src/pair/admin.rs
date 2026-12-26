@@ -50,7 +50,7 @@ impl PairPage {
                     cx.update(|cx| {
                         modal::close(cx);
                         page.update(cx, |page, cx| match answer {
-                            Ok(AccountsAnswer::Approve(ApproveCodeAnswer::AllDevices(devices))) => {
+                            Ok(AccountsAnswer::Approve(ApproveCodeAnswer::RevokeAnyDevice(devices))) => {
                                 page.all_devices.set(devices);
                                 cx.notify();
                             }

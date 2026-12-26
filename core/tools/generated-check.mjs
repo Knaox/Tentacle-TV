@@ -2,14 +2,15 @@
 // La GARDE des types générés (`packages/core/src/generated/`).
 //
 // ts-rs écrit UN fichier par type, à son NOM : `<Nom>.ts`. Le nom est donc
-// global au cœur, et trois pièges ne se voient pas à la compilation :
+// global au cœur, et quatre pièges ne se voient pas à la compilation :
 //
 //   1. deux types de même nom, dans deux domaines : le dernier écrit écrase
 //      l'autre, et un client lit le mauvais ;
 //   2. un type renommé ou retiré : son ancien fichier reste dans le dépôt, et
 //      un client peut continuer de l'importer ;
 //   3. un Rust commité sans ses types : le client compile contre une forme que
-//      le moteur ne rend plus (le contenu se compare, pas seulement les noms).
+//      le moteur ne rend plus (le contenu se compare, pas seulement les noms) ;
+//   4. une réponse qui ne porte pas le `type` de son intention (`door-names.mjs`).
 //
 //   node core/tools/generated-check.mjs      # `check.sh` et `quality.yml` l'appellent
 //
@@ -21,6 +22,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { doorNameProblems } from "./door-names.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const generated = resolve(root, "packages/core/src/generated");
@@ -86,7 +88,16 @@ try {
     process.exit(1);
   }
 
-  // 3. Un type nouveau ou changé dont le fichier n'a pas suivi. Les fins de ligne ne
+  // 3. Une réponse porte le `type` de son intention, et sa charge est sous `data`.
+  const door = doorNameProblems(fresh);
+  if (door.intents === 0) door.problems.push("aucune intention lue : la forme des types générés a changé (`door-names.mjs`)");
+  if (door.problems.length > 0) {
+    console.error("Réponses qu'un client typé d'après l'intention ne reconnaît pas (`#[serde(tag, content = \"data\")]`, même nom) :");
+    for (const problem of door.problems) console.error(`  ${problem}`);
+    process.exit(1);
+  }
+
+  // 4. Un type nouveau ou changé dont le fichier n'a pas suivi. Les fins de ligne ne
   //    comptent pas (un checkout de Windows peut les réécrire).
   const text = (directory, file) => readFileSync(join(directory, file), "utf8").replaceAll("\r\n", "\n");
   const missing = produced.filter((file) => !existsSync(join(generated, file)));
@@ -96,7 +107,7 @@ try {
     for (const file of missing) console.error(`  packages/core/src/generated/${file} : absent`);
     for (const file of stale) console.error(`  packages/core/src/generated/${file} : périmé`);
     process.exitCode = 1;
-  } else console.log(`types générés : ${exported} types exportés, ${produced.length} fichiers, aucun doublon, aucun orphelin, tous à jour.`);
+  } else console.log(`types générés : ${exported} types exportés, ${produced.length} fichiers, aucun doublon, aucun orphelin, tous à jour ; ${door.intents} intentions, chacune a sa réponse.`);
 } finally {
   rmSync(fresh, { recursive: true, force: true });
 }

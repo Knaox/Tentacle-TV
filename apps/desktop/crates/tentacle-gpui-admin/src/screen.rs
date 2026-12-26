@@ -1,6 +1,5 @@
 //! L'ÉCRAN d'une section : le sommaire à gauche, qui reste en place, et la page de la section, une vue à
 //! elle, qui défile. Page étroite : le sommaire passe au-dessus et défile avec le reste.
-use std::time::Duration;
 
 use gpui::{
     AnyView, App, Context, IntoElement, ParentElement, Pixels, Render, ScrollHandle, Styled, Subscription, Window, div,
@@ -12,9 +11,6 @@ use tentacle_gpui_kit::engine::{QueryKey, Resource};
 use tentacle_gpui_kit::{bench, comeback, page, session};
 
 use crate::shell;
-
-/// Les sections ne changent qu'avec le serveur : une réponse d'une minute sert sans redemander.
-const FRESH: Duration = Duration::from_secs(60);
 
 /// `.set.adm` : 1 280 au plus, 210 de sommaire, 44 d'écart.
 const FRAME: Pixels = px(1280.0);
@@ -72,7 +68,6 @@ impl AdminScreen {
             sections: Resource::cached(
                 cx,
                 QueryKey::new("admin.sections", &()),
-                FRESH,
                 |screen| &mut screen.sections,
                 sections,
             ),

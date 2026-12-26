@@ -1,7 +1,6 @@
 //! LA SCÈNE DE « SÉRIES » : la série en cours, sa saison en rubans bout à bout — les épisodes vus, celui où
 //! l'on en est, le suivant. Rien en cours : une série tirée au sort (la bannière d'avant, une heure la même).
 //! Elle s'efface dès qu'on cherche, qu'on filtre ou qu'on tire un titre au hasard.
-use std::time::Duration;
 
 use gpui::{AnyElement, App, ClickEvent, Context, Div, Window, div, prelude::*, px, relative};
 use tentacle_client::{
@@ -18,8 +17,6 @@ use super::LibraryPage;
 use super::stage::{Stage, length, stage};
 use crate::ask;
 
-/// Où l'on en est bouge à chaque lecture : la scène se relit au retour.
-pub(super) const FRESH: Duration = Duration::from_secs(5);
 /// Les épisodes montrés, celui où l'on en est compris.
 const SHOWN: usize = 4;
 

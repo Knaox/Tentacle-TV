@@ -22,7 +22,6 @@ pub(crate) use server_card::{recheck_button, refresh_then_overview, render as se
 mod watch;
 
 use std::collections::HashSet;
-use std::time::Duration;
 
 use gpui::{
     AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
@@ -37,9 +36,6 @@ use tentacle_gpui_kit::{bench, t};
 use crate::kit::{self, Header};
 use crate::pan;
 use crate::sessions::SessionsPage;
-
-/// La vue d'ensemble se relit à chaque visite, mais s'affiche tout de suite depuis le cache.
-const FRESH: Duration = Duration::from_secs(10);
 
 /// Ce qui rend Jellyfin inutilisable : tant que l'une de ces entrées est à régler, ce qui en dépend
 /// (la compatibilité) se tait.
@@ -99,14 +95,12 @@ impl OverviewPage {
             overview: Resource::cached(
                 cx,
                 QueryKey::new("admin.overview", &()),
-                FRESH,
                 |page| &mut page.overview,
                 overview,
             ),
             activity: Resource::cached(
                 cx,
                 QueryKey::new("admin.activity", &()),
-                FRESH,
                 |page| &mut page.activity,
                 activity,
             ),

@@ -57,13 +57,11 @@ impl Row {
         self.rail = Some(cx.new(|cx| Rail::new(key, title, CardShape::Poster, cx)));
         let asked = QueryKey::new("detail.related", &related);
         // Les proches d'un titre ne bougent guère ; ce que contient une collection, si.
-        let fresh = match related {
-            Related::Similar { .. } => super::STEADY,
-            _ => super::FRESH,
+        let asked = match related {
+            Related::Similar { .. } => asked.read_as("detail.similar"),
+            _ => asked,
         };
-        self.cards = Resource::cached(cx, asked, fresh, field, move |client| {
-            ask::related_cards(client, related)
-        });
+        self.cards = Resource::cached(cx, asked, field, move |client| ask::related_cards(client, related));
         self.synced = false;
     }
 

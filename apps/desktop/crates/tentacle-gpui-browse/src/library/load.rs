@@ -2,7 +2,6 @@
 //! la fin ; l'état vient de l'adresse, puis de la barre (`bar::BrowseBar`).
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{App, Context, Entity, prelude::*};
 use tentacle_client::{CardModel, CardPage, Client, LibraryBrowseState};
@@ -15,9 +14,6 @@ use super::prepare::first_key;
 use super::{LibraryPage, sort};
 use crate::ask;
 use crate::deletion::DeletionHost;
-
-/// Une première page préparée depuis moins que ceci se montre sans se redemander.
-const PREPARED: Duration = Duration::from_secs(10);
 
 impl LibraryPage {
     /// L'état posé par l'ADRESSE (`?q=…&genres=…`) : le moteur le lit, le champ de recherche le
@@ -93,9 +89,11 @@ impl LibraryPage {
         let (wanted, asked) = (id.clone(), state.clone());
         let arrival = self.state == sort::arrival(&id, cx);
         let prepared = (arrival && self.cards.is_empty()).then(|| {
-            engine::shared(cx, first_key(&id, &state), PREPARED, move |client| {
-                ask::library_page_cards(client, wanted, asked, 0)
-            })
+            engine::shared(
+                cx,
+                first_key(&id, &state).read_as("library.first.taken"),
+                move |client| ask::library_page_cards(client, wanted, asked, 0),
+            )
         });
         // La même barre qu'à l'écran : une relecture, qui ne touche que ce qui a changé.
         let again = self.shown_state == self.state;

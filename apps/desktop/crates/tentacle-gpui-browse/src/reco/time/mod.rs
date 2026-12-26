@@ -33,7 +33,6 @@ use pick::{Pick, Source, arranged, pick_of, with_long};
 const STORAGE_KEY: &str = "tentacle_reco_time_budget";
 /// Une heure quarante : un film ordinaire.
 const USUAL: f32 = 100.0;
-const FRESH: Duration = Duration::from_secs(60);
 /// En deçà, la bibliothèque complète.
 const ENOUGH: usize = 14;
 /// À partir de là, les plus longs films se demandent.
@@ -109,22 +108,19 @@ impl TimeBudget {
         Self {
             resume: Resource::cached(
                 cx,
-                row_key("resume"),
-                FRESH,
+                row_key("resume").read_as("reco.time.row"),
                 |time: &mut Self| &mut time.resume,
                 |client| row(client, HomeRowKind::Resume),
             ),
             next_up: Resource::cached(
                 cx,
-                row_key("nextUp"),
-                FRESH,
+                row_key("nextUp").read_as("reco.time.row"),
                 |time: &mut Self| &mut time.next_up,
                 |client| row(client, HomeRowKind::NextUp),
             ),
             watchlist: Resource::cached(
                 cx,
                 QueryKey::new("reco.time.watchlist", &()),
-                FRESH,
                 |time: &mut Self| &mut time.watchlist,
                 listed,
             ),
@@ -188,7 +184,6 @@ impl TimeBudget {
             self.library = Some(Resource::cached(
                 cx,
                 QueryKey::new("reco.time.library", &()),
-                FRESH,
                 |time: &mut Self| time.library.get_or_insert_with(Resource::idle),
                 |client| unseen(client, "CommunityRating"),
             ));
@@ -201,7 +196,6 @@ impl TimeBudget {
             self.long = Some(Resource::cached(
                 cx,
                 QueryKey::new("reco.time.long", &()),
-                FRESH,
                 |time: &mut Self| time.long.get_or_insert_with(Resource::idle),
                 |client| unseen(client, "Runtime"),
             ));

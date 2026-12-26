@@ -18,7 +18,11 @@ pub async fn read_linked(client: Client) -> Result<LinkedAccounts, Refused> {
 
 async fn ask(client: Client, intent: AccountActionIntent) -> Result<LinkedAccounts, Refused> {
     match client.ask(AccountsIntent::Action(intent)).await? {
-        AccountsAnswer::Action(AccountActionAnswer::LinkedAccounts { accounts }) => Ok(accounts),
+        AccountsAnswer::Action(
+            AccountActionAnswer::LinkedAccounts { accounts }
+            | AccountActionAnswer::LinkTmdb { accounts }
+            | AccountActionAnswer::ResyncRatings { accounts },
+        ) => Ok(accounts),
         _ => Err(Refused::internal()),
     }
 }

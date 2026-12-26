@@ -37,13 +37,13 @@ fn the_linked_accounts_are_read_and_each_gesture_rereads_them() {
     let read = ask(&host, json!({ "type": "linkedAccounts" }));
     assert_eq!(read["status"], "ok", "{read}");
     assert_eq!(
-        read["accounts"],
+        read["data"]["accounts"],
         json!({ "tmdbConfigured": true, "tmdbLinked": false, "synced": 12.0, "pending": 1.0, "failed": 2.0 })
     );
     let linked = ask(&host, json!({ "type": "linkTmdb", "link": true }));
     assert_eq!(linked["status"], "ok", "{linked}");
     let resynced = ask(&host, json!({ "type": "resyncRatings" }));
-    assert_eq!(resynced["accounts"]["failed"], 2.0, "{resynced}");
+    assert_eq!(resynced["data"]["accounts"]["failed"], 2.0, "{resynced}");
     let asked = seen.borrow().join(" | ");
     assert!(asked.contains("Post /api/external/tmdb/guest-session"), "{asked}");
     assert!(asked.contains("Post /api/external/resync"), "{asked}");

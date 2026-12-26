@@ -66,30 +66,24 @@ fn shown_in(document: &str) -> &'static [&'static str] {
 }
 
 fn key(name: &'static str) -> QueryKey {
-    QueryKey::new("settings.document", &name)
+    let key = QueryKey::new("settings.document", &name);
+    if name == "showcase" {
+        return key.read_as("settings.showcase");
+    }
+    key
 }
-
-const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
-/// Les affiches de la bibliothèque sont tirées au hasard : relues à chaque visite, l'aperçu changeait de film sous les
-/// yeux, cinq demandes et une image de plus à chaque fois.
-const SAME_POSTERS: std::time::Duration = std::time::Duration::from_secs(1800);
 
 /// Les documents de la première rubrique (« Lecture »), demandés d'avance ; lus il y a peu, rien ne part.
 pub(super) fn prepare(cx: &mut App) {
     prepare_rows(cx);
-    engine::prefetch(cx, key("libraries"), FRESH, super::track_names::read_libraries);
-    engine::prefetch(cx, key("showcase"), SAME_POSTERS, super::showcase::read_showcase);
+    engine::prefetch(cx, key("libraries"), super::track_names::read_libraries);
+    engine::prefetch(cx, key("showcase"), super::showcase::read_showcase);
 }
 
 /// Les deux sans lesquels « Lecture » n'a pas de lignes à montrer.
 pub(super) fn prepare_rows(cx: &mut App) {
-    engine::prefetch(cx, key("playback"), FRESH, super::playback_rows::read_playback);
-    engine::prefetch(
-        cx,
-        key("stillWatching"),
-        FRESH,
-        super::still_watching::read_still_watching,
-    );
+    engine::prefetch(cx, key("playback"), super::playback_rows::read_playback);
+    engine::prefetch(cx, key("stillWatching"), super::still_watching::read_still_watching);
 }
 
 /// Un document, montré tel qu'on l'a laissé puis relu ; à côté si `section` ne le montre pas.
@@ -202,7 +196,6 @@ impl Docs {
                 Resource::cached(
                     cx,
                     key("showcase"),
-                    SAME_POSTERS,
                     |page| &mut page.docs.showcase,
                     super::showcase::read_showcase,
                 )

@@ -26,7 +26,6 @@ pub(crate) use view::skeletons;
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{Context, Entity, Subscription, Window, prelude::*};
 use tentacle_client::{LibraryBrowseState, LibraryEntry, LibraryFacet};
@@ -43,8 +42,6 @@ use bar::{BarOptions, BrowseBar, BrowseBarChanged};
 pub(crate) use prepare::prepare;
 pub(crate) use stage::length;
 
-/// La fraîcheur des données d'en-tête (noms, nombres, genres).
-const FRESH: Duration = Duration::from_secs(60);
 /// Où la barre se garde pour le retour (`comeback`).
 const KEPT: &str = "library.bar";
 
@@ -111,21 +108,18 @@ impl LibraryPage {
             libraries: Resource::cached(
                 cx,
                 prepare::libraries_key(),
-                FRESH,
                 |page: &mut Self| &mut page.libraries,
                 ask::libraries,
             ),
             counts: Resource::cached(
                 cx,
                 prepare::key("library.counts", &id),
-                FRESH,
                 |page: &mut Self| &mut page.counts,
                 move |client| ask::library_header_counts(client, for_counts),
             ),
             genres: Resource::cached(
                 cx,
                 prepare::key("library.genres", &id),
-                FRESH,
                 |page: &mut Self| &mut page.genres,
                 move |client| ask::library_genres(client, for_genres),
             ),

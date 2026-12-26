@@ -104,7 +104,6 @@ impl MediaPage {
             self.actions.series_tmdb = Resource::cached(
                 cx,
                 QueryKey::new("detail.seriesTmdb", &series_id),
-                super::STEADY,
                 |page| &mut page.actions.series_tmdb,
                 move |client| async move { Ok(ask::fiche_view(client, series_id).await?.tmdb_id) },
             );
@@ -125,7 +124,6 @@ impl MediaPage {
         self.actions.trailers = Resource::cached(
             cx,
             QueryKey::new("detail.trailers", &(&item_id, &lang)),
-            super::STEADY,
             |page| &mut page.actions.trailers,
             move |client| ask::fiche_trailers(client, item_id, lang),
         );

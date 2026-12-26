@@ -160,8 +160,10 @@ pub enum DiscoveryTrailersAnswer {
     TrailerStream(TrailerStreamResult),
     TrailerStreamRead(Option<RelayStream>),
     TrailerPreview(TrailerPreviewOutcome),
+    TrailerPreviewTitle(TrailerPreviewOutcome),
     PreviewStart(RelayStream),
     TrailerPreviewWarm(super::trailer_preview_warm::PreviewWarm),
+    TrailerPreviewWarmTitles(super::trailer_preview_warm::PreviewWarm),
     TrailerPreviewSettings(TrailerPreviewSettings),
     PreviewPanel(super::preview_panel::PreviewPanel),
     TrailerHint(bool),
@@ -266,7 +268,9 @@ pub async fn handle(
             media_type,
             lang,
             retries,
-        } => A::TrailerPreview(trailer_preview_title(context, tmdb_id, media_type, lang.as_deref(), retries).await?),
+        } => {
+            A::TrailerPreviewTitle(trailer_preview_title(context, tmdb_id, media_type, lang.as_deref(), retries).await?)
+        }
         I::PreviewStart {
             stream,
             heights,
@@ -279,7 +283,7 @@ pub async fn handle(
         I::TrailerPreviewWarm { item_ids, lang } => A::TrailerPreviewWarm(
             super::trailer_preview_warm::trailer_preview_warm(context, &item_ids, lang.as_deref()).await?,
         ),
-        I::TrailerPreviewWarmTitles { titles, lang } => A::TrailerPreviewWarm(
+        I::TrailerPreviewWarmTitles { titles, lang } => A::TrailerPreviewWarmTitles(
             super::trailer_preview_warm_titles::trailer_preview_warm_titles(context, &titles, lang.as_deref()).await?,
         ),
         I::TrailerPreviewSettings {} => A::TrailerPreviewSettings(trailer_preview_settings(context).await),

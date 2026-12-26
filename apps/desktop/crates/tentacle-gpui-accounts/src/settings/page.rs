@@ -11,8 +11,6 @@ use tentacle_gpui_kit::{i18n, page, route, session, t};
 
 use super::catalog::{facts, facts_key, here};
 
-const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
-
 pub(super) fn text_of(ns: &str, key: &str) -> String {
     i18n::tr(&format!("{ns}:{key}"))
 }
@@ -74,7 +72,7 @@ fn prepare_here(cx: &mut gpui::App) {
         crate::profiles::offer::current(cx).as_ref(),
         tentacle_gpui_kit::glass::setting::setting_on(cx),
     );
-    engine::prefetch(cx, here_key(&facts), FRESH, move |client| here(client, facts));
+    engine::prefetch(cx, here_key(&facts), move |client| here(client, facts));
 }
 
 /// À chaque compte ouvert, le catalogue et les lignes de « Lecture » se lisent une fois quand l'app se tait (quatre
@@ -144,7 +142,6 @@ impl SettingsPage {
             here: Resource::cached(
                 cx,
                 here_key(&facts),
-                FRESH,
                 |page| &mut page.here,
                 move |client| here(client, facts),
             ),

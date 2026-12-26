@@ -1,6 +1,6 @@
 //! Le cache des réponses du moteur, côté vue : ce qu'une page vient de montrer se remontre sans
 //! squelette (retour arrière, changement d'onglet) — l'équivalent du cache de requêtes du web.
-//! Aucune règle : la fraîcheur est une durée que la page donne, comme son `staleTime`.
+//! Aucune règle : combien de temps une réponse vaut et ce qui la périme viennent du moteur (`policy.rs`).
 //!
 //! Il vit sur le fil de l'interface, hors de l'app : une `Resource` qui se souvient (`remembered`) y range
 //! la valeur qu'on lui pose sans avoir l'app sous la main.
@@ -14,10 +14,26 @@ use std::time::{Duration, Instant};
 use gpui::App;
 
 /// Le nom d'une demande et ce qui la distingue (identifiant, filtre…).
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug)]
 pub struct QueryKey {
     name: &'static str,
     args: u64,
+    /// Sa ligne au tableau de fraîcheur du moteur ; ne distingue pas la réponse.
+    view: &'static str,
+}
+
+impl PartialEq for QueryKey {
+    fn eq(&self, other: &Self) -> bool {
+        (self.name, self.args) == (other.name, other.args)
+    }
+}
+
+impl Eq for QueryKey {}
+
+impl Hash for QueryKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        (self.name, self.args).hash(state);
+    }
 }
 
 impl QueryKey {
@@ -27,13 +43,27 @@ impl QueryKey {
         Self {
             name,
             args: hasher.finish(),
+            view: name,
         }
+    }
+
+    /// La même réponse, lue sous une AUTRE ligne du tableau de fraîcheur : une page qui s'en contente plus
+    /// longtemps, une rangée que d'autres évènements périment.
+    pub fn read_as(mut self, view: &'static str) -> Self {
+        self.view = view;
+        self
+    }
+
+    pub(super) fn view(&self) -> &'static str {
+        self.view
     }
 }
 
 struct Entry {
     value: Rc<dyn Any>,
     at: Instant,
+    /// Un évènement l'a périmée : elle se montre, et se redemande.
+    aged: bool,
 }
 
 thread_local! {
@@ -55,7 +85,8 @@ pub(super) fn read<T: Clone + 'static>(key: &QueryKey) -> Option<(T, Duration)> 
     ENTRIES.with_borrow(|entries| {
         let entry = entries.get(key)?;
         let value = entry.value.downcast_ref::<T>()?.clone();
-        Some((value, entry.at.elapsed()))
+        let age = if entry.aged { Duration::MAX } else { entry.at.elapsed() };
+        Some((value, age))
     })
 }
 
@@ -72,7 +103,19 @@ pub(super) fn write<T: 'static>(key: &QueryKey, value: T) {
             entries.remove(&oldest);
         }
         let (value, at): (Rc<dyn Any>, _) = (Rc::new(value), Instant::now());
-        entries.insert(key.clone(), Entry { value, at });
+        // La clé d'avant peut porter une autre ligne du tableau : celle de qui vient d'écrire l'emporte.
+        entries.remove(key);
+        entries.insert(key.clone(), Entry { value, at, aged: false });
+    });
+}
+
+/// Vieillit les réponses gardées que `matches` désigne ; une demande en vol sous leur clé ne vaut plus non plus.
+pub(super) fn age(matches: impl Fn(&QueryKey) -> bool) {
+    super::flight::forget(&matches);
+    ENTRIES.with_borrow_mut(|entries| {
+        for (key, entry) in entries.iter_mut() {
+            entry.aged |= matches(key);
+        }
     });
 }
 

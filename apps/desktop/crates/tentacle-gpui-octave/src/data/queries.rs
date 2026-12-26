@@ -3,17 +3,12 @@
 //! un type, une fraîcheur — écrits UNE fois : une préparation rangée sous une autre clé ne servirait
 //! à personne, et la vue attendrait le réseau au premier clic.
 
-use std::time::Duration;
-
 use tentacle_client::Client;
 use tentacle_gpui_kit::engine::{Mirror, QueryKey, Refused};
 
 use super::extension::{self, Mood};
 use super::models::Playlist;
 use super::music::{self, Home};
-
-/// La fraîcheur de l'accueil et des playlists (le `staleTime` de `useMusicHome`, `useMusicPlaylists`).
-pub const FRESH: Duration = Duration::from_secs(60);
 
 /// L'accueil d'Octave (`views/home.rs`).
 pub fn home_key() -> QueryKey {
@@ -49,10 +44,6 @@ pub fn home_mirror() -> Mirror<Home> {
         },
     }
 }
-
-/// Les ambiances de l'extension de musique (`views/home.rs`), dans la langue de l'interface : cinq minutes
-/// (`staleTime` de `useMusicMoods`). Aucune sans extension qui les sert — et alors aucune requête.
-pub const MOODS_FRESH: Duration = Duration::from_secs(300);
 
 /// `settled` : les capacités du serveur sont lues. Avant, le moteur ne connaît pas encore l'extension de musique
 /// (`music_extension` : « aucune ») — un « aucune ambiance » demandé alors ne vaut rien, et ne doit pas rester en

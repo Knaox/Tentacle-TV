@@ -18,8 +18,8 @@ use crate::context::CoreContext;
 use crate::host::{Host, bridge};
 use crate::storage::{Storage, StorageLocation};
 use crate::{
-    accounts, admin, capabilities, discovery, extensions, family, library, octave, offline, playback, probe, session,
-    setup, watch_together,
+    accounts, admin, capabilities, discovery, extensions, family, freshness, library, octave, offline, playback, probe,
+    session, setup, watch_together,
 };
 
 /// Pourquoi le cœur n'a pas démarré.
@@ -44,6 +44,7 @@ impl StartError {
 /// aux guets du cœur. Une ligne par domaine qui en a besoin.
 fn boot(context: &CoreContext) {
     session::boot(context);
+    freshness::stale::boot(context);
 }
 
 /// Le cœur démarré. Mono-fil : il vit sur le fil qui l'a créé.
@@ -80,14 +81,17 @@ impl Core {
     /// Une intention (JSON de `Intent`) → sa réponse (JSON de `Reply`).
     /// Ne rend jamais d'erreur : une intention illisible est un refus.
     pub async fn dispatch(&self, intent_json: &str) -> String {
-        let reply = match serde_json::from_str::<Intent>(intent_json) {
-            Ok(intent) => match self.ask(intent).await {
-                Ok(answer) => Reply::Ok(Box::new(answer)),
-                Err(Refusal(code)) => Reply::refused(code),
-            },
-            Err(_) => Reply::refused("invalid_intent"),
+        let Ok(intent) = serde_json::from_str::<Intent>(intent_json) else {
+            return Reply::refused("invalid_intent").to_json();
         };
-        reply.to_json()
+        match self.ask(intent).await {
+            Ok(answer) => {
+                let reply = Reply::Ok(Box::new(answer)).to_json();
+                freshness::launch::keep(&self.context, intent_json, &reply);
+                reply
+            }
+            Err(Refusal(code)) => Reply::refused(code).to_json(),
+        }
     }
 
     /// Abonne un écouteur : il reçoit chaque évènement (JSON de `Event`).
@@ -99,7 +103,13 @@ impl Core {
     /// façade `tentacle-client` de l'interface Dioxus) : la même intention, le
     /// même aiguillage que `dispatch`, sans passer par le JSON.
     pub async fn ask(&self, intent: Intent) -> Result<Answer, Refusal> {
-        self.route(intent).await
+        // Un geste abouti dit ce qu'il périme : aucun client n'en tient la liste.
+        let changed = freshness::stale::before(&intent);
+        let answer = self.route(intent).await?;
+        if let Some(about) = changed {
+            freshness::stale::after(&self.context, about);
+        }
+        Ok(answer)
     }
 
     /// Abonne un écouteur TYPÉ : il reçoit chaque évènement, sans JSON.
@@ -132,6 +142,7 @@ impl Core {
             Intent::Setup(intent) => Answer::Setup(setup::handle(context, intent).await?),
             Intent::AppUpdate(intent) => Answer::AppUpdate(crate::app_update::handle(context, intent).await?),
             Intent::Rapid(intent) => Answer::Rapid(crate::session::rapid::handle(context, intent).await?),
+            Intent::Freshness(intent) => Answer::Freshness(freshness::handle(context, intent)?),
             Intent::Text(intent) => Answer::Text(crate::text::door::handle(intent)),
             Intent::Appearance(intent) => Answer::Appearance(crate::appearance::handle(context, intent).await?),
         })

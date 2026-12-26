@@ -26,6 +26,7 @@ pub mod discovery;
 pub mod door;
 pub mod extensions;
 pub mod family;
+pub mod freshness;
 #[cfg(test)]
 mod granted_deps;
 pub mod host;

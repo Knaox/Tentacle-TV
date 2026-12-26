@@ -189,7 +189,18 @@ impl TestHost {
     /// Une intention par la porte, comme un client : JSON à l'aller, JSON au retour.
     pub fn ask(&self, intent: Value) -> Value {
         let reply = self.block_on(self.core.dispatch(&intent.to_string()));
-        serde_json::from_str(&reply).unwrap_or_else(|error| panic!("la réponse n'est pas du JSON : {error}"))
+        let reply: Value =
+            serde_json::from_str(&reply).unwrap_or_else(|error| panic!("la réponse n'est pas du JSON : {error}"));
+        // Une réponse porte le domaine et le `type` de SON intention : c'est ce qui la type côté client.
+        if reply["status"] == "ok" {
+            for field in ["domain", "type"] {
+                assert_eq!(
+                    reply[field], intent[field],
+                    "une réponse rangée sous un autre `{field}`"
+                );
+            }
+        }
+        reply
     }
 
     /// Les millisecondes écoulées depuis le début du test.

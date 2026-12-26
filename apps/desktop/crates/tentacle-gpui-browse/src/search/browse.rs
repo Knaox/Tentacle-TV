@@ -97,7 +97,6 @@ impl BrowsePage {
             found: Resource::cached(
                 cx,
                 key,
-                crate::reco::FRESH,
                 |page: &mut Self| &mut page.found,
                 move |client| browsed(client, wanted),
             ),

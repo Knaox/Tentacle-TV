@@ -5,7 +5,7 @@ use tentacle_gpui_kit::engine::{self, QueryKey};
 use tentacle_gpui_kit::route::Route;
 
 use super::query::{ListQuery, group_key, load};
-use super::{FRESH, address, key_of, presence};
+use super::{address, key_of, presence};
 
 /// La demande d'arrivée, et sa clé : l'étape et le regroupement de l'adresse (Mes favoris, sinon le dernier
 /// de l'appareil).
@@ -25,5 +25,5 @@ pub(super) fn arrival_of(list: UserList, arrived: &Route, cx: &App) -> (ListQuer
 /// La liste qu'on vise, demandée d'avance.
 pub(crate) fn prepare(list: UserList, wanted: &Route, cx: &mut App) {
     let (query, key) = arrival_of(list, wanted, cx);
-    engine::prefetch(cx, key, FRESH, move |client| load(client, list, query));
+    engine::prefetch(cx, key, move |client| load(client, list, query));
 }

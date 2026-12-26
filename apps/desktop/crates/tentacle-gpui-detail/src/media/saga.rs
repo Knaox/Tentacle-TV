@@ -74,7 +74,6 @@ impl MediaPage {
         self.rows.saga.found = Resource::cached(
             cx,
             QueryKey::new("detail.saga", &current),
-            crate::media::STEADY,
             |page| &mut page.rows.saga.found,
             move |client| ask::fiche_saga(client, collection_id, current),
         );

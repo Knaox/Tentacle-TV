@@ -23,7 +23,6 @@ mod wall;
 use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{Context, Entity, Subscription, Window, prelude::*};
 use tentacle_client::{Event, LibraryEvent, ListPresence, UserList, UserListPage};
@@ -41,9 +40,6 @@ use crate::titles::store;
 pub(crate) use actions::play_title;
 pub(crate) use prepare::prepare;
 use query::{ListQuery, list_view_stored, load, store_list_view};
-
-/// La fraîcheur de la liste.
-const FRESH: Duration = Duration::from_secs(30);
 
 pub struct ListPage {
     list: UserList,
@@ -118,7 +114,6 @@ impl ListPage {
             found: Resource::cached(
                 cx,
                 key,
-                FRESH,
                 |page: &mut Self| &mut page.found,
                 move |client| load(client, list, arrival.clone()),
             ),

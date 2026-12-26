@@ -3,14 +3,11 @@
 //! portent qu'un nom. Sans photo, l'initiale.
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::App;
 use tentacle_client::{AdminAnswer, AdminIntent, AdminUserFilter, AdminUserSort, AdminUsersQuery, Client, Refused};
 use tentacle_gpui_kit::engine::{self, QueryKey};
 use tentacle_gpui_kit::i18n;
-
-const FRESH: Duration = Duration::from_secs(300);
 
 type Faces = Rc<HashMap<String, String>>;
 
@@ -42,7 +39,7 @@ async fn read(client: Client) -> Result<Faces, Refused> {
 
 /// Une page de l'administration s'ouvre : ses visages se préparent, et la page se redit à leur arrivée.
 pub fn warm(cx: &mut App) {
-    engine::prefetch_then(cx, key(), FRESH, read, |_: &Faces, cx| cx.refresh_windows());
+    engine::prefetch_then(cx, key(), read, |_: &Faces, cx| cx.refresh_windows());
 }
 
 /// La photo de ce compte, si elle est connue.

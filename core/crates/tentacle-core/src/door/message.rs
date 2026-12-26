@@ -29,6 +29,7 @@ use crate::connectivity::{ConnectivityAnswer, ConnectivityEvent, ConnectivityInt
 use crate::discovery::{DiscoveryAnswer, DiscoveryEvent, DiscoveryIntent};
 use crate::extensions::{ExtensionsAnswer, ExtensionsEvent, ExtensionsIntent};
 use crate::family::{FamilyAnswer, FamilyEvent, FamilyIntent};
+use crate::freshness::{FreshnessAnswer, FreshnessEvent, FreshnessIntent};
 use crate::host::bridge::{HostAnswer, HostEvent, HostIntent};
 use crate::library::{LibraryAnswer, LibraryEvent, LibraryIntent};
 use crate::octave::{OctaveAnswer, OctaveEvent, OctaveIntent};
@@ -93,6 +94,8 @@ pub enum Intent {
     Text(TextIntent),
     /// Les couleurs de l'app : la peau, les thèmes, ce qu'une image donne — en sRGB, prêtes (`appearance`).
     Appearance(AppearanceIntent),
+    /// La fraîcheur des réponses : le tableau que chaque client applique à son cache (`freshness`).
+    Freshness(FreshnessIntent),
 }
 
 /// Ce que le cœur répond à une intention acceptée.
@@ -123,6 +126,7 @@ pub enum Answer {
     Rapid(RapidAnswer),
     Text(TextAnswer),
     Appearance(AppearanceAnswer),
+    Freshness(FreshnessAnswer),
 }
 
 /// La RÉPONSE à une intention. Un refus est une réponse comme une autre :
@@ -168,6 +172,7 @@ pub enum Event {
     Connectivity(ConnectivityEvent),
     AppUpdate(AppUpdateEvent),
     Rapid(RapidEvent),
+    Freshness(FreshnessEvent),
 }
 
 impl Reply {

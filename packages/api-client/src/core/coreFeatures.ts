@@ -13,10 +13,11 @@
  * - pas de cœur (client LG, bureau, binaire d'avant) : aucune fonction du cœur,
  *   et c'est un fait (`settled` vrai) : l'appelant garde son chemin d'avant.
  */
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import type { FeatureState } from "@tentacle-tv/core/generated/FeatureState";
 import type { FeaturesView } from "@tentacle-tv/core/generated/FeaturesView";
 import { askCore } from "./askCore";
+import type { CoreFeatureKey } from "./coreFeatureKeys";
 import { getCoreDoorState, onCoreDoorReady, subscribeCoreDoor } from "./coreDoorStore";
 
 export interface CoreFeatures {
@@ -74,6 +75,12 @@ export function useCoreFeatures(): CoreFeatures {
 }
 
 /** Le cœur sait-il rendre `key` ici ? `false` tant que ce n'est pas établi. */
-export function useCoreFeature(key: string): boolean {
-  return useCoreFeatures().byKey.get(key)?.available === true;
+export function useCoreFeature(key: CoreFeatureKey): boolean {
+  const read = (): boolean => getCoreFeatures().byKey.get(key)?.available === true;
+  return useSyncExternalStore(subscribeCoreFeatures, read, read);
+}
+
+/** Ce que le mode en cours ne sait pas faire n'apparaît pas : ni bouton, ni erreur, ni place vide. */
+export function CoreFeature({ is, children }: { is: CoreFeatureKey; children: ReactNode }): ReactNode {
+  return useCoreFeature(is) ? children : null;
 }

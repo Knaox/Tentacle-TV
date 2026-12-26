@@ -7,7 +7,7 @@ use tentacle_client::{CardPage, LibraryBrowseState};
 use tentacle_gpui_kit::engine::{self, QueryKey};
 use tentacle_gpui_kit::{images, page};
 
-use super::{FRESH, grid, heading, memory, sort};
+use super::{grid, heading, memory, sort};
 use crate::ask;
 
 pub(super) fn libraries_key() -> QueryKey {
@@ -65,14 +65,13 @@ pub(crate) fn prepare(id: &str, cx: &mut App) {
     }
     let ids: [String; 3] = std::array::from_fn(|_| id.to_owned());
     let [counts, genres, first] = ids;
-    engine::prefetch(cx, libraries_key(), FRESH, ask::libraries);
+    engine::prefetch(cx, libraries_key(), ask::libraries);
     crate::deletion::prepare(id, cx);
     let window = cx.windows().first().copied();
     let screen = window.and_then(|window| window.update(cx, |_, window, _| FirstScreen::of(window)).ok());
     engine::prefetch_then(
         cx,
         first_key(id, &sort::wire(&state)),
-        FRESH,
         move |client| ask::library_page_cards(client, first, sort::wire(&state), 0),
         move |page: &CardPage, cx| {
             if let Some(screen) = screen {
@@ -80,10 +79,10 @@ pub(crate) fn prepare(id: &str, cx: &mut App) {
             }
         },
     );
-    engine::prefetch(cx, key("library.counts", id), FRESH, move |client| {
+    engine::prefetch(cx, key("library.counts", id), move |client| {
         ask::library_header_counts(client, counts)
     });
-    engine::prefetch(cx, key("library.genres", id), FRESH, move |client| {
+    engine::prefetch(cx, key("library.genres", id), move |client| {
         ask::library_genres(client, genres)
     });
 }
