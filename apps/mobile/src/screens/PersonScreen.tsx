@@ -1,118 +1,103 @@
-import { useCallback } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Image } from "expo-image";
-import { useRouter } from "expo-router";
-import { useTranslation } from "react-i18next";
-import { useJellyfinClient } from "@tentacle-tv/api-client";
-import type { ExternalSearchItem, SearchProvider } from "@tentacle-tv/shared";
-import { backOrHome } from "@/utils/backOrHome";
-import { GradientOverlay, Button } from "@/components/ui";
-import { DetailTopBar } from "@/components/detail/DetailTopBar";
-import { ExternalSections } from "@/components/search/SearchExternal";
-import { useSearchNavigation } from "@/components/search/useSearchNavigation";
-import { PersonHeader } from "@/components/person/PersonHeader";
-import { PersonBio, PersonFilmography } from "@/components/person/PersonBody";
-import { usePersonScreen } from "@/components/person/usePersonScreen";
-import { DETAIL_MAX_WIDTH, FONT_FAMILY, spacing, useResponsive, useTheme } from "@/theme";
-
-interface Props {
-  personId: string;
-  /** Le crédit par lequel on arrive (`Director`…) — cf. `usePersonScreen`. */
-  role: string | null;
-}
-
 /**
- * L'écran d'une personne — ouvert d'une touche sur le casting ou l'équipe
- * d'une fiche. Le décor est emprunté à son titre le mieux noté (FIXE : pas de
- * parallaxe, une seule image), le portrait à cheval dessus ; puis la vie, la
- * biographie, la filmographie en bibliothèque et ce que les extensions
- * connaissent d'autre.
+ * UNE PERSONNE : qui elle est, sa filmographie dans la bibliothèque racontée dans l'ordre, sa biographie, et ce que les
+ * extensions connaissent d'autre. `role` : le crédit par lequel on arrive ; il présélectionne le filtre.
  */
-export function PersonScreen({ personId, role }: Props) {
-  const { t } = useTranslation(["media", "common"]);
-  const theme = useTheme();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const client = useJellyfinClient();
-  const { height, width } = useWindowDimensions();
-  const { isTablet } = useResponsive();
-  const nav = useSearchNavigation({ modal: false });
-  const page = usePersonScreen(personId, role);
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
+import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { useCoreQuery } from "@tentacle-tv/api-client";
+import { WallScroll } from "@/components/catalog/WallScroll";
+import { PageTrouble } from "@/components/catalog/WallStates";
+import { PersonHead } from "@/components/person/PersonHead";
+import { PersonStory } from "@/components/person/PersonStory";
+import { PersonTimeline } from "@/components/person/PersonTimeline";
+import { BeyondSections } from "@/components/search/Beyond";
+import { useBeyondPerson } from "@/components/search/useBeyond";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { Bone, Chip, EmptyLine, Gutter, SkinProvider, useKitSize, useLook } from "@/kit";
+import { AfterOpen, useScreenScroll } from "@/kit/navigation";
+import { useShellInsets } from "@/kit/shell";
+import { Refresh } from "./lists/WatchlistScreen";
 
-  const backdropH = Math.min(isTablet ? 460 : 340, Math.round(height * 0.42));
-  const portraitW = Math.min(isTablet ? 160 : 120, Math.round(width * 0.3));
-  const backdropUri = page.backdrop
-    ? client.getImageUrl(page.backdrop.Id, "Backdrop", { width: 1200, quality: 80 })
-    : null;
-  const name = page.details.data?.Name ?? "";
-  const openItem = useCallback((id: string) => router.push(`/media/${id}`), [router]);
-  const openExternal = useCallback(
-    (provider: SearchProvider, item: ExternalSearchItem) => nav.openExternalItem(provider, item),
-    [nav],
-  );
+const NONE: never[] = [];
+
+export function PersonScreen({ personId, role: arrived }: { personId: string; role: string | null }) {
+  const { t } = useTranslation("media");
+  const insets = useShellInsets();
+  const scroll = useScreenScroll();
+  const asked = useCoreQuery({ domain: "library", type: "personView", personId });
+  const person = asked.data;
+  const [kind, setKind] = useState<"Movie" | "Series" | null>(null);
+  const [role, setRole] = useState<string | null | undefined>(undefined);
+  const facets = person?.facets;
+  // Le crédit d'où l'on vient ne filtre que s'il départage quelque chose.
+  const guessed = facets && facets.roles.length > 1 && facets.roles.some((one) => one.role === arrived) ? arrived : null;
+  const chosen = role === undefined ? guessed : role;
+  const titles = useMemo(() => (person ? person.timeline.map((rank) => person.titles[rank]) : NONE)
+    .filter((one) => (kind === null || one.card.kind === kind) && (chosen === null || one.role === chosen)), [person, kind, chosen]);
+  const library = useMemo(() => (person?.titles ?? NONE).map(({ card }) => ({ name: card.name, ...(card.year !== null ? { year: card.year } : {}) })), [person]);
+  const who = useMemo(() => (person ? { name: person.name, tmdbId: person.tmdbId, ...(arrived ? { role: arrived } : {}) } : null), [person, arrived]);
+  const beyond = useBeyondPerson(who, library);
+
+  // La page prend les couleurs de son film le mieux noté, à défaut de son premier.
+  const pictures = [person?.backdropUrl, person?.titles.find((one) => one.card.imageUrl)?.card.imageUrl].filter((url): url is string => Boolean(url));
+  const face = useLook({ id: pictures.length > 0 ? `person:${personId}` : "", pictures });
+  const pull = usePullToRefresh(asked.reload);
+  const kinds = facets && facets.movies > 0 && facets.series > 0;
+  const roles = facets && facets.roles.length > 1 ? facets.roles : NONE;
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.surface.s0 }}>
-      <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: spacing.xxxl + 40 + insets.bottom }}
-      >
-        <View style={{ width: "100%", height: backdropH, overflow: "hidden" }}>
-          {backdropUri && (
-            <Image source={{ uri: backdropUri }} style={[StyleSheet.absoluteFill, { opacity: 0.7 }]} contentFit="cover" transition={300} />
-          )}
-          <GradientOverlay direction="top" height={120 + insets.top} intensity="soft" />
-          <GradientOverlay direction="bottom" height={backdropH * 0.85} intensity="detail" />
-        </View>
-
-        <View style={{ width: "100%", maxWidth: DETAIL_MAX_WIDTH, alignSelf: "center" }}>
-          {page.details.data ? (
-            <PersonHeader
-              id={personId}
-              name={name}
-              imageTag={page.details.data.ImageTags?.Primary ?? null}
-              life={page.life}
-              roles={page.facets.roles.map((r) => r.role).filter((r) => r !== "Other")}
-              countLabel={page.countLabel}
-              portraitW={portraitW}
-              like={page.like}
-            />
-          ) : page.details.isError ? (
-            <View style={{ paddingHorizontal: spacing.screenPadding, gap: spacing.md, alignItems: "flex-start" }}>
-              <Text style={{ fontSize: 15, fontFamily: FONT_FAMILY.medium, color: theme.colors.text.secondary }}>
-                {t("media:personLoadError")}
-              </Text>
-              <Button title={t("common:retry")} onPress={() => void page.details.refetch()} variant="secondary" />
+    <SkinProvider face={face}>
+      <WallScroll scroll={scroll} refreshControl={<Refresh pull={pull} top={insets.top} />}>
+        <Gutter>
+          {person ? <PersonHead person={person} /> : asked.status === "refused" ? <PageTrouble onRetry={() => void asked.reload()} /> : <Waiting />}
+          {kinds || roles.length > 0 ? (
+            <View style={st.filters}>
+              {kinds ? (
+                <>
+                  <Chip on={kind === "Movie"} onPress={() => setKind(kind === "Movie" ? null : "Movie")}>{`${t("personFilterMovies")} ${facets.movies}`}</Chip>
+                  <Chip on={kind === "Series"} onPress={() => setKind(kind === "Series" ? null : "Series")}>{`${t("personFilterSeries")} ${facets.series}`}</Chip>
+                </>
+              ) : null}
+              {roles.map((one) => (
+                <Chip key={one.role} on={chosen === one.role} onPress={() => setRole(chosen === one.role ? null : one.role)}>{`${t(`role${one.role}` as "roleActor")} ${one.count}`}</Chip>
+              ))}
             </View>
           ) : null}
-
-          <PersonBio overview={page.details.data?.Overview} />
-
-          <PersonFilmography
-            pending={page.filmography.isPending}
-            entries={page.entries}
-            shown={page.shown}
-            facets={page.facets}
-            kind={page.kind}
-            role={page.role}
-            onKind={page.setKind}
-            onRole={page.setRole}
-            onOpen={openItem}
-          />
-
-          {page.outside.length > 0 && (
-            <ExternalSections results={page.outside} onOpen={openExternal} onSeeAll={nav.openExternal} layout="grid" />
-          )}
-        </View>
-      </Animated.ScrollView>
-
-      <DetailTopBar title={name} scrollY={scrollY} revealAt={backdropH * 0.62} onBack={() => backOrHome(router)} />
-    </View>
+          {person && person.titles.length === 0 ? <View style={st.none}><EmptyLine title={t("personLibraryEmpty")} /></View> : null}
+          {person && person.titles.length > 0 && titles.length === 0 ? <View style={st.none}><EmptyLine title={t("personFilterEmpty")} /></View> : null}
+          {titles.length > 0 ? <View style={st.above} /> : null}
+        </Gutter>
+        {titles.length > 0 ? <PersonTimeline titles={titles} scrollY={scroll.scrollY} /> : null}
+        {person ? (
+          <AfterOpen height={240}>
+            <Gutter>
+              <PersonStory profile={person.profile} />
+              <BeyondSections beyond={beyond} grid />
+            </Gutter>
+          </AfterOpen>
+        ) : null}
+      </WallScroll>
+    </SkinProvider>
   );
 }
+
+function Waiting() {
+  const { pad } = useKitSize();
+  const face = pad ? 148 : 104;
+  return (
+    <>
+      <Bone width={face} height={face} radius={face / 2} style={st.bone} />
+      <Bone width="82%" height={76} radius={16} rank={1} style={st.bone} />
+      <Bone width="60%" height={18} radius={9} rank={2} style={st.bone} />
+      {[0, 1].map((i) => <Bone key={i} width={104} height={156} rank={3 + i} style={st.bone} />)}
+    </>
+  );
+}
+
+const st = StyleSheet.create({
+  filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 26 },
+  none: { marginTop: 26 },
+  above: { height: 34 },
+  bone: { marginBottom: 18 },
+});
