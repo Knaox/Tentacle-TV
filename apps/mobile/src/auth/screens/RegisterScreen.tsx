@@ -40,9 +40,9 @@ export function RegisterScreen() {
     const answer = await askSession({
       domain: "accounts", type: "register", serverUrl: null, inviteKey: inviteKey.trim(), username: username.trim(), password,
     });
+    if (answer.ok) return toLogin();
+    setError(registerFailureText(answer.code, t));
     setBusy(false);
-    if (answer.ok) toLogin();
-    else setError(registerFailureText(answer.code, t));
   };
 
   return (
