@@ -3,11 +3,11 @@ import type { TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { ConnectPublicUser } from "@tentacle-tv/core/generated/ConnectPublicUser";
-import { Button } from "@/kit";
 import { shownAccounts, signInToJellyfin } from "../entry/connect";
 import { directFailureText, hostOf } from "../entry/entryWords";
 import { setJellyfinTarget, type JellyfinTarget } from "../entry/jellyfinTarget";
 import { Gate } from "../gate/Gate";
+import { GateButton } from "../gate/GateButton";
 import { GateLink, GateNotice } from "../gate/GateLinks";
 import { isSessionExpired } from "../sessionState";
 import { AccountFaces } from "./AccountFaces";
@@ -75,7 +75,7 @@ export function JellyfinLogin({ target }: { target: JellyfinTarget }) {
         placeholders={{ username: t("auth:jellyfinUsernamePlaceholder"), password: t("auth:jellyfinPasswordPlaceholder") }}
       />
       {error ? <GateNotice>{error}</GateNotice> : expired ? <GateNotice tone="ink2">{t("auth:sessionExpired")}</GateNotice> : null}
-      <Button kind="action" wide busy={busy} disabled={!username.trim()} onPress={() => void signIn(username, password)}>{t("auth:signIn")}</Button>
+      <GateButton busy={busy} disabled={!username.trim()} onPress={() => void signIn(username, password)}>{t("auth:signIn")}</GateButton>
       <GateLink
         center
         before={target.name ? `${target.name}, ${hostOf(target.baseUrl)}` : hostOf(target.baseUrl)}

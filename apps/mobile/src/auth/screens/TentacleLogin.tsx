@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/kit";
 import { signInErrorText } from "@/problems/signInMessage";
 import { signInToServer } from "@/session/engineSession";
 import { hostOf } from "../entry/entryWords";
 import { Gate } from "../gate/Gate";
+import { GateButton } from "../gate/GateButton";
 import { GateLink, GateLinks, GateNotice } from "../gate/GateLinks";
 import { isSessionExpired } from "../sessionState";
 import { CredentialFields } from "./CredentialFields";
@@ -51,7 +51,7 @@ export function TentacleLogin({ serverUrl }: { serverUrl: string }) {
         placeholders={{ username: t("usernamePlaceholder"), password: t("passwordPlaceholder") }}
       />
       {error ? <GateNotice>{error}</GateNotice> : expired ? <GateNotice tone="ink2">{t("sessionExpired")}</GateNotice> : null}
-      <Button kind="action" wide busy={busy} disabled={!username.trim() || !password} onPress={() => void submit()}>{t("signIn")}</Button>
+      <GateButton busy={busy} disabled={!username.trim() || !password} onPress={() => void submit()}>{t("signIn")}</GateButton>
       <GateLinks>
         <GateLink onPress={() => router.push("/(auth)/forgot-password")}>{t("forgotPassword")}</GateLink>
         <GateLink onPress={() => router.push("/(auth)/register")}>{t("createAccount")}</GateLink>
