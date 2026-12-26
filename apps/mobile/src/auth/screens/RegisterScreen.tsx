@@ -63,7 +63,7 @@ export function RegisterScreen() {
         editable={!busy} onFocus={() => setSecret(true)} onBlur={() => setSecret(false)} onSubmitEditing={() => againField.current?.focus()}
       />
       <Field
-        ref={againField} label={t("confirmPassword")} value={again} onChange={setAgain} placeholder={t("confirmPasswordPlaceholder")}
+        ref={againField} label={t("confirmPassword")} value={again} onChange={setAgain} placeholder={t("confirmPasswordPlaceholderShort")}
         error={differs ? t("passwordMismatch") : null} secret={eye} autoCapitalize="none" autoComplete="new-password"
         textContentType="newPassword" returnKeyType="go" editable={!busy} onFocus={() => setSecret(true)}
         onBlur={() => { setSecret(false); setAgainLeft(true); }} onSubmitEditing={() => void submit()}

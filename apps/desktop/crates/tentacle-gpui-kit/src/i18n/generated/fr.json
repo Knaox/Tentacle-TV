@@ -1307,6 +1307,7 @@
 "auth:changeServer":"Changer de serveur",
 "auth:confirmPassword":"Confirmer le mot de passe",
 "auth:confirmPasswordPlaceholder":"Le même mot de passe, une seconde fois",
+"auth:confirmPasswordPlaceholderShort":"Le même, une seconde fois",
 "auth:connectServer":"Continuer",
 "auth:connectToAccount":"Connectez-vous à votre compte",
 "auth:connecting":"Connexion...",

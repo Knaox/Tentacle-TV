@@ -1307,6 +1307,7 @@
 "auth:changeServer":"Change server",
 "auth:confirmPassword":"Confirm password",
 "auth:confirmPasswordPlaceholder":"The same password, once more",
+"auth:confirmPasswordPlaceholderShort":"The same one, once more",
 "auth:connectServer":"Continue",
 "auth:connectToAccount":"Sign in to your account",
 "auth:connecting":"Connecting...",
