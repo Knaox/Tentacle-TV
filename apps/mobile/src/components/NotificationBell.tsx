@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { View, Text, Pressable } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Feather } from "@expo/vector-icons";
-import { useNotificationsLive, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useFunctionHere, useNotificationsLive, useTentacleConfig } from "@tentacle-tv/api-client";
 import { useUnreadCountMobile } from "@/hooks/useNotificationsMobile";
 import { BottomSheet } from "./ui";
 import { NotificationCenter } from "./notifications/NotificationCenter";
@@ -26,6 +26,8 @@ export function NotificationBell() {
   const { storage } = useTentacleConfig();
   useNotificationsLive({ token: storage.getItem("tentacle_token") });
 
+  // La cloche est celle du serveur Tentacle : sans lui (session directe), elle ne paraît pas.
+  const here = useFunctionHere("notifications.inbox");
   const count = unread?.count ?? 0;
   const openCenter = useCallback(() => {
     haptic("tap");
@@ -33,6 +35,7 @@ export function NotificationBell() {
   }, []);
   const close = useCallback(() => setVisible(false), []);
 
+  if (!here) return null;
   return (
     <>
       <Pressable onPress={openCenter} hitSlop={12} style={{ position: "relative" }} accessibilityRole="button" accessibilityLabel={count > 0 ? `${t("title")}, ${t("unreadCount", { count })}` : t("title")}>

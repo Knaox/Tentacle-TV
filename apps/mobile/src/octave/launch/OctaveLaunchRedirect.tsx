@@ -8,7 +8,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRootNavigationState, useRouter, type Href } from "expo-router";
-import type { StorageAdapter } from "@tentacle-tv/api-client";
+import { functionHere, type StorageAdapter } from "@tentacle-tv/api-client";
 import { markOctaveReached, takeOctaveLaunchRedirect } from "./octaveLaunch";
 
 interface Props {
@@ -25,7 +25,8 @@ export function OctaveLaunchRedirect({ storage, ready }: Props) {
   useEffect(() => {
     if (!ready || !navReady) return;
     // Sans jeton, la garde d'authentification mène à la connexion : Octave n'a rien à ouvrir.
-    if (!storage.getItem("tentacle_token")) {
+    // Les pages d'Octave d'aujourd'hui sont celles du serveur : sans lui (session directe), les films.
+    if (!storage.getItem("tentacle_token") || !functionHere("server.config")) {
       markOctaveReached();
       return;
     }

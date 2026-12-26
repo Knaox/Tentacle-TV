@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { useJellyfinClient } from "@tentacle-tv/api-client";
+import { useJellyfinClient, useFunctionHere } from "@tentacle-tv/api-client";
 import { creditRoleKey, formatCalendarDate, initials, type CreditRole, type PersonLife } from "@tentacle-tv/shared";
 import { FONT_FAMILY, RADIUS, spacing, useTheme, useThemedStyles, withAlpha, type AppTheme } from "@/theme";
 
@@ -42,6 +42,7 @@ export const PersonHeader = memo(function PersonHeader({ id, name, imageTag, lif
     facts.push({ label: t("personDied"), value: `${formatCalendarDate(life.died, locale)}${age}` });
   }
   if (life.birthPlace) facts.push({ label: t("personBirthplace"), value: life.birthPlace });
+  const likeHere = useFunctionHere("reco.forYou");
   const likeLabel = like.liked ? t("unlikeActor", { name }) : t("likeActor", { name });
 
   return (
@@ -75,7 +76,8 @@ export const PersonHeader = memo(function PersonHeader({ id, name, imageTag, lif
             </View>
           ))}
         </View>
-        <Pressable
+        {/* Aimer une personne nourrit les recommandations du serveur Tentacle : sans lui, pas de cœur. */}
+        {likeHere && <Pressable
           onPress={like.toggle}
           disabled={like.pending}
           accessibilityRole="button"
@@ -85,7 +87,7 @@ export const PersonHeader = memo(function PersonHeader({ id, name, imageTag, lif
           style={({ pressed }) => [st.like, like.liked && st.likeOn, pressed && { opacity: 0.75 }]}
         >
           <Feather name="heart" size={18} color={like.liked ? theme.colors.cta.primaryFg : theme.colors.text.secondary} />
-        </Pressable>
+        </Pressable>}
       </View>
     </View>
   );

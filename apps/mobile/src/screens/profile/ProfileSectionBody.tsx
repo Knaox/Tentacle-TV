@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SettingsSection } from "@/components/settings";
 import { ProfileEntryRow } from "./ProfileEntryRow";
 import { visibleSettingsGroups, type SettingsCatalogContext, type SettingsCatalogGroup, type SettingsCatalogSection } from "@tentacle-tv/shared";
+import { useEntryHere } from "./entryHere";
 
 /** Un groupe de blocs se pose tel quel : ses blocs ont leurs propres cartes (ou n'en veulent pas). */
 const isBlockGroup = (group: SettingsCatalogGroup): boolean => group.entries.every((entry) => entry.kind === "block");
@@ -15,11 +16,15 @@ const isBlockGroup = (group: SettingsCatalogGroup): boolean => group.entries.eve
  */
 export function ProfileSectionBody({ section, ctx }: { section: SettingsCatalogSection; ctx: SettingsCatalogContext }) {
   const { t } = useTranslation();
+  const here = useEntryHere();
   return (
     <>
       {visibleSettingsGroups(section, ctx).map((group, index) => {
-        const rows = group.entries.map((entry, i) => (
-          <ProfileEntryRow key={`${entry.kind}:${entry.id}`} entry={entry} last={i === group.entries.length - 1} />
+        // Ce que le mode en cours ne sait pas rendre (session directe) ne paraît pas ; un groupe vidé non plus.
+        const entries = group.entries.filter((entry) => here(entry.id));
+        if (entries.length === 0) return null;
+        const rows = entries.map((entry, i) => (
+          <ProfileEntryRow key={`${entry.kind}:${entry.id}`} entry={entry} last={i === entries.length - 1} />
         ));
         if (isBlockGroup(group)) return <Fragment key={index}>{rows}</Fragment>;
         return (

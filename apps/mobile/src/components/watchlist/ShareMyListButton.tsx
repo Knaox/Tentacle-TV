@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { Pressable, Text, StyleSheet, Share, Platform, View, findNodeHandle } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { useCreateShareLink, type ShareListKind } from "@tentacle-tv/api-client";
+import { useCreateShareLink, useFunctionHere, type ShareListKind } from "@tentacle-tv/api-client";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 import { FONT_FAMILY, useTheme } from "@/theme";
 import { MIN_TARGET, useButtonLook } from "@/components/ui/buttons";
@@ -27,6 +27,8 @@ export function ShareMyListButton({ kind = "watchlist" }: { kind?: ShareListKind
   const create = useCreateShareLink(kind);
   const [busy, setBusy] = useState(false);
   const btnRef = useRef<View>(null);
+  // Le lien de partage est servi par le serveur Tentacle : sans lui (session directe), pas de bouton.
+  const here = useFunctionHere("share.links");
 
   const onPress = async () => {
     if (busy) return;
@@ -58,6 +60,7 @@ export function ShareMyListButton({ kind = "watchlist" }: { kind?: ShareListKind
     }
   };
 
+  if (!here) return null;
   return (
     <Pressable
       ref={btnRef}

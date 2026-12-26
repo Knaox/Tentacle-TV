@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery, type InfiniteData } from "@tanstack/react-query";
 import {
+  useFunctionHere,
   useNotificationMutation,
   useServerCapability,
   useTentacleConfig,
@@ -23,7 +24,9 @@ function useNotifAuth() {
   const serverUrl = storage.getItem("tentacle_server_url") ?? "";
   const token = storage.getItem("tentacle_token") ?? "";
   const account = useUserId() ?? "";
-  return { serverUrl, token, account, enabled: !!token };
+  // Session directe (pas de serveur Tentacle) : aucune relève — ni requête, ni cloche.
+  const here = useFunctionHere("notifications.inbox");
+  return { serverUrl, token, account, enabled: here && !!token };
 }
 
 async function request(auth: { serverUrl: string; token: string }, path: string, init?: RequestInit): Promise<Response> {

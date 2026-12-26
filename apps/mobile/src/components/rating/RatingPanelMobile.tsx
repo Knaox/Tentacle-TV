@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
-import { useDeleteRating, useItemRating, useRateItem, type RatingIdentity } from "@tentacle-tv/api-client";
+import { useDeleteRating, useFunctionHere, useItemRating, useRateItem, type RatingIdentity } from "@tentacle-tv/api-client";
 import { FONT_FAMILY, RADIUS, progressGradient, spacing, typography, useTheme, useThemedStyles, type AppTheme } from "@/theme";
 import { StarRatingMobile } from "./StarRatingMobile";
 import { haptic } from "@/utils/haptics";
@@ -38,7 +38,9 @@ export function RatingPanelMobile({ identity, jellyfinItemId, variant = "detail"
   const rating = useItemRating(identity, { enabled: identity !== null });
   const rate = useRateItem();
   const remove = useDeleteRating();
-  if (!identity) return null;
+  // L'écran d'aujourd'hui ne sait noter que par le serveur (session directe : le bloc ne se rend pas).
+  const here = useFunctionHere("server.config");
+  if (!identity || !here) return null;
 
   const value = rating?.score ?? null;
   const gradient = progressGradient(theme.colors.brand);
