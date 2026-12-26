@@ -15,4 +15,9 @@ account: boolean,
 /**
  * Un appareil à distance peut passer par le relais.
  */
-relay: boolean, };
+relay: boolean, 
+/**
+ * L'autre sens (`rapid/invite`) : montrer ici un code qu'un téléphone lit. Le serveur sait faire, et un
+ * téléphone peut recevoir une session de compte.
+ */
+invite: boolean, };
