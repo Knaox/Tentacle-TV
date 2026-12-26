@@ -22,6 +22,10 @@
 # n'a RIEN à reprendre (aucun run de test pour cette version) se construit
 # aussi : `prepare` le vérifie avant le moindre job (promote-probe.mjs).
 #
+# CONNEXION DIRECTE À JELLYFIN (`jellyfin_direct`, ÉTEINTE d'office, comme dans desktop.yml) : compilée
+# dans le moteur ou non (`core/tools/env.sh`), jamais allumée par l'app. Une REPRISE garde le binaire
+# testé tel quel : demander les deux est refusé dans `prepare`. Un tag `mobile-v*` : éteinte.
+#
 # TOUT EST FIGÉ SUR UN COMMIT. Le job `prepare` publie un `sha`, et chaque job
 # checkout CE sha — y compris `ios-attach`, qui attend jusqu'à 35 minutes. Une
 # retouche de changelog poussée pendant un run ne peut donc pas partir au store.
@@ -73,6 +77,10 @@ on:
         description: "Au cran store : reprendre le binaire déjà testé au lieu de reconstruire"
         type: boolean
         default: true
+      jellyfin_direct:
+        description: "Compiler la connexion DIRECTE à Jellyfin (éteinte d'office : seul le serveur Tentacle)"
+        type: boolean
+        default: false
 
 concurrency:
   group: release-mobile-${{ github.ref }}
@@ -128,6 +136,7 @@ jobs:
       play_track: ${{ steps.plan.outputs.play_track }}
       tag: ${{ steps.plan.outputs.tag }}
       abis: ${{ steps.abis.outputs.list }}
+      jellyfin_direct: ${{ steps.plan.outputs.jellyfin_direct }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -190,6 +199,7 @@ jobs:
           IN_TARGETS: ${{ inputs.targets }}
           IN_CHANNEL: ${{ inputs.channel }}
           IN_PROMOTE: ${{ inputs.promote }}
+          IN_JELLYFIN_DIRECT: ${{ inputs.jellyfin_direct }}
           BUMPED_SHA: ${{ steps.pushed.outputs.sha }}
           # Le pré-contrôle de la reprise (promote-probe.mjs).
           ASC_KEY_ID: ${{ secrets.APPLE_API_KEY }}
@@ -208,7 +218,7 @@ jobs:
           if [ "$EVENT" = "push" ]; then
             # Un tag veut dire « livrer », donc le cran le plus haut. Le suffixe
             # -rN reste une RE-LIVRAISON de la même version marketing.
-            TARGETS="android,ios"; CHANNEL=store; PROMOTE=false
+            TARGETS="android,ios"; CHANNEL=store; PROMOTE=false; IN_JELLYFIN_DIRECT=false
             if [[ ! "${GITHUB_REF_NAME}" =~ ^mobile-v${VERSION}(-r[0-9]+)?$ ]]; then
               echo "::error::Tag ${GITHUB_REF_NAME} ≠ mobile-v${VERSION}[-rN] (versions.json → mobile). Mets à jour versions.json (source unique) ou corrige le tag."
               exit 1
@@ -217,6 +227,11 @@ jobs:
             TARGETS="$IN_TARGETS"; CHANNEL="$IN_CHANNEL"; PROMOTE="$IN_PROMOTE"
           fi
           [ "$TARGETS" = "all" ] && TARGETS="android,ios"
+          # La connexion directe à Jellyfin : `true` ou `false`, rien d'autre (vide = éteinte).
+          case "${IN_JELLYFIN_DIRECT:-false}" in
+            true) DIRECT=true ;; false | "") DIRECT=false ;;
+            *) echo "::error::jellyfin_direct : true ou false, pas « ${IN_JELLYFIN_DIRECT} »."; exit 1 ;;
+          esac
 
           want() { case ",$TARGETS," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
           plan() {  # cible → build | promote | skip
@@ -235,13 +250,18 @@ jobs:
           if [ "$IOS" = promote ]; then
             IOS=$(LABEL=iOS PLATFORM=IOS VERSION="$VERSION" node .github/scripts/promote-probe.mjs asc)
           fi
+          # Le binaire repris est celui des testeurs : il porte ce qu'il portait, et ne le dit pas.
+          if [ "$DIRECT" = true ] && { [ "$ANDROID" = promote ] || [ "$IOS" = promote ]; }; then
+            echo "::error::jellyfin_direct ne change rien à un binaire repris : relancer sans « promote » pour le reconstruire."
+            exit 1
+          fi
           [ "$CHANNEL" = "store" ] && TRACK=production || TRACK="${PLAY_MOBILE_TRACK}"
 
-          echo "Mobile ${VERSION} — cran ${CHANNEL} · android=${ANDROID} · ios=${IOS} · piste ${TRACK} · build ${BUILD} · sha ${SHA}"
+          echo "Mobile ${VERSION} — cran ${CHANNEL} · android=${ANDROID} · ios=${IOS} · piste ${TRACK} · direct=${DIRECT} · build ${BUILD} · sha ${SHA}"
           {
             echo "sha=$SHA"; echo "version=$VERSION"; echo "build=$BUILD"; echo "vcode=$VCODE"
             echo "channel=$CHANNEL"; echo "android=$ANDROID"; echo "ios=$IOS"
-            echo "play_track=$TRACK"; echo "tag=mobile-v$VERSION"
+            echo "play_track=$TRACK"; echo "tag=mobile-v$VERSION"; echo "jellyfin_direct=$DIRECT"
           } >> "$GITHUB_OUTPUT"
 
       # Les ABI que l'app empaquette, lues là où Gradle les lit : l'AAB sert un paquet
@@ -328,6 +348,8 @@ jobs:
 
       # Le script finit par le contrôle des pages de 16 Ko.
       - name: Construire libtentacle_core.so
+        env:
+          TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: sh core/tools/build-android.sh "$ABI"
 
       - name: Transmettre la bibliothèque
@@ -589,6 +611,8 @@ jobs:
       # jamais commité. La tranche de l'appareil seule, l'archive n'a pas de simulateur ;
       # APRÈS le choix de Xcode, dont le SDK compile le C de SQLite et de ring.
       - name: Moteur Rust (TentacleCore.xcframework, appareil)
+        env:
+          TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: sh core/tools/build-apple.sh ios
 
       # Le binaire MPVKit (257 Mio) est téléchargé par CocoaPods : mis en cache
