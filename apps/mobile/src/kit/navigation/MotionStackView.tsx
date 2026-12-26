@@ -121,6 +121,8 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
     const scope = below ? focusedLeaf(below) : null;
     const found = origins.arrival(entry.origin, scope, entry.origin?.id ?? null, stage);
     if (!found) {
+      // Sa carte n'est plus là où la ranger : on la rend tout de suite, sa place ne reste pas vide.
+      if (entry.origin) origins.get(entry.origin.uid)?.setHidden(false);
       entry.rect.value = restingRect(stage);
       return;
     }
