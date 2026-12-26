@@ -2,7 +2,7 @@
 
 use rusqlite::Connection;
 
-use super::kit::{ACCOUNT, Device, NOW, as_v11, rows_of, stored_rows};
+use super::kit::{ACCOUNT, Device, Interruption, NOW, as_v11, rows_of, stored_rows};
 use crate::offline::engine::db::{setting_set, user_version};
 use crate::offline::engine::listing::list_for_user;
 use crate::offline::engine::opening::refresh_daily;
@@ -53,7 +53,7 @@ fn a_new_device_gets_a_new_base_without_a_copy() {
 /// L'app tuée n'importe où pendant la montée : la prochaine ouverture rend la même base.
 #[test]
 fn an_app_killed_while_climbing_starts_again_from_where_it_was() {
-    let killed: [(&str, fn(&Device)); 3] = [
+    let killed: [Interruption; 3] = [
         ("pendant la copie", |device| {
             std::fs::write(device.beside(".v11.copying"), b"moitie de copie").expect("écrit");
         }),

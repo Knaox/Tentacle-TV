@@ -28,8 +28,10 @@ export interface ResumeShelfProps<T extends ResumeItem> {
   /** « Là où vous en étiez ». */
   title: string;
   items: readonly T[];
-  /** Celui que montre la scène au-dessus : il porte le liseré, et la rangée va à lui. */
+  /** Celui que montre la scène au-dessus : il porte le liseré, et la rangée va à lui. -1 : la scène montre autre chose. */
   current: number;
+  /** Combien de pages a la scène, pour les points ; d'office, une par fiche. 0 : la scène a les siens. */
+  pages?: number;
   /** La place du doigt sur la scène (`ScenePager`) : les points la suivent. */
   place: SharedValue<number>;
   /** REPREND le film. */
@@ -42,7 +44,7 @@ export interface ResumeShelfProps<T extends ResumeItem> {
 }
 
 /** La rangée posée au bas de la scène de l'accueil : la scène et elle ne font qu'un. */
-export function ResumeShelf<T extends ResumeItem>({ title, items, current, place, onPress, onPressIn, onLongPress, holdLabel }: ResumeShelfProps<T>) {
+export function ResumeShelf<T extends ResumeItem>({ title, items, current, pages = items.length, place, onPress, onPressIn, onLongPress, holdLabel }: ResumeShelfProps<T>) {
   const { pad, wide, width } = useKitSize();
   const { left, right } = useGutters();
   const still = useReducedMotion();
@@ -51,7 +53,7 @@ export function ResumeShelf<T extends ResumeItem>({ title, items, current, place
   // Couchée, une tablette en montre cinq, au point près.
   const card = pad ? (wide ? (width - left - right - gap * 4) / 5 : 188) : 152;
   useEffect(() => {
-    if (current < items.length) list.current?.scrollToIndex({ index: current, viewOffset: left, animated: !still });
+    if (current >= 0 && current < items.length) list.current?.scrollToIndex({ index: current, viewOffset: left, animated: !still });
   // Au changement de page seulement : une liste relue ne ramène pas la rangée sous le doigt.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current]);
@@ -67,7 +69,7 @@ export function ResumeShelf<T extends ResumeItem>({ title, items, current, place
       <Gutter style={[st.shelf, { bottom: pad ? 20 : 10 }]}>
         <View style={st.head}>
           <Title size={pad ? "section" : "item"} lines={1} style={st.title}>{title}</Title>
-          <Pips count={items.length} place={place} />
+          <Pips count={pages} place={place} />
         </View>
         <Rail listRef={list} items={items} keyOf={keyOf} itemWidth={card} gap={gap} render={render} />
       </Gutter>

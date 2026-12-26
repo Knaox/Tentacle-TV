@@ -6,6 +6,9 @@
  * Deux maîtres pour une clé de session, c'est un compte déconnecté sans raison : vu le 23/12, deux 401
  * du moteur effaçaient le jeton d'une app qui se portait bien. Brancher un domaine sur le moteur, c'est
  * donc ouvrir SES clés ici ET retirer l'écriture TypeScript, dans le même commit.
+ *
+ * Une clé finie par « : » ouvre une FAMILLE (une par compte, une par profil). L'app ne la recopie pas d'elle-même au
+ * changement de session (`followEngine`) : ce que le moteur y range, seul le moteur le relit.
  */
 export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   // La session (`core/…/session/store.rs`) : par un serveur Tentacle ou en direct chez un Jellyfin.
@@ -32,6 +35,13 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_offline_keep_right",
   // L'économie de données (`core/…/connectivity/data_saver.rs`).
   "tentacle_data_saver",
+  // Le sous-titre retenu d'une bande-annonce à la suivante, par compte (`core/…/discovery/trailer_show.rs`).
+  "tentacle_trailer_subtitle:",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);
+
+const FAMILIES = [...ENGINE_KEYS].filter((key) => key.endsWith(":"));
+
+/** Cette clé est-elle au moteur ? Même règle que `TentacleStore` (iOS, Android). */
+export const isEngineKey = (key: string): boolean => ENGINE_KEYS.has(key) || FAMILIES.some((family) => key.startsWith(family));

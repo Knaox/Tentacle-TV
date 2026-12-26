@@ -7,6 +7,7 @@ use ts_rs::TS;
 use super::face::AbsentFace;
 use super::memory::{self, Kept};
 use super::read::root;
+use super::sheet::{AbsentSheet, absent_sheet};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::extensions::pages::marks::{MarkKind, MarkOutcome, toggle};
@@ -19,6 +20,9 @@ pub enum AbsentIntent {
     /// Les titres à la demande de Ma liste, et ceux que le compte aime (leurs clés TMDB).
     #[serde(rename = "absentMarks")]
     AbsentMarks {},
+    /// La feuille d'un titre à la demande (« movie:603 ») : sa demande, ses marques, sa note.
+    #[serde(rename = "absentSheet")]
+    AbsentSheet { key: String, lang: String },
     /// Pose ou retire une marque ; `on` : le sens voulu, sinon il est lu au moment du geste. Le titre tel que l'écran
     /// le montrait se retient : sa liste saura le dessiner.
     #[serde(rename = "absentMark")]
@@ -45,6 +49,8 @@ pub struct AbsentMarks {
 pub enum AbsentAnswer {
     #[serde(rename = "absentMarks")]
     AbsentMarks(AbsentMarks),
+    #[serde(rename = "absentSheet")]
+    AbsentSheet(Box<AbsentSheet>),
     #[serde(rename = "absentMark")]
     AbsentMark(MarkOutcome),
 }
@@ -58,6 +64,9 @@ pub async fn handle(context: &CoreContext, intent: AbsentIntent) -> Result<Absen
                 watchlist: server.get(&path(UserList::Watchlist)).await?,
                 likes: server.get(&path(UserList::Favorites)).await?,
             })
+        }
+        AbsentIntent::AbsentSheet { key, lang } => {
+            AbsentAnswer::AbsentSheet(Box::new(absent_sheet(context, &key, &lang).await?))
         }
         AbsentIntent::AbsentMark { face, kind, on } => {
             // Retenu AVANT le geste : la liste qui se relit après lui sait déjà le dessiner.

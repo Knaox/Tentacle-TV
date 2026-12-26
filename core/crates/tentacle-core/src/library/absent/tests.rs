@@ -298,3 +298,42 @@ fn in_direct_there_are_none_and_nothing_is_asked() {
     assert_eq!(marks["status"], "refused", "{marks}");
     assert_eq!(asked(&host, "/api/"), 0);
 }
+
+#[test]
+fn the_sheet_of_an_absent_title_says_its_request_its_marks_and_its_rating() {
+    let host = server("", ACTIVE);
+    host.http
+        .json(HttpMethod::Get, "/api/watchlist/pending", 200, r#"["movie:603"]"#);
+    host.http.json(HttpMethod::Get, "/api/likes/pending", 200, "[]");
+    host.http.json(
+        HttpMethod::Get,
+        "/api/ratings",
+        200,
+        r#"[{ "id": "a", "mediaType": "movie", "tmdbId": 603, "jellyfinItemId": null, "seasonNumber": 0, "episodeNumber": 0,
+              "score": 9, "syncStatus": "synced", "updatedAt": "" }]"#,
+    );
+    let reply = host.ask(json!({ "domain": "library", "type": "absentSheet", "key": "movie:603", "lang": "fr" }));
+    assert_eq!(reply["status"], "ok", "{reply}");
+    let sheet = &reply["data"];
+    assert_eq!(
+        (sheet["watchlist"].as_bool(), sheet["favorite"].as_bool()),
+        (Some(true), Some(false))
+    );
+    assert_eq!(sheet["rating"]["score"], 9.0);
+    assert_eq!(sheet["picksSeasons"], false, "un film n'a pas de saisons");
+    assert_eq!(sheet["shareUrl"], "https://www.themoviedb.org/movie/603");
+}
+
+#[test]
+fn in_direct_an_absent_title_has_neither_marks_nor_request() {
+    let host = TestHost::with_direct_session();
+    let reply = host.ask(json!({ "domain": "library", "type": "absentSheet", "key": "tv:1399", "lang": "fr" }));
+    assert_eq!(reply["status"], "ok", "{reply}");
+    let sheet = &reply["data"];
+    assert_eq!(
+        (&sheet["watchlist"], &sheet["favorite"], &sheet["request"]),
+        (&Value::Null, &Value::Null, &Value::Null)
+    );
+    let refused = host.ask(json!({ "domain": "library", "type": "absentSheet", "key": "rien", "lang": "fr" }));
+    assert_eq!(refused["status"], "refused", "{refused}");
+}

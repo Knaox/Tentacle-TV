@@ -18,6 +18,7 @@ use super::trailer_library_catalog::catalog_from_library;
 use super::trailer_preview::{TrailerPreviewOutcome, trailer_preview};
 use super::trailer_preview_settings::{TrailerPreviewSettings, trailer_preview_settings};
 use super::trailer_preview_title::{TrailerPreviewMediaType, trailer_preview_title};
+use super::trailer_show::{TrailerPlace, TrailerShow, TrailerShowTarget, TrailerStep};
 use super::trailer_stream::{RelayStream, RelayedPlayback, TrailerStreamResult, read_stream, trailer_stream};
 use super::trailer_target::{
     RichTrailer, TrailerPlayable, TrailerTarget, catalog_remote_trailers, catalog_trailer_target,
@@ -46,6 +47,42 @@ pub enum DiscoveryTrailersIntent {
         #[ts(type = "unknown")]
         value: Value,
         playable: Vec<TrailerPlayable>,
+    },
+    /// La séance de bandes-annonces d'un titre : sa file ; `start` : la clé de la vidéo touchée (« yt:… »).
+    TrailerShow {
+        target: TrailerShowTarget,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        start: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        lang: Option<String>,
+    },
+    /// Une vidéo de la séance : son flux et ses sous-titres, ou ce qu'il faut faire à la place.
+    TrailerOpen {
+        playback: RelayedPlayback,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        version: Option<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        language: Option<String>,
+        place: TrailerPlace,
+    },
+    /// Sa première image est là, au bout de `ms` : dit au serveur.
+    TrailerStarted { playback: RelayedPlayback, ms: f64 },
+    /// Sa lecture a échoué : dit au serveur, et ce qui suit.
+    TrailerFailed {
+        playback: RelayedPlayback,
+        ms: f64,
+        reason: String,
+        place: TrailerPlace,
+    },
+    /// Le sous-titre choisi, retenu pour les suivantes ; `lang` nul : désactivés.
+    TrailerSubtitle {
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        lang: Option<String>,
     },
     /// Le flux RELAYÉ d'une vidéo en ligne du catalogue (YouTube, Dailymotion).
     TrailerStream { playback: RelayedPlayback },
@@ -157,6 +194,11 @@ pub enum DiscoveryTrailersAnswer {
     FicheTrailers(FicheTrailers),
     TrailerCatalogRead(Option<CatalogReading>),
     TrailerCatalogPath(Option<String>),
+    TrailerShow(TrailerShow),
+    TrailerOpen(TrailerStep),
+    TrailerStarted(bool),
+    TrailerFailed(TrailerStep),
+    TrailerSubtitle(bool),
     TrailerStream(TrailerStreamResult),
     TrailerStreamRead(Option<RelayStream>),
     TrailerPreview(TrailerPreviewOutcome),
@@ -259,6 +301,31 @@ pub async fn handle(
             }))
         }
         I::TrailerCatalogPath { item_id, lang } => A::TrailerCatalogPath(catalog_path(Some(&item_id), Some(&lang))),
+        I::TrailerShow { target, start, lang } => A::TrailerShow(
+            super::trailer_show::trailer_show(context, &target, start.as_deref(), lang.as_deref()).await?,
+        ),
+        I::TrailerOpen {
+            playback,
+            version,
+            language,
+            place,
+        } => A::TrailerOpen(super::trailer_show::trailer_open(context, &playback, version, language, place).await?),
+        I::TrailerStarted { playback, ms } => {
+            super::trailer_show::report(context, &playback, ms, None).await;
+            A::TrailerStarted(true)
+        }
+        I::TrailerFailed {
+            playback,
+            ms,
+            reason,
+            place,
+        } => {
+            super::trailer_show::report(context, &playback, ms, Some(&reason)).await;
+            A::TrailerFailed(super::trailer_show::failure_step(&playback, place, false))
+        }
+        I::TrailerSubtitle { lang } => {
+            A::TrailerSubtitle(super::trailer_show::keep_subtitle(context, lang.as_deref()).await?)
+        }
         I::TrailerStream { playback } => A::TrailerStream(trailer_stream(context, &playback).await?),
         I::TrailerPreview { item_id, lang, retries } => {
             A::TrailerPreview(trailer_preview(context, &item_id, lang.as_deref(), retries).await?)

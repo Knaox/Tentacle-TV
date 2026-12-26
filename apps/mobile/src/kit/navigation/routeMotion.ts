@@ -29,14 +29,18 @@ const ALONE: RouteMotion = { motion: "rise", edge: false, chrome: "none", orient
 
 export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "(auth)": { motion: "fade", chrome: "none" },
-  "(tabs)": { motion: "fade" },
+  // Chaque onglet dit s'il passe sous la colonne (`(tabs)/_layout`, `BLEED_TABS`).
+  "(tabs)": { motion: "fade", bleed: true },
   octave: { motion: "fade", bleed: true },
 
+  // Une adresse que l'app ne connaît pas.
+  "+not-found": { motion: "fade", bleed: true },
+
   // Regarder
-  "media/[itemId]": { motion: "zoom", scene: true, origin: param("media", "itemId") },
+  "media/[itemId]": { motion: "zoom", bleed: true, scene: true, origin: param("media", "itemId") },
   "person/[personId]": { motion: "zoom", origin: param("person", "personId") },
   "watch/[itemId]": { ...ALONE, pull: false },
-  trailer: { ...ALONE, pull: false },
+  trailer: { ...ALONE, bleed: true },
   search: { motion: "fade", chrome: "search" },
   "library/[libraryId]": { motion: "slide", column: true },
   watchlist: { motion: "slide", column: true },

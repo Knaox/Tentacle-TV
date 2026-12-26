@@ -91,6 +91,9 @@ mod trailer_preview_warm_titles_tests;
 pub mod trailer_rank;
 #[cfg(test)]
 mod trailer_rules_tests;
+pub mod trailer_show;
+#[cfg(test)]
+mod trailer_show_tests;
 pub mod trailer_stream;
 pub mod trailer_stream_direct;
 pub mod trailer_target;
