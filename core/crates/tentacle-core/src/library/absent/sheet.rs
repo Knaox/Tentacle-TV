@@ -68,7 +68,7 @@ pub async fn absent_sheet(context: &CoreContext, key: &str, lang: &str) -> Resul
         marked(context, UserList::Watchlist, key),
         marked(context, UserList::Favorites, key),
     );
-    let score = score_of(context, Some(&identity).filter(|_| rateable));
+    let score = score_of(context, rateable.then_some(&identity));
     let (((mut states, gate), (watchlist, favorite)), score) = both(both(extension, marks), score).await;
     let state = states.remove(key);
     let (badge, request, overview) =
