@@ -18,6 +18,8 @@ interface GateProps {
   lead?: string;
   /** On tape un mot de passe : la mascotte ferme les yeux. */
   shy?: boolean;
+  /** Un long formulaire : sur téléphone la mascotte se fait petite, pour que tout tienne à l'écran. */
+  long?: boolean;
   children: ReactNode;
 }
 
@@ -31,7 +33,7 @@ interface GateShape {
 }
 
 /** Trois mises en page, celles de la maquette : le téléphone, la tablette couchée (la mascotte en face), debout. */
-function gateShape({ pad, wide, width, height }: KitSize, insets: { top: number; bottom: number }): GateShape {
+function gateShape({ pad, wide, width, height }: KitSize, insets: { top: number; bottom: number }, long: boolean): GateShape {
   if (wide) {
     const room = Math.round((width - 2 * 80 - 40) * (1.1 / 2.1));
     return {
@@ -52,10 +54,11 @@ function gateShape({ pad, wide, width, height }: KitSize, insets: { top: number;
       room,
     };
   }
+  const mascot = long ? Math.max(96, Math.min(height * 0.14, 140)) : Math.min(height * 0.3, 240);
   return {
     page: { justifyContent: "flex-end", paddingHorizontal: 20, paddingTop: insets.top, paddingBottom: insets.bottom + 24 },
-    art: { flex: 1, minHeight: 170, alignItems: "center", justifyContent: "center" },
-    mascot: Math.min(height * 0.3, 240),
+    art: { flex: 1, minHeight: Math.min(mascot, 170), alignItems: "center", justifyContent: "center" },
+    mascot,
     body: {},
     room: width - 40,
   };
@@ -74,9 +77,9 @@ export function Gate(props: GateProps) {
   );
 }
 
-function GatePage({ title, lead, shy = false, children }: GateProps) {
+function GatePage({ title, lead, shy = false, long = false, children }: GateProps) {
   const { styles } = useSkin();
-  const shape = gateShape(useKitSize(), useSafeAreaInsets());
+  const shape = gateShape(useKitSize(), useSafeAreaInsets(), long);
   const reach = useFormInReach();
   return (
     <Animated.View style={[st.fill, styles.fill.bg]}>

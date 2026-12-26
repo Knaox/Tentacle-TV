@@ -89,6 +89,8 @@ export default {
   serverHomeLead: "Une seule fois : Tentacle s'en souvient.",
   joinTitle: "Rejoindre la bande",
   createMyAccount: "Créer mon compte",
+  signUpRefused: "Le serveur n'a pas accepté cette inscription. Vérifiez la clé d'invitation et le nom, puis réessayez.",
+  signUpFailed: "Le serveur n'a pas pu créer le compte. Réessayez dans un instant, ou prévenez son administrateur.",
   passwordAtLeast: "{{count}} caractères au moins",
   forgotPasswordAdmin: "Seul l'administrateur de votre serveur peut le changer. Dites-lui votre nom d'utilisateur : il vous en donnera un nouveau.",
   languageLine: "Langue :",

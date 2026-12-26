@@ -32,7 +32,9 @@ const REGISTER_REFUSALS: ReadonlySet<string> = new Set([
 
 export function registerFailureText(code: string, t: Translate): string {
   if (REGISTER_REFUSALS.has(code)) return t(`auth:registerRefusal.${code}`);
-  if (code === "account_creation_failed" || code === "register_invalid") return t("auth:registrationFailed");
+  // Un serveur d'avant refuse sans dire quoi : la phrase dit au moins quoi vérifier.
+  if (code === "register_invalid") return t("auth:signUpRefused");
+  if (code === "account_creation_failed") return t("auth:signUpFailed");
   return signInErrorText(new EngineRefusal(code), t);
 }
 

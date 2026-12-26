@@ -37,7 +37,8 @@ describe("un refus, en mots", () => {
 
   it("l'inscription : ce que le serveur nomme, sinon l'échec, sinon la panne", () => {
     expect(registerFailureText("username_taken", t)).toBe("auth:registerRefusal.username_taken");
-    expect(registerFailureText("account_creation_failed", t)).toBe("auth:registrationFailed");
+    expect(registerFailureText("register_invalid", t)).toBe("auth:signUpRefused");
+    expect(registerFailureText("account_creation_failed", t)).toBe("auth:signUpFailed");
     expect(registerFailureText("unreachable", t)).toBe("[unreachable]");
   });
 });

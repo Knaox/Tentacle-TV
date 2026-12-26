@@ -89,6 +89,8 @@ export default {
   serverHomeLead: "Just this once: Tentacle will remember.",
   joinTitle: "Join the crew",
   createMyAccount: "Create my account",
+  signUpRefused: "The server did not accept this sign-up. Check the invitation key and the name, then try again.",
+  signUpFailed: "The server could not create the account. Try again in a moment, or tell its administrator.",
   passwordAtLeast: "At least {{count}} characters",
   forgotPasswordAdmin: "Only your server's administrator can change it. Give them your username and they will set a new one.",
   languageLine: "Language:",

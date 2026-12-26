@@ -46,7 +46,7 @@ export function RegisterScreen() {
   };
 
   return (
-    <Gate title={t("joinTitle")} lead={`${t("invitationOnly")}.`} shy={secret}>
+    <Gate long title={t("joinTitle")} lead={`${t("invitationOnly")}.`} shy={secret}>
       <Field
         label={t("inviteKey")} value={inviteKey} onChange={setInviteKey} placeholder={t("inviteKeyPlaceholder")}
         autoCapitalize="none" autoCorrect={false} returnKeyType="next" submitBehavior="submit" editable={!busy}
