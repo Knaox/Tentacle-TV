@@ -69,7 +69,8 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
     const opening = change.opening === route.key;
     let source: Parameters<typeof createEntry>[5] = { origin: null, image: null, radius: 12 };
     let rect = restingRect(stage);
-    if (opening && mode === "zoom" && !change.replaces) {
+    // Mouvement réduit : la page fond, telle quelle ; aucune image ne grandit et sa carte ne se cache pas.
+    if (opening && mode === "zoom" && !change.replaces && !isCalm()) {
       const below = topScene(snapshot.scenes)?.route;
       const scope = below ? focusedLeaf(below) : null;
       const id = options.origin?.((route.params ?? {}) as Record<string, unknown>) ?? null;

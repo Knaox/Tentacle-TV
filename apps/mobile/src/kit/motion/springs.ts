@@ -7,7 +7,7 @@
  * donne : après un geste, la valeur est immobile et la vitesse est celle du doigt). En mouvement réduit,
  * la valeur va droit à sa place : c'est à la surface de fondre (`useCalm`, `fadeTo`).
  */
-import { Easing, withSpring, withTiming } from "react-native-reanimated";
+import { Easing, ReduceMotion, withSpring, withTiming } from "react-native-reanimated";
 import { calmValue, isCalm } from "./calm";
 import { SPRINGS, springPhysics, type SpringName } from "./springConfig";
 
@@ -25,6 +25,9 @@ function still(): boolean {
   return (globalThis as { _WORKLET?: boolean })._WORKLET ? calmValue.value : isCalm();
 }
 
+/** Le mouvement réduit se décide ici : laissé à Reanimated, il couperait aussi les fondus, qui doivent rester. */
+const OURS = ReduceMotion.Never;
+
 interface SpringOptions {
   /** Unités par seconde, dans le sens de la valeur. */
   velocity?: number;
@@ -35,10 +38,10 @@ interface SpringOptions {
 
 export function springTo(to: number, name: SpringName, { velocity = 0, precision = 0.001, onDone }: SpringOptions = {}): number {
   "worklet";
-  if (still()) return withTiming(to, { duration: 0 }, onDone);
+  if (still()) return withTiming(to, { duration: 0, reduceMotion: OURS }, onDone);
   return withSpring(
     to,
-    { ...springPhysics(SPRINGS[name]), velocity, restDisplacementThreshold: precision, restSpeedThreshold: precision * 12 },
+    { ...springPhysics(SPRINGS[name]), velocity, restDisplacementThreshold: precision, restSpeedThreshold: precision * 12, reduceMotion: OURS },
     onDone,
   );
 }
@@ -46,11 +49,11 @@ export function springTo(to: number, name: SpringName, { velocity = 0, precision
 /** Une avancée sur la courbe de l'app ; immédiate en mouvement réduit. */
 export function timeTo(to: number, duration: number, onDone?: (finished?: boolean) => void): number {
   "worklet";
-  return withTiming(to, { duration: still() ? 0 : duration, easing: EASE }, onDone);
+  return withTiming(to, { duration: still() ? 0 : duration, easing: EASE, reduceMotion: OURS }, onDone);
 }
 
 /** Un fondu : il reste, même en mouvement réduit. */
 export function fadeTo(to: number, duration: number = TIME.fade, onDone?: (finished?: boolean) => void): number {
   "worklet";
-  return withTiming(to, { duration, easing: EASE }, onDone);
+  return withTiming(to, { duration, easing: EASE, reduceMotion: OURS }, onDone);
 }
