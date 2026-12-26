@@ -21,8 +21,7 @@ export function keptPlaybackSource(trackKey: string): PlaybackSource | null {
   const { userId } = keptMusicStore.state();
   const kept = userId === null ? null : keptMusicStore.completeTrack(trackKey);
   if (!kept || userId === null) return null;
-  // Sous la clé de la COPIE : un titre qui a changé d'identité depuis est gardé sous celle d'hier.
-  const localUri = keptMusicFileUri(userId, kept.trackKey);
+  const localUri = keptMusicFileUri(kept);
   return localUri === null ? null : keptSource(kept, userId, localUri);
 }
 

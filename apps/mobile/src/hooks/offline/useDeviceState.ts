@@ -3,7 +3,7 @@ import { useUserId } from "@tentacle-tv/api-client";
 import { cardDeviceState, deviceIndexOf, type DeviceIndex, type DeviceItemState } from "@tentacle-tv/offline-core";
 import { LOCAL_QUERY } from "@tentacle-tv/offline-core/react";
 import type { CardDeviceState, MediaItem } from "@tentacle-tv/shared";
-import { listOfflineEntries, type OfflineEntry } from "@/offline/engineApi";
+import { readOfflineEntries, type OfflineEntry } from "@/offline/engineApi";
 import { OFFLINE_LIST_QUERY_KEY } from "./useOfflineList";
 
 /**
@@ -24,7 +24,7 @@ function useDeviceSelect<T>(pick: (index: DeviceIndex) => T): T | undefined {
   const userId = useUserId();
   const { data } = useQuery({
     queryKey: [OFFLINE_LIST_QUERY_KEY, userId],
-    queryFn: () => listOfflineEntries(userId as string),
+    queryFn: () => readOfflineEntries(userId as string),
     enabled: userId !== null,
     staleTime: 5_000,
     ...LOCAL_QUERY,

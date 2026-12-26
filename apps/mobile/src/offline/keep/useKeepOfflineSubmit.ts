@@ -25,12 +25,12 @@ export function useKeepOfflineSubmit(items: readonly MediaItem[], options: KeepO
   const [submitting, setSubmitting] = useState(false);
   const [spaceError, setSpaceError] = useState<SpaceError | null>(null);
 
-  const submit = useCallback(() => {
+  const submit = useCallback(async () => {
     if (userId === null || submitting || items.length === 0) return;
     setSubmitting(true);
     setSpaceError(null);
     try {
-      const outcome = keepOffline(userId, items.map((item) => buildKeepItem(item, options)));
+      const outcome = await keepOffline(items.map((item) => buildKeepItem(item, options)));
       if (!outcome.accepted) {
         setSpaceError({ needed: outcome.neededBytes, free: outcome.freeBytes });
         return;

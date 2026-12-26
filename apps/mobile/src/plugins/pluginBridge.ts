@@ -47,7 +47,7 @@ export function trailerCatalogHref(msg: { tmdbId?: unknown; mediaType?: unknown;
   const route = parseTrailerRoute({
     tmdbId: asParam(msg.tmdbId), mediaType: asParam(msg.mediaType), season: asParam(msg.season), start: asParam(msg.start),
   });
-  return route?.target.kind === "tmdb" ? trailerRouteHref(route) : null;
+  return route?.target.kind === "title" ? trailerRouteHref(route) : null;
 }
 
 /**

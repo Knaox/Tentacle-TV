@@ -17,7 +17,7 @@ export type TrailerRouteItemType = "Movie" | "Series" | "Season" | "Episode";
 
 export type TrailerRouteTarget =
   | { kind: "item"; itemId: string; itemType: TrailerRouteItemType }
-  | { kind: "tmdb"; tmdbId: number; mediaType: "movie" | "tv"; season?: number }
+  | { kind: "title"; tmdbId: number; mediaType: "movie" | "tv"; season?: number }
   | { kind: "youtube"; ytId: string; name?: string };
 
 export interface TrailerRoute {
@@ -37,7 +37,7 @@ export function trailerRouteHref({ target, start }: TrailerRoute): string {
   if (target.kind === "item") {
     params.set("itemId", target.itemId);
     params.set("type", target.itemType);
-  } else if (target.kind === "tmdb") {
+  } else if (target.kind === "title") {
     params.set("tmdbId", String(target.tmdbId));
     params.set("mediaType", target.mediaType);
     if (target.season !== undefined) params.set("season", String(target.season));
@@ -69,7 +69,7 @@ export function parseTrailerRoute(params: Readonly<Record<string, unknown>>): Tr
   if (Number.isInteger(tmdbId) && tmdbId > 0 && (mediaType === "movie" || mediaType === "tv")) {
     const season = Number(text(params.season));
     const withSeason = mediaType === "tv" && Number.isInteger(season) && season >= 0 && season < 1000;
-    return withStart(withSeason ? { kind: "tmdb", tmdbId, mediaType, season } : { kind: "tmdb", tmdbId, mediaType });
+    return withStart(withSeason ? { kind: "title", tmdbId, mediaType, season } : { kind: "title", tmdbId, mediaType });
   }
   const ytId = text(params.yt);
   if (ytId && YT_ID.test(ytId)) {

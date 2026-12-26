@@ -1,3 +1,4 @@
+import type { DiscoveryTrailerPlayable } from "@tentacle-tv/core/generated/DiscoveryTrailerPlayable";
 import type { ItemTrailerOptions } from "@tentacle-tv/api-client";
 
 /**
@@ -8,3 +9,6 @@ import type { ItemTrailerOptions } from "@tentacle-tv/api-client";
  * serveur d'avant le catalogue, `useItemTrailer` garde la règle d'avant.
  */
 export const MOBILE_TRAILER_PLATFORM: ItemTrailerOptions = { playable: ["local", "youtube", "dailymotion"], catalog: true };
+
+/** La même chose, pour le moteur (`discovery.ficheTrailers`). */
+export const MOBILE_PLAYABLE: DiscoveryTrailerPlayable[] = ["local", "youtube", "dailymotion"];

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useUserId } from "@tentacle-tv/api-client";
 import { LOCAL_QUERY } from "@tentacle-tv/offline-core/react";
-import { listOfflineEntries, offlineDiskInfo, offlineStateForItem, type OfflineEntry } from "@/offline/engineApi";
+import { offlineDiskInfo, offlineStateForItem, readOfflineEntries, type OfflineEntry } from "@/offline/engineApi";
 
 export const OFFLINE_LIST_QUERY_KEY = "offline-list";
 export const OFFLINE_STATE_QUERY_KEY = "offline-state";
@@ -10,13 +10,13 @@ export const OFFLINE_DISK_QUERY_KEY = "offline-disk";
 /**
  * Les listes locales, par TanStack Query : mêmes clés pour tous les écrans,
  * invalidées par `OfflineEventsBinding` à chaque évènement du moteur.
- * `LOCAL_QUERY` est OBLIGATOIRE : ces requêtes lisent SQLite, pas le réseau —
+ * `LOCAL_QUERY` est OBLIGATOIRE : ces requêtes interrogent le moteur, pas le réseau —
  * sans lui, hors ligne, elles resteraient en pause pour toujours.
  */
 export function useOfflineList(userId: string | null) {
   return useQuery({
     queryKey: [OFFLINE_LIST_QUERY_KEY, userId],
-    queryFn: () => listOfflineEntries(userId as string),
+    queryFn: () => readOfflineEntries(userId as string),
     enabled: userId !== null,
     staleTime: 5_000,
     ...LOCAL_QUERY,

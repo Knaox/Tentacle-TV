@@ -15,6 +15,7 @@ pub mod images;
 pub mod iso_date;
 pub mod item_extras;
 pub mod license;
+pub mod missing_metadata;
 pub mod offline_scrub;
 pub mod person;
 pub mod person_page;
@@ -31,6 +32,9 @@ pub mod saga;
 pub mod seasons;
 #[cfg(test)]
 mod tests;
+pub mod title_sheet;
+#[cfg(test)]
+mod title_sheet_tests;
 pub mod view;
 pub mod view_facts;
 pub mod view_gallery;

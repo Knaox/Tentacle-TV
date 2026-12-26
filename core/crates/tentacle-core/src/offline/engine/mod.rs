@@ -27,6 +27,7 @@ pub mod listing;
 pub mod local_playback;
 pub mod meta;
 pub mod music;
+pub mod opening;
 pub mod paths;
 pub mod profile_merge;
 pub mod provider;

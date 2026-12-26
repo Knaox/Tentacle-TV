@@ -20,20 +20,13 @@ import {
   cacheUserTrackConfig,
   parseUserTrackConfig,
 } from "@tentacle-tv/offline-core";
-import { localDb } from "./database";
-import { offlineSettingGet, offlineSettingSet } from "./settings";
+import { removeSetting, settingOf, writeSetting } from "./engine/mirror";
 
 const AUTOPLAY_KEY = "autoplay_config";
 const TIMEOUT_MS = 12_000;
 
-/** Le magasin clé-valeur des caches : la table `settings` du cœur. */
-export const prefsStore: KeyValueStore = {
-  get: (key) => offlineSettingGet(key),
-  set: (key, value) => offlineSettingSet(key, value),
-  remove: (key) => {
-    localDb().prepare("DELETE FROM settings WHERE key = ?").run(key);
-  },
-};
+/** Le magasin clé-valeur des caches : la table `settings` de la base du moteur, lue dans son reflet. */
+export const prefsStore: KeyValueStore = { get: settingOf, set: writeSetting, remove: removeSetting };
 
 /** Seuil « vu » (MaxResumePct) photographié, ou le repli de Jellyfin. */
 export function cachedMaxResumePct(): number {

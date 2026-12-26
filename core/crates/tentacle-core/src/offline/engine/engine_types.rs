@@ -1,6 +1,7 @@
 //! Ce que l'orchestrateur reçoit de la plateforme (`Provider`,
 //! `EngineLimits`) et ce qu'il lui rend (`EngineOutput`).
 
+use super::paths::CAPACITY_MARGIN_BYTES;
 use super::provider::{ServerCreds, ServerPrepare};
 use super::retry::RETRY_DELAYS_MS;
 use super::rows::OfflineVariant;
@@ -44,6 +45,8 @@ pub struct EngineLimits {
     pub retry_delays_ms: Vec<i64>,
     /// La plateforme finalise-t-elle l'Allégé (remux du MP4 fragmenté) ?
     pub finalizes_light: bool,
+    /// La réserve qu'un lot laisse libre sur le disque.
+    pub margin_bytes: i64,
 }
 
 impl Default for EngineLimits {
@@ -55,6 +58,7 @@ impl Default for EngineLimits {
             immediate_network_retries: 0,
             retry_delays_ms: RETRY_DELAYS_MS.to_vec(),
             finalizes_light: false,
+            margin_bytes: CAPACITY_MARGIN_BYTES,
         }
     }
 }

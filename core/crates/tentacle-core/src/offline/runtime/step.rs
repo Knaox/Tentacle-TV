@@ -3,7 +3,7 @@
 //! sont menées : les évènements partent vers l'hôte, le réseau part en tâche
 //! de fond, le réveil est réarmé.
 
-use super::{net, provider, wake};
+use super::{net, provider, subtitles, wake};
 use crate::context::CoreContext;
 use crate::door::{Event, Refusal};
 use crate::offline::engine::engine_types::EngineOutput;
@@ -70,6 +70,10 @@ pub(super) fn deliver(context: &CoreContext, outputs: Vec<EngineOutput>) {
             EngineOutput::Call(call) => net::call(context, call),
             EngineOutput::Playlist { file_id, url, headers } => net::playlist(context, file_id, url, headers),
             said => {
+                // Le média part D'ABORD ; ses sous-titres viennent pendant, demandés par le moteur.
+                if let EngineOutput::Transfer { file_id, .. } = &said {
+                    subtitles::follow(context, *file_id);
+                }
                 if let Some(event) = OfflineEvent::from_output(said) {
                     context.events.emit(&Event::Offline(event));
                 }

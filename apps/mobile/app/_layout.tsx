@@ -33,6 +33,7 @@ import { AccountAccessHost } from "@/accountAccess/AccountAccessHost";
 import { AvatarInviteHost } from "@/avatars/invite/AvatarInviteHost";
 import { FamilyPinStartupHost } from "@/family/pinSuggest/FamilyPinStartupHost";
 import { CardSheetScope } from "@/components/cards/sheet/CardSheetScope";
+import { TitleSheetHost } from "@/title/TitleSheetHost";
 import { IS_TABLET_DEVICE, useTheme } from "@/theme";
 import { useAppFonts } from "@/theme/fonts";
 import { useBootIntroLanded } from "@tentacle-tv/brand-intro-native";
@@ -200,14 +201,14 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
       {/* L'ouverture du démarrage : l'app entière est montée DANS l'écran du poulpe. */}
       <BootIntroShell screenColor={surface}>
         <BootIntroRouteReporter appReady={!showLoading} />
-        {/* La feuille d'appui long des cartes, pour tous les écrans empilés (la
-            recherche, modale, a la sienne). */}
+        {/* Les cartes d'avant ouvrent la feuille neuve par ce pont ; la feuille, elle, vit dans la coquille. */}
         <CardSheetScope>
           <ShellMotionProvider>
             <ShellStatusBar />
             <MotionStack screenOptions={screenOptions} screenLayout={onShell} layout={inShell}>
               {ROUTES.map(([name, options]) => <MotionStack.Screen key={name} name={name} options={options} />)}
             </MotionStack>
+            <TitleSheetHost />
           </ShellMotionProvider>
         </CardSheetScope>
         <OfflineShell />
