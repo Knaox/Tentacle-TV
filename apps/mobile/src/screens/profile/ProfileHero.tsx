@@ -1,16 +1,13 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import type { StoredUser } from "@/auth/storedUser";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { Badge } from "@/components/ui";
 import { useOpenProfileSwitcher } from "@/components/settings/controls/AccountRows";
 import { RADIUS, spacing, typography, FONT_FAMILY, useTheme, useThemedStyles, type AppTheme } from "@/theme";
 
 interface Props {
-  user: StoredUser | null;
   userName: string;
-  initial: string;
   isAdmin: boolean;
   serverUrl: string;
   /** La famille a plusieurs profils, en ligne : le bouton « Changer de profil » sous le nom. */
@@ -29,13 +26,13 @@ function serverHost(url: string): string {
  * pouce (décision de Damien du 2026-10-20 : ultra simple ; la même chose que
  * la ligne de Compte).
  */
-export function ProfileHero({ user, userName, initial, isAdmin, serverUrl, canSwitchProfile }: Props) {
+export function ProfileHero({ userName, isAdmin, serverUrl, canSwitchProfile }: Props) {
   const { t } = useTranslation("profile");
   const st = useThemedStyles(makeStyles);
   const host = serverHost(serverUrl);
   return (
     <View style={st.hero}>
-      <ProfileAvatar user={user} initial={initial} />
+      <ProfileAvatar />
       <View style={st.text}>
         <Text style={st.name} numberOfLines={1} accessibilityRole="header">{userName}</Text>
         {host ? <Text style={st.sub} numberOfLines={1}>{host}</Text> : null}

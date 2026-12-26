@@ -26,6 +26,17 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   // Les comptes directs de l'appareil et la dernière famille directe lue (`core/…/accounts/direct`).
   "tentacle_device_accounts",
   "tentacle_direct_family",
+  // « Qui regarde ? » (`core/…/family/who`) : le dernier profil choisi et le choix de l'appareil, la dernière famille lue, et
+  // le serveur qui a refusé pour de bon de la dire.
+  "tentacle_mobile_profile_stay",
+  "tentacle_mobile_profile_launch",
+  "tentacle_profile_picker_mirror",
+  "tentacle_profile_launch_refused",
+  // Le premier lancement d'un profil ici, « Reproposer » du serveur, l'invitation aux avatars (`family/startup`).
+  "tentacle_first_run_seen",
+  "tentacle_prompts_reset_seen",
+  "tentacle_avatar_invite_seen",
+  "tentacle_avatar_invite_round",
   // Le hors ligne choisi à la main (`core/…/connectivity/monitor.rs`).
   "tentacle_offline_manual",
   // La clé d'essai du banc (`coreBench.ts`).

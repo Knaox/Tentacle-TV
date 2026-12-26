@@ -38,7 +38,7 @@ export function ProfileScreen() {
   const { ref: scrollRef, onScroll: onScrollChrome } = useScrollChrome();
   const st = useThemedStyles(makeStyles);
   const actions = useProfileActions();
-  const { user, isAdmin, userName, initial, serverUrl } = actions;
+  const { isAdmin, userName, serverUrl } = actions;
   const ctx = useProfileContext();
 
   const contentPad = useContentPadding();
@@ -52,7 +52,7 @@ export function ProfileScreen() {
   const list = (
     <>
       <FadeIn delay={0}>
-        <ProfileHero user={user} userName={userName} initial={initial} isAdmin={isAdmin} serverUrl={serverUrl} canSwitchProfile={ctx.canSwitchProfile && !ctx.offline && ctx.family} />
+        <ProfileHero userName={userName} isAdmin={isAdmin} serverUrl={serverUrl} canSwitchProfile={ctx.canSwitchProfile && !ctx.offline && ctx.family} />
       </FadeIn>
       <FadeIn delay={40}>
         <ProfileStatsCard ctx={ctx} />

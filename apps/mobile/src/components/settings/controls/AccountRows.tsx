@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "expo-router";
 import { openProfileSwitcher } from "@/family/profiles/profileSwitcherStore";
 import { useAskAtLaunchSetting } from "@/family/profiles/useAskAtLaunchSetting";
 import { Alert, StyleSheet, View } from "react-native";
@@ -8,7 +8,6 @@ import { DESKTOP_ONLY_SETTINGS } from "@tentacle-tv/shared";
 import { profilePhotoUrl } from "@/auth/storedUser";
 import { useJellyfinBase } from "@/session/useAppSession";
 import { useStoredUser } from "@/auth/useStoredUser";
-import { AvatarGallerySheet } from "@/avatars/gallery/AvatarGallerySheet";
 import { RADIUS, useThemedStyles, type AppTheme } from "@/theme";
 import type { SettingScope } from "../ScopeBadge";
 import { SettingsRow } from "../SettingsRow";
@@ -30,27 +29,21 @@ export function PhotoRow({ scope, last }: RowProps) {
   const { t } = useTranslation(["settingsMobile", "profile"]);
   const st = useThemedStyles(makeStyles);
   const user = useStoredUser();
-  const [open, setOpen] = useState(false);
+  const router = useRouter();
   const jellyfinBase = useJellyfinBase();
-  const name = user?.Name ?? t("profile:defaultUsername");
   const uri = user?.Id ? profilePhotoUrl(jellyfinBase, user.Id, user.PrimaryImageTag ?? null) : null;
-  const current = useMemo(() => ({ uri, initial: name.charAt(0).toUpperCase() }), [uri, name]);
-  const close = useCallback(() => setOpen(false), []);
   return (
-    <>
-      <SettingsRow
-        icon="camera"
-        label={t("account.photo")}
-        description={t("account.photoHint")}
-        scope={scope ?? undefined}
-        chevron
-        last={last}
-        accessibilityLabel={t("profile:changePhoto")}
-        onPress={() => setOpen(true)}
-        trailing={uri ? <View style={st.thumbWrap}><Image source={{ uri }} style={st.thumb} contentFit="cover" /></View> : undefined}
-      />
-      <AvatarGallerySheet visible={open} mode="change" current={current} onClose={close} />
-    </>
+    <SettingsRow
+      icon="camera"
+      label={t("account.photo")}
+      description={t("account.photoHint")}
+      scope={scope ?? undefined}
+      chevron
+      last={last}
+      accessibilityLabel={t("profile:changePhoto")}
+      onPress={() => router.push("/avatars" as never)}
+      trailing={uri ? <View style={st.thumbWrap}><Image source={{ uri }} style={st.thumb} contentFit="cover" /></View> : undefined}
+    />
   );
 }
 

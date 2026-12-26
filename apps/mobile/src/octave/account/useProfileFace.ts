@@ -1,17 +1,15 @@
 /**
  * Octave (mobile) — le VISAGE du profil en cours (`tentacle_user`, personnel ou de profil) : sa photo Jellyfin,
- * relue sous les yeux après un envoi (`pendingPhoto`), la copie locale hors ligne ou quand Jellyfin ne la rend
+ * relue sous les yeux après un envoi, la copie locale hors ligne ou quand Jellyfin ne la rend
  * pas, sinon l'initiale sur la couleur du profil — les mêmes sources que l'avatar du profil de Tentacle.
  */
 
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { profileColorStops } from "@tentacle-tv/shared";
+import { useCallback, useMemo, useState } from "react";
 import { profilePhotoUrl } from "@/auth/storedUser";
 import { useJellyfinBase } from "@/session/useAppSession";
 import { useStoredUser } from "@/auth/useStoredUser";
-import { pendingPhotoSnapshot, photoTagFor, subscribePendingPhoto } from "@/avatars/pendingPhoto";
 import { useCachedPhotoRepair } from "@/avatars/useCachedPhotoRepair";
-import { useAccountFaceColor } from "@/family/profiles/useAccountFaceColor";
+import { useAccountFaceStops } from "@/family/face/useAccountFaceStops";
 import { cachedAvatarUri } from "@/offline/avatarCache";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 
@@ -32,15 +30,13 @@ export interface ProfileFace {
 export function useProfileFace(): ProfileFace {
   const user = useStoredUser();
   const offline = useOfflineMode();
-  const faceColor = useAccountFaceColor();
+  const faceStops = useAccountFaceStops();
   const [failed, setFailed] = useState<string | null>(null);
-  useSyncExternalStore(subscribePendingPhoto, pendingPhotoSnapshot, pendingPhotoSnapshot);
 
   const jellyfinBase = useJellyfinBase();
   const userId = user?.Id ?? null;
   const storedTag = user?.PrimaryImageTag ?? null;
-  const tag = photoTagFor(userId, storedTag);
-  const photo = userId ? profilePhotoUrl(jellyfinBase, userId, tag) : null;
+  const photo = userId ? profilePhotoUrl(jellyfinBase, userId, storedTag) : null;
   const fallback = offline || (photo !== null && failed === photo);
   // La copie de l'étiquette STOCKÉE : celle d'une photo changée ou retirée n'existe pas.
   const cached = useMemo(() => (userId && fallback ? cachedAvatarUri(userId, storedTag) : null), [userId, storedTag, fallback]);
@@ -55,7 +51,7 @@ export function useProfileFace(): ProfileFace {
     name,
     initial: name.charAt(0).toUpperCase(),
     uri: fallback ? cached : photo,
-    stops: faceColor ? profileColorStops(faceColor) : null,
+    stops: faceStops,
     onError,
     imageKey: repair.key,
     onLoad: repair.onLoad,

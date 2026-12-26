@@ -32,7 +32,7 @@ export const AccountIdentity = memo(function AccountIdentity() {
   return (
     <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }]}>
       {/* Hors ligne, la photo ne se change pas : un visage inerte, sans badge ni toucher. */}
-      {offline ? <StillFace /> : <ProfileAvatar user={user} initial={name.charAt(0).toUpperCase()} />}
+      {offline ? <StillFace /> : <ProfileAvatar />}
       <View style={styles.text}>
         <Text style={[styles.name, { color: colors.text }]} numberOfLines={2} accessibilityRole="header">
           {name}

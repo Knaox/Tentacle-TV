@@ -18,7 +18,6 @@ import { setSessionExpired } from "../auth/sessionState";
 import { notifyStoredUserChange } from "../auth/storedUser";
 import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
 import { DIRECT_SESSION_KEY, getAppSession, openAppSession, parseDirectMark, syncAppSession, type AppSession } from "./appSession";
-import { requestProfilePicker } from "../family/profiles/pickerRequest";
 
 let storage: RNStorageAdapter | null = null;
 /** Pourquoi le serveur vient de refuser une connexion : dit par évènement, juste avant le refus. */
@@ -62,9 +61,6 @@ function heard(event: CoreEvent): void {
       break;
     case "loginRefused":
       refused = { status: event.status, body: event.refusal };
-      break;
-    case "profileEnded":
-      requestProfilePicker("ended");
       break;
   }
 }

@@ -25,12 +25,13 @@ import { DatabaseMigrationHost } from "@/databaseMigration/DatabaseMigrationHost
 import { NoticeHost } from "@/notices/NoticeHost";
 import { MutationFailureBinding } from "@/notices/MutationFailureBinding";
 import { ProblemJournalBinding } from "@/problems/ProblemJournalBinding";
-import { FamilyInvitationHost } from "@/family/FamilyInvitationHost";
-import { FamilyLaunchHosts } from "@/family/profiles/FamilyLaunchHosts";
+import { FirstRunHost } from "@/family/firstRun/FirstRunHost";
+import { FamilyInvitationHost } from "@/family/invite/FamilyInvitationHost";
+import { PinStartupHost } from "@/family/pin/PinStartupHost";
+import { WhoGateHost } from "@/family/who/WhoGateHost";
 import { RightsLiveHost } from "@/rights/RightsLiveHost";
 import { AccountAccessHost } from "@/accountAccess/AccountAccessHost";
 import { AvatarInviteHost } from "@/avatars/invite/AvatarInviteHost";
-import { FamilyPinStartupHost } from "@/family/pinSuggest/FamilyPinStartupHost";
 import { CardSheetScope } from "@/components/cards/sheet/CardSheetScope";
 import { IS_TABLET_DEVICE, useTheme } from "@/theme";
 import { useAppFonts } from "@/theme/fonts";
@@ -219,17 +220,17 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
             lecteur. Montée une fois le stockage relu ET le serveur connu : plus tôt, sa
             lecture de `/api/config` partait sans hôte et ne réessayait jamais. */}
         {serverUrl && !showLoading && introLanded && allowed("family") ? <FamilyInvitationHost /> : null}
-        {/* « Qui regarde ? » et son code, puis le premier lancement du profil (code PIN, accueil, photo) :
-            montés PENDANT l'ouverture — nés pendant elle, ils se rendent dans l'écran du poulpe
-            (`BootAwareModal`), et c'est dans eux que la caméra plonge, jamais dans l'accueil qu'ils cachent. */}
-        {serverUrl && !showLoading ? <FamilyLaunchHosts firstRun={allowed("firstRun")} /> : null}
+        {/* « Qui regarde ? » et son code, puis le premier lancement du profil : montés PENDANT l'ouverture, dans
+            l'écran du poulpe — c'est dans eux que la caméra plonge. Sans session aussi : l'app tuée sur le choix
+            y revient, en direct comme avec un serveur. */}
+        {!showLoading ? <WhoGateHost /> : null}
+        {!showLoading && allowed("firstRun") ? <FirstRunHost /> : null}
         {/* Un droit changé au bureau s'applique ici sans redémarrage (`rights:changed`). */}
         {serverUrl && !showLoading ? <RightsLiveHost /> : null}
-        {/* L'invitation unique aux avatars : après tous les recouvrements du démarrage
-            (l'affiche de la Famille d'abord), jamais sur le lecteur. */}
-        {serverUrl && !showLoading && introLanded && allowed("avatars") ? <AvatarInviteHost /> : null}
-        {/* « Action recommandée : posez votre code PIN » : après l'invitation aux avatars. */}
-        {serverUrl && !showLoading && introLanded && allowed("familyPin") ? <FamilyPinStartupHost /> : null}
+        {/* L'invitation unique aux avatars : devant un accueil qu'on a eu le temps de voir. */}
+        {!showLoading && introLanded && allowed("avatars") ? <AvatarInviteHost /> : null}
+        {/* « Posez votre code PIN » : la dernière. L'ordre des trois est au moteur (`family/startup`). */}
+        {!showLoading && introLanded && allowed("familyPin") ? <PinStartupHost /> : null}
         {/* Les messages de l'administrateur, au-dessus de tout — lecteur compris. */}
         <SessionMessageHost />
         {/* Compte désactivé ou hors de ses heures : la page remplace l'app, lecteur fermé. */}

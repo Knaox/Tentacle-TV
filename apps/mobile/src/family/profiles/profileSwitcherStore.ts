@@ -1,38 +1,8 @@
-import { useSyncExternalStore } from "react";
+import { router } from "expo-router";
 
-/**
- * L'ouverture de la feuille « Changer de profil » — appelable HORS React (la
- * puce de l'en-tête, Réglages › Compte, l'onglet Profil : `openProfileSwitcher()`).
- * La feuille se monte une fois à la racine (`ProfileSwitcherHost`) et ne
- * s'ouvre que si l'appareil peut changer de profil (`useCanSwitchProfile`).
- */
-
-let open = false;
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of listeners) listener();
-}
-
-export function openProfileSwitcher(): void {
-  if (open) return;
-  open = true;
-  emit();
-}
-
-export function closeProfileSwitcher(): void {
-  if (!open) return;
-  open = false;
-  emit();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function useProfileSwitcherOpen(): boolean {
-  return useSyncExternalStore(subscribe, () => open, () => open);
+/** « Changer de profil », d'où qu'on soit. `profileId` : un visage déjà choisi — son code, ou son ouverture. */
+export function openProfileSwitcher(profileId?: unknown): void {
+  // Un `onPress` passe son évènement : seul un identifiant compte.
+  const profile = typeof profileId === "string" ? profileId : null;
+  router.push((profile ? `/who-is-watching?profile=${encodeURIComponent(profile)}` : "/who-is-watching") as never);
 }

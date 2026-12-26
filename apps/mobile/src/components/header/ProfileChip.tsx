@@ -8,8 +8,7 @@ import { profilePhotoUrl } from "@/auth/storedUser";
 import { useJellyfinBase } from "@/session/useAppSession";
 import { useCachedPhotoRepair } from "@/avatars/useCachedPhotoRepair";
 import { useStoredUser } from "@/auth/useStoredUser";
-import { profileColorStops } from "@tentacle-tv/shared";
-import { useAccountFaceColor } from "@/family/profiles/useAccountFaceColor";
+import { useAccountFaceStops } from "@/family/face/useAccountFaceStops";
 import { openProfileSwitcher } from "@/profileSwitch/profileSwitchEntry";
 import { FONT_FAMILY, useTheme, useThemedStyles, type AppTheme } from "@/theme";
 
@@ -33,7 +32,7 @@ export const ProfileChip = memo(function ProfileChip({ compact }: { compact?: bo
   const st = useThemedStyles(makeStyles);
   const user = useStoredUser();
   // Sans photo : la couleur du profil, la même que « Qui regarde ? » et la Famille.
-  const faceColor = useAccountFaceColor();
+  const faceStops = useAccountFaceStops();
   const [failed, setFailed] = useState<string | null>(null);
 
   const name = user?.Name ?? "";
@@ -54,7 +53,7 @@ export const ProfileChip = memo(function ProfileChip({ compact }: { compact?: bo
         <Image key={repair.key} onLoad={repair.onLoad} source={{ uri: shown }} style={st.photo} contentFit="cover" onError={() => setFailed(shown)} />
       ) : (
         <LinearGradient
-          colors={faceColor ? [...profileColorStops(faceColor)] : [theme.colors.brand.violet, theme.colors.brand.accent]}
+          colors={faceStops ? [...faceStops] : [theme.colors.brand.violet, theme.colors.brand.accent]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={st.photo}

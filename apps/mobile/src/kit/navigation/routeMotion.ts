@@ -56,12 +56,13 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "on-device/series/[seriesKey]": { motion: "slide" },
 
   // Entrer, changer de profil
-  "who-is-watching": { ...ALONE, gestureEnabled: false },
+  "who-is-watching": { ...ALONE, bleed: true, pull: false },
   "pair-tv": { motion: "slide", bleed: true },
   "quick-connect": { motion: "slide", bleed: true },
 
   // Moi et les réglages
-  family: { motion: "slide" },
+  family: { motion: "slide", bleed: true },
+  avatars: { motion: "slide", bleed: true },
   "profile/[section]": { motion: "slide" },
   "settings/data": { motion: "slide" },
   "settings/devices": { motion: "slide", bleed: true },
