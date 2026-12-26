@@ -29,6 +29,7 @@
 mod cache;
 mod flight;
 mod mirror;
+mod policy;
 mod prefetch;
 mod resource;
 
@@ -72,6 +73,10 @@ pub fn install(client: Client, cx: &mut App) {
                 let view = view.clone();
                 cx.update(|cx| crate::session::set_features(Some(view), cx));
             }
+            // Ce qui se périme vieillit au cache AVANT que les pages n'entendent l'évènement qui le cause.
+            if let Event::Freshness(event) = &event {
+                policy::apply(event);
+            }
             if relay.update(cx, |_, cx| cx.emit(event)).is_err() {
                 break;
             }
@@ -79,6 +84,7 @@ pub fn install(client: Client, cx: &mut App) {
     })
     .detach();
     cache::install();
+    policy::install(&client);
     cx.set_global(Engine { client, events });
 }
 

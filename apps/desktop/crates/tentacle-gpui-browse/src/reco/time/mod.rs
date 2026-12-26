@@ -109,14 +109,14 @@ impl TimeBudget {
         Self {
             resume: Resource::cached(
                 cx,
-                row_key("resume"),
+                row_key("resume").read_as("reco.time.row"),
                 FRESH,
                 |time: &mut Self| &mut time.resume,
                 |client| row(client, HomeRowKind::Resume),
             ),
             next_up: Resource::cached(
                 cx,
-                row_key("nextUp"),
+                row_key("nextUp").read_as("reco.time.row"),
                 FRESH,
                 |time: &mut Self| &mut time.next_up,
                 |client| row(client, HomeRowKind::NextUp),

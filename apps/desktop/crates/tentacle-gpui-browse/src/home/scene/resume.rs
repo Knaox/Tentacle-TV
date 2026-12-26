@@ -59,7 +59,7 @@ impl Resume {
         Self {
             cards: Resource::mirrored(
                 cx,
-                row::cache_key(KEY),
+                row::cache_key(KEY).read_as("home.row.resume"),
                 mirror::row(KEY),
                 FRESH,
                 |resume: &mut Self| &mut resume.cards,

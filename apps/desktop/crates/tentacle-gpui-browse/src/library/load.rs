@@ -93,7 +93,7 @@ impl LibraryPage {
         let (wanted, asked) = (id.clone(), state.clone());
         let arrival = self.state == sort::arrival(&id, cx);
         let prepared = (arrival && self.cards.is_empty()).then(|| {
-            engine::shared(cx, first_key(&id, &state), PREPARED, move |client| {
+            engine::shared(cx, first_key(&id, &state).read_as("library.first.taken"), PREPARED, move |client| {
                 ask::library_page_cards(client, wanted, asked, 0)
             })
         });

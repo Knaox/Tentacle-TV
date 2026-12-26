@@ -56,6 +56,10 @@ impl Row {
     ) {
         self.rail = Some(cx.new(|cx| Rail::new(key, title, CardShape::Poster, cx)));
         let asked = QueryKey::new("detail.related", &related);
+        let asked = match related {
+            Related::Similar { .. } => asked.read_as("detail.similar"),
+            _ => asked,
+        };
         // Les proches d'un titre ne bougent guère ; ce que contient une collection, si.
         let fresh = match related {
             Related::Similar { .. } => super::STEADY,

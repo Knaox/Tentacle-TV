@@ -66,7 +66,11 @@ fn shown_in(document: &str) -> &'static [&'static str] {
 }
 
 fn key(name: &'static str) -> QueryKey {
-    QueryKey::new("settings.document", &name)
+    let key = QueryKey::new("settings.document", &name);
+    if name == "showcase" {
+        return key.read_as("settings.showcase");
+    }
+    key
 }
 
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
