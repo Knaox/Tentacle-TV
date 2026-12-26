@@ -19,6 +19,7 @@
 		E08C1C3BDC0C421FB45FECCD /* TransferLiveActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE64ED6F2C964D7681186676 /* TransferLiveActivityBundle.swift */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 		5CE4E0DE0000000000000001 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE4E0DE0000000000000002 /* SceneDelegate.swift */; };
+		5CE4E0DE0000000000000003 /* ScrollEdges.m in Sources */ = {isa = PBXBuildFile; fileRef = 5CE4E0DE0000000000000004 /* ScrollEdges.m */; };
 		F0A700000000000000000001 /* BricolageCondensed-W800.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000101 /* BricolageCondensed-W800.ttf */; };
 		F0A700000000000000000002 /* BricolageCondensedMid-W800.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000102 /* BricolageCondensedMid-W800.ttf */; };
 		F0A700000000000000000003 /* BricolageCondensedText-W700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A700000000000000000103 /* BricolageCondensedText-W700.ttf */; };
@@ -89,6 +90,7 @@
 		EF37660A8EC88928F869F748 /* libPods-TentacleTV.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-TentacleTV.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = TentacleTV/AppDelegate.swift; sourceTree = "<group>"; };
 		5CE4E0DE0000000000000002 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = TentacleTV/SceneDelegate.swift; sourceTree = "<group>"; };
+		5CE4E0DE0000000000000004 /* ScrollEdges.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = ScrollEdges.m; path = TentacleTV/ScrollEdges.m; sourceTree = "<group>"; };
 		F0A700000000000000000101 /* BricolageCondensed-W800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensed-W800.ttf"; path = "../assets/fonts/BricolageCondensed-W800.ttf"; sourceTree = "<group>"; };
 		F0A700000000000000000102 /* BricolageCondensedMid-W800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedMid-W800.ttf"; path = "../assets/fonts/BricolageCondensedMid-W800.ttf"; sourceTree = "<group>"; };
 		F0A700000000000000000103 /* BricolageCondensedText-W700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedText-W700.ttf"; path = "../assets/fonts/BricolageCondensedText-W700.ttf"; sourceTree = "<group>"; };
@@ -134,6 +136,7 @@
 			children = (
 				F11748412D0307B40044C1D9 /* AppDelegate.swift */,
 				5CE4E0DE0000000000000002 /* SceneDelegate.swift */,
+				5CE4E0DE0000000000000004 /* ScrollEdges.m */,
 				F11748442D0722820044C1D9 /* TentacleTV-Bridging-Header.h */,
 				BB2F792B24A3F905000567C9 /* Supporting */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
@@ -527,6 +530,7 @@
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
 				5CE4E0DE0000000000000001 /* SceneDelegate.swift in Sources */,
+				5CE4E0DE0000000000000003 /* ScrollEdges.m in Sources */,
 				BF4B73446E645D5303AD761F /* AirPlayModule.m in Sources */,
 				B00750D0DE0000000000B001 /* TentacleBootSound.m in Sources */,
 				7E645E1364FAC695E7FFBD3A /* ExpoModulesProvider.swift in Sources */,
