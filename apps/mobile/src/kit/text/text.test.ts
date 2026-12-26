@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { frenchSpaces } from "./frenchSpaces";
+import { cutOf, fitTitle, textWidth } from "./titleFit";
+
+const phone = { width: 353, max: 104, min: 40, lines: 2 };
+
+describe("la ponctuation française", () => {
+  it("s'attache au mot qui la précède", () => {
+    expect(frenchSpaces("Combien de temps avez-vous ?")).toBe("Combien de temps avez-vous\u00a0?");
+    expect(frenchSpaces("« Mélanger » : 58 %")).toBe("«\u00a0Mélanger\u00a0»\u00a0: 58\u00a0%");
+  });
+  it("ne change rien à rejouer, ni ailleurs", () => {
+    const once = frenchSpaces("Ça marche !");
+    expect(frenchSpaces(once)).toBe(once);
+    expect(frenchSpaces("12:30, Se7en?")).toBe("12:30, Se7en?");
+  });
+});
+
+describe("le titre ajusté", () => {
+  it("un mot court prend le plus grand corps, sur une ligne", () => {
+    expect(fitTitle("Spring", phone)).toEqual({ size: 104, cut: "large", lines: ["Spring"] });
+  });
+  it("deux lignes quand elles permettent de grandir, équilibrées", () => {
+    const { size, lines } = fitTitle("Tears of Steel", phone);
+    expect(lines).toEqual(["Tears", "of Steel"]);
+    expect(size).toBeGreaterThan(90);
+  });
+  it("chaque ligne tient dans la largeur, sans couper un mot", () => {
+    for (const title of ["La Dame du vendredi", "Cosmos Laundromat", "La Nuit des morts-vivants", "Ça ira !", "Il était une fois dans l’Ouest"]) {
+      const { size, cut, lines } = fitTitle(title, phone);
+      expect(lines.join(" ")).toBe(frenchSpaces(title));
+      for (const line of lines) expect(textWidth(line, cut) * size).toBeLessThanOrEqual(353);
+    }
+  });
+  it("un titre interminable prend des lignes, pas une loupe", () => {
+    const { size, lines } = fitTitle("Docteur Folamour ou : comment j’ai appris à ne plus m’en faire et à aimer la bombe", phone);
+    expect(lines.length).toBeLessThanOrEqual(4);
+    expect(size).toBeGreaterThanOrEqual(30);
+  });
+  it("un mot sans fin rapetisse et reste entier", () => {
+    const { size, lines, cut } = fitTitle("Donaudampfschifffahrtselektrizitätenhauptbetriebswerk", phone);
+    expect(lines).toHaveLength(1);
+    expect(textWidth(lines[0], cut) * size).toBeLessThanOrEqual(353);
+  });
+  it("le japonais se compte en pleines largeurs", () => {
+    const { size, cut } = fitTitle("千と千尋の神隠し", phone);
+    expect(textWidth("千と千尋の神隠し", cut) * size).toBeLessThanOrEqual(353);
+  });
+  it("un titre vide ne casse rien", () => {
+    expect(fitTitle("  ", phone).lines).toEqual([""]);
+  });
+  it("le dessin suit le corps", () => {
+    expect([cutOf(28), cutOf(50), cutOf(90)]).toEqual(["text", "mid", "large"]);
+  });
+});
