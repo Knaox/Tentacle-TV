@@ -35,13 +35,13 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
 
   // Regarder
   "media/[itemId]": { motion: "zoom", scene: true, origin: param("media", "itemId") },
-  "person/[personId]": { motion: "zoom", origin: param("person", "personId") },
+  "person/[personId]": { motion: "zoom", bleed: true, origin: param("person", "personId") },
   "watch/[itemId]": { ...ALONE, pull: false },
   trailer: { ...ALONE, pull: false },
-  search: { motion: "fade", chrome: "search" },
-  "library/[libraryId]": { motion: "slide", column: true },
-  watchlist: { motion: "slide", column: true },
-  favorites: { motion: "slide", column: true },
+  search: { motion: "fade", bleed: true, chrome: "search" },
+  "library/[libraryId]": { motion: "slide", bleed: true, column: true },
+  watchlist: { motion: "slide", bleed: true, column: true },
+  favorites: { motion: "slide", bleed: true, column: true },
   swipe: { motion: "none" },
   stats: { motion: "slide" },
 
