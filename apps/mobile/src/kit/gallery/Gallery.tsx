@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { afterDraw } from "../motion/afterDraw";
 
-import { Button, Chips, GutterProvider, INK, Glass, SkinProvider, Txt, useKitSize, useSkin, type SkinMode } from "..";
+import { Button, Chips, GutterProvider, INK, Glass, SkinProvider, Txt, setStrongContrast, useInkUnder, useKitSize, useSkin, type SkinMode } from "..";
+import { hardFace } from "./hard";
+import type { Passage } from "./passages/Passage";
 import { SAMPLE_FACES } from "./sampleFaces";
+import { ShellPreview } from "./ShellPreview";
 import { PAGES, PAGE_KEYS, type PageKey } from "./pages";
 
 export interface GalleryState {
@@ -15,6 +19,13 @@ export interface GalleryState {
   mode: SkinMode;
   /** Sans les commandes de la galerie : une capture à poser à côté de la maquette. */
   bare: boolean;
+  /** Une image difficile (`hard.ts`) : la page et ses couleurs. */
+  film?: string;
+  passage?: Passage;
+  /** La barre du bas, ou la colonne, posées dessus. */
+  chrome?: boolean;
+  /** Comme si le système demandait plus de contraste. */
+  strong?: boolean;
 }
 
 const FACES = [INK, ...SAMPLE_FACES];
@@ -24,13 +35,14 @@ interface Bench { show: (next: Partial<GalleryState> & { y?: number }) => void }
 
 export function Gallery({ initial }: { initial: GalleryState }) {
   const [state, setState] = useState(initial);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<Animated.ScrollView>(null);
   const show = useCallback<Bench["show"]>(({ y, ...next }) => {
+    if (next.strong !== undefined) setStrongContrast(next.strong);
     setState((was) => ({ ...was, ...next }));
     if (y !== undefined) setTimeout(() => scroll.current?.scrollTo({ y, animated: false }), 60);
   }, []);
   useEffect(() => { (globalThis as { __kit?: Bench }).__kit = { show }; }, [show]);
-  const face = FACES.find((one) => one.id === state.skin) ?? INK;
+  const face = (state.film ? hardFace(state.film) : undefined) ?? FACES.find((one) => one.id === state.skin) ?? INK;
   return (
     <GestureHandlerRootView style={st.fill}>
       <SkinProvider face={face} mode={state.mode}>
@@ -40,25 +52,36 @@ export function Gallery({ initial }: { initial: GalleryState }) {
   );
 }
 
-function GalleryPage({ state, show, scroll }: { state: GalleryState; show: Bench["show"]; scroll: React.RefObject<ScrollView | null> }) {
+function GalleryPage({ state, show, scroll }: { state: GalleryState; show: Bench["show"]; scroll: React.RefObject<Animated.ScrollView | null> }) {
   const { styles } = useSkin();
   const { pad, wide } = useKitSize();
   const insets = useSafeAreaInsets();
   const page = PAGES[state.page];
   const Page = page.Page;
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    const y = event.contentOffset.y;
+    afterDraw(() => { scrollY.value = y; });
+  });
+  useEffect(() => { scrollY.value = 0; }, [scrollY, state.page, state.film]);
+  // Dans l'app, c'est la pile d'écrans qui le fait (`kit/navigation`).
+  const clock = useInkUnder(scrollY, insets.top / 2);
+  const head = useInkUnder(scrollY, insets.top + 27);
   // Sur tablette, la place de la colonne : la maquette la montre toujours.
   const side = pad && page.shell !== false ? (wide ? 236 : 78) + (wide ? 44 : 38) : undefined;
   return (
     <Animated.View style={[st.fill, styles.fill.bg]}>
-      <StatusBar style={state.mode === "dark" || page.scene ? "light" : "dark"} />
+      <StatusBar style={state.mode === "dark" ? "light" : clock} />
       <GutterProvider left={side ?? (pad ? 44 : 20)} right={pad ? 44 : 20}>
-        <ScrollView
-          key={state.page} ref={scroll} style={st.fill} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+        <Animated.ScrollView
+          onScroll={onScroll} scrollEventThrottle={8}
+          key={`${state.page}${state.film ?? ""}`} ref={scroll} style={st.fill} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingTop: page.scene ? 0 : insets.top + (pad ? 54 : 62), paddingBottom: insets.bottom + 130 }}
         >
-          <Page onSkin={(skin) => show({ skin })} skin={state.skin} mode={state.mode} />
-        </ScrollView>
+          <Page onSkin={(skin) => show({ skin })} skin={state.skin} mode={state.mode} film={state.film} passage={state.passage} />
+        </Animated.ScrollView>
       </GutterProvider>
+      {state.chrome ? <ShellPreview mode={state.mode} head={head} /> : null}
       {state.bare ? null : <Controls state={state} show={show} bottom={insets.bottom + 8} />}
     </Animated.View>
   );

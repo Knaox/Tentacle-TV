@@ -7,7 +7,7 @@ use gpui::{App, Context, Task};
 use tentacle_client::{Client, Refused};
 
 use super::cache::{self, QueryKey, Standing};
-use super::flight;
+use super::{flight, policy};
 
 /// L'état d'une donnée : les TROIS états que tout écran rend (plus « vide », lu dans la valeur).
 #[derive(Clone, Debug)]
@@ -138,13 +138,26 @@ impl<T: 'static> Resource<T> {
 }
 
 impl<T: Clone + 'static> Resource<T> {
-    /// Comme `load`, avec le CACHE : une réponse de moins de `fresh` sert sans rien demander ;
-    /// une réponse plus ancienne s'affiche tout de suite et se rafraîchit derrière (le
-    /// `staleTime` du web). `key` nomme la demande (`QueryKey::new("library.cards", &id)`).
+    /// Comme `load`, avec le CACHE : une réponse encore fraîche sert sans rien demander ; une réponse
+    /// plus ancienne s'affiche tout de suite et se rafraîchit derrière. Le moteur dit combien de temps
+    /// elle vaut (`policy.rs`). `key` nomme la demande (`QueryKey::new("library.cards", &id)`).
     pub fn cached<V: 'static, Fut>(
         cx: &mut Context<V>,
         key: QueryKey,
+        field: fn(&mut V) -> &mut Resource<T>,
+        ask: impl FnOnce(Client) -> Fut + 'static,
+    ) -> Self
+    where
+        Fut: Future<Output = Result<T, Refused>> + 'static,
+    {
+        let fresh = policy::fresh(&key);
+        Self::younger_than(cx, fresh, key, field, ask)
+    }
+
+    fn younger_than<V: 'static, Fut>(
+        cx: &mut Context<V>,
         fresh: Duration,
+        key: QueryKey,
         field: fn(&mut V) -> &mut Resource<T>,
         ask: impl FnOnce(Client) -> Fut + 'static,
     ) -> Self
@@ -183,7 +196,7 @@ impl<T: Clone + 'static> Resource<T> {
 
     /// Une donnée que l'écran RÈGLE (un document du compte, un droit) : à chaque visite, elle se montre
     /// d'abord telle qu'on l'a laissée — réponse du moteur ou valeur posée par un geste (`set`) —, puis
-    /// se redemande derrière. Lue ou posée il y a moins de `JUST_NOW`, elle ne se redemande pas : la page
+    /// se redemande derrière. Lue ou posée à l'instant (`policy::settled`), elle ne se redemande pas : la page
     /// se remonte sur une autre rubrique, ou son geste n'a pas encore fini de s'écrire.
     pub fn remembered<V: 'static, Fut>(
         cx: &mut Context<V>,
@@ -194,7 +207,7 @@ impl<T: Clone + 'static> Resource<T> {
     where
         Fut: Future<Output = Result<T, Refused>> + 'static,
     {
-        Self::cached(cx, key.clone(), JUST_NOW, field, ask).remembering(key)
+        Self::younger_than(cx, policy::settled(), key.clone(), field, ask).remembering(key)
     }
 
     /// Chaque valeur que cette donnée prendra ensuite (`reload`, `set`) entre aussi au cache, sous `key` :
@@ -209,9 +222,6 @@ impl<T: Clone + 'static> Resource<T> {
         self
     }
 }
-
-/// `remembered` : une valeur plus jeune que ceci ne se redemande pas.
-const JUST_NOW: Duration = Duration::from_secs(3);
 
 /// Une demande hors de tout vol partagé : sa réponse ne vaut que pour le compte qui l'a demandée.
 async fn dated<T>(asked: impl Future<Output = Result<T, Refused>>) -> flight::Answer<T> {

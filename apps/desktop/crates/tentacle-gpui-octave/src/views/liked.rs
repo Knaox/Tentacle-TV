@@ -1,7 +1,6 @@
 //! « Titres aimés » : le titre de la page, « n titres, durée », « Tout lire », puis la liste ENTIÈRE.
 
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{Context, IntoElement, Render, Window, div, prelude::*, px};
 use serde_json::json;
@@ -19,8 +18,6 @@ use crate::components::track_row::RowShape;
 use crate::data::list_view::{self, Rows};
 use crate::data::{cover, door, models::Track, music};
 use crate::player::actions;
-
-const FRESH: Duration = Duration::from_secs(30);
 
 pub struct LikedView {
     liked: Resource<Rc<[Track]>>,
@@ -73,7 +70,7 @@ async fn with_pending(client: &tentacle_client::Client, tracks: Vec<Track>) -> V
 
 /// On vise cette page : sa liste part tout de suite.
 pub(super) fn prepare(cx: &mut gpui::App) {
-    engine::prefetch(cx, QueryKey::new("octave.liked", &()), FRESH, load);
+    engine::prefetch(cx, QueryKey::new("octave.liked", &()), load);
 }
 
 impl LikedView {
@@ -84,13 +81,7 @@ impl LikedView {
 
     pub fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            liked: Resource::cached(
-                cx,
-                QueryKey::new("octave.liked", &()),
-                FRESH,
-                |view| &mut view.liked,
-                load,
-            ),
+            liked: Resource::cached(cx, QueryKey::new("octave.liked", &()), |view| &mut view.liked, load),
             rows: Default::default(),
             search: None,
         }

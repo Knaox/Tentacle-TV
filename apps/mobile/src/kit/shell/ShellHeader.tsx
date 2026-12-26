@@ -1,12 +1,13 @@
 /**
  * En haut d'un onglet, sur téléphone : films ou musique à gauche, la cloche à droite. Il flotte sur la
- * page ; un voile de sa couleur ne paraît que quand elle passe dessous. Hors ligne et en économie, la
+ * page ; un voile de sa couleur ne paraît que quand elle passe dessous, jamais sur l'image d'une scène : en clair, ce
+ * serait du blanc sur du sombre. Ses petits verres sont sombres sur l'image et clairs sur la page. Hors ligne et en économie, la
  * pastille d'état prend le milieu. « Mes contenus » et le profil y restent tant que « Moi » n'est pas refait.
  */
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useFunctionHere } from "@tentacle-tv/api-client";
 import { ChromeVeilLayer } from "@/components/navigation/ChromeVeilLayer";
 import { HeaderContentMenu } from "@/components/header/HeaderContentMenu";
 import { ProfileChip } from "@/components/header/ProfileChip";
@@ -20,17 +21,30 @@ import { useDataSaverActive } from "@/offline/useDataSaver";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useProfileSwitchOffered } from "@/profileSwitch/profileSwitchEntry";
 import { Glass } from "../components/Glass";
-import { SkinFade } from "../components/SkinGradient";
-import { clamp } from "../motion/springConfig";
+import { AppThemeContext, buildAppTheme, useTheme } from "@/theme";
 import { ModeSwitch, useMusicOffered } from "./ModeSwitch";
-import { useShellMotion } from "./ShellMotion";
+import { SkinProvider } from "../theme";
+import { HeaderVeil } from "./HeaderVeil";
+import { useInkOver, useOwnPage } from "./pageUnder";
 import { HEADER, headerFootprint } from "./useShellInsets";
 
-/** Où le voile commence, et sur quelle distance il se pose. */
-const VEIL_FROM = 8;
-const VEIL_SPAN = 60;
-
 export const ShellHeader = memo(function ShellHeader() {
+  const theme = useTheme();
+  const page = useOwnPage();
+  const over = useInkOver(page, useSafeAreaInsets().top + HEADER.height / 2 + 4) === "light" && theme.scheme === "light";
+  // Les pièces d'aujourd'hui lisent le thème de l'app, celles du kit la peau : les deux passent au sombre ensemble.
+  const dark = useMemo(() => (theme.scheme === "light" ? buildAppTheme("dark") : theme), [theme]);
+  return (
+    <>
+      <SkinProvider><HeaderVeil page={page} /></SkinProvider>
+      <SkinProvider mode={over ? "dark" : theme.scheme}>
+        <AppThemeContext.Provider value={over ? dark : theme}><HeaderPieces /></AppThemeContext.Provider>
+      </SkinProvider>
+    </>
+  );
+});
+
+const HeaderPieces = memo(function HeaderPieces() {
   const safe = useSafeAreaInsets();
   const height = headerFootprint(safe.top, false);
   const { state } = useConnectivity();
@@ -39,14 +53,11 @@ export const ShellHeader = memo(function ShellHeader() {
   const saver = useDataSaverActive();
   const family = useProfileSwitchOffered() && !localNav;
   const music = useMusicOffered("films");
-  const scrollY = useShellMotion()?.scrollY;
-  const veil = useAnimatedStyle(() => ({ opacity: scrollY ? clamp((scrollY.value - VEIL_FROM) / VEIL_SPAN) : 0 }), [scrollY]);
+  // Connexion directe : pas de notifications, donc ni cloche, ni place vide.
+  const inbox = useFunctionHere("notifications.inbox");
 
   return (
     <View pointerEvents="box-none" style={[st.wrap, { height }]}>
-      <Animated.View pointerEvents="none" style={[st.veil, { height: height + 26 }, veil]}>
-        <SkinFade role="bg" alphas={VEIL_ALPHAS} at={VEIL_AT} style={StyleSheet.absoluteFill} />
-      </Animated.View>
       <View pointerEvents="box-none" style={[st.row, { paddingTop: height - HEADER.height - HEADER.foot }]}>
         {music ? <ModeSwitch mode="films" /> : <TentacleLogo size={34} />}
         {family ? <ProfileChip compact /> : null}
@@ -59,7 +70,7 @@ export const ShellHeader = memo(function ShellHeader() {
           ) : (
             <>
               <View style={st.action}><HeaderContentMenu anchorTop={height} /></View>
-              <View style={st.action}><NotificationBell /></View>
+              {inbox ? <View style={st.action}><NotificationBell /></View> : null}
             </>
           )}
         </View>
@@ -69,12 +80,8 @@ export const ShellHeader = memo(function ShellHeader() {
   );
 });
 
-const VEIL_ALPHAS = [1, 0.96, 0] as const;
-const VEIL_AT = [0, 0.66, 1] as const;
-
 const st = StyleSheet.create({
   wrap: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20 },
-  veil: { position: "absolute", top: 0, left: 0, right: 0 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 },
   grow: { flex: 1 },
   actions: { flexDirection: "row", height: HEADER.height, borderRadius: HEADER.height / 2, paddingHorizontal: 4 },

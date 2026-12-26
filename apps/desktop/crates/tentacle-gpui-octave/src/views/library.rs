@@ -1,8 +1,6 @@
 //! La bibliothèque — `views/LibraryView.tsx` : albums, artistes, playlists, par onglets. L'onglet vit dans l'adresse (`?tab=`, remplacé : pas d'entrée d'historique).
 //! La grille se règle sur la largeur de la page.
 
-use std::time::Duration;
-
 use gpui::{AnyElement, Context, Entity, IntoElement, Render, Window, canvas, div, prelude::*, px};
 use tentacle_gpui_kit::carry::watch_below;
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
@@ -13,8 +11,6 @@ use crate::components::cards::{CardItem, card_grid};
 use crate::components::hover::HoverTrack;
 use crate::components::scene::{content_width, head, plain};
 use crate::data::music;
-
-const FRESH: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -83,7 +79,7 @@ async fn load(
 pub(super) fn prepare(route: &Route, cx: &mut gpui::App) {
     let (tab, sort) = (Tab::of(route), super::library_chrome::sort(cx));
     let key = QueryKey::new("octave.library", &(tab.name(), sort));
-    engine::prefetch(cx, key, FRESH, move |client| load(client, tab, sort, None));
+    engine::prefetch(cx, key, move |client| load(client, tab, sort, None));
 }
 
 /// Les pages déjà chargées, rendues au RETOUR : on retrouve l'album quitté à sa hauteur.
@@ -128,7 +124,6 @@ impl LibraryView {
         Resource::cached(
             cx,
             QueryKey::new("octave.library", &(tab.name(), sort)),
-            FRESH,
             |view| &mut view.items,
             move |client| load(client, tab, sort, None),
         )

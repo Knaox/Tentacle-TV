@@ -5,7 +5,9 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { haptic } from "@/utils/haptics";
 import { Icon, type IconName } from "../icons/Icon";
 import { Txt } from "../text/Txt";
-import { useGutters, useSkin } from "../theme";
+import { BALL_SHADOW, useGutters, useSkin } from "../theme";
+import { Fade } from "./Fade";
+import { OFF } from "./measures";
 import { Press, reach } from "./Press";
 
 const EASE = Easing.bezier(0.23, 1, 0.32, 1);
@@ -116,15 +118,15 @@ export interface SwitchProps {
 /** L'interrupteur. Dans une ligne de réglage, c'est la LIGNE qui s'appuie (`SwitchRow`). */
 export const Switch = memo(function Switch({ on, onChange, label, disabled }: SwitchProps) {
   return (
-    <Press role="switch" state={{ checked: on }} label={label} disabled={disabled} scale={1} hitSlop={6} onPress={() => { haptic("select"); onChange(!on); }}>
-      <SwitchFace on={on} />
+    <Press role="switch" state={{ checked: on }} label={label} disabled={disabled} pales={false} scale={1} hitSlop={6} onPress={() => { haptic("select"); onChange(!on); }}>
+      <SwitchFace on={on} disabled={disabled} />
     </Press>
   );
 });
 
 /** Son dessin : la piste se remplit de la couleur vive, la bille glisse. */
-export const SwitchFace = memo(function SwitchFace({ on }: { on: boolean }) {
-  const { styles } = useSkin();
+export const SwitchFace = memo(function SwitchFace({ on, disabled }: { on: boolean; disabled?: boolean }) {
+  const { styles, mode } = useSkin();
   const still = useReducedMotion();
   const place = useSharedValue(on ? 1 : 0);
   useEffect(() => {
@@ -133,10 +135,12 @@ export const SwitchFace = memo(function SwitchFace({ on }: { on: boolean }) {
   const ball = useAnimatedStyle(() => ({ transform: [{ translateX: place.value * 20 }] }));
   const lit = useAnimatedStyle(() => ({ opacity: place.value }));
   return (
-    <Animated.View style={[st.track, styles.fill.fill2]}>
-      <Animated.View style={[StyleSheet.absoluteFill, st.lit, lit, styles.fill.key]} />
-      <Animated.View style={[st.ball, ball]} />
-    </Animated.View>
+    <Fade disabled={disabled} off={OFF.mark}>
+      <Animated.View style={[st.track, styles.fill.fill2]}>
+        <Animated.View style={[StyleSheet.absoluteFill, st.lit, lit, styles.fill.key]} />
+        <Animated.View style={[st.ball, { boxShadow: BALL_SHADOW[mode] }, ball]} />
+      </Animated.View>
+    </Fade>
   );
 });
 
@@ -151,5 +155,5 @@ const st = StyleSheet.create({
   segmentText: { flexShrink: 1 },
   track: { width: 52, height: 32, borderRadius: 16, justifyContent: "center" },
   lit: { borderRadius: 16 },
-  ball: { width: 26, height: 26, marginLeft: 3, borderRadius: 13, backgroundColor: "#ffffff", boxShadow: "0px 2px 6px 0px rgba(0, 0, 0, 0.35)" },
+  ball: { width: 26, height: 26, marginLeft: 3, borderRadius: 13, backgroundColor: "#ffffff" },
 });

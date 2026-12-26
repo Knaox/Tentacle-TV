@@ -183,6 +183,33 @@ pub async fn race<A, B>(first: impl Future<Output = A>, second: impl Future<Outp
     .await
 }
 
+/// Mène deux futurs de front, et rend les deux résultats.
+pub async fn both<A, B>(first: impl Future<Output = A>, second: impl Future<Output = B>) -> (A, B) {
+    let mut first = pin!(first);
+    let mut second = pin!(second);
+    let (mut one, mut two) = (None, None);
+    poll_fn(|cx| {
+        if one.is_none()
+            && let Poll::Ready(value) = first.as_mut().poll(cx)
+        {
+            one = Some(value);
+        }
+        if two.is_none()
+            && let Poll::Ready(value) = second.as_mut().poll(cx)
+        {
+            two = Some(value);
+        }
+        match (one.take(), two.take()) {
+            (Some(one), Some(two)) => Poll::Ready((one, two)),
+            (rest_one, rest_two) => {
+                (one, two) = (rest_one, rest_two);
+                Poll::Pending
+            }
+        }
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -221,6 +248,25 @@ mod tests {
         let reader = queue.clone();
         let read = host.block_on(async move { (reader.next().await, reader.next().await, reader.next().await) });
         assert_eq!(read, (Some("un"), Some("deux"), None));
+    }
+
+    #[test]
+    fn two_works_run_side_by_side() {
+        let host = TestHost::new();
+        let timers = host.context().timers.clone();
+        let done = host.block_on(async move {
+            let slow = async {
+                timers.wait(50).await;
+                "lent"
+            };
+            let quick = async {
+                timers.wait(20).await;
+                "vif"
+            };
+            both(slow, quick).await
+        });
+        assert_eq!(done, ("lent", "vif"));
+        assert_eq!(host.elapsed_ms(), 50, "le plus long seul se paie");
     }
 
     #[test]

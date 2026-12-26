@@ -21,6 +21,9 @@ use tokio::time::{Instant, timeout_at};
 /// Des lectures en échec à la suite : la socket ne rendra plus rien.
 const MAX_READ_FAILURES: u32 = 8;
 
+/// Une adresse de documentation : s'y « connecter » choisit la route par défaut, et n'envoie rien.
+const ROUTE_PROBE: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 1);
+
 pub struct UdpProbe;
 
 impl UdpProbe {
@@ -83,18 +86,22 @@ impl DatagramProbe for UdpProbe {
         }
         Ok(collect(&socket, listen_ms, max_replies).await)
     }
+
+    /// Une socket UDP « connectée » donne l'adresse de la route par défaut sans rien émettre.
+    fn local_address(&self) -> Option<String> {
+        let socket = std::net::UdpSocket::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, 0))).ok()?;
+        socket.connect(SocketAddr::from((ROUTE_PROBE, 9))).ok()?;
+        Some(socket.local_addr().ok()?.ip().to_string())
+    }
 }
 
 /// L'adresse IPv4 de l'appareil sur sa route par défaut, si elle est privée. Une socket UDP
-/// « connectée » la donne sans rien émettre (192.0.2.1 : une adresse de documentation).
+/// « connectée » la donne sans rien émettre.
 async fn local_private_ipv4() -> Option<Ipv4Addr> {
     let probe = UdpSocket::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, 0)))
         .await
         .ok()?;
-    probe
-        .connect(SocketAddr::from((Ipv4Addr::new(192, 0, 2, 1), 9)))
-        .await
-        .ok()?;
+    probe.connect(SocketAddr::from((ROUTE_PROBE, 9))).await.ok()?;
     match probe.local_addr().ok()?.ip() {
         IpAddr::V4(address) if address.is_private() => Some(address),
         _ => None,

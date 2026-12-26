@@ -5,7 +5,6 @@
 //! Rien ne bouge sous le curseur (`held_row_view`) : tant que la main est là (`keeping`), un titre qui quitte la
 //! bande (« vu ») y reste, ce qui arrive attend.
 use std::collections::HashMap;
-use std::time::Duration;
 
 use gpui::{Context, Subscription};
 use tentacle_client::{
@@ -18,7 +17,6 @@ use tentacle_gpui_kit::{images, session};
 use crate::ask;
 use crate::home::{mirror, row};
 
-const FRESH: Duration = Duration::from_secs(30);
 /// La clé de la rangée dans la mise en page.
 const KEY: &str = "resume";
 
@@ -59,9 +57,8 @@ impl Resume {
         Self {
             cards: Resource::mirrored(
                 cx,
-                row::cache_key(KEY),
+                row::cache_key(KEY).read_as("home.row.resume"),
                 mirror::row(KEY),
-                FRESH,
                 |resume: &mut Self| &mut resume.cards,
                 read,
             ),

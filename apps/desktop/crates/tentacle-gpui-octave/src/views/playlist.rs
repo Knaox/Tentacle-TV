@@ -2,7 +2,6 @@
 //! description, « n titres · durée »), puis ses titres (pochette, album, en-tête de colonnes).
 
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
@@ -18,8 +17,6 @@ use crate::data::{models::PlaylistDetail, music};
 use crate::player::actions;
 
 use super::playlist_shown::{Memo, Source};
-
-const FRESH: Duration = Duration::from_secs(30);
 
 pub struct PlaylistView {
     id: String,
@@ -48,7 +45,7 @@ async fn load(client: tentacle_client::Client, id: String) -> Result<Rc<Playlist
 /// On vise cette page : ce qu'elle demandera part tout de suite, sous la même clé.
 pub(super) fn prepare(id: &str, cx: &mut gpui::App) {
     let wanted = id.to_owned();
-    engine::prefetch(cx, QueryKey::new("octave.playlist", &wanted), FRESH, move |client| {
+    engine::prefetch(cx, QueryKey::new("octave.playlist", &wanted), move |client| {
         load(client, wanted)
     });
 }
@@ -67,7 +64,6 @@ impl PlaylistView {
             detail: Resource::cached(
                 cx,
                 QueryKey::new("octave.playlist", &id),
-                FRESH,
                 |view| &mut view.detail,
                 move |client| load(client, wanted),
             ),

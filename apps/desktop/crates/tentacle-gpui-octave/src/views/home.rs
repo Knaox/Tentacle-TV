@@ -68,7 +68,6 @@ impl HomeView {
                 cx,
                 queries::home_key(),
                 queries::home_mirror(),
-                queries::FRESH,
                 |view| &mut view.home,
                 queries::home,
             ),
@@ -93,7 +92,6 @@ fn moods(lang: &'static str, settled: bool, cx: &mut Context<HomeView>) -> Resou
     Resource::cached(
         cx,
         queries::moods_key(lang, settled),
-        queries::MOODS_FRESH,
         |view| &mut view.moods,
         move |client| queries::moods(client, lang),
     )

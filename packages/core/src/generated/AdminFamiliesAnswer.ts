@@ -2,4 +2,4 @@
 import type { AdminFamiliesView } from "./AdminFamiliesView";
 import type { AdminFamilyCandidate } from "./AdminFamilyCandidate";
 
-export type AdminFamiliesAnswer = { "type": "adminFamilies", "data": AdminFamiliesView | null } | { "type": "adminFamilyCandidates", "data": Array<AdminFamilyCandidate> } | { "type": "adminFamiliesChanged", "data": AdminFamiliesView };
+export type AdminFamiliesAnswer = { "type": "adminFamilies", "data": AdminFamiliesView | null } | { "type": "adminFamilyCandidates", "data": Array<AdminFamilyCandidate> } | { "type": "adminCreateFamily", "data": AdminFamiliesView } | { "type": "adminAddFamilyMember", "data": AdminFamiliesView } | { "type": "adminSetFamilyMember", "data": AdminFamiliesView } | { "type": "adminRemoveFamilyMember", "data": AdminFamiliesView } | { "type": "adminDissolveFamily", "data": AdminFamiliesView };

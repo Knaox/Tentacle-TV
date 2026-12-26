@@ -2,6 +2,7 @@
 import type { AccountsIntent } from "./AccountsIntent";
 import type { AdminIntent } from "./AdminIntent";
 import type { AppUpdateIntent } from "./AppUpdateIntent";
+import type { AppearanceIntent } from "./AppearanceIntent";
 import type { CapabilitiesIntent } from "./CapabilitiesIntent";
 import type { CommunityIntent } from "./CommunityIntent";
 import type { ConnectIntent } from "./ConnectIntent";
@@ -9,6 +10,7 @@ import type { ConnectivityIntent } from "./ConnectivityIntent";
 import type { DiscoveryIntent } from "./DiscoveryIntent";
 import type { ExtensionsIntent } from "./ExtensionsIntent";
 import type { FamilyIntent } from "./FamilyIntent";
+import type { FreshnessIntent } from "./FreshnessIntent";
 import type { HostIntent } from "./HostIntent";
 import type { LibraryIntent } from "./LibraryIntent";
 import type { OctaveIntent } from "./OctaveIntent";
@@ -25,4 +27,4 @@ import type { WatchTogetherIntent } from "./WatchTogetherIntent";
 /**
  * Une INTENTION : ce qu'un client demande au cœur.
  */
-export type Intent = { "domain": "capabilities" } & CapabilitiesIntent | { "domain": "session" } & SessionIntent | { "domain": "library" } & LibraryIntent | { "domain": "playback" } & PlaybackIntent | { "domain": "offline" } & OfflineIntent | { "domain": "accounts" } & AccountsIntent | { "domain": "family" } & FamilyIntent | { "domain": "discovery" } & DiscoveryIntent | { "domain": "watchTogether" } & WatchTogetherIntent | { "domain": "extensions" } & ExtensionsIntent | { "domain": "octave" } & OctaveIntent | { "domain": "probe" } & ProbeIntent | { "domain": "host" } & HostIntent | { "domain": "connect" } & ConnectIntent | { "domain": "tvServer" } & TvServerIntent | { "domain": "connectivity" } & ConnectivityIntent | { "domain": "community" } & CommunityIntent | { "domain": "admin" } & AdminIntent | { "domain": "setup" } & SetupIntent | { "domain": "appUpdate" } & AppUpdateIntent | { "domain": "rapid" } & RapidIntent | { "domain": "text" } & TextIntent;
+export type Intent = { "domain": "capabilities" } & CapabilitiesIntent | { "domain": "session" } & SessionIntent | { "domain": "library" } & LibraryIntent | { "domain": "playback" } & PlaybackIntent | { "domain": "offline" } & OfflineIntent | { "domain": "accounts" } & AccountsIntent | { "domain": "family" } & FamilyIntent | { "domain": "discovery" } & DiscoveryIntent | { "domain": "watchTogether" } & WatchTogetherIntent | { "domain": "extensions" } & ExtensionsIntent | { "domain": "octave" } & OctaveIntent | { "domain": "probe" } & ProbeIntent | { "domain": "host" } & HostIntent | { "domain": "connect" } & ConnectIntent | { "domain": "tvServer" } & TvServerIntent | { "domain": "connectivity" } & ConnectivityIntent | { "domain": "community" } & CommunityIntent | { "domain": "admin" } & AdminIntent | { "domain": "setup" } & SetupIntent | { "domain": "appUpdate" } & AppUpdateIntent | { "domain": "rapid" } & RapidIntent | { "domain": "text" } & TextIntent | { "domain": "appearance" } & AppearanceIntent | { "domain": "freshness" } & FreshnessIntent;

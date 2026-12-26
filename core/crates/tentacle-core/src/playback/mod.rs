@@ -4,7 +4,7 @@
 //! par les cas communs de `core/parity/playback/`. Un sous-dossier par
 //! sujet : `engines` (ce que chaque moteur décode), `plan` (ce qu'on demande
 //! à Jellyfin), `device`, `quality`, `url`, `segments`, `tracks`,
-//! `trickplay`, `tracking`, `recovery`, `problems` (les échecs par cause), `still_watching`. Ce fichier ne
+//! `trickplay`, `tracking`, `recovery`, `problems` (les échecs par cause), `still_watching`, et `session`, qui les enchaîne. Ce fichier ne
 //! porte que la face du domaine sur la porte.
 
 pub mod address;
@@ -68,6 +68,7 @@ pub mod profile;
 pub mod quality;
 pub mod recovery;
 pub mod segments;
+pub mod session;
 pub mod still_watching;
 pub mod tracking;
 pub mod tracks;
@@ -95,6 +96,7 @@ use intents::reports::{PlaybackReportsAnswer, PlaybackReportsIntent};
 use intents::screen::{PlaybackScreenAnswer, PlaybackScreenIntent};
 use intents::segments::{PlaybackSegmentsAnswer, PlaybackSegmentsIntent};
 use intents::segments_load::{PlaybackSegmentsLoadAnswer, PlaybackSegmentsLoadIntent};
+use intents::session::{PlaybackSessionAnswer, PlaybackSessionIntent};
 use intents::still_watching::{PlaybackStillWatchingAnswer, PlaybackStillWatchingIntent};
 use intents::tracking::{PlaybackTrackingAnswer, PlaybackTrackingIntent};
 use intents::tracks::{PlaybackTracksAnswer, PlaybackTracksIntent};
@@ -125,6 +127,7 @@ pub enum PlaybackIntent {
     Watch(Box<PlaybackWatchIntent>),
     Problems(Box<PlaybackProblemsIntent>),
     Screen(Box<PlaybackScreenIntent>),
+    Session(Box<PlaybackSessionIntent>),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -150,6 +153,7 @@ pub enum PlaybackAnswer {
     Watch(Box<PlaybackWatchAnswer>),
     Problems(Box<PlaybackProblemsAnswer>),
     Screen(Box<PlaybackScreenAnswer>),
+    Session(Box<PlaybackSessionAnswer>),
 }
 
 /// Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
@@ -178,6 +182,12 @@ pub enum PlaybackEvent {
     /// (réponse, échec ou délai) : il ne retient plus son flux.
     #[serde(rename = "itemBitrateSettled", rename_all = "camelCase")]
     ItemBitrateSettled { item_id: String },
+    /// Une nouvelle de la séance de lecture `session` : le titre, l'état, un ordre au lecteur, un bouton de saut…
+    #[serde(rename = "session")]
+    Session {
+        session: u32,
+        news: Box<session::PlayerSessionNews>,
+    },
 }
 
 pub async fn handle(context: &CoreContext, intent: PlaybackIntent) -> Result<PlaybackAnswer, Refusal> {
@@ -217,5 +227,8 @@ pub async fn handle(context: &CoreContext, intent: PlaybackIntent) -> Result<Pla
             PlaybackAnswer::Problems(Box::new(intents::problems::handle(*intent, direct)))
         }
         PlaybackIntent::Screen(intent) => PlaybackAnswer::Screen(Box::new(intents::screen::handle(*intent))),
+        PlaybackIntent::Session(intent) => {
+            PlaybackAnswer::Session(Box::new(intents::session::handle(context, *intent).await?))
+        }
     })
 }

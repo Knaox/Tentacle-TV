@@ -9,7 +9,7 @@ Les pièces de toute l'app, d'après la maquette « Mue ». Un écran importe de
   les vues à la fois, sur le fil d'interface : aucun rendu React, et une vue de plus ne coûte aucun crochet.
 - `styles.fill.bg1` se pose sur un composant ANIMÉ, en dernier dans `style`. Une vue ordinaire l'ignore, sans le dire.
 - Une encre se choisit par `tone`, et changer de `tone` remonte le texte : Reanimated ne reprend pas la couleur d'un style animé donné après coup.
-- Une peau porte ses deux palettes. `DarkSkin` lit la sombre dans une page claire : une scène, une affiche plein cadre.
+- Une peau porte ses deux palettes. `DarkSkin` lit la sombre dans une page claire : une scène, une affiche plein cadre. Il crée un jeu de styles : un par scène, jamais un par carte.
 - `followLooks` (`lookChain.ts`) : demander, prêter les pixels qui manquent, redemander ; l'écran garde ses couleurs 450 ms au plus en attendant. `setLookSource` branche le moteur, une fois.
 
 Pièges déjà payés :
@@ -32,6 +32,17 @@ Pièges déjà payés :
 ## Les images
 Une pièce qui porte `origin="media:<id>"` désigne son image : l'écran qu'elle ouvre part d'elle et y revient (`kit/navigation/Origin`). `Picture` s'en entoure toute seule ; ne pas ajouter d'`<Origin>`
 autour d'une pièce du kit. Une feuille garde la peau de l'écran qui l'ouvre par `useSkinBridge()`.
+
+## Le clair
+Les nombres et leurs sources : `gallery/lightRules.test.ts` les tient sur 26 peaux. En clair, on juge un écran sur les images difficiles de la galerie (`film=night`, `pale`, `snow`…), jamais sur une image choisie.
+- **De l'image à la page : la nappe** (`PageBelow`), une feuille claire aux coins ronds. Jamais un dégradé du sombre au clair : en ligne droite il traverse un gris, et un titre posé dedans ne se lit plus.
+- **Le bas d'une scène a sa couleur en clair** (`stage`) : celle du film, plus sombre que la page mais pas noire. C'est le seul rôle qu'une pièce posée sur une image lit dans la palette de la PAGE (`baseFor`).
+- Clair ↔ sombre est un fondu (`SkinBase.turn`). Une pièce qui n'existe que dans un mode naîtrait à sa couleur d'arrivée au milieu du fondu, et ferait un éclair : la monter dans les deux.
+- Ce qui flotte en haut change d'encre quand la page passe dessous (`useInkUnder`), avec dix points d'hésitation. La barre et la colonne, plus grandes, gardent leur ton.
+- Une ombre est à l'encre, large et légère (`shadows.ts`), et seulement sous ce qui flotte. Une affiche a un filet, pas d'ombre.
+- « Augmenter le contraste » se traite dans `pack` (`strengthen`) : aucune pièce ne le lit.
+
+Deux pièges payés : une valeur partagée rangée DANS une fonction passée à un style animé n'est pas suivie par Reanimated ; `null` n'est pas `undefined`, et un choix vide envoyé par un banc a fait photographier la mauvaise solution.
 
 ## Le verre
 `Glass` est un FOND, posé en premier. Celui d'Apple sur iOS 26, un flou teinté ailleurs, un aplat si le système réduit la transparence : mêmes dimensions. Jamais de verre sur du verre, jamais un

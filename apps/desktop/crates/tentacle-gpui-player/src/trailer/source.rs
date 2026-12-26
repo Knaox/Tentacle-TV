@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use gpui::BackgroundExecutor;
 use tentacle_client::{
-    Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryTrailersAnswer, DiscoveryTrailersIntent, PlaybackProfileRequest,
-    RelayHeader, RelayedPlayback, TrailerPreviewMediaType, TrailerPreviewOutcome, TrailerStreamResult,
+    Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryTrailersAnswer, DiscoveryTrailersIntent, RelayHeader,
+    RelayedPlayback, TrailerPreviewMediaType, TrailerPreviewOutcome, TrailerStreamResult,
 };
 
 /// Combien de fois un flux « en préparation » se redemande.
@@ -86,23 +86,13 @@ pub(crate) fn bench_stream() -> Option<Ready> {
 pub(crate) async fn ready(client: &Client, source: Source, lang: &str, timer: &BackgroundExecutor) -> Option<Ready> {
     match source {
         Source::Local { item_id } => {
-            let request = crate::session::engine::OpenRequest {
-                item_id,
-                media_source_id: None,
-                audio_index: None,
-                subtitle_index: None,
-                start_seconds: 0.0,
-                tier: None,
-            };
-            match crate::session::engine::open(client, PlaybackProfileRequest::Mpv, &request).await {
-                // Le jeton est dans l'adresse ; une conversion de Jellyfin est un HLS (`session/opening.rs`).
-                Ok(Ok(opening)) => Some(Ready {
-                    hls: !opening.is_direct_play,
-                    url: opening.stream_url,
-                    headers: Vec::new(),
-                }),
-                _ => None,
-            }
+            let opening = crate::session::engine::open_extra(client, item_id).await?;
+            // Le jeton est dans l'adresse ; une conversion de Jellyfin est un HLS.
+            Some(Ready {
+                hls: !opening.is_direct_play,
+                url: opening.stream_url,
+                headers: Vec::new(),
+            })
         }
         Source::Relay(playback) => {
             let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::TrailerStream { playback });
@@ -127,7 +117,7 @@ pub(crate) async fn ready(client: &Client, source: Source, lang: &str, timer: &B
                     retries: f64::from(attempt),
                 });
                 match client.ask(intent).await {
-                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(
+                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreviewTitle(
                         TrailerPreviewOutcome::Found { stream, headers, .. },
                     ))) => {
                         return Some(Ready {
@@ -136,7 +126,7 @@ pub(crate) async fn ready(client: &Client, source: Source, lang: &str, timer: &B
                             hls: stream.hls,
                         });
                     }
-                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(
+                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreviewTitle(
                         TrailerPreviewOutcome::Missing {
                             retry_in_ms: Some(wait),
                             ..

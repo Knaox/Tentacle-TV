@@ -8,7 +8,7 @@ use gpui::{
     linear_gradient, prelude::*, px, relative,
 };
 use tentacle_gpui_kit::components::{Button, ButtonSize, Range, TitleSize, title, toast};
-use tentacle_gpui_kit::theme::{self, Palette, Skin, ThemeMode, choice, live, themes};
+use tentacle_gpui_kit::theme::{self, Palette, Skin, SkinPalettes, ThemeMode, choice, live, themes};
 use tentacle_gpui_kit::{Icon, bench, i18n, t};
 
 use super::group::framed;

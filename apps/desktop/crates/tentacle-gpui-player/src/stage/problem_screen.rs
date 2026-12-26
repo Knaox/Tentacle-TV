@@ -1,7 +1,7 @@
 //! L'écran d'un ÉCHEC dans la scène (`WatchDesktop.tsx`) : le fichier gardé disparu a le sien
 //! (`MediaMissingScreen`) ; un échec diagnostiqué, `PlaybackProblemScreen` ; pendant les sondes,
 //! l'attente reste (`PlayerLoadingScreen`). Pendant une panne de Jellyfin, aucune erreur n'est dite
-//! (le portillon l'a tue, la vue la fait taire). Le clavier : Échap revient à la fiche, Entrée fait
+//! (`holds_errors` de la séance). Le clavier : Échap revient à la fiche, Entrée fait
 //! le geste principal (`autoFocus`), le reste ne touche plus au lecteur.
 
 use std::time::{Duration, Instant};
@@ -10,8 +10,8 @@ use gpui::{
     AnyElement, ClipboardItem, Context, Entity, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
     SharedString, StatefulInteractiveElement, Window, div,
 };
+use tentacle_client::{ProblemIcon, ProblemModel, ProblemValue, detail_text, problem_copy_text};
 use tentacle_core::playback::js_number::js_number_string;
-use tentacle_core::playback::problems::{ProblemIcon, ProblemModel, ProblemValue, detail_text, problem_copy_text};
 use tentacle_gpui_kit::{Icon, bench, i18n};
 
 use super::PlayerStage;
@@ -78,7 +78,10 @@ const ACTION_PROBES: [&str; 3] = [
 
 impl PlayerStage {
     fn problem_shown(&self, cx: &Context<Self>) -> bool {
-        self.problem.media_missing || self.problem.diagnosing || self.problem_model(cx).is_some()
+        (self.playing.as_ref()).is_some_and(|playing| {
+            let state = &playing.session.read(cx).state;
+            state.missing_file || state.diagnosing || state.problem.is_some()
+        })
     }
 
     /// Le clavier pendant un échec ; `true` : la touche est prise (le lecteur n'en voit rien).
@@ -109,7 +112,9 @@ impl PlayerStage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        if self.problem.media_missing {
+        let state = &session.read(cx).state;
+        let (missing, held, diagnosing) = (state.missing_file, state.holds_errors, state.diagnosing);
+        if missing {
             let retry = div()
                 .id("player-media-missing-retry")
                 .on_click(cx.listener(|stage, _, window, cx| stage.reopen_title(window, cx)));
@@ -118,13 +123,13 @@ impl PlayerStage {
                 .on_click(cx.listener(|stage, _, _, cx| stage.leave(cx)));
             return Some(media_missing(self.film.backdrop.clone(), retry, back, window).into_any_element());
         }
-        if self.outage.silenced || self.outage.view.is_some_and(|view| view.suppress_errors) {
+        if held {
             return None;
         }
         if let Some(model) = self.problem_model(cx) {
             return Some(self.problem_screen_layer(model, session, window, cx));
         }
-        self.problem.diagnosing.then(|| {
+        diagnosing.then(|| {
             self.loading_layer(view, session, super::wait::Look::STEADY, window, cx)
                 .into_any_element()
         })

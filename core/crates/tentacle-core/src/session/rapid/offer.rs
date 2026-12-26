@@ -11,7 +11,9 @@
 //!   déclare un en HTTPS (`publicUrl` de `/api/config`, joignable de partout), sinon
 //!   l'adresse par laquelle l'appareil lui parle. Jamais le site de Tentacle.
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 
 use crate::capabilities::resolve_server_capabilities;
 use crate::context::CoreContext;
@@ -44,6 +46,28 @@ pub async fn offer(context: &CoreContext, server_url: &str) -> bool {
     server_config(context, server_url)
         .await
         .is_some_and(|config| offered_by(&config))
+}
+
+/// Ce qu'un nouvel appareil peut faire devant ce serveur, sans mot de passe.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RapidWays {
+    /// Afficher un code qu'un appareil connecté valide (`rapid/start`) : ce que dit aussi `rapid/offer`.
+    pub show_code: bool,
+    /// Lire le code d'un appareil connecté : le taper (`rapid/join`), ou viser son QR code.
+    pub join: bool,
+}
+
+/// `rapid/ways` — les deux sens, en une demande ; un serveur d'avant, ou muet : aucun.
+pub async fn ways(context: &CoreContext, server_url: &str) -> RapidWays {
+    let config = server_config(context, server_url).await;
+    let show_code = config.as_ref().is_some_and(offered_by);
+    let invites = |config: &Value| resolve_server_capabilities(config).contains(&super::invite::CAPABILITY);
+    RapidWays {
+        show_code,
+        join: show_code && config.as_ref().is_some_and(invites),
+    }
 }
 
 /// L'adresse que le QR code porte : le lien public en HTTPS, sinon celle employée.

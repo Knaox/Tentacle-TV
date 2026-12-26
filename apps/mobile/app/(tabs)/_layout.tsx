@@ -1,12 +1,14 @@
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { Tabs } from "expo-router";
 import { Easing, View } from "react-native";
 import type { BottomTabNavigationOptions } from "@react-navigation/bottom-tabs";
+import { useIsFocused } from "@react-navigation/native";
+import { CoreScreenActive } from "@tentacle-tv/api-client";
 import { usePrefetchPluginBundles } from "@/hooks/useActivePlugins";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { ShellHeader } from "@/kit/shell/ShellHeader";
 import { TIME, useCalm } from "@/kit/motion";
-import { SkinProvider, useKitSize } from "@/kit/theme";
+import { useKitSize } from "@/kit/theme";
 import { useTheme } from "@/theme";
 import { useOctaveLaunchRedirectPending } from "@/octave/launch/octaveLaunch";
 
@@ -27,6 +29,13 @@ export default function TabsLayout() {
 }
 
 const noBar = () => null;
+
+/** Un onglet quitté reste monté : il ne redemande rien au moteur tant qu'on ne le regarde pas. */
+function Watched({ children }: { children: ReactElement }) {
+  return <CoreScreenActive active={useIsFocused()}>{children}</CoreScreenActive>;
+}
+const tabLayout = (screen: Parameters<typeof withScreenBoundary>[0]) => <Watched>{withScreenBoundary(screen)}</Watched>;
+
 /** De quel côté arrive l'onglet : celui où il est dans la barre. À peine, le temps d'un fondu. */
 const SHIFT = 14;
 
@@ -53,14 +62,14 @@ function TentacleTabs() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.surface.s0 }}>
       {/* Chaque onglet dans sa limite d'erreur : un onglet qui plante laisse la barre et les autres. */}
-      <Tabs tabBar={noBar} screenOptions={options} screenLayout={withScreenBoundary}>
+      <Tabs tabBar={noBar} screenOptions={options} screenLayout={tabLayout}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="for-you" />
         <Tabs.Screen name="libraries" />
         <Tabs.Screen name="extensions" />
         <Tabs.Screen name="profile" />
       </Tabs>
-      {pad ? null : <SkinProvider><ShellHeader /></SkinProvider>}
+      {pad ? null : <ShellHeader />}
     </View>
   );
 }

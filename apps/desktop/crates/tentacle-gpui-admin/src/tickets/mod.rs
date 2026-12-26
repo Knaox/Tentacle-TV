@@ -11,7 +11,6 @@ mod selection;
 pub use selection::init;
 
 use std::collections::HashSet;
-use std::time::Duration;
 
 use gpui::{
     AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
@@ -24,9 +23,6 @@ use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{bench, page, t};
 
 use crate::pan;
-
-/// Le tableau d'une visite sert à la suivante, qui le relit derrière.
-const FRESH: Duration = Duration::from_secs(2);
 
 /// Les statuts, dans l'ordre des colonnes, et leur nom.
 const STATUSES: [(&str, &str); 4] = [
@@ -85,7 +81,6 @@ impl TicketsBoard {
             board: Resource::cached(
                 cx,
                 QueryKey::new("admin.tickets", &all),
-                FRESH,
                 |board| &mut board.board,
                 move |client| load(client, all, String::new()),
             ),

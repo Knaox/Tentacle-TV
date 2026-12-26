@@ -47,6 +47,21 @@ export default {
   otherServer: "Ce QR code vient d'un autre serveur que le vôtre : connectez l'appareil à votre serveur, puis réessayez.",
   done: "Terminé",
 
+  // ── L'autre sens : montrer un code à un téléphone, puis confirmer (`rapid/invite`) ──
+  invite: {
+    typeWay: "Taper le code d'un appareil",
+    showWay: "Connecter un téléphone",
+    orType: "Ou tapez ce code sur le téléphone.",
+    codeOnly: "Sur le téléphone, indiquez l'adresse de votre serveur, puis tapez ce code.",
+    askedHint: "Il a lu le code affiché ici. Est-ce bien votre appareil ?",
+    asked: "« {{name}} » veut se connecter",
+    remoteWarning: "Cet appareil n'est pas sur votre réseau : ne le connectez que si c'est bien le vôtre.",
+    expired: "Ce code a expiré.",
+    expiredHint: "Il ne vaut que quelques minutes, et pour un seul appareil.",
+    gone: "L'appareil n'attend plus.",
+    goneHint: "La demande est restée trop longtemps sans réponse. Affichez un nouveau code.",
+  },
+
   // ── Les sessions ouvertes par code ──
   sessionsTitle: "Appareils connectés",
   noSessions: "Aucun appareil connecté par code.",
@@ -110,5 +125,11 @@ export default {
     rapid_account_unavailable: "Sur ce serveur, la connexion rapide ne sert qu'aux téléviseurs : utilisez votre mot de passe.",
     rapid_rate_limited: "Trop de demandes : patientez quelques minutes.",
     rapid_relay_unavailable: "Le service de connexion à distance ne répond pas : saisissez l'adresse de votre serveur.",
+    rapid_bad_code: "Six chiffres : vérifiez le code affiché sur l'ordinateur.",
+    rapid_no_server: "Indiquez d'abord l'adresse de votre serveur.",
+    rapid_server_unreachable: "Votre serveur ne répond pas depuis ce réseau. Rapprochez-vous de votre Wi-Fi, puis réessayez.",
+    rapid_code_unknown: "Ce code est inconnu ou a expiré : affichez-en un nouveau sur l'ordinateur.",
+    rapid_code_used: "Ce code a déjà servi : affichez-en un nouveau sur l'ordinateur.",
+    rapid_key_mismatch: "Ce QR code n'a pas pu être vérifié. Affichez-en un nouveau sur l'ordinateur, puis réessayez.",
   },
 };

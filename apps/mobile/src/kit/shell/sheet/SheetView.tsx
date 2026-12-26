@@ -7,8 +7,8 @@ import { BackHandler, Pressable, StyleSheet, View, type LayoutChangeEvent } from
 import { useTranslation } from "react-i18next";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { LinearTransition, runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
-import { clamp, EASE, fadeTo, springTo, TIME, useCalm } from "../../motion";
-import { GutterProvider, useSkin } from "../../theme";
+import { clamp, EASE, fadeTo, releaseVelocity, springTo, TIME, useCalm } from "../../motion";
+import { SHEET_SHADOW, GutterProvider, useSkin } from "../../theme";
 import { SheetScrollContext } from "./SheetScroll";
 import { sheetCloses, sheetFrame, sheetTravel, type SheetRoom } from "./sheetGeometry";
 import { removeSheet, type SheetSpec } from "./sheetStore";
@@ -18,7 +18,7 @@ const FAR = 4000;
 const HANDLE_ZONE = 34;
 
 export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean; room: SheetRoom }) {
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
   const { t } = useTranslation("common");
   const calm = useCalm();
   const { id, visible } = sheet;
@@ -71,6 +71,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
 
   const from = useSharedValue({ x: 0, y: 0, decided: false, handle: false });
   const start = useSharedValue(0);
+  const trip = useSharedValue({ downAt: 0, movedAt: 0 });
   const drag = useMemo(() => Gesture.Pan()
     .enabled(visible)
     .manualActivation(true)
@@ -78,6 +79,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
     .onTouchesDown((event) => {
       const touch = event.allTouches[0];
       from.value = { x: touch?.absoluteX ?? 0, y: touch?.absoluteY ?? 0, decided: false, handle: (touch?.y ?? HANDLE_ZONE) < HANDLE_ZONE };
+      trip.value = { downAt: Date.now(), movedAt: Date.now() };
     })
     .onTouchesMove((event, manager) => {
       const touch = event.allTouches[0];
@@ -93,14 +95,18 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
       else manager.fail();
     })
     .onStart(() => { start.value = at.value; })
-    .onUpdate((event) => { at.value = Math.max(0, start.value + (side ? event.translationX : event.translationY)); })
+    .onUpdate((event) => {
+      at.value = Math.max(0, start.value + (side ? event.translationX : event.translationY));
+      trip.value = { downAt: trip.value.downAt, movedAt: Date.now() };
+    })
     .onEnd((event, success) => {
-      const velocity = side ? event.velocityX : event.velocityY;
+      const travelled = side ? event.absoluteX - from.value.x : event.absoluteY - from.value.y;
+      const velocity = releaseVelocity(side ? event.velocityX : event.velocityY, travelled, trip.value, Date.now());
       if (success && sheetCloses(at.value, velocity, course.value)) runOnJS(askClose)();
       at.value = success && sheetCloses(at.value, velocity, course.value)
         ? springTo(course.value, "sheetClose", { velocity, precision: 0.5, onDone: (finished) => { if (finished) runOnJS(gone)(); } })
         : springTo(0, "settle", { velocity, precision: 0.3 });
-    }), [visible, side, askClose, gone, at, course, from, start, scrollTop]);
+    }), [visible, side, askClose, gone, at, course, from, start, trip, scrollTop]);
 
   const scrim = useAnimatedStyle(() => ({ opacity: fade.value * clamp(1 - at.value / Math.max(1, course.value)) }));
   const move = useAnimatedStyle(() => ({
@@ -128,7 +134,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
               accessibilityLabel={sheet.label}
               style={[
                 { maxHeight, borderRadius: radius, paddingBottom: shape === "bottom" && room.keyboard === 0 ? Math.max(0, room.safeBottom - 14) : 0 },
-                side && st.tall, st.sheet, styles.fill.bg1,
+                side && st.tall, st.sheet, { boxShadow: SHEET_SHADOW[mode] }, styles.fill.bg1,
               ]}
             >
               {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
@@ -148,6 +154,6 @@ const st = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
   edge: { position: "absolute" },
   tall: { flex: 1 },
-  sheet: { overflow: "hidden", boxShadow: "0px -20px 60px -20px rgba(0, 0, 0, 0.6)" },
+  sheet: { overflow: "hidden" },
   handle: { width: 38, height: 5, borderRadius: 3, alignSelf: "center", marginTop: 9 },
 });

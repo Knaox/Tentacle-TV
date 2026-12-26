@@ -9,9 +9,10 @@ use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 
 use gpui::{App, Rgba, Window};
+use tentacle_client::appearance::{Place, scene_edge};
 
 use super::dress::{self, FilmMode, Look, Worn};
-use super::oklch::oklch;
+use super::repaint::paint;
 use super::skin::Skin;
 
 /// Le passage d'une peau à l'autre.
@@ -70,14 +71,10 @@ struct State {
 
 impl State {
     fn target(&self) -> Pair {
-        let page = if self.own && self.film.is_none() {
-            Look::frame(self.theme, None, self.mode)
-        } else {
-            Look::page(self.theme, self.film, self.mode)
-        };
+        let of = |place| Look::of(place, self.theme, self.film, self.mode);
         Pair {
-            page,
-            frame: Look::frame(self.theme, self.film, self.mode),
+            page: of(if self.own { Place::Own } else { Place::Page }),
+            frame: of(Place::Frame),
         }
     }
 }
@@ -116,12 +113,9 @@ pub fn film_mode() -> FilmMode {
 
 /// Le bord gauche d'une scène (`--edge`) : il se souvient de la colonne, sauf si le film prend tout.
 pub(crate) fn edge() -> Rgba {
-    STATE.with_borrow(|state| match (state.film, state.mode) {
-        (Some(_), FilmMode::Keep | FilmMode::Blend) => {
-            oklch(0.2, (state.theme.chroma * 1.25).min(0.1), state.theme.hue, 1.0)
-        }
-        _ => super::page_palette().surface_0,
-    })
+    STATE
+        .with_borrow(|state| scene_edge(state.theme, state.film, state.mode))
+        .map_or_else(|| super::page_palette().surface_0, paint)
 }
 
 /// La peau que la page porte à cette image (en route pendant un passage).

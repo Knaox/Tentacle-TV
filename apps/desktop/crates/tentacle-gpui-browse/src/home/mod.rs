@@ -31,8 +31,6 @@ use scene::Scene;
 
 /// Le haut d'une page sans scène (`.top`).
 const TOP: gpui::Pixels = page::TOP;
-/// La fraîcheur de la page (le `staleTime` du web pour l'accueil).
-const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// Les rangées décrites seules (`homeRows`) : demandées EN MÊME TEMPS que la page entière, elles
 /// montent les rangées — et leurs cartes partent — sans attendre la bannière (D-32).
@@ -68,8 +66,8 @@ fn page_key() -> QueryKey {
 /// Demande l'accueil d'avance : sa ligne est visée, ou un réglage vient de le changer — il s'ouvre alors tel
 /// qu'on l'a réglé, sans repasser par son ancien ordre.
 pub(crate) fn prepare(cx: &mut gpui::App) {
-    engine::prefetch(cx, rows_key(), FRESH, home_rows);
-    engine::prefetch(cx, page_key(), FRESH, ask::home_page);
+    engine::prefetch(cx, rows_key(), home_rows);
+    engine::prefetch(cx, page_key(), ask::home_page);
 }
 
 pub struct HomePage {
@@ -105,7 +103,6 @@ impl HomePage {
                 cx,
                 page_key(),
                 mirror::page(),
-                FRESH,
                 |home: &mut Self| &mut home.page,
                 ask::home_page,
             ),
@@ -113,7 +110,6 @@ impl HomePage {
                 cx,
                 rows_key(),
                 mirror::rows(),
-                FRESH,
                 |home: &mut Self| &mut home.early_rows,
                 home_rows,
             ),

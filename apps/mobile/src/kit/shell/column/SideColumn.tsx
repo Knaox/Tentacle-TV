@@ -13,7 +13,7 @@ import { Press } from "../../components/Press";
 import { Icon } from "../../icons/Icon";
 import { TIME, timeTo } from "../../motion";
 import { Txt } from "../../text/Txt";
-import { useKitSize, useSkin } from "../../theme";
+import { COLUMN_SHADOW, useKitSize, useSkin } from "../../theme";
 import { COLUMN, columnWidth } from "../columnGeometry";
 import { ModeRow } from "./ModeRow";
 import { MORPH } from "../morph";
@@ -47,7 +47,7 @@ export function useColumnState() {
 
 export const SideColumn = memo(function SideColumn({ mode, sections, foot, status, gone }: SideColumnProps) {
   const { t } = useTranslation("nav");
-  const { styles } = useSkin();
+  const { styles, mode: skinMode } = useSkin();
   const safe = useSafeAreaInsets();
   const { folds, open, thin } = useColumnState();
   const Mini = useShell((s) => s.mini);
@@ -75,7 +75,7 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
         importantForAccessibility={gone ? "no-hide-descendants" : "auto"}
         style={[StyleSheet.absoluteFill, move]}
       >
-      <Animated.View layout={MORPH} style={[st.column, { width, top: Math.max(COLUMN.margin, safe.top + 4), bottom: Math.max(COLUMN.margin, safe.bottom - 8) }]}>
+      <Animated.View layout={MORPH} style={[st.column, { boxShadow: COLUMN_SHADOW[skinMode], width, top: Math.max(COLUMN.margin, safe.top + 4), bottom: Math.max(COLUMN.margin, safe.bottom - 8) }]}>
         <MorphGlass radius={COLUMN.radius} />
         <View style={[st.mark, thin && st.markThin]}>
           <Press label={t("home")} onPress={() => sections[0]?.items[0]?.onPress()}><TentacleLogo size={36} /></Press>
@@ -108,7 +108,7 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
 });
 
 const st = StyleSheet.create({
-  column: { position: "absolute", left: COLUMN.margin, borderRadius: COLUMN.radius, paddingTop: 14, paddingHorizontal: 10, paddingBottom: 10, boxShadow: "0px 24px 60px -24px rgba(0, 0, 0, 0.7)" },
+  column: { position: "absolute", left: COLUMN.margin, borderRadius: COLUMN.radius, paddingTop: 14, paddingHorizontal: 10, paddingBottom: 10 },
   mark: { flexDirection: "row", alignItems: "center", gap: 9, height: 50, paddingHorizontal: 4, paddingBottom: 12 },
   // Une hauteur dite, pas effacée : au premier repli, Fabric gardait celle de la rangée et le bouton passait sous la suite.
   markThin: { flexDirection: "column", height: 94, paddingHorizontal: 0, paddingBottom: 8 },

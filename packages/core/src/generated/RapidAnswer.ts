@@ -2,9 +2,13 @@
 import type { RapidApproval } from "./RapidApproval";
 import type { RapidCode } from "./RapidCode";
 import type { RapidEntry } from "./RapidEntry";
+import type { RapidInviting } from "./RapidInviting";
+import type { RapidJoined } from "./RapidJoined";
 import type { RapidLookup } from "./RapidLookup";
+import type { RapidScan } from "./RapidScan";
 import type { RapidServers } from "./RapidServers";
 import type { RapidSession } from "./RapidSession";
 import type { RapidSettings } from "./RapidSettings";
+import type { RapidWays } from "./RapidWays";
 
-export type RapidAnswer = { "type": "discover", "data": RapidServers } | { "type": "offer", "data": boolean } | { "type": "start", "data": RapidCode } | { "type": "cancel", "data": null } | { "type": "entry", "data": RapidEntry } | { "type": "lookup", "data": RapidLookup } | { "type": "approve", "data": RapidApproval } | { "type": "deny", "data": RapidApproval } | { "type": "sessions", "data": Array<RapidSession> } | { "type": "revoke", "data": Array<RapidSession> } | { "type": "settings", "data": RapidSettings } | { "type": "saveSettings", "data": RapidSettings };
+export type RapidAnswer = { "type": "discover", "data": RapidServers } | { "type": "offer", "data": boolean } | { "type": "start", "data": RapidCode } | { "type": "cancel", "data": null } | { "type": "ways", "data": RapidWays } | { "type": "scan", "data": RapidScan } | { "type": "join", "data": RapidJoined } | { "type": "entry", "data": RapidEntry } | { "type": "lookup", "data": RapidLookup } | { "type": "approve", "data": RapidApproval } | { "type": "deny", "data": RapidApproval } | { "type": "invite", "data": RapidInviting } | { "type": "inviteCancel", "data": null } | { "type": "sessions", "data": Array<RapidSession> } | { "type": "revoke", "data": Array<RapidSession> } | { "type": "settings", "data": RapidSettings } | { "type": "saveSettings", "data": RapidSettings };

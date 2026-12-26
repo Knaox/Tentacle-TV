@@ -6,6 +6,9 @@ import { clearedStack, resolveAuthRoute } from "./authRoute";
 import { restoreEntry } from "./entry/connect";
 import { getJellyfinTarget, subscribeJellyfinTarget } from "./entry/jellyfinTarget";
 
+/** La galerie du kit s'ouvre sans session, dans les builds du chantier seulement (`app/dev/kit.tsx`). */
+const GALLERY = __DEV__ || process.env.EXPO_PUBLIC_TENTACLE_GALLERY === "1";
+
 interface Props {
   /** Vrai une fois le stockage hydraté : avant, rien n'est décidé. */
   ready: boolean;
@@ -36,7 +39,7 @@ export function AuthRedirect({ ready }: Props) {
   }, [ready]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || (GALLERY && segments[0] === "dev")) return;
     const route = resolveAuthRoute({ segments, session, jellyfinChosen });
     if (!route) return;
     const cleared = container.isReady() ? clearedStack(container.getRootState(), route) : null;

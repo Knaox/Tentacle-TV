@@ -1,0 +1,151 @@
+//! LES GESTES de la porte : ce que chacun change quand il aboutit.
+//!
+//! Un geste déjà dit par un évènement n'a rien à faire ici : `library.setUserData` et la fin d'une lecture
+//! annoncent leurs rangées eux-mêmes (`homeUpdate`, `userData` : voir `stale.rs`). Quand la réponse d'un
+//! geste EST la lecture relue (`navBarPin` rend la barre), elle la remplace : rien ne repart.
+
+use super::Subject::*;
+use super::{FreshnessReread, Subject};
+
+pub struct Write {
+    pub key: &'static str,
+    pub about: &'static [Subject],
+    /// La lecture que sa réponse remplace, et les champs qu'elles partagent.
+    pub reread: Option<(&'static str, &'static [&'static str])>,
+}
+
+const fn write(key: &'static str, about: &'static [Subject]) -> Write {
+    Write {
+        key,
+        about,
+        reread: None,
+    }
+}
+
+impl Write {
+    const fn rereads(mut self, read: &'static str, fields: &'static [&'static str]) -> Self {
+        self.reread = Some((read, fields));
+        self
+    }
+}
+
+pub const WRITES: &[Write] = &[
+    // ── l'accueil, la barre, la recherche
+    write("library.homeLayoutSave", &[Home]),
+    write("library.navBarPin", &[]).rereads("navBar", &["core"]),
+    write("library.navBarOrder", &[]).rereads("navBar", &["core"]),
+    write("library.navBarReset", &[]).rereads("navBar", &["core"]),
+    write("library.recentSearchPush", &[]).rereads("recentSearchList", &[]),
+    write("library.recentSearchRemove", &[]).rereads("recentSearchList", &[]),
+    write("library.recentSearchClear", &[]).rereads("recentSearchList", &[]),
+    write("library.rateItem", &[Ratings, Recommendations]),
+    write("library.deleteRating", &[Ratings, Recommendations]),
+    // ── « Pour vous »
+    write("discovery.recoFeedback", &[Recommendations]),
+    write("discovery.toggleRecoPlatform", &[Recommendations]),
+    write("discovery.likePerson", &[LikedPeople, Recommendations]),
+    write("discovery.unlikePerson", &[LikedPeople, Recommendations]),
+    // ── les comptes
+    write("accounts.prefWrite", &[Preferences]),
+    write("accounts.prefWrite:home-layout", &[Home]),
+    write("accounts.setHint", &[]).rereads("hints", &[]),
+    write("accounts.playbackPreset", &[]).rereads("playbackPrefs", &[]),
+    write("accounts.playbackWrite", &[]).rereads("playbackPrefs", &[]),
+    write("accounts.libraryPrefSet", &[]).rereads("libraryPrefs", &[]),
+    write("accounts.libraryPrefReset", &[]).rereads("libraryPrefs", &[]),
+    write("accounts.libraryPrefsSync", &[Preferences]),
+    write("accounts.homeRowsSave", &[Home]).rereads("homeRowsEditor", &["lang"]),
+    write("accounts.avatarUpload", &[Avatars, Family]),
+    write("accounts.revokeDevice", &[Devices]),
+    write("accounts.revokeAnyDevice", &[]).rereads("allDevices", &[]),
+    write("accounts.pairTv", &[Devices]),
+    write("accounts.approveCode", &[Devices]),
+    // Le code de provisionnement peut être REFUSÉ dans sa réponse : elle ne remplace pas l'état.
+    write("accounts.setProvisioning", &[Devices]),
+    write("accounts.regenerateProvisioning", &[Devices]),
+    write("accounts.resetTasteProfile", &[Recommendations]),
+    write("accounts.linkTmdb", &[]).rereads("linkedAccounts", &[]),
+    write("accounts.resyncRatings", &[]).rereads("linkedAccounts", &[]),
+    write("playback.setStillWatching", &[Preferences]),
+    write("rapid.approve", &[Devices]),
+    write("rapid.revoke", &[Devices]),
+    write("rapid.saveSettings", &[]).rereads("settings", &[]),
+    // ── la famille : une route qui n'est pas au tableau des lectures en est une
+    write("family.serverCall", &[Family, Rights]),
+    write("family.pickerSetLaunch", &[Family]),
+    write("family.directFamilyJoin", &[]).rereads("directFamily", &[]),
+    write("family.directFamilyLeave", &[]).rereads("directFamily", &[]),
+    write("family.directFamilyRemoveMember", &[]).rereads("directFamily", &[]),
+    write("family.directFamilySetMember", &[]).rereads("directFamily", &[]),
+    write("family.directFamilyCreateGuest", &[]).rereads("directFamily", &[]),
+    write("family.directFamilyRemoveGuest", &[]).rereads("directFamily", &[]),
+    write("family.directFamilyBringGuest", &[]).rereads("directFamily", &[]),
+    write("family.directFamilySetGuestPin", &[]).rereads("directFamily", &[]),
+    write("family.directFamilyDissolve", &[]).rereads("directFamily", &[]),
+    write("family.adminCreateFamily", &[]).rereads("adminFamilies", &[]),
+    write("family.adminAddFamilyMember", &[]).rereads("adminFamilies", &[]),
+    write("family.adminSetFamilyMember", &[]).rereads("adminFamilies", &[]),
+    write("family.adminRemoveFamilyMember", &[]).rereads("adminFamilies", &[]),
+    write("family.adminDissolveFamily", &[]).rereads("adminFamilies", &[]),
+    // ── les extensions
+    write("extensions.extensionsChanged", &[Extensions, Navigation]),
+    write("extensions.titleRequest", &[Requests]),
+    write("extensions.viewNavPin", &[]).rereads("viewNav", &["lang", "platform"]),
+    write("extensions.viewRate", &[Ratings, Recommendations]),
+    // ── la communauté
+    write("community.notificationsRead", &[Notifications]),
+    write("community.notificationsDelete", &[Notifications]),
+    write("community.ticketCreate", &[Tickets]),
+    write("community.ticketReply", &[Tickets]),
+    write("community.ticketClose", &[Tickets]),
+    write("community.ticketStatus", &[Tickets]),
+    write("community.ticketsDelete", &[Tickets]),
+    write("community.shareCreate", &[Sharing]),
+    write("community.shareRevoke", &[Sharing]),
+    write("community.statsShareSave", &[Sharing]),
+    write("community.statsShareRevoke", &[Sharing]),
+    // ── sur l'appareil (le reste s'annonce par `offline/changed`)
+    write("offline.settingSet", &[Kept]),
+    write("offline.settingRemove", &[Kept]),
+    // ── Octave
+    write("octave.music:setFavorite", &[MusicLikes]),
+    write("octave.music:createPlaylist", &[MusicPlaylists]),
+    write("octave.music:updatePlaylist", &[MusicPlaylists]),
+    write("octave.music:deletePlaylist", &[MusicPlaylists]),
+    write("octave.music:duplicatePlaylist", &[MusicPlaylists]),
+    write("octave.music:insertEntries", &[MusicPlaylists]),
+    write("octave.music:moveEntry", &[MusicPlaylists]),
+    write("octave.music:removeEntry", &[MusicPlaylists]),
+    write("octave.music:reorderPlaylist", &[MusicPlaylists]),
+    write("octave.music:setPlaylistNewTracks", &[MusicPlaylists]),
+    write("octave.music:saveListPrefs", &[MusicPlaylists]),
+    write("octave.music:setPlaylistMember", &[MusicPlaylists]),
+    write("octave.music:removePlaylistMember", &[MusicPlaylists]),
+    write("octave.music:leavePlaylist", &[MusicPlaylists]),
+    write("octave.music:shelfFavorite", &[MusicShelves]),
+    write("octave.music:shelfOrder", &[MusicShelves]),
+    write("octave.music:searchHistoryAdd", &[MusicSearches]),
+    write("octave.music:searchHistoryForget", &[MusicSearches]),
+    // ── l'administration
+    write("admin.familyAccessSet", &[Administration, Family]),
+    write("admin.familyLaunchSet", &[Administration, Family]),
+    write("admin.familyMaxProfilesSet", &[Administration, Family]),
+    write("admin.userRightsWrite", &[Administration, Rights]),
+    write("admin.inviteCreate", &[Administration]),
+    write("admin.metadataAction", &[Administration]),
+    write("admin.bandwidthSave", &[Administration]),
+];
+
+pub fn rereads() -> Vec<FreshnessReread> {
+    WRITES
+        .iter()
+        .filter_map(|write| {
+            let (read, fields) = write.reread?;
+            Some(FreshnessReread {
+                key: write.key,
+                read,
+                fields: fields.iter().map(|field| (*field).to_owned()).collect(),
+            })
+        })
+        .collect()
+}

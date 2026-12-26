@@ -1,4 +1,4 @@
-import type { Hex, Palette, Role, SkinFace } from "./roles";
+import type { Hex, Palette, PaletteRole, SkinFace } from "./roles";
 
 /**
  * De ce que rend le moteur (`appearance.looks` → `AppearanceColors`) à une peau du kit. Les noms du moteur sont ceux du
@@ -11,8 +11,8 @@ const NAMES = {
   key: "accent", onKey: "onAccent", soft: "accentSoft",
   ok: "statusSuccessFg", okBg: "statusSuccessBg", warn: "statusWarningFg", warnBg: "statusWarningBg", bad: "statusErrorFg", badBg: "statusErrorBg",
   glass: "glass", glassBar: "glassBar", glassSolid: "glassSolid", rim: "rim", rim2: "rimSoft",
-  scrim: "surfaceOverlay", stage: "stage", badge: "badge",
-} as const satisfies Record<Exclude<Role, "onAction">, string>;
+  scrim: "surfaceOverlay", stage: "stage", badge: "badge", star: "star",
+} as const satisfies Record<Exclude<PaletteRole, "onAction">, string>;
 
 /** La part d'`AppearanceColors` que le kit lit. */
 export type LookColors = Record<(typeof NAMES)[keyof typeof NAMES], Hex> & { action: { stops: readonly Hex[]; ink: Hex } };

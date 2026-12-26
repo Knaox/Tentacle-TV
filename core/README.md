@@ -19,7 +19,8 @@ core/crates/tentacle-core/         règles, état, accès aux données — ne sa
   src/capabilities/                ce que le serveur déclare ; qui rend chaque fonction du cœur
   src/storage.rs, src/storage/     la base locale et ses migrations par domaine
   src/<domaine>/                   un dossier par domaine : library, playback, offline, accounts, family,
-                                   discovery, watch_together, extensions, octave
+                                   discovery, watch_together, extensions, octave, appearance (la peau, ses couleurs)
+  src/freshness/                   combien de temps une réponse vaut, ce qui la périme, ce qui se garde pour l'ouverture
 core/crates/tentacle-core-native/  l'habit natif : fil du cœur, HTTP, sockets, la porte en C et en JNI (désabonnement et
                                    service de la plateforme compris : `include/tentacle_core.h`)
 core/crates/tentacle-core-wasm/    l'habit web : fetch, WebSocket, SQLite en wasm, OPFS
@@ -53,6 +54,24 @@ l'intention. Les types TypeScript sont générés par `cargo test` (ts-rs) dans
 3. Ses tests : unitaires, plus la parité si elle remplace une règle TypeScript (ci-dessous).
 4. `core/tools/check.sh` ; commiter le Rust ET les types générés.
 
+⚠️ La réponse porte EXACTEMENT le `type` de son intention, et ce qu'elle dit est sous `data`
+(`#[serde(tag = "type", content = "data")]`) : c'est ce qui type `ask` côté client. Deux gestes qui
+rendent la même vue ont donc chacun leur variante. Contrôlé par `core/tools/door-names.mjs`
+(`generated-check.mjs`, `check.sh`, CI) et par `TestHost::ask`.
+
+### La fraîcheur : combien de temps une réponse vaut, ce qui la périme
+
+`src/freshness/` le décide une fois pour tous les clients ; un écran n'écrit ni durée, ni liste de réponses à
+relire. Une lecture nouvelle : une ligne dans `reads.rs` (sa durée, de quoi elle parle). Un geste nouveau : une
+ligne dans `writes.rs` (ce qu'il change, ou la lecture que sa réponse remplace). Une demande composée par le
+bureau (`QueryKey`) : une ligne dans `views.rs` (contrôlé par `tentacle-client/tests/freshness_views.rs`).
+
+- `freshness/table` : le tableau, lu une fois ; `freshness/launch` : ce qui s'est gardé pour l'ouverture ;
+- évènement `freshness/stale` : ce qui vient de se périmer ; `freshness/everything` : tout (un autre compte).
+
+Le mobile l'applique à React Query (`packages/api-client/src/core/data/`), le bureau à son cache
+(`tentacle-gpui-kit/src/engine/policy.rs`).
+
 Un refus est un code d'une liste fermée (`Refusal("…")`), jamais un message brut : un message
 de la pile réseau ou de SQLite peut porter une adresse, un chemin ou un jeton.
 
@@ -76,6 +95,7 @@ Tout vient du contexte (`&CoreContext`, une poignée : `context.clone()` pour un
 | La base locale | `context.storage.run(|db| …)`, `.transaction(|db| …)` |
 | Une socket | `context.host.sockets.connect(SocketRequest::new(url))` |
 | Dire quelque chose aux clients | `context.events.emit(&Event::<Domaine>(…))` |
+| La limite du serveur (429) | rien à faire : `net/throttle.rs` attend si c'est court, refuse `rate_limited` sinon, sans rien envoyer |
 | Guetter les pannes et les refus du serveur | `context.net.on_suspect(…)`, `context.net.on_refused(…)` |
 
 Trois déclarations par domaine, chacune dans SON dossier et rassemblée par UNE ligne du socle :

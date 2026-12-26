@@ -1,7 +1,8 @@
 //! Le THÈME du bureau : les jetons de la référence (`apps/web/src/theme/tokens.css`), SOMBRE et
 //! CLAIR, GÉNÉRÉS (`apps/desktop/tools/gen-theme.py`), REPEINTS par la PEAU en cours (« Mue ») : cinq
-//! nombres pour toute la palette (`skin.rs`, `repaint.rs`), au thème de l'utilisateur ou au film à
-//! l'écran (`live.rs`).
+//! nombres pour toute la palette, au thème de l'utilisateur ou au film à l'écran (`live.rs`). La peau, les
+//! thèmes et les couleurs d'une image sont des règles du MOTEUR, partagées avec le mobile
+//! (`tentacle_core::appearance`) ; ici, elles se portent et se peignent (`repaint.rs`, `dress.rs`).
 //!
 //! ```ignore
 //! use tentacle_gpui_kit::theme::{self, TextScaleExt};
@@ -37,9 +38,6 @@ pub mod themes;
 mod titles;
 mod typography;
 
-#[cfg(test)]
-mod contrast_tests;
-
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use gpui::{App, Rgba};
@@ -50,6 +48,7 @@ pub use fonts::install;
 pub use generated::tokens::{Gradients, Palette, Shadows};
 pub use metrics::*;
 pub use motion::*;
+pub use repaint::SkinPalettes;
 pub use scope::{Scope, Scoped, in_scope, scoped, silent};
 pub use skin::Skin;
 pub use titles::*;

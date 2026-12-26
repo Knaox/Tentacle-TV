@@ -1,6 +1,6 @@
-//! La coquille de lecture dans la scène : ce que le moteur dit de montrer (pilule d'un passage,
-//! carte de la suite), les gestes de l'utilisateur rendus au moteur, et ses effets joués (un
-//! saut, l'épisode suivant, la fin de la lecture).
+//! La coquille de lecture dans la scène : ce que le moteur dit de montrer (pilule d'un passage, carte de la suite), et
+//! les gestes de l'utilisateur rendus au moteur. Un saut est un ordre au lecteur (`session/obey.rs`), la suite et la fin
+//! une sortie (`target.rs`).
 
 use std::time::Instant;
 
@@ -8,9 +8,9 @@ use gpui::{
     AnimationExt, Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
     Styled, Window, div,
 };
-use tentacle_client::{PlaybackOverlayEffect, PlaybackOverlayGesture, PlayerOverlay, SkipLabelKey};
+use tentacle_client::{PlaybackOverlayGesture, PlayerOverlay, SkipLabelKey};
 use tentacle_gpui_kit::i18n::tr_with;
-use tentacle_gpui_kit::{Icon, route, t, theme};
+use tentacle_gpui_kit::{Icon, t, theme};
 
 use super::PlayerStage;
 use crate::chrome::buttons::{Tone, glyph, round};
@@ -20,7 +20,6 @@ use tentacle_gpui_kit::playback::{UpNextCard, up_next_card};
 use crate::chrome::overlay::{countdown_elapsed, float_slot, pill};
 use crate::chrome::tip::tip;
 use crate::chrome::tokens::{HEAD_INLINE, head_top};
-use crate::contract::SeekMode;
 
 /// La clé i18n d'un libellé de saut (`skipIntro`), et sa forme à décompte (`skipIntroIn`).
 fn skip_label(key: SkipLabelKey, countdown: Option<f64>) -> String {
@@ -38,31 +37,6 @@ fn skip_label(key: SkipLabelKey, countdown: Option<f64>) -> String {
 }
 
 impl PlayerStage {
-    /// Un effet demandé par le moteur.
-    pub(super) fn on_overlay_effect(&mut self, effect: &PlaybackOverlayEffect, cx: &mut Context<Self>) {
-        let Some(playing) = &self.playing else { return };
-        match effect {
-            PlaybackOverlayEffect::Seek { to_ms } => {
-                let target = to_ms / 1000.0;
-                playing
-                    .player
-                    .update(cx, |player, _| player.seek(target, SeekMode::Exact));
-            }
-            // Réduite en incrustation, l'épisode suivant s'enchaîne DANS la fenêtre PiP, sans tirer
-            // l'utilisateur hors de la page qu'il parcourt (`PlayerStage` de la référence) ; la fin
-            // de la lecture, elle, la ferme.
-            PlaybackOverlayEffect::NextEpisode if self.in_pip() => self.chain_in_pip(cx),
-            PlaybackOverlayEffect::EndOfPlayback if self.in_pip() => self.close_because("end-in-pip", cx),
-            PlaybackOverlayEffect::NextEpisode => self.go_episode(true, cx),
-            // La fin de la lecture : la fiche du titre prend la place du lecteur.
-            PlaybackOverlayEffect::EndOfPlayback => {
-                let item_id = playing.target.item_id.clone();
-                route::replace(format!("/media/{item_id}"), cx);
-            }
-            _ => {}
-        }
-    }
-
     fn overlay_gesture(&mut self, gesture: PlaybackOverlayGesture, cx: &mut Context<Self>) {
         // Un refus (la suite, un passage) se dit aussi au groupe de Watch Together.
         let shown = self
@@ -73,9 +47,7 @@ impl PlayerStage {
             self.wt_dismissed(&view.overlay, cx);
         }
         if let Some(playing) = &self.playing {
-            playing
-                .overlay
-                .update(cx, |overlay, cx| overlay.step(Some(gesture), cx));
+            playing.overlay.update(cx, |overlay, cx| overlay.step(gesture, cx));
         }
     }
 

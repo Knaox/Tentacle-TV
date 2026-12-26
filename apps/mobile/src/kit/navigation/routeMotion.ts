@@ -81,6 +81,7 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
 
   // Bancs de développement : seuls à l'écran.
   "dev/kit": { motion: "slide", chrome: "none" },
+  "dev/core-data": { motion: "slide", chrome: "none" },
   "dev/episodes": { motion: "none", chrome: "none" },
   "dev/reorder": { motion: "slide", chrome: "none" },
   // Le banc des mouvements vit DANS la coquille : c'est elle qu'il éprouve.

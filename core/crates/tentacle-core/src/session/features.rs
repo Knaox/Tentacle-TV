@@ -20,4 +20,11 @@ pub const ACCOUNT_QUICK_CONNECT: Feature = Feature::new(
     &[Supply::TentacleWith("account.quickConnect"), Supply::JellyfinDirect],
 );
 
-pub const FEATURES: &[Feature] = &[ACCOUNT_QUICK_CONNECT];
+/// L'autre sens (`rapid/invite`) : montrer ici un code qu'un téléphone lit. Un serveur Tentacle qui la déclare, et
+/// lui seul : en direct, Jellyfin ne sait ni l'offrir sans risque ni la confirmer (essai du 26/12/2026).
+pub const ACCOUNT_QUICK_CONNECT_INVITE: Feature = Feature::new(
+    "account.quickConnectInvite",
+    &[Supply::TentacleWith("account.quickConnectInvite")],
+);
+
+pub const FEATURES: &[Feature] = &[ACCOUNT_QUICK_CONNECT, ACCOUNT_QUICK_CONNECT_INVITE];

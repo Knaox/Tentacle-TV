@@ -6,7 +6,9 @@ import { Icon, type IconName } from "../icons/Icon";
 import { Txt } from "../text/Txt";
 import type { TextKind } from "../text/type";
 import { useSkin, type TextRole } from "../theme";
+import { Fade } from "./Fade";
 import { Glass } from "./Glass";
+import { OFF } from "./measures";
 import { Press, reach } from "./Press";
 import { ActionGradient } from "./SkinGradient";
 import { Spinner } from "./Waiting";
@@ -44,6 +46,36 @@ export function ButtonFill({ kind, radius }: { kind: ButtonKind; radius: number 
   }
 }
 
+/** Ce qui reste du fond quand il est éteint. Le verre et le bouton sans fond gardent le leur : leur libellé suffit à le dire. */
+const FILL_OFF: Record<ButtonKind, number> = { action: OFF.wash, plain: OFF.fill, white: OFF.white, glass: 1, quiet: 1 };
+
+interface ButtonFaceProps {
+  kind: ButtonKind;
+  radius: number;
+  disabled?: boolean;
+  /** Les marges du bouton : le libellé éteint se pose exactement sur l'allumé. */
+  pad?: number;
+  children: (ink: { tone: TextRole; color?: string }) => ReactNode;
+}
+
+/**
+ * Le fond d'un bouton et ce qu'il porte, allumés ou éteints. Le geste principal porte deux libellés, l'un sur l'autre : le
+ * blanc s'en va avec le dégradé, celui à l'encre vient. Même place, même taille : rien ne saute.
+ */
+export function ButtonFace({ kind, radius, disabled, pad = 0, children }: ButtonFaceProps) {
+  const ink = inkOf(kind);
+  const fill = <ButtonFill kind={kind} radius={radius} />;
+  return (
+    <>
+      {kind === "glass" ? fill : <Fade disabled={disabled} off={FILL_OFF[kind]} style={StyleSheet.absoluteFill}>{fill}</Fade>}
+      <Fade disabled={disabled} off={kind === "action" ? 0 : OFF.text} style={st.face}>{children(ink)}</Fade>
+      {kind === "action" && disabled !== undefined ? (
+        <Fade disabled={disabled} lit={0} off={1} style={[StyleSheet.absoluteFill, st.face, { paddingHorizontal: pad }]}>{children({ tone: "ink2" })}</Fade>
+      ) : null}
+    </>
+  );
+}
+
 export interface ButtonProps {
   children: string;
   onPress?: () => void;
@@ -69,23 +101,28 @@ export const Button = memo(function Button({
   children, onPress, onLongPress, icon, kind = "plain", size = "normal", wide, busy, disabled, hint, label, after, style, testID,
 }: ButtonProps) {
   const height = HEIGHT[size];
-  const { tone, color } = inkOf(kind);
   return (
     <Press
       testID={testID}
       onPress={onPress}
       onLongPress={onLongPress}
       disabled={disabled}
+      pales={false}
       busy={busy}
       label={label ?? children}
       hint={hint}
       hitSlop={reach(height)}
       style={[st.button, { height, borderRadius: height / 2, paddingHorizontal: PAD[size] }, wide && st.wide, style]}
     >
-      <ButtonFill kind={kind} radius={height / 2} />
-      {busy ? <Spinner size={ICON[size]} tone={tone} color={color} /> : icon ? <Icon name={icon} size={ICON[size]} tone={tone} color={color} /> : null}
-      <Txt kind={TEXT[size]} tone={tone} color={color} lines={1} style={st.label}>{children}</Txt>
-      {after}
+      <ButtonFace kind={kind} radius={height / 2} disabled={disabled} pad={PAD[size]}>
+        {({ tone, color }) => (
+          <>
+            {busy ? <Spinner size={ICON[size]} tone={tone} color={color} /> : icon ? <Icon name={icon} size={ICON[size]} tone={tone} color={color} /> : null}
+            <Txt kind={TEXT[size]} tone={tone} color={color} lines={1} style={st.label}>{children}</Txt>
+            {after}
+          </>
+        )}
+      </ButtonFace>
     </Press>
   );
 });
@@ -102,6 +139,7 @@ const st = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   cell: { flexGrow: 1 },
   button: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, flexShrink: 1 },
+  face: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, flexShrink: 1 },
   wide: { alignSelf: "stretch", width: "100%" },
   label: { flexShrink: 1 },
   white: { backgroundColor: "#ffffff" },

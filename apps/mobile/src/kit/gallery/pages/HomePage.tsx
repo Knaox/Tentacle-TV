@@ -1,17 +1,24 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 
 import {
-  Button, FilmTitle, Gutter, Meta, PosterCard, RESUME_SHELF, Rail, ResumeShelf, Scene, ScenePager, Section, Shore, Star, ToggleButton, Txt, WideCard, useKitSize, useSceneHeight,
+  Button, FilmTitle, Gutter, Meta, PosterCard, RESUME_SHELF, Rail, ResumeShelf, Scene, ScenePager, Section, Star, ToggleButton, Txt, WideCard, useKitSize, useSceneHeight,
 } from "../..";
-import { FILMS, RESUMABLE, RESUME_FACES } from "../demo";
+import { FILMS, RESUMABLE, faceOf } from "../demo";
+import { HARD, hardFace } from "../hard";
+import { PassageBelow, PassageScene } from "../passages/Passage";
+import { FilmArt } from "./FilmArt";
+import type { PageProps } from "./index";
 
-const ITEMS = RESUMABLE.map((film) => ({ ...film, key: film.id, left: film.left!, picture: film.backdrop, progress: film.progress!, spoken: `Reprendre ${film.title}` }));
+const itemsOf = (films: typeof RESUMABLE) => films.map((film) => ({ ...film, key: film.id, left: film.left!, picture: film.backdrop ?? film.poster, progress: film.progress!, spoken: `Reprendre ${film.title}` }));
 const nothing = () => {};
 
 /** L'accueil de la maquette, assemblé : la scène qu'on glisse et « Là où vous en étiez » ne font qu'un. */
-export function HomePage() {
+export function HomePage({ film: hard, passage, skin }: PageProps) {
+  const films = useMemo(() => [...HARD.filter((one) => one.id === hard), ...RESUMABLE], [hard]);
+  const faces = useMemo(() => films.map((film) => hardFace(film.id) ?? faceOf(film.id)), [films]);
+  const items = useMemo(() => itemsOf(films), [films]);
   const { pad } = useKitSize();
   const height = useSceneHeight("hero");
   const [page, setPage] = useState(0);
@@ -20,11 +27,12 @@ export function HomePage() {
   const mark = useCallback((id: string, on: boolean) => setSeen((was) => ({ ...was, [id]: on })), []);
   return (
     <>
+      <PassageScene kind={passage}>
       <View>
         <ScenePager
-          items={RESUMABLE} faces={RESUME_FACES} keyOf={(film) => film.id} page={page} onPage={setPage} place={place} height={height}
+          items={films} faces={faces} keyOf={(film) => film.id} page={page} onPage={setPage} place={place} height={height}
           render={(film, artStyle) => (
-            <Scene origin={`media:${film.id}`} picture={film.backdrop} focus={film.focus} height={height} artStyle={artStyle} bottom={pad ? RESUME_SHELF.pad : RESUME_SHELF.phone}>
+            <Scene origin={`media:${film.id}`} picture={film.backdrop} art={film.backdrop ? undefined : <FilmArt poster={film.poster} />} focus={film.focus} height={height} artStyle={artStyle} bottom={pad ? RESUME_SHELF.pad : RESUME_SHELF.phone}>
               <FilmTitle title={film.title} max={pad ? 128 : 104} width={pad ? 640 : undefined} />
               <Meta strong={film.left} items={[film.genres]} style={st.meta}><Star value={film.rating} /></Meta>
               {pad ? <Txt kind="lead" tone="ink2" lines={2} style={st.story}>{film.story}</Txt> : null}
@@ -38,9 +46,10 @@ export function HomePage() {
             </Scene>
           )}
         />
-        <ResumeShelf title="Là où vous en étiez" items={ITEMS} current={page} place={place} onPress={nothing} onLongPress={nothing} holdLabel="Plus de gestes" />
+        <ResumeShelf title="Là où vous en étiez" items={items} current={page} place={place} onPress={nothing} onLongPress={nothing} holdLabel="Plus de gestes" />
       </View>
-      <Shore before="text" />
+      </PassageScene>
+      <PassageBelow kind={passage} skin={hard ?? skin}>
       <Gutter>
         <Section title="Prochains épisodes" style={st.first}>
           <Rail items={RESUMABLE.slice(1, 4)} keyOf={(film) => film.id} render={(film) => <WideCard title={film.title} note={film.genres} picture={film.backdrop} focus={film.focus} progress={film.progress} />} />
@@ -49,6 +58,7 @@ export function HomePage() {
           <Rail items={FILMS} keyOf={(film) => film.id} render={(film) => <PosterCard origin={`media:${film.id}`} title={film.title} note={film.year} rating={film.rating} seen={film.seen} picture={film.poster} />} />
         </Section>
       </Gutter>
+      </PassageBelow>
     </>
   );
 }

@@ -3,7 +3,8 @@ import { StyleSheet, View, type AccessibilityActionEvent } from "react-native";
 
 import { haptic } from "@/utils/haptics";
 import { Icon } from "../icons/Icon";
-import { STAR } from "./Badge";
+import { Fade } from "./Fade";
+import { OFF } from "./measures";
 import { Press } from "./Press";
 
 export interface RateStarsProps {
@@ -34,8 +35,8 @@ export const RateStars = memo(function RateStars({ value, count = 5, onRate, lab
       {Array.from({ length: count }, (_, i) => i + 1).map((star) => {
         const lit = star <= value;
         return (
-          <Press key={star} disabled={disabled} scale={0.85} onPress={() => rate(star === value ? 0 : star)} style={st.star}>
-            <Icon name={lit ? "star-fill" : "star-regular"} size={24} tone="ink3" color={lit ? STAR : undefined} />
+          <Press key={star} disabled={disabled} pales={false} scale={0.85} onPress={() => rate(star === value ? 0 : star)} style={st.star}>
+            <Fade disabled={disabled} off={OFF.mark}><Icon name={lit ? "star-fill" : "star-regular"} size={24} tone={lit ? "star" : "ink3"} /></Fade>
           </Press>
         );
       })}

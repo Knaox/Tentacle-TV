@@ -91,7 +91,7 @@ impl PlayerStage {
             };
             return;
         }
-        if session.local.is_some() || offline || !personal_rating_here(cx) || !watch.is_episode {
+        if session.state.kept.is_some() || offline || !personal_rating_here(cx) || !watch.is_episode {
             return;
         }
         let (Some(series_id), Some(season), Some(episode)) = (
@@ -198,7 +198,7 @@ impl PlayerStage {
         };
         let Some(playing) = &self.playing else { return };
         playing.overlay.update(cx, |overlay, cx| {
-            overlay.step(Some(PlaybackOverlayGesture::CancelNextCountdown), cx)
+            overlay.step(PlaybackOverlayGesture::CancelNextCountdown, cx)
         });
         let client = playing.session.read(cx).client();
         let item_id = playing.target.item_id.clone();

@@ -74,14 +74,16 @@ fn tell(context: &CoreContext, user_id: &str, carousels: &[&str]) {
 }
 
 fn announce(context: &CoreContext, user_id: &str, carousels: &[&str]) {
-    context.events.emit(&Event::Library(LibraryEvent::HomeUpdate {
+    let update = Event::Library(LibraryEvent::HomeUpdate {
         user_id: Some(user_id.to_owned()),
         query_keys: carousels
             .iter()
             .flat_map(|carousel| carousel_query_keys(carousel))
             .collect(),
         carousels: carousels.iter().map(|carousel| (*carousel).to_owned()).collect(),
-    }));
+    });
+    // Un geste d'ici : l'écho que le serveur en renverra ne périmera rien (`freshness::stale`).
+    crate::freshness::stale::by_gesture(context, || context.events.emit(&update));
 }
 
 #[cfg(test)]

@@ -20,6 +20,7 @@ pub fn raw_of_refusal(code: &str) -> RawProblem {
         "jellyfin_forbidden" | "forbidden" => (Some(403.0), None),
         "jellyfin_unavailable" => (Some(503.0), None),
         "jellyfin_error" | "server_error" => (Some(500.0), None),
+        crate::net::REFUSAL_RATE_LIMITED => (Some(429.0), None),
         "unreachable" | "transport" | "socket_closed" => (None, Some(Kind::Network)),
         "timeout" => (None, Some(Kind::Timeout)),
         "tls" => (None, Some(Kind::Tls)),

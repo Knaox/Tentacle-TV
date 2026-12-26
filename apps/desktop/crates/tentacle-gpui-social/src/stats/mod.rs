@@ -61,9 +61,6 @@ async fn share_access(client: Client) -> Result<bool, Refused> {
     }
 }
 
-/// Préparées depuis moins que ceci, les statistiques ne se redemandent pas.
-const PREPARED: std::time::Duration = std::time::Duration::from_secs(10);
-
 /// La période que l'adresse demande.
 fn period_of(route: &Route) -> &'static str {
     let wanted = route.query_value("period");
@@ -82,7 +79,7 @@ pub fn init(cx: &mut App) {
     });
     route::on_prepare(cx, "/stats", |route, _, cx| {
         let period = period_of(route);
-        engine::prefetch(cx, stats_key(period), PREPARED, move |client| load(client, period));
+        engine::prefetch(cx, stats_key(period), move |client| load(client, period));
     });
     // Une autre période change la page en place : ses chiffres d'avant restent, estompés, jusqu'aux nouveaux.
     route::keep_in_place(cx, "/stats");

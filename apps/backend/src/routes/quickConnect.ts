@@ -4,15 +4,15 @@ import { getRealClientIp, isPrivateIp } from "../services/networkUtils";
 import { capabilityGate } from "../serverCapabilities/declaredCapabilities";
 import { offerSessionCookie } from "./authCookie";
 import { quickConnectAccountRoutes } from "./quickConnectAccount";
-import { knownServerAddresses, quickConnectFeatures, serverIdentity } from "../quickConnect/quickConnectSettings";
-import { B64URL_32, quickConnectRequests, startQuickConnectSweeper, verifierOf } from "../quickConnect/requestStore";
+import { quickConnectInviteRoutes } from "./quickConnectInvite";
+import { knownServerAddresses, serverIdentity } from "../quickConnect/quickConnectSettings";
+import { deviceRequestRefusal, deviceRequestSchema } from "../quickConnect/deviceRequest";
+import { quickConnectRequests, startQuickConnectSweeper, verifierOf } from "../quickConnect/requestStore";
 import { sealFor } from "../quickConnect/sealing";
 import { forLog } from "../utils/logSafe";
 import {
   QUICK_CONNECT_CODE_TTL_S,
-  QUICK_CONNECT_KINDS,
   QUICK_CONNECT_POLL_INTERVAL_S,
-  quickConnectGrantOf,
   type QuickConnectClaimReply,
   type QuickConnectDelivered,
   type QuickConnectInitiateReply,
@@ -28,22 +28,10 @@ import {
  * - `POST /claim` : il relève avec son SECRET, dans le corps ; validée, sa
  *   session lui est remise UNE fois — scellée pour sa clé s'il en a donné une.
  *
- * La validation (session personnelle) est dans `quickConnectAccount.ts`.
+ * La validation (session personnelle) est dans `quickConnectAccount.ts` ; l'autre sens — le nouvel
+ * appareil LIT le code d'un appareil connecté — dans `quickConnectInvite.ts`.
  * Aucun chemin ne porte de valeur ; aucun refus ne dit si un secret existe.
  */
-
-const text = (max: number) => z.string().trim().min(1).max(max);
-
-const initiateSchema = z.object({
-  kind: z.enum(QUICK_CONNECT_KINDS),
-  deviceName: text(64),
-  client: text(64).optional(),
-  // La valeur finit dans un en-tête HTTP (cf. `auth.ts`).
-  deviceId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).optional(),
-  version: text(32).optional(),
-  verifier: z.string().regex(B64URL_32),
-  key: z.string().regex(B64URL_32).optional(),
-});
 
 const claimSchema = z.object({ secret: z.string().min(32).max(128) });
 
@@ -64,18 +52,14 @@ export const quickConnectRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", capabilityGate("account.quickConnect"));
   startQuickConnectSweeper();
   await app.register(quickConnectAccountRoutes);
+  await app.register(quickConnectInviteRoutes);
 
   app.post("/initiate", { config: { rateLimit: { max: 10, timeWindow: "1 hour" } } }, async (request, reply) => {
-    const parsed = initiateSchema.safeParse(request.body);
+    const parsed = deviceRequestSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send(refusal("invalid_request"));
     const body = parsed.data;
-    // Une clé que X25519 refuserait est écartée ici, pas au moment de sceller la session.
-    if (body.key && !sealFor(body.key, Buffer.alloc(1))) return reply.status(400).send(refusal("invalid_request"));
-    const features = quickConnectFeatures();
-    if (!features.enabled) return reply.status(403).send(refusal("disabled"));
-    if (quickConnectGrantOf(body.kind) === "account" && !features.account) {
-      return reply.status(403).send(refusal("account_sessions_unavailable"));
-    }
+    const refused = deviceRequestRefusal(body);
+    if (refused) return reply.status(refused.status).send(refusal(refused.error));
     const client = getRealClientIp(request);
     const created = quickConnectRequests.create({
       ...body,

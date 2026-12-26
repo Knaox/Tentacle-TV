@@ -1,9 +1,10 @@
 /** Les feuilles de l'app, la dernière ouverte devant. Rien n'est monté quand aucune n'est là. */
 import { Fragment, useEffect, useState } from "react";
-import { Keyboard, useWindowDimensions, type KeyboardEvent } from "react-native";
+import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKitSize } from "../../theme";
 import { useSheets } from "./sheetStore";
+import { onKeyboard } from "../keyboard";
 import { SheetView } from "./SheetView";
 import type { SheetRoom } from "./sheetGeometry";
 
@@ -30,14 +31,6 @@ function useSheetRoom(): SheetRoom {
   const { width, height } = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const [keyboard, setKeyboard] = useState(0);
-  useEffect(() => {
-    const show = (e: KeyboardEvent) => setKeyboard(e.endCoordinates.height);
-    const hide = () => setKeyboard(0);
-    const subs = [
-      Keyboard.addListener("keyboardWillShow", show), Keyboard.addListener("keyboardDidShow", show),
-      Keyboard.addListener("keyboardWillHide", hide), Keyboard.addListener("keyboardDidHide", hide),
-    ];
-    return () => subs.forEach((sub) => sub.remove());
-  }, []);
+  useEffect(() => onKeyboard(safe.bottom, setKeyboard), [safe.bottom]);
   return { width, height, safeTop: safe.top, safeBottom: safe.bottom, safeRight: safe.right, keyboard };
 }

@@ -1,6 +1,6 @@
-import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
-import { getTokenFromRequest, requireAuth, type JellyfinUser } from "../middleware/auth";
+import { getTokenFromRequest } from "../middleware/auth";
 import { getRealClientIp, isPrivateIp } from "../services/networkUtils";
 import { derivedPrivateUrl } from "../remoteAccess/pairingAddress";
 import { hostLanAddress } from "../setup/jellyfin/hostLanAddress";
@@ -10,9 +10,9 @@ import { quickConnectFeatures, quickConnectSettings, saveQuickConnectSettings } 
 import { B64URL_32, quickConnectRequests, type QuickConnectRequest } from "../quickConnect/requestStore";
 import { sealFor } from "../quickConnect/sealing";
 import { listQuickConnectSessions, revokeQuickConnectSession } from "../quickConnect/sessionRegistry";
+import { overHourlyLimit, reachableBy, refusal, requirePersonalSession, shownRequest, userOf } from "./quickConnectGuards";
 import {
   parseQuickConnectCode,
-  quickConnectGrantOf,
   type QuickConnectApproveReply,
   type QuickConnectLookupReply,
   type QuickConnectRefusalCode,
@@ -27,26 +27,6 @@ import {
  * de profil, ni « voir en tant que » — refusées ici, quoi que montre
  * l'interface. On valide toujours pour SON compte.
  */
-
-const refusal = (error: QuickConnectRefusalCode) => ({ error });
-const userOf = (request: FastifyRequest) => (request as unknown as { user: JellyfinUser }).user;
-
-async function requirePersonalSession(request: FastifyRequest, reply: FastifyReply) {
-  await requireAuth(request, reply);
-  if (reply.sent) return;
-  if (userOf(request)?.session !== "personal") return reply.status(403).send(refusal("personal_session_required"));
-}
-
-/** 30 gestes par heure et par compte, en plus de la limite par adresse des routes. */
-const HOURLY_MAX = 30;
-const gestures = new Map<string, number[]>();
-function overHourlyLimit(userId: string, now: number = Date.now()): boolean {
-  const recent = (gestures.get(userId) ?? []).filter((at) => now - at < 3_600_000);
-  recent.push(now);
-  gestures.set(userId, recent);
-  if (gestures.size > 2_000) for (const [key, times] of gestures) if (times.every((at) => now - at >= 3_600_000)) gestures.delete(key);
-  return recent.length > HOURLY_MAX;
-}
 
 const lookupSchema = z.object({ code: z.string().min(4).max(24), key: z.string().regex(B64URL_32).optional() });
 const requestSchema = z.object({ requestId: z.string().regex(/^[0-9a-f]{32}$/) });
@@ -88,6 +68,8 @@ export const quickConnectAccountRoutes: FastifyPluginAsync = async (app) => {
       const status = found === "relay_unavailable" ? 502 : found === "too_many_requests" ? 429 : 404;
       return reply.status(status).send(refusal(found));
     }
+    // Née d'une invitation : elle se confirme sur l'écran qui l'a ouverte, son code n'est montré nulle part.
+    if (found.invitedBy) return reply.status(404).send(refusal("unknown_code"));
     if (found.state !== "pending") return reply.status(409).send(refusal("already_approved"));
     // La clé LUE SUR L'ÉCRAN (QR code) doit être celle de la demande : sinon elle a été altérée en chemin.
     const scanned = parsed.data.key;
@@ -95,23 +77,14 @@ export const quickConnectAccountRoutes: FastifyPluginAsync = async (app) => {
       request.log.warn(`[quick-connect] clé différente de celle de la demande — ${found.kind}, ${found.origin}, ${found.via}`);
       return reply.status(409).send(refusal("key_mismatch"));
     }
-    return {
-      requestId: found.id,
-      kind: found.kind,
-      deviceName: found.deviceName,
-      grants: quickConnectGrantOf(found.kind),
-      origin: found.origin,
-      via: found.via,
-      keyVerified: Boolean(scanned),
-      administrator: user.isAdmin,
-    };
+    return shownRequest(found, Boolean(scanned), user);
   });
 
   app.post("/approve", limited, async (request, reply): Promise<QuickConnectApproveReply | unknown> => {
     const user = userOf(request);
     const parsed = requestSchema.safeParse(request.body);
     const pending = parsed.success ? quickConnectRequests.findById(parsed.data.requestId) : undefined;
-    if (!pending) return reply.status(404).send(refusal("unknown_code"));
+    if (!pending || !reachableBy(pending, user.userId)) return reply.status(404).send(refusal("unknown_code"));
     if (overHourlyLimit(user.userId)) return reply.status(429).send(refusal("too_many_requests"));
     const token = getTokenFromRequest(request);
     if (!token) return reply.status(403).send(refusal("personal_session_required"));
@@ -124,7 +97,8 @@ export const quickConnectAccountRoutes: FastifyPluginAsync = async (app) => {
 
   app.post("/deny", limited, async (request, reply) => {
     const parsed = requestSchema.safeParse(request.body);
-    const denied = parsed.success ? quickConnectRequests.deny(parsed.data.requestId) : null;
+    const pending = parsed.success ? quickConnectRequests.findById(parsed.data.requestId) : undefined;
+    const denied = pending && reachableBy(pending, userOf(request).userId) ? quickConnectRequests.deny(pending.id) : null;
     if (!denied) return reply.status(404).send(refusal("unknown_code"));
     request.log.info(`[quick-connect] refusée — ${denied.kind}, ${denied.origin}`);
     return { denied: true };

@@ -2,33 +2,15 @@
 //! d'où, ce qu'il reçoit, les mises en garde), puis le résultat.
 use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px};
 use tentacle_client::RapidRequest;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, ThemedInput, TitleSize, focus_on_press, title};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, ThemedInput, focus_on_press};
 use tentacle_gpui_kit::icons::Icon;
-use tentacle_gpui_kit::{bench, icon, t, theme};
+use tentacle_gpui_kit::{bench, t, theme};
 
 use super::cells::{Mood, cells};
-use super::mine::glyph;
+use super::confirm::{Words, confirm, note};
 use super::outcome::{Verdict, done, refused};
 use super::rapid::{RapidPanel, Step};
 use super::view::{beside, room};
-
-/// Une remarque, son signe devant.
-fn note(sign: Icon, text: String, ink: gpui::Rgba) -> Div {
-    div()
-        .flex()
-        .items_start()
-        .gap(px(10.0))
-        .child(icon(sign, px(19.0), ink).mt(px(2.0)))
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .text_size(px(15.0))
-                .line_height(px(23.0))
-                .text_color(ink)
-                .child(text),
-        )
-}
 
 impl RapidPanel {
     /// Le code en grandes cases. Le champ est là, par-dessus et invisible : il reçoit le clic, la frappe et
@@ -92,96 +74,30 @@ impl RapidPanel {
 
     /// « Connecter cet appareil ? » : on le reconnaît d'abord.
     fn confirm(&self, request: &RapidRequest, busy: bool, window: &Window, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
-        let kind = t!(&format!("quickConnect:kinds.{}", request.kind));
-        let origin = t!(&format!("quickConnect:origin.{}", request.origin));
-        let grants = t!(&format!("quickConnect:grants.{}", request.grants));
-        let said = |text: String, ink| {
-            div()
-                .text_size(px(16.0))
-                .line_height(px(24.0))
-                .text_color(ink)
-                .child(text)
+        let words = Words {
+            above: t!("quickConnect:confirmTitle"),
+            title: request.device_name.clone(),
+            remote: t!("quickConnect:remoteWarning"),
         };
-        let who = div()
+        let gestures = div()
             .flex()
-            .items_center()
-            .gap(px(24.0))
+            .flex_wrap()
+            .gap(px(12.0))
             .child(
-                div()
-                    .size(px(104.0))
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(28.0))
-                    .bg(p.fill_soft)
-                    .child(icon(glyph(&request.kind), px(52.0), p.text_primary)),
+                Button::new("rapid-connect", t!("quickConnect:connect"))
+                    .variant(ButtonVariant::Solid)
+                    .size(ButtonSize::Large)
+                    .disabled(busy)
+                    .on_click(cx.listener(|panel, _, window, cx| panel.answer(true, window, cx))),
             )
             .child(
-                div()
-                    .min_w_0()
-                    .flex_1()
-                    .flex()
-                    .flex_col()
-                    .gap(px(6.0))
-                    .child(said(t!("quickConnect:confirmTitle"), p.text_secondary))
-                    .child(
-                        title(request.device_name.clone(), TitleSize::D2)
-                            .max_width(room(window) - px(220.0))
-                            .lines(2),
-                    )
-                    .child(said(format!("{kind} · {origin} · {grants}"), p.text_secondary)),
+                Button::new("rapid-deny", t!("quickConnect:deny"))
+                    .variant(ButtonVariant::Soft)
+                    .size(ButtonSize::Large)
+                    .disabled(busy)
+                    .on_click(cx.listener(|panel, _, window, cx| panel.answer(false, window, cx))),
             );
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(20.0))
-            .p(px(26.0))
-            .rounded(px(24.0))
-            .bg(p.fill_subtle)
-            .child(who)
-            .when(request.key_verified, |card| {
-                card.child(note(
-                    Icon::ShieldCheck,
-                    t!("quickConnect:keyVerified"),
-                    p.status_success_fg,
-                ))
-            })
-            .when(request.administrator, |card| {
-                card.child(note(
-                    Icon::Warning,
-                    t!("quickConnect:administratorNote"),
-                    p.status_warning_fg,
-                ))
-            })
-            .when(request.origin == "remote", |card| {
-                card.child(note(
-                    Icon::Warning,
-                    t!("quickConnect:remoteWarning"),
-                    p.status_warning_fg,
-                ))
-            })
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(px(12.0))
-                    .child(
-                        Button::new("rapid-connect", t!("quickConnect:connect"))
-                            .variant(ButtonVariant::Solid)
-                            .size(ButtonSize::Large)
-                            .disabled(busy)
-                            .on_click(cx.listener(|panel, _, window, cx| panel.answer(true, window, cx))),
-                    )
-                    .child(
-                        Button::new("rapid-deny", t!("quickConnect:deny"))
-                            .variant(ButtonVariant::Soft)
-                            .size(ButtonSize::Large)
-                            .disabled(busy)
-                            .on_click(cx.listener(|panel, _, window, cx| panel.answer(false, window, cx))),
-                    ),
-            )
+        confirm(request, words, room(window), gestures)
     }
 
     fn result(&self, connected: Option<&String>, window: &Window, cx: &mut Context<Self>) -> Div {

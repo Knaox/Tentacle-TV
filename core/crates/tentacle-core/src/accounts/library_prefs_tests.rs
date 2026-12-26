@@ -35,7 +35,7 @@ fn a_library_preference_is_read_set_and_reset_through_the_server() {
     });
     let read = host.ask(json!({ "domain": "accounts", "type": "libraryPrefs" }));
     assert_eq!(
-        read["preferences"],
+        read["data"]["preferences"],
         json!([{ "libraryId": "films", "audioLang": "fre", "subtitleLang": null, "subtitleMode": "none" }]),
         "{read}"
     );
@@ -43,9 +43,9 @@ fn a_library_preference_is_read_set_and_reset_through_the_server() {
         json!({ "domain": "accounts", "type": "libraryPrefSet", "libraryId": "series",
         "audioLang": "jpn", "subtitleLang": "fre", "subtitleMode": "always" }),
     );
-    assert!(set["preferences"].is_array(), "{set}");
+    assert!(set["data"]["preferences"].is_array(), "{set}");
     let reset = host.ask(json!({ "domain": "accounts", "type": "libraryPrefReset", "libraryId": "series" }));
-    assert!(reset["preferences"].is_array(), "{reset}");
+    assert!(reset["data"]["preferences"].is_array(), "{reset}");
     let asked = seen.borrow().join(" | ");
     // La route du serveur : `PUT /api/preferences`, la bibliothèque dans le corps.
     assert!(asked.contains("Put /api/preferences |"), "{asked}");

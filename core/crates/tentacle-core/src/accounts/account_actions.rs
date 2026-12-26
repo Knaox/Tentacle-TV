@@ -43,15 +43,26 @@ pub enum AccountActionIntent {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "type", content = "data", rename_all = "camelCase")]
 #[ts(export)]
 pub enum AccountActionAnswer {
     ChangePassword,
     DeleteAccount,
-    PairedDevices { devices: Vec<PairedDevice> },
+    PairedDevices {
+        devices: Vec<PairedDevice>,
+    },
     RevokeDevice,
     ResetTasteProfile,
-    LinkedAccounts { accounts: LinkedAccounts },
+    LinkedAccounts {
+        accounts: LinkedAccounts,
+    },
+    /// L'état relu après le geste.
+    LinkTmdb {
+        accounts: LinkedAccounts,
+    },
+    ResyncRatings {
+        accounts: LinkedAccounts,
+    },
 }
 
 /// Les comptes liés (`ExternalAccountsStatus`).
@@ -209,13 +220,13 @@ pub async fn handle_account_action(
             } else {
                 server.write(HttpMethod::Delete, path, None::<&Value>).await?;
             }
-            AccountActionAnswer::LinkedAccounts {
+            AccountActionAnswer::LinkTmdb {
                 accounts: linked_accounts(context).await?,
             }
         }
         AccountActionIntent::ResyncRatings => {
             let _: Value = context.tentacle()?.post("/api/external/resync", &json!({})).await?;
-            AccountActionAnswer::LinkedAccounts {
+            AccountActionAnswer::ResyncRatings {
                 accounts: linked_accounts(context).await?,
             }
         }

@@ -22,7 +22,6 @@ impl LibraryPage {
         self.series = Some(Resource::cached(
             cx,
             prepare::key("library.series", &self.id),
-            series::FRESH,
             |page: &mut Self| page.series.get_or_insert_with(Resource::idle),
             move |client| series::series_now(client, id),
         ));

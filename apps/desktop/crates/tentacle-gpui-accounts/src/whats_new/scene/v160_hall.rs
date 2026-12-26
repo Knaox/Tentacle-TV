@@ -4,7 +4,7 @@
 use gpui::{
     AnyElement, BoxShadow, Div, IntoElement, ParentElement, Rgba, Styled, linear_color_stop, linear_gradient, point, px,
 };
-use tentacle_gpui_kit::theme::oklch::oklch;
+use tentacle_gpui_kit::theme::{SkinPalettes, oklch::oklch};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::art::{FILMS, Framing, LIGHTHOUSE, face, picture};

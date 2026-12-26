@@ -2,7 +2,7 @@
  * Le verrou du miroir de la connexion rapide : le contrat DOIT être l'octet
  * pour octet celui de `packages/shared/src/quickConnect/`.
  *
- *   cp packages/shared/src/quickConnect/quickConnectContract.ts apps/backend/src/quickConnect/
+ *   cp packages/shared/src/quickConnect/quickConnect{Contract,Invite}.ts apps/backend/src/quickConnect/
  */
 
 import { existsSync, readFileSync } from "fs";
@@ -20,9 +20,9 @@ function repoRoot(): string {
 }
 
 describe("miroir de la connexion rapide", () => {
-  it("quickConnectContract.ts est identique octet pour octet à celui de shared", () => {
+  it.each(["quickConnectContract.ts", "quickConnectInvite.ts"])("%s est identique octet pour octet à celui de shared", (file) => {
     const root = repoRoot();
-    expect(readFileSync(join(root, "apps/backend/src/quickConnect/quickConnectContract.ts"), "utf8"))
-      .toBe(readFileSync(join(root, "packages/shared/src/quickConnect/quickConnectContract.ts"), "utf8"));
+    expect(readFileSync(join(root, "apps/backend/src/quickConnect", file), "utf8"))
+      .toBe(readFileSync(join(root, "packages/shared/src/quickConnect", file), "utf8"));
   });
 });

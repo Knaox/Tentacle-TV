@@ -14,7 +14,7 @@ import { MorphGlass } from "../MorphGlass";
 import { useShellVeil } from "../ShellMotion";
 import { useShell } from "../shellStore";
 import type { ShellTabs } from "../shellTypes";
-import { useSkin } from "../../theme";
+import { FLOAT_SHADOW, useSkin } from "../../theme";
 import { BarSearch } from "./BarSearch";
 import { BarTab } from "./BarTab";
 import { useKeyboardLift } from "./useKeyboardLift";
@@ -30,12 +30,13 @@ interface TabBarProps {
 const place = ({ x, y, w, h }: Box) => ({ position: "absolute" as const, left: x, top: y, width: w, height: h });
 
 export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarProps) {
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
   const { width: screen } = useWindowDimensions();
   const bottom = barBottom(useSafeAreaInsets().bottom);
   const folded = useShell((s) => s.folded);
   const Mini = useShell((s) => s.mini);
   const miniShown = useShell((s) => s.miniShown);
+  const shadow = { boxShadow: FLOAT_SHADOW[mode] };
   const state: BarState = searching ? "search" : folded ? "folded" : "full";
   const width = screen - 2 * BAR.side;
 
@@ -70,12 +71,12 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
       style={[st.wrap, { bottom, width }, wrapStyle]}
     >
       {Mini && miniShown ? (
-        <Animated.View layout={MORPH} style={[place(miniBox(state, width)), st.shadow]}>
+        <Animated.View layout={MORPH} style={[place(miniBox(state, width)), st.round, shadow]}>
           <Mini layout={state === "folded" ? "folded" : "bar"} />
         </Animated.View>
       ) : null}
 
-      <Animated.View layout={MORPH} style={[place(pill), st.shadow]}>
+      <Animated.View layout={MORPH} style={[place(pill), st.round, shadow]}>
         <MorphGlass radius={BAR.height / 2} />
         <Animated.View layout={MORPH} style={[StyleSheet.absoluteFill, st.clip]} accessibilityRole="tablist">
           {blob ? <Animated.View layout={MORPH} style={[place(blob), st.blob, styles.fill.fill2]} /> : null}
@@ -90,7 +91,7 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
         </Animated.View>
       </Animated.View>
 
-      <Animated.View layout={MORPH} style={[place(searchBox(state, width)), st.shadow]}>
+      <Animated.View layout={MORPH} style={[place(searchBox(state, width)), st.round, shadow]}>
         <MorphGlass radius={BAR.height / 2} />
         <BarSearch open={searching} onOpen={shell.openSearch} label={shell.searchLabel} hint={shell.searchHint} on={shell.searchOn} />
       </Animated.View>
@@ -102,5 +103,5 @@ const st = StyleSheet.create({
   wrap: { position: "absolute", left: BAR.side, height: BAR.height },
   clip: { overflow: "hidden", borderRadius: BAR.height / 2 },
   blob: { borderRadius: BAR.height / 2 - BAR.inset },
-  shadow: { boxShadow: "0px 12px 34px -14px rgba(0, 0, 0, 0.55)", borderRadius: BAR.height / 2 },
+  round: { borderRadius: BAR.height / 2 },
 });

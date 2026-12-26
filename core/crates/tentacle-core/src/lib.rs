@@ -17,6 +17,7 @@
 pub mod accounts;
 pub mod admin;
 pub mod app_update;
+pub mod appearance;
 pub mod capabilities;
 pub mod community;
 pub mod connectivity;
@@ -25,6 +26,7 @@ pub mod discovery;
 pub mod door;
 pub mod extensions;
 pub mod family;
+pub mod freshness;
 #[cfg(test)]
 mod granted_deps;
 pub mod host;

@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use ts_rs::TS;
 
 use super::codes::{RapidVia, parse_code, parse_link};
+use super::invite;
 use crate::accounts::access::account_connect_refusal_of;
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -51,6 +52,10 @@ pub struct RapidEntry {
     pub account: bool,
     /// Un appareil à distance peut passer par le relais.
     pub relay: bool,
+    /// L'autre sens (`rapid/invite`) : montrer ici un code qu'un téléphone lit. Le serveur sait faire, et un
+    /// téléphone peut recevoir une session de compte.
+    #[serde(default)]
+    pub invite: bool,
 }
 
 /// La demande qu'on s'apprête à valider.
@@ -120,7 +125,7 @@ pub struct RapidSession {
 }
 
 /// Le code de refus d'un corps `{ "error": "…" }` ; inconnu : `server_error`.
-fn refusal_of(status: u16, body: &[u8]) -> &'static str {
+pub(super) fn refusal_of(status: u16, body: &[u8]) -> &'static str {
     let error = serde_json::from_slice::<Value>(body)
         .ok()
         .and_then(|value| value.get("error").and_then(Value::as_str).map(str::to_owned));
@@ -141,6 +146,11 @@ const CAPABILITIES_STEP_MS: u64 = 50;
 /// pas encore répondu : on attend que le fait soit établi — borné —, sinon l'écran croirait la
 /// fonction absente et montrerait « Jumeler une TV » devant un serveur qui sait faire.
 pub(super) async fn server_declares(context: &CoreContext) -> bool {
+    declares(context, CAPABILITY).await
+}
+
+/// La même attente, pour la capacité `capability`.
+pub(super) async fn declares(context: &CoreContext, capability: &str) -> bool {
     let on_server = |context: &CoreContext| {
         context
             .session
@@ -155,7 +165,7 @@ pub(super) async fn server_declares(context: &CoreContext) -> bool {
         context.timers.wait(CAPABILITIES_STEP_MS).await;
         waited += CAPABILITIES_STEP_MS;
     }
-    on_server(context) && context.capabilities.server_has(CAPABILITY)
+    on_server(context) && context.capabilities.server_has(capability)
 }
 
 /// `rapid/entry` : rien tant que la session n'est pas celle d'un serveur qui déclare la capacité.
@@ -176,6 +186,7 @@ pub async fn entry(context: &CoreContext) -> Result<RapidEntry, Refusal> {
         available,
         account: available && flag("account"),
         relay: available && flag("relay"),
+        invite: available && flag("account") && context.capabilities.server_has(invite::CAPABILITY),
     })
 }
 
@@ -211,8 +222,26 @@ pub async fn lookup(context: &CoreContext, input: &str) -> Result<RapidLookup, R
         .ok_or(Refusal("server_unreadable"))
 }
 
-/// `rapid/approve` et `rapid/deny`.
+/// Les refus après lesquels la demande n'existe plus : il n'y a plus rien à confirmer.
+const GONE: [&str; 3] = ["unknown_code", "expired", "already_approved"];
+
+/// `rapid/approve` et `rapid/deny`. Une demande née d'une invitation (`invite.rs`) finit l'invitation avec elle ;
+/// une réponse qui n'est pas partie la laisse à l'écran.
 pub async fn decide(context: &CoreContext, gesture: &str, request_id: &str) -> Result<RapidApproval, Refusal> {
+    let paused = invite::pause(context, request_id);
+    let outcome = send(context, gesture, request_id).await;
+    let over = match &outcome {
+        Ok(RapidApproval::Done { .. }) => true,
+        Ok(RapidApproval::Refused { code }) => GONE.contains(code),
+        Ok(RapidApproval::AccountRefused { .. }) | Err(_) => false,
+    };
+    if let Some(paused) = paused.filter(|_| !over) {
+        invite::resume(context, paused);
+    }
+    outcome
+}
+
+async fn send(context: &CoreContext, gesture: &str, request_id: &str) -> Result<RapidApproval, Refusal> {
     let server = context.tentacle().map_err(|error| Refusal(error.code()))?;
     let path = format!("/api/quick-connect/{gesture}");
     let request = server

@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { faceOfLook, type LookColors } from "./fromLook";
 import { INK } from "./inkFace";
-import { fade, mixColor, mixTrack, toCss } from "./mix";
-import { PALETTE_SIZE, ROLES, baseOf, pack, roleAt, toNumber } from "./roles";
+import { colorNow, fade, mixColor, mixTrack, toCss } from "./mix";
+import { PALETTE_SIZE, ROLES, baseOf, pack, roleAt, strengthen, toNumber } from "./roles";
 
 describe("la peau, rangée et mêlée", () => {
+  it("le haut de la nappe : le ton du film en clair, la page en sombre", () => {
+    const packed = pack(INK);
+    expect(packed[baseOf("light") + roleAt("lip")]).toBe(toNumber(INK.light!.bg3));
+    expect(packed[baseOf("dark") + roleAt("lip")]).toBe(toNumber(INK.dark.bg));
+  });
+
   it("lit six et huit chiffres, et les réécrit", () => {
     expect(toNumber("#7c3aed")).toBe(0x7c3aedff);
     expect(toNumber("#ede7fd1f")).toBe(0xede7fd1f);
@@ -15,6 +21,7 @@ describe("la peau, rangée et mêlée", () => {
     const packed = pack(INK);
     expect(packed).toHaveLength(2 * PALETTE_SIZE);
     for (const role of ROLES) {
+      if (role === "lip") continue;
       expect(packed[baseOf("dark") + roleAt(role)]).toBe(toNumber(INK.dark[role]));
       expect(packed[baseOf("light") + roleAt(role)]).toBe(toNumber(INK.light![role]));
     }
@@ -43,8 +50,26 @@ describe("la peau, rangée et mêlée", () => {
     expect(mixTrack(track, 9)).toBe(track[2]);
   });
 
+  it("du sombre au clair : part de l'un, arrive à l'autre, et rebrousse chemin sans sauter", () => {
+    const now = [0x000000ff, 0xffffffff];
+    expect([0, 0.5, 1].map((turn) => colorNow(now, 1, 0, turn, 0))).toEqual([0x000000ff, 0x808080ff, 0xffffffff]);
+    // Changer d'avis à 30 % : les deux bouts s'échangent, et l'on est à 70 % du retour, à la même couleur.
+    expect(colorNow(now, 0, 1, 0.7, 0)).toBe(colorNow(now, 1, 0, 0.3, 0));
+  });
+
   it("allège sans toucher à la teinte", () => {
     expect(fade(0x12345680, 0.5)).toBe(0x12345640);
+  });
+});
+
+describe("le contraste augmenté", () => {
+  it("chaque encre prend celle d'au-dessus, le verre devient plein, et rien d'autre ne bouge", () => {
+    const more = strengthen(INK.light!);
+    expect([more.ink, more.ink2, more.ink3]).toEqual([INK.light!.ink, INK.light!.ink, INK.light!.ink2]);
+    expect([more.glass, more.glassBar]).toEqual([INK.light!.glassSolid, INK.light!.glassSolid]);
+    expect([more.bg, more.key, more.stage]).toEqual([INK.light!.bg, INK.light!.key, INK.light!.stage]);
+    expect(pack(INK, true)).not.toEqual(pack(INK));
+    expect(pack(INK, false)).toEqual(pack(INK));
   });
 });
 
@@ -52,7 +77,7 @@ describe("la réponse du moteur", () => {
   it("chaque rôle prend sa couleur, le dégradé et son encre aussi", () => {
     const colors = new Proxy({}, { get: (_, name) => (name === "action" ? { stops: ["#1", "#2", "#3", "#4", "#5"], ink: "#fff" } : `#${String(name)}`) }) as LookColors;
     const { dark } = faceOfLook("x", { dark: colors, light: colors });
-    for (const role of ROLES) expect(dark[role], role).toMatch(/^#\w+/);
+    for (const role of ROLES) if (role !== "lip") expect(dark[role], role).toMatch(/^#\w+/);
     expect([dark.bg, dark.key, dark.glassBar, dark.onAction]).toEqual(["#surface0", "#accent", "#glassBar", "#fff"]);
     expect(dark.action).toHaveLength(5);
   });

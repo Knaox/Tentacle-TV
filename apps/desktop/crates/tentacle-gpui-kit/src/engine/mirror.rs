@@ -96,7 +96,6 @@ impl<T: Clone + 'static> Resource<T> {
         cx: &mut Context<V>,
         key: QueryKey,
         mirror: Mirror<T>,
-        fresh: Duration,
         field: fn(&mut V) -> &mut Resource<T>,
         ask: impl FnOnce(Client) -> Fut + 'static,
     ) -> Self
@@ -111,6 +110,7 @@ impl<T: Clone + 'static> Resource<T> {
             }
             found
         };
+        let fresh = super::policy::fresh(&key);
         let known = cache::read::<T>(&key);
         if let Some((value, age)) = &known
             && *age <= fresh

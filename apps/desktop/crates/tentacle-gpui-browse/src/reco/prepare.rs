@@ -4,10 +4,10 @@ use gpui::App;
 use tentacle_client::{CardModel, RecoPageView};
 use tentacle_gpui_kit::{engine, images};
 
-use super::{FRESH, card_key, page_key, reco_view};
+use super::{card_key, page_key, reco_view};
 
 pub(crate) fn prepare(cx: &mut App) {
-    engine::prefetch_then(cx, page_key(), FRESH, reco_view, |view: &RecoPageView, cx| {
+    engine::prefetch_then(cx, page_key(), reco_view, |view: &RecoPageView, cx| {
         let Some(first) = view.spotlight.as_ref().and_then(|spotlight| spotlight.choices.first()) else {
             return;
         };
@@ -18,7 +18,7 @@ pub(crate) fn prepare(cx: &mut App) {
             && engine::recall::<CardModel>(&card_key(&id)).is_none()
         {
             let key = card_key(&id);
-            engine::prefetch(cx, key, FRESH, move |client| crate::ask::card_of(client, id));
+            engine::prefetch(cx, key, move |client| crate::ask::card_of(client, id));
         }
     });
 }

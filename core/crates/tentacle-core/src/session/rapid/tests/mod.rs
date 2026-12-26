@@ -6,6 +6,8 @@ mod approve;
 mod device;
 mod discover;
 mod features;
+mod invite;
+mod join;
 mod offer;
 mod qr;
 mod relay;

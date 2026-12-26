@@ -8,12 +8,18 @@ const mocks = vi.hoisted(() => ({
   onLanguage: vi.fn(),
   openSession: vi.fn(),
   followEngineSession: vi.fn(),
+  attachCoreData: vi.fn(),
+  bindEngineLooks: vi.fn(),
 }));
 
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 vi.mock("@tentacle-tv/core-native", () => ({ nativeCoreDoor: mocks.nativeCoreDoor }));
 vi.mock("@tentacle-tv/shared", () => ({ i18n: { language: "fr", on: mocks.onLanguage } }));
-vi.mock("@tentacle-tv/api-client", () => ({ provideCoreDoor: mocks.provideCoreDoor, setCoreLanguage: mocks.setCoreLanguage }));
+vi.mock("@tentacle-tv/api-client", () => ({
+  provideCoreDoor: mocks.provideCoreDoor, setCoreLanguage: mocks.setCoreLanguage, attachCoreData: mocks.attachCoreData,
+}));
+vi.mock("../providers/queryClient", () => ({ queryClient: "cache" }));
+vi.mock("./engineLooks", () => ({ bindEngineLooks: mocks.bindEngineLooks }));
 vi.mock("../session/engineSession", () => ({ openSession: mocks.openSession, followEngineSession: mocks.followEngineSession }));
 
 const storage = {} as RNStorageAdapter;
@@ -58,6 +64,9 @@ describe("le démarrage du moteur dans l'app", () => {
     const order = [mocks.openSession, mocks.provideCoreDoor, mocks.followEngineSession].map((mock) => mock.mock.invocationCallOrder[0]!);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mocks.followEngineSession).toHaveBeenCalledWith("fr");
+    // Le tableau de fraîcheur et les couleurs du moteur, une fois chacun.
+    expect(mocks.attachCoreData.mock.calls).toEqual([["cache"]]);
+    expect(mocks.bindEngineLooks).toHaveBeenCalledTimes(1);
     expect(mocks.onLanguage).toHaveBeenCalledWith("languageChanged", mocks.setCoreLanguage);
   });
 });

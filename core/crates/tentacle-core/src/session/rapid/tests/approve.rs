@@ -19,7 +19,7 @@ fn approver(features: &str) -> TestHost {
 
 #[test]
 fn the_entry_exists_only_for_a_server_that_declares_it_and_left_it_on() {
-    let none = json!({ "available": false, "account": false, "relay": false });
+    let none = json!({ "available": false, "account": false, "relay": false, "invite": false });
     assert_eq!(
         TestHost::with_direct_session().ask(json!({ "domain": "rapid", "type": "entry" }))["data"],
         none
@@ -31,7 +31,7 @@ fn the_entry_exists_only_for_a_server_that_declares_it_and_left_it_on() {
     let on = approver(r#"{"enabled":true,"account":false,"relay":true}"#);
     assert_eq!(
         on.ask(json!({ "domain": "rapid", "type": "entry" }))["data"],
-        json!({ "available": true, "account": false, "relay": true })
+        json!({ "available": true, "account": false, "relay": true, "invite": false })
     );
     let off = approver(r#"{"enabled":false,"account":true,"relay":true}"#);
     assert_eq!(off.ask(json!({ "domain": "rapid", "type": "entry" }))["data"], none);
@@ -161,6 +161,6 @@ fn right_after_a_session_opens_the_entry_waits_for_what_the_server_says() {
     host.ask(json!({ "domain": "session", "type": "restore" }));
     assert_eq!(
         host.ask(json!({ "domain": "rapid", "type": "entry" }))["data"],
-        json!({ "available": true, "account": true, "relay": true })
+        json!({ "available": true, "account": true, "relay": true, "invite": false })
     );
 }

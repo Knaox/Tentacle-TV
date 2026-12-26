@@ -4,6 +4,7 @@
 //! - `mpv` : le bureau (et tout lecteur mpv) — `build_mpv_device_profile` ;
 //! - `browser` : le web, d'après la SONDE que le moteur fait poser au
 //!   navigateur (`probe` : les questions ici, les réponses de l'interface) ;
+//! - `mobile` : un téléphone, une tablette — le lecteur du système ou l'avancé ;
 //! - `blocks` : les briques communes.
 //!
 //! Portage à l'identique de `apps/web/src/lib/deviceProfile/` et de
@@ -12,6 +13,7 @@
 
 mod blocks;
 mod browser;
+mod mobile;
 mod mpv;
 mod probe;
 #[cfg(test)]
@@ -22,6 +24,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 pub use browser::{WebProfileOptions, build_browser_device_profile};
+pub use mobile::{MobileProfile, build_mobile_device_profile};
 pub use mpv::build_mpv_device_profile;
 pub use probe::{BrowserCaps, BrowserProbeAnswers, BrowserProbeQuestion, BrowserProbeVia, browser_probe_questions};
 
@@ -57,8 +60,10 @@ pub enum PlaybackProfileRequest {
         #[ts(optional)]
         options: Option<WebProfileOptions>,
     },
-    /// Un profil construit par l'app elle-même (lecteurs natifs du mobile et
-    /// de la TV, dont la règle n'est pas encore au moteur) — passé tel quel.
+    /// Un téléphone ou une tablette, et le lecteur choisi.
+    Mobile(MobileProfile),
+    /// Un profil construit par l'app elle-même (lecteurs natifs de la TV, dont la règle n'est pas encore au
+    /// moteur) — passé tel quel.
     Given {
         #[ts(type = "unknown")]
         profile: Value,
@@ -75,6 +80,7 @@ pub fn device_profile_json(request: &PlaybackProfileRequest, max_bitrate: Option
             options.unwrap_or_default(),
             &BrowserCaps::from_answers(probe),
         ),
+        PlaybackProfileRequest::Mobile(who) => build_mobile_device_profile(max_bitrate, who),
         PlaybackProfileRequest::Given { profile } => return given_with_bitrate(profile, max_bitrate),
     };
     serde_json::to_value(built).unwrap_or(Value::Null)

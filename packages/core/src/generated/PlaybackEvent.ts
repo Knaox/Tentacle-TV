@@ -2,8 +2,9 @@
 import type { OutageReopenReason } from "./OutageReopenReason";
 import type { PlaybackStillWatchingTrialView } from "./PlaybackStillWatchingTrialView";
 import type { PlaybackStillWatchingView } from "./PlaybackStillWatchingView";
+import type { PlayerSessionNews } from "./PlayerSessionNews";
 
 /**
  * Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
  */
-export type PlaybackEvent = { "type": "outageGateReopen", gate: number, reason: OutageReopenReason, log: string, } | { "type": "stillWatchingSettings" } & PlaybackStillWatchingView | { "type": "stillWatchingTrial" } & PlaybackStillWatchingTrialView | { "type": "itemBitrateSettled", itemId: string, };
+export type PlaybackEvent = { "type": "outageGateReopen", gate: number, reason: OutageReopenReason, log: string, } | { "type": "stillWatchingSettings" } & PlaybackStillWatchingView | { "type": "stillWatchingTrial" } & PlaybackStillWatchingTrialView | { "type": "itemBitrateSettled", itemId: string, } | { "type": "session", session: number, news: PlayerSessionNews, };

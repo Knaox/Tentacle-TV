@@ -75,21 +75,21 @@ fn hors_ligne_la_page_s_ouvre_et_un_geste_attend_puis_part_au_retour() {
         server(json!([{ "libraryId": "animes", "audioLang": "jpn", "subtitleLang": "fre", "subtitleMode": "always" }]));
     // En ligne : la photo (préférences et bibliothèques de vidéos, sans la musique).
     let online = ask(&s.host, json!({ "type": "libraryPrefs" }));
-    assert_eq!(online["offline"], false, "{online}");
+    assert_eq!(online["data"]["offline"], false, "{online}");
     assert_eq!(
-        online["libraries"],
+        online["data"]["libraries"],
         json!([{ "id": "animes", "name": "Animés" }]),
         "{online}"
     );
 
     manual(&s.host, true);
     let offline = ask(&s.host, json!({ "type": "libraryPrefs" }));
-    assert_eq!(offline["offline"], true, "{offline}");
-    assert_eq!(offline["libraries"][0]["name"], "Animés", "{offline}");
+    assert_eq!(offline["data"]["offline"], true, "{offline}");
+    assert_eq!(offline["data"]["libraries"][0]["name"], "Animés", "{offline}");
     let held = set_subtitles(&s.host, "eng");
-    assert_eq!(held["offline"], true, "{held}");
-    assert_eq!(held["pending"], 1, "{held}");
-    assert_eq!(held["preferences"][0]["subtitleLang"], "eng", "{held}");
+    assert_eq!(held["data"]["offline"], true, "{held}");
+    assert_eq!(held["data"]["pending"], 1, "{held}");
+    assert_eq!(held["data"]["preferences"][0]["subtitleLang"], "eng", "{held}");
     assert!(
         s.sent.borrow().is_empty(),
         "rien ne part hors ligne : {:?}",
@@ -98,9 +98,9 @@ fn hors_ligne_la_page_s_ouvre_et_un_geste_attend_puis_part_au_retour() {
 
     manual(&s.host, false);
     let synced = ask(&s.host, json!({ "type": "libraryPrefsSync" }));
-    assert_eq!(synced["type"], "libraryPrefsSynced", "{synced}");
-    assert_eq!(synced["pushed"], 1, "{synced}");
-    assert_eq!(synced["remaining"], 0, "{synced}");
+    assert_eq!(synced["type"], "libraryPrefsSync", "{synced}");
+    assert_eq!(synced["data"]["pushed"], 1, "{synced}");
+    assert_eq!(synced["data"]["remaining"], 0, "{synced}");
     let sent = s.sent.borrow().join(" | ");
     assert!(
         sent.contains(r#""libraryId":"animes""#) && sent.contains(r#""subtitleLang":"eng""#),
@@ -122,11 +122,11 @@ fn change_ailleurs_plus_recemment_le_serveur_garde_sa_valeur() {
                                     "subtitleMode": "always", "updatedAt": i64::MAX / 2 }]);
     manual(&s.host, false);
     let synced = ask(&s.host, json!({ "type": "libraryPrefsSync" }));
-    assert_eq!(synced["keptServer"], 1, "{synced}");
+    assert_eq!(synced["data"]["keptServer"], 1, "{synced}");
     assert!(s.sent.borrow().is_empty(), "{:?}", s.sent.borrow());
     let after = ask(&s.host, json!({ "type": "libraryPrefs" }));
-    assert_eq!(after["pending"], 0, "{after}");
-    assert_eq!(after["preferences"][0]["subtitleLang"], "ger", "{after}");
+    assert_eq!(after["data"]["pending"], 0, "{after}");
+    assert_eq!(after["data"]["preferences"][0]["subtitleLang"], "ger", "{after}");
 }
 
 #[test]
@@ -136,11 +136,11 @@ fn un_retrait_hors_ligne_part_au_retour_et_la_page_en_ligne_vide_la_file() {
     ask(&s.host, json!({ "type": "libraryPrefs" }));
     manual(&s.host, true);
     let reset = ask(&s.host, json!({ "type": "libraryPrefReset", "libraryId": "animes" }));
-    assert_eq!(reset["preferences"], json!([]), "{reset}");
+    assert_eq!(reset["data"]["preferences"], json!([]), "{reset}");
     manual(&s.host, false);
     // La page relue en ligne pousse d'abord ce qui attend.
     let page = ask(&s.host, json!({ "type": "libraryPrefs" }));
-    assert_eq!(page["offline"], false, "{page}");
+    assert_eq!(page["data"]["offline"], false, "{page}");
     assert!(
         s.sent.borrow().join(" ").contains("DELETE /api/preferences/animes"),
         "{:?}",
@@ -163,9 +163,9 @@ fn un_titre_garde_prend_la_preference_retenue_hors_ligne() {
                 "sideCars": ["3-eng.srt", "4-fre-forced.srt"] }),
     );
     assert_eq!(pick["type"], "localTracks", "{pick}");
-    assert_eq!(pick["audio"], "2", "{pick}");
+    assert_eq!(pick["data"]["audio"], "2", "{pick}");
     assert_eq!(
-        pick["subtitle"],
+        pick["data"]["subtitle"],
         json!({ "kind": "sideCar", "fileName": "3-eng.srt" }),
         "{pick}"
     );

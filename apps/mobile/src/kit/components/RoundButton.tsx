@@ -5,8 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { haptic } from "@/utils/haptics";
 import { Icon, type IconName } from "../icons/Icon";
 import { Txt } from "../text/Txt";
-import type { TextRole } from "../theme";
-import { ButtonFill, inkOf, type ButtonKind } from "./Button";
+import { ButtonFace, type ButtonKind } from "./Button";
 import { Press, reach } from "./Press";
 import { Dot } from "./Badge";
 import { Spinner } from "./Waiting";
@@ -38,15 +37,15 @@ export interface RoundButtonProps extends RoundBase {
 export const RoundButton = memo(function RoundButton({
   icon, label, hint, kind = "plain", size = 50, dot, busy, disabled, onPress, onLongPress, style, testID,
 }: RoundButtonProps) {
-  const { tone, color } = inkOf(kind);
   return (
     <Press
-      testID={testID} label={label} hint={hint} disabled={disabled} busy={busy}
+      testID={testID} label={label} hint={hint} disabled={disabled} pales={false} busy={busy}
       onPress={onPress} onLongPress={onLongPress} hitSlop={reach(size)}
       style={[st.round, { width: size, height: size, borderRadius: size / 2 }, style]}
     >
-      <ButtonFill kind={kind} radius={size / 2} />
-      {busy ? <Spinner size={iconSize(size)} tone={tone} color={color} /> : <Icon name={icon} size={iconSize(size)} tone={tone} color={color} />}
+      <ButtonFace kind={kind} radius={size / 2} disabled={disabled}>
+        {({ tone, color }) => (busy ? <Spinner size={iconSize(size)} tone={tone} color={color} /> : <Icon name={icon} size={iconSize(size)} tone={tone} color={color} />)}
+      </ButtonFace>
       {dot ? <Dot style={st.dot} /> : null}
     </Press>
   );
@@ -70,16 +69,15 @@ export const ToggleButton = memo(function ToggleButton({
     haptic("commit");
     onChange(!on);
   }, [on, onChange]);
-  const { tone, color } = inkOf(kind);
-  const lit: { tone: TextRole; color?: string } = on ? { tone: "key" } : { tone, color };
   return (
     <Press
-      testID={testID} role="switch" label={label} hint={hint} disabled={disabled} state={{ checked: on }}
+      testID={testID} role="switch" label={label} hint={hint} disabled={disabled} pales={false} state={{ checked: on }}
       onPress={toggle} hitSlop={reach(size)}
       style={[st.round, { width: size, height: size, borderRadius: size / 2 }, style]}
     >
-      <ButtonFill kind={kind} radius={size / 2} />
-      <Pop on={on}><Icon name={`${icon}-${on ? "fill" : "regular"}`} size={iconSize(size)} {...lit} /></Pop>
+      <ButtonFace kind={kind} radius={size / 2} disabled={disabled}>
+        {(ink) => <Pop on={on}><Icon name={`${icon}-${on ? "fill" : "regular"}`} size={iconSize(size)} {...(on ? { tone: "key" as const } : ink)} /></Pop>}
+      </ButtonFace>
     </Press>
   );
 });

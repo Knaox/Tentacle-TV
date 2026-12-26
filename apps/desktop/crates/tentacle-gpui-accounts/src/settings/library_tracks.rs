@@ -37,18 +37,18 @@ pub struct LibraryTracks {
 
 async fn prefs(client: Client, intent: LibraryPrefsIntent) -> Result<Shown, Refused> {
     match client.ask(AccountsIntent::LibraryPrefs(intent)).await? {
-        AccountsAnswer::LibraryPrefs(LibraryPrefsAnswer::LibraryPrefs {
-            preferences,
-            libraries,
-            offline,
-            ..
-        }) => Ok(Shown {
-            prefs: preferences,
-            libraries: libraries
+        AccountsAnswer::LibraryPrefs(
+            LibraryPrefsAnswer::LibraryPrefs(view)
+            | LibraryPrefsAnswer::LibraryPrefSet(view)
+            | LibraryPrefsAnswer::LibraryPrefReset(view),
+        ) => Ok(Shown {
+            prefs: view.preferences,
+            libraries: view
+                .libraries
                 .into_iter()
                 .map(|library| (library.id, library.name))
                 .collect(),
-            offline,
+            offline: view.offline,
         }),
         _ => Err(Refused::internal()),
     }

@@ -59,7 +59,25 @@ pub enum AdminFamiliesAnswer {
     AdminFamilies(Option<Box<AdminFamiliesView>>),
     AdminFamilyCandidates(Vec<AdminFamilyCandidate>),
     /// Un geste a abouti : la liste relue.
-    AdminFamiliesChanged(Box<AdminFamiliesView>),
+    AdminCreateFamily(Box<AdminFamiliesView>),
+    AdminAddFamilyMember(Box<AdminFamiliesView>),
+    AdminSetFamilyMember(Box<AdminFamiliesView>),
+    AdminRemoveFamilyMember(Box<AdminFamiliesView>),
+    AdminDissolveFamily(Box<AdminFamiliesView>),
+}
+
+impl AdminFamiliesAnswer {
+    /// La liste relue par un geste ; `None` : ce n'est pas la réponse d'un geste.
+    pub fn changed(self) -> Option<AdminFamiliesView> {
+        match self {
+            Self::AdminCreateFamily(view)
+            | Self::AdminAddFamilyMember(view)
+            | Self::AdminSetFamilyMember(view)
+            | Self::AdminRemoveFamilyMember(view)
+            | Self::AdminDissolveFamily(view) => Some(*view),
+            Self::AdminFamilies(_) | Self::AdminFamilyCandidates(_) => None,
+        }
+    }
 }
 
 fn role_key(role: AdminMemberRole) -> &'static str {
@@ -117,7 +135,7 @@ pub async fn handle_admin_families(
             let body =
                 json!({ "ownerUserId": owner_user_id, "members": members.iter().map(member_body).collect::<Vec<_>>() });
             gesture(context, "adminCreateFamily", &[], Some(body)).await?;
-            Ok(AdminFamiliesAnswer::AdminFamiliesChanged(Box::new(
+            Ok(AdminFamiliesAnswer::AdminCreateFamily(Box::new(
                 listing(context).await?,
             )))
         }
@@ -129,7 +147,7 @@ pub async fn handle_admin_families(
                 Some(member_body(&member)),
             )
             .await?;
-            Ok(AdminFamiliesAnswer::AdminFamiliesChanged(Box::new(
+            Ok(AdminFamiliesAnswer::AdminAddFamilyMember(Box::new(
                 listing(context).await?,
             )))
         }
@@ -148,20 +166,20 @@ pub async fn handle_admin_families(
             }
             let params = [("familyId", family_id.as_str()), ("userId", user_id.as_str())];
             gesture(context, "adminSetFamilyMember", &params, Some(body)).await?;
-            Ok(AdminFamiliesAnswer::AdminFamiliesChanged(Box::new(
+            Ok(AdminFamiliesAnswer::AdminSetFamilyMember(Box::new(
                 listing(context).await?,
             )))
         }
         I::AdminRemoveFamilyMember { family_id, user_id } => {
             let params = [("familyId", family_id.as_str()), ("userId", user_id.as_str())];
             gesture(context, "adminRemoveFamilyMember", &params, None).await?;
-            Ok(AdminFamiliesAnswer::AdminFamiliesChanged(Box::new(
+            Ok(AdminFamiliesAnswer::AdminRemoveFamilyMember(Box::new(
                 listing(context).await?,
             )))
         }
         I::AdminDissolveFamily { family_id } => {
             gesture(context, "adminDissolveFamily", &[("familyId", &family_id)], None).await?;
-            Ok(AdminFamiliesAnswer::AdminFamiliesChanged(Box::new(
+            Ok(AdminFamiliesAnswer::AdminDissolveFamily(Box::new(
                 listing(context).await?,
             )))
         }

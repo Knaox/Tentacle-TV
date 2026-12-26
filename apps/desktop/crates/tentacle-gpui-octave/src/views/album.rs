@@ -2,8 +2,6 @@
 //! puis ses titres disque par disque, et au dos la date complète et le label. L'en-tête paraît
 //! TOUT DE SUITE avec ce que la carte savait (l'instantané) ; les titres arrivent à la réponse.
 
-use std::time::Duration;
-
 use gpui::{AnyElement, Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{components, engine, t};
@@ -18,8 +16,6 @@ use crate::data::models::AudioFormat;
 use crate::data::{known, models::Album, music};
 use crate::player::actions;
 use crate::theme as oc;
-
-const FRESH: Duration = Duration::from_secs(60);
 
 pub struct AlbumView {
     id: String,
@@ -42,7 +38,7 @@ async fn load(client: tentacle_client::Client, id: String) -> Result<Album, Refu
 /// On vise cette page : ce qu'elle demandera part tout de suite, sous la même clé.
 pub(super) fn prepare(id: &str, cx: &mut gpui::App) {
     let wanted = id.to_owned();
-    engine::prefetch(cx, QueryKey::new("octave.album", &wanted), FRESH, move |client| {
+    engine::prefetch(cx, QueryKey::new("octave.album", &wanted), move |client| {
         load(client, wanted)
     });
 }
@@ -71,7 +67,6 @@ impl AlbumView {
             album: Resource::cached(
                 cx,
                 QueryKey::new("octave.album", &id),
-                FRESH,
                 |view| &mut view.album,
                 move |client| load(client, wanted),
             ),
@@ -137,7 +132,6 @@ impl Render for AlbumView {
             self.artist = Resource::cached(
                 cx,
                 QueryKey::new("octave.artist", &id),
-                super::artist::FRESH,
                 |view| &mut view.artist,
                 move |client| super::artist::load(client, id),
             );

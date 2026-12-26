@@ -6,6 +6,7 @@ import type { ConnectivityEvent } from "./ConnectivityEvent";
 import type { DiscoveryEvent } from "./DiscoveryEvent";
 import type { ExtensionsEvent } from "./ExtensionsEvent";
 import type { FamilyEvent } from "./FamilyEvent";
+import type { FreshnessEvent } from "./FreshnessEvent";
 import type { HostEvent } from "./HostEvent";
 import type { LibraryEvent } from "./LibraryEvent";
 import type { OctaveEvent } from "./OctaveEvent";
@@ -18,4 +19,4 @@ import type { WatchTogetherEvent } from "./WatchTogetherEvent";
 /**
  * Un ÉVÈNEMENT : ce que le cœur dit de lui-même, sans qu'on le lui demande.
  */
-export type Event = { "domain": "capabilities" } & CapabilitiesEvent | { "domain": "session" } & SessionEvent | { "domain": "library" } & LibraryEvent | { "domain": "playback" } & PlaybackEvent | { "domain": "offline" } & OfflineEvent | { "domain": "accounts" } & AccountsEvent | { "domain": "family" } & FamilyEvent | { "domain": "discovery" } & DiscoveryEvent | { "domain": "watchTogether" } & WatchTogetherEvent | { "domain": "extensions" } & ExtensionsEvent | { "domain": "octave" } & OctaveEvent | { "domain": "host" } & HostEvent | { "domain": "connectivity" } & ConnectivityEvent | { "domain": "appUpdate" } & AppUpdateEvent | { "domain": "rapid" } & RapidEvent;
+export type Event = { "domain": "capabilities" } & CapabilitiesEvent | { "domain": "session" } & SessionEvent | { "domain": "library" } & LibraryEvent | { "domain": "playback" } & PlaybackEvent | { "domain": "offline" } & OfflineEvent | { "domain": "accounts" } & AccountsEvent | { "domain": "family" } & FamilyEvent | { "domain": "discovery" } & DiscoveryEvent | { "domain": "watchTogether" } & WatchTogetherEvent | { "domain": "extensions" } & ExtensionsEvent | { "domain": "octave" } & OctaveEvent | { "domain": "host" } & HostEvent | { "domain": "connectivity" } & ConnectivityEvent | { "domain": "appUpdate" } & AppUpdateEvent | { "domain": "rapid" } & RapidEvent | { "domain": "freshness" } & FreshnessEvent;

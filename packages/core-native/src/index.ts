@@ -42,4 +42,5 @@ export function nativeCoreDoor(device: DeviceInfo): CoreDoor | null {
   return door;
 }
 
+export { PIXELS_SIDE, readPixels } from "./pixels";
 export { nativeStore, type NativeStore, type StoreSnapshot } from "./store";

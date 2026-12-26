@@ -133,7 +133,7 @@ pub(super) fn rasterize(lights: Lights, (columns, rows): (u32, u32)) -> Vec<u8> 
 mod tests {
     use super::*;
     use crate::theme::oklch::{contrast, over};
-    use crate::theme::themes;
+    use crate::theme::{SkinPalettes, themes};
 
     const FILM: Skin = Skin::new(208.0, 0.062, 32.0, 0.165, 0.72);
 
