@@ -242,3 +242,5 @@ fn the_client_of_the_app_reports_its_own_direct_failures() {
 
 /// Les sessions que la route laisse au relais (par construction, par restriction, par refus).
 mod relay;
+/// Une adresse injoignable ne se sonde pas sans fin (`rest`).
+mod rest;

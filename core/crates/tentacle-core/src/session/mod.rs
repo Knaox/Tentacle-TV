@@ -251,6 +251,10 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
             route::network_changed(context);
             Ok(SessionAnswer::NetworkChanged(route::view(context)))
         }
+        SessionIntent::AppActive { active } => {
+            route::app_active(context, active);
+            Ok(SessionAnswer::AppActive(route::view(context)))
+        }
         SessionIntent::JellyfinRouteFailed => {
             route::direct_failed(context);
             Ok(SessionAnswer::JellyfinRouteFailed(route::view(context)))

@@ -107,6 +107,10 @@ pub enum SessionIntent {
     /// route se revoit.
     #[serde(rename = "networkChanged")]
     NetworkChanged,
+    /// L'app passe en arrière-plan (`active: false`) ou revient au premier plan :
+    /// derrière, plus aucune sonde ne part ; au retour, la route se revoit.
+    #[serde(rename = "appActive")]
+    AppActive { active: bool },
     /// Une requête du client vers Jellyfin EN DIRECT n'a pas trouvé Jellyfin :
     /// le relais, tout de suite.
     #[serde(rename = "jellyfinRouteFailed")]
@@ -168,6 +172,8 @@ pub enum SessionAnswer {
     JellyfinRoute(JellyfinRouteView),
     #[serde(rename = "networkChanged")]
     NetworkChanged(JellyfinRouteView),
+    #[serde(rename = "appActive")]
+    AppActive(JellyfinRouteView),
     #[serde(rename = "jellyfinRouteFailed")]
     JellyfinRouteFailed(JellyfinRouteView),
     /// `null` : rien de gardé (ou trop vieux, ou une autre séance).
