@@ -1,6 +1,5 @@
 /** Les feuilles montrées, dans l'ordre où elles se sont ouvertes : la coquille les pose au-dessus de tout. */
 import { useSyncExternalStore, type ReactNode } from "react";
-import type { SkinFace, SkinMode } from "../../theme";
 
 /**
  * `auto` : au pouce sur téléphone, une carte au centre sur tablette. `side` : un panneau au bord droit,
@@ -12,8 +11,8 @@ export interface SheetSpec {
   id: number;
   visible: boolean;
   placement: SheetPlacement;
-  face?: SkinFace;
-  mode?: SkinMode;
+  /** L'habille de la peau de l'écran qui l'a ouverte. */
+  skin: (node: ReactNode) => ReactNode;
   /** VoiceOver la nomme en arrivant. */
   label?: string;
   onClose: () => void;

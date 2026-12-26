@@ -9,9 +9,9 @@ import type { MotionEntry } from "./motionEntry";
 import { zoomFrame, type Stage } from "./zoomGeometry";
 
 export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
-  const { p, rect, settled, how, radius, image, aspect } = entry;
+  const { p, rect, settled, how, hold, radius, image, aspect } = entry;
   const style = useAnimatedStyle(() => ({
-    opacity: settled.value === 1 || how.value !== "zoom" ? 0 : zoomFrame(p.value, rect.value, radius, 0, 0, stage).lens,
+    opacity: Math.max(hold.value, settled.value === 1 || how.value !== "zoom" ? 0 : zoomFrame(p.value, rect.value, radius, 0, 0, stage).lens),
     // Rangée dans une autre carte, d'une autre forme : une échelle, jamais une hauteur animée.
     transform: [{ scaleY: rect.value.h / rect.value.w / aspect }],
   }), [stage, radius, aspect]);

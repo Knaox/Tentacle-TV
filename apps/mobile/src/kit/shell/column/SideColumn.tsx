@@ -70,12 +70,12 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
     <>
       {open ? <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={t("columnFold")} /> : null}
       <Animated.View
-        layout={MORPH}
-        pointerEvents={gone || veil?.active ? "none" : "auto"}
+        pointerEvents={gone || veil?.active ? "none" : "box-none"}
         accessibilityElementsHidden={gone}
         importantForAccessibility={gone ? "no-hide-descendants" : "auto"}
-        style={[st.column, { width, top: Math.max(COLUMN.margin, safe.top + 4), bottom: Math.max(COLUMN.margin, safe.bottom - 8) }, move]}
+        style={[StyleSheet.absoluteFill, move]}
       >
+      <Animated.View layout={MORPH} style={[st.column, { width, top: Math.max(COLUMN.margin, safe.top + 4), bottom: Math.max(COLUMN.margin, safe.bottom - 8) }]}>
         <MorphGlass radius={COLUMN.radius} />
         <View style={[st.mark, thin && st.markThin]}>
           <Press label={t("home")} onPress={() => sections[0]?.items[0]?.onPress()}><TentacleLogo size={36} /></Press>
@@ -101,6 +101,7 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
         </ScrollView>
         {Mini && miniShown ? <View style={st.mini}><Mini layout={thin ? "columnThin" : "column"} /></View> : null}
         <Animated.View style={[st.foot, styles.edge.line]}>{foot(thin)}</Animated.View>
+      </Animated.View>
       </Animated.View>
     </>
   );

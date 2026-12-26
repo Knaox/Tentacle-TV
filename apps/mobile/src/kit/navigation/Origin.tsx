@@ -27,6 +27,11 @@ function measureView(view: View | null): Rect | null {
   return rect;
 }
 
+/** Le kit dit une image embarquée par son numéro, écrit : il redevient un numéro. */
+const sourceOf = (image: OriginImage | null): OriginImage | null => (
+  typeof image === "string" && /^#\d+$/.test(image) ? Number(image.slice(1)) : image
+);
+
 export function Origin({ id = null, image = null, radius = 12, style, children }: OriginProps) {
   const view = useRef<View>(null);
   const [uid] = useState(() => origins.claimUid());
@@ -34,7 +39,7 @@ export function Origin({ id = null, image = null, radius = 12, style, children }
   const scope = useContext(NavigationRouteContext)?.key ?? null;
 
   useEffect(() => {
-    const handle: OriginHandle = { uid, id, scope, image, radius, measure: () => measureView(view.current), setHidden };
+    const handle: OriginHandle = { uid, id, scope, image: sourceOf(image), radius, measure: () => measureView(view.current), setHidden };
     return origins.add(handle);
   }, [uid, id, scope, image, radius]);
 

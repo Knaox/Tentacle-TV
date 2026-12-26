@@ -23,6 +23,8 @@ export interface MotionEntry {
   /** Le mouvement joué en ce moment : un fondu quand l'écran en remplace un autre. */
   how: SharedValue<MotionMode>;
   rect: SharedValue<Rect>;
+  /** 1 : la page n'a pas encore son contenu ; l'image d'origine la couvre, où qu'en soit le mouvement. */
+  hold: SharedValue<number>;
   /** Le haut de la page qui défile ; négatif tant qu'aucune ne s'est déclarée. */
   scrollTop: SharedValue<number>;
   /** Une zone garde le doigt pour elle (curseur, carte à lancer). */
@@ -59,6 +61,7 @@ export function createEntry(
     settled: makeMutable(opened ? 1 : 0),
     how: makeMutable<MotionMode>(mode),
     rect: makeMutable(rect),
+    hold: makeMutable(!opened && source.image !== null ? 1 : 0),
     scrollTop: makeMutable(NO_SCROLL),
     held: makeMutable(false),
     mode,
