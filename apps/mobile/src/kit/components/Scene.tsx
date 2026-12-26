@@ -1,5 +1,5 @@
-import { memo, type ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { memo, useCallback, useMemo, useState, type ReactNode } from "react";
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import Animated from "react-native-reanimated";
 
@@ -34,7 +34,11 @@ export interface SceneProps {
 export const Scene = memo(function Scene({ picture, focus, height, children, art, artStyle, origin, bottom, style }: SceneProps) {
   const { left, right } = useGutters();
   const { pad } = useKitSize();
-  const veil = VEIL[useSkin().page];
+  const { page } = useSkin();
+  const foot = bottom ?? (pad ? 26 : 18);
+  const [text, setText] = useState(0);
+  const measure = useCallback((event: LayoutChangeEvent) => setText(Math.round(event.nativeEvent.layout.height)), []);
+  const veil = useMemo(() => (page === "light" && text > 0 ? veilUnder(text, foot, height) : VEIL[page]), [page, text, foot, height]);
   return (
     <DarkSkin>
       <SceneGround height={height} style={style}>
@@ -50,7 +54,7 @@ export const Scene = memo(function Scene({ picture, focus, height, children, art
         <SkinFade role="stage" {...veil.down} style={st.top} />
         {/* Sur tablette, le texte vit à gauche : l'ombre vient aussi de ce côté. */}
         {pad ? <SkinFade role="stage" horizontal at={SIDE_AT} alphas={SIDE} style={StyleSheet.absoluteFill} /> : null}
-        <View pointerEvents="box-none" style={[st.content, { left, right, bottom: bottom ?? (pad ? 26 : 18) }]}>{children}</View>
+        <View pointerEvents="box-none" onLayout={page === "light" ? measure : undefined} style={[st.content, { left, right, bottom: foot }]}>{children}</View>
       </SceneGround>
     </DarkSkin>
   );
@@ -67,12 +71,16 @@ interface Veil {
   alphas: readonly [number, number, ...number[]];
 }
 
+interface Veils {
+  up: Veil;
+  down: Veil;
+}
+
 /**
  * Ce qui assoit le texte sur l'image. En sombre, les arrêts de la maquette : plein en bas, plus rien aux deux tiers. En
- * clair, le voile est plus clair (il porte la couleur du film) : il monte un peu plus haut pour que le blanc se lise aussi
- * bien, et par arrêts plus rapprochés, sans palier visible.
+ * clair, le voile porte la couleur du film : il part d'une hauteur moyenne, puis suit le texte dès qu'on sait sa hauteur.
  */
-const VEIL: Record<SkinMode, { up: Veil; down: Veil }> = {
+const VEIL: Record<SkinMode, Veils> = {
   dark: {
     up: { at: [0, 0.32, 0.56, 0.8, 0.99], alphas: [0, 0, 0.42, 0.86, 1] },
     down: { at: [0, 1], alphas: [0.42, 0] },
@@ -82,6 +90,20 @@ const VEIL: Record<SkinMode, { up: Veil; down: Veil }> = {
     down: { at: [0, 0.35, 0.7, 1], alphas: [0.6, 0.46, 0.18, 0] },
   },
 };
+/** Au-dessus du texte, en points : le voile y naît, sans bord visible. */
+const RISE = 120;
+/**
+ * Le voile d'une scène claire, à la mesure de ce qu'elle porte : un titre d'une ligne laisse l'image entière au-dessus de lui,
+ * un titre de deux lignes a son contraste jusqu'en haut. 56 % sous la première ligne : un blanc pur dessous tient encore 3:1.
+ */
+function veilUnder(text: number, foot: number, height: number): Veils {
+  const top = Math.max(0, height - foot - text);
+  const start = Math.max(0, top - RISE);
+  const spot = (y: number) => Math.min(1, Math.max(0, y / height));
+  const at = [0, start, start + (top - start) * 0.45, top, top + text * 0.5, top + text * 0.85, height].map(spot);
+  return { up: { at: at as unknown as Veil["at"], alphas: [0, 0, 0.2, 0.56, 0.74, 0.88, 1] }, down: VEIL.light.down };
+}
+
 const SIDE_AT = [0, 0.12, 0.42, 0.68, 1] as const;
 const SIDE = [0.66, 0.66, 0.34, 0, 0] as const;
 const FADE = { duration: 220, effect: "cross-dissolve" } as const;
