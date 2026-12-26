@@ -5,10 +5,12 @@
 //! Une diffusion vers 255.255.255.255 : Jellyfin répond à l'adresse de
 //! l'émetteur. ⚠️ iOS exige l'autorisation « réseau local » de l'utilisateur
 //! (et, pour la diffusion, le droit `com.apple.developer.networking.multicast`
-//! accordé par Apple) : sans eux l'envoi échoue, et la découverte le dit
-//! (`networkSearched: false`) — l'adresse se tape alors à la main.
+//! accordé par Apple). Sans ce droit, l'app iOS ne diffuse RIEN (`UdpProbe::offered`) : l'envoi
+//! échouerait de toute façon, après avoir fait poser une question à l'utilisateur. La découverte le dit
+//! (`networkSearched: false`), montre les serveurs déjà connus, et l'adresse se tape.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::rc::Rc;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -20,6 +22,14 @@ use tokio::time::{Instant, timeout_at};
 const MAX_READ_FAILURES: u32 = 8;
 
 pub struct UdpProbe;
+
+impl UdpProbe {
+    /// La diffusion là où l'app en a le droit. iOS : à rendre le jour où Apple accorde le droit
+    /// multicast (décision 8 du chantier mobile, demande de Damien en cours).
+    pub fn offered() -> Option<Rc<dyn DatagramProbe>> {
+        (!cfg!(target_os = "ios")).then(|| Rc::new(Self) as Rc<dyn DatagramProbe>)
+    }
+}
 
 #[async_trait(?Send)]
 impl DatagramProbe for UdpProbe {
