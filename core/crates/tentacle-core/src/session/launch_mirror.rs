@@ -50,8 +50,20 @@ const KEYED: [&str; 1] = ["home.row:"];
 /// La clé d'une demande à préfixe : courte, sans caractère de contrôle.
 const KEY_MAX: usize = 128;
 
+/// Une réponse de la porte (`freshness::launch`) : son nom est la question entière, en JSON.
+const DOOR: &str = "door:";
+const DOOR_MAX: usize = 1024;
+
+/// Le nom d'une réponse de la porte, d'après la question.
+pub fn door_slot(intent: &str) -> String {
+    format!("{DOOR}{intent}")
+}
+
 /// Cette demande entre-t-elle au miroir ? PUR, testé.
 pub fn admitted(slot: &str) -> bool {
+    if let Some(intent) = slot.strip_prefix(DOOR) {
+        return !intent.is_empty() && intent.len() <= DOOR_MAX;
+    }
     if EXACT.contains(&slot) {
         return true;
     }
@@ -85,6 +97,25 @@ pub fn read(storage: &Storage, owner: &str, slot: &str, now: i64) -> Result<Opti
         .optional()
     })?;
     Ok(row.filter(|(_, saved_at)| shown(*saved_at, now)).map(|(body, _)| body))
+}
+
+/// Toutes les réponses de la porte gardées par cette séance, qui se montrent encore :
+/// `(question, réponse, gardée à)`, les plus récentes d'abord.
+pub fn door_slots(storage: &Storage, owner: &str, now: i64) -> Result<Vec<(String, String, i64)>, StorageError> {
+    let rows: Vec<(String, String, i64)> = storage.run(|db| {
+        let mut wanted = db.prepare(
+            "SELECT substr(slot, ?2), body, saved_at FROM launch_mirror
+             WHERE owner = ?1 AND slot GLOB 'door:*' ORDER BY saved_at DESC, slot",
+        )?;
+        let start = DOOR.len() as i64 + 1;
+        wanted
+            .query_map(params![owner, start], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+            .collect()
+    })?;
+    Ok(rows
+        .into_iter()
+        .filter(|(_, _, saved_at)| shown(*saved_at, now))
+        .collect())
 }
 
 /// Garde la réponse fraîche ; `false` : elle n'entre pas (demande hors liste, trop grande).

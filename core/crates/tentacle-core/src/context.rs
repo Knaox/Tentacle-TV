@@ -40,6 +40,8 @@ type TypedListener = Rc<dyn Fn(&Event)>;
 pub struct EventBus {
     listeners: Rc<RefCell<Vec<Listener>>>,
     typed: Rc<RefCell<Vec<TypedListener>>>,
+    /// Les guets du cœur lui-même (la fraîcheur) : prévenus d'abord, et ce n'est pas une app qui écoute.
+    watches: Rc<RefCell<Vec<TypedListener>>>,
 }
 
 impl EventBus {
@@ -52,6 +54,11 @@ impl EventBus {
         self.typed.borrow_mut().push(Rc::new(listener));
     }
 
+    /// Pose un guet du cœur sur ses propres évènements.
+    pub(crate) fn watch(&self, listener: impl Fn(&Event) + 'static) {
+        self.watches.borrow_mut().push(Rc::new(listener));
+    }
+
     /// Vrai si quelqu'un écoute le cœur.
     pub fn has_listeners(&self) -> bool {
         !self.listeners.borrow().is_empty() || !self.typed.borrow().is_empty()
@@ -60,6 +67,10 @@ impl EventBus {
     /// Dit un évènement à tous les abonnés (JSON de `Event`, ou l'évènement).
     pub fn emit(&self, event: &Event) {
         // Copie des listes : un écouteur peut s'abonner pendant qu'on le prévient.
+        let watches: Vec<TypedListener> = self.watches.borrow().clone();
+        for watch in watches {
+            watch(event);
+        }
         let typed: Vec<TypedListener> = self.typed.borrow().clone();
         for listener in typed {
             listener(event);
