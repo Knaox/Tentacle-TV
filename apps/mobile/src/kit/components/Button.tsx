@@ -79,6 +79,8 @@ export function ButtonFace({ kind, radius, disabled, pad = 0, children }: Button
 export interface ButtonProps {
   children: string;
   onPress?: () => void;
+  /** Le doigt se pose (`Press`). */
+  onPressIn?: () => void;
   onLongPress?: () => void;
   icon?: IconName;
   kind?: ButtonKind;
@@ -98,13 +100,14 @@ export interface ButtonProps {
 }
 
 export const Button = memo(function Button({
-  children, onPress, onLongPress, icon, kind = "plain", size = "normal", wide, busy, disabled, hint, label, after, style, testID,
+  children, onPress, onPressIn, onLongPress, icon, kind = "plain", size = "normal", wide, busy, disabled, hint, label, after, style, testID,
 }: ButtonProps) {
   const height = HEIGHT[size];
   return (
     <Press
       testID={testID}
       onPress={onPress}
+      onPressIn={onPressIn}
       onLongPress={onLongPress}
       disabled={disabled}
       pales={false}

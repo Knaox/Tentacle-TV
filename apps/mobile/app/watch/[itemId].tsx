@@ -14,6 +14,7 @@ import { useConnectivity } from "@/offline/useConnectivity";
 import { useHasLocalContent, useOfflineMode } from "@/offline/useOfflineMode";
 import { LocalPlayerScreen } from "@/screens/LocalPlayerScreen";
 import { PlayerScreen } from "@/screens/PlayerScreen";
+import { readWatchAddress } from "@/player/session/playerAddress";
 import { PLAYER } from "@/theme";
 
 /** Pourquoi l'app est hors ligne, en cause du modèle d'erreur. */
@@ -59,15 +60,13 @@ export default function WatchRoute() {
 }
 
 function WatchRouteContent() {
-  // `version` : la version choisie sur la fiche (`VERSION_QUERY_PARAM`), sinon celle de Jellyfin.
-  const { itemId, version, source } = useLocalSearchParams<{ itemId: string; version?: string; source?: string }>();
+  const { itemId, version, startSeconds, fromServer: forceServer = false } = readWatchAddress(useLocalSearchParams());
   const router = useRouter();
   const { localSource, waiting, refetch } = useLocalSource(itemId);
   const offline = useOfflineMode();
   const { state, reason, jellyfinAlone } = useConnectivity();
   const manual = state === "offline-manual";
   const hasLocalContent = useHasLocalContent() === true;
-  const forceServer = source === "server";
   const frozen = useRef<OfflineLocalSource | null>(null);
   if (localSource === null || forceServer) frozen.current = null;
   else if (frozen.current === null || frozen.current.fileId !== localSource.fileId) frozen.current = localSource;
@@ -103,7 +102,7 @@ function WatchRouteContent() {
     );
   }
   if (frozen.current !== null) {
-    return <LocalPlayerScreen itemId={itemId} localSource={frozen.current} />;
+    return <LocalPlayerScreen itemId={itemId} localSource={frozen.current} startSeconds={startSeconds ?? undefined} />;
   }
   if (offline && !streamed.current) {
     return (
@@ -117,5 +116,5 @@ function WatchRouteContent() {
     );
   }
   streamed.current = true;
-  return <PlayerScreen itemId={itemId} version={version} />;
+  return <PlayerScreen itemId={itemId} version={version ?? undefined} startSeconds={startSeconds ?? undefined} />;
 }

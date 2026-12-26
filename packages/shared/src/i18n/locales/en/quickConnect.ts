@@ -58,6 +58,32 @@ export default {
     goneHint: "The request went unanswered for too long. Show a new code.",
   },
 
+  // ── On phones and tablets: the viewfinder, both ways round ──
+  phone: {
+    approveLead: "Aim at the code shown on the device, or type it.",
+    joinLead: "Aim at the QR code on a device that's already connected, or type its code.",
+    joinScanLead: "Aim at the QR code on a device that's already connected: it also gives your server's address.",
+    joinWhere: "On the computer, open Quick Connect, then “Connect a phone”.",
+    orCode: "Or the code",
+    showCode: "Show a code",
+    showQr: "Or aim at it from a phone that's already connected.",
+    readCode: "Read a code",
+    confirmThere: "Confirm on the other device",
+    confirmThereHint: "It's asking whether this is yours. Say yes, and you're connected here.",
+    doneHint: "You can disconnect it in “TV and devices”.",
+    waitingOn: "Server “{{name}}”",
+    showWayHint: "It aims at a QR code, with nothing to type.",
+    enterHint: "A new device shows a code, you approve it here.",
+    tvLead: "Open Tentacle on the TV: it shows four characters.",
+    tvHint: "Four characters, and the TV is yours.",
+    inviteHere: "This QR code connects a new device: this one already is.",
+    requestHere: "This QR code is approved from a device that's already connected. On this one, sign in first.",
+    cameraBusy: "The camera isn't responding: another app may be using it.",
+    cameraOff: "Camera access is off.",
+    typeInstead: "Type the code shown, just below.",
+    addressInstead: "Enter your server's address: you can type the code after that.",
+  },
+
   sessionsTitle: "Connected devices",
   noSessions: "No device connected by a code.",
   connectedOn: "Connected on {{date}}",
@@ -100,6 +126,7 @@ export default {
   },
 
   refusals: {
+    other_server: "This QR code comes from a different server: connect the device to your server, then try again.",
     disabled: "Quick Connect is turned off on this server.",
     invalid_request: "This request could not be read. Try again.",
     too_many_requests: "Too many attempts: wait a few minutes.",

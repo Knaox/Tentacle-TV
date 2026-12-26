@@ -26,6 +26,8 @@ import { PlayerTopActions } from "../components/player/PlayerTopActions";
 interface Props {
   itemId: string;
   localSource: OfflineLocalSource;
+  /** Un instant demandé (« Depuis le début » : 0) ; absent, la reprise de l'appareil. */
+  startSeconds?: number;
 }
 
 /**
@@ -37,7 +39,7 @@ interface Props {
  * lecteur avancé lit le MKV et ses pistes tel quel, le lecteur système garde
  * ce qu'il lit le mieux.
  */
-export function LocalPlayerScreen({ itemId, localSource }: Props) {
+export function LocalPlayerScreen({ itemId, localSource, startSeconds }: Props) {
   const router = useRouter();
   const engineRef = useRef<PlayerEngineHandle>(null);
 
@@ -130,6 +132,7 @@ export function LocalPlayerScreen({ itemId, localSource }: Props) {
     onFailure: (error) => report(localExists(localSource.fileUri) ? { from: "engine", engine: eng.engine, error } : { from: "missingFile" }),
     onDirectPlayFailed,
     onEnded: () => { setEnded(true); },
+    startOverrideSeconds: startSeconds,
   });
 
   const playback = usePlaybackOverlayMobile({
@@ -192,7 +195,7 @@ export function LocalPlayerScreen({ itemId, localSource }: Props) {
       engineRef={engineRef}
       streamUrl={pb.streamUrl as string}
       headers={pb.headers}
-      startPositionMs={pb.startPositionMs}
+      startPositionMs={startSeconds === undefined ? pb.startPositionMs : startSeconds * 1000}
       isDirectPlay
       streams={pb.streams}
       // Les index sont ceux du moteur qui lit : Jellyfin pour le lecteur

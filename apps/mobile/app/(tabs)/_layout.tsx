@@ -6,6 +6,7 @@ import { useIsFocused } from "@react-navigation/native";
 import { CoreScreenActive } from "@tentacle-tv/api-client";
 import { usePrefetchPluginBundles } from "@/hooks/useActivePlugins";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
+import { BesideColumn } from "@/kit/shell/BesideColumn";
 import { ShellHeader } from "@/kit/shell/ShellHeader";
 import { TIME, useCalm } from "@/kit/motion";
 import { useKitSize } from "@/kit/theme";
@@ -30,11 +31,22 @@ export default function TabsLayout() {
 
 const noBar = () => null;
 
+/**
+ * Les onglets refaits passent sous la colonne d'iPad et posent leurs marges eux-mêmes. Les autres se posent à côté d'elle,
+ * comme avant : un onglet refait s'ajoute ici.
+ */
+const BLEED_TABS: ReadonlySet<string> = new Set();
+const BESIDE = {} as const;
+
 /** Un onglet quitté reste monté : il ne redemande rien au moteur tant qu'on ne le regarde pas. */
 function Watched({ children }: { children: ReactElement }) {
   return <CoreScreenActive active={useIsFocused()}>{children}</CoreScreenActive>;
 }
-const tabLayout = (screen: Parameters<typeof withScreenBoundary>[0]) => <Watched>{withScreenBoundary(screen)}</Watched>;
+function tabLayout(screen: Parameters<typeof withScreenBoundary>[0] & { route: { name: string } }) {
+  const bounded = withScreenBoundary(screen);
+  return <Watched>{BLEED_TABS.has(screen.route.name) ? bounded : <BesideColumn options={BESIDE} root>{bounded}</BesideColumn>}</Watched>;
+}
+
 
 /** De quel côté arrive l'onglet : celui où il est dans la barre. À peine, le temps d'un fondu. */
 const SHIFT = 14;

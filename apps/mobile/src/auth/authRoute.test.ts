@@ -20,6 +20,18 @@ describe("resolveAuthRoute", () => {
     expect(resolveAuthRoute({ segments: ["(auth)", "login"], session: NOBODY, jellyfinChosen: true })).toBeNull();
   });
 
+  it("un QR code visé avant toute connexion mène à la connexion rapide de l'entrée, avec ou sans serveur", () => {
+    for (const session of [NOBODY, CHOSEN]) {
+      expect(resolveAuthRoute({ segments: ["quick-connect"], session, jellyfinChosen: false, linkWaits: true })).toBe("/(auth)/quick-connect");
+      expect(resolveAuthRoute({ segments: ["(auth)", "quick-connect"], session, jellyfinChosen: false })).toBeNull();
+    }
+    // La session a fini pendant qu'on validait un appareil : la connexion, comme de partout.
+    expect(resolveAuthRoute({ segments: ["quick-connect"], session: CHOSEN, jellyfinChosen: false })).toBe("/(auth)/login");
+    // Connecté : la page de l'entrée cède à l'accueil, celle de l'app reste.
+    expect(resolveAuthRoute({ segments: ["(auth)", "quick-connect"], session: OPEN, jellyfinChosen: false })).toBe("/(tabs)");
+    expect(resolveAuthRoute({ segments: ["quick-connect"], session: OPEN, jellyfinChosen: false, linkWaits: true })).toBeNull();
+  });
+
   it("ouvre l'accueil d'une session, par un serveur ou en direct", () => {
     for (const session of [OPEN, DIRECT]) {
       expect(resolveAuthRoute({ segments: ["(auth)", "login"], session, jellyfinChosen: false })).toBe("/(tabs)");

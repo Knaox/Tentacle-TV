@@ -155,4 +155,5 @@ export default {
   directTooOld: "This Jellyfin runs version {{version}}: Tentacle needs version {{min}} or newer.",
   directKnownServer: "Used before",
   directOnNetwork: "On this network",
+  directNewCode: "New code",
 } as const;

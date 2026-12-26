@@ -97,4 +97,13 @@ export default {
   forgotPasswordAdmin: "Seul l'administrateur de votre serveur peut le changer. Dites-lui votre nom d'utilisateur : il vous en donnera un nouveau.",
   languageLine: "Langue :",
   interfaceLanguage: "Langue de l'interface",
+  // Quick Connect de Jellyfin, en connexion directe (mobile, bureau).
+  quickConnectUse: "Se connecter avec Quick Connect",
+  quickConnectDisabled: "Quick Connect n'est pas activé sur ce Jellyfin. Utilisez votre nom et votre mot de passe.",
+  quickConnectExpired: "Ce code a expiré. Demandez-en un nouveau.",
+  quickConnectFailed: "La connexion par Quick Connect n'a pas abouti. Réessayez.",
+  quickConnectStep1: "Ouvrez Jellyfin sur votre téléphone ou votre navigateur, et connectez-vous à votre compte.",
+  quickConnectStep2: "Ouvrez le menu de votre compte, puis la page Quick Connect.",
+  quickConnectTentacle: "Ou dans Tentacle sur votre téléphone, connecté à ce Jellyfin : Profil › TV et appareils.",
+  usePasswordInstead: "Utiliser un mot de passe",
 } as const;

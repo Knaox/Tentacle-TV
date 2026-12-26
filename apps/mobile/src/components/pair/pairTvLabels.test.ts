@@ -7,9 +7,9 @@ import enCommon from "../../../../../packages/shared/src/i18n/locales/en/common"
 /** Le mot que le mobile n'écrit jamais (CLAUDE.md, espace `offline`). */
 const FORBIDDEN = /t[ée]l[ée]charg|download/i;
 
-/** Ce que lit « Appareils et TV » : PairTvSection, PairTvCard, PairedDevicesSection. */
+/** Ce que lisent « Jumeler votre TV » et « TV et appareils » : PairTvForm, CodeCells, PairedDevices. */
 const PAIRING_KEYS = [
-  "pairYourTV", "enterTVCode", "codeExpireNote", "pairTV", "tvPairedSuccess", "pairAnotherTv", "codeCharacter",
+  "pairYourTV", "enterTVCode", "codeExpireNote", "pairTV", "tvPairedSuccess", "pairAnotherTv", "codeInvalid", "relayError", "pairingUnavailable",
   "pairedDevices", "noPairedDevices", "lastActive", "revoke", "revokeConfirm", "devicesLoadError", "cancel",
 ] as const;
 
