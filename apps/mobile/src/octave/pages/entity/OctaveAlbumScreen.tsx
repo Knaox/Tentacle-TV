@@ -18,6 +18,7 @@ import { albumPreview, inDiscOrder, longReleaseDate, queueActions } from "@tenta
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { typography, useTheme } from "@/theme";
+import { PullGuard } from "@/kit/navigation/PullGuard";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
 import { KeepCollectionButton } from "../../offline/KeepCollectionButton";
 import { OctavePagesHost } from "../actions/OctavePagesHost";
@@ -157,29 +158,31 @@ export function OctaveAlbumScreen({ id }: { id: string }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.FlatList
-        data={preview ? [] : rows}
-        keyExtractor={(r) => (r.kind === "disc" ? `disc:${r.disc}` : r.track.key)}
-        renderItem={({ item }) =>
-          item.kind === "disc" ? (
-            <Text style={[typography.bodyBold, { color: theme.colors.text.secondary, paddingHorizontal: gutter, paddingTop: 16, paddingBottom: 6 }]}>{t("album.disc", { number: item.disc })}</Text>
-          ) : selection.selecting ? (
-            <SelectableTrackRow track={item.track} index={item.index} list={tracks} contextId={contextId} gutter={gutter} numbered hide={HIDE} rowKey={item.track.key} selected={selection.selected.has(item.track.key)} onToggle={selection.toggle} />
-          ) : (
-            <TrackRow track={item.track} index={item.index} list={tracks} contextId={contextId} playing={current === item.track.key} onPlay={play} numbered gutter={gutter} hide={HIDE} />
-          )
-        }
-        extraData={selection.selecting ? selection.selected : null}
-        ListHeaderComponent={header}
-        ListFooterComponent={footer}
-        onScroll={scrollProps.onScroll}
-        scrollEventThrottle={16}
-        contentOffset={scrollProps.contentOffset}
-        contentContainerStyle={{ paddingBottom: bottomInset + (selection.selecting ? SELECTION_BAR_ROOM : 0) }}
-        initialNumToRender={14}
-        windowSize={9}
-        removeClippedSubviews={clipsOffscreenCells(Platform.OS)}
-      />
+      <PullGuard>
+        <Animated.FlatList
+          data={preview ? [] : rows}
+          keyExtractor={(r) => (r.kind === "disc" ? `disc:${r.disc}` : r.track.key)}
+          renderItem={({ item }) =>
+            item.kind === "disc" ? (
+              <Text style={[typography.bodyBold, { color: theme.colors.text.secondary, paddingHorizontal: gutter, paddingTop: 16, paddingBottom: 6 }]}>{t("album.disc", { number: item.disc })}</Text>
+            ) : selection.selecting ? (
+              <SelectableTrackRow track={item.track} index={item.index} list={tracks} contextId={contextId} gutter={gutter} numbered hide={HIDE} rowKey={item.track.key} selected={selection.selected.has(item.track.key)} onToggle={selection.toggle} />
+            ) : (
+              <TrackRow track={item.track} index={item.index} list={tracks} contextId={contextId} playing={current === item.track.key} onPlay={play} numbered gutter={gutter} hide={HIDE} />
+            )
+          }
+          extraData={selection.selecting ? selection.selected : null}
+          ListHeaderComponent={header}
+          ListFooterComponent={footer}
+          onScroll={scrollProps.onScroll}
+          scrollEventThrottle={16}
+          contentOffset={scrollProps.contentOffset}
+          contentContainerStyle={{ paddingBottom: bottomInset + (selection.selecting ? SELECTION_BAR_ROOM : 0) }}
+          initialNumToRender={14}
+          windowSize={9}
+          removeClippedSubviews={clipsOffscreenCells(Platform.OS)}
+        />
+      </PullGuard>
       <PageTopBar
         title={data?.title ?? ""}
         scrollY={scrollY}

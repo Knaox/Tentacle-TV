@@ -14,6 +14,7 @@ import { ownedCount, useOwnedTracks, usePlayabilityProbe } from "@tentacle-tv/ap
 import { useOctavePagesProvider } from "../env/pagesEnv";
 import { queueActions } from "@tentacle-tv/shared/octave";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
+import { PullGuard } from "@/kit/navigation/PullGuard";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
 import { OctavePagesHost } from "../actions/OctavePagesHost";
 import { usePagesCurrentKey, usePagesPlayer } from "../env/pagesPlayer";
@@ -107,21 +108,23 @@ export function TrackCollectionPage({ head, tracks: raw, contextId, pending, fai
   );
   return (
     <View style={{ flex: 1 }}>
-      <Animated.FlatList
-        data={pending ? NO_TRACKS : (tracks as MusicTrack[])}
-        keyExtractor={(track) => track.key}
-        renderItem={({ item, index }) => <TrackRow track={item} index={index} list={tracks} contextId={contextId} playing={current === item.key} onPlay={play} gutter={gutter} />}
-        ListHeaderComponent={header}
-        ListFooterComponent={footer ?? null}
-        onScroll={scrollProps.onScroll}
-        scrollEventThrottle={16}
-        contentOffset={scrollProps.contentOffset}
-        contentContainerStyle={{ paddingBottom: bottomInset }}
-        initialNumToRender={12}
-        windowSize={9}
-        removeClippedSubviews={clipsOffscreenCells(Platform.OS)}
-        accessibilityLabel={head?.title ?? t("common.playAll")}
-      />
+      <PullGuard>
+        <Animated.FlatList
+          data={pending ? NO_TRACKS : (tracks as MusicTrack[])}
+          keyExtractor={(track) => track.key}
+          renderItem={({ item, index }) => <TrackRow track={item} index={index} list={tracks} contextId={contextId} playing={current === item.key} onPlay={play} gutter={gutter} />}
+          ListHeaderComponent={header}
+          ListFooterComponent={footer ?? null}
+          onScroll={scrollProps.onScroll}
+          scrollEventThrottle={16}
+          contentOffset={scrollProps.contentOffset}
+          contentContainerStyle={{ paddingBottom: bottomInset }}
+          initialNumToRender={12}
+          windowSize={9}
+          removeClippedSubviews={clipsOffscreenCells(Platform.OS)}
+          accessibilityLabel={head?.title ?? t("common.playAll")}
+        />
+      </PullGuard>
       <PageTopBar title={head?.title ?? ""} scrollY={scrollY} threshold={320} right={barRight} />
       <OctavePagesHost />
     </View>

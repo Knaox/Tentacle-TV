@@ -15,6 +15,7 @@ import { useMusicArtistEntity, useOwnedAlbums, useOwnedTracks, useRecordMusicVis
 import { ARTIST_TOP_FOLDED, ARTIST_TOP_MAX, groupReleases, queueActions } from "@tentacle-tv/shared/octave";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
 import { typography, useTheme } from "@/theme";
+import { PullGuard } from "@/kit/navigation/PullGuard";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
 import { OctavePagesHost } from "../actions/OctavePagesHost";
 import { useDeviceStore, useOctaveOwner, useOctavePagesProvider } from "../env/pagesEnv";
@@ -70,48 +71,50 @@ export function OctaveArtistScreen({ id }: { id: string }) {
   return (
     <AlbumWarmupProvider scope={warm.scope}>
     <View style={{ flex: 1 }}>
-      <Animated.ScrollView onScroll={scrollProps.onScroll} scrollEventThrottle={16} contentOffset={scrollProps.contentOffset} contentContainerStyle={{ paddingBottom: bottomInset }}>
-        {data ? (
-          <CollectionHeader
-            kicker={t("artist.kicker")}
-            title={data.name}
-            artworkUrl={data.imageUrl}
-            round
-            scrollY={scrollY}
-            canPlay={top.length > 0}
-            onPlay={playAll}
-            onShuffle={() => player && queueActions.playShuffled(player, top, contextId)}
-            meta={
-              releases > 0 || data.imported ? (
-                <>
-                  {releases > 0 ? <MetaLine parts={[t("views.releases", { count: releases })]} /> : null}
-                  {data.imported ? <ImportedBadge variant="inline" /> : null}
-                </>
-              ) : undefined
-            }
-          />
-        ) : (
-          <View style={{ height: insets.top + 380 }} />
-        )}
-        {!data ? <TrackRowsSkeleton count={ARTIST_TOP_FOLDED} gutter={gutter} /> : null}
-        <View style={{ gap: sectionGap, marginTop: 12 }}>
-          {top.length > 0 ? (
-            <Animated.View layout={LinearTransition.springify().damping(20)}>
-              <SectionTitle title={t("artist.top")} />
-              {/* La file reprend les DIX titres phares, repliés ou non : seul l'affichage se replie. */}
-              <TrackList tracks={expanded ? top : top.slice(0, ARTIST_TOP_FOLDED)} queue={top} contextId={contextId} gutter={gutter} hide={HIDE} />
-              {top.length > ARTIST_TOP_FOLDED ? (
-                <Pressable onPress={() => setExpanded((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded }} hitSlop={8} style={{ paddingHorizontal: gutter, paddingVertical: 10 }}>
-                  <Text style={[typography.bodyBold, { color: theme.colors.text.secondary }]}>{t(expanded ? "views.showLess" : "views.showMore")}</Text>
-                </Pressable>
-              ) : null}
-            </Animated.View>
-          ) : null}
-          {groups.map(({ group, albums: shown }) => (
-            <Shelf key={group} title={t(`artist.${group}`)} items={shown} keyOf={(a) => a.album.key} albumOf={(a) => a.album} render={({ album, ownership }, w) => <AlbumCard album={album} ownership={ownership} width={w} />} />
-          ))}
-        </View>
-      </Animated.ScrollView>
+      <PullGuard>
+        <Animated.ScrollView onScroll={scrollProps.onScroll} scrollEventThrottle={16} contentOffset={scrollProps.contentOffset} contentContainerStyle={{ paddingBottom: bottomInset }}>
+          {data ? (
+            <CollectionHeader
+              kicker={t("artist.kicker")}
+              title={data.name}
+              artworkUrl={data.imageUrl}
+              round
+              scrollY={scrollY}
+              canPlay={top.length > 0}
+              onPlay={playAll}
+              onShuffle={() => player && queueActions.playShuffled(player, top, contextId)}
+              meta={
+                releases > 0 || data.imported ? (
+                  <>
+                    {releases > 0 ? <MetaLine parts={[t("views.releases", { count: releases })]} /> : null}
+                    {data.imported ? <ImportedBadge variant="inline" /> : null}
+                  </>
+                ) : undefined
+              }
+            />
+          ) : (
+            <View style={{ height: insets.top + 380 }} />
+          )}
+          {!data ? <TrackRowsSkeleton count={ARTIST_TOP_FOLDED} gutter={gutter} /> : null}
+          <View style={{ gap: sectionGap, marginTop: 12 }}>
+            {top.length > 0 ? (
+              <Animated.View layout={LinearTransition.springify().damping(20)}>
+                <SectionTitle title={t("artist.top")} />
+                {/* La file reprend les DIX titres phares, repliés ou non : seul l'affichage se replie. */}
+                <TrackList tracks={expanded ? top : top.slice(0, ARTIST_TOP_FOLDED)} queue={top} contextId={contextId} gutter={gutter} hide={HIDE} />
+                {top.length > ARTIST_TOP_FOLDED ? (
+                  <Pressable onPress={() => setExpanded((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded }} hitSlop={8} style={{ paddingHorizontal: gutter, paddingVertical: 10 }}>
+                    <Text style={[typography.bodyBold, { color: theme.colors.text.secondary }]}>{t(expanded ? "views.showLess" : "views.showMore")}</Text>
+                  </Pressable>
+                ) : null}
+              </Animated.View>
+            ) : null}
+            {groups.map(({ group, albums: shown }) => (
+              <Shelf key={group} title={t(`artist.${group}`)} items={shown} keyOf={(a) => a.album.key} albumOf={(a) => a.album} render={({ album, ownership }, w) => <AlbumCard album={album} ownership={ownership} width={w} />} />
+            ))}
+          </View>
+        </Animated.ScrollView>
+      </PullGuard>
       <PageTopBar title={data?.name ?? ""} scrollY={scrollY} threshold={320} right={data ? <CollectionFavoriteButton subject={{ section: "artists", item: data }} /> : null} />
       <OctavePagesHost />
     </View>

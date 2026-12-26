@@ -8,8 +8,6 @@ import { StyleSheet, View } from "react-native";
 import { usePathname } from "expo-router";
 import { ExtensionPicker } from "@/components/extensions/ExtensionPicker";
 import type { MotionStackOptions, MotionStackState } from "../navigation/motionTypes";
-import { setPictureOrigin } from "../components/origin";
-import { Origin } from "../navigation/Origin";
 import { SkinProvider, useKitSize } from "../theme";
 import { TabBar } from "./bar/TabBar";
 import { SideColumn } from "./column/SideColumn";
@@ -20,9 +18,6 @@ import { setShell, useShell } from "./shellStore";
 import { ToastLane } from "./ToastLane";
 import { useFilmTabs } from "./useFilmTabs";
 import { useShellInsets } from "./useShellInsets";
-
-// Toute image du kit qui dit de quelle fiche elle est l'affiche en devient le départ.
-setPictureOrigin(Origin);
 
 interface ShellLayoutProps {
   state: MotionStackState;
