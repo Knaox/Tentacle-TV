@@ -16,11 +16,13 @@ export const FichePoster = memo(function FichePoster({ card, note, width }: { ca
   const { t, i18n } = useTranslation("titleMobile");
   const router = useRouter();
   const aim = useAimTitle();
+  const started = card.progressPercent > 0 && !card.watched;
   return (
     <PosterCard
       title={card.name} note={note ?? (card.year ? String(card.year) : undefined)} picture={card.imageUrl} origin={`media:${card.id}`} width={width}
-      rating={card.communityRating ? ratingText(card.communityRating, i18n.language) : undefined}
-      seen={card.watched} progress={card.progressPercent > 0 && !card.watched ? card.progressPercent / 100 : undefined}
+      // La barre d'avancement prend la place de la note : les deux se chevauchaient.
+      rating={card.communityRating && !started ? ratingText(card.communityRating, i18n.language) : undefined}
+      seen={card.watched} progress={started ? card.progressPercent / 100 : undefined}
       spoken={card.watched ? t("watched") : undefined} holdLabel={t("moreGestures")}
       onPressIn={() => aim(card.id)} onPress={() => router.push(`/media/${card.id}`)} onLongPress={() => openTitleSheet(titleOfFicheCard(card))}
     />

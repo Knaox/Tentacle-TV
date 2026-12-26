@@ -43,7 +43,8 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
   const fiche = useCoreQuery(ficheIntent(itemId));
   const gestures = useTitleGestures(itemId);
   const view = fiche.data;
-  const face = useLook({ id: itemId, pictures: [view?.backdropUrl, view?.posterUrl].filter((url): url is string => !!url) });
+  // Pas de couleurs avant de connaître les images : demandées trop tôt, celles du thème prendraient le nom de celles du film.
+  const face = useLook(view ? { id: itemId, pictures: [view.backdropUrl, view.posterUrl].filter((url): url is string => !!url) } : { id: "" });
   if (!view && fiche.status === "refused") return <LostPage onRetry={GONE.has(fiche.code ?? "") ? undefined : () => void fiche.reload()} />;
   return (
     <SkinProvider face={face}>
@@ -161,7 +162,7 @@ const Below = memo(function Below({ view, gestures, trailer, seriesId, openSeaso
           currentId={view.kind === "Episode" ? view.id : gestures.view?.play?.itemId ?? null}
         />
       ) : null}
-      {wide ? <View style={st.columns}><View style={st.first}><Bill view={view} /></View><View style={st.second}>{facts}</View></View> : <><Bill view={view} />{facts}</>}
+      {wide && view.cast.crew.length + view.cast.actors.length > 0 ? <View style={st.columns}><View style={st.first}><Bill view={view} /></View><View style={st.second}>{facts}</View></View> : <><Bill view={view} />{facts}</>}
       <Extras itemId={view.id} trailer={trailer} />
       {view.sagaCollectionId ? <SagaSection collectionId={view.sagaCollectionId} currentId={view.id} /> : null}
       <RelatedRows view={view} />

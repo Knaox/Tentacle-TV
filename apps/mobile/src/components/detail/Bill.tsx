@@ -53,7 +53,7 @@ export const Bill = memo(function Bill({ view }: { view: LibraryFicheView }) {
         <Animated.Text style={[st.bill, named, styles.text.ink]} maxFontSizeMultiplier={1.2}>
           {credits.map(({ words, people }) => (
             <Fragment key={words}>
-              <Animated.Text style={[st.word, styles.text.ink3]}>{`${words} `}</Animated.Text>
+              <Animated.Text style={[st.word, styles.text.ink3]}>{`${words}\u00a0`}</Animated.Text>
               {people.map((one) => (
                 <Animated.Text key={one.id} accessibilityRole="link" suppressHighlighting onPress={() => go(one)}>{`${one.name.replace(/ /g, "\u00a0")}  `}</Animated.Text>
               ))}

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import type { LibraryFicheView } from "@tentacle-tv/core/generated/LibraryFicheView";
-import { FilmTitle, Icon, Meta, Picture, Press, Scene, Star, Tag, Txt, useKitSize, useSceneHeight } from "@/kit";
+import { FilmTitle, Icon, Meta, Picture, Press, Scene, Star, Tag, Txt, useContentWidth, useKitSize, useSceneHeight } from "@/kit";
 import { useOwnPage } from "@/kit/shell/pageUnder";
 import { lengthText, ratingText } from "@/title/titleWords";
 
@@ -36,7 +36,8 @@ export const FicheScene = memo(function FicheScene({ view, children, onOpenImage
   const poster = solo && !view.posterWide ? view.posterUrl : null;
   // Sur tablette, l'affiche tient la droite : le titre et les gestes gardent la gauche.
   const posterWidth = pad ? Math.min(width * (wide ? 0.29 : 0.32), 330) : (height * 0.45) / 1.5;
-  const words = pad && poster ? { maxWidth: wide ? width - posterWidth - 380 : width * 0.52 } : null;
+  const room = useContentWidth();
+  const words = pad && poster ? { maxWidth: room - posterWidth - 40 } : null;
   const long = view.name.length > 17;
   return (
     <Scene picture={view.backdropUrl} art={poster ? <BlurredPoster uri={poster} /> : undefined} artStyle={drift} height={height} bottom={pad ? 26 : 10}>
@@ -44,7 +45,7 @@ export const FicheScene = memo(function FicheScene({ view, children, onOpenImage
       {poster ? (
         <Picture
           source={poster} radius={16} name={view.name}
-          style={[pad ? [st.aside, { width: posterWidth, bottom: 40 }] : st.front, { width: posterWidth }, !pad && { marginBottom: Math.max(18, top * 0.4) }]}
+          style={[pad ? [st.aside, { width: posterWidth }] : st.front, { width: posterWidth }, !pad && { marginBottom: Math.max(18, top * 0.4) }]}
         />
       ) : null}
       <View pointerEvents="box-none" style={words}>
@@ -86,7 +87,6 @@ function factsOf(view: LibraryFicheView, t: ReturnType<typeof useTranslation<"ti
     span,
     view.seasonCount ? t("seasons", { count: view.seasonCount }) : view.kind !== "Series" && view.kind !== "BoxSet" && view.runtimeMinutes ? lengthText(view.runtimeMinutes, t) : null,
     view.genres.slice(0, 2).join(", ") || null,
-    view.officialRating,
   ];
 }
 
@@ -94,7 +94,7 @@ const st = StyleSheet.create({
   // Sous les mots : tout ce que l'image montre encore.
   reach: { position: "absolute", left: 0, right: 0, bottom: 0 },
   front: { alignSelf: "center" },
-  aside: { position: "absolute", right: 26 },
+  aside: { position: "absolute", right: 0, bottom: 4 },
   series: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginBottom: 10 },
   blurred: { position: "absolute", top: -50, left: -50, right: -50, bottom: -50 },
 });
