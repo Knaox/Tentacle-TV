@@ -51,7 +51,7 @@ export function HomePage() {
             <Rail
               listRef={shelf} items={RESUMABLE} keyOf={(film) => film.id} itemWidth={card} gap={pad ? 16 : 12}
               render={(film, index) => (
-                <ResumeCard title={film.title} note={film.left} spoken={`Reprendre ${film.title}`} picture={film.backdrop} focus={film.focus} progress={film.progress ?? 0} current={index === page} width={card} onPress={() => {}} onLongPress={() => {}} />
+                <ResumeCard title={film.title} note={film.left} spoken={`Reprendre ${film.title}`} picture={film.backdrop} focus={film.focus} progress={film.progress ?? 0} current={index === page} width={card} onPress={() => {}} onLongPress={() => {}} holdLabel="Plus de gestes" />
               )}
             />
           </Gutter>

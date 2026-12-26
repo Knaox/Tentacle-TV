@@ -1,5 +1,5 @@
-import { forwardRef, useCallback, type ReactNode } from "react";
-import { Pressable, type AccessibilityRole, type AccessibilityState, type Insets, type StyleProp, type View, type ViewStyle } from "react-native";
+import { forwardRef, useCallback, useMemo, type ReactNode } from "react";
+import { Pressable, type AccessibilityActionEvent, type AccessibilityRole, type AccessibilityState, type Insets, type StyleProp, type View, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -8,6 +8,8 @@ const EASE = Easing.bezier(0.23, 1, 0.32, 1);
 export interface PressProps {
   onPress?: () => void;
   onLongPress?: () => void;
+  /** Le nom de l'appui long (« Plus de gestes ») : VoiceOver et TalkBack le proposent en action, personne n'a à le deviner. */
+  holdLabel?: string;
   /** Ce que lit VoiceOver. Obligatoire quand rien d'écrit ne le dit (une icône seule). */
   label?: string;
   hint?: string;
@@ -30,7 +32,7 @@ export interface PressProps {
  * En mouvement réduit, elle pâlit au lieu de bouger.
  */
 export const Press = forwardRef<View, PressProps>(function Press(
-  { onPress, onLongPress, label, hint, role = "button", state, disabled, busy, scale = 0.965, hitSlop, style, children, testID },
+  { onPress, onLongPress, holdLabel, label, hint, role = "button", state, disabled, busy, scale = 0.965, hitSlop, style, children, testID },
   ref,
 ) {
   const held = useSharedValue(0);
@@ -39,6 +41,8 @@ export const Press = forwardRef<View, PressProps>(function Press(
     still ? { opacity: 1 - held.value * 0.35 } : { transform: [{ scale: 1 - held.value * (1 - scale) }] }
   ));
   const down = useCallback(() => { held.value = withTiming(1, { duration: 110, easing: EASE }); }, [held]);
+  const actions = useMemo(() => (holdLabel && onLongPress ? [{ name: "hold", label: holdLabel }] : undefined), [holdLabel, onLongPress]);
+  const act = useCallback((event: AccessibilityActionEvent) => { if (event.nativeEvent.actionName === "hold") onLongPress?.(); }, [onLongPress]);
   const up = useCallback(() => { held.value = withTiming(0, { duration: 200, easing: EASE }); }, [held]);
   return (
     <AnimatedPressable
@@ -50,6 +54,8 @@ export const Press = forwardRef<View, PressProps>(function Press(
       accessibilityHint={hint}
       accessibilityState={{ disabled: !!disabled, busy: !!busy, ...state }}
       disabled={disabled || busy}
+      accessibilityActions={actions}
+      onAccessibilityAction={actions ? act : undefined}
       hitSlop={hitSlop}
       onPress={onPress}
       onLongPress={onLongPress}

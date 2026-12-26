@@ -55,6 +55,7 @@ export interface RowProps {
   /** La ligne mène quelque part : elle porte un chevron. */
   onPress?: () => void;
   onLongPress?: () => void;
+  holdLabel?: string;
   /** Un geste sur place (« Se déconnecter ») : pas de chevron. */
   plain?: boolean;
   /** Un geste qui détruit ou qui quitte : son texte le dit, sa couleur aussi. */
@@ -69,7 +70,7 @@ export interface RowProps {
 
 /** Une ligne : ce qu'elle dit, ce qui la précise, ce qu'elle ouvre. 60 points au moins, davantage si le texte le demande. */
 export const Row = memo(function Row({
-  title, note, value, icon, left, right, onPress, onLongPress, plain, danger, selected, busy, disabled, hint, testID,
+  title, note, value, icon, left, right, onPress, onLongPress, holdLabel, plain, danger, selected, busy, disabled, hint, testID,
 }: RowProps) {
   const { styles } = useSkin();
   const tone = danger ? "bad" : selected ? "key" : "ink";
@@ -90,7 +91,7 @@ export const Row = memo(function Row({
   return (
     <Press
       testID={testID} label={[title, note, value].filter(Boolean).join(", ")} hint={hint} state={{ selected }}
-      disabled={disabled} busy={busy} scale={0.985} onPress={onPress} onLongPress={onLongPress} style={st.row}
+      disabled={disabled} busy={busy} scale={0.985} onPress={onPress} onLongPress={onLongPress} holdLabel={holdLabel} style={st.row}
     >
       {content}
     </Press>
