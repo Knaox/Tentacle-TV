@@ -65,8 +65,16 @@ impl ProvisioningPanel {
         cx: &mut Context<Self>,
     ) {
         self.busy = false;
-        match answer {
-            Ok(AccountsAnswer::Approve(ApproveCodeAnswer::Provisioning(ProvisioningOutcome::State { state }))) => {
+        let outcome = match answer {
+            Ok(AccountsAnswer::Approve(
+                ApproveCodeAnswer::Provisioning(outcome)
+                | ApproveCodeAnswer::SetProvisioning(outcome)
+                | ApproveCodeAnswer::RegenerateProvisioning(outcome),
+            )) => Some(outcome),
+            _ => None,
+        };
+        match outcome {
+            Some(ProvisioningOutcome::State { state }) => {
                 let shown = state
                     .expires_at
                     .as_deref()
@@ -79,7 +87,7 @@ impl ProvisioningPanel {
                     self.said = Some((t!("admin:saved"), true));
                 }
             }
-            Ok(AccountsAnswer::Approve(ApproveCodeAnswer::Provisioning(ProvisioningOutcome::Refused { message }))) => {
+            Some(ProvisioningOutcome::Refused { message }) => {
                 self.said = Some((message.unwrap_or_else(|| t!("admin:saveFailed")), false));
             }
             _ if report => self.said = Some((t!("admin:saveFailed"), false)),

@@ -101,23 +101,32 @@ pub enum LibraryPrefsIntent {
     },
 }
 
+/// Les préférences de pistes du compte, bibliothèque par bibliothèque.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct LibraryPrefsView {
+    pub preferences: Vec<LibraryPreference>,
+    /// Les bibliothèques de vidéos du compte (la photo gardée hors ligne) ; vide : inconnues.
+    #[serde(default)]
+    pub libraries: Vec<TrackLibrary>,
+    /// Servi de la copie de l'appareil : le serveur ne répond pas, un geste y est retenu.
+    #[serde(default)]
+    pub offline: bool,
+    /// Les gestes qui attendent le serveur.
+    #[serde(default)]
+    pub pending: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", content = "data", rename_all = "camelCase")]
 #[ts(export)]
 pub enum LibraryPrefsAnswer {
-    LibraryPrefs {
-        preferences: Vec<LibraryPreference>,
-        /// Les bibliothèques de vidéos du compte (la photo gardée hors ligne) ; vide : inconnues.
-        #[serde(default)]
-        libraries: Vec<TrackLibrary>,
-        /// Servi de la copie de l'appareil : le serveur ne répond pas, un geste y est retenu.
-        #[serde(default)]
-        offline: bool,
-        /// Les gestes qui attendent le serveur.
-        #[serde(default)]
-        pending: u32,
-    },
-    LibraryPrefsSynced(LibraryPrefsSyncReport),
+    LibraryPrefs(LibraryPrefsView),
+    /// Un geste rend la liste relue.
+    LibraryPrefSet(LibraryPrefsView),
+    LibraryPrefReset(LibraryPrefsView),
+    LibraryPrefsSync(LibraryPrefsSyncReport),
     LocalTracks(LocalTrackPick),
 }
 
@@ -141,8 +150,8 @@ fn segment(id: &str) -> String {
         .collect()
 }
 
-fn answer_of(copy: &AccountCopy, offline: bool) -> LibraryPrefsAnswer {
-    LibraryPrefsAnswer::LibraryPrefs {
+fn answer_of(copy: &AccountCopy, offline: bool) -> LibraryPrefsView {
+    LibraryPrefsView {
         preferences: effective(&copy.photo, &copy.pending),
         libraries: copy.libraries.clone(),
         offline,
@@ -151,7 +160,7 @@ fn answer_of(copy: &AccountCopy, offline: bool) -> LibraryPrefsAnswer {
 }
 
 /// La liste : du serveur (et photographiée), sinon de la copie de l'appareil.
-async fn read(context: &CoreContext) -> Result<LibraryPrefsAnswer, Refusal> {
+async fn read(context: &CoreContext) -> Result<LibraryPrefsView, Refusal> {
     let tentacle = context.tentacle()?;
     if offline_now(context) {
         return Ok(answer_of(&store::load(context).await?, true));
@@ -185,7 +194,7 @@ async fn hold(
     context: &CoreContext,
     library_id: String,
     wanted: Option<TrackValues>,
-) -> Result<LibraryPrefsAnswer, Refusal> {
+) -> Result<LibraryPrefsView, Refusal> {
     let now = context.now_ms();
     let copy = store::update(context, |copy| {
         let AccountCopy { pending, photo, .. } = copy;
@@ -200,7 +209,7 @@ async fn write(
     context: &CoreContext,
     library_id: String,
     wanted: Option<TrackValues>,
-) -> Result<LibraryPrefsAnswer, Refusal> {
+) -> Result<LibraryPrefsView, Refusal> {
     let tentacle = context.tentacle()?;
     if offline_now(context) {
         return hold(context, library_id, wanted).await;
@@ -224,7 +233,7 @@ pub async fn handle_library_prefs(
     intent: LibraryPrefsIntent,
 ) -> Result<LibraryPrefsAnswer, Refusal> {
     match intent {
-        LibraryPrefsIntent::LibraryPrefs => read(context).await,
+        LibraryPrefsIntent::LibraryPrefs => read(context).await.map(LibraryPrefsAnswer::LibraryPrefs),
         LibraryPrefsIntent::LibraryPrefSet {
             library_id,
             audio_lang,
@@ -236,9 +245,13 @@ pub async fn handle_library_prefs(
                 subtitle_lang: subtitle_lang.filter(|lang| !lang.is_empty()),
                 subtitle_mode,
             };
-            write(context, library_id, Some(values)).await
+            write(context, library_id, Some(values))
+                .await
+                .map(LibraryPrefsAnswer::LibraryPrefSet)
         }
-        LibraryPrefsIntent::LibraryPrefReset { library_id } => write(context, library_id, None).await,
+        LibraryPrefsIntent::LibraryPrefReset { library_id } => write(context, library_id, None)
+            .await
+            .map(LibraryPrefsAnswer::LibraryPrefReset),
         LibraryPrefsIntent::LocalTracks {
             item_id,
             series_id,
@@ -257,9 +270,7 @@ pub async fn handle_library_prefs(
         }
         LibraryPrefsIntent::LibraryPrefsSync => {
             context.tentacle()?;
-            Ok(LibraryPrefsAnswer::LibraryPrefsSynced(
-                sync_library_prefs(context).await?,
-            ))
+            Ok(LibraryPrefsAnswer::LibraryPrefsSync(sync_library_prefs(context).await?))
         }
     }
 }

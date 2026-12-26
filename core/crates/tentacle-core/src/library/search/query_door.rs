@@ -134,7 +134,9 @@ pub enum SearchQueryAnswer {
     RecentSearchClear(Vec<String>),
     #[serde(rename = "searchOmnibox")]
     SearchOmnibox(super::omnibox::OmniboxView),
+    #[serde(rename = "searchPalette")]
     SearchPalette(Box<super::omnibox_lines::OmniboxPalette>),
+    #[serde(rename = "searchPage")]
     SearchPage(Box<super::omnibox_lines::SearchPageLines>),
 }
 

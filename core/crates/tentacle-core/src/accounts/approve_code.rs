@@ -77,7 +77,11 @@ pub enum ApproveCodeAnswer {
     PairTv(super::pair_server::PairTvOutcome),
     PairingAddress(Option<String>),
     AllDevices(Vec<super::pair_admin::AdminPairedDevice>),
+    /// La liste relue.
+    RevokeAnyDevice(Vec<super::pair_admin::AdminPairedDevice>),
     Provisioning(super::pair_admin::ProvisioningOutcome),
+    SetProvisioning(super::pair_admin::ProvisioningOutcome),
+    RegenerateProvisioning(super::pair_admin::ProvisioningOutcome),
 }
 
 /// La porte du jumelage : approuver (direct), jumeler (serveur), et la part de l'administrateur.
@@ -91,7 +95,7 @@ pub async fn handle_approve(context: &CoreContext, intent: ApproveCodeIntent) ->
         }
         ApproveCodeIntent::AllDevices => ApproveCodeAnswer::AllDevices(pair_admin::all_devices(context).await?),
         ApproveCodeIntent::RevokeAnyDevice { id } => {
-            ApproveCodeAnswer::AllDevices(pair_admin::revoke_any_device(context, &id).await?)
+            ApproveCodeAnswer::RevokeAnyDevice(pair_admin::revoke_any_device(context, &id).await?)
         }
         ApproveCodeIntent::Provisioning => ApproveCodeAnswer::Provisioning(pair_admin::provisioning(context).await?),
         ApproveCodeIntent::SetProvisioning {
@@ -102,10 +106,10 @@ pub async fn handle_approve(context: &CoreContext, intent: ApproveCodeIntent) ->
         } => {
             let body =
                 pair_admin::provisioning_body(enabled, expires_at.as_deref(), username.as_deref(), password.as_deref());
-            ApproveCodeAnswer::Provisioning(pair_admin::set_provisioning(context, body).await?)
+            ApproveCodeAnswer::SetProvisioning(pair_admin::set_provisioning(context, body).await?)
         }
         ApproveCodeIntent::RegenerateProvisioning => {
-            ApproveCodeAnswer::Provisioning(pair_admin::regenerate_provisioning(context).await?)
+            ApproveCodeAnswer::RegenerateProvisioning(pair_admin::regenerate_provisioning(context).await?)
         }
     })
 }

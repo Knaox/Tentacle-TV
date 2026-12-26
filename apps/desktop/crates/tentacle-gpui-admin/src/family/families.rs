@@ -83,9 +83,10 @@ impl FamiliesSection {
                     Ok(FamilyAnswer::AdminFamilies(AdminFamiliesAnswer::AdminFamilies(view))) => {
                         section.view = Some(view.map(|view| *view));
                     }
-                    Ok(FamilyAnswer::AdminFamilies(AdminFamiliesAnswer::AdminFamiliesChanged(view))) => {
-                        section.view = Some(Some(*view));
-                    }
+                    Ok(FamilyAnswer::AdminFamilies(answer)) => match answer.changed() {
+                        Some(view) => section.view = Some(Some(view)),
+                        None => section.error = Some(t!("familyAdmin:error_generic").into()),
+                    },
                     Ok(_) => section.error = Some(t!("familyAdmin:error_generic").into()),
                     Err(_) if reading => section.error = Some(t!("familyAdmin:loadError").into()),
                     Err(refused) => {

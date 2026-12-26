@@ -127,7 +127,7 @@ pub(crate) async fn ready(client: &Client, source: Source, lang: &str, timer: &B
                     retries: f64::from(attempt),
                 });
                 match client.ask(intent).await {
-                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(
+                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreviewTitle(
                         TrailerPreviewOutcome::Found { stream, headers, .. },
                     ))) => {
                         return Some(Ready {
@@ -136,7 +136,7 @@ pub(crate) async fn ready(client: &Client, source: Source, lang: &str, timer: &B
                             hls: stream.hls,
                         });
                     }
-                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(
+                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreviewTitle(
                         TrailerPreviewOutcome::Missing {
                             retry_in_ms: Some(wait),
                             ..

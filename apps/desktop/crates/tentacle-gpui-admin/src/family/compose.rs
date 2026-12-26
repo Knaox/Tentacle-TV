@@ -176,12 +176,16 @@ impl ComposeDialog {
             let answer = client.ask(ask(intent)).await;
             let _ = dialog.update(cx, |dialog, cx| {
                 dialog.pending = false;
+                let answer = answer.map(|answer| match answer {
+                    FamilyAnswer::AdminFamilies(answer) => answer.changed(),
+                    _ => None,
+                });
                 match answer {
-                    Ok(FamilyAnswer::AdminFamilies(AdminFamiliesAnswer::AdminFamiliesChanged(view))) => {
-                        let _ = dialog.section.update(cx, |section, cx| section.show(*view, cx));
+                    Ok(Some(view)) => {
+                        let _ = dialog.section.update(cx, |section, cx| section.show(view, cx));
                         modal::close(cx);
                     }
-                    Ok(_) => dialog.error = Some(t!("familyAdmin:error_generic").into()),
+                    Ok(None) => dialog.error = Some(t!("familyAdmin:error_generic").into()),
                     Err(refused) => dialog.error = Some(refusal_text(&refused.code)),
                 }
                 cx.notify();

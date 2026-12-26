@@ -54,7 +54,7 @@ pub fn install(cx: &mut App) {
                 let _ = client.ask(OfflineIntent::Sync(Box::new(prepare))).await;
                 // Les langues par bibliothèque : la file d'abord, puis les photos (sans serveur Tentacle : refusé, rien à faire).
                 let prefs = AccountsIntent::LibraryPrefs(LibraryPrefsIntent::LibraryPrefsSync);
-                if let Ok(AccountsAnswer::LibraryPrefs(LibraryPrefsAnswer::LibraryPrefsSynced(report))) =
+                if let Ok(AccountsAnswer::LibraryPrefs(LibraryPrefsAnswer::LibraryPrefsSync(report))) =
                     client.ask(prefs).await
                 {
                     log::info!(
