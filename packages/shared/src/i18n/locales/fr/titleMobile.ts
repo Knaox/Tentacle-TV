@@ -67,6 +67,10 @@ export default {
   billFilm: "un film de",
   billSeries: "une série de",
   billEpisode: "un épisode de",
+  // Devant une voyelle : « un film d'Agnès Varda ».
+  billFilm_elided: "un film d'",
+  billSeries_elided: "une série d'",
+  billEpisode_elided: "un épisode d'",
   billCast: "avec",
   billMusic: "musique",
   billWriting: "scénario",

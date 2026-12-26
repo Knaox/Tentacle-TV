@@ -17,14 +17,20 @@ interface Credit {
   people: readonly LibraryCastCredit[];
 }
 
-function creditsOf(view: LibraryFicheView, t: (key: "billFilm" | "billSeries" | "billEpisode" | "billCast" | "billMusic" | "billWriting") => string): Credit[] {
+type Signature = "billFilm" | "billSeries" | "billEpisode";
+
+/** Un nom qui commence par une voyelle, accents compris. Le H reste entier : muet ou non, un nom ne le dit pas. */
+const elides = (name: string | undefined) => /^[aeiouy]/i.test((name ?? "").normalize("NFD"));
+
+function creditsOf(view: LibraryFicheView, t: (key: Signature | `${Signature}_elided` | "billCast" | "billMusic" | "billWriting") => string): Credit[] {
   const crew = (...roles: string[]) => view.cast.crew.filter((one) => one.crewRoles.some((role) => roles.includes(role))).slice(0, TOP);
   const directors = crew("Director");
   const writers = crew("Writer", "Creator").filter((one) => !directors.includes(one));
   const by = view.kind === "Series" ? "billSeries" : view.kind === "Episode" ? "billEpisode" : "billFilm";
+  const signed = directors.length > 0 ? directors : writers;
   return [
     // Une série a rarement un réalisateur : ceux qui l'écrivent la signent.
-    { words: t(by), people: directors.length > 0 ? directors : writers },
+    { words: t(elides(signed[0]?.name) ? `${by}_elided` : by), people: signed },
     { words: t("billCast"), people: view.cast.actors.slice(0, LEADS) },
     { words: t("billMusic"), people: crew("Composer") },
     { words: t("billWriting"), people: directors.length > 0 ? writers : [] },
@@ -53,7 +59,7 @@ export const Bill = memo(function Bill({ view }: { view: LibraryFicheView }) {
         <Animated.Text style={[st.bill, named, styles.text.ink]} maxFontSizeMultiplier={1.2}>
           {credits.map(({ words, people }) => (
             <Fragment key={words}>
-              <Animated.Text style={[st.word, styles.text.ink3]}>{`${words}\u00a0`}</Animated.Text>
+              <Animated.Text style={[st.word, styles.text.ink3]}>{words.endsWith("'") ? words : `${words}\u00a0`}</Animated.Text>
               {people.map((one) => (
                 <Animated.Text key={one.id} accessibilityRole="link" suppressHighlighting onPress={() => go(one)}>{`${one.name.replace(/ /g, "\u00a0")}  `}</Animated.Text>
               ))}
