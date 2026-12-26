@@ -11,7 +11,7 @@ use crate::playback::plan::TranscodingProfile;
 
 pub const MUSIC_BITRATE: f64 = 384_000.0;
 
-fn limit(property: &str, value: &str) -> DeviceProfileCondition {
+pub fn limit(property: &str, value: &str) -> DeviceProfileCondition {
     DeviceProfileCondition {
         condition: DeviceProfileConditionKind::LessThanEqual,
         property: property.to_owned(),
@@ -47,13 +47,18 @@ pub fn hevc_conditions(ranges: &[String], av_foundation: bool) -> Vec<DeviceProf
     conditions
 }
 
-/// Le son : 6 canaux au plus.
-pub fn audio_profile_6_channels() -> DeviceCodecProfile {
+/// Le son : tant de canaux au plus.
+pub fn channels(max: &str) -> DeviceCodecProfile {
     DeviceCodecProfile {
         kind: DeviceProfileMediaType::VideoAudio,
         codec: None,
-        conditions: vec![limit("AudioChannels", "6")],
+        conditions: vec![limit("AudioChannels", max)],
     }
+}
+
+/// Le son : 6 canaux au plus.
+pub fn audio_profile_6_channels() -> DeviceCodecProfile {
+    channels("6")
 }
 
 fn hls_profile(container: &str, video_codec: &str, audio_codec: &str, max_channels: &str) -> TranscodingProfile {
@@ -97,7 +102,7 @@ pub fn audio_only_profile() -> TranscodingProfile {
     }
 }
 
-fn subtitles(formats: &[&str], method: DeviceSubtitleMethod) -> Vec<DeviceSubtitleProfile> {
+pub fn subtitles(formats: &[&str], method: DeviceSubtitleMethod) -> Vec<DeviceSubtitleProfile> {
     formats
         .iter()
         .map(|format| DeviceSubtitleProfile {

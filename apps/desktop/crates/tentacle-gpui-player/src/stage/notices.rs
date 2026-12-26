@@ -66,14 +66,14 @@ impl PlayerStage {
                 cx.background_executor().timer(TICK).await;
                 let running = stage.update(cx, |stage, cx| {
                     let now = Instant::now();
-                    if stage.outage.notice.clock().is_some_and(|clock| clock.over(now)) {
-                        stage.outage.notice.finish();
+                    if stage.outage.clock().is_some_and(|clock| clock.over(now)) {
+                        stage.finish_outage(cx);
                     }
                     if stage.quality.clock().is_some_and(|clock| clock.over(now)) {
                         stage.quality.finish();
                     }
                     notice::changed(cx);
-                    stage.outage.notice.clock().is_some() || stage.quality.clock().is_some()
+                    stage.outage.clock().is_some() || stage.quality.clock().is_some()
                 });
                 if !running.unwrap_or(false) {
                     break;

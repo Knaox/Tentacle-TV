@@ -151,7 +151,7 @@ impl PlayerStage {
         let Some(playing) = &self.playing else { return };
         let session = playing.session.read(cx);
         let known = matches!(session.watch, Some(Ok(_)));
-        let claim = known.then(|| session.first_seconds().unwrap_or(0.0));
+        let claim = known.then(|| session.state.first_seconds.unwrap_or(0.0));
         let view = self.wt.view.as_ref();
         let props = WtEngineProps {
             room: view.and_then(|view| view.room.clone()),
@@ -210,9 +210,7 @@ impl PlayerStage {
 
     fn overlay_wt_gesture(&mut self, gesture: PlaybackOverlayGesture, cx: &mut Context<Self>) {
         if let Some(playing) = &self.playing {
-            playing
-                .overlay
-                .update(cx, |overlay, cx| overlay.step(Some(gesture), cx));
+            playing.overlay.update(cx, |overlay, cx| overlay.step(gesture, cx));
         }
     }
 

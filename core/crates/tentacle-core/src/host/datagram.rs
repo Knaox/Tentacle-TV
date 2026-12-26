@@ -48,4 +48,10 @@ pub trait DatagramProbe {
     ) -> Result<Vec<Datagram>, TransportError> {
         self.broadcast(port, payload, listen_ms, max_replies).await
     }
+
+    /// L'adresse IPv4 de l'appareil sur sa route par défaut (« 192.168.1.23 »), lue sans rien émettre : elle dit
+    /// sur QUEL réseau il est. `None` : pas de réseau, ou un hôte qui ne sait pas la lire.
+    fn local_address(&self) -> Option<String> {
+        None
+    }
 }

@@ -20,6 +20,7 @@ pub struct FakeDatagrams {
     replies: RefCell<Vec<Datagram>>,
     sent: RefCell<Vec<Broadcast>>,
     failing: Cell<bool>,
+    local_address: RefCell<Option<String>>,
 }
 
 impl FakeDatagrams {
@@ -34,6 +35,11 @@ impl FakeDatagrams {
     /// La diffusion échoue (pas de réseau, droit refusé).
     pub fn fail(&self) {
         self.failing.set(true);
+    }
+
+    /// L'appareil est sur ce réseau (« 192.168.1.23 »).
+    pub fn set_local_address(&self, address: &str) {
+        *self.local_address.borrow_mut() = Some(address.to_owned());
     }
 
     /// Ce qui a été diffusé, dans l'ordre.
@@ -56,5 +62,9 @@ impl DatagramProbe for FakeDatagrams {
             return Err(TransportError::Unreachable);
         }
         Ok(self.replies.borrow().iter().take(max_replies).cloned().collect())
+    }
+
+    fn local_address(&self) -> Option<String> {
+        self.local_address.borrow().clone()
     }
 }

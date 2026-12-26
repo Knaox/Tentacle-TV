@@ -113,6 +113,12 @@ Tout passe par `ask`, mais la vue recalcule ou réécrit beaucoup de ce que le m
 
 ### 1.6 Lecteur — la séance — 25 A (1 g, 6 m, 18 p) · 8 A-bureau · `zones/lecteur-seance.md`
 
+> **FAIT le 26/12/2026 (Mue mobile, axe `lecture`).** Le fil est descendu : `core/crates/tentacle-core/src/playback/session/`
+> tient la séance entière, par la porte (`openSession`, `sessionReport`, `sessionGesture`, `closeSession`, l'évènement
+> `session`). Le bureau n'en garde que ses deux bouts (`session/obey.rs`, `session/tell.rs`) et son image. Reste ouvert :
+> D1 (le moteur sait lire les réglages du compte, le bureau demande encore ceux d'office), le « vu » d'un titre gardé à 90 %.
+> Les constats ci-dessous sont ceux du 04/12, gardés tels quels.
+
 Le CHOIX (flux, palier, débit, pistes, reprise, passages, « Toujours là ? », panne, diagnostic) est au moteur. Le FIL ne
 l'est pas.
 
@@ -407,7 +413,7 @@ réglages d'appareil au moteur.
 
 | Ordre | Pilote | D'où | Pour | Coût |
 |---|---|---|---|---|
-| 1 | Séance de lecture : ouverture / renégociation, séance locale, portillon de panne, sondes et diagnostic | `tentacle-gpui-player/src/session/`, `stage/outage.rs`, `stage/problem/` | TV, mobile | g (3-4 j) |
+| ✔ 1 (26/12) | Séance de lecture : ouverture / renégociation, séance locale, portillon de panne, sondes et diagnostic | `tentacle-gpui-player/src/session/`, `stage/outage.rs`, `stage/problem/` | TV, mobile | g (3-4 j) |
 | 2 | Cache des réponses : fraîcheur par intention, invalidation par évènement | `tentacle-gpui-kit/src/engine/` | TV, mobile | m-g (2-3 j) |
 | 3 | Famille : gestes typés (fin des `ServerCall` à corps JSON), « Qui regarde ? » (machine, une fois par processus), rappel du PIN, ordre des fenêtres du démarrage | `tentacle-gpui-accounts/src/profiles/`, `settings/`, `whats_new/` | TV (profils), mobile | g (3 j) |
 | 4 | Octave : tenue à jour hors ligne (déclencheurs, `music:*`), reprise, carnet de l'ordre, sessions déclarées | `tentacle-gpui-octave/src/data/` | mobile | m-g (2-3 j) |

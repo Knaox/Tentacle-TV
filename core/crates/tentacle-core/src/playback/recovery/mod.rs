@@ -20,6 +20,7 @@
 //! dépendent (`Math.max`, `\b`, le drapeau `i`).
 
 mod diagnosis_types;
+mod engine_errors;
 mod gate_keeper;
 mod item_fallback;
 mod jellyfin_health;
@@ -59,6 +60,7 @@ pub use diagnosis_types::{
     DiagnosisQualityPreset, PlaybackCollectedFailure, PlaybackEngineFailure, PlaybackFailure, PlaybackFailureKind,
     PlaybackFailureMarker, PlaybackFailureTarget, PlaybackProblemFacts, PlaybackRawProblem, PlaybackVersionSource,
 };
+pub use engine_errors::{mpv_failure, status_from_text, system_player_failure};
 pub use gate_keeper::{
     PlaybackOutageGateStep, PlaybackOutageGates, REFUSAL_OUTAGE_GATE_UNKNOWN, close_outage_gate, open_outage_gate,
     outage_gate_health, outage_gate_notice, outage_gate_notice_done, outage_gate_recovered, outage_gate_report,

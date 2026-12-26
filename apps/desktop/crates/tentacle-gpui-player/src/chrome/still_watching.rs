@@ -14,7 +14,15 @@ use tentacle_gpui_kit::{Icon, bench, icon, motion, t};
 use super::buttons::pill;
 use super::panel::surface;
 use super::tokens::{PANEL_WIDTH, fg, fg_2, tabular_nums};
-use crate::session::still_watching::StillWatchingShown;
+
+/// Ce que l'encart montre.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Shown {
+    /// La question : le temps qui reste, la durée du décompte (millisecondes).
+    Asking { remaining_ms: f64, countdown_ms: f64 },
+    /// Sans réponse : « Lecture en pause ».
+    Paused,
+}
 
 /// Secondes affichées : arrondies au-dessus, jamais « 0 seconde » tant que la question est posée.
 pub fn countdown_seconds(remaining_ms: f64) -> f64 {
@@ -50,9 +58,9 @@ fn countdown_bar(fraction: f32) -> Div {
 }
 
 /// La carte ; `buttons` : ceux de la phase (« Continuer », « Mettre en pause » ; ou « Reprendre »).
-pub fn card(shown: StillWatchingShown, buttons: Vec<Stateful<Div>>) -> impl IntoElement {
+pub fn card(shown: Shown, buttons: Vec<Stateful<Div>>) -> impl IntoElement {
     let (heading, body, glyph) = match shown {
-        StillWatchingShown::Asking { remaining_ms, .. } => (
+        Shown::Asking { remaining_ms, .. } => (
             t!("player:stillWatching.title"),
             t!(
                 "player:stillWatching.countdown",
@@ -60,7 +68,7 @@ pub fn card(shown: StillWatchingShown, buttons: Vec<Stateful<Div>>) -> impl Into
             ),
             Icon::Hourglass,
         ),
-        StillWatchingShown::Paused => (
+        Shown::Paused => (
             t!("player:stillWatching.pausedTitle"),
             t!("player:stillWatching.pausedBody"),
             Icon::Pause,
@@ -80,7 +88,7 @@ pub fn card(shown: StillWatchingShown, buttons: Vec<Stateful<Div>>) -> impl Into
                 .child(body),
         );
     let bar = match shown {
-        StillWatchingShown::Asking {
+        Shown::Asking {
             remaining_ms,
             countdown_ms,
         } => Some(countdown_bar(if countdown_ms > 0.0 {
@@ -88,7 +96,7 @@ pub fn card(shown: StillWatchingShown, buttons: Vec<Stateful<Div>>) -> impl Into
         } else {
             0.0
         })),
-        StillWatchingShown::Paused => None,
+        Shown::Paused => None,
     };
     let card = surface("player-still-watching")
         .w(PANEL_WIDTH)

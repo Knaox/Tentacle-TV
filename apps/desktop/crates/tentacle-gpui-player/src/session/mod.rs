@@ -1,41 +1,29 @@
-//! La SÉANCE de lecture, PAR LE MOTEUR : le titre, l'ouverture de son flux (lecture directe d'abord,
-//! repli transcodé), ses pistes, sa qualité, le suivi rapporté à Jellyfin. Rien n'est décidé ici :
-//! on demande au moteur (`tentacle-client`), on passe au lecteur (`video::Player`).
+//! La SÉANCE de lecture vue du bureau. Tout s'y décide au MOTEUR (`playback::session`) : le titre, le flux et ses
+//! renégociations, les pistes, la qualité, le suivi de Jellyfin, la panne, les échecs, les passages, « Vous regardez
+//! encore ? ». Ici, ses deux bouts et son image :
 //!
-//! - `engine.rs`, `native_tracks.rs`, `auto_quality.rs` : les demandes au moteur (reprises telles
-//!   quelles de la carte des intentions de l'écran d'avant) ;
-//! - `reports.rs` : le suivi (début, position, saut, arrêt), un rapport à la fois, dans l'ordre ;
-//! - `overlay.rs` : la coquille de lecture (passages à sauter, suite), un pas du moteur à la fois ;
-//! - `ahead.rs` : ce qui se demande dès qu'on vise « Lire » ; `negotiate.rs` : le flux négocié puis ouvert ;
-//! - `link.rs`, `aside.rs` : le débit du lien, connu d'avance, mesuré à côté ;
-//! - `watch.rs` : la séance d'un titre — une entité de GPUI ; `tracks.rs` : ses choix de pistes ;
-//!   `local_tracks.rs` : celles d'un titre gardé, d'après la préférence du compte ; `local_menu.rs` : son menu.
+//! - `watch.rs` : la séance d'un titre, une entité de GPUI — l'image de ce que le moteur en dit ;
+//! - `obey.rs` : ses ordres joués par mpv ; `tell.rs` : ce que fait mpv, raconté au moteur ;
+//! - `overlay.rs` : le bouton de saut et la carte de la suite ;
+//! - `ahead.rs` : « Lire » visé, avant le clic ; `setup.rs` : ce que le bureau dit de lui ;
+//! - `engine.rs` : les autres demandes de l'habillage (épisodes, vignettes, mots d'une piste) ;
+//! - `pending.rs` : les derniers rapports, que la sortie de l'app attend.
 
 pub(crate) mod ahead;
-mod aside;
-pub mod auto_quality;
-mod detour;
 pub mod engine;
-mod evening;
-mod group_start;
-mod link;
-mod local;
-mod local_end;
-mod local_menu;
-mod local_tracks;
-pub mod native_tracks;
-mod negotiate;
-mod opening;
+mod obey;
 mod overlay;
 mod pending;
-mod reports;
-pub mod still_watching;
-mod tracks;
+mod setup;
+mod tell;
 mod watch;
 
-pub use detour::Detour;
-pub use local_menu::LocalTracks;
-pub use opening::Opening;
 pub use overlay::Overlay;
 pub use pending::has_pending as has_pending_reports;
-pub use watch::WatchSession;
+pub use watch::{SessionNews, WatchSession};
+
+/// Une étape de l'ouverture dans la trace du lecteur (`TENTACLE_VIDEO_TRACE`) : le temps de chaque attente entre
+/// l'arrivée sur la route et la première image (D-3). Inerte sans la trace.
+fn step(name: &'static str) {
+    crate::video::mpv::trace::line("open", || serde_json::json!({ "step": name }));
+}

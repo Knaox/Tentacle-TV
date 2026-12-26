@@ -8,7 +8,7 @@
 //! ne l'atteignait jamais (« les commandes ne fonctionnent pas », retours du 06/12).
 
 use gpui::{App, AppContext, Context, Entity, Global, Subscription};
-use tentacle_client::{Event, SessionEvent, SessionRemoteGesture};
+use tentacle_client::{Event, PlayerGesture, SessionEvent, SessionRemoteGesture};
 use tentacle_gpui_kit::{engine, session};
 
 use crate::media_session::{self, Command};
@@ -76,12 +76,13 @@ fn apply(gesture: SessionRemoteGesture, cx: &mut App) {
     };
     match gesture {
         SessionRemoteGesture::AudioTrack { index } => {
-            session.update(cx, |session, cx| session.choose_audio(index as f64, cx));
+            session
+                .read(cx)
+                .gesture(PlayerGesture::Audio { index: index as f64 }, cx);
         }
         SessionRemoteGesture::SubtitleTrack { index } => {
-            session.update(cx, |session, cx| {
-                session.show_subtitle(index.map(|index| index as f64), cx)
-            });
+            let index = index.map(|index| index as f64);
+            session.read(cx).gesture(PlayerGesture::Subtitle { index }, cx);
         }
         _ => {}
     }

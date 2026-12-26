@@ -49,20 +49,25 @@ pub enum PlaybackWatchAnswer {
 /// a sinon 15 s (`host/http.rs`).
 const OPENING_TRACKS_BUDGET_MS: u64 = 2_500;
 
+/// Le titre à lire, ses pistes d'ouverture choisies ; hors ligne, ses images gardées.
+pub async fn watch_item(context: &CoreContext, item_id: &str) -> Result<WatchItem, Refusal> {
+    let mut item = load_watch_item(context, item_id).await?;
+    if crate::connectivity::offline_now(context) {
+        localize_watch_item(context, &mut item);
+    } else if let Ok(Some(tracks)) = context
+        .timers
+        .timeout(OPENING_TRACKS_BUDGET_MS, opening_tracks(context, item_id, &item.item))
+        .await
+    {
+        apply_opening_tracks(&mut item, tracks);
+    }
+    Ok(item)
+}
+
 pub async fn handle(context: &CoreContext, intent: PlaybackWatchIntent) -> Result<PlaybackWatchAnswer, Refusal> {
     Ok(match intent {
         PlaybackWatchIntent::WatchItem { item_id } => {
-            let mut item = load_watch_item(context, &item_id).await?;
-            if crate::connectivity::offline_now(context) {
-                localize_watch_item(context, &mut item);
-            } else if let Ok(Some(tracks)) = context
-                .timers
-                .timeout(OPENING_TRACKS_BUDGET_MS, opening_tracks(context, &item_id, &item.item))
-                .await
-            {
-                apply_opening_tracks(&mut item, tracks);
-            }
-            PlaybackWatchAnswer::WatchItem(Box::new(item))
+            PlaybackWatchAnswer::WatchItem(Box::new(watch_item(context, &item_id).await?))
         }
         PlaybackWatchIntent::WatchEpisodes {
             series_id,

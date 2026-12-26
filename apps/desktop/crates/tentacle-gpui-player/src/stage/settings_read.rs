@@ -3,9 +3,9 @@
 
 use std::rc::Rc;
 
-use gpui::{App, Context, SharedString};
+use gpui::{Context, SharedString};
 use tentacle_client::{
-    PlaybackWatchItem, PlaybackWatchTrack, QualityDrop, QualityPreset, SourceQuality, SourceResolution,
+    PlaybackWatchItem, PlaybackWatchTrack, PlayerKept, QualityDrop, QualityPreset, SourceQuality, SourceResolution,
 };
 use tentacle_core::playback::quality::source_resolution_from_width;
 use tentacle_gpui_kit::i18n;
@@ -13,9 +13,8 @@ use tentacle_gpui_kit::i18n;
 use super::PlayerStage;
 use crate::chrome::quality::{preset_label, resolution_label};
 use crate::contract::PlayerState;
-use crate::session::auto_quality::drop_text;
-use crate::session::engine::describe_track;
-use crate::session::{LocalTracks, WatchSession};
+use crate::session::WatchSession;
+use crate::session::engine::{describe_track, drop_text};
 
 /// Les onglets du menu.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -45,49 +44,49 @@ pub(super) struct Choices {
 }
 
 /// La définition d'une image de cette largeur.
-fn resolution_of(width: Option<u32>) -> Option<SourceResolution> {
-    source_resolution_from_width(width.map(f64::from))
+fn resolution_of(width: Option<f64>) -> Option<SourceResolution> {
+    source_resolution_from_width(width)
 }
 
 /// Ce que dit le rond de la qualité : le palier servi, sinon la définition du fichier.
 pub(super) fn definition_of(session: &WatchSession, state: &PlayerState) -> Option<SharedString> {
-    if session.local.is_none()
-        && let Some(served) = session.shown_bitrate()
-    {
-        let preset = session.ladder.iter().find(|preset| preset.bitrate == Some(served))?;
+    let (quality, kept) = (&session.state.quality, session.state.kept.is_some());
+    if !kept && let Some(served) = quality.bitrate {
+        let preset = quality.ladder.iter().find(|preset| preset.bitrate == Some(served))?;
         return Some(preset_label(preset.key).into());
     }
-    let source = session.source.filter(|_| session.local.is_none());
+    let source = quality.source.filter(|_| !kept);
     let resolution = source
         .and_then(|source| source.resolution)
-        .or_else(|| resolution_of(state.video.as_ref().map(|video| video.width)));
+        .or_else(|| resolution_of(state.video.as_ref().map(|video| f64::from(video.width))));
     resolution.map(|resolution| resolution_label(resolution).into())
 }
 
 impl Choices {
-    pub fn of(session: &WatchSession, cx: &App) -> Self {
+    pub fn of(session: &WatchSession) -> Self {
+        let state = &session.state;
         let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok()).cloned();
-        if let Some(tracks) = session.local_tracks(cx) {
-            return Self::kept(watch, tracks);
+        if let Some(kept) = &state.kept {
+            return Self::kept(watch, kept);
         }
         let source_bps = watch.as_ref().and_then(|watch| {
             let sources = watch.item.get("MediaSources")?.as_array()?;
             let ours = |source: &&serde_json::Value| {
                 source.get("Id").and_then(|id| id.as_str())
-                    == session.version.as_deref().or(watch.media_source_id.as_deref())
+                    == state.version.as_deref().or(watch.media_source_id.as_deref())
             };
             sources.iter().find(ours).or(sources.first())?.get("Bitrate")?.as_f64()
         });
         Self {
-            audio: session.audio,
-            subtitle: session.subtitle,
-            ladder: session.ladder.clone(),
-            current: session.shown_bitrate(),
-            auto: session.auto,
-            source: session.source,
+            audio: state.audio,
+            subtitle: state.subtitle,
+            ladder: state.quality.ladder.clone(),
+            current: state.quality.bitrate,
+            auto: state.quality.auto,
+            source: state.quality.source,
             source_bps: source_bps.filter(|bps| *bps > 0.0),
             converted: session.transcoded(),
-            drop: session.drop,
+            drop: state.quality.drop,
             kept: None,
             definition: None,
             watch,
@@ -95,11 +94,11 @@ impl Choices {
     }
 
     /// Un titre gardé : les pistes de son fichier, et ce que l'appareil a gardé.
-    fn kept(watch: Option<Rc<PlaybackWatchItem>>, tracks: LocalTracks) -> Self {
+    fn kept(watch: Option<Rc<PlaybackWatchItem>>, tracks: &PlayerKept) -> Self {
         let watch = watch.map(|watch| {
             Rc::new(PlaybackWatchItem {
-                audio_tracks: tracks.audio,
-                subtitle_tracks: tracks.subtitles,
+                audio_tracks: tracks.audio.clone(),
+                subtitle_tracks: tracks.subtitles.clone(),
                 ..(*watch).clone()
             })
         });
@@ -147,7 +146,7 @@ impl PlayerStage {
     pub(super) fn read_settings(&mut self, cx: &mut Context<Self>) {
         let Some(playing) = &self.playing else { return };
         let session = playing.session.read(cx);
-        let (client, drop) = (session.client(), session.drop);
+        let (client, drop) = (session.client(), session.state.quality.drop);
         let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok()).cloned();
         let labels: Vec<String> = watch
             .iter()

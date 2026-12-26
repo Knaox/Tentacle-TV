@@ -5,6 +5,7 @@
 use std::time::{Duration, Instant};
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window, div, px};
+use tentacle_client::PlayerOpening;
 use tentacle_gpui_kit::motion::spring::Clock;
 use tentacle_gpui_kit::{bench, device, t};
 
@@ -14,7 +15,6 @@ use crate::chrome::timeline::{Timeline, timeline};
 use crate::chrome::tokens::{EDGE, INLINE, ROUND, ROW_GAP, fg, panel_bottom};
 use crate::chrome::track::Track;
 use crate::chrome::{View, chapters, scrim};
-use crate::session::Opening;
 
 /// La lueur paraît et s'en va en ce temps (secondes).
 const FADE: f32 = 0.24;
@@ -75,11 +75,11 @@ impl PlayerStage {
         let hungry = self.playing.as_ref().is_some_and(|playing| {
             let state = playing.player.read(cx).state();
             // Un autre flux se négocie (qualité, piste) : celui d'avant joue encore, la barre dit déjà qu'on attend.
-            let asked = matches!(playing.session.read(cx).opening, Opening::Pending);
+            let asked = playing.session.read(cx).opening() == PlayerOpening::Pending;
             state.started && (state.buffering || state.seeking || asked)
         });
         // Le flux est perdu et la panne le tait : on attend que le serveur revienne.
-        let hungry = hungry || self.outage.silenced;
+        let hungry = hungry || (self.playing.as_ref()).is_some_and(|playing| playing.session.read(cx).state.silenced);
         self.stall.reopening = reopening;
         if self.stall.step(reopening || hungry, now) {
             window.request_animation_frame();

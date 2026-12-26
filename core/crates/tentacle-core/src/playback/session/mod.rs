@@ -1,0 +1,145 @@
+//! LA SÉANCE DE LECTURE. Une app ouvre un titre, puis fait deux choses : elle EXÉCUTE les ordres reçus et RACONTE ce que
+//! fait son lecteur. Tout le reste se décide ici — le titre (gardé sur l'appareil, ou chez Jellyfin), où il commence, la
+//! négociation du flux et ses renégociations, les pistes, la qualité et « Auto », le suivi rapporté à Jellyfin, la panne,
+//! les échecs et leurs gestes, les passages à sauter, la suite, « Vous regardez encore ? ».
+//!
+//! ```text
+//! openSession ─▶ évènement `session` : item · state · order(load) ─▶ le lecteur ouvre
+//! sessionReport ◀─ facts, tracks, notices (première image, saut, pause, fin)
+//! sessionGesture ◀─ piste, sous-titre, qualité, réessayer…
+//! closeSession ─▶ rend la main quand le dernier rapport est remis
+//! ```
+//!
+//! - `setup`, `order`, `report`, `gesture`, `view` : le contrat ;
+//! - `state`, `seat` : ce que la séance retient, et sa poignée ;
+//! - `opening`, `ahead`, `negotiate`, `load`, `choice` : l'ouverture ;
+//! - `quality`, `link`, `aside` : « Auto », le débit du lien, sa mesure ;
+//! - `tracks`, `kept`, `kept_tracks` : les pistes, un titre gardé ;
+//! - `hear`, `reports` : ce que le lecteur raconte, et son suivi ;
+//! - `outage`, `outage_gate`, `problem`, `fault`, `probe` : la panne et les échecs ;
+//! - `presence`, `overlay` : « Vous regardez encore ? », les passages et la suite.
+
+mod ahead;
+mod aside;
+mod choice;
+mod fault;
+mod gesture;
+mod hear;
+mod kept;
+mod kept_tracks;
+mod link;
+mod load;
+mod negotiate;
+mod opening;
+mod order;
+mod outage;
+mod outage_gate;
+mod overlay;
+mod presence;
+mod probe;
+mod problem;
+mod quality;
+mod report;
+mod reports;
+mod seat;
+mod setup;
+mod state;
+#[cfg(test)]
+mod tests;
+mod tracks;
+mod view;
+
+pub use gesture::PlayerGesture;
+pub use order::{
+    PlayerAudioPick, PlayerEngine, PlayerLoad, PlayerOrder, PlayerStreamKind, PlayerSubtitle, PlayerSubtitleFile,
+};
+pub use report::{PlayerFacts, PlayerFault, PlayerListedTrack, PlayerNotice, PlayerPhase, PlayerReport, PlayerTracks};
+pub use setup::{MobileSystem, PlayerDevice, PlayerNeighbours, PlayerSetup, PlayerTarget, PlayerTrackWords};
+pub use view::{
+    PlayerExit, PlayerKept, PlayerOpening, PlayerPresence, PlayerQuality, PlayerSessionNews, PlayerSessionReading,
+    PlayerSessionState,
+};
+
+use seat::Seat;
+use state::{PlayerSessions, Session};
+
+use crate::context::CoreContext;
+use crate::library::health::outage::JellyfinHealthState;
+use crate::playback::watch::WatchItem;
+
+/// Prépare la lecture d'un titre visé ; rend le titre dès qu'il est là (`None` : gardé, sans flux, ou illisible).
+pub async fn aim(context: &CoreContext, target: PlayerTarget, setup: PlayerSetup) -> Option<Box<WatchItem>> {
+    let item = ahead::aim(context, target, setup).await?;
+    Some(Box::new(WatchItem::clone(&item)))
+}
+
+/// Ouvre une séance et rend son numéro ; la suite arrive par l'évènement `session`.
+pub fn open(
+    context: &CoreContext,
+    target: PlayerTarget,
+    setup: PlayerSetup,
+    neighbours: Option<PlayerNeighbours>,
+) -> u32 {
+    let session = Session::new(target.clone(), setup, neighbours);
+    let id = context.with_state(|sessions: &mut PlayerSessions| {
+        sessions.last += 1;
+        sessions.open.insert(sessions.last, session);
+        sessions.last
+    });
+    let seat = Seat::new(context, id);
+    seat.arm_outage();
+    seat.follow_presence();
+    seat.follow_passages();
+    let opening = seat.clone();
+    seat.spawn(async move {
+        opening.tell();
+        opening.run(target).await;
+    });
+    id
+}
+
+pub fn report(context: &CoreContext, session: u32, report: PlayerReport) {
+    Seat::new(context, session).hear(report);
+}
+
+pub fn gesture(context: &CoreContext, session: u32, gesture: PlayerGesture) {
+    Seat::new(context, session).gesture(gesture);
+}
+
+/// Un banc, le menu de débogage : Jellyfin passe à cet état pour cette séance.
+pub fn simulate_health(context: &CoreContext, session: u32, state: JellyfinHealthState) {
+    Seat::new(context, session).simulate_health(state);
+}
+
+/// Relit tout ce qui vaut encore ; `None` : la séance est fermée.
+pub fn read(context: &CoreContext, session: u32) -> Option<PlayerSessionReading> {
+    let seat = Seat::new(context, session);
+    let direct = seat.direct();
+    seat.with(|session| PlayerSessionReading {
+        item: session.watch().map(|watch| Box::new(WatchItem::clone(watch))),
+        state: session.view(direct),
+        load: session.load.as_ref().map(|load| Box::new(PlayerLoad::clone(load))),
+        overlay: session.passages.view.clone(),
+        presence: session.presence.shown,
+    })
+}
+
+/// Ferme la séance : la dernière position, l'arrêt, la progression d'un titre gardé. Rend la main quand tout est remis —
+/// une app qui se quitte l'attend, sinon la position de reprise se perd.
+pub async fn close(context: &CoreContext, session: u32) {
+    let seat = Seat::new(context, session);
+    let ends = seat.with(|session| {
+        session.negotiation += 1;
+        session.outage.stop();
+        session.closed = true;
+    });
+    if ends.is_none() {
+        return;
+    }
+    seat.remember_presence();
+    seat.forget_passages();
+    seat.report_end();
+    seat.finish_kept().await;
+    seat.delivered().await;
+    context.with_state(|sessions: &mut PlayerSessions| sessions.open.remove(&session));
+}

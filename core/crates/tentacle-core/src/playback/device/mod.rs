@@ -15,6 +15,7 @@ mod js_url;
 mod lite;
 mod media_profile;
 mod media_profile_parse;
+mod mobile_engine;
 mod mpv_guard;
 mod network_shortfall;
 mod rights;
@@ -51,6 +52,9 @@ pub use media_profile::{
     hardware_decoder,
 };
 pub use media_profile_parse::parse_device_media_profile;
+pub use mobile_engine::{
+    MobileEngineInput, MobileEngineSetting, MobileEngineSettings, mobile_plays_with_mpv, native_media_plausible,
+};
 pub use mpv_guard::{
     MPV_COPY_MAX_HEIGHT, MPV_SOFTWARE_DECODE, MpvDecoderInput, MpvDecoderVerdict, MpvHwdec, mpv_decoder_verdict,
     parse_mpv_hwdec,
