@@ -114,6 +114,17 @@ describe("runSearch", () => {
     expect(res.correction).toBeNull();
   });
 
+  it("le nom d'une personne répond : on ne le corrige pas en un titre voisin (« grant », « Grand… »)", async () => {
+    const [film, near] = catalog;
+    h.engine = new SearchEngine([
+      { ...film!, name: "Charade", people: [{ ...film!.people[0]!, id: "grant", name: "Cary Grant" }] },
+      { ...near!, name: "Grand Débit", people: [] },
+    ]);
+    const res = await runSearch("u", "grant", 6);
+    expect(res.correction).toBeNull();
+    expect(res.top).toMatchObject({ kind: "person", hit: { name: "Cary Grant" } });
+  });
+
   it("une particule détachée se recolle : « leonardo di caprio »", async () => {
     const res = await runSearch("u", "leonardo di caprio", 6);
     expect(res.correction).toBe("leonardo dicaprio");

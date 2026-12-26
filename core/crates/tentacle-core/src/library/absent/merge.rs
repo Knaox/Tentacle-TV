@@ -64,7 +64,7 @@ pub fn count(kept: &[MediaItem], on_demand_total: usize, unread: bool) -> Presen
 }
 
 /// La clé TMDB d'un titre de Jellyfin.
-fn key_of(item: &MediaItem) -> Option<String> {
+pub fn key_of(item: &MediaItem) -> Option<String> {
     let kind = match item.r#type.as_str() {
         "Movie" => "movie",
         "Series" => "tv",

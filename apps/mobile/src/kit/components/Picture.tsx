@@ -31,6 +31,8 @@ export interface PictureProps {
   icon?: IconName | null;
   /** Où regarder dans l'image, en parts (0 à 1) : le visage reste dans le cadre. */
   focus?: { x: number; y: number };
+  /** Sa couleur, quand on la connaît : elle tient la place de l'image le temps qu'elle vienne. */
+  tone?: string;
   /** Au-dessus de l'image : note, avancement, bouton. */
   children?: ReactNode;
   /** De quoi cette image est l'affiche (`media:<id>`) : l'écran qu'elle ouvre part d'elle, et y revient. */
@@ -47,7 +49,7 @@ const percent = (part: number) => `${Math.round(part * 100)}%` as const;
  * du CADRE : c'est lui qui part vers la fiche et qui en revient.
  */
 export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
-  { source, shape = "poster", radius = 12, name, icon, focus, children, origin, priority = "normal", style }, ref,
+  { source, shape = "poster", radius = 12, name, icon, focus, tone, children, origin, priority = "normal", style }, ref,
 ) {
   const { styles, mode } = useSkin();
   const uri = pictureKey(source);
@@ -57,6 +59,7 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   const missing = !uri || broken === uri;
   return withOrigin(origin, missing ? null : source, radius, style, (own) => (
     <Animated.View ref={ref} collapsable={false} style={[st.frame, { aspectRatio: RATIO[shape], borderRadius: radius }, own, styles.fill.bg2]}>
+      {tone && !missing ? <View style={[StyleSheet.absoluteFill, { backgroundColor: tone }]} /> : null}
       {missing ? (
         <NoPicture name={name} icon={icon} lines={shape === "poster" ? 4 : 2} />
       ) : (

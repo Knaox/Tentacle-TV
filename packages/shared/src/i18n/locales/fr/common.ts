@@ -288,6 +288,10 @@ export default {
   removeFromFavoritesTitle_one: "Retirer ce titre des favoris ?",
   removeFromFavoritesTitle_other: "Retirer {{count}} titres des favoris ?",
   removeFromCollectionBody: "Rien n'est supprimé de la bibliothèque : seule la liste change.",
+  // Un retrait qu'on peut annuler.
+  removedFromFavorites: "{{title}} a quitté vos favoris",
+  removedMany_one: "{{count}} titre retiré",
+  removedMany_other: "{{count}} titres retirés",
   toWatch: "À regarder",
   markWatched: "Marquer comme vu",
   markUnwatched: "Marquer comme non vu",

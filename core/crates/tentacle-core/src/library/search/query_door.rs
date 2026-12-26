@@ -6,11 +6,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::browse_screen::{self, SearchBrowseScreen, SearchGenre};
 use super::direct::{BrowseTarget, search, search_browse, search_discover, search_episodes};
+use super::found::{SearchFound, search_found};
 use super::history::{clear_recent_searches, push_recent_search, recent_searches, remove_recent_search};
 use super::remote_titles::{RemoteTitle, remote_titles};
+use super::screen::{SearchScreen, SearchTab, screen};
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::library::cards::image_url::CardImageSizes;
 
 /// Résultats par groupe : le défaut de l'écran, le plafond du serveur.
 const DEFAULT_LIMIT: f64 = 6.0;
@@ -104,6 +108,31 @@ pub enum SearchQueryIntent {
         #[serde(default)]
         locale: Option<String>,
     },
+    /// Tout ce que la page de recherche montre d'une saisie, en cartes ; `wide` : pour un onglet.
+    #[serde(rename = "searchFound")]
+    SearchFound {
+        query: String,
+        wide: bool,
+        locale: String,
+        image_sizes: CardImageSizes,
+    },
+    /// Les genres de la bibliothèque, chacun l'image d'un de ses titres.
+    #[serde(rename = "searchGenres")]
+    SearchGenres { image_sizes: CardImageSizes },
+    /// Tous les titres d'un genre, d'un studio, en tuiles.
+    #[serde(rename = "searchBrowseScreen")]
+    SearchBrowseScreen {
+        target: BrowseTarget,
+        image_sizes: CardImageSizes,
+    },
+    /// La même, composée pour un téléphone : le meilleur résultat, les sections, les onglets, en tuiles.
+    #[serde(rename = "searchScreen")]
+    SearchScreen {
+        query: String,
+        tab: SearchTab,
+        locale: String,
+        image_sizes: CardImageSizes,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -138,6 +167,14 @@ pub enum SearchQueryAnswer {
     SearchPalette(Box<super::omnibox_lines::OmniboxPalette>),
     #[serde(rename = "searchPage")]
     SearchPage(Box<super::omnibox_lines::SearchPageLines>),
+    #[serde(rename = "searchFound")]
+    SearchFound(Box<SearchFound>),
+    #[serde(rename = "searchScreen")]
+    SearchScreen(Box<SearchScreen>),
+    #[serde(rename = "searchGenres")]
+    SearchGenres(Vec<SearchGenre>),
+    #[serde(rename = "searchBrowseScreen")]
+    SearchBrowseScreen(SearchBrowseScreen),
 }
 
 pub async fn handle(context: &CoreContext, intent: SearchQueryIntent) -> Result<SearchQueryAnswer, Refusal> {
@@ -194,6 +231,27 @@ pub async fn handle(context: &CoreContext, intent: SearchQueryIntent) -> Result<
             A::SearchPage(Box::new(
                 super::omnibox::search_page(context, &query, limit, locale).await?,
             ))
+        }
+        I::SearchFound {
+            query,
+            wide,
+            locale,
+            image_sizes,
+        } => A::SearchFound(Box::new(
+            search_found(context, &query, wide, &locale, image_sizes).await?,
+        )),
+        I::SearchGenres { image_sizes } => A::SearchGenres(browse_screen::genres(context, image_sizes).await?),
+        I::SearchBrowseScreen { target, image_sizes } => {
+            A::SearchBrowseScreen(browse_screen::browse(context, &target, bounded(None, MAX_LIMIT), image_sizes).await?)
+        }
+        I::SearchScreen {
+            query,
+            tab,
+            locale,
+            image_sizes,
+        } => {
+            let found = search_found(context, &query, tab != SearchTab::All, &locale, image_sizes).await?;
+            A::SearchScreen(Box::new(screen(found, tab, image_sizes)))
         }
     })
 }

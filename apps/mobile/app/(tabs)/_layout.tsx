@@ -35,7 +35,7 @@ const noBar = () => null;
  * Les onglets refaits passent sous la colonne d'iPad et posent leurs marges eux-mêmes. Les autres se posent à côté d'elle,
  * comme avant : un onglet refait s'ajoute ici.
  */
-const BLEED_TABS: ReadonlySet<string> = new Set();
+const BLEED_TABS: ReadonlySet<string> = new Set(["libraries"]);
 const BESIDE = {} as const;
 
 /** Un onglet quitté reste monté : il ne redemande rien au moteur tant qu'on ne le regarde pas. */

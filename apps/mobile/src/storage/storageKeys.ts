@@ -47,6 +47,10 @@ export const STORAGE_KEYS: readonly string[] = [
   // ce que l'autre ne décode pas : pas de compte.
   "tentacle_video_engine", "tentacle_prefer_system_atmos", "tentacle_mpv_styled_subs",
   "tentacle_sub_scale", "tentacle_sub_pos", "tentacle_match_frame_rate",
+  // Le tri de chaque bibliothèque, écrit par le moteur (`core/…/library/wall/sort.rs`).
+  "tentacle_library_sorts",
+  // Les recherches récentes de films et séries, écrites par le moteur (`core/…/library/search/history.rs`).
+  "tentacle_recent_searches",
   // Ma liste en grille ou en liste — préférence d'appareil, même clé que le web.
   "tentacle_watchlist_view",
   // Les comptes déjà invités à choisir un avatar sur cet appareil
