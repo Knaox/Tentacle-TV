@@ -7,6 +7,7 @@ import { Icon, type IconName } from "../icons/Icon";
 import { Txt } from "../text/Txt";
 import { NoGutters, useSkin } from "../theme";
 import { Segmented, SwitchFace, type Choice } from "./Choice";
+import { Fade } from "./Fade";
 import { Press } from "./Press";
 import { Spinner } from "./Waiting";
 
@@ -79,7 +80,7 @@ export const Row = memo(function Row({
       {selected ? <Animated.View style={[st.selected, styles.fill.soft]} /> : null}
       {left ?? (icon ? <Icon name={icon} size={20} tone={danger ? "bad" : selected ? "key" : "ink3"} /> : null)}
       <View style={st.words}>
-        <Txt kind="row" tone={tone}>{title}</Txt>
+        <Fade disabled={disabled}><Txt kind="row" tone={tone}>{title}</Txt></Fade>
         {note ? <Txt kind="note" tone="ink3" style={st.note}>{note}</Txt> : null}
       </View>
       {value ? <Txt kind="meta" tone="ink3" lines={2} style={st.value}>{value}</Txt> : null}
@@ -87,11 +88,11 @@ export const Row = memo(function Row({
       {busy ? <Spinner size={18} tone="ink3" /> : onPress && !plain ? <Icon name="caret_right-bold" size={13} tone="ink3" /> : null}
     </>
   );
-  if (!onPress && !onLongPress) return <View testID={testID} style={[st.row, disabled && st.off]}>{content}</View>;
+  if (!onPress && !onLongPress) return <View testID={testID} style={st.row}>{content}</View>;
   return (
     <Press
       testID={testID} label={[title, note, value].filter(Boolean).join(", ")} hint={hint} state={{ selected }}
-      disabled={disabled} busy={busy} scale={0.985} onPress={onPress} onLongPress={onLongPress} holdLabel={holdLabel} style={st.row}
+      disabled={disabled} pales={false} busy={busy} scale={0.985} onPress={onPress} onLongPress={onLongPress} holdLabel={holdLabel} style={st.row}
     >
       {content}
     </Press>
@@ -111,15 +112,15 @@ export interface SwitchRowProps {
 export const SwitchRow = memo(function SwitchRow({ title, note, icon, on, onChange, disabled }: SwitchRowProps) {
   return (
     <Press
-      role="switch" label={note ? `${title}, ${note}` : title} state={{ checked: on }} disabled={disabled} scale={0.985}
+      role="switch" label={note ? `${title}, ${note}` : title} state={{ checked: on }} disabled={disabled} pales={false} scale={0.985}
       onPress={() => { haptic("select"); onChange(!on); }} style={st.row}
     >
       {icon ? <Icon name={icon} size={20} tone="ink3" /> : null}
       <View style={st.grow}>
-        <Txt kind="row">{title}</Txt>
+        <Fade disabled={disabled}><Txt kind="row">{title}</Txt></Fade>
         {note ? <Txt kind="note" tone="ink3" style={st.note}>{note}</Txt> : null}
       </View>
-      <SwitchFace on={on} />
+      <SwitchFace on={on} disabled={disabled} />
     </Press>
   );
 });
@@ -151,11 +152,11 @@ export const OptionRow = memo(function OptionRow({ title, note, icon, on, danger
   return (
     <Press
       role={on === undefined ? "button" : "radio"} label={note ? `${title}, ${note}` : title} state={on === undefined ? undefined : { checked: on }}
-      disabled={disabled} scale={0.985} onPress={() => { if (on === false) haptic("select"); onPress(); }} style={st.option}
+      disabled={disabled} pales={false} scale={0.985} onPress={() => { if (on === false) haptic("select"); onPress(); }} style={st.option}
     >
       {icon ? <Icon name={icon} size={19} tone={danger ? "bad" : on ? "key" : "ink3"} /> : null}
       <View style={st.grow}>
-        <Txt kind="row" tone={tone}>{title}</Txt>
+        <Fade disabled={disabled}><Txt kind="row" tone={tone}>{title}</Txt></Fade>
         {note ? <Txt kind="note" tone="ink3">{note}</Txt> : null}
       </View>
       {on ? <Icon name="check-bold" size={16} tone="key" /> : null}
@@ -172,7 +173,6 @@ const st = StyleSheet.create({
   // Une valeur ou une étiquette trop longue se coupe ; le titre garde toujours sa place.
   words: { flexGrow: 1, flexShrink: 1, flexBasis: "45%", minWidth: "38%" },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingVertical: 11 },
-  off: { opacity: 0.42 },
   selected: { position: "absolute", top: 2, bottom: 2, left: -10, right: -10, borderRadius: 14 },
   note: { marginTop: 2 },
   value: { maxWidth: "46%", flexShrink: 1, textAlign: "right" },

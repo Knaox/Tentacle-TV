@@ -40,3 +40,20 @@ export function logoSize(natural: { width: number; height: number }, box: { widt
   const scale = Math.min(box.width / natural.width, box.height / natural.height);
   return { width: Math.round(natural.width * scale), height: Math.round(natural.height * scale) };
 }
+
+/**
+ * Une pièce éteinte : ce qui reste de chaque morceau. Tenu par `gallery/lightRules.test.ts` sur toutes les peaux, en clair,
+ * en sombre et sur une image : un texte éteint garde 4,5:1.
+ */
+export const OFF = {
+  /** Un texte ou une icône à l'encre. */
+  text: 0.66,
+  /** Ce qui n'est qu'un dessin : un interrupteur, un curseur, des étoiles. */
+  mark: 0.55,
+  /** Le dégradé du geste principal : un lavis, où l'on reconnaît encore ses couleurs. Son libellé passe à l'encre. */
+  wash: 0.24,
+  /** Le fond d'un bouton courant : la moitié, sinon il se confond avec un bouton qui marche. */
+  fill: 0.5,
+  /** Le bouton blanc d'un lecteur, posé sur une vidéo. */
+  white: 0.76,
+} as const;
