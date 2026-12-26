@@ -1,11 +1,13 @@
-import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
-import Animated from "react-native-reanimated";
+import { useEffect, useState, type ReactNode } from "react";
+import { StyleSheet, View, type ViewStyle } from "react-native";
+import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAvoidingArea } from "@/components/ui/KeyboardAvoidingArea";
 import { GiantTitle, SkinProvider, Txt, useKitSize, useSkin, type KitSize } from "@/kit";
+import { onKeyboard } from "@/kit/shell/keyboard";
+import { ClockVeil } from "./ClockVeil";
 import { GateMascot } from "./GateMascot";
-import { useFormInReach } from "./useFormInReach";
+import { GateButtonPlace, useFormInReach } from "./useFormInReach";
 
 /** Le titre d'une porte, un cran sous celui d'une page. */
 const TITLE_MAX = 60;
@@ -66,8 +68,8 @@ function gateShape({ pad, wide, width, height }: KitSize, insets: { top: number;
 
 /**
  * La PORTE D'ENTRÉE de l'app — serveur, connexion, inscription, mot de passe oublié : la mascotte, une phrase, un
- * formulaire. Sur téléphone le formulaire est au pouce, en bas ; clavier ouvert, il remonte jusqu'à son bouton et la
- * page défile, rien n'est coupé.
+ * formulaire. Sur téléphone le formulaire est au pouce, en bas ; clavier ouvert, il remonte juste assez pour montrer son
+ * bouton (`GateButton`) ; ce qui passe sous l'heure s'y efface.
  */
 export function Gate(props: GateProps) {
   return (
@@ -79,13 +81,20 @@ export function Gate(props: GateProps) {
 
 function GatePage({ title, lead, shy = false, long = false, children }: GateProps) {
   const { styles } = useSkin();
-  const shape = gateShape(useKitSize(), useSafeAreaInsets(), long);
-  const reach = useFormInReach();
+  const { top, bottom } = useSafeAreaInsets();
+  const typing = useTyping();
+  // Clavier ouvert, le bas de l'écran est à lui : son encart ne compte plus.
+  const shape = gateShape(useKitSize(), { top, bottom: typing ? 0 : bottom }, long);
+  const { button, scroll } = useFormInReach(top);
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => { scrollY.value = event.contentOffset.y; });
   return (
     <Animated.View style={[st.fill, styles.fill.bg]}>
       <KeyboardAvoidingArea>
-        <ScrollView
-          {...reach}
+        <Animated.ScrollView
+          {...scroll}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           contentContainerStyle={[st.page, shape.page]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
@@ -96,12 +105,19 @@ function GatePage({ title, lead, shy = false, long = false, children }: GateProp
           <View style={shape.body}>
             <GiantTitle size="page" max={TITLE_MAX} width={shape.room} lines={3}>{title}</GiantTitle>
             {lead ? <Txt tone="ink2" style={st.lead}>{lead}</Txt> : null}
-            <View style={st.form}>{children}</View>
+            <GateButtonPlace.Provider value={button}><View style={st.form}>{children}</View></GateButtonPlace.Provider>
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       </KeyboardAvoidingArea>
+      <ClockVeil top={top} scrollY={scrollY} typing={typing} />
     </Animated.View>
   );
+}
+
+function useTyping(): boolean {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => onKeyboard(0, (cover) => setTyping(cover > 0)), []);
+  return typing;
 }
 
 const st = StyleSheet.create({

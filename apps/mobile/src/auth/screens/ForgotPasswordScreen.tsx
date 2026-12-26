@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Button, Field } from "@/kit";
+import { Field } from "@/kit";
 import { askSession } from "@/session/engineSession";
 import { Gate } from "../gate/Gate";
+import { GateButton } from "../gate/GateButton";
 import { GateLink } from "../gate/GateLinks";
 
 /**
@@ -32,7 +33,7 @@ export function ForgotPasswordScreen() {
   if (sent) {
     return (
       <Gate title={t("forgotPasswordSentTitle")} lead={t("forgotPasswordSuccess")}>
-        <Button kind="action" wide onPress={toLogin}>{t("backToSignIn")}</Button>
+        <GateButton onPress={toLogin}>{t("backToSignIn")}</GateButton>
       </Gate>
     );
   }
@@ -43,7 +44,7 @@ export function ForgotPasswordScreen() {
         error={error} autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" returnKeyType="send"
         editable={!busy} onSubmitEditing={() => void submit()}
       />
-      <Button kind="action" wide busy={busy} disabled={!username.trim()} onPress={() => void submit()}>{t("sendRequest")}</Button>
+      <GateButton busy={busy} disabled={!username.trim()} onPress={() => void submit()}>{t("sendRequest")}</GateButton>
       <GateLink center onPress={toLogin}>{t("backToSignIn")}</GateLink>
     </Gate>
   );

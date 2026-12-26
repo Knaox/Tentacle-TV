@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { ConnectServer } from "@tentacle-tv/core/generated/ConnectServer";
-import { Button, Field, Panel, Row } from "@/kit";
+import { Field, Panel, Row } from "@/kit";
 import { chooseServer, leaveServer } from "@/session/engineSession";
 import { directOffered, identifyAddress, offeredServers } from "../entry/connect";
 import { addressFailureText, hostOf } from "../entry/entryWords";
 import { setJellyfinTarget } from "../entry/jellyfinTarget";
 import { Gate } from "../gate/Gate";
+import { GateButton } from "../gate/GateButton";
 import { LanguageLine } from "../gate/LanguageLine";
 import { EngineRefusal } from "../signInFailure";
 
@@ -80,7 +81,7 @@ export function ServerScreen() {
         editable={!busy}
         onSubmitEditing={() => void open(address)}
       />
-      <Button kind="action" wide busy={busy} disabled={!address.trim()} onPress={() => void open(address)}>{t("auth:connectServer")}</Button>
+      <GateButton busy={busy} disabled={!address.trim()} onPress={() => void open(address)}>{t("auth:connectServer")}</GateButton>
       {offered.length > 0 ? (
         <Panel>
           {offered.map((server) => (
