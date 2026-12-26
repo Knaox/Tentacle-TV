@@ -48,8 +48,8 @@ describe("l'invitation aux avatars sur le mobile", () => {
   });
 
   it("la clé est préchargée au lancement — sinon l'invitation reviendrait à chaque ouverture", () => {
-    // La liste FERMÉE de `RNStorageAdapter` : une clé absente s'écrit, mais ne se relit jamais.
-    const adapter = readFileSync(resolve(__dirname, "../../storage/RNStorageAdapter.ts"), "utf8");
+    // La liste FERMÉE de `storageKeys.ts` : une clé absente s'écrit, mais ne se relit jamais.
+    const adapter = readFileSync(resolve(__dirname, "../../storage/storageKeys.ts"), "utf8");
     expect(adapter).toContain(`"${AVATAR_INVITE_SEEN_KEY}",`);
   });
 

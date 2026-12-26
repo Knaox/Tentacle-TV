@@ -1,134 +1,34 @@
-import { useState, useEffect, useRef } from "react";
-import { View, Text, TextInput, ActivityIndicator } from "react-native";
+import { useState, useRef } from "react";
+import { View, TextInput } from "react-native";
 import { useRouter } from "expo-router";
-import { setPairingToken, setPreferencesToken, setPushToken, setShareLinkToken, useJellyfinClient, useTentacleConfig } from "@tentacle-tv/api-client";
 import { useTranslation } from "react-i18next";
-import { TentacleLogo } from "../components/TentacleLogo";
-import { isSessionExpired, setSessionExpired } from "../auth/sessionState";
-import { storeCredentials, attemptReAuth, loginIdentity } from "../auth/credentialManager";
-import { hasSession } from "../auth/authRoute";
-import { SubtleBackground } from "../components/auth/authStyles";
+import { isSessionExpired } from "../auth/sessionState";
 import { AuthScreenFrame } from "../components/auth/AuthScreenFrame";
 import { AuthTextField } from "../components/auth/AuthTextField";
 import { AuthLink, AuthNotice, AuthPrimaryButton } from "../components/auth/AuthControls";
-import { signInErrorText, signInFailureOf } from "@/problems/signInMessage";
-import { FONT_FAMILY, useTheme } from "@/theme";
-
-/**
- * Le jeton de la session pour les appels au serveur TENTACLE (préférences, musique, partage, jumelage,
- * notifications) : `AppProviders` ne le pose qu'au démarrage. Sans cette pose à la connexion, tout ce qui
- * passe par `tentacleApiFetch` partait SANS jeton (401) jusqu'à la relance de l'app — Octave restait
- * invisible (statut de la musique en erreur), vu à l'émulateur le 28/10.
- */
-function adoptSessionToken(token: string): void {
-  setPreferencesToken(token);
-  setShareLinkToken(token);
-  setPairingToken(token);
-  setPushToken(token);
-}
+import { signInErrorText } from "@/problems/signInMessage";
+import { useServerUrl } from "@/providers/ServerUrlContext";
+import { signInToServer } from "@/session/engineSession";
 
 export function LoginScreen() {
   const { t } = useTranslation("auth");
-  const { colors } = useTheme();
   const passwordRef = useRef<TextInput>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [reconnecting, setReconnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Arrivé ici parce que la session a expiré : le dire, plutôt qu'un formulaire muet.
   const [expired] = useState(() => isSessionExpired());
-  const client = useJellyfinClient();
-  const { storage } = useTentacleConfig();
+  const { serverUrl } = useServerUrl();
   const router = useRouter();
 
-  // Auto-reconnect: if we have a stored token (session expired in-memory),
-  // try to validate it before showing the login form.
-  useEffect(() => {
-    if (!isSessionExpired()) return;
-    const storedToken = storage.getItem("tentacle_token");
-    // Un jeton sans profil n'est pas une session : la garde renverrait aussitôt
-    // l'accueil ici, et la reprise reboucherait.
-    if (!storedToken || !hasSession({ token: storedToken, user: storage.getItem("tentacle_user") })) return;
-
-    let cancelled = false;
-    setReconnecting(true);
-
-    const serverUrl = storage.getItem("tentacle_server_url");
-    if (!serverUrl) { setReconnecting(false); return; }
-
-    fetch(`${serverUrl}/api/jellyfin/Users/Me`, {
-      headers: { "X-Emby-Token": storedToken },
-    })
-      .then(async (res) => {
-        if (cancelled) return;
-        if (res.ok) {
-          client.setAccessToken(storedToken);
-          adoptSessionToken(storedToken);
-          setSessionExpired(false);
-          router.replace("/(tabs)");
-        } else {
-          const reAuth = await attemptReAuth(storage, serverUrl, loginIdentity(client));
-          if (!cancelled && reAuth) {
-            client.setAccessToken(reAuth.AccessToken);
-            adoptSessionToken(reAuth.AccessToken);
-            if (reAuth.DeviceId) client.adoptJellyfinDeviceId(reAuth.DeviceId);
-            storage.setItem("tentacle_token", reAuth.AccessToken);
-            storage.setItem("tentacle_user", JSON.stringify(reAuth.User));
-            setSessionExpired(false);
-            router.replace("/(tabs)");
-            return;
-          }
-          storage.removeItem("tentacle_token");
-          storage.removeItem("tentacle_user");
-          setSessionExpired(false);
-          setReconnecting(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setReconnecting(false);
-      });
-
-    return () => { cancelled = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
+  // Connecté : la garde (`AuthRedirect`) mène à l'accueil dès que le moteur a ouvert la session.
   const handleLogin = async () => {
     if (!username || !password) return;
     setError(null);
     setLoading(true);
-
     try {
-      const serverUrl = storage.getItem("tentacle_server_url");
-      if (!serverUrl) {
-        setError(t("serverUrlNotConfigured"));
-        return;
-      }
-
-      // L'identité d'appareil PART AVEC le login (même contrat que le web,
-      // useAuth) : le token Jellyfin est frappé sous ce triplet, qui doit être
-      // celui de nos en-têtes MediaBrowser — cf. loginIdentity.
-      const response = await fetch(`${serverUrl}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, ...loginIdentity(client) }),
-      });
-
-      // Le corps du refus dit POURQUOI (compte désactivé, bloqué, heures d'accès…).
-      if (!response.ok) throw await signInFailureOf(response);
-
-      const data = await response.json();
-      client.setAccessToken(data.AccessToken);
-      adoptSessionToken(data.AccessToken);
-      // L'identifiant d'appareil réellement présenté à Jellyfin : on l'adopte
-      // pour nos propres en-têtes (le backend le dérive de la graine).
-      if (data.DeviceId) client.adoptJellyfinDeviceId(data.DeviceId);
-      storage.setItem("tentacle_token", data.AccessToken);
-      storage.setItem("tentacle_user", JSON.stringify(data.User));
-      storeCredentials(storage, username, password);
-      setSessionExpired(false);
-
-      router.replace("/(tabs)");
+      await signInToServer(username, password);
     } catch (err) {
       // Jamais « Network request failed » : la cause, en mots de spectateur.
       setError(signInErrorText(err, t));
@@ -138,30 +38,7 @@ export function LoginScreen() {
   };
 
   // Le serveur visé, lu (jamais écrit) : on sait à QUI on donne son mot de passe.
-  const serverHost = hostOf(storage.getItem("tentacle_server_url"));
-
-  if (reconnecting) {
-    return (
-      <SubtleBackground ambient>
-        <View
-          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
-          accessibilityLiveRegion="polite"
-        >
-          <TentacleLogo size={96} />
-          <ActivityIndicator color={colors.brand.violet} style={{ marginTop: 28 }} size="large" />
-          <Text style={{
-            color: colors.brand.light,
-            fontSize: 14,
-            fontFamily: FONT_FAMILY.medium,
-            letterSpacing: 0.3,
-            marginTop: 14,
-          }}>
-            {t("reconnecting")}
-          </Text>
-        </View>
-      </SubtleBackground>
-    );
-  }
+  const serverHost = hostOf(serverUrl);
 
   return (
     <AuthScreenFrame

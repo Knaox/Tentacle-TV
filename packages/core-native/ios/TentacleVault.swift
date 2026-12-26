@@ -44,6 +44,13 @@ public enum TentacleVault {
     guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure() }
   }
 
+  /// Tout le coffre du moteur, d'un coup : les jetons d'une installation d'avant.
+  public static func clear() throws {
+    let all: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
+    let status = SecItemDelete(all as CFDictionary)
+    guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure() }
+  }
+
   private static func query(for key: String) -> [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,

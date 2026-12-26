@@ -2,24 +2,23 @@ package com.tentacletv.core
 
 import android.content.Context
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * Les SERVICES DE LA PLATEFORME (`host/request`), rendus au moteur en natif : il les obtient même
  * quand Android a gelé le JavaScript. C'est ICI, et nulle part ailleurs, que se décide qui répond à
- * une demande ; une seule partie répond.
+ * une demande :
  *
  * | Demande | Qui répond |
  * |---|---|
- * | `collate`, `vaultGet`, `vaultSet`, `vaultRemove` | ce fichier |
- * | `deviceInfo` | ce fichier, une fois l'identité donnée par l'app ; le JavaScript avant |
- * | `storageGet`, `storageSet`, `storageRemove` | le JavaScript ([attach]) |
+ * | `storageGet`, `storageSet`, `storageRemove` | la copie native des clés ([TentacleStore]) ; un secret, [TentacleSecrets] |
+ * | `vaultGet`, `vaultSet`, `vaultRemove` | le coffre du moteur ([TentacleVault]) |
+ * | `collate` | ce fichier ([TentacleCollation]) |
+ * | `deviceInfo` | ce fichier, d'après ce que l'app a donné avant le démarrage |
  *
- * Le stockage n'est pas pris ici : le JavaScript en garde une copie en mémoire, qu'une écriture
- * faite à côté laisserait périmée. JavaScript absent, il est refusé tout de suite ; JavaScript
- * endormi, le moteur renonce au bout de son délai.
+ * Le moteur n'ÉCRIT que les clés que l'app lui a ouvertes (`setEngineKeys`) : deux maîtres pour une
+ * clé de session, c'est un compte déconnecté sans raison (vécu en 5.0). Une clé fermée est un échec.
  *
  * Le jumeau d'iOS est `TentacleHost.swift`. ⚠️ Ces messages portent des jetons : rien ici ne les
  * journalise, et un échec ne dit que son code.
@@ -40,21 +39,8 @@ internal class TentacleHost(private val send: (String) -> Unit) {
    */
   @Volatile private var device: JSONObject? = null
 
-  /** Ce qui rend le stockage : le JavaScript, le temps qu'il écoute. `null` : il n'est pas là. */
-  private val relay = AtomicReference<CoreCallback?>()
-
   fun setDevice(deviceJson: String) {
     device = runCatching { JSONObject(deviceJson) }.getOrNull() ?: return
-  }
-
-  fun attach(storage: CoreCallback) = relay.set(storage)
-
-  /**
-   * Sans effet sur un relais venu depuis : au rechargement du JavaScript, l'ancien module peut partir
-   * après l'arrivée du nouveau.
-   */
-  fun detach(storage: CoreCallback) {
-    relay.compareAndSet(storage, null)
   }
 
   /** Une demande du moteur, sur son fil. */
@@ -63,34 +49,43 @@ internal class TentacleHost(private val send: (String) -> Unit) {
   private fun serve(json: String) {
     val event = runCatching { JSONObject(json) }.getOrNull() ?: return
     val request = event.optJSONObject("request") ?: return
-    val id = event.getInt("id")
-    val result = answer(request)
-    val storage = relay.get()
-    when {
-      result != null -> respond(id, result)
-      storage != null -> storage.onMessage(json)
-      else -> respond(id, failed("unavailable"))
-    }
+    respond(event.getInt("id"), answer(request))
   }
 
-  /** `null` : cette demande n'est pas servie ici. */
-  private fun answer(request: JSONObject): JSONObject? = try {
+  private fun answer(request: JSONObject): JSONObject = try {
     val key = request.optString("key")
     val context = checkNotNull(context)
     when (request.optString("kind")) {
+      "storageGet" -> {
+        val value = if (key in TentacleSecrets.KEYS) TentacleSecrets.get(context, key) else TentacleStore.shared(context).engineGet(key)
+        JSONObject().put("kind", "value").put("value", value ?: JSONObject.NULL)
+      }
+      "storageSet" -> done { write(context, key, request.getString("value")) }
+      "storageRemove" -> done { write(context, key, null) }
       "vaultGet" -> JSONObject().put("kind", "value").put("value", TentacleVault.get(context, key) ?: JSONObject.NULL)
       "vaultSet" -> done { TentacleVault.set(context, key, request.getString("value")) }
       "vaultRemove" -> done { TentacleVault.remove(context, key) }
-      "deviceInfo" -> device?.let { JSONObject().put("kind", "deviceInfo").put("device", it) }
+      "deviceInfo" -> device?.let { JSONObject().put("kind", "deviceInfo").put("device", it) } ?: failed("unavailable")
       "collate" -> {
         val keys = request.getJSONArray("keys").let { all -> List(all.length(), all::getString) }
         val ranks = TentacleCollation(request.getJSONObject("collation")).ranks(keys)
         JSONObject().put("kind", "ranks").put("ranks", JSONArray(ranks))
       }
-      else -> null
+      // Une demande d'un moteur plus récent que cette app.
+      else -> failed("unsupported")
     }
+  } catch (_: TentacleStore.NotFilled) {
+    failed("unavailable")
   } catch (_: Exception) {
     failed("failed")
+  }
+
+  private fun write(context: Context, key: String, value: String?) {
+    val store = TentacleStore.shared(context)
+    if (key !in TentacleSecrets.KEYS) return store.engineWrite(key, value)
+    if (!store.isOpen(key)) throw TentacleStore.ClosedKey()
+    TentacleSecrets.set(context, key, value)
+    store.announce(key)
   }
 
   private inline fun done(work: () -> Unit): JSONObject {

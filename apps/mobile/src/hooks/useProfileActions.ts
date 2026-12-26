@@ -1,17 +1,13 @@
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
-import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "@tanstack/react-query";
-import { useAuth, useTentacleConfig, useUserId } from "@tentacle-tv/api-client";
-import { clearCredentials } from "@/auth/credentialManager";
+import { useTentacleConfig, useUserId } from "@tentacle-tv/api-client";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { useOfflineList } from "@/hooks/offline/useOfflineList";
 import { forgetAvatar } from "@/offline/avatarCache";
 import { removeOfflineEntry } from "@/offline/engineApi";
 import { stopOfflineRuntime } from "@/offline/engineRuntime";
-import { useServerUrl } from "@/providers/ServerUrlContext";
-import { endAccountProfiles } from "@/family/profiles/accountLogout";
+import { forgetEverything, leaveServer, signOut } from "@/session/engineSession";
 
 /**
  * L'identité affichée par le profil et ses quatre actions de compte
@@ -26,13 +22,9 @@ import { endAccountProfiles } from "@/family/profiles/accountLogout";
  */
 export function useProfileActions() {
   const { t } = useTranslation(["profile", "offline"]);
-  const router = useRouter();
   const userId = useUserId();
   const { data: offlineEntries } = useOfflineList(userId);
-  const { logout, changeServer } = useAuth();
   const { storage } = useTentacleConfig();
-  const { setServerUrl } = useServerUrl();
-  const queryClient = useQueryClient();
   const [deleting, setDeleting] = useState(false);
 
   // Réactif : une relecture du profil (photo, nom, droits) re-rend l'écran.
@@ -42,29 +34,15 @@ export function useProfileActions() {
   const initial = userName.charAt(0).toUpperCase();
   const serverUrl = storage.getItem("tentacle_server_url") ?? "";
 
-  // Sans serveur (hors ligne), la révocation échoue : on purge quand même la
-  // session locale — comme le voile hors ligne — sinon « Se déconnecter » ne
-  // ferait rien.
-  const handleLogout = useCallback(() => {
-    const leave = () => { clearCredentials(storage); router.replace("/(auth)/login"); };
-    // Pendant une session de profil (Famille) : le serveur coupe d'abord les profils de l'appareil.
-    void endAccountProfiles(storage, serverUrl || null).finally(() => logout.mutate(undefined, {
-      onSuccess: leave,
-      onError: () => {
-        storage.removeItem("tentacle_token");
-        storage.removeItem("tentacle_user");
-        leave();
-      },
-    }));
-  }, [logout, storage, router, serverUrl]);
+  // Le moteur ferme la session ici, que le serveur réponde ou non ; pendant une session de profil
+  // (Famille), il lui fait d'abord couper les profils de l'appareil. La garde mène à la connexion.
+  const handleLogout = useCallback(() => void signOut(), []);
 
   const handleChangeServer = useCallback(() => {
     const leave = (): void => {
       if (userId) forgetAvatar(userId);
       stopOfflineRuntime();
-      changeServer.mutate(undefined, {
-        onSettled: () => { setServerUrl(null); router.replace("/(auth)/server-setup"); },
-      });
+      void leaveServer();
     };
     const count = offlineEntries?.length ?? 0;
     if (count === 0 || !userId) {
@@ -86,17 +64,17 @@ export function useProfileActions() {
       { text: t("offline:changeServerKeepTitles"), onPress: leave },
       { text: t("offline:changeServerRemoveTitles"), style: "destructive", onPress: () => { void removeAllThenLeave(); } },
     ]);
-  }, [t, changeServer, setServerUrl, router, userId, offlineEntries]);
+  }, [t, userId, offlineEntries]);
 
   // Réglages d'appareil remis à zéro — jamais les fichiers ni la base locale.
   const handleClearCache = useCallback(() => {
     Alert.alert(t("profile:clearCacheTitle"), `${t("profile:clearCacheMessage")}\n\n${t("offline:clearCacheKeepsTitles")}`, [
       { text: t("profile:clearCacheCancel"), style: "cancel" },
       { text: t("profile:clearCacheConfirm"), style: "destructive",
-        onPress: () => { stopOfflineRuntime(); storage.clear?.(); queryClient.clear(); router.replace("/(auth)/server-setup"); },
+        onPress: () => { stopOfflineRuntime(); void forgetEverything(); },
       },
     ]);
-  }, [t, queryClient, router, storage]);
+  }, [t]);
 
   const handleDeleteAccount = useCallback(() => {
     if (isAdmin) { Alert.alert(t("profile:deleteAccountTitle"), t("profile:deleteAccountAdminError")); return; }
@@ -111,13 +89,13 @@ export function useProfileActions() {
             const res = await fetch(`${serverUrl}/api/auth/account`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
             if (res.status === 403) { Alert.alert(t("profile:deleteAccountTitle"), t("profile:deleteAccountAdminError")); return; }
             if (!res.ok) { Alert.alert(t("profile:deleteAccountTitle"), t("profile:deleteAccountError")); return; }
-            storage.clear?.(); queryClient.clear(); router.replace("/(auth)/server-setup");
+            await forgetEverything();
           } catch { Alert.alert(t("profile:deleteAccountTitle"), t("profile:deleteAccountError")); }
           finally { setDeleting(false); }
         },
       },
     ]);
-  }, [t, isAdmin, storage, serverUrl, queryClient, router]);
+  }, [t, isAdmin, storage, serverUrl]);
 
   return { user, isAdmin, userName, initial, serverUrl, deleting, handleLogout, handleChangeServer, handleClearCache, handleDeleteAccount };
 }

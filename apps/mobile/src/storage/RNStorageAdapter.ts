@@ -1,260 +1,212 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { StorageAdapter, UuidGenerator } from "@tentacle-tv/api-client";
+import { nativeStore, type NativeStore } from "@tentacle-tv/core-native";
+import { ENGINE_KEYS } from "../core/engineKeys";
 import { INSTALL_MARKER_KEY, shouldPurgeSecureKeys } from "./freshInstall";
+import { reconcile } from "./reconcile";
+import { SECRET_KEYS, STORAGE_KEYS, isCopiedKey } from "./storageKeys";
+
+/** Délai avant le second essai de lecture d'un secret. */
+const SECRET_RETRY_MS = 300;
+/** Le moteur peut écrire pendant l'accord : on recommence, jamais sans fin. */
+const ACCORD_ATTEMPTS = 20;
 
 /**
- * ⚠️ Liste FERMÉE, et c'est le piège du fichier : `hydrate()` ne précharge que
- * ces clés. Une clé absente s'écrit très bien, mais n'est jamais relue au
- * démarrage — le réglage a l'air de tenir, et repart à son défaut au prochain
- * lancement. Toute nouvelle clé persistée doit donc atterrir ici.
- */
-const STORAGE_KEYS = [
-  "tentacle_device_id", "tentacle_token", "tentacle_user", "tentacle_server_url",
-  // L'identité d'appareil ADOPTÉE du token Jellyfin (adoptJellyfinDeviceId) :
-  // sans elle ici, l'adoption s'écrivait mais n'était jamais relue au
-  // démarrage — l'appareil changeait d'identité à chaque lancement.
-  "tentacle_device_id_jf",
-  "tentacle_language", "tentacle_credentials", "tentacle_theme_mode", "tentacle_liquid_glass",
-  // Réglages de lecture : le cache local du magasin de compte, qui répond
-  // AVANT le serveur (et à sa place, hors ligne).
-  "tentacle_playback_settings",
-  // « Vous regardez encore ? » — la copie du réglage du COMPTE
-  // (`STILL_WATCHING_CACHE_KEY`) : sans elle ici, le lecteur hors ligne
-  // oublierait le choix (et que le serveur le connaît) à chaque lancement.
-  "tentacle_still_watching",
-  // Les trois clés d'appareil héritées : elles ne sont plus écrites, mais le
-  // magasin les lit UNE fois pour semer les réglages d'un compte qui n'en a
-  // pas encore. Sans elles au préchargement, le semis ne verrait rien.
-  "tentacle_auto_skip_intro", "tentacle_up_next_card", "tentacle_up_next_countdown",
-  // L'accusé du démarrage à froid des recommandations (par compte, sur cet
-  // appareil) : lu au premier rendu de « Pour vous ».
-  "tentacle_coldstart_ack",
-  // Le hors ligne — réglages D'APPAREIL, comme le thème (mêmes clés que le
-  // web) : mode hors ligne manuel, économie de données, notification « prêt »,
-  // accusé « continuer en données mobiles ». Les caches de langues et
-  // « Wi-Fi seulement » vivent, eux, dans la base locale du hors ligne.
-  "tentacle_offline_manual", "tentacle_data_saver", "tentacle_offline_notify_ready", "tentacle_offline_live_activity",
-  "tentacle_offline_cellular_ack",
-  // Le dernier mot du serveur sur le droit `keepOffline` de chaque compte de
-  // l'appareil (`OFFLINE_KEEP_RIGHT_KEY`, offline-core) : hors ligne, il fait foi.
-  "tentacle_offline_keep_right",
-  // Le lecteur — réglages D'APPAREIL (`player/engine/engineSettings.ts`) :
-  // moteur vidéo, Atmos du système, sous-titres stylés, taille et position des
-  // sous-titres, fréquence de l'écran calée sur le film. Un téléphone décode
-  // ce que l'autre ne décode pas : pas de compte.
-  "tentacle_video_engine", "tentacle_prefer_system_atmos", "tentacle_mpv_styled_subs",
-  "tentacle_sub_scale", "tentacle_sub_pos", "tentacle_match_frame_rate",
-  // Ma liste en grille ou en liste — préférence d'appareil, même clé que le web.
-  "tentacle_watchlist_view",
-  // Les comptes déjà invités à choisir un avatar sur cet appareil
-  // (`AVATAR_INVITE_SEEN_KEY`, même clé que le web) : absente d'ici,
-  // l'invitation unique reviendrait à chaque lancement.
-  "tentacle_avatar_invite_seen",
-  // Le tour de l'invitation (`AVATAR_INVITE_ROUND_KEY`) : absent d'ici, elle repasserait à chaque lancement.
-  "tentacle_avatar_invite_round",
-  // La session de PROFIL de la Famille (`@tentacle-tv/shared` › `profileSessionStore`) :
-  // la marque du profil actif, la réserve de la session du compte (un SECRET :
-  // trousseau), le dernier profil choisi (`MOBILE_PROFILE_STAY_KEY`), le choix
-  // « Qui regarde ? » au démarrage (`MOBILE_PROFILE_LAUNCH_KEY`) et
-  // le premier lancement déjà vu par profil (`FIRST_RUN_SEEN_KEY`). Absentes d'ici,
-  // l'app rouvrirait au nom du profil sans pouvoir revenir au compte.
-  "tentacle_profile_session", "tentacle_account_session", "tentacle_mobile_profile_stay",
-  "tentacle_mobile_profile_launch",
-  "tentacle_first_run_seen",
-  // « Reproposer le code PIN et la photo » : la dernière demande du serveur honorée ici (`PROMPTS_RESET_SEEN_KEY`).
-  "tentacle_prompts_reset_seen",
-  // Les réglages d'appareil de l'ouverture du démarrage (src/bootIntro/bootIntroSettings.ts).
-  "tentacle_boot_intro", "tentacle_boot_sound",
-  // Les invitations de Watch Together que la boîte a déjà présentées d'elle-même
-  // (`WT_INVITES_SHOWN_KEY`, shared, même clé que le web) : absente d'ici,
-  // une invitation refermée sans réponse reviendrait à chaque lancement.
-  "tentacle_wt_invites_shown",
-  // Octave — réglages d'APPAREIL (`src/octave/settings/`, mêmes clés que le bureau) : transition douce, tenue à
-  // jour des playlists gardées, « ne pas demander le code PIN au démarrage », « au démarrage, ouvrir »,
-  // apparence et Liquid Glass d'Octave.
-  "tentacle_octave_crossfade", "tentacle_octave_offline_autosync", "tentacle_octave_skip_launch_pin",
-  "tentacle_octave_startup", "tentacle_octave_theme", "tentacle_octave_liquid_glass",
-  // Octave — le mode musique (mêmes clés que le web et le bureau, `@tentacle-tv/shared/octave/mode`) :
-  // le mode, « Au démarrage, ouvrir », le miroir de sa disponibilité, la page où l'on était.
-  "tentacle_octave_mode", "tentacle_octave_launch", "tentacle_octave_page",
-  // Octave (pages) : la mémoire de l'appareil — recherches récentes, « déjà écouté », albums et artistes
-  // consultés, dernière playlist du « + », tri des albums (@tentacle-tv/shared/octave › pages, api-client).
-  "tentacle_octave_recent_searches", "tentacle_octave_search_listens", "tentacle_octave_recent_visits",
-  "tentacle_octave_last_playlist", "tentacle_octave_album_sort", "tentacle_octave_order_outbox",
-  // Octave : les titres récemment recherchés et le versement unique de l'historique au compte (`searchHistoryDevice`).
-  "tentacle_octave_recent_search_tracks", "tentacle_octave_search_history_synced",
-  // Octave : la session du lecteur reprise en pause au retour (`attachPlayerResume`, api-client).
-  "tentacle_octave_player",
-  // Octave : la répétition et l'aléatoire retenus par l'appareil, la « Lecture continue » (M-17, shared › playModes).
-  "tentacle_octave_play_modes", "tentacle_octave_continuous",
-];
-
-/** Délai avant le second essai de lecture du trousseau. */
-const SECURE_RETRY_MS = 300;
-
-/** Keys stored in Keychain via SecureStore instead of AsyncStorage. */
-const SECURE_KEYS = new Set(["tentacle_token", "tentacle_credentials", "tentacle_account_session"]);
-
-// Dynamic import: expo-secure-store requires native module, unavailable in Expo Go
-let SecureStore: {
-  getItemAsync: (key: string) => Promise<string | null>;
-  setItemAsync: (key: string, value: string) => Promise<void>;
-  deleteItemAsync: (key: string) => Promise<void>;
-} | null = null;
-try {
-  SecureStore = require("expo-secure-store");
-} catch {
-  // Native module not available (Expo Go) — fallback to AsyncStorage
-}
-
-/**
- * Une lecture du trousseau peut échouer de façon passagère (Keystore pas prêt
- * juste après le lancement) : un second essai avant de conclure, sinon la
- * session paraît perdue alors que le jeton est bien sur le disque.
- */
-async function readSecure(store: NonNullable<typeof SecureStore>, key: string): Promise<string | null> {
-  try {
-    return await store.getItemAsync(key);
-  } catch {
-    await new Promise((resolve) => setTimeout(resolve, SECURE_RETRY_MS));
-    return store.getItemAsync(key);
-  }
-}
-
-/**
- * Synchronous storage adapter backed by AsyncStorage + SecureStore.
- * Sensitive keys (tokens) are stored in iOS Keychain via expo-secure-store.
- * Falls back to AsyncStorage if SecureStore is unavailable.
- * Must call hydrate() before first use to preload values into memory.
+ * Le stockage de l'app, lu de façon SYNCHRONE d'une mémoire que `hydrate()` remplit au démarrage.
+ *
+ * Trois rangements derrière elle :
+ * - **AsyncStorage**, la référence : la seule que lise une version antérieure de l'app ;
+ * - la **copie native** (`TentacleStore`), que le moteur lit et écrit même quand le JavaScript dort —
+ *   la règle qui les accorde au lancement est dans `reconcile.ts` ;
+ * - les **secrets** (`TentacleSecrets`), au trousseau, là où expo-secure-store les rangeait.
+ *
+ * Une clé n'a qu'UN maître. Celles d'`ENGINE_KEYS` sont au moteur : ce que le TypeScript voudrait y
+ * écrire est ignoré ici (le client Jellyfin partagé y range encore son identité d'appareil), et ce que
+ * le moteur y écrit arrive par `engineWrote`. Toutes les autres sont au JavaScript.
  */
 export class RNStorageAdapter implements StorageAdapter {
   private cache = new Map<string, string>();
   private hydrated = false;
-  /** Écritures reçues AVANT l'hydratation (valeur null = suppression). Elles
-   *  ne touchent pas le disque : le client Jellyfin est construit pendant le
-   *  premier rendu, sur un cache encore vide — il « ne trouve pas » la graine
-   *  d'appareil et en régénère une. L'écrire immédiatement RASAIT la graine
-   *  persistée (course avec le multiGet d'hydrate) : l'appareil changeait
-   *  d'identité à chaque lancement. Ici, le disque GAGNE toujours à
-   *  l'hydratation ; seul un provisoire sans valeur disque est conservé. */
+  /** Écritures reçues AVANT l'hydratation (`null` = suppression) : le disque GAGNE toujours, seul un
+   *  provisoire sans valeur disque est conservé. */
   private pendingWrites = new Map<string, string | null>();
-  /** Prévenus à chaque écriture ou effacement : le moteur suit ainsi la session que l'app écrit (`core/coreBoot.ts`). */
+  /** Prévenus à chaque écriture ou effacement, d'où qu'il vienne. */
   private writeListeners = new Set<(key: string) => void>();
+  /** Secrets que le système a refusés au lancement (téléphone verrouillé) : à relire au retour. */
+  private unreadSecrets = new Set<string>();
+  private readonly native: NativeStore | null;
+
+  constructor(native: NativeStore | null = nativeStore()) {
+    this.native = native;
+    native?.onEngineWrite((key) => this.engineWrote(key));
+  }
 
   onWrite(listener: (key: string) => void): void {
     this.writeListeners.add(listener);
   }
 
   async hydrate(): Promise<void> {
-    // Ce que le DISQUE contient réellement — collecté avant toute réconciliation.
-    const diskValues = new Map<string, string>();
-
-    // Regular keys from AsyncStorage
-    const regularKeys = STORAGE_KEYS.filter((k) => !SECURE_KEYS.has(k) || !SecureStore);
-    const pairs = await AsyncStorage.multiGet(regularKeys);
-    for (const [key, value] of pairs) {
-      if (value != null) diskValues.set(key, value);
+    const keys = await AsyncStorage.getAllKeys();
+    const disk = new Map<string, string>();
+    for (const [key, value] of await AsyncStorage.multiGet(keys.filter(isCopiedKey))) {
+      if (value != null) disk.set(key, value);
     }
-
-    // Le trousseau survit à la désinstallation : sur une installation neuve,
-    // ses clés sont celles de la précédente — purgées, jamais relues (cf.
-    // freshInstall.ts). Attendu : une suppression encore en vol croiserait le
-    // jeton qu'écrira la prochaine connexion.
-    const marker = await AsyncStorage.getItem(INSTALL_MARKER_KEY);
-    const purgeSecure = shouldPurgeSecureKeys({
+    // Le trousseau survit à la désinstallation : sur une installation neuve, ses secrets sont ceux de
+    // la précédente — purgés, jamais relus (cf. freshInstall.ts).
+    const marker = keys.includes(INSTALL_MARKER_KEY) ? await AsyncStorage.getItem(INSTALL_MARKER_KEY) : null;
+    if (shouldPurgeSecureKeys({
       marker,
-      serverUrl: diskValues.get("tentacle_server_url") ?? null,
-      user: diskValues.get("tentacle_user") ?? null,
-    });
-    if (purgeSecure && SecureStore) await this.purgeSecureKeys(SecureStore);
+      serverUrl: disk.get("tentacle_server_url") ?? null,
+      user: disk.get("tentacle_user") ?? null,
+    })) await this.purgeSecrets();
     if (marker === null) AsyncStorage.setItem(INSTALL_MARKER_KEY, "1").catch(console.error);
 
-    // Secure keys from SecureStore (if available)
-    if (SecureStore && !purgeSecure) {
-      for (const key of SECURE_KEYS) {
-        try {
-          const value = await readSecure(SecureStore, key);
-          if (value != null) {
-            diskValues.set(key, value);
-            // Clean up legacy AsyncStorage entry
-            AsyncStorage.removeItem(key).catch(() => {});
-          } else {
-            // Migration: move token from AsyncStorage to SecureStore
-            const legacy = await AsyncStorage.getItem(key);
-            if (legacy) {
-              diskValues.set(key, legacy);
-              SecureStore.setItemAsync(key, legacy).catch(console.error);
-              AsyncStorage.removeItem(key).catch(() => {});
-            }
-          }
-        } catch {
-          const fallback = await AsyncStorage.getItem(key);
-          if (fallback) diskValues.set(key, fallback);
-        }
-      }
+    this.native?.setEngineKeys([...ENGINE_KEYS]);
+    // D'un trait, sans rien attendre : une écriture du moteur ne peut pas passer entre la lecture de
+    // la copie et la mémoire.
+    const values = this.accordNative(disk);
+    for (const key of STORAGE_KEYS) {
+      const value = values[key];
+      if (value !== undefined) this.cache.set(key, value);
     }
+    for (const key of SECRET_KEYS) await this.readSecret(key, keys.includes(key));
 
-    // Réconciliation : le disque écrase tout provisoire du même nom…
-    for (const [key, value] of diskValues) this.cache.set(key, value);
     this.hydrated = true;
-    // …et seuls les provisoires SANS valeur disque sont enfin persistés.
     for (const [key, value] of this.pendingWrites) {
-      if (diskValues.has(key) || value === null) continue;
-      this.persist(key, value);
+      if (value !== null && !(key in values)) this.persist(key, value);
     }
     this.pendingWrites.clear();
   }
 
-  private async purgeSecureKeys(store: NonNullable<typeof SecureStore>): Promise<void> {
-    for (const key of SECURE_KEYS) {
-      await store.deleteItemAsync(key).catch(console.error);
+  /**
+   * Accorde la copie native et AsyncStorage (`reconcile.ts`) ; rend les valeurs qui valent. Une copie qui
+   * se refuse n'empêche jamais l'app de s'ouvrir : AsyncStorage est la référence.
+   */
+  private accordNative(disk: ReadonlyMap<string, string>): Record<string, string> {
+    const { native } = this;
+    for (let attempt = 0; native && attempt < ACCORD_ATTEMPTS; attempt++) {
+      try {
+        const state = native.snapshot();
+        const next = reconcile(disk, state);
+        // Refusé : le moteur vient d'écrire. On recommence sur l'état d'après.
+        if (next.changed && !native.replace(state.revision, next)) continue;
+        for (const key of Object.keys(next.pending)) this.recopy(key, next.values[key] ?? null);
+        return next.values;
+      } catch {
+        break;
+      }
     }
+    return Object.fromEntries(disk);
+  }
+
+  /**
+   * Un secret, relu une fois en mémoire. Un refus peut être passager (Keystore pas prêt juste après le
+   * lancement) : un second essai, puis on retient qu'il manque — jamais « déconnecté ».
+   */
+  private async readSecret(key: string, inAsyncStorage: boolean): Promise<void> {
+    const { native } = this;
+    if (!native) return;
+    let value: string | null;
+    try {
+      value = await native.secretGet(key).catch(async () => {
+        await new Promise((resolve) => setTimeout(resolve, SECRET_RETRY_MS));
+        return native.secretGet(key);
+      });
+    } catch {
+      this.unreadSecrets.add(key);
+      return;
+    }
+    this.unreadSecrets.delete(key);
+    if (inAsyncStorage) {
+      // Les toutes premières versions rangeaient le jeton dans AsyncStorage : il passe au trousseau.
+      if (value === null) {
+        value = await AsyncStorage.getItem(key);
+        if (value !== null) await native.secretSet(key, value).catch(console.error);
+      }
+      AsyncStorage.removeItem(key).catch(() => {});
+    }
+    if (value !== null) this.cache.set(key, value);
+  }
+
+  /** Au retour au premier plan : relit les secrets que le téléphone verrouillé avait refusés. Vrai s'il en est revenu. */
+  async readMissingSecrets(): Promise<boolean> {
+    const missing = [...this.unreadSecrets];
+    for (const key of missing) await this.readSecret(key, false);
+    return missing.some((key) => this.cache.has(key));
+  }
+
+  private async purgeSecrets(): Promise<void> {
+    for (const key of SECRET_KEYS) await this.native?.secretSet(key, null).catch(console.error);
+    await this.native?.vaultClear().catch(console.error);
   }
 
   getItem(key: string): string | null {
     return this.cache.get(key) ?? null;
   }
 
-  private persist(key: string, value: string): void {
-    if (SecureStore && SECURE_KEYS.has(key)) {
-      SecureStore.setItemAsync(key, value).catch(console.error);
-    } else {
-      AsyncStorage.setItem(key, value).catch(console.error);
-    }
-  }
-
   setItem(key: string, value: string): void {
-    this.cache.set(key, value);
-    for (const listener of this.writeListeners) listener(key);
-    if (!this.hydrated) {
-      this.pendingWrites.set(key, value);
-      return;
-    }
-    this.persist(key, value);
+    this.write(key, value);
   }
 
   removeItem(key: string): void {
-    this.cache.delete(key);
+    this.write(key, null);
+  }
+
+  private write(key: string, value: string | null): void {
+    if (ENGINE_KEYS.has(key)) return;
+    this.remember(key, value);
+    if (this.hydrated) this.persist(key, value);
+    else this.pendingWrites.set(key, value);
+  }
+
+  private remember(key: string, value: string | null): void {
+    if (value === null) this.cache.delete(key);
+    else this.cache.set(key, value);
     for (const listener of this.writeListeners) listener(key);
-    if (!this.hydrated) {
-      this.pendingWrites.set(key, null);
-      return;
-    }
-    if (SecureStore && SECURE_KEYS.has(key)) {
-      SecureStore.deleteItemAsync(key).catch(console.error);
-    } else {
-      AsyncStorage.removeItem(key).catch(console.error);
+  }
+
+  private persist(key: string, value: string | null): void {
+    if (isCopiedKey(key)) this.native?.write(key, value);
+    this.recopy(key, value);
+  }
+
+  /** Vers AsyncStorage, puis l'accusé : la clé quitte le carnet de la copie native. */
+  private recopy(key: string, value: string | null): void {
+    const written = value === null ? AsyncStorage.removeItem(key) : AsyncStorage.setItem(key, value);
+    written.then(() => this.native?.acknowledge(key, value)).catch(console.error);
+  }
+
+  /** Le moteur a écrit cette clé : la valeur se relit ici, l'évènement n'en dit que le nom. */
+  private engineWrote(key: string): void {
+    const value = this.readNative(key);
+    if (!SECRET_KEYS.has(key)) this.recopy(key, value);
+    if (value !== this.getItem(key)) this.remember(key, value);
+  }
+
+  /**
+   * Remet la mémoire au pas du moteur, sans attendre ses évènements : à appeler quand il vient de dire
+   * que la session a changé, avant de lire les clés de cette session.
+   */
+  followEngine(): void {
+    for (const key of ENGINE_KEYS) {
+      const value = this.readNative(key);
+      // Un secret que ni l'app ni le moteur n'ont pu lire ne vaut pas « effacé ».
+      if (value === null && this.unreadSecrets.has(key)) continue;
+      if (value !== this.getItem(key)) this.remember(key, value);
     }
   }
 
+  private readNative(key: string): string | null {
+    if (!this.native) return this.getItem(key);
+    return SECRET_KEYS.has(key) ? this.native.secretPeek(key) : this.native.get(key);
+  }
+
+  /** Tout ce que l'app garde, secrets et comptes compris. La session du moteur se ferme AVANT (`session/engineSession.ts`). */
   clear(): void {
     this.cache.clear();
+    this.native?.clear();
+    void this.purgeSecrets();
     AsyncStorage.clear().catch(console.error);
-    if (SecureStore) {
-      for (const key of SECURE_KEYS) {
-        SecureStore.deleteItemAsync(key).catch(console.error);
-      }
-    }
   }
 }
 

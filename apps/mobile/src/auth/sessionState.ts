@@ -1,9 +1,9 @@
 /**
- * In-memory session flag — resets on app restart (JS reload).
- * Used to prevent auth guard redirect loop when a 401 is received
- * without clearing the persisted token (so it survives restarts).
+ * La dernière session a-t-elle PRIS FIN (jeton refusé, confirmé par le serveur), plutôt qu'été quittée ?
+ * L'écran de connexion le dit, au lieu d'un formulaire muet. En mémoire seulement : posé par le moteur
+ * (`session/engineSession.ts`), effacé à la connexion suivante.
  */
 let expired = false;
 
-export function isSessionExpired() { return expired; }
-export function setSessionExpired(v: boolean) { expired = v; }
+export function isSessionExpired(): boolean { return expired; }
+export function setSessionExpired(value: boolean): void { expired = value; }

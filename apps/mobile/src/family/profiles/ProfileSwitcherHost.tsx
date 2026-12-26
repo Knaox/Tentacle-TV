@@ -35,8 +35,8 @@ export function ProfileSwitcherHost() {
 
   const { refetch } = listing;
   const onStale = useCallback(() => void refetch(), [refetch]);
-  const onPicked = useCallback((picked: PickedProfileDto) => {
-    const result = commit(picked);
+  const onPicked = useCallback(async (picked: PickedProfileDto) => {
+    const result = await commit(picked);
     if (result === "failed") return;
     closeProfileSwitcher();
     if (result === "switched") {
@@ -57,7 +57,7 @@ export function ProfileSwitcherHost() {
       listing={listing.data}
       // La gestion des profils : en session PERSONNELLE seulement (gestes personnels de la Famille).
       onManage={held ? undefined : onManage}
-      onPicked={onPicked}
+      onPicked={(picked) => void onPicked(picked)}
       onStale={onStale}
       onClose={closeProfileSwitcher}
     />

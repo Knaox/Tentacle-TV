@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useTentacleConfig } from "@tentacle-tv/api-client";
-import { adoptListedProfilePhoto } from "./listedProfilePhoto";
+import { setAccountPhoto } from "@/session/engineSession";
+import { listedPhotoToAdopt } from "./listedProfilePhoto";
 import { useActiveProfile } from "./profileSessionState";
 import { usePickerListing } from "./usePickerListing";
 
@@ -19,7 +20,8 @@ export function ActiveProfilePhotoSync() {
   const { data } = usePickerListing();
   useEffect(() => {
     if (active === null || data === undefined) return;
-    adoptListedProfilePhoto(storage, data);
+    const photo = listedPhotoToAdopt(storage, data);
+    if (photo) void setAccountPhoto(photo.tag);
   }, [storage, active, data]);
   return null;
 }

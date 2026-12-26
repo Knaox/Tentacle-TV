@@ -3,7 +3,7 @@ import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { accountUserIdIn, type ActiveProfile } from "@tentacle-tv/shared";
 import { readActiveProfile, subscribeProfileSession } from "./profileSessionCore";
 
-export { accountUserId, notifyProfileSessionChange, personalToken, readActiveProfile } from "./profileSessionCore";
+export { accountUserId, personalToken, readActiveProfile } from "./profileSessionCore";
 
 /**
  * La SESSION DE PROFIL du mobile (serveur 1.31.1, `family.mobileProfiles`) —

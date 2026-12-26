@@ -14,6 +14,6 @@ export function useIsProfileSession(): boolean {
 export function useEndProfileSessionForAccess(): () => void {
   const end = useEndProfileSession();
   return useCallback(() => {
-    end("access");
+    void end("access");
   }, [end]);
 }

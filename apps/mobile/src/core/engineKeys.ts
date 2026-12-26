@@ -1,0 +1,31 @@
+/**
+ * Les clés de l'app que le MOTEUR écrit — et qu'il est alors SEUL à écrire. Donnée au natif avant le
+ * démarrage (`TentacleHost` refuse toute autre écriture), lue par l'adaptateur (`RNStorageAdapter` ne
+ * prend plus celles du JavaScript).
+ *
+ * Deux maîtres pour une clé de session, c'est un compte déconnecté sans raison : vu le 23/12, deux 401
+ * du moteur effaçaient le jeton d'une app qui se portait bien. Brancher un domaine sur le moteur, c'est
+ * donc ouvrir SES clés ici ET retirer l'écriture TypeScript, dans le même commit.
+ */
+export const ENGINE_KEYS: ReadonlySet<string> = new Set([
+  // La session (`core/…/session/store.rs`) : par un serveur Tentacle ou en direct chez un Jellyfin.
+  "tentacle_token",
+  "tentacle_user",
+  "tentacle_server_url",
+  "tentacle_credentials",
+  "tentacle_device_id",
+  "tentacle_device_id_jf",
+  "tentacle_direct_session",
+  "tentacle_last_session_mode",
+  // Héritées : plus jamais écrites, seulement effacées au changement de serveur.
+  "tentacle_jellyfin_token",
+  "tentacle_jellyfin_url",
+  // La session d'un profil de la Famille, et la réserve du compte pendant ce temps.
+  "tentacle_profile_session",
+  "tentacle_account_session",
+  // Les comptes directs de l'appareil et la dernière famille directe lue (`core/…/accounts/direct`).
+  "tentacle_device_accounts",
+  "tentacle_direct_family",
+  // La clé d'essai du banc (`coreBench.ts`).
+  "tentacle_core_bench",
+]);

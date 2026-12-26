@@ -6,7 +6,7 @@ import { AuthTextField } from "../components/auth/AuthTextField";
 import { AuthNotice, AuthPrimaryButton } from "../components/auth/AuthControls";
 
 interface ServerSetupScreenProps {
-  onServerValidated: (url: string) => void;
+  onServerValidated: (url: string) => Promise<void>;
 }
 
 /**
@@ -28,7 +28,7 @@ export function ServerSetupScreen({ onServerValidated }: ServerSetupScreenProps)
     try {
       const result = await verifyServer(url);
       if (result.success) {
-        onServerValidated(result.url);
+        await onServerValidated(result.url);
       } else if (result.cause) {
         // La cause en mots de spectateur (certificat refusé, HTTP bloqué, pas un
         // serveur Tentacle…) et quoi faire — l'adresse se corrige juste au-dessus.

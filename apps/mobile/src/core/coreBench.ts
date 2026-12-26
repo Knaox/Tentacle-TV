@@ -16,6 +16,7 @@
  * jamais un jeton.
  */
 import { Platform } from "react-native";
+import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "./deviceIdentity";
 import { getCoreSession, readyCoreDoor, startCoreSession, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import { ask, type CoreDoor, type Intent } from "@tentacle-tv/core";
 import { nativeCoreHabit } from "@tentacle-tv/core-native";
@@ -52,9 +53,12 @@ export function summarize(name: string, samples: readonly number[]): BenchRow {
   };
 }
 
+/** L'identité est déjà donnée au natif par la porte de l'app : celle-ci ne sert qu'à s'y brancher. */
+const BENCH_DEVICE = { platform: "mobile", deviceName: MOBILE_DEVICE_NAME, clientName: MOBILE_CLIENT_NAME, appVersion: MOBILE_VERSION } as const;
+
 /** `count` allers-retours de suite, chacun attendu : l'intention en texte, la réponse relue. */
 async function roundTrips(name: string, intent: Intent, count: number): Promise<BenchRow> {
-  const habit = nativeCoreHabit()!;
+  const habit = nativeCoreHabit(BENCH_DEVICE)!;
   const total: number[] = [];
   const parse: number[] = [];
   let chars = 0;

@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from "react";
 import { useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { pickerUnreachableExits } from "@tentacle-tv/offline-core";
 import { useOfflineList } from "@/hooks/offline/useOfflineList";
@@ -8,10 +7,10 @@ import { setManualOffline } from "@/offline/connectivityStore";
 import { noteAccountFallback } from "@/offline/rights/accountFallbackNotice";
 import { useAccountKeepRight } from "@/offline/rights/useOfflineOwner";
 import { useOfflineVeilActions } from "@/offline/useOfflineVeilActions";
-import { useServerUrl } from "@/providers/ServerUrlContext";
 import { useAccountUserId } from "./profileSessionState";
-import { clearProfilePickerRequest } from "./sessionEpoch";
+import { clearProfilePickerRequest } from "./pickerRequest";
 import { returnToAccountOffline } from "./switchSession";
+import { PROFILE_GESTURES } from "./useCommitPick";
 
 export interface MobilePickerExits {
   /** null : rien de gardé par le compte ici, ou droit refusé. */
@@ -32,8 +31,6 @@ export interface MobilePickerExits {
  */
 export function usePickerExits(active: boolean, onLeave: () => void): MobilePickerExits | undefined {
   const { storage } = useTentacleConfig();
-  const { serverUrl } = useServerUrl();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accountId = useAccountUserId();
   const keepRight = useAccountKeepRight();
@@ -41,18 +38,18 @@ export function usePickerExits(active: boolean, onLeave: () => void): MobilePick
   const { handleLogout, handleChangeServer } = useOfflineVeilActions();
   const hasContent = data === undefined ? null : data.some((entry) => entry.status === "complete");
 
-  const goOffline = useCallback(() => {
-    const name = returnToAccountOffline({ storage, serverUrl: serverUrl ?? "", clearCache: () => queryClient.clear() });
+  const goOffline = useCallback(async () => {
+    const name = await returnToAccountOffline({ storage, session: PROFILE_GESTURES });
     if (name !== null) noteAccountFallback(name);
     clearProfilePickerRequest();
     setManualOffline(true);
     onLeave();
     router.replace("/(tabs)" as never);
-  }, [storage, serverUrl, queryClient, onLeave, router]);
+  }, [storage, onLeave, router]);
 
   return useMemo(() => {
     if (!active) return undefined;
     const rule = pickerUnreachableExits({ offlineSupported: true, keepRight, hasContent });
-    return { goOffline: rule.goOffline ? goOffline : null, signOut: handleLogout, changeServer: handleChangeServer };
+    return { goOffline: rule.goOffline ? () => void goOffline() : null, signOut: handleLogout, changeServer: handleChangeServer };
   }, [active, keepRight, hasContent, goOffline, handleLogout, handleChangeServer]);
 }

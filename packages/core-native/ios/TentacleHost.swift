@@ -2,36 +2,26 @@ import Foundation
 
 /// Les SERVICES DE LA PLATEFORME (`host/request`), rendus au moteur en natif : il les obtient même
 /// quand le JavaScript dort. C'est ICI, et nulle part ailleurs, que se décide qui répond à une
-/// demande ; une seule partie répond.
+/// demande :
 ///
 /// | Demande | Qui répond |
 /// |---|---|
-/// | `collate`, `vaultGet`, `vaultSet`, `vaultRemove` | ce fichier |
-/// | `deviceInfo` | ce fichier, une fois l'identité donnée par l'app ; le JavaScript avant |
-/// | `storageGet`, `storageSet`, `storageRemove` | le JavaScript (`Relay`) |
+/// | `storageGet`, `storageSet`, `storageRemove` | la copie native des clés (`TentacleStore`) ; un secret, le trousseau (`TentacleSecrets`) |
+/// | `vaultGet`, `vaultSet`, `vaultRemove` | le coffre du moteur (`TentacleVault`) |
+/// | `collate` | ce fichier (`TentacleCollation`) |
+/// | `deviceInfo` | ce fichier, d'après ce que l'app a donné avant le démarrage |
 ///
-/// Le stockage n'est pas pris ici : AsyncStorage garde son manifeste en mémoire et le réécrit en
-/// entier, un second écrivain lui ferait perdre des clés. JavaScript absent, il est refusé tout de
-/// suite ; JavaScript endormi, le moteur renonce au bout de son délai.
+/// Le moteur n'ÉCRIT que les clés que l'app lui a ouvertes (`setEngineKeys`) : deux maîtres pour une
+/// clé de session, c'est un compte déconnecté sans raison (vécu en 5.0). Une clé fermée est un échec.
 ///
 /// Le jumeau Android est `com.tentacletv.core.TentacleHost`. ⚠️ Ces messages portent des jetons :
 /// rien ici ne les journalise, et un échec ne dit que son code.
 final class TentacleHost {
-  /// Qui rend le stockage, le temps qu'il écoute. Une classe : elle se reconnaît quand elle s'en va.
-  final class Relay {
-    fileprivate let send: (String) -> Void
-
-    init(_ send: @escaping (String) -> Void) {
-      self.send = send
-    }
-  }
-
   /// Un seul fil : le trousseau peut attendre le système, et deux écritures d'une même clé ne se
   /// croisent pas. Jamais celui du moteur, qui ne doit pas attendre.
   private let queue = DispatchQueue(label: "tv.tentacle.core.host")
   private let lock = NSLock()
   private var device: [String: Any]?
-  private var relay: Relay?
   private let send: (String) -> Void
 
   /// `send` remet une intention au moteur.
@@ -46,18 +36,6 @@ final class TentacleHost {
     lock.withLock { self.device = device }
   }
 
-  func attach(_ relay: Relay) {
-    lock.withLock { self.relay = relay }
-  }
-
-  /// Sans effet sur un relais venu depuis : au rechargement du JavaScript, l'ancien module peut
-  /// partir après l'arrivée du nouveau.
-  func detach(_ relay: Relay) {
-    lock.withLock {
-      if self.relay === relay { self.relay = nil }
-    }
-  }
-
   /// Une demande du moteur, sur son fil.
   func receive(_ json: String) {
     queue.async { self.serve(json) }
@@ -69,20 +47,22 @@ final class TentacleHost {
       let id = event["id"] as? Int,
       let request = event["request"] as? [String: Any]
     else { return }
-    if let result = answer(request) {
-      respond(id, result)
-    } else if let relay = lock.withLock({ relay }) {
-      relay.send(json)
-    } else {
-      respond(id, Self.failed("unavailable"))
-    }
+    respond(id, answer(request))
   }
 
-  /// `nil` : cette demande n'est pas servie ici.
-  private func answer(_ request: [String: Any]) -> [String: Any]? {
+  private func answer(_ request: [String: Any]) -> [String: Any] {
     let key = request["key"] as? String ?? ""
     do {
       switch request["kind"] as? String {
+      case "storageGet":
+        let value = TentacleSecrets.keys.contains(key) ? try TentacleSecrets.get(key) : try TentacleStore.shared.engineGet(key)
+        return ["kind": "value", "value": value ?? NSNull()]
+      case "storageSet":
+        try write(key, request["value"] as? String ?? "")
+        return ["kind": "done"]
+      case "storageRemove":
+        try write(key, nil)
+        return ["kind": "done"]
       case "vaultGet":
         return ["kind": "value", "value": try TentacleVault.get(key) ?? NSNull()]
       case "vaultSet":
@@ -92,16 +72,27 @@ final class TentacleHost {
         try TentacleVault.remove(key)
         return ["kind": "done"]
       case "deviceInfo":
-        return lock.withLock { device }.map { ["kind": "deviceInfo", "device": $0] }
+        return lock.withLock { device }.map { ["kind": "deviceInfo", "device": $0] } ?? Self.failed("unavailable")
       case "collate":
         let ranks = TentacleCollation(request["collation"] as? [String: Any] ?? [:]).ranks(request["keys"] as? [String] ?? [])
         return ["kind": "ranks", "ranks": ranks]
       default:
-        return nil
+        // Une demande d'un moteur plus récent que cette app.
+        return Self.failed("unsupported")
       }
+    } catch TentacleStore.Failure.notFilled {
+      return Self.failed("unavailable")
     } catch {
       return Self.failed("failed")
     }
+  }
+
+  private func write(_ key: String, _ value: String?) throws {
+    let store = TentacleStore.shared
+    guard TentacleSecrets.keys.contains(key) else { return try store.engineWrite(key, value) }
+    guard store.isOpen(key) else { throw TentacleStore.Failure.closedKey }
+    try TentacleSecrets.set(key, value)
+    store.announce(key)
   }
 
   private func respond(_ id: Int, _ result: [String: Any]) {

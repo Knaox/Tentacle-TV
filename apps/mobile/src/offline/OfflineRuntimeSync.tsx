@@ -3,7 +3,7 @@ import { AppState } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useJellyfinClient, useServerCapability, useTentacleConfig } from "@tentacle-tv/api-client";
 import { offlineOwnerOf, wifiOnlyAction } from "@tentacle-tv/offline-core";
-import { refreshStoredUser } from "@/auth/storedUser";
+import { refreshStoredUser } from "@/auth/refreshStoredUser";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 import {
   offlineCreds,
@@ -110,7 +110,7 @@ export function OfflineRuntimeSync() {
     // Le profil se relit à chaque passage en ligne, ouverture comprise : une
     // photo changée, ajoutée ou retirée ailleurs n'attend plus la prochaine
     // connexion. La copie locale suit, sur l'étiquette relue.
-    void refreshStoredUser(storage, client).finally(() => syncAvatarCache(userId, serverUrl, token, storage));
+    void refreshStoredUser().finally(() => syncAvatarCache(userId, serverUrl, token, storage));
     // Le moteur d'abord, puis les caches de langues et le seuil « vu » — la
     // lecture locale n'interroge jamais le serveur, même en ligne.
     const returning = wasOfflineRef.current;
@@ -179,7 +179,7 @@ export function OfflineRuntimeSync() {
         // Une photo changée ailleurs pendant l'absence : l'app revenue au
         // premier plan la montre, et la copie locale ne se refait que si
         // l'étiquette a bougé.
-        void refreshStoredUser(storage, client, { minIntervalMs: PROFILE_FOREGROUND_MIN_INTERVAL_MS }).then((photoChanged) => {
+        void refreshStoredUser({ minIntervalMs: PROFILE_FOREGROUND_MIN_INTERVAL_MS }).then((photoChanged) => {
           if (photoChanged) syncAvatarCache(userId, serverUrl, token, storage);
         });
       }
