@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button, FilmTitle, Gutter, Meta, PosterCard, Rail, RoundButton, Scene, Section, Shore, Txt, useSceneHeight } from "../..";
 import { FILMS } from "../../gallery/demo";
-import { ScreenScroll, useScreenBack } from "../../navigation";
+import { AfterOpen, ScreenScroll, useScreenBack } from "../../navigation";
 import { openTitle } from "./BenchHome";
 
 /** Une fiche factice, au poids d'une vraie : une scène, des textes, deux rangées. */
@@ -23,16 +23,18 @@ export function BenchTitle() {
         <Gutter>
           <Button kind="action" size="big" wide icon="play-fill">Reprendre</Button>
           <Txt kind="lead" tone="ink2" style={st.story}>{film.story}</Txt>
-          {["Pour prolonger", "De la même équipe"].map((title) => (
-            <Section key={title} title={title}>
-              <Rail
-                items={FILMS.filter((one) => one.id !== film.id)} keyOf={(one) => one.id}
-                render={(one) => (
-                  <PosterCard origin={`media:${one.id}`} title={one.title} note={one.year} picture={one.poster} bare onPress={() => router.push(openTitle(one.id))} />
-                )}
-              />
-            </Section>
-          ))}
+          <AfterOpen height={520}>
+            {["Pour prolonger", "De la même équipe"].map((title) => (
+              <Section key={title} title={title}>
+                <Rail
+                  items={FILMS.filter((one) => one.id !== film.id)} keyOf={(one) => one.id}
+                  render={(one) => (
+                    <PosterCard origin={`media:${one.id}`} title={one.title} note={one.year} picture={one.poster} bare onPress={() => router.push(openTitle(one.id))} />
+                  )}
+                />
+              </Section>
+            ))}
+          </AfterOpen>
         </Gutter>
       </ScreenScroll>
       <View style={st.back}><RoundButton icon="arrow_left-bold" label="Retour" kind="glass" size={40} onPress={back} /></View>
