@@ -1,13 +1,9 @@
 /**
- * Octave mobile — le GLISSER d'une rangée par sa poignée, sur le FIL D'INTERFACE : la rangée tenue suit le
- * pouce, les autres s'écartent (valeurs partagées `from` / `over`), la page défile près d'un bord
- * (`useFrameCallback` + `scrollTo`, vitesse selon la proximité du bord, accélérée). Aucun rendu React pendant
- * le geste, hors la fenêtre de la liste : un au début, un à la fin.
- * Le geste se TERMINE TOUJOURS (bug du 30/10, défilement sans fin doigt levé) — mesuré au banc : l'ancien
- * défilement tournait sur le fil JS, saturé par le rendu de toute la liste à chaque place franchie (~14 i/s),
- * qui traitait le lâcher en retard ; et une poignée retirée en plein geste (liste rechargée, « Modifier »
- * refermé) perdait la fin du toucher et, refusant de céder, bloquait tout toucher. Désormais : la poignée
- * tenue reste montée jusqu'au lâcher, un geste fini cède toujours (`handleResponder`), filet du conteneur.
+ * Octave mobile — le GLISSER d'une rangée par sa poignée, sur le FIL D'INTERFACE : la rangée tenue suit le pouce, les autres
+ * s'écartent (valeurs partagées `from` / `over`), la page défile près d'un bord, plus vite à mesure qu'on s'en approche. Aucun
+ * rendu React pendant le geste, hors la fenêtre de la liste : un au début, un à la fin.
+ * Il se TERMINE TOUJOURS (bug du 30/10, défilement sans fin doigt levé) : la poignée tenue reste montée jusqu'au lâcher, un
+ * geste fini cède (`handleResponder`), et le conteneur sert de filet.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
@@ -25,6 +21,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { haptic } from "@/utils/haptics";
+import { measureOnStage } from "@/kit/navigation/stageFrame";
 import { edgeVelocity, stepOf, targetOf } from "./reorderWorklets";
 import { handleResponder } from "./handleResponder";
 
@@ -236,11 +233,14 @@ export function useReorderDrag({ count, rowHeight, enabled, onMove, scrollRef, s
       from.value = index;
       setHeld({ index, key, version: versionRef.current });
       haptic("longPress");
-      viewport.current?.measureInWindow((_x, y, _w, h) => {
-        top.value = y + insets.current.top;
-        bottom.value = y + h - insets.current.bottom;
+      // Dans le repère du doigt : `measureInWindow` y retire la barre d'état sur Android, et la zone qui fait défiler se
+      // décalait d'autant.
+      const seen = measureOnStage(viewport.current);
+      if (seen) {
+        top.value = seen.y + insets.current.top;
+        bottom.value = seen.y + seen.h - insets.current.bottom;
         frame.setActive(true);
-      });
+      }
       return true;
     },
     [alive, bottom, count, dragVersion, dy, edgeSince, frame, from, lift, maxOver, minOver, over, pointerY, scrollY, startScroll, top, viewport],

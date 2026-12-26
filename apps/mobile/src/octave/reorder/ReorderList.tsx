@@ -9,7 +9,7 @@
  * poignée, 44 pt) et « Monter / Descendre » pour le lecteur d'écran. `onMove(from, to)` : rangs de `data`.
  */
 
-import { useCallback, useMemo, useRef, useState, type ReactElement } from "react";
+import { Fragment, useCallback, useMemo, useRef, useState, type ComponentType, type ReactElement } from "react";
 import { StyleSheet, View, type LayoutChangeEvent, type ScrollViewProps } from "react-native";
 import Animated, {
   runOnJS,
@@ -56,9 +56,13 @@ export interface ReorderListProps<T> {
   onStepped?: (from: number, to: number) => void;
   /** Les places permises à une rangée (sa section) ; toute la liste sinon. */
   bounds?: (index: number) => { min: number; max: number };
+  /** Le fond de la rangée tenue ; absent, celui du thème. */
+  liftedBackground?: string;
+  /** Autour de ce qui défile, quand un geste de l'écran passe avant (`PullGuard`, `SheetGuard`). */
+  guard?: ComponentType<{ children: ReactElement }>;
 }
 
-export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scrollY, onScroll, scrollProps, header, footer, edgeInsets = NO_INSETS, extraData, onStepped, bounds }: ReorderListProps<T>) {
+export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scrollY, onScroll, scrollProps, header, footer, edgeInsets = NO_INSETS, extraData, onStepped, bounds, liftedBackground, guard: Guard = Fragment }: ReorderListProps<T>) {
   const theme = useTheme();
   const reduced = useReducedMotion();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -144,9 +148,9 @@ export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scro
     return out;
   }, [count, data, drag.heldKey, keyOf, range]);
 
-  const liftedBackground = theme.colors.surface.s2;
   return (
     <View ref={viewport} style={styles.fill} collapsable={false} onTouchEnd={drag.onTouchEnd} onTouchCancel={drag.onTouchCancel}>
+      <Guard>
       <Animated.ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
@@ -175,7 +179,7 @@ export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scro
                 lift={lifted ? drag.values.lift : zero}
                 lifted={lifted}
                 reduced={reduced}
-                liftedBackground={liftedBackground}
+                liftedBackground={liftedBackground ?? theme.colors.surface.s2}
                 handle={drag.handlers(index, key)}
                 onStep={step}
                 renderRow={renderRow}
@@ -186,6 +190,7 @@ export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scro
         </View>
         {footer ?? null}
       </Animated.ScrollView>
+      </Guard>
     </View>
   );
 }
