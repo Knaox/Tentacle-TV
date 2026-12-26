@@ -18,6 +18,7 @@ import { LicensePanel } from "@/components/detail/LicensePanel";
 import { LostPage } from "@/components/detail/LostPage";
 import { MissingHint } from "@/components/detail/MissingHint";
 import { Overview } from "@/components/detail/Overview";
+import { ReelSection } from "@/components/detail/ReelSection";
 import { SagaSection } from "@/components/detail/SagaSection";
 import { useFicheTrailer } from "@/components/detail/useFicheTrailer";
 import { VersionChips } from "@/components/detail/VersionChips";
@@ -150,6 +151,7 @@ const Below = memo(function Below({ view, gestures, trailer, seriesId, openSeaso
       <Facts view={view} />
     </>
   );
+  const reel = view.kind === "Movie" || view.kind === "Episode" ? <ReelSection view={view} /> : null;
   return (
     <>
       {/* Sur tablette la scène coupe le résumé à trois lignes : il se lit en entier ici. */}
@@ -162,7 +164,7 @@ const Below = memo(function Below({ view, gestures, trailer, seriesId, openSeaso
           currentId={view.kind === "Episode" ? view.id : gestures.view?.play?.itemId ?? null}
         />
       ) : null}
-      {wide && view.cast.crew.length + view.cast.actors.length > 0 ? <View style={st.columns}><View style={st.first}><Bill view={view} /></View><View style={st.second}>{facts}</View></View> : <><Bill view={view} />{facts}</>}
+      {wide && view.cast.crew.length + view.cast.actors.length > 0 ? <View style={st.columns}><View style={st.first}>{reel}<Bill view={view} /></View><View style={st.second}>{facts}</View></View> : <>{reel}<Bill view={view} />{facts}</>}
       <Extras itemId={view.id} trailer={trailer} />
       {view.sagaCollectionId ? <SagaSection collectionId={view.sagaCollectionId} currentId={view.id} /> : null}
       <RelatedRows view={view} />

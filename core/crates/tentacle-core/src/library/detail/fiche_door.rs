@@ -38,6 +38,23 @@ pub enum FicheIntent {
     /// La feuille d'un titre et les gestes de sa fiche : la lecture, les bascules, la note, les droits.
     #[serde(rename = "titleSheet")]
     TitleSheet { item_id: String },
+    /// Le film en couleurs : ses chapitres, son ruban, sinon les planches que l'app doit prêter ; `sourceId` : la version.
+    #[serde(rename = "titleReel")]
+    TitleReel {
+        item_id: String,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        source_id: Option<String>,
+    },
+    /// Les pixels réduits d'une planche (RGBA, base64). Rend vrai quand le ruban est entier.
+    #[serde(rename = "titleReelLearn")]
+    TitleReelLearn {
+        item_id: String,
+        index: u32,
+        pixels: String,
+        width: usize,
+        height: usize,
+    },
     /// « Réanalyser maintenant » un titre que Jellyfin n'a pas trouvé ; `seriesId` : la série d'une saison, d'un épisode.
     #[serde(rename = "titleRescan")]
     TitleRescan {
@@ -103,6 +120,10 @@ pub enum FicheAnswer {
     FicheView(Box<FicheView>),
     #[serde(rename = "titleSheet")]
     TitleSheet(Box<TitleSheetView>),
+    #[serde(rename = "titleReel")]
+    TitleReel(crate::library::reel::TitleReel),
+    #[serde(rename = "titleReelLearn")]
+    TitleReelLearn(bool),
     #[serde(rename = "titleRescan")]
     TitleRescan(bool),
     #[serde(rename = "ficheRow")]
@@ -136,6 +157,18 @@ pub async fn handle(context: &CoreContext, intent: FicheIntent) -> Result<FicheA
             FicheAnswer::FicheView(Box::new(view))
         }
         FicheIntent::TitleSheet { item_id } => FicheAnswer::TitleSheet(Box::new(title_sheet(context, &item_id).await?)),
+        FicheIntent::TitleReel { item_id, source_id } => {
+            FicheAnswer::TitleReel(crate::library::reel::title_reel(context, &item_id, source_id.as_deref()).await?)
+        }
+        FicheIntent::TitleReelLearn {
+            item_id,
+            index,
+            pixels,
+            width,
+            height,
+        } => FicheAnswer::TitleReelLearn(crate::library::reel::learn(
+            context, &item_id, index, &pixels, width, height,
+        )?),
         FicheIntent::TitleRescan { item_id, series_id } => {
             FicheAnswer::TitleRescan(super::missing_metadata::rescan(context, &item_id, series_id.as_deref()).await?)
         }

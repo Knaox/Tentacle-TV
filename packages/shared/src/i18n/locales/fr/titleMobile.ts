@@ -120,4 +120,11 @@ export default {
   soundOn: "Remettre le son",
   soundOff: "Couper le son",
   noTrailer: "Rien à montrer.",
+  // Le film en couleurs.
+  reel: "Le film en couleurs",
+  reelEpisode: "L'épisode en couleurs",
+  reelHint: "Du premier plan au générique. Touchez pour y aller.",
+  chapters: "Chapitres",
+  allChapters: "Voir les {{count}} chapitres",
+  chapter: "Chapitre {{number}}",
 } as const;

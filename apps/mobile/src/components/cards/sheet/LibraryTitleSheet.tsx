@@ -69,7 +69,7 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask }: { ask:
       <View style={st.gestures}>
         <TitleGesturesRow
           states={view ? { list: view.watchlist, favorite: view.favorite, watched: view.watched } : null}
-          onList={setList} onFavorite={setFavorite} onWatched={setWatched} keep={keep} beforeKeep={closeTitleSheet}
+          canList={view?.canList} onList={setList} onFavorite={setFavorite} onWatched={setWatched} keep={keep} beforeKeep={closeTitleSheet}
         />
       </View>
       {!view || (view.rating && RATED.has(view.kind)) ? (

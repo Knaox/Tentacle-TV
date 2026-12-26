@@ -7,6 +7,7 @@
 pub mod memory;
 mod pack;
 mod pick;
+pub mod ribbon;
 mod tints;
 mod tone;
 

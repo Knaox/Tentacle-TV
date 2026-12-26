@@ -26,6 +26,7 @@ pub mod js_num;
 pub mod js_uri;
 pub mod live;
 pub mod nav_bar;
+pub mod reel;
 pub mod remote;
 pub mod screen_door;
 #[cfg(test)]

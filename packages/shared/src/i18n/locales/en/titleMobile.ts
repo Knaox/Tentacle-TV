@@ -106,4 +106,10 @@ export default {
   soundOn: "Turn sound on",
   soundOff: "Turn sound off",
   noTrailer: "Nothing to show.",
+  reel: "The film in color",
+  reelEpisode: "The episode in color",
+  reelHint: "From the first shot to the credits. Tap to go there.",
+  chapters: "Chapters",
+  allChapters: "See all {{count}} chapters",
+  chapter: "Chapter {{number}}",
 } as const;

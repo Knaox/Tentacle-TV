@@ -57,7 +57,7 @@ export const PhoneActions = memo(function PhoneActions(props: FicheActionsProps)
       <View style={st.four}>
         <TitleGesturesRow
           states={view ? { list: view.watchlist, favorite: view.favorite, watched: view.watched } : null}
-          onList={gestures.setList} onFavorite={gestures.setFavorite} onWatched={gestures.setWatched} keep={keep}
+          canList={view?.canList} onList={gestures.setList} onFavorite={gestures.setFavorite} onWatched={gestures.setWatched} keep={keep}
         />
       </View>
     </>
@@ -85,14 +85,15 @@ export const PadActions = memo(function PadActions(props: FicheActionsProps) {
   const together = useWatchTogetherTitle(view);
   const states = gestures.view;
   const off = !states;
+  const listed = states?.canList ?? true;
   return (
     <>
       <View style={st.pad}>
         {play !== null ? <Button kind="action" icon="play-fill" disabled={!play} onPressIn={aim} onPress={open}>{label}</Button> : null}
         {trailer.open ? <Button kind="glass" icon="monitor_play-regular" onPress={trailer.open}>{t("trailer")}</Button> : null}
         {together ? <Button kind="glass" icon="users_three-regular" busy={together.busy} label={together.label} onPress={together.run}>{t("together")}</Button> : null}
-        <ToggleButton kind="glass" icon="bookmark_simple" label={t("list")} on={states?.watchlist ?? false} onChange={gestures.setList} disabled={off} />
-        <ToggleButton kind="glass" icon="heart" label={t("favorite")} on={states?.favorite ?? false} onChange={gestures.setFavorite} disabled={off} />
+        {listed ? <ToggleButton kind="glass" icon="bookmark_simple" label={t("list")} on={states?.watchlist ?? false} onChange={gestures.setList} disabled={off} /> : null}
+        {listed ? <ToggleButton kind="glass" icon="heart" label={t("favorite")} on={states?.favorite ?? false} onChange={gestures.setFavorite} disabled={off} /> : null}
         <ToggleButton kind="glass" icon="check_circle" label={t("watched")} on={states?.watched ?? false} onChange={gestures.setWatched} disabled={off} />
         {keep ? (
           <RoundButton

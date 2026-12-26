@@ -21,13 +21,13 @@ export const PIXELS_SIDE = 64;
 let native: TentaclePixelsNative | null | undefined;
 
 /**
- * RGBA droits, `PIXELS_SIDE` au carré, en base64, l'image entière étirée ; `""` si elle ne se lit pas, ou si ce
+ * RGBA droits, `side` au carré (256 au plus ; `PIXELS_SIDE` d'office), en base64, l'image entière étirée ; `""` si elle ne se lit pas, ou si ce
  * binaire a été construit avant cette fonction. `image` : ce que rend `Image.loadAsync`.
  */
-export async function readPixels(image: object): Promise<string> {
+export async function readPixels(image: object, side = PIXELS_SIDE): Promise<string> {
   native ??= requireOptionalNativeModule<TentaclePixelsNative>("TentaclePixels");
   try {
-    return (await native?.readPixels(image, PIXELS_SIDE)) ?? "";
+    return (await native?.readPixels(image, side)) ?? "";
   } catch {
     return "";
   }
