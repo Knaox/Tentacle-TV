@@ -5,7 +5,7 @@ import { useTentacleConfig, type LibraryTitleLookup } from "@tentacle-tv/api-cli
 import { activePluginsQueryOptions, toNotifPluginMeta } from "@/hooks/useActivePlugins";
 import { openNotificationRoute } from "@/utils/openNotificationRoute";
 import { libraryTitleLookup } from "@/services/notificationDestination";
-import { openFamilyNotification } from "@/family/familyPosterStore";
+import { openFamilyPoster } from "@/family/familyPosterStore";
 import { onDeviceItemRoute, openNotification, type NotificationOpenPorts, type NotificationOrigin, type OpenableNotification } from "./openNotification";
 
 /** Un geste ne doit jamais rester figé : au-delà, on part sans les extensions. */
@@ -40,7 +40,7 @@ export function useOpenNotification(): (n: OpenableNotification & { id?: string 
     return {
       goTo: (route) => openNotificationRoute(router, route),
       openOnDevice: (itemId) => openNotificationRoute(router, itemId === null ? "/on-device" : onDeviceItemRoute(itemId)),
-      openFamilyPoster: (invitationId) => { openFamilyNotification(router, { type: "family_invite", refId: invitationId }); },
+      openFamilyPoster: (invitationId) => openFamilyPoster(router, invitationId),
       loadPlugins: async () => {
         if (!serverUrl || !token) return [];
         let timer: ReturnType<typeof setTimeout> | undefined;
