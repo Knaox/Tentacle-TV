@@ -28,14 +28,22 @@ function table(cut: TitleCut): Map<string, number> {
   return found;
 }
 
-/** Une lettre que la police n'a pas : le système la dessine, pleine largeur en Asie (et un cheveu, selon la police du système), plus large que la condensée ailleurs. */
-const missing = (char: string) => (/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7ff\uf900-\ufaff\uff00-\uff60]/.test(char) || char.length > 1 ? 1.04 : 0.66);
+/** Un emoji : celui d'Apple avance d'un corps et quart. Compté plus étroit, il faisait couper la première ligne du titre. */
+const EMOJI = /[\u2600-\u27bf\u2b00-\u2bff]|[\ud83c-\ud83e]/;
+/** Pleine largeur en Asie (et un cheveu, selon la police du système). */
+const FULL = /[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7ff\uf900-\ufaff\uff00-\uff60]/;
+
+/** Une lettre que la police n'a pas : le système la dessine, plus large que la condensée. */
+const missing = (char: string) => (EMOJI.test(char) ? 1.3 : FULL.test(char) || char.length > 1 ? 1.04 : 0.66);
+
+/** Ce qui colle un emoji au suivant ou le teinte : rien à l'écran. Compté comme une lettre, il creusait un vide dans la ligne. */
+const INVISIBLE = /\u200b|\u200c|\u200d|\u2060|\ufe0e|\ufe0f|\ud83c[\udffb-\udfff]/g;
 
 /** La largeur d'un texte, en corps (1 = la taille des lettres). */
 export function textWidth(text: string, cut: TitleCut): number {
   const widths = table(cut);
   let total = 0;
-  for (const char of text) total += widths.get(char) ?? missing(char);
+  for (const char of text.replace(INVISIBLE, "")) total += widths.get(char) ?? missing(char);
   return total;
 }
 
