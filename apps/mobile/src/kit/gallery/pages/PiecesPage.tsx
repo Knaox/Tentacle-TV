@@ -2,8 +2,8 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
-  ActionRow, Button, Caption, Chip, Chips, CountBadge, Dot, Face, Gutter, Icon, Meta, NamedAction, Notice, Panel, Progress, RateStars, RoundButton, Segmented, Slider, SplitProgress, Star,
-  Switch, Tag, ToggleButton, Txt, type ButtonKind,
+  ActionRow, Button, Caption, Chip, Chips, CountBadge, Dot, Face, Gutter, Icon, Meta, NamedAction, Notice, Panel, Progress, RateStars, RoundButton, Row, Segmented, Slider, SplitProgress, Star,
+  Switch, SwitchRow, Tag, ToggleButton, Txt, type ButtonKind,
 } from "../..";
 import { FACE } from "../demo";
 
@@ -28,16 +28,24 @@ export function PiecesPage() {
       <View style={[st.wrap, st.gap]}>
         <Button kind="action" busy>En cours</Button>
         <Button busy>En cours</Button>
-        <Button kind="action" disabled>Éteint</Button>
-        <Button disabled>Éteint</Button>
       </View>
+      <Caption>Éteints, puis les mêmes allumés</Caption>
+      <View style={st.wrap}>{KINDS.map(({ kind, name }) => <Button key={kind} kind={kind} icon="play-fill" disabled>{name}</Button>)}</View>
+      <Button kind="action" size="big" wide disabled={!on.power} style={st.gap}>Se connecter</Button>
+      <View style={[st.wrap, st.gap]}>{KINDS.map(({ kind, name }) => <RoundButton key={kind} kind={kind} icon="trash-regular" label={name} disabled />)}<ToggleButton icon="heart" label="Favori" on disabled onChange={() => {}} /></View>
+      <Panel style={st.gap}>
+        <Row title="Réservé à l’administrateur" note="Demandez-lui de l’ouvrir" value="Non" icon="lock-regular" disabled />
+        <SwitchRow title="Épisode suivant" note="Coupé par votre administrateur" on disabled onChange={() => {}} />
+        <SwitchRow title="Épisode suivant" note="Le même, allumé" on={on.power} onChange={(power) => setOn({ ...on, power })} />
+      </Panel>
+      <Slider label="Volume" value={40} max={100} disabled />
+      <RateStars value={3} onRate={() => {}} label="Votre note" disabled />
       <Caption>Boutons ronds et bascules</Caption>
       <View style={st.wrap}>
         {KINDS.map(({ kind, name }) => <RoundButton key={kind} kind={kind} icon="dots_three-bold" label={name} />)}
         <RoundButton size={42} icon="bell-regular" label="Notifications" dot />
         <RoundButton size={36} icon="magnifying_glass-regular" label="Rechercher" />
         <RoundButton icon="arrow_clockwise-bold" label="Réessayer" busy />
-        <RoundButton icon="trash-regular" label="Retirer" disabled />
       </View>
       <View style={st.gap}>
         <ActionRow>

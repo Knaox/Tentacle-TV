@@ -18,7 +18,7 @@ export function LoginPage() {
       <View style={st.form}>
         <Field label="Nom d’utilisateur" value={name} onChange={setName} autoCapitalize="none" textContentType="username" />
         <Field label="Mot de passe" value={password} onChange={(text) => { setPassword(text); setError(null); }} placeholder="Votre mot de passe" secret={EYE} textContentType="password" error={error} />
-        <Button kind="action" wide onPress={() => setError("Mot de passe refusé. Vérifiez les majuscules, ou demandez-en un nouveau.")}>Se connecter</Button>
+        <Button kind="action" wide disabled={!name || !password} onPress={() => setError("Mot de passe refusé. Vérifiez les majuscules, ou demandez-en un nouveau.")}>Se connecter</Button>
       </View>
       <View style={st.links}>
         <TextLink>Mot de passe oublié ?</TextLink>

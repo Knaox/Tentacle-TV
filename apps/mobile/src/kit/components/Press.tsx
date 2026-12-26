@@ -2,6 +2,8 @@ import { forwardRef, useCallback, useMemo, type ReactNode } from "react";
 import { Pressable, type AccessibilityActionEvent, type AccessibilityRole, type AccessibilityState, type Insets, type StyleProp, type View, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
+import { OFF } from "./measures";
+
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const EASE = Easing.bezier(0.23, 1, 0.32, 1);
 
@@ -17,6 +19,8 @@ export interface PressProps {
   state?: AccessibilityState;
   /** Ne s'appuie plus, et pâlit. */
   disabled?: boolean;
+  /** Faux : la pièce dit elle-même qu'elle est éteinte, morceau par morceau (`Fade`). Vrai d'office : tout pâlit, un peu. */
+  pales?: boolean;
   /** Un geste en cours : ne s'appuie plus, garde son éclat, et le dit. */
   busy?: boolean;
   /** Jusqu'où la pièce se tasse sous le doigt. */
@@ -32,7 +36,7 @@ export interface PressProps {
  * En mouvement réduit, elle pâlit au lieu de bouger.
  */
 export const Press = forwardRef<View, PressProps>(function Press(
-  { onPress, onLongPress, holdLabel, label, hint, role = "button", state, disabled, busy, scale = 0.965, hitSlop, style, children, testID },
+  { onPress, onLongPress, holdLabel, label, hint, role = "button", state, disabled, pales = true, busy, scale = 0.965, hitSlop, style, children, testID },
   ref,
 ) {
   const held = useSharedValue(0);
@@ -62,14 +66,14 @@ export const Press = forwardRef<View, PressProps>(function Press(
       delayLongPress={460}
       onPressIn={down}
       onPressOut={up}
-      style={[style, disabled && DISABLED, motion]}
+      style={[style, disabled && pales && DISABLED, motion]}
     >
       {children}
     </AnimatedPressable>
   );
 });
 
-const DISABLED: ViewStyle = { opacity: 0.42 };
+const DISABLED: ViewStyle = { opacity: OFF.text };
 
 /** Ce qu'il faut ajouter autour d'une pièce plus petite que 44 points pour que le doigt la trouve. */
 export function reach(size: number): number | undefined {

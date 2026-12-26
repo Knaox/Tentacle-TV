@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { OFF } from "../components/measures";
 import { INK } from "../theme/inkFace";
-import { mixColor, toCss } from "../theme/mix";
+import { fade, mixColor, toCss } from "../theme/mix";
 import { toNumber, type Palette, type PaletteRole } from "../theme/roles";
 import { HARD_FACES } from "./hardFaces";
 import { SAMPLE_FACES } from "./sampleFaces";
@@ -62,6 +63,31 @@ describe("le thème clair", () => {
     for (const { action } of [dark, light!]) for (const stop of action) {
       expect(vivid(toNumber(stop)), stop).toBeGreaterThanOrEqual(0.075);
       expect(contrast(0xffffffff, toNumber(stop)), stop).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(FACES.map((face) => [face.id, face] as const))("%s : éteint, un bouton se lit encore, sur la page, un panneau ou une image, en clair et en sombre", (_, { dark, light }) => {
+    const places: [Palette, number][] = [
+      [light!, of(light!, "bg")], [light!, of(light!, "bg1")], [light!, lip(light!)], [dark, of(dark, "bg")], [dark, of(dark, "bg1")], [dark, of(light!, "stage")],
+    ];
+    for (const [palette, ground] of places) {
+      const faded = (color: number, alpha: number, below: number) => over(fade(color, alpha), below);
+      // Le geste principal : son dégradé en lavis, son libellé à l'encre seconde.
+      for (const stop of palette.action) expect(contrast(of(palette, "ink2"), faded(toNumber(stop), OFF.wash, ground)), `principal sur ${toCss(ground)}`).toBeGreaterThanOrEqual(4.5);
+      // Un bouton courant, et le titre d'une ligne : l'encre, plus légère.
+      const plain = faded(of(palette, "fill2"), OFF.fill, ground);
+      expect(contrast(faded(of(palette, "ink"), OFF.text, plain), plain), `courant sur ${toCss(ground)}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(faded(of(palette, "ink"), OFF.text, ground), ground), `ligne sur ${toCss(ground)}`).toBeGreaterThanOrEqual(4.5);
+      // Et il ne passe pas pour allumé : l'encre d'un bouton qui marche est au moins moitié plus contrastée.
+      const working = over(of(palette, "fill2"), ground);
+      expect(contrast(of(palette, "ink"), working) / contrast(faded(of(palette, "ink"), OFF.text, plain), plain)).toBeGreaterThan(1.5);
+    }
+  });
+
+  it("éteint, le bouton blanc d'un lecteur se lit sur une image noire comme sur une image blanche", () => {
+    for (const video of [0x000000ff, 0xffffffff]) {
+      const button = over(fade(0xffffffff, OFF.white), video);
+      expect(contrast(over(fade(0x141018ff, OFF.text), button), button)).toBeGreaterThanOrEqual(4.5);
     }
   });
 

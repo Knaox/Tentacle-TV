@@ -6,7 +6,8 @@ import { LinearGradient } from "expo-linear-gradient";
 
 import { haptic } from "@/utils/haptics";
 import { THUMB_SHADOW, useSkin } from "../theme";
-import { snap } from "./measures";
+import { Fade } from "./Fade";
+import { OFF, snap } from "./measures";
 
 export interface SliderProps {
   value: number;
@@ -96,8 +97,9 @@ export const Slider = memo(function Slider({
         accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}
         accessibilityValue={spoken ? { text: spoken } : { min, max, now: Math.round(value * 100) / 100 }}
         accessibilityActions={ACTIONS} onAccessibilityAction={nudge}
-        onLayout={measure} style={[st.slider, disabled && st.off, style]}
+        onLayout={measure} style={[st.slider, style]}
       >
+        <Fade disabled={disabled} off={OFF.mark} style={st.slider}>
         {track ? (
           <LinearGradient colors={track} start={LEFT} end={RIGHT} style={st.track} />
         ) : (
@@ -106,6 +108,7 @@ export const Slider = memo(function Slider({
           </Animated.View>
         )}
         <Animated.View style={[st.thumb, { boxShadow: THUMB_SHADOW[mode] }, ball]} />
+        </Fade>
       </View>
     </GestureDetector>
   );
@@ -117,7 +120,6 @@ const RIGHT = { x: 1, y: 0.5 };
 
 const st = StyleSheet.create({
   slider: { height: 44, justifyContent: "center" },
-  off: { opacity: 0.42 },
   track: { height: 6, borderRadius: 3, overflow: "hidden" },
   fill: { ...StyleSheet.absoluteFillObject, transformOrigin: "left" },
   thumb: { position: "absolute", left: 0, top: 8, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: "#ffffff" },
