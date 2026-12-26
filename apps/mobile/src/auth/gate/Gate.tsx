@@ -13,6 +13,8 @@ import { GateButtonPlace, useFormInReach } from "./useFormInReach";
 const TITLE_MAX = 60;
 /** Le formulaire ne s'étire pas sur une tablette. */
 const FORM_WIDTH = 460;
+/** La mascotte sur tablette, couchée comme debout. */
+const MASCOT_MAX = 460;
 
 interface GateProps {
   title: string;
@@ -20,7 +22,7 @@ interface GateProps {
   lead?: string;
   /** On tape un mot de passe : la mascotte ferme les yeux. */
   shy?: boolean;
-  /** Un long formulaire : sur téléphone la mascotte se fait petite, pour que tout tienne à l'écran. */
+  /** Un long formulaire : sur téléphone et tablette debout, la mascotte se fait petite, pour que tout tienne à l'écran. */
   long?: boolean;
   children: ReactNode;
 }
@@ -41,7 +43,7 @@ function gateShape({ pad, wide, width, height }: KitSize, insets: { top: number;
     return {
       page: { flexDirection: "row-reverse", alignItems: "center", gap: 40, paddingHorizontal: 80, paddingVertical: 60 },
       art: { flex: 1, alignItems: "center" },
-      mascot: Math.min(height * 0.56, 460),
+      mascot: Math.min(height * 0.56, MASCOT_MAX),
       body: { width: room },
       room,
     };
@@ -51,7 +53,7 @@ function gateShape({ pad, wide, width, height }: KitSize, insets: { top: number;
     return {
       page: { justifyContent: "center", paddingHorizontal: 80, paddingTop: insets.top + 80, paddingBottom: insets.bottom + 80, gap: 40 },
       art: { width: "100%", maxWidth: FORM_WIDTH, alignItems: "center" },
-      mascot: Math.min(height * 0.3, 340),
+      mascot: Math.min(height * (long ? 0.28 : 0.56), MASCOT_MAX),
       body: {},
       room,
     };
