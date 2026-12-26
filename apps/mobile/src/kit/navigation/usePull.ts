@@ -6,6 +6,7 @@
 import { useMemo } from "react";
 import { Gesture, type PanGesture } from "react-native-gesture-handler";
 import { runOnJS, useSharedValue } from "react-native-reanimated";
+import { releaseVelocity } from "../motion/release";
 import { springTo } from "../motion/springs";
 import { NO_SCROLL, type MotionEntry } from "./motionEntry";
 import type { ResolvedMotion } from "./motionTypes";
@@ -28,6 +29,7 @@ export interface PullCallbacks {
 export function usePull(entry: MotionEntry, motion: ResolvedMotion, stage: Stage, enabled: boolean, callbacks: PullCallbacks): PanGesture {
   const from = useSharedValue({ x: 0, y: 0, decided: false, sideways: false });
   const start = useSharedValue({ p: 1, driftX: 0, driftY: 0 });
+  const travel = useSharedValue({ downAt: 0, movedAt: 0 });
   const { onGrab, onThrow, onAway } = callbacks;
   const { mode, edge, pull } = motion;
 
@@ -44,6 +46,7 @@ export function usePull(entry: MotionEntry, motion: ResolvedMotion, stage: Stage
           return;
         }
         from.value = { x: touch.absoluteX, y: touch.absoluteY, decided: false, sideways: false };
+        travel.value = { downAt: Date.now(), movedAt: Date.now() };
       })
       .onTouchesMove((event, manager) => {
         const touch = event.allTouches[0];
@@ -71,16 +74,20 @@ export function usePull(entry: MotionEntry, motion: ResolvedMotion, stage: Stage
         p.value = next.p;
         driftX.value = next.driftX;
         driftY.value = next.driftY;
+        travel.value = { downAt: travel.value.downAt, movedAt: Date.now() };
       })
       .onEnd((event, success) => {
         const sideways = from.value.sideways;
-        const along = sideways ? event.velocityX : event.velocityY;
+        const now = Date.now();
+        const speedX = releaseVelocity(event.velocityX, event.absoluteX - from.value.x, travel.value, now);
+        const speedY = releaseVelocity(event.velocityY, event.absoluteY - from.value.y, travel.value, now);
+        const along = sideways ? speedX : speedY;
         const span = sideways ? stage.width : stage.height;
         const share = mode === "zoom" ? 0.62 : 1;
         const velocity = (-along / span) * share;
         const closes = success && pullCloses(p.value, along);
-        driftX.value = springTo(0, closes ? "drift" : "settle", { velocity: mode === "zoom" ? event.velocityX * (sideways ? 0.34 : 0.8) : 0, precision: 0.3 });
-        driftY.value = springTo(0, closes ? "drift" : "settle", { velocity: mode === "zoom" ? event.velocityY * (sideways ? 0.8 : 0.34) : 0, precision: 0.3 });
+        driftX.value = springTo(0, closes ? "drift" : "settle", { velocity: mode === "zoom" ? speedX * (sideways ? 0.34 : 0.8) : 0, precision: 0.3 });
+        driftY.value = springTo(0, closes ? "drift" : "settle", { velocity: mode === "zoom" ? speedY * (sideways ? 0.8 : 0.34) : 0, precision: 0.3 });
         if (closes) {
           leaving.value = true;
           p.value = springTo(0, mode === "slide" ? "slideClose" : "close", {
@@ -93,5 +100,5 @@ export function usePull(entry: MotionEntry, motion: ResolvedMotion, stage: Stage
         }
         p.value = springTo(1, "settle", { velocity, onDone: (finished) => { if (finished) settled.value = 1; } });
       });
-  }, [entry, enabled, edge, pull, mode, stage, from, start, onGrab, onThrow, onAway]);
+  }, [entry, enabled, edge, pull, mode, stage, from, start, travel, onGrab, onThrow, onAway]);
 }

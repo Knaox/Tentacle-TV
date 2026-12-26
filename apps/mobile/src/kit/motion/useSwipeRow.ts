@@ -8,6 +8,7 @@ import { Gesture, type PanGesture } from "react-native-gesture-handler";
 import { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { haptic } from "@/utils/haptics";
 import { clamp } from "./springConfig";
+import { releaseVelocity } from "./release";
 import { ROW_COMMIT, rowOffset, rowOutcome } from "./rowRules";
 import { springTo } from "./springs";
 
@@ -30,6 +31,7 @@ export function useSwipeRow({ onLeft, onRight, removesLeft = false, removesRight
   const x = useSharedValue(0);
   const from = useSharedValue(0);
   const armed = useSharedValue(false);
+  const travel = useSharedValue({ downAt: 0, movedAt: 0 });
   const left = onLeft !== undefined;
   const right = onRight !== undefined;
 
@@ -46,9 +48,11 @@ export function useSwipeRow({ onLeft, onRight, removesLeft = false, removesRight
       .failOffsetY([-8, 8])
       // Parti du bord, le doigt veut refermer l'écran.
       .hitSlop({ left: -EDGE_WIDTH })
+      .onBegin(() => { travel.value = { downAt: Date.now(), movedAt: Date.now() }; })
       .onStart(() => { from.value = x.value; })
       .onUpdate((event) => {
         x.value = rowOffset(from.value + event.translationX, left, right);
+        travel.value = { downAt: travel.value.downAt, movedAt: Date.now() };
         const past = Math.abs(x.value) > ROW_COMMIT;
         if (past !== armed.value) {
           armed.value = past;
@@ -57,22 +61,23 @@ export function useSwipeRow({ onLeft, onRight, removesLeft = false, removesRight
       })
       .onEnd((event, success) => {
         armed.value = false;
-        const outcome = success ? rowOutcome(x.value, event.velocityX, left, right) : "stay";
+        const velocity = releaseVelocity(event.velocityX, event.translationX, travel.value, Date.now());
+        const outcome = success ? rowOutcome(x.value, velocity, left, right) : "stay";
         const removes = outcome === "left" ? removesLeft : outcome === "right" && removesRight;
         if (outcome === "stay") {
-          x.value = springTo(0, "row", { velocity: event.velocityX, precision: 0.3 });
+          x.value = springTo(0, "row", { velocity, precision: 0.3 });
           return;
         }
         if (!removes) {
           runOnJS(act)(outcome);
-          x.value = springTo(0, "row", { velocity: event.velocityX, precision: 0.3 });
+          x.value = springTo(0, "row", { velocity, precision: 0.3 });
           return;
         }
         x.value = springTo(outcome === "right" ? width + 30 : -width - 30, "sheetClose", {
-          velocity: event.velocityX, precision: 1, onDone: (finished) => { if (finished) runOnJS(act)(outcome); },
+          velocity, precision: 1, onDone: (finished) => { if (finished) runOnJS(act)(outcome); },
         });
       });
-  }, [enabled, left, right, onLeft, onRight, removesLeft, removesRight, width, x, from, armed]);
+  }, [enabled, left, right, onLeft, onRight, removesLeft, removesRight, width, x, from, armed, travel]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const leftStyle = useAnimatedStyle(() => ({ opacity: clamp(x.value / 40) }));
