@@ -1,9 +1,9 @@
 {
   "platforms": ["apple", "android"],
   "apple": {
-    "modules": ["TentacleCoreModule", "TentacleVaultModule"]
+    "modules": ["TentacleCoreModule", "TentacleVaultModule", "TentaclePixelsModule"]
   },
   "android": {
-    "modules": ["com.tentacletv.core.TentacleCoreModule", "com.tentacletv.core.TentacleVaultModule"]
+    "modules": ["com.tentacletv.core.TentacleCoreModule", "com.tentacletv.core.TentacleVaultModule", "com.tentacletv.core.TentaclePixelsModule"]
   }
 }

@@ -49,4 +49,5 @@ export function nativeCoreDoor(services?: HostServices): CoreDoor | null {
   return door;
 }
 
+export { PIXELS_SIDE, readPixels } from "./pixels";
 export { nativeVault } from "./vault";
