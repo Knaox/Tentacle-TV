@@ -21,7 +21,7 @@ export const ModeRow = memo(function ModeRow({ mode, thin }: { mode: ShellMode; 
   const half = (on: boolean, label: string, spoken: string, icon: "film_slate-fill" | "music_notes-fill", go: () => void) => (
     <Animated.View layout={MORPH} style={[st.half, thin && st.stacked]}>
       {on ? <Animated.View style={[StyleSheet.absoluteFill, st.on, styles.fill.fill2]} /> : null}
-      <Press role="tab" label={spoken} state={{ selected: on }} onPress={on ? undefined : go} style={st.press}>
+      <Press role="tab" label={spoken} state={{ selected: on }} onPress={on ? undefined : go} hitSlop={thin ? undefined : REACH} style={st.press}>
         <Icon name={icon} size={17} tone={on ? "ink" : "ink2"} />
         {thin ? null : <Txt kind="chip" tone={on ? "ink" : "ink2"} lines={1}>{label}</Txt>}
       </Press>
@@ -35,6 +35,9 @@ export const ModeRow = memo(function ModeRow({ mode, thin }: { mode: ShellMode; 
     </View>
   );
 });
+
+/** 38 points de haut à l'œil, 44 sous le doigt. */
+const REACH = { top: 3, bottom: 3 };
 
 const st = StyleSheet.create({
   row: { flexDirection: "row", gap: 3, padding: 3, borderRadius: 14, marginBottom: 10 },

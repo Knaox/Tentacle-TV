@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback, useMemo, type ComponentProps } from "
 import { View, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SplashScreen } from "expo-router";
-import { StatusBar } from "expo-status-bar";
+import { ShellStatusBar } from "@/kit/shell/ShellStatusBar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { initI18n, detectLanguage, i18n } from "@tentacle-tv/shared";
 import { setPreferencesBackendUrl, fetchInterfaceLanguage } from "@tentacle-tv/api-client";
@@ -184,7 +184,7 @@ export default function RootLayout() {
 
 /**
  * Shell thémé — rendu SOUS AppProviders pour consommer le thème d'apparence :
- * StatusBar suit le scheme, fond de scène et overlay de chargement thémés.
+ * barre d'état (`ShellStatusBar`), fond de scène et overlay de chargement thémés.
  */
 function ThemedShell({ showLoading }: { showLoading: boolean }) {
   const theme = useTheme();
@@ -204,7 +204,6 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
   }), [surface]);
   return (
     <>
-      <StatusBar style={theme.statusBarStyle} />
       {/* L'ouverture du démarrage : l'app entière est montée DANS l'écran du poulpe. */}
       <BootIntroShell screenColor={surface}>
         <BootIntroRouteReporter appReady={!showLoading} />
@@ -212,6 +211,7 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
             recherche, modale, a la sienne). */}
         <CardSheetScope>
           <ShellMotionProvider>
+            <ShellStatusBar />
             <MotionStack screenOptions={screenOptions} screenLayout={onShell} layout={inShell}>
               {ROUTES.map(([name, options]) => <MotionStack.Screen key={name} name={name} options={options} />)}
             </MotionStack>

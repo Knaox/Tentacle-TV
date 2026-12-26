@@ -77,8 +77,8 @@ export const OctaveTopBar = memo(function OctaveTopBar({ scrollY, title, back, r
         )}
         <View style={[styles.side, styles.right]}>
           {right}
-          {/* Une page racine (sans retour) porte l'avatar : il ouvre le hub « Compte ». */}
-          {showBack ? null : <OctaveAccountButton />}
+          {/* Une page racine (sans retour) porte l'avatar : il ouvre le hub « Compte ». Sur tablette, il est dans la colonne. */}
+          {showBack || isTablet ? null : <OctaveAccountButton />}
         </View>
       </View>
     </View>

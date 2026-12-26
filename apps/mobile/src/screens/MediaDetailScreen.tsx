@@ -19,6 +19,7 @@ import { DetailStageBlock } from "../components/detail/DetailStageBlock";
 import { DetailImageViewer } from "../components/detail/DetailImageViewer";
 import { StageFocus } from "../components/detail/StageFocus";
 import { DetailBackdropImage } from "../components/detail/DetailArtFallback";
+import { PullGuard } from "@/kit/navigation/PullGuard";
 import { useMediaDetailAnimations } from "../hooks/useMediaDetailAnimations";
 import { usePullToRefresh } from "../hooks/usePullToRefresh";
 
@@ -134,14 +135,19 @@ export function MediaDetailScreen({ itemId, openSeasonId }: Props) {
         {backBtn}
         <View style={{ flex: 1, flexDirection: "row", width: "100%", maxWidth: 1180, alignSelf: "center", paddingTop: Math.max(insets.top, 24) + 8 }}>
           {/* La colonne démarre sous le retour fixe (l'affiche passait dessous). */}
+          <PullGuard>
           <ScrollView style={{ width: 380, flexGrow: 0 }} contentContainerStyle={{ paddingTop: 52, paddingBottom: spacing.xl }} showsVerticalScrollIndicator={false}>
             {header}
           </ScrollView>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xxxl + 40, paddingTop: spacing.sm }}
+          </PullGuard>
+          <PullGuard>
+          <AnimatedScrollView onScroll={anims.scrollHandler} scrollEventThrottle={16}
+            style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xxxl + 40, paddingTop: spacing.sm }}
             refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.colors.brand.violet} />}
             showsVerticalScrollIndicator={false}>
             {body}
-          </ScrollView>
+          </AnimatedScrollView>
+          </PullGuard>
         </View>
         {viewer}
       </View>
@@ -154,6 +160,7 @@ export function MediaDetailScreen({ itemId, openSeasonId }: Props) {
   // Sur iPhone (fenêtre < 920), strictement identique à avant.
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.surface.s0 }}>
+      <PullGuard>
       <AnimatedScrollView onScroll={anims.scrollHandler} scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: spacing.xxxl + 40 }}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.colors.brand.violet} />}
@@ -185,6 +192,7 @@ export function MediaDetailScreen({ itemId, openSeasonId }: Props) {
           {body}
         </View>
       </AnimatedScrollView>
+      </PullGuard>
       {/* Après le ScrollView : peint au-dessus (l'ordre des siblings fait
           l'ordre de peinture). La barre protège la zone d'état dès le premier
           pixel — sans elle, l'heure et la batterie se posaient sur l'affiche. */}

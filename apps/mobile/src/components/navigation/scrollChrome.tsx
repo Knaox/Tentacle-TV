@@ -27,7 +27,16 @@ export function useScrollChromeValue(): SharedValue<number> | null {
   return useShellMotion()?.collapsed ?? null;
 }
 
-/** L'`onScroll` d'un écran d'onglet : la barre se replie, l'en-tête se voile, tirer pour refermer. */
+/**
+ * Le défilement d'un écran d'onglet : la barre se replie, l'en-tête se voile, tirer pour refermer. `ref` sur la
+ * `ScrollView` : retoucher l'onglet remonte la page en haut.
+ */
+export function useScrollChrome() {
+  const { ref, onScroll } = useScreenScroll();
+  return { ref, onScroll };
+}
+
+/** Le même, pour une liste qui remonte par ses propres moyens. */
 export function useScrollChromeHandler() {
   return useScreenScroll().onScroll;
 }

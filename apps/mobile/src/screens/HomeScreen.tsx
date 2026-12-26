@@ -24,7 +24,7 @@ import { HomeEmptyLibrary } from "@/components/home/HomeEmptyLibrary";
 import type { HomeRowActions, HomeRowData } from "@/components/home/homeRowRegistry";
 import { useHomeRows } from "@/components/home/useHomeRows";
 import { CardDensityProvider } from "@/contexts/CardDensityContext";
-import { useScrollChromeHandler } from "@/components/navigation/scrollChrome";
+import { useScrollChrome } from "@/components/navigation/scrollChrome";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useRecoNavigation } from "@/hooks/useRecoNavigation";
 import { useRecoFilterChipRow } from "@/components/reco/useRecoFilterChipRow";
@@ -54,7 +54,7 @@ export function HomeScreen() {
   const queryClient = useQueryClient();
   const headerH = useHeaderHeight();
   // La nav se replie au défilement — le signal part d'ici (fil UI seul).
-  const onScrollChrome = useScrollChromeHandler();
+  const { ref: scrollRef, onScroll: onScrollChrome } = useScrollChrome();
   // Le héros défilé hors de la vue suspend sa rotation (fondus, halo).
   const { bannerH } = useHeroMetrics();
   const hero = useHeroInView(bannerH);
@@ -171,6 +171,7 @@ export function HomeScreen() {
           mise en page que le web. */}
       <CardDensityProvider value={layout?.cardDensity ?? "normal"}>
       <Animated.ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: headerH, paddingBottom: 100 }}
         showsVerticalScrollIndicator={false}

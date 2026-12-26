@@ -18,6 +18,18 @@ describe("l'image devient l'écran", () => {
     expect(f).toMatchObject({ x: 0, y: 0, scale: 1, cut: 0, lens: 0 });
     expect(zoomFrame(0.48, card, 12, 0, 0, stage).lens).toBe(0);
   });
+  it("sur une tablette couchée, l'affiche part entière : ce sont les flancs de la page qui se découpent", () => {
+    const pad: Stage = { width: 1194, height: 834, corner: 18 };
+    const poster: Rect = { x: 640, y: 370, w: 186, h: 279 };
+    const f = zoomFrame(0, poster, 12, 0, 0, pad);
+    expect([f.x, f.y]).toEqual([poster.x, poster.y]);
+    expect((pad.width - f.trim) * f.scale).toBeCloseTo(poster.w);
+    expect((pad.height - f.cut) * f.scale).toBeCloseTo(poster.h);
+    expect(f.cut).toBeCloseTo(0);
+    expect(zoomFrame(1, poster, 12, 0, 0, pad)).toMatchObject({ scale: 1, cut: 0, trim: 0 });
+    // Sur un téléphone debout, rien ne change : la largeur mène, le bas se découpe.
+    expect(zoomFrame(0, card, 12, 0, 0, stage).trim).toBeCloseTo(0);
+  });
   it("une image plus haute que l'écran ne coupe jamais à l'envers", () => {
     expect(zoomFrame(0, { x: 0, y: 0, w: 393, h: 1200 }, 0, 0, 0, stage).cut).toBe(0);
   });

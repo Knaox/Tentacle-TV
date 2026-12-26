@@ -9,8 +9,9 @@ import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { Screen, type ScreenProps } from "react-native-screens";
 import { clamp } from "../motion/springConfig";
+import { Ground } from "./Ground";
 import { Lens } from "./Lens";
-import type { MotionEntry } from "./motionEntry";
+import type { Cover, MotionEntry } from "./motionEntry";
 import type { ResolvedMotion } from "./motionTypes";
 import { ScreenHandleContext, type ScreenHandle } from "./screenContext";
 import { useDeferredContent } from "./useDeferredContent";
@@ -20,7 +21,7 @@ import { RISE_RADIUS, riseOffset, underFrame, zoomFrame, type Stage } from "./zo
 interface ScreenCardProps {
   entry: MotionEntry;
   /** Ce qui le couvre, du plus proche au plus haut. */
-  above: readonly MotionEntry[];
+  above: readonly Cover[];
   /** L'écran qu'on regarde : lui seul prend le doigt et la lecture d'écran. */
   active: boolean;
   root: boolean;
@@ -38,10 +39,13 @@ export const ScreenCard = memo(function ScreenCard({
 }: ScreenCardProps) {
   const pull = usePull(entry, motion, stage, active && !root, callbacks);
   const contentReady = useDeferredContent(entry);
-  const handle = useMemo<ScreenHandle>(() => ({ entry, root, back }), [entry, root, back]);
+  const handle = useMemo<ScreenHandle>(() => ({ entry, root, back, pull }), [entry, root, back, pull]);
   const cutting = entry.mode === "zoom";
 
+  const { leaving } = entry.cover;
   const underStyle = useAnimatedStyle(() => {
+    // Qui prend le doigt se décide ici aussi : la page de dessous se touche dès que l'autre s'en va.
+    let blocked = leaving.value;
     let x = 0;
     let scale = 1;
     let covered = false;
@@ -50,8 +54,9 @@ export const ScreenCard = memo(function ScreenCard({
       x += frame.x;
       scale *= frame.scale;
       if (other.settled.value === 1) covered = true;
+      if (!other.leaving.value) blocked = true;
     }
-    return { opacity: covered ? 0 : 1, transform: [{ translateX: covered ? 0 : x }, { scale: covered ? 1 : scale }] };
+    return { pointerEvents: blocked ? "none" as const : "auto" as const, opacity: covered ? 0 : 1, transform: [{ translateX: covered ? 0 : x }, { scale: covered ? 1 : scale }] };
   }, [above, stage]);
 
   const shadeStyle = useAnimatedStyle(() => {
@@ -77,17 +82,18 @@ export const ScreenCard = memo(function ScreenCard({
     return { opacity: how.value === "fade" ? clamp(p.value) : 1, borderRadius: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
   }, [stage, radius]);
 
-  // Le bas de la page suit celui de l'image : une fenêtre remontée, et la page redescendue d'autant dedans.
-  // Deux translations là où une hauteur animée referait la mise en page à chaque image.
+  // Les bords de la page suivent ceux de l'image : une fenêtre décalée, et la page ramenée d'autant dedans.
+  // Des translations là où une hauteur ou une largeur animées referaient la mise en page à chaque image.
   const cutStyle = useAnimatedStyle(() => {
-    if (!cutting || settled.value === 1 || how.value !== "zoom") return { borderRadius: 0, transform: [{ translateY: 0 }] };
+    if (!cutting || settled.value === 1 || how.value !== "zoom") return { borderRadius: 0, transform: [{ translateX: 0 }, { translateY: 0 }] };
     const f = zoomFrame(p.value, rect.value, radius, 0, 0, stage);
-    return { borderRadius: f.radius, transform: [{ translateY: -f.cut }] };
+    return { borderRadius: f.radius, transform: [{ translateX: -f.trim }, { translateY: -f.cut }] };
   }, [cutting, stage, radius]);
 
   const uncutStyle = useAnimatedStyle(() => {
-    if (!cutting || settled.value === 1 || how.value !== "zoom") return { transform: [{ translateY: 0 }] };
-    return { transform: [{ translateY: zoomFrame(p.value, rect.value, radius, 0, 0, stage).cut }] };
+    if (!cutting || settled.value === 1 || how.value !== "zoom") return { transform: [{ translateX: 0 }, { translateY: 0 }] };
+    const f = zoomFrame(p.value, rect.value, radius, 0, 0, stage);
+    return { transform: [{ translateX: f.trim / 2 }, { translateY: f.cut }] };
   }, [cutting, stage, radius]);
 
   const content = (
@@ -102,16 +108,18 @@ export const ScreenCard = memo(function ScreenCard({
       activityState={active ? 2 : 1}
       screenOrientation={orientation}
       style={StyleSheet.absoluteFill}
-      pointerEvents={active ? "auto" : "none"}
+      pointerEvents="box-none"
       accessibilityElementsHidden={!active}
       importantForAccessibility={active ? "auto" : "no-hide-descendants"}
     >
       <GestureDetector gesture={pull}>
-        <Animated.View style={[styles.fill, styles.under, underStyle]} collapsable={false}>
+        {/* Le geste « revenir » de VoiceOver (un Z à deux doigts) : le doigt qui tire n'y est pas possible. */}
+        <Animated.View style={[styles.fill, styles.under, underStyle]} collapsable={false} onAccessibilityEscape={root ? undefined : back}>
           <Animated.View style={[styles.fill, styles.frame, frameStyle]}>
             {cutting ? (
               <Animated.View style={[styles.fill, styles.cut, cutStyle]}>
                 <Animated.View style={[styles.fill, contentStyle, uncutStyle]}>
+                  <Ground entry={entry} />
                   {content}
                   <Lens entry={entry} stage={stage} />
                 </Animated.View>

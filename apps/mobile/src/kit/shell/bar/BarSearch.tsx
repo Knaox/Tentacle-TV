@@ -6,12 +6,10 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../icons/Icon";
 import { Press } from "../../components/Press";
 import { TYPE } from "../../text/type";
-import { useSkin } from "../../theme";
+import { useSettledColor, useSkin } from "../../theme";
 import { TIME } from "../../motion";
 import { BAR } from "../barGeometry";
 import { setShell, useShell } from "../shellStore";
-
-const AnimatedInput = Animated.createAnimatedComponent(TextInput);
 
 interface BarSearchProps {
   open: boolean;
@@ -24,7 +22,9 @@ interface BarSearchProps {
 }
 
 export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on = false }: BarSearchProps) {
-  const { styles, color, mode } = useSkin();
+  const { styles, mode } = useSkin();
+  const grey = useSettledColor("ink3");
+  const caret = useSettledColor("key");
   const { t } = useTranslation("search");
   const query = useShell((s) => s.query);
   const input = useRef<TextInput>(null);
@@ -47,22 +47,24 @@ export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on
   return (
     <View style={st.field}>
       <View style={st.lead}><Icon name="magnifying_glass-regular" size={22} tone="ink2" /></View>
-      <AnimatedInput
-        ref={input}
-        entering={FadeIn.duration(TIME.tab).delay(80)}
-        value={query}
-        onChangeText={(text) => setShell({ query: text })}
-        placeholder={hint}
-        placeholderTextColor={color("ink3")}
-        selectionColor={color("key")}
-        keyboardAppearance={mode}
-        accessibilityLabel={label}
-        returnKeyType="search"
-        autoCapitalize="none"
-        autoCorrect={false}
-        maxFontSizeMultiplier={1.2}
-        style={[TYPE.field, st.input, styles.text.ink]}
-      />
+      {/* L'entrée est sur l'enveloppe : le champ peut déjà recevoir des lettres pendant qu'elle se joue. */}
+      <Animated.View entering={FadeIn.duration(TIME.tab).delay(80)} style={st.words}>
+        <TextInput
+          ref={input}
+          value={query}
+          onChangeText={(text) => setShell({ query: text })}
+          placeholder={hint}
+          placeholderTextColor={grey}
+          selectionColor={caret}
+          keyboardAppearance={mode}
+          accessibilityLabel={label}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxFontSizeMultiplier={1.2}
+          style={[TYPE.field, st.input, styles.text.ink]}
+        />
+      </Animated.View>
       {query ? (
         <Animated.View entering={FadeIn.duration(TIME.press)} exiting={FadeOut.duration(120)}>
           <Press label={t("clear")} onPress={() => { setShell({ query: "" }); input.current?.focus(); }} style={st.clear}>
@@ -78,6 +80,7 @@ const st = StyleSheet.create({
   round: { width: BAR.height, height: BAR.height, alignItems: "center", justifyContent: "center" },
   field: { flex: 1, flexDirection: "row", alignItems: "center", overflow: "hidden", borderRadius: BAR.height / 2 },
   lead: { width: 54, alignItems: "center" },
+  words: { flex: 1 },
   input: { flex: 1, height: BAR.height, padding: 0, lineHeight: undefined },
   clear: { width: 52, height: BAR.height, alignItems: "center", justifyContent: "center" },
 });

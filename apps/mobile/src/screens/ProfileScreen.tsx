@@ -4,7 +4,7 @@ import Animated from "react-native-reanimated";
 import { spacing, useContentPadding, useRailWidth, useResponsive, useThemedStyles, type AppTheme } from "../theme";
 import { FadeIn, SubtleBackground } from "../components/ui";
 import { useHeaderHeight } from "../components/PersistentHeader";
-import { useScrollChromeHandler } from "../components/navigation/scrollChrome";
+import { useScrollChrome } from "../components/navigation/scrollChrome";
 import { useProfileActions } from "../hooks/useProfileActions";
 import { ProfileActionsProvider } from "./profile/ProfileEntryActions";
 import { ProfileDetailPane } from "./profile/ProfileDetailPane";
@@ -35,7 +35,7 @@ const BOTTOM_CLEARANCE = 120;
  */
 export function ProfileScreen() {
   const headerH = useHeaderHeight();
-  const onScrollChrome = useScrollChromeHandler();
+  const { ref: scrollRef, onScroll: onScrollChrome } = useScrollChrome();
   const st = useThemedStyles(makeStyles);
   const actions = useProfileActions();
   const { user, isAdmin, userName, initial, serverUrl } = actions;
@@ -67,6 +67,7 @@ export function ProfileScreen() {
       <SubtleBackground ambient>
         <ProfileActionsProvider value={actions}>
           <Animated.ScrollView
+            ref={scrollRef}
             style={st.fill}
             contentContainerStyle={{ paddingTop: headerH + spacing.xl, paddingBottom: BOTTOM_CLEARANCE, paddingHorizontal: contentPad }}
             showsVerticalScrollIndicator={false}
@@ -85,6 +86,7 @@ export function ProfileScreen() {
       <ProfileActionsProvider value={actions}>
         <View style={st.split}>
           <Animated.ScrollView
+            ref={scrollRef}
             style={[st.master, { width: Math.round(Math.min(400, Math.max(320, width * 0.34))) }]}
             contentContainerStyle={{ paddingTop: headerH + spacing.xl, paddingBottom: BOTTOM_CLEARANCE, paddingHorizontal: spacing.lg }}
             showsVerticalScrollIndicator={false}

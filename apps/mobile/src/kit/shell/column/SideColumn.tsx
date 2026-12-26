@@ -13,7 +13,7 @@ import { Press } from "../../components/Press";
 import { Icon } from "../../icons/Icon";
 import { TIME, timeTo } from "../../motion";
 import { Txt } from "../../text/Txt";
-import { useKitSize, useSkin } from "../../theme";
+import { COLUMN_SHADOW, useKitSize, useSkin } from "../../theme";
 import { COLUMN, columnWidth } from "../columnGeometry";
 import { ModeRow } from "./ModeRow";
 import { MORPH } from "../morph";
@@ -47,7 +47,7 @@ export function useColumnState() {
 
 export const SideColumn = memo(function SideColumn({ mode, sections, foot, status, gone }: SideColumnProps) {
   const { t } = useTranslation("nav");
-  const { styles } = useSkin();
+  const { styles, mode: skinMode } = useSkin();
   const safe = useSafeAreaInsets();
   const { folds, open, thin } = useColumnState();
   const Mini = useShell((s) => s.mini);
@@ -70,12 +70,12 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
     <>
       {open ? <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={t("columnFold")} /> : null}
       <Animated.View
-        layout={MORPH}
-        pointerEvents={gone || veil?.active ? "none" : "auto"}
+        pointerEvents={gone || veil?.active ? "none" : "box-none"}
         accessibilityElementsHidden={gone}
         importantForAccessibility={gone ? "no-hide-descendants" : "auto"}
-        style={[st.column, { width, top: Math.max(COLUMN.margin, safe.top + 4), bottom: Math.max(COLUMN.margin, safe.bottom - 8) }, move]}
+        style={[StyleSheet.absoluteFill, move]}
       >
+      <Animated.View layout={MORPH} style={[st.column, { boxShadow: COLUMN_SHADOW[skinMode], width, top: Math.max(COLUMN.margin, safe.top + 4), bottom: Math.max(COLUMN.margin, safe.bottom - 8) }]}>
         <MorphGlass radius={COLUMN.radius} />
         <View style={[st.mark, thin && st.markThin]}>
           <Press label={t("home")} onPress={() => sections[0]?.items[0]?.onPress()}><TentacleLogo size={36} /></Press>
@@ -102,20 +102,22 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
         {Mini && miniShown ? <View style={st.mini}><Mini layout={thin ? "columnThin" : "column"} /></View> : null}
         <Animated.View style={[st.foot, styles.edge.line]}>{foot(thin)}</Animated.View>
       </Animated.View>
+      </Animated.View>
     </>
   );
 });
 
 const st = StyleSheet.create({
-  column: { position: "absolute", left: COLUMN.margin, borderRadius: COLUMN.radius, paddingTop: 14, paddingHorizontal: 10, paddingBottom: 10, boxShadow: "0px 24px 60px -24px rgba(0, 0, 0, 0.7)" },
+  column: { position: "absolute", left: COLUMN.margin, borderRadius: COLUMN.radius, paddingTop: 14, paddingHorizontal: 10, paddingBottom: 10 },
   mark: { flexDirection: "row", alignItems: "center", gap: 9, height: 50, paddingHorizontal: 4, paddingBottom: 12 },
-  markThin: { flexDirection: "column", height: undefined, paddingHorizontal: 0, paddingBottom: 8 },
+  // Une hauteur dite, pas effacée : au premier repli, Fabric gardait celle de la rangée et le bouton passait sous la suite.
+  markThin: { flexDirection: "column", height: 94, paddingHorizontal: 0, paddingBottom: 8 },
   name: { flex: 1 },
   fold: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   status: { alignItems: "center", paddingBottom: 8 },
   grow: { flex: 1 },
   caption: { paddingHorizontal: 12, paddingTop: 13, paddingBottom: 4 },
   line: { height: 1, marginVertical: 9, marginHorizontal: 10 },
-  mini: { paddingTop: 8 },
+  mini: { height: COLUMN.mini, marginTop: 8 },
   foot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, marginTop: 6 },
 });

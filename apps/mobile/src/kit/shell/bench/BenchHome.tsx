@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { Button, Gutter, GiantTitle, PosterCard, Rail, Section } from "../..";
 import { FILMS, type DemoFilm } from "../../gallery/demo";
-import { Origin, ScreenScroll } from "../../navigation";
+import { ScreenScroll } from "../../navigation";
 import { toast } from "../toastStore";
 import { BenchSheets } from "./BenchSheets";
 
@@ -13,9 +13,7 @@ export const openTitle = (id: string) => `/dev/motion-title?id=${id}` as Href;
 export function BenchHome() {
   const router = useRouter();
   const poster = useCallback((film: DemoFilm) => (
-    <Origin id={`media:${film.id}`} image={film.poster} radius={12}>
-      <PosterCard title={film.title} picture={film.poster as never} bare onPress={() => router.push(openTitle(film.id))} />
-    </Origin>
+    <PosterCard origin={`media:${film.id}`} title={film.title} picture={film.poster} bare onPress={() => router.push(openTitle(film.id))} />
   ), [router]);
   return (
     <ScreenScroll belowHeader>

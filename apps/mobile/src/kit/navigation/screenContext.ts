@@ -1,5 +1,6 @@
 /** Ce qu'un écran de la pile peut savoir de lui-même : son ouverture, et d'où l'on vient. */
 import { createContext, useContext, useMemo } from "react";
+import type { PanGesture } from "react-native-gesture-handler";
 import type { SharedValue } from "react-native-reanimated";
 import type { MotionEntry } from "./motionEntry";
 
@@ -8,6 +9,8 @@ export interface ScreenHandle {
   /** Le premier écran de sa pile : rien à refermer. */
   root: boolean;
   back: () => void;
+  /** Le geste qui tire l'écran : ce qui défile dedans attend qu'il ait décidé (`PullGuard`). */
+  pull: PanGesture;
 }
 
 export const ScreenHandleContext = createContext<ScreenHandle | null>(null);

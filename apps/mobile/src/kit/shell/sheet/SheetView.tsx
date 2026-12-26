@@ -8,15 +8,17 @@ import { useTranslation } from "react-i18next";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { LinearTransition, runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { clamp, EASE, fadeTo, springTo, TIME, useCalm } from "../../motion";
-import { GutterProvider, useSkin } from "../../theme";
+import { SHEET_SHADOW, GutterProvider, useSkin } from "../../theme";
 import { SheetScrollContext } from "./SheetScroll";
 import { sheetCloses, sheetFrame, sheetTravel, type SheetRoom } from "./sheetGeometry";
 import { removeSheet, type SheetSpec } from "./sheetStore";
 
 const FAR = 4000;
+/** Le haut de la feuille : par sa poignée, elle se pousse même quand son contenu a défilé. */
+const HANDLE_ZONE = 34;
 
 export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean; room: SheetRoom }) {
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
   const { t } = useTranslation("common");
   const calm = useCalm();
   const { id, visible } = sheet;
@@ -29,7 +31,6 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
   const fade = useSharedValue(0);
   const course = useSharedValue(travel);
   const scrollTop = useSharedValue(0);
-  const held = useSharedValue(false);
 
   const gone = useCallback(() => removeSheet(id), [id]);
   const onClose = useRef(sheet.onClose);
@@ -68,7 +69,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
     return () => sub.remove();
   }, [visible, askClose]);
 
-  const from = useSharedValue({ x: 0, y: 0, decided: false });
+  const from = useSharedValue({ x: 0, y: 0, decided: false, handle: false });
   const start = useSharedValue(0);
   const drag = useMemo(() => Gesture.Pan()
     .enabled(visible)
@@ -76,7 +77,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
     .maxPointers(1)
     .onTouchesDown((event) => {
       const touch = event.allTouches[0];
-      from.value = { x: touch?.absoluteX ?? 0, y: touch?.absoluteY ?? 0, decided: false };
+      from.value = { x: touch?.absoluteX ?? 0, y: touch?.absoluteY ?? 0, decided: false, handle: (touch?.y ?? HANDLE_ZONE) < HANDLE_ZONE };
     })
     .onTouchesMove((event, manager) => {
       const touch = event.allTouches[0];
@@ -87,7 +88,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
       from.value = { ...from.value, decided: true };
       const along = side ? dx : dy;
       const across = side ? dy : dx;
-      const takes = !held.value && along > 0 && Math.abs(along) > Math.abs(across) && (side || scrollTop.value <= 0);
+      const takes = along > 0 && Math.abs(along) > Math.abs(across) && (side || from.value.handle || scrollTop.value <= 0);
       if (takes) manager.activate();
       else manager.fail();
     })
@@ -99,7 +100,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
       at.value = success && sheetCloses(at.value, velocity, course.value)
         ? springTo(course.value, "sheetClose", { velocity, precision: 0.5, onDone: (finished) => { if (finished) runOnJS(gone)(); } })
         : springTo(0, "settle", { velocity, precision: 0.3 });
-    }), [visible, side, askClose, gone, at, course, from, start, scrollTop, held]);
+    }), [visible, side, askClose, gone, at, course, from, start, scrollTop]);
 
   const scrim = useAnimatedStyle(() => ({ opacity: fade.value * clamp(1 - at.value / Math.max(1, course.value)) }));
   const move = useAnimatedStyle(() => ({
@@ -107,32 +108,34 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
     transform: [{ translateX: side ? at.value : 0 }, { translateY: side ? 0 : at.value }],
   }), [side]);
 
-  const scroll = useMemo(() => ({ scrollTop, held }), [scrollTop, held]);
+  const scroll = useMemo(() => ({ scrollTop, drag }), [scrollTop, drag]);
   const onLayout = (e: LayoutChangeEvent) => setSize(Math.round(e.nativeEvent.layout.height));
   const { shape, radius, maxHeight, ...position } = frame;
   const free = room.height - room.keyboard;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={visible ? "auto" : "none"} accessibilityViewIsModal>
+    <View style={StyleSheet.absoluteFill} pointerEvents={visible ? "auto" : "none"} accessibilityViewIsModal onAccessibilityEscape={askClose}>
       <Animated.View style={[StyleSheet.absoluteFill, scrim, styles.fill.scrim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={askClose} accessibilityRole="button" accessibilityLabel={t("close")} />
       </Animated.View>
       <View pointerEvents="box-none" style={[st.stage, shape === "card" && st.center, { height: free }]}>
         <GestureDetector gesture={drag}>
-          <Animated.View
-            onLayout={onLayout}
-            layout={LinearTransition.duration(TIME.fade).easing(EASE)}
-            accessibilityLabel={sheet.label}
-            style={[
-              shape === "card" ? { width: position.width } : [st.edge, position, shape === "bottom" && { bottom: 8 }],
-              { maxHeight, borderRadius: radius, paddingBottom: shape === "bottom" ? Math.max(0, room.keyboard > 0 ? 0 : room.safeBottom - 14) : 0 },
-              st.sheet, move, styles.fill.bg1,
-            ]}
-          >
-            {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
-            <GutterProvider left={side ? 20 : pad ? 26 : 20} right={side ? 20 : pad ? 26 : 20} room={position.width ?? room.width - 16}>
-              <SheetScrollContext.Provider value={scroll}>{sheet.content}</SheetScrollContext.Provider>
-            </GutterProvider>
+          {/* Deux vues : le doigt et le ressort déplacent la première, un contenu qui change de taille la seconde. */}
+          <Animated.View style={[shape === "card" ? { width: position.width } : [st.edge, position, shape === "bottom" && { bottom: 8 }], move]}>
+            <Animated.View
+              onLayout={onLayout}
+              layout={LinearTransition.duration(TIME.fade).easing(EASE)}
+              accessibilityLabel={sheet.label}
+              style={[
+                { maxHeight, borderRadius: radius, paddingBottom: shape === "bottom" && room.keyboard === 0 ? Math.max(0, room.safeBottom - 14) : 0 },
+                side && st.tall, st.sheet, { boxShadow: SHEET_SHADOW[mode] }, styles.fill.bg1,
+              ]}
+            >
+              {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
+              <GutterProvider left={pad && !side ? 26 : 20} right={pad && !side ? 26 : 20} room={position.width ?? room.width - 16}>
+                <SheetScrollContext.Provider value={scroll}>{sheet.content}</SheetScrollContext.Provider>
+              </GutterProvider>
+            </Animated.View>
           </Animated.View>
         </GestureDetector>
       </View>
@@ -144,6 +147,7 @@ const st = StyleSheet.create({
   stage: { position: "absolute", left: 0, right: 0, top: 0 },
   center: { alignItems: "center", justifyContent: "center" },
   edge: { position: "absolute" },
-  sheet: { overflow: "hidden", boxShadow: "0px -20px 60px -20px rgba(0, 0, 0, 0.6)" },
+  tall: { flex: 1 },
+  sheet: { overflow: "hidden" },
   handle: { width: 38, height: 5, borderRadius: 3, alignSelf: "center", marginTop: 9 },
 });
