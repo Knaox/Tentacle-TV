@@ -56,10 +56,22 @@ export const entriesOf = (userId: string): OfflineListEntry[] => (mirror.status?
 export const engineStatus = (): OfflineEngineStatus | null => mirror.status;
 export const usedBytes = (): number => mirror.usedBytes;
 
+const settingsListeners = new Set<() => void>();
+
+/**
+ * Les réglages de la base viennent d'être lus. Annoncé ici et non par `engineRuntime` : `settings.ts` s'y abonne dès son
+ * chargement, et `engineRuntime` l'importe (par `backgroundTransfers`) — la boucle empêchait l'app de démarrer.
+ */
+export function onOfflineSettingsLoaded(listener: () => void): () => void {
+  settingsListeners.add(listener);
+  return () => void settingsListeners.delete(listener);
+}
+
 /** Une fois la base ouverte : ses réglages, d'un coup. */
 export async function loadSettings(): Promise<void> {
   const all = await askOffline({ domain: "offline", type: "settingsAll" });
   settings = new Map(Object.entries(all).flatMap(([key, value]) => (value === undefined ? [] : [[key, value] as const])));
+  for (const listener of [...settingsListeners]) listener();
 }
 
 export const settingOf = (key: string): string | null => settings.get(key) ?? null;
