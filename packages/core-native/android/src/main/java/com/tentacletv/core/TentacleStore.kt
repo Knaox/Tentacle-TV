@@ -148,7 +148,7 @@ internal class TentacleStore(file: File) {
   fun engineWrite(key: String, value: String?) {
     synchronized(lock) {
       if (!filled) throw NotFilled()
-      if (key !in engineKeys) throw ClosedKey()
+      if (!opens(key)) throw ClosedKey()
       put(key, value)
     }
     disk.submit { save() }.get()
@@ -156,7 +156,10 @@ internal class TentacleStore(file: File) {
   }
 
   /** Le moteur peut-il écrire cette clé ? Les secrets suivent la même règle. */
-  fun isOpen(key: String): Boolean = synchronized(lock) { key in engineKeys }
+  fun isOpen(key: String): Boolean = synchronized(lock) { opens(key) }
+
+  /** Une clé ouverte, ou d'une FAMILLE ouverte : « tentacle_trailer_subtitle: » en ouvre une par compte. */
+  private fun opens(key: String): Boolean = key in engineKeys || engineKeys.any { it.endsWith(":") && key.startsWith(it) }
 
   fun announce(key: String) {
     onEngineWrite?.invoke(key)
