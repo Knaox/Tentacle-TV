@@ -5,7 +5,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScreenContainer } from "react-native-screens";
 import { runOnJS } from "react-native-reanimated";
 import { StackActions, type NavigationHelpers, type ParamListBase, type Route } from "@react-navigation/native";
 import { fadeTo, isCalm, springTo, TIME } from "../motion";
@@ -16,6 +15,7 @@ import { focusedLeaf } from "./focusedLeaf";
 import { resolveMotion, type MotionStackEvents, type MotionStackOptions, type MotionStackState } from "./motionTypes";
 import { dropScenes, reconcileScenes, STILL, topScene, type Scene } from "./scenes";
 import { ScreenCard } from "./ScreenCard";
+import { ScreenPile } from "./ScreenSlot";
 import type { PullCallbacks } from "./usePull";
 import { restingRect, type MotionMode, type Stage } from "./zoomGeometry";
 
@@ -187,7 +187,7 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
 
   return (
     <View style={styles.pile}>
-      <ScreenContainer enabled hasTwoStates={false} style={styles.pile}>
+      <ScreenPile>
         {built.map(({ scene, entry }, index) => {
           const { key } = scene.route;
           const options = optionsOf(key);
@@ -211,7 +211,7 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
             </SceneCard>
           );
         })}
-      </ScreenContainer>
+      </ScreenPile>
     </View>
   );
 }
