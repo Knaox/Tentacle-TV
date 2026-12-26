@@ -11,7 +11,7 @@ mod direct_form;
 pub mod expired;
 mod forgot;
 mod quick_connect;
-mod rapid_code;
+pub(crate) mod rapid_code;
 mod refusal;
 mod register;
 mod server_login;

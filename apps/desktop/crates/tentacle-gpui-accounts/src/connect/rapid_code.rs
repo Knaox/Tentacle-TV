@@ -59,7 +59,7 @@ pub(super) fn spaced(code: &str) -> String {
 
 /// Le QR code : une ligne par rangée, les modules noirs consécutifs en UN rectangle ; la marge
 /// blanche (`RAPID_QR_QUIET_ZONE`) autour.
-fn qr(matrix: &RapidQr, module: f32) -> impl IntoElement {
+pub(crate) fn qr(matrix: &RapidQr, module: f32) -> impl IntoElement + use<> {
     let quiet = tentacle_client::RAPID_QR_QUIET_ZONE as f32 * module;
     let side = f32::from(matrix.size) * module;
     let rows = (0..usize::from(matrix.size)).map(|y| {
