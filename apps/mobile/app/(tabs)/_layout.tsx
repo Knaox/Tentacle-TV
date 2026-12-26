@@ -39,10 +39,11 @@ const tabLayout = (screen: Parameters<typeof withScreenBoundary>[0]) => <Watched
 /** De quel côté arrive l'onglet : celui où il est dans la barre. À peine, le temps d'un fondu. */
 const SHIFT = 14;
 
-function useTabOptions(): BottomTabNavigationOptions {
+function useTabOptions(ground: string): BottomTabNavigationOptions {
   const calm = useCalm();
   return useMemo(() => ({
     headerShown: false,
+    sceneStyle: { backgroundColor: ground },
     transitionSpec: { animation: "timing", config: { duration: TIME.tab, easing: Easing.bezier(0.23, 1, 0.32, 1) } },
     sceneStyleInterpolator: ({ current }) => ({
       sceneStyle: {
@@ -51,13 +52,13 @@ function useTabOptions(): BottomTabNavigationOptions {
       },
     }),
     animation: "shift",
-  }), [calm]);
+  }), [calm, ground]);
 }
 
 function TentacleTabs() {
   const theme = useTheme();
   const { pad } = useKitSize();
-  const options = useTabOptions();
+  const options = useTabOptions(theme.colors.surface.s0);
   usePrefetchPluginBundles();
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.surface.s0 }}>

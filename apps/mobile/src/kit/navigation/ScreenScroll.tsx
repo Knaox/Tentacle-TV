@@ -4,6 +4,7 @@ import { StyleSheet, View, type RefreshControlProps, type StyleProp, type ViewSt
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 import { useShellInsets } from "../shell/useShellInsets";
+import { useSkin } from "../theme";
 import { PullGuard } from "./PullGuard";
 import { useSceneEdge } from "./useSceneEdge";
 import { useScreenHandle } from "./screenContext";
@@ -22,6 +23,7 @@ export interface ScreenScrollProps {
 export function ScreenScroll({ children, belowHeader = false, onScrollY, refreshControl, style, contentContainerStyle }: ScreenScrollProps) {
   const { ref, onScroll, scrollEventThrottle } = useScreenScroll({ onScrollY });
   const insets = useShellInsets();
+  const { styles } = useSkin();
   useSceneEdge();
   return (
     <PullGuard>
@@ -33,7 +35,8 @@ export function ScreenScroll({ children, belowHeader = false, onScrollY, refresh
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={refreshControl}
-      style={[StyleSheet.absoluteFill, style]}
+      // La page peint son fond : sans lui, un onglet montrait le gris clair de la navigation, même en sombre.
+      style={[StyleSheet.absoluteFill, styles.fill.bg, style]}
       contentContainerStyle={[{ paddingBottom: insets.bottom, paddingTop: belowHeader ? insets.top : 0 }, contentContainerStyle]}
     >
       {children}
