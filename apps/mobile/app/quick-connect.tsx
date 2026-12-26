@@ -1,8 +1,10 @@
-import { useLocalSearchParams } from "expo-router";
 import { QuickConnectScreen } from "@/quickConnect/QuickConnectScreen";
+import { useAppSession } from "@/session/useAppSession";
 
-/** « Connecter un appareil » (connexion rapide) ; `link` : le lien d'un QR qui a ouvert l'app (`+native-intent`). */
+/**
+ * « Connexion rapide » d'un appareil connecté. Sans session, la garde mène à celle de l'entrée (`AuthRedirect`) : rien ne
+ * se montre d'ici là, et le lien du QR code qui a ouvert l'app l'attend encore.
+ */
 export default function QuickConnectRoute() {
-  const { link } = useLocalSearchParams<{ link?: string }>();
-  return <QuickConnectScreen initialLink={typeof link === "string" ? link : undefined} />;
+  return useAppSession().mode === null ? null : <QuickConnectScreen />;
 }

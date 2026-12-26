@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { ConnectServer } from "@tentacle-tv/core/generated/ConnectServer";
 import { Field, Panel, Row } from "@/kit";
+import { QuickConnectFirst } from "@/quickConnect/QuickConnectDoor";
 import { chooseServer, leaveServer } from "@/session/engineSession";
 import { directOffered, identifyAddress, offeredServers } from "../entry/connect";
 import { addressFailureText, hostOf } from "../entry/entryWords";
@@ -82,6 +83,7 @@ export function ServerScreen() {
         onSubmitEditing={() => void open(address)}
       />
       <GateButton busy={busy} disabled={!address.trim()} onPress={() => void open(address)}>{t("auth:connectServer")}</GateButton>
+      <QuickConnectFirst />
       {offered.length > 0 ? (
         <Panel>
           {offered.map((server) => (

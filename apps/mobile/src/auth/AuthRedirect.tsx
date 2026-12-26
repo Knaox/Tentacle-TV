@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useNavigationContainerRef, useRouter, useSegments } from "expo-router";
 import { getAppSession } from "@/session/appSession";
+import { linkWaits } from "@/quickConnect/pendingLink";
 import { useAppSession } from "@/session/useAppSession";
 import { clearedStack, resolveAuthRoute } from "./authRoute";
 import { restoreEntry } from "./entry/connect";
@@ -40,7 +41,7 @@ export function AuthRedirect({ ready }: Props) {
 
   useEffect(() => {
     if (!ready || (GALLERY && segments[0] === "dev")) return;
-    const route = resolveAuthRoute({ segments, session, jellyfinChosen });
+    const route = resolveAuthRoute({ segments, session, jellyfinChosen, linkWaits: linkWaits() });
     if (!route) return;
     const cleared = container.isReady() ? clearedStack(container.getRootState(), route) : null;
     if (cleared) container.dispatch(cleared);

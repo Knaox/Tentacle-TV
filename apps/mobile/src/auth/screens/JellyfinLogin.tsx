@@ -3,6 +3,7 @@ import type { TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { ConnectPublicUser } from "@tentacle-tv/core/generated/ConnectPublicUser";
+import { JellyfinQuickConnectDoor } from "@/quickConnect/QuickConnectDoor";
 import { shownAccounts, signInToJellyfin } from "../entry/connect";
 import { directFailureText, hostOf } from "../entry/entryWords";
 import { setJellyfinTarget, type JellyfinTarget } from "../entry/jellyfinTarget";
@@ -76,6 +77,7 @@ export function JellyfinLogin({ target }: { target: JellyfinTarget }) {
       />
       {error ? <GateNotice>{error}</GateNotice> : expired ? <GateNotice tone="ink2">{t("auth:sessionExpired")}</GateNotice> : null}
       <GateButton busy={busy} disabled={!username.trim()} onPress={() => void signIn(username, password)}>{t("auth:signIn")}</GateButton>
+      <JellyfinQuickConnectDoor baseUrl={target.baseUrl} />
       <GateLink
         center
         before={target.name ? `${target.name}, ${hostOf(target.baseUrl)}` : hostOf(target.baseUrl)}
