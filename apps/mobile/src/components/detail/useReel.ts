@@ -4,10 +4,9 @@
  * des titres gardés vaut ici, l'économie de données aussi, et rien ne se lit quand la fiche n'est plus devant.
  */
 import { useEffect, useRef, useState } from "react";
-import { Image } from "expo-image";
 import { askCore, readyCoreDoor, useCoreQuery, useCoreScreenActive } from "@tentacle-tv/api-client";
-import { readPixels } from "@tentacle-tv/core-native";
 import type { TitleReel } from "@tentacle-tv/core/generated/TitleReel";
+import { picturePixels } from "@/core/picturePixels";
 import { useCellularAck } from "@/offline/deviceSettings";
 import { useWifiOnly } from "@/offline/settings";
 import { wifiBlocked } from "@/offline/transferGate";
@@ -17,7 +16,7 @@ import { useDataSaverActive } from "@/offline/useDataSaver";
 /** Une planche de dix vignettes sur dix : seize pixels par vignette suffisent à sa couleur. */
 const SIDE = 160;
 /** Assez pour `SIDE`, sans décoder une planche de 3 200 points. */
-const LOADED = { maxWidth: 640, maxHeight: 640 };
+const LOADED = 640;
 
 export interface Reel {
   data: TitleReel | undefined;
@@ -46,7 +45,7 @@ export function useReel(itemId: string, wanted: boolean): Reel {
     void (async () => {
       for (const { index, url } of wants) {
         if (left) return;
-        const pixels = await Image.loadAsync({ uri: url }, LOADED).then((image) => readPixels(image, SIDE)).catch(() => "");
+        const pixels = await picturePixels(url, LOADED, SIDE).catch(() => "");
         if (left) return;
         const answer = pixels ? await askCore(door, { domain: "library", type: "titleReelLearn", itemId, index, pixels, width: SIDE, height: SIDE }) : null;
         // Une planche illisible : pas de ruban aujourd'hui, et pas de place gardée pour lui.
