@@ -25,7 +25,7 @@ export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
   const height = stage.width * aspect;
   return (
     <>
-      {scene && height < stage.height ? <Plate hold={hold} top={height - 1} /> : null}
+      {scene && height < stage.height ? <Plate hold={hold} top={height - 1} onPage={height > stage.height * PAGE_FROM} /> : null}
       <Animated.View pointerEvents="none" style={[styles.lens, { width: stage.width, height }, style]}>
         <Image
           source={image} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} priority="high" cachePolicy="memory-disk"
@@ -36,14 +36,19 @@ export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
   );
 }
 
+/** Une affiche finit à peu près où finit la scène ; une vignette large s'arrête bien au-dessus. */
+const PAGE_FROM = 0.55;
+
 /**
- * Sous l'affiche qui attend le décor, rien de la page : son bas couperait un bouton en deux. Un fond uni, à la couleur
- * d'une scène, qui se lève avec elle.
+ * Sous l'image qui attend le décor, rien de la page : son bas couperait un bouton en deux. Un fond uni, qui se lève avec
+ * elle, de la couleur de ce qui viendra là : la page sous une affiche, la scène sous une vignette. En clair, un fond
+ * sombre à la place de la page ferait un éclair en se levant, et griserait un moment le verre de la barre.
  */
-function Plate({ hold, top }: { hold: MotionEntry["hold"]; top: number }) {
+function Plate({ hold, top, onPage }: { hold: MotionEntry["hold"]; top: number; onPage: boolean }) {
   const light = useTheme().scheme === "light";
   const style = useAnimatedStyle(() => ({ opacity: hold.value }));
-  const backgroundColor = (light ? INK.light?.stage : undefined) ?? INK.dark.stage;
+  const ink = (light ? INK.light : undefined) ?? INK.dark;
+  const backgroundColor = onPage ? ink.bg : ink.stage;
   return <Animated.View pointerEvents="none" style={[styles.plate, { top, backgroundColor }, style]} />;
 }
 

@@ -63,6 +63,7 @@ pas bougé. Seul le dessin est à nous.
 - `useSceneEdge` (posé par `ScreenScroll`) dit à la coquille où commence la page sous l'image : l'heure du téléphone, le voile et les petits verres du haut changent là, jamais avant.
 - Deux voiles sous l'en-tête, celui de la scène et celui de la page, découpés au même bord : ils ne se fondent jamais l'un dans l'autre (du sombre au clair, on passerait par un gris).
 - Un écran qui s'ouvre d'une image a pour fond la couleur d'une scène (`Ground`), pas la page claire : l'affiche qui pâlit ne fait pas d'éclair.
+- Sous l'affiche qui attend son décor, le fond a la couleur de ce qui viendra là (`Plate`, dans `Lens`) : la page. Sombre, il faisait un éclair en se levant, et le verre du système restait gris une demi-seconde.
 
 ## Ce qui coûte
 - Un dégradé d'`expo-linear-gradient` dont les couleurs sont ANIMÉES se repeint par le processeur à chaque défilement (la moitié du temps de l'accueil). Le kit peint ses dégradés en fond de vue.
