@@ -5,6 +5,27 @@ l'application pendant « En préparation » arrêtait tout, et rien ne reprenait
 arrière-plan ; sur l'iPhone, aucune Live Activity. Ce carnet dit pourquoi, ce qui a
 été retenu, et ce qui ne se vérifie que sur un vrai téléphone.
 
+## Où cela vit (« Mue mobile », 12/2026)
+
+Le TypeScript ne décide plus de rien sur le téléphone : le moteur Rust (`core/crates/tentacle-core/src/offline/`),
+déjà celui du bureau, tient la base, la file, les relances et les droits. Les causes ci-dessous restent vraies ;
+leurs correctifs ont changé de place.
+
+| Quoi | Où |
+|---|---|
+| La base `Documents/offline/tentacle-offline.db`, montée de 11 à 12, copiée avant (`.v11`), réparée sinon | `offline/engine/opening/` |
+| Ce que l'appareil permet : Wi-Fi seulement, derrière, données mobiles acceptées, serveur muet | `offline/rules/connectivity/transfer_gate.rs` (pure), `offline/runtime/device.rs` |
+| Ce que l'appareil DIT : son réseau, l'app devant ou derrière (`offline.deviceFacts`) | `DeviceWatch.swift`, `DeviceWatch.kt` : écoute native, JavaScript gelé ou non |
+| Le relais Wi-Fi ↔ cellulaire, qui n'est pas une coupure (1,5 s) | `connectivity/link.rs` |
+| iOS : une demande du moteur (`offline/transfer`) devient une tâche de la session d'arrière-plan | `TransferPilot.swift`, `TransferPart.swift` |
+| Android : le moteur tire lui-même (`host::MediaPuller`), le service le garde en vie | `tentacle-core-native/src/pull/`, `OfflineHost.kt` |
+| Les réveils d'iOS (session finie, push `offline:prepared`) | `SessionWake.swift`, `PushWake.swift` : ils réveillent le MOTEUR, l'app n'a pas besoin d'afficher quoi que ce soit |
+| L'Allégé et son index (MP4 fragmenté) | `LightFinalizer.swift`, `Mp4Finalizer.kt`, demandés par `offline/finalize` |
+| Le suivi en direct (écran verrouillé, notification) | décidé par `offline/shelf/live.rs`, dessiné par `src/offline/live/` |
+
+Trois règles de plus : le chemin d'un transfert ne passe JAMAIS par le JavaScript ; une base ouverte n'a qu'un
+maître, le moteur ; un code de plateforme rapporte et exécute, il ne choisit ni l'ordre, ni la relance, ni la place.
+
 ## Les causes
 
 | # | Plateforme | Cause | Correctif |
