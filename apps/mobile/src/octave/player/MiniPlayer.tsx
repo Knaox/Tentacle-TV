@@ -9,10 +9,10 @@ import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Icon, Picture, Press, RoundButton, Txt, useSkin } from "@/kit";
-import { MorphGlass } from "@/kit/shell/MorphGlass";
 import { Sheet, type MiniLayout, type MiniPlayerProps } from "@/kit/shell";
 import { TrackMenu } from "./menu/TrackMenu";
 import { music } from "./music";
+import { MusicGlass } from "./MusicGlass";
 import { openListening } from "./openListening";
 import { PlayedLine } from "./PlayedLine";
 import { useCover } from "./useCover";
@@ -67,7 +67,7 @@ const Mini = memo(function Mini({ layout, onHold }: { layout: Exclude<MiniLayout
               <Cover size={COVER[layout]} radius={column ? 10 : COVER[layout] / 2} />
               <View style={st.titles}>
                 <Txt kind={column ? "card" : "strong"} lines={1} maxFontSizeMultiplier={1.15}>{title}</Txt>
-                <Txt kind="cardNote" tone={notice ? "key" : "ink3"} lines={1} maxFontSizeMultiplier={1.15}>{notice ?? artist}</Txt>
+                <Txt kind="cardNote" tone={notice ? "key" : "ink2"} lines={1} maxFontSizeMultiplier={1.15}>{notice ?? artist}</Txt>
               </View>
             </Press>
           </Animated.View>
@@ -85,7 +85,7 @@ function Ground({ column, radius, children }: { column: boolean; radius: number;
   const { styles } = useSkin();
   return (
     <>
-      {column ? <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius }, styles.fill.fill]} /> : <MorphGlass radius={radius} />}
+      {column ? <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius }, styles.fill.fill]} /> : <MusicGlass radius={radius} />}
       <View style={[st.row, column ? st.rowColumn : st.rowBar, { borderRadius: radius }]}>{children}</View>
     </>
   );

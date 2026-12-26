@@ -2,10 +2,10 @@
  * Une entrée de la file : un appui la lit, la poignée la range, glissée vers la gauche elle s'en va, un appui long offre les
  * deux derniers gestes à qui ne glisse pas. Un titre illisible reste là, pâli : la lecture le saute.
  */
-import { memo, useCallback, useContext, useMemo } from "react";
+import { memo, useCallback, useContext, useMemo, type ReactElement } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated from "react-native-reanimated";
+import Animated, { type SharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import type { OctaveQueueRow } from "@tentacle-tv/core/generated/octave/OctaveQueueRow";
 import { Icon, Picture, Press, Txt } from "@/kit";
@@ -56,32 +56,39 @@ export const QueueEntry = memo(function QueueEntry({ entry, slot, onHold }: Queu
 /** « La liste a défilé » d'un rien : la feuille laisse le doigt. */
 const HELD = 0.5;
 
+/** Dans une feuille, un doigt posé sur la poignée range la file : il ne tire pas la feuille, même en haut de la liste. */
 function Handle({ title, slot }: { title: string; slot: ReorderSlot }) {
-  const { t } = useTranslation("music");
   const top = useContext(SheetScrollContext)?.scrollTop ?? null;
-  // Dans une feuille, un doigt posé sur la poignée range la file : il ne tire pas la feuille, même en haut de la liste.
+  const grip = <Grip title={title} slot={slot} />;
+  return top ? <Held top={top}>{grip}</Held> : grip;
+}
+
+function Held({ top, children }: { top: SharedValue<number>; children: ReactElement }) {
   const guard = useMemo(() => {
     const free = () => {
       "worklet";
-      if (top && top.value === HELD) top.value = 0;
+      if (top.value === HELD) top.value = 0;
     };
     return Gesture.Manual()
-      .onTouchesDown(() => { if (top && top.value <= 0) top.value = HELD; })
+      .onTouchesDown(() => { if (top.value <= 0) top.value = HELD; })
       .onTouchesUp(free)
       .onTouchesCancelled(free);
   }, [top]);
+  return <GestureDetector gesture={guard}><View collapsable={false}>{children}</View></GestureDetector>;
+}
+
+function Grip({ title, slot }: { title: string; slot: ReorderSlot }) {
+  const { t } = useTranslation("music");
   return (
-    <GestureDetector gesture={guard}>
-      <View
-        {...slot.handle} collapsable={false}
-        accessible accessibilityRole="adjustable" accessibilityLabel={t("listOrder.handle", { title })}
-        accessibilityActions={[{ name: "increment", label: t("queue.moveUp") }, { name: "decrement", label: t("queue.moveDown") }]}
-        onAccessibilityAction={(event) => slot.onStep(event.nativeEvent.actionName === "increment" ? -1 : 1)}
-        style={st.handle}
-      >
-        <Icon name="dots_six_vertical-regular" size={21} tone={slot.lifted ? "key" : "ink3"} />
-      </View>
-    </GestureDetector>
+    <View
+      {...slot.handle}
+      accessible accessibilityRole="adjustable" accessibilityLabel={t("listOrder.handle", { title })}
+      accessibilityActions={[{ name: "increment", label: t("queue.moveUp") }, { name: "decrement", label: t("queue.moveDown") }]}
+      onAccessibilityAction={(event) => slot.onStep(event.nativeEvent.actionName === "increment" ? -1 : 1)}
+      style={st.handle}
+    >
+      <Icon name="dots_six_vertical-regular" size={21} tone={slot.lifted ? "key" : "ink3"} />
+    </View>
   );
 }
 

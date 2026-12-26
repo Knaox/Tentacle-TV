@@ -6,8 +6,11 @@ import type { OctaveQueueRows } from "@tentacle-tv/core/generated/octave/OctaveQ
 
 const MOVES = new Set(["queueChanged", "playabilityLearned"]);
 
+/** La dernière lue : rouverte, la file se montre tout de suite, à sa taille, et se corrige si elle a changé. */
+let known: OctaveQueueRows | null = null;
+
 export function useQueueRows(): OctaveQueueRows | null {
-  const [rows, setRows] = useState<OctaveQueueRows | null>(null);
+  const [rows, setRows] = useState(known);
   useEffect(() => {
     let watching = true;
     let leave = () => undefined as void;
@@ -21,7 +24,10 @@ export function useQueueRows(): OctaveQueueRows | null {
       while (late && watching) {
         late = false;
         const answer = await askCore(door, { domain: "octave", type: "queueRows" });
-        if (answer.ok && watching) setRows(answer.data);
+        if (answer.ok && watching) {
+          known = answer.data;
+          setRows(known);
+        }
       }
       asking = false;
     };

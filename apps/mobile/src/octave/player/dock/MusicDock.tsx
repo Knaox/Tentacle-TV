@@ -7,9 +7,9 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { FLOAT_SHADOW, Picture, Press, RoundButton, SkinProvider, Txt, useKitSize, useSkin } from "@/kit";
-import { MorphGlass } from "@/kit/shell/MorphGlass";
 import { Sheet } from "@/kit/shell";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
+import { MusicGlass } from "../MusicGlass";
 import { TrackMenu } from "../menu/TrackMenu";
 import { openListening } from "../openListening";
 import { QueueSheet } from "../queue/QueuePanel";
@@ -45,7 +45,7 @@ function Dock({ track }: { track: MusicTrack }) {
   const close = () => setOpen(null);
   return (
     <View style={[st.dock, { boxShadow: FLOAT_SHADOW[mode] }]}>
-      <MorphGlass radius={DOCK.radius} />
+      <MusicGlass radius={DOCK.radius} />
       <View style={st.row}>
         <Press
           label={t("listening.open", { title: [track.title, artist].filter(Boolean).join(", ") })} holdLabel={t("listening.more")}

@@ -20,7 +20,14 @@ import { useQueueRows } from "./useQueueRows";
 const keyOf = (line: QueueLine) => line.key;
 const SCROLL = { showsVerticalScrollIndicator: false } as const;
 
-export const QueuePanel = memo(function QueuePanel({ inSheet = false }: { inSheet?: boolean }) {
+/** « À suivre » : il défile avec la file. Le titre de la première part, haut comme une ligne, remonte sous lui. */
+const HEAD = { height: 46, over: 22 } as const;
+/** Dans une feuille : ses marges, et la place d'un état vide. */
+const SHEET = { top: 14, foot: 14, least: 120 } as const;
+
+/** `tallest` : dans une feuille, la hauteur du contenu sans dépasser celle-ci ; la liste défile dedans. Sinon, toute la place. */
+export const QueuePanel = memo(function QueuePanel({ tallest }: { tallest?: number }) {
+  const inSheet = tallest !== undefined;
   const { t } = useTranslation("music");
   const { t: tLists } = useTranslation("musicLists");
   const rows = useQueueRows();
@@ -43,19 +50,19 @@ export const QueuePanel = memo(function QueuePanel({ inSheet = false }: { inShee
     line.kind === "head" ? <PartHead part={line.part} contextKey={contextKey} /> : <QueueEntry entry={line.entry} slot={slot} onHold={setHeld} />
   ), [contextKey]);
   const close = () => setHeld(null);
+  const title = <View style={[st.title, file.lines.length > 0 && st.over]}><Title size="section">{t("queue.upNext")}</Title></View>;
+  const height = inSheet ? Math.min(tallest, Math.max(SHEET.least, SHEET.top + HEAD.height - HEAD.over + file.lines.length * ENTRY_HEIGHT + SHEET.foot)) : undefined;
 
   return (
-    <View style={st.panel}>
-      <Title size="section">{t("queue.upNext")}</Title>
-      {rows && file.lines.length === 0 ? <Txt kind="note" tone="ink2" style={st.none}>{t("queue.empty")}</Txt> : null}
-      {file.lines.length > 0 ? (
-        <NoPull style={st.list}>
+    <View style={inSheet ? [st.sheet, { height }] : st.panel}>
+      {file.lines.length === 0 ? <>{title}{rows ? <Txt kind="note" tone="ink2">{t("queue.empty")}</Txt> : null}</> : (
+        <NoPull style={st.panel}>
           <ReorderList
-            data={file.lines} keyOf={keyOf} rowHeight={ENTRY_HEIGHT} renderRow={renderRow} onMove={onMove} bounds={file.bounds} onStepped={announce}
+            header={title} data={file.lines} keyOf={keyOf} rowHeight={ENTRY_HEIGHT} renderRow={renderRow} onMove={onMove} bounds={file.bounds} onStepped={announce}
             scrollY={scrollY} onScroll={inSheet ? onSheetScroll : undefined} guard={inSheet ? SheetGuard : undefined} scrollProps={SCROLL} liftedBackground={lifted}
           />
         </NoPull>
-      ) : null}
+      )}
       <Sheet visible={held !== null} onClose={close} label={held?.title}>{held ? <EntryMenu entry={held} onDone={close} /> : null}</Sheet>
     </View>
   );
@@ -94,18 +101,18 @@ function EntryMenu({ entry, onDone }: { entry: OctaveQueueRow; onDone: () => voi
   );
 }
 
-/** Dans une feuille, la liste prend une hauteur sûre : elle défile dedans. */
+/** La même, dans une feuille. */
 export const QueueSheet = memo(function QueueSheet() {
   const { pad, height } = useKitSize();
-  return <View style={[st.sheet, { height: Math.round(height * (pad ? 0.68 : 0.74)) }]}><QueuePanel inSheet /></View>;
+  return <QueuePanel tallest={Math.round(height * (pad ? 0.68 : 0.76))} />;
 });
 
 const st = StyleSheet.create({
   panel: { flex: 1 },
-  list: { flex: 1, marginTop: 2 },
-  none: { marginTop: 10 },
+  title: { height: HEAD.height },
+  over: { marginBottom: -HEAD.over },
   head: { height: ENTRY_HEIGHT, flexDirection: "row", alignItems: "flex-end", gap: 12, paddingBottom: 8 },
   name: { flex: 1 },
   artist: { marginTop: 4, marginBottom: 8 },
-  sheet: { paddingTop: 16, paddingHorizontal: 20, paddingBottom: 8 },
+  sheet: { paddingTop: SHEET.top, paddingHorizontal: 20 },
 });
