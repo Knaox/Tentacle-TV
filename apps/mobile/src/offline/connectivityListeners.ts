@@ -1,15 +1,13 @@
 /**
- * Ce qui réveille le sondeur : le retour au premier plan, et les changements
- * de réseau du téléphone.
+ * Le réseau du téléphone, tel que le système le dit. (Le retour devant, le moteur le sait par la session :
+ * `session/appActive`.)
  *
- * Sorti du magasin, qui touchait ses 300 lignes. La subtilité vaut d'être
- * relue : un « aucun réseau » d'un ÉVÈNEMENT passe par un délai de grâce — un
+ * La subtilité vaut d'être relue : un « aucun réseau » d'un ÉVÈNEMENT passe par un délai de grâce — un
  * relais Wi-Fi ↔ cellulaire en produit un au passage —, alors que la lecture
  * INITIALE est prise pour vérité immédiate : au démarrage, rien n'a encore
  * relayé quoi que ce soit.
  */
 
-import { AppState, type AppStateStatus } from "react-native";
 import { preferDefaultNetwork } from "@tentacle-tv/offline-core";
 import { publicLog } from "../../modules/offline-storage/publicLog";
 import { defaultNetworkKind, onDefaultNetworkChange } from "../../modules/offline-storage/defaultNetwork";
@@ -24,16 +22,10 @@ export interface NetworkHandlers {
   onLinkBack: () => void;
   /** Le réseau a bougé et le lien tient : sonder tout de suite. */
   onNetworkChange: () => void;
-  /** Retour au premier plan. */
-  onForeground: () => void;
 }
 
 /** Pose les écouteurs ; rend leur nettoyage. */
 export function startNetworkListeners(handlers: NetworkHandlers): () => void {
-  const appState = AppState.addEventListener("change", (status: AppStateStatus) => {
-    if (status === "active") handlers.onForeground();
-  });
-
   // Android : le réseau PAR DÉFAUT suivi par le module l'emporte sur le type
   // d'expo-network, relu trop tôt à l'arrivée du Wi-Fi (`wifiOnlyRule.ts`).
   let lastType: NetworkType | null = null;
@@ -66,7 +58,6 @@ export function startNetworkListeners(handlers: NetworkHandlers): () => void {
   }
 
   return () => {
-    appState.remove();
     network?.remove();
     stopDefault();
   };

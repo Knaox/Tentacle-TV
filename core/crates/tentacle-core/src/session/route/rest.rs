@@ -51,6 +51,9 @@ pub(crate) fn app_is_behind(context: &CoreContext) -> bool {
 pub(crate) fn app_active(context: &CoreContext, active: bool) {
     let route = context.session.route();
     let slept = route.set_asleep(!active);
+    if active && slept {
+        crate::connectivity::cadence::app_returned(context);
+    }
     if !active {
         // La sonde en cours, ou la prochaine, s'arrête ici.
         route.next_generation();

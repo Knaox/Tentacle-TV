@@ -1,27 +1,26 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import {
-  DB_MIGRATION_COPY, DB_MIGRATION_REASON_KEYS, dbMigrationEta, dbMigrationRetryClock, type DatabaseMigrationView,
-} from "@tentacle-tv/shared";
+import type { DatabaseMigrationView } from "@tentacle-tv/core/generated/DatabaseMigrationView";
+import type { DatabaseMigrationWords } from "@tentacle-tv/core/generated/DatabaseMigrationWords";
+import { DB_MIGRATION_COPY } from "@tentacle-tv/shared";
 import { TentacleLogo } from "@/components/TentacleLogo";
 import { useThemedStyles, type AppTheme } from "@/theme";
 
 /**
  * L'écran d'attente de la migration de la base (serveur 1.25), mobile : plein
  * écran, sans un bouton — il se met à jour et s'efface seul. Ni erreur, ni
- * hors ligne : le serveur répond, il change de base. Mots partagés (`errors`,
- * `dbMigration*`), aucun ne parle de transfert ni de copie vers l'appareil.
+ * hors ligne : le serveur répond, il change de base. Durée, motif et prochain
+ * essai arrivent du moteur, prêts à dire ; aucun mot ne parle de transfert ni de copie vers l'appareil.
  */
-export function DatabaseMigrationScreen({ view }: { view: DatabaseMigrationView }) {
+export function DatabaseMigrationScreen({ view, words }: { view: DatabaseMigrationView; words: DatabaseMigrationWords }) {
   const { t } = useTranslation("errors");
   const styles = useThemedStyles(makeStyles);
   const migrating = view.kind === "migrating" ? view : null;
-  const eta = migrating ? dbMigrationEta(migrating.etaSeconds) : null;
   return (
     <View style={styles.overlay} accessibilityViewIsModal accessibilityLiveRegion="polite">
       <View style={styles.content}>
         <TentacleLogo size={96} />
-        {migrating && eta ? (
+        {migrating ? (
           <>
             <Text style={styles.title} accessibilityRole="header">{t(DB_MIGRATION_COPY.title)}</Text>
             <Text style={styles.body}>{t(DB_MIGRATION_COPY.body)}</Text>
@@ -38,19 +37,19 @@ export function DatabaseMigrationScreen({ view }: { view: DatabaseMigrationView 
                 <Text style={styles.small}>{t(DB_MIGRATION_COPY.tables, { done: migrating.done, total: migrating.total })}</Text>
               )}
             </View>
-            <Text style={styles.eta}>{t(eta.key, { minutes: eta.minutes })}</Text>
+            <Text style={styles.eta}>{t(words.etaKey, { minutes: words.etaMinutes })}</Text>
             <Text style={styles.footer}>{t(DB_MIGRATION_COPY.footer)}</Text>
           </>
         ) : view.kind === "failed" ? (
           <>
             <Text style={styles.title} accessibilityRole="header">{t(DB_MIGRATION_COPY.failedTitle)}</Text>
             <Text style={styles.body}>{t(DB_MIGRATION_COPY.failedBody)}</Text>
-            <Text style={[styles.small, styles.reason]}>{t(DB_MIGRATION_REASON_KEYS[view.reason])}</Text>
+            {words.reasonKey ? <Text style={[styles.small, styles.reason]}>{t(words.reasonKey)}</Text> : null}
             {/* Sans nouvel essai automatique (`retryInSeconds: null`), rien n'en est dit. */}
             {view.retryInSeconds !== null ? (
               <Text style={styles.eta}>
-                {view.retryInSeconds > 0
-                  ? t(DB_MIGRATION_COPY.retryIn, { time: dbMigrationRetryClock(view.retryInSeconds) })
+                {words.retryClock
+                  ? t(DB_MIGRATION_COPY.retryIn, { time: words.retryClock })
                   : t(DB_MIGRATION_COPY.retryNow)}
               </Text>
             ) : null}

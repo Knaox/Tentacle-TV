@@ -235,7 +235,7 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {/* Compte désactivé ou hors de ses heures : la page remplace l'app, lecteur fermé. */}
         {serverUrl && !showLoading ? <AccountAccessHost /> : null}
         {/* La migration de la base du serveur : au-dessus de tout, jamais un « hors ligne ». */}
-        {!showLoading ? <DatabaseMigrationHost serverUrl={serverUrl} /> : null}
+        {!showLoading ? <DatabaseMigrationHost /> : null}
         {showLoading && (
           <View style={[styles.loading, { backgroundColor: theme.colors.surface.s0 }]}>
             <BrandSpinner size="large" />

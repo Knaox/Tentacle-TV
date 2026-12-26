@@ -6,8 +6,7 @@ import {
   describeProblem, diagnosePlaybackFailure, transcodeAllowedOf,
   type DiagnosedFailure, type PlaybackFailureContext, type ProblemAvailability, type ProblemModel, type Reachability,
 } from "@tentacle-tv/shared";
-import { runProbe } from "@/offline/connectivityProbe";
-import { getConnectivitySnapshot } from "@/offline/connectivityStore";
+import { getConnectivitySnapshot, probeNow } from "@/offline/connectivityStore";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 import { toPlaybackFailure, type PlaybackFailureReport } from "./playbackFailure";
 
@@ -22,8 +21,8 @@ function appLabel(): string {
 /** La sonde de l'app, au moment de l'échec : qui ne répond pas. */
 async function probeServers(serverUrl: string | null): Promise<Reachability | null> {
   if (!serverUrl) return null;
-  const result = await runProbe(serverUrl);
-  return result.ok ? "ok" : result.reason ?? "backend";
+  const view = await probeNow();
+  return view && (view.reason ?? "ok");
 }
 
 /**

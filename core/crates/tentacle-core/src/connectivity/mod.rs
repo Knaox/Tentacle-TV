@@ -5,8 +5,12 @@
 //! au retour). Les règles pures vivent où elles étaient : `library::health`
 //! (cas, mots, migration), `offline::rules::connectivity` (hystérésis).
 
+pub mod cadence;
 pub mod monitor;
 pub mod probe;
+pub mod quiet;
+#[cfg(test)]
+mod quiet_tests;
 pub mod retry;
 #[cfg(test)]
 mod retry_tests;
@@ -21,6 +25,7 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use quiet::ProbeQuiet;
 use view::{ConnectivityView, view_of};
 
 /// La première sonde attend un instant : le démarrage passe d'abord.
@@ -35,16 +40,27 @@ pub const ONLINE_PROBE_INTERVAL_MS: u64 = 300_000;
 #[ts(export)]
 pub enum ConnectivityIntent {
     /// Démarre le sondeur (une fois) ; `onlineIntervalMs` : la cadence en ligne de la plateforme
-    /// (web 300 000, bureau 90 000).
+    /// (web 300 000, bureau et mobile 90 000). `onlineFull` : en ligne aussi, la sonde va jusqu'à Jellyfin — le mobile,
+    /// où une panne de Jellyfin seul doit se voir au repos ; sinon la latence du serveur suffit.
     Start {
         #[serde(default)]
         #[ts(optional)]
         online_interval_ms: Option<u64>,
+        #[serde(default)]
+        #[ts(optional)]
+        online_full: Option<bool>,
     },
     View,
     /// Une sonde complète tout de suite — la réponse arrive une fois la sonde menée (un écran qui
     /// soupçonne le serveur, le diagnostic du lecteur). Sans attente montrée : voir `Retry`.
     Probe,
+    /// Une requête menée HORS du moteur a échoué façon panne (réseau, délai, 5xx), ou l'app a un doute : une sonde,
+    /// au plus une toutes les deux secondes. Les requêtes du moteur le disent d'elles-mêmes (`net.on_suspect`).
+    Suspect,
+    /// Ce qui joue sur l'appareil, à chaque changement : la sonde périodique se tait (`quiet`).
+    Quiet {
+        playing: ProbeQuiet,
+    },
     /// « Réessayer », le GESTE de l'utilisateur hors ligne (K-2, `retry`) : la vue dit `checking`
     /// dès le geste, l'essai est borné, et la réponse arrive avec le verdict (`retry` de la vue).
     Retry,
@@ -65,6 +81,8 @@ pub enum ConnectivityAnswer {
     Start(Box<ConnectivityView>),
     View(Box<ConnectivityView>),
     Probe(Box<ConnectivityView>),
+    Suspect,
+    Quiet,
     Retry(Box<ConnectivityView>),
     SetManual,
     DeviceOnline,
@@ -96,14 +114,29 @@ pub fn current(context: &CoreContext) -> ConnectivityView {
 
 pub async fn handle(context: &CoreContext, intent: ConnectivityIntent) -> Result<ConnectivityAnswer, Refusal> {
     Ok(match intent {
-        ConnectivityIntent::Start { online_interval_ms } => {
-            monitor::start(context, online_interval_ms.unwrap_or(ONLINE_PROBE_INTERVAL_MS)).await;
+        ConnectivityIntent::Start {
+            online_interval_ms,
+            online_full,
+        } => {
+            let pace = cadence::OnlinePace {
+                interval_ms: online_interval_ms.unwrap_or(ONLINE_PROBE_INTERVAL_MS),
+                full: online_full.unwrap_or(false),
+            };
+            monitor::start(context, pace).await;
             ConnectivityAnswer::Start(Box::new(current(context)))
         }
         ConnectivityIntent::View => ConnectivityAnswer::View(Box::new(current(context))),
         ConnectivityIntent::Probe => {
             monitor::run(context, false).await;
             ConnectivityAnswer::Probe(Box::new(current(context)))
+        }
+        ConnectivityIntent::Suspect => {
+            monitor::probe_now(context, false);
+            ConnectivityAnswer::Suspect
+        }
+        ConnectivityIntent::Quiet { playing } => {
+            cadence::set_quiet(context, playing);
+            ConnectivityAnswer::Quiet
         }
         ConnectivityIntent::Retry => {
             retry::run(context).await;

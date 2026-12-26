@@ -174,5 +174,5 @@ fn in_direct_the_server_case_names_jellyfin_never_a_tentacle_server() {
     assert_eq!(twice["data"]["state"], "offline-auto", "{twice}");
     assert_eq!(twice["data"]["case"], "server", "{twice}");
     assert_eq!(twice["data"]["copy"]["titleKey"], "errors:connectivityJellyfinTitle");
-    assert_eq!(twice["data"]["copy"]["hintKey"], "errors:connectivityServerHint");
+    assert_eq!(twice["data"]["copy"]["hintKey"], "errors:connectivityJellyfinAloneHint");
 }

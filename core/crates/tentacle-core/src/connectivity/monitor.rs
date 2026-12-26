@@ -5,7 +5,9 @@
 //! (bureau) gardé dans `tentacle_offline_manual`, et la base du serveur en
 //! migration relevée toutes les 2 s tant qu'elle dure.
 
+use super::cadence::{OnlinePace, ensure_timers};
 use super::probe::{self, ProbeResult};
+use super::quiet::ProbeQuiet;
 use super::{ConnectivityEvent, START_DELAY_MS};
 use crate::context::CoreContext;
 use crate::door::Event;
@@ -18,7 +20,6 @@ use crate::offline::rules::connectivity::{
 
 /// La clé du mode manuel — la MÊME que l'ancien web (même origine : rien à migrer).
 pub const MANUAL_OFFLINE_KEY: &str = "tentacle_offline_manual";
-const OFFLINE_PROBE_INTERVAL_MS: u64 = 15_000;
 const CONFIRM_PROBE_DELAY_MS: u64 = 3_000;
 const MIN_PROBE_SPACING_MS: u64 = 2_000;
 const HYSTERESIS: OfflineHysteresisConfig = OfflineHysteresisConfig {
@@ -36,11 +37,15 @@ pub struct Monitor {
     pub(super) migration: Option<MigrationView>,
     /// La plateforme dit l'appareil sans réseau (le navigateur, le système).
     pub(super) device_offline: bool,
-    /// La cadence en ligne, choisie par la plateforme (web 5 min, bureau 90 s).
-    pub(super) online_interval_ms: u64,
+    pub(super) online: OnlinePace,
+    /// Ce qui joue sur l'appareil : la sonde périodique se tait.
+    pub(super) quiet: ProbeQuiet,
+    /// Le serveur que ces mesures décrivent : un autre, et elles repartent de zéro.
+    target: Option<String>,
     probing: bool,
     last_probe_at: u64,
-    interval: Option<(u64, TaskHandle)>,
+    /// La sonde périodique en place, et sa cadence.
+    pub(super) interval: Option<(u64, TaskHandle)>,
     confirm: Option<TaskHandle>,
     migration_poll: Option<TaskHandle>,
     /// L'essai demandé par l'utilisateur (« Réessayer », `retry`) : en cours, ou son verdict.
@@ -68,9 +73,9 @@ pub(super) fn say(context: &CoreContext) {
 }
 
 /// Démarre le sondeur (une fois) : le mode manuel relu, les cadences posées, une sonde au départ.
-pub async fn start(context: &CoreContext, online_interval_ms: u64) {
+pub async fn start(context: &CoreContext, online: OnlinePace) {
     let first = context.with_state(|monitor: &mut Monitor| {
-        monitor.online_interval_ms = online_interval_ms;
+        monitor.online = online;
         !std::mem::replace(&mut monitor.started, true)
     });
     if !first {
@@ -102,41 +107,7 @@ fn follow_net(context: &CoreContext) {
     context.net.set_silenced(manual);
 }
 
-/// La cadence voulue : 15 s hors ligne, celle de la plateforme en ligne (sonde légère) — et AUCUNE
-/// sonde en mode manuel : rien ne part tant que l'utilisateur n'en sort pas (`set_manual`). Avant `start`, aucune non
-/// plus : la cadence en ligne n'est pas dite, elle vaut zéro, et le serveur recevait une sonde par milliseconde dès
-/// qu'un autre domaine en demandait une.
-fn ensure_timers(context: &CoreContext) {
-    if !context.read_state(|monitor: &Monitor| monitor.started) {
-        return;
-    }
-    if context.read_state(|monitor: &Monitor| monitor.manual) {
-        if let Some((_, previous)) = context.with_state(|monitor: &mut Monitor| monitor.interval.take()) {
-            previous.cancel();
-        }
-        return;
-    }
-    let (online, wanted, current) = context.read_state(|monitor: &Monitor| {
-        let online = monitor.hysteresis().reachable == Some(true) && !monitor.manual;
-        let wanted = if online {
-            monitor.online_interval_ms
-        } else {
-            OFFLINE_PROBE_INTERVAL_MS
-        };
-        (online, wanted, monitor.interval.as_ref().map(|(period, _)| *period))
-    });
-    if current == Some(wanted) {
-        return;
-    }
-    let task = context.clone();
-    let handle = context.timers.every(wanted, move || spawn_probe(&task, online));
-    if let Some((_, previous)) = context.with_state(|monitor: &mut Monitor| monitor.interval.replace((wanted, handle)))
-    {
-        previous.cancel();
-    }
-}
-
-fn spawn_probe(context: &CoreContext, latency_only: bool) {
+pub(super) fn spawn_probe(context: &CoreContext, latency_only: bool) {
     let task = context.clone();
     context.tasks.spawn(async move { run(&task, latency_only).await });
 }
@@ -149,6 +120,22 @@ pub fn probe_now(context: &CoreContext, force: bool) {
     if force || !recent {
         spawn_probe(context, false);
     }
+}
+
+/// Un AUTRE serveur que celui des mesures : joignabilité, latence et cause repartent de zéro. Sans session, elles
+/// restent : on revient le plus souvent chez le même.
+fn follow_target(context: &CoreContext) {
+    let Some(target) = context.session.current().map(|session| session.view().server_url) else {
+        return;
+    };
+    context.with_state(|monitor: &mut Monitor| {
+        let known = monitor.target.replace(target);
+        if known.is_some() && known != monitor.target {
+            monitor.hysteresis = None;
+            monitor.latency = None;
+            monitor.reason = None;
+        }
+    });
 }
 
 /// Mène une sonde et applique son résultat ; rien si une autre est en cours.
@@ -177,6 +164,7 @@ pub(super) async fn run_with(
         }
         return None;
     }
+    follow_target(context);
     let result = probe::run(context, latency_only, device_offline).await;
     let now = context.now_ms() as f64;
     let (changed, want_confirm) = context.with_state(|monitor: &mut Monitor| {

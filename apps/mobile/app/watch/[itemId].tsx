@@ -17,7 +17,7 @@ import { PlayerScreen } from "@/screens/PlayerScreen";
 import { PLAYER } from "@/theme";
 
 /** Pourquoi l'app est hors ligne, en cause du modèle d'erreur. */
-function offlineCause(manual: boolean, reason: OfflineReason, jellyfinAlone: boolean): ProblemCause {
+function offlineCause(manual: boolean, reason: OfflineReason | null, jellyfinAlone: boolean): ProblemCause {
   if (manual) return "offlineMode";
   if (reason === "network") return "deviceOffline";
   if (jellyfinAlone) return "jellyfinUnreachable";
@@ -91,7 +91,7 @@ function WatchRouteContent() {
     else if (key === "retry") {
       // Une sonde forcée ; la source est relue. En ligne, le lecteur reprend seul.
       setRetrying(true);
-      void Promise.all([probeNow(true), refetch()]).finally(() => setRetrying(false));
+      void Promise.all([probeNow(), refetch()]).finally(() => setRetrying(false));
     } else back();
   }, [router, refetch, back]);
 

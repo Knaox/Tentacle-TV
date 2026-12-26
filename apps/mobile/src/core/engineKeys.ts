@@ -26,6 +26,8 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   // Les comptes directs de l'appareil et la dernière famille directe lue (`core/…/accounts/direct`).
   "tentacle_device_accounts",
   "tentacle_direct_family",
+  // Le hors ligne choisi à la main (`core/…/connectivity/monitor.rs`).
+  "tentacle_offline_manual",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

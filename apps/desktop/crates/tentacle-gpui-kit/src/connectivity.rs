@@ -51,6 +51,7 @@ pub fn install(cx: &mut App) {
     cx.spawn(async move |cx| {
         let start = ConnectivityIntent::Start {
             online_interval_ms: Some(DESKTOP_ONLINE_INTERVAL_MS),
+            online_full: None,
         };
         if let Ok(ConnectivityAnswer::Start(view)) = client.ask(start).await {
             cx.update(|cx| set_view(*view, cx));

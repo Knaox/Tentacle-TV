@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   followEngineSession: vi.fn(),
   attachCoreData: vi.fn(),
   bindEngineLooks: vi.fn(),
+  openConnectivity: vi.fn(),
+  followEngineConnectivity: vi.fn(),
 }));
 
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
@@ -20,6 +22,7 @@ vi.mock("@tentacle-tv/api-client", () => ({
 }));
 vi.mock("../providers/queryClient", () => ({ queryClient: "cache" }));
 vi.mock("./engineLooks", () => ({ bindEngineLooks: mocks.bindEngineLooks }));
+vi.mock("../offline/connectivityStore", () => ({ openConnectivity: mocks.openConnectivity, followEngineConnectivity: mocks.followEngineConnectivity }));
 vi.mock("../session/engineSession", () => ({ openSession: mocks.openSession, followEngineSession: mocks.followEngineSession }));
 
 const storage = {} as RNStorageAdapter;

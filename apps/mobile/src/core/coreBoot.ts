@@ -16,6 +16,7 @@ import { attachCoreData, provideCoreDoor, setCoreLanguage } from "@tentacle-tv/a
 import { nativeCoreDoor } from "@tentacle-tv/core-native";
 import { i18n } from "@tentacle-tv/shared";
 import { queryClient } from "../providers/queryClient";
+import { followEngineConnectivity, openConnectivity } from "../offline/connectivityStore";
 import { followEngineSession, openSession } from "../session/engineSession";
 import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
 import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "./deviceIdentity";
@@ -31,6 +32,7 @@ function boot(): void {
   });
   if (!door) return;
   followEngineSession(i18n.language);
+  followEngineConnectivity();
   i18n.on("languageChanged", setCoreLanguage);
   // Ce qui est frais, ce qui est périmé, ce qui se montre dès l'ouverture : le tableau du moteur, appliqué au cache.
   attachCoreData(queryClient);
@@ -46,6 +48,7 @@ export function bootCore(appStorage: RNStorageAdapter): void {
   booted = true;
   // D'abord, et sans le moteur : l'app s'ouvre sur sa session même s'il ne démarre pas.
   openSession(appStorage);
+  openConnectivity(appStorage);
   try {
     boot();
   } catch (error) {
