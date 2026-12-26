@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useJellyfinClient } from "@tentacle-tv/api-client";
 import type { DetailImageRef } from "@tentacle-tv/shared";
+import { ArrivingArt, OpeningArt, useOpeningImage } from "@/kit/navigation/ArrivingArt";
 import { FONT_FAMILY, useTheme, withAlpha } from "../../theme";
 
 /**
@@ -39,7 +40,7 @@ export const DetailBackdropFallback = memo(function DetailBackdropFallback() {
 /**
  * Le décor de la scène : le premier décor de la galerie (le sien, sinon
  * celui de la série), adressé par son tag — ou le repli, sans décor ou en
- * échec.
+ * échec : l'affiche d'où l'on vient, floutée ; par un lien, le décor de marque.
  */
 export const DetailBackdropImage = memo(function DetailBackdropImage({ decor }: { decor: DetailImageRef | undefined }) {
   const client = useJellyfinClient();
@@ -47,16 +48,22 @@ export const DetailBackdropImage = memo(function DetailBackdropImage({ decor }: 
     ? client.getImageUrl(decor.itemId, "Backdrop", { width: 1200, quality: 85, ...(decor.tag ? { tag: decor.tag } : {}) })
     : null;
   const [failed, setFailed] = useState<string | null>(null);
-  if (!uri || failed === uri) return <DetailBackdropFallback />;
+  const opening = useOpeningImage();
+  if (!uri || failed === uri) return opening ? <OpeningArt final /> : <DetailBackdropFallback />;
   return (
-    <Image
-      source={{ uri }}
-      style={{ width: "100%", height: "100%" }}
-      contentFit="cover"
-      contentPosition={{ top: "30%", left: "50%" }}
-      transition={400}
-      onError={() => setFailed(uri)}
-    />
+    <ArrivingArt>
+      {(onDisplay) => (
+        <Image
+          source={{ uri }}
+          style={{ width: "100%", height: "100%" }}
+          contentFit="cover"
+          contentPosition={{ top: "30%", left: "50%" }}
+          transition={400}
+          onError={() => setFailed(uri)}
+          onDisplay={onDisplay}
+        />
+      )}
+    </ArrivingArt>
   );
 });
 

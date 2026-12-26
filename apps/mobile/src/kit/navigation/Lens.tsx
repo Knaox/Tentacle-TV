@@ -5,11 +5,13 @@
 import { StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { useTheme } from "@/theme";
+import { INK } from "../theme/inkFace";
 import type { MotionEntry } from "./motionEntry";
 import { zoomFrame, type Stage } from "./zoomGeometry";
 
 export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
-  const { p, rect, settled, how, hold, radius, image, aspect } = entry;
+  const { p, rect, settled, how, hold, radius, image, aspect, departure, scene } = entry;
   const style = useAnimatedStyle(() => {
     const f = zoomFrame(p.value, rect.value, radius, 0, 0, stage);
     // La largeur que la page montre, et la forme de la carte où elle se range : deux échelles, jamais une taille animée.
@@ -20,13 +22,32 @@ export function Lens({ entry, stage }: { entry: MotionEntry; stage: Stage }) {
     };
   }, [stage, radius, aspect]);
   if (!image) return null;
+  const height = stage.width * aspect;
   return (
-    <Animated.View pointerEvents="none" style={[styles.lens, { width: stage.width, height: stage.width * aspect }, style]}>
-      <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} priority="high" cachePolicy="memory-disk" />
-    </Animated.View>
+    <>
+      {scene && height < stage.height ? <Plate hold={hold} top={height - 1} /> : null}
+      <Animated.View pointerEvents="none" style={[styles.lens, { width: stage.width, height }, style]}>
+        <Image
+          source={image} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} priority="high" cachePolicy="memory-disk"
+          onDisplay={departure.painted}
+        />
+      </Animated.View>
+    </>
   );
+}
+
+/**
+ * Sous l'affiche qui attend le décor, rien de la page : son bas couperait un bouton en deux. Un fond uni, à la couleur
+ * d'une scène, qui se lève avec elle.
+ */
+function Plate({ hold, top }: { hold: MotionEntry["hold"]; top: number }) {
+  const light = useTheme().scheme === "light";
+  const style = useAnimatedStyle(() => ({ opacity: hold.value }));
+  const backgroundColor = (light ? INK.light?.stage : undefined) ?? INK.dark.stage;
+  return <Animated.View pointerEvents="none" style={[styles.plate, { top, backgroundColor }, style]} />;
 }
 
 const styles = StyleSheet.create({
   lens: { position: "absolute", left: 0, top: 0, transformOrigin: "0% 0%" },
+  plate: { position: "absolute", left: 0, right: 0, bottom: 0 },
 });

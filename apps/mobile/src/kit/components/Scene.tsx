@@ -4,11 +4,14 @@ import { Image } from "expo-image";
 import Animated from "react-native-reanimated";
 
 import { DarkSkin, useGutters, useKitSize, useSkin, type SkinMode } from "../theme";
+// Le fichier, pas `../navigation` : la navigation se dessine avec le kit, son index ferait un cercle.
+import { ArrivingArt, ArtInPlace, OpeningArt } from "../navigation/ArrivingArt";
 import { withOrigin } from "./origin";
 import type { PictureProps, PictureSource } from "./Picture";
 import { SkinFade } from "./SkinGradient";
 
 export interface SceneProps {
+  /** Le décor. Tant qu'il n'est pas affiché, l'image d'où l'on vient tient sa place, floutée (`ArrivingArt`). */
   picture?: PictureSource | null;
   focus?: PictureProps["focus"];
   /** La hauteur, en points. `useSceneHeight` donne celles de la maquette. */
@@ -43,12 +46,16 @@ export const Scene = memo(function Scene({ picture, focus, height, children, art
     <DarkSkin>
       <SceneGround height={height} style={style}>
         <Animated.View style={[StyleSheet.absoluteFill, artStyle]}>
-          {art ?? (picture ? withOrigin(origin, picture, 0, StyleSheet.absoluteFill, () => (
-            <Image
-              source={picture} style={StyleSheet.absoluteFill} contentFit="cover" priority="high" transition={FADE} accessible={false}
-              contentPosition={focus ? { left: `${Math.round(focus.x * 100)}%`, top: `${Math.round(focus.y * 100)}%` } : undefined}
-            />
-          )) : null)}
+          {art ? <ArtInPlace>{art}</ArtInPlace> : picture ? withOrigin(origin, picture, 0, StyleSheet.absoluteFill, () => (
+            <ArrivingArt>
+              {(onDisplay) => (
+                <Image
+                  source={picture} style={StyleSheet.absoluteFill} contentFit="cover" priority="high" transition={FADE} accessible={false} onDisplay={onDisplay}
+                  contentPosition={focus ? { left: `${Math.round(focus.x * 100)}%`, top: `${Math.round(focus.y * 100)}%` } : undefined}
+                />
+              )}
+            </ArrivingArt>
+          )) : <OpeningArt final />}
         </Animated.View>
         <SkinFade role="stage" {...veil.up} style={StyleSheet.absoluteFill} />
         <SkinFade role="stage" {...veil.down} style={st.top} />

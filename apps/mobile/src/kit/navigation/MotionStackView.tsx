@@ -71,20 +71,22 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
     const quiet = (route.params as Record<string, unknown> | undefined)?.__internal_expo_router_no_animation !== undefined;
     const { mode } = quiet ? { mode: "none" as MotionMode } : resolveMotion(options, index === 0);
     const opening = change.opening === route.key;
-    let source: Parameters<typeof createEntry>[5] = { origin: null, image: null, radius: 12 };
+    let source: Parameters<typeof createEntry>[5] = { origin: null, image: null, standIn: null, radius: 12 };
     let rect = restingRect(stage);
-    // Mouvement réduit : la page fond, telle quelle ; aucune image ne grandit et sa carte ne se cache pas.
-    if (opening && mode === "zoom" && !change.replaces && !isCalm()) {
+    if (opening && mode === "zoom" && !change.replaces) {
       const below = topScene(snapshot.scenes)?.route;
       const scope = below ? focusedLeaf(below) : null;
       const id = options.origin?.((route.params ?? {}) as Record<string, unknown>) ?? null;
       const found = origins.departure(id, scope, stage, Date.now());
-      if (found) {
+      // Mouvement réduit : la page fond, telle quelle ; aucune image ne grandit et sa carte ne se cache pas.
+      if (found && isCalm()) source = { ...source, standIn: found.origin.image };
+      else if (found) {
+        const { uid, image, radius } = found.origin;
         rect = found.rect;
-        source = { origin: { uid: found.origin.uid, id, scope }, image: found.origin.image, radius: found.origin.radius };
-      } else source = { ...source, origin: { uid: 0, id, scope } };
+        source = { origin: { uid, id, scope }, image, standIn: image, radius };
+      } else if (!isCalm()) source = { ...source, origin: { uid: 0, id, scope } };
     }
-    const entry = createEntry(route.key, mode, rect, !opening, quiet || options.motion === "none", source);
+    const entry = createEntry(route.key, mode, rect, !opening, quiet || options.motion === "none", source, options.scene === true);
     entries.set(route.key, entry);
     return entry;
   };
@@ -145,7 +147,6 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
       finish(key);
       return;
     }
-    if (entry.origin?.uid) origins.get(entry.origin.uid)?.setHidden(true);
     emit("transitionStart", false, key);
     entry.how.value = how;
     const done = (finished?: boolean) => {
@@ -154,8 +155,18 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
       settled.value = 1;
       runOnJS(finish)(key);
     };
-    entry.p.value = how === "fade" ? fadeTo(1, TIME.tab, done) : springTo(1, how === "slide" ? "slide" : "open", { onDone: done });
-  }, [emit, finish]);
+    const { lit, departure } = entry;
+    departure.then(() => {
+      if (entry.cover.leaving.value) return;
+      lit.value = 1;
+      // La carte se cache une image plus tard, sous celle qui s'envole : dans l'autre ordre, sa place restait vide un instant.
+      requestAnimationFrame(() => {
+        if (entry.origin?.uid && !entry.cover.leaving.value && entries.get(key) === entry) origins.get(entry.origin.uid)?.setHidden(true);
+      });
+      entry.p.value = how === "fade" ? fadeTo(1, TIME.tab, done) : springTo(1, how === "slide" ? "slide" : "open", { onDone: done });
+    });
+    departure.ask(how === "zoom" && entry.image !== null);
+  }, [entries, emit, finish]);
 
   const close = useCallback((entry: MotionEntry) => {
     const asked = takeNextHow();
