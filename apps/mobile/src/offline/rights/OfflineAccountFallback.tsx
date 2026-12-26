@@ -8,7 +8,7 @@ import { modeHomePath } from "@/octave/mode/octaveModeStore";
 import { setManualOffline } from "../connectivityStore";
 import { useConnectivity } from "../useConnectivity";
 import { clearAccountFallbackNotice, noteAccountFallback } from "./accountFallbackNotice";
-import { useOfflineProfileSession } from "./useOfflineOwner";
+import { useActiveProfile } from "@/family/profiles/profileSessionState";
 
 /**
  * Le hors ligne appartient au compte de l'appareil : plus de connexion pendant
@@ -24,7 +24,7 @@ export function OfflineAccountFallback() {
   const { storage } = useTentacleConfig();
   const router = useRouter();
   const { state } = useConnectivity();
-  const profileSession = useOfflineProfileSession();
+  const profileSession = useActiveProfile() !== null;
   const fallback = offlineSessionFallback({
     profileSession,
     connectivity: state,

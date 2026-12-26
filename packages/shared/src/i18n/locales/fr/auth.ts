@@ -84,4 +84,13 @@ export default {
     username_invalid: "Ce nom n'est pas accepté : lettres, chiffres, espaces et . - _ ' @ + seulement.",
     username_taken: "Ce nom d'utilisateur est déjà pris : choisissez-en un autre.",
   },
+  // La porte d'entrée du mobile (« Mue mobile », pages 45 à 48 de la maquette).
+  serverHomeTitle: "Où habite votre serveur ?",
+  serverHomeLead: "Une seule fois : Tentacle s'en souvient.",
+  joinTitle: "Rejoindre la bande",
+  createMyAccount: "Créer mon compte",
+  passwordAtLeast: "{{count}} caractères au moins",
+  forgotPasswordAdmin: "Seul l'administrateur de votre serveur peut le changer. Dites-lui votre nom d'utilisateur : il vous en donnera un nouveau.",
+  languageLine: "Langue :",
+  interfaceLanguage: "Langue de l'interface",
 } as const;

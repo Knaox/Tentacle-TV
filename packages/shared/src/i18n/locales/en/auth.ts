@@ -84,4 +84,13 @@ export default {
     username_invalid: "This username is not accepted: letters, digits, spaces and . - _ ' @ + only.",
     username_taken: "This username is already taken: pick another one.",
   },
+  // The mobile front door (« Mue mobile », mockup pages 45 to 48).
+  serverHomeTitle: "Where does your server live?",
+  serverHomeLead: "Just this once: Tentacle will remember.",
+  joinTitle: "Join the crew",
+  createMyAccount: "Create my account",
+  passwordAtLeast: "At least {{count}} characters",
+  forgotPasswordAdmin: "Only your server's administrator can change it. Give them your username and they will set a new one.",
+  languageLine: "Language:",
+  interfaceLanguage: "Interface language",
 } as const;

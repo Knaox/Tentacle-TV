@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useAccountAbilities, useTentacleConfig, useUserId } from "@tentacle-tv/api-client";
+import { useAccountAbilities, useFunctionHere, useTentacleConfig, useUserId } from "@tentacle-tv/api-client";
 import {
   OFFLINE_KEEP_RIGHT_KEY,
   keepRightOf,
@@ -15,9 +15,14 @@ import { useAccountUserId, useActiveProfile } from "@/family/profiles/profileSes
  * (membre ou invité) n'en voit rien ; le compte, selon son droit `keepOffline`.
  */
 
-/** Une session de profil est ouverte : le hors ligne n'existe pas pour elle. */
+/**
+ * Le hors ligne n'existe pas pour cette session : celle d'un profil, ou une connexion directe — l'écran
+ * d'aujourd'hui ne sait garder un titre que par le serveur Tentacle (le moteur, lui, le sait déjà : axe
+ * `hors-ligne`). Les titres gardés par le compte du serveur restent sur l'appareil, et reviennent avec lui.
+ */
 export function useOfflineProfileSession(): boolean {
-  return useActiveProfile() !== null;
+  const here = useFunctionHere("server.config");
+  return useActiveProfile() !== null || !here;
 }
 
 /**

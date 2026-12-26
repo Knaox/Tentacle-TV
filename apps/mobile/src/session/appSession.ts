@@ -24,6 +24,11 @@ export interface AppSession {
   userId: string | null;
 }
 
+/** Où joindre Jellyfin pour cette session : lui-même en direct, sinon le relais du serveur Tentacle ; vide sans session. */
+export function jellyfinBaseOf(session: Pick<AppSession, "serverUrl" | "jellyfinUrl">): string {
+  return session.jellyfinUrl ?? (session.serverUrl ? `${session.serverUrl.replace(/\/$/, "")}/api/jellyfin` : "");
+}
+
 /** Ce qui a changé d'une lecture à l'autre. */
 export interface SessionChange {
   previous: AppSession;

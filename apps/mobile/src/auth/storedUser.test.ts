@@ -62,7 +62,7 @@ describe("les abonnés", () => {
 
 describe("profilePhotoUrl", () => {
   it("adresse la photo par son étiquette, identifiant et étiquette encodés", () => {
-    expect(profilePhotoUrl("https://tentacle.example", "a b", "t/1"))
+    expect(profilePhotoUrl("https://tentacle.example/api/jellyfin", "a b", "t/1"))
       .toBe("https://tentacle.example/api/jellyfin/Users/a%20b/Images/Primary?tag=t%2F1&quality=90&maxWidth=200");
   });
 

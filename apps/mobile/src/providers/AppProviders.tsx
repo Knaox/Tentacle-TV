@@ -43,6 +43,7 @@ import { i18n } from "@tentacle-tv/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "@/core/deviceIdentity";
 import { useSessionWatch } from "@/session/useSessionWatch";
+import { jellyfinBaseOf } from "@/session/appSession";
 import { useAppSession, useSessionEpoch } from "@/session/useAppSession";
 import "@/session/sessionCache";
 import { queryClient } from "./queryClient";
@@ -91,11 +92,10 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
   // serveur, jeton neuf — fait avancer l'époque : le client renaît, comme le rechargement de page du bureau.
   const session = useAppSession();
   const sessionEpoch = useSessionEpoch();
-  const { serverUrl, jellyfinUrl, token } = session;
+  const { serverUrl, token } = session;
   const client = useMemo(() => {
-    const jellyfinBase = jellyfinUrl ?? (serverUrl ? `${serverUrl}/api/jellyfin` : "");
     // L'identité annoncée à Jellyfin : la même que celle du moteur (`core/deviceIdentity.ts`).
-    const c = new JellyfinClient(jellyfinBase, storage, uuid, MOBILE_DEVICE_NAME, MOBILE_CLIENT_NAME, MOBILE_VERSION);
+    const c = new JellyfinClient(jellyfinBaseOf(session), storage, uuid, MOBILE_DEVICE_NAME, MOBILE_CLIENT_NAME, MOBILE_VERSION);
     // Jellyfin 12 nomme pistes et libellés dans la langue de l'interface (Accept-Language).
     c.followLanguage(i18n);
     c.setAccessToken(token);

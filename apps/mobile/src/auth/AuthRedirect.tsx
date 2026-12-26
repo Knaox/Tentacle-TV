@@ -1,7 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter, useSegments } from "expo-router";
+import { getAppSession } from "@/session/appSession";
 import { useAppSession } from "@/session/useAppSession";
 import { resolveAuthRoute } from "./authRoute";
+import { restoreEntry } from "./entry/connect";
+import { getJellyfinTarget, subscribeJellyfinTarget } from "./entry/jellyfinTarget";
 
 interface Props {
   /** Vrai une fois le stockage hydraté : avant, rien n'est décidé. */
@@ -22,12 +25,19 @@ export function AuthRedirect({ ready }: Props) {
   const segments = useSegments();
   const router = useRouter();
   const session = useAppSession();
+  const jellyfinChosen = useSyncExternalStore(subscribeJellyfinTarget, getJellyfinTarget, getJellyfinTarget) !== null;
+
+  // LANCÉE sans session : le moteur sait à la connexion de quel serveur ramener. Ensuite, chaque geste le dit
+  // lui-même (`signOut`, `leaveServer`).
+  useEffect(() => {
+    if (ready && getAppSession().mode === null) void restoreEntry();
+  }, [ready]);
 
   useEffect(() => {
     if (!ready) return;
-    const route = resolveAuthRoute({ segments, session });
+    const route = resolveAuthRoute({ segments, session, jellyfinChosen });
     if (route) router.replace(route);
-  }, [ready, segments, router, session]);
+  }, [ready, segments, router, session, jellyfinChosen]);
 
   return null;
 }

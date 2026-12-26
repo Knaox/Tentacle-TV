@@ -81,9 +81,10 @@ export function confirmStoredUser(userId: string): void {
 /**
  * L'URL de la photo, adressée par son étiquette : une photo changée change
  * d'URL, et le cache disque d'expo-image ne peut plus resservir l'ancienne.
- * `null` sans photo ou sans serveur.
+ * `jellyfinBase` : le relais du serveur, ou Jellyfin lui-même en direct (`useJellyfinBase`).
+ * `null` sans photo ou sans adresse.
  */
-export function profilePhotoUrl(serverUrl: string, userId: string, tag: string | null | undefined): string | null {
-  if (!serverUrl || !tag) return null;
-  return `${serverUrl}/api/jellyfin/Users/${encodeURIComponent(userId)}/Images/Primary?tag=${encodeURIComponent(tag)}&quality=90&maxWidth=200`;
+export function profilePhotoUrl(jellyfinBase: string, userId: string, tag: string | null | undefined): string | null {
+  if (!jellyfinBase || !tag) return null;
+  return `${jellyfinBase}/Users/${encodeURIComponent(userId)}/Images/Primary?tag=${encodeURIComponent(tag)}&quality=90&maxWidth=200`;
 }

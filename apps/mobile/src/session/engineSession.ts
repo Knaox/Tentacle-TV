@@ -13,10 +13,11 @@ import type { UserRefresh } from "@tentacle-tv/core/generated/UserRefresh";
 import type { SessionVerdict } from "@tentacle-tv/core/generated/SessionVerdict";
 import type { PickedProfileDto } from "@tentacle-tv/shared";
 import { EngineRefusal, SignInFailure } from "../auth/signInFailure";
+import { setJellyfinTarget } from "../auth/entry/jellyfinTarget";
 import { setSessionExpired } from "../auth/sessionState";
 import { notifyStoredUserChange } from "../auth/storedUser";
 import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
-import { DIRECT_SESSION_KEY, openAppSession, parseDirectMark, syncAppSession, type AppSession } from "./appSession";
+import { DIRECT_SESSION_KEY, getAppSession, openAppSession, parseDirectMark, syncAppSession, type AppSession } from "./appSession";
 import { requestProfilePicker } from "../family/profiles/pickerRequest";
 
 let storage: RNStorageAdapter | null = null;
@@ -57,6 +58,7 @@ function heard(event: CoreEvent): void {
     case "expired":
       // Fin confirmée par le serveur : l'écran de connexion dira pourquoi on y est.
       setSessionExpired(true);
+      returnToJellyfin();
       break;
     case "loginRefused":
       refused = { status: event.status, body: event.refusal };
@@ -97,13 +99,24 @@ export async function signInToServer(username: string, password: string): Promis
   throw refusal ? new SignInFailure(refusal.status, refusal.body) : new EngineRefusal(answer.code);
 }
 
+/** Une session directe se ferme : la connexion qui suit est celle de CE Jellyfin, jamais le choix d'un serveur. */
+function returnToJellyfin(): void {
+  const { mode, jellyfinUrl } = getAppSession();
+  if (mode === "direct" && jellyfinUrl) setJellyfinTarget({ baseUrl: jellyfinUrl, name: null, version: null });
+}
+
 /** Se déconnecter : le serveur est prévenu s'il doit l'être, tout est effacé ici quoi qu'il réponde. */
 export function signOut() {
+  returnToJellyfin();
   return askSession({ domain: "session", type: "logout" });
 }
 
-/** Quitter ce serveur pour un autre : session fermée, adresse et identité adoptée oubliées. */
-export function leaveServer() {
+/**
+ * Quitter ce serveur pour un autre : session fermée, adresse et identité adoptée oubliées. En direct, le compte se
+ * déconnecte d'abord — son jeton meurt chez Jellyfin et quitte le coffre : rien n'y resterait sans qu'on le voie.
+ */
+export async function leaveServer() {
+  if (getAppSession().mode === "direct") await askSession({ domain: "session", type: "logout" });
   return askSession({ domain: "session", type: "changeServer" });
 }
 

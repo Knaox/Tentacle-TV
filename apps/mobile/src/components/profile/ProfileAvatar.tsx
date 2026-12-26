@@ -4,9 +4,9 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { FONT_FAMILY, SHADOW_RN, useTheme, useThemedStyles, type AppTheme } from "../../theme";
 import { profilePhotoUrl, type StoredUser } from "@/auth/storedUser";
+import { useJellyfinBase } from "@/session/useAppSession";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { cachedAvatarUri } from "@/offline/avatarCache";
 import { pendingPhotoSnapshot, photoTagFor, subscribePendingPhoto } from "@/avatars/pendingPhoto";
@@ -35,7 +35,6 @@ export function ProfileAvatar({ user, initial }: Props) {
   const { t } = useTranslation("profile");
   const theme = useTheme();
   const st = useThemedStyles(makeStyles);
-  const { storage } = useTentacleConfig();
   const [galleryOpen, setGalleryOpen] = useState(false);
   // L'URL en échec plutôt qu'un drapeau : une nouvelle étiquette donne une
   // nouvelle URL, qui retente d'elle-même.
@@ -48,11 +47,11 @@ export function ProfileAvatar({ user, initial }: Props) {
   // Sans photo : la couleur du profil, la même que « Qui regarde ? » et la Famille.
   const faceColor = useAccountFaceColor();
 
-  const serverUrl = storage.getItem("tentacle_server_url") ?? "";
+  const jellyfinBase = useJellyfinBase();
   const userId = user?.Id ?? null;
   const storedTag = user?.PrimaryImageTag ?? null;
   const tag = photoTagFor(userId, storedTag);
-  const photoUrl = userId ? profilePhotoUrl(serverUrl, userId, tag) : null;
+  const photoUrl = userId ? profilePhotoUrl(jellyfinBase, userId, tag) : null;
   // Hors ligne — ou dès que Jellyfin ne répond pas — la copie locale prend le
   // relais : perdre son visage au premier tunnel donne l'impression d'être
   // déconnecté. En ligne sans étiquette, c'est l'initiale : la photo a été
@@ -71,7 +70,7 @@ export function ProfileAvatar({ user, initial }: Props) {
     <>
       <Pressable
         onPress={() => setGalleryOpen(true)}
-        disabled={!user || !serverUrl || offline}
+        disabled={!user || !jellyfinBase || offline}
         accessibilityRole="button"
         accessibilityLabel={t("changePhoto")}
         style={({ pressed }) => [pressed && { opacity: 0.85 }]}

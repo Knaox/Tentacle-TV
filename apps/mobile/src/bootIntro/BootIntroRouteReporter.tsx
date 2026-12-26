@@ -2,6 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { usePathname, useSegments } from "expo-router";
 import { bootIntroGate, useBootIntroReport } from "@tentacle-tv/brand-intro-native";
 import { resolveAuthRoute } from "@/auth/authRoute";
+import { getJellyfinTarget } from "@/auth/entry/jellyfinTarget";
 import { isServerOnlyRoute } from "@/offline/offlineRoutes";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useAppSession } from "@/session/useAppSession";
@@ -45,6 +46,7 @@ export function BootIntroRouteReporter({ appReady }: { appReady: boolean }) {
         ? resolveAuthRoute({
             segments: routeKey.split("/"),
             session,
+            jellyfinChosen: getJellyfinTarget() !== null,
           })
         : null,
     [appReady, routeKey, session],

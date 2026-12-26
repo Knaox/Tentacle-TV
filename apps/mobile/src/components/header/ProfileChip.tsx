@@ -4,8 +4,8 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { profilePhotoUrl } from "@/auth/storedUser";
+import { useJellyfinBase } from "@/session/useAppSession";
 import { useCachedPhotoRepair } from "@/avatars/useCachedPhotoRepair";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { profileColorStops } from "@tentacle-tv/shared";
@@ -31,15 +31,14 @@ export const ProfileChip = memo(function ProfileChip({ compact }: { compact?: bo
   const { t } = useTranslation("nav");
   const theme = useTheme();
   const st = useThemedStyles(makeStyles);
-  const { storage } = useTentacleConfig();
   const user = useStoredUser();
   // Sans photo : la couleur du profil, la même que « Qui regarde ? » et la Famille.
   const faceColor = useAccountFaceColor();
   const [failed, setFailed] = useState<string | null>(null);
 
   const name = user?.Name ?? "";
-  const serverUrl = storage.getItem("tentacle_server_url") ?? "";
-  const photo = user ? profilePhotoUrl(serverUrl, user.Id, user.PrimaryImageTag) : null;
+  const jellyfinBase = useJellyfinBase();
+  const photo = user ? profilePhotoUrl(jellyfinBase, user.Id, user.PrimaryImageTag) : null;
   const shown = photo !== null && photo !== failed ? photo : null;
   const repair = useCachedPhotoRepair(shown);
 

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTentacleConfig } from "@tentacle-tv/api-client";
-import { useServerUrl } from "@/providers/ServerUrlContext";
+import { useAppSession } from "@/session/useAppSession";
 import { useStorageReady } from "@/providers/StorageReadyContext";
 import {
   configureConnectivity,
@@ -25,7 +25,8 @@ function looksLikeOutage(error: unknown): boolean {
  * par le magasin. Ne rend rien ; nécessite AppProviders.
  */
 export function ConnectivityBinding() {
-  const { serverUrl } = useServerUrl();
+  // Session directe : c'est Jellyfin lui-même que la sonde interroge.
+  const { serverUrl, jellyfinUrl } = useAppSession();
   const { storage } = useTentacleConfig();
   const queryClient = useQueryClient();
   const storageReady = useStorageReady();
@@ -35,8 +36,8 @@ export function ConnectivityBinding() {
   // chaque redémarrage.
   useEffect(() => {
     if (!storageReady) return;
-    configureConnectivity({ serverUrl, storage });
-  }, [serverUrl, storage, storageReady]);
+    configureConnectivity({ serverUrl, jellyfinUrl, storage });
+  }, [serverUrl, jellyfinUrl, storage, storageReady]);
 
   useEffect(() => startConnectivityListeners(), []);
 

@@ -5,9 +5,9 @@
  */
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { profileColorStops } from "@tentacle-tv/shared";
 import { profilePhotoUrl } from "@/auth/storedUser";
+import { useJellyfinBase } from "@/session/useAppSession";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { pendingPhotoSnapshot, photoTagFor, subscribePendingPhoto } from "@/avatars/pendingPhoto";
 import { useCachedPhotoRepair } from "@/avatars/useCachedPhotoRepair";
@@ -30,18 +30,17 @@ export interface ProfileFace {
 }
 
 export function useProfileFace(): ProfileFace {
-  const { storage } = useTentacleConfig();
   const user = useStoredUser();
   const offline = useOfflineMode();
   const faceColor = useAccountFaceColor();
   const [failed, setFailed] = useState<string | null>(null);
   useSyncExternalStore(subscribePendingPhoto, pendingPhotoSnapshot, pendingPhotoSnapshot);
 
-  const serverUrl = storage.getItem("tentacle_server_url") ?? "";
+  const jellyfinBase = useJellyfinBase();
   const userId = user?.Id ?? null;
   const storedTag = user?.PrimaryImageTag ?? null;
   const tag = photoTagFor(userId, storedTag);
-  const photo = userId ? profilePhotoUrl(serverUrl, userId, tag) : null;
+  const photo = userId ? profilePhotoUrl(jellyfinBase, userId, tag) : null;
   const fallback = offline || (photo !== null && failed === photo);
   // La copie de l'étiquette STOCKÉE : celle d'une photo changée ou retirée n'existe pas.
   const cached = useMemo(() => (userId && fallback ? cachedAvatarUri(userId, storedTag) : null), [userId, storedTag, fallback]);
