@@ -3,13 +3,12 @@
  * (`appearance.looks`, `appearance.learn`), l'app lui prête les pixels qu'il demande. L'image passe par `expo-image` :
  * son cache et ses formats. Sans moteur, ou s'il refuse, l'écran garde les couleurs qu'il porte.
  */
-import { Image } from "expo-image";
 import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
-import { readPixels } from "@tentacle-tv/core-native";
 import { setLookSource, type LookAsk } from "@/kit";
+import { picturePixels } from "./picturePixels";
 
 /** De quoi lire 64 × 64 pixels sans décoder une affiche entière. */
-const LOADED = { maxWidth: 192, maxHeight: 192 };
+const SIDE = 192;
 
 export function bindEngineLooks(): void {
   setLookSource({
@@ -26,6 +25,6 @@ export function bindEngineLooks(): void {
       const door = await whenCoreDoorSettled();
       if (door) await askCore(door, { domain: "appearance", type: "learn", url, pixels, width: 64, height: 64 });
     },
-    readPixels: async (url) => readPixels(await Image.loadAsync({ uri: url }, LOADED)),
+    readPixels: (url) => picturePixels(url, SIDE),
   });
 }
