@@ -7,11 +7,12 @@ import { useCallback, useMemo } from "react";
 import { useRouter, type Href } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { useFunctionHere, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useFunctionHere } from "@tentacle-tv/api-client";
 import { profilePhotoUrl } from "@/auth/storedUser";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { useExtensionNav } from "@/components/extensions/useExtensionNav";
 import { useOfflineMode } from "@/offline/useOfflineMode";
+import { useJellyfinBase } from "@/session/useAppSession";
 import { Face } from "../components/Face";
 import { Icon, type IconName } from "../icons/Icon";
 import { useSkin } from "../theme";
@@ -96,8 +97,8 @@ function ExtensionGlyph({ name, tone, size }: { name: keyof typeof Feather.glyph
 
 /** Mon visage : celui du profil en cours. */
 export function MyFace({ active, size = 24 }: { active: boolean; size?: number }) {
-  const { storage } = useTentacleConfig();
+  const jellyfinBase = useJellyfinBase();
   const user = useStoredUser();
-  const photo = user ? profilePhotoUrl(storage.getItem("tentacle_server_url") ?? "", user.Id, user.PrimaryImageTag) : null;
+  const photo = user ? profilePhotoUrl(jellyfinBase, user.Id, user.PrimaryImageTag) : null;
   return <Face picture={photo} name={user?.Name ?? ""} size={size} selected={active} />;
 }
