@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { refuseWithoutTentacleServer } from "../net/tentacleApiError";
 
 // Client des endpoints /api/push. Même pattern que usePreferences : base URL et
 // token surchargeables au niveau module (React Native n'a pas de localStorage).
@@ -30,6 +31,7 @@ function hasToken(): boolean {
 }
 
 async function pushFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  refuseWithoutTentacleServer("/api/push");
   const headers: Record<string, string> = {
     ...getAuthHeader(),
     ...(init?.headers as Record<string, string>),

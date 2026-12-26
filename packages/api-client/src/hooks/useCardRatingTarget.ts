@@ -2,6 +2,7 @@ import type { MediaItem } from "@tentacle-tv/shared";
 import type { RatingIdentity } from "./useRatings";
 import { useMediaItem } from "./useLibrary";
 import { episodeRatingIdentityFor, ratingIdentityForItem, tmdbIdForItem } from "../utils/ratingIdentity";
+import { useFunctionHere } from "../core/functionHere";
 
 /** Ce que les étoiles d'une carte notent. */
 export interface CardRatingTarget {
@@ -63,12 +64,14 @@ export function useCardRatingTarget(
   item: MediaItem | null,
   options: { scope: CardRatingScope; enabled: boolean },
 ): CardRatingTarget {
-  const needsSeries = !!item && cardRatingNeedsSeries(item);
+  // TRANSITION — session directe : pas d'étoiles sur les cartes d'aujourd'hui (`useRatings`).
+  const here = useFunctionHere("server.config");
+  const needsSeries = here && !!item && cardRatingNeedsSeries(item);
   const { data: series, isFetching } = useMediaItem(needsSeries ? (item?.SeriesId ?? undefined) : undefined, {
     enabled: options.enabled && needsSeries,
   });
 
-  if (!item) return NOTHING;
+  if (!item || !here) return NOTHING;
   const target = resolveCardRatingTarget(item, series, options.scope);
   const pending = needsSeries && !series && options.enabled && isFetching;
   return { ...target, pending };

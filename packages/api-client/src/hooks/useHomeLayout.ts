@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { HeroMode } from "@tentacle-tv/shared";
 import { tentacleApiFetch } from "./usePreferences";
 import { invalidateRecoQueries, normalizeProviderFilter } from "./useRecoPage";
+import { useFunctionHere } from "../core/functionHere";
 
 /** Les sources du bandeau : la liste fermée de shared (`hero/heroModes.ts`). */
 export type { HeroMode };
@@ -113,8 +114,11 @@ export function putRecoSettings(body: RecoSettingsData): Promise<{ ok: boolean }
  * défauts (`stored: false`) : un compte sans réglage voit l'accueil historique.
  */
 export function useHomeLayout() {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("account.serverPreferences");
   return useQuery({
     queryKey: HOME_LAYOUT_KEY,
+    enabled: here,
     queryFn: fetchHomeLayout,
     staleTime: 60_000,
   });
@@ -160,8 +164,11 @@ export async function fetchRecoSettings(): Promise<RecoSettingsData> {
 }
 
 export function useRecoSettings() {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("account.serverPreferences");
   return useQuery({
     queryKey: RECO_SETTINGS_KEY,
+    enabled: here,
     queryFn: fetchRecoSettings,
     staleTime: 60_000,
   });

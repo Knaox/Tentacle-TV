@@ -6,6 +6,7 @@ import {
   settleNotifications,
 } from "../notifications/notificationCache";
 import type { FamilyNotificationType, NotificationState, NotificationTarget } from "@tentacle-tv/shared";
+import { refuseWithoutTentacleServer } from "../net/tentacleApiError";
 
 let _backendBase = "/api/notifications";
 
@@ -35,6 +36,7 @@ function notifFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function rawFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  refuseWithoutTentacleServer("/api/notifications");
   const headers: Record<string, string> = {
     ...getAuthHeader(),
     ...(init?.headers as Record<string, string>),

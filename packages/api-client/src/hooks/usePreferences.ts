@@ -1,6 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { reportAccountAccessBody } from "../accountAccess/accountAccessSignal";
 import { clientFetchAnnounceHeaders } from "../pluginMusic/clientFetchAnnounce";
+import { NoTentacleServerError, refuseWithoutTentacleServer, TentacleApiError } from "../net/tentacleApiError";
+import { useFunctionHere } from "../core/functionHere";
+
+export { NoTentacleServerError, TentacleApiError };
 
 let _backendRoot = "";
 let _tokenOverride: string | null = null;
@@ -32,30 +36,12 @@ export function tentacleApiSession(): TentacleApiSession {
 }
 
 /**
- * L'erreur d'un appel backend, avec son CODE. Sans lui, un appelant ne peut
- * pas distinguer un réseau coupé (qui se répare tout seul, on retente) d'une
- * réponse 5xx (le serveur a compris et refuse, le marteler n'y changera rien).
- * `status` vaut 0 quand `fetch` lui-même a échoué — aucune réponse n'est venue.
- */
-export class TentacleApiError extends Error {
-  readonly status: number;
-  /** Les en-têtes de la réponse refusée (`Retry-After`…) ; `null` sans réponse. */
-  readonly headers: Headers | null;
-
-  constructor(message: string, status: number, headers: Headers | null = null) {
-    super(message);
-    this.name = "TentacleApiError";
-    this.status = status;
-    this.headers = headers;
-  }
-}
-
-/**
  * Un appel authentifié vers le backend Tentacle (chemin absolu `/api/...`),
  * avec la même base et le même jeton que les préférences — réutilisé par les
  * segments de lecture et les réglages, qui vivent sous d'autres préfixes.
  */
 export async function tentacleApiFetch<T>(apiPath: string, init?: RequestInit): Promise<T> {
+  refuseWithoutTentacleServer(apiPath);
   const headers: Record<string, string> = {
     ...getAuthHeader(),
     ...clientFetchAnnounceHeaders(apiPath),
@@ -114,22 +100,26 @@ export interface TrackResolution {
 // ---------- Hooks ----------
 
 export function useLibraryPreferences(options?: { enabled?: boolean }) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("account.serverPreferences");
   const hasToken = !!_tokenOverride
     || (typeof localStorage !== "undefined" && !!(localStorage.getItem("tentacle_token") || localStorage.getItem("tentacle_user")));
 
   return useQuery({
     queryKey: ["library-preferences"],
     queryFn: () => prefFetch<LibraryPreference[]>("/"),
-    enabled: hasToken && (options?.enabled ?? true),
+    enabled: here && hasToken && (options?.enabled ?? true),
     staleTime: 5 * 60_000,
   });
 }
 
 export function useLibraryPreference(libraryId: string | undefined) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("account.serverPreferences");
   return useQuery({
     queryKey: ["library-preferences", libraryId],
     queryFn: () => prefFetch<LibraryPreference | null>(`/${libraryId}`),
-    enabled: !!libraryId,
+    enabled: here && !!libraryId,
     staleTime: 5 * 60_000,
     // Voir `useItemTrackPreference` : l'absence répond 200 + `null` désormais.
     retry: false,
@@ -191,10 +181,12 @@ export function useResolveMediaTracks() {
 // ---------- Langues retenues par contenu ----------
 
 export function useItemTrackPreference(itemId: string | undefined) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("account.serverPreferences");
   return useQuery({
     queryKey: ["item-track-preference", itemId],
     queryFn: () => prefFetch<ItemTrackPreference | null>(`/item/${itemId}`),
-    enabled: !!itemId,
+    enabled: here && !!itemId,
     staleTime: 5 * 60_000,
     // Aucune préférence pour ce contenu est un état NORMAL : le serveur rend
     // désormais 200 + `null` (un 404 noircissait la console du navigateur, et
@@ -242,12 +234,14 @@ export function useDeleteItemTrackPreference() {
 
 /** Fetch the user's stored interface language from backend */
 export function useInterfaceLanguage() {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("account.serverPreferences");
   const hasToken = !!_tokenOverride
     || (typeof localStorage !== "undefined" && !!(localStorage.getItem("tentacle_token") || localStorage.getItem("tentacle_user")));
   return useQuery({
     queryKey: ["interface-language"],
     queryFn: () => prefFetch<{ language: string | null }>("/language"),
-    enabled: hasToken,
+    enabled: here && hasToken,
     staleTime: 60_000,
   });
 }

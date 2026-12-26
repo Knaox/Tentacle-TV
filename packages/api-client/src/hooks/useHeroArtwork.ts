@@ -4,6 +4,7 @@ import type { HeroArtwork } from "@tentacle-tv/shared";
 import { useJellyfinClient } from "./useJellyfinClient";
 import type { ImageType } from "../jellyfin/urlBuilder";
 import { tentacleApiFetch } from "./usePreferences";
+import { useFunctionHere } from "../core/functionHere";
 
 /** Les images de repli d'un titre (`GET /api/hero/artwork/:itemId`). */
 export function fetchHeroArtwork(itemId: string): Promise<HeroArtwork[]> {
@@ -20,10 +21,12 @@ export function fetchHeroArtwork(itemId: string): Promise<HeroArtwork[]> {
  * cache : une image de titre ne change pas d'un passage à l'autre.
  */
 export function useHeroArtwork(itemId: string | undefined, enabled: boolean) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("library.heroArtwork");
   return useQuery({
     queryKey: ["hero-artwork", itemId],
     queryFn: () => fetchHeroArtwork(itemId as string),
-    enabled: enabled && !!itemId,
+    enabled: here && enabled && !!itemId,
     staleTime: 60 * 60 * 1000,
     retry: false,
   });

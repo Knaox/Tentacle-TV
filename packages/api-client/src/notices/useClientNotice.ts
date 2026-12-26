@@ -8,6 +8,7 @@ import { useDismissedHints, type DismissedHintsState } from "../hooks/useDismiss
 import { useServerCapabilities } from "../hooks/useServerCapabilities";
 import { useClosedNotices } from "./noticeSession";
 import { useLatestPublishedServer } from "./useLatestPublishedServer";
+import { useFunctionHere } from "../core/functionHere";
 
 /** Ce que la plateforme apporte : le compte, la version du serveur, son exigence, la page. */
 export interface ClientNoticeInput {
@@ -89,12 +90,14 @@ export function clientNoticeOf(input: ClientNoticeInput, data: ClientNoticeData)
  */
 export function useClientNotice(input: ClientNoticeInput): ClientNotice | null {
   const closedThisSession = useClosedNotices();
-  const { data: hints } = useDismissedHints({ enabled: input.isAdmin });
-  const { data: metadata } = useAdminMetadataStatus({ enabled: input.isAdmin });
-  const { data: adminKey } = useAdminKeyHealth({ enabled: input.isAdmin });
+  // TRANSITION — ces avertissements parlent du SERVEUR Tentacle : sans lui (session directe), personne à avertir.
+  const isAdmin = useFunctionHere("server.config") && input.isAdmin;
+  const { data: hints } = useDismissedHints({ enabled: isAdmin });
+  const { data: metadata } = useAdminMetadataStatus({ enabled: isAdmin });
+  const { data: adminKey } = useAdminKeyHealth({ enabled: isAdmin });
   const { capabilities, known } = useServerCapabilities();
-  const latestPublished = useLatestPublishedServer({ enabled: input.isAdmin });
-  return clientNoticeOf(input, {
+  const latestPublished = useLatestPublishedServer({ enabled: isAdmin });
+  return clientNoticeOf({ ...input, isAdmin }, {
     hints, tmdbConfigured: metadata?.tmdb.configured, adminKeyState: adminKey?.state, closedThisSession,
     capabilities: known ? capabilities : undefined, latestPublished,
   });

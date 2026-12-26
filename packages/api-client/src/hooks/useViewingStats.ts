@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { deviceTimeZone, withViewingStatsDefaults } from "@tentacle-tv/shared";
 import type { StatsLocale, ViewingStats, ViewingStatsPeriod } from "@tentacle-tv/shared";
 import { TentacleApiError, tentacleApiFetch } from "./usePreferences";
+import { useFunctionHere } from "../core/functionHere";
 
 /**
  * Les statistiques de visionnage du compte (`GET /api/stats/me`).
@@ -53,10 +54,12 @@ export function viewingStatsFailure(error: unknown): ViewingStatsFailure {
  * alors depuis son cache.
  */
 export function useViewingStats(period: ViewingStatsPeriod, locale: StatsLocale, options: { enabled?: boolean } = {}) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("stats.watch");
   return useQuery({
     queryKey: viewingStatsKey(period, locale),
     queryFn: () => fetchViewingStats(period, locale),
-    enabled: options.enabled ?? true,
+    enabled: here && (options.enabled ?? true),
     staleTime: 5 * 60_000,
     gcTime: 30 * 60_000,
     placeholderData: (previous) => previous,

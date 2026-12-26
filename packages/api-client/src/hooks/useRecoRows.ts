@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { markRecoDismissed } from "../reco/recoRetirementState";
 import { dropRecoItemEverywhere, invalidateRecoQueries } from "./useRecoPage";
 import { tentacleApiFetch } from "./usePreferences";
+import { useFunctionHere } from "../core/functionHere";
 
 // Les types vivent dans recoTypes ; ré-exportés pour les importeurs historiques.
 // Les anciens hooks par rangée (useRecoOverview, useRecoRow) n'existent plus :
@@ -56,10 +57,12 @@ export function useRecoWarmup() {
 
 /** Grille de démarrage à froid : des titres de la bibliothèque à noter. */
 export function useColdStartTitles(enabled: boolean) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("reco.forYou");
   return useQuery({
     queryKey: ["reco", "coldstart"],
     queryFn: () => tentacleApiFetch<{ items: ColdStartTitle[] }>("/api/reco/coldstart"),
     staleTime: 10 * 60_000,
-    enabled,
+    enabled: here && enabled,
   });
 }

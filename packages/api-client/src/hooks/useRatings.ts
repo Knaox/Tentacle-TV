@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tentacleApiFetch } from "./usePreferences";
 import { dropRecoItemUnlessHeld } from "../reco/recoCacheItems";
 import { invalidateRecoQueries } from "./useRecoPage";
+import { useFunctionHere } from "../core/functionHere";
 
 export type RatingMediaType = "movie" | "series" | "episode";
 
@@ -67,13 +68,16 @@ export function hasRatingsSession(): boolean {
  * millier de lignes) plutôt que d'ouvrir une requête par titre affiché.
  */
 export function useMyRatings(options?: { enabled?: boolean }) {
+  // TRANSITION — l'écran d'aujourd'hui ne sait noter que par le serveur Tentacle ; le neuf notera par le
+  // moteur, qui le sait aussi en direct (`library.personalRating`).
+  const here = useFunctionHere("server.config");
   return useQuery({
     queryKey: ["ratings"],
     queryFn: () => tentacleApiFetch<UserRatingEntry[]>("/api/ratings"),
     staleTime: 60_000,
     // `enabled: false` = un écran qui n'affiche aucune étoile (lecture locale) :
     // pas une requête de plus pour rien.
-    enabled: hasRatingsSession() && (options?.enabled ?? true),
+    enabled: here && hasRatingsSession() && (options?.enabled ?? true),
   });
 }
 

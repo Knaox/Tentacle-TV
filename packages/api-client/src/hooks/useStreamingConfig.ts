@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { functionHere, useFunctionHere } from "../core/functionHere";
 
 let _backendBase = "";
 
@@ -44,7 +45,8 @@ export class StreamingConfigUnavailable extends Error {
  *  - réponse sans jeton (`jellyfinToken: null`, ou refus 4xx) : un MODE, la
  *    lecture par le proxy. */
 export async function fetchStreamingConfig(token: string | null): Promise<StreamingConfig> {
-  if (!token) return DISABLED_CONFIG;
+  // TRANSITION — session directe : le client parle DÉJÀ à Jellyfin lui-même ; aucun serveur n'a de voie à confier.
+  if (!token || !functionHere("server.streamingConfig")) return DISABLED_CONFIG;
 
   const headers: Record<string, string> = {};
   // Real token for mobile/desktop; web uses httpOnly cookies
@@ -80,12 +82,14 @@ export async function fetchStreamingConfig(token: string | null): Promise<Stream
  * Polls every 5 minutes to pick up admin changes without re-login.
  */
 export function useStreamingConfig(token: string | null) {
+  // TRANSITION — session directe : pas de serveur Tentacle à qui le demander (`functionHere`).
+  const here = useFunctionHere("server.streamingConfig");
   return useQuery<StreamingConfig>({
     queryKey: [STREAMING_CONFIG_QUERY_KEY, token],
     queryFn: () => fetchStreamingConfig(token),
     staleTime: 5 * 60_000,
     gcTime: 30 * 60_000,
     retry: false,
-    enabled: !!token,
+    enabled: here && !!token,
   });
 }
