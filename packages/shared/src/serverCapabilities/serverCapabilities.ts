@@ -404,6 +404,12 @@ export const SERVER_CAPABILITIES = {
    *  répond à la détection du réseau local (UDP 7360). Sans elle : « Jumeler une TV » et son code de
    *  quatre caractères, comme avant ; un téléphone se connecte par mot de passe. */
   "account.quickConnect": "1.50.0",
+  /** L'autre sens de la connexion rapide (`quickConnect/quickConnectInvite.ts`) : un appareil DÉJÀ connecté
+   *  montre un code et son QR code (`POST /api/quick-connect/invite`), le téléphone les lit
+   *  (`POST /api/quick-connect/join`), l'appareil connecté confirme. Un code à usage unique, de courte durée ; la
+   *  session est retirée par le secret du téléphone, scellée pour sa clé. Sans elle : l'appareil connecté ne montre
+   *  aucun code, le nouvel appareil affiche le sien comme avant. */
+  "account.quickConnectInvite": "1.61.0",
   /** Les familles COMPOSÉES PAR L'ADMINISTRATION (`family/familyAdmin.ts`, routes
    *  `/api/admin/family/families*`) : un administrateur, en session personnelle, choisit les comptes
    *  d'une famille, son propriétaire et les rôles (membre, parent) — sans invitation : placés, ils
