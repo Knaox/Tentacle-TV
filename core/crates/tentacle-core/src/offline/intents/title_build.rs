@@ -76,7 +76,7 @@ fn side_car_format(codec: &str) -> &'static str {
     }
 }
 
-fn lang_tag(stream: &Value) -> String {
+pub fn lang_tag(stream: &Value) -> String {
     let mut parts = vec![text(stream, "Language").unwrap_or("und").to_lowercase()];
     if stream.get("IsForced").and_then(Value::as_bool) == Some(true) {
         parts.push("forced".to_owned());

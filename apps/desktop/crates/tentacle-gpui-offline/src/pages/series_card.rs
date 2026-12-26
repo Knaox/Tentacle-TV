@@ -1,6 +1,5 @@
 //! LA CARTE D'UNE SÉRIE EN ROUTE : ses épisodes ensemble, leur part commune, leurs gestes d'un bloc. Une série
 //! entière tient sur une ligne ; le chevron la déplie.
-use std::time::Instant;
 
 use gpui::{Context, Div, SharedString, div, prelude::*, px};
 use tentacle_client::{OfflineListEntry, OfflineStatus};
@@ -15,6 +14,7 @@ use super::parts::{gauge, quiet, strong, thumb};
 use super::words;
 use crate::queue::gestures::{to_pause, to_resume};
 use crate::queue::pictures::Art;
+use crate::queue::rate::now_ms;
 use crate::queue::step;
 
 /// Une série en route : ses épisodes ensemble, leurs gestes ensemble.
@@ -26,7 +26,7 @@ pub(super) fn series(
     cx: &mut Context<DownloadsPage>,
 ) -> Div {
     let p = theme::palette();
-    let now = Instant::now();
+    let now = now_ms();
     let queue = page.queue.read(cx);
     // La même règle que pour tout le lot, restreinte à ces épisodes.
     let seed = OfflineQueueLot {

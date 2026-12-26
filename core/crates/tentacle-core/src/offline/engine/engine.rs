@@ -23,6 +23,7 @@ use super::queue::{
 };
 use super::retry::{count_awaiting_retry, next_retry_due_at, requeue_due_retries};
 use super::rows::OfflineStatus;
+use super::transfer::TransferFlags;
 use crate::offline::rules::retry::{
     NETWORK_RETRY_DELAYS_MS, OfflineHoldState, OfflineHoldTracker, OfflineNetworkRetryLadder, PREPARE_PHASE,
     enters_prepare,
@@ -133,6 +134,15 @@ impl OfflineEngine {
     /// La réserve que la plateforme laisse libre sur le disque.
     pub fn margin_bytes(&self) -> i64 {
         self.limits.margin_bytes
+    }
+
+    pub fn limits(&self) -> &EngineLimits {
+        &self.limits
+    }
+
+    /// Les bascules d'un transfert en vol ; `None` : il ne l'est pas.
+    pub fn flags_of(&self, file_id: i64) -> Option<TransferFlags> {
+        self.active.get(&file_id).map(|active| active.flags)
     }
 
     /// Ce que la plateforme règle a changé : la file est relue.

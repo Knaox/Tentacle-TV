@@ -38,10 +38,8 @@ pub fn variant(entry: &OfflineListEntry) -> String {
     }
 }
 
-/// La taille d'un titre : attendue pendant son transfert, réelle ensuite.
-pub fn size_of(entry: &OfflineListEntry) -> i64 {
-    entry.file.expected_size.unwrap_or(0).max(entry.file.bytes_done).max(0)
-}
+/// La taille d'un titre : attendue pendant son transfert, réelle ensuite (règle du moteur).
+pub use tentacle_core::offline::shelf::kept::size_of;
 
 /// La part transférée, de 0 à 1 ; `None` sans taille attendue.
 pub fn share(entry: &OfflineListEntry) -> Option<f32> {
@@ -79,7 +77,7 @@ pub fn reason(code: Option<&str>) -> String {
 }
 
 /// Où en est un titre de la file, en mots de tous les jours.
-pub fn state(entry: &OfflineListEntry, rates: &Rates, now: std::time::Instant) -> String {
+pub fn state(entry: &OfflineListEntry, rates: &Rates, now: u64) -> String {
     let file = &entry.file;
     match file.status {
         OfflineStatus::Downloading if file.phase.as_deref() == Some("finalize") => {

@@ -3,11 +3,12 @@
 //! sont menées : les évènements partent vers l'hôte, le réseau part en tâche
 //! de fond, le réveil est réarmé.
 
-use super::{net, provider, subtitles, wake};
+use super::{device, net, pilot, provider, subtitles, wake};
 use crate::context::CoreContext;
 use crate::door::{Event, Refusal};
 use crate::offline::engine::engine_types::EngineOutput;
 use crate::offline::events::OfflineEvent;
+use crate::offline::shelf::watch;
 use crate::offline::state::{OfflineOpened, OfflineState};
 
 /// Une intention du moteur avant `engineOpen` (ou après `engineClose`).
@@ -70,9 +71,21 @@ pub(super) fn deliver(context: &CoreContext, outputs: Vec<EngineOutput>) {
             EngineOutput::Call(call) => net::call(context, call),
             EngineOutput::Playlist { file_id, url, headers } => net::playlist(context, file_id, url, headers),
             said => {
-                // Le média part D'ABORD ; ses sous-titres viennent pendant, demandés par le moteur.
-                if let EngineOutput::Transfer { file_id, .. } = &said {
-                    subtitles::follow(context, *file_id);
+                match &said {
+                    // Le média part D'ABORD ; ses sous-titres viennent pendant, demandés par le moteur.
+                    EngineOutput::Transfer { file_id, request } => {
+                        subtitles::follow(context, *file_id);
+                        if let Some(puller) = pilot::puller(context) {
+                            pilot::start(context, puller, *file_id, request.clone());
+                            continue;
+                        }
+                    }
+                    EngineOutput::Signal { file_id, flags } if pilot::signal(context, *file_id, *flags) => continue,
+                    EngineOutput::Progress {
+                        file_id, bytes_done, ..
+                    } => watch::note(context, *file_id, *bytes_done),
+                    EngineOutput::Changed => device::kept_changed(context),
+                    _ => {}
                 }
                 if let Some(event) = OfflineEvent::from_output(said) {
                     context.events.emit(&Event::Offline(event));

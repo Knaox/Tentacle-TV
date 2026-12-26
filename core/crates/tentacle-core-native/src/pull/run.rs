@@ -1,54 +1,54 @@
-//! UN transfert : tirer le média dans le `.part`, avec reprise par plage, et dire
-//! comment il s'est arrêté (`OfflineDriverOutcome`). Le contrat est celui du pilote
-//! natif du mobile (`apps/mobile/src/offline/core/transferPilot.ts`).
+//! UN tirage : le média dans son `.part`, avec reprise par plage, et comment il s'est arrêté.
 //!
 //! ⚠️ `request.headers` porte le JETON : jamais journalisé, jamais écrit sur le disque.
 
 use std::io::Write;
 use std::task::Poll;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use tentacle_core::offline::events::OfflineTransferRequest;
-use tentacle_core::offline::intents::engine_types::{OfflineDriverFailure, OfflineDriverOutcome};
+use tentacle_core::host::{PullEnd, PullFailure, PullNews, PullRequest, PullStop};
+use tentacle_core::offline::engine::files::real_path;
 use tokio::sync::watch;
 
 use super::plan::{BodyPlan, Throttle, body_plan, disk_full, expected_total};
 
-/// Les bascules qu'un `signal` du moteur pose sur un transfert en vol.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Flags {
-    pub pause: bool,
-    pub cancel: bool,
-}
-
-/// Le pilote a lâché le transfert (bascules perdues) : arrêter comme une annulation.
-const CANCELED: Flags = Flags {
+/// Le moteur a lâché le tirage (bascules perdues) : s'arrêter comme à une annulation.
+const CANCELED: PullStop = PullStop {
     pause: false,
     cancel: true,
 };
 
-/// Ce que le transfert rapporte en chemin.
-pub trait Reports: Send {
-    fn total(&self, total_bytes: i64);
-    fn bytes(&self, bytes: i64);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+/// Un serveur muet au milieu d'un corps vaut une coupure : sans ce délai, rien ne relancerait jamais.
+/// Plus long que ce qu'une extension met à répondre qu'elle prépare (45 s).
+const SILENCE_TIMEOUT: Duration = Duration::from_secs(90);
+
+pub fn client() -> Option<reqwest::Client> {
+    // Un fournisseur déjà posé (un autre composant du processus) est gardé.
+    let _ = crate::tls_provider::ring_provider().install_default();
+    let builder = reqwest::Client::builder()
+        .connect_timeout(CONNECT_TIMEOUT)
+        .read_timeout(SILENCE_TIMEOUT);
+    crate::tls_provider::bench_authority(builder).build().ok()
 }
 
-fn stopped(flags: Flags, bytes_known: i64) -> Option<OfflineDriverOutcome> {
-    if flags.cancel {
-        Some(OfflineDriverOutcome::Canceled)
-    } else if flags.pause {
-        Some(OfflineDriverOutcome::Paused { bytes_known })
+fn stopped(asked: PullStop, bytes: i64) -> Option<PullEnd> {
+    if asked.cancel {
+        Some(PullEnd::Canceled)
+    } else if asked.pause {
+        Some(PullEnd::Paused { bytes })
     } else {
         None
     }
 }
 
-fn failed(cause: OfflineDriverFailure, bytes_known: i64) -> OfflineDriverOutcome {
-    OfflineDriverOutcome::Failed { cause, bytes_known }
+fn failed(failure: PullFailure, bytes: i64) -> PullEnd {
+    PullEnd::Failed { failure, bytes }
 }
 
 fn open_part(path: &str, append: bool) -> std::io::Result<std::fs::File> {
-    if let Some(dir) = std::path::Path::new(path).parent() {
+    let path = real_path(path);
+    if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
     std::fs::OpenOptions::new()
@@ -61,11 +61,11 @@ fn open_part(path: &str, append: bool) -> std::io::Result<std::fs::File> {
 
 pub async fn run(
     client: &reqwest::Client,
-    request: &OfflineTransferRequest,
-    mut flags: watch::Receiver<Flags>,
-    reports: &(dyn Reports + Sync),
-) -> OfflineDriverOutcome {
-    if let Some(outcome) = stopped(*flags.borrow(), request.resume_from.max(0)) {
+    request: &PullRequest,
+    mut asked: watch::Receiver<PullStop>,
+    news: &(dyn Fn(PullNews) + Send + Sync),
+) -> PullEnd {
+    if let Some(outcome) = stopped(*asked.borrow(), request.resume_from.max(0)) {
         return outcome;
     }
     let mut builder = client.get(&request.url);
@@ -76,12 +76,15 @@ pub async fn run(
         builder = builder.header("Range", format!("bytes={}-", request.resume_from));
     }
     let send = builder.send();
-    let mut response = match race(send, flags.wait_for(|f| f.pause || f.cancel)).await {
+    let mut response = match race(send, asked.wait_for(|stop| stop.pause || stop.cancel)).await {
         Next::Chunk(Ok(response)) => response,
-        Next::Chunk(Err(_)) => return failed(OfflineDriverFailure::Network, request.resume_from.max(0)),
+        Next::Chunk(Err(_)) => return failed(PullFailure::Network, request.resume_from.max(0)),
         Next::Stop(current) => {
-            return stopped(current.map(|f| *f).unwrap_or(CANCELED), request.resume_from.max(0))
-                .unwrap_or(OfflineDriverOutcome::Threw);
+            return stopped(
+                current.map(|stop| *stop).unwrap_or(CANCELED),
+                request.resume_from.max(0),
+            )
+            .unwrap_or(PullEnd::Canceled);
         }
     };
     let status = response.status().as_u16();
@@ -92,60 +95,53 @@ pub async fn run(
         .map(str::to_owned);
     let plan = body_plan(status, request.resume_from);
     let BodyPlan::Write { append } = plan else {
-        return OfflineDriverOutcome::Done {
-            status: i64::from(status),
-            retry_after,
-        };
+        return PullEnd::Done { status, retry_after };
     };
     if let Some(total) = expected_total(plan, request.resume_from, response.content_length()) {
-        reports.total(total);
+        news(PullNews::Total(total));
     }
     let mut written = if append { request.resume_from } else { 0 };
     let mut file = match open_part(&request.part_path, append) {
         Ok(file) => file,
-        Err(error) if disk_full(&error) => return failed(OfflineDriverFailure::DiskFull, written),
-        Err(_) => return failed(OfflineDriverFailure::Io, written),
+        Err(error) if disk_full(&error) => return failed(PullFailure::DiskFull, written),
+        Err(_) => return failed(PullFailure::Io, written),
     };
     let mut throttle = Throttle::default();
     loop {
-        let chunk = match race(response.chunk(), flags.wait_for(|f| f.pause || f.cancel)).await {
+        let chunk = match race(response.chunk(), asked.wait_for(|stop| stop.pause || stop.cancel)).await {
             Next::Chunk(chunk) => chunk,
             Next::Stop(current) => {
                 let _ = file.flush();
-                return stopped(current.map(|f| *f).unwrap_or(CANCELED), written)
-                    .unwrap_or(OfflineDriverOutcome::Threw);
+                return stopped(current.map(|stop| *stop).unwrap_or(CANCELED), written).unwrap_or(PullEnd::Canceled);
             }
         };
         match chunk {
             Ok(Some(bytes)) => {
                 if let Err(error) = file.write_all(&bytes) {
                     let cause = if disk_full(&error) {
-                        OfflineDriverFailure::DiskFull
+                        PullFailure::DiskFull
                     } else {
-                        OfflineDriverFailure::Io
+                        PullFailure::Io
                     };
                     return failed(cause, written);
                 }
                 written += bytes.len() as i64;
                 if throttle.due(Instant::now()) {
-                    reports.bytes(written);
+                    news(PullNews::Bytes(written));
                 }
             }
             Ok(None) => break,
             Err(_) => {
                 let _ = file.flush();
-                return failed(OfflineDriverFailure::Network, written);
+                return failed(PullFailure::Network, written);
             }
         }
     }
     if file.sync_all().is_err() {
-        return failed(OfflineDriverFailure::Io, written);
+        return failed(PullFailure::Io, written);
     }
-    reports.bytes(written);
-    OfflineDriverOutcome::Done {
-        status: i64::from(status),
-        retry_after,
-    }
+    news(PullNews::Bytes(written));
+    PullEnd::Done { status, retry_after }
 }
 
 /// Ce qui arrive d'abord : un morceau du corps, ou une demande d'arrêt.

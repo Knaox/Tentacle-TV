@@ -22,7 +22,7 @@ use crate::offline::rules::variants::LIGHT_PRESETS;
 /// Le palier de l'Allégé quand l'écran n'en choisit pas (`useDownloadDialogState` : 720p).
 pub const DEFAULT_LIGHT_PRESET: &str = "p720";
 /// Les champs qu'un lot demande à Jellyfin.
-const FIELDS: &str = "MediaSources,MediaStreams";
+pub(super) const FIELDS: &str = "MediaSources,MediaStreams";
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type")]
@@ -141,7 +141,7 @@ fn presets_of(capabilities: &OfflineDownloadCapabilities) -> Vec<OfflineTitleCho
         .collect()
 }
 
-fn is_id(id: &str) -> bool {
+pub(super) fn is_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 

@@ -1,5 +1,5 @@
-//! LE HORS LIGNE DES FILMS du bureau GPUI (`apps/web/src/downloads/` de la référence) : le PILOTE
-//! de transfert (tirer le média sur le disque, pour le moteur), puis la page des titres gardés
+//! LE HORS LIGNE DES FILMS du bureau GPUI (`apps/web/src/downloads/` de la référence) : le moteur
+//! ouvert sur la base de l'appareil (il tire lui-même les médias), puis la page des titres gardés
 //! (`/downloads`) et les fiches hors ligne (`/offline/*`). La base, la file, les reprises et les
 //! règles sont celles du MOTEUR (`tentacle-core` `offline/`) ; la feuille « garder hors ligne »
 //! vit sur la fiche (`tentacle-gpui-detail`), qui demande au moteur sans passer par ici.
@@ -21,7 +21,7 @@ pub mod remove;
 pub mod settings;
 pub mod settings_controls;
 
-/// À appeler une fois par le binaire : le pilote démarre pour la vie de l'app, sur le dossier de
+/// À appeler une fois par le binaire : le moteur s'ouvre pour la vie de l'app, sur le dossier de
 /// données de l'appareil (`tentacle-local.db`, `downloads/` — les mêmes que sous CEF).
 pub fn init(cx: &mut App, data_dir: PathBuf) {
     keep::init(cx);
@@ -29,14 +29,15 @@ pub fn init(cx: &mut App, data_dir: PathBuf) {
     pages::init(cx);
     catalog::init(cx);
     provide_settings(cx);
-    let Ok(rt) = tokio::runtime::Handle::try_current() else {
+    // Un essai d'écran, sans réseau : rien à ouvrir.
+    if tokio::runtime::Handle::try_current().is_err() {
         return;
-    };
+    }
     // Le moteur est posé par la coquille, APRÈS les `init` des zones : la tâche le prend une fois
     // l'app lancée.
     cx.spawn(async move |cx| {
         let client = cx.update(|cx| engine::client(cx));
-        driver::drive(client, data_dir, rt, cx);
+        driver::drive(client, data_dir, cx);
     })
     .detach();
 }

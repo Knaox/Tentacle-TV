@@ -168,6 +168,8 @@ fn run(config: &str, mut inbox: UnboundedReceiver<Command>, ready: &mpsc::Sender
             datagrams: UdpProbe::offered(),
             // Le pli scellé de la connexion rapide.
             sealing: Some(Rc::new(crate::sealing::RingSealedBox::default())),
+            // Les titres gardés, sur un fil à eux (Android, bureau) ; iOS les confie à son système.
+            puller: Some(Rc::new(crate::pull::ReqwestPuller::default())),
         };
         let core = match Core::start(config, host) {
             Ok(core) => Rc::new(core),

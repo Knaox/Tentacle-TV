@@ -107,6 +107,7 @@ pub const WRITES: &[Write] = &[
     // ── sur l'appareil (le reste s'annonce par `offline/changed`)
     write("offline.settingSet", &[Kept]),
     write("offline.settingRemove", &[Kept]),
+    write("offline.setTransferSettings", &[Kept]),
     // ── Octave
     write("octave.music:setFavorite", &[MusicLikes]),
     write("octave.music:createPlaylist", &[MusicPlaylists]),

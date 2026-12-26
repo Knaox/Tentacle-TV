@@ -16,6 +16,7 @@ use crate::offline::engine::reconcile::complete_item_ids;
 use crate::offline::runtime;
 use crate::offline::runtime::local::{stored, viewer, with_base};
 use crate::offline::runtime::resync::{self, OfflineSyncResult, OfflineSyncScope};
+use crate::offline::runtime::returns;
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type")]
@@ -86,11 +87,7 @@ pub async fn handle(context: &CoreContext, intent: OfflineSyncIntent) -> Result<
             None => Vec::new(),
         }),
         OfflineSyncIntent::PrepareOffline => {
-            if crate::offline::resume_snapshot::refresh(context).await {
-                crate::offline::photo::resume_pending(context);
-                // Les pochettes de la musique gardée avant qu'elles ne se gardent (vague 4J, J-7).
-                crate::offline::music_covers::spawn(context);
-            }
+            returns::prepare(context).await;
             OfflineSyncAnswer::PrepareOffline(())
         }
     })

@@ -13,9 +13,9 @@
 use std::rc::Rc;
 
 use super::local::with_base;
-use super::owner;
 use super::provider::declared;
 use super::step::{CLOSED, deliver, step};
+use super::{device, owner};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::JellyfinError;
@@ -73,6 +73,8 @@ pub async fn open(
     // Lu AVANT de regarder si le moteur est ouvert : plus rien n'attend ensuite, deux ouvertures à la
     // fois n'ouvriraient pas la base deux fois.
     let account = device_account(context).await;
+    // Un appareil qu'on emporte a déjà dit son réseau : c'est lui qui règle, avant que rien ne parte.
+    let limits = device::limits(context, limits);
     let same = context.read_state(|state: &OfflineState| {
         state
             .opened
@@ -107,6 +109,7 @@ pub async fn open(
             let random = context.random.clone();
             engine.set_session_ids(move || random.hex(16));
             // Les réglages AVANT le démarrage : un réseau interdit ne laisse rien partir.
+            let pulls = limits.pulls;
             let mut asked = engine.set_limits(limits, context.now_ms())?;
             // Ouvert en mode hors ligne MANUEL (gardé d'une séance à l'autre) : rien ne part (I-11).
             if context.net.is_silenced() {
@@ -124,13 +127,18 @@ pub async fn open(
                     started_for: None,
                     unheard: false,
                     prepare_tag: None,
+                    pulls,
                 });
+                // Ce qu'un tirage d'avant rapporterait ne concerne plus personne.
+                state.openings = state.openings.wrapping_add(1);
             });
             deliver(context, asked);
             keep_a_copy(context, db_path);
         }
     }
-    refresh(context).await
+    refresh(context).await?;
+    device::opened(context);
+    Ok(())
 }
 
 /// Le compte de l'appareil : la session, ou celui que l'app a mis de côté le temps d'un profil. C'est à

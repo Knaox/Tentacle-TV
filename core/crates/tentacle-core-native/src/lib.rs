@@ -18,6 +18,7 @@ mod entropy;
 pub mod ffi;
 mod http;
 mod listeners;
+mod pull;
 pub mod runtime;
 mod sealing;
 mod socket;
@@ -48,5 +49,6 @@ pub fn host(spawner: Rc<dyn Spawner>, bridge: Option<Rc<dyn HostBridge>>) -> Hos
         bridge,
         datagrams: Some(Rc::new(datagram::UdpProbe)),
         sealing: Some(Rc::new(sealing::RingSealedBox::default())),
+        puller: Some(Rc::new(pull::ReqwestPuller::default())),
     }
 }

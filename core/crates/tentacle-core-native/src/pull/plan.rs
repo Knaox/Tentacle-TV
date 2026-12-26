@@ -1,9 +1,8 @@
-//! Les règles PURES du pilote de transfert : que faire du corps d'une réponse, quand
-//! rapporter les octets. Testées seules.
+//! Les règles PURES du tireur : que faire du corps d'une réponse, quand rapporter les octets.
 
 use std::time::{Duration, Instant};
 
-/// Au plus quatre rapports d'octets par seconde et par fichier (comme le mobile).
+/// Au plus quatre rapports d'octets par seconde et par fichier.
 pub const BYTES_REPORT_EVERY: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,8 +15,7 @@ pub enum BodyPlan {
 }
 
 /// Que faire du corps : un 206 sur une reprise continue le fichier ; un 200 alors
-/// qu'une reprise était demandée (plage ignorée) repart de zéro — le bureau sait
-/// tronquer, contrairement au téléchargeur d'Android (`range-ignored`).
+/// qu'une reprise était demandée (plage ignorée) repart de zéro.
 pub fn body_plan(status: u16, resume_from: i64) -> BodyPlan {
     match status {
         206 if resume_from > 0 => BodyPlan::Write { append: true },

@@ -61,7 +61,7 @@ pub struct Volume {
 pub struct StdFiles;
 
 /// Le chemin réel d'une cible : `file://…` décodé, sinon la cible elle-même.
-pub(super) fn real_path(target: &str) -> std::path::PathBuf {
+pub fn real_path(target: &str) -> std::path::PathBuf {
     let Some(encoded) = target.strip_prefix("file://") else {
         return std::path::PathBuf::from(target);
     };
