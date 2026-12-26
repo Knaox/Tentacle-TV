@@ -31,6 +31,14 @@ describe("se connecter par un code", () => {
     expect(play({ type: "ask" }, { type: "refused", said: { refusal: "rapid_unavailable" } })).toEqual({ kind: "over", said: { refusal: "rapid_unavailable" } });
   });
 
+  it("un lien venu du système attend un appui, et se quitte sans rien demander", () => {
+    const invited = play({ type: "invited", link: "lien", serverUrls: ["https://tv.exemple.fr"] });
+    expect(invited).toEqual({ kind: "invited", link: "lien", serverUrls: ["https://tv.exemple.fr"] });
+    expect(joinStep(invited, { type: "state", state: "expired" })).toEqual(invited);
+    expect(joinStep(invited, { type: "read" })).toEqual(READING);
+    expect(joinStep(invited, { type: "join" })).toEqual({ kind: "joining" });
+  });
+
   it("une réponse arrivée trop tard ne change plus rien", () => {
     // On a quitté le code montré pour le viseur, puis sa réponse arrive.
     expect(play({ type: "ask" }, { type: "read" }, { type: "shown", code, now: 0 })).toEqual(READING);

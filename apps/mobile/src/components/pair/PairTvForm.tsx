@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { StyleSheet, View, type TextInput } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
+import { GateButtonPlace } from "@/auth/gate/useFormInReach";
 import { Bone, Button, Icon, Title, Txt } from "@/kit";
 import { useOpened } from "@/kit/navigation";
+import { noteConnected } from "@/quickConnect/justConnected";
 import { refusalText } from "@/quickConnect/refusalWords";
 import { CodeCells } from "./CodeCells";
 import { codeSigns, pairOutcomeText } from "./pairOutcome";
@@ -35,6 +37,7 @@ export function PairTvForm() {
 function Typing({ length }: { length: number }) {
   const { t } = useTranslation(["pairing", "accountAccess", "common"]);
   const field = useRef<TextInput>(null);
+  const button = useContext(GateButtonPlace);
   const [code, setCode] = useState("");
   const [state, setState] = useState<{ error: string | null; paired: boolean }>({ error: null, paired: false });
   const { run, pending } = useCoreGesture({ ask: (typed: string) => ({ domain: "accounts", type: "pairTv", code: typed }) as const });
@@ -47,6 +50,7 @@ function Typing({ length }: { length: number }) {
     if (typed.length !== length) return;
     const answer = await run(typed);
     const error = answer.ok ? pairOutcomeText(answer.data, t) : t("pairing:relayError");
+    if (error === null) noteConnected();
     setState({ error, paired: error === null });
   }, [length, run, t]);
 
@@ -81,9 +85,11 @@ function Typing({ length }: { length: number }) {
       {state.error
         ? <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite"><Txt kind="note" tone="bad">{state.error}</Txt></View>
         : <Txt kind="note" tone="ink3">{t("pairing:codeExpireNote")}</Txt>}
-      {state.error
-        ? <Button kind="action" wide onPress={again}>{t("common:retry")}</Button>
-        : <Button kind="action" wide busy={pending} disabled={code.length !== length} onPress={() => void send(code)}>{t("pairing:pairTV")}</Button>}
+      <View ref={button} collapsable={false}>
+        {state.error
+          ? <Button kind="action" wide onPress={again}>{t("common:retry")}</Button>
+          : <Button kind="action" wide busy={pending} disabled={code.length !== length} onPress={() => void send(code)}>{t("pairing:pairTV")}</Button>}
+      </View>
     </View>
   );
 }

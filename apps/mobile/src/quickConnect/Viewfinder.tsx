@@ -3,7 +3,7 @@ import { Linking, StyleSheet } from "react-native";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { useTranslation } from "react-i18next";
-import { Button, Icon, Txt, useSkin, type IconName } from "@/kit";
+import { Button, Icon, SkinFade, Txt, useSkin, type IconName } from "@/kit";
 import { useAppActive } from "./useAppActive";
 
 /** Le même texte relu ne redit rien avant ce délai : l'appareil photo lit plusieurs fois par seconde. */
@@ -94,6 +94,10 @@ function Aside({ size, icon, text, children }: { size: number; icon: IconName; t
   );
 }
 
+/** La lueur autour de la ligne : pleine au milieu, rien aux bords. */
+const GLOW = [0, 0.34, 0] as const;
+const GLOW_AT = [0, 0.5, 1] as const;
+
 /** La ligne qui parcourt le viseur : elle dit qu'il lit. Immobile, au milieu, en mouvement réduit. */
 function Sweep({ size }: { size: number }) {
   const { styles } = useSkin();
@@ -107,7 +111,7 @@ function Sweep({ size }: { size: number }) {
   const travel = useAnimatedStyle(() => ({ transform: [{ translateY: (still ? 0.5 : 0.08 + at.value * 0.84) * size }] }), [still, size]);
   return (
     <Animated.View pointerEvents="none" style={[st.sweep, travel]}>
-      <Animated.View style={[st.glow, styles.fill.key]} />
+      <SkinFade role="key" alphas={GLOW} at={GLOW_AT} style={st.glow} />
       <Animated.View style={[st.line, styles.fill.key]} />
     </Animated.View>
   );
@@ -118,5 +122,5 @@ const st = StyleSheet.create({
   aside: { alignItems: "center", justifyContent: "center", gap: 14, padding: 22 },
   sweep: { position: "absolute", left: 0, right: 0, top: 0, height: 3 },
   line: { height: 3 },
-  glow: { position: "absolute", left: 0, right: 0, top: -9, height: 21, opacity: 0.28 },
+  glow: { position: "absolute", left: 0, right: 0, top: -26, height: 55 },
 });

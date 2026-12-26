@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClockVeil } from "@/auth/gate/ClockVeil";
+import { GateMascot } from "@/auth/gate/GateMascot";
 import { GateButtonPlace, useFormInReach } from "@/auth/gate/useFormInReach";
 import { KeyboardAvoidingArea } from "@/components/ui/KeyboardAvoidingArea";
 import { Button, GiantTitle, Gutter, SkinProvider, Txt, useGutters, useKitSize, useSkin } from "@/kit";
@@ -32,7 +33,7 @@ function Page({ title, lead, back, children, beside, alone = false }: RapidPageP
   const safe = useSafeAreaInsets();
   const shell = useShellInsets();
   const { left } = useGutters();
-  const { wide } = useKitSize();
+  const { wide, height } = useKitSize();
   const { styles } = useSkin();
   const top = Math.max(safe.top, 16);
   /** Le bas du bouton de retour : ce qui défile s'efface avant de passer dessous. */
@@ -67,10 +68,11 @@ function Page({ title, lead, back, children, beside, alone = false }: RapidPageP
               <Gutter>
                 <GiantTitle size="page">{title}</GiantTitle>
                 {lead ? <Txt tone="ink2" style={st.lead}>{lead}</Txt> : null}
-                {wide && beside ? (
+                {wide && (beside || alone) ? (
                   <View style={st.columns}>
                     <View style={st.first}>{children}</View>
-                    <View style={st.second}>{beside}</View>
+                    {/* À l'entrée, la mascotte se tient en face, comme sur la connexion. */}
+                    {alone ? <View style={st.art}><GateMascot size={Math.min(height * 0.5, 420)} shy={false} /></View> : <View style={st.second}>{beside}</View>}
                   </View>
                 ) : <View style={st.body}>{children}{beside}</View>}
               </Gutter>
@@ -90,6 +92,7 @@ const st = StyleSheet.create({
   columns: { marginTop: 24, flexDirection: "row", gap: 44 },
   first: { width: 400, flexShrink: 1, gap: 22 },
   second: { flex: 1, maxWidth: 560 },
+  art: { flex: 1, alignItems: "center", justifyContent: "center" },
   back: { position: "absolute", zIndex: 2 },
   pill: { height: BACK.height, borderRadius: BACK.height / 2 },
 });
