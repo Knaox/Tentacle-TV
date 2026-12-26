@@ -7,7 +7,7 @@ import { useCallback, useMemo } from "react";
 import { useRouter, type Href } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
+import { useFunctionHere, useTentacleConfig } from "@tentacle-tv/api-client";
 import { profilePhotoUrl } from "@/auth/storedUser";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { useExtensionNav } from "@/components/extensions/useExtensionNav";
@@ -22,8 +22,8 @@ import type { ShellTab, ShellTabs } from "./shellTypes";
 export const FILM_ROOTS = { index: "/", "for-you": "/for-you", libraries: "/libraries", extensions: "/extensions", profile: "/profile" } as const;
 export type FilmTab = keyof typeof FILM_ROOTS;
 
-const glyph = (rest: IconName, on: IconName) => (active: boolean, size: number) => (
-  <Icon name={active ? on : rest} size={size} tone={active ? "key" : "ink2"} />
+const glyph = (rest: IconName, on: IconName) => (active: boolean, size: number, lit: "key" | "ink" = "key") => (
+  <Icon name={active ? on : rest} size={size} tone={active ? lit : "ink2"} />
 );
 
 /** Aller à une racine : ce qui était empilé dessus fond, il ne se range pas dans une carte d'un autre onglet. */
@@ -46,6 +46,9 @@ export function useFilmTabs(current: string, stacked: boolean) {
   const router = useRouter();
   const go = useGoToRoot();
   const offline = useOfflineMode();
+  // La page d'aujourd'hui ne parle qu'à un serveur Tentacle : en connexion directe elle resterait vide. À retirer quand
+  // elle prendra les recommandations du moteur (vague 2).
+  const forYou = useFunctionHere("reco.forYou");
   const nav = useExtensionNav();
   const { visible: hasExtensions, multiPlugin } = nav.ext;
   const { label: extensionLabel, icon: extensionIcon, listeners } = nav;
@@ -65,18 +68,18 @@ export function useFilmTabs(current: string, stacked: boolean) {
         key: "index", label: offline ? to("tabOnDevice") : t("home"), onPress: () => press("index"),
         icon: offline ? glyph("device_mobile-regular", "device_mobile-regular") : glyph("house-regular", "house-fill"),
       },
-      offline ? null : { key: "for-you", label: t("forYou"), icon: glyph("sparkle-regular", "sparkle-fill"), onPress: () => press("for-you") },
+      offline || !forYou ? null : { key: "for-you", label: t("forYou"), icon: glyph("sparkle-regular", "sparkle-fill"), onPress: () => press("for-you") },
       offline ? null : { key: "libraries", label: t("library"), icon: glyph("film_strip-regular", "film_strip-fill"), onPress: () => press("libraries") },
       offline || !hasExtensions ? null : {
         key: "extensions", label: extensionLabel, onPress: () => press("extensions"), onLongPress: listeners.tabLongPress,
         icon: multiPlugin
           ? glyph("puzzle_piece-regular", "puzzle_piece-fill")
-          : (active, size) => <ExtensionGlyph name={extensionIcon} active={active} size={size} />,
+          : (active, size, lit = "key") => <ExtensionGlyph name={extensionIcon} tone={active ? lit : "ink2"} size={size} />,
       },
       { key: "profile", label: t("me"), icon: (active) => <MyFace active={active} />, onPress: () => press("profile") },
     ];
     return all.filter((tab): tab is ShellTab => tab !== null);
-  }, [offline, t, to, hasExtensions, extensionLabel, extensionIcon, multiPlugin, listeners, press]);
+  }, [offline, forYou, t, to, hasExtensions, extensionLabel, extensionIcon, multiPlugin, listeners, press]);
 
   const openSearch = useCallback(() => router.push("/search"), [router]);
   const shell = useMemo<ShellTabs>(() => ({
@@ -86,9 +89,9 @@ export function useFilmTabs(current: string, stacked: boolean) {
 }
 
 /** L'icône que l'extension a choisie : celle de son manifeste. */
-function ExtensionGlyph({ name, active, size }: { name: keyof typeof Feather.glyphMap; active: boolean; size: number }) {
+function ExtensionGlyph({ name, tone, size }: { name: keyof typeof Feather.glyphMap; tone: "key" | "ink" | "ink2"; size: number }) {
   const { color } = useSkin();
-  return <Feather name={name} size={size - 1} color={color(active ? "key" : "ink2")} />;
+  return <Feather name={name} size={size - 1} color={color(tone)} />;
 }
 
 /** Mon visage : celui du profil en cours. */

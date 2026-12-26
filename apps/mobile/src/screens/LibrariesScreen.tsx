@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, type FlatList } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Feather } from "@expo/vector-icons";
@@ -11,6 +11,7 @@ import { LIBRARY_HERO_HEIGHT, collectionIcon } from "@/components/library/Librar
 import { useHeaderHeight } from "@/components/PersistentHeader";
 import { useGlassTabBarHeight } from "@/components/navigation/GlassTabBar";
 import { useScrollChromeHandler } from "@/components/navigation/scrollChrome";
+import { onTabAgain } from "@/kit/shell/shellStore";
 import { ProblemState } from "@/components/problems/ProblemState";
 import { usePageProblem } from "@/components/problems/usePageProblem";
 import { FONT_FAMILY, RADIUS, spacing, typography, useGrid, useTheme, useThemedStyles, type AppTheme } from "@/theme";
@@ -74,6 +75,9 @@ function LibraryTab({ libraries, current, onSelect }: {
   const tabBarH = useGlassTabBarHeight();
   const onScrollChrome = useScrollChromeHandler();
   const listRef = useRef<FlatList<MediaItem>>(null);
+
+  // L'onglet retouché : la grille remonte en haut.
+  useEffect(() => onTabAgain(() => listRef.current?.scrollToOffset({ offset: 0, animated: true })), []);
 
   const capsuleItems = useMemo(
     () => libraries.map((lib) => ({ id: lib.Id, label: lib.Name, icon: collectionIcon(lib.CollectionType) })),

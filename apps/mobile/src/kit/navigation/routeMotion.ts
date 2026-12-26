@@ -12,8 +12,17 @@ export type RouteMotion = MotionStackOptions & {
 
 const param = (kind: string, name: string) => (params: Record<string, unknown>) => {
   const value = params[name];
-  return typeof value === "string" && value ? `${kind}:${value}` : null;
+  return typeof value === "string" && value ? `${kind}:${decoded(value)}` : null;
 };
+
+/** Une clé d'extension (`ext:<greffon>:<id>`) arrive encodée dans l'adresse. */
+function decoded(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
 
 /** Seul à l'écran, sans barre : il monte, on le tire pour le quitter. */
 const ALONE: RouteMotion = { motion: "rise", edge: false, chrome: "none", orientation: "all" };

@@ -119,20 +119,22 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
       </Animated.View>
       <View pointerEvents="box-none" style={[st.stage, shape === "card" && st.center, { height: free }]}>
         <GestureDetector gesture={drag}>
-          <Animated.View
-            onLayout={onLayout}
-            layout={LinearTransition.duration(TIME.fade).easing(EASE)}
-            accessibilityLabel={sheet.label}
-            style={[
-              shape === "card" ? { width: position.width } : [st.edge, position, shape === "bottom" && { bottom: 8 }],
-              { maxHeight, borderRadius: radius, paddingBottom: shape === "bottom" ? Math.max(0, room.keyboard > 0 ? 0 : room.safeBottom - 14) : 0 },
-              st.sheet, move, styles.fill.bg1,
-            ]}
-          >
-            {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
-            <GutterProvider left={side ? 20 : pad ? 26 : 20} right={side ? 20 : pad ? 26 : 20} room={position.width ?? room.width - 16}>
-              <SheetScrollContext.Provider value={scroll}>{sheet.content}</SheetScrollContext.Provider>
-            </GutterProvider>
+          {/* Deux vues : le doigt et le ressort déplacent la première, un contenu qui change de taille la seconde. */}
+          <Animated.View style={[shape === "card" ? { width: position.width } : [st.edge, position, shape === "bottom" && { bottom: 8 }], move]}>
+            <Animated.View
+              onLayout={onLayout}
+              layout={LinearTransition.duration(TIME.fade).easing(EASE)}
+              accessibilityLabel={sheet.label}
+              style={[
+                { maxHeight, borderRadius: radius, paddingBottom: shape === "bottom" && room.keyboard === 0 ? Math.max(0, room.safeBottom - 14) : 0 },
+                side && st.tall, st.sheet, styles.fill.bg1,
+              ]}
+            >
+              {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
+              <GutterProvider left={pad && !side ? 26 : 20} right={pad && !side ? 26 : 20} room={position.width ?? room.width - 16}>
+                <SheetScrollContext.Provider value={scroll}>{sheet.content}</SheetScrollContext.Provider>
+              </GutterProvider>
+            </Animated.View>
           </Animated.View>
         </GestureDetector>
       </View>
@@ -144,6 +146,7 @@ const st = StyleSheet.create({
   stage: { position: "absolute", left: 0, right: 0, top: 0 },
   center: { alignItems: "center", justifyContent: "center" },
   edge: { position: "absolute" },
+  tall: { flex: 1 },
   sheet: { overflow: "hidden", boxShadow: "0px -20px 60px -20px rgba(0, 0, 0, 0.6)" },
   handle: { width: 38, height: 5, borderRadius: 3, alignSelf: "center", marginTop: 9 },
 });

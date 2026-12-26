@@ -30,6 +30,8 @@ export interface MotionEntry {
   /** Une zone garde le doigt pour elle (curseur, carte à lancer). */
   held: SharedValue<boolean>;
   mode: MotionMode;
+  /** Il ne se montre pas (un lien profond qui rend la main) : jamais de mouvement, même en remplaçant. */
+  still: boolean;
   /** Déjà ouvert à son premier rendu (lancement, lien profond) : rien à jouer. */
   opened: boolean;
   image: OriginImage | null;
@@ -51,6 +53,7 @@ export function createEntry(
   mode: MotionMode,
   rect: Rect,
   opened: boolean,
+  still: boolean,
   source: { origin: OriginMemory | null; image: OriginImage | null; radius: number },
 ): MotionEntry {
   return {
@@ -66,6 +69,7 @@ export function createEntry(
     held: makeMutable(false),
     mode,
     opened,
+    still,
     aspect: rect.h / rect.w,
     thrown: false,
     away: false,

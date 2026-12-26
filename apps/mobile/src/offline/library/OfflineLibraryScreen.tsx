@@ -8,7 +8,7 @@ import type { OfflineSeriesGroup } from "@tentacle-tv/offline-core";
 import type { OfflineEntry } from "@/offline/engineApi";
 import { FadeIn, IconButton, SubtleBackground } from "@/components/ui";
 import { homeRowFadeDelay } from "@/components/home/homeRowFade";
-import { useScrollChromeHandler } from "@/components/navigation/scrollChrome";
+import { useScrollChrome } from "@/components/navigation/scrollChrome";
 import { useHeaderHeight } from "@/components/PersistentHeader";
 import { ConnectivityPill } from "@/offline/ConnectivityPill";
 import { OfflineRowActionsSheet } from "@/offline/manage/OfflineRowActionsSheet";
@@ -48,7 +48,7 @@ export function OfflineLibraryScreen({ standalone = false }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const headerH = useHeaderHeight();
-  const onScrollChrome = useScrollChromeHandler();
+  const { ref: scrollRef, onScroll: onScrollChrome } = useScrollChrome();
   const layout = useGrid({ phoneColumns: 3 });
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<OfflineCatalogFilter>(ALL_LIBRARIES);
@@ -89,6 +89,7 @@ export function OfflineLibraryScreen({ standalone = false }: Props) {
         <OfflineMusicOrEmpty fallback={<OfflineEmptyState standalone={standalone} />} topInset={standalone ? spacing.md : headerH} />
       ) : (
         <Animated.ScrollView
+          ref={scrollRef}
           style={st.wrap}
           contentContainerStyle={{ paddingTop: standalone ? spacing.md : headerH, paddingBottom: 120 }}
           onScroll={onScrollChrome}

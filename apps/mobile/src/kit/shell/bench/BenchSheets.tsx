@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button, Caption, Field, OptionRow, Title } from "../..";
 import { Sheet } from "../sheet/Sheet";
@@ -6,9 +6,14 @@ import { SheetScroll } from "../sheet/SheetScroll";
 
 const OPTIONS = ["Ajoutés récemment", "Titre", "Année", "Note", "Durée", "Couleur", "Jamais vus", "Au hasard", "Studio", "Genre", "Pays", "Langue", "Qualité", "Taille"];
 
+let show: ((which: "long" | "field" | "side" | null) => void) | null = null;
+/** Pour un banc sans doigt : ouvre une feuille d'ici. */
+export const openBenchSheet = (which: "long" | "field" | "side" | null) => show?.(which);
+
 /** Une feuille longue (elle défile, puis se pousse), une avec un champ (elle suit le clavier), une au bord. */
 export function BenchSheets() {
   const [open, setOpen] = useState<"long" | "field" | "side" | null>(null);
+  useEffect(() => { show = setOpen; return () => { show = null; }; }, []);
   const [on, setOn] = useState(0);
   const [text, setText] = useState("");
   const close = () => setOpen(null);

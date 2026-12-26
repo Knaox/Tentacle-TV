@@ -67,9 +67,10 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
     const quiet = (route.params as Record<string, unknown> | undefined)?.__internal_expo_router_no_animation !== undefined;
     const { mode } = quiet ? { mode: "none" as MotionMode } : resolveMotion(options, index === 0);
     const opening = change.opening === route.key;
-    let source: Parameters<typeof createEntry>[4] = { origin: null, image: null, radius: 12 };
+    let source: Parameters<typeof createEntry>[5] = { origin: null, image: null, radius: 12 };
     let rect = restingRect(stage);
-    if (opening && mode === "zoom" && !change.replaces) {
+    // Mouvement réduit : la page fond, telle quelle ; aucune image ne grandit et sa carte ne se cache pas.
+    if (opening && mode === "zoom" && !change.replaces && !isCalm()) {
       const below = topScene(snapshot.scenes)?.route;
       const scope = below ? focusedLeaf(below) : null;
       const id = options.origin?.((route.params ?? {}) as Record<string, unknown>) ?? null;
@@ -79,7 +80,7 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
         source = { origin: { uid: found.origin.uid, id, scope }, image: found.origin.image, radius: found.origin.radius };
       } else source = { ...source, origin: { uid: 0, id, scope } };
     }
-    const entry = createEntry(route.key, mode, rect, !opening, source);
+    const entry = createEntry(route.key, mode, rect, !opening, quiet || options.motion === "none", source);
     entries.set(route.key, entry);
     return entry;
   };
@@ -129,7 +130,8 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
 
   const open = useCallback((entry: MotionEntry, replaces: boolean) => {
     const asked = takeNextHow();
-    const how: MotionMode = entry.mode === "none" ? "none" : replaces || isCalm() ? "fade" : asked ?? entry.mode;
+    // Remplacer (vidéo et musique, l'épisode suivant) : un fondu, même pour une racine, qui n'a pas de mouvement à elle.
+    const how: MotionMode = entry.still ? "none" : replaces ? "fade" : entry.mode === "none" ? "none" : isCalm() ? "fade" : asked ?? entry.mode;
     const { key, settled } = entry;
     if (how === "none") {
       entry.p.value = 1;

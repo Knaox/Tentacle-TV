@@ -1,5 +1,5 @@
 /** Une ligne de la colonne : l'icône, son nom. Repliée, il ne reste que l'icône, au centre. */
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { haptic } from "@/utils/haptics";
@@ -9,11 +9,12 @@ import { ActionGradient } from "../../components/SkinGradient";
 import { TIME } from "../../motion";
 import { Txt } from "../../text/Txt";
 import { MORPH } from "../morph";
+import type { ShellTab } from "../shellTypes";
 
 export interface ColumnRowProps {
   label: string;
   spokenLabel?: string;
-  icon: (on: boolean, size: number) => ReactNode;
+  icon: ShellTab["icon"];
   on?: boolean;
   thin: boolean;
   count?: number;
@@ -36,7 +37,7 @@ export const ColumnRow = memo(function ColumnRow({ label, spokenLabel, icon, on 
         style={[st.press, thin && st.center]}
       >
         <View>
-          {icon(on, thin ? 21 : 19)}
+          {icon(on, thin ? 21 : 19, "ink")}
           {thin && count ? <CountBadge count={count} style={st.corner} /> : null}
           {busy ? <Dot style={st.dot} /> : null}
         </View>
