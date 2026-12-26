@@ -28,7 +28,8 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_direct_family",
   // Le hors ligne choisi à la main (`core/…/connectivity/monitor.rs`).
   "tentacle_offline_manual",
-  // Les recherches récentes (`core/…/library/search/history.rs`).
+  // Le tri choisi pour chaque bibliothèque (`core/…/library/wall/sort.rs`) et les recherches récentes (`library/search/history.rs`).
+  "tentacle_library_sorts",
   "tentacle_recent_searches",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
