@@ -42,18 +42,21 @@ export const LibraryHead = memo(function LibraryHead({
       t("library:titles", { count: facts.total }),
       facts.unwatched > 0 ? t("library:statUnwatched", { count: facts.unwatched }) : null,
       facts.resuming > 0 ? t("library:statInProgress", { count: facts.resuming }) : null,
-      time ? t("mue:library.whole", { time }) : null,
+      // « 50 h 00 » ne se coupe pas en bout de ligne.
+      time ? t("mue:library.whole", { time: time.replace(/ /g, "\u00a0") }) : null,
     ].filter(Boolean).join(", ");
   }, [narrowed, facts, total, time, t]);
   const { state, sorts } = browse;
+  // Rien dans cette bibliothèque : la page le dit, il n'y a ni nombre à lire ni ordre à choisir.
+  const bare = !narrowed && facts?.total === 0;
   const sort = sorts.find((one) => one.by === state?.sortBy);
   return (
     <View>
       {options.length > 1 && onPick ? <View style={st.kinds}><Chips options={options} value={library.id} onChange={onPick} label={t("common:librariesTitle")} /></View> : null}
       <GiantTitle size="film" max={pad ? 150 : 108}>{library.name}</GiantTitle>
       {/* La ligne garde sa place avant que ses nombres arrivent : rien ne descend. */}
-      <Txt tone="ink2" num style={st.count}>{line || " "}</Txt>
-      <View style={st.tools}>
+      <Txt tone="ink2" num style={st.count}>{(bare ? "" : line) || " "}</Txt>
+      {bare ? null : <View style={st.tools}>
         <Button size="small" icon="shuffle-regular" busy={drawing} onPress={onRandom}>{t("mue:library.random")}</Button>
         <View style={st.grow} />
         <Button
@@ -63,7 +66,7 @@ export const LibraryHead = memo(function LibraryHead({
           {sort ? t(sort.label) : t("common:sortBy")}
         </Button>
         <RoundButton size={36} icon="magnifying_glass-regular" label={t("common:searchInLibrary", { name: library.name })} onPress={onSearch} />
-      </View>
+      </View>}
     </View>
   );
 });
