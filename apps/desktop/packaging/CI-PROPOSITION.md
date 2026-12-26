@@ -155,7 +155,7 @@ cache de 5 min de raw.githubusercontent.com) ; une branche à part (un droit d'�
 même cache) ; une Release par build (un tag et une Release de plus à chaque essai). L'adresse est
 COMPILÉE dans chaque paquet de dev : la changer demande de réinstaller une fois le paquet à la main.
 
-**Le déroulé** (`prepare`, puis `linux`, puis `dev-feed`) :
+**Le déroulé** (`prepare`, puis `linux`, puis `dev-feed-linux`) :
 
 1. `prepare` — « version » vide exigée ; feu vert de `quality.yml` ; **pré-vol du flux** si Linux est
    visé : la clé (secret `TENTACLE_UPDATE_SIGNING_KEY`, variable `TENTACLE_UPDATE_PUBLIC_KEYS`, qui
@@ -164,7 +164,8 @@ COMPILÉE dans chaque paquet de dev : la changer demande de réinstaller une foi
    (TestFlight « À tester ») ; Linux dit son commit, pas un changelog.
 2. `linux` — l'AppImage se compile avec l'adresse du flux, le canal `dev`, les clés publiques et le
    build ; aucune Release `desktop-vX.Y.Z` au cran dev.
-3. `dev-feed` (sa file `desktop-feed-dev`, `contents: write` pour lui seul) : le paquet doit DIRE le
+3. `dev-feed-linux` (`desktop-dev-feed.yml`, file `desktop-feed-dev`) — dès que Linux est construit, sans
+   attendre macOS (27/12) ; `dev-feed-testflight` complète le flux quand TestFlight est prêt. Le paquet doit DIRE le
    build et le canal attendus (`build-info.json`) ; le flux en service est relu par sa signature ;
    `deliveryManifest` (canal dev : build obligatoire et strictement croissant) ; signature ; le flux
    relu par le code de l'app (`tentacle-update-verify --current-build <build d'avant>` : la règle
