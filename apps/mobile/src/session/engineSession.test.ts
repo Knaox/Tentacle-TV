@@ -112,6 +112,18 @@ describe("ce que le moteur dit de la session", () => {
     expect(isSessionExpired()).toBe(false);
   });
 
+  it("l'adresse d'un autre serveur l'oublie aussi ; la même, non", async () => {
+    engine.keys.set("tentacle_server_url", "https://tv.example");
+    const { chooseServer } = await open();
+    const { isSessionExpired } = await import("../auth/sessionState");
+    opened();
+    emit({ type: "expired" });
+    await chooseServer("https://tv.example");
+    expect(isSessionExpired()).toBe(true);
+    await chooseServer("https://autre.example");
+    expect(isSessionExpired()).toBe(false);
+  });
+
   it("un changement prévient ceux qui montrent le compte ; un évènement d'un autre domaine, personne", async () => {
     await open();
     const { subscribeStoredUser } = await import("../auth/storedUser");
