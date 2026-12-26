@@ -3,8 +3,8 @@
  * retour, et donne à chacun son départ et son arrivée. La règle de qui se montre est dans `scenes.ts`.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { runOnJS } from "react-native-reanimated";
 import { StackActions, type NavigationHelpers, type ParamListBase, type Route } from "@react-navigation/native";
 import { fadeTo, isCalm, springTo, TIME } from "../motion";
@@ -16,6 +16,8 @@ import { resolveMotion, type MotionStackEvents, type MotionStackOptions, type Mo
 import { dropScenes, reconcileScenes, STILL, topScene, type Scene } from "./scenes";
 import { ScreenCard } from "./ScreenCard";
 import { ScreenPile } from "./ScreenSlot";
+import { useScreenHandle } from "./screenContext";
+import { stageGround } from "./stageFrame";
 import type { PullCallbacks } from "./usePull";
 import { restingRect, type MotionMode, type Stage } from "./zoomGeometry";
 
@@ -30,8 +32,9 @@ interface Props {
 
 interface Snapshot { routes: readonly StackRoute[]; scenes: Scene<StackRoute>[]; change: typeof STILL }
 
+/** Tout le verre : la hauteur de la fenêtre, sur Android, oublie la barre d'état. */
 function useStage(): Stage {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const corner = insets.top >= 44 ? 50 : 30;
   return useMemo(() => ({ width, height, corner }), [width, height, corner]);
@@ -39,6 +42,7 @@ function useStage(): Stage {
 
 export function MotionStackView({ state, descriptors, navigation }: Props) {
   const stage = useStage();
+  const nested = useScreenHandle() !== null;
   const entries = useRef(new Map<string, MotionEntry>()).current;
   const kept = useRef(new Map<string, Descriptor>()).current;
   const latest = useRef(state);
@@ -186,7 +190,7 @@ export function MotionStackView({ state, descriptors, navigation }: Props) {
   const built = scenes.map((scene, index) => ({ scene, entry: entryOf(scene.route, index) }));
 
   return (
-    <View style={styles.pile}>
+    <View ref={nested ? undefined : stageGround} collapsable={false} style={styles.pile}>
       <ScreenPile>
         {built.map(({ scene, entry }, index) => {
           const { key } = scene.route;

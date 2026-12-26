@@ -1,7 +1,6 @@
 /** Les feuilles de l'app, la dernière ouverte devant. Rien n'est monté quand aucune n'est là. */
 import { Fragment, useEffect, useState } from "react";
-import { useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKitSize } from "../../theme";
 import { useSheets } from "./sheetStore";
 import { onKeyboard } from "../keyboard";
@@ -28,7 +27,8 @@ function Sheets() {
 }
 
 function useSheetRoom(): SheetRoom {
-  const { width, height } = useWindowDimensions();
+  // Tout le verre, où la feuille se pose : la hauteur de la fenêtre, sur Android, oublie la barre d'état.
+  const { width, height } = useSafeAreaFrame();
   const safe = useSafeAreaInsets();
   const [keyboard, setKeyboard] = useState(0);
   useEffect(() => onKeyboard(safe.bottom, setKeyboard), [safe.bottom]);

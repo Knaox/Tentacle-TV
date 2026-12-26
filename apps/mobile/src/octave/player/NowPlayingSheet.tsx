@@ -7,7 +7,8 @@
  */
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, PanResponder, StyleSheet, useWindowDimensions, View } from "react-native";
+import { BackHandler, PanResponder, StyleSheet, View } from "react-native";
+import { useSafeAreaFrame } from "react-native-safe-area-context";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { usePathname } from "expo-router";
 import { AmbientBackdrop } from "./ambient/AmbientBackdrop";
@@ -50,7 +51,8 @@ export const NowPlayingSheet = memo(function NowPlayingSheet() {
 });
 
 const SheetFrame = memo(function SheetFrame({ open, onClosed }: { open: boolean; onClosed: () => void }) {
-  const { width, height } = useWindowDimensions();
+  // Tout le verre, que la forme couvre : la hauteur de la fenêtre, sur Android, oublie la barre d'état.
+  const { width, height } = useSafeAreaFrame();
   const reduceMotion = useReducedMotion();
   const origin = useMiniPlayerOrigin(width, height);
   // 0 : posé sur le mini-lecteur ; 1 : plein écran. `drag` : le doigt qui tire le lecteur vers le bas.
