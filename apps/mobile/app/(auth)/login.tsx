@@ -1,5 +1,1 @@
-import { LoginScreen } from "@/screens/LoginScreen";
-
-export default function LoginRoute() {
-  return <LoginScreen />;
-}
+export { LoginScreen as default } from "@/auth/screens/LoginScreen";
