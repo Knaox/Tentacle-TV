@@ -9,6 +9,7 @@ import { cardRatingFor, latestAdditionsLine, resolvePosterImage } from "@tentacl
 import { useResilientImage } from "@/hooks/useResilientImage";
 import type { MediaItem } from "@tentacle-tv/shared";
 import { PressableCard, ProgressBar } from "@/components/ui";
+import { Origin } from "@/kit/navigation/Origin";
 import { typography, RADIUS, SHADOW_RN, FONT_FAMILY, useTheme, useThemedStyles, type AppTheme } from "@/theme";
 import { useCardWidth } from "@/contexts/CardDensityContext";
 import { useSeriesRatingMap } from "@/contexts/SeriesRatingContext";
@@ -106,7 +107,8 @@ export const MobileMediaCard = memo(function MobileMediaCard({
       accessibilityLabel={`${item.Name}${item.ProductionYear ? `, ${item.ProductionYear}` : ""}${progress !== null ? `, ${Math.round(progress)}%` : ""}${additionsLine ? `, ${additionsLine}` : ""}${gapLabel ? `, ${gapLabel}` : ""}`}
       accessibilityState={selected === undefined ? undefined : { selected }}
     >
-      <View style={st.poster}>
+      {/* L'affiche devient la fiche, et y revient (`kit/navigation/Origin`). */}
+      <Origin id={`media:${item.Id}`} image={posterUri} radius={RADIUS.lg} style={st.poster}>
         {/* Inner clip — sépare le clipping de l'image du shadow du poster (sinon l'image déborde légèrement les coins arrondis sur certains renders). */}
         <View style={st.imageClip} pointerEvents="none">
           {posterUri === null ? (
@@ -157,7 +159,7 @@ export const MobileMediaCard = memo(function MobileMediaCard({
           </LinearGradient>
         )}
         {overlay}
-      </View>
+      </Origin>
       <Text numberOfLines={1} style={st.title}>
         {isEpisode && item.IndexNumber != null
           ? `S${String(item.ParentIndexNumber ?? 1).padStart(2, "0")}E${String(item.IndexNumber).padStart(2, "0")} · `

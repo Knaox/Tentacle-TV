@@ -1,9 +1,10 @@
 import "react-native-reanimated";
 // Avant toute requête : la page reco se demande avec sa tête des tendances.
 import "@/reco/recoTrendingHead";
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, type ComponentProps } from "react";
 import { View, StyleSheet } from "react-native";
-import { Stack, SplashScreen } from "expo-router";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SplashScreen } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { initI18n, detectLanguage, i18n } from "@tentacle-tv/shared";
@@ -44,6 +45,12 @@ import { configureOctaveMode } from "@/octave/mode/octaveModeStore";
 import { useTentacleHeld } from "@/octave/launch/tentacleHold";
 import { OctaveLaunchRedirect } from "@/octave/launch/OctaveLaunchRedirect";
 import { startupOverlayAllowed } from "@/octave/launch/tentacleOverlays";
+import { MotionStack } from "@/kit/navigation/MotionStack";
+import { ROUTE_MOTION, routeOptions } from "@/kit/navigation/routeMotion";
+import type { MotionStackOptions } from "@/kit/navigation/motionTypes";
+import { BesideColumn } from "@/kit/shell/BesideColumn";
+import { ShellLayout } from "@/kit/shell/ShellLayout";
+import { ShellMotionProvider } from "@/kit/shell/ShellMotion";
 
 // Prevent splash screen from auto-hiding
 SplashScreen.preventAutoHideAsync();
@@ -58,6 +65,17 @@ const uuid = new RNUuidGenerator();
 // français en dur — la mention légale s'affichait en français sur un
 // téléphone anglais.
 initI18n({ lng: detectLanguage() });
+
+/** Tous les écrans, chacun avec son mouvement : une seule table (`kit/navigation/routeMotion.ts`). */
+const ROUTES = Object.entries(ROUTE_MOTION).map(([name, motion]) => [name, routeOptions(motion, IS_TABLET_DEVICE)] as const);
+
+/** La barre, la colonne, les feuilles et les avis vivent autour de la pile, au-dessus de tous les écrans. */
+const inShell = (shell: ComponentProps<typeof ShellLayout>) => <ShellLayout {...shell} />;
+
+/** Chaque écran dans sa limite d'erreur, et à côté de la colonne d'une tablette s'il ne la connaît pas. */
+const onShell = (screen: Parameters<typeof withScreenBoundary>[0] & { options: MotionStackOptions }) => (
+  <BesideColumn options={screen.options} root={screen.route.name === "(tabs)"}>{withScreenBoundary(screen)}</BesideColumn>
+);
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
@@ -144,6 +162,7 @@ export default function RootLayout() {
   const serverUrlValue = useMemo(() => ({ serverUrl, setServerUrl: handleSetServerUrl }), [serverUrl, handleSetServerUrl]);
 
   return (
+    <GestureHandlerRootView style={styles.root}>
     <ErrorBoundary>
       <SafeAreaProvider>
         <ServerUrlContext.Provider value={serverUrlValue}>
@@ -159,6 +178,7 @@ export default function RootLayout() {
         </ServerUrlContext.Provider>
       </SafeAreaProvider>
     </ErrorBoundary>
+    </GestureHandlerRootView>
   );
 }
 
@@ -177,13 +197,9 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
   const tentacleHeld = useTentacleHeld();
   const allowed = (key: Parameters<typeof startupOverlayAllowed>[0]) => startupOverlayAllowed(key, tentacleHeld);
   const screenOptions = useMemo(() => ({
-    headerShown: false,
-    gestureEnabled: true,
     contentStyle: { backgroundColor: surface },
-    // Défaut app : portrait sur téléphone, libre sur tablette (iPad
-    // ET tablette Android). Déclaratif par écran via
-    // react-native-screens — `watch/[itemId]` force "all" pour que
-    // le téléphone tourne aussi dans le lecteur vidéo.
+    // Défaut de l'app : portrait sur téléphone, libre sur tablette (iPad ET tablette Android). Le lecteur,
+    // la bande-annonce et « Qui regarde ? » tournent aussi sur téléphone (`ROUTE_MOTION`).
     orientation: IS_TABLET_DEVICE ? "all" as const : "portrait_up" as const,
   }), [surface]);
   return (
@@ -195,48 +211,11 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {/* La feuille d'appui long des cartes, pour tous les écrans empilés (la
             recherche, modale, a la sienne). */}
         <CardSheetScope>
-          <Stack screenOptions={screenOptions} screenLayout={withScreenBoundary}>
-            <Stack.Screen name="(auth)" />
-            <Stack.Screen name="(tabs)" />
-            {/* Octave, le mode musique : sa propre coquille (onglets, barre latérale, mini-lecteur). */}
-            <Stack.Screen name="octave" options={{ animation: "fade", gestureEnabled: false }} />
-            <Stack.Screen name="media/[itemId]" options={{ presentation: "card" }} />
-            <Stack.Screen name="person/[personId]" options={{ presentation: "card" }} />
-            <Stack.Screen name="watch/[itemId]" options={{ presentation: "fullScreenModal", orientation: "all" }} />
-            <Stack.Screen name="trailer" options={{ presentation: "fullScreenModal", orientation: "all" }} />
-            <Stack.Screen name="plugin/[pluginId]" options={{ presentation: "card" }} />
-            <Stack.Screen name="library/[libraryId]" options={{ presentation: "card" }} />
-            <Stack.Screen name="watchlist" options={{ presentation: "card" }} />
-            <Stack.Screen name="favorites" options={{ presentation: "card" }} />
-            <Stack.Screen name="stats" options={{ presentation: "card" }} />
-            {/* Recherche : plein écran sur iPad (le page-sheet laisse l'accueil
-                visible derrière et son swipe-pour-fermer est capricieux). */}
-            <Stack.Screen name="search" options={{ presentation: IS_TABLET_DEVICE ? "fullScreenModal" : "modal" }} />
-            <Stack.Screen name="pair-tv" options={{ presentation: "card" }} />
-            <Stack.Screen name="quick-connect" options={{ presentation: "card" }} />
-            <Stack.Screen name="support" options={{ presentation: "card" }} />
-            <Stack.Screen name="about" options={{ presentation: "card" }} />
-            <Stack.Screen name="credits" options={{ presentation: "card" }} />
-            <Stack.Screen name="licenses" options={{ presentation: "card" }} />
-            <Stack.Screen name="license-text" options={{ presentation: "card" }} />
-            <Stack.Screen name="profile/[section]" options={{ presentation: "card" }} />
-            <Stack.Screen name="family" options={{ presentation: "card" }} />
-            <Stack.Screen name="who-is-watching" options={{ presentation: "fullScreenModal", orientation: "all", gestureEnabled: false }} />
-            <Stack.Screen name="settings/password" options={{ presentation: "card" }} />
-            <Stack.Screen name="settings/playback" options={{ presentation: "card" }} />
-            <Stack.Screen name="settings/notifications" options={{ presentation: "card" }} />
-            <Stack.Screen name="settings/devices" options={{ presentation: "card" }} />
-            <Stack.Screen name="settings/invites" options={{ presentation: "card" }} />
-            <Stack.Screen name="admin/sessions" options={{ presentation: "card" }} />
-            <Stack.Screen name="settings/data" options={{ presentation: "card" }} />
-            <Stack.Screen name="on-device/index" options={{ presentation: "card" }} />
-            <Stack.Screen name="on-device/series/[seriesKey]" options={{ presentation: "card" }} />
-            <Stack.Screen name="on-device/item/[itemId]" options={{ presentation: "card" }} />
-            <Stack.Screen name="on-device/library" options={{ presentation: "card" }} />
-            <Stack.Screen name="settings/on-device" options={{ presentation: "card" }} />
-
-            <Stack.Screen name="settings/personalization" options={{ presentation: "card" }} />
-          </Stack>
+          <ShellMotionProvider>
+            <MotionStack screenOptions={screenOptions} screenLayout={onShell} layout={inShell}>
+              {ROUTES.map(([name, options]) => <MotionStack.Screen key={name} name={name} options={options} />)}
+            </MotionStack>
+          </ShellMotionProvider>
         </CardSheetScope>
         <OfflineShell />
         {/* Les avertissements (serveur, TMDB, clé d'administration) : un à la fois, jamais sur le lecteur. */}
@@ -276,6 +255,7 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   loading: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: "center",

@@ -5,14 +5,14 @@ import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { GlassSurface } from "@/components/ui/GlassSurface";
 import { useGlassTabBarHeight } from "@/components/navigation/GlassTabBar";
-import { RAIL_WIDTH } from "@/components/navigation/TabRail";
+import { columnSpan } from "@/kit/shell/columnGeometry";
 import type { ExtensionPluginGroup } from "@/hooks/useExtensionSections";
 import { FONT_FAMILY, RADIUS, SHEET_MAX_WIDTH, spacing, useTheme, useThemedStyles, type AppTheme } from "@/theme";
 
 interface Props {
   plugins: ExtensionPluginGroup[];
   activePluginId: string | null;
-  /** Rail iPad paysage : le menu s'ouvre à côté du rail, pas au-dessus d'une barre basse. */
+  /** Tablette : le menu s'ouvre à côté de la colonne, pas au-dessus d'une barre du bas. */
   sideNav: boolean;
   /** Un plugin (sa dernière page vue) — ou, si `sectionId`, cette page précise. */
   onSelect: (plugin: ExtensionPluginGroup, sectionId?: string) => void;
@@ -45,7 +45,7 @@ export function ExtensionPicker({ plugins, activePluginId, sideNav, onSelect, on
   const { width: windowW } = useWindowDimensions();
   const cardW = Math.min(windowW - 2 * spacing.md, SHEET_MAX_WIDTH);
   const placement = sideNav
-    ? { left: RAIL_WIDTH + spacing.md, bottom: spacing.xl, width: 360 }
+    ? { left: columnSpan(false) + spacing.md, bottom: spacing.xl, width: 360 }
     : { left: (windowW - cardW) / 2, width: cardW, bottom: tabBarH + spacing.sm };
 
   return (

@@ -10,7 +10,7 @@
  * les crochets partagés qui lisent ces droits (`useTrackActions`, `fetchMusicRights`… d'api-client) et n'est PAS
  * affichée sans le droit ; jamais une règle recopiée ici.
  */
-export { OctavePlayerProvider, useOctavePlayer, useOptionalOctavePlayer, usePlayerSelector, usePlayerPosition, useCurrentKey } from "./OctavePlayerContext";
+export { OctavePlayerProvider, OctavePlayerScope, useOctavePlayer, useOptionalOctavePlayer, usePlayerSelector, usePlayerPosition, useCurrentKey } from "./OctavePlayerContext";
 export { MiniPlayer, type MiniPlayerProps } from "./MiniPlayer";
 export { NowPlayingSheet } from "./NowPlayingSheet";
 export { openNowPlaying, closeNowPlaying, useNowPlayingOpen } from "./nowPlayingStore";

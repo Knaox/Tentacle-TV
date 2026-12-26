@@ -1,0 +1,73 @@
+/**
+ * Le défilement d'un écran, branché une fois : tirer pour refermer quand on est en haut, la barre qui se
+ * replie et revient, le voile de l'en-tête, la page qui remonte quand on retouche son onglet.
+ */
+import { useCallback, useContext, useEffect } from "react";
+import { NavigationContext } from "@react-navigation/native";
+import {
+  runOnJS, runOnUI, scrollTo, useAnimatedRef, useAnimatedScrollHandler, useSharedValue, type SharedValue,
+} from "react-native-reanimated";
+import type Animated from "react-native-reanimated";
+import { nextFold, UNFOLDED } from "../shell/foldRule";
+import { useShellMotion } from "../shell/ShellMotion";
+import { onTabAgain, setShell } from "../shell/shellStore";
+import { useScreenHandle } from "./screenContext";
+
+const setFolded = (folded: boolean) => setShell({ folded });
+
+export interface ScreenScrollOptions {
+  /** Votre propre lecture du défilement (parallaxe), sur le fil d'interface. */
+  onScrollY?: (y: number) => void;
+}
+
+export function useScreenScroll({ onScrollY }: ScreenScrollOptions = {}) {
+  const entry = useScreenHandle()?.entry ?? null;
+  const shell = useShellMotion();
+  const navigation = useContext(NavigationContext);
+  const ref = useAnimatedRef<Animated.ScrollView>();
+  const scrollY = useSharedValue(0);
+  const top = entry?.scrollTop ?? null;
+  const shared = shell?.scrollY ?? null;
+  const fold = shell?.fold ?? null;
+
+  /** L'écran prend la main : la barre est dépliée, l'en-tête lit SA place. */
+  const take = useCallback(() => {
+    runOnUI((y: SharedValue<number>) => {
+      "worklet";
+      if (top) top.value = y.value;
+      if (shared) shared.value = y.value;
+      if (fold) fold.value = { ...UNFOLDED, lastY: y.value };
+    })(scrollY);
+    setFolded(false);
+  }, [top, shared, fold, scrollY]);
+
+  useEffect(() => {
+    if (!navigation || navigation.isFocused()) take();
+    return navigation?.addListener("focus", take);
+  }, [navigation, take]);
+
+  useEffect(() => onTabAgain(() => {
+    if (navigation && !navigation.isFocused()) return;
+    runOnUI(() => {
+      "worklet";
+      scrollTo(ref, 0, 0, true);
+    })();
+  }), [navigation, ref]);
+
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      const y = event.contentOffset.y;
+      scrollY.value = y;
+      if (top) top.value = y;
+      if (shared) shared.value = y;
+      if (fold) {
+        const was = fold.value.folded;
+        fold.value = nextFold(fold.value, y, event.contentSize.height - event.layoutMeasurement.height - y);
+        if (fold.value.folded !== was) runOnJS(setFolded)(fold.value.folded);
+      }
+      if (onScrollY) onScrollY(y);
+    },
+  }, [top, shared, fold, onScrollY]);
+
+  return { ref, onScroll, scrollEventThrottle: 1 as const, scrollY };
+}

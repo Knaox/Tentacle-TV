@@ -2,7 +2,7 @@
  * Octave (mobile) — le hub « Compte » (`/octave/account`), ouvert par l'avatar en tête des pages, à la manière
  * d'Apple Music : l'identité (photo, nom), le PROFIL (changer, code PIN, gérer la famille), OCTAVE (ses réglages,
  * la musique gardée hors ligne), l'APPARENCE d'Octave sur place. La bascule vers Tentacle TV n'y est plus :
- * elle est en tête des pages racines, à gauche de l'avatar (`OctaveLeaveButton`).
+ * elle est en tête des pages racines, à gauche de l'avatar (`ModeSwitch`, `kit/shell`).
  * Tablette : une colonne centrée, jamais un téléphone étiré.
  */
 

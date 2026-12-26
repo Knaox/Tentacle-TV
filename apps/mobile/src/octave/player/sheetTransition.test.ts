@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CONTENT_FADE_RANGE, phoneMiniRect, rangeProgress, sheetFrame, sheetOrigin, sheetRadius, tabletMiniRect } from "./sheetTransition";
+import { CONTENT_FADE_RANGE, rangeProgress, sheetFrame, sheetOrigin, sheetRadius } from "./sheetTransition";
 
 describe("passage mini-lecteur ↔ lecteur", () => {
   it("part de la place exacte de la pastille du téléphone", () => {
-    const rect = phoneMiniRect(390, 844, 83, 64, 8);
-    expect(rect).toEqual({ top: 689, left: 12, width: 366, height: 64 });
+    const rect = { top: 689, left: 12, width: 366, height: 64 };
     const origin = sheetOrigin(rect, 390, 844);
     // À 0 : le rectangle VISIBLE de la forme (écran mis à l'échelle autour de son centre) est la pastille.
     const f = sheetFrame(origin, 0);
@@ -20,17 +19,14 @@ describe("passage mini-lecteur ↔ lecteur", () => {
     expect(sheetRadius(0.5)).toBe(28);
   });
 
-  it("suit la pastille décentrée de la tablette", () => {
-    const rect = tabletMiniRect(1024, 768, 64, 248, { left: 0, right: 0, bottom: 20 });
-    expect(rect).toEqual({ top: 684, left: 264, width: 744, height: 64 });
-    const origin = sheetOrigin(rect, 1024, 768);
-    expect(origin.translateX).toBeCloseTo(264 + 372 - 512);
-    expect(origin.translateY).toBeCloseTo(684 + 32 - 384);
+  it("part de la colonne, sur tablette", () => {
+    const origin = sheetOrigin({ top: 600, left: 22, width: 216, height: 60 }, 1024, 768);
+    expect(origin.translateX).toBeCloseTo(22 + 108 - 512);
+    expect(origin.translateY).toBeCloseTo(600 + 30 - 384);
   });
 
   it("monte du bas de l'écran sans pastille mesurée", () => {
     expect(sheetOrigin(null, 390, 844)).toEqual({ translateY: 844, scaleX: 1, scaleY: 1, translateX: 0 });
-    expect(phoneMiniRect(390, 844, 83, 0, 8)).toBeNull();
     expect(sheetOrigin({ top: 900, left: 12, width: 366, height: 64 }, 390, 844).translateY).toBe(844);
   });
 

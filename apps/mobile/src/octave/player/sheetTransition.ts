@@ -41,22 +41,6 @@ export function sheetOrigin(rect: MiniPlayerRect | null, screenWidth: number, sc
   };
 }
 
-/** La pastille du téléphone : posée au-dessus de la barre d'onglets, 12 pt des bords. */
-export function phoneMiniRect(screenWidth: number, screenHeight: number, tabBarHeight: number, miniHeight: number, gap: number): MiniPlayerRect | null {
-  if (miniHeight <= 0) return null;
-  return { top: screenHeight - tabBarHeight - gap - miniHeight, left: 12, width: screenWidth - 24, height: miniHeight };
-}
-
-/** La pastille de la tablette : en bas du contenu, à droite de la barre latérale. */
-export function tabletMiniRect(
-  screenWidth: number, screenHeight: number, miniHeight: number, sidebarWidth: number,
-  insets: { left: number; right: number; bottom: number },
-): MiniPlayerRect | null {
-  if (miniHeight <= 0) return null;
-  const left = sidebarWidth + insets.left + 16;
-  return { top: screenHeight - Math.max(insets.bottom, 12) - miniHeight, left, width: screenWidth - left - 16 - insets.right, height: miniHeight };
-}
-
 /** Le contenu du lecteur paraît entre ces deux points de la progression (la forme est presque ouverte). */
 export const CONTENT_FADE_RANGE = [0.6, 0.95] as const;
 /** La forme se fond dans la pastille sous ce point (fin de fermeture) : la pastille dessous reparaît. */

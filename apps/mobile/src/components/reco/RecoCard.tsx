@@ -9,6 +9,7 @@ import {
 import { titleKey, topLabelInsetRight } from "@tentacle-tv/shared";
 import type { RecoRowItem } from "@tentacle-tv/api-client";
 import { Badge, PressableCard } from "@/components/ui";
+import { Origin } from "@/kit/navigation/Origin";
 import { typography, RADIUS, SHADOW_RN, FONT_FAMILY, motion, useThemedStyles, type AppTheme } from "@/theme";
 import { useCardWidth } from "@/contexts/CardDensityContext";
 import { CardMarkerLayer } from "@/components/cards/CardMarkerLayer";
@@ -110,7 +111,7 @@ export const RecoCard = memo(function RecoCard({ item, canOpen, onPress, onLongP
         accessibilityRole="button"
         accessibilityLabel={`${item.title}${item.year ? `, ${item.year}` : ""}`}
       >
-        <View style={st.poster}>
+        <Origin id={item.jellyfinItemId ? `media:${item.jellyfinItemId}` : null} image={showFallback ? null : poster} radius={RADIUS.lg} style={st.poster}>
           <View style={st.imageClip} pointerEvents="none">
             {showFallback ? (
               <View style={st.fallback}>
@@ -141,7 +142,7 @@ export const RecoCard = memo(function RecoCard({ item, canOpen, onPress, onLongP
             inWatchlist={onDemand ? pending : undefined}
             isFavorite={onDemand ? liked : undefined}
           />
-        </View>
+        </Origin>
         <Text numberOfLines={1} style={st.title}>{item.title}</Text>
         {subtitle && <Text numberOfLines={1} style={st.year}>{subtitle}</Text>}
         {reason && <Text numberOfLines={2} style={st.reason}>{reason}</Text>}

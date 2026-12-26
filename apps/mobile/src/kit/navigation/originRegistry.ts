@@ -42,6 +42,12 @@ export class OriginRegistry {
     this.touched = { uid, at: now };
   }
 
+  /** Désigne une image par son nom, comme si le doigt s'y était posé. */
+  touchNamed(id: string, now: number): void {
+    const handle = [...this.handles.values()].find((h) => h.id === id);
+    if (handle) this.touch(handle.uid, now);
+  }
+
   /**
    * L'image d'où part l'écran `id`. D'abord celle qu'on vient de toucher si c'est la sienne ; sinon, une
    * qui le montre à l'écran (« Voir la fiche » dans une feuille) ; sinon, l'image touchée à l'instant.

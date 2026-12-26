@@ -39,6 +39,13 @@ export default {
   pinned: "Épinglé",
   pin: "Épingler",
   unpin: "Désépingler",
+  // La coquille du mobile : l'onglet « Moi », le commutateur films / musique, la colonne d'iPad.
+  me: "Moi",
+  video: "Vidéo",
+  modeFilms: "Films et séries",
+  modeMusic: "Octave, la musique",
+  columnFold: "Replier la barre",
+  columnUnfold: "Déplier la barre",
   credits: "Crédits",
   railLabel: "Navigation principale",
   railHint: "Maintenir OK pour masquer une entrée",

@@ -1,0 +1,81 @@
+/**
+ * Une ligne qui se glisse. Le geste, le mouvement de la ligne, ce qui paraît de chaque côté ; le dessin est à
+ * `SwipeRow` du kit. Il double toujours un bouton ou une feuille : personne n'est obligé de le deviner.
+ */
+import { useMemo } from "react";
+import { useWindowDimensions } from "react-native";
+import { Gesture, type PanGesture } from "react-native-gesture-handler";
+import { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { haptic } from "@/utils/haptics";
+import { clamp } from "./springConfig";
+import { ROW_COMMIT, rowOffset, rowOutcome } from "./rowRules";
+import { springTo } from "./springs";
+
+/** Le bord gauche appartient à l'écran : c'est lui qui referme. */
+const EDGE_WIDTH = 30;
+
+export interface SwipeRowOptions {
+  /** Glissée vers la GAUCHE (retirer). */
+  onLeft?: () => void;
+  /** Glissée vers la DROITE (reprendre). */
+  onRight?: () => void;
+  /** Le geste retire la ligne : elle part jusqu'au bout, puis on l'annonce. Sinon elle revient. */
+  removesLeft?: boolean;
+  removesRight?: boolean;
+  enabled?: boolean;
+}
+
+export function useSwipeRow({ onLeft, onRight, removesLeft = false, removesRight = false, enabled = true }: SwipeRowOptions) {
+  const { width } = useWindowDimensions();
+  const x = useSharedValue(0);
+  const from = useSharedValue(0);
+  const armed = useSharedValue(false);
+  const left = onLeft !== undefined;
+  const right = onRight !== undefined;
+
+  const gesture = useMemo<PanGesture>(() => {
+    const act = (outcome: "left" | "right") => {
+      haptic("commit");
+      if (outcome === "left") onLeft?.();
+      else onRight?.();
+    };
+    const tick = () => haptic("select");
+    return Gesture.Pan()
+      .enabled(enabled && (left || right))
+      .activeOffsetX([-10, 10])
+      .failOffsetY([-8, 8])
+      // Parti du bord, le doigt veut refermer l'écran.
+      .hitSlop({ left: -EDGE_WIDTH })
+      .onStart(() => { from.value = x.value; })
+      .onUpdate((event) => {
+        x.value = rowOffset(from.value + event.translationX, left, right);
+        const past = Math.abs(x.value) > ROW_COMMIT;
+        if (past !== armed.value) {
+          armed.value = past;
+          if (past) runOnJS(tick)();
+        }
+      })
+      .onEnd((event, success) => {
+        armed.value = false;
+        const outcome = success ? rowOutcome(x.value, event.velocityX, left, right) : "stay";
+        const removes = outcome === "left" ? removesLeft : outcome === "right" && removesRight;
+        if (outcome === "stay") {
+          x.value = springTo(0, "row", { velocity: event.velocityX, precision: 0.3 });
+          return;
+        }
+        if (!removes) {
+          runOnJS(act)(outcome);
+          x.value = springTo(0, "row", { velocity: event.velocityX, precision: 0.3 });
+          return;
+        }
+        x.value = springTo(outcome === "right" ? width + 30 : -width - 30, "sheetClose", {
+          velocity: event.velocityX, precision: 1, onDone: (finished) => { if (finished) runOnJS(act)(outcome); },
+        });
+      });
+  }, [enabled, left, right, onLeft, onRight, removesLeft, removesRight, width, x, from, armed]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const leftStyle = useAnimatedStyle(() => ({ opacity: clamp(x.value / 40) }));
+  const rightStyle = useAnimatedStyle(() => ({ opacity: clamp(-x.value / 40) }));
+  return { gesture, style, leftStyle, rightStyle };
+}

@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
  * Lot « Octave mobile, deuxième passe » (o1) : l'action principale d'Octave —
  * « Lecture », l'appel d'une feuille — prend le dégradé ROSE de marque par un
  * seul chemin (`OctaveBrandFill` / `OctavePlayButton`), jamais le violet seul
- * de Tentacle (`cta.brandBg`) ; et la barre du téléphone ne porte plus le
- * retour aux films (il vit dans le hub du compte), la recherche y est à droite.
+ * de Tentacle (`cta.brandBg`) ; et la barre, devenue celle de l'app, montre les
+ * onglets que CE compte a, le retour aux films étant le commutateur de l'en-tête.
  */
 const ROOT = __dirname;
 
@@ -33,34 +33,29 @@ describe("Octave mobile : le dégradé de marque, un seul chemin", () => {
   });
 });
 
-describe("Octave mobile : la barre du téléphone, à la Apple Music", () => {
-  const bar = readFileSync(join(ROOT, "shell/OctaveTabBar.tsx"), "utf8");
+describe("Octave mobile : ses onglets dans la barre de l'app", () => {
+  const binding = readFileSync(join(ROOT, "shell/MusicShellBinding.tsx"), "utf8");
   const items = readFileSync(join(ROOT, "shell/octaveNavItems.ts"), "utf8");
 
-  it("ne bascule plus vers Tentacle TV", () => {
-    expect(bar).not.toMatch(/useLeaveOctave|backToFilms|Clapperboard/);
-  });
-
-  it("la pilule garde les destinations, la recherche est à part, à droite", () => {
+  it("la pilule garde les destinations, la recherche est à part, dans la loupe", () => {
     expect(items).toMatch(/OCTAVE_PILL_ITEMS[^=]*= OCTAVE_NAV_ITEMS\.filter\(\(item\) => item\.tab !== "search"\)/);
-    // « Hors ligne » passe par la porte du hors ligne (lot fl) : la pilule rend les entrées que CE compte voit.
-    expect(bar).toContain("visibleNavItems(OCTAVE_PILL_ITEMS, offlineTab.shown)");
-    expect(bar.indexOf("items.map")).toBeGreaterThan(0);
-    expect(bar.indexOf("OCTAVE_SEARCH_ITEM.tab)")).toBeGreaterThan(bar.indexOf("items.map"));
+    // « Hors ligne » passe par la porte du hors ligne (lot fl) : la coquille reçoit les entrées que CE compte voit.
+    expect(binding).toContain("visibleNavItems(OCTAVE_PILL_ITEMS, offlineTab.shown)");
+    expect(binding).toContain('openSearch: press("search")');
   });
 });
 
-describe("Octave mobile : la bascule vers Tentacle TV, à gauche de l'avatar", () => {
+describe("Octave mobile : le commutateur films / musique, à gauche de l'avatar", () => {
   const topBar = readFileSync(join(ROOT, "layout/OctaveTopBar.tsx"), "utf8");
   const account = readFileSync(join(ROOT, "account/OctaveAccountScreen.tsx"), "utf8");
 
-  it("en tête des pages racines, juste avant l'avatar", () => {
-    const leave = topBar.indexOf("<OctaveLeaveButton />");
+  it("en tête des pages racines, avant l'avatar", () => {
+    const leave = topBar.indexOf('<ModeSwitch mode="music" />');
     expect(leave).toBeGreaterThan(0);
     expect(topBar.indexOf("<OctaveAccountButton />")).toBeGreaterThan(leave);
   });
 
-  it("plus dans le hub « Compte »", () => {
-    expect(account).not.toMatch(/useLeaveOctave\(|<OctaveLeaveButton|<LeaveOctavePill|import .*Leave/);
+  it("pas dans le hub « Compte »", () => {
+    expect(account).not.toMatch(/useLeaveOctave\(|<LeaveOctavePill|import .*Leave/);
   });
 });

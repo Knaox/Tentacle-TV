@@ -17,6 +17,8 @@ export interface MotionStackOptions {
   /** Tirer vers le bas referme, une fois en haut de la page (oui par défaut pour `zoom` et `rise`). */
   pull?: boolean;
   chrome?: ChromeKind;
+  /** La page passe sous la colonne d'iPad et pose ses marges elle-même (`useShellInsets`). Non : posée à côté. */
+  bleed?: boolean;
   /** Le nom de l'image d'où il part : `media:<id>`. */
   origin?: (params: Record<string, unknown>) => string | null;
   orientation?: ScreenProps["screenOrientation"];

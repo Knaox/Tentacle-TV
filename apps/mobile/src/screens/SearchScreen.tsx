@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,10 +23,13 @@ import { useSearchNavigation } from "@/components/search/useSearchNavigation";
 import { ProblemState } from "@/components/problems/ProblemState";
 import { usePageProblem } from "@/components/problems/usePageProblem";
 import { completionFor, suggestionsFrom } from "@/components/search/searchSuggestionModel";
-import { IS_TABLET_DEVICE, spacing, typography, FONT_FAMILY, RADIUS, useTheme, useThemedStyles, type AppTheme } from "@/theme";
+import { useShellSearch } from "@/kit/shell/useShellSearch";
+import { setShell } from "@/kit/shell/shellStore";
+import { spacing, typography, FONT_FAMILY, RADIUS, useTheme, useThemedStyles, type AppTheme } from "@/theme";
 
 /** Le serveur répond en quelques millisecondes : on attend juste la fin d'une rafale de frappe. */
 const DEBOUNCE_MS = 110;
+const setShellQuery = (query: string) => setShell({ query });
 
 /**
  * La recherche Tentacle, sur le moteur du serveur — celle du bureau 1.22.0 :
@@ -37,7 +40,8 @@ const DEBOUNCE_MS = 110;
  * une personne, un genre ou un studio se parcourt sans quitter la recherche.
  *
  * Le clavier se range dès qu'on fait défiler ; `?q=` ouvre la recherche déjà
- * remplie (« chercher dans tout Tentacle » depuis une bibliothèque).
+ * remplie (« chercher dans tout Tentacle » depuis une bibliothèque). Une fiche s'ouvre PAR-DESSUS :
+ * le retour ramène aux résultats.
  */
 export function SearchScreen() {
   const { t } = useTranslation("search");
@@ -47,7 +51,14 @@ export function SearchScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ q?: string; person?: string; name?: string; tag?: string }>();
   const inputRef = useRef<TextInput>(null);
-  const [query, setQuery] = useState(typeof params.q === "string" ? params.q : "");
+  // Sur téléphone, le champ est la loupe de la barre : la page lit son texte et n'en dessine pas d'autre.
+  const bar = useShellSearch();
+  const inBar = bar.active;
+  const [ownQuery, setOwnQuery] = useState(typeof params.q === "string" ? params.q : "");
+  const query = inBar ? bar.text : ownQuery;
+  const setQuery = inBar ? bar.setText : setOwnQuery;
+  const { q: asked } = params;
+  useEffect(() => { if (inBar && typeof asked === "string") setShellQuery(asked); }, [inBar, asked]);
   const [debounced, setDebounced] = useState(query.trim());
   const [filter, setFilter] = useState<SearchFilter>("all");
   // `?person=` ouvre directement une filmographie (un acteur touché sur une fiche).
@@ -56,7 +67,7 @@ export function SearchScreen() {
   const openedOnPerson = useRef(browse !== null);
   const [focused, setFocused] = useState(false);
   const recents = useRecentSearches();
-  const nav = useSearchNavigation();
+  const nav = useSearchNavigation({ modal: false });
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query.trim()), DEBOUNCE_MS);
@@ -133,20 +144,25 @@ export function SearchScreen() {
     setDebounced(value.trim());
     setFilter("all");
     setBrowse(null);
-  }, []);
+  }, [setQuery]);
+  // Taper dans la barre quitte ce qu'on parcourait, comme taper dans le champ de la page.
+  const typed = useRef(query);
+  useEffect(() => {
+    if (!inBar || typed.current === query) return;
+    typed.current = query;
+    openedOnPerson.current = false;
+    setBrowse(null);
+  }, [inBar, query]);
 
-  // Sur iPhone, la recherche est une FEUILLE (sous la barre d'état) : la
-  // marge de l'encoche n'y ferait qu'un grand vide. Plein écran ailleurs.
-  const sheet = Platform.OS === "ios" && !IS_TABLET_DEVICE;
-  const headerTop = sheet ? spacing.lg : Math.max(insets.top, 24) + spacing.md;
+  const headerTop = Math.max(insets.top, 24) + spacing.md;
 
   return (
     <SeriesGapsScope items={seriesFound}>
     <CardSheetScope navigation={sheetNavigation}>
       <SubtleBackground ambient>
-        <View style={[st.headerWrap, { paddingTop: headerTop }]}>
-          <GlassSurface intensity={28} radius={0} bordered={false} style={StyleSheet.absoluteFillObject} />
-          <View style={st.headerRow}>
+        <View style={[inBar ? null : st.headerWrap, { paddingTop: headerTop }]}>
+          {inBar ? null : <GlassSurface intensity={28} radius={0} bordered={false} style={StyleSheet.absoluteFillObject} />}
+          {inBar ? null : <View style={st.headerRow}>
             <View style={st.searchWrap}>
               <Feather name="search" size={16} color={colors.text.tertiary} />
               <AssistedInput
@@ -176,7 +192,7 @@ export function SearchScreen() {
             <Pressable onPress={() => backOrHome(router)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("cancel")} style={st.cancelBtn}>
               <Text style={st.cancelTxt}>{t("cancel")}</Text>
             </Pressable>
-          </View>
+          </View>}
           {searching && <SearchFilters options={filters} active={filter} onChange={setFilter} />}
         </View>
 
