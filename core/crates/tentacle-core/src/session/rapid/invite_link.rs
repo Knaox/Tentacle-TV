@@ -67,7 +67,10 @@ pub(super) fn parse(text: &str) -> Option<InviteLink> {
             "i" => code = Some(value),
             "p" => pass = Some(value),
             "s" => server_id = Some(value),
-            "u" if server_origin(&value) && addresses.len() < MAX_ADDRESSES => addresses.push(value),
+            // `https://chez-vous.fr@ailleurs.test` se lit « chez vous » et mène ailleurs : jamais dans une adresse.
+            "u" if server_origin(&value) && !value.contains('@') && addresses.len() < MAX_ADDRESSES => {
+                addresses.push(value);
+            }
             _ => {}
         }
     }
@@ -132,8 +135,10 @@ pub(super) fn phone_addresses(told: &[String], own: &str) -> Vec<String> {
 #[serde(tag = "outcome", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[ts(export)]
 pub enum RapidScan {
-    /// Un appareil connecté invite celui-ci : `rapid/join`, avec ce même texte.
-    Invite,
+    /// Un appareil connecté invite celui-ci : `rapid/join`, avec ce même texte. `server_urls` : où cela connecterait.
+    /// Un lien venu d'AILLEURS que du viseur (le système, une page web) ne se rejoint qu'après les avoir montrées :
+    /// n'importe qui peut fabriquer un lien vers son propre serveur.
+    Invite { server_urls: Vec<String> },
     /// Un appareil attend d'être validé : `rapid/lookup`, avec ce même texte, depuis une session.
     Request { server_url: Option<String> },
     /// Autre chose.
@@ -142,8 +147,10 @@ pub enum RapidScan {
 
 /// `rapid/scan`.
 pub(super) fn scan(text: &str) -> RapidScan {
-    if parse(text).is_some() {
-        return RapidScan::Invite;
+    if let Some(link) = parse(text) {
+        return RapidScan::Invite {
+            server_urls: link.addresses,
+        };
     }
     match parse_link(text.trim()) {
         Some(link) => RapidScan::Request {

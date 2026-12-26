@@ -62,7 +62,7 @@ function Approving({ waiting, offered }: { waiting: boolean; offered: boolean })
 
 function Reading({ approval, tvOnly }: { approval: Approval; tvOnly: boolean }) {
   const { t } = useTranslation("quickConnect");
-  const { wide } = useKitSize();
+  const { pad } = useKitSize();
   const { step, scanned, typed, decide, read } = approval;
 
   useScannedLink((link) => { read(); scanned(link); });
@@ -74,7 +74,7 @@ function Reading({ approval, tvOnly }: { approval: Approval; tvOnly: boolean }) 
   const shown = told.current;
   return (
     <View style={st.reading}>
-      <View style={wide ? null : st.middle}>
+      <View style={pad ? null : st.middle}>
         <Viewfinder size={VIEWFINDER} reading={step.kind === "reading"} onText={scanned} instead={t("phone.typeInstead")} />
       </View>
       <CodeField
