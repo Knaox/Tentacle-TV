@@ -7,6 +7,7 @@ import { describe } from "vitest";
 import { parityCases, type ParityInput } from "@tentacle-tv/core/parity";
 import { readActionResult, readMorePage, readPluginViewsMeta, readViewDocument } from "./index";
 import { isUnderPluginRoot, viewRequestUrl } from "./viewPath";
+import { VIEW_ADDITIVES } from "./testing/viewAdditives";
 import { ADMIN_VIEW, HUB_VIEW, REQUESTS_VIEW } from "./testing/viewFixtures";
 
 const named = <I>(inputs: I[]): ParityInput<I>[] => inputs.map((input, index) => ({ name: `cas ${index + 1}`, input }));
@@ -99,7 +100,7 @@ const DEEP = (depth: number): unknown => (depth === 0 ? { kind: "divider" } : { 
 describe("contrat des vues — parité", () => {
   parityCases(
     "extensions/viewDocument.cases.json",
-    named([
+    [...named([
       { raw: REQUESTS_VIEW, pluginId: "sillon", imageHosts: HOSTS },
       { raw: REQUESTS_VIEW, pluginId: "sillon", imageHosts: [] },
       { raw: ADMIN_VIEW, pluginId: "sillon", imageHosts: HOSTS },
@@ -148,7 +149,7 @@ describe("contrat des vues — parité", () => {
       { raw: SETTINGS_VIEW, pluginId: "seer", imageHosts: [] },
       // La vignette 16:9 d'une liste.
       { raw: small({ kind: "list", thumb: "wide", items: [{ id: "a", title: "A" }] }), pluginId: "p", imageHosts: [] },
-    ]),
+    ]), ...VIEW_ADDITIVES],
     ({ raw, pluginId, imageHosts }) => readViewDocument(raw, { pluginId, imageHosts }),
   );
   parityCases(
