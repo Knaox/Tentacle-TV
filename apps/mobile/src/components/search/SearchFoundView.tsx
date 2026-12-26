@@ -1,6 +1,6 @@
 /** Ce qu'une saisie a trouvé : le meilleur résultat, une section par type, les genres et studios, et ce qui est ailleurs. */
 import { memo, useCallback, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { SearchPersonFound } from "@tentacle-tv/core/generated/SearchPersonFound";
@@ -10,7 +10,7 @@ import type { SearchTab } from "@tentacle-tv/core/generated/SearchTab";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
 import { originOf, holdTile, useAimTile, useOpenTile, useRating, useSpoken } from "@/components/catalog/tile";
 import { useWords } from "@/components/collection/useWords";
-import { Chip, Grid, Icon, Message, Button, PersonCard, PosterCard, Rail, Section, Txt, WideCard, useKitSize } from "@/kit";
+import { Chip, Grid, Icon, Message, Button, PersonCard, PosterCard, Rail, Section, Txt, WideCard, useGutters, useKitSize } from "@/kit";
 import { BestResult } from "./BestResult";
 import { useGaps } from "./useGaps";
 
@@ -30,6 +30,7 @@ const TITLES: Record<SearchTab, string> = { all: "all", movies: "movies", series
 
 export const SearchFoundView = memo(function SearchFoundView({ found, tab, elsewhere, onTab, onQuery, onFacet, onUse }: SearchFoundViewProps) {
   const { t } = useTranslation("search");
+  const { left, right } = useGutters();
   const router = useRouter();
   const words = useWords();
   const openTile = useOpenTile();
@@ -54,11 +55,11 @@ export const SearchFoundView = memo(function SearchFoundView({ found, tab, elsew
       {found.partial ? <Notice icon="info-regular" text={t("partial")} /> : null}
       {found.top ? <BestResult top={found.top} gap={gaps.of(found.top.tile)} onOpen={open} onHold={holdTile} onPerson={person} onPlay={onUse} /> : null}
       {found.facets.length > 0 ? (
-        <View style={st.facets}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={[st.lane, { marginLeft: -left, marginRight: -right }]} contentContainerStyle={[st.facets, { paddingLeft: left, paddingRight: right }]}>
           {found.facets.map((facet) => (
             <Chip key={facet.path ?? facet.title} onPress={() => { if (facet.path) { onUse(); onFacet(facet.path); } }}>{`${facet.title}, ${words(facet.meta[0]).toLocaleLowerCase()}`}</Chip>
           ))}
-        </View>
+        </ScrollView>
       ) : null}
       {found.sections.map((section) => (
         <Found
@@ -130,7 +131,8 @@ function Notice({ icon, text }: { icon: "hourglass-regular" | "magnifying_glass-
 
 const st = StyleSheet.create({
   state: { marginTop: 20 },
-  facets: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 18 },
+  lane: { flexGrow: 0, marginTop: 18 },
+  facets: { gap: 8 },
   face: { alignItems: "center" },
   notice: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14 },
   grow: { flex: 1 },
