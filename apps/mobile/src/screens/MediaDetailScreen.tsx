@@ -138,11 +138,14 @@ export function MediaDetailScreen({ itemId, openSeasonId }: Props) {
           <ScrollView style={{ width: 380, flexGrow: 0 }} contentContainerStyle={{ paddingTop: 52, paddingBottom: spacing.xl }} showsVerticalScrollIndicator={false}>
             {header}
           </ScrollView>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xxxl + 40, paddingTop: spacing.sm }}
+          <PullGuard>
+          <AnimatedScrollView onScroll={anims.scrollHandler} scrollEventThrottle={16}
+            style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xxxl + 40, paddingTop: spacing.sm }}
             refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.colors.brand.violet} />}
             showsVerticalScrollIndicator={false}>
             {body}
-          </ScrollView>
+          </AnimatedScrollView>
+          </PullGuard>
         </View>
         {viewer}
       </View>

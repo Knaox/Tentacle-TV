@@ -9,8 +9,8 @@ import { useScreenScroll } from "@/kit/navigation/useScreenScroll";
 /**
  * Animations de la fiche détail — extraites pour garder l'écran sous 300 lignes.
  * Parallax + Ken Burns du backdrop (piloté par le scroll) + cascade d'entrée
- * (poster/titre/meta/actions/contenu). Le `scrollHandler` s'attache au ScrollView
- * en portrait ; en paysage 2 colonnes le backdrop est statique (handler ignoré).
+ * (poster/titre/meta/actions/contenu). Le `scrollHandler` s'attache au ScrollView ;
+ * en paysage 2 colonnes, à celui du corps : le backdrop y est statique, mais la fiche se tire aussi.
  */
 export function useMediaDetailAnimations(itemId: string, item: MediaItem | undefined, backdropH: number) {
   // Parallax + one-shot Ken Burns zoom (scale 1 → 1.06 over 8s, then frozen).

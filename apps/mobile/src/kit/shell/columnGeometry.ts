@@ -8,6 +8,8 @@ export const COLUMN = {
   radius: 24,
   /** Du bord de la colonne au contenu d'une page qui passe dessous. */
   gutter: 32,
+  /** La place du mini-lecteur, au-dessus du pied : dite ici, il la remplit. */
+  mini: 60,
 } as const;
 
 export function columnWidth(thin: boolean, open: boolean): number {
