@@ -6,10 +6,12 @@ import { HARD_FACES } from "./hardFaces";
 import { SAMPLE_FACES } from "./sampleFaces";
 
 /**
- * LES RÈGLES DU CLAIR, tenues sur vingt-six peaux : huit thèmes, cinq films, douze images difficiles. Le calcul du
+ * LES RÈGLES DU CLAIR, tenues sur vingt-six peaux : huit thèmes, six films, douze images difficiles. Le calcul du
  * contraste (WCAG) vit ici, dans l'essai : l'app, elle, ne calcule aucune couleur.
  */
 const FACES = [INK, ...SAMPLE_FACES, ...HARD_FACES];
+/** Les peaux d'un film ; un thème choisi garde sa pleine voix. */
+const FILM_FACES = [...SAMPLE_FACES.filter(({ id }) => ["spring", "sprite", "cosmos", "tos", "charge", "vertigo"].includes(id)), ...HARD_FACES];
 
 const channel = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
 const luminance = (color: number) => [24, 16, 8].reduce((sum, shift, i) => sum + [0.2126, 0.7152, 0.0722][i] * channel(((color >>> shift) & 255) / 255), 0);
@@ -19,6 +21,12 @@ const contrast = (a: number, b: number) => {
 };
 /** Une couleur translucide posée sur une autre. */
 const over = (top: number, below: number) => mixColor(below, ((top & 0xffffff00) | 255) >>> 0, (top & 255) / 255);
+/** La vivacité d'une couleur (le C d'OKLCH) : 0, un gris. */
+function vivid(color: number): number {
+  const [r, g, b] = [24, 16, 8].map((shift) => channel(((color >>> shift) & 255) / 255));
+  const [l, m, s] = [0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b].map(Math.cbrt);
+  return Math.hypot(1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s);
+}
 const of = (palette: Palette, role: PaletteRole) => toNumber(palette[role]);
 
 /** Le haut de la nappe (`PageBelow`) : `bg3` à 72 % sur la page. */
@@ -42,6 +50,19 @@ describe("le thème clair", () => {
     expect(contrast(of(dark, "ink3"), stage)).toBeGreaterThanOrEqual(4.5);
     // De la scène au bord de la nappe : moins de 11 fois plus clair. C'était 15 avec un bas de scène presque noir.
     expect(contrast(stage, lip(light!))).toBeLessThan(11);
+  });
+
+  it.each(FILM_FACES.map((face) => [face.id, face] as const))("%s : un film très vif ne fait pas un grand aplat vif", (_, { light }) => {
+    // Sur une tablette, la page est un aplat de la moitié de l'écran : au-delà, un film brun la rendait pêche.
+    expect(vivid(of(light!, "bg"))).toBeLessThanOrEqual(0.025);
+    expect(vivid(lip(light!))).toBeLessThanOrEqual(0.034);
+  });
+
+  it.each(FILM_FACES.map((face) => [face.id, face] as const))("%s : le geste principal d'un film ne finit jamais en gris", (_, { dark, light }) => {
+    for (const { action } of [dark, light!]) for (const stop of action) {
+      expect(vivid(toNumber(stop)), stop).toBeGreaterThanOrEqual(0.075);
+      expect(contrast(0xffffffff, toNumber(stop)), stop).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("aucun fond n'est blanc, aucune encre n'est noire", () => {
