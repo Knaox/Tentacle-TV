@@ -94,7 +94,7 @@ pub fn across(window: &Window) -> Option<Div> {
 mod tests {
     use super::*;
     use crate::theme::oklch::turn;
-    use crate::theme::{Skin, themes};
+    use crate::theme::{Skin, SkinPalettes, themes};
 
     fn skins() -> Vec<Skin> {
         let films = (0..360).step_by(20).flat_map(|hue| {

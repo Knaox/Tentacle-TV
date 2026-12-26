@@ -129,6 +129,15 @@
     "admin::user_sheet::summary::bits_from_mbps": { "intent": "admin.bitrates" },
     "admin::user_sheet::summary::mbps_from_bits": { "intent": "admin.bitrates" },
     "admin::users_list::medium_date_time": { "intent": "admin.mediumDates" },
+    "appearance": {
+      "members": {
+        "choice": { "intent": ["appearance.choice", "appearance.choose"] },
+        "oklch": { "intent": ["appearance.looks", "appearance.passage"] },
+        "picture": { "intent": ["appearance.pictures", "appearance.learn"] },
+        "scene_edge": { "desktop": "Le bord d'une scène contre la colonne du bureau, dessinée dans la même page ; aucune scène du mobile n'en a." },
+        "themes": { "intent": ["appearance.themes", "appearance.theme", "appearance.readCode"] }
+      }
+    },
     "community::stats_view::format::format_percent": { "intent": "community.statsTexts" },
     "community::stats_view::format::format_watch_time": { "intent": "community.statsTexts" },
     "community::stats_view::rhythm::analyze_rhythm": { "intent": "community.statsRhythm" },
@@ -293,8 +302,6 @@
     "tentacle-gpui-kit tentacle_liquid_glass": { "adapter": "Le verre de l'interface : un réglage d'affichage de l'appareil, clé du web." },
     "tentacle-gpui-kit tentacle_liquid_glass_default_on": { "adapter": "Le témoin de la migration du verre, faite une fois par chaque app." },
     "tentacle-gpui-kit tentacle_octave_liquid_glass": { "intent": "octave.deviceSettings" },
-    "tentacle-gpui-kit tentacle_theme_film": { "adapter": "Ce que l'app prend des couleurs du film montré : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
-    "tentacle-gpui-kit tentacle_theme_skin": { "adapter": "La peau choisie ; son code se lit et s'écrit bientôt au moteur (axe `peau`) : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
     "tentacle-gpui-kit tentacle_trailer_preview_muted": { "adapter": "Le son des aperçus de cartes, gardé par l'app qui les joue." },
     "tentacle-gpui-kit tentacle_trailer_preview_volume": { "adapter": "Le son des aperçus de cartes, gardé par l'app qui les joue." },
     "tentacle-gpui-octave tentacle_octave_album_sort": { "intent": "octave.deviceSettings" },

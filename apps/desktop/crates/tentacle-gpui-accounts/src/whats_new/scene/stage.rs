@@ -11,7 +11,7 @@
 use std::time::{Duration, Instant};
 
 use gpui::{Div, Pixels, Styled, div, px};
-use tentacle_gpui_kit::theme::{self, Palette, Skin};
+use tentacle_gpui_kit::theme::{self, Palette, Skin, SkinPalettes};
 
 pub const STAGE_W: f32 = 640.0;
 pub const STAGE_H: f32 = 360.0;

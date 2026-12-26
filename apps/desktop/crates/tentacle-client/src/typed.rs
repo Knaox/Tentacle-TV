@@ -52,4 +52,5 @@ domains! {
     Setup: SetupIntent => SetupAnswer;
     AppUpdate: AppUpdateIntent => AppUpdateAnswer;
     Rapid: RapidIntent => RapidAnswer;
+    Appearance: AppearanceIntent => AppearanceAnswer;
 }

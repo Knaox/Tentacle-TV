@@ -1,5 +1,6 @@
 //! L'HABIT de l'app : ses deux palettes (sombre et claire) et le dégradé de ses gestes principaux,
-//! tirés du thème, du film à l'écran et de ce que l'utilisateur veut qu'il se passe entre eux.
+//! tirés du thème, du film à l'écran et de ce que l'utilisateur veut qu'il se passe entre eux : ce mélange
+//! (`Look`) est une règle du moteur, ici elle se peint et se porte.
 //!
 //! `palette()` rend une VALEUR (`Palette` est `Copy`), jamais une référence tenue : rien ne fuit
 //! d'un passage de couleurs à l'autre, et une fermeture `move` n'emporte que le champ qu'elle lit.
@@ -8,76 +9,13 @@ use std::cell::RefCell;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, OnceLock, RwLock};
 
+pub use tentacle_client::appearance::{FilmMode, Look};
+
 use super::ThemeMode;
 use super::action::Action;
 use super::generated::tokens::Palette;
+use super::repaint::{SkinPalettes, paint};
 use super::skin::Skin;
-
-/// Ce qui se passe quand un film est à l'écran.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum FilmMode {
-    /// « Garder mon thème ».
-    Keep,
-    /// « Mélanger » : la colonne et le départ des dégradés au thème, la page au film.
-    #[default]
-    Blend,
-    /// « Prendre ses couleurs » : tout au film.
-    Take,
-}
-
-/// Ce dont un habit se tire, et ce qui se mélange pendant un passage.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Look {
-    pub skin: Skin,
-    /// Sombre, clair.
-    pub action: [Action; 2],
-}
-
-impl Look {
-    fn blended(skin: Skin, theme: Skin, film: Option<Skin>) -> Self {
-        Self {
-            skin,
-            action: [Action::blend(theme, film); 2],
-        }
-    }
-
-    fn solid(skin: Skin) -> Self {
-        Self {
-            skin,
-            action: [Action::solid(skin, false), Action::solid(skin, true)],
-        }
-    }
-
-    /// La PAGE : le thème à demi-voix au repos ; un film l'habille selon `mode`.
-    pub fn page(theme: Skin, film: Option<Skin>, mode: FilmMode) -> Self {
-        match (film, mode) {
-            (None, _) => Self::blended(theme.quiet(), theme, None),
-            (Some(_), FilmMode::Keep) => Self::blended(theme, theme, None),
-            (Some(film), FilmMode::Blend) => Self::blended(film.stage(), theme, Some(film)),
-            (Some(film), FilmMode::Take) => Self::solid(film),
-        }
-    }
-
-    /// Le CADRE (la colonne) : le thème, sauf si le film prend toute la place.
-    pub fn frame(theme: Skin, film: Option<Skin>, mode: FilmMode) -> Self {
-        match (film, mode) {
-            (Some(film), FilmMode::Take) => Self::solid(film),
-            _ => Self::blended(theme, theme, None),
-        }
-    }
-
-    /// Ce qui se pose sur une VIDÉO : du graphite, et la couleur vive du film s'il y en a un.
-    pub fn video(film: Option<Skin>) -> Self {
-        Self::solid(film.map_or(Skin::GRAPHITE, Skin::over_video))
-    }
-
-    pub fn mix(self, to: Self, t: f32) -> Self {
-        Self {
-            skin: self.skin.mix(to.skin, t),
-            action: std::array::from_fn(|i| self.action[i].mix(to.action[i], t)),
-        }
-    }
-}
 
 /// Un habit prêt à servir.
 #[derive(Debug)]
@@ -93,7 +31,7 @@ impl Dress {
     pub fn new(look: Look) -> Self {
         let mut palettes = [look.skin.dark(), look.skin.light()];
         for (palette, action) in palettes.iter_mut().zip(look.action) {
-            palette.cta_brand_fg = action.ink;
+            palette.cta_brand_fg = paint(action.ink);
         }
         Self {
             look,
@@ -110,10 +48,7 @@ impl Dress {
     /// Le même habit, sombre dans les deux schémas.
     pub fn darkened(&self) -> Self {
         Self {
-            look: Look {
-                skin: self.look.skin,
-                action: [self.look.action[0]; 2],
-            },
+            look: self.look.darkened(),
             palettes: [self.palettes[0]; 2],
             always_dark: true,
         }
@@ -125,7 +60,7 @@ impl Dress {
     }
 
     pub fn action(&self, mode: ThemeMode) -> Action {
-        self.look.action[usize::from(mode == ThemeMode::Light)]
+        self.look.action[usize::from(mode == ThemeMode::Light)].into()
     }
 }
 
