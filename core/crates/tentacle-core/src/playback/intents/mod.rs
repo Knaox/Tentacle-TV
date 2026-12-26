@@ -18,6 +18,7 @@ pub mod reports;
 pub mod screen;
 pub mod segments;
 pub mod segments_load;
+pub mod session;
 pub mod still_watching;
 pub mod tracking;
 pub mod tracks;

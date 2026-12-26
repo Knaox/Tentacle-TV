@@ -17,6 +17,7 @@ pub use tentacle_core::playback::intents::recovery::{
 };
 pub use tentacle_core::playback::intents::reports::{PlaybackReportsAnswer, PlaybackReportsIntent};
 pub use tentacle_core::playback::intents::segments_load::{PlaybackSegmentsLoadAnswer, PlaybackSegmentsLoadIntent};
+pub use tentacle_core::playback::intents::session::{PlaybackSessionAnswer, PlaybackSessionIntent};
 pub use tentacle_core::playback::intents::still_watching::{
     PlaybackStillWatchingAnswer, PlaybackStillWatchingIntent, StillWatchingChoices,
 };
@@ -44,6 +45,13 @@ pub use tentacle_core::playback::segments::{
     NEXT_BEFORE_END_SECONDS_MIN,
 };
 pub use tentacle_core::playback::segments::{PlayerOverlay, SkipLabelKey};
+// La SÉANCE de lecture : ce que le lecteur reçoit, ce qu'il dit, ce que l'écran montre.
+pub use tentacle_core::playback::session::{
+    PlayerAudioPick, PlayerDevice, PlayerExit, PlayerFacts, PlayerFault, PlayerGesture, PlayerKept, PlayerListedTrack,
+    PlayerLoad, PlayerNeighbours, PlayerNotice, PlayerOpening, PlayerOrder, PlayerPhase, PlayerPresence, PlayerQuality,
+    PlayerReport, PlayerSessionNews, PlayerSessionState, PlayerSetup, PlayerStreamKind, PlayerSubtitle,
+    PlayerSubtitleFile, PlayerTarget, PlayerTrackWords, PlayerTracks,
+};
 pub use tentacle_core::playback::still_watching::{
     PlaybackStillWatchingBeat, StillWatchingPhase, StillWatchingSession,
 };
@@ -69,6 +77,6 @@ pub use tentacle_core::playback::overlay::flash::{FlashInput, FlashKind, FlashSt
 // Le message d'une page qui n'a pas pu s'afficher (`PageProblem`) : la règle commune des échecs.
 pub use tentacle_core::playback::js_number::js_number_string;
 pub use tentacle_core::playback::problems::{
-    ProblemActionKey, ProblemAvailability, ProblemModel, ProblemValue, detail_text, page_problem_of_refusal,
-    problem_copy_text,
+    ProblemActionKey, ProblemAvailability, ProblemIcon, ProblemModel, ProblemValue, detail_text,
+    page_problem_of_refusal, problem_copy_text,
 };
