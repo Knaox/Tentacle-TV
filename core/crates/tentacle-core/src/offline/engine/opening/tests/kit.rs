@@ -16,6 +16,9 @@ use crate::offline::engine::schema::MIGRATIONS;
 pub const ACCOUNT: &str = "compte-1";
 pub const NOW: i64 = 1_800_000_000_000;
 
+/// Un arrêt brutal : quand il tombe, et ce qu'il laisse sur l'appareil.
+pub type Interruption = (&'static str, fn(&Device));
+
 pub struct Device {
     root: PathBuf,
 }

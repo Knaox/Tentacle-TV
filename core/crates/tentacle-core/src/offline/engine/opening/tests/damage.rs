@@ -5,7 +5,7 @@ use std::io::{Seek, SeekFrom, Write};
 
 use rusqlite::Connection;
 
-use super::kit::{ACCOUNT, Device, NOW, as_v11, rows_of, stored_rows};
+use super::kit::{ACCOUNT, Device, Interruption, NOW, as_v11, rows_of, stored_rows};
 use crate::offline::engine::listing::list_for_user;
 use crate::offline::engine::opening::{OpenFailure, refresh_daily};
 
@@ -143,7 +143,7 @@ fn without_an_account_nothing_is_claimed_and_nothing_is_deleted() {
 /// L'app tuée pendant la réparation : ni moitié de base, ni base perdue.
 #[test]
 fn an_app_killed_while_repairing_finishes_at_the_next_opening() {
-    let killed: [(&str, fn(&Device)); 3] = [
+    let killed: [Interruption; 3] = [
         ("en construisant", |device| {
             std::fs::write(device.beside(".rebuilding"), b"moitie de base").expect("écrit");
         }),
