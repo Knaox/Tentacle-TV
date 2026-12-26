@@ -11,6 +11,7 @@ mod auth_watch;
 mod client;
 mod error;
 mod identity;
+pub(crate) use identity::fnv1a_64;
 mod js_body;
 pub mod models;
 

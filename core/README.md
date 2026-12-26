@@ -19,7 +19,7 @@ core/crates/tentacle-core/         règles, état, accès aux données — ne sa
   src/capabilities/                ce que le serveur déclare ; qui rend chaque fonction du cœur
   src/storage.rs, src/storage/     la base locale et ses migrations par domaine
   src/<domaine>/                   un dossier par domaine : library, playback, offline, accounts, family,
-                                   discovery, watch_together, extensions, octave
+                                   discovery, watch_together, extensions, octave, appearance (la peau, ses couleurs)
 core/crates/tentacle-core-native/  l'habit natif : fil du cœur, HTTP, sockets, la porte en C et en JNI (désabonnement et
                                    service de la plateforme compris : `include/tentacle_core.h`)
 core/crates/tentacle-core-wasm/    l'habit web : fetch, WebSocket, SQLite en wasm, OPFS
