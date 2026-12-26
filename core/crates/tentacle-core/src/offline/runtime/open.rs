@@ -12,19 +12,18 @@
 
 use std::rc::Rc;
 
-use rusqlite::Connection;
-
+use super::local::with_base;
 use super::owner;
 use super::provider::declared;
 use super::step::{CLOSED, deliver, step};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::JellyfinError;
-use crate::offline::engine::db;
 use crate::offline::engine::engine::OfflineEngine;
 use crate::offline::engine::engine_types::EngineLimits;
 use crate::offline::engine::error::EngineError;
 use crate::offline::engine::files::{FileStore, StdFiles, Volume};
+use crate::offline::engine::opening::{self, OpenFailure, OpenPlace, open_at};
 use crate::offline::engine::paths::ensure_layout;
 use crate::offline::state::{OfflineOpened, OfflineOwnership, OfflineState};
 
@@ -32,12 +31,16 @@ use crate::offline::state::{OfflineOpened, OfflineOwnership, OfflineState};
 const ALREADY_OPEN: Refusal = Refusal("offline_already_open");
 /// La base locale ne s'ouvre pas, ou n'est pas celle du hors ligne.
 const STORAGE: Refusal = Refusal("offline_storage");
+/// Plus un octet libre, et la base ne se lit pas sans en prendre.
+const DISK_FULL: Refusal = Refusal("disk-full");
 const INVALID_PATH: Refusal = Refusal("invalid-path");
 
 /// Combien de temps le démarrage attend ce que le serveur déclare — plus que
 /// le délai d'une requête : passé cela, il part sans préparation du serveur.
 const DECLARATION_WAIT_MS: u64 = 20_000;
 const DECLARATION_POLL_MS: u64 = 100;
+/// La copie du jour ne se fait pas pendant que l'app se dessine.
+const COPY_DELAY_MS: u64 = 20_000;
 
 /// Le disque : le vrai, ou celui que les essais ont posé.
 fn file_store(context: &CoreContext) -> Rc<dyn FileStore> {
@@ -67,6 +70,9 @@ pub async fn open(
     if media_root.is_empty() || db_path.is_empty() {
         return Err(INVALID_PATH);
     }
+    // Lu AVANT de regarder si le moteur est ouvert : plus rien n'attend ensuite, deux ouvertures à la
+    // fois n'ouvriraient pas la base deux fois.
+    let account = device_account(context).await;
     let same = context.read_state(|state: &OfflineState| {
         state
             .opened
@@ -85,9 +91,17 @@ pub async fn open(
                 files: file_store(context),
                 root: media_root.clone(),
             };
-            let connection = Connection::open(&db_path).map_err(|_| STORAGE)?;
-            db::open(&connection).map_err(|_| STORAGE)?;
             ensure_layout(&volume).map_err(EngineError::from)?;
+            let (connection, report) = open_at(&OpenPlace {
+                path: &db_path,
+                volume: &volume,
+                account: account.as_deref(),
+                now_ms: context.now_ms(),
+            })
+            .map_err(|failure| match failure {
+                OpenFailure::Storage => STORAGE,
+                OpenFailure::DiskFull => DISK_FULL,
+            })?;
             let mut engine = OfflineEngine::new(connection, volume.clone());
             // L'aléa de l'hôte, pour les sessions de transcodage du direct.
             let random = context.random.clone();
@@ -102,8 +116,9 @@ pub async fn open(
                 state.opened = Some(OfflineOpened {
                     engine,
                     volume,
-                    db_path,
+                    db_path: db_path.clone(),
                     media_root,
+                    opening: report,
                     seen_user: None,
                     ownership: OfflineOwnership::Session,
                     started_for: None,
@@ -112,9 +127,36 @@ pub async fn open(
                 });
             });
             deliver(context, asked);
+            keep_a_copy(context, db_path);
         }
     }
     refresh(context).await
+}
+
+/// Le compte de l'appareil : la session, ou celui que l'app a mis de côté le temps d'un profil. C'est à
+/// lui que reviennent les titres retrouvés sur le disque quand la base est à refaire.
+async fn device_account(context: &CoreContext) -> Option<String> {
+    match owner::read(context).await {
+        OfflineOwnership::Session => context.session.user_id(),
+        OfflineOwnership::Account(owner) => Some(owner.user_id),
+        OfflineOwnership::Nobody => None,
+    }
+}
+
+/// La copie du jour de la base, une fois l'app ouverte et au calme.
+fn keep_a_copy(context: &CoreContext, db_path: String) {
+    if opening::in_memory(&db_path) {
+        return;
+    }
+    let background = context.clone();
+    context.tasks.spawn(async move {
+        background.timers.wait(COPY_DELAY_MS).await;
+        let now_ms = background.now_ms();
+        let _ = with_base(&background, |opened| {
+            opening::refresh_daily(&opening::base_path(&db_path), opened.engine.db(), now_ms);
+            Ok(())
+        });
+    });
 }
 
 /// Recale le moteur sur la session du cœur, MAINTENANT — à l'ouverture, et

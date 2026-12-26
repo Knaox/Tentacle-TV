@@ -19,7 +19,9 @@
  */
 
 import { Platform } from "react-native";
-import { MAX_PARALLEL } from "@tentacle-tv/offline-core";
+
+/** Un seul transfert à la fois quand l'app est là : deux se disputeraient la bande passante et le disque. */
+const MAX_PARALLEL = 1;
 
 /**
  * Trois : assez pour tenir plusieurs minutes de suspension sans saturer la
@@ -40,7 +42,7 @@ export function transferParallelLimit(): number {
 }
 
 /**
- * Les places des titres d'OCTAVE (`EngineDeps.musicParallelLimit`) : trois, comme le bureau — leur temps part
+ * Les places des titres d'OCTAVE (`musicParallel`) : trois, comme le bureau — leur temps part
  * dans la préparation du serveur, qui se recouvre (`musicLane.ts`). Trois AUSSI le temps d'une suspension iOS,
  * jamais plus : l'extension prépare un titre à la fois, à son rythme (sa file du hors ligne en masse), et fait
  * attendre la demande jusqu'à 45 s avant de répondre 503 + `Retry-After`. Remettre au système deux douzaines

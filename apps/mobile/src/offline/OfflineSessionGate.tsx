@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useUserId } from "@tentacle-tv/api-client";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { useKeepingHere } from "./rights/useOfflineOwner";
-import { cachedSession } from "./sessionPhoto";
+import { sessionPhotoExpired } from "./sessionPhoto";
 import { useOfflineMode } from "./useOfflineMode";
 import { useOfflineVeilActions } from "./useOfflineVeilActions";
 
@@ -32,13 +32,19 @@ export function OfflineSessionGate() {
       setExpired(false);
       return;
     }
+    let left = false;
     const check = (): void => {
-      const photo = cachedSession(userId);
-      setExpired(photo === null || photo.expired);
+      // La base ne répond pas : rien ne prouve que le compte ne vaut plus.
+      void sessionPhotoExpired().catch(() => false).then((over) => {
+        if (!left) setExpired(over);
+      });
     };
     check();
     const timer = setInterval(check, RECHECK_MS);
-    return () => clearInterval(timer);
+    return () => {
+      left = true;
+      clearInterval(timer);
+    };
   }, [offline, userId]);
 
   return (

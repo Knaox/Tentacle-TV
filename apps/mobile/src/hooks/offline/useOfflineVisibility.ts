@@ -1,4 +1,5 @@
-import { offlineSurfaceOf, type DownloadCapabilities } from "@tentacle-tv/offline-core";
+import type { OfflineDownloadCapabilities } from "@tentacle-tv/core/generated/OfflineDownloadCapabilities";
+import { offlineSurfaceOf } from "@tentacle-tv/offline-core";
 import { useHasLocalContent } from "@/offline/useOfflineMode";
 import { useAccountKeepRight, useOfflineProfileSession } from "@/offline/rights/useOfflineOwner";
 import { useOfflineCapabilities } from "./useOfflineCapabilities";
@@ -9,7 +10,7 @@ export interface OfflineVisibility {
   canKeep: boolean;
   canLight: boolean;
   hasContent: boolean;
-  capabilities: DownloadCapabilities;
+  capabilities: OfflineDownloadCapabilities;
 }
 
 /** Ce que les points d'entrée (fiche, épisode, profil, en-tête) consultent. Le hors ligne

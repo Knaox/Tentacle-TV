@@ -15,7 +15,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::db::DbResult;
+use super::db::{DbResult, has_column};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -29,6 +29,12 @@ pub struct OfflinePendingReport {
     #[serde(default)]
     pub unplayed: bool,
     pub occurred_at_utc: i64,
+}
+
+/// La base porte-t-elle le « non vu » (palier v12) ? Faux seulement quand un disque plein a remis la
+/// montée à plus tard (`opening`) : le « non vu » reste alors local, comme avant ce palier.
+fn knows_unplayed(db: &Connection) -> DbResult<bool> {
+    has_column(db, "report_queue", "unplayed")
 }
 
 /// Le dernier rapport en attente de ce titre est-il un « non vu » explicite ?
@@ -56,6 +62,14 @@ pub fn queue_report(
     unplayed: bool,
     now_ms: i64,
 ) -> DbResult<()> {
+    if !knows_unplayed(db)? {
+        db.execute(
+            "INSERT INTO report_queue (jellyfin_user_id, item_id, position_ticks, played, occurred_at_utc)
+             VALUES (?, ?, ?, ?, ?)",
+            params![user_id, item_id, position_ticks, i64::from(played), now_ms],
+        )?;
+        return Ok(());
+    }
     let unplayed = !played && (unplayed || pending_unplay(db, user_id, item_id)?);
     db.execute(
         "INSERT INTO report_queue (jellyfin_user_id, item_id, position_ticks, played, unplayed, occurred_at_utc)
@@ -77,6 +91,10 @@ pub fn queue_report(
 /// La ligne naît si l'appareil n'en avait pas.
 pub fn mark_unplayed(db: &Connection, user_id: &str, item_id: &str, now_ms: i64) -> DbResult<()> {
     set_unplayed(db, user_id, item_id, now_ms)?;
+    if !knows_unplayed(db)? {
+        // Sans son palier, le rapport dirait « position zéro » : il ne dé-marquerait rien.
+        return Ok(());
+    }
     queue_report(db, user_id, item_id, 0, false, true, now_ms)
 }
 
@@ -103,15 +121,16 @@ pub fn set_unplayed(db: &Connection, user_id: &str, item_id: &str, now_ms: i64) 
 /// récent. Les entrées plus anciennes du même titre seront marquées en même
 /// temps que lui — voir `mark_item_synced`.
 pub fn pending_reports(db: &Connection, user_id: &str) -> DbResult<Vec<OfflinePendingReport>> {
-    let mut statement = db.prepare(
-        "SELECT id, item_id, position_ticks, played, unplayed, occurred_at_utc
+    let unplayed = if knows_unplayed(db)? { "unplayed" } else { "0" };
+    let mut statement = db.prepare(&format!(
+        "SELECT id, item_id, position_ticks, played, {unplayed}, occurred_at_utc
          FROM report_queue AS rq
          WHERE synced = 0 AND jellyfin_user_id = ?
            AND id = (SELECT MAX(id) FROM report_queue
                      WHERE jellyfin_user_id = rq.jellyfin_user_id
                        AND item_id = rq.item_id AND synced = 0)
          ORDER BY id ASC",
-    )?;
+    ))?;
     statement
         .query_map(params![user_id], |row| {
             Ok(OfflinePendingReport {

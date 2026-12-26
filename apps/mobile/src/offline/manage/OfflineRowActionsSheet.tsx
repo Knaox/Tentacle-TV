@@ -78,7 +78,7 @@ export function OfflineRowActionsSheet({ entry: opened, onClose, onPlay, onInfo 
 
   const onAutoDelete = useCallback((value: AutoDeleteValue) => {
     if (!entry || userId === null) return;
-    setAutoDeleteAfterWatch(userId, entry.id, value !== null, value ?? 0);
+    setAutoDeleteAfterWatch(entry.id, value !== null, value ?? 0);
   }, [entry, userId]);
 
   if (entry === null) return null;

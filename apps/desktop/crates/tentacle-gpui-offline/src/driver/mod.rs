@@ -72,6 +72,8 @@ pub fn limits() -> OfflineEngineLimits {
         immediate_network_retries: Some(0),
         retry_delays_ms: Some(vec![5_000, 15_000, 60_000]),
         finalizes_light: Some(false),
+        // Deux Gio laissés libres : le défaut du moteur.
+        margin_bytes: None,
     }
 }
 

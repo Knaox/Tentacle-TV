@@ -18,7 +18,7 @@ export function OfflineAutoDeleteBlock({ entry }: { entry: OfflineEntry }) {
   const userId = useUserId();
   const value: AutoDeleteValue = entry.autoDeleteAfterWatch ? entry.autoDeleteDelayMinutes : null;
   const onChange = useCallback((next: AutoDeleteValue) => {
-    if (userId !== null) setAutoDeleteAfterWatch(userId, entry.id, next !== null, next ?? 0);
+    if (userId !== null) setAutoDeleteAfterWatch(entry.id, next !== null, next ?? 0);
   }, [userId, entry.id]);
 
   return (

@@ -16,8 +16,8 @@ const CHANGED_KEYS = [
 const PLAYBACK_KEYS = [OFFLINE_LIST_QUERY_KEY, OFFLINE_STATE_QUERY_KEY];
 
 /**
- * Les évènements du moteur vers l'interface : un changement invalide les
- * listes locales ; une progression alimente le magasin des barres, sans
+ * Les évènements du moteur vers l'interface : un changement (la liste est déjà
+ * relue, `engine/mirror.ts`) invalide les requêtes locales ; une progression alimente le magasin des barres, sans
  * passer par TanStack (deux invalidations par seconde et par transfert). La
  * progression d'un transfert annulé ou retiré est purgée par la façade — la
  * base fait foi ensuite. Ne rend rien.
