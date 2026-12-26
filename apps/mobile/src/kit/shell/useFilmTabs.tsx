@@ -7,7 +7,7 @@ import { useCallback, useMemo } from "react";
 import { useRouter, type Href } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
+import { useFunctionHere, useTentacleConfig } from "@tentacle-tv/api-client";
 import { profilePhotoUrl } from "@/auth/storedUser";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { useExtensionNav } from "@/components/extensions/useExtensionNav";
@@ -46,6 +46,9 @@ export function useFilmTabs(current: string, stacked: boolean) {
   const router = useRouter();
   const go = useGoToRoot();
   const offline = useOfflineMode();
+  // La page d'aujourd'hui ne parle qu'à un serveur Tentacle : en connexion directe elle resterait vide. À retirer quand
+  // elle prendra les recommandations du moteur (vague 2).
+  const forYou = useFunctionHere("reco.forYou");
   const nav = useExtensionNav();
   const { visible: hasExtensions, multiPlugin } = nav.ext;
   const { label: extensionLabel, icon: extensionIcon, listeners } = nav;
@@ -65,7 +68,7 @@ export function useFilmTabs(current: string, stacked: boolean) {
         key: "index", label: offline ? to("tabOnDevice") : t("home"), onPress: () => press("index"),
         icon: offline ? glyph("device_mobile-regular", "device_mobile-regular") : glyph("house-regular", "house-fill"),
       },
-      offline ? null : { key: "for-you", label: t("forYou"), icon: glyph("sparkle-regular", "sparkle-fill"), onPress: () => press("for-you") },
+      offline || !forYou ? null : { key: "for-you", label: t("forYou"), icon: glyph("sparkle-regular", "sparkle-fill"), onPress: () => press("for-you") },
       offline ? null : { key: "libraries", label: t("library"), icon: glyph("film_strip-regular", "film_strip-fill"), onPress: () => press("libraries") },
       offline || !hasExtensions ? null : {
         key: "extensions", label: extensionLabel, onPress: () => press("extensions"), onLongPress: listeners.tabLongPress,
@@ -76,7 +79,7 @@ export function useFilmTabs(current: string, stacked: boolean) {
       { key: "profile", label: t("me"), icon: (active) => <MyFace active={active} />, onPress: () => press("profile") },
     ];
     return all.filter((tab): tab is ShellTab => tab !== null);
-  }, [offline, t, to, hasExtensions, extensionLabel, extensionIcon, multiPlugin, listeners, press]);
+  }, [offline, forYou, t, to, hasExtensions, extensionLabel, extensionIcon, multiPlugin, listeners, press]);
 
   const openSearch = useCallback(() => router.push("/search"), [router]);
   const shell = useMemo<ShellTabs>(() => ({
