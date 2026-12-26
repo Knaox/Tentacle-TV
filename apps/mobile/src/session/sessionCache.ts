@@ -3,7 +3,8 @@
  * profil, fin confirmée par le serveur). Une seule place : les gestes n'ont plus à y penser.
  *
  * - un autre compte ou un autre serveur : rien de ce qui est en cache n'est à lui ;
- * - le même compte sous un jeton neuf (reconnexion) : les requêtes se refont, l'écran reste.
+ * - le même compte sous un jeton neuf (reconnexion) : les requêtes se refont, l'écran reste — mais APRÈS le rendu
+ *   qui suit : relancées tout de suite, elles partiraient avec le jeton que chaque écran tenait, le refusé.
  */
 import { switchWtSession } from "@tentacle-tv/api-client";
 import { queryClient } from "../providers/queryClient";
@@ -18,5 +19,5 @@ onSessionChange(({ previous, session, identity, token }) => {
     if (previous.mode !== null && session.mode === "server") switchWtSession(session.token);
     if (previous.mode !== null) queryClient.clear();
     else void queryClient.invalidateQueries();
-  } else if (token) void queryClient.invalidateQueries();
+  } else if (token) setTimeout(() => void queryClient.invalidateQueries(), 0);
 });
