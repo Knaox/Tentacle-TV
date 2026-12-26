@@ -2,7 +2,8 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Panel, Row, SearchField, Segmented, SwitchRow } from "@/kit";
+import { FieldPlate } from "@/components/search/FieldPlate";
+import { Lines, Row, SearchField, Segmented, SwitchRow } from "@/kit";
 import { Block } from "@/components/filters/FilterSheet";
 import type { ListPage } from "./useListPage";
 
@@ -35,7 +36,7 @@ export const ListFilters = memo(function ListFilters({ page, name, grid, onSelec
   const away = data?.presence.onDemandTotal ?? 0;
   return (
     <View>
-      <SearchField value={text} onChange={setText} placeholder={t("common:searchInLibrary", { name })} clearLabel={t("search:clear")} autoCorrect={false} style={st.search} />
+      <FieldPlate sheet style={st.search}><SearchField value={text} onChange={setText} placeholder={t("common:searchInLibrary", { name })} clearLabel={t("search:clear")} autoCorrect={false} /></FieldPlate>
       <Block title={t("library:contentType")}>
         <Segmented
           label={t("library:contentType")} value={kind} onChange={setKind}
@@ -51,10 +52,10 @@ export const ListFilters = memo(function ListFilters({ page, name, grid, onSelec
         </Block>
       ) : null}
       <View style={st.panel}>
-        <Panel>
+        <Lines>
           {grid ? <SwitchRow icon="squares_four-regular" title={t("library:asGrid")} on={grid.on} onChange={grid.set} /> : null}
           <Row icon="check_square-regular" title={t("library:selectMany")} onPress={onSelect} />
-        </Panel>
+        </Lines>
       </View>
     </View>
   );

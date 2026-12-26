@@ -2,6 +2,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { FieldPlate } from "@/components/search/FieldPlate";
 import { RoundButton, SearchField } from "@/kit";
 
 /** Le moteur cherche chez Jellyfin : on attend la fin d'une rafale de frappe. */
@@ -18,10 +19,12 @@ export const LibrarySearch = memo(function LibrarySearch({ name, onSearch, onClo
   }, [text]);
   return (
     <View style={st.row}>
-      <SearchField
-        autoFocus value={text} onChange={setText} placeholder={t("common:searchInLibrary", { name })} clearLabel={t("search:clear")}
-        returnKeyType="search" autoCorrect={false} style={st.field}
-      />
+      <FieldPlate style={st.field}>
+        <SearchField
+          autoFocus value={text} onChange={setText} placeholder={t("common:searchInLibrary", { name })} clearLabel={t("search:clear")}
+          returnKeyType="search" autoCorrect={false}
+        />
+      </FieldPlate>
       <RoundButton size={44} icon="x-bold" label={t("search:close")} onPress={onClose} />
     </View>
   );

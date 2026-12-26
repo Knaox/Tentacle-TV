@@ -4,7 +4,7 @@
  *
  * `?q=` l'ouvre remplie, `?genre=` et `?studio=` sur ce qu'on parcourt ; `?person=` mène à la page de la personne.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Keyboard, StyleSheet, View } from "react-native";
 import { Redirect, useLocalSearchParams, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -16,9 +16,9 @@ import { BeyondSections } from "@/components/search/Beyond";
 import { SearchBrowse, type Browsed } from "@/components/search/SearchBrowse";
 import { SearchFoundView } from "@/components/search/SearchFoundView";
 import { SearchIdle } from "@/components/search/SearchIdle";
+import { FieldPlate } from "@/components/search/FieldPlate";
 import { useBeyond } from "@/components/search/useBeyond";
-import Animated from "react-native-reanimated";
-import { Bone, Chip, Chips, GiantTitle, Gutter, SearchField, SkinProvider, WaitingRail, useKitSize, useLook, useSkin } from "@/kit";
+import { Bone, Chip, Chips, GiantTitle, Gutter, SearchField, SkinProvider, WaitingRail, useKitSize, useLook } from "@/kit";
 import { PAD_HEAD } from "@/components/catalog/WallScroll";
 import { ScreenScroll } from "@/kit/navigation";
 import { setShell, useShellSearch } from "@/kit/shell";
@@ -114,7 +114,7 @@ function Search({ asked, arrived }: { asked: string; arrived: Browsed | null }) 
           {/* Sur une tablette, le titre reste : le champ ne saute pas sous les doigts à la première lettre. */}
           {(searching && !pad) || browsed ? null : <GiantTitle size="page" max={92} lines={1} style={st.title}>{t("pageTitle")}</GiantTitle>}
           {inBar ? null : (
-            <FieldPlate wide={pad}>
+            <FieldPlate style={[st.field, pad && st.wide]}>
               <SearchField
                 autoFocus={!arrived} value={query} onChange={setQuery} placeholder={t("placeholder")} clearLabel={t("clear")} returnKeyType="search"
                 autoCorrect={false} autoCapitalize="none" onSubmitEditing={remember}
@@ -142,12 +142,6 @@ function Search({ asked, arrived }: { asked: string; arrived: Browsed | null }) 
 }
 
 /** La page avant sa première réponse : le meilleur résultat, puis une rangée. */
-/** Sur la page nue, le verre du champ ne se voit pas : il se pose sur une plaque claire. */
-function FieldPlate({ wide, children }: { wide: boolean; children: ReactNode }) {
-  const { styles } = useSkin();
-  return <Animated.View style={[st.field, wide && st.wide, styles.fill.glassSolid]}>{children}</Animated.View>;
-}
-
 function Waiting() {
   const { pad } = useKitSize();
   const card = pad ? 150 : 122;
@@ -163,7 +157,7 @@ function Waiting() {
 const st = StyleSheet.create({
   head: { paddingTop: PAD_HEAD },
   title: { marginBottom: 18 },
-  field: { marginBottom: 26, borderRadius: 28, borderCurve: "continuous", boxShadow: "0px 8px 24px 0px rgba(20, 12, 36, 0.10)" },
+  field: { marginBottom: 26 },
   wide: { maxWidth: 640 },
   tabs: { marginBottom: 14 },
   queries: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
