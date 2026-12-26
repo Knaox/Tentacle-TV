@@ -17,9 +17,10 @@ import { PlayerScreen } from "@/screens/PlayerScreen";
 import { PLAYER } from "@/theme";
 
 /** Pourquoi l'app est hors ligne, en cause du modèle d'erreur. */
-function offlineCause(manual: boolean, reason: OfflineReason): ProblemCause {
+function offlineCause(manual: boolean, reason: OfflineReason, jellyfinAlone: boolean): ProblemCause {
   if (manual) return "offlineMode";
   if (reason === "network") return "deviceOffline";
+  if (jellyfinAlone) return "jellyfinUnreachable";
   if (reason === "timeout") return "serverTimeout";
   if (reason === "jellyfin") return "jellyfinUnreachable";
   return "serverUnreachable";
@@ -63,7 +64,7 @@ function WatchRouteContent() {
   const router = useRouter();
   const { localSource, waiting, refetch } = useLocalSource(itemId);
   const offline = useOfflineMode();
-  const { state, reason } = useConnectivity();
+  const { state, reason, jellyfinAlone } = useConnectivity();
   const manual = state === "offline-manual";
   const hasLocalContent = useHasLocalContent() === true;
   const forceServer = source === "server";
@@ -79,10 +80,10 @@ function WatchRouteContent() {
   const back = useCallback(() => backOrHome(router), [router]);
 
   const offlineModel = useMemo(() => describeProblem({
-    cause: offlineCause(manual, reason),
+    cause: offlineCause(manual, reason, jellyfinAlone),
     context: "playbackStart",
     availability: { hasOfflineLibrary: hasLocalContent },
-  }), [manual, reason, hasLocalContent]);
+  }), [manual, reason, jellyfinAlone, hasLocalContent]);
 
   const onOfflineAction = useCallback((key: ProblemActionKey) => {
     if (key === "goOnline") setManualOffline(false);

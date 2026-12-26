@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use super::choice::{FILM_KEY, SKIN_KEY, key};
 use super::picture::memory;
-use super::{Look, Place, Schemes, Skin, themes};
+use super::{Handheld, Place, Schemes, Skin, themes};
 use crate::host::testing::TestHost;
 
 const BACKDROP: &str = "http://h/Items/1/Images/Backdrop/0?tag=a&maxWidth=1280&api_key=secret";
@@ -49,7 +49,7 @@ fn a_page_at_rest_wears_the_theme_quietly_in_both_schemes() {
     let host = TestHost::new();
     let page = look(&host, json!({}));
     assert_eq!((&page["film"], &page["wants"]), (&Value::Null, &json!([])));
-    let expected = serde_json::to_value(Schemes::of(&Look::of(
+    let expected = serde_json::to_value(Schemes::of(&Handheld::of(
         Place::Page,
         Skin::BRAND,
         None,
@@ -66,8 +66,9 @@ fn a_page_at_rest_wears_the_theme_quietly_in_both_schemes() {
         (&json!("#7c3aed"), &json!("#d72274"))
     );
     assert_eq!(action["ink"], "#ffffff");
-    // Le bas d'une image est sombre, même en clair.
-    assert_eq!(page["light"]["stage"], page["dark"]["surface0"]);
+    // Le bas d'une image rejoint la page en sombre, et garde sa couleur en clair.
+    assert_eq!(page["dark"]["stage"], page["dark"]["surface0"]);
+    assert_ne!(page["light"]["stage"], page["dark"]["stage"]);
 }
 
 #[test]

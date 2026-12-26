@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
-use super::{Look, Palette, Place, Schemes, Skin, themes};
+use super::{Handheld, Palette, Place, Schemes, Skin, themes};
 
 type Golden = BTreeMap<String, BTreeMap<String, Map<String, Value>>>;
 
@@ -34,7 +34,7 @@ fn every_color_of_every_theme_is_the_one_of_the_desktop() {
 #[test]
 fn no_role_is_left_unpainted() {
     for skin in [Skin::BRAND, Skin::GRAPHITE] {
-        let schemes = Schemes::of(&Look::of(Place::Own, skin, None, Default::default()));
+        let schemes = Schemes::of(&Handheld::of(Place::Own, skin, None, Default::default()));
         for (scheme, colors) in [("sombre", schemes.dark), ("clair", schemes.light)] {
             let Ok(Value::Object(colors)) = serde_json::to_value(colors) else {
                 panic!("un objet plat")

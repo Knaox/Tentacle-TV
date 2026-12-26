@@ -61,6 +61,14 @@ impl Action {
         }
     }
 
+    /// Le même geste, arrivé dans cette couleur, assez profonde pour porter son libellé.
+    pub(super) fn ending_in(self, light: f32, chroma: f32, hue: f32) -> Self {
+        Self {
+            end: under_white(light, chroma, hue),
+            ..self
+        }
+    }
+
     /// La couleur du dégradé à `t` (0 → 1), par le plus court chemin des TEINTES : du violet à l'orange
     /// en passant par le rose. En ligne droite, le milieu serait un gris-brun.
     pub fn at(self, t: f32) -> Srgb {

@@ -7,10 +7,14 @@
 //! En direct (F-19) la page EST la « Connexion rapide » de Jellyfin, pour n'importe quel appareil :
 //! son nom, ses phrases et la longueur du code viennent du moteur (`pair_entry`, d'après qui rend
 //! la fonction), jamais d'ici. Devant un serveur qui l'offre (`rapid/entry`, F-23), la page est la
-//! « Connexion rapide » du serveur (`rapid`) : n'importe quel appareil, sa confirmation.
+//! « Connexion rapide » du serveur (`rapid`) : n'importe quel appareil, sa confirmation. S'il sait aussi inviter
+//! (`RapidEntry::invite`), la page a deux sens : taper le code d'un appareil, ou en montrer un à un téléphone (`invite`).
 mod admin;
 mod cells;
+mod confirm;
 mod expiry;
+mod invite;
+mod invite_view;
 mod mine;
 mod mine_view;
 mod outcome;
@@ -58,6 +62,8 @@ pub struct PairPage {
     pub(crate) provisioning: Option<Entity<provisioning::ProvisioningPanel>>,
     /// Avec un serveur qui l'offre (`rapid/entry`) : la « Connexion rapide » remplace le code de la TV.
     pub(crate) rapid: Option<Entity<rapid::RapidPanel>>,
+    /// « Connecter un téléphone » est choisi : le code montré ici ; quitté, il ne vaut plus rien.
+    pub(crate) invite: Option<Entity<invite::InvitePanel>>,
     /// La connexion rapide existe sur ce serveur mais l'administration l'a coupée : dit au-dessus du code.
     pub(crate) rapid_off: bool,
     /// Le serveur n'a pas encore dit s'il l'offre : ni l'un ni l'autre code ne se montre.
@@ -136,6 +142,7 @@ impl PairPage {
         }
         Self {
             rapid: None,
+            invite: None,
             rapid_off: false,
             asking: !direct,
             admin_open: false,

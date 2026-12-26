@@ -4,7 +4,7 @@
 //! Avec un serveur qui l'offre, le code est à la « Connexion rapide » (`rapid_view`) ; en direct, à celle de Jellyfin ;
 //! sur un serveur d'avant, il ne connecte qu'une TV, et la page le dit.
 use gpui::{Context, Div, IntoElement, ParentElement, Pixels, Render, Styled, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, panel, title};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Segmented, TitleSize, panel, title};
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::{Icon, icon, page, t, theme};
 
@@ -37,6 +37,8 @@ impl PairPage {
     fn way(&self) -> Way {
         if self.direct {
             Way::Direct
+        } else if self.invite.is_some() {
+            Way::Invite
         } else if self.rapid.is_some() {
             Way::Rapid
         } else {
@@ -45,6 +47,9 @@ impl PairPage {
     }
 
     fn at(&self, cx: &gpui::App) -> At {
+        if let Some(invite) = &self.invite {
+            return invite.read(cx).at();
+        }
         let Some(rapid) = &self.rapid else {
             return if matches!(self.status, Status::Success(_)) {
                 At::Done
@@ -120,8 +125,29 @@ impl PairPage {
             )
     }
 
+    /// Les deux sens, quand ce serveur sait inviter ; sinon rien : la page d'avant.
+    fn ways(&self, cx: &mut Context<Self>) -> Option<Div> {
+        let offered = self.rapid.as_ref().is_some_and(|rapid| rapid.read(cx).entry.invite);
+        let page = cx.entity().downgrade();
+        let ways = Segmented::new("pair.ways")
+            .option("type", t!("quickConnect:invite.typeWay"))
+            .option("show", t!("quickConnect:invite.showWay"))
+            .selected(if self.invite.is_some() { "show" } else { "type" })
+            .on_select(move |way, window, cx| {
+                page.update(cx, |page, cx| page.show_code(way == "show", window, cx))
+                    .ok();
+            });
+        offered.then(|| {
+            let mark = tentacle_gpui_kit::bench::probe("pair.ways");
+            div().flex().child(div().relative().children(mark).child(ways))
+        })
+    }
+
     /// Ce qui prend le code, ou pourquoi rien ne le prend.
     fn main(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+        if let Some(invite) = self.invite.clone() {
+            return div().child(invite);
+        }
         if let Some(rapid) = self.rapid.clone() {
             return div().child(rapid);
         }
@@ -225,6 +251,7 @@ impl Render for PairPage {
                     .flex_col()
                     .gap(px(28.0))
                     .child(title(t!(name), TitleSize::D1).max_width(width).color(p.text_primary))
+                    .children(self.ways(cx))
                     .when(!self.asking, |page| page.child(steps(self.way(), self.at(cx))))
                     .child(self.main(window, cx))
                     .children(self.my_devices(cx).map(|mine| mine.mt(px(20.0))))

@@ -2,10 +2,11 @@ import { useRef, useState } from "react";
 import type { TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Button, Field } from "@/kit";
+import { Field } from "@/kit";
 import { askSession } from "@/session/engineSession";
 import { registerFailureText } from "../entry/entryWords";
 import { Gate } from "../gate/Gate";
+import { GateButton } from "../gate/GateButton";
 import { GateLink, GateNotice } from "../gate/GateLinks";
 
 /** Le plancher du serveur (`routes/authAccount.ts`) : dit avant l'envoi, jamais après. */
@@ -40,9 +41,9 @@ export function RegisterScreen() {
     const answer = await askSession({
       domain: "accounts", type: "register", serverUrl: null, inviteKey: inviteKey.trim(), username: username.trim(), password,
     });
+    if (answer.ok) return toLogin();
+    setError(registerFailureText(answer.code, t));
     setBusy(false);
-    if (answer.ok) toLogin();
-    else setError(registerFailureText(answer.code, t));
   };
 
   return (
@@ -63,13 +64,13 @@ export function RegisterScreen() {
         editable={!busy} onFocus={() => setSecret(true)} onBlur={() => setSecret(false)} onSubmitEditing={() => againField.current?.focus()}
       />
       <Field
-        ref={againField} label={t("confirmPassword")} value={again} onChange={setAgain} placeholder={t("confirmPasswordPlaceholder")}
+        ref={againField} label={t("confirmPassword")} value={again} onChange={setAgain} placeholder={t("confirmPasswordPlaceholderShort")}
         error={differs ? t("passwordMismatch") : null} secret={eye} autoCapitalize="none" autoComplete="new-password"
         textContentType="newPassword" returnKeyType="go" editable={!busy} onFocus={() => setSecret(true)}
         onBlur={() => { setSecret(false); setAgainLeft(true); }} onSubmitEditing={() => void submit()}
       />
       {error ? <GateNotice>{error}</GateNotice> : null}
-      <Button kind="action" wide busy={busy} disabled={!ready} onPress={() => void submit()}>{t("createMyAccount")}</Button>
+      <GateButton busy={busy} disabled={!ready} onPress={() => void submit()}>{t("createMyAccount")}</GateButton>
       <GateLink center before={t("alreadyHaveAccount")} onPress={toLogin}>{t("signIn")}</GateLink>
     </Gate>
   );

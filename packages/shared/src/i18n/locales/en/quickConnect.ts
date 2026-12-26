@@ -43,6 +43,21 @@ export default {
   otherServer: "This QR code comes from a different server: connect the device to your server, then try again.",
   done: "Done",
 
+  // ── The other way round: show a code to a phone, then confirm (`rapid/invite`) ──
+  invite: {
+    typeWay: "Type a device's code",
+    showWay: "Connect a phone",
+    orType: "Or type this code on the phone.",
+    codeOnly: "On the phone, enter your server's address, then type this code.",
+    askedHint: "It read the code shown here. Is this your device?",
+    asked: "“{{name}}” wants to connect",
+    remoteWarning: "This device is not on your network: only connect it if it really is yours.",
+    expired: "This code has expired.",
+    expiredHint: "It lasts a few minutes, and works for one device only.",
+    gone: "The device is no longer waiting.",
+    goneHint: "The request went unanswered for too long. Show a new code.",
+  },
+
   sessionsTitle: "Connected devices",
   noSessions: "No device connected by a code.",
   connectedOn: "Connected on {{date}}",
@@ -104,5 +119,11 @@ export default {
     rapid_account_unavailable: "On this server, Quick Connect is for TVs only: use your password.",
     rapid_rate_limited: "Too many requests: wait a few minutes.",
     rapid_relay_unavailable: "The remote connection service is not answering: enter your server address.",
+    rapid_bad_code: "Six digits: check the code shown on the computer.",
+    rapid_no_server: "Enter your server's address first.",
+    rapid_server_unreachable: "Your server does not answer from this network. Join your Wi-Fi, then try again.",
+    rapid_code_unknown: "This code is unknown or has expired: show a new one on the computer.",
+    rapid_code_used: "This code has already been used: show a new one on the computer.",
+    rapid_key_mismatch: "This QR code could not be verified. Show a new one on the computer, then try again.",
   },
 };

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUserId } from "@tentacle-tv/api-client";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { useKeepingHere } from "./rights/useOfflineOwner";
 import { cachedSession } from "./sessionPhoto";
 import { useOfflineMode } from "./useOfflineMode";
 import { useOfflineVeilActions } from "./useOfflineVeilActions";
@@ -15,11 +16,13 @@ const RECHECK_MS = 60_000;
  * sans contact avec le serveur, le compte ne peut plus être tenu pour valide
  * et un voile « Reconnexion nécessaire » couvre le hors ligne — Réessayer
  * sonde le serveur, Se déconnecter purge la session. Il disparaît de lui-même
- * au retour en ligne ; les fichiers et la base ne bougent jamais.
+ * au retour en ligne ; les fichiers et la base ne bougent jamais. Une connexion
+ * qui ne garde rien (en direct) n'a ni photo ni voile : il n'y a rien à protéger.
  */
 export function OfflineSessionGate() {
   const { t } = useTranslation(["downloads", "offline"]);
-  const offline = useOfflineMode();
+  const keeping = useKeepingHere();
+  const offline = useOfflineMode() && keeping;
   const userId = useUserId();
   const [expired, setExpired] = useState(false);
   const { isChecking, retry, handleLogout } = useOfflineVeilActions();

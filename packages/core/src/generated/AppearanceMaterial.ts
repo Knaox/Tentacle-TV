@@ -22,7 +22,8 @@ glassSolid: AppearanceColor,
  */
 rim: AppearanceColor, rimSoft: AppearanceColor, 
 /**
- * Le bas d'une image et la scène d'un film : la page SOMBRE, même en clair.
+ * Le bas d'une image et la scène d'un film. En sombre, elle finit à la couleur de la page ; en clair elle n'a
+ * rien à rejoindre : sombre encore, mais à la couleur du film, pas un trou presque noir.
  */
 stage: AppearanceColor, 
 /**
@@ -30,6 +31,7 @@ stage: AppearanceColor,
  */
 badge: AppearanceColor, onMedia: AppearanceColor, onMediaSecondary: AppearanceColor, onMediaMuted: AppearanceColor, 
 /**
- * L'étoile d'une note, la même partout.
+ * L'étoile d'une note, la même dans toutes les peaux ; sur une page claire, un or assez profond pour se voir.
+ * Sur une image : celle du sombre.
  */
 star: AppearanceColor, };

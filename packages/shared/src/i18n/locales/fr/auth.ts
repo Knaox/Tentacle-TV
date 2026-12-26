@@ -26,6 +26,8 @@ export default {
   usernamePlaceholder: "Votre nom d'utilisateur",
   passwordPlaceholder: "Votre mot de passe",
   confirmPasswordPlaceholder: "Le même mot de passe, une seconde fois",
+  // Le champ d'un téléphone, plus étroit.
+  confirmPasswordPlaceholderShort: "Le même, une seconde fois",
   inviteKeyPlaceholder: "La clé reçue de votre administrateur",
   jellyfinUsernamePlaceholder: "Votre nom d'utilisateur Jellyfin",
   jellyfinPasswordPlaceholder: "Votre mot de passe Jellyfin",

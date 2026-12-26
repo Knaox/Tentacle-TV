@@ -9,6 +9,8 @@ use tentacle_gpui_kit::{t, theme};
 pub(super) enum Way {
     /// La connexion rapide du serveur Tentacle : tout appareil, et l'on confirme.
     Rapid,
+    /// L'autre sens : le code est montré ici, un téléphone le lit, et l'on confirme.
+    Invite,
     /// Celle de Jellyfin, en direct : tout appareil, le code suffit.
     Direct,
     /// Un serveur d'avant : une TV seulement.
@@ -26,6 +28,7 @@ pub(super) enum At {
 fn words(way: Way) -> [&'static str; 3] {
     match way {
         Way::Rapid => ["mue:connect.openRapid", "mue:connect.type", "mue:connect.check"],
+        Way::Invite => ["mue:connect.openPhone", "mue:connect.aim", "mue:connect.checkPhone"],
         Way::Direct => ["mue:connect.openDirect", "mue:connect.type", "mue:connect.connects"],
         Way::Tv => ["mue:connect.openTv", "mue:connect.type", "mue:connect.connectsTv"],
     }

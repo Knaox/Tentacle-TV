@@ -34,7 +34,8 @@ function followLanguage(listener: () => void): () => void {
   return () => i18n.off("languageChanged", listener);
 }
 
-const language = (): string => i18n.language;
+/** Avant que les textes de l'app ne soient prêts : le français, comme elle. */
+const language = (): string => i18n.language || "fr";
 const useLanguage = (): string => useSyncExternalStore(followLanguage, language, language);
 
 /** Des instants (millisecondes universelles) ; `atMs: null` : pas de date, texte vide. */

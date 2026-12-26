@@ -283,6 +283,31 @@ fn a_favorite_names_its_title_and_a_gesture_in_flight_says_nothing() {
 }
 
 #[test]
+fn the_server_speaks_of_every_row_after_a_favorite_and_only_the_favorites_are_read_again() {
+    let host = TestHost::with_server_session();
+    host.http.handle(|request| {
+        (request.method == HttpMethod::Post).then(|| Ok(json_response(200, r#"{"IsFavorite":true}"#)))
+    });
+    host.ask(json!({ "domain": "library", "type": "setUserData", "toggle": "favorite", "itemId": "m", "on": true }));
+    let heard = heard(&host);
+    host.advance(1_000);
+    for carousel in ["continue_watching", "next_up", "watched", "watchlist", "favorites"] {
+        host.context().events.emit(&home_update(&[carousel]));
+    }
+    assert_eq!(*heard.borrow(), []);
+}
+
+#[test]
+fn a_refused_favorite_changed_nothing() {
+    let host = TestHost::with_direct_session();
+    let heard = heard(&host);
+    let refused = host
+        .ask(json!({ "domain": "library", "type": "setUserData", "toggle": "favorite", "itemId": "m", "on": true }));
+    assert_eq!(refused["status"], "refused", "{refused}");
+    assert_eq!(*heard.borrow(), []);
+}
+
+#[test]
 fn a_gesture_tells_what_it_changes_once_it_succeeded_and_never_when_refused() {
     let host = TestHost::with_server_session();
     let heard = heard(&host);
