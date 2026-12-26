@@ -4,16 +4,19 @@ import Animated, {
   cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming,
 } from "react-native-reanimated";
 
+import { useCoreScreenActive } from "@tentacle-tv/api-client";
 import { Icon } from "../icons/Icon";
 import { useSkin, type TextRole } from "../theme";
 
-/** Un geste en cours, dans un bouton ou au bout d'une ligne. Il n'existe que le temps d'attendre. */
+/** Un geste en cours, dans un bouton ou au bout d'une ligne. Il n'existe que le temps d'attendre, et s'arrête sous un écran qui le recouvre. */
 export const Spinner = memo(function Spinner({ size = 22, tone = "ink", color }: { size?: number; tone?: TextRole; color?: string }) {
   const turn = useSharedValue(0);
+  const seen = useCoreScreenActive();
   useEffect(() => {
+    if (!seen) return undefined;
     turn.value = withRepeat(withTiming(1, { duration: 800, easing: Easing.linear }), -1);
     return () => cancelAnimation(turn);
-  }, [turn]);
+  }, [turn, seen]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 360}deg` }] }));
   return <Animated.View style={[{ width: size, height: size }, style]}><Icon name="circle_notch-bold" size={size} tone={tone} color={color} /></Animated.View>;
 });
@@ -32,11 +35,13 @@ export const Bone = memo(function Bone({ width = "100%", height, radius = 12, ra
   const { styles } = useSkin();
   const still = useReducedMotion();
   const breath = useSharedValue(1);
+  // Recouverte, la page ne se dessine pas : elle ne respire pas non plus.
+  const seen = useCoreScreenActive();
   useEffect(() => {
-    if (still) return undefined;
+    if (still || !seen) return undefined;
     breath.value = withDelay(rank * 80, withRepeat(withTiming(0.45, { duration: 900, easing: Easing.inOut(Easing.quad) }), -1, true));
     return () => cancelAnimation(breath);
-  }, [breath, rank, still]);
+  }, [breath, rank, still, seen]);
   const motion = useAnimatedStyle(() => ({ opacity: breath.value }));
   return <Animated.View style={[{ width, height, borderRadius: radius }, style, styles.fill.fill2, motion]} />;
 });
