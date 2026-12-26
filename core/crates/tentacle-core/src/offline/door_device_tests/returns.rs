@@ -1,11 +1,15 @@
 //! Ce que le moteur fait SEUL à chaque retour : juger les droits, relever l'état de visionnage, reprendre.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use serde_json::json;
 
 use super::super::door_engine_tests::kit::Bench;
 use super::super::door_local_tests::kit::kept;
 use super::{phone, tell};
 use crate::host::HttpMethod;
+use crate::host::testing::json_response;
 use crate::offline::engine::files::FileStore;
 
 const TOY: &str = "a0000000000000000000000000000001";
@@ -55,6 +59,29 @@ fn the_app_can_ask_for_a_new_verdict_when_a_right_changes() {
     let before = bench.host.http.count(HttpMethod::Post, VISIBILITY);
     bench.ask("refreshOfflineVerdicts", json!({}));
     assert_eq!(bench.host.http.count(HttpMethod::Post, VISIBILITY), before + 1);
+}
+
+/// Un serveur essoufflé cache dans le doute : ce qu'on a gardé revient de lui-même, sans autre geste.
+#[test]
+fn a_title_hidden_by_a_breathless_server_comes_back_on_its_own() {
+    let bench = judging(PULP);
+    kept(&bench, TOY, b"toy-story");
+    bench.host.settle();
+    let breathless = Rc::new(Cell::new(true));
+    let read = breathless.clone();
+    bench.host.http.handle(move |request| {
+        let hidden = if read.get() { vec![TOY] } else { vec![] };
+        let said = json!({ "visible": [], "hidden": hidden, "gone": [] });
+        request
+            .url
+            .ends_with(VISIBILITY)
+            .then(|| Ok(json_response(200, &said.to_string())))
+    });
+    bench.ask("refreshOfflineVerdicts", json!({}));
+    assert_eq!(bench.state(TOY), json!(null), "dans le doute, caché");
+    breathless.set(false);
+    bench.host.advance(46_000);
+    assert_eq!(bench.state(TOY)["status"], "complete");
 }
 
 /// L'app 1.40 gardait le jeton de reprise de l'iPhone dans la base : il passe à côté du `.part`.
