@@ -110,12 +110,15 @@ async fn confirmed(context: &CoreContext, session: &Session) -> SessionVerdict {
 
 /// Mobile : se reconnecter avec les identifiants gardés. `Ok` : la session
 /// repart ; `Expired` : ils ne valent plus (et sont effacés) ; `Unreachable` :
-/// panne, ou identifiants sous clé (téléphone verrouillé) — ils restent pour un prochain essai.
+/// panne, ou app derrière et identifiants sous clé (téléphone verrouillé) — ils restent pour un prochain essai.
 async fn reauthenticate(context: &CoreContext, session: &Session) -> SessionVerdict {
     let store = &context.services.store;
     let kept = match store.get_json::<Credentials>(KEY_CREDENTIALS).await {
         Ok(kept) => kept,
-        Err(_) => return SessionVerdict::Unreachable,
+        Err(_) if super::route::app_is_behind(context) => return SessionVerdict::Unreachable,
+        // App ouverte, donc téléphone déverrouillé : ils ne se liront plus. Sans connexion neuve, la
+        // session resterait morte à l'écran.
+        Err(_) => None,
     };
     let (Some(server), Some(credentials)) = (&session.server, kept) else {
         return SessionVerdict::Expired;

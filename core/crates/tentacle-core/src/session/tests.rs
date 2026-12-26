@@ -254,6 +254,7 @@ fn logging_out_tells_jellyfin_without_waiting_for_it_and_erases_the_session() {
 }
 
 mod mobile;
+mod mobile_locked;
 mod pairing;
 mod profile_logout;
 mod quick_connect;

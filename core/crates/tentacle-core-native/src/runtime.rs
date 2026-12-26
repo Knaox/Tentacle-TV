@@ -165,8 +165,7 @@ fn run(config: &str, mut inbox: UnboundedReceiver<Command>, ready: &mpsc::Sender
             // Les services de la plateforme se demandent par la porte : au service natif
             // (`serve_host`), sinon au JavaScript.
             bridge: None,
-            // L'UDP du réseau local : la découverte de Jellyfin.
-            datagrams: Some(Rc::new(UdpProbe)),
+            datagrams: UdpProbe::offered(),
             // Le pli scellé de la connexion rapide.
             sealing: Some(Rc::new(crate::sealing::RingSealedBox::default())),
         };
