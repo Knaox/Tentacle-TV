@@ -118,6 +118,8 @@ export function signOut() {
 export async function leaveServer() {
   // Le but d'une connexion directe réussie est encore là : l'oublier, sinon l'app y ramènerait.
   setJellyfinTarget(null);
+  // « Votre session a expiré » valait pour le serveur quitté : le suivant n'en sait rien.
+  setSessionExpired(false);
   if (getAppSession().mode === "direct") await askSession({ domain: "session", type: "logout" });
   return askSession({ domain: "session", type: "changeServer" });
 }

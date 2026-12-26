@@ -97,9 +97,9 @@ describe("se connecter par un serveur", () => {
 });
 
 describe("ce que le moteur dit de la session", () => {
-  it("une fin confirmée ferme la session et se retient pour l'écran de connexion", async () => {
+  it("une fin confirmée ferme la session et se retient pour l'écran de connexion, jusqu'au changement de serveur", async () => {
     engine.keys.set("tentacle_server_url", "https://tv.example");
-    const { getAppSession } = await open();
+    const { getAppSession, leaveServer } = await open();
     const { isSessionExpired } = await import("../auth/sessionState");
     opened();
     engine.keys.delete("tentacle_token");
@@ -108,6 +108,8 @@ describe("ce que le moteur dit de la session", () => {
     emit({ type: "changed", session: null });
     expect(isSessionExpired()).toBe(true);
     expect(getAppSession()).toMatchObject({ mode: null, serverUrl: "https://tv.example" });
+    await leaveServer();
+    expect(isSessionExpired()).toBe(false);
   });
 
   it("un changement prévient ceux qui montrent le compte ; un évènement d'un autre domaine, personne", async () => {
