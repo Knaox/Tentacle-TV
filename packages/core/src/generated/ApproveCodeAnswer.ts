@@ -4,4 +4,4 @@ import type { ApproveOutcome } from "./ApproveOutcome";
 import type { PairTvOutcome } from "./PairTvOutcome";
 import type { ProvisioningOutcome } from "./ProvisioningOutcome";
 
-export type ApproveCodeAnswer = { "type": "approveCode", "data": ApproveOutcome } | { "type": "pairTv", "data": PairTvOutcome } | { "type": "pairingAddress", "data": string | null } | { "type": "allDevices", "data": Array<AdminPairedDevice> } | { "type": "provisioning", "data": ProvisioningOutcome };
+export type ApproveCodeAnswer = { "type": "approveCode", "data": ApproveOutcome } | { "type": "pairTv", "data": PairTvOutcome } | { "type": "pairingAddress", "data": string | null } | { "type": "allDevices", "data": Array<AdminPairedDevice> } | { "type": "revokeAnyDevice", "data": Array<AdminPairedDevice> } | { "type": "provisioning", "data": ProvisioningOutcome } | { "type": "setProvisioning", "data": ProvisioningOutcome } | { "type": "regenerateProvisioning", "data": ProvisioningOutcome };
