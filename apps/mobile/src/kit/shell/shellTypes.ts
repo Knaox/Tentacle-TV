@@ -19,7 +19,8 @@ export interface ShellTabs {
   tabs: ShellTab[];
   /** La clé de l'onglet allumé ; vide, aucun. */
   active: string;
-  openSearch: () => void;
+  /** Absent : rien à chercher (hors ligne), la loupe s'en va. */
+  openSearch?: () => void;
   searchLabel: string;
   searchHint: string;
   /** La page de recherche a son propre champ (Octave, aujourd'hui) : la loupe s'allume sans s'étirer. */

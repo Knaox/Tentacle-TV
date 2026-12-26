@@ -84,8 +84,9 @@ export function useFilmTabs(current: string, stacked: boolean) {
 
   const openSearch = useCallback(() => router.push("/search"), [router]);
   const shell = useMemo<ShellTabs>(() => ({
-    tabs, active: current, openSearch, searchLabel: t("search"), searchHint: ts("launcher"),
-  }), [tabs, current, openSearch, t, ts]);
+    // Hors ligne, rien à chercher ailleurs qu'ici : l'accueil de l'appareil a son champ.
+    tabs, active: current, openSearch: offline ? undefined : openSearch, searchLabel: t("search"), searchHint: ts("launcher"),
+  }), [tabs, current, offline, openSearch, t, ts]);
   return { shell, nav, offline };
 }
 
