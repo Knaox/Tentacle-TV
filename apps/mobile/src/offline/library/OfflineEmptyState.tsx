@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui";
 import { ConnectivitySheet } from "@/offline/ConnectivitySheet";
 import { offlineReasonCopy } from "@/offline/offlineReasonText";
+import { useKeepingHere } from "@/offline/rights/useOfflineOwner";
 import { useConnectivity } from "@/offline/useConnectivity";
 import { useProbeRetry } from "@/offline/useProbeRetry";
 import { backOrHome } from "@/utils/backOrHome";
@@ -28,7 +29,9 @@ export function OfflineEmptyState({ standalone }: Props) {
   const { colors } = useTheme();
   const st = useThemedStyles(makeStyles);
   const router = useRouter();
-  const { state, reason } = useConnectivity();
+  const connectivity = useConnectivity();
+  const keeping = useKeepingHere();
+  const { state } = connectivity;
   const { isChecking, retry } = useProbeRetry();
   const [sheet, setSheet] = useState(false);
   const online = state === "online" || state === "checking";
@@ -36,13 +39,13 @@ export function OfflineEmptyState({ standalone }: Props) {
   // Passé hors ligne de lui-même : la cause dite (les trois cas partagés) et
   // « Réessayer » — pas un conseil de rangement pour un appareil sans réseau.
   const auto = !generic && state === "offline-auto";
-  const cause = offlineReasonCopy(reason);
+  const cause = offlineReasonCopy(connectivity);
   const title = auto
     ? t(cause.titleKey)
     : t(generic ? "offline:emptyTitle" : "offline:libraryEmptyTitle");
   // Une seule formulation de la cause, la même que la bulle et le message.
   const message = auto
-    ? `${t(cause.hintKey)} ${t("offline:libraryEmptyOfflineHint")}`
+    ? keeping ? `${t(cause.hintKey)} ${t("offline:libraryEmptyOfflineHint")}` : t(cause.hintKey)
     : t(generic ? "offline:emptyMessage" : "offline:libraryEmptyMessage");
 
   return (

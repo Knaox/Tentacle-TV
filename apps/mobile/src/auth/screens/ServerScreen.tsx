@@ -52,12 +52,13 @@ export function ServerScreen() {
         setJellyfinTarget({ baseUrl: url, name, version });
       } else {
         setError(addressFailureText(found, t));
+        setBusy(false);
         return;
       }
+      // Trouvé : l'attente reste jusqu'à la page suivante, le bouton ne se rallume pas en partant.
       router.replace("/(auth)/login");
     } catch (refusal) {
       setError(t(refusal instanceof EngineRefusal && refusal.code === "invalid_url" ? "auth:invalidUrl" : "auth:serverNotFoundRetry"));
-    } finally {
       setBusy(false);
     }
   };

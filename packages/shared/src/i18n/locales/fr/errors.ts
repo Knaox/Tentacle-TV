@@ -133,6 +133,8 @@ export default {
   connectivityServerHint: "Vérifiez votre connexion, ou que le serveur est en ligne.",
   connectivityJellyfinTitle: "Jellyfin n'est pas joignable",
   connectivityJellyfinHint: "Le serveur Tentacle est connecté, mais Jellyfin n'est pas joignable pour le moment. Contactez votre administrateur.",
+  // Connexion directe : aucun serveur Tentacle entre l'app et Jellyfin.
+  connectivityJellyfinAloneHint: "Vérifiez votre connexion, ou que votre serveur Jellyfin est en ligne.",
   connectivityOfflineMode: "Tentacle passe en mode hors ligne : ce qui est sur cet appareil reste lisible.",
   // La migration de la base (serveur 1.25) : l'écran d'attente, jamais une panne
   // (`databaseMigration/databaseMigrationView.ts`). Les mêmes phrases que la page

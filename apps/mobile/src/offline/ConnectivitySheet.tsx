@@ -53,7 +53,7 @@ export function ConnectivitySheet({ visible, onClose }: Props) {
   const networkKey = NETWORK_KEYS[snap.networkType];
   const description = manual
     ? `${t("offlineManualEnabled")} ${snap.reachable ? t("offlineServerReachable") : t("offlineServerUnreachable")}`
-    : `${t(offlineReasonCopy(snap.reason).titleKey)}. ${t(offlineReasonCopy(snap.reason).hintKey)}`;
+    : `${t(offlineReasonCopy(snap).titleKey)}. ${t(offlineReasonCopy(snap).hintKey)}`;
 
   return (
     <BottomSheet visible={visible} onClose={onClose} snapPoints={[0.42, 0.6]}>
