@@ -17,6 +17,7 @@ import { HomeStageWaiting } from "@/components/home/scene/HomeStageWaiting";
 import { useDressedScene } from "@/components/home/scene/useSceneFaces";
 import { densityOf } from "@/components/titles/LibraryCard";
 import { useLegacyHomeChannels } from "@/components/home/useLegacyHomeChannels";
+import { useHomeRowsWithExtensions } from "@/extensionViews/pages/homeRows";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { WtHomeStrip } from "@/watchTogether/entry/WtHomeStrip";
 
@@ -43,9 +44,9 @@ function Home() {
   const served = sceneQuery.data ?? null;
   const scene = useDressedScene(served?.titles.length ? served : null);
 
-  const all = rowsQuery.data?.rows;
+  const all = useHomeRowsWithExtensions(rowsQuery.data);
   // « Reprendre » est dans la scène ; sans scène (aucune image), elle redevient une rangée.
-  const rows = useMemo(() => (all ?? []).filter(({ source }) => source !== "resume" || served?.titles.length === 0), [all, served]);
+  const rows = useMemo(() => all.filter(({ source }) => source !== "resume" || served?.titles.length === 0), [all, served]);
   const scrolled = useSharedValue(0);
   const sceneHeight = useSceneHeight("hero");
   // Tant que la scène n'a pas répondu, sa place est tenue ; sans elle, les rangées ont tout l'écran.
