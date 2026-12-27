@@ -60,6 +60,9 @@ export function aimLook(title: TitleLook): void {
   });
 }
 
+/** Ses couleurs si on les connaît DÉJÀ (le doigt les a visées) ; sans rien demander. */
+export const knownLook = (id: string): SkinFace | undefined => known.get(keyOf({ id, pictures: [] }));
+
 const watch = (tell: () => void) => { watchers.add(tell); return () => { watchers.delete(tell); }; };
 const keyOf = ({ id, place = "page" }: TitleLook) => `${place}:${id}`;
 
