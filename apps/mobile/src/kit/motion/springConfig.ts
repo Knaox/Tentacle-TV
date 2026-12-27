@@ -57,3 +57,8 @@ export function lerp(from: number, to: number, t: number): number {
   "worklet";
   return from + (to - from) * t;
 }
+
+/**
+ * D'où part un fondu : presque rien, et pas zéro. Le verre d'Apple né sous une vue tout à fait transparente ne paraît jamais.
+ */
+export const HARDLY = 0.02;

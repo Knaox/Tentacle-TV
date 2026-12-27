@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useCoreFeature, useCoreQuery } from "@tentacle-tv/api-client";
+import { useCoreFeature, useCoreQuery, useFunctionHere } from "@tentacle-tv/api-client";
 import type { DiscoveryRecoPageView } from "@tentacle-tv/core/generated/DiscoveryRecoPageView";
 import { Button, GiantTitle, Gutter, Message, PageBelow, SkinProvider, useKitSize, useLook } from "@/kit";
 import { ScreenScroll } from "@/kit/navigation";
@@ -66,8 +66,10 @@ function FeedPage({ visit }: { visit: ReturnType<typeof useRecoVisit> }) {
   const { pad } = useKitSize();
   const { filtersOpen } = useForYou();
   const { page, drop, refresh } = visit;
-  const openTaste = useCallback(() => router.push("/taste"), [router]);
-  useFirstTaste(page, focused, openTaste);
+  // La grille de « Vos goûts » vient du serveur Tentacle. En connexion directe, on dit ses goûts dans « Affiner ».
+  const grid = useFunctionHere("server.config");
+  const openTaste = useCallback(() => (grid ? router.push("/taste") : setForYou({ section: "refine" })), [grid, router]);
+  useFirstTaste(page, focused && grid, openTaste);
   useEffect(() => { setForYou({ filterable: !!page && page.rows.length > 0 }); }, [page]);
 
   const onDismiss = useDismissReco({ drop, back: refresh });
@@ -78,12 +80,15 @@ function FeedPage({ visit }: { visit: ReturnType<typeof useRecoVisit> }) {
   const [lead, ...others] = page?.spotlight?.choices ?? [];
   const density = densityOf(page?.cardDensity);
 
+  // Sans serveur, rien ne s'éteint dans les réglages : il manque seulement des goûts.
+  const banner = !grid && page?.banner === "disabled" ? "cold" : page?.banner;
+
   const body = page ? (
     <Gutter style={lead ? (pad ? st.firstPad : st.first) : undefined}>
       {lead ? null : <GiantTitle size="page" max={92} lines={1}>{t("swipe:sectionForYou")}</GiantTitle>}
       {page.rows.length === 0 && !page.generating ? <Nothing page={page} /> : null}
       <TimeBudget suggested={suggested} />
-      {page.banner && page.rows.length > 0 ? <RecoBanner banner={page.banner} onCold={openTaste} /> : null}
+      {banner && page.rows.length > 0 ? <RecoBanner banner={banner} onCold={openTaste} /> : null}
       {lead ? <Alternatives items={others} /> : null}
       {rows.map((row, index) => (
         <View key={row.key}>
