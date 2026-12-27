@@ -44,7 +44,7 @@ export interface PlayerParts {
 }
 
 /** Tout ce que l'écran du lecteur assemble : la séance, la salle, les sorties de l'image, la télécommande, les chemins. */
-export function usePlayer(target: PlayTarget, back: () => void): PlayerParts {
+export function usePlayer(target: PlayTarget, back: () => void, straighten: () => Promise<void>): PlayerParts {
   const { itemId } = target;
   const router = useRouter();
   const caches = useQueryClient();
@@ -70,8 +70,16 @@ export function usePlayer(target: PlayTarget, back: () => void): PlayerParts {
   );
   const room = useRoom({ itemId, start, session, view, hearEffects });
 
-  const leave = useCallback(() => { fold(); back(); }, [fold, back]);
-  const replace = useCallback((href: Href) => { fold(); router.replace(href); }, [fold, router]);
+  /** On ne part qu'une fois, d'un écran debout : ce que la page découvre l'est aussi. */
+  const gone = useRef(false);
+  const part = useCallback((to: () => void) => {
+    if (gone.current) return;
+    gone.current = true;
+    fold();
+    void straighten().then(to);
+  }, [fold, straighten]);
+  const leave = useCallback(() => part(back), [part, back]);
+  const replace = useCallback((href: Href) => part(() => router.replace(href)), [part, router]);
   const again = useCallback(() => { setFinished(null); reopen(0); }, [reopen]);
 
   const problem = state?.problem ?? (state?.missingFile ? FILE_GONE : view.dead ? NO_ENGINE : null);
