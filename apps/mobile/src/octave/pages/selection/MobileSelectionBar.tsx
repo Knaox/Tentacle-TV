@@ -13,6 +13,7 @@ import { haptic } from "@/utils/haptics";
 import { showNotice } from "../env/notices";
 import { usePagesPlayer } from "../env/pagesPlayer";
 import { useMobileTrackActions } from "../env/useMobileActionsUi";
+import { useSaySelectionBar } from "./selectionBarShown";
 import { usePageMetrics } from "../ui/pageStyle";
 
 const ICONS: Record<SelectionActionId, IconName> = {
@@ -34,6 +35,7 @@ export function MobileSelectionBar({ count, total, tracks, onSelectAll, onDone, 
   const { t } = useTranslation("music");
   const { t: tl } = useTranslation("musicLists");
   const { mode } = useSkin();
+  useSaySelectionBar();
   const { left, right } = useGutters();
   const { bottomInset } = usePageMetrics();
   const player = usePagesPlayer();

@@ -127,8 +127,9 @@ export function ImportFlow({ open, prefill, autoStart, into = null }: { open: bo
         <>
           <Txt tone="ink2">{t("intro")}</Txt>
           <Field multiline label={t("fieldLabel")} value={text} onChange={setText} autoCorrect={false} autoCapitalize="none" placeholder={t("placeholder")} help={hint} error={unread ? hint : null} />
-          <Txt kind="note" tone="ink3">{t(handle.outsideSupported ? "withOutside" : "libraryOnly")}</Txt>
+          {/* Le bouton d'abord : le clavier levé, il reste visible. */}
           <Button kind="action" size="big" wide icon="link-regular" disabled={!input} onPress={() => void go()}>{t("start")}</Button>
+          <Txt kind="note" tone="ink3">{t(handle.outsideSupported ? "withOutside" : "libraryOnly")}</Txt>
         </>
       )}
     </>
