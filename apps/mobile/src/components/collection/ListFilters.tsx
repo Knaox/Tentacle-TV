@@ -1,10 +1,10 @@
 /** Ce qu'une liste met de plus dans « Trier et filtrer » : y chercher, le type, ce qui est sur le serveur, la vue, la sélection. */
-import { memo, useEffect, useRef, useState } from "react";
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { FieldPlate } from "@/components/search/FieldPlate";
-import { Lines, Row, SearchField, Segmented, SwitchRow } from "@/kit";
+import { Lines, Row, Segmented, SwitchRow } from "@/kit";
 import { Block } from "@/components/filters/FilterSheet";
+import { SheetSearch } from "@/components/filters/SheetSearch";
 import type { ListPage } from "./useListPage";
 
 interface ListFiltersProps {
@@ -19,24 +19,12 @@ interface ListFiltersProps {
 const DEBOUNCE_MS = 180;
 
 export const ListFilters = memo(function ListFilters({ page, name, grid, onSelect }: ListFiltersProps) {
-  const { t } = useTranslation(["common", "library", "mue", "search", "watchlist"]);
+  const { t } = useTranslation(["common", "library", "mue", "watchlist"]);
   const { data, browse, kind, setKind, presence, setPresence } = page;
-  const { apply } = browse;
-  const asked = browse.state?.search ?? "";
-  const [text, setText] = useState(asked);
-  const told = useRef(asked);
-  useEffect(() => {
-    if (told.current === text.trim()) return undefined;
-    const timer = setTimeout(() => {
-      told.current = text.trim();
-      apply({ kind: "setSearch", value: told.current });
-    }, DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [text, apply]);
   const away = data?.presence.onDemandTotal ?? 0;
   return (
     <View>
-      <FieldPlate sheet style={st.search}><SearchField value={text} onChange={setText} placeholder={t("common:searchInLibrary", { name })} clearLabel={t("search:clear")} autoCorrect={false} /></FieldPlate>
+      <SheetSearch browse={browse} name={name} wait={DEBOUNCE_MS} />
       <Block title={t("library:contentType")}>
         <Segmented
           label={t("library:contentType")} value={kind} onChange={setKind}
@@ -61,4 +49,4 @@ export const ListFilters = memo(function ListFilters({ page, name, grid, onSelec
   );
 });
 
-const st = StyleSheet.create({ search: { marginTop: 18 }, panel: { marginTop: 22 } });
+const st = StyleSheet.create({ panel: { marginTop: 22 } });

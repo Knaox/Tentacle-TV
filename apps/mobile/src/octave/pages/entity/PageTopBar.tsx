@@ -49,6 +49,6 @@ const styles = StyleSheet.create({
   bar: { position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, zIndex: 10 },
   backWrap: { width: 44, height: 44 },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  titleWrap: { flex: 1, alignItems: "center" },
+  titleWrap: { flex: 1, alignItems: "center", paddingHorizontal: 10 },
   right: { minWidth: 44, height: 44, alignItems: "flex-end", justifyContent: "center" },
 });

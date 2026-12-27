@@ -131,6 +131,13 @@ export default {
     whole: "{{time}} in all",
     reading_one: "{{count}} poster to sort",
     reading_other: "{{count}} posters to sort",
+    // What the edge of the screen says of a sort: a decade, a rating… and what has none.
+    markNoYear: "No year",
+    markAdded: "Added in {{year}}",
+    markNoDate: "No date added",
+    markShorter: "Under {{max}}",
+    markLonger: "{{min}} and up",
+    markNoLength: "Unknown length",
     random: "Surprise me",
     another: "Another one",
     pickKicker: "How about this one?",

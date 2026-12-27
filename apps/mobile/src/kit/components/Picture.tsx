@@ -7,6 +7,7 @@ import { Icon, type IconName } from "../icons/Icon";
 import { GiantTitle } from "../text/Title";
 import { useSkin } from "../theme";
 import { withOrigin } from "./origin";
+import { useStill, type StillFrame } from "./still";
 
 export type PictureShape = "poster" | "wide" | "square";
 const RATIO: Record<PictureShape, number> = { poster: 2 / 3, wide: 16 / 9, square: 1 };
@@ -33,6 +34,8 @@ export interface PictureProps {
   focus?: { x: number; y: number };
   /** Sa couleur, quand on la connaît : elle tient la place de l'image le temps qu'elle vienne. */
   tone?: string;
+  /** L'instant quitté d'un titre commencé : il prend la place de l'image dès qu'il est découpé. */
+  still?: StillFrame | null;
   /** Au-dessus de l'image : note, avancement, bouton. */
   children?: ReactNode;
   /** De quoi cette image est l'affiche (`media:<id>`) : l'écran qu'elle ouvre part d'elle, et y revient. */
@@ -49,7 +52,7 @@ const percent = (part: number) => `${Math.round(part * 100)}%` as const;
  * du CADRE : c'est lui qui part vers la fiche et qui en revient.
  */
 export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
-  { source, shape = "poster", radius = 12, name, icon, focus, tone, children, origin, priority = "normal", style }, ref,
+  { source, shape = "poster", radius = 12, name, icon, focus, tone, still, children, origin, priority = "normal", style }, ref,
 ) {
   const { styles, mode } = useSkin();
   const uri = pictureKey(source);
@@ -57,30 +60,49 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   const [broken, setBroken] = useState<string | undefined>();
   const fail = useCallback(() => setBroken(uri), [uri]);
   const missing = !uri || broken === uri;
+  const base = missing ? (
+    <NoPicture name={name} icon={icon} lines={shape === "poster" ? 4 : 2} />
+  ) : (
+    <Image
+      source={source}
+      recyclingKey={uri}
+      style={StyleSheet.absoluteFill}
+      contentFit="cover"
+      contentPosition={focus ? { left: percent(focus.x), top: percent(focus.y) } : undefined}
+      transition={FADE}
+      priority={priority}
+      onError={fail}
+      accessible={false}
+    />
+  );
   return withOrigin(origin, missing ? null : source, radius, style, (own) => (
     <Animated.View ref={ref} collapsable={false} style={[st.frame, { aspectRatio: RATIO[shape], borderRadius: radius }, own, styles.fill.bg2]}>
       {tone && !missing ? <View style={[StyleSheet.absoluteFill, { backgroundColor: tone }]} /> : null}
-      {missing ? (
-        <NoPicture name={name} icon={icon} lines={shape === "poster" ? 4 : 2} />
-      ) : (
-        <Image
-          source={source}
-          recyclingKey={uri}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          contentPosition={focus ? { left: percent(focus.x), top: percent(focus.y) } : undefined}
-          transition={FADE}
-          priority={priority}
-          onError={fail}
-          accessible={false}
-        />
-      )}
+      {still ? <OverStill frame={still}>{base}</OverStill> : base}
       {/* Une affiche blanche se perd sur une page claire : un filet d'un pixel, à l'encre, invisible sur une image sombre. */}
       {mode === "light" ? <Animated.View pointerEvents="none" style={[st.hairline, { borderRadius: radius }, styles.edge.line]} /> : null}
       {children}
     </Animated.View>
   ));
 }));
+
+/** L'instant quitté, par-dessus l'image du titre. Déjà découpé : elle ne se charge même pas. Illisible : elle revient. */
+function OverStill({ frame, children }: { frame: StillFrame; children: ReactNode }) {
+  const { uri, ready } = useStill(frame);
+  const [broken, setBroken] = useState<string | null>(null);
+  const shown = uri !== null && broken !== uri;
+  return (
+    <>
+      {shown && ready ? null : children}
+      {shown ? (
+        <Image
+          source={uri} recyclingKey={uri} cachePolicy="memory" style={StyleSheet.absoluteFill} contentFit="cover" transition={FADE}
+          onError={() => setBroken(uri)} accessible={false}
+        />
+      ) : null}
+    </>
+  );
+}
 
 /** Le nom, ajusté au cadre sans couper un mot. Seule une image absente se mesure. */
 function NoPicture({ name, icon = "image_square-regular", lines }: { name?: string; icon?: IconName | null; lines: number }) {

@@ -19,12 +19,23 @@ export interface Browse {
 
 const NONE: WallSort[] = [];
 
-export function useBrowse(libraryId?: string): Browse {
-  const [arrived, setArrived] = useState<{ of: string | undefined; state: LibraryBrowseState; sorts: WallSort[] } | null>(null);
+/** Où l'on en était : l'état s'y lit au retour, sans redemander l'arrivée. */
+export interface BrowseMemory {
+  read: () => Pick<Browse, "state" | "sorts"> | undefined;
+  write: (now: Pick<Browse, "state" | "sorts">) => void;
+}
+
+export function useBrowse(libraryId?: string, memory?: BrowseMemory): Browse {
+  const [arrived, setArrived] = useState<{ of: string | undefined; state: LibraryBrowseState; sorts: WallSort[] } | null>(() => {
+    const kept = memory?.read();
+    return kept?.state ? { of: libraryId, state: kept.state, sorts: kept.sorts } : null;
+  });
   const line = useRef<Promise<unknown>>(Promise.resolve());
-  const latest = useRef<LibraryBrowseState | null>(null);
+  const latest = useRef<LibraryBrowseState | null>(arrived?.state ?? null);
   const place = useRef(libraryId);
   useEffect(() => {
+    // Retrouvé tel qu'on l'avait laissé : rien à demander.
+    if (latest.current !== null && place.current === libraryId) return undefined;
     let left = false;
     place.current = libraryId;
     latest.current = null;
@@ -61,5 +72,6 @@ export function useBrowse(libraryId?: string): Browse {
   }, [apply]);
 
   const here = arrived && arrived.of === libraryId ? arrived : null;
+  useEffect(() => { if (here) memory?.write(here); }, [here, memory]);
   return { state: here?.state ?? null, sorts: here?.sorts ?? NONE, apply, sort };
 }

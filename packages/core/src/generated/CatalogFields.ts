@@ -3,4 +3,4 @@
 /**
  * Le poids d'une page : ce que ses cartes demandent à Jellyfin.
  */
-export type CatalogFields = "grid" | "light" | "full";
+export type CatalogFields = "grid" | "marked" | "light" | "full";

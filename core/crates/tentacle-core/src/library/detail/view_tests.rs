@@ -116,6 +116,36 @@ fn a_row_of_episodes_is_drawn_in_wide_cards_with_their_code() {
 }
 
 #[test]
+fn a_started_episode_shows_where_it_stopped_and_the_others_do_not() {
+    let host = TestHost::with_direct_session();
+    host.http.handle(|request| {
+        let path = path_and_query(&request.url).to_owned();
+        path.starts_with("/Shows/s1/Episodes").then(|| {
+            let episode = |id: &str, at: i64| {
+                json!({ "Id": id, "Name": id, "Type": "Episode", "MediaSources": [{ "Id": "m" }],
+                    "Trickplay": { "m": { "320": { "Width": 320, "Height": 180, "TileWidth": 10, "TileHeight": 10,
+                        "ThumbnailCount": 300, "Interval": 10000, "Bandwidth": 0 } } },
+                    "UserData": { "Played": false, "PlaybackPositionTicks": at } })
+            };
+            // Arrêté à 1 125 s : la treizième case de la deuxième planche.
+            let page = json!({ "Items": [episode("e1", 11_250_000_000), episode("e2", 0)] });
+            Ok(json_response(200, &page.to_string()))
+        })
+    });
+    let reply = host.ask(json!({ "domain": "library", "type": "ficheRow",
+        "row": { "kind": "episodes", "seriesId": "s1", "seasonId": "sa1" } }));
+    let frame = &reply["data"][0]["resumeFrame"];
+    assert!(
+        frame["url"]
+            .as_str()
+            .unwrap_or_else(|| panic!("pas d'instant : {reply}"))
+            .contains("/Videos/e1/Trickplay/320/1.jpg")
+    );
+    assert_eq!((frame["col"].as_f64(), frame["row"].as_f64()), (Some(2.0), Some(1.0)));
+    assert!(reply["data"][1].get("resumeFrame").is_none());
+}
+
+#[test]
 fn a_season_card_says_how_many_episodes_it_holds() {
     let host = TestHost::with_direct_session();
     host.http.handle(|request| {

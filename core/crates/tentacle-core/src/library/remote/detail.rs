@@ -113,8 +113,12 @@ pub async fn season_episodes(
             ("EnableImages", "false"),
             ("EnableUserData", "false"),
         ],
+        // Les planches : un épisode entamé montre l'instant où l'on s'est arrêté.
         EpisodeDetail::Full => vec![
-            ("Fields", "Overview,PrimaryImageAspectRatio,MediaSources,MediaStreams"),
+            (
+                "Fields",
+                "Overview,PrimaryImageAspectRatio,MediaSources,MediaStreams,Trickplay",
+            ),
             ("EnableUserData", "true"),
         ],
     });

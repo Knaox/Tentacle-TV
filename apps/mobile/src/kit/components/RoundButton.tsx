@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef } from "react";
+import { forwardRef, memo, useCallback, useEffect, useRef } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
 
@@ -35,12 +35,13 @@ export interface RoundButtonProps extends RoundBase {
   busy?: boolean;
 }
 
-/** Un geste réduit à son icône. */
-export const RoundButton = memo(function RoundButton({
+/** Un geste réduit à son icône. Son `ref` est l'ancre d'un `Menu`. */
+export const RoundButton = memo(forwardRef<View, RoundButtonProps>(function RoundButton({
   icon, label, hint, kind = "plain", size = 50, dot, busy, disabled, onPress, onPressIn, onLongPress, style, testID,
-}: RoundButtonProps) {
+}, ref) {
   return (
     <Press
+      ref={ref}
       testID={testID} label={label} hint={hint} disabled={disabled} pales={false} busy={busy}
       onPress={onPress} onPressIn={onPressIn} onLongPress={onLongPress} hitSlop={reach(size)}
       style={[st.round, { width: size, height: size, borderRadius: size / 2 }, style]}
@@ -51,7 +52,7 @@ export const RoundButton = memo(function RoundButton({
       {dot ? <Dot style={st.dot} /> : null}
     </Press>
   );
-});
+}));
 
 /** Une icône qui a deux visages : le trait au repos, le plein une fois allumée. */
 export type ToggleIcon = "bookmark_simple" | "heart" | "check_circle" | "bell" | "star" | "speaker_high" | "eye" | "lock" | "push_pin" | "puzzle_piece";

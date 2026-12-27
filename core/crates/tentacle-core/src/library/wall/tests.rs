@@ -155,6 +155,31 @@ fn a_first_page_shows_then_the_whole_library_is_read_and_learnt_colors_reorder_i
 }
 
 #[test]
+fn another_sort_says_its_marks_and_the_color_asks_nothing_more() {
+    let host = TestHost::with_direct_session();
+    library(&host, 750);
+    let wall = |state: Value, start: usize| {
+        let intent = json!({ "type": "wall", "libraryId": "films", "state": state, "pageStart": start, "whole": true, "imageSizes": sizes() });
+        let page = ask(&host, intent)["data"].clone();
+        (
+            page["marks"].clone(),
+            param(host.http.urls().last().unwrap(), "Fields").unwrap(),
+        )
+    };
+    let kept = |sort: &str| serde_json::to_value(sort::read(Some(&format!("{sort}:Descending")))).unwrap();
+    let (marks, fields) = wall(kept("ProductionYear"), 0);
+    assert_eq!(marks.as_array().unwrap().len(), 1);
+    assert_eq!((&marks[0]["at"], &marks[0]["short"]), (&json!(0), &json!("90")));
+    assert_eq!(fields, "RecursiveItemCount,SortName,DateCreated");
+    // Une page prise au milieu ne sait pas où elle est : elle ne dit rien.
+    assert_eq!(wall(kept("ProductionYear"), 300).0, json!([]));
+    assert_eq!(
+        wall(color("Ascending"), 0),
+        (json!([]), "RecursiveItemCount".to_owned())
+    );
+}
+
+#[test]
 fn an_empty_library_and_a_single_title_have_no_rainbow() {
     for count in [0, 1] {
         let host = TestHost::with_direct_session();

@@ -9,7 +9,7 @@ import { Button, Chips, GutterProvider, INK, Glass, SkinProvider, Txt, setStrong
 import { hardFace } from "./hard";
 import type { Passage } from "./passages/Passage";
 import { SAMPLE_FACES } from "./sampleFaces";
-import { ShellPreview } from "./ShellPreview";
+import { ShellPreview, type BarCase } from "./ShellPreview";
 import { PAGES, PAGE_KEYS, type PageKey } from "./pages";
 
 export interface GalleryState {
@@ -23,6 +23,8 @@ export interface GalleryState {
   passage?: Passage;
   /** La barre du bas, ou la colonne, posées dessus. */
   chrome?: boolean;
+  /** Les onglets de cette barre : `five`, `long`, `english` (`ShellPreview`). */
+  bar?: BarCase;
   /** Comme si le système demandait plus de contraste. */
   strong?: boolean;
 }
@@ -77,7 +79,7 @@ function GalleryPage({ state, show, scroll }: { state: GalleryState; show: Bench
           <Page onSkin={(skin) => show({ skin })} skin={state.skin} mode={state.mode} film={state.film} passage={state.passage} />
         </Animated.ScrollView>
       </GutterProvider>
-      {state.chrome ? <ShellPreview mode={state.mode} head={head} /> : null}
+      {state.chrome ? <ShellPreview mode={state.mode} head={head} bar={state.bar} /> : null}
       {state.bare ? null : <Controls state={state} show={show} bottom={insets.bottom + 8} />}
     </Animated.View>
   );

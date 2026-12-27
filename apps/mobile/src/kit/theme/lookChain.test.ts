@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LookColors } from "./fromLook";
-import { HOLD_MS, followLooks, type LookReply, type LookSource } from "./lookChain";
+import { HOLD_MS, followLooks, lookKey, type LookReply, type LookSource } from "./lookChain";
 
 const look = (name: string, wants: string[] = []) => ({ wants, dark: { surface0: name } as LookColors, light: { surface0: name } as LookColors }) as LookReply;
 const shown = (show: ReturnType<typeof vi.fn>) => show.mock.calls.map(([looks]) => looks[0].dark.surface0);
@@ -85,5 +85,24 @@ describe("des images aux couleurs", () => {
     followLooks({ ...engine(), looks: async () => { throw new Error("porte fermée"); } }, [{}], show);
     await vi.runAllTimersAsync();
     expect(show).not.toHaveBeenCalled();
+  });
+});
+
+describe("le nom sous lequel les couleurs se retiennent", () => {
+  const backdrop = "http://a:1/Items/f1/Images/Backdrop";
+  const poster = "http://a:1/Items/f1/Images/Primary?maxHeight=480&tag=p";
+
+  it("sépare l'affiche rouge du décor bleu d'un même film", () => {
+    expect(lookKey({ id: "f1", pictures: [poster] })).not.toBe(lookKey({ id: "f1", pictures: [backdrop, poster] }));
+  });
+
+  it("reconnaît le même décor à une autre taille, par une autre adresse", () => {
+    const small = lookKey({ id: "f1", pictures: [`${backdrop}?maxWidth=128`] });
+    expect(small).toBe(lookKey({ id: "f1", pictures: ["https://b/api/jellyfin/Items/f1/Images/Backdrop?maxWidth=1920&tag=x", poster] }));
+    expect(small).not.toBe(lookKey({ id: "f1", place: "own", pictures: [backdrop] }));
+  });
+
+  it("marche sans image", () => {
+    expect(lookKey({ id: "" })).toBe("page::");
   });
 });

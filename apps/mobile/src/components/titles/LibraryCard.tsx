@@ -55,7 +55,7 @@ export const LibraryWide = memo(function LibraryWide({ card }: LibraryCardProps)
   const hold = useCallback(() => openTitleSheet(titleOfCard(card)), [card]);
   return (
     <WideCard
-      title={card.item.Name} note={episodeOfText(t, card) ?? captionText(t, card)} picture={card.bannerUrl ?? card.posterUrl}
+      title={card.item.Name} note={episodeOfText(t, card) ?? captionText(t, card)} picture={card.bannerUrl ?? card.posterUrl} still={card.resumeFrame}
       origin={`media:${card.item.Id}`} progress={startedPart(card)}
       onPressIn={() => aim(card.item.Id)} onPress={open} onLongPress={hold} holdLabel={t("homeMobile:moreGestures")}
     />

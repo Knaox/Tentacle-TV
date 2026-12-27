@@ -56,6 +56,7 @@ export default {
   statFavorites_other: "{{count}} favorites",
   // Mobile redesign (Dec. 2026): a library, My list, My favourites, a person.
   browseByColor: "Browse by colour",
+  browseByMark: "Browse the library",
   onlyFavorites: "Only my favourites",
   removeSelected: "Remove",
   selectMany: "Select several titles",

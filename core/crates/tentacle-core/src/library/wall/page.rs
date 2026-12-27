@@ -1,8 +1,6 @@
-//! LES PAGES du mur, en tuiles. Un tri de Jellyfin se lit page après page, à mesure qu'on défile. La COULEUR range
-//! la bibliothèque ENTIÈRE : la première page se montre tout de suite, puis tout le reste se lit d'un coup.
-//!
-//! Le moteur retient les affiches des derniers murs montrés : quand des tons s'apprennent, l'ordre se redemande
-//! seul (`order`), sans relire un titre.
+//! LES PAGES du mur, en tuiles : la première se montre tout de suite, puis tout le reste se lit d'un coup. La COULEUR
+//! range la bibliothèque ENTIÈRE, et les repères d'un autre tri (`marks`) la parcourent d'un geste. Le moteur retient
+//! les affiches des derniers murs montrés : quand des tons s'apprennent, l'ordre se redemande seul (`order`).
 use std::collections::VecDeque;
 use std::future::Future;
 use std::pin::Pin;
@@ -10,8 +8,9 @@ use std::pin::Pin;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::marks::{WallMark, marks_of};
 use super::ribbon::{WallRibbon, ribbon_of};
-use super::tile::{TitleTile, length, tiles};
+use super::tile::{TitleTile, tiles, whole_time};
 use super::{arrange, sort};
 use crate::appearance::picture::{Tone, memory};
 use crate::context::CoreContext;
@@ -50,6 +49,8 @@ pub struct WallPage {
     pub next_start: Option<i64>,
     /// Rangé par couleur : l'ordre des tuiles, et le spectre.
     pub order: Option<WallOrder>,
+    /// Rangé autrement : où l'ordre change de lettre, de décennie… Des titres rendus ICI, depuis le premier.
+    pub marks: Vec<WallMark>,
     /// La durée de tous ses films (« 20 h 18 »), une fois la bibliothèque lue en entier et sans filtre.
     pub time: Option<String>,
     pub platforms: Vec<PlatformOption>,
@@ -152,12 +153,6 @@ pub fn order(context: &CoreContext, library: &str, state: &BrowseState) -> Optio
     })
 }
 
-/// La durée de tous ses films ; un titre qui n'en est pas un : on n'en dit rien. PUR.
-fn whole_time(items: &[MediaItem]) -> Option<String> {
-    let one = |item: &MediaItem| (item.r#type == "Movie").then(|| item.run_time_ticks.unwrap_or(0));
-    items.iter().map(one).sum::<Option<i64>>().and_then(length)
-}
-
 /// Le reste d'une bibliothèque, plusieurs pages à la fois. Une page qui manque : on s'arrête là, sa suite se dira.
 async fn read_rest(
     remote: &Remote,
@@ -187,7 +182,7 @@ async fn read_rest(
     (more, None)
 }
 
-/// Une page du mur. `whole` : la bibliothèque entière (la couleur seule la demande).
+/// Une page du mur. `whole` : la bibliothèque entière, pour son ruban ou ses repères.
 pub async fn wall(
     context: &CoreContext,
     library: &str,
@@ -209,7 +204,12 @@ pub async fn wall(
         (page.cards, page.total, page.next_page_start, None)
     } else {
         let mut filters = browse_filters(context, &remote, library, &wired).await;
-        filters.fields = Some(CatalogFields::Grid);
+        let fields = if by_color {
+            CatalogFields::Grid
+        } else {
+            CatalogFields::Marked
+        };
+        filters.fields = Some(fields);
         filters.limit = Some(if whole { WHOLE_PAGE } else { PAGE });
         let page = catalog(&remote, library, &filters, start).await?;
         let (mut items, mut next) = (page.items, page.next_page_start);
@@ -223,6 +223,8 @@ pub async fn wall(
         let cards = build_cards(context, &remote, items, options).await;
         (cards, page.total_record_count, next, time)
     };
+    let first = cards.iter().filter(|_| start.unwrap_or(0) == 0);
+    let marks = marks_of(first.map(|card| &card.item), &state.sort_by);
     let tiles = tiles(&cards, sizes);
     let order = by_color.then(|| {
         let wall = KeptWall {
@@ -245,6 +247,7 @@ pub async fn wall(
         total,
         next_start,
         order,
+        marks,
         time,
         platforms: platform_options(),
     })

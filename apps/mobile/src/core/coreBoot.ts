@@ -25,6 +25,7 @@ import { markCoreLaunched } from "./coreLaunch";
 import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "./deviceIdentity";
 import { carryEngineChannel } from "./engineChannel";
 import { bindEngineLooks } from "./engineLooks";
+import { bindEngineStills } from "./engineStills";
 import { followLiveLibrary } from "./liveWatch";
 
 let booted = false;
@@ -44,6 +45,7 @@ function boot(): void {
   // Ce qui est frais, ce qui est périmé, ce qui se montre dès l'ouverture : le tableau du moteur, appliqué au cache.
   attachCoreData(queryClient);
   bindEngineLooks();
+  bindEngineStills();
   carryEngineChannel();
   followLiveLibrary();
   // Le banc de la porte : jamais dans l'app livrée, l'adresse se pose à la construction (`coreBench.ts`).

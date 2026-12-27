@@ -1,11 +1,17 @@
 import { forwardRef, useCallback, useMemo, type ReactNode } from "react";
 import { Pressable, type AccessibilityActionEvent, type AccessibilityRole, type AccessibilityState, type Insets, type StyleProp, type View, type ViewStyle } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
+import { handOver } from "../motion/handOver";
 import { OFF } from "./measures";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const EASE = Easing.bezier(0.23, 1, 0.32, 1);
+/** Le temps d'un appui long, et ce que met la pièce à s'enfoncer sous un doigt qui se pose. */
+const HOLD = 460;
+const DOWN = 110;
+/** Où elle est arrivée quand l'appui long part, en parts de son enfoncement ordinaire. */
+const DEEP = 1.8;
 
 export interface PressProps {
   onPress?: () => void;
@@ -36,23 +42,29 @@ export interface PressProps {
 /**
  * Tout ce qui s'appuie : la pièce se tasse DÈS que le doigt la touche, et revient plus lentement qu'elle n'est partie.
  * En mouvement réduit, elle pâlit au lieu de bouger.
+ *
+ * L'appui long est UN mouvement : sous un doigt qui reste, elle continue de s'enfoncer, et elle se relève à l'instant où la
+ * feuille part (`handOver`) : ni avant, ni toute seule après coup, derrière elle.
  */
 export const Press = forwardRef<View, PressProps>(function Press(
   { onPress, onPressIn, onLongPress, holdLabel, label, hint, role = "button", state, disabled, pales = true, busy, scale = 0.965, hitSlop, style, children, testID },
   ref,
 ) {
   const held = useSharedValue(0);
+  const holds = onLongPress !== undefined;
   const still = useReducedMotion();
   const motion = useAnimatedStyle(() => (
     still ? { opacity: 1 - held.value * 0.35 } : { transform: [{ scale: 1 - held.value * (1 - scale) }] }
   ));
   const down = useCallback(() => {
-    held.value = withTiming(1, { duration: 110, easing: EASE });
+    const sink = withTiming(1, { duration: DOWN, easing: EASE });
+    held.value = holds ? withSequence(sink, withTiming(still ? 1 : DEEP, { duration: HOLD - DOWN, easing: Easing.inOut(Easing.quad) })) : sink;
     onPressIn?.();
-  }, [held, onPressIn]);
+  }, [held, holds, still, onPressIn]);
   const actions = useMemo(() => (holdLabel && onLongPress ? [{ name: "hold", label: holdLabel }] : undefined), [holdLabel, onLongPress]);
   const act = useCallback((event: AccessibilityActionEvent) => { if (event.nativeEvent.actionName === "hold") onLongPress?.(); }, [onLongPress]);
   const up = useCallback(() => { held.value = withTiming(0, { duration: 200, easing: EASE }); }, [held]);
+  const hold = useCallback(() => { handOver(up); onLongPress?.(); }, [up, onLongPress]);
   return (
     <AnimatedPressable
       ref={ref}
@@ -67,8 +79,8 @@ export const Press = forwardRef<View, PressProps>(function Press(
       onAccessibilityAction={actions ? act : undefined}
       hitSlop={hitSlop}
       onPress={onPress}
-      onLongPress={onLongPress}
-      delayLongPress={460}
+      onLongPress={holds ? hold : undefined}
+      delayLongPress={HOLD}
       onPressIn={down}
       onPressOut={up}
       style={[style, disabled && pales && DISABLED, motion]}

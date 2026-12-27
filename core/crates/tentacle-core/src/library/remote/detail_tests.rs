@@ -47,7 +47,7 @@ fn a_title_page_reads_its_item_seasons_and_episodes() {
             (json!("sources"), "MediaSources", "false"),
             (
                 json!("full"),
-                "Overview,PrimaryImageAspectRatio,MediaSources,MediaStreams",
+                "Overview,PrimaryImageAspectRatio,MediaSources,MediaStreams,Trickplay",
                 "true",
             ),
         ] {
