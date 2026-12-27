@@ -59,19 +59,32 @@ export function coversToRead(keptIds: Iterable<string>, covers: ReadonlyMap<stri
   return out;
 }
 
+/** L'adresse de la pochette, relue une seule fois dans la fiche gardée d'un titre. */
+const artworkOf = new WeakMap<KeptMusicTrack, string | null>();
+
+function serverArtwork(kept: KeptMusicTrack): string | null {
+  const known = artworkOf.get(kept);
+  if (known !== undefined) return known;
+  let url: unknown = null;
+  try {
+    url = (JSON.parse(kept.trackJson) as { artworkUrl?: unknown }).artworkUrl;
+  } catch {
+    // Une fiche illisible n'a pas d'adresse.
+  }
+  const read = typeof url === "string" ? url : null;
+  artworkOf.set(kept, read);
+  return read;
+}
+
 /** La pochette gardée d'un titre, par l'adresse que le serveur lui donnait (la même adresse = la même image). */
 export function localCoversByUrl(kept: readonly KeptMusicTrack[], localUrl: (rel: string) => string | null): Map<string, string> {
   const out = new Map<string, string>();
   for (const k of kept) {
     if (!k.coverRel) continue;
-    let url: unknown;
-    try {
-      url = (JSON.parse(k.trackJson) as { artworkUrl?: unknown }).artworkUrl;
-    } catch {
-      continue;
-    }
+    const url = serverArtwork(k);
+    if (url === null || out.has(url)) continue;
     const local = localUrl(k.coverRel);
-    if (typeof url === "string" && local && !out.has(url)) out.set(url, local);
+    if (local) out.set(url, local);
   }
   return out;
 }

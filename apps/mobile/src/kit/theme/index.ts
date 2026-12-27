@@ -9,4 +9,4 @@ export { setStrongContrast, useStrongContrast } from "./contrast";
 export { NO_SCENE, statusInkAt, type StatusInk } from "./sceneEdge";
 export { useInkUnder } from "./useInkUnder";
 export { BALL_SHADOW, COLUMN_SHADOW, FLOAT_SHADOW, SHEET_SHADOW, THUMB_SHADOW } from "./shadows";
-export { forgetLooks, setLookSource, useLook, useLooks, type TitleLook } from "./useLooks";
+export { aimLook, forgetLooks, setLookSource, useLook, useLooks, type TitleLook } from "./useLooks";

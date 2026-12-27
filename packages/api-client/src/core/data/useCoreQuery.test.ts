@@ -86,6 +86,23 @@ describe("ce que le moteur périme", () => {
     expect(core.count("library.homeRowCards")).toBe(2);
   });
 
+  it("des nouvelles qui s'enchaînent se regroupent, et la dernière est toujours lue", async () => {
+    let version = 0;
+    core.on("library.homeRowCards", () => cards(`v${version}`));
+    await core.mount(rig("resume", homeRow("resume")));
+    core.asked = [];
+    await core.settle(async () => {
+      for (version = 1; version < 20; version += 1) {
+        core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null });
+        await new Promise((resolve) => setTimeout(resolve, 60));
+      }
+      core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null });
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    });
+    expect(core.count("library.homeRowCards")).toBeLessThan(10);
+    expect(seen.resume!.data).toEqual(cards("v20"));
+  });
+
   it("un écran recouvert ne se relit qu'en revenant devant, et seulement s'il a de quoi", async () => {
     core.on("library.ficheView", () => ({ played: false }));
     const screen = (active: boolean) => createElement(CoreScreenActive, { active, children: rig("fiche", fiche("m")) });
@@ -127,5 +144,27 @@ describe("à l'ouverture", () => {
     expect(seen.resume).toMatchObject({ status: "ready", data: ["gardé"], refreshing: true });
     await core.settle(() => answer(["frais"]));
     expect(seen.resume).toMatchObject({ data: ["frais"], refreshing: false });
+  });
+
+  it("la séance reprise, puis le serveur connu : ce qui était gardé, et une seule lecture", async () => {
+    attachCoreData(core.client);
+    core.on("library.homeRowCards", () => ["avant"]);
+    await core.mount(rig("resume", homeRow("resume")));
+    core.asked = [];
+    core.kept = [{ intent: homeRow("resume"), data: ["gardé"], savedAtMs: 1 }];
+    let answer: (rows: string[]) => void = () => {};
+    core.on("library.homeRowCards", () => new Promise((resolve) => (answer = resolve)));
+    // Dans l'ordre où le moteur les dit : la séance, ce qui dépend du serveur, puis ce que le serveur sait faire.
+    await core.settle(() => {
+      core.say({ domain: "freshness", type: "everything", forget: true });
+      core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null });
+      core.say({ domain: "capabilities", type: "changed", settled: true, features: [] });
+    });
+    // Une nouvelle d'autre chose, dans la même poignée, n'y change rien.
+    await core.emit({ domain: "freshness", type: "stale", about: ["kept"], titles: null });
+    expect(seen.resume).toMatchObject({ status: "ready", data: ["gardé"], refreshing: true });
+    await core.settle(() => answer(["frais"]));
+    expect(seen.resume).toMatchObject({ data: ["frais"], refreshing: false });
+    expect(core.count("library.homeRowCards")).toBe(1);
   });
 });

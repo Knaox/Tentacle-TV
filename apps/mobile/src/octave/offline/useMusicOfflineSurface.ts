@@ -8,19 +8,20 @@
  * absente : rien hors bibliothèque).
  */
 
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMusicRights, musicRightsKey, useServerCapability, type MusicProvider } from "@tentacle-tv/api-client";
 import { musicOfflineSurface, type MusicOfflineSurface } from "@tentacle-tv/offline-core/music";
 import { useConnectivity } from "../../offline/useConnectivity";
 import { useAccountKeepRight, useOfflineProfileSession } from "../../offline/rights/useOfflineOwner";
-import { useKeptMusic } from "./useKeptMusic";
+import { keptMusicStore, subscribeKeptMusic } from "./keptMusic";
+
+const keepsSome = () => keptMusicStore.state().tracks.length > 0;
 
 export function useMusicOfflineSurface(provider: MusicProvider | null): MusicOfflineSurface {
   const capability = useServerCapability("offline.music");
   const profileSession = useOfflineProfileSession();
   const keepRight = useAccountKeepRight();
-  const kept = useKeptMusic();
   const { state } = useConnectivity();
   const online = state === "online" || state === "checking";
   const rightsPath = provider?.music.offline && provider.music.rights ? provider.music.rights : null;
@@ -31,7 +32,8 @@ export function useMusicOfflineSurface(provider: MusicProvider | null): MusicOff
     enabled: capability && online && !profileSession && keepRight !== "refused" && rightsPath !== null,
     staleTime: 60_000,
   });
-  const hasContent = kept.tracks.length > 0;
+  // Un oui ou un non : les octets d'un transfert ne redessinent pas la portée d'Octave.
+  const hasContent = useSyncExternalStore(subscribeKeptMusic, keepsSome, keepsSome);
   const providerId = rightsPath !== null && provider ? provider.pluginId : null;
   const providerKeep = rights.data ? rights.data.keepOffline : null;
   // Figée sur ce qu'elle dit : les rangées qui la lisent ne se redessinent pas à chaque rendu de la portée.

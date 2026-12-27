@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { faceOfLook } from "./fromLook";
-import { followLooks, type LookAsk, type LookSource } from "./lookChain";
+import { followLooks, type LookAsk, type LookReply, type LookSource } from "./lookChain";
 import type { SkinFace } from "./roles";
 
 /**
@@ -43,6 +43,23 @@ function remember(key: string, face: SkinFace): void {
   if (known.size > KEPT) known.delete(known.keys().next().value!);
 }
 
+const nameFor = (title: TitleLook, at: number, look: LookReply): string =>
+  // Une peau provisoire (l'image traîne) porte un autre nom que la bonne : la bonne la remplacera en fondu.
+  `${keyOf(title)}:${at}${look.wants.length > 0 ? "~" : ""}`;
+
+/**
+ * Les couleurs d'un titre qu'on VISE (le doigt se pose sur sa carte) : sa fiche s'ouvre dedans, au lieu de naître à celles du
+ * thème et d'en changer, textes et fonds, pendant que l'affiche grandit. Déjà connues, rien.
+ */
+export function aimLook(title: TitleLook): void {
+  if (!source || known.has(keyOf(title))) return;
+  const now = version;
+  followLooks(source, [{ place: title.place, pictures: title.pictures }], ([look]) => {
+    // Le thème a changé entre-temps, ou les bonnes ne sont pas là : l'écran demandera lui-même.
+    if (look && look.wants.length === 0 && now === version) remember(keyOf(title), faceOfLook(nameFor(title, now, look), look));
+  });
+}
+
 const watch = (tell: () => void) => { watchers.add(tell); return () => { watchers.delete(tell); }; };
 const keyOf = ({ id, place = "page" }: TitleLook) => `${place}:${id}`;
 
@@ -58,8 +75,7 @@ export function useLooks(titles: readonly TitleLook[]): SkinFace[] | null {
     return followLooks(source, list.map(({ place, pictures }) => ({ place, pictures })), (looks) => {
       list.forEach((title, i) => {
         const look = looks[i];
-        // Une peau provisoire (l'image traîne) porte un autre nom que la bonne : la bonne la remplacera en fondu.
-        if (look) remember(keyOf(title), faceOfLook(`${keyOf(title)}:${now}${look.wants.length > 0 ? "~" : ""}`, look));
+        if (look) remember(keyOf(title), faceOfLook(nameFor(title, now, look), look));
       });
       redraw((n) => n + 1);
     });

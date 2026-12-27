@@ -159,6 +159,8 @@ PODS:
   - OfflineStorage (1.0.0):
     - ExpoModulesCore
     - TentacleCoreNative
+  - QuietLists (1.0.0):
+    - ExpoModulesCore
   - RCTDeprecation (0.81.5)
   - RCTRequired (0.81.5)
   - RCTTypeSafety (0.81.5):
@@ -2256,6 +2258,7 @@ DEPENDENCIES:
   - MpvPlayer (from `../modules/mpv-player/ios`)
   - OctaveAudio (from `../modules/octave-audio/ios`)
   - OfflineStorage (from `../modules/offline-storage/ios`)
+  - QuietLists (from `../modules/quiet-lists/ios`)
   - RCTDeprecation (from `../../../node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation`)
   - RCTRequired (from `../../../node_modules/react-native/Libraries/Required`)
   - RCTTypeSafety (from `../../../node_modules/react-native/Libraries/TypeSafety`)
@@ -2411,6 +2414,8 @@ EXTERNAL SOURCES:
     :path: "../modules/octave-audio/ios"
   OfflineStorage:
     :path: "../modules/offline-storage/ios"
+  QuietLists:
+    :path: "../modules/quiet-lists/ios"
   RCTDeprecation:
     :path: "../../../node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation"
   RCTRequired:
@@ -2597,6 +2602,7 @@ SPEC CHECKSUMS:
   MpvPlayer: b4121bfa1bc159cbeae4acabd60061cdd1258293
   OctaveAudio: 404d1578e6d4b6fb9f46e783dd1fe7f390cb9658
   OfflineStorage: 1dd2b37dcc3682e712ba7d1af698c608faf64592
+  QuietLists: 32909222eed87b52f5da2bbb97602fe9f953de00
   RCTDeprecation: 943572d4be82d480a48f4884f670135ae30bf990
   RCTRequired: 8f3cfc90cc25cf6e420ddb3e7caaaabc57df6043
   RCTTypeSafety: 16a4144ca3f959583ab019b57d5633df10b5e97c

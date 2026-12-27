@@ -19,9 +19,11 @@ export interface RailProps<T> {
 
 /**
  * Une rangée qui se fait glisser. Elle déborde des marges de la page jusqu'aux bords de l'écran, et ne monte que ce qui se
- * voit. Dans un panneau, elle reste dans le panneau.
+ * voit. Dans un panneau, elle reste dans le panneau. Rien n'a changé : ses cartes ne se redessinent pas.
  */
-export function Rail<T>({ items, keyOf, render, gap = 12, itemWidth, listRef, style }: RailProps<T>) {
+export const Rail = memo(OneRail) as typeof OneRail;
+
+function OneRail<T>({ items, keyOf, render, gap = 12, itemWidth, listRef, style }: RailProps<T>) {
   const { left, right } = useGutters();
   const renderItem = useCallback(({ item, index }: ListRenderItemInfo<T>) => render(item, index), [render]);
   const Gap = useMemo(() => function RailGap() { return <View style={{ width: gap }} />; }, [gap]);

@@ -45,6 +45,9 @@ export interface KeptMusicStore {
   completeTrack(trackKey: string): KeptMusicTrack | null;
 }
 
+/** Deux fois et demie par seconde : une barre qui avance, pas une liste qui se refait sans cesse. */
+export const PROGRESS_REST_MS = 400;
+
 export const EMPTY_KEPT_MUSIC: KeptMusicState = { loaded: false, userId: null, tracks: [], collections: [], byKey: new Map() };
 
 /** Ce qu'une rangée montre d'un titre gardé : inchangé, l'objet d'avant est gardé (la rangée ne se redessine pas). */
@@ -123,15 +126,40 @@ export function createKeptMusicStore(port: KeptMusicPort): KeptMusicStore {
     return inFlight;
   };
 
-  /** La progression d'un transfert : la rangée et la vue avancent sans relire la liste. */
+  /** Les octets arrivés depuis la dernière publication, par fichier ; et le repos entre deux. */
+  let arrived = new Map<number, { bytesDone: number; expectedSize: number | null }>();
+  let resting: ReturnType<typeof setTimeout> | null = null;
+
+  const publishProgress = (): void => {
+    const news = arrived;
+    arrived = new Map();
+    if (state.userId === null) return;
+    let moved = false;
+    const tracks = state.tracks.map((track) => {
+      const now = news.get(track.fileId);
+      // Fini depuis : la liste relue a raison, un octet annoncé plus tôt ne le remet pas en route.
+      if (!now || track.status === "complete" || track.status === "canceled") return track;
+      moved = true;
+      // Des octets arrivent : la préparation est finie.
+      return { ...track, status: "downloading" as const, preparing: false, bytesDone: now.bytesDone, expectedSize: now.expectedSize ?? track.expectedSize };
+    });
+    if (moved) publish(withTracks(state.userId, tracks, state.collections));
+  };
+
+  /**
+   * La progression des transferts : les rangées avancent sans relire la liste. La première se montre tout de suite, les
+   * suivantes ENSEMBLE : à vingt titres de front, chaque octet refaisait la liste de toute la musique gardée.
+   */
   const onProgress = (fileId: number, bytesDone: number, expectedSize: number | null): void => {
-    const index = state.tracks.findIndex((t) => t.fileId === fileId);
-    if (index < 0 || state.userId === null) return;
-    const tracks = [...state.tracks];
-    const current = tracks[index]!;
-    // Des octets arrivent : la préparation est finie.
-    tracks[index] = { ...current, status: "downloading", preparing: false, bytesDone, expectedSize: expectedSize ?? current.expectedSize };
-    publish(withTracks(state.userId, tracks, state.collections));
+    arrived.set(fileId, { bytesDone, expectedSize });
+    if (resting === null) showProgress();
+  };
+  const showProgress = (): void => {
+    publishProgress();
+    resting = setTimeout(() => {
+      resting = null;
+      if (arrived.size > 0) showProgress();
+    }, PROGRESS_REST_MS);
   };
 
   const start = (): void => {

@@ -24,8 +24,20 @@ export interface DeviceModel {
   collections: DeviceCollection[];
 }
 
+/** Le dernier titre fait de chaque copie : tant qu'elle ne change pas, c'est le MÊME, et sa rangée ne se redessine pas. */
+const made = new WeakMap<KeptMusicTrack, { local: string | null; track: MusicTrack }>();
+
 /** Le titre tel que l'interface le montrait ; une fiche illisible se refait des colonnes gardées. */
 export function keptToTrack(kept: KeptMusicTrack, localUrl: (rel: string) => string | null): MusicTrack {
+  const local = kept.coverRel ? localUrl(kept.coverRel) : null;
+  const known = made.get(kept);
+  if (known && known.local === local) return known.track;
+  const track = asShown(kept, local);
+  made.set(kept, { local, track });
+  return track;
+}
+
+function asShown(kept: KeptMusicTrack, local: string | null): MusicTrack {
   let track: MusicTrack | null = null;
   try {
     const parsed: unknown = JSON.parse(kept.trackJson);
@@ -50,7 +62,6 @@ export function keptToTrack(kept: KeptMusicTrack, localUrl: (rel: string) => str
     format: null,
     favorite: false,
   };
-  const local = kept.coverRel ? localUrl(kept.coverRel) : null;
   return local ? { ...base, artworkUrl: local } : base;
 }
 

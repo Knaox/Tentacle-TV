@@ -26,15 +26,19 @@ export function useKeptTrack(trackKey: string): KeptMusicTrack | null {
   return useSyncExternalStore(subscribeKeptMusic, read, read);
 }
 
-/** La table « adresse du serveur → pochette gardée », recalculée seulement quand la musique gardée change. */
+/** La table « adresse du serveur → pochette gardée », refaite seulement quand une pochette gardée change : des octets qui arrivent n'en changent aucune. */
 let coversFor: KeptMusicState | null = null;
 let covers: ReadonlyMap<string, string> = new Map();
+
+function sameCovers(a: readonly KeptMusicTrack[], b: readonly KeptMusicTrack[]): boolean {
+  return a.length === b.length && a.every((track, at) => track === b[at] || (track.coverRel === b[at]!.coverRel && track.trackJson === b[at]!.trackJson));
+}
 
 function keptCoversByUrl(): ReadonlyMap<string, string> {
   const state = keptMusicStore.state();
   if (state !== coversFor) {
+    if (coversFor === null || !sameCovers(coversFor.tracks, state.tracks)) covers = localCoversByUrl(state.tracks, keptMusicResourceUri);
     coversFor = state;
-    covers = localCoversByUrl(state.tracks, keptMusicResourceUri);
   }
   return covers;
 }

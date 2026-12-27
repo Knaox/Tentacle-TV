@@ -4,7 +4,9 @@
  * La bibliothèque entière vient d'arriver, ou un ordre plus juste, sous le doigt : ce qu'on regarde ne bouge pas, le reste
  * se pose après, dans son ordre.
  */
-export function withTail(shown: readonly string[], order: readonly string[]): string[] {
+export function withTail(shown: readonly string[], order: readonly string[]): readonly string[] {
+  // Le même ordre : le même tableau. Commencer à défiler ne redessine ni les affiches, ni leurs emplacements, ni le ruban.
+  if (shown === order) return order;
   const here = new Set(order);
   const kept = shown.filter((key) => here.has(key));
   const seen = new Set(kept);

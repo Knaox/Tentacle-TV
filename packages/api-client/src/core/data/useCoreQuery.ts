@@ -42,8 +42,11 @@ export interface CoreQueryOptions<Data, T> {
 
 /** Demande ; au lancement, une réponse gardée étant montrée, attend d'abord que le serveur soit connu. */
 export async function read<I extends Intent>(client: QueryClient, data: CoreData, intent: I): Promise<AnswerOf<I>> {
-  const heldOver = data.table().policyOf(intent).launch && client.getQueryData(coreKey(intent)) !== undefined;
+  await data.opened();
+  const key = coreKey(intent);
+  const heldOver = data.table().policyOf(intent).launch && client.getQueryData(key) !== undefined;
   if (heldOver) await data.serverKnown();
+  data.asking(key);
   return askOrRefuse(intent);
 }
 
@@ -85,14 +88,19 @@ export function useCoreQuery<const I extends Intent, T = AnswerOf<I>>(
   return told(result);
 }
 
-/** Demander d'AVANCE ce que l'écran suivant demandera (un doigt posé, un onglet voisin). Rien si c'est frais. */
-export function useCorePrefetch(): (intent: Intent) => void {
+/**
+ * Demander d'AVANCE ce que l'écran suivant demandera (un doigt posé, un onglet voisin). Rien si c'est frais. Rend la réponse,
+ * pour qui a encore à préparer à partir d'elle ; `undefined` : refusée. Jamais une erreur.
+ */
+export function useCorePrefetch(): <const I extends Intent>(intent: I) => Promise<AnswerOf<I> | undefined> {
   const client = useQueryClient();
   return useCallback((intent) => prefetchCore(client, intent), [client]);
 }
 
-export function prefetchCore(client: QueryClient, intent: Intent): void {
+export async function prefetchCore<const I extends Intent>(client: QueryClient, intent: I): Promise<AnswerOf<I> | undefined> {
   const data = attachCoreData(client);
   const { staleTime, gcTime } = readOptions(data, intent);
-  void client.prefetchQuery({ queryKey: coreKey(intent), queryFn: () => read(client, data, intent), staleTime: staleTime(), gcTime, retry: false });
+  const queryKey = coreKey(intent);
+  await client.prefetchQuery({ queryKey, queryFn: () => read(client, data, intent), staleTime: staleTime(), gcTime, retry: false });
+  return client.getQueryData<AnswerOf<I>>(queryKey);
 }
