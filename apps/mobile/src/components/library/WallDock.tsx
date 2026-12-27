@@ -1,7 +1,7 @@
 /**
  * SOUS LE POUCE : comment la bibliothèque est rangée, combien de titres elle montre, et « Au hasard ». Une pièce de verre au
  * milieu, au-dessus de la barre ; la barre repliée, elle descend entre l'onglet et la loupe, à sa hauteur. Avec le mini-lecteur
- * là, elle reste au-dessus de lui. Seule sa place change : ni sa taille, ni son verre ne se refont. Aucun fondu : le verre
+ * là, elle se tient au-dessus. Seule sa place change : ni sa taille, ni son verre ne se refont. Aucun fondu : le verre
  * d'Apple qui naît sous une opacité ne paraît jamais.
  */
 import { memo } from "react";
@@ -43,9 +43,12 @@ export const WallDock = memo(function WallDock({ sort, icon, count, narrowed, la
   const mini = useShell((s) => s.miniShown);
   const still = useSharedValue(0);
   const collapsed = useShellMotion()?.collapsed ?? still;
-  // Du bas de l'écran à la pièce : au-dessus de la barre, ou dans son creux.
-  const rest = pad ? Math.max(safe.bottom, 20) + 6 : barBottom(safe.bottom) + BAR.height + GAP + (mini ? BAR.miniRise : 0);
-  const low = pad || mini ? rest : barBottom(safe.bottom) + (BAR.height - HEIGHT) / 2;
+  // Du bas de l'écran à la pièce : au-dessus de la barre et du mini-lecteur ; barre repliée, dans son creux, ou juste au-dessus
+  // d'elle si c'est lui qui l'occupe.
+  const bar = barBottom(safe.bottom);
+  const above = bar + BAR.height + GAP;
+  const rest = pad ? Math.max(safe.bottom, 20) + 6 : above + (mini ? BAR.miniRise : 0);
+  const low = pad ? rest : mini ? above : bar + (BAR.height - HEIGHT) / 2;
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: slide?.value ?? 0 }, { translateY: (rest - low) * collapsed.value }] }), [rest, low]);
   // Ce que laissent l'onglet et la loupe quand la barre est repliée.
   const most = pad ? 340 : width - 2 * (BAR.side + BAR.height + GAP);
@@ -53,7 +56,8 @@ export const WallDock = memo(function WallDock({ sort, icon, count, narrowed, la
   return (
     <View pointerEvents="box-none" style={[st.lane, { left: insets.left, bottom: rest }]}>
       <Animated.View style={[st.dock, { maxWidth: most, boxShadow: FLOAT_SHADOW[mode] }, place]}>
-        <Glass radius={HEIGHT / 2} weight="bar" />
+        {/* En clair, le verre de la barre : il s’épaissit seul sur une affiche sombre. */}
+        <Glass radius={HEIGHT / 2} weight={mode === "light" ? "control" : "bar"} />
         <Press label={label} onPress={onOpen} style={st.sort} scale={0.97}>
           <Icon name={icon} size={20} tone={narrowed ? "key" : "ink"} />
           <View style={st.words}>

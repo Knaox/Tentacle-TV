@@ -30,7 +30,7 @@ import { useCounts } from "@/hooks/useCounts";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { LibraryEdge } from "./LibraryEdge";
 import { keepPlace, placeOf } from "./libraryMemory";
-import { NAMES_HEIGHT, type LibraryChoice } from "./LibraryNames";
+import { LoneName, NAMES_HEIGHT, type LibraryChoice } from "./LibraryNames";
 import { QUICK_HEIGHT, QuickFilters } from "./QuickFilters";
 import { SeriesNowCard } from "./SeriesNowCard";
 import { usePlace } from "./usePlace";
@@ -129,6 +129,8 @@ function Body({ library, headY, slide, remember = false, aimed, setAimed }: Libr
 
   // Rien dans cette bibliothèque : la page le dit, il n'y a ni nombre à lire ni ordre à choisir.
   const bare = !narrowed && facts.data?.total === 0;
+  // Un titre : rien à ranger, rien à tirer au hasard.
+  const lone = bare || (!narrowed && facts.data?.total === 1);
   const sort = sorts.find((one) => one.by === state?.sortBy);
   const sorted = sort ? t(sort.label as "mue:library.sortColor") : "";
   const total = wall.status === "loading" ? null : wall.total;
@@ -137,9 +139,9 @@ function Body({ library, headY, slide, remember = false, aimed, setAimed }: Libr
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <WallScroll scroll={scroll} foot={bare ? 0 : DOCK_FOOT - 30} refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={tint} progressViewOffset={insets.top} />}>
+      <WallScroll scroll={scroll} foot={lone ? 0 : DOCK_FOOT - 30} refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={tint} progressViewOffset={insets.top} />}>
         <Gutter>
-          {headY ? <View style={st.names} /> : <GiantTitle size="page" max={pad ? 58 : 46} style={st.title}>{name}</GiantTitle>}
+          {headY ? <View style={st.names} /> : pad ? <GiantTitle size="page" max={58} style={st.title}>{name}</GiantTitle> : <LoneName library={library} />}
           {bare ? null : <View style={st.quick}><QuickFilters browse={browse} facts={facts.data ?? null} chips={chips} onReset={reset} /></View>}
           {now.data && !narrowed ? <View style={st.series}><SeriesNowCard now={now.data} width={width} /></View> : null}
           {ribbon && pad ? <NoPull style={st.lying}><ColorSpine ribbon={ribbon} tiles={wall.tiles} vertical={false} onAim={aim} follow={follow} /></NoPull> : null}
@@ -149,7 +151,7 @@ function Body({ library, headY, slide, remember = false, aimed, setAimed }: Libr
       </WallScroll>
       <LibraryEdge wall={wall} scrollY={scrollY} top={top} grid={drawn} head={(pad ? PAD_HEAD : 0) + LIBRARY_HEAD} onAim={aim} follow={follow} />
       {headY ? null : <PageBack title={name} />}
-      {bare || !sort ? null : (
+      {lone || !sort ? null : (
         <WallDock
           sort={sorted} count={count} narrowed={narrowed} label={`${t("common:sortAndFilter")}. ${t("library:sortedBy", { sort: sorted })}. ${count}`}
           icon={sort.by === "Color" ? "palette-fill" : state?.sortOrder === "Descending" ? "sort_descending-regular" : "sort_ascending-regular"}
