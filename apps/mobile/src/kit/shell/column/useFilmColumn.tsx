@@ -116,11 +116,11 @@ function FilmFoot({ thin, offline, profile }: { thin: boolean; offline: boolean;
         <ColumnRow thin={thin} label={tw("watchTogetherAction")} icon={glyph("users_three-regular")} count={invites.length} onPress={() => openWtSheet(room ? "room" : "inbox")} />
       ) : null}
       {offline ? null : (
-        <NotificationBell
-          trigger={(show, unread, label) => (
+        <NotificationBell>
+          {({ open: show, unread, label }) => (
             <ColumnRow thin={thin} label={tn("title")} spokenLabel={label} icon={glyph("bell-regular", "bell-fill")} count={unread} onPress={show} />
           )}
-        />
+        </NotificationBell>
       )}
       <ColumnRow thin={thin} label={name || t("me")} spokenLabel={t("me")} icon={(on, size) => <MyFace active={on} size={size + 12} />} on={isMine(pathname)} onPress={() => profile?.()} />
     </>

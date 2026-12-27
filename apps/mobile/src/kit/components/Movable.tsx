@@ -17,6 +17,8 @@ export interface SwipeRowProps {
   /** Ce qui se découvre en glissant vers la droite (reprendre), et vers la gauche (retirer). */
   leftIcon?: IconName;
   rightIcon?: IconName;
+  /** Posée sur un verre (une feuille) : elle n'a pas de fond, et ce qu'elle découvre la SUIT au lieu d'attendre dessous. */
+  clear?: boolean;
   children: ReactNode;
 }
 
@@ -24,21 +26,29 @@ export interface SwipeRowProps {
  * Une ligne qui se glisse, d'un bord à l'autre de l'écran. Ce geste double toujours un bouton ou une feuille : personne
  * n'est obligé de le deviner. Le mouvement vient de `kit/motion` ; ici, le dessin.
  */
-export const SwipeRow = memo(function SwipeRow({ swipe, leftIcon = "play-fill", rightIcon = "trash-regular", children }: SwipeRowProps) {
+export const SwipeRow = memo(function SwipeRow({ swipe, leftIcon = "play-fill", rightIcon = "trash-regular", clear, children }: SwipeRowProps) {
   const { styles } = useSkin();
   const { left, right } = useGutters();
-  return (
-    <View style={[st.swipe, { marginLeft: -left, marginRight: -right }]}>
-      <Animated.View pointerEvents="none" style={[st.side, st.left, swipe.leftStyle]}>
+  const sides = (
+    <>
+      <Animated.View pointerEvents="none" style={[st.side, st.left, clear && st.beforeRow, swipe.leftStyle]}>
         <ActionGradient />
         <Icon name={leftIcon} size={22} color="#ffffff" />
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[st.side, st.right, swipe.rightStyle]}>
+      <Animated.View pointerEvents="none" style={[st.side, st.right, clear && st.afterRow, swipe.rightStyle]}>
         <LinearGradient colors={REMOVE} start={LEFT} end={RIGHT} style={StyleSheet.absoluteFill} />
         <Icon name={rightIcon} size={22} color="#ffffff" />
       </Animated.View>
+    </>
+  );
+  return (
+    <View style={[st.swipe, { marginLeft: -left, marginRight: -right }]}>
+      {clear ? null : sides}
       <GestureDetector gesture={swipe.gesture}>
-        <Animated.View style={[{ paddingLeft: left, paddingRight: right }, swipe.style, styles.fill.bg]}>{children}</Animated.View>
+        <Animated.View style={[{ paddingLeft: left, paddingRight: right }, swipe.style, clear ? null : styles.fill.bg]}>
+          {clear ? sides : null}
+          {children}
+        </Animated.View>
       </GestureDetector>
     </View>
   );
@@ -87,6 +97,9 @@ const st = StyleSheet.create({
   side: { position: "absolute", top: 0, bottom: 0, width: "50%", justifyContent: "center", paddingHorizontal: 26 },
   left: { left: 0, alignItems: "flex-start" },
   right: { right: 0, alignItems: "flex-end" },
+  // Accolés à la ligne, de toute sa largeur : leur icône est du côté du doigt.
+  beforeRow: { left: "-100%", width: "100%", alignItems: "flex-end" },
+  afterRow: { right: "-100%", width: "100%", alignItems: "flex-start" },
   order: { flexDirection: "row", alignItems: "center" },
   lifted: { zIndex: 3, marginHorizontal: -10, paddingHorizontal: 10 },
   liftedGround: { borderRadius: 14, boxShadow: "0px 16px 40px -12px rgba(0, 0, 0, 0.7)" },

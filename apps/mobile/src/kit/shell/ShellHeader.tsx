@@ -13,7 +13,7 @@ import { useFunctionHere } from "@tentacle-tv/api-client";
 import { ChromeVeilLayer } from "@/components/navigation/ChromeVeilLayer";
 import { HeaderContentMenu } from "@/components/header/HeaderContentMenu";
 import { ProfileChip } from "@/components/header/ProfileChip";
-import { NotificationBell } from "@/components/NotificationBell";
+import { NotificationBell, type BellTrigger } from "@/components/NotificationBell";
 import { TentacleLogo } from "@/components/TentacleLogo";
 import { ConnectivityPill } from "@/offline/ConnectivityPill";
 import { DataSaverPill } from "@/offline/DataSaverPill";
@@ -103,7 +103,7 @@ const HeaderPieces = memo(function HeaderPieces() {
             ) : (
               <>
                 <View style={st.action}><HeaderContentMenu /></View>
-                {inbox ? <View style={st.action}><NotificationBell trigger={bell} /></View> : null}
+                {inbox ? <View style={st.action}><NotificationBell>{bell}</NotificationBell></View> : null}
               </>
             )}
           </View>
@@ -114,8 +114,8 @@ const HeaderPieces = memo(function HeaderPieces() {
   );
 });
 
-const bell = (show: () => void, unread: number, label: string) => (
-  <Press label={label} onPress={show} style={st.bell}>
+const bell = ({ open, aim, unread, label }: BellTrigger) => (
+  <Press label={label} onPressIn={aim} onPress={open} style={st.bell}>
     <Icon name="bell-regular" size={23} />
     {unread > 0 ? <CountBadge count={unread} style={st.unread} /> : null}
   </Press>
