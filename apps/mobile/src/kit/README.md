@@ -33,6 +33,11 @@ Pièges déjà payés :
 Une pièce qui porte `origin="media:<id>"` désigne son image : l'écran qu'elle ouvre part d'elle et y revient (`kit/navigation/Origin`). `Picture` s'en entoure toute seule ; ne pas ajouter d'`<Origin>`
 autour d'une pièce du kit. Une feuille garde la peau de l'écran qui l'ouvre par `useSkinLoan()` et `LentSkin` ; donner `face={…}` à une `Sheet`, même encore vide, lui fait vêtir ces couleurs en fondu quand elles arrivent.
 
+Un titre commencé montre l'instant où on l'a quitté : `still={card.resumeFrame}` sur `ResumeCard`, `WideCard` ou `Picture`, la case que rend le moteur, telle quelle. Donner toujours
+`source` : c'est elle qu'on voit sans planche de vignettes, ou en économie de données. Ne jamais afficher une planche soi-même : 23 Mo décodée ; la case se découpe en natif (`TentacleStill`).
+
+Les couleurs d'un titre se retiennent AVEC l'image d'où elles viennent (`lookKey`) : l'affiche rouge et le décor bleu d'un même film sont deux peaux. Un écran porte celles de l'image qu'il montre.
+
 ## Le clair
 Les nombres et leurs sources : `gallery/lightRules.test.ts` les tient sur 26 peaux. En clair, on juge un écran sur les images difficiles de la galerie (`film=night`, `pale`, `snow`…), jamais sur une image choisie.
 - **De l'image à la page : la nappe** (`PageBelow`), une feuille claire aux coins ronds. Jamais un dégradé du sombre au clair : en ligne droite il traverse un gris, et un titre posé dedans ne se lit plus.

@@ -9,6 +9,7 @@ import type { HomeRowSource } from "@tentacle-tv/core/generated/HomeRowSource";
 import { Rail, Section, WaitingRail } from "@/kit";
 import { LibraryPoster, LibraryWide, usePosterWidth, type CardDensity } from "@/components/titles/LibraryCard";
 import { ROW_IMAGES } from "@/components/titles/imageSizes";
+import { ExtensionSlot } from "@/extensionViews/pages/ExtensionSlot";
 import { HomeRecoRow } from "./HomeRecoRow";
 
 export interface HomeRowProps {
@@ -24,9 +25,15 @@ export interface HomeRowProps {
 export const HomeRow = memo(function HomeRow(props: HomeRowProps) {
   const { source } = props.row;
   if (source === "reco") return <HomeRecoRow {...props} />;
-  // Les rangées d'extension gardent leur place : l'axe `extensions` les dessinera (vague 3).
+  if (source === "extension") return <ExtensionRow {...props} />;
   return isLibrary(source) ? <LibraryRow {...props} source={source} /> : null;
 });
+
+/** La rangée d'une extension : elle la dessine elle-même, à la place que le compte lui a donnée. */
+function ExtensionRow({ row: { key, extension }, onEmpty }: HomeRowProps) {
+  const empty = useCallback((is: boolean) => onEmpty(key, is), [key, onEmpty]);
+  return extension ? <ExtensionSlot place="home" plugin={extension} onEmpty={empty} /> : null;
+}
 
 type LibrarySource = Extract<HomeRowSource, HomeRowKind>;
 const LIBRARY: readonly HomeRowSource[] = ["resume", "nextUp", "watched", "watchlist", "favorites", "latest"];
