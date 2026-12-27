@@ -12,6 +12,7 @@ import { backdropOf, posterOf } from "../parts/localArt";
 import { useOfflineMode } from "../useOfflineMode";
 import { HomeHero } from "./HomeHero";
 import { KeptWorks } from "./KeptWorks";
+import { MusicOnly, useKeptSongs } from "./MusicOnly";
 import { MusicRail } from "./MusicRail";
 import { ResumeRails } from "./ResumeRails";
 import { StatePanel } from "./StatePanel";
@@ -55,8 +56,16 @@ function Page({ home, standalone }: { home: OfflineHomeState; standalone: boolea
       </ScreenScroll>
     );
   }
-  if (query.data.titles === 0) return <SilentPage standalone={standalone} />;
+  if (query.data.titles === 0) return <NoFilm standalone={standalone} />;
   return <Shelves home={home} view={query.data} standalone={standalone} />;
+}
+
+/** Ni film ni série : la musique gardée se dit et s'ouvre ; sans elle non plus, il n'y a rien ici. */
+function NoFilm({ standalone }: { standalone: boolean }) {
+  const songs = useKeptSongs();
+  if (songs === null) return <ScreenScroll belowHeader><Gutter><Waiting /></Gutter></ScreenScroll>;
+  if (songs === 0) return <SilentPage standalone={standalone} />;
+  return <View style={st.fill}><MusicOnly songs={songs} /><Back shown={standalone} /></View>;
 }
 
 function Shelves({ home, view, standalone }: { home: OfflineHomeState; view: OfflineHomeView; standalone: boolean }) {
