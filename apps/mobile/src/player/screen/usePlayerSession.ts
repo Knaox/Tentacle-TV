@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
+import { askCore } from "@tentacle-tv/api-client";
 import type { PlaybackOverlayEffect } from "@tentacle-tv/core/generated/PlaybackOverlayEffect";
 import type { PlayerExit } from "@tentacle-tv/core/generated/PlayerExit";
 import { engineTarget, registerOpenPlayer, type PlayTarget } from "../openPlayer";
 import { refreshAfterWatching } from "../session/oldCaches";
+import { playerDoor } from "../session/playerDoor";
 import { playerSetup } from "../session/playerSetup";
 import { PlayerSession } from "../session/playerSession";
 import type { SessionView } from "../session/sessionView";
@@ -25,7 +26,7 @@ export interface PlayerScreenSession {
 export function usePlayerSession(leave: { current: (to: PlayerExit) => void }): PlayerScreenSession {
   const hearEffects = useRef<(effect: PlaybackOverlayEffect) => void>(() => undefined);
   const [session] = useState(() => new PlayerSession({
-    door: whenCoreDoorSettled,
+    door: playerDoor,
     ask: askCore,
     leave: (to) => leave.current(to),
     tellRoom: (effect) => hearEffects.current(effect),
