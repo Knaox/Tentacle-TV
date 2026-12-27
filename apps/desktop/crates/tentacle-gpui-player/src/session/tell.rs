@@ -48,6 +48,7 @@ fn facts_of(state: &PlayerState) -> PlayerFacts {
         seeking: state.seeking,
         position_seconds: state.position_seconds.filter(|seconds| seconds.is_finite()),
         duration_seconds: state.duration_seconds,
+        aimed_seconds: state.aimed_seconds,
         input_bps: state.input_bps,
         fault: state.error.map(fault_of),
     }
@@ -201,6 +202,20 @@ mod tests {
         );
         assert_eq!(error(PlayerErrorCode::EngineFailed, None), PlayerFault::EngineFailed);
         assert_eq!(error(PlayerErrorCode::Aborted, None), PlayerFault::Replaced);
+    }
+
+    #[test]
+    fn the_place_a_jump_aimed_at_is_told_with_the_place_mpv_says() {
+        let state = PlayerState {
+            phase: PlayerPhase::Ended,
+            position_seconds: Some(734.0),
+            aimed_seconds: Some(300.0),
+            ..PlayerState::default()
+        };
+        let facts = facts_of(&state);
+        // Le bureau ne corrige rien : c'est le moteur qui voit que ce n'est pas la fin (`playback::session::aim`).
+        assert_eq!((facts.phase, facts.position_seconds), (Phase::Ended, Some(734.0)));
+        assert_eq!(facts.aimed_seconds, Some(300.0));
     }
 
     #[test]

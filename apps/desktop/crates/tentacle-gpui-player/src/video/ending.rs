@@ -1,27 +1,17 @@
 //! La FIN d'un fichier : arrivé au bout, remplacé, ou en erreur — les codes de `client.h` traduits
 //! dans la liste FERMÉE du contrat.
 
-use tentacle_core::playback::session::cut_short;
-
 use crate::contract::{PlayerErrorCode, PlayerNotice, PlayerPhase, StreamKind};
 
 use super::inner::Inner;
 use super::mpv::EndReason;
 
 impl Inner {
-    /// Au bout : la fin du film — ou une coupure, que la panne tait puis rouvre au même endroit (`stage/outage.rs`).
-    /// Sans cela, une coupure plus longue que la réserve quittait le film.
+    /// mpv est au bout de ce qu'il a. Le lecteur le DIT, il n'en juge pas : sans réseau, mpv se dit « fini » d'une
+    /// coupure comme d'un saut manqué. Fin du film ou flux perdu, c'est le moteur qui tranche (`playback::session::aim`).
     pub(crate) fn ended(&mut self) {
         if matches!(self.shadow.phase, PlayerPhase::Ended | PlayerPhase::Failed) {
             return;
-        }
-        let request = self
-            .request
-            .as_ref()
-            .filter(|request| request.kind != StreamKind::Local);
-        let duration = request.and_then(|request| self.shadow.duration_seconds.or(request.known_duration_seconds));
-        if cut_short(self.shadow.position_seconds, duration) {
-            return self.fail(PlayerErrorCode::Network, None);
         }
         let load_id = self.shadow.load_id;
         self.update(|s| s.phase = PlayerPhase::Ended);

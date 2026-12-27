@@ -29,7 +29,7 @@ impl PlayerStage {
             .duration_seconds
             .or(watch.and_then(|watch| watch.runtime_seconds))
             .unwrap_or(0.0);
-        let position = state.position_seconds.unwrap_or(0.0);
+        let position = session.film_position(state).unwrap_or(0.0);
         let buffered = state
             .buffered
             .iter()

@@ -189,9 +189,11 @@ impl Player {
             SeekMode::Exact => "absolute+exact",
             SeekMode::Fast => "absolute+keyframes",
         };
-        let target = format!("{:.3}", seconds.max(0.0));
+        let seconds = seconds.max(0.0);
+        let target = format!("{seconds:.3}");
         self.inner.seek_pending = true;
-        self.inner.seek_target = Some(seconds.max(0.0));
+        self.inner.seek_target = Some(seconds);
+        self.inner.update(|s| s.aimed_seconds = Some(seconds));
         self.with_core(|c| c.command(0, &["seek", &target, flags]));
     }
 

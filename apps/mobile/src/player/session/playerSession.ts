@@ -99,13 +99,33 @@ export class PlayerSession {
 
   /** Ferme le titre ; tout ce qui restait à dire part. Rend la main quand Jellyfin a tout reçu. */
   close(): Promise<unknown> {
+    const told = this.hangUp();
+    if (this.view !== CLOSED) this.show(CLOSED);
+    return told;
+  }
+
+  /**
+   * On quitte l'écran : la séance se ferme et le film s'arrête MAINTENANT ; son image et les commandes restent telles quelles
+   * le temps que la page s'en aille. Les vider ici montrait un écran noir et des commandes sans titre avant le départ.
+   */
+  fold(): Promise<unknown> {
+    if (this.view.closing) return Promise.resolve();
+    if (this.view === CLOSED) return this.end();
+    const told = this.hangUp();
+    this.clock.set({ running: false });
+    this.show({ closing: true });
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+    return told;
+  }
+
+  private hangUp(): Promise<unknown> {
     this.asked += 1;
     const { door, id } = this;
     this.teller.close();
     this.id = null;
     this.early.clear();
     this.waiting = [];
-    if (this.view !== CLOSED) this.show(CLOSED);
     if (!door || id === null) return Promise.resolve();
     return this.ports.ask(door, { domain: "playback", type: "closeSession", session: id });
   }
@@ -124,7 +144,7 @@ export class PlayerSession {
 
   /** Lecture et pause : le lecteur les fait, puis les raconte. */
   setPaused(paused: boolean): void {
-    if (this.view.paused === paused) return;
+    if (this.view.paused === paused || this.view.closing) return;
     this.show({ paused });
     this.clock.set({ running: this.moves({ paused }) });
     this.teller.tell(this.load, { paused }, { kind: "pauseChanged" });

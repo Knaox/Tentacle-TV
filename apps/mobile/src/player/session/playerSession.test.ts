@@ -136,4 +136,24 @@ describe("la séance vue de l'app", () => {
     expect(leave).toHaveBeenCalledOnce();
     expect(session.read().load).toBeNull();
   });
+
+  it("quittée, elle se ferme tout de suite et laisse l'écran tel quel : ni image éteinte, ni commandes redessinées", async () => {
+    await session.open(target("film"), setup);
+    core.say(1, order(1));
+    session.teller.tell(1, { phase: "ready", started: true, buffering: false });
+    const before = session.read();
+    void session.fold();
+    expect(core.types().at(-1)).toBe("closeSession");
+    expect(session.read()).toEqual({ ...before, closing: true });
+    // Le film mis en pause, mpv le raconte ; un dernier état du moteur arrive : rien ne bouge plus.
+    session.heardPaused(true);
+    session.teller.tell(1, { paused: true }, { kind: "pauseChanged" });
+    core.say(1, { kind: "leave", to: { kind: "end" } });
+    void session.fold();
+    expect(session.read()).toEqual({ ...before, closing: true });
+    expect(leave).not.toHaveBeenCalled();
+    expect(core.types().filter((type) => type === "closeSession")).toHaveLength(1);
+    void session.end();
+    expect(session.read().load).toBeNull();
+  });
 });

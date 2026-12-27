@@ -19,8 +19,8 @@ export interface SurfaceHandle {
   /** Le flux s'est-il perdu sans erreur ? Il répond en le racontant (`streamChecked`). */
   checkStream(): void;
   /**
-   * On quitte : moteur, image dans l'image, écran verrouillé et session audio s'éteignent MAINTENANT, avant que l'écran ne
-   * se démonte. Laissés au démontage, ils survivaient parfois à l'écran.
+   * La page est partie : moteur, image dans l'image, écran verrouillé et session audio s'éteignent, sans attendre que la vue
+   * meure. Laissés à elle, ils survivaient parfois à l'écran.
    */
   release(): void;
   /** iOS : ouvrir l'image dans l'image de ce lecteur. Android passe par l'activité. */
