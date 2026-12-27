@@ -19,7 +19,7 @@ export function Control({ field, at, bare }: { field: ViewField; at: string; bar
     setHeld({ value });
     if (field.change) act(field.change, { at, values: { [field.key]: value } });
   };
-  return <FieldView field={field} value={held ? held.value : field.value} onChange={(value) => setHeld({ value })} onDone={save} bare={bare} />;
+  return <FieldView field={field} value={held ? held.value : field.value} onChange={(value) => setHeld({ value })} onDone={save} bare={bare} inline />;
 }
 
 const st = StyleSheet.create({ controls: { gap: 12, paddingBottom: 12 } });
