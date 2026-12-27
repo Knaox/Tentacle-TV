@@ -28,3 +28,27 @@ export function checkArgument(scope) {
   if (scope === 'none') return null;
   return scope === 'desktop' ? '--desktop' : 'all';
 }
+
+// CE QUE JOUE LA CI, MORCEAU PAR MORCEAU (27/12) : à la suite sur un Mac, le contrôle prenait de 59 à 88 min ; chaque morceau
+// sur SA machine, en même temps, la qualité dure ce que dure le plus long. Les morceaux sont ceux de `check.sh --part`.
+//
+// Le MOTEUR se juge sous Linux : il n'a aucun code propre à macOS, et le `rustc` de ses essais demande 10 à 11 Go — un Mac de
+// GitHub en a 7 (17 à 20 min de va-et-vient avec le disque, DEUX fois), un Linux 16, et un cœur de plus. Le BUREAU reste sur
+// macOS, sa plateforme première (verre natif, vidéo) ; la mise à jour y repasse avec lui (`updater`) : elle a du code de Mac.
+const ENGINE_PARTS = [
+  { name: 'moteur · clippy', parts: 'core-lint', runner: 'ubuntu-latest', cache: 'core-lint' },
+  { name: 'moteur · essais', parts: 'core-tests', runner: 'ubuntu-latest', cache: 'core-tests' },
+  { name: 'moteur · essais, ordre des clés', parts: 'core-tests-order', runner: 'ubuntu-latest', cache: 'core-tests-order' },
+];
+const DESKTOP_PARTS = [
+  { name: 'bureau · clippy', parts: 'desktop-lint', runner: 'macos-15', cache: 'desktop-lint' },
+  { name: 'bureau · essais', parts: 'desktop-tests', runner: 'macos-15', cache: 'desktop-tests' },
+];
+
+/** Les lignes de la matrice de `quality.yml` pour une portée (vide : rien à contrôler). */
+export function checkMatrix(scope) {
+  if (scope === 'none') return [];
+  if (scope === 'desktop') return DESKTOP_PARTS;
+  const [lint, ...others] = DESKTOP_PARTS;
+  return [...ENGINE_PARTS, { ...lint, parts: `updater ${lint.parts}` }, ...others];
+}
