@@ -8,6 +8,7 @@ import { usePrefetchPluginBundles } from "@/hooks/useActivePlugins";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { BesideColumn } from "@/kit/shell/BesideColumn";
 import { ShellHeader } from "@/kit/shell/ShellHeader";
+import { HARDLY } from "@/kit/motion/springConfig";
 import { TIME, useCalm } from "@/kit/motion";
 import { useKitSize } from "@/kit/theme";
 import { useTheme } from "@/theme";
@@ -53,8 +54,6 @@ const HEADERS = { "for-you": ForYouHeader } as const;
 
 /** De quel côté arrive l'onglet : celui où il est dans la barre. À peine, le temps d'un fondu. */
 const SHIFT = 14;
-/** Presque rien, et pas zéro : le verre d'Apple né sous une vue tout à fait transparente ne paraît jamais. */
-const HARDLY = 0.02;
 
 function useTabOptions(ground: string): BottomTabNavigationOptions {
   const calm = useCalm();
