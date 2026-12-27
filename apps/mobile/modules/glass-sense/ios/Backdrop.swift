@@ -5,8 +5,8 @@ import UIKit
 /// une fois, puis gardées). Rien n'est capturé de l'écran, et rien ne sort d'ici qu'un nombre.
 enum Backdrop {
   private static let cell: CGFloat = 12
-  /// Un peu au-dessus et au-dessous : ce qui va passer compte déjà.
-  private static let reach: CGFloat = 18
+  /// À peine au-dessus et au-dessous : ce qui arrive compte déjà, ce qui n'est que voisin ne l'épaissit pas.
+  private static let reach: CGFloat = 6
 
   struct Seen {
     /// La teinte que demande l'endroit le plus exigeant.
