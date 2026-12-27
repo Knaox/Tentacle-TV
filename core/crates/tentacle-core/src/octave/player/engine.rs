@@ -1,15 +1,37 @@
 //! Ce que le MOTEUR dit au lecteur — `OctavePlayer.onEngine` : son état,
 //! l'enchaînement sans blanc, une source à rafraîchir, les contrôles du système.
 
-use super::model::{EngineEvent, EngineState, engine_phase};
-use super::start::{moved_queue, schedule_next, start_item};
+use super::model::{EngineCommand, EngineEvent, EngineState, engine_phase};
+use super::start::{fail_current, moved_queue, schedule_next, start_item};
 use super::transport::remote;
 use super::{Cause, Effect};
+use crate::octave::listening::MusicScope;
 use crate::octave::queue::current_item;
 use crate::octave::state::OctaveState;
 
 fn current_engine_key(octave: &OctaveState) -> Option<&String> {
     current_item(&octave.queue).and_then(|item| octave.player.engine_keys.get(&item.uid))
+}
+
+/// Une écoute lancée passe au titre suivant ; en pause, rien ne repart seul.
+fn going_on(octave: &OctaveState) -> Cause {
+    if octave.player.snapshot.wants_play {
+        Cause::Chained
+    } else {
+        Cause::Chosen
+    }
+}
+
+/// Le même titre, à la même seconde, par le serveur ; en pause s'il l'était.
+fn again_from_server(octave: &mut OctaveState, fx: &mut Vec<Effect>, now_ms: f64) {
+    let (at_ms, wanted) = (octave.player.position.position_ms, octave.player.snapshot.wants_play);
+    let cause = going_on(octave);
+    start_item(octave, fx, None, at_ms, cause, "play", now_ms);
+    if !wanted {
+        octave.player.snapshot.wants_play = false;
+        octave.player.touch();
+        fx.push(Effect::Engine(EngineCommand::Pause));
+    }
 }
 
 fn on_state(octave: &mut OctaveState, fx: &mut Vec<Effect>, state: &EngineState, now_ms: f64) {
@@ -31,6 +53,18 @@ fn on_state(octave: &mut OctaveState, fx: &mut Vec<Effect>, state: &EngineState,
     };
     if state.track_key.is_none() || state.track_key.as_ref() != current_engine_key(octave) {
         return;
+    }
+    // La copie gardée ne s'ouvre pas (fichier abîmé, parti sans que la base le sache) : le serveur, à la même place,
+    // plutôt qu'une écoute interrompue. Le serveur non plus : on le dit, et le suivant prend la suite.
+    if state.status == "error" && octave.listening.scope == MusicScope::App {
+        if octave.player.snapshot.from_device {
+            octave.player.sources.kept_broken(current.key());
+            return again_from_server(octave, fx, now_ms);
+        }
+        if octave.player.sources.is_broken(current.key()) {
+            let token = octave.player.play_token;
+            return fail_current(octave, fx, token, going_on(octave), now_ms);
+        }
     }
     let playing = state.status == "playing";
     let player = &mut octave.player;

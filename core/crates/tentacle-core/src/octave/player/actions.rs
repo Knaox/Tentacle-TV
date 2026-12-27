@@ -199,7 +199,7 @@ fn from_server_now_kept(octave: &OctaveState, kept: &HashMap<String, Value>) -> 
     [current, next]
         .into_iter()
         .flatten()
-        .filter(|item| kept.contains_key(item.track.key()))
+        .filter(|item| kept.contains_key(item.track.key()) && !player.sources.is_broken(item.track.key()))
         .filter_map(|item| {
             Some(Effect::RefreshSource {
                 engine_key: player.engine_keys.get(&item.uid)?.clone(),

@@ -19,11 +19,15 @@ const PLENTY: i64 = 64 * 1024 * 1024 * 1024;
 
 /// Un téléphone dont la base est ouverte, et ce titre en route vers l'appareil.
 fn phone_keeping(n: usize) -> (Rig, Rc<MemoryFiles>) {
+    keeping_at(ROOT, n)
+}
+
+fn keeping_at(root: &str, n: usize) -> (Rig, Rc<MemoryFiles>) {
     let rig = Rig::new(3);
     let context = rig.host.context();
     let files = use_memory_files(&context);
     let opened = rig.host.ask(
-        json!({ "domain": "offline", "type": "engineOpen", "dbPath": ":memory:", "mediaRoot": ROOT, "limits": {} }),
+        json!({ "domain": "offline", "type": "engineOpen", "dbPath": ":memory:", "mediaRoot": root, "limits": {} }),
     );
     assert_eq!(opened["status"], "ok", "{opened}");
     let item = json!([{
@@ -47,6 +51,10 @@ fn phone_keeping(n: usize) -> (Rig, Rc<MemoryFiles>) {
 
 /// Le transfert arrive au bout : le fichier est là, la base le dit complet.
 fn arrives(rig: &Rig, files: &MemoryFiles) -> String {
+    arrives_at(ROOT, rig, files)
+}
+
+fn arrives_at(root: &str, rig: &Rig, files: &MemoryFiles) -> String {
     let context = rig.host.context();
     let path = with_base(&context, |opened| {
         let db = opened.engine.db();
@@ -54,7 +62,7 @@ fn arrives(rig: &Rig, files: &MemoryFiles) -> String {
         stored(db.query_row("SELECT rel_path FROM files", [], |row| row.get::<_, String>(0)))
     })
     .expect("un fichier");
-    let path = format!("{ROOT}/{path}");
+    let path = format!("{root}/{path}");
     files.write_bytes(&path, b"abc").expect("écrit");
     announce_changed(&context);
     rig.host.settle();
@@ -77,8 +85,26 @@ fn orders(rig: &Rig) -> Vec<(String, Value)> {
         .collect()
 }
 
+/// Les départs demandés au moteur audio : au disque ou non, et à quelle place.
+fn starts(rig: &Rig) -> Vec<(bool, Value)> {
+    rig.events
+        .borrow_mut()
+        .drain(..)
+        .filter(|event| event["type"] == "engine" && event["command"]["command"] == "play")
+        .map(|event| {
+            let command = &event["command"];
+            (!command["source"]["kept"].is_null(), command["startMs"].clone())
+        })
+        .collect()
+}
+
 fn play(rig: &Rig) {
-    rig.act(json!({ "do": "playList", "tracks": [track(0), track(1)], "index": 0, "contextId": "album:a" }));
+    plays(rig, &[0, 1]);
+}
+
+fn plays(rig: &Rig, tracks: &[usize]) {
+    let tracks: Vec<Value> = tracks.iter().map(|n| track(*n)).collect();
+    rig.act(json!({ "do": "playList", "tracks": tracks, "index": 0, "contextId": "album:a" }));
 }
 
 #[test]
@@ -88,6 +114,76 @@ fn a_kept_track_is_read_from_the_disk() {
     orders(&rig);
     play(&rig);
     assert_eq!(orders(&rig)[0], ("play".to_owned(), json!(format!("file://{path}"))));
+}
+
+/// Sur un téléphone, le disque EST une adresse `file://` : elle part telle quelle, une seule fois.
+#[test]
+fn the_disk_of_a_phone_is_already_an_address() {
+    let root = "file:///data/user/0/app/files/offline";
+    let (rig, files) = keeping_at(root, 0);
+    let path = arrives_at(root, &rig, &files);
+    orders(&rig);
+    play(&rig);
+    assert!(path.starts_with(root));
+    assert_eq!(orders(&rig)[0], ("play".to_owned(), json!(path)));
+}
+
+fn fails(rig: &Rig, n: usize) {
+    rig.engine_state("error", &format!("jf:{}", id(n)), 0);
+    rig.host.settle();
+}
+
+/// La copie que le lecteur n'ouvre pas : le serveur prend la suite à la même seconde. S'il échoue aussi, on le dit et le
+/// titre suivant part.
+#[test]
+fn a_copy_that_will_not_open_hands_over_to_the_server() {
+    let (rig, files) = phone_keeping(0);
+    arrives(&rig, &files);
+    play(&rig);
+    rig.engine_state("playing", &format!("jf:{}", id(0)), 30_000);
+    orders(&rig);
+    fails(&rig, 0);
+    assert_eq!(starts(&rig), [(false, json!(30_000.0))]);
+    fails(&rig, 0);
+    assert_eq!(rig.state()["snapshot"]["error"], "noSource");
+    assert!(starts(&rig).is_empty(), "le temps de le lire");
+    rig.host.advance(1_500);
+    assert_eq!(starts(&rig), [(false, json!(0.0))]);
+    assert_eq!(rig.state()["snapshot"]["current"]["title"], "Titre 1");
+}
+
+/// Hors ligne, sans serveur : la suite d'abord, puis l'arrêt après trois titres muets — jamais une ronde.
+#[test]
+fn without_a_server_the_queue_moves_on_and_never_loops() {
+    let (rig, files) = phone_keeping(5);
+    arrives(&rig, &files);
+    plays(&rig, &[5, 6, 7, 5]);
+    orders(&rig);
+    fails(&rig, 5);
+    assert_eq!(rig.state()["snapshot"]["error"], "noSource");
+    for _ in 0..10 {
+        rig.host.advance(1_500);
+    }
+    assert!(starts(&rig).is_empty(), "ni la copie refusée, ni un titre sans source");
+    assert_eq!(rig.state()["snapshot"]["current"]["title"], "Titre 7");
+    assert_eq!(rig.state()["snapshot"]["phase"], "error");
+}
+
+#[test]
+fn a_paused_copy_that_will_not_open_stays_paused() {
+    let (rig, files) = phone_keeping(0);
+    arrives(&rig, &files);
+    play(&rig);
+    rig.engine_state("playing", &format!("jf:{}", id(0)), 30_000);
+    rig.act(json!({ "do": "pause" }));
+    orders(&rig);
+    rig.engine_state("error", &format!("jf:{}", id(0)), 0);
+    rig.host.settle();
+    let names: Vec<String> = orders(&rig).into_iter().map(|(name, _)| name).collect();
+    assert_eq!(names.last().map(String::as_str), Some("pause"), "{names:?}");
+    fails(&rig, 0);
+    rig.host.advance(10_000);
+    assert!(starts(&rig).is_empty(), "en pause, rien ne repart seul");
 }
 
 #[test]
@@ -153,12 +249,23 @@ fn the_kept_cover_goes_with_the_track() {
         "relPath": "media/a/audio original.flac",
     }))
     .expect("un titre gardé");
-    let source = super::source_of(&kept, "/doc/media/a/audio original.flac");
-    assert_eq!(
-        (&source["kept"]["localUri"], &source["kept"]["coverUri"]),
+    let addresses = |root: &str| {
+        let source = super::source_of(&kept, &format!("{root}media/a/audio original.flac"));
         (
-            &json!("file:///doc/media/a/audio%20original.flac"),
-            &json!("file:///doc/media/a/cover.jpg")
+            source["kept"]["localUri"].as_str().unwrap_or("?").to_owned(),
+            source["kept"]["coverUri"].as_str().unwrap_or("?").to_owned(),
         )
+    };
+    let under = |root: &str| {
+        (
+            format!("{root}media/a/audio%20original.flac"),
+            format!("{root}media/a/cover.jpg"),
+        )
+    };
+    assert_eq!(addresses("/doc du poste/"), under("file:///doc%20du%20poste/"));
+    // Sur un téléphone, la racine est déjà une adresse, déjà échappée : elle ne l'est pas deux fois, la suite l'est.
+    assert_eq!(
+        addresses("file:///App%20Data/offline/"),
+        under("file:///App%20Data/offline/")
     );
 }
