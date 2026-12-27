@@ -10,16 +10,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::super::WatchTogetherEvent;
 use super::super::clock_sync::ClockSync;
-use super::super::engine::{EngineOutput, Env, PlayerPort, Precision, Step};
 use super::super::engine::{EngineProps, SyncEngine};
+use super::super::engine::{Env, PlayerPort, Precision, Step};
 use super::super::journal;
 use super::super::messages::WtServerMessage;
 use super::super::{direct, server};
-use super::snapshot::{PlayerCommand, PlayerSnapshot, SnapshotPlayer};
+use super::outgoing::emit;
+use super::snapshot::{PlayerSnapshot, SnapshotPlayer};
 use crate::context::CoreContext;
-use crate::door::Event;
 use crate::host::TaskHandle;
 
 struct Seat {
@@ -51,42 +50,6 @@ pub struct SeatView {
     pub active: bool,
     /// Ce lecteur joue le titre du groupe.
     pub on_group_item: bool,
-}
-
-/// Ce qui sort d'un pas : les ordres au lecteur vont au client ; ce que le moteur dit au groupe va au
-/// canal — celui du cœur en direct (SyncPlay), sinon la socket que le client tient encore.
-fn emit(context: &CoreContext, outputs: Vec<EngineOutput>, commands: Vec<PlayerCommand>) {
-    let say = |event: WatchTogetherEvent| context.events.emit(&Event::WatchTogether(event));
-    for command in commands {
-        say(WatchTogetherEvent::PlayerCommand { command });
-    }
-    let direct = direct::state::is_running(context);
-    // La séance avec serveur tenue par le cœur (web et bureau Dioxus) : le cœur écrit lui-même au canal.
-    let server = !direct && server::runtime::is_running(context);
-    for output in outputs {
-        match output {
-            EngineOutput::Send(message) if direct => direct::outbox::send(context, &message),
-            EngineOutput::Send(message) if server => {
-                if let Ok(message) = serde_json::to_value(&message) {
-                    server::runtime::send(context, &message);
-                }
-            }
-            EngineOutput::SampleClock if server => server::runtime::sample_clock(context),
-            EngineOutput::SetClockSampling(period_ms) if server => {
-                server::runtime::set_clock_sampling(context, period_ms)
-            }
-            EngineOutput::Send(message) => {
-                if let Ok(message) = serde_json::to_value(&message) {
-                    say(WatchTogetherEvent::ChannelSend { message });
-                }
-            }
-            EngineOutput::SampleClock if direct => direct::outbox::sample_clock(context),
-            // En direct, le canal relève l'heure du serveur à son propre rythme.
-            EngineOutput::SetClockSampling(_) if direct => {}
-            EngineOutput::SampleClock => say(WatchTogetherEvent::ClockSampleNow),
-            EngineOutput::SetClockSampling(period_ms) => say(WatchTogetherEvent::ClockSampling { period_ms }),
-        }
-    }
 }
 
 /// Prend le prochain réveil : à l'échéance la plus proche du moteur.
@@ -178,6 +141,30 @@ pub fn mount(context: &CoreContext, device: String, precision: Precision) {
     });
 }
 
+/// Un appareil pour les jetons de seek : un tirage par lecteur installé.
+pub fn device(context: &CoreContext) -> String {
+    context.random.uuid_v4().replace('-', "").chars().take(8).collect()
+}
+
+/// Ce lecteur est « posé » à tant de secondes de sa cible ; `None` : dès qu'il ne saute plus.
+pub fn settles_within(context: &CoreContext, seconds: Option<f64>) {
+    context.with_state(|drive: &mut WtDrive| {
+        if let Some(seat) = drive.seat.as_mut() {
+            seat.player.settles_within(seconds);
+        }
+    });
+}
+
+/// Une barrière de la salle attend CE lecteur sur sa cible.
+pub fn barrier_waits_for_me(context: &CoreContext) -> bool {
+    context.read_state(|drive: &WtDrive| {
+        drive
+            .seat
+            .as_ref()
+            .is_some_and(|seat| seat.engine.barrier_waits_for_me())
+    })
+}
+
 /// Retire le moteur : ses effets sont nettoyés (il quitte la séance du lecteur), son réveil annulé.
 pub fn unmount(context: &CoreContext) {
     step(context, None, |engine, step| engine.unmount(step));
@@ -211,6 +198,9 @@ pub fn rerender(context: &CoreContext) -> Option<SeatView> {
         }
     });
     journal::seat(context, view);
+    if let Some(view) = view {
+        crate::playback::session::room_changed(context, view);
+    }
     view
 }
 

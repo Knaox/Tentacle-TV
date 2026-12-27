@@ -30,7 +30,7 @@ pub fn handle(context: &CoreContext, intent: I) -> Result<A, Refusal> {
         I::EngineMount { device, precision } => {
             // Sans appareil donné (un client en processus, sans tirage à lui) : le cœur le tire.
             let device = if device.is_empty() {
-                context.random.uuid_v4().replace('-', "").chars().take(8).collect()
+                seat::device(context)
             } else {
                 device
             };

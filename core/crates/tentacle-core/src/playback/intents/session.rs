@@ -49,9 +49,12 @@ pub enum PlaybackSessionIntent {
     ReadSession {
         session: u32,
     },
-    /// Ferme la séance ; répond quand le dernier rapport est remis à Jellyfin.
+    /// Ferme la séance ; répond quand le dernier rapport est remis à Jellyfin. `next` : un autre titre s'ouvre dans ce
+    /// même lecteur, une salle « Regarder ensemble » ne le voit pas partir.
     CloseSession {
         session: u32,
+        #[serde(default)]
+        next: bool,
     },
     /// Au lancement d'un téléphone : libère la conversion d'une app tuée en pleine lecture. Vrai si Jellyfin l'a prise.
     FreeLeftover,
@@ -107,8 +110,8 @@ pub async fn handle(context: &CoreContext, intent: PlaybackSessionIntent) -> Res
             let reading = session::read(context, session).ok_or(Refusal(REFUSAL_SESSION_CLOSED))?;
             A::ReadSession(Box::new(reading))
         }
-        I::CloseSession { session } => {
-            session::close(context, session).await;
+        I::CloseSession { session, next } => {
+            session::close(context, session, next).await;
             A::CloseSession(())
         }
         I::FreeLeftover => A::FreeLeftover(session::free_leftover(context).await),

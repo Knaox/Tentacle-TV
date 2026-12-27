@@ -71,9 +71,38 @@ pub struct WtTransport {
     /// Le lecteur a déjà été prêt pour ce titre : un chargement de plus est un RECHARGEMENT.
     was_ready: bool,
     paused: Option<bool>,
+    /// Un saut qui traîne ne se dit pas (téléphone).
+    quiet_seeks: bool,
 }
 
 impl WtTransport {
+    /// La règle d'un téléphone : un saut en vol n'y vaut jamais « je charge ». Seule l'attente de données le dit.
+    pub fn with_quiet_seeks() -> Self {
+        Self {
+            quiet_seeks: true,
+            ..Self::default()
+        }
+    }
+
+    /// Ce qui vient d'être dit n'est pas parti : à redire tant que c'est vrai.
+    pub fn unsay(&mut self) {
+        if let Some((.., said)) = self.phase.as_mut() {
+            *said = false;
+        }
+    }
+
+    /// Dans combien de millisecondes un délai échoit sans nouveau fait ; `None` : rien n'est en attente.
+    pub fn next_due(&self, now: f64) -> Option<f64> {
+        let (phase, since, _) = self.phase.filter(|(.., said)| !said)?;
+        let wait = match phase {
+            Phase::Steady => WT_READY_STABLE_MS,
+            Phase::Seeking if !self.quiet_seeks => WT_SEEK_STALL_MS,
+            Phase::Stalled => 0.0,
+            Phase::Seeking | Phase::Loading => return None,
+        };
+        Some((since + wait - now).max(0.0))
+    }
+
     /// Ce qu'il y a à dire au moteur, maintenant (`now` en millisecondes, horloge monotone). À
     /// rappeler à chaque fait du lecteur ET de loin en loin : les délais « stable » et « saut qui
     /// traîne » échoient sans nouveau fait.
@@ -93,9 +122,8 @@ impl WtTransport {
             let due = match phase {
                 Phase::Loading => self.was_ready.then_some(WtTransportSignal::Reloading),
                 Phase::Stalled => Some(WtTransportSignal::Buffering { buffering: true }),
-                Phase::Seeking => {
-                    (waited >= WT_SEEK_STALL_MS).then_some(WtTransportSignal::Buffering { buffering: true })
-                }
+                Phase::Seeking => (!self.quiet_seeks && waited >= WT_SEEK_STALL_MS)
+                    .then_some(WtTransportSignal::Buffering { buffering: true }),
                 Phase::Steady => {
                     (waited >= WT_READY_STABLE_MS).then_some(WtTransportSignal::Buffering { buffering: false })
                 }

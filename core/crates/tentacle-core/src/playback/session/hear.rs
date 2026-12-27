@@ -43,6 +43,7 @@ impl Seat {
                 self.heard(notice);
             }
         }
+        self.follow_room();
         self.follow_waits();
         self.follow_motion();
         self.follow_dry();
@@ -73,6 +74,7 @@ impl Seat {
                 let offset = self.with(|session| session.offset()).unwrap_or(0.0);
                 self.seek_told_landed();
                 self.report_seek(seconds + offset);
+                self.landed_in_the_room(seconds + offset);
                 self.overlay_step(None);
             }
             PlayerNotice::PauseChanged | PlayerNotice::Ended => self.overlay_step(None),

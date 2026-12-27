@@ -113,7 +113,7 @@ impl Seat {
             let watch = session.watch()?.clone();
             let (facts, passages) = (&session.facts, &session.passages);
             let segments = passages.segments.as_ref();
-            let mut told = PlaybackOverlayFacts {
+            let told = PlaybackOverlayFacts {
                 item_id: Some(watch.item_id.clone()),
                 is_episode: watch.is_episode,
                 has_next_episode: watch.next_episode.is_some(),
@@ -132,10 +132,6 @@ impl Seat {
                 settings: passages.settings.clone(),
                 proposes_skip: false,
             };
-            // Une salle tenue par l'app : elle la dit, le moteur n'en connaît pas d'autre.
-            if let Some(room) = session.room {
-                room.fill(&mut told);
-            }
             Some(told)
         });
         let Some(mut facts) = facts.flatten() else { return };
@@ -169,11 +165,12 @@ impl Seat {
                 let offset = self.with(|session| session.offset()).unwrap_or(0.0);
                 let seconds = (to_ms / 1000.0 - offset).max(0.0);
                 self.order(PlayerOrder::Seek { seconds });
+                self.sought(to_ms / 1000.0);
             }
             PlaybackOverlayEffect::NextEpisode => self.say(PlayerSessionNews::Leave { to: PlayerExit::Next }),
             PlaybackOverlayEffect::EndOfPlayback => self.say(PlayerSessionNews::Leave { to: PlayerExit::End }),
-            // Ce qui regarde une salle : le moteur l'a déjà dit à la sienne, l'app le dit à la sienne.
-            _ => self.tell_room(effect),
+            // Ce qui regarde une salle lui a déjà été dit (`apply_overlay_effects`).
+            _ => {}
         }
     }
 
