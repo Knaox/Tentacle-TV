@@ -7,6 +7,7 @@ use ts_rs::TS;
 use super::fetch::Remote;
 use super::home_page::{HomePageModel, home_page};
 use super::home_parts::{HomeRowsModel, home_rows};
+use super::home_scene::{HomeSceneModel, home_scene, renew_scene};
 use super::{home, latest};
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -31,6 +32,12 @@ pub enum RemoteHomeIntent {
     /// qu'elles arrivent, la page entière suit.
     #[serde(rename = "homeRows")]
     HomeRows {},
+    /// La scène de l'accueil : les titres qu'on glisse, et « Là où vous en étiez » (`home_scene`).
+    #[serde(rename = "homeScene")]
+    HomeScene {},
+    /// Un nouveau tirage de la scène : « tirer pour rafraîchir ».
+    #[serde(rename = "homeSceneRenew")]
+    HomeSceneRenew {},
     /// La rangée « Reprendre ».
     #[serde(rename = "homeResume")]
     HomeResume {},
@@ -71,6 +78,10 @@ pub enum RemoteHomeAnswer {
     HomePage(Box<HomePageModel>),
     #[serde(rename = "homeRows")]
     HomeRows(HomeRowsModel),
+    #[serde(rename = "homeScene")]
+    HomeScene(Box<HomeSceneModel>),
+    #[serde(rename = "homeSceneRenew")]
+    HomeSceneRenew(bool),
     #[serde(rename = "homeResume")]
     HomeResume(Vec<MediaItem>),
     #[serde(rename = "homeNextUp")]
@@ -94,11 +105,21 @@ pub async fn handle(context: &CoreContext, intent: RemoteHomeIntent) -> Result<R
         }
         I::HomePage {} => return Ok(RemoteHomeAnswer::HomePage(Box::new(home_page(context).await?))),
         I::HomeRows {} => return Ok(RemoteHomeAnswer::HomeRows(home_rows(context).await?)),
+        I::HomeScene {} => return Ok(RemoteHomeAnswer::HomeScene(Box::new(home_scene(context).await?))),
+        I::HomeSceneRenew {} => {
+            renew_scene(context);
+            return Ok(RemoteHomeAnswer::HomeSceneRenew(true));
+        }
         other => other,
     };
     let remote = Remote::open(context)?;
     Ok(match intent {
-        I::HomeLayout {} | I::HomeLayoutSave { .. } | I::HomePage {} | I::HomeRows {} => {
+        I::HomeLayout {}
+        | I::HomeLayoutSave { .. }
+        | I::HomePage {}
+        | I::HomeRows {}
+        | I::HomeScene {}
+        | I::HomeSceneRenew {} => {
             unreachable!("traitées plus haut")
         }
         I::HomeResume {} => RemoteHomeAnswer::HomeResume(home::resume(&remote).await?),

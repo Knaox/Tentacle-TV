@@ -34,10 +34,11 @@ fn a_served_page_waits_and_says_whether_it_brings_something_new() {
         json!({ "verdict": "hold", "hasNew": true })
     );
     // Réordonner n'invite à rien.
-    assert_eq!(
-        served(shown.clone(), page(&["b", "a"])),
-        json!({ "verdict": "hold", "hasNew": false })
-    );
+    let again = served(shown.clone(), page(&["b", "a"]));
+    assert_eq!((&again["verdict"], &again["hasNew"]), (&json!("hold"), &json!(false)));
+    // Un titre écarté s'en va tout de suite ; les autres ne bougent pas.
+    let fewer = served(shown.clone(), page(&["b"]));
+    assert_eq!(fewer["page"]["rows"][0]["items"].as_array().map(Vec::len), Some(1));
     assert_eq!(served(shown, page(&["a", "b"]))["verdict"], "keep");
     assert_eq!(
         served(Value::Null, page(&["a"])),

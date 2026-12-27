@@ -3,6 +3,8 @@
 use std::time::Duration;
 
 use gpui::{AnyElement, Div, SharedString, Window, div, prelude::*, px, size};
+use tentacle_client::time_budget::pick::{Pick, fitting};
+use tentacle_client::time_budget::scale::{endless, first_row};
 use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
@@ -10,8 +12,6 @@ use tentacle_gpui_kit::theme::{self, WEIGHT_650};
 use tentacle_gpui_kit::{arrival, bench, device, route, t};
 
 use super::TimeBudget;
-use super::pick::{Pick, fitting};
-use super::scale::{endless, first_row};
 use super::view::duration;
 
 /// La plus petite affiche, et les écarts (`minmax(104px, 1fr)`, 22 sur 14).
@@ -32,6 +32,18 @@ pub(super) fn columns(width: f32) -> (usize, f32) {
     let count = (((width + GAP.0) / (NARROWEST + GAP.0)).floor() as usize).max(1);
     // En points entiers : l'arrondi de la mise en page ne renvoie pas la dernière à la ligne.
     (count, ((width - GAP.0 * (count - 1) as f32) / count as f32).floor())
+}
+
+/// Le film ; d'un épisode, sa série et son numéro.
+fn named(pick: &Pick) -> String {
+    match pick.episode {
+        Some((season, episode)) => format!(
+            "{}, {}",
+            pick.name,
+            t!("mue:scene.episode", season = season, episode = episode)
+        ),
+        None => pick.name.clone(),
+    }
 }
 
 impl TimeBudget {
@@ -71,7 +83,7 @@ impl TimeBudget {
             .w(px(width))
             .opacity(light)
             .cursor_pointer()
-            .tooltip(tip(pick.name.clone()))
+            .tooltip(tip(named(pick)))
             .on_click(move |_, _, cx| route::navigate(address.as_str(), cx))
             .child(
                 div()
@@ -92,7 +104,7 @@ impl TimeBudget {
                             .line_height(px(17.0))
                             .font_weight(WEIGHT_650)
                             .text_color(p.text_secondary)
-                            .child(pick.name.clone())
+                            .child(named(pick))
                     }))
                     .child(
                         ImageBox::new(

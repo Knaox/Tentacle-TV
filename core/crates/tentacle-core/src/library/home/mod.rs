@@ -18,5 +18,6 @@ pub mod prefs;
 #[cfg(test)]
 mod prefs_tests;
 pub mod reco_hero;
+pub mod scene;
 #[cfg(test)]
 mod tests;

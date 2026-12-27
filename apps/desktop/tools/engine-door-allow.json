@@ -116,12 +116,25 @@
     "discovery::reco_visit": {
       "members": {
         "has_new_reco_content": { "intent": "discovery.recoServedPage" },
-        "served_page_verdict": { "intent": "discovery.recoServedPage" }
+        "served_page_verdict": { "intent": "discovery.recoServedPage" },
+        "without_removed": { "intent": "discovery.recoServedPage" }
       }
     },
     "discovery::reco_why::elision": {
       "members": {
         "locale_text": { "intent": "discovery.recoPhrases" }
+      }
+    },
+    "discovery::time_budget": {
+      "members": {
+        "ENOUGH": { "intent": "discovery.timeBudget" },
+        "NEAR_THE_END": { "intent": "discovery.timeBudget" },
+        "TIME_BUDGET_STORAGE_KEY": { "intent": ["discovery.timeBudget", "discovery.timeBudgetKeep"] },
+        "kept_minutes": { "intent": "discovery.timeBudget" },
+        "pick": { "intent": "discovery.timeBudget" },
+        "picks": { "intent": "discovery.timeBudget" },
+        "picks_of": { "intent": "discovery.timeBudget" },
+        "scale": { "intent": "discovery.timeBudget" }
       }
     },
     "extensions::names": {
@@ -181,6 +194,13 @@
     "library::home::billboard::BILLBOARD_ROTATE_MS": { "intent": "library.billboardTimings" },
     "library::home::billboard::billboard_activity": { "intent": "library.billboardActivity" },
     "library::home::billboard::billboard_idle": { "intent": "library.billboardIdle" },
+    "library::home::scene": {
+      "members": {
+        "scene_episode": { "intent": "library.homeScene" },
+        "scene_order": { "intent": "library.homeScene" },
+        "time_left": { "intent": "library.homeScene" }
+      }
+    },
     "library::search::highlight": {
       "members": {
         "highlight_ranges": { "intent": "library.searchHighlights" },
@@ -259,7 +279,6 @@
     "tentacle-gpui-browse tentacle_favorites_group": { "adapter": "Le regroupement choisi pour Mes favoris : un réglage d'affichage de l'appareil, clé du web." },
     "tentacle-gpui-browse tentacle_favorites_presence": { "adapter": "Sur le serveur, à la demande ou tout : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
     "tentacle-gpui-browse tentacle_library_sort_": { "adapter": "Le tri choisi pour chaque bibliothèque : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
-    "tentacle-gpui-browse tentacle_reco_time_budget": { "adapter": "Le temps choisi dans « Combien de temps avez-vous ? » : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
     "tentacle-gpui-browse tentacle_watchlist_presence": { "adapter": "Sur le serveur, à la demande ou tout : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
     "tentacle-gpui-browse tentacle_watchlist_view": { "adapter": "Grille ou liste pour Ma liste : un réglage d'affichage de l'appareil, clé du web." },
     "tentacle-gpui-kit tentacle_animations": { "adapter": "Les animations (celles du système, toujours, réduites) : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
