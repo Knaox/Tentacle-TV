@@ -97,9 +97,9 @@ const st = StyleSheet.create({
   side: { position: "absolute", top: 0, bottom: 0, width: "50%", justifyContent: "center", paddingHorizontal: 26 },
   left: { left: 0, alignItems: "flex-start" },
   right: { right: 0, alignItems: "flex-end" },
-  // Accolés à la ligne, de toute sa largeur : leur icône est du côté du doigt.
-  beforeRow: { left: "-100%", width: "100%", alignItems: "flex-end" },
-  afterRow: { right: "-100%", width: "100%", alignItems: "flex-start" },
+  // Accolés à la ligne, l'icône de son côté ; deux fois sa largeur : elle part jusqu'au bout sans laisser de trou derrière.
+  beforeRow: { left: "-200%", width: "200%", alignItems: "flex-end" },
+  afterRow: { right: "-200%", width: "200%", alignItems: "flex-start" },
   order: { flexDirection: "row", alignItems: "center" },
   lifted: { zIndex: 3, marginHorizontal: -10, paddingHorizontal: 10 },
   liftedGround: { borderRadius: 14, boxShadow: "0px 16px 40px -12px rgba(0, 0, 0, 0.7)" },

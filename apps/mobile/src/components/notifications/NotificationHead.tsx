@@ -68,7 +68,7 @@ export const NotificationHead = memo(function NotificationHead(p: NotificationHe
       ) : (
         <View style={st.tools}>
           <Segmented options={filters} value={p.filter} onChange={p.onFilter} label={t("filtersA11y")} style={st.filters} />
-          {p.unread > 0 ? <Button size="small" kind="quiet" icon="checks-regular" onPress={p.onMarkAll} style={st.markAll}>{t("markAllReadFull")}</Button> : null}
+          {p.unread > 0 ? <Button size="small" kind="quiet" onPress={p.onMarkAll} label={t("markAllReadFull")} style={st.markAll}>{t("markAllRead")}</Button> : null}
         </View>
       )}
       <Menu anchor={more} visible={open} onClose={() => setOpen(false)} label={t("moreActions")} items={items} />
@@ -77,12 +77,12 @@ export const NotificationHead = memo(function NotificationHead(p: NotificationHe
 });
 
 const st = StyleSheet.create({
-  head: { paddingTop: 14, paddingBottom: 8, gap: 12 },
+  head: { paddingTop: 14, paddingBottom: 4, gap: 12 },
   line: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 42 },
   name: { flex: 1, minWidth: 0 },
-  // Trop étroit pour les deux (375 points, texte agrandi) : « Tout marquer comme lu » passe à la ligne, entier.
+  // Trop étroit pour les deux (375 points, texte agrandi) : « Tout marquer lu » passe à la ligne, entier.
   tools: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 8 },
-  filters: { flexGrow: 1, minWidth: 190, maxWidth: 260 },
+  filters: { flexGrow: 1, minWidth: 200, maxWidth: 260 },
   markAll: { paddingHorizontal: 6, marginLeft: "auto" },
   sure: { gap: 10 },
 });

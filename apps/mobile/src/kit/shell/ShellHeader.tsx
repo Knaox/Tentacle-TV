@@ -123,7 +123,7 @@ const bell = ({ open, aim, unread, label }: BellTrigger) => (
 
 const st = StyleSheet.create({
   bell: { width: HEADER.height, height: HEADER.height, alignItems: "center", justifyContent: "center" },
-  unread: { position: "absolute", top: 2, right: 1 },
+  unread: { position: "absolute", top: -1, right: -4 },
   wrap: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 },
   grow: { flex: 1 },
