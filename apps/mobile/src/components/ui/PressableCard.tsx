@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Animated, Pressable, type ViewStyle, type AccessibilityRole, type AccessibilityState } from "react-native";
+import { handOver } from "@/kit/motion";
 import { haptic as playHaptic } from "@/utils/haptics";
 
 /**
@@ -51,6 +52,8 @@ export function PressableCard({
     onPress();
   });
   const handleLongPress = onLongPress && (() => {
+    // La carte rend la main quand la feuille part, pas quand le doigt se lève (`Press` du kit).
+    handOver(handlePressOut);
     if (haptic) playHaptic("longPress");
     onLongPress();
   });

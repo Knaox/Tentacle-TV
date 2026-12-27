@@ -7,7 +7,7 @@ import { BackHandler, Pressable, StyleSheet, View, type LayoutChangeEvent } from
 import { useTranslation } from "react-i18next";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { LinearTransition, runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
-import { clamp, EASE, fadeTo, releaseVelocity, springTo, TIME, useCalm } from "../../motion";
+import { clamp, EASE, fadeTo, releaseVelocity, springTo, surfaceMoves, TIME, useCalm } from "../../motion";
 import { SHEET_SHADOW, GutterProvider, useSkin } from "../../theme";
 import { SheetScrollContext } from "./SheetScroll";
 import { SHEET_GUTTER, sheetCloses, sheetFrame, sheetTravel, type SheetRoom } from "./sheetGeometry";
@@ -44,6 +44,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
   const placed = useRef(false);
   useEffect(() => {
     if (!measured) return;
+    if (visible) surfaceMoves();
     const done = (finished?: boolean) => {
       "worklet";
       if (finished) runOnJS(gone)();
@@ -126,16 +127,18 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
         <Pressable style={StyleSheet.absoluteFill} onPress={askClose} accessibilityRole="button" accessibilityLabel={t("close")} />
       </Animated.View>
       <View pointerEvents="box-none" style={[st.stage, shape === "card" && st.center, { height: free }]}>
-        <GestureDetector gesture={drag}>
-          {/* Deux vues : le doigt et le ressort déplacent la première, un contenu qui change de taille la seconde. */}
-          <Animated.View style={[shape === "card" ? { width: position.width } : [st.edge, position, shape === "bottom" && { bottom: 8 }], move]}>
+        {/* Deux vues : le doigt et le ressort déplacent la première, un contenu qui change de taille la seconde. La première a
+            une hauteur FIXE et la tient par le bas (ou le centre) : à la taille de son contenu, elle sautait avec lui, et la
+            feuille se décollait du bord le temps que la seconde la rattrape. */}
+        <Animated.View pointerEvents="box-none" style={[shape === "card" ? [st.center, { width: position.width, height: free }] : [st.edge, position, shape === "bottom" && st.bottom], move]}>
+          <GestureDetector gesture={drag}>
             <Animated.View
               onLayout={onLayout}
               layout={LinearTransition.duration(TIME.fade).easing(EASE)}
               accessibilityLabel={sheet.label}
               style={[
                 { maxHeight, borderRadius: radius, paddingBottom: shape === "bottom" && room.keyboard === 0 ? Math.max(0, room.safeBottom - 14) : 0 },
-                side && st.tall, st.sheet, { boxShadow: SHEET_SHADOW[mode] }, styles.fill.bg1,
+                side && st.tall, shape === "card" && st.wide, st.sheet, { boxShadow: SHEET_SHADOW[mode] }, styles.fill.bg1,
               ]}
             >
               {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
@@ -143,8 +146,8 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
                 <SheetScrollContext.Provider value={scroll}>{sheet.content}</SheetScrollContext.Provider>
               </GutterProvider>
             </Animated.View>
-          </Animated.View>
-        </GestureDetector>
+          </GestureDetector>
+        </Animated.View>
       </View>
     </View>
   );
@@ -154,6 +157,9 @@ const st = StyleSheet.create({
   stage: { position: "absolute", left: 0, right: 0, top: 0 },
   center: { alignItems: "center", justifyContent: "center" },
   edge: { position: "absolute" },
+  // Au-dessus de son contenu, elle laisse passer le doigt : le voile s'y touche.
+  bottom: { bottom: 8, top: 0, justifyContent: "flex-end" },
+  wide: { alignSelf: "stretch" },
   tall: { flex: 1 },
   sheet: { overflow: "hidden" },
   handle: { width: 38, height: 5, borderRadius: 3, alignSelf: "center", marginTop: 9 },
