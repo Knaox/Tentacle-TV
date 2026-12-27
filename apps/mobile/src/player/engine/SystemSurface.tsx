@@ -26,7 +26,7 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
   const [ready, setReady] = useState(0);
   const shown = useRef(false);
   /** Où l'on en est, et ce que le lecteur disait d'AirPlay : de quoi l'y ramener. */
-  const live = useRef({ position: load.startSeconds, casting: false, paused });
+  const live = useRef({ position: load.startSeconds, aimed: load.startSeconds, casting: false, paused });
   live.current.paused = paused;
   const number = load.load;
 
@@ -44,6 +44,7 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
 
   useImperativeHandle(ref, () => ({
     seek: (seconds) => {
+      live.current.aimed = seconds;
       teller.tell(number, { seeking: true });
       video.current?.seek(seconds);
     },
@@ -149,7 +150,12 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
         }}
         onPlaybackStateChanged={IOS ? heardState : undefined}
         onEnd={() => teller.tell(number, { phase: "ended" }, { kind: "ended" })}
-        onError={(error) => teller.failed(number, { kind: "system", error })}
+        onError={(error) => {
+          // Tombé pendant un saut, le lecteur d'Android en est resté à l'endroit quitté (celui d'Apple dit où il allait) : le film se
+          // rouvrait là, une fois le serveur revenu.
+          if (teller.current().seeking) teller.tell(number, { positionSeconds: live.current.aimed });
+          teller.failed(number, { kind: "system", error });
+        }}
         onExternalPlaybackChange={({ isExternalPlaybackActive }) => airPlayChanged(isExternalPlaybackActive)}
         onPictureInPictureStatusChanged={({ isActive }) => onPictureInPicture(isActive)}
       />
