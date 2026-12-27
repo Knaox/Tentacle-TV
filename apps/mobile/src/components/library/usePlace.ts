@@ -7,7 +7,7 @@ import { runOnUI, scrollTo, type SharedValue } from "react-native-reanimated";
 import type { useScreenScroll } from "@/kit/navigation";
 import { keepPlace, placeOf } from "./libraryMemory";
 
-export function usePlace({ id, remember, scroll, top, sky, titles, asked }: {
+export function usePlace({ id, remember, scroll, top, sky, titles, whole, asked }: {
   id: string;
   remember: boolean;
   scroll: ReturnType<typeof useScreenScroll>;
@@ -17,6 +17,8 @@ export function usePlace({ id, remember, scroll, top, sky, titles, asked }: {
   sky: number;
   /** Combien de titres le mur montre. */
   titles: number;
+  /** Il n'en attend plus d'autres. */
+  whole: boolean;
   /** La question du mur, écrite ; `null` : pas encore posée. */
   asked: string | null;
 }): void {
@@ -27,12 +29,13 @@ export function usePlace({ id, remember, scroll, top, sky, titles, asked }: {
 
   useEffect(() => {
     const was = back.current;
-    if (!was || titles === 0 || titles < was.titles) return;
+    // Un titre vu entre-temps a pu partir du mur : tout lu, on y va quand même.
+    if (!was || titles === 0 || (titles < was.titles && !whole)) return;
     back.current = null;
     if (was.y <= 0) return;
     // La mise en page du mur d'abord : sa hauteur vient d'être posée.
     requestAnimationFrame(() => runOnUI((y: number) => { "worklet"; scrollTo(ref, 0, y, false); })(was.y));
-  }, [titles, ref]);
+  }, [titles, whole, ref]);
 
   const question = useRef(asked);
   useEffect(() => {

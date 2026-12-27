@@ -1,6 +1,5 @@
 /** Les gestes communs à Ma liste et Mes favoris : ouvrir ou choisir, retirer (et annuler), lancer la soirée. */
 import { useCallback, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import { askOrRefuse } from "@tentacle-tv/api-client";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
@@ -39,22 +38,14 @@ export function useListGestures(page: ListPage) {
   } : null), [undone, restore]);
   const forgetUndo = useCallback(() => setUndone(null), []);
 
-  /** Un lot se confirme : un seul appui en retirait des dizaines. */
+  /** Un lot se confirme, dans un menu qui sort de « Retirer » (`SelectionDock`) : un seul appui en retirait des dizaines. */
+  const question = t(list === "watchlist" ? "common:removeFromWatchlistTitle" : "common:removeFromFavoritesTitle", counted(keys?.size ?? 0));
   const removeChosen = useCallback(() => {
     const chosen = tiles.filter((tile) => keys?.has(tile.key));
     if (chosen.length === 0) return;
-    Alert.alert(
-      t(list === "watchlist" ? "common:removeFromWatchlistTitle" : "common:removeFromFavoritesTitle", counted(chosen.length)),
-      t("common:removeFromCollectionBody"),
-      [
-        { text: t("common:cancel"), style: "cancel" },
-        { text: t("common:removeCount", counted(chosen.length)), style: "destructive", onPress: () => {
-          setBusy(true);
-          void take(chosen).finally(() => { setBusy(false); stop(); });
-        } },
-      ],
-    );
-  }, [tiles, keys, list, take, stop, t, counted]);
+    setBusy(true);
+    void take(chosen).finally(() => { setBusy(false); stop(); });
+  }, [tiles, keys, take, stop]);
 
   const [starting, setStarting] = useState(false);
   const evening = useCallback(() => {
@@ -67,5 +58,5 @@ export function useListGestures(page: ListPage) {
     }).catch(() => toast({ text: t("common:contentErrorTitle"), icon: "warning_circle-regular" })).finally(() => setStarting(false));
   }, [tiles, stage, t]);
 
-  return { selection, open, hold: keys ? undefined : holdTile, removeOne, removeChosen, busy, undo, forgetUndo, evening, starting };
+  return { selection, open, hold: keys ? undefined : holdTile, removeOne, removeChosen, question, busy, undo, forgetUndo, evening, starting };
 }

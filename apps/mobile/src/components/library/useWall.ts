@@ -42,8 +42,11 @@ export interface Wall {
   hold: (held: boolean) => void;
 }
 
-/** `state` absent : on ne sait pas encore comment cette bibliothèque s'ouvre. */
-export function useWall(libraryId: string, state: LibraryBrowseState | null, imageSizes: CardImageSizes): Wall {
+/**
+ * `state` absent : on ne sait pas encore comment cette bibliothèque s'ouvre. `thrifty`, en économie de données : un autre tri
+ * que la couleur se lit page après page, sans repères.
+ */
+export function useWall(libraryId: string, state: LibraryBrowseState | null, imageSizes: CardImageSizes, thrifty = false): Wall {
   const byColor = state?.sortBy === COLOR;
   const pages = useCorePages(
     (pageStart: number) => (state ? ({ domain: "library", type: "wall", libraryId, state, pageStart, imageSizes } as const) : null),
@@ -51,7 +54,7 @@ export function useWall(libraryId: string, state: LibraryBrowseState | null, ima
   );
   const first = pages.pages[0];
   // Filtrée par plateforme, la bibliothèque se lit déjà d'une seule page, large.
-  const more = first !== undefined && first.nextStart !== null && (byColor || state?.platformIds.length === 0);
+  const more = first !== undefined && first.nextStart !== null && (byColor || (!thrifty && state?.platformIds.length === 0));
   const whole = useCoreQuery(more && state ? { domain: "library", type: "wall", libraryId, state, whole: true, imageSizes } : null);
   // Un autre tri que la couleur ne montre le reste que COMPLET : sinon ses pages continuent.
   const rest = byColor || whole.data?.nextStart === null ? whole.data : undefined;
