@@ -16,43 +16,22 @@ import { SETTLE_MS, useCalm } from "@/startup/useCalm";
 import { useReportStartupOverlay } from "@/startup/useStartupOverlay";
 import { askFamily } from "../askFamily";
 import { FirstRunPage } from "./FirstRunPage";
+import { useDueSteps } from "./useDueSteps";
 
-/** Au-delà, il ne retient plus l'app : il reviendra au prochain lancement. */
-const MAX_WAIT_MS = 6_000;
-
-interface Decision {
-  subject: string;
-  steps: readonly FirstRunStep[];
-}
+const NONE: readonly FirstRunStep[] = [];
 
 export function FirstRunHost() {
   const { userId } = useAppSession();
   const turn = useStartupTurn("firstRun");
   const calm = useCalm();
-  const [decision, setDecision] = useState<Decision | null>(null);
+  const due = useDueSteps(userId);
+  const steps = due ?? NONE;
   const [at, setAt] = useState(-1);
-  const decided = decision !== null && decision.subject === userId;
-  const steps = decided ? decision.steps : [];
+  // Une autre personne : son premier lancement repart du début.
+  useEffect(() => setAt(-1), [userId]);
   const step = at >= 0 ? steps[at] : undefined;
   const waiting = steps.length > 0 && at < 0;
-  useReportStartupOverlay("firstRun", step || waiting ? "active" : decided || !userId ? "quiet" : "pending");
-
-  useEffect(() => {
-    if (!userId) return undefined;
-    let settled = false;
-    const settle = (due: readonly FirstRunStep[]) => {
-      if (settled) return;
-      settled = true;
-      setAt(-1);
-      setDecision({ subject: userId, steps: due });
-    };
-    const timer = setTimeout(() => settle([]), MAX_WAIT_MS);
-    void askFamily({ domain: "family", type: "firstRun" }).then((answer) => settle(answer.ok && answer.data.subjectId === userId ? answer.data.steps : []));
-    return () => {
-      settled = true;
-      clearTimeout(timer);
-    };
-  }, [userId]);
+  useReportStartupOverlay("firstRun", step || waiting ? "active" : due || !userId ? "quiet" : "pending");
 
   useEffect(() => {
     if (!waiting || !turn || !calm) return undefined;
@@ -73,7 +52,7 @@ export function FirstRunHost() {
 
   if (!step) return null;
   return (
-    <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(260)} style={st.over}>
+    <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(260)} accessibilityViewIsModal style={st.over}>
       <SkinProvider><Held /><FirstRunPage key={step} step={step} position={at + 1} total={steps.length} onNext={next} /></SkinProvider>
     </Animated.View>
   );
