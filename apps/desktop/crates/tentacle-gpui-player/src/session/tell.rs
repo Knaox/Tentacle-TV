@@ -4,7 +4,7 @@
 use gpui::{App, Context, Entity};
 use tentacle_client::{
     PlaybackSessionIntent, PlayerFacts, PlayerFault, PlayerListedTrack, PlayerNotice as Notice, PlayerPhase as Phase,
-    PlayerReport, PlayerSubtitle, PlayerTracks,
+    PlayerReport, PlayerSample, PlayerSubtitle, PlayerTracks,
 };
 
 use super::step;
@@ -49,6 +49,7 @@ fn facts_of(state: &PlayerState) -> PlayerFacts {
         position_seconds: state.position_seconds.filter(|seconds| seconds.is_finite()),
         duration_seconds: state.duration_seconds,
         aimed_seconds: state.aimed_seconds,
+        sample: None,
         input_bps: state.input_bps,
         fault: state.error.map(fault_of),
     }
@@ -78,6 +79,15 @@ fn tracks_of(state: &PlayerState) -> PlayerTracks {
         },
         width: state.video.as_ref().map(|video| f64::from(video.width)),
     }
+}
+
+/// Où il en est à l'instant, avec l'heure de la mesure sur le fil de mpv : ce qu'une salle « Regarder ensemble » compare.
+fn sample_of(player: &Player) -> Option<PlayerSample> {
+    let dated = player.dated_position().filter(|sample| sample.position.is_finite())?;
+    Some(PlayerSample {
+        position_seconds: dated.position,
+        at_ms: dated.at_ms,
+    })
 }
 
 /// Un fait ponctuel que le moteur attend ; `None` : il se lit dans l'état, ou ne regarde que l'écran.
@@ -118,6 +128,11 @@ impl WatchSession {
         if facts.is_some() {
             self.told.facts.clone_from(&facts);
         }
+        // Datée, elle change à chaque lecture : elle accompagne un fait, elle n'en fait pas un.
+        let facts = facts.map(|facts| PlayerFacts {
+            sample: sample_of(self.player.read(cx)),
+            ..facts
+        });
         if tracks.is_some() {
             self.told.tracks.clone_from(&tracks);
         }

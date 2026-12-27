@@ -38,14 +38,6 @@ fn skip_label(key: SkipLabelKey, countdown: Option<f64>) -> String {
 
 impl PlayerStage {
     fn overlay_gesture(&mut self, gesture: PlaybackOverlayGesture, cx: &mut Context<Self>) {
-        // Un refus (la suite, un passage) se dit aussi au groupe de Watch Together.
-        let shown = self
-            .playing
-            .as_ref()
-            .and_then(|playing| playing.overlay.read(cx).view.clone());
-        if let (PlaybackOverlayGesture::Dismiss, Some((view, _))) = (gesture, shown) {
-            self.wt_dismissed(&view.overlay, cx);
-        }
         if let Some(playing) = &self.playing {
             playing.overlay.update(cx, |overlay, cx| overlay.step(gesture, cx));
         }
