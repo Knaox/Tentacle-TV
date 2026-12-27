@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Animated, StyleSheet } from "react-native";
 import { useTheme } from "@/theme";
 import { isReducedMotion } from "@/theme/motion";
+import { useAppInFront } from "@/core/appInFront";
 
 interface Props {
   size?: number;
@@ -10,13 +11,14 @@ interface Props {
   corner?: boolean;
 }
 
-/** Le point lumineux qui pulse pendant un transfert (fixe en mouvement réduit). */
+/** Le point lumineux qui pulse pendant un transfert (fixe en mouvement réduit, et app derrière : personne ne le voit). */
 export function PulseDot({ size = 8, color, corner = true }: Props) {
   const { colors } = useTheme();
   const opacity = useRef(new Animated.Value(1)).current;
 
+  const front = useAppInFront();
   useEffect(() => {
-    if (isReducedMotion()) return;
+    if (!front || isReducedMotion()) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: true }),
@@ -28,7 +30,7 @@ export function PulseDot({ size = 8, color, corner = true }: Props) {
       loop.stop();
       opacity.setValue(1);
     };
-  }, [opacity]);
+  }, [opacity, front]);
 
   return (
     <Animated.View

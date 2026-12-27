@@ -4,7 +4,7 @@ import { sendToUser } from "../wsManager";
 import { prewarmLibraryMemo } from "./candidates/libraryMemo";
 import { buildPageSnapshot, prepareBuildBase, yieldToLoop } from "./pageBuilder";
 import type { PageBuildBase } from "./pageBuilder";
-import { snapshotStaleReason } from "./pageRows";
+import { pagePoolDate, snapshotStaleReason } from "./pageRows";
 import type { StalenessProbe } from "./pageRows";
 import { msUntilNextUtcMidnight } from "./pageSchedule";
 import { evictSnapshots, listActiveAccounts, listLiveFilterKeys, readSnapshot, writeSnapshot } from "./pageSnapshot";
@@ -68,7 +68,7 @@ function probeOf(ctx: ServeContext, base: PageBuildBase): StalenessProbe {
   return {
     now: new Date(),
     state: ctx.state,
-    poolGeneratedAt: base.poolStamp?.generatedAt.toISOString() ?? null,
+    poolGeneratedAt: pagePoolDate(ctx.state, base.poolStamp?.generatedAt),
     profileComputedAt: ctx.profileComputedAt,
     settingsUpdatedAt: ctx.settingsUpdatedAt,
     globalsGeneratedAt: base.globalsGeneratedAt,

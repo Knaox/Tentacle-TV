@@ -4,6 +4,7 @@
 mod chosen;
 mod device;
 mod kept;
+mod lost_jump;
 mod phone;
 mod reading;
 mod trouble;

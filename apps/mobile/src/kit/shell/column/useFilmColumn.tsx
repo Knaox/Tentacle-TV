@@ -18,7 +18,7 @@ import { MyFace, type useFilmTabs } from "../useFilmTabs";
 import { useAsLastTime } from "../useAsLastTime";
 import { isMine } from "../shellRoot";
 import { ColumnRow } from "./ColumnRow";
-import type { ColumnItem, ColumnSection } from "./SideColumn";
+import { useColumnState, type ColumnItem, type ColumnSection } from "./SideColumn";
 
 const glyph = (rest: IconName, on: IconName = rest) => (active: boolean, size: number) => (
   <Icon name={active ? on : rest} size={size} tone={active ? "ink" : "ink2"} />
@@ -92,8 +92,9 @@ export function useFilmColumn({ shell, nav, offline }: ReturnType<typeof useFilm
 function useNetworkStatus(): ReactNode {
   const { state } = useConnectivity();
   const saver = useDataSaverActive();
-  if (state === "offline-auto" || state === "offline-manual") return <ConnectivityPill variant="header" />;
-  return saver ? <DataSaverPill /> : null;
+  const { thin } = useColumnState();
+  if (state === "offline-auto" || state === "offline-manual") return <ConnectivityPill thin={thin} />;
+  return saver ? <DataSaverPill thin={thin} /> : null;
 }
 
 function FilmFoot({ thin, offline, profile }: { thin: boolean; offline: boolean; profile?: () => void }) {

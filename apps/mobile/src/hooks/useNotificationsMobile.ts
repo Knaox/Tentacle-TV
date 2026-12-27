@@ -3,6 +3,7 @@ import {
   useFunctionHere,
   useNotificationMutation,
   useServerCapability,
+  useSocketLost,
   useTentacleConfig,
   useUserId,
   type AppNotification,
@@ -13,6 +14,9 @@ import {
 const NEXT_HEADER = "X-Notifications-Next";
 /** Une page du centre : ce qu'un écran de téléphone montre, et un peu plus. */
 export const CENTER_PAGE_SIZE = 20;
+
+/** Le relevé de repli, canal du serveur perdu : ouvert, il annonce lui-même chaque notification (`useNotificationsLive`). */
+const FALLBACK_POLL_MS = 30_000;
 
 /**
  * Le serveur et le compte en session, relus à chaque rendu. Le compte entre
@@ -44,12 +48,13 @@ async function requestJson<T>(auth: { serverUrl: string; token: string }, path: 
 /** Les dernières notifications (la synchro du centre du système, la lecture d'avance de la cloche). */
 export function useNotificationsMobile(limit = 20) {
   const auth = useNotifAuth();
+  const lost = useSocketLost();
   return useQuery({
     queryKey: ["notifications", "list", auth.account, limit],
     queryFn: () => requestJson<AppNotification[]>(auth, `/?limit=${limit}`),
     enabled: auth.enabled,
     staleTime: 15_000,
-    refetchInterval: 30_000,
+    refetchInterval: lost ? FALLBACK_POLL_MS : false,
   });
 }
 
@@ -57,13 +62,14 @@ export function useNotificationsMobile(limit = 20) {
  * Le centre, page par page : toutes les notifications du compte en défilant.
  * Un serveur sans `notifications.paging` : la première page seulement, comme
  * avant. Lu d'avance (le centre s'ouvre sur sa liste), relevé toutes les 30 s
- * seulement centre ouvert (`active`) ; fermé, le centre se ramène à sa
+ * seulement centre ouvert (`active`) et canal du serveur perdu ; fermé, le centre se ramène à sa
  * première page (`trimNotificationPages`) : un évènement du socket n'en relit
  * qu'une.
  */
 export function useNotificationPagesMobile(active: boolean) {
   const auth = useNotifAuth();
   const paging = useServerCapability("notifications.paging");
+  const lost = useSocketLost();
   return useInfiniteQuery({
     queryKey: ["notifications", "pages", auth.account],
     queryFn: async ({ pageParam }): Promise<NotificationPage> => {
@@ -76,7 +82,7 @@ export function useNotificationPagesMobile(active: boolean) {
     getNextPageParam: (last) => last.next ?? undefined,
     enabled: auth.enabled,
     staleTime: 15_000,
-    refetchInterval: active ? 30_000 : false,
+    refetchInterval: active && lost ? FALLBACK_POLL_MS : false,
   });
 }
 
@@ -88,12 +94,13 @@ export function trimNotificationPages(data: InfiniteData<NotificationPage, strin
 
 export function useUnreadCountMobile() {
   const auth = useNotifAuth();
+  const lost = useSocketLost();
   return useQuery({
     queryKey: ["notifications", "unread-count", auth.account],
     queryFn: () => requestJson<{ count: number }>(auth, "/unread-count"),
     enabled: auth.enabled,
     staleTime: 10_000,
-    refetchInterval: 30_000,
+    refetchInterval: lost ? FALLBACK_POLL_MS : false,
   });
 }
 

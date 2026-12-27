@@ -6,6 +6,7 @@
 import { useEffect, useMemo, type ReactElement, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { usePathname } from "expo-router";
+import { wakeGlass } from "../../../modules/glass-sense";
 import { ExtensionPicker } from "@/components/extensions/ExtensionPicker";
 import type { MotionStackOptions, MotionStackState } from "../navigation/motionTypes";
 import { SkinProvider, useKitSize } from "../theme";
@@ -36,7 +37,10 @@ export function ShellLayout({ state, descriptors, children }: ShellLayoutProps):
   const insets = useShellInsets();
 
   // Un nouvel écran arrive toujours avec sa barre dépliée, et la colonne refermée.
-  useEffect(() => { setShell({ folded: false, columnOpen: false }); }, [pathname]);
+  useEffect(() => {
+    setShell({ folded: false, columnOpen: false });
+    wakeGlass();
+  }, [pathname]);
 
   return (
     <View style={st.fill}>

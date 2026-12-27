@@ -16,7 +16,7 @@ pub async fn prepare(context: &CoreContext) {
 
 /// Un RETOUR, mené par le moteur seul sur un appareil qu'on emporte. Le serveur répond de nouveau (ou
 /// l'app s'ouvre) : le tour complet, puis tout ce qui se prépare en ligne. L'app revient seulement devant :
-/// l'état de visionnage, au plus une fois par minute, jamais pendant qu'un titre gardé se regarde.
+/// ses droits et l'état de visionnage, au plus une fois par minute, jamais pendant qu'un titre gardé se regarde.
 pub(super) fn on_return(context: &CoreContext, online: bool) {
     let watching = context.read_state(|state: &OfflineState| state.local.now_playing.is_some());
     if crate::connectivity::offline_now(context) || (watching && !online) {
@@ -26,6 +26,8 @@ pub(super) fn on_return(context: &CoreContext, online: bool) {
     context.tasks.spawn(async move {
         if online {
             surface::learn(&task).await;
+        } else {
+            surface::learn_in_front(&task).await;
         }
         let _ = sync(&task, OfflineSyncScope::All, online).await;
         if online {

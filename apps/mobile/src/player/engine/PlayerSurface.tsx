@@ -19,7 +19,9 @@ interface Props extends Placed {
  * télé, un repli) : l'autre se monte, le premier s'en va.
  */
 export function PlayerSurface({ session, view, ...placed }: Props) {
-  const { load, item, paused, rate } = view;
+  const { load, item, rate } = view;
+  // Page qui s'en va : le film se tait sur sa dernière image, sans que le bouton de lecture ne change.
+  const paused = view.paused || view.closing;
   const refreshRate = useFilmRefreshRate(item?.frameRate ?? null);
   const number = load?.load ?? 0;
   // Le lecteur a reçu cette ouverture : les ordres qui la suivaient peuvent partir.

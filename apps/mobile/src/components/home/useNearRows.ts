@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWindowDimensions } from "react-native";
-import { runOnJS, useAnimatedReaction, type SharedValue } from "react-native-reanimated";
+import { runOnJS, useAnimatedReaction, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { HomeRowModel } from "@tentacle-tv/core/generated/HomeRowModel";
 import { RECO_PAGE } from "@/components/reco/recoPage";
@@ -17,10 +17,16 @@ export function useNearRows(rows: readonly HomeRowModel[], scrolled: SharedValue
   const under = height - above;
   const [reached, setReached] = useState(() => rowsIn(under));
   const [empty, setEmpty] = useState<ReadonlySet<string>>(NONE);
+  const furthest = useSharedValue(reached);
   useAnimatedReaction(
-    // Au repos, et tant qu'on ne passe pas une rangée, rien ne remonte vers React.
     () => rowsIn(scrolled.value + under),
-    (step, before) => { if (step !== before) runOnJS(setReached)(step); },
+    (step) => {
+      // Une rangée montée le reste : seule celle qu'on n'avait jamais atteinte le dit à React. Remonter la page, ou y
+      // redescendre, ne redessine rien.
+      if (step <= furthest.value) return;
+      furthest.value = step;
+      runOnJS(setReached)(step);
+    },
     [under],
   );
   const [deepest, setDeepest] = useState(reached);

@@ -9,20 +9,19 @@
 
 import { useEffect } from "react";
 import { BackHandler } from "react-native";
-import { usePathname, useRouter } from "expo-router";
+import { usePathname } from "expo-router";
 import { isOctaveTabRoot, octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { useOctaveTab } from "./useOctaveTab";
 
 export function useOctaveAndroidBack(): void {
   const pathname = usePathname();
-  const router = useRouter();
-  const { go } = useOctaveTab();
+  const { go, stacked } = useOctaveTab();
   useEffect(() => {
-    if (!isOctaveTabRoot(pathname) || pathname === octavePaths.home || router.canDismiss()) return;
+    if (!isOctaveTabRoot(pathname) || pathname === octavePaths.home || stacked) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       go("home");
       return true;
     });
     return () => sub.remove();
-  }, [pathname, go, router]);
+  }, [pathname, go, stacked]);
 }

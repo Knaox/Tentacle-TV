@@ -12,7 +12,7 @@
  * Stratégie :
  *  1. `hydrateQueryClient` : à appeler AU MONTAGE, restaure les données
  *     persistées dans le cache via `qc.setQueryData(key, value)`.
- *  2. `attachQueryPersister` : sauvegarde régulièrement (intervalle) ET sur
+ *  2. `attachQueryPersister` : sauvegarde peu après un changement (intervalle) ET sur
  *     `beforeunload`/`AppState=background`, en sérialisant les queries dont
  *     la queryKey commence par un préfixe whitelisté.
  *
@@ -29,7 +29,7 @@
 interface QueryCacheLike {
   findAll(): Array<{ queryKey: unknown; state: { status: string; data: unknown; dataUpdatedAt: number } }>;
   /** v4 comme v5 : un évènement à chaque ajout, retrait ou mise à jour d'une
-   *  requête. Absent (client factice des tests) : on sauve à chaque tic. */
+   *  requête. Absent (client factice des tests) : une seule sauvegarde. */
   subscribe?(listener: (event: QueryCacheEventLike | undefined) => void): () => void;
 }
 /** Ce que la persistance lit d'un évènement du cache — v4 comme v5. */
@@ -76,7 +76,7 @@ export interface PersisterOptions {
   owner?: string | null;
   /** Clé de stockage. */
   storageKey?: string;
-  /** Intervalle de sauvegarde en ms. Défaut 10s. */
+  /** Entre un changement et sa sauvegarde, au plus, en ms. Défaut 10s. */
   saveInterval?: number;
   /** TTL des entrées au boot — si dataUpdatedAt < now - maxAge, on ignore. */
   maxAge?: number;
@@ -90,8 +90,8 @@ export interface PersisterOptions {
    */
   shouldPersist?: (queryKey: readonly unknown[]) => boolean;
   /**
-   * Le moment est-il bon ? Consultée à chaque tic où le cache a bougé : faux
-   * reporte la sauvegarde au tic suivant, le cache restant marqué. Une
+   * Le moment est-il bon ? Consultée quand une sauvegarde est due : faux la
+   * reporte d'un intervalle. Une
    * sauvegarde sérialise et écrit d'un bloc, sur le fil principal : sur un
    * téléviseur, deux cents millisecondes tombées au milieu d'une touche
    * maintenue. La sortie de page (`pagehide`) sauve toujours.
@@ -319,20 +319,25 @@ export function attachQueryPersister(
   // sérialisation complète et l'écriture synchrone du stockage. Mesuré sur un
   // téléviseur : 230 ms de fil principal bloqué en plein défilement, pour
   // réécrire à l'identique ce qui était déjà sur le disque.
-  let dirty = true;
+  //
+  // Le minuteur n'existe que le temps d'une sauvegarde due : un battement sans
+  // fin réveillait l'app toutes les dix secondes, au repos comme derrière.
+  let due: ReturnType<typeof setTimeout> | null = null;
+  const plan = (): void => {
+    due ??= setTimeout(() => {
+      due = null;
+      if (opts.canSave && !opts.canSave()) return plan();
+      void save();
+    }, interval);
+  };
   const unsubscribe = qc.getQueryCache().subscribe?.((event) => {
     if (!event) return;
     const changed = event.type === "removed" || (event.type === "updated" && event.action?.type === "success");
     if (!changed) return;
     if (event.query && !persisted(event.query.queryKey)) return;
-    dirty = true;
+    plan();
   });
-  const timer = setInterval(() => {
-    if (!dirty) return;
-    if (opts.canSave && !opts.canSave()) return;
-    dirty = false;
-    void save();
-  }, interval);
+  plan();
 
   // Sauvegarde aussi sur unload (web) ou app background (RN — l'appelant peut écouter AppState et appeler la fonction)
   const onBeforeUnload = () => { void save(); };
@@ -342,7 +347,8 @@ export function attachQueryPersister(
   }
 
   return () => {
-    clearInterval(timer);
+    if (due !== null) clearTimeout(due);
+    due = null;
     unsubscribe?.();
     if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
       window.removeEventListener("beforeunload", onBeforeUnload);

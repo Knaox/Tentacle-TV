@@ -36,8 +36,10 @@ export function useRecoVisit() {
       return undefined;
     }
     let gone = false;
-    void askCore(door, { domain: "discovery", type: "recoServedPage", shown: latest.current, served, arriving: false }).then((reply) => {
-      if (gone) return;
+    const compared = latest.current;
+    void askCore(door, { domain: "discovery", type: "recoServedPage", shown: compared, served, arriving: false }).then((reply) => {
+      // Entre-temps, tirer a pu montrer la page neuve : la réponse parle d'une page qui n'est plus à l'écran.
+      if (gone || latest.current !== compared) return;
       if (!reply.ok || reply.data.verdict === "adopt") take();
       else if (reply.data.verdict === "hold") {
         if (reply.data.hasNew) setPending(served);

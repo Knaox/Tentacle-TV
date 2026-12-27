@@ -28,9 +28,11 @@ export interface SessionView {
   buffering: boolean;
   /** Le film est arrivé au bout. */
   ended: boolean;
+  /** On quitte : la séance est fermée, ce qui se voit ne bouge plus jusqu'à ce que la page soit partie. */
+  closing: boolean;
 }
 
 export const CLOSED: SessionView = {
   opening: false, dead: false, item: null, state: null, load: null, overlay: null,
-  presence: { kind: "quiet" }, notice: null, paused: false, rate: 1, started: false, ready: false, buffering: true, ended: false,
+  presence: { kind: "quiet" }, notice: null, paused: false, rate: 1, started: false, ready: false, buffering: true, ended: false, closing: false,
 };

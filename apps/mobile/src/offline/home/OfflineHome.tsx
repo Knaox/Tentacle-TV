@@ -5,12 +5,14 @@ import { useReportScreenToBootIntro } from "@tentacle-tv/brand-intro-native";
 import type { OfflineHomeView } from "@tentacle-tv/core/generated/OfflineHomeView";
 import { Bone, Button, Gutter, Message, PageBelow, RoundButton, SkinProvider, useGutters, useKitSize, useLook } from "@/kit";
 import { ScreenScroll, useScreenBack } from "@/kit/navigation";
+import { useHeaderFace } from "@/kit/shell/shellStore";
 import { HEADER, headerFootprint } from "@/kit/shell/useShellInsets";
 import { SilentPage } from "../away/SilentPage";
 import { backdropOf, posterOf } from "../parts/localArt";
 import { useOfflineMode } from "../useOfflineMode";
 import { HomeHero } from "./HomeHero";
 import { KeptWorks } from "./KeptWorks";
+import { MusicOnly, useKeptSongs } from "./MusicOnly";
 import { MusicRail } from "./MusicRail";
 import { ResumeRails } from "./ResumeRails";
 import { StatePanel } from "./StatePanel";
@@ -30,6 +32,8 @@ export function OfflineHome({ standalone = false }: Props) {
   const hero = home.query.data?.heroes[0];
   const pictures = hero ? [backdropOf(hero.itemId), posterOf(hero.itemId)].filter((uri): uri is string => uri !== null) : [];
   const face = useLook({ id: hero ? `kept:${hero.itemId}` : "", pictures });
+  // L'en-tête des onglets prend les couleurs de cette image, pas celles de l'accueil en ligne d'avant la coupure.
+  useHeaderFace(standalone ? "on-device" : "index", face);
   useReportScreenToBootIntro("/", home.query.status === "loading" ? "loading" : "ready");
   return <SkinProvider face={face}><Page home={home} standalone={standalone} /></SkinProvider>;
 }
@@ -52,8 +56,16 @@ function Page({ home, standalone }: { home: OfflineHomeState; standalone: boolea
       </ScreenScroll>
     );
   }
-  if (query.data.titles === 0) return <SilentPage standalone={standalone} />;
+  if (query.data.titles === 0) return <NoFilm standalone={standalone} />;
   return <Shelves home={home} view={query.data} standalone={standalone} />;
+}
+
+/** Ni film ni série : la musique gardée se dit et s'ouvre ; sans elle non plus, il n'y a rien ici. */
+function NoFilm({ standalone }: { standalone: boolean }) {
+  const songs = useKeptSongs();
+  if (songs === null) return <ScreenScroll belowHeader><Gutter><Waiting /></Gutter></ScreenScroll>;
+  if (songs === 0) return <SilentPage standalone={standalone} />;
+  return <View style={st.fill}><MusicOnly songs={songs} /><Back shown={standalone} /></View>;
 }
 
 function Shelves({ home, view, standalone }: { home: OfflineHomeState; view: OfflineHomeView; standalone: boolean }) {

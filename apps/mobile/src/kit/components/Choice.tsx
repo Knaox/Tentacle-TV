@@ -7,6 +7,7 @@ import { Icon, type IconName } from "../icons/Icon";
 import { Txt } from "../text/Txt";
 import { BALL_SHADOW, useGutters, useSkin } from "../theme";
 import { Fade } from "./Fade";
+import { glassInks } from "./glassInks";
 import { OFF } from "./measures";
 import { Press, reach } from "./Press";
 
@@ -74,7 +75,8 @@ export function Chips<K extends string>({ options, value, onChange, label, wrap 
 
 /** Deux à quatre choix côte à côte : la pastille glisse de l'un à l'autre. */
 export function Segmented<K extends string>({ options, value, onChange, label, style }: ChoiceProps<K> & { style?: StyleProp<ViewStyle> }) {
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
+  const rest = glassInks(mode).word;
   const still = useReducedMotion();
   const index = Math.max(0, options.findIndex((one) => one.key === value));
   const place = useSharedValue(index);
@@ -100,7 +102,7 @@ export function Segmented<K extends string>({ options, value, onChange, label, s
           style={st.segment}
         >
           {one.icon ? <Icon name={one.icon} size={15} tone={i === index ? "bg" : "ink2"} /> : null}
-          <Txt kind="chip" tone={i === index ? "bg" : "ink2"} lines={1} maxFontSizeMultiplier={1.15} style={st.segmentText}>{one.label}</Txt>
+          <Txt kind="chip" tone={i === index ? "bg" : rest} lines={1} maxFontSizeMultiplier={1.15} style={st.segmentText}>{one.label}</Txt>
         </Press>
       ))}
     </Animated.View>

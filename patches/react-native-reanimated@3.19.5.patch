@@ -1,3 +1,258 @@
+diff --git a/Common/cpp/reanimated/Fabric/PropsRegistry.cpp b/Common/cpp/reanimated/Fabric/PropsRegistry.cpp
+index 94d10b2..c15a818 100644
+--- a/Common/cpp/reanimated/Fabric/PropsRegistry.cpp
++++ b/Common/cpp/reanimated/Fabric/PropsRegistry.cpp
+@@ -2,6 +2,9 @@
+ 
+ #include <reanimated/Fabric/PropsRegistry.h>
+ 
++#include <react/renderer/core/ComponentDescriptor.h>
++#include <react/renderer/core/PropsParserContext.h>
++
+ namespace reanimated {
+ 
+ std::lock_guard<std::mutex> PropsRegistry::createLock() const {
+@@ -16,11 +19,12 @@ void PropsRegistry::update(
+   if (it == map_.cend()) {
+     // we need to store ShadowNode because `ShadowNode::getFamily`
+     // returns `ShadowNodeFamily const &` which is non-owning
+-    map_[tag] = std::make_pair(shadowNode, props);
++    map_[tag] = Entry{shadowNode, std::move(props), nullptr};
+   } else {
+-    // no need to update `.first` because ShadowNode's family never changes
++    // no need to update `.shadowNode` because ShadowNode's family never changes
+     // merge new props with old props
+-    it->second.second.update(props);
++    it->second.props.update(props);
++    it->second.merged = nullptr;
+   }
+ }
+ 
+@@ -28,8 +32,30 @@ void PropsRegistry::for_each(std::function<void(
+                                  const ShadowNodeFamily &family,
+                                  const folly::dynamic &props)> callback) const {
+   for (const auto &[_, value] : map_) {
+-    callback(value.first->getFamily(), value.second);
++    callback(value.shadowNode->getFamily(), value.props);
++  }
++}
++
++ResolvedPropsMap PropsRegistry::missingProps(const RootShadowNode &root) {
++  ResolvedPropsMap missing;
++  for (auto &[_, entry] : map_) {
++    const auto &family = entry.shadowNode->getFamily();
++    const auto ancestors = family.getAncestors(root);
++    if (ancestors.empty()) {
++      continue;
++    }
++    const auto &[parent, index] = ancestors.back();
++    const auto &node = *parent.get().getChildren()[index];
++    if (entry.merged != nullptr && node.getProps() == entry.merged) {
++      continue;
++    }
++    const PropsParserContext context{
++        node.getSurfaceId(), *node.getContextContainer()};
++    entry.merged = node.getComponentDescriptor().cloneProps(
++        context, node.getProps(), RawProps(entry.props));
++    missing.emplace(&family, entry.merged);
+   }
++  return missing;
+ }
+ 
+ void PropsRegistry::markNodeAsRemovable(
+diff --git a/Common/cpp/reanimated/Fabric/PropsRegistry.h b/Common/cpp/reanimated/Fabric/PropsRegistry.h
+index 34005e7..4a37dec 100644
+--- a/Common/cpp/reanimated/Fabric/PropsRegistry.h
++++ b/Common/cpp/reanimated/Fabric/PropsRegistry.h
+@@ -13,6 +13,9 @@ using namespace react;
+ 
+ namespace reanimated {
+ 
++using ResolvedPropsMap =
++    std::unordered_map<const ShadowNodeFamily *, Props::Shared>;
++
+ class PropsRegistry {
+  public:
+   std::lock_guard<std::mutex> createLock() const;
+@@ -28,6 +31,13 @@ class PropsRegistry {
+ 
+   void remove(const Tag tag);
+ 
++  // Tentacle patch : the props to put on the nodes of `root` whose animated
++  // values it does not carry yet. React keeps the nodes cloned by the commit
++  // hook (they are cloned on its thread), so most of them already carry the
++  // very props merged last time : putting the values again would clone the whole
++  // tree on every React commit, and make every animated view look changed.
++  ResolvedPropsMap missingProps(const RootShadowNode &root);
++
+   void pauseReanimatedCommits() {
+     isPaused_ = true;
+   }
+@@ -60,10 +70,14 @@ class PropsRegistry {
+   using RemovableShadowNodes =
+       std::unordered_map<Tag, std::shared_ptr<const ShadowNode>>;
+ 
+-  std::unordered_map<
+-      Tag,
+-      std::pair<std::shared_ptr<const ShadowNode>, folly::dynamic>>
+-      map_;
++  struct Entry {
++    std::shared_ptr<const ShadowNode> shadowNode;
++    folly::dynamic props;
++    // `props` merged into the props of the node, `nullptr` once they changed.
++    Props::Shared merged;
++  };
++
++  std::unordered_map<Tag, Entry> map_;
+   RemovableShadowNodes removableShadowNodes_;
+ 
+   mutable std::mutex mutex_; // Protects `map_`.
+diff --git a/Common/cpp/reanimated/Fabric/ReanimatedCommitHook.cpp b/Common/cpp/reanimated/Fabric/ReanimatedCommitHook.cpp
+index 3b65e73..792c052 100644
+--- a/Common/cpp/reanimated/Fabric/ReanimatedCommitHook.cpp
++++ b/Common/cpp/reanimated/Fabric/ReanimatedCommitHook.cpp
+@@ -75,17 +75,15 @@ RootShadowNode::Unshared ReanimatedCommitHook::shadowTreeWillCommit(
+   // ShadowTree not commited by Reanimated, apply updates from PropsRegistry
+   reaShadowNode->unsetReanimatedMountTrait();
+   RootShadowNode::Unshared rootNode = newRootShadowNode;
+-  PropsMap propsMap;
+ 
+   {
+     auto lock = propsRegistry_->createLock();
+ 
+-    propsRegistry_->for_each(
+-        [&](const ShadowNodeFamily &family, const folly::dynamic &props) {
+-          propsMap[&family].emplace_back(props);
+-        });
+-
+-    rootNode = cloneShadowTreeWithNewProps(*rootNode, propsMap);
++    // Tentacle patch : only the nodes which do not carry their values yet.
++    const auto missingProps = propsRegistry_->missingProps(*rootNode);
++    if (!missingProps.empty()) {
++      rootNode = cloneShadowTreeWithNewProps(*rootNode, missingProps);
++    }
+ 
+     // If the commit comes from React Native then pause commits from
+     // Reanimated since the ShadowTree to be committed by Reanimated may not
+diff --git a/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp b/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
+index b7c63e1..f4d1071 100644
+--- a/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
++++ b/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
+@@ -55,21 +55,19 @@ void ReanimatedMountHook::shadowTreeDidMount(
+         shadowTree.commit(
+             [&](RootShadowNode const &oldRootShadowNode)
+                 -> RootShadowNode::Unshared {
+-              PropsMap propsMap;
+-
+-              RootShadowNode::Unshared rootNode =
+-                  std::static_pointer_cast<RootShadowNode>(
+-                      oldRootShadowNode.ShadowNode::clone({}));
++              RootShadowNode::Unshared rootNode = nullptr;
+               {
+                 auto lock = propsRegistry_->createLock();
+ 
+-                propsRegistry_->for_each([&](const ShadowNodeFamily &family,
+-                                             const folly::dynamic &props) {
+-                  propsMap[&family].emplace_back(props);
+-                });
+-
+-                rootNode =
+-                    cloneShadowTreeWithNewProps(oldRootShadowNode, propsMap);
++                // Tentacle patch : only the nodes which do not carry their
++                // values yet ; none, nothing to commit.
++                const auto missingProps =
++                    propsRegistry_->missingProps(oldRootShadowNode);
++                if (missingProps.empty()) {
++                  return nullptr;
++                }
++                rootNode = cloneShadowTreeWithNewProps(
++                    oldRootShadowNode, missingProps);
+               }
+ 
+               // Mark the commit as Reanimated commit so that we can
+diff --git a/Common/cpp/reanimated/Fabric/ShadowTreeCloner.cpp b/Common/cpp/reanimated/Fabric/ShadowTreeCloner.cpp
+index 9bc6fcb..9296e06 100644
+--- a/Common/cpp/reanimated/Fabric/ShadowTreeCloner.cpp
++++ b/Common/cpp/reanimated/Fabric/ShadowTreeCloner.cpp
+@@ -42,10 +42,20 @@ Props::Shared mergeProps(
+   return newProps;
+ }
+ 
++Props::Shared mergeProps(
++    const ShadowNode &,
++    const ResolvedPropsMap &resolvedProps,
++    const ShadowNodeFamily &family) {
++  const auto it = resolvedProps.find(&family);
++  return it == resolvedProps.end() ? ShadowNodeFragment::propsPlaceholder()
++                                   : it->second;
++}
++
++template <typename Map>
+ std::shared_ptr<ShadowNode> cloneShadowTreeWithNewPropsRecursive(
+     const ShadowNode &shadowNode,
+     const ChildrenMap &childrenMap,
+-    const PropsMap &propsMap) {
++    const Map &propsMap) {
+   const auto family = &shadowNode.getFamily();
+   const auto affectedChildrenIt = childrenMap.find(family);
+   auto children = shadowNode.getChildren();
+@@ -64,9 +74,10 @@ std::shared_ptr<ShadowNode> cloneShadowTreeWithNewPropsRecursive(
+        shadowNode.getState()});
+ }
+ 
+-RootShadowNode::Unshared cloneShadowTreeWithNewProps(
++template <typename Map>
++RootShadowNode::Unshared cloneShadowTree(
+     const RootShadowNode &oldRootNode,
+-    const PropsMap &propsMap) {
++    const Map &propsMap) {
+   ChildrenMap childrenMap;
+ 
+   for (auto &[family, _] : propsMap) {
+@@ -91,6 +102,18 @@ RootShadowNode::Unshared cloneShadowTreeWithNewProps(
+       cloneShadowTreeWithNewPropsRecursive(oldRootNode, childrenMap, propsMap));
+ }
+ 
++RootShadowNode::Unshared cloneShadowTreeWithNewProps(
++    const RootShadowNode &oldRootNode,
++    const PropsMap &propsMap) {
++  return cloneShadowTree(oldRootNode, propsMap);
++}
++
++RootShadowNode::Unshared cloneShadowTreeWithNewProps(
++    const RootShadowNode &oldRootNode,
++    const ResolvedPropsMap &resolvedProps) {
++  return cloneShadowTree(oldRootNode, resolvedProps);
++}
++
+ } // namespace reanimated
+ 
+ #endif // RCT_NEW_ARCH_ENABLED
+diff --git a/Common/cpp/reanimated/Fabric/ShadowTreeCloner.h b/Common/cpp/reanimated/Fabric/ShadowTreeCloner.h
+index e3f9f6d..e22a72a 100644
+--- a/Common/cpp/reanimated/Fabric/ShadowTreeCloner.h
++++ b/Common/cpp/reanimated/Fabric/ShadowTreeCloner.h
+@@ -1,6 +1,8 @@
+ #pragma once
+ #ifdef RCT_NEW_ARCH_ENABLED
+ 
++#include <reanimated/Fabric/PropsRegistry.h>
++
+ #include <react/renderer/core/PropsParserContext.h>
+ #include <react/renderer/uimanager/UIManager.h>
+ 
+@@ -24,6 +26,11 @@ RootShadowNode::Unshared cloneShadowTreeWithNewProps(
+     const RootShadowNode &oldRootNode,
+     const PropsMap &propsMap);
+ 
++// Tentacle patch : same as above, with props already merged.
++RootShadowNode::Unshared cloneShadowTreeWithNewProps(
++    const RootShadowNode &oldRootNode,
++    const ResolvedPropsMap &resolvedProps);
++
+ } // namespace reanimated
+ 
+ #endif // RCT_NEW_ARCH_ENABLED
 diff --git a/android/src/main/java/com/swmansion/reanimated/NodesManager.java b/android/src/main/java/com/swmansion/reanimated/NodesManager.java
 index 48c64ee..c901749 100644
 --- a/android/src/main/java/com/swmansion/reanimated/NodesManager.java

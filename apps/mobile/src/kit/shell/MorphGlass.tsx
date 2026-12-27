@@ -8,7 +8,7 @@ import Animated from "react-native-reanimated";
 import { BlurView } from "expo-blur";
 import { getLiquidGlassModule } from "@/theme/liquidGlass";
 import { useThemeMode } from "@/theme/appThemeContext";
-import { useGlassTint } from "../components/glassTint";
+import { GlassFilm } from "../components/GlassFilm";
 import { GLASS_BLUR, GLASS_LIGHT, useSolidGlass } from "../components/Glass";
 import { useSkin } from "../theme";
 import { MORPH } from "./morph";
@@ -27,7 +27,6 @@ export const MorphGlass = memo(function MorphGlass({ radius, weight = "bar" }: M
   const { styles, mode } = useSkin();
   const { liquidGlass } = useThemeMode();
   const solid = useSolidGlass();
-  const film = useGlassTint(weight);
   const shape = [StyleSheet.absoluteFill, { borderRadius: radius }, st.clip];
 
   if (!solid && AnimatedLiquid && liquidGlass.enabled) {
@@ -35,14 +34,16 @@ export const MorphGlass = memo(function MorphGlass({ radius, weight = "bar" }: M
     return (
       <>
         <AnimatedLiquid pointerEvents="none" layout={MORPH} style={shape} {...props} />
-        <Animated.View pointerEvents="none" layout={MORPH} style={[shape, { opacity: film.opacity }, styles.fill[film.role]]} />
+        <GlassFilm weight={weight} steady={weight === "tall"} layout={MORPH} style={{ borderRadius: radius }} />
       </>
     );
   }
   return (
     <>
       {solid ? null : <AnimatedBlur pointerEvents="none" layout={MORPH} style={shape} intensity={GLASS_BLUR[mode]} tint={mode} />}
-      <Animated.View pointerEvents="none" layout={MORPH} style={[shape, !solid && mode === "light" && { opacity: film.opacity }, styles.fill[solid ? "glassSolid" : film.role]]} />
+      {solid || mode === "dark"
+        ? <Animated.View pointerEvents="none" layout={MORPH} style={[shape, solid ? styles.fill.glassSolid : styles.fill.glassBar]} />
+        : <GlassFilm weight={weight} steady={weight === "tall"} layout={MORPH} style={{ borderRadius: radius }} />}
       <Animated.View pointerEvents="none" layout={MORPH} style={[shape, st.edge, { boxShadow: GLASS_LIGHT[mode] }, styles.edge.rim2]} />
     </>
   );

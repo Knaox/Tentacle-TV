@@ -39,6 +39,12 @@ pub struct OfflineLocalState {
     pub judged: Option<Vec<String>>,
     /// Des titres viennent d'être cachés : la question se reposera (une seule attente à la fois).
     pub asking_again: bool,
+    /// Le serveur refuse de garder : la question se repose toute seule (`surface.rs`).
+    pub asking_right: bool,
+    /// Un droit a changé : la question se posera une seconde fois (une seule attente à la fois).
+    pub confirming_right: bool,
+    /// Quand les droits du compte ont été appris (heure murale, millisecondes).
+    pub learned_ms: Option<i64>,
 }
 
 impl OfflineLocalState {

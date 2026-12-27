@@ -59,20 +59,36 @@ export const OFF = {
 } as const;
 
 /**
- * LE VERRE CLAIR SE LIT SUR TOUT. Le verre d'Apple n'éclaircit presque pas ce qui passe dessous : sur des affiches noires,
- * une barre claire virait au gris et ses mots sombres y disparaissaient. En clair, la peau y pose donc assez de sa teinte
- * pour qu'un mot garde 4,5 de contraste sur du noir pur, et pas davantage : la couleur du dessous passe encore. Les nombres
- * sont les plus légers qui tiennent sur nos vingt-six peaux (`gallery/lightRules.test.ts`).
+ * LE VERRE CLAIR S'ADAPTE. Le verre d'Apple n'éclaircit presque pas ce qui passe dessous : sur des affiches noires, une barre
+ * claire vire au gris et ses mots sombres y disparaissent. En clair, la peau y pose donc sa teinte, d'autant plus épaisse que
+ * le fond est sombre : juste assez pour qu'un mot à l'encre y garde 4,5 de contraste, même sur la pastille de l'onglet allumé.
+ * `least` : la clarté qu'il lui faut ; `tint` : la moins claire des teintes de nos vingt-six peaux ; `floor` : un soupçon,
+ * toujours. Le module `glass-sense` mesure le fond et applique `coverOver` ; `gallery/lightRules.test.ts` la tient.
  */
-export const GLASS_TINT = {
-  /** Un bouton, une puce, un avis, un champ : des mots à l'encre. */
-  control: 0.7,
-  /** La barre du bas : un mot sur la pastille de l'onglet allumé, une icône en couleur. */
-  bar: 0.8,
-  /** La colonne, posée à la fois sur l'image et sur la page : en plus, un seul ton de haut en bas. */
-  tall: 0.85,
-} as const;
-export type GlassWeight = keyof typeof GLASS_TINT;
+export const GLASS_RULE = { tint: [226, 234, 230], least: 0.29, floor: 0.12 } as const;
+const linear = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+const WEIGHTS = [0.2126, 0.7152, 0.0722] as const;
+/** La part de teinte à poser sur cette couleur (0 à 255 par canal). La même que `GlassRule.cover`, en Swift. */
+export function coverOver(color: readonly [number, number, number]): number {
+  const bright = (cover: number) => WEIGHTS.reduce((sum, weight, i) => sum + weight * linear((color[i] + (GLASS_RULE.tint[i] - color[i]) * cover) / 255), 0);
+  if (bright(GLASS_RULE.floor) >= GLASS_RULE.least) return GLASS_RULE.floor;
+  let [low, high]: [number, number] = [GLASS_RULE.floor, 1];
+  for (let step = 0; step < 7; step++) {
+    const middle = (low + high) / 2;
+    if (bright(middle) >= GLASS_RULE.least) high = middle; else low = middle;
+  }
+  return high;
+}
+/**
+ * La pastille de l'onglet allumé, en clair : un peu plus de teinte sous elle seule, pour que son icône en couleur s'y voie
+ * (3 de contraste) même sur du noir. Le reste de la barre garde sa transparence.
+ */
+export const LIT_PILL = 0.6;
+/** Sans mesure (une app sans le module) : l'épaisseur qui tient partout. */
+export const GLASS_DOUBT = 0.8;
+/** La colonne d'iPad, posée à la fois sur l'image et sur la page : un seul ton de haut en bas, elle ne s'adapte pas. */
+export const GLASS_TALL = 0.85;
+export type GlassWeight = "control" | "bar" | "tall";
 
 /** Ce que `glassSolid` couvre déjà à lui seul. */
 export const SOLID_COVER = 0.96;

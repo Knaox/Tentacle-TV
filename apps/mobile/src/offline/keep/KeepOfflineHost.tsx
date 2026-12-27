@@ -14,7 +14,7 @@ export function KeepOfflineHost() {
   const shown = last.current;
   return (
     <SkinProvider>
-      <Sheet visible={request !== null} onClose={closeKeepOffline} label={t("dialogTitle")}>
+      <Sheet face={shown?.skin} visible={request !== null} onClose={closeKeepOffline} label={t("dialogTitle")}>
         {shown ? <KeepOfflineSheet key={`${shown.itemId}:${shown.scope ?? ""}`} request={shown} onClose={closeKeepOffline} /> : null}
       </Sheet>
     </SkinProvider>

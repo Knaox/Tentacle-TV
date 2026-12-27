@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useCoreQuery } from "@tentacle-tv/api-client";
 import { Button, Gutter, Message, TextLink, useKitSize } from "@/kit";
 import { ScreenScroll } from "@/kit/navigation";
 import { setManualOffline } from "../connectivityStore";
@@ -11,12 +10,10 @@ import { useKeepingHere } from "../rights/useOfflineOwner";
 import { useConnectivity } from "../useConnectivity";
 import { useOfflineVeilActions } from "../useOfflineVeilActions";
 
-const MUSIC = { domain: "offline", type: "musicList" } as const;
-
 /**
- * Hors ligne, et rien à regarder ici. Le serveur ne répond pas : on dit pourquoi, on réessaie, on peut changer de serveur
- * ou se déconnecter. Choisi à la main : repasser en ligne. Ouverte en ligne depuis « Sur cet appareil » : le mode d'emploi.
- * Avec de la musique gardée, elle se propose.
+ * Hors ligne, et rien à regarder ni à écouter ici (la musique seule : `home/MusicOnly`). Le serveur ne répond pas : on dit
+ * pourquoi, on réessaie, on peut changer de serveur ou se déconnecter. Choisi à la main : repasser en ligne. Ouverte en
+ * ligne depuis « Sur cet appareil » : le mode d'emploi.
  */
 export function SilentPage({ standalone = false }: { standalone?: boolean }) {
   const { t } = useTranslation(["offline", "errors", "common"]);
@@ -25,7 +22,6 @@ export function SilentPage({ standalone = false }: { standalone?: boolean }) {
   const { state, copy, reason } = useConnectivity();
   const { isChecking, retry, handleLogout, handleChangeServer } = useOfflineVeilActions();
   const keeping = useKeepingHere();
-  const music = useCoreQuery(MUSIC, { select: (kept) => kept.collections.length > 0 });
   const auto = state === "offline-auto";
   const manual = state === "offline-manual";
   const words = useMemo(() => {
@@ -39,9 +35,8 @@ export function SilentPage({ standalone = false }: { standalone?: boolean }) {
     <ScreenScroll belowHeader>
       <Gutter style={pad ? st.pad : st.phone}>
         <Message art={auto ? "sad" : "mascot"} title={words.title} text={words.text}>
-          {music.data ? <Button kind="action" wide icon="music_notes-regular" onPress={() => router.push("/octave/device")}>{t("offline:homeMusic")}</Button> : null}
-          {auto ? <Button kind={music.data ? "plain" : "action"} wide busy={isChecking} icon="arrow_clockwise-bold" onPress={() => void retry().then(() => sayIfStill(t("offline:stillSilent")))}>{t("offline:retry")}</Button> : null}
-          {manual ? <Button kind={music.data ? "plain" : "action"} wide icon="wifi_high-regular" onPress={() => setManualOffline(false)}>{t("offline:backOnline")}</Button> : null}
+          {auto ? <Button kind="action" wide busy={isChecking} icon="arrow_clockwise-bold" onPress={() => void retry().then(() => sayIfStill(t("offline:stillSilent")))}>{t("offline:retry")}</Button> : null}
+          {manual ? <Button kind="action" wide icon="wifi_high-regular" onPress={() => setManualOffline(false)}>{t("offline:backOnline")}</Button> : null}
           {!auto && !manual ? <Button wide onPress={() => (standalone ? router.back() : router.push("/libraries"))}>{t(standalone ? "common:back" : "offline:emptyBrowse")}</Button> : null}
           {auto ? (
             <View style={st.exits}>

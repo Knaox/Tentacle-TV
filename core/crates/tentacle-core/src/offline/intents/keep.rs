@@ -103,24 +103,42 @@ async fn live_capabilities(context: &CoreContext) -> Result<OfflineDownloadCapab
     Ok(parse_capabilities(js_json_parse(&raw.to_string()).as_ref()))
 }
 
-/// La photo : profil (`tentacle_user`) et droits, pour le compte de l'appareil.
-async fn photograph(context: &CoreContext, capabilities: &OfflineDownloadCapabilities) -> Result<(), Refusal> {
+/// La photo : profil (`tentacle_user`) et droits, pour le compte de l'appareil. Sans droits : ceux déjà connus restent.
+async fn photograph(context: &CoreContext, capabilities: Option<&OfflineDownloadCapabilities>) -> Result<(), Refusal> {
     let user_id = writer(context)?;
     let profile = context.services.store.get("tentacle_user").await.ok().flatten();
     let Some(profile) = profile else {
         return Ok(());
     };
-    let policy = serde_json::to_string(capabilities).map_err(|_| Refusal("offline_storage"))?;
+    let policy = capabilities
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(|_| Refusal("offline_storage"))?;
     let now_ms = context.now_ms();
     with_base(context, |opened| {
         stored(session::set(
             opened.engine.db(),
             &user_id,
             &profile,
-            Some(&policy),
+            policy.as_deref(),
             now_ms,
         ))
     })
+}
+
+/// Un compte jamais photographié : sa connexion est son premier contact, les trente jours partent d'ici. Une date
+/// absente ne dit pas « trop vieux », et ne dit pas non plus « pour toujours ».
+pub async fn first_photo(context: &CoreContext) {
+    let Some(user_id) = viewer(context).ok().flatten() else {
+        return;
+    };
+    let now_ms = context.now_ms();
+    let known = with_base(context, |opened| {
+        stored(session::get(opened.engine.db(), &user_id, now_ms))
+    });
+    if matches!(known, Ok(None)) {
+        let _ = photograph(context, None).await;
+    }
 }
 
 fn cached_capabilities(context: &CoreContext) -> Result<OfflineDownloadCapabilities, Refusal> {
@@ -146,7 +164,7 @@ pub async fn keep_capabilities(context: &CoreContext, refresh: bool) -> Result<O
         && let Ok(capabilities) = live_capabilities(context).await
     {
         // Une photo manquée n'empêche pas de rendre les droits lus.
-        let _ = photograph(context, &capabilities).await;
+        let _ = photograph(context, Some(&capabilities)).await;
         return Ok(OfflineKeepCapabilities {
             capabilities,
             from_cache: false,
@@ -185,7 +203,7 @@ pub async fn handle(context: &CoreContext, intent: OfflineKeepIntent) -> Result<
         }
         OfflineKeepIntent::RefreshOfflineVerdicts => {
             // Le droit de garder d'abord : c'est lui qui montre ou cache tout le reste.
-            surface::learn(context).await;
+            surface::learn_a_change(context).await;
             OfflineKeepAnswer::RefreshOfflineVerdicts(verdicts::judge(context).await?)
         }
         OfflineKeepIntent::PauseAll => {

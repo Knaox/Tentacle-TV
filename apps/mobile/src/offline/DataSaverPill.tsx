@@ -8,9 +8,9 @@ import { useDataSaverActive } from "./useDataSaver";
 
 /**
  * « Économie », seulement quand elle est active ET en ligne. Elle change des choses visibles (images plus douces) : sans
- * explication, ça se lit comme un défaut.
+ * explication, ça se lit comme un défaut. `thin` : le signe seul, dans la colonne repliée.
  */
-export const DataSaverPill = memo(function DataSaverPill() {
+export const DataSaverPill = memo(function DataSaverPill({ thin = false }: { thin?: boolean }) {
   const { t } = useTranslation("downloads");
   const { state } = useConnectivity();
   const active = useDataSaverActive();
@@ -19,7 +19,7 @@ export const DataSaverPill = memo(function DataSaverPill() {
   return (
     <SkinProvider>
       <Press label={t("saverPopoverTitle")} onPress={() => setOpen(true)} hitSlop={reach(HEIGHT)}>
-        <Tag icon="gauge-regular" style={st.pill}>{t("saverChip")}</Tag>
+        <Tag icon="gauge-regular" style={st.pill}>{thin ? "" : t("saverChip")}</Tag>
       </Press>
       <DataSaverSheet visible={open} onClose={() => setOpen(false)} />
     </SkinProvider>

@@ -5,8 +5,11 @@ import { Press, SkinProvider, Tag, reach } from "@/kit";
 import { ConnectivitySheet } from "./ConnectivitySheet";
 import { useConnectivity } from "./useConnectivity";
 
-/** « Hors ligne », dans l'en-tête ou la colonne : rien en ligne ; un appui dit pourquoi, et comment en sortir. */
-export const ConnectivityPill = memo(function ConnectivityPill(_: { variant?: "header" | "inline" }) {
+/**
+ * « Hors ligne », dans l'en-tête ou la colonne : rien en ligne ; un appui dit pourquoi, et comment en sortir.
+ * `thin` : la colonne repliée n'a que la place du signe ; le mot reste dit à voix haute.
+ */
+export const ConnectivityPill = memo(function ConnectivityPill({ thin = false }: { thin?: boolean }) {
   const { t } = useTranslation("offline");
   const { state } = useConnectivity();
   const [open, setOpen] = useState(false);
@@ -14,7 +17,7 @@ export const ConnectivityPill = memo(function ConnectivityPill(_: { variant?: "h
   return (
     <SkinProvider>
       <Press label={t("a11yPill")} onPress={() => setOpen(true)} hitSlop={reach(HEIGHT)}>
-        <Tag tone="warn" icon="wifi_slash-regular" style={st.pill}>{t("pill")}</Tag>
+        <Tag tone="warn" icon="wifi_slash-regular" style={st.pill}>{thin ? "" : t("pill")}</Tag>
       </Press>
       <ConnectivitySheet visible={open} onClose={() => setOpen(false)} />
     </SkinProvider>

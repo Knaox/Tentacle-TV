@@ -159,6 +159,7 @@ impl Seat {
         if let Some(outcome) = outcome.flatten() {
             self.on_gate(outcome);
         }
+        self.explain_by_the_outage();
         self.refresh_outage();
         self.tell();
     }
