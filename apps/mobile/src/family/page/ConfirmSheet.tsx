@@ -2,9 +2,10 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Button, OptionRow, Title, Txt } from "@/kit";
+import { Button, Title, Txt } from "@/kit";
 import { Sheet, SheetBody } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
+import { CheckRow } from "../CheckRow";
 
 export interface Confirmation {
   title: string;
@@ -40,7 +41,7 @@ export function useConfirm(): { ask: (what: Confirmation) => void; sheet: ReactN
       <SheetBody>
         <Title size="card">{what?.title ?? ""}</Title>
         <Txt tone="ink2" style={st.text}>{what?.text}</Txt>
-        {what?.understood ? <OptionRow title={what.understood} on={checked} onPress={() => setChecked((now) => !now)} /> : null}
+        {what?.understood ? <CheckRow label={what.understood} checked={checked} onToggle={() => setChecked((now) => !now)} style={st.check} /> : null}
         <View style={st.actions}>
           <Button wide busy={busy} disabled={what?.understood !== undefined && !checked} onPress={() => void go()} testID="confirm">{what?.action ?? ""}</Button>
           <Button kind="quiet" wide onPress={() => setOpen(false)}>{t("cancel")}</Button>
@@ -53,5 +54,6 @@ export function useConfirm(): { ask: (what: Confirmation) => void; sheet: ReactN
 
 const st = StyleSheet.create({
   text: { marginTop: 10, marginBottom: 14 },
+  check: { paddingVertical: 8 },
   actions: { marginTop: 10, gap: 8 },
 });
