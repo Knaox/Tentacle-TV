@@ -11,25 +11,30 @@ import { sheetLook } from "./useAimTitle";
 import { titleSheetIntent } from "./useTitleGestures";
 import { closeTitleSheet, isAbsent, isKept, useTitleSheetAsk, type TitleSheetAsk } from "./titleSheetStore";
 
-/** Ce qu'on attend, au plus, que le moteur dise les gestes d'un titre avant de montrer sa feuille. */
+/** Ce qu'on attend, au plus, avant de montrer la feuille d'un titre. */
 const PATIENCE = 160;
 
 /**
- * La feuille part ENTIÈRE : ses lignes viennent du moteur, et arrivées pendant la montée elles la font monter une deuxième fois.
- * Le doigt tient encore la carte, enfoncée, pendant cette courte attente ; déjà connues, il n'y en a pas.
+ * La feuille part ENTIÈRE : ses lignes et son affiche viennent du moteur, et arrivées pendant la montée elles la feraient monter
+ * une deuxième fois, ou changer de couleur en route. Le doigt tient encore la carte, enfoncée, pendant cette courte attente ;
+ * déjà connues, il n'y en a pas. Rend ce que le moteur a dit : `null`, rien encore ; `late`, on n'attend plus.
  */
-function useReadyToRise(ask: TitleSheetAsk | null): boolean {
+function useServed(ask: TitleSheetAsk | null, onPoster: (found: { name: string; poster: string }) => void): "served" | "late" | null {
   const prefetch = useCorePrefetch();
-  const [ready, setReady] = useState<TitleSheetAsk | null>(null);
+  const [told, setTold] = useState<{ ask: TitleSheetAsk; stage: "served" | "late" } | null>(null);
   useEffect(() => {
-    if (!ask || isAbsent(ask) || isKept(ask)) { setReady(ask); return undefined; }
-    const go = () => setReady(ask);
-    const timer = setTimeout(go, PATIENCE);
+    if (!ask) return undefined;
+    if (isAbsent(ask) || isKept(ask)) { setTold({ ask, stage: "late" }); return undefined; }
     let live = true;
-    void prefetch(titleSheetIntent(ask.id)).then(() => { if (live) { clearTimeout(timer); go(); } });
+    const timer = setTimeout(() => setTold({ ask, stage: "late" }), PATIENCE);
+    void prefetch(titleSheetIntent(ask.id)).then((view) => {
+      if (!live) return;
+      if (!ask.poster && view?.posterUrl) onPoster({ name: ask.id, poster: view.posterUrl });
+      setTold((now) => (now?.ask === ask ? now : { ask, stage: "served" }));
+    });
     return () => { live = false; clearTimeout(timer); };
-  }, [ask, prefetch]);
-  return ask !== null && ready === ask;
+  }, [ask, prefetch, onPoster]);
+  return ask && told?.ask === ask ? told.stage : null;
 }
 
 const nameOf = (ask: TitleSheetAsk) => (isAbsent(ask) ? ask.key : ask.id);
@@ -59,7 +64,8 @@ export const TitleSheetHost = memo(function TitleSheetHost() {
   const face = body?.skin ?? look;
   // Une page arrive dessous (un lien, une notification) : la feuille était à la précédente.
   const path = usePathname();
-  const ready = useReadyToRise(ask);
+  const served = useServed(ask, setFound);
+  const ready = served === "late" || (served === "served" && (!poster || face !== undefined));
   useEffect(() => closeTitleSheet, [path]);
   const closed = useCallback(() => {
     setShown(null);
