@@ -64,7 +64,7 @@ function Player(target: PlayTarget) {
       <View style={st.stage} onTouchStart={onTouch}>
         <PlayerStatusBar controlsVisible={controls || cast.active} pipActive={small} />
         <PlayerSurface
-          session={session} view={view} picture={picture} subtitleFloor={controls && !small ? layout.barTop : 0}
+          session={session} view={view} picture={picture} subtitleFloor={controls && !small ? layout.subtitleFloor : 0}
           onPictureInPicture={pip.heard} onAirPlay={airPlay.heard} onPicture={setPicture}
         />
         {small ? null : <PlayerLayers player={player} layout={layout} group={chrome.tool} groupLayers={(shown) => <RoomLayers chrome={chrome} layout={layout} controls={shown} />} turn={turn} onControls={setControls} />}

@@ -26,8 +26,11 @@ export interface PlayerLayout {
   /** Ce que la rangée du haut et le bloc du bas occupent, bords compris : un avis se pose sous l'une, un bouton sur l'autre. */
   headBottom: number;
   footTop: number;
-  /** Juste au-dessus du trait de la barre : les temps n'en prennent que les bords, un sous-titre tient au milieu. */
-  barTop: number;
+  /**
+   * Le bas d'un sous-titre, commandes montrées. Couché, juste au-dessus du trait : les temps n'en prennent que les bords, il
+   * tient au milieu. Debout, au-dessus des temps : une réplique y prend toute la largeur.
+   */
+  subtitleFloor: number;
 }
 
 /** Un téléphone couché garde l'écart de la maquette : hors de l'îlot, et la barre se tient à deux pouces. Un petit écran n'a pas cette place à donner. */
@@ -56,7 +59,7 @@ export function usePlayerLayout(beside: { width: number; height: number } | null
       headBottom: top + 58,
       // Les temps (20), la barre (44, son trait au milieu), les outils.
       footTop: bottom + 20 + 44 + tools,
-      barTop: bottom + tools + 22 + 8,
+      subtitleFloor: bottom + tools + (land || pad ? 22 + 8 : 44 + 20 + 4),
     };
   }, [pad, width, height, shared, screen.height, insets.top, insets.bottom, insets.left, insets.right]);
 }
