@@ -17,6 +17,7 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::{JellyfinClient, JellyfinError, JellyfinRequest};
 use crate::playback::address::{MediaAddressing, is_path_id};
+use crate::playback::tracking::minutes_to_go;
 
 const TICKS_PER_SECOND: f64 = 10_000_000.0;
 /// Au-delà de trente jours, une durée est une donnée fausse (`formatDuration`).
@@ -112,7 +113,7 @@ fn remaining_minutes(episode: &Value, percent: f64) -> Option<f64> {
         .and_then(Value::as_f64)
         .filter(|ticks| *ticks > 0.0)
         .unwrap_or(runtime * percent / 100.0);
-    Some(((runtime - position) / TICKS_PER_SECOND / 60.0).ceil().max(1.0))
+    minutes_to_go(runtime, position)
 }
 
 fn row(addressing: &MediaAddressing, episode: &Value, playing_item_id: &str) -> Option<EpisodesRow> {
