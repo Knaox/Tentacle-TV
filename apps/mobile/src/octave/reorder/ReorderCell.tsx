@@ -9,7 +9,7 @@
 import { memo, useLayoutEffect, type ReactElement } from "react";
 import { StyleSheet, type GestureResponderHandlers } from "react-native";
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
-import type { ReorderDragValues } from "./useReorderDrag";
+import type { ReorderDragValues } from "./reorderTypes";
 import { shiftOf } from "./reorderWorklets";
 
 const SPRING = { damping: 24, stiffness: 320, mass: 0.6 } as const;

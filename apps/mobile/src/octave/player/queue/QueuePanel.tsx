@@ -14,7 +14,8 @@ import { Sheet, SheetBody, SheetGuard, toast, useSheetScroll } from "@/kit/shell
 import { ReorderList, type ReorderSlot } from "../../reorder/ReorderList";
 import { music } from "../music";
 import { ENTRY_HEIGHT, ENTRY_INSET, QueueEntry } from "./QueueEntry";
-import { queueLines, type QueueLine, type QueuePart } from "./queueRows";
+import { dropOf, type QueueLine, type QueuePart } from "./queueRows";
+import { useHeldFile } from "./useHeldFile";
 import { useQueueRows } from "./useQueueRows";
 
 const keyOf = (line: QueueLine) => line.key;
@@ -33,25 +34,27 @@ export const QueuePanel = memo(function QueuePanel({ tallest, foot = 0 }: { tall
   const { t } = useTranslation("music");
   const { t: tLists } = useTranslation("musicLists");
   const rows = useQueueRows();
-  const file = useMemo(() => queueLines(rows), [rows]);
   const contextKey = rows?.contextTitleKey ?? "queue.fromContext";
   const [held, setHeld] = useState<OctaveQueueRow | null>(null);
   const scrollY = useSharedValue(0);
+  const { file, lead, grip, today } = useHeldFile(rows, () => (scrollY.value - HEAD.height + HEAD.over) / ENTRY_HEIGHT);
+  const live = useMemo(() => ({ lead, grip }), [lead, grip]);
+  const swipe = useCallback((on: boolean) => { if (on) grip.take("swipe"); else grip.leave("swipe"); }, [grip]);
   const onSheetScroll = useSheetScroll();
   const scroll = useMemo(() => ({ showsVerticalScrollIndicator: false, contentContainerStyle: { paddingBottom: foot } }), [foot]);
   const lifted = useSettledColor(inSheet ? "bg3" : "bg2");
 
   const onMove = useCallback((from: number, to: number) => {
-    const move = file.moveOf(from, to);
+    const move = dropOf(file, today(), from, to);
     if (move) music.move(move.uid, move.toIndex);
-  }, [file]);
+  }, [file, today]);
   const announce = useCallback((from: number, to: number) => {
     const line = file.lines[from];
     if (line?.kind === "entry") AccessibilityInfo.announceForAccessibility(tLists("moved", { title: line.entry.title, position: to - file.bounds(from).min + 1 }));
   }, [file, tLists]);
   const renderRow = useCallback((line: QueueLine, _index: number, slot: ReorderSlot) => (
-    line.kind === "head" ? <PartHead part={line.part} contextKey={contextKey} /> : <QueueEntry entry={line.entry} slot={slot} onHold={setHeld} />
-  ), [contextKey]);
+    line.kind === "head" ? <PartHead part={line.part} contextKey={contextKey} /> : <QueueEntry entry={line.entry} slot={slot} onHold={setHeld} onSwipe={swipe} />
+  ), [contextKey, swipe]);
   const close = () => setHeld(null);
   const title = <View style={[st.title, file.lines.length > 0 && st.over]}><Title size="section">{t("queue.upNext")}</Title></View>;
   const height = inSheet ? Math.min(tallest, Math.max(SHEET.least, SHEET.top + HEAD.height - HEAD.over + file.lines.length * ENTRY_HEIGHT + SHEET.foot)) : undefined;
@@ -62,7 +65,7 @@ export const QueuePanel = memo(function QueuePanel({ tallest, foot = 0 }: { tall
         <NoPull style={[st.panel, st.list]}>
           <ReorderList
             header={title} data={file.lines} keyOf={keyOf} rowHeight={ENTRY_HEIGHT} renderRow={renderRow} onMove={onMove} bounds={file.bounds} onStepped={announce}
-            scrollY={scrollY} onScroll={inSheet ? onSheetScroll : undefined} guard={inSheet ? SheetGuard : undefined} scrollProps={scroll} liftedBackground={lifted}
+            scrollY={scrollY} onScroll={inSheet ? onSheetScroll : undefined} guard={inSheet ? SheetGuard : undefined} scrollProps={scroll} liftedBackground={lifted} live={live}
           />
         </NoPull>
       )}
