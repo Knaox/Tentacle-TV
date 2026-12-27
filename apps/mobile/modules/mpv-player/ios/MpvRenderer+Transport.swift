@@ -2,6 +2,7 @@
 // (modules/mpv-player/ios/MPVLayerRenderer.swift, révision 4faddc5f du
 // 2026-09-12), publié sous Mozilla Public License 2.0. Ce fichier reste couvert
 // par la MPL-2.0 (https://mozilla.org/MPL/2.0/) ; adaptation Tentacle TV.
+import AVFoundation
 import Foundation
 import MPVKit
 
@@ -122,4 +123,12 @@ extension MpvRenderer {
     subtitleLayer.frame = displayLayer.bounds
     #endif
   }
+}
+
+/// La couche vidéo d'un mpv qui s'éteint, tenue jusqu'à ce qu'il soit détruit. Une BOÎTE, vidée sur le fil principal et nulle
+/// part ailleurs : les blocs qui l'éteignent tiennent la boîte, et le dernier à finir n'est pas toujours celui du principal —
+/// tenue par eux, la couche mourrait parfois sur un fil de fond.
+final class KeptLayer {
+  var layer: AVSampleBufferDisplayLayer?
+  init(_ layer: AVSampleBufferDisplayLayer) { self.layer = layer }
 }

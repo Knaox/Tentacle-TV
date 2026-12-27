@@ -268,28 +268,30 @@ final class MpvRenderer {
       // Le bloc ne capture que le pointeur brut, jamais `self` (deinit) — et la
       // COUCHE : mpv n'en a reçu qu'un pointeur nu (`wid`) et s'en sert jusqu'au
       // bout de sa destruction. La vue peut mourir juste derrière nous ; sans
-      // cette référence, l'app tombait en fermant un film.
-      let layer = displayLayer
+      // cette référence, l'app tombait en fermant un film (`KeptLayer`).
+      let kept = KeptLayer(displayLayer)
       queue.async {
         Self.quitAndDrain(handle)
         // `mpv_terminate_destroy` peut réclamer le thread principal pour le
         // nettoyage AVFoundation : hors de cette file aussi.
         DispatchQueue.global(qos: .userInitiated).async {
           mpv_terminate_destroy(handle)
-          DispatchQueue.main.async { withExtendedLifetime(layer) {} }
-          finish()
+          DispatchQueue.main.async {
+            kept.layer = nil
+            completion?()
+          }
         }
       }
     } else {
       finish()
     }
 
-    DispatchQueue.main.async { [weak self] in
-      guard let self else { return }
+    DispatchQueue.main.async { [weak displayLayer] in
+      guard let displayLayer else { return }
       if #available(iOS 18.0, *) {
-        self.displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+        displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
       } else {
-        self.displayLayer.flushAndRemoveImage()
+        displayLayer.flushAndRemoveImage()
       }
     }
 
