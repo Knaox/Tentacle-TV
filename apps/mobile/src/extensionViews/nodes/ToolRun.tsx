@@ -3,8 +3,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { Button, Icon, OptionRow, Press, SearchField, Segmented, Title, Txt, reach, useGutters, useSkin, type IconName } from "@/kit";
-import { Sheet, SheetScroll } from "@/kit/shell";
+import { Button, Icon, Press, SearchField, Segmented, Title, Txt, reach, useGutters, useSkin, type IconName } from "@/kit";
+import { Menu, Sheet, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { iconOf } from "../act/looks";
 import { useViewScope, useWanted } from "../act/ViewScope";
@@ -79,17 +79,33 @@ function Pills({ node }: { node: NodeOf<"tabs"> }) {
 
 function FoldedChoice({ node }: { node: NodeOf<"tabs"> }) {
   const [value, choose] = useChoice(node);
-  const [open, setOpen] = useState(false);
   const { t } = useTranslation("extensionViews");
   const shown = node.tabs.find((tab) => tab.value === value) ?? node.tabs[0];
+  const lines = node.tabs.map((tab) => ({ value: tab.value, title: tab.label, icon: iconOf(tab.icon) }));
+  return <ChoiceChip label={shown?.label ?? ""} name={t("choose")} on={value !== node.tabs[0]?.value} value={value} lines={lines} onChoose={choose} />;
+}
+
+interface ChoiceChipProps {
+  label: string;
+  /** Ce que le menu demande, pour VoiceOver. */
+  name: string;
+  on: boolean;
+  value: string;
+  lines: readonly { value: string; title: string; icon?: IconName; note?: string; disabled?: boolean }[];
+  onChoose: (value: string) => void;
+}
+
+/** Un choix parmi quelques-uns : le menu sort de sa puce et y retourne. */
+function ChoiceChip({ label, name, on, value, lines, onChoose }: ChoiceChipProps) {
+  const anchor = useRef<View>(null);
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <OpenChip label={shown?.label ?? ""} opens on={value !== node.tabs[0]?.value} onPress={() => setOpen(true)} />
-      <Sheet visible={open} onClose={() => setOpen(false)} label={t("choose")}>
-        <SheetScroll>
-          {node.tabs.map((tab) => <OptionRow key={tab.value} title={tab.label} icon={iconOf(tab.icon)} on={tab.value === value} onPress={() => { setOpen(false); choose(tab.value); }} />)}
-        </SheetScroll>
-      </Sheet>
+      <View ref={anchor} collapsable={false}><OpenChip label={label} opens on={on} onPress={() => setOpen(true)} /></View>
+      <Menu
+        anchor={anchor} visible={open} onClose={() => setOpen(false)} label={name}
+        items={lines.map((line) => ({ key: line.value || "none", icon: line.icon, title: line.title, note: line.note, disabled: line.disabled, on: line.value === value, onPress: () => { if (line.value !== value) onChoose(line.value); } }))}
+      />
     </>
   );
 }
@@ -129,9 +145,16 @@ function FilterChip({ chip }: { chip: FilterChipSpec }) {
   const [only] = fields;
   // Un seul oui ou non : la puce EST l'interrupteur.
   if (fields.length === 1 && only.kind === "toggle") return <OpenChip label={title} on={boolOf(only.value)} onPress={() => restate({}, { [only.key]: !boolOf(only.value) })} />;
+  const picked = fields.length === 1 && only.kind === "select";
+  const label = summary && (posed || picked && title === only.label) ? summary : title;
+  // Un seul choix, appliqué tout de suite : un menu. Des images, une aide longue ou plusieurs champs : une feuille.
+  if (picked && chip.live && !only.hint && only.options.every(({ image }) => image === null)) {
+    const lines = only.options.map((one) => ({ value: one.value, title: one.label, note: one.hint ?? undefined, disabled: one.disabled }));
+    return <ChoiceChip label={label} name={title} on={posed} value={textOf(only.value)} lines={lines} onChoose={(next) => restate({}, { [only.key]: next })} />;
+  }
   return (
     <>
-      <OpenChip label={summary && (posed || chip.fields.length === 1 && only.kind === "select" && title === only.label) ? summary : title} on={posed} opens onPress={() => setOpen(true)} />
+      <OpenChip label={label} on={posed} opens onPress={() => setOpen(true)} />
       <Sheet visible={open} onClose={() => setOpen(false)} label={title}><FilterSheet chip={chip} close={() => setOpen(false)} open={open} /></Sheet>
     </>
   );
