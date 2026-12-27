@@ -7,6 +7,8 @@ import { useLibraryShelfView, type LibraryShelfView } from "./useLibraryShelfVie
 export interface LibraryShelfList {
   view: LibraryShelfView;
   pending: boolean;
+  /** Lu, et vide. */
+  none: boolean;
   failed: boolean;
   loadingMore: boolean;
   more: () => void;
@@ -27,5 +29,5 @@ export function useLibraryList(tab: LibraryTab, sort: LibraryAlbumSort): Library
   const hasMore = !!paged?.hasNextPage;
   const more = useCallback(() => { if (hasMore && !loadingMore) void next?.(); }, [hasMore, loadingMore, next]);
   const reload = useCallback(() => void refetch(), [refetch]);
-  return { view, pending: isPending, failed: isError, loadingMore, more, reload };
+  return { view, pending: isPending, none: !isPending && !isError && view.favorites.length + view.rest.length === 0, failed: isError, loadingMore, more, reload };
 }

@@ -3,9 +3,9 @@ import { StyleSheet, View } from "react-native";
 import { Bone, useContentWidth, useKitSize } from "@/kit";
 
 export function HeadWaiting({ round }: { round?: boolean }) {
-  const { pad, wide } = useKitSize();
+  const { pad, wide, height } = useKitSize();
   const width = useContentWidth();
-  const size = pad ? (wide ? 270 : 220) : Math.min(240, Math.round(width * 0.6));
+  const size = pad ? (wide ? 270 : 220) : Math.min(240, Math.round(width * 0.6), Math.round(height * 0.27));
   return (
     <View style={[pad ? st.beside : null, st.head]}>
       {round ? null : <Bone width={size} height={size} radius={22} style={pad ? undefined : st.above} />}

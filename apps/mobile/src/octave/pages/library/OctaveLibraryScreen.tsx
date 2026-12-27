@@ -37,7 +37,7 @@ export function OctaveLibraryScreen() {
       <GiantTitle size="page" max={46} lines={1}>{t("library.title")}</GiantTitle>
       <LikedBanner />
       <Segmented options={MOBILE_LIBRARY_TABS.map((key) => ({ key, label: t(`library.${key}`) }))} value={tab} onChange={setTab} label={t("library.title")} style={st.tabs} />
-      {tab === "playlists" && !offline ? <PlaylistTools /> : null}
+      {tab === "playlists" && !offline ? <PlaylistTools none={list.none} /> : null}
       {tab === "albums" ? <AlbumTools sort={sort} onSort={keepSort} offline={offline} /> : null}
       {tab === "albums" && !offline ? <ImportedShelf /> : null}
     </View>
@@ -47,5 +47,5 @@ export function OctaveLibraryScreen() {
 
 const st = StyleSheet.create({
   head: { gap: 14, marginBottom: 14 },
-  tabs: { maxWidth: 640 },
+  tabs: { maxWidth: 720 },
 });

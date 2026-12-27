@@ -63,6 +63,8 @@ export default {
     section: "Offline",
     caption: "What is kept on this device.",
     label: "Keep kept playlists up to date on this device",
+    /** Au doigt : une phrase. */
+    short: "An added track comes by itself, a removed one leaves.",
     hint: "A track added to a kept playlist comes to the device by itself, a removed track leaves it; the library version replaces a copy from elsewhere as soon as it exists. Without a network, everything catches up when it comes back.",
   },
   player: {

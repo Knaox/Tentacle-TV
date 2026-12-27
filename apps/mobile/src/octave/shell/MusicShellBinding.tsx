@@ -59,7 +59,7 @@ export function MusicShellBinding() {
       const busy = tab === "offline" && offlineTab.running;
       return {
         key: tab, label: t(labelKey), icon: glyph(GLYPH[tab], "ink"), busy, spokenLabel: busy ? t("nav.offlineBusy") : undefined,
-        on: tab === active && (tab !== "library" || pathname === octavePaths.library), onPress: press(tab),
+        on: tab === active && pathname !== octavePaths.account && (tab !== "library" || pathname === octavePaths.library), onPress: press(tab),
       };
     });
     // Un raccourci n'existe que si l'écran qu'il ouvre est branché.

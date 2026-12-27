@@ -23,7 +23,7 @@ export const LikedBanner = memo(function LikedBanner() {
 });
 
 const st = StyleSheet.create({
-  banner: { height: 72, borderRadius: 24, maxWidth: 640 },
+  banner: { height: 72, borderRadius: 24, maxWidth: 720 },
   row: { width: "100%", flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 20 },
   name: { flex: 1 },
 });

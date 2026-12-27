@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef } from "react";
 import { usePathname } from "expo-router";
-import { setShell } from "@/kit/shell";
+import { setShell, useShell } from "@/kit/shell/shellStore";
 import { setKeptPlayHandler } from "../offline/keptPlayPort";
 import { useOctaveMode } from "../mode/octaveModeStore";
 import { OctavePagesHost } from "../pages/actions/OctavePagesHost";
@@ -20,6 +20,8 @@ const plays = (path: string): boolean => path.startsWith("/watch/") || path === 
 export function MusicHost() {
   const inOctave = useOctaveMode();
   const here = useMusicHere();
+  // Octave est monté (par son commutateur, ou par un lien, sans que le mode ait changé) : ses feuilles sont déjà là.
+  const mounted = useShell((s) => s.music !== null);
   const path = usePathname();
   const video = plays(path);
   noteMusicPath(path);
@@ -39,5 +41,5 @@ export function MusicHost() {
   }, []);
   useEffect(() => { setShell({ mini: MiniPlayer, miniShown: here }); }, [here]);
   // Le choix d'une playlist et ses avis vivent dans la coquille d'Octave : ailleurs, la musique apporte les siens.
-  return here && !inOctave ? <OctavePagesHost /> : null;
+  return here && !mounted ? <OctavePagesHost /> : null;
 }
