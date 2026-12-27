@@ -69,9 +69,6 @@ internal class LevelMeter : TeeAudioProcessor.AudioBufferSink {
         }
     }
 
-    /** La réponse du pont : un nombre, ou `null`. */
-    fun levelJson(): String = level()?.let { String.format(java.util.Locale.ROOT, "%.2f", it) } ?: "null"
-
     private fun rms16(buffer: ByteBuffer): Double? {
         val view = buffer.duplicate().order(ByteOrder.nativeOrder()).asShortBuffer()
         val n = view.remaining()

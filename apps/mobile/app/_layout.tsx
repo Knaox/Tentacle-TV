@@ -1,6 +1,4 @@
 import "react-native-reanimated";
-// Avant toute requête : la page reco se demande avec sa tête des tendances.
-import "@/reco/recoTrendingHead";
 import { useEffect, useState, useMemo, type ComponentProps } from "react";
 import { View, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -24,6 +22,7 @@ import { OfflineShell } from "@/offline/OfflineShell";
 import { SessionMessageHost } from "@/session/SessionMessageHost";
 import { DatabaseMigrationHost } from "@/databaseMigration/DatabaseMigrationHost";
 import { NoticeHost } from "@/notices/NoticeHost";
+import { MusicHost } from "@/octave/player/MusicHost";
 import { MutationFailureBinding } from "@/notices/MutationFailureBinding";
 import { ProblemJournalBinding } from "@/problems/ProblemJournalBinding";
 import { FamilyInvitationHost } from "@/family/FamilyInvitationHost";
@@ -205,6 +204,8 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {/* Les avertissements (serveur, TMDB, clé d'administration) : un à la fois, jamais sur le lecteur. */}
         <NoticeHost />
         <MutationFailureBinding />
+        {/* La musique est de toute l'app : son mini-lecteur, dans les deux modes. */}
+        <MusicHost />
         {/* Le journal local des erreurs (écran, version du serveur, erreurs non attrapées). */}
         <ProblemJournalBinding />
         {/* L'affiche d'invitation de la Famille : au lancement et en direct, jamais sur le

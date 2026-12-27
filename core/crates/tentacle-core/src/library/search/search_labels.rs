@@ -27,7 +27,7 @@ pub struct SearchTextParam {
 }
 
 impl SearchText {
-    pub(super) fn key(key: impl Into<String>, params: &[(&str, String)]) -> Self {
+    pub(crate) fn key(key: impl Into<String>, params: &[(&str, String)]) -> Self {
         Self {
             key: Some(key.into()),
             text: None,
@@ -41,7 +41,7 @@ impl SearchText {
         }
     }
 
-    pub(super) fn text(text: impl Into<String>) -> Self {
+    pub(crate) fn text(text: impl Into<String>) -> Self {
         Self {
             key: None,
             text: Some(text.into()),

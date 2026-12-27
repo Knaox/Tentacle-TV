@@ -70,6 +70,8 @@ use crate::door::{Event, Refusal};
 pub(crate) fn install(context: &CoreContext, session: Option<Session>) -> Option<SessionView> {
     let view = session.as_ref().map(Session::view);
     let other = !same_voice(context.session.current().as_deref(), session.as_ref());
+    // AVANT : la musique du compte qui s'en va s'arrête, et se dit encore en son nom.
+    crate::octave::listening::account::session_changing(context, session.as_ref());
     context.session.set(session);
     context
         .events

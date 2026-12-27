@@ -1,11 +1,12 @@
 //! LA VUE LISTE de Ma liste (`.prog`) : une ligne par titre — sa petite affiche, son nom en grand, son année et
 //! son genre, et son RUBAN, long comme le film dure ; à droite sa durée (ou ce qu'il en reste), Lire et Retirer,
 //! toujours visibles. Toute la ligne ouvre la fiche ; visée, elle habille la page de ses couleurs.
-//! Les faits (étape, part vue, reste) viennent du moteur (`UserListPage::rows`). La liste est fenêtrée.
+//! Les faits (étape, part vue, reste) et leurs mots viennent du moteur (`UserListPage::rows`, `wall::row`). La liste est fenêtrée.
 use gpui::{
     AnyElement, App, ClickEvent, Context, Div, SharedString, WeakEntity, Window, div, prelude::*, px, relative,
 };
-use tentacle_client::{CardModel, RemainingInfo, WatchStage, WatchlistRowFacts};
+use tentacle_client::wall::row;
+use tentacle_client::{CardModel, WatchStage, WatchlistRowFacts};
 use tentacle_gpui_kit::cards::{card_title, markers};
 use tentacle_gpui_kit::components::{ButtonVariant, IconButton, TitleSize, title};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
@@ -16,7 +17,8 @@ use tentacle_gpui_kit::{Icon, arrival, bench, comeback, i18n, route, t};
 
 use super::actions::play_title;
 use super::{ListPage, absent};
-use crate::library::{grid, length};
+use crate::library::grid;
+use crate::search::palette::rows::said;
 
 /// L'affiche, sa marge haute et basse, et la hauteur d'une ligne.
 const POSTER: (f32, f32) = (62.0, 93.0);
@@ -24,54 +26,14 @@ const PAD: f32 = 13.0;
 pub(super) const STRIDE: f32 = POSTER.1 + PAD * 2.0;
 /// La ligne déborde de sa colonne : son fond, au survol, respire.
 const BLEED: f32 = 14.0;
-/// Un titre sans durée connue (une série) a le ruban d'un épisode.
-const EPISODE_MINUTES: f64 = 45.0;
-
-/// « Reste 52 min », « Reste 1 h 10 min », « 3 épisodes restants ».
-fn remaining_label(left: &RemainingInfo) -> String {
-    match *left {
-        RemainingInfo::Episodes { value } => {
-            i18n::tr_with("watchlist:remainingEpisodes", &[("count", value.to_string())])
-        }
-        RemainingInfo::Minutes { value } => {
-            let time = length((value * 600_000_000.0) as i64).unwrap_or_default();
-            t!("mue:scene.left", time = time)
-        }
-    }
-}
-
-/// La durée d'un titre, en minutes.
-fn minutes(card: &CardModel) -> f64 {
-    (card.item.run_time_ticks.filter(|ticks| *ticks > 0)).map_or(EPISODE_MINUTES, |ticks| ticks as f64 / 600_000_000.0)
-}
-
 /// « 1958 · Thriller » ; une série le dit.
 fn meta_line(card: &CardModel) -> String {
-    let item = &card.item;
-    let genre = item.genres.as_ref().and_then(|genres| genres.first().cloned());
-    [
-        item.production_year.map(|year| year.to_string()),
-        (item.r#type != "Movie").then(|| i18n::tr("common:series")),
-        genre,
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>()
-    .join(" · ")
+    row::meta(&card.item).iter().map(said).collect::<Vec<_>>().join(" · ")
 }
 
 /// Ce que la droite de la ligne dit : où l'on en est, sinon combien le titre dure.
 fn state_line(card: &CardModel, facts: &WatchlistRowFacts) -> String {
-    match facts.stage {
-        WatchStage::Watched => i18n::tr("watchlist:finished"),
-        WatchStage::InProgress => facts.remaining.as_ref().map(remaining_label).unwrap_or_default(),
-        WatchStage::New => (card.item.run_time_ticks)
-            .filter(|_| card.item.r#type == "Movie")
-            .and_then(length)
-            .or_else(|| facts.remaining.as_ref().map(remaining_label))
-            .or_else(|| facts.duration.clone())
-            .unwrap_or_default(),
-    }
+    row::state(&card.item, facts).as_ref().map(said).unwrap_or_default()
 }
 
 impl ListPage {
@@ -83,13 +45,16 @@ impl ListPage {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Div {
-        let longest = rows.iter().map(|(card, _)| minutes(card)).fold(1.0, f64::max);
+        let longest = rows
+            .iter()
+            .map(|(card, _)| row::minutes(&card.item))
+            .fold(1.0, f64::max);
         let placed = grid::placed_rows(rows.len(), top, f32::from(window.viewport_size().height), STRIDE);
         let (first, total) = (placed.start, rows.len());
         let shown = rows.into_iter().skip(first).take(placed.len()).enumerate();
         let views = shown.map(|(index, (card, facts))| {
             let row = Row {
-                share: ((minutes(&card) / longest) as f32).clamp(0.03, 1.0),
+                share: row::share(row::minutes(&card.item), longest) as f32,
                 matched: self.match_of(&card),
                 selecting: self.selecting,
                 selected: self.selected.contains(&card.list_target_id),

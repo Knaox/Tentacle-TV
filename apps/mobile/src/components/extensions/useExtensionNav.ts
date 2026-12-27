@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter } from "expo-router";
+import { useAsLastTime } from "@/kit/shell/useAsLastTime";
+import { useActivePlugins } from "@/hooks/useActivePlugins";
 import { useExtensionTab, type ExtensionPluginGroup, type FeatherName } from "@/hooks/useExtensionSections";
 import { resumeSectionFor, useActiveExtensionPlugin } from "./extensionNavState";
 
@@ -14,7 +16,8 @@ import { resumeSectionFor, useActiveExtensionPlugin } from "./extensionNavState"
  *   la colonne, elle, liste chaque plugin.
  */
 export function useExtensionNav() {
-  const ext = useExtensionTab();
+  // Au lancement, l'onglet attend la réponse à la place qu'il avait.
+  const ext = useAsLastTime("extensions", useExtensionTab(), useActivePlugins().data !== undefined);
   const router = useRouter();
   const pathname = usePathname();
   const activePluginId = useActiveExtensionPlugin();

@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
 
-use super::codes::{RapidVia, parse_code, parse_link};
+use super::codes::RapidVia;
 use super::invite;
 use crate::accounts::access::account_connect_refusal_of;
 use crate::context::CoreContext;
@@ -78,32 +78,18 @@ pub struct RapidRequest {
     pub administrator: bool,
 }
 
-/// L'issue d'une recherche. ⚠️ L'étiquette est `outcome`, jamais `kind` : la demande trouvée porte
-/// déjà un champ `kind` (la sorte d'appareil), que l'étiquette écraserait.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "outcome", rename_all = "camelCase", rename_all_fields = "camelCase")]
-#[ts(export)]
-pub enum RapidLookup {
-    Found(RapidRequest),
-    /// Ni six chiffres, ni huit signes dont la clé de contrôle tient : rien n'a été demandé.
-    BadCode,
-    /// Le refus du serveur, par son code.
-    Refused {
-        #[serde(deserialize_with = "crate::wire::fixed")]
-        code: crate::wire::FixedStr,
-    },
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "outcome", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[ts(export)]
 pub enum RapidApproval {
     /// Validée (ou refusée, pour `deny`) : l'appareil l'apprend à son prochain relevé.
     Done { device_name: Option<String> },
-    /// Le refus du serveur, par son code.
+    /// Le refus du serveur, par son code. `gone` : la demande n'existe plus, il faut un autre code ; sinon elle vit
+    /// toujours, et la question reste posée.
     Refused {
         #[serde(deserialize_with = "crate::wire::fixed")]
         code: crate::wire::FixedStr,
+        gone: bool,
     },
     /// Le serveur refuse ce COMPTE (désactivé, hors plage, trop de sessions) :
     /// son code (`accountAccess:refusals.<code>`) et le maximum fixé, s'il y en a un.
@@ -190,38 +176,6 @@ pub async fn entry(context: &CoreContext) -> Result<RapidEntry, Refusal> {
     })
 }
 
-/// `rapid/lookup` : un code tapé, ou le lien d'un QR code (qui porte aussi la clé de l'appareil).
-pub async fn lookup(context: &CoreContext, input: &str) -> Result<RapidLookup, Refusal> {
-    let link = parse_link(input.trim());
-    let typed = link.as_ref().map_or(input, |link| link.code.as_str());
-    let Some((_, code)) = parse_code(typed) else {
-        return Ok(RapidLookup::BadCode);
-    };
-    let mut body = json!({ "code": code });
-    if let Some(key) = link.and_then(|link| link.key) {
-        body["key"] = json!(key);
-    }
-    let server = context.tentacle().map_err(|error| Refusal(error.code()))?;
-    let request = server
-        .request(HttpMethod::Post, "/api/quick-connect/lookup", &[])
-        .json(&body);
-    let response = context
-        .host
-        .http
-        .send(request)
-        .await
-        .map_err(|error| Refusal(error.code()))?;
-    if !response.is_success() {
-        return Ok(RapidLookup::Refused {
-            code: refusal_of(response.status, &response.body),
-        });
-    }
-    response
-        .json::<RapidRequest>()
-        .map(RapidLookup::Found)
-        .ok_or(Refusal("server_unreadable"))
-}
-
 /// Les refus après lesquels la demande n'existe plus : il n'y a plus rien à confirmer.
 const GONE: [&str; 3] = ["unknown_code", "expired", "already_approved"];
 
@@ -232,7 +186,7 @@ pub async fn decide(context: &CoreContext, gesture: &str, request_id: &str) -> R
     let outcome = send(context, gesture, request_id).await;
     let over = match &outcome {
         Ok(RapidApproval::Done { .. }) => true,
-        Ok(RapidApproval::Refused { code }) => GONE.contains(code),
+        Ok(RapidApproval::Refused { gone, .. }) => *gone,
         Ok(RapidApproval::AccountRefused { .. }) | Err(_) => false,
     };
     if let Some(paused) = paused.filter(|_| !over) {
@@ -265,8 +219,10 @@ async fn send(context: &CoreContext, gesture: &str, request_id: &str) -> Result<
             max_sessions: refusal.max_sessions,
         });
     }
+    let code = refusal_of(response.status, &response.body);
     Ok(RapidApproval::Refused {
-        code: refusal_of(response.status, &response.body),
+        code,
+        gone: GONE.contains(&code),
     })
 }
 

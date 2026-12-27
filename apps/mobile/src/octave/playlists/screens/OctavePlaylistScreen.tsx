@@ -13,10 +13,10 @@ import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Import, ListMusic, MoreHorizontal, Search } from "lucide-react-native";
 import { useImportInto } from "@tentacle-tv/api-client";
-import { enrichListRows, markPlayerSuggested, queueActions, type ListRow } from "@tentacle-tv/shared/octave";
+import { enrichListRows, type ListRow } from "@tentacle-tv/shared/octave";
 import { typography, useTheme } from "@/theme";
 import { useOctavePagesProvider, usePagesPlayer } from "../../pages";
-import { playFrom } from "../../pages/env/playFrom";
+import { markSuggested, playFrom } from "../../pages/env/playFrom";
 import { libraryPlaylistKey } from "@tentacle-tv/offline-core/music";
 import { KeepCollectionButton } from "../../offline/KeepCollectionButton";
 import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
@@ -41,7 +41,7 @@ import { EnrichBar } from "../enrich/EnrichBar";
 import { EnrichToggle } from "../enrich/EnrichToggle";
 import { usePlaylistEnrich } from "../enrich/usePlaylistEnrich";
 import { PlaylistSuggestionsSection } from "../suggestions/PlaylistSuggestionsSection";
-import { usePlaylistSuggestionGestures } from "../suggestions/usePlaylistSuggestions";
+import { usePlaySuggestion } from "../suggestions/usePlaylistSuggestions";
 
 export function OctavePlaylistScreen({ id }: { id: string }) {
   const { t } = useTranslation("music");
@@ -75,8 +75,8 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
   const shownRows = useMemo(() => (enriched.shown ? enrichListRows(order.rows, enriched.enrich.suggestions) : order.rows), [enriched.enrich.suggestions, enriched.shown, order.rows]);
   const shownTracks = useMemo(() => shownRows.map((r) => r.track), [shownRows]);
   const suggestedKeys = useMemo(() => new Set(shownRows.flatMap((r) => (r.suggestion ? [r.track.key] : []))), [shownRows]);
-  // « Suggestions pour la suite » (S1205) : à part, sous les titres ; elles partent au bout de la file de chaque lancement.
-  const next = usePlaylistSuggestionGestures(id, shownTracks);
+  // « Suggestions pour la suite » (S1205) : à part, sous les titres ; en toucher une la joue, la playlist devant elle.
+  const playSuggestion = usePlaySuggestion(id, shownTracks);
 
   // Hors ligne, la page gardée (son dernier affichage en ligne) se montre ; sans elle, la playlist gardée sur l'appareil.
   if (page.view === "kept" || page.view === "offlineMissing") return <OfflinePageFallback keptKey={page.keptKey} />;
@@ -99,13 +99,10 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
         canPlay={tracks.length > 0}
         // La lecture suit l'ordre AFFICHÉ (trié, cherché) : « Lecture » joue ce qu'on voit.
         onPlay={() => {
-          playFrom(player, shownTracks, 0, contextId, next.shape);
-          if (player) markPlayerSuggested(player, contextId, suggestedKeys);
+          playFrom(player, markSuggested(shownTracks, suggestedKeys), 0, contextId);
         }}
         onShuffle={() => {
-          if (!player) return;
-          queueActions.playShuffled(player, shownTracks, contextId, next.shape);
-          markPlayerSuggested(player, contextId, suggestedKeys);
+          player?.playShuffled(markSuggested(shownTracks, suggestedKeys), contextId);
         }}
         // Garder la playlist ENTIÈRE sur l'appareil (et la tenir à jour), comme le bureau.
         extra={
@@ -167,8 +164,7 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
       actions={actions}
       suggestions={enriched.shown ? enriched.enrich.suggestions : undefined}
       suggestionActions={enriched.suggestionActions}
-      shape={next.shape}
-      footer={(scrollY) => <PlaylistSuggestionsSection playlistId={id} tracks={allTracks} scrollY={scrollY} gutter={gutter} onPlay={next.playSuggestion} />}
+      footer={(scrollY) => <PlaylistSuggestionsSection playlistId={id} tracks={allTracks} scrollY={scrollY} gutter={gutter} onPlay={playSuggestion} />}
     />
   );
 }

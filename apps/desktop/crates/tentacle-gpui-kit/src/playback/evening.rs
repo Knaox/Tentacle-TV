@@ -9,23 +9,15 @@
 //! gardé d'un lancement à l'autre.
 use std::sync::{Mutex, PoisonError};
 
-/// Un titre de la soirée, ce qu'il faut pour l'annoncer et l'ouvrir.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct EveningTitle {
-    /// Ce qui se LIT : le film, ou l'épisode à reprendre d'une série.
-    pub item_id: String,
-    pub name: String,
-    /// Le nom de la série d'un épisode.
-    pub series: Option<String>,
-    /// Son décor (16:9), sinon son affiche.
-    pub image: Option<String>,
-}
+use tentacle_client::wall::evening::Evening;
+pub use tentacle_client::wall::evening::EveningTitle;
 
-static EVENING: Mutex<Vec<EveningTitle>> = Mutex::new(Vec::new());
+/// Ici, dans la mémoire de l'app : le lecteur la lit pendant le dessin. La règle est au moteur (`library::wall::evening`).
+static EVENING: Mutex<Evening> = Mutex::new(Evening::none());
 
 /// Pose la soirée ; elle remplace la précédente.
 pub fn start(titles: Vec<EveningTitle>) {
-    *EVENING.lock().unwrap_or_else(PoisonError::into_inner) = titles;
+    *EVENING.lock().unwrap_or_else(PoisonError::into_inner) = Evening(titles);
 }
 
 /// Le compte change, ou l'on n'en veut plus.
@@ -35,18 +27,12 @@ pub fn stop() {
 
 /// Ce qui suit ce titre dans la soirée ; `None` : il n'en est pas, ou c'est le dernier.
 pub fn after(item_id: &str) -> Option<EveningTitle> {
-    neighbour(item_id, 1)
+    EVENING.lock().unwrap_or_else(PoisonError::into_inner).after(item_id)
 }
 
 /// Ce qui le précède.
 pub fn before(item_id: &str) -> Option<EveningTitle> {
-    neighbour(item_id, -1)
-}
-
-fn neighbour(item_id: &str, step: isize) -> Option<EveningTitle> {
-    let evening = EVENING.lock().unwrap_or_else(PoisonError::into_inner);
-    let at = evening.iter().position(|title| title.item_id == item_id)?;
-    evening.get(at.checked_add_signed(step)?).cloned()
+    EVENING.lock().unwrap_or_else(PoisonError::into_inner).before(item_id)
 }
 
 #[cfg(test)]

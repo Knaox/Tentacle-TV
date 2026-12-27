@@ -76,7 +76,7 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
         style={[StyleSheet.absoluteFill, move]}
       >
       <Animated.View layout={MORPH} style={[st.column, { boxShadow: COLUMN_SHADOW[skinMode], width, top: Math.max(COLUMN.margin, safe.top + 4), bottom: Math.max(COLUMN.margin, safe.bottom - 8) }]}>
-        <MorphGlass radius={COLUMN.radius} />
+        <MorphGlass radius={COLUMN.radius} weight="tall" />
         <View style={[st.mark, thin && st.markThin]}>
           <Press label={t("home")} onPress={() => sections[0]?.items[0]?.onPress()}><TentacleLogo size={36} /></Press>
           {thin ? null : <Txt kind="strong" lines={1} style={st.name}>Tentacle TV</Txt>}
@@ -99,7 +99,8 @@ export const SideColumn = memo(function SideColumn({ mode, sections, foot, statu
             </View>
           ))}
         </ScrollView>
-        {Mini && miniShown ? <View style={st.mini}><Mini layout={thin ? "columnThin" : "column"} /></View> : null}
+        {/* Dans Octave, la musique a son propre pied sous les pages (`octave/player/dock`). */}
+        {Mini && miniShown && mode === "films" ? <View style={st.mini}><Mini layout={thin ? "columnThin" : "column"} /></View> : null}
         <Animated.View style={[st.foot, styles.edge.line]}>{foot(thin)}</Animated.View>
       </Animated.View>
       </Animated.View>

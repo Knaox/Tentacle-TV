@@ -12,7 +12,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { ownedCount, useOwnedTracks, usePlayabilityProbe } from "@tentacle-tv/api-client";
 import { useOctavePagesProvider } from "../env/pagesEnv";
-import { queueActions } from "@tentacle-tv/shared/octave";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { PullGuard } from "@/kit/navigation/PullGuard";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
@@ -96,7 +95,7 @@ export function TrackCollectionPage({ head, tracks: raw, contextId, pending, fai
           scrollY={scrollY}
           canPlay={tracks.length > 0}
           onPlay={() => playFrom(player, tracks, 0, contextId)}
-          onShuffle={() => player && queueActions.playShuffled(player, tracks, contextId)}
+          onShuffle={() => player?.playShuffled(tracks, contextId)}
           meta={<MetaLine parts={[meta, head.extraMeta?.(owned)]} />}
           extra={pending ? undefined : (extra?.(tracks) ?? undefined)}
         />

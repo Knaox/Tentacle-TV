@@ -11,7 +11,7 @@ import { CircleMinus, Heart, HeartOff, ListEnd, ListPlus, ListStart } from "luci
 import { useTranslation } from "react-i18next";
 import { likeOverrideOf, openPlaylistChooserForMany } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { bulkLikePlan, isDestructiveSelectionAction, queueActions, SELECTION_ACTION_LABEL, selectionActions, type SelectionActionId } from "@tentacle-tv/shared/octave";
+import { bulkLikePlan, isDestructiveSelectionAction, SELECTION_ACTION_LABEL, selectionActions, type SelectionActionId } from "@tentacle-tv/shared/octave";
 import { GlassSurface } from "@/components/ui";
 import { typography, useTheme } from "@/theme";
 import { haptic } from "@/utils/haptics";
@@ -51,10 +51,10 @@ export function MobileSelectionBar({ count, total, tracks, bottom, onSelectAll, 
     haptic("tap");
     if (id === "addToPlaylist") openPlaylistChooserForMany(tracks.filter(actions.canAddToPlaylist));
     else if (id === "playNext" && player) {
-      queueActions.playNext(player, tracks);
+      player.playNext(tracks);
       showNotice("success", t("selection.playNext", { count: tracks.length }));
     } else if (id === "enqueue" && player) {
-      queueActions.enqueue(player, tracks);
+      player.enqueue(tracks);
       showNotice("success", t("selection.queued", { count: tracks.length }));
     } else if (id === "like" || id === "unlike") {
       for (const track of likePlan.tracks) void actions.toggleLike(track, { quiet: true });

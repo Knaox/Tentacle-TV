@@ -1,15 +1,15 @@
 //! « AU HASARD » : un titre pas encore vu, proposé en tête de la bibliothèque avec son décor ; un second appui
-//! en propose un autre. Le tirage est celui de Jellyfin (`SortBy=Random`), sur ce que la grille montre : la
-//! recherche et les filtres posés tiennent. Le titre d'après se prépare d'avance, son image comprise.
+//! en propose un autre. Le tirage est au moteur (`library::wall::pick`) : la recherche et les filtres
+//! posés tiennent. Le titre d'après se prépare d'avance, son image comprise.
 use gpui::{App, Context, EntityId, Subscription, px};
-use tentacle_client::{CardModel, Client, LibraryBrowseState};
+use tentacle_client::{CardModel, LibraryBrowseState};
 use tentacle_gpui_kit::components::{modal, toast};
-use tentacle_gpui_kit::engine::{self, Refused};
+use tentacle_gpui_kit::engine;
 use tentacle_gpui_kit::motion::swap::Swap;
 use tentacle_gpui_kit::theme::film;
 use tentacle_gpui_kit::{comeback, images, page, route, t};
 
-use super::{LibraryPage, sort};
+use super::LibraryPage;
 use crate::ask;
 
 pub(super) struct Pick {
@@ -38,44 +38,10 @@ impl Pick {
     }
 }
 
-/// Le tirage : la grille montrée, ses filtres, ce qui n'est pas vu, dans le désordre. PUR.
-fn drawing_state(state: &LibraryBrowseState) -> LibraryBrowseState {
-    let mut wanted = sort::wire(state);
-    wanted.sort_by = "Random".to_owned();
-    // « En cours » est déjà un choix parmi les titres pas finis : il tient.
-    if wanted.status_filter.as_deref().is_none_or(str::is_empty) {
-        wanted.status_filter = Some("IsUnplayed".to_owned());
-    }
-    wanted
-}
-
-/// Le prochain titre du tirage : sa carte entière (résumé, logo, décor). Rend aussi ce qui reste à tirer.
-async fn draw(
-    client: Client,
-    library: String,
-    state: LibraryBrowseState,
-    mut deck: Vec<String>,
-    shown: Option<String>,
-) -> Result<(Option<CardModel>, Vec<String>), Refused> {
-    if deck.is_empty() {
-        let page = ask::library_page_cards(client.clone(), library, state, 0).await?;
-        deck = page.cards.into_iter().rev().map(|card| card.item.id).collect();
-        // Jamais deux fois de suite le même, sauf s'il est seul.
-        if deck.len() > 1 {
-            deck.retain(|id| Some(id) != shown.as_ref());
-        }
-    }
-    let Some(id) = deck.pop() else {
-        return Ok((None, deck));
-    };
-    let card = ask::cards_by_ids(&client, vec![id]).await?.into_iter().next();
-    Ok((card, deck))
-}
-
 impl LibraryPage {
     /// « Au hasard », et « Un autre ».
     pub(super) fn pick_one(&mut self, cx: &mut Context<Self>) {
-        let state = drawing_state(&self.state);
+        let state = self.state.clone();
         if self.pick.drawn_for.as_ref() != Some(&state) {
             (self.pick.deck, self.pick.next) = (Vec::new(), None);
             self.pick.drawn_for = Some(state);
@@ -112,7 +78,7 @@ impl LibraryPage {
         let shown = self.pick.card.as_ref().map(|card| card.item.id.clone());
         let asked = state.clone();
         cx.spawn(async move |page, cx| {
-            let answer = draw(client, library, asked, deck, shown.clone()).await;
+            let answer = ask::pick_one(&client, library, asked, deck, shown.clone()).await;
             let _ = page.update(cx, |page, cx| {
                 page.pick.drawing = false;
                 if page.pick.drawn_for.as_ref() != Some(&state) {
@@ -173,31 +139,5 @@ impl LibraryPage {
         self.pick.card = None;
         self.wear_own(cx);
         cx.notify();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_draw_keeps_the_filters_and_leaves_out_what_is_seen() {
-        let state = LibraryBrowseState {
-            sort_by: sort::COLOR.to_owned(),
-            rating_min: Some(7.0),
-            is_favorite: true,
-            ..LibraryBrowseState::default()
-        };
-        let drawn = drawing_state(&state);
-        assert_eq!(
-            (drawn.sort_by.as_str(), drawn.status_filter.as_deref()),
-            ("Random", Some("IsUnplayed"))
-        );
-        assert_eq!((drawn.rating_min, drawn.is_favorite), (Some(7.0), true));
-        let going = LibraryBrowseState {
-            status_filter: Some("IsResumable".to_owned()),
-            ..state
-        };
-        assert_eq!(drawing_state(&going).status_filter.as_deref(), Some("IsResumable"));
     }
 }

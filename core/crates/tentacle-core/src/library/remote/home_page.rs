@@ -15,8 +15,9 @@ use ts_rs::TS;
 
 use super::fetch::{Remote, join_all};
 pub use super::hero_slides::HeroSlide;
-use super::hero_slides::hero_slides;
-use super::home_parts::{describe_rows, reco_hero_items};
+use super::hero_slides::{HeroReco, hero_slides};
+pub use super::home_parts::{HeroDraw, home_page};
+use super::home_parts::{describe_rows, featured, reco_hero_items};
 use super::libraries::{LibraryEntry, futures_pair, libraries};
 use super::{detail, home};
 use crate::context::CoreContext;
@@ -176,10 +177,10 @@ struct Sources {
     featured: Option<Vec<MediaItem>>,
     fixed: Option<Option<MediaItem>>,
     /// Les titres « Pour vous » de la bannière (modes reco) ; `None` : le mode ne les lit pas.
-    reco: Option<Vec<(MediaItem, String)>>,
+    reco: Option<Vec<(MediaItem, HeroReco)>>,
 }
 
-async fn read_sources(remote: &Remote) -> Sources {
+async fn read_sources(remote: &Remote, drawn: &[String]) -> Sources {
     type Read<'a> = std::pin::Pin<Box<dyn Future<Output = Part> + 'a>>;
     enum Part {
         Libraries(Option<Vec<LibraryEntry>>),
@@ -190,7 +191,7 @@ async fn read_sources(remote: &Remote) -> Sources {
     let reads: Vec<Read<'_>> = vec![
         Box::pin(async { Part::Libraries(libraries(remote).await.ok()) }),
         Box::pin(async { Part::Resume(home::resume(remote).await.ok()) }),
-        Box::pin(async { Part::Featured(home::featured(remote).await.ok()) }),
+        Box::pin(async { Part::Featured(featured(remote, drawn).await) }),
         // Les listes de séries des cartes de la bannière, lues d'avance (`cards::warm_lists`).
         Box::pin(async {
             super::cards::warm_lists(&remote.context, remote).await;
@@ -215,13 +216,13 @@ async fn read_sources(remote: &Remote) -> Sources {
     sources
 }
 
-/// La page d'accueil du compte.
-pub async fn home_page(context: &CoreContext) -> Result<HomePageModel, Refusal> {
+/// La page d'accueil, sur un tirage donné.
+pub async fn home_page_drawn(context: &CoreContext, draw: &HeroDraw) -> Result<HomePageModel, Refusal> {
     let remote = Remote::open(context)?;
     // De FRONT (D-32) : la mise en page du compte et ce qui ne dépend pas d'elle (bibliothèques,
     // reprise, titres à la une). En série, chaque étape coûtait un aller-retour et le temps du
     // serveur ; `Views`, demandé des deux côtés, ne part qu'une fois (`net/coalesce.rs`).
-    let (view, mut sources) = futures_pair(home_layout(context), read_sources(&remote)).await;
+    let (view, mut sources) = futures_pair(home_layout(context), read_sources(&remote, &draw.titles)).await;
     let view = view?;
     let layout = view.layout;
     let fixed_id = (layout.hero_mode == "fixed")
@@ -240,7 +241,7 @@ pub async fn home_page(context: &CoreContext) -> Result<HomePageModel, Refusal> 
         },
         async {
             match reco_kind {
-                Some(kind) => Some(reco_hero_items(context, &remote, kind).await),
+                Some(kind) => Some(reco_hero_items(context, &remote, kind, draw.seed).await),
                 None => None,
             }
         },
@@ -281,10 +282,9 @@ pub async fn home_page(context: &CoreContext) -> Result<HomePageModel, Refusal> 
     let mut slides = hero_slides(context, &remote, &hero.items).await;
     // Une diapositive « Pour vous » porte sa clé : son habit et « Ne plus me proposer ».
     for slide in &mut slides {
-        slide.reco_key = reco
-            .iter()
-            .find(|(item, _)| item.id == slide.item.id)
-            .map(|(_, key)| key.clone());
+        let said = reco.iter().find(|(item, _)| item.id == slide.item.id);
+        slide.reco = said.map(|(_, said)| said.clone());
+        slide.reco_key = said.map(|(_, said)| said.key.clone());
     }
     let (rows, extensions_off) = describe_rows(&view.rows, &entries);
     Ok(HomePageModel {

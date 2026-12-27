@@ -8,6 +8,8 @@ const SIZE = 54;
 export interface TitleGesturesRowProps {
   /** `null` : pas encore su ; les ronds sont là, éteints. */
   states: { list: boolean; favorite: boolean; watched: boolean } | null;
+  /** Hors ligne, faux : Ma liste et le favori vivent au serveur, l'appareil ne tient que « vu ». */
+  canList?: boolean;
   onList: (on: boolean) => void;
   onFavorite: (on: boolean) => void;
   onWatched: (on: boolean) => void;
@@ -19,17 +21,21 @@ export interface TitleGesturesRowProps {
 }
 
 /** Ma liste, Favoris, Vu, Hors ligne : les quatre gestes ronds d'un titre, leur nom dessous. */
-export const TitleGesturesRow = memo(function TitleGesturesRow({ states, onList, onFavorite, onWatched, keep, beforeKeep, kind = "plain" }: TitleGesturesRowProps) {
+export const TitleGesturesRow = memo(function TitleGesturesRow({ states, canList = true, onList, onFavorite, onWatched, keep, beforeKeep, kind = "plain" }: TitleGesturesRowProps) {
   const { t } = useTranslation("titleMobile");
   const off = states === null;
   return (
     <ActionRow>
-      <NamedAction name={t("list")}>
-        <ToggleButton kind={kind} size={SIZE} icon="bookmark_simple" label={t("list")} on={states?.list ?? false} onChange={onList} disabled={off} />
-      </NamedAction>
-      <NamedAction name={t("favorite")}>
-        <ToggleButton kind={kind} size={SIZE} icon="heart" label={t("favorite")} on={states?.favorite ?? false} onChange={onFavorite} disabled={off} />
-      </NamedAction>
+      {canList ? (
+        <NamedAction name={t("list")}>
+          <ToggleButton kind={kind} size={SIZE} icon="bookmark_simple" label={t("list")} on={states?.list ?? false} onChange={onList} disabled={off} />
+        </NamedAction>
+      ) : null}
+      {canList ? (
+        <NamedAction name={t("favorite")}>
+          <ToggleButton kind={kind} size={SIZE} icon="heart" label={t("favorite")} on={states?.favorite ?? false} onChange={onFavorite} disabled={off} />
+        </NamedAction>
+      ) : null}
       <NamedAction name={t("watched")}>
         <ToggleButton kind={kind} size={SIZE} icon="check_circle" label={t("watched")} on={states?.watched ?? false} onChange={onWatched} disabled={off} />
       </NamedAction>

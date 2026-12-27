@@ -59,6 +59,15 @@ pub fn artwork_sources(context: &CoreContext, urls: Vec<String>) -> Result<Vec<S
         .collect())
 }
 
+/// De quoi rendre affichables les pochettes d'une vue, la racine de la session lue une fois ; sans séance prête : rien.
+pub fn shown_artwork(context: &CoreContext) -> impl Fn(&str) -> Option<String> {
+    let root = root(context);
+    move |url| {
+        let (base, token) = root.as_ref()?;
+        (!url.is_empty()).then(|| displayable(url, base, token.as_deref()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::displayable;

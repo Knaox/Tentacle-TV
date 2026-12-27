@@ -1,4 +1,4 @@
-// Le CRAN DEV du bureau, côté flux (desktop.yml › `prepare` et `dev-feed`). Les règles sont
+// Le CRAN DEV du bureau, côté flux (desktop.yml › `prepare`, et desktop-dev-feed.yml). Les règles sont
 // pures et testées hors ligne (`lib/desktop-feed.mjs`, `lib/desktop-feed-dev.mjs`) ; ici, les
 // seules lectures et écritures de fichiers. Rien n'est envoyé d'ici : c'est le workflow qui
 // pose l'archive puis, EN DERNIER, le flux.

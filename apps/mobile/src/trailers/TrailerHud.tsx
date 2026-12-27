@@ -9,6 +9,8 @@ import type { TrailerShowState } from "./useTrailerShow";
 
 interface TrailerHudProps {
   show: TrailerShowState;
+  /** La première image n'est pas encore venue : rien à mettre en pause. */
+  waits: boolean;
   paused: boolean;
   muted: boolean;
   progress: SharedValue<number>;
@@ -35,7 +37,7 @@ function useCaption({ entry, play, language, index, count }: TrailerShowState): 
 }
 
 /** Les commandes d'une bande-annonce, sur l'image : fermer, ce qui se joue, le son, les sous-titres, avancer, la voisine. */
-export const TrailerHud = memo(function TrailerHud({ show, paused, muted, progress, length, onClose, onPause, onMute, onSeek }: TrailerHudProps) {
+export const TrailerHud = memo(function TrailerHud({ show, waits, paused, muted, progress, length, onClose, onPause, onMute, onSeek }: TrailerHudProps) {
   const { t } = useTranslation(["titleMobile", "common"]);
   const insets = useSafeAreaInsets();
   const side = { paddingLeft: insets.left + 16, paddingRight: insets.right + 16 };
@@ -58,11 +60,11 @@ export const TrailerHud = memo(function TrailerHud({ show, paused, muted, progre
         ) : null}
         <RoundButton kind="quiet" size={44} icon={muted ? "speaker_x-fill" : "speaker_high-regular"} label={t(muted ? "soundOn" : "soundOff")} onPress={onMute} />
       </View>
-      {show.play ? (
+      {waits ? null : (
         <View pointerEvents="box-none" style={st.middle}>
           <RoundButton kind="glass" size={72} icon={paused ? "play-fill" : "pause-fill"} label={t(paused ? "play" : "pause")} onPress={onPause} />
         </View>
-      ) : null}
+      )}
       <View pointerEvents="box-none" style={[st.foot, side, { paddingBottom: insets.bottom + 14 }]}>
         <TrailerScrub progress={progress} length={length} onSeek={onSeek} />
         {show.count > 1 ? (

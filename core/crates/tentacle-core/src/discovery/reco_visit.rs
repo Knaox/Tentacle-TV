@@ -76,6 +76,22 @@ pub fn has_new_reco_content(visible: &RecoPageView, pending: &RecoPageView) -> b
     })
 }
 
+/// La page à l'écran, moins les titres que la page servie n'a plus (une rangée vidée part).
+pub fn without_removed(shown: &RecoPageView, served: &RecoPageView) -> RecoPageView {
+    let kept = |key: &str| {
+        served
+            .rows
+            .iter()
+            .any(|row| row.items.iter().any(|item| item.key == key))
+    };
+    let mut next = shown.clone();
+    for row in &mut next.rows {
+        row.items.retain(|item| kept(&item.key));
+    }
+    next.rows.retain(|row| !row.items.is_empty());
+    next
+}
+
 #[cfg(test)]
 #[path = "reco_visit_tests.rs"]
 mod tests;

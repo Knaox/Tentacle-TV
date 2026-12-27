@@ -57,3 +57,22 @@ export const OFF = {
   /** Le bouton blanc d'un lecteur, posé sur une vidéo. */
   white: 0.76,
 } as const;
+
+/**
+ * LE VERRE CLAIR SE LIT SUR TOUT. Le verre d'Apple n'éclaircit presque pas ce qui passe dessous : sur des affiches noires,
+ * une barre claire virait au gris et ses mots sombres y disparaissaient. En clair, la peau y pose donc assez de sa teinte
+ * pour qu'un mot garde 4,5 de contraste sur du noir pur, et pas davantage : la couleur du dessous passe encore. Les nombres
+ * sont les plus légers qui tiennent sur nos vingt-six peaux (`gallery/lightRules.test.ts`).
+ */
+export const GLASS_TINT = {
+  /** Un bouton, une puce, un avis, un champ : des mots à l'encre. */
+  control: 0.7,
+  /** La barre du bas : un mot sur la pastille de l'onglet allumé, une icône en couleur. */
+  bar: 0.8,
+  /** La colonne, posée à la fois sur l'image et sur la page : en plus, un seul ton de haut en bas. */
+  tall: 0.85,
+} as const;
+export type GlassWeight = keyof typeof GLASS_TINT;
+
+/** Ce que `glassSolid` couvre déjà à lui seul. */
+export const SOLID_COVER = 0.96;

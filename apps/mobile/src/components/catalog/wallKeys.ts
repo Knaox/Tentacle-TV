@@ -1,0 +1,45 @@
+/** L'ordre MONTRÉ d'un mur, et la part de lui que l'écran monte. Module PUR. */
+
+/**
+ * La bibliothèque entière vient d'arriver, ou un ordre plus juste, sous le doigt : ce qu'on regarde ne bouge pas, le reste
+ * se pose après, dans son ordre.
+ */
+export function withTail(shown: readonly string[], order: readonly string[]): string[] {
+  const here = new Set(order);
+  const kept = shown.filter((key) => here.has(key));
+  const seen = new Set(kept);
+  return [...kept, ...order.filter((key) => !seen.has(key))];
+}
+
+export interface Rows {
+  from: number;
+  to: number;
+}
+
+/** Combien de rangées d'avance, au-dessus et au-dessous de l'écran, en hauteurs d'écran. */
+const ABOVE = 0.8;
+const BELOW = 1.6;
+
+/** Les rangées à monter quand la page a défilé de `y` : `top` est le haut du mur, `row` la hauteur d'une rangée. */
+export function rowsAt(y: number, top: number, screen: number, row: number, count: number): Rows {
+  "worklet";
+  if (count === 0 || row <= 0) return { from: 0, to: 0 };
+  // Par pas de deux rangées : l'écran ne se refait pas à chaque affiche.
+  const step = (value: number) => Math.floor(value / 2) * 2;
+  const from = Math.min(count, Math.max(0, step((y - top - screen * ABOVE) / row)));
+  const to = Math.min(count, Math.max(0, step((y - top + screen * (1 + BELOW)) / row) + 2));
+  return { from: Math.min(from, to), to };
+}
+
+/** Le trait sous le doigt : `at` de 0 à 1 le long du ruban, dont `read` titres sur `total` sont lus. */
+export function bandAt(at: number, read: number, total: number): number {
+  "worklet";
+  if (read <= 0) return -1;
+  return Math.min(read - 1, Math.max(0, Math.floor(at * Math.max(total, 1))));
+}
+
+/** La rangée que tient l'emplacement `at` d'un lot de `pool`, quand l'écran commence à la rangée `first` : il n'en change que pour rentrer de l'autre côté. */
+export function ghostRow(at: number, first: number, pool: number): number {
+  "worklet";
+  return first + ((((at - first) % pool) + pool) % pool);
+}

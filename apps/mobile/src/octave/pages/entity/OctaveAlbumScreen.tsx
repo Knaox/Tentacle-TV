@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ownedCount, useAlbumOwnership, useMusicAlbumEntity, usePlayabilityProbe, useRecordMusicVisit } from "@tentacle-tv/api-client";
-import { albumPreview, inDiscOrder, longReleaseDate, queueActions } from "@tentacle-tv/shared/octave";
+import { albumPreview, inDiscOrder, longReleaseDate } from "@tentacle-tv/shared/octave";
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { typography, useTheme } from "@/theme";
@@ -119,7 +119,7 @@ export function OctaveAlbumScreen({ id }: { id: string }) {
           scrollY={scrollY}
           canPlay={tracks.length > 0}
           onPlay={() => playFrom(player, tracks, 0, contextId)}
-          onShuffle={() => player && queueActions.playShuffled(player, tracks, contextId)}
+          onShuffle={() => player?.playShuffled(tracks, contextId)}
           extra={
             preview ? undefined : (
               <>

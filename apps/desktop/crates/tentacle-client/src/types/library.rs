@@ -75,6 +75,7 @@ pub use tentacle_core::library::deletion::selection::{
     Gesture as DeletionGesture, Preview as DeletionPreview, Selection as DeletionSelection,
 };
 pub use tentacle_core::library::home::prefs::{HomeLayout, HomeLayoutInput, HomeLayoutView};
+pub use tentacle_core::library::home::scene as home_scene;
 pub use tentacle_core::library::nav_bar::{NavBarAnswer, NavBarIntent, NavBarLibrary, NavBarList, NavBarView};
 pub use tentacle_core::library::remote::account::{UserDataToggle, UserList};
 pub use tentacle_core::library::remote::browse_cards::CardPage;
@@ -119,3 +120,8 @@ pub use tentacle_core::library::home::billboard::{
     BILLBOARD_CROSSFADE_MS, BILLBOARD_ENTRY_FADE_MS, BILLBOARD_IDLE_MS, BILLBOARD_ROTATE_MS, BillboardActivity,
     BillboardPlacement, billboard_activity, billboard_idle,
 };
+// ── LE MUR (tri par couleur, « Au hasard », la série en cours, la soirée) : le module entier. Ses règles PURES se lisent
+// pendant le dessin (l'ordre d'une grille, la couleur d'un trait), comme celles de l'apparence.
+pub use tentacle_core::library::search::found::{PersonFound, SearchFound as EngineSearchFound};
+pub use tentacle_core::library::wall;
+pub use tentacle_core::library::wall::door::{WallAnswer, WallIntent};

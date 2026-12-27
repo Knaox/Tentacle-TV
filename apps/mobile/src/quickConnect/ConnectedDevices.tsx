@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreGesture, useCoreQuery, useWhenTexts } from "@tentacle-tv/api-client";
@@ -6,7 +6,7 @@ import type { RapidSession } from "@tentacle-tv/core/generated/RapidSession";
 import { Bone, Button, Caption, EmptyLine, Panel, Row } from "@/kit";
 import { toast } from "@/kit/shell";
 import { ConfirmSheet } from "./ConfirmSheet";
-import { onConnected } from "./justConnected";
+import { useNewcomers } from "./justConnected";
 import { kindIcon } from "./kinds";
 import { refusalText } from "./refusalWords";
 
@@ -23,9 +23,7 @@ export function ConnectedDevices() {
     refused: (code) => toast({ text: refusalText(code, t), icon: "warning-regular" }),
   });
   const { reload } = sessions;
-  const again = useRef(reload);
-  again.current = reload;
-  useEffect(() => onConnected(() => void again.current()), []);
+  useNewcomers(reload);
   const list = sessions.data ?? [];
   const dates = useWhenTexts(list.map(({ createdAt }) => ({ atMs: Date.parse(createdAt), style: "long" as const })));
   return (

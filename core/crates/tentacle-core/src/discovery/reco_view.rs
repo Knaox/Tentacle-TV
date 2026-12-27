@@ -13,7 +13,7 @@ use crate::door::Refusal;
 use crate::session::Provider;
 
 use super::reco_view_card::card;
-pub use super::reco_view_card::{reco_poster_url, reco_poster_url_sized};
+pub use super::reco_view_card::{hero_facts, reco_poster_url, reco_poster_url_sized};
 
 /// Clé de rangée → clé i18n (espace `reco`). Clé inconnue : « Pour vous ».
 const ROW_TITLE_KEYS: &[(&str, &str)] = &[

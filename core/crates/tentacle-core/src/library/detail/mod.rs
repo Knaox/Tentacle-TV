@@ -32,6 +32,7 @@ pub mod saga;
 pub mod seasons;
 #[cfg(test)]
 mod tests;
+pub mod title_identity;
 pub mod title_sheet;
 #[cfg(test)]
 mod title_sheet_tests;

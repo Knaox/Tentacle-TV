@@ -82,6 +82,58 @@ fn a_typed_code_or_a_qr_link_finds_the_request_and_a_typo_asks_nothing() {
 }
 
 #[test]
+fn an_unknown_code_from_another_servers_qr_says_where_it_comes_from() {
+    let host = approver(r#"{"enabled":true,"account":true,"relay":true}"#);
+    let refused = |status: u16, error: &str, input: String| {
+        let body = format!(r#"{{"error":"{error}"}}"#);
+        host.http
+            .json(HttpMethod::Post, "/api/quick-connect/lookup", status, &body);
+        host.ask(json!({ "domain": "rapid", "type": "lookup", "input": input }))["data"]["code"].clone()
+    };
+    let link = |server: &str| format!("{server}/c#v=1&c=482913");
+    let own = crate::host::testing::TEST_SERVER_URL;
+
+    assert_eq!(
+        refused(404, "unknown_code", link("https://ailleurs.test")),
+        "other_server"
+    );
+    // Le nôtre, à une barre près ; un code tapé ; un lien qui ne nomme aucun serveur.
+    assert_eq!(refused(404, "unknown_code", link(&format!("{own}/"))), "unknown_code");
+    assert_eq!(refused(404, "unknown_code", "482913".to_owned()), "unknown_code");
+    assert_eq!(
+        refused(404, "unknown_code", "tentacle://quick-connect#v=1&c=482913".to_owned()),
+        "unknown_code"
+    );
+    // Un autre refus garde le sien : la demande existe bien ici.
+    assert_eq!(
+        refused(409, "key_mismatch", link("https://ailleurs.test")),
+        "key_mismatch"
+    );
+}
+
+#[test]
+fn a_request_that_no_longer_exists_needs_another_code() {
+    let host = approver(r#"{"enabled":true,"account":true,"relay":true}"#);
+    for (status, code, gone) in [
+        (404, "unknown_code", true),
+        (410, "expired", true),
+        (409, "already_approved", true),
+        (502, "jellyfin_unreachable", false),
+        (403, "disabled", false),
+    ] {
+        for gesture in ["approve", "deny"] {
+            let path = format!("/api/quick-connect/{gesture}");
+            host.http
+                .json(HttpMethod::Post, &path, status, &json!({ "error": code }).to_string());
+            assert_eq!(
+                host.ask(json!({ "domain": "rapid", "type": gesture, "requestId": "0123" }))["data"],
+                json!({ "outcome": "refused", "code": code, "gone": gone })
+            );
+        }
+    }
+}
+
+#[test]
 fn approving_denying_listing_and_revoking_say_what_the_server_says() {
     let host = approver(r#"{"enabled":true,"account":true,"relay":true}"#);
     let id = "0123456789abcdef0123456789abcdef";
@@ -104,7 +156,7 @@ fn approving_denying_listing_and_revoking_say_what_the_server_says() {
     );
     assert_eq!(
         host.ask(json!({ "domain": "rapid", "type": "approve", "requestId": id }))["data"],
-        json!({ "outcome": "refused", "code": "personal_session_required" })
+        json!({ "outcome": "refused", "code": "personal_session_required", "gone": false })
     );
     host.http.json(
         HttpMethod::Post,
@@ -114,7 +166,7 @@ fn approving_denying_listing_and_revoking_say_what_the_server_says() {
     );
     assert_eq!(
         host.ask(json!({ "domain": "rapid", "type": "approve", "requestId": id }))["data"],
-        json!({ "outcome": "refused", "code": "server_error" })
+        json!({ "outcome": "refused", "code": "server_error", "gone": false })
     );
     host.http
         .json(HttpMethod::Post, "/api/quick-connect/deny", 200, r#"{"denied":true}"#);

@@ -164,6 +164,8 @@ pub fn on_engine(octave: &mut OctaveState, fx: &mut Vec<Effect>, event: &EngineE
             octave.player.snapshot.origin = Some(origin.clone());
             octave.player.touch();
         }
-        EngineEvent::Attach { absolute_sources } => octave.player.absolute_sources = *absolute_sources,
+        // `scope` : la coquille (`door/player.rs`) le remet à l'écoute, qui pose aussi son guet.
+        EngineEvent::Attach { absolute_sources, .. } => octave.player.absolute_sources = *absolute_sources,
+        EngineEvent::AppClosed => crate::octave::listening::account::app_closed(octave, fx),
     }
 }

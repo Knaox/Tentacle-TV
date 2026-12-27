@@ -63,6 +63,14 @@ pub fn configure(context: &CoreContext, enabled: bool, direct_streams: bool) {
     }
 }
 
+/// Un autre compte : ses manifestes se reliront à la première requête.
+pub fn forget_manifests(context: &CoreContext) {
+    context.with_state(|state: &mut ClientFetchState| {
+        state.manifests = None;
+        state.manifests_at = 0;
+    });
+}
+
 pub fn announcing(context: &CoreContext) -> bool {
     context.read_state(|state: &ClientFetchState| state.enabled)
 }

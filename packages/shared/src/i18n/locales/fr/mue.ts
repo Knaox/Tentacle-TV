@@ -137,6 +137,7 @@ export default {
     pickKicker: "Pourquoi pas celui-ci ?",
     nothingUnseen: "Vous avez tout vu ici.",
     seen: "Vu",
+    episodesSeen: "{{count}} vus sur {{total}}",
     share: "Partager",
     evening: "Lancer la soirée",
     addAll: "Tout ajouter à ma liste",

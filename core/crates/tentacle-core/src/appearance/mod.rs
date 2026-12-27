@@ -29,6 +29,7 @@ mod palette_tests;
 pub use action::Action;
 pub use color::Srgb;
 pub use colors::{ActionFill, Colors, Material, Schemes};
+pub use door::pixels_of;
 pub use door::{AppearanceAnswer, AppearanceIntent, handle};
 pub use handheld::Handheld;
 pub use look::{FilmMode, Look, Place, scene_edge};

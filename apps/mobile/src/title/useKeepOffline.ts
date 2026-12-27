@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useDeviceGroupState, useDeviceItemState } from "@/hooks/offline/useDeviceState";
 import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
+import { useOfflineMode } from "@/offline/useOfflineMode";
 import { openKeepOffline } from "@/offline/keep/keepOfflineStore";
 
 export interface KeepOffline {
@@ -23,6 +24,7 @@ export function useKeepOffline(title: { id: string; kind: string } | null): Keep
   const { t } = useTranslation(["offline", "titleMobile"]);
   const router = useRouter();
   const { canKeep } = useOfflineVisibility();
+  const offline = useOfflineMode();
   const series = title?.kind === "Series";
   const own = useDeviceItemState(series ? undefined : title?.id);
   const group = useDeviceGroupState(series ? title?.id : undefined);
@@ -31,7 +33,7 @@ export function useKeepOffline(title: { id: string; kind: string } | null): Keep
   const kept = series ? group.kept > 0 : own === "complete";
   const state = active ? "active" : kept ? "kept" : "idle";
   // Une série en partie gardée rouvre sa feuille : il reste des saisons.
-  const asks = state === "idle" || (series && !active);
+  const asks = !offline && (state === "idle" || (series && !active));
 
   const id = title?.id;
   const open = useCallback(() => {
@@ -41,7 +43,8 @@ export function useKeepOffline(title: { id: string; kind: string } | null): Keep
   }, [id, asks, router]);
 
   if (!title || !(series || SINGLE.has(title.kind))) return null;
-  if (!canKeep && state === "idle") return null;
+  // Garder se demande au serveur : hors ligne, le bouton ne dit plus que ce qui est déjà là.
+  if ((!canKeep || offline) && state === "idle") return null;
   const label = active ? t("stateInProgress") : kept && !series ? t("stateOnDevice") : t("titleMobile:offline");
   return { state, label, open };
 }

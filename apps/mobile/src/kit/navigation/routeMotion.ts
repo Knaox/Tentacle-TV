@@ -32,20 +32,24 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   // Chaque onglet dit s'il passe sous la colonne (`(tabs)/_layout`, `BLEED_TABS`).
   "(tabs)": { motion: "fade", bleed: true },
   octave: { motion: "fade", bleed: true },
+  // « À l'écoute » : au-dessus des deux modes, sans en changer.
+  listening: { motion: "rise", bleed: true, edge: false, chrome: "none" },
 
   // Une adresse que l'app ne connaît pas.
   "+not-found": { motion: "fade", bleed: true },
 
   // Regarder
   "media/[itemId]": { motion: "zoom", bleed: true, scene: true, origin: param("media", "itemId") },
-  "person/[personId]": { motion: "zoom", origin: param("person", "personId") },
+  "person/[personId]": { motion: "zoom", bleed: true, origin: param("person", "personId") },
   "watch/[itemId]": { ...ALONE, pull: false },
   trailer: { ...ALONE, bleed: true },
-  search: { motion: "fade", chrome: "search" },
-  "library/[libraryId]": { motion: "slide", column: true },
-  watchlist: { motion: "slide", column: true },
-  favorites: { motion: "slide", column: true },
+  search: { motion: "fade", bleed: true, chrome: "search" },
+  "library/[libraryId]": { motion: "slide", bleed: true, column: true },
+  watchlist: { motion: "slide", bleed: true, column: true },
+  favorites: { motion: "slide", bleed: true, column: true },
   swipe: { motion: "none" },
+  // « Vos goûts » : seul à l'écran, il monte et se tire pour le quitter.
+  taste: { motion: "rise", edge: false, chrome: "none", bleed: true },
   stats: { motion: "slide" },
 
   // Des liens profonds : la page note la demande et rend la main à l'accueil, elle ne se montre pas.

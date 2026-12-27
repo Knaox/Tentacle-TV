@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::personal::{PersonalIdentity, RatingMediaType, my_ratings, personal_key};
+use super::personal::{PersonalIdentity, my_ratings, personal_key};
+use super::title_identity::{rating_identity, share_url};
 use super::view_images::{backdrop_url, poster_url};
 use super::watch_state::{NextEpisodeResult, format_position};
 use crate::context::CoreContext;
@@ -84,6 +85,8 @@ pub struct TitleSheetView {
     pub play: Option<TitlePlay>,
     /// Le titre que Ma liste et le favori visent : la série d'un épisode.
     pub list_target_id: String,
+    /// Ma liste et le favori s'écrivent ici ; hors ligne, non : l'appareil ne tient que « vu ».
+    pub can_list: bool,
     pub watchlist: bool,
     pub favorite: bool,
     pub watched: bool,
@@ -106,53 +109,6 @@ fn number(item: &Value, field: &str) -> Option<f64> {
 
 fn flag(item: &Value, field: &str) -> bool {
     item.pointer(&format!("/UserData/{field}")).and_then(Value::as_bool) == Some(true)
-}
-
-/// La clé TMDB d'un titre, telle qu'une note l'attend.
-fn tmdb_of(item: &Value) -> Option<f64> {
-    let raw = item.pointer("/ProviderIds/Tmdb")?.as_str()?;
-    raw.trim()
-        .parse::<f64>()
-        .ok()
-        .filter(|id| *id > 0.0 && id.fract() == 0.0)
-}
-
-/// L'identité de note d'un titre (`ratingIdentityForItem`, `episodeRatingIdentityFor`).
-pub fn rating_identity(item: &Value, series: Option<&Value>) -> Option<PersonalIdentity> {
-    let whole = |media_type, tmdb_id| PersonalIdentity {
-        media_type,
-        tmdb_id,
-        season_number: None,
-        episode_number: None,
-    };
-    match item.get("Type").and_then(Value::as_str)? {
-        "Movie" => Some(whole(RatingMediaType::Movie, tmdb_of(item)?)),
-        "Series" => Some(whole(RatingMediaType::Series, tmdb_of(item)?)),
-        "Episode" => Some(PersonalIdentity {
-            media_type: RatingMediaType::Episode,
-            tmdb_id: tmdb_of(series?)?,
-            season_number: Some(number(item, "ParentIndexNumber")?),
-            episode_number: Some(number(item, "IndexNumber")?),
-        }),
-        _ => None,
-    }
-}
-
-/// La page de TMDB d'un titre : elle s'ouvre partout, et ne dit rien du serveur de l'utilisateur.
-pub fn share_url(item: &Value, series: Option<&Value>) -> Option<String> {
-    let page = |kind: &str, id: f64| format!("https://www.themoviedb.org/{kind}/{id}");
-    match item.get("Type").and_then(Value::as_str)? {
-        "Movie" => Some(page("movie", tmdb_of(item)?)),
-        "Series" => Some(page("tv", tmdb_of(item)?)),
-        "Episode" => {
-            let show = page("tv", tmdb_of(series?)?);
-            Some(match (number(item, "ParentIndexNumber"), number(item, "IndexNumber")) {
-                (Some(season), Some(episode)) => format!("{show}/season/{season}/episode/{episode}"),
-                _ => show,
-            })
-        }
-        _ => None,
-    }
 }
 
 fn resume_of(item: &Value) -> Option<ResumeState> {
@@ -285,10 +241,12 @@ pub async fn title_sheet(context: &CoreContext, item_id: &str) -> Result<TitleSh
                     .collect()
             })
             .unwrap_or_default(),
-        poster_url: poster_url(&remote, listed),
-        backdrop_url: backdrop_url(&remote, &item),
+        // Hors ligne, une image que l'appareil n'a pas rend une adresse vide : pas d'image.
+        poster_url: poster_url(&remote, listed).filter(|url| !url.is_empty()),
+        backdrop_url: backdrop_url(&remote, &item).filter(|url| !url.is_empty()),
         play,
         list_target_id: text(listed, "Id").unwrap_or_else(|| id.clone()),
+        can_list: !offline,
         watchlist: flag(listed, "Likes"),
         favorite: flag(listed, "IsFavorite"),
         watched: flag(&item, "Played"),

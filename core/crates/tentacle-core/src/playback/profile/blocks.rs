@@ -120,6 +120,16 @@ pub fn text_subtitles() -> Vec<DeviceSubtitleProfile> {
     )
 }
 
+/// Sous-titres image que le lecteur dessine LUI-MÊME, depuis le fichier (mpv).
+/// Le fichier part alors tel quel : les faire incruster obligeait Jellyfin à
+/// réencoder toute l'image — le HDR et le Dolby Vision y passaient en SDR.
+/// `Embed` ne vaut qu'en lecture directe et pour une piste DU fichier : sur une
+/// conversion, ou pour un `.sup` posé à côté, Jellyfin revient de lui-même à
+/// l'incrustation.
+pub fn embedded_bitmap_subtitles() -> Vec<DeviceSubtitleProfile> {
+    subtitles(&["pgssub", "dvdsub", "dvbsub"], DeviceSubtitleMethod::Embed)
+}
+
 /// Sous-titres image : le PGS dessiné par le client (lecteurs web), sauf
 /// après un échec de son rendu ; VOBSUB et DVB toujours incrustés.
 pub fn bitmap_subtitles(pgs_client_unavailable: bool) -> Vec<DeviceSubtitleProfile> {

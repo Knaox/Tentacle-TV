@@ -7,6 +7,7 @@ import rights from "./musicRights";
 import octaveHome from "./musicHome";
 import moods from "./musicMoods";
 import suggestions from "./musicSuggestions";
+import listening from "./musicListening";
 import listOrder from "./musicListOrder";
 import playlistManage from "./musicPlaylistManage";
 import searchHistory from "./musicSearchHistory";
@@ -314,6 +315,7 @@ export default {
     likedName: "Liked songs",
     openHint: "Closes the player and opens the page",
   },
+  listening,
   refusal: {
     title: "Couldn't do that",
     quota: "Today's addition limit is reached. It resets at midnight.",

@@ -228,7 +228,19 @@ fn the_link_reads_as_it_was_written_and_nothing_else_does() {
 fn one_scanner_and_what_to_do_with_what_it_reads() {
     let host = phone();
     let scan = |text: &str| host.ask(json!({ "domain": "rapid", "type": "scan", "text": text }))["data"].clone();
-    assert_eq!(scan(&build(&link(&[SERVER]))), json!({ "outcome": "invite" }));
+    // Où l'invitation connecterait : ce que l'app montre avant de suivre un lien venu d'ailleurs.
+    let home = "http://192.168.1.20:3000";
+    assert_eq!(
+        scan(&build(&link(&[SERVER, home]))),
+        json!({ "outcome": "invite", "serverUrls": [SERVER, home] })
+    );
+    // Une adresse qui se déguise en une autre n'en est pas une.
+    let disguised = "https://tentacle.test@ailleurs.test";
+    assert_eq!(scan(&build(&link(&[disguised]))), json!({ "outcome": "unknown" }));
+    assert_eq!(
+        scan(&build(&link(&[disguised, SERVER]))),
+        json!({ "outcome": "invite", "serverUrls": [SERVER] })
+    );
     assert_eq!(
         scan("https://tentacle.test/c#v=1&c=482913&s=serveur-1"),
         json!({ "outcome": "request", "serverUrl": SERVER })

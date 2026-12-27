@@ -15,6 +15,7 @@ use crate::context::CoreContext;
 use crate::door::Event;
 use crate::octave::door::OctaveEvent;
 use crate::octave::playability::PlayabilityPatch;
+use crate::octave::player::aside::set_aside;
 use crate::octave::player::shell::act;
 use crate::octave::queue::{QueueGesture, QueueOutcome, QueueState, apply_gesture, current_item};
 use crate::octave::resume::{RESUME_MAX_TRACKS, SavedPlayback, restored_position, revive_playback, save_playback};
@@ -239,29 +240,12 @@ pub fn live_restore(context: &CoreContext, saved: &Value) -> LiveRestored {
         } else {
             revive_playback(saved, &mut octave.uids)
         };
-        let item = revived
+        let restored = revived
             .as_ref()
-            .and_then(|revived| current_item(&revived.queue).cloned());
-        let restored = item.is_some();
-        if let (Some(revived), Some(item)) = (revived, item) {
+            .is_some_and(|revived| current_item(&revived.queue).is_some());
+        if let Some(revived) = revived.filter(|_| restored) {
             let at = restored_position(&revived);
-            let duration = item.track.field("durationMs").cloned();
-            octave.set_queue(revived.queue);
-            let player = &mut octave.player;
-            let snapshot = &mut player.snapshot;
-            snapshot.current = Some(item.track.clone());
-            snapshot.wants_play = false;
-            snapshot.phase = "paused";
-            snapshot.duration_ms.clone_from(&duration);
-            snapshot.format = item.track.field("format").cloned();
-            snapshot.origin = None;
-            snapshot.error = None;
-            snapshot.notice = None;
-            player.touch();
-            player.position.position_ms = at.as_f64().unwrap_or(0.0);
-            player.position.duration_ms = duration;
-            player.position.running = false;
-            octave.restored_at_ms = Some(at);
+            set_aside(octave, revived.queue, at);
         }
         LiveRestored {
             restored,

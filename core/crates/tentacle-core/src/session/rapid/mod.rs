@@ -37,6 +37,7 @@ mod discover;
 mod invite;
 mod invite_link;
 mod join;
+mod lookup;
 mod offer;
 pub mod qr;
 mod relay;
@@ -49,12 +50,13 @@ mod tests;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-pub use approve::{RapidApproval, RapidEntry, RapidLookup, RapidRequest, RapidSession};
+pub use approve::{RapidApproval, RapidEntry, RapidRequest, RapidSession};
 pub use codes::{RapidLink, RapidVia};
 pub use discover::{RAPID_DISCOVERY_PORT, RapidServer, RapidServers};
 pub use invite::{RapidInvite, RapidInviting};
 pub use invite_link::RapidScan;
 pub use join::RapidJoined;
+pub use lookup::RapidLookup;
 pub use offer::RapidWays;
 pub use qr::{RAPID_QR_QUIET_ZONE, RapidQr};
 pub use settings::{RapidSettings, RapidSwitches};
@@ -217,7 +219,7 @@ pub async fn handle(context: &CoreContext, intent: RapidIntent) -> Result<RapidA
             RapidAnswer::Join(join::join(context, &input, server_url.as_deref()).await?)
         }
         RapidIntent::Entry => RapidAnswer::Entry(approve::entry(context).await?),
-        RapidIntent::Lookup { input } => RapidAnswer::Lookup(approve::lookup(context, &input).await?),
+        RapidIntent::Lookup { input } => RapidAnswer::Lookup(lookup::lookup(context, &input).await?),
         RapidIntent::Approve { request_id } => {
             RapidAnswer::Approve(approve::decide(context, "approve", &request_id).await?)
         }

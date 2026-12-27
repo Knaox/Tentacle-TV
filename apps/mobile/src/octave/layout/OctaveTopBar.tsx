@@ -1,8 +1,7 @@
 /**
  * Octave (mobile) — l'EN-TÊTE d'une page : transparent au repos (le grand
- * titre est dans la page), il se pose en VERRE dès que le contenu passe dessous
- * — le fond flou de Tentacle (`GlassBackdrop`, celui de la barre d'une page
- * poussée) : le verre natif d'iOS 26 ne se dessine pas sous une opacité animée,
+ * titre est dans la page), il se pose sur un FOND dès que le contenu passe dessous
+ * (`OctaveBarGround`, celui de la barre d'une page poussée) : le verre natif d'iOS 26 ne se dessine pas sous une opacité animée,
  * l'en-tête restait sans fond sur l'Accueil, le Compte et les Réglages —
  * et le titre compact apparaît quand le grand titre est sorti. Retour (rond de
  * verre) sur une page empilée ; actions à droite. Seulement des opacités et des
@@ -18,11 +17,11 @@ import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValu
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react-native";
-import { GlassBackdrop } from "@/components/ui";
 import { useOctaveColors } from "../theme/octaveColors";
 import { OctaveAccountButton } from "../account/OctaveAccountButton";
 import { ModeSwitch } from "@/kit/shell/ModeSwitch";
 import { SkinProvider } from "@/kit/theme";
+import { OctaveBarGround } from "./OctaveBarGround";
 import { OctaveGlass } from "./OctaveGlass";
 import { OCTAVE_TOP_BAR_HEIGHT } from "./useOctavePageScroll";
 import { useOctaveLayout } from "./useOctaveLayout";
@@ -55,7 +54,7 @@ export const OctaveTopBar = memo(function OctaveTopBar({ scrollY, title, back, r
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { height }]}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, glass]}>
-        <GlassBackdrop />
+        <OctaveBarGround />
         <View style={[styles.hairline, { backgroundColor: colors.line }]} />
       </Animated.View>
       <View pointerEvents="box-none" style={[styles.row, { paddingTop: insets.top, paddingHorizontal: gutter - 4 }]}>

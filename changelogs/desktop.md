@@ -13,6 +13,14 @@ cas en 1.20.10 — la 1.20.9 est arrivée sur le Microsoft Store, nulle part
 ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macOS
 et Linux reçoivent l'ensemble.
 
+## [1.60.1]
+<!-- Un correctif, pour les trois systèmes : le bloc nu suffit. -->
+### FR
+- Un film aux sous-titres en images (Blu-ray, DVD, télévision) se lit directement : votre serveur ne convertit plus tout le film pour les afficher, et le HDR comme le Dolby Vision sont conservés
+
+### EN
+- A film with picture-based subtitles (Blu-ray, DVD, broadcast) now plays directly: your server no longer converts the whole film to show them, and HDR and Dolby Vision are preserved
+
 ## [mac-1.60.0]
 <!-- Bloc Mac : TestFlight et App Store Connect. La refonte du bureau ; textes des nouveautés validés par Damien (24/12). Rien sur les extensions. -->
 ### FR

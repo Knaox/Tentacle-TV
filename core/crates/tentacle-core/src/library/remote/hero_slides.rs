@@ -12,6 +12,8 @@ use super::cards::build_cards;
 use super::fetch::Remote;
 use super::hero_text::{HeroText, hero_text};
 use crate::context::CoreContext;
+use crate::discovery::reco_reason::ReasonText;
+use crate::discovery::reco_why::Phrase;
 use crate::jellyfin::JellyfinClient;
 use crate::jellyfin::models::MediaItem;
 use crate::library::cards::image_url::{ImageBox, halo_image_url, image_url_boxed, title_logo_url};
@@ -41,6 +43,22 @@ pub struct HeroSlide {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub reco_key: Option<String>,
+    /// Ce que le moteur en dit : sa correspondance, et pourquoi il le propose.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reco: Option<HeroReco>,
+}
+
+/// Une recommandation à la bannière.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct HeroReco {
+    pub key: String,
+    pub match_percent: Option<f64>,
+    pub reason: Option<ReasonText>,
+    /// La raison structurée, préférée à `reason`.
+    pub why: Option<Phrase>,
 }
 
 pub async fn hero_slides(context: &CoreContext, remote: &Remote, items: &[MediaItem]) -> Vec<HeroSlide> {
@@ -59,6 +77,7 @@ pub async fn hero_slides(context: &CoreContext, remote: &Remote, items: &[MediaI
                 item: item.clone(),
                 card,
                 reco_key: None,
+                reco: None,
             }
         })
         .collect()
@@ -79,4 +98,18 @@ pub fn slide_images(jellyfin: &JellyfinClient, item: &MediaItem) -> (Option<Stri
     );
     let halo = halo_image_url(jellyfin, &image.id, image.r#type, Some(&image.tag));
     (Some(backdrop), Some(halo))
+}
+
+/// Le même fond, en vignette (640 de large).
+pub fn slide_thumb(jellyfin: &JellyfinClient, item: &MediaItem) -> Option<String> {
+    let image = hero_image_for(item, &[])?;
+    let size = ImageBox::width(640);
+    Some(image_url_boxed(
+        jellyfin,
+        &image.id,
+        image.r#type,
+        size,
+        Some(82),
+        Some(&image.tag),
+    ))
 }

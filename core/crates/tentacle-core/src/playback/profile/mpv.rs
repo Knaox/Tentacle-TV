@@ -1,12 +1,13 @@
 //! Le profil d'appareil de mpv (bureau) : ce que ffmpeg décode, donc tout.
 //!
-//! Portage à l'identique de `apps/web/src/lib/deviceProfile/mpv.ts`. Le MKV en
+//! Portage de `apps/web/src/lib/deviceProfile/mpv.ts`, sous-titres image exceptés
+//! (1.60.1 : lus dans le fichier, plus incrustés par le serveur). Le MKV en
 //! tête des conteneurs : sans lui, tout MKV partait en remux HLS produit à la
 //! demande, et la lecture repartait sur presque rien. Aucune `CodecProfiles` :
 //! les limites de niveau décrivent des décodeurs de navigateur.
 
 use super::PlaybackDeviceProfile;
-use super::blocks::{MUSIC_BITRATE, audio_only_profile, bitmap_subtitles, hls_ts_profile, text_subtitles};
+use super::blocks::{MUSIC_BITRATE, audio_only_profile, embedded_bitmap_subtitles, hls_ts_profile, text_subtitles};
 use crate::playback::device::{DeviceDirectPlayProfile, DeviceProfileMediaType};
 use crate::playback::engines::mpv_engine;
 use crate::playback::js_number::js_number_string;
@@ -59,8 +60,11 @@ pub fn build_mpv_device_profile(max_bitrate: Option<f64>) -> PlaybackDeviceProfi
             audio_only_profile(),
         ],
         codec_profiles: Vec::new(),
-        // Les sous-titres image incrustés : mpv les lirait, mais la règle
-        // d'aujourd'hui garde l'incrustation du serveur (`BITMAP_SUBTITLES`).
-        subtitle_profiles: text_subtitles().into_iter().chain(bitmap_subtitles(true)).collect(),
+        // Écart voulu à l'ancien web, qui les faisait incruster : mpv lit les
+        // sous-titres image dans le fichier (Uncharted, 26/12).
+        subtitle_profiles: text_subtitles()
+            .into_iter()
+            .chain(embedded_bitmap_subtitles())
+            .collect(),
     }
 }

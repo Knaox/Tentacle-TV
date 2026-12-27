@@ -136,6 +136,7 @@ export default {
     pickKicker: "How about this one?",
     nothingUnseen: "You have seen everything here.",
     seen: "Watched",
+    episodesSeen: "{{count}} of {{total}} watched",
     share: "Share",
     evening: "Start movie night",
     addAll: "Add everything to my list",

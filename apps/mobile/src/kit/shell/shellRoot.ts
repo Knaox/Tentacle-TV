@@ -1,7 +1,8 @@
 /**
  * Dans quelle coquille se trouve l'écran regardé : celle des films ou celle d'Octave. La plus proche sous lui
  * compte, pas la première de la pile : un lien reçu (`tentacle://octave/…`, un partage) pose Octave PAR-DESSUS les
- * films, et sa barre doit être la sienne.
+ * films, et sa barre doit être la sienne. L'inverse aussi : une page de films ouverte par un lien au-dessus d'Octave porte
+ * la barre des films.
  */
 interface ShellRoute {
   name: string;
@@ -16,14 +17,24 @@ export interface ShellRootInfo {
   stacked: boolean;
 }
 
+/** Les pages qui ne parlent que de films et de séries, et l'onglet qu'elles allument quand rien d'autre ne le dit. */
+const FILM_PAGES: Readonly<Record<string, string>> = {
+  "library/[libraryId]": "libraries", "media/[itemId]": "index", "person/[personId]": "index", search: "index", watchlist: "index", favorites: "index",
+};
+
 export function shellRootOf(state: { index: number; routes: readonly ShellRoute[] }): ShellRootInfo {
   let at = state.index;
   while (at > 0 && state.routes[at].name !== "octave" && state.routes[at].name !== "(tabs)") at -= 1;
   const root = state.routes[at];
+  // La première page posée sur Octave dit de quel côté l'on est passé.
+  const over = root.name === "octave" ? FILM_PAGES[state.routes[at + 1]?.name ?? ""] : undefined;
+  if (over && state.index > at) return { mode: "films", tab: over, stacked: true };
   const tabs = root.name === "(tabs)" ? root.state : undefined;
+  // Une bibliothèque, et ce qu'on ouvre depuis elle, est dans « Bibliothèque », d'où qu'on y soit entré.
+  const inLibrary = state.routes.slice(at + 1, state.index + 1).some((route) => route.name === "library/[libraryId]");
   return {
     mode: root.name === "octave" ? "music" : "films",
-    tab: tabs?.routes[tabs.index ?? 0]?.name ?? "index",
+    tab: inLibrary ? "libraries" : tabs?.routes[tabs.index ?? 0]?.name ?? "index",
     stacked: state.index > at,
   };
 }

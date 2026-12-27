@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "expo-router";
 import { useRecoCardHold } from "@tentacle-tv/api-client";
 import { useLook } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
@@ -25,7 +26,11 @@ export const TitleSheetHost = memo(function TitleSheetHost() {
   const body = ask ?? shown;
   // Un titre jugé ne quitte sa rangée qu'une fois la feuille refermée (« Pour vous » d'aujourd'hui).
   useRecoCardHold(ask ? nameOf(ask) : null);
-  const face = useLook({ id: body ? `sheet:${nameOf(body)}` : "", pictures: body?.poster ? [body.poster] : [] });
+  const look = useLook({ id: body && !body.skin ? `sheet:${nameOf(body)}` : "", pictures: body?.poster && !body.skin ? [body.poster] : [] });
+  const face = body?.skin ?? look;
+  // Une page arrive dessous (un lien, une notification) : la feuille était à la précédente.
+  const path = usePathname();
+  useEffect(() => closeTitleSheet, [path]);
   const closed = useCallback(() => {
     setShown(null);
     held.current?.onClosed?.();

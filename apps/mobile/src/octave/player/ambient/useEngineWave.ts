@@ -1,5 +1,5 @@
 /**
- * Octave (mobile) — ce que la vague et les taches du fond lisent du SON : le niveau réel que mesure le moteur
+ * Octave (mobile) — ce que la vague lit du SON : le niveau réel que mesure le moteur
  * natif (`audio_level` : Android `LevelMeter`, iOS `OctaveOutputMeter.c`), dix fois par seconde, et SEULEMENT tant que le lecteur plein écran
  * est ouvert, au premier plan, en lecture et sans mouvement réduit (`active`). Chaque mesure passe par la règle
  * pure (`stepWave`) puis rejoint le fil d'interface en valeurs partagées, lissées sur l'intervalle : aucun rendu
@@ -8,8 +8,8 @@
 
 import { useEffect, useRef } from "react";
 import { Easing, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
-import { isOctaveAudioAvailable, octaveAudioBridge } from "../../../../modules/octave-audio";
-import { usePlayerSelector } from "../OctavePlayerContext";
+import { isOctaveAudioAvailable, octaveAudioLevel } from "../../../../modules/octave-audio";
+import { useMusicKey } from "../useMusic";
 import { WAVE_START, stepWave, waveNewTrack, type WaveState } from "./waveDrive";
 
 /** L'intervalle des mesures (ms) : celui de la houle du bureau, en deux fois plus vif (une crête dure ~300 ms). */
@@ -35,7 +35,7 @@ export function useEngineWave(active: boolean): EngineWave {
   const punch = useSharedValue(0);
   const measured = useSharedValue(0);
   const state = useRef<WaveState>(WAVE_START);
-  const trackKey = usePlayerSelector((s) => s.current?.key ?? null);
+  const trackKey = useMusicKey();
 
   useEffect(() => {
     state.current = waveNewTrack(state.current);
@@ -56,7 +56,7 @@ export function useEngineWave(active: boolean): EngineWave {
       if (inFlight) return;
       if (missing >= IDLE_AFTER && tick++ % IDLE_EVERY !== 0) return;
       inFlight = true;
-      const level = await octaveAudioBridge.invoke<number | null>("audio_level").catch(() => null);
+      const level = await octaveAudioLevel().catch(() => null);
       inFlight = false;
       if (!alive) return;
       const now = Date.now();

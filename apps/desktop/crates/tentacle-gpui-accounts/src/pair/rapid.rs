@@ -151,8 +151,8 @@ impl RapidPanel {
                     },
                     Ok(RapidAnswer::Deny(RapidApproval::Done { .. })) => Step::Done { connected: None },
                     Ok(
-                        RapidAnswer::Approve(RapidApproval::Refused { code })
-                        | RapidAnswer::Deny(RapidApproval::Refused { code }),
+                        RapidAnswer::Approve(RapidApproval::Refused { code, .. })
+                        | RapidAnswer::Deny(RapidApproval::Refused { code, .. }),
                     ) => refused(refusal(code)),
                     Ok(RapidAnswer::Approve(RapidApproval::AccountRefused { code, max_sessions })) => refused(t!(
                         &format!("accountAccess:refusals.{code}"),

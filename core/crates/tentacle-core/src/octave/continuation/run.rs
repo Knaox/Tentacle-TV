@@ -119,6 +119,7 @@ fn enqueue_lot(
 }
 
 async fn fetch(context: CoreContext, ask: SuggestionsRequest) {
+    let account = context.read_state(|octave: &OctaveState| octave.continuation.account);
     let tracks = if continuous_on(&context).await {
         let call = MusicCall::Suggestions { body: json!(ask) };
         net::run(&context, call)
@@ -129,6 +130,9 @@ async fn fetch(context: CoreContext, ask: SuggestionsRequest) {
         Vec::new()
     };
     act(&context, |octave, fx, now_ms, draw| {
+        if octave.continuation.account != account {
+            return;
+        }
         octave.continuation.in_flight = false;
         let added = if tracks.is_empty() {
             0

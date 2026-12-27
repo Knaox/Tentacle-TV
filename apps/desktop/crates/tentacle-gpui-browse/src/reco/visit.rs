@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::RecoPageView;
-use tentacle_client::reco_visit::{ServedPageVerdict, has_new_reco_content, served_page_verdict};
+use tentacle_client::reco_visit::{ServedPageVerdict, has_new_reco_content, served_page_verdict, without_removed};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, page};
 
@@ -20,22 +20,6 @@ pub(super) struct Visit {
     pending: Option<RecoPageView>,
     /// La première page de la visite a été montrée.
     arrived: bool,
-}
-
-/// La page à l'écran, moins les titres que la page servie n'a plus (une rangée vidée part).
-fn without_removed(shown: &RecoPageView, served: &RecoPageView) -> RecoPageView {
-    let kept = |key: &str| {
-        served
-            .rows
-            .iter()
-            .any(|row| row.items.iter().any(|item| item.key == key))
-    };
-    let mut next = shown.clone();
-    for row in &mut next.rows {
-        row.items.retain(|item| kept(&item.key));
-    }
-    next.rows.retain(|row| !row.items.is_empty());
-    next
 }
 
 impl Visit {

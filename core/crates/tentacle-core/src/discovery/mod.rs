@@ -64,8 +64,10 @@ mod tests_trailers;
 mod tests_trailers_direct;
 #[cfg(test)]
 mod tests_trailers_online;
+pub mod time_budget;
 pub mod trailer_audio;
 pub mod trailer_catalog;
+pub mod trailer_dailymotion;
 pub mod trailer_hint;
 pub mod trailer_library;
 pub mod trailer_library_catalog;
@@ -89,6 +91,7 @@ pub mod trailer_preview_warm_titles;
 #[cfg(test)]
 mod trailer_preview_warm_titles_tests;
 pub mod trailer_rank;
+pub mod trailer_report;
 #[cfg(test)]
 mod trailer_rules_tests;
 pub mod trailer_show;
@@ -96,6 +99,7 @@ pub mod trailer_show;
 mod trailer_show_tests;
 pub mod trailer_stream;
 pub mod trailer_stream_direct;
+pub mod trailer_subtitles;
 pub mod trailer_target;
 mod trailer_youtube_id;
 pub mod trailers;
@@ -116,6 +120,7 @@ pub use features::FEATURES;
 use preview::door::{PreviewAnswer, PreviewIntent};
 use refine::door::{RefineAnswer, RefineIntent};
 use screen_door::{DiscoveryScreenAnswer, DiscoveryScreenIntent};
+use time_budget::door::{TimeBudgetAnswer, TimeBudgetIntent};
 
 /// Ce qu'un client demande à ce domaine.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -128,6 +133,7 @@ pub enum DiscoveryIntent {
     Refine(RefineIntent),
     Trailers(DiscoveryTrailersIntent),
     Cold(DiscoveryColdIntent),
+    TimeBudget(TimeBudgetIntent),
     People(DiscoveryPeopleIntent),
     Screen(DiscoveryScreenIntent),
 }
@@ -143,6 +149,7 @@ pub enum DiscoveryAnswer {
     Refine(RefineAnswer),
     Trailers(DiscoveryTrailersAnswer),
     Cold(DiscoveryColdAnswer),
+    TimeBudget(TimeBudgetAnswer),
     People(DiscoveryPeopleAnswer),
     Screen(DiscoveryScreenAnswer),
 }
@@ -163,6 +170,9 @@ pub async fn handle(context: &CoreContext, intent: DiscoveryIntent) -> Result<Di
         DiscoveryIntent::Refine(intent) => DiscoveryAnswer::Refine(refine::door::handle(context, intent).await?),
         DiscoveryIntent::Trailers(intent) => DiscoveryAnswer::Trailers(door_trailers::handle(context, intent).await?),
         DiscoveryIntent::Cold(intent) => DiscoveryAnswer::Cold(door_cold::handle(context, intent).await?),
+        DiscoveryIntent::TimeBudget(intent) => {
+            DiscoveryAnswer::TimeBudget(time_budget::door::handle(context, intent).await?)
+        }
         DiscoveryIntent::People(intent) => DiscoveryAnswer::People(door_people::handle(context, intent).await?),
         DiscoveryIntent::Screen(intent) => DiscoveryAnswer::Screen(screen_door::handle(intent)),
     })
