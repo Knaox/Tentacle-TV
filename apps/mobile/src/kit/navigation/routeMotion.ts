@@ -46,6 +46,8 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   watchlist: { motion: "slide", column: true },
   favorites: { motion: "slide", column: true },
   swipe: { motion: "none" },
+  // « Vos goûts » : seul à l'écran, il monte et se tire pour le quitter.
+  taste: { motion: "rise", edge: false, chrome: "none", bleed: true },
   stats: { motion: "slide" },
 
   // Des liens profonds : la page note la demande et rend la main à l'accueil, elle ne se montre pas.

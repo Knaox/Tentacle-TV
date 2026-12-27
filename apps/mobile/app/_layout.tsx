@@ -1,6 +1,4 @@
 import "react-native-reanimated";
-// Avant toute requête : la page reco se demande avec sa tête des tendances.
-import "@/reco/recoTrendingHead";
 import { useEffect, useState, useMemo, type ComponentProps } from "react";
 import { View, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";

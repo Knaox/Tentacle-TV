@@ -31,6 +31,10 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_direct_family",
   // Le hors ligne choisi à la main (`core/…/connectivity/monitor.rs`).
   "tentacle_offline_manual",
+  // Le premier choix des goûts, montré une fois par compte et par appareil (`core/…/discovery/door_cold.rs`), et le temps de
+  // la soirée (`core/…/discovery/time_budget`).
+  "tentacle_coldstart_ack",
+  "tentacle_reco_time_budget",
   // Le sous-titre retenu d'une bande-annonce à la suivante, par compte (`core/…/discovery/trailer_show.rs`).
   "tentacle_trailer_subtitle:",
   // La clé d'essai du banc (`coreBench.ts`).
