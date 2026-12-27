@@ -27,12 +27,16 @@ interface WhoBandsProps {
   onPick: (tile: WhoTile) => void;
 }
 
+/** L'initiale d'un profil sans photo, dans sa bande : à droite du nom, jamais dessous. En part de la largeur. */
+const INITIAL_ASIDE = 0.26;
+
 export const WhoBands = memo(function WhoBands({ tiles, chosen, slow, foot, bottom, onPick }: WhoBandsProps) {
   const { width, height } = useWindowDimensions();
   const { pad } = useKitSize();
   const screen = useMemo(() => ({ width, height: height - foot }), [width, height, foot]);
   const bands = useMemo(() => bandsOf(tiles.length, screen, pad), [tiles.length, screen, pad]);
   const focus = pad ? FOCUS.column : FOCUS.band;
+  const aside = pad ? 0 : width * INITIAL_ASIDE;
   const scrolls = bands.length > (pad ? screen.width : screen.height) + 1;
   const offset = useRef(0);
   // L'ouverture part de là où la bande SE VOIT au moment du choix, défilement compris.
@@ -55,13 +59,13 @@ export const WhoBands = memo(function WhoBands({ tiles, chosen, slow, foot, bott
       >
         {tiles.map((tile, i) => (
           <Aside key={tile.id} grown={grown} away={start && i !== index ? awayOf(start, i < index, pad, screen) : 0} across={pad} front={i !== index} box={bands.boxes[i]}>
-            <WhoBand tile={tile} focus={focus} disabled={chosen !== null} onPick={onPick}>
-              <BandLabel tile={tile} pad={pad} bottom={pad || i === tiles.length - 1 ? bottom : 0} />
+            <WhoBand tile={tile} focus={focus} aside={aside} disabled={chosen !== null} onPick={onPick}>
+              <BandLabel tile={tile} pad={pad} width={bands.boxes[i].width} bottom={pad || i === tiles.length - 1 ? bottom : 0} />
             </WhoBand>
           </Aside>
         ))}
         {chosen && start ? (
-          <Winner tile={chosen} grown={grown} box={start} screen={{ width, height }} pad={pad} slow={slow} at={from} bottom={bottom} />
+          <Winner tile={chosen} grown={grown} box={start} screen={{ width, height }} pad={pad} slow={slow} at={from} bottom={bottom} aside={aside} />
         ) : null}
       </ScrollView>
     </View>
@@ -86,8 +90,8 @@ function Aside({ grown, away, across, front, box, children }: { grown: SharedVal
 }
 
 /** Le portrait choisi, plein écran, entre sa bande et ses voisins. */
-function Winner({ tile, grown, box, screen, pad, slow, at, bottom }: {
-  tile: WhoTile; grown: SharedValue<number>; box: Box; screen: { width: number; height: number }; pad: boolean; slow: boolean; at: number; bottom: number;
+function Winner({ tile, grown, box, screen, pad, slow, at, bottom, aside }: {
+  tile: WhoTile; grown: SharedValue<number>; box: Box; screen: { width: number; height: number }; pad: boolean; slow: boolean; at: number; bottom: number; aside: number;
 }) {
   const focus = pad ? FOCUS.column : FOCUS.band;
   const { scale, x, y } = shrinkTo(box, screen, focus);
@@ -95,6 +99,8 @@ function Winner({ tile, grown, box, screen, pad, slow, at, bottom }: {
     const left = 1 - grown.value;
     return { transform: [{ translateX: x * left }, { translateY: y * left }, { scale: scale + (1 - scale) * grown.value }] };
   }, [scale, x, y]);
+  // Son initiale, à côté du nom dans la bande, gagne le centre : là où le code la montre.
+  const initial = useAnimatedStyle(() => ({ transform: [{ translateX: (aside / scale) * (1 - grown.value) }] }), [aside, scale]);
   // Son nom descend avec le bord de sa bande, jusqu'au pied de l'écran.
   const name = useAnimatedStyle(() => {
     const left = 1 - grown.value;
@@ -104,10 +110,10 @@ function Winner({ tile, grown, box, screen, pad, slow, at, bottom }: {
   return (
     <>
       <Animated.View pointerEvents="none" style={[st.winner, place, screen, grow]}>
-        <Portrait tile={tile} focus={focus} room={Math.min(screen.width, screen.height)} />
+        <Portrait tile={tile} focus={focus} room={Math.min(screen.width, screen.height)} place={initial} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={[st.winnerName, place, screen, name]}>
-        <BandLabel tile={tile} pad={pad} bottom={bottom} busy={slow} />
+        <BandLabel tile={tile} pad={pad} width={box.width} bottom={bottom} busy={slow} />
       </Animated.View>
     </>
   );

@@ -41,6 +41,8 @@ export interface WhoPick {
   digit: (digit: string) => void;
   erase: () => void;
   back: () => void;
+  /** Le serveur répond de nouveau : les visages reviennent. */
+  reached: () => void;
 }
 
 export function useWhoPick(options: WhoPickOptions): WhoPick {
@@ -147,6 +149,11 @@ export function useWhoPick(options: WhoPickOptions): WhoPick {
     if (!busy.current) show(null);
   }, [show]);
 
+  const reached = useCallback(() => {
+    setUnreachable(false);
+    setNotice(null);
+  }, []);
+
   // Un blocage échu rouvre le pavé de lui-même.
   const locked = pin?.entry.phase === "locked" ? pin.entry : null;
   useEffect(() => {
@@ -167,5 +174,5 @@ export function useWhoPick(options: WhoPickOptions): WhoPick {
     };
   }, [locked, show]);
 
-  return { pin, opening, opened, notice, unreachable, choose, digit, erase, back };
+  return { pin, opening, opened, notice, unreachable, choose, digit, erase, back, reached };
 }

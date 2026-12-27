@@ -1,8 +1,8 @@
 import { memo } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Face, Title } from "@/kit";
-import { initialOf } from "./initial";
+import { Face, FaceInitial } from "@/kit";
+import { faceSource } from "./faceSource";
 import { useMyFace } from "./useMyFace";
 
 interface ProfileFaceProps {
@@ -19,11 +19,11 @@ interface ProfileFaceProps {
 
 /** Le visage d'un compte ou d'un profil : sa photo ; sans photo, son initiale sur SA couleur, la même qu'à « Qui regarde ? ». */
 export const ProfileFace = memo(function ProfileFace({ name, photoUrl, stops, size = 40, radius = size / 2, selected, origin, style }: ProfileFaceProps) {
-  if (photoUrl || !stops) return <Face name={name} picture={photoUrl} size={size} radius={radius} selected={selected} origin={origin} style={style} />;
+  if (photoUrl || !stops) return <Face name={name} picture={photoUrl ? faceSource(photoUrl) : null} size={size} radius={radius} selected={selected} origin={origin} style={style} />;
   return (
     <View style={style} accessible={false}>
       <LinearGradient colors={[stops[0], stops[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.face, { width: size, height: size, borderRadius: radius }]}>
-        <Title size="item" tone="onAction">{initialOf(name)}</Title>
+        <FaceInitial name={name} size={size} tone="onAction" />
       </LinearGradient>
     </View>
   );

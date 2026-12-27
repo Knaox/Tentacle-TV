@@ -33,7 +33,7 @@ export function WhoGateHost() {
   useReportStartupOverlay("profiles", phase === "open" ? "active" : phase === "asking" ? "pending" : "quiet");
   if (phase !== "open" || !board) return null;
   return (
-    <Animated.View exiting={FadeOut.duration(260)} style={st.over}>
+    <Animated.View exiting={FadeOut.duration(260)} accessibilityViewIsModal style={st.over}>
       <OpenGate />
     </Animated.View>
   );
@@ -48,7 +48,11 @@ function OpenGate() {
   // Les autres recouvrements attendent qu'on ait choisi.
   useEffect(() => retainModal(), []);
 
-  const reload = useCallback(() => void reloadGate().then((ok) => setFailed(!ok)), []);
+  const reload = useCallback(async () => {
+    const ok = await reloadGate();
+    setFailed(!ok);
+    return ok;
+  }, []);
   const opened = useCallback((tile: WhoTile, switched: boolean, managing: boolean) => {
     const octave = isOctaveMode();
     if (switched) router.replace(homeAfterProfileSwitch(octave) as never);

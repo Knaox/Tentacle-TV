@@ -7,6 +7,7 @@ import { useGoToRoot } from "@/kit/shell";
 import { isOctaveMode } from "@/octave/mode/octaveModeStore";
 import { homeAfterProfileSwitch, manageProfilesPath } from "@/octave/mode/profileSwitchPaths";
 import { setManualOffline } from "@/offline/connectivityStore";
+import { askFamily } from "../askFamily";
 import { returnToAccountOffline } from "../profiles/returnToAccount";
 import { arrived } from "./arrival";
 import { signInOn } from "./signInOn";
@@ -34,6 +35,12 @@ export function WhoScreen() {
   }, [close, home]);
   const manage = useCallback(() => router.replace(manageProfilesPath(isOctaveMode()) as never), [router]);
   const signIn = useCallback((serverUrl: string, name: string) => signInOn(serverUrl, name), []);
+  const { reload: refresh } = board;
+  const reload = useCallback(async () => {
+    const { ok } = await askFamily({ domain: "family", type: "whoBoard" });
+    if (ok) await refresh();
+    return ok;
+  }, [refresh]);
   const leave = useCallback(async () => {
     await returnToAccountOffline();
     setManualOffline(true);
@@ -43,7 +50,7 @@ export function WhoScreen() {
   return (
     <WhoPicker
       board={board.data ?? null} failed={board.status === "refused"} wanted={profile ?? null} onOpened={opened} onSignIn={signIn}
-      onReload={() => void board.reload()} onCancel={close} onManage={board.data?.manager ? manage : undefined} onLeave={() => void leave()}
+      onReload={reload} onCancel={close} onManage={board.data?.manager ? manage : undefined} onLeave={() => void leave()}
     />
   );
 }

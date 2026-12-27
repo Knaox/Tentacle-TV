@@ -25,7 +25,8 @@ export interface WhoPickerProps {
   /** `stay` : la case, telle qu'elle est cochée au moment du choix. */
   onOpened: (tile: WhoTile, switched: boolean, managing: boolean) => void;
   onSignIn: (serverUrl: string, name: string) => void;
-  onReload: () => void;
+  /** Relire la liste ; faux : le serveur ne répond toujours pas. */
+  onReload: () => Promise<boolean>;
   /** Depuis une session : revenir d'où l'on vient. */
   onCancel?: () => void;
   /** Depuis sa session, la page de la famille s'ouvre tout droit ; à l'ouverture, SON profil d'abord. */
@@ -64,9 +65,9 @@ function Picker({ board, failed = false, onOpened, onSignIn, onReload, onCancel,
   const flow = useWhoPick({
     stay: () => checked.current,
     onOpened: (tile, switched) => onOpened(tile, switched, managing.current),
-    onSignIn, onStale: onReload, onBusy,
+    onSignIn, onStale: () => void onReload(), onBusy,
   });
-  const { pin, opening, opened, notice, unreachable, choose, back } = flow;
+  const { pin, opening, opened, notice, unreachable, choose, back, reached } = flow;
 
   const pick = useCallback((tile: WhoTile) => {
     managing.current = false;
@@ -83,6 +84,9 @@ function Picker({ board, failed = false, onOpened, onSignIn, onReload, onCancel,
     pick(own);
     managing.current = true;
   }, [board, onManage, pick]);
+  const retry = useCallback(async () => {
+    if (await onReload()) reached();
+  }, [onReload, reached]);
   const leavePin = useCallback(() => {
     managing.current = false;
     back();
@@ -112,13 +116,13 @@ function Picker({ board, failed = false, onOpened, onSignIn, onReload, onCancel,
   return (
     <Animated.View style={[st.fill, styles.fill.stage]}>
       {troubled && !pin && !opening ? (
-        <WhoTrouble onRetry={onReload} onLeave={onLeave} onCancel={onCancel} />
+        <WhoTrouble onRetry={retry} onLeave={onLeave} onCancel={onCancel} />
       ) : board ? (
         <WhoBands tiles={board.tiles} chosen={pin ? null : opening} slow={slow} foot={foot} bottom={foot > 0 ? 0 : bottom} onPick={pick} />
       ) : (
         <View style={st.waiting}><Spinner size={30} /><Txt tone="ink2">{t("familyMobile:launch.loading")}</Txt></View>
       )}
-      {board && !troubled && !opening ? (
+      {board && !troubled && !opening && !pin ? (
         <>
           <WhoCorners onManage={board.manager ? manage : undefined} onCancel={onCancel} />
           {stay !== null ? <WhoFoot checked={stay} onToggle={() => setTouched(!stay)} bottom={bottom} /> : null}
@@ -130,7 +134,7 @@ function Picker({ board, failed = false, onOpened, onSignIn, onReload, onCancel,
         </Animated.View>
       ) : null}
       {pin ? (
-        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(170)} style={StyleSheet.absoluteFill}>
+        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(170)} accessibilityViewIsModal style={StyleSheet.absoluteFill}>
           <WhoPin pin={pin} busy={opening !== null} onDigit={flow.digit} onErase={flow.erase} onBack={leavePin} />
         </Animated.View>
       ) : null}
