@@ -1,7 +1,8 @@
 /**
  * Ce que la pile montre pendant un changement, sans React : les écrans de l'état d'expo-router, plus
  * ceux qui n'y sont déjà plus mais n'ont pas fini de partir. Un écran qui se referme reste au-dessus le
- * temps de son retour ; un écran remplacé reste dessous le temps que le nouveau le couvre.
+ * temps de son retour ; un écran remplacé reste dessous le temps que le nouveau le couvre, et s'en va avec lui si le nouveau
+ * se referme avant d'avoir fini.
  */
 
 export interface SceneRoute {
@@ -47,10 +48,17 @@ export function reconcileScenes<R extends SceneRoute>(
   const gone = moved && !staying.has(before.route.key);
   const closing = gone && opening === null ? before.route.key : null;
 
-  const ghosts = previous.flatMap((s): Scene<R>[] => {
+  /** Celui qui le couvrait est-il encore là pour le couvrir, puis le retirer ? Sinon l'écran remplacé resterait peint. */
+  const stillCovered = (at: number) => {
+    const over = previous.slice(at + 1).find((s) => s.role === "live");
+    return opening !== null || (over !== undefined && staying.has(over.route.key));
+  };
+
+  const ghosts = previous.flatMap((s, at): Scene<R>[] => {
     if (staying.has(s.route.key)) return [];
     if (s.route.key === closing) return [{ route: s.route, role: "leaving" }];
     if (gone && s.route.key === before.route.key) return [{ route: s.route, role: "covered" }];
+    if (s.role === "covered") return stillCovered(at) ? [s] : [];
     return s.role === "live" ? [] : [s];
   });
 

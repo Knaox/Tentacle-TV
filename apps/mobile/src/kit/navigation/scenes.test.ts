@@ -48,6 +48,47 @@ describe("les écrans montrés pendant un changement", () => {
   it("changer les paramètres d'un écran ne joue rien", () => {
     expect(reconcileScenes(start("tabs", "a"), routes("tabs", "a")).change).toEqual(STILL);
   });
+  it("le remplaçant se referme avant d'avoir fini de s'ouvrir : l'écran remplacé ne reste pas peint", () => {
+    // « Qui regarde ? », « Gérer » touché pendant l'ouverture : Famille prend sa place, puis se referme aussitôt.
+    const replaced = reconcileScenes(start("tabs", "who"), routes("tabs", "family"));
+    expect(show(replaced.scenes)).toBe("tabs who:covered family");
+    const closed = reconcileScenes(replaced.scenes, routes("tabs"));
+    expect(show(closed.scenes)).toBe("tabs family:leaving");
+    expect(show(dropScenes(closed.scenes, "family"))).toBe("tabs");
+  });
+  it("le remplaçant est retiré sous un autre, ou remplacé à son tour : personne ne reste derrière", () => {
+    const replaced = reconcileScenes(start("tabs", "a"), routes("tabs", "b")).scenes;
+    const under = reconcileScenes(reconcileScenes(replaced, routes("tabs", "b", "c")).scenes, routes("tabs", "c")).scenes;
+    expect(show(under)).toBe("tabs c");
+    const twice = reconcileScenes(replaced, routes("tabs", "c")).scenes;
+    expect(show(twice)).toBe("tabs a:covered b:covered c");
+    expect(show(dropScenes(twice, "c"))).toBe("tabs c");
+  });
+  it("quel que soit l'ordre des gestes, une fois tout fini il ne reste que l'état de la navigation", () => {
+    // Ouvrir, remplacer, refermer, au hasard mais toujours le même, sans attendre la fin des mouvements.
+    let seed = 7;
+    const dice = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+    for (let round = 0; round < 400; round++) {
+      let stack = ["tabs"];
+      let scenes = start("tabs");
+      const moving = new Set<string>();
+      for (let step = 0; step < 8; step++) {
+        const fresh = `${round}-${step}`;
+        const act = dice(4);
+        if (act === 0 || stack.length === 1) stack = [...stack, fresh];
+        else if (act === 1) stack = [...stack.slice(0, -1), fresh];
+        else if (act === 2) stack = stack.slice(0, -1);
+        else stack = ["tabs"];
+        const next = reconcileScenes(scenes, routes(...stack));
+        scenes = next.scenes;
+        for (const key of [next.change.opening, next.change.closing]) if (key) moving.add(key);
+        // Un mouvement sur deux a le temps de finir.
+        if (dice(2)) for (const key of [...moving].slice(0, 1)) { scenes = dropScenes(scenes, key); moving.delete(key); }
+      }
+      for (const key of moving) scenes = dropScenes(scenes, key);
+      expect(show(scenes)).toBe(stack.join(" "));
+    }
+  });
   it("tout remplacer et empiler (page de la colonne d'iPad)", () => {
     const { scenes, change } = reconcileScenes(start("tabs", "watchlist"), routes("tabs", "favorites"));
     expect(show(scenes)).toBe("tabs watchlist:covered favorites");
