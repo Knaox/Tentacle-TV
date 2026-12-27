@@ -82,7 +82,7 @@ export function OctaveDeviceScreen({ params, asHome = false }: OctaveScreenProps
   const play = useCallback((index: number) => playKept(tracks, index, contextId), [tracks, contextId]);
 
   const none = kept.loaded && model.tracks.length === 0;
-  const summary = kept.loaded && !none ? [t("view.summary", { tracks: tm("count.tracks", { count: tracks.length }), size: formatBytes(keptBytes(kept.tracks)) }), free ? t("view.freeOnDevice", { size: free }) : null].filter(Boolean).join(" ") : null;
+  const summary = kept.loaded && !none ? [t("view.summary", { tracks: tm("count.tracks", { count: tracks.length }), size: formatBytes(keptBytes(kept.tracks)) }), free ? t("view.freeOnDevice", { size: free }) : null].filter(Boolean).join(" · ") : null;
   const header = open ? (
     <CollectionHead
       title={open.title} art={(size) => <PlaylistArtwork urls={covers} size={size} radius={HEAD_RADIUS} />} scrollY={page.scrollY} canPlay={tracks.length > 0}
@@ -94,7 +94,7 @@ export function OctaveDeviceScreen({ params, asHome = false }: OctaveScreenProps
     <>
       <GiantTitle size="page" max={46}>{t("view.title")}</GiantTitle>
       <Txt tone="ink2" style={st.summary}>{summary ?? t(offline ? "view.kicker" : "view.kickerOnline")}</Txt>
-      <DeviceSummary offline={offline} canKeep={surface.library} />
+      <DeviceSummary />
       {none ? <EmptyState icon="arrow_line_down-regular" title={t("view.empty")} hint={t("view.emptyHint")} /> : null}
       <Shelf title={t("view.collections")} items={collections} keyOf={(one) => one.key} render={(one, w) => <DeviceCollectionCard collection={one} width={w} kept={kept.tracks} offline={offline} onOpen={openCollection} />} />
       {tracks.length > 0 ? <View style={st.tracks}><Title size="section">{t("view.tracks")}</Title></View> : null}
