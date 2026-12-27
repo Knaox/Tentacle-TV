@@ -8,9 +8,11 @@ license.workspace = true
 publish.workspace = true
 
 [lib]
-# staticlib : iOS, tvOS (liée dans l'app). cdylib : Android (chargée par la JVM).
-# rlib : les tests et un futur bureau en Rust, qui l'appellent directement.
-crate-type = ["staticlib", "cdylib", "rlib"]
+# rlib SEULE : ce que prennent les tests et le bureau GPUI. La `staticlib` (iOS, tvOS) et la `cdylib`
+# (Android) se demandent À LA CONSTRUCTION (`cargo rustc --crate-type`, `core/tools/build-apple.sh` et
+# `build-android.sh`) : déclarées ici, cargo les fabriquait à CHAQUE compilation du bureau et des essais
+# — 3 à 7 min de machine par passage de CI, pour deux bibliothèques que personne n'y lit (27/12).
+crate-type = ["rlib"]
 
 [dependencies]
 tentacle-core = { workspace = true }
