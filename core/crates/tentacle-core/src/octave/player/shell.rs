@@ -17,7 +17,6 @@ use super::{CHOSEN_BUDGET_TRIES, Cause, Effect, EngineCommand, RETRY_MAX_WAIT_MS
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::octave::door::OctaveEvent;
-use crate::octave::listening::MusicScope;
 use crate::octave::net;
 use crate::octave::queue::{QueueItem, current_item};
 use crate::octave::state::OctaveState;
@@ -87,9 +86,13 @@ fn engine(context: &CoreContext, command: EngineCommand) {
     // Un titre que l'appareil a résolu lui-même : son flux direct, quand c'est sûr. Le téléphone garde le serveur en
     // repli : l'adresse de celui-ci doit déjà être absolue, et ses en-têtes ne valent que pour elle (`fallbackUrl`).
     #[cfg(not(target_arch = "wasm32"))]
-    let command = match scope {
-        MusicScope::App => crate::octave::client_fetch::agent::adopt_direct(context, for_host(command)),
-        MusicScope::Mode => for_host(crate::octave::client_fetch::agent::adopt_direct(context, command)),
+    let command = {
+        use crate::octave::client_fetch::agent::adopt_direct;
+        use crate::octave::listening::MusicScope;
+        match scope {
+            MusicScope::App => adopt_direct(context, for_host(command)),
+            MusicScope::Mode => for_host(adopt_direct(context, command)),
+        }
     };
     #[cfg(target_arch = "wasm32")]
     let command = {
