@@ -22,8 +22,8 @@ export const OctaveOfflinePill = memo(function OctaveOfflinePill() {
   const pathname = usePathname();
   const router = useRouter();
   const { columnWidth, bottomInset } = useOctaveChrome();
-  // Sur « Sur cet appareil » et l'accueil hors ligne (la même vue), sa bascule le dit déjà.
-  if (!offline || !surface.visible || pathname.startsWith(octavePaths.device) || pathname === octavePaths.home) return null;
+  // Là où la page le dit déjà : « Sur cet appareil », l'accueil hors ligne (la même vue), les réglages.
+  if (!offline || !surface.visible || pathname === octavePaths.home || TOLD.some((path) => pathname.startsWith(path))) return null;
   return (
     <SkinProvider>
       <View pointerEvents="box-none" style={[st.lane, { bottom: bottomInset - 14, left: columnWidth }]}>
@@ -40,3 +40,5 @@ const st = StyleSheet.create({
   lane: { position: "absolute", right: 0, alignItems: "center" },
   pill: { height: 42, borderRadius: 21 },
 });
+
+const TOLD = [octavePaths.device, octavePaths.account, octavePaths.settings];
