@@ -157,6 +157,28 @@ fn what_the_session_sees_follows_the_right_of_the_account() {
     );
 }
 
+/// En direct, un compte à qui Jellyfin refuse les fichiers ne voit rien du hors ligne : la barre disait « Sur cet
+/// appareil » pour rien.
+#[test]
+fn in_direct_nothing_shows_when_nothing_can_be_kept() {
+    let direct = Bench::direct();
+    direct.host.http.json(
+        HttpMethod::Get,
+        "/Users/Me",
+        200,
+        r#"{"Policy":{"EnableContentDownloading":false,"EnableMediaConversion":true}}"#,
+    );
+    tell(&direct, "ios", "wifi", false);
+    direct.open(json!({}));
+    direct.host.advance(1_000);
+    let seen = direct.ask("surface", json!({}));
+    assert_eq!(
+        (&seen["visible"], &seen["canKeep"], &seen["canLight"]),
+        (&json!(false), &json!(false), &json!(false)),
+        "{seen}"
+    );
+}
+
 #[test]
 fn each_title_of_the_device_is_said_once() {
     let bench = judging(PULP);
