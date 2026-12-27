@@ -9,7 +9,13 @@ export const SheetScrollContext = createContext<{
   scrollTop: SharedValue<number>;
   /** Le geste de la feuille : ce qui défile attend qu'il ait décidé. */
   drag: PanGesture;
+  /** Ce qu'il faut laisser sous le dernier contenu, en plus de sa marge : l'arrondi de l'écran et l'indicateur d'accueil. */
+  foot: number;
 } | null>(null);
+
+/** Le bas d'une liste à soi (`contentContainerStyle`) : ce qui défile va jusqu'au bord du verre, son dernier rang s'arrête avant. */
+export const useSheetFoot = (): number => SHEET_FOOT + (useContext(SheetScrollContext)?.foot ?? 0);
+const SHEET_FOOT = 26;
 
 /** Pour une liste à soi (`Animated.FlatList`) : son `onScroll`. */
 export function useSheetScroll() {
@@ -33,6 +39,7 @@ export function SheetScroll({ children, style, contentContainerStyle }: {
   children: ReactNode; style?: StyleProp<ViewStyle>; contentContainerStyle?: StyleProp<ViewStyle>;
 }) {
   const onScroll = useSheetScroll();
+  const foot = useSheetFoot();
   return (
     <SheetGuard>
     <Animated.ScrollView
@@ -43,7 +50,7 @@ export function SheetScroll({ children, style, contentContainerStyle }: {
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       style={[st.scroll, style]}
-      contentContainerStyle={[st.content, contentContainerStyle]}
+      contentContainerStyle={[st.content, { paddingBottom: foot }, contentContainerStyle]}
     >
       <Gutter>{children}</Gutter>
     </Animated.ScrollView>
@@ -53,10 +60,10 @@ export function SheetScroll({ children, style, contentContainerStyle }: {
 
 /** Le contenu d'une feuille courte : il ne défile pas. */
 export function SheetBody({ children }: { children: ReactNode }) {
-  return <Gutter style={st.content}>{children}</Gutter>;
+  return <Gutter style={[st.content, { paddingBottom: useSheetFoot() }]}>{children}</Gutter>;
 }
 
 const st = StyleSheet.create({
   scroll: { flexShrink: 1 },
-  content: { paddingTop: 14, paddingBottom: 26 },
+  content: { paddingTop: 14 },
 });

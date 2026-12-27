@@ -149,8 +149,8 @@ pub async fn center(
     fine: bool,
     tz_offset_minutes: f64,
 ) -> Result<NotificationCenter, Refusal> {
-    let list = notifications::list(context, limit).await?;
     let unread = notifications::unread_count(context).await.ok();
+    let list = notifications::unrolled(context, limit, unread.filter(|_| unread_only)).await?;
     Ok(center_of(
         &list,
         unread,

@@ -1,4 +1,5 @@
 import { useRef, useEffect, useCallback, useState, type ReactNode } from "react";
+import { surfaceMoves } from "@/kit/motion";
 import { AccessibilityInfo, Animated, Easing, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -128,6 +129,7 @@ export function BottomSheet({ visible, onClose, snapPoints = [0.5, 1.0], header,
 
     if (visible) exitedRef.current = false;
     if (visible && !wasVisible) {
+      surfaceMoves();
       setMounted(true);
       ref.current.currentSnap = 0;
       setIsExpanded(false);

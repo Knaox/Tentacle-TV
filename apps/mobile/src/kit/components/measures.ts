@@ -92,9 +92,9 @@ export const GLASS_TALL = 0.85;
  * Une feuille, un menu : on y LIT des lignes entières, notes comprises. Plus de matière qu'une barre, et un seul ton tant
  * qu'elle est là : ce qui passe derrière se devine, il ne se lit pas à travers.
  */
-export const GLASS_SHEET = { dark: 0.36, light: 0.4 } as const;
+export const GLASS_SHEET = { dark: 0.4, light: 0.66 } as const;
 /** Un menu : quelques mots courts, tous à l'encre pleine. Il laisse voir davantage. */
-export const GLASS_MENU = { dark: 0.24, light: 0.26 } as const;
+export const GLASS_MENU = { dark: 0.28, light: 0.46 } as const;
 export type GlassWeight = "control" | "bar" | "tall" | "sheet" | "menu";
 
 /** Ce que `glassSolid` couvre déjà à lui seul. */
