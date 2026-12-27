@@ -35,7 +35,7 @@ export default {
   close: "Fermer",
   /** Le mobile n'a pas de survol : toucher un personnage le désigne, le toucher encore le prend. */
   mobile: {
-    follows: "Elle vous suit sur tous vos appareils.",
+    follows: "Votre photo vous suit sur tous vos appareils.",
     pickHint: "Touchez un personnage pour faire sa connaissance.",
     tileHint: "Le présente au pied de la galerie.",
     chosenHint: "Touchez encore pour le choisir.",

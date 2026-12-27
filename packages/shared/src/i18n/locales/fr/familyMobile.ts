@@ -29,8 +29,8 @@ export default {
     pinActive: "Activé",
     pinNone: "Aucun",
     pinRemoving: "Tapez votre code actuel pour le retirer.",
-    ageUpTo: "Invité, jusqu'à {{age}} ans",
-    allAudiences: "Invité, tout public",
+    ageUpTo: "{{age}} ans et moins",
+    allAudiences: "Tout public",
   },
   /** Le profil ouvert : on le salue, selon l'heure. */
   who: {

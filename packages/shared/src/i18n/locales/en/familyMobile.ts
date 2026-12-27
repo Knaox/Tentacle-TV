@@ -28,8 +28,8 @@ export default {
     pinActive: "On",
     pinNone: "None",
     pinRemoving: "Type your current code to remove it.",
-    ageUpTo: "Guest, up to age {{age}}",
-    allAudiences: "Guest, all audiences",
+    ageUpTo: "Up to age {{age}}",
+    allAudiences: "All audiences",
   },
   /** The profile that just opened is greeted, by the time of day. */
   who: {
