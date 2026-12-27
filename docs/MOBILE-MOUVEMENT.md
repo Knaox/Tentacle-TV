@@ -40,10 +40,14 @@ pas bougé. Seul le dessin est à nous.
 - Un vrai doigt dans un essai : au moins 50 ms entre deux points, sinon XCUITest les saute et le geste paraît cassé.
 - `Origin` se mesure par `measureOnStage` (`measureInWindow`, qui répond tout de suite sous Fabric, moins le coin de la pile). Une enveloppe sans taille (enfants en `absoluteFill`) ne mesure rien : lui donner un `style`.
 - **L'état d'une app fraîchement ouverte n'a pas de clé** sous ses onglets tant qu'aucun n'a changé : `focusedLeaf` rend `null`, et l'image retrouve sa carte par elle-même. Essayer un retour SANS avoir changé d'onglet.
-- Ne jamais mettre d'opacité sur un parent du verre d'iOS 26 : il disparaît d'un coup. La barre descend, elle ne s'efface pas.
+- Ne jamais mettre d'opacité sur un parent du verre d'iOS 26 : il disparaît d'un coup, et né sous une vue à zéro il ne paraît jamais (`HARDLY`, 0,02). La barre descend, elle ne s'efface pas.
 - Une vue qui porte `layout` (Reanimated) ne porte pas aussi une transformation animée : l'une écrase l'autre. Deux vues.
 - Lire `sharedValue.value` depuis JavaScript arrête le fil d'interface. `springTo` et `timeTo` savent de quel côté on les appelle.
 - `makeMutable` d'une entrée de pile vit tant que l'écran se montre ; `finish` la retire. Un écran lancé par le doigt peut finir AVANT que l'état ne le sache (`away`).
+- **L'enveloppe d'une feuille ne change jamais de TYPE** (`Sheet`, `LentSkin`). Un composant tant que les couleurs manquent, un autre ensuite, et React jette la feuille en plein vol : elle remontait du bas une deuxième fois.
+- **Un appui long est un mouvement, pas deux** : la pièce tenue reste enfoncée et se relève quand la surface part (`handOver`, `surfaceMoves`), ni avant, ni quand le doigt se lève.
+- **Une feuille part à sa taille.** Ce que le moteur dira y est attendu un instant (`useServed`), puis sa place est gardée ; des lignes arrivées en route la feraient remonter.
+- Ce qui change de taille dans une feuille la pousse depuis le bas : la vue que le ressort déplace a une hauteur fixe, seule la seconde grandit.
 - Un lecteur ou une page couchée garde l'orientation jusqu'à la fin de sa fermeture : l'app ne tourne qu'après.
 - `router.dismissTo("/for-you")` ne change pas d'onglet : `dismissAll` puis `navigate` (`useGoToRoot`).
 
