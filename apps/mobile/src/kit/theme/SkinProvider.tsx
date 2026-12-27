@@ -5,8 +5,8 @@ import {
 
 import { useTheme } from "@/theme/appThemeContext";
 import { strongContrast, useStrongContrast } from "./contrast";
-import { INK } from "./inkFace";
 import { mixTrack, toCss } from "./mix";
+import { useRestingFace, type RestingPlace } from "./restingFace";
 import { NO_SCENE } from "./sceneEdge";
 import { baseOf, pack, roleAt, type Role, type SkinFace, type SkinMode } from "./roles";
 import { baseFor, useSkinStyles, type SkinBase, type SkinBases, type SkinSource, type SkinStyles } from "./skinStyles";
@@ -147,8 +147,10 @@ function useSkinValue(drive: SkinDrive, mode: SkinMode, own: SkinBase, page: Ski
 }
 
 interface SkinProviderProps {
-  /** La peau de l'écran ; la changer, c'est la vêtir en fondu. Absente : « Encre », ou celle qu'on portait déjà. */
+  /** La peau de l'écran ; la changer, c'est la vêtir en fondu. Absente : le thème du profil, ou celle qu'on portait déjà. */
   face?: SkinFace;
+  /** Sans peau à lui : ce que cet endroit porte au repos. La barre et la colonne disent `frame`. */
+  place?: RestingPlace;
   /** `dark` : l'écran reste sombre en thème clair aussi (lecteur, « Qui regarde ? »). Absent : l'apparence de l'app. */
   mode?: SkinMode;
   /** Le même mode, décidé sur le fil d'interface (l'en-tête, quand la page passe dessous) : les couleurs n'attendent pas le rendu. */
@@ -157,17 +159,24 @@ interface SkinProviderProps {
 }
 
 /** Un par écran. */
-export function SkinProvider({ face, mode, lead, children }: SkinProviderProps) {
+export function SkinProvider({ face, place = "page", mode, lead, children }: SkinProviderProps) {
   const theme = useTheme();
   const strong = useStrongContrast();
-  const drive = useDrive(face ?? INK, strong);
+  const resting = useRestingFace(place);
+  const drive = useDrive(face ?? resting, strong);
+  // Un écran qui a porté un film ne le quitte pas pour le thème parce que sa réponse se relit.
+  const dressed = useRef(face !== undefined);
   const edge = useSharedValue(NO_SCENE);
   const worn = mode ?? theme.scheme;
   const page = useBase(worn, lead);
   const own = useSkinValue(drive, worn, page, page, worn);
   const value = useMemo<SkinValue>(() => ({ ...own, over: false, edge, strong }), [own, edge, strong]);
   // Une scène qu'on glisse conduit la peau : l'écran ne la lui reprend pas, sinon les deux se mêlent.
-  useEffect(() => { if (face && !drive.live.followed) drive.wear(face); }, [drive, face]);
+  useEffect(() => {
+    if (face) dressed.current = true;
+    const next = face ?? (dressed.current ? undefined : resting);
+    if (next && !drive.live.followed) drive.wear(next);
+  }, [drive, face, resting]);
   return <SkinContext.Provider value={value}>{children}</SkinContext.Provider>;
 }
 
