@@ -43,4 +43,5 @@ export function nativeCoreDoor(device: DeviceInfo): CoreDoor | null {
 }
 
 export { PIXELS_SIDE, readPixels } from "./pixels";
+export { cutStill, knownStill, stillName, type SheetCell } from "./stills";
 export { nativeStore, type NativeStore, type StoreSnapshot } from "./store";

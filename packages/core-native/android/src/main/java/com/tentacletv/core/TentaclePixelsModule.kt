@@ -5,13 +5,17 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.util.Base64
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.sharedobjects.SharedRef
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Les pixels d'une image déjà chargée par l'app, réduits à un carré : le moteur en tire ses couleurs
  * (`appearance.learn`). Aucune règle ici, et aucune requête : l'image vient du cache d'`expo-image`.
+ * Et l'instant quitté d'un film, découpé dans sa planche de vignettes (`TentacleStill`).
  * Le jumeau de `TentaclePixelsModule.swift`.
  */
 class TentaclePixelsModule : Module() {
@@ -21,6 +25,14 @@ class TentaclePixelsModule : Module() {
     // Hors du fil principal : une fonction asynchrone d'Expo a sa file.
     AsyncFunction("readPixels") { image: SharedRef<Drawable>, side: Int ->
       TentaclePixels.read(image.ref, side)?.let { Base64.encodeToString(it, Base64.NO_WRAP) } ?: ""
+    }
+
+    // Tout de suite, sans attendre : une carte sait dès son premier dessin si elle a son instant.
+    Function("knownStill") { name: String -> appContext.reactContext?.let { TentacleStill.known(it, name) } }
+
+    AsyncFunction("cutStill") Coroutine { url: String, name: String, cell: List<Int> ->
+      val context = appContext.reactContext
+      withContext(Dispatchers.IO) { context?.let { TentacleStill.cut(it, url, name, cell) } }
     }
   }
 }

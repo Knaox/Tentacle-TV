@@ -1,6 +1,7 @@
 //! LES REPRISES DE L'ACCUEIL, et ce qu'on en montre quand la lecture rate : celles d'avant. Une lecture ratée n'est pas une
 //! liste vide. Prise pour telle, elle faisait disparaître la scène de l'accueil quelques secondes, au retour d'une fiche.
 
+use super::card_model::{CardResumeFrame, resume_frame_of};
 use super::fetch::Remote;
 use super::home;
 use crate::context::CoreContext;
@@ -33,4 +34,16 @@ pub(super) async fn resumes(remote: &Remote) -> Resumes {
         _ => Vec::new(),
     });
     Resumes { items, read: false }
+}
+
+/// L'instant quitté d'un titre qu'une AUTRE liste montre, sans demande de plus : ses planches viennent des reprises déjà lues,
+/// sa position de la liste, plus fraîche. `None` : l'accueil ne l'a pas lu, ou ce titre n'a pas de planches.
+pub(crate) fn known_frame(remote: &Remote, item: &MediaItem) -> Option<CardResumeFrame> {
+    let mut known = remote.context.with_state(|last: &mut LastResume| {
+        let (owner, items) = last.0.as_ref()?;
+        let same = |known: &&MediaItem| *owner == remote.user_id && known.id == item.id;
+        items.iter().find(same).cloned()
+    })?;
+    known.user_data = item.user_data.clone();
+    resume_frame_of(&known, &remote.jellyfin)
 }

@@ -87,7 +87,7 @@ pub struct CardResumeFrame {
 
 /// `resolveResumeSprite` puis `buildTrickplayTileUrl` : la planche et la case de la position de
 /// reprise du titre ; rien sans position, sans planches ou sans source.
-fn resume_frame_of(item: &MediaItem, jellyfin: &JellyfinClient) -> Option<CardResumeFrame> {
+pub(crate) fn resume_frame_of(item: &MediaItem, jellyfin: &JellyfinClient) -> Option<CardResumeFrame> {
     use crate::playback::address::MediaAddressing;
     use crate::playback::trickplay::{TrickplayManifest, resolve_resume_sprite};
     let position = item.user_data.as_ref()?.playback_position_ticks? as f64;
