@@ -51,9 +51,11 @@ export class FakeCore {
     return this;
   }
 
-  async start(): Promise<this> {
+  /** `instead` : ce que le moteur répond autrement qu'à l'ordinaire, dès sa première question. */
+  async start(instead: Record<string, Handler> = {}): Promise<this> {
     this.on("freshness.table", () => TABLE).on("freshness.launch", () => this.kept);
     this.on("capabilities.features", () => ({ settled: true, features: [] }));
+    for (const [name, handler] of Object.entries(instead)) this.on(name, handler);
     await provideCoreDoor(
       createCoreDoor({
         start: async () => 0,
