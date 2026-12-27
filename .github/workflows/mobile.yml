@@ -82,8 +82,10 @@ on:
         type: boolean
         default: false
 
+# Par CIBLES : relancer Android seul n'annule pas un iOS qui construit depuis quarante minutes (27/12). Un même envoi, lui,
+# remplace toujours le précédent ; la publication sur Play garde sa propre file.
 concurrency:
-  group: release-mobile-${{ github.ref }}
+  group: release-mobile-${{ github.ref }}-${{ inputs.targets || 'all' }}
   cancel-in-progress: true
 
 env:
@@ -411,7 +413,7 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-mobile-
 
       - name: Install dependencies (monorepo)
-        run: pnpm install --frozen-lockfile
+        run: bash .github/scripts/install-deps.sh
 
       # NDK 29.0.14206865 (android.ndkVersion dans gradle.properties et app.json) :
       # celui avec lequel libmpv-android 1.0.0 est construit — son libmpv.so
@@ -592,7 +594,7 @@ jobs:
           xcode-version: "26.3"
 
       - name: Install dependencies (monorepo)
-        run: pnpm install --frozen-lockfile
+        run: bash .github/scripts/install-deps.sh
 
       - uses: ./.github/actions/rust-toolchain
         with:

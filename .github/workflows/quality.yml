@@ -90,7 +90,7 @@ jobs:
       # `--frozen-lockfile` : un lockfile qui ne correspond pas au manifeste doit
       # faire ÉCHOUER la CI, jamais être corrigé en silence à l'installation.
       - name: Installer les dépendances
-        run: pnpm install --frozen-lockfile
+        run: bash .github/scripts/install-deps.sh
 
       # Base de comparaison. Sur une PR : le point de départ de la branche. Sur
       # une poussée : ce que `main` portait avant. Sur un dispatch, une
