@@ -336,15 +336,11 @@ jobs:
         with:
           targets: ${{ steps.target.outputs.triple }}
 
-      - name: Cache de cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      # Les dépendances seules : le moteur, lui, se compile à chaque livraison.
+      - uses: ./.github/actions/rust-cache-restore
+        id: cargo-cache
         with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ${{ env.CARGO_TARGET_DIR }}
-          key: mobile-rust-android-${{ matrix.abi }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-          restore-keys: mobile-rust-android-${{ matrix.abi }}-
+          prefix: mobile-android-${{ matrix.abi }}
 
       # Le script finit par le contrôle des pages de 16 Ko.
       - name: Construire libtentacle_core.so
@@ -359,6 +355,11 @@ jobs:
           path: packages/core-native/android/src/main/jniLibs
           retention-days: 1
           if-no-files-found: error
+
+      - uses: ./.github/actions/rust-cache-save
+        if: steps.cargo-cache.outputs.hit != 'true'
+        with:
+          key: ${{ steps.cargo-cache.outputs.key }}
 
   # ── Android : l'AAB seulement. La publication est un job à part (voir « play »),
   #    pour que la sérialisation avec la TV dure des secondes et non l'heure du build.
@@ -597,15 +598,11 @@ jobs:
         with:
           targets: aarch64-apple-ios
 
-      - name: Cache de cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      # Les dépendances seules : le moteur, lui, se compile à chaque livraison.
+      - uses: ./.github/actions/rust-cache-restore
+        id: cargo-cache
         with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ${{ env.CARGO_TARGET_DIR }}
-          key: mobile-rust-ios-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-          restore-keys: mobile-rust-ios-
+          prefix: mobile-ios
 
       # AVANT `pod install` : le pod de `packages/core-native` lie ce XCFramework,
       # jamais commité. La tranche de l'appareil seule, l'archive n'a pas de simulateur ;
@@ -614,6 +611,12 @@ jobs:
         env:
           TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: sh core/tools/build-apple.sh ios
+
+      # Tout de suite : le XCFramework est rangé dans `packages/core-native`, et un envoi refusé plus bas ne jette pas le cache.
+      - uses: ./.github/actions/rust-cache-save
+        if: steps.cargo-cache.outputs.hit != 'true'
+        with:
+          key: ${{ steps.cargo-cache.outputs.key }}
 
       # Le binaire MPVKit (257 Mio) est téléchargé par CocoaPods : mis en cache
       # avec les pods, clé sur le lockfile ET le podspec qui porte l'URL/la somme.
