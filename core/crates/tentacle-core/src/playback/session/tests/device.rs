@@ -97,6 +97,44 @@ fn a_jump_that_brings_nothing_back_fails_and_retries_where_one_aimed() {
 }
 
 #[test]
+fn a_jump_the_player_gives_up_on_is_a_lost_stream_not_the_end_of_the_film() {
+    let (app, _) = opened(as_a_file(), iphone());
+    plays_from(&app, 100.0);
+    app.gesture(json!({ "kind": "seek", "request": { "to": 3000 } }));
+    let mut away = playing(3000.0);
+    (away["seeking"], away["buffering"]) = (json!(true), json!(true));
+    app.report(1, json!({ "facts": away }));
+    // Sans réseau, mpv finit par renoncer : il saute à la dernière image, dit qu'il a atterri, puis que c'est fini.
+    let landed = json!([{ "kind": "seekLanded", "seconds": 6000 }]);
+    app.report(1, json!({ "facts": playing(6000.0), "notices": landed }));
+    let mut ended = playing(6000.0);
+    ended["phase"] = json!("ended");
+    app.report(1, json!({ "facts": ended, "notices": [{ "kind": "ended" }] }));
+    app.host.advance(1_000);
+    assert!(app.told("leave").is_empty(), "la page de fin d'un film coupé");
+    let loads = app.orders("load");
+    assert_eq!(loads.len(), 2, "le flux se rouvre : {}", app.state());
+    assert_eq!(loads[1]["load"]["startSeconds"], 3000.0);
+    assert!(app.reports().iter().all(|(_, at)| *at < 5_000.0), "{:?}", app.reports());
+}
+
+#[test]
+fn a_film_that_ends_after_a_jump_ends_for_real() {
+    let (app, _) = opened(as_a_file(), iphone());
+    plays_from(&app, 100.0);
+    app.gesture(json!({ "kind": "seek", "request": { "to": 3000 } }));
+    // Ce lecteur-ci ne dit pas qu'il a atterri : le film qui avance le prouve.
+    app.plays(1, 3001.0);
+    app.plays(1, 5999.0);
+    let mut ended = playing(6000.0);
+    ended["phase"] = json!("ended");
+    app.report(1, json!({ "facts": ended, "notices": [{ "kind": "ended" }] }));
+    app.host.advance(1_000);
+    assert_eq!(app.told("leave").len(), 1);
+    assert_eq!(app.orders("load").len(), 1);
+}
+
+#[test]
 fn a_dry_picture_is_said_after_eight_seconds_and_not_during_a_jump() {
     let (app, _) = opened(converted(), iphone());
     plays_from(&app, 100.0);

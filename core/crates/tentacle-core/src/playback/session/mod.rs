@@ -22,6 +22,7 @@
 //! - `presence`, `overlay` : « Vous regardez encore ? », les passages et la suite.
 
 mod ahead;
+mod aim;
 mod aside;
 mod away;
 mod cast;

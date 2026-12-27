@@ -31,12 +31,14 @@ impl Seat {
                 session.list_kept_tracks();
             }
             if let Some(facts) = report.facts {
+                let facts = session.or_lost_on_the_way(facts, &report.notices);
                 session.facts = session.sure_of_the_end(facts);
             }
         });
         for notice in report.notices {
-            // Une coupure n'est pas la fin du film.
-            let cut = notice == PlayerNotice::Ended && self.with(|session| session.failed()) == Some(true);
+            // Une coupure n'est ni la fin du film, ni un saut atterri.
+            let ends = matches!(notice, PlayerNotice::Ended | PlayerNotice::SeekLanded { .. });
+            let cut = ends && self.with(|session| session.failed()) == Some(true);
             if !cut {
                 self.heard(notice);
             }
