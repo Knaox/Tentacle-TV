@@ -9,9 +9,9 @@ use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_650, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{bench, i18n, t};
 
 use super::Days;
-use super::days::{parse, week_days, weekday, weekday_short};
 use crate::look;
 use crate::pane::Pane;
+use tentacle_client::view_days::{parse, week_days, weekday, weekday_short};
 
 const GAP: f32 = 12.0;
 /// Les sorties montrées d'un jour avant de le déplier.
@@ -75,7 +75,7 @@ impl Pane {
         let p = theme::palette();
         let is_today = today == Some(date);
         let past = today.is_some_and(|today| date < today);
-        let name = weekday(date).map_or("", |at| weekday_short(at, i18n::current_lang()));
+        let name = weekday(date).map_or("", |at| weekday_short(at, i18n::current_lang().code()));
         let number = parse(date).map_or_else(|| date.to_owned(), |(_, _, day)| day.to_string());
         let head = div()
             .w_full()

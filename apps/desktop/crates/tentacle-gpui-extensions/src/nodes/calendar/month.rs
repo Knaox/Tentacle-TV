@@ -7,8 +7,8 @@ use tentacle_gpui_kit::i18n;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 
 use super::Days;
-use super::days::{MonthDay, weekday_short};
 use crate::pane::Pane;
+use tentacle_client::view_days::{MonthDay, weekday_short};
 
 const GAP: f32 = 8.0;
 /// Les proportions d'une case : un peu plus haute que large, l'affiche y tient sans se couper trop.
@@ -27,7 +27,7 @@ impl Pane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let p = theme::palette();
-        let lang = i18n::current_lang();
+        let lang = i18n::current_lang().code();
         // La gouttière entre deux cases : le reste se partage au demi-point.
         let cell = (((width - GAP * 6.0) / 7.0) * 2.0).floor() / 2.0;
         let height = (cell * TALL).round();

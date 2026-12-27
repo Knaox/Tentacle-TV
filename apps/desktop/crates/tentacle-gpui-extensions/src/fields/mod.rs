@@ -10,7 +10,6 @@ mod checklist;
 mod choice;
 mod long_choice;
 mod render;
-mod values;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -18,7 +17,8 @@ use gpui::{Context, Entity, EventEmitter, Subscription};
 use tentacle_client::{ViewField, ViewFieldKind, ViewValue, state_text};
 use tentacle_gpui_kit::components::{InputState, TextAreaState};
 
-pub use values::{is_posed, number_value, shown_number};
+use tentacle_client::view_values as values;
+pub use tentacle_client::view_values::{is_posed, number_value, shown_number};
 
 /// Comment le jeu se pose.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
