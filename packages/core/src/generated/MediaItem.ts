@@ -17,6 +17,10 @@ export type MediaItem = { Id: string, Name: string,
  */
 Type: string, OriginalTitle?: string, 
 /**
+ * Le nom sous lequel Jellyfin le range (`Fields=SortName`) : « third man ».
+ */
+SortName?: string, 
+/**
  * Langue originale, ISO 639-1 (« ja ») — Jellyfin 12.0+.
  */
 OriginalLanguage?: string, Overview?: string, Taglines?: Array<string>, Genres?: Array<string>, ProductionYear?: number, PremiereDate?: string, 

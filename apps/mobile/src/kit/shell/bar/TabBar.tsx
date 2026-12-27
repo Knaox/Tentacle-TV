@@ -10,7 +10,7 @@ import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "rea
 import { LIT_PILL, SOLID_COVER } from "../../components/measures";
 import { TIME, timeTo } from "../../motion";
 import { haptic } from "@/utils/haptics";
-import { BAR, barBottom, foldedTabBox, isPassing, miniBox, pillBox, restingAt, searchBox, tabBoxes, type BarState, type Box } from "../barGeometry";
+import { BAR, barBottom, foldedTabBox, isPassing, miniBox, fitTabs, pillBox, restingAt, searchBox, type BarState, type Box } from "../barGeometry";
 import { MORPH } from "../morph";
 import { MorphGlass } from "../MorphGlass";
 import { useShellVeil } from "../ShellMotion";
@@ -34,7 +34,7 @@ const place = ({ x, y, w, h }: Box) => ({ position: "absolute" as const, left: x
 
 export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarProps) {
   const { styles, mode } = useSkin();
-  const { width: screen } = useWindowDimensions();
+  const { width: screen, fontScale } = useWindowDimensions();
   const bottom = barBottom(useSafeAreaInsets().bottom);
   const folded = useShell((s) => s.folded);
   const Mini = useShell((s) => s.mini);
@@ -65,7 +65,9 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
   }), [drop]);
 
   const pill = pillBox(state, width);
-  const boxes = tabBoxes(shell.tabs.map((tab) => labels[tab.key] ?? tab.label.length * 6), pillBox("full", width).w);
+  const { boxes, size, words } = fitTabs(
+    shell.tabs.map(({ key, label, borrowed }) => ({ width: labels[key] ?? label.length * 6, borrowed })), pillBox("full", width).w, fontScale,
+  );
   // Aucun onglet allumé (une recherche qui a son propre champ) : repliée, la barre montre le premier.
   const lit = shell.tabs.findIndex((tab) => tab.key === shell.active);
   const at = Math.max(0, lit);
@@ -101,7 +103,7 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
             const on = index === at;
             return (
               <Animated.View key={tab.key} layout={MORPH} pointerEvents={on || state === "full" ? "auto" : "none"} style={place(on && state !== "full" ? foldedTabBox() : boxes[index])}>
-                <BarTab tab={tab} on={on && lit >= 0} shown={on} fold={fold} onLabel={measure} hidden={!on && state !== "full"} />
+                <BarTab tab={tab} on={on && lit >= 0} shown={on} fold={fold} size={size} word={words[index]} onLabel={measure} hidden={!on && state !== "full"} />
               </Animated.View>
             );
           })}

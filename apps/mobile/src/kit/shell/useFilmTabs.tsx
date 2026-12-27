@@ -68,7 +68,7 @@ export function useFilmTabs(current: string, stacked: boolean) {
       offline ? null : { key: "for-you", label: t("forYou"), icon: glyph("sparkle-regular", "sparkle-fill"), onPress: () => press("for-you") },
       offline ? null : { key: "libraries", label: t("library"), icon: glyph("film_strip-regular", "film_strip-fill"), onPress: () => press("libraries") },
       offline || !hasExtensions ? null : {
-        key: "extensions", label: extensionLabel, onPress: () => press("extensions"), onLongPress: listeners.tabLongPress,
+        key: "extensions", label: extensionLabel, borrowed: !multiPlugin, spokenLabel: extensionLabel, onPress: () => press("extensions"), onLongPress: listeners.tabLongPress,
         icon: multiPlugin
           ? glyph("puzzle_piece-regular", "puzzle_piece-fill")
           : (active, size, lit = "key") => <ExtensionGlyph name={extensionIcon} tone={active ? lit : "ink2"} size={size} />,

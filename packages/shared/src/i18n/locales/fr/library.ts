@@ -66,6 +66,7 @@ export default {
   statFavorites_other: "{{count}} favoris",
   // Refonte du mobile (déc. 2026) : une bibliothèque, Ma liste, Mes favoris, une personne.
   browseByColor: "Parcourir par couleur",
+  browseByMark: "Parcourir la bibliothèque",
   onlyFavorites: "Seulement mes favoris",
   removeSelected: "Retirer",
   selectMany: "Sélectionner plusieurs titres",
