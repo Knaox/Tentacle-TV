@@ -5,11 +5,14 @@
  * L'avis passe par l'interface de l'application (`OctaveActionsUi` : le toast du web, l'avis du mobile).
  */
 
-import { useCallback, useEffect, useRef } from "react";
-import type { PendingMusicItem } from "@tentacle-tv/shared/music";
-import { applyRemoval, applyRestore, removalCount, removalPlan, type ListRow, type RemovalDeps } from "@tentacle-tv/shared/octave";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { MusicPlaylistDetail, PendingMusicItem } from "@tentacle-tv/shared/music";
+import { applyRemoval, applyRestore, removalCount, removalPlan, type ListRow, type RemovalDeps, type RemovalPlan } from "@tentacle-tv/shared/octave";
 import { useMusicGestures, useMusicPending } from "../../../pluginMusic/useMusicActions";
 import type { MusicProvider } from "../../../pluginMusic/musicProvider";
+import { removedEntry } from "../../musicCachePatch";
+import { musicKeys } from "../../musicQueryKeys";
 import { useAddToMusicPlaylist, useRemoveMusicPlaylistEntry } from "../../useMusicPlaylists";
 import type { OctaveActionsUi } from "../actions/actionsUi";
 
@@ -18,13 +21,53 @@ export interface PlaylistTarget {
   name: string;
 }
 
+/** Le moteur retire et remet lui-même (`octave.playlistRemove`, `octave.playlistRestore`) : le mobile. */
+export interface PlaylistRemovalEngine {
+  /** Rend ce qui est vraiment parti. */
+  remove(playlistId: string, rowKeys: string[]): Promise<RemovalPlan>;
+  restore(playlistId: string, removed: RemovalPlan): Promise<boolean>;
+}
+
+/** Les mêmes gestes par le moteur : la rangée quitte l'écran tout de suite, puis la playlist se relit. */
+function useEngineRemoval(engine: PlaylistRemovalEngine | undefined) {
+  const qc = useQueryClient();
+  return useMemo(() => {
+    if (!engine) return null;
+    const read = (playlistId: string) => {
+      void qc.invalidateQueries({ queryKey: musicKeys.playlist(playlistId) });
+      void qc.invalidateQueries({ queryKey: musicKeys.playlists() });
+    };
+    return {
+      async remove(playlistId: string, plan: RemovalPlan, rowKeys: string[]): Promise<RemovalPlan> {
+        const key = musicKeys.playlist(playlistId);
+        await qc.cancelQueries({ queryKey: key });
+        qc.setQueryData<MusicPlaylistDetail>(key, (detail) => {
+          if (!detail) return detail;
+          const entries = plan.entries.reduce((left, gone) => removedEntry(left, gone.entryId), detail.entries);
+          return { ...detail, entries, trackCount: entries.length };
+        });
+        const gone = await engine.remove(playlistId, rowKeys).catch((): RemovalPlan => ({ entries: [], waits: [] }));
+        read(playlistId);
+        return gone;
+      },
+      async restore(playlistId: string, removed: RemovalPlan): Promise<boolean> {
+        const back = await engine.restore(playlistId, removed).catch(() => false);
+        read(playlistId);
+        return back;
+      },
+    };
+  }, [engine, qc]);
+}
+
 export function usePlaylistRemoval(
   provider: MusicProvider | null,
   playlist: PlaylistTarget | null,
   ui: Pick<OctaveActionsUi, "t" | "notify" | "onRemovedFromPlaylist" | "onRestoredToPlaylist">,
+  engine?: PlaylistRemovalEngine,
 ): (rows: readonly ListRow[], keys: ReadonlySet<string>) => Promise<boolean> {
   const { t, notify, onRemovedFromPlaylist, onRestoredToPlaylist } = ui;
   const gestures = useMusicGestures(provider);
+  const byEngine = useEngineRemoval(engine);
   const { mutateAsync: removeEntry } = useRemoveMusicPlaylistEntry();
   const { mutateAsync: insertEntries } = useAddToMusicPlaylist();
   // Lue au geste : le rappel reste stable pendant que les attentes se relisent.
@@ -53,7 +96,7 @@ export function usePlaylistRemoval(
       const plan = removalPlan(rows, keys, pendingRef.current);
       const count = removalCount(plan);
       if (count === 0) return false;
-      const done = await applyRemoval(deps(target), plan);
+      const done = byEngine ? await byEngine.remove(target.jellyfinId, plan, [...keys]) : await applyRemoval(deps(target), plan);
       const removed = removalCount(done);
       if (removed === 0) {
         failed();
@@ -70,7 +113,7 @@ export function usePlaylistRemoval(
       const single = removed === 1 ? (done.entries[0] ?? done.waits[0])?.track : undefined;
       const message = single ? t("playlist.removedOne", { title: single.title, name: target.name }) : t("playlist.removedMany", { count: removed, name: target.name });
       const undo = async () => {
-        if (await applyRestore(deps(target), done)) {
+        if (await (byEngine ? byEngine.restore(target.jellyfinId, done) : applyRestore(deps(target), done))) {
           onRestoredToPlaylist?.(target.jellyfinId, removedTracks);
           notify("success", t("playlist.restored", { name: target.name }));
         }
@@ -79,6 +122,6 @@ export function usePlaylistRemoval(
       notify("success", message, { action: { label: t("playlist.undo"), onPress: () => void undo() } });
       return true;
     },
-    [deps, failed, notify, onRemovedFromPlaylist, onRestoredToPlaylist, playlist, t],
+    [byEngine, deps, failed, notify, onRemovedFromPlaylist, onRestoredToPlaylist, playlist, t],
   );
 }

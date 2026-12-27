@@ -10,14 +10,15 @@ import { openPlaylistSheet } from "../../playlists/sheets/playlistSheetStore";
 import { openReleaseSheet } from "../../releases";
 import { useOctavePagesProvider } from "../env/pagesEnv";
 
-/** Créer, importer : le serveur seul le sait faire. Hors ligne, la page ne les monte pas. */
-export const PlaylistTools = memo(function PlaylistTools() {
+/** Créer, importer : le serveur seul le sait faire. Hors ligne, la page ne les monte pas. `none` : sans playlist, c'est la page vide qui propose d'en créer une. */
+export const PlaylistTools = memo(function PlaylistTools({ none }: { none: boolean }) {
   const { t: ti } = useTranslation("musicImport");
   const { t: tl } = useTranslation("musicLists");
   const importable = useMusicImport(useOctavePagesProvider()).available;
+  if (none && !importable) return null;
   return (
     <View style={st.row}>
-      <Chip icon="plus-bold" onPress={() => openPlaylistSheet({ kind: "create" })}>{tl("newTitle")}</Chip>
+      {none ? null : <Chip icon="plus-bold" onPress={() => openPlaylistSheet({ kind: "create" })}>{tl("newTitle")}</Chip>}
       {importable ? <Chip icon="link-regular" onPress={() => openPlaylistSheet({ kind: "import" })}>{ti("entryShort")}</Chip> : null}
     </View>
   );

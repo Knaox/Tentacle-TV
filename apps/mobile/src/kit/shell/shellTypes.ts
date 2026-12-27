@@ -25,6 +25,8 @@ export interface ShellTabs {
   openSearch?: () => void;
   searchLabel: string;
   searchHint: string;
-  /** La page de recherche a son propre champ (Octave, aujourd'hui) : la loupe s'allume sans s'étirer. */
+  /** On est quelque part dans la recherche de la musique : la loupe est allumée, même sous une page ouverte par-dessus. */
   searchOn?: boolean;
+  /** On regarde la recherche de la musique : la loupe s'étire, son texte est `musicQuery` (les films : l'écran le dit). */
+  searching?: boolean;
 }

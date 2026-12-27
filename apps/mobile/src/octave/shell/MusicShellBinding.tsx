@@ -15,6 +15,7 @@ import { setShell, tabAgain } from "@/kit/shell/shellStore";
 import type { ShellTab } from "@/kit/shell/shellTypes";
 import { MyFace } from "@/kit/shell/useFilmTabs";
 import { octaveScreen } from "../registry/octaveRegistry";
+import { OctaveThemeScope } from "../theme/OctaveThemeScope";
 import { OCTAVE_NAV_ITEMS, OCTAVE_PILL_ITEMS } from "./octaveNavItems";
 import { visibleNavItems } from "./offlineNavRule";
 import { useOctaveTab } from "./useOctaveTab";
@@ -58,7 +59,7 @@ export function MusicShellBinding() {
       const busy = tab === "offline" && offlineTab.running;
       return {
         key: tab, label: t(labelKey), icon: glyph(GLYPH[tab], "ink"), busy, spokenLabel: busy ? t("nav.offlineBusy") : undefined,
-        on: tab === active && (tab !== "library" || pathname === octavePaths.library), onPress: press(tab),
+        on: tab === active && pathname !== octavePaths.account && (tab !== "library" || pathname === octavePaths.library), onPress: press(tab),
       };
     });
     // Un raccourci n'existe que si l'écran qu'il ouvre est branché.
@@ -76,12 +77,13 @@ export function MusicShellBinding() {
       music: {
         tabs: {
           tabs, active: active === "search" ? "" : active, openSearch: press("search"),
-          searchLabel: t("nav.search"), searchHint: t("search.placeholder"), searchOn: active === "search",
+          searchLabel: t("nav.search"), searchHint: t("search.placeholder"), searchOn: active === "search", searching: pathname === octavePaths.search,
         },
         column: { sections, foot },
+        Appearance: OctaveThemeScope,
       },
     });
-  }, [tabs, active, press, t, sections, foot]);
+  }, [tabs, active, pathname, press, t, sections, foot]);
   useEffect(() => () => setShell({ music: null }), []);
   return null;
 }

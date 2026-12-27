@@ -1,13 +1,15 @@
 /** Une page d'extension ouverte : dans son onglet (l'en-tête de l'app porte ses rubriques), ou empilée, avec son retour. */
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useCoreScreenActive } from "@tentacle-tv/api-client";
-import { Gutter, SkinProvider, useLook, type SkinFace } from "@/kit";
+import { Gutter, SkinProvider, useKitSize, useLook, useSkin, type SkinFace } from "@/kit";
 import { ScreenScroll, useScreenBack } from "@/kit/navigation";
 import { useHeaderFace } from "@/kit/shell/shellStore";
 import { HeaderVeil } from "@/kit/shell/HeaderVeil";
-import { useOwnPage } from "@/kit/shell/pageUnder";
+import { HEADER, headerFootprint } from "@/kit/shell/headerSize";
+import { useInkOver, useOwnPage } from "@/kit/shell/pageUnder";
 import { FicheBar } from "@/components/detail/FicheBar";
 import { textOf } from "../fields/values";
 import { featuredPicture, planPage } from "../nodes/plan";
@@ -84,12 +86,22 @@ export const ExtensionPage = memo(function ExtensionPage({ address, title, chrom
 
 const cleared = (state: Record<string, unknown>): Record<string, string> => Object.fromEntries(Object.keys(state).map((key) => [key, ""]));
 
+/** Empilée, la page porte ses rubriques elle-même : leurs verres sont sombres sur son image, clairs sur sa page. */
 function StackedHead({ head, title, face }: { head: PageHead | null; title: string; face: SkinFace | undefined }) {
   const { t } = useTranslation("titleMobile");
   const { back } = useScreenBack();
+  const { mode } = useSkin();
+  const { pad } = useKitSize();
   const page = useOwnPage();
+  const middle = headerFootprint(useSafeAreaInsets().top, pad) + (pad ? HEADER.height : 0) - HEADER.foot - HEADER.height / 2;
+  const over = useInkOver(page, middle) === "light" && mode === "light";
   if (!head) return <FicheBar title={title} face={face} />;
-  return <><HeaderVeil page={page} /><HeadRow head={head} back={{ label: t("back"), onPress: back }} /></>;
+  return (
+    <>
+      <HeaderVeil page={page} />
+      <SkinProvider mode={over ? "dark" : mode} face={face}><HeadRow head={head} back={{ label: t("back"), onPress: back }} /></SkinProvider>
+    </>
+  );
 }
 
 const st = StyleSheet.create({ fill: { flex: 1 }, trouble: { paddingTop: 24 } });

@@ -45,7 +45,7 @@ export function NotificationsSection({ here }: SectionProps) {
   }
   return (
     <>
-      <ScopeCaption scope="account">{t("accountSectionTitle")}</ScopeCaption>
+      <ScopeCaption first scope="account">{t("accountSectionTitle")}</ScopeCaption>
       {push.data ? (
         <Panel>
           {ROWS.map(({ topic, title, note }) => {

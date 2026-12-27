@@ -6,6 +6,7 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { NavigationContext, NavigationRouteContext } from "@react-navigation/native";
 import { LentSkin, SkinProvider, useSkinLoan, type SkinFace, type SkinMode } from "../../theme";
+import { useOpenerTheme } from "./openerTheme";
 import { claimSheetId, orphanSheet, putSheet, type SheetPlacement } from "./sheetStore";
 
 export interface SheetProps {
@@ -37,9 +38,10 @@ export function Sheet(props: SheetProps) {
   // montée. Elle disparaissait, puis remontait du bas (Damien, 27/12 : « il revient derrière, puis il refait une transition »).
   const own = "face" in props || mode !== undefined;
   // Ce qu'on met dans une feuille navigue comme l'écran qui l'a ouverte, et porte sa peau, fondus compris.
-  const skin = useCallback((node: ReactNode) => (
-    plain ? node : own ? <SkinProvider face={face} mode={mode}>{node}</SkinProvider> : <LentSkin loan={loan}>{node}</LentSkin>
-  ), [plain, own, face, mode, loan]);
+  const themed = useOpenerTheme();
+  const skin = useCallback((node: ReactNode) => themed(
+    plain ? node : own ? <SkinProvider face={face} mode={mode}>{node}</SkinProvider> : <LentSkin loan={loan}>{node}</LentSkin>,
+  ), [themed, plain, own, face, mode, loan]);
   const content = useMemo(() => (
     <NavigationContext.Provider value={navigation}>
       <NavigationRouteContext.Provider value={route}>{children}</NavigationRouteContext.Provider>

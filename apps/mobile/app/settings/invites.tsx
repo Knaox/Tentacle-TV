@@ -1,3 +1,6 @@
 import { InvitesScreen } from "@/me/account/InvitesScreen";
+import { Only } from "@/me/parts/Only";
 
-export default InvitesScreen;
+export default function InvitesRoute() {
+  return <Only entry="invites"><InvitesScreen /></Only>;
+}

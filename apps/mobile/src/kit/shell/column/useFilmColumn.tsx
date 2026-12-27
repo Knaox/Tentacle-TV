@@ -15,7 +15,7 @@ import { HALL } from "@/watchTogether/session/roomPaths";
 import { useRoomSession } from "@/watchTogether/session/roomStore";
 import { Icon, type IconName } from "../../icons/Icon";
 import { setNextHow } from "../../navigation/nextTransition";
-import { MyFace, type useFilmTabs } from "../useFilmTabs";
+import { ExtensionGlyph, MyFace, type useFilmTabs } from "../useFilmTabs";
 import { useAsLastTime } from "../useAsLastTime";
 import { isMine } from "../shellRoot";
 import { ColumnRow } from "./ColumnRow";
@@ -76,9 +76,10 @@ export function useFilmColumn({ shell, nav, offline }: ReturnType<typeof useFilm
     };
     const extensions: ColumnSection = {
       key: "extensions", title: t("extensions"),
-      items: offline || !nav.ext.visible ? [] : nav.ext.plugins.map((plugin) => ({
-        key: plugin.pluginId, label: plugin.name,
-        icon: shell.tabs.find((x) => x.key === "extensions")?.icon ?? glyph("puzzle_piece-regular", "puzzle_piece-fill"),
+      items: offline || !nav.ext.visible ? [] : nav.ext.plugins.map((plugin) => ({ plugin, count: nav.countOf(plugin) })).map(({ plugin, count }) => ({
+        key: plugin.pluginId, label: plugin.name, count, spokenLabel: count ? `${plugin.name}, ${count}` : undefined,
+        // La sienne, celle de son manifeste : colonne repliée, il ne reste qu'elle pour la reconnaître.
+        icon: (active, size) => <ExtensionGlyph name={plugin.icon} tone={active ? "ink" : "ink2"} size={size} />,
         on: at("/extensions") && (!nav.ext.multiPlugin || nav.activePluginId === plugin.pluginId),
         onPress: () => nav.openPlugin(plugin),
       })),

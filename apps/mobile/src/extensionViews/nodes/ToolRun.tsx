@@ -4,12 +4,13 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Button, Icon, Press, SearchField, Segmented, Title, Txt, reach, useGutters, useSkin, type IconName } from "@/kit";
-import { Menu, Sheet, SheetScroll } from "@/kit/shell";
+import { Menu, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { iconOf } from "../act/looks";
 import { useViewScope, useWanted } from "../act/ViewScope";
 import { FieldView } from "../fields/FieldView";
 import { boolOf, textOf } from "../fields/values";
+import { ScopedSheet } from "../sheets/ScopedSheet";
 import type { NodeOf, ViewValue } from "../types";
 import { planTools, type FilterChipSpec, type SearchFieldOf, type Tool } from "./plan";
 
@@ -101,7 +102,7 @@ function ChoiceChip({ label, name, on, value, lines, onChoose }: ChoiceChipProps
   const [open, setOpen] = useState(false);
   return (
     <>
-      <View ref={anchor} collapsable={false}><OpenChip label={label} opens on={on} onPress={() => setOpen(true)} /></View>
+      <View ref={anchor} collapsable={false} style={st.anchor}><OpenChip label={label} opens on={on} onPress={() => setOpen(true)} /></View>
       <Menu
         anchor={anchor} visible={open} onClose={() => setOpen(false)} label={name}
         items={lines.map((line) => ({ key: line.value || "none", icon: line.icon, title: line.title, note: line.note, disabled: line.disabled, on: line.value === value, onPress: () => { if (line.value !== value) onChoose(line.value); } }))}
@@ -155,7 +156,7 @@ function FilterChip({ chip }: { chip: FilterChipSpec }) {
   return (
     <>
       <OpenChip label={label} on={posed} opens onPress={() => setOpen(true)} />
-      <Sheet visible={open} onClose={() => setOpen(false)} label={title}><FilterSheet chip={chip} close={() => setOpen(false)} open={open} /></Sheet>
+      <ScopedSheet visible={open} onClose={() => setOpen(false)} label={title}><FilterSheet chip={chip} close={() => setOpen(false)} open={open} /></ScopedSheet>
     </>
   );
 }
@@ -217,7 +218,8 @@ export function LiveSearch({ field, autoFocus }: { field: SearchFieldOf; autoFoc
 const st = StyleSheet.create({
   run: { gap: 12 },
   strip: { flexGrow: 0 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 7, height: 36, paddingHorizontal: 15, borderRadius: 18 },
+  anchor: { flexShrink: 0 },
+  chip: { flexDirection: "row", flexShrink: 0, alignItems: "center", gap: 7, height: 36, paddingHorizontal: 15, borderRadius: 18 },
   bare: { width: 44, paddingHorizontal: 0, justifyContent: "center" },
   sheet: { paddingBottom: 30 },
   title: { marginBottom: 18 },

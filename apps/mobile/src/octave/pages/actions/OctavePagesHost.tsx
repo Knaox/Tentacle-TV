@@ -4,10 +4,12 @@
  * premier son est sorti, la règle du bureau) et des titres lancés depuis des résultats.
  */
 import { useEffect } from "react";
+import { usePathname } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSearchPickRecorder } from "@tentacle-tv/api-client";
 import { onUnavailableTrack, recordSearchListensTo } from "@tentacle-tv/shared/octave";
 import { CollectionActionSheet } from "../../collections/CollectionActionSheet";
+import { closeCollectionSheet } from "../../collections/collectionSheetStore";
 import { listenedPlayer } from "../env/listenedPlayer";
 import { showNotice } from "../env/notices";
 import { useDeviceStore } from "../env/pagesEnv";
@@ -15,6 +17,7 @@ import { DuplicateSheets } from "./DuplicateSheets";
 import { NoticeHost } from "./NoticeHost";
 import { PlaylistChooserSheet } from "./PlaylistChooserSheet";
 import { TrackActionSheet } from "./TrackActionSheet";
+import { closeTrackSheet } from "./trackSheetStore";
 import { UnavailableAlbumSheet } from "./UnavailableAlbumSheet";
 import { UnplayableTrackSheet } from "./UnplayableTrackSheet";
 
@@ -32,6 +35,13 @@ function UnavailableTrackNotice() {
   return null;
 }
 
+/** La page change dessous (une notification, un lien) : ses gestes s'en vont avec elle. */
+function ActionsLeaveWithPage() {
+  const pathname = usePathname();
+  useEffect(() => () => { closeTrackSheet(); closeCollectionSheet(); }, [pathname]);
+  return null;
+}
+
 export function OctavePagesHost() {
   return (
     <>
@@ -44,6 +54,7 @@ export function OctavePagesHost() {
       <NoticeHost />
       <SearchListenRecorder />
       <UnavailableTrackNotice />
+      <ActionsLeaveWithPage />
     </>
   );
 }

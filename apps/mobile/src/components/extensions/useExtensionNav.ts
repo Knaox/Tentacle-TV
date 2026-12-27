@@ -6,6 +6,10 @@ import { useNavBadges } from "@/extensionViews/pages/useNavBadges";
 import { useExtensionTab, type ExtensionPluginGroup, type FeatherName } from "@/hooks/useExtensionSections";
 import { resumeSectionFor, useActiveExtensionPlugin } from "./extensionNavState";
 
+/** Les comptes de ces pages, réunis. */
+const countIn = (badges: Readonly<Record<string, string>>, sections: ExtensionPluginGroup["sections"]): number =>
+  sections.reduce((sum, { path }) => sum + (Number(badges[path]) || 0), 0);
+
 /**
  * L'onglet des extensions dans la navigation (barre du bas, colonne des
  * tablettes) — tout ce que la coquille en sait :
@@ -37,7 +41,9 @@ export function useExtensionNav() {
 
   // Le compteur de l'onglet : une seule extension, le sien ; plusieurs, leur somme.
   const badges = useNavBadges();
-  const count = ext.sections.reduce((sum, { path }) => sum + (Number(badges[path]) || 0), 0);
+  const count = countIn(badges, ext.sections);
+  // Dans la colonne, chacune a sa ligne : le sien.
+  const countOf = useCallback((plugin: ExtensionPluginGroup) => countIn(badges, plugin.sections), [badges]);
 
   const multi = ext.multiPlugin;
   const listeners = useMemo(() => ({
@@ -53,5 +59,5 @@ export function useExtensionNav() {
 
   const label: string = current?.name ?? ext.label;
   const icon: FeatherName = current?.icon ?? ext.icon;
-  return { ext, label, icon, count, pickerOpen, closePicker, openPlugin, activePluginId, listeners };
+  return { ext, label, icon, count, countOf, pickerOpen, closePicker, openPlugin, activePluginId, listeners };
 }

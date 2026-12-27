@@ -53,7 +53,8 @@ const Cell = memo(function Cell({ day, on, most, onPress }: { day: Day; on: bool
     >
       <Animated.View style={[st.box, styles.fill.fill]}>
         <View style={[st.mosaic, past && st.past]}>
-          {shown.map((event) => <Image key={event.id} source={event.image?.url} style={{ width: shown.length > 1 ? "50%" : "100%", height: shown.length > 2 ? "50%" : "100%" }} contentFit="cover" transition={160} accessible={false} />)}
+          {/* Trois images : la dernière prend toute la ligne, aucun trou. */}
+          {shown.map((event, rank) => <Image key={event.id} source={event.image?.url} style={{ width: shown.length > 1 && !(shown.length === 3 && rank === 2) ? "50%" : "100%", height: shown.length > 2 ? "50%" : "100%" }} contentFit="cover" transition={160} accessible={false} />)}
         </View>
         <Animated.View style={[st.number, shown.length > 0 && styles.fill.badge]}><Txt kind="tag" num {...(shown.length > 0 ? { color: "#ffffff" } : { tone: "ink3" as const })} maxFontSizeMultiplier={1.1}>{String(day.number ?? "")}</Txt></Animated.View>
         {rest > 0 ? <Animated.View style={[st.rest, styles.fill.badge]}><Txt kind="tag" num color="#ffffff" maxFontSizeMultiplier={1}>{`+${rest}`}</Txt></Animated.View> : null}

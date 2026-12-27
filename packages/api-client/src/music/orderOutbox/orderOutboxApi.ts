@@ -11,7 +11,7 @@ import { pendingListPrefs, pendingShelfOrder, type OrderWrite } from "@tentacle-
 import { tentacleApiFetch } from "../../hooks/usePreferences";
 import { musicApi } from "../musicApi";
 import { musicKeys } from "../musicQueryKeys";
-import { orderOutboxQueue, type OrderOutboxApi } from "./orderOutbox";
+import { pendingOrderWrites, type OrderOutboxApi } from "./orderOutbox";
 
 const at = (route: string, name: string, value: string) => route.replace(`:${name}`, encodeURIComponent(value));
 
@@ -27,13 +27,13 @@ export const orderOutboxApi: OrderOutboxApi = {
 /** La préférence lue du serveur, sauf si un geste de cet appareil attend encore de partir : il fait foi à l'écran. */
 export async function readListPrefs(key: MusicListKey, signal?: AbortSignal): Promise<MusicListPrefs> {
   const remote = await tentacleApiFetch<MusicListPrefs>(at(MUSIC_LIST_ROUTES.prefs, "key", key), { signal });
-  return pendingListPrefs(orderOutboxQueue(), key) ?? remote;
+  return pendingListPrefs(await pendingOrderWrites(), key) ?? remote;
 }
 
 /** Les rubriques lues du serveur, l'ordre en attente de cet appareil posé par-dessus. */
 export async function readShelves(signal?: AbortSignal): Promise<MusicLibraryShelves> {
   const remote = await tentacleApiFetch<MusicLibraryShelves>(MUSIC_SHELF_ROUTES.shelves, { signal });
-  const queue = orderOutboxQueue();
+  const queue = await pendingOrderWrites();
   if (queue.length === 0) return remote;
   const order = { ...remote.order };
   for (const section of Object.keys(order) as MusicShelfSection[]) order[section] = pendingShelfOrder(queue, section) ?? order[section];

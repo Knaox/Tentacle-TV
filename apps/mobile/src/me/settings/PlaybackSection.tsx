@@ -13,7 +13,7 @@ export function PlaybackSection({ here, has }: SectionProps) {
   const router = useRouter();
   return (
     <>
-      <ScopeCaption scope={here.entries.intros}>{t("playback.everywhere")}</ScopeCaption>
+      <ScopeCaption first scope={here.entries.intros}>{t("playback.everywhere")}</ScopeCaption>
       <AccountPlayback has={has}>
         {has("mediaLanguages") ? <Row title={t("playback.mediaLanguages")} note={t("me.byLibrary")} onPress={() => router.push("/settings/media-languages")} /> : null}
       </AccountPlayback>

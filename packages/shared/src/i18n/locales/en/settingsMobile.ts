@@ -127,6 +127,8 @@ export default {
     nothingKept: "Nothing yet",
     versionAdmin: "{{version}}, administrator",
     account: "Family, password, server",
+    accountAlone: "Password, server",
+    accountProfile: "Photo, switch profile",
     playback: "Episodes, languages, subtitles, theme",
     colorsTitle: "Your colors",
     colors: "The theme, and what a movie does with it",

@@ -15,11 +15,11 @@ import { FicheBar } from "@/components/detail/FicheBar";
 import { useTitleProvider } from "@/components/external/useExternalTitle";
 import { useShellInsets } from "@/kit/shell";
 import { readHref, readState } from "../act/address";
-import { seedOf, type Seed } from "../act/seeds";
+import { seedOf } from "../act/seeds";
 import type { ViewAddress, ViewPage, ViewState } from "../types";
 import { refusalOf, useViewClient, useViewLanguage } from "../view/client";
 import { useView } from "../view/useView";
-import { ExtensionFiche, ficheHeader, FicheWaiting } from "./ExtensionFiche";
+import { ExtensionFiche, ficheHeader } from "./ExtensionFiche";
 import { ExtensionPage } from "./ExtensionPage";
 import { nativePageOf, useNativePages } from "./useNativePages";
 import { ViewTrouble } from "./ViewTrouble";
@@ -29,77 +29,73 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 export function TitleRoute() {
   const params = useLocalSearchParams<Record<string, string>>();
   const seed = seedOf(text(params.key));
-  const plugin = text(params.plugin), path = text(params.path);
-  if (plugin && path) return <Opened address={{ pluginId: plugin, path, state: readState(params.state) }} seed={seed} />;
-  if (params.title) return <Absent title={text(params.title)} seed={seed} />;
-  return <Linked plugin={plugin} to={params.page ? { path: text(params.page), state: readState(params.state) } : readHref(text(params.href))} seed={seed} />;
+  const { address, under, code, retry, elsewhere } = useTarget(params);
+  const view = useView(address);
+  const { doc } = view;
+  if (elsewhere) return <Redirect href={elsewhere} />;
+  const why = code ?? (doc ? null : view.code);
+  if (why) return <Trouble code={why} title={seed?.title ?? under?.page.label} onRetry={code ? retry : view.retry} />;
+  if (address && doc && !ficheHeader(doc)) {
+    if (under && under.page.view !== address.path) return <ExtensionPage address={{ pluginId: address.pluginId, path: under.page.view, state: {} }} title={under.page.label} chrome="stacked" arrival={address} />;
+    return <ExtensionPage address={address} title={doc.title} chrome="stacked" />;
+  }
+  // La même fiche du premier instant à la vue arrivée : l'affiche touchée n'en bouge pas.
+  return <ExtensionFiche address={address} view={view} seed={seed} />;
 }
 
-/** Un titre absent : une extension en connaît la page, ou elle n'en a pas. */
-function Absent({ title, seed }: { title: string; seed: Seed | null }) {
+interface Target {
+  /** La vue à montrer ; `null` : on suit encore le lien. */
+  address: ViewAddress | null;
+  /** La page d'où elle vient : ce qui n'est pas une fiche se pose par-dessus elle. */
+  under?: { page: ViewPage };
+  code: string | null;
+  retry: () => void;
+  /** Une extension sans vues : sa page d'avant. */
+  elsewhere?: Href;
+}
+
+/** Où mène la route : une vue tout de suite, un lien vers une page, ou un titre dont une extension connaît la page. */
+function useTarget(params: Partial<Record<string, string>>): Target {
+  const client = useViewClient();
   const lang = useViewLanguage();
   const { provider } = useTitleProvider();
-  const states = useCoreQuery({ domain: "extensions", type: "titleStates", keys: [title], lang });
-  const href = states.data?.[title]?.page?.href;
-  if (href && provider) return <Linked plugin={provider.pluginId} to={readHref(href)} seed={seed} />;
-  return states.status === "loading" ? <Waiting seed={seed} /> : <Trouble code={states.code ?? "view_not_found"} title={seed?.title} onRetry={() => void states.reload()} />;
-}
-
-function Linked({ plugin, to, seed }: { plugin: string; to: { path: string; state: ViewState }; seed: Seed | null }) {
   const { pages, settled } = useNativePages();
-  const { path } = to, asked = JSON.stringify(to.state);
-  // Une adresse stable : la route en refabrique une à chaque rendu.
-  const state = useMemo(() => readState(asked), [asked]);
-  const page = nativePageOf(pages, plugin, path);
-  if (page) return <Landing page={page} state={state} seed={seed} />;
-  if (!settled) return <Waiting seed={seed} />;
-  const query = new URLSearchParams(state).toString();
-  return <Redirect href={{ pathname: "/plugin/[pluginId]", params: { pluginId: plugin, path, ...(query ? { query: `?${query}` } : {}) } } as unknown as Href} />;
-}
+  const plugin = text(params.plugin), path = text(params.path), title = plugin ? "" : text(params.title);
+  const states = useCoreQuery(title ? { domain: "extensions", type: "titleStates", keys: [title], lang } : null);
+  const known = states.data?.[title]?.page?.href;
+  // Des adresses en texte : la route en refabrique une à chaque rendu.
+  const given = plugin && path ? JSON.stringify({ pluginId: plugin, path, state: readState(params.state) }) : null;
+  const link = given ? null
+    : plugin ? JSON.stringify(params.page ? { path: text(params.page), state: readState(params.state) } : readHref(text(params.href)))
+      : known && provider ? JSON.stringify(readHref(known)) : null;
+  const owner = plugin || provider?.pluginId || "";
+  const to = useMemo(() => (link ? JSON.parse(link) as { path: string; state: ViewState } : null), [link]);
+  const page = to ? nativePageOf(pages, owner, to.path) : undefined;
 
-/** La page visée, lue une fois : ce qu'elle veut ouvrir à l'arrivée. */
-function Landing({ page, state, seed }: { page: ViewPage; state: Record<string, string>; seed: Seed | null }) {
-  const client = useViewClient();
-  const [target, setTarget] = useState<ViewAddress | null>(null);
+  const [landed, setLanded] = useState<{ link: string; address: ViewAddress } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
-  const { pluginId, view } = page;
+  const from = page?.view;
+  // La page visée, lue une fois : ce qu'elle veut ouvrir à l'arrivée.
   useEffect(() => {
+    if (!link || !to || !from) return undefined;
     let gone = false;
     setFailed(null);
-    askOrRefuse({ domain: "extensions", type: "viewOpen", pluginId, path: view, state, client }).then(
-      ({ open }) => { if (!gone) setTarget(open ? { pluginId, path: open.path, state: open.params as Record<string, string> } : { pluginId, path: view, state }); },
+    askOrRefuse({ domain: "extensions", type: "viewOpen", pluginId: owner, path: from, state: to.state, client }).then(
+      ({ open }) => { if (!gone) setLanded({ link, address: open ? { pluginId: owner, path: open.path, state: open.params as Record<string, string> } : { pluginId: owner, path: from, state: to.state } }); },
       (error: unknown) => { if (!gone) setFailed(refusalOf(error)); },
     );
     return () => { gone = true; };
-  }, [pluginId, view, state, client, turn]);
-  if (target) return <Opened address={target} seed={seed} under={{ page, state }} />;
-  return failed ? <Trouble code={failed} title={seed?.title ?? page.label} onRetry={() => setTurn((n) => n + 1)} /> : <Waiting seed={seed} />;
-}
+  }, [link, to, from, owner, client, turn]);
 
-interface OpenedProps {
-  address: ViewAddress;
-  seed: Seed | null;
-  /** La page d'où elle vient : ce qui n'est pas une fiche se pose par-dessus elle. */
-  under?: { page: ViewPage; state: Record<string, string> };
-}
-
-function Opened({ address, seed, under }: OpenedProps) {
-  const name = JSON.stringify(address);
-  // Une adresse stable : la route en refabrique une à chaque rendu.
-  const stable = useMemo<ViewAddress>(() => JSON.parse(name) as ViewAddress, [name]);
-  const view = useView(stable);
-  const { doc, code } = view;
-  if (!doc && code) return <Trouble code={code} title={seed?.title} onRetry={view.retry} />;
-  if (doc && !ficheHeader(doc)) {
-    if (under && under.page.view !== stable.path) return <ExtensionPage address={{ pluginId: stable.pluginId, path: under.page.view, state: {} }} title={under.page.label} chrome="stacked" arrival={stable} />;
-    return <ExtensionPage address={stable} title={doc.title} chrome="stacked" />;
-  }
-  return <ExtensionFiche address={stable} view={view} seed={seed} />;
-}
-
-function Waiting({ seed }: { seed: Seed | null }) {
-  return <SkinProvider><FicheWaiting seed={seed} /><FicheBar title={seed?.title ?? ""} face={undefined} /></SkinProvider>;
+  const direct = useMemo(() => (given ? JSON.parse(given) as ViewAddress : null), [given]);
+  const retry = () => { if (title && !link) void states.reload(); else setTurn((n) => n + 1); };
+  if (direct) return { address: direct, code: null, retry };
+  if (title && !link) return { address: null, code: states.status === "loading" ? null : states.code ?? "view_not_found", retry };
+  if (page) return { address: landed?.link === link ? landed.address : null, under: { page }, code: failed, retry };
+  if (!to || !settled) return { address: null, code: null, retry };
+  const query = new URLSearchParams(to.state).toString();
+  return { address: null, code: null, retry, elsewhere: { pathname: "/plugin/[pluginId]", params: { pluginId: owner, path: to.path, ...(query ? { query: `?${query}` } : {}) } } as unknown as Href };
 }
 
 function Trouble({ code, title, onRetry }: { code: string; title?: string; onRetry: () => void }) {

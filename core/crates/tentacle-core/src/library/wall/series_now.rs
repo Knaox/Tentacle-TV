@@ -9,10 +9,11 @@ use crate::door::Refusal;
 use crate::jellyfin::models::MediaItem;
 use crate::library::cards::image_url::CardImageSizes;
 use crate::library::catalog::query::{CatalogFields, CatalogFilters};
-use crate::library::remote::card_model::{CardModel, CardOptions};
+use crate::library::remote::card_model::{CardModel, CardOptions, CardResumeFrame};
 use crate::library::remote::cards::build_cards;
 use crate::library::remote::cards_door::by_ids;
 use crate::library::remote::fetch::Remote;
+use crate::library::remote::home_resume::known_frame;
 use crate::library::remote::libraries::catalog;
 use crate::library::remote::{banner, detail, home};
 
@@ -36,6 +37,10 @@ pub struct SeriesNowEpisode {
     pub seen: f64,
     /// Celui où l'on en est.
     pub current: bool,
+    /// L'instant où l'on s'est arrêté, s'il est entamé et qu'il a des planches.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub frame: Option<CardResumeFrame>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -53,7 +58,7 @@ fn window_around(count: usize, at: usize) -> std::ops::Range<usize> {
 }
 
 /// Un épisode, tel que son ruban le montre. PUR.
-fn episode_of(card: &CardModel, current: &str) -> SeriesNowEpisode {
+fn episode_of(card: &CardModel, current: &str, frame: Option<CardResumeFrame>) -> SeriesNowEpisode {
     let item = &card.item;
     let watched = item.user_data.as_ref().is_some_and(|data| data.played == Some(true));
     let number = item
@@ -66,6 +71,7 @@ fn episode_of(card: &CardModel, current: &str) -> SeriesNowEpisode {
         minutes: minutes_of(item.run_time_ticks).unwrap_or(EPISODE_MINUTES),
         seen: if watched { 1.0 } else { card.progress_percent / 100.0 },
         current: item.id == current,
+        frame: frame.filter(|_| !watched),
         id: item.id.clone(),
     }
 }
@@ -84,7 +90,9 @@ async fn episodes(
     let at = items.iter().position(|item| item.id == current)?;
     let shown = items[window_around(items.len(), at)].to_vec();
     let cards = build_cards(context, remote, shown, options).await;
-    Some(cards.iter().map(|card| episode_of(card, current)).collect())
+    // Les reprises viennent d'être lues (`going_on`), planches comprises : rien de plus ne se demande.
+    let of = |card: &CardModel| episode_of(card, current, known_frame(remote, &card.item));
+    Some(cards.iter().map(of).collect())
 }
 
 /// Un épisode par série, dans l'ordre reçu. PUR.
@@ -175,6 +183,55 @@ mod tests {
         assert_eq!(window_around(10, 5), 3..7);
         assert_eq!(window_around(10, 9), 6..10);
         assert_eq!(window_around(0, 0), 0..0);
+    }
+
+    #[test]
+    fn the_episode_one_is_watching_shows_where_it_stopped() {
+        use serde_json::{Value, json};
+
+        use crate::host::testing::TestHost;
+        use crate::library::remote::tests::{ask, ok, param, path_of};
+        let host = TestHost::with_direct_session();
+        host.http.handle(|request| {
+            // Les planches ne viennent que des reprises : la saison ne les demande pas.
+            let episode = |id: &str, number: i32, at: i64, sheets: bool| -> Value {
+                let plates = json!({ "m": { "320": { "Width": 320, "Height": 180, "TileWidth": 10, "TileHeight": 10,
+                    "ThumbnailCount": 200, "Interval": 10000, "Bandwidth": 0 } } });
+                json!({ "Id": id, "Name": id, "Type": "Episode", "SeriesId": "s1", "SeriesName": "Série",
+                    "SeasonId": "sa1", "IndexNumber": number, "MediaSources": [{ "Id": "m" }],
+                    "Trickplay": if sheets { plates } else { Value::Null }, "RunTimeTicks": 18_000_000_000_i64,
+                    "UserData": { "Played": false, "PlaybackPositionTicks": at } })
+            };
+            let list = |items: Vec<Value>| ok(json!({ "TotalRecordCount": items.len(), "Items": items }));
+            let path = path_of(&request.url);
+            if path.ends_with("/Items/Resume") {
+                return list(vec![episode("e2", 2, 250_000_000, true)]);
+            }
+            if path.starts_with("/Shows/s1/Episodes") {
+                return list(vec![episode("e1", 1, 0, false), episode("e2", 2, 250_000_000, false)]);
+            }
+            if path.ends_with("/Items/e2") {
+                return ok(episode("e2", 2, 250_000_000, false));
+            }
+            // Une série sans épisode ne se montre pas : elle dit les siens.
+            let series = json!({ "Id": "s1", "Name": "Série", "Type": "Series", "RecursiveItemCount": 2 });
+            let wanted = param(&request.url, "Ids").is_some() || param(&request.url, "ParentId").is_some();
+            list(if wanted { vec![series] } else { Vec::new() })
+        });
+        let reply = ask(&host, json!({ "type": "wallSeriesNow", "libraryId": "series" }));
+        let episodes = reply["data"]["episodes"]
+            .as_array()
+            .unwrap_or_else(|| panic!("pas de série en cours : {reply}, après {:#?}", host.http.urls()));
+        assert_eq!(episodes.len(), 2, "{reply}");
+        assert!(episodes[0].get("frame").is_none());
+        let frame = &episodes[1]["frame"];
+        assert!(
+            frame["url"]
+                .as_str()
+                .is_some_and(|url| url.contains("/Videos/e2/Trickplay/320/0.jpg")),
+            "{reply}"
+        );
+        assert_eq!(frame["col"].as_f64(), Some(2.0));
     }
 
     #[test]

@@ -50,7 +50,7 @@ export function ShellLayout({ state, descriptors, children }: ShellLayoutProps):
           ? <MusicChrome gone={chrome === "none"} />
           : <FilmChrome current={root.tab} stacked={root.stacked} chrome={chrome} />}
         <SheetHost />
-        <ToastLane left={insets.left} />
+        {root.mode === "music" ? <MusicFrame><ToastLane left={insets.left} /></MusicFrame> : <ToastLane left={insets.left} />}
       </SkinProvider>
     </View>
   );
@@ -83,8 +83,19 @@ function MusicChrome({ gone }: { gone: boolean }) {
   const music = useShell((s) => s.music);
   const column = useMemo(() => music?.column, [music]);
   if (!music) return null;
-  if (pad && column) return <SideColumn mode="music" gone={gone} sections={column.sections} foot={column.foot} />;
-  return <TabBar shell={music.tabs} searching={false} gone={gone} />;
+  return (
+    <MusicFrame>
+      {pad && column
+        ? <SideColumn mode="music" gone={gone} sections={column.sections} foot={column.foot} />
+        : <TabBar shell={music.tabs} searching={music.tabs.searching ?? false} music gone={gone} />}
+    </MusicFrame>
+  );
+}
+
+/** Ce qui flotte sur les pages d'Octave porte son apparence, qui peut n'être pas celle de l'app. */
+function MusicFrame({ children }: { children: ReactNode }) {
+  const Appearance = useShell((s) => s.music?.Appearance);
+  return Appearance ? <Appearance><SkinProvider place="frame">{children}</SkinProvider></Appearance> : children;
 }
 
 const st = StyleSheet.create({ fill: { flex: 1 } });

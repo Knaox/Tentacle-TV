@@ -24,7 +24,7 @@ export const RoomCard = memo(function RoomCard({ room, offset, feedback, onWrite
   const place = { positionTicks: room.positionTicks, positionAt: room.positionAt, runTimeTicks: room.runTimeTicks, isPaused: room.isPaused, offset };
   return (
     <View style={st.card}>
-      {room.title ? <Stage scene={room.scene ?? room.artwork} name={room.title.title} paused={t("paused")} {...place} /> : null}
+      {room.title ? <Stage scene={room.scene} poster={room.artwork} name={room.title.title} paused={t("paused")} {...place} /> : null}
       <View style={st.head}>
         <Txt kind="row">{room.title?.full ?? t("groupOf", { count: room.members.length })}</Txt>
         {room.title ? <Txt kind="note" tone="ink3">{t("groupOf", { count: room.members.length })}</Txt> : null}

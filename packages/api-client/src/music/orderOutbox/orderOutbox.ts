@@ -51,6 +51,24 @@ export interface OrderOutboxApi {
   shelfOrder(section: MusicShelfSection, keys: readonly string[]): Promise<unknown>;
 }
 
+/** Le moteur tient la file à la place de ce module (le mobile) : mêmes règles, écrites une seule fois, dans `core/`. */
+export interface OrderOutboxEngine {
+  /** Rend quand l'écriture est dans la file : le moteur la garde sur l'appareil, l'envoie, puis la dit partie. */
+  send(write: OrderWrite): Promise<void>;
+  pending(): Promise<QueuedOrderWrite[]>;
+}
+
+let engine: OrderOutboxEngine | null = null;
+
+export function giveOrderOutboxToEngine(next: OrderOutboxEngine | null): void {
+  engine = next;
+}
+
+/** Ce qui attend de partir, où que vive la file. */
+export async function pendingOrderWrites(): Promise<QueuedOrderWrite[]> {
+  return engine ? engine.pending().catch(() => []) : orderOutboxQueue();
+}
+
 let port: OrderOutboxPort | null = null;
 let lastSeq = 0;
 const listeners = new Set<() => void>();
@@ -147,6 +165,7 @@ async function drainTarget(owner: string, target: string, api: OrderOutboxApi, o
  * serveur est à relire. Sans port ni identité, l'envoi direct d'avant.
  */
 export function sendOrderWrite(write: OrderWrite, api: OrderOutboxApi, onSent?: (write: OrderWrite) => void): Promise<void> {
+  if (engine) return engine.send(write);
   const target = orderWriteTarget(write);
   const owner = port?.owner() ?? null;
   if (!owner) return lane(target, () => sendRaw(write, api).then(() => onSent?.(write)));

@@ -33,7 +33,6 @@ import { WhoGateHost } from "@/family/who/WhoGateHost";
 import { RightsLiveHost } from "@/rights/RightsLiveHost";
 import { AccountAccessHost } from "@/accountAccess/AccountAccessHost";
 import { AvatarInviteHost } from "@/avatars/invite/AvatarInviteHost";
-import { CardSheetScope } from "@/components/cards/sheet/CardSheetScope";
 import { TitleSheetHost } from "@/title/TitleSheetHost";
 import { IS_TABLET_DEVICE, useTheme } from "@/theme";
 import { useAppFonts } from "@/theme/fonts";
@@ -49,7 +48,8 @@ import { configureOctaveMode } from "@/octave/mode/octaveModeStore";
 import { useTentacleHeld } from "@/octave/launch/tentacleHold";
 import { OctaveLaunchRedirect } from "@/octave/launch/OctaveLaunchRedirect";
 import { startupOverlayAllowed } from "@/octave/launch/tentacleOverlays";
-import { AccountLanguage } from "@/me/AccountLanguage";
+import { AccountSettings } from "@/me/AccountSettings";
+import { ProfileTheme } from "@/me/ProfileTheme";
 import { RestingSkin } from "@/kit/theme";
 import { MotionStack } from "@/kit/navigation/MotionStack";
 import { ROUTE_MOTION, routeOptions } from "@/kit/navigation/routeMotion";
@@ -179,20 +179,19 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
       {/* L'ouverture du démarrage : l'app entière est montée DANS l'écran du poulpe. */}
       <BootIntroShell screenColor={surface}>
         <BootIntroRouteReporter appReady={!showLoading} />
-        {/* Les cartes d'avant ouvrent la feuille neuve par ce pont ; la feuille, elle, vit dans la coquille. */}
-        <CardSheetScope>
-          <ShellMotionProvider>
-            <ShellStatusBar />
-            <MotionStack screenOptions={screenOptions} screenLayout={onShell} layout={inShell}>
-              {ROUTES.map(([name, options]) => <MotionStack.Screen key={name} name={name} options={options} />)}
-            </MotionStack>
-            <TitleSheetHost />
-          </ShellMotionProvider>
-        </CardSheetScope>
+        {/* La feuille d'appui long vit dans la coquille, une fois pour toute l'app. */}
+        <ShellMotionProvider>
+          <ShellStatusBar />
+          <MotionStack screenOptions={screenOptions} screenLayout={onShell} layout={inShell}>
+            {ROUTES.map(([name, options]) => <MotionStack.Screen key={name} name={name} options={options} />)}
+          </MotionStack>
+          <TitleSheetHost />
+        </ShellMotionProvider>
         <OfflineShell />
         {/* Les avertissements (serveur, TMDB, clé d'administration) : un à la fois, jamais sur le lecteur. */}
         <NoticeHost />
-        {!showLoading ? <AccountLanguage /> : null}
+        {!showLoading ? <AccountSettings /> : null}
+        {!showLoading ? <ProfileTheme /> : null}
         <RestingSkin />
         <MutationFailureBinding />
         {/* La musique est de toute l'app : son mini-lecteur, dans les deux modes. */}

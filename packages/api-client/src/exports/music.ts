@@ -27,7 +27,7 @@ export {
   musicListApi, useMusicListOrderCapability, useMusicListPrefs, useSaveMusicListPrefs, useReorderMusicPlaylist, latestWinsQueue,
 } from "../music/useMusicListOrder";
 export {
-  ORDER_OUTBOX_KEY, configureOrderOutbox, orderOutboxQueue, subscribeOrderOutbox, sendOrderWrite, flushOrderOutbox, isTransportFailure, type OrderOutboxPort, type OrderOutboxApi,
+  ORDER_OUTBOX_KEY, configureOrderOutbox, orderOutboxQueue, subscribeOrderOutbox, sendOrderWrite, flushOrderOutbox, isTransportFailure, giveOrderOutboxToEngine, type OrderOutboxEngine, type OrderOutboxPort, type OrderOutboxApi,
 } from "../music/orderOutbox/orderOutbox";
 export { orderOutboxApi, readListPrefs, readShelves, refetchOrderPage, refetchAfterOrderWrite, refreshIdleOrderPage, refreshKeptOrderPages, type OrderPage } from "../music/orderOutbox/orderOutboxApi";
 export { useOrderOutboxReplay } from "../music/orderOutbox/useOrderOutboxReplay";
@@ -55,7 +55,7 @@ export * from "../music/octaveCache";
 export { useOctaveAvailability, octaveAvailabilityOf, type OctaveAvailability, type OctaveAvailabilityInput } from "../music/useOctaveAvailability";
 export { useLibraryFirstRows } from "../music/lists/useLibraryFirstRows";
 // Octave — gérer une playlist et en retirer des titres, avec l'interface de l'application (web, mobile).
-export { usePlaylistRemoval, type PlaylistTarget } from "../music/octave/playlists/usePlaylistRemoval";
+export { usePlaylistRemoval, type PlaylistRemovalEngine, type PlaylistTarget } from "../music/octave/playlists/usePlaylistRemoval";
 export { usePlaylistManageGestures, type PlaylistManageHooks } from "../music/octave/playlists/usePlaylistManageGestures";
 // Octave — la file d'une session musique sur un moteur, la même pour le web, le bureau et le mobile.
 export { buildOctavePlayer, isFromMusicProvider, type OctaveKeptPort, type OctaveReportPacing } from "../music/player/buildOctavePlayer";
