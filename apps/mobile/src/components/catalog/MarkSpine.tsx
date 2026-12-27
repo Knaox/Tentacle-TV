@@ -27,8 +27,8 @@ interface MarkSpineProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** La colonne des repères : la largeur de la marge, moins un cheveu. */
-const WIDE = 24;
+/** La colonne des repères : la largeur de la marge. */
+const WIDE = 20;
 /** Moins haut que ça, un repère sur deux s'écrit. */
 const LEAST = 12.5;
 /** Un repère n'a pas à s'étirer : peu nombreux, ils se groupent au milieu. */

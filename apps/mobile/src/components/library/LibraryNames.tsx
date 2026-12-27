@@ -2,7 +2,7 @@
  * LES BIBLIOTHÈQUES DU COMPTE, par leur nom, en grand, sur une ligne : c'est le titre de la page et c'est ce qui en change.
  * Le nom choisi est à l'encre, les autres attendent ; la ligne suit le doigt quand le mur glisse d'une bibliothèque à l'autre.
  */
-import { memo, useMemo } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { interpolate, scrollTo, useAnimatedReaction, useAnimatedRef, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
@@ -27,6 +27,8 @@ interface LibraryNamesProps {
   onPick: (index: number) => void;
 }
 
+/** Le temps de lire les noms avant que la ligne ne revienne. */
+const LINGER_MS = 2600;
 /** La hauteur de la ligne : la boîte d'un nom, accents compris. */
 export const NAMES_HEIGHT = 54;
 
@@ -40,9 +42,17 @@ export const LibraryNames = memo(function LibraryNames({ libraries, line, place,
     if (was === null || now === was || steps.length < 2) return;
     scrollTo(ref, interpolate(now, steps, rests, "clamp"), 0, false);
   }, [rests]);
+  // On a parcouru les noms sans en choisir : la ligne revient au sien, sinon rien ne dirait plus où l'on est.
+  const waiting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const stay = useCallback(() => clearTimeout(waiting.current), []);
+  const home = useCallback(() => {
+    clearTimeout(waiting.current);
+    waiting.current = setTimeout(() => ref.current?.scrollTo({ x: rests[chosen] ?? 0, animated: true }), LINGER_MS);
+  }, [ref, rests, chosen]);
+  useEffect(() => stay, [stay, chosen]);
   return (
     <Animated.ScrollView
-      ref={ref} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={t("librariesTitle")}
+      ref={ref} onScrollBeginDrag={stay} onScrollEndDrag={home} onMomentumScrollEnd={home} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={t("librariesTitle")}
       contentOffset={{ x: rests[chosen] ?? 0, y: 0 }} style={st.line}
       contentContainerStyle={{ paddingLeft: margins.left, paddingRight: margins.right, width: last.x + last.width + margins.left + margins.right }}
     >
