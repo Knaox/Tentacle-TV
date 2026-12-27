@@ -155,6 +155,8 @@ pub enum CommunityIntent {
         time_zone: String,
         #[serde(default)]
         refresh: bool,
+        #[serde(default)]
+        tz_offset_minutes: i32,
     },
     /// Les règles de la page des statistiques (`statsTexts`, `statsRhythm`, `statsHeat`, `statsAxis`).
     #[serde(untagged)]

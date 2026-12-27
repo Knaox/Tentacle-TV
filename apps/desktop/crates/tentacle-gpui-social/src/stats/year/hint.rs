@@ -4,7 +4,7 @@ use gpui::{Div, ParentElement, Styled, div, prelude::FluentBuilder, px};
 use tentacle_gpui_kit::{t, theme};
 
 use super::super::words::{day, duration};
-use super::model::Unit;
+use tentacle_client::frieze::Unit;
 use super::{HEIGHT, YearChart, paint};
 
 const WIDTH: f32 = 268.0;

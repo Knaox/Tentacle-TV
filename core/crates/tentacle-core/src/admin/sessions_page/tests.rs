@@ -4,6 +4,8 @@ use serde_json::json;
 
 use super::build_page;
 use super::cards::PageContext;
+use crate::host::testing::TestHost;
+use crate::jellyfin::{AuthWatch, JellyfinAccess, JellyfinClient, JellyfinIdentity, JellyfinRoute};
 
 fn ctx(now: f64) -> PageContext<'static> {
     PageContext {
@@ -51,4 +53,43 @@ fn dresses_the_snapshot_for_the_page() {
     );
     assert!(!page.groups[0].closing);
     assert_eq!(page.targets.len(), 3);
+}
+
+#[test]
+fn a_pocket_screen_gets_the_wide_picture_and_the_face() {
+    let host = TestHost::default();
+    let access = JellyfinAccess {
+        base_url: "https://jf.example".to_owned(),
+        route: JellyfinRoute::Direct,
+        identity: JellyfinIdentity {
+            client: "Tentacle TV - Mobile".to_owned(),
+            device: "Tentacle-iOS".to_owned(),
+            device_id: "graine".to_owned(),
+            version: "1.41.0".to_owned(),
+        },
+        token: None,
+        with_credentials: false,
+    };
+    let jellyfin = JellyfinClient::new(&host.context(), access, AuthWatch::default());
+    let raw = json!({ "serverTime": 0.0, "groups": [], "sessions": [
+        { "id": "s1", "userId": "u1", "userName": "Knaoxtest", "userImageTag": "t1",
+          "nowPlaying": { "itemId": "m", "name": "Metropolis", "type": "Movie", "imageItemId": "m" } },
+        { "id": "s2", "userId": "u2", "userName": "Knaoxtest2", "userImageTag": null, "nowPlaying": null }
+    ] });
+    let page = build_page(
+        &raw,
+        &PageContext {
+            jellyfin: Some(&jellyfin),
+            ..ctx(0.0)
+        },
+    );
+    let card = &page.playing[0];
+    let scene = card.scene.as_deref().unwrap_or_default();
+    assert!(scene.contains("/Items/m/Images/Backdrop?maxWidth=960"), "{scene}");
+    let face = card.face.as_deref().unwrap_or_default();
+    assert!(
+        face.contains("/Users/u1/Images/Primary?") && face.contains("tag=t1"),
+        "{face}"
+    );
+    assert_eq!(page.idle[0].face, None);
 }
