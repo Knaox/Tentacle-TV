@@ -3,12 +3,13 @@ import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
-import { deviceTimeZone, VIEWING_STATS_PERIODS, type ViewingStatsPeriod } from "@tentacle-tv/shared";
+import { deviceTimeZone, type ViewingStatsPeriod } from "@tentacle-tv/shared";
 import { useConfirm } from "@/family/page/ConfirmSheet";
-import { Button, Icon, Segmented, Title, Txt } from "@/kit";
+import { Button, Icon, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll, toast } from "@/kit/shell";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 import { shareLink } from "@/utils/shareLink";
+import { PeriodPicker } from "./PeriodPicker";
 
 const PUBLIC = ["public_time", "public_profile", "public_tastes", "public_titles", "public_records", "public_loves"] as const;
 const PRIVATE = ["private_hours", "private_devices", "private_dates", "private_place", "private_list"] as const;
@@ -47,7 +48,7 @@ export function ShareSheet({ visible, onClose, period: shown }: { visible: boole
         <SheetScroll>
           <Title size="card">{t("title")}</Title>
           <Txt tone="ink2" style={st.lead}>{t("lead")}</Txt>
-          <Segmented label={t("periodLabel")} value={period} onChange={choose} options={VIEWING_STATS_PERIODS.map((key) => ({ key, label: t(`stats:period_${key}`) }))} />
+          <PeriodPicker label={t("periodLabel")} value={period} onChange={choose} />
           <List title={t("publicTitle")} lines={PUBLIC.map((key) => t(key))} icon="check-bold" />
           <List title={t("privateTitle")} lines={PRIVATE.map((key) => t(key))} icon="lock-fill" />
           <View style={st.actions}>
