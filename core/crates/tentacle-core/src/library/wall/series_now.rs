@@ -213,14 +213,15 @@ mod tests {
             if path.ends_with("/Items/e2") {
                 return ok(episode("e2", 2, 250_000_000, false));
             }
-            let series = json!({ "Id": "s1", "Name": "Série", "Type": "Series" });
+            // Une série sans épisode ne se montre pas : elle dit les siens.
+            let series = json!({ "Id": "s1", "Name": "Série", "Type": "Series", "RecursiveItemCount": 2 });
             let wanted = param(&request.url, "Ids").is_some() || param(&request.url, "ParentId").is_some();
             list(if wanted { vec![series] } else { Vec::new() })
         });
         let reply = ask(&host, json!({ "type": "wallSeriesNow", "libraryId": "series" }));
         let episodes = reply["data"]["episodes"]
             .as_array()
-            .unwrap_or_else(|| panic!("pas de série en cours : {reply}"));
+            .unwrap_or_else(|| panic!("pas de série en cours : {reply}, après {:#?}", host.http.urls()));
         assert_eq!(episodes.len(), 2, "{reply}");
         assert!(episodes[0].get("frame").is_none());
         let frame = &episodes[1]["frame"];
