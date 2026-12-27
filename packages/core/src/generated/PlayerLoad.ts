@@ -48,4 +48,8 @@ reserveSeconds: number | null,
 /**
  * mpv : le recul du démultiplexeur d'un saut exact (`hr-seek-demuxer-offset`), en secondes.
  */
-seekBackoffSeconds: number, };
+seekBackoffSeconds: number, 
+/**
+ * Diffusion : ce que l'adresse sert (`application/x-mpegURL`, `video/mp4`…). La télé choisit son lecteur d'après lui.
+ */
+contentType?: string | null, };

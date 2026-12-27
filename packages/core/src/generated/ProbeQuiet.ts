@@ -7,8 +7,4 @@ export type ProbeQuiet = {
 /**
  * Une vidéo GARDÉE joue : elle ne doit rien au réseau.
  */
-keptVideo: boolean, 
-/**
- * Octave joue : le son avance, ni en attente ni en échec.
- */
-music: boolean, };
+keptVideo: boolean, };

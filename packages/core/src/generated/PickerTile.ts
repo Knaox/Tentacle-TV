@@ -19,7 +19,7 @@ hasPin: boolean,
 /**
  * Bloqué à cet instant (trop d'essais), et jusqu'à quand (ISO).
  */
-locked: boolean, lockedUntilMs: number | null, 
+locked: boolean, lockedUntil: string | null, lockedUntilMs: number | null, 
 /**
  * Le profil du compte lui-même.
  */

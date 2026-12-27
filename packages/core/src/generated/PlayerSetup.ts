@@ -24,6 +24,10 @@ checksStream: boolean,
  */
 accountPassages: boolean, 
 /**
+ * L'app ouvre ce titre pour une salle qu'ELLE tient (`PlayerGesture::Room`) : chaque saut tombe à l'image près.
+ */
+inRoom: boolean, 
+/**
  * Banc : aucun rapport de lecture ne part.
  */
 holdReports: boolean, };

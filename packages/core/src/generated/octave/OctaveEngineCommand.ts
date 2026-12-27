@@ -12,4 +12,4 @@ source: Record<string, unknown>, startMs: number, } | { "command": "setNext", tr
  * La « transition douce » vers ce suivant (ms), déjà décidée ici (`pages/crossfade.rs`) pour un
  * moteur qui ne la décide pas lui-même ; absente : enchaînement ordinaire, sans blanc.
  */
-crossfadeMs?: number, } | { "command": "pause" } | { "command": "resume" } | { "command": "stop" } | { "command": "seek", positionMs: number, } | { "command": "setVolume", volume: number, } | { "command": "setMuted", muted: boolean, } | { "command": "swapSource", trackKey: string, source: Record<string, unknown>, };
+crossfadeMs?: number, } | { "command": "pause" } | { "command": "handOver" } | { "command": "resume" } | { "command": "stop" } | { "command": "seek", positionMs: number, } | { "command": "setVolume", volume: number, } | { "command": "setMuted", muted: boolean, } | { "command": "swapSource", trackKey: string, source: Record<string, unknown>, };

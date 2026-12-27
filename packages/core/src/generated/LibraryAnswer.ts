@@ -22,9 +22,10 @@ import type { RemoteDataAnswer } from "./RemoteDataAnswer";
 import type { RemoteHomeAnswer } from "./RemoteHomeAnswer";
 import type { SearchAnswer } from "./SearchAnswer";
 import type { SearchQueryAnswer } from "./SearchQueryAnswer";
+import type { WallAnswer } from "./WallAnswer";
 import type { WhatsNewAnswer } from "./WhatsNewAnswer";
 
 /**
  * Ce que ce domaine répond — une variante par intention, du MÊME `type`.
  */
-export type LibraryAnswer = LibraryAbsentAnswer | AccountAnswer | CardsAnswer | CatalogAnswer | CollectionAnswer | DetailAnswer | GroupsAnswer | HealthAnswer | HeroAnswer | HomeAnswer | LiveAnswer | LiveSessionAnswer | CardsAnswerRemote | RemoteDataAnswer | RemoteHomeAnswer | SearchAnswer | PersonalAnswer | SearchQueryAnswer | LibraryFicheAnswer | DeletionAnswer | LibraryBrowseAnswer | WhatsNewAnswer | NavBarAnswer | LibraryScreenAnswer;
+export type LibraryAnswer = LibraryAbsentAnswer | AccountAnswer | CardsAnswer | CatalogAnswer | CollectionAnswer | DetailAnswer | GroupsAnswer | HealthAnswer | HeroAnswer | HomeAnswer | LiveAnswer | LiveSessionAnswer | CardsAnswerRemote | RemoteDataAnswer | RemoteHomeAnswer | SearchAnswer | PersonalAnswer | SearchQueryAnswer | LibraryFicheAnswer | DeletionAnswer | LibraryBrowseAnswer | WhatsNewAnswer | NavBarAnswer | LibraryScreenAnswer | WallAnswer;

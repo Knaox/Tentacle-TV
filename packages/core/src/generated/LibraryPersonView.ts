@@ -22,6 +22,11 @@ backdropUrl: string | null,
  */
 titles: Array<LibraryPersonTitle>, 
 /**
+ * Les mêmes racontés dans l'ordre d'une vie, par leur rang dans `titles` : du plus ancien au plus récent, ceux
+ * sans année à la fin.
+ */
+timeline: Array<number>, 
+/**
  * Combien la bibliothèque en compte (la page n'en montre que deux cents).
  */
 total: number, };

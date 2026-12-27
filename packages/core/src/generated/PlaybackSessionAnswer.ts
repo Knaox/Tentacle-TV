@@ -3,4 +3,4 @@ import type { PlaybackWatchItem } from "./PlaybackWatchItem";
 import type { PlayerSessionHandle } from "./PlayerSessionHandle";
 import type { PlayerSessionReading } from "./PlayerSessionReading";
 
-export type PlaybackSessionAnswer = { "type": "aimSession", "data": PlaybackWatchItem | null } | { "type": "openSession", "data": PlayerSessionHandle } | { "type": "sessionReport", "data": null } | { "type": "sessionGesture", "data": null } | { "type": "readSession", "data": PlayerSessionReading } | { "type": "closeSession", "data": null } | { "type": "simulateSessionHealth", "data": null };
+export type PlaybackSessionAnswer = { "type": "aimSession", "data": PlaybackWatchItem | null } | { "type": "openSession", "data": PlayerSessionHandle } | { "type": "sessionReport", "data": null } | { "type": "sessionGesture", "data": null } | { "type": "readSession", "data": PlayerSessionReading } | { "type": "closeSession", "data": null } | { "type": "freeLeftover", "data": boolean } | { "type": "simulateSessionHealth", "data": null };

@@ -3,8 +3,10 @@ import type { OfflineCatalogAnswer } from "./OfflineCatalogAnswer";
 import type { OfflineDirectAnswer } from "./OfflineDirectAnswer";
 import type { OfflineEngineAnswer } from "./OfflineEngineAnswer";
 import type { OfflineKeepAnswer } from "./OfflineKeepAnswer";
+import type { OfflineKeepSheetAnswer } from "./OfflineKeepSheetAnswer";
 import type { OfflineLocalAnswer } from "./OfflineLocalAnswer";
 import type { OfflineMusicAnswer } from "./OfflineMusicAnswer";
+import type { OfflinePageAnswer } from "./OfflinePageAnswer";
 import type { OfflineRightsAnswer } from "./OfflineRightsAnswer";
 import type { OfflineShelfAnswer } from "./OfflineShelfAnswer";
 import type { OfflineSidecarAnswer } from "./OfflineSidecarAnswer";
@@ -15,4 +17,4 @@ import type { OfflineTitleAnswer } from "./OfflineTitleAnswer";
 /**
  * Ce que ce domaine répond — une variante par intention, du MÊME `type`.
  */
-export type OfflineAnswer = OfflineDirectAnswer | OfflineRightsAnswer | OfflineCatalogAnswer | OfflineEngineAnswer | OfflineLocalAnswer | OfflineSyncAnswer | OfflineStoreAnswer | OfflineSidecarAnswer | OfflineKeepAnswer | OfflineMusicAnswer | OfflineTitleAnswer | OfflineShelfAnswer;
+export type OfflineAnswer = OfflineDirectAnswer | OfflineRightsAnswer | OfflineCatalogAnswer | OfflineEngineAnswer | OfflineLocalAnswer | OfflineSyncAnswer | OfflineStoreAnswer | OfflineSidecarAnswer | OfflineKeepAnswer | OfflineMusicAnswer | OfflineTitleAnswer | OfflineShelfAnswer | OfflinePageAnswer | OfflineKeepSheetAnswer;

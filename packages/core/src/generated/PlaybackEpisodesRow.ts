@@ -19,4 +19,16 @@ progressPercent: number | null, watched: boolean,
 /**
  * L'épisode en lecture.
  */
-playing: boolean, };
+playing: boolean, 
+/**
+ * Son rang dans la saison.
+ */
+number: number | null, 
+/**
+ * Ce qu'il reste d'un épisode entamé, en minutes entières (une au moins).
+ */
+remainingMinutes: number | null, 
+/**
+ * Son résumé, demandé par `overviews`.
+ */
+overview: string | null, };
