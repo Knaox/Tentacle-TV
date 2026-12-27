@@ -17,6 +17,7 @@ const TAG: Record<TagTone, { fill: FillRole; text: TextRole }> = {
 };
 
 export interface TagProps {
+  /** Vide : le signe seul, là où la place manque ; la zone touchée porte alors le mot (`label`). */
   children: string;
   tone?: TagTone;
   icon?: IconName;
@@ -29,8 +30,8 @@ export const Tag = memo(function Tag({ children, tone = "plain", icon, style }: 
   const { fill, text } = TAG[tone];
   return (
     <Animated.View key={tone} style={[st.tag, style, styles.fill[fill]]}>
-      {icon ? <Icon name={icon} size={12} tone={text} /> : null}
-      <Txt kind="tag" tone={text} num lines={1} style={st.tagText}>{children}</Txt>
+      {icon ? <Icon name={icon} size={children ? 12 : 16} tone={text} /> : null}
+      {children ? <Txt kind="tag" tone={text} num lines={1} style={st.tagText}>{children}</Txt> : null}
     </Animated.View>
   );
 });

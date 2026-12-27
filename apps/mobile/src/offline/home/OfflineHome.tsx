@@ -5,6 +5,7 @@ import { useReportScreenToBootIntro } from "@tentacle-tv/brand-intro-native";
 import type { OfflineHomeView } from "@tentacle-tv/core/generated/OfflineHomeView";
 import { Bone, Button, Gutter, Message, PageBelow, RoundButton, SkinProvider, useGutters, useKitSize, useLook } from "@/kit";
 import { ScreenScroll, useScreenBack } from "@/kit/navigation";
+import { useHeaderFace } from "@/kit/shell/shellStore";
 import { HEADER, headerFootprint } from "@/kit/shell/useShellInsets";
 import { SilentPage } from "../away/SilentPage";
 import { backdropOf, posterOf } from "../parts/localArt";
@@ -30,6 +31,8 @@ export function OfflineHome({ standalone = false }: Props) {
   const hero = home.query.data?.heroes[0];
   const pictures = hero ? [backdropOf(hero.itemId), posterOf(hero.itemId)].filter((uri): uri is string => uri !== null) : [];
   const face = useLook({ id: hero ? `kept:${hero.itemId}` : "", pictures });
+  // L'en-tête des onglets prend les couleurs de cette image, pas celles de l'accueil en ligne d'avant la coupure.
+  useHeaderFace(standalone ? "on-device" : "index", face);
   useReportScreenToBootIntro("/", home.query.status === "loading" ? "loading" : "ready");
   return <SkinProvider face={face}><Page home={home} standalone={standalone} /></SkinProvider>;
 }
