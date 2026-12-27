@@ -627,6 +627,34 @@ index b62a2e2..aa8b417 100644
  // TODO: Find out why this is executed when screen is going out
  - (void)viewWillAppear:(BOOL)animated
  {
+diff --git a/ios/RNSScreenContainer.mm b/ios/RNSScreenContainer.mm
+index 51809db..31e3910 100644
+--- a/ios/RNSScreenContainer.mm
++++ b/ios/RNSScreenContainer.mm
+@@ -1,4 +1,5 @@
+ #import "RNSScreenContainer.h"
++#import "RNSConversions.h"
+ #import "RNSDefines.h"
+ #import "RNSScreen.h"
+ 
+@@ -37,6 +38,17 @@ namespace react = facebook::react;
+   return [self findActiveChildVC].supportedInterfaceOrientations;
+ }
+ 
++// Tentacle patch : the root controller only asks children that answer this. Without it, a screen kept in a ScreenContainer
++// had no say (upstream only covers ScreenStack), and iOS allowed every orientation.
++- (RNSOrientation)evaluateOrientation
++{
++  UIViewController *active = [self findActiveChildVC];
++  if (active == nil) {
++    return RNSOrientationInherit;
++  }
++  return rnscreens::conversion::RNSOrientationFromUIInterfaceOrientationMask(active.supportedInterfaceOrientations);
++}
++
+ - (UIViewController *)childViewControllerForHomeIndicatorAutoHidden
+ {
+   return [self findActiveChildVC];
 diff --git a/ios/RNSScreenStack.mm b/ios/RNSScreenStack.mm
 index 229dc58..9ecb55c 100644
 --- a/ios/RNSScreenStack.mm
