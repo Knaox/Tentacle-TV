@@ -32,6 +32,7 @@ const renderRow = (item: ShelfReorderItem, _index: number, slot: ReorderSlot) =>
 
 export function ShelfReorderList({ items, title, scroll, onMove }: Props) {
   const { t } = useTranslation("musicFavorites");
+  const { t: tl } = useTranslation("musicLists");
   const room = usePageRoom(false);
   const lifted = useSettledColor("bg2");
   const move = useCallback((from: number, to: number) => { const item = items[from]; if (item) onMove(item.key, to); }, [items, onMove]);
@@ -43,7 +44,7 @@ export function ShelfReorderList({ items, title, scroll, onMove }: Props) {
       data={items} keyOf={keyOf} rowHeight={SHELF_REORDER_ROW_HEIGHT} renderRow={renderRow} onMove={move} onStepped={announce} liftedBackground={lifted}
       scrollY={scroll.scrollY} handlers={scroll.handlers} listRef={scroll.ref} guard={PullGuard} scrollProps={{ contentContainerStyle: room, showsVerticalScrollIndicator: false }}
       edgeInsets={{ top: room.paddingTop, bottom: Math.max(0, room.paddingBottom - 24) }}
-      header={<View style={st.head}><GiantTitle size="page" max={46}>{title}</GiantTitle><Txt kind="note" tone="ink2">{t("reorder.hint")}</Txt></View>}
+      header={<View style={st.head}><GiantTitle size="page" max={46}>{title}</GiantTitle><Txt kind="note" tone="ink2">{tl("shelfHint")}</Txt></View>}
     />
   );
 }

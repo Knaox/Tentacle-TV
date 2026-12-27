@@ -41,7 +41,7 @@ export function OctaveLikedScreen() {
       head={({ scrollY }) => (
         <CollectionHead
           title={t("liked.title")} art={(size) => <LikedArt style={[st.art, { width: size, height: size }]} icon={Math.round(size * 0.42)} />} scrollY={scrollY}
-          meta={liked.isPending ? null : <MetaLine parts={[meta]} />} canPlay={tracks.length > 0}
+          meta={liked.isPending ? null : <MetaLine parts={[total > 0 ? meta : null]} />} canPlay={tracks.length > 0}
           onPlay={() => playFrom(player, tracks, 0, "liked")} onShuffle={() => player?.playShuffled(tracks, "liked")}
         >
           {!loading && natural.length > 0 ? <KeepLikedButton tracks={allTracks} /> : null}

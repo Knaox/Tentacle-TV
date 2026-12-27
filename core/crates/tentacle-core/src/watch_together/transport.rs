@@ -59,6 +59,8 @@ pub enum WtTransportSignal {
 enum Phase {
     Loading,
     Stalled,
+    /// Téléphone : un saut en vol attend ses données. Presque toujours un instant, et la salle sait déjà le saut.
+    Refilling,
     Seeking,
     Steady,
 }
@@ -71,12 +73,13 @@ pub struct WtTransport {
     /// Le lecteur a déjà été prêt pour ce titre : un chargement de plus est un RECHARGEMENT.
     was_ready: bool,
     paused: Option<bool>,
-    /// Un saut qui traîne ne se dit pas (téléphone).
+    /// Un saut qui traîne ne se dit que s'il attend ses données (téléphone).
     quiet_seeks: bool,
 }
 
 impl WtTransport {
-    /// La règle d'un téléphone : un saut en vol n'y vaut jamais « je charge ». Seule l'attente de données le dit.
+    /// La règle d'un téléphone : un saut en vol n'y vaut pas « je charge ». Seule l'attente de données le dit, et celle d'un
+    /// saut seulement si elle dure : dite aussitôt, elle gelait la salle à chaque saut, pour quelques centièmes de seconde.
     pub fn with_quiet_seeks() -> Self {
         Self {
             quiet_seeks: true,
@@ -96,6 +99,7 @@ impl WtTransport {
         let (phase, since, _) = self.phase.filter(|(.., said)| !said)?;
         let wait = match phase {
             Phase::Steady => WT_READY_STABLE_MS,
+            Phase::Refilling => WT_SEEK_STALL_MS,
             Phase::Seeking if !self.quiet_seeks => WT_SEEK_STALL_MS,
             Phase::Stalled => 0.0,
             Phase::Seeking | Phase::Loading => return None,
@@ -109,6 +113,11 @@ impl WtTransport {
     pub fn step(&mut self, facts: WtPlayerFacts, now: f64) -> Vec<WtTransportSignal> {
         let phase = match facts {
             WtPlayerFacts { media_ready: false, .. } => Phase::Loading,
+            WtPlayerFacts {
+                buffering: true,
+                seeking: true,
+                ..
+            } if self.quiet_seeks => Phase::Refilling,
             WtPlayerFacts { buffering: true, .. } => Phase::Stalled,
             WtPlayerFacts { seeking: true, .. } => Phase::Seeking,
             _ => Phase::Steady,
@@ -122,6 +131,9 @@ impl WtTransport {
             let due = match phase {
                 Phase::Loading => self.was_ready.then_some(WtTransportSignal::Reloading),
                 Phase::Stalled => Some(WtTransportSignal::Buffering { buffering: true }),
+                Phase::Refilling => {
+                    (waited >= WT_SEEK_STALL_MS).then_some(WtTransportSignal::Buffering { buffering: true })
+                }
                 Phase::Seeking => (!self.quiet_seeks && waited >= WT_SEEK_STALL_MS)
                     .then_some(WtTransportSignal::Buffering { buffering: true }),
                 Phase::Steady => {

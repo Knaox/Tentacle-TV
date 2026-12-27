@@ -23,8 +23,10 @@ export const SectionNode = memo(function SectionNode({ node, at, first }: Sectio
   return <OpenSection node={node} at={at} first={first} />;
 });
 
-function OpenSection({ node, at, first }: SectionNodeProps) {
-  const { act } = useViewScope();
+function OpenSection({ node, at, first: leads }: SectionNodeProps) {
+  const { act, place } = useViewScope();
+  // Posée dans un lieu de l'app, elle suit une autre rangée : l'écart d'une section, même la première.
+  const first = leads && place !== "slot";
   const { title, subtitle, actions, children } = node;
   const all = seeAllOf(node);
   // Une phrase qui n'est qu'un nombre compte ce que la section porte : il se lit à côté du titre, pas sur une ligne à lui.

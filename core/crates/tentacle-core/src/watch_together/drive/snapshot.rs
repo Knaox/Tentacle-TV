@@ -105,6 +105,13 @@ impl SnapshotPlayer {
         self.settles_within = seconds;
     }
 
+    /// Un autre titre : tout est à redire, sauf la façon dont ce lecteur se pose.
+    pub fn forget(&mut self) {
+        let settles_within = self.settles_within;
+        *self = Self::new(self.precision);
+        self.settles_within = settles_within;
+    }
+
     /// Ouvre un pas à `now_ms` (heure de l'appareil).
     pub fn begin(&mut self, now_ms: f64) {
         self.now_ms = now_ms;

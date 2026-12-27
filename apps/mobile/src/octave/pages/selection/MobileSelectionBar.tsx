@@ -32,6 +32,7 @@ interface Props {
 
 export function MobileSelectionBar({ count, total, tracks, onSelectAll, onDone, onRemove }: Props) {
   const { t } = useTranslation("music");
+  const { t: tl } = useTranslation("musicLists");
   const { mode } = useSkin();
   const { left, right } = useGutters();
   const { bottomInset } = usePageMetrics();
@@ -69,7 +70,7 @@ export function MobileSelectionBar({ count, total, tracks, onSelectAll, onDone, 
             return (
               <Press key={id} label={t(SELECTION_ACTION_LABEL[id])} onPress={() => run(id)} style={st.action}>
                 <Icon name={ICONS[id]} size={21} tone={tone} />
-                <Txt kind="tag" tone={tone} lines={2} center maxFontSizeMultiplier={1.15}>{t(SELECTION_ACTION_LABEL[id])}</Txt>
+                <Txt kind="tag" tone={tone} lines={1} center maxFontSizeMultiplier={1.15}>{id === "like" ? t(SELECTION_ACTION_LABEL[id]) : tl(`short.${id}`)}</Txt>
               </Press>
             );
           })}

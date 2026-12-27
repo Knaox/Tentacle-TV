@@ -6,7 +6,7 @@ import Animated from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { SeriesNow } from "@tentacle-tv/core/generated/SeriesNow";
-import { Button, DarkSkin, FilmTitle, Press, SkinFade, SplitProgress, Txt, useKitSize, useSkin } from "@/kit";
+import { Button, DarkSkin, FilmTitle, Press, SkinFade, SplitProgress, StillImage, Txt, useKitSize, useSkin } from "@/kit";
 import { Origin } from "@/kit/navigation";
 import { openPlayer } from "@/player/openPlayer";
 
@@ -24,6 +24,9 @@ function Card({ now, width }: { now: SeriesNow; width: number }) {
   const open = useCallback(() => router.push(`/media/${id}`), [router, id]);
   const current = episodes.find((episode) => episode.current);
   const seen = episodes.filter((episode) => episode.seen >= 1).length;
+  const banner = card.bannerUrl ? <Image source={card.bannerUrl} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} accessible={false} /> : null;
+  // Une vignette de 320 points tient un téléphone ; étirée sur une tablette, elle serait floue : le décor y reste.
+  const still = pad ? undefined : current?.frame;
   // Au téléphone, une image couchée : la série se reprend d'un appui, et le mur commence sur le même écran.
   const height = pad ? 360 : Math.round(width * 0.6);
   const inside = pad ? width - 68 : width - 32 - 130;
@@ -31,7 +34,7 @@ function Card({ now, width }: { now: SeriesNow; width: number }) {
     <Press label={name} onPress={open} scale={0.985}>
       <Origin id={`media:${id}`} image={card.bannerUrl ?? undefined} radius={26}>
         <Animated.View style={[st.frame, { height }, styles.fill.stage]}>
-          {card.bannerUrl ? <Image source={card.bannerUrl} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} accessible={false} /> : null}
+          {still ? <StillImage frame={still}>{banner}</StillImage> : banner}
           <SkinFade role="stage" at={[0, 0.34, 0.6, 0.86, 1]} alphas={[0, 0.1, 0.55, 0.92, 1]} style={StyleSheet.absoluteFill} />
           <View style={[st.foot, pad && st.footPad]} pointerEvents="box-none">
             <View style={st.words} pointerEvents="none">

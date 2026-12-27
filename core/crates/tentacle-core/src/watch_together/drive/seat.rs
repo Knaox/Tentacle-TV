@@ -1,10 +1,8 @@
 //! Le SIÈGE : le moteur d'un appareil, son lecteur vu à travers la porte, son
 //! horloge, et le réveil qui le fait avancer à ses échéances.
 //!
-//! Chaque opération est UN pas du moteur : l'instant est lu une fois, le
-//! moteur travaille sur l'état emprunté, puis — l'emprunt rendu — ce qui en
-//! sort part vers le client (un écouteur peut rappeler la porte : jamais sous
-//! l'emprunt), et le prochain réveil est pris.
+//! Chaque opération est UN pas du moteur : l'instant est lu une fois, le moteur travaille sur l'état emprunté, puis —
+//! l'emprunt rendu — ce qui en sort part vers le client (un écouteur peut rappeler la porte), et le prochain réveil est pris.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -151,6 +149,15 @@ pub fn settles_within(context: &CoreContext, seconds: Option<f64>) {
     context.with_state(|drive: &mut WtDrive| {
         if let Some(seat) = drive.seat.as_mut() {
             seat.player.settles_within(seconds);
+        }
+    });
+}
+
+/// Un autre titre s'ouvre dans ce lecteur : ce qu'on savait était du titre d'avant, il se dirait « prêt » sans rien avoir.
+pub fn forget_player(context: &CoreContext) {
+    context.with_state(|drive: &mut WtDrive| {
+        if let Some(seat) = drive.seat.as_mut() {
+            seat.player.forget();
         }
     });
 }

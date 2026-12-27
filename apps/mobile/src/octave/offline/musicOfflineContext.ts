@@ -1,11 +1,9 @@
 /**
- * Octave (mobile) — la porte de la musique gardée et l'extension, telles que la
- * portée les pose (`MusicOfflineScope`). Module LÉGER : les rangées et les
- * boutons le lisent sans tirer la connectivité ni les requêtes de droits. Hors
- * portée : rien (aucun bouton, aucune marque).
+ * Octave (mobile) — la porte de la musique gardée et l'extension, telles que la portée les pose (`MusicOfflineScope`). Module LÉGER :
+ * les rangées et les boutons le lisent sans tirer la connectivité ni les requêtes de droits. Une feuille du kit se dessine hors de
+ * l'arbre d'Octave : elle lit la dernière valeur posée. Hors du mode : rien (aucun bouton, aucune marque).
  */
-
-import { createContext, useContext } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import type { MusicProvider } from "@tentacle-tv/api-client";
 import { NO_MUSIC_OFFLINE, type MusicOfflineSurface } from "@tentacle-tv/offline-core/music";
 
@@ -14,12 +12,30 @@ export interface MusicOfflineContextValue {
   provider: MusicProvider | null;
 }
 
-export const MusicOfflineContext = createContext<MusicOfflineContextValue>({ surface: NO_MUSIC_OFFLINE, provider: null });
+const NOTHING: MusicOfflineContextValue = { surface: NO_MUSIC_OFFLINE, provider: null };
 
-export function useOfflineSurface(): MusicOfflineSurface {
-  return useContext(MusicOfflineContext).surface;
+export const MusicOfflineContext = createContext<MusicOfflineContextValue | null>(null);
+
+let last = NOTHING;
+const readers = new Set<() => void>();
+
+/** La portée dit ce qu'elle pose, et `null` en partant. */
+export function publishMusicOffline(value: MusicOfflineContextValue | null): void {
+  last = value ?? NOTHING;
+  readers.forEach((tell) => tell());
 }
 
+const subscribe = (tell: () => void) => {
+  readers.add(tell);
+  return () => { readers.delete(tell); };
+};
+const read = () => last;
+
 export function useMusicOfflineContext(): MusicOfflineContextValue {
-  return useContext(MusicOfflineContext);
+  const outside = useSyncExternalStore(subscribe, read, read);
+  return useContext(MusicOfflineContext) ?? outside;
+}
+
+export function useOfflineSurface(): MusicOfflineSurface {
+  return useMusicOfflineContext().surface;
 }
