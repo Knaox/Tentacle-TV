@@ -1,7 +1,8 @@
 /** Compléter une série de la bibliothèque : ses saisons manquantes, dans la feuille de l'app, aux couleurs de la série. */
 import { memo, useEffect, useState } from "react";
-import { knownLook } from "@/kit";
+import { useLook } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
+import { sheetLook } from "@/title/useAimTitle";
 import { SeasonPickBody } from "./SeasonPickBody";
 
 export interface SeasonGapsTarget {
@@ -9,6 +10,8 @@ export interface SeasonGapsTarget {
   /** « tv:1399 ». */
   key: string;
   name: string;
+  /** Son affiche : la feuille en prend les couleurs. */
+  poster?: string;
 }
 
 export const SeasonGapsSheet = memo(function SeasonGapsSheet({ target, onClose }: { target: SeasonGapsTarget | null; onClose: () => void }) {
@@ -16,8 +19,9 @@ export const SeasonGapsSheet = memo(function SeasonGapsSheet({ target, onClose }
   const [shown, setShown] = useState(target);
   useEffect(() => { if (target) setShown(target); }, [target]);
   const body = target ?? shown;
+  const face = useLook(body?.poster ? sheetLook(body.seriesId, body.poster) : { id: "", pictures: [] });
   return (
-    <Sheet visible={target !== null} onClose={onClose} label={body?.name} face={body ? knownLook(body.seriesId) : undefined}>
+    <Sheet visible={target !== null} onClose={onClose} label={body?.name} face={face}>
       <SheetScroll>{body ? <SeasonPickBody key={body.key} titleKey={body.key} name={body.name} seriesId={body.seriesId} onDone={onClose} /> : null}</SheetScroll>
     </Sheet>
   );

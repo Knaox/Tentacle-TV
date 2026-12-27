@@ -20,7 +20,7 @@ export function useGaps(series: readonly TitleTile[]): { of: (tile: TitleTile | 
   const of = useCallback((tile: TitleTile | null | undefined): Gap | null => {
     const key = tile?.titleKey;
     const count = key ? (gaps?.[key]?.length ?? 0) : 0;
-    return tile && key && count > 0 ? { count, open: () => setTarget({ seriesId: tile.id, key, name: tile.title }) } : null;
+    return tile && key && count > 0 ? { count, open: () => setTarget({ seriesId: tile.id, key, name: tile.title, poster: tile.poster }) } : null;
   }, [gaps]);
   const close = useCallback(() => setTarget(null), []);
   return { of, sheet: here ? <SeasonGapsSheet target={target} onClose={close} /> : null };
