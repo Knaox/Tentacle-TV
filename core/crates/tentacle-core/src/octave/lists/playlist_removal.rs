@@ -1,0 +1,121 @@
+//! RETIRER des titres d'une playlist, et l'ANNULER, d'un seul appel (`octave.playlistRemove`, `octave.playlistRestore`) — la
+//! séquence que le bureau (`playlist_removal.rs`) et le mobile (`usePlaylistRemoval.ts`) tenaient chacun. La règle est dans
+//! `selection/removal.rs` ; ici, ses requêtes et leur ordre :
+//! - la playlist est lue TELLE QUE LE SERVEUR LA TIENT au moment du geste, avec les attentes de l'extension à leur place :
+//!   chaque entrée retient ainsi la place où « Annuler » la remettra ;
+//! - une attente se retire en annulant sa demande ; un refus sur une entrée arrête le retrait, ce qui est parti reste annulable ;
+//! - remettre rejoue les entrées par place croissante, puis redemande les attentes.
+
+use serde_json::{Value, json};
+
+use crate::context::CoreContext;
+use crate::door::Refusal;
+use crate::octave::door::signal_playlist;
+use crate::octave::extension::{gestures, music_extension};
+use crate::octave::lists::pending_playlist::merge_playlist;
+use crate::octave::net::{self, MusicCall};
+use crate::octave::selection::{RemovalPending, RemovalPlan, RemovalRow, removal_plan, restore_order};
+
+/// `Number.MAX_SAFE_INTEGER` : une attente qui n'avait pas dit sa place revient à la fin.
+const END: i64 = 9_007_199_254_740_991;
+
+/// Retire de la playlist les rangées `keys` (leur `rowKey` : une occurrence ; ou, `by_track`, la clé d'un titre : toutes ses
+/// occurrences). Rend ce qui est VRAIMENT parti : c'est ce que `restore` remettra.
+pub async fn remove(
+    context: &CoreContext,
+    playlist: &str,
+    keys: &[String],
+    by_track: bool,
+) -> Result<RemovalPlan, Refusal> {
+    let provider = music_extension(context).await;
+    let waiting: Vec<Value> = match &provider {
+        Some(provider) => gestures::pending(context, provider)
+            .await
+            .ok()
+            .and_then(|told| told["items"].as_array().cloned())
+            .unwrap_or_default(),
+        None => Vec::new(),
+    };
+    let id = playlist.to_owned();
+    let detail = net::run(context, MusicCall::Playlist { id: id.clone() }).await?;
+    let entries = detail["entries"].as_array().cloned().unwrap_or_default();
+    let rows: Vec<RemovalRow> = merge_playlist(&entries, &waiting, playlist)
+        .into_iter()
+        .filter_map(|row| {
+            let key = row["track"]["key"].as_str().map(str::to_owned);
+            let mut row: RemovalRow = serde_json::from_value(row).ok()?;
+            if by_track {
+                row.row_key = key?;
+            }
+            Some(row)
+        })
+        .collect();
+    let pending: Vec<RemovalPending> = waiting
+        .into_iter()
+        .filter_map(|item| serde_json::from_value(item).ok())
+        .collect();
+    let plan = removal_plan(&rows, keys, &pending);
+
+    let mut gone = RemovalPlan::default();
+    for wait in plan.waits {
+        let cancelled = match &provider {
+            Some(provider) => gestures::remove_pending(context, provider, &wait.operation_id).await,
+            None => false,
+        };
+        if cancelled {
+            gone.waits.push(wait);
+        }
+    }
+    for entry in plan.entries {
+        let call = MusicCall::RemoveEntry {
+            id: id.clone(),
+            entry_id: entry.entry_id.clone(),
+        };
+        if net::run(context, call).await.is_err() {
+            break;
+        }
+        gone.entries.push(entry);
+    }
+    // La copie gardée hors ligne suit.
+    signal_playlist(context, playlist);
+    Ok(gone)
+}
+
+/// « Annuler » : chaque titre revient à sa place. `false` : tout n'est pas revenu.
+pub async fn restore(context: &CoreContext, playlist: &str, gone: &RemovalPlan) -> bool {
+    let mut whole = true;
+    for entry in restore_order(&gone.entries) {
+        let call = MusicCall::InsertEntries {
+            id: playlist.to_owned(),
+            item_ids: entry.item_id.into_iter().collect(),
+            position: Some(entry.position as f64),
+            // Remis à SA place : la tête imposée, jamais le réglage « nouveaux titres en bas » de la playlist.
+            place: (entry.position == 0).then(|| "top".to_owned()),
+        };
+        if net::run(context, call).await.is_err() {
+            whole = false;
+            break;
+        }
+    }
+    let waits = gone
+        .waits
+        .iter()
+        .filter_map(|wait| Some((wait.external_id.as_deref()?, wait)));
+    let provider = if gone.waits.is_empty() {
+        None
+    } else {
+        music_extension(context).await
+    };
+    for (external_id, wait) in waits {
+        whole &= match &provider {
+            Some(provider) => {
+                let position = json!(wait.position.unwrap_or(END));
+                let body = gestures::playlist_add_body(external_id, playlist, &position, wait.duplicate);
+                gestures::action(context, provider, "playlistAdd", body).await["ok"] == true
+            }
+            None => false,
+        };
+    }
+    signal_playlist(context, playlist);
+    whole
+}
