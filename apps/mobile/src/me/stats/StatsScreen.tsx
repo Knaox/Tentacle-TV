@@ -7,10 +7,11 @@ import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useCoreFeature, useCoreQuery } from "@tentacle-tv/api-client";
 import { VIEWING_STATS_PERIODS, type ViewingStatsPeriod } from "@tentacle-tv/shared";
-import { Bone, Button, GiantTitle, Message, Segmented, Txt, useContentWidth } from "@/kit";
+import { Bone, Button, GiantTitle, Message, Txt, useContentWidth } from "@/kit";
 import { useGoToRoot } from "@/kit/shell";
 import { MePage } from "../parts/Page";
 import { Figures } from "./Figures";
+import { PeriodPicker } from "./PeriodPicker";
 import { ShareSheet } from "./ShareSheet";
 import { StatsBody } from "./StatsBody";
 import { useStats, type StatsView } from "./useStats";
@@ -44,10 +45,7 @@ export function StatsScreen() {
   return (
     <MePage title={f.t("title")} bare wide>
       <Lead view={view} period={period} />
-      <Segmented
-        label={f.t("periodGroup")} value={period} onChange={setPeriod} style={st.period}
-        options={VIEWING_STATS_PERIODS.map((key) => ({ key, label: f.t(`period_${key}`) }))}
-      />
+      <View style={st.period}><PeriodPicker label={f.t("periodGroup")} value={period} onChange={setPeriod} /></View>
       {view ? (
         <View style={query.data ? null : st.passing}>
           <Figures view={view} />
