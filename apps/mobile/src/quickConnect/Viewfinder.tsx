@@ -4,7 +4,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, 
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { useTranslation } from "react-i18next";
 import { Button, Icon, SkinFade, Txt, useSkin, type IconName } from "@/kit";
-import { useAppActive } from "./useAppActive";
+import { useAppInFront } from "@/core/appInFront";
 
 /** Le même texte relu ne redit rien avant ce délai : l'appareil photo lit plusieurs fois par seconde. */
 const SAME_TEXT_PAUSE_MS = 2_500;
@@ -32,7 +32,7 @@ export const Viewfinder = memo(function Viewfinder({ size, reading, onText, inst
   const { t } = useTranslation("quickConnect");
   const { styles } = useSkin();
   const [permission, ask] = useCameraPermissions();
-  const active = useAppActive();
+  const active = useAppInFront();
   const last = useRef({ text: "", at: 0 });
   const [ready, setReady] = useState(false);
   const [silent, setSilent] = useState(false);
