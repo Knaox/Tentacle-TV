@@ -4,12 +4,13 @@
  * le champ de recherche. Le mini-lecteur vit au-dessus, et se glisse au milieu quand elle est repliée.
  */
 import { memo, useEffect, useState } from "react";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { LIT_PILL, SOLID_COVER } from "../../components/measures";
 import { TIME, timeTo } from "../../motion";
-import { BAR, barBottom, foldedTabBox, miniBox, pillBox, searchBox, tabBoxes, type BarState, type Box } from "../barGeometry";
+import { haptic } from "@/utils/haptics";
+import { BAR, barBottom, foldedTabBox, isPassing, miniBox, pillBox, restingAt, searchBox, tabBoxes, type BarState, type Box } from "../barGeometry";
 import { MORPH } from "../morph";
 import { MorphGlass } from "../MorphGlass";
 import { useShellVeil } from "../ShellMotion";
@@ -18,6 +19,7 @@ import type { ShellTabs } from "../shellTypes";
 import { FLOAT_SHADOW, useSkin } from "../../theme";
 import { BarSearch } from "./BarSearch";
 import { BarTab } from "./BarTab";
+import { RestingTouch } from "./RestingTouch";
 import { useKeyboardLift } from "./useKeyboardLift";
 
 interface TabBarProps {
@@ -50,12 +52,17 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
 
   const away = useSharedValue(gone ? 1 : 0);
   useEffect(() => { away.value = timeTo(gone ? 1 : 0, TIME.fold); }, [away, gone]);
-  const veil = useShellVeil()?.progress;
-  const hidden = useDerivedValue(() => Math.max(away.value, veil?.value ?? 0));
+  const veil = useShellVeil();
+  const veiled = veil?.progress;
+  const hidden = useDerivedValue(() => Math.max(away.value, veiled?.value ?? 0));
   const lift = useKeyboardLift(searching, bottom);
   // Descendue tout entière, ombre et mini-lecteur compris. Jamais d'opacité : le verre disparaîtrait d'un coup.
   const drop = bottom + BAR.height + BAR.miniRise + 34;
-  const wrapStyle = useAnimatedStyle(() => ({ transform: [{ translateY: hidden.value * drop - lift.value }] }), [drop]);
+  const passing = useDerivedValue(() => isPassing(hidden.value * drop), [drop]);
+  const wrapStyle = useAnimatedStyle(() => ({
+    pointerEvents: passing.value ? "none" as const : "box-none" as const,
+    transform: [{ translateY: hidden.value * drop - lift.value }],
+  }), [drop]);
 
   const pill = pillBox(state, width);
   const boxes = tabBoxes(shell.tabs.map((tab) => labels[tab.key] ?? tab.label.length * 6), pillBox("full", width).w);
@@ -64,13 +71,21 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
   const at = Math.max(0, lit);
   const blob = state !== "full" ? foldedTabBox() : lit < 0 ? null : boxes[at];
 
+  const touchResting = (x: number, y: number) => {
+    const target = restingAt(x, y, state, width, boxes, at);
+    if (target === "search") shell.openSearch?.();
+    else if (target !== null) { haptic("select"); shell.tabs[target]?.onPress(); }
+  };
+
   return (
-    <Animated.View
-      pointerEvents={gone ? "none" : "box-none"}
+    // Congédiée, plus rien ne s'y touche dès ce rendu, sans attendre qu'elle ait descendu.
+    <View
+      pointerEvents={gone || veil?.active ? "none" : "box-none"}
       accessibilityElementsHidden={gone}
       importantForAccessibility={gone ? "no-hide-descendants" : "auto"}
-      style={[st.wrap, { bottom, width }, wrapStyle]}
+      style={[st.wrap, { bottom, width }]}
     >
+    <Animated.View style={[StyleSheet.absoluteFill, wrapStyle]}>
       {Mini && miniShown ? (
         <Animated.View layout={MORPH} style={[place(miniBox(state, width)), st.round, shadow]}>
           <Mini layout={state === "folded" ? "folded" : "bar"} />
@@ -100,6 +115,8 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
         </Animated.View>
       ) : null}
     </Animated.View>
+    <RestingTouch passing={passing} onTouch={touchResting} />
+    </View>
   );
 });
 
