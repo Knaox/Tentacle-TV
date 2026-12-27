@@ -185,10 +185,14 @@ jobs:
           channel: ${{ inputs.channel || 'store' }}
           bump: ${{ inputs.version }}
 
+      # Sans bump, on compile PENDANT que la qualité tourne (27/12) : seul un rouge déjà connu arrête ici, et
+      # chaque job qui publie attend le vert (`quality-gate`, ou la même garde juste avant l'envoi). Avec un
+      # bump, le commit et le tag partent dès ce job : on attend le vert d'abord, comme avant.
       - uses: ./.github/actions/require-quality
         with:
           sha: ${{ github.sha }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          mode: ${{ inputs.version == '' && github.event_name == 'workflow_dispatch' && 'start' || 'wait' }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -410,9 +414,32 @@ jobs:
           node .github/scripts/check-changelog.mjs \
             --changelog changelogs/desktop.md --version "${{ steps.plan.outputs.version }}" $CHECKS
 
+  # ── LE FEU VERT ─────────────────────────────────────────────────────────────
+  # Rien ne sort sans une qualité verte sur le commit visé. Il s'attend ICI, à côté des constructions, sur une
+  # machine Linux (un Mac qui attendrait en prendrait un à la qualité, qui en a besoin). Les jobs qui publient
+  # en dépendent ; `linux` et `windows-store`, qui construisent ET publient, rejouent la garde juste avant leur
+  # envoi. Un nouveau job qui publie passe par l'un ou l'autre : `test/desktop-quality-gate.test.mjs` le tient.
+  quality-gate:
+    needs: prepare
+    name: Feu vert de la qualité
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/require-quality
+        with:
+          sha: ${{ github.sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          wait-minutes: "90"
+
   # ── macOS App Store : UNE app universelle (arm64 HDR ⊕ x86_64 SDR) ──────────
-  # Chaque architecture se compile sur SON runner, EN MÊME TEMPS (`macos-slice`) : ~30 min chacune, la
-  # LTO complète tenant sur un seul cœur — l'une après l'autre, c'était ~57 min (01/12). Le job `macos`
+  # Chaque architecture se compile sur SON runner, EN MÊME TEMPS (`macos-slice`) : l'une après l'autre,
+  # c'était deux fois la durée (~57 min, 01/12). Le job `macos`
   # fusionne les deux tranches, signe, construit le .pkg et l'envoie : la signature vient APRÈS la
   # fusion (`lipo` invalide celle d'un Mach-O), les tranches voyagent donc non signées.
   # La chaîne de lecture LGPL de chaque architecture (FFmpeg minimal + le fork de mpv ; MoltenVK
@@ -469,20 +496,11 @@ jobs:
           path: ~/.cache/tentacle-desktop/deps
           key: ${{ steps.chain-cache.outputs.cache-primary-key }}
 
-      # Un cache de cargo PAR architecture. Le repli `desktop-macos-` reprend, la première fois, le cache
-      # d'avant la mise en parallèle (les deux architectures dans le même dossier).
-      - name: Cache de cargo
+      # Un cache de cargo PAR architecture.
+      - uses: ./.github/actions/rust-cache-restore
         id: cargo-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ${{ env.CARGO_TARGET_DIR }}
-          key: desktop-macos-${{ matrix.arch }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock') }}
-          restore-keys: |
-            desktop-macos-${{ matrix.arch }}-
-            desktop-macos-
+          prefix: desktop-macos-${{ matrix.arch }}
 
       # Les variables lues à la COMPILATION (`option_env!` : TENTACLE_UPDATE_*) sont celles du paquet de la
       # boutique : la tranche est le binaire livré, seule la signature viendra après.
@@ -508,20 +526,11 @@ jobs:
           # Une archive tar : l'artefact (zip) perdrait les droits d'exécution.
           tar -C "$TENTACLE_SLICES" -cf "$RUNNER_TEMP/macos-slice-$ARCH.tar" .
 
-      # La tranche arm64 ne garde pas le dossier Intel qu'un cache d'avant la mise en parallèle lui a rendu.
-      - name: Alléger le cache de cargo
-        if: matrix.arch == 'arm64' && steps.cargo-cache.outputs.cache-hit != 'true'
-        run: rm -rf "$CARGO_TARGET_DIR/x86_64-apple-darwin"
-
-      - name: Garder le cache de cargo
-        if: steps.cargo-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      # Tout de suite après la compilation : un envoi refusé plus bas ne jette pas le cache.
+      - uses: ./.github/actions/rust-cache-save
+        if: steps.cargo-cache.outputs.hit != 'true'
         with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ${{ env.CARGO_TARGET_DIR }}
-          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+          key: ${{ steps.cargo-cache.outputs.key }}
 
       - name: Transmettre la tranche
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -532,7 +541,7 @@ jobs:
           if-no-files-found: error
 
   macos:
-    needs: [prepare, macos-slice]
+    needs: [prepare, macos-slice, quality-gate]
     if: needs.prepare.outputs.macos == 'build'
     name: macOS — app universelle + envoi
     runs-on: macos-15
@@ -640,7 +649,7 @@ jobs:
   #    version App Store n'est ouverte ici : une autre peut être en examen, et
   #    ASC refuserait. Seul mac-review (cran store) l'ouvre et y rattache.
   mac-attach:
-    needs: [prepare, macos]
+    needs: [prepare, macos, quality-gate]
     if: needs.prepare.outputs.macos == 'build' && needs.prepare.outputs.channel != 'build' && needs.macos.result == 'success'
     name: macOS — distribuer sur TestFlight
     runs-on: ubuntu-latest
@@ -679,9 +688,10 @@ jobs:
 
   # 4) Le dernier geste manuel côté Apple. Au cran store seulement.
   mac-review:
-    needs: [prepare, mac-attach]
+    needs: [prepare, mac-attach, quality-gate]
     if: >-
       !cancelled() && needs.prepare.outputs.channel == 'store'
+      && needs['quality-gate'].result == 'success'
       && needs.prepare.outputs.macos != 'skip'
       && (needs.prepare.outputs.macos == 'promote' || needs['mac-attach'].result == 'success')
     name: macOS — soumettre à l'examen
@@ -735,11 +745,15 @@ jobs:
     if: needs.prepare.outputs.windows == 'build'
     name: Windows MSIX + soumission Store
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0  # `require-quality` lit l'historique
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -747,15 +761,10 @@ jobs:
 
       - uses: ./.github/actions/rust-toolchain
 
-      - name: Cache de cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - uses: ./.github/actions/rust-cache-restore
+        id: cargo-cache
         with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ${{ env.CARGO_TARGET_DIR }}
-          key: desktop-windows-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock') }}
-          restore-keys: desktop-windows-
+          prefix: desktop-windows
 
       # Le paquet du Store se compile avec TENTACLE_UPDATE_MANAGED_BY=microsoft-store (le bouton
       # de mise à jour ouvre la fiche) : `windows/package.sh` le pose pour le format msix.
@@ -775,6 +784,12 @@ jobs:
           stage="$(cygpath -w "$TENTACLE_DIST/msix")"
           echo "STAGE=$stage" >> "$GITHUB_ENV"
           echo "MSIX_VERSION=$TENTACLE_PACKAGE_VERSION" >> "$GITHUB_ENV"
+
+      # Tout de suite après la compilation : un envoi refusé plus bas ne jette pas le cache.
+      - uses: ./.github/actions/rust-cache-save
+        if: steps.cargo-cache.outputs.hit != 'true'
+        with:
+          key: ${{ steps.cargo-cache.outputs.key }}
 
       # Les visuels sont qualifiés (.scale-200, .targetsize-24_altform-unplated) :
       # sans leur index, Windows ne les voit pas et pose l'icône sur une
@@ -812,6 +827,14 @@ jobs:
           Compress-Archive -Path $env:MSIX_PATH -DestinationPath $zip -Force
           "PACKAGE_ZIP=$zip" >> $env:GITHUB_ENV
 
+      # Construit pendant que la qualité tournait : rien ne part d'ici sans son vert (voir `quality-gate`).
+      - uses: ./.github/actions/require-quality
+        if: needs.prepare.outputs.channel == 'store'
+        with:
+          sha: ${{ github.sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          wait-minutes: "90"
+
       # Notes FR/EN depuis changelogs/desktop.md (canal « win », repli sur le
       # bloc nu). La soumission publie IMMÉDIATEMENT — d'où le cran store seul.
       - name: Soumettre au Microsoft Store (API, notes FR/EN, publication auto)
@@ -836,7 +859,7 @@ jobs:
   # règle du moteur, `core/…/app_update/store_listing.rs`. Jamais baissé : les livraisons normales
   # suivantes le gardent. Le fichier est repris de `main`, comme au job « manifest ».
   windows-floor:
-    needs: [prepare, windows-store]
+    needs: [prepare, windows-store, quality-gate]
     if: needs.prepare.outputs.windows_floor == 'true' && needs.prepare.outputs.channel == 'store'
     name: Windows — plancher de la mise à jour obligatoire
     runs-on: ubuntu-latest
@@ -867,9 +890,10 @@ jobs:
   # SERVANT la version. `result == 'success'` en toutes lettres : à la reprise (`promote`), `mac-attach` est
   # SAUTÉ, et la condition implicite sauterait ce job avec lui.
   mac-floor:
-    needs: [prepare, mac-review]
+    needs: [prepare, mac-review, quality-gate]
     if: >-
       !cancelled() && needs['mac-review'].result == 'success'
+      && needs['quality-gate'].result == 'success'
       && needs.prepare.outputs.mac_floor == 'true' && needs.prepare.outputs.channel == 'store'
     name: macOS — plancher de la mise à jour obligatoire
     runs-on: ubuntu-latest
@@ -916,13 +940,15 @@ jobs:
     if: needs.prepare.outputs.linux == 'build'
     name: Linux AppImage / .deb / .rpm / pacman / AppDir
     runs-on: ubuntu-22.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0  # `require-quality` lit l'historique
 
       # Ce que GPUI demande pour se lier sous Linux (Wayland, X11, Vulkan, polices, son), et
       # `patchelf` : le RUNPATH ($ORIGIN) des bibliothèques du paquet. `rpm` (rpmbuild) pour le
@@ -937,15 +963,10 @@ jobs:
 
       - uses: ./.github/actions/rust-toolchain
 
-      - name: Cache de cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - uses: ./.github/actions/rust-cache-restore
+        id: cargo-cache
         with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ${{ env.CARGO_TARGET_DIR }}
-          key: desktop-linux-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock') }}
-          restore-keys: desktop-linux-
+          prefix: desktop-linux
 
       # La chaîne de lecture : la clé est l'empreinte de TOUT ce qui la décide (le script et ses
       # épingles, les options de `deps.sh`, les composants de FFmpeg, les correctifs de mpv, la
@@ -987,9 +1008,7 @@ jobs:
         run: |
           set -euo pipefail
           bash apps/desktop/packaging/linux/package.sh
-          bash apps/desktop/packaging/linux/deb.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
-          bash apps/desktop/packaging/linux/rpm.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
-          bash apps/desktop/packaging/linux/pacman.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
+          bash apps/desktop/packaging/linux/packages.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
           # Le paquet répond de lui-même, et charge SA libmpv (jamais celle du runner : il n'en a pas).
           "$TENTACLE_DIST/AppDir/AppRun" --build-info
           APPIMAGE_EXTRACT_AND_RUN=1 "$TENTACLE_DIST"/*.AppImage --build-info
@@ -1005,6 +1024,12 @@ jobs:
               sha256sum "$1" >> SHA256SUMS
             done )
           ls -l dist-linux; cat dist-linux/SHA256SUMS
+
+      # Tout de suite après la compilation : un envoi refusé plus bas ne jette pas le cache.
+      - uses: ./.github/actions/rust-cache-save
+        if: steps.cargo-cache.outputs.hit != 'true'
+        with:
+          key: ${{ steps.cargo-cache.outputs.key }}
 
       - name: Upload des paquets Linux (livraison hors tag)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1054,6 +1079,14 @@ jobs:
           } > release-body.md
           cat release-body.md
 
+      # Construit pendant que la qualité tournait : rien ne part d'ici sans son vert (voir `quality-gate`).
+      - uses: ./.github/actions/require-quality
+        if: needs.prepare.outputs.channel == 'test' || needs.prepare.outputs.channel == 'store'
+        with:
+          sha: ${{ github.sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          wait-minutes: "90"
+
       # PRÉ-VERSION au cran test : le paquet est téléchargeable, mais le
       # manifeste n'est pas patché — la mise à jour ne propose rien.
       - name: Créer la Release GitHub
@@ -1080,9 +1113,10 @@ jobs:
   # Au cran STORE seulement : au cran test, la Release est une pré-version et la mise à jour
   # ne doit rien proposer — et pas tant que Linux n'est pas prêt (voir prepare).
   manifest:
-    needs: [prepare, linux]
+    needs: [prepare, linux, quality-gate]
     if: >-
       !cancelled() && needs.prepare.outputs.channel == 'store'
+      && needs['quality-gate'].result == 'success'
       && needs.prepare.outputs.linux == 'build' && needs.linux.result == 'success'
     name: Manifeste auto-update (Linux)
     runs-on: ubuntu-latest
@@ -1137,9 +1171,10 @@ jobs:
   # `updates/desktop/<canal>.json` est poussé sur `main`. Niveau normal ; le plancher et la dernière
   # importante en service sont reportés. Règles : `.github/scripts/lib/desktop-feed-release.mjs`.
   release-feed:
-    needs: [prepare, linux, manifest]
+    needs: [prepare, linux, manifest, quality-gate]
     if: >-
       !cancelled() && (needs.prepare.outputs.channel == 'test' || needs.prepare.outputs.channel == 'store')
+      && needs['quality-gate'].result == 'success'
       && needs.prepare.outputs.linux == 'build' && needs.linux.result == 'success'
       && (needs.prepare.outputs.channel == 'test' || needs.manifest.result == 'success')
     name: Flux signé Linux (beta, stable)
@@ -1269,9 +1304,10 @@ jobs:
   # échoue ne retient pas l'autre, et ce qu'un run ne livre pas garde son entrée d'avant.
   # Linux : au cran dev seulement (au cran test, il vit sur `beta`, job `release-feed`).
   dev-feed-linux:
-    needs: [prepare, linux]
+    needs: [prepare, linux, quality-gate]
     if: >-
       !cancelled() && needs.prepare.outputs.channel == 'dev'
+      && needs['quality-gate'].result == 'success'
       && needs.prepare.outputs.linux == 'build' && needs.linux.result == 'success'
     name: Flux « dev » signé (Linux)
     permissions:
@@ -1291,9 +1327,10 @@ jobs:
 
   # TestFlight : aux crans dev et test (12/12), une fois le build traité ET distribué.
   dev-feed-testflight:
-    needs: [prepare, mac-attach]
+    needs: [prepare, mac-attach, quality-gate]
     if: >-
       !cancelled() && (needs.prepare.outputs.channel == 'dev' || needs.prepare.outputs.channel == 'test')
+      && needs['quality-gate'].result == 'success'
       && needs.prepare.outputs.macos == 'build' && needs['mac-attach'].result == 'success'
     name: Flux « dev » signé (TestFlight)
     permissions:
@@ -1312,10 +1349,10 @@ jobs:
       SIGNING_KEY: ${{ secrets.TENTACLE_UPDATE_SIGNING_KEY }}
 
   # ── L'offre de sources (GPL / LGPL) : une Release « sources-<tag> » à part,
-  #    en parallèle de la livraison — rien ne l'attend (sources.yml). Au cran dev, seulement si
+  #    en parallèle de la livraison, une fois la qualité verte — rien ne l'attend (sources.yml). Au cran dev, seulement si
   #    Linux PUBLIE un paquet (Release roulante `desktop-dev` → `sources-desktop-dev`, remplacée).
   sources:
-    needs: prepare
+    needs: [prepare, quality-gate]
     if: >-
       needs.prepare.outputs.channel == 'test' || needs.prepare.outputs.channel == 'store'
       || (needs.prepare.outputs.channel == 'dev' && needs.prepare.outputs.linux == 'build')

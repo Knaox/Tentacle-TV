@@ -112,11 +112,15 @@ incremental = false
 [profile.dev.package."*"]
 opt-level = 2
 
-# Livraison : le réglage mesuré du prototype (vitesse d'abord, code mort retiré par la LTO complète).
+# Livraison : la vitesse d'abord, le code mort retiré par la LTO — FINE (« thin »), depuis le 27/12. La complète n'occupe
+# qu'un cœur, du début à la fin : 13 min sous Linux, 17 à 22 sur Mac et Windows, à chaque livraison. Mesuré sur la même
+# machine, 4 cœurs, à froid : 15 min 35 → 5 min 57 (avec `tentacle-core-native` en `rlib` seule). Le prix : l'exécutable passe de 109 à 128 Mo
+# (47 → 50 Mo une fois compressé, ce qui se télécharge). Quatre unités par crate : autant que de cœurs sur les machines de GitHub ;
+# à seize, ni plus vite, et 8 Mo de plus. Le même réglage à TOUS les crans : ce que TestFlight éprouve est ce que l'App Store sert.
 [profile.release]
 opt-level = 3
-lto = "fat"
-codegen-units = 1
+lto = "thin"
+codegen-units = 4
 strip = true
 
 # Essais et bancs : optimisé comme la livraison, sans la LTO (lien en secondes au lieu de minutes).

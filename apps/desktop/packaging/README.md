@@ -25,7 +25,7 @@ produit vit HORS du dépôt (`~/.cache/tentacle-desktop/…`, ou `TENTACLE_DIST`
 | `deps/` | la chaîne macOS : `mpv-build.sh` (`pnpm desktop:deps` : la libmpv de développement, `deps/mpv/b81be4b7`), `paquet-deps.sh` + `paquet-libs.sh` (la chaîne MINIMALE des paquets), correctifs de mpv |
 | `icons/` | icônes de l'app (`icon.icns`, `icon.ico`, `icon.png`…), écrites par `brand/generate-icons.py` |
 | `update-defaults.env` | flux de mise à jour par défaut (il ne sert que si une clé publique est compilée) |
-| `check.sh` | `pnpm check:desktop`, `quality.yml`, `pre-push` : fmt, zones, thème, clippy, essais — bureau et moteur |
+| `check.sh` | `pnpm check:desktop`, `quality.yml` (morceau par morceau : `--part`), `pre-push` : fmt, zones, thème, clippy, essais — bureau et moteur |
 | `official-sync.mjs` (+ `-lib`, `.test`) | recopie un commit du clone dans `Tentacle-TV` (voir son en-tête) |
 | `MISE-A-JOUR.md`, `PAQUETS.md`, `CI-PROPOSITION.md`, `A-TESTER-*.md` | les carnets du bureau Rust d'avant : la mise à jour, les paquets, ce que seule une vraie machine dira |
 

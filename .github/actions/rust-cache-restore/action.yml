@@ -1,0 +1,44 @@
+name: Reprendre le cache de cargo
+description: >-
+  Les DÉPENDANCES déjà compilées (le registre, et GPUI tel que `apps/desktop/vendor/` le retouche) — jamais nos crates,
+  que `rust-cache-save` retire. `CARGO_TARGET_DIR` doit être posé au niveau du job.
+
+# LA CLÉ dit tout ce que le cache contient : la chaîne, les deux verrous, les copies de `vendor/`. Même clé = mêmes sources :
+# il n'y a donc rien à regarder un cache trouvé, et rien à y ajouter après coup.
+#
+# LES DATES DE `vendor/`. Cargo juge une crate prise PAR CHEMIN à la date de ses fichiers, pas à leur contenu ; un checkout
+# les date tous de l'instant, et GPUI (170 000 lignes) se recompilait à chaque run malgré le cache. Quand la clé est
+# EXACTEMENT la même, leur contenu est celui du cache : on les date d'avant lui, et cargo les reprend. Sur un repli
+# (`restore-keys`), on n'y touche pas : ce qui a pu changer se recompile.
+
+inputs:
+  prefix:
+    description: Le début de la clé — un par job, et par architecture.
+    required: true
+
+outputs:
+  key:
+    description: La clé exacte, à rendre à `rust-cache-save`.
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+  hit:
+    description: "« true » quand le cache est exactement celui de cette clé (rien à garder à la fin)."
+    value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - id: restore
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ${{ env.CARGO_TARGET_DIR }}
+        # « deps » : le format d'avant (nos crates comprises) ne se reprend pas, il pèse le double.
+        key: ${{ inputs.prefix }}-deps-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock', 'apps/desktop/vendor/**') }}
+        restore-keys: ${{ inputs.prefix }}-deps-
+
+    - name: Dater les copies de vendor/ d'avant le cache
+      if: steps.restore.outputs.cache-hit == 'true'
+      shell: bash
+      run: find apps/desktop/vendor -exec touch -h -t 202001010000 {} +
