@@ -2,14 +2,13 @@
 //! membre, « Peut demander des films » pour un invité. Le propriétaire l'allume ou l'éteint ; les
 //! autres le LISENT (une coche et le libellé,
 //! rien s'il n'est pas accordé). Le serveur reste seul juge : l'état montré est celui qu'il rend.
-use std::collections::BTreeMap;
-
 use gpui::{AnyElement, Context, IntoElement, px};
 use serde_json::Value;
-use tentacle_client::{FamilyIntent, FamilyServerIntent, ServerFamily};
+use tentacle_client::{FamilyGestureIntent, FamilyRight, ServerFamily};
 use tentacle_gpui_kit::{Icon, engine, i18n, icon, theme};
 
 use super::controls::toggle_switch;
+use super::gesture::gesture;
 use super::line::line;
 use super::page::SettingsPage;
 
@@ -74,25 +73,21 @@ impl SettingsPage {
             .reload(cx, |page| &mut page.docs.family, super::family_card::read_family);
     }
 
-    /// Le geste part au serveur (`setMemberRights` / `setGuestRights`), puis la famille se relit.
+    /// Le geste part au serveur (`familySetRight`), puis la famille se relit.
     fn flip_right(&mut self, user_id: String, right: &'static str, next: bool, cx: &mut Context<Self>) {
-        let name = if right == "createGuests" {
-            "setMemberRights"
+        let right = if right == "createGuests" {
+            FamilyRight::CreateGuests
         } else {
-            "setGuestRights"
+            FamilyRight::RequestTitles
         };
         let client = engine::client(cx);
         cx.spawn(async move |page, cx| {
-            let intent = FamilyServerIntent::ServerCall {
-                name: name.to_owned(),
-                params: BTreeMap::from([("userId".to_owned(), user_id)]),
-                query: BTreeMap::new(),
-                body: Some(Value::Object(serde_json::Map::from_iter([(
-                    right.to_owned(),
-                    Value::Bool(next),
-                )]))),
+            let intent = FamilyGestureIntent::FamilySetRight {
+                user_id,
+                right,
+                on: next,
             };
-            let _ = client.ask(FamilyIntent::Server(Box::new(intent))).await;
+            let _ = gesture(&client, intent).await;
             let fresh = super::family_card::read_family(client).await;
             let _ = page.update(cx, |page, cx| {
                 if let Ok(fresh) = fresh {

@@ -1,4 +1,4 @@
-import { accountTokenIn, accountUserIdIn, profileMarkerIn, type ActiveProfile, type KeyValueStore } from "@tentacle-tv/shared";
+import { profileMarkerIn, type ActiveProfile, type KeyValueStore } from "@tentacle-tv/shared";
 import { subscribeStoredUser } from "../../auth/storedUser";
 
 /**
@@ -19,14 +19,4 @@ export function readActiveProfile(storage: Pick<KeyValueStore, "getItem">): Acti
   lastKey = key;
   lastProfile = profileMarkerIn(storage).profile;
   return lastProfile;
-}
-
-/** Le jeton de la session PERSONNELLE (même pendant un profil), ou null. */
-export function personalToken(storage: Pick<KeyValueStore, "getItem">): string | null {
-  return accountTokenIn(storage);
-}
-
-/** Le compte de l'application (même pendant un profil), ou null. */
-export function accountUserId(storage: Pick<KeyValueStore, "getItem">): string | null {
-  return accountUserIdIn(storage);
 }

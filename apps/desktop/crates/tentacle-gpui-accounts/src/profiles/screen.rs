@@ -2,13 +2,14 @@
 //! code PIN, l'ouverture d'un profil : au moteur (`ops`). La vue garde ce qui n'est QUE de
 //! l'écran — le pavé ouvert, l'avis, le focus du clavier, le survol.
 use gpui::{Context, FocusHandle, ScrollHandle, SharedString, Task, Window};
-use tentacle_client::PinEntry;
+use tentacle_client::{PinEntry, WhoOpening};
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::{activity, route, session};
 
+use super::Mode;
 use super::entry::Entry;
-use super::model::{Listing, Tile};
-use super::ops::{self, Mode, Opened};
+use super::model::{Listing, Tile, listing_of};
+use super::ops::{self, Opened};
 
 pub(super) struct PinState {
     pub tile: Tile,
@@ -61,18 +62,12 @@ impl WhoIsWatching {
         let at_launch = !matches!(entry, Entry::Switch);
         let (listing, pending) = match entry {
             Entry::Switch => {
-                let user = session::view(cx).map(|view| view.user_id);
-                let listing = Resource::load(
-                    cx,
-                    |view: &mut Self| &mut view.listing,
-                    move |client| ops::session_listing(client, mode, user),
-                );
+                let listing = Resource::load(cx, |view: &mut Self| &mut view.listing, ops::session_listing);
                 (listing, None)
             }
             Entry::Fresh(listing) => (Resource::ready(listing), None),
             // À l'ouverture : on attend de savoir si la question se pose (l'anneau d'attente).
-            Entry::Mirror => (Resource::idle(), Some(Self::decide(mode, true, cx))),
-            Entry::Server => (Resource::idle(), Some(Self::decide(mode, false, cx))),
+            Entry::Launch => (Resource::idle(), Some(Self::decide(cx))),
         };
         let mut screen = Self {
             mode,
@@ -110,17 +105,17 @@ impl WhoIsWatching {
 
     /// L'ouverture a sa réponse : la question se pose (les profils), ou l'app s'ouvre. Un refus
     /// (serveur muet, serveur sans Famille) n'arrête jamais l'ouverture.
-    pub(super) fn launched(&mut self, found: Result<(Listing, bool), engine::Refused>, cx: &mut Context<Self>) {
-        match found {
-            Ok((listing, left_session)) if listing.wanted_at_launch => {
-                if left_session {
-                    session::set_status(None, cx);
-                }
-                self.listing = Resource::ready(listing);
-                cx.notify();
-            }
-            _ => route::replace(super::return_address(), cx),
+    pub(super) fn launched(&mut self, found: Result<WhoOpening, engine::Refused>, cx: &mut Context<Self>) {
+        let opening = found.unwrap_or_default();
+        let Some(board) = opening.board.filter(|_| opening.asks) else {
+            route::replace(super::return_address(), cx);
+            return;
+        };
+        if opening.left_session {
+            session::set_status(None, cx);
         }
+        self.listing = Resource::ready(listing_of(&board));
+        cx.notify();
     }
 
     /// La réponse du serveur après le miroir : elle remplace la liste montrée (jamais pendant
@@ -134,17 +129,13 @@ impl WhoIsWatching {
         if self.listing.get().is_none() || self.entering.is_some() || self.pin.is_some() {
             return;
         }
-        self.listing = Resource::ready(fresh.at_launch());
+        self.listing = Resource::ready(fresh);
         cx.notify();
     }
 
     pub(super) fn reload(&mut self, cx: &mut Context<Self>) {
-        let (mode, user) = (self.mode, session::view(cx).map(|view| view.user_id));
-        self.listing.reload(
-            cx,
-            |view: &mut Self| &mut view.listing,
-            move |client| ops::session_listing(client, mode, user),
-        );
+        self.listing
+            .reload(cx, |view: &mut Self| &mut view.listing, ops::session_listing);
     }
 
     /// La case « Ne plus proposer » telle qu'elle se montre.
@@ -186,7 +177,7 @@ impl WhoIsWatching {
     }
 
     fn open(&mut self, tile: Tile, code: Option<String>, entry: Option<PinEntry>, cx: &mut Context<Self>) {
-        let (client, mode, stay) = (engine::client(cx), self.mode, self.stay);
+        let (client, stay) = (engine::client(cx), self.stay);
         if code.is_none() {
             self.entering = Some(tile.id.clone());
         }
@@ -195,7 +186,7 @@ impl WhoIsWatching {
         cx.notify();
         self.pending = Some(cx.spawn(async move |view, cx| {
             let _flight = activity::track();
-            let opened = ops::open(&client, mode, &tile, code, entry, stay).await;
+            let opened = ops::open(&client, &tile, code, entry, stay).await;
             let session = match opened {
                 Opened::In { .. } => ops::current_session(&client).await,
                 _ => None,
@@ -224,7 +215,7 @@ impl WhoIsWatching {
         }
         match opened {
             Opened::In { switched } => {
-                super::opened_in_this_process();
+                super::launch::forget();
                 if session.is_some() {
                     session::set_status(session, cx);
                 }

@@ -211,13 +211,14 @@ L'audio de l'émulateur ne suit pas le temps réel : n'y juger que l'image.
     hors ligne plonge aussitôt.
 - **Ce qui est né pendant l'ouverture vit DANS l'écran** : une `Modal` ou une
   `FullWindowOverlay` est une fenêtre native, posée PAR-DESSUS l'ouverture.
-  `BootAwareModal` (« Qui regarde ? », carte du premier lancement) et
+  `BootAwareModal` et
   `BootAwareOverlay` (migration, accès suspendu) choisissent UNE fois, à leur
   naissance : nés pendant l'ouverture, une vue plein écran dans l'arbre de
   l'app (au-dessus de la pile, Retour d'Android avalé) pour toute leur vie ;
   nés après, la fenêtre native d'avant. Ils se déclarent « à l'écran »
-  (`bootOverlays.ts`). `FamilyLaunchHosts` est donc monté dès l'app prête,
-  sans attendre l'arrivée ; l'affiche de la Famille, les avatars et le code
+  (`bootOverlays.ts`). « Qui regarde ? » (`WhoGateHost`) et le premier lancement
+  (`FirstRunHost`) vivent toujours dans l'arbre, montés dès l'app prête, sans
+  attendre l'arrivée ; l'affiche de la Famille, les avatars et le code
   PIN conseillé l'attendent toujours (`useBootIntroLanded`) — un premier
   écran ne doit jamais être une modale native.
 - **Fluidité mesurée, pas regardée** (exigence de Damien, 21/10) : l'horloge note chaque image

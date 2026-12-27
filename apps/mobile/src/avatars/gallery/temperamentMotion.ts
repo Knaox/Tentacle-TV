@@ -1,5 +1,3 @@
-import type { AvatarTemperament } from "@tentacle-tv/shared";
-
 /**
  * Le tempérament d'un personnage, en GESTE : ce que fait son portrait quand on
  * le désigne — une fois, puis il se pose (le web le joue au survol, que le
@@ -16,7 +14,10 @@ export interface TemperamentMotion {
   stepMs: number;
 }
 
-export const TEMPERAMENT_MOTION: Readonly<Record<AvatarTemperament, TemperamentMotion>> = {
+/** Les tempéraments de la troupe (`accounts/avatars/catalog.rs`). */
+type AvatarTemperament = "float" | "wiggle" | "shiver" | "bounce" | "sway" | "doze";
+
+const TEMPERAMENT_MOTION: Readonly<Record<AvatarTemperament, TemperamentMotion>> = {
   /** Flotter : il monte un peu, redescend. */
   float: { property: "translateY", values: [-5, 0], stepMs: 260 },
   /** Frétiller : quelques tours de tête, de plus en plus petits. */
@@ -30,6 +31,11 @@ export const TEMPERAMENT_MOTION: Readonly<Record<AvatarTemperament, TemperamentM
   /** Somnoler : il pique du nez, se reprend. */
   doze: { property: "scale", values: [0.94, 1], stepMs: 360 },
 };
+
+/** Un tempérament que cette app ne connaît pas encore flotte, comme les autres au repos. */
+export function motionOf(temperament: string): TemperamentMotion {
+  return TEMPERAMENT_MOTION[temperament as AvatarTemperament] ?? TEMPERAMENT_MOTION.float;
+}
 
 /** La position de repos d'une propriété. */
 export function restOf(property: TemperamentMotion["property"]): number {

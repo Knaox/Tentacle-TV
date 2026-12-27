@@ -30,7 +30,7 @@ pub use events::OfflineEvent;
 pub use features::FEATURES;
 use intents::catalog::{OfflineCatalogAnswer, OfflineCatalogIntent};
 use intents::direct::{OfflineDirectAnswer, OfflineDirectIntent};
-use intents::engine::{OfflineEngineAnswer, OfflineEngineIntent};
+pub(crate) use intents::engine::{OfflineEngineAnswer, OfflineEngineIntent};
 use intents::keep::{OfflineKeepAnswer, OfflineKeepIntent};
 use intents::local::{OfflineLocalAnswer, OfflineLocalIntent};
 use intents::music::{OfflineMusicAnswer, OfflineMusicIntent};

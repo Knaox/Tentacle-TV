@@ -9,7 +9,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
-import { FamilyPane } from "@/screens/family/FamilyScreen";
+import { FamilyPane } from "@/family/page/FamilyPane";
 import { OctavePage, useOctaveColors, useOctaveLayout } from "../layout";
 import type { OctaveScreenProps } from "../registry/octaveRegistryTypes";
 

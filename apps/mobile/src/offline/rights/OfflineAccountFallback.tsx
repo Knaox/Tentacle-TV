@@ -2,8 +2,7 @@ import { useEffect } from "react";
 import { useRouter } from "expo-router";
 import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { offlineOwnerOf, offlineSessionFallback } from "@tentacle-tv/offline-core";
-import { returnToAccountOffline } from "@/family/profiles/switchSession";
-import { PROFILE_GESTURES } from "@/family/profiles/useCommitPick";
+import { returnToAccountOffline } from "@/family/profiles/returnToAccount";
 import { modeHomePath } from "@/octave/mode/octaveModeStore";
 import { setManualOffline } from "../connectivityStore";
 import { useConnectivity } from "../useConnectivity";
@@ -37,7 +36,7 @@ export function OfflineAccountFallback() {
       return;
     }
     if (fallback !== "returnToAccount") return;
-    void returnToAccountOffline({ storage, session: PROFILE_GESTURES }).then((name) => {
+    void returnToAccountOffline().then((name) => {
       if (name === null) return;
       noteAccountFallback(name);
       if (router.canDismiss()) router.dismissAll();

@@ -10,17 +10,16 @@ mod fields;
 mod schedules;
 mod tags;
 
-use std::collections::BTreeMap;
-
 use gpui::{AppContext, Context, Entity, WeakEntity};
-use serde_json::{Value, json};
+use serde_json::Value;
 use tentacle_client::{
-    AccessScheduleDto, FamilyAnswer, FamilyIntent, FamilyServerAnswer, FamilyServerIntent, GuestParentalCeiling,
-    GuestParentalControls, ParentalRating, guest_parental_none, parental_model,
+    AccessScheduleDto, FamilyGestureAnswer, FamilyGestureIntent, GuestParentalCeiling, GuestParentalControls,
+    ParentalRating, guest_parental_none, parental_model,
 };
 use tentacle_gpui_kit::components::{InputEvent, InputState, modal, toast};
 use tentacle_gpui_kit::{engine, t};
 
+use super::gesture::gesture;
 use super::page::SettingsPage;
 
 mod view;
@@ -46,18 +45,6 @@ pub struct ParentalDialog {
     tag_input: Entity<InputState>,
     schedule: AccessScheduleDto,
     pending: bool,
-}
-
-fn call(name: &str, user_id: Option<&str>, body: Option<Value>) -> FamilyIntent {
-    let params = user_id
-        .map(|id| BTreeMap::from([("userId".to_owned(), id.to_owned())]))
-        .unwrap_or_default();
-    FamilyIntent::Server(Box::new(FamilyServerIntent::ServerCall {
-        name: name.to_owned(),
-        params,
-        query: BTreeMap::new(),
-        body,
-    }))
 }
 
 fn strings(value: &Value) -> Vec<String> {
@@ -106,13 +93,13 @@ impl ParentalDialog {
                 .detach();
                 let client = engine::client(cx);
                 cx.spawn(async move |dialog, cx| {
-                    let read = client.ask(call("parentalOptions", None, None)).await;
+                    let read = gesture(&client, FamilyGestureIntent::FamilyParentalOptions).await;
                     let _ = dialog.update(cx, |dialog: &mut Self, cx| {
                         dialog.options = Some(match read {
-                            Ok(FamilyAnswer::Server(FamilyServerAnswer::ServerCall(value))) => Some(Options {
-                                ratings: serde_json::from_value(value["parentalRatings"].clone()).unwrap_or_default(),
-                                unrated: strings(&value["unratedItemTypes"]),
-                                known_tags: strings(&value["knownTags"]),
+                            Ok(FamilyGestureAnswer::FamilyParentalOptions(found)) => Some(Options {
+                                ratings: found.parental_ratings,
+                                unrated: found.unrated_item_types,
+                                known_tags: found.known_tags,
                             }),
                             _ => None,
                         });
@@ -168,16 +155,14 @@ impl ParentalDialog {
         }
         self.pending = true;
         cx.notify();
-        let route = if self.member {
-            "setMemberParental"
-        } else {
-            "setGuestParental"
-        };
         let client = engine::client(cx);
-        let user_id = self.user_id.clone();
-        let body = serde_json::to_value(&parental).unwrap_or_else(|_| json!({}));
+        let intent = FamilyGestureIntent::FamilySetParental {
+            user_id: self.user_id.clone(),
+            guest: !self.member,
+            controls: Some(parental),
+        };
         cx.spawn(async move |dialog, cx| {
-            let answer = client.ask(call(route, Some(&user_id), Some(body))).await;
+            let answer = gesture(&client, intent).await;
             let _ = dialog.update(cx, |dialog, cx| {
                 dialog.pending = false;
                 match answer {

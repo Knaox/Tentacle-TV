@@ -14,7 +14,7 @@ mod door_restart_tests;
 #[cfg(test)]
 mod door_servers_tests;
 #[cfg(test)]
-mod door_tests;
+pub(crate) mod door_tests;
 mod family_tiles;
 mod for_session;
 mod forget_all;

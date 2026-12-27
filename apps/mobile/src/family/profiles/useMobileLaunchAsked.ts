@@ -1,14 +1,6 @@
-import { useServerCapability } from "@tentacle-tv/api-client";
-import { mobileLaunchAsked } from "@tentacle-tv/shared";
-import { usePickerListing } from "./usePickerListing";
+import { useWhoOffer } from "../who/useWhoOffer";
 
-/**
- * L'administration propose-t-elle « Qui regarde ? » d'office sur le mobile
- * (capacité `family.launchPlatforms`, `launchAsk` de la liste) ? Tant que la
- * liste n'a pas répondu, ou face à un serveur d'avant : oui.
- */
+/** « Qui regarde ? » est-il proposé d'office au démarrage ? Sinon, ni case ni réglage. */
 export function useMobileLaunchAsked(): boolean {
-  const listing = usePickerListing();
-  const capable = useServerCapability("family.launchPlatforms");
-  return mobileLaunchAsked(listing.data ?? {}, capable);
+  return useWhoOffer()?.asked ?? false;
 }

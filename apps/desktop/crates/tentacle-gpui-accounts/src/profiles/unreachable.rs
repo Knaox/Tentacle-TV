@@ -6,17 +6,16 @@
 //! déconnecter ». « Sans serveur » : le moteur l'a constaté (hors ligne de lui-même) ; un choix refusé faute
 //! de serveur relance sa sonde, sans rien conclure de lui-même.
 use gpui::{Context, Div, ParentElement, Styled, Subscription, Task, Window, div, px};
-use tentacle_client::{
-    Client, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, OfflineKeepRight,
-    OfflinePickerUnreachableInput, OfflineRightsAnswer, OfflineRightsIntent, OfflineStatus, RetryPhase, SessionIntent,
-};
+use tentacle_client::{Client, FamilyWhoAnswer, FamilyWhoIntent, RetryPhase, SessionIntent};
 use tentacle_gpui_kit::components::{
     Button, ButtonSize, ButtonVariant, SEA, TitleSize, great_mascot, retry_note, title,
 };
 use tentacle_gpui_kit::theme::{self, Scope};
 use tentacle_gpui_kit::{Icon, connectivity, engine, route, t};
 
-use super::ops::Mode;
+use super::Mode;
+use super::model::listing_of;
+use super::ops;
 use super::screen::WhoIsWatching;
 use crate::auth::{form_width, halves, lead};
 
@@ -32,35 +31,11 @@ pub(super) struct Unreachable {
     _connectivity: Option<Subscription>,
 }
 
-/// Le compte de l'appareil garde-t-il ici un titre complet ? `None` : le moteur ne le sait pas (fermé).
-async fn has_content(client: &Client) -> Option<bool> {
-    let intent = OfflineIntent::Engine(Box::new(OfflineEngineIntent::List));
-    match client.ask(intent).await {
-        Ok(OfflineAnswer::Engine(answer)) => match *answer {
-            OfflineEngineAnswer::List(entries) => {
-                Some(entries.iter().any(|entry| entry.file.status == OfflineStatus::Complete))
-            }
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-/// Les sorties, décidées par le moteur (`pickerUnreachableExits`) : le bureau a le hors ligne.
+/// « Continuer hors ligne » s'offre-t-il ? Le moteur le sait : le compte de l'appareil garde ici un
+/// titre complet, et aucun serveur ne lui a refusé d'en garder.
 async fn go_offline_offered(client: Client) -> bool {
-    let input = OfflinePickerUnreachableInput {
-        offline_supported: true,
-        // Le droit du compte n'est pas relu ici : sans mot retenu, le contenu gardé décide.
-        keep_right: OfflineKeepRight::Unknown,
-        has_content: has_content(&client).await,
-    };
-    let intent = OfflineIntent::Rights(Box::new(OfflineRightsIntent::PickerUnreachableExits { input }));
-    match client.ask(intent).await {
-        Ok(OfflineAnswer::Rights(answer)) => {
-            matches!(*answer, OfflineRightsAnswer::PickerUnreachableExits(exits) if exits.go_offline)
-        }
-        _ => false,
-    }
+    let intent = FamilyWhoIntent::WhoExits { has_content: None };
+    matches!(ops::who(&client, intent).await, Ok(FamilyWhoAnswer::WhoExits(exits)) if exits.go_offline)
 }
 
 impl WhoIsWatching {
@@ -104,9 +79,9 @@ impl WhoIsWatching {
         if !self.at_launch {
             return self.reload(cx);
         }
-        let (client, mode) = (engine::client(cx), self.mode);
+        let client = engine::client(cx);
         self.unreachable.relisting = Some(cx.spawn(async move |view, cx| {
-            let fresh = super::ops::listing(client, mode).await;
+            let fresh = ops::fresh(&client).await.map(|fresh| listing_of(&fresh.board));
             let _ = view.update(cx, |view, cx| view.refreshed(fresh, cx));
         }));
     }
@@ -137,7 +112,7 @@ impl WhoIsWatching {
             super::switch::close(cx);
             return;
         }
-        super::opened_in_this_process();
+        super::launch::settle(cx);
         route::replace(super::return_address(), cx);
     }
 

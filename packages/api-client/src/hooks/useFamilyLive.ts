@@ -12,6 +12,8 @@ export interface UseFamilyLiveOptions {
   /** Apple TV : la session de profil vient de cesser (retrait, PIN changé,
    *  coupure par l'admin, déjumelage…) — revenir à « Qui regarde ? ». */
   onProfileEnded?: (reason: FamilyProfileEndReason) => void;
+  /** Mobile : la Famille se lit au moteur, qui relit alors ce qui s'en montre (`familyChanged`). */
+  onChange?: () => void;
 }
 
 /**
@@ -22,15 +24,20 @@ export interface UseFamilyLiveOptions {
  * seul montage suffit par application.
  */
 export function useFamilyLive(options: UseFamilyLiveOptions = {}): void {
-  const { token, enabled = true, onProfileEnded } = options;
+  const { token, enabled = true, onProfileEnded, onChange } = options;
   const qc = useQueryClient();
   const endedRef = useRef(onProfileEnded);
   endedRef.current = onProfileEnded;
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
 
   useEffect(() => {
     if (!enabled) return;
     const release = acquireSocket(token ?? undefined);
-    const refresh = () => void qc.invalidateQueries({ queryKey: [...FAMILY_KEY] });
+    const refresh = () => {
+      void qc.invalidateQueries({ queryKey: [...FAMILY_KEY] });
+      changeRef.current?.();
+    };
     const offMessage = subscribeSocket((msg: WsServerMessage) => {
       if (msg.type === "family:update") {
         refresh();

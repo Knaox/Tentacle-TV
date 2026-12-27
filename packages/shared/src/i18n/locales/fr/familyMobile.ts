@@ -15,6 +15,30 @@ export default {
   pinHide: "Masquer les chiffres",
   // v2 — ce que seul le mobile dit (les mots communs vivent dans `family`).
   memberMayCreate: "Le propriétaire vous permet de créer des invités : vous gérez ceux que vous créez.",
+  /** La page « Famille » (Mue mobile) : `family/page` du moteur en nomme une partie. */
+  page: {
+    profiles_one: "{{count}} profil",
+    profiles_other: "{{count}} profils",
+    guests_one: "dont {{count}} invité",
+    guests_other: "dont {{count}} invités",
+    add: "Ajouter",
+    addGuest: "Un invité",
+    you: "Vous, {{role}}",
+    invitesYou: "{{owner}} vous invite dans sa famille",
+    pinNote: "Demandé pour ouvrir votre profil",
+    pinActive: "Activé",
+    pinNone: "Aucun",
+    pinRemoving: "Tapez votre code actuel pour le retirer.",
+    ageUpTo: "{{age}} ans et moins",
+    allAudiences: "Tout public",
+    since: "depuis le {{date}}",
+    addedBy: "ajouté par {{name}}",
+  },
+  /** Le profil ouvert : on le salue, selon l'heure. */
+  who: {
+    evening: "Bonsoir, {{name}}",
+    day: "Bonjour, {{name}}",
+  },
   /** « Qui regarde ? » sur le mobile et l'iPad (serveur 1.31.1, `family.mobileProfiles`). */
   launch: {
     caption: "Pour changer de profil plus tard : Réglages › Compte.",
@@ -30,6 +54,7 @@ export default {
   },
   /** Le premier lancement, après la connexion : code PIN, accueil, photo — chaque étape se passe. */
   firstRun: {
+    kicker: "Premier lancement, {{current}} sur {{total}}",
     step: "Étape {{current}} sur {{total}}",
     skip: "Passer",
     next: "Continuer",

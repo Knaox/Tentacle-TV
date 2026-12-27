@@ -1,19 +1,16 @@
 //! « Ajouter un profil invité » (`GuestDialog.tsx`) : le rond de 56 qui prend l'initiale et la
 //! couleur choisies, le prénom (20 caractères au plus), les huit couleurs en ronds de 40 ;
-//! « Annuler », « Créer le profil ». Le serveur crée le compte caché (`family/serverCall` ›
-//! `createGuest`) ; la famille se relit ensuite.
-use std::collections::BTreeMap;
-
+//! « Annuler », « Créer le profil ». Le serveur crée le compte caché (`familyCreateGuest`) ; la famille se relit ensuite.
 use gpui::{
     AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, prelude::*, px,
 };
-use serde_json::json;
-use tentacle_client::{DirectFamilyIntent, FamilyIntent, FamilyServerIntent, profile_color_stops};
+use tentacle_client::{DirectFamilyIntent, FamilyGestureIntent, FamilyIntent, profile_color_stops};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, InputState, modal, toast};
 use tentacle_gpui_kit::{Icon, engine, i18n, icon, t, theme};
 
 use super::dialog::{PAD, dialog_error, dialog_text, dialog_title};
 use super::family_direct::FamilyTarget;
+use super::gesture::gesture;
 use crate::auth::AuthField;
 use crate::profiles::stop_color;
 
@@ -78,13 +75,12 @@ impl GuestDialog {
         cx.spawn(async move |dialog, cx| {
             let done = match target {
                 FamilyTarget::Server(_) => {
-                    let intent = FamilyServerIntent::ServerCall {
-                        name: "createGuest".to_owned(),
-                        params: BTreeMap::new(),
-                        query: BTreeMap::new(),
-                        body: Some(json!({ "name": name, "color": color })),
+                    let intent = FamilyGestureIntent::FamilyCreateGuest {
+                        name: name.clone(),
+                        color: color.to_owned(),
+                        lang: None,
                     };
-                    client.ask(FamilyIntent::Server(Box::new(intent))).await.map(|_| None)
+                    gesture(&client, intent).await.map(|_| None)
                 }
                 FamilyTarget::Direct(_) => {
                     let intent = DirectFamilyIntent::DirectFamilyCreateGuest {

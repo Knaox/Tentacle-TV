@@ -27,7 +27,6 @@ pub const SPLITS: &[Split] = &[
     split("library.wallList", "list"),
     split("accounts.prefRead", "document"),
     split("accounts.prefWrite", "document"),
-    split("family.serverCall", "name"),
     split("octave.music", "call"),
 ];
 

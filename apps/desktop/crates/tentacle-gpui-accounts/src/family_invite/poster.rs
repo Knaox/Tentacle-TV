@@ -3,13 +3,13 @@
 //! les appareils de X, sans mot de passe sauf code PIN ; quitter à tout moment) ; « Accepter »,
 //! puis « Refuser » et « Plus tard ». Fermer sans répondre vaut « Plus tard » (la remise de 24 h,
 //! `snoozeInvite`). L'identifiant voyage dans le CORPS des requêtes, jamais dans une adresse.
-use std::collections::BTreeMap;
-
 use gpui::{AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
-use serde_json::{Value, json};
-use tentacle_client::{FamilyIntent, FamilyServerIntent};
+use serde_json::Value;
+use tentacle_client::{FamilyGestureIntent, FamilyInvitationReply};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, modal, title, toast};
 use tentacle_gpui_kit::{Icon, engine, icon, t, theme};
+
+use crate::settings::gesture;
 
 pub struct Poster {
     id: String,
@@ -28,7 +28,7 @@ pub(super) fn open(invitation: Value, cx: &mut gpui::App) {
             cx.on_release(|poster: &mut Poster, cx| {
                 if !poster.answered {
                     // « Plus tard » : écartée tout de suite, même si l'appel échoue.
-                    send_quietly("snoozeInvite", poster.id.clone(), cx);
+                    reply_quietly(poster.id.clone(), FamilyInvitationReply::Later, cx);
                 }
                 super::closed(poster.id.clone(), cx);
             })
@@ -48,19 +48,10 @@ pub(super) fn open(invitation: Value, cx: &mut gpui::App) {
     });
 }
 
-fn call(name: &str, id: String) -> FamilyIntent {
-    FamilyIntent::Server(Box::new(FamilyServerIntent::ServerCall {
-        name: name.to_owned(),
-        params: BTreeMap::new(),
-        query: BTreeMap::new(),
-        body: Some(json!({ "id": id })),
-    }))
-}
-
-fn send_quietly(name: &'static str, id: String, cx: &mut gpui::App) {
+fn reply_quietly(id: String, reply: FamilyInvitationReply, cx: &mut gpui::App) {
     let client = engine::client(cx);
     cx.spawn(async move |_| {
-        let _ = client.ask(call(name, id)).await;
+        let _ = gesture(&client, FamilyGestureIntent::FamilyReply { id, reply }).await;
     })
     .detach();
 }
@@ -74,13 +65,14 @@ impl Poster {
         self.error = None;
         cx.notify();
         let client = engine::client(cx);
-        let (name, id, owner) = (
-            if accept { "acceptInvite" } else { "declineInvite" },
-            self.id.clone(),
-            self.owner.clone(),
-        );
+        let (id, owner) = (self.id.clone(), self.owner.clone());
+        let reply = if accept {
+            FamilyInvitationReply::Accept
+        } else {
+            FamilyInvitationReply::Decline
+        };
         cx.spawn(async move |poster, cx| {
-            let done = client.ask(call(name, id)).await;
+            let done = gesture(&client, FamilyGestureIntent::FamilyReply { id, reply }).await;
             let _ = poster.update(cx, |poster, cx| {
                 poster.pending = false;
                 match done {

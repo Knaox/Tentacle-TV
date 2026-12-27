@@ -1,6 +1,5 @@
-//! « Qui regarde ? » et le code PIN — les profils de la Famille avec un serveur
-//! (`family/pickerProfiles`, `family/pickProfile`), les comptes de l'appareil en direct
-//! (`accounts/directState`, `accounts/directOpen`).
+//! « Qui regarde ? » et le code PIN — les profils de la Famille avec un serveur, les comptes de
+//! l'appareil en direct : la même vue et les mêmes gestes du moteur (`family/who…`).
 //!
 //! Sur le web c'est une PORTE (rendue à la place de l'app, sans route) ; ici l'adresse interne
 //! `/who-is-watching` (seule dans la fenêtre), `?from=launch` à l'ouverture de l'app.
@@ -26,7 +25,6 @@ mod ops;
 mod pin_pad;
 mod portrait;
 mod quick;
-mod refusal;
 mod screen;
 mod stay;
 mod strips;
@@ -36,27 +34,25 @@ mod unreachable;
 mod view;
 
 use gpui::{App, AppContext};
-use tentacle_client::{OpeningQuestion, SessionMode};
+use tentacle_client::SessionMode;
 use tentacle_gpui_kit::route::{self, Chrome};
 use tentacle_gpui_kit::{engine, first_screen, session};
 
 pub use model::stop_color;
-pub use ops::Mode;
 pub use screen::WhoIsWatching;
 
 /// L'adresse de l'écran (interne : le web n'a pas de route pour lui).
 pub const PATH: &str = "/who-is-watching";
-/// À l'ouverture de l'app : le miroir d'abord, le serveur en fond.
+/// À l'ouverture d'une session : le moteur dit si la question se pose.
 const AT_LAUNCH: &str = "/who-is-watching?from=launch";
-/// Après une connexion : le serveur seul (K-17).
-const AT_SIGN_IN: &str = "/who-is-watching?from=signin";
 /// L'app ouverte d'après le miroir, puis le serveur qui impose la question (K-17).
 const AT_LATE: &str = "/who-is-watching?from=late";
 
-/// Ce processus vient d'ouvrir un profil lui-même (ou continue hors ligne) : la question de
-/// l'ouverture a sa réponse.
-pub fn opened_in_this_process() {
-    launch::settle();
+/// Le mode de la session : la Famille d'un serveur, ou les comptes de l'appareil en direct.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Server,
+    Direct,
 }
 
 /// Le mode de la session courante (sans session : les comptes de l'appareil, en direct).
@@ -79,34 +75,24 @@ pub fn opening_pending() -> bool {
 }
 
 /// « Qui regarde ? » À L'OUVERTURE d'une session — relue du lancement précédent, ou ouverte ici
-/// par une connexion (K-17), jamais par le choix d'un profil : le moteur dit si la question se
-/// pose pour elle et où lire sa réponse (`launch.rs`). L'écran demande alors au moteur ce qu'il
-/// en est — avec un serveur : s'il le propose et que l'appareil n'a pas choisi « Ne plus
-/// proposer » ; en direct : dès deux comptes — et montre son anneau d'attente d'ici là.
+/// par une connexion (K-17), jamais par le choix d'un profil : le MOTEUR dit si la question se
+/// pose pour elle, une fois. L'écran montre son anneau d'attente seulement si le serveur doit répondre.
 pub fn decide_at_launch(cx: &mut App) {
-    if session::view(cx).is_none() || !engine::is_installed(cx) {
+    let current = route::current(cx);
+    if session::view(cx).is_none() || !engine::is_installed(cx) || current.path == PATH {
         return;
     }
-    let address = match launch::take_question() {
-        OpeningQuestion::None => return,
-        // L-7 (« au démarrage, aucun temps de chargement ») : quand le moteur répond D'UN TRAIT et que la
-        // question ne se pose pas, l'app reste sur sa page — ni « Chargement des profils… », ni transition
-        // vers l'accueil (≈ 200 ms à chaque lancement, mesuré). Sinon, l'écran comme avant.
-        OpeningQuestion::MirrorFirst => match quick::asked_now(mode_of(cx), cx) {
-            Some(false) => {
-                // Ce que l'écran faisait de la liste gardée qui ne pose pas la question (`entry.rs`).
-                launch::watch_late(mode_of(cx), cx);
-                return;
-            }
-            _ => AT_LAUNCH,
-        },
-        OpeningQuestion::ServerOnly => AT_SIGN_IN,
-    };
-    let current = route::current(cx);
-    if current.path != PATH {
-        launch::keep_return(current.address());
+    // L-7 (« au démarrage, aucun temps de chargement ») : quand le moteur répond D'UN TRAIT et que la
+    // question ne se pose pas, l'app reste sur sa page — ni « Chargement des profils… », ni transition
+    // vers l'accueil (≈ 200 ms à chaque lancement, mesuré). Sinon, l'écran comme avant.
+    if let Some(opening) = quick::known_now(cx).filter(|opening| !opening.asks) {
+        if opening.follow {
+            launch::watch_late(cx);
+        }
+        return;
     }
-    route::replace(address, cx);
+    launch::keep_return(current.address());
+    route::replace(AT_LAUNCH, cx);
 }
 
 /// « Changer de profil » ou le rideau d'arrivée couvrent l'app.
@@ -134,10 +120,9 @@ pub fn register(cx: &mut App) {
     first_screen::on_landed(offer::reconsider);
     route::register_with(cx, PATH, Chrome::Bare, |route, _, window, cx| {
         let entry = match route.query_value("from") {
-            Some("launch") => entry::Entry::Mirror,
-            Some("signin") => entry::Entry::Server,
-            // La liste fraîche qui a imposé la question ; perdue (adresse rejouée) : le serveur.
-            Some("late") => launch::take_fresh().map_or(entry::Entry::Server, entry::Entry::Fresh),
+            Some("launch") => entry::Entry::Launch,
+            // La liste fraîche qui a imposé la question ; perdue (adresse rejouée) : elle se relit.
+            Some("late") => launch::take_fresh().map_or(entry::Entry::Launch, entry::Entry::Fresh),
             _ => entry::Entry::Switch,
         };
         let mode = mode_of(cx);

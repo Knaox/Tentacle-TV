@@ -1,17 +1,15 @@
 //! Réglages › Famille › « Mon code PIN » (`MyPinSection`, `OwnPinDialog`, `PinDialog.tsx`) : la
 //! ligne dit « Code PIN actif » / « Aucun code PIN » et ouvre la fenêtre — l'actuel (pour changer
 //! ou retirer un code posé), le nouveau et sa confirmation, quatre chiffres ; « Retirer » à gauche.
-//! Le serveur hache et vérifie seul (`family/serverCall` › `setOwnPin`) : rien n'est gardé ici.
-use std::collections::BTreeMap;
-
+//! Le serveur hache et vérifie seul (`family/familySetOwnPin`) : rien n'est gardé ici.
 use gpui::{AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, px};
-use serde_json::{Value, json};
-use tentacle_client::{DirectFamilyIntent, FamilyIntent, FamilyServerIntent};
+use tentacle_client::{DirectFamilyIntent, FamilyGestureIntent, FamilyIntent};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, InputState, modal, toast};
 use tentacle_gpui_kit::{engine, t};
 
 use super::dialog::{PAD, dialog_error, dialog_text, dialog_title};
 use super::family_direct::FamilyTarget;
+use super::gesture::gesture;
 use crate::auth::AuthField;
 
 /// Un refus de la Famille en mots (`familyErrorKey`) ; sinon la phrase générique.
@@ -119,13 +117,15 @@ impl OwnPinDialog {
             self.send_direct(key, pin, require_current.then_some(current), cx);
             return;
         }
-        let mut body = json!({ "pin": pin.clone().map_or(Value::Null, Value::from) });
-        if require_current {
-            body["currentPin"] = Value::from(current);
-        }
-        let (route, params) = match &self.guest {
-            Some((user_id, _)) => ("setGuestPin", BTreeMap::from([("userId".to_owned(), user_id.clone())])),
-            None => ("setOwnPin", BTreeMap::new()),
+        let intent = match &self.guest {
+            Some((user_id, _)) => FamilyGestureIntent::FamilySetGuestPin {
+                user_id: user_id.clone(),
+                next: pin.clone(),
+            },
+            None => FamilyGestureIntent::FamilySetOwnPin {
+                next: pin.clone(),
+                current: require_current.then_some(current),
+            },
         };
         self.pending = true;
         self.error = None;
@@ -145,15 +145,7 @@ impl OwnPinDialog {
                     .ask(FamilyIntent::Direct(Box::new(intent)))
                     .await
                     .map(super::family_direct::view_of),
-                None => {
-                    let intent = FamilyServerIntent::ServerCall {
-                        name: route.to_owned(),
-                        params,
-                        query: BTreeMap::new(),
-                        body: Some(body),
-                    };
-                    client.ask(FamilyIntent::Server(Box::new(intent))).await.map(|_| None)
-                }
+                None => gesture(&client, intent).await.map(|_| None),
             };
             let _ = dialog.update(cx, |dialog, cx| {
                 dialog.pending = false;

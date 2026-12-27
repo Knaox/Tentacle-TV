@@ -14,7 +14,7 @@ use ts_rs::TS;
 
 use super::iso_date::js_date_parse;
 use super::picker::PickerStay;
-use super::picker_device_store::write_choice;
+use super::picker_memory::{platform_of, remember_pick};
 use super::picker_mirror::{keep_listing, view_of};
 pub use super::picker_setting::PickerLaunchSetting;
 pub use super::picker_tiles::{PickerTile, tiles_of};
@@ -27,7 +27,7 @@ use super::profile_session::{
 use super::profile_session_write::{enter_profile, forget_profile_session, return_to_account};
 use crate::context::CoreContext;
 use crate::door::Refusal;
-use crate::host::{HostError, HttpMethod, Platform};
+use crate::host::{HostError, HttpMethod};
 use crate::session::{SessionIntent, TentacleAccess, TentacleClient};
 
 /// Le nom d'appareil donné au serveur (le tableau de bord de Jellyfin) au plus.
@@ -99,13 +99,6 @@ pub(super) fn personal_client(context: &CoreContext, keys: &SessionKeys) -> Resu
             with_credentials: active.access().with_credentials,
         },
     ))
-}
-
-pub(super) async fn platform_of(context: &CoreContext) -> &'static str {
-    match context.services.device().await.map(|device| device.platform) {
-        Ok(Platform::Web) => "web",
-        _ => "desktop",
-    }
 }
 
 pub async fn picker_profiles(context: &CoreContext) -> Result<PickerProfilesView, Refusal> {
@@ -264,14 +257,11 @@ pub async fn pick_profile(
         });
     }
     // « Ne plus proposer » : retenu seulement une fois le profil ouvert ; absent : rien ne change.
-    if let Some(stay) = stay {
-        let has_pin = answer["profile"]["hasPin"].as_bool().unwrap_or(false);
-        let kept = stay.then(|| PickerStay {
-            profile_id: profile_id.to_owned(),
-            has_pin,
-        });
-        let _ = write_choice(context, &server, &account, kept.as_ref()).await;
-    }
+    let picked = PickerStay {
+        profile_id: profile_id.to_owned(),
+        has_pin: answer["profile"]["hasPin"].as_bool().unwrap_or(false),
+    };
+    let _ = remember_pick(context, &server, &account, &picked, stay).await;
     let Some(writes) = switch_writes(&keys, &answer)? else {
         return Ok(PickOutcome::Stay);
     };

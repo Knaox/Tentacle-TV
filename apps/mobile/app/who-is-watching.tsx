@@ -1,5 +1,1 @@
-import { SwitchProfileScreen } from "@/family/profiles/SwitchProfileScreen";
-
-export default function WhoIsWatchingRoute() {
-  return <SwitchProfileScreen />;
-}
+export { WhoScreen as default } from "@/family/who/WhoScreen";

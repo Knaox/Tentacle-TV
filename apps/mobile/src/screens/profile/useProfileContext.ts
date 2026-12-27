@@ -1,6 +1,5 @@
 import { useMemo } from "react";
-import { useAppConfig, useServerCapabilities } from "@tentacle-tv/api-client";
-import { isFamilyAvailable } from "@tentacle-tv/shared";
+import { useServerCapabilities } from "@tentacle-tv/api-client";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
 import { useConnectivity } from "@/offline/useConnectivity";
@@ -13,14 +12,8 @@ import { useBootSettings } from "./bootEntryHooks";
 import { useSessionAbilities } from "./abilityEntryHooks";
 import { playerSettingsContext } from "./playerSettingsContext";
 import type { SettingsCatalogContext } from "@tentacle-tv/shared";
+import { useFamilyAvailability } from "@/family/useFamilyAvailability";
 import { useMobileLaunchAsked } from "@/family/profiles/useMobileLaunchAsked";
-
-/**
- * L'écran de la Famille du mobile est-il branché ? Tant qu'il ne l'est pas,
- * l'entrée « Famille » de la rubrique Compte reste cachée, quel que soit le
- * serveur. Branché : `app/family.tsx` (`FamilyScreen`).
- */
-export const FAMILY_SCREEN_READY = true;
 
 /** Le contexte qui décide de ce que la structure du profil montre (`profileStructure.ts`). */
 export function useProfileContext(): SettingsCatalogContext {
@@ -31,11 +24,7 @@ export function useProfileContext(): SettingsCatalogContext {
   const { state: connectivity } = useConnectivity();
   const { visible: offlineVisible } = useOfflineVisibility();
   const { liquidGlass } = useThemeMode();
-  const { data: config } = useAppConfig();
-  // La règle partagée du web : la capacité annoncée suffit. Des familles
-  // coupées par l'administrateur laissent la page — on peut encore quitter,
-  // retirer, supprimer un invité ou dissoudre.
-  const familyOn = isFamilyAvailable(config?.features.family, offline);
+  const { available: familyOn } = useFamilyAvailability();
   const familyEntry = useFamilyEntryShown();
   const canSwitchProfile = useCanSwitchProfileFlag();
   const launchAsked = useMobileLaunchAsked();
@@ -57,7 +46,7 @@ export function useProfileContext(): SettingsCatalogContext {
     offlineVisible,
     // « Passer hors ligne » : seulement quand le serveur répond.
     canGoOffline: connectivity === "online" && offlineVisible,
-    family: FAMILY_SCREEN_READY && familyOn,
+    family: familyOn,
     familyEntry,
     canSwitchProfile,
     launchAsked,

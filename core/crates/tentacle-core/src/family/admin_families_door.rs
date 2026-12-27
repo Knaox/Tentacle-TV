@@ -2,8 +2,6 @@
 //! (`FAMILY_ROUTES`, appelant `admin`) — chacun rend la liste relue. Les règles et les vues :
 //! `admin_families.rs`.
 
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -12,7 +10,7 @@ use super::admin_families::{
     ADMIN_FAMILIES_CAPABILITY, AdminFamiliesView, AdminFamilyCandidate, AdminMemberDraft, AdminMemberRole,
     candidates_of, families_view,
 };
-use super::server::call;
+use super::server::call_route;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 
@@ -97,17 +95,11 @@ async fn gesture(
     params: &[(&str, &str)],
     body: Option<Value>,
 ) -> Result<(), Refusal> {
-    let params: BTreeMap<String, String> = params
-        .iter()
-        .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
-        .collect();
-    call(context, name, &params, &BTreeMap::new(), body.as_ref())
-        .await
-        .map(drop)
+    call_route(context, name, params, &[], body.as_ref()).await.map(drop)
 }
 
 async fn listing(context: &CoreContext) -> Result<AdminFamiliesView, Refusal> {
-    let raw = call(context, "adminFamilies", &BTreeMap::new(), &BTreeMap::new(), None).await?;
+    let raw = call_route(context, "adminFamilies", &[], &[], None).await?;
     Ok(families_view(&raw))
 }
 
@@ -127,8 +119,8 @@ pub async fn handle_admin_families(
             listing(context).await?,
         )))),
         I::AdminFamilyCandidates { query } => {
-            let query = BTreeMap::from([("q".to_owned(), query.trim().to_owned())]);
-            let raw = call(context, "adminFamilyCandidates", &BTreeMap::new(), &query, None).await?;
+            let query = [("q", query.trim())];
+            let raw = call_route(context, "adminFamilyCandidates", &[], &query, None).await?;
             Ok(AdminFamiliesAnswer::AdminFamilyCandidates(candidates_of(&raw)))
         }
         I::AdminCreateFamily { owner_user_id, members } => {

@@ -21,11 +21,13 @@ pub mod direct;
 #[cfg(test)]
 mod door_tests;
 mod features;
+pub mod gestures;
 mod handle;
 mod intents;
 pub mod iso_date;
 pub mod limits;
 pub mod mobile;
+pub mod page;
 pub mod parental;
 pub mod parental_age;
 pub mod parental_libraries;
@@ -43,6 +45,7 @@ pub mod picker_door;
 #[cfg(test)]
 mod picker_door_tests;
 pub mod picker_launch;
+mod picker_memory;
 pub mod picker_mirror;
 #[cfg(test)]
 mod picker_mirror_tests;
@@ -83,8 +86,10 @@ mod server_tests;
 mod session_door;
 #[cfg(test)]
 mod session_tests;
+pub mod startup;
 #[cfg(test)]
 pub(crate) mod testing;
+pub mod who;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -100,14 +105,18 @@ pub use answers::{
 pub use client::{FamilyClientAnswer, FamilyClientIntent};
 pub use direct::{DirectFamilyAnswer, DirectFamilyIntent};
 pub use features::{FAMILY_GUESTS, FAMILY_PROFILES, FEATURES};
+pub use gestures::{FamilyGestureAnswer, FamilyGestureIntent};
 pub use handle::REFUSAL_ROUTE_INVALID;
 pub use intents::{FamilyEvent, FamilyRulesAnswer, FamilyRulesIntent};
+pub use page::{FamilyPageAnswer, FamilyPageIntent};
 pub use screen_door::{FamilyScreenAnswer, FamilyScreenIntent};
 pub use server::{FamilyServerAnswer, FamilyServerIntent, ServerFamily};
 pub use session_door::{
     FamilySessionAnswer, FamilySessionIntent, MobileLaunchReading, PickerLaunchReading, ProfileSessionReading,
     REFUSAL_PROFILE_SESSION,
 };
+pub use startup::{FamilyStartupAnswer, FamilyStartupIntent};
+pub use who::{FamilyWhoAnswer, FamilyWhoIntent};
 
 /// Ce qu'un client demande à ce domaine. Chaque groupe est en boîte : une
 /// intention lourde ne doit pas grossir toutes les autres (ni la porte).
@@ -123,12 +132,20 @@ pub enum FamilyIntent {
     Client(Box<FamilyClientIntent>),
     /// La Famille SANS serveur (`directFamily`, `directFamilyJoin`…).
     Direct(Box<DirectFamilyIntent>),
-    /// La Famille DU SERVEUR, pour les écrans sans TypeScript (`serverFamily`, `serverCall`).
+    /// La Famille DU SERVEUR, telle qu'il la rend (`serverFamily`), et la proposition du code PIN.
     Server(Box<FamilyServerIntent>),
     /// Les familles composées par l'administration (`adminFamilies`, `adminCreateFamily`…).
     AdminFamilies(Box<AdminFamiliesIntent>),
     /// Les règles des écrans : contrôle parental, ouverture de « Qui regarde ? », code PIN conseillé.
     Screen(Box<FamilyScreenIntent>),
+    /// « Qui regarde ? », la machine entière (`whoOpening`, `whoBoard`, `whoPick`, `whoOffer`…).
+    Who(Box<FamilyWhoIntent>),
+    /// La page « Famille » et la fiche d'un profil, dans les deux modes (`familyPage`, `familyPerson`…).
+    Page(Box<FamilyPageIntent>),
+    /// Chaque geste de la Famille, typé, dans les deux modes (`familyInvite`, `familySetOwnPin`…).
+    Gesture(Box<FamilyGestureIntent>),
+    /// Le démarrage : l'ordre des fenêtres, le premier lancement d'un profil (`startupTurn`, `firstRun`…).
+    Startup(Box<FamilyStartupIntent>),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -143,6 +160,10 @@ pub enum FamilyAnswer {
     Server(FamilyServerAnswer),
     AdminFamilies(AdminFamiliesAnswer),
     Screen(FamilyScreenAnswer),
+    Who(FamilyWhoAnswer),
+    Page(FamilyPageAnswer),
+    Gesture(FamilyGestureAnswer),
+    Startup(FamilyStartupAnswer),
 }
 
 pub async fn handle(context: &CoreContext, intent: FamilyIntent) -> Result<FamilyAnswer, Refusal> {
@@ -164,5 +185,9 @@ pub async fn handle(context: &CoreContext, intent: FamilyIntent) -> Result<Famil
             admin_families_door::handle_admin_families(context, *intent).await?,
         )),
         FamilyIntent::Screen(intent) => Ok(FamilyAnswer::Screen(screen_door::handle(*intent))),
+        FamilyIntent::Who(intent) => Ok(FamilyAnswer::Who(who::handle_who(context, *intent).await?)),
+        FamilyIntent::Page(intent) => Ok(FamilyAnswer::Page(page::handle_page(context, *intent).await?)),
+        FamilyIntent::Gesture(intent) => Ok(FamilyAnswer::Gesture(gestures::handle_gesture(context, *intent).await?)),
+        FamilyIntent::Startup(intent) => Ok(FamilyAnswer::Startup(startup::handle_startup(context, *intent).await?)),
     }
 }

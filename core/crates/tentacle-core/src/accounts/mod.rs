@@ -204,6 +204,16 @@ pub enum SettingScopesAnswer {
 #[ts(export)]
 pub enum AccountsEvent {}
 
+/// Un geste du mode direct, demandé par un autre domaine du moteur (« Qui regarde ? ») : la même
+/// empreinte des codes PIN locaux que par la porte — scrypt, sel tiré du hasard de l'hôte.
+pub(crate) async fn ask_direct(
+    context: &CoreContext,
+    intent: DirectAccountsIntent,
+) -> Result<DirectAccountsState, Refusal> {
+    let hasher = ScryptPinHasher::new(context.random.clone());
+    handle_direct(context, intent, Some(&hasher)).await
+}
+
 pub async fn handle(context: &CoreContext, intent: AccountsIntent) -> Result<AccountsAnswer, Refusal> {
     let now = context.now_ms();
     match intent {
@@ -221,9 +231,7 @@ pub async fn handle(context: &CoreContext, intent: AccountsIntent) -> Result<Acc
                 DirectAccountsIntent::DirectOpen { .. } => DirectAccountsAnswer::DirectOpen,
                 DirectAccountsIntent::DirectSetPin { .. } => DirectAccountsAnswer::DirectSetPin,
             };
-            // L'empreinte des codes PIN locaux : scrypt, sel tiré du hasard de l'hôte.
-            let hasher = ScryptPinHasher::new(context.random.clone());
-            let state = handle_direct(context, intent, Some(&hasher)).await?;
+            let state = ask_direct(context, intent).await?;
             Ok(AccountsAnswer::Direct(wrap(Box::new(state))))
         }
         AccountsIntent::Prefs(intent) => Ok(AccountsAnswer::Prefs(prefs_door::handle_prefs(context, intent).await?)),

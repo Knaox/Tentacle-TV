@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 import type { Router } from "expo-router";
-import { familyPosterRequestOf } from "@tentacle-tv/shared";
 import { releaseOpenPlayer } from "@/player/openPlayer";
 
 /**
@@ -44,16 +43,10 @@ export function useFamilyPosterRequest(): string | null {
 }
 
 /**
- * Le geste sur une notification de la Famille (cloche ou push) : « X vous
- * invite… » ouvre l'affiche de CETTE invitation — vrai : rien d'autre à
- * faire. En pleine lecture, le lecteur est d'abord quitté, comme pour toute
- * notification (`openNotificationRoute`) : l'affiche ne se montre jamais sur
- * lui. Les autres notifications de la Famille mènent à sa page.
+ * « X vous invite… », touchée dans la cloche ou en push : l'affiche de CETTE invitation (le moteur l'a reconnue). En
+ * pleine lecture, le lecteur est d'abord quitté, comme pour toute notification : elle ne se montre jamais sur lui.
  */
-export function openFamilyNotification(router: Router, notification: { type: string; refId?: string | null }): boolean {
-  const invitationId = familyPosterRequestOf({ type: notification.type, refId: notification.refId ?? null });
-  if (!invitationId) return false;
+export function openFamilyPoster(router: Router, invitationId: string): void {
   if (releaseOpenPlayer() && router.canDismiss()) router.dismiss();
   requestFamilyPoster(invitationId);
-  return true;
 }

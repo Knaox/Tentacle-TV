@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use gpui::{App, AppContext, Context, Entity, Global, Subscription};
 use serde_json::Value;
-use tentacle_client::IncomingInvitation;
+use tentacle_client::{IncomingInvitation, StartupWindow};
 use tentacle_gpui_kit::components::modal;
 use tentacle_gpui_kit::{engine, route, session};
 
@@ -108,10 +108,8 @@ pub fn consider(cx: &mut App) {
     {
         return;
     }
-    // La proposition du code PIN passe AVANT (`startupOrder.ts`) ; tranchée, elle revient ici par
-    // la porte des nouveautés.
-    if !crate::pin_suggest::decided(cx) {
-        crate::pin_suggest::consider(cx);
+    // La proposition du code PIN passe AVANT ; tranchée, elle revient ici par la porte des nouveautés.
+    if crate::startup::yields(StartupWindow::Family, cx) {
         return;
     }
     cx.global_mut::<Host>().asking = true;

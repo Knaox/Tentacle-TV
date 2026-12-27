@@ -50,8 +50,9 @@ fn enforce(cx: &mut App) {
     crate::connect::expired::watch(cx);
     let current = route::current(cx);
     let status = session::status(cx);
-    // D'où vient la session (relue, ou ouverte ici) : la question de l'ouverture en dépend.
-    crate::profiles::launch::track(&status);
+    if matches!(status, SessionStatus::SignedOut) {
+        crate::profiles::launch::forget();
+    }
     match status {
         SessionStatus::Unknown => {}
         SessionStatus::SignedOut if !is_public(&current.path) => route::replace(login_address(&current), cx),

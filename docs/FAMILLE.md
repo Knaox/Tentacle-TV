@@ -464,6 +464,16 @@ l'appareil), même session de profil qui REGARDE (le serveur l'appelle
 compte (`PickerPreferenceDto`) reste au bureau seul. Un serveur qui ne déclare
 pas la capacité : ni « Qui regarde ? », ni « Changer de profil », sans erreur.
 
+**Depuis Mue mobile (12/2026), la règle est au moteur Rust**, la même pour le
+bureau et le mobile : `family/who/` (la question une fois par lancement, le
+choix, le code, les sorties), `family/gestures/` (les gestes typés, avec un
+serveur ou en direct), `family/page/` (la page « Famille » et la fiche d'un
+profil), `family/startup/` (l'ordre des fenêtres du démarrage, le premier
+lancement, l'invitation aux avatars). L'app dessine (`apps/mobile/src/family/`,
+`apps/mobile/src/avatars/`) et n'écrit plus aucune de ces clés. Ce qui suit dit
+les règles et leurs raisons ; les noms `shared` cités servent encore au web et à
+la TV.
+
 - **Le stockage** est celui du bureau, passé dans shared
   (`family/profileSessionStore.ts`) : `tentacle_profile_session`,
   `tentacle_account_session` (au TROUSSEAU sur le mobile, allégée de
@@ -494,9 +504,10 @@ pas la capacité : ni « Qui regarde ? », ni « Changer de profil », sans erre
   session de profil gardée reprend, et le choix de l'appareil est gardé pour le
   jour où elle recoche. Serveur sans la capacité : proposé. On change de profil dans Réglages › Compte ; la
   gestion des profils n'est jamais sur le sélecteur.
-- **La photo d'un profil sans photo** est proposée à son entrée (galerie en mode
-  « invite », une fois par sujet et par appareil, après les autres
-  recouvrements — jamais par-dessus « Qui regarde ? » ni le PIN). Le sujet et
+- **La photo d'un profil sans photo** est proposée à son entrée (la galerie, une
+  fois par sujet et par appareil, après les autres recouvrements — jamais
+  par-dessus « Qui regarde ? » ni le PIN), et jamais avant six secondes devant
+  un accueil PRÊT (`HOME_SEEN_MS`) : on voit d'abord où l'on est. Le sujet et
   sa photo : shared `avatarInviteSubject` — en session de profil, la photo dite
   par le SERVEUR (liste de « Qui regarde ? », sinon la marque du profil),
   jamais `/Users/Me`, que le jeton d'appareil d'un profil ne lit pas (l'alpha

@@ -1,11 +1,9 @@
 //! La Famille AVEC un serveur Tentacle, par le moteur — pour les écrans qui
 //! n'ont pas de TypeScript (web et bureau Dioxus) : la vue d'ensemble que rend
-//! le serveur (`GET /api/family`) et ce que l'écran en offre (`client::reading`),
-//! puis chaque geste par le NOM de sa route (`FAMILY_ROUTES` : méthode, chemin,
-//! paramètres encodés). Le serveur décide de tout et revérifie chaque geste ;
-//! son refus revient tel que le contrat le nomme (`family.*`), jamais un message brut.
-
-use std::collections::BTreeMap;
+//! le serveur (`GET /api/family`) et ce que l'écran en offre (`client::reading`).
+//! Les gestes sont typés (`gestures`) ; ils passent tous par `call_route`, qui prend la
+//! route du contrat (`FAMILY_ROUTES` : méthode, chemin, paramètres encodés). Le serveur
+//! revérifie chaque geste ; son refus revient tel que le contrat le nomme (`family.*`).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -32,19 +30,6 @@ pub const REFUSAL_FAMILY_ROUTE: &str = "family_route_unknown";
 pub enum FamilyServerIntent {
     /// Réglages › Famille avec un serveur : sa réponse, et ce que l'écran en offre.
     ServerFamily,
-    /// Un geste par le nom de sa route (`invite`, `accept`, `createGuest`…).
-    ServerCall {
-        name: String,
-        /// Les paramètres du chemin (`:userId`, `:familyId`).
-        #[serde(default)]
-        params: BTreeMap<String, String>,
-        /// La requête (`q` des candidats, `platform` de « Qui regarde ? »).
-        #[serde(default)]
-        query: BTreeMap<String, String>,
-        #[serde(default)]
-        #[ts(type = "unknown")]
-        body: Option<Value>,
-    },
     /// La proposition du code PIN à la connexion (K-18) : la Famille et les rappels du compte,
     /// lus ensemble — `startup` dit si la fenêtre paraît (`pin_startup`).
     PinProposal,
@@ -92,7 +77,6 @@ pub fn server_family_limits(overview: &FamilyOverview) -> ServerFamilyLimits {
 pub enum FamilyServerAnswer {
     /// Rien : ce serveur n'a pas de Famille.
     ServerFamily(Option<Box<ServerFamily>>),
-    ServerCall(#[ts(type = "unknown")] Value),
     PinProposal(FamilyPinReminder),
     /// Le rappel reste-t-il à proposer d'après la liste que le serveur rend ? (faux : masqué.)
     PinProposalDismiss(bool),
@@ -120,25 +104,17 @@ fn refusal_of(status: u16, body: &[u8]) -> Refusal {
 }
 
 /// Un appel d'une route de la Famille ; la réponse lue en JSON (`null` : vide).
-pub(super) async fn call(
+pub(super) async fn call_route(
     context: &CoreContext,
     name: &str,
-    params: &BTreeMap<String, String>,
-    query: &BTreeMap<String, String>,
+    params: &[(&str, &str)],
+    query: &[(&str, &str)],
     body: Option<&Value>,
 ) -> Result<Value, Refusal> {
     let spec = family_route(name).ok_or(Refusal(REFUSAL_FAMILY_ROUTE))?;
-    let pairs: Vec<(&str, &str)> = params
-        .iter()
-        .map(|(key, value)| (key.as_str(), value.as_str()))
-        .collect();
-    let path = family_path(name, &pairs).ok_or(Refusal(REFUSAL_FAMILY_ROUTE))?;
+    let path = family_path(name, params).ok_or(Refusal(REFUSAL_FAMILY_ROUTE))?;
     let server = context.tentacle()?;
-    let query: Vec<(&str, &str)> = query
-        .iter()
-        .map(|(key, value)| (key.as_str(), value.as_str()))
-        .collect();
-    let mut request = server.request(method_of(spec.method), &path, &query);
+    let mut request = server.request(method_of(spec.method), &path, query);
     if let Some(body) = body {
         request = request.json(body);
     }
@@ -149,6 +125,13 @@ pub(super) async fn call(
         .await
         .map_err(|error| Refusal(error.code()))?;
     if !response.is_success() {
+        // La porte ne porte que le code : les essais restants, l'heure du prochain essai se relisent.
+        if let Some(error) = serde_json::from_slice::<Value>(&response.body)
+            .ok()
+            .and_then(|value| family_error_of(&value))
+        {
+            super::gestures::note_refusal(context, &error);
+        }
         return Err(refusal_of(response.status, &response.body));
     }
     Ok(serde_json::from_slice(&response.body).unwrap_or(Value::Null))
@@ -158,7 +141,7 @@ pub(super) async fn call(
 /// invitation encore valable, ou un geste possible. `None` : on ne sait pas (le serveur n'a pas
 /// répondu) — l'entrée reste, comme dans l'ancien web (`familyEntry !== false`).
 pub async fn server_family_entry_shown(context: &CoreContext) -> Option<bool> {
-    match call(context, "overview", &BTreeMap::new(), &BTreeMap::new(), None).await {
+    match call_route(context, "overview", &[], &[], None).await {
         Ok(raw) => {
             let overview: Option<FamilyOverview> = serde_json::from_value(raw).ok();
             Some(family_entry_shown(overview.as_ref(), context.now_ms()))
@@ -171,8 +154,8 @@ pub async fn server_family_entry_shown(context: &CoreContext) -> Option<bool> {
 /// « Posez votre code PIN », pour la session en cours : la vue d'ensemble de la Famille et les
 /// rappels du compte, passés à la règle (`family_pin_reminder`). Un serveur d'avant la Famille :
 /// rien, sans erreur.
-async fn pin_proposal(context: &CoreContext) -> Result<FamilyPinReminder, Refusal> {
-    let raw = match call(context, "overview", &BTreeMap::new(), &BTreeMap::new(), None).await {
+pub(super) async fn pin_proposal(context: &CoreContext) -> Result<FamilyPinReminder, Refusal> {
+    let raw = match call_route(context, "overview", &[], &[], None).await {
         Ok(raw) => raw,
         Err(Refusal("server_not_found")) => return Ok(FamilyPinReminder::default()),
         Err(refusal) => return Err(refusal),
@@ -200,7 +183,7 @@ pub async fn handle_server(context: &CoreContext, intent: FamilyServerIntent) ->
             ))
         }
         FamilyServerIntent::ServerFamily => {
-            let raw = match call(context, "overview", &BTreeMap::new(), &BTreeMap::new(), None).await {
+            let raw = match call_route(context, "overview", &[], &[], None).await {
                 Ok(raw) => raw,
                 // Un serveur d'avant la Famille : pas de Famille, sans erreur.
                 Err(Refusal("server_not_found")) => return Ok(FamilyServerAnswer::ServerFamily(None)),
@@ -218,14 +201,6 @@ pub async fn handle_server(context: &CoreContext, intent: FamilyServerIntent) ->
                 reading,
             }))))
         }
-        FamilyServerIntent::ServerCall {
-            name,
-            params,
-            query,
-            body,
-        } => Ok(FamilyServerAnswer::ServerCall(
-            call(context, &name, &params, &query, body.as_ref()).await?,
-        )),
     }
 }
 

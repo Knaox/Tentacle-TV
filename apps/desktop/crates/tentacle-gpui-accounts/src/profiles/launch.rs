@@ -1,7 +1,7 @@
-//! La question de l'ouverture (« Qui regarde ? ») pour la session EN COURS : l'état du processus.
-//! Le moteur dit pour quelle session elle se pose et où lire sa réponse (`opening_question`), et ce
-//! que vaut la réponse fraîche du serveur quand l'app s'est ouverte d'après le miroir
-//! (`late_answer_asks`) ; ce module retient et applique — ni règle, ni durée à lui.
+//! La question de l'ouverture (« Qui regarde ? »), côté écran. LE MOTEUR la tient (`family/who`) : pour
+//! quelle session elle se pose, une fois par lancement, d'après l'appareil d'abord, le serveur ensuite.
+//! Ce module retient ce qui n'est qu'à l'app : où l'on allait, la liste qui vient d'imposer l'écran, et
+//! l'attente bornée de la réponse du serveur, que les fenêtres du démarrage respectent.
 //!
 //! K-17 : une famille créée par l'administrateur se voit dès l'ouverture SUIVANTE — après une
 //! connexion (la question se lit au serveur), ou au lancement même si le miroir date d'avant
@@ -10,29 +10,16 @@ use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
 use gpui::App;
-use tentacle_client::{
-    LAUNCH_CHECK_BUDGET_MS, OpeningQuestion, SessionMode, SessionOrigin, late_answer_asks, opening_question,
-};
-use tentacle_gpui_kit::session::SessionStatus;
+use tentacle_client::{FamilyWhoIntent, LAUNCH_CHECK_BUDGET_MS};
 use tentacle_gpui_kit::{engine, route};
 
-use super::model::Listing;
-use super::ops::{self, Mode};
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Seen {
-    Unknown,
-    Out,
-    In,
-}
+use super::model::{Listing, listing_of};
+use super::ops;
 
 struct Opening {
-    /// La question en attente pour la session posée ; `None` : elle a sa réponse.
-    question: OpeningQuestion,
-    seen: Seen,
-    /// L'app ouverte d'après le miroir, à cet instant : le serveur peut encore imposer la question.
+    /// L'app ouverte d'après l'appareil, à cet instant : le serveur peut encore imposer la question.
     late_since: Option<Instant>,
-    /// La liste fraîche qui l'impose, lue par l'écran à son arrivée.
+    /// La liste qui impose l'écran, lue à son arrivée.
     fresh: Option<Listing>,
     /// Où l'on allait quand la question s'est posée.
     return_to: Option<String>,
@@ -40,14 +27,7 @@ struct Opening {
 
 thread_local! {
     static OPENING: RefCell<Opening> = const {
-        RefCell::new(Opening {
-            // La première session du processus est celle relue du lancement précédent.
-            question: OpeningQuestion::MirrorFirst,
-            seen: Seen::Unknown,
-            late_since: None,
-            fresh: None,
-            return_to: None,
-        })
+        RefCell::new(Opening { late_since: None, fresh: None, return_to: None })
     };
 }
 
@@ -55,40 +35,22 @@ fn with<T>(change: impl FnOnce(&mut Opening) -> T) -> T {
     OPENING.with(|opening| change(&mut opening.borrow_mut()))
 }
 
-/// La session change d'état (la garde des routes le dit AVANT de décider) : une session qui
-/// paraît après une déconnexion a été ouverte ICI, par une connexion — peu importe laquelle
-/// (mot de passe, connexion rapide, inscription), et que le moteur l'ait dit avant l'écran.
-pub fn track(status: &SessionStatus) {
-    let now = match status {
-        SessionStatus::Unknown => Seen::Unknown,
-        SessionStatus::SignedOut => Seen::Out,
-        SessionStatus::SignedIn(_) => Seen::In,
-    };
+/// La session est partie, ou un profil vient d'être choisi : la réponse tardive n'a plus d'objet.
+pub fn forget() {
     with(|opening| {
-        if let (Seen::Out, SessionStatus::SignedIn(view)) = (opening.seen, status) {
-            opening.question = opening_question(SessionOrigin::SignedIn, view.mode == SessionMode::Server);
-        }
-        if now == Seen::Out {
-            // La session est partie : la réponse tardive n'a plus d'objet.
-            opening.late_since = None;
-            opening.fresh = None;
-        }
-        opening.seen = now;
-    });
-}
-
-/// Un profil vient d'être choisi ici (ou l'app continue hors ligne) : la question a sa réponse.
-pub fn settle() {
-    with(|opening| {
-        opening.question = opening_question(SessionOrigin::ProfilePicked, true);
         opening.late_since = None;
         opening.fresh = None;
     });
 }
 
-/// La question en attente, prise une fois.
-pub fn take_question() -> OpeningQuestion {
-    with(|opening| std::mem::replace(&mut opening.question, OpeningQuestion::None))
+/// L'app continue sans choisir (« Continuer hors ligne ») : la question a sa réponse, au moteur aussi.
+pub fn settle(cx: &App) {
+    forget();
+    let client = engine::client(cx);
+    cx.spawn(async move |_| {
+        let _ = ops::who(&client, FamilyWhoIntent::WhoSettle).await;
+    })
+    .detach();
 }
 
 pub fn keep_return(address: String) {
@@ -100,7 +62,7 @@ pub fn return_address() -> String {
     with(|opening| opening.return_to.take()).unwrap_or_else(|| "/".to_owned())
 }
 
-/// La liste fraîche qui a imposé la question, pour l'écran qui arrive.
+/// La liste qui a imposé la question, pour l'écran qui arrive.
 pub fn take_fresh() -> Option<Listing> {
     with(|opening| opening.fresh.take())
 }
@@ -124,28 +86,23 @@ fn close(since: Instant, cx: &mut App) {
     }
 }
 
-/// L'app s'ouvre d'après le MIROIR, sans la question : la réponse du serveur est attendue en
-/// fond, et l'impose encore si elle arrive dans l'attente bornée (une famille née depuis).
-pub fn watch_late(mode: Mode, cx: &mut App) {
-    if mode != Mode::Server {
-        return;
-    }
+/// L'app s'ouvre d'après ce que l'appareil gardait, sans la question : le serveur est redemandé en
+/// fond ; le moteur dit s'il l'impose encore (une famille née depuis), dans l'attente bornée.
+pub fn watch_late(cx: &mut App) {
     let since = Instant::now();
     with(|opening| opening.late_since = Some(since));
     let client = engine::client(cx);
     cx.spawn(async move |cx| {
-        let fresh = ops::listing(client, mode).await.map(Listing::at_launch);
+        let answer = ops::fresh(&client).await;
         cx.update(|cx| {
-            super::refusal::heard(fresh.as_ref().err(), cx);
-            let elapsed = i64::try_from(since.elapsed().as_millis()).unwrap_or(i64::MAX);
-            let settled = with(|opening| opening.late_since != Some(since));
-            let asks = fresh.as_ref().is_ok_and(|fresh| fresh.wanted_at_launch);
-            if late_answer_asks(asks, elapsed, settled)
-                && let Ok(fresh) = fresh
+            let waited = with(|opening| opening.late_since == Some(since));
+            if let Ok(answer) = answer
+                && answer.imposes
+                && waited
             {
                 let current = route::current(cx);
                 with(|opening| {
-                    opening.fresh = Some(fresh);
+                    opening.fresh = Some(listing_of(&answer.board));
                     opening.return_to = Some(current.address());
                 });
                 route::replace(super::AT_LATE, cx);

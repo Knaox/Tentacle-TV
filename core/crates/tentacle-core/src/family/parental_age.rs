@@ -54,7 +54,7 @@ impl ParentalAgeChoice {
         }
     }
 
-    fn key(&self) -> &str {
+    pub fn key(&self) -> &str {
         match self {
             Self::Age { key, .. } | Self::None { key } => key,
         }

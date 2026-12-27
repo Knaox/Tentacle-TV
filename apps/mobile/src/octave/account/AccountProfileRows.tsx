@@ -8,25 +8,19 @@
 import { memo, useMemo, useState } from "react";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useFamilyOverview } from "@tentacle-tv/api-client";
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
-import { OwnPinSheet } from "@/components/family/PinSheet";
+import { OwnPinSheet } from "@/family/page/PinSheet";
 import { SettingsRow, SettingsSection } from "@/components/settings";
 import { SwitchProfileRow } from "@/components/settings/controls/AccountRows";
-import { familyScreenModel } from "@/family/familyScreenModel";
-import { useFamilyAvailability } from "@/family/useFamilyAvailability";
+import { useFamilyPage } from "@/family/useFamilyPage";
 import { usePendingFamilyInvitationCount } from "@/screens/profile/familyEntryHooks";
 import { useProfileContext } from "@/screens/profile/useProfileContext";
 import { accountCatalogIds, accountProfileRows, type AccountProfileRow } from "./accountHubRows";
 
 /** Son code PIN : `null` tant que la Famille n'a pas répondu (rien ne paraît, rien ne clignote). */
 function useOwnPin(): { shown: boolean; hasPin: boolean } | null {
-  const { available } = useFamilyAvailability();
-  const overview = useFamilyOverview({ enabled: available });
-  return useMemo(() => {
-    if (!overview.data) return null;
-    return { shown: familyScreenModel(overview.data).showMyPin, hasPin: overview.data.account.hasPin };
-  }, [overview.data]);
+  const page = useFamilyPage().data;
+  return useMemo(() => (page ? { shown: page.ownPin !== null, hasPin: page.ownPin?.hasPin ?? false } : null), [page]);
 }
 
 export const AccountProfileRows = memo(function AccountProfileRows() {

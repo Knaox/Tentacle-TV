@@ -3,8 +3,6 @@ import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { accountUserIdIn, type ActiveProfile } from "@tentacle-tv/shared";
 import { readActiveProfile, subscribeProfileSession } from "./profileSessionCore";
 
-export { accountUserId, personalToken, readActiveProfile } from "./profileSessionCore";
-
 /**
  * La SESSION DE PROFIL du mobile (serveur 1.31.1, `family.mobileProfiles`) —
  * l'app ouverte au nom d'un autre profil de la famille que le compte qui s'y

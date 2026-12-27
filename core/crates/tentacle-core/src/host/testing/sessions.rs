@@ -37,7 +37,13 @@ impl TestHost {
     /// `context.jellyfin()` passe par `TEST_SERVER_URL/api/jellyfin`,
     /// `context.tentacle()` parle à `TEST_SERVER_URL`.
     pub fn with_server_session() -> Self {
+        Self::with_server_session_prepared(|_| {})
+    }
+
+    /// La même, la plateforme PRÉPARÉE avant la reprise : l'appareil ne se demande qu'une fois.
+    pub fn with_server_session_prepared(prepare: impl FnOnce(&Self)) -> Self {
         let host = Self::new();
+        prepare(&host);
         host.sign_in();
         host.platform.set_item("tentacle_server_url", TEST_SERVER_URL);
         host.resume();

@@ -15,6 +15,11 @@ describe("la coquille de l'écran regardé", () => {
     expect(shellRootOf({ index: 1, routes: [tabs(0), { name: "favorites" }, { name: "library/[libraryId]" }] }).tab).toBe("index");
   });
 
+  it("la famille et les personnages allument « Moi », comme le dit leur retour", () => {
+    expect(shellRootOf({ index: 1, routes: [tabs(0), { name: "family" }] }).tab).toBe("profile");
+    expect(shellRootOf({ index: 2, routes: [tabs(0), { name: "library/[libraryId]" }, { name: "avatars" }] }).tab).toBe("profile");
+  });
+
   it("Octave, qu'il soit la base ou posé sur les films par un lien", () => {
     expect(shellRootOf({ index: 0, routes: [{ name: "octave" }] }).mode).toBe("music");
     expect(shellRootOf({ index: 1, routes: [tabs(0), { name: "octave" }] })).toMatchObject({ mode: "music", stacked: false });

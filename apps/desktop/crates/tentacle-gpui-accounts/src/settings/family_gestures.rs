@@ -1,39 +1,30 @@
 //! Les gestes de la Famille qui se CONFIRMENT (`FamilySection.tsx`, `LeaveSection.tsx`,
 //! `AccountSections.tsx` › `DissolveSection`) : retirer un membre, supprimer un invité, quitter la
 //! famille (un membre), la dissoudre (le propriétaire, après la case « Je comprends… »). Le dialogue
-//! est celui du kit (`confirm_dialog`) ; le serveur juge (`family/serverCall`), la famille se relit.
-use std::collections::BTreeMap;
-
+//! est celui du kit (`confirm_dialog`) ; le serveur juge , la famille se relit.
 use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, WeakEntity, div, prelude::*, px};
-use serde_json::{Value, json};
-use tentacle_client::{FamilyIntent, FamilyServerIntent, ServerProfileReading};
+use serde_json::Value;
+use tentacle_client::{FamilyGestureIntent, ServerProfileReading};
 use tentacle_gpui_kit::components::{
     Button, ButtonSize, ButtonVariant, ConfirmDialog, ConfirmSpec, check, confirm_dialog, modal, toast,
 };
 use tentacle_gpui_kit::{engine, t, theme};
 
+use super::gesture::gesture;
 use super::line::line;
 use super::page::SettingsPage;
 
-/// Une route de la Famille, puis la famille relue ; un refus se dit dans un avis.
+/// Un geste de la Famille, puis la famille relue ; un refus se dit dans un avis.
 fn call(
     page: WeakEntity<SettingsPage>,
     dialog: &WeakEntity<ConfirmDialog>,
-    name: &'static str,
-    params: BTreeMap<String, String>,
-    body: Option<Value>,
+    intent: FamilyGestureIntent,
     cx: &mut gpui::App,
 ) {
     dialog.update(cx, |dialog, cx| dialog.set_pending(true, cx)).ok();
     let client = engine::client(cx);
     cx.spawn(async move |cx| {
-        let intent = FamilyServerIntent::ServerCall {
-            name: name.to_owned(),
-            params,
-            query: BTreeMap::new(),
-            body,
-        };
-        let done = client.ask(FamilyIntent::Server(Box::new(intent))).await;
+        let done = gesture(&client, intent).await;
         cx.update(|cx| {
             modal::close(cx);
             if let Err(refused) = done {
@@ -135,14 +126,13 @@ impl SettingsPage {
         let guest = profile["kind"].as_str() == Some("guest");
         let name = profile["name"].as_str().unwrap_or_default().to_owned();
         let page = cx.entity().downgrade();
-        let (title, body, action, label, line_label, route) = if guest {
+        let (title, body, action, label, line_label) = if guest {
             (
                 t!("familyWeb:confirm.deleteGuestTitle", name = name),
                 t!("familyWeb:confirm.deleteGuestBody"),
                 t!("familyWeb:confirm.deleteGuestAction"),
                 t!("familyWeb:owned.delete"),
                 t!("familyDirect:removeGuest"),
-                "deleteGuest",
             )
         } else {
             (
@@ -151,7 +141,6 @@ impl SettingsPage {
                 t!("familyWeb:confirm.removeAction"),
                 t!("familyWeb:owned.remove"),
                 t!("familyDirect:removeMember"),
-                "removeMember",
             )
         };
         let hint = body.clone();
@@ -162,8 +151,13 @@ impl SettingsPage {
                 let (page, user_id) = (page.clone(), user_id.clone());
                 let words = spec(title.clone(), body.clone(), action.clone());
                 confirm_dialog(cx, words, move |dialog, _, cx| {
-                    let params = BTreeMap::from([("userId".to_owned(), user_id.clone())]);
-                    call(page.clone(), dialog, route, params, None, cx);
+                    let user_id = user_id.clone();
+                    call(
+                        page.clone(),
+                        dialog,
+                        FamilyGestureIntent::FamilyRemove { user_id, guest },
+                        cx,
+                    );
                 });
             });
         Some(line(line_label, Some(hint.into()), Some(button.into_any_element())).into_any_element())
@@ -191,8 +185,8 @@ impl SettingsPage {
                         t!("familyWeb:confirm.leaveAction"),
                     );
                     confirm_dialog(cx, words, move |dialog, _, cx| {
-                        let params = BTreeMap::from([("familyId".to_owned(), family_id.clone())]);
-                        call(page.clone(), dialog, "leave", params, None, cx);
+                        let family_id = Some(family_id.clone());
+                        call(page.clone(), dialog, FamilyGestureIntent::FamilyLeave { family_id }, cx);
                     });
                 });
             return Some(div().flex().child(button).into_any_element());
@@ -225,8 +219,7 @@ impl SettingsPage {
                     t!("familyWeb:confirm.dissolveAction"),
                 );
                 confirm_dialog(cx, words, move |dialog, _, cx| {
-                    let body = Some(json!({ "confirm": "dissolve" }));
-                    call(page.clone(), dialog, "dissolve", BTreeMap::new(), body, cx);
+                    call(page.clone(), dialog, FamilyGestureIntent::FamilyDissolve, cx);
                 });
             });
         Some(

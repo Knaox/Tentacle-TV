@@ -11,13 +11,7 @@
  * Un hôte démonté se tait. Les MODALES, elles, se déclarent au portier
  * (`components/ui/modalGate`) : ce registre ne les double pas.
  *
- * Trois recouvrements passent APRÈS tous les autres, dans un ordre fixe
- * (`LATE_STARTUP_OVERLAYS`) : le premier lancement d'un profil (code PIN,
- * accueil, photo), l'invitation aux avatars, puis « Action recommandée :
- * posez votre code PIN » — ces deux-là se taisent quand le premier lancement
- * les a déjà couverts. Chacun attend ceux d'avant
- * (`startupOverlaysQuietBefore`), jamais ceux d'après — sinon ils
- * s'attendraient l'un l'autre.
+ * L'ORDRE des trois tardifs (premier lancement, avatars, code PIN) est au moteur : `startupTurn.ts`.
  *
  * Module PUR (ni React Native ni Expo) : testé sous vitest.
  */
@@ -45,9 +39,6 @@ export type StartupOverlayKey =
   | "avatars"
   /** « Action recommandée : posez votre code PIN » — tardive : après l'invitation aux avatars. */
   | "familyPin";
-
-/** Les recouvrements tardifs, dans leur ordre de passage. */
-export const LATE_STARTUP_OVERLAYS: readonly StartupOverlayKey[] = ["firstRun", "avatars", "familyPin"];
 
 export type StartupOverlayState = "pending" | "active" | "quiet";
 
@@ -99,22 +90,6 @@ export function busyStartupOverlays(): StartupOverlayKey[] {
 /** Tous ont tranché et se sont tus. */
 export function startupOverlaysQuiet(): boolean {
   return reported.size === 0 && holds.size === 0;
-}
-
-/**
- * `other` passe-t-il avant `key` ? Un recouvrement ordinaire n'attend que les
- * ordinaires ; un tardif attend les ordinaires et les tardifs qui le précèdent.
- */
-function comesBefore(other: StartupOverlayKey, key: StartupOverlayKey): boolean {
-  if (other === key) return false;
-  const otherRank = LATE_STARTUP_OVERLAYS.indexOf(other);
-  const keyRank = LATE_STARTUP_OVERLAYS.indexOf(key);
-  return keyRank < 0 ? otherRank < 0 : otherRank < keyRank;
-}
-
-/** Tous ceux qui passent avant `key` ont tranché et se sont tus. */
-export function startupOverlaysQuietBefore(key: StartupOverlayKey): boolean {
-  return busyStartupOverlays().every((other) => !comesBefore(other, key));
 }
 
 export function subscribeStartupOverlays(listener: () => void): () => void {

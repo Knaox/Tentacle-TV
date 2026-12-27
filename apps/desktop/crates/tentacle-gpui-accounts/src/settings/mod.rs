@@ -22,6 +22,7 @@ mod family_roles;
 mod family_rows;
 mod family_view;
 mod film_panel;
+mod gesture;
 mod group;
 mod guest_dialog;
 mod hero_rows;
@@ -64,6 +65,7 @@ use tentacle_gpui_kit::route;
 
 pub(crate) use device_rows::previews_on;
 pub(crate) use family_card::{read_family, short_date};
+pub(crate) use gesture::gesture;
 pub(crate) use group::{panel_title, scope_badge};
 pub(crate) use language::provide as provide_language;
 pub(crate) use own_pin::refusal_text;

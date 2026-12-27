@@ -1,17 +1,15 @@
 //! Réglages › Famille quand le serveur ne la montre pas à CETTE session (`SettingsFamily.tsx`) :
 //! en séance d'un PROFIL dont la gestion est fermée (`family.manage_locked`), la carte « Gestion
 //! verrouillée » (`ManageUnlockCard.tsx`) — SON code la rouvre, le serveur le vérifie seul
-//! (`tvManageUnlock`), le code ne vit que dans ce champ ; un profil sans code apprend qu'il lui en
+//! (`familyUnlock`), le code ne vit que dans ce champ ; un profil sans code apprend qu'il lui en
 //! faut un (`family.manage_pin_required`) ; « Voir en tant que » : la Famille n'est pas lisible.
-use std::collections::BTreeMap;
-
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use serde_json::json;
-use tentacle_client::{FamilyIntent, FamilyServerIntent};
+use tentacle_client::FamilyGestureIntent;
 use tentacle_gpui_kit::components::{Button, ButtonVariant};
 use tentacle_gpui_kit::engine::{self, Loadable};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
+use super::gesture::gesture;
 use super::line::{line_hint, line_title};
 use super::page::SettingsPage;
 use crate::auth::AuthField;
@@ -95,13 +93,7 @@ impl SettingsPage {
         cx.notify();
         let client = engine::client(cx);
         cx.spawn(async move |page, cx| {
-            let intent = FamilyServerIntent::ServerCall {
-                name: "tvManageUnlock".to_owned(),
-                params: BTreeMap::new(),
-                query: BTreeMap::new(),
-                body: Some(json!({ "pin": pin })),
-            };
-            let done = client.ask(FamilyIntent::Server(Box::new(intent))).await;
+            let done = gesture(&client, FamilyGestureIntent::FamilyUnlock { pin }).await;
             let _ = page.update(cx, |page, cx| {
                 page.manage_busy = false;
                 match done {

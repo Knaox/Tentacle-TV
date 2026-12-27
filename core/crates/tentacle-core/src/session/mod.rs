@@ -46,12 +46,14 @@ pub mod tv;
 mod validate;
 mod verify;
 
+pub(crate) use account_card::set_photo;
 pub use account_card::{UserRefresh, merge_fresh_user};
 pub use address_label::server_address_label;
 pub use direct_gate::{BUILT_WITH_JELLYFIN_DIRECT, REFUSAL_JELLYFIN_DIRECT_OFF};
 pub use features::FEATURES;
 pub use messages::{QuickConnectCode, QuickConnectState, SessionAnswer, SessionEvent, SessionIntent};
 pub use pairing::{PAIRING_RELAY_URL, PairingCode, PairingState, PairingVia};
+pub(crate) use profile::end_profile;
 pub use remote::{AdminMessage, RemoteGesture};
 pub use route::{JellyfinRouteKind, JellyfinRouteReason, JellyfinRouteView};
 pub use server_info::{PublicInfo, PublicInfoError, fetch_public_info};
@@ -73,6 +75,8 @@ pub(crate) fn install(context: &CoreContext, session: Option<Session>) -> Option
     // AVANT : la musique du compte qui s'en va s'arrête, et se dit encore en son nom.
     crate::octave::listening::account::session_changing(context, session.as_ref());
     context.session.set(session);
+    // « Qui regarde ? » sait d'où vient la session (relue, ou ouverte ici) avant que l'évènement ne parte.
+    crate::family::who::session_seen(context, view.as_ref());
     context
         .events
         .emit(&Event::Session(SessionEvent::Changed { session: view.clone() }));

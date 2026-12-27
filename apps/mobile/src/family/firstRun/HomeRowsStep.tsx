@@ -1,70 +1,62 @@
-import { useCallback, useMemo } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+/** Les rangées de l'accueil du compte : on les range à la poignée, on en éteint. Le moteur les garde (`homeRowsSave`). */
+import { memo, useCallback } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import {
-  mergeHiddenHomeRows, reconcileHomeRows, useHomeLayout, useLibraries, useSaveHomeLayoutPatch, visibleHomeRows,
-  type HomeRowDescriptor,
-} from "@tentacle-tv/api-client";
-import { HomeRowsEditor } from "@/components/settings/personalization/HomeRowsEditor";
-import { homeRowLabel } from "@/components/settings/personalization/homeRowLabel";
-import { spacing, typography, useTheme, useThemedStyles, type AppTheme } from "@/theme";
+import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
+import type { HomeRowEntry } from "@tentacle-tv/core/generated/HomeRowEntry";
+import { Bone, Lines, OrderRow, SwitchRow, Txt } from "@/kit";
+import { useDragOrder, useDragOrderRow, type DragOrder } from "@/kit/motion";
 
-/**
- * L'étape « Votre accueil » : les rangées de l'accueil et leur ordre — la
- * préférence du COMPTE sur le serveur (`/api/preferences/home-layout`), celle
- * que le web, le bureau et Réglages › Accueil éditent : même accueil partout.
- * Même éditeur et même réconciliation que Réglages (`HomeRowsEditor`) ; chaque
- * geste se patche PAR CLÉ sur la copie fraîche du serveur.
- */
+const HEIGHT = 60;
+const NONE: HomeRowEntry[] = [];
+
 export function HomeRowsStep() {
-  const { t } = useTranslation("familyMobile");
-  const { t: tCommon } = useTranslation("common");
-  const { t: tReco } = useTranslation("reco");
-  const theme = useTheme();
-  const st = useThemedStyles(makeStyles);
-  const { data: layout, isError } = useHomeLayout();
-  const { data: libraries } = useLibraries();
-  const libs = useMemo(() => (libraries ?? []).map((l) => ({ id: l.Id, name: l.Name })), [libraries]);
-  const librariesById = useMemo(() => new Map((libraries ?? []).map((l) => [l.Id, l.Name])), [libraries]);
-  const save = useSaveHomeLayoutPatch({ libraries: libs });
+  const { t, i18n } = useTranslation(["familyMobile", "common", "reco", "preferences"]);
+  const lang = i18n.language;
+  const editor = useCoreQuery({ domain: "accounts", type: "homeRowsEditor", lang } as const);
+  const rows = editor.data ?? NONE;
+  const { run } = useCoreGesture({
+    ask: (next: HomeRowEntry[]) => ({ domain: "accounts", type: "homeRowsSave", visible: next.map(({ key, enabled }) => ({ key, enabled })), lang }),
+    show: (next, cache) => cache.patch({ domain: "accounts", type: "homeRowsEditor", lang }, () => next),
+  });
+  const move = useCallback((from: number, to: number) => {
+    const next = [...rows];
+    next.splice(to, 0, ...next.splice(from, 1));
+    void run(next);
+  }, [rows, run]);
+  const turn = useCallback((key: string, enabled: boolean) => void run(rows.map((row) => (row.key === key ? { ...row, enabled } : row))), [rows, run]);
+  const order = useDragOrder({ count: rows.length, rowHeight: HEIGHT, onMove: move });
 
-  const rows = useMemo(
-    () => (layout
-      ? visibleHomeRows(reconcileHomeRows(layout.rows, libs, { anchorNewLibraries: layout.stored === false, catalog: layout.catalog }), layout.catalog)
-      : []),
-    [layout, libs],
-  );
-  const labelFor = useCallback((key: string) => homeRowLabel(key, { tCommon, tReco, librariesById }), [tCommon, tReco, librariesById]);
-  const change = useCallback((next: HomeRowDescriptor[]) => {
-    save.mutate((fresh) => ({ rows: mergeHiddenHomeRows(fresh.rows, next, fresh.catalog) }));
-  }, [save]);
-
-  if (isError) return <Text style={st.note}>{t("firstRun.homeUnavailable")}</Text>;
-  if (!layout || !libraries) {
-    return (
-      <View style={st.loading}>
-        <ActivityIndicator color={theme.colors.text.secondary} />
-        <Text style={st.note}>{t("firstRun.homeLoading")}</Text>
-      </View>
-    );
-  }
-  return (
-    <View style={st.editor}>
-      <HomeRowsEditor rows={rows} labelFor={labelFor} onChange={change} />
-    </View>
-  );
+  if (editor.status === "refused") return <Txt tone="ink3">{t("familyMobile:firstRun.homeUnavailable")}</Txt>;
+  if (!editor.data) return <View style={st.waiting}>{[0, 1, 2, 3].map((i) => <Bone key={i} height={HEIGHT - 12} rank={i} />)}</View>;
+  return <Lines>{rows.map((row, i) => <HomeRow key={row.key} row={row} index={i} order={order} onTurn={turn} onNudge={move} count={rows.length} />)}</Lines>;
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
-    editor: {
-      width: "100%",
-      borderRadius: 16,
-      overflow: "hidden",
-      backgroundColor: t.colors.surface.s1,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: t.colors.border.subtle,
-    },
-    loading: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xl },
-    note: { ...typography.body, color: t.colors.text.secondary, textAlign: "center" },
-  });
+interface HomeRowProps {
+  row: HomeRowEntry;
+  index: number;
+  count: number;
+  order: DragOrder;
+  onTurn: (key: string, enabled: boolean) => void;
+  onNudge: (from: number, to: number) => void;
+}
+
+const HomeRow = memo(function HomeRow({ row, index, count, order, onTurn, onNudge }: HomeRowProps) {
+  const { t } = useTranslation(["preferences", "common", "reco"]);
+  const drag = useDragOrderRow(order, index);
+  const title = row.title ?? t(row.labelKey, row.paramName ? { [row.paramName]: row.paramValue ?? "" } : undefined);
+  const nudge = (by: -1 | 1) => { if (index + by >= 0 && index + by < count) onNudge(index, index + by); };
+  return (
+    <OrderRow
+      drag={drag} lifted={order.lifted === index} handleLabel={title} onNudge={nudge}
+      nudgeLabels={{ up: t("preferences:persoRowMoveUp"), down: t("preferences:persoRowMoveDown") }}
+    >
+      <View style={st.row}><SwitchRow title={title} on={row.enabled} onChange={(on) => onTurn(row.key, on)} /></View>
+    </OrderRow>
+  );
+});
+
+const st = StyleSheet.create({
+  waiting: { gap: 12 },
+  row: { height: HEIGHT, justifyContent: "center" },
+});

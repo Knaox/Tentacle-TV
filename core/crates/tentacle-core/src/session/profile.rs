@@ -67,6 +67,7 @@ pub async fn end_profile(context: &CoreContext) -> Result<bool, HostError> {
         return Ok(false);
     };
     write(context, writes).await?;
+    crate::family::who::profile_ended(context).await;
     context.events.emit(&Event::Session(SessionEvent::ProfileEnded));
     Ok(Box::pin(super::handle(context, SessionIntent::Restore)).await.is_ok())
 }

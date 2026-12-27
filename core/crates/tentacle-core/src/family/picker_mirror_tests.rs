@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use crate::host::HttpMethod;
 use crate::host::testing::TestHost;
 
-const LISTING: &str = r#"{"pickerRequired":true,"currentProfileId":"u1","profiles":[
+const LISTING: &str = r#"{"account":{"userId":"u1"},"pickerRequired":true,"currentProfileId":"u1","profiles":[
   {"userId":"u1","name":"Léa","kind":"owner","color":"violet","hasPin":false,"personal":true},
   {"userId":"g1","name":"Invité","kind":"guest","color":"rose","hasPin":false}]}"#;
 

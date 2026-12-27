@@ -47,6 +47,18 @@ export default {
     signOut: "Sign out",
     signOutHint: "To sign in to another server, or with another account.",
   },
+  /** Sans serveur Tentacle : les comptes connectés sur cet appareil. */
+  direct: {
+    account: "Jellyfin account",
+    addAccount: "Add an account",
+    addAccountHint: "Sign in with another Jellyfin account on this device.",
+    addProfile: "Add a profile",
+    failed: "This account couldn't be opened. Try again.",
+    offline: "Jellyfin isn't responding. Check the connection, then try again.",
+    reconnect: "Sign in again",
+    signedOut: "Signed out",
+    stay: "Don't ask at startup",
+  },
   switcher: {
     title: "Switch profile",
     cancel: "Cancel",
