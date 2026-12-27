@@ -60,9 +60,6 @@ export function aimLook(title: TitleLook): void {
   });
 }
 
-/** Ses couleurs si on les connaît DÉJÀ (le doigt les a visées) ; sans rien demander. */
-export const knownLook = (id: string): SkinFace | undefined => known.get(keyOf({ id, pictures: [] }));
-
 const watch = (tell: () => void) => { watchers.add(tell); return () => { watchers.delete(tell); }; };
 
 /** Plusieurs titres d'un coup, dans l'ordre : les scènes de l'accueil, avant qu'on les glisse. `null` : pas encore toutes connues. */
