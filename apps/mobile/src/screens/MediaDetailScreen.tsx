@@ -73,8 +73,9 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
 function Bar({ view, face }: { view: LibraryFicheView | undefined; face: ReturnType<typeof useLook> }) {
   const { back } = useScreenBack();
   const more = useCallback(() => {
-    if (view) openTitleSheet({ id: view.id, title: view.name, poster: view.posterWide ? null : view.posterUrl, skin: face, onFiche: true, onDeleted: back });
-  }, [view, face, back]);
+    // Sans la peau de la fiche : la feuille montre l'AFFICHE, et porte ses couleurs. Celles du décor mettaient un bouton bleu à côté d'une affiche rouge.
+    if (view) openTitleSheet({ id: view.id, title: view.name, poster: view.posterWide ? null : view.posterUrl, onFiche: true, onDeleted: back });
+  }, [view, back]);
   return <FicheBar title={view?.name ?? ""} face={face} onMore={view ? more : undefined} />;
 }
 
