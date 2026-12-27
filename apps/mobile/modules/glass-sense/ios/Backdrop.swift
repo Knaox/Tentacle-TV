@@ -13,7 +13,7 @@ enum Backdrop {
     let cover: Float
     /// La clarté moyenne : elle change dès que quelque chose bouge.
     let trace: Float
-    let waiting: Bool
+    let missing: [UIImageView]
   }
 
   static func read(under film: UIView, _ rule: GlassRule) -> Seen? {
@@ -38,7 +38,7 @@ enum Backdrop {
     var painter = LayerPainter(context: context, area: area)
     painter.paint(below: film.layer, in: window.layer)
     let (cover, trace) = judge(context, columns, rows, rule)
-    return Seen(cover: cover, trace: trace, waiting: painter.waiting)
+    return Seen(cover: cover, trace: trace, missing: painter.missing)
   }
 
   /// Trois cases sur trois, partout sous le verre (il floute à peu près cela) : l'endroit qui demande le plus de teinte décide.
