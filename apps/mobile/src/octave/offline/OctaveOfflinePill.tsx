@@ -12,6 +12,7 @@ import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { Button, SkinProvider } from "@/kit";
 import { HARDLY } from "@/kit/motion";
 import { useOfflineMode } from "@/offline/useOfflineMode";
+import { useSelectionBarShown } from "../pages/selection/selectionBarShown";
 import { useOctaveChrome } from "../shell/octaveChrome";
 import { useOfflineSurface } from "./musicOfflineContext";
 
@@ -20,10 +21,11 @@ export const OctaveOfflinePill = memo(function OctaveOfflinePill() {
   const offline = useOfflineMode();
   const surface = useOfflineSurface();
   const pathname = usePathname();
+  const selecting = useSelectionBarShown();
   const router = useRouter();
   const { columnWidth, bottomInset } = useOctaveChrome();
   // Là où la page le dit déjà : « Sur cet appareil », l'accueil hors ligne (la même vue), les réglages.
-  if (!offline || !surface.visible || pathname === octavePaths.home || TOLD.some((path) => pathname.startsWith(path))) return null;
+  if (selecting || !offline || !surface.visible || pathname === octavePaths.home || TOLD.some((path) => pathname.startsWith(path))) return null;
   return (
     <SkinProvider>
       <View pointerEvents="box-none" style={[st.lane, { bottom: bottomInset - 14, left: columnWidth }]}>

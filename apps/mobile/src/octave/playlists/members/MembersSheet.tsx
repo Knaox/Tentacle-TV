@@ -67,8 +67,12 @@ export function MembersBody({ playlist }: { playlist: MusicPlaylist }) {
       {owner ? (
         <>
           <Caption>{t("addTitle")}</Caption>
-          <Txt kind="note" tone="ink3" style={st.as}>{t("addAs")}</Txt>
-          <Chips options={rights} value={asRight} onChange={setAsRight} label={t("addAs")} wrap />
+          {free.length > 0 ? (
+            <>
+              <Txt kind="note" tone="ink3" style={st.as}>{t("addAs")}</Txt>
+              <Chips options={rights} value={asRight} onChange={setAsRight} label={t("addAs")} wrap />
+            </>
+          ) : null}
           <View style={st.free}>
             {people.loading ? <Spinner /> : free.length === 0 ? <Txt kind="note" tone="ink3">{t("noCandidates")}</Txt> : (
               <Panel>
