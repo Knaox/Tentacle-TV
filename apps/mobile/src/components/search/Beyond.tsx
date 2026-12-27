@@ -3,7 +3,7 @@
  * qu'elle a choisi. Le moteur dit s'il y en a une, ce qu'elle trouve, et quand repasser ; en connexion directe, ou sans
  * extension, il n'y a rien : ni place, ni erreur.
  */
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -11,10 +11,10 @@ import { useCoreFeature, useCoreQuery } from "@tentacle-tv/api-client";
 import type { ExtBadge } from "@tentacle-tv/core/generated/ExtBadge";
 import type { ExtSearchItem } from "@tentacle-tv/core/generated/ExtSearchItem";
 import type { ExtSearchResult } from "@tentacle-tv/core/generated/ExtSearchResult";
-import { ExternalActionSheet, type ExternalSheetTarget } from "@/components/external/ExternalActionSheet";
 import { Grid, PosterCard, Rail, Section, Spinner, Tag, Txt, useKitSize, type TagTone } from "@/kit";
 import type { Seed } from "@/extensionViews/act/seeds";
 import { originOfHref } from "@/extensionViews/pages/openExtension";
+import { openTitleSheet } from "@/title/titleSheetStore";
 import { openExtensionPage } from "./openExtensionPage";
 import type { Beyond } from "./useBeyond";
 
@@ -35,7 +35,6 @@ function BeyondSection({ result, grid }: { result: ExtSearchResult; grid: boolea
   const { t, i18n } = useTranslation("search");
   const router = useRouter();
   const { pad } = useKitSize();
-  const [held, setHeld] = useState<ExternalSheetTarget | null>(null);
   const titles = useCoreFeature("extensions.titles");
   const keys = useMemo(() => result.items.flatMap((item) => (item.key ? [item.key] : [])), [result.items]);
   // Une question pour toute la section : où en est chaque titre.
@@ -44,13 +43,13 @@ function BeyondSection({ result, grid }: { result: ExtSearchResult; grid: boolea
   const open = useCallback((href: string, seed?: Seed) => openExtensionPage(router, pluginId, href, seed), [router, pluginId]);
   const card = useCallback((item: ExtSearchItem, width?: number) => {
     const badge = (item.key ? states.data?.[item.key]?.badge : null) ?? item.badge;
-    const title = item.tmdbId ? { mediaType: item.kind === "movie" ? "movie" as const : "tv" as const, tmdbId: item.tmdbId } : null;
+    const key = item.tmdbId ? `${item.kind === "movie" ? "movie" : "tv"}:${item.tmdbId}` : null;
     return (
       <View>
         <PosterCard
           width={width} title={item.title} note={item.year ? String(item.year) : undefined} spoken={badge?.label} picture={item.imageUrl} origin={originOfHref(pluginId, item.href)}
           onPress={() => open(item.href, { title: item.title, image: item.imageUrl, note: item.year ? String(item.year) : null })}
-          onLongPress={titles && title ? () => setHeld({ title, name: item.title, year: item.year, imageUrl: item.imageUrl }) : undefined}
+          onLongPress={titles && key ? () => openTitleSheet({ key, title: item.title, year: item.year, poster: item.imageUrl }) : undefined}
         />
         {badge ? <View style={st.badge} pointerEvents="none"><Tag tone={TONE[badge.tone]}>{badge.label}</Tag></View> : null}
       </View>
@@ -65,7 +64,6 @@ function BeyondSection({ result, grid }: { result: ExtSearchResult; grid: boolea
       {grid
         ? <Grid items={result.items} keyOf={(item) => item.id} columns={3} min={130} rowGap={18} render={(item, cell) => card(item, cell)} />
         : <Rail items={result.items} keyOf={(item) => item.id} itemWidth={pad ? 150 : 122} render={(item) => card(item)} />}
-      <ExternalActionSheet target={held} variant="poster" onClose={() => setHeld(null)} openHref={open} />
     </Section>
   );
 }
