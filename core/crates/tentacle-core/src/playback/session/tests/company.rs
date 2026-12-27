@@ -22,10 +22,10 @@ pub(super) fn room(epoch: u32, item: Option<&str>, over: Value) -> Value {
     room
 }
 
-/// Une introduction, de dix à quatre-vingt-dix secondes.
+/// Une introduction, de 200 à 290 secondes : loin des positions des autres essais, qui n'en parlent pas.
 fn intro() -> Value {
     json!({ "version": 1, "itemId": "film1", "runtimeMs": 6_000_000, "libraryId": null, "resolvedAt": "2026-01-01T00:00:00Z",
-        "segments": [{ "type": "Intro", "startMs": 10_000, "endMs": 90_000, "source": "jellyfin",
+        "segments": [{ "type": "Intro", "startMs": 200_000, "endMs": 290_000, "source": "jellyfin",
             "endsAtMediaEnd": false, "hasContentAfter": true }] })
 }
 

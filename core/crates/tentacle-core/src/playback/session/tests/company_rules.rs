@@ -99,22 +99,32 @@ fn the_speed_of_a_soft_catch_up_reaches_the_player() {
 fn a_skip_waits_for_everyone_and_its_refusal_is_told() {
     let mut app = in_a_room(Some("film1"));
     let at = |now: i64, ready: bool| {
-        json!({ "paused": !ready, "positionTicks": 130_000_000.0, "stateAtServerTime": now, "allReady": ready,
+        json!({ "paused": !ready, "positionTicks": 2_100_000_000.0, "stateAtServerTime": now, "allReady": ready,
             "waitingForUserIds": if ready { json!([]) } else { json!(["hote"]) } })
     };
     app.room_says(room(2, Some("film1"), at(app.host.now_ms(), false)), "seek");
     app.open(json!({ "itemId": "film1" }), iphone()).expect("un flux");
-    app.starts(1, 13.0);
+    app.starts(1, 210.0);
     app.host.advance(1_100);
-    app.report(1, json!({ "facts": still(13.0) }));
-    let shown = |app: &App| {
-        let last = app.told("overlay").pop();
-        last.map(|news| news["view"]["overlay"]["kind"].clone())
-    };
-    assert_ne!(shown(&app), Some(json!("skip")), "quelqu'un n'est pas prêt");
+    app.report(1, json!({ "facts": still(210.0) }));
+    let heard = app.room_heard();
+    assert!(
+        !kinds(&heard).contains(&"wt:skipPropose"),
+        "quelqu'un n'est pas prêt : {heard:?}"
+    );
+
+    // Tous prêts : le passage se propose à la salle, qui en fait le décompte pour tous.
     app.room_says(room(3, Some("film1"), at(app.host.now_ms(), true)), "play");
-    app.plays(1, 13.0);
-    assert_eq!(shown(&app), Some(json!("skip")));
+    app.plays(1, 210.0);
+    let heard = app.room_heard();
+    assert!(kinds(&heard).contains(&"wt:skipPropose"), "{heard:?}");
+    let mut counting = at(app.host.now_ms(), true);
+    counting["pendingSkip"] = json!({ "segmentType": "Intro", "segmentStartTicks": 2_000_000_000.0,
+        "toTicks": 2_900_000_000.0, "skipAtPositionTicks": 2_150_000_000.0, "byUserId": "hote" });
+    app.room_says(room(4, Some("film1"), counting), "skipPending");
+    app.plays(1, 210.0);
+    let shown = app.told("overlay").pop().expect("le décompte paraît");
+    assert_eq!(shown["view"]["overlay"]["kind"], "skip", "{shown}");
     app.room_heard();
     app.gesture(json!({ "kind": "overlay", "gesture": { "kind": "dismiss" } }));
     assert_eq!(kinds(&app.room_heard()), ["wt:skipIntroDismiss"]);
