@@ -87,7 +87,7 @@ export function useFilmTabs(current: string, stacked: boolean) {
 }
 
 /** L'icône que l'extension a choisie : celle de son manifeste. */
-function ExtensionGlyph({ name, tone, size }: { name: keyof typeof Feather.glyphMap; tone: "key" | "ink" | "ink2"; size: number }) {
+export function ExtensionGlyph({ name, tone, size }: { name: keyof typeof Feather.glyphMap; tone: "key" | "ink" | "ink2"; size: number }) {
   const { color } = useSkin();
   return <Feather name={name} size={size - 1} color={color(tone)} />;
 }
