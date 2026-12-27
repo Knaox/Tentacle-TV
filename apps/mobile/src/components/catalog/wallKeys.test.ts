@@ -9,6 +9,10 @@ describe("l'ordre montré d'un mur", () => {
     expect(withTail(["b", "parti", "a"], ["a", "b"])).toEqual(["b", "a"]);
     expect(withTail([], ["a"])).toEqual(["a"]);
   });
+  it("tenu sans avoir changé, c'est le même : rien ne se redessine", () => {
+    const order = ["a", "b"];
+    expect(withTail(order, order)).toBe(order);
+  });
 });
 
 describe("les rangées montées", () => {
