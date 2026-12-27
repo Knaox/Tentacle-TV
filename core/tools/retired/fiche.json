@@ -34,7 +34,7 @@
       "module": "apps/mobile/src/components/search/useRecentSearches.ts",
       "symbols": [],
       "replacedBy": "library.recentSearchPush",
-      "keptFor": "clients"
+      "keptFor": null
     },
     {
       "module": "packages/shared/src/trailers/preview/previewMachine.ts",
