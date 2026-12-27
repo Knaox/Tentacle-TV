@@ -73,7 +73,7 @@ function Loaded({ doc, header, view, seed }: { doc: ViewDocument; header: NodeOf
   const { refresh } = view;
   const { lead, rounds, others } = useMemo(() => sortActions(header.actions), [header]);
   // Le dernier bouton partage sa ligne avec les ronds s'il y garde un mot entier ; sinon ils ont la leur.
-  const shared = others.length > 0 && room - rounds.length * 60 >= 172;
+  const shared = others.length > 0 && room - rounds.length * 60 >= 196;
   const at = "n.0";
   const journey = header.journey ?? null;
   const scene = (
