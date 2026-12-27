@@ -4,8 +4,8 @@ use gpui::{Div, ParentElement, Styled, div, prelude::FluentBuilder, px};
 use tentacle_gpui_kit::{t, theme};
 
 use super::super::words::{day, duration};
-use tentacle_client::frieze::Unit;
 use super::{HEIGHT, YearChart, paint};
+use tentacle_client::frieze::Unit;
 
 const WIDTH: f32 = 268.0;
 /// Les titres nommés ; au-delà, leur nombre.

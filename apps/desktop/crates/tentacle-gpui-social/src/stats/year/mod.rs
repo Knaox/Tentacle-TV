@@ -24,8 +24,8 @@ use tentacle_gpui_kit::theme::{self, Skin, ThemeMode, extract, oklch::oklch};
 use tentacle_gpui_kit::{bench, device, engine, t};
 
 use super::words::{duration, month_short};
-use tentacle_client::frieze::{Column, Frieze, Unit};
 use paint::Bar;
+use tentacle_client::frieze::{Column, Frieze, Unit};
 
 /// La hauteur de la frise.
 const HEIGHT: f32 = 250.0;
