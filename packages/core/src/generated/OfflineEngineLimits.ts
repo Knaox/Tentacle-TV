@@ -36,4 +36,9 @@ finalizesLight?: boolean | null,
 /**
  * La réserve qu'un lot laisse libre sur le disque (2 Gio par défaut, moins sur un téléphone).
  */
-marginBytes?: number | null, };
+marginBytes?: number | null, 
+/**
+ * Le moteur tire lui-même les médias, si l'hôte sait le faire ; sinon il les demande (`transfer`). Lu à
+ * l'ouverture.
+ */
+pulls?: boolean | null, };

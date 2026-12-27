@@ -2,4 +2,4 @@
 import type { FamilyPinReminder } from "./FamilyPinReminder";
 import type { ServerFamily } from "./ServerFamily";
 
-export type FamilyServerAnswer = { "type": "serverFamily", "data": ServerFamily | null } | { "type": "serverCall", "data": unknown } | { "type": "pinProposal", "data": FamilyPinReminder } | { "type": "pinProposalDismiss", "data": boolean };
+export type FamilyServerAnswer = { "type": "serverFamily", "data": ServerFamily | null } | { "type": "pinProposal", "data": FamilyPinReminder } | { "type": "pinProposalDismiss", "data": boolean };

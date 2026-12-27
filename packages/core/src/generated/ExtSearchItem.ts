@@ -10,4 +10,9 @@ href: string, badge: ExtBadge | null,
 /**
  * L'identifiant TMDB du titre, quand l'extension le donne.
  */
-tmdbId?: number, };
+tmdbId?: number, 
+/**
+ * La clé de ce titre (« movie:603 ») : son état, sa demande, ses marques se demandent par elle. Posée par la recherche
+ * (`remote::search`), jamais par l'extension.
+ */
+key?: string, };

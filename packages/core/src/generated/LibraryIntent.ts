@@ -22,9 +22,10 @@ import type { RemoteDataIntent } from "./RemoteDataIntent";
 import type { RemoteHomeIntent } from "./RemoteHomeIntent";
 import type { SearchIntent } from "./SearchIntent";
 import type { SearchQueryIntent } from "./SearchQueryIntent";
+import type { WallIntent } from "./WallIntent";
 import type { WhatsNewIntent } from "./WhatsNewIntent";
 
 /**
  * Ce qu'un client demande à ce domaine.
  */
-export type LibraryIntent = LibraryAbsentIntent | AccountIntent | CardsIntent | CatalogIntent | CollectionIntent | DetailIntent | GroupsIntent | HealthIntent | HeroIntent | HomeIntent | LiveIntent | LiveSessionIntent | CardsIntentRemote | RemoteDataIntent | RemoteHomeIntent | SearchIntent | PersonalIntent | SearchQueryIntent | LibraryFicheIntent | DeletionIntent | LibraryBrowseIntent | WhatsNewIntent | NavBarIntent | LibraryScreenIntent;
+export type LibraryIntent = LibraryAbsentIntent | AccountIntent | CardsIntent | CatalogIntent | CollectionIntent | DetailIntent | GroupsIntent | HealthIntent | HeroIntent | HomeIntent | LiveIntent | LiveSessionIntent | CardsIntentRemote | RemoteDataIntent | RemoteHomeIntent | SearchIntent | PersonalIntent | SearchQueryIntent | LibraryFicheIntent | DeletionIntent | LibraryBrowseIntent | WhatsNewIntent | NavBarIntent | LibraryScreenIntent | WallIntent;
