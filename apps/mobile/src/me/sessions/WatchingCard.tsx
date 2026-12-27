@@ -37,7 +37,7 @@ export const WatchingCard = memo(function WatchingCard({ card, offset, feedback,
   const arrives = [card.appText, t(`sessions:${words.label}`)].filter(Boolean).join(", ");
   return (
     <View style={st.card}>
-      {listening ? null : <Stage scene={card.scene ?? card.artwork} name={title.title} paused={t("sessions:paused")} {...place} />}
+      {listening ? null : <Stage scene={card.scene} poster={card.artwork} name={title.title} paused={t("sessions:paused")} {...place} />}
       <Press scale={0.985} label={[headline, ...lines, arrives].join(". ")} hint={t("settingsMobile:me.liveDetails")} onPress={() => onDetails(card)} style={st.who}>
         {listening ? <Picture source={card.artwork} shape="square" radius={10} icon="music_notes-regular" style={st.cover} /> : <Face name={userName} picture={card.face ? faceSource(card.face) : null} size={40} />}
         <View style={st.grow}>

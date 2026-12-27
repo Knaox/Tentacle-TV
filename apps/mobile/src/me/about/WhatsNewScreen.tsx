@@ -82,7 +82,7 @@ const Strips = ({ posters }: { posters: readonly WhatsNewScenePoster[] }) => (
 const st = StyleSheet.create({
   column: { gap: 32 },
   pair: { flexDirection: "row", flexWrap: "wrap", columnGap: 28, rowGap: 34 },
-  half: { flexBasis: "45%", flexGrow: 1, maxWidth: "50%" },
+  half: { width: "47%" },
   story: { gap: 8 },
   art: { height: 190, borderRadius: 24, overflow: "hidden", marginBottom: 6 },
   fill: { flex: 1, flexDirection: "row" },

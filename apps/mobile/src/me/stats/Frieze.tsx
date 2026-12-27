@@ -13,6 +13,9 @@ import { haptic } from "@/utils/haptics";
 import { usePosterTones } from "./usePosterTones";
 import { useStatsFormat } from "./useStatsFormat";
 
+/** Un compte tout neuf n'a qu'un mois ou deux : une colonne reste une colonne, elle ne devient pas un pan de mur. */
+const WIDEST = 64;
+
 export const Frieze = memo(function Frieze({ frieze }: { frieze: StatsFrieze }) {
   const f = useStatsFormat();
   const { styles } = useSkin();
@@ -44,6 +47,7 @@ export const Frieze = memo(function Frieze({ frieze }: { frieze: StatsFrieze }) 
         <Txt kind="strong" num>{said}</Txt>
         <Txt kind="note" tone="ink3" lines={1}>{names.join(", ") || " "}</Txt>
       </View>
+      <View style={{ maxWidth: columns.length * WIDEST }}>
       <NoPull>
         <GestureDetector gesture={gesture}>
           <View accessible accessibilityRole="image" accessibilityLabel={said} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)} style={[st.plot, { height: pad ? 220 : 130, gap: columns.length > 60 ? 1 : 3 }]}>
@@ -61,6 +65,7 @@ export const Frieze = memo(function Frieze({ frieze }: { frieze: StatsFrieze }) 
       </NoPull>
       <View style={st.axis} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {columns.map((one, i) => (one.labelled ? <Txt key={one.key} kind="tag" tone="ink3" lines={1} style={[st.tick, { left: `${((i + 0.5) / columns.length) * 100}%` }]}>{f.tick(unit, one.key)}</Txt> : null))}
+      </View>
       </View>
       {frieze.undated > 0 ? <Txt kind="note" tone="ink3" style={st.undated}>{f.t("activityUndated", { duration: f.duration(frieze.undated) })}</Txt> : null}
     </View>

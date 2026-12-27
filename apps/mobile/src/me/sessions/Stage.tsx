@@ -1,5 +1,6 @@
-import { memo } from "react";
+import { memo, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
 import { useIsFocused } from "@react-navigation/native";
 import { formatClock, livePositionTicks } from "@tentacle-tv/shared";
 import { Icon, Picture, PictureProgress, PictureTag, Progress, Txt } from "@/kit";
@@ -24,11 +25,24 @@ function usePlace({ positionTicks, positionAt, runTimeTicks, isPaused, offset }:
   return { part: runTimeTicks ? Math.min(1, at / runTimeTicks) : 0, clock: [formatClock(at), runTimeTicks ? formatClock(runTimeTicks) : null].filter(Boolean).join(" / ") };
 }
 
+/** Un titre n'a pas toujours d'image large, et le serveur ne le dit pas d'avance : on la demande, l'affiche prend la place. */
+function useWide(scene: string | null, poster: string | null): string | null {
+  const [without, setWithout] = useState<string | null>(null);
+  useEffect(() => {
+    if (!scene) return undefined;
+    let here = true;
+    void Image.prefetch(scene, "memory-disk").then((found) => { if (here && !found) setWithout(scene); }).catch(() => undefined);
+    return () => { here = false; };
+  }, [scene]);
+  return scene && without !== scene ? scene : poster;
+}
+
 /** L'image de ce qui se regarde, sa barre et son heure dessus. Seul ce morceau se redessine chaque seconde. */
-export const Stage = memo(function Stage({ scene, name, paused, ...place }: PlaceProps & { scene: string | null; name: string; paused: string }) {
+export const Stage = memo(function Stage({ scene, poster, name, paused, ...place }: PlaceProps & { scene: string | null; poster: string | null; name: string; paused: string }) {
   const { part, clock } = usePlace(place);
+  const wide = useWide(scene, poster);
   return (
-    <Picture source={scene} shape="wide" radius={20} name={name}>
+    <Picture source={wide} shape="wide" radius={20} name={name}>
       <PictureTag raised>{place.isPaused ? `${paused}, ${clock}` : clock}</PictureTag>
       <PictureProgress value={part} inset={10} />
     </Picture>
