@@ -27,6 +27,9 @@ const HOME_TABS: Readonly<Record<string, string>> = {
   "library/[libraryId]": "libraries", family: "profile", avatars: "profile", "settings/devices": "profile",
 };
 
+/** L'adresse regardée est-elle chez « Moi » ? La colonne d'une tablette s'allume par adresse, pas par onglet. */
+export const isMine = (pathname: string): boolean => pathname === "/profile" || HOME_TABS[pathname.slice(1)] === "profile";
+
 export function shellRootOf(state: { index: number; routes: readonly ShellRoute[] }): ShellRootInfo {
   let at = state.index;
   while (at > 0 && state.routes[at].name !== "octave" && state.routes[at].name !== "(tabs)") at -= 1;
@@ -35,8 +38,8 @@ export function shellRootOf(state: { index: number; routes: readonly ShellRoute[
   const over = root.name === "octave" ? FILM_PAGES[state.routes[at + 1]?.name ?? ""] : undefined;
   if (over && state.index > at) return { mode: "films", tab: over, stacked: true };
   const tabs = root.name === "(tabs)" ? root.state : undefined;
-  // Ce qu'on ouvre depuis l'une d'elles y reste ; la plus proche sous les yeux compte.
-  const home = state.routes.slice(at + 1, state.index + 1).reverse().find((route) => HOME_TABS[route.name]);
+  // Ce qu'on ouvre depuis l'une d'elles y reste ; la plus proche sous les yeux compte. Un lien à froid la pose seule, sans racine.
+  const home = state.routes.slice(at, state.index + 1).reverse().find((route) => HOME_TABS[route.name]);
   return {
     mode: root.name === "octave" ? "music" : "films",
     tab: home ? HOME_TABS[home.name] : tabs?.routes[tabs.index ?? 0]?.name ?? "index",

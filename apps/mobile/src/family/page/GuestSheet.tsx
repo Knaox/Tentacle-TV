@@ -72,7 +72,7 @@ const st = StyleSheet.create({
   lead: { marginTop: 8 },
   face: { alignSelf: "center", marginVertical: 22 },
   label: { marginTop: 20, marginBottom: 10 },
-  swatches: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 24 },
+  swatches: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 24 },
   swatch: { width: SWATCH, height: SWATCH, alignItems: "center", justifyContent: "center" },
   paint: { ...StyleSheet.absoluteFillObject, borderRadius: SWATCH / 2 },
 });

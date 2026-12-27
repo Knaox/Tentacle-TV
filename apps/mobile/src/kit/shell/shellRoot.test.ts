@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shellRootOf } from "./shellRoot";
+import { isMine, shellRootOf } from "./shellRoot";
 
 const tabs = (index: number) => ({ name: "(tabs)", state: { index, routes: [{ name: "index" }, { name: "libraries" }] } });
 
@@ -18,6 +18,8 @@ describe("la coquille de l'écran regardé", () => {
   it("la famille et les personnages allument « Moi », comme le dit leur retour", () => {
     expect(shellRootOf({ index: 1, routes: [tabs(0), { name: "family" }] }).tab).toBe("profile");
     expect(shellRootOf({ index: 2, routes: [tabs(0), { name: "library/[libraryId]" }, { name: "avatars" }] }).tab).toBe("profile");
+    expect(shellRootOf({ index: 0, routes: [{ name: "family" }] }).tab, "un lien à froid").toBe("profile");
+    expect(["/family", "/settings/devices", "/profile", "/", "/library/a"].map(isMine)).toEqual([true, true, true, false, false]);
   });
 
   it("Octave, qu'il soit la base ou posé sur les films par un lien", () => {

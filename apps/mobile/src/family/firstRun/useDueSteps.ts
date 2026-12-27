@@ -1,7 +1,8 @@
 /**
  * LES ÉTAPES DUES à qui regarde, décidées une fois par profil et par lancement. Le moteur répond pour SA session : au tout
  * début elle n'est pas encore relue, sa réponse ne parle alors de personne et ne décide de rien ; il est redemandé dès
- * qu'elle change. `null` : pas encore tranché.
+ * qu'elle change. Rien ne se demande avant qu'on ait choisi qui regarde (`whoGate`) : ce serait la réponse d'un autre, ou
+ * celle d'un serveur qui ne répondait pas encore. `null` : pas encore tranché.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useCoreEvent } from "@tentacle-tv/api-client";
@@ -24,7 +25,7 @@ export function useDueSteps(userId: string | null): readonly FirstRunStep[] | nu
   }, []);
   const ask = useCallback(async () => {
     const subject = wanted.current;
-    if (!subject) return;
+    if (!subject || readWhoGate().phase !== "closed") return;
     const answer = await askFamily({ domain: "family", type: "firstRun" });
     if (answer.ok && answer.data.subjectId === subject) settle(subject, answer.data.steps);
   }, [settle]);
@@ -32,11 +33,10 @@ export function useDueSteps(userId: string | null): readonly FirstRunStep[] | nu
   useEffect(() => {
     wanted.current = userId;
     void ask();
-  }, [userId, ask]);
+  }, [userId, gate, ask]);
   const again = useCallback(() => { if (!decided) void ask(); }, [decided, ask]);
   useCoreEvent("session", "changed", again);
 
-  // « Qui regarde ? » retient déjà l'app : le délai ne court qu'une fois le choix fait.
   useEffect(() => {
     if (!userId || decided || gate !== "closed") return undefined;
     const timer = setTimeout(() => settle(userId, NONE), MAX_WAIT_MS);
