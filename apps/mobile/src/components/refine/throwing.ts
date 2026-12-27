@@ -10,12 +10,13 @@ const SIDE = 130;
 const UP = 150;
 const DOWN = 170;
 
-export function verdictOf(x: number, y: number, vx: number, vy: number): Verdict | null {
+/** `binary` : ni « coup de cœur » ni « passer », un geste vers le haut ou le bas ne juge pas. */
+export function verdictOf(x: number, y: number, vx: number, vy: number, binary = false): Verdict | null {
   "worklet";
   const px = x + vx * CARRY;
   const py = y + vy * CARRY;
   if (Math.abs(px) > SIDE && Math.abs(px) > Math.abs(py)) return px > 0 ? "like" : "dislike";
-  if (Math.abs(py) <= Math.abs(px)) return null;
+  if (binary || Math.abs(py) <= Math.abs(px)) return null;
   if (py < -UP) return "superlike";
   return py > DOWN ? "skip" : null;
 }

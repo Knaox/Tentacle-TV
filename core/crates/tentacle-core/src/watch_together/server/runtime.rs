@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use super::super::WatchTogetherEvent;
 use super::super::chat::runtime as chat;
-use super::super::constants::WT_TOAST_BURST_MS;
+use super::super::constants::{WT_CLOCK_BURST_COUNT, WT_CLOCK_BURST_SPACING_MS, WT_TOAST_BURST_MS};
 use super::super::drive::seat;
 use super::super::engine::EngineProps;
 use super::super::messages::WtServerMessage;
@@ -195,8 +195,10 @@ fn on_channel(context: &CoreContext, message: &Value) {
             let self_id = context.session.user_id().unwrap_or_default();
             let parsed = WtServerMessage::parse(message);
             if let Some(dismissal) = remote_dismissal_of(&parsed) {
-                let event = WatchTogetherEvent::RemoteDismiss { dismissal };
-                context.events.emit(&Event::WatchTogether(event));
+                if !crate::playback::session::dismissed_in_room(context, dismissal) {
+                    let event = WatchTogetherEvent::RemoteDismiss { dismissal };
+                    context.events.emit(&Event::WatchTogether(event));
+                }
             }
             if chat::receive(context, &parsed, &self_id) {
                 return;
@@ -235,6 +237,23 @@ pub fn send(context: &CoreContext, message: &Value) -> bool {
 pub fn sample_clock(context: &CoreContext) {
     let now = context.now_ms() as f64;
     server_channel::send(context, &json!({ "type": "ping", "t": now }));
+}
+
+/// LA REPRISE : l'app revient devant, dans une salle. Une connexion restée ouverte a pu dormir sans rien recevoir : la salle
+/// se redemande. L'horloge du téléphone a pu dériver : elle se remesure. (Rouverte, elle fait les deux d'elle-même.)
+pub fn app_back(context: &CoreContext) {
+    if !is_running(context) || room(context).is_none() || channel_open(context) != Some(true) {
+        return;
+    }
+    server_channel::send(context, &json!({ "type": "wt:syncRequest" }));
+    for rank in 0..WT_CLOCK_BURST_COUNT {
+        let task = context.clone();
+        let _ = context
+            .timers
+            .after(u64::from(rank) * WT_CLOCK_BURST_SPACING_MS as u64, move || {
+                sample_clock(&task)
+            });
+    }
 }
 
 /// La cadence des pings le temps d'une séance (`None` : le seul ping du canal, toutes les 30 s).

@@ -1,27 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { groupPanelLayout, videoHeightAbove } from "./groupPanelLayout";
+import { filmHeight, groupPanelLayout } from "./groupPanelLayout";
 
-const TABLET = 700;
-
-describe("groupPanelLayout", () => {
-  it("iPad : deux colonnes en paysage, panneau dessous en portrait", () => {
-    expect(groupPanelLayout(1180, 820, TABLET)).toBe("side");
-    expect(groupPanelLayout(820, 1180, TABLET)).toBe("below");
+describe("le panneau du groupe pendant un film", () => {
+  it("ne recouvre l'image que sur un téléphone couché", () => {
+    expect(groupPanelLayout(393, 852, false)).toBe("below");
+    expect(groupPanelLayout(852, 393, false)).toBe("over");
+    expect(groupPanelLayout(1210, 834, true)).toBe("side");
+    expect(groupPanelLayout(834, 1210, true)).toBe("below");
   });
 
-  it("téléphone : panneau superposé en paysage, feuille en portrait", () => {
-    expect(groupPanelLayout(932, 430, TABLET)).toBe("overlay");
-    expect(groupPanelLayout(430, 932, TABLET)).toBe("sheet");
-  });
-
-  it("un iPad réduit en Split View retombe sur le téléphone", () => {
-    expect(groupPanelLayout(390, 1024, TABLET)).toBe("sheet");
-  });
-});
-
-describe("videoHeightAbove", () => {
-  it("16:9 sur la largeur, jamais plus de la moitié de la hauteur", () => {
-    expect(videoHeightAbove(820, 1180)).toBe(461);
-    expect(videoHeightAbove(1000, 1000)).toBe(500);
+  it("laisse au film son image entière, jamais plus de la moitié de l'écran", () => {
+    expect(filmHeight(393, 852)).toBe(221);
+    expect(filmHeight(834, 900)).toBe(450);
   });
 });

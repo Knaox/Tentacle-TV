@@ -14,6 +14,7 @@ use super::server_channel::{self, ChannelStatus, ServerChannelState};
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::library::LibraryEvent;
+use crate::watch_together::server::runtime as company;
 
 #[derive(Default)]
 struct ChannelUse {
@@ -109,10 +110,11 @@ pub fn handle(context: &CoreContext, intent: ChannelIntent) -> ChannelAnswer {
     }
 }
 
-/// Ouvre tant que l'app lit ; sinon, il suit l'app : ouvert devant (`liveStart`), fermé derrière.
+/// Ouvre tant que l'app lit, ou que cet appareil est dans une salle « Regarder ensemble » : un film y continue app derrière
+/// (image dans l'image, son seul), et la salle l'attendrait. Sinon, il suit l'app : ouvert devant (`liveStart`), fermé derrière.
 fn settle(context: &CoreContext) {
     let (away, read) = context.read_state(|channel: &ChannelUse| (channel.away, channel.relayed));
-    if read {
+    if read || company::room(context).is_some() {
         server_channel::start(context);
     } else if away {
         server_channel::stop(context);
@@ -125,6 +127,7 @@ pub(super) fn app_away(context: &CoreContext, away: bool) {
     settle(context);
     if !away {
         server_channel::wake(context);
+        company::app_back(context);
     }
 }
 

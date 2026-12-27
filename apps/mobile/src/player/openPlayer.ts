@@ -44,9 +44,21 @@ export function aimPlayer(what: Playable): void {
   if (door) void askCore(door, { domain: "playback", type: "aimSession", target: engineTarget(targetOf(what)), setup: playerSetup() });
 }
 
-/** Ouvre le lecteur sur ce titre. Depuis un lecteur, il prend la place du précédent. */
-export function openPlayer(what: Playable): void {
+/** Qui peut garder un titre au lieu de le lancer : la salle de « Regarder ensemble », tant qu'on y est seul. */
+let guard: ((target: PlayTarget) => boolean) | null = null;
+
+export function guardPlayer(holds: (target: PlayTarget) => boolean): () => void {
+  guard = holds;
+  return () => { if (guard === holds) guard = null; };
+}
+
+/**
+ * Ouvre le lecteur sur ce titre. Depuis un lecteur, il prend la place du précédent. `asked: "room"` : c'est la salle qui le
+ * lance, elle ne le garde pas.
+ */
+export function openPlayer(what: Playable, by?: { asked: "room" }): void {
   const target = targetOf(what);
+  if (!by && current === null && guard?.(target)) return;
   aimPlayer(target);
   const href = playerHref(target) as Href;
   if (current === null) router.push(href);

@@ -26,9 +26,12 @@ interface RefineCardProps {
   onJudge: (card: RefineCardData, verdict: Verdict) => void;
   onGone: (key: string) => void;
   onTap: () => void;
+  /** Deux verdicts seulement, à droite et à gauche : la pile d'un groupe. */
+  binary?: boolean;
 }
 
 const VERDICTS: readonly Verdict[] = ["like", "dislike", "superlike", "skip"];
+const SIDES: readonly Verdict[] = ["like", "dislike"];
 const STAMP = { like: "swipe:stampLike", dislike: "swipe:stampNope", superlike: "swipe:stampSuper", skip: "swipe:stampSkip" } as const;
 
 /**
@@ -36,7 +39,7 @@ const STAMP = { like: "swipe:stampLike", dislike: "swipe:stampNope", superlike: 
  * retrouve sa place. Tout se passe sur le fil d'interface : React n'apprend que le verdict.
  */
 export const RefineCard = memo(forwardRef<RefineCardHandle, RefineCardProps>(function RefineCard(
-  { card, depth, leaving, from, open, onJudge, onGone, onTap }, ref,
+  { card, depth, leaving, from, open, onJudge, onGone, onTap, binary = false }, ref,
 ) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
@@ -89,7 +92,7 @@ export const RefineCard = memo(forwardRef<RefineCardHandle, RefineCardProps>(fun
           const now = Date.now();
           const vx = done ? releaseVelocity(event.velocityX, event.translationX, held.value, now) : 0;
           const vy = done ? releaseVelocity(event.velocityY, event.translationY, held.value, now) : 0;
-          const verdict = done ? verdictOf(x.value, y.value, vx, vy) : null;
+          const verdict = done ? verdictOf(x.value, y.value, vx, vy, binary) : null;
           if (verdict) leave(verdict, vx, vy);
           else {
             x.value = springTo(0, "card", { velocity: vx, precision: 0.3 });
@@ -97,7 +100,7 @@ export const RefineCard = memo(forwardRef<RefineCardHandle, RefineCardProps>(fun
           }
         }),
     };
-  }, [top, open, width, height, x, y, held, judge, gone]);
+  }, [top, open, width, height, x, y, held, judge, gone, binary]);
   useImperativeHandle(ref, () => ({ send: (verdict) => { pan.leave(verdict, 0, 0); } }), [pan]);
 
   const tap = useMemo(() => Gesture.Tap().enabled(top).maxDistance(8).onEnd(() => { runOnJS(onTap)(); }), [top, onTap]);
@@ -115,7 +118,7 @@ export const RefineCard = memo(forwardRef<RefineCardHandle, RefineCardProps>(fun
       >
         <DarkSkin>
           <Face card={card} open={open && top} near={depth < 2} />
-          {top || leaving ? VERDICTS.map((verdict) => <Stamp key={verdict} verdict={verdict} x={x} y={y} text={t(STAMP[verdict])} />) : null}
+          {top || leaving ? (binary ? SIDES : VERDICTS).map((verdict) => <Stamp key={verdict} verdict={verdict} x={x} y={y} text={t(STAMP[verdict])} />) : null}
         </DarkSkin>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, st.shade, shade]} />
       </Animated.View>

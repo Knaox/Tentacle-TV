@@ -16,6 +16,7 @@
 #[cfg(test)]
 mod bench;
 pub mod door;
+mod outgoing;
 pub mod seat;
 pub mod snapshot;
 #[cfg(test)]

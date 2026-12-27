@@ -254,31 +254,6 @@ fn a_tv_takes_the_film_where_it_was_and_gives_it_back_paused() {
 }
 
 #[test]
-fn a_room_held_by_the_app_keeps_the_skip_and_hears_its_proposals() {
-    let mut app = App::direct(film(0.0), as_a_file());
-    app.jellyfin.borrow_mut().segments = json!({ "Items": [
-        { "Id": "s", "ItemId": "film1", "Type": "Intro", "StartTicks": 100_000_000, "EndTicks": 900_000_000 }] });
-    let mut setup = iphone();
-    setup["inRoom"] = json!(true);
-    app.open(json!({ "itemId": "film1" }), setup).expect("un flux");
-    app.gesture(json!({ "kind": "room", "room": { "held": true } }));
-    app.starts(1, 12.0);
-    app.plays(1, 13.0);
-    app.host.advance(1_100);
-    let shown = |app: &App| {
-        app.told("overlay")
-            .last()
-            .map(|news| news["view"]["overlay"]["kind"].clone())
-    };
-    assert_ne!(shown(&app), Some(json!("skip")), "quelqu'un n'est pas prêt");
-    app.gesture(json!({ "kind": "room", "room": { "held": false } }));
-    assert_eq!(shown(&app), Some(json!("skip")));
-    app.gesture(json!({ "kind": "overlay", "gesture": { "kind": "dismiss" } }));
-    let told = app.told("room").pop().expect("la salle l'apprend");
-    assert_eq!(told["effect"]["kind"], "segmentDismissNotify");
-}
-
-#[test]
 fn an_end_told_far_from_the_end_is_a_lost_connection_that_reopens() {
     let (app, _) = opened(as_a_file(), iphone());
     plays_from(&app, 100.0);

@@ -46,7 +46,7 @@ describe("la séance vue de l'app", () => {
   beforeEach(() => {
     leave.mockClear();
     core = engine();
-    session = new PlayerSession({ door: async () => core.door, ask: core.ask as never, leave, tellRoom: () => undefined });
+    session = new PlayerSession({ door: async () => core.door, ask: core.ask as never, leave });
   });
 
   it("prend ce que le moteur a dit avant de donner son numéro", async () => {
@@ -59,6 +59,34 @@ describe("la séance vue de l'app", () => {
     await session.open(target("e1"), setup);
     await session.open(target("e2"), setup);
     expect(core.types()).toEqual(["openSession", "closeSession", "openSession"]);
+    // Une salle « Regarder ensemble » ne le voit pas partir ; quitter le lecteur, si.
+    const closes = () => core.asked.flatMap((intent) => (intent.type === "closeSession" ? [intent.next] : []));
+    expect(closes()).toEqual([true]);
+    await session.close();
+    expect(closes()).toEqual([true, false]);
+  });
+
+  it("dans une salle, la lecture se demande et part sur l'ordre du moteur ; une pause se fait tout de suite", async () => {
+    await session.open(target("film"), setup);
+    core.say(1, order(1));
+    core.say(1, { kind: "state", state: { inRoom: true } as never });
+    session.askPaused(true);
+    expect(session.read().paused).toBe(true);
+    session.askPaused(false);
+    expect(session.read().paused).toBe(true);
+    expect(core.asked.at(-1)).toMatchObject({ type: "sessionGesture", gesture: { kind: "play" } });
+    core.say(1, { kind: "order", order: { kind: "play" } });
+    expect(session.read().paused).toBe(false);
+  });
+
+  it("hors d'une salle, la lecture n'attend personne ; le rattrapage doux d'une salle change la vitesse", async () => {
+    await session.open(target("film"), setup);
+    core.say(1, order(1));
+    session.askPaused(true);
+    session.askPaused(false);
+    expect(session.read().paused).toBe(false);
+    core.say(1, { kind: "order", order: { kind: "rate", rate: 1.03 } });
+    expect(session.read().rate).toBe(1.03);
   });
 
   it("une ouverture dépassée est refermée sans rien montrer", async () => {
@@ -122,7 +150,7 @@ describe("la séance vue de l'app", () => {
   });
 
   it("sans moteur, le dit au lieu d'attendre", async () => {
-    session = new PlayerSession({ door: async () => null, ask: core.ask as never, leave, tellRoom: () => undefined });
+    session = new PlayerSession({ door: async () => null, ask: core.ask as never, leave });
     await session.open(target("film"), setup);
     expect(session.read()).toMatchObject({ dead: true, opening: false });
   });
