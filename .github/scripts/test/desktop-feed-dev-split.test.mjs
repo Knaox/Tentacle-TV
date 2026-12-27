@@ -34,8 +34,8 @@ for (const [before, mandatory] of [[false, false], [false, true], [true, false]]
 test('desktop.yml : Linux n\'attend pas macOS, et les deux publications partagent une file', () => {
   const yml = readFileSync(new URL('../../workflows/desktop.yml', import.meta.url), 'utf8');
   const job = (name) => yml.split(`\n  ${name}:\n`)[1].split(/\n {2}\S/)[0];
-  assert.match(job('dev-feed-linux'), /needs: \[prepare, linux\]/);
-  assert.match(job('dev-feed-testflight'), /needs: \[prepare, mac-attach\]/);
+  assert.match(job('dev-feed-linux'), /needs: \[prepare, linux, quality-gate\]/);
+  assert.match(job('dev-feed-testflight'), /needs: \[prepare, mac-attach, quality-gate\]/);
   for (const name of ['dev-feed-linux', 'dev-feed-testflight']) {
     assert.match(job(name), /group: desktop-feed-dev\n\s+cancel-in-progress: false/);
   }

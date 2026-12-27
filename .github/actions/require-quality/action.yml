@@ -15,6 +15,13 @@ description: >-
 # normal ; le run de qualité est alors encore en cours. On l'attend plutôt que
 # de refuser bêtement — d'où le sondage.
 #
+# DEUX TEMPS (27/12, bureau). Attendre la qualité AVANT de compiler mettait bout à
+# bout deux heures qui peuvent se jouer ensemble. `mode: start` ne refuse que ce qui
+# est DÉJÀ rouge : la livraison compile pendant que la qualité tourne. Rien ne
+# sort pour autant : chaque job qui PUBLIE repasse par ici en mode `wait` (le
+# défaut), et s'arrête si la qualité n'est pas verte. Une livraison qui écrit
+# avant de compiler (bump, tag) attend, elle, dès le départ.
+#
 # L'HÉRITAGE. Les commits que la CI pousse elle-même (manifestes, bump) partent
 # avec GITHUB_TOKEN : quality.yml ne tourne jamais sur eux, et la livraison
 # suivante attendait un run qui ne viendrait pas. Un commit visé SANS run qui ne
@@ -29,6 +36,10 @@ inputs:
   token:
     description: Jeton pour lire les runs (GITHUB_TOKEN suffit).
     required: true
+  mode:
+    description: "« wait » : attendre le vert, refuser sinon. « start » : ne refuser que ce qui a déjà échoué (rien ne se publie sur ce seul contrôle)."
+    required: false
+    default: wait
   wait-minutes:
     description: Attente maximale d'un run en cours, en minutes.
     required: false
@@ -43,11 +54,13 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
         SHA: ${{ inputs.sha }}
         WAIT_MINUTES: ${{ inputs.wait-minutes }}
+        MODE: ${{ inputs.mode }}
         REPO: ${{ github.repository }}
       # Le calcul de l'héritage lit l'historique : il doit tourner dans le clone.
       working-directory: ${{ github.workspace }}
       run: |
         set -euo pipefail
+        case "$MODE" in wait | start) ;; *) echo "::error::require-quality : mode « $MODE » inconnu (wait, start)."; exit 1 ;; esac
         # Le commit dont le verdict compte : le commit visé, ou l'ancêtre dont il
         # hérite. Toute panne du calcul ramène au commit visé — la garde ne se
         # relâche jamais sur une erreur.
@@ -75,6 +88,10 @@ runs:
             echo "::error::Le contrôle qualité a ÉCHOUÉ sur ${LABEL} : rien ne part."
             echo "Voir l'onglet Actions → Qualité. Corrige, pousse, relance la livraison."
             exit 1
+          fi
+          if [ "$MODE" = start ]; then
+            echo "On construit sans attendre ; rien ne se publiera avant le vert."
+            exit 0
           fi
 
           if [ "$(date +%s)" -ge "$DEADLINE" ]; then
