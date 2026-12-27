@@ -49,6 +49,27 @@ export function caseFileText(cases: ReadonlyArray<unknown>): string {
   return `{"cases":[\n${cases.map((entry) => JSON.stringify(entry)).join(",\n")}\n]}\n`;
 }
 
+/** L'écart admis entre deux nombres, relatif au-delà de 1 : celui des essais Rust qui comparent des `exp` et des `pow`. */
+const CLOSE = 1e-9;
+
+/**
+ * Ce que la règle rend aujourd'hui, ses nombres ramenés à ceux du fichier quand seuls leurs derniers bits diffèrent. `exp`,
+ * `pow` et `log` n'arrondissent pas pareil sur un Mac (arm64) et sur le Linux de la CI : la même règle, sur la même entrée, y
+ * rend « 2.423402144000188 » et « 2.4234021440001876 ». Un entier, une clé ou un texte se comparent toujours à l'identique.
+ */
+export function settleNumbers(fresh: unknown, written: unknown): unknown {
+  if (typeof fresh === "number" && typeof written === "number") {
+    if (Number.isInteger(fresh) && Number.isInteger(written)) return fresh;
+    return Math.abs(fresh - written) <= CLOSE * Math.max(1, Math.abs(fresh), Math.abs(written)) ? written : fresh;
+  }
+  if (Array.isArray(fresh) && Array.isArray(written)) return fresh.map((value, index) => settleNumbers(value, written[index]));
+  if (fresh !== null && written !== null && typeof fresh === "object" && typeof written === "object" && !Array.isArray(fresh)) {
+    const known = written as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(fresh).map(([key, value]) => [key, settleNumbers(value, known[key])]));
+  }
+  return fresh;
+}
+
 export interface ParityInput<I> {
   /** Ce que le cas éprouve, en une phrase : c'est lui qu'un échec nomme. */
   name: string;
@@ -72,8 +93,9 @@ export function parityCases<I, O>(file: string, inputs: ReadonlyArray<ParityInpu
     }
     expect(existsSync(path), `cas de parité absents : PARITY_WRITE=1 pour les écrire (${file})`).toBe(true);
     const written = readFileSync(path, "utf8").replace(/\r\n/g, "\n");
-    expect(JSON.parse(written), `cas de parité en retard : PARITY_WRITE=1 (${file})`).toEqual(JSON.parse(fresh));
+    const settled = settleNumbers(JSON.parse(fresh), JSON.parse(written)) as { cases: unknown[] };
+    expect(JSON.parse(written), `cas de parité en retard : PARITY_WRITE=1 (${file})`).toEqual(settled);
     // Mêmes cas, autre texte : un fichier indenté (écrit par un harnais d'avant) ou retouché à la main.
-    expect(written === fresh, `cas de parité à réécrire sans indentation : PARITY_WRITE=1 (${file})`).toBe(true);
+    expect(written === caseFileText(settled.cases), `cas de parité à réécrire sans indentation : PARITY_WRITE=1 (${file})`).toBe(true);
   });
 }
