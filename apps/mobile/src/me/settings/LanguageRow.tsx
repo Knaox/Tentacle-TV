@@ -5,7 +5,7 @@ import { ChoiceRow } from "../parts/ChoiceSheet";
 const LANGUAGES = [{ key: "fr", label: "Français" }, { key: "en", label: "English" }] as const;
 type Language = (typeof LANGUAGES)[number]["key"];
 
-/** La langue de l'interface, celle du compte : changée ici, elle suit partout (changée ailleurs : `AccountLanguage`). */
+/** La langue de l'interface, celle du compte : changée ici, elle suit partout (changée ailleurs : `AccountSettings`). */
 export function LanguageRow({ onChoose }: { onChoose: (language: Language) => void }) {
   const { t, i18n } = useTranslation("settingsMobile");
   const choose = (language: Language) => {

@@ -49,7 +49,7 @@ import { configureOctaveMode } from "@/octave/mode/octaveModeStore";
 import { useTentacleHeld } from "@/octave/launch/tentacleHold";
 import { OctaveLaunchRedirect } from "@/octave/launch/OctaveLaunchRedirect";
 import { startupOverlayAllowed } from "@/octave/launch/tentacleOverlays";
-import { AccountLanguage } from "@/me/AccountLanguage";
+import { AccountSettings } from "@/me/AccountSettings";
 import { ProfileTheme } from "@/me/ProfileTheme";
 import { RestingSkin } from "@/kit/theme";
 import { MotionStack } from "@/kit/navigation/MotionStack";
@@ -193,7 +193,7 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         <OfflineShell />
         {/* Les avertissements (serveur, TMDB, clé d'administration) : un à la fois, jamais sur le lecteur. */}
         <NoticeHost />
-        {!showLoading ? <AccountLanguage /> : null}
+        {!showLoading ? <AccountSettings /> : null}
         {!showLoading ? <ProfileTheme /> : null}
         <RestingSkin />
         <MutationFailureBinding />
