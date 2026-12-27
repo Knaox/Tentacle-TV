@@ -38,13 +38,30 @@ fn the_browser_profile_is_the_one_of_the_old_web() {
     }
 }
 
+/// Celui de l'ancien web, sous-titres image exceptés (les cas le portent depuis la 1.60.1).
 #[test]
-fn the_mpv_profile_is_the_one_of_the_old_web() {
+fn the_mpv_profile_is_the_one_of_its_cases() {
     let cases = parity::load::<MpvInput, Value>("playback/profile.mpv.cases.json");
     assert_eq!(cases.len(), 2);
     for case in cases {
         let profile = device_profile_json(&PlaybackProfileRequest::Mpv, case.input.max_bitrate);
         parity::assert_same_json(&profile, &case.expected, &case.name);
+    }
+}
+
+/// Un film dont le sous-titre PGS est actif se lit tel quel : déclaré « à incruster », Jellyfin
+/// réencodait toute l'image (Uncharted, AV1 Dolby Vision rendu en SDR, 26/12).
+#[test]
+fn mpv_reads_image_subtitles_in_the_file() {
+    let profile = device_profile_json(&PlaybackProfileRequest::Mpv, None);
+    let subtitles = profile["SubtitleProfiles"].as_array().expect("des sous-titres");
+    for format in ["pgssub", "dvdsub", "dvbsub"] {
+        let methods: Vec<_> = subtitles
+            .iter()
+            .filter(|subtitle| subtitle["Format"] == format)
+            .map(|subtitle| &subtitle["Method"])
+            .collect();
+        assert_eq!(methods, ["Embed"], "{format}");
     }
 }
 
