@@ -1,4 +1,5 @@
 import playerChrome from "./playerChrome";
+import mobile from "./playerMobile";
 
 export default {
   pressToPlay: "Appuyez pour lire",
@@ -290,4 +291,6 @@ export default {
   },
   // ── L'habillage de la refonte (playerChrome.ts) ──
   ...playerChrome,
+  // Le lecteur du téléphone et de la tablette.
+  mobile,
 } as const;

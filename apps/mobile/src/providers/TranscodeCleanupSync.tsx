@@ -1,47 +1,13 @@
-import { useEffect, useRef } from "react";
-import { killActiveEncoding, useJellyfinClient } from "@tentacle-tv/api-client";
-import { forgetEncodingSession, readEncodingSession } from "@/lib/transcodeSession";
-
-const DBG = "[Tentacle:Playback]";
+import { useEffect } from "react";
+import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 
 /**
- * Filet au lancement : libère l'encodage laissé par un arrêt brutal.
- *
- * Une application balayée, tuée par le système ou qui plante en pleine lecture
- * n'exécute plus rien — ni démontage, ni rapport d'arrêt. L'encodage survit
- * côté Jellyfin, et ses fichiers avec. Le lancement suivant est la première
- * occasion de le refermer : on relit la trace posée par le lecteur, on envoie
- * le `DELETE`, et on efface la trace.
- *
- * L'attente sur `readEncodingSession` n'est pas qu'une lecture : elle rend
- * la main, ce qui laisse les effets du parent s'exécuter d'abord (React purge
- * les effets enfants AVANT ceux du parent). Sans cela, le client n'aurait
- * encore ni URL de base ni jeton au moment de l'appel.
+ * Au lancement : la conversion laissée par une app tuée en pleine lecture se libère. Le moteur en garde la trace et sait à qui
+ * elle appartient (`core/…/playback/session/leftover.rs`) ; ici, seulement le moment.
  */
-export function TranscodeCleanupSync({ serverUrl }: { serverUrl: string | null }) {
-  const client = useJellyfinClient();
-  const doneRef = useRef(false);
-
+export function TranscodeCleanupSync() {
   useEffect(() => {
-    if (doneRef.current || !serverUrl) return;
-    doneRef.current = true;
-
-    void (async () => {
-      const session = await readEncodingSession();
-      if (!session) return;
-      // Pas encore authentifié : on GARDE la trace pour le lancement d'après
-      // plutôt que d'émettre un appel qui sera refusé.
-      if (!client.getAccessToken()) return;
-      // Serveur changé depuis : l'identifiant ne désigne plus rien là-bas.
-      if (session.baseUrl !== client.getBaseUrl()) {
-        forgetEncodingSession();
-        return;
-      }
-      console.log(DBG, "session d'encodage orpheline — libération au lancement", session.playSessionId);
-      await killActiveEncoding(client, session.playSessionId);
-      forgetEncodingSession();
-    })();
-  }, [client, serverUrl]);
-
+    void whenCoreDoorSettled().then((door) => { if (door) void askCore(door, { domain: "playback", type: "freeLeftover" }); });
+  }, []);
   return null;
 }

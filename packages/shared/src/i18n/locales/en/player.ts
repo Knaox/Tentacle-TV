@@ -1,4 +1,5 @@
 import playerChrome from "./playerChrome";
+import mobile from "./playerMobile";
 
 export default {
   pressToPlay: "Tap to play",
@@ -283,4 +284,6 @@ export default {
   },
   // ── The redesigned chrome (playerChrome.ts) ──
   ...playerChrome,
+  // Le lecteur du téléphone et de la tablette.
+  mobile,
 } as const;

@@ -27,7 +27,7 @@ function BatteryIcon({ status, size }: { status: BatteryStatus; size: number }) 
  * barre d'état (iPhone en paysage, cf. `statusBarPlan`). Monté seulement avec
  * les commandes : rien ne tourne quand elles sont masquées.
  */
-export const PlayerClock = memo(function PlayerClock({ ui }: { ui: number }) {
+export const PlayerClock = memo(function PlayerClock({ ui = 1 }: { ui?: number }) {
   const [now, setNow] = useState(() => new Date());
   const [battery, setBattery] = useState<BatteryStatus | null>(() => getBatteryStatus());
   useEffect(() => {

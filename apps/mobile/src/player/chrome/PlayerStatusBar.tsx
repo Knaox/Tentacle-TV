@@ -47,3 +47,11 @@ export function useChromeVisibility(overlayVisible: boolean): { shown: boolean; 
   useEffect(() => { setFading(false); }, [overlayVisible]);
   return { shown: overlayVisible && !fading, onFadeStart: () => setFading(true) };
 }
+
+/** iPhone couché : le système y retire sa barre, le lecteur montre l'heure et la batterie lui-même (`statusBarPlan`). */
+export function useInlineClock(): boolean {
+  const { width, height } = useWindowDimensions();
+  return statusBarPlan({
+    os: Platform.OS, isTablet: Math.min(width, height) >= TABLET_MIN_WIDTH, landscape: width > height, controlsVisible: true, pipActive: false,
+  }).inlineClock;
+}

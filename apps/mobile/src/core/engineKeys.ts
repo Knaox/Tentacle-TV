@@ -33,6 +33,10 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_offline_manual",
   // Le sous-titre retenu d'une bande-annonce à la suivante, par compte (`core/…/discovery/trailer_show.rs`).
   "tentacle_trailer_subtitle:",
+  // Le débit mesuré de chaque lien, pour la qualité automatique (`core/…/playback/session/link.rs`).
+  "tentacle_player_links",
+  // La conversion en cours, à libérer au lancement si l'app est tuée en pleine lecture (`core/…/session/leftover.rs`).
+  "tentacle_encodage_en_cours",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

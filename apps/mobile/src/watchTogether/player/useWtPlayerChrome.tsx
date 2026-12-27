@@ -17,6 +17,8 @@ export interface WtPlayerChrome {
   close: () => void;
   /** Le bouton de la rangée d'outils (null hors séance). */
   button: ReactNode;
+  /** De quoi dessiner ce bouton autrement ; `null` hors séance. */
+  tool: { members: number; unread: number; toggle: () => void } | null;
   /** Le panneau du groupe, posé par `WtPlayerFrame`. */
   panel: ReactNode;
   /** Ce qui se pose SUR la vidéo : attente, réactions, messages (null hors séance). */
@@ -59,7 +61,7 @@ export function useWtPlayerChrome(itemId: string): WtPlayerChrome {
   }, [sheetLayout]);
 
   if (!active || !room) {
-    return { active: false, open: false, close, button: null, panel: null, layers: null };
+    return { active: false, open: false, close, button: null, tool: null, panel: null, layers: null };
   }
 
   const wait = waitingNotice(room, selfId);
@@ -74,6 +76,7 @@ export function useWtPlayerChrome(itemId: string): WtPlayerChrome {
     button: (
       <WtGroupButton memberCount={room.members.length} unread={chat.state.unread} active={open} onPress={toggle} large={large} />
     ),
+    tool: { members: room.members.length, unread: chat.state.unread, toggle },
     panel: (
       <WtGroupPanel
         tab={tab}
