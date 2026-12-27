@@ -95,12 +95,15 @@ if plays desktop-lint; then
   step "bureau : thème"; python3 tools/gen-theme.py --check
   # Toute clé de texte demandée existe en français et en anglais (M-22 : une clé absente s'affiche brute).
   step "bureau : textes"; node tools/i18n-keys-check.mjs
+  # Un Mac Intel (ceux de la CI) juge le code d'APPLE SILICON, celui qu'on livre d'abord : clippy n'exécute rien, il le peut.
+  lint_target=(--locked)
+  if [[ "$(uname -s)-$(uname -m)" == Darwin-x86_64 ]]; then lint_target+=(--target aarch64-apple-darwin); fi
   step "bureau : clippy (bench)"
-  heavy cargo clippy --workspace --all-targets --locked --features tentacle-gpui/bench -- -D warnings
-  step "bureau : clippy"; heavy cargo clippy --workspace --all-targets --locked -- -D warnings
+  heavy cargo clippy --workspace --all-targets "${lint_target[@]}" --features tentacle-gpui/bench -- -D warnings
+  step "bureau : clippy"; heavy cargo clippy --workspace --all-targets "${lint_target[@]}" -- -D warnings
   # Le binaire de `run.sh` se construit SEUL : les fonctions des essais des autres crates n'y sont
   # pas unifiées (16/11 : `render_to_image` passait l'espace de travail et cassait run.sh).
-  step "bureau : binaire seul"; heavy cargo check -p tentacle-gpui --locked
+  step "bureau : binaire seul"; heavy cargo check -p tentacle-gpui "${lint_target[@]}"
 fi
 if plays desktop-tests; then
   export CARGO_TARGET_DIR="$desktop_target"
