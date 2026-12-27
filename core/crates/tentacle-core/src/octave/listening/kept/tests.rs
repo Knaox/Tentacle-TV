@@ -85,8 +85,26 @@ fn orders(rig: &Rig) -> Vec<(String, Value)> {
         .collect()
 }
 
+/// Les départs demandés au moteur audio : au disque ou non, et à quelle place.
+fn starts(rig: &Rig) -> Vec<(bool, Value)> {
+    rig.events
+        .borrow_mut()
+        .drain(..)
+        .filter(|event| event["type"] == "engine" && event["command"]["command"] == "play")
+        .map(|event| {
+            let command = &event["command"];
+            (!command["source"]["kept"].is_null(), command["startMs"].clone())
+        })
+        .collect()
+}
+
 fn play(rig: &Rig) {
-    rig.act(json!({ "do": "playList", "tracks": [track(0), track(1)], "index": 0, "contextId": "album:a" }));
+    plays(rig, &[0, 1]);
+}
+
+fn plays(rig: &Rig, tracks: &[usize]) {
+    let tracks: Vec<Value> = tracks.iter().map(|n| track(*n)).collect();
+    rig.act(json!({ "do": "playList", "tracks": tracks, "index": 0, "contextId": "album:a" }));
 }
 
 #[test]
@@ -108,6 +126,64 @@ fn the_disk_of_a_phone_is_already_an_address() {
     play(&rig);
     assert!(path.starts_with(root));
     assert_eq!(orders(&rig)[0], ("play".to_owned(), json!(path)));
+}
+
+fn fails(rig: &Rig, n: usize) {
+    rig.engine_state("error", &format!("jf:{}", id(n)), 0);
+    rig.host.settle();
+}
+
+/// La copie que le lecteur n'ouvre pas : le serveur prend la suite à la même seconde. S'il échoue aussi, on le dit et le
+/// titre suivant part.
+#[test]
+fn a_copy_that_will_not_open_hands_over_to_the_server() {
+    let (rig, files) = phone_keeping(0);
+    arrives(&rig, &files);
+    play(&rig);
+    rig.engine_state("playing", &format!("jf:{}", id(0)), 30_000);
+    orders(&rig);
+    fails(&rig, 0);
+    assert_eq!(starts(&rig), [(false, json!(30_000.0))]);
+    fails(&rig, 0);
+    assert_eq!(rig.state()["snapshot"]["error"], "noSource");
+    assert!(starts(&rig).is_empty(), "le temps de le lire");
+    rig.host.advance(1_500);
+    assert_eq!(starts(&rig), [(false, json!(0.0))]);
+    assert_eq!(rig.state()["snapshot"]["current"]["title"], "Titre 1");
+}
+
+/// Hors ligne, sans serveur : la suite d'abord, puis l'arrêt après trois titres muets — jamais une ronde.
+#[test]
+fn without_a_server_the_queue_moves_on_and_never_loops() {
+    let (rig, files) = phone_keeping(5);
+    arrives(&rig, &files);
+    plays(&rig, &[5, 6, 7, 5]);
+    orders(&rig);
+    fails(&rig, 5);
+    assert_eq!(rig.state()["snapshot"]["error"], "noSource");
+    for _ in 0..10 {
+        rig.host.advance(1_500);
+    }
+    assert!(starts(&rig).is_empty(), "ni la copie refusée, ni un titre sans source");
+    assert_eq!(rig.state()["snapshot"]["current"]["title"], "Titre 7");
+    assert_eq!(rig.state()["snapshot"]["phase"], "error");
+}
+
+#[test]
+fn a_paused_copy_that_will_not_open_stays_paused() {
+    let (rig, files) = phone_keeping(0);
+    arrives(&rig, &files);
+    play(&rig);
+    rig.engine_state("playing", &format!("jf:{}", id(0)), 30_000);
+    rig.act(json!({ "do": "pause" }));
+    orders(&rig);
+    rig.engine_state("error", &format!("jf:{}", id(0)), 0);
+    rig.host.settle();
+    let names: Vec<String> = orders(&rig).into_iter().map(|(name, _)| name).collect();
+    assert_eq!(names.last().map(String::as_str), Some("pause"), "{names:?}");
+    fails(&rig, 0);
+    rig.host.advance(10_000);
+    assert!(starts(&rig).is_empty(), "en pause, rien ne repart seul");
 }
 
 #[test]

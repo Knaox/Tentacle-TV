@@ -4,7 +4,7 @@
 //! l'extension en a dit : « réessaie plus tard », ou un refus.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use serde_json::Value;
@@ -38,6 +38,8 @@ pub struct SourceBook {
     refusals: HashMap<String, String>,
     /// Les copies complètes gardées sur cet appareil, par clé de titre.
     kept: HashMap<String, Value>,
+    /// Celles que le lecteur n'a pas su ouvrir : le serveur, tant que la copie n'a pas changé.
+    broken: HashSet<String>,
     /// Change avec le compte : une réponse demandée par le précédent n'entre pas.
     account: u64,
     /// Le banc de trace tient la place des résolveurs (`probe.rs`).
@@ -48,7 +50,7 @@ pub struct SourceBook {
 impl SourceBook {
     /// La source prête, tout de suite — ou `None`. La copie gardée d'abord.
     pub fn peek(&mut self, track_key: &str, now_ms: f64) -> Option<Value> {
-        if let Some(kept) = self.kept.get(track_key) {
+        if let Some(kept) = self.kept.get(track_key).filter(|_| !self.broken.contains(track_key)) {
             return Some(kept.clone());
         }
         let source = self.sources.get(track_key)?;
@@ -73,7 +75,17 @@ impl SourceBook {
 
     /// Les copies gardées sur l'appareil (la recherche de copie de l'application).
     pub fn set_kept(&mut self, kept: HashMap<String, Value>) {
+        self.broken.retain(|key| self.kept.get(key) == kept.get(key));
         self.kept = kept;
+    }
+
+    /// Le lecteur n'a pas su ouvrir cette copie.
+    pub fn kept_broken(&mut self, track_key: &str) {
+        self.broken.insert(track_key.to_owned());
+    }
+
+    pub fn is_broken(&self, track_key: &str) -> bool {
+        self.broken.contains(track_key)
     }
 
     /// Un autre compte : ses sources, ses copies gardées et ses refus sont à lui.
@@ -83,6 +95,7 @@ impl SourceBook {
         self.retry_hints.clear();
         self.refusals.clear();
         self.kept.clear();
+        self.broken.clear();
         self.account += 1;
     }
 
