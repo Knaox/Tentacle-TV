@@ -4,6 +4,7 @@
 mod gate;
 mod pilot;
 mod returns;
+mod rights;
 
 use serde_json::{Value, json};
 

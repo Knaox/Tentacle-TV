@@ -93,7 +93,7 @@ const HeaderPieces = memo(function HeaderPieces() {
       <View pointerEvents="box-none" style={[st.row, { paddingTop: height - HEADER.height - HEADER.foot }]}>
         {music ? <ModeSwitch mode="films" /> : <TentacleLogo size={34} />}
         {family ? <ProfileChip compact /> : null}
-        {offline ? <ConnectivityPill variant="header" /> : saver ? <DataSaverPill /> : null}
+        {offline ? <ConnectivityPill /> : saver ? <DataSaverPill /> : null}
         <View style={st.grow} pointerEvents="none" />
         {localNav && !onDevice ? null : (
           <View style={st.actions}>

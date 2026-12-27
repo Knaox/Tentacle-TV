@@ -10,7 +10,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { Screen, type ScreenProps } from "react-native-screens";
 import { CoreScreenActive } from "@tentacle-tv/api-client";
 import { useAppInFront } from "@/core/appInFront";
-import { clamp } from "../motion/springConfig";
+import { clamp, HARDLY } from "../motion/springConfig";
 import { Ground } from "./Ground";
 import { Lens } from "./Lens";
 import type { Cover, MotionEntry } from "./motionEntry";
@@ -82,7 +82,7 @@ export const ScreenCard = memo(function ScreenCard({
     if (how.value === "slide") {
       return { opacity: 1, borderRadius: 0, transform: [{ translateX: (1 - p.value) * stage.width }, { translateY: 0 }, { scale: 1 }] };
     }
-    return { opacity: how.value === "fade" ? clamp(p.value) : 1, borderRadius: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
+    return { opacity: how.value === "fade" ? Math.max(HARDLY, clamp(p.value)) : 1, borderRadius: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
   }, [stage, radius]);
 
   // Les bords de la page suivent ceux de l'image : une fenêtre décalée, et la page ramenée d'autant dedans.

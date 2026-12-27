@@ -13,11 +13,11 @@ use crate::offline::rules::catalog::{
     pick_resume_entries_since, pick_series_play_target, remaining_ticks, series_group_matches, watch_state_of,
 };
 use crate::offline::rules::js_collate::js_locale_compare;
+use crate::playback::tracking::minutes_to_go;
 
 /// Au plus douze cartes dans une rangée : au-delà, la grille.
 const ROW: f64 = 12.0;
 const HEROES: f64 = 5.0;
-const TICKS_PER_MINUTE: f64 = 600_000_000.0;
 
 /// Une carte de l'accueil : un film, un épisode, ou une série entière.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -100,7 +100,10 @@ impl Shelf<'_> {
         let watch = watch_state_of(entry);
         let left = remaining_ticks(entry);
         #[allow(clippy::cast_possible_truncation)]
-        let minutes_left = (watch.percent.is_some() && left > 0.0).then(|| (left / TICKS_PER_MINUTE).ceil() as i64);
+        let minutes_left = watch
+            .percent
+            .and_then(|_| minutes_to_go(left, 0.0))
+            .map(|minutes| minutes as i64);
         OfflineHomeCard {
             key: format!("item:{}", entry.item_id),
             item_id: entry.item_id.clone(),

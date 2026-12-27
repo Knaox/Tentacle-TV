@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::jellyfin::models::MediaItem;
+use crate::playback::tracking::minutes_to_go;
 
 /// Le bandeau passe par tant de titres au plus (`HERO_MEDIA_MAX`).
 const TURNING_MAX: usize = super::hero::HERO_MEDIA_MAX;
@@ -22,14 +23,11 @@ pub struct TimeLeft {
 
 /// `None` : fini. PUR.
 pub fn minutes_left(total: i64, at: i64) -> Option<TimeLeft> {
-    const MINUTE: i64 = 60 * 10_000_000;
-    let left = total - at;
-    (left > 0).then(|| {
-        let minutes = ((left + MINUTE / 2) / MINUTE).max(1);
-        TimeLeft {
-            hours: minutes / 60,
-            minutes: minutes % 60,
-        }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+    let minutes = minutes_to_go(total as f64, at as f64)? as i64;
+    Some(TimeLeft {
+        hours: minutes / 60,
+        minutes: minutes % 60,
     })
 }
 

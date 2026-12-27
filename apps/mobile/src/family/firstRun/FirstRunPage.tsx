@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { FirstRunStep } from "@tentacle-tv/core/generated/FirstRunStep";
 import { Button, GiantTitle, Gutter, GutterProvider, SkinFade, Txt, useKitSize, useSkin } from "@/kit";
@@ -25,12 +26,13 @@ const WORDS: Readonly<Record<FirstRunStep, { title: string; text: string }>> = {
 };
 /** La largeur d'une page d'étape sur tablette : au milieu, comme « Vos goûts ». */
 const ROOM = 620;
-const FOOT_AT = [0, 0.45, 1] as const;
-const FOOT = [0, 0.92, 1] as const;
+/** Plein dès le haut des boutons : ce qui défile dessous ne transparaît pas. */
+const FOOT_AT = [0, 0.4, 1] as const;
+const FOOT = [0, 1, 1] as const;
 
 export function FirstRunPage({ step, position, total, onNext }: FirstRunPageProps) {
   const { t } = useFamilyWords();
-  const { styles } = useSkin();
+  const { styles, mode } = useSkin();
   const { pad, width } = useKitSize();
   const { top, bottom } = useSafeAreaInsets();
   const title = t(WORDS[step].title);
@@ -40,6 +42,8 @@ export function FirstRunPage({ step, position, total, onNext }: FirstRunPageProp
   const side = pad ? Math.max(44, (width - ROOM) / 2) : 20;
   return (
     <GutterProvider left={side} right={side} room={width}>
+      {/* L'heure suivait la page d'en dessous : blanche au-dessus d'une image, illisible sur celle-ci en clair. */}
+      <StatusBar style={mode === "light" ? "dark" : "light"} />
       <Animated.View style={[StyleSheet.absoluteFill, styles.fill.bg]} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 24, paddingBottom: bottom + 120 }}>
         <Gutter>

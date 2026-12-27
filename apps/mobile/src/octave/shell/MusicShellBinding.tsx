@@ -34,15 +34,15 @@ const glyph = ([rest, on]: [IconName, IconName], lit: "key" | "ink") => (active:
 /** À monter DANS les fournisseurs d'Octave (droits, cache). */
 export function MusicShellBinding() {
   const { t } = useTranslation("music");
-  const { active, go } = useOctaveTab();
+  const { active, stacked, go } = useOctaveTab();
   const router = useRouter();
   const pathname = usePathname();
   const offlineTab = useOfflineTab();
 
   const press = useCallback((tab: OctaveTab) => () => {
-    if (tab === active && !router.canDismiss()) tabAgain();
+    if (tab === active && !stacked) tabAgain();
     go(tab);
-  }, [active, go, router]);
+  }, [active, stacked, go]);
 
   const tabs = useMemo<ShellTab[]>(() => visibleNavItems(OCTAVE_PILL_ITEMS, offlineTab.shown).map(({ tab, labelKey }) => {
     const busy = tab === "offline" && offlineTab.running;

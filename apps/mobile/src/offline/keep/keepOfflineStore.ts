@@ -3,6 +3,7 @@
  * (`KeepOfflineHost`), lit le titre au moteur et décide de ce qui se garde ici.
  */
 import { useSyncExternalStore } from "react";
+import type { SkinFace } from "@/kit";
 import type { OfflineKeepScope } from "@tentacle-tv/core/generated/OfflineKeepScope";
 
 export interface KeepOfflineRequest {
@@ -10,6 +11,8 @@ export interface KeepOfflineRequest {
   itemId: string;
   /** Ce qu'on veut garder d'abord ; absent : ce qui est désigné. */
   scope?: OfflineKeepScope;
+  /** La peau de la fiche ou de la feuille qui l'ouvre ; absente : celle du thème. */
+  skin?: SkinFace;
 }
 
 let current: KeepOfflineRequest | null = null;

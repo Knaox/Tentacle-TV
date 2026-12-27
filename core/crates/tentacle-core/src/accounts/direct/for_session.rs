@@ -4,6 +4,7 @@
 
 use super::door_actions::{load, save};
 use super::model::AccountRef;
+use super::opened_here::mark_opened_here;
 use super::remembering::{refresh, remember, remember_session};
 use super::roster::sign_out_account;
 use super::servers::{DirectServer, ServerSeen, direct_servers, note_server};
@@ -34,8 +35,11 @@ pub async fn session_opened(context: &CoreContext, session: &Session) -> Result<
     if session.mode != SessionMode::Direct {
         return Ok(());
     }
-    let accounts = load(context).await?;
-    remember_session(context, accounts, session, context.now_ms()).await?;
+    let accounts = remember_session(context, load(context).await?, session, context.now_ms()).await?;
+    // Une connexion vient d'aboutir ICI : elle seule prouve qu'on est ce compte (S-02).
+    if let Some(active) = accounts.active.as_ref() {
+        mark_opened_here(context, active);
+    }
     Ok(())
 }
 
@@ -52,7 +56,8 @@ async fn holds(context: &CoreContext, account: &AccountRef) -> Result<bool, Refu
 
 /// Une session directe est REPRISE au démarrage : si la mémoire de l'appareil ne la tient pas
 /// (l'état qu'une connexion d'avant a pu laisser), elle se RÉPARE — le jeton de la session fait
-/// foi. Saine : rien ne change (ni l'ordre des tuiles, ni la date du dernier emploi).
+/// foi. Saine : rien ne change (ni l'ordre des tuiles, ni la date du dernier emploi). Réparée ou non, une
+/// session relue n'a rien prouvé : « Qui regarde ? » demande son code.
 pub async fn session_restored(context: &CoreContext, session: &Session) -> Result<(), Refusal> {
     if session.mode != SessionMode::Direct || session.jellyfin.token.is_none() {
         return Ok(());
@@ -67,7 +72,8 @@ pub async fn session_restored(context: &CoreContext, session: &Session) -> Resul
     if holds(context, &account).await? {
         return Ok(());
     }
-    session_opened(context, session).await
+    remember_session(context, load(context).await?, session, context.now_ms()).await?;
+    Ok(())
 }
 
 /// Le compte ouvert vient de changer chez Jellyfin (sa photo) : la mémoire de l'appareil le relit, sans

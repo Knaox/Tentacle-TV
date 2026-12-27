@@ -6,7 +6,6 @@ use serde_json::Value;
 
 use super::door_actions::save;
 use super::model::{AccountRef, DeviceAccount, DeviceAccounts};
-use super::opened_here::mark_opened_here;
 use super::roster::{SignedIn, refresh_account, remember_account};
 use super::session_link::{AccountSecret, current_direct, direct_secret, keep_secret};
 use crate::context::CoreContext;
@@ -78,10 +77,6 @@ async fn keep(
         keep_secret(context, active, secret).await?;
     }
     save(context, &change.accounts).await?;
-    // Une connexion qui vient d'aboutir ICI : ce compte est ouvert par ce processus.
-    if let Some(active) = change.accounts.active.as_ref() {
-        mark_opened_here(context, active);
-    }
     Ok(change.accounts)
 }
 

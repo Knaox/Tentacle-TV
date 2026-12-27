@@ -23,7 +23,7 @@ pub mod tail;
 
 use std::collections::{HashMap, HashSet};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::playability::{PlayabilityBook, is_track_unavailable};
 use super::queue::{QueueState, QueueUids, RepeatMode, wrap_tracks};
@@ -78,7 +78,7 @@ pub struct Conditions {
 }
 
 /// Le corps de `POST /api/music/suggestions` (`MusicSuggestionsRequest`).
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SuggestionsRequest {
     pub seeds: Vec<String>,

@@ -126,6 +126,8 @@ PODS:
   - ExpoSQLite (16.0.10):
     - ExpoModulesCore
   - FBLazyVector (0.81.5)
+  - GlassSense (1.0.0):
+    - ExpoModulesCore
   - hermes-engine (0.81.5):
     - hermes-engine/Pre-built (= 0.81.5)
   - hermes-engine/Pre-built (0.81.5)
@@ -2248,6 +2250,7 @@ DEPENDENCIES:
   - ExpoSplashScreen (from `../../../node_modules/expo-splash-screen/ios`)
   - ExpoSQLite (from `../../../node_modules/expo-sqlite/ios`)
   - FBLazyVector (from `../../../node_modules/react-native/Libraries/FBLazyVector`)
+  - GlassSense (from `../modules/glass-sense/ios`)
   - hermes-engine (from `../../../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)
   - MPVKit (from `MPVKit.podspec`)
   - MpvPlayer (from `../modules/mpv-player/ios`)
@@ -2395,6 +2398,8 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/expo-sqlite/ios"
   FBLazyVector:
     :path: "../../../node_modules/react-native/Libraries/FBLazyVector"
+  GlassSense:
+    :path: "../modules/glass-sense/ios"
   hermes-engine:
     :podspec: "../../../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
     :tag: hermes-2025-07-07-RNv0.81.0-e0fc67142ec0763c6b6153ca2bf96df815539782
@@ -2583,6 +2588,7 @@ SPEC CHECKSUMS:
   ExpoSplashScreen: bc3cffefca2716e5f22350ca109badd7e50ec14d
   ExpoSQLite: 7eedbe476870a5f18d6b89c817c4ac6f299830ad
   FBLazyVector: e95a291ad2dadb88e42b06e0c5fb8262de53ec12
+  GlassSense: 59af94f608a3ce1f7a099ebf25881d00796ac4e1
   hermes-engine: 9f4dfe93326146a1c99eb535b1cb0b857a3cd172
   libavif: 5f8e715bea24debec477006f21ef9e95432e254d
   libdav1d: 23581a4d8ec811ff171ed5e2e05cd27bad64c39f
@@ -2590,7 +2596,7 @@ SPEC CHECKSUMS:
   MPVKit: 5382ee89e84d909257b0d0f37bca5ef51c448fa0
   MpvPlayer: b4121bfa1bc159cbeae4acabd60061cdd1258293
   OctaveAudio: 404d1578e6d4b6fb9f46e783dd1fe7f390cb9658
-  OfflineStorage: 7f40df7d70a3bd610706004527a9f279949519c0
+  OfflineStorage: 1dd2b37dcc3682e712ba7d1af698c608faf64592
   RCTDeprecation: 943572d4be82d480a48f4884f670135ae30bf990
   RCTRequired: 8f3cfc90cc25cf6e420ddb3e7caaaabc57df6043
   RCTTypeSafety: 16a4144ca3f959583ab019b57d5633df10b5e97c

@@ -43,7 +43,7 @@ pub use cold_start::{
     should_clear_playback_marker,
 };
 pub use cold_start_resume::{ColdStartSeriesStop, series_resume_after_stop};
-pub use detail::{ResumeState, playback_ends_at, resume_state};
+pub use detail::{ResumeState, minutes_to_go, playback_ends_at, resume_state};
 pub use episode_code::{EpisodeCodeStyle, format_episode_code};
 pub use items::{TrackingItem, TrackingUserData};
 pub use js_date::{js_date_parse, js_time_clip};

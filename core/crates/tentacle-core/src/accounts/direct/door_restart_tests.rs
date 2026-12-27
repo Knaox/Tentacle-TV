@@ -6,6 +6,7 @@
 use serde_json::{Value, json};
 
 use super::door_tests::{LEA, VAULT_LEA, VAULT_TEST, account, ask, two_accounts};
+use super::model::DEVICE_ACCOUNTS_KEY;
 use crate::host::testing::TestHost;
 
 /// Un cœur NEUF sur le stockage et le coffre d'un appareil : l'app relancée.
@@ -59,6 +60,59 @@ fn a_restored_session_does_not_spare_its_pin() {
     // Le bon code l'ouvre ; ensuite, dans ce processus, plus de code.
     assert_eq!(open(&relaunched, Some("4071"))["refusal"], json!(null));
     assert_eq!(open(&relaunched, None)["refusal"], json!(null));
+}
+
+/// « Qui regarde ? » au lancement, tel que l'app le vit : ni sans code, ni avec un code faux.
+#[test]
+fn who_is_watching_after_a_relaunch_wants_the_code() {
+    let device = two_accounts();
+    ask(
+        &device,
+        json!({ "type": "directSetPin", "account": account(LEA), "next": "4071" }),
+    );
+    let relaunched = restarted(&device);
+    let family = |intent: Value| {
+        let mut intent = intent;
+        intent["domain"] = json!("family");
+        relaunched.ask(intent)["data"].clone()
+    };
+    let signed_in = || relaunched.ask(json!({ "domain": "session", "type": "current" }))["data"]["userId"].clone();
+    let asked = family(json!({ "type": "whoOpening", "wait": true }));
+    assert_eq!((&asked["asks"], &asked["leftSession"]), (&json!(true), &json!(true)));
+    let tiles = asked["board"]["tiles"].as_array().expect("des profils").clone();
+    let lea = tiles.iter().find(|tile| tile["userId"] == LEA).expect("Léa");
+    assert_eq!(lea["needsPin"], true);
+
+    for pin in [Value::Null, json!("0000")] {
+        let refused = family(json!({ "type": "whoPick", "id": lea["id"], "pin": pin }));
+        assert_eq!(
+            (&refused["kind"], signed_in()),
+            (&json!("pin"), Value::Null),
+            "{refused}"
+        );
+    }
+    let opened = family(json!({ "type": "whoPick", "id": lea["id"], "pin": "4071" }));
+    assert_eq!((&opened["kind"], signed_in()), (&json!("opened"), json!(LEA)));
+}
+
+/// L'app tuée pendant que sa session se refermait : la mémoire de l'appareil ne la tient plus, le stockage si.
+/// Elle se répare au lancement — sans dispenser du code.
+#[test]
+fn a_repaired_session_does_not_spare_its_pin_either() {
+    let device = two_accounts();
+    ask(
+        &device,
+        json!({ "type": "directSetPin", "account": account(LEA), "next": "4071" }),
+    );
+    let mut memory: Value =
+        serde_json::from_str(&device.platform.item(DEVICE_ACCOUNTS_KEY).expect("le document")).expect("du JSON");
+    memory["active"] = Value::Null;
+    device.platform.set_item(DEVICE_ACCOUNTS_KEY, &memory.to_string());
+
+    let relaunched = restarted(&device);
+    assert_eq!(open(&relaunched, None)["refusal"], json!({ "kind": "pinRequired" }));
+    assert_eq!(open(&relaunched, Some("0000"))["refusal"]["kind"], "pinInvalid");
+    assert_eq!(open(&relaunched, Some("4071"))["refusal"], json!(null));
 }
 
 #[test]

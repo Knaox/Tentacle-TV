@@ -84,16 +84,20 @@ pub fn minutes(seconds: f64) -> i64 {
     minutes
 }
 
-fn state_of(entry: &OfflineListEntry, waits: Option<OfflineTransferWait>) -> OfflineRowState {
+/// Ce que dit la ligne. Un transfert commencé que rien ne fait avancer attend, lui aussi : son état en base ne change
+/// qu'au retour du réseau. Tant que des octets arrivent (hors ligne à la main, ce qui est parti va au bout), il court.
+fn state_of(entry: &OfflineListEntry, waits: Option<OfflineTransferWait>, now: &QueueNow) -> OfflineRowState {
     let parked = |otherwise| match waits {
         Some(OfflineTransferWait::Wifi) => OfflineRowState::WaitsForWifi,
         Some(OfflineTransferWait::Network) => OfflineRowState::WaitsForNetwork,
         None => otherwise,
     };
+    let arriving = now.rates.iter().any(|(id, _)| *id == entry.file.id);
+    let started = |state| if arriving { state } else { parked(state) };
     match entry.file.status {
         OfflineStatus::Downloading if entry.file.phase.as_deref() == Some("finalize") => OfflineRowState::Finalizing,
-        OfflineStatus::Downloading if preparing(entry) => OfflineRowState::Preparing,
-        OfflineStatus::Downloading => OfflineRowState::Running,
+        OfflineStatus::Downloading if preparing(entry) => started(OfflineRowState::Preparing),
+        OfflineStatus::Downloading => started(OfflineRowState::Running),
         OfflineStatus::Paused if cut(entry) => parked(OfflineRowState::WaitsForNetwork),
         OfflineStatus::Paused => OfflineRowState::Paused,
         OfflineStatus::Error => OfflineRowState::Failed,
@@ -138,12 +142,12 @@ fn can_resume(entry: &OfflineListEntry) -> bool {
     entry.file.status == OfflineStatus::Error || (entry.file.status == OfflineStatus::Paused && entry.paused_by_user)
 }
 
-fn queue_title(entry: &OfflineListEntry, waits: Option<OfflineTransferWait>) -> OfflineQueueTitle {
+fn queue_title(entry: &OfflineListEntry, waits: Option<OfflineTransferWait>, now: &QueueNow) -> OfflineQueueTitle {
     OfflineQueueTitle {
         file_id: entry.file.id,
         item_id: entry.file.item_id.clone(),
         name: kept_line(entry, true),
-        state: state_of(entry, waits),
+        state: state_of(entry, waits, now),
         percent: percent_of(&[entry]),
         error_code: entry.file.error_code.clone(),
         can_pause: can_pause(entry),
@@ -198,7 +202,7 @@ pub fn queue_row(card: &Card, waits: Option<OfflineTransferWait>, now: &QueueNow
         },
         landed: count(&landed),
         count: count(&every),
-        state: liveliest(waiting.iter().map(|entry| state_of(entry, waits))),
+        state: liveliest(waiting.iter().map(|entry| state_of(entry, waits, now))),
         percent,
         minutes_left,
         error_code: failed.and_then(|entry| entry.file.error_code.clone()),
@@ -206,6 +210,42 @@ pub fn queue_row(card: &Card, waits: Option<OfflineTransferWait>, now: &QueueNow
         files: waiting.iter().map(|entry| entry.file.id).collect(),
         can_pause: waiting.iter().any(|entry| can_pause(entry)),
         can_resume: waiting.iter().any(|entry| can_resume(entry)),
-        titles: waiting.iter().map(|entry| queue_title(entry, waits)).collect(),
+        titles: waiting.iter().map(|entry| queue_title(entry, waits, now)).collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::testing::entry;
+    use super::*;
+
+    #[test]
+    fn a_transfer_nothing_feeds_waits_like_the_others_and_an_arriving_one_runs() {
+        let now = |rates| QueueNow {
+            outlook: None,
+            members: Vec::new(),
+            rates,
+        };
+        let (still, moving) = (now(Vec::new()), now(vec![(1, 4096.0)]));
+        let mut film = entry(1, OfflineStatus::Downloading, (50, Some(100)), None);
+        let network = Some(OfflineTransferWait::Network);
+        // L'app s'ouvre serveur éteint : la base dit encore « en route ».
+        assert_eq!(state_of(&film, network, &still), OfflineRowState::WaitsForNetwork);
+        assert_eq!(
+            state_of(&film, Some(OfflineTransferWait::Wifi), &still),
+            OfflineRowState::WaitsForWifi
+        );
+        // Hors ligne à la main : ce qui était parti arrive toujours.
+        assert_eq!(state_of(&film, network, &moving), OfflineRowState::Running);
+        assert_eq!(state_of(&film, None, &still), OfflineRowState::Running);
+        // Mis de côté à la perte du Wi-Fi : il attend le Wi-Fi, son débit d'avant à peine éteint.
+        let held = entry(1, OfflineStatus::Paused, (50, Some(100)), None);
+        assert_eq!(
+            state_of(&held, Some(OfflineTransferWait::Wifi), &moving),
+            OfflineRowState::WaitsForWifi
+        );
+        // Tout est arrivé, l'index se refait sur l'appareil : le réseau n'y est pour rien.
+        film.file.phase = Some("finalize".into());
+        assert_eq!(state_of(&film, network, &still), OfflineRowState::Finalizing);
     }
 }
