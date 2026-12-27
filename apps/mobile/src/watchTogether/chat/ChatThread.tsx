@@ -90,5 +90,5 @@ const st = StyleSheet.create({
   empty: { flexGrow: 1, justifyContent: "center" },
   jump: { position: "absolute", left: 0, right: 0, bottom: 6, alignItems: "center" },
   mark: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 8 },
-  grow: { flex: 1 },
+  grow: { flex: 1, alignSelf: "center" },
 });
