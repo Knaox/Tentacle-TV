@@ -45,3 +45,26 @@ export function ghostRow(at: number, first: number, pool: number): number {
   "worklet";
   return first + ((((at - first) % pool) + pool) % pool);
 }
+
+/**
+ * Le titre sous le doigt, sur un bord à repères (des lettres, des décennies) : chacun a la même place, si peu de titres
+ * qu'il ait, et le doigt parcourt les siens de haut en bas. `starts` : le rang du premier titre de chacun.
+ */
+export function spotAt(at: number, starts: readonly number[], total: number): number {
+  "worklet";
+  const count = starts.length;
+  if (count === 0 || total <= 0) return -1;
+  const along = Math.min(0.99999, Math.max(0, at)) * count;
+  const slot = Math.floor(along);
+  const from = starts[slot];
+  const to = slot + 1 < count ? starts[slot + 1] : total;
+  return Math.min(total - 1, from + Math.floor((along - slot) * (to - from)));
+}
+
+/** Le repère d'un titre. */
+export function slotOf(index: number, starts: readonly number[]): number {
+  "worklet";
+  let slot = 0;
+  while (slot + 1 < starts.length && starts[slot + 1] <= index) slot += 1;
+  return slot;
+}
