@@ -18,6 +18,8 @@ export interface ScreenScrollProps {
   /** Votre propre prise (`useScreenScroll()`), pour mener la page quelque part ; `onScrollY` se donne alors à elle. */
   scroll?: ScrollHold;
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** iOS : la page se relève pour montrer le champ où l'on écrit, quand il est plus bas que le clavier. */
+  liftWithKeyboard?: boolean;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
 }
@@ -32,7 +34,7 @@ function OwnScroll({ onScrollY, ...page }: Omit<ScreenScrollProps, "scroll">) {
   return <Page scroll={useScreenScroll({ onScrollY })} {...page} />;
 }
 
-function Page({ scroll, children, belowHeader = false, refreshControl, style, contentContainerStyle }: Omit<ScreenScrollProps, "onScrollY" | "scroll"> & { scroll: ScrollHold }) {
+function Page({ scroll, children, belowHeader = false, refreshControl, liftWithKeyboard, style, contentContainerStyle }: Omit<ScreenScrollProps, "onScrollY" | "scroll"> & { scroll: ScrollHold }) {
   const { ref, onScroll, scrollEventThrottle, scrollY } = scroll;
   const insets = useShellInsets();
   useSceneEdge();
@@ -48,6 +50,7 @@ function Page({ scroll, children, belowHeader = false, refreshControl, style, co
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={refreshControl}
+      automaticallyAdjustKeyboardInsets={liftWithKeyboard}
       style={[StyleSheet.absoluteFill, style]}
       contentContainerStyle={[{ paddingBottom: insets.bottom, paddingTop: belowHeader ? insets.top : 0 }, contentContainerStyle]}
     >

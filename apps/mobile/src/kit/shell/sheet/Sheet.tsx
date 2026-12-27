@@ -18,12 +18,17 @@ export interface SheetProps {
   /** La peau du film dont elle parle ; prop absente, celle de son écran. Donnée mais encore `undefined`, elle s'attend : la feuille la vêt en fondu. */
   face?: SkinFace;
   mode?: SkinMode;
+  /**
+   * La peau de l'APP, pas celle de l'écran : pour ce qui s'ouvre de l'en-tête. Posé sur une image, il est sombre en thème clair
+   * aussi ; une feuille qui couvre la page ne doit pas l'être.
+   */
+  plain?: boolean;
   label?: string;
   children: ReactNode;
 }
 
 export function Sheet(props: SheetProps) {
-  const { visible, onClose, onClosed, placement = "auto", face, mode, label, children } = props;
+  const { visible, onClose, onClosed, placement = "auto", face, mode, plain = false, label, children } = props;
   const [id] = useState(claimSheetId);
   const navigation = useContext(NavigationContext);
   const route = useContext(NavigationRouteContext);
@@ -33,8 +38,8 @@ export function Sheet(props: SheetProps) {
   const own = "face" in props || mode !== undefined;
   // Ce qu'on met dans une feuille navigue comme l'écran qui l'a ouverte, et porte sa peau, fondus compris.
   const skin = useCallback((node: ReactNode) => (
-    own ? <SkinProvider face={face} mode={mode}>{node}</SkinProvider> : <LentSkin loan={loan}>{node}</LentSkin>
-  ), [own, face, mode, loan]);
+    plain ? node : own ? <SkinProvider face={face} mode={mode}>{node}</SkinProvider> : <LentSkin loan={loan}>{node}</LentSkin>
+  ), [plain, own, face, mode, loan]);
   const content = useMemo(() => (
     <NavigationContext.Provider value={navigation}>
       <NavigationRouteContext.Provider value={route}>{children}</NavigationRouteContext.Provider>

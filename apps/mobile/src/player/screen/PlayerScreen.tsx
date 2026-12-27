@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { SkinProvider, GRAPHITE } from "@/kit";
 import { useScreenBack, useStillScreen } from "@/kit/navigation";
-import { useWtPlayerChrome, WtPlayerFrame } from "@/watchTogether/player";
+import { RoomFrame, RoomLayers, useFilmPlace, useRoomChrome } from "@/watchTogether/player";
 import { PlayerStatusBar } from "../chrome/PlayerStatusBar";
 import { PlayerSurface } from "../engine/PlayerSurface";
 import type { PlayTarget } from "../openPlayer";
@@ -29,13 +29,13 @@ export function PlayerScreen(target: PlayTarget) {
 }
 
 function Player(target: PlayTarget) {
-  const layout = usePlayerLayout();
   const { back } = useScreenBack();
   const turn = useTurn();
   const { straighten } = turn;
   const player = usePlayer(target, back, straighten);
   const { session, view, pip, cast, airPlay, picture, setPicture } = player;
-  const chrome = useWtPlayerChrome(target.itemId);
+  const chrome = useRoomChrome(target.itemId);
+  const layout = usePlayerLayout(useFilmPlace(chrome.open));
   useStillScreen();
   useDevHandle(player);
 
@@ -60,16 +60,16 @@ function Player(target: PlayTarget) {
   const { close: closeGroup } = chrome;
   useEffect(() => { if (small) closeGroup(); }, [small, closeGroup]);
   return (
-    <WtPlayerFrame chrome={chrome}>
+    <RoomFrame chrome={chrome}>
       <View style={st.stage} onTouchStart={onTouch}>
         <PlayerStatusBar controlsVisible={controls || cast.active} pipActive={small} />
         <PlayerSurface
           session={session} view={view} picture={picture} subtitleFloor={controls && !small ? layout.barTop : 0}
           onPictureInPicture={pip.heard} onAirPlay={airPlay.heard} onPicture={setPicture}
         />
-        {small ? null : <PlayerLayers player={player} layout={layout} group={chrome.tool} groupLayers={chrome.layers} turn={turn} onControls={setControls} />}
+        {small ? null : <PlayerLayers player={player} layout={layout} group={chrome.tool} groupLayers={(shown) => <RoomLayers chrome={chrome} layout={layout} controls={shown} />} turn={turn} onControls={setControls} />}
       </View>
-    </WtPlayerFrame>
+    </RoomFrame>
   );
 }
 

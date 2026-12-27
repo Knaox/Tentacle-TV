@@ -1,13 +1,10 @@
 //! L'ANNÉE EN COULEURS (`.year` de la maquette) : une colonne par pas, sa hauteur le temps passé, ses
-//! couleurs ce qu'on regardait. La règle est pure (`model.rs`), le dessin d'une seule passe (`paint.rs`).
+//! couleurs ce qu'on regardait. La règle est au moteur (`stats_view/frieze.rs`), le dessin d'une seule passe (`paint.rs`).
 //!
 //! La couleur d'un titre vient de son affiche, déjà lue par l'app le plus souvent ; sinon une petite image
 //! est lue, deux à la fois. Une vue à elle seule : le survol et les couleurs qui arrivent ne redessinent
 //! pas la page.
 mod hint;
-pub mod model;
-#[cfg(test)]
-mod model_tests;
 mod paint;
 
 use std::cell::Cell;
@@ -27,7 +24,7 @@ use tentacle_gpui_kit::theme::{self, Skin, ThemeMode, extract, oklch::oklch};
 use tentacle_gpui_kit::{bench, device, engine, t};
 
 use super::words::{duration, month_short};
-use model::{Column, Frieze, Unit};
+use tentacle_client::frieze::{Column, Frieze, Unit};
 use paint::Bar;
 
 /// La hauteur de la frise.

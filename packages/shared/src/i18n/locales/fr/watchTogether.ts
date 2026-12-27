@@ -274,4 +274,36 @@ export default {
   seatFree: "Une place libre",
   chatInGroup: "{{count}} dans le groupe",
   chatInGroup_other: "{{count}} dans le groupe",
+
+  // La salle et l'affinité sur un téléphone.
+  hallLeft: "Vous avez quitté le groupe",
+  affinityTally: "{{name}} en a jugé {{count}}",
+  affinityTallyMe: "Vous en avez jugé {{count}}",
+
+  // En connexion directe à Jellyfin (SyncPlay) : ni chat, ni affinité ; les groupes du serveur se rejoignent.
+  direct: {
+    create: "Créer un groupe",
+    createFailed: "Impossible de créer le groupe.",
+    defaultGroupName: "Groupe de {{name}}",
+    groupsHeading: "Groupes en cours",
+    inviteHint: "Elle paraît chez la personne en quelques secondes si son application est ouverte, et vaut dix minutes.",
+    join: "Rejoindre",
+    joinFailed: "Impossible de rejoindre ce groupe.",
+    joinOnlyHint: "Votre compte peut rejoindre un groupe, mais pas en créer un.",
+    joined: "Vous êtes dans ce groupe",
+    loadFailed: "Impossible de lire les groupes de ce serveur.",
+    lobbyHint: "Les groupes de votre serveur Jellyfin. Rejoignez-en un ou créez le vôtre : la lecture reste synchronisée chez chacun.",
+    noChatHint: "Connecté directement à Jellyfin : pas de discussion, mais vous pouvez inviter et la lecture reste synchronisée.",
+    noGroups: "Aucun groupe en cours sur ce serveur.",
+    openLobby: "Groupes en cours",
+    participants_one: "{{count}} participant",
+    participants_other: "{{count}} participants",
+    phaseIdle: "En attente d'un titre",
+    phasePaused: "En pause",
+    phasePlaying: "En lecture",
+    phaseWaiting: "Se prépare",
+    playForGroup: "Lancer pour le groupe",
+    title: "Regarder ensemble",
+    unnamedGroup: "Groupe sans nom",
+  },
 } as const;

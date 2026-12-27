@@ -1,81 +1,73 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { usePathname, useRouter } from "expo-router";
-import { useTranslation } from "react-i18next";
-import {
-  WatchTogetherContext, setWatchTogetherBackendUrl, setWatchTogetherToken, setWtLogger, useTentacleConfig,
-  useWatchTogetherSession,
-  type WtPlatformPort,
-} from "@tentacle-tv/api-client";
-import { useServerUrl } from "@/providers/ServerUrlContext";
-import { showToast } from "@/notices/toastStore";
-import { useWtAvailability } from "./gate/useWtAvailability";
-import { pushWtNotice } from "./notices/wtNotices";
-import { useWtResume } from "./resume/useWtResume";
-import { isPlayerPath } from "@tentacle-tv/shared";
-import { WtHost } from "./WtHost";
+import { useEffect, useRef, type ReactNode } from "react";
+import { usePathname } from "expo-router";
+import { askCore, useCoreFeature, whenCoreDoorSettled } from "@tentacle-tv/api-client";
+import { useConnectivity } from "@/offline/useConnectivity";
+import { guardPlayer } from "@/player/openPlayer";
+import { RoomSheets } from "./RoomSheets";
+import { writeDraft } from "./chat/draftStore";
+import { askAffinity, askRoom } from "./session/roomDoor";
+import { listenToRoom } from "./session/roomEvents";
+import { holdForTheRoom } from "./session/roomGate";
+import { isWatching, setPath } from "./session/roomPaths";
+import { forgetRoom, showRoom, useRoomSession } from "./session/roomStore";
 
 /**
- * Watch Together — le fournisseur du mobile, monté UNE fois à la racine et
- * TOUJOURS (une porte qui s'ouvre ne remonte jamais l'app) : la séance
- * partagée (`useWatchTogetherSession`, api-client) avec les gestes du mobile —
- * le routeur d'expo-router, les messages (dans le lecteur : `wtNotices` ;
- * ailleurs : les messages de l'app), le jeton de la socket.
+ * REGARDER ENSEMBLE, monté une fois à la racine. Le moteur tient la soirée ; ici, on lui dit de l'ouvrir, on suit ce qu'il en
+ * dit (`roomEvents`), et on pose les feuilles qui peuvent paraître partout.
  *
- * Porte fermée (`useWtAvailability` : serveur sans l'adhésion par appareil,
- * compte « interdit », invité de la Famille) : la séance est INERTE
- * (`enabled: false` — ni socket, ni requête, aucun `wt:*` traité, valeur
- * `WT_IDLE_CONTEXT`), même face à un serveur d'avant qui diffuserait encore
- * l'état de la salle du compte à tous ses appareils.
+ * Elle existe là où l'adhésion est par appareil (serveur 1.31.1) et en connexion directe (SyncPlay). Face à un serveur d'avant,
+ * le téléphone et le bureau d'un même compte se marcheraient dessus : rien ne s'ouvre, rien ne se montre.
  */
-// Développement : le journal du moteur de synchro dans la console de Metro (« [wt:engine] … »).
-if (__DEV__) setWtLogger((scope, message, data) => console.log(`[wt:${scope}] ${message}`, data ?? ""));
-
 export function WatchTogetherProvider({ children }: { children: ReactNode }) {
-  const { enabled } = useWtAvailability();
-  const router = useRouter();
+  const byDevice = useCoreFeature("watchTogether.joinHere");
+  const syncPlay = useCoreFeature("watchTogether.syncplay");
+  const here = useCoreFeature("watchTogether.session") && (byDevice || syncPlay);
   const pathname = usePathname();
-  const pathRef = useRef(pathname);
-  pathRef.current = pathname;
-  const { t } = useTranslation("watchTogether");
-  const tRef = useRef(t);
-  tRef.current = t;
-  const { storage } = useTentacleConfig();
-  const token = storage.getItem("tentacle_token");
-  const { serverUrl } = useServerUrl();
-  // L'adresse et le jeton du REST Watch Together (le mobile n'a pas de
-  // localStorage), posés AVANT les requêtes de la séance — et repris à chaque
-  // rendu : une connexion, un rafraîchissement de jeton les changent.
-  useLayoutEffect(() => {
-    if (serverUrl) setWatchTogetherBackendUrl(serverUrl);
-    setWatchTogetherToken(token);
-  }, [serverUrl, token]);
+  setPath(pathname);
 
-  const port = useMemo<WtPlatformPort>(() => ({
-    enabled,
-    socketToken: token,
-    // Déjà sur un lecteur : REMPLACER (sinon chaque épisode du groupe s'empile
-    // et Retour fait défiler les médias précédents au lieu de quitter).
-    navigateToWatch: (itemId) => {
-      const href = `/watch/${itemId}` as const;
-      if (isPlayerPath(pathRef.current)) router.replace(href);
-      else router.push(href);
-    },
-    isOnWatchPage: (itemId) => pathRef.current === `/watch/${itemId}`,
-    isWatching: () => isPlayerPath(pathRef.current),
-    toast: (kind, message) => {
-      if (isPlayerPath(pathRef.current)) pushWtNotice(kind, message);
-      else showToast({ title: message, tone: kind === "error" ? "failure" : kind });
-    },
-    t: (key, opts) => tRef.current(key, opts) as string,
-  }), [enabled, token, router]);
+  // Un autre compte, un autre serveur : le moteur rouvre la soirée de lui-même, tant qu'elle est ouverte.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (here === opened.current) return;
+    opened.current = here;
+    if (!here) {
+      forgetRoom();
+      void askRoom({ type: "sessionClose" });
+      return;
+    }
+    void (async () => {
+      await listenToRoom();
+      const reply = await askRoom({ type: "sessionOpen" });
+      if (!reply.ok || !opened.current) return;
+      showRoom({ session: reply.data });
+      const chat = await askRoom({ type: "chatView" });
+      if (chat.ok) showRoom({ chat: chat.data });
+      await askAffinity({ type: "view" });
+    })();
+  }, [here]);
 
-  const value = useWatchTogetherSession(port);
-  useWtResume(value.isInGroup);
+  useEffect(() => guardPlayer(holdForTheRoom), []);
+
+  // Un match ne s'ouvre pas par-dessus un film : l'affinité sait si cet appareil regarde.
+  const session = useRoomSession();
+  const inRoom = session?.isInGroup === true;
+  const watching = isWatching();
+  useEffect(() => { if (inRoom) void askAffinity({ type: "watching", watching }); }, [inRoom, watching]);
+
+  // Un message commencé pour une salle ne part jamais dans une autre.
+  const roomId = session?.room?.groupId ?? null;
+  useEffect(() => () => writeDraft(""), [roomId]);
+
+  // Le réseau revient : le canal n'attend pas son recul, qui a pu monter à trente secondes.
+  const online = useConnectivity().state === "online";
+  useEffect(() => {
+    if (online && opened.current) void whenCoreDoorSettled().then((door) => door && askCore(door, { domain: "library", type: "channelRetry" }));
+  }, [online]);
 
   return (
-    <WatchTogetherContext.Provider value={value}>
+    <>
       {children}
-      {enabled && <WtHost />}
-    </WatchTogetherContext.Provider>
+      {here ? <RoomSheets /> : null}
+    </>
   );
 }

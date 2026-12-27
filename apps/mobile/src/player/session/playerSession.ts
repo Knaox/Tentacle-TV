@@ -13,7 +13,6 @@ import type { PlayerSessionNews } from "@tentacle-tv/core/generated/PlayerSessio
 import type { PlayerSessionReading } from "@tentacle-tv/core/generated/PlayerSessionReading";
 import type { PlayerSetup } from "@tentacle-tv/core/generated/PlayerSetup";
 import type { PlayerTarget } from "@tentacle-tv/core/generated/PlayerTarget";
-import type { PlaybackOverlayEffect } from "@tentacle-tv/core/generated/PlaybackOverlayEffect";
 import type { SurfaceHandle } from "../engine/surface";
 import { FilmClock } from "./clock";
 import { Teller } from "./teller";
@@ -27,8 +26,6 @@ export interface SessionPorts {
   ask: Ask;
   /** Où l'app doit aller. */
   leave: (to: PlayerExit) => void;
-  /** Ce que la salle de « Regarder ensemble » doit entendre. */
-  tellRoom: (effect: PlaybackOverlayEffect) => void;
 }
 
 export class PlayerSession {
@@ -47,8 +44,6 @@ export class PlayerSession {
   /** Les ordres d'une ouverture que le lecteur n'a pas encore prise. */
   private waiting: PlayerOrder[] = [];
   private taken = 0;
-  private seeking = false;
-  private landed: ((seconds: number) => void) | null = null;
 
   constructor(private readonly ports: SessionPorts) {
     this.teller.onEdge = (facts) => {
@@ -61,8 +56,6 @@ export class PlayerSession {
       if (started !== view.started || ready !== view.ready || buffering !== view.buffering || ended !== view.ended) {
         this.show({ started, ready, buffering, ended, opening });
       }
-      if (this.seeking && !facts.seeking) this.landed?.(this.clock.read().position);
-      this.seeking = facts.seeking;
     };
   }
 
@@ -75,7 +68,8 @@ export class PlayerSession {
 
   /** Ouvre un titre à la place de celui d'avant. */
   async open(target: PlayerTarget, setup: PlayerSetup): Promise<void> {
-    this.close();
+    // Un titre après l'autre dans le même lecteur : une salle « Regarder ensemble » ne le voit pas partir.
+    this.close({ next: true });
     const asked = ++this.asked;
     this.show({ ...CLOSED, opening: true });
     this.clock.reset();
@@ -87,7 +81,7 @@ export class PlayerSession {
     const reply = await this.ports.ask(door, { domain: "playback", type: "openSession", target, setup });
     const session = reply.ok ? (reply.data as { session: number }).session : null;
     if (asked !== this.asked) {
-      if (session !== null) void this.ports.ask(door, { domain: "playback", type: "closeSession", session });
+      if (session !== null) void this.ports.ask(door, { domain: "playback", type: "closeSession", session, next: false });
       return;
     }
     if (session === null) return this.show({ opening: false, dead: true });
@@ -98,8 +92,8 @@ export class PlayerSession {
   }
 
   /** Ferme le titre ; tout ce qui restait à dire part. Rend la main quand Jellyfin a tout reçu. */
-  close(): Promise<unknown> {
-    const told = this.hangUp();
+  close({ next = false } = {}): Promise<unknown> {
+    const told = this.hangUp(next);
     if (this.view !== CLOSED) this.show(CLOSED);
     return told;
   }
@@ -119,7 +113,7 @@ export class PlayerSession {
     return told;
   }
 
-  private hangUp(): Promise<unknown> {
+  private hangUp(next = false): Promise<unknown> {
     this.asked += 1;
     const { door, id } = this;
     this.teller.close();
@@ -127,7 +121,7 @@ export class PlayerSession {
     this.early.clear();
     this.waiting = [];
     if (!door || id === null) return Promise.resolve();
-    return this.ports.ask(door, { domain: "playback", type: "closeSession", session: id });
+    return this.ports.ask(door, { domain: "playback", type: "closeSession", session: id, next });
   }
 
   /** L'écran s'en va pour de bon. */
@@ -142,22 +136,21 @@ export class PlayerSession {
     if (this.id !== null) this.ask({ domain: "playback", type: "sessionGesture", session: this.id, gesture });
   }
 
+  /**
+   * « Lecture », « Pause », demandées par quelqu'un. Dans une salle « Regarder ensemble », la lecture se DEMANDE : elle repart pour
+   * tous au même instant, sur l'ordre du moteur. Une pause se fait tout de suite, et la salle l'apprend de ce qu'on raconte.
+   */
+  askPaused(paused: boolean): void {
+    if (!paused && this.view.paused && this.view.state?.inRoom) return this.gesture({ kind: "play" });
+    this.setPaused(paused);
+  }
+
   /** Lecture et pause : le lecteur les fait, puis les raconte. */
   setPaused(paused: boolean): void {
     if (this.view.paused === paused || this.view.closing) return;
     this.show({ paused });
     this.clock.set({ running: this.moves({ paused }) });
     this.teller.tell(this.load, { paused }, { kind: "pauseChanged" });
-  }
-
-  /** Qui veut savoir qu'un saut est posé, et où (temps du film) ; rend de quoi ne plus l'entendre. */
-  onLanded(hear: (seconds: number) => void): () => void {
-    this.landed = hear;
-    return () => { if (this.landed === hear) this.landed = null; };
-  }
-
-  setRate(rate: number): void {
-    if (this.view.rate !== rate) this.show({ rate });
   }
 
   /** Au temps du film. */
@@ -247,7 +240,6 @@ export class PlayerSession {
       case "overlay": return this.show({ overlay: news.view });
       case "presence": return this.show({ presence: news.presence });
       case "qualityNotice": return this.show({ notice: news });
-      case "room": return this.ports.tellRoom(news.effect);
       case "leave": return this.ports.leave(news.to);
     }
   }
@@ -268,6 +260,8 @@ export class PlayerSession {
       }
       case "play": return this.setPaused(false);
       case "pause": return this.setPaused(true);
+      // Le rattrapage doux d'une salle : le lecteur en place la prend au rendu.
+      case "rate": return this.view.rate === order.rate ? undefined : this.show({ rate: order.rate });
       default:
         if (this.taken === this.load) this.relay(order);
         else this.waiting.push(order);

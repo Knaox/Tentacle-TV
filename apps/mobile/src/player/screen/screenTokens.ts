@@ -34,24 +34,29 @@ export interface PlayerLayout {
 const LAND_SIDE = { wide: 62, small: 40 } as const;
 const SMALL_LAND = 700;
 
-export function usePlayerLayout(): PlayerLayout {
-  const { pad, width, height } = useKitSize();
+/** `beside` : le film partage l'écran avec le panneau d'une soirée ; il lui reste cette place, contre le haut et la gauche. */
+export function usePlayerLayout(beside: { width: number; height: number } | null = null): PlayerLayout {
+  const screen = useKitSize();
+  const { pad } = screen;
+  const width = beside?.width ?? screen.width;
+  const height = beside?.height ?? screen.height;
+  const shared = beside !== null;
   const insets = useChromeInsets();
   return useMemo(() => {
     const land = width > height;
-    const side = pad ? 34 : land ? LAND_SIDE[width < SMALL_LAND ? "small" : "wide"] : 18;
-    const top = insets.top + (pad || land ? 6 : 0);
-    const bottom = insets.bottom + (pad ? 10 : 2);
+    const side = pad ? 34 : shared ? 18 : land ? LAND_SIDE[width < SMALL_LAND ? "small" : "wide"] : 18;
+    const top = insets.top + (!shared && (pad || land) ? 6 : 0);
+    const bottom = (shared && height < screen.height ? 0 : insets.bottom) + (pad ? 10 : 2);
     // Les outils : debout, l'icône sur son nom.
     const tools = land || pad ? 40 : 54;
     return {
       pad, land, width, height, top, bottom,
-      left: Math.max(side, insets.left), right: Math.max(side, insets.right),
-      round: pad ? 72 : 58, play: pad ? 96 : 76, gap: pad ? 60 : land ? 56 : 34,
+      left: Math.max(side, insets.left), right: shared ? side : Math.max(side, insets.right),
+      round: pad ? 72 : shared ? 48 : 58, play: pad ? 96 : shared ? 60 : 76, gap: pad ? 60 : land ? (shared ? 30 : 56) : 34,
       headBottom: top + 58,
       // Les temps (20), la barre (44, son trait au milieu), les outils.
       footTop: bottom + 20 + 44 + tools,
       barTop: bottom + tools + 22 + 8,
     };
-  }, [pad, width, height, insets.top, insets.bottom, insets.left, insets.right]);
+  }, [pad, width, height, shared, screen.height, insets.top, insets.bottom, insets.left, insets.right]);
 }

@@ -1,10 +1,10 @@
 import { useCallback, useEffect } from "react";
-import { Platform } from "react-native";
 import { useRootNavigationState } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { NOTIFICATION_LIVE_KEYS, useRegisterPushDevice } from "@tentacle-tv/api-client";
+import { NOTIFICATION_LIVE_KEYS } from "@tentacle-tv/api-client";
 import type { StorageAdapter } from "@tentacle-tv/api-client";
 import { useOpenNotification } from "@/notifications/useOpenNotification";
+import { useRegisterDevice } from "@/notifications/useRegisterDevice";
 import { usePushSync } from "@/notifications/usePushSync";
 import { DISMISS_ACTION_IDENTIFIER } from "@/notifications/pushSyncRules";
 import { useMarkReadMobile } from "@/hooks/useNotificationsMobile";
@@ -12,7 +12,6 @@ import { readActiveProfile } from "@/family/profiles/profileSessionCore";
 import { STILL_WATCHING_NOTICE_TYPE } from "@/player/stillWatching/backgroundNotice";
 import {
   configureNotificationHandler,
-  registerForPushToken,
   addNotificationListeners,
   getInitialNotificationTap,
   type PushTapData,
@@ -33,7 +32,7 @@ export function PushRegistrationSync({
   // Une session de PROFIL (Famille) ne s'abonne pas : le serveur lui refuse
   // `/api/push` ; l'abonnement du compte de l'appareil reste celui d'avant.
   const token = readActiveProfile(storage) ? null : storage.getItem("tentacle_token");
-  const register = useRegisterPushDevice();
+  const register = useRegisterDevice();
   const queryClient = useQueryClient();
   // expo-router refuse de naviguer avant le montage de la racine : le tap de
   // démarrage à froid attend qu'elle existe.
@@ -41,23 +40,9 @@ export function PushRegistrationSync({
 
   useEffect(() => {
     if (!serverUrl || !token) return;
-    let cancelled = false;
-    void (async () => {
-      configureNotificationHandler();
-      const pushToken = await registerForPushToken();
-      if (!cancelled && pushToken) {
-        register.mutate({
-          token: pushToken,
-          platform: Platform.OS === "android" ? "android" : "ios",
-        });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // register est stable (mutation) — on ne réagit qu'au token/serverUrl.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverUrl, token]);
+    configureNotificationHandler();
+    void register();
+  }, [serverUrl, token, register]);
 
   // Tap sur une notification → la MÊME ouverture que la cloche
   // (`useOpenNotification`). La donnée fraîche est invalidée avant d'arriver :

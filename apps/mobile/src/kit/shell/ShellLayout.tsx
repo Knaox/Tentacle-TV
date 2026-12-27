@@ -45,7 +45,7 @@ export function ShellLayout({ state, descriptors, children }: ShellLayoutProps):
   return (
     <View style={st.fill}>
       {children}
-      <SkinProvider>
+      <SkinProvider place="frame">
         {root.mode === "music"
           ? <MusicChrome gone={chrome === "none"} />
           : <FilmChrome current={root.tab} stacked={root.stacked} chrome={chrome} />}

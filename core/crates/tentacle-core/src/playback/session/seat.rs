@@ -70,7 +70,10 @@ impl Seat {
 
     pub fn order(&self, order: PlayerOrder) {
         if let PlayerOrder::Seek { seconds } = &order {
-            self.with(|session| session.send_to(*seconds));
+            self.with(|session| {
+                session.send_to(*seconds);
+                session.room.sent_to = Some(*seconds + session.offset());
+            });
         }
         self.say(PlayerSessionNews::Order { order });
     }
@@ -93,6 +96,7 @@ impl Seat {
         self.order(PlayerOrder::Load {
             load: Box::new(PlayerLoad::clone(&load)),
         });
+        self.follow_room();
     }
 
     /// Dit l'état de la séance, s'il a changé.
@@ -106,7 +110,9 @@ impl Seat {
             })
         });
         if let Some(state) = changed.flatten() {
+            let failed = state.problem.is_some();
             self.say(PlayerSessionNews::State { state: Box::new(state) });
+            self.tell_the_room_a_failure(failed);
         }
     }
 }

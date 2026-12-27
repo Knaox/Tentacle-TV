@@ -24,6 +24,8 @@ use crate::host::TaskHandle;
 pub const WT_REACTION_TTL_MS: u64 = 2_600;
 pub const WT_GIF_TTL_MS: u64 = 4_200;
 pub const WT_CHAT_TOAST_TTL_MS: u64 = 5_000;
+/// L'attente du fil avant de le redemander (`chatHistoryRecovery.ts`).
+const HISTORY_WAIT_MS: u64 = 600;
 /// Le rythme auquel les « en train d'écrire » expirés s'effacent (ms).
 const TYPING_PRUNE_MS: u64 = 1_000;
 
@@ -81,7 +83,26 @@ pub fn on_room(context: &CoreContext, group_id: Option<&str>) {
     if changed {
         stop_typing(context, false);
         say(context);
+        if let Some(group_id) = group_id {
+            expect_history(context, group_id.to_owned());
+        }
     }
+}
+
+/// Le serveur envoie le fil à l'entrée dans la salle. Perdu en route (une connexion qui se rouvre), il se redemande une fois.
+/// Une salle qui vient de naître (epoch 0) n'en a pas : rien n'a pu être manqué.
+fn expect_history(context: &CoreContext, group_id: String) {
+    if server::room(context).is_none_or(|room| room.epoch <= 0.0) {
+        return;
+    }
+    let task = context.clone();
+    let _ = context.timers.after(HISTORY_WAIT_MS, move || {
+        let missing =
+            task.read_state(|chat: &WtChat| chat.state.group_id.as_ref() == Some(&group_id) && !chat.state.has_history);
+        if missing {
+            server::send(&task, &json!({ "type": "wt:syncRequest" }));
+        }
+    });
 }
 
 /// Un message du canal ; `true` s'il était au chat.

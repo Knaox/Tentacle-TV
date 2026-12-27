@@ -61,15 +61,17 @@ impl PlayerStage {
                 stage.sync_system_media(cx);
                 stage.follow_problem(cx);
                 stage.follow_outage(cx);
-                stage.render_wt(cx);
                 cx.notify();
             }),
             cx.observe(&overlay, |stage, overlay, cx| stage.on_overlay_changed(&overlay, cx)),
             cx.subscribe(&session, |stage, _, news: &SessionNews, cx| {
                 stage.on_session_news(news, cx)
             }),
-            cx.subscribe(&player, |stage, _, notice: &PlayerNotice, cx| {
-                stage.on_player_notice(notice, cx)
+            // L'incrustation fermée ou agrandie par le système ; le reste de ses avis va au moteur (`session/tell.rs`).
+            cx.subscribe(&player, |stage, _, notice: &PlayerNotice, cx| match notice {
+                PlayerNotice::PipClosed { restore } => stage.on_pip_closed(*restore, cx),
+                PlayerNotice::PipGrown => stage.on_pip_grown(cx),
+                _ => {}
             }),
         ];
         self.playing = Some(Playing {

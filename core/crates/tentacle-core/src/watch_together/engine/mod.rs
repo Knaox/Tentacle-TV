@@ -33,7 +33,7 @@ use super::constants::WT_DRIFT_LOOP_MS;
 use super::messages::WtServerMessage;
 use super::model::WtRoomState;
 use super::position::PlaybackAnchor;
-use super::session_rules::is_group_session_active;
+use super::session_rules::{is_barrier_participant, is_group_session_active};
 
 pub use port::{EngineOutput, Env, PlayerPort, Precision, Step};
 
@@ -136,6 +136,11 @@ impl SyncEngine {
                 .room
                 .as_ref()
                 .is_some_and(|room| room.item_id == self.item_id)
+    }
+
+    /// La salle attend que CE lecteur soit posé sur une cible.
+    pub fn barrier_waits_for_me(&self) -> bool {
+        self.on_group_item() && is_barrier_participant(self.shared.room.as_ref(), self.shared.self_id.as_deref())
     }
 
     /// La prochaine échéance du moteur (heure de l'appareil), s'il y en a une.

@@ -8,11 +8,12 @@
  *
  * L'ouverture se décide AVANT l'hydratation du stockage : `readBootIntroSettings`
  * lit le disque directement. Ensuite, `configureBootIntroSettings(storage)`
- * amorce le magasin que lisent les écrans de réglages.
+ * amorce le magasin que lisent les écrans de réglages. Un changement s'écrit par le moteur.
  */
 
 import { useCallback, useSyncExternalStore } from "react";
 import type { StorageAdapter } from "@tentacle-tv/api-client";
+import { sendDeviceSetting } from "../core/deviceSettings";
 
 export const BOOT_INTRO_KEY = "tentacle_boot_intro";
 export const BOOT_SOUND_KEY = "tentacle_boot_sound";
@@ -29,9 +30,6 @@ export const DEFAULT_BOOT_INTRO_SETTINGS: BootIntroSettings = { intro: true, sou
 /** Une valeur stockée : seul « 0 » coupe ; absente ou illisible, allumée. */
 export const settingOn = (raw: string | null | undefined): boolean => raw !== "0";
 
-const KEYS: Record<keyof BootIntroSettings, string> = { intro: BOOT_INTRO_KEY, sound: BOOT_SOUND_KEY };
-
-let storage: StorageAdapter | null = null;
 let current: BootIntroSettings = DEFAULT_BOOT_INTRO_SETTINGS;
 const listeners = new Set<() => void>();
 
@@ -46,7 +44,6 @@ export async function readBootIntroSettings(read: (key: string) => Promise<strin
 }
 
 export function configureBootIntroSettings(adapter: StorageAdapter): void {
-  storage = adapter;
   current = { intro: settingOn(adapter.getItem(BOOT_INTRO_KEY)), sound: settingOn(adapter.getItem(BOOT_SOUND_KEY)) };
   notify();
 }
@@ -56,8 +53,7 @@ export const getBootIntroSettings = (): BootIntroSettings => current;
 export function setBootIntroSetting(key: keyof BootIntroSettings, value: boolean): void {
   if (current[key] === value) return;
   current = { ...current, [key]: value };
-  if (value) storage?.removeItem(KEYS[key]);
-  else storage?.setItem(KEYS[key], "0");
+  sendDeviceSetting({ setting: key === "intro" ? "bootIntro" : "bootSound", value });
   notify();
 }
 

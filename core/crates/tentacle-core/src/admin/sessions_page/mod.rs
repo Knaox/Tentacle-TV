@@ -46,6 +46,10 @@ pub struct SessionCard {
     pub subline: Option<String>,
     pub listening: bool,
     pub artwork: Option<String>,
+    /// L'image LARGE du titre (téléphone et tablette) ; `None` pour une écoute ou un titre hors de la bibliothèque.
+    pub scene: Option<String>,
+    /// La photo du compte ; `None` : il n'en a pas.
+    pub face: Option<String>,
     pub from_extension: bool,
     pub offers_message: bool,
     /// `direct`, `remux`, `audio`, `video`, `pending`.
@@ -64,6 +68,7 @@ pub struct SessionCard {
 pub struct IdleSession {
     pub id: String,
     pub user_name: String,
+    pub face: Option<String>,
     pub family_guest_of: Option<String>,
     pub app: SessionApp,
     pub via_tentacle: bool,
@@ -83,6 +88,8 @@ pub struct GroupMember {
     /// `notInPlayback`, `buffering`, `drift`, `inSync` (clés de l'espace `sessions`).
     pub status: String,
     pub drift_ms: Option<i64>,
+    /// La photo du compte, quand sa session est reconnue.
+    pub face: Option<String>,
     /// Lit sans session reconnue.
     pub no_session: bool,
     pub app: Option<SessionApp>,
@@ -101,6 +108,7 @@ pub struct GroupCard {
     pub run_time_ticks: Option<f64>,
     pub title: Option<NowPlayingTitle>,
     pub artwork: Option<String>,
+    pub scene: Option<String>,
     pub members: Vec<GroupMember>,
     /// Personne n'y lit et le serveur ferme une telle salle (`sessions.groupChat`).
     pub closing: bool,

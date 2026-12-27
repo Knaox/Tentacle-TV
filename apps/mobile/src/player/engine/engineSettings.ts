@@ -5,12 +5,13 @@
  * le compte — d'où le stockage de l'application (clés `tentacle_*`, listées
  * dans `STORAGE_KEYS`), comme `deviceSettings.ts` du hors ligne.
  *
- * Amorcé par `configureEngineSettings(storage)` après l'hydratation ; sans
- * effet au chargement.
+ * Lus ici à l'ouverture (`configureEngineSettings`, après l'hydratation) ; écrits par le MOTEUR.
  */
 
 import { useSyncExternalStore } from "react";
 import type { StorageAdapter } from "@tentacle-tv/api-client";
+import type { DeviceSettingChange } from "@tentacle-tv/core/generated/DeviceSettingChange";
+import { sendDeviceSetting } from "@/core/deviceSettings";
 import type { VideoEngineSetting } from "./types";
 
 const ENGINE_KEY = "tentacle_video_engine";
@@ -56,7 +57,6 @@ export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
   matchFrameRate: true,
 };
 
-let storage: StorageAdapter | null = null;
 let current: EngineSettings = DEFAULT_ENGINE_SETTINGS;
 const listeners = new Set<() => void>();
 
@@ -83,42 +83,25 @@ function read(adapter: StorageAdapter): EngineSettings {
 }
 
 export function configureEngineSettings(adapter: StorageAdapter): void {
-  storage = adapter;
   current = read(adapter);
   notify();
 }
 
 export const getEngineSettings = (): EngineSettings => current;
 
+/** Montré tout de suite ; le moteur l'écrit. */
 export function setEngineSetting<K extends keyof EngineSettings>(key: K, value: EngineSettings[K]): void {
   if (current[key] === value) return;
   current = { ...current, [key]: value };
-  switch (key) {
-    case "engine":
-      if (value === "auto") storage?.removeItem(ENGINE_KEY);
-      else storage?.setItem(ENGINE_KEY, String(value));
-      break;
-    case "preferSystemAtmos":
-      if (value) storage?.setItem(SYSTEM_ATMOS_KEY, "1");
-      else storage?.removeItem(SYSTEM_ATMOS_KEY);
-      break;
-    case "styledSubtitlesViaMpv":
-      if (value) storage?.removeItem(STYLED_SUBTITLES_KEY);
-      else storage?.setItem(STYLED_SUBTITLES_KEY, "0");
-      break;
-    case "subtitleScale":
-      storage?.setItem(SUBTITLE_SCALE_KEY, String(value));
-      break;
-    case "subtitlePosition":
-      storage?.setItem(SUBTITLE_POSITION_KEY, String(value));
-      break;
-    case "matchFrameRate":
-      if (value) storage?.removeItem(MATCH_FRAME_RATE_KEY);
-      else storage?.setItem(MATCH_FRAME_RATE_KEY, "0");
-      break;
-  }
+  sendDeviceSetting({ setting: SETTING[key], value } as DeviceSettingChange);
   notify();
 }
+
+/** Le nom de chaque réglage au moteur. */
+const SETTING = {
+  engine: "player", preferSystemAtmos: "preferSystemAtmos", styledSubtitlesViaMpv: "styledSubtitles", subtitleScale: "subtitleScale",
+  subtitlePosition: "subtitlePosition", matchFrameRate: "matchFrameRate",
+} as const satisfies Record<keyof EngineSettings, DeviceSettingChange["setting"]>;
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);

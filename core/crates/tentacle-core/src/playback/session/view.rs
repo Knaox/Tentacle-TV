@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use super::order::{PlayerEngine, PlayerOrder};
 use super::wait::PlayerWaiting;
-use crate::playback::overlay::{PlaybackOverlayEffect, PlaybackOverlayView};
+use crate::playback::overlay::PlaybackOverlayView;
 use crate::playback::problems::ProblemModel;
 use crate::playback::quality::{QualityDrop, QualityDropNoticeView, QualityPreset, SourceQuality};
 use crate::playback::recovery::OutageNoticeModel;
@@ -110,6 +110,8 @@ pub struct PlayerSessionState {
     pub waiting: Option<PlayerWaiting>,
     /// Où va le film, en secondes, tant qu'un saut n'a pas atterri : la barre le montre à la place de la position.
     pub seek_target: Option<f64>,
+    /// Ce titre est celui de la salle « Regarder ensemble » : « Lecture » se demande (`PlayerGesture::Play`).
+    pub in_room: bool,
 }
 
 /// « Vous regardez encore ? »
@@ -171,10 +173,6 @@ pub enum PlayerSessionNews {
     QualityNotice {
         notice: QualityDropNoticeView,
         forgettable: bool,
-    },
-    /// Ce que la salle tenue par l'app doit entendre.
-    Room {
-        effect: PlaybackOverlayEffect,
     },
     Leave {
         to: PlayerExit,

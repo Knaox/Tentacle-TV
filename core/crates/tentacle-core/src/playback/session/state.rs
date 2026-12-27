@@ -16,8 +16,8 @@ use super::problem::Trouble;
 use super::quality::{AutoCap, DropHint, Tier};
 use super::report::{PlayerFacts, PlayerPhase, PlayerTracks};
 use super::reports::Mailbox;
-use super::room::PlayerRoom;
-use super::setup::{PlayerNeighbours, PlayerSetup, PlayerTarget};
+use super::room::RoomPort;
+use super::setup::{PlayerDevice, PlayerNeighbours, PlayerSetup, PlayerTarget};
 use super::view::{PlayerKept, PlayerOpening, PlayerQuality, PlayerSessionState};
 use super::wait::Waits;
 use crate::offline::engine::local_playback::OfflineLocalSource;
@@ -38,6 +38,8 @@ pub(super) struct PlayerSessions {
     pub outage_seen: Option<String>,
     /// Les baisses de qualité déjà dites dans ce lancement.
     pub drops_told: Vec<String>,
+    /// La séance dont le lecteur est dans la salle « Regarder ensemble ».
+    pub in_place: Option<u32>,
     /// La santé de Jellyfin s'écoute (une fois par moteur).
     pub listening: bool,
 }
@@ -103,8 +105,8 @@ pub(super) struct Session {
     pub passages: Passages,
     pub waits: Waits,
     pub away: Away,
-    /// La salle que l'app tient elle-même.
-    pub room: Option<PlayerRoom>,
+    /// Ce lecteur dans une salle « Regarder ensemble ».
+    pub room: RoomPort,
     /// Les rappels du compte sur « Qualité réduite ».
     pub drop_hint: DropHint,
     /// La séance se ferme : plus rien n'y change que ses derniers rapports.
@@ -119,6 +121,7 @@ impl Session {
             version: target.version.clone().filter(|version| !version.is_empty()),
             start: target.start_seconds,
             engine: EngineSeat::of(setup.device),
+            room: RoomPort::new(matches!(setup.device, PlayerDevice::Mobile { .. })),
             target,
             setup,
             neighbours,
@@ -155,7 +158,6 @@ impl Session {
             passages: Passages::default(),
             waits: Waits::default(),
             away: Away::default(),
-            room: None,
             drop_hint: DropHint::default(),
             closed: false,
             said: PlayerSessionState::default(),
@@ -232,6 +234,7 @@ impl Session {
             missing_file: self.trouble.missing_file,
             waiting: self.waiting(),
             seek_target: self.waits.target().or_else(|| self.lost_on_the_way()),
+            in_room: self.room.on_item,
         }
     }
 }

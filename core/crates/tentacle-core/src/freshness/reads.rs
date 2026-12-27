@@ -177,6 +177,20 @@ pub const READS: &[Read] = &[
     read("accounts.userRights", 60, &[Rights]),
     read("accounts.settingsHere", 30, &[Server, Rights, Family, Devices]),
     read("accounts.playbackPrefs", 30, &[Preferences]),
+    // « Moi » et ses pages, sur un téléphone ou une tablette
+    read("accounts.handheldHere", 30, &[Server, Rights, Family, Devices, Kept]).at_launch(),
+    read("accounts.handheldLists", 30, &[Watchlist, Favorites]).at_launch(),
+    read("accounts.handheldPlayback", 30, &[Preferences]),
+    read(
+        "accounts.handheldHome",
+        30,
+        &[Home, Libraries, Preferences, LinkedAccounts],
+    ),
+    read("accounts.handheldPush", 60, &[Notifications]),
+    // « Vos couleurs » : le choix du profil ne change que par `choose` ; les thèmes prêts, jamais.
+    read("appearance.choice", 300, &[]),
+    rule("appearance.themes"),
+    rule("appearance.theme"),
     read("accounts.libraryPrefs", 30, &[Preferences]),
     read("accounts.hints", 300, &[Preferences]),
     read("accounts.prefRead", 30, &[Preferences]),

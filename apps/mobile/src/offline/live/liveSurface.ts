@@ -123,3 +123,6 @@ export function platformLiveSurface(): LiveSurface {
 export function liveTransfersSupported(): boolean {
   return platformLiveSurface().available();
 }
+
+/** Sur Android, le suivi EST une notification : le montrer demande la permission. Sur iOS, le système a son propre interrupteur. */
+export const LIVE_IS_NOTICE = Platform.OS === "android";

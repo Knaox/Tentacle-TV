@@ -23,7 +23,7 @@ pub(super) struct ProblemState {
 
 impl PlayerStage {
     /// Après chaque pas de la séance et du lecteur : un échec NOUVEAU ramène la lecture dans la page (il ne se lit pas
-    /// dans la fenêtre PiP) et libère la salle, qui ne l'attend plus.
+    /// dans la fenêtre PiP).
     pub(super) fn follow_problem(&mut self, cx: &mut Context<Self>) {
         let Some(playing) = &self.playing else { return };
         self.problem.started |= playing.player.read(cx).state().started;
@@ -41,9 +41,6 @@ impl PlayerStage {
         self.problem.missing = state.missing_file;
         if fails || gone {
             self.leave_pip_for_problem(cx);
-        }
-        if fails {
-            self.wt_fatal(cx);
         }
     }
 

@@ -13,6 +13,7 @@ use crate::admin::sessions::{delivery_of, is_listening, listening_line, now_play
 use crate::jellyfin::JellyfinClient;
 use crate::library::cards::image_url::{ImageBox, image_url_boxed};
 use crate::offline::rules::js_date::js_date_parse;
+use crate::text::encode_uri_component;
 
 const DELIVERY_ORDER: [&str; 5] = ["direct", "remux", "audio", "video", "pending"];
 
@@ -51,6 +52,21 @@ fn artwork(item: &Value, listening: bool, width: u32, ctx: &PageContext<'_>) -> 
         Some(80),
         s(item, "imageTag"),
     ))
+}
+
+/// L'image large d'un titre de la bibliothèque : celle que montre un écran de poche, en grand.
+fn scene(item: &Value, listening: bool, ctx: &PageContext<'_>) -> Option<String> {
+    let id = s(item, "imageItemId").filter(|id| !id.is_empty() && !listening)?;
+    let size = ImageBox::width(960);
+    Some(image_url_boxed(ctx.jellyfin?, id, "Backdrop", size, Some(80), None))
+}
+
+/// La photo d'un compte, à son étiquette : une photo changée change d'adresse.
+fn face(session: &Value, ctx: &PageContext<'_>) -> Option<String> {
+    let tag = s(session, "userImageTag").filter(|tag| !tag.is_empty())?;
+    let id = encode_uri_component(s(session, "userId").filter(|id| !id.is_empty())?);
+    let query = [("maxWidth", "160"), ("quality", "85"), ("tag", tag)];
+    Some(ctx.jellyfin?.url(&format!("/Users/{id}/Images/Primary"), &query))
 }
 
 fn source_line(session: &Value) -> Option<String> {
@@ -93,6 +109,8 @@ fn card(session: &Value, item: &Value, ctx: &PageContext<'_>) -> SessionCard {
         subline: listening_line(item).or(year),
         listening,
         artwork: artwork(item, listening, 160, ctx),
+        scene: scene(item, listening, ctx),
+        face: face(session, ctx),
         from_extension: b(item, "fromExtension"),
         offers_message: session_offers_message(Some(item)),
         delivery: delivery.to_owned(),
@@ -146,6 +164,7 @@ fn member(m: &Value, sessions: &[Value], ctx: &PageContext<'_>) -> GroupMember {
         is_host: b(m, "isHost"),
         status: status.to_owned(),
         drift_ms: drift.map(|d| d.round() as i64),
+        face: session.and_then(|x| face(x, ctx)),
         no_session: session.is_none() && in_playback,
         app: session.map(session_app),
         delivery: session
@@ -175,6 +194,7 @@ fn group(g: &Value, sessions: &[Value], ctx: &PageContext<'_>) -> (GroupCard, Ta
         run_time_ticks: item.and_then(|i| n(i, "runTimeTicks")),
         title: item.map(now_playing_title),
         artwork: item.and_then(|i| artwork(i, false, 120, ctx)),
+        scene: item.and_then(|i| scene(i, is_listening(i), ctx)),
         closing: ctx.group_chat
             && members
                 .iter()
@@ -218,6 +238,7 @@ pub fn build_page(raw: &Value, ctx: &PageContext<'_>) -> SessionsPage {
             None => idle.push(IdleSession {
                 id,
                 user_name: s(session, "userName").unwrap_or("").to_owned(),
+                face: face(session, ctx),
                 family_guest_of: s(session, "familyGuestOf").map(str::to_owned),
                 app: session_app(session),
                 via_tentacle: b(session, "viaTentacle"),

@@ -14,7 +14,15 @@ appText: string, viaTentacle: boolean, supportsRemoteControl: boolean, isPaused:
 /**
  * L'année d'un film, ou « Artistes · Album » d'une écoute.
  */
-subline: string | null, listening: boolean, artwork: string | null, fromExtension: boolean, offersMessage: boolean, 
+subline: string | null, listening: boolean, artwork: string | null, 
+/**
+ * L'image LARGE du titre (téléphone et tablette) ; `None` pour une écoute ou un titre hors de la bibliothèque.
+ */
+scene: string | null, 
+/**
+ * La photo du compte ; `None` : il n'en a pas.
+ */
+face: string | null, fromExtension: boolean, offersMessage: boolean, 
 /**
  * `direct`, `remux`, `audio`, `video`, `pending`.
  */

@@ -24,4 +24,9 @@ screen?: string,
  * Le client sait poser les marques du compte sur un titre TMDB (noter, Ma liste, « j'aime » :
  * `viewMark`, `viewRate`). Sans cela, ces gestes sont retirés des vues qu'il lit.
  */
-titleMarks?: boolean, };
+titleMarks?: boolean, 
+/**
+ * Le client reçoit ses vues RANGÉES (`arrange`) : le mur ou les lignes, les couleurs d'une affiche, les filtres
+ * posés, les jours d'un calendrier. Sans cela, la vue est telle que l'extension la sert.
+ */
+arranged?: boolean, };

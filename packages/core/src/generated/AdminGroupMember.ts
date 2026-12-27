@@ -10,6 +10,10 @@ export type AdminGroupMember = { userId: string, userName: string, isHost: boole
  */
 status: string, driftMs: number | null, 
 /**
+ * La photo du compte, quand sa session est reconnue.
+ */
+face: string | null, 
+/**
  * Lit sans session reconnue.
  */
 noSession: boolean, app: AdminSessionApp | null, delivery: string | null, };

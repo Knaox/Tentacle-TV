@@ -121,9 +121,10 @@ export function SheetView({ sheet, placement, pad, room }: { sheet: SheetSpec; p
     transform: [{ translateX: side ? at.value : 0 }, { translateY: side ? 0 : at.value }],
   }), [side]);
 
-  const scroll = useMemo(() => ({ scrollTop, drag }), [scrollTop, drag]);
-  const onLayout = (e: LayoutChangeEvent) => setSize(Math.round(e.nativeEvent.layout.height));
   const { shape, radius, maxHeight, spare = 0, ...position } = frame;
+  const foot = shape === "bottom" && room.keyboard === 0 ? Math.max(0, room.safeBottom - 14) : 0;
+  const scroll = useMemo(() => ({ scrollTop, drag, foot }), [scrollTop, drag, foot]);
+  const onLayout = (e: LayoutChangeEvent) => setSize(Math.round(e.nativeEvent.layout.height));
   const gutter = pad && !side ? 26 : SHEET_GUTTER;
   const free = room.height - room.keyboard;
 
@@ -143,7 +144,7 @@ export function SheetView({ sheet, placement, pad, room }: { sheet: SheetSpec; p
               layout={GROW}
               accessibilityLabel={sheet.label}
               style={[
-                { maxHeight, borderRadius: radius, paddingBottom: shape === "bottom" && room.keyboard === 0 ? Math.max(0, room.safeBottom - 14) : 0 },
+                { maxHeight, borderRadius: radius },
                 side && st.tall, shape === "card" && st.wide, st.sheet, { boxShadow: SHEET_SHADOW[mode] },
               ]}
             >
