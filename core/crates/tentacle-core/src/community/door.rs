@@ -107,9 +107,10 @@ pub async fn handle(context: &CoreContext, intent: CommunityIntent) -> Result<Co
             lang,
             time_zone,
             refresh,
+            tz_offset_minutes,
         } => {
             let stats = stats::mine(context, &period, &lang, &time_zone, refresh).await?;
-            let insight = stats_view::insight_of(&stats);
+            let insight = stats_view::insight_of(&stats, tz_offset_minutes);
             let locale = stats_view::format::StatsLocale::of(&lang);
             let mut page = stats_view::page::page_of(&stats, &insight.badges, locale);
             if let Ok(jellyfin) = context.jellyfin() {

@@ -1,7 +1,7 @@
 //! La frise : ce qu'elle dit, et ce qu'elle refuse d'inventer.
 use serde_json::{Value, json};
 
-use super::model::{Band, Frieze, Unit, days_of};
+use super::frieze::{Band, Frieze, Unit, days_of};
 
 fn answer(unit: &str, buckets: Value, movies: Value) -> Value {
     json!({

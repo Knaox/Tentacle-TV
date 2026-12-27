@@ -122,6 +122,7 @@ async fn load(client: Client, period: &'static str) -> Result<Answer, Refused> {
         lang: i18n::current_lang().code().to_owned(),
         time_zone: device_time_zone(),
         refresh: false,
+        tz_offset_minutes: tentacle_gpui_kit::device::tz_offset_minutes(),
     };
     match client.ask(intent).await? {
         CommunityAnswer::Stats { page, stats, .. } => Ok(Arc::new((*page, stats))),

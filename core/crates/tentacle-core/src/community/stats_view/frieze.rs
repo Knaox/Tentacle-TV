@@ -5,15 +5,21 @@
 //!   mois sur l'année, des mois ou des années depuis le début : la frise prend le pas qu'il donne.
 //! - Ses COULEURS : les titres vus pour la DERNIÈRE fois dans ce pas (films et séries de la réponse, un
 //!   jour chacun). Leur bande a la largeur de leur temps ; le reste du pas est INCONNU, et se dit tel.
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
+
+use crate::family::iso_date::js_date_parse;
+use crate::text::calendar::civil_from_days;
 #[cfg(test)]
-use tentacle_client::days_from_civil;
-use tentacle_client::{civil_from_days, iso_date_ms};
+use crate::text::calendar::days_from_civil;
 
 const DAY_MS: i64 = 86_400_000;
 
 /// Un titre daté : son nom, son temps sur la période, le jour local de sa dernière lecture.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "StatsFriezeTitle")]
 pub struct Dated {
     pub id: String,
     pub name: String,
@@ -23,7 +29,9 @@ pub struct Dated {
 }
 
 /// La bande d'un titre dans sa colonne, de `from` à `to` (parts de sa largeur).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "StatsFriezeBand")]
 pub struct Band {
     /// Son rang dans `Frieze::titles`.
     pub title: usize,
@@ -31,7 +39,9 @@ pub struct Band {
     pub to: f32,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "StatsFriezeColumn")]
 pub struct Column {
     /// « AAAA-MM-JJ », « AAAA-MM » ou « AAAA ».
     pub key: String,
@@ -39,6 +49,10 @@ pub struct Column {
     pub estimated: f64,
     /// Dans l'ordre des jours.
     pub bands: Vec<Band>,
+    /// Le titre qui y pèse le plus (son rang) : la couleur d'une colonne trop fine pour ses bandes.
+    pub main: Option<usize>,
+    /// Elle porte un repère au pied.
+    pub labelled: bool,
 }
 
 impl Column {
@@ -46,14 +60,19 @@ impl Column {
         self.measured + self.estimated
     }
 
-    /// Le titre qui y pèse le plus : la couleur d'une colonne trop fine pour ses bandes.
     pub fn main_title(&self) -> Option<usize> {
-        let widest = |a: &&Band, b: &&Band| (a.to - a.from).total_cmp(&(b.to - b.from));
-        self.bands.iter().max_by(widest).map(|band| band.title)
+        self.main
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+fn widest(bands: &[Band]) -> Option<usize> {
+    let wider = |a: &&Band, b: &&Band| (a.to - a.from).total_cmp(&(b.to - b.from));
+    bands.iter().max_by(wider).map(|band| band.title)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "StatsFriezeUnit")]
 pub enum Unit {
     Day,
     Month,
@@ -71,18 +90,22 @@ impl Unit {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "StatsFrieze")]
 pub struct Frieze {
     pub unit: Unit,
     pub columns: Vec<Column>,
     pub titles: Vec<Dated>,
     /// Le temps des titres « vus » sans date fiable : nulle part sur la frise.
     pub undated: f64,
+    /// La colonne la plus haute.
+    pub peak: Option<usize>,
 }
 
 /// Le jour local d'un instant ISO.
 fn local_day(iso: &str, offset_minutes: i32) -> Option<String> {
-    let at = iso_date_ms(iso)? as i64 + i64::from(offset_minutes) * 60_000;
+    let at = js_date_parse(iso)? + i64::from(offset_minutes) * 60_000;
     let (year, month, day) = civil_from_days(at.div_euclid(DAY_MS));
     Some(format!("{year:04}-{month:02}-{day:02}"))
 }
@@ -152,20 +175,29 @@ impl Frieze {
                 let key = bucket["key"].as_str().unwrap_or_default().to_owned();
                 let measured = bucket["measuredSeconds"].as_f64().unwrap_or(0.0);
                 let estimated = bucket["estimatedSeconds"].as_f64().unwrap_or(0.0);
+                let bands = bands(&titles, unit, &key, measured + estimated);
                 Column {
-                    bands: bands(&titles, unit, &key, measured + estimated),
+                    main: widest(&bands),
+                    bands,
+                    labelled: false,
                     key,
                     measured,
                     estimated,
                 }
             })
             .collect();
-        (!columns.is_empty()).then(|| Self {
+        let mut frieze = (!columns.is_empty()).then(|| Self {
             unit,
             columns,
             titles,
             undated: timeline["undatedSeconds"].as_f64().unwrap_or(0.0),
-        })
+            peak: None,
+        })?;
+        frieze.peak = frieze.peak();
+        for rank in 0..frieze.columns.len() {
+            frieze.columns[rank].labelled = frieze.labelled(rank);
+        }
+        Some(frieze)
     }
 
     /// La colonne la plus haute.

@@ -5,6 +5,9 @@
 
 pub mod badges;
 pub mod format;
+pub mod frieze;
+#[cfg(test)]
+mod frieze_tests;
 pub mod page;
 pub mod posters;
 pub mod rhythm;
@@ -37,10 +40,12 @@ pub struct StatsInsight {
     pub heat: Vec<f64>,
     /// L'échelle de la frise, en heures.
     pub timeline_axis: Axis,
+    /// L'année en couleurs : ses colonnes, et les titres qui les teintent.
+    pub frieze: Option<frieze::Frieze>,
 }
 
-/// La lecture d'une réponse de `/api/stats/me`.
-pub fn insight_of(stats: &Value) -> StatsInsight {
+/// La lecture d'une réponse de `/api/stats/me` ; `tz_offset_minutes` : le décalage de l'appareil (Paris l'été : 120).
+pub fn insight_of(stats: &Value, tz_offset_minutes: i32) -> StatsInsight {
     let grid: Vec<f64> = stats["rhythm"]["grid"]
         .as_array()
         .map(|cells| cells.iter().map(|cell| cell.as_f64().unwrap_or(0.0)).collect())
@@ -65,6 +70,7 @@ pub fn insight_of(stats: &Value) -> StatsInsight {
         badges: viewer_badges(&input, BADGES_MAX, &rhythm),
         heat: grid.iter().map(|value| heat_level(*value, max)).collect(),
         timeline_axis: nice_axis(hours, 4.0),
+        frieze: frieze::Frieze::of(stats, tz_offset_minutes),
         rhythm,
     }
 }
