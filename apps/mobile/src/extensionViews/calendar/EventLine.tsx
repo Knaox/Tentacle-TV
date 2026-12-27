@@ -9,18 +9,18 @@ import { ViewPicture } from "../pieces/ViewPicture";
 import type { ViewCalendarEvent } from "../types";
 
 export function useEventPress(event: ViewCalendarEvent, at: string) {
-  const { act, pluginId } = useViewScope();
+  const { act, aim, pluginId } = useViewScope();
   const { open, subject } = event;
   const press = useCallback(() => {
     if (open) act(open, { at: `${at}/${event.id}`, from: { seed: { title: event.title, image: event.image?.url, backdrop: event.backdrop?.url, note: event.subtitle, badges: event.badges }, subject } });
   }, [open, act, at, event, subject]);
-  return { press: open ? press : undefined, origin: originOf(pluginId, open, subject), label: [event.time, event.title, event.subtitle, saidOf(event.badges)].filter(Boolean).join(", ") };
+  return { touch: open ? () => aim(open, event.image?.url) : undefined, press: open ? press : undefined, origin: originOf(pluginId, open, subject), label: [event.time, event.title, event.subtitle, saidOf(event.badges)].filter(Boolean).join(", ") };
 }
 
 export const EventLine = memo(function EventLine({ event, at }: { event: ViewCalendarEvent; at: string }) {
-  const { press, origin, label } = useEventPress(event, at);
+  const { touch, press, origin, label } = useEventPress(event, at);
   return (
-    <Press label={label} scale={0.985} onPress={press} style={st.line}>
+    <Press label={label} scale={0.985} onPressIn={touch} onPress={press} style={st.line}>
       <ViewPicture image={event.image?.url} name={event.title} radius={10} origin={origin} style={st.poster} />
       <View style={st.words}>
         <Title size="item" lines={2}>{event.title}</Title>

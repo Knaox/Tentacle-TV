@@ -18,7 +18,7 @@ export const seedOfLine = (item: ViewListItem) => ({ title: item.title, image: i
 
 /** Un appui l'ouvre (ou la choisit), un appui long dit ses gestes : la même chose sur une affiche et sur une ligne. */
 export function useLinePress(item: ViewListItem, at: string) {
-  const { act, pane } = useViewScope();
+  const { act, aim, pane } = useViewScope();
   const picked = usePicked(at, item.id);
   const here = `${at}/${item.id}`;
   const { open, subject } = item;
@@ -31,19 +31,19 @@ export function useLinePress(item: ViewListItem, at: string) {
     haptic("longPress");
     holdItem({ pane, title: item.title, note: item.subtitle ?? item.text, image: item.image?.url, badges: item.badges, open, primary: item.primary, actions: item.actions, at: here, from: { seed: seedOfLine(item), subject } });
   }, [item, open, here, subject, pane]);
-  return { picked, here, press: open || picked.picking ? press : undefined, hold: gestures && !picked.picking ? hold : undefined };
+  return { picked, here, touch: open ? () => aim(open, item.image?.url) : undefined, press: open || picked.picking ? press : undefined, hold: gestures && !picked.picking ? hold : undefined };
 }
 
 export const WallItem = memo(function WallItem({ item, at, width }: { item: ViewListItem; at: string; width: number }) {
   const { t } = useTranslation("extensionViews");
   const { pluginId } = useViewScope();
-  const { picked, here, press, hold } = useLinePress(item, at);
+  const { picked, here, touch, press, hold } = useLinePress(item, at);
   const line = item.progress?.label ?? item.journey?.hint ?? item.text ?? item.subtitle;
   return (
     <View style={{ width }}>
       <Press
         label={[item.title, saidOf(item.badges), line].filter(Boolean).join(", ")} state={picked.picking ? { checked: picked.on } : undefined}
-        onPress={press} onLongPress={hold} holdLabel={hold ? t("moreActions") : undefined}
+        onPressIn={touch} onPress={press} onLongPress={hold} holdLabel={hold ? t("moreActions") : undefined}
       >
         <ViewPicture image={item.image?.url} name={item.title} radius={16} reveal={item.reveal} progress={item.progress} origin={originOf(pluginId, item.open, item.subject)} large />
         {picked.picking ? <View style={st.check}><Icon name={picked.on ? "check_circle-fill" : "circle_dashed-regular"} size={28} color="#ffffff" /></View> : null}

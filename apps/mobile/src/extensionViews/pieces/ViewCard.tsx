@@ -33,7 +33,7 @@ interface ViewCardProps {
 
 export const ViewCard = memo(function ViewCard({ item, at, layout, width }: ViewCardProps) {
   const { t } = useTranslation("extensionViews");
-  const { act, pluginId, pane } = useViewScope();
+  const { act, aim, pluginId, pane } = useViewScope();
   const picture = useRef<View>(null);
   const picked = usePicked(at, item.id);
   const here = `${at}/${item.id}`;
@@ -54,7 +54,7 @@ export const ViewCard = memo(function ViewCard({ item, at, layout, width }: View
   return (
     <Press
       label={[item.title, item.band?.label, saidOf(item.badges), note].filter(Boolean).join(", ")} state={picked.picking ? { checked: picked.on } : undefined}
-      onPress={open || picked.picking ? press : undefined} onLongPress={gestures && !picked.picking ? hold : undefined} holdLabel={gestures ? t("moreActions") : undefined}
+      onPressIn={open ? () => aim(open, item.image?.url) : undefined} onPress={open || picked.picking ? press : undefined} onLongPress={gestures && !picked.picking ? hold : undefined} holdLabel={gestures ? t("moreActions") : undefined}
       style={{ width }}
     >
       <ViewPicture

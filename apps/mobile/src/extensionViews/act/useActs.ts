@@ -9,6 +9,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { askOrRefuse } from "@tentacle-tv/api-client";
 import type { ExtViewOpen } from "@tentacle-tv/core/generated/ExtViewOpen";
+import { aimLook } from "@/kit";
 import { toast, useGoToRoot } from "@/kit/shell";
 import { openPlayer } from "@/player/openPlayer";
 import { trailerRouteHref } from "@/trailers/trailerRoute";
@@ -154,6 +155,12 @@ export function useActs({ address, view, place, close }: Host): ViewActs {
     else run(action, options);
   }, [pane, run]);
 
+  const aim = useCallback<ViewScope["aim"]>((open, picture) => {
+    if (open?.do.kind !== "view" || open.disabled) return;
+    void askOrRefuse({ domain: "extensions", type: "viewOpen", pluginId, path: open.do.path, state: open.do.params, client: now.current.client }).catch(() => undefined);
+    if (picture) aimLook({ id: picture, pictures: [picture] });
+  }, [pluginId]);
+
   const more = useCallback<ViewScope["more"]>((at, next, kind) => {
     const before = pane.get().more[at] ?? { items: [], next: undefined, loading: false };
     if (before.loading) return;
@@ -173,7 +180,7 @@ export function useActs({ address, view, place, close }: Host): ViewActs {
   }, [run]);
   const rated = useCallback((changed: boolean) => { setRating(null); if (changed) void refresh(true); }, [refresh]);
 
-  const scope = useMemo<ViewScope>(() => ({ pluginId, place, pane, act, restate, more }), [pluginId, place, pane, act, restate, more]);
+  const scope = useMemo<ViewScope>(() => ({ pluginId, place, pane, act, aim, restate, more }), [pluginId, place, pane, act, aim, restate, more]);
   return { scope, confirming, settle, rating, rated, sheet, openSheet: setSheet };
 }
 

@@ -31,9 +31,9 @@ export const WeekColumns = memo(function WeekColumns({ days, at }: { days: reado
 });
 
 function ColumnEvent({ event, at }: { event: ViewCalendarEvent; at: string }) {
-  const { press, origin, label } = useEventPress(event, at);
+  const { touch, press, origin, label } = useEventPress(event, at);
   return (
-    <Press label={label} onPress={press}>
+    <Press label={label} onPressIn={touch} onPress={press}>
       <ViewPicture image={event.image?.url} name={event.title} badge={event.badges[0]} origin={origin} />
       <Txt kind="card" lines={2} style={st.name}>{event.title}</Txt>
       <Txt kind="cardNote" tone="ink3" lines={2}>{event.time ? <Txt kind="cardNote" tone="key" num>{event.time}  </Txt> : null}{event.subtitle}</Txt>

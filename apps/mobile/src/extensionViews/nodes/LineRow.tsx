@@ -29,7 +29,7 @@ interface LineRowProps {
 export const LineRow = memo(function LineRow({ item, at, thumb, framed }: LineRowProps) {
   const { t } = useTranslation("extensionViews");
   const { pluginId } = useViewScope();
-  const { picked, here, press, hold } = useLinePress(item, at);
+  const { picked, here, touch, press, hold } = useLinePress(item, at);
   const share = useLiveShare(item.progress);
   const facts = [item.subtitle, ...item.meta].filter(Boolean).join("  ");
   const glyph = iconOf(item.icon);
@@ -56,7 +56,7 @@ export const LineRow = memo(function LineRow({ item, at, thumb, framed }: LineRo
     <View>
       <View style={st.line}>
         {press || hold
-          ? <Press label={label} state={picked.picking ? { checked: picked.on } : undefined} scale={0.985} onPress={press} onLongPress={hold} holdLabel={hold ? t("moreActions") : undefined} style={st.main}>{words}</Press>
+          ? <Press label={label} state={picked.picking ? { checked: picked.on } : undefined} scale={0.985} onPressIn={touch} onPress={press} onLongPress={hold} holdLabel={hold ? t("moreActions") : undefined} style={st.main}>{words}</Press>
           : <View accessible accessibilityLabel={label} style={st.main}>{words}</View>}
         {item.primary && !picked.picking ? <ActionButton action={item.primary} at={here} size="small" /> : hold && !item.open ? (
           <Press label={`${t("moreActions")}, ${item.title}`} onPress={hold} style={st.dots}><Icon name="dots_three-bold" size={20} tone="ink3" /></Press>

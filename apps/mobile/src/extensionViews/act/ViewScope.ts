@@ -21,6 +21,8 @@ export interface ViewScope {
   place: "page" | "sheet" | "slot";
   pane: PaneStore;
   act: (action: ViewAction, options?: ActOptions) => void;
+  /** Le doigt se pose sur un élément : la vue qu'il ouvre se lit déjà, et la page qui s'ouvre la trouve prête. */
+  aim: (open: ViewAction | null, picture?: string) => void;
   restate: (set: ViewState, values?: Record<string, ViewValue>) => void;
   /** La page suivante d'une collection. */
   more: (at: string, next: NonNullable<Extract<ViewDocument["body"][number], { kind: "list" }>["more"]>, kind: "list" | "grid") => void;

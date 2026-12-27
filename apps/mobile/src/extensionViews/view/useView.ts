@@ -112,15 +112,26 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     const asked = ++mine.asked;
     mine.state = state;
     pane.set({ wanted: state });
+    let answered = false;
     const settle = (next: ViewDocument | null) => {
       if (asked !== live.current.asked) return;
+      answered = true;
       pane.set({ wanted: null });
       if (next) { live.current.state = next.state; show(next); }
     };
     if (mine.handle === null) { setTurn((n) => n + 1); pane.set({ wanted: null }); return; }
     const { handle } = mine;
+    // Un état déjà vu se montre tout de suite ; la réponse le remplace.
+    if (address && Object.keys(values).length === 0) {
+      void askOrRefuse({ domain: "extensions", type: "viewKept", pluginId: address.pluginId, path: address.path, state, client }).then(async (kept) => {
+        const ready = kept ? await withPictures(kept) : null;
+        if (ready && !answered && asked === live.current.asked) show(ready);
+      }).catch(() => undefined);
+    }
     void askOrRefuse({ domain: "extensions", type: "viewRestate", handle, state, values }).then(withPictures).then(settle, () => settle(null));
-  }, [pane, show]);
+    // `name` porte l'adresse et ce que l'app dit d'elle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pane, show, name]);
 
   const refresh = useCallback(async (fresh = false) => {
     const { handle } = live.current;

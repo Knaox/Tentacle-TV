@@ -75,9 +75,9 @@ function Unfolded({ day, at }: { day: Day; at: string }) {
 const idOf = (event: ViewCalendarEvent) => event.id;
 
 function DayCard({ event, at }: { event: ViewCalendarEvent; at: string }) {
-  const { press, origin, label } = useEventPress(event, at);
+  const { touch, press, origin, label } = useEventPress(event, at);
   return (
-    <Press label={label} onPress={press} style={st.card}>
+    <Press label={label} onPressIn={touch} onPress={press} style={st.card}>
       <ViewPicture image={event.image?.url} name={event.title} badge={event.badges[0]} origin={origin} />
       <Txt kind="card" lines={1} style={st.cardName}>{event.title}</Txt>
       <Txt kind="cardNote" tone="ink3" lines={2}>{[event.time, event.subtitle].filter(Boolean).join("  ")}</Txt>
