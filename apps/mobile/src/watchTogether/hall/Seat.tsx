@@ -21,12 +21,12 @@ export const MemberSeat = memo(function MemberSeat({ place, style, onKick }: { p
   const size = pad ? 74 : 58;
   const trouble = place.status === "error";
   const seat = (
-    <View style={place.away && st.away}>
+    <View style={[st.seat, place.away && st.away]}>
       <Face picture={place.face.photo} name={place.name} size={size} style={st.face} />
       <Animated.View style={[st.back, styles.fill.bg3]}>
         <SkinFade role="bg" at={SHADE_AT} alphas={SHADE} style={StyleSheet.absoluteFill} />
-        <Txt kind="card" center lines={1}>{name}</Txt>
-        <Txt kind="cardNote" tone={trouble ? "bad" : "ink2"} center lines={2} style={st.state}>{state}</Txt>
+        <Txt kind="card" center lines={1} maxFontSizeMultiplier={SEAT_SCALE}>{name}</Txt>
+        <Txt kind="cardNote" tone={trouble ? "bad" : "ink2"} center lines={2} maxFontSizeMultiplier={SEAT_SCALE} style={st.state}>{state}</Txt>
       </Animated.View>
     </View>
   );
@@ -44,21 +44,25 @@ export const InviteSeat = memo(function InviteSeat({ style, onPress }: { style: 
     <Press label={t("inviteMembers")} onPress={onPress} style={style} testID="wt-invite">
       <Animated.View style={[st.plus, { width: size, height: size, borderRadius: size / 2 }, styles.fill.bg3]}><Icon name="plus-bold" size={20} /></Animated.View>
       <Animated.View style={[st.back, styles.fill.fill]}>
-        <Txt kind="card" center lines={1}>{t("invite")}</Txt>
-        <Txt kind="cardNote" tone="ink2" center lines={2} style={st.state}>{" "}</Txt>
+        <Txt kind="card" center lines={1} maxFontSizeMultiplier={SEAT_SCALE}>{t("invite")}</Txt>
+        <Txt kind="cardNote" tone="ink2" center lines={2} maxFontSizeMultiplier={SEAT_SCALE} style={st.state}>{" "}</Txt>
       </Animated.View>
     </Press>
   );
 });
 
+/** Un fauteuil a la largeur d'un prénom : ses mots n'y grandissent pas, ils se couperaient. La liste du groupe, elle, suit la taille du texte. */
+const SEAT_SCALE = 1.06;
 const SHADE_AT = [0, 1] as const;
 const SHADE = [0, 0.75] as const;
 
 const st = StyleSheet.create({
+  // Une rangée tient sa hauteur du fauteuil le plus bavard : tous descendent jusqu'au bas de la salle.
+  seat: { flexGrow: 1 },
   away: { opacity: 0.55 },
   face: { alignSelf: "center", zIndex: 1 },
   plus: { alignSelf: "center", zIndex: 1, alignItems: "center", justifyContent: "center" },
   // Le dossier : le visage dépasse au-dessus, le bas de la salle le coupe.
-  back: { marginTop: -16, paddingTop: 22, paddingHorizontal: 3, paddingBottom: 12, borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: "hidden" },
-  state: { fontSize: 12.5, lineHeight: 16, minHeight: 32 },
+  back: { flexGrow: 1, marginTop: -16, paddingTop: 22, paddingHorizontal: 3, paddingBottom: 12, borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: "hidden" },
+  state: { fontSize: 12.5, lineHeight: 16, minHeight: 35 },
 });
