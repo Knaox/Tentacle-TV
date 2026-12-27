@@ -64,6 +64,16 @@ impl Default for PlayerFacts {
     }
 }
 
+/// Le flux s'arrête-t-il loin de la fin du film ? mpv, comme le lecteur du système, dit « fin » d'une connexion perdue
+/// pour de bon : ce qui était en réserve est lu, et rien ne vient plus. La marge laisse finir un fichier dont la durée est
+/// mal écrite.
+pub fn cut_short(position: Option<f64>, duration: Option<f64>) -> bool {
+    match (position, duration) {
+        (Some(at), Some(end)) => end - at > 60.0 && at < end * 0.9,
+        _ => false,
+    }
+}
+
 impl PlayerFacts {
     /// La lecture avance vraiment.
     pub fn is_playing(&self) -> bool {
@@ -168,4 +178,21 @@ pub struct PlayerReport {
     pub tracks: Option<PlayerTracks>,
     #[ts(optional = false)]
     pub notices: Vec<PlayerNotice>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cut_short;
+
+    #[test]
+    fn a_stream_that_stops_far_from_the_end_was_cut() {
+        assert!(cut_short(Some(36.0), Some(240.0)));
+        assert!(cut_short(Some(3_000.0), Some(7_200.0)));
+        // La vraie fin, une durée un peu fausse, un générique coupé : le film est fini.
+        assert!(!cut_short(Some(7_199.0), Some(7_200.0)));
+        assert!(!cut_short(Some(6_900.0), Some(7_200.0)));
+        // Court, ou inconnu : on ne devine pas.
+        assert!(!cut_short(Some(20.0), Some(60.0)));
+        assert!(!cut_short(None, Some(240.0)) && !cut_short(Some(36.0), None));
+    }
 }

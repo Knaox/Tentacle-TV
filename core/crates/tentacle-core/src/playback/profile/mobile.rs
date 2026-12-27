@@ -122,13 +122,13 @@ pub fn build_mobile_device_profile(max_bitrate: Option<f64>, who: &MobileProfile
     let av1 = if ios && who.av1_hardware { ",av1" } else { "" };
     let (engine, direct_play_profiles, codec_profiles, subtitle_profiles): (EngineCapabilities, _, _, _) =
         match (who.engine, who.system) {
-            (PlayerEngine::System, MobileSystem::Ios) => (
+            (PlayerEngine::System | PlayerEngine::Cast, MobileSystem::Ios) => (
                 avplayer_engine(),
                 direct_play(&ios_native_support(), av1, &["mp3", "aac,m4a", "flac", "alac"]),
                 system_codecs(who.system),
                 drawn_subtitles(),
             ),
-            (PlayerEngine::System, MobileSystem::Android) => (
+            (PlayerEngine::System | PlayerEngine::Cast, MobileSystem::Android) => (
                 exoplayer_engine(),
                 direct_play(&android_native_support(), "", &["mp3", "aac,m4a", "flac", "ogg,webm"]),
                 system_codecs(who.system),

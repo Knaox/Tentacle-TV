@@ -36,12 +36,15 @@ pub(super) fn setup() -> PlayerSetup {
         checks_stream: true,
         // Le lecteur du bureau n'a jamais suivi les réglages de lecture du compte (audit K-19, D1).
         account_passages: false,
+        // La salle est au moteur : il la lit sur place.
+        in_room: false,
         hold_reports: reports_held(),
     }
 }
 
 pub(super) fn target_of(target: &WatchTarget) -> PlayerTarget {
     PlayerTarget {
+        from_server: false,
         item_id: target.item_id.clone(),
         version: target.version.clone(),
         start_seconds: target.start,

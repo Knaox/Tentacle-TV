@@ -37,6 +37,7 @@
     },
     "tentacle-gpui-player playback::problems::wire_name": { "wire": "Le nom d'une valeur d'union tel qu'il traverse la porte : un client JSON le lit déjà ainsi." },
     "tentacle-gpui-player playback::quality::source_resolution_from_width": { "intent": "playback.sourceQuality" },
+    "tentacle-gpui-player playback::session::cut_short": { "intent": "playback.sessionReport" },
     "tentacle-gpui-shell app_update::manifest::acceptable_url": { "desktop": "La mise à jour du BINAIRE du bureau (flux signé, boutiques de bureau) : le mobile passe par l'App Store et Play." },
     "tentacle-gpui-shell app_update::manifest::is_loopback_url": { "desktop": "La mise à jour du BINAIRE du bureau (flux signé, boutiques de bureau) : le mobile passe par l'App Store et Play." },
     "tentacle-gpui-shell app_update::release::check_every_secs": { "desktop": "La mise à jour du BINAIRE du bureau (flux signé, boutiques de bureau) : le mobile passe par l'App Store et Play." },

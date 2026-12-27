@@ -3,10 +3,11 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::room::PlayerRoom;
 use super::seat::Seat;
 use crate::playback::overlay::PlaybackOverlayGesture;
 use crate::playback::problems::ProblemActionKey;
-use crate::playback::quality::QualityKey;
+use crate::playback::quality::{QualityKey, TranscodeSeekRequest};
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -55,9 +56,33 @@ pub enum PlayerGesture {
     KeepWatching,
     PauseNow,
     Resume,
+    /// Aller à un instant du film (`{ to }`), ou s'en écarter (`{ by }`) : des appuis rapprochés s'ajoutent, et ne font
+    /// qu'un déplacement dans une conversion. La cible se lit dans `state.seekTarget`.
+    Seek {
+        request: TranscodeSeekRequest,
+    },
+    /// « Automatique » : le palier redevient l'affaire du lien.
+    AutoQuality,
+    /// « Ne plus afficher » du message « Qualité réduite » (`true`), et son annulation : un rappel du compte.
+    QualityNoticeSeen {
+        forever: bool,
+    },
     /// iOS : le son part sur AirPlay, ou en revient — seul le lecteur du système y diffuse.
     AirPlay {
         active: bool,
+    },
+    /// Une télé (Google Cast) prend la main, ou la rend.
+    Cast {
+        active: bool,
+    },
+    /// Android : l'app part derrière sans que rien ne se regarde plus, ou revient.
+    Away {
+        active: bool,
+    },
+    /// La salle que l'app tient elle-même ; `null` : elle en sort.
+    Room {
+        #[serde(default)]
+        room: Option<PlayerRoom>,
     },
 }
 
@@ -65,8 +90,14 @@ impl Seat {
     pub(super) fn gesture(&self, gesture: PlayerGesture) {
         use PlayerGesture as G;
         match gesture {
-            G::Audio { index } => self.choose_audio(index),
-            G::Subtitle { index } => self.show_subtitle(index),
+            G::Audio { index } => {
+                self.remember_tracks(Some(index), None);
+                self.choose_audio(index);
+            }
+            G::Subtitle { index } => {
+                self.remember_tracks(None, Some(index));
+                self.show_subtitle(index);
+            }
             G::Quality { key } => self.choose_quality(key),
             G::Problem { key } => self.act_on_problem(key),
             G::OutageRetry => self.retry_from_notice(),
@@ -78,7 +109,13 @@ impl Seat {
             G::KeepWatching => self.keep_watching(),
             G::PauseNow => self.pause_now(),
             G::Resume => self.resume_watching(),
+            G::Seek { request } => self.seek(request),
+            G::AutoQuality => self.auto_quality(),
+            G::QualityNoticeSeen { forever } => self.quality_notice_seen(forever),
             G::AirPlay { active } => self.air_play(active),
+            G::Cast { active } => self.cast(active),
+            G::Away { active } => self.away(active),
+            G::Room { room } => self.room(room),
         }
     }
 }

@@ -6,17 +6,20 @@ use std::rc::Rc;
 
 use super::ahead::Ahead;
 use super::aside::Aside;
+use super::away::Away;
 use super::choice::EngineSeat;
 use super::order::{PlayerEngine, PlayerLoad};
 use super::outage::Outage;
 use super::overlay::Passages;
 use super::presence::{Presence, Remembered};
 use super::problem::Trouble;
-use super::quality::{AutoCap, Tier};
+use super::quality::{AutoCap, DropHint, Tier};
 use super::report::{PlayerFacts, PlayerPhase, PlayerTracks};
 use super::reports::Mailbox;
+use super::room::PlayerRoom;
 use super::setup::{PlayerNeighbours, PlayerSetup, PlayerTarget};
 use super::view::{PlayerKept, PlayerOpening, PlayerQuality, PlayerSessionState};
+use super::wait::Waits;
 use crate::offline::engine::local_playback::OfflineLocalSource;
 use crate::playback::open::{PlaybackOpenFailure, PlaybackOpening};
 use crate::playback::quality::{QualityDrop, QualityPreset, SourceQuality};
@@ -98,6 +101,12 @@ pub(super) struct Session {
     pub trouble: Trouble,
     pub presence: Presence,
     pub passages: Passages,
+    pub waits: Waits,
+    pub away: Away,
+    /// La salle que l'app tient elle-même.
+    pub room: Option<PlayerRoom>,
+    /// Les rappels du compte sur « Qualité réduite ».
+    pub drop_hint: DropHint,
     /// La séance se ferme : plus rien n'y change que ses derniers rapports.
     pub closed: bool,
     /// Le dernier état dit.
@@ -144,6 +153,10 @@ impl Session {
             trouble: Trouble::default(),
             presence: Presence::default(),
             passages: Passages::default(),
+            waits: Waits::default(),
+            away: Away::default(),
+            room: None,
+            drop_hint: DropHint::default(),
             closed: false,
             said: PlayerSessionState::default(),
         }
@@ -217,6 +230,8 @@ impl Session {
             diagnosing: self.trouble.diagnosing,
             problem: self.problem_model(direct),
             missing_file: self.trouble.missing_file,
+            waiting: self.waiting(),
+            seek_target: self.waits.target(),
         }
     }
 }

@@ -70,7 +70,7 @@ fn subtitle_files(watch: &WatchItem, engine: PlayerEngine) -> Vec<PlayerSubtitle
     text.filter_map(|track| {
         let (url, codec) = match engine {
             PlayerEngine::Mpv => (track.native_url.clone()?, track.codec.clone().unwrap_or_default()),
-            PlayerEngine::System => {
+            PlayerEngine::System | PlayerEngine::Cast => {
                 track.native_url.as_ref()?;
                 (track.url.clone()?, "vtt".to_owned())
             }
@@ -150,6 +150,12 @@ fn landing(start: f64, converted: bool, exact: bool) -> (f64, f64, Option<f64>) 
 }
 
 impl Session {
+    /// Sur un téléphone, un flux rouvert en pause (autre qualité, autre piste) y reste : personne n'a demandé à repartir.
+    fn stays_paused(&self, reopening: bool) -> bool {
+        let phone = matches!(self.setup.device, super::setup::PlayerDevice::Mobile { .. });
+        phone && reopening && self.facts.started && self.facts.paused
+    }
+
     /// Le flux à remettre au lecteur, et ce que la séance en retient.
     pub fn load_of(&mut self, handing: Handing<'_>) -> PlayerLoad {
         let Handing {
@@ -165,10 +171,10 @@ impl Session {
         );
         let subtitle = match engine {
             PlayerEngine::Mpv => subtitle_of(&tracks.subtitle).unwrap_or_default(),
-            PlayerEngine::System => drawn_subtitle(watch, handing.subtitle),
+            PlayerEngine::System | PlayerEngine::Cast => drawn_subtitle(watch, handing.subtitle),
         };
         // En groupe, chaque saut tombe à l'image près ; le lecteur du système, lui, sait sauter seul.
-        let exact = self.in_group || engine == PlayerEngine::System;
+        let exact = self.in_group || engine != PlayerEngine::Mpv;
         let (start, backoff, after) = landing(handing.start, !direct, exact);
         // Le temps d'un flux HLS de Jellyfin est celui du FILM ; seul un lecteur mobile retranche un départ que
         // Jellyfin aurait posé dans la conversion.
@@ -196,7 +202,7 @@ impl Session {
             reopening: handing.reopening,
             start_seconds: (start - offset).max(0.0),
             offset_seconds: offset,
-            start_paused: std::mem::take(&mut self.join_paused),
+            start_paused: std::mem::take(&mut self.join_paused) || self.stays_paused(handing.reopening),
             audio: audio_pick(watch, direct, handing.audio, &tracks),
             subtitle,
             files: subtitle_files(watch, engine),
@@ -207,6 +213,7 @@ impl Session {
             bitrate: film_bps,
             reserve_seconds: Some(reserve),
             seek_backoff_seconds: backoff,
+            content_type: None,
         }
     }
 }

@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use super::ahead::{self, Groundwork};
 use super::kept::{kept_item, kept_source, served_item};
+use super::lines::with_track_lines;
 use super::link;
 use super::quality::source_quality;
 use super::seat::Seat;
@@ -89,7 +90,7 @@ impl Session {
 impl Seat {
     pub(super) async fn run(&self, target: PlayerTarget) {
         let context = &self.context;
-        if let Some(source) = kept_source(context, &target.item_id).await {
+        if let Some(source) = kept_source(context, &target).await {
             // La séance que le moteur sert (hors ligne : du disque) : Épisodes, Suivant, vignettes.
             let served = served_item(context, &target.item_id).await;
             let watch = Rc::new(kept_item(&target.item_id, &source, served));
@@ -144,11 +145,12 @@ impl Seat {
         let runtime = watch.runtime_seconds;
         let opened = self.with(|session| {
             let watch = with_neighbours(watch, session.neighbours.as_ref());
+            let watch = with_track_lines(watch, &session.setup);
             let asked = session.keep_start(runtime);
             session.audio = audio;
             session.subtitle = subtitle;
             session.join_paused = group.is_some_and(|(_, paused)| paused);
-            session.in_group = group.is_some();
+            session.in_group = group.is_some() || session.setup.in_room;
             session.source = source_quality(&watch.item);
             session.item = Some(Ok(watch.clone()));
             if let Some(engine) = engine {

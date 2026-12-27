@@ -120,6 +120,10 @@ impl Seat {
             let (Some(stream), Some(watch)) = (session.stream.clone(), session.watch().cloned()) else {
                 return Change::Reopen(at);
             };
+            // Une télé ne change pas de piste d'elle-même : son flux se refait.
+            if session.player() == PlayerEngine::Cast {
+                return Change::Reopen(at);
+            }
             match audio_choice(&watch, stream.is_direct_play, index, &session.tracks) {
                 AudioSwitch::Native { id } => {
                     // Jellyfin apprend la piste jouée (son tableau de bord la montre).
@@ -150,6 +154,9 @@ impl Seat {
             let direct = stream.is_direct_play;
             let was_image = image_subtitle(&watch, previous).is_some();
             let at = session.resting_place();
+            if session.player() == PlayerEngine::Cast {
+                return Change::Reopen(at);
+            }
             if session.player() == PlayerEngine::System {
                 // Le lecteur du système ne rend aucune image : le serveur la grave, ou cesse de la graver.
                 if was_image || image_subtitle(&watch, index).is_some() {

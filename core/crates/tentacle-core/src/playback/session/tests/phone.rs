@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::{App, as_a_file, converted, film};
 
-fn iphone() -> Value {
+pub(super) fn iphone() -> Value {
     let mut setup = App::setup();
     setup["device"] = json!({ "kind": "mobile", "system": "ios", "mpv": true, "av1Hardware": false, "airPlay": false });
     setup["checksStream"] = json!(false);

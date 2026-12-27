@@ -14,6 +14,8 @@ pub enum PlayerEngine {
     Mpv,
     /// Le lecteur du système (AVPlayer, ExoPlayer).
     System,
+    /// Une télé (Google Cast) : l'app lui passe l'adresse, et raconte ce qu'elle fait.
+    Cast,
 }
 
 /// Ce que l'adresse sert.
@@ -102,6 +104,10 @@ pub struct PlayerLoad {
     pub reserve_seconds: Option<f64>,
     /// mpv : le recul du démultiplexeur d'un saut exact (`hr-seek-demuxer-offset`), en secondes.
     pub seek_backoff_seconds: f64,
+    /// Diffusion : ce que l'adresse sert (`application/x-mpegURL`, `video/mp4`…). La télé choisit son lecteur d'après lui.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub content_type: Option<String>,
 }
 
 /// Un ordre.

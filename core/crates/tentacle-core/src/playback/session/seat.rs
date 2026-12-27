@@ -85,6 +85,8 @@ impl Seat {
             session.trouble.reopened();
             session.load = Some(kept);
         });
+        self.watch_opening();
+        self.note_conversion(&load);
         self.order(PlayerOrder::Load {
             load: Box::new(PlayerLoad::clone(&load)),
         });

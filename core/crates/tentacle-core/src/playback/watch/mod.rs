@@ -5,14 +5,18 @@
 //!
 //! - `load.rs` : le titre et ses voisins demandés à Jellyfin (direct ou relais) ;
 //! - `episodes.rs` : le panneau « Épisodes » (saisons en onglets, épisodes d'une saison) ;
+//! - `season_name.rs`, `chapters.rs`, `byline.rs` : les noms qui disent quelque chose ;
 //! - `media.rs` : ce qu'on en montre (portage de `watchSessionMedia.ts`).
 
+mod byline;
+mod chapters;
 mod episodes;
 #[cfg(test)]
 mod episodes_tests;
 mod kind;
 mod load;
 mod media;
+mod season_name;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -24,13 +28,16 @@ use ts_rs::TS;
 
 use crate::playback::trickplay::TrickplaySelection;
 
+pub use byline::{WatchByline, byline_of};
+pub use chapters::{WatchChapter, chapters_of};
 pub use episodes::{EpisodesPanel, EpisodesRow, EpisodesSeason, load_episodes_panel, runtime_label};
 pub use kind::{WatchKind, watch_kind};
 pub use load::load_watch_item;
 pub use media::{WatchEpisode, WatchTrack, logo_url, strip_overview_html, track_label};
+pub use season_name::distinct_season_name;
 
 /// Ce que l'écran du lecteur montre d'un titre.
-#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "PlaybackWatchItem")]
 pub struct WatchItem {
@@ -42,6 +49,9 @@ pub struct WatchItem {
     pub title: String,
     /// « S01E02 — Nom » d'un épisode.
     pub episode_line: Option<String>,
+    /// La même en morceaux, à dire dans la langue de l'app (téléphone, tablette) ; un film a la sienne.
+    #[serde(default)]
+    pub byline: WatchByline,
     pub is_episode: bool,
     /// La série et la saison d'un épisode (le panneau « Épisodes »).
     pub series_id: Option<String>,
@@ -69,4 +79,10 @@ pub struct WatchItem {
     /// Les vignettes de la barre : la largeur retenue (la plus proche de 320
     /// px), `null` sans vignettes.
     pub trickplay: Option<TrickplaySelection>,
+    /// Ses chapitres ; vide : il n'en a pas.
+    #[serde(default)]
+    pub chapters: Vec<WatchChapter>,
+    /// Les images par seconde du film ; `null` : inconnues. L'écran d'un téléphone Android s'y cale (`screenMode`).
+    #[serde(default)]
+    pub frame_rate: Option<f64>,
 }

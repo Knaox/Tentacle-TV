@@ -12,23 +12,31 @@
 //!
 //! - `setup`, `order`, `report`, `gesture`, `view` : le contrat ;
 //! - `state`, `seat` : ce que la séance retient, et sa poignée ;
-//! - `opening`, `ahead`, `negotiate`, `load`, `choice` : l'ouverture ;
+//! - `opening`, `ahead`, `negotiate`, `load`, `choice`, `falls` : l'ouverture, le lecteur choisi et ses replis ;
 //! - `quality`, `link`, `aside` : « Auto », le débit du lien, sa mesure ;
-//! - `tracks`, `kept`, `kept_tracks` : les pistes, un titre gardé ;
-//! - `hear`, `reports` : ce que le lecteur raconte, et son suivi ;
+//! - `tracks`, `lines`, `remember`, `kept`, `kept_tracks` : les pistes, leurs mots, le choix retenu, un titre gardé ;
+//! - `hear`, `reports`, `mend` : ce que le lecteur raconte, son suivi, un « vu » à défaire ;
 //! - `outage`, `outage_gate`, `problem`, `fault`, `probe` : la panne et les échecs ;
+//! - `leftover` : la conversion d'une app tuée en pleine lecture ;
+//! - `wait`, `stuck`, `away`, `cast`, `room` : ce qu'un téléphone vit de plus — attendre, passer derrière, diffuser, sa salle ;
 //! - `presence`, `overlay` : « Vous regardez encore ? », les passages et la suite.
 
 mod ahead;
 mod aside;
+mod away;
+mod cast;
 mod choice;
+mod falls;
 mod fault;
 mod gesture;
 mod hear;
 mod kept;
 mod kept_tracks;
+mod leftover;
+mod lines;
 mod link;
 mod load;
+mod mend;
 mod negotiate;
 mod opening;
 mod order;
@@ -39,26 +47,35 @@ mod presence;
 mod probe;
 mod problem;
 mod quality;
+mod remember;
 mod report;
 mod reports;
+mod room;
 mod seat;
 mod setup;
 mod state;
+mod stuck;
 #[cfg(test)]
 mod tests;
 mod tracks;
 mod view;
+mod wait;
 
 pub use gesture::PlayerGesture;
+pub use leftover::free_leftover;
 pub use order::{
     PlayerAudioPick, PlayerEngine, PlayerLoad, PlayerOrder, PlayerStreamKind, PlayerSubtitle, PlayerSubtitleFile,
 };
-pub use report::{PlayerFacts, PlayerFault, PlayerListedTrack, PlayerNotice, PlayerPhase, PlayerReport, PlayerTracks};
+pub use report::{
+    PlayerFacts, PlayerFault, PlayerListedTrack, PlayerNotice, PlayerPhase, PlayerReport, PlayerTracks, cut_short,
+};
+pub use room::PlayerRoom;
 pub use setup::{MobileSystem, PlayerDevice, PlayerNeighbours, PlayerSetup, PlayerTarget, PlayerTrackWords};
 pub use view::{
     PlayerExit, PlayerKept, PlayerOpening, PlayerPresence, PlayerQuality, PlayerSessionNews, PlayerSessionReading,
     PlayerSessionState,
 };
+pub use wait::PlayerWaiting;
 
 use seat::Seat;
 use state::{PlayerSessions, Session};
@@ -131,6 +148,8 @@ pub async fn close(context: &CoreContext, session: u32) {
     let ends = seat.with(|session| {
         session.negotiation += 1;
         session.outage.stop();
+        session.waits.stop();
+        session.away.stop();
         session.closed = true;
     });
     if ends.is_none() {
@@ -141,5 +160,6 @@ pub async fn close(context: &CoreContext, session: u32) {
     seat.report_end();
     seat.finish_kept().await;
     seat.delivered().await;
+    seat.mend_played();
     context.with_state(|sessions: &mut PlayerSessions| sessions.open.remove(&session));
 }

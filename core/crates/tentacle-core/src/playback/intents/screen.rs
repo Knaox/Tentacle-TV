@@ -7,6 +7,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use crate::library::health::outage::{JellyfinHealth, OutageView};
+use crate::playback::device::{ScreenMode, screen_mode};
 use crate::playback::engines::seek_landing;
 use crate::playback::keep_awake::{self, Hold, Source};
 use crate::playback::recovery::{self, PlaybackJellyfinHealthState, PlaybackOrigin};
@@ -128,6 +129,16 @@ pub enum PlaybackScreenIntent {
         sources: Vec<Source>,
     },
     BeforeEndLimits,
+    /// Le mode que l'écran d'un téléphone Android doit prendre pour ce film ; `null` : laisser faire le téléphone.
+    ScreenMode {
+        modes: Vec<ScreenMode>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        current: Option<f64>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        frame_rate: Option<f64>,
+    },
     /// Le recul du démultiplexeur de mpv, à poser à CHAQUE ouverture (12 s sur un HLS, sinon 0).
     MpvSeekBackoff {
         is_hls: bool,
@@ -148,6 +159,7 @@ pub enum PlaybackScreenAnswer {
     WatchKind(WatchKind),
     KeepAwake(KeepAwake),
     BeforeEndLimits(BeforeEndLimits),
+    ScreenMode(Option<ScreenMode>),
     MpvSeekBackoff(MpvSeekBackoff),
 }
 
@@ -195,6 +207,11 @@ pub fn handle(intent: PlaybackScreenIntent) -> PlaybackScreenAnswer {
             percent_min: segments::NEXT_BEFORE_END_PERCENT_MIN,
             percent_max: segments::NEXT_BEFORE_END_PERCENT_MAX,
         }),
+        I::ScreenMode {
+            modes,
+            current,
+            frame_rate,
+        } => A::ScreenMode(screen_mode(&modes, current, frame_rate)),
         I::MpvSeekBackoff { is_hls } => A::MpvSeekBackoff(MpvSeekBackoff {
             option: seek_landing::BACKOFF_OPTION.to_owned(),
             seconds: seek_landing::initial_backoff_s(is_hls),

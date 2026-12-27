@@ -11,6 +11,7 @@ use super::opening::load_item;
 use super::order::{PlayerEngine, PlayerLoad, PlayerStreamKind, PlayerSubtitle, PlayerSubtitleFile};
 use super::reports::Dispatch;
 use super::seat::Seat;
+use super::setup::PlayerTarget;
 use super::view::{PlayerOpening, PlayerSessionNews};
 use crate::context::CoreContext;
 use crate::offline::engine::local_playback::OfflineLocalSource;
@@ -18,7 +19,7 @@ use crate::offline::intents::local::{OfflineLocalAnswer, OfflineLocalIntent};
 use crate::offline::rules::local_playback::local_playback_state;
 use crate::offline::{OfflineAnswer, OfflineIntent};
 use crate::playback::tracking::{EpisodeCodeStyle, TrackingPlaybackProps, format_episode_code};
-use crate::playback::watch::WatchItem;
+use crate::playback::watch::{WatchByline, WatchItem};
 
 const TICKS_PER_SECOND: f64 = 10_000_000.0;
 /// Le temps laissé au moteur hors ligne pour dire s'il garde ce titre, puis pour en dire le reste.
@@ -37,12 +38,15 @@ pub(super) async fn tell(context: &CoreContext, intent: OfflineLocalIntent) -> O
     }
 }
 
-/// Le fichier gardé de ce titre, s'il y en a un lisible et que le moteur le dit à temps.
-pub(super) async fn kept_source(context: &CoreContext, item_id: &str) -> Option<OfflineLocalSource> {
+/// Le fichier gardé de ce titre, s'il y en a un lisible et que le moteur le dit à temps. « Regarder en ligne » n'en veut pas.
+pub(super) async fn kept_source(context: &CoreContext, target: &PlayerTarget) -> Option<OfflineLocalSource> {
+    if target.from_server {
+        return None;
+    }
     let ask = tell(
         context,
         OfflineLocalIntent::LocalSource {
-            item_id: item_id.to_owned(),
+            item_id: target.item_id.clone(),
         },
     );
     match context.timers.timeout(LOOKUP_MAX_MS, ask).await {
@@ -80,21 +84,11 @@ fn item_of(item_id: &str, source: &OfflineLocalSource) -> WatchItem {
         item: serde_json::json!({ "Id": item_id, "Name": name }),
         title: source.series_name.clone().unwrap_or_else(|| name.clone()),
         episode_line: is_episode.then(|| format!("{code} — {name}")),
+        byline: WatchByline::of_kept(source, is_episode),
         is_episode,
-        series_id: None,
-        season_id: None,
         runtime_seconds: source.runtime_ticks.map(|ticks| ticks as f64 / TICKS_PER_SECOND),
         resume_seconds: Some(resume_of(source)),
-        poster_url: None,
-        logo_url: None,
-        media_source_id: None,
-        audio_tracks: Vec::new(),
-        subtitle_tracks: Vec::new(),
-        default_audio_index: None,
-        default_subtitle_index: None,
-        previous_episode: None,
-        next_episode: None,
-        trickplay: None,
+        ..WatchItem::default()
     }
 }
 
@@ -154,6 +148,7 @@ fn load_of(load: u32, engine: PlayerEngine, watch: &WatchItem, source: &OfflineL
         bitrate: None,
         reserve_seconds: None,
         seek_backoff_seconds: 0.0,
+        content_type: None,
     }
 }
 

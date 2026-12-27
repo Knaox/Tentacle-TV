@@ -8,8 +8,9 @@
 //! (`store` : photo du serveur, bibliothèques de vidéos) et un geste s'y applique aussitôt — la
 //! lecture locale le lit — puis rejoint la file (`queue`), poussée au retour du réseau (`sync`).
 //! À l'ouverture d'un titre en ligne, la préférence choisit les pistes (`opening`) ; un titre gardé
-//! prend la sienne dans la copie (`pick`).
+//! prend la sienne dans la copie (`pick`). Une piste choisie à la main se retient pour son titre (`item_choice`).
 
+mod item_choice;
 mod local;
 mod opening;
 pub mod pick;
@@ -30,6 +31,7 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::playback::tracks::{LocalTrack, LocalTrackPick};
 
+pub use item_choice::remember_item_tracks;
 pub use local::{KeptTitle, local_tracks};
 pub use opening::{OpeningTracks, opening_tracks};
 pub use sync::{LibraryPrefsSyncReport, sync_library_prefs};

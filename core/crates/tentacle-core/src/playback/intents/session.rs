@@ -53,6 +53,8 @@ pub enum PlaybackSessionIntent {
     CloseSession {
         session: u32,
     },
+    /// Au lancement d'un téléphone : libère la conversion d'une app tuée en pleine lecture. Vrai si Jellyfin l'a prise.
+    FreeLeftover,
     /// Banc, menu de débogage : cette séance voit Jellyfin passer à cet état.
     SimulateSessionHealth {
         session: u32,
@@ -77,6 +79,7 @@ pub enum PlaybackSessionAnswer {
     SessionGesture(()),
     ReadSession(Box<PlayerSessionReading>),
     CloseSession(()),
+    FreeLeftover(bool),
     SimulateSessionHealth(()),
 }
 
@@ -108,6 +111,7 @@ pub async fn handle(context: &CoreContext, intent: PlaybackSessionIntent) -> Res
             session::close(context, session).await;
             A::CloseSession(())
         }
+        I::FreeLeftover => A::FreeLeftover(session::free_leftover(context).await),
         I::SimulateSessionHealth { session, state } => {
             session::simulate_health(context, session, state);
             A::SimulateSessionHealth(())

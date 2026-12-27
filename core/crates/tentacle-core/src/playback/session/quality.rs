@@ -7,12 +7,13 @@ use serde_json::Value;
 use super::seat::Seat;
 use super::state::{PlayerSessions, Session};
 use super::view::PlayerSessionNews;
+use crate::accounts::{account_hints, set_account_hint};
 use crate::playback::open::PlaybackOpening;
 use crate::playback::problems::wire_name;
 use crate::playback::quality::{
-    QualityDrop, QualityDropCap, QualityDropInput, QualityDropNoticeInput, QualityKey, QualityMediaItem,
-    QualityMediaSource, QualityPreset, SourceQuality, build_quality_ladder, cap_for_bitrate, extract_source_quality,
-    quality_drop, quality_drop_notice_view,
+    QUALITY_DROP_HINT, QualityDrop, QualityDropCap, QualityDropInput, QualityDropNoticeInput, QualityKey,
+    QualityMediaItem, QualityMediaSource, QualityPreset, SourceQuality, build_quality_ladder, cap_for_bitrate,
+    extract_source_quality, quality_drop, quality_drop_notice_view,
 };
 use crate::playback::recovery::{DiagnosisQualityPreset, lower_quality_tier};
 
@@ -83,6 +84,16 @@ pub(super) fn drop_of(
     quality_drop(&input).ok().flatten()
 }
 
+/// Ce que le compte a dit de « Qualité réduite » : lu une fois, quand la qualité baisse pour de bon.
+#[derive(Default)]
+pub(super) struct DropHint {
+    asked: bool,
+    /// Masqué pour de bon ? `None` : pas encore lu, le message attend.
+    dismissed: Option<bool>,
+    /// Le compte sait retenir ce rappel.
+    kept: bool,
+}
+
 impl Session {
     /// Le palier sous celui servi : de « Originale » à la conversion, puis palier par palier ; un palier courant
     /// inconnu : le premier qui impose un débit.
@@ -122,27 +133,80 @@ impl Seat {
         }
     }
 
+    /// « Automatique » : plus aucun palier choisi, le lien décide de nouveau.
+    pub(super) fn auto_quality(&self) {
+        let at = self.with(|session| {
+            if session.auto {
+                return None;
+            }
+            session.auto = true;
+            session.tier = None;
+            Some(session.resting_place())
+        });
+        if let Some(at) = at.flatten() {
+            self.reopen(at);
+        }
+    }
+
+    /// Une baisse à dire à un compte qui a pu la masquer : on lit d'abord ses rappels.
+    fn ask_drop_hint(&self) {
+        let ask = self.with(|session| {
+            let follows = session.setup.account_passages && session.drop.is_some() && session.facts.started;
+            follows && !std::mem::replace(&mut session.drop_hint.asked, true)
+        });
+        if ask != Some(true) {
+            return;
+        }
+        let seat = self.clone();
+        self.spawn(async move {
+            let hints = account_hints(&seat.context).await.ok();
+            let has = |names: &[&str]| names.contains(&QUALITY_DROP_HINT);
+            seat.with(|session| {
+                // Un compte qui ne répond pas n'a rien masqué ; il ne retiendra rien non plus.
+                session.drop_hint.dismissed = Some(hints.as_ref().is_some_and(|hints| has(&hints.dismissed)));
+                session.drop_hint.kept = hints.as_ref().is_some_and(|hints| has(&hints.known));
+            });
+            seat.check_drop();
+        });
+    }
+
+    /// « Ne plus afficher », ou « Annuler » juste après.
+    pub(super) fn quality_notice_seen(&self, forever: bool) {
+        self.with(|session| session.drop_hint.dismissed = Some(forever));
+        let context = self.context.clone();
+        self.spawn(async move {
+            // Refusé : le message reviendra, rien de plus à dire.
+            let _ = set_account_hint(&context, QUALITY_DROP_HINT, forever, None).await;
+        });
+    }
+
     /// « Qualité réduite » : dite une fois par baisse et par lancement, le film parti.
     pub(super) fn check_drop(&self) {
+        self.ask_drop_hint();
         let notice = self.context.with_state(|sessions: &mut PlayerSessions| {
             let session = sessions.open.get_mut(&self.id).filter(|session| !session.closed)?;
             let drop = session.drop.filter(|_| session.facts.started)?;
+            // Au bureau, « Ne plus afficher » n'est proposé nulle part : jamais masqué.
+            let dismissed = if session.setup.account_passages {
+                Some(session.drop_hint.dismissed?)
+            } else {
+                Some(false)
+            };
             if session.drop_seen.replace(drop) == Some(drop) {
                 return None;
             }
             let input = QualityDropNoticeInput {
                 drop: Some(drop),
                 started: true,
-                // « Ne plus afficher » n'est proposé nulle part : jamais masqué pour de bon.
-                dismissed: Some(false),
+                dismissed,
                 shown: sessions.drops_told.clone(),
             };
             let notice = quality_drop_notice_view(&input, Some(&session.setup.locale))?;
             sessions.drops_told.push(notice.key.clone());
-            Some(notice)
+            Some((notice, session.drop_hint.kept))
         });
-        if let Some(notice) = notice {
-            self.say(PlayerSessionNews::QualityNotice { notice });
+        if let Some((notice, forgettable)) = notice {
+            self.say(PlayerSessionNews::QualityNotice { notice, forgettable });
         }
     }
 }
