@@ -17,11 +17,10 @@ use super::watch_state::{NextEpisodeResult, format_position};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::host::sync::both;
-use crate::jellyfin::JellyfinError;
 use crate::jellyfin::models::MediaItem;
 use crate::library::deletion::rights::{allowed_somewhere, read_rights};
 use crate::library::features::{DELETE, PERSONAL_RATING};
-use crate::library::remote::detail::{MEDIA_ITEM_FIELDS, series_watch_state};
+use crate::library::remote::detail::{series_watch_state, whole_title};
 use crate::library::remote::fetch::Remote;
 use crate::playback::tracking::{ResumeState, TrackingItem, resume_state};
 
@@ -156,17 +155,6 @@ pub fn play_series(next: &NextEpisodeResult) -> Option<TitlePlay> {
     })
 }
 
-/// Un titre avec tout ce que la feuille en dit ; `CanDelete` se demande.
-async fn read(remote: &Remote, item_id: &str) -> Result<Value, JellyfinError> {
-    let fields = format!("{MEDIA_ITEM_FIELDS},CanDelete");
-    remote
-        .get(
-            &remote.user_path(&format!("Items/{item_id}")),
-            &[("Fields", fields.as_str()), ("EnableUserData", "true")],
-        )
-        .await
-}
-
 /// La note déjà posée. Une liste de notes en panne n'emporte pas la feuille : le titre se dit « pas noté ».
 pub(crate) async fn score_of(context: &CoreContext, identity: Option<&PersonalIdentity>) -> Option<f64> {
     let key = personal_key(identity?);
@@ -188,7 +176,7 @@ pub(crate) async fn score_of(context: &CoreContext, identity: Option<&PersonalId
 
 pub async fn title_sheet(context: &CoreContext, item_id: &str) -> Result<TitleSheetView, Refusal> {
     let remote = Remote::open(context)?;
-    let item = read(&remote, item_id).await?;
+    let item = whole_title(context, &remote, item_id).await?;
     let id = text(&item, "Id").ok_or(Refusal("unreadable"))?;
     let kind = text(&item, "Type").unwrap_or_default();
     let series_id = text(&item, "SeriesId");
@@ -196,7 +184,7 @@ pub async fn title_sheet(context: &CoreContext, item_id: &str) -> Result<TitleSh
 
     // Un épisode tient de sa série son affiche, sa note, Ma liste et le favori.
     let series = match (&*kind, &series_id) {
-        ("Episode", Some(series_id)) => read(&remote, series_id).await.ok(),
+        ("Episode", Some(series_id)) => whole_title(context, &remote, series_id).await.ok(),
         _ => None,
     };
     let rateable = !offline && context.capabilities.provider_of(&PERSONAL_RATING, context).is_some();

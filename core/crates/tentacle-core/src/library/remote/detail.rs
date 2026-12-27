@@ -4,9 +4,11 @@
 //! et `useWatchState.ts`.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ts_rs::TS;
 
 use super::fetch::Remote;
+use crate::context::CoreContext;
 use crate::jellyfin::JellyfinError;
 use crate::jellyfin::models::MediaItem;
 use crate::library::detail::watch_state::{NextEpisodeResult, get_next_episode};
@@ -23,6 +25,52 @@ pub async fn item(remote: &Remote, item_id: &str) -> Result<MediaItem, JellyfinE
             &[("Fields", MEDIA_ITEM_FIELDS), ("EnableUserData", "true")],
         )
         .await
+}
+
+/// Les derniers titres lus en entier : leur chemin (compte compris), quand, et ce que Jellyfin en a dit. Quelques-uns : un
+/// épisode se lit avec sa série.
+#[derive(Default)]
+struct LastTitles(Vec<(String, u64, Value)>);
+
+const LAST_TITLES: usize = 4;
+
+/// Ce qui ne bouge pas dans un titre (chapitres, planches) se relit de la fiche qu'on vient d'ouvrir.
+const LAST_TITLE_MS: u64 = 60_000;
+
+/// Un titre tel que sa fiche ET ses gestes le lisent, `CanDelete` compris : les deux se demandent au même toucher, et deux
+/// demandes ÉGALES en vol n'en font qu'une (`net/coalesce.rs`). À un champ près, elles partaient toutes les deux.
+pub async fn whole_title(context: &CoreContext, remote: &Remote, item_id: &str) -> Result<Value, JellyfinError> {
+    let path = remote.user_path(&format!("Items/{item_id}"));
+    let fields = format!("{MEDIA_ITEM_FIELDS},CanDelete");
+    let title: Value = remote
+        .get(&path, &[("Fields", fields.as_str()), ("EnableUserData", "true")])
+        .await?;
+    let now = context.host.clock.monotonic_ms();
+    context.with_state(|last: &mut LastTitles| {
+        last.0.retain(|(known, _, _)| *known != path);
+        last.0.insert(0, (path, now, title.clone()));
+        last.0.truncate(LAST_TITLES);
+    });
+    Ok(title)
+}
+
+/// Un titre pour ce qui n'y lit que du DURABLE : celui de la fiche ouverte à l'instant, sinon une demande. Ni reprise, ni
+/// « vu », ni favori ne se lisent ici.
+pub async fn lasting_title(context: &CoreContext, remote: &Remote, item_id: &str) -> Result<MediaItem, JellyfinError> {
+    let path = remote.user_path(&format!("Items/{item_id}"));
+    let now = context.host.clock.monotonic_ms();
+    let known = context.read_state(|last: &LastTitles| {
+        let mut fresh = last
+            .0
+            .iter()
+            .filter(|(_, at, _)| now.saturating_sub(*at) < LAST_TITLE_MS);
+        let (_, _, title) = fresh.find(|(known, _, _)| *known == path)?;
+        serde_json::from_value(title.clone()).ok()
+    });
+    match known {
+        Some(title) => Ok(title),
+        None => item(remote, item_id).await,
+    }
 }
 
 pub async fn seasons(remote: &Remote, series_id: &str) -> Result<Vec<MediaItem>, JellyfinError> {
