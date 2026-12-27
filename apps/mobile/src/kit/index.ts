@@ -14,7 +14,7 @@ export { Button, ButtonRow, type ButtonKind, type ButtonProps, type ButtonSize }
 export { ActionRow, NamedAction, RoundButton, ToggleButton, type RoundButtonProps, type ToggleButtonProps, type ToggleIcon } from "./components/RoundButton";
 export { PosterCard, ResumeCard, Ring, WideCard, type FromPicture, type PosterCardProps } from "./components/cards";
 export { Chip, Chips, Segmented, Switch, type Choice } from "./components/Choice";
-export { Face, type FaceProps } from "./components/Face";
+export { Face, FaceInitial, type FaceProps } from "./components/Face";
 export { Field, SearchField, type FieldProps, type SearchFieldProps } from "./components/Field";
 export { GLASS_BLUR, Glass, useSolidGlass, type GlassProps } from "./components/Glass";
 export { Grid, useGrid } from "./components/Grid";
