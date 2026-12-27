@@ -71,7 +71,7 @@ export const WallDock = memo(function WallDock({ sorts, sort, descending, onSort
   const items = useMemo<MenuItem[]>(() => sorts.map((one) => {
     const on = one.by === sort.by;
     return {
-      key: one.by, title: t(one.label as "mue:library.sortColor"), icon: on ? arrow : SORT_ICONS[one.by] ?? "sort_ascending-regular", on,
+      key: one.by, title: t(one.label as "mue:library.sortColor"), icon: on && one.by !== "Color" ? arrow : SORT_ICONS[one.by] ?? "sort_ascending-regular", on,
       note: on ? t("library:reverseOrder") : undefined, onPress: () => onSort(one),
     };
   }), [sorts, sort, arrow, onSort, t]);
