@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { useColorScheme } from "react-native";
-import type { StorageAdapter } from "@tentacle-tv/api-client";
+import { sendDeviceSetting } from "@/core/deviceSettings";
 
 import {
   AppThemeContext,
@@ -16,19 +16,15 @@ import {
 } from "./appThemeContext";
 import type { AppTheme, ResolvedScheme, ThemeMode } from "./palette.types";
 import {
-  THEME_MODE_STORAGE_KEY,
   applyAppearance,
   getBootThemeMode,
 } from "./themeMode";
 import {
-  LIQUID_GLASS_STORAGE_KEY,
   getBootLiquidGlassEnabled,
   isLiquidGlassAvailable,
 } from "./liquidGlass";
 
 interface ThemeProviderProps {
-  /** RNStorageAdapter (cache synchrone) — persistance du mode d'apparence. */
-  storage: StorageAdapter;
   children: ReactNode;
 }
 
@@ -47,16 +43,16 @@ interface ThemeProviderProps {
  * ne lit plus la route, et un serveur plus ancien resté sur un preset ne le
  * teinte plus.
  */
-export function ThemeProvider({ storage, children }: ThemeProviderProps) {
+export function ThemeProvider({ children }: ThemeProviderProps) {
   // ── Apparence : mode choisi + scheme système résolu ────────────────────────
   const [mode, setModeState] = useState<ThemeMode>(getBootThemeMode);
 
   const setMode = useCallback(
     (next: ThemeMode) => {
       setModeState(next);
-      storage.setItem(THEME_MODE_STORAGE_KEY, next);
+      sendDeviceSetting({ setting: "theme", value: next });
     },
-    [storage],
+    [],
   );
 
   // Le scheme du thème dérive DU MODE (source de vérité), pas seulement de
@@ -83,9 +79,9 @@ export function ThemeProvider({ storage, children }: ThemeProviderProps) {
   const setLiquidEnabled = useCallback(
     (enabled: boolean) => {
       setLiquidEnabledState(enabled);
-      storage.setItem(LIQUID_GLASS_STORAGE_KEY, String(enabled));
+      sendDeviceSetting({ setting: "liquidGlass", value: enabled });
     },
-    [storage],
+    [],
   );
 
   // ── AppTheme résolu ───────────────────────────────────────────────────────

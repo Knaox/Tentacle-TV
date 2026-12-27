@@ -34,7 +34,6 @@ import {
   attachQueryPersister,
   HOME_PERSIST_WHITELIST,
   RECO_PAGE_KEY,
-  resyncPlaybackSettings,
   resyncStillWatching,
   rehydrateStillWatching,
 } from "@tentacle-tv/api-client";
@@ -148,7 +147,6 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
     const changed = shownUser.current !== null && userId !== null && shownUser.current !== userId;
     shownUser.current = userId ?? shownUser.current;
     if (!changed) return;
-    resyncPlaybackSettings();
     resyncStillWatching();
   }, [userId, storageReady]);
 
@@ -159,7 +157,7 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider storage={storage}>
+      <ThemeProvider>
         <TentacleConfigContext.Provider value={configValue}>
           <StorageReadyContext.Provider value={storageReady}>
           <JellyfinClientContext.Provider value={client}>

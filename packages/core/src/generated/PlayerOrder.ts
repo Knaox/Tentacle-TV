@@ -6,4 +6,4 @@ import type { PlayerSubtitle } from "./PlayerSubtitle";
 /**
  * Un ordre.
  */
-export type PlayerOrder = { "kind": "load", load: PlayerLoad, } | { "kind": "audio", pick: PlayerAudioPick, } | { "kind": "subtitle", subtitle: PlayerSubtitle, } | { "kind": "play" } | { "kind": "pause" } | { "kind": "seek", seconds: number, } | { "kind": "tune", seekBackoffSeconds: number | null, reserveSeconds: number | null, } | { "kind": "checkStream" };
+export type PlayerOrder = { "kind": "load", load: PlayerLoad, } | { "kind": "audio", pick: PlayerAudioPick, } | { "kind": "subtitle", subtitle: PlayerSubtitle, } | { "kind": "play" } | { "kind": "pause" } | { "kind": "seek", seconds: number, } | { "kind": "rate", rate: number, } | { "kind": "tune", seekBackoffSeconds: number | null, reserveSeconds: number | null, } | { "kind": "checkStream" };

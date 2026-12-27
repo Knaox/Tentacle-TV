@@ -28,7 +28,7 @@ function getWebView(): typeof import("react-native-webview").WebView | null {
  * L'écran d'un plugin en WebView. Ouvert par un onglet (premier chemin mobile
  * du plugin) ou par un deep-link : `path` désigne une route mobile du plugin,
  * `query` sa query string — c'est ainsi qu'une recommandation hors
- * bibliothèque ouvre sa fiche dans le catalogue Vigie (`?media=movie:603`).
+ * bibliothèque ouvre sa fiche chez l'extension (`?media=movie:603`).
  */
 export function PluginWebViewScreen() {
   const { pluginId, path, query } = useLocalSearchParams<{ pluginId: string; path?: string; query?: string }>();
@@ -127,7 +127,7 @@ export function PluginWebViewScreen() {
         backgroundColor: colors.surface.s0,
       }}>
         <IconButton icon="←" onPress={() => backOrHome(router)} accessibilityLabel={tc("back")} />
-        {/* Le nom court (« Vigie »), comme l'onglet — pas « Vigie — Jellyseerr (unofficial) ». */}
+        {/* Le nom court, comme l'onglet : pas la devise du manifeste. */}
         <Text style={{ ...typography.subtitle, color: colors.text.primary, flex: 1 }} numberOfLines={1} accessibilityRole="header">
           {shortPluginName(plugin.name)}
         </Text>

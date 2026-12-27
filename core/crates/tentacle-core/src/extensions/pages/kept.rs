@@ -54,7 +54,8 @@ const PAGES: &str = "pages";
 /// désignent la même vue.
 pub fn key_of(plugin_id: &str, path: &str, state: &BTreeMap<String, String>, client: &ViewClientContext) -> String {
     let marks = if client.marks() { "+" } else { "" };
-    let mut key = format!("{plugin_id}\u{1}{path}\u{1}{}{marks}", client.lang());
+    let arranged = if client.arranges() { "=" } else { "" };
+    let mut key = format!("{plugin_id}\u{1}{path}\u{1}{}{marks}{arranged}", client.lang());
     for (name, value) in state.iter().filter(|(_, value)| !value.is_empty()) {
         key.push('\u{1}');
         key.push_str(name);

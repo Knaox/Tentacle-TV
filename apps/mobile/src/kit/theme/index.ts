@@ -5,6 +5,7 @@ export { DarkSkin, LentSkin, SkinProvider, useFollowSkin, usePageEdge, useSettle
 export type { EdgeRole, FillRole, SkinStyles, TextRole } from "./skinStyles";
 export { Gutter, GutterProvider, NoGutters, useContentWidth, useGutters, useKitSize, type Gutters, type KitSize } from "./layout";
 export type { LookAsk, LookPlace, LookReply, LookSource } from "./lookChain";
+export { RestingSkin } from "./RestingSkin";
 export { setStrongContrast, useStrongContrast } from "./contrast";
 export { NO_SCENE, statusInkAt, type StatusInk } from "./sceneEdge";
 export { useInkUnder } from "./useInkUnder";

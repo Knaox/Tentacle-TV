@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { StyleSheet, View, type FlatList } from "react-native";
+import { StyleSheet, View, useWindowDimensions, type FlatList } from "react-native";
 import { useReducedMotion, type SharedValue } from "react-native-reanimated";
 
 import { Title } from "../text/Title";
@@ -48,13 +48,11 @@ export interface ResumeShelfProps<T extends ResumeItem> {
 
 /** La rangée posée au bas de la scène de l'accueil : la scène et elle ne font qu'un. */
 export function ResumeShelf<T extends ResumeItem>({ title, items, current, pages = items.length, place, onPress, onPressIn, onLongPress, holdLabel }: ResumeShelfProps<T>) {
-  const { pad, wide, width } = useKitSize();
-  const { left, right } = useGutters();
+  const { pad } = useKitSize();
+  const { left } = useGutters();
+  const { card, gap } = useResumeShelf();
   const still = useReducedMotion();
   const list = useRef<FlatList<T>>(null);
-  const gap = pad ? 16 : 12;
-  // Couchée, une tablette en montre cinq, au point près.
-  const card = pad ? (wide ? (width - left - right - gap * 4) / 5 : 188) : 152;
   useEffect(() => {
     if (current >= 0 && current < items.length) list.current?.scrollToIndex({ index: current, viewOffset: left, animated: !still });
   // Au changement de page seulement : une liste relue ne ramène pas la rangée sous le doigt.
@@ -82,8 +80,24 @@ export function ResumeShelf<T extends ResumeItem>({ title, items, current, pages
 
 const keyOf = (item: ResumeItem) => item.key;
 
-/** La place que prend la rangée au bas de la scène : le texte de la scène se pose au-dessus. */
-export const RESUME_SHELF = { phone: 198, pad: 256 } as const;
+/** La taille de texte du système que suivent les mots du kit, au plus. */
+const TEXT_MAX = 1.35;
+
+/**
+ * La taille des fiches, et la place (`room`) que prend la rangée au bas de la scène : le texte de la scène se pose au-dessus.
+ * Sur téléphone, une fiche tient la moitié de l'écran : le pouce ne la manque pas, l'instant quitté se reconnaît, et la
+ * suivante dépasse assez pour dire qu'il y en a d'autres.
+ */
+export function useResumeShelf(): { card: number; gap: number; room: number } {
+  const { pad, wide, width } = useKitSize();
+  const { left, right } = useGutters();
+  const { fontScale } = useWindowDimensions();
+  const gap = pad ? 16 : 12;
+  // Couchée, une tablette en montre cinq, au point près.
+  const card = pad ? (wide ? (width - left - right - gap * 4) / 5 : 188) : Math.round(Math.min(216, width * 0.52));
+  const words = Math.max(0, Math.min(TEXT_MAX, fontScale) - 1) * 66;
+  return { card, gap, room: Math.round((pad ? 256 : 113 + (card * 9) / 16) + words) };
+}
 
 const st = StyleSheet.create({
   shelf: { position: "absolute", left: 0, right: 0 },

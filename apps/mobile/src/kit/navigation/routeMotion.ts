@@ -50,7 +50,7 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   swipe: { motion: "none" },
   // « Vos goûts » : seul à l'écran, il monte et se tire pour le quitter.
   taste: { motion: "rise", edge: false, chrome: "none", bleed: true },
-  stats: { motion: "slide" },
+  stats: { motion: "slide", bleed: true },
 
   // « Votre groupe », et l'affinité : ses cartes se lancent de côté, le bord de l'écran leur est laissé.
   "watch-together/index": { motion: "slide", bleed: true, column: true },
@@ -71,23 +71,28 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   // Moi et les réglages
   family: { motion: "slide", bleed: true },
   avatars: { motion: "slide", bleed: true },
-  "profile/[section]": { motion: "slide" },
+  "profile/[section]": { motion: "slide", bleed: true },
   "settings/data": { motion: "slide" },
   "settings/devices": { motion: "slide", bleed: true },
-  "settings/invites": { motion: "slide" },
-  "settings/media-languages": { motion: "slide" },
+  "settings/invites": { motion: "slide", bleed: true },
+  "settings/media-languages": { motion: "slide", bleed: true },
   "settings/notifications": { motion: "slide" },
   "settings/on-device": { motion: "slide" },
-  "settings/password": { motion: "slide" },
+  "settings/password": { motion: "slide", bleed: true },
   "settings/personalization": { motion: "slide" },
   "settings/playback": { motion: "slide" },
-  "admin/sessions": { motion: "slide" },
-  support: { motion: "slide" },
-  about: { motion: "slide" },
-  credits: { motion: "slide" },
-  licenses: { motion: "slide" },
-  "license-text": { motion: "slide" },
-  "plugin/[pluginId]": { motion: "slide" },
+  "admin/sessions": { motion: "slide", bleed: true },
+  support: { motion: "slide", bleed: true },
+  about: { motion: "slide", bleed: true },
+  credits: { motion: "slide", bleed: true },
+  licenses: { motion: "slide", bleed: true },
+  "license-text": { motion: "slide", bleed: true },
+  "whats-new": { motion: "slide", bleed: true },
+  "plugin/[pluginId]": { motion: "slide", bleed: true },
+  // Une page d'extension : la sienne, une vue empilée, un élément ouvert comme une fiche. Seule la WebView d'avant n'est pas refaite :
+  // `PluginRoute` la pose à côté de la colonne lui-même.
+  "plugin/view": { motion: "slide", bleed: true },
+  "plugin/title": { motion: "zoom", bleed: true, scene: true, origin: param("view", "key") },
 
   // Bancs de développement : seuls à l'écran.
   "dev/kit": { motion: "slide", chrome: "none" },

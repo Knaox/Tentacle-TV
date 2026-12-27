@@ -37,6 +37,7 @@ function version1401(native: FakeNativeStore): void {
     tentacle_device_id: "graine",
     tentacle_theme_mode: "dark",
     tentacle_sub_scale: "120",
+    tentacle_watchlist_view: "grid",
     tentacle_query_cache_v1: "x".repeat(5000),
     tentacle_clef_dynamique: "gardée",
     sans_rapport: "?",
@@ -131,17 +132,17 @@ describe("un seul maître par clé", () => {
     expect(disk.get("tentacle_user")).toContain("Knaoxtest");
   });
 
-  it("un réglage de l'app va partout, et le provisoire d'avant le remplissage cède au disque", async () => {
+  it("ce que le JavaScript tient encore va partout, et le provisoire d'avant le remplissage cède au disque", async () => {
     const native = fakeNativeStore();
     version1401(native);
     const storage = new RNStorageAdapter(native);
-    storage.setItem("tentacle_theme_mode", "provisoire");
-    storage.setItem("tentacle_offline_notify_ready", "on");
+    storage.setItem("tentacle_watchlist_view", "provisoire");
+    storage.setItem("tentacle_octave_startup", "on");
     await storage.hydrate();
-    storage.setItem("tentacle_language", "fr");
+    storage.setItem("tentacle_octave_theme", "oui");
     await settle();
-    expect(storage.getItem("tentacle_theme_mode")).toBe("dark");
-    for (const [key, value] of [["tentacle_offline_notify_ready", "on"], ["tentacle_language", "fr"], ["tentacle_theme_mode", "dark"]] as const) {
+    expect(storage.getItem("tentacle_watchlist_view")).toBe("grid");
+    for (const [key, value] of [["tentacle_octave_startup", "on"], ["tentacle_octave_theme", "oui"], ["tentacle_watchlist_view", "grid"]] as const) {
       expect([key, disk.get(key), native.get(key)]).toEqual([key, value, value]);
     }
   });
@@ -153,15 +154,15 @@ describe("app tuée, JavaScript endormi, téléphone verrouillé", () => {
     version1401(native);
     const storage = await launch(native);
     drive.writes = false;
-    storage.setItem("tentacle_sub_scale", "140");
+    storage.setItem("tentacle_watchlist_view", "list");
     native.engineWrites("tentacle_user", '{"Id":"u2"}');
     await settle();
-    expect(disk.get("tentacle_sub_scale")).toBe("120");
+    expect(disk.get("tentacle_watchlist_view")).toBe("grid");
     drive.writes = true;
     const next = await launch(native);
-    expect(next.getItem("tentacle_sub_scale")).toBe("140");
+    expect(next.getItem("tentacle_watchlist_view")).toBe("list");
     expect(next.getItem("tentacle_user")).toBe('{"Id":"u2"}');
-    expect(disk.get("tentacle_sub_scale")).toBe("140");
+    expect(disk.get("tentacle_watchlist_view")).toBe("list");
     expect(native.snapshot().pending).toEqual({});
   });
 

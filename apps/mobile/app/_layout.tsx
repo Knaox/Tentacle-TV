@@ -7,7 +7,7 @@ import { SplashScreen } from "expo-router";
 import { ShellStatusBar } from "@/kit/shell/ShellStatusBar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { initI18n, detectLanguage, i18n } from "@tentacle-tv/shared";
-import { setPreferencesBackendUrl, fetchInterfaceLanguage } from "@tentacle-tv/api-client";
+
 import { ErrorBoundary } from "@/providers/ErrorBoundary";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { AppProviders } from "@/providers/AppProviders";
@@ -49,6 +49,8 @@ import { configureOctaveMode } from "@/octave/mode/octaveModeStore";
 import { useTentacleHeld } from "@/octave/launch/tentacleHold";
 import { OctaveLaunchRedirect } from "@/octave/launch/OctaveLaunchRedirect";
 import { startupOverlayAllowed } from "@/octave/launch/tentacleOverlays";
+import { AccountLanguage } from "@/me/AccountLanguage";
+import { RestingSkin } from "@/kit/theme";
 import { MotionStack } from "@/kit/navigation/MotionStack";
 import { ROUTE_MOTION, routeOptions } from "@/kit/navigation/routeMotion";
 import type { MotionStackOptions } from "@/kit/navigation/motionTypes";
@@ -107,23 +109,8 @@ export default function RootLayout() {
 
       if (!mounted) return;
 
-      const url = storage.getItem("tentacle_server_url");
       const lang = storage.getItem("tentacle_language");
       if (lang && lang !== i18n.language) i18n.changeLanguage(lang);
-
-      // Langue d'interface stockée en BASE (synchronisée entre appareils) :
-      // rattrape un changement fait depuis le web/TV. Fire-and-forget — le
-      // repli local ci-dessus couvre le hors-ligne, on ne bloque pas le splash.
-      const token = storage.getItem("tentacle_token");
-      if (url && token) {
-        setPreferencesBackendUrl(url);
-        void fetchInterfaceLanguage(token).then((dbLang) => {
-          if (dbLang && dbLang !== i18n.language) {
-            i18n.changeLanguage(dbLang);
-            storage.setItem("tentacle_language", dbLang);
-          }
-        });
-      }
 
       setReady(true);
       markBoot("ready");
@@ -205,6 +192,8 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         <OfflineShell />
         {/* Les avertissements (serveur, TMDB, clé d'administration) : un à la fois, jamais sur le lecteur. */}
         <NoticeHost />
+        {!showLoading ? <AccountLanguage /> : null}
+        <RestingSkin />
         <MutationFailureBinding />
         {/* La musique est de toute l'app : son mini-lecteur, dans les deux modes. */}
         <MusicHost />

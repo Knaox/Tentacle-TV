@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import type { SceneTitle } from "@tentacle-tv/core/generated/SceneTitle";
-import { Pips, RESUME_SHELF, ResumeShelf, ScenePager, useKitSize, useSceneHeight, type ResumeItem } from "@/kit";
+import { Pips, ResumeShelf, ScenePager, useResumeShelf, useSceneHeight, type ResumeItem } from "@/kit";
 import { useHeaderFace } from "@/kit/shell/shellStore";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
 import { usePhrases } from "@/components/titles/usePhrases";
@@ -26,7 +26,7 @@ interface HomeStageProps {
 /** Le haut de l'accueil : les titres qu'on glisse, et « Là où vous en étiez », qui ne font qu'un. */
 export const HomeStage = memo(function HomeStage({ scene: { model: served, faces }, onDismiss }: HomeStageProps) {
   const { t } = useTranslation();
-  const { pad } = useKitSize();
+  const { room } = useResumeShelf();
   const height = useSceneHeight("hero");
   const [page, setPage] = useState(0);
   const place = useSharedValue(0);
@@ -52,7 +52,7 @@ export const HomeStage = memo(function HomeStage({ scene: { model: served, faces
   const foot = !follows && titles.length > 1
     ? <View style={st.pips}><Pips count={titles.length} place={place} label={t("homeMobile:sceneTitles", { count: titles.length })} /></View>
     : null;
-  const bottom = shelved ? (pad ? RESUME_SHELF.pad : RESUME_SHELF.phone) : undefined;
+  const bottom = shelved ? room : undefined;
   return (
     <View>
       <ScenePager

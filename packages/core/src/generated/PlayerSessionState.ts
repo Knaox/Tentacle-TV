@@ -66,4 +66,8 @@ waiting: PlayerWaiting | null,
 /**
  * Où va le film, en secondes, tant qu'un saut n'a pas atterri : la barre le montre à la place de la position.
  */
-seekTarget: number | null, };
+seekTarget: number | null, 
+/**
+ * Ce titre est celui de la salle « Regarder ensemble » : « Lecture » se demande (`PlayerGesture::Play`).
+ */
+inRoom: boolean, };

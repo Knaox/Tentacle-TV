@@ -4,6 +4,7 @@
 //!
 //! Tout ce qu'une ligne sait faire reste là : l'ouvrir, son action, le menu « ⋯ », la sélection, le détail dépliable.
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
+use tentacle_client::view_wall::share_of;
 use tentacle_client::{ViewGridItem, ViewListItem};
 use tentacle_gpui_kit::bench;
 use tentacle_gpui_kit::cards::clip::CardClip;
@@ -12,7 +13,7 @@ use tentacle_gpui_kit::cards::{self, Seat};
 use tentacle_gpui_kit::components::{ButtonSize, TitleSize, check, title};
 use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 
-use super::arrival_rules::{GAP, columns, share_of};
+use super::arrival_rules::{GAP, columns};
 use super::card::CardShape;
 use super::title_card::Spot;
 use crate::pane::Pane;
@@ -192,7 +193,9 @@ impl Pane {
         let scope = format!("{key}/{}", item.id);
         let height = (width * 1.5).round();
         let value = item.progress.as_ref().and_then(|progress| self.progress_now(progress));
-        let share = share_of(item, value);
+        // Une part de 0 à 1 : un flottant simple suffit à la dessiner.
+        #[allow(clippy::cast_possible_truncation)]
+        let share = share_of(item, value) as f32;
         let selecting = self.is_selecting(key);
         let chosen = selecting && self.ui.selected.contains(&item.id);
 

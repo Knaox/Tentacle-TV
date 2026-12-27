@@ -285,4 +285,8 @@ export default {
   friezeMore_other: "and {{count}} other titles",
   friezeRecord: "Biggest day: {{duration}}, on {{date}}.",
   topTitle: "What you watched most",
+  shareCta: "Share my numbers",
+  streakSpan: "From {{from}} to {{to}}",
+  bingeDetail_one: "{{series}}, {{count}} episode, on {{date}}",
+  bingeDetail_other: "{{series}}, {{count}} episodes, on {{date}}",
 } as const;

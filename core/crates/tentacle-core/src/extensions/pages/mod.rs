@@ -10,6 +10,7 @@
 //! `viewPages` rend une liste vide, le reste est refusé (`no_server`).
 //! Aucune ligne propre à une extension.
 
+pub mod arrange;
 pub mod images;
 pub mod kept;
 pub mod live;

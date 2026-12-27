@@ -161,6 +161,40 @@
     "extensions::season_pick::season_pick": { "intent": "extensions.seasonPick" },
     "extensions::titles::title_key": { "intent": "extensions.titleKey" },
     "extensions::titles::title_media_type": { "intent": "extensions.titleMediaType" },
+    "extensions::views::days": {
+      "members": {
+        "day_label": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) porte ses jours, prêts à dessiner : `calendar.days`." },
+        "group_days": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) porte ses jours, prêts à dessiner : `calendar.days`." },
+        "month_weeks": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) porte ses jours, prêts à dessiner : `calendar.days`." },
+        "parse": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) porte ses jours, prêts à dessiner : `calendar.days`." },
+        "week_days": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) porte ses jours, prêts à dessiner : `calendar.days`." },
+        "weekday": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) porte ses jours, prêts à dessiner : `calendar.days`." },
+        "weekday_long": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) porte ses jours, prêts à dessiner : `calendar.days`." },
+        "weekday_short": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) porte ses jours, prêts à dessiner : `calendar.days`." },
+        "with_today": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) porte ses jours, prêts à dessiner : `calendar.days`." }
+      }
+    },
+    "extensions::views::values": {
+      "members": {
+        "as_bool": { "wire": "La valeur d'un champ arrive déjà typée dans la vue ; la lire dans une saisie est à chaque app." },
+        "as_f64": { "wire": "La valeur d'un champ arrive déjà typée dans la vue ; la lire dans une saisie est à chaque app." },
+        "as_list": { "wire": "La valeur d'un champ arrive déjà typée dans la vue ; la lire dans une saisie est à chaque app." },
+        "as_range": { "wire": "La valeur d'un champ arrive déjà typée dans la vue ; la lire dans une saisie est à chaque app." },
+        "is_empty": { "wire": "La valeur d'un champ arrive déjà typée dans la vue ; la lire dans une saisie est à chaque app." },
+        "is_posed": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) dit chaque filtre posé : `filters.sections[].posed`." },
+        "number_value": { "wire": "`extensions.viewRestate` prend les valeurs d'un champ telles quelles (`values`) et le moteur les met en texte." },
+        "range_value": { "wire": "`extensions.viewRestate` prend les valeurs d'un champ telles quelles (`values`) et le moteur les met en texte." },
+        "shown_number": { "wire": "La valeur d'un champ arrive déjà typée dans la vue ; la lire dans une saisie est à chaque app." },
+        "text_of": { "wire": "La valeur d'un champ arrive déjà typée dans la vue ; la lire dans une saisie est à chaque app." },
+        "typed_number": { "wire": "`extensions.viewRestate` prend les valeurs d'un champ telles quelles (`values`) et le moteur les met en texte." }
+      }
+    },
+    "extensions::views::wall": {
+      "members": {
+        "is_wall": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) dit le mur (`list.look`) et la part de couleurs (`reveal`)." },
+        "share_of": { "wire": "Une vue demandée rangée (`ViewClientContext.arranged`) dit le mur (`list.look`) et la part de couleurs (`reveal`)." }
+      }
+    },
     "family::admin_families::ADMIN_CANDIDATES_SEARCH_DELAY_MS": { "intent": "family.familyDelays" },
     "family::admin_families::compose_problem": { "intent": "family.composeProblem" },
     "family::client::candidate_view": { "intent": "family.candidate" },

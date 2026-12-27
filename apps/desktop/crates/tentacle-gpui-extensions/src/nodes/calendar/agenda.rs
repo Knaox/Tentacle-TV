@@ -7,8 +7,8 @@ use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_650, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::{bench, i18n, t};
 
 use super::Days;
-use super::days::{day_label, parse, weekday, weekday_long};
 use crate::pane::Pane;
+use tentacle_client::view_days::{day_label, parse, weekday, weekday_long};
 
 /// La marge des jours, à gauche.
 const MARGIN: f32 = 168.0;
@@ -70,13 +70,13 @@ impl Pane {
         cx: &mut Context<Self>,
     ) -> Div {
         let p = theme::palette();
-        let lang = i18n::current_lang();
+        let lang = i18n::current_lang().code();
         let is_today = today == Some(date);
         let past = today.is_some_and(|today| date < today);
         let (number, name, month) = match (parse(date), weekday(date)) {
             (Some((_, _, day)), Some(at)) => {
                 let style = WhenStyle::DayMonth;
-                let whole = tentacle_client::format_day_text(date, lang.code(), style).unwrap_or_default();
+                let whole = tentacle_client::format_day_text(date, lang, style).unwrap_or_default();
                 let month = whole.replace(char::is_numeric, "").trim().to_owned();
                 (day.to_string(), weekday_long(at, lang).to_owned(), month)
             }

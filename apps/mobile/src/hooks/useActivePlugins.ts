@@ -1,6 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTentacleConfig, type NotifPluginMeta } from "@tentacle-tv/api-client";
+import { nativePageOf, useNativePages } from "@/extensionViews/pages/useNativePages";
+import { mobilePluginRoutes } from "@/hooks/extensionNavPages";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 
 export interface PluginNavItem {
@@ -84,13 +86,16 @@ export function toNotifPluginMeta(plugins: readonly ActivePlugin[]): NotifPlugin
  * pour que la WebView soit instantanée quand l'utilisateur ouvre un onglet plugin.
  */
 export function usePrefetchPluginBundles() {
-  const { data: plugins } = useActivePlugins();
+  const { data: active } = useActivePlugins();
+  const { pages, settled } = useNativePages();
+  // Une extension dont l'app dessine les pages n'a pas à livrer son code : rien à garder d'avance.
+  const plugins = useMemo(() => (settled ? active?.filter((plugin) => mobilePluginRoutes(plugin.navItems).some(({ path }) => !nativePageOf(pages, plugin.pluginId, path))) : undefined), [active, pages, settled]);
   const { storage } = useTentacleConfig();
   const { serverUrl } = useServerUrl();
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!plugins || !serverUrl) return;
+    if (!plugins || plugins.length === 0 || !serverUrl) return;
     const token = storage.getItem("tentacle_token");
     if (!token) return;
 

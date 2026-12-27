@@ -55,6 +55,7 @@ pub fn read_calendar(v: &Value, context: &mut ReadContext) -> Option<ViewNode> {
             |raw, context| read_calendar_event(raw, context),
             |event| &event.id,
         ),
+        days: None,
     })
 }
 
@@ -84,6 +85,7 @@ pub fn read_filters(v: &Value, context: &ReadContext) -> Option<ViewNode> {
             summary: read_line(get(section, "summary"), 80),
             collapsed: matches!(get(section, "collapsed"), Some(Value::Bool(true))),
             fields,
+            posed: None,
         })
     });
     if sections.is_empty() {

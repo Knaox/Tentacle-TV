@@ -1,144 +1,121 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useActivePlugins } from "@/hooks/useActivePlugins";
-import { useExtensionTab } from "@/hooks/useExtensionSections";
-import { HEADER_COLLAPSE_SHIFT, useHeaderHeight } from "@/components/PersistentHeader";
-import { useExpandChromeOnFocus, useScrollChromeValue } from "@/components/navigation/scrollChrome";
-import { SectionStrip } from "@/components/extensions/SectionStrip";
-import { ExtensionPane } from "@/components/extensions/ExtensionPane";
+import { CoreScreenActive } from "@tentacle-tv/api-client";
+import { LegacyPanes } from "@/components/extensions/LegacyPanes";
 import { noteExtensionSection } from "@/components/extensions/extensionNavState";
-import { BrandSpinner } from "@/components/ui/BrandSpinner";
-import { Button } from "@/components/ui/Button";
-import { spacing, typography, useThemedStyles, type AppTheme } from "@/theme";
+import { readHref } from "@/extensionViews/act/address";
+import { OpenChip, Strip } from "@/extensionViews/nodes/ToolRun";
+import { ExtensionHeader } from "@/extensionViews/pages/ExtensionHeader";
+import { ExtensionPage } from "@/extensionViews/pages/ExtensionPage";
+import { useHasHead } from "@/extensionViews/pages/headStore";
+import { useNativePages } from "@/extensionViews/pages/useNativePages";
+import { useActivePlugins } from "@/hooks/useActivePlugins";
+import { useExtensionTab, type ExtensionSection } from "@/hooks/useExtensionSections";
+import { Button, Gutter, Message, SkinProvider, Spinner, useKitSize } from "@/kit";
+import { BesideColumn } from "@/kit/shell/BesideColumn";
+import { ShellHeader } from "@/kit/shell/ShellHeader";
 
-/** Hauteur du bandeau avant sa première mesure (pilules de 44 pt + marges). */
-const STRIP_FALLBACK_H = 52;
+const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
+const ALONGSIDE = {} as const;
 
 /**
- * L'onglet des extensions, UN plugin à la fois : sous l'en-tête, le bandeau
- * de ses pages (seulement s'il en a plus d'une) ; dessous, un volet par page,
- * conservé une fois visité. On change de plugin par le sous-menu de l'onglet
- * (`ExtensionPicker`) ; avec un seul plugin, l'onglet porte son nom.
+ * L'ONGLET DES EXTENSIONS, une à la fois : la page que l'extension sert, dessinée par l'app ; ou sa page d'avant, en
+ * WebView, si elle ne sert pas de vues. On change d'extension par le menu de l'onglet (`ExtensionPicker`) ; seule,
+ * l'onglet porte son nom et son icône.
  *
- * Le bandeau suit le repli du chrome : quand la page défile vers le bas, il
- * glisse sous l'en-tête et les volets montent prendre sa place, plus les
- * huit points dont l'en-tête lui-même remonte (sinon une bande vide reste
- * entre les deux) — en TRANSLATION seulement. Les volets sont posés en
- * absolu, de la hauteur du bandeau jusqu'à autant SOUS le bord bas : la
- * WebView ne se redimensionne jamais (pas de remise en page du plugin), et
- * la page réserve cette hauteur en plus de la barre (`chromeBottomExtra`).
- *
- * L'adresse est la vérité : le lien profond `/extensions?section=<id>` et la
- * pilule écrivent tous deux le paramètre, il n'y a pas d'état parallèle à
- * réconcilier — le dernier lien gagne, un choix manuel n'empêche jamais le
- * lien suivant. Section absente ou disparue : la première.
+ * L'adresse est la vérité : `?section=<id>` désigne une page, `?nav=<route>&query=<?…>` la même dans un état donné (« Tout
+ * voir » d'une rangée de l'accueil). Le dernier lien gagne. Page absente ou disparue : la première.
  */
 export function ExtensionsScreen() {
   const router = useRouter();
-  const headerH = useHeaderHeight();
-  const st = useThemedStyles(makeStyles);
-  const { t: tc } = useTranslation("common");
-  const { t: tn } = useTranslation("nav");
-  const { isPending } = useActivePlugins();
+  const { pad } = useKitSize();
+  const params = useLocalSearchParams<{ section?: string | string[]; nav?: string; query?: string; at?: string }>();
   const { sections, multiPlugin, plugins } = useExtensionTab();
-  const { section } = useLocalSearchParams<{ section?: string | string[] }>();
-  // Redéployé à l'arrivée ; ensuite, le volet actif pilote le chrome depuis
-  // sa page (PluginWebView, message SCROLL_CHROME).
-  useExpandChromeOnFocus();
-  const fallback = useSharedValue(0);
-  const collapsed = useScrollChromeValue() ?? fallback;
-
-  const wanted = typeof section === "string" ? section : undefined;
-  const activeId = useMemo(
-    () => sections.find((s) => s.id === wanted)?.id ?? sections[0]?.id,
-    [sections, wanted],
+  const section = one(params.section), nav = one(params.nav);
+  const active = useMemo(
+    () => sections.find((s) => s.id === section) ?? sections.find((s) => s.path === nav) ?? sections[0],
+    [sections, section, nav],
   );
-  // Un plugin à la fois : le bandeau ne montre que SES pages (on change de
-  // plugin par le sous-menu de l'onglet), nommé seulement s'il y en a d'autres
-  // — seul, c'est l'onglet qui porte son nom.
-  const activePlugin = plugins.find((p) => p.sections.some((s) => s.id === activeId)) ?? plugins[0];
-  const pluginSections = activePlugin?.sections ?? [];
-  const hasStrip = pluginSections.length > 1;
-  const [stripH, setStripH] = useState(STRIP_FALLBACK_H);
-  const stripSlot = hasStrip ? stripH : 0;
-  const slide = stripSlot + HEADER_COLLAPSE_SHIFT;
-  const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -collapsed.value * slide }] }), [slide]);
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: 1 - collapsed.value }));
+  const plugin = plugins.find((p) => p.sections.some((s) => s.id === active?.id)) ?? plugins[0];
+  const select = useCallback((id: string) => { router.setParams({ section: id, nav: undefined, query: undefined, at: undefined }); }, [router]);
 
-  // Volets déjà visités : montés une fois, conservés (état et défilement) —
-  // d'un plugin à l'autre aussi.
-  const [visited, setVisited] = useState<string[]>([]);
+  // Une page déjà vue reste montrée telle qu'on l'a laissée ; recouverte, elle ne demande rien.
+  const [visited, setVisited] = useState<readonly string[]>([]);
   useEffect(() => {
-    if (!activeId) return;
-    setVisited((v) => (v.includes(activeId) ? v : [...v, activeId]));
-    if (activePlugin) noteExtensionSection(activePlugin.pluginId, activeId);
-  }, [activeId, activePlugin]);
+    if (!active) return;
+    setVisited((was) => (was.includes(active.id) ? was : [...was, active.id]));
+    noteExtensionSection(active.pluginId, active.id);
+  }, [active]);
+  const native = sections.filter((s) => s.page && (s.id === active?.id || visited.includes(s.id)));
+  const headed = useHasHead();
 
-  const select = useCallback(
-    (id: string) => { router.setParams({ section: id }); },
-    [router],
-  );
-  const goHome = useCallback(() => { router.navigate("/"); }, [router]);
-
-  if (sections.length === 0) {
-    return (
-      <View style={[st.center, { paddingTop: headerH }]}>
-        {isPending ? (
-          <BrandSpinner />
-        ) : (
-          <>
-            <Text style={st.empty}>{tc("noPlugins")}</Text>
-            <Button title={tn("home")} variant="secondary" onPress={goHome} />
-          </>
-        )}
-      </View>
-    );
-  }
-
+  if (!active || !plugin) return <Nothing />;
+  const siblings = plugin.sections.filter((s) => s.page);
   return (
-    <View style={[st.root, { paddingTop: headerH }]}>
-      <View style={st.body}>
-        {hasStrip && (
-          <Animated.View
-            style={[st.strip, slideStyle, fadeStyle]}
-            onLayout={(e) => setStripH(Math.round(e.nativeEvent.layout.height))}
-          >
-            <SectionStrip
-              sections={pluginSections}
-              activeId={activeId}
-              pluginName={multiPlugin ? activePlugin?.name : undefined}
-              onSelect={select}
-            />
-          </Animated.View>
-        )}
-        <Animated.View style={[st.panes, { top: stripSlot, bottom: -slide }, slideStyle]}>
-          {sections
-            .filter((s) => s.id === activeId || visited.includes(s.id))
-            .map((s) => (
-              <ExtensionPane key={s.id} section={s} active={s.id === activeId} chromeBottomExtra={slide} />
-            ))}
-        </Animated.View>
-      </View>
+    <View style={st.fill}>
+      {native.map((s) => (
+        <View key={s.id} style={[StyleSheet.absoluteFill, s.id === active.id ? null : st.hidden]}>
+          <CoreScreenActive active={s.id === active.id}>
+            <NativePane section={s} query={s.path === nav ? one(params.query) : undefined} asked={one(params.at)} siblings={siblings} activeId={active.id} onSelect={select} />
+          </CoreScreenActive>
+        </View>
+      ))}
+      {active.page ? null : (
+        <BesideColumn options={ALONGSIDE} root>
+          <LegacyPanes key={plugin.pluginId} sections={plugin.sections} active={active} pluginName={multiPlugin ? plugin.name : undefined} onSelect={select} />
+        </BesideColumn>
+      )}
+      {/* Sur téléphone, l'en-tête vit dans la coquille (`(tabs)/_layout`) ; sur tablette, dans la page. */}
+      {pad && headed && active.page ? <ShellHeader pieces={HEADER_PIECES} /> : null}
     </View>
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
-    root: { flex: 1, backgroundColor: t.colors.surface.s0 },
-    body: { flex: 1, overflow: "hidden" as const },
-    strip: { position: "absolute" as const, top: 0, left: 0, right: 0, zIndex: 1 },
-    panes: { position: "absolute" as const, left: 0, right: 0, overflow: "hidden" as const },
-    center: {
-      flex: 1,
-      backgroundColor: t.colors.surface.s0,
-      alignItems: "center" as const,
-      justifyContent: "center" as const,
-      gap: spacing.lg,
-      padding: spacing.xxl,
-    },
-    empty: { ...typography.body, color: t.colors.text.tertiary, textAlign: "center" as const },
-  });
+const HEADER_PIECES = { extensions: ExtensionHeader } as const;
+
+interface NativePaneProps {
+  section: ExtensionSection;
+  /** L'état où l'ouvrir, et le moment où on l'a demandé : redemander le même état y ramène. */
+  query?: string;
+  asked?: string;
+  siblings: readonly ExtensionSection[];
+  activeId: string;
+  onSelect: (id: string) => void;
+}
+
+function NativePane({ section, query, asked, siblings, activeId, onSelect }: NativePaneProps) {
+  const { page, pluginId } = section;
+  const address = useMemo(() => ({ pluginId, path: page?.view ?? "", state: readHref(query ?? "").state }), [pluginId, page?.view, query]);
+  if (!page) return null;
+  return (
+    <ExtensionPage
+      key={query ? asked : undefined} address={address} title={section.label} chrome="tab"
+      siblings={siblings.length > 1 ? <View style={st.pages}><Strip>{siblings.map((s) => <OpenChip key={s.id} label={s.label} on={s.id === activeId} onPress={() => onSelect(s.id)} />)}</Strip></View> : undefined}
+    />
+  );
+}
+
+/** Aucune extension : on attend la réponse, puis on le dit. */
+function Nothing() {
+  const router = useRouter();
+  const { t } = useTranslation("common");
+  const { t: tn } = useTranslation("nav");
+  const { isPending } = useActivePlugins();
+  const { settled } = useNativePages();
+  return (
+    <SkinProvider>
+      <Gutter style={st.nothing}>
+        {isPending || !settled ? <Spinner size={28} tone="ink3" /> : <Message art="mascot" title={t("noPlugins")}><Button wide onPress={() => router.navigate("/")}>{tn("home")}</Button></Message>}
+      </Gutter>
+    </SkinProvider>
+  );
+}
+
+const st = StyleSheet.create({
+  fill: { flex: 1 },
+  hidden: { display: "none" },
+  pages: { marginBottom: 18 },
+  nothing: { flex: 1, justifyContent: "center" },
+});
