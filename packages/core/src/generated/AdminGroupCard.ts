@@ -5,7 +5,7 @@ import type { NowPlayingTitle } from "./NowPlayingTitle";
 /**
  * Une salle de Watch Together.
  */
-export type AdminGroupCard = { groupId: string, isPaused: boolean, positionTicks: number, positionAt: number, runTimeTicks: number | null, title: NowPlayingTitle | null, artwork: string | null, members: Array<AdminGroupMember>, 
+export type AdminGroupCard = { groupId: string, isPaused: boolean, positionTicks: number, positionAt: number, runTimeTicks: number | null, title: NowPlayingTitle | null, artwork: string | null, scene: string | null, members: Array<AdminGroupMember>, 
 /**
  * Personne n'y lit et le serveur ferme une telle salle (`sessions.groupChat`).
  */
