@@ -3,6 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import Animated from "react-native-reanimated";
 
+import { useCachedPhotoRepair } from "@/avatars/useCachedPhotoRepair";
 import { TITLE_FAMILY } from "../text/type";
 import { useSkin, type TextRole } from "../theme";
 import { Ring } from "./cards";
@@ -33,16 +34,23 @@ export const FaceInitial = memo(function FaceInitial({ name, size, tone }: { nam
   );
 });
 
+/** La photo d'un COMPTE, gardée des mois sous une adresse qui ne change pas : une copie tronquée du cache s'y verrait à vie. */
+function accountPhoto(picture: PictureSource | null | undefined): string | null {
+  const url = typeof picture === "string" ? picture : typeof picture === "object" && picture && "uri" in picture ? picture.uri : null;
+  return url && /^https?:/.test(url) && !/\/Items\//i.test(url) ? url : null;
+}
+
 /** Un visage : profil, ami, acteur. Rond d'office. */
 export const Face = memo(function Face({ picture, name, size = 40, radius = size / 2, selected, origin, style }: FaceProps) {
   const { styles } = useSkin();
+  const photo = useCachedPhotoRepair(accountPhoto(picture));
   return (
     <View style={[{ width: size, height: size }, style]} accessible={false}>
       {withOrigin(origin, picture, radius, null, () => (
       <Animated.View style={[st.face, { width: size, height: size, borderRadius: radius }, styles.fill.bg3]}>
         {/* L'initiale est dessous : elle se voit tant que l'image n'est pas là, et si elle ne vient jamais. */}
         <FaceInitial name={name} size={size} tone="ink2" />
-        {picture ? <Image source={picture} recyclingKey={pictureKey(picture)} style={StyleSheet.absoluteFill} contentFit="cover" transition={160} accessible={false} /> : null}
+        {picture ? <Image key={photo.key} onLoad={photo.onLoad} source={picture} recyclingKey={pictureKey(picture)} style={StyleSheet.absoluteFill} contentFit="cover" transition={160} accessible={false} /> : null}
       </Animated.View>
       ))}
       {selected ? <Ring radius={radius} /> : null}
