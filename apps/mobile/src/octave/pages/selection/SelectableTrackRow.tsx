@@ -1,24 +1,15 @@
-/**
- * Octave mobile — une rangée de titre EN SÉLECTION : la case à gauche, la rangée des pages inerte (`editing` : ni
- * lecture, ni balayage, ni feuille), et toute la rangée coche ou décoche au toucher (44 pt et plus).
- */
-
+/** Octave mobile — une rangée de titre EN SÉLECTION : la case à gauche, la rangée inerte, et toute la largeur coche ou décoche. */
 import { memo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
+import { Press } from "@/kit";
 import { haptic } from "@/utils/haptics";
-import { TrackRow } from "../ui/TrackRow";
+import { TrackRow, type TrackRowProps } from "../ui/TrackRow";
 import { SelectionCheck } from "./SelectionCheck";
 
-interface Props {
+interface Props extends Pick<TrackRowProps, "index" | "list" | "contextId" | "numbered" | "byline" | "hide"> {
   track: MusicTrack;
-  index: number;
-  list: readonly MusicTrack[];
-  contextId: string;
-  gutter: number;
-  numbered?: boolean;
-  hide?: { album?: boolean; artist?: boolean };
   selected: boolean;
   /** La clé de la rangée dans la sélection (`rowKey` d'une liste, la clé du titre ailleurs). */
   rowKey: string;
@@ -27,28 +18,17 @@ interface Props {
 
 const noop = () => undefined;
 
-export const SelectableTrackRow = memo(function SelectableTrackRow({ track, index, list, contextId, gutter, numbered, hide, selected, onToggle, rowKey }: Props) {
+export const SelectableTrackRow = memo(function SelectableTrackRow({ track, selected, onToggle, rowKey, ...row }: Props) {
   const { t } = useTranslation("music");
   return (
-    <Pressable
-      onPress={() => {
-        haptic("select");
-        onToggle(rowKey);
-      }}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={t("selection.select", { title: track.title })}
-      style={[styles.row, { paddingLeft: gutter }]}
-    >
+    <Press role="checkbox" state={{ checked: selected }} label={t("selection.select", { title: track.title })} scale={0.985} onPress={() => { haptic("select"); onToggle(rowKey); }} style={st.row}>
       <SelectionCheck selected={selected} />
-      <View style={styles.flex} pointerEvents="none">
-        <TrackRow track={track} index={index} list={list} contextId={contextId} playing={false} onPlay={noop} gutter={12} numbered={numbered} hide={hide} editing />
-      </View>
-    </Pressable>
+      <View style={st.words} pointerEvents="none"><TrackRow {...row} track={track} playing={false} onPlay={noop} editing /></View>
+    </Press>
   );
 });
 
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center" },
-  flex: { flex: 1, minWidth: 0 },
+const st = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 14 },
+  words: { flex: 1, minWidth: 0 },
 });

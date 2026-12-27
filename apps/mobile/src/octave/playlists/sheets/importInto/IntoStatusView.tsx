@@ -1,14 +1,8 @@
-/**
- * Octave mobile — où en est l'import d'un album ou de fichiers vers une playlist : l'envoi (la vue de la chaîne des
- * sorties : fichier par fichier, pause, « Reprendre »), l'ajout des titres, puis la fin — ce qui est entré, ce qui
- * arrive encore dans la bibliothèque, ce qui a été refusé — et « Ouvrir la playlist ».
- */
-
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+/** Octave mobile — verser un album ou des fichiers dans une playlist : l'envoi, l'ajout, la fin, ou ce qui l'arrête. */
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { ImportIntoState, ReleaseFlowState } from "@tentacle-tv/api-client";
-import { typography, useTheme } from "@/theme";
-import { OctavePlayButton } from "../../../layout/OctavePlayButton";
+import { Button, Spinner, Title, Txt } from "@/kit";
 import { ReleaseProgressView } from "../../../releases/ReleaseProgressView";
 
 interface Props {
@@ -26,47 +20,41 @@ const noop = () => undefined;
 export function IntoStatusView({ state, release, onHide, onCancel, onResume, onOpen, onRetry }: Props) {
   const { t } = useTranslation("musicImport");
   const { t: tr } = useTranslation("musicReleases");
-  const theme = useTheme();
-
-  if ((state.phase === "files" || state.phase === "paused") && release) {
-    return <ReleaseProgressView state={release} onHide={onHide} onCancel={onCancel} onResume={onResume} onOpen={noop} onAnother={noop} />;
-  }
-  if (state.phase === "files" || state.phase === "paused" || state.phase === "filling") {
+  const { phase, result } = state;
+  if ((phase === "files" || phase === "paused") && release) return <ReleaseProgressView state={release} onHide={onHide} onCancel={onCancel} onResume={onResume} onOpen={noop} onAnother={noop} />;
+  if (phase === "files" || phase === "paused" || phase === "filling") {
     return (
-      <View style={styles.waiting} accessibilityLiveRegion="polite">
-        <ActivityIndicator color={theme.colors.text.tertiary} />
-        <View style={styles.flex}>
-          <Text style={[typography.bodyBold, { color: theme.colors.text.primary }]}>{t(state.phase === "filling" ? "filling" : "sending")}</Text>
-          {state.label ? <Text numberOfLines={1} style={[typography.caption, { color: theme.colors.text.tertiary }]}>{state.label}</Text> : null}
+      <View style={st.waiting} accessibilityLiveRegion="polite">
+        <Spinner />
+        <View style={st.words}>
+          <Txt kind="strong">{t(phase === "filling" ? "filling" : "sending")}</Txt>
+          {state.label ? <Txt kind="note" tone="ink3" lines={1}>{state.label}</Txt> : null}
         </View>
       </View>
     );
   }
-  const result = state.result;
-  if (state.phase === "done" && result) {
+  if (phase === "done" && result) {
     return (
       <>
-        <Text accessibilityLiveRegion="polite" style={[typography.subtitle, { color: theme.colors.text.primary }]}>{t("doneTitle", { name: result.name })}</Text>
-        <Text style={[typography.body, { color: theme.colors.text.secondary }]}>{t("intoDone", { count: result.added, name: result.name })}</Text>
-        {result.pending > 0 ? <Text style={[typography.body, { color: theme.colors.text.tertiary }]}>{t("intoPending", { count: result.pending })}</Text> : null}
-        {result.refused > 0 ? <Text style={[typography.body, { color: theme.colors.statusPairs.warning.fg }]}>{t("intoRefused", { count: result.refused })}</Text> : null}
-        <OctavePlayButton label={t("open")} Icon={null} onPress={() => onOpen(result.playlistId)} style={styles.primary} />
+        <Title size="item">{t("doneTitle", { name: result.name })}</Title>
+        <Txt tone="ink2">{t("intoDone", { count: result.added, name: result.name })}</Txt>
+        {result.pending > 0 ? <Txt tone="ink3">{t("intoPending", { count: result.pending })}</Txt> : null}
+        {result.refused > 0 ? <Txt tone="warn">{t("intoRefused", { count: result.refused })}</Txt> : null}
+        <Button kind="action" size="big" wide onPress={() => onOpen(result.playlistId)}>{t("open")}</Button>
       </>
     );
   }
   // Un refus de la chaîne des sorties a ses mots là-bas ; ceux de l'ajout, ici.
   const failure = state.failure ?? "failed";
-  const message = failure === "empty" || failure === "failed" || failure === "network" ? t(`intoFailure.${failure}`) : tr(`refusal.${failure}`);
   return (
     <>
-      <Text accessibilityRole="alert" style={[typography.body, { color: theme.colors.status.error }]}>{message}</Text>
-      <OctavePlayButton label={t("retry")} Icon={null} onPress={onRetry} style={styles.primary} />
+      <Txt tone="bad" accessibilityRole="alert">{failure === "empty" || failure === "failed" || failure === "network" ? t(`intoFailure.${failure}`) : tr(`refusal.${failure}`)}</Txt>
+      <Button kind="action" size="big" wide onPress={onRetry}>{t("retry")}</Button>
     </>
   );
 }
 
-const styles = StyleSheet.create({
-  waiting: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56 },
-  flex: { flex: 1, minWidth: 0 },
-  primary: { marginTop: 4 },
+const st = StyleSheet.create({
+  waiting: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72 },
+  words: { flex: 1, minWidth: 0, gap: 2 },
 });

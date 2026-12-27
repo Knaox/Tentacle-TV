@@ -1,23 +1,17 @@
 /**
- * Octave mobile — la barre d'une liste de titres : chercher dans la liste (chaque mot dans le titre, un
- * artiste ou l'album, accents ignorés : la règle du bureau), « Trier : … » (la feuille des tris), les filtres
- * utiles à CETTE liste (jamais une puce qui ne garde rien), le compte « 12 titres sur 340 », et pourquoi le
- * glisser attend (recherche, filtre). Puces et bouton de tri : ceux de tout le mode (`OctaveChip`). Absente sans `music.listOrder` (l'appelant ne la monte pas).
+ * Octave mobile — chercher, trier et filtrer une liste de titres : une rangée de puces, et le champ seulement quand on cherche. Le
+ * tri est un menu qui sort de sa puce. « 12 sur 80 » quand la liste est réduite, et pourquoi l'ordre ne se change pas alors.
  */
-
-import { memo, useEffect, useState, useTransition } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { memo, useEffect, useRef, useState, useTransition } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Search, X } from "lucide-react-native";
 import type { ReorderBlock } from "@tentacle-tv/api-client";
-import type { MusicListDirection, MusicListPrefs, MusicListSortKey } from "@tentacle-tv/shared/music";
+import { defaultDirection, type MusicListDirection, type MusicListPrefs, type MusicListSortKey } from "@tentacle-tv/shared/music";
 import type { ListFilter } from "@tentacle-tv/shared/octave";
-import { typography, useTheme } from "@/theme";
-import { OctaveChip, OctaveSortButton } from "../../layout/OctaveChip";
-import { SortSheet } from "./SortSheet";
+import { Chip, SearchField, Txt, useGutters } from "@/kit";
+import { Menu, type MenuItem } from "@/kit/shell";
 
 interface Props {
-  gutter: number;
   query: string;
   onQuery: (query: string) => void;
   filter: ListFilter;
@@ -31,68 +25,51 @@ interface Props {
   block: ReorderBlock | null;
 }
 
-export const ListControls = memo(function ListControls(props: Props) {
-  const { gutter, query, onQuery, filter, filters, onFilter, prefs, sorts, onSort, shown, total, block } = props;
+const DIRECTIONS: readonly MusicListDirection[] = ["asc", "desc"];
+
+export const ListControls = memo(function ListControls({ query, onQuery, filter, filters, onFilter, prefs, sorts, onSort, shown, total, block }: Props) {
   const { t } = useTranslation("music");
-  const theme = useTheme();
+  const { left, right } = useGutters();
+  const anchor = useRef<View>(null);
   const [sorting, setSorting] = useState(false);
+  const [searching, setSearching] = useState(query !== "");
   const [text, setText] = useState(query);
   const [, startTransition] = useTransition();
   // « Tout afficher » (la liste remise à zéro ailleurs) vide aussi le champ.
-  useEffect(() => {
-    if (query === "") setText("");
-  }, [query]);
+  useEffect(() => { if (query === "") setText(""); }, [query]);
   // La frappe se voit tout de suite ; la liste se refiltre en transition (jamais une touche retenue).
   const type = (value: string) => {
     setText(value);
     startTransition(() => onQuery(value));
   };
-  const clear = () => type("");
-  const narrowed = shown !== total;
+  const toggleSearch = () => {
+    if (searching) type("");
+    setSearching(!searching);
+  };
+  const first = defaultDirection(prefs.sort);
+  const items: MenuItem[] = [
+    ...sorts.map((sort) => ({ key: sort, title: t(`listOrder.sort.${sort}`), on: prefs.sort === sort, onPress: () => onSort(sort, prefs.sort === sort ? prefs.direction : defaultDirection(sort)) })),
+    // Les deux sens du tri choisi, celui d'office d'abord ; un ordre à soi n'en a pas.
+    ...(prefs.sort === "custom" ? [] : [first, ...DIRECTIONS.filter((one) => one !== first)].map((direction, i) => ({
+      key: `to:${direction}`, title: t(`listOrder.direction.${prefs.sort}.${direction}`), on: prefs.direction === direction, apart: i === 0, onPress: () => onSort(prefs.sort, direction),
+    }))),
+  ];
+  const said = [shown !== total ? t("listOrder.count", { count: shown, total }) : null, block && block !== "loading" ? t(`listOrder.blocked.${block}`) : null].filter(Boolean).join(" · ");
   return (
-    <View style={[styles.wrap, { paddingHorizontal: gutter }]}>
-      <View style={[styles.search, { backgroundColor: theme.colors.fill.subtle, borderColor: theme.colors.border.subtle }]}>
-        <Search size={17} color={theme.colors.text.tertiary} />
-        <TextInput
-          value={text}
-          onChangeText={type}
-          placeholder={t("listOrder.searchPlaceholder")}
-          placeholderTextColor={theme.colors.text.quaternary}
-          accessibilityLabel={t("listOrder.searchLabel")}
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="none"
-          clearButtonMode="never"
-          style={[typography.body, styles.input, { color: theme.colors.text.primary }]}
-        />
-        {text ? (
-          <Pressable onPress={clear} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("listOrder.clearSearch")} style={styles.clear}>
-            <X size={16} color={theme.colors.text.secondary} />
-          </Pressable>
-        ) : null}
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
-        <OctaveSortButton
-          label={t(`listOrder.sort.${prefs.sort}`)}
-          accessibilityLabel={t("listOrder.sortButton", { sort: t(`listOrder.sort.${prefs.sort}`) })}
-          onPress={() => setSorting(true)}
-        />
-        {filters.length > 1 ? filters.map((f) => <OctaveChip key={f} label={t(`listOrder.filter.${f}`)} selected={filter === f} onPress={() => onFilter(f)} />) : null}
+    <View style={st.controls}>
+      <ScrollView
+        horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        style={{ marginLeft: -left, marginRight: -right }} contentContainerStyle={{ gap: 8, paddingLeft: left, paddingRight: right }}
+      >
+        <View ref={anchor} collapsable={false}><Chip icon="arrows_down_up-regular" onPress={() => setSorting(true)}>{t(`listOrder.sort.${prefs.sort}`)}</Chip></View>
+        <Chip icon="magnifying_glass-regular" on={searching} onPress={toggleSearch}>{t("nav.search")}</Chip>
+        {filters.length > 1 ? filters.map((one) => <Chip key={one} on={filter === one} onPress={() => onFilter(one)}>{t(`listOrder.filter.${one}`)}</Chip>) : null}
       </ScrollView>
-      {narrowed || (block && block !== "loading") ? (
-        <Text accessibilityLiveRegion="polite" style={[typography.small, { color: theme.colors.text.tertiary }]}>
-          {[narrowed ? t("listOrder.count", { count: shown, total }) : null, block && block !== "loading" ? t(`listOrder.blocked.${block}`) : null].filter(Boolean).join(" · ")}
-        </Text>
-      ) : null}
-      <SortSheet visible={sorting} onClose={() => setSorting(false)} prefs={prefs} sorts={sorts} onSort={onSort} />
+      {searching ? <SearchField autoFocus value={text} onChange={type} placeholder={t("listOrder.searchPlaceholder")} clearLabel={t("listOrder.clearSearch")} autoCapitalize="none" /> : null}
+      {said ? <Txt kind="note" tone="ink3" accessibilityLiveRegion="polite">{said}</Txt> : null}
+      <Menu anchor={anchor} visible={sorting} onClose={() => setSorting(false)} title={t("listOrder.sortMenu")} items={items} />
     </View>
   );
 });
 
-const styles = StyleSheet.create({
-  wrap: { gap: 10, paddingTop: 8, paddingBottom: 10 },
-  search: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, paddingLeft: 12, paddingRight: 6 },
-  input: { flex: 1, minHeight: 44, paddingVertical: 0 },
-  clear: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  chips: { gap: 8, alignItems: "center", paddingVertical: 4 },
-});
+const st = StyleSheet.create({ controls: { gap: 12, marginBottom: 12 } });

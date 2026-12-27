@@ -1,168 +1,99 @@
 /**
- * Octave mobile — la page d'une liste de titres (playlist, « Titres likés ») : la tête de page, la barre de
- * la liste (chercher, trier, filtrer), les titres, et ses états (attente à la place des rangées, vide, « aucun
- * titre ne correspond »). La barre du haut garde le retour (verre) et, à droite, « Modifier » puis les actions
- * de la page. L'ordre ne se change QU'EN MODE « MODIFIER » (poignées, et « – » sur une playlist modifiable) :
- * hors de ce mode, aucune poignée, et la rangée se balaie (« Lire ensuite », file). « Modifier » est aussi la
- * SÉLECTION (ajout du 29/10) : une case par rangée, toucher coche, et la barre des gestes groupés (modèle partagé,
- * comme le bureau) — « Retirer » y remplace le « – » des rangées. Les feuilles et avis des pages (m3) sont montés
- * ici comme sur toute page d'Octave.
+ * Octave mobile — la page d'une liste de titres (playlist, « Titres likés ») : la tête, de quoi chercher et trier, les titres, et ses
+ * états. L'ordre ne se change QU'EN MODE « MODIFIER » (le crayon de l'en-tête) : des poignées, une case par rangée, et la barre des
+ * gestes groupés, comme au bureau. Hors de ce mode, une rangée se balaie.
  */
-
-import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, SearchX } from "lucide-react-native";
 import type { useListOrder } from "@tentacle-tv/api-client";
 import type { MusicEnrichSuggestion } from "@tentacle-tv/shared/music";
 import { enrichListRows, type ListRow } from "@tentacle-tv/shared/octave";
-import { typography, useTheme } from "@/theme";
-import { OctavePagesHost } from "../../pages";
-import { PageTopBar } from "../../pages/entity/PageTopBar";
-import { EmptyState, PillButton, TrackRowsSkeleton } from "../../pages/ui/ViewStates";
-import { usePageMetrics } from "../../pages/ui/pageStyle";
+import { Button, Txt, type SkinFace } from "@/kit";
+import { PageHead, type HeadAction } from "@/kit/shell";
+import { useOctavePageScroll, type OctavePageScroll } from "../../layout/useOctavePageScroll";
+import { HEAD_FROM } from "../../pages/entity/TrackCollectionPage";
+import { MobileSelectionBar } from "../../pages/selection/MobileSelectionBar";
+import { useTrackSelection } from "../../pages/selection/useTrackSelection";
+import { MusicPage } from "../../pages/ui/MusicPage";
+import { EmptyState, TrackRowsSkeleton } from "../../pages/ui/ViewStates";
 import { ListControls } from "../controls/ListControls";
 import { ReorderableTrackList } from "../reorder/ReorderableTrackList";
-import { GlassIconButton, GlassTextButton } from "./BarButtons";
-import { MobileSelectionBar } from "../../pages/selection/MobileSelectionBar";
-import { SELECTION_BAR_ROOM, selectionBarBottom, useTrackSelection } from "../../pages/selection/useTrackSelection";
 
 type ListOrder = ReturnType<typeof useListOrder>;
 
 interface Props {
   title: string;
   contextId: string;
-  /** La tête de page, qui reçoit le défilement (image qui grandit, s'efface). */
-  hero: (scrollY: SharedValue<number>) => ReactElement;
+  face?: SkinFace;
+  /** La tête de page ; elle suit le défilement. */
+  head: (page: OctavePageScroll) => ReactElement;
   natural: readonly ListRow[];
   order: ListOrder;
   loading: boolean;
   /** L'état vide (aucun titre du tout). */
   empty: ReactElement;
-  /** Le « – » de chaque rangée en mode « Modifier » (playlist modifiable seulement). */
-  onRemove?: (row: ListRow) => void;
-  /** « Retirer » de la barre de sélection (playlist modifiable) : les rangées cochées, d'un geste. */
-  onRemoveRows?: (rowKeys: readonly string[]) => void;
-  /** À droite de la barre du haut, après « Modifier ». */
-  actions?: ReactNode;
-  /** « Enrichir » (M-18) : les suggestions intercalées hors du mode « Modifier », et leurs gestes. */
+  /** Glissée hors de la liste, ou « Retirer » de la barre de sélection : là où le compte le peut. */
+  onRemove?: (rowKeys: readonly string[]) => void;
+  /** « Enrichir » : les suggestions intercalées hors du mode « Modifier », et leurs gestes. */
   suggestions?: readonly MusicEnrichSuggestion[];
   suggestionActions?: (row: ListRow) => ReactNode;
-  /** Sous les titres, à part (S1205 : « Suggestions pour la suite ») ; jamais en mode « Modifier ». */
-  footer?: (scrollY: SharedValue<number>) => ReactElement | null;
+  /** Sous les titres, à part (« Suggestions pour la suite ») ; jamais en mode « Modifier ». */
+  footer?: (page: OctavePageScroll) => ReactElement | null;
 }
 
-export function ListPage({ title, contextId, hero, natural, order, loading, empty, onRemove, onRemoveRows, actions, suggestions, suggestionActions, footer }: Props) {
+export function ListPage({ title, contextId, face, head, natural, order, loading, empty, onRemove, suggestions, suggestionActions, footer }: Props) {
   const { t } = useTranslation("music");
   const { t: tl } = useTranslation("musicLists");
-  const theme = useTheme();
-  const { gutter, bottomInset } = usePageMetrics();
-  const scrollY = useSharedValue(0);
-  const block = order.reorder?.block ?? null;
-  // « Modifier » existe dès qu'il y a quelque chose à modifier : l'ordre (liste du compte) ou les titres.
-  // (et la sélection : dès qu'il y a des titres, ajout du 29/10).
-  const canEdit = !loading && natural.length > 0;
-  const [editRequested, setEditing] = useState(false);
-  const editing = canEdit && editRequested;
+  const page = useOctavePageScroll();
+  const some = !loading && natural.length > 0;
+  const [asked, setEditing] = useState(false);
+  const editing = some && asked;
   // Enrichie : les suggestions à leur place, mais jamais en mode « Modifier » (ni glissées, ni cochées, ni retirées).
-  const rows = useMemo(
-    () => (editing || !suggestions || suggestions.length === 0 ? order.rows : enrichListRows(order.rows, suggestions)),
-    [editing, order.rows, suggestions],
-  );
-  // « Modifier » ouvre la sélection (vide) ; « OK » la ferme.
-  const keys = useMemo(() => rows.map((r) => r.rowKey), [rows]);
-  const selection = useTrackSelection(keys);
-  const { start, clear } = selection;
-  useEffect(() => {
-    if (editing) start();
-    else clear();
-  }, [clear, editing, start]);
-  const chosenTracks = useMemo(() => {
-    const byKey = new Map(rows.map((r) => [r.rowKey, r.track]));
-    return selection.chosen.flatMap((k) => byKey.get(k) ?? []);
-  }, [rows, selection.chosen]);
-  // Ordre bloqué (recherche, filtre, tri) : pas de poignée, la barre dit seule pourquoi.
-  const editHint = editing && block === null && order.reorder !== null ? tl(onRemove ? "editHint" : "reorderHint") : null;
+  const rows = useMemo(() => (editing || !suggestions?.length ? order.rows : enrichListRows(order.rows, suggestions)), [editing, order.rows, suggestions]);
+  const selection = useTrackSelection(useMemo(() => rows.map((row) => row.rowKey), [rows]));
+  const { start, clear, selected } = selection;
+  useEffect(() => { if (editing) start(); else clear(); }, [clear, editing, start]);
+  const chosen = useMemo(() => rows.flatMap((row) => (selected.has(row.rowKey) ? [row.track] : [])), [rows, selected]);
+  const removeOne = useCallback((row: ListRow) => onRemove?.([row.rowKey]), [onRemove]);
+  const block = order.reorder?.block ?? null;
+  // Un ordre bloqué (recherche, filtre) se dit déjà dans la barre de la liste.
+  const hint = editing && block === null && order.reorder !== null ? tl(onRemove ? "editHint" : "reorderHint") : null;
+  const actions: HeadAction[] = !some ? [] : [
+    editing ? { key: "done", icon: "check-bold", label: tl("done"), onPress: () => setEditing(false) } : { key: "edit", icon: "pencil_simple-regular", label: tl("edit"), onPress: () => setEditing(true) },
+  ];
 
   const header = (
-    <View>
-      {hero(scrollY)}
-      {!loading && natural.length > 0 && order.capable ? (
+    <>
+      {head(page)}
+      {some && order.capable ? (
         <ListControls
-          gutter={gutter}
-          query={order.query}
-          onQuery={order.setQuery}
-          filter={order.filter}
-          filters={order.filters}
-          onFilter={order.setFilter}
-          prefs={order.prefs}
-          sorts={order.sorts}
-          onSort={order.onSort}
-          shown={order.rows.length}
-          total={natural.length}
-          block={block}
+          query={order.query} onQuery={order.setQuery} filter={order.filter} filters={order.filters} onFilter={order.setFilter}
+          prefs={order.prefs} sorts={order.sorts} onSort={order.onSort} shown={order.rows.length} total={natural.length} block={block}
         />
       ) : null}
-      {editHint ? <Text style={[typography.small, styles.hint, { color: theme.colors.text.tertiary, paddingHorizontal: gutter }]}>{editHint}</Text> : null}
-      {loading ? <TrackRowsSkeleton count={10} gutter={gutter} /> : null}
-      {!loading && natural.length === 0 ? empty : null}
-      {!loading && natural.length > 0 && order.rows.length === 0 ? (
-        <EmptyState icon={SearchX} title={t("listOrder.noMatch")} hint={t("listOrder.noMatchHint")} action={<PillButton label={t("listOrder.reset")} onPress={order.reset} />} />
+      {hint ? <Txt kind="note" tone="ink3" style={HINT}>{hint}</Txt> : null}
+      {loading ? <TrackRowsSkeleton count={10} /> : natural.length === 0 ? empty : order.rows.length === 0 ? (
+        <EmptyState icon="magnifying_glass_minus-regular" title={t("listOrder.noMatch")} hint={t("listOrder.noMatchHint")} action={<Button onPress={order.reset}>{t("listOrder.reset")}</Button>} />
       ) : null}
-    </View>
+    </>
   );
-
   return (
-    <View style={styles.page}>
+    <MusicPage face={face}>
       <ReorderableTrackList
-        rows={loading ? [] : rows}
-        contextId={contextId}
-        gutter={gutter}
-        scrollY={scrollY}
-        header={header}
-        bottomInset={bottomInset}
-        reorder={order.reorder}
-        editing={editing}
-        onRemove={editing ? onRemove : undefined}
-        selected={editing ? selection.selected : undefined}
-        onToggle={editing ? selection.toggle : undefined}
-        extraBottom={editing ? SELECTION_BAR_ROOM : 0}
-        onSwipeRemove={editing ? undefined : onRemove}
-        suggestionActions={suggestionActions}
-        footer={footer && !editing && !loading && natural.length > 0 ? footer(scrollY) : null}
+        page={page} rows={loading ? NO_ROWS : rows} contextId={contextId} header={header} footer={some && !editing ? footer?.(page) : null}
+        reorder={order.reorder} editing={editing} selected={selected} onToggle={selection.toggle}
+        onRemove={onRemove && !editing ? removeOne : undefined} suggestionActions={suggestionActions}
       />
-      {/* Les gestes sont DANS la barre : posés par-dessus, le nom de la liste et « Modifier » s'écrivaient l'un sur l'autre. */}
-      <PageTopBar
-        title={title}
-        scrollY={scrollY}
-        threshold={320}
-        right={canEdit || actions ? (
-          <View style={styles.actions}>
-            {canEdit && editing ? <GlassTextButton label={tl("done")} strong onPress={() => setEditing(false)} /> : null}
-            {canEdit && !editing ? <GlassIconButton icon={Pencil} label={tl("edit")} onPress={() => setEditing(true)} /> : null}
-            {actions}
-          </View>
-        ) : null}
-      />
+      <PageHead title={title} scrollY={page.scrollY} from={HEAD_FROM} actions={actions} />
       {editing ? (
         <MobileSelectionBar
-          count={chosenTracks.length}
-          total={rows.length}
-          tracks={chosenTracks}
-          bottom={selectionBarBottom(bottomInset)}
-          onSelectAll={selection.selectAll}
-          onDone={() => setEditing(false)}
-          onRemove={onRemoveRows ? () => onRemoveRows(selection.chosen) : undefined}
+          count={chosen.length} total={rows.length} tracks={chosen} onSelectAll={selection.selectAll} onDone={() => setEditing(false)}
+          onRemove={onRemove ? () => onRemove(selection.chosen) : undefined}
         />
       ) : null}
-      <OctavePagesHost />
-    </View>
+    </MusicPage>
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1 },
-  hint: { paddingBottom: 8 },
-  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
-});
+const NO_ROWS: readonly ListRow[] = [];
+const HINT = { marginBottom: 8 } as const;

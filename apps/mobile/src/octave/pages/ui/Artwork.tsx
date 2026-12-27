@@ -1,28 +1,24 @@
 /**
- * Octave mobile — une pochette : `expo-image` (cache mémoire + disque), la
- * place RÉSERVÉE à sa taille (rien ne bouge à l'arrivée), un fond d'attente
- * calme puis un fondu court. Sans image : la note de musique dessinée, jamais
- * une case vide. Ronde pour un artiste. Le cache disque est rangé SANS jeton
- * et, hors ligne, la pochette gardée avec le titre passe d'abord (`artworkSource.ts`) — celle du titre, ou
- * celle de la MÊME adresse gardée avec un autre titre (album, mosaïque : `useShownArtworkUrl`). Une pochette
- * IMPORTÉE (lot « sf ») est demandée à la taille de sa place (`releaseArtForPixels`).
+ * Octave mobile — une pochette : sa place RÉSERVÉE à sa taille, un fond calme, un fondu court. Sans image, une icône : jamais
+ * une case vide. Ronde pour un artiste. Le cache disque est rangé SANS jeton et, hors ligne, la pochette gardée passe d'abord
+ * (`artworkSource.ts`) : celle du titre, ou celle de la même adresse gardée avec un autre (`useShownArtworkUrl`). Une pochette
+ * importée est demandée à la taille de sa place (`releaseArtForPixels`).
  */
-
-import { memo } from "react";
+import { memo, useState } from "react";
 import { PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
 import { Image } from "expo-image";
-import { Disc3, Mic2 } from "lucide-react-native";
 import { releaseArtForPixels } from "@tentacle-tv/api-client";
-import { useTheme } from "@/theme";
+import { Icon, useSkin } from "@/kit";
+import type { OriginImage } from "@/kit/navigation/originRegistry";
 import { useOfflineMode } from "@/offline/useOfflineMode";
+import { useShownArtworkUrl } from "../../offline/useKeptMusic";
 import { useArtworkResolver } from "../env/pagesEnv";
 import { artworkSource } from "./artworkSource";
-import type { OriginImage } from "@/kit/navigation/originRegistry";
-import { useShownArtworkUrl } from "../../offline/useKeptMusic";
 
 interface ArtworkProps {
   url: string | null | undefined;
-  size: number | "fill";
+  size: number;
   round?: boolean;
   radius?: number;
   kind?: "album" | "artist";
@@ -33,31 +29,35 @@ interface ArtworkProps {
   opening?: OriginImage | null;
 }
 
-export const Artwork = memo(function Artwork({ url, size, round, radius = 8, kind = "album", style, localUrl = null, opening = null }: ArtworkProps) {
-  const theme = useTheme();
+export const Artwork = memo(function Artwork({ url, size, round, radius = 9, kind = "album", style, localUrl = null, opening = null }: ArtworkProps) {
+  const { styles, mode } = useSkin();
   const resolve = useArtworkResolver();
   const offline = useOfflineMode();
-  // Hors ligne, la pochette gardée de la même adresse (un album, une mosaïque, un titre d'une page du serveur).
   const kept = useShownArtworkUrl(localUrl ? null : url);
   const keptLocal = localUrl ?? (kept !== null && kept !== url ? kept : null);
-  // Une pochette importée a ses tailles : celle qui couvre la place (« fill » : la tête d'une page, en grand).
-  const sized = url ? releaseArtForPixels(url, size === "fill" ? 1200 : size * PixelRatio.get()) : url;
-  const src = artworkSource(resolve(sized), keptLocal, offline);
-  const box: ViewStyle = size === "fill" ? { width: "100%", aspectRatio: 1 } : { width: size, height: size };
-  const r = round ? 9999 : radius;
-  const Fallback = kind === "artist" ? Mic2 : Disc3;
-  const glyph = size === "fill" ? 36 : Math.max(16, Math.round(size * 0.34));
+  const sized = url ? releaseArtForPixels(url, size * PixelRatio.get()) : url;
+  const source = artworkSource(resolve(sized), keptLocal, offline);
+  const key = source?.cacheKey ?? source?.uri;
+  const [broken, setBroken] = useState<string | undefined>();
+  const shape = { width: size, height: size, borderRadius: round ? size / 2 : radius };
   return (
-    <View style={[box, { borderRadius: r, backgroundColor: theme.colors.surface.s2, overflow: "hidden" }, style]}>
-      {src ? (
-        <Image source={src} placeholder={opening} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" transition={180} cachePolicy="memory-disk" recyclingKey={src.cacheKey ?? src.uri} accessibilityIgnoresInvertColors />
+    <Animated.View style={[shape, st.frame, style, styles.fill.bg2]}>
+      {source && broken !== key ? (
+        <Image
+          source={source} placeholder={opening} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" transition={180}
+          cachePolicy="memory-disk" recyclingKey={key} onError={() => setBroken(key)} accessible={false}
+        />
       ) : (
-        <View style={[StyleSheet.absoluteFill, styles.center]}>
-          <Fallback size={glyph} color={theme.colors.text.quaternary} strokeWidth={1.6} />
-        </View>
+        <View style={st.empty}><Icon name={kind === "artist" ? "user-regular" : "music_notes-regular"} size={Math.max(16, Math.round(size * 0.32))} tone="ink3" /></View>
       )}
-    </View>
+      {/* Une pochette blanche se perd sur une page claire : un filet à l'encre, invisible ailleurs. */}
+      {mode === "light" ? <Animated.View pointerEvents="none" style={[st.hairline, { borderRadius: shape.borderRadius }, styles.edge.line]} /> : null}
+    </Animated.View>
   );
 });
 
-const styles = StyleSheet.create({ center: { alignItems: "center", justifyContent: "center" } });
+const st = StyleSheet.create({
+  frame: { overflow: "hidden", borderCurve: "continuous" },
+  empty: { flex: 1, alignItems: "center", justifyContent: "center" },
+  hairline: { ...StyleSheet.absoluteFillObject, borderWidth: StyleSheet.hairlineWidth },
+});

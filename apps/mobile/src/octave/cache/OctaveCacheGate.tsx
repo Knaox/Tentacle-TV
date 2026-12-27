@@ -13,7 +13,7 @@ import { View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { attachOctaveCache, isOctaveCacheHydrated, octaveCacheBackend, octaveCacheHydration, type OctaveQueryClientLike } from "@tentacle-tv/api-client";
 import { markBoot } from "@/bootIntro/bootTimeline";
-import { useOctaveColors } from "../theme/octaveColors";
+import { useTheme } from "@/theme";
 import { currentOctaveOwner } from "./octavePageStore";
 import "./sqliteOctaveCache";
 
@@ -21,7 +21,7 @@ export const HYDRATE_WAIT_MS = 200;
 
 export function OctaveCacheGate({ children }: { children: ReactNode }) {
   const qc = useQueryClient() as unknown as OctaveQueryClientLike;
-  const colors = useOctaveColors();
+  const { colors } = useTheme();
   const owner = useMemo(currentOctaveOwner, []);
   const [ready, setReady] = useState(() => {
     if (owner === null) return true;
@@ -49,5 +49,5 @@ export function OctaveCacheGate({ children }: { children: ReactNode }) {
     };
   }, [qc, owner]);
 
-  return ready ? <>{children}</> : <View style={{ flex: 1, backgroundColor: colors.ink }} />;
+  return ready ? <>{children}</> : <View style={{ flex: 1, backgroundColor: colors.surface.s0 }} />;
 }

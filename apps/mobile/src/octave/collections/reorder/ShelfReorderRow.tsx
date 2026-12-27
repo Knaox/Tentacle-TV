@@ -1,64 +1,34 @@
-/**
- * Octave mobile — une rangée du mode « Réordonner » d'une rubrique de la bibliothèque : la pochette, le nom,
- * et la poignée (44 pt, la seule zone qui glisse). Le mouvement est celui de la case qui la porte
- * (`ReorderList`). Au lecteur d'écran, la poignée offre « Monter » et « Descendre » : le glisser a toujours
- * son équivalent.
- */
-
+/** Octave mobile — une ligne du mode « Réordonner » : l'image, le nom, et la poignée, la seule zone qui glisse. */
 import { memo, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { GripVertical } from "lucide-react-native";
-import { typography, useTheme } from "@/theme";
+import { Icon, Txt } from "@/kit";
 import type { ReorderSlot } from "../../reorder/ReorderList";
 
 export const SHELF_REORDER_ROW_HEIGHT = 64;
 
-interface Props {
-  name: string;
-  subtitle: string | null;
-  art: ReactNode;
-  gutter: number;
-  slot: ReorderSlot;
-}
-
-export const ShelfReorderRow = memo(function ShelfReorderRow({ name, subtitle, art, gutter, slot }: Props) {
+export const ShelfReorderRow = memo(function ShelfReorderRow({ name, subtitle, art, slot }: { name: string; subtitle: string | null; art: ReactNode; slot: ReorderSlot }) {
   const { t } = useTranslation("musicFavorites");
-  const theme = useTheme();
-  const { handle, onStep, lifted } = slot;
   return (
-    <View style={[styles.row, { paddingLeft: gutter }]}>
+    <View style={st.row}>
       {art}
-      <View style={styles.text}>
-        <Text numberOfLines={1} style={[typography.bodyBold, { color: theme.colors.text.primary }]}>
-          {name}
-        </Text>
-        {subtitle ? (
-          <Text numberOfLines={1} style={[typography.caption, { color: theme.colors.text.tertiary }]}>
-            {subtitle}
-          </Text>
-        ) : null}
+      <View style={st.words}>
+        <Txt kind="row" lines={1}>{name}</Txt>
+        {subtitle ? <Txt kind="cardNote" tone="ink3" lines={1}>{subtitle}</Txt> : null}
       </View>
       <View
-        {...handle}
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={t("reorder.handle", { name })}
-        accessibilityActions={[
-          { name: "increment", label: t("reorder.moveUp", { name }) },
-          { name: "decrement", label: t("reorder.moveDown", { name }) },
-        ]}
-        onAccessibilityAction={(e) => onStep(e.nativeEvent.actionName === "increment" ? -1 : 1)}
-        style={[styles.handle, { marginRight: gutter - 10 }]}
+        {...slot.handle} accessible accessibilityRole="adjustable" accessibilityLabel={t("reorder.handle", { name })}
+        accessibilityActions={[{ name: "increment", label: t("reorder.moveUp", { name }) }, { name: "decrement", label: t("reorder.moveDown", { name }) }]}
+        onAccessibilityAction={(event) => slot.onStep(event.nativeEvent.actionName === "increment" ? -1 : 1)} style={st.handle}
       >
-        <GripVertical size={20} color={lifted ? theme.colors.brand.accentLight : theme.colors.text.tertiary} />
+        <Icon name="dots_six_vertical-regular" size={22} tone={slot.lifted ? "key" : "ink3"} />
       </View>
     </View>
   );
 });
 
-const styles = StyleSheet.create({
-  row: { height: SHELF_REORDER_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 14 },
-  text: { flex: 1, minWidth: 0, gap: 2 },
-  handle: { width: 44, height: SHELF_REORDER_ROW_HEIGHT, alignItems: "center", justifyContent: "center" },
+const st = StyleSheet.create({
+  row: { height: SHELF_REORDER_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 13 },
+  words: { flex: 1, minWidth: 0, gap: 2 },
+  handle: { width: 48, height: SHELF_REORDER_ROW_HEIGHT, marginRight: -10, alignItems: "center", justifyContent: "center" },
 });

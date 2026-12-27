@@ -1,29 +1,18 @@
-/**
- * Octave (mobile) — la page d'ATTENTE d'un écran pas encore branché dans le
- * registre : la vraie coquille autour (en-tête, marges), un mot sobre au milieu.
- */
-
+/** Octave (mobile) — la page d'ATTENTE d'un écran pas encore branché dans le registre : la vraie page autour, un mot sobre. */
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Music2 } from "lucide-react-native";
-import { OctavePage } from "../layout/OctavePage";
-import { useOctaveColors } from "../theme/octaveColors";
+import { PageHead } from "@/kit/shell";
+import { useOctavePageScroll } from "../layout/useOctavePageScroll";
+import { MusicPage, MusicScroll } from "../pages/ui/MusicPage";
+import { EmptyState } from "../pages/ui/ViewStates";
 
 export const OctavePlaceholder = memo(function OctavePlaceholder({ title }: { title: string }) {
-  const colors = useOctaveColors();
   const { t } = useTranslation("octaveShell");
+  const page = useOctavePageScroll();
   return (
-    <OctavePage title={title}>
-      <View style={styles.body}>
-        <Music2 size={40} color={colors.accentText} strokeWidth={1.6} />
-        <Text style={[styles.text, { color: colors.textSecondary }]}>{t("mobile.soon")}</Text>
-      </View>
-    </OctavePage>
+    <MusicPage>
+      <MusicScroll page={page}><EmptyState icon="music_notes-regular" title={title} hint={t("mobile.soon")} /></MusicScroll>
+      <PageHead title={title} scrollY={page.scrollY} />
+    </MusicPage>
   );
-});
-
-const styles = StyleSheet.create({
-  body: { alignItems: "center", justifyContent: "center", paddingVertical: 96, gap: 16 },
-  text: { fontSize: 15, textAlign: "center" },
 });

@@ -9,7 +9,7 @@ describe("playlists d'Octave (mobile) — règles pures", () => {
   afterEach(() => closePlaylistSheet());
 
   it("une feuille à la fois : la nouvelle remplace l'ancienne, l'import garde le lien reçu", () => {
-    openPlaylistSheet({ kind: "manage", playlist });
+    openPlaylistSheet({ kind: "rename", playlist });
     openPlaylistSheet({ kind: "import", prefill: "https://ami.fr/octave/share/AbCdEfGhIjKlMnOpQrStUv" });
     expect(readPlaylistSheet()).toEqual({ kind: "import", prefill: "https://ami.fr/octave/share/AbCdEfGhIjKlMnOpQrStUv" });
     closePlaylistSheet();

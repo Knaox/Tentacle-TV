@@ -1,5 +1,5 @@
 /**
- * Octave (mobile) — l'extension de musique de CE serveur pour ce compte (Sillon),
+ * Octave (mobile) — l'extension de musique de CE serveur pour ce compte,
  * ou `null` : la même porte que le bureau (`useMusicProvider` d'api-client :
  * capacité `plugins.isolatedRuntime`, extension active et configurée, contrat
  * `music` valide), sur la liste des extensions que le mobile lit déjà.

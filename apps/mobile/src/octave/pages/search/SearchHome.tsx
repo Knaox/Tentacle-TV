@@ -1,23 +1,13 @@
-/**
- * Octave mobile — la recherche AVANT la frappe, comme le bureau : les
- * ambiances, l'historique (recherches récentes, titres récemment recherchés :
- * `RecentSearchHistory`), les albums consultés récemment et les artistes
- * récents, puis « Déjà écouté » (ce qu'on a écouté après ses recherches). Lu
- * UNE fois à l'arrivée (`useSearchHomeSnapshot`) : rien ne se réordonne sous
- * les yeux.
- */
-
+/** Octave mobile — la recherche avant d'avoir cherché : les ambiances, ce qu'on a cherché, vu et écouté. */
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSearchHomeSnapshot, type OctaveSearchHistory } from "@tentacle-tv/api-client";
-import { typography, useTheme } from "@/theme";
+import { EmptyLine, Grid, Section, useKitSize } from "@/kit";
+import { MoodsGrid } from "../home/MoodsGrid";
 import { useDeviceStore, useOctaveOwner } from "../env/pagesEnv";
 import { AlbumCard, ArtistCard } from "../ui/Cards";
-import { SectionTitle, Shelf, albumSelf } from "../ui/Shelf";
-import { usePageMetrics } from "../ui/pageStyle";
+import { Shelf, albumSelf } from "../ui/Shelf";
 import { ListenedCard } from "./ListenedCard";
-import { MoodChips } from "./MoodChips";
 import { RecentSearchHistory } from "./RecentSearchHistory";
 
 interface SearchHomeProps {
@@ -28,37 +18,21 @@ interface SearchHomeProps {
 
 export const SearchHome = memo(function SearchHome({ recents, history, onSearch }: SearchHomeProps) {
   const { t } = useTranslation("music");
-  const theme = useTheme();
-  const { gutter, sectionGap, isTablet } = usePageMetrics();
+  const { pad } = useKitSize();
   const { cards, shelves } = useSearchHomeSnapshot(recents, useDeviceStore(), useOctaveOwner());
   const nothing = cards.length === 0 && recents.length === 0 && history.history.tracks.length === 0 && shelves.albums.length === 0 && shelves.artists.length === 0;
   return (
-    <View style={{ gap: sectionGap }}>
-      <MoodChips gutter={gutter} />
-      {nothing ? (
-        <View style={{ paddingHorizontal: gutter, gap: 6 }}>
-          <Text style={[typography.title, { color: theme.colors.text.primary }]}>{t("search.emptyTitle")}</Text>
-        </View>
-      ) : null}
+    <>
+      {nothing ? <EmptyLine title={t("search.emptyTitle")} /> : null}
       <RecentSearchHistory recents={recents} history={history} onSearch={onSearch} />
-      <Shelf title={t("octaveHome.viewedAlbums")} items={shelves.albums} keyOf={(a) => a.key} albumOf={albumSelf} render={(album, w) => <AlbumCard album={album} width={w} />} />
-      <Shelf title={t("octaveHome.viewedArtists")} items={shelves.artists} keyOf={(a) => a.key} render={(artist, w) => <ArtistCard artist={artist} width={w} />} />
+      <Shelf title={t("octaveHome.viewedAlbums")} items={shelves.albums} keyOf={(album) => album.key} albumOf={albumSelf} render={(album, w) => <AlbumCard album={album} width={w} />} />
+      <Shelf title={t("octaveHome.viewedArtists")} items={shelves.artists} keyOf={(artist) => artist.key} render={(artist, w) => <ArtistCard artist={artist} width={w} />} />
+      <MoodsGrid title={t("moods.searchTitle")} />
       {cards.length > 0 ? (
-        <View>
-          <SectionTitle title={t("search.listenedTitle")} hint={t("search.listenedHint")} />
-          <View style={[styles.cards, { paddingHorizontal: gutter }]}>
-            {cards.map((card) => (
-              <View key={card.id} style={{ width: isTablet ? "50%" : "100%", padding: 4 }}>
-                <ListenedCard card={card} />
-              </View>
-            ))}
-          </View>
-        </View>
+        <Section title={t("search.listenedTitle")} note={t("search.listenedHint")}>
+          <Grid items={cards} keyOf={(card) => card.id} render={(card) => <ListenedCard card={card} />} columns={pad ? 2 : 1} min={360} gap={14} />
+        </Section>
       ) : null}
-    </View>
+    </>
   );
-});
-
-const styles = StyleSheet.create({
-  cards: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
 });
