@@ -7,28 +7,34 @@ import { BackHandler, Pressable, StyleSheet, View, type LayoutChangeEvent } from
 import { useTranslation } from "react-i18next";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { LinearTransition, runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
-import { clamp, EASE, fadeTo, releaseVelocity, springTo, TIME, useCalm } from "../../motion";
+import { clamp, EASE, fadeTo, HARDLY, releaseVelocity, springTo, surfaceMoves, TIME, useCalm } from "../../motion";
 import { SHEET_SHADOW, GutterProvider, useSkin } from "../../theme";
+import { MorphGlass } from "../MorphGlass";
 import { SheetScrollContext } from "./SheetScroll";
 import { SHEET_GUTTER, sheetCloses, sheetFrame, sheetTravel, type SheetRoom } from "./sheetGeometry";
-import { removeSheet, type SheetSpec } from "./sheetStore";
+import { removeSheet, type SheetPlacement, type SheetSpec } from "./sheetStore";
 
 const FAR = 4000;
 /** Le haut de la feuille : par sa poignée, elle se pousse même quand son contenu a défilé. */
 const HANDLE_ZONE = 34;
+/** La part du voile : sous un verre, une page trop noircie n'a plus rien à lui donner. */
+const DIM = 0.7;
+/** Son contenu change de taille : elle et son verre suivent ensemble. */
+const GROW = LinearTransition.duration(TIME.fade).easing(EASE);
 
-export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean; room: SheetRoom }) {
+export function SheetView({ sheet, placement, pad, room }: { sheet: SheetSpec; placement: SheetPlacement; pad: boolean; room: SheetRoom }) {
   const { styles, mode } = useSkin();
   const { t } = useTranslation("common");
   const calm = useCalm();
   const { id, visible } = sheet;
-  const frame = sheetFrame(sheet.placement, pad, room);
+  const frame = sheetFrame(placement, pad, room);
   const side = frame.shape === "side";
 
   const [size, setSize] = useState(0);
   const travel = sheetTravel(frame, size, room);
   const at = useSharedValue(FAR);
-  const fade = useSharedValue(0);
+  // Le verre d'Apple né sous une vue tout à fait transparente ne paraît jamais.
+  const fade = useSharedValue(HARDLY);
   const course = useSharedValue(travel);
   const scrollTop = useSharedValue(0);
 
@@ -44,6 +50,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
   const placed = useRef(false);
   useEffect(() => {
     if (!measured) return;
+    if (visible) surfaceMoves();
     const done = (finished?: boolean) => {
       "worklet";
       if (finished) runOnJS(gone)();
@@ -108,7 +115,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
         : springTo(0, "settle", { velocity, precision: 0.3 });
     }), [visible, side, askClose, gone, at, course, from, start, trip, scrollTop]);
 
-  const scrim = useAnimatedStyle(() => ({ opacity: fade.value * clamp(1 - at.value / Math.max(1, course.value)) }));
+  const scrim = useAnimatedStyle(() => ({ opacity: DIM * fade.value * clamp(1 - at.value / Math.max(1, course.value)) }));
   const move = useAnimatedStyle(() => ({
     opacity: fade.value,
     transform: [{ translateX: side ? at.value : 0 }, { translateY: side ? 0 : at.value }],
@@ -126,25 +133,28 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
         <Pressable style={StyleSheet.absoluteFill} onPress={askClose} accessibilityRole="button" accessibilityLabel={t("close")} />
       </Animated.View>
       <View pointerEvents="box-none" style={[st.stage, shape === "card" && st.center, { height: free }]}>
-        <GestureDetector gesture={drag}>
-          {/* Deux vues : le doigt et le ressort déplacent la première, un contenu qui change de taille la seconde. */}
-          <Animated.View style={[shape === "card" ? { width: position.width } : [st.edge, position, shape === "bottom" && { bottom: 8 }], move]}>
+        {/* Deux vues : le doigt et le ressort déplacent la première, un contenu qui change de taille la seconde. La première a
+            une hauteur FIXE et la tient par le bas (ou le centre) : à la taille de son contenu, elle sautait avec lui, et la
+            feuille se décollait du bord le temps que la seconde la rattrape. */}
+        <Animated.View pointerEvents="box-none" style={[shape === "card" ? [st.center, { width: position.width, height: free }] : [st.edge, position, shape === "bottom" && st.bottom], move]}>
+          <GestureDetector gesture={drag}>
             <Animated.View
               onLayout={onLayout}
-              layout={LinearTransition.duration(TIME.fade).easing(EASE)}
+              layout={GROW}
               accessibilityLabel={sheet.label}
               style={[
                 { maxHeight, borderRadius: radius, paddingBottom: shape === "bottom" && room.keyboard === 0 ? Math.max(0, room.safeBottom - 14) : 0 },
-                side && st.tall, st.sheet, { boxShadow: SHEET_SHADOW[mode] }, styles.fill.bg1,
+                side && st.tall, shape === "card" && st.wide, st.sheet, { boxShadow: SHEET_SHADOW[mode] },
               ]}
             >
+              <MorphGlass radius={radius} weight="sheet" layout={GROW} />
               {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
               <GutterProvider left={gutter} right={gutter + spare} room={position.width ?? room.width - 16}>
                 <SheetScrollContext.Provider value={scroll}>{sheet.content}</SheetScrollContext.Provider>
               </GutterProvider>
             </Animated.View>
-          </Animated.View>
-        </GestureDetector>
+          </GestureDetector>
+        </Animated.View>
       </View>
     </View>
   );
@@ -154,6 +164,9 @@ const st = StyleSheet.create({
   stage: { position: "absolute", left: 0, right: 0, top: 0 },
   center: { alignItems: "center", justifyContent: "center" },
   edge: { position: "absolute" },
+  // Au-dessus de son contenu, elle laisse passer le doigt : le voile s'y touche.
+  bottom: { bottom: 8, top: 0, justifyContent: "flex-end" },
+  wide: { alignSelf: "stretch" },
   tall: { flex: 1 },
   sheet: { overflow: "hidden" },
   handle: { width: 38, height: 5, borderRadius: 3, alignSelf: "center", marginTop: 9 },

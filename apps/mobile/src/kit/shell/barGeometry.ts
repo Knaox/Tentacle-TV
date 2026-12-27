@@ -50,31 +50,88 @@ export function miniBox(state: BarState, width: number): Box {
   return { x: 0, y: -(BAR.miniRise - (BAR.height - BAR.miniHeight)), w: width, h: BAR.miniHeight };
 }
 
-const MIN_TAB = 46;
-const TAB_PADDING = 6;
-
+/** Le doigt : jamais moins, même pour « Moi ». */
+const MIN_TAB = 44;
 /**
- * Les onglets dans la pilule : chacun à la largeur de son mot, le reste partagé à parts égales. Trop
- * serrés (petit écran, mots longs), ils se resserrent ensemble, jamais sous la cible du doigt.
+ * Entre un mot et le bord de son onglet : la bulle de l'onglet choisi ne touche ni son mot, ni celui d'à côté. Au large tant que
+ * la barre le permet ; au plus petit corps, le strict nécessaire, avant de couper un mot.
  */
-export function tabBoxes(labels: readonly number[], pillWidth: number): Box[] {
-  const room = pillWidth - 2 * BAR.inset;
-  const wanted = labels.map((w) => Math.max(MIN_TAB, w + TAB_PADDING));
-  const total = wanted.reduce((a, b) => a + b, 0);
-  const widths = total <= room ? wanted.map((w) => w + (room - total) / labels.length) : shrink(wanted, room);
-  let x = BAR.inset;
-  return widths.map((w) => {
-    const box = { x, y: BAR.inset, w, h: BAR.height - 2 * BAR.inset };
-    x += w;
-    return box;
-  });
+const WORD_ROOM = { least: 4, wide: 7 } as const;
+
+/** Le corps des mots, en points. `base` : celui de la maquette, et celui auquel ils se mesurent. */
+export const WORD = { min: 10, base: 11.5, max: 13.5, step: 0.25 } as const;
+/** Un nom que l'app n'a pas choisi compte pour ça au plus quand on cherche le corps : seul, il ne rapetisse pas les autres. */
+const BORROWED = 56;
+
+export interface BarWord {
+  /** Sa largeur naturelle au corps `WORD.base`. */
+  width: number;
+  /** L'app n'a pas choisi ce nom (une extension) : s'il faut couper, c'est lui. */
+  borrowed?: boolean;
 }
 
-function shrink(wanted: number[], room: number): number[] {
-  const over = wanted.reduce((sum, w) => sum + (w - MIN_TAB), 0);
-  const spare = room - MIN_TAB * wanted.length;
-  if (over <= 0 || spare <= 0) return wanted.map(() => room / wanted.length);
-  return wanted.map((w) => MIN_TAB + ((w - MIN_TAB) / over) * spare);
+export interface BarFit {
+  boxes: Box[];
+  /** Le même corps pour tous. */
+  size: number;
+  /** La largeur donnée à chaque mot ; plus étroite que le mot, il se coupe d'un « … ». */
+  words: number[];
+}
+
+/**
+ * Les onglets dans la pilule : chacun à la largeur de son mot, le reste partagé à parts égales. Trop serrés (petit écran, cinq
+ * onglets, texte agrandi), tous les mots rapetissent ENSEMBLE, jusqu'à la taille des onglets d'Apple ; ensuite seulement un mot
+ * se coupe. Aucun ne sort de son onglet : c'est de sa largeur que part celle de l'onglet, jamais l'inverse.
+ */
+export function fitTabs(words: readonly BarWord[], pillWidth: number, scale = 1): BarFit {
+  const room = pillWidth - 2 * BAR.inset;
+  const at = (size: number) => (size / WORD.base);
+  // Cinq onglets sur 320 points : la cible se resserre elle aussi, plutôt que de sortir de la pilule.
+  const least = Math.min(MIN_TAB, room / Math.max(1, words.length));
+  const air = (size: number) => WORD_ROOM.least + (WORD_ROOM.wide - WORD_ROOM.least) * Math.min(1, (size - WORD.min) / (WORD.base - WORD.min));
+  const need = (word: number, size: number) => Math.max(least, word + 2 * air(size));
+  const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
+  const asked = ({ width, borrowed }: BarWord, size: number) => (borrowed ? Math.min(width, BORROWED) : width) * at(size);
+
+  let size = Math.min(WORD.max, Math.max(WORD.base, WORD.base * scale));
+  while (size > WORD.min && sum(words.map((word) => need(asked(word, size), size))) > room) size = Math.max(WORD.min, size - WORD.step);
+
+  let shown = words.map((word) => asked(word, size));
+  let spare = room - sum(shown.map((word) => need(word, size)));
+  // Il reste de la place : elle va d'abord au nom qu'on avait borné.
+  shown = shown.map((width, i) => {
+    const wide = words[i].width * at(size);
+    if (width >= wide || spare <= 0) return width;
+    const more = Math.min(wide, width + spare);
+    spare -= need(more, size) - need(width, size);
+    return more;
+  });
+  if (spare < 0) shown = cut(shown, words, least, -spare);
+  const widths = shown.map((word) => need(word, size));
+  const share = Math.max(0, room - sum(widths)) / Math.max(1, words.length);
+  let x: number = BAR.inset;
+  const boxes = widths.map((w) => {
+    const box = { x, y: BAR.inset, w: w + share, h: BAR.height - 2 * BAR.inset };
+    x += box.w;
+    return box;
+  });
+  return { boxes, size, words: shown };
+}
+
+/** Le mot le plus long rend sa place, point par point ; un nom d'extension avant les nôtres, tant qu'il en reste de quoi le lire. */
+function cut(shown: readonly number[], words: readonly BarWord[], least: number, over: number): number[] {
+  const out = [...shown];
+  const floor = least - 2 * WORD_ROOM.least;
+  for (let left = over; left > 0;) {
+    const widest = (of: (i: number) => boolean) => out.reduce((best, w, i) => (of(i) && w > (out[best] ?? floor) ? i : best), -1);
+    const borrowed = widest((i) => !!words[i].borrowed);
+    const at = borrowed >= 0 ? borrowed : widest(() => true);
+    if (at < 0) break;
+    const less = Math.min(1, left, out[at] - floor);
+    out[at] -= less;
+    left -= less;
+  }
+  return out;
 }
 
 /** Repliée, l'onglet actif reste seul, au centre de son rond. */

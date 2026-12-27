@@ -31,7 +31,7 @@ Pièges déjà payés :
 
 ## Les images
 Une pièce qui porte `origin="media:<id>"` désigne son image : l'écran qu'elle ouvre part d'elle et y revient (`kit/navigation/Origin`). `Picture` s'en entoure toute seule ; ne pas ajouter d'`<Origin>`
-autour d'une pièce du kit. Une feuille garde la peau de l'écran qui l'ouvre par `useSkinBridge()`.
+autour d'une pièce du kit. Une feuille garde la peau de l'écran qui l'ouvre par `useSkinLoan()` et `LentSkin` ; donner `face={…}` à une `Sheet`, même encore vide, lui fait vêtir ces couleurs en fondu quand elles arrivent.
 
 ## Le clair
 Les nombres et leurs sources : `gallery/lightRules.test.ts` les tient sur 26 peaux. En clair, on juge un écran sur les images difficiles de la galerie (`film=night`, `pale`, `snow`…), jamais sur une image choisie.

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BAR, barBottom, barFootprint, foldedTabBox, isPassing, miniBox, pillBox, restingAt, searchBox, tabBoxes } from "./barGeometry";
+import { BAR, barBottom, barFootprint, fitTabs, foldedTabBox, isPassing, miniBox, pillBox, restingAt, searchBox, WORD } from "./barGeometry";
 
 const W = 393 - 2 * BAR.side;
+const tabBoxes = (widths: number[], pill: number) => fitTabs(widths.map((width) => ({ width })), pill).boxes;
 
 describe("la barre du bas", () => {
   it("la pilule et la loupe ne se touchent jamais, dans aucun état", () => {
@@ -23,22 +24,6 @@ describe("la barre du bas", () => {
     expect(between.x).toBeGreaterThanOrEqual(pillBox("folded", W).w);
     expect(between.x + between.w).toBeLessThanOrEqual(searchBox("folded", W).x);
     expect(between.y).toBe(0);
-  });
-  it("les onglets remplissent la pilule, à la largeur de leur mot", () => {
-    const boxes = tabBoxes([38, 50, 72, 30, 22], pillBox("full", W).w);
-    const last = boxes.at(-1)!;
-    expect(last.x + last.w).toBeCloseTo(pillBox("full", W).w - BAR.inset);
-    expect(boxes[2].w).toBeGreaterThan(boxes[4].w);
-  });
-  it("sur 320 points, cinq mots longs se resserrent sans passer sous la cible du doigt", () => {
-    const pill = pillBox("full", 320 - 2 * BAR.side).w;
-    const boxes = tabBoxes([60, 70, 90, 80, 40], pill);
-    expect(Math.min(...boxes.map((b) => b.w))).toBeGreaterThanOrEqual(40);
-    expect(boxes.at(-1)!.x + boxes.at(-1)!.w).toBeLessThanOrEqual(pill);
-  });
-  it("quatre onglets (connexion directe) ou deux (hors ligne) tiennent de la même façon", () => {
-    expect(tabBoxes([38, 50, 72, 22], 293)).toHaveLength(4);
-    expect(tabBoxes([80, 22], 293).at(-1)!.x + tabBoxes([80, 22], 293).at(-1)!.w).toBeCloseTo(289);
   });
   it("repliée, l'onglet est au centre de son rond", () => {
     const box = foldedTabBox();
@@ -76,5 +61,44 @@ describe("la barre qui revient d'en bas", () => {
     expect(restingAt(middle, middle, "folded", W, tabs, 2)).toBe(2);
     expect(restingAt(W / 2, middle, "folded", W, tabs, 2)).toBeNull();
     expect(restingAt(W / 2, middle, "search", W, tabs, 1)).toBeNull();
+  });
+});
+
+describe("les mots de la barre", () => {
+  // Mesurés dans l'app, en Figtree au corps de base.
+  const FRENCH = [{ width: 41 }, { width: 53 }, { width: 69 }, { width: 55, borrowed: true }, { width: 21 }];
+  const ENGLISH = [{ width: 33 }, { width: 39 }, { width: 39 }, { width: 51, borrowed: true }, { width: 17 }];
+  const LONG = FRENCH.map((word) => (word.borrowed ? { ...word, width: 150 } : word));
+  const pillOf = (screen: number) => pillBox("full", screen - 2 * BAR.side).w;
+
+  it("tiennent dans leur onglet, sans toucher celui d'à côté : tous les écrans, toutes les langues, tous les textes agrandis", () => {
+    for (const screen of [320, 360, 375, 393, 402, 430, 440]) for (const words of [FRENCH, ENGLISH, LONG, FRENCH.slice(0, 3), LONG.slice(1)]) for (const scale of [0.85, 1, 1.35, 2.4]) {
+      const fit = fitTabs(words, pillOf(screen), scale);
+      fit.boxes.forEach((box, i) => {
+        expect(box.w - fit.words[i]).toBeGreaterThanOrEqual(7.9);
+        expect(box.w).toBeGreaterThanOrEqual(screen > 320 ? 43.9 : 42);
+        if (i > 0) expect(box.x).toBeCloseTo(fit.boxes[i - 1].x + fit.boxes[i - 1].w);
+      });
+      const last = fit.boxes.at(-1)!;
+      expect(last.x + last.w).toBeCloseTo(pillOf(screen) - BAR.inset, 5);
+      expect(fit.size).toBeGreaterThanOrEqual(WORD.min);
+    }
+  });
+  it("cinq onglets sur 375 points : ils rapetissent ensemble, aucun ne se coupe", () => {
+    const fit = fitTabs(FRENCH, pillOf(375));
+    expect(fit.size).toBeLessThan(WORD.base);
+    fit.words.forEach((width, i) => expect(width).toBeGreaterThanOrEqual((FRENCH[i].width * fit.size) / WORD.base - 0.01));
+  });
+  it("un nom d'extension très long se coupe, pas les nôtres", () => {
+    const fit = fitTabs(LONG, pillOf(375));
+    LONG.forEach((word, i) => {
+      const whole = (word.width * fit.size) / WORD.base;
+      if (word.borrowed) expect(fit.words[i]).toBeLessThan(whole);
+      else expect(fit.words[i]).toBeGreaterThanOrEqual(whole - 0.01);
+    });
+  });
+  it("de la place : le corps de la maquette, ou le texte agrandi de l'utilisateur", () => {
+    expect(fitTabs(FRENCH.slice(0, 3), pillOf(393)).size).toBe(WORD.base);
+    expect(fitTabs(FRENCH.slice(0, 3), pillOf(430), 1.35).size).toBeGreaterThan(WORD.base);
   });
 });

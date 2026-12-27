@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   Easing, ReduceMotion, runOnUI, useAnimatedReaction, useDerivedValue, useSharedValue, withTiming, type SharedValue,
 } from "react-native-reanimated";
@@ -188,13 +188,15 @@ function useSkinInside(): SkinValue {
 
 /**
  * La peau d'un écran, portée AILLEURS dans l'arbre : une feuille se dessine dans la coquille et garde les couleurs de
- * l'écran qui l'ouvre, fondus compris. Rend un composant à poser autour d'elle ; l'écran doit rester monté dessous.
+ * l'écran qui l'ouvre, fondus compris. L'écran la prête (`useSkinLoan`), `LentSkin` la pose ; il doit rester monté dessous.
+ * Le TYPE posé ne change jamais tant que la feuille vit : React la jetterait en plein mouvement, et elle remonterait du bas.
  */
-export function useSkinBridge(): ComponentType<{ children: ReactNode }> {
-  const skin = useContext(SkinContext);
-  return useCallback(({ children }: { children: ReactNode }) => (
-    skin ? <SkinContext.Provider value={skin}>{children}</SkinContext.Provider> : <SkinProvider>{children}</SkinProvider>
-  ), [skin]);
+export type SkinLoan = SkinValue | null;
+export function useSkinLoan(): SkinLoan {
+  return useContext(SkinContext);
+}
+export function LentSkin({ loan, children }: { loan: SkinLoan; children: ReactNode }) {
+  return loan ? <SkinContext.Provider value={loan}>{children}</SkinContext.Provider> : <SkinProvider>{children}</SkinProvider>;
 }
 
 export function useSkin(): Skin {
