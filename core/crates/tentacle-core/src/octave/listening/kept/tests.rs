@@ -19,11 +19,15 @@ const PLENTY: i64 = 64 * 1024 * 1024 * 1024;
 
 /// Un téléphone dont la base est ouverte, et ce titre en route vers l'appareil.
 fn phone_keeping(n: usize) -> (Rig, Rc<MemoryFiles>) {
+    keeping_at(ROOT, n)
+}
+
+fn keeping_at(root: &str, n: usize) -> (Rig, Rc<MemoryFiles>) {
     let rig = Rig::new(3);
     let context = rig.host.context();
     let files = use_memory_files(&context);
     let opened = rig.host.ask(
-        json!({ "domain": "offline", "type": "engineOpen", "dbPath": ":memory:", "mediaRoot": ROOT, "limits": {} }),
+        json!({ "domain": "offline", "type": "engineOpen", "dbPath": ":memory:", "mediaRoot": root, "limits": {} }),
     );
     assert_eq!(opened["status"], "ok", "{opened}");
     let item = json!([{
@@ -47,6 +51,10 @@ fn phone_keeping(n: usize) -> (Rig, Rc<MemoryFiles>) {
 
 /// Le transfert arrive au bout : le fichier est là, la base le dit complet.
 fn arrives(rig: &Rig, files: &MemoryFiles) -> String {
+    arrives_at(ROOT, rig, files)
+}
+
+fn arrives_at(root: &str, rig: &Rig, files: &MemoryFiles) -> String {
     let context = rig.host.context();
     let path = with_base(&context, |opened| {
         let db = opened.engine.db();
@@ -54,7 +62,7 @@ fn arrives(rig: &Rig, files: &MemoryFiles) -> String {
         stored(db.query_row("SELECT rel_path FROM files", [], |row| row.get::<_, String>(0)))
     })
     .expect("un fichier");
-    let path = format!("{ROOT}/{path}");
+    let path = format!("{root}/{path}");
     files.write_bytes(&path, b"abc").expect("écrit");
     announce_changed(&context);
     rig.host.settle();
@@ -88,6 +96,18 @@ fn a_kept_track_is_read_from_the_disk() {
     orders(&rig);
     play(&rig);
     assert_eq!(orders(&rig)[0], ("play".to_owned(), json!(format!("file://{path}"))));
+}
+
+/// Sur un téléphone, le disque EST une adresse `file://` : elle part telle quelle, une seule fois.
+#[test]
+fn the_disk_of_a_phone_is_already_an_address() {
+    let root = "file:///data/user/0/app/files/offline";
+    let (rig, files) = keeping_at(root, 0);
+    let path = arrives_at(root, &rig, &files);
+    orders(&rig);
+    play(&rig);
+    assert!(path.starts_with(root));
+    assert_eq!(orders(&rig)[0], ("play".to_owned(), json!(path)));
 }
 
 #[test]
@@ -153,12 +173,23 @@ fn the_kept_cover_goes_with_the_track() {
         "relPath": "media/a/audio original.flac",
     }))
     .expect("un titre gardé");
-    let source = super::source_of(&kept, "/doc/media/a/audio original.flac");
-    assert_eq!(
-        (&source["kept"]["localUri"], &source["kept"]["coverUri"]),
+    let addresses = |root: &str| {
+        let source = super::source_of(&kept, &format!("{root}media/a/audio original.flac"));
         (
-            &json!("file:///doc/media/a/audio%20original.flac"),
-            &json!("file:///doc/media/a/cover.jpg")
+            source["kept"]["localUri"].as_str().unwrap_or("?").to_owned(),
+            source["kept"]["coverUri"].as_str().unwrap_or("?").to_owned(),
         )
+    };
+    let under = |root: &str| {
+        (
+            format!("{root}media/a/audio%20original.flac"),
+            format!("{root}media/a/cover.jpg"),
+        )
+    };
+    assert_eq!(addresses("/doc du poste/"), under("file:///doc%20du%20poste/"));
+    // Sur un téléphone, la racine est déjà une adresse, déjà échappée : elle ne l'est pas deux fois, la suite l'est.
+    assert_eq!(
+        addresses("file:///App%20Data/offline/"),
+        under("file:///App%20Data/offline/")
     );
 }

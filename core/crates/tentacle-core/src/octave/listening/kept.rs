@@ -140,15 +140,24 @@ fn under_today_keys(sources: &mut HashMap<String, Value>, renames: &[(String, Tr
     }
 }
 
+/// Un fichier de l'appareil, en adresse. Sur un téléphone la racine EST déjà une adresse `file://`, échappée : seul ce
+/// qu'on colle derrière s'échappe ; un chemin nu s'échappe en entier. PUR.
+fn under(root: &str, rel: &str) -> String {
+    if !root.starts_with("file://") {
+        return file_url(&format!("{root}{rel}"));
+    }
+    let escaped = file_url(&format!("/{rel}"));
+    format!("{root}{}", escaped.strip_prefix("file:///").unwrap_or(&escaped))
+}
+
 /// La source d'une copie : son fichier, et sa pochette gardée à côté (l'écran verrouillé, sans réseau). PUR.
 fn source_of(kept: &OfflineMusicTrack, path: &str) -> Value {
-    let mut source = kept_source(&kept.track, "", Some(&file_url(path)));
-    let cover = path
-        .strip_suffix(kept.rel_path.as_str())
-        .zip(kept.track.cover_rel.as_deref().filter(|rel| !rel.is_empty()))
-        .map(|(root, rel)| file_url(&format!("{root}{rel}")));
-    if let Some(cover) = cover {
-        source["kept"]["coverUri"] = Value::from(cover);
+    let Some(root) = path.strip_suffix(kept.rel_path.as_str()) else {
+        return kept_source(&kept.track, "", Some(&file_url(path)));
+    };
+    let mut source = kept_source(&kept.track, "", Some(&under(root, &kept.rel_path)));
+    if let Some(cover) = kept.track.cover_rel.as_deref().filter(|rel| !rel.is_empty()) {
+        source["kept"]["coverUri"] = Value::from(under(root, cover));
     }
     source
 }
