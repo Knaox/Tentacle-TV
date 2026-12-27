@@ -35,7 +35,6 @@ export function HeadRow({ head, back }: { head: PageHead; back?: { label: string
         {search && (open || typed) ? <SearchLine search={search} autoFocus={open} onClose={() => setOpen(false)} /> : (
           <>
             <TabCapsule tabs={head.tabs} counted={pad} value={head.value} onChange={head.choose} label={head.title} />
-            <View style={st.grow} pointerEvents="none" />
             {search ? <RoundButton kind="glass" size={HEADER.height} icon="magnifying_glass-regular" label={search.field.label} onPress={() => setOpen(true)} /> : null}
           </>
         )}
@@ -68,7 +67,6 @@ function SearchLine({ search, autoFocus, onClose }: { search: NonNullable<PageHe
 const st = StyleSheet.create({
   wrap: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20, justifyContent: "flex-end", paddingBottom: HEADER.foot },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  grow: { flex: 1 },
   search: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   field: { flex: 1, height: HEADER.height, paddingLeft: 16 },
 });

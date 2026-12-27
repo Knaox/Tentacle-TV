@@ -25,7 +25,7 @@ const AgendaDay = memo(function AgendaDay({ day, at }: { day: Day; at: string })
         {day.number !== null ? <GiantTitle size="page" max={46} lines={1} width={80}>{String(day.number)}</GiantTitle> : null}
         <Txt kind="strong">{day.name}</Txt>
         <Txt kind="note" tone="ink3">{month}</Txt>
-        {now ? <Tag tone="key">{t("today")}</Tag> : null}
+        {now ? <View><Tag tone="key">{t("today")}</Tag></View> : null}
       </View>
       {day.list.length === 0 ? <Txt kind="note" tone="ink3" style={st.none}>{t("noEvents")}</Txt> : null}
       <View style={pad ? st.pairs : null}>{day.list.map((event) => <View key={event.id} style={pad ? st.half : null}><EventLine event={event} at={at} /></View>)}</View>
