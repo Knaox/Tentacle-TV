@@ -1,5 +1,3 @@
-import { LicenseTextScreen } from "@/screens/licenses/LicenseTextScreen";
+import { LicenseTextScreen } from "@/me/about/LicenseTextScreen";
 
-export default function LicenseTextRoute() {
-  return <LicenseTextScreen />;
-}
+export default LicenseTextScreen;

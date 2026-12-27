@@ -26,6 +26,9 @@ export function DevicesPane() {
   return <SkinProvider><Devices /></SkinProvider>;
 }
 
+/** Ce que « Moi » en montre, sur une tablette comme dans sa page. */
+export const DevicesBody = Devices;
+
 /** Les deux portes, puis ce qui est déjà connecté. Ce que ce serveur, ce mode ou ce profil n'a pas n'est pas là. */
 function Devices() {
   const { t } = useTranslation(["quickConnect", "pairing"]);

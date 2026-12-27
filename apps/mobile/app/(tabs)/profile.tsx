@@ -1,5 +1,3 @@
-import { ProfileScreen } from "@/screens/ProfileScreen";
+import { MePage } from "@/me/MePage";
 
-export default function ProfileRoute() {
-  return <ProfileScreen />;
-}
+export default MePage;

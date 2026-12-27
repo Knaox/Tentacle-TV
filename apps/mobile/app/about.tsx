@@ -1,5 +1,3 @@
-import { AboutScreen } from "@/screens/AboutScreen";
+import { AboutScreen } from "@/me/about/AboutScreen";
 
-export default function AboutRoute() {
-  return <AboutScreen />;
-}
+export default AboutScreen;
