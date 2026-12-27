@@ -12,9 +12,9 @@ export const ResumeRail = memo(function ResumeRail({ titles, onHold }: { titles:
   const { t } = useTranslation(["watchlist", "cards"]);
   const { pad } = useKitSize();
   const words = useWords();
-  const render = useCallback(({ tile, left }: WallResume) => (
+  const render = useCallback(({ tile, left, frame }: WallResume) => (
     <ResumeCard
-      title={tile.title} note={words(left) || tile.episode} picture={tile.wide ?? tile.poster} origin={originOf(tile)} progress={tile.progress ?? 0}
+      title={tile.title} note={words(left) || tile.episode} picture={tile.wide ?? tile.poster} still={frame} origin={originOf(tile)} progress={tile.progress ?? 0}
       spoken={t("resumeNamed", { title: tile.title })} holdLabel={t("cards:moreActions")}
       onPressIn={() => aimPlayer(tile.id)} onPress={() => openPlayer(tile.id)} onLongPress={onHold ? () => onHold(tile) : undefined}
     />

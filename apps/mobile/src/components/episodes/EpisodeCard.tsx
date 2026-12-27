@@ -33,7 +33,7 @@ export const EpisodeCard = memo(function EpisodeCard({ card, current }: EpisodeC
         label={[title, time, card.watched ? t("watched") : null].filter(Boolean).join(", ")} holdLabel={t("moreGestures")}
         onPressIn={aim} onPress={open} onLongPress={more}
       >
-        <Picture source={card.imageUrl} shape="wide" radius={16} name={card.name}>
+        <Picture source={card.imageUrl} still={started ? card.resumeFrame : null} shape="wide" radius={16} name={card.name}>
           <View pointerEvents="none" style={st.center}><View style={st.disc}><Icon name="play-fill" size={18} color="#ffffff" /></View></View>
           {card.watched ? <SeenMark /> : null}
           {started ? <PictureProgress value={card.progressPercent / 100} /> : null}

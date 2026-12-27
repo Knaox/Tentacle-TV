@@ -1,7 +1,7 @@
 /**
- * LES TITRES D'UNE BIBLIOTHÈQUE, dans l'ordre de l'écran. Un tri de Jellyfin se lit page après page ; la couleur range la
- * bibliothèque entière : la première page se montre, puis tout le reste, d'une seule réponse. Ce que la couleur apprend
- * ensuite ne redemande que l'ordre.
+ * LES TITRES D'UNE BIBLIOTHÈQUE, dans l'ordre de l'écran : la première page se montre, puis tout le reste arrive d'une seule
+ * réponse. La couleur range la bibliothèque entière, et ce qu'elle apprend ensuite ne redemande que l'ordre ; un autre tri
+ * se parcourt par ses repères (`marks`), qui veulent aussi tout savoir. Le reste refusé : la suite se lit en défilant.
  *
  * Jamais sous la main : page défilée ou doigt sur le ruban (`held`), rien ne bouge ; le rangement attend qu'on remonte.
  */
@@ -11,6 +11,7 @@ import type { CardImageSizes } from "@tentacle-tv/core/generated/CardImageSizes"
 import type { LibraryBrowseState } from "@tentacle-tv/core/generated/LibraryBrowseState";
 import type { PlatformOption } from "@tentacle-tv/core/generated/PlatformOption";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
+import type { WallMark } from "@tentacle-tv/core/generated/WallMark";
 import type { WallOrder } from "@tentacle-tv/core/generated/WallOrder";
 import { useToneLearner } from "@/components/catalog/useToneLearner";
 import { withTail } from "@/components/catalog/wallKeys";
@@ -19,6 +20,8 @@ const COLOR = "Color";
 const NONE: TitleTile[] = [];
 const NO_WANTS: string[] = [];
 const NO_PLATFORMS: PlatformOption[] = [];
+const NO_MARKS: WallMark[] = [];
+const nothing = () => undefined;
 
 export interface Wall {
   /** `loading` : rien à montrer encore ; `refused` : rien, et un refus (`code`). */
@@ -30,6 +33,8 @@ export interface Wall {
   time: string | null;
   platforms: readonly PlatformOption[];
   order: WallOrder | null;
+  /** Rangé autrement que par couleur, et lu en entier : où l'ordre change de lettre, de décennie… */
+  marks: readonly WallMark[];
   loadingMore: boolean;
   more: () => void;
   reload: () => Promise<unknown>;
@@ -45,19 +50,22 @@ export function useWall(libraryId: string, state: LibraryBrowseState | null, ima
     { first: 0, next: (page) => (byColor ? null : page.nextStart) },
   );
   const first = pages.pages[0];
-  const more = byColor && first !== undefined && first.nextStart !== null;
+  // Filtrée par plateforme, la bibliothèque se lit déjà d'une seule page, large.
+  const more = first !== undefined && first.nextStart !== null && (byColor || state?.platformIds.length === 0);
   const whole = useCoreQuery(more && state ? { domain: "library", type: "wall", libraryId, state, whole: true, imageSizes } : null);
-  const entire = byColor ? (more ? whole.data : first) : undefined;
-  const wall = byColor ? (entire ?? first) : undefined;
+  // Un autre tri que la couleur ne montre le reste que COMPLET : sinon ses pages continuent.
+  const rest = byColor || whole.data?.nextStart === null ? whole.data : undefined;
+  const entire = more ? rest : first?.nextStart === null || byColor ? first : undefined;
+  const wall = byColor ? (entire ?? first) : entire;
 
   // L'ordre appris depuis la réponse, et celui qu'on tient sous la main.
   const [learnt, setLearnt] = useState<{ of: object; order: WallOrder } | null>(null);
   const [kept, setKept] = useState<readonly string[] | null>(null);
   const held = useRef(false);
-  const order = wall ? (learnt?.of === wall ? learnt.order : wall.order) : null;
+  const order = byColor && wall ? (learnt?.of === wall ? learnt.order : wall.order) : null;
 
   const known = useMemo(() => {
-    const all = byColor ? (wall?.tiles ?? NONE) : pages.pages.flatMap((page) => page.tiles);
+    const all = wall?.tiles ?? (byColor ? NONE : pages.pages.flatMap((page) => page.tiles));
     return new Map(all.map((tile) => [tile.key, tile]));
   }, [byColor, wall, pages.pages]);
   const fixed = useFixes(imageSizes, known);
@@ -87,18 +95,19 @@ export function useWall(libraryId: string, state: LibraryBrowseState | null, ima
       .catch(() => undefined);
   }, [libraryId, state, wall]);
   // Les affiches de la première page se lisent sans attendre la dernière ; la bibliothèque arrivée, la suite se lit.
-  useToneLearner(wall ? `${asked}:${entire ? "whole" : "first"}` : null, order?.wants ?? NO_WANTS, reorder);
+  useToneLearner(byColor && wall ? `${asked}:${entire ? "whole" : "first"}` : null, order?.wants ?? NO_WANTS, reorder);
 
   const base = more && whole.status !== "loading" ? whole : pages;
   return {
     status: tiles.length > 0 ? "ready" : pages.status,
     code: tiles.length > 0 ? null : base.code,
     tiles, order,
+    marks: entire?.marks ?? NO_MARKS,
     total: (wall ?? first)?.total ?? 0,
     time: (entire ?? first)?.time ?? null,
     platforms: first?.platforms ?? NO_PLATFORMS,
     loadingMore: pages.loadingMore,
-    more: pages.more,
+    more: more && whole.status !== "refused" && !whole.data ? nothing : pages.more,
     reload: base.reload,
     hold,
   };

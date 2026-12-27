@@ -21,8 +21,9 @@ use crate::library::collection::filter::CollectionGenre;
 use crate::library::collection::tiles::FavoritesTiles;
 use crate::library::detail::images::PosterImageMode;
 use crate::library::remote::account::UserList;
-use crate::library::remote::card_model::CardOptions;
+use crate::library::remote::card_model::{CardOptions, CardResumeFrame};
 use crate::library::remote::fetch::Remote;
+use crate::library::remote::home_resume::known_frame;
 use crate::library::remote::platform_filter::PlatformOption;
 use crate::library::remote::user_list_view::{UserListShape, user_list_page};
 use crate::library::search::search_labels::SearchText;
@@ -42,6 +43,10 @@ pub struct WallGroup {
 pub struct WallResume {
     pub tile: TitleTile,
     pub left: Option<SearchText>,
+    /// L'instant où l'on s'est arrêté, quand l'accueil en a lu les planches.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub frame: Option<CardResumeFrame>,
 }
 
 /// La page d'une liste.
@@ -155,6 +160,7 @@ pub async fn list(
             .map(|(tile, card)| WallResume {
                 tile,
                 left: watch_remaining(&card.item).as_ref().map(left),
+                frame: known_frame(&remote, &card.item),
             })
             .collect(),
         platforms: page.platforms,

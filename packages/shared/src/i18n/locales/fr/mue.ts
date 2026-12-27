@@ -132,6 +132,13 @@ export default {
     whole: "{{time}} en tout",
     reading_one: "{{count}} affiche à ranger",
     reading_other: "{{count}} affiches à ranger",
+    // Ce que le bord de l'écran dit d'un tri : une décennie, une note… et ce qui n'en a pas.
+    markNoYear: "Sans année",
+    markAdded: "Ajoutés en {{year}}",
+    markNoDate: "Sans date d'ajout",
+    markShorter: "Moins de {{max}}",
+    markLonger: "{{min}} et plus",
+    markNoLength: "Durée inconnue",
     random: "Au hasard",
     another: "Un autre",
     pickKicker: "Pourquoi pas celui-ci ?",
