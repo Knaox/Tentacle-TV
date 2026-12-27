@@ -2,7 +2,9 @@ import { isPoolGenerating, poolStatus } from "./generationJob";
 import { computePageFlags } from "./pageFlags";
 import { buildSnapshotOnce, pokePage } from "./pageJobs";
 import type { PageRebuildReason } from "./pageJobs";
-import { applyServeExclusions, dedupeServedRows, filterRowItems, isThemedRow, snapshotStaleReason } from "./pageRows";
+import {
+  applyServeExclusions, dedupeServedRows, filterRowItems, isPersonalState, isThemedRow, pagePoolDate, snapshotStaleReason,
+} from "./pageRows";
 import { PAGE_ROW_MIN_ITEMS } from "./pageBuilder";
 import type { StaleReason } from "./pageRows";
 import { readGlobalsStamp, readSnapshot, touchSnapshot } from "./pageSnapshot";
@@ -55,7 +57,7 @@ export async function servePage(
 ): Promise<RecoPage> {
   const filterKey = filterKeyOf(providers);
   const ctx = await serveContext(userId);
-  const personalized = ctx.state === "warming" || ctx.state === "ready";
+  const personalized = isPersonalState(ctx.state);
   const [stored, pool, globalsGeneratedAt] = await Promise.all([
     readSnapshot(userId, filterKey),
     poolStatus(userId, { kick: personalized }),
@@ -66,7 +68,7 @@ export async function servePage(
   const reason = snapshotStaleReason(snapshot, {
     now: new Date(),
     state: ctx.state,
-    poolGeneratedAt: pool.stamp?.generatedAt.toISOString() ?? null,
+    poolGeneratedAt: pagePoolDate(ctx.state, pool.stamp?.generatedAt),
     profileComputedAt: ctx.profileComputedAt,
     settingsUpdatedAt: ctx.settingsUpdatedAt,
     globalsGeneratedAt,
