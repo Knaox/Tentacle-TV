@@ -4,7 +4,8 @@
 use serde_json::{Value, json};
 
 use super::{MusicMoment, MusicScope, MusicVerdict, verdict};
-use crate::host::testing::{TEST_SERVER_ID, TEST_USER_ID};
+use crate::host::HttpMethod;
+use crate::host::testing::{TEST_USER_ID, TestHost};
 use crate::octave::player::rig::{Rig, id, track};
 use crate::session::{Session, install};
 
@@ -32,7 +33,10 @@ fn the_rule_depends_on_the_device() {
 
 /// Deux titres, le premier joue à 30 s.
 fn listening(scope: Option<&str>) -> Rig {
-    let rig = Rig::new(3);
+    playing(Rig::new(3), scope)
+}
+
+fn playing(rig: Rig, scope: Option<&str>) -> Rig {
     if let Some(scope) = scope {
         rig.engine(json!({ "type": "attach", "absoluteSources": true, "scope": scope }));
     }
@@ -330,27 +334,49 @@ fn family(rig: &Rig, mut intent: Value) -> Value {
     told
 }
 
+const PICKER: &str = "/api/family/picker/";
+
+/// Deux titres qui jouent, avec un serveur, sur un compte qui a (ou non) son code.
+fn listening_with_a_server(has_pin: bool) -> Rig {
+    let rig = playing(Rig::on(TestHost::with_server_session(), 3), Some("app"));
+    let own = json!({ "userId": TEST_USER_ID, "name": "Knaoxtest", "kind": "owner", "personal": true, "hasPin": has_pin,
+        "color": "violet", "lockedUntil": null, "imageTag": null });
+    let listing = json!({ "account": { "userId": TEST_USER_ID }, "currentProfileId": TEST_USER_ID, "pickerRequired": true,
+        "atLaunch": true, "launchPolicy": { "mode": "choice", "defaultOn": true }, "profiles": [own] });
+    let http = &rig.host.http;
+    http.json(HttpMethod::Get, &format!("{PICKER}profiles"), 200, &listing.to_string());
+    assert_eq!(queue_length(&rig), 2, "la musique joue");
+    rig
+}
+
 #[test]
 fn coming_back_to_ones_account_without_a_code_leaves_the_music_alone() {
-    let rig = listening(Some("app"));
-    let own = family(&rig, json!({ "type": "whoOffer" }))["tiles"][0]["id"].clone();
-    let picked = family(&rig, json!({ "type": "whoPick", "id": own }));
+    let rig = listening_with_a_server(false);
+    let opened = json!({ "personal": true, "profile": { "userId": TEST_USER_ID, "hasPin": false } });
+    let sessions = format!("{PICKER}sessions");
+    rig.host
+        .http
+        .json(HttpMethod::Post, &sessions, 200, &opened.to_string());
+    let picked = family(&rig, json!({ "type": "whoPick", "id": TEST_USER_ID }));
     assert_eq!((&picked["kind"], queue_length(&rig)), (&json!("opened"), 2));
 }
 
 #[test]
 fn a_code_passed_to_come_back_to_the_same_account_stops_the_music() {
-    let rig = listening(Some("app"));
-    let account = json!({ "serverId": TEST_SERVER_ID, "userId": TEST_USER_ID });
-    let intent = json!({ "domain": "accounts", "type": "directSetPin", "account": account, "next": "4821" });
-    assert_eq!(rig.host.ask(intent)["data"]["refusal"], Value::Null);
-    let own = family(&rig, json!({ "type": "whoOffer" }))["tiles"][0]["id"].clone();
-    let refused = family(&rig, json!({ "type": "whoPick", "id": own, "pin": "0000" }));
+    let rig = listening_with_a_server(true);
+    let opened = json!({ "personal": true, "profile": { "userId": TEST_USER_ID, "hasPin": true } });
+    let wrong = json!({ "code": "family.pin_invalid", "message": "", "attemptsLeft": 4 });
+    let sessions = format!("{PICKER}sessions");
+    rig.host.http.json(HttpMethod::Post, &sessions, 403, &wrong.to_string());
+    let refused = family(&rig, json!({ "type": "whoPick", "id": TEST_USER_ID, "pin": "0000" }));
     assert_eq!(
         (&refused["kind"], queue_length(&rig)),
         (&json!("pin"), 2),
         "un code faux n'arrête rien"
     );
-    let passed = family(&rig, json!({ "type": "whoPick", "id": own, "pin": "4821" }));
+    rig.host
+        .http
+        .json(HttpMethod::Post, &sessions, 200, &opened.to_string());
+    let passed = family(&rig, json!({ "type": "whoPick", "id": TEST_USER_ID, "pin": "4821" }));
     assert_eq!((&passed["kind"], queue_length(&rig)), (&json!("opened"), 0));
 }

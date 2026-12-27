@@ -26,9 +26,14 @@ pub(in crate::octave) fn track(n: usize) -> Value {
 impl Rig {
     /// Une session en direct ; les titres `0..sources` ont une source, les autres non (404).
     pub fn new(sources: usize) -> Self {
-        let host = TestHost::with_direct_session();
+        Self::on(TestHost::with_direct_session(), sources)
+    }
+
+    /// La même, sur la session donnée : par un serveur Tentacle, Jellyfin est derrière son relais.
+    pub fn on(host: TestHost, sources: usize) -> Self {
         host.http.handle(move |request| {
-            let path = path_and_query(&request.url).split('?').next().unwrap_or("").to_owned();
+            let asked = path_and_query(&request.url).split('?').next().unwrap_or("").to_owned();
+            let path = asked.strip_prefix("/api/jellyfin").unwrap_or(&asked);
             if request.method == HttpMethod::Post && path.starts_with("/Sessions/Playing") {
                 return Some(Ok(json_response(204, "")));
             }
