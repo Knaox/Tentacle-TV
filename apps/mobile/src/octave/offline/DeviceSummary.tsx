@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Panel, SwitchRow } from "@/kit";
 import { setManualOffline } from "@/offline/connectivityStore";
 import { useConnectivity } from "@/offline/useConnectivity";
+import { CellularWaitNotice } from "./CellularWaitNotice";
 import { DeviceTransferCard } from "./DeviceTransferCard";
 import { useOfflineSurface } from "./musicOfflineContext";
 import { useKeptTransferSummary } from "./useKeptTransfers";
@@ -23,6 +24,7 @@ export const DeviceSummary = memo(function DeviceSummary() {
   const on = forced || state === "offline-manual";
   return (
     <View>
+      <CellularWaitNotice />
       <DeviceTransferCard summary={transfers} />
       <Panel>
         <SwitchRow title={t("mode.label")} note={t(forced ? "mode.forced" : on ? "mode.on" : "mode.off")} on={on} disabled={forced} onChange={setManualOffline} />
