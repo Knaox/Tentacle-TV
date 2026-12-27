@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useState } from "react";
-import { Share, StyleSheet, View } from "react-native";
+import { Share, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Button, OptionRow, Txt } from "@/kit";
+import { Bone, Button, OptionRow, Txt } from "@/kit";
 import { TenStars } from "@/components/rating/TenStars";
 import { SeasonPickBody } from "@/components/seasons/SeasonPickBody";
 import { SeasonGapsRow } from "@/components/seasons/SeasonGapsRow";
@@ -20,6 +20,15 @@ import { WhyRow } from "./WhyRow";
 
 /** Ce qui se note : la place des étoiles se garde tant que le moteur n'a pas dit si ce titre a une note. */
 const RATED = new Set(["Movie", "Series", "Episode"]);
+
+/**
+ * La hauteur de la dernière feuille remplie. Le moteur tarde (un réseau lent) : la suivante part à cette taille et se remplit sur
+ * place. Partie courte, elle montait une deuxième fois quand ses lignes arrivaient.
+ */
+let usual = 590;
+const remember = (event: LayoutChangeEvent) => { usual = Math.round(event.nativeEvent.layout.height); };
+/** La place de ce qui n'est pas encore là : « Regarder ensemble », « Partager ». */
+const COMING = ["62%", "44%", "52%"] as const;
 
 /**
  * LA FEUILLE D'UN TITRE de la bibliothèque : lire ou reprendre, les quatre gestes ronds, la note, puis ce qui mène
@@ -54,7 +63,7 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask, onPoster
   // Hors ligne, il n'y a pas de page à partager.
   const shareUrl = offline ? null : view?.shareUrl;
   return (
-    <>
+    <View style={view || failed ? null : { minHeight: usual }} onLayout={view ? remember : undefined}>
       <SheetHead title={ask.title} note={ask.note ?? (view ? sheetNote(view, t) : " ")} poster={ask.poster ?? view?.posterUrl} />
       {ask.why ? <WhyRow>{ask.why}</WhyRow> : null}
       {failed ? (
@@ -85,18 +94,20 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask, onPoster
       ) : null}
       {play?.verb === "resume" ? <OptionRow title={t("restart")} icon="arrow_counter_clockwise-regular" onPress={() => playTitle(play.itemId, true)} /> : null}
       {ask.onFiche ? null : <OptionRow title={t("openTitle")} icon="info-regular" onPress={() => openTitle(ask.id)} />}
+      {view || failed ? null : COMING.map((width, rank) => <View key={width} style={st.coming}><Bone width={width} height={14} radius={7} rank={rank} /></View>)}
       {view?.kind === "Episode" && view.seriesId ? <OptionRow title={t("openSeries")} icon="television-regular" onPress={() => openTitle(view.seriesId!)} /> : null}
       {view?.kind === "Series" ? <SeasonGapsRow view={view} onPick={setPicking} /> : null}
       {together ? <OptionRow title={together.label} icon="users_three-regular" disabled={together.busy} onPress={() => leave(together.run)} /> : null}
       {shareUrl ? <OptionRow title={t("share")} icon="share_network-regular" onPress={() => void Share.share({ message: `${ask.title}\n${shareUrl}` }).catch(() => undefined)} /> : null}
       {ask.onDismiss ? <OptionRow title={t("dismiss")} icon="prohibit-regular" onPress={() => leave(ask.onDismiss!)} /> : null}
       {view?.canDelete ? <OptionRow title={t("delete")} icon="trash-regular" danger onPress={() => setDeleting(true)} /> : null}
-    </>
+    </View>
   );
 });
 
 const st = StyleSheet.create({
   gestures: { marginTop: 18 },
+  coming: { height: 54, justifyContent: "center" },
   rate: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", minHeight: 44, marginTop: 14, marginBottom: 6 },
   failed: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 },
 });

@@ -48,6 +48,9 @@ Deux pièges payés : une valeur partagée rangée DANS une fonction passée à 
 `Glass` est un FOND, posé en premier. Celui d'Apple sur iOS 26, un flou teinté ailleurs, un aplat si le système réduit la transparence : mêmes dimensions. Jamais de verre sur du verre, jamais un
 verre caché : une pièce qui disparaît se démonte.
 
+Ce qui s'ouvre par-dessus une page est en verre (`kit/shell`) : `Menu` pour quelques gestes ou un choix, il sort de son bouton ; `Sheet` pour ce qui se lit, se règle ou s'écrit ; `PageHead` pour le haut d'une page.
+Leur teinte (`GLASS_MENU`, `GLASS_SHEET`) se juge sur iOS 26 ET iOS 27, dont le verre est plus transparent, clair sur image sombre d'abord, et se mesure au pixel : 4,5:1 pour la plus petite encre.
+
 ## La galerie
 Développement, et builds construites avec `EXPO_PUBLIC_TENTACLE_GALLERY=1` ET un cache Metro vide (`--reset-cache` : le drapeau s'écrit dans le code à la construction). Dans une app livrée, ni la
 page, ni ses images, ni ses textes n'existent (`kitBoundaries.test.ts`). La page « Cas extrêmes » montre le pire de chaque pièce : une pièce nouvelle y entre aussi.
