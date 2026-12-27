@@ -102,7 +102,7 @@ function ChoiceChip({ label, name, on, value, lines, onChoose }: ChoiceChipProps
   const [open, setOpen] = useState(false);
   return (
     <>
-      <View ref={anchor} collapsable={false}><OpenChip label={label} opens on={on} onPress={() => setOpen(true)} /></View>
+      <View ref={anchor} collapsable={false} style={st.anchor}><OpenChip label={label} opens on={on} onPress={() => setOpen(true)} /></View>
       <Menu
         anchor={anchor} visible={open} onClose={() => setOpen(false)} label={name}
         items={lines.map((line) => ({ key: line.value || "none", icon: line.icon, title: line.title, note: line.note, disabled: line.disabled, on: line.value === value, onPress: () => { if (line.value !== value) onChoose(line.value); } }))}
@@ -218,7 +218,8 @@ export function LiveSearch({ field, autoFocus }: { field: SearchFieldOf; autoFoc
 const st = StyleSheet.create({
   run: { gap: 12 },
   strip: { flexGrow: 0 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 7, height: 36, paddingHorizontal: 15, borderRadius: 18 },
+  anchor: { flexShrink: 0 },
+  chip: { flexDirection: "row", flexShrink: 0, alignItems: "center", gap: 7, height: 36, paddingHorizontal: 15, borderRadius: 18 },
   bare: { width: 44, paddingHorizontal: 0, justifyContent: "center" },
   sheet: { paddingBottom: 30 },
   title: { marginBottom: 18 },
