@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useDeviceGroupState, useDeviceItemState } from "@/hooks/offline/useDeviceState";
 import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
+import { useFicheFace } from "@/components/detail/ficheFace";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { openKeepOffline } from "@/offline/keep/keepOfflineStore";
 
@@ -36,11 +37,12 @@ export function useKeepOffline(title: { id: string; kind: string } | null): Keep
   const asks = !offline && (state === "idle" || (series && !active));
 
   const id = title?.id;
+  const skin = useFicheFace();
   const open = useCallback(() => {
     if (id === undefined) return;
-    if (asks) openKeepOffline({ itemId: id });
+    if (asks) openKeepOffline({ itemId: id, skin });
     else router.push("/on-device");
-  }, [id, asks, router]);
+  }, [id, asks, skin, router]);
 
   if (!title || !(series || SINGLE.has(title.kind))) return null;
   // Garder se demande au serveur : hors ligne, le bouton ne dit plus que ce qui est déjà là.
