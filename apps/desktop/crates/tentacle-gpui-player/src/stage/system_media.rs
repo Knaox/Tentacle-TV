@@ -36,7 +36,8 @@ impl PlayerStage {
         let Some(playing) = &self.playing else { return };
         let (paused, position) = {
             let state = playing.player.read(cx).state();
-            (state.paused, state.position_seconds.unwrap_or(0.0))
+            let position = playing.session.read(cx).film_position(state);
+            (state.paused, position.unwrap_or(0.0))
         };
         // Lecture et pause par la bascule : elle passe par la salle Watch Together.
         match command {
@@ -58,7 +59,7 @@ impl PlayerStage {
         let state = playing.player.read(cx).state();
         let playback = Playback {
             status: if state.paused { Status::Paused } else { Status::Playing },
-            position_ms: state.position_seconds.unwrap_or(0.0) * 1000.0,
+            position_ms: playing.session.read(cx).film_position(state).unwrap_or(0.0) * 1000.0,
             duration_ms: state.duration_seconds.filter(|d| *d > 0.0).map(|d| d * 1000.0),
             rate: if state.rate > 0.0 { state.rate } else { 1.0 },
         };

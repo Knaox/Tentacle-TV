@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Platform, StatusBar, useWindowDimensions } from "react-native";
+import { AppState, Platform, StatusBar, useWindowDimensions } from "react-native";
 import { TABLET_MIN_WIDTH } from "@/theme";
 import { statusBarPlan } from "./statusBarPlan";
 
@@ -25,9 +25,10 @@ export function PlayerStatusBar({ controlsVisible, pipActive }: Props) {
     controlsVisible,
     pipActive,
   });
+  const front = useFront();
   return (
     <StatusBar
-      hidden={!plan.systemBar}
+      hidden={front && !plan.systemBar}
       animated
       showHideTransition="fade"
       barStyle="light-content"
@@ -35,6 +36,19 @@ export function PlayerStatusBar({ controlsVisible, pipActive }: Props) {
       backgroundColor="transparent"
     />
   );
+}
+
+/**
+ * L'app est-elle devant ? Dès qu'elle s'en va, la barre d'état se rend au système, et se reprend au retour : partie sans elle,
+ * une app d'iPad revient avec une marge du haut NULLE, que rien ne lui rend plus, et toutes ses pages passent sous l'heure.
+ */
+function useFront(): boolean {
+  const [front, setFront] = useState(AppState.currentState !== "background");
+  useEffect(() => {
+    const heard = AppState.addEventListener("change", (state) => setFront(state === "active"));
+    return () => heard.remove();
+  }, []);
+  return front;
 }
 
 /**

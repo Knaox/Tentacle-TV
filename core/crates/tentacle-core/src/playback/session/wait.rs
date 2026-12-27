@@ -14,6 +14,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::aim::Aim;
 use super::order::PlayerOrder;
 use super::report::PlayerPhase;
 use super::seat::Seat;
@@ -49,8 +50,7 @@ pub(super) struct Waits {
     /// La cible remise au lecteur, en attente d'images.
     pub(super) applied: Option<f64>,
     pub(super) last_position: Option<f64>,
-    /// L'endroit où le lecteur a été envoyé, tant qu'il n'y est pas (`aim`).
-    pub(super) aimed: Option<f64>,
+    pub(super) aim: Aim,
     /// Lecture directe : le dernier écart remis, et quand.
     chained: Option<(f64, f64)>,
     phase: Option<TranscodeSeekWaitPhase>,
@@ -70,7 +70,7 @@ impl Waits {
         self.end_stall();
         cancel(&mut self.opening);
         self.looked = false;
-        self.aimed = None;
+        self.aim = Aim::default();
     }
 
     pub(super) fn forget_seek(&mut self) {

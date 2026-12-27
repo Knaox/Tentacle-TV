@@ -31,7 +31,7 @@ impl Seat {
                 session.list_kept_tracks();
             }
             if let Some(facts) = report.facts {
-                let facts = session.or_lost_on_the_way(facts, &report.notices);
+                let facts = session.or_lost_on_the_way(facts);
                 session.facts = session.sure_of_the_end(facts);
             }
         });

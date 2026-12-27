@@ -41,6 +41,10 @@ pub struct PlayerFacts {
     /// `null` : pas encore connue — jamais 0 à sa place.
     pub position_seconds: Option<f64>,
     pub duration_seconds: Option<f64>,
+    /// Où le dernier saut l'envoyait, quand il se déplace aussi sans ordre du moteur (la barre, les flèches du bureau).
+    /// Il n'en juge pas : le moteur retient l'endroit jusqu'à ce que le film y avance (`aim`).
+    #[ts(optional = nullable)]
+    pub aimed_seconds: Option<f64>,
     /// Ce que le flux reçoit en ce moment, en bits/s ; 0 : sa réserve est pleine, ou il ne sait pas.
     pub input_bps: f64,
     /// Pourquoi il a échoué (`phase: failed`).
@@ -58,6 +62,7 @@ impl Default for PlayerFacts {
             seeking: false,
             position_seconds: None,
             duration_seconds: None,
+            aimed_seconds: None,
             input_bps: 0.0,
             fault: None,
         }
@@ -67,7 +72,7 @@ impl Default for PlayerFacts {
 /// Le flux s'arrête-t-il loin de la fin du film ? mpv, comme le lecteur du système, dit « fin » d'une connexion perdue
 /// pour de bon : ce qui était en réserve est lu, et rien ne vient plus. La marge laisse finir un fichier dont la durée est
 /// mal écrite.
-pub fn cut_short(position: Option<f64>, duration: Option<f64>) -> bool {
+pub(super) fn cut_short(position: Option<f64>, duration: Option<f64>) -> bool {
     match (position, duration) {
         (Some(at), Some(end)) => end - at > 60.0 && at < end * 0.9,
         _ => false,

@@ -27,6 +27,20 @@ impl Seat {
         }
     }
 
+    /// La panne s'apprend APRÈS coup : coupé net pendant un saut, le flux est perdu et sa réouverture refusée avant que la
+    /// santé de Jellyfin n'en dise rien. L'échec déjà dit, c'était elle : son message s'en va, et le film se rouvrira au
+    /// retour, comme s'il était tombé pendant.
+    pub(super) fn explain_by_the_outage(&self) {
+        let explained = self.with(|session| {
+            let lost = session.failed() && session.facts.fault == Some(PlayerFault::StreamLost);
+            lost && session.outage_silences() && !session.outage.silenced
+        });
+        if explained == Some(true) {
+            self.clear_problem();
+            self.report_to_gate();
+        }
+    }
+
     /// Une attente nouvelle du lecteur, ou sa fin, passe par le portillon.
     pub(super) fn watch_stall(&self) {
         let now = self.now();

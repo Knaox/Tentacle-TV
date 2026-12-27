@@ -150,6 +150,8 @@ pub struct PlayerState {
     /// `None` : pas encore connue (le `NaN` d'un lecteur web).
     pub position_seconds: Option<f64>,
     pub duration_seconds: Option<f64>,
+    /// Où le dernier saut l'envoyait, depuis l'ouverture. Un fait : le moteur dit si l'on y est arrivé.
+    pub aimed_seconds: Option<f64>,
     /// Ce qui est déjà en mémoire, pour la barre (mpv `demuxer-cache-state` ;
     /// web `buffered`).
     pub buffered: Vec<TimeRange>,
@@ -180,6 +182,7 @@ impl Default for PlayerState {
             started: false,
             position_seconds: None,
             duration_seconds: None,
+            aimed_seconds: None,
             buffered: Vec::new(),
             input_bps: 0.0,
             rate: 1.0,

@@ -101,7 +101,7 @@ impl PlayerStage {
         let state = player.state();
         let Some(target) = skip_target(
             player.seek_target(),
-            state.position_seconds,
+            playing.session.read(cx).film_position(state),
             delta,
             state.duration_seconds,
         ) else {

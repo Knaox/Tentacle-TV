@@ -18,6 +18,7 @@ use super::engine::Failure;
 use super::setup::{neighbours, setup, target_of};
 use super::step;
 use super::tell::Told;
+use crate::contract::PlayerState;
 use crate::stage::WatchTarget;
 use crate::video::Player;
 
@@ -57,6 +58,12 @@ pub struct WatchSession {
 impl EventEmitter<SessionNews> for WatchSession {}
 
 impl WatchSession {
+    /// Où en est le film, à montrer et d'où sauter : la place que dit le lecteur, sauf quand le moteur sait qu'il ment
+    /// (un saut perdu faute de réseau : mpv se croit à la fin).
+    pub fn film_position(&self, player: &PlayerState) -> Option<f64> {
+        self.state.seek_target.or(player.position_seconds)
+    }
+
     /// La séance d'un titre : le moteur l'ouvre tout de suite, et dit la suite.
     pub fn open(client: Client, player: Entity<Player>, target: &WatchTarget, cx: &mut Context<Self>) -> Self {
         step("start");
