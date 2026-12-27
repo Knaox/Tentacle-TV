@@ -1,15 +1,17 @@
 import { memo, useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SendHorizontal } from "lucide-react-native";
 import type { GifItem } from "@tentacle-tv/api-client";
 import { WT_CHAT_MAX_LENGTH, WT_QUICK_REACTIONS, isWtAdminChatMessage, type WtChatMessageDto } from "@tentacle-tv/shared";
 import { FONT_FAMILY, PLAYER, RADIUS } from "@/theme";
-import { KeyboardAvoidingArea } from "@/components/ui/KeyboardAvoidingArea";
 import { haptic } from "@/utils/haptics";
 import { WtEmojiPicker } from "./WtEmojiPicker";
 import { WtGifPicker } from "./WtGifPicker";
 
+
+/** En dessous (téléphone couché, clavier ouvert), les réactions rapides s'effacent : le dernier message garde sa place. */
+const TIGHT_H = 200;
 
 /** Ce qui occupe le bas du panneau, sous le fil : réactions rapides, grille d'emojis ou GIF. */
 type ChatTray = "quick" | "emoji" | "gif";
@@ -19,7 +21,7 @@ type ChatTray = "quick" | "emoji" | "gif";
  * messages, réactions, emojis et GIF sans quitter le fil. Sous le fil, selon
  * le choix : les six réactions d'un toucher, la grille d'emojis du bureau
  * (`WtEmojiPicker`, qui reste ouverte pour une rafale) ou les GIF ; puis
- * « X est en train d'écrire… » et la saisie, toujours au-dessus du clavier.
+ * « X est en train d'écrire… » et la saisie, toujours au-dessus du clavier (évité par le cadre : `WtPlayerFrame`).
  * Une seule vue pour la feuille du téléphone et la colonne de l'iPad ;
  * couleurs du lecteur (`PLAYER`). Pas d'écho local : un message s'affiche
  * quand le serveur le renvoie.
@@ -39,6 +41,8 @@ export const WtChatPanel = memo(function WtChatPanel({ messages, selfId, onSend,
   const { t } = useTranslation("watchTogether");
   const [draft, setDraft] = useState("");
   const [tray, setTray] = useState<ChatTray>("quick");
+  const [tight, setTight] = useState(false);
+  const measure = useCallback((e: LayoutChangeEvent) => setTight(e.nativeEvent.layout.height < TIGHT_H), []);
   // Liste inversée : le dernier message reste collé à la saisie.
   const reversed = useMemo(() => [...messages].reverse(), [messages]);
 
@@ -58,12 +62,14 @@ export const WtChatPanel = memo(function WtChatPanel({ messages, selfId, onSend,
     if (text.trim() !== "") onTyping?.();
   }, [onTyping]);
 
-  const toggle = (next: ChatTray) => () => setTray((cur) => (cur === next ? "quick" : next));
+  const toggle = (next: ChatTray) => () => {
+    // Le clavier et le tiroir veulent la même place.
+    Keyboard.dismiss();
+    setTray((cur) => (cur === next ? "quick" : next));
+  };
 
   return (
-    // La saisie reste au-dessus du clavier (feuille, colonne de l'iPad, panneau en paysage).
-    <KeyboardAvoidingArea style={st.panel}>
-    <View style={st.panel} testID="wt-chat">
+    <View style={st.panel} onLayout={measure} testID="wt-chat">
       <FlatList
         data={reversed}
         inverted
@@ -73,7 +79,7 @@ export const WtChatPanel = memo(function WtChatPanel({ messages, selfId, onSend,
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<Text style={st.empty}>{t("chatEmpty")}</Text>}
       />
-      {tray === "quick" && (
+      {tray === "quick" && !tight && (
         <View style={st.reactions}>
           {WT_QUICK_REACTIONS.map((emoji) => (
             <Pressable
@@ -111,6 +117,8 @@ export const WtChatPanel = memo(function WtChatPanel({ messages, selfId, onSend,
           onSubmitEditing={send}
           returnKeyType="send"
           blurOnSubmit={false}
+          // Android, téléphone couché : sans cela, le clavier ouvre sa propre page et cache toute la conversation.
+          disableFullscreenUI
           style={st.input}
           accessibilityLabel={t("chatPlaceholder")}
           testID="wt-chat-input"
@@ -127,7 +135,6 @@ export const WtChatPanel = memo(function WtChatPanel({ messages, selfId, onSend,
         </Pressable>
       </View>
     </View>
-    </KeyboardAvoidingArea>
   );
 });
 
@@ -190,6 +197,6 @@ const st = StyleSheet.create({
   toggle: { width: 40, height: 44, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: PLAYER.fillSoft },
   toggleActive: { backgroundColor: PLAYER.accent },
   toggleLabel: { color: PLAYER.text, fontSize: 13, fontFamily: FONT_FAMILY.bold },
-  gifTray: { height: 300 },
+  gifTray: { height: 300, flexShrink: 1, minHeight: 0, overflow: "hidden" },
   typing: { paddingHorizontal: 14, paddingTop: 4, color: PLAYER.textTertiary, fontSize: 13, fontStyle: "italic", fontFamily: FONT_FAMILY.regular },
 });

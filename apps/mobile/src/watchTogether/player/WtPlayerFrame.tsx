@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { EdgeKeyboardArea } from "@/components/ui/EdgeKeyboardArea";
 import type { WtPlayerChrome } from "./useWtPlayerChrome";
 import { WtSheetLayer } from "../WtSheetLayer";
 import { PLAYER, TABLET_MIN_WIDTH } from "@/theme";
@@ -19,6 +20,10 @@ import {
  * En séance, il porte aussi les feuilles du groupe et l'affinité
  * (`WtSheetLayer`) : présentées depuis le lecteur, pas depuis la racine
  * qu'il recouvre.
+ *
+ * Le clavier du chat s'évite ICI, une fois : la feuille monte avec lui, les trois autres places (`EdgeKeyboardArea`) se replient
+ * au-dessus. Elles partent du bord de l'écran ; posé dans le chat, l'évitement se mesurait depuis son parent, croyait le clavier
+ * plus bas, et le champ restait dessous.
  */
 export function WtPlayerFrame({ chrome, children }: {
   chrome: Pick<WtPlayerChrome, "active" | "open" | "close" | "panel">;
@@ -35,19 +40,24 @@ export function WtPlayerFrame({ chrome, children }: {
     <View style={[st.root, below && st.column]}>
       <View style={below ? { height: videoHeightAbove(width, height) + insets.top } : st.video}>{children}</View>
       {side && (
-        <View style={[st.side, { width: SIDE_PANEL_WIDTH + insets.right, paddingRight: insets.right, paddingTop: insets.top }]}>
+        <EdgeKeyboardArea style={[st.side, { width: SIDE_PANEL_WIDTH + insets.right, paddingRight: insets.right, paddingTop: insets.top }]}>
           {panel}
-        </View>
+        </EdgeKeyboardArea>
       )}
-      {below && <View style={[st.below, { paddingBottom: insets.bottom }]}>{panel}</View>}
+      {below && (
+        <EdgeKeyboardArea style={st.below}>
+          {/* La marge du bas est à l'intérieur : la zone pose la sienne à sa place. */}
+          <View style={[st.fill, { paddingBottom: insets.bottom }]}>{panel}</View>
+        </EdgeKeyboardArea>
+      )}
       {open && layout === "overlay" && (
-        <View style={[st.overlay, { width: OVERLAY_PANEL_WIDTH + insets.right, paddingRight: insets.right }]}>
+        <EdgeKeyboardArea style={[st.overlay, { width: OVERLAY_PANEL_WIDTH + insets.right, paddingRight: insets.right }]}>
           {panel}
-        </View>
+        </EdgeKeyboardArea>
       )}
       {layout === "sheet" && (
-        <BottomSheet visible={open} onClose={onClose} snapPoints={[0.55, 0.9]}>
-          <View style={st.sheet}>{panel}</View>
+        <BottomSheet visible={open} onClose={onClose} snapPoints={[0.55, 0.9]} avoidKeyboard>
+          <View style={[st.fill, st.rounded]}>{panel}</View>
         </BottomSheet>
       )}
       {active && <WtSheetLayer />}
@@ -63,5 +73,6 @@ const st = StyleSheet.create({
   below: { flex: 1, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: PLAYER.borderSubtle },
   // Par-dessus la vidéo : OPAQUE — à 90 %, les commandes du lecteur se lisaient au travers.
   overlay: { position: "absolute", top: 0, right: 0, bottom: 0, backgroundColor: PLAYER.bg },
-  sheet: { flex: 1, borderRadius: 16, overflow: "hidden" },
+  fill: { flex: 1 },
+  rounded: { borderRadius: 16, overflow: "hidden" },
 });

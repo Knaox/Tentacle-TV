@@ -35,6 +35,7 @@ export const WtGifPicker = memo(function WtGifPicker({ width, onSend, onClose }:
           placeholderTextColor={PLAYER.textTertiary}
           style={st.input}
           autoCorrect={false}
+          disableFullscreenUI
           accessibilityLabel={t("gifSearchPlaceholder")}
         />
         <Pressable onPress={onClose} accessibilityRole="button" style={st.close}>
