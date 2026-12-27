@@ -5,7 +5,7 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../icons/Icon";
 import { Press } from "../../components/Press";
-import { glassInks } from "../../components/glassTint";
+import { glassInks } from "../../components/glassInks";
 import { TYPE } from "../../text/type";
 import { useSettledColor, useSkin } from "../../theme";
 import { TIME } from "../../motion";

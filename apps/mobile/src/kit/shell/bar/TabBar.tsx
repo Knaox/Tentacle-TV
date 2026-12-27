@@ -7,6 +7,7 @@ import { memo, useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-reanimated";
+import { LIT_PILL, SOLID_COVER } from "../../components/measures";
 import { TIME, timeTo } from "../../motion";
 import { BAR, barBottom, foldedTabBox, miniBox, pillBox, searchBox, tabBoxes, type BarState, type Box } from "../barGeometry";
 import { MORPH } from "../morph";
@@ -79,6 +80,7 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
       <Animated.View layout={MORPH} style={[place(pill), st.round, shadow]}>
         <MorphGlass radius={BAR.height / 2} />
         <Animated.View layout={MORPH} style={[StyleSheet.absoluteFill, st.clip]} accessibilityRole="tablist">
+          {blob && mode === "light" ? <Animated.View layout={MORPH} style={[place(blob), st.blob, { opacity: LIT_PILL / SOLID_COVER }, styles.fill.glassSolid]} /> : null}
           {blob ? <Animated.View layout={MORPH} style={[place(blob), st.blob, styles.fill.fill2]} /> : null}
           {shell.tabs.map((tab, index) => {
             const on = index === at;

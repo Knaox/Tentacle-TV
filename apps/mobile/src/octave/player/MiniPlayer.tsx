@@ -8,7 +8,7 @@ import { StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { Icon, Picture, Press, RoundButton, Txt, useSkin } from "@/kit";
+import { Icon, Picture, Press, RoundButton, Txt, glassInks, useSkin } from "@/kit";
 import { Sheet, type MiniLayout, type MiniPlayerProps } from "@/kit/shell";
 import { TrackMenu } from "./menu/TrackMenu";
 import { music } from "./music";
@@ -55,6 +55,9 @@ const Mini = memo(function Mini({ layout, onHold }: { layout: Exclude<MiniLayout
   const playing = useMusic((view) => view.snapshot.wantsPlay);
   const hasNext = useMusic((view) => view.hasNext);
   const column = layout === "column";
+  // Sur le verre de la barre, un mot se lit à l'encre ; dans la colonne, la peau suffit.
+  const { mode } = useSkin();
+  const word = glassInks(mode).word;
   const [width, setWidth] = useState(0);
   const { gesture, content, whole } = useMiniGestures({ hasNext, lifts: !column });
   const radius = RADIUS[layout];
@@ -67,7 +70,7 @@ const Mini = memo(function Mini({ layout, onHold }: { layout: Exclude<MiniLayout
               <Cover size={COVER[layout]} radius={column ? 10 : COVER[layout] / 2} />
               <View style={st.titles}>
                 <Txt kind={column ? "card" : "strong"} lines={1} maxFontSizeMultiplier={1.15}>{title}</Txt>
-                <Txt kind="cardNote" tone={notice ? "key" : "ink2"} lines={1} maxFontSizeMultiplier={1.15}>{notice ?? artist}</Txt>
+                <Txt kind="cardNote" tone={column ? (notice ? "key" : "ink2") : word} lines={1} maxFontSizeMultiplier={1.15}>{notice ?? artist}</Txt>
               </View>
             </Press>
           </Animated.View>
