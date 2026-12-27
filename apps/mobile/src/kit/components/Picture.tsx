@@ -36,6 +36,8 @@ export interface PictureProps {
   tone?: string;
   /** L'instant quitté d'un titre commencé : il prend la place de l'image dès qu'il est découpé. */
   still?: StillFrame | null;
+  /** Faux : la carte est montée d'avance, loin de l'écran. Sa planche attend qu'on s'en approche. */
+  stillNear?: boolean;
   /** Au-dessus de l'image : note, avancement, bouton. */
   children?: ReactNode;
   /** De quoi cette image est l'affiche (`media:<id>`) : l'écran qu'elle ouvre part d'elle, et y revient. */
@@ -52,7 +54,7 @@ const percent = (part: number) => `${Math.round(part * 100)}%` as const;
  * du CADRE : c'est lui qui part vers la fiche et qui en revient.
  */
 export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
-  { source, shape = "poster", radius = 12, name, icon, focus, tone, still, children, origin, priority = "normal", style }, ref,
+  { source, shape = "poster", radius = 12, name, icon, focus, tone, still, stillNear, children, origin, priority = "normal", style }, ref,
 ) {
   const { styles, mode } = useSkin();
   const uri = pictureKey(source);
@@ -78,7 +80,7 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   return withOrigin(origin, missing ? null : source, radius, style, (own) => (
     <Animated.View ref={ref} collapsable={false} style={[st.frame, { aspectRatio: RATIO[shape], borderRadius: radius }, own, styles.fill.bg2]}>
       {tone && !missing ? <View style={[StyleSheet.absoluteFill, { backgroundColor: tone }]} /> : null}
-      {still ? <OverStill frame={still}>{base}</OverStill> : base}
+      {still ? <StillImage frame={still} near={stillNear}>{base}</StillImage> : base}
       {/* Une affiche blanche se perd sur une page claire : un filet d'un pixel, à l'encre, invisible sur une image sombre. */}
       {mode === "light" ? <Animated.View pointerEvents="none" style={[st.hairline, { borderRadius: radius }, styles.edge.line]} /> : null}
       {children}
@@ -86,9 +88,9 @@ export const Picture = memo(forwardRef<View, PictureProps>(function Picture(
   ));
 }));
 
-/** L'instant quitté, par-dessus l'image du titre. Déjà découpé : elle ne se charge même pas. Illisible : elle revient. */
-function OverStill({ frame, children }: { frame: StillFrame; children: ReactNode }) {
-  const { uri, ready } = useStill(frame);
+/** L'instant quitté, par-dessus l'image du titre (`children`), dans un cadre qui n'est pas une `Picture` aussi. Déjà découpé : elle ne se charge même pas. Illisible : elle revient. */
+export function StillImage({ frame, near, children }: { frame: StillFrame; near?: boolean; children: ReactNode }) {
+  const { uri, ready } = useStill(frame, near);
   const [broken, setBroken] = useState<string | null>(null);
   const shown = uri !== null && broken !== uri;
   return (
