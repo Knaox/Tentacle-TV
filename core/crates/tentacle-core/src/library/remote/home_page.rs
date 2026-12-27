@@ -13,18 +13,18 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::detail;
 use super::fetch::{Remote, join_all};
 pub use super::hero_slides::HeroSlide;
 use super::hero_slides::{HeroReco, hero_slides};
 pub use super::home_parts::{HeroDraw, home_page};
-use super::home_parts::{describe_rows, featured, reco_hero_items};
+use super::home_parts::{describe_rows, featured, page_state, reco_hero_items};
+use super::home_resume::{Resumes, resumes};
 use super::libraries::{LibraryEntry, futures_pair, libraries};
-use super::{detail, home};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::models::{LibraryView, MediaItem};
 use crate::library::home::hero::{HERO_MEDIA_MAX, HeroMediaInputs, HeroMediaPick, pick_hero_media, reco_hero_kind_of};
-use crate::library::home::latest::library_has_no_titles;
 use crate::library::home::prefs::home_layout;
 
 /// Ce qu'une rangée de l'accueil montre.
@@ -173,7 +173,8 @@ pub fn describe_row(key: &str, libraries: &[LibraryEntry]) -> Option<HomeRowMode
 /// Les lectures de la page, de front ; une source en échec vaut `None`.
 struct Sources {
     libraries: Option<Vec<LibraryEntry>>,
-    resume: Option<Vec<MediaItem>>,
+    /// Ratée, elle garde les reprises d'avant (`home_resume`).
+    resume: Resumes,
     featured: Option<Vec<MediaItem>>,
     fixed: Option<Option<MediaItem>>,
     /// Les titres « Pour vous » de la bannière (modes reco) ; `None` : le mode ne les lit pas.
@@ -184,13 +185,13 @@ async fn read_sources(remote: &Remote, drawn: &[String]) -> Sources {
     type Read<'a> = std::pin::Pin<Box<dyn Future<Output = Part> + 'a>>;
     enum Part {
         Libraries(Option<Vec<LibraryEntry>>),
-        Resume(Option<Vec<MediaItem>>),
+        Resume(Resumes),
         Featured(Option<Vec<MediaItem>>),
         Warmed,
     }
     let reads: Vec<Read<'_>> = vec![
         Box::pin(async { Part::Libraries(libraries(remote).await.ok()) }),
-        Box::pin(async { Part::Resume(home::resume(remote).await.ok()) }),
+        Box::pin(async { Part::Resume(resumes(remote).await) }),
         Box::pin(async { Part::Featured(featured(remote, drawn).await) }),
         // Les listes de séries des cartes de la bannière, lues d'avance (`cards::warm_lists`).
         Box::pin(async {
@@ -200,7 +201,7 @@ async fn read_sources(remote: &Remote, drawn: &[String]) -> Sources {
     ];
     let mut sources = Sources {
         libraries: None,
-        resume: None,
+        resume: Resumes::default(),
         featured: None,
         fixed: None,
         reco: None,
@@ -253,17 +254,11 @@ pub async fn home_page_drawn(context: &CoreContext, draw: &HeroDraw) -> Result<H
         .libraries
         .as_ref()
         .map(|entries| entries.iter().map(|entry| entry.view.clone()).collect());
-    let no_resume = sources.resume.as_ref().is_none_or(Vec::is_empty);
-    let state = if sources.libraries.is_none() && sources.featured.is_none() && no_resume {
-        HomePageState::Unavailable
-    } else if library_has_no_titles(views.as_deref()) && no_resume {
-        HomePageState::EmptyLibraries
-    } else {
-        HomePageState::Ready
-    };
+    let others_failed = sources.libraries.is_none() && sources.featured.is_none();
+    let state = page_state(others_failed, views.as_deref(), &sources.resume);
     // Une source en échec ne s'attend plus : elle vaut une liste vide.
     let inputs = HeroMediaInputs {
-        resume: Some(sources.resume.unwrap_or_default()),
+        resume: Some(sources.resume.items),
         featured: Some(sources.featured.unwrap_or_default()),
         fixed: sources.fixed.clone().flatten(),
         fixed_loaded: fixed_id.is_none() || sources.fixed.is_some(),

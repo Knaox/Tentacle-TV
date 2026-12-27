@@ -9,8 +9,8 @@ use super::card_model::CardModel;
 use super::fetch::Remote;
 use super::hero_slides::{HeroReco, HeroSlide, hero_slides, slide_thumb};
 use super::hero_text::HeroPlay;
-use super::home;
 use super::home_page::{HeroDraw, HomePageState, HomeRowSource, home_page_drawn};
+use super::home_resume::resumes;
 use super::libraries::futures_pair;
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -120,7 +120,9 @@ pub async fn home_scene(context: &CoreContext) -> Result<HomeSceneModel, Refusal
     let remote = Remote::open(context)?;
     // De front : la page lit elle aussi les reprises, la même requête ne part qu'une fois (`net/coalesce.rs`).
     let draw = drawn(context, &remote.user_id);
-    let (page, resume) = futures_pair(home_page_drawn(context, &draw), home::resume(&remote)).await;
+    // La page entière tient sur le tas : portée par la pile, elle la débordait dans un fil de 2 Mo.
+    let page = Box::pin(home_page_drawn(context, &draw));
+    let (page, resume) = futures_pair(page, resumes(&remote)).await;
     let page = page?;
     if page.hero_mode == "random" && draw.titles.is_empty() {
         let titles = page.hero_slides.iter().map(|slide| slide.item.id.clone()).collect();
@@ -131,7 +133,7 @@ pub async fn home_scene(context: &CoreContext) -> Result<HomeSceneModel, Refusal
         });
     }
     let shown = page.rows.iter().any(|row| row.source == HomeRowSource::Resume);
-    let items = resume.ok().filter(|_| shown).unwrap_or_default();
+    let items = if shown { resume.items } else { Vec::new() };
     let from_reco = page.hero_slides.iter().any(|slide| slide.reco_key.is_some());
     let follows = page.hero_mode == "resume" || (page.reco_hero_kind.is_some() && !from_reco);
     let titles = |slides: Vec<HeroSlide>| -> Vec<SceneTitle> {

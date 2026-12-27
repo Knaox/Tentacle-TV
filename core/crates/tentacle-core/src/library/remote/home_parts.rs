@@ -9,14 +9,18 @@ use ts_rs::TS;
 
 use super::fetch::{Remote, join_all};
 use super::hero_slides::HeroReco;
-use super::home_page::{HomePageModel, HomeRowModel, HomeRowShape, HomeRowSource, describe_row, home_page_drawn};
+use super::home_page::{
+    HomePageModel, HomePageState, HomeRowModel, HomeRowShape, HomeRowSource, describe_row, home_page_drawn,
+};
+use super::home_resume::Resumes;
 use super::libraries::{LibraryEntry, futures_pair, library_views};
 use super::{detail, home};
 use crate::context::CoreContext;
 use crate::door::Refusal;
-use crate::jellyfin::models::MediaItem;
+use crate::jellyfin::models::{LibraryView, MediaItem};
 use crate::library::home::extension_rows::plugin_of;
 use crate::library::home::hero::has_hero_image;
+use crate::library::home::latest::library_has_no_titles;
 use crate::library::home::layout::HomeRowDescriptor;
 use crate::library::home::prefs::home_layout;
 use crate::library::home::reco_hero::{RecoPick, reco_hero_picks, visit_seed};
@@ -125,6 +129,18 @@ fn said_of(page: &Value, pick: &RecoPick) -> HeroReco {
         match_percent,
         reason,
         why,
+    }
+}
+
+/// L'état de la page. Tout a raté : on le dit, même avec des reprises d'avant.
+pub(super) fn page_state(others_failed: bool, views: Option<&[LibraryView]>, resume: &Resumes) -> HomePageState {
+    let nothing = resume.items.is_empty();
+    if others_failed && (nothing || !resume.read) {
+        HomePageState::Unavailable
+    } else if library_has_no_titles(views) && nothing {
+        HomePageState::EmptyLibraries
+    } else {
+        HomePageState::Ready
     }
 }
 
