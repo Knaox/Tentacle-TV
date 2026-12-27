@@ -28,6 +28,8 @@ pub fn client_context() -> ViewClientContext {
         screen: Some("wide".to_owned()),
         // Le bureau pose les marques du compte (noter, Ma liste, « j'aime ») : il le déclare.
         title_marks: Some(true),
+        // Il range lui-même ses vues, en les dessinant (`view_days`, `view_values`, `view_wall`).
+        arranged: None,
     }
 }
 

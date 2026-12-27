@@ -10,4 +10,4 @@ export type PlaybackSessionIntent = { "type": "aimSession", target: PlayerTarget
 /**
  * Une soirée, une file : ses voisins remplacent ceux de la série.
  */
-neighbours?: PlayerNeighbours | null, } | { "type": "sessionReport", session: number, report: PlayerReport, } | { "type": "sessionGesture", session: number, gesture: PlayerGesture, } | { "type": "readSession", session: number, } | { "type": "closeSession", session: number, } | { "type": "freeLeftover" } | { "type": "simulateSessionHealth", session: number, state: JellyfinHealthState, };
+neighbours?: PlayerNeighbours | null, } | { "type": "sessionReport", session: number, report: PlayerReport, } | { "type": "sessionGesture", session: number, gesture: PlayerGesture, } | { "type": "readSession", session: number, } | { "type": "closeSession", session: number, next: boolean, } | { "type": "freeLeftover" } | { "type": "simulateSessionHealth", session: number, state: JellyfinHealthState, };

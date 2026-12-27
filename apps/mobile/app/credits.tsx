@@ -1,5 +1,3 @@
-import { CreditsScreen } from "@/screens/CreditsScreen";
+import { CreditsScreen } from "@/me/about/CreditsScreen";
 
-export default function CreditsRoute() {
-  return <CreditsScreen />;
-}
+export default CreditsScreen;

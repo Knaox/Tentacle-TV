@@ -6,7 +6,7 @@
  * après avoir poussé les modifications faites hors ligne.
  */
 
-import { initPlaybackSettingsStore, type StorageAdapter } from "@tentacle-tv/api-client";
+import type { StorageAdapter } from "@tentacle-tv/api-client";
 import {
   cacheItemTracks,
   cacheLibrariesList,
@@ -126,9 +126,6 @@ export async function refreshOfflineCaches(
 ): Promise<void> {
   lastRefreshAt = Date.now();
   await flushPendingPrefs(serverUrl, token, userId);
-  // Les réglages de lecture (saut d'intro automatique, décomptes…) : le
-  // lecteur local les lit dans ce cache, sans jamais les redemander.
-  await initPlaybackSettingsStore(storage).resync().catch(() => undefined);
   const bearer = { Authorization: `Bearer ${token}` };
   const emby = { "X-Emby-Token": token };
   const [prefs, views, items, autoplay, me] = await Promise.all([

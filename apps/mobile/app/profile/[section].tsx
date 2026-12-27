@@ -1,5 +1,3 @@
-import { ProfileSectionScreen } from "@/screens/profile/ProfileSectionScreen";
+import { SectionScreen } from "@/me/settings/SectionScreen";
 
-export default function ProfileSectionRoute() {
-  return <ProfileSectionScreen />;
-}
+export default SectionScreen;

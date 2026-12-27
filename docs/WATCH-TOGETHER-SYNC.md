@@ -38,6 +38,24 @@ Tout ce qui n'est pas de l'interface est PARTAGÉ — web, bureau, mobile :
   messages, fermeture de l'app, `enabled`) et son LECTEUR, par le port
   `WtPlayerPort` (`playerPort.ts`).
 
+### Le bureau et le mobile : la place appartient à la séance de lecture (27/12)
+
+Le web garde les crochets ci-dessus. Le bureau et le mobile n'ont plus de port à eux : la séance de lecture du moteur
+(`core/…/playback/session/room.rs` et `room_orders.rs`) prend la place dans la salle, traduit les ordres de la salle en
+ordres du lecteur, et dit à la salle ce que raconte le lecteur. L'app ne dit que des gestes ordinaires (lecture, pause,
+saut). Ce qui diffère d'un appareil à l'autre tient en quatre règles, dans `room.rs` :
+
+| | Bureau | Téléphone, tablette |
+|---|---|---|
+| Un saut se dit à la salle | à l'atterrissage | à l'appui, avec sa cible |
+| Un saut long (plus de 1,2 s) | « je charge » | jamais « je charge » |
+| L'écho d'un ordre de la salle | reconnu 1,5 s | reconnu sans limite d'âge |
+| « Posé » pour une barrière | plus de saut en vol | à moins de 0,15 s de la cible |
+
+D'un épisode au suivant, `closeSession { next: true }` garde la place ; elle se rend 5 s plus tard si rien ne vient.
+Au retour devant (`liveStart`), le moteur redemande la salle (`wt:syncRequest`) et remesure l'horloge ; tant que
+l'appareil est dans une salle, son canal reste ouvert app derrière. Un fil de chat perdu en route se redemande une fois.
+
 ### Le port lecteur
 
 Positions en secondes « position FILM » (0 → durée), jamais en PTS : un flux

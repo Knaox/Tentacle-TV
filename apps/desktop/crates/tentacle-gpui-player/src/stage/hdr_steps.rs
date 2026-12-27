@@ -20,7 +20,7 @@ impl PlayerStage {
     pub(super) fn after_player_step(&mut self, cx: &mut Context<Self>) {
         self.sync_system_media(cx);
         self.follow_problem(cx);
-        self.watch_wt(cx);
+        self.wt_bench_knob(cx);
         self.watch_device(cx);
     }
 

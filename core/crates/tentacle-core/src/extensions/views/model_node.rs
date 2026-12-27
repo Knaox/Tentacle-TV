@@ -7,9 +7,9 @@ use ts_rs::TS;
 use super::model::{ViewAction, ViewBadge, ViewImage, ViewLogo, ViewProgress, ViewTone};
 use super::model_fields::{ViewEmpty, ViewField, ViewMore, ViewSelect};
 use super::model_nodes::{
-    ViewActionsStyle, ViewAlign, ViewCalendarEvent, ViewCalendarMode, ViewColumn, ViewFact, ViewFilterSection,
-    ViewFiltersLook, ViewGridItem, ViewGridLayout, ViewJourney, ViewListItem, ViewListLook, ViewRow, ViewSectionLook,
-    ViewSlide, ViewStat, ViewStep, ViewTab, ViewTabsStyle, ViewTextStyle, ViewThumb,
+    ViewActionsStyle, ViewAlign, ViewCalendarDay, ViewCalendarEvent, ViewCalendarMode, ViewColumn, ViewFact,
+    ViewFilterSection, ViewFiltersLook, ViewGridItem, ViewGridLayout, ViewJourney, ViewListItem, ViewListLook, ViewRow,
+    ViewSectionLook, ViewSlide, ViewStat, ViewStep, ViewTab, ViewTabsStyle, ViewTextStyle, ViewThumb,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -118,6 +118,11 @@ pub enum ViewNode {
         next: Option<String>,
         today: Option<String>,
         events: Vec<ViewCalendarEvent>,
+        /// Les jours à montrer, rangés par le moteur (`pages::arrange`) pour l'app qui le demande ; l'extension ne les
+        /// sert jamais.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        days: Option<Vec<ViewCalendarDay>>,
     },
     Rating {
         label: Option<String>,

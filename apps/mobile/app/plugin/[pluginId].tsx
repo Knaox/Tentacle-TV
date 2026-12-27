@@ -1,5 +1,1 @@
-import { PluginWebViewScreen } from "@/screens/PluginWebViewScreen";
-
-export default function PluginRoute() {
-  return <PluginWebViewScreen />;
-}
+export { PluginRoute as default } from "@/extensionViews/pages/PluginRoute";

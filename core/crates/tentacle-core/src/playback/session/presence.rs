@@ -70,7 +70,8 @@ impl Seat {
         let now = self.with(|session| {
             let facts = &session.facts;
             // Dans une salle tenue par l'app, d'autres regardent : la question se tait.
-            let playing = facts.started && !facts.paused && !facts.buffering && session.room.is_none();
+            let playing =
+                facts.started && !facts.paused && !facts.buffering && !(session.on_a_phone() && session.in_group);
             (session.presence.session, playing, session.presence.generation)
         });
         let Some((session, playing, generation)) = now else {

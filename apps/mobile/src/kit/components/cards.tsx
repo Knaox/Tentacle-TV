@@ -109,14 +109,14 @@ export const ResumeCard = memo(function ResumeCard({
 }: CardBase & { progress: number; current?: boolean; still?: StillFrame | null }) {
   const { pad } = useKitSize();
   const { picture, open, hold } = useCardPress({ onPress, onLongPress });
-  const disc = pad ? 46 : 36;
+  const disc = pad ? 46 : 42;
   return (
     <Press label={spokenOf(spoken ?? title, note)} hint={hint} onPress={open} onPressIn={onPressIn} onLongPress={hold} holdLabel={holdLabel} style={[{ width: width ?? (pad ? 188 : 152) }, style]}>
       <View>
         <Picture ref={picture} shape="wide" radius={14} source={source} still={still} icon={null} focus={focus} origin={origin}>
           <View style={st.center} pointerEvents="none">
             <View style={[st.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
-              <Icon name="play-fill" size={pad ? 18 : 14} color="#ffffff" />
+              <Icon name="play-fill" size={pad ? 18 : 16} color="#ffffff" />
             </View>
           </View>
           <PictureProgress value={progress} inset={9} />

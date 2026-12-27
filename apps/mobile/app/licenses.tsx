@@ -1,5 +1,3 @@
-import { LicensesScreen } from "@/screens/licenses/LicensesScreen";
+import { LicensesScreen } from "@/me/about/LicensesScreen";
 
-export default function LicensesRoute() {
-  return <LicensesScreen />;
-}
+export default LicensesScreen;

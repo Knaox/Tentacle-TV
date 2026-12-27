@@ -1,5 +1,3 @@
-import { MediaLanguagesScreen } from "@/screens/settings/MediaLanguagesScreen";
+import { LanguagesScreen } from "@/me/languages/LanguagesScreen";
 
-export default function MediaLanguagesRoute() {
-  return <MediaLanguagesScreen />;
-}
+export default LanguagesScreen;

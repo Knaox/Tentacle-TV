@@ -1,13 +1,6 @@
-import { useEffect } from "react";
-import { useRouter } from "expo-router";
-import { requestWtLink } from "@/watchTogether/wtSheets";
+import { HallScreen } from "@/watchTogether/hall/HallScreen";
 
-/** `tentacle://watch-together` : la feuille du groupe (ou les invitations), ouverte depuis l'accueil. */
-export default function WatchTogetherLink() {
-  const router = useRouter();
-  useEffect(() => {
-    requestWtLink("room");
-    router.replace("/");
-  }, [router]);
-  return null;
+/** « Votre groupe » ; aussi le lien `tentacle://watch-together`. */
+export default function WatchTogetherRoute() {
+  return <HallScreen />;
 }

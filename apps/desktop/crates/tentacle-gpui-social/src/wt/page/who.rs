@@ -1,7 +1,7 @@
-//! QUI EST DANS LA SALLE, règle PURE : chaque membre et chaque invitation sans réponse devient une place, avec
-//! son nom et le mot de son état. L'ordre est celui du moteur.
-use tentacle_client::{WtAvatarFace, WtMemberStatus, WtSessionView};
-use tentacle_gpui_kit::t;
+//! QUI EST DANS LA SALLE : les places que rend le moteur (`watch_together::hall`), avec leur nom et leur mot dans la
+//! langue de l'app.
+use tentacle_client::{WtAvatarFace, WtMemberStatus, WtPlace, WtSessionView};
+use tentacle_gpui_kit::{i18n, t};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Place {
@@ -16,56 +16,31 @@ pub struct Place {
     pub can_kick: bool,
 }
 
-/// Le mot d'un état ; `arriving` : la salle l'attend.
-fn word(status: WtMemberStatus, arriving: bool) -> String {
-    match status {
-        WtMemberStatus::Offline => t!("watchTogether:offline"),
-        WtMemberStatus::Error => t!("watchTogether:seatCantPlay"),
-        _ if arriving => t!("watchTogether:seatArriving"),
-        WtMemberStatus::Buffering => t!("watchTogether:seatLoading"),
-        WtMemberStatus::Watching => t!("watchTogether:watching"),
-        WtMemberStatus::None => t!("watchTogether:seatReady"),
-    }
-}
-
+/// Les places du moteur (`WtSessionView::places`), dites dans la langue de l'app.
 pub fn places(view: &WtSessionView) -> Vec<Place> {
-    let Some(room) = &view.room else { return Vec::new() };
-    let members = view.member_rows.iter().zip(&view.member_faces).map(|(row, face)| {
-        let id = &row.member.user_id;
-        let arriving = room.waiting_for_user_ids.contains(id)
-            || room.arriving_user_ids.as_ref().is_some_and(|ids| ids.contains(id));
-        let word = word(row.status, arriving);
-        let quiet = row.status == WtMemberStatus::None && !arriving;
+    let of = |(rank, place): (usize, &WtPlace)| {
+        let word = place.state_key.map(|key| i18n::tr(&format!("watchTogether:{key}")));
         Place {
-            id: row.member.user_id.clone(),
-            name: if row.is_self {
+            id: if place.invited {
+                format!("invited-{rank}")
+            } else {
+                place.user_id.clone()
+            },
+            name: if place.is_self {
                 t!("watchTogether:you")
             } else {
-                row.member.username.clone()
+                place.name.clone()
             },
-            state: match (row.member.is_host, quiet) {
-                (true, true) => t!("watchTogether:host"),
-                (true, false) => format!("{} · {word}", t!("watchTogether:host")),
-                (false, _) => word,
+            state: match (place.is_host, word) {
+                (true, Some(word)) => format!("{} · {word}", t!("watchTogether:host")),
+                (true, None) => t!("watchTogether:host"),
+                (false, word) => word.unwrap_or_default(),
             },
-            face: face.clone(),
-            status: row.status,
-            away: row.status == WtMemberStatus::Offline,
-            can_kick: row.can_kick && !row.is_self,
+            face: place.face.clone(),
+            status: place.status,
+            away: place.away,
+            can_kick: place.can_kick,
         }
-    });
-    let pending = view.pending_invites.iter().enumerate().map(|(rank, invite)| Place {
-        id: format!("invited-{rank}"),
-        name: invite.username.clone(),
-        state: t!("watchTogether:seatInvited"),
-        face: view
-            .pending_faces
-            .get(rank)
-            .cloned()
-            .unwrap_or_else(|| WtAvatarFace::of(&invite.username)),
-        status: WtMemberStatus::None,
-        away: true,
-        can_kick: false,
-    });
-    members.chain(pending).collect()
+    };
+    view.places.iter().enumerate().map(of).collect()
 }

@@ -4,6 +4,7 @@
 use std::time::{Duration, Instant};
 
 use gpui::{Context, Window};
+use tentacle_client::PlayerGesture;
 use tentacle_gpui_kit::bar::{self, BarAction};
 
 use super::PlayerStage;
@@ -85,10 +86,9 @@ impl PlayerStage {
         let Some(playing) = &self.playing else { return };
         let paused = playing.player.read(cx).state().paused;
         // Watch Together, sur le titre du groupe : la reprise se demande au moteur (une reprise commune).
-        if paused && self.wt_request_play(cx) {
-            return;
+        if paused && playing.session.read(cx).state.in_room {
+            return playing.session.read(cx).gesture(PlayerGesture::Play, cx);
         }
-        let Some(playing) = &self.playing else { return };
         playing
             .player
             .update(cx, |player, _| if paused { player.play() } else { player.pause() });

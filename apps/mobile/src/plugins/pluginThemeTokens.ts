@@ -11,7 +11,7 @@
  *     brand*, cta-*, border-*, status-*, fill-*, surface-modal/dropdown/…,
  *     blur/shadow/elev/radius/ease/duration). Dérivé du thème mobile ACTIF, donc
  *     valeurs CLAIRES en thème clair. C'est ce qui manquait : sans lui, le
- *     plugin retombait sur son fallback SOMBRE figé (Seer/host-theme.ts) même en
+ *     plugin retombait sur son fallback SOMBRE figé (son `host-theme.ts`) même en
  *     clair. Avec, `ensureHostTheme()` du plugin détecte --surface-1 → no-op.
  *
  * NOTE : SEUL fichier (avec pluginHtmlTemplate) autorisé à contenir des
@@ -115,7 +115,7 @@ color-scheme:${t.scheme};
 }`;
 }
 
-/** Mapping nom sémantique Tailwind → var() (constant, comme Seer/host-theme.ts). */
+/** Mapping nom sémantique Tailwind → var() (constant, comme le `host-theme.ts` d'une extension). */
 export const PLUGIN_TENTACLE_COLORS: Record<string, string> = {
   "surface-0": "var(--surface-0)", "surface-1": "var(--surface-1)",
   "surface-2": "var(--surface-2)", "surface-3": "var(--surface-3)",

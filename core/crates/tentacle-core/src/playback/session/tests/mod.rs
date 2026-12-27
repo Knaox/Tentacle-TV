@@ -2,6 +2,8 @@
 //! raconte), et tout ce que le moteur en dit. Ni écran, ni libmpv, ni temps réel.
 
 mod chosen;
+mod company;
+mod company_rules;
 mod device;
 mod kept;
 mod lost_jump;

@@ -7,6 +7,8 @@
 //! `usePendingInvites` et `joinPlayback` (api-client), à l'identique.
 
 pub mod actions;
+#[cfg(test)]
+mod back_tests;
 pub mod door;
 pub mod inbound;
 #[cfg(test)]

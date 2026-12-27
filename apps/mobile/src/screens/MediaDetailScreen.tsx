@@ -23,6 +23,7 @@ import { ReelSection } from "@/components/detail/ReelSection";
 import { SagaSection } from "@/components/detail/SagaSection";
 import { useFicheTrailer } from "@/components/detail/useFicheTrailer";
 import { VersionChips } from "@/components/detail/VersionChips";
+import { ExtensionSlot } from "@/extensionViews/pages/ExtensionSlot";
 import { SeasonsSection } from "@/components/episodes/SeasonsSection";
 import { useConnectivity } from "@/offline/useConnectivity";
 import { openTitleSheet } from "@/title/titleSheetStore";
@@ -73,8 +74,9 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
 function Bar({ view, face }: { view: LibraryFicheView | undefined; face: ReturnType<typeof useLook> }) {
   const { back } = useScreenBack();
   const more = useCallback(() => {
-    if (view) openTitleSheet({ id: view.id, title: view.name, poster: view.posterWide ? null : view.posterUrl, skin: face, onFiche: true, onDeleted: back });
-  }, [view, face, back]);
+    // Sans la peau de la fiche : la feuille montre l'AFFICHE, et porte ses couleurs. Celles du décor mettaient un bouton bleu à côté d'une affiche rouge.
+    if (view) openTitleSheet({ id: view.id, title: view.name, poster: view.posterWide ? null : view.posterUrl, onFiche: true, onDeleted: back });
+  }, [view, back]);
   return <FicheBar title={view?.name ?? ""} face={face} onMore={view ? more : undefined} />;
 }
 
@@ -155,6 +157,16 @@ interface BelowProps extends Pick<FicheProps, "view" | "gestures" | "openSeasonI
   seriesId: string | null;
 }
 
+const TITLE_KIND: Readonly<Record<string, string>> = { Movie: "movie", Series: "tv" };
+
+/** Ce que les extensions ont à dire de CE titre (connu de TMDB) : rien sinon, ni place, ni mot. */
+function FicheExtensions({ view }: { view: LibraryFicheView }) {
+  const kind = TITLE_KIND[view.kind];
+  const title = kind && view.tmdbId ? `${kind}:${view.tmdbId}` : null;
+  const params = useMemo(() => (title ? { title, item: view.id } : null), [title, view.id]);
+  return params ? <ExtensionSlot place="title" params={params} /> : null;
+}
+
 /** Sous le pli : monté une fois l'écran arrivé. */
 const Below = memo(function Below({ view, gestures, trailer, seriesId, openSeasonId }: BelowProps) {
   const { pad, wide } = useKitSize();
@@ -179,6 +191,7 @@ const Below = memo(function Below({ view, gestures, trailer, seriesId, openSeaso
           currentId={view.kind === "Episode" ? view.id : gestures.view?.play?.itemId ?? null}
         />
       ) : null}
+      <FicheExtensions view={view} />
       {wide && view.cast.crew.length + view.cast.actors.length > 0 ? <View style={st.columns}><View style={st.first}>{reel}<Bill view={view} /></View><View style={st.second}>{facts}</View></View> : <>{reel}<Bill view={view} />{facts}</>}
       <Extras itemId={view.id} trailer={trailer} />
       {view.sagaCollectionId ? <SagaSection collectionId={view.sagaCollectionId} currentId={view.id} /> : null}

@@ -44,7 +44,7 @@ export function FavoritesScreen() {
   const grid = useGrid();
   const page = useListPage("favorites", useTileImages(grid.cell, 250));
   const { data, tiles, browse, group, setGroup } = page;
-  const { selection, open, hold, removeChosen, busy, undo, forgetUndo } = useListGestures(page);
+  const { selection, open, hold, removeChosen, question, busy, undo, forgetUndo } = useListGestures(page);
   const [filtering, setFiltering] = useState(false);
   const [folded, setFolded] = useState(NOTHING);
   const scroll = useScreenScroll();
@@ -139,7 +139,7 @@ export function FavoritesScreen() {
           extra={<ListFilters page={page} name={name} onSelect={() => { setFiltering(false); selection.start(); }} />}
         />
         {keys ? (
-          <SelectionDock count={keys.size} total={tiles.length} busy={busy} onAll={() => selection.all(tiles.map((tile) => tile.key))} onRemove={removeChosen} onStop={selection.stop} />
+          <SelectionDock count={keys.size} total={tiles.length} question={question} busy={busy} onAll={() => selection.all(tiles.map((tile) => tile.key))} onRemove={removeChosen} onStop={selection.stop} />
         ) : undo ? <UndoDock text={undo.text} onUndo={undo.run} onGone={forgetUndo} /> : null}
       </View>
     </SkinProvider>

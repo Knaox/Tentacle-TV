@@ -46,7 +46,7 @@ mod trickplay;
 mod veil;
 pub(crate) mod wait;
 mod waiting;
-mod wt_port;
+mod wt_bench;
 
 use std::time::Instant;
 
@@ -119,7 +119,6 @@ pub struct PlayerStage {
     /// La note de l'épisode vu, sur l'affiche de fin.
     end_rating: end_rating::EndRating,
     /// Watch Together : le port du lecteur vers le moteur de synchronisation du cœur.
-    wt: wt_port::WtPort,
     _route: Subscription,
     /// La discussion du groupe s'ouvre (elle prend la place du panneau ouvert), ou un message attend.
     _chat: Subscription,
@@ -167,7 +166,6 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
         outage: outage::OutageNoticeState::default(),
         problem: problem::ProblemState::default(),
         end_rating: end_rating::EndRating::default(),
-        wt: wt_port::WtPort::default(),
         _route: route::observe(cx, PlayerStage::on_route),
         _chat: bar::observe(cx, |stage: &mut PlayerStage, cx| {
             if bar::is_open(BarAction::GroupChat, cx) {
@@ -255,7 +253,6 @@ impl PlayerStage {
         sound::prepare_next_frame(&player, window, cx);
         self.attach(target, client, player, cx);
         self.claim_system_media(window, cx);
-        self.mount_wt(cx);
         // Les réglages de l'appareil (décodeur, HDR automatique), relus à chaque lecture : Réglages les écrit.
         crate::read_device_settings(cx);
         self.chrome = ChromeState::new(Instant::now());
@@ -286,7 +283,6 @@ impl PlayerStage {
             self.hide_armed = false;
             playing.session.update(cx, |session, cx| session.close(cx));
             self.release_system_media(cx);
-            self.unmount_wt(cx);
             playing.player.update(cx, |player, _| crate::hdr::finish(player));
             self.quality = quality_notice::QualityNotice::default();
             cx.notify();

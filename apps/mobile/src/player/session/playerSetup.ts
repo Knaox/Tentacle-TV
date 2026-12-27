@@ -37,7 +37,6 @@ export function playerSetup(): PlayerSetup {
     },
     checksStream: true,
     accountPassages: true,
-    inRoom: false,
     holdReports: false,
   };
 }

@@ -9,6 +9,7 @@ import { titleOfReco } from "@/title/titleAsks";
 import { openTitleSheet } from "@/title/titleSheetStore";
 import { useAimTitle } from "@/title/useAimTitle";
 import { recoKeyParts } from "./recoPage";
+import { originOfAbsent } from "@/extensionViews/act/address";
 import { useOpenReco } from "./useOpenReco";
 
 interface RecoPosterProps {
@@ -54,7 +55,7 @@ function Card({ card, density, why, onDismiss, line }: RecoPosterProps & { line:
   return (
     <PosterCard
       title={card.title} note={line} picture={card.posterUrl} rating={note} width={width}
-      origin={card.jellyfinItemId ? `media:${card.jellyfinItemId}` : undefined}
+      origin={card.jellyfinItemId ? `media:${card.jellyfinItemId}` : originOfAbsent(card.key)}
       spoken={[note && t("homeMobile:noteSpoken", { note }), why].filter(Boolean).join(", ") || undefined}
       onPressIn={libraryId ? () => aim(libraryId) : undefined}
       onPress={canOpen(card) ? press : undefined} onLongPress={hold} holdLabel={t("homeMobile:moreGestures")}

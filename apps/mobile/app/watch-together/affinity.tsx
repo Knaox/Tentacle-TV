@@ -1,13 +1,6 @@
-import { useEffect } from "react";
-import { useRouter } from "expo-router";
-import { requestWtLink } from "@/watchTogether/wtSheets";
+import { AffinityScreen } from "@/watchTogether/affinity/AffinityScreen";
 
-/** `tentacle://watch-together/affinity` : l'affinité de la salle, ouverte depuis l'accueil. */
-export default function WatchTogetherAffinityLink() {
-  const router = useRouter();
-  useEffect(() => {
-    requestWtLink("affinity");
-    router.replace("/");
-  }, [router]);
-  return null;
+/** L'affinité du groupe ; aussi le lien `tentacle://watch-together/affinity`. */
+export default function WatchTogetherAffinityRoute() {
+  return <AffinityScreen />;
 }

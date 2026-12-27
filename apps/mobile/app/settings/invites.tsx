@@ -1,5 +1,3 @@
-import { InvitesScreen } from "@/screens/settings/InvitesScreen";
+import { InvitesScreen } from "@/me/account/InvitesScreen";
 
-export default function InvitesRoute() {
-  return <InvitesScreen />;
-}
+export default InvitesScreen;

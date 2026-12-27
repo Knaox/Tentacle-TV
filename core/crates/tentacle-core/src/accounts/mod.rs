@@ -9,6 +9,7 @@
 //! - `avatars` : la troupe dessinée et l'invitation unique à en choisir un ;
 //! - `rail` : le rail PAR PROFIL des TV et sa préconfiguration (local à l'appareil) ;
 //! - `settings_catalog` : le catalogue des réglages (mobile et web étroit, web large et bureau) ;
+//! - `handheld` : « Moi » et les réglages du téléphone et de la tablette, une demande par page ;
 //! - `user_rights` : les droits d'un compte (contrat, routes, validation d'un correctif).
 
 pub mod access;
@@ -22,6 +23,7 @@ pub mod direct;
 #[cfg(test)]
 mod door_tests;
 mod features;
+pub mod handheld;
 pub mod hints;
 #[cfg(test)]
 mod hints_tests;
@@ -117,6 +119,8 @@ pub enum AccountsIntent {
     HomeRows(home_rows::HomeRowsIntent),
     /// Les langues par bibliothèque (`libraryPrefs`, `libraryPrefSet`, `libraryPrefReset`).
     LibraryPrefs(library_prefs::LibraryPrefsIntent),
+    /// « Moi » et les réglages d'une app de poche (`handheldHere`, `handheldPlayback`, `deviceSettings`…).
+    Handheld(handheld::HandheldIntent),
     /// Les règles des écrans (`pairEntry`, `quickConnectOutcome`, `dataSaver`).
     Screen(screen_door::AccountsScreenIntent),
 }
@@ -187,6 +191,7 @@ pub enum AccountsAnswer {
     Action(account_actions::AccountActionAnswer),
     HomeRows(home_rows::HomeRowsAnswer),
     LibraryPrefs(library_prefs::LibraryPrefsAnswer),
+    Handheld(handheld::HandheldAnswer),
     Screen(screen_door::AccountsScreenAnswer),
 }
 
@@ -268,6 +273,7 @@ pub async fn handle(context: &CoreContext, intent: AccountsIntent) -> Result<Acc
         AccountsIntent::Playback(intent) => Ok(AccountsAnswer::Playback(
             playback_prefs::handle_playback_prefs(context, intent).await?,
         )),
+        AccountsIntent::Handheld(intent) => Ok(AccountsAnswer::Handheld(handheld::handle(context, intent).await?)),
         AccountsIntent::Screen(intent) => Ok(AccountsAnswer::Screen(screen_door::handle(context, intent).await?)),
     }
 }

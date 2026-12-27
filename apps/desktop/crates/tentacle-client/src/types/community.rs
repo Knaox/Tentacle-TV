@@ -10,6 +10,7 @@ pub use tentacle_core::community::stats_view::StatsInsight;
 pub use tentacle_core::community::stats_view::format::{
     HeroFigure as StatsHeroFigure, StatsLocale, format_percent as stats_percent, format_watch_time as stats_watch_time,
 };
+pub use tentacle_core::community::stats_view::frieze;
 // Le rythme (« Quand regardez-vous ? ») : la lecture de la grille et ses niveaux de chaleur.
 pub use tentacle_core::community::stats_view::page::{
     BadgeRow as StatsBadgeRow, ShareRow as StatsShareRow, StatsCounts, StatsPage, TitleRow as StatsTitleRow,

@@ -9,6 +9,7 @@ use super::order::PlayerOrder;
 use super::report::PlayerPhase;
 use super::seat::Seat;
 use super::view::{PlayerExit, PlayerSessionNews};
+use crate::accounts::handheld::playback::kept_settings;
 use crate::accounts::playback_prefs::{PlaybackPrefsIntent, handle_playback_prefs};
 use crate::context::CoreContext;
 use crate::playback::overlay::{
@@ -44,10 +45,12 @@ impl Default for Passages {
 
 /// Les réglages de lecture du compte ; `None` : il ne les a pas rendus, ceux d'office valent.
 async fn account_settings(context: &CoreContext) -> Option<Value> {
-    let answer = handle_playback_prefs(context, PlaybackPrefsIntent::PlaybackPrefs)
-        .await
-        .ok()?;
-    serde_json::to_value(answer.view().settings).ok()
+    let settings = match handle_playback_prefs(context, PlaybackPrefsIntent::PlaybackPrefs).await {
+        Ok(answer) => answer.view().settings,
+        // Le compte ne répond pas : ce qu'une app de poche en a gardé (les autres n'en gardent rien).
+        Err(_) => kept_settings(context).await?,
+    };
+    serde_json::to_value(settings).ok()
 }
 
 impl Seat {
@@ -113,7 +116,7 @@ impl Seat {
             let watch = session.watch()?.clone();
             let (facts, passages) = (&session.facts, &session.passages);
             let segments = passages.segments.as_ref();
-            let mut told = PlaybackOverlayFacts {
+            let told = PlaybackOverlayFacts {
                 item_id: Some(watch.item_id.clone()),
                 is_episode: watch.is_episode,
                 has_next_episode: watch.next_episode.is_some(),
@@ -132,10 +135,6 @@ impl Seat {
                 settings: passages.settings.clone(),
                 proposes_skip: false,
             };
-            // Une salle tenue par l'app : elle la dit, le moteur n'en connaît pas d'autre.
-            if let Some(room) = session.room {
-                room.fill(&mut told);
-            }
             Some(told)
         });
         let Some(mut facts) = facts.flatten() else { return };
@@ -169,11 +168,12 @@ impl Seat {
                 let offset = self.with(|session| session.offset()).unwrap_or(0.0);
                 let seconds = (to_ms / 1000.0 - offset).max(0.0);
                 self.order(PlayerOrder::Seek { seconds });
+                self.sought(to_ms / 1000.0);
             }
             PlaybackOverlayEffect::NextEpisode => self.say(PlayerSessionNews::Leave { to: PlayerExit::Next }),
             PlaybackOverlayEffect::EndOfPlayback => self.say(PlayerSessionNews::Leave { to: PlayerExit::End }),
-            // Ce qui regarde une salle : le moteur l'a déjà dit à la sienne, l'app le dit à la sienne.
-            _ => self.tell_room(effect),
+            // Ce qui regarde une salle lui a déjà été dit (`apply_overlay_effects`).
+            _ => {}
         }
     }
 

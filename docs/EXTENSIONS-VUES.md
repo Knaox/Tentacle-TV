@@ -265,7 +265,7 @@ les apps dessineront.
 
 | App | Rendu | Sans vue (extension d'avant, serveur < 1.50.0) |
 |---|---|---|
-| Mobile | `apps/mobile/src/extensionViews/` — l'écran `/plugin/<id>` ET l'onglet Extensions | la WebView d'avant, inchangée |
+| Mobile et iPad | `apps/mobile/src/extensionViews/` — l'onglet de l'extension, `/plugin/<id>` (une page empilée), `/plugin/title` (un élément en fiche) et `/plugin/view`, les emplacements (`ExtensionSlot`), le compteur (`useNavBadges`) | la WebView d'avant (`PluginWebView`), inchangée |
 | Web et bureau (Dioxus) | `ui/crates/tentacle-screens-extensions/` (`ExtensionScreen`, `ExtensionNavPage`) | rien : ni iframe ni webview |
 | Bureau (GPUI) | `apps/desktop/crates/tentacle-gpui-extensions/` — la route de chaque page, la prise `extension.page` du kit (la page montée dans un cadre hôte), les feuilles sur la modale du kit, l'emplacement `extension.slot` (`kit::view_slot`) | rien : ni webview ni bundle |
 | TV | aucune page d'extension (les contrats `titles` suffisent) | — |
@@ -276,6 +276,28 @@ l'appareil), surveille une vue (`viewWatch` → `viewUpdated`), envoie un geste 
 (`viewMore`), résout un titre (`viewTitle`) et pose les marques du compte (`viewMark`, `viewScore`, `viewRate`), rend
 affichables les images servies par l'extension (`viewImages` : adresse absolue et jeton du compte, pour un hôte qui ne
 joint ni cookie ni en-tête à une image). Une app ne fabrique jamais une adresse d'extension.
+
+**La vue RANGÉE** (27/12/2026) : une app qui n'a que la porte du moteur le demande (`ViewClientContext.arranged`), et reçoit
+décidé ce que l'extension laisse à l'app : le mur ou les lignes (`list.look`), la part de couleurs d'une affiche
+(`reveal`), les filtres posés (`filters.sections[].posed`), les jours d'un calendrier et ce qui y tombe
+(`calendar.days` : semaines entières d'un mois, les sept jours d'une semaine, le fil avec aujourd'hui à sa place). Le
+bureau applique les mêmes règles en dessinant (`extensions/views/{days,values,wall}.rs`) : elles ne sont écrites qu'une fois.
+
+### Ce que le mobile fait d'une page (27/12/2026)
+
+- **Les rubriques** (`tabs` `sticky`) montent dans une capsule de verre en haut de l'écran ; la recherche posée juste avant
+  elles, derrière une loupe à leur droite. Sans rubriques, la page dit son nom.
+- **Un élément s'ouvre comme une fiche** (`/plugin/title`) : son image grandit, on la referme en tirant. C'est le cas quand son
+  geste `open` ouvre une `view` et qu'il montre un titre (`subject`) ou que ce geste est `quiet` (l'ouverture ordinaire) ; un geste
+  mis en avant (`primary`, `secondary`) garde la forme que `as` lui donne : une feuille pour choisir, répondre, préciser.
+- **Un lien profond** (`open` dans la réponse d'une page) : si la vue ouverte est une fiche (elle commence par un `header` à image),
+  elle prend tout l'écran ; sinon la page se montre et la vue par-dessus, en feuille.
+- **Une suite d'outils tient en peu de lignes** : `tabs` et `filters` qui se suivent se réunissent. Un choix seul se montre en entier ;
+  à plusieurs, celui que la vue pousse au bout (`align: "end"`, la façon de voir) reste entier et les autres deviennent des puces
+  qui s'ouvrent, à côté des filtres. Les `pills` gardent leur ligne.
+- **`view` vers la page où l'on est** (`as: "page"`, même route) : on y change d'état, sans empiler une seconde copie.
+- **Sur téléphone** : les colonnes s'empilent, un tableau se lit ligne par ligne, une semaine est une bande de jours et leur fil.
+- Une relecture qui arrive pendant qu'un doigt est posé attend qu'il se lève.
 
 ### Ce que le bureau fait d'une page, sans qu'on le lui demande (« Mue », 24/12/2026)
 

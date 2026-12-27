@@ -155,7 +155,7 @@ impl Seat {
             session.audio = audio;
             session.subtitle = subtitle;
             session.join_paused = group.is_some_and(|(_, paused)| paused);
-            session.in_group = group.is_some() || session.setup.in_room;
+            session.in_group = session.in_group || group.is_some();
             session.source = source_quality(&watch.item);
             session.item = Some(Ok(watch.clone()));
             if let Some(engine) = engine {
@@ -170,6 +170,7 @@ impl Seat {
         self.say(PlayerSessionNews::Item {
             item: Box::new(WatchItem::clone(&watch)),
         });
+        self.show_the_room();
         self.measure_aside();
         self.reopen_with(start, ahead);
     }

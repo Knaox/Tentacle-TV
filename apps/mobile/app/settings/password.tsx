@@ -1,5 +1,3 @@
-import { PasswordScreen } from "@/screens/settings/PasswordScreen";
+import { PasswordScreen } from "@/me/account/PasswordScreen";
 
-export default function PasswordRoute() {
-  return <PasswordScreen />;
-}
+export default PasswordScreen;

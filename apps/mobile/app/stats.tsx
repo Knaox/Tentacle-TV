@@ -1,5 +1,3 @@
-import { StatsScreen } from "@/screens/StatsScreen";
+import { StatsScreen } from "@/me/stats/StatsScreen";
 
-export default function StatsRoute() {
-  return <StatsScreen />;
-}
+export default StatsScreen;

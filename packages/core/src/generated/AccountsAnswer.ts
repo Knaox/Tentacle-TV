@@ -6,6 +6,7 @@ import type { AccountsScreenAnswer } from "./AccountsScreenAnswer";
 import type { ApproveCodeAnswer } from "./ApproveCodeAnswer";
 import type { AvatarsAnswer } from "./AvatarsAnswer";
 import type { DirectAccountsAnswer } from "./DirectAccountsAnswer";
+import type { HandheldAnswer } from "./HandheldAnswer";
 import type { HomeRowsAnswer } from "./HomeRowsAnswer";
 import type { LibraryPrefsAnswer } from "./LibraryPrefsAnswer";
 import type { PlaybackPrefsAnswer } from "./PlaybackPrefsAnswer";
@@ -19,4 +20,4 @@ import type { UserRightsAnswer } from "./UserRightsAnswer";
 /**
  * Ce que ce domaine répond — une variante par intention, du MÊME `type`.
  */
-export type AccountsAnswer = DirectAccountsAnswer | AccountPrefsAnswer | RailAnswer | AvatarsAnswer | AccessAnswer | UserRightsAnswer | SettingsCatalogAnswer | SettingScopesAnswer | SettingsHereAnswer | ApproveCodeAnswer | SignupAnswer | PlaybackPrefsAnswer | AccountActionAnswer | HomeRowsAnswer | LibraryPrefsAnswer | AccountsScreenAnswer;
+export type AccountsAnswer = DirectAccountsAnswer | AccountPrefsAnswer | RailAnswer | AvatarsAnswer | AccessAnswer | UserRightsAnswer | SettingsCatalogAnswer | SettingScopesAnswer | SettingsHereAnswer | ApproveCodeAnswer | SignupAnswer | PlaybackPrefsAnswer | AccountActionAnswer | HomeRowsAnswer | LibraryPrefsAnswer | HandheldAnswer | AccountsScreenAnswer;

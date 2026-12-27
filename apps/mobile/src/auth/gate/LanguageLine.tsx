@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
+import { sendDeviceSetting } from "@/core/deviceSettings";
 import { OptionRow, Title } from "@/kit";
 import { Sheet } from "@/kit/shell/sheet/Sheet";
 import { GateLink } from "./GateLinks";
@@ -17,12 +17,11 @@ const LANGUAGES = [
  */
 export function LanguageLine() {
   const { t, i18n } = useTranslation("auth");
-  const { storage } = useTentacleConfig();
   const [open, setOpen] = useState(false);
   const current = i18n.language?.startsWith("fr") ? "fr" : "en";
   const choose = (code: string) => {
     void i18n.changeLanguage(code);
-    storage.setItem("tentacle_language", code);
+    sendDeviceSetting({ setting: "language", value: code });
     setOpen(false);
   };
   return (

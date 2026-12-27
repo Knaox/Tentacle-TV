@@ -3,6 +3,7 @@ import type { ExtViewAction } from "./ExtViewAction";
 import type { ExtViewActionsStyle } from "./ExtViewActionsStyle";
 import type { ExtViewAlign } from "./ExtViewAlign";
 import type { ExtViewBadge } from "./ExtViewBadge";
+import type { ExtViewCalendarDay } from "./ExtViewCalendarDay";
 import type { ExtViewCalendarEvent } from "./ExtViewCalendarEvent";
 import type { ExtViewCalendarMode } from "./ExtViewCalendarMode";
 import type { ExtViewColumn } from "./ExtViewColumn";
@@ -71,7 +72,12 @@ align: ExtViewAlign, } | { "kind": "list", total: number | null, items: Array<Ex
 /**
  * L'habit de la liste (additif, 24/12).
  */
-look?: ExtViewListLook, } | { "kind": "grid", layout: ExtViewGridLayout, row: boolean, total: number | null, items: Array<ExtViewGridItem>, empty: ExtViewEmpty | null, more: ExtViewMore | null, select: ExtViewSelect | null, seeAll: ExtViewAction | null, } | { "kind": "carousel", slides: Array<ExtViewSlide>, } | { "kind": "calendar", mode: ExtViewCalendarMode, param: string, value: string, title: string, prev: string | null, next: string | null, today: string | null, events: Array<ExtViewCalendarEvent>, } | { "kind": "rating", label: string | null, value: number | null, min: number, max: number, step: number, submit: ExtViewAction, clear: ExtViewAction | null, } | { "kind": "form", id: string, fields: Array<ExtViewField>, submit: ExtViewAction, secondary: Array<ExtViewAction>, } | { "kind": "filters", sections: Array<ExtViewFilterSection>, resultCount: number | null, live: boolean, 
+look?: ExtViewListLook, } | { "kind": "grid", layout: ExtViewGridLayout, row: boolean, total: number | null, items: Array<ExtViewGridItem>, empty: ExtViewEmpty | null, more: ExtViewMore | null, select: ExtViewSelect | null, seeAll: ExtViewAction | null, } | { "kind": "carousel", slides: Array<ExtViewSlide>, } | { "kind": "calendar", mode: ExtViewCalendarMode, param: string, value: string, title: string, prev: string | null, next: string | null, today: string | null, events: Array<ExtViewCalendarEvent>, 
+/**
+ * Les jours à montrer, rangés par le moteur (`pages::arrange`) pour l'app qui le demande ; l'extension ne les
+ * sert jamais.
+ */
+days?: Array<ExtViewCalendarDay>, } | { "kind": "rating", label: string | null, value: number | null, min: number, max: number, step: number, submit: ExtViewAction, clear: ExtViewAction | null, } | { "kind": "form", id: string, fields: Array<ExtViewField>, submit: ExtViewAction, secondary: Array<ExtViewAction>, } | { "kind": "filters", sections: Array<ExtViewFilterSection>, resultCount: number | null, live: boolean, 
 /**
  * Sa place dans la rangée d'outils (le début par défaut).
  */

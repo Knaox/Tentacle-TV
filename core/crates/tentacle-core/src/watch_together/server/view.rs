@@ -6,6 +6,7 @@ use ts_rs::TS;
 
 use super::super::direct::invites;
 use super::super::direct::state as direct;
+use super::super::hall::WtPlace;
 use super::super::model::{WtElsewhere, WtInvite, WtRoomState};
 use super::super::presentation::{WtAccess, may_create, may_join};
 use super::super::program::choice_waits;
@@ -68,6 +69,15 @@ pub struct SessionView {
     /// Un titre choisi ici ATTEND dans la salle au lieu de se lancer : on y est seul (`program`).
     #[serde(default)]
     pub choice_waits: bool,
+    /// La salle à dessiner (`hall`) : les membres, puis les invitations sans réponse.
+    #[serde(default)]
+    pub places: Vec<WtPlace>,
+    /// Le titre que la salle montre : celui qui attend, sinon celui du groupe.
+    #[serde(default)]
+    pub shown_item_id: Option<String>,
+    /// Quelqu'un le regarde déjà : on rejoint, on ne lance pas.
+    #[serde(default)]
+    pub live: bool,
 }
 
 impl SessionView {
@@ -94,6 +104,9 @@ impl SessionView {
             waiting_item_id: None,
             waiting_hidden: false,
             choice_waits: false,
+            places: Vec::new(),
+            shown_item_id: None,
+            live: false,
             self_name: None,
             is_in_group: room.is_some(),
             is_host,
@@ -136,6 +149,9 @@ impl SessionView {
             waiting_item_id: None,
             waiting_hidden: false,
             choice_waits: false,
+            places: Vec::new(),
+            shown_item_id: None,
+            live: false,
         }
     }
 }
@@ -202,7 +218,7 @@ impl SessionView {
                 )
             })
             .collect();
-        self
+        self.with_hall()
     }
 }
 

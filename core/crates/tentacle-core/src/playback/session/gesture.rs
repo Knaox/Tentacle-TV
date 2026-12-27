@@ -3,7 +3,6 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::room::PlayerRoom;
 use super::seat::Seat;
 use crate::playback::overlay::PlaybackOverlayGesture;
 use crate::playback::problems::ProblemActionKey;
@@ -79,11 +78,9 @@ pub enum PlayerGesture {
     Away {
         active: bool,
     },
-    /// La salle que l'app tient elle-même ; `null` : elle en sort.
-    Room {
-        #[serde(default)]
-        room: Option<PlayerRoom>,
-    },
+    /// « Lecture ». Dans une salle (`state.inRoom`), elle se DEMANDE : tous repartent au même instant. Le moteur répond par
+    /// l'ordre `play` si elle n'a rien à planifier. Une pause, elle, se fait d'abord et se raconte ensuite.
+    Play,
 }
 
 impl Seat {
@@ -109,13 +106,17 @@ impl Seat {
             G::KeepWatching => self.keep_watching(),
             G::PauseNow => self.pause_now(),
             G::Resume => self.resume_watching(),
-            G::Seek { request } => self.seek(request),
+            G::Seek { request } => {
+                if let Some(target) = self.seek(request) {
+                    self.sought(target);
+                }
+            }
             G::AutoQuality => self.auto_quality(),
             G::QualityNoticeSeen { forever } => self.quality_notice_seen(forever),
             G::AirPlay { active } => self.air_play(active),
             G::Cast { active } => self.cast(active),
             G::Away { active } => self.away(active),
-            G::Room { room } => self.room(room),
+            G::Play => self.play_asked(),
         }
     }
 }

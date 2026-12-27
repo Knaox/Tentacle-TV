@@ -6,6 +6,7 @@ import type { WtInvite } from "./WtInvite";
 import type { WtLabel } from "./WtLabel";
 import type { WtMemberRow } from "./WtMemberRow";
 import type { WtPendingInvite } from "./WtPendingInvite";
+import type { WtPlace } from "./WtPlace";
 import type { WtRoomState } from "./WtRoomState";
 import type { WtTransport } from "./WtTransport";
 
@@ -70,4 +71,16 @@ waitingHidden: boolean,
 /**
  * Un titre choisi ici ATTEND dans la salle au lieu de se lancer : on y est seul (`program`).
  */
-choiceWaits: boolean, };
+choiceWaits: boolean, 
+/**
+ * La salle à dessiner (`hall`) : les membres, puis les invitations sans réponse.
+ */
+places: Array<WtPlace>, 
+/**
+ * Le titre que la salle montre : celui qui attend, sinon celui du groupe.
+ */
+shownItemId: string | null, 
+/**
+ * Quelqu'un le regarde déjà : on rejoint, on ne lance pas.
+ */
+live: boolean, };

@@ -13,17 +13,17 @@
  * « Continuer en données mobiles » n'est plus ici : le moteur le retient, en mémoire, jusqu'au prochain Wi-Fi
  * (`transferGate.ts`). L'ancienne clé de stockage est effacée.
  *
- * Amorcé par `configureDeviceSettings(storage)` ; sans effet au chargement.
+ * Lus à l'ouverture (`configureDeviceSettings`), écrits par le moteur.
  */
 
 import { useSyncExternalStore } from "react";
 import type { StorageAdapter } from "@tentacle-tv/api-client";
+import { sendDeviceSetting } from "@/core/deviceSettings";
 
 const NOTIFY_READY_KEY = "tentacle_offline_notify_ready";
 const CELLULAR_ACK_KEY = "tentacle_offline_cellular_ack";
 const LIVE_KEY = "tentacle_offline_live_activity";
 
-let storage: StorageAdapter | null = null;
 let notifyReady = true;
 let liveTransfers = true;
 const listeners = new Set<() => void>();
@@ -33,7 +33,6 @@ const notify = (): void => {
 };
 
 export function configureDeviceSettings(adapter: StorageAdapter): void {
-  storage = adapter;
   // Trace des versions qui persistaient l'accusé : effacée, jamais relue.
   if (adapter.getItem(CELLULAR_ACK_KEY) !== null) adapter.removeItem(CELLULAR_ACK_KEY);
   const nextNotify = adapter.getItem(NOTIFY_READY_KEY) !== "0";
@@ -49,8 +48,7 @@ export const isNotifyReady = (): boolean => notifyReady;
 export function setNotifyReady(on: boolean): void {
   if (notifyReady === on) return;
   notifyReady = on;
-  if (on) storage?.removeItem(NOTIFY_READY_KEY);
-  else storage?.setItem(NOTIFY_READY_KEY, "0");
+  sendDeviceSetting({ setting: "notifyReady", value: on });
   notify();
 }
 
@@ -59,8 +57,7 @@ export const isLiveTransfers = (): boolean => liveTransfers;
 export function setLiveTransfers(on: boolean): void {
   if (liveTransfers === on) return;
   liveTransfers = on;
-  if (on) storage?.removeItem(LIVE_KEY);
-  else storage?.setItem(LIVE_KEY, "0");
+  sendDeviceSetting({ setting: "liveTransfers", value: on });
   notify();
 }
 
