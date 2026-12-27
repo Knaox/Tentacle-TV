@@ -16,11 +16,11 @@ import { octaveMirrorNote, octaveStayVerdict } from "@tentacle-tv/shared/octave/
 import { noteOctaveAvailability } from "../mode/octaveMirror";
 import { useOctaveModeFacts } from "../mode/useOctaveModeFacts";
 import { useLeaveOctave } from "../mode/useOctaveSwitch";
-import { useOctaveColors } from "../theme/octaveColors";
+import { useTheme } from "@/theme";
 
 export function OctaveGate({ children }: { children: ReactNode }) {
   const facts = useOctaveModeFacts();
-  const colors = useOctaveColors();
+  const { colors } = useTheme();
   const leave = useLeaveOctave();
   const verdict = octaveStayVerdict(facts);
   const note = octaveMirrorNote(facts);
@@ -36,6 +36,6 @@ export function OctaveGate({ children }: { children: ReactNode }) {
     leave();
   }, [verdict, leave]);
 
-  if (verdict !== "open") return <View style={{ flex: 1, backgroundColor: colors.ink }} />;
+  if (verdict !== "open") return <View style={{ flex: 1, backgroundColor: colors.surface.s0 }} />;
   return <>{children}</>;
 }

@@ -1,69 +1,60 @@
 /**
- * Octave (mobile) — le hub « Compte » (`/octave/account`), ouvert par l'avatar en tête des pages, à la manière
- * d'Apple Music : l'identité (photo, nom), le PROFIL (changer, code PIN, gérer la famille), OCTAVE (ses réglages,
- * la musique gardée hors ligne), l'APPARENCE d'Octave sur place. La bascule vers Tentacle TV n'y est plus :
- * elle est en tête des pages racines, à gauche de l'avatar (`ModeSwitch`, `kit/shell`).
- * Tablette : une colonne centrée, jamais un téléphone étiré.
+ * Octave (mobile) — LA PAGE du compte et des réglages d'Octave, ouverte par le visage en tête des racines (`/octave/account`, et
+ * `/octave/settings`, la même) : qui écoute, l'apparence, la lecture, le hors ligne, le démarrage, la langue. Hors ligne, le retour du
+ * réseau passe en tête : c'est ce qu'on vient y chercher. Grand écran : deux colonnes.
  */
-
-import { memo } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
-import { SettingsRow, SettingsSection } from "@/components/settings";
-import { OctavePage, useOctaveLayout } from "../layout";
-import { useOfflineSurface } from "../offline/musicOfflineContext";
+import { useOctaveAvailability } from "@tentacle-tv/api-client";
+import { GiantTitle, useContentWidth } from "@/kit";
+import { PageHead } from "@/kit/shell";
+import { READING } from "@/me/parts/Page";
+import { useOfflineMode } from "@/offline/useOfflineMode";
+import { useOctavePageScroll } from "../layout/useOctavePageScroll";
+import { mirrorAvailableNow } from "../mode/octaveMirror";
+import { MusicPage, MusicScroll } from "../pages/ui/MusicPage";
 import type { OctaveScreenProps } from "../registry/octaveRegistryTypes";
-import { AppearanceRows } from "../settings/view/OctaveOnlySettings";
-import { AccountIdentity } from "./AccountIdentity";
-import { AccountProfileRows } from "./AccountProfileRows";
+import { LanguageSettings } from "../settings/view/LanguageSettings";
+import { LooksSettings, OfflineSettings, PlaybackSettings, StartSettings } from "../settings/view/MusicSettings";
+import { AccountProfile } from "./AccountProfile";
 
-const MAX_WIDTH = 640;
+/** Au-delà, deux colonnes. */
+const TWO_COLUMNS = 820;
 
 export function OctaveAccountScreen(_props: OctaveScreenProps) {
   const { t } = useTranslation("octaveShell");
-  const { gutter } = useOctaveLayout();
+  const page = useOctavePageScroll();
   return (
-    <OctavePage title={t("account.title")} subtitle={t("settings.kicker")} back>
-      <View style={[styles.column, { paddingHorizontal: gutter }]}>
-        <AccountIdentity />
-        <AccountProfileRows />
-        <OctaveRows />
-        <SettingsSection title={t("account.appearanceGroup")} caption={t("appearance.caption")}>
-          <AppearanceRows />
-        </SettingsSection>
-      </View>
-    </OctavePage>
+    <MusicPage>
+      <MusicScroll page={page}>
+        <GiantTitle size="page" max={46}>{t("settings.title")}</GiantTitle>
+        <Settings />
+      </MusicScroll>
+      <PageHead title={t("settings.title")} scrollY={page.scrollY} />
+    </MusicPage>
   );
 }
 
-const OctaveRows = memo(function OctaveRows() {
-  const { t } = useTranslation("octaveShell");
-  const router = useRouter();
-  const offlineShown = useOfflineSurface().visible;
-  const openSettings = () => router.push(octavePaths.settings as Href);
-  const settingsRow = (last: boolean) => (
-    <SettingsRow icon="sliders" label={t("settings.title")} description={t("account.settingsHint")} chevron last={last} onPress={openSettings} />
-  );
+function Settings() {
+  const width = useContentWidth();
+  // Hors ligne, le statut peut manquer : la dernière réponse établie (miroir de la porte) fait foi, jamais une page vide.
+  const { available } = useOctaveAvailability();
+  const offline = useOfflineMode();
+  const remembered = useMemo(mirrorAvailableNow, []);
+  if (!available && !(offline && remembered)) return null;
+  const listen = <>{offline ? <OfflineSettings /> : null}<PlaybackSettings />{offline ? null : <OfflineSettings />}</>;
+  if (width < TWO_COLUMNS) return <View style={st.column}><AccountProfile />{listen}<LooksSettings /><StartSettings /><LanguageSettings /></View>;
   return (
-    <SettingsSection title={t("account.octaveGroup")}>
-      {settingsRow(!offlineShown)}
-      {/* « Hors ligne » : la porte de la musique gardée (compte de l'appareil, droit `keepOffline`), jamais en session de profil. */}
-      {offlineShown ? (
-        <SettingsRow
-          icon="download-cloud"
-          label={t("account.offline")}
-          description={t("account.offlineHint")}
-          chevron
-          last
-          onPress={() => router.push(octavePaths.device as Href)}
-        />
-      ) : null}
-    </SettingsSection>
+    <View style={st.columns}>
+      <View style={st.half}><AccountProfile /><LooksSettings /><LanguageSettings /></View>
+      <View style={st.half}>{listen}<StartSettings /></View>
+    </View>
   );
-});
+}
 
-const styles = StyleSheet.create({
-  column: { width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", paddingBottom: 24 },
+const st = StyleSheet.create({
+  column: { width: "100%", maxWidth: READING },
+  columns: { flexDirection: "row", alignItems: "flex-start", gap: 28 },
+  half: { flex: 1, minWidth: 0 },
 });

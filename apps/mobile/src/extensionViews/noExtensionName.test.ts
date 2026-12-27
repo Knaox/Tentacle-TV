@@ -20,14 +20,6 @@ const WIRE = [
   /\bseerAvailable(Title|Desc)?\b/g,
 ];
 
-/** Ce qui reste chez d'autres axes, demandé par écrit (`extensions-DEMANDE-1.md`). La liste ne peut que raccourcir. */
-const ELSEWHERE = new Set([
-  "src/octave/pages/env/pagesEnv.ts",
-  "src/octave/pages/search/OctaveSearchScreen.tsx",
-  "src/octave/pages/actions/trackSheetActions.ts",
-  "src/octave/offline/useMusicOfflineProvider.ts",
-]);
-
 function* sources(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
@@ -47,12 +39,7 @@ const files = [join(ROOT, "src"), join(ROOT, "app")].flatMap((dir) => [...source
 
 describe("aucune extension n'est nommée dans l'app", () => {
   it("ni dans le code, ni dans un commentaire", () => {
-    const found = files.filter((path) => !ELSEWHERE.has(relative(ROOT, path))).flatMap(tracesOf);
+    const found = files.flatMap(tracesOf);
     expect(found).toEqual([]);
-  });
-
-  it("la liste de ce qui reste ailleurs ne garde pas un fichier déjà propre", () => {
-    const clean = [...ELSEWHERE].filter((name) => !files.includes(join(ROOT, name)) || tracesOf(join(ROOT, name)).length === 0);
-    expect(clean).toEqual([]);
   });
 });

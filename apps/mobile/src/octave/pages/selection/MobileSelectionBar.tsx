@@ -1,106 +1,87 @@
 /**
- * Octave mobile — la barre d'une sélection, posée au-dessus des onglets et du mini-lecteur : combien de titres,
- * « Tout sélectionner », puis les gestes que décrit le modèle PARTAGÉ (`selectionActions`, le même que le bureau) —
- * ajouter à une playlist, lire ensuite, ajouter à la file, aimer, et « Retirer » sur une playlist à soi. Verre de
- * Tentacle (`GlassSurface`), une icône et son mot par geste (44 pt et plus). Un geste fait, la sélection se ferme.
+ * Octave mobile — la barre d'une sélection, un verre posé au-dessus des onglets et du mini-lecteur : combien de titres, « Tout
+ * sélectionner », puis les gestes que décrit le modèle PARTAGÉ (`selectionActions`, le même que le bureau). Une icône et son mot
+ * par geste, sous le pouce. Un geste fait, la sélection se ferme.
  */
-
-import type { ComponentType } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { CircleMinus, Heart, HeartOff, ListEnd, ListPlus, ListStart } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { likeOverrideOf, openPlaylistChooserForMany } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { bulkLikePlan, isDestructiveSelectionAction, SELECTION_ACTION_LABEL, selectionActions, type SelectionActionId } from "@tentacle-tv/shared/octave";
-import { GlassSurface } from "@/components/ui";
-import { typography, useTheme } from "@/theme";
+import { FLOAT_SHADOW, Glass, Icon, Press, TextLink, Txt, useGutters, useSkin, type IconName } from "@/kit";
 import { haptic } from "@/utils/haptics";
 import { showNotice } from "../env/notices";
 import { usePagesPlayer } from "../env/pagesPlayer";
 import { useMobileTrackActions } from "../env/useMobileActionsUi";
+import { usePageMetrics } from "../ui/pageStyle";
 
-type IconType = ComponentType<{ size?: number; color?: string }>;
-const ICONS: Record<SelectionActionId, IconType> = { addToPlaylist: ListPlus, playNext: ListStart, enqueue: ListEnd, like: Heart, unlike: HeartOff, remove: CircleMinus };
+const ICONS: Record<SelectionActionId, IconName> = {
+  addToPlaylist: "playlist-regular", playNext: "list_plus-regular", enqueue: "queue-regular", like: "heart-regular", unlike: "heart_break-regular", remove: "minus_circle-regular",
+};
 
 interface Props {
   count: number;
   total: number;
   /** Les titres choisis, dans l'ordre de la liste. */
   tracks: readonly MusicTrack[];
-  bottom: number;
   onSelectAll: () => void;
   onDone: () => void;
   /** « Retirer » d'une playlist que le compte peut modifier ; absent : pas offert. */
   onRemove?: () => void;
 }
 
-export function MobileSelectionBar({ count, total, tracks, bottom, onSelectAll, onDone, onRemove }: Props) {
+export function MobileSelectionBar({ count, total, tracks, onSelectAll, onDone, onRemove }: Props) {
   const { t } = useTranslation("music");
-  const theme = useTheme();
+  const { mode } = useSkin();
+  const { left, right } = useGutters();
+  const { bottomInset } = usePageMetrics();
   const player = usePagesPlayer();
   const actions = useMobileTrackActions();
-  const likePlan = bulkLikePlan(tracks, (tr) => likeOverrideOf(tr.key) ?? tr.favorite, actions.canLike);
+  const likes = bulkLikePlan(tracks, (track) => likeOverrideOf(track.key) ?? track.favorite, actions.canLike);
   const ids = selectionActions({
-    count,
-    canAddToPlaylist: tracks.some(actions.canAddToPlaylist),
-    canQueue: player !== null,
-    like: likePlan.tracks.length > 0 ? { liked: likePlan.liked } : null,
-    canRemove: !!onRemove,
+    count, canAddToPlaylist: tracks.some(actions.canAddToPlaylist), canQueue: player !== null,
+    like: likes.tracks.length > 0 ? { liked: likes.liked } : null, canRemove: !!onRemove,
   });
   const run = (id: SelectionActionId) => {
     haptic("tap");
     if (id === "addToPlaylist") openPlaylistChooserForMany(tracks.filter(actions.canAddToPlaylist));
-    else if (id === "playNext" && player) {
-      player.playNext(tracks);
-      showNotice("success", t("selection.playNext", { count: tracks.length }));
-    } else if (id === "enqueue" && player) {
-      player.enqueue(tracks);
-      showNotice("success", t("selection.queued", { count: tracks.length }));
-    } else if (id === "like" || id === "unlike") {
-      for (const track of likePlan.tracks) void actions.toggleLike(track, { quiet: true });
-      showNotice("success", t(likePlan.liked ? "selection.liked" : "selection.unliked", { count: likePlan.tracks.length }));
+    else if (id === "playNext" || id === "enqueue") {
+      player?.[id](tracks);
+      showNotice("success", t(id === "playNext" ? "selection.playNext" : "selection.queued", { count: tracks.length }));
     } else if (id === "remove") onRemove?.();
+    else {
+      for (const track of likes.tracks) void actions.toggleLike(track, { quiet: true });
+      showNotice("success", t(likes.liked ? "selection.liked" : "selection.unliked", { count: likes.tracks.length }));
+    }
     onDone();
   };
-
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
-      <GlassSurface tier="sheet" tint="strong" radius={22} style={styles.bar}>
-        <View style={styles.head}>
-          <Text accessibilityLiveRegion="polite" style={[typography.bodyBold, { color: theme.colors.text.primary }]}>
-            {count === 0 ? t("selection.none") : t("selection.count", { count })}
-          </Text>
-          {count < total ? (
-            <Pressable onPress={onSelectAll} hitSlop={8} accessibilityRole="button" style={styles.all}>
-              <Text style={[typography.bodyBold, { color: theme.colors.brand.accentLight }]}>{t("selection.selectAll")}</Text>
-            </Pressable>
-          ) : null}
+    <View style={[st.bar, { left: left - 8, right: right - 8, bottom: Math.max(12, bottomInset - 14), boxShadow: FLOAT_SHADOW[mode] }]}>
+      <Glass radius={26} weight="bar" />
+      <View style={st.head}>
+        <Txt kind="strong" accessibilityLiveRegion="polite">{count === 0 ? t("selection.none") : t("selection.count", { count })}</Txt>
+        {count < total ? <TextLink tone="key" onPress={onSelectAll}>{t("selection.selectAll")}</TextLink> : null}
+      </View>
+      {ids.length > 0 ? (
+        <View accessibilityRole="toolbar" accessibilityLabel={t("selection.toolbar")} style={st.actions}>
+          {ids.map((id) => {
+            const tone = isDestructiveSelectionAction(id) ? "bad" : "ink";
+            return (
+              <Press key={id} label={t(SELECTION_ACTION_LABEL[id])} onPress={() => run(id)} style={st.action}>
+                <Icon name={ICONS[id]} size={21} tone={tone} />
+                <Txt kind="tag" tone={tone} lines={2} center maxFontSizeMultiplier={1.15}>{t(SELECTION_ACTION_LABEL[id])}</Txt>
+              </Press>
+            );
+          })}
         </View>
-        {ids.length > 0 ? (
-          <View accessibilityRole="toolbar" accessibilityLabel={t("selection.toolbar")} style={styles.actions}>
-            {ids.map((id) => {
-              const Icon = ICONS[id];
-              const color = isDestructiveSelectionAction(id) ? theme.colors.status.error : theme.colors.text.primary;
-              return (
-                <Pressable key={id} onPress={() => run(id)} accessibilityRole="button" accessibilityLabel={t(SELECTION_ACTION_LABEL[id])} style={({ pressed }) => [styles.action, pressed && { backgroundColor: theme.colors.fill.soft }]}>
-                  <Icon size={20} color={color} />
-                  <Text numberOfLines={2} style={[typography.small, styles.label, { color }]}>{t(SELECTION_ACTION_LABEL[id])}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
-      </GlassSurface>
+      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { position: "absolute", left: 12, right: 12, zIndex: 20 },
-  bar: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32, paddingHorizontal: 4 },
-  all: { minHeight: 32, justifyContent: "center" },
-  actions: { flexDirection: "row", justifyContent: "space-around" },
-  action: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 12, paddingHorizontal: 2 },
-  label: { textAlign: "center" },
+const st = StyleSheet.create({
+  bar: { position: "absolute", zIndex: 20, borderRadius: 26, paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 30, paddingHorizontal: 6 },
+  actions: { flexDirection: "row" },
+  action: { flex: 1, minHeight: 56, alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 3 },
 });

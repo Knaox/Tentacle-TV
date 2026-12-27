@@ -6,16 +6,14 @@
  */
 
 import { memo, useState } from "react";
-import { Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { musicKeys } from "@tentacle-tv/api-client";
 import { greetingName, greetingSlot, pickGreeting, type Greeting } from "@tentacle-tv/shared/octave";
 import type { MusicHomeResponse } from "@tentacle-tv/shared/music";
-import { typography, useTheme } from "@/theme";
+import { GiantTitle } from "@/kit";
 import { useDeviceStore } from "../env/pagesEnv";
 import { musicView } from "../../player";
-import { usePageMetrics } from "../ui/pageStyle";
 
 let said: { slot: string; greeting: Greeting } | null = null;
 
@@ -30,10 +28,8 @@ function accountOf(raw: string | null): { id: string; name: string | null } {
 
 export const HomeGreeting = memo(function HomeGreeting() {
   const { t } = useTranslation("music");
-  const theme = useTheme();
   const store = useDeviceStore();
   const qc = useQueryClient();
-  const { gutter, isTablet } = usePageMetrics();
   const [greeting] = useState<Greeting>(() => {
     const account = accountOf(store.getItem("tentacle_user"));
     const now = new Date();
@@ -45,9 +41,5 @@ export const HomeGreeting = memo(function HomeGreeting() {
     said = { slot, greeting: chosen };
     return chosen;
   });
-  return (
-    <Text accessibilityRole="header" style={[typography.hero, { color: theme.colors.text.primary, paddingHorizontal: gutter, fontSize: isTablet ? 34 : 28 }]}>
-      {t(greeting.key, greeting.params)}
-    </Text>
-  );
+  return <GiantTitle size="page" max={46}>{t(greeting.key, greeting.params)}</GiantTitle>;
 });

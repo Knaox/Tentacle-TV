@@ -1,32 +1,27 @@
 /**
- * Octave mobile — les cartes d'étagère : album (pochette carrée, titre,
- * artistes ou année), artiste (portrait rond, nom), playlist (de la
- * bibliothèque ou d'une extension). Un toucher ouvre la page (un album hors
- * bibliothèque s'affiche aussitôt avec ce que la carte montrait :
- * `rememberAlbumPreview`) ; un appui maintenu ouvre sa feuille d'actions (favori, ordre de la rubrique,
- * gestion d'une playlist : `collections/`), quand elle en a. Un album qui ne se LIT pas
- * (`isUnavailableAlbum` : absent de YouTube) est GRISÉ, dit « Pas lisible » sur sa pochette, et le toucher ouvre sa
- * feuille (aimer, ajouter à une playlist) au lieu de sa page. Une sortie IMPORTÉE porte « Importé » au coin. Un album
- * d'ailleurs que la bibliothèque a (`ownership`, comme le bureau) porte « Dans la bibliothèque » ou « En partie » — et
- * un album en partie présent n'est jamais grisé. La pochette touchée devient la page, et y revient.
+ * Octave mobile — les cartes d'étagère : album, artiste, playlist. Un toucher ouvre la page, la pochette devient la page et y
+ * revient ; un appui maintenu ouvre sa feuille, quand elle en a une. Un album qui ne se LIT pas est pâli, le dit sur sa pochette,
+ * et le toucher ouvre sa feuille au lieu de sa page. Un album d'ailleurs que la bibliothèque a le dit au coin ; une sortie
+ * importée aussi.
  */
-
-import { memo, useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { memo, useCallback, useMemo, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { CloudOff, Library } from "lucide-react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { openUnavailableAlbum, prefetchExternalEntity, useMusicPending, type AlbumOwnership } from "@tentacle-tv/api-client";
 import { isUnavailableAlbum, playlistTrackTotal, rememberAlbumPreview } from "@tentacle-tv/shared/octave";
 import { entityTarget } from "@tentacle-tv/shared/octave/mode";
-import type { ExternalMusicPlaylist, MusicAlbum, MusicArtist, MusicPlaylist } from "@tentacle-tv/shared/music";
-import { PressableCard } from "@/components/ui";
+import { playlistCoverUrls, type ExternalMusicPlaylist, type MusicAlbum, type MusicArtist, type MusicPlaylist } from "@tentacle-tv/shared/music";
+import { Press, Txt } from "@/kit";
 import { Origin } from "@/kit/navigation/Origin";
-import { typography, useTheme } from "@/theme";
+import { useCollectionLongPress } from "../../collections/useCollectionLongPress";
+import type { CollectionSheetShelf } from "../../collections/collectionSheetStore";
 import { useOctaveNav } from "../env/nav";
-import { useOctavePagesProvider } from "../env/pagesEnv";
+import { useArtworkResolver, useOctavePagesProvider } from "../env/pagesEnv";
 import { Artwork } from "./Artwork";
-import { ImportedBadge } from "../../releases/ImportedBadge";
+import { CoverTag } from "./CoverTag";
+import { LibraryPlaylistArtwork } from "./PlaylistArtwork";
+import { aimCover } from "./useCoverFace";
 
 /** La vue d'un album ou d'un artiste hors bibliothèque demandée au toucher, avant la navigation. */
 export function useOpenWarmup() {
@@ -34,9 +29,6 @@ export function useOpenWarmup() {
   const provider = useOctavePagesProvider();
   return (kind: "album" | "artist", target: string) => void prefetchExternalEntity(qc, provider, kind, target);
 }
-import { LibraryPlaylistArtwork } from "./PlaylistArtwork";
-import { useCollectionLongPress } from "../../collections/useCollectionLongPress";
-import type { CollectionSheetShelf } from "../../collections/collectionSheetStore";
 
 /** Une carte montrée dans une rubrique de la bibliothèque : l'ordre s'y règle (« Mettre en haut », « Réordonner »). */
 export interface CardShelfContext {
@@ -44,159 +36,131 @@ export interface CardShelfContext {
   onReorder?: () => void;
 }
 
-/** La pochette devient la page, et y revient (`kit/navigation`). */
-const originOf = (kind: "album" | "artist" | "playlist", target: string | null) => (target ? `${kind}:${target}` : null);
+const RADIUS = 16;
 
-const artistsOf = (album: MusicAlbum) => album.artists.map((a) => a.name).join(", ");
-
-function Caption({ title, subtitle, center, muted }: { title: string; subtitle?: string | null; center?: boolean; muted?: boolean }) {
-  const theme = useTheme();
-  const align = center ? "center" : "left";
-  return (
-    <View style={styles.caption}>
-      <Text numberOfLines={1} style={[typography.bodyBold, { color: muted ? theme.colors.text.tertiary : theme.colors.text.primary, fontSize: 14, textAlign: align }]}>
-        {title}
-      </Text>
-      {subtitle ? (
-        <Text numberOfLines={1} style={[typography.caption, { color: theme.colors.text.tertiary, textAlign: align }]}>
-          {subtitle}
-        </Text>
-      ) : null}
-    </View>
-  );
+interface CardProps {
+  width: number;
+  title: string;
+  note?: string | null;
+  /** « album:<cible> » : la page part de cette image. */
+  origin?: string | null;
+  image?: string | null;
+  round?: boolean;
+  faded?: boolean;
+  label?: string;
+  onPress: () => void;
+  onLongPress?: () => void;
+  /** Le doigt se pose : les couleurs de la page se préparent (`id`, `url` de sa pochette). */
+  aim?: { id: string; url: string | null | undefined };
+  children: ReactNode;
 }
 
-/** « Pas lisible » : icône ET mot sur la pochette — jamais la seule couleur. */
-function UnavailableBadge() {
+/** La forme commune : l'image, son nom, une ligne. */
+export const CoverCard = memo(function CoverCard({ width, title, note, origin, image, round, faded, label, onPress, onLongPress, aim, children }: CardProps) {
   const { t } = useTranslation("music");
+  const resolve = useArtworkResolver();
+  const lit = useCallback(() => { if (aim) aimCover(aim.id, aim.url, resolve); }, [aim, resolve]);
   return (
-    <View style={styles.badge} pointerEvents="none">
-      <CloudOff size={12} color="#fff" />
-      <Text style={[typography.caption, styles.badgeText]} numberOfLines={1}>
-        {t("unavailableAlbum.badge")}
-      </Text>
-    </View>
+    <Press label={label ?? [title, note].filter(Boolean).join(", ")} onPress={onPress} onPressIn={lit} onLongPress={onLongPress} holdLabel={onLongPress ? t("listening.more") : undefined} style={{ width }}>
+      <Origin id={origin ?? null} image={image} radius={round ? width / 2 : RADIUS} style={faded ? st.faded : undefined}>{children}</Origin>
+      <Txt kind="card" tone={faded ? "ink2" : "ink"} lines={1} center={round} style={st.name}>{title}</Txt>
+      {note ? <Txt kind="cardNote" tone="ink3" lines={1} center={round}>{note}</Txt> : null}
+    </Press>
   );
-}
-
-/** La pastille « dans la bibliothèque » (bureau : `OwnershipBadge`) : icône ET mot, jamais la seule couleur. */
-function OwnershipBadge({ ownership }: { ownership: AlbumOwnership }) {
-  const { t } = useTranslation("music");
-  const theme = useTheme();
-  return (
-    <View style={styles.badge} pointerEvents="none" accessibilityLabel={t(ownership === "full" ? "availability.albumFull" : "availability.albumPartial")}>
-      <Library size={12} color={theme.colors.status.success} />
-      {ownership === "partial" ? (
-        <Text style={[typography.caption, styles.badgeText]} numberOfLines={1}>
-          {t("availability.partlyShort")}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
+});
 
 export const AlbumCard = memo(function AlbumCard({ album, width, onLongPress, ownership = null, menu }: { album: MusicAlbum; width: number; onLongPress?: () => void; ownership?: AlbumOwnership | null; menu?: CardShelfContext }) {
+  const { t } = useTranslation("music");
+  const { t: ti } = useTranslation("musicReleases");
   const nav = useOctaveNav();
-  // Appui maintenu : la feuille d'actions (favori, ordre) — un geste explicite de l'appelant passe avant.
+  const warm = useOpenWarmup();
   const subject = useMemo(() => ({ section: "albums" as const, item: album }), [album]);
   const sheet = useCollectionLongPress(subject, menu?.shelf, menu?.onReorder);
-  const { t } = useTranslation("music");
-  const unavailable = isUnavailableAlbum(album, ownership);
-  const warm = useOpenWarmup();
-  const subtitle = artistsOf(album) || (album.year ? String(album.year) : null);
-  // Une sortie importée sans écoute publique : grisée, mais sa page s'ouvre (ses titres, « Voir sur Bandcamp »).
-  if (unavailable && !album.imported) {
-    return (
-      <PressableCard onPress={() => openUnavailableAlbum(album)} style={{ width }} accessibilityRole="button" accessibilityLabel={t("unavailableAlbum.cardLabel", { title: album.title })}>
-        <View>
-          <View style={styles.dimmed}>
-            <Artwork url={album.artworkUrl} size={width} radius={10} />
-          </View>
-          <UnavailableBadge />
-        </View>
-        <Caption title={album.title} subtitle={subtitle} muted />
-      </PressableCard>
-    );
-  }
+  const unreadable = isUnavailableAlbum(album, ownership);
+  const target = entityTarget(album);
+  const note = album.artists.map((artist) => artist.name).join(", ") || (album.year ? String(album.year) : null);
+  const aim = useMemo(() => ({ id: album.key, url: album.artworkUrl }), [album]);
+  // Une sortie importée sans écoute publique : pâlie, mais sa page s'ouvre (ses titres, d'où elle vient).
+  const closed = unreadable && !album.imported;
   const open = () => {
-    const target = entityTarget(album);
+    if (closed) return openUnavailableAlbum(album);
     if (target && !album.jellyfinId) {
       rememberAlbumPreview(target, album);
-      // La vue part AVANT la navigation (pas au montage de l'écran) ; jamais à l'appui commencé : un doigt qui
-      // pose une rangée pour la faire défiler coûterait une requête YouTube au budget commun.
+      // La vue part AVANT la navigation ; jamais au doigt posé : faire défiler une rangée coûterait une requête à l'extension.
       warm("album", target);
     }
     nav.album(album);
   };
+  const tag = closed ? <CoverTag icon="cloud_slash-regular">{t("unavailableAlbum.badge")}</CoverTag>
+    : album.imported ? <CoverTag icon="upload_simple-regular" label={ti("badgeHint")}>{ti("badge")}</CoverTag>
+    : ownership === "partial" ? <CoverTag icon="books-fill" label={t("availability.albumPartial")}>{t("availability.partlyShort")}</CoverTag>
+    : ownership ? <CoverTag icon="books-fill" label={t("availability.albumFull")} /> : null;
   return (
-    <PressableCard onPress={open} onLongPress={onLongPress ?? sheet} style={{ width }} accessibilityRole="button" accessibilityLabel={`${album.title}, ${subtitle ?? ""}`}>
-      <Origin id={originOf("album", entityTarget(album))} image={album.artworkUrl} radius={10} style={unavailable ? styles.dimmed : undefined}>
-        <Artwork url={album.artworkUrl} size={width} radius={10} />
-        {album.imported ? <ImportedBadge variant="overlay" /> : ownership ? <OwnershipBadge ownership={ownership} /> : null}
-      </Origin>
-      <Caption title={album.title} subtitle={subtitle} muted={unavailable} />
-    </PressableCard>
+    <CoverCard
+      width={width} title={album.title} note={note} origin={target && !closed ? `album:${target}` : null} image={album.artworkUrl} aim={aim} faded={unreadable}
+      label={closed ? t("unavailableAlbum.cardLabel", { title: album.title }) : undefined} onPress={open} onLongPress={closed ? undefined : (onLongPress ?? sheet)}
+    >
+      <Artwork url={album.artworkUrl} size={width} radius={RADIUS} />
+      {tag}
+    </CoverCard>
   );
 });
 
 export const ArtistCard = memo(function ArtistCard({ artist, width, menu }: { artist: MusicArtist; width: number; menu?: CardShelfContext }) {
   const nav = useOctaveNav();
+  const warm = useOpenWarmup();
   const subject = useMemo(() => ({ section: "artists" as const, item: artist }), [artist]);
   const sheet = useCollectionLongPress(subject, menu?.shelf, menu?.onReorder);
-  const { t } = useTranslation("music");
-  const warm = useOpenWarmup();
+  const target = entityTarget(artist);
+  const aim = useMemo(() => ({ id: artist.key, url: artist.imageUrl }), [artist]);
   const open = () => {
-    const target = entityTarget(artist);
     if (target && !artist.jellyfinId) warm("artist", target);
     nav.artist(artist);
   };
   return (
-    <PressableCard onPress={open} onLongPress={sheet} style={{ width }} accessibilityRole="button" accessibilityLabel={artist.name}>
-      <Origin id={originOf("artist", entityTarget(artist))} image={artist.imageUrl} radius={width / 2}>
-        <Artwork url={artist.imageUrl} size={width} round kind="artist" />
-      </Origin>
-      <Caption title={artist.name} subtitle={t("search.kindArtist")} center />
-    </PressableCard>
+    <CoverCard width={width} title={artist.name} origin={target ? `artist:${target}` : null} image={artist.imageUrl} round aim={aim} onPress={open} onLongPress={sheet}>
+      <Artwork url={artist.imageUrl} size={width} round kind="artist" />
+    </CoverCard>
   );
 });
+
+/** Les ajouts hors bibliothèque en attente comptent, comme sur la page de la playlist. */
+export function usePlaylistCount(playlist: MusicPlaylist): string {
+  const { t } = useTranslation("music");
+  const { data } = useMusicPending(useOctavePagesProvider());
+  return t("count.tracks", { count: playlistTrackTotal(playlist.trackCount, data.items, playlist.jellyfinId) });
+}
 
 export const PlaylistCard = memo(function PlaylistCard({ playlist, width, menu }: { playlist: MusicPlaylist; width: number; menu?: CardShelfContext }) {
   const nav = useOctaveNav();
   const subject = useMemo(() => ({ section: "playlists" as const, item: { kind: "library" as const, playlist } }), [playlist]);
   const sheet = useCollectionLongPress(subject, menu?.shelf, menu?.onReorder);
-  const { t } = useTranslation("music");
-  // Les ajouts hors bibliothèque en attente comptent, comme sur la page de la playlist.
-  const count = playlistTrackTotal(playlist.trackCount, useMusicPending(useOctavePagesProvider()).data.items, playlist.jellyfinId);
+  const cover = playlistCoverUrls(playlist)[0] ?? null;
+  const aim = useMemo(() => ({ id: playlist.jellyfinId, url: cover }), [playlist.jellyfinId, cover]);
   return (
-    <PressableCard onPress={() => nav.playlist(playlist.jellyfinId)} onLongPress={sheet} style={{ width }} accessibilityRole="button" accessibilityLabel={playlist.name}>
-      <Origin id={originOf("playlist", playlist.jellyfinId)} image={playlist.artworkUrl} radius={10}>
-        <LibraryPlaylistArtwork playlist={playlist} size={width} radius={10} />
-      </Origin>
-      <Caption title={playlist.name} subtitle={t("count.tracks", { count })} />
-    </PressableCard>
+    <CoverCard width={width} title={playlist.name} note={usePlaylistCount(playlist)} origin={`playlist:${playlist.jellyfinId}`} image={playlist.artworkUrl} aim={aim} onPress={() => nav.playlist(playlist.jellyfinId)} onLongPress={sheet}>
+      <LibraryPlaylistArtwork playlist={playlist} size={width} radius={RADIUS} />
+    </CoverCard>
   );
 });
+
+/** L'instantané gardé avec le favori d'une playlist d'extension : la forme de la carte, sans ses titres. */
+export function externalSubject({ key, external, title, owner, trackCount, artworkUrl }: ExternalMusicPlaylist) {
+  return { section: "playlists" as const, item: { kind: "external" as const, playlist: { key, external, title, owner, trackCount, artworkUrl } } };
+}
 
 export const ExternalPlaylistCard = memo(function ExternalPlaylistCard({ playlist, width, menu }: { playlist: ExternalMusicPlaylist; width: number; menu?: CardShelfContext }) {
   const nav = useOctaveNav();
-  // L'instantané gardé avec le favori : la forme de la carte, sans ses titres.
-  const subject = useMemo(
-    () => ({ section: "playlists" as const, item: { kind: "external" as const, playlist: { key: playlist.key, external: playlist.external, title: playlist.title, owner: playlist.owner, trackCount: playlist.trackCount, artworkUrl: playlist.artworkUrl } } }),
-    [playlist],
-  );
-  const sheet = useCollectionLongPress(subject, menu?.shelf, menu?.onReorder);
+  const sheet = useCollectionLongPress(useMemo(() => externalSubject(playlist), [playlist]), menu?.shelf, menu?.onReorder);
+  const aim = useMemo(() => ({ id: playlist.key, url: playlist.artworkUrl }), [playlist]);
   return (
-    <PressableCard onPress={() => nav.externalPlaylist(playlist.key)} onLongPress={sheet} style={{ width }} accessibilityRole="button" accessibilityLabel={playlist.title}>
-      <Artwork url={playlist.artworkUrl} size={width} radius={10} />
-      <Caption title={playlist.title} subtitle={playlist.owner} />
-    </PressableCard>
+    <CoverCard width={width} title={playlist.title} note={playlist.owner} aim={aim} onPress={() => nav.externalPlaylist(playlist.key)} onLongPress={sheet}>
+      <View><Artwork url={playlist.artworkUrl} size={width} radius={RADIUS} /></View>
+    </CoverCard>
   );
 });
 
-const styles = StyleSheet.create({
-  caption: { marginTop: 8, gap: 2 },
-  // La pochette d'un album qu'on n'écoute pas : estompée (React Native n'a pas de niveaux de gris sans filtre natif).
-  dimmed: { opacity: 0.45 },
-  badge: { position: "absolute", left: 6, top: 6, flexDirection: "row", alignItems: "center", gap: 4, height: 22, paddingHorizontal: 7, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.7)" },
-  badgeText: { color: "#fff", fontSize: 11, fontWeight: "600" },
+const st = StyleSheet.create({
+  faded: { opacity: 0.5 },
+  name: { marginTop: 9 },
 });

@@ -22,7 +22,6 @@ describe("identité d'un ordre de cartes", () => {
   it("l'étagère d'Octave tire la clé de sa rangée de l'ordre de ses cartes", () => {
     // Garde : sans cette clé, un réordonnancement déplace des cellules en pleine entrée (cartes invisibles).
     const shelf = readFileSync(fileURLToPath(new URL("../pages/ui/Shelf.tsx", import.meta.url)), "utf8");
-    expect(shelf).toMatch(/<FlatList\s+key=\{order\}/);
-    expect(shelf).toMatch(/listOrderIdentity\(items\.map\(\(item\) => keyOf\(item\)\)\)/);
+    expect(shelf).toMatch(/<FlatList\s+key=\{listOrderIdentity\(items\.map\(keyOf\)\)\}/);
   });
 });

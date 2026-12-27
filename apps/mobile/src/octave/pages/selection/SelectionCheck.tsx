@@ -1,19 +1,20 @@
-/** Octave mobile — la case d'une rangée en sélection : un rond vide, ou plein à la couleur de marque avec sa coche. */
-
+/** Octave mobile — la case d'une rangée en sélection : un rond, plein et coché quand elle l'est. */
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
-import { Check } from "lucide-react-native";
-import { useTheme } from "@/theme";
+import { StyleSheet } from "react-native";
+import Animated from "react-native-reanimated";
+import { Icon, useSkin } from "@/kit";
 
 export const SelectionCheck = memo(function SelectionCheck({ selected }: { selected: boolean }) {
-  const theme = useTheme();
+  const { styles } = useSkin();
+  // `key` : le fond d'un style animé donné après coup ne se reprend pas ; la case se remonte.
   return (
-    <View style={[styles.circle, selected ? { backgroundColor: theme.colors.brand.accent, borderColor: theme.colors.brand.accent } : { borderColor: theme.colors.text.tertiary }]}>
-      {selected ? <Check size={14} strokeWidth={3} color="#FFFFFF" /> : null}
-    </View>
+    <Animated.View key={String(selected)} style={[st.circle, selected ? styles.fill.key : st.empty, styles.edge[selected ? "key" : "line"]]}>
+      {selected ? <Icon name="check-bold" size={13} tone="onKey" /> : null}
+    </Animated.View>
   );
 });
 
-const styles = StyleSheet.create({
-  circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+const st = StyleSheet.create({
+  circle: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  empty: { backgroundColor: "transparent" },
 });

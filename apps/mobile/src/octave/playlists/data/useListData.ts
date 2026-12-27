@@ -9,7 +9,7 @@ import { useCallback, useMemo } from "react";
 import { useLibraryFirstRows, useListOrder, useMusicPending, useMusicPlaylist, usePlaylistSharingRules, useReorderMusicPlaylist, useWholeLiked } from "@tentacle-tv/api-client";
 import { parseListKey, type MusicListStats } from "@tentacle-tv/shared/music";
 import { makeStatsOf, mergeLiked, mergePlaylist, type JellyfinOrder } from "@tentacle-tv/shared/octave";
-import { useOctavePagesProvider } from "../../pages";
+import { useOctavePagesProvider } from "../../pages/env/pagesEnv";
 
 export function usePendingMusic() {
   return useMusicPending(useOctavePagesProvider()).data.items;

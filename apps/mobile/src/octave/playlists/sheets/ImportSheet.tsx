@@ -11,18 +11,19 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { classifyPasted, importFraction, useMusicImport, type ImportUserInput } from "@tentacle-tv/api-client";
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { importReport } from "@tentacle-tv/shared/octave";
-import { BottomSheet } from "@/components/ui";
-import { typography, useTheme } from "@/theme";
+import { Button, Field, Progress, Title, Txt } from "@/kit";
+import { Sheet, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
-import { showNotice, useOctavePagesProvider } from "../../pages";
+import { showNotice } from "../../pages/env/notices";
+import { useOctavePagesProvider } from "../../pages/env/pagesEnv";
+import { SheetHead } from "../../pages/ui/SheetHead";
 import { closePlaylistSheet } from "./playlistSheetStore";
-import { OctavePlayButton } from "../../layout/OctavePlayButton";
 import { AlbumChoice } from "./importInto/AlbumChoice";
 import { FilesChoice } from "./importInto/FilesChoice";
 import { IntoStatusView } from "./importInto/IntoStatusView";
@@ -32,7 +33,6 @@ import { useIntoFlow, type IntoPlaylist } from "./importInto/useIntoFlow";
 
 export function ImportFlow({ open, prefill, autoStart, into = null }: { open: boolean; prefill?: string; autoStart?: boolean; into?: IntoPlaylist | null }) {
   const { t } = useTranslation("musicImport");
-  const theme = useTheme();
   const router = useRouter();
   const handle = useMusicImport(useOctavePagesProvider());
   const [text, setText] = useState("");
@@ -108,88 +108,57 @@ export function ImportFlow({ open, prefill, autoStart, into = null }: { open: bo
   };
 
   let hint = t("sources");
-  let tone: "ok" | "warn" | "muted" = "muted";
+  let unread = false;
   if (pasted.kind === "url") {
     const source = t(`source.${pasted.source}`);
+    unread = !pasted.readable;
     hint = pasted.readable ? t(pasted.album ? "recognizedAlbum" : "recognized", { source }) : pasted.source === "tentacle" ? t("notRecognized") : t("needsExtension");
-    tone = pasted.readable ? "ok" : "warn";
-  } else if (pasted.kind === "unknownUrl") [hint, tone] = [t("notRecognized"), "warn"];
-  else if (pasted.kind === "text") [hint, tone] = [t("recognizedText", { count: pasted.lines }), "ok"];
-  const toneColor = tone === "warn" ? theme.colors.statusPairs.warning.fg : tone === "ok" ? theme.colors.text.primary : theme.colors.text.tertiary;
-  const fraction = state ? importFraction(state, handle.outsideSupported) : 0;
+  } else if (pasted.kind === "unknownUrl") {
+    unread = true;
+    hint = t("notRecognized");
+  } else if (pasted.kind === "text") hint = t("recognizedText", { count: pasted.lines });
 
+  const body = intoState ? (
+    <IntoStatusView state={intoState} release={intoHandle.release} onHide={closePlaylistSheet} onCancel={intoHandle.cancel} onResume={intoFlow.resumeNow} onOpen={openInto} onRetry={intoHandle.reset} />
+  ) : state === null ? (
+    <>
+      <ModeSwitch modes={modes} value={shown} onChange={setMode} />
+      {shown === "album" ? <AlbumChoice into={!!into} onStart={intoFlow.startAlbum} /> : shown === "files" ? <FilesChoice into={!!into} onStart={intoFlow.startFiles} /> : (
+        <>
+          <Txt tone="ink2">{t("intro")}</Txt>
+          <Field multiline label={t("fieldLabel")} value={text} onChange={setText} autoCorrect={false} autoCapitalize="none" placeholder={t("placeholder")} help={hint} error={unread ? hint : null} />
+          <Txt kind="note" tone="ink3">{t(handle.outsideSupported ? "withOutside" : "libraryOnly")}</Txt>
+          <Button kind="action" size="big" wide icon="link-regular" disabled={!input} onPress={() => void go()}>{t("start")}</Button>
+        </>
+      )}
+    </>
+  ) : running ? (
+    <>
+      <Txt kind="strong">{t(`step.${state.phase === "reading" || state.phase === "matching" || state.phase === "creating" || state.phase === "outside" ? state.phase : "reading"}`)}</Txt>
+      {state.phase === "matching" && state.total > 0 ? <Txt kind="note" tone="ink3" num>{`${t("progress", { done: state.matched, total: state.total })} · ${t("foundSoFar", { count: state.found })}`}</Txt> : null}
+      <Progress value={importFraction(state, handle.outsideSupported)} height={6} label={t("title")} />
+      <Button wide onPress={closePlaylistSheet}>{t("hide")}</Button>
+    </>
+  ) : state.summary ? (
+    <>
+      <Title size="item">{t("doneTitle", { name: state.summary.name })}</Title>
+      <ImportReportView summary={state.summary} />
+      <Button kind="action" size="big" wide onPress={() => openPlaylist(state.summary!.playlistId)}>{t("open")}</Button>
+    </>
+  ) : (
+    <>
+      <Txt tone="bad" accessibilityRole="alert">{t(`failure.${state.failure ?? "network"}`)}</Txt>
+      <Button kind="action" size="big" wide onPress={reset}>{t("retry")}</Button>
+    </>
+  );
   return (
-    <BottomSheet
-      visible={open}
-      onClose={close}
-      snapPoints={[0.7, 0.94]}
-      avoidKeyboard
-      header={<Text style={[typography.subtitle, styles.title, { color: theme.colors.text.primary }]}>{into ? t("intoTitle", { name: into.name }) : state?.name || t("title")}</Text>}
-    >
-      {/* Le clavier levé, tout ne tient plus : le contenu défile, et un toucher sur un bouton agit du premier coup. */}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-        {intoState ? (
-          <IntoStatusView state={intoState} release={intoHandle.release} onHide={closePlaylistSheet} onCancel={intoHandle.cancel} onResume={intoFlow.resumeNow} onOpen={openInto} onRetry={intoHandle.reset} />
-        ) : state === null && shown !== "link" ? (
-          <>
-            <ModeSwitch modes={modes} value={shown} onChange={setMode} />
-            {shown === "album" ? <AlbumChoice into={!!into} onStart={intoFlow.startAlbum} /> : <FilesChoice into={!!into} onStart={intoFlow.startFiles} />}
-          </>
-        ) : state === null ? (
-          <>
-            <ModeSwitch modes={modes} value={shown} onChange={setMode} />
-            <Text style={[typography.body, { color: theme.colors.text.secondary }]}>{t("intro")}</Text>
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              multiline
-              autoCorrect={false}
-              autoCapitalize="none"
-              placeholder={t("placeholder")}
-              placeholderTextColor={theme.colors.text.quaternary}
-              accessibilityLabel={t("fieldLabel")}
-              style={[typography.caption, styles.field, { color: theme.colors.text.primary, backgroundColor: theme.colors.fill.subtle, borderColor: theme.colors.border.subtle }]}
-            />
-            <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: toneColor }]}>{hint}</Text>
-            <Text style={[typography.small, { color: theme.colors.text.tertiary }]}>{t(handle.outsideSupported ? "withOutside" : "libraryOnly")}</Text>
-            <OctavePlayButton label={t("start")} Icon={null} onPress={() => void go()} disabled={!input} style={styles.primary} />
-          </>
-        ) : running ? (
-          <>
-            <Text style={[typography.body, { color: theme.colors.text.primary }]}>{t(`step.${state.phase === "reading" || state.phase === "matching" || state.phase === "creating" || state.phase === "outside" ? state.phase : "reading"}`)}</Text>
-            {state.phase === "matching" && state.total > 0 ? (
-              <Text style={[typography.caption, { color: theme.colors.text.tertiary }]}>{`${t("progress", { done: state.matched, total: state.total })} · ${t("foundSoFar", { count: state.found })}`}</Text>
-            ) : null}
-            <View style={[styles.track, { backgroundColor: theme.colors.fill.subtle }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(fraction * 100) }}>
-              <View style={[styles.bar, { width: `${Math.round(fraction * 100)}%`, backgroundColor: theme.colors.brand.accent }]} />
-            </View>
-            <Pressable onPress={closePlaylistSheet} accessibilityRole="button" style={styles.secondary}>
-              <Text style={[typography.bodyBold, { color: theme.colors.text.secondary }]}>{t("hide")}</Text>
-            </Pressable>
-          </>
-        ) : state.summary ? (
-          <>
-            <Text style={[typography.subtitle, { color: theme.colors.text.primary }]}>{t("doneTitle", { name: state.summary.name })}</Text>
-            <ImportReportView summary={state.summary} />
-            <OctavePlayButton label={t("open")} Icon={null} onPress={() => openPlaylist(state.summary!.playlistId)} style={styles.primary} />
-          </>
-        ) : (
-          <>
-            <Text style={[typography.body, { color: theme.colors.status.error }]}>{t(`failure.${state.failure ?? "network"}`)}</Text>
-            <OctavePlayButton label={t("retry")} Icon={null} onPress={reset} style={styles.primary} />
-          </>
-        )}
-      </ScrollView>
-    </BottomSheet>
+    <Sheet visible={open} onClose={close} label={t("title")}>
+      <SheetScroll>
+        <SheetHead title={into ? t("intoTitle", { name: into.name }) : state?.name || t("title")} />
+        <View style={st.body}>{body}</View>
+      </SheetScroll>
+    </Sheet>
   );
 }
 
-const styles = StyleSheet.create({
-  title: { paddingHorizontal: 20, paddingBottom: 8 },
-  body: { paddingHorizontal: 20, paddingBottom: 28, gap: 12 },
-  field: { minHeight: 96, maxHeight: 200, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 12, textAlignVertical: "top" },
-  primary: { marginTop: 4 },
-  secondary: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  track: { height: 6, borderRadius: 3, overflow: "hidden" },
-  bar: { height: 6, borderRadius: 3 },
-});
+const st = StyleSheet.create({ body: { gap: 14 } });

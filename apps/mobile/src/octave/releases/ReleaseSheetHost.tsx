@@ -8,17 +8,18 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, ScrollView, StyleSheet, Text } from "react-native";
+import { AppState } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useReleaseImport, releaseArrival, type ReleaseFlowState } from "@tentacle-tv/api-client";
 import { rememberAlbumPreview } from "@tentacle-tv/shared/octave";
 import { entityTarget, octavePaths } from "@tentacle-tv/shared/octave/mode";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
-import { BottomSheet } from "@/components/ui";
-import { typography, useTheme } from "@/theme";
+import { Sheet, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
-import { showNotice, useOctavePagesProvider } from "../pages";
+import { showNotice } from "../pages/env/notices";
+import { useOctavePagesProvider } from "../pages/env/pagesEnv";
+import { SheetHead } from "../pages/ui/SheetHead";
 import { ReleaseFormView } from "./ReleaseFormView";
 import { ReleaseProgressView } from "./ReleaseProgressView";
 import { closeReleaseSheet, openReleaseSheet, takeReleasePrefill, useReleaseSheet } from "./releaseSheetStore";
@@ -28,7 +29,6 @@ const MOBILE_CHUNK_BYTES = 2 * 1024 * 1024;
 
 export function ReleaseSheetHost() {
   const { t } = useTranslation("musicReleases");
-  const theme = useTheme();
   const router = useRouter();
   const { open, version } = useReleaseSheet();
   const handle = useReleaseImport(useOctavePagesProvider(), MOBILE_CHUNK_BYTES);
@@ -116,8 +116,9 @@ export function ReleaseSheetHost() {
   };
 
   return (
-    <BottomSheet visible={open} onClose={close} snapPoints={[0.7, 0.94]} avoidKeyboard header={<Text style={[typography.subtitle, styles.title, { color: theme.colors.text.primary }]}>{t(state?.phase === "done" ? "phase.done" : "title")}</Text>}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+    <Sheet visible={open} onClose={close} label={t("title")}>
+      <SheetScroll>
+        <SheetHead title={t(state?.phase === "done" ? "phase.done" : "title")} />
         {state === null ? (
           <ReleaseFormView
             sources={handle.sources}
@@ -147,12 +148,7 @@ export function ReleaseSheetHost() {
             }}
           />
         )}
-      </ScrollView>
-    </BottomSheet>
+      </SheetScroll>
+    </Sheet>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { paddingHorizontal: 20, paddingBottom: 8 },
-  body: { paddingHorizontal: 20, paddingBottom: 28, gap: 12 },
-});

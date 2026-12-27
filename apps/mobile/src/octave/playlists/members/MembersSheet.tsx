@@ -1,144 +1,122 @@
 /**
- * Octave mobile — la feuille des PERSONNES d'une playlist partagée entre comptes (capacité
- * `music.playlistMembers`), le pendant de `PlaylistMembersDialog` du bureau. Le propriétaire y donne la playlist à
- * un compte du serveur avec un droit, le change, le retire ; un membre y voit qui y a accès et peut la QUITTER
- * (confirmé). Le serveur décide de tout.
+ * Octave mobile — les PERSONNES d'une playlist partagée entre comptes. Son propriétaire ajoute quelqu'un, règle ce qu'il peut faire
+ * (un menu sur sa ligne) ou le retire ; un membre voit qui l'a, et peut la quitter.
  */
-
-import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useRouter, usePathname } from "expo-router";
+import { useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { LogOut, Plus, Users } from "lucide-react-native";
 import { useMusicPlaylistMembers, useMusicShareCandidates } from "@tentacle-tv/api-client";
-import type { MusicPlaylist, MusicPlaylistMemberRight } from "@tentacle-tv/shared/music";
+import { MUSIC_PLAYLIST_MEMBER_RIGHTS, type MusicPlaylist, type MusicPlaylistMemberRight, type MusicPlaylistPerson } from "@tentacle-tv/shared/music";
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
-import { BottomSheet } from "@/components/ui";
-import { typography, useTheme } from "@/theme";
+import { Button, Caption, Chips, Panel, RoundButton, Row, Spinner, Txt } from "@/kit";
+import { Menu, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
+import { SheetHead } from "../../pages/ui/SheetHead";
+import { ConfirmBody } from "../sheets/ConfirmSheet";
 import { closePlaylistSheet } from "../sheets/playlistSheetStore";
-import { MemberRow, PersonRow, RightChoices } from "./MemberRows";
+import { PersonFace } from "./PersonFace";
 
-export function MembersSheet({ playlist }: { playlist: MusicPlaylist }) {
+export function MembersBody({ playlist }: { playlist: MusicPlaylist }) {
   const { t } = useTranslation("musicPlaylistMembers");
-  const theme = useTheme();
   const router = useRouter();
   const pathname = usePathname();
   const members = useMusicPlaylistMembers(playlist.jellyfinId);
-  const sharing = members.sharing;
+  const { sharing } = members;
   const owner = sharing?.role === "owner";
-  const candidates = useMusicShareCandidates(owner);
-  const [newRight, setNewRight] = useState<MusicPlaylistMemberRight>("add");
-  const taken = new Set(sharing?.members.map((m) => m.userId) ?? []);
-  const free = (candidates.candidates ?? []).filter((c) => !taken.has(c.userId));
+  const people = useMusicShareCandidates(owner);
+  const [asRight, setAsRight] = useState<MusicPlaylistMemberRight>("add");
+  const [leaving, setLeaving] = useState(false);
+  const taken = new Set(sharing?.members.map((one) => one.userId) ?? []);
+  const free = (people.candidates ?? []).filter((one) => !taken.has(one.userId));
   const busy = members.busy !== null;
-  const muted = { color: theme.colors.text.tertiary };
+  const rights = MUSIC_PLAYLIST_MEMBER_RIGHTS.map((key) => ({ key, label: t(`rights.${key}`) }));
 
-  const leave = () =>
-    Alert.alert(t("leaveTitle", { name: playlist.name }), t("leaveMessage", { owner: sharing?.owner.name ?? "" }), [
-      { text: t("cancel"), style: "cancel" },
-      {
-        text: t("leaveConfirm"),
-        style: "destructive",
-        onPress: () => {
-          haptic("destructive");
-          void members.leave().then((left) => {
-            if (!left) return;
-            closePlaylistSheet();
-            if (pathname === octavePaths.playlist(playlist.jellyfinId)) router.back();
-          });
-        },
-      },
-    ]);
-
+  const leave = () => void members.leave().then((left) => {
+    if (!left) return;
+    closePlaylistSheet();
+    if (pathname === octavePaths.playlist(playlist.jellyfinId)) router.back();
+  });
+  if (leaving) {
+    return (
+      <ConfirmBody
+        title={t("leaveTitle", { name: playlist.name })} text={t("leaveMessage", { owner: sharing?.owner.name ?? "" })} confirm={t("leaveConfirm")} icon="sign_out-regular"
+        busy={busy} onConfirm={leave} onCancel={() => setLeaving(false)}
+      />
+    );
+  }
   return (
-    <BottomSheet
-      visible
-      onClose={closePlaylistSheet}
-      snapPoints={[0.62, 0.92]}
-      header={
-        <View style={styles.header}>
-          <View style={[styles.badge, { backgroundColor: theme.colors.brand.soft }]}>
-            <Users size={20} color={theme.colors.brand.accentLight} />
-          </View>
-          <Text numberOfLines={2} style={[typography.subtitle, styles.flex, { color: theme.colors.text.primary }]}>
-            {owner ? t("title", { name: playlist.name }) : t("peopleTitle", { name: playlist.name })}
-          </Text>
-        </View>
-      }
-    >
-      <ScrollView contentContainerStyle={styles.body}>
-        {owner ? <Text style={[typography.body, { color: theme.colors.text.secondary }]}>{t("intro")}</Text> : null}
-        {members.loading ? <ActivityIndicator color={theme.colors.brand.accentLight} style={styles.spin} /> : null}
-        {members.unreadable ? <Text style={[typography.caption, muted]}>{t("unavailable")}</Text> : null}
-        {sharing ? (
-          <View>
-            <Text style={[typography.small, styles.section, muted]}>{t("members")}</Text>
-            {!owner ? <PersonRow person={sharing.owner} caption={t("owner")} /> : null}
-            {sharing.members.map((m) =>
-              owner ? (
-                <MemberRow key={m.userId} person={m} right={m.right} disabled={busy} onRight={(r) => void members.setRight(m.userId, r)} onRemove={() => void members.remove(m.userId)} />
-              ) : (
-                <PersonRow key={m.userId} person={m} caption={t(`rights.${m.right}`)} />
-              ),
+    <SheetScroll>
+      <SheetHead title={owner ? t("title", { name: playlist.name }) : t("peopleTitle", { name: playlist.name })} />
+      {owner ? <Txt tone="ink2">{t("intro")}</Txt> : null}
+      {members.loading ? <Spinner /> : null}
+      {members.unreadable ? <Txt kind="note" tone="ink2">{t("unavailable")}</Txt> : null}
+      {sharing ? (
+        <>
+          <Caption>{t("members")}</Caption>
+          {sharing.members.length === 0 && owner ? <Txt kind="note" tone="ink3">{t("empty")}</Txt> : (
+            <Panel>
+              {owner ? null : <Row left={<PersonFace person={sharing.owner} size={40} />} title={sharing.owner.name} note={t("owner")} />}
+              {sharing.members.map((one) => (owner
+                ? <Member key={one.userId} person={one} right={one.right} disabled={busy} onRight={(next) => void members.setRight(one.userId, next)} onRemove={() => void members.remove(one.userId)} />
+                : <Row key={one.userId} left={<PersonFace person={one} size={40} />} title={one.name} note={t(`rights.${one.right}`)} />))}
+            </Panel>
+          )}
+        </>
+      ) : null}
+      {owner ? (
+        <>
+          <Caption>{t("addTitle")}</Caption>
+          <Txt kind="note" tone="ink3" style={st.as}>{t("addAs")}</Txt>
+          <Chips options={rights} value={asRight} onChange={setAsRight} label={t("addAs")} wrap />
+          <View style={st.free}>
+            {people.loading ? <Spinner /> : free.length === 0 ? <Txt kind="note" tone="ink3">{t("noCandidates")}</Txt> : (
+              <Panel>
+                {free.map((person) => (
+                  <Row
+                    key={person.userId} left={<PersonFace person={person} size={40} />} title={person.name}
+                    right={<RoundButton size={40} icon="plus-bold" label={t("addPerson", { name: person.name })} disabled={busy} onPress={() => { haptic("commit"); void members.add(person.userId, asRight); }} />}
+                  />
+                ))}
+              </Panel>
             )}
-            {owner && sharing.members.length === 0 ? <Text style={[typography.caption, muted]}>{t("empty")}</Text> : null}
           </View>
-        ) : null}
-
-        {owner ? (
-          <View>
-            <Text style={[typography.small, styles.section, muted]}>{t("addTitle")}</Text>
-            <Text style={[typography.caption, muted]}>{t("addAs")}</Text>
-            <RightChoices value={newRight} onChange={setNewRight} disabled={busy} />
-            {candidates.loading ? <ActivityIndicator color={theme.colors.brand.accentLight} style={styles.spin} /> : null}
-            {candidates.candidates && free.length === 0 ? <Text style={[typography.caption, muted]}>{t("noCandidates")}</Text> : null}
-            {free.map((person) => (
-              <PersonRow
-                key={person.userId}
-                person={person}
-                right={
-                  <Pressable
-                    disabled={busy}
-                    onPress={() => {
-                      haptic("commit");
-                      void members.add(person.userId, newRight);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("addPerson", { name: person.name })}
-                    style={({ pressed }) => [styles.add, { backgroundColor: pressed ? theme.colors.fill.medium : theme.colors.fill.soft, opacity: busy ? 0.5 : 1 }]}
-                  >
-                    <Plus size={20} color={theme.colors.text.primary} />
-                  </Pressable>
-                }
-              />
-            ))}
-          </View>
-        ) : null}
-
-        {members.failed ? (
-          <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: theme.colors.status.error }]}>
-            {t("failed")}
-          </Text>
-        ) : null}
-        {sharing?.role === "member" ? (
-          <Pressable onPress={leave} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.leave, { opacity: busy ? 0.5 : pressed ? 0.7 : 1 }]}>
-            <LogOut size={18} color={theme.colors.status.error} />
-            <Text style={[typography.bodyBold, { color: theme.colors.status.error }]}>{t("leave")}</Text>
-          </Pressable>
-        ) : null}
-      </ScrollView>
-    </BottomSheet>
+        </>
+      ) : null}
+      {members.failed ? <Txt kind="note" tone="bad" accessibilityLiveRegion="polite">{t("failed")}</Txt> : null}
+      {sharing?.role === "member" ? <View style={st.free}><Button wide icon="sign_out-regular" disabled={busy} onPress={() => setLeaving(true)}>{t("leave")}</Button></View> : null}
+    </SheetScroll>
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 10 },
-  badge: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  flex: { flex: 1 },
-  body: { paddingHorizontal: 20, paddingBottom: 32, gap: 16 },
-  spin: { marginVertical: 12 },
-  section: { textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4 },
-  add: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  leave: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+interface MemberProps {
+  person: MusicPlaylistPerson;
+  right: MusicPlaylistMemberRight;
+  disabled: boolean;
+  onRight: (right: MusicPlaylistMemberRight) => void;
+  onRemove: () => void;
+}
+
+/** Un membre, côté propriétaire : un appui ouvre ses droits, et « Retirer ». */
+function Member({ person, right, disabled, onRight, onRemove }: MemberProps) {
+  const { t } = useTranslation("musicPlaylistMembers");
+  const anchor = useRef<View>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <View ref={anchor} collapsable={false}>
+      <Row left={<PersonFace person={person} size={40} />} title={person.name} note={t(`rights.${right}`)} hint={t("rightOf", { name: person.name })} disabled={disabled} onPress={() => setOpen(true)} />
+      <Menu
+        anchor={anchor} visible={open} onClose={() => setOpen(false)} title={t("rightOf", { name: person.name })}
+        items={[
+          ...MUSIC_PLAYLIST_MEMBER_RIGHTS.map((one) => ({ key: one, title: t(`rights.${one}`), on: one === right, onPress: () => onRight(one) })),
+          { key: "remove", title: t("removeMember", { name: person.name }), icon: "user_minus-regular", danger: true, apart: true, onPress: onRemove },
+        ]}
+      />
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  as: { marginBottom: 10 },
+  free: { marginTop: 14 },
 });

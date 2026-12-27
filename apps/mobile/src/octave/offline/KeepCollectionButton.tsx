@@ -1,38 +1,26 @@
 /**
- * Octave (mobile) — garder un album, une playlist ou les titres likés ENTIERS
- * sur ce téléphone, depuis leur en-tête. Un rond de 44 pt, une seule forme qui
- * change d'état (le pendant du bureau) :
- *   - le glyphe « garder » : toucher garde tout (vibration « commit ») ;
- *   - un anneau qui se remplit, « 3 sur 12 » pour les lecteurs d'écran ; le toucher
- *     ouvre « Sur cet appareil », où se suivent les transferts ;
- *   - gardé (glyphe plein, vert) ou en défaut (triangle) : toucher ouvre la
- *     feuille — titres qui manquent, réessayer, retirer (jamais au premier toucher).
- * Rien sans le droit, rien pour une session de profil, rien sans `offline.music`.
- *
- * Placement (m3 album, m4 playlist) : `<KeepCollectionButton kind="album" collectionKey={album.key}
- * title={album.title} subtitle={artistes} tracks={titres} />` — `collectionKey` comme le bureau
- * (`jf:<id>` d'une playlist de la bibliothèque, l'identifiant d'une playlist d'extension, la clé d'album).
+ * Octave (mobile) — garder un album, une playlist ou les titres likés ENTIERS sur ce téléphone, depuis leur tête. Un rond, une
+ * seule place qui change d'état : « garder » ; l'anneau qui se remplit (le toucher ouvre « Sur cet appareil ») ; gardé, ou en
+ * défaut : un menu (les titres qui manquent, réessayer, retirer), jamais un retrait au premier toucher. Rien sans le droit, rien
+ * pour une session de profil, rien sans `offline.music`.
  */
-
-import { memo, useMemo, useState } from "react";
-import { StyleSheet } from "react-native";
+import { memo, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Feather } from "@expo/vector-icons";
 import { canKeepTrack, collectionSummary, ownCopies } from "@tentacle-tv/offline-core/music";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { KeptGlyph } from "@/components/cards/cardGlyphs";
-import { useTheme } from "@/theme";
-import { PressableScale } from "../layout/PressableScale";
-import { useOctaveColors } from "../theme/octaveColors";
-import { KeptActionsSheet, type SheetAction } from "./KeptActionsSheet";
+import { Press, RoundButton, useSkin } from "@/kit";
+import { Menu } from "@/kit/shell";
+import Animated from "react-native-reanimated";
+import { useOctaveNav } from "../pages/env/nav";
 import { useOfflineSurface } from "./musicOfflineContext";
 import { ProgressRing } from "./ProgressRing";
 import { useKeepGestures } from "./useKeepGestures";
 import { useKeptMusic } from "./useKeptMusic";
-import { useOctaveNav } from "../pages/env/nav";
 
 export interface KeepCollectionButtonProps {
   kind: "album" | "playlist";
+  /** Comme le bureau : `jf:<id>` d'une playlist de la bibliothèque, l'identifiant d'une d'extension, la clé d'un album. */
   collectionKey: string;
   title: string;
   subtitle?: string | null;
@@ -41,84 +29,60 @@ export interface KeepCollectionButtonProps {
   liked?: boolean;
 }
 
-const SIZE = 44;
-
 export const KeepCollectionButton = memo(function KeepCollectionButton(props: KeepCollectionButtonProps) {
   const surface = useOfflineSurface();
   if (!surface.visible || props.tracks.length === 0) return null;
-  return <KeepCollectionButtonFor {...props} />;
+  return <KeepButton {...props} />;
 });
 
-function KeepCollectionButtonFor({ kind, collectionKey, title, subtitle = null, tracks, liked = false }: KeepCollectionButtonProps) {
+function KeepButton({ kind, collectionKey, title, subtitle = null, tracks, liked = false }: KeepCollectionButtonProps) {
   const { t } = useTranslation("musicOffline");
-  const colors = useOctaveColors();
-  const { colors: theme } = useTheme();
   const surface = useOfflineSurface();
   const kept = useKeptMusic();
   const gestures = useKeepGestures();
   const nav = useOctaveNav();
+  const anchor = useRef<View>(null);
   const [open, setOpen] = useState(false);
   const keys = useMemo(() => tracks.map((track) => track.key), [tracks]);
   const wholeKey = `${kind}:${collectionKey}`;
-  const summary = collectionSummary(keys, kept.byKey, kept.collections.some((c) => c.key === wholeKey));
+  const { phase, done, total, fraction } = collectionSummary(keys, kept.byKey, kept.collections.some((c) => c.key === wholeKey));
   const keepable = tracks.some((track) => canKeepTrack(track, surface));
+  const collection = { key: wholeKey, kind, title, subtitle, trackKeys: keys };
+  const names = liked ? (["keepLiked", "removeLiked"] as const) : kind === "album" ? (["keepAlbum", "removeAlbum"] as const) : (["keepPlaylist", "removePlaylist"] as const);
+
+  if (phase === "none") return keepable ? <RoundButton icon="arrow_line_down-regular" label={t(names[0])} onPress={() => void gestures.keep(tracks, collection)} /> : null;
+  if (phase === "progress") return <Ring fraction={fraction} label={t("progress", { done, total })} hint={t("progressOpen")} onPress={nav.device} />;
+
   // Un titre retiré, ou arrivé dans la playlist depuis : la collection n'est plus entière sur l'appareil.
   const missing = tracks.filter((track) => canKeepTrack(track, surface) && !kept.byKey.has(track.key));
-  const collection = { key: wholeKey, kind, title, subtitle, trackKeys: keys };
-  const keepLabel = t(liked ? "keepLiked" : kind === "album" ? "keepAlbum" : "keepPlaylist");
-  const removeLabel = t(liked ? "removeLiked" : kind === "album" ? "removeAlbum" : "removePlaylist");
-
-  if (summary.phase === "none") {
-    if (!keepable) return null;
-    return (
-      <PressableScale pressedScale={0.94} accessibilityRole="button" accessibilityLabel={keepLabel} hitSlop={6} onPress={() => void gestures.keep(tracks, collection)} style={[styles.round, { backgroundColor: colors.pressed, borderColor: colors.line }]}>
-        <Feather name="arrow-down-circle" size={22} color={colors.text} />
-      </PressableScale>
-    );
-  }
-  if (summary.phase === "progress") {
-    const label = t("progress", { done: summary.done, total: summary.total });
-    // Toucher l'anneau ouvre « Sur cet appareil », où se suivent les transferts (lot fl).
-    return (
-      <PressableScale
-        pressedScale={0.94}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint={t("progressOpen")}
-        accessibilityValue={{ min: 0, max: summary.total, now: summary.done }}
-        hitSlop={6}
-        onPress={nav.device}
-        style={[styles.round, { borderColor: colors.line }]}
-      >
-        <ProgressRing fraction={summary.fraction} size={28} stroke={3} color={colors.accent} track={colors.line} />
-      </PressableScale>
-    );
-  }
-  const failed = summary.phase === "failed";
-  const actions: SheetAction[] = [];
-  if (missing.length > 0) actions.push({ key: "missing", icon: "arrow-down-circle", label: t("keepMissing", { count: missing.length }), onPress: () => void gestures.keep(missing, collection) });
-  if (failed && keepable) actions.push({ key: "retry", icon: "rotate-ccw", label: t("retry"), onPress: () => void gestures.keep(tracks, collection) });
-  // Retirer la collection n'emporte pas ce qu'un autre album, une autre playlist ou un geste retient encore.
-  actions.push({ key: "remove", icon: "trash-2", destructive: true, label: removeLabel, onPress: () => void gestures.remove(ownCopies(keys, kept.byKey, kept.collections, wholeKey), wholeKey) });
-  const tone = failed ? theme.statusPairs.error : theme.statusPairs.success;
+  const failed = phase === "failed";
   return (
     <>
-      <PressableScale
-        pressedScale={0.94}
-        accessibilityRole="button"
-        accessibilityLabel={failed ? t("failed") : t("kept")}
-        accessibilityState={{ expanded: open }}
-        hitSlop={6}
-        onPress={() => setOpen(true)}
-        style={[styles.round, { backgroundColor: tone.bg, borderColor: tone.fg }]}
-      >
-        {failed ? <Feather name="alert-triangle" size={20} color={tone.fg} /> : <KeptGlyph size={22} color={tone.fg} />}
-      </PressableScale>
-      <KeptActionsSheet visible={open} onClose={() => setOpen(false)} title={liked ? t("liked") : title} caption={t("keptCount", { count: summary.done })} actions={actions} />
+      <RoundButton ref={anchor} icon={failed ? "warning-bold" : "check_circle-fill"} label={t(failed ? "failed" : "kept")} onPress={() => setOpen(true)} />
+      <Menu
+        anchor={anchor} visible={open} onClose={() => setOpen(false)} title={t("keptCount", { count: done })}
+        items={[
+          ...(missing.length > 0 ? [{ key: "missing", icon: "arrow_line_down-regular" as const, title: t("keepMissing", { count: missing.length }), onPress: () => void gestures.keep(missing, collection) }] : []),
+          ...(failed && keepable ? [{ key: "retry", icon: "arrow_clockwise-bold" as const, title: t("retry"), onPress: () => void gestures.keep(tracks, collection) }] : []),
+          // Retirer la collection n'emporte pas ce qu'un autre album, une autre playlist ou un geste retient encore.
+          { key: "remove", icon: "trash-regular", danger: true, title: t(names[1]), onPress: () => void gestures.remove(ownCopies(keys, kept.byKey, kept.collections, wholeKey), wholeKey) },
+        ]}
+      />
     </>
   );
 }
 
-const styles = StyleSheet.create({
-  round: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth },
+function Ring({ fraction, label, hint, onPress }: { fraction: number; label: string; hint: string; onPress: () => void }) {
+  const { styles } = useSkin();
+  return (
+    <Press label={label} hint={hint} onPress={onPress} style={st.round}>
+      <Animated.View style={[StyleSheet.absoluteFill, st.fill, styles.fill.fill2]} />
+      <ProgressRing fraction={fraction} size={26} stroke={3} />
+    </Press>
+  );
+}
+
+const st = StyleSheet.create({
+  round: { width: 50, height: 50, alignItems: "center", justifyContent: "center" },
+  fill: { borderRadius: 25 },
 });

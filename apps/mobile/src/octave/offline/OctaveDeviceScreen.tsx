@@ -1,45 +1,46 @@
 /**
- * Octave (mobile) — « Sur cet appareil » (`/octave/device`, écran `device` du
- * registre) : la musique que le compte de l'appareil a gardée, lisible SANS
- * RÉSEAU — le pendant de la vue du bureau. Les albums et playlists gardés en
- * entier en tête (toucher les ouvre ici même : leur page d'origine demande le
- * serveur), puis les titres. Hors ligne, seul ce qui est complet.
- *
- * Tout vient de la base locale (`keptMusic.ts`) : aucune requête. Liste
- * virtualisée (rangées à hauteur fixe) ; tablette : étagère plus large, marges du mode.
+ * Octave (mobile) — « SUR CET APPAREIL » : la musique gardée, lisible sans réseau. Combien, quelle place, ce qui arrive, le mode hors
+ * ligne et la tenue à jour ; puis les playlists et les albums, et tous les titres. Une collection s'ouvre comme une page EMPILÉE
+ * (`?c=`) ; une playlist dont la page est gardée s'ouvre SUR SA PAGE (`keptCollectionRoute`). C'est aussi l'accueil d'Octave hors
+ * ligne (`asHome`).
  */
-
 import { useCallback, useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { musicKeys, useLibraryPlaylistOrder } from "@tentacle-tv/api-client";
-import { FlatList, Platform, StyleSheet, Text, View, type ListRenderItem } from "react-native";
-import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { deviceModel, keptBytes, orderDeviceCollections, type DeviceCollection } from "@tentacle-tv/offline-core/music";
-import type { MusicTrack } from "@tentacle-tv/shared/music";
+import { musicKeys, useLibraryPlaylistOrder } from "@tentacle-tv/api-client";
+import { deviceModel, keptBytes, keptCollectionCover, orderDeviceCollections, type DeviceCollection } from "@tentacle-tv/offline-core/music";
+import { GiantTitle, Title, Txt } from "@/kit";
+import { PageHead } from "@/kit/shell";
 import { offlineDiskInfo } from "@/offline/engineApi";
 import { formatBytes } from "@/offline/formatBytes";
 import { useOfflineMode } from "@/offline/useOfflineMode";
-import { keptMusicResourceUri } from "./engineMusic";
-import { OctaveLargeTitle, OctaveSection, OctaveTopBar, useOctaveColors, useOctaveLayout, useOctavePageScroll } from "../layout";
+import { useOctavePageScroll } from "../layout/useOctavePageScroll";
+import { CollectionHead, HEAD_RADIUS, MetaLine } from "../pages/entity/CollectionHead";
+import { HEAD_FROM } from "../pages/entity/TrackCollectionPage";
+import { useCountAndDuration } from "../pages/entity/useCountAndDuration";
+import { usePagesCurrentKey, usePagesPlayer } from "../pages/env/pagesPlayer";
+import { MusicHead } from "../pages/ui/MusicHead";
+import { MusicList, MusicPage } from "../pages/ui/MusicPage";
+import { PlaylistArtwork } from "../pages/ui/PlaylistArtwork";
+import { Shelf } from "../pages/ui/Shelf";
+import { TrackRow } from "../pages/ui/TrackRow";
+import { useCoverFace } from "../pages/ui/useCoverFace";
+import { EmptyState } from "../pages/ui/ViewStates";
+import type { OctaveScreenProps } from "../registry/octaveRegistryTypes";
+import { useOctaveStacked } from "../shell/useOctaveTab";
 import { DeviceCollectionCard } from "./DeviceCollectionCard";
 import { DeviceSummary } from "./DeviceSummary";
-import { DeviceTrackRow } from "./DeviceTrackRow";
+import { keptMusicResourceUri } from "./engineMusic";
 import { KeepCollectionButton } from "./KeepCollectionButton";
 import { keptCollectionRoute } from "./keptCollectionRoute";
 import { playKept } from "./keptPlayPort";
 import { useOfflineSurface } from "./musicOfflineContext";
-import { useOctaveStacked } from "../shell/useOctaveTab";
-import type { OctaveScreenProps } from "../registry/octaveRegistryTypes";
 import { useKeptMusic } from "./useKeptMusic";
-import { DeviceEmpty } from "./DeviceEmpty";
-import type { KeptMusicTrack } from "@tentacle-tv/offline-core";
-import { clipsOffscreenCells } from "../layout/listClipping";
 
-const DEVICE_CONTEXT = "device";
-const NO_KEPT: readonly KeptMusicTrack[] = [];
-const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<MusicTrack>);
+const CONTEXT = "device";
+const NOTHING = { tracks: [], collections: [] };
 
 /** Une taille lisible, ou rien quand le disque ne répond pas. */
 function freeSpaceText(): string | null {
@@ -50,101 +51,82 @@ function freeSpaceText(): string | null {
   }
 }
 
-/** `asHome` : l'ACCUEIL hors ligne (`OctaveHomeScreen`) — la même vue, sans « Retour » (comme la racine de l'onglet « Hors ligne »). */
 export function OctaveDeviceScreen({ params, asHome = false }: OctaveScreenProps & { asHome?: boolean }) {
   const { t } = useTranslation("musicOffline");
   const { t: tm } = useTranslation("music");
-  const colors = useOctaveColors();
-  const layout = useOctaveLayout();
   const surface = useOfflineSurface();
   const offline = useOfflineMode();
   const kept = useKeptMusic();
-  const { scrollY, scrollProps } = useOctavePageScroll();
-  const router = useRouter();
+  const page = useOctavePageScroll();
+  const player = usePagesPlayer();
+  const current = usePagesCurrentKey();
   const stacked = useOctaveStacked();
-  // Une collection s'ouvre comme une page EMPILÉE (`?c=`) : « Retour » et le geste système la referment.
-  const openKey = params.c ?? null;
-  // Une playlist dont la page est gardée s'ouvre SUR SA PAGE (son dernier ordre, le glisser) : `keptCollectionRoute`.
-  const qc = useQueryClient();
-  const openCollection = useCallback(
-    (key: string) =>
-      router.push(
-        keptCollectionRoute(key, (target) =>
-          target.kind === "liked" ? qc.getQueriesData({ queryKey: ["music", "liked"] }).some(([, data]) => data !== undefined) : qc.getQueryData(musicKeys.playlist(target.id)) !== undefined,
-        ) as Href,
-      ),
-    [qc, router],
-  );
+  const openCollection = useOpenKept();
   const model = useMemo(
     // `resolve` : un titre renommé depuis qu'il a été gardé reste à sa place dans sa playlist (comme le bureau).
-    // Hors de la porte (droit `keepOffline` refusé, rien d'Octave hors ligne ici) : rien de gardé ne se montre.
-    () => (surface.visible ? deviceModel(kept.tracks, kept.collections, keptMusicResourceUri, { completeOnly: offline, resolve: (key) => kept.byKey.get(key) }) : { tracks: [], collections: [] }),
+    // Hors de la porte (droit refusé, rien d'Octave hors ligne ici) : rien de gardé ne se montre.
+    () => (surface.visible ? deviceModel(kept.tracks, kept.collections, keptMusicResourceUri, { completeOnly: offline, resolve: (key) => kept.byKey.get(key) }) : NOTHING),
     [surface.visible, kept.tracks, kept.collections, kept.byKey, offline],
   );
   // Les playlists dans l'ordre de la bibliothèque en ligne (relu du cache d'Octave sans réseau), comme le bureau.
   const libraryOrder = useLibraryPlaylistOrder();
   const collections = useMemo(() => orderDeviceCollections(model.collections, libraryOrder), [model.collections, libraryOrder]);
-  const open: DeviceCollection | null = collections.find((c) => c.key === openKey) ?? null;
+  const open: DeviceCollection | null = collections.find((one) => one.key === params.c) ?? null;
   const tracks = open?.tracks ?? model.tracks;
-  const contextId = open ? `${DEVICE_CONTEXT}:${open.key}` : DEVICE_CONTEXT;
+  const contextId = open ? `${CONTEXT}:${open.key}` : CONTEXT;
+  const covers = useMemo(() => (open ? keptCollectionCover(open, kept.tracks, { now: Date.now(), remote: !offline }) : []), [kept.tracks, offline, open]);
+  const face = useCoverFace(open?.key ?? null, covers[0]);
+  const meta = useCountAndDuration(tracks.length, tracks.reduce((sum, track) => sum + (track.durationMs ?? 0), 0));
   // Relue quand la liste change (un titre arrivé, un retrait) : jamais à chaque rendu.
   const free = useMemo(() => (kept.loaded && kept.tracks ? freeSpaceText() : null), [kept.loaded, kept.tracks]);
-  const summary = kept.loaded ? t("view.summary", { tracks: tm("count.tracks", { count: tracks.length }), size: formatBytes(keptBytes(kept.tracks)) }) : null;
-  const title = open?.title ?? t("view.title");
-  const cardWidth = layout.isTablet ? 180 : 148;
+  const play = useCallback((index: number) => playKept(tracks, index, contextId), [tracks, contextId]);
 
-  const onPlay = useCallback((index: number) => playKept(tracks, index, contextId), [tracks, contextId]);
-  const renderItem = useCallback<ListRenderItem<MusicTrack>>(({ item, index }) => <DeviceTrackRow track={item} index={index} onPlay={onPlay} />, [onPlay]);
-
-  const header = (
-    <View>
-      <OctaveLargeTitle
-        title={title}
-        subtitle={open ? (open.subtitle ?? undefined) : offline ? t("view.kicker") : t("view.kickerOnline")}
-        scrollY={scrollY}
-        accessory={open ? <KeepCollectionButton kind={open.kind} collectionKey={open.key.slice(open.key.indexOf(":") + 1)} title={open.title} subtitle={open.subtitle} tracks={open.tracks} /> : undefined}
-      />
-      {!open && <DeviceSummary summary={summary} free={free} offline={offline} canKeep={surface.library} />}
-      {kept.loaded && model.tracks.length === 0 && <DeviceEmpty />}
-      {!open && collections.length > 0 && (
-        <OctaveSection title={t("view.collections")}>
-          <FlatList
-            horizontal
-            data={collections}
-            keyExtractor={(c) => c.key}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: layout.gap }}
-            renderItem={({ item }) => <DeviceCollectionCard collection={item} width={cardWidth} kept={kept.tracks ?? NO_KEPT} offline={offline} onOpen={openCollection} />}
-          />
-        </OctaveSection>
-      )}
-      {!open && tracks.length > 0 && <Text style={[styles.heading, { color: colors.text }]}>{t("view.tracks")}</Text>}
-    </View>
+  const none = kept.loaded && model.tracks.length === 0;
+  const summary = kept.loaded && !none ? [t("view.summary", { tracks: tm("count.tracks", { count: tracks.length }), size: formatBytes(keptBytes(kept.tracks)) }), free ? t("view.freeOnDevice", { size: free }) : null].filter(Boolean).join(" ") : null;
+  const header = open ? (
+    <CollectionHead
+      title={open.title} art={(size) => <PlaylistArtwork urls={covers} size={size} radius={HEAD_RADIUS} />} scrollY={page.scrollY} canPlay={tracks.length > 0}
+      meta={<MetaLine parts={[open.subtitle, meta]} />} onPlay={() => playKept(tracks, 0, contextId)} onShuffle={() => player?.playShuffled(tracks, contextId)}
+    >
+      <KeepCollectionButton kind={open.kind} collectionKey={open.key.slice(open.key.indexOf(":") + 1)} title={open.title} subtitle={open.subtitle} tracks={open.tracks} />
+    </CollectionHead>
+  ) : (
+    <>
+      <GiantTitle size="page" max={46}>{t("view.title")}</GiantTitle>
+      <Txt tone="ink2" style={st.summary}>{summary ?? t(offline ? "view.kicker" : "view.kickerOnline")}</Txt>
+      <DeviceSummary offline={offline} canKeep={surface.library} />
+      {none ? <EmptyState icon="arrow_line_down-regular" title={t("view.empty")} hint={t("view.emptyHint")} /> : null}
+      <Shelf title={t("view.collections")} items={collections} keyOf={(one) => one.key} render={(one, w) => <DeviceCollectionCard collection={one} width={w} kept={kept.tracks} offline={offline} onOpen={openCollection} />} />
+      {tracks.length > 0 ? <View style={st.tracks}><Title size="section">{t("view.tracks")}</Title></View> : null}
+    </>
   );
-
+  // La racine de l'onglet « Hors ligne », et l'accueil sans réseau : pas de retour. Empilée (une collection, ou ouverte
+  // par-dessus le compte ou la pastille du mode hors ligne), elle le garde.
+  const root = open === null && (asHome || !stacked);
   return (
-    <View style={[styles.page, { backgroundColor: colors.ink }]}>
-      <AnimatedFlatList
-        {...scrollProps}
-        data={tracks}
-        keyExtractor={(track) => track.key}
-        renderItem={renderItem}
-        ListHeaderComponent={header}
-        contentContainerStyle={[scrollProps.contentContainerStyle, { paddingHorizontal: layout.gutter }]}
-        style={styles.page}
-        initialNumToRender={14}
-        windowSize={7}
-        removeClippedSubviews={clipsOffscreenCells(Platform.OS)}
-        showsVerticalScrollIndicator={false}
+    <MusicPage face={face}>
+      <MusicList
+        page={page} root={root} data={tracks} keyExtractor={(track) => track.key} ListHeaderComponent={header}
+        renderItem={({ item, index }) => <TrackRow track={item} index={index} list={tracks} contextId={contextId} playing={current === item.key} onPlay={play} />}
       />
-      {/* Racine de l'onglet « Hors ligne » (lot fl) : pas de « Retour », comme Bibliothèque ; empilée (une collection,
-          ou ouverte par-dessus le compte ou la capsule du mode hors ligne), elle le garde. */}
-      <OctaveTopBar scrollY={scrollY} title={title} back={open !== null || (!asHome && stacked)} />
-    </View>
+      {root ? <MusicHead page={page} title={t("view.title")} /> : <PageHead title={open?.title ?? t("view.title")} scrollY={page.scrollY} from={open ? HEAD_FROM : undefined} />}
+    </MusicPage>
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1 },
-  heading: { fontSize: 21, fontWeight: "700", letterSpacing: -0.3, marginTop: 8, marginBottom: 8 },
+/** Ouvrir une collection gardée : sur sa page quand elle est gardée aussi (son dernier ordre, ses poignées), sinon ici. */
+function useOpenKept(): (key: string) => void {
+  const router = useRouter();
+  const qc = useQueryClient();
+  return useCallback((key) => {
+    const known = keptCollectionRoute(key, (target) => (target.kind === "liked"
+      ? qc.getQueriesData({ queryKey: ["music", "liked"] }).some(([, data]) => data !== undefined)
+      : qc.getQueryData(musicKeys.playlist(target.id)) !== undefined));
+    router.push(known as Href);
+  }, [qc, router]);
+}
+
+const st = StyleSheet.create({
+  summary: { marginTop: 8, marginBottom: 18 },
+  tracks: { marginTop: 32, marginBottom: 8 },
 });

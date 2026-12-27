@@ -8,8 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import type { PageSuggestionsTold } from "@tentacle-tv/core/generated/octave/PageSuggestionsTold";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { usePagesPlayer } from "../../pages";
-import { usePagesPlayerSelector } from "../../pages/env/pagesPlayer";
+import { usePagesPlayer, usePagesPlayerSelector } from "../../pages/env/pagesPlayer";
 import { useContinuousOn } from "../../player/useContinuousOn";
 
 /** Toucher le titre `key` de la rubrique : il joue, la suite continue. */

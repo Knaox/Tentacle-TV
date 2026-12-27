@@ -10,7 +10,8 @@ import { useTranslation } from "react-i18next";
 import { useImportInto, type ImportIntoState, type ImportIntoTarget } from "@tentacle-tv/api-client";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
 import { haptic } from "@/utils/haptics";
-import { showNotice, useOctavePagesProvider } from "../../../pages";
+import { showNotice } from "../../../pages/env/notices";
+import { useOctavePagesProvider } from "../../../pages/env/pagesEnv";
 import { toReleaseFiles, type PhonePick } from "../../../releases/phoneReleaseFiles";
 
 const MOBILE_CHUNK_BYTES = 2 * 1024 * 1024;
