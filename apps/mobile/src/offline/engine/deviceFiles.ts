@@ -43,16 +43,6 @@ export function localExists(uri: string): boolean {
   }
 }
 
-/** La taille d'un fichier, `null` s'il n'est pas là. */
-export function localSize(uri: string): number | null {
-  try {
-    const file = new File(uri);
-    return file.exists ? file.size : null;
-  } catch {
-    return null;
-  }
-}
-
 export function removeLocal(uri: string): void {
   try {
     const file = new File(uri);

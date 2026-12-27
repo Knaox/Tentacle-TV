@@ -7,9 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { askCore, readyCoreDoor, useCoreQuery, useCoreScreenActive } from "@tentacle-tv/api-client";
 import type { TitleReel } from "@tentacle-tv/core/generated/TitleReel";
 import { picturePixels } from "@/core/picturePixels";
-import { useCellularAck } from "@/offline/deviceSettings";
-import { useWifiOnly } from "@/offline/settings";
-import { wifiBlocked } from "@/offline/transferGate";
+import { useTransferWait } from "@/offline/transferGate";
 import { useConnectivity } from "@/offline/useConnectivity";
 import { useDataSaverActive } from "@/offline/useDataSaver";
 
@@ -28,8 +26,8 @@ export interface Reel {
 export function useReel(itemId: string, wanted: boolean): Reel {
   const { data, reload } = useCoreQuery(wanted ? { domain: "library", type: "titleReel", itemId } : null);
   const { networkType } = useConnectivity();
-  // Un réseau pas encore reconnu ne lance rien (la règle de `transfersAllowedNow`).
-  const blocked = wifiBlocked({ wifiOnly: useWifiOnly(), networkType, cellularAck: useCellularAck() }) || networkType === "unknown";
+  // Ce que la file des titres gardés attendrait, dit par le moteur ; un réseau pas encore reconnu ne lance rien non plus.
+  const blocked = useTransferWait() !== null || networkType === "unknown";
   const saving = useDataSaverActive();
   const front = useCoreScreenActive();
   const [failed, setFailed] = useState(false);
