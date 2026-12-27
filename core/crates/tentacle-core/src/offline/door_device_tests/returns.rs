@@ -45,8 +45,13 @@ fn a_kept_title_is_judged_as_soon_as_it_has_arrived() {
     assert!(asked.url.ends_with(VISIBILITY), "{}", asked.url);
     let file = bench.keep(super::super::door_engine_tests::kit::original(PULP, 4));
     let (_, request) = super::super::door_engine_tests::kit::transfer(&bench.events());
+    let before = bench.host.http.count(HttpMethod::Post, VISIBILITY);
     bench.deliver(file, &request, b"pulp");
     bench.host.settle();
+    // Celui qui arrive juste derrière attend les suivants : une demande pour tous, pas une par titre.
+    assert_eq!(bench.host.http.count(HttpMethod::Post, VISIBILITY), before);
+    bench.host.advance(10_000);
+    assert_eq!(bench.host.http.count(HttpMethod::Post, VISIBILITY), before + 1);
     assert_eq!(bench.state(PULP), json!(null), "caché par le serveur");
     assert_eq!(bench.state(TOY)["status"], "complete");
 }

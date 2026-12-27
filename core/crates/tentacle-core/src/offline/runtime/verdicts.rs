@@ -31,6 +31,9 @@ const MAX_ITEMS: usize = 200;
 /// Des titres viennent d'être cachés : la question se repose, deux fois.
 const ASK_AGAIN_MS: [u64; 2] = [45_000, 300_000];
 
+/// Entre deux jugements d'arrivées : vingt musiques gardées d'un coup se jugent en deux ou trois fois, pas en vingt.
+const ARRIVALS_REST_MS: i64 = 10_000;
+
 /// Retient le verdict ; vrai s'il a changé quelque chose, et les listes se relisent.
 pub fn record(context: &CoreContext, identity: &str, verdict: &OfflineVisibilityVerdict) -> Result<bool, Refusal> {
     let changed = with_base(context, |opened| {
@@ -115,9 +118,11 @@ async fn ask(context: &CoreContext) -> Result<bool, Refusal> {
     record(context, &user_id, &verdict)
 }
 
-/// La file a bougé : un titre de plus ou de moins se juge à son tour.
+/// La file a bougé : un titre de plus ou de moins se juge à son tour. Le premier tout de suite, ceux qui le suivent de près
+/// ensemble : chaque demande porte TOUS les titres gardés.
 pub(super) fn kept_changed(context: &CoreContext) {
-    let judged = context.read_state(|state: &OfflineState| state.local.judged.clone());
+    let (judged, at) =
+        context.read_state(|state: &OfflineState| (state.local.judged.clone(), state.local.arrivals_judged_at));
     // Rien de jugé encore : le prochain retour en ligne s'en charge.
     let Some(judged) = judged else { return };
     if kept(context).is_none_or(|(_, ids)| ids == judged) {
@@ -125,8 +130,16 @@ pub(super) fn kept_changed(context: &CoreContext) {
     }
     // Une panne ne se retente pas à chaque octet reçu : le retour en ligne, lui, rejuge tout.
     context.with_state(|state: &mut OfflineState| state.local.judged = None);
+    let rest = at.map_or(0, |at| {
+        (at + ARRIVALS_REST_MS - context.now_ms()).clamp(0, ARRIVALS_REST_MS)
+    });
     let task = context.clone();
     context.tasks.spawn(async move {
+        if rest > 0 {
+            task.timers.wait(rest.unsigned_abs()).await;
+        }
+        let now = task.now_ms();
+        task.with_state(|state: &mut OfflineState| state.local.arrivals_judged_at = Some(now));
         let _ = judge(&task).await;
     });
 }

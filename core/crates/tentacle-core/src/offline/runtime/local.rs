@@ -37,6 +37,8 @@ pub struct OfflineLocalState {
     pub last_full_sync_at: Option<i64>,
     /// Les titres entiers que le serveur a jugés en dernier (`runtime/verdicts.rs`).
     pub judged: Option<Vec<String>>,
+    /// Quand un titre ARRIVÉ a été jugé pour la dernière fois : ceux qui le suivent de près attendent d'être plusieurs.
+    pub arrivals_judged_at: Option<i64>,
     /// Des titres viennent d'être cachés : la question se reposera (une seule attente à la fois).
     pub asking_again: bool,
     /// Le serveur refuse de garder : la question se repose toute seule (`surface.rs`).
