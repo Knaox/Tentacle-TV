@@ -5,8 +5,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Bone, Gutter, PageBelow, Panel, SkinProvider, Txt, useContentWidth, useKitSize, useLook, useSceneHeight } from "@/kit";
-import { ScreenScroll } from "@/kit/navigation";
+import { Bone, Panel, SkinProvider, Txt, useContentWidth, useKitSize, useLook, useSceneHeight } from "@/kit";
 import { FicheBar } from "@/components/detail/FicheBar";
 import type { Seed } from "../act/seeds";
 import { useViewScope } from "../act/ViewScope";
@@ -20,7 +19,15 @@ import { PageBody } from "./PageBody";
 import { PictureScene, useDrift, type SceneFace } from "./ViewScene";
 import { ViewHost } from "./ViewHost";
 
-interface ExtensionFicheProps { address: ViewAddress; view: OpenView; seed: Seed | null }
+interface ExtensionFicheProps {
+  /** Pas encore connue (un lien qu'on suit) : la fiche est déjà là, avec ce que la carte savait. */
+  address: ViewAddress | null;
+  view: OpenView;
+  seed: Seed | null;
+}
+
+const BLANK: ViewDocument = { title: "", subtitle: null, toolbar: [], body: [], width: null, state: {}, open: null, refresh: null } as unknown as ViewDocument;
+const NOWHERE: ViewAddress = { pluginId: "", path: "", state: {} };
 
 /** L'en-tête d'une vue qui s'ouvre comme une fiche. */
 export const ficheHeader = (doc: ViewDocument): NodeOf<"header"> | null => (doc.body[0]?.kind === "header" && (doc.body[0].image || doc.body[0].backdrop) ? doc.body[0] : null);
@@ -33,8 +40,8 @@ export const ExtensionFiche = memo(function ExtensionFiche({ address, view, seed
   const title = header?.title ?? doc?.title ?? seed?.title ?? "";
   return (
     <SkinProvider face={look}>
-      <ViewHost address={address} view={view} place="page">
-        {doc && header ? <Loaded doc={doc} header={header} view={view} seed={seed} /> : <FicheWaiting seed={seed} />}
+      <ViewHost address={address ?? NOWHERE} view={view} place="page">
+        <Body doc={doc} header={header} view={view} seed={seed} />
         <Bar title={title} header={header} face={look} />
       </ViewHost>
     </SkinProvider>
@@ -57,30 +64,39 @@ function sortActions(actions: readonly ViewAction[]) {
   return { lead, rounds, others };
 }
 
-const faceOf = (header: NodeOf<"header">, seed: Seed | null): SceneFace => ({
+const faceOf = (header: NodeOf<"header"> | null, seed: Seed | null): SceneFace => (header === null ? {
+  title: seed?.title ?? "", meta: [], badges: seed?.badges ?? [], backdrop: seed?.backdrop, poster: seed?.image,
+} : {
   title: header.title, logo: header.logo?.url, eyebrow: header.eyebrow ?? null, meta: header.subtitle && !header.eyebrow ? [header.subtitle, ...header.meta] : header.meta, badges: header.badges,
   // Le fond ne vient pas toujours avec la vue : celui de la carte tient sa place.
   backdrop: header.backdrop?.url || seed?.backdrop, poster: header.image?.url || seed?.image,
 });
 
-function Loaded({ doc, header, view, seed }: { doc: ViewDocument; header: NodeOf<"header">; view: OpenView; seed: Seed | null }) {
+const NO_ACTIONS: readonly ViewAction[] = [];
+
+/**
+ * Une seule scène, du doigt posé à la vue arrivée : l'image de la carte y reste, ses précisions s'ajoutent. Deux scènes, et
+ * l'affiche disparaissait un quart de seconde quand la vue venait remplacer l'attente.
+ */
+function Body({ doc, header, view, seed }: { doc: ViewDocument | null; header: NodeOf<"header"> | null; view: OpenView; seed: Seed | null }) {
   const { pad } = useKitSize();
   const face = useMemo(() => faceOf(header, seed), [header, seed]);
   const height = useSceneHeight(face.backdrop ? "film" : "poster");
   const room = useContentWidth();
   const drift = useDrift();
-  const plan = useMemo(() => planPage(doc.body, true), [doc]);
+  const plan = useMemo(() => planPage(doc?.body ?? [], true), [doc]);
   const { refresh } = view;
-  const { lead, rounds, others } = useMemo(() => sortActions(header.actions), [header]);
+  const { lead, rounds, others } = useMemo(() => sortActions(header?.actions ?? NO_ACTIONS), [header]);
   // Le dernier bouton partage sa ligne avec les ronds s'il y garde un mot entier ; sinon ils ont la leur.
   const shared = others.length > 0 && rounds.length > 0 && room - rounds.length * 60 >= 196;
   const at = "n.0";
-  const journey = header.journey ?? null;
+  const journey = header?.journey ?? null;
+  const text = header?.text ?? null;
   const scene = (
-    <PictureScene face={face} height={height} artStyle={drift} max={pad ? 116 : 96}>
+    <PictureScene face={face} height={height} artStyle={drift} max={pad ? 116 : 96} waiting={!face.backdrop && !face.poster}>
       {pad ? (
         <>
-          {header.text ? <Txt kind="lead" tone="ink2" lines={3} style={st.story}>{header.text}</Txt> : null}
+          {text ? <Txt kind="lead" tone="ink2" lines={3} style={st.story}>{text}</Txt> : null}
           {journey ? <JourneyRibbon journey={journey} named style={st.padJourney} /> : null}
           <View style={st.padActions}>
             {lead ? <ActionButton action={lead} at={at} lead glass /> : null}
@@ -91,7 +107,7 @@ function Loaded({ doc, header, view, seed }: { doc: ViewDocument; header: NodeOf
       ) : null}
     </PictureScene>
   );
-  const under = pad ? null : (
+  const under = header === null ? <Waiting /> : pad ? null : (
     <View style={st.under}>
       {lead ? <ActionButton action={lead} at={at} lead wide size="big" /> : null}
       {journey ? <Panel loose style={st.journey}><JourneyRibbon journey={journey} named /></Panel> : null}
@@ -101,29 +117,21 @@ function Loaded({ doc, header, view, seed }: { doc: ViewDocument; header: NodeOf
           {rounds.length > 0 ? <View style={shared ? st.rounds : st.roundsAlone}>{rounds.map((action) => <ActionRound key={action.id} action={action} at={at} />)}</View> : null}
         </View>
       ) : null}
-      {header.text ? <Txt kind="lead" tone="ink2">{header.text}</Txt> : null}
+      {text ? <Txt kind="lead" tone="ink2">{text}</Txt> : null}
     </View>
   );
-  return <PageBody doc={doc} plan={plan} onRefresh={() => refresh(true)} onFace={noFace} scene={scene} lead={under} />;
+  return <PageBody doc={doc ?? BLANK} plan={plan} onRefresh={() => refresh(true)} onFace={noFace} scene={scene} lead={under} />;
 }
 const noFace = () => undefined;
 
-/** Ce que la carte savait : son nom sur son image. Les places du reste. */
-export function FicheWaiting({ seed }: { seed: Seed | null }) {
+/** Les places de ce qui va venir, sous l'image. */
+function Waiting() {
   const { t } = useTranslation("extensionViews");
-  const { pad } = useKitSize();
-  const height = useSceneHeight(seed?.backdrop || !seed?.image ? "film" : "poster");
-  const face: SceneFace = { title: seed?.title ?? "", meta: [], badges: seed?.badges ?? [], backdrop: seed?.backdrop, poster: seed?.image };
   return (
-    <ScreenScroll>
-      <PictureScene face={face} height={height} max={pad ? 116 : 96} waiting={!seed?.backdrop && !seed?.image} />
-      <PageBelow>
-        <Gutter style={st.waiting}>
-          <View accessible accessibilityLabel={t("loading")}><Bone height={56} radius={28} /></View>
-          <Bone height={14} radius={7} rank={1} /><Bone height={14} radius={7} width="84%" rank={2} /><Bone height={14} radius={7} width="60%" rank={3} />
-        </Gutter>
-      </PageBelow>
-    </ScreenScroll>
+    <View style={st.waiting}>
+      <View accessible accessibilityLabel={t("loading")}><Bone height={56} radius={28} /></View>
+      <Bone height={14} radius={7} rank={1} /><Bone height={14} radius={7} width="84%" rank={2} /><Bone height={14} radius={7} width="60%" rank={3} />
+    </View>
   );
 }
 
@@ -138,5 +146,5 @@ const st = StyleSheet.create({
   under: { gap: 14, marginBottom: 26 },
   journey: { paddingVertical: 16 },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 },
-  waiting: { paddingTop: 16, gap: 14 },
+  waiting: { gap: 14 },
 });
