@@ -4,7 +4,7 @@
 
 use super::door_actions::{load, save};
 use super::model::AccountRef;
-use super::remembering::{remember, remember_session};
+use super::remembering::{refresh, remember, remember_session};
 use super::roster::sign_out_account;
 use super::servers::{DirectServer, ServerSeen, direct_servers, note_server};
 use super::session_link::{drop_secret, read_secret};
@@ -68,6 +68,19 @@ pub async fn session_restored(context: &CoreContext, session: &Session) -> Resul
         return Ok(());
     }
     session_opened(context, session).await
+}
+
+/// Le compte ouvert vient de changer chez Jellyfin (sa photo) : la mémoire de l'appareil le relit, sans
+/// attendre qu'un écran y pense. C'est elle que lisent la famille sans serveur et « Qui regarde ? ».
+pub async fn current_changed(context: &CoreContext) -> Result<(), Refusal> {
+    let direct = context
+        .session
+        .current()
+        .is_some_and(|session| session.mode == SessionMode::Direct);
+    if direct {
+        refresh(context, load(context).await?).await?;
+    }
+    Ok(())
 }
 
 /// Le jeton de ce compte vient de mourir sans passer par les comptes — fin de

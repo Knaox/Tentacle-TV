@@ -50,7 +50,7 @@ pub use door::{
 };
 pub(crate) use door_actions::sign_out_active;
 pub use for_session::{
-    account_signed_out, known_servers, remember_current, server_seen, session_opened, session_restored,
+    account_signed_out, current_changed, known_servers, remember_current, server_seen, session_opened, session_restored,
 };
 pub use hints::{HintRefusal, checked_hint, direct_hints, direct_set_hint};
 pub use jellyfin_prefs::{

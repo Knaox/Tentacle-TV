@@ -63,6 +63,16 @@ fn an_administrator_creates_a_hidden_guest_opened_on_this_device() {
     open(&host, &guest);
     let current = host.ask(json!({ "domain": "session", "type": "current" }));
     assert_eq!(current["data"]["userId"], guest);
+    // Sa page Famille : il voit tout le monde, il ne gère rien, son code est à qui l'a créé.
+    let page = host.ask(json!({ "domain": "family", "type": "familyPage" }))["data"].clone();
+    assert_eq!(
+        (
+            &page["ownPin"],
+            &page["addGuest"]["shown"],
+            page["people"].as_array().map(Vec::len)
+        ),
+        (&Value::Null, &json!(false), Some(2))
+    );
 }
 
 #[test]

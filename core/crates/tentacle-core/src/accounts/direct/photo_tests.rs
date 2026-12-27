@@ -4,6 +4,7 @@
 use serde_json::{Value, json};
 
 use super::door_tests::{LEA, ask, two_accounts};
+use super::model::DEVICE_ACCOUNTS_KEY;
 use super::picker::profile_photo_url;
 use crate::accounts::avatars::POSTED_PHOTO_MS;
 use crate::host::HttpMethod;
@@ -74,6 +75,11 @@ fn the_photo_posted_here_wins_over_the_directory_read_before_it() {
         json!({ "type": "avatarUpload", "image": "UklGRg==", "contentType": "image/webp" }),
     );
     assert_eq!(sent["data"]["imageTag"], "neuve", "{sent}");
+    let kept = host.platform.item(DEVICE_ACCOUNTS_KEY).unwrap_or_default();
+    assert!(
+        kept.contains("neuve"),
+        "l'appareil la retient sans qu'un écran le demande : {kept}"
+    );
     let refreshed = ask(&host, json!({ "type": "directRefresh" }));
     assert_eq!(lea_tag(&refreshed), (json!("neuve"), json!("neuve")), "aussitôt");
     let state = ask(&host, json!({ "type": "directState" }));

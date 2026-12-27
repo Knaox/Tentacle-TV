@@ -49,6 +49,7 @@ fn person_of(context: &CoreContext, view: &FamilyView, tile: &FamilyTile) -> Fam
 /// Un geste qui a un sens pour ce compte se montre avec son obstacle ; celui que Jellyfin réserve à ses
 /// administrateurs aussi : l'écran dit pourquoi, il ne le cache pas.
 fn guests_offer(view: &FamilyView) -> FamilyGrowthOffer {
+    // Un invité regarde, il ne gère rien : pas même un geste fermé.
     let blocked = view.guests_block.map(|block| {
         match block {
             GuestsBlock::NotAdministrator => "familyDirect:guestsNotAdministrator",
@@ -60,7 +61,7 @@ fn guests_offer(view: &FamilyView) -> FamilyGrowthOffer {
         .to_owned()
     });
     FamilyGrowthOffer {
-        shown: view.role.is_some(),
+        shown: matches!(view.role, Some(FamilyProfileKind::Owner | FamilyProfileKind::Member)),
         blocked,
     }
 }
@@ -104,10 +105,13 @@ pub(super) fn page(context: &CoreContext, view: &FamilyView, own_pin: Option<boo
         add_member: view.can_add_member,
         can_found: view.can_found,
         joinable: view.joinable.clone(),
-        own_pin: own_pin.map(|has_pin| FamilyOwnPin {
-            has_pin,
-            advised: joined && !has_pin,
-        }),
+        // Le code d'un invité est à qui l'a créé, comme avec un serveur.
+        own_pin: own_pin
+            .filter(|_| view.role != Some(FamilyProfileKind::Guest))
+            .map(|has_pin| FamilyOwnPin {
+                has_pin,
+                advised: joined && !has_pin,
+            }),
         can_leave: view.role == Some(FamilyProfileKind::Member),
         can_dissolve: view.role == Some(FamilyProfileKind::Owner) && view.writable,
         notes,
