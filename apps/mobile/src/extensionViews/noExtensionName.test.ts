@@ -22,8 +22,6 @@ const WIRE = [
 
 /** Ce qui reste chez d'autres axes, demandé par écrit (`extensions-DEMANDE-1.md`). La liste ne peut que raccourcir. */
 const ELSEWHERE = new Set([
-  "src/screens/settings/NotificationsScreen.tsx",
-  "src/components/settings/personalization/PersonalizationRecoSection.tsx",
   "src/octave/pages/env/pagesEnv.ts",
   "src/octave/pages/search/OctaveSearchScreen.tsx",
   "src/octave/pages/actions/trackSheetActions.ts",
