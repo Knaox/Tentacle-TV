@@ -21,10 +21,18 @@ use crate::offline::rights::{
     keep_right_of, last_keep_right, offline_surface_of, remember_keep_right,
 };
 use crate::offline::rules::catalog::{DeviceIndex, DeviceItemState};
+use crate::offline::state::OfflineState;
 use crate::session::SessionMode;
 
 const ABILITIES: &str = "account.abilities";
 const ABILITIES_PATH: &str = "/api/account/abilities";
+/// Un refus se redemande : vite d'abord (un serveur essoufflé), puis à ce rythme.
+const REFUSED_SOON_MS: [u64; 2] = [5_000, 30_000];
+const REFUSED_EVERY_MS: u64 = 300_000;
+/// Au-delà de la mémoire du serveur (`POLICY_TTL_MS`, trente secondes).
+const CONFIRM_MS: u64 = 35_000;
+/// Au retour devant, les droits relus depuis moins que cela valent encore.
+const FRONT_INTERVAL_MS: i64 = 60_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -141,27 +149,93 @@ pub async fn view(context: &CoreContext) -> OfflineSurfaceView {
     }
 }
 
-/// Relit au serveur ce que ce compte peut garder, et le retient. Une panne laisse le dernier mot en vigueur.
+/// Relit au serveur ce que ce compte peut garder, et le retient. Une panne laisse le dernier mot en vigueur ; un refus
+/// se redemande : il peut n'être qu'un doute, ou ne plus valoir sans que personne l'annonce.
 pub async fn learn(context: &CoreContext) {
-    let Some(user_id) = own_session(context).filter(|_| !offline_now(context)) else {
+    if read_right(context).await == Some(false) {
+        ask_again(context);
+    }
+}
+
+/// Un droit vient de changer. Le serveur garde trente secondes ce que Jellyfin lui a dit : prévenue aussitôt, l'app
+/// peut lire la réponse d'avant. Une seconde question, passé ce délai, a le dernier mot.
+pub async fn learn_a_change(context: &CoreContext) {
+    learn(context).await;
+    if context.with_state(|state: &mut OfflineState| std::mem::replace(&mut state.local.confirming_right, true)) {
         return;
-    };
+    }
+    let task = context.clone();
+    context.tasks.spawn(async move {
+        task.timers.wait(CONFIRM_MS).await;
+        task.with_state(|state: &mut OfflineState| state.local.confirming_right = false);
+        learn(&task).await;
+    });
+}
+
+/// L'app revient devant : elle a pu manquer l'annonce d'un droit changé. Au plus une fois par minute.
+pub async fn learn_in_front(context: &CoreContext) {
+    let now_ms = context.now_ms();
+    let fresh = context.read_state(|state: &OfflineState| {
+        (state.local.learned_ms).is_some_and(|at| now_ms.saturating_sub(at) < FRONT_INTERVAL_MS)
+    });
+    if !fresh {
+        learn(context).await;
+    }
+}
+
+/// Ce que le serveur vient de dire du droit de garder ; `None` : rien (hors ligne, panne, serveur d'avant, direct).
+async fn read_right(context: &CoreContext) -> Option<bool> {
+    let user_id = own_session(context).filter(|_| !offline_now(context))?;
     let before = view(context).await;
+    let now_ms = context.now_ms();
+    context.with_state(|state: &mut OfflineState| state.local.learned_ms = Some(now_ms));
     let _ = keep_capabilities(context, true).await;
+    let mut right = None;
     if context.capabilities.server_has(ABILITIES)
         && let Ok(server) = context.tentacle()
         && let Ok(said) = server.get::<Value>(ABILITIES_PATH).await
         // La session a pu changer pendant la question : un profil ne parle jamais au nom du compte.
         && own_session(context).as_deref() == Some(user_id.as_str())
     {
-        let right = said.get("keepOffline").and_then(Value::as_bool) == Some(true);
-        if let Some(next) = remember_keep_right(remembered(context).await.as_deref(), &user_id, right) {
-            let _ = context.services.store.set(OFFLINE_KEEP_RIGHT_KEY, &next).await;
-        }
+        // Une réponse qui n'en parle pas n'est pas un refus.
+        right = said.get("keepOffline").and_then(Value::as_bool);
+    }
+    if let Some(right) = right
+        && let Some(next) = remember_keep_right(remembered(context).await.as_deref(), &user_id, right)
+    {
+        let _ = context.services.store.set(OFFLINE_KEEP_RIGHT_KEY, &next).await;
     }
     if view(context).await != before {
         announce_changed(context);
     }
+    right
+}
+
+/// Le dernier mot retenu pour le compte de la session est-il un refus ?
+async fn refused(context: &CoreContext) -> bool {
+    let Some(user_id) = own_session(context) else {
+        return false;
+    };
+    last_keep_right(remembered(context).await.as_deref(), Some(&user_id)) == Some(false)
+}
+
+/// Refusé : le serveur dit « non » aussi quand Jellyfin tarde à lui répondre, et un droit rendu dans le tableau de bord
+/// de Jellyfin ne s'annonce pas. La question revient vite, puis toutes les cinq minutes, app devant, tant qu'il refuse.
+fn ask_again(context: &CoreContext) {
+    if context.with_state(|state: &mut OfflineState| std::mem::replace(&mut state.local.asking_right, true)) {
+        return;
+    }
+    let task = context.clone();
+    context.tasks.spawn(async move {
+        let mut soon = REFUSED_SOON_MS.into_iter();
+        while refused(&task).await {
+            task.timers.wait(soon.next().unwrap_or(REFUSED_EVERY_MS)).await;
+            if !super::device::behind(&task) && refused(&task).await {
+                let _ = read_right(&task).await;
+            }
+        }
+        task.with_state(|state: &mut OfflineState| state.local.asking_right = false);
+    });
 }
 
 pub fn on_device(context: &CoreContext) -> OfflineOnDevice {

@@ -182,6 +182,27 @@ pub(super) fn opened(context: &CoreContext) {
     returns::on_return(context, true);
 }
 
+/// L'app est-elle derrière ? Un ordinateur ne le dit jamais : non.
+pub(super) fn behind(context: &CoreContext) -> bool {
+    context.read_state(|state: &OfflineState| state.device.facts.is_some_and(|facts| facts.behind))
+}
+
+/// Un compte vu pour la première fois sur cet appareil : ses trente jours hors ligne commencent.
+pub(super) async fn first_seen(context: &CoreContext) {
+    if context.read_state(|state: &OfflineState| state.device.facts.is_some()) {
+        crate::offline::intents::keep::first_photo(context).await;
+    }
+}
+
+/// Un autre compte, base déjà ouverte : ce qui se fait à l'ouverture se fait pour lui aussi, sans attendre le prochain
+/// lancement. Son droit de garder et sa date de contact en viennent ; en direct, rien d'autre ne les apprend.
+pub(super) fn account_changed(context: &CoreContext) {
+    let carried = context.read_state(|state: &OfflineState| state.device.facts.is_some());
+    if carried && context.session.user_id().is_some() {
+        returns::on_return(context, true);
+    }
+}
+
 /// La file a bougé : les droits d'un titre arrivé se jugent.
 pub(super) fn kept_changed(context: &CoreContext) {
     if context.read_state(|state: &OfflineState| state.device.facts.is_some()) {
