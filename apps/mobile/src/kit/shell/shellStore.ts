@@ -14,6 +14,8 @@ export interface MiniPlayerProps { layout: MiniLayout }
 export interface MusicShell {
   tabs: ShellTabs;
   column: { sections: ColumnSection[]; foot: (thin: boolean) => ReactNode };
+  /** Son apparence, quand elle n'est pas celle de l'app : la barre et la colonne la portent aussi. */
+  Appearance: ComponentType<{ children: ReactNode }>;
 }
 
 export interface ShellState {
