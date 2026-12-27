@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Intent } from "@tentacle-tv/core";
 import { CoreScreenActive } from "./coreScreenActive";
-import { attachCoreData } from "./coreData";
+import { attachCoreData, OPENING_PATIENCE_MS } from "./coreData";
 import { coreKey } from "./coreKey";
 import { FakeCore, homeRow, refuse } from "./testing";
 import { useCoreQuery, type CoreQuery } from "./useCoreQuery";
@@ -166,5 +166,53 @@ describe("à l'ouverture", () => {
     await core.settle(() => answer(["frais"]));
     expect(seen.resume).toMatchObject({ data: ["frais"], refreshing: false });
     expect(core.count("library.homeRowCards")).toBe(1);
+  });
+
+  it("un moteur qui ne dit pas ce qu'il a gardé ne retient personne : la lecture part, l'écran se remplit", async () => {
+    await core.stop();
+    core = new FakeCore();
+    core.on("library.homeRowCards", () => ["frais"]);
+    await core.start({ "freshness.launch": () => new Promise(() => {}) });
+    await core.mount(rig("resume", homeRow("resume")));
+    // Pendant ce temps : la silhouette, jamais un refus ni une page vide.
+    expect(seen.resume).toMatchObject({ status: "loading", code: null });
+    await core.settle(() => new Promise((resolve) => setTimeout(resolve, OPENING_PATIENCE_MS)));
+    expect(seen.resume).toMatchObject({ status: "ready", data: ["frais"] });
+  });
+
+  /** Le moteur tarde à rendre ce que le PREMIER compte avait gardé ; `late` le livre enfin. */
+  async function twoAccounts(second: unknown[]) {
+    const waiting: ((kept: unknown) => void)[] = [];
+    let first = true;
+    await core.stop();
+    core = new FakeCore();
+    const answers: ((rows: string[]) => void)[] = [];
+    core.on("library.homeRowCards", () => new Promise((resolve) => answers.push(resolve)));
+    await core.start({ "freshness.launch": () => (first ? new Promise((resolve) => waiting.push(resolve)) : second) });
+    await core.mount(rig("resume", homeRow("resume")));
+    expect(seen.resume!.status).toBe("loading");
+    await core.settle(() => {
+      first = false;
+      core.say({ domain: "freshness", type: "everything", forget: true });
+    });
+    const late = () => core.settle(() => waiting.forEach((give) => give([{ intent: homeRow("resume"), data: ["Knaoxtest"], savedAtMs: 1 }])));
+    return { late, answer: (rows: string[]) => core.settle(() => answers.forEach((give) => give(rows))) };
+  }
+
+  it("un autre compte en pleine ouverture : rien du premier ne se pose, et la page se remplit", async () => {
+    const { late, answer } = await twoAccounts([{ intent: homeRow("resume"), data: ["Knaoxtest2, gardé"], savedAtMs: 1 }]);
+    expect(seen.resume!.data).toEqual(["Knaoxtest2, gardé"]);
+    await late();
+    expect(seen.resume!.data).toEqual(["Knaoxtest2, gardé"]);
+    await answer(["Knaoxtest2, frais"]);
+    expect(seen.resume).toMatchObject({ status: "ready", data: ["Knaoxtest2, frais"] });
+  });
+
+  it("le second compte n'avait rien gardé : la réponse tardive du premier est de trop", async () => {
+    const { late, answer } = await twoAccounts([]);
+    await late();
+    expect(seen.resume).toMatchObject({ status: "loading", data: undefined });
+    await answer(["Knaoxtest2, frais"]);
+    expect(seen.resume).toMatchObject({ status: "ready", data: ["Knaoxtest2, frais"] });
   });
 });

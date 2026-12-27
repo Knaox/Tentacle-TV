@@ -9,7 +9,7 @@
  */
 import type { CoreDoor, CoreEvent } from "@tentacle-tv/core";
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
-import { askCore } from "../askCore";
+import { askCore, within } from "../askCore";
 import { onCoreDoorReady, whenCoreDoorSettled } from "../coreDoorStore";
 import { getCoreFeatures, subscribeCoreFeatures } from "../coreFeatures";
 import { coreKey, intentOfKey, type AnyIntent } from "./coreKey";
@@ -21,6 +21,9 @@ export const NEWS_GATHER_MS = 50;
 const NEWS_CROWD_MS = 600;
 /** Une seconde sans relecture : la foule est passée. */
 const NEWS_CALM_MS = 1_000;
+
+/** Ce que le dernier lancement a gardé se lit sur l'appareil, en quelques millisecondes : un moteur plus lent n'est plus attendu. */
+export const OPENING_PATIENCE_MS = 1_000;
 
 export interface CoreData {
   /** Le tableau du moteur ; l'ordinaire tant qu'il n'est pas lu. */
@@ -46,6 +49,8 @@ function createCoreData(client: QueryClient): CoreData {
   let gathering: ReturnType<typeof setTimeout> | null = null;
   let gestures = 0;
   let opening: Promise<unknown> = Promise.resolve();
+  /** Combien de comptes se sont suivis sur ce cache. */
+  let accounts = 0;
   // L'ordre des choses, sans horloge : une question posée après une nouvelle a déjà la réponse d'après.
   let order = 0;
   const askedAt = new WeakMap<Query, number>();
@@ -76,8 +81,10 @@ function createCoreData(client: QueryClient): CoreData {
   };
 
   const showLastLaunch = async (door: CoreDoor): Promise<void> => {
+    const mine = accounts;
     const kept = await askCore(door, { domain: "freshness", type: "launch" });
-    if (!kept.ok) return;
+    // Le compte a changé pendant la question : ce qu'elle rapporte est à l'autre.
+    if (!kept.ok || mine !== accounts) return;
     for (const { intent, data, savedAtMs } of kept.data) {
       const key = coreKey(intent as AnyIntent);
       // Une réponse arrivée entre-temps est plus neuve.
@@ -86,6 +93,7 @@ function createCoreData(client: QueryClient): CoreData {
   };
 
   const forget = (door: CoreDoor): void => {
+    accounts += 1;
     news = noNews();
     client.removeQueries({ predicate: (query) => isCore(query) && !query.isActive() });
     // Avant la relecture : elle attend de savoir ce que cette séance avait gardé.
@@ -129,7 +137,7 @@ function createCoreData(client: QueryClient): CoreData {
     gesturesRunning: () => gestures,
     opened: async () => {
       await whenCoreDoorSettled();
-      await opening;
+      await within(opening, OPENING_PATIENCE_MS, undefined);
     },
     asking: (key) => {
       const query = client.getQueryCache().find({ queryKey: key, exact: true });
