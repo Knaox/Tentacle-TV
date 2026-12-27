@@ -6,6 +6,6 @@ export type ResumeState = {
  */
 progress: number, 
 /**
- * Minutes restantes (arrondies au-dessus), `null` sans durée connue.
+ * Minutes restantes (`minutes_to_go`), `null` sans durée connue.
  */
 remainingMinutes: number | null, };

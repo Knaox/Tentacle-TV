@@ -23,6 +23,11 @@ seeking: boolean,
  */
 positionSeconds: number | null, durationSeconds: number | null, 
 /**
+ * Où le dernier saut l'envoyait, quand il se déplace aussi sans ordre du moteur (la barre, les flèches du bureau).
+ * Il n'en juge pas : le moteur retient l'endroit jusqu'à ce que le film y avance (`aim`).
+ */
+aimedSeconds?: number | null, 
+/**
  * Ce que le flux reçoit en ce moment, en bits/s ; 0 : sa réserve est pleine, ou il ne sait pas.
  */
 inputBps: number, 
