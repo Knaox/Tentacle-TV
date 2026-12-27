@@ -129,7 +129,7 @@ index 3b65e73..792c052 100644
 +    // Tentacle patch : only the nodes which do not carry their values yet.
 +    const auto missingProps = propsRegistry_->missingProps(*rootNode);
 +    if (!missingProps.empty()) {
-+      rootNode = cloneShadowTreeWithNewProps(*rootNode, missingProps);
++      rootNode = cloneShadowTreeWithMergedProps(*rootNode, missingProps);
 +    }
  
      // If the commit comes from React Native then pause commits from
@@ -165,7 +165,7 @@ index b7c63e1..f4d1071 100644
 +                if (missingProps.empty()) {
 +                  return nullptr;
 +                }
-+                rootNode = cloneShadowTreeWithNewProps(
++                rootNode = cloneShadowTreeWithMergedProps(
 +                    oldRootShadowNode, missingProps);
                }
  
@@ -219,7 +219,7 @@ index 9bc6fcb..9296e06 100644
 +  return cloneShadowTree(oldRootNode, propsMap);
 +}
 +
-+RootShadowNode::Unshared cloneShadowTreeWithNewProps(
++RootShadowNode::Unshared cloneShadowTreeWithMergedProps(
 +    const RootShadowNode &oldRootNode,
 +    const ResolvedPropsMap &resolvedProps) {
 +  return cloneShadowTree(oldRootNode, resolvedProps);
@@ -246,7 +246,7 @@ index e3f9f6d..e22a72a 100644
      const PropsMap &propsMap);
  
 +// Tentacle patch : same as above, with props already merged.
-+RootShadowNode::Unshared cloneShadowTreeWithNewProps(
++RootShadowNode::Unshared cloneShadowTreeWithMergedProps(
 +    const RootShadowNode &oldRootNode,
 +    const ResolvedPropsMap &resolvedProps);
 +
