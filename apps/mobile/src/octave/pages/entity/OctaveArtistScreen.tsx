@@ -47,7 +47,7 @@ export function OctaveArtistScreen({ id }: { id: string }) {
   const albums = useOwnedAlbums(data?.albums ?? NO_ALBUMS);
   const groups = useMemo(() => groupReleases(albums), [albums]);
   const like = useFavoriteGesture(useMemo(() => (data ? { section: "artists" as const, item: data } : null), [data]));
-  const face = useCoverFace(data?.key ?? null, data?.imageUrl);
+  const face = useCoverFace(data?.key ?? null, data?.imageUrl ?? data?.albums?.[0]?.artworkUrl);
   const contextId = `artist:${id}`;
   const page = useOfflinePage(artist);
 
