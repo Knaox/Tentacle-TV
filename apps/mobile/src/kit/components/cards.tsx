@@ -105,15 +105,15 @@ export const WideCard = memo(function WideCard({
  * long ouvre sa feuille. Jamais grisée, jamais sans nom. `current` : le film que montre la scène au-dessus.
  */
 export const ResumeCard = memo(function ResumeCard({
-  title, note, picture: source, still, focus, origin, progress, current, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
-}: CardBase & { progress: number; current?: boolean; still?: StillFrame | null }) {
+  title, note, picture: source, still, stillNear, focus, origin, progress, current, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
+}: CardBase & { progress: number; current?: boolean; still?: StillFrame | null; stillNear?: boolean }) {
   const { pad } = useKitSize();
   const { picture, open, hold } = useCardPress({ onPress, onLongPress });
   const disc = pad ? 46 : 42;
   return (
     <Press label={spokenOf(spoken ?? title, note)} hint={hint} onPress={open} onPressIn={onPressIn} onLongPress={hold} holdLabel={holdLabel} style={[{ width: width ?? (pad ? 188 : 152) }, style]}>
       <View>
-        <Picture ref={picture} shape="wide" radius={14} source={source} still={still} icon={null} focus={focus} origin={origin}>
+        <Picture ref={picture} shape="wide" radius={14} source={source} still={still} stillNear={stillNear} icon={null} focus={focus} origin={origin}>
           <View style={st.center} pointerEvents="none">
             <View style={[st.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
               <Icon name="play-fill" size={pad ? 18 : 16} color="#ffffff" />

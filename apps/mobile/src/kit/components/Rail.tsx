@@ -1,5 +1,5 @@
-import { memo, useCallback, useMemo, type ReactElement, type ReactNode, type Ref } from "react";
-import { FlatList, StyleSheet, View, type ListRenderItemInfo, type StyleProp, type ViewStyle } from "react-native";
+import { memo, useCallback, useMemo, useRef, type ReactElement, type ReactNode, type Ref } from "react";
+import { FlatList, StyleSheet, View, type ListRenderItemInfo, type StyleProp, type ViewStyle, type ViewToken } from "react-native";
 
 import { Txt } from "../text/Txt";
 import { Title } from "../text/Title";
@@ -14,6 +14,8 @@ export interface RailProps<T> {
   /** La largeur d'une carte, quand elles ont toutes la même : la rangée saute à une carte sans mesurer. */
   itemWidth?: number;
   listRef?: Ref<FlatList<T>>;
+  /** Le rang de la dernière carte qui se voit, quand il change. */
+  onSeen?: (last: number) => void;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -23,13 +25,21 @@ export interface RailProps<T> {
  */
 export const Rail = memo(OneRail) as typeof OneRail;
 
-function OneRail<T>({ items, keyOf, render, gap = 12, itemWidth, listRef, style }: RailProps<T>) {
+function OneRail<T>({ items, keyOf, render, gap = 12, itemWidth, listRef, onSeen, style }: RailProps<T>) {
   const { left, right } = useGutters();
   const renderItem = useCallback(({ item, index }: ListRenderItemInfo<T>) => render(item, index), [render]);
   const Gap = useMemo(() => function RailGap() { return <View style={{ width: gap }} />; }, [gap]);
+  // `FlatList` refuse que ce crochet change : il lit le dernier donné.
+  const told = useRef(onSeen);
+  told.current = onSeen;
+  const seen = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    const last = viewableItems[viewableItems.length - 1]?.index;
+    if (last != null) told.current?.(last);
+  });
   return (
     <FlatList
       ref={listRef}
+      onViewableItemsChanged={onSeen ? seen.current : undefined}
       horizontal
       data={items as T[]}
       keyExtractor={keyOf}
