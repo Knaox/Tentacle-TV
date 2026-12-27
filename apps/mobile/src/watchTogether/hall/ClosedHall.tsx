@@ -29,19 +29,22 @@ export const ClosedHall = memo(function ClosedHall({ session }: { session: WtSes
       {invites.length > 0 ? <View style={st.invites}><Lines>{invites.map((invite) => <InviteCard key={invite.inviteId} invite={invite} />)}</Lines></View> : null}
       <GiantTitle size="page" lines={3} max={pad ? 72 : 52}>{elsewhere ? t(elsewhere.key, elsewhere.params) : t("hallTitle")}</GiantTitle>
       <Txt tone="ink2" style={st.words}>{t(elsewhere ? "hallElsewhereHint" : mayCreate ? "hallClosedHint" : "joinOnlyHint")}</Txt>
-      {elsewhere || mayCreate ? (
-        <Button kind={invites.length > 0 ? "plain" : "action"} size="big" wide icon={elsewhere ? "device_mobile-regular" : "plus-bold"} busy={busy} onPress={() => void enter()} testID="wt-create">
-          {t(elsewhere ? "elsewhereJoinHere" : "createGroup")}
-        </Button>
-      ) : null}
-      {mayCreate && !elsewhere ? <Button wide onPress={() => router.push("/search")} style={st.choose}>{t("hallChoose")}</Button> : null}
+      <View style={pad ? st.gesturesPad : st.gestures}>
+        {elsewhere || mayCreate ? (
+          <Button kind={invites.length > 0 ? "plain" : "action"} size="big" wide={!pad} icon={elsewhere ? "device_mobile-regular" : "plus-bold"} busy={busy} onPress={() => void enter()} testID="wt-create">
+            {t(elsewhere ? "elsewhereJoinHere" : "createGroup")}
+          </Button>
+        ) : null}
+        {mayCreate && !elsewhere ? <Button wide={!pad} size={pad ? "big" : undefined} onPress={() => router.push("/search")}>{t("hallChoose")}</Button> : null}
+      </View>
       {inDirect ? <SyncPlayGroups /> : null}
     </View>
   );
 });
 
 const st = StyleSheet.create({
-  invites: { marginBottom: 22 },
+  invites: { marginBottom: 22, maxWidth: 620 },
   words: { marginTop: 10, marginBottom: 20, maxWidth: 520 },
-  choose: { marginTop: 10 },
+  gestures: { gap: 10 },
+  gesturesPad: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
 });

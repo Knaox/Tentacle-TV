@@ -62,7 +62,7 @@ function Match({ view, match, picture }: { view: WtAffinityView; match: WtAffini
       <SkinFade role="stage" at={VEIL_AT} alphas={VEIL} style={StyleSheet.absoluteFill} />
       <Gutter style={[st.foot, { paddingBottom: insets.bottom + 18 }]}>
         <Animated.View style={[pad ? st.wordsPad : st.words, words]}>
-          <GiantTitle size="film" lines={2} max={pad ? 110 : 88} center>{t("affinityMatchTitle")}</GiantTitle>
+          <GiantTitle size="film" lines={2} max={pad ? 110 : 88} width={pad ? PAD_WORDS : undefined} center>{t("affinityMatchTitle")}</GiantTitle>
           <Txt center kind="lead" style={st.said}>{t(view.proposalWithYou ? "affinityMatchWithYou" : "affinityMatchOthers", values)}</Txt>
         </Animated.View>
         <View style={pad ? st.actsPad : null}>
@@ -75,6 +75,8 @@ function Match({ view, match, picture }: { view: WtAffinityView; match: WtAffini
   );
 }
 
+/** La largeur des mots sur une tablette. */
+const PAD_WORDS = 620;
 /** Au-delà de tout écran. */
 const ALL_IMAGE = 100_000;
 const VEIL_AT = [0, 0.3, 0.62, 1] as const;
@@ -84,7 +86,7 @@ const st = StyleSheet.create({
   page: { flex: 1, justifyContent: "flex-end" },
   foot: { alignItems: "stretch" },
   words: { alignItems: "center" },
-  wordsPad: { alignSelf: "center", width: 620 },
+  wordsPad: { alignSelf: "center", width: PAD_WORDS },
   said: { marginTop: 10, marginBottom: 22 },
   actsPad: { alignSelf: "center", width: 440 },
   second: { marginTop: 10 },
