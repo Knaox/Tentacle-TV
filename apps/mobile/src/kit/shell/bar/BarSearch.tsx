@@ -44,7 +44,7 @@ export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on
   if (!open) {
     return (
       <Press role="search" label={label} state={{ selected: on }} onPress={onOpen} scale={0.92} style={st.round}>
-        <Icon name={on ? "magnifying_glass-fill" : "magnifying_glass-regular"} size={22} tone={on ? "key" : "ink"} />
+        <Icon name={on ? "magnifying_glass-fill" : "magnifying_glass-regular"} size={22} tone={on ? glassInks(mode).lit : "ink"} />
       </Press>
     );
   }

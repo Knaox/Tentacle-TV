@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GLASS_TINT, OFF, SOLID_COVER } from "../components/measures";
+import { GLASS_DOUBT, GLASS_RULE, GLASS_TALL, OFF, SOLID_COVER, coverOver } from "../components/measures";
 import { INK } from "../theme/inkFace";
 import { fade, mixColor, toCss } from "../theme/mix";
 import { toNumber, type Palette, type PaletteRole } from "../theme/roles";
@@ -91,21 +91,38 @@ describe("le thème clair", () => {
     }
   });
 
-  it.each(FACES.map((face) => [face.id, face] as const))("%s : sur un verre clair, un mot se lit au-dessus du noir pur comme du blanc pur", (_, { light }) => {
+  const parts = (color: number) => [(color >>> 24) & 255, (color >>> 16) & 255, (color >>> 8) & 255] as const;
+  const LEVELS = [0, 51, 102, 153, 204, 255];
+  const BACKDROPS = [
+    ...Array.from({ length: 256 }, (_, v) => ((v << 24) | (v << 16) | (v << 8) | 255) >>> 0),
+    ...LEVELS.flatMap((r) => LEVELS.flatMap((g) => LEVELS.map((b) => ((r << 24) | (g << 16) | (b << 8) | 255) >>> 0))),
+  ];
+
+  it.each(FACES.map((face) => [face.id, face] as const))("%s : sur un verre clair, un mot se lit quoi qu'il passe dessous", (_, { light }) => {
     const solid = of(light!, "glassSolid");
     expect(Math.abs((solid & 255) / 255 - SOLID_COVER)).toBeLessThan(0.005);
     // Le verre du système éclaircit un peu le noir : l'essai n'en tient pas compte, il reste une marge.
-    for (const below of [0x000000ff, 0xffffffff]) {
-      const glass = (weight: keyof typeof GLASS_TINT) => over(((solid & 0xffffff00) | Math.round(GLASS_TINT[weight] * 255)) >>> 0, below);
-      const reads = (role: PaletteRole, ground: number, floor = 4.5) => expect(contrast(of(light!, role), ground), `${role} sur ${toCss(ground)}`).toBeGreaterThanOrEqual(floor);
-      for (const role of ["ink", "ink2"] as const) for (const weight of ["control", "bar", "tall"] as const) reads(role, glass(weight));
-      // L'onglet allumé : son mot à l'encre, son icône en couleur (une forme : 3).
-      const lit = over(of(light!, "fill2"), glass("bar"));
-      reads("ink", lit);
-      reads("key", lit, 3);
-      // Les intertitres de la colonne.
-      reads("ink3", glass("tall"));
+    const glass = (cover: number, below: number) => over(((solid & 0xffffff00) | Math.round(cover * 255)) >>> 0, below);
+    for (const below of BACKDROPS) {
+      const ground = glass(coverOver(parts(below)), below);
+      const say = `sur ${toCss(below)}`;
+      expect(contrast(of(light!, "ink"), ground), say).toBeGreaterThanOrEqual(4.5);
+      // L'onglet allumé : son mot est sur une pastille.
+      expect(contrast(of(light!, "ink"), over(of(light!, "fill2"), ground)), `${say}, allumé`).toBeGreaterThanOrEqual(4.5);
     }
+    for (const below of [0x000000ff, 0xffffffff]) {
+      expect(contrast(of(light!, "ink"), over(of(light!, "fill2"), glass(GLASS_DOUBT, below)))).toBeGreaterThanOrEqual(4.5);
+      // La colonne garde ses intertitres pâles.
+      for (const role of ["ink", "ink2", "ink3"] as const) expect(contrast(of(light!, role), glass(GLASS_TALL, below))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("le verre clair ne s'épaissit que sur du sombre", () => {
+    const grey = (value: number) => coverOver([value, value, value]);
+    for (let value = 1; value < 256; value++) expect(grey(value)).toBeLessThanOrEqual(grey(value - 1) + 0.01);
+    expect(grey(150)).toBe(GLASS_RULE.floor);
+    expect(grey(96)).toBeLessThan(0.42);
+    expect(grey(0)).toBeLessThan(GLASS_DOUBT);
   });
 
   it("aucun fond n'est blanc, aucune encre n'est noire", () => {

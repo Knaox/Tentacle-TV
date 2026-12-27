@@ -31,7 +31,7 @@ interface BarTabProps {
 
 export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, onLabel }: BarTabProps) {
   const { mode } = useSkin();
-  const tone = on ? glassInks(mode).lit : "ink2";
+  const tone = on ? glassInks(mode).lit : glassInks(mode).word;
   const whole = useAnimatedStyle(() => ({ opacity: shown ? 1 : 1 - Math.min(1, fold.value * 2) }), [shown]);
   const iconStyle = useAnimatedStyle(() => ({ transform: [{ translateY: fold.value * ICON_DROP }] }));
   const labelStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, fold.value * 2.2) }));
@@ -47,7 +47,7 @@ export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, onLab
         style={st.fill}
       >
         <Animated.View style={[st.icon, iconStyle]}>
-          {tab.icon(on, ICON)}
+          {tab.icon(on, ICON, glassInks(mode).lit)}
           {tab.count ? <CountBadge count={tab.count} style={st.count} /> : null}
           {tab.busy ? <Dot style={st.dot} /> : null}
         </Animated.View>
