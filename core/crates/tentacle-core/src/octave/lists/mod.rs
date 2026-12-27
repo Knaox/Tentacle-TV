@@ -8,12 +8,18 @@ pub mod list_sort;
 pub mod list_view;
 pub mod order_merge;
 pub mod order_outbox;
+pub mod outbox_driver;
 pub mod pending_liked;
 pub mod pending_playlist;
+pub mod playlist_removal;
 pub mod shelves;
 
 #[cfg(test)]
+mod outbox_driver_tests;
+#[cfg(test)]
 mod pending_liked_tests;
+#[cfg(test)]
+mod playlist_removal_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -30,6 +30,9 @@ pub enum OctaveEvent {
         #[serde(rename = "playlistId")]
         playlist_id: String,
     },
+    /// Un ordre de la file d'envoi (`orderSend`) est arrivé au serveur : relire ce que sa cible nomme (« prefs:<liste> »,
+    /// « order:<playlist> », « shelf:<rubrique> »).
+    OrderSent { target: String },
     /// Un geste a visé un titre indisponible : l'application le dit dans son avis.
     TrackUnavailable {
         #[ts(type = "Record<string, unknown> | null")]

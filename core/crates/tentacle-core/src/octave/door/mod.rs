@@ -59,6 +59,7 @@ pub use offline_keep::{
 pub use offline_live::{OfflineLiveAsk, OfflineLiveTold};
 pub use offline_sync::{OfflineSyncRunAsk, OfflineSyncRunTold};
 pub use offline_sync_auto::OfflineSyncAutoAsk;
+pub(crate) use offline_sync_auto::signal_playlist;
 pub use player::{PlayerAction, PlayerTold};
 #[cfg(test)]
 pub(crate) use queue::queue_view;
@@ -75,6 +76,7 @@ use super::listening::MusicMoment;
 use super::lists::list_move::{ListMoveAsk, ListMoveTold, list_move};
 use super::lists::list_sort::list_alias;
 use super::lists::list_view::{ListViewAsk, ListViewTold, list_view};
+use super::lists::{outbox_driver, playlist_removal};
 use super::mode::stay::OctaveModeFacts;
 use super::net::{self, MusicCall};
 use super::offline::rules::OfflineSwitchInputs;
@@ -83,6 +85,7 @@ use super::pages::{PageAsk, PageTold};
 use super::player::EngineEvent;
 use super::queue::QueueGesture;
 use super::resume::SavedPlayback;
+use super::selection::RemovalPlan;
 
 /// Ce qu'un client demande à ce domaine. Les charges sont en boîte : une
 /// intention d'Octave porte une file, les autres domaines quelques mots.
@@ -108,6 +111,28 @@ pub enum OctaveIntent {
     OrderQueue(Box<OrderQueueAsk>),
     /// Ce qu'une écriture en attente doit envoyer, d'après le serveur maintenant.
     OrderReplay(Box<OrderReplayAsk>),
+    /// Un ordre changé ici (`{ kind: "listPrefs" | "playlistOrder" | "shelfOrder", … }`) : gardé sur l'appareil, puis envoyé ;
+    /// sans réseau, il attend. `octave.orderSent` dit quand il est parti.
+    OrderSend {
+        #[ts(type = "Record<string, unknown>")]
+        write: Value,
+    },
+    /// Ce qui attend part, fusionné : au démarrage, et au changement de séance. Le retour du réseau, le moteur le voit seul.
+    OrderFlush,
+    /// Les écritures en attente de la séance : l'écran les montre par-dessus ce que dit le serveur.
+    OrderPending,
+    /// Retirer des titres d'une playlist → ce qui est VRAIMENT parti, à rendre tel quel à `playlistRestore`. `keys` : les
+    /// rangées (`rowKey`) ; `by_track` : des titres, avec toutes leurs occurrences.
+    #[serde(rename_all = "camelCase")]
+    PlaylistRemove {
+        playlist_id: String,
+        keys: Vec<String>,
+        #[serde(default)]
+        by_track: bool,
+    },
+    /// « Annuler » : chaque titre retiré revient à sa place. `false` : tout n'est pas revenu.
+    #[serde(rename_all = "camelCase")]
+    PlaylistRestore { playlist_id: String, removed: RemovalPlan },
     /// La préférence d'ordre d'une liste : sa clé, son défaut, sa validation.
     ListPrefs(Box<ListPrefsAsk>),
     /// L'ordre personnalisé d'une liste, appliqué à son ordre naturel.
@@ -262,6 +287,11 @@ pub enum OctaveAnswer {
     OrderMerge(Vec<String>),
     OrderQueue(OrderQueueTold),
     OrderReplay(OrderReplayTold),
+    OrderSend,
+    OrderFlush,
+    OrderPending(#[ts(type = "Array<Record<string, unknown>>")] Vec<Value>),
+    PlaylistRemove(RemovalPlan),
+    PlaylistRestore(bool),
     ListPrefs(ListPrefsTold),
     ListCustomOrder(ListCustomOrderTold),
     ListSort(ListSortTold),
@@ -336,6 +366,23 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::OrderMerge(ask) => OctaveAnswer::OrderMerge(lists::order_merge(&ask)),
         OctaveIntent::OrderQueue(ask) => OctaveAnswer::OrderQueue(lists::order_queue(*ask)),
         OctaveIntent::OrderReplay(ask) => OctaveAnswer::OrderReplay(lists::order_replay(&ask)),
+        OctaveIntent::OrderSend { write } => {
+            outbox_driver::send(context, &write).await?;
+            OctaveAnswer::OrderSend
+        }
+        OctaveIntent::OrderFlush => {
+            outbox_driver::flush(context).await;
+            OctaveAnswer::OrderFlush
+        }
+        OctaveIntent::OrderPending => OctaveAnswer::OrderPending(outbox_driver::pending(context).await),
+        OctaveIntent::PlaylistRemove {
+            playlist_id,
+            keys,
+            by_track,
+        } => OctaveAnswer::PlaylistRemove(playlist_removal::remove(context, &playlist_id, &keys, by_track).await?),
+        OctaveIntent::PlaylistRestore { playlist_id, removed } => {
+            OctaveAnswer::PlaylistRestore(playlist_removal::restore(context, &playlist_id, &removed).await)
+        }
         OctaveIntent::ListPrefs(ask) => OctaveAnswer::ListPrefs(lists::list_prefs(&ask)),
         OctaveIntent::ListCustomOrder(ask) => OctaveAnswer::ListCustomOrder(lists::list_custom_order(&ask)),
         OctaveIntent::ListSort(ask) => OctaveAnswer::ListSort(lists::list_sort(context, &ask).await?),
