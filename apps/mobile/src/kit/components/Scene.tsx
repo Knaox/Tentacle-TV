@@ -28,6 +28,8 @@ export interface SceneProps {
   waiting?: boolean;
   /** L'espace sous le contenu. */
   bottom?: number;
+  /** De combien l'image monte derrière un texte haut placé : un visage reste au-dessus du titre. Elle grandit d'autant, rien ne se découvre. */
+  lift?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -36,7 +38,7 @@ export interface SceneProps {
  * la couleur du FILM au lieu de virer au noir, et la page commence dessous, en nappe (`PageBelow`) : ni voile blanc sur
  * l'image, ni fondu du sombre au clair.
  */
-export const Scene = memo(function Scene({ picture, focus, height, children, art, artStyle, origin, waiting, bottom, style }: SceneProps) {
+export const Scene = memo(function Scene({ picture, focus, height, children, art, artStyle, origin, waiting, bottom, lift = 0, style }: SceneProps) {
   const { left, right } = useGutters();
   const { pad } = useKitSize();
   const { page } = useSkin();
@@ -47,7 +49,7 @@ export const Scene = memo(function Scene({ picture, focus, height, children, art
   return (
     <DarkSkin>
       <SceneGround height={height} style={style}>
-        <Animated.View style={[StyleSheet.absoluteFill, artStyle]}>
+        <Animated.View style={[StyleSheet.absoluteFill, lift ? { top: -lift } : null, artStyle]}>
           {art ? <ArtInPlace>{art}</ArtInPlace> : picture ? withOrigin(origin, picture, 0, StyleSheet.absoluteFill, () => (
             <ArrivingArt>
               {(onDisplay) => (
@@ -123,7 +125,9 @@ export function useSceneHeight(kind: "hero" | "page" | "film" | "poster"): numbe
   const { pad, width, height } = useKitSize();
   if (pad) return Math.round(height * { hero: 0.945, page: 0.74, film: 0.8, poster: 0.8 }[kind]);
   switch (kind) {
-    case "hero": return Math.round(height - 98);
+    // Le titre de la première rangée paraît au-dessus de la barre : on voit que la page continue. Un petit écran garde de quoi
+    // poser l'image, le nom, « Reprendre » et « Là où vous en étiez » sans qu'ils se touchent.
+    case "hero": return Math.round(Math.max(height - 146, 560));
     case "page": return Math.round(Math.min(width * 1.28, height * 0.72));
     case "film": return Math.round(Math.min(width * 1.36, height * 0.68));
     case "poster": return Math.round(Math.min(width * 1.58, height * 0.76));
