@@ -16,7 +16,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::queue::photo_of;
@@ -30,7 +30,7 @@ use crate::playback::tracks::{ScopedItem, series_id_of, track_pref_scope};
 
 /// Les pistes que la préférence choisit (index de Jellyfin). `subtitle_index` : `Some(-1.0)` —
 /// aucun sous-titre, voulu ; `None` — la préférence ne dit rien des sous-titres.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OpeningTracks {
     #[serde(default)]
