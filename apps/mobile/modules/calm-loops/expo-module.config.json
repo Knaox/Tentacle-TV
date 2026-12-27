@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["CalmLoopsModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.calmloops.CalmLoopsModule"]
+  }
+}
