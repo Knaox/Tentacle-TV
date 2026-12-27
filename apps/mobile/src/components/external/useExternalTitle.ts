@@ -14,7 +14,7 @@ export interface ExternalTitle {
   tmdbId: number;
 }
 
-/** L'extension qui sait dire et faire quelque chose d'un titre absent (Vigie), et sa langue. */
+/** L'extension qui sait dire et faire quelque chose d'un titre absent, et sa langue. */
 export function useTitleProvider(): { provider: TitleProvider | null; lang: string } {
   const { i18n } = useTranslation();
   const { data: plugins } = useActivePlugins();

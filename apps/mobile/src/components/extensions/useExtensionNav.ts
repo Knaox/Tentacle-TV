@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter } from "expo-router";
 import { useAsLastTime } from "@/kit/shell/useAsLastTime";
 import { useActivePlugins } from "@/hooks/useActivePlugins";
+import { useNavBadges } from "@/extensionViews/pages/useNavBadges";
 import { useExtensionTab, type ExtensionPluginGroup, type FeatherName } from "@/hooks/useExtensionSections";
 import { resumeSectionFor, useActiveExtensionPlugin } from "./extensionNavState";
 
@@ -34,6 +35,10 @@ export function useExtensionNav() {
     router.navigate({ pathname: "/extensions", params: { section } });
   }, [router]);
 
+  // Le compteur de l'onglet : une seule extension, le sien ; plusieurs, leur somme.
+  const badges = useNavBadges();
+  const count = ext.sections.reduce((sum, { path }) => sum + (Number(badges[path]) || 0), 0);
+
   const multi = ext.multiPlugin;
   const listeners = useMemo(() => ({
     tabPress: (e: { preventDefault: () => void }) => {
@@ -48,5 +53,5 @@ export function useExtensionNav() {
 
   const label: string = current?.name ?? ext.label;
   const icon: FeatherName = current?.icon ?? ext.icon;
-  return { ext, label, icon, pickerOpen, closePicker, openPlugin, activePluginId, listeners };
+  return { ext, label, icon, count, pickerOpen, closePicker, openPlugin, activePluginId, listeners };
 }

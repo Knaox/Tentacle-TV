@@ -13,6 +13,8 @@ import type { ExtSearchItem } from "@tentacle-tv/core/generated/ExtSearchItem";
 import type { ExtSearchResult } from "@tentacle-tv/core/generated/ExtSearchResult";
 import { ExternalActionSheet, type ExternalSheetTarget } from "@/components/external/ExternalActionSheet";
 import { Grid, PosterCard, Rail, Section, Spinner, Tag, Txt, useKitSize, type TagTone } from "@/kit";
+import type { Seed } from "@/extensionViews/act/seeds";
+import { originOfHref } from "@/extensionViews/pages/openExtension";
 import { openExtensionPage } from "./openExtensionPage";
 import type { Beyond } from "./useBeyond";
 
@@ -39,21 +41,21 @@ function BeyondSection({ result, grid }: { result: ExtSearchResult; grid: boolea
   // Une question pour toute la section : où en est chaque titre.
   const states = useCoreQuery(titles && keys.length > 0 ? { domain: "extensions", type: "titleStates", keys, lang: i18n.language.slice(0, 2) } : null);
   const { pluginId, label, source } = result.provider;
-  const open = useCallback((href: string) => openExtensionPage(router, pluginId, href), [router, pluginId]);
+  const open = useCallback((href: string, seed?: Seed) => openExtensionPage(router, pluginId, href, seed), [router, pluginId]);
   const card = useCallback((item: ExtSearchItem, width?: number) => {
     const badge = (item.key ? states.data?.[item.key]?.badge : null) ?? item.badge;
     const title = item.tmdbId ? { mediaType: item.kind === "movie" ? "movie" as const : "tv" as const, tmdbId: item.tmdbId } : null;
     return (
       <View>
         <PosterCard
-          width={width} title={item.title} note={item.year ? String(item.year) : undefined} spoken={badge?.label} picture={item.imageUrl}
-          onPress={() => open(item.href)}
+          width={width} title={item.title} note={item.year ? String(item.year) : undefined} spoken={badge?.label} picture={item.imageUrl} origin={originOfHref(pluginId, item.href)}
+          onPress={() => open(item.href, { title: item.title, image: item.imageUrl, note: item.year ? String(item.year) : null })}
           onLongPress={titles && title ? () => setHeld({ title, name: item.title, year: item.year, imageUrl: item.imageUrl }) : undefined}
         />
         {badge ? <View style={st.badge} pointerEvents="none"><Tag tone={TONE[badge.tone]}>{badge.label}</Tag></View> : null}
       </View>
     );
-  }, [states.data, titles, open]);
+  }, [states.data, titles, open, pluginId]);
   const { moreHref } = result;
   return (
     <Section

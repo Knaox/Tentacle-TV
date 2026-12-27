@@ -10,7 +10,7 @@ interface Props {
 
 /**
  * L'appui long sur une recommandation HORS bibliothèque : la feuille de TOUTES
- * les cartes Vigie (`ExternalActionSheet`) — « Demander », Ma liste à
+ * les cartes hors bibliothèque (`ExternalActionSheet`) — « Demander », Ma liste à
  * l'arrivée, la note — avec ce qu'une recommandation ajoute : « Pourquoi ce
  * titre », et « Ne plus me proposer » (retrait optimiste de toutes les pages en
  * cache). Un titre en bibliothèque passe par MediaActionSheet — favoris, Ma

@@ -4,7 +4,7 @@
  * Trois façons d'y entrer, toutes lues dans l'app, sans publicité :
  *  - un titre de la BIBLIOTHÈQUE (film, série, saison, épisode) : son
  *    catalogue, dans l'ordre du serveur (capacité `trailers.catalog`) ;
- *  - un titre TMDB (une carte de Vigie, `openTrailerFor`) : le même catalogue,
+ *  - un titre TMDB (la carte d'une extension, `openTrailerFor`) : le même catalogue,
  *    hors bibliothèque ;
  *  - UNE vidéo YouTube (serveur d'avant le catalogue, rangée d'extras) : elle
  *    seule, par le relais.

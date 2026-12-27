@@ -3,7 +3,7 @@
  * le serveur » de la recherche, d'une filmographie ou d'une saga. La largeur
  * vient du parent (rail ou grille).
  *
- * Au doigt, pas de survol : l'appui long ouvre la feuille des cartes Vigie
+ * Au doigt, pas de survol : l'appui long ouvre la feuille des cartes hors bibliothèque
  * (`ExternalActionSheet` — « Demander », Ma liste et le cœur à l'arrivée, la
  * note), portée par la carte elle-même, pour que toute rangée qui la montre
  * l'ait. Il faut l'identifiant TMDB du titre (`item.tmdbId`).

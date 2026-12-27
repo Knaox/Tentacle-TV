@@ -3,7 +3,7 @@ import type { LibraryTitleLookup } from "@tentacle-tv/api-client";
 /**
  * Chercher un titre de la bibliothèque par son TMDB, depuis le mobile (URL et
  * jeton de l'app : la cloche partagée du web lit ceux du navigateur). Même
- * route que la fiche Vigie : `/api/tmdb/resolve`. Un échec rend null — la
+ * route que la fiche d'une extension : `/api/tmdb/resolve`. Un échec rend null — la
  * notification retombe alors sur son repli.
  */
 export function libraryTitleLookup(serverUrl: string, token: string): LibraryTitleLookup {

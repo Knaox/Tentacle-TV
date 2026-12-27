@@ -17,6 +17,7 @@ import { SearchBrowse, type Browsed } from "@/components/search/SearchBrowse";
 import { SearchFoundView } from "@/components/search/SearchFoundView";
 import { SearchIdle } from "@/components/search/SearchIdle";
 import { FieldPlate } from "@/components/search/FieldPlate";
+import { ExtensionSlot } from "@/extensionViews/pages/ExtensionSlot";
 import { useBeyond } from "@/components/search/useBeyond";
 import { Bone, Chip, Chips, GiantTitle, Gutter, SearchField, SkinProvider, WaitingRail, useKitSize, useLook } from "@/kit";
 import { PAD_HEAD } from "@/components/catalog/WallScroll";
@@ -102,6 +103,8 @@ function Search({ asked, arrived }: { asked: string; arrived: Browsed | null }) 
     if (value && (name === "genre" || name === "studio")) setBrowsed({ kind: name, name: decodeURIComponent(value) });
   }, []);
 
+  const slotParams = useMemo(() => ({ q: settled }), [settled]);
+
   // La page prend les couleurs de son meilleur résultat.
   const best = searching ? found?.top?.tile : null;
   const face = useLook({ id: best?.id ?? "", pictures: best?.poster ? [best.poster] : [] });
@@ -133,6 +136,7 @@ function Search({ asked, arrived }: { asked: string; arrived: Browsed | null }) 
                 <SearchFoundView found={found} tab={tab} elsewhere={beyond.results.length > 0 || beyond.pending} onTab={setTab} onQuery={search} onFacet={facet} onUse={remember} />
               ) : answer.status === "refused" ? <PageTrouble onRetry={() => void answer.reload()} /> : <Waiting />}
               <BeyondSections beyond={beyond} grid={tab !== "all"} />
+              {tab === "all" && answer.data ? <ExtensionSlot place="search" params={slotParams} /> : null}
             </>
           )}
         </Gutter>

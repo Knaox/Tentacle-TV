@@ -36,7 +36,7 @@ interface Props {
 
 /**
  * La feuille de l'appui long d'une carte HORS bibliothèque — le pendant
- * tactile du survol des cartes Vigie (`externalCardOverlay.ts`), dans l'ordre
+ * tactile du survol des cartes hors bibliothèque (`externalCardOverlay.ts`), dans l'ordre
  * que le modèle fixe : « Demander », puis les bascules « Ma liste » et
  * « J'aime » à l'arrivée — le signet et le cœur de la pastille, teintés comme
  * sur la feuille des titres de la bibliothèque — et, sur une recommandation,

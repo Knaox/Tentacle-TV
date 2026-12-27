@@ -1,0 +1,71 @@
+/**
+ * LES RUBRIQUES d'une page, dans une capsule de verre : elle flotte en haut, une pastille glisse sous celle qu'on lit. Plus
+ * large que l'écran, elle se fait glisser et amène la rubrique choisie sous les yeux. Aucun mot coupé.
+ */
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, StyleSheet, View, type LayoutRectangle } from "react-native";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, Easing } from "react-native-reanimated";
+import { Glass, Press, Txt, glassInks, useSkin } from "@/kit";
+import { HEADER } from "@/kit/shell/useShellInsets";
+import { haptic } from "@/utils/haptics";
+import type { ViewTab } from "../types";
+
+const EASE = { duration: 360, easing: Easing.bezier(0.23, 1, 0.32, 1) };
+const INSET = 3;
+
+interface TabCapsuleProps {
+  tabs: readonly ViewTab[];
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+}
+
+export const TabCapsule = memo(function TabCapsule({ tabs, value, onChange, label }: TabCapsuleProps) {
+  const { styles, mode } = useSkin();
+  const still = useReducedMotion();
+  const [places, setPlaces] = useState<Readonly<Record<string, LayoutRectangle>>>({});
+  const [room, setRoom] = useState(0);
+  const list = useRef<ScrollView>(null);
+  const left = useSharedValue(0), width = useSharedValue(0);
+  const place = places[value];
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!place) return;
+    const slide = shown.current && !still;
+    shown.current = true;
+    left.value = slide ? withTiming(place.x, EASE) : place.x;
+    width.value = slide ? withTiming(place.width, EASE) : place.width;
+    if (room > 0) list.current?.scrollTo({ x: Math.max(0, place.x + place.width / 2 - room / 2), animated: slide });
+  }, [place, room, left, width, still]);
+  const blob = useAnimatedStyle(() => ({ opacity: width.value > 0 ? 1 : 0, width: width.value, transform: [{ translateX: left.value }] }));
+  const measure = useCallback((key: string, layout: LayoutRectangle) => setPlaces((was) => {
+    const before = was[key];
+    return before && before.x === layout.x && before.width === layout.width ? was : { ...was, [key]: layout };
+  }), []);
+  const rest = glassInks(mode).word;
+  const items = useMemo(() => tabs.map((tab) => ({ ...tab, on: tab.value === value })), [tabs, value]);
+  return (
+    <View style={st.capsule} onLayout={(event) => setRoom(event.nativeEvent.layout.width)}>
+      <Glass radius={HEADER.height / 2} />
+      <ScrollView ref={list} horizontal bounces={false} showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={label} style={st.clip} contentContainerStyle={st.row}>
+        <Animated.View pointerEvents="none" style={[st.blob, blob, styles.fill.ink]} />
+        {items.map(({ value: key, label: word, badge, on }) => (
+          <View key={key} onLayout={(event) => measure(key, event.nativeEvent.layout)}>
+            <Press role="tab" state={{ selected: on }} label={[word, badge?.label].filter(Boolean).join(", ")} hitSlop={{ top: 4, bottom: 4 }} scale={0.97} onPress={() => { if (!on) { haptic("select"); onChange(key); } }} style={st.tab}>
+              <Txt kind="chip" tone={on ? "bg" : rest} lines={1} maxFontSizeMultiplier={1.15}>{word}</Txt>
+              {badge ? <Txt kind="tag" num tone={on ? "bg" : rest} maxFontSizeMultiplier={1.1}>{badge.label}</Txt> : null}
+            </Press>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+});
+
+const st = StyleSheet.create({
+  capsule: { height: HEADER.height, flexShrink: 1, borderRadius: HEADER.height / 2 },
+  clip: { borderRadius: HEADER.height / 2, flexGrow: 0 },
+  row: { height: HEADER.height, alignItems: "center", paddingHorizontal: INSET },
+  blob: { position: "absolute", left: 0, top: INSET, bottom: INSET, borderRadius: (HEADER.height - 2 * INSET) / 2 },
+  tab: { height: HEADER.height - 2 * INSET, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 13 },
+});

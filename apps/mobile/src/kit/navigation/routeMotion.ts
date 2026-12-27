@@ -87,7 +87,11 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   credits: { motion: "slide" },
   licenses: { motion: "slide" },
   "license-text": { motion: "slide" },
-  "plugin/[pluginId]": { motion: "slide" },
+  // Une page d'extension : la sienne, une vue empilée, un élément ouvert comme une fiche. Seule la WebView d'avant n'est pas refaite :
+  // `PluginRoute` la pose à côté de la colonne lui-même.
+  "plugin/[pluginId]": { motion: "slide", bleed: true },
+  "plugin/view": { motion: "slide", bleed: true },
+  "plugin/title": { motion: "zoom", bleed: true, scene: true, origin: param("view", "key") },
 
   // Bancs de développement : seuls à l'écran.
   "dev/kit": { motion: "slide", chrome: "none" },
