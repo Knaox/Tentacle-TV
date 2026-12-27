@@ -11,7 +11,7 @@ export {
 } from "../core/coreCapabilities";
 export {
   startCoreSession, restoreCoreSession, configureCoreSession, setCoreLanguage, sessionKeyWritten, coreHostStorage,
-  getCoreSession, useCoreSession, CORE_SESSION_KEYS, type CoreSessionSettings,
+  getCoreSession, subscribeCoreSession, useCoreSession, CORE_SESSION_KEYS, type CoreSessionSettings,
 } from "../core/coreSession";
 export { getCoreFeatures, useCoreFeatures, useCoreFeature, CoreFeature, type CoreFeatures } from "../core/coreFeatures";
 // La route vers Jellyfin, décidée par le cœur : l'app dit quand son réseau change.

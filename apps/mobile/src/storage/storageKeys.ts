@@ -92,6 +92,8 @@ export const STORAGE_KEYS: readonly string[] = [
   "tentacle_octave_recent_search_tracks", "tentacle_octave_search_history_synced",
   // Octave : la répétition et l'aléatoire retenus par l'appareil, la « Lecture continue » (M-17, shared › playModes).
   "tentacle_octave_play_modes", "tentacle_octave_continuous",
+  // Ce que la coquille montrait la dernière fois à chaque compte (`kit/shell/lastShell.ts`) : elle naît ainsi.
+  "tentacle_shell_last",
 ];
 
 /** Au trousseau (iOS), chiffrés par le Keystore (Android) — jamais dans la copie native ni dans AsyncStorage. */

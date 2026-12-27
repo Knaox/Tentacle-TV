@@ -1,205 +1,100 @@
 import { useCallback, useMemo } from "react";
-import { RefreshControl, View } from "react-native";
-import Animated, { useComposedEventHandler } from "react-native-reanimated";
-import { useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
-import {
-  useFeaturedItems, useResumeItems, useNextUp,
-  useLibraries, useUserId,
-  useWatchlist,
-  useHomeWebSocket, usePreferencesLive, useRecoLive, useTentacleConfig, useResolveSeriesPlay,
-} from "@tentacle-tv/api-client";
-import { describeProblem, latestAdditionsDetailQuery, libraryHasNoTitles, type MediaItem } from "@tentacle-tv/shared";
-import { SkeletonHero, SkeletonRow, SubtleBackground } from "@/components/ui";
+import { StyleSheet } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 import { useReportScreenToBootIntro } from "@tentacle-tv/brand-intro-native";
-import { HeroBanner } from "@/components/HeroBanner";
-import { WtHomeStrip } from "@/watchTogether/entry/WtHomeStrip";
-import { useHeroMetrics } from "@/components/heroMetrics";
-import { useHeroInView } from "@/components/hero/useHeroInView";
-import { useHomeHero } from "@/components/home/useHomeHero";
-import { useHeaderHeight } from "@/components/PersistentHeader";
-import { MobileMediaCard } from "@/components/MobileMediaCard";
-import { HomeRow } from "@/components/home/homeRowRegistry";
-import { HomeEmptyLibrary } from "@/components/home/HomeEmptyLibrary";
-import type { HomeRowActions, HomeRowData } from "@/components/home/homeRowRegistry";
-import { useHomeRows } from "@/components/home/useHomeRows";
-import { CardDensityProvider } from "@/contexts/CardDensityContext";
-import { useScrollChrome } from "@/components/navigation/scrollChrome";
+import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
+import type { SceneTitle } from "@tentacle-tv/core/generated/SceneTitle";
+import { Gutter, PageBelow, SkinProvider, useKitSize, useLook, useSceneHeight } from "@/kit";
+import { ScreenScroll } from "@/kit/navigation";
+import { PageRefresh } from "@/kit/navigation/PageRefresh";
+import { toast } from "@/kit/shell";
+import { HomeNotice } from "@/components/home/HomeNotice";
+import { HomeRow } from "@/components/home/HomeRow";
+import { useNearRows } from "@/components/home/useNearRows";
+import { HomeStage } from "@/components/home/scene/HomeStage";
+import { HomeStageWaiting } from "@/components/home/scene/HomeStageWaiting";
+import { useDressedScene } from "@/components/home/scene/useSceneFaces";
+import { densityOf } from "@/components/titles/LibraryCard";
+import { useLegacyHomeChannels } from "@/components/home/useLegacyHomeChannels";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
-import { useRecoNavigation } from "@/hooks/useRecoNavigation";
-import { useRecoFilterChipRow } from "@/components/reco/useRecoFilterChipRow";
-import { ProblemState } from "@/components/problems/ProblemState";
-import { spacing, useTheme } from "@/theme";
+import { WtHomeStrip } from "@/watchTogether/entry/WtHomeStrip";
 
-/** Une source du héros en échec : rien (identité stable). */
-const NO_HERO_ITEMS: MediaItem[] = [];
-
-/** Les caches que « tirer pour rafraîchir » renouvelle, au-delà des requêtes
- *  déjà tenues par l'écran : la mise en page et les rangées auto-alimentées. */
-const REFRESH_KEYS: string[][] = [
-  ["home-layout"], ["watched-items"], ["favorites"], ["latest-items"], ["watchlist"], ["reco-page"],
-];
+const SCENE = { domain: "library", type: "homeScene" } as const;
+const ROWS = { domain: "library", type: "homeRows" } as const;
 
 /**
- * Home — ambient orbe + HeroBanner cinematic + rangées cascade + skeleton
- * stylé. Les rangées viennent de la mise en page du COMPTE (celle que le web
- * édite) : ordre et activation identiques sur toutes les plateformes ; le
- * rendu de chaque clé vit dans `homeRowRegistry`.
+ * L'ACCUEIL. En haut, la scène : les titres qu'on glisse et « Là où vous en étiez » ne font qu'un. Dessous, les rangées du
+ * compte, dans son ordre, chacune lue à son approche. Tout vient du moteur ; l'écran dessine.
  */
 export function HomeScreen() {
-  // La session perdue (plus de compte lu) : le message du modèle commun.
-  const sessionLost = useMemo(() => describeProblem({ cause: "sessionExpired", context: "page", availability: { canGoBack: false } }), []);
-  const theme = useTheme();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const headerH = useHeaderHeight();
-  // La nav se replie au défilement — le signal part d'ici (fil UI seul).
-  const { ref: scrollRef, onScroll: onScrollChrome } = useScrollChrome();
-  // Le héros défilé hors de la vue suspend sa rotation (fondus, halo).
-  const { bannerH } = useHeroMetrics();
-  const hero = useHeroInView(bannerH);
-  const onScroll = useComposedEventHandler([onScrollChrome, hero.handler]);
-  const userId = useUserId();
-  const { storage } = useTentacleConfig();
-  const token = storage.getItem("tentacle_token");
-  useHomeWebSocket({ token });
-  // Les recommandations reconstruites en fond arrivent en silence (reco:update).
-  useRecoLive({ token });
-  // Un réglage enregistré sur un autre appareil aussi (preferences:update) :
-  // l'onglet Accueil est la route initiale et reste monté, un montage suffit.
-  usePreferencesLive({ token });
+  return <SkinProvider face={useLook(THEME)}><Home /></SkinProvider>;
+}
 
-  const featured = useFeaturedItems();
-  const resume = useResumeItems();
-  const nextUp = useNextUp();
-  const libraries = useLibraries();
-  const watchlist = useWatchlist();
-  const { rows, layout } = useHomeRows();
-  const recoNav = useRecoNavigation();
-  const filterChipRowKey = useRecoFilterChipRow(rows);
+/** Sans image à l'écran, la page porte le thème. */
+const THEME = { id: "" };
 
-  const isLoading = featured.isLoading || resume.isLoading;
-  // Aucun titre : l'état vide, dans le défilement (tirer pour rafraîchir reste là).
-  const empty = libraryHasNoTitles(libraries.data) && !resume.data?.length;
+function Home() {
+  const { t } = useTranslation();
+  const { pad } = useKitSize();
+  useLegacyHomeChannels();
+  const sceneQuery = useCoreQuery(SCENE);
+  const rowsQuery = useCoreQuery(ROWS);
+  const served = sceneQuery.data ?? null;
+  const scene = useDressedScene(served?.titles.length ? served : null);
 
-  const handleRefresh = useCallback(() => Promise.all([
-    featured.refetch(),
-    resume.refetch(),
-    nextUp.refetch(),
-    libraries.refetch(),
-    ...REFRESH_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-  ]), [featured, resume, nextUp, libraries, queryClient]);
-  // L'anneau suit le GESTE seul : une relève poussée par le serveur (« featured »
-  // à chaque ajout, repli toutes les minutes) poussait la page — et le héros
-  // restait plus bas si elle finissait pendant qu'on était sur un autre onglet.
-  const pull = usePullToRefresh(handleRefresh);
+  const all = rowsQuery.data?.rows;
+  // « Reprendre » est dans la scène ; sans scène (aucune image), elle redevient une rangée.
+  const rows = useMemo(() => (all ?? []).filter(({ source }) => source !== "resume" || served?.titles.length === 0), [all, served]);
+  const scrolled = useSharedValue(0);
+  const sceneHeight = useSceneHeight("hero");
+  // Tant que la scène n'a pas répondu, sa place est tenue ; sans elle, les rangées ont tout l'écran.
+  const near = useNearRows(rows, scrolled, served?.titles.length === 0 || sceneQuery.status === "refused" ? 0 : sceneHeight);
+  const onScrollY = useCallback((y: number) => {
+    "worklet";
+    scrolled.value = y;
+  }, [scrolled]);
 
-  // Une carte regroupée des « Derniers ajouts » ouvre la série sur la saison de son dernier ajout.
-  const handlePress = useCallback((item: MediaItem) => { router.push(`/media/${item.Id}${latestAdditionsDetailQuery(item)}`); }, [router]);
-  // « Lecture » de la bannière : une série se lance par son épisode (une série vue
-  // se revoit depuis le premier) — jamais l'identifiant de la série au lecteur.
-  const resolveSeriesPlay = useResolveSeriesPlay();
-  const handlePlay = useCallback((item: MediaItem) => {
-    void resolveSeriesPlay(item).then((target) => {
-      router.push(target.kind === "detail" ? `/media/${item.Id}` : `/watch/${target.episodeId}`);
-    });
-  }, [router, resolveSeriesPlay]);
-  // Le bandeau suit le mode du compte (reprise, aléatoire, titre fixe, reco).
-  const { slides: heroSlides, loading: heroLoading } = useHomeHero({
-    layout,
-    // Une source en échec ne s'attend plus : elle vaut « rien ».
-    resume: resume.data ?? (resume.isError ? NO_HERO_ITEMS : undefined),
-    featured: featured.data ?? (featured.isError ? NO_HERO_ITEMS : undefined),
-    onPlay: handlePlay,
-    onInfo: handlePress,
-    onRecoOpen: recoNav.open,
-    canOpenReco: recoNav.canOpen,
+  const dismiss = useCoreGesture({
+    ask: ({ reco }: SceneTitle) => ({ domain: "discovery", type: "recoFeedback", itemKey: reco?.key ?? "", action: "dismissed" }),
+    show: ({ id }, cache) => cache.patch(SCENE, (view) => ({ ...view, titles: view.titles.filter((title) => title.id !== id) })),
+    done: () => toast({ text: t("homeMobile:dismissed"), icon: "check-bold" }),
+    refused: () => toast({ text: t("homeMobile:refused"), icon: "warning_circle-regular" }),
   });
+  const { run: onDismiss } = dismiss;
 
-  // L'appui long des cartes (affiches, recommandations) ouvre la feuille des
-  // cartes de l'app (`CardSheetScope`) : rien à brancher ici.
-  const renderCard = useCallback((item: MediaItem) => (
-    <MobileMediaCard item={item} onPress={handlePress} />
-  ), [handlePress]);
+  const renew = useCoreGesture({ ask: () => ({ domain: "library", type: "homeSceneRenew" }) });
+  const pull = usePullToRefresh(useCallback(async () => {
+    await renew.run(undefined);
+    await Promise.all([sceneQuery.reload(), rowsQuery.reload()]);
+  }, [renew, sceneQuery, rowsQuery]));
 
-  const librariesById = useMemo(() => {
-    const map: HomeRowData["librariesById"] = new Map();
-    (libraries.data ?? []).forEach((lib, index) =>
-      map.set(lib.Id, { id: lib.Id, name: lib.Name, collectionType: lib.CollectionType, index }));
-    return map;
-  }, [libraries.data]);
-  const rowData = useMemo<HomeRowData>(() => ({
-    resume: resume.data ?? [],
-    nextUp: nextUp.data ?? [],
-    watchlist: watchlist.data ?? [],
-    librariesById,
-    filterChipRowKey,
-  }), [resume.data, nextUp.data, watchlist.data, librariesById, filterChipRowKey]);
-  const rowActions = useMemo<HomeRowActions>(() => ({
-    renderCard,
-    // Un onglet se rejoint (Pour vous) ; une liste s'empile (Ma liste, favoris).
-    onSeeAll: (route) => (route === "/for-you" ? router.navigate(route) : router.push(route)),
-    canOpenReco: recoNav.canOpen,
-    onRecoPress: recoNav.open,
-  }), [renderCard, router, recoNav]);
+  const refused = sceneQuery.status === "refused" && rowsQuery.status === "refused";
+  const waiting = !refused && (sceneQuery.status === "loading" || (served !== null && served.titles.length > 0 && scene === null));
+  useReportScreenToBootIntro("/", refused ? "failed" : waiting ? "loading" : "ready");
 
-  const anyFetching = featured.isFetching || resume.isFetching;
-  const skeleton = isLoading || (!userId && anyFetching);
-  // L'ouverture du démarrage plonge dans l'accueil montré d'un bloc : héros compris, ou en échec.
-  const bootFailed = featured.isError && resume.isError;
-  useReportScreenToBootIntro("/", bootFailed ? "failed" : skeleton || heroLoading ? "loading" : "ready");
-  if (skeleton) {
-    return (
-      <SubtleBackground ambient>
-        <SkeletonHero />
-        <View style={{ marginTop: spacing.xl }}><SkeletonRow /></View>
-        <View style={{ marginTop: spacing.xl }}><SkeletonRow /></View>
-        <View style={{ marginTop: spacing.xl }}><SkeletonRow /></View>
-      </SubtleBackground>
-    );
-  }
-
-  // Plus de compte lu : la session est perdue — le dire, et proposer de se
-  // reconnecter (jamais un message de développeur).
-  if (!userId) {
-    return <ProblemState model={sessionLost} onAction={() => router.replace("/(auth)/login")} />;
-  }
-
+  const notice = refused ? (sceneQuery.code === "no_session" ? "signedOut" : "refused") : served && served.state !== "ready" ? served.state : null;
+  const content = (
+    <>
+      {/* La lecture de groupe, les invitations, l'autre appareil : rien sans elles. */}
+      <WtHomeStrip />
+      <Gutter style={pad ? st.firstPad : st.first}>
+        {near.rows.map((row) => <HomeRow key={row.key} row={row} density={densityOf(rowsQuery.data?.cardDensity)} chip={near.chip === row.key} onEmpty={near.onEmpty} />)}
+      </Gutter>
+    </>
+  );
   return (
-    <SubtleBackground ambient>
-      {/* La densité des cartes du compte (compacte, normale, large) — la même
-          mise en page que le web. */}
-      <CardDensityProvider value={layout?.cardDensity ?? "normal"}>
-      <Animated.ScrollView
-        ref={scrollRef}
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: headerH, paddingBottom: 100 }}
-        showsVerticalScrollIndicator={false}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        refreshControl={
-          <RefreshControl
-            refreshing={pull.refreshing}
-            onRefresh={pull.onRefresh}
-            tintColor={theme.colors.brand.violet}
-            progressBackgroundColor={theme.colors.surface.s1}
-          />
-        }
-      >
-        {empty ? <HomeEmptyLibrary onRecheck={() => void libraries.refetch()} /> : null}
-
-        {/* Le bandeau : le mode du compte, la reprise en repli — jamais vide. */}
-        {empty ? null : heroLoading ? <SkeletonHero /> : heroSlides.length > 0 && <HeroBanner slides={heroSlides} inView={hero.inView} />}
-        {/* Watch Together : la lecture de groupe, les invitations, l'autre appareil (rien sans lui). */}
-        <WtHomeStrip />
-
-        {/* Les rangées, dans l'ordre du compte (mise en page partagée avec le
-            web et la TV) ; chaque clé se rend depuis le registre. */}
-        {rows.map((row, index) => (
-          <HomeRow key={row.key} rowKey={row.key} index={index} data={rowData} actions={rowActions} />
-        ))}
-      </Animated.ScrollView>
-      </CardDensityProvider>
-    </SubtleBackground>
+    <ScreenScroll
+      onScrollY={onScrollY}
+      belowHeader={!waiting && !scene}
+      refreshControl={<PageRefresh scene={!!scene} refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
+    >
+      {notice ? <HomeNotice kind={notice} onRetry={pull.onRefresh} busy={pull.refreshing} /> : null}
+      {scene ? <HomeStage scene={scene} onDismiss={onDismiss} /> : waiting ? <HomeStageWaiting /> : null}
+      {refused ? null : scene || waiting ? <PageBelow>{content}</PageBelow> : content}
+    </ScreenScroll>
   );
 }
+
+// Une section garde ses distances avec la précédente ; la première, quelle qu'elle soit, commence près du bord de la nappe.
+const st = StyleSheet.create({ first: { marginTop: -18 }, firstPad: { marginTop: -22 } });

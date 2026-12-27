@@ -12,6 +12,7 @@ pub use tentacle_core::discovery::preview::placement::{
 pub use tentacle_core::discovery::preview::state::{PreviewEvent, PreviewFailure, PreviewPhase, PreviewState};
 pub use tentacle_core::discovery::preview::timing::{PreviewProfile, PreviewTiming};
 pub use tentacle_core::discovery::reco_filters::{RecoFilters, RecoPlatform};
+pub use tentacle_core::discovery::time_budget;
 // ── apercus : le flux de l'aperçu au survol d'une carte, les réglages d'appareil qui le règlent.
 pub use tentacle_core::discovery::reco_dismiss::RecoFeedbackAction;
 pub use tentacle_core::discovery::reco_reason::ReasonText;

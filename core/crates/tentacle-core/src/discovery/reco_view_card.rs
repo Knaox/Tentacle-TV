@@ -27,6 +27,23 @@ pub fn reco_poster_url_sized(item: &Value, jellyfin_image: impl Fn(&str) -> Stri
     Some(format!("{TMDB_IMG}/{size}{path}"))
 }
 
+/// Ce qui se dit d'une recommandation : `(correspondance, raison, raison structurée)`.
+type Said = (
+    Option<f64>,
+    Option<super::reco_reason::ReasonText>,
+    Option<super::reco_why::Phrase>,
+);
+
+/// Ce que la bannière dit d'un titre de la page, montré hors de sa rangée : la raison de la rangée en est une.
+pub fn hero_facts(item: &Value, row: &Value) -> Said {
+    let seed = row.get("seedTitle").and_then(Value::as_str);
+    (
+        super::reco_spotlight::match_of(item),
+        super::reco_reason::reco_reason_text(item.get("reasons"), seed),
+        super::reco_why::item_why_phrase(item, None),
+    )
+}
+
 pub(super) fn card(
     item: &Value,
     (seed, row_why): (Option<&str>, Option<&Value>),

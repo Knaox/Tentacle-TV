@@ -35,6 +35,7 @@ pub mod home_page;
 #[cfg(test)]
 mod home_page_tests;
 pub mod home_parts;
+pub mod home_scene;
 pub mod languages;
 pub mod latest;
 #[cfg(test)]

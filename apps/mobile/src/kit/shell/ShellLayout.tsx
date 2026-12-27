@@ -16,6 +16,7 @@ import { SheetHost } from "./sheet/SheetHost";
 import { shellRootOf } from "./shellRoot";
 import { setShell, useShell } from "./shellStore";
 import { ToastLane } from "./ToastLane";
+import { useKeptColumn } from "./useAsLastTime";
 import { useFilmTabs } from "./useFilmTabs";
 import { useShellInsets } from "./useShellInsets";
 
@@ -31,6 +32,7 @@ export function ShellLayout({ state, descriptors, children }: ShellLayoutProps):
   const chrome = options.chrome ?? "bar";
   const root = shellRootOf(state);
   const pathname = usePathname();
+  useKeptColumn();
   const insets = useShellInsets();
 
   // Un nouvel écran arrive toujours avec sa barre dépliée, et la colonne refermée.

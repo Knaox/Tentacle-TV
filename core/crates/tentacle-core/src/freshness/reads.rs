@@ -63,6 +63,12 @@ pub const READS: &[Read] = &[
     // ── l'accueil
     read("library.homePage", 30, &[Home, Featured, Libraries, Server]).at_launch(),
     read("library.homeRows", 30, &[Home, Libraries, Server]).at_launch(),
+    cards(
+        "library.homeScene",
+        30,
+        &[Home, Featured, Libraries, Resume, Recommendations, Server],
+    )
+    .at_launch(),
     read("library.homeLayout", 30, &[Home]),
     cards("library.homeResume", 30, &[Resume]),
     cards("library.homeNextUp", 30, &[NextUp]),
@@ -155,6 +161,10 @@ pub const READS: &[Read] = &[
     // ── « Pour vous »
     cards("discovery.recoPageView", 60, &[Recommendations, Server]).at_launch(),
     cards("discovery.recoPage", 60, &[Recommendations, Server]),
+    cards("discovery.timeBudget", 60, &[Resume, NextUp, Watchlist]),
+    rule("discovery.recoPhrases"),
+    rule("discovery.coldStartTarget"),
+    read("discovery.recoActorsPanel", 300, &[LikedPeople]),
     read("discovery.recoFilters", 300, &[Recommendations, Server]),
     read("discovery.personLiked", 300, &[LikedPeople]),
     read("discovery.peopleLiked", 300, &[LikedPeople]),

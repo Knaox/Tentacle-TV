@@ -5,6 +5,8 @@ import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reani
 import { Press } from "../../components/Press";
 import { CountBadge, Dot } from "../../components/Badge";
 import { Txt } from "../../text/Txt";
+import { useSkin } from "../../theme";
+import { glassInks } from "../../components/glassTint";
 import { haptic } from "@/utils/haptics";
 import { BAR } from "../barGeometry";
 import type { ShellTab } from "../shellTypes";
@@ -28,7 +30,8 @@ interface BarTabProps {
 }
 
 export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, onLabel }: BarTabProps) {
-  const tone = on ? "key" : "ink2";
+  const { mode } = useSkin();
+  const tone = on ? glassInks(mode).lit : "ink2";
   const whole = useAnimatedStyle(() => ({ opacity: shown ? 1 : 1 - Math.min(1, fold.value * 2) }), [shown]);
   const iconStyle = useAnimatedStyle(() => ({ transform: [{ translateY: fold.value * ICON_DROP }] }));
   const labelStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, fold.value * 2.2) }));

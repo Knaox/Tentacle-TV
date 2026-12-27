@@ -75,6 +75,7 @@ pub use tentacle_core::library::deletion::selection::{
     Gesture as DeletionGesture, Preview as DeletionPreview, Selection as DeletionSelection,
 };
 pub use tentacle_core::library::home::prefs::{HomeLayout, HomeLayoutInput, HomeLayoutView};
+pub use tentacle_core::library::home::scene as home_scene;
 pub use tentacle_core::library::nav_bar::{NavBarAnswer, NavBarIntent, NavBarLibrary, NavBarList, NavBarView};
 pub use tentacle_core::library::remote::account::{UserDataToggle, UserList};
 pub use tentacle_core::library::remote::browse_cards::CardPage;
