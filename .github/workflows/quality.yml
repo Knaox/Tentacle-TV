@@ -199,6 +199,8 @@ jobs:
           node-version: 22
 
       - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: ${{ matrix.targets }}
 
       - uses: ./.github/actions/rust-cache-restore
         id: cache
