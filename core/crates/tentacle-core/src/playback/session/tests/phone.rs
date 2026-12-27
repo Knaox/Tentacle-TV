@@ -66,3 +66,20 @@ fn the_profile_sent_to_jellyfin_is_the_one_of_the_chosen_player() {
     let direct = body["DeviceProfile"]["DirectPlayProfiles"].to_string();
     assert!(direct.contains("mkv"), "{direct}");
 }
+
+#[test]
+fn a_film_opens_as_soon_as_jellyfin_is_back_even_while_we_still_believe_we_are_offline() {
+    let mut app = App::direct(film(0.0), as_a_file());
+    let probe = || app.host.ask(json!({ "domain": "connectivity", "type": "probe" }));
+    app.jellyfin.borrow_mut().silent = true;
+    for _ in 0..3 {
+        app.host.advance(12_000);
+        probe();
+    }
+    assert_eq!(probe()["data"]["reachable"], false);
+    // Revenu : la veille n'en sait rien encore, « Lire » va voir.
+    app.jellyfin.borrow_mut().silent = false;
+    let load = open(&mut app);
+    assert_eq!(load["kind"], "file", "{load}");
+    assert_eq!(app.state()["problem"], json!(null));
+}

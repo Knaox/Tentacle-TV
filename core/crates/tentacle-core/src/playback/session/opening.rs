@@ -105,6 +105,11 @@ impl Seat {
         let loaded = match &ahead {
             Some(work) => Ok(work.watch.clone()),
             None => {
+                // Au téléphone, « Lire » essaie toujours : la veille peut nous croire hors ligne jusqu'à sa prochaine
+                // sonde, alors que le serveur est revenu (l'ancien lecteur demandait sans rien consulter).
+                if self.with(|session| session.on_a_phone()) == Some(true) {
+                    self.look_again().await;
+                }
                 // Rien de connu sur ce lien : la mesure s'amorce, sans que rien ne l'attende.
                 if link::known(context).await.is_none() {
                     prime_bitrate(context);
