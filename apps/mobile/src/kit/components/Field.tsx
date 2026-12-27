@@ -7,7 +7,7 @@ import { Txt } from "../text/Txt";
 import { TYPE } from "../text/type";
 import { useSettledColor, useSkin } from "../theme";
 import { Glass } from "./Glass";
-import { glassInks } from "./glassTint";
+import { glassInks } from "./glassInks";
 import { Press } from "./Press";
 
 const AnimatedInput = Animated.createAnimatedComponent(TextInput);

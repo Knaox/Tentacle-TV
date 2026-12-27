@@ -79,6 +79,11 @@ export function coverOver(color: readonly [number, number, number]): number {
   }
   return high;
 }
+/**
+ * La pastille de l'onglet allumé, en clair : un peu plus de teinte sous elle seule, pour que son icône en couleur s'y voie
+ * (3 de contraste) même sur du noir. Le reste de la barre garde sa transparence.
+ */
+export const LIT_PILL = 0.6;
 /** Sans mesure (une app sans le module) : l'épaisseur qui tient partout. */
 export const GLASS_DOUBT = 0.8;
 /** La colonne d'iPad, posée à la fois sur l'image et sur la page : un seul ton de haut en bas, elle ne s'adapte pas. */

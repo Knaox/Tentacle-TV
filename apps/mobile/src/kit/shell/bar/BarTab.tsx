@@ -6,7 +6,7 @@ import { Press } from "../../components/Press";
 import { CountBadge, Dot } from "../../components/Badge";
 import { Txt } from "../../text/Txt";
 import { useSkin } from "../../theme";
-import { glassInks } from "../../components/glassTint";
+import { glassInks } from "../../components/glassInks";
 import { haptic } from "@/utils/haptics";
 import { BAR } from "../barGeometry";
 import type { ShellTab } from "../shellTypes";
@@ -47,7 +47,7 @@ export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, onLab
         style={st.fill}
       >
         <Animated.View style={[st.icon, iconStyle]}>
-          {tab.icon(on, ICON, glassInks(mode).lit)}
+          {tab.icon(on, ICON)}
           {tab.count ? <CountBadge count={tab.count} style={st.count} /> : null}
           {tab.busy ? <Dot style={st.dot} /> : null}
         </Animated.View>

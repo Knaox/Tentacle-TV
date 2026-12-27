@@ -10,7 +10,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-nativ
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
 import type { WallRibbon } from "@tentacle-tv/core/generated/WallRibbon";
 import { useTranslation } from "react-i18next";
-import { ColorRibbon, Glass, Txt, useSkin } from "@/kit";
+import { ColorRibbon, Glass, Txt, glassInks, useSkin } from "@/kit";
 import { timeTo } from "@/kit/motion";
 import { haptic } from "@/utils/haptics";
 import { bandAt } from "./wallKeys";
@@ -41,6 +41,7 @@ const REACH = 36;
 
 export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, onAim, follow, style }: ColorSpineProps) {
   const { t } = useTranslation("library");
+  const { mode } = useSkin();
   const [aimed, setAimed] = useState(-1);
   const long = useSharedValue(1);
   const along = useSharedValue(0);
@@ -127,7 +128,7 @@ export const ColorSpine = memo(function ColorSpine({ ribbon, tiles, vertical, on
         <Animated.View pointerEvents="none" style={[vertical ? st.nameStanding : st.nameLying, name]}>
           <Glass radius={18} />
           <Txt kind="strong" lines={1}>{tile.title}</Txt>
-          {tile.year ? <Txt kind="note" tone="ink2" num>{String(tile.year)}</Txt> : null}
+          {tile.year ? <Txt kind="note" tone={glassInks(mode).word} num>{String(tile.year)}</Txt> : null}
         </Animated.View>
       ) : null}
     </View>

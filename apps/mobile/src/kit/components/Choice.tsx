@@ -7,7 +7,7 @@ import { Icon, type IconName } from "../icons/Icon";
 import { Txt } from "../text/Txt";
 import { BALL_SHADOW, useGutters, useSkin } from "../theme";
 import { Fade } from "./Fade";
-import { glassInks } from "./glassTint";
+import { glassInks } from "./glassInks";
 import { OFF } from "./measures";
 import { Press, reach } from "./Press";
 

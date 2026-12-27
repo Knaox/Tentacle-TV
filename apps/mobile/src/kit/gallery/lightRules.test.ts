@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { GLASS_DOUBT, GLASS_RULE, GLASS_TALL, OFF, SOLID_COVER, coverOver } from "../components/measures";
+import { glassInks } from "../components/glassInks";
+import { GLASS_DOUBT, GLASS_RULE, GLASS_TALL, LIT_PILL, OFF, SOLID_COVER, coverOver } from "../components/measures";
 import { INK } from "../theme/inkFace";
 import { fade, mixColor, toCss } from "../theme/mix";
 import { toNumber, type Palette, type PaletteRole } from "../theme/roles";
@@ -106,9 +107,12 @@ describe("le thème clair", () => {
     for (const below of BACKDROPS) {
       const ground = glass(coverOver(parts(below)), below);
       const say = `sur ${toCss(below)}`;
-      expect(contrast(of(light!, "ink"), ground), say).toBeGreaterThanOrEqual(4.5);
-      // L'onglet allumé : son mot est sur une pastille.
-      expect(contrast(of(light!, "ink"), over(of(light!, "fill2"), ground)), `${say}, allumé`).toBeGreaterThanOrEqual(4.5);
+      // Tout mot posé sur un verre : la barre, un champ, un avis, le mini-lecteur, l'année du ruban de couleurs.
+      for (const role of Object.values(glassInks("light"))) expect(contrast(of(light!, role), ground), `${role} ${say}`).toBeGreaterThanOrEqual(4.5);
+      // L'onglet allumé : son mot et son icône en couleur sont sur une pastille, un peu plus pleine que la barre.
+      const pill = over(of(light!, "fill2"), glass(LIT_PILL, ground));
+      expect(contrast(of(light!, "ink"), pill), `${say}, allumé`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(of(light!, "key"), pill), `${say}, icône allumée`).toBeGreaterThanOrEqual(3);
     }
     for (const below of [0x000000ff, 0xffffffff]) {
       expect(contrast(of(light!, "ink"), over(of(light!, "fill2"), glass(GLASS_DOUBT, below)))).toBeGreaterThanOrEqual(4.5);
