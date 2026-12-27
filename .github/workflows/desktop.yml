@@ -1030,9 +1030,7 @@ jobs:
         run: |
           set -euo pipefail
           bash apps/desktop/packaging/linux/package.sh
-          bash apps/desktop/packaging/linux/deb.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
-          bash apps/desktop/packaging/linux/rpm.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
-          bash apps/desktop/packaging/linux/pacman.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
+          bash apps/desktop/packaging/linux/packages.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
           # Le paquet répond de lui-même, et charge SA libmpv (jamais celle du runner : il n'en a pas).
           "$TENTACLE_DIST/AppDir/AppRun" --build-info
           APPIMAGE_EXTRACT_AND_RUN=1 "$TENTACLE_DIST"/*.AppImage --build-info
