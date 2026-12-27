@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
 import type { View } from "react-native";
 import { LentSkin, useSkinLoan } from "../../theme";
+import { useOpenerTheme } from "../sheet/openerTheme";
 import { claimSheetId, orphanSheet, putSheet } from "../sheet/sheetStore";
 import { MenuRows } from "./MenuRows";
 import type { MenuItem } from "./menuTypes";
@@ -30,7 +31,8 @@ export interface MenuProps {
 export function Menu({ anchor, visible, onClose, title, label = title, items }: MenuProps) {
   const [id] = useState(claimSheetId);
   const loan = useSkinLoan();
-  const skin = useCallback((node: ReactNode) => <LentSkin loan={loan}>{node}</LentSkin>, [loan]);
+  const themed = useOpenerTheme();
+  const skin = useCallback((node: ReactNode) => themed(<LentSkin loan={loan}>{node}</LentSkin>), [themed, loan]);
   const placement = useMemo(() => ({ anchor }), [anchor]);
 
   const pick = useCallback((item: MenuItem) => {

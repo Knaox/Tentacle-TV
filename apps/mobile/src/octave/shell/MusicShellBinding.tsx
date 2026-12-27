@@ -15,6 +15,7 @@ import { setShell, tabAgain } from "@/kit/shell/shellStore";
 import type { ShellTab } from "@/kit/shell/shellTypes";
 import { MyFace } from "@/kit/shell/useFilmTabs";
 import { octaveScreen } from "../registry/octaveRegistry";
+import { OctaveThemeScope } from "../theme/OctaveThemeScope";
 import { OCTAVE_NAV_ITEMS, OCTAVE_PILL_ITEMS } from "./octaveNavItems";
 import { visibleNavItems } from "./offlineNavRule";
 import { useOctaveTab } from "./useOctaveTab";
@@ -76,12 +77,13 @@ export function MusicShellBinding() {
       music: {
         tabs: {
           tabs, active: active === "search" ? "" : active, openSearch: press("search"),
-          searchLabel: t("nav.search"), searchHint: t("search.placeholder"), searchOn: active === "search", searching: active === "search" && !stacked,
+          searchLabel: t("nav.search"), searchHint: t("search.placeholder"), searchOn: active === "search", searching: pathname === octavePaths.search,
         },
         column: { sections, foot },
+        Appearance: OctaveThemeScope,
       },
     });
-  }, [tabs, active, stacked, press, t, sections, foot]);
+  }, [tabs, active, pathname, press, t, sections, foot]);
   useEffect(() => () => setShell({ music: null }), []);
   return null;
 }
