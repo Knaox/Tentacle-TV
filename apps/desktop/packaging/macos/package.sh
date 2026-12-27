@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# L'APP macOS du bureau GPUI : `Tentacle.app` — le binaire GPUI (profil `release`, LTO complète),
+# L'APP macOS du bureau GPUI : `Tentacle.app` — le binaire GPUI (profil `release`),
 # l'assistant de remplacement des mises à jour (`tentacle-update`, HORS boutique seulement : un
 # paquet dont les mises à jour sont gérées — TENTACLE_UPDATE_MANAGED_BY — ne l'emporte pas, et le Mac
 # App Store refuse un exécutable sans le droit sandbox, 409 du 30/11/2026), libmpv et sa chaîne LGPL
