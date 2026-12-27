@@ -2,12 +2,19 @@
 import { memo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Bone, Button, Message, type IconName } from "@/kit";
+import { Bone, Button, Icon, Title, Txt, type IconName } from "@/kit";
 import { TRACK_ROW_HEIGHT } from "./rowSize";
 
-/** Une page vide : une phrase, une explication, une sortie. */
+/** Rien à montrer SOUS la tête d'une page : une phrase, une explication, une sortie. Le titre géant est déjà celui de la page. */
 export function EmptyState({ icon, title, hint, action }: { icon: IconName; title: string; hint?: string; action?: ReactNode }) {
-  return <Message art={{ icon }} title={title} text={hint} style={st.empty}>{action}</Message>;
+  return (
+    <View style={st.empty}>
+      <Icon name={icon} size={36} tone="ink3" />
+      <Title size="section">{title}</Title>
+      {hint ? <Txt tone="ink2">{hint}</Txt> : null}
+      {action ? <View style={st.action}>{action}</View> : null}
+    </View>
+  );
 }
 
 export function ErrorState({ onRetry, message }: { onRetry: () => void; message?: string }) {
@@ -37,7 +44,8 @@ export const TrackRowsSkeleton = memo(function TrackRowsSkeleton({ count = 8 }: 
 });
 
 const st = StyleSheet.create({
-  empty: { paddingVertical: 32 },
+  empty: { paddingVertical: 36, gap: 10, maxWidth: 460 },
+  action: { marginTop: 12, gap: 10 },
   row: { height: TRACK_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 13 },
   words: { flex: 1, gap: 8 },
 });
