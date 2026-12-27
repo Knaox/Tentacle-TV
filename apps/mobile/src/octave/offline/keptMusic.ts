@@ -2,8 +2,8 @@
  * Octave (mobile) — la musique GARDÉE sur ce téléphone, pour le compte de
  * l'appareil : le magasin et les gestes COMMUNS au bureau
  * (`@tentacle-tv/offline-core/music`), branchés ici sur le moteur du mobile
- * (`engineMusic.ts`). Lu SANS React par le lecteur
- * (`keptPlayback.ts`) et par l'interface (`useKeptMusic.ts`).
+ * (`engineMusic.ts`). Lu par l'interface (`useKeptMusic.ts`) ; la copie gardée
+ * qu'un titre fait entendre, c'est le lecteur du moteur qui la trouve.
  *
  * Le hors ligne appartient au COMPTE DE L'APPAREIL (`offlineOwnerOf`) : la liste
  * est toujours la sienne, jamais celle d'un profil ouvert. Amorcé par

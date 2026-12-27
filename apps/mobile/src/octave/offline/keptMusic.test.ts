@@ -1,13 +1,12 @@
 /**
  * La musique gardée sur le mobile : le compte de l'appareil, la liste lue
- * seulement au premier abonnement, le fichier gardé remis au lecteur
- * (`kept.localUri`), et la file hors ligne faite des seuls titres gardés.
+ * seulement au premier abonnement, et la file hors ligne faite des seuls titres gardés.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { KeptMusicTrack } from "@tentacle-tv/offline-core";
 
-const h = vi.hoisted(() => ({ listed: 0, offline: false, tracks: [] as KeptMusicTrack[], fileUri: "file:///doc/offline/media/a/audio-original.flac" as string | null }));
+const h = vi.hoisted(() => ({ listed: 0, offline: false, tracks: [] as KeptMusicTrack[] }));
 
 vi.mock("../../offline/engineRuntime", () => ({ subscribeOfflineChanged: () => () => undefined, subscribeOfflineProgress: () => () => undefined }));
 vi.mock("./engineMusic", () => ({
@@ -18,7 +17,6 @@ vi.mock("./engineMusic", () => ({
   keepMusicOffline: async () => ({ accepted: true, neededBytes: 0 }),
   removeKeptMusic: async () => undefined,
   saveKeptMusicCollections: async () => undefined,
-  keptMusicFileUri: () => h.fileUri,
   keptMusicResourceUri: (rel: string) => `file:///doc/offline/${rel}`,
 }));
 vi.mock("../../offline/connectivityStore", () => ({ isOfflineMode: () => h.offline }));
@@ -26,7 +24,6 @@ vi.mock("../../offline/useOfflineMode", () => ({ useOfflineMode: () => h.offline
 vi.mock("@tentacle-tv/api-client", () => ({ tentacleApiFetch: async () => ({ tracks: [], refused: [] }) }));
 
 import { configureMusicOffline, keptMusicStore, subscribeKeptMusic } from "./keptMusic";
-import { keptPlaybackSource, playableUri } from "./keptPlayback";
 import { offlinePlayableQueue } from "./useOfflineMusic";
 
 function kept(key: string, partial: Partial<KeptMusicTrack> = {}): KeptMusicTrack {
@@ -52,17 +49,6 @@ describe("musique gardée (mobile)", () => {
     await keptMusicStore.refresh();
     expect(h.listed).toBeGreaterThan(0);
     off();
-  });
-
-  it("le lecteur reçoit le fichier gardé ; sans fichier, rien (le serveur reprend)", async () => {
-    configureMusicOffline(ACCOUNT);
-    await keptMusicStore.refresh();
-    const source = keptPlaybackSource("jf:a");
-    expect(source && playableUri(source)).toBe(h.fileUri);
-    expect(keptPlaybackSource("jf:b")).toBeNull();
-    h.fileUri = null;
-    expect(keptPlaybackSource("jf:a")).toBeNull();
-    h.fileUri = "file:///doc/offline/media/a/audio-original.flac";
   });
 
   it("hors ligne, la file ne garde que les titres complets", async () => {
