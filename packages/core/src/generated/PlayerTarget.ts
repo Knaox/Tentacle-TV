@@ -11,4 +11,8 @@ version?: string | null,
 /**
  * L'instant demandé, en secondes du film ; absent : la reprise du compte. Au-delà de la fin : oublié.
  */
-startSeconds?: number | null, };
+startSeconds?: number | null, 
+/**
+ * « Regarder en ligne » : le fichier gardé sur l'appareil est laissé de côté.
+ */
+fromServer: boolean, };

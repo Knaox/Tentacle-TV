@@ -4,8 +4,9 @@ import type { KeepAwake } from "./KeepAwake";
 import type { MpvSeekBackoff } from "./MpvSeekBackoff";
 import type { OutageView } from "./OutageView";
 import type { PlaybackJellyfinHealthState } from "./PlaybackJellyfinHealthState";
+import type { ScreenMode } from "./ScreenMode";
 import type { StillWatchingCadence } from "./StillWatchingCadence";
 import type { StillWatchingSession } from "./StillWatchingSession";
 import type { WatchKind } from "./WatchKind";
 
-export type PlaybackScreenAnswer = { "type": "outageReaches", "data": boolean } | { "type": "outageViewFor", "data": OutageView } | { "type": "outageGateStateFor", "data": PlaybackJellyfinHealthState } | { "type": "stillWatchingCadence", "data": StillWatchingCadence } | { "type": "stillWatchingReentry", "data": StillWatchingSession } | { "type": "stillWatchingMoveCounts", "data": boolean } | { "type": "episodeCodes", "data": Array<string> } | { "type": "watchKind", "data": WatchKind } | { "type": "keepAwake", "data": KeepAwake } | { "type": "beforeEndLimits", "data": BeforeEndLimits } | { "type": "mpvSeekBackoff", "data": MpvSeekBackoff };
+export type PlaybackScreenAnswer = { "type": "outageReaches", "data": boolean } | { "type": "outageViewFor", "data": OutageView } | { "type": "outageGateStateFor", "data": PlaybackJellyfinHealthState } | { "type": "stillWatchingCadence", "data": StillWatchingCadence } | { "type": "stillWatchingReentry", "data": StillWatchingSession } | { "type": "stillWatchingMoveCounts", "data": boolean } | { "type": "episodeCodes", "data": Array<string> } | { "type": "watchKind", "data": WatchKind } | { "type": "keepAwake", "data": KeepAwake } | { "type": "beforeEndLimits", "data": BeforeEndLimits } | { "type": "screenMode", "data": ScreenMode | null } | { "type": "mpvSeekBackoff", "data": MpvSeekBackoff };

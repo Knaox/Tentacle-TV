@@ -7,8 +7,9 @@ import type { DiscoveryRecoIntent } from "./DiscoveryRecoIntent";
 import type { DiscoveryRefineIntent } from "./DiscoveryRefineIntent";
 import type { DiscoveryScreenIntent } from "./DiscoveryScreenIntent";
 import type { DiscoveryTrailersIntent } from "./DiscoveryTrailersIntent";
+import type { TimeBudgetIntent } from "./TimeBudgetIntent";
 
 /**
  * Ce qu'un client demande à ce domaine.
  */
-export type DiscoveryIntent = DiscoveryRecoIntent | DiscoveryAdditionsIntent | DiscoveryPreviewIntent | DiscoveryRefineIntent | DiscoveryTrailersIntent | DiscoveryColdIntent | DiscoveryPeopleIntent | DiscoveryScreenIntent;
+export type DiscoveryIntent = DiscoveryRecoIntent | DiscoveryAdditionsIntent | DiscoveryPreviewIntent | DiscoveryRefineIntent | DiscoveryTrailersIntent | DiscoveryColdIntent | TimeBudgetIntent | DiscoveryPeopleIntent | DiscoveryScreenIntent;

@@ -2,6 +2,10 @@
 import type { LibraryRemoteTitle } from "./LibraryRemoteTitle";
 import type { OmniboxPalette } from "./OmniboxPalette";
 import type { OmniboxView } from "./OmniboxView";
+import type { SearchBrowseScreen } from "./SearchBrowseScreen";
+import type { SearchFound } from "./SearchFound";
+import type { SearchGenre } from "./SearchGenre";
 import type { SearchPageLines } from "./SearchPageLines";
+import type { SearchScreen } from "./SearchScreen";
 
-export type SearchQueryAnswer = { "type": "searchQuery", "data": unknown } | { "type": "searchView", "data": unknown } | { "type": "searchEpisodes", "data": unknown } | { "type": "searchEpisodesView", "data": unknown } | { "type": "searchBrowse", "data": unknown } | { "type": "searchDiscover", "data": unknown } | { "type": "searchRemoteTitles", "data": Array<LibraryRemoteTitle> } | { "type": "recentSearchList", "data": Array<string> } | { "type": "recentSearchPush", "data": Array<string> } | { "type": "recentSearchRemove", "data": Array<string> } | { "type": "recentSearchClear", "data": Array<string> } | { "type": "searchOmnibox", "data": OmniboxView } | { "type": "searchPalette", "data": OmniboxPalette } | { "type": "searchPage", "data": SearchPageLines };
+export type SearchQueryAnswer = { "type": "searchQuery", "data": unknown } | { "type": "searchView", "data": unknown } | { "type": "searchEpisodes", "data": unknown } | { "type": "searchEpisodesView", "data": unknown } | { "type": "searchBrowse", "data": unknown } | { "type": "searchDiscover", "data": unknown } | { "type": "searchRemoteTitles", "data": Array<LibraryRemoteTitle> } | { "type": "recentSearchList", "data": Array<string> } | { "type": "recentSearchPush", "data": Array<string> } | { "type": "recentSearchRemove", "data": Array<string> } | { "type": "recentSearchClear", "data": Array<string> } | { "type": "searchOmnibox", "data": OmniboxView } | { "type": "searchPalette", "data": OmniboxPalette } | { "type": "searchPage", "data": SearchPageLines } | { "type": "searchFound", "data": SearchFound } | { "type": "searchScreen", "data": SearchScreen } | { "type": "searchGenres", "data": Array<SearchGenre> } | { "type": "searchBrowseScreen", "data": SearchBrowseScreen };

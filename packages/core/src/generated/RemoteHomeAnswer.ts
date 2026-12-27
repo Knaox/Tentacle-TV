@@ -2,6 +2,7 @@
 import type { HomeLayoutView } from "./HomeLayoutView";
 import type { HomePageModel } from "./HomePageModel";
 import type { HomeRowsModel } from "./HomeRowsModel";
+import type { HomeSceneModel } from "./HomeSceneModel";
 import type { MediaItem } from "./MediaItem";
 
-export type RemoteHomeAnswer = { "type": "homeLayout", "data": HomeLayoutView } | { "type": "homeLayoutSave", "data": boolean } | { "type": "homePage", "data": HomePageModel } | { "type": "homeRows", "data": HomeRowsModel } | { "type": "homeResume", "data": Array<MediaItem> } | { "type": "homeNextUp", "data": Array<MediaItem> } | { "type": "homeWatched", "data": Array<MediaItem> } | { "type": "homeFeatured", "data": Array<MediaItem> } | { "type": "homeLatest", "data": Array<MediaItem> };
+export type RemoteHomeAnswer = { "type": "homeLayout", "data": HomeLayoutView } | { "type": "homeLayoutSave", "data": boolean } | { "type": "homePage", "data": HomePageModel } | { "type": "homeRows", "data": HomeRowsModel } | { "type": "homeScene", "data": HomeSceneModel } | { "type": "homeSceneRenew", "data": boolean } | { "type": "homeResume", "data": Array<MediaItem> } | { "type": "homeNextUp", "data": Array<MediaItem> } | { "type": "homeWatched", "data": Array<MediaItem> } | { "type": "homeFeatured", "data": Array<MediaItem> } | { "type": "homeLatest", "data": Array<MediaItem> };

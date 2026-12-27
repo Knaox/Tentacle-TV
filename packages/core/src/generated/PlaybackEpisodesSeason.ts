@@ -11,4 +11,16 @@ selected: boolean,
 /**
  * La saison de l'épisode en lecture.
  */
-playing: boolean, };
+playing: boolean, 
+/**
+ * Son numéro (0 : les épisodes spéciaux) ; `null` : Jellyfin n'en a pas, `name` la nomme.
+ */
+number: number | null, 
+/**
+ * Son nom quand il dit plus que son numéro (« Livre un : L'Eau »).
+ */
+ownName: string | null, episodeCount: number | null, 
+/**
+ * Tous ses épisodes sont vus.
+ */
+watched: boolean, };

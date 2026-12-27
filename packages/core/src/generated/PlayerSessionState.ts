@@ -4,6 +4,7 @@ import type { PlayerEngine } from "./PlayerEngine";
 import type { PlayerKept } from "./PlayerKept";
 import type { PlayerOpening } from "./PlayerOpening";
 import type { PlayerQuality } from "./PlayerQuality";
+import type { PlayerWaiting } from "./PlayerWaiting";
 import type { ProblemModel } from "./ProblemModel";
 
 /**
@@ -57,4 +58,12 @@ problem: ProblemModel | null,
 /**
  * Le fichier gardé n'est plus sur l'appareil.
  */
-missingFile: boolean, };
+missingFile: boolean, 
+/**
+ * Une attente à montrer (téléphone, tablette).
+ */
+waiting: PlayerWaiting | null, 
+/**
+ * Où va le film, en secondes, tant qu'un saut n'a pas atterri : la barre le montre à la place de la position.
+ */
+seekTarget: number | null, };
