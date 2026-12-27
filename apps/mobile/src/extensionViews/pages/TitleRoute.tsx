@@ -1,7 +1,7 @@
 /**
  * `/plugin/title` : un élément d'une extension, en fiche. Trois façons d'y venir :
  *  - une vue (`plugin`, `path`, `state`) : une carte de l'extension ;
- *  - un lien vers sa page (`plugin`, `href`) : un résultat de recherche ;
+ *  - un lien vers sa page (`plugin`, `page`, `state` ; ou `href`, d'un lien venu de dehors) : un résultat de recherche ;
  *  - un titre que la bibliothèque n'a pas (`title`, « movie:603 ») : l'extension qui le connaît dit sa page.
  * Un lien ouvre la page de l'extension AVEC la vue à montrer (`open`) : si c'est une fiche, elle prend tout l'écran ; sinon la
  * page se montre, et la vue par-dessus. Une extension sans vues : sa page d'avant.
@@ -16,7 +16,7 @@ import { useTitleProvider } from "@/components/external/useExternalTitle";
 import { useShellInsets } from "@/kit/shell";
 import { readHref, readState } from "../act/address";
 import { seedOf, type Seed } from "../act/seeds";
-import type { ViewAddress, ViewPage } from "../types";
+import type { ViewAddress, ViewPage, ViewState } from "../types";
 import { refusalOf, useViewClient, useViewLanguage } from "../view/client";
 import { useView } from "../view/useView";
 import { ExtensionFiche, ficheHeader, FicheWaiting } from "./ExtensionFiche";
@@ -32,7 +32,7 @@ export function TitleRoute() {
   const plugin = text(params.plugin), path = text(params.path);
   if (plugin && path) return <Opened address={{ pluginId: plugin, path, state: readState(params.state) }} seed={seed} />;
   if (params.title) return <Absent title={text(params.title)} seed={seed} />;
-  return <Linked plugin={plugin} href={text(params.href)} seed={seed} />;
+  return <Linked plugin={plugin} to={params.page ? { path: text(params.page), state: readState(params.state) } : readHref(text(params.href))} seed={seed} />;
 }
 
 /** Un titre absent : une extension en connaît la page, ou elle n'en a pas. */
@@ -41,18 +41,20 @@ function Absent({ title, seed }: { title: string; seed: Seed | null }) {
   const { provider } = useTitleProvider();
   const states = useCoreQuery({ domain: "extensions", type: "titleStates", keys: [title], lang });
   const href = states.data?.[title]?.page?.href;
-  if (href && provider) return <Linked plugin={provider.pluginId} href={href} seed={seed} />;
+  if (href && provider) return <Linked plugin={provider.pluginId} to={readHref(href)} seed={seed} />;
   return states.status === "loading" ? <Waiting seed={seed} /> : <Trouble code={states.code ?? "view_not_found"} title={seed?.title} onRetry={() => void states.reload()} />;
 }
 
-function Linked({ plugin, href, seed }: { plugin: string; href: string; seed: Seed | null }) {
+function Linked({ plugin, to, seed }: { plugin: string; to: { path: string; state: ViewState }; seed: Seed | null }) {
   const { pages, settled } = useNativePages();
-  const { path, state } = useMemo(() => readHref(href), [href]);
+  const { path } = to, asked = JSON.stringify(to.state);
+  // Une adresse stable : la route en refabrique une à chaque rendu.
+  const state = useMemo(() => readState(asked), [asked]);
   const page = nativePageOf(pages, plugin, path);
   if (page) return <Landing page={page} state={state} seed={seed} />;
   if (!settled) return <Waiting seed={seed} />;
-  const at = href.indexOf("?");
-  return <Redirect href={{ pathname: "/plugin/[pluginId]", params: { pluginId: plugin, path, ...(at < 0 ? {} : { query: href.slice(at) }) } } as unknown as Href} />;
+  const query = new URLSearchParams(state).toString();
+  return <Redirect href={{ pathname: "/plugin/[pluginId]", params: { pluginId: plugin, path, ...(query ? { query: `?${query}` } : {}) } } as unknown as Href} />;
 }
 
 /** La page visée, lue une fois : ce qu'elle veut ouvrir à l'arrivée. */

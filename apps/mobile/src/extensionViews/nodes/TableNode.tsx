@@ -75,7 +75,7 @@ function TallRow({ row, columns, at }: TableRowProps) {
 
 function Cell({ cell, at, strong }: { cell: ExtViewCell; at: string; strong?: boolean }) {
   if (cell.control) return <Control field={cell.control} at={at} bare />;
-  if (cell.badge) return <Tag tone={TAG_TONE[cell.badge.tone]} icon={iconOf(cell.badge.icon)}>{cell.badge.label}</Tag>;
+  if (cell.badge) return <View><Tag tone={TAG_TONE[cell.badge.tone]} icon={iconOf(cell.badge.icon)}>{cell.badge.label}</Tag></View>;
   return <Txt kind={strong ? "row" : "note"} tone={strong ? "ink" : "ink2"}>{cell.text ?? ""}</Txt>;
 }
 

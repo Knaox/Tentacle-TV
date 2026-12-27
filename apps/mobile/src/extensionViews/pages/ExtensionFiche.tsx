@@ -73,7 +73,7 @@ function Loaded({ doc, header, view, seed }: { doc: ViewDocument; header: NodeOf
   const { refresh } = view;
   const { lead, rounds, others } = useMemo(() => sortActions(header.actions), [header]);
   // Le dernier bouton partage sa ligne avec les ronds s'il y garde un mot entier ; sinon ils ont la leur.
-  const shared = others.length > 0 && room - rounds.length * 60 >= 196;
+  const shared = others.length > 0 && rounds.length > 0 && room - rounds.length * 60 >= 196;
   const at = "n.0";
   const journey = header.journey ?? null;
   const scene = (
@@ -98,7 +98,7 @@ function Loaded({ doc, header, view, seed }: { doc: ViewDocument; header: NodeOf
       {others.length + rounds.length > 0 ? (
         <View style={st.actions}>
           {others.map((action, rank) => <View key={action.id} style={rank === others.length - 1 && shared ? st.share : st.whole}><ActionButton action={action} at={at} wide /></View>)}
-          <View style={shared ? st.rounds : st.roundsAlone}>{rounds.map((action) => <ActionRound key={action.id} action={action} at={at} />)}</View>
+          {rounds.length > 0 ? <View style={shared ? st.rounds : st.roundsAlone}>{rounds.map((action) => <ActionRound key={action.id} action={action} at={at} />)}</View> : null}
         </View>
       ) : null}
       {header.text ? <Txt kind="lead" tone="ink2">{header.text}</Txt> : null}
