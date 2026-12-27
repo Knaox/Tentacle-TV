@@ -1,27 +1,26 @@
-/** L'onglet Bibliothèque : la dernière ouverte, et les puces qui passent de l'une à l'autre. */
+/** L'onglet Bibliothèque : celle d'où l'on vient, et ses voisines à un glissement de doigt. */
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "@tentacle-tv/api-client";
+import { useStoredUser } from "@/auth/useStoredUser";
 import { PageTrouble, WallWaiting } from "@/components/catalog/WallStates";
-import { LibraryView } from "@/components/library/LibraryView";
-import { Bone, Gutter, Message, SkinProvider, useGrid, useKitSize } from "@/kit";
+import { lastLibrary, rememberFor, setLastLibrary } from "@/components/library/libraryMemory";
+import { LibraryPager } from "@/components/library/LibraryPager";
+import { Bone, Gutter, Message, SkinProvider, useGrid } from "@/kit";
 import { ScreenScroll } from "@/kit/navigation";
-
-/** La bibliothèque choisie survit au changement d'onglet, le temps d'un lancement. */
-let lastLibrary: string | null = null;
 
 export function LibrariesScreen() {
   const { t } = useTranslation("library");
+  rememberFor(useStoredUser()?.Id ?? null);
   const libraries = useCoreQuery({ domain: "library", type: "libraries" });
   const [chosen, setChosen] = useState(lastLibrary);
-  const pick = useCallback((id: string) => {
-    lastLibrary = id;
-    setChosen(id);
-  }, []);
   const shelves = useMemo(() => (libraries.data ?? []).map((one) => ({ id: one.Id, name: one.Name, kind: one.CollectionType })), [libraries.data]);
-  const library = shelves.find((one) => one.id === chosen) ?? shelves[0];
-  // Une clé par bibliothèque : la nouvelle s'ouvre en haut, avec son tri à elle.
-  if (library) return <LibraryView key={library.id} library={library} libraries={shelves} onPick={pick} />;
+  const pick = useCallback((index: number) => {
+    const { id } = shelves[index];
+    setLastLibrary(id);
+    setChosen(id);
+  }, [shelves]);
+  if (shelves.length > 0) return <LibraryPager libraries={shelves} chosen={Math.max(0, shelves.findIndex((one) => one.id === chosen))} onPick={pick} />;
   return (
     <SkinProvider>
       <ScreenScroll belowHeader>
@@ -35,15 +34,13 @@ export function LibrariesScreen() {
   );
 }
 
-/** La page avant qu'on sache quelles bibliothèques ce compte a : ses puces, son titre, son mur. */
+/** La page avant qu'on sache quelles bibliothèques ce compte a : ses noms, ses filtres, son mur. */
 function Waiting() {
-  const { unit } = useKitSize();
   const grid = useGrid();
   return (
     <>
-      <Bone width={220} height={36} radius={18} style={{ marginBottom: 18 }} />
-      <Bone width="70%" height={Math.round(92 * unit)} rank={1} style={{ marginBottom: 14 }} />
-      <Bone width={180} height={18} radius={9} rank={2} style={{ marginBottom: 74 }} />
+      <Bone width="62%" height={42} radius={14} style={{ marginTop: 8, marginBottom: 12 }} />
+      <Bone width={220} height={36} radius={18} rank={1} style={{ marginBottom: 16 }} />
       <WallWaiting grid={grid} />
     </>
   );

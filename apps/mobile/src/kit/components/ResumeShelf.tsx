@@ -7,6 +7,7 @@ import { DarkSkin, Gutter, useGutters, useKitSize } from "../theme";
 import { ResumeCard, type FromPicture } from "./cards";
 import type { PictureProps, PictureSource } from "./Picture";
 import { Rail } from "./Rail";
+import type { StillFrame } from "./still";
 import { Pips } from "./ScenePager";
 
 export interface ResumeItem {
@@ -15,6 +16,8 @@ export interface ResumeItem {
   /** Le temps restant, écrit : « Reste 5 min ». */
   left: string;
   picture?: PictureSource | null;
+  /** L'instant quitté, quand le titre a des planches de vignettes. */
+  still?: StillFrame | null;
   focus?: PictureProps["focus"];
   /** `media:<id>`. */
   origin?: string;
@@ -59,7 +62,7 @@ export function ResumeShelf<T extends ResumeItem>({ title, items, current, pages
   }, [current]);
   const render = useCallback((item: T, index: number) => (
     <ResumeCard
-      title={item.title} note={item.left} spoken={item.spoken} picture={item.picture} focus={item.focus} origin={item.origin} progress={item.progress}
+      title={item.title} note={item.left} spoken={item.spoken} picture={item.picture} still={item.still} focus={item.focus} origin={item.origin} progress={item.progress}
       current={index === current} width={card} holdLabel={holdLabel}
       onPress={(from) => onPress(item, from)} onPressIn={onPressIn && (() => onPressIn(item))} onLongPress={(from) => onLongPress(item, from)}
     />

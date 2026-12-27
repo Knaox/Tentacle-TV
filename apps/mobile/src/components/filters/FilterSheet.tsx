@@ -7,7 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { PlatformOption } from "@tentacle-tv/core/generated/PlatformOption";
 import type { WallLanguages } from "@tentacle-tv/core/generated/WallLanguages";
-import { Button, Chip, Lines, Row, Segmented, SwitchRow, Title, Txt } from "@/kit";
+import { Button, Chip, Gutter, Lines, Row, Segmented, SwitchRow, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { AudioPage, PlatformsPage, RatingPage, SubtitlesPage, YearsPage } from "./FilterPages";
 import { useFilterWords } from "./useFilterWords";
@@ -25,6 +25,10 @@ export interface FilterSheetProps {
   /** « Visionnage » et « Seulement mes favoris » : là où ils ont un sens. */
   status?: boolean;
   favorites?: boolean;
+  /** Sous le titre de la feuille : ce que la bibliothèque compte. */
+  about?: string;
+  /** En tête, avant le tri : le champ qui cherche ici. */
+  search?: ReactNode;
   /** Ce qu'une liste filtre en plus (type, présence), sous le tri. */
   extra?: ReactNode;
   /** Les titres qu'on va voir ; `null` : on ne sait pas encore. */
@@ -43,7 +47,7 @@ export const FilterSheet = memo(function FilterSheet(props: FilterSheetProps) {
   );
 });
 
-function Contents({ visible, onClose, browse, genres, platforms, languages, status, favorites, extra, count }: FilterSheetProps) {
+function Contents({ visible, onClose, browse, genres, platforms, languages, status, favorites, about, search, extra, count }: FilterSheetProps) {
   const { t } = useTranslation(["common", "library", "mue"]);
   const { counted } = useCounts();
   const [page, setPage] = useState<Page | null>(null);
@@ -57,8 +61,11 @@ function Contents({ visible, onClose, browse, genres, platforms, languages, stat
     return <SheetScroll><Open state={state} apply={apply} platforms={platforms} languages={languages ?? null} onBack={back} /></SheetScroll>;
   }
   return (
-    <SheetScroll>
+    <>
+    <SheetScroll contentContainerStyle={st.content}>
       <Title size="card">{t("common:sortAndFilter")}</Title>
+      {about ? <Txt tone="ink2" num style={st.about}>{about}</Txt> : null}
+      {search}
       <Group title={t("common:sortBy")}>
         {sorts.map((one) => {
           const on = one.by === state.sortBy;
@@ -93,13 +100,15 @@ function Contents({ visible, onClose, browse, genres, platforms, languages, stat
           {favorites ? <SwitchRow title={t("library:onlyFavorites")} on={state.isFavorite} onChange={(value) => apply({ kind: "setIsFavorite", value })} /> : null}
         </Lines>
       </View>
-      <View style={st.foot}>
-        <Button onPress={() => apply({ kind: "reset" }, { kind: "setSortBy", value: state.sortBy }, { kind: "setSortOrder", value: state.sortOrder })}>{t("common:resetFilters")}</Button>
-        <Button kind="action" busy={count === null} onPress={onClose} style={st.grow}>
-          {count === null ? t("common:sortAndFilter") : t("common:showResultsCount", counted(count))}
-        </Button>
-      </View>
     </SheetScroll>
+    {/* Le pied reste sous le pouce, si longs que soient les genres. */}
+    <Gutter style={st.foot}>
+      <Button onPress={() => apply({ kind: "reset" }, { kind: "setSortBy", value: state.sortBy }, { kind: "setSortOrder", value: state.sortOrder })}>{t("common:resetFilters")}</Button>
+      <Button kind="action" busy={count === null} onPress={onClose} style={st.grow}>
+        {count === null ? t("common:sortAndFilter") : t("common:showResultsCount", counted(count))}
+      </Button>
+    </Gutter>
+    </>
   );
 }
 
@@ -118,10 +127,12 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const st = StyleSheet.create({
+  about: { marginTop: 6 },
   block: { marginTop: 20 },
   name: { marginBottom: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   panel: { marginTop: 22 },
-  foot: { flexDirection: "row", gap: 10, marginTop: 20 },
+  content: { paddingBottom: 10 },
+  foot: { flexDirection: "row", gap: 10, paddingTop: 10, paddingBottom: 8 },
   grow: { flex: 1 },
 });

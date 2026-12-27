@@ -10,6 +10,7 @@ import { PictureTag, SeenMark } from "./Badge";
 import { Picture, type PictureProps, type PictureSource } from "./Picture";
 import { Press } from "./Press";
 import { PictureProgress } from "./Progress";
+import type { StillFrame } from "./still";
 
 /** Ce que rend un appui : le cadre de l'image, d'où part l'ouverture de la fiche, et où elle revient. */
 export type FromPicture = RefObject<View | null>;
@@ -85,13 +86,13 @@ export const PosterCard = memo(function PosterCard({
 
 /** Une carte couchée : un épisode, une liste, un décor. */
 export const WideCard = memo(function WideCard({
-  title, note, picture: source, focus, origin, progress, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
-}: CardBase & { progress?: number }) {
+  title, note, picture: source, still, focus, origin, progress, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
+}: CardBase & { progress?: number; still?: StillFrame | null }) {
   const { pad } = useKitSize();
   const { picture, open, hold } = useCardPress({ onPress, onLongPress });
   return (
     <Press label={spokenOf(title, note, spoken)} hint={hint} onPress={open} onPressIn={onPressIn} onLongPress={hold} holdLabel={holdLabel} style={[{ width: width ?? (pad ? 290 : 236) }, style]}>
-      <Picture ref={picture} shape="wide" source={source} name={title} focus={focus} origin={origin}>
+      <Picture ref={picture} shape="wide" source={source} still={still} name={title} focus={focus} origin={origin}>
         {progress ? <PictureProgress value={progress} /> : null}
       </Picture>
       <CardName title={title} note={note} />
@@ -100,19 +101,19 @@ export const WideCard = memo(function WideCard({
 });
 
 /**
- * « Là où vous en étiez » : l'image, le bouton de lecture, le nom et le temps restant. Un appui REPREND le film ; un appui
+ * « Là où vous en étiez » : l'instant quitté (`still`), sinon l'image du titre, le bouton de lecture, le nom et le temps restant. Un appui REPREND le film ; un appui
  * long ouvre sa feuille. Jamais grisée, jamais sans nom. `current` : le film que montre la scène au-dessus.
  */
 export const ResumeCard = memo(function ResumeCard({
-  title, note, picture: source, focus, origin, progress, current, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
-}: CardBase & { progress: number; current?: boolean }) {
+  title, note, picture: source, still, focus, origin, progress, current, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
+}: CardBase & { progress: number; current?: boolean; still?: StillFrame | null }) {
   const { pad } = useKitSize();
   const { picture, open, hold } = useCardPress({ onPress, onLongPress });
   const disc = pad ? 46 : 36;
   return (
     <Press label={spokenOf(spoken ?? title, note)} hint={hint} onPress={open} onPressIn={onPressIn} onLongPress={hold} holdLabel={holdLabel} style={[{ width: width ?? (pad ? 188 : 152) }, style]}>
       <View>
-        <Picture ref={picture} shape="wide" radius={14} source={source} icon={null} focus={focus} origin={origin}>
+        <Picture ref={picture} shape="wide" radius={14} source={source} still={still} icon={null} focus={focus} origin={origin}>
           <View style={st.center} pointerEvents="none">
             <View style={[st.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
               <Icon name="play-fill" size={pad ? 18 : 14} color="#ffffff" />
