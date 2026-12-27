@@ -37,7 +37,7 @@ import { KeepCollectionButton } from "./KeepCollectionButton";
 import { keptCollectionRoute } from "./keptCollectionRoute";
 import { playKept } from "./keptPlayPort";
 import { useOfflineSurface } from "./musicOfflineContext";
-import { useKeptMusic } from "./useKeptMusic";
+import { useKeptShown } from "./useKeptMusic";
 
 const CONTEXT = "device";
 const NOTHING = { tracks: [], collections: [] };
@@ -56,7 +56,7 @@ export function OctaveDeviceScreen({ params, asHome = false }: OctaveScreenProps
   const { t: tm } = useTranslation("music");
   const surface = useOfflineSurface();
   const offline = useOfflineMode();
-  const kept = useKeptMusic();
+  const kept = useKeptShown();
   const page = useOctavePageScroll();
   const player = usePagesPlayer();
   const current = usePagesCurrentKey();

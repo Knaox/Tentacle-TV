@@ -76,12 +76,12 @@ export function MusicShellBinding() {
       music: {
         tabs: {
           tabs, active: active === "search" ? "" : active, openSearch: press("search"),
-          searchLabel: t("nav.search"), searchHint: t("search.placeholder"), searchOn: active === "search",
+          searchLabel: t("nav.search"), searchHint: t("search.placeholder"), searchOn: active === "search", searching: active === "search" && !stacked,
         },
         column: { sections, foot },
       },
     });
-  }, [tabs, active, press, t, sections, foot]);
+  }, [tabs, active, stacked, press, t, sections, foot]);
   useEffect(() => () => setShell({ music: null }), []);
   return null;
 }

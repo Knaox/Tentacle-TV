@@ -3,12 +3,13 @@
  * ce qu'on a cherché, vu, écouté, et les ambiances. La bibliothèque et l'extension se répondent dans la même page. Un lien partagé
  * se lit : on cherche son titre, jamais le lien. Sans réseau, on cherche dans la musique gardée.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Keyboard, StyleSheet, View, type TextInput } from "react-native";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Keyboard, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useKindResults, useOctaveSearchHistory, useOctaveSuggestions, useOwnedLists, useRevealedResults, useSharedLinkSearch } from "@tentacle-tv/api-client";
 import { isEmptyLayout, layoutSearch, recentQueriesOf } from "@tentacle-tv/shared/octave";
-import { SearchField, Txt } from "@/kit";
+import { SearchField, Txt, useKitSize } from "@/kit";
+import { setShell, shellState, useShell } from "@/kit/shell/shellStore";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
 import { AlbumWarmupProvider, useAlbumWarmupPage } from "../env/albumWarmupScope";
@@ -26,6 +27,8 @@ import { SearchKindList } from "./SearchKindList";
 import { SuggestionList } from "./SuggestionList";
 import { useSearchRoute } from "./useSearchRoute";
 
+const setDraft = (text: string) => setShell({ musicQuery: text });
+
 export function OctaveSearchScreen() {
   const { t, i18n } = useTranslation("music");
   const provider = useOctavePagesProvider();
@@ -33,10 +36,11 @@ export function OctaveSearchScreen() {
   const preloadArtwork = useMobileArtworkPreloader();
   const offline = useOfflineMode();
   const { query, filter, submit: route, clear: clearRoute, setFilter } = useSearchRoute();
-  const input = useRef<TextInput>(null);
   const warm = useAlbumWarmupPage();
   const page = useOctavePageScroll(warm.motion);
-  const [draft, setDraft] = useState(query);
+  // Au téléphone, le champ est dans la barre ; sur tablette, en tête de la page. Un seul texte pour les deux.
+  const { pad } = useKitSize();
+  const draft = useShell((s) => s.musicQuery);
   const [typing, setTyping] = useState(false);
   // Une recherche validée ailleurs (retour arrière, lien) reprend le champ.
   useEffect(() => setDraft(query), [query]);
@@ -64,22 +68,24 @@ export function OctaveSearchScreen() {
     remember(text);
     go(text);
   }, [go, remember]);
-  const change = useCallback((text: string) => {
-    setDraft(text);
+  /** On tape : la page propose. Le champ vidé rend l'accueil de la recherche. */
+  const typed = useCallback((text: string) => {
     setTyping(true);
-    if (text !== "") return;
-    if (query) clearRoute();
-    input.current?.focus();
+    if (text === "" && query) clearRoute();
   }, [clearRoute, query]);
+  const change = useCallback((text: string) => { setDraft(text); typed(text); }, [typed]);
+  const send = useCallback(() => { const text = shellState().musicQuery.trim(); if (text) submit(text); }, [submit]);
+  useEffect(() => { setShell({ musicField: { onText: typed, onSubmit: send } }); }, [typed, send]);
+  useEffect(() => () => setShell({ musicField: null, musicQuery: "" }), []);
 
   const wanted = draft.trim();
   const suggesting = typing && wanted !== "" && draft !== query;
   const nothing = !!results.library && isEmptyLayout(layout) && !results.externalPending && (results.external?.complete ?? true);
   const preparing = (!offline && results.preparing) || shared.pending;
-  // Le champ flotte au-dessus de ce qui défile, à sa place quoi que montre la page : il garde le clavier d'une vue à l'autre.
+  // Sur tablette, il flotte au-dessus de ce qui défile, à sa place quoi que montre la page : il garde le clavier d'une vue à l'autre.
   const room = usePageRoom(true);
   const head = (
-    <View style={st.head}>
+    <View style={[st.head, pad && st.under]}>
       {!suggesting && !shared.isLink && !offline && !nothing && results.library ? <FilterChips value={filter} onChange={setFilter} /> : null}
     </View>
   );
@@ -105,20 +111,23 @@ export function OctaveSearchScreen() {
           <SearchKindList page={page} query={shown} filter={filter} library={data} external={ownedKind.lists} albumOwnership={ownedKind.albumOwnership} pending={kind.pending || results.externalPending} header={head} />
         ) : <MusicScroll page={page} root>{head}{body}</MusicScroll>}
         <MusicHead page={page} title="" />
-        <View pointerEvents="box-none" style={[st.field, { top: room.paddingTop, left: room.paddingLeft, right: room.paddingRight }]}>
-          <SearchField
-            ref={input} value={draft} onChange={change} onFocus={() => setTyping(true)} onSubmitEditing={() => wanted && submit(wanted)} placeholder={t("search.placeholder")} clearLabel={t("search.clear")}
-            autoCapitalize="none" accessibilityState={{ busy: preparing }} style={st.wide}
-          />
-        </View>
+        {pad ? (
+          <View pointerEvents="box-none" style={[st.field, { top: room.paddingTop, left: room.paddingLeft, right: room.paddingRight }]}>
+            <SearchField
+              value={draft} onChange={change} onSubmitEditing={send} placeholder={t("search.placeholder")} clearLabel={t("search.clear")}
+              autoCapitalize="none" accessibilityState={{ busy: preparing }} style={st.wide}
+            />
+          </View>
+        ) : null}
       </MusicPage>
     </AlbumWarmupProvider>
   );
 }
 
 const st = StyleSheet.create({
-  // La place du champ, puis celle des puces.
-  head: { paddingTop: 56 + 14, marginBottom: 14 },
+  head: { marginBottom: 14 },
+  // La place du champ de la page, puis celle des puces.
+  under: { paddingTop: 56 + 14 },
   field: { position: "absolute", zIndex: 21 },
   wide: { maxWidth: 640 },
 });

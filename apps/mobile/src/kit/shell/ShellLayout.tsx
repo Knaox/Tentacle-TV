@@ -84,7 +84,7 @@ function MusicChrome({ gone }: { gone: boolean }) {
   const column = useMemo(() => music?.column, [music]);
   if (!music) return null;
   if (pad && column) return <SideColumn mode="music" gone={gone} sections={column.sections} foot={column.foot} />;
-  return <TabBar shell={music.tabs} searching={false} gone={gone} />;
+  return <TabBar shell={music.tabs} searching={music.tabs.searching ?? false} music gone={gone} />;
 }
 
 const st = StyleSheet.create({ fill: { flex: 1 } });

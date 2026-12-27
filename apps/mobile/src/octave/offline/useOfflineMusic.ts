@@ -14,7 +14,7 @@ import { isOfflineMode } from "../../offline/connectivityStore";
 import { keptMusicResourceUri } from "./engineMusic";
 import { useOfflineMode } from "../../offline/useOfflineMode";
 import { keptMusicStore, subscribeKeptMusic } from "./keptMusic";
-import { useKeptMusic } from "./useKeptMusic";
+import { useKeptShown } from "./useKeptMusic";
 
 export function useTrackPlayable(trackKey: string): boolean {
   const offline = useOfflineMode();
@@ -29,7 +29,7 @@ export function offlinePlayableQueue(tracks: readonly MusicTrack[], index: numbe
 }
 
 export function useKeptSearch(query: string): KeptSearchResult {
-  const kept = useKeptMusic();
+  const kept = useKeptShown();
   const model = useMemo(
     () => deviceModel(kept.tracks, kept.collections, keptMusicResourceUri, { completeOnly: true, resolve: (key) => kept.byKey.get(key) }),
     [kept.tracks, kept.collections, kept.byKey],
