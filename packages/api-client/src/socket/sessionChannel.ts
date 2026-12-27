@@ -7,6 +7,7 @@ import {
   type WsServerMessage,
 } from "@tentacle-tv/shared";
 import { receiveJellyfinHealth } from "./jellyfinHealth";
+import { isSocketCarried } from "./socketCarrier";
 import { onSocketStatus, sendSocketMessage, subscribeSocket } from "./tentacleSocket";
 
 /**
@@ -99,6 +100,16 @@ function handle(msg: WsServerMessage): void {
   }
 }
 
+function announce(): void {
+  const app = appProvider?.();
+  sendSocketMessage({
+    type: "session:hello",
+    version: SESSION_CHANNEL_VERSION,
+    deviceId: deviceIdProvider?.(),
+    ...(app ? { client: app.client, device: app.device, appVersion: app.version } : {}),
+  });
+}
+
 /** Le nom d'une application jumelée, tel que Jellyfin doit l'afficher. */
 export interface SessionChannelApp {
   client: string;
@@ -120,13 +131,8 @@ export function configureSessionChannel(options: { deviceId: () => string; app?:
   subscribeSocket(handle);
   onSocketStatus((socketStatus) => {
     if (socketStatus === "open") {
-      const app = appProvider?.();
-      sendSocketMessage({
-        type: "session:hello",
-        version: SESSION_CHANNEL_VERSION,
-        deviceId: deviceIdProvider?.(),
-        ...(app ? { client: app.client, device: app.device, appVersion: app.version } : {}),
-      });
+      // Qui porte la connexion a déjà dit quel appareil parle : une annonce de plus, ce serait une séance de plus.
+      if (!isSocketCarried()) announce();
       // Une écoute déclarée se redit au serveur qui l'a oubliée (socket rouvert).
       const declared = declaredPlayback?.();
       if (declared) sendSocketMessage({ type: "playback:declare", state: declared });

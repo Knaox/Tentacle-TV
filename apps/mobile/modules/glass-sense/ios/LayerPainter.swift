@@ -4,8 +4,8 @@ import UIKit
 struct LayerPainter {
   let context: CGContext
   let area: CGRect
-  /// Une image de cette place n'est pas encore arrivée.
-  private(set) var waiting = false
+  /// Les images de cette place qui ne sont pas encore arrivées.
+  private(set) var missing: [UIImageView] = []
 
   init(context: CGContext, area: CGRect) {
     self.context = context
@@ -65,7 +65,7 @@ struct LayerPainter {
       fill(gradient, frame, alpha)
     } else if let view = layer.delegate as? UIImageView {
       guard let image = view.image else {
-        waiting = true
+        missing.append(view)
         return
       }
       guard let small = Thumbnail.of(image) else { return }

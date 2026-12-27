@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::runtime::{self, LiveState};
-use super::server_channel;
+use super::{channel_door, server_channel};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::library::health::outage::{JellyfinHealth, OutageView, outage_view};
@@ -77,11 +77,13 @@ pub fn handle(context: &CoreContext, intent: LiveSessionIntent) -> Result<LiveSe
             if !runtime::start(context) {
                 server_channel::start(context);
             }
+            channel_door::app_away(context, false);
             LiveSessionAnswer::LiveStart(status(context))
         }
         LiveSessionIntent::LiveStop {} => {
             runtime::stop(context);
-            server_channel::stop(context);
+            // Le canal du serveur, lui, reste tant que l'app le lit.
+            channel_door::app_away(context, true);
             LiveSessionAnswer::LiveStop(status(context))
         }
         LiveSessionIntent::LiveHealth {} => LiveSessionAnswer::LiveHealth(status(context)),

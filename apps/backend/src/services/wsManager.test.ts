@@ -125,3 +125,39 @@ describe("broadcastAll — anti-rebond à la traîne", () => {
     ws.removeConnection("u4", tablet as never, "hash-t");
   });
 });
+
+describe("broadcastPlaying — un film avance sur un autre appareil", () => {
+  const said = (s: FakeSocket) => s.send.mock.calls.length;
+
+  it("« Reprendre » se redit toutes les trente secondes, pas à chaque rapport", () => {
+    const phone = socket();
+    ws.addConnection("u5", phone as never, "hash-p5");
+    for (let at = 0; at < 120; at += 10) {
+      ws.broadcastPlaying("u5");
+      vi.advanceTimersByTime(10_000);
+    }
+    expect(said(phone)).toBe(5);
+    ws.removeConnection("u5", phone as never, "hash-p5");
+  });
+
+  it("un arrêt n'attend pas, et ce qui attendait part avec lui", () => {
+    const phone = socket();
+    ws.addConnection("u6", phone as never, "hash-p6");
+    ws.broadcastPlaying("u6");
+    vi.advanceTimersByTime(10_000);
+    ws.broadcastPlaying("u6"); // attendrait la trentième seconde
+    expect(said(phone)).toBe(1);
+    ws.broadcastToUser("u6", "continue_watching"); // l'arrêt
+    expect(said(phone)).toBe(2);
+    vi.advanceTimersByTime(60_000);
+    expect(said(phone)).toBe(2);
+    // Un arrêt deux secondes après une progression : la fin des cinq secondes, comme avant.
+    ws.broadcastPlaying("u6");
+    vi.advanceTimersByTime(2_000);
+    ws.broadcastPlaying("u6");
+    ws.broadcastToUser("u6", "continue_watching");
+    vi.advanceTimersByTime(3_000);
+    expect(said(phone)).toBe(4);
+    ws.removeConnection("u6", phone as never, "hash-p6");
+  });
+});

@@ -3,6 +3,9 @@
 //! la socket du compte que le cœur tient en direct (`runtime`), et le canal du
 //! serveur Tentacle qu'il tient en mode serveur (`server_channel`).
 
+pub mod channel_door;
+#[cfg(test)]
+mod channel_door_tests;
 pub mod door;
 pub mod gesture;
 pub mod relay;

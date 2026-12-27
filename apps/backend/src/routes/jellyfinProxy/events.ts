@@ -1,5 +1,5 @@
 import { patchLibraryMemo, type LibraryEntryPatch } from "../../services/reco/candidates/libraryMemo";
-import { broadcastToUser } from "../../services/wsManager";
+import { broadcastPlaying, broadcastToUser } from "../../services/wsManager";
 import { invalidateAccountState } from "../../services/jellyfinCache";
 import { invalidateJellyfinUsers } from "../../services/watchTogether/usersCache";
 
@@ -91,11 +91,11 @@ export function emitProxyEvents(wildcardPath: string, request: unknown): void {
     }
   }
 
-  // Playback progress → continue watching (debounced by wsManager)
+  // Playback progress → continue watching (espacé par wsManager)
   if (/Sessions\/Playing\/Progress/.test(wildcardPath)) {
     const user = (request as { user?: { userId: string } }).user;
     if (user) {
-      broadcastToUser(user.userId, "continue_watching");
+      broadcastPlaying(user.userId);
     }
   }
 }

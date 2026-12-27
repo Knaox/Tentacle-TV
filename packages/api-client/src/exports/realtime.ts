@@ -3,7 +3,7 @@ export { useHomeWebSocket, setWsBackendUrl } from "../hooks/useHomeWebSocket";
 
 // Socket Tentacle partagé (multiplexé : home, notifications, Watch Together)
 export {
-  acquireSocket, sendSocketMessage, subscribeSocket, onSocketStatus,
+  acquireSocket, carrySocket, sendSocketMessage, subscribeSocket, onSocketStatus,
   getSocketStatus, sampleClock, setClockSampling, resetSocketSession, resumeSocketSession, reconnectSocketNow, type SocketStatus,
 } from "../socket/tentacleSocket";
 export { getClockOffsetMs, getClockRttMs } from "../socket/clockSync";
@@ -37,3 +37,4 @@ export {
 // l'effet constaté — le même pour le web et le mobile.
 export { useCommandFeedback, type CommandFeedbackApi } from "../hooks/useCommandFeedback";
 export { useSocketLost } from "../socket/useSocketLost";
+export type { SocketCarrier } from "../socket/socketCarrier";

@@ -1,7 +1,8 @@
 import UIKit
 
 /// QUAND LIRE. Dix fois par seconde tant qu'un doigt est posé ou que le fond bouge encore (l'élan d'une liste), puis plus
-/// rien du tout : au repos, aucun réveil.
+/// rien du tout : au repos, aucun réveil. Une image qui manque sous un verre ne le tient pas éveillé : c'est elle qui le
+/// réveille en arrivant, une seconde ou une minute après.
 final class GlassSense {
   static let shared = GlassSense()
 
@@ -10,10 +11,12 @@ final class GlassSense {
   private var stillFor = 0
   private var waitingFor = 0
   private let touches = NSHashTable<TouchWatch>.weakObjects()
+  /// Ce que chaque image manquante dira en arrivant. Le temps d'un sommeil : éveillé, on la voit venir.
+  private var arrivals: [NSKeyValueObservation] = []
 
   /// Une seconde et demie sans changement : on dort.
   private static let restAfter = 15
-  /// Une image qui n'arrive pas ne la tient pas éveillée plus de trente secondes.
+  /// Un verre qui n'est pas encore à sa place ne la tient pas éveillée plus de trente secondes.
   private static let waitAtMost = 300
 
   private init() {
@@ -39,6 +42,7 @@ final class GlassSense {
   func wake() {
     stillFor = 0
     waitingFor = 0
+    arrivals = []
     guard link == nil, !films.allObjects.isEmpty, UIApplication.shared.applicationState != .background else { return }
     let next = CADisplayLink(target: self, selector: #selector(tick))
     next.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: 12, preferred: 10)
@@ -46,14 +50,22 @@ final class GlassSense {
     link = next
   }
 
-  private func sleep() {
+  private func sleep(until missing: [UIImageView] = []) {
     link?.invalidate()
     link = nil
+    arrivals = missing.map { view in
+      view.observe(\.image) { [weak self] view, _ in
+        guard view.image != nil else { return }
+        // Une fois posée, et jamais au milieu de ce qui la pose.
+        DispatchQueue.main.async { self?.wake() }
+      }
+    }
   }
 
   @objc private func tick() {
     var moved = false
     var waiting = false
+    var missing: [UIImageView] = []
     for film in films.allObjects where film.window != nil && !film.isHidden {
       guard let rule = film.rule else { continue }
       guard let seen = Backdrop.read(under: film, rule) else {
@@ -62,7 +74,7 @@ final class GlassSense {
         continue
       }
       if film.take(cover: seen.cover, trace: seen.trace) { moved = true }
-      if seen.waiting { waiting = true }
+      missing += seen.missing
     }
     if moved || touches.allObjects.contains(where: { $0.touching }) {
       stillFor = 0
@@ -70,7 +82,7 @@ final class GlassSense {
       waitingFor += 1
     } else {
       stillFor += 1
-      if stillFor > Self.restAfter { sleep() }
+      if stillFor > Self.restAfter { sleep(until: missing) }
     }
   }
 
