@@ -1,10 +1,15 @@
 import { useMemo } from "react";
 import type { ColorValue } from "react-native";
-import { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 
 import { ACTION_AT_PARTS, ACTION_DEGREES, gradientOf } from "./gradient";
 import { colorNow } from "./mix";
 import { ACTION_AT, roleAt, type Role } from "./roles";
+
+// Reanimated ne connaît pas les dégradés (`gradientOf`). Il les peignait bien sur le fil d'interface, puis, faute de les
+// avoir dans sa liste, les renvoyait AUSSI au JavaScript à chaque image, qui les reposait une seconde fois : du travail
+// pour rien, et une erreur par vue au journal.
+Animated.addWhitelistedNativeProps({ experimental_backgroundImage: true });
 
 /**
  * LES STYLES D'UNE PEAU : un par rôle, créés UNE fois par écran et partagés par tous ses composants. Reanimated garde
