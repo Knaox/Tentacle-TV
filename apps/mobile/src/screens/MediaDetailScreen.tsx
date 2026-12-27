@@ -26,7 +26,7 @@ import { VersionChips } from "@/components/detail/VersionChips";
 import { SeasonsSection } from "@/components/episodes/SeasonsSection";
 import { useConnectivity } from "@/offline/useConnectivity";
 import { openTitleSheet } from "@/title/titleSheetStore";
-import { ficheIntent } from "@/title/useAimTitle";
+import { ficheIntent, ficheLook } from "@/title/useAimTitle";
 import { useKeepOffline } from "@/title/useKeepOffline";
 import { useTitleGestures, type TitleGestures } from "@/title/useTitleGestures";
 
@@ -47,7 +47,7 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
   const gestures = useTitleGestures(itemId);
   const view = fiche.data;
   // Pas de couleurs avant de connaître les images : demandées trop tôt, celles du thème prendraient le nom de celles du film.
-  const face = useLook(view ? { id: itemId, pictures: [view.backdropUrl, view.posterUrl].filter((url): url is string => !!url) } : { id: "" });
+  const face = useLook(view ? ficheLook(itemId, view) : { id: "" });
   const { state } = useConnectivity();
   const offline = state === "offline-auto" || state === "offline-manual";
   const lost = !view && fiche.status === "refused";
@@ -113,7 +113,7 @@ const Fiche = memo(function Fiche({ view, gestures, openSeasonId, reload }: Fich
   const prefetch = useCorePrefetch();
   // Les saisons d'une série se demandent dès sa fiche connue : elles sont là quand l'écran arrive.
   const seriesId = view.kind === "Series" ? view.id : view.seriesId;
-  useEffect(() => { if (seriesId) prefetch({ domain: "library", type: "ficheRow", row: { kind: "seasons", seriesId } }); }, [prefetch, seriesId]);
+  useEffect(() => { if (seriesId) void prefetch({ domain: "library", type: "ficheRow", row: { kind: "seasons", seriesId } }); }, [prefetch, seriesId]);
   const openImages = useMemo(() => (view.gallery.length > 0 ? () => setImages(true) : undefined), [view.gallery.length]);
   const versions = <VersionChips versions={view.versions} value={version ?? view.defaultVersion} onChange={setVersion} />;
   return (
