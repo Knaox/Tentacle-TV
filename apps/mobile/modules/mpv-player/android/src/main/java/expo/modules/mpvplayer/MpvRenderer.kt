@@ -11,6 +11,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Surface
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Ce que le rendu remonte à la vue. Tous les appels arrivent sur le thread
@@ -44,6 +46,8 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
 
     companion object {
         internal const val TAG = "MpvRenderer"
+        /** Le plus long qu'une surface qui meurt attende un mpv qui s'éteint : il la lâche en une vingtaine de ms. */
+        private const val SURFACE_FAREWELL_MS = 400L
     }
 
     var delegate: MpvRendererDelegate? = null
@@ -51,6 +55,9 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
     internal val mainHandler = Handler(Looper.getMainLooper())
     @Volatile internal var mpv: MPVLib? = null
     @Volatile internal var isRunning = false
+
+    /** Baissé quand un mpv arrêté a lâché la surface (`releaseVideoOutput` l'attend). */
+    @Volatile private var farewell: CountDownLatch? = null
 
     /** La demande de chargement en cours, lue par FILE_LOADED. */
     @Volatile internal var pendingConfig: MpvLoadConfig? = null
@@ -113,12 +120,15 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
         fileLoaded = false
         startedCurrentLoad = false
         pendingConfig = null
+        val letGo = CountDownLatch(1)
+        farewell = letGo
         Thread {
             // `vo=null` d'abord : le VO et sa surface EGL sont libérés, synchrone.
             // Puis `force-window=no` avant `stop` : avec keep-open, mpv garderait
             // le VO vivant et tenterait une reconfiguration sur une surface
             // détachée — « Missing surface pointer », fatal (mesuré par Streamyfin).
             try { handle.setPropertyString("vo", "null") } catch (e: Exception) { Log.w(TAG, "vo=null : ${e.message}") }
+            letGo.countDown()
             try { handle.setOptionString("force-window", "no") } catch (e: Exception) { Log.w(TAG, "force-window : ${e.message}") }
             try { handle.command(arrayOf("stop")) } catch (e: Exception) { Log.w(TAG, "stop : ${e.message}") }
             try { handle.removeObserver(this) } catch (e: Exception) { Log.w(TAG, "observer : ${e.message}") }
@@ -147,9 +157,18 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
      * La surface meurt : le VO aussi (`vo=null`, synchrone). mpv ne lit `wid`
      * qu'à la création du VO — un VO gardé vivant rendrait dans une fenêtre
      * libérée (noir, erreurs EGL) — c'est le motif de mpv-android.
+     *
+     * Film fermé : le handle est déjà oublié et mpv s'éteint sur son fil, alors
+     * que la vue part aussitôt. Android veut que plus personne ne dessine quand
+     * `surfaceDestroyed` rend la main : on attend que mpv ait lâché la surface.
      */
     fun releaseVideoOutput() {
-        val handle = mpv ?: return
+        val handle = mpv
+        if (handle == null) {
+            farewell?.await(SURFACE_FAREWELL_MS, TimeUnit.MILLISECONDS)
+            farewell = null
+            return
+        }
         if (!isRunning) return
         handle.setPropertyString("vo", "null")
         handle.setOptionString("force-window", "no")
