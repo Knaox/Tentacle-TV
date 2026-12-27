@@ -91,10 +91,12 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
         </Animated.View>
       </Animated.View>
 
-      <Animated.View layout={MORPH} style={[place(searchBox(state, width)), st.round, shadow]}>
-        <MorphGlass radius={BAR.height / 2} />
-        <BarSearch open={searching} onOpen={shell.openSearch} label={shell.searchLabel} hint={shell.searchHint} on={shell.searchOn} />
-      </Animated.View>
+      {shell.openSearch ? (
+        <Animated.View layout={MORPH} style={[place(searchBox(state, width)), st.round, shadow]}>
+          <MorphGlass radius={BAR.height / 2} />
+          <BarSearch open={searching} onOpen={shell.openSearch} label={shell.searchLabel} hint={shell.searchHint} on={shell.searchOn} />
+        </Animated.View>
+      ) : null}
     </Animated.View>
   );
 });

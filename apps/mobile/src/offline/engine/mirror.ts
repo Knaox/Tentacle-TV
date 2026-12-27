@@ -1,21 +1,34 @@
 /**
  * Ce que le moteur tient, reflété pour les lectures SYNCHRONES de l'app : la liste des titres gardés, l'état
- * du moteur, les réglages de sa base (« Wi-Fi seulement », jetons de reprise, caches de langues).
+ * du moteur, les réglages de sa base (« Wi-Fi seulement », caches de langues).
  *
  * Rien n'est décidé ici. Le moteur annonce un changement, on relit, PUIS on prévient les écrans : ils
  * trouvent toujours la liste d'aujourd'hui.
  */
 import type { OfflineEngineStatus } from "@tentacle-tv/core/generated/OfflineEngineStatus";
 import type { OfflineListEntry } from "@tentacle-tv/core/generated/OfflineListEntry";
+import type { OfflineOnDevice } from "@tentacle-tv/core/generated/OfflineOnDevice";
+import type { OfflineSurfaceView } from "@tentacle-tv/core/generated/OfflineSurfaceView";
+import type { OfflineTransferSettings } from "@tentacle-tv/core/generated/OfflineTransferSettings";
 import { askOffline, tellOffline } from "./askOffline";
 
 interface Mirror {
   entries: OfflineListEntry[];
   status: OfflineEngineStatus | null;
   usedBytes: number;
+  transfers: OfflineTransferSettings | null;
+  surface: OfflineSurfaceView;
+  onDevice: OnDevice;
 }
 
-const EMPTY: Mirror = { entries: [], status: null, usedBytes: 0 };
+/** « Ce titre est-il déjà ici ? », lu par chaque carte : d'un coup, sans parcourir une liste. */
+export interface OnDevice {
+  items: ReadonlyMap<string, OfflineOnDevice["items"][number]["state"]>;
+  groups: ReadonlyMap<string, OfflineOnDevice["groups"][number]>;
+}
+
+const NOTHING_SEEN: OfflineSurfaceView = { visible: false, canKeep: false, canLight: false, keepRight: "unknown", ready: 0, active: 0 };
+const EMPTY: Mirror = { entries: [], status: null, usedBytes: 0, transfers: null, surface: NOTHING_SEEN, onDevice: { items: new Map(), groups: new Map() } };
 
 let mirror: Mirror = EMPTY;
 let settings = new Map<string, string>();
@@ -32,12 +45,18 @@ export function refreshMirror(): Promise<void> {
     do {
       again = false;
       try {
-        const [entries, status, usedBytes] = await Promise.all([
+        const [entries, status, usedBytes, transfers, surface, here] = await Promise.all([
           askOffline({ domain: "offline", type: "list" }),
           askOffline({ domain: "offline", type: "engineStatus" }),
           askOffline({ domain: "offline", type: "diskUsage" }),
+          askOffline({ domain: "offline", type: "transferSettings" }),
+          askOffline({ domain: "offline", type: "surface" }),
+          askOffline({ domain: "offline", type: "onDevice" }),
         ]);
-        mirror = { entries, status, usedBytes };
+        mirror = {
+          entries, status, usedBytes, transfers, surface,
+          onDevice: { items: new Map(here.items.map((item) => [item.itemId, item.state])), groups: new Map(here.groups.map((group) => [group.id, group])) },
+        };
       } catch {
         // Personne n'est connecté, ou la base ne répond pas : rien à montrer.
         mirror = EMPTY;
@@ -55,6 +74,9 @@ export const entriesOf = (userId: string): OfflineListEntry[] => (mirror.status?
 
 export const engineStatus = (): OfflineEngineStatus | null => mirror.status;
 export const usedBytes = (): number => mirror.usedBytes;
+export const transferSettings = (): OfflineTransferSettings | null => mirror.transfers;
+export const offlineSurface = (): OfflineSurfaceView => mirror.surface;
+export const onDevice = (): OnDevice => mirror.onDevice;
 
 const settingsListeners = new Set<() => void>();
 

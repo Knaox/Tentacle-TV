@@ -15,7 +15,6 @@ import { freeBytes } from "./engine/deviceFiles";
 import { engineStatus, entriesOf, usedBytes } from "./engine/mirror";
 import { whenOfflineReady } from "./engineRuntime";
 import { clearNowPlaying } from "./nowPlaying";
-import { clearProgress } from "@tentacle-tv/offline-core/react";
 
 export { localExists, metaUri, readLocalJson, readLocalText } from "./engine/deviceFiles";
 
@@ -61,20 +60,13 @@ export const resumeTransfer = (fileId: number): void => tellOffline({ domain: "o
 export const pauseAllTransfers = (): void => tellOffline({ domain: "offline", type: "pauseAll" });
 export const resumeAllTransfers = (): void => tellOffline({ domain: "offline", type: "resumeAll" });
 
-export function cancelTransfer(fileId: number): void {
-  tellOffline({ domain: "offline", type: "cancel", fileId });
-  clearProgress(fileId);
-}
+export const cancelTransfer = (fileId: number): void => tellOffline({ domain: "offline", type: "cancel", fileId });
 
 /**
  * Retire ce titre pour le compte de l'appareil ; le fichier part avec le dernier compte qui le gardait.
  * (`_userId` : le moteur sait à qui il appartient ; les écrans pas encore refaits le donnent encore.)
  */
-export async function removeOfflineEntry(_userId: string, fileId: number): Promise<OfflineRemoveOutcome> {
-  const outcome = await askOffline({ domain: "offline", type: "remove", fileId });
-  clearProgress(fileId);
-  return outcome;
-}
+export const removeOfflineEntry = (_userId: string, fileId: number): Promise<OfflineRemoveOutcome> => askOffline({ domain: "offline", type: "remove", fileId });
 
 export const setAutoDeleteAfterWatch = (fileId: number, enabled: boolean, delayMinutes: number): void =>
   tellOffline({ domain: "offline", type: "setAutoDelete", fileId, enabled, delayMinutes });

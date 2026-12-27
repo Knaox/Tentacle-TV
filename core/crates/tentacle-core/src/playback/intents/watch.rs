@@ -30,6 +30,9 @@ pub enum PlaybackWatchIntent {
         #[serde(default)]
         #[ts(optional = nullable)]
         playing_season_id: Option<String>,
+        /// Le résumé de chaque épisode avec lui.
+        #[serde(default)]
+        overviews: bool,
     },
 }
 
@@ -74,6 +77,7 @@ pub async fn handle(context: &CoreContext, intent: PlaybackWatchIntent) -> Resul
             season_id,
             playing_item_id,
             playing_season_id,
+            overviews,
         } => {
             let mut panel = load_episodes_panel(
                 context,
@@ -81,6 +85,7 @@ pub async fn handle(context: &CoreContext, intent: PlaybackWatchIntent) -> Resul
                 season_id.as_deref(),
                 &playing_item_id,
                 playing_season_id.as_deref(),
+                overviews,
             )
             .await?;
             if crate::connectivity::offline_now(context) {

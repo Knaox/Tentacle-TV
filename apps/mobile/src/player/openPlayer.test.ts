@@ -19,7 +19,7 @@ describe("lancer un titre", () => {
   it("vise la séance du moteur, puis ouvre la page", () => {
     openPlayer({ itemId: "film", version: "v1" });
     expect(ask).toHaveBeenCalledWith(door.current, {
-      domain: "playback", type: "aimSession", target: { itemId: "film", version: "v1", startSeconds: null }, setup: { locale: "fr" },
+      domain: "playback", type: "aimSession", target: { itemId: "film", version: "v1", startSeconds: null, fromServer: false }, setup: { locale: "fr" },
     });
     expect(push).toHaveBeenCalledWith("/watch/film?version=v1");
   });

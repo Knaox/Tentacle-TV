@@ -14,8 +14,9 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react-native";
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
-import { GlassBackdrop, GlassSurface } from "@/components/ui";
+import { GlassSurface } from "@/components/ui";
 import { typography, useTheme } from "@/theme";
+import { OctaveBarGround } from "../../layout/OctaveBarGround";
 
 export const PageTopBar = memo(function PageTopBar({ title, scrollY, threshold, right }: { title: string; scrollY: SharedValue<number>; threshold: number; right?: ReactNode }) {
   const { t } = useTranslation("music");
@@ -27,7 +28,7 @@ export const PageTopBar = memo(function PageTopBar({ title, scrollY, threshold, 
   return (
     <View pointerEvents="box-none" style={[styles.bar, { paddingTop: insets.top, height: insets.top + 52 }]}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shown]}>
-        <GlassBackdrop />
+        <OctaveBarGround />
       </Animated.View>
       <Pressable onPress={back} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("common.back")} style={styles.backWrap}>
         <GlassSurface tier="subtle" tint="regular" radius={22} interactive style={styles.back}>

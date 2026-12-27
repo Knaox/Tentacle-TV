@@ -12,6 +12,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::media::{episode_code, thumb_url};
+use super::season_name::distinct_season_name;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::{JellyfinClient, JellyfinError, JellyfinRequest};
@@ -32,6 +33,13 @@ pub struct EpisodesSeason {
     pub selected: bool,
     /// La saison de l'épisode en lecture.
     pub playing: bool,
+    /// Son numéro (0 : les épisodes spéciaux) ; `null` : Jellyfin n'en a pas, `name` la nomme.
+    pub number: Option<f64>,
+    /// Son nom quand il dit plus que son numéro (« Livre un : L'Eau »).
+    pub own_name: Option<String>,
+    pub episode_count: Option<f64>,
+    /// Tous ses épisodes sont vus.
+    pub watched: bool,
 }
 
 /// Un épisode, en ligne.
@@ -51,6 +59,12 @@ pub struct EpisodesRow {
     pub watched: bool,
     /// L'épisode en lecture.
     pub playing: bool,
+    /// Son rang dans la saison.
+    pub number: Option<f64>,
+    /// Ce qu'il reste d'un épisode entamé, en minutes entières (une au moins).
+    pub remaining_minutes: Option<f64>,
+    /// Son résumé, demandé par `overviews`.
+    pub overview: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -87,6 +101,20 @@ pub fn runtime_label(ticks: Option<f64>) -> Option<String> {
     })
 }
 
+/// Les minutes qui restent d'un épisode entamé à `percent`.
+fn remaining_minutes(episode: &Value, percent: f64) -> Option<f64> {
+    let runtime = episode
+        .get("RunTimeTicks")
+        .and_then(Value::as_f64)
+        .filter(|ticks| *ticks > 0.0)?;
+    let position = episode
+        .pointer("/UserData/PlaybackPositionTicks")
+        .and_then(Value::as_f64)
+        .filter(|ticks| *ticks > 0.0)
+        .unwrap_or(runtime * percent / 100.0);
+    Some(((runtime - position) / TICKS_PER_SECOND / 60.0).ceil().max(1.0))
+}
+
 fn row(addressing: &MediaAddressing, episode: &Value, playing_item_id: &str) -> Option<EpisodesRow> {
     let id = text(episode, "Id")?;
     let watched = episode.pointer("/UserData/Played").and_then(Value::as_bool) == Some(true);
@@ -104,6 +132,9 @@ fn row(addressing: &MediaAddressing, episode: &Value, playing_item_id: &str) -> 
         progress_percent: progress,
         watched,
         playing: id == playing_item_id,
+        number: episode.get("IndexNumber").and_then(Value::as_f64),
+        remaining_minutes: progress.and_then(|percent| remaining_minutes(episode, percent)),
+        overview: text(episode, "Overview").map(|overview| overview.trim().to_owned()),
     })
 }
 
@@ -137,6 +168,7 @@ pub async fn load_episodes_panel(
     season_id: Option<&str>,
     playing_item_id: &str,
     playing_season_id: Option<&str>,
+    overviews: bool,
 ) -> Result<EpisodesPanel, Refusal> {
     if !is_path_id(series_id) || season_id.is_some_and(|id| !is_path_id(id)) {
         return Err(Refusal("invalid_item_id"));
@@ -152,7 +184,14 @@ pub async fn load_episodes_panel(
     let shown = shown_season(&seasons, season_id, playing_season_id).map(str::to_owned);
     let mut request = JellyfinRequest::get(format!("/Shows/{series_id}/Episodes"))
         .query("userId", user_id)
-        .query("Fields", "PrimaryImageAspectRatio")
+        .query(
+            "Fields",
+            if overviews {
+                "Overview,PrimaryImageAspectRatio"
+            } else {
+                "PrimaryImageAspectRatio"
+            },
+        )
         .query("EnableImageTypes", "Primary")
         .query("ImageTypeLimit", "1");
     if let Some(season) = &shown {
@@ -166,7 +205,16 @@ pub async fn load_episodes_panel(
             .iter()
             .filter_map(|season| {
                 let id = text(season, "Id")?;
+                let number = season.get("IndexNumber").and_then(Value::as_f64);
+                let count = season.get("RecursiveItemCount").or_else(|| season.get("ChildCount"));
+                let episode_count = count.and_then(Value::as_f64);
                 Some(EpisodesSeason {
+                    number,
+                    own_name: number.and_then(|number| distinct_season_name(number, text(season, "Name"))),
+                    episode_count,
+                    // Une saison vide n'est pas « vue ».
+                    watched: season.pointer("/UserData/Played").and_then(Value::as_bool) == Some(true)
+                        && episode_count != Some(0.0),
                     id: id.to_owned(),
                     name: text(season, "Name").unwrap_or("").to_owned(),
                     selected: Some(id) == shown.as_deref(),

@@ -42,6 +42,10 @@ export const MpvPlayerView = forwardRef<MpvPlayerViewHandle, MpvPlayerNativeProp
         addSubtitle: async (url, select) => {
           await nativeRef.current?.addSubtitle(url, select);
         },
+        tune: async (reserveSeconds, seekBackoffSeconds) => {
+          await nativeRef.current?.tune(reserveSeconds, seekBackoffSeconds);
+        },
+        checkStream: async () => (await nativeRef.current?.checkStream()) ?? {},
         getTracks: async () => (await nativeRef.current?.getTracks()) ?? [],
         getTechnicalInfo: async () => (await nativeRef.current?.getTechnicalInfo()) ?? {},
         startPictureInPicture: async () => {

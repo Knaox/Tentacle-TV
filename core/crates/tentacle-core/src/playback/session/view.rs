@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::order::{PlayerEngine, PlayerOrder};
-use crate::playback::overlay::PlaybackOverlayView;
+use super::wait::PlayerWaiting;
+use crate::playback::overlay::{PlaybackOverlayEffect, PlaybackOverlayView};
 use crate::playback::problems::ProblemModel;
 use crate::playback::quality::{QualityDrop, QualityDropNoticeView, QualityPreset, SourceQuality};
 use crate::playback::recovery::OutageNoticeModel;
@@ -105,6 +106,10 @@ pub struct PlayerSessionState {
     pub problem: Option<ProblemModel>,
     /// Le fichier gardé n'est plus sur l'appareil.
     pub missing_file: bool,
+    /// Une attente à montrer (téléphone, tablette).
+    pub waiting: Option<PlayerWaiting>,
+    /// Où va le film, en secondes, tant qu'un saut n'a pas atterri : la barre le montre à la place de la position.
+    pub seek_target: Option<f64>,
 }
 
 /// « Vous regardez encore ? »
@@ -162,9 +167,14 @@ pub enum PlayerSessionNews {
     Presence {
         presence: PlayerPresence,
     },
-    /// « Qualité réduite » : à dire une fois.
+    /// « Qualité réduite » : à dire une fois. `forgettable` : le compte sait retenir « Ne plus afficher ».
     QualityNotice {
         notice: QualityDropNoticeView,
+        forgettable: bool,
+    },
+    /// Ce que la salle tenue par l'app doit entendre.
+    Room {
+        effect: PlaybackOverlayEffect,
     },
     Leave {
         to: PlayerExit,

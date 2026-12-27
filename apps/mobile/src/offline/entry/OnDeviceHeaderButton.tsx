@@ -1,35 +1,27 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Feather } from "@expo/vector-icons";
-import { useOfflineActivity } from "@/hooks/offline/useOfflineList";
 import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
-import { useTheme } from "@/theme";
+import { Icon, Press, reach } from "@/kit";
 import { PulseDot } from "./PulseDot";
 
-/**
- * L'icône « Sur cet appareil » de l'en-tête flottant, avec un point lumineux
- * qui pulse pendant un transfert : un transfert en cours se voit d'un coup
- * d'œil depuis n'importe quel onglet. Invisible sans droit ni contenu.
- */
+const SIZE = 22;
+
+/** « Sur cet appareil », dans l'en-tête de l'accueil hors ligne ; un point y bat tant qu'un titre arrive. */
 export function OnDeviceHeaderButton() {
   const { t } = useTranslation("offline");
-  const { colors } = useTheme();
   const router = useRouter();
-  const { visible } = useOfflineVisibility();
-  const { active } = useOfflineActivity();
+  const { visible, active } = useOfflineVisibility();
   if (!visible) return null;
   const label = active > 0 ? `${t("a11yOnDeviceButton")}, ${t("a11yTransferActive")}` : t("a11yOnDeviceButton");
   return (
-    <Pressable onPress={() => router.push("/on-device")} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}>
-      <View collapsable={false} style={styles.wrap}>
-        <Feather name="smartphone" size={20} color={colors.text.primary} />
-        {active > 0 && <PulseDot size={8} />}
+    <Press label={label} onPress={() => router.push("/on-device")} hitSlop={reach(SIZE)}>
+      <View style={st.wrap}>
+        <Icon name="device_mobile-regular" size={SIZE} tone="ink" />
+        {active > 0 ? <PulseDot size={8} /> : null}
       </View>
-    </Pressable>
+    </Press>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { width: 22, height: 22, alignItems: "center", justifyContent: "center" },
-});
+const st = StyleSheet.create({ wrap: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" } });

@@ -20,6 +20,9 @@ interface FicheSceneProps {
 
 /** Ce que l'image parcourt pendant que la page défile, en parts : elle reste un peu en arrière. */
 const PARALLAX = 0.28;
+/** La part d'une scène que garde un titre sans image ; sur tablette, le résumé et les gestes y tiennent toujours. */
+const BARE = 0.62;
+const BARE_PAD = 540;
 
 /**
  * LE HAUT D'UNE FICHE. Un décor : il prend tout, le titre s'y pose. Sans décor : l'affiche elle-même, floue en fond et
@@ -29,11 +32,11 @@ export const FicheScene = memo(function FicheScene({ view, children, onOpenImage
   const { t, i18n } = useTranslation("titleMobile");
   const { pad, wide, width, unit } = useKitSize();
   const solo = view.backdropUrl === null;
-  const height = useSceneHeight(solo ? "poster" : "film");
+  const poster = solo && !view.posterWide ? view.posterUrl : null;
+  const height = useFicheHeight(solo ? (poster ? "poster" : "bare") : "film");
   const top = useSafeAreaInsets().top;
   const { scrollY } = useOwnPage();
   const drift = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, scrollY.value) * PARALLAX }] }), [scrollY]);
-  const poster = solo && !view.posterWide ? view.posterUrl : null;
   // Sur tablette, l'affiche tient la droite : le titre et les gestes gardent la gauche.
   const posterWidth = pad ? Math.min(width * (wide ? 0.29 : 0.32), 330) : (height * 0.45) / 1.5;
   const room = useContentWidth();
@@ -60,6 +63,13 @@ export const FicheScene = memo(function FicheScene({ view, children, onOpenImage
     </Scene>
   );
 });
+
+/** Sans aucune image, une scène entière serait un grand vide : elle ne prend que ce que demandent le nom et les gestes. */
+function useFicheHeight(kind: "film" | "poster" | "bare"): number {
+  const { pad } = useKitSize();
+  const full = useSceneHeight(kind === "film" ? "film" : "poster");
+  return kind === "bare" ? Math.min(full, Math.max(Math.round(full * BARE), pad ? BARE_PAD : 0)) : full;
+}
 
 /** Un épisode mène à sa série : son nom au-dessus du titre. */
 function SeriesLink({ id, name }: { id: string; name: string }) {

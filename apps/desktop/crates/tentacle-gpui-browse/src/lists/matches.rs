@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use gpui::{Context, Task};
+use tentacle_client::wall::list::match_ranks;
 use tentacle_client::{
     CardModel, DiscoveryAnswer, DiscoveryIntent, DiscoveryRecoAnswer, DiscoveryRecoIntent, UserList, UserListPage,
 };
@@ -24,17 +25,6 @@ pub(super) struct Matches {
     /// La liste demandée la dernière.
     asked: Vec<String>,
     task: Option<Task<()>>,
-}
-
-/// L'ordre du tri : le plus proche de ses goûts d'abord (ou l'inverse) ; un titre sans note, toujours après. PUR.
-fn order(notes: &[Option<f64>], descending: bool) -> Vec<usize> {
-    let mut ranks: Vec<usize> = (0..notes.len()).collect();
-    ranks.sort_by(|a, b| match (notes[*a], notes[*b]) {
-        (Some(a), Some(b)) if descending => b.total_cmp(&a),
-        (Some(a), Some(b)) => a.total_cmp(&b),
-        (a, b) => b.is_some().cmp(&a.is_some()),
-    });
-    ranks
 }
 
 fn reordered<T: Clone>(all: &[T], ranks: &[usize]) -> Vec<T> {
@@ -59,7 +49,7 @@ impl ListPage {
             return found;
         }
         let notes: Vec<Option<f64>> = found.cards.iter().map(|card| self.match_of(card)).collect();
-        let ranks = order(&notes, self.query.state.sort_order != "Ascending");
+        let ranks = match_ranks(&notes, self.query.state.sort_order != "Ascending");
         found.cards = reordered(&found.cards, &ranks);
         found.rows = reordered(&found.rows, &ranks);
         found
@@ -97,21 +87,5 @@ impl ListPage {
                 cx.notify();
             });
         }));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::order;
-
-    #[test]
-    fn the_closest_to_your_taste_comes_first_and_the_unknown_last() {
-        let notes = [Some(40.0), None, Some(94.0), Some(71.0), None];
-        assert_eq!(order(&notes, true), [2, 3, 0, 1, 4]);
-        assert_eq!(
-            order(&notes, false),
-            [0, 3, 2, 1, 4],
-            "à l'envers, l'inconnu reste après"
-        );
     }
 }

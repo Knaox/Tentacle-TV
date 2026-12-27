@@ -1,223 +1,114 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useUserId } from "@tentacle-tv/api-client";
-import { Animated, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { useCallback, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { BottomSheet, Button } from "@/components/ui";
-import { useScrollOverflow } from "@/hooks/useScrollOverflow";
-import { useDiskInfo, useOfflineList } from "@/hooks/offline/useOfflineList";
-import { useOfflineCapabilities } from "@/hooks/offline/useOfflineCapabilities";
-import { spacing, typography, FONT_FAMILY, useTheme, useThemedStyles, type AppTheme } from "@/theme";
-import { LOCAL_PLATFORM_SUPPORT, sizeFor } from "../keepTargets";
-import { useWifiOnly } from "../settings";
-import { useCellularAck } from "../deviceSettings";
-import { wifiBlocked } from "../transferGate";
-import { useConnectivity } from "../useConnectivity";
-import { AutoDeleteChips } from "./AutoDeleteChips";
-import { ItemChecklist } from "./ItemChecklist";
-import { SeasonChecklist, seasonKey } from "./SeasonChecklist";
-import { closeKeepOffline, useKeepOfflineRequest, type KeepOfflineRequest } from "./keepOfflineStore";
-import { planForItems } from "./keepPlan";
-import { PresetChoice } from "./PresetChoice";
-import { ScopeChoice } from "./ScopeChoice";
-import { SizeSummary } from "./SizeSummary";
-import { LanguagePickerRow, TrackPickerRow } from "./TrackPickerRow";
-import { useKeepChoices } from "./useKeepChoices";
-import { useKeepOfflineSubmit } from "./useKeepOfflineSubmit";
-import { useKeepScope } from "./useKeepScope";
-import { VariantCards } from "./VariantCards";
+import type { OfflineKeepSheet } from "@tentacle-tv/core/generated/OfflineKeepSheet";
+import { Bone, Button, OptionRow, Panel, Segmented, Title, Txt } from "@/kit";
+import { SheetScroll, toast } from "@/kit/shell";
+import { DeleteAfter } from "../device/DeleteAfter";
+import { freeBytes } from "../engine/deviceFiles";
+import { formatBytes } from "../formatBytes";
+import type { Say } from "../parts/words";
+import { useTransferWait } from "../transferGate";
+import { KeepTitles } from "./KeepTitles";
+import type { KeepOfflineRequest } from "./keepOfflineStore";
+import { hintsOf, versionName, versionNote } from "./keepWords";
+import { TrackRow } from "./TrackRow";
+import { useKeepSheet, weightOf, type KeepSheetState } from "./useKeepSheet";
 
-/** Le dialogue « Garder hors ligne », monté une fois ; ouvert par `openKeepOffline`. */
-export function KeepOfflineSheet() {
-  const request = useKeepOfflineRequest();
+const SCOPES = { title: "scopeEpisode", season: "scopeSeason", series: "scopeSeries" } as const;
+
+/** « Garder hors ligne » : quoi, dans quelle version, avec quelles pistes, et pour combien de temps. */
+export function KeepOfflineSheet({ request, onClose }: { request: KeepOfflineRequest; onClose: () => void }) {
+  const { t } = useTranslation(["offline", "downloads"]);
+  const state = useKeepSheet(request);
+  const { query } = state;
   return (
-    <BottomSheet visible={request !== null} onClose={closeKeepOffline} snapPoints={[0.62, 0.95]}>
-      {request !== null && <KeepOfflineBody request={request} />}
-    </BottomSheet>
+    <SheetScroll>
+      <Title size="card">{t("offline:dialogTitle")}</Title>
+      <Txt tone="ink2" lines={2} style={st.name}>{query.data?.name ?? " "}</Txt>
+      {query.status === "loading" ? <Waiting /> : null}
+      {query.status === "refused" ? (
+        <View style={st.block}>
+          <Txt tone="ink2">{t("offline:sheetUnreadable")}</Txt>
+          <Button wide style={st.send} onPress={() => void query.reload()}>{t("offline:retry")}</Button>
+        </View>
+      ) : null}
+      {query.status === "ready" ? <Choices sheet={query.data} state={state} onClose={onClose} /> : null}
+    </SheetScroll>
   );
 }
 
-function KeepOfflineBody({ request }: { request: KeepOfflineRequest }) {
-  const { t } = useTranslation("downloads");
-  const { t: to } = useTranslation("offline");
-  const { t: tc } = useTranslation("common");
-  const st = useThemedStyles(makeStyles);
-  const theme = useTheme();
-  // Le dialogue est long et s'ouvre à son premier palier : sans barre ni
-  // fondu, rien ne disait qu'il continuait sous la coupure.
-  const overflow = useScrollOverflow();
-  const { capabilities } = useOfflineCapabilities();
-  const { data: disk } = useDiskInfo();
-  const { networkType } = useConnectivity();
-  const wifiOnly = useWifiOnly();
-  const cellularAck = useCellularAck();
-
-  const userId = useUserId();
-  const { data: entries } = useOfflineList(userId);
-  // Un lot : chaque épisode a sa case, tous cochés sauf ceux déjà sur l'appareil.
-  const onDevice = useMemo(
-    () => new Set((entries ?? []).filter((entry) => entry.status === "complete").map((entry) => entry.itemId)),
-    [entries],
-  );
-  // Partie d'un épisode, la demande peut s'élargir à sa saison ou à sa série
-  // — dans CETTE feuille, sans en ouvrir une seconde.
-  const scope = useKeepScope(request);
-  const sourceItems = scope.items;
-  const mode = scope.mode;
-  const batch = mode !== "single";
-  const series = mode === "series";
-  // Sélection : par épisode (saison, sélection) ou par saison (série entière).
-  const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (key: string) => setUnchecked((prev) => {
-    const next = new Set(prev);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    return next;
-  });
-  const items = useMemo(() => {
-    if (!batch) return sourceItems;
-    return sourceItems.filter((item) => {
-      if (onDevice.has(item.Id)) return false;
-      const key = series ? seasonKey(item) : item.Id;
-      return !unchecked.has(key);
-    });
-  }, [batch, series, sourceItems, onDevice, unchecked]);
-  const selected = useMemo(() => new Set(items.map((item) => item.Id)), [items]);
-  const single = mode === "single" && items.length === 1 ? items[0] : null;
-  const plan = useMemo(() => planForItems(items, LOCAL_PLATFORM_SUPPORT, capabilities), [items, capabilities]);
-  const choices = useKeepChoices(items, single, plan, capabilities);
-  const { kind, card, preset, hints } = choices;
-  const { submit, submitting, spaceError } = useKeepOfflineSubmit(items, choices.options);
-
-  const title = mode === "season"
-    ? to("dialogTitleSeason", { count: items.length })
-    : mode === "series"
-      ? to("dialogTitleSeries")
-      : mode === "selection"
-        ? to("dialogTitleSelection", { count: items.length })
-        : to("dialogTitle");
-  const subtitle = request.title ?? (single ? single.Name : items[0]?.SeriesName ?? "");
-
-  const nothingLeft = batch && sourceItems.every((item) => onDevice.has(item.Id));
-  if (plan.cards.length === 0 && !nothingLeft && items.length > 0) {
-    return (
-      <View style={st.body}>
-        <Text style={st.title} accessibilityRole="header">{to("noVariantTitle")}</Text>
-        <Text style={st.subtitle}>{subtitle}</Text>
-        <Text style={st.text}>{to("noVariantMessage")}</Text>
-        <Button title={tc("close")} onPress={closeKeepOffline} variant="secondary" fullWidth />
-      </View>
-    );
-  }
-
+function Choices({ sheet, state, onClose }: { sheet: OfflineKeepSheet; state: KeepSheetState; onClose: () => void }) {
+  const { t } = useTranslation(["offline", "downloads"]);
+  const say = t as Say;
+  const wait = useTransferWait();
+  const [free] = useState(freeBytes);
+  const { version, wanted, left, noRoom } = state;
+  const send = useCallback(async () => {
+    const gone = await state.send().catch(() => null);
+    if (gone === null) toast({ text: t("offline:startFailed"), icon: "warning_circle-regular" });
+    if (!gone) return;
+    onClose();
+    toast({ text: t(wait === "wifi" ? "offline:sheetKeptWifi" : "offline:sheetKept"), icon: "arrow_line_down-regular" });
+  }, [state, onClose, t, wait]);
+  const light = version !== null && version !== "original";
   return (
-    <View style={st.body}>
-      <ScrollView
-        contentContainerStyle={st.scroll}
-        showsVerticalScrollIndicator
-        indicatorStyle={Platform.OS === "ios" ? "white" : "default"}
-        scrollEventThrottle={32}
-        onLayout={overflow.onLayout}
-        onContentSizeChange={overflow.onContentSizeChange}
-        onScroll={overflow.onScroll}
-      >
-        <Text style={st.title} accessibilityRole="header">{title}</Text>
-        {subtitle ? <Text style={st.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
-        {scope.scope !== null && (
-          <ScopeChoice
-            value={scope.scope}
-            busy={scope.loading}
-            onChange={(next) => {
-              setUnchecked(new Set());
-              scope.setScope(next);
-            }}
-          />
-        )}
-        {scope.failed && <Text style={st.text}>{to("scopeFailed")}</Text>}
-        {series && (
-          <SeasonChecklist
-            episodes={sourceItems}
-            uncheckedSeasons={unchecked}
-            onDevice={onDevice}
-            sizeOf={(item) => (kind === null ? null : sizeFor(item, kind, preset))}
-            onToggle={toggle}
-          />
-        )}
-        {batch && !series && (
-          <ItemChecklist
-            items={sourceItems}
-            selected={selected}
-            onDevice={onDevice}
-            sizeOf={(item) => (kind === null ? null : sizeFor(item, kind, preset))}
-            onToggle={toggle}
-          />
-        )}
-        <VariantCards cards={plan.cards} value={kind} onChange={choices.setKind} />
-        {kind === "light" && (
-          <PresetChoice value={preset} onChange={choices.setPreset} available={choices.presets} />
-        )}
-        {single !== null && kind !== "original" && choices.audio.length > 1 && (
-          <TrackPickerRow label={t("audioTrack")} emptyLabel={t("audioDefault")} tracks={choices.audio} value={choices.audioIndex} onChange={choices.setAudioIndex} unplayable={card?.audio.unplayable} />
-        )}
-        {single === null && kind !== null && kind !== "original" && choices.languages.length > 1 && (
-          <LanguagePickerRow
-            label={to("audioLanguagePicker")}
-            emptyLabel={to("audioLanguageDefault")}
-            languages={choices.languages}
-            value={choices.audioLanguage}
-            onChange={choices.setAudioLanguage}
-          />
-        )}
-        {single !== null && kind === "light" && choices.imageSubs.length > 0 && (
-          <TrackPickerRow label={t("burnSubtitle")} emptyLabel={t("burnNone")} tracks={choices.imageSubs} value={choices.burnIndex} onChange={choices.setBurnIndex} />
-        )}
-        <AutoDeleteChips value={choices.autoDelete} onChange={choices.setAutoDelete} />
-        <SizeSummary
-          sizeBytes={choices.size.total}
-          estimate={choices.size.estimate}
-          batch={items.length > 1}
-          freeBytes={disk?.freeBytes ?? null}
-          spaceError={spaceError}
-          wifiHint={wifiBlocked({ wifiOnly, networkType, cellularAck })}
-          hints={hints}
+    <>
+      {sheet.scopes.length > 0 ? (
+        <Segmented
+          label={t("offline:scopeLabel")} value={sheet.scope} onChange={state.setScope} style={st.block}
+          options={sheet.scopes.map((scope) => ({ key: scope, label: t(`offline:${SCOPES[scope]}`) }))}
         />
-      </ScrollView>
-      {/* Fondu de bas : seule l'opacité s'anime — un dégradé repeint à chaque
-          image coûterait une passe de peinture plein écran. */}
-      <FadeHint visible={overflow.more} color={theme.colors.glass.panel} style={st.fade} />
-      <View style={st.actions}>
-        <Button title={tc("cancel")} onPress={closeKeepOffline} variant="secondary" />
-        <Button
-          title={to("start")}
-          onPress={submit}
-          loading={submitting || scope.loading}
-          disabled={items.length === 0 || kind === null || scope.loading}
-        />
-      </View>
+      ) : null}
+      {sheet.titles.length > 1 ? <KeepTitles sheet={sheet} left={left} onToggle={state.toggle} /> : null}
+      {sheet.versions.length === 0 || version === null ? (
+        <Txt tone="ink2" style={st.block}>{t("offline:noVariantMessage")}</Txt>
+      ) : sheet.titles.every((title) => title.taken) ? (
+        <Txt tone="ink2" style={st.block}>{t("offline:sheetAllHere")}</Txt>
+      ) : (
+        <>
+          <View style={st.block} accessibilityRole="radiogroup" accessibilityLabel={t("offline:sheetVersion")}>
+            {sheet.versions.map((one) => (
+              <OptionRow key={one.id} title={versionName(one, say)} note={versionNote(one, weightOf(sheet, one.id, left), say)} on={one.id === version} onPress={() => state.setVersion(one.id)} />
+            ))}
+          </View>
+          {light && (sheet.audio.length > 1 || sheet.imageSubtitles.length > 0) ? (
+            <Panel style={st.tracks}>
+              {sheet.audio.length > 1 ? <TrackRow title={t("offline:sheetAudio")} none={sheet.notes.lightAudio ?? t("offline:sheetAudioDefault")} tracks={sheet.audio} value={state.audio} onChange={state.setAudio} /> : null}
+              {sheet.imageSubtitles.length > 0 ? <TrackRow title={t("offline:sheetBurn")} none={t("offline:sheetBurnNone")} tracks={sheet.imageSubtitles} value={state.burn} onChange={state.setBurn} /> : null}
+            </Panel>
+          ) : null}
+          <DeleteAfter value={state.deleteAfter} onChange={state.setDeleteAfter} />
+          {hintsOf(sheet, version, state.audio, state.burn !== null, say).map((hint) => <Txt key={hint} kind="note" tone="ink3" style={st.hint}>{hint}</Txt>)}
+          {noRoom ? <Txt kind="note" tone="bad" accessibilityLiveRegion="assertive" style={st.hint}>{t("offline:sheetNoRoom", { needed: noRoom.needed, free: noRoom.free })}</Txt> : (
+            <Txt kind="note" tone="ink3" num style={st.hint}>
+              {[t("offline:sheetFree", { size: formatBytes(free) }), wait === "wifi" ? t("offline:sheetWaitsWifi") : null].filter(Boolean).join(" ")}
+            </Txt>
+          )}
+          <Button kind="action" wide icon="arrow_line_down-regular" busy={state.sending} disabled={wanted.length === 0} onPress={() => void send()} style={st.send}>
+            {t("offline:start")}
+          </Button>
+        </>
+      )}
+    </>
+  );
+}
+
+function Waiting() {
+  return (
+    <View style={[st.block, st.waiting]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Bone height={54} radius={14} />
+      <Bone height={54} radius={14} />
+      <Bone height={96} radius={22} />
     </View>
   );
 }
 
-/** Le voile dégradé qui annonce la suite ; monté seulement quand il sert. */
-function FadeHint({ visible, color, style }: { visible: boolean; color: string; style: object }) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(opacity, { toValue: visible ? 1 : 0, duration: 180, useNativeDriver: true }).start();
-  }, [visible, opacity]);
-  return (
-    <Animated.View pointerEvents="none" style={[style, { opacity }]}>
-      <LinearGradient colors={["transparent", color]} style={StyleSheet.absoluteFill} />
-    </Animated.View>
-  );
-}
-
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
-    body: { flex: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
-    scroll: { gap: spacing.lg, paddingBottom: spacing.md },
-    fade: { position: "absolute", left: 0, right: 0, bottom: 52, height: 36 },
-    title: { ...typography.subtitle, fontFamily: FONT_FAMILY.bold, color: t.colors.text.primary },
-    subtitle: { ...typography.caption, color: t.colors.text.tertiary, marginTop: -spacing.md },
-    text: { ...typography.body, color: t.colors.text.secondary, lineHeight: 20 },
-    actions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
-  });
+const st = StyleSheet.create({
+  name: { marginTop: 4 },
+  block: { marginTop: 16 },
+  waiting: { gap: 10 },
+  tracks: { marginTop: 10 },
+  hint: { marginTop: 8 },
+  send: { marginTop: 18 },
+});

@@ -136,12 +136,12 @@ describe("un seul maître par clé", () => {
     version1401(native);
     const storage = new RNStorageAdapter(native);
     storage.setItem("tentacle_theme_mode", "provisoire");
-    storage.setItem("tentacle_data_saver", "on");
+    storage.setItem("tentacle_offline_notify_ready", "on");
     await storage.hydrate();
     storage.setItem("tentacle_language", "fr");
     await settle();
     expect(storage.getItem("tentacle_theme_mode")).toBe("dark");
-    for (const [key, value] of [["tentacle_data_saver", "on"], ["tentacle_language", "fr"], ["tentacle_theme_mode", "dark"]] as const) {
+    for (const [key, value] of [["tentacle_offline_notify_ready", "on"], ["tentacle_language", "fr"], ["tentacle_theme_mode", "dark"]] as const) {
       expect([key, disk.get(key), native.get(key)]).toEqual([key, value, value]);
     }
   });

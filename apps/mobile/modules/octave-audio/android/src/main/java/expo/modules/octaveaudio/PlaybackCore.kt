@@ -6,23 +6,27 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import org.json.JSONObject
 
 /**
  * Les deux platines et ce qu'elles jouent : le courant (platine DEVANT), le
  * suivant (dans sa file pour un enchaînement sans blanc, sur l'autre platine pour
  * un fondu), les réglages (volume, sourdine, ReplayGain, canard) et l'horloge qui
- * publie l'état et fait avancer les fondus. Rien ne décide ici de la file : le JS
- * donne le courant et le suivant, le moteur EXÉCUTE (README du module).
+ * publie l'état et fait avancer les fondus. Rien ne décide ici de la file : le moteur Tentacle
+ * donne le courant et le suivant, les platines EXÉCUTENT (README du module).
  *
  * Enchaînements et fondus : `PlaybackTransitions.kt` ; ce que fait le système
  * (focus, session média) : `RemoteControls.kt`. Tout se passe sur le fil
- * principal : commandes du pont (`Queues.MAIN`), rappels d'ExoPlayer, du focus
+ * principal : ordres du moteur (`EngineLink`), rappels d'ExoPlayer, du focus
  * audio et de la session média.
  */
 internal class PlaybackCore(context: Context, internal val host: Host) : AudioDeck.Listener {
     interface Host {
-        /** Un `AudioBridgeEvent` sérialisé, vers le JS. */
-        fun emit(json: String)
+        /** Une nouvelle pour le moteur Tentacle (`OctaveEngineEvent`). */
+        fun report(event: JSONObject)
+
+        /** La position, pour la page qui la dessine. */
+        fun showPosition(positionMs: Long, durationMs: Long?, running: Boolean)
 
         /** La platine devant a changé (mi-fondu) : la session média suit. */
         fun onFrontChanged(player: Player)
@@ -36,7 +40,7 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     private val decks = arrayOfNulls<AudioDeck>(2)
     internal var frontIndex = 0
 
-    /** Le système (focus, session média) : ses commandes, ce que le JS en apprend. */
+    /** Le système (focus, session média) : ses commandes, ce que le moteur en apprend. */
     val remote = RemoteControls(this)
     internal val focus = AudioFocusKeeper(appContext, handler, remote)
 
@@ -51,7 +55,6 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     private var errorKey: String? = null
     private var volume = 1.0
     private var muted = false
-    private var replayGain = "off"
     private var ducked = false
 
     private var ticking = false
@@ -76,28 +79,25 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
             applyVolumes()
         }
 
-    fun configure(volume: Double, muted: Boolean, replayGain: String) {
+    fun setVolume(value: Double) = configure(value, muted)
+
+    fun setMuted(value: Boolean) = configure(volume, value)
+
+    private fun configure(volume: Double, muted: Boolean) {
         this.volume = volume.coerceIn(0.0, 1.0)
         this.muted = muted
-        this.replayGain = replayGain
         applyVolumes()
         queueState()
     }
-
-    fun setVolume(value: Double) = configure(value, muted, replayGain)
-
-    fun setMuted(value: Boolean) = configure(volume, value, replayGain)
-
-    fun setReplayGain(mode: String) = configure(volume, muted, mode)
 
     fun setDucked(value: Boolean) {
         ducked = value
         applyVolumes()
     }
 
-    // ── Commandes du pont ───────────────────────────────────────────────────
+    // ── Les ordres ──────────────────────────────────────────────────────────
 
-    /** `audio_play` : tout fondu coupé net, le suivant oublié, `entry` joué à `startMs`. */
+    /** `play` : tout fondu coupé net, le suivant oublié, `entry` joué à `startMs`. */
     fun play(entry: DeckEntry, startMs: Long) {
         cancelTransitions()
         clearError()
@@ -113,7 +113,7 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
         host.onPlaybackRequested()
         if (!focus.acquire()) {
             deck.player.pause()
-            host.emit(BridgeJson.remoteEvent("pause"))
+            host.report(EngineReports.remote("pause"))
         }
         queueState()
         scheduleTick()
@@ -121,8 +121,8 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
 
     fun setNext(entry: DeckEntry?, crossfadeMs: Long) = replaceNext(entry, crossfadeMs)
 
-    /** `audio_swap_source` : vrai si un titre de cette clé a reçu la source (courant, suivant). */
-    fun swap(trackKey: String, source: BridgeSource): Boolean = swapSource(trackKey, source)
+    /** `swapSource` : vrai si un titre de cette clé a reçu la source (courant, suivant). */
+    fun swap(trackKey: String, source: AudioSource): Boolean = swapSource(trackKey, source)
 
     fun pause() {
         focus.cancelResume()
@@ -134,7 +134,7 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     fun resume(): Boolean {
         val player = frontOrNull?.takeIf { it.hasMedia }?.player ?: return false
         if (!focus.acquire()) {
-            host.emit(BridgeJson.remoteEvent("pause"))
+            host.report(EngineReports.remote("pause"))
             queueState()
             return false
         }
@@ -155,14 +155,6 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
         return true
     }
 
-    fun stop() {
-        cancelTransitions()
-        frontOrNull?.clear()
-        clearError()
-        focus.release()
-        queueState()
-    }
-
     /** Un déplacement dans le courant ; pendant un fondu, celui-ci se défait ou se termine d'abord. */
     fun seek(positionMs: Long) {
         if (frontOrNull?.hasMedia != true) return
@@ -178,7 +170,7 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
         return deck.hasMedia && deck.player.playWhenReady && deck.player.playbackState != Player.STATE_ENDED
     }
 
-    /** `audio_engine_stop` : tout s'arrête, les lecteurs sont libérés, le focus rendu. */
+    /** `stop` : tout s'arrête, les lecteurs sont libérés, le focus rendu. */
     fun release() {
         handler.removeCallbacks(tickRunnable)
         handler.removeCallbacks(stateRunnable)
@@ -213,7 +205,7 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
         val base = if (muted) 0.0 else volume * volume * volume * (if (ducked) DUCK_GAIN else 1.0)
         for (deck in decks) {
             if (deck == null) continue
-            val gain = deck.currentEntry?.gain(replayGain) ?: 1f
+            val gain = deck.currentEntry?.gain() ?: 1f
             deck.player.volume = (base * gain * deck.fadeGain).toFloat().coerceIn(0f, 1f)
         }
     }
@@ -239,16 +231,16 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     private fun emitState() {
         lastStateAt = SystemClock.elapsedRealtime()
         val deck = frontOrNull?.takeIf { it.hasMedia }
-        val state = BridgeState(
+        val state = DeckState(
             status = if (error != null) "error" else deck?.bridgeStatus() ?: "idle",
             trackKey = deck?.currentEntry?.trackKey ?: errorKey,
             positionMs = deck?.player?.currentPosition?.coerceAtLeast(0) ?: 0,
             durationMs = deck?.durationMs(),
             volume = volume,
             muted = muted,
-            error = error,
         )
-        host.emit(BridgeJson.stateEvent(state, System.currentTimeMillis()))
+        host.report(EngineReports.state(state))
+        host.showPosition(state.positionMs, state.durationMs, running = state.status == "playing")
     }
 
     /** L'horloge : fondus (pas fin), signal de départ du fondu, état à son rythme (`StatePace`). Tourne tant que ça joue. */

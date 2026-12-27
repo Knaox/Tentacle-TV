@@ -109,8 +109,9 @@ function veilUnder(text: number, foot: number, height: number): Veils {
   const top = Math.max(0, height - foot - text);
   const start = Math.max(0, top - RISE);
   const spot = (y: number) => Math.min(1, Math.max(0, y / height));
-  const at = [0, start, start + (top - start) * 0.45, top, top + text * 0.5, top + text * 0.85, height].map(spot);
-  return { up: { at: at as unknown as Veil["at"], alphas: [0, 0, 0.2, 0.56, 0.74, 0.88, 1] }, down: VEIL.light.down };
+  // Sous le texte, la place d'une rangée (« Là où vous en étiez ») : l'image n'y perce plus, même blanche au bord franc.
+  const at = [0, start, start + (top - start) * 0.45, top, top + text * 0.5, top + text * 0.85, height - foot, height].map(spot);
+  return { up: { at: at as unknown as Veil["at"], alphas: [0, 0, 0.2, 0.56, 0.74, 0.88, 0.975, 1] }, down: VEIL.light.down };
 }
 
 const SIDE_AT = [0, 0.12, 0.42, 0.68, 1] as const;

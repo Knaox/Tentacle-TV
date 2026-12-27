@@ -311,7 +311,7 @@ pub async fn handle(
             place,
         } => A::TrailerOpen(super::trailer_show::trailer_open(context, &playback, version, language, place).await?),
         I::TrailerStarted { playback, ms } => {
-            super::trailer_show::report(context, &playback, ms, None).await;
+            super::trailer_report::report(context, &playback, ms, None).await;
             A::TrailerStarted(true)
         }
         I::TrailerFailed {
@@ -320,11 +320,11 @@ pub async fn handle(
             reason,
             place,
         } => {
-            super::trailer_show::report(context, &playback, ms, Some(&reason)).await;
+            super::trailer_report::report(context, &playback, ms, Some(&reason)).await;
             A::TrailerFailed(super::trailer_show::failure_step(&playback, place, false))
         }
         I::TrailerSubtitle { lang } => {
-            A::TrailerSubtitle(super::trailer_show::keep_subtitle(context, lang.as_deref()).await?)
+            A::TrailerSubtitle(super::trailer_subtitles::keep_subtitle(context, lang.as_deref()).await?)
         }
         I::TrailerStream { playback } => A::TrailerStream(trailer_stream(context, &playback).await?),
         I::TrailerPreview { item_id, lang, retries } => {

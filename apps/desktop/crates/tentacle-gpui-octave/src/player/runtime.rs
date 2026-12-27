@@ -265,14 +265,15 @@ impl OctavePlayer {
         self.position.running && self.snapshot.current.is_some()
     }
 
-    /// On quitte Octave : la musique s'arrête (le moteur la vide, les cœurs mpv sont rendus).
+    /// On quitte Octave : au bureau la musique s'arrête, le moteur la vide et les cœurs mpv sont rendus. La règle est
+    /// à lui (`octave/listening`) : la musique d'un téléphone, elle, continue.
     fn leave(&mut self, cx: &mut Context<Self>) {
         if self.snapshot.current.is_none() {
             return;
         }
         let client = engine::client(cx);
         cx.spawn(async move |this, cx| {
-            if let Ok(told) = door::player(&client, json!({ "do": "clear" })).await {
+            if let Ok(told) = door::ask(&client, json!({ "type": "musicMoment", "moment": "modeLeft" })).await {
                 let _ = this.update(cx, |player, cx| player.apply(&told, cx));
             }
         })

@@ -11,17 +11,15 @@ import androidx.media3.session.MediaSession
 import org.json.JSONObject
 
 /**
- * Le moteur d'Octave, UN par processus, partagé par le module Expo (le pont) et
- * le service de la session média (`OctaveAudioService`) : il survit à un
- * rechargement du JS et à l'application quittée tant que la musique joue.
+ * Le son d'Octave, UN par processus, partagé par le lien du moteur Tentacle ([EngineLink]) et le service de la session
+ * média (`OctaveAudioService`) : il survit à un rechargement du JS et à l'application derrière.
  *
- * Il lit les commandes du pont (`invoke`), les confie aux platines
- * (`PlaybackCore`), renvoie les évènements au JS (`emit`), et tient la session
- * média : le service démarre au premier `audio_engine_start` / `audio_play`,
- * s'arrête à `audio_engine_stop`. Fil principal seulement.
+ * Il obéit aux ordres du moteur (`obey`), les confie aux platines (`PlaybackCore`), lui rapporte ce qu'elles font
+ * (`report`), et tient la session média : le service naît au premier titre et s'arrête à `stop` — ou quand une vidéo
+ * part (`handOver`), qui prend alors la notification et le casque. Fil principal seulement.
  *
- * L'application fermée pour de bon (balayée) ARRÊTE la musique (règle du 29/10) : `onTaskRemoved` libère tout,
- * change le LANCEMENT (`launchId` : la session gardée par le JS n'est plus reprise) et dit au JS `remote: stop`.
+ * L'application fermée pour de bon (balayée) ARRÊTE la musique (règle du 29/10) : `onTaskRemoved` libère tout et le dit
+ * au moteur, qui oublie aussi les écoutes quittées avec leur compte.
  */
 @OptIn(UnstableApi::class)
 internal object OctaveAudioEngine : PlaybackCore.Host {
@@ -29,8 +27,8 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
     private const val SESSION_ID = "octave-audio"
 
     private var appContext: Context? = null
-    private var emitter: ((String) -> Unit)? = null
-    private var emitterOwner: Any? = null
+    private var showPosition: ((Map<String, Any?>) -> Unit)? = null
+    private var positionOwner: Any? = null
     private var core: PlaybackCore? = null
     private var started = false
 
@@ -40,43 +38,37 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
     private var service: OctaveAudioService? = null
     private var serviceRequested = false
 
-    /** Ce processus, puis chaque balayage de l'application : le JS ne reprend que la session de SON lancement. */
-    private val processLaunch = java.lang.Long.toString(System.currentTimeMillis(), 36)
-    private var taskRemovals = 0
+    /** Une vidéo tient l'écran verrouillé : la musique n'y revient qu'au prochain « Lecture ». */
+    private var handedOver = false
 
-    fun launchId(): String = "$processLaunch-$taskRemovals"
+    // ── La page ─────────────────────────────────────────────────────────────
 
-    // ── Le pont ─────────────────────────────────────────────────────────────
-
-    /** Le JS écoute (`onBridgeEvent`) : un seul module à la fois, le plus récent (rechargement du JS). */
-    fun setEmitter(owner: Any, emit: (String) -> Unit) {
-        emitterOwner = owner
-        emitter = emit
+    /** Où dessiner la position : un seul module à la fois, le plus récent (rechargement du JS). */
+    fun showPositionTo(owner: Any, show: ((Map<String, Any?>) -> Unit)?) {
+        if (show == null && positionOwner !== owner) return
+        positionOwner = if (show == null) null else owner
+        showPosition = show
     }
 
-    fun clearEmitter(owner: Any) {
-        if (emitterOwner !== owner) return
-        emitterOwner = null
-        emitter = null
-    }
+    /** Le niveau entendu (dBFS), ou rien. */
+    fun level(): Double? = core?.frontOrNull?.meter?.level()
 
-    /** Une commande du pont (`AUDIO_BRIDGE_COMMANDS`) : la réponse en JSON, `""` pour rien. */
-    fun invoke(context: Context, command: String, argsJson: String): String {
-        appContext = context.applicationContext
-        val args = BridgeJson.parse(argsJson)
-        return when (command) {
-            "audio_engine_start" -> start(BridgeJson.start(args))
-            "audio_engine_stop" -> stop().let { "" }
-            "audio_play" -> play(args).let { "" }
-            "audio_set_next" -> core().setNext(entryOf(args), args.longOrNull("crossfadeMs") ?: 0).let { "" }
-            "audio_swap_source" -> swapSource(args).let { "" }
-            "audio_control" -> control(args).let { "" }
-            "audio_list_outputs" -> BridgeJson.outputs()
-            // Une seule sortie sur Android : celle que choisit le système (haut-parleur, casque, Bluetooth).
-            "audio_set_output" -> ""
-            // Le niveau de la platine qu'on entend (`LevelMeter`) : la vague du lecteur plein écran.
-            "audio_level" -> core?.frontOrNull?.meter?.levelJson() ?: "null"
-            else -> throw IllegalArgumentException("octave-audio: commande inconnue « $command »")
+    // ── Les ordres du moteur Tentacle (`OctaveEngineCommand`) ────────────────
+
+    fun obey(context: Context, command: JSONObject) {
+        appContext = context
+        when (command.stringOrNull("command")) {
+            "play" -> play(command)
+            "setNext" -> setNext(command)
+            "pause" -> core?.pause()
+            "resume" -> resume()
+            "handOver" -> handOver()
+            "stop" -> stop()
+            "seek" -> core?.seek(command.longOrNull("positionMs") ?: 0)
+            "setVolume" -> core?.setVolume(command.doubleOrNull("volume") ?: 1.0)
+            "setMuted" -> core?.setMuted(command.optBoolean("muted", false))
+            "swapSource" -> swapSource(command)
+            else -> Log.w(TAG, "ordre inconnu")
         }
     }
 
@@ -86,57 +78,70 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
         return PlaybackCore(context, this).also { core = it }
     }
 
-    /** Idempotent : un second départ réutilise l'instance (nouvelle origine, nouveaux en-têtes, réglages). */
-    private fun start(s: BridgeStart): String {
-        SourcePolicy.configure(s.serverOrigin, s.headers)
-        core().configure(s.volume, s.muted, s.replayGain)
+    private fun play(command: JSONObject) {
+        val entry = entryOf(command) ?: return Log.w(TAG, "titre ou source illisible").let {}
         started = true
-        ensureService()
-        return BridgeJson.capabilities()
+        handedOver = false
+        core().play(entry, command.longOrNull("startMs") ?: 0)
+    }
+
+    private fun setNext(command: JSONObject) {
+        val entry = entryOf(command)
+        if (entry == null && core == null) return
+        core().setNext(entry, command.longOrNull("crossfadeMs") ?: 0)
+    }
+
+    /** « Lecture » : la musique reprend aussi l'écran verrouillé à la vidéo qui le tenait. */
+    private fun resume() {
+        handedOver = false
+        core?.resume()
+    }
+
+    /**
+     * Une vidéo part : la musique se tait et lui laisse la notification, l'écran verrouillé et le casque (un « Lecture »
+     * du casque relançait la musique par-dessus le film). Les platines gardent leur titre et leur place.
+     */
+    private fun handOver() {
+        handedOver = true
+        core?.let {
+            it.pause()
+            it.focus.release()
+        }
+        stopService()
     }
 
     private fun stop() {
         started = false
+        handedOver = false
         stopService()
-        core?.release()
+        core?.let {
+            it.release()
+            it.queueState()
+        }
         core = null
         SourcePolicy.clear()
     }
 
-    private fun play(args: JSONObject) {
-        val entry = entryOf(args) ?: throw IllegalArgumentException("audio_play: titre ou source illisible")
-        core().play(entry, args.longOrNull("startMs") ?: 0)
+    private fun swapSource(command: JSONObject) {
+        val trackKey = command.stringOrNull("trackKey") ?: return
+        val source = AudioSource.of(command.optJSONObject("source")) ?: return
+        SourcePolicy.trust(source)
+        if (core?.swap(trackKey, source) == true) report(EngineReports.swapped(trackKey, source.origin))
     }
 
-    private fun swapSource(args: JSONObject) {
-        val trackKey = args.stringOrNull("trackKey") ?: return
-        val source = BridgeJson.source(args.optJSONObject("source")) ?: return
-        if (core?.swap(trackKey, source) == true) emit(BridgeJson.swappedEvent(trackKey, source.origin))
-    }
-
-    private fun control(args: JSONObject) {
-        val core = core()
-        when (args.stringOrNull("action")) {
-            "pause" -> core.pause()
-            "resume" -> core.resume()
-            "stop" -> core.stop()
-            "seek" -> core.seek(args.longOrNull("value") ?: 0)
-            "volume" -> core.setVolume(args.doubleOrNull("value") ?: 1.0)
-            "muted" -> core.setMuted(args.optBoolean("value", false))
-            "replayGain" -> core.setReplayGain(args.stringOrNull("mode") ?: "off")
-            // Le réglage, pour information : la durée de CHAQUE fondu arrive avec `audio_set_next`.
-            "crossfade" -> Unit
-            else -> Log.w(TAG, "audio_control : action inconnue")
+    /** Un titre (`track`) et sa source : ses en-têtes valent pour l'origine de son adresse. */
+    private fun entryOf(command: JSONObject): DeckEntry? {
+        val track = command.optJSONObject("track") ?: return null
+        val raw = command.optJSONObject("source") ?: return null
+        val source = AudioSource.of(raw) ?: return null
+        SourcePolicy.trust(source)
+        val meta = raw.optJSONObject("meta")?.let {
+            TrackMeta(it.stringOrNull("title") ?: "", it.stringOrNull("artist"), it.stringOrNull("album"), it.stringOrNull("artworkUrl"))
         }
+        return DeckEntry(track.stringOrNull("key") ?: return null, track.longOrNull("durationMs"), meta, source)
     }
 
-    private fun entryOf(args: JSONObject): DeckEntry? {
-        val track = BridgeJson.track(args.optJSONObject("track")) ?: return null
-        val source = BridgeJson.source(args.optJSONObject("source")) ?: return null
-        return DeckEntry(track, source)
-    }
-
-    /** L'application passe derrière ou revient (`StatePace`) : de retour devant, le JS reçoit l'état aussitôt. */
+    /** L'application passe derrière ou revient (`StatePace`) : de retour devant, l'état se redit aussitôt. */
     fun setInBackground(background: Boolean) {
         StatePace.inBackground = background
         if (!background) core?.queueState()
@@ -144,8 +149,12 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
 
     // ── PlaybackCore.Host ───────────────────────────────────────────────────
 
-    override fun emit(json: String) {
-        emitter?.invoke(json)
+    override fun report(event: JSONObject) = EngineLink.report(event)
+
+    /** App devant seulement : derrière, rien ne va au JavaScript. */
+    override fun showPosition(positionMs: Long, durationMs: Long?, running: Boolean) {
+        if (StatePace.inBackground) return
+        showPosition?.invoke(mapOf("positionMs" to positionMs.toDouble(), "durationMs" to durationMs?.toDouble(), "running" to running))
     }
 
     override fun onFrontChanged(player: Player) {
@@ -154,42 +163,29 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
         current.player = SessionPlayer(player, core().remote)
     }
 
-    override fun onPlaybackRequested() = ensureService()
+    override fun onPlaybackRequested() {
+        // Un « Lecture » venu du système (retour du focus) reprend aussi la notification.
+        handedOver = false
+        ensureService()
+    }
 
     // ── Le service de la session média ──────────────────────────────────────
 
     fun isPlaying(): Boolean = core?.isPlaying() == true
 
     /**
-     * L'application balayée : la musique s'arrête, la notification part, un nouveau lancement commence (rien ne
-     * sera repris), et le JS — s'il survit au balayage — vide sa file (`remote: stop`). Les transferts hors
-     * ligne ont leur propre service : ils continuent.
+     * L'application balayée : la musique s'arrête, la notification part, rien ne sera repris. Le moteur, qui survit avec
+     * le processus, l'apprend et vide sa file. Les transferts hors ligne ont leur propre service : ils continuent.
      */
     fun onTaskRemoved() {
-        taskRemovals += 1
-        releaseIdle()
-        emit(BridgeJson.remoteEvent("stop"))
+        stop()
+        report(EngineReports.appClosed())
     }
 
-    /** « Arrêter » de la notification : le son s'arrête et la notification part tout de suite, le JS vide sa file. */
+    /** « Arrêter » de la notification : le son s'arrête et la notification part tout de suite, le moteur vide sa file. */
     private fun stopFromSystem() {
-        core?.stop()
-        stopService()
-        emit(BridgeJson.remoteEvent("stop"))
-    }
-
-    /**
-     * Platines, focus et service libérés — mais le moteur reste DÉMARRÉ (origine, en-têtes, réglages). Le JS
-     * peut survivre au balayage (l'hôte React Native est à l'application, pas à l'activité) : il apprend par
-     * `remote: stop` et l'état « idle » que tout est arrêté, et son prochain titre repart sur ce moteur. Arrêté
-     * comme `audio_engine_stop`, il refusait ensuite toute source (origine oubliée) sans que le JS le sache.
-     */
-    private fun releaseIdle() {
-        stopService()
-        core?.let {
-            it.release()
-            it.queueState()
-        }
+        stop()
+        report(EngineReports.remote("stop"))
     }
 
     private fun ensureService() {
@@ -206,8 +202,8 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
 
     fun onServiceCreated(created: OctaveAudioService) {
         serviceRequested = false
-        if (!started && !isPlaying()) {
-            // Le moteur s'est arrêté avant que le service naisse (ou le système le relance seul).
+        if (handedOver || (!started && !isPlaying())) {
+            // La musique s'est arrêtée avant que le service naisse (ou le système le relance seul).
             created.stopSelf()
             return
         }

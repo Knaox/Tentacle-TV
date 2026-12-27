@@ -35,6 +35,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) :
 
     val onLoad by EventDispatcher()
     val onProgress by EventDispatcher()
+    val onRestart by EventDispatcher()
     val onBuffering by EventDispatcher()
     val onEnd by EventDispatcher()
     val onError by EventDispatcher()
@@ -244,24 +245,32 @@ class MpvPlayerView(context: Context, appContext: AppContext) :
 
     // MARK: - MpvRendererDelegate (les `onX` ci-dessous sont les événements JS)
 
+    /** L'ouverture dont parle l'évènement. */
+    private fun numbered(event: Map<String, Any>): Map<String, Any> = event + ("load" to renderer.loadNumber)
+
     override fun rendererDidLoad(info: Map<String, Any>) {
         videoWidth = (info["width"] as? Int) ?: 0
         videoHeight = (info["height"] as? Int) ?: 0
-        onLoad(info)
+        onLoad(numbered(info))
     }
 
     override fun rendererDidUpdateTracks(tracks: List<Map<String, Any>>) {
-        onTracksChanged(mapOf("tracks" to tracks))
+        onTracksChanged(numbered(mapOf("tracks" to tracks)))
     }
 
     override fun rendererDidUpdateVideoParams(params: Map<String, Any>) {
         videoWidth = (params["width"] as? Int) ?: videoWidth
         videoHeight = (params["height"] as? Int) ?: videoHeight
-        onVideoParams(params)
+        onVideoParams(numbered(params))
     }
 
-    override fun rendererDidProgress(position: Double, duration: Double, cacheSeconds: Double) {
-        onProgress(mapOf("position" to position, "duration" to duration, "cacheSeconds" to cacheSeconds))
+    override fun rendererDidProgress(position: Double, duration: Double, cacheSeconds: Double, inputBps: Double) {
+        val told = mapOf("position" to position, "duration" to duration, "cacheSeconds" to cacheSeconds, "inputBps" to inputBps)
+        onProgress(numbered(told))
+    }
+
+    override fun rendererDidRestart(position: Double) {
+        onRestart(numbered(mapOf("position" to position)))
     }
 
     override fun rendererDidChangePause(isPaused: Boolean) {
@@ -269,14 +278,14 @@ class MpvPlayerView(context: Context, appContext: AppContext) :
     }
 
     override fun rendererDidChangeBuffering(isBuffering: Boolean) {
-        onBuffering(mapOf("buffering" to isBuffering))
+        onBuffering(numbered(mapOf("buffering" to isBuffering)))
     }
 
     override fun rendererDidFail(message: String) {
-        onError(mapOf("message" to message))
+        onError(numbered(mapOf("message" to message)))
     }
 
     override fun rendererDidEnd() {
-        onEnd(emptyMap())
+        onEnd(numbered(emptyMap()))
     }
 }

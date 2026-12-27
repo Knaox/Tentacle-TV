@@ -30,16 +30,8 @@ pub(crate) fn slide(id: &str) -> HeroSlide {
         text: serde_json::from_value(text).expect("un texte"),
         card,
         reco_key: None,
+        reco: None,
     }
-}
-
-#[test]
-fn what_is_left_is_never_zero_and_stops_at_the_end() {
-    const MINUTE: i64 = 600_000_000;
-    assert_eq!(minutes_left(100 * MINUTE, 40 * MINUTE), Some((1, 0)));
-    assert_eq!(minutes_left(100 * MINUTE, 100 * MINUTE - 1), Some((0, 1)));
-    assert_eq!(minutes_left(100 * MINUTE, 100 * MINUTE), None);
-    assert_eq!(minutes_left(10 * MINUTE, 12 * MINUTE), None);
 }
 
 #[test]

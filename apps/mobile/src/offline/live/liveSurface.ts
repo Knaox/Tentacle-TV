@@ -1,7 +1,7 @@
 /**
  * Où l'activité en direct s'affiche : la Live Activity d'iOS (écran
  * verrouillé, Dynamic Island) ou la notification des transferts d'Android.
- * Les deux reçoivent la MÊME décision (`livePublish.ts` d'offline-core) et les
+ * Les deux reçoivent la MÊME décision (`liveStep`, au moteur) et les
  * MÊMES mots (`liveText.ts`) ; seul le dessin change.
  *
  * Aucune des deux ne décompte en JavaScript : iOS a `Text(timerInterval:)`,
@@ -10,7 +10,7 @@
  */
 
 import { Platform } from "react-native";
-import { liveBarStartMs, type LiveContent, type LiveSurfaceOutcome } from "@tentacle-tv/offline-core";
+import type { OfflineLiveContent } from "@tentacle-tv/core/generated/OfflineLiveContent";
 import {
   canShowLiveTransfer,
   endLiveActivity,
@@ -22,13 +22,14 @@ import {
   showLiveTransfer,
 } from "../../../modules/offline-storage";
 import { publicLog } from "../../../modules/offline-storage/publicLog";
+import type { LiveSurfaceOutcome } from "./liveSurfaceRepair";
 import type { LiveTexts } from "./liveText";
 
 export interface LiveSurface {
   /** Le build et l'appareil savent-ils l'afficher ? */
   available(): boolean;
   /** Dessine ; la promesse dit ce que le système en a fait (`refused` : à retenter). */
-  show(content: LiveContent, texts: LiveTexts, channelName: string, nowMs: number): Promise<LiveSurfaceOutcome>;
+  show(content: OfflineLiveContent, texts: LiveTexts, channelName: string): Promise<LiveSurfaceOutcome>;
   end(): void;
   /**
    * iOS : quelques secondes d'exécution de plus derrière, le temps de publier
@@ -54,8 +55,7 @@ function enqueueIos<T>(run: () => Promise<T>): Promise<T> {
 
 const iosSurface: LiveSurface = {
   available: liveActivitiesEnabled,
-  show(content, texts, _channelName, nowMs) {
-    const barStartMs = liveBarStartMs(content, nowMs) ?? 0;
+  show(content, texts) {
     return enqueueIos(async () => {
       const outcome = await presentLiveActivity({
         headline: texts.headline,
@@ -64,7 +64,7 @@ const iosSurface: LiveSurface = {
         phase: content.phase,
         fraction: content.percent === null ? -1 : content.percent / 100,
         endsAtMs: content.endsAtMs ?? 0,
-        barStartMs,
+        barStartMs: content.barStartMs ?? 0,
         deepLink: texts.deepLink,
       });
       if (outcome.kind === "refused") publicLog("suivi-direct", `Live Activity refusée : ${outcome.cause}`, "warn");

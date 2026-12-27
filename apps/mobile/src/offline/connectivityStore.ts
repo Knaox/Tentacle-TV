@@ -1,8 +1,9 @@
 /**
  * La connexion de l'app, telle que le MOTEUR la voit (`connectivity`, core) : en ligne ou non, pourquoi, avec quels
  * mots, la qualité du lien, la base du serveur en migration. Un seul sondeur, le même que le bureau : ici on suit ce
- * qu'il dit, et on lui dit ce que lui ne peut pas voir — le réseau du téléphone, une requête du client TypeScript qui
- * échoue, ce qui joue. Aucune sonde ne part du JavaScript, aucune règle n'y est écrite.
+ * qu'il dit, et on lui dit ce que lui ne peut pas voir — une requête du client TypeScript qui échoue, ce qui joue. Le
+ * réseau du téléphone, le natif le lui dit (`DeviceWatch`), app endormie comprise. Aucune sonde ne part du JavaScript,
+ * aucune règle n'y est écrite.
  *
  * Le mode hors ligne à la main (`tentacle_offline_manual`) est écrit par le moteur seul (`core/engineKeys.ts`) ; il se
  * lit d'abord ici, au lancement, pour que le premier écran ne parte pas chercher en ligne.
@@ -10,17 +11,15 @@
 import { askCore, onCoreDoorReady, setNetworkSuspectListener, setOfflineHintSupplier, setRequestTimeoutMs, whenCoreDoorSettled, type StorageAdapter } from "@tentacle-tv/api-client";
 import type { ConnectivityIntent } from "@tentacle-tv/core/generated/ConnectivityIntent";
 import type { ConnectivityView } from "@tentacle-tv/core/generated/ConnectivityView";
+import type { OfflineNetworkType } from "@tentacle-tv/core/generated/OfflineNetworkType";
 import type { OfflineReason } from "@tentacle-tv/core/generated/OfflineReason";
 import { getAppSession, onSessionChange, subscribeAppSession } from "../session/appSession";
-import { startNetworkListeners } from "./connectivityListeners";
-import type { NetworkType } from "./networkState";
 
-export type { NetworkType } from "./networkState";
 export type { OfflineReason };
 
 export interface ConnectivitySnapshot extends ConnectivityView {
-  /** Le réseau du téléphone, d'après expo-network. */
-  networkType: NetworkType;
+  /** Le réseau du téléphone ; `unknown` tant que le natif ne l'a pas dit. */
+  networkType: OfflineNetworkType;
   /** Aucun serveur Tentacle entre l'app et Jellyfin. */
   jellyfinAlone: boolean;
 }
@@ -28,8 +27,6 @@ export interface ConnectivitySnapshot extends ConnectivityView {
 const MANUAL_KEY = "tentacle_offline_manual";
 /** La cadence du bureau, et jusqu'à Jellyfin : une panne de lui seul se voit au repos en moins de deux minutes. */
 const START = { type: "start", onlineIntervalMs: 90_000, onlineFull: true } as const;
-/** Un relais Wi-Fi ↔ cellulaire produit un « aucun réseau » de passage : on attend ce délai avant de le croire. */
-const LINK_LOST_GRACE_MS = 1_500;
 /** Un téléphone qui garde des titres préfère échouer vite (requêtes du client TypeScript). */
 const REQUEST_TIMEOUT_MS = 12_000;
 /** « Réessayer » : le moteur le borne à douze secondes, et répond avec le verdict. */
@@ -38,12 +35,11 @@ const RETRY_TIMEOUT_MS = 20_000;
 /** Avant que le moteur ait parlé : rien n'est sondé, le serveur est tenu pour joignable. */
 const UNHEARD: ConnectivityView = {
   state: "checking", manual: false, reachable: null, reason: null, case: null, copy: null, linkQuality: "fast",
-  migration: null, migrationWords: null, retry: null,
+  network: null, migration: null, migrationWords: null, retry: null,
 };
 
 let view: ConnectivityView = UNHEARD;
-let networkType: NetworkType = "unknown";
-const build = (): ConnectivitySnapshot => ({ ...view, networkType, jellyfinAlone: getAppSession().mode === "direct" });
+const build = (): ConnectivitySnapshot => ({ ...view, networkType: view.network ?? "unknown", jellyfinAlone: getAppSession().mode === "direct" });
 let snapshot = build();
 const listeners = new Set<() => void>();
 const migrationListeners = new Set<() => void>();
@@ -87,7 +83,7 @@ export function followEngineConnectivity(): void {
     door.subscribe((event) => {
       if (event.domain !== "connectivity") return;
       if (event.type === "changed") hear(event.view);
-      else for (const listener of [...migrationListeners]) listener();
+      if (event.type === "migrationEnded") for (const listener of [...migrationListeners]) listener();
     });
     void askCore(door, { domain: "connectivity", ...START }).then((answer) => {
       if (answer.ok) hear(answer.data);
@@ -111,7 +107,7 @@ export function reportPossibleOutage(): void {
 }
 
 /** Ce qui joue sur l'appareil : la sonde périodique se tait (règle : `core/…/connectivity/quiet.rs`). */
-export function tellPlaying(playing: { keptVideo: boolean; music: boolean }): void {
+export function tellPlaying(playing: { keptVideo: boolean }): void {
   void tell({ type: "quiet", playing });
 }
 
@@ -122,44 +118,6 @@ export function setManualOffline(on: boolean): void {
   if (view.manual === on) return;
   if (on) hear({ ...view, manual: true, state: "offline-manual" });
   void tell({ type: "setManual", on });
-}
-
-/** Le réseau du téléphone, dit à l'app et au moteur. Rend le nettoyage. */
-export function startConnectivityListeners(): () => void {
-  let lost: ReturnType<typeof setTimeout> | null = null;
-  let deviceOffline = false;
-  const cancelLost = (): void => {
-    if (lost !== null) clearTimeout(lost);
-    lost = null;
-  };
-  const tellDevice = (online: boolean): void => {
-    if (deviceOffline === !online) return;
-    deviceOffline = !online;
-    void tell({ type: "deviceOnline", online });
-  };
-  const stop = startNetworkListeners({
-    onType: (next) => {
-      if (next === networkType) return;
-      networkType = next;
-      publish();
-    },
-    onLinkLost: (graced) => {
-      if (!graced) return tellDevice(false);
-      lost ??= setTimeout(() => {
-        lost = null;
-        tellDevice(false);
-      }, LINK_LOST_GRACE_MS);
-    },
-    onLinkBack: () => {
-      cancelLost();
-      tellDevice(true);
-    },
-    onNetworkChange: () => void probeNow(),
-  });
-  return () => {
-    stop();
-    cancelLost();
-  };
 }
 
 export const getConnectivitySnapshot = (): ConnectivitySnapshot => snapshot;

@@ -61,6 +61,7 @@ pub const WRITES: &[Write] = &[
     write("accounts.libraryPrefSet", &[]).rereads("libraryPrefs", &[]),
     write("accounts.libraryPrefReset", &[]).rereads("libraryPrefs", &[]),
     write("accounts.libraryPrefsSync", &[Preferences]),
+    write("library.homeSceneRenew", &[Home]),
     write("accounts.homeRowsSave", &[Home]).rereads("homeRowsEditor", &["lang"]),
     write("accounts.avatarUpload", &[Avatars, Family]),
     write("accounts.revokeDevice", &[Devices]),
@@ -135,6 +136,7 @@ pub const WRITES: &[Write] = &[
     // ── sur l'appareil (le reste s'annonce par `offline/changed`)
     write("offline.settingSet", &[Kept]),
     write("offline.settingRemove", &[Kept]),
+    write("offline.setTransferSettings", &[Kept]),
     // ── Octave
     write("octave.music:setFavorite", &[MusicLikes]),
     write("octave.music:createPlaylist", &[MusicPlaylists]),

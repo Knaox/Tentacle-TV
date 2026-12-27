@@ -10,7 +10,7 @@ import Animated, { LinearTransition, runOnJS, useAnimatedStyle, useSharedValue }
 import { clamp, EASE, fadeTo, releaseVelocity, springTo, TIME, useCalm } from "../../motion";
 import { SHEET_SHADOW, GutterProvider, useSkin } from "../../theme";
 import { SheetScrollContext } from "./SheetScroll";
-import { sheetCloses, sheetFrame, sheetTravel, type SheetRoom } from "./sheetGeometry";
+import { SHEET_GUTTER, sheetCloses, sheetFrame, sheetTravel, type SheetRoom } from "./sheetGeometry";
 import { removeSheet, type SheetSpec } from "./sheetStore";
 
 const FAR = 4000;
@@ -116,7 +116,8 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
 
   const scroll = useMemo(() => ({ scrollTop, drag }), [scrollTop, drag]);
   const onLayout = (e: LayoutChangeEvent) => setSize(Math.round(e.nativeEvent.layout.height));
-  const { shape, radius, maxHeight, ...position } = frame;
+  const { shape, radius, maxHeight, spare = 0, ...position } = frame;
+  const gutter = pad && !side ? 26 : SHEET_GUTTER;
   const free = room.height - room.keyboard;
 
   return (
@@ -138,7 +139,7 @@ export function SheetView({ sheet, pad, room }: { sheet: SheetSpec; pad: boolean
               ]}
             >
               {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
-              <GutterProvider left={pad && !side ? 26 : 20} right={pad && !side ? 26 : 20} room={position.width ?? room.width - 16}>
+              <GutterProvider left={gutter} right={gutter + spare} room={position.width ?? room.width - 16}>
                 <SheetScrollContext.Provider value={scroll}>{sheet.content}</SheetScrollContext.Provider>
               </GutterProvider>
             </Animated.View>

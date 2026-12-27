@@ -14,8 +14,12 @@ const JOIN_TIMEOUT_MS = 60_000;
 
 export interface Join {
   step: JoinStep;
-  /** Un QR code visé, ou un lien ouvert par le système : le moteur dit ce que c'est. */
+  /** Un QR code visé dans l'app : le moteur dit ce que c'est, et une invitation se rejoint aussitôt. */
   scanned: (text: string) => void;
+  /** Un lien ouvert par le système : une invitation montre d'abord où elle connecterait. */
+  linked: (link: string) => void;
+  /** « Se connecter » à ce serveur-là. */
+  accept: () => void;
   /** Le code tapé, devant le serveur réglé. */
   typed: (code: string) => void;
   /** Montrer un code ici. */
@@ -50,13 +54,17 @@ export function useJoin(serverUrl: string | null): Join {
     tell({ type: "joined", joined: answer.data, now: Date.now() });
   }, [serverUrl]);
 
-  const scanned = useCallback(async (text: string) => {
-    if (busy.current) return;
+  const look = useCallback(async (text: string, aimed: boolean) => {
     const mine = ++turn.current;
     const answer = await askSession({ domain: "rapid", type: "scan", text });
     if (turn.current !== mine) return;
     if (!answer.ok) return tell({ type: "refused", said: { refusal: answer.code } });
-    if (answer.data.outcome === "invite") return join(text);
+    if (answer.data.outcome === "invite") {
+      if (aimed) return join(text);
+      const serverUrls = "serverUrls" in answer.data ? (answer.data.serverUrls as string[]) : [];
+      // Sans adresse à montrer, on ne suit pas un lien à l'aveugle.
+      return tell(serverUrls.length > 0 ? { type: "invited", link: text, serverUrls } : { type: "refused", said: { notice: "unknown" } });
+    }
     tell({ type: "refused", said: { notice: answer.data.outcome } });
   }, [join]);
 
@@ -75,5 +83,13 @@ export function useJoin(serverUrl: string | null): Join {
     tell({ type: "read" });
   }, []);
 
-  return { step, scanned: (text) => void scanned(text), typed: (code) => void join(code), show: () => void show(), read };
+  return {
+    step,
+    scanned: (text) => { if (!busy.current) void look(text, true); },
+    linked: (link) => { read(); void look(link, false); },
+    accept: () => { if (step.kind === "invited") void join(step.link); },
+    typed: (code) => void join(code),
+    show: () => void show(),
+    read,
+  };
 }

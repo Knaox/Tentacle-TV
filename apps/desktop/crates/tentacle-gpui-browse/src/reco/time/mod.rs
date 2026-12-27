@@ -1,15 +1,14 @@
 //! « COMBIEN DE TEMPS AVEZ-VOUS ? » : on règle le temps de sa soirée, et seuls les titres qui tiennent dedans
 //! restent allumés — un film entier, ce qui reste d'un film commencé, l'épisode suivant d'une série.
 //!
-//! Tout se calcule ici, avec des cartes que l'app a déjà ou sait demander : les reprises et les épisodes
-//! suivants de l'accueil (le même cache), les recommandations de la page, Ma liste ; et, s'il n'y a pas là de
-//! quoi choisir, les films non vus les mieux notés de la bibliothèque. Rien n'est demandé de plus à notre
-//! serveur, rien n'est envoyé. Le temps choisi reste sur l'appareil.
+//! Les règles sont au moteur (`tentacle_client::time_budget` : ce qui tient, l'échelle, la composition) ; ici, d'où
+//! viennent les cartes — celles que l'app a déjà ou sait demander : les reprises et les épisodes suivants de
+//! l'accueil (le même cache), les recommandations de la page, Ma liste ; et, s'il n'y a pas là de quoi
+//! choisir, les films non vus les mieux notés de la bibliothèque. Rien n'est demandé de plus à notre serveur,
+//! rien n'est envoyé. Le temps choisi reste sur l'appareil.
 //!
 //! Au bout de la glissière (« 3 h 50 et plus », `scale`), tout tient : les plus longs films pas encore vus se
 //! demandent à ce moment-là, et s'ajoutent.
-mod pick;
-mod scale;
 mod view;
 mod wall;
 
@@ -17,6 +16,10 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{App, Context, Task};
+use tentacle_client::time_budget::pick::{Pick, Source};
+use tentacle_client::time_budget::{
+    ENOUGH, NEAR_THE_END, TIME_BUDGET_STORAGE_KEY, TimeBudgetCards, kept_minutes, picks, picks_of,
+};
 use tentacle_client::{
     CardModel, CardsAnswerRemote, CardsIntentRemote, Client, HomeRowKind, LibraryAnswer, LibraryBrowseState,
     LibraryIntent, Refused, UserList,
@@ -27,18 +30,6 @@ use tentacle_gpui_kit::{device, session};
 
 use crate::ask::{self, ROW_IMAGES};
 use crate::home::row_key;
-use pick::{Pick, Source, arranged, pick_of, with_long};
-
-/// Le temps choisi, en minutes, gardé sur l'appareil.
-const STORAGE_KEY: &str = "tentacle_reco_time_budget";
-/// Une heure quarante : un film ordinaire.
-const USUAL: f32 = 100.0;
-/// En deçà, la bibliothèque complète.
-const ENOUGH: usize = 14;
-/// À partir de là, les plus longs films se demandent.
-const NEAR_THE_END: f32 = 165.0;
-/// Les titres montrés au plus.
-const MOST: usize = 36;
 
 type Cards = Vec<CardModel>;
 
@@ -104,7 +95,6 @@ async fn unseen(client: Client, by: &str) -> Result<Cards, Refused> {
 
 impl TimeBudget {
     pub(super) fn new(cx: &mut Context<Self>) -> Self {
-        let kept = device::get(STORAGE_KEY, cx).and_then(|kept| kept.parse::<f32>().ok());
         Self {
             resume: Resource::cached(
                 cx,
@@ -129,7 +119,7 @@ impl TimeBudget {
             picks: Vec::new(),
             counted: [usize::MAX; 6],
             long: None,
-            minutes: scale::minutes_at(scale::stop_of(kept.unwrap_or(USUAL))) as f32,
+            minutes: kept_minutes(device::get(TIME_BUDGET_STORAGE_KEY, cx).as_deref()) as f32,
             lit: HashMap::new(),
             row: None,
             clock: None,
@@ -139,8 +129,7 @@ impl TimeBudget {
 
     /// Les cartes des rangées de la page viennent d'arriver.
     pub(super) fn suggest(&mut self, cards: &[CardModel], cx: &mut Context<Self>) {
-        self.suggested
-            .extend(cards.iter().filter_map(|card| pick_of(card, Source::Reco)));
+        self.suggested.extend(picks_of(cards, Source::Reco));
         cx.notify();
     }
 
@@ -164,22 +153,17 @@ impl TimeBudget {
             return;
         }
         self.counted = counted;
-        let of = |cards: Option<&Cards>, source: Source| -> Vec<Pick> {
-            cards
-                .into_iter()
-                .flatten()
-                .filter_map(|card| pick_of(card, source))
-                .collect()
+        fn of(cards: Option<&Cards>) -> &[CardModel] {
+            cards.map_or(&[], Vec::as_slice)
+        }
+        let cards = TimeBudgetCards {
+            resume: of(self.resume.get()),
+            next_up: of(self.next_up.get()),
+            watchlist: of(self.watchlist.get()),
+            library: of(self.library.as_ref().and_then(Resource::get)),
+            long: of(self.long.as_ref().and_then(Resource::get)),
         };
-        let mut picks = of(self.resume.get(), Source::Resume);
-        picks.extend(of(self.next_up.get(), Source::NextUp));
-        picks.extend(self.suggested.iter().cloned());
-        picks.extend(of(self.watchlist.get(), Source::Watchlist));
-        picks.extend(of(self.library.as_ref().and_then(Resource::get), Source::Library));
-        // Un film fleuve n'est jamais de ceux qui cèdent la place : au bout de la glissière, il est là.
-        let mut long = picks.clone();
-        long.extend(of(self.long.as_ref().and_then(Resource::get), Source::Library));
-        self.picks = with_long(arranged(picks, MOST), long);
+        self.picks = picks(cards, &self.suggested);
         if self.library.is_none() && !self.waiting() && self.picks.len() < ENOUGH {
             self.library = Some(Resource::cached(
                 cx,
@@ -212,7 +196,7 @@ impl TimeBudget {
 
     /// Le temps choisi reste sur l'appareil.
     fn keep(&self, cx: &App) {
-        device::set(STORAGE_KEY, &format!("{}", self.minutes as i64), cx);
+        device::set(TIME_BUDGET_STORAGE_KEY, &format!("{}", self.minutes as i64), cx);
     }
 
     /// L'heure de fin se relit à chaque minute, tant que la section est là.

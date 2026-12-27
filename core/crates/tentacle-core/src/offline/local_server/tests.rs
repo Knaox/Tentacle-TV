@@ -149,6 +149,9 @@ fn les_images_gardees_ont_une_adresse_locale_les_autres_aucune() {
     assert_eq!(images::image_file(&local, "e1", "Primary"), None);
     assert_eq!(images::image_path_parts("/Items/x/Images/Logo"), Some(("x", "Logo")));
     assert_eq!(images::file_url("/a b/c#d.jpg"), "file:///a%20b/c%23d.jpg");
+    // Le dossier d'un téléphone est déjà une adresse.
+    let phone = "file:///data/user/0/app/files/offline/meta/e1/primary.jpg";
+    assert_eq!(images::file_url(phone), phone);
 }
 
 const FILM: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

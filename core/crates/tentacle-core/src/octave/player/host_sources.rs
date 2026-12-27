@@ -12,10 +12,14 @@
 
 use serde_json::{Value, json};
 
+use super::artwork_sources::artwork_sources;
 use super::model::EngineCommand;
 use crate::context::CoreContext;
 use crate::jellyfin::{auth_header, normalize_base_url};
+use crate::octave::listening::MusicScope;
 use crate::octave::net::{MusicProvider, music_provider};
+use crate::octave::state::OctaveState;
+use crate::octave::track::TrackRef;
 
 /// La racine de la musique de cette session, et les en-têtes qui l'ouvrent.
 fn root(context: &CoreContext) -> Option<(String, Vec<(String, String)>)> {
@@ -67,8 +71,67 @@ fn resolve(source: &Value, root: &(String, Vec<(String, String)>)) -> Value {
     resolved
 }
 
+/// Ce que le SYSTÈME montre du titre (écran verrouillé, notification, casque), posé dans sa source pour l'hôte dont la
+/// musique est de toute l'app : le titre, les artistes, l'album, et la pochette en adresse absolue — celle gardée sur
+/// l'appareil d'abord (`kept.coverUri`).
+fn with_meta(context: &CoreContext, track: &TrackRef, mut source: Value) -> Value {
+    let artists: Vec<&str> = track
+        .field("artists")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|artist| artist["name"].as_str())
+        .collect();
+    let kept = source
+        .pointer("/kept/coverUri")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let artwork = kept.or_else(|| {
+        let url = track.text("artworkUrl").filter(|url| !url.is_empty())?;
+        artwork_sources(context, vec![url.to_owned()]).ok()?.pop()
+    });
+    source["meta"] = json!({
+        "title": track.text("title"),
+        "artist": (!artists.is_empty()).then(|| artists.join(", ")),
+        "album": track.field("album").and_then(|album| album["title"].as_str()),
+        "artworkUrl": artwork,
+    });
+    source
+}
+
 /// L'ordre, ses sources rendues lisibles par l'hôte.
 pub fn for_host(context: &CoreContext, command: EngineCommand) -> EngineCommand {
+    let scope = context.read_state(|octave: &OctaveState| octave.listening.scope);
+    match (scope, with_absolute_sources(context, command)) {
+        (
+            MusicScope::App,
+            EngineCommand::Play {
+                track,
+                source,
+                start_ms,
+            },
+        ) => EngineCommand::Play {
+            source: with_meta(context, &track, source),
+            track,
+            start_ms,
+        },
+        (
+            MusicScope::App,
+            EngineCommand::SetNext {
+                track: Some(track),
+                source: Some(source),
+                crossfade_ms,
+            },
+        ) => EngineCommand::SetNext {
+            source: Some(with_meta(context, &track, source)),
+            track: Some(track),
+            crossfade_ms,
+        },
+        (_, command) => command,
+    }
+}
+
+fn with_absolute_sources(context: &CoreContext, command: EngineCommand) -> EngineCommand {
     let Some(root) = root(context) else { return command };
     match command {
         EngineCommand::Play {

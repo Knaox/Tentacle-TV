@@ -38,6 +38,7 @@ import statsShare from "./statsShare";
 import statsPublic from "./statsPublic";
 import trailerHelp from "./trailerHelp";
 import trailerPreview from "./trailerPreview";
+import homeMobile from "./homeMobile";
 import homeSettings from "./homeSettings";
 import serverLinks from "./serverLinks";
 import remoteAccess from "./remoteAccess";
@@ -94,6 +95,7 @@ export default {
   statsPublic,
   trailerHelp,
   trailerPreview,
+  homeMobile,
   homeSettings,
   serverLinks,
   remoteAccess,

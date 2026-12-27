@@ -16,12 +16,13 @@ use crate::offline::engine::enqueue::{
     OfflineEnqueueItemInput, OfflineEnqueueOutcome, enqueue_batch, normalize_enqueue_item,
 };
 use crate::offline::engine::error::{EngineError, EngineResult};
-use crate::offline::engine::listing::{list_for_user, set_auto_delete, state_for_item};
+use crate::offline::engine::listing::{OfflineListEntry, list_for_user, set_auto_delete, state_for_item};
 use crate::offline::engine::usage::{OfflineUsageRepair, UsageRepairOptions, disk_usage, repair_usage};
 use crate::offline::rights::{
     OFFLINE_HIDDEN_SETTING_KEY, OfflineHiddenMap, is_offline_hidden, parse_offline_hidden, without_offline_hidden,
 };
 use crate::offline::rules::catalog::DeviceIndex;
+use crate::offline::runtime::local::viewer;
 use crate::offline::runtime::{self, CLOSED};
 use crate::offline::state::{OfflineOpened, OfflineState};
 
@@ -126,6 +127,24 @@ fn hidden_map(opened: &OfflineOpened) -> Result<OfflineHiddenMap, Refusal> {
     Ok(parse_offline_hidden(raw.as_deref()))
 }
 
+fn kept_by(context: &CoreContext, user_id: &str) -> Result<Vec<OfflineListEntry>, Refusal> {
+    read(context, |opened| {
+        let hidden = hidden_map(opened)?;
+        let entries = stored(list_for_user(opened.engine.db(), user_id))?;
+        Ok(without_offline_hidden(&hidden, Some(user_id), &entries, |entry| {
+            &entry.file.item_id
+        }))
+    })
+}
+
+/// Ce que la session VOIT de ce que l'appareil garde : rien pendant un profil.
+pub(super) fn listed(context: &CoreContext) -> Result<Vec<OfflineListEntry>, Refusal> {
+    match viewer(context)? {
+        Some(user_id) => kept_by(context, &user_id),
+        None => Ok(Vec::new()),
+    }
+}
+
 /// Les titres gardés et leurs réglages, lus (ou écrits) dans la base du moteur.
 fn library(context: &CoreContext, intent: Intent) -> Result<Answer, Refusal> {
     let (user_id, now_ms) = (account(context)?, context.now_ms());
@@ -159,13 +178,7 @@ fn library(context: &CoreContext, intent: Intent) -> Result<Answer, Refusal> {
             runtime::purge::arm(context);
             Answer::SetAutoDelete(())
         }
-        _ => Answer::List(read(context, |opened| {
-            let hidden = hidden_map(opened)?;
-            let entries = stored(list_for_user(opened.engine.db(), &user_id))?;
-            Ok(without_offline_hidden(&hidden, Some(&user_id), &entries, |entry| {
-                &entry.file.item_id
-            }))
-        })?),
+        _ => Answer::List(kept_by(context, &user_id)?),
     })
 }
 

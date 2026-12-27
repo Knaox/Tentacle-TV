@@ -55,6 +55,8 @@ pub fn web_host(bridge: Option<Rc<dyn HostBridge>>) -> Host {
         datagrams: None,
         // Ni X25519 ni chiffrement authentifié sur une page en HTTP : pas de pli scellé.
         sealing: None,
+        // Une page ne garde pas de fichiers.
+        puller: None,
     }
 }
 

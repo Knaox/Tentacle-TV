@@ -6,6 +6,8 @@
 //! (cas, mots, migration), `offline::rules::connectivity` (hystérésis).
 
 pub mod cadence;
+pub mod data_saver;
+pub mod link;
 pub mod monitor;
 pub mod probe;
 pub mod quiet;
@@ -25,6 +27,7 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use data_saver::{DataSaverNow, DataSaverSetting};
 use quiet::ProbeQuiet;
 use view::{ConnectivityView, view_of};
 
@@ -72,6 +75,11 @@ pub enum ConnectivityIntent {
     DeviceOnline {
         online: bool,
     },
+    /// L'économie de données : le réglage de l'appareil, et ce qu'il vaut maintenant.
+    DataSaver,
+    SetDataSaver {
+        setting: DataSaverSetting,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -86,6 +94,8 @@ pub enum ConnectivityAnswer {
     Retry(Box<ConnectivityView>),
     SetManual,
     DeviceOnline,
+    DataSaver(DataSaverNow),
+    SetDataSaver(DataSaverNow),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -96,6 +106,8 @@ pub enum ConnectivityEvent {
     Changed { view: Box<ConnectivityView> },
     /// La base du serveur est prête après une migration : tout se relit (le compte ne bouge pas).
     MigrationEnded,
+    /// L'économie de données s'allume, s'éteint, ou son réglage a changé.
+    DataSaver { view: DataSaverNow },
 }
 
 /// Le moteur est-il HORS LIGNE ? Le mode manuel, ou le serveur confirmé injoignable (`reachable ==
@@ -103,6 +115,11 @@ pub enum ConnectivityEvent {
 /// les écrans et le moteur disent la même chose (contrat du hors ligne, vague 4I).
 pub fn offline_now(context: &CoreContext) -> bool {
     context.read_state(|monitor: &monitor::Monitor| monitor.manual || monitor.hysteresis().reachable == Some(false))
+}
+
+/// Le serveur, d'après la dernière sonde ; `None` : aucune n'a encore répondu.
+pub fn reachable(context: &CoreContext) -> Option<bool> {
+    context.read_state(|monitor: &monitor::Monitor| monitor.hysteresis().reachable)
 }
 
 /// La vue à cet instant.
@@ -163,6 +180,11 @@ pub async fn handle(context: &CoreContext, intent: ConnectivityIntent) -> Result
         ConnectivityIntent::DeviceOnline { online } => {
             monitor::device_online(context, online);
             ConnectivityAnswer::DeviceOnline
+        }
+        ConnectivityIntent::DataSaver => ConnectivityAnswer::DataSaver(data_saver::view(context)),
+        ConnectivityIntent::SetDataSaver { setting } => {
+            data_saver::set(context, setting).await;
+            ConnectivityAnswer::SetDataSaver(data_saver::view(context))
         }
     })
 }

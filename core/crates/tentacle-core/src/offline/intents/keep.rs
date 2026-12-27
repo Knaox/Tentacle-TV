@@ -13,17 +13,14 @@ use super::engine_handle::gesture;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::offline::direct::policy::{capabilities_from_policy, policy_from_user, presets_for};
-use crate::offline::engine::db::{setting_get, setting_set};
 use crate::offline::engine::queue::{running_file_ids, user_paused_file_ids};
 use crate::offline::engine::session;
-use crate::offline::rights::{
-    OFFLINE_HIDDEN_SETTING_KEY, OfflineVisibilityVerdict, apply_offline_verdict, parse_offline_hidden,
-    same_offline_hidden,
-};
+use crate::offline::rights::OfflineVisibilityVerdict;
 use crate::offline::rules::js_json::js_json_parse;
 use crate::offline::rules::sync::{OfflineDownloadCapabilities, no_capabilities, parse_capabilities};
 use crate::offline::runtime;
 use crate::offline::runtime::local::{stored, viewer, with_base, writer};
+use crate::offline::runtime::{surface, verdicts};
 use crate::session::SessionMode;
 
 /// La route du serveur Tentacle qui dit les droits de garder (contrat gelé).
@@ -47,6 +44,10 @@ pub enum OfflineKeepIntent {
         identity: String,
         verdict: OfflineVisibilityVerdict,
     },
+    /// Un droit a changé : le moteur redemande le verdict au serveur (`runtime/verdicts.rs`). Il le fait
+    /// déjà seul à chaque retour en ligne, à chaque titre arrivé ou retiré.
+    #[serde(rename = "refreshOfflineVerdicts")]
+    RefreshOfflineVerdicts,
     /// « Tout mettre en pause » : une pause EXPLICITE de chaque transfert en
     /// cours ou en file. Rend combien.
     #[serde(rename = "pauseAll")]
@@ -74,6 +75,8 @@ pub enum OfflineKeepAnswer {
     KeepCapabilities(OfflineKeepCapabilities),
     #[serde(rename = "recordOfflineVerdict")]
     RecordOfflineVerdict(bool),
+    #[serde(rename = "refreshOfflineVerdicts")]
+    RefreshOfflineVerdicts(bool),
     #[serde(rename = "pauseAll")]
     PauseAll(i64),
     #[serde(rename = "resumeAll")]
@@ -137,10 +140,7 @@ fn cached_capabilities(context: &CoreContext) -> Result<OfflineDownloadCapabilit
     })
 }
 
-pub(super) async fn keep_capabilities(
-    context: &CoreContext,
-    refresh: bool,
-) -> Result<OfflineKeepCapabilities, Refusal> {
+pub async fn keep_capabilities(context: &CoreContext, refresh: bool) -> Result<OfflineKeepCapabilities, Refusal> {
     if refresh
         && viewer(context)?.is_some()
         && let Ok(capabilities) = live_capabilities(context).await
@@ -156,24 +156,6 @@ pub(super) async fn keep_capabilities(
         capabilities: cached_capabilities(context)?,
         from_cache: true,
     })
-}
-
-fn record_verdict(context: &CoreContext, identity: &str, verdict: &OfflineVisibilityVerdict) -> Result<bool, Refusal> {
-    let changed = with_base(context, |opened| {
-        let db = opened.engine.db();
-        let before = parse_offline_hidden(stored(setting_get(db, OFFLINE_HIDDEN_SETTING_KEY))?.as_deref());
-        let next = apply_offline_verdict(&before, identity, verdict);
-        if same_offline_hidden(&before, &next) {
-            return Ok(false);
-        }
-        let json = serde_json::to_string(&next).map_err(|_| Refusal("offline_storage"))?;
-        stored(setting_set(db, OFFLINE_HIDDEN_SETTING_KEY, &json))?;
-        Ok(true)
-    })?;
-    if changed {
-        runtime::announce_changed(context);
-    }
-    Ok(changed)
 }
 
 /// Le même geste sur chaque fichier de la liste ; rend combien.
@@ -199,7 +181,12 @@ pub async fn handle(context: &CoreContext, intent: OfflineKeepIntent) -> Result<
             OfflineKeepAnswer::KeepCapabilities(keep_capabilities(context, refresh).await?)
         }
         OfflineKeepIntent::RecordOfflineVerdict { identity, verdict } => {
-            OfflineKeepAnswer::RecordOfflineVerdict(record_verdict(context, &identity, &verdict)?)
+            OfflineKeepAnswer::RecordOfflineVerdict(verdicts::record(context, &identity, &verdict)?)
+        }
+        OfflineKeepIntent::RefreshOfflineVerdicts => {
+            // Le droit de garder d'abord : c'est lui qui montre ou cache tout le reste.
+            surface::learn(context).await;
+            OfflineKeepAnswer::RefreshOfflineVerdicts(verdicts::judge(context).await?)
         }
         OfflineKeepIntent::PauseAll => {
             let ids = with_base(context, |opened| stored(running_file_ids(opened.engine.db())))?;

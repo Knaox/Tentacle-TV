@@ -8,6 +8,8 @@
 use serde_json::Value;
 
 use super::WatchItem;
+use super::byline::byline_of;
+use super::chapters::chapters_of;
 use super::media::{
     audio_tracks, episode_card, logo_url, playback_titles, poster_url, resume_start_seconds, subtitle_tracks,
 };
@@ -15,6 +17,7 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::{JellyfinClient, JellyfinError, JellyfinRequest};
 use crate::playback::address::{MediaAddressing, is_path_id};
+use crate::playback::device::film_frame_rate;
 use crate::playback::trickplay::{TrickplayManifest, pick_best_trickplay_width};
 
 const TICKS_PER_SECOND: f64 = 10_000_000.0;
@@ -89,6 +92,7 @@ pub async fn load_watch_item(context: &CoreContext, item_id: &str) -> Result<Wat
         trickplay,
         title,
         episode_line,
+        byline: byline_of(&item),
         is_episode,
         series_id: text(&item, "SeriesId").filter(|_| is_episode).map(str::to_owned),
         season_id: text(&item, "SeasonId").filter(|_| is_episode).map(str::to_owned),
@@ -110,6 +114,8 @@ pub async fn load_watch_item(context: &CoreContext, item_id: &str) -> Result<Wat
         media_source_id,
         previous_episode,
         next_episode,
+        chapters: chapters_of(&item),
+        frame_rate: film_frame_rate(&streams),
         item,
     })
 }

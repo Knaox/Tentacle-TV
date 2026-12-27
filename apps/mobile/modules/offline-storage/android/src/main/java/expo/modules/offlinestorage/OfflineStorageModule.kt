@@ -12,15 +12,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * il existe pour que le JavaScript ait la même surface sur les deux
  * plateformes.
  *
- * Il porte en revanche le service de premier plan des transferts
- * (`OfflineTransferService`) : démarrage, mise à jour du corps et de la
- * progression de la notification, arrêt — et arrêt d'office quand le module
- * meurt (un rechargement JavaScript ne laisse pas de notification orpheline)
- * — et la finalisation des fichiers Allégé (`Mp4Finalizer`).
- *
- * L'appui sur le bouton « Pause » de la notification remonte ici puis au
- * JavaScript (`onTransferPause`) : la file appartient au moteur, le natif ne
- * décide de rien.
+ * Il démarre l'écoute native du moteur (`OfflineHost`) — les transferts, leur service de premier plan et la
+ * finalisation des fichiers Allégé s'y passent sans le JavaScript — et porte ce que l'app montre
+ * elle-même : le suivi en direct (`LiveTransferNotice`).
  */
 class OfflineStorageModule : Module() {
   private val context: Context
@@ -29,46 +23,20 @@ class OfflineStorageModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("OfflineStorage")
 
-    Events("onTransferPause", "onDefaultNetwork")
-
-    // Un abonnement par évènement : sans filtre, retirer l'écoute du bouton
-    // « Pause » (fin des transferts) coupait aussi le suivi du réseau.
-    OnStartObserving("onTransferPause") {
-      OfflineTransferService.onPauseRequested = { sendEvent("onTransferPause", mapOf<String, Any>()) }
-    }
-
-    OnStopObserving("onTransferPause") {
-      OfflineTransferService.onPauseRequested = null
-    }
-
-    // Le réseau par défaut, pour « Wi-Fi seulement » (`DefaultNetworkWatch`).
-    OnStartObserving("onDefaultNetwork") {
-      DefaultNetworkWatch.start(context) { kind -> sendEvent("onDefaultNetwork", mapOf("kind" to kind)) }
-    }
-
-    OnStopObserving("onDefaultNetwork") {
-      appContext.reactContext?.let { DefaultNetworkWatch.stop(it) }
-    }
-
-    Function("defaultNetworkKind") {
-      DefaultNetworkWatch.current(context)
+    // L'écoute native du moteur, avec les mots de la notification dans la langue de l'app. À appeler une fois
+    // le moteur démarré, et de nouveau quand la langue change.
+    Function("startOfflineHost") { words: Map<String, String> ->
+      val word = { key: String -> words[key] ?: "" }
+      OfflineHost.start(
+        context,
+        OfflineHost.Words(word("channel"), word("title"), word("one"), word("many"), word("progress"), word("pauseAll")),
+      )
+      true
     }
 
     Function("setExcludedFromBackup") { _: String, _: Boolean -> false }
 
-    AsyncFunction("startTransferService") { channelName: String, title: String, body: String, pauseLabel: String ->
-      OfflineTransferService.start(context, channelName, title, body, pauseLabel)
-    }
-
-    Function("updateTransferService") { body: String, progress: Int ->
-      OfflineTransferService.update(context, body, progress)
-    }
-
-    AsyncFunction("stopTransferService") {
-      OfflineTransferService.stop(context)
-    }
-
-    // Les minuteurs du JavaScript vivants application derrière (`JsKeepAlive`).
+    // Les minuteurs du JavaScript vivants application derrière : la musique d'Octave (`JsKeepAlive`).
     Function("holdJsAlive") {
       JsKeepAlive.hold(context)
     }
@@ -93,30 +61,6 @@ class OfflineStorageModule : Module() {
       LiveTransferNotice.hide(context)
     }
 
-    // La finalisation d'un fichier Allégé, et son verdict — long (quelques
-    // secondes par centaine de Mo) : fonction asynchrone, hors du fil
-    // JavaScript.
-    //
-    //   `unusable` — aucun `moov` : le transfert s'est achevé avant que
-    //                Jellyfin serve l'index. Aucun remux ne le répare, et s'y
-    //                reprendre à trois fois ne fait qu'user la batterie : le
-    //                moteur retéléchargera.
-    //   `ok`       — le fichier se lit. Déjà indexé, il n'est PAS réécrit :
-    //                recopier 500 Mo pour rien coûte du temps, de la batterie
-    //                et le double d'espace disque le temps du remux.
-    //   `failed`   — le remux d'un fichier fragmenté a échoué ; l'original
-    //                reste intact et la finalisation se retentera.
-    //   `noaudio`  — `MediaMuxer` a refusé LA piste audio : le titre serait
-    //                muet. On s'arrête, et le moteur le dit.
-    AsyncFunction("finalizeMp4") { path: String ->
-      val cleaned = path.removePrefix("file://")
-      when (Mp4Boxes.index(cleaned)) {
-        Mp4Index.MISSING -> "unusable"
-        Mp4Index.INDEXED -> "ok"
-        Mp4Index.FRAGMENTED -> Mp4Finalizer.finalize(cleaned)
-      }
-    }
-
     // `MediaMuxer` écrit déjà l'entrée d'échantillon HEVC sous `hvc1`, et
     // ExoPlayer lit les deux formes : la réparation que réclame iOS n'a rien
     // à faire ici. Même surface, sans effet.
@@ -124,13 +68,10 @@ class OfflineStorageModule : Module() {
       false
     }
 
+    // Le moteur et son écoute vivent pour le processus : un rechargement du JavaScript ne coupe aucun transfert.
     OnDestroy {
-      OfflineTransferService.onPauseRequested = null
-      appContext.reactContext?.let { DefaultNetworkWatch.stop(it) }
-      // Le suivi d'abord : sinon l'arrêt du service le reposerait, orphelin.
       appContext.reactContext?.let {
         LiveTransferNotice.hide(it)
-        OfflineTransferService.stop(it)
         JsKeepAlive.release(it)
       }
     }

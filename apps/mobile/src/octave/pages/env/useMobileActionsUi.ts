@@ -6,7 +6,7 @@
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useBulkTrackGestures, useTrackActions, type BulkTrackGestures, type OctaveActionsUi, type TrackActions } from "@tentacle-tv/api-client";
+import { likeOverrideOf, useBulkTrackGestures, useTrackActions, type BulkTrackGestures, type OctaveActionsUi, type TrackActions } from "@tentacle-tv/api-client";
 import { cancelKeptRemoval, scheduleKeptRemoval } from "../../offline/keptPlaylistRemoval";
 import { showNotice } from "./notices";
 import { useDeviceStore, useOctavePagesProvider } from "./pagesEnv";
@@ -24,7 +24,16 @@ export function useMobileActionsUi(): OctaveActionsUi {
 
 /** Les gestes sur un titre (cœur, playlists), branchés sur l'extension et le lecteur du mobile. */
 export function useMobileTrackActions(): TrackActions {
-  return useTrackActions(useOctavePagesProvider(), usePagesPlayer(), useMobileActionsUi());
+  const actions = useTrackActions(useOctavePagesProvider(), null, useMobileActionsUi());
+  const player = usePagesPlayer();
+  // La file du moteur porte aussi le cœur de ses titres.
+  return useMemo(() => ({
+    ...actions,
+    toggleLike: (track, options) => {
+      player?.markFavorite(track.key, !(likeOverrideOf(track.key) ?? track.favorite));
+      actions.toggleLike(track, options);
+    },
+  }), [actions, player]);
 }
 
 /** Les gestes GROUPÉS vers une playlist (sélection, tout un album) : ceux du bureau, règle de doublon groupée comprise. */

@@ -1,8 +1,23 @@
 //! CE QUE LE LECTEUR RACONTE, rangé puis suivi. Un écho d'une ouverture précédente s'écarte.
 
 use super::order::PlayerOrder;
-use super::report::{PlayerNotice, PlayerReport};
+use super::report::{PlayerFacts, PlayerFault, PlayerNotice, PlayerPhase, PlayerReport, cut_short};
 use super::seat::Seat;
+use super::state::Session;
+
+impl Session {
+    /// « Fini », loin de la fin d'un film qui vient du réseau : la connexion s'est perdue.
+    fn sure_of_the_end(&self, mut facts: PlayerFacts) -> PlayerFacts {
+        let film = self.watch().and_then(|watch| watch.runtime_seconds);
+        let position = facts.position_seconds.map(|seconds| seconds + self.offset());
+        let duration = facts.duration_seconds.map(|seconds| seconds + self.offset()).or(film);
+        if facts.phase == PlayerPhase::Ended && self.kept.is_none() && cut_short(position, duration) {
+            facts.phase = PlayerPhase::Failed;
+            facts.fault = Some(PlayerFault::StreamLost);
+        }
+        facts
+    }
+}
 
 impl Seat {
     pub(super) fn hear(&self, report: PlayerReport) {
@@ -16,12 +31,19 @@ impl Seat {
                 session.list_kept_tracks();
             }
             if let Some(facts) = report.facts {
-                session.facts = facts;
+                let facts = session.or_lost_on_the_way(facts, &report.notices);
+                session.facts = session.sure_of_the_end(facts);
             }
         });
         for notice in report.notices {
-            self.heard(notice);
+            // Une coupure n'est ni la fin du film, ni un saut atterri.
+            let ends = matches!(notice, PlayerNotice::Ended | PlayerNotice::SeekLanded { .. });
+            let cut = ends && self.with(|session| session.failed()) == Some(true);
+            if !cut {
+                self.heard(notice);
+            }
         }
+        self.follow_waits();
         self.follow_motion();
         self.follow_dry();
         self.save_kept_due();
@@ -49,6 +71,7 @@ impl Seat {
             }
             PlayerNotice::SeekLanded { seconds } => {
                 let offset = self.with(|session| session.offset()).unwrap_or(0.0);
+                self.seek_told_landed();
                 self.report_seek(seconds + offset);
                 self.overlay_step(None);
             }

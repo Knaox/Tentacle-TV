@@ -32,20 +32,24 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   // Chaque onglet dit s'il passe sous la colonne (`(tabs)/_layout`, `BLEED_TABS`).
   "(tabs)": { motion: "fade", bleed: true },
   octave: { motion: "fade", bleed: true },
+  // « À l'écoute » : au-dessus des deux modes, sans en changer.
+  listening: { motion: "rise", bleed: true, edge: false, chrome: "none" },
 
   // Une adresse que l'app ne connaît pas.
   "+not-found": { motion: "fade", bleed: true },
 
   // Regarder
   "media/[itemId]": { motion: "zoom", bleed: true, scene: true, origin: param("media", "itemId") },
-  "person/[personId]": { motion: "zoom", origin: param("person", "personId") },
-  "watch/[itemId]": { ...ALONE, pull: false },
+  "person/[personId]": { motion: "zoom", bleed: true, origin: param("person", "personId") },
+  "watch/[itemId]": { ...ALONE, bleed: true },
   trailer: { ...ALONE, bleed: true },
-  search: { motion: "fade", chrome: "search" },
-  "library/[libraryId]": { motion: "slide", column: true },
-  watchlist: { motion: "slide", column: true },
-  favorites: { motion: "slide", column: true },
+  search: { motion: "fade", bleed: true, chrome: "search" },
+  "library/[libraryId]": { motion: "slide", bleed: true, column: true },
+  watchlist: { motion: "slide", bleed: true, column: true },
+  favorites: { motion: "slide", bleed: true, column: true },
   swipe: { motion: "none" },
+  // « Vos goûts » : seul à l'écran, il monte et se tire pour le quitter.
+  taste: { motion: "rise", edge: false, chrome: "none", bleed: true },
   stats: { motion: "slide" },
 
   // Des liens profonds : la page note la demande et rend la main à l'accueil, elle ne se montre pas.
@@ -53,10 +57,11 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   "watch-together/affinity": { motion: "none" },
 
   // Sur cet appareil
-  "on-device/index": { motion: "slide", column: true },
-  "on-device/library": { motion: "slide" },
-  "on-device/item/[itemId]": { motion: "zoom", scene: true, origin: param("media", "itemId") },
-  "on-device/series/[seriesKey]": { motion: "slide" },
+  "on-device/index": { motion: "slide", column: true, bleed: true },
+  "on-device/library": { motion: "slide", bleed: true },
+  // Des adresses d'hier, qui mènent à la fiche : elles ne se montrent pas.
+  "on-device/item/[itemId]": { motion: "none" },
+  "on-device/series/[seriesKey]": { motion: "none" },
 
   // Entrer, changer de profil
   "who-is-watching": { ...ALONE, bleed: true, pull: false },
@@ -87,7 +92,6 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   // Bancs de développement : seuls à l'écran.
   "dev/kit": { motion: "slide", chrome: "none" },
   "dev/core-data": { motion: "slide", chrome: "none" },
-  "dev/episodes": { motion: "none", chrome: "none" },
   "dev/reorder": { motion: "slide", chrome: "none" },
   // Le banc des mouvements vit DANS la coquille : c'est elle qu'il éprouve.
   "dev/motion": { motion: "slide", bleed: true },

@@ -10,12 +10,16 @@
 //! moteur (liste des segments, `DELETE` au mieux) part en tâche de fond, HORS
 //! de l'emprunt (`runtime/`), et revient par un nouveau pas.
 
+use std::collections::HashMap;
+
 use super::engine::engine::OfflineEngine;
 use super::engine::files::Volume;
 use super::engine::opening::OpenReport;
 use super::rights::OfflineOwner;
 use super::runtime::OfflineLocalState;
-use crate::host::TaskHandle;
+use super::runtime::device::DeviceState;
+use super::shelf::watch::QueueWatch;
+use crate::host::{PullSwitch, TaskHandle};
 
 /// À QUI appartient le hors ligne : au compte avec lequel l'appareil s'est
 /// connecté, jamais au profil ouvert par « Qui regarde ? » (`rights`).
@@ -55,6 +59,8 @@ pub struct OfflineOpened {
     /// Le serveur n'a rien déclaré à temps : le moteur démarre sans attendre
     /// davantage (`runtime/open.rs`).
     pub unheard: bool,
+    /// Le moteur tire lui-même les médias (`runtime/pilot.rs`) au lieu de les demander à l'app.
+    pub pulls: bool,
     /// L'étiquette de cet appareil pour la préparation du serveur
     /// (`prepare_tag`, dans la base), lue une fois.
     pub prepare_tag: Option<String>,
@@ -93,6 +99,13 @@ pub struct OfflineState {
     /// Ce qui entoure la LECTURE des titres gardés : le titre en lecture, la
     /// purge programmée, la resynchronisation en vol (`runtime/local.rs`).
     pub local: OfflineLocalState,
+    /// Ce que l'appareil a dit de lui (`runtime/device.rs`). Il survit à une fermeture du moteur.
+    pub device: DeviceState,
+    /// Ce qu'on a mesuré de la file en route (`shelf/watch.rs`).
+    pub queue: QueueWatch,
+    /// Les tirages en vol, par fichier, et le numéro de l'ouverture qui les a lancés.
+    pub pulls: HashMap<i64, PullSwitch>,
+    pub openings: u64,
     /// Les essais : un disque en mémoire à la place du vrai, posé AVANT
     /// `engineOpen` (`runtime::testing`).
     #[cfg(test)]

@@ -3,13 +3,13 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*, px, relative};
+use tentacle_client::time_budget::pick::ends;
+use tentacle_client::time_budget::scale::{self, MARKS, TOP, endless, minutes_at, stop_of};
 use tentacle_gpui_kit::components::{Range, panel};
 use tentacle_gpui_kit::theme::{self, TextScaleExt, TitleSize, WEIGHT_650};
 use tentacle_gpui_kit::{bench, device, page, rail, t};
 
 use super::TimeBudget;
-use super::pick::ends;
-use super::scale::{self, MARKS, TOP, endless, minutes_at, stop_of};
 use super::wall::columns;
 
 /// En deçà, la piste n'a la place que de trois repères.

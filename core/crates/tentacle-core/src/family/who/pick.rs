@@ -14,6 +14,7 @@ use crate::accounts::ask_direct;
 use crate::accounts::direct::DirectAccountsIntent;
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::octave::listening::{MusicMoment, happens};
 
 /// Un avis : sa clé, et ce qu'elle cite (les essais restants, une heure en ms).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -139,6 +140,8 @@ pub struct Pick<'a> {
 }
 
 pub async fn pick(context: &CoreContext, wanted: Pick<'_>) -> Result<WhoPicked, Refusal> {
+    let before = context.session.user_id();
+    let typed = wanted.pin.is_some();
     let picked = if with_server(context) {
         with_the_server(context, &wanted).await
     } else {
@@ -146,8 +149,11 @@ pub async fn pick(context: &CoreContext, wanted: Pick<'_>) -> Result<WhoPicked, 
     };
     if matches!(picked, WhoPicked::Opened { .. }) {
         context.with_state(|memory: &mut WhoMemory| memory.settle());
-        // Un code passé, même pour revenir sur son compte : la musique d'avant s'arrête (contrat d'Octave).
-        // MUSIQUE : `octave::listening::happens(context, MusicMoment::CodePassed)` dès qu'il est intégré.
+        // Un code passé pour revenir sur le même compte arrête la musique. Un AUTRE compte l'a déjà arrêtée en
+        // s'ouvrant (`session::install`), et vient peut-être de retrouver la sienne, en pause : on n'y touche plus.
+        if typed && context.session.user_id() == before {
+            happens(context, MusicMoment::CodePassed);
+        }
     }
     Ok(picked)
 }

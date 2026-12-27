@@ -8,7 +8,7 @@ use crate::host::testing::{FakeAnswer, TEST_USER_ID, TestHost, json_response, pa
 use crate::host::{HttpMethod, TransportError};
 
 /// Les paramètres d'une adresse, décodés, dans l'ordre.
-pub(super) fn params(url: &str) -> Vec<(String, String)> {
+pub(crate) fn params(url: &str) -> Vec<(String, String)> {
     let decode = |text: &str| {
         let bytes = text.as_bytes();
         let mut out = Vec::with_capacity(bytes.len());
@@ -42,7 +42,7 @@ pub(super) fn params(url: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-pub(super) fn param(url: &str, name: &str) -> Option<String> {
+pub(crate) fn param(url: &str, name: &str) -> Option<String> {
     params(url)
         .into_iter()
         .find(|(known, _)| known == name)
@@ -50,28 +50,28 @@ pub(super) fn param(url: &str, name: &str) -> Option<String> {
 }
 
 /// Ce qui suit l'hôte, sans les paramètres.
-pub(super) fn path_of(url: &str) -> &str {
+pub(crate) fn path_of(url: &str) -> &str {
     path_and_query(url).split('?').next().unwrap_or("")
 }
 
-pub(super) fn ok(body: Value) -> Option<FakeAnswer> {
+pub(crate) fn ok(body: Value) -> Option<FakeAnswer> {
     Some(Ok(json_response(200, &body.to_string())))
 }
 
-pub(super) fn ask(host: &TestHost, intent: Value) -> Value {
+pub(crate) fn ask(host: &TestHost, intent: Value) -> Value {
     let mut intent = intent;
     intent["domain"] = json!("library");
     host.ask(intent)
 }
 
-pub(super) fn ids(reply: &Value) -> Vec<&str> {
+pub(crate) fn ids(reply: &Value) -> Vec<&str> {
     reply["data"]
         .as_array()
         .map(|items| items.iter().filter_map(|item| item["Id"].as_str()).collect())
         .unwrap_or_default()
 }
 
-pub(super) fn episode(id: &str, series: &str, season: i32, number: i32, played: bool) -> Value {
+pub(crate) fn episode(id: &str, series: &str, season: i32, number: i32, played: bool) -> Value {
     json!({
         "Id": id, "Name": id, "Type": "Episode", "SeriesId": series, "SeriesName": series,
         "SeasonId": format!("{series}-s{season}"), "ParentIndexNumber": season, "IndexNumber": number,
@@ -79,7 +79,7 @@ pub(super) fn episode(id: &str, series: &str, season: i32, number: i32, played: 
     })
 }
 
-pub(super) fn user_items() -> String {
+pub(crate) fn user_items() -> String {
     format!("/Users/{TEST_USER_ID}/Items")
 }
 

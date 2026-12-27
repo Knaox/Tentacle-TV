@@ -6,17 +6,21 @@ use ts_rs::TS;
 
 use super::door_cold::COLD_START_TARGET;
 use super::reco_view::RecoPageView;
-use super::reco_visit::{ServedPageVerdict, has_new_reco_content, served_page_verdict};
+use super::reco_visit::{ServedPageVerdict, has_new_reco_content, served_page_verdict, without_removed};
 use super::reco_why::elision::locale_text;
 
 /// Le sort de la page servie.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct RecoServedPage {
     pub verdict: ServedPageVerdict,
     /// Elle apporte une rangée ou un titre que l'écran n'a pas : « Nouvelles suggestions » se propose.
     pub has_new: bool,
+    /// `hold` sans rien de neuf : la page à l'écran, sans les titres qu'elle a perdus.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub page: Option<Box<RecoPageView>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -57,13 +61,15 @@ pub fn handle(intent: DiscoveryScreenIntent) -> DiscoveryScreenAnswer {
             shown,
             served,
             arriving,
-        } => A::RecoServedPage(RecoServedPage {
-            verdict: served_page_verdict(shown.as_deref(), served.as_deref(), arriving),
-            has_new: shown
-                .as_deref()
-                .zip(served.as_deref())
-                .is_some_and(|(shown, served)| has_new_reco_content(shown, served)),
-        }),
+        } => {
+            let verdict = served_page_verdict(shown.as_deref(), served.as_deref(), arriving);
+            let both = shown.as_deref().zip(served.as_deref());
+            let has_new = both.is_some_and(|(shown, served)| has_new_reco_content(shown, served));
+            let page = both
+                .filter(|_| verdict == ServedPageVerdict::Hold && !has_new)
+                .map(|(shown, served)| Box::new(without_removed(shown, served)));
+            A::RecoServedPage(RecoServedPage { verdict, has_new, page })
+        }
         I::RecoPhrases { texts, locale } => {
             A::RecoPhrases(texts.iter().map(|text| locale_text(text, Some(&locale))).collect())
         }

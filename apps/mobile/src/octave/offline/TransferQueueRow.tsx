@@ -13,7 +13,7 @@ import { Image } from "expo-image";
 import { Feather } from "@expo/vector-icons";
 import type { KeptMusicTrack } from "@tentacle-tv/offline-core";
 import { keptToTrack, trackFraction, trackStage } from "@tentacle-tv/offline-core/music";
-import { keptMusicResourceUri } from "@/offline/engineMusicApi";
+import { keptMusicResourceUri } from "./engineMusic";
 import { useTheme, withAlpha } from "@/theme";
 import { useOctaveColors } from "../theme/octaveColors";
 import { ProgressRing } from "./ProgressRing";

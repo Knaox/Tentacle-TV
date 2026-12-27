@@ -20,6 +20,9 @@ pub struct PlayerTarget {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub start_seconds: Option<f64>,
+    /// « Regarder en ligne » : le fichier gardé sur l'appareil est laissé de côté.
+    #[serde(default)]
+    pub from_server: bool,
 }
 
 /// Le système d'un téléphone ou d'une tablette.
@@ -84,6 +87,9 @@ pub struct PlayerSetup {
     /// Les passages à sauter et la suite suivent les réglages de lecture du COMPTE ; faux : ceux d'office.
     #[serde(default)]
     pub account_passages: bool,
+    /// L'app ouvre ce titre pour une salle qu'ELLE tient (`PlayerGesture::Room`) : chaque saut tombe à l'image près.
+    #[serde(default)]
+    pub in_room: bool,
     /// Banc : aucun rapport de lecture ne part.
     #[serde(default)]
     pub hold_reports: bool,

@@ -8,8 +8,10 @@ import MPVKit
 /// Chargement, lecture, sauts, vitesse, réglages de synchronisation.
 extension MpvRenderer {
   func load(_ config: MpvLoadConfig) {
+    awaitedLoad = config.load
     queue.async { [weak self] in
       guard let self else { return }
+      self.loadNumber = config.load
       // Posé sur la file, pas sur le thread appelant : le gestionnaire
       // FILE_LOADED lit ces valeurs sur cette même file.
       self.pendingConfig = config
@@ -27,6 +29,8 @@ extension MpvRenderer {
       } else {
         self.setPropertyNow(handle, "start", "0")
       }
+      if let reserve = config.reserveSeconds { self.setPropertyNow(handle, "cache-pause-wait", String(reserve)) }
+      if let backoff = config.seekBackoffSeconds { self.setPropertyNow(handle, "hr-seek-demuxer-offset", String(backoff)) }
       // Aucun sous-titre avant la sélection explicite de FILE_LOADED : sinon
       // mpv en choisit un lui-même et il clignote une seconde.
       self.setPropertyNow(handle, "sid", "no")
@@ -53,6 +57,12 @@ extension MpvRenderer {
       guard let self, let handle = self.mpv else { return }
       self.commandSync(handle, ["seek", String(clamped), "absolute"])
     }
+  }
+
+  /// Deux réglages en cours de lecture ; `nil` ne change rien.
+  func tune(reserveSeconds: Double?, seekBackoffSeconds: Double?) {
+    if let reserveSeconds { setProperty("cache-pause-wait", String(reserveSeconds)) }
+    if let seekBackoffSeconds { setProperty("hr-seek-demuxer-offset", String(seekBackoffSeconds)) }
   }
 
   func setSpeed(_ speed: Double) {

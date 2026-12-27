@@ -47,6 +47,8 @@ pub struct EngineLimits {
     pub finalizes_light: bool,
     /// La réserve qu'un lot laisse libre sur le disque.
     pub margin_bytes: i64,
+    /// Le moteur tire-t-il lui-même les médias, par l'hôte (`runtime/pilot.rs`) ?
+    pub pulls: bool,
 }
 
 impl Default for EngineLimits {
@@ -59,6 +61,7 @@ impl Default for EngineLimits {
             retry_delays_ms: RETRY_DELAYS_MS.to_vec(),
             finalizes_light: false,
             margin_bytes: CAPACITY_MARGIN_BYTES,
+            pulls: false,
         }
     }
 }

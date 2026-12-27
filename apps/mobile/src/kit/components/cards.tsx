@@ -57,21 +57,23 @@ export interface PosterCardProps extends CardBase {
   progress?: number;
   /** L'affiche seule : une grille serrée. Le nom reste dit par VoiceOver. */
   bare?: boolean;
+  /** La couleur de l'affiche, quand on la connaît : posée en l'attendant. */
+  tone?: string;
   /** Mise en valeur : l'affiche trouvée par la couleur. */
   marked?: boolean;
 }
 
 /** La carte d'affiche : 122 points de large, 150 sur tablette, ou la case d'une grille. */
 export const PosterCard = memo(function PosterCard({
-  title, note, picture: source, focus, origin, rating, seen, progress, bare, marked, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
+  title, note, picture: source, focus, origin, rating, seen, progress, bare, tone, marked, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
 }: PosterCardProps) {
   const { pad } = useKitSize();
   const { picture, open, hold } = useCardPress({ onPress, onLongPress });
   const wide = width ?? (pad ? 150 : 122);
   return (
     <Press label={spokenOf(title, note, spoken)} hint={hint} onPress={open} onPressIn={onPressIn} onLongPress={hold} holdLabel={holdLabel} style={[{ width: wide }, style]}>
-      <Picture ref={picture} source={source} name={title} focus={focus} origin={origin}>
-        {rating ? <PictureTag star>{rating}</PictureTag> : null}
+      <Picture ref={picture} source={source} name={title} focus={focus} origin={origin} tone={tone}>
+        {rating ? <PictureTag star raised={!!progress}>{rating}</PictureTag> : null}
         {seen ? <SeenMark /> : null}
         {progress ? <PictureProgress value={progress} /> : null}
       </Picture>

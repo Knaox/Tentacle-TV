@@ -16,6 +16,7 @@ import { SheetHost } from "./sheet/SheetHost";
 import { shellRootOf } from "./shellRoot";
 import { setShell, useShell } from "./shellStore";
 import { ToastLane } from "./ToastLane";
+import { useKeptColumn } from "./useAsLastTime";
 import { useFilmTabs } from "./useFilmTabs";
 import { useShellInsets } from "./useShellInsets";
 
@@ -31,6 +32,7 @@ export function ShellLayout({ state, descriptors, children }: ShellLayoutProps):
   const chrome = options.chrome ?? "bar";
   const root = shellRootOf(state);
   const pathname = usePathname();
+  useKeptColumn();
   const insets = useShellInsets();
 
   // Un nouvel écran arrive toujours avec sa barre dépliée, et la colonne refermée.
@@ -77,9 +79,8 @@ function MusicChrome({ gone }: { gone: boolean }) {
   const music = useShell((s) => s.music);
   const column = useMemo(() => music?.column, [music]);
   if (!music) return null;
-  const away = gone || music.covered;
-  if (pad && column) return <SideColumn mode="music" gone={away} sections={column.sections} foot={column.foot} />;
-  return <TabBar shell={music.tabs} searching={false} gone={away} />;
+  if (pad && column) return <SideColumn mode="music" gone={gone} sections={column.sections} foot={column.foot} />;
+  return <TabBar shell={music.tabs} searching={false} gone={gone} />;
 }
 
 const st = StyleSheet.create({ fill: { flex: 1 } });

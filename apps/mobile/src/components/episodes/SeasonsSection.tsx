@@ -11,7 +11,6 @@ import { episodeRanges, openingRange } from "./episodeRanges";
 
 interface SeasonsSectionProps {
   seriesId: string;
-  seriesName: string;
   /** La saison où s'ouvrir : celle d'un épisode, ou d'une carte des derniers ajouts. Absente : le moteur la désigne. */
   openSeasonId?: string | null;
   /** L'épisode mis en valeur : celui qu'on reprendra, ou celui dont c'est la fiche. */
@@ -25,7 +24,7 @@ const episodesOf = (seriesId: string, seasonId: string) => ({ domain: "library",
  * SAISONS ET ÉPISODES. Le moteur désigne la saison à ouvrir (celle de l'épisode à reprendre) ; une saison de trois cents
  * épisodes se montre par tranches de vingt, ouverte sur la bonne.
  */
-export const SeasonsSection = memo(function SeasonsSection({ seriesId, seriesName, openSeasonId, currentId }: SeasonsSectionProps) {
+export const SeasonsSection = memo(function SeasonsSection({ seriesId, openSeasonId, currentId }: SeasonsSectionProps) {
   const { t } = useTranslation("titleMobile");
   const seasons = useCoreQuery(seasonsOf(seriesId));
   const [picked, setPicked] = useState<string | null>(null);
@@ -35,7 +34,7 @@ export const SeasonsSection = memo(function SeasonsSection({ seriesId, seriesNam
   if (seasons.status === "loading") return <Section title={t("season")}><WaitingEpisodes /></Section>;
   if (!season) return seasons.data ? <Section title={t("season")}><EmptyLine title={t("noEpisode")} /></Section> : null;
   return (
-    <Section title={season.name} aside={<SeasonTools seriesId={seriesId} seriesName={seriesName} season={season} />}>
+    <Section title={season.name} aside={<SeasonTools seriesId={seriesId} season={season} />}>
       {list.length > 1 ? (
         <View style={st.chips}>
           <Chips
@@ -81,9 +80,9 @@ function Episodes({ seriesId, seasonId, currentId }: { seriesId: string; seasonI
 const keyOf = (card: LibraryFicheCard) => card.id;
 
 /** Garder la saison, et la dire vue d'un geste. */
-function SeasonTools({ seriesId, seriesName, season }: { seriesId: string; seriesName: string; season: LibraryFicheCard }) {
+function SeasonTools({ seriesId, season }: { seriesId: string; season: LibraryFicheCard }) {
   const { t } = useTranslation("titleMobile");
-  const keep = useKeepSeason(seriesId, season.id, seriesName);
+  const keep = useKeepSeason(season.id);
   const mark = useCoreGesture({
     ask: (on: boolean) => ({ domain: "library", type: "setUserData", toggle: "played", itemId: season.id, on }) as const,
     show: (on, cache) => {

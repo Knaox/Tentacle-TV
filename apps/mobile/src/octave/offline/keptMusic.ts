@@ -2,8 +2,8 @@
  * Octave (mobile) — la musique GARDÉE sur ce téléphone, pour le compte de
  * l'appareil : le magasin et les gestes COMMUNS au bureau
  * (`@tentacle-tv/offline-core/music`), branchés ici sur le moteur du mobile
- * (`offline/engineMusicApi.ts`). Lu SANS React par le lecteur
- * (`keptPlayback.ts`) et par l'interface (`useKeptMusic.ts`).
+ * (`engineMusic.ts`). Lu par l'interface (`useKeptMusic.ts`) ; la copie gardée
+ * qu'un titre fait entendre, c'est le lecteur du moteur qui la trouve.
  *
  * Le hors ligne appartient au COMPTE DE L'APPAREIL (`offlineOwnerOf`) : la liste
  * est toujours la sienne, jamais celle d'un profil ouvert. Amorcé par
@@ -14,9 +14,10 @@ import type { StorageAdapter } from "@tentacle-tv/api-client";
 import { tentacleApiFetch } from "@tentacle-tv/api-client";
 import { offlineOwnerOf } from "@tentacle-tv/offline-core";
 import { createKeepActions, createKeptMusicStore } from "@tentacle-tv/offline-core/music";
+import { updateProgress } from "@tentacle-tv/offline-core/react";
 import { MUSIC_ROUTES, type MusicOfflinePlanResponse } from "@tentacle-tv/shared/music";
 import { subscribeOfflineChanged, subscribeOfflineProgress } from "../../offline/engineRuntime";
-import { keepMusicOffline, listKeptMusic, removeKeptMusic, saveKeptMusicCollections } from "../../offline/engineMusicApi";
+import { keepMusicOffline, listKeptMusic, removeKeptMusic, saveKeptMusicCollections } from "./engineMusic";
 
 let storage: Pick<StorageAdapter, "getItem"> | null = null;
 /** Une vue s'est abonnée avant que le stockage soit prêt : le magasin démarre dès qu'il l'est. */
@@ -48,7 +49,11 @@ export const keptMusicStore = createKeptMusicStore({
   list: () => listKeptMusic(),
   listen: (onChanged, onProgress) => {
     subscribeOfflineChanged(onChanged);
-    subscribeOfflineProgress((p) => onProgress(p.fileId, p.bytesDone, p.expectedSize));
+    subscribeOfflineProgress((p) => {
+      onProgress(p.fileId, p.bytesDone, p.expectedSize);
+      // Le débit lissé et le temps restant de la file d'Octave (`useKeptTransfers`).
+      updateProgress(p.fileId, { bytesDone: p.bytesDone, expectedSize: p.expectedSize });
+    });
   },
 });
 

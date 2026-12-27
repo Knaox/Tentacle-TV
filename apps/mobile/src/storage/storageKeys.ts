@@ -47,6 +47,10 @@ export const STORAGE_KEYS: readonly string[] = [
   // ce que l'autre ne décode pas : pas de compte.
   "tentacle_video_engine", "tentacle_prefer_system_atmos", "tentacle_mpv_styled_subs",
   "tentacle_sub_scale", "tentacle_sub_pos", "tentacle_match_frame_rate",
+  // Le tri de chaque bibliothèque, écrit par le moteur (`core/…/library/wall/sort.rs`).
+  "tentacle_library_sorts",
+  // Les recherches récentes de films et séries, écrites par le moteur (`core/…/library/search/history.rs`).
+  "tentacle_recent_searches",
   // Ma liste en grille ou en liste — préférence d'appareil, même clé que le web.
   "tentacle_watchlist_view",
   // Les comptes déjà invités à choisir un avatar sur cet appareil
@@ -87,10 +91,10 @@ export const STORAGE_KEYS: readonly string[] = [
   "tentacle_octave_last_playlist", "tentacle_octave_album_sort", "tentacle_octave_order_outbox",
   // Octave : les titres récemment recherchés et le versement unique de l'historique au compte (`searchHistoryDevice`).
   "tentacle_octave_recent_search_tracks", "tentacle_octave_search_history_synced",
-  // Octave : la session du lecteur reprise en pause au retour (`attachPlayerResume`, api-client).
-  "tentacle_octave_player",
   // Octave : la répétition et l'aléatoire retenus par l'appareil, la « Lecture continue » (M-17, shared › playModes).
   "tentacle_octave_play_modes", "tentacle_octave_continuous",
+  // Ce que la coquille montrait la dernière fois à chaque compte (`kit/shell/lastShell.ts`) : elle naît ainsi.
+  "tentacle_shell_last",
 ];
 
 /** Au trousseau (iOS), chiffrés par le Keystore (Android) — jamais dans la copie native ni dans AsyncStorage. */

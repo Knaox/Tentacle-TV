@@ -76,7 +76,7 @@ impl Direct {
         rows(items, "track").iter().map(|row| to_track(row, &view)).collect()
     }
 
-    fn new(context: &CoreContext) -> Result<Self, Refusal> {
+    pub(super) fn new(context: &CoreContext) -> Result<Self, Refusal> {
         Ok(Self {
             jellyfin: context.jellyfin()?,
             user_id: context.session.user_id().ok_or(Refusal("no_session"))?,

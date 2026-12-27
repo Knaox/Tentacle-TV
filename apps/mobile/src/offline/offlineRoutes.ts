@@ -2,17 +2,18 @@
  * Quelles routes exigent le serveur ?
  *
  * Hors ligne, l'application ne montre que ce qui vit sur l'appareil : le
- * catalogue local (onglet Accueil), le profil réduit, le lecteur, les réglages
- * d'appareil, À propos et les crédits. Tout le reste — fiches, bibliothèques,
- * extensions, recherche, listes, réglages de compte — parle au serveur et n'a
- * rien à afficher : la garde de route renvoie au catalogue.
+ * catalogue local (onglet Accueil), les fiches (celles des titres gardés, et
+ * celle qu'on lisait quand le réseau s'est tu), le profil réduit, le lecteur,
+ * les réglages d'appareil, À propos et les crédits. Tout le reste —
+ * bibliothèques, extensions, recherche, listes, réglages de compte — parle au
+ * serveur et n'a rien à afficher : la garde de route renvoie au catalogue.
  *
  * Les segments sont ceux d'expo-router (`useSegments()`) :
  * `["(tabs)", "for-you"]`, `["media", "[itemId]"]`, `["settings", "data"]`…
  */
 
 const SERVER_ONLY_ROOTS: ReadonlySet<string> = new Set([
-  "media", "library", "plugin", "watchlist", "favorites", "search", "pair-tv", "support",
+  "library", "plugin", "watchlist", "favorites", "search", "pair-tv", "support",
 ]);
 
 const SERVER_ONLY_TABS: ReadonlySet<string> = new Set(["for-you", "libraries", "extensions"]);

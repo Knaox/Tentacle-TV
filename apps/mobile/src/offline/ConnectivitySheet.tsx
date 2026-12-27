@@ -1,88 +1,64 @@
-import { useCallback, useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { BottomSheet, Button } from "@/components/ui";
-import { spacing, typography, FONT_FAMILY, useThemedStyles, type AppTheme } from "@/theme";
-import { setManualOffline, type NetworkType } from "./connectivityStore";
+import { Button, Title, Txt } from "@/kit";
+import { Sheet, SheetBody } from "@/kit/shell";
+import type { OfflineNetworkType } from "@tentacle-tv/core/generated/OfflineNetworkType";
+import { setManualOffline } from "./connectivityStore";
+import { sayIfStill } from "./home/StatePanel";
 import { useConnectivity } from "./useConnectivity";
 import { useProbeRetry } from "./useProbeRetry";
 
-interface Props {
-  visible: boolean;
-  onClose: () => void;
-}
-
-const NETWORK_KEYS: Partial<Record<NetworkType, string>> = {
+const NETWORK_KEYS: Partial<Record<OfflineNetworkType, string>> = {
   wifi: "networkWifi",
   cellular: "networkCellular",
   none: "networkNone",
   other: "networkOther",
 };
 
-/**
- * La bulle de la pastille « Hors ligne » : la cause (serveur Tentacle ou
- * Jellyfin), le réseau du téléphone, le rappel du retour automatique, et les
- * actions — Réessayer et Rester hors ligne, ou Repasser en ligne en manuel.
- */
-export function ConnectivitySheet({ visible, onClose }: Props) {
-  const { t } = useTranslation("downloads");
-  const { t: to } = useTranslation("offline");
-  const snap = useConnectivity();
-  const st = useThemedStyles(makeStyles);
+/** Pourquoi l'app est hors ligne, quel réseau a le téléphone, et les sorties : réessayer, rester ainsi, repasser en ligne. */
+export function ConnectivitySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { t } = useTranslation(["offline", "downloads", "errors"]);
+  const { state, reachable, copy, networkType } = useConnectivity();
   const { isChecking, retry } = useProbeRetry();
-
-  const offline = snap.state === "offline-auto" || snap.state === "offline-manual";
-  const manual = snap.state === "offline-manual";
-
-  // Le retour en ligne ferme la bulle : il n'y a plus rien à y dire.
+  const manual = state === "offline-manual";
+  const offline = manual || state === "offline-auto";
+  // Le retour en ligne ferme la feuille : il n'y a plus rien à y dire.
   useEffect(() => {
     if (visible && !offline) onClose();
   }, [visible, offline, onClose]);
-
-  const stayOffline = useCallback(() => {
+  const choose = (on: boolean) => () => {
     onClose();
-    setManualOffline(true);
-  }, [onClose]);
-
-  const goOnline = useCallback(() => {
-    onClose();
-    setManualOffline(false);
-  }, [onClose]);
-
-  const networkKey = NETWORK_KEYS[snap.networkType];
-  const description = manual
-    ? `${t("offlineManualEnabled")} ${snap.reachable ? t("offlineServerReachable") : t("offlineServerUnreachable")}`
-    : snap.copy ? `${t(snap.copy.titleKey)}. ${t(snap.copy.hintKey)}` : "";
-
+    setManualOffline(on);
+  };
+  const network = NETWORK_KEYS[networkType];
+  const cause = manual
+    ? `${t("downloads:offlineManualEnabled")} ${t(reachable ? "downloads:offlineServerReachable" : "downloads:offlineServerUnreachable")}`
+    : copy ? `${t(copy.titleKey)}. ${t(copy.hintKey)}` : t("offline:silentText");
   return (
-    <BottomSheet visible={visible} onClose={onClose} snapPoints={[0.42, 0.6]}>
-      <View style={st.body}>
-        <Text style={st.title} accessibilityRole="header">{t("offlinePopoverTitle")}</Text>
-        <Text style={st.text}>{description}</Text>
-        {networkKey && (
-          <Text style={st.text}>{to("networkLabel", { type: to(networkKey) })}</Text>
-        )}
-        {!manual && <Text style={st.hint}>{t("offlineAutoHint")}</Text>}
-        <View style={st.actions}>
+    <Sheet visible={visible} onClose={onClose} label={t("downloads:offlinePopoverTitle")}>
+      <SheetBody>
+        <Title size="card">{t("downloads:offlinePopoverTitle")}</Title>
+        <Txt tone="ink2" style={st.text}>{cause}</Txt>
+        {network ? <Txt kind="note" tone="ink3" style={st.note}>{t("offline:networkLabel", { type: t(`offline:${network}`) })}</Txt> : null}
+        {manual ? null : <Txt kind="note" tone="ink3" style={st.note}>{t("downloads:offlineAutoHint")}</Txt>}
+        <View style={st.gestures}>
           {manual ? (
-            <Button title={t("offlineGoOnline")} onPress={goOnline} fullWidth />
+            <Button kind="action" wide icon="wifi_high-regular" onPress={choose(false)}>{t("offline:backOnline")}</Button>
           ) : (
             <>
-              <Button title={t("offlineRetry")} onPress={retry} loading={isChecking} fullWidth />
-              <Button title={t("offlineStayOffline")} onPress={stayOffline} variant="secondary" fullWidth />
+              <Button kind="action" wide busy={isChecking} icon="arrow_clockwise-bold" onPress={() => void retry().then(() => sayIfStill(t("offline:stillSilent")))}>{t("offline:retry")}</Button>
+              <Button wide onPress={choose(true)}>{t("downloads:offlineStayOffline")}</Button>
             </>
           )}
         </View>
-      </View>
-    </BottomSheet>
+      </SheetBody>
+    </Sheet>
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
-    body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
-    title: { ...typography.subtitle, fontFamily: FONT_FAMILY.bold, color: t.colors.text.primary },
-    text: { ...typography.body, color: t.colors.text.secondary, lineHeight: 20 },
-    hint: { ...typography.caption, color: t.colors.text.quaternary, lineHeight: 17 },
-    actions: { gap: spacing.sm, marginTop: spacing.md },
-  });
+const st = StyleSheet.create({
+  text: { marginTop: 8 },
+  note: { marginTop: 8 },
+  gestures: { marginTop: 20, gap: 10 },
+});

@@ -1,11 +1,12 @@
 package expo.modules.octaveaudio
 
 /**
- * Le RYTHME des états vers le JS (lot « bat », 08/11) : chaque état réveille le JS. L'horloge
+ * Le RYTHME des états rapportés au moteur Tentacle (lot « bat », 08/11). L'horloge
  * (`PlaybackCore.tick`) ne tourne déjà qu'en lecture ; application derrière, elle garde sa précision
  * (fondus, signal de départ) mais la position ne part plus qu'au plus toutes les 5 s — un changement d'état
  * (`queueState`) part toujours aussitôt, et le retour au premier plan envoie l'état tout de suite. La
- * notification et l'écran verrouillé lisent la position dans la session média : ils n'en dépendent pas.
+ * notification et l'écran verrouillé lisent la position dans la session média : ils n'en dépendent pas. Le JavaScript, lui,
+ * ne reçoit rien derrière.
  * Fil principal seulement.
  */
 internal object StatePace {

@@ -1,8 +1,8 @@
 //! REFAIRE une base abîmée : ce qui s'y lit encore, puis la copie la plus fraîche, puis le disque.
 //!
 //! La base neuve se construit à part et ne prend la place de l'ancienne qu'une fois entière ; l'ancienne
-//! est mise de côté (`<base>.damaged-<heure>`), jamais effacée. Tuée au milieu, l'app recommence, ou
-//! finit le renommage qui restait (`finish_interrupted`).
+//! est mise de côté (`<base>.damaged-<heure>`), les trois dernières gardées. Tuée au milieu, l'app
+//! recommence, ou finit le renommage qui restait (`finish_interrupted`).
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -18,6 +18,10 @@ use crate::offline::engine::profile_merge;
 const WORKING: &str = ".rebuilding";
 /// Entière, en attente de sa place.
 const READY: &str = ".rebuilt";
+/// Mise de côté.
+const DAMAGED: &str = ".damaged-";
+/// Un disque qui lâche abîmerait une base par jour : les copies d'avant ont déjà donné ce qu'elles avaient.
+const DAMAGED_KEPT: usize = 3;
 
 pub(super) fn rebuild(path: &Path, place: &OpenPlace<'_>) -> Result<(), OpenFailure> {
     let working = sibling(path, WORKING);
@@ -75,15 +79,34 @@ pub(super) fn finish_interrupted(path: &Path, now_ms: i64) {
     if !ready.exists() {
         return;
     }
-    if path.exists() && std::fs::rename(path, sibling(path, &format!(".damaged-{now_ms}"))).is_err() {
+    if path.exists() && std::fs::rename(path, sibling(path, &format!("{DAMAGED}{now_ms}"))).is_err() {
         return;
     }
     for companion in COMPANIONS {
         // Le journal de l'ancienne base ne doit pas s'appliquer à la neuve.
         let left = sibling(path, companion);
         if left.exists() {
-            let _ = std::fs::rename(&left, sibling(path, &format!(".damaged-{now_ms}{companion}")));
+            let _ = std::fs::rename(&left, sibling(path, &format!("{DAMAGED}{now_ms}{companion}")));
         }
     }
-    let _ = std::fs::rename(&ready, path);
+    if std::fs::rename(&ready, path).is_ok() {
+        forget_old(path);
+    }
+}
+
+/// Efface les bases mises de côté les plus anciennes, avec leur journal.
+fn forget_old(path: &Path) {
+    let prefix = sibling(path, DAMAGED);
+    let Some((dir, prefix)) = path.parent().zip(prefix.file_name().and_then(|name| name.to_str())) else {
+        return;
+    };
+    let mut aside: Vec<i64> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.ok()?.file_name().to_str()?.strip_prefix(prefix)?.parse().ok())
+        .collect();
+    aside.sort_unstable_by(|one, other| other.cmp(one));
+    for old in aside.into_iter().skip(DAMAGED_KEPT) {
+        discard(&sibling(path, &format!("{DAMAGED}{old}")));
+    }
 }

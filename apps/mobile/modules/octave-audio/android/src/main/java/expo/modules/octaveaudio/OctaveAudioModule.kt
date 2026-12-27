@@ -1,46 +1,39 @@
 package expo.modules.octaveaudio
 
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * Le module Expo « OctaveAudio » sur Android : le pont du moteur audio d'Octave
- * (`src/OctaveAudioModule.ts`). Une seule fonction, `invoke(commande, argumentsJson)`
- * → réponse JSON (`""` pour rien), et un seul évènement, `onBridgeEvent { json }`
- * (`AudioBridgeEvent` sérialisé). Les commandes s'exécutent sur le fil principal :
- * celui des ExoPlayer et de la session média.
+ * Le module Expo « OctaveAudio » : ce que la PAGE a encore à demander au son. Presque rien : la musique est menée par le
+ * moteur Tentacle, en natif ([EngineLink]). La page allume le lien, dessine la position et la vague ; ses gestes vont au
+ * moteur, jamais ici. Le jumeau d'iOS est `OctaveAudioModule.swift`.
  */
 class OctaveAudioModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("OctaveAudio")
 
-        Events("onBridgeEvent")
-
-        // Ce build lit un flux DIRECT (`open: "direct"`, repli `fallbackUrl`) : la page peut l'adopter.
-        Constants("directStreams" to true)
+        Events("onPosition")
 
         OnCreate {
-            OctaveAudioEngine.setEmitter(this@OctaveAudioModule) { json ->
-                sendEvent("onBridgeEvent", mapOf("json" to json))
-            }
+            OctaveAudioEngine.showPositionTo(this@OctaveAudioModule) { position -> sendEvent("onPosition", position) }
         }
 
-        OnDestroy {
-            OctaveAudioEngine.clearEmitter(this@OctaveAudioModule)
-        }
+        OnDestroy { OctaveAudioEngine.showPositionTo(this@OctaveAudioModule, null) }
 
-        // Application derrière : l'état part moins souvent (`StatePace`). Fil principal (cycle de vie de l'hôte).
+        // Application derrière : l'état se dit moins souvent (`StatePace`). Fil principal (cycle de vie de l'hôte).
         OnActivityEntersBackground { OctaveAudioEngine.setInBackground(true) }
 
         OnActivityEntersForeground { OctaveAudioEngine.setInBackground(false) }
 
-        // Le lancement en cours (processus, puis chaque balayage) : la reprise du lecteur ne vaut que dans le même.
-        Function("launchId") { OctaveAudioEngine.launchId() }
+        // Le premier usage d'Octave : le moteur Tentacle et le son se parlent désormais tout seuls.
+        AsyncFunction("attach") { promise: Promise ->
+            EngineLink.attach(appContext.reactContext ?: throw Exceptions.ReactContextLost()) { promise.resolve(null) }
+        }
 
-        AsyncFunction("invoke") { command: String, argsJson: String ->
-            val context = appContext.reactContext ?: throw IllegalStateException("octave-audio: contexte Android absent")
-            OctaveAudioEngine.invoke(context, command, argsJson)
-        }.runOnQueue(Queues.MAIN)
+        // Le niveau de la platine qu'on entend (`LevelMeter`) ; `null` : rien de mesuré.
+        AsyncFunction("level") { OctaveAudioEngine.level() }.runOnQueue(Queues.MAIN)
     }
 }

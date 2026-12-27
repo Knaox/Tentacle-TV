@@ -1,0 +1,26 @@
+/** The mobile home and "For you": what the redesign writes and no other namespace had. */
+export default {
+  resumeTitle: "Pick up where you left off",
+  left: "{{time}} left",
+  resumeSpoken: "Resume {{title}}",
+  playSpoken: "Play {{title}}",
+  episodeOf: "{{series}}, season {{season}}, episode {{episode}}",
+  specialOf: "{{series}}, special {{episode}}",
+  clear: "Clear",
+  moreGestures: "More actions",
+  list: "My list",
+  favorite: "Favorite",
+  seenSpoken: "Watched",
+  noteSpoken: "Rated {{note}} out of 10",
+  dismissed: "This title won't be suggested again",
+  refused: "That action wasn't saved",
+  sceneTitles_one: "{{count}} title",
+  sceneTitles_other: "{{count}} titles, swipe to change",
+  unavailableTitle: "Home isn't responding",
+  unavailableText: "Check your connection, then try again.",
+  recoOffTitle: "Recommendations are off",
+  tasteKicker: "Your taste",
+  tasteText: "Five titles are enough for your first recommendations.",
+  /** Sur téléphone, à côté de « Plus tard » : la phrase entière n'y tient pas. */
+  tasteDone: "My recommendations",
+};

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filledPoints, playedFraction, seekBarTick } from "./positionTicks";
+import { filledPoints, playedFraction } from "./positionTicks";
 
 const at = (positionMs: number, durationMs: number | null = 180_000) => ({ positionMs, durationMs, running: true });
 
@@ -37,28 +37,5 @@ describe("filet du mini-lecteur : un point à la fois", () => {
     const redraws = distinctTicks(180_000, (p) => filledPoints(p, 343));
     expect(redraws).toBe(344);
     expect(redraws).toBeLessThan(notifications / 2);
-  });
-});
-
-describe("barre de position du lecteur plein écran", () => {
-  it("garde la même graine tant que rien d'affiché ne change", () => {
-    expect(seekBarTick(at(10_100, 180_000), 0)).toBe(seekBarTick(at(10_300, 180_000), 0));
-  });
-
-  it("change avec la seconde écoulée", () => {
-    expect(seekBarTick(at(10_900, 180_000), 0)).not.toBe(seekBarTick(at(11_000, 180_000), 0));
-  });
-
-  it("change avec la seconde RESTANTE, même quand l'écoulée ne bouge pas", () => {
-    // Durée de 180,5 s : le reste passe de 170 à 169 s à 10,5 s d'écoute.
-    expect(seekBarTick(at(10_400, 180_500), 0)).not.toBe(seekBarTick(at(10_600, 180_500), 0));
-  });
-
-  it("change avec le point de la piste", () => {
-    expect(seekBarTick(at(10_100, 20_000), 343)).not.toBe(seekBarTick(at(10_200, 20_000), 343));
-  });
-
-  it("dit l'absence de durée", () => {
-    expect(seekBarTick(at(3_000, null), 343)).toBe("3||0");
   });
 });

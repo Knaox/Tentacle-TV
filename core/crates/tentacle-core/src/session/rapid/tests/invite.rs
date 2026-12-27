@@ -115,7 +115,7 @@ fn an_answer_that_did_not_leave_keeps_the_question_on_screen() {
     );
     assert_eq!(
         host.ask(approve.clone())["data"],
-        json!({ "outcome": "refused", "code": "jellyfin_unreachable" })
+        json!({ "outcome": "refused", "code": "jellyfin_unreachable", "gone": false })
     );
     let before = host.http.count(HttpMethod::Post, STATUS);
     host.advance(4_000);

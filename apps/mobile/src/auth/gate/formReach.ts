@@ -24,3 +24,18 @@ export function formReach({ content, view, top, buttonBottom, fieldTop }: GatePl
   const keepsField = fieldTop - ABOVE_FIELD - top;
   return Math.max(0, Math.min(toButton, keepsField, content - view));
 }
+
+export interface PageSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * Ce qui vient d'arriver à la page : `turned`, sa largeur a changé (rotation, fenêtre redimensionnée) ; `shorter`, le
+ * clavier s'est ouvert ou a grandi. Plus haute à la même largeur, le clavier se range : elle reste où elle est.
+ */
+export function pageMove(before: PageSize, after: PageSize): "turned" | "shorter" | null {
+  if (before.width === 0) return null;
+  if (after.width !== before.width) return "turned";
+  return after.height < before.height ? "shorter" : null;
+}

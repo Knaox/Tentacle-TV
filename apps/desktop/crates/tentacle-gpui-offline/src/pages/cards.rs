@@ -1,6 +1,5 @@
 //! LA FILE, une carte par titre : son image, son état en mots de tous les jours, sa part, et ses deux gestes
 //! toujours visibles. Une série en route tient sur une carte ; dépliée, elle montre chaque épisode.
-use std::time::Instant;
 
 use gpui::{AnyElement, Context, Div, SharedString, div, prelude::*, px};
 use tentacle_client::{OfflineListEntry, OfflineStatus};
@@ -14,6 +13,7 @@ use super::words;
 use crate::queue::group::Card;
 use crate::queue::outlook::cut;
 use crate::queue::pictures::Art;
+use crate::queue::rate::now_ms;
 
 pub(super) const THUMB: (f32, f32) = (128.0, 72.0);
 /// La place des gestes d'une carte : les pourcentages s'alignent d'une carte à l'autre.
@@ -141,7 +141,7 @@ fn single(page: &DownloadsPage, entry: &OfflineListEntry, compact: bool, cx: &mu
         let queue = page.queue.read(cx);
         let film = entry.series_name.is_none();
         (
-            words::state(entry, queue.rates(), Instant::now()),
+            words::state(entry, queue.rates(), now_ms()),
             queue.pictures.of(entry, Art::Wide),
             film.then(|| queue.pictures.of(entry, Art::Poster)).flatten(),
         )

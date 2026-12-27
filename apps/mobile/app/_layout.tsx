@@ -1,6 +1,4 @@
 import "react-native-reanimated";
-// Avant toute requête : la page reco se demande avec sa tête des tendances.
-import "@/reco/recoTrendingHead";
 import { useEffect, useState, useMemo, type ComponentProps } from "react";
 import { View, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -13,6 +11,7 @@ import { ErrorBoundary } from "@/providers/ErrorBoundary";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { AppProviders } from "@/providers/AppProviders";
 import { bootCore } from "@/core/coreBoot";
+import { whenStorageRead } from "@/core/storageStart";
 import { WatchTogetherProvider } from "@/watchTogether/WatchTogetherProvider";
 import { ServerUrlContext, useServerUrl } from "@/providers/ServerUrlContext";
 import { BrandSpinner } from "@/components/ui";
@@ -23,6 +22,7 @@ import { OfflineShell } from "@/offline/OfflineShell";
 import { SessionMessageHost } from "@/session/SessionMessageHost";
 import { DatabaseMigrationHost } from "@/databaseMigration/DatabaseMigrationHost";
 import { NoticeHost } from "@/notices/NoticeHost";
+import { MusicHost } from "@/octave/player/MusicHost";
 import { MutationFailureBinding } from "@/notices/MutationFailureBinding";
 import { ProblemJournalBinding } from "@/problems/ProblemJournalBinding";
 import { FirstRunHost } from "@/family/firstRun/FirstRunHost";
@@ -86,23 +86,13 @@ export default function RootLayout() {
   const { serverUrl } = useAppSession();
   const [fontsLoaded, fontError] = useAppFonts();
 
-  // Hydrate storage, read persisted values, init i18n
-  // Timeout 5s to prevent infinite splash on real iPhone if AsyncStorage hangs
+  // Relit le stockage (« pas encore lu » n'est jamais « déconnecté » : `storageStart.ts`), puis la langue et les réglages.
   useEffect(() => {
     let mounted = true;
 
     async function init() {
-      try {
-        await Promise.race([
-          storage.hydrate(),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("hydration_timeout")), 5000)
-          ),
-        ]);
-        bootCore(storage); // Le moteur Rust : une fois le stockage relu, sans que rien ne l'attende (`src/core/coreBoot.ts`).
-      } catch (e) {
-        console.warn("[RootLayout] Hydration failed:", e);
-      }
+      // Le moteur Rust démarre une fois le stockage relu, sans que rien ne l'attende (`src/core/coreBoot.ts`).
+      await whenStorageRead(() => storage.hydrate(), () => bootCore(storage));
       markBoot("hydrated");
       // L'ouverture du démarrage est décidée (quelques millisecondes, partie au
       // chargement) : la navigation ne se monte jamais avant qu'on sache si
@@ -215,6 +205,8 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {/* Les avertissements (serveur, TMDB, clé d'administration) : un à la fois, jamais sur le lecteur. */}
         <NoticeHost />
         <MutationFailureBinding />
+        {/* La musique est de toute l'app : son mini-lecteur, dans les deux modes. */}
+        <MusicHost />
         {/* Le journal local des erreurs (écran, version du serveur, erreurs non attrapées). */}
         <ProblemJournalBinding />
         {/* L'affiche d'invitation de la Famille : au lancement et en direct, jamais sur le

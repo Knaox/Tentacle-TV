@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConnectivityView } from "@tentacle-tv/core/generated/ConnectivityView";
-import type { NetworkHandlers } from "./connectivityListeners";
 
-/** Le moteur est une porte qui note ce qu'on lui demande ; le téléphone, les gestes que l'essai déclenche. */
+/** Le moteur est une porte qui note ce qu'on lui demande. */
 const h = vi.hoisted(() => ({
   asked: [] as Array<Record<string, unknown>>,
   events: null as null | ((event: unknown) => void),
   started: null as unknown,
-  phone: null as unknown,
   sessionChanged: null as null | ((change: unknown) => void),
   suspect: null as null | (() => void),
 }));
@@ -31,14 +29,10 @@ vi.mock("../session/appSession", () => ({
   subscribeAppSession: vi.fn(),
   onSessionChange: (follower: (change: unknown) => void) => { h.sessionChanged = follower; },
 }));
-vi.mock("./connectivityListeners", () => ({
-  startNetworkListeners: (handlers: NetworkHandlers) => { h.phone = handlers; return () => {}; },
-}));
 
-const phone = () => h.phone as NetworkHandlers;
 const ONLINE: ConnectivityView = {
   state: "online", manual: false, reachable: true, reason: null, case: null, copy: null, linkQuality: "fast",
-  migration: null, migrationWords: null, retry: null,
+  network: null, migration: null, migrationWords: null, retry: null,
 };
 const SERVER_DOWN: ConnectivityView = {
   ...ONLINE, state: "offline-auto", reachable: false, reason: "backend", case: "server",
@@ -102,27 +96,11 @@ describe("la connexion, telle que le moteur la dit", () => {
     expect(h.asked).toEqual([{ domain: "connectivity", type: "setManual", on: true }]);
   });
 
-  it("un relais Wi-Fi ↔ cellulaire ne coupe rien ; un réseau vraiment parti, si", async () => {
+  it("le réseau du téléphone vient avec la vue du moteur", async () => {
     const store = await open();
-    store.startConnectivityListeners();
-    phone().onLinkLost(true);
-    await vi.advanceTimersByTimeAsync(1_000);
-    phone().onLinkBack();
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(said()).toEqual([]);
-    phone().onLinkLost(true);
-    await vi.advanceTimersByTimeAsync(1_500);
-    phone().onLinkBack();
-    await settle();
-    expect(h.asked.map(({ online }) => online)).toEqual([false, true]);
-  });
-
-  it("sans réseau dès le lancement : dit aussitôt", async () => {
-    const store = await open();
-    store.startConnectivityListeners();
-    phone().onLinkLost(false);
-    await settle();
-    expect(h.asked).toEqual([{ domain: "connectivity", type: "deviceOnline", online: false }]);
+    expect(store.getConnectivitySnapshot().networkType).toBe("unknown");
+    h.events?.({ domain: "connectivity", type: "changed", view: { ...ONLINE, network: "cellular" } });
+    expect(store.getConnectivitySnapshot().networkType).toBe("cellular");
   });
 
   it("une requête du client qui échoue se signale ; un autre serveur se sonde", async () => {
@@ -137,13 +115,13 @@ describe("la connexion, telle que le moteur la dit", () => {
 
   it("ce qui joue ne se dit qu'au changement", async () => {
     await open();
-    const { setMusicPlaying, setKeptVideoPlaying } = await import("./probeQuiet");
-    setMusicPlaying(false);
-    setMusicPlaying(true);
-    setMusicPlaying(true);
+    const { setKeptVideoPlaying } = await import("./probeQuiet");
+    setKeptVideoPlaying(false);
     setKeptVideoPlaying(true);
+    setKeptVideoPlaying(true);
+    setKeptVideoPlaying(false);
     await settle();
-    expect(h.asked.map(({ playing }) => playing)).toEqual([{ keptVideo: false, music: true }, { keptVideo: true, music: true }]);
+    expect(h.asked.map(({ playing }) => playing)).toEqual([{ keptVideo: true }, { keptVideo: false }]);
   });
 
   it("la fin d'une migration prévient ceux qui relisent", async () => {

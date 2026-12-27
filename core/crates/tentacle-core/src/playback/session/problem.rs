@@ -18,7 +18,7 @@ use crate::playback::problems::{
     ProblemAvailability, ProblemModel, StreamProbe, cause_in, describe_problem, finish_playback_diagnosis,
     plan_playback_diagnosis,
 };
-use crate::playback::recovery::{PlaybackFailure, PlaybackVersionSource, next_version_id};
+use crate::playback::recovery::{PlaybackFailure, PlaybackFailureMarker, PlaybackVersionSource, next_version_id};
 
 #[derive(Default)]
 pub(super) struct Trouble {
@@ -31,6 +31,8 @@ pub(super) struct Trouble {
     seq: u64,
     /// La première image est passée une fois : « Réessayer » reprend à l'arrêt.
     pub started: bool,
+    /// Un saut n'a rien ramené : « Réessayer » reprend au passage visé.
+    pub resume_at: Option<f64>,
     pub missing_file: bool,
     /// Ce que l'ouverture et le lecteur disaient au fait d'avant : un échec se signale UNE fois.
     opening_failed: bool,
@@ -41,6 +43,7 @@ impl Trouble {
     /// Un flux neuf part : le prochain échec du lecteur en sera un nouveau.
     pub fn reopened(&mut self) {
         self.player_failed = false;
+        self.resume_at = None;
     }
 }
 
@@ -52,6 +55,8 @@ impl Session {
             can_lower_quality: Some(self.lighter().is_some()),
             has_other_version: Some(self.other_version().is_some()),
             subtitles_active: Some(self.subtitle.is_some()),
+            // Un fichier gardé qui ne se lit pas : le téléphone propose le serveur à la place.
+            can_play_online: Some(self.kept.is_some() && self.on_a_phone()),
             ..ProblemAvailability::default()
         };
         Some(describe_problem(&DescribeProblemInput {
@@ -91,7 +96,9 @@ impl Session {
 
     /// Où reprendre après un échec : à l'arrêt si la lecture avait démarré, sinon d'où part ce titre.
     fn restart_at(&self) -> f64 {
-        if self.trouble.started {
+        if let Some(aimed) = self.trouble.resume_at {
+            aimed
+        } else if self.trouble.started {
             self.resting_place()
         } else {
             self.first_seconds().unwrap_or(0.0)
@@ -116,6 +123,18 @@ impl Seat {
             session.trouble.diagnosed = None;
             session.trouble.pending = None;
         });
+    }
+
+    /// Un échec que personne n'a dit : une attente trop longue.
+    pub(super) fn fail(&self, marker: PlaybackFailureMarker) {
+        self.with(|session| {
+            session.trouble.pending = Some(PlaybackFailure::Marker {
+                marker,
+                jellyfin_error_code: None,
+            });
+        });
+        self.report_to_gate();
+        self.tell();
     }
 
     /// Un échec NOUVEAU de l'ouverture ou du lecteur est signalé.

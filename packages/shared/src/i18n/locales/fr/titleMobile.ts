@@ -67,6 +67,10 @@ export default {
   billFilm: "un film de",
   billSeries: "une série de",
   billEpisode: "un épisode de",
+  // Devant une voyelle : « un film d'Agnès Varda ».
+  billFilm_elided: "un film d'",
+  billSeries_elided: "une série d'",
+  billEpisode_elided: "un épisode d'",
   billCast: "avec",
   billMusic: "musique",
   billWriting: "scénario",
@@ -110,6 +114,9 @@ export default {
   lost: "Perdu en mer.",
   lostText: "Cette page n'existe pas, ou n'existe plus.",
   lostHome: "Revenir à l'accueil",
+  notHereTitle: "Ce titre n'est pas sur cet appareil.",
+  notHereText: "Il vous attend sur le serveur, dès que vous serez de nouveau en ligne.",
+  notHereHome: "Voir ce qui est ici",
   downTitle: "Rien ne répond.",
   downText: "Votre serveur ne répond pas. Réessayez dans un instant.",
   // La bande-annonce.
@@ -120,4 +127,11 @@ export default {
   soundOn: "Remettre le son",
   soundOff: "Couper le son",
   noTrailer: "Rien à montrer.",
+  // Le film en couleurs.
+  reel: "Le film en couleurs",
+  reelEpisode: "L'épisode en couleurs",
+  reelHint: "Du premier plan au générique. Touchez pour y aller.",
+  chapters: "Chapitres",
+  allChapters: "Voir les {{count}} chapitres",
+  chapter: "Chapitre {{number}}",
 } as const;

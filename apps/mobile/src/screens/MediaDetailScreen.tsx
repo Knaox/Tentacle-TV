@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCorePrefetch, useCoreQuery } from "@tentacle-tv/api-client";
@@ -18,10 +18,13 @@ import { LicensePanel } from "@/components/detail/LicensePanel";
 import { LostPage } from "@/components/detail/LostPage";
 import { MissingHint } from "@/components/detail/MissingHint";
 import { Overview } from "@/components/detail/Overview";
+import { FicheFaceProvider } from "@/components/detail/ficheFace";
+import { ReelSection } from "@/components/detail/ReelSection";
 import { SagaSection } from "@/components/detail/SagaSection";
 import { useFicheTrailer } from "@/components/detail/useFicheTrailer";
 import { VersionChips } from "@/components/detail/VersionChips";
 import { SeasonsSection } from "@/components/episodes/SeasonsSection";
+import { useConnectivity } from "@/offline/useConnectivity";
 import { openTitleSheet } from "@/title/titleSheetStore";
 import { ficheIntent } from "@/title/useAimTitle";
 import { useKeepOffline } from "@/title/useKeepOffline";
@@ -45,10 +48,23 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
   const view = fiche.data;
   // Pas de couleurs avant de connaître les images : demandées trop tôt, celles du thème prendraient le nom de celles du film.
   const face = useLook(view ? { id: itemId, pictures: [view.backdropUrl, view.posterUrl].filter((url): url is string => !!url) } : { id: "" });
-  if (!view && fiche.status === "refused") return <LostPage onRetry={GONE.has(fiche.code ?? "") ? undefined : () => void fiche.reload()} />;
+  const { state } = useConnectivity();
+  const offline = state === "offline-auto" || state === "offline-manual";
+  const lost = !view && fiche.status === "refused";
+  const { reload } = fiche;
+  // Le réseau revient : le titre qu'on n'avait pas ici se redemande tout seul.
+  const cut = useRef(offline);
+  useEffect(() => {
+    if (cut.current && !offline && lost) void reload();
+    cut.current = offline;
+  }, [offline, lost, reload]);
+  if (lost && offline) return <LostPage notHere onRetry={state === "offline-auto" ? () => void reload() : undefined} />;
+  if (lost) return <LostPage onRetry={GONE.has(fiche.code ?? "") ? undefined : () => void reload()} />;
   return (
     <SkinProvider face={face}>
-      {view ? <Fiche view={view} gestures={gestures} openSeasonId={openSeasonId} reload={() => void fiche.reload()} /> : <Waiting />}
+      <FicheFaceProvider value={face}>
+        {view ? <Fiche view={view} gestures={gestures} openSeasonId={openSeasonId} reload={() => void fiche.reload()} /> : <Waiting />}
+      </FicheFaceProvider>
       <Bar view={view} face={face} />
     </SkinProvider>
   );
@@ -57,8 +73,8 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
 function Bar({ view, face }: { view: LibraryFicheView | undefined; face: ReturnType<typeof useLook> }) {
   const { back } = useScreenBack();
   const more = useCallback(() => {
-    if (view) openTitleSheet({ id: view.id, title: view.name, poster: view.posterWide ? null : view.posterUrl, onFiche: true, onDeleted: back });
-  }, [view, back]);
+    if (view) openTitleSheet({ id: view.id, title: view.name, poster: view.posterWide ? null : view.posterUrl, skin: face, onFiche: true, onDeleted: back });
+  }, [view, face, back]);
   return <FicheBar title={view?.name ?? ""} face={face} onMore={view ? more : undefined} />;
 }
 
@@ -150,6 +166,7 @@ const Below = memo(function Below({ view, gestures, trailer, seriesId, openSeaso
       <Facts view={view} />
     </>
   );
+  const reel = view.kind === "Movie" || view.kind === "Episode" ? <ReelSection view={view} /> : null;
   return (
     <>
       {/* Sur tablette la scène coupe le résumé à trois lignes : il se lit en entier ici. */}
@@ -157,12 +174,12 @@ const Below = memo(function Below({ view, gestures, trailer, seriesId, openSeaso
       {view.kind === "BoxSet" ? <CollectionGrid id={view.id} /> : null}
       {seriesId ? (
         <SeasonsSection
-          seriesId={seriesId} seriesName={view.seriesName ?? view.name}
+          seriesId={seriesId}
           openSeasonId={openSeasonId ?? (view.kind === "Season" ? view.id : view.seasonId)}
           currentId={view.kind === "Episode" ? view.id : gestures.view?.play?.itemId ?? null}
         />
       ) : null}
-      {wide && view.cast.crew.length + view.cast.actors.length > 0 ? <View style={st.columns}><View style={st.first}><Bill view={view} /></View><View style={st.second}>{facts}</View></View> : <><Bill view={view} />{facts}</>}
+      {wide && view.cast.crew.length + view.cast.actors.length > 0 ? <View style={st.columns}><View style={st.first}>{reel}<Bill view={view} /></View><View style={st.second}>{facts}</View></View> : <>{reel}<Bill view={view} />{facts}</>}
       <Extras itemId={view.id} trailer={trailer} />
       {view.sagaCollectionId ? <SagaSection collectionId={view.sagaCollectionId} currentId={view.id} /> : null}
       <RelatedRows view={view} />

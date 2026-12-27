@@ -11,6 +11,7 @@ vi.mock("./askOffline", () => ({
     }
     if (intent.type === "diskUsage") return 42;
     if (intent.type === "settingsAll") return { wifi_only: "0" };
+    if (intent.type === "onDevice") return { items: [{ itemId: "film", state: "complete" }], groups: [{ id: "serie", kept: 2, active: 0 }] };
     return { account: asked.account, pending: 0 };
   },
   tellOffline: (intent: unknown) => asked.told.push(intent),

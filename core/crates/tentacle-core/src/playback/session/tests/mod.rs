@@ -1,6 +1,8 @@
 //! LA SÉANCE PAR LA PORTE, en JSON, comme une app : un Jellyfin de doublure, un lecteur joué à la main (ce qu'il
 //! raconte), et tout ce que le moteur en dit. Ni écran, ni libmpv, ni temps réel.
 
+mod chosen;
+mod device;
 mod kept;
 mod phone;
 mod reading;
@@ -22,6 +24,11 @@ pub(super) struct Jellyfin {
     pub segments: Value,
     /// Tout est coupé.
     pub silent: bool,
+    /// Ce que le compte en sait (`UserItems/…/UserData`), et ce qu'on y a écrit.
+    pub user_data: Value,
+    pub written: Vec<Value>,
+    /// Les sondes trouvent le film et son flux ; sinon ils manquent (404).
+    pub serves: bool,
     /// Ce qui lui a été dit de la lecture : `Playing`, `Progress`, `Stopped`, et l'instant (secondes).
     pub reports: Vec<(String, f64)>,
     /// Les négociations : l'adresse demandée.
@@ -52,10 +59,18 @@ impl Jellyfin {
             self.reports.push((kind.to_owned(), ticks(&body)));
             return Ok(json_response(204, ""));
         }
+        if line == "/UserItems/film1/UserData" {
+            if request.method == HttpMethod::Post {
+                let body = request.body.as_deref().unwrap_or_default();
+                self.written.push(serde_json::from_slice(body).unwrap_or_default());
+            }
+            return ok(&self.user_data);
+        }
         match line {
             "/System/Info/Public" => ok(&json!({ "Id": "jellyfin-de-test", "Version": "10.11.0" })),
             "/Items/film1" => ok(&self.item),
             "/MediaSegments/film1" => ok(&self.segments),
+            _ if self.serves && line.to_ascii_lowercase().starts_with("/videos/") => Ok(json_response(206, "")),
             _ => Ok(json_response(404, "")),
         }
     }
@@ -119,6 +134,9 @@ impl App {
             info_status: 200,
             segments: json!({ "Items": [] }),
             silent: false,
+            serves: false,
+            user_data: json!({ "Played": false, "PlaybackPositionTicks": 0 }),
+            written: Vec::new(),
             reports: Vec::new(),
             negotiations: Vec::new(),
         }));

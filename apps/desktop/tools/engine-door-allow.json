@@ -3,12 +3,25 @@
   "direct": {
     "tentacle-gpui-offline offline::rights::OFFLINE_KEEP_RIGHT_KEY": { "intent": "offline.lastKeepRight" },
     "tentacle-gpui-offline offline::rights::last_keep_right": { "intent": "offline.lastKeepRight" },
-    "tentacle-gpui-offline offline::rules::catalog::advance_queue_lot": { "intent": "offline.queueLot" },
-    "tentacle-gpui-offline offline::rules::catalog::pick_series_play_target": { "intent": "offline.seriesPlayTarget" },
     "tentacle-gpui-offline offline::rules::catalog::prune_selection": { "intent": "offline.keptSelection" },
     "tentacle-gpui-offline offline::rules::catalog::selection_state": { "intent": "offline.keptSelection" },
     "tentacle-gpui-offline offline::rules::catalog::toggle_all_selection": { "intent": "offline.keptSelection" },
     "tentacle-gpui-offline offline::rules::catalog::toggle_selection": { "intent": "offline.keptSelection" },
+    "tentacle-gpui-offline offline::shelf::cards::cards": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::kept": {
+      "members": {
+        "of": { "intent": "offline.deviceView" }
+      }
+    },
+    "tentacle-gpui-offline offline::shelf::kept::as_catalog": { "intent": "offline.offlineHome" },
+    "tentacle-gpui-offline offline::shelf::kept::size_of": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::lot::keep_ahead": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::lot::step": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::outlook::cut": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::outlook::flying": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::outlook::of": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::outlook::preparing": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::outlook::to_come": { "desktop": "« Il manque 3 Go » et la part à venir dans la barre de place, que seul le bureau écrit ; `offline.deviceView` dit que la place manque (`noRoom`), sans le chiffre." },
     "tentacle-gpui-player discovery::preview::letterbox::letterbox_crop_scale": { "intent": "discovery.previewLetterbox" },
     "tentacle-gpui-player playback::engines::disk_reserve::ahead_seconds": { "desktop": "La réserve de mpv sur le DISQUE de l'ordinateur (jusqu'à 16 Gio) : libmpv du bureau seulement." },
     "tentacle-gpui-player playback::engines::disk_reserve::self": {
@@ -37,6 +50,7 @@
     },
     "tentacle-gpui-player playback::problems::wire_name": { "wire": "Le nom d'une valeur d'union tel qu'il traverse la porte : un client JSON le lit déjà ainsi." },
     "tentacle-gpui-player playback::quality::source_resolution_from_width": { "intent": "playback.sourceQuality" },
+    "tentacle-gpui-player playback::session::cut_short": { "intent": "playback.sessionReport" },
     "tentacle-gpui-shell app_update::manifest::acceptable_url": { "desktop": "La mise à jour du BINAIRE du bureau (flux signé, boutiques de bureau) : le mobile passe par l'App Store et Play." },
     "tentacle-gpui-shell app_update::manifest::is_loopback_url": { "desktop": "La mise à jour du BINAIRE du bureau (flux signé, boutiques de bureau) : le mobile passe par l'App Store et Play." },
     "tentacle-gpui-shell app_update::release::check_every_secs": { "desktop": "La mise à jour du BINAIRE du bureau (flux signé, boutiques de bureau) : le mobile passe par l'App Store et Play." },
@@ -116,12 +130,25 @@
     "discovery::reco_visit": {
       "members": {
         "has_new_reco_content": { "intent": "discovery.recoServedPage" },
-        "served_page_verdict": { "intent": "discovery.recoServedPage" }
+        "served_page_verdict": { "intent": "discovery.recoServedPage" },
+        "without_removed": { "intent": "discovery.recoServedPage" }
       }
     },
     "discovery::reco_why::elision": {
       "members": {
         "locale_text": { "intent": "discovery.recoPhrases" }
+      }
+    },
+    "discovery::time_budget": {
+      "members": {
+        "ENOUGH": { "intent": "discovery.timeBudget" },
+        "NEAR_THE_END": { "intent": "discovery.timeBudget" },
+        "TIME_BUDGET_STORAGE_KEY": { "intent": ["discovery.timeBudget", "discovery.timeBudgetKeep"] },
+        "kept_minutes": { "intent": "discovery.timeBudget" },
+        "pick": { "intent": "discovery.timeBudget" },
+        "picks": { "intent": "discovery.timeBudget" },
+        "picks_of": { "intent": "discovery.timeBudget" },
+        "scale": { "intent": "discovery.timeBudget" }
       }
     },
     "extensions::names": {
@@ -180,6 +207,13 @@
     "library::home::billboard::BILLBOARD_ROTATE_MS": { "intent": "library.billboardTimings" },
     "library::home::billboard::billboard_activity": { "intent": "library.billboardActivity" },
     "library::home::billboard::billboard_idle": { "intent": "library.billboardIdle" },
+    "library::home::scene": {
+      "members": {
+        "scene_episode": { "intent": "library.homeScene" },
+        "scene_order": { "intent": "library.homeScene" },
+        "time_left": { "intent": "library.homeScene" }
+      }
+    },
     "library::search::highlight": {
       "members": {
         "highlight_ranges": { "intent": "library.searchHighlights" },
@@ -195,6 +229,18 @@
       "members": {
         "normalize_search": { "intent": "library.searchNormalize" },
         "search_score": { "intent": "library.searchScores" }
+      }
+    },
+    "library::wall": {
+      "members": {
+        "arrange": { "intent": "library.wallOrder" },
+        "evening": { "intent": ["library.eveningStart", "library.eveningStop"] },
+        "list": { "intent": "library.wallList" },
+        "ribbon": { "intent": "library.wallOrder" },
+        "row": { "intent": "library.wallList" },
+        "series_now": { "intent": "library.wallSeriesNow" },
+        "sort": { "intent": ["library.wallArrival", "library.wallKeepSort"] },
+        "tile": { "intent": ["library.wall", "library.wallFacts"] }
       }
     },
     "octave::continuation::enrich::SUGGESTION_FIELD": { "intent": "octave.placeSuggestions" },
@@ -233,9 +279,6 @@
   "network": {
     "tentacle-gpui-kit/src/connectivity/device_network.rs std::net": { "desktop": "L'état du réseau du SYSTÈME (interfaces) ; le mobile a le sien et le dit par `connectivity.deviceOnline`." },
     "tentacle-gpui-kit/src/images/loader.rs reqwest": { "adapter": "Les octets des images : chaque app a son cache d'images ; les adresses viennent du moteur." },
-    "tentacle-gpui-offline/src/driver/mod.rs reqwest": { "adapter": "Le pilote de transfert de l'hôte ; ses rapports passent par la porte (`offline`), le mobile a le sien, natif." },
-    "tentacle-gpui-offline/src/driver/snapshot.rs reqwest": { "adapter": "Les images et fiches d'un titre gardé, tirées par l'hôte ; le moteur sait prendre la photo (`offline/photo`, audit K-19 § 1.1)." },
-    "tentacle-gpui-offline/src/driver/transfer.rs reqwest": { "adapter": "Le pilote de transfert de l'hôte ; ses rapports passent par la porte (`offline`), le mobile a le sien, natif." },
     "tentacle-gpui-player/src/media_session/artwork.rs reqwest": { "adapter": "La pochette remise au système par l'app (centre de contrôle, écran verrouillé) : des octets." },
     "tentacle-gpui-shell/src/avatar_offline.rs reqwest": { "adapter": "La copie de la photo du compte sur le disque de l'app : des octets." },
     "tentacle-gpui-shell/src/bench/mod.rs std::net": { "desktop": "Le canal de banc du bureau, sur la boucle locale, jamais ouvert dans l'app livrée." },
@@ -256,8 +299,6 @@
     "tentacle-gpui-accounts tentacle_trailer_previews": { "intent": "discovery.trailerPreviewSettings" },
     "tentacle-gpui-browse tentacle_favorites_group": { "adapter": "Le regroupement choisi pour Mes favoris : un réglage d'affichage de l'appareil, clé du web." },
     "tentacle-gpui-browse tentacle_favorites_presence": { "adapter": "Sur le serveur, à la demande ou tout : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
-    "tentacle-gpui-browse tentacle_library_sort_": { "adapter": "Le tri choisi pour chaque bibliothèque : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
-    "tentacle-gpui-browse tentacle_reco_time_budget": { "adapter": "Le temps choisi dans « Combien de temps avez-vous ? » : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
     "tentacle-gpui-browse tentacle_watchlist_presence": { "adapter": "Sur le serveur, à la demande ou tout : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },
     "tentacle-gpui-browse tentacle_watchlist_view": { "adapter": "Grille ou liste pour Ma liste : un réglage d'affichage de l'appareil, clé du web." },
     "tentacle-gpui-kit tentacle_animations": { "adapter": "Les animations (celles du système, toujours, réduites) : un réglage d'affichage de l'appareil, gardé par l'app qui dessine." },

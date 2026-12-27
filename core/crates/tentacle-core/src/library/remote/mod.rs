@@ -35,6 +35,7 @@ pub mod home_page;
 #[cfg(test)]
 mod home_page_tests;
 pub mod home_parts;
+pub mod home_scene;
 pub mod languages;
 pub mod latest;
 #[cfg(test)]
@@ -48,7 +49,7 @@ pub mod platform_filter;
 mod recorded_tests;
 pub mod search;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 pub mod user_list_groups;
 pub mod user_list_view;
 #[cfg(test)]

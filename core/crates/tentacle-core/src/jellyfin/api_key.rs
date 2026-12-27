@@ -13,12 +13,21 @@ use crate::text::encode_uri_component;
 /// (toute casse) retiré. Les autres paramètres gardent leur encodage
 /// d'origine — une `TranscodingUrl` de Jellyfin se recopie telle quelle.
 pub fn with_direct_api_key(url: &str, token: &str) -> String {
+    with_key(url, "ApiKey", token)
+}
+
+/// La même chose vers le relais du serveur Tentacle : tous ses âges lisent `api_key`.
+pub fn with_relay_api_key(url: &str, token: &str) -> String {
+    with_key(url, "api_key", token)
+}
+
+fn with_key(url: &str, name: &str, token: &str) -> String {
     let (path, query) = url.split_once('?').unwrap_or((url, ""));
     let mut params: Vec<&str> = query
         .split('&')
         .filter(|param| !param.is_empty() && !is_api_key(param))
         .collect();
-    let api_key = format!("ApiKey={}", encode_uri_component(token));
+    let api_key = format!("{name}={}", encode_uri_component(token));
     params.push(&api_key);
     format!("{path}?{}", params.join("&"))
 }

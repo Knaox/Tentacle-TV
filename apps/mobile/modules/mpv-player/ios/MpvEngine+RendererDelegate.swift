@@ -20,13 +20,18 @@ extension MpvEngine: MpvRendererDelegate {
     delegate?.engine(self, didUpdateVideoParams: params)
   }
 
-  func renderer(_ renderer: MpvRenderer, didUpdatePosition position: Double, duration: Double, cacheSeconds: Double) {
-    cachedPosition = position
-    cachedDuration = duration
+  func renderer(_ renderer: MpvRenderer, didUpdateProgress progress: MpvProgress) {
+    cachedPosition = progress.position
+    cachedDuration = progress.duration
     if pipController.isPictureInPictureActive {
-      pipController.setCurrentTimeFromSeconds(position, duration: duration)
+      pipController.setCurrentTimeFromSeconds(progress.position, duration: progress.duration)
     }
-    delegate?.engine(self, didUpdateProgress: position, duration: duration, cacheSeconds: cacheSeconds)
+    delegate?.engine(self, didUpdateProgress: progress)
+  }
+
+  func renderer(_ renderer: MpvRenderer, didRestartAt position: Double) {
+    cachedPosition = position
+    delegate?.engine(self, didRestartAt: position)
   }
 
   func renderer(_ renderer: MpvRenderer, didChangePause isPaused: Bool) {
@@ -47,8 +52,8 @@ extension MpvEngine: MpvRendererDelegate {
     syncNowPlaying(isPlaying: intendedPlayState)
   }
 
-  func renderer(_ renderer: MpvRenderer, didFailWithError message: String) {
-    delegate?.engine(self, didFailWithError: message)
+  func renderer(_ renderer: MpvRenderer, didFailWithError message: String, code: Int) {
+    delegate?.engine(self, didFailWithError: message, code: code)
   }
 
   func rendererDidReachEnd(_ renderer: MpvRenderer) {

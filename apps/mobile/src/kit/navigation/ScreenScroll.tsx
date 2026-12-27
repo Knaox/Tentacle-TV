@@ -2,9 +2,9 @@
 import { useMemo, type ReactElement, type ReactNode } from "react";
 import { StyleSheet, View, type RefreshControlProps, type StyleProp, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { useShellInsets } from "../shell/useShellInsets";
-import { useSkin } from "../theme";
+import { NO_SCENE, usePageEdge, useSkin } from "../theme";
 import { PullGuard } from "./PullGuard";
 import { useSceneEdge } from "./useSceneEdge";
 import { useScreenHandle } from "./screenContext";
@@ -21,11 +21,12 @@ export interface ScreenScrollProps {
 }
 
 export function ScreenScroll({ children, belowHeader = false, onScrollY, refreshControl, style, contentContainerStyle }: ScreenScrollProps) {
-  const { ref, onScroll, scrollEventThrottle } = useScreenScroll({ onScrollY });
+  const { ref, onScroll, scrollEventThrottle, scrollY } = useScreenScroll({ onScrollY });
   const insets = useShellInsets();
-  const { styles } = useSkin();
   useSceneEdge();
   return (
+    <>
+    <Ground scrollY={scrollY} />
     <PullGuard>
     <Animated.ScrollView
       ref={ref}
@@ -35,15 +36,35 @@ export function ScreenScroll({ children, belowHeader = false, onScrollY, refresh
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={refreshControl}
-      // La page peint son fond : sans lui, un onglet montrait le gris clair de la navigation, même en sombre.
-      style={[StyleSheet.absoluteFill, styles.fill.bg, style]}
+      style={[StyleSheet.absoluteFill, style]}
       contentContainerStyle={[{ paddingBottom: insets.bottom, paddingTop: belowHeader ? insets.top : 0 }, contentContainerStyle]}
     >
       {children}
     </Animated.ScrollView>
     </PullGuard>
+    </>
   );
 }
+
+/**
+ * Le fond, DERRIÈRE le défilement (le rond du rafraîchissement est entre les deux) : la page le peint, sinon un onglet
+ * montrait le gris clair de la navigation. Sous une scène, sa couleur continue en haut : tirée vers le bas, la page claire
+ * paraissait en bande au-dessus de l'image sombre.
+ */
+function Ground({ scrollY }: { scrollY: SharedValue<number> }) {
+  const { styles } = useSkin();
+  const edge = usePageEdge();
+  const sky = useAnimatedStyle(() => ({ opacity: edge.value === NO_SCENE || scrollY.value >= 0 ? 0 : 1 }));
+  // Seulement tant qu'on tire : plus bas, la page laisse voir son fond entre ses pièces.
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.fill.bg]} />
+      <Animated.View pointerEvents="none" style={[st.sky, styles.fill.stage, sky]} />
+    </>
+  );
+}
+
+const st = StyleSheet.create({ sky: { position: "absolute", left: 0, right: 0, top: 0, height: "50%" } });
 
 /** Une zone qui garde le doigt pour elle : un curseur, une carte à lancer. L'écran ne se tire pas depuis elle. */
 export function NoPull({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {

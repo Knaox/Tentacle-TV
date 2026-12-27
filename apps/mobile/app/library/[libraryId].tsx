@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
-import { LibraryCatalogScreen } from "@/screens/LibraryCatalogScreen";
+import { LibraryScreen } from "@/screens/LibraryScreen";
 
 export default function LibraryRoute() {
   const { libraryId, libraryName } = useLocalSearchParams<{ libraryId: string; libraryName?: string }>();
-  return <LibraryCatalogScreen libraryId={libraryId!} libraryName={libraryName} />;
+  return <LibraryScreen key={libraryId} libraryId={libraryId!} libraryName={libraryName} />;
 }

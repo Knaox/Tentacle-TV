@@ -172,6 +172,9 @@ mod tests {
             progress_percent: percent,
             watched: false,
             playing: false,
+            number: None,
+            remaining_minutes: None,
+            overview: None,
         }
     }
 

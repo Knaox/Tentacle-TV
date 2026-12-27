@@ -12,6 +12,7 @@ pub mod engine;
 pub mod events;
 mod features;
 pub mod intents;
+pub mod keeping;
 pub mod local_server;
 pub mod music_covers;
 pub mod photo;
@@ -19,6 +20,7 @@ pub mod resume_snapshot;
 pub mod rights;
 pub mod rules;
 pub mod runtime;
+pub mod shelf;
 pub mod state;
 
 use serde::{Deserialize, Serialize};
@@ -32,8 +34,10 @@ use intents::catalog::{OfflineCatalogAnswer, OfflineCatalogIntent};
 use intents::direct::{OfflineDirectAnswer, OfflineDirectIntent};
 pub(crate) use intents::engine::{OfflineEngineAnswer, OfflineEngineIntent};
 use intents::keep::{OfflineKeepAnswer, OfflineKeepIntent};
+use intents::keep_sheet::{OfflineKeepSheetAnswer, OfflineKeepSheetIntent};
 use intents::local::{OfflineLocalAnswer, OfflineLocalIntent};
 use intents::music::{OfflineMusicAnswer, OfflineMusicIntent};
+use intents::pages::{OfflinePageAnswer, OfflinePageIntent};
 use intents::rights::{OfflineRightsAnswer, OfflineRightsIntent};
 use intents::shelf::{OfflineShelfAnswer, OfflineShelfIntent};
 use intents::sidecars::{OfflineSidecarAnswer, OfflineSidecarIntent};
@@ -49,7 +53,7 @@ use intents::title::{OfflineTitleAnswer, OfflineTitleIntent};
 /// l'état de visionnage avec le serveur, et ce que la base locale RANGE à
 /// côté des titres (photo de session, réglages), et les À-CÔTÉS d'un fichier
 /// que le cœur va chercher lui-même (sous-titres), et la MUSIQUE gardée
-/// d'Octave (même moteur), et les règles de l'ÉCRAN des titres gardés. Le `type` suffit, unique dans tout le domaine.
+/// d'Octave (même moteur), les règles de l'ÉCRAN des titres gardés, et ses PAGES entières. Le `type` suffit, unique dans tout le domaine.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(untagged)]
 #[ts(export)]
@@ -66,6 +70,8 @@ pub enum OfflineIntent {
     Music(Box<OfflineMusicIntent>),
     Title(Box<OfflineTitleIntent>),
     Shelf(Box<OfflineShelfIntent>),
+    Page(Box<OfflinePageIntent>),
+    KeepSheet(Box<OfflineKeepSheetIntent>),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -85,6 +91,8 @@ pub enum OfflineAnswer {
     Music(Box<OfflineMusicAnswer>),
     Title(Box<OfflineTitleAnswer>),
     Shelf(Box<OfflineShelfAnswer>),
+    Page(Box<OfflinePageAnswer>),
+    KeepSheet(Box<OfflineKeepSheetAnswer>),
 }
 
 pub async fn handle(context: &CoreContext, intent: OfflineIntent) -> Result<OfflineAnswer, Refusal> {
@@ -122,9 +130,16 @@ pub async fn handle(context: &CoreContext, intent: OfflineIntent) -> Result<Offl
         OfflineIntent::Title(intent) => OfflineAnswer::Title(Box::new(intents::title::handle(context, *intent).await?)),
         // Les règles de l'écran des titres gardés (sélection, lignes, boutons, retrait).
         OfflineIntent::Shelf(intent) => OfflineAnswer::Shelf(Box::new(intents::shelf::handle(*intent))),
+        // Une page entière, et ce que l'appareil dit à ses transferts.
+        OfflineIntent::Page(intent) => OfflineAnswer::Page(Box::new(intents::pages::handle(context, *intent).await?)),
+        OfflineIntent::KeepSheet(intent) => {
+            OfflineAnswer::KeepSheet(Box::new(intents::keep_sheet::handle(context, *intent).await?))
+        }
     })
 }
 
+#[cfg(test)]
+mod door_device_tests;
 #[cfg(test)]
 mod door_engine_tests;
 #[cfg(test)]

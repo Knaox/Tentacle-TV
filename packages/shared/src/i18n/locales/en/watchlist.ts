@@ -28,6 +28,7 @@ export default {
   play: "Play",
   resume: "Resume",
   playTitle: "Play {{title}}",
+  resumeNamed: "Resume {{title}}",
   openDetail: "View details",
   remove: "Remove from My list",
   removeTitle: "Remove {{title}} from My list",

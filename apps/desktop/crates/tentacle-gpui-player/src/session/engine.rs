@@ -46,6 +46,7 @@ pub async fn watch_episodes(
         season_id,
         playing_item_id: playing_item_id.to_owned(),
         playing_season_id,
+        overviews: false,
     }));
     match ask(client, intent).await? {
         PlaybackAnswer::Watch(answer) => match *answer {

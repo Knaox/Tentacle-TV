@@ -69,6 +69,9 @@ impl Seat {
     }
 
     pub fn order(&self, order: PlayerOrder) {
+        if let PlayerOrder::Seek { seconds } = &order {
+            self.with(|session| session.aim_at(*seconds));
+        }
         self.say(PlayerSessionNews::Order { order });
     }
 
@@ -85,6 +88,8 @@ impl Seat {
             session.trouble.reopened();
             session.load = Some(kept);
         });
+        self.watch_opening();
+        self.note_conversion(&load);
         self.order(PlayerOrder::Load {
             load: Box::new(PlayerLoad::clone(&load)),
         });

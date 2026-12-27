@@ -1,5 +1,6 @@
 //! UN TITRE de la scène : ce qu'elle écrit et montre d'une reprise ou d'un titre du bandeau. Les faits
 //! viennent du moteur (`CardModel`, `HeroSlide`) ; ici on les range sous une seule forme.
+use tentacle_client::home_scene::{SceneEpisode, SceneOrder, TimeLeft, scene_episode, scene_order, time_left};
 use tentacle_client::{CardModel, HeroPlay, HeroSlide};
 use tentacle_gpui_kit::cards::{self, card_title};
 use tentacle_gpui_kit::t;
@@ -96,10 +97,7 @@ impl SceneTitle {
 
     /// Ce qu'il reste à voir, en mots (« 5 min », « 1 h 05 ») ; rien d'un titre pas entamé.
     pub fn left(&self) -> Option<String> {
-        let item = &self.card.item;
-        let total = item.run_time_ticks.filter(|ticks| *ticks > 0)?;
-        let at = item.user_data.as_ref()?.playback_position_ticks.filter(|at| *at > 0)?;
-        let (hours, minutes) = minutes_left(total, at)?;
+        let TimeLeft { hours, minutes } = time_left(&self.card.item)?;
         Some(match hours {
             0 => t!("mue:scene.minutes", count = minutes),
             _ => t!("mue:scene.hours", hours = hours, minutes = format!("{minutes:02}")),
@@ -108,33 +106,16 @@ impl SceneTitle {
 
     /// « Saison 1, épisode 3 · Llamigos » d'un épisode ; ce que Jellyfin n'a pas numéroté garde son titre.
     pub fn episode_line(&self) -> Option<String> {
-        if !self.episode() {
-            return None;
-        }
-        let item = &self.card.item;
-        let number = match (item.parent_index_number, item.index_number) {
-            (Some(0), Some(episode)) => Some(t!("mue:scene.special", episode = episode)),
+        let SceneEpisode { season, episode, name } = scene_episode(&self.card.item)?;
+        let number = match (season, episode) {
+            (None, Some(episode)) => Some(t!("mue:scene.special", episode = episode)),
             (Some(season), Some(episode)) => Some(t!("mue:scene.episode", season = season, episode = episode)),
             _ => None,
         };
-        let name = Some(item.name.clone()).filter(|name| !name.is_empty());
         let parts: Vec<String> = number.into_iter().chain(name).collect();
-        (!parts.is_empty()).then(|| parts.join(" · "))
+        Some(parts.join(" · "))
     }
 }
-
-/// Le temps restant, en heures et minutes, jamais sous une minute ; `None` : fini. PUR.
-fn minutes_left(total: i64, at: i64) -> Option<(i64, i64)> {
-    const MINUTE: i64 = 60 * 10_000_000;
-    let left = total - at;
-    (left > 0).then(|| {
-        let minutes = ((left + MINUTE / 2) / MINUTE).max(1);
-        (minutes / 60, minutes % 60)
-    })
-}
-
-/// Le bandeau passe par tant de titres au plus (`HERO_MEDIA_MAX` du moteur).
-const TURNING_MAX: usize = 5;
 
 /// Les titres de la scène : ceux de la BANDE, et ceux qui TOURNENT (le bandeau).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -162,15 +143,8 @@ impl SceneTitles {
                 SceneTitle::of_resume(card, slide, wide(card))
             })
             .collect();
-        if follows && !strip.is_empty() {
-            let turning = strip.iter().take(TURNING_MAX).cloned().collect();
-            return Self { strip, turning };
-        }
-        let turning: Vec<SceneTitle> = slides.iter().map(SceneTitle::of_slide).collect();
-        let strip = match (strip.is_empty(), turning.len()) {
-            (true, 2..) => turning.clone(),
-            _ => strip,
-        };
+        let slides = slides.iter().map(SceneTitle::of_slide).collect();
+        let SceneOrder { strip, turning } = scene_order(strip, slides, follows);
         Self { strip, turning }
     }
 

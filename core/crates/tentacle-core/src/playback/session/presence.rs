@@ -69,7 +69,8 @@ impl Seat {
     async fn beat(&self) -> bool {
         let now = self.with(|session| {
             let facts = &session.facts;
-            let playing = facts.started && !facts.paused && !facts.buffering;
+            // Dans une salle tenue par l'app, d'autres regardent : la question se tait.
+            let playing = facts.started && !facts.paused && !facts.buffering && session.room.is_none();
             (session.presence.session, playing, session.presence.generation)
         });
         let Some((session, playing, generation)) = now else {

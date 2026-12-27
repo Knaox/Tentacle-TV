@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import type { KeptMusicTrack } from "@tentacle-tv/offline-core";
 import { localCoversByUrl, shownArtworkUrl, type KeptMusicState } from "@tentacle-tv/offline-core/music";
 import { useOfflineMode } from "../../offline/useOfflineMode";
-import { keptMusicResourceUri } from "../../offline/engineMusicApi";
+import { keptMusicResourceUri } from "./engineMusic";
 import { keptMusicStore, subscribeKeptMusic } from "./keptMusic";
 
 export function useKeptMusic(): KeptMusicState {

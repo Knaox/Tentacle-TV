@@ -65,11 +65,11 @@ export const Star = memo(function Star({ value }: { value: string }) {
   );
 });
 
-/** Ce qui se pose SUR une affiche : la note, « Vu ». Toujours sombre et blanc. */
-export const PictureTag = memo(function PictureTag({ children, star }: { children: string; star?: boolean }) {
+/** Ce qui se pose SUR une affiche : la note, « Vu ». Toujours sombre et blanc. `raised` : au-dessus d'une progression. */
+export const PictureTag = memo(function PictureTag({ children, star, raised }: { children: string; star?: boolean; raised?: boolean }) {
   const { styles } = useSkin();
   return (
-    <Animated.View style={[st.onPicture, st.note, styles.fill.badge]}>
+    <Animated.View style={[st.onPicture, st.note, raised && st.raised, styles.fill.badge]}>
       {star ? <Icon name="star-fill" size={10} color={STAR} /> : null}
       <Txt kind="tag" color="#ffffff" num maxFontSizeMultiplier={1.1}>{children}</Txt>
     </Animated.View>
@@ -89,5 +89,6 @@ const st = StyleSheet.create({
   star: { flexDirection: "row", alignItems: "center", gap: 4 },
   onPicture: { position: "absolute" },
   note: { left: 7, bottom: 7, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8 },
+  raised: { bottom: 18 },
   seen: { right: 7, top: 7, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
 });

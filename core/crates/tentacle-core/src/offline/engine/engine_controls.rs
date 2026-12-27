@@ -6,7 +6,7 @@ use super::engine_types::EngineOutput;
 use super::error::EngineResult;
 use super::gestures::{cancel_file, pause_file, resume_file};
 use super::paths::safe_join;
-use super::queue::{get_file, requeue_system_pauses, suspend_queued};
+use super::queue::{get_file, requeue_system_pauses, set_paused_by_user, suspend_queued};
 use crate::offline::direct::segments::discard_work;
 
 impl OfflineEngine {
@@ -30,7 +30,16 @@ impl OfflineEngine {
     }
 
     pub fn resume(&mut self, file_id: i64, now_ms: i64) -> EngineResult<Vec<EngineOutput>> {
-        resume_file(&self.db, file_id, now_ms)?;
+        let stopping = self
+            .active
+            .get(&file_id)
+            .is_some_and(|active| active.flags.pause && !active.flags.cancel);
+        if stopping {
+            // Le transfert n'a pas encore rendu la main : sa fin le remettra en file.
+            set_paused_by_user(&self.db, file_id, false)?;
+        } else {
+            resume_file(&self.db, file_id, now_ms)?;
+        }
         self.out.push(EngineOutput::Changed);
         self.pump(now_ms)?;
         Ok(self.drain())

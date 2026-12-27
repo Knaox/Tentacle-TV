@@ -151,7 +151,7 @@ async fn prepare(
     item: &Shared<WatchItem>,
 ) -> Option<Groundwork> {
     // Un titre gardé se lit sur l'appareil : rien à demander.
-    if kept_source(context, &target.item_id).await.is_some() {
+    if kept_source(context, target).await.is_some() {
         return None;
     }
     let known = link::known(context).await;

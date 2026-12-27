@@ -10,6 +10,7 @@
 use serde_json::Value;
 
 use super::extension::ExtensionState;
+use super::listening::Listening;
 use super::playability::PlayabilityBook;
 use super::player::PlayerState;
 use super::queue::{QueueState, QueueUids};
@@ -30,6 +31,8 @@ pub struct OctaveState {
     pub restored_at_ms: Option<Value>,
     /// Le lecteur : ce qui joue, le moteur, les sources, les rapports d'écoute.
     pub player: PlayerState,
+    /// À quoi tient la musique sur cet appareil, et les écoutes quittées avec leur compte.
+    pub listening: Listening,
     /// L'extension qui rend la musique hors bibliothèque, et ce qu'on lui a déjà signalé.
     pub extension: ExtensionState,
     /// Les absents d'un import confiés à l'extension : où en est son opération, par travail du cœur.
@@ -42,6 +45,10 @@ pub struct OctaveState {
     /// La mémoire de l'aléatoire par playlist (D-49) mise de côté : la trace de CEF, qui ne la connaît
     /// pas, se rejoue sans elle (`player/trace_rig.rs`).
     pub(crate) shuffle_memory_off: bool,
+    /// Combien de listes ont été lancées : un écran y voit qu'un titre a été CHOISI, pas enchaîné.
+    pub launches: u64,
+    /// La radio d'un titre touché dans une recherche.
+    pub radio: super::radio::RadioState,
     /// La lecture continue de la séance (M-17) : ce qui a été suggéré, la demande en vol.
     pub continuation: crate::octave::continuation::ContinuationState,
 }

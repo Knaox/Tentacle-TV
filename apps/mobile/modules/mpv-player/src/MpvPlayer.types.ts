@@ -32,7 +32,12 @@ export interface MpvTrack {
 
 export type MpvHdrMode = "sdr" | "hdr10" | "hlg" | "unknown";
 
-export interface MpvLoadEvent {
+/** Tout évènement du fichier dit de quelle ouverture il parle (`MpvSource.load`). */
+export interface MpvNumbered {
+  load: number;
+}
+
+export interface MpvLoadEvent extends MpvNumbered {
   duration: number;
   width?: number;
   height?: number;
@@ -43,25 +48,34 @@ export interface MpvLoadEvent {
 }
 
 /** Après la première image décodée : dimensions réelles et plage dynamique. */
-export interface MpvVideoParamsEvent {
+export interface MpvVideoParamsEvent extends MpvNumbered {
   width: number;
   height: number;
   hdr: MpvHdrMode;
   hwdec?: string;
 }
 
-export interface MpvProgressEvent {
+export interface MpvProgressEvent extends MpvNumbered {
   position: number;
   duration: number;
   cacheSeconds: number;
+  /** Ce que le flux reçoit, en bits par seconde ; 0 : sa réserve est pleine. */
+  inputBps: number;
 }
 
-export interface MpvBufferingEvent {
+/** L'image est là : la première d'un fichier, ou celle d'un saut. */
+export interface MpvRestartEvent extends MpvNumbered {
+  position: number;
+}
+
+export interface MpvBufferingEvent extends MpvNumbered {
   buffering: boolean;
 }
 
-export interface MpvErrorEvent {
+export interface MpvErrorEvent extends MpvNumbered {
   message: string;
+  /** `mpv_error`, quand mpv le dit (iOS) ; 0 ou absent : l'échec ne vient pas de lui, ou ne dit pas pourquoi. */
+  code?: number;
 }
 
 export interface MpvPlaybackStateEvent {
@@ -76,7 +90,7 @@ export interface MpvAirPlayRouteEvent {
   active: boolean;
 }
 
-export interface MpvTracksEvent {
+export interface MpvTracksEvent extends MpvNumbered {
   tracks: MpvTrack[];
 }
 
@@ -86,12 +100,21 @@ export interface MpvExternalSubtitle {
   select?: boolean;
 }
 
+/** La réserve a-t-elle atteint la fin du flux, et jusqu'où va-t-elle ? Un champ absent : mpv ne le dit pas. */
+export interface MpvStreamCheck {
+  ended?: boolean;
+  untilSeconds?: number;
+}
+
 /**
- * La source à charger. La sélection initiale s'exprime en `ffIndex` (index
- * Jellyfin des pistes du fichier) ; les externes portent leur propre `select`.
- * `reloadToken` force un rechargement de la même URL (nouvel essai).
+ * La source à charger. Une séance du moteur numérote ses ouvertures (`load`) et désigne les pistes par leur
+ * identifiant mpv ; l'écran local d'avant les désigne par `ffIndex` (index Jellyfin) et force un rechargement de la même
+ * URL par `reloadToken`. Les sous-titres à part portent leur propre `select`.
  */
 export interface MpvSource {
+  /** Le numéro de l'ouverture, redit par chaque évènement. */
+  load?: number;
+  /** Une adresse, ou le chemin d'un titre gardé. */
   url: string;
   headers?: Record<string, string>;
   startPosition?: number;
@@ -99,6 +122,12 @@ export interface MpvSource {
   initialAudioFfIndex?: number;
   initialSubtitleFfIndex?: number;
   reloadToken?: string;
+  audioId?: number;
+  subtitleId?: number;
+  /** Les secondes de film à charger avant de partir. */
+  reserveSeconds?: number;
+  /** Le recul du démultiplexeur d'un saut exact, en secondes. */
+  seekBackoffSeconds?: number;
 }
 
 export interface MpvNowPlaying {
@@ -153,7 +182,8 @@ export interface MpvPlayerNativeProps {
   onLoad?: NativeEvent<MpvLoadEvent>;
   onProgress?: NativeEvent<MpvProgressEvent>;
   onBuffering?: NativeEvent<MpvBufferingEvent>;
-  onEnd?: NativeEvent<Record<string, never>>;
+  onRestart?: NativeEvent<MpvRestartEvent>;
+  onEnd?: NativeEvent<MpvNumbered>;
   onError?: NativeEvent<MpvErrorEvent>;
   onTracksChanged?: NativeEvent<MpvTracksEvent>;
   onVideoParams?: NativeEvent<MpvVideoParamsEvent>;
@@ -170,6 +200,9 @@ export interface MpvPlayerViewHandle {
   setAudioTrack(id: number): Promise<void>;
   setSubtitleTrack(id: number): Promise<void>;
   addSubtitle(url: string, select: boolean): Promise<void>;
+  /** La réserve de départ et le recul des sauts exacts ; `null` ne change rien. */
+  tune(reserveSeconds: number | null, seekBackoffSeconds: number | null): Promise<void>;
+  checkStream(): Promise<MpvStreamCheck>;
   getTracks(): Promise<MpvTrack[]>;
   getTechnicalInfo(): Promise<MpvTechnicalInfo>;
   startPictureInPicture(): Promise<void>;

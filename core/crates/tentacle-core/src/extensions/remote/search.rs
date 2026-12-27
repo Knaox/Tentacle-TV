@@ -15,9 +15,10 @@ use crate::extensions::search::{
     ExternalKind, SearchPerson, person_provider_url, provider_accepts, provider_url, search_providers,
 };
 use crate::extensions::search_read::{
-    ExternalSearchResult, LibraryTwin, REFETCH_MS, finalize_external_result, read_external_response,
-    without_library_twins,
+    ExternalSearchItem, ExternalSearchResult, LibraryTwin, REFETCH_MS, finalize_external_result,
+    read_external_response, without_library_twins,
 };
+use crate::extensions::titles::{title_key, title_media_type};
 use crate::host::HttpMethod;
 
 /// Deux lettres : en dessous, une recherche hors bibliothèque n'a pas de sens.
@@ -36,6 +37,14 @@ pub struct ExternalSearchPass {
     pub settling: bool,
     /// Dans combien de temps repasser (avec `updates + 1`) ; `null` : c'est fini.
     pub retry_ms: Option<u32>,
+}
+
+/// Ce titre et sa clé, quand l'extension a donné de quoi le reconnaître.
+fn keyed(item: ExternalSearchItem) -> ExternalSearchItem {
+    ExternalSearchItem {
+        key: (item.tmdb_id).map(|id| title_key(title_media_type(item.kind.as_str()), id)),
+        ..item
+    }
 }
 
 /// Les mots d'une recherche hors bibliothèque.
@@ -93,6 +102,7 @@ pub async fn external_search(context: &CoreContext, ask: &ExternalSearchAsk) -> 
         result.items = without_library_twins(&result.items, &ask.library)
             .into_iter()
             .filter(|item| ask.kind.is_none_or(|kind| item.kind == kind))
+            .map(keyed)
             .collect();
         if !result.items.is_empty() {
             pass.results.push(result);
@@ -146,7 +156,10 @@ pub async fn external_filmography(context: &CoreContext, ask: &ExternalFilmograp
         let Some(mut result) = read_external_response(response.json::<Value>().as_ref(), &provider) else {
             continue;
         };
-        result.items = without_library_twins(&result.items, &ask.library);
+        result.items = without_library_twins(&result.items, &ask.library)
+            .into_iter()
+            .map(keyed)
+            .collect();
         if !result.items.is_empty() {
             pass.results.push(result);
         }

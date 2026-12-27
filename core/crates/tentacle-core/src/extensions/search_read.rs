@@ -37,6 +37,11 @@ pub struct ExternalSearchItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tmdb_id: Option<i64>,
+    /// La clé de ce titre (« movie:603 ») : son état, sa demande, ses marques se demandent par elle. Posée par la recherche
+    /// (`remote::search`), jamais par l'extension.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub key: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -74,6 +79,7 @@ fn read_item(raw: &Value) -> Option<ExternalSearchItem> {
         tmdb_id: number(field(raw, "tmdbId"))
             .filter(|id| is_safe_integer(*id) && *id > 0.0)
             .map(|id| id as i64),
+        key: None,
     })
 }
 

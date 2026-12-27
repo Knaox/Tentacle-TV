@@ -42,8 +42,27 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_avatar_invite_round",
   // Le hors ligne choisi à la main (`core/…/connectivity/monitor.rs`).
   "tentacle_offline_manual",
+  // Le premier choix des goûts, montré une fois par compte et par appareil (`core/…/discovery/door_cold.rs`), et le temps de
+  // la soirée (`core/…/discovery/time_budget`).
+  "tentacle_coldstart_ack",
+  "tentacle_reco_time_budget",
+  // Le dernier mot du serveur sur le droit de garder (`core/…/offline/runtime/surface.rs`).
+  "tentacle_offline_keep_right",
+  // L'économie de données (`core/…/connectivity/data_saver.rs`).
+  "tentacle_data_saver",
   // Le sous-titre retenu d'une bande-annonce à la suivante, par compte (`core/…/discovery/trailer_show.rs`).
   "tentacle_trailer_subtitle:",
+  // Octave : la transition douce, la lecture continue, la répétition et l'aléatoire retenus (`core/…/octave`).
+  "tentacle_octave_crossfade",
+  "tentacle_octave_continuous",
+  "tentacle_octave_play_modes",
+  // Le tri choisi pour chaque bibliothèque (`core/…/library/wall/sort.rs`) et les recherches récentes (`library/search/history.rs`).
+  "tentacle_library_sorts",
+  "tentacle_recent_searches",
+  // Le débit mesuré de chaque lien, pour la qualité automatique (`core/…/playback/session/link.rs`).
+  "tentacle_player_links",
+  // La conversion en cours, à libérer au lancement si l'app est tuée en pleine lecture (`core/…/session/leftover.rs`).
+  "tentacle_encodage_en_cours",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);
