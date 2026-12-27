@@ -15,13 +15,25 @@ export interface ScreenScrollProps {
   /** Le premier contenu commence sous l'en-tête. Non pour une page qui s'ouvre sur une image (d'office non). */
   belowHeader?: boolean;
   onScrollY?: (y: number) => void;
+  /** Votre propre prise (`useScreenScroll()`), pour mener la page quelque part ; `onScrollY` se donne alors à elle. */
+  scroll?: ScrollHold;
   refreshControl?: ReactElement<RefreshControlProps>;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
 }
 
-export function ScreenScroll({ children, belowHeader = false, onScrollY, refreshControl, style, contentContainerStyle }: ScreenScrollProps) {
-  const { ref, onScroll, scrollEventThrottle, scrollY } = useScreenScroll({ onScrollY });
+type ScrollHold = ReturnType<typeof useScreenScroll>;
+
+export function ScreenScroll({ onScrollY, scroll, ...page }: ScreenScrollProps) {
+  return scroll ? <Page scroll={scroll} {...page} /> : <OwnScroll onScrollY={onScrollY} {...page} />;
+}
+
+function OwnScroll({ onScrollY, ...page }: Omit<ScreenScrollProps, "scroll">) {
+  return <Page scroll={useScreenScroll({ onScrollY })} {...page} />;
+}
+
+function Page({ scroll, children, belowHeader = false, refreshControl, style, contentContainerStyle }: Omit<ScreenScrollProps, "onScrollY" | "scroll"> & { scroll: ScrollHold }) {
+  const { ref, onScroll, scrollEventThrottle, scrollY } = scroll;
   const insets = useShellInsets();
   useSceneEdge();
   return (

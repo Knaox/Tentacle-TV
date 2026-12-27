@@ -1,13 +1,13 @@
 import { memo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
 import type { ExtSeasonPickLabel } from "@tentacle-tv/core/generated/ExtSeasonPickLabel";
 import type { ExtSeasonPickRow } from "@tentacle-tv/core/generated/ExtSeasonPickRow";
-import { Button, Icon, Press, Tag, Title, Txt } from "@/kit";
+import { Button, Lines, Title, Txt } from "@/kit";
 import { toast } from "@/kit/shell";
-import { haptic } from "@/utils/haptics";
+import { CheckLine } from "@/extensionViews/fields/CheckLine";
 
 type Words = TFunction<["requests", "titleMobile", "cards"]>;
 
@@ -52,7 +52,6 @@ export const SeasonPickBody = memo(function SeasonPickBody({ titleKey, name, ser
     refused: failure,
   });
   const toggle = (number: number) => {
-    haptic("select");
     setChecked((now) => (now.includes(number) ? now.filter((one) => one !== number) : [...now, number]));
   };
   const chosen = pick?.chosen ?? [];
@@ -60,7 +59,7 @@ export const SeasonPickBody = memo(function SeasonPickBody({ titleKey, name, ser
     <>
       <Title size="card" lines={3}>{name}</Title>
       <Txt tone="ink3" style={st.hint}>{pick?.message ? t(MESSAGES[pick.message]) : t("titleMobile:seasonsHint")}</Txt>
-      {pick?.rows?.map((row) => <SeasonLine key={`${row.label.kind}${row.number}`} row={row} words={t} onPress={toggle} />)}
+      <Lines>{pick?.rows?.map((row) => <SeasonLine key={`${row.label.kind}${row.number}`} row={row} words={t} onPress={toggle} />)}</Lines>
       <Button kind="action" icon="plus-bold" wide disabled={chosen.length === 0} busy={send.pending} onPress={() => void send.run(chosen)} style={st.send}>
         {chosen.length > 0 ? t("seasonsSubmit", { count: chosen.length }) : t("seasonsSubmitIdle")}
       </Button>
@@ -74,24 +73,10 @@ function SeasonLine({ row, words: t, onPress }: { row: ExtSeasonPickRow; words: 
   const status = row.status;
   const said = status ? (status.kind === "inLibrary" ? t("seasonInLibrary") : status.label) : null;
   const tone = status?.kind === "stated" && status.tone === "pending" ? "warn" : "ok";
-  const words = (
-    <View style={st.words}>
-      <Txt kind="row" tone={status ? "ink3" : "ink"}>{title}</Txt>
-      {note ? <Txt kind="note" tone="ink3">{note}</Txt> : null}
-    </View>
-  );
-  if (status) return <View accessible accessibilityLabel={[title, note, said].filter(Boolean).join(", ")} style={st.line}>{words}{said ? <Tag tone={tone}>{said}</Tag> : null}</View>;
-  return (
-    <Press role="checkbox" state={{ checked: row.selected }} label={[title, note].filter(Boolean).join(", ")} scale={0.985} onPress={() => onPress(row.number)} style={st.line}>
-      {words}
-      <Icon name={row.selected ? "check_circle-fill" : "check_circle-regular"} size={24} tone={row.selected ? "key" : "ink3"} />
-    </Press>
-  );
+  return <CheckLine title={title} note={note} on={row.selected} locked={status !== null} said={said} tone={tone} onPress={() => onPress(row.number)} />;
 }
 
 const st = StyleSheet.create({
   hint: { marginTop: 6, marginBottom: 8 },
-  line: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8 },
-  words: { flex: 1, minWidth: 0 },
   send: { marginTop: 16 },
 });

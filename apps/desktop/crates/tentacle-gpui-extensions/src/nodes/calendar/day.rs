@@ -5,9 +5,9 @@ use tentacle_gpui_kit::components::{IconButton, TitleSize, title};
 use tentacle_gpui_kit::theme::{self, Scope};
 use tentacle_gpui_kit::{Icon, bench, i18n, motion, t};
 
-use super::days::{parse, weekday, weekday_long};
 use crate::look;
 use crate::pane::Pane;
+use tentacle_client::view_days::{parse, weekday, weekday_long};
 
 const PAD: f32 = 22.0;
 const GAP: f32 = 16.0;
@@ -16,7 +16,7 @@ const POSTER: f32 = 132.0;
 /// « Vendredi 25 » ; un texte qui n'est pas une date reste tel quel. PUR.
 pub(super) fn day_title(date: &str) -> String {
     match (weekday(date), parse(date)) {
-        (Some(at), Some((_, _, day))) => format!("{} {day}", weekday_long(at, i18n::current_lang())),
+        (Some(at), Some((_, _, day))) => format!("{} {day}", weekday_long(at, i18n::current_lang().code())),
         _ => date.to_owned(),
     }
 }

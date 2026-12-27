@@ -13,6 +13,8 @@ import { TIME, useCalm } from "@/kit/motion";
 import { useKitSize } from "@/kit/theme";
 import { useTheme } from "@/theme";
 import { ForYouHeader } from "@/components/reco/page/ForYouHeader";
+import { ExtensionHeader } from "@/extensionViews/pages/ExtensionHeader";
+import { useHasHead } from "@/extensionViews/pages/headStore";
 import { useOctaveLaunchRedirectPending } from "@/octave/launch/octaveLaunch";
 
 /**
@@ -37,7 +39,7 @@ const noBar = () => null;
  * Les onglets refaits passent sous la colonne d'iPad et posent leurs marges eux-mêmes. Les autres se posent à côté d'elle,
  * comme avant : un onglet refait s'ajoute ici.
  */
-const BLEED_TABS: ReadonlySet<string> = new Set(["index", "for-you", "libraries", "profile"]);
+const BLEED_TABS: ReadonlySet<string> = new Set(["index", "for-you", "libraries", "profile", "extensions"]);
 const BESIDE = {} as const;
 
 /** Un onglet quitté reste monté : il ne redemande rien au moteur tant qu'on ne le regarde pas. */
@@ -51,6 +53,8 @@ function tabLayout(screen: Parameters<typeof withScreenBoundary>[0] & { route: {
 
 /** L'en-tête à soi d'un onglet : il prend la place du commutateur et de la cloche. */
 const HEADERS = { "for-you": ForYouHeader } as const;
+/** Une page d'extension qui a des rubriques les met là ; sans elles, l'en-tête d'ordinaire. */
+const HEADERS_WITH_TABS = { ...HEADERS, extensions: ExtensionHeader } as const;
 
 /** De quel côté arrive l'onglet : celui où il est dans la barre. À peine, le temps d'un fondu. */
 const SHIFT = 14;
@@ -76,6 +80,7 @@ function TentacleTabs() {
   const { pad } = useKitSize();
   const options = useTabOptions(theme.colors.surface.s0);
   usePrefetchPluginBundles();
+  const headed = useHasHead();
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.surface.s0 }}>
       {/* Chaque onglet dans sa limite d'erreur : un onglet qui plante laisse la barre et les autres. */}
@@ -86,7 +91,7 @@ function TentacleTabs() {
         <Tabs.Screen name="extensions" />
         <Tabs.Screen name="profile" />
       </Tabs>
-      {pad ? null : <ShellHeader pieces={HEADERS} />}
+      {pad ? null : <ShellHeader pieces={headed ? HEADERS_WITH_TABS : HEADERS} />}
     </View>
   );
 }

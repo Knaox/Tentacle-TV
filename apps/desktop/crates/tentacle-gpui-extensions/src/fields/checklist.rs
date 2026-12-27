@@ -11,8 +11,8 @@ use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{bench, t};
 
 use super::FieldSet;
-use super::values::as_list;
 use crate::look;
+use tentacle_client::view_values::as_list;
 
 /// L'encre de marque de la pastille d'une prise (« Demandé » de CEF : violet sur violet pâle).
 fn brand_ink() -> look::ToneInk {

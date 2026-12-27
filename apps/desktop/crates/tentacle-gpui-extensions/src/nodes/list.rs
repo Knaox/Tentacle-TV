@@ -45,7 +45,7 @@ impl Pane {
             .children(self.collection_head(key, select.as_ref(), cx))
             .children(self.selection_bar(key, select.as_ref(), cx));
         // Des affiches qui arrivent : le mur (sa largeur se mesure ; à la première image, celle de la page).
-        if !compact && super::arrival_rules::is_wall(*look, *thumb, items) {
+        if !compact && tentacle_client::view_wall::is_wall(*look, *thumb, items) {
             let width = self.block_width(key, window);
             let all: Vec<&ViewListItem> = items.iter().chain(extra.iter()).collect();
             return list

@@ -16,7 +16,7 @@ export interface CardSheetTarget {
   variant: CardOverlayVariant;
   /**
    * Le visage Jellyfin de la carte. `null` : une recommandation hors
-   * bibliothèque — la portée l'envoie à la feuille des cartes Vigie.
+   * bibliothèque — la portée l'envoie à la feuille des cartes hors bibliothèque.
    */
   item: MediaItem | null;
   /** Le libellé de la carte : le titre de la feuille, lu par les lecteurs d'écran. */
@@ -65,7 +65,7 @@ export function landscapeSheetTarget(item: MediaItem): CardSheetTarget {
  * Une recommandation. En bibliothèque, son visage `MediaItem`
  * (`recoMarkerItem`) suffit à retrouver l'item — la feuille charge la fiche ;
  * hors bibliothèque, il n'y a pas d'item, et la portée (`CardSheetScope`)
- * ouvre la feuille des cartes Vigie (« Demander », Ma liste à l'arrivée).
+ * ouvre la feuille des cartes hors bibliothèque (« Demander », Ma liste à l'arrivée).
  */
 export function recoSheetTarget(reco: RecoRowItem): CardSheetTarget {
   return {

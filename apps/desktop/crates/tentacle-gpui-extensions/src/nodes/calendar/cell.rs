@@ -6,10 +6,10 @@ use tentacle_gpui_kit::cards::clip::CardClip;
 use tentacle_gpui_kit::components::{TitleSize, title};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD};
 
-use super::days::MonthDay;
 use super::mosaic::{corners, tiles};
 use crate::pane::Pane;
 use crate::{look, media};
+use tentacle_client::view_days::MonthDay;
 
 pub(super) const RADIUS: f32 = 14.0;
 
