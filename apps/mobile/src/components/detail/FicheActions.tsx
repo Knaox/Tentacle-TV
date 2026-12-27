@@ -56,7 +56,7 @@ export const PhoneActions = memo(function PhoneActions(props: FicheActionsProps)
       {left ? <Txt kind="note" tone="ink3" center style={st.left}>{left}</Txt> : null}
       <View style={st.four}>
         <TitleGesturesRow
-          states={view ? { list: view.watchlist, favorite: view.favorite, watched: view.watched } : null}
+          states={gestures.states} known={view !== undefined}
           canList={view?.canList} onList={gestures.setList} onFavorite={gestures.setFavorite} onWatched={gestures.setWatched} keep={keep}
         />
       </View>
@@ -83,18 +83,17 @@ export const PadActions = memo(function PadActions(props: FicheActionsProps) {
   const { view, gestures, keep, trailer } = props;
   const { play, label, left, aim, open } = useFichePlay(props);
   const together = useWatchTogetherTitle(view);
-  const states = gestures.view;
-  const off = !states;
-  const listed = states?.canList ?? true;
+  const { states } = gestures;
+  const listed = gestures.view?.canList ?? true;
   return (
     <>
       <View style={st.pad}>
         {play !== null ? <Button kind="action" icon="play-fill" disabled={!play} onPressIn={aim} onPress={open}>{label}</Button> : null}
         {trailer.open ? <Button kind="glass" icon="monitor_play-regular" onPress={trailer.open}>{t("trailer")}</Button> : null}
         {together ? <Button kind="glass" icon="users_three-regular" busy={together.busy} label={together.label} onPress={together.run}>{t("together")}</Button> : null}
-        {listed ? <ToggleButton kind="glass" icon="bookmark_simple" label={t("list")} on={states?.watchlist ?? false} onChange={gestures.setList} disabled={off} /> : null}
-        {listed ? <ToggleButton kind="glass" icon="heart" label={t("favorite")} on={states?.favorite ?? false} onChange={gestures.setFavorite} disabled={off} /> : null}
-        <ToggleButton kind="glass" icon="check_circle" label={t("watched")} on={states?.watched ?? false} onChange={gestures.setWatched} disabled={off} />
+        {listed ? <ToggleButton kind="glass" icon="bookmark_simple" label={t("list")} on={states.watchlist ?? null} onChange={gestures.setList} /> : null}
+        {listed ? <ToggleButton kind="glass" icon="heart" label={t("favorite")} on={states.favorite ?? null} onChange={gestures.setFavorite} /> : null}
+        <ToggleButton kind="glass" icon="check_circle" label={t("watched")} on={states.played ?? null} onChange={gestures.setWatched} />
         {keep ? (
           <RoundButton
             kind="glass" label={keep.label} busy={keep.state === "active"} onPress={keep.open}

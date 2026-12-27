@@ -45,8 +45,8 @@ const GONE = new Set(["jellyfin_not_found", "jellyfin_forbidden", "unreadable"])
  */
 export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenProps) {
   const fiche = useCoreQuery(ficheIntent(itemId));
-  const gestures = useTitleGestures(itemId);
   const view = fiche.data;
+  const gestures = useTitleGestures(itemId, view);
   // Pas de couleurs avant de connaître les images : demandées trop tôt, celles du thème prendraient le nom de celles du film.
   const face = useLook(view ? ficheLook(itemId, view) : { id: "" });
   const { state } = useConnectivity();
