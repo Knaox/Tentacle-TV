@@ -88,7 +88,7 @@ fn a_skip_waits_for_everyone_and_its_refusal_is_told() {
     let mut app = in_a_room(Some("film1"));
     app.jellyfin.borrow_mut().segments = json!({ "Items": [
         { "Id": "s", "ItemId": "film1", "Type": "Intro", "StartTicks": 100_000_000, "EndTicks": 900_000_000 }] });
-    let at = |now: u64, ready: bool| {
+    let at = |now: i64, ready: bool| {
         json!({ "paused": !ready, "positionTicks": 130_000_000.0, "stateAtServerTime": now, "allReady": ready,
             "waitingForUserIds": if ready { json!([]) } else { json!(["hote"]) } })
     };
