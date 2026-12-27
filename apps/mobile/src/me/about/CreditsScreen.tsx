@@ -36,7 +36,7 @@ export function CreditsScreen() {
       <Bill rows={BILL.map(({ role, names }) => ({ role: t(`mueSettings:credits.${role}`), names }))} />
       <Panel>
         <Row title={t("licensesTitle")} note={t("settingsMobile:me.licensesNote")} onPress={() => router.push("/licenses")} />
-        <Row title={t("sourceCode")} note={source} plain onPress={() => void Linking.openURL(source)} />
+        <Row title={t("sourceCode")} note={source.replace("https://", "")} plain onPress={() => void Linking.openURL(source)} />
       </Panel>
       <Txt kind="note" tone="ink3" style={st.legal}>{t("tentacleLicense", { version: APP_VERSION })}</Txt>
       <Caption>{t("mueSettings:credits.details")}</Caption>

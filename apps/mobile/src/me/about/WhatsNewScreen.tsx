@@ -4,11 +4,12 @@ import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
+import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { AppearanceReadyTheme } from "@tentacle-tv/core/generated/AppearanceReadyTheme";
 import type { WhatsNewScenePoster } from "@tentacle-tv/core/generated/WhatsNewScenePoster";
-import { Press, Title, Txt, useKitSize, useSkin } from "@/kit";
+import { Picture, Press, Title, Txt, useKitSize, useSkin } from "@/kit";
 import { useGoToRoot } from "@/kit/shell";
 import { MePage } from "../parts/Page";
 
@@ -22,10 +23,10 @@ export function WhatsNewScreen() {
   const { data: media } = useCoreQuery({ domain: "library", type: "whatsNewMedia" } as const);
   const { data: themes } = useCoreQuery({ domain: "appearance", type: "themes" } as const);
   const posters = media?.posters ?? NONE;
-  const first = posters.find((one) => one.backdropUrl);
+  const first = posters[0];
   const stories: { key: "film" | "touch" | "color"; art: ReactNode; go: () => void }[] = [
     { key: "film", art: <Themes ready={themes?.ready ?? []} />, go: () => router.push("/profile/colors") },
-    { key: "touch", art: <Backdrop url={first?.backdropUrl ?? media?.backdropUrl ?? null} />, go: () => { if (first) router.push(`/media/${first.id}` as Href); else goToRoot("/"); } },
+    { key: "touch", art: <Posters posters={posters} />, go: () => { if (first) router.push(`/media/${first.id}` as Href); else goToRoot("/"); } },
     { key: "color", art: <Strips posters={posters} />, go: () => goToRoot("/libraries") },
   ];
   return (
@@ -61,7 +62,18 @@ function Themes({ ready }: { ready: readonly AppearanceReadyTheme[] }) {
   );
 }
 
-const Backdrop = ({ url }: { url: string | null }) => (url ? <Image source={url} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} /> : null);
+/** Trois affiches entières, celle du milieu devant : une image recadrée au hasard montre parfois un grand aplat blanc. */
+function Posters({ posters }: { posters: readonly WhatsNewScenePoster[] }) {
+  const { styles } = useSkin();
+  const [front, left, right] = posters;
+  return (
+    <Animated.View style={[st.fill, st.table, styles.fill.bg1]}>
+      {left ? <Picture source={left.url} name={left.title} radius={10} style={[st.side, { marginRight: -14 }]} /> : null}
+      {front ? <Picture source={front.url} name={front.title} radius={12} style={st.front} /> : null}
+      {right ? <Picture source={right.url} name={right.title} radius={10} style={[st.side, { marginLeft: -14 }]} /> : null}
+    </Animated.View>
+  );
+}
 
 const Strips = ({ posters }: { posters: readonly WhatsNewScenePoster[] }) => (
   <View style={st.fill}>{posters.map((one) => <Image key={one.id} source={one.url} style={st.strip} contentFit="cover" accessible={false} />)}</View>
@@ -77,4 +89,7 @@ const st = StyleSheet.create({
   theme: { flex: 1, paddingHorizontal: 8, paddingTop: 12 },
   key: { height: 24, borderRadius: 12 },
   strip: { flex: 1 },
+  table: { alignItems: "center", justifyContent: "center" },
+  front: { width: 108, zIndex: 1 },
+  side: { width: 88 },
 });

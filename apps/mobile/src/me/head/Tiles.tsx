@@ -52,7 +52,7 @@ const Tile = memo(function Tile({ icon, name, note, onPress }: TileProps) {
       <Icon name={icon} size={21} tone="key" />
       <View style={st.words}>
         <Txt kind="strong" lines={2}>{name}</Txt>
-        <Txt kind="note" tone="ink3" lines={1}>{note || " "}</Txt>
+        <Txt kind="note" tone="ink3" lines={2}>{note || " "}</Txt>
       </View>
     </Press>
   );
