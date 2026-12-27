@@ -96,7 +96,7 @@ function Body({ library, headY, slide, remember = false, aimed, setAimed }: Libr
   const { state, sorts, apply } = browse;
   const wall = useWall(id, state, images, useDataSaverActive());
   useHandsOff(scrollY, wall.hold);
-  usePlace({ id, remember, scroll, top, sky: insets.top, titles: wall.tiles.length, asked: state ? JSON.stringify(state) : null });
+  usePlace({ id, remember, scroll, top, sky: insets.top, titles: wall.tiles.length, whole: wall.tiles.length >= wall.total, asked: state ? JSON.stringify(state) : null });
   useAnimatedReaction(() => scrollY.value, (y) => { if (headY) headY.value = y; }, [headY]);
 
   const facts = useCoreQuery({ domain: "library", type: "wallFacts", libraryId: id });
