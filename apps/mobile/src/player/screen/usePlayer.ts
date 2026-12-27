@@ -12,8 +12,7 @@ import { useAirPlay } from "../outputs/useAirPlay";
 import { useAway } from "../outputs/useAway";
 import { useCast, type Cast } from "../outputs/useCast";
 import { usePip, type Pip } from "../outputs/usePip";
-import { useRoom, type Room } from "../room/useRoom";
-import { useRoomStart } from "../room/useRoomStart";
+import { useBenchProbe } from "@/watchTogether/player/useBenchProbe";
 import { refreshAfterWatching } from "../session/oldCaches";
 import type { PlayerSession } from "../session/playerSession";
 import type { SessionView } from "../session/sessionView";
@@ -23,8 +22,6 @@ import { useOpening, usePlayerSession } from "./usePlayerSession";
 export interface PlayerParts {
   session: PlayerSession;
   view: SessionView;
-  /** Les gestes de lecture : dans une salle, ils passent par elle. */
-  room: Room;
   cast: Cast;
   pip: Pip;
   airPlay: ReturnType<typeof useAirPlay>;
@@ -43,13 +40,13 @@ export interface PlayerParts {
   leave: () => void;
 }
 
-/** Tout ce que l'écran du lecteur assemble : la séance, la salle, les sorties de l'image, la télécommande, les chemins. */
+/** Tout ce que l'écran du lecteur assemble : la séance, les sorties de l'image, la télécommande, les chemins. */
 export function usePlayer(target: PlayTarget, back: () => void, straighten: () => Promise<void>): PlayerParts {
   const { itemId } = target;
   const router = useRouter();
   const caches = useQueryClient();
   const exits = useRef<(to: PlayerExit) => void>(() => undefined);
-  const { session, view, hearEffects, fold } = usePlayerSession(exits);
+  const { session, view, fold } = usePlayerSession(exits);
   const { item, state } = view;
   const [finished, setFinished] = useState<PlaybackWatchItem | null>(null);
 
@@ -62,13 +59,11 @@ export function usePlayer(target: PlayTarget, back: () => void, straighten: () =
     const to = session.read().item?.[neighbour]?.itemId;
     if (to) go(to);
   }, [session, go]);
-  const own = useMemo(() => ({ next: () => goTo("nextEpisode"), previous: () => goTo("previousEpisode") }), [goTo]);
-
-  const start = useRoomStart(itemId, item, own);
-  const reopen = useOpening(
-    session, start.startSeconds !== null ? { ...target, startSeconds: start.startSeconds } : target, { hold: start.hold, inRoom: start.active },
-  );
-  const room = useRoom({ itemId, start, session, view, hearEffects });
+  const { next, previous } = useMemo(() => ({ next: () => goTo("nextEpisode"), previous: () => goTo("previousEpisode") }), [goTo]);
+  const setPaused = useCallback((paused: boolean) => session.askPaused(paused), [session]);
+  const seekBy = useCallback((delta: number) => session.seekBy(delta), [session]);
+  const reopen = useOpening(session, target);
+  useBenchProbe(itemId, session);
 
   /** On ne part qu'une fois, d'un écran debout : ce que la page découvre l'est aussi. */
   const gone = useRef(false);
@@ -89,7 +84,7 @@ export function usePlayer(target: PlayTarget, back: () => void, straighten: () =
   const setPicture = useCallback((width: number, height: number) => setPictureSize({ width, height }), []);
   const pip = usePip({
     paused: view.paused, started: view.started, ended: view.ended || finished !== null, failed: problem !== null, remote: airPlay.active || cast.active,
-    picture, setPaused: room.setPaused, seekBy: room.seekBy, enterOwn: () => session.currentSurface()?.enterPictureInPicture(), onClosed: leave,
+    picture, setPaused, seekBy, enterOwn: () => session.currentSurface()?.enterPictureInPicture(), onClosed: leave,
   });
   useAway(session, pip.active || cast.active);
 
@@ -97,7 +92,7 @@ export function usePlayer(target: PlayTarget, back: () => void, straighten: () =
     switch (to.kind) {
       case "episode": return go(to.itemId);
       case "page": return replace(`/media/${to.itemId}`);
-      case "next": return start.next();
+      case "next": return next();
       case "end": {
         // Le film est vu : la séance le dit à Jellyfin maintenant, pas quand on quittera la page.
         setFinished(session.read().item);
@@ -125,15 +120,15 @@ export function usePlayer(target: PlayTarget, back: () => void, straighten: () =
   }, [session, reopen, target.startSeconds, router, replace, leave]);
 
   usePlayerRemote({
-    stop: leave, next: start.next, previous: start.previous,
-    pause: () => room.setPaused(true), play: () => room.setPaused(false), isPaused: () => session.read().paused,
-    seekTo: room.seekTo, positionSeconds: () => session.clock.read().position,
+    stop: leave, next, previous,
+    pause: () => setPaused(true), play: () => setPaused(false), isPaused: () => session.read().paused,
+    seekTo: (seconds) => session.seekTo(seconds), positionSeconds: () => session.clock.read().position,
     audio: (index) => session.gesture({ kind: "audio", index }),
     subtitle: (index) => session.gesture({ kind: "subtitle", index }),
   });
 
   return {
-    session, view, room, cast, pip, airPlay, picture, setPicture, problem, act, finished, go, again, leave,
-    next: item?.nextEpisode ? start.next : undefined, previous: item?.previousEpisode ? start.previous : undefined,
+    session, view, cast, pip, airPlay, picture, setPicture, problem, act, finished, go, again, leave,
+    next: item?.nextEpisode ? next : undefined, previous: item?.previousEpisode ? previous : undefined,
   };
 }

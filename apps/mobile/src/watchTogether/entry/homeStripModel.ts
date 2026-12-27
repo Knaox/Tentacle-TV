@@ -1,33 +1,21 @@
 /**
- * Watch Together — la bande de l'accueil, UNE ligne à la fois, en module PUR.
- * Par ordre d'importance :
- *  1. une invitation à l'affinité de MA salle à laquelle je ne participe pas ;
- *  2. ma salle joue un titre (« Lecture de groupe en cours · Rejoindre ») ;
- *  3. je suis dans une salle sans lecture (« Votre groupe · Voir le groupe ») ;
- *  4. des invitations attendent (« Invitations · N ») ;
- *  5. le compte est en séance sur un AUTRE appareil (« Rejoindre ici ? »),
- *     masquable pour la séance.
- * Rien sinon — et rien du tout porte fermée (l'hôte n'est pas monté).
+ * LA LIGNE DE L'ACCUEIL, une seule à la fois, par ordre d'importance. Pur.
+ *  1. le groupe a lancé l'affinité et je n'y suis pas ;
+ *  2. on regarde un titre dans mon groupe ;
+ *  3. je suis dans un groupe ;
+ *  4. des invitations attendent ;
+ *  5. le compte est dans un groupe sur un AUTRE appareil (masquable).
  */
+import type { WtAffinityView } from "@tentacle-tv/core/generated/WtAffinityView";
+import type { WtSessionView } from "@tentacle-tv/core/generated/WtSessionView";
 
-export type HomeStripKind = "affinity" | "playing" | "group" | "invites" | "elsewhere" | null;
+export type HomeStripKind = "affinity" | "playing" | "group" | "invites" | "elsewhere";
 
-export interface HomeStripInput {
-  inGroup: boolean;
-  groupItemId: string | null;
-  /** Une séance d'affinité tourne dans la salle et je n'y participe pas (pilule non masquée). */
-  affinityInvite: boolean;
-  inviteCount: number;
-  elsewhere: boolean;
-  elsewhereDismissed: boolean;
-}
+type Session = Pick<WtSessionView, "isInGroup" | "live" | "elsewhere"> & { invites: readonly unknown[] };
 
-export function homeStripKind(input: HomeStripInput): HomeStripKind {
-  if (input.inGroup) {
-    if (input.affinityInvite) return "affinity";
-    return input.groupItemId ? "playing" : "group";
-  }
-  if (input.inviteCount > 0) return "invites";
-  if (input.elsewhere && !input.elsewhereDismissed) return "elsewhere";
-  return null;
+export function homeStripKind(session: Session | null, pill: WtAffinityView["pill"], elsewhereDismissed: boolean): HomeStripKind | null {
+  if (!session) return null;
+  if (session.isInGroup) return pill ? "affinity" : session.live ? "playing" : "group";
+  if (session.invites.length > 0) return "invites";
+  return session.elsewhere && !elsewhereDismissed ? "elsewhere" : null;
 }

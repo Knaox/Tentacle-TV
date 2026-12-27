@@ -29,7 +29,7 @@ interface Props {
   player: PlayerParts;
   layout: PlayerLayout;
   group: { members: number; unread: number; toggle: () => void } | null;
-  groupLayers: ReactNode;
+  groupLayers: (controls: boolean) => ReactNode;
   turn: { turned: boolean; turn: () => void };
   /** Les commandes paraissent ou se retirent : la barre d'état les suit. */
   onControls: (shown: boolean) => void;
@@ -41,7 +41,7 @@ interface Props {
  */
 export function PlayerLayers({ player, layout, group, groupLayers, turn, onControls }: Props) {
   const { t } = useTranslation("player");
-  const { session, view, room, cast, pip, airPlay, problem, finished } = player;
+  const { session, view, cast, pip, airPlay, problem, finished } = player;
   const { item, state, overlay, presence, paused, started } = view;
   const line = useByline(item, state?.kept != null);
   const finishedLine = useByline(finished);
@@ -64,9 +64,9 @@ export function PlayerLayers({ player, layout, group, groupLayers, turn, onContr
   const notice = usePlayerNotice(session, view);
   const why = useQualityWhy(state?.quality.drop ?? null);
 
-  const playPause = useCallback(() => { room.setPaused(!session.read().paused); wake(); }, [room, session, wake]);
-  const seekBy = useCallback((delta: number) => { room.seekBy(delta); wake(); }, [room, wake]);
-  const seekTo = useCallback((seconds: number) => { room.seekTo(seconds); wake(); }, [room, wake]);
+  const playPause = useCallback(() => { session.askPaused(!session.read().paused); wake(); }, [session, wake]);
+  const seekBy = useCallback((delta: number) => { session.seekBy(delta); wake(); }, [session, wake]);
+  const seekTo = useCallback((seconds: number) => { session.seekTo(seconds); wake(); }, [session, wake]);
   const onOverlay = useCallback((gesture: PlaybackOverlayGesture) => session.gesture({ kind: "overlay", gesture }), [session]);
 
   if (problem) return <ProblemPage layout={layout} problem={problem} item={item} onAction={player.act} onClose={player.leave} />;
@@ -98,7 +98,7 @@ export function PlayerLayers({ player, layout, group, groupLayers, turn, onContr
       {!page && notice ? (
         <View pointerEvents="box-none" style={[st.notice, { top: layout.headBottom }]}><NoticeCard key={notice.key} notice={notice} low={layout.land && !layout.pad} /></View>
       ) : null}
-      {page ? null : groupLayers}
+      {page ? null : groupLayers(hud)}
       <Appear when={view.opening || state?.diagnosing === true} style={StyleSheet.absoluteFill} duration={260}>
         <OpeningPage layout={layout} item={item} line={line} prepared={state?.prepared ?? false} onClose={player.leave} />
       </Appear>

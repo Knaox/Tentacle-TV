@@ -52,9 +52,9 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   taste: { motion: "rise", edge: false, chrome: "none", bleed: true },
   stats: { motion: "slide" },
 
-  // Des liens profonds : la page note la demande et rend la main à l'accueil, elle ne se montre pas.
-  "watch-together/index": { motion: "none" },
-  "watch-together/affinity": { motion: "none" },
+  // « Votre groupe », et l'affinité : ses cartes se lancent de côté, le bord de l'écran leur est laissé.
+  "watch-together/index": { motion: "slide", bleed: true, column: true },
+  "watch-together/affinity": { motion: "slide", bleed: true, edge: false, chrome: "none" },
 
   // Sur cet appareil
   "on-device/index": { motion: "slide", column: true, bleed: true },
@@ -92,6 +92,7 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   // Bancs de développement : seuls à l'écran.
   "dev/kit": { motion: "slide", chrome: "none" },
   "dev/core-data": { motion: "slide", chrome: "none" },
+  "dev/room": { motion: "slide", bleed: true },
   "dev/reorder": { motion: "slide", chrome: "none" },
   // Le banc des mouvements vit DANS la coquille : c'est elle qu'il éprouve.
   "dev/motion": { motion: "slide", bleed: true },

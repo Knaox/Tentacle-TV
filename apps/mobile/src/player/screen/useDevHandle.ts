@@ -23,9 +23,9 @@ export function useDevHandle(player: PlayerParts): void {
         };
       },
       gesture: (...args: Parameters<PlayerParts["session"]["gesture"]>) => latest.current.session.gesture(...args),
-      pause: (paused: boolean) => latest.current.room.setPaused(paused),
-      seekTo: (seconds: number) => latest.current.room.seekTo(seconds),
-      seekBy: (delta: number) => latest.current.room.seekBy(delta),
+      pause: (paused: boolean) => latest.current.session.askPaused(paused),
+      seekTo: (seconds: number) => latest.current.session.seekTo(seconds),
+      seekBy: (delta: number) => latest.current.session.seekBy(delta),
       go: (itemId: string) => latest.current.go(itemId),
       leave: () => latest.current.leave(),
     };

@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { homeStripKind, type HomeStripInput } from "./homeStripModel";
+import { homeStripKind } from "./homeStripModel";
 
-const none: HomeStripInput = {
-  inGroup: false, groupItemId: null, affinityInvite: false, inviteCount: 0, elsewhere: false, elsewhereDismissed: false,
-};
+const alone = { isInGroup: false, live: false, elsewhere: null, invites: [] };
+const elsewhere = { groupId: "g", hostUsername: "Malo", itemId: null, memberCount: 2, deviceCount: 1 };
+const pill = { kind: "movie" as const, startedBy: "Malo", sessionId: 1 };
 
-describe("homeStripKind", () => {
+describe("la ligne de l'accueil", () => {
   it("rien quand il n'y a rien", () => {
-    expect(homeStripKind(none)).toBeNull();
+    expect(homeStripKind(null, null, false)).toBeNull();
+    expect(homeStripKind(alone, null, false)).toBeNull();
   });
-  it("en salle : l'affinité d'abord, puis la lecture, puis le groupe", () => {
-    expect(homeStripKind({ ...none, inGroup: true, groupItemId: "i", affinityInvite: true })).toBe("affinity");
-    expect(homeStripKind({ ...none, inGroup: true, groupItemId: "i" })).toBe("playing");
-    expect(homeStripKind({ ...none, inGroup: true })).toBe("group");
+  it("dans un groupe : l'affinité, puis la lecture, puis le groupe", () => {
+    const inGroup = { ...alone, isInGroup: true };
+    expect(homeStripKind({ ...inGroup, live: true }, pill, false)).toBe("affinity");
+    expect(homeStripKind({ ...inGroup, live: true }, null, false)).toBe("playing");
+    expect(homeStripKind(inGroup, null, false)).toBe("group");
   });
-  it("hors salle : les invitations avant l'autre appareil", () => {
-    expect(homeStripKind({ ...none, inviteCount: 2, elsewhere: true })).toBe("invites");
-    expect(homeStripKind({ ...none, elsewhere: true })).toBe("elsewhere");
-    expect(homeStripKind({ ...none, elsewhere: true, elsewhereDismissed: true })).toBeNull();
+  it("hors d'un groupe : les invitations avant l'autre appareil", () => {
+    expect(homeStripKind({ ...alone, invites: [{}], elsewhere }, null, false)).toBe("invites");
+    expect(homeStripKind({ ...alone, elsewhere }, null, false)).toBe("elsewhere");
+    expect(homeStripKind({ ...alone, elsewhere }, null, true)).toBeNull();
   });
 });
