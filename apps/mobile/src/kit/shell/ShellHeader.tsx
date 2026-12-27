@@ -7,6 +7,7 @@
 import { memo, useMemo, useRef, type ComponentType } from "react";
 import { useSegments } from "expo-router";
 import { StyleSheet, View } from "react-native";
+import { useDerivedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFunctionHere } from "@tentacle-tv/api-client";
 import { ChromeVeilLayer } from "@/components/navigation/ChromeVeilLayer";
@@ -22,13 +23,16 @@ import { useDataSaverActive } from "@/offline/useDataSaver";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
 import { useProfileSwitchOffered } from "@/profileSwitch/profileSwitchEntry";
+import { CountBadge } from "../components/Badge";
 import { Glass } from "../components/Glass";
+import { Press } from "../components/Press";
+import { Icon } from "../icons/Icon";
 import { AppThemeContext, buildAppTheme, useTheme } from "@/theme";
 import { ModeSwitch, useMusicOffered } from "./ModeSwitch";
 import { useAsLastTime } from "./useAsLastTime";
 import { SkinProvider } from "../theme";
 import { HeaderVeil } from "./HeaderVeil";
-import { useInkOver, useOwnPage } from "./pageUnder";
+import { useInkLead, useOwnPage } from "./pageUnder";
 import { useShell } from "./shellStore";
 import { HEADER, headerFootprint } from "./useShellInsets";
 
@@ -43,13 +47,17 @@ export const ShellHeader = memo(function ShellHeader({ pieces }: ShellHeaderProp
   const theme = useTheme();
   const face = useShell((s) => (tab ? s.faces[tab] : undefined));
   const page = useOwnPage();
-  const over = useInkOver(page, useSafeAreaInsets().top + HEADER.height / 2 + 4) === "light" && theme.scheme === "light";
+  const { scheme } = theme;
+  const { ink, shown } = useInkLead(page, useSafeAreaInsets().top + HEADER.height / 2 + 4);
+  const over = ink === "light" && scheme === "light";
+  // L'encre et les fonds passent AVEC le défilement ; le verre d'Apple et les pièces d'hier, au rendu qui suit.
+  const lead = useDerivedValue(() => (shown.value === "light" ? "dark" as const : scheme), [shown, scheme]);
   // Les pièces d'aujourd'hui lisent le thème de l'app, celles du kit la peau : les deux passent au sombre ensemble.
   const dark = useMemo(() => (theme.scheme === "light" ? buildAppTheme("dark") : theme), [theme]);
   return (
     <>
       <SkinProvider face={face}><HeaderVeil page={page} /></SkinProvider>
-      <SkinProvider mode={over ? "dark" : theme.scheme}>
+      <SkinProvider mode={over ? "dark" : scheme} lead={lead}>
         <AppThemeContext.Provider value={over ? dark : theme}><Own /></AppThemeContext.Provider>
       </SkinProvider>
     </>
@@ -95,7 +103,7 @@ const HeaderPieces = memo(function HeaderPieces() {
             ) : (
               <>
                 <View style={st.action}><HeaderContentMenu anchorTop={height} /></View>
-                {inbox ? <View style={st.action}><NotificationBell /></View> : null}
+                {inbox ? <View style={st.action}><NotificationBell trigger={bell} /></View> : null}
               </>
             )}
           </View>
@@ -106,7 +114,16 @@ const HeaderPieces = memo(function HeaderPieces() {
   );
 });
 
+const bell = (show: () => void, unread: number, label: string) => (
+  <Press label={label} onPress={show} style={st.bell}>
+    <Icon name="bell-regular" size={23} />
+    {unread > 0 ? <CountBadge count={unread} style={st.unread} /> : null}
+  </Press>
+);
+
 const st = StyleSheet.create({
+  bell: { width: HEADER.height, height: HEADER.height, alignItems: "center", justifyContent: "center" },
+  unread: { position: "absolute", top: 2, right: 1 },
   wrap: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 },
   grow: { flex: 1 },
