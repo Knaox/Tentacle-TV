@@ -56,6 +56,8 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_octave_crossfade",
   "tentacle_octave_continuous",
   "tentacle_octave_play_modes",
+  // Les ordres changés sans réseau, à rejouer (`core/…/octave/lists/outbox_driver.rs`).
+  "tentacle_octave_order_outbox",
   // Le tri choisi pour chaque bibliothèque (`core/…/library/wall/sort.rs`) et les recherches récentes (`library/search/history.rs`).
   "tentacle_library_sorts",
   "tentacle_recent_searches",
