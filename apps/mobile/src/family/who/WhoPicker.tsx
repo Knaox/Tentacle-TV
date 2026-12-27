@@ -68,6 +68,10 @@ function Picker({ board, failed = false, onOpened, onSignIn, onReload, onCancel,
     onSignIn, onStale: () => void onReload(), onBusy,
   });
   const { pin, opening, opened, notice, unreachable, choose, back, reached } = flow;
+  // La séance change pendant l'ouverture, et la liste se relit pour elle : les visages restent ceux du choix jusqu'au bout.
+  const chosenFrom = useRef(board);
+  if (!opening) chosenFrom.current = board;
+  const faces = chosenFrom.current ?? board;
 
   const pick = useCallback((tile: WhoTile) => {
     managing.current = false;
@@ -117,8 +121,8 @@ function Picker({ board, failed = false, onOpened, onSignIn, onReload, onCancel,
     <Animated.View style={[st.fill, styles.fill.stage]}>
       {troubled && !pin && !opening ? (
         <WhoTrouble onRetry={retry} onLeave={onLeave} onCancel={onCancel} />
-      ) : board ? (
-        <WhoBands tiles={board.tiles} chosen={pin ? null : opening} slow={slow} foot={foot} bottom={foot > 0 ? 0 : bottom} onPick={pick} />
+      ) : faces ? (
+        <WhoBands tiles={faces.tiles} chosen={pin ? null : opening} slow={slow} foot={foot} bottom={foot > 0 ? 0 : bottom} onPick={pick} />
       ) : (
         <View style={st.waiting}><Spinner size={30} /><Txt tone="ink2">{t("familyMobile:launch.loading")}</Txt></View>
       )}
