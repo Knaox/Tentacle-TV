@@ -2,10 +2,11 @@
 import { useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
+import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { MyFace } from "@/family/face/ProfileFace";
 import { openProfileSwitcher } from "@/family/profiles/profileSwitcherStore";
-import { Gutter, GutterProvider, Panel, Press, Row, Title, Txt, useContentWidth, useGutters, useKitSize } from "@/kit";
+import { Gutter, GutterProvider, Panel, Press, Row, Title, Txt, useContentWidth, useGutters, useKitSize, useSkin } from "@/kit";
 import { ScreenScroll } from "@/kit/navigation";
 import { useShellInsets } from "@/kit/shell";
 import { SignOut, VersionLine } from "./head/MeFoot";
@@ -27,6 +28,7 @@ export function MeSplit() {
   const { wide } = useKitSize();
   const { left, right } = useGutters();
   const insets = useShellInsets();
+  const { styles } = useSkin();
   const room = useContentWidth();
   const size = wide ? "wide" : "narrow";
   const list = LIST[size];
@@ -40,6 +42,7 @@ export function MeSplit() {
   const pane = room - list - GAP[size];
   return (
     <View style={st.split}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.fill.bg]} />
       <ScrollView
         style={{ width: left + list, flexGrow: 0 }} showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingLeft: left, paddingTop: insets.top + 22, paddingBottom: insets.bottom }}

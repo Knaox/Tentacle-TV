@@ -50,6 +50,7 @@ import { useTentacleHeld } from "@/octave/launch/tentacleHold";
 import { OctaveLaunchRedirect } from "@/octave/launch/OctaveLaunchRedirect";
 import { startupOverlayAllowed } from "@/octave/launch/tentacleOverlays";
 import { AccountLanguage } from "@/me/AccountLanguage";
+import { ProfileTheme } from "@/me/ProfileTheme";
 import { RestingSkin } from "@/kit/theme";
 import { MotionStack } from "@/kit/navigation/MotionStack";
 import { ROUTE_MOTION, routeOptions } from "@/kit/navigation/routeMotion";
@@ -193,6 +194,7 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {/* Les avertissements (serveur, TMDB, clé d'administration) : un à la fois, jamais sur le lecteur. */}
         <NoticeHost />
         {!showLoading ? <AccountLanguage /> : null}
+        {!showLoading ? <ProfileTheme /> : null}
         <RestingSkin />
         <MutationFailureBinding />
         {/* La musique est de toute l'app : son mini-lecteur, dans les deux modes. */}
