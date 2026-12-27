@@ -1,7 +1,8 @@
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
+import { useCorePrefetch } from "@tentacle-tv/api-client";
 import type { SceneTitle } from "@tentacle-tv/core/generated/SceneTitle";
 import { Pips, ResumeShelf, ScenePager, useResumeShelf, useSceneHeight, type ResumeItem } from "@/kit";
 import { useHeaderFace } from "@/kit/shell/shellStore";
@@ -10,6 +11,7 @@ import { usePhrases } from "@/components/titles/usePhrases";
 import { leftText, whyText } from "@/components/titles/words";
 import { titleOfCard } from "@/title/titleAsks";
 import { openTitleSheet } from "@/title/titleSheetStore";
+import { titleSheetIntent } from "@/title/useTitleGestures";
 import { SceneSlide } from "./SceneSlide";
 import type { DressedScene } from "./useSceneFaces";
 import { useSceneMarks } from "./useSceneMarks";
@@ -48,6 +50,9 @@ export const HomeStage = memo(function HomeStage({ scene: { model: served, faces
     spoken: t("homeMobile:resumeSpoken", { title: title.name }),
     scene: title,
   })), [resume, t]);
+  const prefetch = useCorePrefetch();
+  // Un appui reprend, un appui long ouvre la feuille : le doigt posé prépare les deux.
+  const aim = useCallback((item: ShelfItem) => { aimPlayer(item.key); void prefetch(titleSheetIntent(item.key)); }, [prefetch]);
   const shelved = shelf.length > 0;
   const foot = !follows && titles.length > 1
     ? <View style={st.pips}><Pips count={titles.length} place={place} label={t("homeMobile:sceneTitles", { count: titles.length })} /></View>
@@ -77,7 +82,6 @@ export const HomeStage = memo(function HomeStage({ scene: { model: served, faces
 });
 
 const keyOf = (title: SceneTitle) => title.id;
-const aim = (item: ShelfItem) => aimPlayer(item.key);
 const play = (item: ShelfItem) => openPlayer(item.key);
 const hold = (item: ShelfItem) => openTitleSheet(titleOfCard(item.scene.card));
 
