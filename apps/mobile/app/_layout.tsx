@@ -13,6 +13,7 @@ import { ErrorBoundary } from "@/providers/ErrorBoundary";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { AppProviders } from "@/providers/AppProviders";
 import { bootCore } from "@/core/coreBoot";
+import { whenStorageRead } from "@/core/storageStart";
 import { WatchTogetherProvider } from "@/watchTogether/WatchTogetherProvider";
 import { ServerUrlContext, useServerUrl } from "@/providers/ServerUrlContext";
 import { BrandSpinner } from "@/components/ui";
@@ -86,23 +87,13 @@ export default function RootLayout() {
   const { serverUrl } = useAppSession();
   const [fontsLoaded, fontError] = useAppFonts();
 
-  // Hydrate storage, read persisted values, init i18n
-  // Timeout 5s to prevent infinite splash on real iPhone if AsyncStorage hangs
+  // Relit le stockage (« pas encore lu » n'est jamais « déconnecté » : `storageStart.ts`), puis la langue et les réglages.
   useEffect(() => {
     let mounted = true;
 
     async function init() {
-      try {
-        await Promise.race([
-          storage.hydrate(),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("hydration_timeout")), 5000)
-          ),
-        ]);
-        bootCore(storage); // Le moteur Rust : une fois le stockage relu, sans que rien ne l'attende (`src/core/coreBoot.ts`).
-      } catch (e) {
-        console.warn("[RootLayout] Hydration failed:", e);
-      }
+      // Le moteur Rust démarre une fois le stockage relu, sans que rien ne l'attende (`src/core/coreBoot.ts`).
+      await whenStorageRead(() => storage.hydrate(), () => bootCore(storage));
       markBoot("hydrated");
       // L'ouverture du démarrage est décidée (quelques millisecondes, partie au
       // chargement) : la navigation ne se monte jamais avant qu'on sache si
