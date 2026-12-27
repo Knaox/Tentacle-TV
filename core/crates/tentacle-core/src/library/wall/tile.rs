@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::jellyfin::models::MediaItem;
 use crate::library::absent::merge::{is_absent, key_of};
 use crate::library::cards::image_url::CardImageSizes;
 use crate::library::cards::markers::CardStatusKind;
@@ -83,6 +84,12 @@ pub fn length(ticks: i64) -> Option<String> {
         1..60 => Some(format!("{minutes} min")),
         _ => Some(format!("{} h {:02}", minutes / 60, minutes % 60)),
     }
+}
+
+/// La durée de tous ses films ; un titre qui n'en est pas un : on n'en dit rien. PUR.
+pub fn whole_time(items: &[MediaItem]) -> Option<String> {
+    let one = |item: &MediaItem| (item.r#type == "Movie").then(|| item.run_time_ticks.unwrap_or(0));
+    items.iter().map(one).sum::<Option<i64>>().and_then(length)
 }
 
 pub fn minutes_of(ticks: Option<i64>) -> Option<f64> {

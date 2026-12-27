@@ -10,6 +10,8 @@ export interface ShellTab {
   count?: number;
   /** Un point : du travail en cours (des titres partent). */
   busy?: boolean;
+  /** Un nom que l'app n'a pas choisi (une extension) : trop long, c'est lui qui se coupe. */
+  borrowed?: boolean;
   spokenLabel?: string;
   onPress: () => void;
   onLongPress?: () => void;

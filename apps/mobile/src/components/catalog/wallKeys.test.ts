@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandAt, rowsAt, withTail, ghostRow } from "./wallKeys";
+import { bandAt, ghostRow, rowsAt, slotOf, spotAt, withTail } from "./wallKeys";
 
 describe("l'ordre montré d'un mur", () => {
   it("ne bouge pas sous le doigt : la suite se pose après", () => {
@@ -48,5 +48,26 @@ describe("les emplacements d'un mur", () => {
     for (const first of [0, 1, 5, 6, 997]) expect([...rows(first)].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5].map((at) => first + at));
     // Une rangée de défilement : une seule change de place.
     expect(rows(41).filter((row, at) => row !== rows(40)[at])).toEqual([46]);
+  });
+});
+
+describe("le bord à repères", () => {
+  // Quatre « # », un seul « A », quinze « B ».
+  const starts = [0, 4, 5];
+  it("donne à chaque repère la même place, et parcourt ses titres", () => {
+    expect(spotAt(0, starts, 20)).toBe(0);
+    expect(spotAt(0.34, starts, 20)).toBe(4);
+    expect(spotAt(0.66, starts, 20)).toBe(4);
+    expect(spotAt(0.67, starts, 20)).toBe(5);
+    expect(spotAt(1, starts, 20)).toBe(19);
+  });
+  it("ne sort jamais du mur", () => {
+    expect(spotAt(-3, starts, 20)).toBe(0);
+    expect(spotAt(9, starts, 20)).toBe(19);
+    expect(spotAt(0.5, [], 20)).toBe(-1);
+    expect(spotAt(0.5, [0], 0)).toBe(-1);
+  });
+  it("retrouve le repère d'un titre", () => {
+    expect([0, 3, 4, 5, 19].map((index) => slotOf(index, starts))).toEqual([0, 0, 1, 2, 2]);
   });
 });

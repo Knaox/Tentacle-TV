@@ -19,6 +19,8 @@ use crate::library::js_uri::encode_uri_component;
 #[ts(export)]
 pub enum CatalogFields {
     Grid,
+    /// Une grille entière et de quoi en dire les repères (`wall::marks`).
+    Marked,
     Light,
     #[default]
     Full,
@@ -154,6 +156,7 @@ pub fn catalog_filter_params(filters: &CatalogFilters) -> String {
 pub fn catalog_page_path(user_id: &str, library_id: &str, filters: &CatalogFilters, page_start: Option<i64>) -> String {
     let field_list = match filters.fields.unwrap_or_default() {
         CatalogFields::Grid => "RecursiveItemCount",
+        CatalogFields::Marked => "RecursiveItemCount,SortName,DateCreated",
         CatalogFields::Light => "PrimaryImageAspectRatio,RecursiveItemCount,MediaSources",
         CatalogFields::Full => "PrimaryImageAspectRatio,ProviderIds,Studios,RecursiveItemCount,MediaSources",
     };
