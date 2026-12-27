@@ -12,9 +12,8 @@
 import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { SearchX } from "lucide-react-native";
+import { Pencil, SearchX } from "lucide-react-native";
 import type { useListOrder } from "@tentacle-tv/api-client";
 import type { MusicEnrichSuggestion } from "@tentacle-tv/shared/music";
 import { enrichListRows, type ListRow } from "@tentacle-tv/shared/octave";
@@ -25,7 +24,7 @@ import { EmptyState, PillButton, TrackRowsSkeleton } from "../../pages/ui/ViewSt
 import { usePageMetrics } from "../../pages/ui/pageStyle";
 import { ListControls } from "../controls/ListControls";
 import { ReorderableTrackList } from "../reorder/ReorderableTrackList";
-import { GlassTextButton } from "./BarButtons";
+import { GlassIconButton, GlassTextButton } from "./BarButtons";
 import { MobileSelectionBar } from "../../pages/selection/MobileSelectionBar";
 import { SELECTION_BAR_ROOM, selectionBarBottom, useTrackSelection } from "../../pages/selection/useTrackSelection";
 
@@ -58,7 +57,6 @@ export function ListPage({ title, contextId, hero, natural, order, loading, empt
   const { t } = useTranslation("music");
   const { t: tl } = useTranslation("musicLists");
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const { gutter, bottomInset } = usePageMetrics();
   const scrollY = useSharedValue(0);
   const block = order.reorder?.block ?? null;
@@ -134,13 +132,19 @@ export function ListPage({ title, contextId, hero, natural, order, loading, empt
         suggestionActions={suggestionActions}
         footer={footer && !editing && !loading && natural.length > 0 ? footer(scrollY) : null}
       />
-      <PageTopBar title={title} scrollY={scrollY} threshold={320} />
-      {canEdit || actions ? (
-        <View style={[styles.actions, { top: insets.top + 4, right: gutter - 4 }]}>
-          {canEdit ? <GlassTextButton label={editing ? tl("done") : tl("edit")} strong={editing} onPress={() => setEditing(!editing)} /> : null}
-          {actions}
-        </View>
-      ) : null}
+      {/* Les gestes sont DANS la barre : posés par-dessus, le nom de la liste et « Modifier » s'écrivaient l'un sur l'autre. */}
+      <PageTopBar
+        title={title}
+        scrollY={scrollY}
+        threshold={320}
+        right={canEdit || actions ? (
+          <View style={styles.actions}>
+            {canEdit && editing ? <GlassTextButton label={tl("done")} strong onPress={() => setEditing(false)} /> : null}
+            {canEdit && !editing ? <GlassIconButton icon={Pencil} label={tl("edit")} onPress={() => setEditing(true)} /> : null}
+            {actions}
+          </View>
+        ) : null}
+      />
       {editing ? (
         <MobileSelectionBar
           count={chosenTracks.length}
@@ -160,5 +164,5 @@ export function ListPage({ title, contextId, hero, natural, order, loading, empt
 const styles = StyleSheet.create({
   page: { flex: 1 },
   hint: { paddingBottom: 8 },
-  actions: { position: "absolute", zIndex: 11, flexDirection: "row", alignItems: "center", gap: 8 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
 });
