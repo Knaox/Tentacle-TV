@@ -1,4 +1,5 @@
 import "react-native-reanimated";
+import "../modules/quiet-lists";
 import { useEffect, useState, useMemo, type ComponentProps } from "react";
 import { View, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
