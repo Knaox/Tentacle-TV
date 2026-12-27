@@ -24,11 +24,13 @@ const FILM_PAGES: Readonly<Record<string, string>> = {
 
 /** Les pages qui sont CHEZ un onglet, d'où qu'on y soit entré : ce que dit leur bouton de retour, ou leur nom. */
 const HOME_TABS: Readonly<Record<string, string>> = {
-  "library/[libraryId]": "libraries", family: "profile", avatars: "profile", "settings/devices": "profile",
+  "library/[libraryId]": "libraries", family: "profile", avatars: "profile", "profile/[section]": "profile", stats: "profile",
+  "settings/devices": "profile", "settings/invites": "profile", "settings/media-languages": "profile", "settings/password": "profile",
+  "admin/sessions": "profile", support: "profile", about: "profile", credits: "profile", licenses: "profile", "license-text": "profile", "whats-new": "profile",
 };
 
 /** L'adresse regardée est-elle chez « Moi » ? La colonne d'une tablette s'allume par adresse, pas par onglet. */
-export const isMine = (pathname: string): boolean => pathname === "/profile" || HOME_TABS[pathname.slice(1)] === "profile";
+export const isMine = (pathname: string): boolean => pathname === "/profile" || pathname.startsWith("/profile/") || HOME_TABS[pathname.slice(1)] === "profile";
 
 export function shellRootOf(state: { index: number; routes: readonly ShellRoute[] }): ShellRootInfo {
   let at = state.index;

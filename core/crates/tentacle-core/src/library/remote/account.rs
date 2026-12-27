@@ -114,6 +114,19 @@ pub async fn user_list(remote: &Remote, list: UserList, all: bool) -> Result<Vec
     remote.items(&remote.user_path("Items"), &query).await
 }
 
+/// Combien de films et de séries dans une liste, sans en lire un seul.
+pub async fn user_list_count(remote: &Remote, list: UserList) -> Result<u32, JellyfinError> {
+    let query = [
+        ("Filters", list.filter()),
+        ("Recursive", "true"),
+        ("IncludeItemTypes", "Movie,Series"),
+        ("Limit", "0"),
+        ("EnableTotalRecordCount", "true"),
+    ];
+    let page = remote.page(&remote.user_path("Items"), &query).await?;
+    Ok(u32::try_from(page.total).unwrap_or(0))
+}
+
 /// Les SÉRIES d'une liste, par leur identifiant : c'est à leur niveau que Ma
 /// liste et le favori d'un épisode se lisent.
 pub async fn series_ids(remote: &Remote, list: UserList) -> Result<Vec<String>, JellyfinError> {

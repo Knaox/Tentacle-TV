@@ -1,5 +1,6 @@
-import { PersonalizationScreen } from "@/screens/settings/PersonalizationScreen";
+import { Redirect } from "expo-router";
 
-export default function PersonalizationRoute() {
-  return <PersonalizationScreen />;
+/** L'ancien volet « Accueil et recommandations » : une page de « Moi ». Les liens d'avant y mènent. */
+export default function LegacySettingsRedirect() {
+  return <Redirect href="/profile/home" />;
 }

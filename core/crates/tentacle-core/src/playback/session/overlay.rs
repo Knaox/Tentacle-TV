@@ -9,6 +9,7 @@ use super::order::PlayerOrder;
 use super::report::PlayerPhase;
 use super::seat::Seat;
 use super::view::{PlayerExit, PlayerSessionNews};
+use crate::accounts::handheld::playback::kept_settings;
 use crate::accounts::playback_prefs::{PlaybackPrefsIntent, handle_playback_prefs};
 use crate::context::CoreContext;
 use crate::playback::overlay::{
@@ -44,10 +45,12 @@ impl Default for Passages {
 
 /// Les réglages de lecture du compte ; `None` : il ne les a pas rendus, ceux d'office valent.
 async fn account_settings(context: &CoreContext) -> Option<Value> {
-    let answer = handle_playback_prefs(context, PlaybackPrefsIntent::PlaybackPrefs)
-        .await
-        .ok()?;
-    serde_json::to_value(answer.view().settings).ok()
+    let settings = match handle_playback_prefs(context, PlaybackPrefsIntent::PlaybackPrefs).await {
+        Ok(answer) => answer.view().settings,
+        // Le compte ne répond pas : ce qu'une app de poche en a gardé (les autres n'en gardent rien).
+        Err(_) => kept_settings(context).await?,
+    };
+    serde_json::to_value(settings).ok()
 }
 
 impl Seat {

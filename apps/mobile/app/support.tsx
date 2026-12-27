@@ -1,7 +1,3 @@
-import { useLocalSearchParams } from "expo-router";
-import { SupportScreen } from "@/screens/SupportScreen";
+import { SupportScreen } from "@/me/support/SupportScreen";
 
-export default function SupportRoute() {
-  const { ticketId } = useLocalSearchParams<{ ticketId?: string }>();
-  return <SupportScreen initialTicketId={ticketId} />;
-}
+export default SupportScreen;

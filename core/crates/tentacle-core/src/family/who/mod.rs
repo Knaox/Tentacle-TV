@@ -30,6 +30,7 @@ pub use exits::WhoExits;
 pub use listing::LAUNCH_REFUSED_KEY;
 pub(crate) use memory::{profile_ended, session_seen};
 pub(super) use offer::offer as offer_here;
+pub(crate) use offer::offer;
 pub use offer::{WhoFace, WhoOffer};
 pub use opening::{WhoFresh, WhoOpening};
 pub use pick::{WhoMessage, WhoPicked};

@@ -63,6 +63,29 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_player_links",
   // La conversion en cours, à libérer au lancement si l'app est tuée en pleine lecture (`core/…/session/leftover.rs`).
   "tentacle_encodage_en_cours",
+  // Les réglages de cet appareil (`core/…/accounts/handheld/device.rs`) : l'app les relit à l'ouverture, avant le moteur.
+  "tentacle_language",
+  "tentacle_theme_mode",
+  "tentacle_liquid_glass",
+  "tentacle_boot_intro",
+  "tentacle_boot_sound",
+  "tentacle_video_engine",
+  "tentacle_prefer_system_atmos",
+  "tentacle_mpv_styled_subs",
+  "tentacle_sub_scale",
+  "tentacle_sub_pos",
+  "tentacle_match_frame_rate",
+  "tentacle_offline_notify_ready",
+  "tentacle_offline_live_activity",
+  // « Vos couleurs » : le thème de chaque profil, et ce qu'un film en fait (`core/…/appearance/choice.rs`).
+  "tentacle_theme_skin:",
+  "tentacle_theme_film:",
+  // Les réglages du compte gardés pour le hors ligne : la lecture, « Vous regardez encore ? », les langues par bibliothèque.
+  "tentacle_playback_kept",
+  "tentacle_still_watching",
+  "tentacle_track_prefs",
+  "tentacle_account_prefs",
+  "tentacle_home_extension_rows",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

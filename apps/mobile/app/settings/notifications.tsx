@@ -1,5 +1,6 @@
-import { NotificationsScreen } from "@/screens/settings/NotificationsScreen";
+import { Redirect } from "expo-router";
 
-export default function NotificationsRoute() {
-  return <NotificationsScreen />;
+/** L'ancien volet « Notifications » : une page de « Moi ». Les liens d'avant y mènent. */
+export default function LegacySettingsRedirect() {
+  return <Redirect href="/profile/notifications" />;
 }
