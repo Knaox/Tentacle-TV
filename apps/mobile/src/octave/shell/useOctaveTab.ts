@@ -6,13 +6,20 @@
  */
 
 import { useCallback, useRef } from "react";
-import { usePathname, useRouter, type Href } from "expo-router";
+import { usePathname, useRootNavigationState, useRouter, type Href } from "expo-router";
 import { haptic } from "@/utils/haptics";
 import { OCTAVE_TAB_ROOTS, octaveTabOf, type OctaveTab } from "@tentacle-tv/shared/octave/mode";
+import { octaveStackDepth } from "./octaveStack";
 
-export function useOctaveTab(): { active: OctaveTab; go: (tab: OctaveTab) => void } {
+/** Une page d'Octave est ouverte par-dessus une autre : elle a un retour, elle n'est pas la racine d'un onglet. */
+export function useOctaveStacked(): boolean {
+  return octaveStackDepth(useRootNavigationState()) > 1;
+}
+
+export function useOctaveTab(): { active: OctaveTab; stacked: boolean; go: (tab: OctaveTab) => void } {
   const pathname = usePathname();
   const router = useRouter();
+  const stacked = useOctaveStacked();
   const last = useRef<OctaveTab>("home");
   const active = octaveTabOf(pathname, last.current);
   last.current = active;
@@ -21,10 +28,10 @@ export function useOctaveTab(): { active: OctaveTab; go: (tab: OctaveTab) => voi
       const root = OCTAVE_TAB_ROOTS[tab];
       if (pathname === root) return;
       haptic("select");
-      if (router.canDismiss()) router.dismissAll();
+      if (stacked) router.dismissAll();
       router.replace(root as Href);
     },
-    [pathname, router],
+    [pathname, router, stacked],
   );
-  return { active, go };
+  return { active, stacked, go };
 }
