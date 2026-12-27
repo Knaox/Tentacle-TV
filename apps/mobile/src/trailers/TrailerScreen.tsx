@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 import { Button, GRAPHITE, SkinProvider, Spinner, Title, Txt } from "@/kit";
 import { useScreenReaderEnabled } from "@/hooks/useScreenReaderEnabled";
 import { useScreenBack } from "@/kit/navigation";
+import { tellMusic } from "@/octave/player";
 import { TrailerHud } from "./TrailerHud";
 import { parseTrailerRoute } from "./trailerRoute";
 import { TrailerVideo, type TrailerVideoHandle } from "./TrailerVideo";
@@ -37,6 +38,9 @@ export function TrailerScreen() {
   const [seen, setSeen] = useState<string | null>(null);
   const key = show.entry?.key ?? null;
   const waits = !show.play || seen !== key;
+  // Elle se fait entendre : la musique se met en pause. Muette, elle ne dit rien.
+  const heard = !waits && !muted && !paused;
+  useEffect(() => { if (heard) void tellMusic("video"); }, [heard]);
 
   // Le geste le plus récent repousse l'effacement.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
