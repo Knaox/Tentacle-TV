@@ -121,6 +121,21 @@ export function dropThinRows(rows: readonly SnapshotRow[], minItems: number): Sn
   return rows.filter((row) => row.items.length >= minItems);
 }
 
+/** Un compte dont la page se tire de SON pool. */
+export function isPersonalState(state: RecoState): boolean {
+  return state === "warming" || state === "ready";
+}
+
+/**
+ * La date du pool dont dépend une page : aucune hors « warming » et « ready », où elle se construit sans lui (un vivier
+ * d'avant peut rester en base, recommandations coupées depuis). Le constructeur, les jobs et le SERVICE lisent la même
+ * règle : une sonde qui regarderait ce vivier ne serait jamais d'accord avec la page, et la ferait reconstruire à chaque
+ * lecture, `reco:update` compris (l'app relisait alors toutes les trois secondes, sans fin).
+ */
+export function pagePoolDate(state: RecoState, generatedAt: Date | null | undefined): string | null {
+  return isPersonalState(state) ? (generatedAt?.toISOString() ?? null) : null;
+}
+
 export type StaleReason = "state" | "pool" | "profile" | "settings" | "globals" | "day" | "age";
 
 export interface StalenessProbe {

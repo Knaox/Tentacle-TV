@@ -10,7 +10,7 @@ import { buildCommunityRow } from "./communityRow";
 import { requestPoolRelief } from "./generationJob";
 import type { PoolEntry, PoolPayload } from "./generationJob";
 import { GLOBAL_ROW_KEYS, buildGlobalRow, fallbackRowList, weaveGlobalRows } from "./globalRows";
-import { dropThinRows, gateGlobalRow } from "./pageRows";
+import { dropThinRows, gateGlobalRow, isPersonalState, pagePoolDate } from "./pageRows";
 import { SNAPSHOT_VERSION, readGlobalsStamp } from "./pageSnapshot";
 import type { PageSnapshot, SnapshotRow } from "./pageSnapshot";
 import { readPoolRow } from "./poolStore";
@@ -56,7 +56,7 @@ export function yieldToLoop(): Promise<void> {
 }
 
 export async function prepareBuildBase(userId: string, ctx: ServeContext): Promise<PageBuildBase> {
-  const personalized = ctx.state === "warming" || ctx.state === "ready";
+  const personalized = isPersonalState(ctx.state);
   const row = personalized ? await readPoolRow(userId) : null;
   if (row?.pool.preliminary) requestPoolRelief(userId);
   const library = await getLibraryIndexMemo(userId);
@@ -115,7 +115,7 @@ export function filterPoolEntries(entries: readonly PoolEntry[], wanted: Readonl
 export async function buildPageSnapshot(base: PageBuildBase, filter: number[] | null): Promise<PageSnapshot> {
   const { ctx } = base;
   const wanted = filter ? expandFamilies(filter, base.regional) : null;
-  const personalized = (ctx.state === "warming" || ctx.state === "ready") && base.pool !== null;
+  const personalized = isPersonalState(ctx.state) && base.pool !== null;
   const { vigieAvailable } = base;
   const inLibraryOnly = !ctx.includeVigie;
 
@@ -190,7 +190,7 @@ export async function buildPageSnapshot(base: PageBuildBase, filter: number[] | 
     builtAt: base.builtAt,
     dayKey: base.dayKey,
     state: ctx.state,
-    poolGeneratedAt: base.poolStamp?.generatedAt.toISOString() ?? null,
+    poolGeneratedAt: pagePoolDate(ctx.state, base.poolStamp?.generatedAt),
     poolPreliminary: base.pool?.preliminary === true,
     profileComputedAt: ctx.profileComputedAt,
     settingsUpdatedAt: ctx.settingsUpdatedAt,
