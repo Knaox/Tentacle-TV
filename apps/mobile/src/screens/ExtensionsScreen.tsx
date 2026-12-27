@@ -107,12 +107,13 @@ function Nothing() {
   const router = useRouter();
   const { t } = useTranslation("common");
   const { t: tn } = useTranslation("nav");
-  const { isPending } = useActivePlugins();
+  // `isLoading`, pas `isPending` : en connexion directe la question ne se pose jamais, et l’attente ne finirait pas.
+  const { isLoading } = useActivePlugins();
   const { settled } = useNativePages();
   return (
     <SkinProvider>
       <Gutter style={st.nothing}>
-        {isPending || !settled ? <Spinner size={28} tone="ink3" /> : <Message art="mascot" title={t("noPlugins")}><Button wide onPress={() => router.navigate("/")}>{tn("home")}</Button></Message>}
+        {isLoading || !settled ? <View style={st.wait}><Spinner size={28} tone="ink3" /></View> : <Message art="mascot" title={t("noPlugins")}><Button wide onPress={() => router.navigate("/")}>{tn("home")}</Button></Message>}
       </Gutter>
     </SkinProvider>
   );
@@ -123,4 +124,5 @@ const st = StyleSheet.create({
   hidden: { display: "none" },
   pages: { marginBottom: 18 },
   nothing: { flex: 1, justifyContent: "center" },
+  wait: { alignItems: "center" },
 });

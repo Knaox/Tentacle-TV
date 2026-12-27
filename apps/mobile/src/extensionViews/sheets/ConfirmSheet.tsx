@@ -31,7 +31,7 @@ export const ConfirmSheet = memo(function ConfirmSheet({ pending, onSettle }: Co
             </View>
           ) : null}
           <View style={st.actions}>
-            <Button wide disabled={missesOne(fields, edited)} onPress={() => onSettle(sentValues(fields, edited))}>{confirm.confirm}</Button>
+            <Button kind={(pending ?? shown)?.action.tone === "danger" ? "plain" : "action"} wide disabled={missesOne(fields, edited)} onPress={() => onSettle(sentValues(fields, edited))}>{confirm.confirm}</Button>
             <Button wide kind="quiet" onPress={() => onSettle(null)}>{t("back")}</Button>
           </View>
         </SheetScroll>
