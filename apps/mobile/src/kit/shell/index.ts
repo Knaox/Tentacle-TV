@@ -5,6 +5,7 @@ export type { SheetPlacement } from "./sheet/sheetStore";
 export { onTabAgain, setShell, useShell, type MiniLayout, type MiniPlayerProps } from "./shellStore";
 export { toast, type ToastSpec } from "./toastStore";
 export { useToastTop } from "./ToastLane";
+export { BackPage } from "./BackPage";
 export { useGoToRoot } from "./useFilmTabs";
 export { useShellInsets, type ShellInsets } from "./useShellInsets";
 export { useShellSearch } from "./useShellSearch";
