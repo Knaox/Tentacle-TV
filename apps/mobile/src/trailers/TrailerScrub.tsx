@@ -23,13 +23,12 @@ export const TrailerScrub = memo(function TrailerScrub({ progress, length, onSee
   const width = useSharedValue(1);
   const held = useSharedValue(-1);
   const [end] = useClockTexts(useMemo(() => (length > 0 ? [Math.round(length)] : []), [length]));
-  const [ready, setReady] = useState(false);
+  const [room, setRoom] = useState(0);
   const pan = useMemo(() => Gesture.Pan().enabled(length > 0).minDistance(0)
     .onBegin((event) => { held.value = Math.min(1, Math.max(0, event.x / width.value)); })
     .onUpdate((event) => { held.value = Math.min(1, Math.max(0, event.x / width.value)); })
     .onEnd(() => { progress.value = held.value; runOnJS(onSeek)(held.value * length); })
     .onFinalize(() => { held.value = -1; }), [length, onSeek, held, progress, width]);
-  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: ((held.value >= 0 ? held.value : progress.value) - 1) * width.value }] }));
   const track = useAnimatedStyle(() => ({ transform: [{ scaleY: held.value >= 0 ? 1.8 : 1 }] }));
   const nudge = (event: AccessibilityActionEvent) => {
     const to = progress.value * length + (event.nativeEvent.actionName === "increment" ? STEP_S : -STEP_S);
@@ -40,14 +39,21 @@ export const TrailerScrub = memo(function TrailerScrub({ progress, length, onSee
       <GestureDetector gesture={pan}>
         <View
           accessible accessibilityRole="adjustable" accessibilityLabel={t("trailerTimeline")} accessibilityActions={ACTIONS} onAccessibilityAction={nudge}
-          style={st.zone} onLayout={(event) => { width.value = event.nativeEvent.layout.width; setReady(true); }}
+          style={st.zone} onLayout={(event) => { width.value = event.nativeEvent.layout.width; setRoom(event.nativeEvent.layout.width); }}
         >
-          <Animated.View style={[st.track, track]}>{ready ? <Animated.View style={[st.fill, fill]} /> : null}</Animated.View>
+          <Animated.View style={[st.track, track]}>{room > 0 ? <Fill progress={progress} held={held} width={room} /> : null}</Animated.View>
         </View>
       </GestureDetector>
-      {end ? <Txt kind="note" tone="ink2" num style={st.end}>{end}</Txt> : null}
+      {/* Sa ligne est là avant elle : la barre ne remonte pas quand la durée arrive. */}
+      <Txt kind="note" tone="ink2" num style={st.end}>{end ?? "\u00a0"}</Txt>
     </NoPull>
   );
+});
+
+/** La part jouée. À part, et montée une fois la largeur connue : un style animé né avant elle resterait celui d'une barre pleine. */
+const Fill = memo(function Fill({ progress, held, width }: { progress: SharedValue<number>; held: SharedValue<number>; width: number }) {
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: ((held.value >= 0 ? held.value : progress.value) - 1) * width }] }), [width]);
+  return <Animated.View style={[st.fill, fill]} />;
 });
 
 const ACTIONS = [{ name: "increment" }, { name: "decrement" }];

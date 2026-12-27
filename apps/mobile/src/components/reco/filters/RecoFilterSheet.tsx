@@ -1,109 +1,57 @@
-import { useCallback, useEffect, useState } from "react";
-import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { memo } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
-import { isFamilyActive, toggleFamily, useSaveRecoProviderFilter } from "@tentacle-tv/api-client";
-import type { PlatformCatalogEntry } from "@tentacle-tv/api-client";
-import { BottomSheet, Button } from "@/components/ui";
-import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
-import { spacing, typography, FONT_FAMILY, RADIUS, useTheme, useThemedStyles, type AppTheme } from "@/theme";
-import { PlatformLogo } from "./PlatformLogo";
+import type { DiscoveryRecoPlatform } from "@tentacle-tv/core/generated/DiscoveryRecoPlatform";
+import { Button, Icon, Press, Title, Txt, useSkin } from "@/kit";
+import { Sheet, SheetScroll } from "@/kit/shell";
+import { useRecoFilters } from "./useRecoFilters";
 
-/** Le compte n'enregistre pas à chaque coche : un seul PUT par rafale. */
-const SAVE_DEBOUNCE_MS = 400;
-
-interface Props {
+interface RecoFilterSheetProps {
   visible: boolean;
   onClose: () => void;
-  catalog: PlatformCatalogEntry[];
-  /** Le filtre du compte (ids TMDB principaux) — la sélection en repart à l'ouverture. */
-  providerFilter: readonly number[];
 }
 
-/**
- * Le filtre de plateformes de la page Pour vous, en feuille : les familles
- * connues (Netflix, Disney+…), multi-sélection, « Toutes les plateformes ».
- * La sélection est locale, sauvegardée au compte après un court délai — et
- * tout de suite à la fermeture, pour que le dernier tap ne se perde jamais.
- */
-export function RecoFilterSheet({ visible, onClose, catalog, providerFilter }: Props) {
-  const { t } = useTranslation("reco");
-  const theme = useTheme();
-  const st = useThemedStyles(makeStyles);
-  const save = useSaveRecoProviderFilter();
-  const [selected, setSelected] = useState<number[]>([...providerFilter]);
-  const debounced = useDebouncedCallback((ids: number[]) => save.mutate(ids), SAVE_DEBOUNCE_MS);
-
-  // À l'ouverture, on repart du compte (un autre appareil a pu le changer).
-  useEffect(() => {
-    if (visible) setSelected([...providerFilter]);
-  }, [visible, providerFilter]);
-
-  const toggle = useCallback((entry: PlatformCatalogEntry) => {
-    setSelected((prev) => {
-      const next = toggleFamily(prev, entry);
-      debounced.call(next);
-      return next;
-    });
-  }, [debounced]);
-  const clear = useCallback(() => {
-    setSelected([]);
-    debounced.call([]);
-  }, [debounced]);
-  const close = useCallback(() => {
-    debounced.flush();
-    onClose();
-  }, [debounced, onClose]);
-
+/** « Filtres » : les plateformes de la région. Chaque appui s'enregistre aussitôt, la page se relit derrière la feuille. */
+export function RecoFilterSheet({ visible, onClose }: RecoFilterSheetProps) {
+  const { t } = useTranslation();
+  const { filters, toggle } = useRecoFilters(visible);
   return (
-    <BottomSheet visible={visible} onClose={close} snapPoints={[0.7, 0.95]}>
-      <ScrollView contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
-        <Text style={st.title}>{t("filtersPlatformsLabel")}</Text>
+    <Sheet visible={visible} onClose={onClose}>
+      <SheetScroll>
+        <Title size="section" style={st.title}>{t("reco:filtersPlatformsLabel")}</Title>
         <View style={st.grid} accessibilityRole="list">
-          {catalog.map((entry) => {
-            const active = isFamilyActive(entry, selected);
-            return (
-              <Pressable
-                key={entry.key}
-                onPress={() => toggle(entry)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: active }}
-                accessibilityLabel={entry.label}
-                style={({ pressed }) => [st.cell, active && st.cellActive, pressed && st.pressed]}
-              >
-                <PlatformLogo logoPath={entry.logoPath} label={entry.label} />
-                <Text style={[st.cellTxt, active && st.cellTxtActive]} numberOfLines={1}>{entry.label}</Text>
-                {active && <Feather name="check" size={16} color={theme.colors.brand.light} />}
-              </Pressable>
-            );
-          })}
+          {filters?.platforms.map((platform) => <PlatformCell key={platform.key} platform={platform} onToggle={toggle} />)}
         </View>
-        <Button
-          title={t("providersAll")}
-          variant="ghost"
-          onPress={clear}
-          disabled={selected.length === 0}
-          style={st.all}
-        />
-      </ScrollView>
-    </BottomSheet>
+        <Button wide disabled={!filters || filters.activeCount === 0} onPress={() => void toggle(null)}>{t("reco:providersAll")}</Button>
+      </SheetScroll>
+    </Sheet>
   );
 }
 
-const makeStyles = (t: AppTheme) => StyleSheet.create({
-  body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  title: { ...typography.badge, fontFamily: FONT_FAMILY.bold, color: t.colors.text.tertiary, letterSpacing: 0.8, textTransform: "uppercase" as const },
-  grid: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8 },
-  cell: {
-    width: "48%" as const, minHeight: 48,
-    flexDirection: "row" as const, alignItems: "center" as const, gap: 10,
-    paddingHorizontal: 10, paddingVertical: 8,
-    borderRadius: RADIUS.lg, borderWidth: 1, borderColor: "transparent",
-    backgroundColor: t.colors.fill.faint,
-  },
-  cellActive: { backgroundColor: t.colors.brand.soft, borderColor: t.colors.brand.glow },
-  pressed: { opacity: 0.85 },
-  cellTxt: { ...typography.caption, fontFamily: FONT_FAMILY.medium, color: t.colors.text.primary, flex: 1 },
-  cellTxtActive: { color: t.colors.brand.light, fontFamily: FONT_FAMILY.semibold },
-  all: { alignSelf: "flex-start" as const },
+const PlatformCell = memo(function PlatformCell({ platform, onToggle }: { platform: DiscoveryRecoPlatform; onToggle: (platform: DiscoveryRecoPlatform) => unknown }) {
+  const { styles } = useSkin();
+  const { active, label, logoUrl } = platform;
+  return (
+    <Press role="checkbox" state={{ checked: active }} label={label} onPress={() => void onToggle(platform)} style={st.cell}>
+      <Animated.View key={String(active)} style={[st.face, active ? styles.fill.soft : styles.fill.fill]}>
+        {logoUrl
+          ? <Image source={logoUrl} style={st.logo} contentFit="cover" accessible={false} />
+          : <Animated.View style={[st.logo, st.initial, styles.fill.fill2]}><Txt kind="strong">{label.charAt(0)}</Txt></Animated.View>}
+        <Txt kind="chip" tone={active ? "ink" : "ink2"} lines={2} style={st.label}>{label}</Txt>
+        {active ? <Icon name="check-bold" size={15} tone="key" /> : null}
+      </Animated.View>
+    </Press>
+  );
+});
+
+const st = StyleSheet.create({
+  title: { marginBottom: 14 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 18 },
+  cell: { width: "48%", flexGrow: 1 },
+  face: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 56, padding: 9, borderRadius: 16 },
+  logo: { width: 38, height: 38, borderRadius: 10 },
+  initial: { alignItems: "center", justifyContent: "center" },
+  label: { flex: 1 },
 });

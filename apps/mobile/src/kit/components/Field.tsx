@@ -7,6 +7,7 @@ import { Txt } from "../text/Txt";
 import { TYPE } from "../text/type";
 import { useSettledColor, useSkin } from "../theme";
 import { Glass } from "./Glass";
+import { glassInks } from "./glassTint";
 import { Press } from "./Press";
 
 const AnimatedInput = Animated.createAnimatedComponent(TextInput);
@@ -92,13 +93,14 @@ export interface SearchFieldProps extends Native {
 export const SearchField = memo(forwardRef<TextInput, SearchFieldProps>(function SearchField(
   { value, onChange, placeholder, clearLabel, style, ...native }, ref,
 ) {
-  const { styles } = useSkin();
-  const grey = useSettledColor("ink3");
+  const { styles, mode } = useSkin();
+  const { quiet } = glassInks(mode);
+  const grey = useSettledColor(quiet);
   const caret = useSettledColor("key");
   return (
     <View style={[st.search, style]}>
       <Glass radius={28} />
-      <Icon name="magnifying_glass-regular" size={20} tone="ink3" />
+      <Icon name="magnifying_glass-regular" size={20} tone={quiet} />
       <AnimatedInput
         {...native}
         ref={ref as never}
@@ -113,7 +115,7 @@ export const SearchField = memo(forwardRef<TextInput, SearchFieldProps>(function
         maxFontSizeMultiplier={1.2}
         style={[TYPE.field, st.searchInput, styles.text.ink]}
       />
-      {value ? <Press label={clearLabel} onPress={() => onChange("")} style={st.clear}><Icon name="x-bold" size={15} tone="ink3" /></Press> : null}
+      {value ? <Press label={clearLabel} onPress={() => onChange("")} style={st.clear}><Icon name="x-bold" size={15} tone={quiet} /></Press> : null}
     </View>
   );
 }));

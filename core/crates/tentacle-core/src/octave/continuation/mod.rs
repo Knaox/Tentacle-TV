@@ -54,6 +54,19 @@ pub struct ContinuationState {
     /// Le lot de la page de chaque playlist vue dans la séance : celui qu'elle a demandé, puis le dernier que
     /// la file de cette playlist a montré (S1205).
     pub pages: HashMap<String, page::PageLot>,
+    /// Change avec le compte : une suite demandée par le précédent n'entre pas dans la file.
+    pub account: u64,
+}
+
+impl ContinuationState {
+    /// Un autre compte : ce qui a été suggéré au précédent ne compte plus.
+    pub fn forget_account(&mut self) {
+        *self = Self {
+            listening: self.listening,
+            account: self.account + 1,
+            ..Self::default()
+        };
+    }
 }
 
 /// Ce qui ne se lit pas dans la file : le réglage, la capacité du serveur, le réseau.

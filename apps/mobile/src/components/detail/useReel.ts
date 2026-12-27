@@ -1,0 +1,57 @@
+/**
+ * LE FILM EN COULEURS, conduit : le moteur dit quelles planches il lui manque, l'app les lit une à une et lui en prête les
+ * pixels ; il garde les couleurs pour toujours. Une planche pèse environ 2 Mo : la règle « Wi-Fi seulement »
+ * des titres gardés vaut ici, l'économie de données aussi, et rien ne se lit quand la fiche n'est plus devant.
+ */
+import { useEffect, useRef, useState } from "react";
+import { askCore, readyCoreDoor, useCoreQuery, useCoreScreenActive } from "@tentacle-tv/api-client";
+import type { TitleReel } from "@tentacle-tv/core/generated/TitleReel";
+import { picturePixels } from "@/core/picturePixels";
+import { useTransferWait } from "@/offline/transferGate";
+import { useConnectivity } from "@/offline/useConnectivity";
+import { useDataSaverActive } from "@/offline/useDataSaver";
+
+/** Une planche de dix vignettes sur dix : seize pixels par vignette suffisent à sa couleur. */
+const SIDE = 160;
+/** Assez pour `SIDE`, sans décoder une planche de 3 200 points. */
+const LOADED = 640;
+
+export interface Reel {
+  data: TitleReel | undefined;
+  /** Les planches se lisent : le ruban arrive. */
+  coming: boolean;
+}
+
+/** `wanted` : la rangée approche de l'écran. Rien ne se demande avant. */
+export function useReel(itemId: string, wanted: boolean): Reel {
+  const { data, reload } = useCoreQuery(wanted ? { domain: "library", type: "titleReel", itemId } : null);
+  const { networkType } = useConnectivity();
+  // Ce que la file des titres gardés attendrait, dit par le moteur ; un réseau pas encore reconnu ne lance rien non plus.
+  const blocked = useTransferWait() !== null || networkType === "unknown";
+  const saving = useDataSaverActive();
+  const front = useCoreScreenActive();
+  const [failed, setFailed] = useState(false);
+  const again = useRef(reload);
+  again.current = reload;
+  const wants = data?.wants;
+  const allowed = !blocked && !saving && !failed;
+  const reads = allowed && front && !!wants && wants.length > 0;
+  useEffect(() => {
+    const door = readyCoreDoor();
+    if (!reads || !wants || !door) return undefined;
+    let left = false;
+    void (async () => {
+      for (const { index, url } of wants) {
+        if (left) return;
+        const pixels = await picturePixels(url, LOADED, SIDE).catch(() => "");
+        if (left) return;
+        const answer = pixels ? await askCore(door, { domain: "library", type: "titleReelLearn", itemId, index, pixels, width: SIDE, height: SIDE }) : null;
+        // Une planche illisible : pas de ruban aujourd'hui, et pas de place gardée pour lui.
+        if (!answer?.ok) { setFailed(true); return; }
+      }
+      if (!left) void again.current();
+    })();
+    return () => { left = true; };
+  }, [reads, wants, itemId]);
+  return { data, coming: allowed && !!wants && wants.length > 0 };
+}

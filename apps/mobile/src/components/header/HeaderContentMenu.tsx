@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useOfflineActivity } from "@/hooks/offline/useOfflineList";
 import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
+import { Icon } from "@/kit/icons/Icon";
 import { PulseDot } from "@/offline/entry/PulseDot";
 import { FONT_FAMILY, motion, spacing, useTheme, useThemedStyles, type AppTheme } from "@/theme";
 
@@ -90,7 +91,7 @@ export function HeaderContentMenu({ anchorTop }: {
       >
         <View collapsable={false} style={st.iconWrap}>
           {/* Une pile : « ce qui est à moi », pas le signet de la seule Ma liste. */}
-          <Feather name="layers" size={21} color={theme.colors.text.primary} />
+          <Icon name="stack-regular" size={23} />
           {active > 0 && <PulseDot size={8} />}
         </View>
       </Pressable>

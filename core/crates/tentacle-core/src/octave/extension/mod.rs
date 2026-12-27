@@ -22,7 +22,7 @@ mod browse_parity_tests;
 #[cfg(test)]
 mod player_tests;
 #[cfg(test)]
-mod tests;
+pub(in crate::octave) mod tests;
 
 pub use manifest::{MusicProvider, find_music_provider, read_plugin_music_manifest};
 pub use provider::{ExtensionState, music_extension};

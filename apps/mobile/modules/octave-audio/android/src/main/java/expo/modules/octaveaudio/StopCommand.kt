@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * « Arrêter » dans la notification média (et les contrôleurs qui montrent les boutons de la session : écran
- * verrouillé, montre) : une commande de session à part — la lecture s'arrête, la notification part, et le JS
+ * verrouillé, montre) : une commande de session à part — la lecture s'arrête, la notification part, et le moteur
  * vide sa file (`remote: stop`). Le « stop » du lecteur, lui, reste une pause (casque, montre : `SessionPlayer`).
  */
 @OptIn(UnstableApi::class)

@@ -14,17 +14,16 @@ use ts_rs::TS;
 pub struct ProbeQuiet {
     /// Une vidéo GARDÉE joue : elle ne doit rien au réseau.
     pub kept_video: bool,
-    /// Octave joue : le son avance, ni en attente ni en échec.
-    pub music: bool,
 }
 
-/// Ce tour de la sonde périodique part-il ? En ligne, la musique sonde par ses propres requêtes ; hors ligne, la sonde
+/// Ce tour de la sonde périodique part-il ? `music` : le son d'Octave avance, ni en attente ni en échec — le moteur le sait
+/// seul (`octave/listening`). En ligne, la musique sonde par ses propres requêtes ; hors ligne, la sonde
 /// continue, app derrière comprise : c'est elle qui voit le serveur revenir pendant l'écoute.
-pub fn periodic_probe_due(quiet: ProbeQuiet, app_behind: bool, online: bool) -> bool {
+pub fn periodic_probe_due(quiet: ProbeQuiet, music: bool, app_behind: bool, online: bool) -> bool {
     if quiet.kept_video {
         return false;
     }
-    if quiet.music {
+    if music {
         return !online;
     }
     !app_behind
@@ -34,35 +33,31 @@ pub fn periodic_probe_due(quiet: ProbeQuiet, app_behind: bool, online: bool) -> 
 mod tests {
     use super::{ProbeQuiet, periodic_probe_due};
 
-    const NOTHING: ProbeQuiet = ProbeQuiet {
-        kept_video: false,
-        music: false,
-    };
+    const NOTHING: ProbeQuiet = ProbeQuiet { kept_video: false };
 
     #[test]
     fn at_rest_it_probes_in_front_and_never_behind() {
         for online in [true, false] {
-            assert!(periodic_probe_due(NOTHING, false, online));
-            assert!(!periodic_probe_due(NOTHING, true, online));
+            assert!(periodic_probe_due(NOTHING, false, false, online));
+            assert!(!periodic_probe_due(NOTHING, false, true, online));
         }
     }
 
     #[test]
     fn a_kept_video_silences_everything() {
-        let quiet = ProbeQuiet {
-            kept_video: true,
-            music: true,
-        };
+        let quiet = ProbeQuiet { kept_video: true };
         for (behind, online) in [(false, true), (false, false), (true, false)] {
-            assert!(!periodic_probe_due(quiet, behind, online));
+            assert!(!periodic_probe_due(quiet, true, behind, online));
         }
     }
 
     #[test]
     fn music_silences_it_online_only_even_with_the_app_behind() {
-        let quiet = ProbeQuiet { music: true, ..NOTHING };
-        assert!(!periodic_probe_due(quiet, false, true));
-        assert!(periodic_probe_due(quiet, false, false));
-        assert!(periodic_probe_due(quiet, true, false), "l'écoute continue derrière");
+        assert!(!periodic_probe_due(NOTHING, true, false, true));
+        assert!(periodic_probe_due(NOTHING, true, false, false));
+        assert!(
+            periodic_probe_due(NOTHING, true, true, false),
+            "l'écoute continue derrière"
+        );
     }
 }

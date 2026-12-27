@@ -14,7 +14,7 @@ struct FadeState {
 }
 
 /// La transition douce : courbes à PUISSANCE CONSTANTE (cos² + sin² = 1), les règles de
-/// `crossfadeRules.ts` — la durée, la page l'a déjà décidée.
+/// `crossfadeRules.ts` — la durée, le moteur Tentacle l'a déjà décidée.
 extension OctaveAudioEngine {
   /// Démarre le suivant (ouvert en pause sur la platine arrière) et fond. `lengthMs == 0` : passage net.
   func beginFade(lengthMs: Double) {
@@ -48,10 +48,10 @@ extension OctaveAudioEngine {
     decks[incoming].setGain(state.incomingBase * sin(x * .pi / 2))
   }
 
-  /// La mi-fondu : l'entrant passe DEVANT (état, écran verrouillé), la page avance sa file.
+  /// La mi-fondu : l'entrant passe DEVANT (état, écran verrouillé), le moteur avance la file.
   private func passMid() {
     guard let arriving = next, let state = fade else { return }
-    let fromKey = current?.track.key
+    let fromKey = current?.key
     current = arriving
     next = nil
     nextPreloaded = false
@@ -60,7 +60,7 @@ extension OctaveAudioEngine {
     pendingPositionMs = nil
     stalled = false
     publishMeta()
-    send(["type": "advanced", "fromKey": fromKey ?? NSNull(), "toKey": arriving.track.key])
+    send(["type": "advanced", "fromKey": fromKey ?? NSNull(), "toKey": arriving.key])
     emitState()
   }
 

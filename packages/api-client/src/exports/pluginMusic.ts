@@ -19,6 +19,7 @@ export {
 } from "../pluginMusic/useMusicActions";
 export { useMusicEvents, applyMusicEvent as applyPluginMusicEvent, isMusicEvent, type UseMusicEventsOptions } from "../pluginMusic/useMusicEvents";
 export { startClientFetchAgent, isClientFetchJob, type ClientFetchExecutor } from "../pluginMusic/clientFetchAgent";
+export { setClientFetchAnnounced } from "../pluginMusic/clientFetchAnnounce";
 export { useClientFetchAgent } from "../pluginMusic/useClientFetchAgent";
 export { tentacleApiSession, type TentacleApiSession } from "../hooks/usePreferences";
 export { fetchMusicMoods, fetchMusicMood, musicMoodsKey, musicMoodKey } from "../pluginMusic/musicMoods";

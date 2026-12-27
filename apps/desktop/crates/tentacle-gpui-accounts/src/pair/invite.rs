@@ -49,11 +49,6 @@ pub struct InvitePanel {
 
 impl EventEmitter<Connected> for InvitePanel {}
 
-/// Les refus après lesquels la demande n'existe plus : il faut un autre code.
-fn gone(code: &str) -> bool {
-    matches!(code, "unknown_code" | "expired" | "already_approved")
-}
-
 fn waited_too_long() -> Step {
     Step::Over {
         said: t!("quickConnect:invite.gone"),
@@ -174,12 +169,12 @@ impl InvitePanel {
                     },
                     Ok(RapidAnswer::Deny(RapidApproval::Done { .. })) => Step::Done { connected: None },
                     Ok(
-                        RapidAnswer::Approve(RapidApproval::Refused { code })
-                        | RapidAnswer::Deny(RapidApproval::Refused { code }),
-                    ) if gone(code) => waited_too_long(),
+                        RapidAnswer::Approve(RapidApproval::Refused { gone: true, .. })
+                        | RapidAnswer::Deny(RapidApproval::Refused { gone: true, .. }),
+                    ) => waited_too_long(),
                     Ok(
-                        RapidAnswer::Approve(RapidApproval::Refused { code })
-                        | RapidAnswer::Deny(RapidApproval::Refused { code }),
+                        RapidAnswer::Approve(RapidApproval::Refused { code, .. })
+                        | RapidAnswer::Deny(RapidApproval::Refused { code, .. }),
                     ) => again(refusal(code)),
                     Ok(RapidAnswer::Approve(RapidApproval::AccountRefused { code, max_sessions })) => again(t!(
                         &format!("accountAccess:refusals.{code}"),
@@ -231,20 +226,5 @@ impl PairPage {
             invite
         });
         cx.notify();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::gone;
-
-    #[test]
-    fn a_request_that_no_longer_exists_needs_another_code() {
-        assert!(["unknown_code", "expired", "already_approved"].into_iter().all(gone));
-        assert!(
-            !["jellyfin_unreachable", "server_error", "disabled"]
-                .into_iter()
-                .any(gone)
-        );
     }
 }

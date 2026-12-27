@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { StorageAdapter } from "@tentacle-tv/api-client";
 import { configureOctaveSettings } from "./deviceSetting";
 import { octaveAutoSync, octaveLiquidGlass, octaveSkipLaunchPin, octaveStartup, octaveTheme } from "./octaveSettings";
@@ -52,30 +52,5 @@ describe("Réglages d'Octave (mobile) — les défauts de Damien, jamais une ré
     expect(store.data.has("tentacle_octave_skip_launch_pin")).toBe(false);
     expect(calls).toBe(2);
     off();
-  });
-});
-
-/** La transition douce est le magasin du lecteur (m2), qui garde sa première lecture : un module neuf par cas. */
-describe("Réglages d'Octave (mobile) — la transition douce", () => {
-  beforeEach(() => vi.resetModules());
-
-  async function fresh(initial: Record<string, string> = {}) {
-    const store = memory(initial);
-    const settings = await import("./deviceSetting");
-    const crossfade = await import("./crossfadeStore");
-    settings.configureOctaveSettings(store);
-    return { store, ...crossfade };
-  }
-
-  it("un appareil neuf : allumée, à 5 s", async () => {
-    const { getCrossfadeMs } = await fresh();
-    expect(getCrossfadeMs()).toBe(5_000);
-  });
-
-  it("coupée sur cet appareil (par le bureau, ou hier) : reste coupée ; une durée choisie s'écrit", async () => {
-    const { store, getCrossfadeMs, setCrossfadeMs } = await fresh({ tentacle_octave_crossfade: "0" });
-    expect(getCrossfadeMs()).toBe(0);
-    setCrossfadeMs(6_400);
-    expect(store.data.get("tentacle_octave_crossfade")).toBe("6000");
   });
 });

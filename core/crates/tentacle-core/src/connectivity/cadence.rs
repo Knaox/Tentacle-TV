@@ -50,8 +50,8 @@ pub(super) fn ensure_timers(context: &CoreContext) {
     }
     let task = context.clone();
     let handle = context.timers.every(wanted, move || {
-        let quiet = task.read_state(|monitor: &Monitor| monitor.quiet);
-        if periodic_probe_due(quiet, app_is_behind(&task), online) {
+        let (quiet, music) = task.read_state(|monitor: &Monitor| (monitor.quiet, monitor.music));
+        if periodic_probe_due(quiet, music, app_is_behind(&task), online) {
             spawn_probe(&task, light);
         }
     });
@@ -67,6 +67,11 @@ pub fn set_quiet(context: &CoreContext, playing: ProbeQuiet) {
     if previous.kept_video && !playing.kept_video {
         probe_now(context, false);
     }
+}
+
+/// La musique avance, ou non : dit par Octave quand le moteur tient sa lecture (`octave/listening`).
+pub(crate) fn set_music(context: &CoreContext, music: bool) {
+    context.with_state(|monitor: &mut Monitor| monitor.music = music);
 }
 
 /// L'app revient devant : ce que la sonde n'a pas vu derrière se regarde maintenant.

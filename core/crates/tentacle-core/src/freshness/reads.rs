@@ -63,6 +63,12 @@ pub const READS: &[Read] = &[
     // ── l'accueil
     read("library.homePage", 30, &[Home, Featured, Libraries, Server]).at_launch(),
     read("library.homeRows", 30, &[Home, Libraries, Server]).at_launch(),
+    cards(
+        "library.homeScene",
+        30,
+        &[Home, Featured, Libraries, Resume, Recommendations, Server],
+    )
+    .at_launch(),
     read("library.homeLayout", 30, &[Home]),
     cards("library.homeResume", 30, &[Resume]),
     cards("library.homeNextUp", 30, &[NextUp]),
@@ -88,6 +94,15 @@ pub const READS: &[Read] = &[
     cards("library.libraryGroupRows", 60, &[]),
     cards("library.browseCards", 60, &[]),
     cards("library.cardsByIds", 60, &[]),
+    // ── le mur : une bibliothèque et ses listes, en tuiles
+    read("library.wallArrival", 0, &[]),
+    // Des milliers de titres : un geste ne les relit pas tous, l'écran corrige sa tuile (`wallTiles`).
+    read("library.wall", 300, &[]),
+    read("library.wallFacts", 60, &[Libraries]).titles(Titles::Any),
+    read("library.wallLanguages", 300, &[Libraries]),
+    cards("library.wallSeriesNow", 60, &[Resume, NextUp]),
+    cards("library.wallList:watchlist", 30, &[Watchlist]),
+    cards("library.wallList:favorites", 30, &[Favorites]),
     // ── les listes du compte
     cards("library.userList:watchlist", 30, &[Watchlist]),
     cards("library.userList:favorites", 30, &[Favorites]),
@@ -108,6 +123,7 @@ pub const READS: &[Read] = &[
     title("library.seriesWatch"),
     title("library.ficheView"),
     read("library.titleSheet", 30, &[Ratings, Rights]).titles(Titles::Any),
+    read("library.titleReel", 300, &[]),
     title("library.ficheRow"),
     cards("library.ficheRow:similar", 300, &[]),
     cards("library.ficheRow:collection", 30, &[]),
@@ -132,6 +148,10 @@ pub const READS: &[Read] = &[
     cards("library.searchOmnibox", 60, &[]),
     cards("library.searchPalette", 60, &[]),
     cards("library.searchPage", 60, &[]),
+    cards("library.searchFound", 60, &[]),
+    cards("library.searchScreen", 60, &[]),
+    cards("library.searchBrowseScreen", 60, &[]),
+    read("library.searchGenres", 600, &[]),
     read("library.searchRemoteTitles", 60, &[]),
     read("library.searchDiscover", 600, &[]),
     read("library.recentSearchList", 30, &[SearchHistory]),
@@ -141,6 +161,10 @@ pub const READS: &[Read] = &[
     // ── « Pour vous »
     cards("discovery.recoPageView", 60, &[Recommendations, Server]).at_launch(),
     cards("discovery.recoPage", 60, &[Recommendations, Server]),
+    cards("discovery.timeBudget", 60, &[Resume, NextUp, Watchlist]),
+    rule("discovery.recoPhrases"),
+    rule("discovery.coldStartTarget"),
+    read("discovery.recoActorsPanel", 300, &[LikedPeople]),
     read("discovery.recoFilters", 300, &[Recommendations, Server]),
     read("discovery.personLiked", 300, &[LikedPeople]),
     read("discovery.peopleLiked", 300, &[LikedPeople]),

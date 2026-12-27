@@ -12,12 +12,12 @@ import kotlin.math.min
 // - FONDU (`crossfadeMs` > 0) : le suivant attend en pause à 0 sur l'autre
 //   platine ; à `durée − crossfadeMs` il démarre, les gains suivent la courbe
 //   (`CrossfadeRun`), `advanced` à mi-fondu (l'entrant passe devant), le sortant
-//   s'arrête à la fin. `audio_play` coupe tout fondu net.
-// Après `advanced`, le moteur n'a plus de suivant tant que le JS n'en redonne pas.
+//   s'arrête à la fin. `play` coupe tout fondu net.
+// Après `advanced`, le moteur n'a plus de suivant tant que le moteur Tentacle n'en redonne pas.
 
 private const val TAG = "OctaveAudio"
 
-/** `audio_set_next` : le suivant remplace l'ancien (`null` le retire). */
+/** `setNext` : le suivant remplace l'ancien (`null` le retire). */
 internal fun PlaybackCore.replaceNext(entry: DeckEntry?, crossfadeMs: Long) {
     // Un autre suivant avant la mi-fondu : le fondu vers l'ancien n'a plus d'objet.
     fade?.let { if (!it.passedMid) abortFade(it, rearm = false) }
@@ -57,7 +57,7 @@ internal fun PlaybackCore.clearNext() {
     if (plan.fades) backOrNull?.clear() else frontOrNull?.removeQueued()
 }
 
-/** Tout fondu coupé net, le suivant oublié (`audio_play`, `stop`). */
+/** Tout fondu coupé net, le suivant oublié (`play`, `stop`). */
 internal fun PlaybackCore.cancelTransitions() {
     fade = null
     next = null
@@ -105,7 +105,7 @@ internal fun PlaybackCore.passMid(run: CrossfadeRun) {
     run.passedMid = true
     if (frontOrNull === run.outgoing) frontIndex = 1 - frontIndex
     host.onFrontChanged(front.player)
-    host.emit(BridgeJson.advancedEvent(run.fromKey, run.toKey))
+    host.report(EngineReports.advanced(run.fromKey, run.toKey))
     queueState()
 }
 
@@ -146,11 +146,11 @@ internal fun PlaybackCore.settleFadeForSeek() {
 }
 
 /**
- * Une nouvelle source en route (`audio_swap_source`) : le courant est relu à la
+ * Une nouvelle source en route (`swapSource`) : le courant est relu à la
  * même position, le suivant (préchargé, en attente d'un fondu, ou à poser après
  * le fondu) la prend. Vrai si un titre de cette clé l'a reçue.
  */
-internal fun PlaybackCore.swapSource(trackKey: String, source: BridgeSource): Boolean {
+internal fun PlaybackCore.swapSource(trackKey: String, source: AudioSource): Boolean {
     if (!SourcePolicy.allows(source)) return false
     var swapped = false
     for (deck in loadedDecks) {
@@ -205,7 +205,7 @@ internal fun PlaybackCore.handleDeckTransition(deck: AudioDeck, previous: DeckEn
         next = null
         handler.post { deck.dropPlayed() }
         applyVolumes()
-        host.emit(BridgeJson.advancedEvent(previous?.trackKey, deck.currentEntry?.trackKey))
+        host.report(EngineReports.advanced(previous?.trackKey, deck.currentEntry?.trackKey))
     }
     queueState()
 }

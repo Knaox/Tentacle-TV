@@ -61,6 +61,7 @@ pub const WRITES: &[Write] = &[
     write("accounts.libraryPrefSet", &[]).rereads("libraryPrefs", &[]),
     write("accounts.libraryPrefReset", &[]).rereads("libraryPrefs", &[]),
     write("accounts.libraryPrefsSync", &[Preferences]),
+    write("library.homeSceneRenew", &[Home]),
     write("accounts.homeRowsSave", &[Home]).rereads("homeRowsEditor", &["lang"]),
     write("accounts.avatarUpload", &[Avatars, Family]),
     write("accounts.revokeDevice", &[Devices]),

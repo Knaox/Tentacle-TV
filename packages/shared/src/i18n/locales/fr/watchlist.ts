@@ -40,6 +40,7 @@ export default {
   play: "Lire",
   resume: "Reprendre",
   playTitle: "Lire {{title}}",
+  resumeNamed: "Reprendre {{title}}",
   openDetail: "Voir la fiche",
   remove: "Retirer de Ma liste",
   removeTitle: "Retirer {{title}} de Ma liste",

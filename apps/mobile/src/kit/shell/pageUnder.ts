@@ -48,7 +48,12 @@ export function useOwnPage(): PageUnder {
 }
 
 /** L'encre à `middle` points du haut : `light` tant que l'image est dessous. Un rendu par bascule, jamais par image. */
-export function useInkOver({ scrollY, edge }: PageUnder, middle: number): StatusInk {
+export function useInkOver(page: PageUnder, middle: number): StatusInk {
+  return useInkLead(page, middle).ink;
+}
+
+/** La même, et sur le fil d'interface dès que le bord passe : le JavaScript, occupé à monter des rangées, la rend parfois tard. */
+export function useInkLead({ scrollY, edge }: PageUnder, middle: number): { ink: StatusInk; shown: SharedValue<StatusInk> } {
   const [ink, setInk] = useState<StatusInk>("dark");
   const shown = useSharedValue<StatusInk>("dark");
   useAnimatedReaction(() => statusInkAt(edge.value.at, scrollY.value, middle, shown.value), (next) => {
@@ -56,5 +61,5 @@ export function useInkOver({ scrollY, edge }: PageUnder, middle: number): Status
     shown.value = next;
     runOnJS(setInk)(next);
   }, [edge, scrollY, middle]);
-  return ink;
+  return { ink, shown };
 }

@@ -50,7 +50,7 @@ function Column() {
   const { top, bottom } = useSafeAreaInsets();
   return (
     <View style={[st.column, { top: Math.max(COLUMN.margin, top + 4), bottom: Math.max(COLUMN.margin, bottom - 8), width: wide ? COLUMN.wide : COLUMN.thin, boxShadow: COLUMN_SHADOW[mode] }]}>
-      <MorphGlass radius={COLUMN.radius} />
+      <MorphGlass radius={COLUMN.radius} weight="tall" />
       {wide ? <Txt kind="strong" style={st.brand}>Tentacle TV</Txt> : null}
       {TABS.map((one, i) => <ColumnRow key={one.key} label={one.label} icon={(on, size) => <Icon name={ICONS[i]} size={size} tone={on ? "ink" : "ink2"} />} count={one.count} on={i === 0} thin={!wide} onPress={nothing} />)}
       {wide ? <Txt kind="note" tone="ink3" style={st.caption}>Bibliothèques</Txt> : null}

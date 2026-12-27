@@ -15,10 +15,12 @@
 
 pub mod actions;
 pub mod artwork_sources;
+pub mod aside;
 pub mod engine;
 pub mod fade;
 pub mod host_sources;
 pub mod model;
+mod pace;
 pub mod reports;
 pub mod resolution;
 pub mod shell;
@@ -32,7 +34,7 @@ mod host_sources_tests;
 #[cfg(test)]
 pub mod probe;
 #[cfg(test)]
-mod rig;
+pub(in crate::octave) mod rig;
 #[cfg(test)]
 mod shuffle_memory_tests;
 #[cfg(test)]

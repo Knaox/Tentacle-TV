@@ -297,7 +297,7 @@ pub async fn handle(context: &CoreContext, intent: CardsIntentRemote) -> Result<
 }
 
 /// Les titres de ces identifiants, en une lecture, rangés dans l'ordre demandé.
-async fn by_ids(remote: &Remote, ids: &[String]) -> Result<Vec<MediaItem>, Refusal> {
+pub(crate) async fn by_ids(remote: &Remote, ids: &[String]) -> Result<Vec<MediaItem>, Refusal> {
     if ids.is_empty() {
         return Ok(Vec::new());
     }

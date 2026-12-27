@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useCoreFeature, useCoreQuery } from "@tentacle-tv/api-client";
 import type { DiscoveryTrailerEntry } from "@tentacle-tv/core/generated/DiscoveryTrailerEntry";
 import type { LibraryFicheView } from "@tentacle-tv/core/generated/LibraryFicheView";
+import { useOfflineMode } from "@/offline/useOfflineMode";
 import { openPlayer } from "@/player/openPlayer";
 import { MOBILE_PLAYABLE } from "@/trailers/trailerPlatform";
 import { trailerRouteHref, type TrailerRouteItemType } from "@/trailers/trailerRoute";
@@ -27,13 +28,16 @@ export function startOf({ playback }: Pick<DiscoveryTrailerEntry, "playback">): 
   return undefined;
 }
 
-/** La bande-annonce d'une fiche : celle du serveur dans le lecteur de l'app, celle du catalogue dans son écran, sans publicité. */
+/** La bande-annonce d'une fiche : celle du serveur dans le lecteur de l'app, celle du catalogue dans son écran, sans publicité. Hors ligne : aucune. */
 export function useFicheTrailer(view: LibraryFicheView | undefined): FicheTrailer {
   const { i18n } = useTranslation();
   const router = useRouter();
   const known = useCoreFeature("library.detail");
   const id = view && DESCRIBED.has(view.kind) ? view.id : null;
-  const { data } = useCoreQuery(id && known ? { domain: "discovery", type: "ficheTrailers", itemId: id, lang: i18n.language, playable: MOBILE_PLAYABLE } : null);
+  const offline = useOfflineMode();
+  const { data: found } = useCoreQuery(id && known && !offline ? { domain: "discovery", type: "ficheTrailers", itemId: id, lang: i18n.language, playable: MOBILE_PLAYABLE } : null);
+  // Une réponse d'avant la coupure ne se lirait plus.
+  const data = offline ? undefined : found;
   const itemType = view?.kind as TrailerRouteItemType | undefined;
   return useMemo(() => {
     const openEntry = (entry: DiscoveryTrailerEntry) => {

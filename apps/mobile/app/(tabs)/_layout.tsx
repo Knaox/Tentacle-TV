@@ -11,6 +11,7 @@ import { ShellHeader } from "@/kit/shell/ShellHeader";
 import { TIME, useCalm } from "@/kit/motion";
 import { useKitSize } from "@/kit/theme";
 import { useTheme } from "@/theme";
+import { ForYouHeader } from "@/components/reco/page/ForYouHeader";
 import { useOctaveLaunchRedirectPending } from "@/octave/launch/octaveLaunch";
 
 /**
@@ -35,7 +36,7 @@ const noBar = () => null;
  * Les onglets refaits passent sous la colonne d'iPad et posent leurs marges eux-mêmes. Les autres se posent à côté d'elle,
  * comme avant : un onglet refait s'ajoute ici.
  */
-const BLEED_TABS: ReadonlySet<string> = new Set();
+const BLEED_TABS: ReadonlySet<string> = new Set(["index", "for-you", "libraries"]);
 const BESIDE = {} as const;
 
 /** Un onglet quitté reste monté : il ne redemande rien au moteur tant qu'on ne le regarde pas. */
@@ -47,9 +48,13 @@ function tabLayout(screen: Parameters<typeof withScreenBoundary>[0] & { route: {
   return <Watched>{BLEED_TABS.has(screen.route.name) ? bounded : <BesideColumn options={BESIDE} root>{bounded}</BesideColumn>}</Watched>;
 }
 
+/** L'en-tête à soi d'un onglet : il prend la place du commutateur et de la cloche. */
+const HEADERS = { "for-you": ForYouHeader } as const;
 
 /** De quel côté arrive l'onglet : celui où il est dans la barre. À peine, le temps d'un fondu. */
 const SHIFT = 14;
+/** Presque rien, et pas zéro : le verre d'Apple né sous une vue tout à fait transparente ne paraît jamais. */
+const HARDLY = 0.02;
 
 function useTabOptions(ground: string): BottomTabNavigationOptions {
   const calm = useCalm();
@@ -59,7 +64,7 @@ function useTabOptions(ground: string): BottomTabNavigationOptions {
     transitionSpec: { animation: "timing", config: { duration: TIME.tab, easing: Easing.bezier(0.23, 1, 0.32, 1) } },
     sceneStyleInterpolator: ({ current }) => ({
       sceneStyle: {
-        opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
+        opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [HARDLY, 1, HARDLY] }),
         transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: calm ? [0, 0, 0] : [-SHIFT, 0, SHIFT] }) }],
       },
     }),
@@ -82,7 +87,7 @@ function TentacleTabs() {
         <Tabs.Screen name="extensions" />
         <Tabs.Screen name="profile" />
       </Tabs>
-      {pad ? null : <ShellHeader />}
+      {pad ? null : <ShellHeader pieces={HEADERS} />}
     </View>
   );
 }

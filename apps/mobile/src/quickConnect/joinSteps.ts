@@ -12,6 +12,11 @@ export type Said = { refusal: string } | { state: Exclude<RapidState, "approved"
 export type JoinStep =
   /** On vise, ou on tape ; `said` : pourquoi la dernière fois n'a pas abouti. */
   | { kind: "reading"; said: Said | null }
+  /**
+   * Un lien venu du système nous invite : n'importe quelle page web peut en ouvrir un. On montre OÙ il connecterait, et
+   * rien ne part sans un appui. Viser dans l'app vaut accord ; ouvrir un lien, non.
+   */
+  | { kind: "invited"; link: string; serverUrls: string[] }
   | { kind: "joining" }
   /** Le code est lu : l'autre appareil doit confirmer. `until` : à quelle heure il sera trop tard. */
   | { kind: "waiting"; joined: RapidJoined; until: number }
@@ -24,6 +29,7 @@ export type JoinStep =
 
 export type JoinEvent =
   | { type: "read" | "join" | "ask" }
+  | { type: "invited"; link: string; serverUrls: string[] }
   | { type: "refused"; said: Said }
   | { type: "joined"; joined: RapidJoined; now: number }
   | { type: "shown"; code: RapidCode; now: number }
@@ -39,6 +45,8 @@ export function joinStep(step: JoinStep, event: JoinEvent): JoinStep {
   switch (event.type) {
     case "read":
       return READING;
+    case "invited":
+      return { kind: "invited", link: event.link, serverUrls: event.serverUrls };
     case "join":
       return { kind: "joining" };
     case "ask":

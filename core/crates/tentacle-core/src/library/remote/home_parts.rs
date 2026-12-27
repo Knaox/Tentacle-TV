@@ -4,12 +4,14 @@
 //! et les titres « Pour vous » de la bannière.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ts_rs::TS;
 
-use super::detail;
 use super::fetch::{Remote, join_all};
-use super::home_page::{HomeRowModel, HomeRowShape, HomeRowSource, describe_row};
+use super::hero_slides::HeroReco;
+use super::home_page::{HomePageModel, HomeRowModel, HomeRowShape, HomeRowSource, describe_row, home_page_drawn};
 use super::libraries::{LibraryEntry, futures_pair, library_views};
+use super::{detail, home};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::models::MediaItem;
@@ -81,15 +83,21 @@ pub async fn home_rows(context: &CoreContext) -> Result<HomeRowsModel, Refusal> 
 
 /// Les titres de la bannière « Pour vous » : la page des recommandations du compte, puis chaque
 /// titre retenu lu dans Jellyfin (un titre effacé est sauté). Vide : la reprise prend le relais.
-pub(super) async fn reco_hero_items(context: &CoreContext, remote: &Remote, kind: &str) -> Vec<(MediaItem, String)> {
+pub(super) async fn reco_hero_items(
+    context: &CoreContext,
+    remote: &Remote,
+    kind: &str,
+    seed: u32,
+) -> Vec<(MediaItem, HeroReco)> {
     let Ok(page) = crate::discovery::door_reco::reco_page_for_view(context).await else {
         return Vec::new();
     };
-    let picks = reco_hero_picks(&page.page, kind, visit_seed());
+    let picks = reco_hero_picks(&page.page, kind, seed);
     let reads = picks
         .iter()
-        .map(|RecoPick { id, key }| {
-            Box::pin(async move { detail::item(remote, id).await.ok().map(|item| (item, key.clone())) })
+        .map(|pick| {
+            let said = said_of(&page.page, pick);
+            Box::pin(async move { detail::item(remote, &pick.id).await.ok().map(|item| (item, said)) })
                 as std::pin::Pin<Box<_>>
         })
         .collect();
@@ -99,4 +107,53 @@ pub(super) async fn reco_hero_items(context: &CoreContext, remote: &Remote, kind
         .flatten()
         .filter(|(item, _)| has_hero_image(item))
         .collect()
+}
+
+/// Ce que la page des recommandations dit de ce titre (`reco_view_card`).
+fn said_of(page: &Value, pick: &RecoPick) -> HeroReco {
+    let rows = page["rows"].as_array().map_or(&[][..], Vec::as_slice);
+    let found = rows.iter().find_map(|row| {
+        let item = row["items"]
+            .as_array()?
+            .iter()
+            .find(|item| item["key"] == pick.key.as_str())?;
+        Some(crate::discovery::reco_view::hero_facts(item, row))
+    });
+    let (match_percent, reason, why) = found.unwrap_or_default();
+    HeroReco {
+        key: pick.key.clone(),
+        match_percent,
+        reason,
+        why,
+    }
+}
+
+/// Les titres au hasard ; `drawn` : ceux d'un tirage déjà fait, relus tels quels.
+pub(super) async fn featured(remote: &Remote, drawn: &[String]) -> Option<Vec<MediaItem>> {
+    if drawn.is_empty() {
+        return home::featured(remote).await.ok();
+    }
+    super::cards_door::by_ids(remote, drawn).await.ok()
+}
+
+/// Le tirage de la bannière : la graine des modes « Pour vous », les titres déjà tirés du mode « au hasard ».
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct HeroDraw {
+    pub seed: u32,
+    pub titles: Vec<String>,
+}
+
+impl HeroDraw {
+    /// Un tirage neuf.
+    pub fn fresh() -> Self {
+        Self {
+            seed: visit_seed(),
+            titles: Vec::new(),
+        }
+    }
+}
+
+/// La page d'accueil du compte ; sa bannière se tire à chaque lecture.
+pub async fn home_page(context: &CoreContext) -> Result<HomePageModel, Refusal> {
+    home_page_drawn(context, &HeroDraw::fresh()).await
 }

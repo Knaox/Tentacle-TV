@@ -172,8 +172,8 @@ fn schemes_of(place: Place, look: &Handheld) -> Schemes {
     }
 }
 
-/// Les pixels reçus, à la taille où une image se lit.
-fn sample(pixels: &str, width: usize, height: usize) -> Result<Vec<[u8; 4]>, Refusal> {
+/// Des pixels reçus de l'app : RGBA droits, en base64 (les deux alphabets) ; vides : l'image ne s'est pas lue.
+pub fn pixels_of(pixels: &str, width: usize, height: usize) -> Result<Vec<[u8; 4]>, Refusal> {
     if pixels.is_empty() {
         return Ok(Vec::new());
     }
@@ -191,11 +191,16 @@ fn sample(pixels: &str, width: usize, height: usize) -> Result<Vec<[u8; 4]>, Ref
     if bytes.len() != width * height * 4 {
         return Err(Refusal("picture_size"));
     }
-    let pixels = bytes.as_chunks::<4>().0;
-    Ok(if (width, height) == (SIDE, SIDE) {
-        pixels.to_vec()
+    Ok(bytes.as_chunks::<4>().0.to_vec())
+}
+
+/// Les mêmes, à la taille où une image se lit.
+fn sample(pixels: &str, width: usize, height: usize) -> Result<Vec<[u8; 4]>, Refusal> {
+    let pixels = pixels_of(pixels, width, height)?;
+    Ok(if pixels.is_empty() || (width, height) == (SIDE, SIDE) {
+        pixels
     } else {
-        reduce(pixels, width, height, |pixel| pixel)
+        reduce(&pixels, width, height, |pixel| pixel)
     })
 }
 

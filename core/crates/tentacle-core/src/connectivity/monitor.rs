@@ -42,6 +42,8 @@ pub struct Monitor {
     pub(super) online: OnlinePace,
     /// Ce qui joue sur l'appareil : la sonde périodique se tait.
     pub(super) quiet: ProbeQuiet,
+    /// Le son d'Octave avance (`cadence::set_music`).
+    pub(super) music: bool,
     /// Le serveur que ces mesures décrivent : un autre, et elles repartent de zéro.
     target: Option<String>,
     probing: bool,

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams } from "expo-router";
 import { useKeepAwake } from "expo-keep-awake";
 import { useTranslation } from "react-i18next";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Button, GRAPHITE, SkinProvider, Spinner, Title, Txt } from "@/kit";
+import { useScreenReaderEnabled } from "@/hooks/useScreenReaderEnabled";
 import { useScreenBack } from "@/kit/navigation";
 import { TrailerHud } from "./TrailerHud";
 import { parseTrailerRoute } from "./trailerRoute";
@@ -31,6 +33,10 @@ export function TrailerScreen() {
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [awake, setAwake] = useState(true);
+  // La vidéo dont la première image est venue : avant elle, un écran noir ne se distinguerait pas d'une panne.
+  const [seen, setSeen] = useState<string | null>(null);
+  const key = show.entry?.key ?? null;
+  const waits = !show.play || seen !== key;
 
   // Le geste le plus récent repousse l'effacement.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -39,8 +45,12 @@ export function TrailerScreen() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setAwake(false), QUIET_MS);
   }, []);
-  useEffect(() => { wake(); return () => clearTimeout(timer.current); }, [wake, show.entry?.key]);
-  const visible = awake || paused || !show.play;
+  useEffect(() => { wake(); return () => clearTimeout(timer.current); }, [wake, key]);
+  // La voisine n'hérite ni de la durée, ni de la place, ni de la pause de la précédente.
+  useEffect(() => { setLength(0); setPaused(false); progress.value = 0; }, [key, progress]);
+  // Un lecteur d'écran ne peut pas rappeler des commandes effacées : elles restent.
+  const reader = useScreenReaderEnabled();
+  const visible = awake || paused || waits || reader;
   const veil = useAnimatedStyle(() => ({ opacity: withTiming(visible ? 1 : 0, { duration: 220 }) }), [visible]);
 
   const seek = useCallback((seconds: number) => { wake(); video.current?.seek(seconds); }, [wake]);
@@ -48,11 +58,13 @@ export function TrailerScreen() {
 
   return (
     <SkinProvider face={GRAPHITE} mode="dark">
+      {/* L'heure est sur du noir, quelle que soit la page dessous ; elle s'efface avec les commandes. */}
+      <StatusBar style="light" hidden={!visible} hideTransitionAnimation="fade" />
       <View style={st.root}>
         {show.play ? (
           <TrailerVideo
             ref={video} stream={show.play.stream} headers={show.play.headers} paused={paused} muted={muted} subtitleUrl={url} progress={progress}
-            onLength={setLength} onStarted={show.onStarted} onFailed={show.onFailed} onEnded={show.onEnded}
+            onLength={setLength} onStarted={() => { setSeen(key); wake(); show.onStarted(); }} onFailed={show.onFailed} onEnded={show.onEnded}
           />
         ) : null}
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => (visible && !paused ? setAwake(false) : wake())} />
@@ -64,10 +76,10 @@ export function TrailerScreen() {
           </View>
         ) : (
           <>
-            {show.play ? null : <View pointerEvents="none" style={st.center}><Spinner size={34} /></View>}
+            {waits ? <View pointerEvents="none" style={st.center}><Spinner size={34} /></View> : null}
             <Animated.View pointerEvents={visible ? "box-none" : "none"} style={[StyleSheet.absoluteFill, veil]}>
               <TrailerHud
-                show={show} paused={paused} muted={muted} progress={progress} length={length} onClose={back} onSeek={seek}
+                show={show} waits={waits} paused={paused} muted={muted} progress={progress} length={length} onClose={back} onSeek={seek}
                 onPause={() => { wake(); setPaused(!paused); }} onMute={() => { wake(); setMuted(!muted); }}
               />
             </Animated.View>

@@ -23,14 +23,13 @@ import { useSearchPickRecorder } from "@tentacle-tv/api-client";
 import { onUnavailableTrack, recordSearchListensTo } from "@tentacle-tv/shared/octave";
 import { useSingleHost } from "../env/singleHost";
 import { useDeviceStore } from "../env/pagesEnv";
-import { usePagesPlayer } from "../env/pagesPlayer";
+import { listenedPlayer } from "../env/listenedPlayer";
 import { showNotice } from "../env/notices";
 
 function SearchListenRecorder() {
-  const player = usePagesPlayer();
   const store = useDeviceStore();
-  useEffect(() => (player ? recordSearchListensTo(player, store) : undefined), [player, store]);
-  useSearchPickRecorder(player, store);
+  useEffect(() => recordSearchListensTo(listenedPlayer, store), [store]);
+  useSearchPickRecorder(listenedPlayer, store);
   return null;
 }
 

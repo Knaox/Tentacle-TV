@@ -1,8 +1,7 @@
 // Le moteur audio d'Octave sur Android : deux ExoPlayer (Media3) en « platines »
 // pour l'enchaînement sans blanc et la transition douce, et un MediaSessionService
 // pour la notification média, l'écran verrouillé et les commandes du système.
-// Le pont (commandes, évènements) est celui de la coquille du bureau :
-// packages/shared/src/octave/engine/audioBridgeContract.ts — voir ../README.md.
+// Les ordres viennent du moteur Tentacle, sans passer par le JavaScript (`EngineLink.kt`) — voir ../README.md.
 //
 // Aucune dépendance nouvelle : Media3 est déjà dans l'APK (react-native-video,
 // décodeurs FFmpeg LGPL `app.tentacletv:media3-decoder-ffmpeg`, chargés par
@@ -29,6 +28,8 @@ android {
 }
 
 dependencies {
+  // Le moteur Tentacle : sa porte native (`TentacleCore`), la même que celle du JavaScript.
+  implementation project(':tentacle-tv-core-native')
   implementation "androidx.media3:media3-exoplayer:${media3Version}"
   implementation "androidx.media3:media3-session:${media3Version}"
   implementation "androidx.media3:media3-common:${media3Version}"

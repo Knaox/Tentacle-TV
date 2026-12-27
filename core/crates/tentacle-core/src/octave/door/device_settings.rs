@@ -101,6 +101,9 @@ pub async fn device_settings(context: &CoreContext, ask: &DeviceSettingsAsk) -> 
             (key, None) => store.remove(key).await,
         };
         written.map_err(|error| Refusal(error.code()))?;
+        if let DeviceSettingWrite::Crossfade(ms) = write {
+            crate::octave::listening::settings::crossfade_changed(context, f64::from(*ms));
+        }
         // « Lecture continue » coupée : les suggestions encore à lire quittent la file (S1205).
         if let DeviceSettingWrite::Continuous(on) = write {
             crate::octave::continuation::run::setting_changed(context, *on);

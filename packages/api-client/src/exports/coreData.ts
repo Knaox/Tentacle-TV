@@ -11,5 +11,5 @@ export { useCoreGesture, runCoreGesture, type CoreGesture, type CoreGestureOptio
 export type { CoreCache } from "../core/data/coreCache";
 export { useCoreEvent, type CoreEventOf } from "../core/data/useCoreEvent";
 export { useWhenTexts, useDayTexts, useClockTexts } from "../core/data/useCoreTexts";
-export { CoreRefusal, NO_CORE, RATE_LIMITED } from "../core/data/askOrRefuse";
+export { askOrRefuse, CoreRefusal, NO_CORE, RATE_LIMITED } from "../core/data/askOrRefuse";
 export { CORE_FEATURE_KEYS, type CoreFeatureKey } from "../core/coreFeatureKeys";

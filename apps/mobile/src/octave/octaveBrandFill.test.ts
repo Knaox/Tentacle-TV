@@ -25,11 +25,14 @@ describe("Octave mobile : le dégradé de marque, un seul chemin", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("le remplissage de marque va du violet au rose, celui du bouton du lecteur", () => {
+  it("le remplissage de marque va du violet au rose", () => {
     const colors = readFileSync(join(ROOT, "theme/octaveColors.ts"), "utf8");
     expect(colors).toMatch(/brandFill: \[colors\.brand\.violet, colors\.brand\.accent\]/);
-    const transport = readFileSync(join(ROOT, "player/TransportControls.tsx"), "utf8");
-    expect(transport).toMatch(/colors\.gradient\[0\], colors\.gradient\[1\]/);
+  });
+
+  it("« À l'écoute » n'a qu'un geste en dégradé : la lecture", () => {
+    const actions = sources(join(ROOT, "player")).filter((path) => /kind="action"/.test(readFileSync(path, "utf8")));
+    expect(actions.map((path) => path.slice(ROOT.length + 1))).toEqual(["player/screen/Transport.tsx"]);
   });
 });
 

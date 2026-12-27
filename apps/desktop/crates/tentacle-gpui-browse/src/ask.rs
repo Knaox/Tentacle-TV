@@ -1,11 +1,12 @@
 //! Ce que la zone DEMANDE au moteur — une fonction par modèle, typée. Aucune règle ici : la
 //! demande part telle quelle, la réponse revient telle que le moteur l'a montée ; un refus est un
 //! code (`Refused`), jamais un message.
+use tentacle_client::wall::series_now::SeriesNow;
 use tentacle_client::{
-    CardImageSizes, CardModel, CardPage, CardsAnswerRemote, CardsIntentRemote, CatalogFilters, Client, HomePageModel,
-    HomeRowKind, LibraryAnswer, LibraryBrowseAnswer, LibraryBrowseGesture, LibraryBrowseIntent, LibraryBrowseState,
-    LibraryEntry, LibraryFacet, LibraryIntent, Refused, RemoteDataAnswer, RemoteDataIntent, RemoteHomeAnswer,
-    RemoteHomeIntent,
+    CardImageSizes, CardModel, CardPage, CardsAnswerRemote, CardsIntentRemote, Client, HomePageModel, HomeRowKind,
+    LibraryAnswer, LibraryBrowseAnswer, LibraryBrowseGesture, LibraryBrowseIntent, LibraryBrowseState, LibraryEntry,
+    LibraryFacet, LibraryIntent, Refused, RemoteDataAnswer, RemoteDataIntent, RemoteHomeAnswer, RemoteHomeIntent,
+    WallAnswer, WallIntent,
 };
 
 use crate::light::light_all;
@@ -75,27 +76,46 @@ pub async fn libraries(client: Client) -> Result<Vec<LibraryEntry>, Refused> {
 /// Les nombres de l'en-tête d'une bibliothèque (`HEADER_COUNTS` du web) : tous, non vus, en
 /// cours, favoris ; `None` : un compte n'a pas pu être lu.
 pub async fn library_header_counts(client: Client, library_id: String) -> Result<Option<[u32; 4]>, Refused> {
-    let filter = |status: Option<&str>, favorite: Option<bool>| CatalogFilters {
-        status_filter: status.map(str::to_owned),
-        is_favorite: favorite,
-        ..CatalogFilters::default()
-    };
-    let intent = RemoteDataIntent::LibraryCounts {
+    match client
+        .ask(LibraryIntent::Wall(WallIntent::WallFacts { library_id }))
+        .await?
+    {
+        LibraryAnswer::Wall(WallAnswer::WallFacts(facts)) => {
+            Ok(facts.map(|facts| [facts.total, facts.unwatched, facts.resuming, facts.favorites]))
+        }
+        _ => Err(Refused::internal()),
+    }
+}
+
+/// « Au hasard » : le prochain titre du tirage, sa carte entière, et ce qui reste à tirer.
+pub async fn pick_one(
+    client: &Client,
+    library_id: String,
+    state: LibraryBrowseState,
+    deck: Vec<String>,
+    shown: Option<String>,
+) -> Result<(Option<CardModel>, Vec<String>), Refused> {
+    let intent = WallIntent::WallPick {
         library_id,
-        filters: vec![
-            filter(None, None),
-            filter(Some("IsUnplayed"), None),
-            filter(Some("IsResumable"), None),
-            filter(None, Some(true)),
-        ],
+        state: Box::new(state),
+        deck,
+        shown,
+        image_sizes: Some(PAGE_IMAGES),
     };
-    match client.ask(LibraryIntent::RemoteData(intent)).await? {
-        LibraryAnswer::RemoteData(RemoteDataAnswer::LibraryCounts(counts)) => Ok(match counts.as_slice() {
-            [Some(total), Some(unwatched), Some(resuming), Some(favorites)] => {
-                Some([*total, *unwatched, *resuming, *favorites])
-            }
-            _ => None,
-        }),
+    match client.ask(LibraryIntent::Wall(intent)).await? {
+        LibraryAnswer::Wall(WallAnswer::WallPick(pick)) => Ok((pick.card.map(|card| *card), pick.deck)),
+        _ => Err(Refused::internal()),
+    }
+}
+
+/// La série en cours d'une bibliothèque de séries.
+pub async fn series_now(client: Client, library_id: String) -> Result<Option<SeriesNow>, Refused> {
+    let intent = WallIntent::WallSeriesNow {
+        library_id,
+        image_sizes: Some(PAGE_IMAGES),
+    };
+    match client.ask(LibraryIntent::Wall(intent)).await? {
+        LibraryAnswer::Wall(WallAnswer::WallSeriesNow(now)) => Ok(now),
         _ => Err(Refused::internal()),
     }
 }

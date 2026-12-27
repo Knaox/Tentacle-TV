@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import {
-  Easing, ReduceMotion, runOnUI, useDerivedValue, useSharedValue, withTiming, type SharedValue,
+  Easing, ReduceMotion, runOnUI, useAnimatedReaction, useDerivedValue, useSharedValue, withTiming, type SharedValue,
 } from "react-native-reanimated";
 
 import { useTheme } from "@/theme/appThemeContext";
@@ -108,26 +108,29 @@ function useDrive(face: SkinFace, strong: boolean): SkinDrive {
   return drive;
 }
 
-/** Où lire la palette d'un mode ; en changer est un fondu, repris d'où il en est. */
-function useBase(mode: SkinMode): SkinBase {
+/**
+ * Où lire la palette d'un mode ; en changer est un fondu, repris d'où il en est. `lead` : qui en décide sur le fil
+ * d'interface, sans attendre un rendu.
+ */
+function useBase(mode: SkinMode, lead?: SharedValue<SkinMode>): SkinBase {
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const value = useSharedValue(baseOf(mode));
   const was = useSharedValue(baseOf(mode));
   const turn = useSharedValue(1);
-  useEffect(() => {
-    const next = baseOf(mode);
-    runOnUI(() => {
-      "worklet";
-      if (value.value === next) return;
-      // Changer d'avis en route : l'autre bout redevient le départ, au même point du chemin.
-      const reached = turn.value < 1 ? 1 - turn.value : 0;
-      was.value = value.value;
-      value.value = next;
-      turn.value = reached;
-      turn.value = withTiming(1, TURN);
-    })();
-  }, [mode, value, was, turn]);
+  const [dark, light] = [baseOf("dark"), baseOf("light")];
+  const turnTo = useCallback((next: number) => {
+    "worklet";
+    if (value.value === next) return;
+    // Changer d'avis en route : l'autre bout redevient le départ, au même point du chemin.
+    const reached = turn.value < 1 ? 1 - turn.value : 0;
+    was.value = value.value;
+    value.value = next;
+    turn.value = reached;
+    turn.value = withTiming(1, TURN);
+  }, [value, was, turn]);
+  useEffect(() => { if (!lead) runOnUI(turnTo)(baseOf(mode)); }, [mode, lead, turnTo]);
+  useAnimatedReaction(() => lead?.value ?? null, (next) => { if (next) turnTo(next === "dark" ? dark : light); }, [lead, turnTo, dark, light]);
   const [base] = useState<SkinBase>(() => ({ value, was, turn, rest: () => baseOf(modeRef.current) }));
   return base;
 }
@@ -148,17 +151,19 @@ interface SkinProviderProps {
   face?: SkinFace;
   /** `dark` : l'écran reste sombre en thème clair aussi (lecteur, « Qui regarde ? »). Absent : l'apparence de l'app. */
   mode?: SkinMode;
+  /** Le même mode, décidé sur le fil d'interface (l'en-tête, quand la page passe dessous) : les couleurs n'attendent pas le rendu. */
+  lead?: SharedValue<SkinMode>;
   children: ReactNode;
 }
 
 /** Un par écran. */
-export function SkinProvider({ face, mode, children }: SkinProviderProps) {
+export function SkinProvider({ face, mode, lead, children }: SkinProviderProps) {
   const theme = useTheme();
   const strong = useStrongContrast();
   const drive = useDrive(face ?? INK, strong);
   const edge = useSharedValue(NO_SCENE);
   const worn = mode ?? theme.scheme;
-  const page = useBase(worn);
+  const page = useBase(worn, lead);
   const own = useSkinValue(drive, worn, page, page, worn);
   const value = useMemo<SkinValue>(() => ({ ...own, over: false, edge, strong }), [own, edge, strong]);
   // Une scène qu'on glisse conduit la peau : l'écran ne la lui reprend pas, sinon les deux se mêlent.

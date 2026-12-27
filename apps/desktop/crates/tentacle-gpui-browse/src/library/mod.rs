@@ -28,6 +28,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{Context, Entity, Subscription, Window, prelude::*};
+use tentacle_client::wall::series_now::SeriesNow;
 use tentacle_client::{LibraryBrowseState, LibraryEntry, LibraryFacet};
 use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::carry::pane::Pane;
@@ -51,7 +52,7 @@ pub struct LibraryPage {
     counts: Resource<Option<[u32; 4]>>,
     genres: Resource<Vec<LibraryFacet>>,
     /// Une bibliothèque de séries : la série en cours (`series.rs`), demandée une fois sa sorte connue.
-    series: Option<Resource<Option<series::SeriesNow>>>,
+    series: Option<Resource<Option<SeriesNow>>>,
     /// « Au hasard » (`pick.rs`).
     pick: pick::Pick,
     /// Ce qui s'ouvre ou se ferme en tête fait glisser la suite.
@@ -229,7 +230,7 @@ impl LibraryPage {
     }
 
     /// La série en cours, quand sa scène se montre : une bibliothèque de séries, sans filtre ni choix en cours.
-    fn series_shown(&self) -> Option<&series::SeriesNow> {
+    fn series_shown(&self) -> Option<&SeriesNow> {
         if self.narrowed() || self.deletion.active || self.pick.card.is_some() {
             return None;
         }

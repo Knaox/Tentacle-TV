@@ -1,138 +1,57 @@
-import { memo, useCallback, useMemo } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Feather } from "@expo/vector-icons";
+/** Un genre, un studio, parcourus sans quitter la recherche : son nom, combien de titres, et tous ses titres. */
+import { memo } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useMediaItem, useSearchBrowse, type SearchBrowseTarget } from "@tentacle-tv/api-client";
-import {
-  withoutLibraryTwins,
-  type ExternalSearchItem,
-  type MediaItem,
-  type SearchPersonHit,
-  type SearchProvider,
-} from "@tentacle-tv/shared";
-import { BrandSpinner } from "@/components/ui";
-import { FONT_FAMILY, RADIUS, spacing, useGrid, useTheme, useThemedStyles, type AppTheme } from "@/theme";
-import { ExternalSections } from "./SearchExternal";
-import { PersonAvatar } from "./SearchPeople";
-import { asMediaItem } from "./SearchSection";
-import { ProgressiveCardGrid } from "./ProgressiveCardGrid";
-import { useMobileExternalFilmography } from "./useMobileExternalSearch";
+import { useCoreQuery } from "@tentacle-tv/api-client";
+import { originOf, holdTile, useAimTile, useOpenTile, useRating, useSpoken } from "@/components/catalog/tile";
+import { PageTrouble, WallWaiting } from "@/components/catalog/WallStates";
+import { EmptyLine, GiantTitle, Grid, PosterCard, RoundButton, Txt, useGrid } from "@/kit";
+import { useCounts } from "@/hooks/useCounts";
 
-/** Ce que l'on parcourt : une personne (sa filmographie), un genre, un studio. */
-export type BrowseTarget =
-  | { kind: "person"; id: string; person: SearchPersonHit }
-  | { kind: "genre"; name: string }
-  | { kind: "studio"; name: string };
-
-function query(target: BrowseTarget): SearchBrowseTarget {
-  return target.kind === "person" ? { kind: "person", id: target.id } : target;
+export interface Browsed {
+  kind: "genre" | "studio";
+  name: string;
 }
 
-/**
- * Parcourir depuis la recherche — une personne, un genre, un studio — sans
- * quitter la recherche : l'en-tête dit ce qu'on parcourt et combien de titres
- * la bibliothèque en a, « Retour » ramène aux résultats, la requête intacte.
- *
- * La filmographie d'une personne continue, comme au bureau, par ce que les
- * extensions connaissent et que le serveur n'a pas (« Pas encore sur le
- * serveur · via Vigie ») — sans rien répéter de la bibliothèque.
- */
-export const SearchBrowse = memo(function SearchBrowse({ target, onBack, onOpen, onOpenExternal, onSeeAllExternal }: {
-  target: BrowseTarget;
-  onBack: () => void;
-  onOpen: (id: string) => void;
-  onOpenExternal: (provider: SearchProvider, item: ExternalSearchItem) => void;
-  onSeeAllExternal: (provider: SearchProvider, href: string) => void;
-}) {
-  const { t } = useTranslation("search");
-  const { t: tc } = useTranslation("common");
-  const theme = useTheme();
-  const st = useThemedStyles(makeStyles);
-  const { padding } = useGrid({ phoneColumns: 3, gutter: 12 });
-  const openCard = useCallback((item: MediaItem) => onOpen(item.Id), [onOpen]);
-  const { data, isPending } = useSearchBrowse(query(target));
-  const browseItems = useMemo(() => (data?.items ?? []).map((hit) => asMediaItem(hit.item)), [data]);
-  const browseKey = target.kind === "person" ? `person:${target.id}` : `${target.kind}:${target.name}`;
-  const title = target.kind === "person" ? target.person.name : target.name;
-  const kicker = target.kind === "person" ? t("filmographyTitle") : t(target.kind);
+const IMAGES = { posterHeight: 450, bannerHeight: 0, logoHeight: 0, quality: 82 };
 
-  // L'identifiant TMDB, quand Jellyfin le connaît : il vaut mieux qu'un nom,
-  // que deux acteurs peuvent porter.
-  const personItem = useMediaItem(target.kind === "person" ? target.id : undefined);
-  const tmdbId = personItem.data?.ProviderIds?.Tmdb ?? null;
-  const external = useMobileExternalFilmography(
-    target.kind === "person" && !personItem.isPending ? { name: title, tmdbId } : null,
-  );
-  const outside = useMemo(() => {
-    const owned = (data?.items ?? []).map((hit) => ({ name: hit.item.Name, year: hit.item.ProductionYear ?? null }));
-    return external.results
-      .map((result) => ({ ...result, items: withoutLibraryTwins(result.items, owned) }))
-      .filter((result) => result.items.length > 0);
-  }, [external.results, data]);
-
+export const SearchBrowse = memo(function SearchBrowse({ browsed, onBack }: { browsed: Browsed; onBack: () => void }) {
+  const { t } = useTranslation(["search", "common", "library"]);
+  const { counted } = useCounts();
+  const grid = useGrid();
+  const open = useOpenTile();
+  const aim = useAimTile();
+  const rating = useRating();
+  const spoken = useSpoken();
+  const { data, status, reload } = useCoreQuery({ domain: "library", type: "searchBrowseScreen", target: browsed, imageSizes: IMAGES });
   return (
-    <View>
+    <>
       <View style={st.head}>
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={tc("back")} hitSlop={6} style={({ pressed }) => [st.back, pressed && st.pressed]}>
-          <Feather name="chevron-left" size={20} color={theme.colors.text.primary} />
-        </Pressable>
-        {target.kind === "person" && <PersonAvatar person={target.person} size={56} />}
-        <View style={st.headText}>
-          <Text style={st.kicker}>{kicker}</Text>
-          <Text style={st.title} numberOfLines={2} accessibilityRole="header">{title}</Text>
-          {data && <Text style={st.count}>{t("inLibrary", { count: data.total })}</Text>}
-        </View>
+        <RoundButton size={44} icon="caret_left-bold" label={t("common:back")} onPress={onBack} />
+        <Txt kind="note" tone="ink3">{t(browsed.kind === "genre" ? "search:genre" : "search:studio")}</Txt>
       </View>
-
-      {isPending && <View style={st.loading}><BrandSpinner /></View>}
-      {data && (
-        <>
-          <Text style={[st.sort, { paddingHorizontal: padding }]}>{t("sortedByYear")}</Text>
-          <ProgressiveCardGrid items={browseItems} onPress={openCard} resetKey={browseKey} style={st.gridEnd} />
-        </>
-      )}
-
-      {target.kind === "person" && outside.length > 0 && (
-        <ExternalSections results={outside} onOpen={onOpenExternal} onSeeAll={onSeeAllExternal} layout="grid" />
-      )}
-      {target.kind === "person" && outside.length === 0 && external.pending && (
-        <View style={st.searching}>
-          <ActivityIndicator size="small" color={theme.colors.text.tertiary} />
-          <Text style={st.searchingTxt}>{t("externalSearching")}</Text>
-        </View>
-      )}
-    </View>
+      <GiantTitle size="page">{browsed.name}</GiantTitle>
+      <Txt tone="ink2" num style={st.count}>{data ? `${t("search:inLibrary", counted(data.total))}. ${t("search:sortedByYear")}.` : " "}</Txt>
+      {status === "loading" ? <WallWaiting grid={grid} /> : null}
+      {status === "refused" ? <PageTrouble onRetry={() => void reload()} /> : null}
+      {data && data.tiles.length === 0 ? <EmptyLine title={t("library:emptyFilteredTitle")} /> : null}
+      {data ? (
+        // Cent vingt titres au plus : ils se posent d'un coup.
+        <Grid
+          items={data.tiles} keyOf={(tile) => tile.key}
+          render={(tile, cell) => (
+            <PosterCard
+              bare width={cell} title={tile.title} picture={tile.poster} origin={originOf(tile)} rating={rating(tile.rating)} seen={tile.watched} progress={tile.progress}
+              spoken={spoken(tile)} onPressIn={() => aim(tile)} onPress={() => open(tile)} onLongPress={() => holdTile(tile)}
+            />
+          )}
+        />
+      ) : null}
+    </>
   );
 });
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
-    head: {
-      flexDirection: "row" as const,
-      alignItems: "center" as const,
-      gap: spacing.md,
-      paddingHorizontal: spacing.screenPadding,
-      paddingTop: spacing.lg,
-      paddingBottom: spacing.md,
-    },
-    back: {
-      width: 44,
-      height: 44,
-      borderRadius: RADIUS.pill,
-      alignItems: "center" as const,
-      justifyContent: "center" as const,
-      backgroundColor: t.colors.fill.soft,
-      borderWidth: 1,
-      borderColor: t.colors.border.subtle,
-    },
-    pressed: { opacity: 0.7 },
-    headText: { flex: 1, gap: 2 },
-    kicker: { fontSize: 11, letterSpacing: 0.8, textTransform: "uppercase" as const, fontFamily: FONT_FAMILY.semibold, color: t.colors.text.tertiary },
-    title: { fontSize: 22, lineHeight: 27, fontFamily: FONT_FAMILY.extrabold, color: t.colors.text.primary, letterSpacing: -0.4 },
-    count: { fontSize: 13, fontFamily: FONT_FAMILY.medium, color: t.colors.text.tertiary },
-    loading: { paddingVertical: spacing.xxl, alignItems: "center" as const },
-    sort: { fontSize: 12, fontFamily: FONT_FAMILY.medium, color: t.colors.text.quaternary, marginBottom: spacing.sm },
-    gridEnd: { paddingBottom: spacing.xl },
-    searching: { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.sm, paddingHorizontal: spacing.screenPadding, paddingBottom: spacing.xl },
-    searchingTxt: { fontSize: 13, fontFamily: FONT_FAMILY.medium, color: t.colors.text.tertiary },
-  });
+const st = StyleSheet.create({
+  head: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  count: { marginTop: 10, marginBottom: 20 },
+});

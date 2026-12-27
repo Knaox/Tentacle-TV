@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formReach, type GatePlace } from "./formReach";
+import { formReach, pageMove, type GatePlace } from "./formReach";
 
 /** Un appareil, clavier ouvert : sa hauteur, ce que l'heure y occupe, et le clavier avec sa barre de suggestions. */
 const DEVICES = {
@@ -58,5 +58,25 @@ describe("clavier ouvert, une porte monte juste assez", () => {
   it("rien ne bouge quand le bouton se voit déjà, et jamais au-delà de la page", () => {
     expect(formReach({ content: 700, view: 640, top: 24, buttonBottom: 560, fieldTop: 300 })).toBe(0);
     expect(formReach({ content: 500, view: 480, top: 24, buttonBottom: 498, fieldTop: 400 })).toBe(20);
+  });
+});
+
+describe("ce qui fait bouger une porte", () => {
+  const upright = { width: 834, height: 1210 };
+
+  it("la première mise en page ne fait rien monter", () => {
+    expect(pageMove({ width: 0, height: 0 }, upright)).toBeNull();
+  });
+
+  it("le clavier s'ouvre : elle suit ; il se range : elle reste où elle est", () => {
+    expect(pageMove(upright, { width: 834, height: 860 })).toBe("shorter");
+    expect(pageMove({ width: 834, height: 860 }, upright)).toBeNull();
+  });
+
+  it("tournée clavier ouvert, elle suit dans les deux sens, même quand elle s'allonge", () => {
+    const open = { width: 834, height: 860 };
+    const flat = { width: 1210, height: 404 };
+    expect(pageMove(open, flat)).toBe("turned");
+    expect(pageMove(flat, open)).toBe("turned");
   });
 });

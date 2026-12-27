@@ -6,7 +6,7 @@
  * une page qu'on ne descend pas ne demande rien.
  */
 
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback } from "react";
 import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { runOnJS, useAnimatedReaction, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
@@ -34,7 +34,7 @@ export const PlaylistSuggestionsSection = memo(function PlaylistSuggestionsSecti
   const { t } = useTranslation("music");
   const colors = useOctaveColors();
   const { height } = useWindowDimensions();
-  const { rubric, reveal } = usePlaylistRubric(playlistId, tracks);
+  const { tracks: suggested, currentKey, loading, reveal } = usePlaylistRubric(playlistId, tracks);
   const top = useSharedValue(-1);
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     top.value = e.nativeEvent.layout.y;
@@ -47,19 +47,14 @@ export const PlaylistSuggestionsSection = memo(function PlaylistSuggestionsSecti
     [height, reveal],
   );
 
-  const shown = useMemo(() => {
-    if (!rubric || rubric.kind === "loading") return null;
-    if (rubric.kind === "page") return { tracks: rubric.tracks, playingIndex: -1 };
-    return { tracks: rubric.items.map((item) => item.track), playingIndex: rubric.items.findIndex((item) => item.uid === rubric.currentUid) };
-  }, [rubric]);
   const play = useCallback((index: number) => {
-    const track = shown?.tracks[index];
+    const track = suggested?.[index];
     if (track) onPlay(track.key);
-  }, [onPlay, shown]);
+  }, [onPlay, suggested]);
 
   return (
     <View onLayout={onLayout} collapsable={false}>
-      {rubric ? (
+      {suggested ? (
         <View style={styles.section}>
           <View style={[styles.heading, { paddingHorizontal: gutter }]}>
             <Sparkles size={16} color={colors.accentText} />
@@ -67,21 +62,21 @@ export const PlaylistSuggestionsSection = memo(function PlaylistSuggestionsSecti
               {t("suggestions.continuous.heading")}
             </Text>
           </View>
-          {shown ? (
-            shown.tracks.map((track, index) => (
+          {loading ? (
+            <TrackRowsSkeleton count={5} gutter={gutter} />
+          ) : (
+            suggested.map((track, index) => (
               <TrackRow
                 key={track.key}
                 track={track}
                 index={index}
-                list={shown.tracks}
+                list={suggested}
                 contextId={`playlist:${playlistId}`}
-                playing={index === shown.playingIndex}
+                playing={track.key === currentKey}
                 onPlay={play}
                 gutter={gutter}
               />
             ))
-          ) : (
-            <TrackRowsSkeleton count={5} gutter={gutter} />
           )}
         </View>
       ) : null}
