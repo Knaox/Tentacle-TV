@@ -2,10 +2,9 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gutter, PageBelow, SkinProvider, useKitSize, useLook } from "@/kit";
 import { ScreenScroll, useScreenBack } from "@/kit/navigation";
-import { useShellInsets } from "@/kit/shell";
+import { PageHead, useShellInsets } from "@/kit/shell";
 import { useTranslation } from "react-i18next";
 import { useCoreFeature } from "@tentacle-tv/api-client";
-import { FicheBar } from "@/components/detail/FicheBar";
 import { ChatPanel } from "../chat/ChatPanel";
 import { ReactionBubbles } from "../chat/ReactionBubbles";
 import { useRoomSession } from "../session/roomStore";
@@ -30,7 +29,7 @@ export function HallScreen() {
   return (
     <SkinProvider face={face}>
       <Hall program={program} />
-      <FicheBar title={t("yourRoom")} face={face} />
+      <PageHead title={t("yourRoom")} face={face} />
     </SkinProvider>
   );
 }

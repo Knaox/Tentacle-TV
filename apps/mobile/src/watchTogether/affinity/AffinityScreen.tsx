@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useIsFocused } from "@react-navigation/native";
 import { Button, Gutter, Message, SkinProvider, useLook } from "@/kit";
 import { ScreenScroll, useScreenBack } from "@/kit/navigation";
-import { FicheBar } from "@/components/detail/FicheBar";
+import { PageHead } from "@/kit/shell";
 import type { RefineCardData } from "@/components/refine/useRefineDeck";
 import { askAffinity } from "../session/roomDoor";
 import { readRoom, useAffinityView } from "../session/roomStore";
@@ -25,7 +25,7 @@ export function AffinityScreen() {
     <SkinProvider face={face}>
       <Affinity />
       {/* Le match prend tout l'écran : on y répond, on n'en part pas. */}
-      {view?.screen === "match" ? null : <FicheBar title={t("affinityTitle")} face={face} />}
+      {view?.screen === "match" ? null : <PageHead title={t("affinityTitle")} face={face} />}
     </SkinProvider>
   );
 }
