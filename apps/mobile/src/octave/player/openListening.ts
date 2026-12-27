@@ -3,4 +3,5 @@ import { router, type Href } from "expo-router";
 
 export const LISTENING_PATH = "/listening";
 
-export const openListening = (): void => router.push(LISTENING_PATH as Href);
+/** `navigate`, pas `push` : deux appuis de suite n'en ouvrent qu'une. */
+export const openListening = (): void => router.navigate(LISTENING_PATH as Href);
