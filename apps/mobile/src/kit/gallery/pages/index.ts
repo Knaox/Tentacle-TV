@@ -6,6 +6,7 @@ import { ColorsPage } from "./ColorsPage";
 import { ExtremesPage } from "./ExtremesPage";
 import { FilmPage } from "./FilmPage";
 import { ForYouPage } from "./ForYouPage";
+import { GlassPage } from "./GlassPage";
 import { HomePage } from "./HomePage";
 import { LibraryPage } from "./LibraryPage";
 import { ListPage } from "./ListPage";
@@ -35,7 +36,7 @@ interface GalleryPageSpec {
 }
 
 export type PageKey =
-  | "pieces" | "textes" | "accueil" | "pour-vous" | "fiche" | "bibliotheque" | "liste" | "reglages" | "couleurs" | "connexion" | "etats" | "extremes";
+  | "pieces" | "textes" | "accueil" | "pour-vous" | "fiche" | "bibliotheque" | "liste" | "reglages" | "couleurs" | "connexion" | "etats" | "extremes" | "verre";
 
 export const PAGES: Record<PageKey, GalleryPageSpec> = {
   pieces: { name: "Pièces", Page: PiecesPage },
@@ -50,6 +51,7 @@ export const PAGES: Record<PageKey, GalleryPageSpec> = {
   connexion: { name: "Connexion", Page: LoginPage, shell: false },
   etats: { name: "États", Page: StatesPage },
   extremes: { name: "Cas extrêmes", Page: ExtremesPage },
+  verre: { name: "Verre", Page: GlassPage },
 };
 
 export const PAGE_KEYS = Object.keys(PAGES) as PageKey[];
