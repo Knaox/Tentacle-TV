@@ -28,6 +28,8 @@ export interface PlayerParts {
   cast: Cast;
   pip: Pip;
   airPlay: ReturnType<typeof useAirPlay>;
+  /** La taille de l'image, une fois connue. */
+  picture: { width: number; height: number } | null;
   setPicture: (width: number, height: number) => void;
   /** L'échec à montrer, en mots et en gestes. */
   problem: ProblemModel | null;
@@ -123,7 +125,7 @@ export function usePlayer(target: PlayTarget, back: () => void): PlayerParts {
   });
 
   return {
-    session, view, room, cast, pip, airPlay, setPicture, problem, act, finished, go, again, leave,
+    session, view, room, cast, pip, airPlay, picture, setPicture, problem, act, finished, go, again, leave,
     next: item?.nextEpisode ? start.next : undefined, previous: item?.previousEpisode ? start.previous : undefined,
   };
 }

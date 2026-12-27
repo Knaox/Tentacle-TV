@@ -32,7 +32,7 @@ function Player(target: PlayTarget) {
   const layout = usePlayerLayout();
   const { back } = useScreenBack();
   const player = usePlayer(target, back);
-  const { session, view, pip, cast, airPlay, setPicture } = player;
+  const { session, view, pip, cast, airPlay, picture, setPicture } = player;
   const chrome = useWtPlayerChrome(target.itemId);
   const turn = useTurn();
   useStillScreen();
@@ -62,7 +62,10 @@ function Player(target: PlayTarget) {
     <WtPlayerFrame chrome={chrome}>
       <View style={st.stage} onTouchStart={onTouch}>
         <PlayerStatusBar controlsVisible={controls || cast.active} pipActive={small} />
-        <PlayerSurface session={session} view={view} onPictureInPicture={pip.heard} onAirPlay={airPlay.heard} onPicture={setPicture} />
+        <PlayerSurface
+          session={session} view={view} picture={picture} subtitleFloor={controls && !small ? layout.barTop : 0}
+          onPictureInPicture={pip.heard} onAirPlay={airPlay.heard} onPicture={setPicture}
+        />
         {small ? null : <PlayerLayers player={player} layout={layout} group={chrome.tool} groupLayers={chrome.layers} turn={turn} onControls={setControls} />}
       </View>
     </WtPlayerFrame>

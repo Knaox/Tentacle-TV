@@ -1,9 +1,11 @@
 import { memo, useEffect, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions, type TextStyle } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import type { PlayerSubtitle } from "@tentacle-tv/core/generated/PlayerSubtitle";
 import type { PlayerSubtitleFile } from "@tentacle-tv/core/generated/PlayerSubtitleFile";
 import type { SubtitleCue } from "@tentacle-tv/core/generated/SubtitleCue";
 import type { SubtitleSegment } from "@tentacle-tv/core/generated/SubtitleSegment";
+import { springTo } from "@/kit/motion";
 import { TABLET_MIN_WIDTH } from "@/theme";
 import type { FilmClock } from "../session/clock";
 import { cueNow } from "./cueAt";
@@ -13,6 +15,8 @@ interface Props {
   subtitle: PlayerSubtitle;
   files: readonly PlayerSubtitleFile[];
   clock: FilmClock;
+  /** Au moins à tant de points du bas de l'écran : au-dessus des commandes, tant qu'elles sont là. */
+  floor: number;
 }
 
 /** La réplique du moment. Elle suit l'horloge du film, et se réveille à son bord exact, pas au prochain quart de seconde. */
@@ -36,18 +40,22 @@ function useCue(cues: readonly SubtitleCue[], clock: FilmClock): SubtitleCue | n
  * Les sous-titres du lecteur du système, dessinés par l'app comme mpv les dessine : du blanc cerné de noir, sans boîte. Le
  * gras, l'italique et la place (en haut, au milieu) viennent de la piste.
  */
-export const Subtitles = memo(function Subtitles({ subtitle, files, clock }: Props) {
+export const Subtitles = memo(function Subtitles({ subtitle, files, clock, floor }: Props) {
   const cue = useCue(useCues(subtitle, files), clock);
   const { width, height } = useWindowDimensions();
+  const edge = Math.min(60, Math.round(height * 0.08));
+  const up = Math.max(0, floor - edge);
+  const lift = useSharedValue(up);
+  useEffect(() => { lift.value = springTo(up, "settle", { precision: 0.3 }); }, [up, lift]);
+  const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value }] }));
   if (!cue || cue.lines.length === 0) return null;
   const small = Math.min(width, height);
   const size = small >= TABLET_MIN_WIDTH ? Math.round(small * 0.028) : 16;
-  const edge = Math.min(60, Math.round(height * 0.08));
   const place = cue.anchor === "middle" ? st.middle : cue.anchor === "top" ? { top: edge } : { bottom: edge };
   return (
-    <View pointerEvents="none" style={[st.lines, { paddingHorizontal: Math.min(24, Math.round(width * 0.06)) }, place]}>
+    <Animated.View pointerEvents="none" style={[st.lines, { paddingHorizontal: Math.min(24, Math.round(width * 0.06)) }, place, cue.anchor === "bottom" && lifted]}>
       {cue.lines.map((segments, index) => <Line key={index} segments={segments} size={size} />)}
-    </View>
+    </Animated.View>
   );
 });
 

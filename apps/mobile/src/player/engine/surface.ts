@@ -37,6 +37,10 @@ export interface SurfaceProps {
   paused: boolean;
   /** Vitesse de lecture : le rattrapage doux de « Regarder ensemble » (0,95 à 1,05). */
   rate: number;
+  /** Les commandes sont là : les sous-titres se tiennent au moins à tant de points du bas de l'écran. 0 : à leur place. */
+  subtitleFloor: number;
+  /** L'image, quand on la connaît. */
+  picture: { width: number; height: number } | null;
   /** La lecture s'est arrêtée ou a repris d'elle-même : écran verrouillé, casque, appel. */
   onPausedByItself(paused: boolean): void;
   /** Où en est la lecture, au temps du lecteur, pour la barre : la réserve comprise. */

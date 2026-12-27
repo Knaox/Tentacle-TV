@@ -1,6 +1,8 @@
 import { useImperativeHandle, useMemo, useRef } from "react";
-import { Platform, StyleSheet } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions } from "react-native";
 import { MpvPlayerView, type MpvPlayerViewHandle, type MpvSource, type MpvTrack } from "../../../modules/mpv-player";
+import { positionAbove } from "../subtitles/floor";
+import { useGlide } from "../subtitles/useGlide";
 import { useEngineSettings } from "./engineSettings";
 import { subtitleMove, tracksOf } from "./mpvTracks";
 import type { SurfaceProps } from "./surface";
@@ -19,9 +21,10 @@ interface Props extends SurfaceProps {
  * Le lecteur AVANCÉ (libmpv, iOS et Android). Il rend lui-même ses pistes et ses sous-titres, styles compris. Chaque
  * évènement porte le numéro de l'ouverture dont il parle : le raconteur écarte les échos.
  */
-export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, onPausedByItself, onProgress, onPictureInPicture, onAirPlay, onPicture }: Props) {
+export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, subtitleFloor, picture, onPausedByItself, onProgress, onPictureInPicture, onAirPlay, onPicture }: Props) {
   const view = useRef<MpvPlayerViewHandle>(null);
   const { subtitleScale, subtitlePosition } = useEngineSettings();
+  const place = useGlide(positionAbove(subtitleFloor, subtitlePosition, useWindowDimensions(), picture));
   const number = load.load;
   /** Ce que mpv a listé, et l'image dont on a déjà parlé. */
   const known = useRef<{ load: number; tracks: readonly MpvTrack[]; width: number | null; shown: boolean }>({ load: 0, tracks: [], width: null, shown: false });
@@ -76,6 +79,10 @@ export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, onPau
     };
   }, [number]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Le même objet tant que c'est le même film : le glissement des sous-titres ne réécrit pas l'écran verrouillé.
+  const { title, subtitleLine, posterUrl } = load;
+  const nowPlaying = useMemo(() => ({ title, artist: subtitleLine ?? "", artworkUrl: posterUrl ?? undefined }), [title, subtitleLine, posterUrl]);
+
   return (
     <MpvPlayerView
       ref={view}
@@ -83,9 +90,9 @@ export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, onPau
       source={source}
       paused={paused}
       speed={rate}
-      nowPlaying={{ title: load.title, artist: load.subtitleLine ?? "", artworkUrl: load.posterUrl ?? undefined }}
+      nowPlaying={nowPlaying}
       subtitleScale={subtitleScale}
-      subtitlePosition={subtitlePosition}
+      subtitlePosition={place}
       frameRate={ANDROID ? refreshRate : undefined}
       onLoad={({ nativeEvent: info }) => {
         known.current = { load: info.load, tracks: [], width: info.width || null, shown: false };

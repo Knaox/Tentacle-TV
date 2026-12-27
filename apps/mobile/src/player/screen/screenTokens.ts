@@ -26,6 +26,8 @@ export interface PlayerLayout {
   /** Ce que la rangée du haut et le bloc du bas occupent, bords compris : un avis se pose sous l'une, un bouton sur l'autre. */
   headBottom: number;
   footTop: number;
+  /** Juste au-dessus du trait de la barre : les temps n'en prennent que les bords, un sous-titre tient au milieu. */
+  barTop: number;
 }
 
 /** Un téléphone couché garde l'écart de la maquette : hors de l'îlot, et la barre se tient à deux pouces. Un petit écran n'a pas cette place à donner. */
@@ -40,13 +42,16 @@ export function usePlayerLayout(): PlayerLayout {
     const side = pad ? 34 : land ? LAND_SIDE[width < SMALL_LAND ? "small" : "wide"] : 18;
     const top = insets.top + (pad || land ? 6 : 0);
     const bottom = insets.bottom + (pad ? 10 : 2);
+    // Les outils : debout, l'icône sur son nom.
+    const tools = land || pad ? 40 : 54;
     return {
       pad, land, width, height, top, bottom,
       left: Math.max(side, insets.left), right: Math.max(side, insets.right),
       round: pad ? 72 : 58, play: pad ? 96 : 76, gap: pad ? 60 : land ? 56 : 34,
       headBottom: top + 58,
-      // Les temps (20), la barre (44), les outils (debout : l'icône sur son nom).
-      footTop: bottom + 20 + 44 + (land || pad ? 40 : 54),
+      // Les temps (20), la barre (44, son trait au milieu), les outils.
+      footTop: bottom + 20 + 44 + tools,
+      barTop: bottom + tools + 22 + 8,
     };
   }, [pad, width, height, insets.top, insets.bottom, insets.left, insets.right]);
 }

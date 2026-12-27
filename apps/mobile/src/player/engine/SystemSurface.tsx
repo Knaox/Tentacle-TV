@@ -19,7 +19,7 @@ const addressOf = (url: string) => (url.startsWith("/") ? `file://${encodeURI(ur
  * qu'il fait. Ses sous-titres, il ne les rend pas : ceux du moteur arrivent en texte, l'app les dessine (`Subtitles`). Des
  * pistes de texte données à AVPlayer lui interdiraient AirPlay.
  */
-export function SystemSurface({ ref, load, teller, clock, paused, rate, onPausedByItself, onProgress, onPictureInPicture, onAirPlay, onPicture }: SurfaceProps) {
+export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitleFloor, onPausedByItself, onProgress, onPictureInPicture, onAirPlay, onPicture }: SurfaceProps) {
   const video = useRef<VideoRef>(null);
   const [audio, setAudio] = useState<PlayerAudioPick | null>(load.audio);
   const [subtitle, setSubtitle] = useState<PlayerSubtitle>(load.subtitle);
@@ -153,7 +153,7 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, onPaused
         onExternalPlaybackChange={({ isExternalPlaybackActive }) => airPlayChanged(isExternalPlaybackActive)}
         onPictureInPictureStatusChanged={({ isActive }) => onPictureInPicture(isActive)}
       />
-      <Subtitles subtitle={subtitle} files={load.files} clock={clock} />
+      <Subtitles subtitle={subtitle} files={load.files} clock={clock} floor={subtitleFloor} />
     </View>
   );
 }

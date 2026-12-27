@@ -7,9 +7,9 @@ import { SystemSurface } from "./SystemSurface";
 import type { SurfaceProps } from "./surface";
 import { useFilmRefreshRate } from "./useFilmRefreshRate";
 
-type Heard = Pick<SurfaceProps, "onPictureInPicture" | "onAirPlay" | "onPicture">;
+type Placed = Pick<SurfaceProps, "onPictureInPicture" | "onAirPlay" | "onPicture" | "subtitleFloor" | "picture">;
 
-interface Props extends Heard {
+interface Props extends Placed {
   session: PlayerSession;
   view: SessionView;
 }
@@ -18,7 +18,7 @@ interface Props extends Heard {
  * Le lecteur en place : celui que le moteur a choisi pour CETTE ouverture. Il peut en changer en pleine lecture (AirPlay, une
  * télé, un repli) : l'autre se monte, le premier s'en va.
  */
-export function PlayerSurface({ session, view, ...heard }: Props) {
+export function PlayerSurface({ session, view, ...placed }: Props) {
   const { load, item, paused, rate } = view;
   const refreshRate = useFilmRefreshRate(item?.frameRate ?? null);
   const number = load?.load ?? 0;
@@ -27,7 +27,7 @@ export function PlayerSurface({ session, view, ...heard }: Props) {
   if (!load) return null;
   const props: SurfaceProps = {
     ref: session.attach, load, teller: session.teller, clock: session.clock, paused, rate,
-    onPausedByItself: session.heardPaused, onProgress: session.progressed, ...heard,
+    onPausedByItself: session.heardPaused, onProgress: session.progressed, ...placed,
   };
   switch (load.engine) {
     case "mpv": return <MpvSurface {...props} refreshRate={refreshRate} />;
