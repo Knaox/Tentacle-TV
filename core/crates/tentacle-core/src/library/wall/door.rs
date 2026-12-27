@@ -45,7 +45,7 @@ pub enum WallIntent {
         library_id: String,
         state: Box<BrowseState>,
     },
-    /// Une page de la bibliothèque, en tuiles ; `whole` : tout le reste d'un coup (la couleur la range en entier).
+    /// Une page de la bibliothèque, en tuiles ; `whole` : tout le reste d'un coup (la couleur, les repères la veulent entière).
     Wall {
         library_id: String,
         state: Box<BrowseState>,

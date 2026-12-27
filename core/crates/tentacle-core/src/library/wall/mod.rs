@@ -3,6 +3,7 @@
 //! - `sort` : les tris offerts, la COULEUR, les goûts ; le dernier choisi, par bibliothèque ;
 //! - `arrange` : l'arc-en-ciel, d'après le ton des affiches (`appearance::picture`) ; `ribbon` : son spectre ;
 //! - `pick` : « Au hasard » ; `evening` : « Lancer la soirée » ; `series_now` : la série en cours ;
+//! - `marks` : ce que le bord de l'écran dit d'un autre tri, lettres ou décennies ;
 //! - `row` : ce qu'une ligne de liste dit d'un titre ;
 //! - `tile`, `page`, `list` : la même chose en TUILES légères, pour un téléphone et ses milliers de titres.
 //!
@@ -13,6 +14,7 @@ pub mod evening;
 pub mod languages;
 pub mod list;
 pub mod listed;
+pub mod marks;
 pub mod page;
 pub mod pick;
 pub mod ribbon;

@@ -24,6 +24,8 @@ jellyfin_model! {
             "Type" => r#type: String,
         }
         "OriginalTitle" => original_title: String,
+        /// Le nom sous lequel Jellyfin le range (`Fields=SortName`) : « third man ».
+        "SortName" => sort_name: String,
         /// Langue originale, ISO 639-1 (« ja ») — Jellyfin 12.0+.
         "OriginalLanguage" => original_language: String,
         "Overview" => overview: String,
