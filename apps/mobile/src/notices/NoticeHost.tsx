@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState, type ReactElement } from "react";
+import { memo, useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
 import { AccessibilityInfo, Linking, StyleSheet, View } from "react-native";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { usePathname } from "expo-router";
@@ -20,6 +20,7 @@ import { dismissToast, toastAppearance, useToasts } from "./toastStore";
 import { useSwipeDismiss } from "./useSwipeDismiss";
 import { useNoticesSettled } from "./useNoticesSettled";
 import { useReportStartupOverlay } from "@/startup/useStartupOverlay";
+import { readWhoGate, subscribeWhoGate } from "@/family/who/whoGate";
 import { useTentacleHeld } from "@/octave/launch/tentacleHold";
 import { startupOverlayAllowed } from "@/octave/launch/tentacleOverlays";
 
@@ -49,6 +50,8 @@ export function NoticeHost() {
   const pending = useClientNotice({ isAdmin, serverVersion, minServer: MIN_SERVER_VERSION });
   // En mode Octave, les avertissements de Tentacle attendent le retour aux films ; les messages brefs restent.
   const notice = startupOverlayAllowed("notices", useTentacleHeld()) ? pending : null;
+  // « Qui regarde ? » d'abord : l'avertissement attend, son temps d'affichage compris, qu'on ait choisi.
+  const choosing = useSyncExternalStore(subscribeWhoGate, readWhoGate, readWhoGate).phase !== "closed";
   const pathname = usePathname();
   const screenReader = useScreenReaderEnabled();
   const { mutate } = useSetHintDismissed();
@@ -99,7 +102,7 @@ export function NoticeHost() {
         }}
       />
     );
-  } else if (notice) {
+  } else if (notice && !choosing) {
     const content = noticeContent(notice);
     const lines = content.textKeys.map((key) => t(key, notice.values));
     const dismiss: NoticeCardAction | undefined = notice.canDismiss && content.dismissKey
