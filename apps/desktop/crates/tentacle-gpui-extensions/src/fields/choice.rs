@@ -6,9 +6,9 @@ use tentacle_gpui_kit::components::{self, Range, Select};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, icon};
 
-use super::values::{as_f64, as_list, as_range, number_value, range_value, shown_number, text_of};
 use super::{FieldLayout, FieldSet};
 use crate::{look, media};
+use tentacle_client::view_values::{as_f64, as_list, as_range, number_value, range_value, shown_number, text_of};
 
 /// Le libellé d'un choix dans un sélecteur : son aide entre parenthèses quand il est désactivé.
 pub(super) fn option_label(option: &ViewOption) -> String {

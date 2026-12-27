@@ -130,6 +130,10 @@ pub enum PlayerOrder {
     Seek {
         seconds: f64,
     },
+    /// La vitesse de lecture : le rattrapage doux d'une salle (0,95 à 1,05), et le retour à 1.
+    Rate {
+        rate: f64,
+    },
     /// Deux réglages en cours de lecture ; un champ `null` ne change rien.
     Tune {
         seek_backoff_seconds: Option<f64>,

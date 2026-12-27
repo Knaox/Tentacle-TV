@@ -34,6 +34,15 @@ describe("ce que le lecteur raconte", () => {
     expect(said[0]).toMatchObject({ load: 1, facts: { paused: true, positionSeconds: 10.1 }, notices: [{ kind: "pauseChanged" }] });
   });
 
+  it("date chaque position de l'instant où le lecteur l'a dite, même envoyée plus tard", () => {
+    teller.tell(1, { phase: "ready", started: true, positionSeconds: 10 });
+    vi.advanceTimersByTime(100);
+    const at = Date.now();
+    teller.tell(1, { positionSeconds: 10.1 });
+    vi.advanceTimersByTime(300);
+    expect(said.at(-1)?.facts?.sample).toEqual({ positionSeconds: 10.1, atMs: at });
+  });
+
   it("une position inconnue reste inconnue, jamais zéro", () => {
     teller.tell(1, { phase: "ready" });
     expect(said[0].facts?.positionSeconds).toBeNull();

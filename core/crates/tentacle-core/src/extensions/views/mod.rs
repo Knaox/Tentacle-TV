@@ -11,6 +11,7 @@
 
 pub mod action;
 pub mod block;
+pub mod days;
 pub mod document;
 pub mod field;
 pub mod item;
@@ -24,6 +25,8 @@ pub mod path;
 pub mod read;
 #[cfg(test)]
 mod tests;
+pub mod values;
+pub mod wall;
 
 pub use document::{
     MoreKind, ViewSource, read_action_result, read_more_page, read_plugin_views_meta, read_view_document,

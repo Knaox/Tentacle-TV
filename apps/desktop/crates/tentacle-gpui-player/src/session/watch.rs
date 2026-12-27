@@ -130,8 +130,6 @@ impl WatchSession {
             }
             PlayerSessionNews::Overlay { view } => return cx.emit(SessionNews::Overlay(view)),
             PlayerSessionNews::QualityNotice { notice, .. } => return cx.emit(SessionNews::Quality(notice)),
-            // La salle du bureau est tenue par le moteur : il lui parle sans passer par ici.
-            PlayerSessionNews::Room { .. } => return,
             PlayerSessionNews::Leave { to } => return cx.emit(SessionNews::Leave(to)),
         }
         cx.notify();
@@ -192,7 +190,7 @@ impl WatchSession {
         let Some(session) = self.id else { return };
         let client = self.client.clone();
         super::pending::spawn(cx, async move {
-            let intent = PlaybackSessionIntent::CloseSession { session };
+            let intent = PlaybackSessionIntent::CloseSession { session, next: false };
             let _ = client.ask(PlaybackIntent::Session(Box::new(intent))).await;
         });
     }

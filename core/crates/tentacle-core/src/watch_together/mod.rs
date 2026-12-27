@@ -19,6 +19,7 @@ pub mod drive;
 pub mod engine;
 mod event;
 mod features;
+pub mod hall;
 pub mod inbox_shown;
 pub mod journal;
 pub mod js_num;

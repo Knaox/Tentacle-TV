@@ -61,12 +61,15 @@ pub struct ChatState {
     /// Le premier non lu RELEVÉ à l'ouverture du panneau (l'ouverture remet le compte à zéro) :
     /// la marque « Nouveaux messages » passe au-dessus de lui tant que le panneau reste ouvert.
     pub unread_mark: Option<String>,
+    /// Le serveur a envoyé le fil de ce groupe.
+    pub has_history: bool,
 }
 
 impl ChatState {
     /// Le fil canonique du serveur (entrée, rechargement) : remplace tout, même par un fil vide.
     pub fn history(&mut self, group_id: String, messages: Vec<WtChatMessage>) {
         self.group_id = Some(group_id);
+        self.has_history = true;
         self.messages = messages;
         if self.open {
             self.unread = 0;

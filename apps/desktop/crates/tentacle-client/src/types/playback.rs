@@ -49,7 +49,7 @@ pub use tentacle_core::playback::segments::{PlayerOverlay, SkipLabelKey};
 pub use tentacle_core::playback::session::{
     PlayerAudioPick, PlayerDevice, PlayerExit, PlayerFacts, PlayerFault, PlayerGesture, PlayerKept, PlayerListedTrack,
     PlayerLoad, PlayerNeighbours, PlayerNotice, PlayerOpening, PlayerOrder, PlayerPhase, PlayerPresence, PlayerQuality,
-    PlayerReport, PlayerSessionNews, PlayerSessionState, PlayerSetup, PlayerStreamKind, PlayerSubtitle,
+    PlayerReport, PlayerSample, PlayerSessionNews, PlayerSessionState, PlayerSetup, PlayerStreamKind, PlayerSubtitle,
     PlayerSubtitleFile, PlayerTarget, PlayerTrackWords, PlayerTracks,
 };
 pub use tentacle_core::playback::still_watching::{

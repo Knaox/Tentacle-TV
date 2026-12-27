@@ -31,8 +31,10 @@ const BARE_PAD = 540;
 export const FicheScene = memo(function FicheScene({ view, children, onOpenImages }: FicheSceneProps) {
   const { t, i18n } = useTranslation("titleMobile");
   const { pad, wide, width, unit } = useKitSize();
-  const solo = view.backdropUrl === null;
-  const poster = solo && !view.posterWide ? view.posterUrl : null;
+  // Un épisode dont la série n'a pas de décor : sa propre image, couchée. Elle donnait déjà ses couleurs, sans se montrer.
+  const backdrop = view.backdropUrl ?? (view.posterWide ? view.posterUrl : null);
+  const solo = backdrop === null;
+  const poster = solo ? view.posterUrl : null;
   const height = useFicheHeight(solo ? (poster ? "poster" : "bare") : "film");
   const top = useSafeAreaInsets().top;
   const { scrollY } = useOwnPage();
@@ -43,7 +45,7 @@ export const FicheScene = memo(function FicheScene({ view, children, onOpenImage
   const words = pad && poster ? { maxWidth: room - posterWidth - 40 } : null;
   const long = view.name.length > 17;
   return (
-    <Scene picture={view.backdropUrl} art={poster ? <BlurredPoster uri={poster} /> : undefined} artStyle={drift} height={height} bottom={pad ? 26 : 10}>
+    <Scene picture={backdrop} art={poster ? <BlurredPoster uri={poster} /> : undefined} artStyle={drift} height={height} bottom={pad ? 26 : 10}>
       {onOpenImages && !solo ? <Press label={t("images")} scale={1} onPress={onOpenImages} style={[st.reach, { height }]} /> : null}
       {poster ? (
         <Picture

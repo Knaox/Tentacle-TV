@@ -2,7 +2,7 @@
 import { useMemo, type ReactNode } from "react";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useLibraries, useWatchTogether } from "@tentacle-tv/api-client";
+import { useLibraries } from "@tentacle-tv/api-client";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useOfflineActivity } from "@/hooks/offline/useOfflineList";
@@ -11,7 +11,8 @@ import { ConnectivityPill } from "@/offline/ConnectivityPill";
 import { DataSaverPill } from "@/offline/DataSaverPill";
 import { useConnectivity } from "@/offline/useConnectivity";
 import { useDataSaverActive } from "@/offline/useDataSaver";
-import { openWtSheet } from "@/watchTogether/wtSheets";
+import { HALL } from "@/watchTogether/session/roomPaths";
+import { useRoomSession } from "@/watchTogether/session/roomStore";
 import { Icon, type IconName } from "../../icons/Icon";
 import { setNextHow } from "../../navigation/nextTransition";
 import { MyFace, type useFilmTabs } from "../useFilmTabs";
@@ -105,22 +106,22 @@ function FilmFoot({ thin, offline, profile }: { thin: boolean; offline: boolean;
   const open = useOpenPage();
   const onDevice = useAsLastTime("onDevice", useOfflineVisibility().visible, offline ? false : undefined);
   const { active } = useOfflineActivity();
-  const { room, invites } = useWatchTogether();
+  const session = useRoomSession();
   const name = useStoredUser()?.Name ?? "";
   return (
     <>
       {onDevice && !offline ? (
         <ColumnRow thin={thin} label={t("onDevice")} icon={glyph("arrow_line_down-regular")} on={pathname === "/on-device"} busy={active > 0} onPress={() => { if (pathname !== "/on-device") open("/on-device"); }} />
       ) : null}
-      {room || invites.length > 0 ? (
-        <ColumnRow thin={thin} label={tw("watchTogetherAction")} icon={glyph("users_three-regular")} count={invites.length} onPress={() => openWtSheet(room ? "room" : "inbox")} />
+      {session?.mayJoin && !offline ? (
+        <ColumnRow thin={thin} label={tw(session.isInGroup ? "yourGroup" : "watchTogetherAction")} icon={glyph("users_three-regular")} on={pathname === HALL} count={session.invites.length} onPress={() => { if (pathname !== HALL) open(HALL); }} />
       ) : null}
       {offline ? null : (
-        <NotificationBell
-          trigger={(show, unread, label) => (
+        <NotificationBell>
+          {({ open: show, unread, label }) => (
             <ColumnRow thin={thin} label={tn("title")} spokenLabel={label} icon={glyph("bell-regular", "bell-fill")} count={unread} onPress={show} />
           )}
-        />
+        </NotificationBell>
       )}
       <ColumnRow thin={thin} label={name || t("me")} spokenLabel={t("me")} icon={(on, size) => <MyFace active={on} size={size + 12} />} on={isMine(pathname)} onPress={() => profile?.()} />
     </>

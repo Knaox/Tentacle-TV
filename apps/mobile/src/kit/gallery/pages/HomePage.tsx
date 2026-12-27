@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 
 import {
-  Button, FilmTitle, Gutter, Meta, PosterCard, RESUME_SHELF, Rail, ResumeShelf, Scene, ScenePager, Section, Star, ToggleButton, Txt, WideCard, useKitSize, useSceneHeight,
+  Button, FilmTitle, Gutter, Meta, PosterCard, Rail, ResumeShelf, RoundButton, Scene, ScenePager, Section, Star, ToggleButton, Txt, WideCard, useKitSize, useResumeShelf, useSceneHeight,
 } from "../..";
 import { FILMS, RESUMABLE, faceOf } from "../demo";
 import { HARD, hardFace } from "../hard";
@@ -21,6 +21,7 @@ export function HomePage({ film: hard, passage, skin }: PageProps) {
   const items = useMemo(() => itemsOf(films), [films]);
   const { pad } = useKitSize();
   const height = useSceneHeight("hero");
+  const { room } = useResumeShelf();
   const [page, setPage] = useState(0);
   const [seen, setSeen] = useState<Record<string, boolean>>({});
   const place = useSharedValue(0);
@@ -32,16 +33,16 @@ export function HomePage({ film: hard, passage, skin }: PageProps) {
         <ScenePager
           items={films} faces={faces} keyOf={(film) => film.id} page={page} onPage={setPage} place={place} height={height}
           render={(film, artStyle) => (
-            <Scene origin={`media:${film.id}`} picture={film.backdrop} art={film.backdrop ? undefined : <FilmArt poster={film.poster} />} focus={film.focus} height={height} artStyle={artStyle} bottom={pad ? RESUME_SHELF.pad : RESUME_SHELF.phone}>
-              <FilmTitle title={film.title} max={pad ? 128 : 104} width={pad ? 640 : undefined} />
+            <Scene origin={`media:${film.id}`} picture={film.backdrop} art={film.backdrop ? undefined : <FilmArt poster={film.poster} />} focus={film.focus} height={height} artStyle={artStyle} bottom={room}>
+              <FilmTitle title={film.title} max={pad ? 128 : 76} width={pad ? 640 : undefined} />
               <Meta strong={film.left} items={[film.genres]} style={st.meta}><Star value={film.rating} /></Meta>
               {pad ? <Txt kind="lead" tone="ink2" lines={2} style={st.story}>{film.story}</Txt> : null}
               <View style={st.actions}>
-                <Button kind="action" icon="play-fill" label={`Reprendre ${film.title}`}>Reprendre</Button>
-                <Button kind="glass">Voir la fiche</Button>
+                <Button kind="action" size={pad ? "normal" : "big"} style={!pad && st.grow} icon="play-fill" label={`Reprendre ${film.title}`}>Reprendre</Button>
+                {pad ? <Button kind="glass">Voir la fiche</Button> : <RoundButton kind="glass" size={56} icon="info-regular" label="Voir la fiche" />}
                 {pad ? <ToggleButton kind="glass" icon="bookmark_simple" label="Ma liste" on={false} onChange={nothing} /> : null}
                 {pad ? <ToggleButton kind="glass" icon="heart" label="Favori" on={false} onChange={nothing} /> : null}
-                <ToggleButton kind="glass" icon="check_circle" label="Vu" on={!!seen[film.id]} onChange={(on) => mark(film.id, on)} />
+                <ToggleButton kind="glass" size={pad ? 50 : 56} icon="check_circle" label="Vu" on={!!seen[film.id]} onChange={(on) => mark(film.id, on)} />
               </View>
             </Scene>
           )}
@@ -68,4 +69,5 @@ const st = StyleSheet.create({
   story: { maxWidth: 560, marginBottom: 18 },
   actions: { flexDirection: "row", gap: 10 },
   first: { marginTop: 14 },
+  grow: { flex: 1 },
 });

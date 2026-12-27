@@ -25,6 +25,15 @@ pub enum PlayerPhase {
     Failed,
 }
 
+/// Une position (temps du lecteur, secondes) et l'heure de l'appareil où elle était vraie (ms, celle de `Date.now()`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlayerSample {
+    pub position_seconds: f64,
+    pub at_ms: f64,
+}
+
 /// L'état du lecteur à cet instant. Les temps sont ceux du LECTEUR, en secondes.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
@@ -45,6 +54,10 @@ pub struct PlayerFacts {
     /// Il n'en juge pas : le moteur retient l'endroit jusqu'à ce que le film y avance (`aim`).
     #[ts(optional = nullable)]
     pub aimed_seconds: Option<f64>,
+    /// La mesure la plus juste de sa position, avec son heure : ce qu'une salle « Regarder ensemble » compare. Absente :
+    /// `positionSeconds`, à la réception.
+    #[ts(optional = nullable)]
+    pub sample: Option<PlayerSample>,
     /// Ce que le flux reçoit en ce moment, en bits/s ; 0 : sa réserve est pleine, ou il ne sait pas.
     pub input_bps: f64,
     /// Pourquoi il a échoué (`phase: failed`).
@@ -63,6 +76,7 @@ impl Default for PlayerFacts {
             position_seconds: None,
             duration_seconds: None,
             aimed_seconds: None,
+            sample: None,
             input_bps: 0.0,
             fault: None,
         }

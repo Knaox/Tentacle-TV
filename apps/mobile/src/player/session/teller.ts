@@ -49,8 +49,10 @@ export class Teller {
   tell(load: number, change: Partial<PlayerFacts>, ...notices: PlayerNotice[]): void {
     if (load !== this.load || load === 0) return;
     this.facts = { ...this.facts, ...change };
+    // De quand elle est : une salle « Regarder ensemble » compare des positions, pas l'heure où elles arrivent.
+    if (change.positionSeconds != null) this.facts.sample = { positionSeconds: change.positionSeconds, atMs: this.now() };
     // Tout sauf ce qui coule : la position, la durée, le débit.
-    const { positionSeconds: _position, durationSeconds: _duration, inputBps: _input, ...edges } = this.facts;
+    const { positionSeconds: _position, durationSeconds: _duration, inputBps: _input, sample: _sample, ...edges } = this.facts;
     const edge = JSON.stringify(edges);
     if (notices.length > 0 || edge !== this.told.edge) {
       this.report(edge, notices);

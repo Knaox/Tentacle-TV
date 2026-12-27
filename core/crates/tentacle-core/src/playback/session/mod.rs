@@ -18,7 +18,8 @@
 //! - `hear`, `reports`, `mend` : ce que le lecteur raconte, son suivi, un « vu » à défaire ;
 //! - `outage`, `outage_gate`, `problem`, `fault`, `probe` : la panne et les échecs ;
 //! - `leftover` : la conversion d'une app tuée en pleine lecture ;
-//! - `wait`, `stuck`, `away`, `cast`, `room` : ce qu'un téléphone vit de plus — attendre, passer derrière, diffuser, sa salle ;
+//! - `wait`, `stuck`, `away`, `cast` : ce qu'un téléphone vit de plus — attendre, passer derrière, diffuser ;
+//! - `room`, `room_orders` : le lecteur dans une salle « Regarder ensemble » ;
 //! - `presence`, `overlay` : « Vous regardez encore ? », les passages et la suite.
 
 mod ahead;
@@ -52,6 +53,7 @@ mod remember;
 mod report;
 mod reports;
 mod room;
+mod room_orders;
 mod seat;
 mod setup;
 mod state;
@@ -67,8 +69,10 @@ pub use leftover::free_leftover;
 pub use order::{
     PlayerAudioPick, PlayerEngine, PlayerLoad, PlayerOrder, PlayerStreamKind, PlayerSubtitle, PlayerSubtitleFile,
 };
-pub use report::{PlayerFacts, PlayerFault, PlayerListedTrack, PlayerNotice, PlayerPhase, PlayerReport, PlayerTracks};
-pub use room::PlayerRoom;
+pub use report::{
+    PlayerFacts, PlayerFault, PlayerListedTrack, PlayerNotice, PlayerPhase, PlayerReport, PlayerSample, PlayerTracks,
+};
+pub use room_orders::{dismissed_in_room, obey_room, room_changed};
 pub use setup::{MobileSystem, PlayerDevice, PlayerNeighbours, PlayerSetup, PlayerTarget, PlayerTrackWords};
 pub use view::{
     PlayerExit, PlayerKept, PlayerOpening, PlayerPresence, PlayerQuality, PlayerSessionNews, PlayerSessionReading,
@@ -103,6 +107,7 @@ pub fn open(
         sessions.last
     });
     let seat = Seat::new(context, id);
+    seat.take_the_place();
     seat.arm_outage();
     seat.follow_presence();
     seat.follow_passages();
@@ -141,19 +146,21 @@ pub fn read(context: &CoreContext, session: u32) -> Option<PlayerSessionReading>
 }
 
 /// Ferme la séance : la dernière position, l'arrêt, la progression d'un titre gardé. Rend la main quand tout est remis —
-/// une app qui se quitte l'attend, sinon la position de reprise se perd.
-pub async fn close(context: &CoreContext, session: u32) {
+/// une app qui se quitte l'attend, sinon la position de reprise se perd. `next` : un autre titre s'ouvre dans ce lecteur.
+pub async fn close(context: &CoreContext, session: u32, next: bool) {
     let seat = Seat::new(context, session);
     let ends = seat.with(|session| {
         session.negotiation += 1;
         session.outage.stop();
         session.waits.stop();
         session.away.stop();
+        session.room.stop();
         session.closed = true;
     });
     if ends.is_none() {
         return;
     }
+    seat.leave_the_place(next);
     seat.remember_presence();
     seat.forget_passages();
     seat.report_end();

@@ -4,7 +4,6 @@
 mod agenda;
 mod cell;
 mod day;
-mod days;
 mod event;
 mod month;
 mod mosaic;
@@ -15,6 +14,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use gpui::{Animation, AnimationExt, AnyElement, Context, Div, ElementId, Window, div, prelude::*, px};
+use tentacle_client::view_days as days;
 use tentacle_client::{ViewCalendarEvent, ViewCalendarMode, ViewNode};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, IconButton, TitleSize, title};
 use tentacle_gpui_kit::{Icon, bench, device, t, theme};
@@ -63,12 +63,13 @@ impl Pane {
             next,
             today,
             events,
+            ..
         } = node
         else {
             return div();
         };
         // Aujourd'hui à sa place, même sans sortie (M-15).
-        let days = today::with_today(days::group_days(events), today.as_deref(), value);
+        let days = days::with_today(days::group_days(events), today.as_deref(), value);
         // Rien dans la période et la vue le dit elle-même : elle ne montre QUE son état vide.
         if days.is_empty() && empty_said {
             return div();

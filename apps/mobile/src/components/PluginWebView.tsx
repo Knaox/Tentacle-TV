@@ -26,7 +26,7 @@ function getWebView(): typeof import("react-native-webview").WebView | null {
 }
 
 interface PluginWebViewProps {
-  /** Identifiant du plugin (`seer`…) : la WebView n'existe que s'il est actif. */
+  /** Identifiant du plugin : la WebView n'existe que s'il est actif. */
   pluginId: string;
   /** Route du plugin à ouvrir (`/discover`…), telle que publiée par son manifeste. */
   path: string;

@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
+use super::arrange::{arrange_document, arrange_more};
 use super::prune::{prune_document, prune_grid_item, prune_list_item};
 use super::registry::source_of;
 use crate::context::CoreContext;
@@ -45,12 +46,22 @@ pub struct ViewClientContext {
     #[serde(default)]
     #[ts(optional)]
     pub title_marks: Option<bool>,
+    /// Le client reçoit ses vues RANGÉES (`arrange`) : le mur ou les lignes, les couleurs d'une affiche, les filtres
+    /// posés, les jours d'un calendrier. Sans cela, la vue est telle que l'extension la sert.
+    #[serde(default)]
+    #[ts(optional)]
+    pub arranged: Option<bool>,
 }
 
 impl ViewClientContext {
     /// Ce client pose-t-il les marques du compte ?
     pub fn marks(&self) -> bool {
         self.title_marks == Some(true)
+    }
+
+    /// Ce client demande-t-il ses vues rangées ?
+    pub fn arranges(&self) -> bool {
+        self.arranged == Some(true)
     }
 
     /// La langue lue : « en » sinon « fr ».
@@ -189,6 +200,9 @@ pub async fn read_view(
     let raw: Value = response.json().ok_or(Refusal("view_invalid"))?;
     let mut view = read_view_document(Some(&raw), &source).ok_or(Refusal("view_invalid"))?;
     prune_document(&mut view, client.marks());
+    if client.arranges() {
+        arrange_document(&mut view, client.lang());
+    }
     Ok(Etagged {
         view: Rc::new(view),
         etag: response.header("ETag").map(str::to_owned),
@@ -276,7 +290,12 @@ pub async fn more_items(
     let raw: Value = response.json().ok_or(Refusal("view_invalid"))?;
     let mut page = read_more_page(Some(&raw), kind, &source).ok_or(Refusal("view_invalid"))?;
     match &mut page {
-        ViewMorePage::List { items, .. } => items.iter_mut().for_each(|item| prune_list_item(item, client.marks())),
+        ViewMorePage::List { items, .. } => {
+            items.iter_mut().for_each(|item| prune_list_item(item, client.marks()));
+            if client.arranges() {
+                arrange_more(items, client.lang());
+            }
+        }
         ViewMorePage::Grid { items, .. } => items.iter_mut().for_each(|item| prune_grid_item(item, client.marks())),
     }
     Ok(page)

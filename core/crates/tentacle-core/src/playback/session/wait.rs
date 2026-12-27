@@ -139,7 +139,8 @@ fn delay(ms: f64) -> u64 {
 
 impl Seat {
     /// Aller à un instant du film, ou s'en écarter. L'écran ne calcule rien : il lit la cible dans l'état.
-    pub(super) fn seek(&self, request: TranscodeSeekRequest) {
+    /// Rend cette cible (secondes du film).
+    pub(super) fn seek(&self, request: TranscodeSeekRequest) -> Option<f64> {
         let now = self.now();
         let grouped = self.with(|session| {
             let here = session.position().unwrap_or_default();
@@ -151,7 +152,7 @@ impl Seat {
                 };
                 let target = accumulate_seek(None, request, base, now, duration).target;
                 session.waits.chained = matches!(request, TranscodeSeekRequest::By { .. }).then_some((target, now));
-                return Err(target);
+                return (target, None);
             }
             let base = session.waits.target().unwrap_or(here);
             let pending = accumulate_seek(session.waits.pending.as_ref(), request, base, now, duration);
@@ -161,15 +162,18 @@ impl Seat {
             session.waits.end_stall();
             // Une position choisie d'un geste final (la barre relâchée) n'attend pas d'autre appui.
             let settles = matches!(request, TranscodeSeekRequest::By { .. });
-            Ok(if settles { delay(seek_due_at(&pending) - now) } else { 0 })
+            (
+                pending.target,
+                Some(if settles { delay(seek_due_at(&pending) - now) } else { 0 }),
+            )
         });
         match grouped {
-            Some(Err(target)) => self.go_to(target),
-            Some(Ok(0)) => {
+            Some((target, None)) => self.go_to(target),
+            Some((_, Some(0))) => {
                 self.commit_seek();
                 self.arm_seek_turn();
             }
-            Some(Ok(wait)) => {
+            Some((_, Some(wait))) => {
                 let seat = self.clone();
                 let timer = self.context.timers.after(wait, move || seat.commit_seek());
                 self.with(|session| {
@@ -182,6 +186,7 @@ impl Seat {
             None => {}
         }
         self.tell();
+        grouped.map(|(target, _)| target)
     }
 
     fn go_to(&self, film_seconds: f64) {

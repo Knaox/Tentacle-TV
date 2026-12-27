@@ -40,9 +40,11 @@ export const Tag = memo(function Tag({ children, tone = "plain", icon, style }: 
 export const CountBadge = memo(function CountBadge({ count, style }: { count: number; style?: StyleProp<ViewStyle> }) {
   const { styles } = useSkin();
   if (count <= 0) return null;
+  const text = count > 99 ? "99+" : String(count);
+  // Sa largeur se dit : posée dans un coin trop étroit, elle se serrait, « 12 » passait à la ligne et on lisait « 1 ».
   return (
-    <Animated.View style={[st.count, style, styles.fill.key]}>
-      <Txt kind="tag" tone="onKey" num maxFontSizeMultiplier={1}>{count > 99 ? "99+" : String(count)}</Txt>
+    <Animated.View style={[st.count, { width: 12 + 8 * text.length }, style, styles.fill.key]}>
+      <Txt kind="tag" tone="onKey" num lines={1} maxFontSizeMultiplier={1}>{text}</Txt>
     </Animated.View>
   );
 });
@@ -85,7 +87,7 @@ export const SeenMark = memo(function SeenMark() {
 const st = StyleSheet.create({
   tag: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", flexShrink: 1, maxWidth: "100%", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7 },
   tagText: { flexShrink: 1 },
-  count: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
+  count: { height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   dot: { width: 10, height: 10, borderRadius: 5 },
   star: { flexDirection: "row", alignItems: "center", gap: 4 },
   onPicture: { position: "absolute" },

@@ -95,6 +95,6 @@ describe("arrivée dans la lecture", () => {
 
 describe("les mots existent dans les deux langues", () => {
   it.each(["memberArriving", "memberArrivalCancelled", "memberLeftPlayback", "waitingForMember"])("%s", (key) => {
-    for (const locale of [fr, en] as Array<Record<string, string>>) expect(locale[key]).toContain("{{name}}");
+    for (const locale of [fr, en] as Array<Record<string, unknown>>) expect(locale[key]).toContain("{{name}}");
   });
 });

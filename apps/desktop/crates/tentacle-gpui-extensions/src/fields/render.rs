@@ -6,9 +6,9 @@ use tentacle_gpui_kit::components::{Field, InputEvent, InputState, SearchField, 
 use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
 
-use super::values::{as_bool, is_empty, text_of, typed_number};
 use super::{FieldEvent, FieldLayout, FieldSet};
 use crate::look;
+use tentacle_client::view_values::{as_bool, is_empty, text_of, typed_number};
 
 impl FieldSet {
     /// Une saisie : le texte reposé par l'app (la valeur du serveur) n'en est pas une.

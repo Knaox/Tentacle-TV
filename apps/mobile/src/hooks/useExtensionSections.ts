@@ -4,6 +4,8 @@ import { Feather } from "@expo/vector-icons";
 import { extensionSectionId } from "@tentacle-tv/api-client";
 import { useActivePlugins, type ActivePlugin } from "@/hooks/useActivePlugins";
 import { mobilePluginNavPages } from "@/hooks/extensionNavPages";
+import { nativePageOf, useNativePages } from "@/extensionViews/pages/useNativePages";
+import type { ViewPage } from "@/extensionViews/types";
 
 /**
  * Les pages d'extension sur mobile ne sont plus des onglets : elles sont les
@@ -23,12 +25,14 @@ export interface ExtensionSection {
   icon: FeatherName;
   /** Libellé du manifeste, déjà localisé (jamais une clé i18n). */
   label: string;
+  /** L'extension la sert en vue : l'app la dessine. Absente : sa page d'avant, en WebView. */
+  page?: ViewPage;
 }
 
 /** Un plugin et ses pages mobiles, tel que le sous-menu des extensions le présente. */
 export interface ExtensionPluginGroup {
   pluginId: string;
-  /** Nom court (« Vigie »), jamais la devise du manifeste. */
+  /** Nom court, jamais la devise du manifeste. */
   name: string;
   icon: FeatherName;
   sections: ExtensionSection[];
@@ -67,9 +71,9 @@ function pickLabel(labels: Record<string, string> | undefined, lang: string): st
 }
 
 /**
- * Le nom court d'un plugin, pour le bandeau : « Vigie — Demandes de médias »
- * se présente comme « Vigie ». La devise après le tiret reste un affichage
- * du manifeste, jamais une identité.
+ * Le nom court d'un plugin, pour le bandeau : « Recettes — La cuisine de la
+ * maison » se présente comme « Recettes ». La devise après le tiret reste un
+ * affichage du manifeste, jamais une identité.
  */
 export function shortPluginName(name: string): string {
   return name.split(/\s+[—–-]\s+/)[0].trim() || name;
@@ -79,18 +83,25 @@ export function shortPluginName(name: string): string {
  * Les pages mobiles de tous les plugins actifs, dans l'ordre des manifestes —
  * sans celles que leur extension MASQUE de la navigation (`extensionNavPages.ts`).
  */
-export function buildExtensionSections(plugins: ActivePlugin[] | undefined, lang: string): ExtensionSection[] {
-  return (plugins ?? []).flatMap((plugin) =>
+export function buildExtensionSections(plugins: ActivePlugin[] | undefined, lang: string, native: readonly ViewPage[] = []): ExtensionSection[] {
+  const known = (plugins ?? []).flatMap((plugin) =>
     mobilePluginNavPages(plugin.navItems)
-      .map((item) => ({
+      .map((item): ExtensionSection => ({
         id: extensionSectionId(plugin.pluginId, item.path),
         pluginId: plugin.pluginId,
         pluginName: plugin.name,
         path: item.path,
         icon: resolveIcon(item.icon, "compass"),
         label: pickLabel(item.labels, lang) ?? plugin.name,
+        page: nativePageOf(native, plugin.pluginId, item.path),
       })),
   );
+  // Une extension qui ne livre que des vues, sans page web : elle n'est pas dans la liste d'avant.
+  const only = native.filter(({ pluginId, hidden }) => !hidden && !(plugins ?? []).some((plugin) => plugin.pluginId === pluginId));
+  return [...known, ...only.map((page): ExtensionSection => ({
+    id: extensionSectionId(page.pluginId, page.nav), pluginId: page.pluginId, pluginName: page.pluginName, path: page.nav,
+    icon: resolveIcon(page.icon ?? undefined, "compass"), label: page.label, page,
+  }))];
 }
 
 type NavT = (key: "extensions") => string;
@@ -121,7 +132,7 @@ export function groupSectionsByPlugin(
 /**
  * Identité de l'onglet.
  *
- * - UN plugin : l'onglet porte SON nom et son icône (« Vigie ») et y mène
+ * - UN plugin : l'onglet porte SON nom et son icône et y mène
  *   directement — il n'y a rien à choisir, un nom générique n'aurait fait
  *   qu'éloigner l'utilisateur de ce qu'il cherche.
  * - PLUSIEURS : « Extensions », la grille, et l'appui ouvre le sous-menu des
@@ -158,16 +169,18 @@ function useInterfaceLang(): string {
 
 export function useExtensionSections(): ExtensionSection[] {
   const { data: plugins } = useActivePlugins();
+  const { pages } = useNativePages();
   const lang = useInterfaceLang();
-  return useMemo(() => buildExtensionSections(plugins, lang), [plugins, lang]);
+  return useMemo(() => buildExtensionSections(plugins, lang, pages), [plugins, lang, pages]);
 }
 
 export function useExtensionTab(): ExtensionTab {
   const { data: plugins } = useActivePlugins();
   const { t } = useTranslation("nav");
+  const { pages } = useNativePages();
   const lang = useInterfaceLang();
   return useMemo(
-    () => resolveExtensionTab(plugins, buildExtensionSections(plugins, lang), t),
-    [plugins, lang, t],
+    () => resolveExtensionTab(plugins, buildExtensionSections(plugins, lang, pages), t),
+    [plugins, lang, pages, t],
   );
 }

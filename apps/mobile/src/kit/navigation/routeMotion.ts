@@ -52,9 +52,9 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   taste: { motion: "rise", edge: false, chrome: "none", bleed: true },
   stats: { motion: "slide", bleed: true },
 
-  // Des liens profonds : la page note la demande et rend la main à l'accueil, elle ne se montre pas.
-  "watch-together/index": { motion: "none" },
-  "watch-together/affinity": { motion: "none" },
+  // « Votre groupe », et l'affinité : ses cartes se lancent de côté, le bord de l'écran leur est laissé.
+  "watch-together/index": { motion: "slide", bleed: true, column: true },
+  "watch-together/affinity": { motion: "slide", bleed: true, edge: false, chrome: "none" },
 
   // Sur cet appareil
   "on-device/index": { motion: "slide", column: true, bleed: true },
@@ -88,11 +88,16 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   licenses: { motion: "slide", bleed: true },
   "license-text": { motion: "slide", bleed: true },
   "whats-new": { motion: "slide", bleed: true },
-  "plugin/[pluginId]": { motion: "slide" },
+  "plugin/[pluginId]": { motion: "slide", bleed: true },
+  // Une page d'extension : la sienne, une vue empilée, un élément ouvert comme une fiche. Seule la WebView d'avant n'est pas refaite :
+  // `PluginRoute` la pose à côté de la colonne lui-même.
+  "plugin/view": { motion: "slide", bleed: true },
+  "plugin/title": { motion: "zoom", bleed: true, scene: true, origin: param("view", "key") },
 
   // Bancs de développement : seuls à l'écran.
   "dev/kit": { motion: "slide", chrome: "none" },
   "dev/core-data": { motion: "slide", chrome: "none" },
+  "dev/room": { motion: "slide", bleed: true },
   "dev/reorder": { motion: "slide", chrome: "none" },
   // Le banc des mouvements vit DANS la coquille : c'est elle qu'il éprouve.
   "dev/motion": { motion: "slide", bleed: true },

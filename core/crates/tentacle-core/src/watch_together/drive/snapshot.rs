@@ -66,6 +66,8 @@ pub struct SnapshotPlayer {
     paused: bool,
     ready: Option<bool>,
     seeking: Option<bool>,
+    /// Il attend des données.
+    dry: bool,
     rate: f64,
     /// Le lecteur avance VRAIMENT (dit par le client) : c'est alors seulement qu'on extrapole.
     moving: bool,
@@ -76,6 +78,8 @@ pub struct SnapshotPlayer {
     /// Le dernier ordre donné : un instantané relevé avant lui ne dit plus rien.
     commanded_at_ms: f64,
     commands: Vec<PlayerCommand>,
+    /// Posé sur une cible : à tant de secondes près ; `None` : ce lecteur n'a pas de règle à lui.
+    settles_within: Option<f64>,
 }
 
 impl SnapshotPlayer {
@@ -86,13 +90,19 @@ impl SnapshotPlayer {
             paused: true,
             ready: None,
             seeking: None,
+            dry: false,
             rate: 1.0,
             moving: false,
             anchor_ms: 0.0,
             now_ms: 0.0,
             commanded_at_ms: f64::NEG_INFINITY,
             commands: Vec::new(),
+            settles_within: None,
         }
+    }
+
+    pub fn settles_within(&mut self, seconds: Option<f64>) {
+        self.settles_within = seconds;
     }
 
     /// Ouvre un pas à `now_ms` (heure de l'appareil).
@@ -111,6 +121,7 @@ impl SnapshotPlayer {
         self.paused = snapshot.paused;
         self.ready = snapshot.media_ready;
         self.seeking = snapshot.seeking;
+        self.dry = snapshot.buffering == Some(true);
         if let Some(rate) = snapshot.rate.filter(|rate| rate.is_finite() && *rate > 0.0) {
             self.rate = rate;
         }
@@ -205,9 +216,11 @@ impl PlayerPort for SnapshotPlayer {
         self.seeking
     }
 
-    /// Pas de règle propre au lecteur à travers la porte : le moteur applique la sienne.
-    fn is_settled_at(&mut self, _target_seconds: f64) -> Option<bool> {
-        None
+    /// Un téléphone n'est posé qu'à l'endroit exact ; sans règle propre au lecteur, le moteur applique la sienne.
+    fn is_settled_at(&mut self, target_seconds: f64) -> Option<bool> {
+        let within = self.settles_within?;
+        let still = self.ready == Some(true) && self.seeking != Some(true) && !self.dry;
+        Some(still && (self.position_now() - target_seconds).abs() <= within)
     }
 
     fn prime_gesture(&mut self) {

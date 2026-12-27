@@ -163,6 +163,36 @@ pub struct ViewCalendarEvent {
     pub backdrop: Option<ViewImage>,
 }
 
+/// Où est un jour par rapport à aujourd'hui, chez l'utilisateur.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewDayWhen")]
+pub enum ViewDayWhen {
+    Past,
+    Today,
+    Coming,
+}
+
+/// Un jour d'un calendrier, prêt à dessiner.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewCalendarDay")]
+pub struct ViewCalendarDay {
+    pub date: String,
+    /// Son numéro dans le mois, et son nom court (« jeu. ») ; rien si ce n'est pas une date.
+    pub number: Option<u32>,
+    pub weekday: Option<String>,
+    /// « Jeudi ».
+    pub name: String,
+    /// « jeu. 24 déc. ».
+    pub label: String,
+    /// Du mois montré (les jours des mois voisins complètent les semaines).
+    pub inside: bool,
+    /// Rien si l'extension ne dit pas quel jour on est.
+    pub when: Option<ViewDayWhen>,
+    /// Ses sorties, par leur rang dans `events`.
+    pub events: Vec<u32>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export, rename = "ExtViewCalendarMode")]
@@ -278,6 +308,10 @@ pub struct ViewFilterSection {
     pub summary: Option<String>,
     pub collapsed: bool,
     pub fields: Vec<ViewField>,
+    /// Un de ses champs est posé : dit par le moteur (`pages::arrange`) à l'app qui le demande.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub posed: Option<bool>,
 }
 
 /// La place d'une colonne de tableau, d'un outil dans sa rangée : au début (défaut) ou au BOUT.

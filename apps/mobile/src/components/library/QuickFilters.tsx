@@ -10,7 +10,7 @@ import type { WallFacts } from "@tentacle-tv/core/generated/WallFacts";
 import type { Browse } from "@/components/filters/useBrowse";
 import type { FilterChipWord } from "@/components/filters/useFilterWords";
 import { useCounts } from "@/hooks/useCounts";
-import { Chip, Icon, Press, TextLink, Txt, reach, useGutters, useSkin } from "@/kit";
+import { Chip, Icon, Press, TextLink, Txt, reach, useGutters, useSkin, type IconName } from "@/kit";
 
 interface QuickFiltersProps {
   browse: Browse;
@@ -37,8 +37,8 @@ export const QuickFilters = memo(function QuickFilters({ browse, facts, chips, o
       horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
       style={[st.line, { marginLeft: -left, marginRight: -right }]} contentContainerStyle={[st.row, { paddingLeft: left, paddingRight: right }]}
     >
-      {search ? <Posed label={`« ${search} »`} spoken={search} onRemove={() => apply({ kind: "setSearch", value: "" })} /> : null}
-      {others.map((chip) => <Posed key={chip.key} label={chip.label} spoken={chip.label} onRemove={() => apply(chip.remove)} />)}
+      {search ? <Posed icon="magnifying_glass-regular" label={search} onRemove={() => apply({ kind: "setSearch", value: "" })} /> : null}
+      {others.map((chip) => <Posed key={chip.key} label={chip.label} onRemove={() => apply(chip.remove)} />)}
       {facts && (facts.unwatched > 0 || status === "IsUnplayed") ? <Chip on={status === "IsUnplayed"} onPress={() => toggle("IsUnplayed")}>{t("library:statUnwatched", counted(facts.unwatched))}</Chip> : null}
       {facts && (facts.resuming > 0 || status === "IsResumable") ? <Chip on={status === "IsResumable"} onPress={() => toggle("IsResumable")}>{t("library:statInProgress", counted(facts.resuming))}</Chip> : null}
       {facts && (facts.favorites > 0 || state?.isFavorite) ? <Chip on={state?.isFavorite ?? false} onPress={() => apply({ kind: "setIsFavorite", value: !state?.isFavorite })}>{t("library:statFavorites", counted(facts.favorites))}</Chip> : null}
@@ -48,12 +48,13 @@ export const QuickFilters = memo(function QuickFilters({ browse, facts, chips, o
 });
 
 /** Un filtre posé : on le touche, il s'en va. */
-function Posed({ label, spoken, onRemove }: { label: string; spoken: string; onRemove: () => void }) {
+function Posed({ label, icon, onRemove }: { label: string; icon?: IconName; onRemove: () => void }) {
   const { t } = useTranslation("common");
   const { styles } = useSkin();
   return (
-    <Press label={t("removeFilterNamed", { name: spoken })} hitSlop={reach(QUICK_HEIGHT)} onPress={onRemove}>
+    <Press label={t("removeFilterNamed", { name: label })} hitSlop={reach(QUICK_HEIGHT)} onPress={onRemove}>
       <Animated.View style={[st.chip, styles.fill.soft]}>
+        {icon ? <Icon name={icon} size={14} tone="key" /> : null}
         <Txt kind="chip" tone="key" lines={1} style={st.text}>{label}</Txt>
         <Icon name="x-bold" size={11} tone="key" />
       </Animated.View>
