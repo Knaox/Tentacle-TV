@@ -111,9 +111,20 @@ binaire : `tentacle-gpui --build-info`) — `Contents/Resources/` (macOS), à c�
 
 Les décisions qui restent à Damien (Developer ID ou Mac App Store, mise à jour intégrée et sa clé, formats Linux) : le
 rapport de la session `officiel` de la vague 4G (`DECISIONS.md`) ; les choix par défaut sont appliqués et réversibles.
-Qualité : `quality.yml` › `rust` (macOS) et le crochet `pre-push` jouent `apps/desktop/packaging/check.sh` à la portée du
-changement (`.github/scripts/lib/rust-scope.mjs`) ; `rust-watch.yml` veille la chaîne et les avis de sécurité ;
+Qualité : `quality.yml` › `rust` et le crochet `pre-push` jouent `apps/desktop/packaging/check.sh` à la portée du
+changement (`.github/scripts/lib/rust-scope.mjs`) — la CI MORCEAU PAR MORCEAU, chacun sur sa machine, en même temps
+(`check.sh --part`) : le moteur sous Linux (aucun code de Mac, et 10 à 11 Go pour le `rustc` de ses essais, plus que n'en a
+un Mac de GitHub), le bureau et la mise à jour sur macOS. `rust-watch.yml` veille la chaîne et les avis de sécurité ;
 Dependabot propose les montées cargo (jamais fusionnées d'office).
+
+**Ce qui tient les durées** (27/12 ; avant : 59 à 88 min de qualité, PUIS 45 à 80 de construction) :
+
+- **La construction n'attend plus la qualité** : `prepare` n'arrête que sur un rouge déjà connu, et rien ne se PUBLIE sans le
+  vert (job `quality-gate`, ou la garde `require-quality` juste avant l'envoi ; `test/desktop-quality-gate.test.mjs` refuse un
+  job qui publierait sans elle). Avec un bump (`version`), le commit et le tag partent d'abord : là, on attend le vert avant.
+- **La LTO fine** (`apps/desktop/Cargo.toml`, qui dit la mesure et le prix) : la complète n'occupe qu'un cœur.
+- **`tentacle-core-native` n'est qu'une `rlib`** : la `staticlib` et la `cdylib` du mobile se demandent à la construction.
+- **Les caches** (`rust-cache-restore`, `rust-cache-save`) : les dépendances et `vendor/`, jamais nos crates.
 
 ## Le clone du chantier et la synchronisation
 
