@@ -13,7 +13,7 @@ import { NoPull } from "@/kit/navigation";
 import { Sheet, SheetBody, SheetGuard, toast, useSheetScroll } from "@/kit/shell";
 import { ReorderList, type ReorderSlot } from "../../reorder/ReorderList";
 import { music } from "../music";
-import { ENTRY_HEIGHT, QueueEntry } from "./QueueEntry";
+import { ENTRY_HEIGHT, ENTRY_INSET, QueueEntry } from "./QueueEntry";
 import { queueLines, type QueueLine, type QueuePart } from "./queueRows";
 import { useQueueRows } from "./useQueueRows";
 
@@ -59,7 +59,7 @@ export const QueuePanel = memo(function QueuePanel({ tallest, foot = 0 }: { tall
   return (
     <View style={inSheet ? [st.sheet, { height }] : st.panel}>
       {file.lines.length === 0 ? <>{title}{rows ? <Txt kind="note" tone="ink2">{t("queue.empty")}</Txt> : null}</> : (
-        <NoPull style={st.panel}>
+        <NoPull style={[st.panel, st.list]}>
           <ReorderList
             header={title} data={file.lines} keyOf={keyOf} rowHeight={ENTRY_HEIGHT} renderRow={renderRow} onMove={onMove} bounds={file.bounds} onStepped={announce}
             scrollY={scrollY} onScroll={inSheet ? onSheetScroll : undefined} guard={inSheet ? SheetGuard : undefined} scrollProps={scroll} liftedBackground={lifted}
@@ -112,9 +112,11 @@ export const QueueSheet = memo(function QueueSheet() {
 
 const st = StyleSheet.create({
   panel: { flex: 1 },
+  /** Les lignes gardent la marge que la liste a prise. */
+  list: { marginHorizontal: -ENTRY_INSET },
   title: { height: HEAD.height },
-  over: { marginBottom: -HEAD.over },
-  head: { height: ENTRY_HEIGHT, flexDirection: "row", alignItems: "flex-end", gap: 12, paddingBottom: 8 },
+  over: { marginBottom: -HEAD.over, paddingHorizontal: ENTRY_INSET },
+  head: { height: ENTRY_HEIGHT, paddingHorizontal: ENTRY_INSET, flexDirection: "row", alignItems: "flex-end", gap: 12, paddingBottom: 8 },
   name: { flex: 1 },
   artist: { marginTop: 4, marginBottom: 8 },
   sheet: { paddingTop: SHEET.top, paddingHorizontal: 20 },

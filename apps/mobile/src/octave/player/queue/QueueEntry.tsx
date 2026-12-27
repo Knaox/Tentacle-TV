@@ -16,6 +16,8 @@ import { music } from "../music";
 import { useCover } from "../useCover";
 
 export const ENTRY_HEIGHT = 62;
+/** Ce qu'une ligne garde de chaque côté : tenue, elle grandit un peu, et la liste rognerait sa pochette. */
+export const ENTRY_INSET = 10;
 
 interface QueueEntryProps {
   entry: OctaveQueueRow;
@@ -93,7 +95,7 @@ function Grip({ title, slot }: { title: string; slot: ReorderSlot }) {
 }
 
 const st = StyleSheet.create({
-  row: { height: ENTRY_HEIGHT, overflow: "hidden" },
+  row: { height: ENTRY_HEIGHT, paddingHorizontal: ENTRY_INSET, overflow: "hidden" },
   content: { height: ENTRY_HEIGHT, flexDirection: "row", alignItems: "center" },
   open: { flex: 1, height: ENTRY_HEIGHT, flexDirection: "row", alignItems: "center", gap: 13 },
   pale: { opacity: 0.5 },
