@@ -11,9 +11,11 @@ import type { OfflineEvent } from "@tentacle-tv/core/generated/OfflineEvent";
 import { i18n } from "@tentacle-tv/shared";
 import { setExcludedFromBackup, startOfflineHost } from "../../modules/offline-storage";
 import { publicLog } from "../../modules/offline-storage/publicLog";
+import { isAppInFront } from "../core/appInFront";
 import { getAppSession, onSessionChange } from "../session/appSession";
 import { askOffline, askOfflineNow, setOfflineGate, tellOffline } from "./engine/askOffline";
 import { prepareOfflineRoot } from "./engine/deviceFiles";
+import { inOneGo } from "./engine/inOneGo";
 import { loadSettings, refreshMirror } from "./engine/mirror";
 import { runHevcRepair } from "./hevcRepair";
 import { hostWords } from "./hostWords";
@@ -50,16 +52,13 @@ async function onChanged(): Promise<void> {
   tellAll(changedListeners);
 }
 
-function hear(event: OfflineEvent, root: string): void {
+function hear(event: OfflineEvent, someChanged: () => void): void {
   switch (event.type) {
     case "progress":
       for (const listener of [...progressListeners]) listener(event);
       return;
     case "changed":
-      // Une fin de transfert en est un : certaines opérations du système remettent cet attribut à zéro.
-      setExcludedFromBackup(root, true);
-      void onChanged();
-      return;
+      return someChanged();
     case "playbackChanged":
       void refreshMirror().then(() => tellAll(playbackListeners));
       return;
@@ -128,8 +127,14 @@ export function followEngineOffline(): void {
     // AVANT l'ouverture : ses premières demandes ont un pilote, et le réseau du téléphone est connu.
     listenNatively();
     i18n.on("languageChanged", listenNatively);
+    // Annoncé titre par titre, relu une fois pour tous.
+    const someChanged = inOneGo(() => {
+      // Une fin de transfert en est un : certaines opérations du système remettent cet attribut à zéro.
+      setExcludedFromBackup(root, true);
+      return onChanged();
+    }, isAppInFront);
     door.subscribe((event) => {
-      if (event.domain === "offline") hear(event, root);
+      if (event.domain === "offline") hear(event, someChanged);
     });
     void whenOfflineReady();
   });

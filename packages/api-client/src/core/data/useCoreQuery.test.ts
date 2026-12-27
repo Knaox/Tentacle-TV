@@ -86,6 +86,23 @@ describe("ce que le moteur périme", () => {
     expect(core.count("library.homeRowCards")).toBe(2);
   });
 
+  it("des nouvelles qui s'enchaînent se regroupent, et la dernière est toujours lue", async () => {
+    let version = 0;
+    core.on("library.homeRowCards", () => cards(`v${version}`));
+    await core.mount(rig("resume", homeRow("resume")));
+    core.asked = [];
+    await core.settle(async () => {
+      for (version = 1; version < 20; version += 1) {
+        core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null });
+        await new Promise((resolve) => setTimeout(resolve, 60));
+      }
+      core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null });
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    });
+    expect(core.count("library.homeRowCards")).toBeLessThan(10);
+    expect(seen.resume!.data).toEqual(cards("v20"));
+  });
+
   it("un écran recouvert ne se relit qu'en revenant devant, et seulement s'il a de quoi", async () => {
     core.on("library.ficheView", () => ({ played: false }));
     const screen = (active: boolean) => createElement(CoreScreenActive, { active, children: rig("fiche", fiche("m")) });

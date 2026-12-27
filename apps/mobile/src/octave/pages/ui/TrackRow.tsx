@@ -63,7 +63,7 @@ export const TrackRow = memo(function TrackRow({ track, index, list, contextId, 
   // reste lisible ; le toucher ouvre la feuille qui dit pourquoi (Favori, Ajouter à une playlist) ; « ⋯ », l'appui
   // long et le cœur restent. `unknown` se rend comme lisible : l'état arrive sur place, sans rien déplacer.
   const locked = useTrackPlayability(track).greyed;
-  const playable = useTrackPlayable()(track.key) && !locked;
+  const playable = useTrackPlayable(track.key) && !locked;
   const keptCover = useKeptCover(track.key);
   const removeAt = useMemo(() => (editing || !onRemove ? undefined : () => onRemove(index)), [editing, index, onRemove]);
   const sheet = useCallback(() => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { KeptMusicTrack } from "../core/musicLibrary";
 import { deviceModel, keptToTrack } from "./deviceModel";
+import { keptTrack } from "./testing/fixtures";
 
 function kept(key: string, partial: Partial<KeptMusicTrack> = {}): KeptMusicTrack {
   return {
@@ -48,5 +49,14 @@ describe("deviceModel", () => {
     // Une copie pas encore complète, hors ligne : pas là, même renommée.
     const partial = deviceModel([kept("jf:a"), { ...old, status: "downloading" }], collections, local, { completeOnly: true, resolve: (key) => (key === "ext:sillon:ytm:t:b" ? { ...old, status: "downloading" } : undefined) });
     expect(partial.collections[0]!.keys).toEqual(["jf:a"]);
+  });
+
+  it("une copie qui n'a pas changé rend le même titre : sa rangée ne se redessine pas ; une pochette arrivée, un neuf", () => {
+    const kept = keptTrack("jf:a", { coverRel: null });
+    const uri = (rel: string) => `file:///${rel}`;
+    expect(keptToTrack(kept, uri)).toBe(keptToTrack(kept, uri));
+    const covered = { ...kept, coverRel: "media/a/cover.jpg" };
+    expect(keptToTrack(covered, uri)).not.toBe(keptToTrack(kept, uri));
+    expect(keptToTrack(covered, uri).artworkUrl).toBe("file:///media/a/cover.jpg");
   });
 });

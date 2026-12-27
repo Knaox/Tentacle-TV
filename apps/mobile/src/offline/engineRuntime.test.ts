@@ -40,6 +40,7 @@ vi.mock("../../modules/offline-storage", () => ({
 }));
 vi.mock("../../modules/offline-storage/publicLog", () => ({ publicLog: () => undefined }));
 vi.mock("./engine/deviceFiles", () => ({ prepareOfflineRoot: () => "file:///doc/offline" }));
+vi.mock("../core/appInFront", () => ({ isAppInFront: () => true }));
 vi.mock("./screenAwake", () => ({ onEngineBusy: () => undefined, releaseScreen: () => undefined }));
 vi.mock("./hevcRepair", () => ({ runHevcRepair: () => undefined }));
 

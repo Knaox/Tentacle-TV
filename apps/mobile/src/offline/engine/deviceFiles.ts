@@ -13,8 +13,10 @@ export const OFFLINE_DIR_NAME = "offline";
 
 const trimmed = (uri: string): string => uri.replace(/\/+$/, "");
 
-/** `Documents/offline`, en URI `file://`, sans barre finale. */
-export const offlineRootUri = (): string => trimmed(new Directory(Paths.document, OFFLINE_DIR_NAME).uri);
+let root: string | null = null;
+
+/** `Documents/offline`, en URI `file://`, sans barre finale. Demandé une fois au système : il ne change pas tant que l'app vit. */
+export const offlineRootUri = (): string => (root ??= trimmed(new Directory(Paths.document, OFFLINE_DIR_NAME).uri));
 
 /** Crée la racine et l'écarte de la sauvegarde du système. Rend son URI. */
 export function prepareOfflineRoot(): string {

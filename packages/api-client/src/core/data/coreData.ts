@@ -17,6 +17,10 @@ import { indexTable, NO_TABLE, noNews, perishes, type FreshnessIndex, type Stale
 
 /** Les annonces d'un même geste arrivent d'un trait : le temps de les réunir. */
 export const NEWS_GATHER_MS = 50;
+/** Les nouvelles qui s'enchaînent (vingt titres qui arrivent) se regroupent de plus en plus, jusqu'à ce pas. */
+const NEWS_CROWD_MS = 600;
+/** Une seconde sans relecture : la foule est passée. */
+const NEWS_CALM_MS = 1_000;
 
 export interface CoreData {
   /** Le tableau du moteur ; l'ordinaire tant qu'il n'est pas lu. */
@@ -45,6 +49,9 @@ function createCoreData(client: QueryClient): CoreData {
   // L'ordre des choses, sans horloge : une question posée après une nouvelle a déjà la réponse d'après.
   let order = 0;
   const askedAt = new WeakMap<Query, number>();
+  /** Combien de relectures se sont suivies de près, et quand la dernière est partie. */
+  let crowd = 0;
+  let lastRead = 0;
 
   const flush = (): void => {
     gathering = null;
@@ -52,6 +59,8 @@ function createCoreData(client: QueryClient): CoreData {
     const current = news;
     news = noNews();
     if (current.about.size === 0 && current.titlesMoved === 0) return;
+    lastRead = Date.now();
+    crowd += 1;
     void client.invalidateQueries({
       predicate: (query) => {
         const intent = intentOfKey(query.queryKey);
@@ -60,7 +69,10 @@ function createCoreData(client: QueryClient): CoreData {
     });
   };
   const gather = (): void => {
-    gathering ??= setTimeout(flush, NEWS_GATHER_MS);
+    if (gathering !== null) return;
+    if (Date.now() - lastRead > NEWS_CALM_MS) crowd = 0;
+    // Les trois premières tout de suite : un geste, puis son écho, ne se font jamais attendre.
+    gathering = setTimeout(flush, Math.min(NEWS_CROWD_MS, NEWS_GATHER_MS * 2 ** Math.max(0, crowd - 2)));
   };
 
   const showLastLaunch = async (door: CoreDoor): Promise<void> => {
