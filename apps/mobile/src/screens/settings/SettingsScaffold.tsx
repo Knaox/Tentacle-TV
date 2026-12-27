@@ -41,7 +41,7 @@ export function SettingsScaffold({ title, children, maxWidth = 720, trailing }: 
         <View style={[st.header, { paddingHorizontal: spacing.screenPadding }]}>
           <IconButton icon="←" onPress={() => backOrHome(router)} accessibilityLabel={tc("back")} />
           <Text style={st.headerTitle} accessibilityRole="header" numberOfLines={1}>{title}</Text>
-          {trailing === undefined ? <ConnectivityPill variant="inline" /> : trailing}
+          {trailing === undefined ? <ConnectivityPill /> : trailing}
         </View>
 
         <KeyboardAvoidingArea ios={false}>
