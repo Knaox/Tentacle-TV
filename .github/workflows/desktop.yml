@@ -155,6 +155,7 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       siblings: ${{ steps.plan.outputs.siblings }}
       jellyfin_direct: ${{ steps.plan.outputs.jellyfin_direct }}
+      mac_chain: ${{ steps.macchain.outputs.cache-hit }}
       # macOS aux crans dev et test : l'adresse du flux `dev` et son canal, COMPILÉS dans le paquet
       # (vides au cran store : la liste des boutiques, comme avant).
       update_feed: ${{ steps.devfeed.outputs.feed }}
@@ -344,6 +345,16 @@ jobs:
             echo "tag=$TAG"; echo "siblings=$SIBLINGS"; echo "jellyfin_direct=$DIRECT"
           } >> "$GITHUB_OUTPUT"
 
+      # La chaîne de lecture de macOS est-elle déjà construite ? On demande, sans télécharger : `mac-chain` en décide.
+      - name: Chaîne de lecture de macOS (en cache ?)
+        id: macchain
+        if: steps.plan.outputs.macos == 'build'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          lookup-only: true
+          path: ~/.cache/tentacle-desktop/deps
+          key: mac-chain-${{ hashFiles('apps/desktop/packaging/deps/**', 'apps/desktop/packaging/macos/deps/**') }}
+
       # Cran dev, Linux et macOS : le paquet ne vaut que s'il sait se mettre à jour. Sans la clé (le
       # secret et sa moitié publique, qui doivent ALLER ENSEMBLE), refus ICI, avant le moindre build.
       # Gestes de la clé : apps/desktop/packaging/MISE-A-JOUR.md. L'archive du flux EST l'AppImage :
@@ -443,16 +454,65 @@ jobs:
   # fusionne les deux tranches, signe, construit le .pkg et l'envoie : la signature vient APRÈS la
   # fusion (`lipo` invalide celle d'un Mach-O), les tranches voyagent donc non signées.
   # La chaîne de lecture LGPL de chaque architecture (FFmpeg minimal + le fork de mpv ; MoltenVK
-  # sur Apple Silicon) se compile ~1 h la première fois : cache par l'empreinte de ses RECETTES.
-  macos-slice:
+  # sur Apple Silicon) se compile ~1 h la première fois : cache par l'empreinte de ses RECETTES (`mac-chain`).
+  #
+  # LES MACHINES. GitHub manque de Mac Apple Silicon depuis novembre 2026, et annule un job resté 15 à 20 min sans
+  # machine (27/12). Un SEUL job de la livraison en demande un : la tranche arm64 (elle prend la MoltenVK de Homebrew,
+  # celle de l'architecture qui la télécharge). La tranche Intel et l'assemblage tournent sur `macos-15-intel`, un autre
+  # parc (jusqu'en août 2027) ; la qualité aussi (`lib/rust-scope.mjs`).
+  #
+  # `mac-chain` ne se SAUTE pas quand la chaîne est là : un job sauté ferait sauter tous ceux qui le suivent, même de
+  # loin (la condition implicite de GitHub) ; il passe alors sur une machine Linux, en quelques secondes.
+  mac-chain:
     needs: prepare
     if: needs.prepare.outputs.macos == 'build'
-    name: macOS — tranche ${{ matrix.arch }}
-    runs-on: macos-15
+    name: macOS — chaîne de lecture
+    runs-on: ${{ needs.prepare.outputs.mac_chain == 'true' && 'ubuntu-latest' || 'macos-15' }}
     timeout-minutes: 240
+    env:
+      BUILT: ${{ needs.prepare.outputs.mac_chain }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: env.BUILT != 'true'
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - name: Outils de la chaîne de lecture
+        if: env.BUILT != 'true'
+        # molten-vk, nlohmann-json : leurs licences (paquet-deps.sh).
+        run: brew install meson ninja nasm pkgconf cmake molten-vk nlohmann-json
+
+      # Les DEUX architectures sur ce Mac : la chaîne Intel part des sources de celle d'arm64 (`mac-x86_64.sh`).
+      - name: Construire la chaîne de lecture (arm64, x86_64)
+        if: env.BUILT != 'true'
+        run: |
+          set -euo pipefail
+          deps="$HOME/.cache/tentacle-desktop/deps"
+          git clone -q --branch jellium-desktop https://github.com/andrewrabert/mpv "$deps/mpv-src"
+          bash apps/desktop/packaging/deps/paquet-deps.sh
+          bash apps/desktop/packaging/macos/deps/mac-x86_64.sh
+          ls -l "$deps/paquet/prefix/lib/libmpv.2.dylib" "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib"
+
+      - name: Garder la chaîne de lecture
+        if: env.BUILT != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/tentacle-desktop/deps
+          key: mac-chain-${{ hashFiles('apps/desktop/packaging/deps/**', 'apps/desktop/packaging/macos/deps/**') }}
+
+  macos-slice:
+    needs: [prepare, mac-chain]
+    if: needs.prepare.outputs.macos == 'build'
+    name: macOS — tranche ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
     strategy:
+      # Une tranche sans machine n'annule pas l'autre : on ne relance que celle qui manque.
+      fail-fast: false
       matrix:
-        arch: [arm64, x86_64]
+        include:
+          - { arch: arm64, runner: macos-15 }
+          - { arch: x86_64, runner: macos-15-intel }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -462,39 +522,16 @@ jobs:
         with:
           targets: ${{ matrix.arch == 'x86_64' && 'x86_64-apple-darwin' || '' }}
 
-      - name: Outils de la chaîne de lecture
-        # molten-vk : la libMoltenVK embarquée (Apple Silicon) et sa licence ; nlohmann-json : sa licence (paquet-deps.sh).
-        run: brew install meson ninja nasm pkgconf cmake molten-vk nlohmann-json
+      - name: MoltenVK (embarquée dans la tranche Apple Silicon)
+        if: matrix.arch == 'arm64'
+        run: brew install molten-vk
 
-      # Restauration et sauvegarde SÉPARÉES : `actions/cache` ne sauve qu'à la fin d'un job RÉUSSI ; un envoi refusé
-      # par Apple jetait ainsi les ~2 h de la chaîne (vécu le 30/11). La chaîne se garde dès qu'elle est construite.
-      # UN cache pour les deux architectures : la chaîne Intel part des sources de celle d'arm64 (`mac-x86_64.sh`).
-      - name: Cache de la chaîne de lecture (arm64, x86_64)
-        id: chain-cache
+      - name: Chaîne de lecture (`mac-chain` l'a construite, ou elle l'était déjà)
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/tentacle-desktop/deps
           key: mac-chain-${{ hashFiles('apps/desktop/packaging/deps/**', 'apps/desktop/packaging/macos/deps/**') }}
-
-      # Cache absent : chaque tranche construit les DEUX chaînes (comme avant la mise en parallèle : même durée),
-      # et seule celle d'arm64 garde le cache — deux sauvegardes de la même clé se disputeraient.
-      - name: Chaîne de lecture (construite si absente du cache)
-        run: |
-          set -euo pipefail
-          deps="$HOME/.cache/tentacle-desktop/deps"
-          if [ ! -f "$deps/paquet/prefix/lib/libmpv.2.dylib" ]; then
-            [ -d "$deps/mpv-src/.git" ] || git clone -q --branch jellium-desktop https://github.com/andrewrabert/mpv "$deps/mpv-src"
-            bash apps/desktop/packaging/deps/paquet-deps.sh
-          fi
-          [ -f "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib" ] || bash apps/desktop/packaging/macos/deps/mac-x86_64.sh
-          ls -l "$deps/paquet/prefix/lib/libmpv.2.dylib" "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib"
-
-      - name: Garder la chaîne de lecture
-        if: matrix.arch == 'arm64' && steps.chain-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/tentacle-desktop/deps
-          key: ${{ steps.chain-cache.outputs.cache-primary-key }}
+          fail-on-cache-miss: true
 
       # Un cache de cargo PAR architecture.
       - uses: ./.github/actions/rust-cache-restore
@@ -544,7 +581,7 @@ jobs:
     needs: [prepare, macos-slice, quality-gate]
     if: needs.prepare.outputs.macos == 'build'
     name: macOS — app universelle + envoi
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

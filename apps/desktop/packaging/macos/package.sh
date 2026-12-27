@@ -27,8 +27,8 @@
 #                                                         # CI : fusionne les tranches déjà construites
 #                                                         # (une par runner, en même temps), puis signe
 #
-# Construction : la machine doit être Apple Silicon (MoltenVK) ; Intel se construit par la cible
-# Rust `x86_64-apple-darwin`. Sur le Mac du chantier, les compilations passent par la file commune
+# Construction : une machine Apple Silicon fait tout (Intel par la cible Rust `x86_64-apple-darwin`) ;
+# un Mac Intel, la tranche Intel et l'assemblage (la CI). Sur le Mac du chantier, les compilations passent par la file commune
 # (`core/tools/heavy.sh`) et un verrou des builds natifs ; ailleurs (CI) directement.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -39,7 +39,12 @@ cache="${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop}"
 dist="${TENTACLE_DIST:-$cache/dist/macos-$arch}"
 bundle_id="${TENTACLE_BUNDLE_ID:-tv.tentacle.desktop}"
 desktop_target="${TENTACLE_DESKTOP_TARGET:-${CARGO_TARGET_DIR:-$cache/target}}"
-[[ "$(uname -m)" == arm64 ]] || { echo "paquet construit sur Apple Silicon seulement (machine : $(uname -m))" >&2; exit 2; }
+# Un Mac Intel sait construire la moitié Intel (sa chaîne de lecture déjà là) et assembler ; la moitié arm64 embarque la
+# MoltenVK de Homebrew, qui est celle de la machine : Apple Silicon seulement.
+case "$(uname -m)-$arch-${TENTACLE_MAC_STAGE:-all}" in
+  arm64-* | x86_64-x86_64-* | x86_64-universal-assemble) ;;
+  *) echo "la moitié arm64 se construit sur Apple Silicon seulement (machine : $(uname -m))" >&2; exit 2 ;;
+esac
 
 # La chaîne de lecture d'une architecture : celle du bureau, sinon celle qu'avait construite la
 # coquille CEF (`~/.cache/tentacle-cef`, même script, même résultat) tant qu'elle est sur le disque.
