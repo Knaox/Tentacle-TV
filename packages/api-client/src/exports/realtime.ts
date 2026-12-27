@@ -36,3 +36,4 @@ export {
 // Le retour d'une commande du tableau de bord des sessions, de l'appui à
 // l'effet constaté — le même pour le web et le mobile.
 export { useCommandFeedback, type CommandFeedbackApi } from "../hooks/useCommandFeedback";
+export { useSocketLost } from "../socket/useSocketLost";
