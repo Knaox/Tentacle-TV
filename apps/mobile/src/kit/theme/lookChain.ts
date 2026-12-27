@@ -29,6 +29,17 @@ export interface LookSource {
   readPixels: (url: string, side: number) => Promise<string>;
 }
 
+/**
+ * Sous quel nom se retiennent les couleurs d'un titre : le lieu, le titre, et l'image d'où elles viennent. Un film a une affiche
+ * rouge et un décor bleu : rangées sous son seul identifiant, celles de sa fiche habillaient l'affiche de « Ma liste », et rien ne
+ * les corrigeait. Ni la taille, ni l'adresse du serveur, ni le jeton : le même décor, petit ou grand, a les mêmes couleurs.
+ */
+export function lookKey({ id, place = "page", pictures }: LookAsk & { id: string }): string {
+  const first = pictures?.[0]?.split(/[?#]/)[0] ?? "";
+  const from = first.toLowerCase().lastIndexOf("/items/");
+  return `${place}:${id}:${from < 0 ? first : first.slice(from)}`;
+}
+
 export const HOLD_MS = 450;
 const SIDE = 64;
 /** Une image illisible en appelle une autre : au plus autant de tours qu'un titre a d'images. */
