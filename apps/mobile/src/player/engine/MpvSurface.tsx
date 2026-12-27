@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useRef } from "react";
+import { useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Platform, StyleSheet, useWindowDimensions } from "react-native";
 import { MpvPlayerView, type MpvPlayerViewHandle, type MpvSource, type MpvTrack } from "../../../modules/mpv-player";
 import { positionAbove } from "../subtitles/floor";
@@ -8,6 +8,8 @@ import { subtitleMove, tracksOf } from "./mpvTracks";
 import type { SurfaceProps } from "./surface";
 
 const ANDROID = Platform.OS === "android";
+/** Au bout du flux, mpv se met en pause de lui-même, juste avant de se dire fini : cette pause-là n'est celle de personne. */
+const PAUSE_OF_THE_END_MS = 250;
 
 /** Une piste d'avance : mpv compte à partir de 1, le moteur l'écrit en texte. */
 const trackId = (id: string | null | undefined): number | undefined => (id ? Number(id) : undefined);
@@ -26,6 +28,10 @@ export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, subti
   const { subtitleScale, subtitlePosition } = useEngineSettings();
   const place = useGlide(positionAbove(subtitleFloor, subtitlePosition, useWindowDimensions(), picture));
   const number = load.load;
+  const pausedAt = useRef(0);
+  /** L'ouverture arrivée au bout, et la dernière dont le fichier est chargé. */
+  const [over, setOver] = useState(0);
+  const [loaded, setLoaded] = useState(0);
   /** Ce que mpv a listé, et l'image dont on a déjà parlé. */
   const known = useRef<{ load: number; tracks: readonly MpvTrack[]; width: number | null; shown: boolean }>({ load: 0, tracks: [], width: null, shown: false });
 
@@ -89,7 +95,8 @@ export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, subti
       ref={view}
       style={StyleSheet.absoluteFill}
       source={source}
-      paused={paused}
+      // Après une fin, « joue » attend le fichier suivant : dit trop tôt, mpv, encore au bout de l'ancien, se remettait en pause.
+      paused={paused || (over !== 0 && over !== number && loaded !== number)}
       speed={rate}
       nowPlaying={nowPlaying}
       subtitleScale={subtitleScale}
@@ -97,6 +104,7 @@ export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, subti
       frameRate={ANDROID ? refreshRate : undefined}
       onLoad={({ nativeEvent: info }) => {
         known.current = { load: info.load, tracks: [], width: info.width || null, shown: false };
+        setLoaded(info.load);
         if (info.width && info.height) onPicture(info.width, info.height);
         teller.tell(info.load, { phase: "ready", durationSeconds: info.duration > 0 ? info.duration : null });
         list(info);
@@ -117,13 +125,22 @@ export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, subti
         teller.tell(opened, { inputBps, durationSeconds: duration > 0 ? duration : null, ...(placed ? { positionSeconds: position } : null) });
       }}
       onBuffering={({ nativeEvent }) => teller.tell(nativeEvent.load, { buffering: nativeEvent.buffering })}
-      onEnd={({ nativeEvent }) => teller.tell(nativeEvent.load, { phase: "ended" }, { kind: "ended" })}
+      onEnd={({ nativeEvent }) => {
+        // Gardée, elle rouvrait EN PAUSE un film que le retour du serveur devait relancer.
+        const itsOwn = Date.now() - pausedAt.current < PAUSE_OF_THE_END_MS;
+        setOver(nativeEvent.load);
+        teller.tell(nativeEvent.load, { phase: "ended", ...(itsOwn ? { paused: false } : null) }, { kind: "ended" });
+      }}
       onError={({ nativeEvent: { load: opened, code, message } }) => {
         // Sans numéro : le lecteur lui-même n'a pas pu naître, l'ouverture en cours est la sienne.
         const fault = code === 0 ? { kind: "engineFailed" as const } : { kind: "mpv" as const, code: code ?? null, message: code ? null : message };
         teller.failed(opened || number, fault);
       }}
-      onPlaybackStateChange={({ nativeEvent }) => { if (nativeEvent.paused !== paused) onPausedByItself(nativeEvent.paused); }}
+      onPlaybackStateChange={({ nativeEvent }) => {
+        if (nativeEvent.paused === paused) return;
+        if (nativeEvent.paused) pausedAt.current = Date.now();
+        onPausedByItself(nativeEvent.paused);
+      }}
       onAirPlayRoute={({ nativeEvent }) => onAirPlay(nativeEvent.active)}
       onPipChanged={({ nativeEvent }) => onPictureInPicture(nativeEvent.active)}
     />
