@@ -26,8 +26,9 @@ const WORDS: Readonly<Record<FirstRunStep, { title: string; text: string }>> = {
 };
 /** La largeur d'une page d'étape sur tablette : au milieu, comme « Vos goûts ». */
 const ROOM = 620;
-const FOOT_AT = [0, 0.45, 1] as const;
-const FOOT = [0, 0.92, 1] as const;
+/** Plein dès le haut des boutons : ce qui défile dessous ne transparaît pas. */
+const FOOT_AT = [0, 0.4, 1] as const;
+const FOOT = [0, 1, 1] as const;
 
 export function FirstRunPage({ step, position, total, onNext }: FirstRunPageProps) {
   const { t } = useFamilyWords();

@@ -8,6 +8,7 @@ import { isOctaveMode } from "@/octave/mode/octaveModeStore";
 import { homeAfterProfileSwitch, manageProfilesPath } from "@/octave/mode/profileSwitchPaths";
 import { setManualOffline } from "@/offline/connectivityStore";
 import { askFamily } from "../askFamily";
+import { useFamilyEntry } from "../useFamilyEntry";
 import { returnToAccountOffline } from "../profiles/returnToAccount";
 import { arrived } from "./arrival";
 import { signInOn } from "./signInOn";
@@ -18,6 +19,8 @@ export function WhoScreen() {
   const goToRoot = useGoToRoot();
   const { profile } = useLocalSearchParams<{ profile?: string }>();
   const board = useCoreQuery({ domain: "family", type: "whoBoard" });
+  // « Gérer » ne mène nulle part quand la page Famille n'a rien à dire : elle se refermait aussitôt.
+  const { shown: manages } = useFamilyEntry();
 
   const close = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -50,7 +53,7 @@ export function WhoScreen() {
   return (
     <WhoPicker
       board={board.data ?? null} failed={board.status === "refused"} wanted={profile ?? null} onOpened={opened} onSignIn={signIn}
-      onReload={reload} onCancel={close} onManage={board.data?.manager ? manage : undefined} onLeave={() => void leave()}
+      onReload={reload} onCancel={close} onManage={board.data?.manager && manages ? manage : undefined} onLeave={() => void leave()}
     />
   );
 }
