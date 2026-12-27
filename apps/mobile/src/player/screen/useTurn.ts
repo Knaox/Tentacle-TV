@@ -1,16 +1,19 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Dimensions } from "react-native";
-import { NavigationContext, type EventArg } from "@react-navigation/native";
+import { NavigationContext, type EventArg, type NavigationAction } from "@react-navigation/native";
 import type { MotionStackOptions } from "@/kit/navigation";
 
 /** Au-delà, l'écran ne se redressera pas : on n'attend plus. */
 const UPRIGHT_MS = 700;
+/** Le temps que la demande arrive au système : avant, « debout » serait l'écran d'une rotation déjà partie dans l'autre sens. */
+const ASKED_MS = 80;
 
 /** L'écran est debout, ou il ne le sera pas. */
-function upright(): Promise<void> {
+async function upright(): Promise<void> {
+  await new Promise((resolve) => { setTimeout(resolve, ASKED_MS); });
   const tall = () => { const { width, height } = Dimensions.get("window"); return height >= width; };
-  if (tall()) return Promise.resolve();
-  return new Promise((resolve) => {
+  if (tall()) return;
+  await new Promise<void>((resolve) => {
     const done = () => { heard.remove(); clearTimeout(cap); resolve(); };
     const heard = Dimensions.addEventListener("change", () => { if (tall()) done(); });
     const cap = setTimeout(done, UPRIGHT_MS);
@@ -53,10 +56,18 @@ export function useTurn(): Turn {
     void straighten().then(() => { if (!laid.current) hold("all"); });
   }, [put, hold, straighten]);
 
-  // Tirée vers le bas, ou le Retour d'Android : la page part sans demander.
   useEffect(() => {
+    if (!navigation) return;
+    // Le Retour d'Android, un lien : la page attend d'être debout. Déjà retirée, son orientation ne compterait plus.
+    const waits = (event: EventArg<"beforeRemove", true, { action: NavigationAction }>) => {
+      if (!laid.current) return;
+      event.preventDefault();
+      void straighten().then(() => navigation.dispatch(event.data.action));
+    };
+    // Tirée vers le bas : elle est au bout du doigt, elle se redresse en partant.
     const leaves = (event: EventArg<string, false, { closing?: boolean } | undefined>) => { if (event.data?.closing) void straighten(); };
-    return navigation?.addListener("transitionStart" as never, leaves as never);
+    const heard = [navigation.addListener("beforeRemove", waits as never), navigation.addListener("transitionStart" as never, leaves as never)];
+    return () => { for (const unhear of heard) unhear(); };
   }, [navigation, straighten]);
   return { turned, turn, straighten };
 }
