@@ -7,7 +7,8 @@ import type { HomeRowEntry } from "@tentacle-tv/core/generated/HomeRowEntry";
 import { Bone, Lines, OrderRow, SwitchRow, Txt } from "@/kit";
 import { useDragOrder, useDragOrderRow, type DragOrder } from "@/kit/motion";
 
-const HEIGHT = 60;
+/** Le nom d'une rangée tient sur deux lignes sans être rogné. Toutes de la même hauteur : la poignée compte dessus. */
+const HEIGHT = 66;
 const NONE: HomeRowEntry[] = [];
 
 export function HomeRowsStep() {
