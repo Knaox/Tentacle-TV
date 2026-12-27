@@ -15,6 +15,7 @@ import { openWtSheet } from "@/watchTogether/wtSheets";
 import { Icon, type IconName } from "../../icons/Icon";
 import { setNextHow } from "../../navigation/nextTransition";
 import { MyFace, type useFilmTabs } from "../useFilmTabs";
+import { isMine } from "../shellRoot";
 import { ColumnRow } from "./ColumnRow";
 import type { ColumnItem, ColumnSection } from "./SideColumn";
 
@@ -119,7 +120,7 @@ function FilmFoot({ thin, offline, profile }: { thin: boolean; offline: boolean;
           )}
         />
       )}
-      <ColumnRow thin={thin} label={name || t("me")} spokenLabel={t("me")} icon={(on, size) => <MyFace active={on} size={size + 12} />} on={pathname === "/profile"} onPress={() => profile?.()} />
+      <ColumnRow thin={thin} label={name || t("me")} spokenLabel={t("me")} icon={(on, size) => <MyFace active={on} size={size + 12} />} on={isMine(pathname)} onPress={() => profile?.()} />
     </>
   );
 }
