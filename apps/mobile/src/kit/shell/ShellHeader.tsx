@@ -29,6 +29,7 @@ import { useAsLastTime } from "./useAsLastTime";
 import { SkinProvider } from "../theme";
 import { HeaderVeil } from "./HeaderVeil";
 import { useInkOver, useOwnPage } from "./pageUnder";
+import { useShell } from "./shellStore";
 import { HEADER, headerFootprint } from "./useShellInsets";
 
 interface ShellHeaderProps {
@@ -40,13 +41,14 @@ export const ShellHeader = memo(function ShellHeader({ pieces }: ShellHeaderProp
   const tab = useTabName();
   const Own = (tab && pieces?.[tab]) || HeaderPieces;
   const theme = useTheme();
+  const face = useShell((s) => (tab ? s.faces[tab] : undefined));
   const page = useOwnPage();
   const over = useInkOver(page, useSafeAreaInsets().top + HEADER.height / 2 + 4) === "light" && theme.scheme === "light";
   // Les pièces d'aujourd'hui lisent le thème de l'app, celles du kit la peau : les deux passent au sombre ensemble.
   const dark = useMemo(() => (theme.scheme === "light" ? buildAppTheme("dark") : theme), [theme]);
   return (
     <>
-      <SkinProvider><HeaderVeil page={page} /></SkinProvider>
+      <SkinProvider face={face}><HeaderVeil page={page} /></SkinProvider>
       <SkinProvider mode={over ? "dark" : theme.scheme}>
         <AppThemeContext.Provider value={over ? dark : theme}><Own /></AppThemeContext.Provider>
       </SkinProvider>

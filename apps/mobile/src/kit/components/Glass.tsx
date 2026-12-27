@@ -64,7 +64,8 @@ export const Glass = memo(function Glass({ radius, weight = "control", interacti
   if (native) {
     const { GlassView } = native;
     return (
-      <GlassView pointerEvents="none" glassEffectStyle="regular" colorScheme={mode} isInteractive={interactive} style={[shape, st.clip]}>
+      // `key` : monté en clair puis aussitôt passé au sombre, le verre d'Apple garderait sa première matière.
+      <GlassView key={mode} pointerEvents="none" glassEffectStyle="regular" colorScheme={mode} isInteractive={interactive} style={[shape, st.clip]}>
         {/* Le verre d'Apple porte déjà sa lumière et son bord : la peau n'y ajoute qu'un soupçon de sa teinte. */}
         <Animated.View style={[StyleSheet.absoluteFill, st.whisper, tint]} />
       </GlassView>

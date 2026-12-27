@@ -50,6 +50,8 @@ function tabLayout(screen: Parameters<typeof withScreenBoundary>[0] & { route: {
 
 /** De quel côté arrive l'onglet : celui où il est dans la barre. À peine, le temps d'un fondu. */
 const SHIFT = 14;
+/** Presque rien, et pas zéro : le verre d'Apple né sous une vue tout à fait transparente ne paraît jamais. */
+const HARDLY = 0.02;
 
 function useTabOptions(ground: string): BottomTabNavigationOptions {
   const calm = useCalm();
@@ -59,7 +61,7 @@ function useTabOptions(ground: string): BottomTabNavigationOptions {
     transitionSpec: { animation: "timing", config: { duration: TIME.tab, easing: Easing.bezier(0.23, 1, 0.32, 1) } },
     sceneStyleInterpolator: ({ current }) => ({
       sceneStyle: {
-        opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
+        opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [HARDLY, 1, HARDLY] }),
         transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: calm ? [0, 0, 0] : [-SHIFT, 0, SHIFT] }) }],
       },
     }),

@@ -2,7 +2,8 @@
  * L'état de la coquille, hors de React : la barre repliée, la recherche, le mini-lecteur, la colonne. Un
  * magasin, pas un contexte : ce qui change ici ne redessine que ce qui le lit.
  */
-import { useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import type { SkinFace } from "../theme";
 import type { ColumnSection } from "./column/SideColumn";
 import type { ShellTabs } from "./shellTypes";
 
@@ -28,9 +29,11 @@ export interface ShellState {
   /** iPad : la colonne dépliée par-dessus la page (debout), ou repliée par choix (couché). */
   columnOpen: boolean;
   columnThin: boolean;
+  /** Les couleurs de chaque onglet qui en a (un film) : le voile de l'en-tête se fond dans la page, pas dans l'app. */
+  faces: Readonly<Record<string, SkinFace | undefined>>;
 }
 
-let state: ShellState = { folded: false, music: null, query: "", mini: null, miniShown: false, columnOpen: false, columnThin: false };
+let state: ShellState = { folded: false, music: null, query: "", mini: null, miniShown: false, columnOpen: false, columnThin: false, faces: {} };
 const listeners = new Set<() => void>();
 
 export function shellState(): ShellState {
@@ -51,6 +54,11 @@ function subscribe(notify: () => void): () => void {
 
 export function useShell<T>(read: (state: ShellState) => T): T {
   return useSyncExternalStore(subscribe, () => read(state), () => read(state));
+}
+
+/** Un onglet dit ses couleurs à l'en-tête posé au-dessus de lui. */
+export function useHeaderFace(tab: string, face: SkinFace | undefined): void {
+  useEffect(() => { if (state.faces[tab] !== face) setShell({ faces: { ...state.faces, [tab]: face } }); }, [tab, face]);
 }
 
 // --- L'onglet retouché : la page remonte en haut.
