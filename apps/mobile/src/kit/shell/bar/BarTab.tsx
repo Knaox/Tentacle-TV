@@ -8,12 +8,12 @@ import { Txt } from "../../text/Txt";
 import { useSkin } from "../../theme";
 import { glassInks } from "../../components/glassInks";
 import { haptic } from "@/utils/haptics";
-import { BAR } from "../barGeometry";
+import { BAR, WORD } from "../barGeometry";
 import type { ShellTab } from "../shellTypes";
 
 const ICON = 22;
-const GAP = 3;
-const LABEL = 14;
+const GAP = 2;
+const LABEL = 16;
 const ROOM = BAR.height - 2 * BAR.inset;
 const ICON_TOP = (ROOM - ICON - GAP - LABEL) / 2;
 const ICON_DROP = (ROOM - ICON) / 2 - ICON_TOP;
@@ -26,10 +26,13 @@ interface BarTabProps {
   /** La barre se replie et ce n'est pas l'onglet où l'on est : il s'efface. */
   hidden: boolean;
   fold: SharedValue<number>;
+  /** Le corps des mots, le même pour toute la barre, et la largeur donnée à celui-ci (`fitTabs`). */
+  size: number;
+  word: number;
   onLabel: (key: string, width: number) => void;
 }
 
-export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, onLabel }: BarTabProps) {
+export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, size, word, onLabel }: BarTabProps) {
   const { mode } = useSkin();
   const tone = on ? glassInks(mode).lit : glassInks(mode).word;
   const whole = useAnimatedStyle(() => ({ opacity: shown ? 1 : 1 - Math.min(1, fold.value * 2) }), [shown]);
@@ -52,12 +55,16 @@ export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, onLab
           {tab.busy ? <Dot style={st.dot} /> : null}
         </Animated.View>
         <Animated.View style={[st.label, labelStyle]} pointerEvents="none">
-          {/* Le mot se mesure à sa largeur naturelle ; l'onglet lui donne sa place. */}
-          <View onLayout={(e) => onLabel(tab.key, Math.ceil(e.nativeEvent.layout.width))}>
-            <Txt kind="tag" tone={tone} lines={1} allowFontScaling={false} style={st.word}>{tab.label}</Txt>
-          </View>
+          {/* Sa largeur à lui, pas celle de l'onglet : repliée, la barre l'efface sans le couper en route. */}
+          <Txt kind="tag" tone={tone} lines={1} center allowFontScaling={false} style={[st.word, { fontSize: size, width: Math.ceil(word) + 1 }]}>{tab.label}</Txt>
         </Animated.View>
       </Press>
+      {/* Le même mot, au corps de base et sans borne : c'est lui qu'on mesure. */}
+      <View pointerEvents="none" style={st.ruler} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View onLayout={(e) => onLabel(tab.key, Math.ceil(e.nativeEvent.layout.width))}>
+          <Txt kind="tag" lines={1} allowFontScaling={false} style={st.word}>{tab.label}</Txt>
+        </View>
+      </View>
     </Animated.View>
   );
 });
@@ -66,7 +73,8 @@ const st = StyleSheet.create({
   fill: { flex: 1 },
   icon: { position: "absolute", left: 0, right: 0, top: ICON_TOP, height: ICON, alignItems: "center" },
   label: { position: "absolute", left: -20, right: -20, top: ICON_TOP + ICON + GAP, alignItems: "center" },
-  word: { fontSize: 11.5, lineHeight: LABEL },
+  word: { fontSize: WORD.base, lineHeight: LABEL },
+  ruler: { position: "absolute", left: 0, top: 0, width: 600, opacity: 0, alignItems: "flex-start" },
   count: { position: "absolute", top: -6, left: "50%", marginLeft: 6 },
   dot: { position: "absolute", top: -2, left: "50%", marginLeft: 10 },
 });
