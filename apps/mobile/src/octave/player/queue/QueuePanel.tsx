@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import type { OctaveQueueRow } from "@tentacle-tv/core/generated/octave/OctaveQueueRow";
 import { OptionRow, TextLink, Title, Txt, useKitSize, useSettledColor } from "@/kit";
 import { NoPull } from "@/kit/navigation";
-import { Sheet, SheetBody, SheetGuard, toast, useSheetScroll } from "@/kit/shell";
+import { Sheet, SheetBody, SheetGuard, toast, useSheetFoot, useSheetScroll } from "@/kit/shell";
 import { ReorderList, type ReorderSlot } from "../../reorder/ReorderList";
 import { music } from "../music";
 import { ENTRY_HEIGHT, ENTRY_INSET, QueueEntry } from "./QueueEntry";
@@ -23,11 +23,11 @@ const keyOf = (line: QueueLine) => line.key;
 /** « À suivre » : il défile avec la file. Le titre de la première part, haut comme une ligne, remonte sous lui. */
 const HEAD = { height: 46, over: 22 } as const;
 /** Dans une feuille : ses marges, et la place d'un état vide. */
-const SHEET = { top: 14, foot: 14, least: 120 } as const;
+const SHEET = { top: 14, least: 120 } as const;
 
 /**
  * `tallest` : dans une feuille, la hauteur du contenu sans dépasser celle-ci ; la liste défile dedans. Sinon, toute la place.
- * `foot` : ce que la fin de la file laisse sous elle, quand elle va jusqu'au bord de l'écran.
+ * `foot` : ce que la fin de la file laisse sous elle, quand elle va jusqu'au bord de l'écran ; dans une feuille, c'est elle qui le dit.
  */
 export const QueuePanel = memo(function QueuePanel({ tallest, foot = 0 }: { tallest?: number; foot?: number }) {
   const inSheet = tallest !== undefined;
@@ -41,7 +41,9 @@ export const QueuePanel = memo(function QueuePanel({ tallest, foot = 0 }: { tall
   const live = useMemo(() => ({ lead, grip }), [lead, grip]);
   const swipe = useCallback((on: boolean) => { if (on) grip.take("swipe"); else grip.leave("swipe"); }, [grip]);
   const onSheetScroll = useSheetScroll();
-  const scroll = useMemo(() => ({ showsVerticalScrollIndicator: false, contentContainerStyle: { paddingBottom: foot } }), [foot]);
+  const sheetFoot = useSheetFoot();
+  const under = inSheet ? sheetFoot : foot;
+  const scroll = useMemo(() => ({ showsVerticalScrollIndicator: false, contentContainerStyle: { paddingBottom: under } }), [under]);
   const lifted = useSettledColor(inSheet ? "bg3" : "bg2");
 
   const onMove = useCallback((from: number, to: number) => {
@@ -57,7 +59,7 @@ export const QueuePanel = memo(function QueuePanel({ tallest, foot = 0 }: { tall
   ), [contextKey, swipe]);
   const close = () => setHeld(null);
   const title = <View style={[st.title, file.lines.length > 0 && st.over]}><Title size="section">{t("queue.upNext")}</Title></View>;
-  const height = inSheet ? Math.min(tallest, Math.max(SHEET.least, SHEET.top + HEAD.height - HEAD.over + file.lines.length * ENTRY_HEIGHT + SHEET.foot)) : undefined;
+  const height = inSheet ? Math.min(tallest, Math.max(SHEET.least, SHEET.top + HEAD.height - HEAD.over + file.lines.length * ENTRY_HEIGHT + sheetFoot)) : undefined;
 
   return (
     <View style={inSheet ? [st.sheet, { height }] : st.panel}>

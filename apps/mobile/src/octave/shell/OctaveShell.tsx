@@ -9,15 +9,12 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useGlobalSearchParams, usePathname } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { markBoot } from "@/bootIntro/bootTimeline";
-import { useResponsive } from "@/theme";
+import { useKitSize } from "@/kit";
 import { rememberOctavePath } from "../cache/octavePageStore";
 import { markOctaveReached } from "../launch/octaveLaunch";
 import { octaveOverlays, octaveProviders } from "../registry/octaveRegistry";
 import { OctaveRequires } from "../registry/OctaveRequires";
-import { useOctaveColors } from "../theme/octaveColors";
-import { barBottom, BAR } from "@/kit/shell/barGeometry";
 import { useShell } from "@/kit/shell/shellStore";
 import { useShellInsets } from "@/kit/shell/useShellInsets";
 import { DOCK, MusicDock } from "../player/dock/MusicDock";
@@ -40,9 +37,7 @@ function withProviders(children: ReactNode): ReactNode {
 }
 
 export function OctaveShell({ children }: { children: ReactNode }) {
-  const { isTablet } = useResponsive();
-  const colors = useOctaveColors();
-  const safe = useSafeAreaInsets();
+  const { pad } = useKitSize();
   const insets = useShellInsets();
   const miniShown = useShell((s) => s.miniShown);
   usePageMemory();
@@ -52,22 +47,18 @@ export function OctaveShell({ children }: { children: ReactNode }) {
     markBoot("octaveShell");
   }, []);
 
-  const chrome = useMemo<OctaveChrome>(() => ({
-    layout: isTablet ? "tablet" : "phone",
-    sidebarWidth: insets.left,
-    tabBarHeight: isTablet ? 0 : barBottom(safe.bottom) + BAR.height,
-    // Sur tablette, la musique a son pied sous les pages (hors d'Octave, elle est dans la colonne).
-    miniPlayerHeight: miniShown ? (isTablet ? DOCK.height : BAR.miniHeight) : 0,
-    bottomInset: insets.bottom + (isTablet && miniShown ? DOCK.height : 0),
-  }), [isTablet, insets.left, insets.bottom, safe.bottom, miniShown]);
+  // Sur tablette, la musique a son pied sous les pages (hors d'Octave, elle est dans la colonne).
+  const docked = pad && miniShown;
+  const chrome = useMemo<OctaveChrome>(() => ({ columnWidth: insets.left, bottomInset: insets.bottom + (docked ? DOCK.height : 0) }), [docked, insets.left, insets.bottom]);
 
   return (
     <OctaveChromeContext.Provider value={chrome}>
       {withProviders(
-        <View style={[styles.root, { backgroundColor: colors.ink }]}>
-          <View style={[styles.pages, { marginLeft: insets.left }]}>{children}</View>
+        <View style={styles.root}>
+          {/* Les pages passent sous la colonne : leurs marges, posées par la coquille, l'évitent. */}
+          {children}
           <MusicShellBinding />
-          {isTablet && miniShown ? <MusicDock left={insets.left} /> : null}
+          {docked ? <MusicDock left={insets.left} /> : null}
           {octaveOverlays.map(({ component: Overlay, requires }, i) => (
             <OctaveRequires key={i} requires={requires}>
               <Overlay />
@@ -81,5 +72,4 @@ export function OctaveShell({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  pages: { flex: 1, overflow: "hidden" },
 });

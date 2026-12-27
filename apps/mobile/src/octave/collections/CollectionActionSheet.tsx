@@ -1,138 +1,100 @@
 /**
- * Octave mobile — la FEUILLE D'ACTIONS d'un album, d'un artiste ou d'une playlist (appui maintenu, « ⋯ ») :
- * le modèle partagé du bureau (`useCollectionMenu` → `collectionActions`), en groupes séparés d'un trait —
- * favori, ordre (« Mettre en haut », « Réordonner »), la playlist (modifier, dupliquer, partager, personnes),
- * puis supprimer ou quitter, en rouge et confirmé. Le cœur et « Mettre en haut » se font ici ; le reste passe
- * à la feuille qui le sait (`handOffSheet`). Hors ligne, tout geste attend le serveur : les lignes sont
- * éteintes et la feuille dit pourquoi — jamais un geste perdu en silence.
+ * Octave mobile — la FEUILLE d'un album, d'un artiste ou d'une playlist (appui maintenu, « ⋯ ») : le modèle partagé du bureau
+ * (`useCollectionMenu`), en groupes séparés d'un trait, et ce que la page y ajoute (« Enrichir », « Trier », « Importer »). Le
+ * cœur et l'ordre se font ici ; le reste passe à la feuille qui le sait. Hors ligne, seul l'ORDRE se règle : les autres lignes sont
+ * éteintes, et la feuille dit pourquoi.
  */
-
 import { Fragment } from "react";
-import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { ArrowUpToLine, Copy, GripVertical, Heart, HeartOff, Link2, ListEnd, ListStart, LogOut, Pencil, Trash2, Users, type LucideIcon } from "lucide-react-native";
 import { useCollectionMenu, useToggleShelfFavorite } from "@tentacle-tv/api-client";
 import { collectionActionLabelKey, groupCollectionActions, type CollectionActionId } from "@tentacle-tv/shared/octave";
-import { BottomSheet } from "@/components/ui";
+import { Divider, OptionRow, Txt, type IconName } from "@/kit";
+import { Sheet, SheetScroll } from "@/kit/shell";
 import { useOfflineMode } from "@/offline/useOfflineMode";
-import { typography, useTheme } from "@/theme";
 import { haptic } from "@/utils/haptics";
-import { SheetAction } from "../pages/actions/SheetAction";
-import { handOffSheet } from "../pages/actions/sheetHandoff";
 import { showNotice } from "../pages/env/notices";
+import { SheetHead } from "../pages/ui/SheetHead";
+import { useCoverFace } from "../pages/ui/useCoverFace";
+import { useLastValue } from "../pages/ui/useLastValue";
 import { openPlaylistSheet } from "../playlists/sheets/playlistSheetStore";
 import { useMobilePlaylistManage } from "../playlists/sheets/useMobilePlaylistManage";
-import { CollectionSheetHeader, subjectName } from "./CollectionSheetHeader";
+import { subjectName, subjectNote, subjectPicture, SubjectArt } from "./collectionSubject";
 import { closeCollectionSheet, useCollectionSheet, type CollectionSheetRequest } from "./collectionSheetStore";
 
-const ICONS: Record<CollectionActionId, LucideIcon> = {
-  favorite: Heart,
-  unfavorite: HeartOff,
-  moveTop: ArrowUpToLine,
-  reorder: GripVertical,
-  newTracksTop: ListStart,
-  newTracksBottom: ListEnd,
-  edit: Pencil,
-  duplicate: Copy,
-  shareWith: Users,
-  shareLink: Link2,
-  members: Users,
-  leave: LogOut,
-  delete: Trash2,
+const ICONS: Record<CollectionActionId, IconName> = {
+  favorite: "heart-regular", unfavorite: "heart-fill", moveTop: "arrow_line_up-regular", reorder: "arrows_down_up-regular",
+  newTracksTop: "sort_ascending-regular", newTracksBottom: "sort_descending-regular", edit: "pencil_simple-regular", duplicate: "copy-regular",
+  shareWith: "users_three-regular", shareLink: "link-regular", members: "users_three-regular", leave: "sign_out-regular", delete: "trash-regular",
 };
 
-function SheetBody({ request }: { request: CollectionSheetRequest }) {
+function Actions({ request }: { request: CollectionSheetRequest }) {
   const { t } = useTranslation("musicFavorites");
+  const { t: tm } = useTranslation("music");
   const { t: to } = useTranslation("musicOffline");
-  const theme = useTheme();
   const offline = useOfflineMode();
-  const { subject, shelf, onReorder } = request;
+  const { subject, shelf, onReorder, extra = [] } = request;
   const menu = useCollectionMenu(subject, shelf);
-  const toggle = useToggleShelfFavorite();
+  const favorite = useToggleShelfFavorite();
   const manage = useMobilePlaylistManage();
   const playlist = subject.section === "playlists" && subject.item.kind === "library" ? subject.item.playlist : null;
   const name = subjectName(subject);
-  // La suivante (feuille, confirmation) une fois celle-ci retirée.
-  const then = (next: () => void) => handOffSheet(closeCollectionSheet, next);
 
-  const favorite = (on: boolean) => {
+  const love = (on: boolean) => {
     haptic("success");
-    closeCollectionSheet();
-    toggle.mutate(
-      { subject, favorite: on },
-      {
-        onSuccess: () => showNotice("success", t(on ? "added" : "removed", { name })),
-        onError: () => showNotice("error", t("failed")),
-      },
-    );
+    favorite.mutate({ subject, favorite: on }, {
+      onSuccess: () => showNotice("success", t(on ? "added" : "removed", { name })),
+      onError: () => showNotice("error", t("failed")),
+    });
   };
-
   const run = (id: CollectionActionId) => {
-    if (id === "favorite" || id === "unfavorite") return favorite(id === "favorite");
+    closeCollectionSheet();
+    if (id === "favorite" || id === "unfavorite") return love(id === "favorite");
+    if (id === "reorder") return onReorder?.();
     if (id === "moveTop" || id === "newTracksTop" || id === "newTracksBottom") {
       haptic("commit");
-      closeCollectionSheet();
-      menu.run(id);
-      return;
+      return menu.run(id);
     }
-    if (id === "reorder") return then(() => onReorder?.());
-    if (!playlist) return;
+    if (!playlist) return undefined;
     switch (id) {
-      case "edit":
-        return then(() => openPlaylistSheet({ kind: "rename", playlist }));
-      case "duplicate":
-        return then(() => void manage.duplicate(playlist));
-      case "shareWith":
-      case "members":
-      case "leave":
-        // Les personnes d'une playlist : la partager, les voir, la quitter (confirmé dans la feuille).
-        return then(() => openPlaylistSheet({ kind: "members", playlist }));
-      case "shareLink":
-        return then(() => openPlaylistSheet({ kind: "share", playlist }));
-      case "delete":
-        return then(() => manage.confirmDelete(playlist));
+      case "edit": return openPlaylistSheet({ kind: "rename", playlist });
+      case "duplicate": return void manage.duplicate(playlist);
+      case "shareLink": return openPlaylistSheet({ kind: "share", playlist });
+      case "delete": return openPlaylistSheet({ kind: "delete", playlist });
+      // Les personnes d'une playlist : la partager, les voir, la quitter (confirmé dans la feuille).
+      default: return openPlaylistSheet({ kind: "members", playlist });
     }
   };
 
   // « Réordonner » n'a de sens que là où la page sait passer en mode glisser.
-  const actions = menu.actions.filter((a) => a.id !== "reorder" || onReorder);
-  const groups = groupCollectionActions(actions);
+  const groups = groupCollectionActions(menu.actions.filter((action) => action.id !== "reorder" || onReorder));
   return (
-    <View style={styles.body}>
-      {offline ? <Text style={[typography.caption, styles.offline, { color: theme.colors.text.tertiary }]}>{to("view.offlineHint")}</Text> : null}
-      {groups.map((group, gi) => (
+    <SheetScroll>
+      <SheetHead art={<SubjectArt subject={subject} size={60} />} title={name} note={subjectNote(subject, tm)} />
+      {offline ? <Txt kind="note" tone="ink2">{to("view.offlineHint")}</Txt> : null}
+      {extra.map(({ key, icon, title, on, disabled, onPress }) => (
+        <OptionRow key={key} icon={icon} title={title} on={on} disabled={disabled} onPress={() => { closeCollectionSheet(); onPress(); }} />
+      ))}
+      {groups.map((group, rank) => (
         <Fragment key={group[0]!.id}>
-          {gi > 0 ? <View style={[styles.separator, { backgroundColor: theme.colors.border.subtle }]} /> : null}
-          {group.map((a) => (
-            <SheetAction
-              key={a.id}
-              icon={ICONS[a.id]}
-              label={t(collectionActionLabelKey(a.id))}
-              // Un choix (où entrent les nouveaux titres) : celui en vigueur à l'accent.
-              tone={a.destructive ? "danger" : a.id === "unfavorite" || a.checked ? "accent" : undefined}
-              filled={a.id === "unfavorite"}
-              // Hors ligne, seul l'ORDRE se règle (il part au retour du réseau, `orderOutbox`) ; le reste attend le serveur.
-              disabled={offline && a.id !== "moveTop" && a.id !== "reorder"}
-              onPress={() => run(a.id)}
+          {rank > 0 || extra.length > 0 ? <Divider /> : null}
+          {group.map((action) => (
+            <OptionRow
+              key={action.id} icon={ICONS[action.id]} title={t(collectionActionLabelKey(action.id))}
+              // Un choix (où entrent les nouveaux titres) : celui en vigueur porte la coche.
+              on={action.checked} danger={action.destructive}
+              disabled={offline && action.id !== "moveTop" && action.id !== "reorder"} onPress={() => run(action.id)}
             />
           ))}
         </Fragment>
       ))}
-    </View>
+    </SheetScroll>
   );
 }
 
 export function CollectionActionSheet() {
   const request = useCollectionSheet();
-  return (
-    <BottomSheet visible={request !== null} onClose={closeCollectionSheet} snapPoints={[0.5, 0.78]} header={request ? <CollectionSheetHeader subject={request.subject} /> : null}>
-      {request ? <SheetBody request={request} /> : null}
-    </BottomSheet>
-  );
+  const shown = useLastValue(request);
+  const picture = shown ? subjectPicture(shown.subject) : null;
+  const face = useCoverFace(picture?.id ?? null, picture?.url);
+  return <Sheet visible={request !== null} onClose={closeCollectionSheet} face={face} label={shown ? subjectName(shown.subject) : undefined}>{shown ? <Actions request={shown} /> : null}</Sheet>;
 }
-
-const styles = StyleSheet.create({
-  body: { paddingHorizontal: 8, paddingBottom: 24 },
-  separator: { height: StyleSheet.hairlineWidth, marginVertical: 6, marginHorizontal: 20 },
-  offline: { paddingHorizontal: 20, paddingBottom: 8 },
-});

@@ -8,8 +8,9 @@ import { useSyncExternalStore } from "react";
 import type { MusicPlaylist } from "@tentacle-tv/shared/music";
 
 export type PlaylistSheet =
-  | { kind: "manage"; playlist: MusicPlaylist }
   | { kind: "rename"; playlist: MusicPlaylist }
+  /** Supprimer : demandé avant, titres en attente compris. */
+  | { kind: "delete"; playlist: MusicPlaylist }
   | { kind: "share"; playlist: MusicPlaylist }
   /** Les personnes d'une playlist partagée entre comptes : la gérer (propriétaire), les voir et la quitter (membre). */
   | { kind: "members"; playlist: MusicPlaylist }

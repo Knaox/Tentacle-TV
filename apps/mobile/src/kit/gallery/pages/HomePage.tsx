@@ -33,7 +33,7 @@ export function HomePage({ film: hard, passage, skin }: PageProps) {
         <ScenePager
           items={films} faces={faces} keyOf={(film) => film.id} page={page} onPage={setPage} place={place} height={height}
           render={(film, artStyle) => (
-            <Scene origin={`media:${film.id}`} picture={film.backdrop} art={film.backdrop ? undefined : <FilmArt poster={film.poster} />} focus={film.focus} height={height} artStyle={artStyle} bottom={room}>
+            <Scene origin={`media:${film.id}`} picture={film.backdrop} art={film.backdrop ? undefined : <FilmArt poster={film.poster} />} focus={film.focus} height={height} artStyle={artStyle} bottom={room} lift={pad ? 0 : 72}>
               <FilmTitle title={film.title} max={pad ? 128 : 76} width={pad ? 640 : undefined} />
               <Meta strong={film.left} items={[film.genres]} style={st.meta}><Star value={film.rating} /></Meta>
               {pad ? <Txt kind="lead" tone="ink2" lines={2} style={st.story}>{film.story}</Txt> : null}

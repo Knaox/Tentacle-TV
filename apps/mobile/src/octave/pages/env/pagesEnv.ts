@@ -1,6 +1,6 @@
 /**
  * Octave mobile — ce que les pages tiennent de l'APPLICATION : l'extension de
- * musique de ce serveur (Sillon, ou rien), le stockage de l'appareil (préchargé,
+ * musique de ce serveur (son extension, ou rien), le stockage de l'appareil (préchargé,
  * synchrone : `RNStorageAdapter`), le propriétaire de la mémoire (serveur +
  * compte, un profil de la Famille compris) et l'adresse affichable d'une
  * pochette (le jeton en `api_key` vers le serveur Tentacle seulement, la règle

@@ -1,37 +1,14 @@
-/**
- * Octave mobile — les deux gestes d'une rangée SUGGÉRÉE par « Enrichir » (M-18), avant son « ⋯ » : « Ajouter à la
- * playlist » (seulement si le compte peut y ajouter) et « Ne plus proposer ». 44 pt chacun.
- */
-
+/** Octave mobile — les gestes d'un titre suggéré : l'ajouter à la playlist, ou ne plus le proposer. */
 import { memo } from "react";
-import { Pressable, StyleSheet } from "react-native";
-import { EyeOff, PlusCircle } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { useOctaveColors } from "../../theme/octaveColors";
+import { RoundButton } from "@/kit";
 
-interface Props {
-  title: string;
-  onAdd: (() => void) | null;
-  onBlock: () => void;
-}
-
-export const SuggestionActions = memo(function SuggestionActions({ title, onAdd, onBlock }: Props) {
+export const SuggestionActions = memo(function SuggestionActions({ title, onAdd, onBlock }: { title: string; onAdd: (() => void) | null; onBlock: () => void }) {
   const { t } = useTranslation("music");
-  const colors = useOctaveColors();
   return (
     <>
-      {onAdd ? (
-        <Pressable onPress={onAdd} hitSlop={4} style={styles.button} accessibilityRole="button" accessibilityLabel={`${t("suggestions.enrich.add")} — ${title}`}>
-          <PlusCircle size={21} color={colors.accentText} />
-        </Pressable>
-      ) : null}
-      <Pressable onPress={onBlock} hitSlop={4} style={styles.button} accessibilityRole="button" accessibilityLabel={`${t("suggestions.enrich.block")} — ${title}`}>
-        <EyeOff size={19} color={colors.textTertiary} />
-      </Pressable>
+      {onAdd ? <RoundButton kind="quiet" size={40} icon="plus-bold" label={`${t("suggestions.enrich.add")} : ${title}`} onPress={onAdd} /> : null}
+      <RoundButton kind="quiet" size={40} icon="eye_slash-regular" label={`${t("suggestions.enrich.block")} : ${title}`} onPress={onBlock} />
     </>
   );
-});
-
-const styles = StyleSheet.create({
-  button: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
 });

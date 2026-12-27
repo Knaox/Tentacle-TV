@@ -1,30 +1,18 @@
 /**
- * Octave (mobile) — ce que la COQUILLE de l'app occupe autour des pages : la barre
- * du bas (téléphone) ou la colonne (tablette), et le mini-lecteur (sur tablette, le pied d'Octave). Les pages lisent `useOctaveChrome()` (ou les primitives
- * de `layout/`) pour s'écarter d'autant : rien n'est caché sous une barre fixe.
+ * Octave (mobile) — ce que la COQUILLE de l'app occupe autour des pages : la colonne (tablette), et le bas : la barre, le
+ * mini-lecteur, ou le pied de la musique sur tablette. Une page défile dessous et laisse seulement cette marge à son contenu.
  */
-
 import { createContext, useContext } from "react";
 
 export interface OctaveChrome {
-  layout: "phone" | "tablet";
   /** Ce que la colonne prend à gauche (0 sur téléphone). */
-  sidebarWidth: number;
-  /** Hauteur de la barre d'onglets flottante, zone sûre comprise (0 sur tablette). */
-  tabBarHeight: number;
-  /** Hauteur du mini-lecteur mesurée (0 tant qu'il ne se montre pas). */
-  miniPlayerHeight: number;
-  /** Ce qu'une page laisse en bas de son défilement : barre + mini-lecteur + respiration. */
+  columnWidth: number;
+  /** Ce qu'une page laisse en bas de son défilement. */
   bottomInset: number;
 }
 
-export const DEFAULT_OCTAVE_CHROME: OctaveChrome = { layout: "phone", sidebarWidth: 0, tabBarHeight: 0, miniPlayerHeight: 0, bottomInset: 24 };
-
-export const OctaveChromeContext = createContext<OctaveChrome>(DEFAULT_OCTAVE_CHROME);
+export const OctaveChromeContext = createContext<OctaveChrome>({ columnWidth: 0, bottomInset: 24 });
 
 export function useOctaveChrome(): OctaveChrome {
   return useContext(OctaveChromeContext);
 }
-
-/** Écart entre le mini-lecteur et ce qui est dessous. */
-export const OCTAVE_MINI_GAP = 8;

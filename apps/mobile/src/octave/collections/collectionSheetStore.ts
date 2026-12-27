@@ -7,8 +7,18 @@
 
 import { useSyncExternalStore } from "react";
 import type { LibraryShelf, MusicShelfSubject } from "@tentacle-tv/api-client";
+import type { IconName } from "@/kit";
 
 export type CollectionSheetShelf = Pick<LibraryShelf<unknown>, "ordered" | "atTop" | "canReorder" | "moveToTop">;
+
+export interface CollectionSheetExtra {
+  key: string;
+  icon: IconName;
+  title: string;
+  on?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}
 
 export interface CollectionSheetRequest {
   subject: MusicShelfSubject;
@@ -16,6 +26,8 @@ export interface CollectionSheetRequest {
   shelf?: CollectionSheetShelf;
   /** « Réordonner » : la page passe en mode glisser sur la section de l'élément. */
   onReorder?: () => void;
+  /** Ce que la page de l'élément ajoute en tête (« Enrichir », « Trier et filtrer », « Importer »…). */
+  extra?: readonly CollectionSheetExtra[];
 }
 
 let current: CollectionSheetRequest | null = null;

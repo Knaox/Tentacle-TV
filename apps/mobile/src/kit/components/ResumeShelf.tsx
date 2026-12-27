@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View, useWindowDimensions, type FlatList } from "react-native";
 import { useReducedMotion, type SharedValue } from "react-native-reanimated";
 
@@ -48,11 +48,14 @@ export interface ResumeShelfProps<T extends ResumeItem> {
 
 /** La rangée posée au bas de la scène de l'accueil : la scène et elle ne font qu'un. */
 export function ResumeShelf<T extends ResumeItem>({ title, items, current, pages = items.length, place, onPress, onPressIn, onLongPress, holdLabel }: ResumeShelfProps<T>) {
-  const { pad } = useKitSize();
+  const { pad, width } = useKitSize();
   const { left } = useGutters();
   const { card, gap } = useResumeShelf();
   const still = useReducedMotion();
   const list = useRef<FlatList<T>>(null);
+  // Jusqu'où l'on a regardé : les cartes montées d'avance ne lisent pas leur planche (1 à 2 Mo). D'abord, celles que l'écran montre.
+  const [reach, setReach] = useState(() => Math.ceil((width - left) / (card + gap)));
+  const seen = useCallback((last: number) => setReach((was) => Math.max(was, last + 1)), []);
   useEffect(() => {
     if (current >= 0 && current < items.length) list.current?.scrollToIndex({ index: current, viewOffset: left, animated: !still });
   // Au changement de page seulement : une liste relue ne ramène pas la rangée sous le doigt.
@@ -60,11 +63,11 @@ export function ResumeShelf<T extends ResumeItem>({ title, items, current, pages
   }, [current]);
   const render = useCallback((item: T, index: number) => (
     <ResumeCard
-      title={item.title} note={item.left} spoken={item.spoken} picture={item.picture} still={item.still} focus={item.focus} origin={item.origin} progress={item.progress}
+      title={item.title} note={item.left} spoken={item.spoken} picture={item.picture} still={item.still} stillNear={index < reach} focus={item.focus} origin={item.origin} progress={item.progress}
       current={index === current} width={card} holdLabel={holdLabel}
       onPress={(from) => onPress(item, from)} onPressIn={onPressIn && (() => onPressIn(item))} onLongPress={(from) => onLongPress(item, from)}
     />
-  ), [current, card, holdLabel, onPress, onPressIn, onLongPress]);
+  ), [current, reach, card, holdLabel, onPress, onPressIn, onLongPress]);
   return (
     <DarkSkin>
       <Gutter style={[st.shelf, { bottom: pad ? 20 : 10 }]}>
@@ -72,7 +75,7 @@ export function ResumeShelf<T extends ResumeItem>({ title, items, current, pages
           <Title size={pad ? "section" : "item"} lines={1} style={st.title}>{title}</Title>
           <Pips count={pages} place={place} />
         </View>
-        <Rail listRef={list} items={items} keyOf={keyOf} itemWidth={card} gap={gap} render={render} />
+        <Rail listRef={list} onSeen={seen} items={items} keyOf={keyOf} itemWidth={card} gap={gap} render={render} />
       </Gutter>
     </DarkSkin>
   );

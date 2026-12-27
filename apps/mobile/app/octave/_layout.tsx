@@ -12,8 +12,8 @@ import { octaveMotion } from "@/kit/navigation/routeMotion";
 import { OctaveCacheGate } from "@/octave/cache/OctaveCacheGate";
 import { OctaveGate } from "@/octave/shell/OctaveGate";
 import { OctaveShell } from "@/octave/shell/OctaveShell";
-import { useOctaveColors } from "@/octave/theme/octaveColors";
 import { OctaveThemeScope } from "@/octave/theme/OctaveThemeScope";
+import { useTheme } from "@/theme";
 
 const PAGES = Object.entries(octaveMotion);
 
@@ -27,8 +27,8 @@ export default function OctaveLayout() {
 }
 
 function OctaveStack() {
-  const colors = useOctaveColors();
-  const screenOptions = useMemo(() => ({ contentStyle: { backgroundColor: colors.ink } }), [colors.ink]);
+  const surface = useTheme().colors.surface.s0;
+  const screenOptions = useMemo(() => ({ contentStyle: { backgroundColor: surface } }), [surface]);
   return (
     // Le cache d'abord : sa restauration synchrone (lancement en Octave) se fait avant qu'aucun
     // observateur ne soit monté — jamais un état mis à jour pendant le rendu d'un autre composant —,

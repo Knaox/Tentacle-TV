@@ -31,20 +31,20 @@ export interface Still {
   ready: boolean;
 }
 
-/** L'image de cet instant ; `uri` nul tant qu'elle n'est pas là, ou si le titre n'a pas de planches. */
-export function useStill(frame: StillFrame): Still {
+/** L'image de cet instant ; `uri` nul tant qu'elle n'est pas là, ou si la planche ne vient pas. `near` : la carte se voit, ou presque ; avant, rien ne se lit. */
+export function useStill(frame: StillFrame, near = true): Still {
   // L'adresse porte un jeton qui change : la case est la même.
   const key = `${frame.url.split("?")[0]}#${frame.col},${frame.row}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- la case, pas l'objet qui la décrit
   const known = useMemo(() => source?.known(frame) ?? null, [key]);
   const [cut, setCut] = useState<{ key: string; uri: string } | null>(null);
   useEffect(() => {
-    if (known || !source) return undefined;
+    if (!near || known || !source) return undefined;
     let left = false;
     const { done, stop } = source.cut(frame);
     void done.then((uri) => { if (uri && !left) setCut({ key, uri }); });
     return () => { left = true; stop(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, known]);
+  }, [key, known, near]);
   return { uri: known ?? (cut?.key === key ? cut.uri : null), ready: known !== null };
 }

@@ -1,156 +1,148 @@
 /**
- * Octave mobile — une rangée de titre : pochette (ou numéro sur la page d'un
- * album), titre, artistes, le titre EN COURS marqué (couleur et barres
- * animées), le cœur affiché tout de suite (`useLiked`), un « ⋯ » à 44 pt.
- * Toucher : lire depuis ce titre (la liste garde la suite) ; appui maintenu ou
- * « ⋯ » : la feuille d'actions ; balayée vers la droite : « Lire
- * ensuite » au balayage court, la file au balayage long (`SwipeableTrackRow`),
- * sur toute page qui la montre. En mode « Modifier » (`editing`), elle est inerte. Son état (gardé, bibliothèque, cloud) : la marque unique (`TrackStateMark`,
- * m5) ; hors ligne et pas gardé : atténué et inerte (`useTrackPlayable`). Hauteur FIXE (`TRACK_ROW_HEIGHT`) : les listes
- * virtualisées connaissent la place de chaque rangée.
+ * Octave mobile — une rangée de titre : pochette (ou numéro sur la page d'un album), titre, artistes, le titre EN COURS à la
+ * couleur vive avec ses barres, le cœur, « ⋯ ». Toucher : lire depuis lui, la liste garde la suite. Appui maintenu ou « ⋯ » : sa
+ * feuille. Glissée vers la droite : « Lire ensuite » ; vers la gauche : retirée, là où l'on peut, sinon à la fin de la file.
+ * Son état (gardé, en route, ailleurs) est la marque unique (`TrackStateMark`) ; hors ligne et pas gardé : pâli et inerte. Un
+ * titre qui ne se lit pas garde sa rangée : le toucher dit pourquoi. En mode « Modifier » (`editing`), elle est inerte.
  */
-
 import { memo, useCallback, useMemo, type ReactNode } from "react";
-import type { AccessibilityActionEvent } from "react-native";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View, type AccessibilityActionEvent } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Heart, MoreHorizontal, Sparkles } from "lucide-react-native";
 import { useLiked, useTrackPlayability } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { announceUnavailableTrack } from "@tentacle-tv/shared/octave";
-import { typography, useTheme } from "@/theme";
-import { haptic as playHaptic } from "@/utils/haptics";
+import { announceUnavailableTrack, durationLabel } from "@tentacle-tv/shared/octave";
+import { Icon, Press, SwipeRow, Txt } from "@/kit";
+import { useSwipeRow } from "@/kit/motion";
+import { haptic } from "@/utils/haptics";
 import { TrackStateMark } from "../../offline/TrackStateMark";
-import { useTrackPlayable } from "../../offline/useOfflineMusic";
 import { useKeptCover } from "../../offline/useKeptMusic";
+import { useTrackPlayable } from "../../offline/useOfflineMusic";
 import { openTrackSheet } from "../actions/trackSheetStore";
 import { useTrackQueueGestures } from "../actions/useTrackQueueGestures";
 import { Artwork } from "./Artwork";
 import { NowPlayingBars } from "./NowPlayingBars";
-import { accentTextOf } from "./pageStyle";
-import { SwipeableTrackRow } from "./SwipeableTrackRow";
+import { TRACK_ROW_HEIGHT } from "./rowSize";
 
-export const TRACK_ROW_HEIGHT = 60;
+export { TRACK_ROW_HEIGHT } from "./rowSize";
 
-interface TrackRowProps {
+export interface TrackRowProps {
   track: MusicTrack;
   index: number;
   list: readonly MusicTrack[];
   contextId: string | null;
   playing: boolean;
   onPlay: (index: number) => void;
-  /** Le numéro de piste à la place de la pochette (page d'album). */
+  /** Le numéro de piste à la place de la pochette (page d'album) ; `byline` : l'artiste de l'album, qu'on ne redit pas. */
   numbered?: boolean;
-  gutter: number;
+  byline?: string;
   hide?: { album?: boolean; artist?: boolean };
-  /** Mode « Modifier » d'une liste : la rangée ne lit rien, ni appui long, ni « ⋯ », ni balayage ; seuls la
-   *  poignée et « – » de la rangée qui l'entoure agissent (comme Apple Music). */
   editing?: boolean;
-  /** Retirer le titre de la liste (balayage vers la gauche, action du lecteur d'écran) : là seulement où on le peut. */
+  /** Retirer le titre de la liste : là seulement où on le peut. */
   onRemove?: (index: number) => void;
-  /** Un titre SUGGÉRÉ par « Enrichir » (M-18) : l'étincelle et « Suggestion » devant les artistes. */
+  /** Un titre SUGGÉRÉ par « Enrichir » : l'étincelle, et le mot devant les artistes. */
   suggested?: boolean;
-  /** Des gestes à elle, avant le « ⋯ » (ceux d'une suggestion : l'ajouter, ne plus la proposer). */
+  /** Des gestes à elle, avant le « ⋯ » (ceux d'une suggestion). */
   trailing?: ReactNode;
 }
 
-export const TrackRow = memo(function TrackRow({ track, index, list, contextId, playing, onPlay, numbered, gutter, hide, editing = false, onRemove, suggested = false, trailing }: TrackRowProps) {
-  const theme = useTheme();
+export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
+  const { track, index, list, contextId, hide, editing = false, onRemove } = props;
   const { t } = useTranslation("music");
   const { t: tl } = useTranslation("musicLists");
-  const liked = useLiked(track.key, track.favorite);
-  // Un titre qui ne se lit pas (`trackPlayability.ts`, lot « ol ») : pochette éteinte et « Pas lisible », le texte
-  // reste lisible ; le toucher ouvre la feuille qui dit pourquoi (Favori, Ajouter à une playlist) ; « ⋯ », l'appui
-  // long et le cœur restent. `unknown` se rend comme lisible : l'état arrive sur place, sans rien déplacer.
   const locked = useTrackPlayability(track).greyed;
   const playable = useTrackPlayable(track.key) && !locked;
-  const keptCover = useKeptCover(track.key);
-  const removeAt = useMemo(() => (editing || !onRemove ? undefined : () => onRemove(index)), [editing, index, onRemove]);
-  const sheet = useCallback(() => {
-    playHaptic("longPress");
-    openTrackSheet({ track, list, contextId, hide, remove: removeAt });
-  }, [contextId, hide, list, removeAt, track]);
-  const artists = track.artists.map((a) => a.name).join(", ");
-  const accent = accentTextOf(theme);
+  const remove = useMemo(() => (editing || !onRemove ? undefined : () => onRemove(index)), [editing, index, onRemove]);
+  const sheet = useCallback(() => openTrackSheet({ track, list, contextId, hide, remove }), [contextId, hide, list, remove, track]);
   const queue = useTrackQueueGestures(track, playable);
-  const gestures = editing ? null : queue;
-  const remove = removeAt;
-  // Le balayage a toujours son équivalent au lecteur d'écran : deux actions de la rangée.
-  const onA11yAction = useCallback(
-    (e: AccessibilityActionEvent) => {
-      if (e.nativeEvent.actionName === "playNext") gestures?.playNext();
-      if (e.nativeEvent.actionName === "addToQueue") gestures?.enqueue();
-      if (e.nativeEvent.actionName === "remove") remove?.();
-    },
-    [gestures, remove],
-  );
-  const a11yActions = [
-    ...(gestures ? [{ name: "playNext", label: t("track.playNext") }, { name: "addToQueue", label: t("track.addToQueue") }] : []),
+  const onA11yAction = useCallback((event: AccessibilityActionEvent) => {
+    const { actionName } = event.nativeEvent;
+    if (actionName === "playNext") queue?.playNext();
+    else if (actionName === "addToQueue") queue?.enqueue();
+    else if (actionName === "remove") remove?.();
+  }, [queue, remove]);
+  if (editing) return <View style={st.row} accessible accessibilityLabel={track.title}><Face {...props} locked={locked} /></View>;
+  // Le balayage a toujours son équivalent au lecteur d'écran.
+  const actions = [
+    ...(queue ? [{ name: "playNext", label: t("track.playNext") }, { name: "addToQueue", label: t("track.addToQueue") }] : []),
     ...(remove ? [{ name: "remove", label: tl("swipe.remove") }] : []),
   ];
-  const row = (
-    <Pressable
-      onPress={editing ? undefined : locked ? () => announceUnavailableTrack(track) : () => onPlay(index)}
-      disabled={(!playable && !locked) || editing}
-      onLongPress={editing ? undefined : sheet}
-      delayLongPress={350}
-      style={({ pressed }) => [styles.row, { paddingHorizontal: gutter, opacity: playable || locked || editing ? 1 : 0.4, backgroundColor: pressed ? theme.colors.fill.subtle : "transparent" }]}
-      accessibilityRole={editing ? "text" : "button"}
-      accessibilityLabel={editing ? track.title : locked ? t("unplayableTrack.rowLabel", { title: track.title }) : t("track.play", { title: track.title })}
-      accessibilityHint={suggested ? `${t("suggestions.badge")} · ${artists}` : artists}
-      accessibilityState={{ selected: playing, disabled: !playable && !locked && !editing }}
-      accessibilityActions={a11yActions.length > 0 ? a11yActions : undefined}
-      onAccessibilityAction={a11yActions.length > 0 ? onA11yAction : undefined}
-    >
-      {numbered ? (
-        <View style={styles.number}>
-          {playing ? <NowPlayingBars color={accent} /> : <Text style={[typography.caption, { color: theme.colors.text.tertiary }]}>{track.trackNumber ?? index + 1}</Text>}
-        </View>
-      ) : (
-        <View style={locked ? styles.dimmed : undefined}>
-          <Artwork url={track.artworkUrl} localUrl={keptCover} size={44} radius={6} />
-          {playing ? (
-            <View style={[StyleSheet.absoluteFill, styles.overlay]}>
-              <NowPlayingBars color="#fff" />
-            </View>
-          ) : null}
-        </View>
-      )}
-      <View style={styles.text}>
-        <Text numberOfLines={1} style={[typography.bodyBold, { color: playing ? accent : locked ? theme.colors.text.secondary : theme.colors.text.primary }]}>
-          {track.title}
-        </Text>
-        <View style={styles.sub}>
-          <TrackStateMark track={track} size={11} unavailable={locked} />
-          {liked ? <Heart size={11} color={accent} fill={accent} accessibilityLabel={t("track.unlike")} /> : null}
-          {suggested ? <Sparkles size={11} color={accent} /> : null}
-          <Text numberOfLines={1} style={[typography.caption, styles.flex, { color: theme.colors.text.tertiary }]}>
-            {locked ? `${artists} · ${t("unplayableTrack.badge")}` : suggested ? `${t("suggestions.badge")} · ${artists}` : artists}
-          </Text>
-        </View>
-      </View>
-      {editing ? null : trailing}
-      {editing ? null : (
-        <Pressable onPress={sheet} hitSlop={8} style={styles.more} accessibilityRole="button" accessibilityLabel={t("track.more", { title: track.title })}>
-          <MoreHorizontal size={20} color={theme.colors.text.secondary} />
-        </Pressable>
-      )}
-    </Pressable>
-  );
   return (
-    <SwipeableTrackRow rowId={`${contextId ?? ""}|${index}|${track.key}`} title={track.title} gestures={gestures} onRemove={remove}>
-      {row}
-    </SwipeableTrackRow>
+    <Swiped onNext={queue?.playNext} onQueue={queue?.enqueue} onRemove={remove}>
+      <View style={[st.row, !playable && !locked && st.pale]} accessibilityActions={actions} onAccessibilityAction={onA11yAction}>
+        <Open {...props} locked={locked} playable={playable} onSheet={sheet} />
+        {props.trailing}
+        <Press label={t("track.more", { title: track.title })} onPress={sheet} scale={0.9} hitSlop={6} style={st.more}><Icon name="dots_three-bold" size={20} tone="ink3" /></Press>
+      </View>
+    </Swiped>
   );
 });
 
-const styles = StyleSheet.create({
-  row: { height: TRACK_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 12 },
-  number: { width: 28, alignItems: "center" },
-  overlay: { backgroundColor: "rgba(0,0,0,0.45)", borderRadius: 6, alignItems: "center", justifyContent: "center" },
-  text: { flex: 1, minWidth: 0, gap: 2 },
-  sub: { flexDirection: "row", alignItems: "center", gap: 4 },
-  flex: { flex: 1 },
-  dimmed: { opacity: 0.45 },
-  more: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -10 },
+function Swiped({ onNext, onQueue, onRemove, children }: { onNext?: () => void; onQueue?: () => void; onRemove?: () => void; children: ReactNode }) {
+  const swipe = useSwipeRow({ onRight: onNext, onLeft: onRemove ?? onQueue, removesLeft: onRemove !== undefined });
+  return <SwipeRow swipe={swipe} leftIcon="list_plus-regular" rightIcon={onRemove ? "trash-regular" : "queue-regular"}>{children}</SwipeRow>;
+}
+
+interface OpenProps extends TrackRowProps { locked: boolean; playable: boolean; onSheet: () => void }
+
+function Open({ locked, playable, onSheet, ...props }: OpenProps) {
+  const { track, index, onPlay, playing, suggested } = props;
+  const { t } = useTranslation("music");
+  const artists = artistsOf(track);
+  const press = useCallback(() => (locked ? announceUnavailableTrack(track) : onPlay(index)), [index, locked, onPlay, track]);
+  const hold = useCallback(() => { haptic("longPress"); onSheet(); }, [onSheet]);
+  return (
+    <Press
+      onPress={press} onLongPress={hold} holdLabel={t("track.more", { title: track.title })} disabled={!playable && !locked} pales={false} scale={0.985}
+      label={locked ? t("unplayableTrack.rowLabel", { title: track.title }) : t("track.play", { title: track.title })}
+      hint={suggested ? `${t("suggestions.badge")}, ${artists}` : artists} state={{ selected: playing }} style={st.open}
+    >
+      <Face {...props} locked={locked} />
+    </Press>
+  );
+}
+
+const artistsOf = (track: MusicTrack) => track.artists.map((artist) => artist.name).join(", ");
+
+const Face = memo(function Face({ track, index, numbered, byline, playing, locked, suggested }: TrackRowProps & { locked: boolean }) {
+  const { t } = useTranslation("music");
+  const liked = useLiked(track.key, track.favorite);
+  const cover = useKeptCover(track.key);
+  const artists = artistsOf(track);
+  // Sur la page d'un album, l'artiste ne se redit que s'il change ; la durée, elle, s'y lit.
+  const said = numbered ? [artists === byline ? null : artists, track.durationMs ? durationLabel(track.durationMs) : null] : [suggested ? t("suggestions.badge") : null, artists];
+  const note = [...said, locked ? t("unplayableTrack.badge") : null].filter(Boolean).join(" · ");
+  return (
+    <>
+      {numbered ? (
+        <View style={st.number}>{playing ? <NowPlayingBars /> : <Txt kind="note" tone="ink3" center maxFontSizeMultiplier={1.1}>{String(track.trackNumber ?? index + 1)}</Txt>}</View>
+      ) : (
+        <View style={locked ? st.locked : null}>
+          <Artwork url={track.artworkUrl} localUrl={cover} size={46} />
+          {playing ? <View style={st.over}><NowPlayingBars color="#ffffff" /></View> : null}
+        </View>
+      )}
+      <View style={st.words}>
+        <Txt kind="row" tone={playing ? "key" : locked ? "ink2" : "ink"} lines={1}>{track.title}</Txt>
+        <View style={st.note}>
+          <TrackStateMark track={track} unavailable={locked} />
+          {liked ? <Icon name="heart-fill" size={12} tone="key" /> : null}
+          {suggested ? <Icon name="sparkle-fill" size={12} tone="key" /> : null}
+          <Txt kind="cardNote" tone="ink3" lines={1} style={st.said}>{note}</Txt>
+        </View>
+      </View>
+    </>
+  );
+});
+
+const st = StyleSheet.create({
+  row: { height: TRACK_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 2 },
+  open: { flex: 1, height: TRACK_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 13 },
+  pale: { opacity: 0.42 },
+  locked: { opacity: 0.45 },
+  number: { width: 24, alignItems: "center" },
+  over: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: "rgba(0, 0, 0, 0.46)" },
+  words: { flex: 1, minWidth: 0, gap: 2 },
+  note: { flexDirection: "row", alignItems: "center", gap: 5 },
+  said: { flexShrink: 1 },
+  more: { width: 44, height: 44, marginRight: -12, alignItems: "center", justifyContent: "center" },
 });

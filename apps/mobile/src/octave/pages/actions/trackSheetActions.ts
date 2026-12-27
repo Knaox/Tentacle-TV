@@ -2,7 +2,7 @@
  * Octave mobile — QUELLES actions la feuille d'un titre propose, dans l'ordre du
  * menu « ⋯ » du bureau. Règle pure : chaque action soumise à un droit n'existe
  * que si sa source le permet — le lecteur (lire, ensuite, file), les droits
- * Sillon d'ajout (`canAddToPlaylist`, `canLike` : `useAcquireRights`, la source
+ * de l'extension (`canAddToPlaylist`, `canLike` : `useAcquireRights`, la source
  * du bureau), le droit hors ligne (`keep` : la surface « garder » de m5,
  * `canKeepTrack`), une page où aller (album, artiste). Sans le droit : absente,
  * jamais grisée. Ouverte depuis une playlist qui le permet, « Retirer de la

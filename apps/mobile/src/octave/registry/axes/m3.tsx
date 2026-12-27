@@ -42,7 +42,7 @@ function HomeMixRoute({ params }: OctaveScreenProps) {
 }
 
 function PagesOverlay() {
-  return <OctavePagesHost primary />;
+  return <OctavePagesHost />;
 }
 
 export const m3Contribution: OctaveAxisContribution = {

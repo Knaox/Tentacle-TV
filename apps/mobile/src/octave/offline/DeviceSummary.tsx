@@ -1,61 +1,36 @@
 /**
- * Octave (mobile) — la tête de « Sur cet appareil » : combien, quelle place, la
- * place LIBRE ; les transferts en cours (`DeviceTransferCard`) ; la bascule du
- * mode hors ligne, qui dit aussi pourquoi on l'est (jamais un voile) ; en ligne,
- * la tenue à jour des playlists gardées (le réglage d'appareil d'Octave, allumé par défaut).
+ * Octave (mobile) — en tête de « Sur cet appareil » : ce qui arrive, puis le mode hors ligne et la tenue à jour. Le hors ligne est au
+ * COMPTE DE L'APPAREIL : une session de profil n'en voit rien.
  */
-
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { SwitchRow } from "../settings/view/SwitchRow";
+import { Panel, SwitchRow } from "@/kit";
+import { setManualOffline } from "@/offline/connectivityStore";
+import { useConnectivity } from "@/offline/useConnectivity";
 import { octaveAutoSync } from "../settings/octaveSettings";
-import { useOctaveColors } from "../theme/octaveColors";
-import { CellularWaitNotice } from "./CellularWaitNotice";
 import { DeviceTransferCard } from "./DeviceTransferCard";
-import { OfflineModeSwitch } from "./OfflineModeSwitch";
 import { useOfflineSurface } from "./musicOfflineContext";
 import { useKeptTransferSummary } from "./useKeptTransfers";
 
-interface Props {
-  summary: string | null;
-  free: string | null;
-  offline: boolean;
-  /** Le compte peut garder : la tenue à jour a un sens. */
-  canKeep: boolean;
-}
-
-export const DeviceSummary = memo(function DeviceSummary({ summary, free, offline, canKeep }: Props) {
-  const colors = useOctaveColors();
+/** `canKeep` : le compte peut garder ; la tenue à jour a un sens. */
+export const DeviceSummary = memo(function DeviceSummary({ offline, canKeep }: { offline: boolean; canKeep: boolean }) {
   const { t } = useTranslation("musicOffline");
   const autoSync = octaveAutoSync.use();
+  const { state } = useConnectivity();
   const transfers = useKeptTransferSummary();
-  // Le hors ligne est au COMPTE DE L'APPAREIL : une session de profil n'en voit ni transferts ni bascule.
   const surface = useOfflineSurface();
+  if (!surface.visible) return null;
+  // Le réseau est perdu : le mode est imposé, l'interrupteur le dit sans se laisser éteindre.
+  const forced = state === "offline-auto";
+  const on = forced || state === "offline-manual";
   return (
-    <View style={styles.wrap}>
-      {summary !== null && <Text style={[styles.summary, { color: colors.textSecondary }]}>{summary}</Text>}
-      {free !== null && <Text style={[styles.free, { color: colors.textTertiary }]}>{t("view.freeOnDevice", { size: free })}</Text>}
-      {surface.visible && (
-        <View style={styles.block}>
-          <DeviceTransferCard summary={transfers} />
-          <CellularWaitNotice />
-          <OfflineModeSwitch />
-        </View>
-      )}
-      {!offline && canKeep && (
-        <View style={styles.setting}>
-          <SwitchRow icon="refresh-cw" label={t("autosync.label")} description={t("autosync.hint")} value={autoSync} onChange={octaveAutoSync.set} last />
-        </View>
-      )}
+    <View>
+      <DeviceTransferCard summary={transfers} />
+      <Panel>
+        <SwitchRow title={t("mode.label")} note={t(forced ? "mode.forced" : on ? "mode.on" : "mode.off")} on={on} disabled={forced} onChange={setManualOffline} />
+        {!offline && canKeep ? <SwitchRow title={t("autosync.label")} note={t("autosync.hint")} on={autoSync} onChange={octaveAutoSync.set} /> : null}
+      </Panel>
     </View>
   );
-});
-
-const styles = StyleSheet.create({
-  wrap: { gap: 6, marginBottom: 20 },
-  summary: { fontSize: 15, fontVariant: ["tabular-nums"] },
-  free: { fontSize: 13, fontVariant: ["tabular-nums"] },
-  block: { marginTop: 12 },
-  setting: { marginTop: 8 },
 });

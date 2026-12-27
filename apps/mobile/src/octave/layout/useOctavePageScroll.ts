@@ -1,13 +1,10 @@
 /**
- * Octave (mobile) — le DÉFILEMENT d'une page du mode, à brancher sur n'importe
- * quelle liste animée (`Animated.ScrollView`, `Animated.FlatList`) :
- * - `scrollY` (fil d'interface) pour l'en-tête qui se replie en verre ;
- * - la COQUILLE de l'app (`useScreenScroll`) : la barre se replie en descendant, une page en haut se tire
- *   pour se refermer, et l'onglet retouché remonte ;
- * - les marges : sous l'en-tête en haut, au-dessus des barres et du
- *   mini-lecteur en bas — rien n'est jamais caché sous le chrome ;
- * - la PAGE GARDÉE : le défilement se mémorise à la fin d'un geste, et se
- *   rejoue une fois au lancement en Octave sur la page où l'on était.
+ * Octave (mobile) — le DÉFILEMENT d'une page du mode, à brancher sur `MusicScroll`, `MusicList` ou une liste animée à soi :
+ * - `scrollY` (fil d'interface) pour l'en-tête ;
+ * - la COQUILLE de l'app (`useScreenScroll`) : la barre se replie en descendant, une page en haut se tire pour se refermer, et
+ *   l'onglet retouché remonte (par `ref`) ;
+ * - la PAGE GARDÉE : le défilement se mémorise à la fin d'un geste, et se rejoue une fois au lancement en Octave sur la page
+ *   où l'on était. Les marges sont à la page (`usePageRoom`).
  */
 
 import { useCallback, useMemo } from "react";
@@ -15,20 +12,18 @@ import { usePathname } from "expo-router";
 import { runOnJS, useAnimatedScrollHandler, useComposedEventHandler, type SharedValue } from "react-native-reanimated";
 import { useScreenScroll } from "@/kit/navigation/useScreenScroll";
 import { rememberOctaveScroll, takeLaunchScroll } from "../cache/octavePageStore";
-import { useOctaveLayout } from "./useOctaveLayout";
-
-/** Hauteur de la barre compacte de l'en-tête (sous la zone sûre). */
-export const OCTAVE_TOP_BAR_HEIGHT = 52;
 
 export interface OctavePageScroll {
+  ref: ReturnType<typeof useScreenScroll>["ref"];
   scrollY: SharedValue<number>;
+  /** Pour une liste qui a déjà son gestionnaire (`ReorderList`) : à composer avec le sien. */
+  handlers: ReturnType<typeof useAnimatedScrollHandler>[];
   /** À étaler sur la liste animée. */
   scrollProps: {
     onScroll: ReturnType<typeof useScreenScroll>["onScroll"];
     scrollEventThrottle: number;
     contentOffset?: { x: number; y: number };
     contentInsetAdjustmentBehavior: "never";
-    contentContainerStyle: { paddingTop: number; paddingBottom: number };
   };
 }
 
@@ -41,9 +36,8 @@ export interface PageScrollMotion {
 const STILL: PageScrollMotion = { onMove: () => undefined, onSettle: () => undefined };
 
 export function useOctavePageScroll(motion: PageScrollMotion = STILL): OctavePageScroll {
-  const { scrollY, onScroll: follow } = useScreenScroll();
+  const { ref, scrollY, onScroll: follow } = useScreenScroll();
   const pathname = usePathname();
-  const layout = useOctaveLayout();
   // Lu une fois au montage : le défilement gardé ne vaut que pour le premier rendu de la page gardée.
   const initial = useMemo(() => takeLaunchScroll(pathname), [pathname]);
   const { onMove, onSettle } = motion;
@@ -70,13 +64,14 @@ export function useOctavePageScroll(motion: PageScrollMotion = STILL): OctavePag
   });
   const onScroll = useComposedEventHandler([follow, settle]) as unknown as typeof follow;
   return {
+    ref,
     scrollY,
+    handlers: [follow, settle],
     scrollProps: {
       onScroll,
       scrollEventThrottle: 16,
       contentOffset: initial !== null ? { x: 0, y: initial } : undefined,
       contentInsetAdjustmentBehavior: "never",
-      contentContainerStyle: { paddingTop: layout.topInset + OCTAVE_TOP_BAR_HEIGHT, paddingBottom: layout.bottomInset },
     },
   };
 }

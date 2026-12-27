@@ -18,7 +18,7 @@ import { Shelf } from "../ui/Shelf";
 import { requestPlaylistsReorder } from "../../playlists/screens/reorderRequest";
 
 /** Plus petites que les cartes d'étagère : la rangée appelle, elle ne s'impose pas. */
-const COMPACT = 112;
+const COMPACT = 116;
 
 export const FavoritePlaylistsShelf = memo(function FavoritePlaylistsShelf() {
   const { t } = useTranslation("musicFavorites");

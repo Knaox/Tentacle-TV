@@ -1,17 +1,12 @@
-/**
- * Octave mobile — la feuille pendant et après l'import : où il en est en une ligne, une barre, chaque fichier
- * avec son état en MOTS (jamais la seule couleur) ; en pause, « Reprendre » (ce qui est transféré est gardé). À la
- * fin : la pochette de l'album créé en grand et « Ouvrir l'album » ; un échec dit pourquoi, avec « Réessayer ».
- */
-
-import { Pressable, StyleSheet, Text, View } from "react-native";
+/** Octave mobile — où en est l'import d'une sortie : chaque fichier, l'album dès qu'il est lu, la fin, ou ce qui l'arrête. */
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { releaseArrival, releaseFileCounts, releaseFraction, type ReleaseFlowState } from "@tentacle-tv/api-client";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
-import { typography, useTheme } from "@/theme";
-import { OctavePlayButton } from "../layout/OctavePlayButton";
+import { Button, Progress, Txt } from "@/kit";
 import { Artwork } from "../pages/ui/Artwork";
-import { sizeLabel } from "./ReleaseFormView";
+import { SheetHead } from "../pages/ui/SheetHead";
+import { sizeLabel } from "./PickedFiles";
 
 interface Props {
   state: ReleaseFlowState;
@@ -22,121 +17,70 @@ interface Props {
   onAnother: () => void;
 }
 
-function Secondary({ label, onPress }: { label: string; onPress: () => void }) {
-  const theme = useTheme();
+const artistsOf = (album: MusicAlbum) => album.artists.map((artist) => artist.name).join(", ");
+
+export function ReleaseProgressView(props: Props) {
+  const { state, onAnother } = props;
+  const { t } = useTranslation("musicReleases");
+  if (state.phase === "done") return <Done {...props} />;
+  if (state.phase !== "failed") return <Going {...props} />;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={styles.secondary}>
-      <Text style={[typography.bodyBold, { color: theme.colors.text.secondary }]}>{label}</Text>
-    </Pressable>
+    <View style={st.stack}>
+      <Txt tone="bad" accessibilityRole="alert">{t(`refusal.${state.refusal ?? "failed"}`)}</Txt>
+      <Button kind="action" size="big" wide onPress={onAnother}>{t("retry")}</Button>
+    </View>
   );
 }
 
-export function ReleaseProgressView({ state, onHide, onCancel, onResume, onOpen, onAnother }: Props) {
+function Done({ state: { job }, onOpen, onAnother }: Props) {
+  const { t } = useTranslation("musicReleases");
+  const album = releaseArrival(job);
+  const files = releaseFileCounts(job);
+  return (
+    <View style={st.stack}>
+      {album ? <SheetHead art={<Artwork url={album.artworkUrl} size={96} radius={16} />} title={album.title} note={`${artistsOf(album)} · ${t("doneAlbums", { count: job?.albums.length ?? 0 })}`} /> : <Txt tone="ink2">{t("doneNothingNew")}</Txt>}
+      {files.duplicate > 0 ? <Txt kind="note" tone="ink3">{t("doneDuplicates", { count: files.duplicate })}</Txt> : null}
+      {files.refused > 0 ? <Txt kind="note" tone="warn">{t("doneRefused", { count: files.refused })}</Txt> : null}
+      {album ? <Button kind="action" size="big" wide onPress={() => onOpen(album)}>{t("openAlbum")}</Button> : null}
+      <Button wide onPress={onAnother}>{t("another")}</Button>
+    </View>
+  );
+}
+
+function Going({ state, onHide, onCancel, onResume }: Props) {
   const { t, i18n } = useTranslation("musicReleases");
-  const theme = useTheme();
-  const warn = theme.colors.statusPairs.warning.fg;
-
-  if (state.phase === "failed") {
-    return (
-      <>
-        <Text style={[typography.body, { color: theme.colors.status.error }]} accessibilityRole="alert">
-          {t(`refusal.${state.refusal ?? "failed"}`)}
-        </Text>
-        <OctavePlayButton label={t("retry")} Icon={null} onPress={onAnother} style={styles.primary} />
-      </>
-    );
-  }
-  if (state.phase === "done") {
-    const album = releaseArrival(state.job);
-    const count = state.job?.albums.length ?? 0;
-    const files = releaseFileCounts(state.job);
-    const counts = (
-      <>
-        {files.duplicate > 0 ? <Text style={[typography.caption, { color: theme.colors.text.tertiary }]}>{t("doneDuplicates", { count: files.duplicate })}</Text> : null}
-        {files.refused > 0 ? <Text style={[typography.caption, { color: warn }]}>{t("doneRefused", { count: files.refused })}</Text> : null}
-      </>
-    );
-    return album ? (
-      <>
-        <View style={styles.arrival}>
-          <Artwork url={album.artworkUrl} size={112} radius={14} />
-          <View style={styles.flex}>
-            <Text numberOfLines={2} style={[typography.subtitle, { color: theme.colors.text.primary }]}>{album.title}</Text>
-            <Text numberOfLines={1} style={[typography.body, { color: theme.colors.text.secondary }]}>{album.artists.map((a) => a.name).join(", ")}</Text>
-            <Text style={[typography.caption, { color: theme.colors.text.tertiary }]}>{t("doneAlbums", { count })}</Text>
-          </View>
-        </View>
-        {counts}
-        <OctavePlayButton label={t("openAlbum")} Icon={null} onPress={() => onOpen(album)} style={styles.primary} />
-        <Secondary label={t("another")} onPress={onAnother} />
-      </>
-    ) : (
-      <>
-        <Text style={[typography.body, { color: theme.colors.text.secondary }]}>{t("doneNothingNew")}</Text>
-        {counts}
-        <Secondary label={t("another")} onPress={onAnother} />
-      </>
-    );
-  }
-
   const paused = state.phase === "paused";
   const files = state.job?.files ?? [];
   const current = state.sending !== null ? files[state.sending] : null;
   // L'album paraît dès que le serveur l'a lu (premier fichier d'un lot), avec sa pochette.
   const early = releaseArrival(state.job);
-  const fraction = releaseFraction(state.job, state.sentBytes, state.totalBytes);
-  const line = paused
-    ? t("pausedHint")
-    : state.source === "bandcamp"
-      ? t("linkReading")
-      : current
-        ? t("sendingFile", { name: current.name, index: (state.sending ?? 0) + 1, total: files.length })
-        : state.totalBytes > 0
-          ? t("bytes", { sent: sizeLabel(state.sentBytes, i18n.language), total: sizeLabel(state.totalBytes, i18n.language) })
-          : "";
+  const bytes = () => t("bytes", { sent: sizeLabel(state.sentBytes, i18n.language), total: sizeLabel(state.totalBytes, i18n.language) });
+  const line = paused ? t("pausedHint")
+    : state.source === "bandcamp" ? t("linkReading")
+    : current ? t("sendingFile", { name: current.name, index: (state.sending ?? 0) + 1, total: files.length })
+    : state.totalBytes > 0 ? bytes() : "";
   return (
-    <>
-      <Text style={[typography.bodyBold, { color: paused ? warn : theme.colors.text.primary }]}>{t(`phase.${state.phase}`)}</Text>
-      {line ? (
-        <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[typography.caption, { color: theme.colors.text.tertiary }]}>
-          {line}
-        </Text>
-      ) : null}
-      {early ? (
-        <View style={styles.early}>
-          <Artwork url={early.artworkUrl} size={56} radius={8} />
-          <View style={styles.flex}>
-            <Text numberOfLines={1} style={[typography.bodyBold, { color: theme.colors.text.primary }]}>{early.title}</Text>
-            <Text numberOfLines={1} style={[typography.caption, { color: theme.colors.text.tertiary }]}>{early.artists.map((a) => a.name).join(", ")}</Text>
-          </View>
-        </View>
-      ) : null}
-      <View style={[styles.track, { backgroundColor: theme.colors.fill.subtle }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(fraction * 100) }}>
-        <View style={[styles.bar, { width: `${Math.round(fraction * 100)}%`, backgroundColor: theme.colors.brand.accent }]} />
+    <View style={st.stack}>
+      <View>
+        <Txt kind="strong" tone={paused ? "warn" : "ink"}>{t(`phase.${state.phase}`)}</Txt>
+        {line ? <Txt kind="note" tone="ink3" lines={2} accessibilityLiveRegion="polite">{line}</Txt> : null}
       </View>
+      {early ? <SheetHead art={<Artwork url={early.artworkUrl} size={56} radius={12} />} title={early.title} note={artistsOf(early)} /> : null}
+      <Progress value={releaseFraction(state.job, state.sentBytes, state.totalBytes)} height={6} label={t(`phase.${state.phase}`)} />
       {files.map((file, i) => (
-        <View key={file.uploadId} style={styles.file}>
-          <Text numberOfLines={1} style={[typography.caption, styles.flex, { color: i === state.sending ? theme.colors.text.primary : theme.colors.text.secondary }]}>
-            {file.name}
-          </Text>
-          <Text style={[typography.caption, { color: file.state === "refused" ? warn : theme.colors.text.tertiary }]}>
-            {file.state === "refused" && file.refusal ? t(`refusal.${file.refusal}`) : t(`file.${file.state}`)}
-          </Text>
+        <View key={file.uploadId} style={st.file}>
+          <Txt kind="note" tone={i === state.sending ? "ink" : "ink2"} lines={1} style={st.name}>{file.name}</Txt>
+          <Txt kind="note" tone={file.state === "refused" ? "warn" : "ink3"}>{file.state === "refused" && file.refusal ? t(`refusal.${file.refusal}`) : t(`file.${file.state}`)}</Txt>
         </View>
       ))}
-      {paused ? <OctavePlayButton label={t("resume")} Icon={null} onPress={onResume} style={styles.primary} /> : <Secondary label={t("hide")} onPress={onHide} />}
-      <Secondary label={t("cancel")} onPress={onCancel} />
-    </>
+      {paused ? <Button kind="action" size="big" wide onPress={onResume}>{t("resume")}</Button> : <Button wide onPress={onHide}>{t("hide")}</Button>}
+      <Button kind="quiet" wide onPress={onCancel}>{t("cancel")}</Button>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  arrival: { flexDirection: "row", alignItems: "center", gap: 16 },
-  early: { flexDirection: "row", alignItems: "center", gap: 12 },
-  flex: { flex: 1, minWidth: 0 },
-  primary: { marginTop: 4 },
-  secondary: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  track: { height: 6, borderRadius: 3, overflow: "hidden" },
-  bar: { height: 6, borderRadius: 3 },
-  file: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 28 },
+const st = StyleSheet.create({
+  stack: { gap: 14 },
+  file: { flexDirection: "row", alignItems: "center", gap: 12 },
+  name: { flex: 1, minWidth: 0 },
 });

@@ -88,7 +88,7 @@ export function ReorderBenchScreen() {
   }, []);
   const renderRow = useCallback((item: BenchItem, _index: number, slot: ReorderSlot) => {
     stats().rowRenders += 1;
-    return <ShelfReorderRow name={item.name} subtitle={item.key} art={<View style={[styles.art, { backgroundColor: `hsl(${item.hue}, 55%, 45%)` }]} />} gutter={16} slot={slot} />;
+    return <ShelfReorderRow name={item.name} subtitle={item.key} art={<View style={[styles.art, { backgroundColor: `hsl(${item.hue}, 55%, 45%)` }]} />} slot={slot} />;
   }, []);
   const keyOf = useCallback((item: BenchItem) => item.key, []);
   const edgeInsets = useMemo(() => ({ top: insets.top + BAR, bottom: insets.bottom }), [insets.bottom, insets.top]);

@@ -147,30 +147,27 @@ pub async fn read(context: &CoreContext) -> Result<HandheldPlayback, Refusal> {
 pub async fn set(context: &CoreContext, change: HandheldPlaybackChange) -> Result<HandheldPlayback, Refusal> {
     use HandheldPlaybackChange as C;
     let (mut settings, _) = settings(context).await?;
-    let mut pushed = true;
-    match change {
+    let pushed = match change {
         C::Intros(action) => {
             settings.intro.action = action;
             settings.recap.action = action;
-            pushed = keep_and_push(context, &mut settings).await;
+            keep_and_push(context, &mut settings).await
         }
         C::NextAutoPlay(on) => {
             settings.next.next_auto_play = on;
-            pushed = keep_and_push(context, &mut settings).await;
+            keep_and_push(context, &mut settings).await
         }
-        C::StillWatching(on) => pushed = set_still_watching(context, &json!({ "enabled": on })).await.pushed,
-        C::StillWatchingAfter(ms) => pushed = set_still_watching(context, &json!({ "afterMs": ms })).await.pushed,
-        C::StillWatchingCountdown(ms) => {
-            pushed = set_still_watching(context, &json!({ "countdownMs": ms })).await.pushed;
-        }
+        C::StillWatching(on) => set_still_watching(context, &json!({ "enabled": on })).await.pushed,
+        C::StillWatchingAfter(ms) => set_still_watching(context, &json!({ "afterMs": ms })).await.pushed,
+        C::StillWatchingCountdown(ms) => set_still_watching(context, &json!({ "countdownMs": ms })).await.pushed,
         C::Language(language) => {
             // Ici d'abord : l'app parle déjà la nouvelle langue ; un compte injoignable ne la lui reprend pas.
             device::set(context, &device::DeviceSettingChange::Language(language.clone())).await?;
-            pushed = write_shaped_pref(context, &LANGUAGE, &json!({ "language": language }))
+            write_shaped_pref(context, &LANGUAGE, &json!({ "language": language }))
                 .await
-                .is_ok();
+                .is_ok()
         }
-    }
+    };
     Ok(view(context, settings, !pushed).await)
 }
 

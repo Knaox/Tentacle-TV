@@ -1,110 +1,91 @@
 /**
- * Octave mobile — l'ACCUEIL, le même que le bureau : le mot d'accueil, écoutés
- * récemment, vos playlists favorites (rangée compacte, s'il y en a), les ambiances,
- * les mixes du jour et les albums du moment, les
- * nouveautés de la bibliothèque, « parce que vous avez écouté », les artistes
- * du moment, vos titres les plus écoutés, vos playlists. Une requête (l'accueil
- * du cœur, gardée en cache), tirer pour rafraîchir ; l'attente a la forme de la
- * page, un accueil vide dit quoi faire. Téléphone et tablette.
+ * Octave mobile — l'ACCUEIL, le même que le bureau : le mot d'accueil, ce qu'on vient d'écouter, vos playlists favorites, les mixes du jour et
+ * les albums du moment, les ambiances, puis les étagères. Une requête (l'accueil du cœur, gardée en cache), tirer pour rafraîchir ;
+ * l'attente a la forme de la page, un accueil vide dit quoi faire.
  */
-
 import { useCallback, useState } from "react";
-import { RefreshControl, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { RefreshControl } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Music2, Search, WifiOff } from "lucide-react-native";
 import { useMusicHome } from "@tentacle-tv/api-client";
 import { isHomeEmpty } from "@tentacle-tv/shared/octave";
+import { Button, useSettledColor } from "@/kit";
 import { useOfflineMode } from "@/offline/useOfflineMode";
-import { useTheme } from "@/theme";
-import { OctaveDeviceScreen } from "../../offline/OctaveDeviceScreen";
-import { useOfflineSurface } from "../../offline/musicOfflineContext";
-import { OctaveTopBar } from "../../layout/OctaveTopBar";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
-import { OctavePagesHost } from "../actions/OctavePagesHost";
+import { useOfflineSurface } from "../../offline/musicOfflineContext";
+import { OctaveDeviceScreen } from "../../offline/OctaveDeviceScreen";
+import { AlbumWarmupProvider, useAlbumWarmupPage } from "../env/albumWarmupScope";
 import { useOctaveNav } from "../env/nav";
+import { MusicHead } from "../ui/MusicHead";
+import { MusicPage, MusicScroll } from "../ui/MusicPage";
 import { ShelfSkeleton } from "../ui/Shelf";
-import { EmptyState, ErrorState, PillButton } from "../ui/ViewStates";
-import { usePageMetrics, accentTextOf } from "../ui/pageStyle";
+import { EmptyState, ErrorState } from "../ui/ViewStates";
+import { FavoritePlaylistsShelf } from "./FavoritePlaylistsShelf";
 import { HomeGreeting } from "./HomeGreeting";
 import { ForYouTop, HomeShelves } from "./HomeSections";
-import { MoodsShelf } from "./MoodsShelf";
+import { MoodsGrid } from "./MoodsGrid";
 import { QuickPicks } from "./QuickPicks";
-import { FavoritePlaylistsShelf } from "./FavoritePlaylistsShelf";
-import { AlbumWarmupProvider, useAlbumWarmupPage } from "../env/albumWarmupScope";
 
-/**
- * Hors ligne, l'accueil est la musique GARDÉE sur cet appareil (playlists, albums, titres) : la seule qu'il sait
- * servir — jamais des étagères du serveur qu'on ne peut pas lire. Hors de la portée (session de profil) : il le dit.
- */
+/** Hors ligne, l'accueil est la musique GARDÉE sur cet appareil, la seule qu'il sait servir. Hors de la portée (un profil) : il le dit. */
 export function OctaveHomeScreen() {
-  const offline = useOfflineMode();
-  if (offline) return <OfflineHome />;
-  return <OnlineHome />;
-}
-
-function OfflineHome() {
-  const surface = useOfflineSurface();
-  const { t } = useTranslation("musicOffline");
-  const { scrollY } = useOctavePageScroll();
-  if (surface.visible) return <OctaveDeviceScreen params={NO_PARAMS} asHome />;
-  return (
-    <View style={{ flex: 1, justifyContent: "center" }}>
-      <EmptyState icon={WifiOff} title={t("home.noSurfaceTitle")} hint={t("home.noSurfaceHint")} />
-      <OctaveTopBar scrollY={scrollY} title={t("home.title")} back={false} />
-    </View>
-  );
+  return useOfflineMode() ? <OfflineHome /> : <OnlineHome />;
 }
 
 const NO_PARAMS = {};
 
+function OfflineHome() {
+  const { t } = useTranslation("musicOffline");
+  const surface = useOfflineSurface();
+  const page = useOctavePageScroll();
+  if (surface.visible) return <OctaveDeviceScreen params={NO_PARAMS} asHome />;
+  return (
+    <MusicPage>
+      <MusicScroll page={page} root><EmptyState icon="wifi_slash-regular" title={t("home.noSurfaceTitle")} hint={t("home.noSurfaceHint")} /></MusicScroll>
+      <MusicHead page={page} title={t("home.title")} />
+    </MusicPage>
+  );
+}
+
 function OnlineHome() {
   const { t } = useTranslation("music");
-  const theme = useTheme();
   const warm = useAlbumWarmupPage();
-  const { scrollY, scrollProps } = useOctavePageScroll(warm.motion);
+  const page = useOctavePageScroll(warm.motion);
   const nav = useOctaveNav();
   const home = useMusicHome();
-  const { sectionGap } = usePageMetrics();
-  const [refreshing, setRefreshing] = useState(false);
-  const refresh = useCallback(async () => {
-    setRefreshing(true);
-    await home.refetch().catch(() => undefined);
-    setRefreshing(false);
-  }, [home]);
-
-  const data = home.data;
-  const empty = !!data && isHomeEmpty(data);
-
+  const { data, refetch } = home;
+  const reload = useCallback(() => refetch(), [refetch]);
   return (
     <AlbumWarmupProvider scope={warm.scope}>
-    <View style={{ flex: 1 }}>
-      <Animated.ScrollView
-        {...scrollProps}
-        contentContainerStyle={[scrollProps.contentContainerStyle, { gap: sectionGap }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={accentTextOf(theme)} />}
-        showsVerticalScrollIndicator={false}
-      >
-        <HomeGreeting />
-        {home.isError && !data ? <ErrorState onRetry={() => void home.refetch()} /> : null}
-        {home.isPending ? (
-          <>
-            <ShelfSkeleton />
-            <ShelfSkeleton />
-          </>
-        ) : null}
-        {empty ? (
-          <EmptyState icon={Music2} title={t("views.homeEmptyTitle")} hint={t("views.homeEmptyHint")} action={<PillButton icon={Search} label={t("views.findMusic")} onPress={() => nav.search()} />} />
-        ) : null}
-        {data && data.recentlyPlayed.length > 0 ? <QuickPicks tracks={data.recentlyPlayed} /> : null}
-        <FavoritePlaylistsShelf />
-        <MoodsShelf />
-        {data ? <ForYouTop home={data} /> : null}
-        {data ? <HomeShelves home={data} gap={sectionGap} /> : null}
-      </Animated.ScrollView>
-      <OctaveTopBar scrollY={scrollY} title={t("nav.home")} back={false} />
-      <OctavePagesHost />
-    </View>
+      <MusicPage>
+        <Refreshing onRefresh={reload}>
+          {(refreshControl) => (
+            <MusicScroll page={page} root refreshControl={refreshControl}>
+              <HomeGreeting />
+              {home.isError && !data ? <ErrorState onRetry={() => void refetch()} /> : null}
+              {home.isPending ? <><ShelfSkeleton /><ShelfSkeleton /></> : null}
+              {data && isHomeEmpty(data) ? (
+                <EmptyState icon="music_notes-regular" title={t("views.homeEmptyTitle")} hint={t("views.homeEmptyHint")} action={<Button kind="action" icon="magnifying_glass-regular" onPress={() => nav.search()}>{t("views.findMusic")}</Button>} />
+              ) : null}
+              {data && data.recentlyPlayed.length > 0 ? <QuickPicks tracks={data.recentlyPlayed} /> : null}
+              <FavoritePlaylistsShelf />
+              {data ? <ForYouTop home={data} /> : null}
+              <MoodsGrid title={t("moods.shelf")} />
+              {data ? <HomeShelves home={data} /> : null}
+            </MusicScroll>
+          )}
+        </Refreshing>
+        <MusicHead page={page} title={t("nav.home")} />
+      </MusicPage>
     </AlbumWarmupProvider>
   );
+}
+
+/** Tirer pour rafraîchir, à la couleur de la page. */
+function Refreshing({ onRefresh, children }: { onRefresh: () => Promise<unknown>; children: (control: React.ReactElement<React.ComponentProps<typeof RefreshControl>>) => React.ReactElement }) {
+  const tint = useSettledColor("key");
+  const [on, setOn] = useState(false);
+  const run = useCallback(() => {
+    setOn(true);
+    void onRefresh().catch(() => undefined).finally(() => setOn(false));
+  }, [onRefresh]);
+  return children(<RefreshControl refreshing={on} onRefresh={run} tintColor={tint} colors={[tint]} />);
 }

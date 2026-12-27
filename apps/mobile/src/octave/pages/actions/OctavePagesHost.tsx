@@ -1,30 +1,22 @@
 /**
- * Octave mobile — l'HÔTE des pages : la feuille d'actions d'un titre, celle d'un album, d'un artiste ou
- * d'une playlist (appui maintenu), celle d'un album qui ne se lit pas, le choix de playlist, la confirmation d'un
- * doublon (d'un titre, d'un lot), les avis, et l'enregistreur du
- * « déjà écouté » (chaque titre dont le premier son est sorti, la règle du
- * bureau `recordSearchListensTo`) et des titres lancés depuis des résultats
- * (`useSearchPickRecorder`). La coquille le monte une
- * fois (m1) ; chaque écran des pages le monte aussi, et seul le premier monté
- * rend (`useSingleHost`) — jamais deux feuilles l'une sur l'autre.
+ * Octave mobile — l'HÔTE des pages, monté une fois par la coquille : les feuilles (un titre ; un album, un artiste ou une playlist ;
+ * ce qui ne se lit pas ; choisir une playlist ; un doublon), les avis, et l'enregistreur du « déjà écouté » (chaque titre dont le
+ * premier son est sorti, la règle du bureau) et des titres lancés depuis des résultats.
  */
-
-import { BulkDuplicateSheet } from "./BulkDuplicateSheet";
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { useSearchPickRecorder } from "@tentacle-tv/api-client";
+import { onUnavailableTrack, recordSearchListensTo } from "@tentacle-tv/shared/octave";
 import { CollectionActionSheet } from "../../collections/CollectionActionSheet";
-import { DuplicateSheet } from "./DuplicateSheet";
+import { listenedPlayer } from "../env/listenedPlayer";
+import { showNotice } from "../env/notices";
+import { useDeviceStore } from "../env/pagesEnv";
+import { DuplicateSheets } from "./DuplicateSheets";
 import { NoticeHost } from "./NoticeHost";
 import { PlaylistChooserSheet } from "./PlaylistChooserSheet";
 import { TrackActionSheet } from "./TrackActionSheet";
 import { UnavailableAlbumSheet } from "./UnavailableAlbumSheet";
 import { UnplayableTrackSheet } from "./UnplayableTrackSheet";
-import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
-import { useSearchPickRecorder } from "@tentacle-tv/api-client";
-import { onUnavailableTrack, recordSearchListensTo } from "@tentacle-tv/shared/octave";
-import { useSingleHost } from "../env/singleHost";
-import { useDeviceStore } from "../env/pagesEnv";
-import { listenedPlayer } from "../env/listenedPlayer";
-import { showNotice } from "../env/notices";
 
 function SearchListenRecorder() {
   const store = useDeviceStore();
@@ -33,32 +25,25 @@ function SearchListenRecorder() {
   return null;
 }
 
-/**
- * Un titre illisible touché SANS le titre en main (un geste d'avant) : l'avis court. Avec le titre, la feuille
- * (`UnplayableTrackSheet`) dit pourquoi et garde Favori et Playlist (lot « ol »).
- */
+/** Un titre illisible touché SANS le titre en main : l'avis court. Avec lui, sa feuille dit pourquoi. */
 function UnavailableTrackNotice() {
   const { t } = useTranslation("music");
   useEffect(() => onUnavailableTrack((track) => (track ? undefined : showNotice("info", t("track.unavailableNotice")))), [t]);
   return null;
 }
 
-/** `primary` : celui de la coquille (au-dessus des onglets et du mini-lecteur), qui passe avant ceux des écrans. */
-export function OctavePagesHost({ primary = false }: { primary?: boolean }) {
-  const active = useSingleHost(primary);
-  if (!active) return null;
+export function OctavePagesHost() {
   return (
     <>
       <TrackActionSheet />
       <CollectionActionSheet />
       <UnavailableAlbumSheet />
       <PlaylistChooserSheet />
-      <DuplicateSheet />
-      <BulkDuplicateSheet />
+      <DuplicateSheets />
+      <UnplayableTrackSheet />
       <NoticeHost />
       <SearchListenRecorder />
       <UnavailableTrackNotice />
-      <UnplayableTrackSheet />
     </>
   );
 }

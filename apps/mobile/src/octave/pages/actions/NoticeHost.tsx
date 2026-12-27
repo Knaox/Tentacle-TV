@@ -1,69 +1,52 @@
 /**
- * Octave mobile — l'AVIS des gestes, en pastille de verre au-dessus du
- * mini-lecteur : arrivée en ressort par le bas, sortie plus rapide, une action
- * possible (« Changer »), annoncé aux lecteurs d'écran sans voler le focus.
- * L'avis ne BLOQUE JAMAIS un geste (30/10 : il tombait sur les poignées et les rangées au bas d'une
- * playlist, juste là où le glisser fait défiler) : seul son bouton d'action reçoit le toucher, tout le
- * reste le laisse passer à la page dessous. Il ne remet rien en page (couche à part, au-dessus).
+ * Octave mobile — l'AVIS d'un geste (« Ajouté à Soirée », « Annuler ») : une pilule de verre dans le couloir des avis de l'app, sous
+ * l'en-tête, jamais sur une rangée, une poignée ni la barre. Seul son bouton prend le doigt ; le reste le laisse passer.
  */
-
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CheckCircle2, Info, XCircle } from "lucide-react-native";
-import { GlassSurface } from "@/components/ui";
-import { typography, useTheme } from "@/theme";
-import { useOctaveChrome } from "../../shell/octaveChrome";
+import { StyleSheet, View } from "react-native";
+import Animated, { FadeOutUp, Keyframe } from "react-native-reanimated";
+import { Glass, Icon, SkinProvider, TextLink, Txt, useGutters } from "@/kit";
+import { EASE, HARDLY, TIME } from "@/kit/motion";
+import { useShellInsets, useToastTop } from "@/kit/shell";
 import { dismissNotice, useNotice } from "../env/notices";
-import { accentTextOf } from "../ui/pageStyle";
 
+const ICON = { success: ["check-bold", "ok"], error: ["warning_circle-bold", "bad"], info: ["info-bold", "ink2"] } as const;
+/** Jamais depuis zéro : le verre d'Apple ne paraît pas s'il naît sous une vue transparente. */
+const ARRIVE = new Keyframe({
+  from: { opacity: HARDLY, transform: [{ translateY: -20 }, { scale: 0.94 }] },
+  to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }], easing: EASE },
+}).duration(TIME.fold);
 
 export function NoticeHost() {
   const notice = useNotice();
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  // Au-dessus de la barre d'onglets et du mini-lecteur mesurés par la coquille.
-  const above = Math.max(useOctaveChrome().bottomInset, insets.bottom + 24);
+  const top = useToastTop();
+  const { left } = useShellInsets();
+  const { right } = useGutters();
   if (!notice) return null;
-  const Icon = notice.kind === "error" ? XCircle : notice.kind === "success" ? CheckCircle2 : Info;
-  const tone = notice.kind === "error" ? theme.colors.status.error : accentTextOf(theme);
+  const { action } = notice;
+  const [icon, tone] = ICON[notice.kind === "success" || notice.kind === "error" ? notice.kind : "info"];
   return (
-    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.layer, { paddingBottom: above }]}>
-      <Animated.View key={notice.id} pointerEvents="box-none" entering={FadeInDown.springify().damping(18)} exiting={FadeOutDown.duration(160)} style={styles.wrap} accessibilityLiveRegion="polite">
-        {/* Voile + flou, jamais le verre natif d'iOS 26 : trop clair, l'avis se lisait par-dessus la liste. */}
-        <GlassSurface tier="dropdown" tint="strong" radius={18} liquid={false} style={styles.pill}>
-          <View pointerEvents="none" style={styles.info}>
-            <Icon size={18} color={tone} />
-            <View style={styles.text}>
-              {notice.title ? <Text style={[typography.bodyBold, { color: theme.colors.text.primary }]}>{notice.title}</Text> : null}
-              <Text style={[typography.caption, { color: theme.colors.text.secondary }]}>{notice.message}</Text>
+    <SkinProvider>
+      <View pointerEvents="box-none" style={[st.lane, { top, left, paddingRight: right }]}>
+        <Animated.View key={notice.id} pointerEvents="box-none" entering={ARRIVE} exiting={FadeOutUp.duration(TIME.exit)} style={st.pill} accessibilityLiveRegion="polite">
+          <Glass radius={24} weight="bar" />
+          <View pointerEvents="none" style={st.said}>
+            <Icon name={icon} size={18} tone={tone} />
+            <View style={st.words}>
+              {notice.title ? <Txt kind="chip">{notice.title}</Txt> : null}
+              <Txt kind={notice.title ? "cardNote" : "chip"} tone={notice.title ? "ink2" : "ink"} lines={2}>{notice.message}</Txt>
             </View>
           </View>
-          {notice.action ? (
-            <Pressable
-              onPress={() => {
-                dismissNotice();
-                notice.action?.onPress();
-              }}
-              hitSlop={8}
-              accessibilityRole="button"
-              style={styles.action}
-            >
-              <Text style={[typography.bodyBold, { color: accentTextOf(theme) }]}>{notice.action.label}</Text>
-            </Pressable>
-          ) : null}
-        </GlassSurface>
-      </Animated.View>
-    </View>
+          {action ? <TextLink tone="key" onPress={() => { dismissNotice(); action.onPress(); }} style={st.act}>{action.label}</TextLink> : null}
+        </Animated.View>
+      </View>
+    </SkinProvider>
   );
 }
 
-const styles = StyleSheet.create({
-  layer: { justifyContent: "flex-end", alignItems: "center", zIndex: 50 },
-  wrap: { maxWidth: 520, width: "92%" },
-  // `pointerEvents` en style : le verre (et son flou) laisse passer le toucher, seul le bouton le prend.
-  pill: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, pointerEvents: "box-none" },
-  info: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
-  text: { flex: 1, minWidth: 0, gap: 2 },
-  action: { minHeight: 36, justifyContent: "center", paddingHorizontal: 4 },
+const st = StyleSheet.create({
+  lane: { position: "absolute", right: 0, zIndex: 50, alignItems: "center", paddingLeft: 16 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 14, maxWidth: 480, minHeight: 48, paddingHorizontal: 18, paddingVertical: 10 },
+  said: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 11 },
+  words: { flexShrink: 1 },
+  act: { paddingLeft: 4 },
 });
