@@ -1,6 +1,6 @@
 //! LE LECTEUR DANS UNE SALLE, la suite : barrière, épisode suivant, échec, vitesse, passages.
 
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::App;
 use super::company::{in_a_room, kinds, room, still};
@@ -39,9 +39,21 @@ fn the_next_episode_keeps_the_place_and_leaving_gives_it_back() {
     let next = app.ask(json!({ "type": "openSession", "target": { "itemId": "film2" }, "setup": iphone() }));
     app.host.settle();
     app.host.advance(6_000);
-    let gone = |message: &Value| message["type"] == "wt:presence" && message["inPlayback"] == false;
+    // Il le lance pour tous, et dit qu'il CHARGE : ce qu'on savait du lecteur était du film d'avant. La place reste prise.
     let heard = app.room_heard();
-    assert!(!heard.iter().any(gone), "le nouveau lecteur tient la place : {heard:?}");
+    let last = kinds(&heard)
+        .iter()
+        .rposition(|kind| *kind == "wt:presence")
+        .expect("il s'annonce");
+    assert_eq!(
+        kinds(&heard)[last - 1..],
+        ["wt:setItem", "wt:presence", "wt:buffering"],
+        "{heard:?}"
+    );
+    assert_eq!(
+        (&heard[last]["itemId"], &heard[last + 1]["buffering"]),
+        (&json!("film2"), &json!(true))
+    );
     app.ask(json!({ "type": "closeSession", "session": next["session"] }));
     let heard = app.room_heard();
     assert_eq!(
@@ -86,8 +98,6 @@ fn the_speed_of_a_soft_catch_up_reaches_the_player() {
 #[test]
 fn a_skip_waits_for_everyone_and_its_refusal_is_told() {
     let mut app = in_a_room(Some("film1"));
-    app.jellyfin.borrow_mut().segments = json!({ "Items": [
-        { "Id": "s", "ItemId": "film1", "Type": "Intro", "StartTicks": 100_000_000, "EndTicks": 900_000_000 }] });
     let at = |now: i64, ready: bool| {
         json!({ "paused": !ready, "positionTicks": 130_000_000.0, "stateAtServerTime": now, "allReady": ready,
             "waitingForUserIds": if ready { json!([]) } else { json!(["hote"]) } })

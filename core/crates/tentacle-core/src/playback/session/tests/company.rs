@@ -22,6 +22,13 @@ pub(super) fn room(epoch: u32, item: Option<&str>, over: Value) -> Value {
     room
 }
 
+/// Une introduction, de dix à quatre-vingt-dix secondes.
+fn intro() -> Value {
+    json!({ "version": 1, "itemId": "film1", "runtimeMs": 6_000_000, "libraryId": null, "resolvedAt": "2026-01-01T00:00:00Z",
+        "segments": [{ "type": "Intro", "startMs": 10_000, "endMs": 90_000, "source": "jellyfin",
+            "endsAtMediaEnd": false, "hasContentAfter": true }] })
+}
+
 /// L'app dans une salle, son canal ouvert, l'horloge du serveur mesurée.
 pub(super) fn in_a_room(item: Option<&'static str>) -> App {
     let host = TestHost::with_server_session();
@@ -36,11 +43,18 @@ pub(super) fn in_a_room(item: Option<&'static str>) -> App {
             _ => Vec::new(),
         }
     });
-    // Avant ceux de l'app, qui répondent à tout.
+    // Avant ceux de l'app, qui répondent à tout : la salle, les passages du serveur, et un second film.
     host.http.handle(move |request| {
-        let body = match (request.method, path_and_query(&request.url)) {
+        let path = path_and_query(&request.url).split('?').next().unwrap_or_default();
+        let body = match (request.method, path) {
             (HttpMethod::Get, "/api/watch-together/group") => room(1, item, json!({})),
             (HttpMethod::Get, "/api/watch-together/invites") => json!([]),
+            (HttpMethod::Get, "/api/playback/segments/film1") => intro(),
+            (HttpMethod::Get, "/api/jellyfin/Items/film2") => {
+                let mut second = film(0.0);
+                second["Id"] = json!("film2");
+                second
+            }
             _ => return None,
         };
         Some(Ok(json_response(200, &body.to_string())))
