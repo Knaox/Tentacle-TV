@@ -1,7 +1,6 @@
 /**
- * Le fond de ce qui flotte avec la musique : le mini-lecteur du téléphone, le pied d'Octave sur tablette. Le verre de la barre,
- * et en clair une couche de la page de plus : il passe sur des affiches sombres et des listes, en prenait le gris, et ses
- * mots ne se lisaient plus.
+ * Le fond du pied d'Octave sur tablette. Le verre de la barre, et en clair une couche de la page de plus : il porte une
+ * frise, des temps et un cœur en couleur, qui demandent plus qu'un mot à l'encre.
  */
 import { memo } from "react";
 import { StyleSheet } from "react-native";

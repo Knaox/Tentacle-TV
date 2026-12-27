@@ -9,10 +9,10 @@ import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Icon, Picture, Press, RoundButton, Txt, glassInks, useSkin } from "@/kit";
+import { MorphGlass } from "@/kit/shell/MorphGlass";
 import { Sheet, type MiniLayout, type MiniPlayerProps } from "@/kit/shell";
 import { TrackMenu } from "./menu/TrackMenu";
 import { music } from "./music";
-import { MusicGlass } from "./MusicGlass";
 import { openListening } from "./openListening";
 import { PlayedLine } from "./PlayedLine";
 import { useCover } from "./useCover";
@@ -88,7 +88,7 @@ function Ground({ column, radius, children }: { column: boolean; radius: number;
   const { styles } = useSkin();
   return (
     <>
-      {column ? <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius }, styles.fill.fill]} /> : <MusicGlass radius={radius} />}
+      {column ? <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius }, styles.fill.fill]} /> : <MorphGlass radius={radius} />}
       <View style={[st.row, column ? st.rowColumn : st.rowBar, { borderRadius: radius }]}>{children}</View>
     </>
   );
