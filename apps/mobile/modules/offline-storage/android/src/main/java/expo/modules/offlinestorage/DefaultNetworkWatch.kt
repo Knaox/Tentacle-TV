@@ -52,7 +52,9 @@ internal object DefaultNetworkWatch {
     val callback = object : ConnectivityManager.NetworkCallback() {
       override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = listener(kindOf(capabilities))
 
-      override fun onLost(network: Network) = listener(current(application))
+      // Le réseau par défaut n'est « perdu » que sans remplaçant. Redemander lequel reste rendait parfois « inconnu » :
+      // Android n'avait pas fini de l'oublier.
+      override fun onLost(network: Network) = listener("none")
     }
     following = try {
       manager(application).registerDefaultNetworkCallback(callback)

@@ -17,12 +17,15 @@ struct Link {
 
 /// Le réseau a changé de nature. `before` : `None` au premier mot.
 pub fn moved(context: &CoreContext, before: Option<OfflineNetworkType>, now: OfflineNetworkType) {
+    // « Inconnu » ne dit rien : ni perte, ni retour. Une perte en attente le reste.
+    if now == OfflineNetworkType::Unknown {
+        return;
+    }
     if let Some(pending) = context.with_state(|link: &mut Link| link.lost.take()) {
         pending.cancel();
     }
     context.with_state(|monitor: &mut Monitor| monitor.network = Some(now));
     match now {
-        OfflineNetworkType::Unknown => {}
         OfflineNetworkType::None if before.is_some_and(|before| before != OfflineNetworkType::Unknown) => {
             let task = context.clone();
             let handle = context.timers.after(GRACE_MS, move || {
@@ -76,6 +79,21 @@ mod tests {
         tell(&host, "cellular");
         host.advance(5_000);
         assert_eq!(state(&host), ("online".to_owned(), "cellular".to_owned()));
+    }
+
+    /// Android dit parfois « aucun », puis « inconnu », le temps d'oublier le réseau perdu.
+    #[test]
+    fn an_unknown_network_does_not_hide_a_loss() {
+        let (host, health) = started();
+        health.set(Health::Down);
+        tell(&host, "none");
+        tell(&host, "unknown");
+        host.advance(5_000);
+        let view = ask(&host, "view", json!({}))["data"].clone();
+        assert_eq!(
+            (&view["state"], &view["network"]),
+            (&json!("offline-auto"), &json!("none"))
+        );
     }
 
     #[test]
