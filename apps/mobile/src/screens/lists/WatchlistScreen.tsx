@@ -49,7 +49,7 @@ export function WatchlistScreen() {
   const images = useTileImages(grid.cell, 110);
   const page = useListPage("watchlist", images);
   const { data, tiles, browse, stage, setStage, kind, presence } = page;
-  const { selection, open, hold, removeOne, removeChosen, busy, undo, forgetUndo, evening, starting } = useListGestures(page);
+  const { selection, open, hold, removeOne, removeChosen, question, busy, undo, forgetUndo, evening, starting } = useListGestures(page);
   const [filtering, setFiltering] = useState(false);
   const [asGrid, setAsGrid] = useGridView();
   const scroll = useScreenScroll();
@@ -125,7 +125,7 @@ export function WatchlistScreen() {
           extra={<ListFilters page={page} name={name} grid={{ on: asGrid, set: setAsGrid }} onSelect={() => { setFiltering(false); selection.start(); }} />}
         />
         {keys ? (
-          <SelectionDock count={keys.size} total={tiles.length} busy={busy} onAll={() => selection.all(tiles.map((tile) => tile.key))} onRemove={removeChosen} onStop={selection.stop} />
+          <SelectionDock count={keys.size} total={tiles.length} question={question} busy={busy} onAll={() => selection.all(tiles.map((tile) => tile.key))} onRemove={removeChosen} onStop={selection.stop} />
         ) : undo ? <UndoDock text={undo.text} onUndo={undo.run} onGone={forgetUndo} /> : null}
       </View>
     </SkinProvider>

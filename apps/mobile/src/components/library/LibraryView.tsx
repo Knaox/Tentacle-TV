@@ -27,6 +27,7 @@ import { NoPull, useScreenScroll } from "@/kit/navigation";
 import { useShellInsets } from "@/kit/shell";
 import { useHeaderFace } from "@/kit/shell/shellStore";
 import { useCounts } from "@/hooks/useCounts";
+import { useDataSaverActive } from "@/offline/useDataSaver";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { LibraryEdge } from "./LibraryEdge";
 import { keepPlace, placeOf } from "./libraryMemory";
@@ -93,7 +94,7 @@ function Body({ library, headY, slide, remember = false, aimed, setAimed }: Libr
   ), [id, remember]);
   const browse = useBrowse(id, memory);
   const { state, sorts, apply } = browse;
-  const wall = useWall(id, state, images);
+  const wall = useWall(id, state, images, useDataSaverActive());
   useHandsOff(scrollY, wall.hold);
   usePlace({ id, remember, scroll, top, sky: insets.top, titles: wall.tiles.length, asked: state ? JSON.stringify(state) : null });
   useAnimatedReaction(() => scrollY.value, (y) => { if (headY) headY.value = y; }, [headY]);
@@ -132,7 +133,6 @@ function Body({ library, headY, slide, remember = false, aimed, setAimed }: Libr
   // Un titre : rien à ranger, rien à tirer au hasard.
   const lone = bare || (!narrowed && facts.data?.total === 1);
   const sort = sorts.find((one) => one.by === state?.sortBy);
-  const sorted = sort ? t(sort.label as "mue:library.sortColor") : "";
   const total = wall.status === "loading" ? null : wall.total;
   const count = total === null ? " " : t(narrowed ? "common:resultCount" : "library:titles", counted(total));
   const about = facts.data ? [t("library:titles", counted(facts.data.total)), wall.time ? t("mue:library.whole", { time: wall.time }) : null].filter(Boolean).join(", ") : undefined;
@@ -153,9 +153,8 @@ function Body({ library, headY, slide, remember = false, aimed, setAimed }: Libr
       {headY ? null : <PageBack title={name} />}
       {lone || !sort ? null : (
         <WallDock
-          sort={sorted} count={count} narrowed={narrowed} label={`${t("common:sortAndFilter")}. ${t("library:sortedBy", { sort: sorted })}. ${count}`}
-          icon={sort.by === "Color" ? "palette-fill" : state?.sortOrder === "Descending" ? "sort_descending-regular" : "sort_ascending-regular"}
-          onOpen={() => setFiltering(true)} random={t("mue:library.random")} drawing={random.drawing} onRandom={random.draw} slide={slide}
+          sorts={sorts} sort={sort} descending={state?.sortOrder === "Descending"} onSort={browse.sort} count={count} narrowed={narrowed}
+          onFilters={() => setFiltering(true)} random={t("mue:library.random")} drawing={random.drawing} onRandom={random.draw} slide={slide}
         />
       )}
       <FilterSheet

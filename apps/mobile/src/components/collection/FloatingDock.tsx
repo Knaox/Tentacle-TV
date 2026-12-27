@@ -2,12 +2,12 @@
  * Ce qui flotte au-dessus de la barre du bas, dans une liste : la sélection en cours, ou « Annuler » après un retrait. Une
  * seule pièce de verre à la fois, jamais posée sur une commande.
  */
-import { memo, useEffect, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Button, Glass, Press, RoundButton, Txt, useKitSize } from "@/kit";
-import { useShellInsets } from "@/kit/shell";
+import { Menu, useShellInsets } from "@/kit/shell";
 import { useCounts } from "@/hooks/useCounts";
 
 /** La place à laisser sous la fin d'une liste. */
@@ -26,12 +26,16 @@ function Dock({ children }: { children: ReactNode }) {
   );
 }
 
-export const SelectionDock = memo(function SelectionDock({ count, total, onAll, onRemove, onStop, busy }: {
+export const SelectionDock = memo(function SelectionDock({ count, total, question, onAll, onRemove, onStop, busy }: {
+  /** Ce qu'on demande avant de retirer : « Retirer 12 titres de Ma liste ? » */
+  question: string;
   count: number; total: number; onAll: () => void; onRemove: () => void; onStop: () => void; busy: boolean;
 }) {
   const { t } = useTranslation(["common", "library"]);
   const { counted } = useCounts();
   const all = count > 0 && count === total;
+  const bin = useRef<View>(null);
+  const [asking, setAsking] = useState(false);
   return (
     <Dock>
       <RoundButton size={42} icon="x-bold" kind="quiet" label={t("common:cancel")} onPress={onStop} />
@@ -39,7 +43,13 @@ export const SelectionDock = memo(function SelectionDock({ count, total, onAll, 
         <Txt kind="strong" num lines={1}>{count === 0 ? t("library:selectMany") : t("library:selected", counted(count))}</Txt>
         <Txt kind="note" tone="key" lines={1}>{t(all ? "common:deselectAll" : "common:selectAll")}</Txt>
       </Press>
-      <Button size="small" icon="trash-regular" disabled={count === 0} busy={busy} onPress={onRemove} style={st.act}>{t("library:removeSelected")}</Button>
+      <View ref={bin} collapsable={false} style={st.act}>
+        <Button size="small" icon="trash-regular" disabled={count === 0} busy={busy} onPress={() => setAsking(true)}>{t("library:removeSelected")}</Button>
+      </View>
+      <Menu
+        anchor={bin} visible={asking} onClose={() => setAsking(false)} title={question}
+        items={[{ key: "remove", icon: "trash-regular", title: t("common:removeCount", counted(count)), danger: true, onPress: onRemove }]}
+      />
     </Dock>
   );
 });
