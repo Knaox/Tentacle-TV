@@ -123,6 +123,8 @@ impl WatchSession {
             }
             PlayerSessionNews::Overlay { view } => return cx.emit(SessionNews::Overlay(view)),
             PlayerSessionNews::QualityNotice { notice, .. } => return cx.emit(SessionNews::Quality(notice)),
+            // La salle du bureau est tenue par le moteur : il lui parle sans passer par ici.
+            PlayerSessionNews::Room { .. } => return,
             PlayerSessionNews::Leave { to } => return cx.emit(SessionNews::Leave(to)),
         }
         cx.notify();
