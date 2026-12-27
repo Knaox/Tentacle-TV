@@ -138,6 +138,8 @@ export default {
     nothingKept: "Rien pour l'instant",
     versionAdmin: "{{version}}, administrateur",
     account: "Famille, mot de passe, serveur",
+    accountAlone: "Mot de passe, serveur",
+    accountProfile: "Photo, changer de profil",
     playback: "Épisodes, langues, sous-titres, thème",
     colorsTitle: "Vos couleurs",
     colors: "Le thème, et ce qu'en fait un film",
