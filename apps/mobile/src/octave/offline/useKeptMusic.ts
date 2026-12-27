@@ -14,6 +14,22 @@ export function useKeptMusic(): KeptMusicState {
   return useSyncExternalStore(subscribeKeptMusic, keptMusicStore.state, keptMusicStore.state);
 }
 
+/** Ce qu'une PAGE montre de la musique gardée : les titres, leur état, leur pochette. Les octets d'un transfert n'y changent rien. */
+let shownState: KeptMusicState = keptMusicStore.state();
+
+function keptShown(): KeptMusicState {
+  const now = keptMusicStore.state();
+  if (now === shownState) return shownState;
+  const same = now.loaded === shownState.loaded && now.userId === shownState.userId && now.collections === shownState.collections
+    && sameCovers(shownState.tracks, now.tracks) && now.tracks.every((track, at) => track.status === shownState.tracks[at]!.status && track.trackKey === shownState.tracks[at]!.trackKey);
+  if (!same) shownState = now;
+  return shownState;
+}
+
+export function useKeptShown(): KeptMusicState {
+  return useSyncExternalStore(subscribeKeptMusic, keptShown, keptShown);
+}
+
 /** La pochette gardée sur l'appareil avec ce titre (fichier local), sinon `null` : lue comme une chaîne. */
 export function useKeptCover(trackKey: string): string | null {
   const read = () => keptMusicStore.state().byKey.get(trackKey)?.coverRel ?? null;
