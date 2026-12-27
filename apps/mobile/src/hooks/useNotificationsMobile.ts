@@ -24,9 +24,10 @@ export const centerIntent = (limit: number, unreadOnly: boolean) => ({
 /** Une session en direct n'a pas de cloche : rien ne se demande. */
 const useInbox = () => useFunctionHere("notifications.inbox");
 
-export function useUnreadCountMobile(): { data: { count: number } | undefined } {
-  const { data } = useCoreQuery(useInbox() ? UNREAD : null);
-  return useMemo(() => ({ data: data === undefined ? undefined : { count: data } }), [data]);
+export function useUnreadCountMobile() {
+  const { data: count, reload } = useCoreQuery(useInbox() ? UNREAD : null);
+  const data = useMemo(() => (count === undefined ? undefined : { count }), [count]);
+  return { data, reload };
 }
 
 /** Les dernières, brutes : l'accord avec le centre du système (`notifications/usePushSync`). */

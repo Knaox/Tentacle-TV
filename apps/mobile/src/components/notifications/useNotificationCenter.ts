@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notificationHasDestination, notificationNeedsPlugins, type AppNotification } from "@tentacle-tv/api-client";
 import type { NotificationCenter } from "@tentacle-tv/core/generated/NotificationCenter";
 import type { NotificationRow } from "@tentacle-tv/core/generated/NotificationRow";
-import { CENTER_STEP, useNotificationCenterData, useNotificationGestures } from "@/hooks/useNotificationsMobile";
+import { CENTER_STEP, useNotificationCenterData, useNotificationGestures, useUnreadCountMobile } from "@/hooks/useNotificationsMobile";
 import { toNotifPluginMeta, useActivePlugins } from "@/hooks/useActivePlugins";
 import { useOpenNotification } from "@/notifications/useOpenNotification";
 import { countOf, linesOf, rearranged } from "./centerRules";
@@ -13,7 +13,7 @@ const asNotification = (row: NotificationRow) => row as unknown as AppNotificati
 
 /**
  * L'état et les gestes du centre, à part de son dessin. Refermé, il oublie sa sélection, revient sur « Tout » et à ses
- * premières lignes ; rouvert, il se relit aussitôt.
+ * premières lignes ; rouvert, il se relit aussitôt, et la cloche avec lui : le serveur retire de lui-même les trop vieilles.
  */
 export function useNotificationCenter({ open, onLeave }: { open: boolean; onLeave: () => void }) {
   const [filter, setFilter] = useState<NotificationFilter>("all");
@@ -43,7 +43,9 @@ export function useNotificationCenter({ open, onLeave }: { open: boolean; onLeav
   const hasMore = asked.data !== undefined && countOf(asked.data) >= limit;
   const more = useCallback(() => { if (hasMore) setLimit((now) => now + CENTER_STEP); }, [hasMore]);
 
-  const { reload } = all;
+  const { reload: reloadList } = all;
+  const { reload: recount } = useUnreadCountMobile();
+  const reload = useCallback(() => Promise.all([reloadList(), recount()]), [reloadList, recount]);
   const again = useRef(reload);
   again.current = reload;
   useEffect(() => {
