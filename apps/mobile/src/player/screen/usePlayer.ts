@@ -49,7 +49,7 @@ export function usePlayer(target: PlayTarget, back: () => void): PlayerParts {
   const router = useRouter();
   const caches = useQueryClient();
   const exits = useRef<(to: PlayerExit) => void>(() => undefined);
-  const { session, view, hearEffects, release } = usePlayerSession(exits);
+  const { session, view, hearEffects, fold } = usePlayerSession(exits);
   const { item, state } = view;
   const [finished, setFinished] = useState<PlaybackWatchItem | null>(null);
 
@@ -70,8 +70,8 @@ export function usePlayer(target: PlayTarget, back: () => void): PlayerParts {
   );
   const room = useRoom({ itemId, start, session, view, hearEffects });
 
-  const leave = useCallback(() => { release(); back(); }, [release, back]);
-  const replace = useCallback((href: Href) => { release(); router.replace(href); }, [release, router]);
+  const leave = useCallback(() => { fold(); back(); }, [fold, back]);
+  const replace = useCallback((href: Href) => { fold(); router.replace(href); }, [fold, router]);
   const again = useCallback(() => { setFinished(null); reopen(0); }, [reopen]);
 
   const problem = state?.problem ?? (state?.missingFile ? FILE_GONE : view.dead ? NO_ENGINE : null);

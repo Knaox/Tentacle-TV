@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import type { PlaybackOverlayEffect } from "@tentacle-tv/core/generated/PlaybackOverlayEffect";
@@ -14,8 +14,8 @@ export interface PlayerScreenSession {
   view: SessionView;
   /** Pose qui écoute ce que la salle doit entendre. */
   hearEffects: { current: (effect: PlaybackOverlayEffect) => void };
-  /** Éteint tout MAINTENANT : lecteur, petite fenêtre, écran verrouillé. */
-  release: () => void;
+  /** On quitte : la séance se ferme, l'image reste jusqu'à ce que la page soit partie ; le lecteur s'éteint avec elle. */
+  fold: () => void;
 }
 
 /**
@@ -32,20 +32,27 @@ export function usePlayerSession(leave: { current: (to: PlayerExit) => void }): 
   }));
   const view = useSyncExternalStore(session.subscribe, session.read);
   const caches = useQueryClient();
-  const release = useCallback(() => {
-    session.currentSurface()?.release();
-    const watched = session.read().started;
-    const told = session.end();
-    if (watched) refreshAfterWatching(caches, told);
+  /** Ferme la séance, une fois ; ce que l'app montre du titre se relit. */
+  const finish = useCallback((close: () => Promise<unknown>) => {
+    const { started, closing } = session.read();
+    const told = close();
+    if (started && !closing) refreshAfterWatching(caches, told);
   }, [session, caches]);
+  const fold = useCallback(() => finish(() => session.fold()), [finish, session]);
+  // La page est partie. Avant ses enfants : le lecteur est encore là pour s'éteindre — moteur, petite fenêtre, écran verrouillé.
+  useLayoutEffect(() => () => session.currentSurface()?.release(), [session]);
   useEffect(() => {
-    const unregister = registerOpenPlayer(release);
+    // Demandé d'ailleurs (un autre lecteur, la musique) : tout s'éteint MAINTENANT.
+    const unregister = registerOpenPlayer(() => {
+      session.currentSurface()?.release();
+      finish(() => session.end());
+    });
     return () => {
       unregister();
-      release();
+      finish(() => session.end());
     };
-  }, [release]);
-  return { session, view, hearEffects, release };
+  }, [session, finish]);
+  return { session, view, hearEffects, fold };
 }
 
 /**
