@@ -87,3 +87,26 @@ export function foldedTabBox(): Box {
 export function barFootprint(safeBottom: number, mini: boolean): number {
   return barBottom(safeBottom) + BAR.height + (mini ? BAR.miniRise : 0);
 }
+
+/** Ce qui sépare le mini-lecteur de la barre. */
+const CLEAR = -(miniBox("full", 0).y + BAR.miniHeight);
+
+/**
+ * La barre revient d'en bas (une page sans barre se referme) : à plus que ça de sa place, le mini-lecteur traverse celle des
+ * onglets. Un doigt qui visait un onglet rouvrait « À l'écoute », comme si la page congédiée remontait.
+ */
+export function isPassing(offset: number): boolean {
+  "worklet";
+  return offset > CLEAR;
+}
+
+const holds = ({ x, y, w, h }: Box, px: number, py: number) => px >= x && px < x + w && py >= y && py < y + h;
+
+/** Ce qui SERA sous le doigt une fois la barre revenue : le rang d'un onglet, la loupe, ou rien. */
+export function restingAt(px: number, py: number, state: BarState, width: number, tabs: readonly Box[], lit: number): number | "search" | null {
+  if (state !== "search" && holds(searchBox(state, width), px, py)) return "search";
+  if (!holds(pillBox(state, width), px, py)) return null;
+  if (state !== "full") return lit;
+  const at = tabs.findIndex((box) => px < box.x + box.w);
+  return at < 0 ? tabs.length - 1 : at;
+}
