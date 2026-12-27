@@ -4,8 +4,9 @@
  * portrait plein écran est là, rétréci au pixel sur sa bande, et ne fait que revenir à sa taille.
  */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useSafeAreaFrame } from "react-native-safe-area-context";
 import type { WhoTile } from "@tentacle-tv/core/generated/WhoTile";
 import { useKitSize } from "@/kit";
 import { springTo } from "@/kit/motion";
@@ -31,7 +32,8 @@ interface WhoBandsProps {
 const INITIAL_ASIDE = 0.26;
 
 export const WhoBands = memo(function WhoBands({ tiles, chosen, slow, foot, bottom, onPick }: WhoBandsProps) {
-  const { width, height } = useWindowDimensions();
+  // L'app va d'un bord à l'autre ; la fenêtre, sur Android, ne compte pas les barres du système.
+  const { width, height } = useSafeAreaFrame();
   const { pad } = useKitSize();
   const screen = useMemo(() => ({ width, height: height - foot }), [width, height, foot]);
   const bands = useMemo(() => bandsOf(tiles.length, screen, pad), [tiles.length, screen, pad]);
