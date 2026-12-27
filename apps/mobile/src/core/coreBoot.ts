@@ -21,6 +21,7 @@ import { followEngineDataSaver } from "../offline/dataSaverStore";
 import { followEngineOffline } from "../offline/engineRuntime";
 import { followEngineSession, openSession } from "../session/engineSession";
 import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
+import { markCoreLaunched } from "./coreLaunch";
 import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "./deviceIdentity";
 import { bindEngineLooks } from "./engineLooks";
 import { followLiveLibrary } from "./liveWatch";
@@ -60,5 +61,7 @@ export function bootCore(appStorage: RNStorageAdapter): void {
   } catch (error) {
     // Le genre de l'erreur seulement : son message pourrait porter une adresse ou une valeur.
     console.warn(`[coeur] pas démarré (${error instanceof Error ? error.name : "inconnu"})`);
+  } finally {
+    markCoreLaunched();
   }
 }
