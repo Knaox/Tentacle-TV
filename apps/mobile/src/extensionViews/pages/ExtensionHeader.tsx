@@ -4,7 +4,6 @@
  */
 import { memo, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { RoundButton, SearchField, useGutters, useKitSize } from "@/kit";
@@ -47,7 +46,6 @@ export function HeadRow({ head, back }: { head: PageHead; back?: { label: string
 
 function SearchLine({ search, autoFocus, onClose }: { search: NonNullable<PageHead["search"]>; autoFocus: boolean; onClose: () => void }) {
   const { t } = useTranslation("extensionViews");
-  const still = useReducedMotion();
   const { field, change } = search;
   const [text, setText] = useState(textOf(field.value));
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -59,10 +57,11 @@ function SearchLine({ search, autoFocus, onClose }: { search: NonNullable<PageHe
   };
   const close = () => { clearTimeout(timer.current); if (text) change(""); onClose(); };
   return (
-    <Animated.View entering={still ? undefined : FadeIn.duration(160)} style={st.search}>
+    // Pas de fondu à l'arrivée : né sous une vue transparente, le verre d'Apple ne paraît jamais.
+    <View style={st.search}>
       <SearchField value={text} onChange={type} autoFocus={autoFocus} placeholder={field.placeholder ?? field.label} clearLabel={t("clear")} style={st.field} />
       <RoundButton kind="glass" size={HEADER.height} icon="x-bold" label={t("close")} onPress={close} />
-    </Animated.View>
+    </View>
   );
 }
 

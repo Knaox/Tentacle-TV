@@ -9,6 +9,7 @@ import { useHeaderFace } from "@/kit/shell/shellStore";
 import { HeaderVeil } from "@/kit/shell/HeaderVeil";
 import { useOwnPage } from "@/kit/shell/pageUnder";
 import { FicheBar } from "@/components/detail/FicheBar";
+import { textOf } from "../fields/values";
 import { featuredPicture, planPage } from "../nodes/plan";
 import type { ViewAddress, ViewDocument } from "../types";
 import { usePane } from "../view/paneStore";
@@ -52,7 +53,8 @@ export const ExtensionPage = memo(function ExtensionPage({ address, title, chrom
 
   const tabs = plan?.tabs ?? null, search = plan?.search ?? null;
   const wanted = usePane(pane, (now) => (tabs && now.wanted && tabs.param in now.wanted ? now.wanted[tabs.param] : null));
-  const value = wanted ?? tabs?.selected ?? tabs?.tabs[0]?.value ?? "";
+  // Pendant une recherche, aucune rubrique n'est choisie : en toucher une y ramène.
+  const value = wanted ?? tabs?.selected ?? (textOf(search?.value ?? null) ? "" : tabs?.tabs[0]?.value ?? "");
   const head = useMemo<PageHead | null>(() => (tabs ? {
     owner: `${address.pluginId}:${address.path}`, title: doc?.title ?? title, tabs: tabs.tabs, value,
     // Changer de rubrique laisse derrière soi les filtres et la recherche de la précédente.
