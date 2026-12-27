@@ -42,8 +42,11 @@ export interface CoreQueryOptions<Data, T> {
 
 /** Demande ; au lancement, une réponse gardée étant montrée, attend d'abord que le serveur soit connu. */
 export async function read<I extends Intent>(client: QueryClient, data: CoreData, intent: I): Promise<AnswerOf<I>> {
-  const heldOver = data.table().policyOf(intent).launch && client.getQueryData(coreKey(intent)) !== undefined;
+  await data.opened();
+  const key = coreKey(intent);
+  const heldOver = data.table().policyOf(intent).launch && client.getQueryData(key) !== undefined;
   if (heldOver) await data.serverKnown();
+  data.asking(key);
   return askOrRefuse(intent);
 }
 

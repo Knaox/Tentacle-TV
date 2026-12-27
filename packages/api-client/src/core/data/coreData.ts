@@ -8,9 +8,9 @@
  * - `freshness/everything` : un autre compte ou un autre serveur, tout s'oublie.
  */
 import type { CoreDoor, CoreEvent } from "@tentacle-tv/core";
-import type { Query, QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import { askCore } from "../askCore";
-import { onCoreDoorReady } from "../coreDoorStore";
+import { onCoreDoorReady, whenCoreDoorSettled } from "../coreDoorStore";
 import { getCoreFeatures, subscribeCoreFeatures } from "../coreFeatures";
 import { coreKey, intentOfKey, type AnyIntent } from "./coreKey";
 import { indexTable, NO_TABLE, noNews, perishes, type FreshnessIndex, type StaleNews } from "./freshness";
@@ -25,8 +25,12 @@ export interface CoreData {
   gestureStarted(): void;
   gestureEnded(): void;
   gesturesRunning(): number;
+  /** Le tableau est lu, et ce que le dernier lancement avait gardé est posé : avant, on ne sait pas si une lecture en a. */
+  opened(): Promise<void>;
   /** Attend, au lancement, que le serveur ait dit ce qu'il sait faire. */
   serverKnown(): Promise<void>;
+  /** Cette lecture part maintenant : ce qui s'était périmé AVANT elle ne la fera pas repartir. */
+  asking(key: QueryKey): void;
 }
 
 const attached = new WeakMap<QueryClient, CoreData>();
@@ -37,17 +41,21 @@ function createCoreData(client: QueryClient): CoreData {
   let news: StaleNews = noNews();
   let gathering: ReturnType<typeof setTimeout> | null = null;
   let gestures = 0;
+  let opening: Promise<unknown> = Promise.resolve();
+  // L'ordre des choses, sans horloge : une question posée après une nouvelle a déjà la réponse d'après.
+  let order = 0;
+  const askedAt = new WeakMap<Query, number>();
 
   const flush = (): void => {
     gathering = null;
     if (gestures > 0) return; // `gestureEnded` y revient
     const current = news;
     news = noNews();
-    if (current.about.size === 0 && !current.titlesMoved) return;
+    if (current.about.size === 0 && current.titlesMoved === 0) return;
     void client.invalidateQueries({
       predicate: (query) => {
         const intent = intentOfKey(query.queryKey);
-        return intent !== null && perishes(index.policyOf(intent), query.state.data, current);
+        return intent !== null && perishes(index.policyOf(intent), query.state.data, current, askedAt.get(query) ?? 0);
       },
     });
   };
@@ -68,8 +76,9 @@ function createCoreData(client: QueryClient): CoreData {
   const forget = (door: CoreDoor): void => {
     news = noNews();
     client.removeQueries({ predicate: (query) => isCore(query) && !query.isActive() });
+    // Avant la relecture : elle attend de savoir ce que cette séance avait gardé.
+    opening = showLastLaunch(door);
     void client.resetQueries({ predicate: isCore });
-    void showLastLaunch(door);
   };
 
   const follow = (door: CoreDoor, event: CoreEvent): void => {
@@ -79,20 +88,21 @@ function createCoreData(client: QueryClient): CoreData {
       else void client.invalidateQueries({ predicate: isCore });
       return;
     }
-    for (const subject of event.about) news.about.add(subject);
+    order += 1;
+    for (const subject of event.about) news.about.set(subject, order);
     if (event.titles) {
-      news.titlesMoved = true;
-      for (const id of event.titles) news.titles.add(id);
+      news.titlesMoved = order;
+      for (const id of event.titles) news.titles.set(id, order);
     }
     gather();
   };
 
   onCoreDoorReady((door) => {
     door.subscribe((event) => follow(door, event));
-    void askCore(door, { domain: "freshness", type: "table" }).then((table) => {
-      if (table.ok) index = indexTable(table.data);
+    const table = askCore(door, { domain: "freshness", type: "table" }).then((read) => {
+      if (read.ok) index = indexTable(read.data);
     });
-    void showLastLaunch(door);
+    opening = Promise.all([table, showLastLaunch(door)]);
   });
 
   return {
@@ -105,6 +115,14 @@ function createCoreData(client: QueryClient): CoreData {
       gather();
     },
     gesturesRunning: () => gestures,
+    opened: async () => {
+      await whenCoreDoorSettled();
+      await opening;
+    },
+    asking: (key) => {
+      const query = client.getQueryCache().find({ queryKey: key, exact: true });
+      if (query) askedAt.set(query, ++order);
+    },
     serverKnown: () =>
       new Promise((resolve) => {
         if (getCoreFeatures().settled) return resolve();

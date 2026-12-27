@@ -59,16 +59,19 @@ export function indexTable(table: FreshnessTable): FreshnessIndex {
   };
 }
 
-/** Ce qui s'est périmé depuis la dernière relecture : plusieurs annonces du moteur, réunies. */
+/**
+ * Ce qui s'est périmé depuis la dernière relecture : plusieurs annonces du moteur, réunies. Chacune garde son RANG
+ * dans l'ordre des choses : une question posée après elle a déjà la réponse d'après.
+ */
 export interface StaleNews {
-  about: Set<FreshnessSubject>;
-  /** L'état d'un titre a bougé, connu ou non. */
-  titlesMoved: boolean;
+  about: Map<FreshnessSubject, number>;
+  /** L'état d'un titre a bougé, connu ou non ; 0 : aucun. */
+  titlesMoved: number;
   /** Les titres connus. */
-  titles: Set<string>;
+  titles: Map<string, number>;
 }
 
-export const noNews = (): StaleNews => ({ about: new Set(), titlesMoved: false, titles: new Set() });
+export const noNews = (): StaleNews => ({ about: new Map(), titlesMoved: 0, titles: new Map() });
 
 /** Cette réponse montre-t-elle un de ces titres ? Leurs identifiants y sont écrits tels quels. */
 export function shows(answer: unknown, titles: ReadonlySet<string>): boolean {
@@ -79,9 +82,9 @@ export function shows(answer: unknown, titles: ReadonlySet<string>): boolean {
   return Object.values(answer).some((value) => shows(value, titles));
 }
 
-/** La réponse d'une lecture vaut-elle encore, après ces nouvelles ? */
-export function perishes(policy: ReadPolicy, answer: unknown, news: StaleNews): boolean {
-  if (policy.about.some((subject) => news.about.has(subject))) return true;
-  if (!news.titlesMoved || policy.titles === "no") return false;
-  return policy.titles === "any" || shows(answer, news.titles);
+/** La réponse d'une lecture partie au rang `askedAt` (0 : on ne sait pas) vaut-elle encore, après ces nouvelles ? */
+export function perishes(policy: ReadPolicy, answer: unknown, news: StaleNews, askedAt: number): boolean {
+  if (policy.about.some((subject) => (news.about.get(subject) ?? 0) > askedAt)) return true;
+  if (news.titlesMoved <= askedAt || policy.titles === "no") return false;
+  return policy.titles === "any" || shows(answer, new Set([...news.titles].flatMap(([id, at]) => (at > askedAt ? [id] : []))));
 }

@@ -128,4 +128,26 @@ describe("à l'ouverture", () => {
     await core.settle(() => answer(["frais"]));
     expect(seen.resume).toMatchObject({ data: ["frais"], refreshing: false });
   });
+
+  it("la séance reprise, puis le serveur connu : ce qui était gardé, et une seule lecture", async () => {
+    attachCoreData(core.client);
+    core.on("library.homeRowCards", () => ["avant"]);
+    await core.mount(rig("resume", homeRow("resume")));
+    core.asked = [];
+    core.kept = [{ intent: homeRow("resume"), data: ["gardé"], savedAtMs: 1 }];
+    let answer: (rows: string[]) => void = () => {};
+    core.on("library.homeRowCards", () => new Promise((resolve) => (answer = resolve)));
+    // Dans l'ordre où le moteur les dit : la séance, ce qui dépend du serveur, puis ce que le serveur sait faire.
+    await core.settle(() => {
+      core.say({ domain: "freshness", type: "everything", forget: true });
+      core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null });
+      core.say({ domain: "capabilities", type: "changed", settled: true, features: [] });
+    });
+    // Une nouvelle d'autre chose, dans la même poignée, n'y change rien.
+    await core.emit({ domain: "freshness", type: "stale", about: ["kept"], titles: null });
+    expect(seen.resume).toMatchObject({ status: "ready", data: ["gardé"], refreshing: true });
+    await core.settle(() => answer(["frais"]));
+    expect(seen.resume).toMatchObject({ data: ["frais"], refreshing: false });
+    expect(core.count("library.homeRowCards")).toBe(1);
+  });
 });
