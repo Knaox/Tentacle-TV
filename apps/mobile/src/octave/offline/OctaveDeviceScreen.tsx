@@ -30,6 +30,7 @@ import { KeepCollectionButton } from "./KeepCollectionButton";
 import { keptCollectionRoute } from "./keptCollectionRoute";
 import { playKept } from "./keptPlayPort";
 import { useOfflineSurface } from "./musicOfflineContext";
+import { useOctaveStacked } from "../shell/useOctaveTab";
 import type { OctaveScreenProps } from "../registry/octaveRegistryTypes";
 import { useKeptMusic } from "./useKeptMusic";
 import { DeviceEmpty } from "./DeviceEmpty";
@@ -60,6 +61,7 @@ export function OctaveDeviceScreen({ params, asHome = false }: OctaveScreenProps
   const kept = useKeptMusic();
   const { scrollY, scrollProps } = useOctavePageScroll();
   const router = useRouter();
+  const stacked = useOctaveStacked();
   // Une collection s'ouvre comme une page EMPILÉE (`?c=`) : « Retour » et le geste système la referment.
   const openKey = params.c ?? null;
   // Une playlist dont la page est gardée s'ouvre SUR SA PAGE (son dernier ordre, le glisser) : `keptCollectionRoute`.
@@ -137,7 +139,7 @@ export function OctaveDeviceScreen({ params, asHome = false }: OctaveScreenProps
       />
       {/* Racine de l'onglet « Hors ligne » (lot fl) : pas de « Retour », comme Bibliothèque ; empilée (une collection,
           ou ouverte par-dessus le compte ou la capsule du mode hors ligne), elle le garde. */}
-      <OctaveTopBar scrollY={scrollY} title={title} back={open !== null || (!asHome && router.canDismiss())} />
+      <OctaveTopBar scrollY={scrollY} title={title} back={open !== null || (!asHome && stacked)} />
     </View>
   );
 }

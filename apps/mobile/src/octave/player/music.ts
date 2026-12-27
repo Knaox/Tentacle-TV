@@ -78,6 +78,8 @@ async function open(): Promise<boolean> {
   if (!door || !(await attachOctaveAudio())) return false;
   door.subscribe((event) => {
     if (event.domain === "octave" && (event.type === "playerChanged" || event.type === "queueChanged")) void refresh();
+    // De retour sur un compte, sa musique est là avant la séance qui ouvre ses pochettes : la vue se relit avec elle.
+    if (event.domain === "session" && event.type === "changed" && event.session) void refresh();
   });
   AppState.addEventListener("change", (state) => { if (state === "active" && late) void refresh(); });
   followLearned(door);
