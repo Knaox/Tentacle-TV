@@ -147,7 +147,7 @@ pub async fn read(context: &CoreContext) -> Result<HandheldPlayback, Refusal> {
 pub async fn set(context: &CoreContext, change: HandheldPlaybackChange) -> Result<HandheldPlayback, Refusal> {
     use HandheldPlaybackChange as C;
     let (mut settings, _) = settings(context).await?;
-    let mut pushed = true;
+    let pushed;
     match change {
         C::Intros(action) => {
             settings.intro.action = action;

@@ -194,11 +194,11 @@ fn on_channel(context: &CoreContext, message: &Value) {
         Some(kind) if kind.starts_with("wt:") => {
             let self_id = context.session.user_id().unwrap_or_default();
             let parsed = WtServerMessage::parse(message);
-            if let Some(dismissal) = remote_dismissal_of(&parsed) {
-                if !crate::playback::session::dismissed_in_room(context, dismissal) {
-                    let event = WatchTogetherEvent::RemoteDismiss { dismissal };
-                    context.events.emit(&Event::WatchTogether(event));
-                }
+            if let Some(dismissal) = remote_dismissal_of(&parsed)
+                && !crate::playback::session::dismissed_in_room(context, dismissal)
+            {
+                let event = WatchTogetherEvent::RemoteDismiss { dismissal };
+                context.events.emit(&Event::WatchTogether(event));
             }
             if chat::receive(context, &parsed, &self_id) {
                 return;
