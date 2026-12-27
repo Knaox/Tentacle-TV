@@ -7,7 +7,7 @@ const subscribe = (listener: () => void) => {
 };
 const read = () => AppState.currentState !== "background";
 
-/** L'app est-elle devant ? Le centre de contrôle ou un appel (`inactive`) ne l'en écartent pas. */
-export function useAppActive(): boolean {
+/** L'app est-elle devant ? Le centre de contrôle ou un appel (`inactive`) ne l'en écartent pas : on revient dans la seconde. */
+export function useAppInFront(): boolean {
   return useSyncExternalStore(subscribe, read, read);
 }

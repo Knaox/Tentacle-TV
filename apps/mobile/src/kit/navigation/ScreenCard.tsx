@@ -9,6 +9,7 @@ import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { Screen, type ScreenProps } from "react-native-screens";
 import { CoreScreenActive } from "@tentacle-tv/api-client";
+import { useAppInFront } from "@/core/appInFront";
 import { clamp, HARDLY } from "../motion/springConfig";
 import { Ground } from "./Ground";
 import { Lens } from "./Lens";
@@ -100,8 +101,7 @@ export const ScreenCard = memo(function ScreenCard({
 
   const content = (
     <ScreenHandleContext.Provider value={handle}>
-      {/* Un écran recouvert ne redemande rien au moteur ; il se relit en revenant devant, si quelque chose l'a périmé. */}
-      {contentReady ? <CoreScreenActive active={active}>{children}</CoreScreenActive> : null}
+      {contentReady ? <Seen active={active}>{children}</Seen> : null}
     </ScreenHandleContext.Provider>
   );
 
@@ -139,6 +139,15 @@ export const ScreenCard = memo(function ScreenCard({
     </ScreenSlot>
   );
 });
+
+/**
+ * Un écran recouvert ne redemande rien au moteur ; il se relit en revenant devant, si quelque chose l'a périmé. App derrière,
+ * c'est vrai de tous : la musique joue, un transfert avance, et aucune page ne se redessine pour personne.
+ */
+function Seen({ active, children }: { active: boolean; children: ReactNode }) {
+  const front = useAppInFront();
+  return <CoreScreenActive active={active && front}>{children}</CoreScreenActive>;
+}
 
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFillObject },

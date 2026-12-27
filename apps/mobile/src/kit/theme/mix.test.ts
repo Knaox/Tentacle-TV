@@ -39,6 +39,18 @@ describe("la peau, rangée et mêlée", () => {
     expect(mixColor(0x123456ff, 0xffffff80, 1)).toBe(0xffffff80);
   });
 
+  it("entre deux couleurs voisines, ne rend que les pas qui se voient ; entre deux couleurs lointaines, le chemin entier", () => {
+    const shades = (a: number, b: number) => new Set(Array.from({ length: 34 }, (_, i) => mixColor(a, b, i / 33)));
+    // Un blanc cassé vers un autre : sept crans d'écart, quatre couleurs au lieu d'une par image.
+    expect(shades(0xf5f3faff, 0xfbf1f3ff).size).toBe(4);
+    expect(shades(0x101018ff, 0xf0e0ffff).size).toBeGreaterThan(30);
+    // Jamais plus loin de la couleur juste que ce que l'œil distingue.
+    for (let i = 0; i <= 33; i++) {
+      const exact = 0x10 + (0x40 - 0x10) * (i / 33);
+      expect(Math.abs((mixColor(0x101010ff, 0x404040ff, i / 33) >>> 24) - exact)).toBeLessThanOrEqual(2);
+    }
+  });
+
   it("un voile qui paraît garde sa teinte : jamais de gris en route", () => {
     expect(mixColor(0x00000000, 0xff0000ff, 0.5)).toBe(0xff000080);
   });

@@ -1,12 +1,27 @@
-/** Le mélange de deux couleurs 0xRRGGBBAA. L'opacité pèse : un voile ne tire pas vers le noir en route. */
+/**
+ * Le plus petit pas qui change une couleur en route, en crans sur 255. L'œil n'en distingue pas moins de trois, et chaque
+ * pas repeint : un fondu d'un blanc à un autre blanc repeignait tous les textes de l'écran soixante fois par seconde.
+ */
+const STEP = 3;
+/** Au-delà, le chemin a plus de pas visibles qu'un fondu n'a d'images : il n'y a rien à épargner. */
+const LONG = 96;
+
+/**
+ * Le mélange de deux couleurs 0xRRGGBBAA. L'opacité pèse : un voile ne tire pas vers le noir en route. Deux couleurs proches
+ * n'ont que peu de couleurs entre elles : le chemin n'en rend que les pas qui se voient (`STEP`), et les bouts tels quels.
+ */
 export function mixColor(a: number, b: number, t: number): number {
   "worklet";
   if (a === b || t <= 0) return a;
   if (t >= 1) return b;
+  let far = 0;
+  for (let shift = 0; shift < 32; shift += 8) far = Math.max(far, Math.abs(((b >>> shift) & 255) - ((a >>> shift) & 255)));
+  const steps = Math.ceil(far / STEP);
+  const at = far > LONG ? t : Math.round(t * steps) / steps;
   const alphaA = a & 255;
   const alphaB = b & 255;
-  const alpha = alphaA + (alphaB - alphaA) * t;
-  const weight = alpha === 0 ? t : (alphaB * t) / alpha;
+  const alpha = alphaA + (alphaB - alphaA) * at;
+  const weight = alpha === 0 ? at : (alphaB * at) / alpha;
   const part = (shift: number) => {
     const from = (a >>> shift) & 255;
     return Math.round(from + (((b >>> shift) & 255) - from) * weight);
