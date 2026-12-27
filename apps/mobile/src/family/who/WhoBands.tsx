@@ -4,8 +4,9 @@
  * portrait plein écran est là, rétréci au pixel sur sa bande, et ne fait que revenir à sa taille.
  */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useSafeAreaFrame } from "react-native-safe-area-context";
 import type { WhoTile } from "@tentacle-tv/core/generated/WhoTile";
 import { useKitSize } from "@/kit";
 import { springTo } from "@/kit/motion";
@@ -31,9 +32,12 @@ interface WhoBandsProps {
 const INITIAL_ASIDE = 0.26;
 
 export const WhoBands = memo(function WhoBands({ tiles, chosen, slow, foot, bottom, onPick }: WhoBandsProps) {
-  const { width, height } = useWindowDimensions();
+  // L'app va d'un bord à l'autre ; la fenêtre, sur Android, ne compte pas les barres du système.
+  const { width, height } = useSafeAreaFrame();
   const { pad } = useKitSize();
   const screen = useMemo(() => ({ width, height: height - foot }), [width, height, foot]);
+  // Le pied s'en va quand un profil s'ouvre : les voisins sortent de l'écran entier, pas de la place des bandes.
+  const whole = useMemo(() => ({ width, height }), [width, height]);
   const bands = useMemo(() => bandsOf(tiles.length, screen, pad), [tiles.length, screen, pad]);
   const focus = pad ? FOCUS.column : FOCUS.band;
   const aside = pad ? 0 : width * INITIAL_ASIDE;
@@ -58,14 +62,14 @@ export const WhoBands = memo(function WhoBands({ tiles, chosen, slow, foot, bott
         style={[st.stage, { height: screen.height }]}
       >
         {tiles.map((tile, i) => (
-          <Aside key={tile.id} grown={grown} away={start && i !== index ? awayOf(start, i < index, pad, screen) : 0} across={pad} front={i !== index} box={bands.boxes[i]}>
+          <Aside key={tile.id} grown={grown} away={start && i !== index ? awayOf(start, i < index, pad, whole) : 0} across={pad} front={i !== index} box={bands.boxes[i]}>
             <WhoBand tile={tile} focus={focus} aside={aside} disabled={chosen !== null} onPick={onPick}>
               <BandLabel tile={tile} pad={pad} width={bands.boxes[i].width} bottom={pad || i === tiles.length - 1 ? bottom : 0} />
             </WhoBand>
           </Aside>
         ))}
         {chosen && start ? (
-          <Winner tile={chosen} grown={grown} box={start} screen={{ width, height }} pad={pad} slow={slow} at={from} bottom={bottom} aside={aside} />
+          <Winner tile={chosen} grown={grown} box={start} screen={whole} pad={pad} slow={slow} at={from} bottom={bottom} aside={aside} />
         ) : null}
       </ScrollView>
     </View>

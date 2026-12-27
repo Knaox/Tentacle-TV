@@ -3,9 +3,9 @@
  * tablette debout, à gauche sur une tablette couchée. Rien n'est comparé ici : le quatrième chiffre part.
  */
 import { memo, useMemo } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { GiantTitle, SkinFade, Txt, useKitSize, useSkin } from "@/kit";
 import { PinDots } from "./PinDots";
 import { PinKeys } from "./PinKeys";
@@ -32,7 +32,8 @@ export const WhoPin = memo(function WhoPin({ pin, busy, onDigit, onErase, onBack
   const { t, message: say } = useWhoWords();
   const { styles } = useSkin();
   const { pad, wide } = useKitSize();
-  const { width, height } = useWindowDimensions();
+  // Comme les bandes : l'écran entier, barres du système comprises.
+  const { width, height } = useSafeAreaFrame();
   const { bottom } = useSafeAreaInsets();
   const picture = wide ? height : Math.round(height * (pad ? 0.46 : 0.4));
   const room = (wide ? height - 80 : height - picture + 30) - bottom - WORDS;
