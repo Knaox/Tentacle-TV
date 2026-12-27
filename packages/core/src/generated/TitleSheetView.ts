@@ -14,7 +14,11 @@ play: TitlePlay | null,
 /**
  * Le titre que Ma liste et le favori visent : la série d'un épisode.
  */
-listTargetId: string, watchlist: boolean, favorite: boolean, watched: boolean, 
+listTargetId: string, 
+/**
+ * Ma liste et le favori s'écrivent ici ; hors ligne, non : l'appareil ne tient que « vu ».
+ */
+canList: boolean, watchlist: boolean, favorite: boolean, watched: boolean, 
 /**
  * `null` : ce titre ne se note pas (sans clé TMDB, ou la fonction n'existe pas ici).
  */

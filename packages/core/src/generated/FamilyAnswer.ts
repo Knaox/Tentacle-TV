@@ -2,12 +2,16 @@
 import type { AdminFamiliesAnswer } from "./AdminFamiliesAnswer";
 import type { DirectFamilyAnswer } from "./DirectFamilyAnswer";
 import type { FamilyClientAnswer } from "./FamilyClientAnswer";
+import type { FamilyGestureAnswer } from "./FamilyGestureAnswer";
+import type { FamilyPageAnswer } from "./FamilyPageAnswer";
 import type { FamilyRulesAnswer } from "./FamilyRulesAnswer";
 import type { FamilyScreenAnswer } from "./FamilyScreenAnswer";
 import type { FamilyServerAnswer } from "./FamilyServerAnswer";
 import type { FamilySessionAnswer } from "./FamilySessionAnswer";
+import type { FamilyStartupAnswer } from "./FamilyStartupAnswer";
+import type { FamilyWhoAnswer } from "./FamilyWhoAnswer";
 
 /**
  * Ce que ce domaine répond — une variante par intention, du MÊME `type`.
  */
-export type FamilyAnswer = FamilyRulesAnswer | FamilySessionAnswer | FamilyClientAnswer | DirectFamilyAnswer | FamilyServerAnswer | AdminFamiliesAnswer | FamilyScreenAnswer;
+export type FamilyAnswer = FamilyRulesAnswer | FamilySessionAnswer | FamilyClientAnswer | DirectFamilyAnswer | FamilyServerAnswer | AdminFamiliesAnswer | FamilyScreenAnswer | FamilyWhoAnswer | FamilyPageAnswer | FamilyGestureAnswer | FamilyStartupAnswer;

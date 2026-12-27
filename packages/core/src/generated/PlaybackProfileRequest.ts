@@ -6,4 +6,4 @@ import type { WebProfileOptions } from "./WebProfileOptions";
 /**
  * QUI LIT — le profil se construit d'après lui.
  */
-export type PlaybackProfileRequest = { "kind": "mpv" } | { "kind": "browser", probe: BrowserProbeAnswers, options?: WebProfileOptions, } | { "kind": "mobile" } & MobileProfile | { "kind": "given", profile: unknown, };
+export type PlaybackProfileRequest = { "kind": "mpv" } | { "kind": "browser", probe: BrowserProbeAnswers, options?: WebProfileOptions, } | { "kind": "mobile" } & MobileProfile | { "kind": "cast" } | { "kind": "given", profile: unknown, };

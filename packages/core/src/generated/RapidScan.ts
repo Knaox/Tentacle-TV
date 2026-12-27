@@ -3,4 +3,4 @@
 /**
  * Ce qu'est un QR code visé : l'app n'a qu'un seul viseur, c'est ici que se dit quoi en faire.
  */
-export type RapidScan = { "outcome": "invite" } | { "outcome": "request", serverUrl: string | null, } | { "outcome": "unknown" };
+export type RapidScan = { "outcome": "invite", serverUrls: Array<string>, } | { "outcome": "request", serverUrl: string | null, } | { "outcome": "unknown" };

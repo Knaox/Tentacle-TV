@@ -3,4 +3,4 @@
 /**
  * Qui lit ce flux.
  */
-export type PlayerEngine = "mpv" | "system";
+export type PlayerEngine = "mpv" | "system" | "cast";

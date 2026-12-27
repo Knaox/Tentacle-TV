@@ -5,6 +5,7 @@ import type { DatabaseMigrationView } from "./DatabaseMigrationView";
 import type { DatabaseMigrationWords } from "./DatabaseMigrationWords";
 import type { OfflineConnectivityState } from "./OfflineConnectivityState";
 import type { OfflineLinkQuality } from "./OfflineLinkQuality";
+import type { OfflineNetworkType } from "./OfflineNetworkType";
 import type { OfflineReason } from "./OfflineReason";
 import type { RetryPhase } from "./RetryPhase";
 
@@ -17,6 +18,10 @@ reachable: boolean | null, reason: OfflineReason | null,
  * Le cas à dire, et ses mots ; `null` quand tout répond.
  */
 case: ConnectivityCase | null, copy: ConnectivityCopy | null, linkQuality: OfflineLinkQuality, 
+/**
+ * Le réseau de l'appareil ; `null` : il ne l'a pas dit (un ordinateur).
+ */
+network: OfflineNetworkType | null, 
 /**
  * La base du serveur en migration (écran d'attente) — seulement d'un serveur qui le déclare.
  */

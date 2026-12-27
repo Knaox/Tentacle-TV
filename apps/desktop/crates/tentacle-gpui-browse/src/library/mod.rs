@@ -201,7 +201,7 @@ impl LibraryPage {
     /// L'image dont la page porte la couleur d'elle-même : le titre proposé, la série en cours.
     fn own_image(&self) -> Option<String> {
         let shown = self.pick.card.as_ref();
-        let card = shown.or_else(|| self.series_shown().map(|now| &now.card))?;
+        let card = shown.or_else(|| self.series_shown().map(|now| now.card.as_ref()))?;
         card.banner_url.clone().or_else(|| card.poster_url.clone())
     }
 
