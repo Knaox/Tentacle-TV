@@ -83,7 +83,7 @@ export const OfflineSettings = memo(function OfflineSettings() {
       <Panel>
         {offline ? <RetestConnectionRow /> : null}
         {shown ? <KeptRow /> : null}
-        {keeps ? <SwitchRow title={t("musicOffline:autosync.label")} note={t("musicOffline:autosync.hint")} on={autoSync} onChange={octaveAutoSync.set} /> : null}
+        {keeps ? <SwitchRow title={t("musicOffline:autosync.label")} note={t("musicOffline:autosync.short")} on={autoSync} onChange={octaveAutoSync.set} /> : null}
         {keeps ? <SwitchRow title={t("offline:wifiOnly")} note={t("offline:wifiOnlyDesc")} on={cellular} onChange={(on) => setWifiOnly(!on)} /> : null}
         {keeps ? <SwitchRow title={t("offline:backgroundTransfers")} note={t("offline:backgroundTransfersDesc")} on={behind} onChange={setBackgroundTransfers} /> : null}
       </Panel>

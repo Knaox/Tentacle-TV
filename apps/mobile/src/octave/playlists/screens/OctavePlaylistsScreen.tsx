@@ -26,7 +26,7 @@ export function OctavePlaylistsScreen() {
     <View style={st.head}>
       <GiantTitle size="page" max={46} lines={1}>{t("nav.playlists")}</GiantTitle>
       <LikedBanner />
-      {offline ? null : <PlaylistTools />}
+      {offline ? null : <PlaylistTools none={list.none} />}
     </View>
   );
   return <LibraryView tab="playlists" title={t("nav.playlists")} list={list} root={false} head={head} reorder={reorder} />;

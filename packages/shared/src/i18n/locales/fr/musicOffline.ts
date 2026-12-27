@@ -66,6 +66,8 @@ export default {
     section: "Hors ligne",
     caption: "Ce qui est gardé sur cet appareil.",
     label: "Tenir à jour les playlists gardées sur cet appareil",
+    /** Au doigt : une phrase. */
+    short: "Un titre ajouté arrive de lui-même, un titre retiré s’en va.",
     hint: "Un titre ajouté à une playlist gardée part de lui-même sur l’appareil, un titre retiré le quitte ; la version de la bibliothèque remplace une copie d’ailleurs dès qu’elle existe. Sans réseau, tout se rattrape au retour.",
   },
   player: {

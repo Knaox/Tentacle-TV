@@ -31,14 +31,14 @@ export const HEAD_RADIUS = 22;
 export const CollectionHead = memo(function CollectionHead({ title, art, meta, canPlay, onPlay, onShuffle, scrollY, children }: CollectionHeadProps) {
   const { t } = useTranslation("music");
   const { mode } = useSkin();
-  const { pad, wide } = useKitSize();
+  const { pad, wide, height } = useKitSize();
   const width = useContentWidth();
-  const size = pad ? (wide ? 270 : 220) : Math.min(240, Math.round(width * 0.6));
+  const size = pad ? (wide ? 270 : 220) : Math.min(240, Math.round(width * 0.6), Math.round(height * 0.27));
   const grow = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(scrollY.value, [-180, 0], [1.16, 1], Extrapolation.CLAMP) }] }));
   const beside = pad && art !== undefined;
   return (
     <View style={beside ? st.beside : null}>
-      {art ? <Animated.View style={[st.art, { width: size, height: size, borderRadius: HEAD_RADIUS, boxShadow: SHADOW[mode] }, !beside && st.above, grow]}>{art(size)}</Animated.View> : null}
+      {art ? <Animated.View style={[st.art, { width: size, height: size, borderRadius: HEAD_RADIUS, boxShadow: SHADOW[mode] }, beside ? st.alongside : st.above, grow]}>{art(size)}</Animated.View> : null}
       <View style={beside ? st.words : null}>
         <GiantTitle size="film" max={pad ? 74 : 58} lines={art ? 2 : 3} width={beside ? width - size - 36 : undefined}>{title}</GiantTitle>
         <View style={st.meta}>{meta}</View>
@@ -63,9 +63,11 @@ export function MetaLine({ parts }: { parts: readonly (string | null | undefined
 }
 
 const st = StyleSheet.create({
-  beside: { flexDirection: "row", alignItems: "flex-end", gap: 36, paddingTop: 6 },
+  beside: { flexDirection: "row", alignItems: "flex-end", gap: 36, paddingTop: 6, marginBottom: 10 },
   words: { flex: 1, minWidth: 0 },
   art: { transformOrigin: "bottom" },
+  // Son bas est celui des boutons, et la première ligne respire dessous.
+  alongside: { marginBottom: 18 },
   above: { alignSelf: "center", marginTop: 2, marginBottom: 20 },
   meta: { marginTop: 10, marginBottom: 16, gap: 6, minHeight: 21 },
   actions: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 18 },

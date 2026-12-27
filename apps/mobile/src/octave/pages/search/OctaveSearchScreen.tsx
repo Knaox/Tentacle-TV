@@ -129,5 +129,5 @@ const st = StyleSheet.create({
   // La place du champ de la page, puis celle des puces.
   under: { paddingTop: 56 + 14 },
   field: { position: "absolute", zIndex: 21 },
-  wide: { maxWidth: 640 },
+  wide: { maxWidth: 720 },
 });
