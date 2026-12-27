@@ -1,12 +1,13 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "expo-router";
 import { useCorePrefetch, useRecoCardHold } from "@tentacle-tv/api-client";
-import { knownLook, useLook } from "@/kit";
+import { useLook } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { FicheFaceProvider } from "@/components/detail/ficheFace";
 import { AbsentTitleSheet } from "@/components/cards/sheet/AbsentTitleSheet";
 import { KeptTitleSheet } from "@/components/cards/sheet/KeptTitleSheet";
 import { LibraryTitleSheet } from "@/components/cards/sheet/LibraryTitleSheet";
+import { sheetLook } from "./useAimTitle";
 import { titleSheetIntent } from "./useTitleGestures";
 import { closeTitleSheet, isAbsent, isKept, useTitleSheetAsk, type TitleSheetAsk } from "./titleSheetStore";
 
@@ -52,13 +53,10 @@ export const TitleSheetHost = memo(function TitleSheetHost() {
   // Sans affiche sur la carte, celle que le moteur trouve pour la feuille : elle en porte alors les couleurs.
   const [found, setFound] = useState<{ name: string; poster: string } | null>(null);
   const poster = body ? body.poster ?? (found?.name === nameOf(body) ? found.poster : null) : null;
-  // Le doigt posé sur la carte a déjà demandé les couleurs de sa fiche : la feuille naît dedans, sans fondu pendant qu'elle monte.
-  const aimed = useMemo(() => (ask && !ask.skin && !isAbsent(ask) ? knownLook(ask.id) : undefined), [ask]);
-  const worn = useRef(aimed);
-  if (ask) worn.current = aimed;
-  const given = body?.skin ?? worn.current;
-  const look = useLook({ id: body && !given && poster ? `sheet:${nameOf(body)}` : "", pictures: poster && !given ? [poster] : [] });
-  const face = given ?? look;
+  // Les couleurs de l'affiche qu'elle MONTRE, pas celles du décor de la fiche : un bouton bleu à côté d'une affiche rouge ne dit
+  // rien (Damien, 27/12). Le doigt posé sur la carte les a déjà demandées (`useAimTitle`) : la feuille naît dedans.
+  const look = useLook(body && !body.skin && poster ? sheetLook(nameOf(body), poster) : { id: "", pictures: [] });
+  const face = body?.skin ?? look;
   // Une page arrive dessous (un lien, une notification) : la feuille était à la précédente.
   const path = usePathname();
   const ready = useReadyToRise(ask);

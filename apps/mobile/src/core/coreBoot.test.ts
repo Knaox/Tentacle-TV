@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   followEngineSession: vi.fn(),
   attachCoreData: vi.fn(),
   bindEngineLooks: vi.fn(),
+  bindEngineStills: vi.fn(),
   openConnectivity: vi.fn(),
   followEngineConnectivity: vi.fn(), followEngineOffline: vi.fn(),
 }));
@@ -22,6 +23,7 @@ vi.mock("@tentacle-tv/api-client", () => ({
 }));
 vi.mock("../providers/queryClient", () => ({ queryClient: "cache" }));
 vi.mock("./engineLooks", () => ({ bindEngineLooks: mocks.bindEngineLooks }));
+vi.mock("./engineStills", () => ({ bindEngineStills: mocks.bindEngineStills }));
 vi.mock("../offline/dataSaverStore", () => ({ followEngineDataSaver: () => undefined }));
 vi.mock("../offline/engineRuntime", () => ({ followEngineOffline: mocks.followEngineOffline }));
 vi.mock("../offline/connectivityStore", () => ({ openConnectivity: mocks.openConnectivity, followEngineConnectivity: mocks.followEngineConnectivity }));
@@ -72,6 +74,7 @@ describe("le démarrage du moteur dans l'app", () => {
     // Le tableau de fraîcheur et les couleurs du moteur, une fois chacun.
     expect(mocks.attachCoreData.mock.calls).toEqual([["cache"]]);
     expect(mocks.bindEngineLooks).toHaveBeenCalledTimes(1);
+    expect(mocks.bindEngineStills).toHaveBeenCalledTimes(1);
     expect(mocks.onLanguage).toHaveBeenCalledWith("languageChanged", mocks.setCoreLanguage);
   });
 });

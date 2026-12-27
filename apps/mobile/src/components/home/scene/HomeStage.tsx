@@ -43,6 +43,7 @@ export const HomeStage = memo(function HomeStage({ scene: { model: served, faces
     title: title.name,
     left: leftText(t, title.left) ?? "",
     picture: title.thumbUrl,
+    still: title.card.resumeFrame,
     progress: title.card.progressPercent / 100,
     spoken: t("homeMobile:resumeSpoken", { title: title.name }),
     scene: title,

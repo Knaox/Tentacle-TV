@@ -13,6 +13,7 @@ use super::view_meta::{FicheChip, FicheLanguages, FicheMeta, fiche_meta};
 use super::watch_state::{WatchStatus, format_episode_code_padded, get_progress_percent, get_watch_status};
 use crate::jellyfin::models::MediaItem;
 use crate::library::cards::image_url::{halo_image_url, title_logo_url};
+use crate::library::remote::card_model::{CardResumeFrame, resume_frame_of};
 use crate::library::remote::fetch::Remote;
 use crate::playback::tracking::{TrackingItem, resume_state};
 
@@ -136,6 +137,10 @@ pub struct FicheCard {
     /// Un extra LOCAL (rangée « Extras ») : son titre et son genre (`extraLabels`).
     #[serde(default)]
     pub extra: Option<super::extra_labels::FicheExtra>,
+    /// Un épisode entamé : l'instant où l'on s'est arrêté ; absent sans reprise, ou sans planches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub resume_frame: Option<CardResumeFrame>,
 }
 
 /// Les cartes de titres de Jellyfin ; `wide` : vignettes 16:9 plutôt qu'affiches.
@@ -193,6 +198,7 @@ pub fn fiche_cards(remote: &Remote, items: &[Value], wide: bool) -> Vec<FicheCar
                 chips: meta.poster_chips,
                 languages: meta.languages,
                 extra: None,
+                resume_frame: episode.then(|| resume_frame_of(&item, &remote.jellyfin)).flatten(),
             })
         })
         .collect()

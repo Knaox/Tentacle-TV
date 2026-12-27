@@ -17,6 +17,8 @@ export const SPRINGS = {
   slideClose: { period: 0.32, damping: 1 },
   sheet: { period: 0.4, damping: 0.88 },
   sheetClose: { period: 0.3, damping: 1 },
+  /** Un menu sort de son bouton, et y rentre. */
+  menu: { period: 0.36, damping: 0.9 },
   /** Un geste abandonné : ce qu'on tenait revient à sa place. */
   settle: { period: 0.34, damping: 0.86 },
   /** Ce qui dérivait pendant un écran qu'on referme rejoint son axe. */

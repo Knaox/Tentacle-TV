@@ -80,7 +80,7 @@ function Resumed({ card }: { card: CardModel }) {
   const title = item.Type === "Episode" && item.SeriesName ? item.SeriesName : item.Name;
   return (
     <ResumeCard
-      title={title} note={item.Type === "Episode" ? item.Name : undefined} picture={card.bannerUrl ?? card.posterUrl} progress={card.progressPercent / 100}
+      title={title} note={item.Type === "Episode" ? item.Name : undefined} picture={card.bannerUrl ?? card.posterUrl} still={card.resumeFrame} progress={card.progressPercent / 100}
       spoken={t("resumeNamed", { title })} origin={`media:${item.Id}`} onPressIn={() => aimPlayer(item.Id)} onPress={() => openPlayer(item.Id)}
     />
   );

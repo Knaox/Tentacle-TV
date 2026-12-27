@@ -34,6 +34,8 @@ fn bench(first: Resume) -> (TestHost, Rc<Cell<Resume>>) {
             return match told.get() {
                 Resume::Started => ok(
                     json!({ "Items": [{ "Id": format!("de-{owner}"), "Name": "Film", "Type": "Movie",
+                    "MediaSources": [{ "Id": "m" }], "Trickplay": { "m": { "320": { "Width": 320, "Height": 180,
+                        "TileWidth": 10, "TileHeight": 10, "ThumbnailCount": 60, "Interval": 10000, "Bandwidth": 0 } } },
                     "UserData": { "PlaybackPositionTicks": 10, "Played": false }, "BackdropImageTags": ["b"] }] }),
                 ),
                 Resume::Nothing => ok(json!({ "Items": [] })),
@@ -124,4 +126,42 @@ fn a_list_that_is_really_empty_stays_empty_even_when_the_next_reading_fails() {
     assert!(scene(&host).0.is_empty());
     says.set(Resume::Failed);
     assert_eq!(scene(&host), (vec![], vec![], "ready".to_owned()));
+}
+
+#[test]
+fn the_scene_carries_the_moment_where_each_title_stopped() {
+    let (host, _) = bench(Resume::Started);
+    let reply = ask(&host, json!({ "type": "homeScene" }));
+    for list in ["resume", "titles"] {
+        let url = reply["data"][list][0]["card"]["resumeFrame"]["url"].as_str();
+        assert!(
+            url.is_some_and(|url| url.contains(&format!("/Videos/de-{TEST_USER_ID}/Trickplay/320/0.jpg"))),
+            "{list} : {reply}"
+        );
+    }
+}
+
+#[test]
+fn another_list_borrows_the_moment_at_its_own_position_and_only_for_the_same_account() {
+    use super::fetch::Remote;
+    use super::home_resume::known_frame;
+    use crate::jellyfin::models::MediaItem;
+    let (host, _) = bench(Resume::Started);
+    let item = |id: &str, at: i64| -> MediaItem {
+        serde_json::from_value(json!({ "Id": id, "Name": "Film", "Type": "Movie",
+            "UserData": { "PlaybackPositionTicks": at, "Played": false } }))
+        .expect("titre")
+    };
+    let mine = format!("de-{TEST_USER_ID}");
+    let column = |id: &str, at: i64| {
+        let context = host.context();
+        let remote = Remote::open(&context).expect("session");
+        known_frame(&remote, &item(id, at)).map(|frame| frame.col)
+    };
+    assert_eq!(column(&mine, 250_000_000), None, "l'accueil n'a encore rien lu");
+    scene(&host);
+    assert_eq!(column(&mine, 250_000_000), Some(2.0));
+    assert_eq!(column("inconnu", 250_000_000), None);
+    sign_in(&host, "autre");
+    assert_eq!(column(&mine, 250_000_000), None);
 }

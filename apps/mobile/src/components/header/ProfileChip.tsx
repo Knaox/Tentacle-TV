@@ -1,103 +1,28 @@
-import { memo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
-import { Feather } from "@expo/vector-icons";
+import { memo } from "react";
+import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
-import { profilePhotoUrl } from "@/auth/storedUser";
-import { useJellyfinBase } from "@/session/useAppSession";
-import { useCachedPhotoRepair } from "@/avatars/useCachedPhotoRepair";
 import { useStoredUser } from "@/auth/useStoredUser";
-import { useAccountFaceStops } from "@/family/face/useAccountFaceStops";
+import { Glass, Icon, Press } from "@/kit";
+import { HEADER } from "@/kit/shell/headerSize";
+import { MyFace } from "@/kit/shell/useFilmTabs";
 import { openProfileSwitcher } from "@/profileSwitch/profileSwitchEntry";
-import { FONT_FAMILY, useTheme, useThemedStyles, type AppTheme } from "@/theme";
-
-const PHOTO = 26;
-/** Un prénom long se coupe : les actions de l'en-tête gardent leur place sur 375 pt. */
-const NAME_MAX_WIDTH = 104;
-const HIT_SLOP = { top: 6, bottom: 6, left: 4, right: 4 } as const;
 
 /**
- * La puce du profil actif, à côté du logo : sa photo, son prénom, un chevron.
- * Le toucher ouvre « Changer de profil » — le nom EST le bouton, rien à
- * chercher. `compact` (pastille d'économie de données à côté) : la photo et
- * le chevron seuls.
- *
- * Le profil lu est celui de la session en cours (`tentacle_user`), personnel
- * ou de profil : la puce dit toujours sur quel profil on regarde.
+ * Le profil actif, dans l'en-tête : son visage et un chevron, dans un verre de la même hauteur que ses voisins. Le toucher ouvre
+ * « Qui regarde ? ». Le profil lu est celui de la session en cours : la puce dit toujours sur quel profil on regarde.
  */
-export const ProfileChip = memo(function ProfileChip({ compact }: { compact?: boolean }) {
+export const ProfileChip = memo(function ProfileChip() {
   const { t } = useTranslation("nav");
-  const theme = useTheme();
-  const st = useThemedStyles(makeStyles);
-  const user = useStoredUser();
-  // Sans photo : la couleur du profil, la même que « Qui regarde ? » et la Famille.
-  const faceStops = useAccountFaceStops();
-  const [failed, setFailed] = useState<string | null>(null);
-
-  const name = user?.Name ?? "";
-  const jellyfinBase = useJellyfinBase();
-  const photo = user ? profilePhotoUrl(jellyfinBase, user.Id, user.PrimaryImageTag) : null;
-  const shown = photo !== null && photo !== failed ? photo : null;
-  const repair = useCachedPhotoRepair(shown);
-
+  const name = useStoredUser()?.Name ?? "";
   return (
-    <Pressable
-      onPress={openProfileSwitcher}
-      hitSlop={HIT_SLOP}
-      accessibilityRole="button"
-      accessibilityLabel={t("profileChipLabel", { name })}
-      style={({ pressed }) => [st.chip, compact && st.chipCompact, pressed && st.pressed]}
-    >
-      {shown ? (
-        <Image key={repair.key} onLoad={repair.onLoad} source={{ uri: shown }} style={st.photo} contentFit="cover" onError={() => setFailed(shown)} />
-      ) : (
-        <LinearGradient
-          colors={faceStops ? [...faceStops] : [theme.colors.brand.violet, theme.colors.brand.accent]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={st.photo}
-        >
-          <Text style={st.initial}>{name.charAt(0).toUpperCase()}</Text>
-        </LinearGradient>
-      )}
-      {!compact && (
-        <Text style={st.name} numberOfLines={1}>
-          {name}
-        </Text>
-      )}
-      <View style={st.chevron}>
-        <Feather name="chevron-down" size={14} color={theme.colors.text.secondary} />
-      </View>
-    </Pressable>
+    <Press label={t("profileChipLabel", { name })} onPress={openProfileSwitcher} style={st.chip}>
+      <Glass radius={HEADER.height / 2} interactive />
+      <MyFace active={false} size={30} />
+      <Icon name="caret_down-bold" size={13} />
+    </Press>
   );
 });
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
-    chip: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      height: 32,
-      paddingLeft: 3,
-      paddingRight: 8,
-      borderRadius: 16,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: t.colors.border.strong,
-      backgroundColor: t.colors.fill.subtle,
-    },
-    chipCompact: { gap: 2, paddingRight: 5 },
-    pressed: { opacity: 0.7 },
-    photo: {
-      width: PHOTO,
-      height: PHOTO,
-      borderRadius: PHOTO / 2,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-    },
-    initial: { fontSize: 12, fontFamily: FONT_FAMILY.bold, color: "#ffffff" },
-    name: { maxWidth: NAME_MAX_WIDTH, fontSize: 14, fontFamily: FONT_FAMILY.bold, color: t.colors.text.primary },
-    chevron: { marginTop: 1 },
-  });
+const st = StyleSheet.create({
+  chip: { flexDirection: "row", alignItems: "center", gap: 7, height: HEADER.height, borderRadius: HEADER.height / 2, paddingLeft: 6, paddingRight: 13 },
+});
