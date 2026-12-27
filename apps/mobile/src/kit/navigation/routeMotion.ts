@@ -39,7 +39,7 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   // Regarder
   "media/[itemId]": { motion: "zoom", bleed: true, scene: true, origin: param("media", "itemId") },
   "person/[personId]": { motion: "zoom", origin: param("person", "personId") },
-  "watch/[itemId]": { ...ALONE, pull: false },
+  "watch/[itemId]": { ...ALONE, bleed: true },
   trailer: { ...ALONE, bleed: true },
   search: { motion: "fade", chrome: "search" },
   "library/[libraryId]": { motion: "slide", column: true },
@@ -86,7 +86,6 @@ export const ROUTE_MOTION: Readonly<Record<string, RouteMotion>> = {
   // Bancs de développement : seuls à l'écran.
   "dev/kit": { motion: "slide", chrome: "none" },
   "dev/core-data": { motion: "slide", chrome: "none" },
-  "dev/episodes": { motion: "none", chrome: "none" },
   "dev/reorder": { motion: "slide", chrome: "none" },
   // Le banc des mouvements vit DANS la coquille : c'est elle qu'il éprouve.
   "dev/motion": { motion: "slide", bleed: true },
