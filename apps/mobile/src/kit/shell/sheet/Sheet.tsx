@@ -5,7 +5,7 @@
  */
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { NavigationContext, NavigationRouteContext } from "@react-navigation/native";
-import { SkinProvider, useSkinBridge, type SkinFace, type SkinMode } from "../../theme";
+import { LentSkin, SkinProvider, useSkinLoan, type SkinFace, type SkinMode } from "../../theme";
 import { claimSheetId, orphanSheet, putSheet, type SheetPlacement } from "./sheetStore";
 
 export interface SheetProps {
@@ -15,23 +15,26 @@ export interface SheetProps {
   /** Elle a fini de partir. */
   onClosed?: () => void;
   placement?: SheetPlacement;
-  /** La peau du film dont elle parle ; absente, celle de son écran. */
+  /** La peau du film dont elle parle ; prop absente, celle de son écran. Donnée mais encore `undefined`, elle s'attend : la feuille la vêt en fondu. */
   face?: SkinFace;
   mode?: SkinMode;
   label?: string;
   children: ReactNode;
 }
 
-export function Sheet({ visible, onClose, onClosed, placement = "auto", face, mode, label, children }: SheetProps) {
+export function Sheet(props: SheetProps) {
+  const { visible, onClose, onClosed, placement = "auto", face, mode, label, children } = props;
   const [id] = useState(claimSheetId);
   const navigation = useContext(NavigationContext);
   const route = useContext(NavigationRouteContext);
-  const Bridge = useSkinBridge();
-  const own = face !== undefined || mode !== undefined;
+  const loan = useSkinLoan();
+  // D'après la PROP, pas sa valeur : des couleurs qui arrivent changeaient d'enveloppe, et React jetait la feuille en pleine
+  // montée. Elle disparaissait, puis remontait du bas (Damien, 27/12 : « il revient derrière, puis il refait une transition »).
+  const own = "face" in props || mode !== undefined;
   // Ce qu'on met dans une feuille navigue comme l'écran qui l'a ouverte, et porte sa peau, fondus compris.
   const skin = useCallback((node: ReactNode) => (
-    own ? <SkinProvider face={face} mode={mode}>{node}</SkinProvider> : <Bridge>{node}</Bridge>
-  ), [own, face, mode, Bridge]);
+    own ? <SkinProvider face={face} mode={mode}>{node}</SkinProvider> : <LentSkin loan={loan}>{node}</LentSkin>
+  ), [own, face, mode, loan]);
   const content = useMemo(() => (
     <NavigationContext.Provider value={navigation}>
       <NavigationRouteContext.Provider value={route}>{children}</NavigationRouteContext.Provider>
