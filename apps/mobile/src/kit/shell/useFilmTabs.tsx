@@ -48,7 +48,7 @@ export function useFilmTabs(current: string, stacked: boolean) {
   const offline = useOfflineMode();
   const nav = useExtensionNav();
   const { visible: hasExtensions, multiPlugin } = nav.ext;
-  const { label: extensionLabel, icon: extensionIcon, listeners } = nav;
+  const { label: extensionLabel, icon: extensionIcon, count: extensionCount, listeners } = nav;
 
   const press = useCallback((key: FilmTab) => {
     if (key === "extensions" && multiPlugin) {
@@ -68,7 +68,7 @@ export function useFilmTabs(current: string, stacked: boolean) {
       offline ? null : { key: "for-you", label: t("forYou"), icon: glyph("sparkle-regular", "sparkle-fill"), onPress: () => press("for-you") },
       offline ? null : { key: "libraries", label: t("library"), icon: glyph("film_strip-regular", "film_strip-fill"), onPress: () => press("libraries") },
       offline || !hasExtensions ? null : {
-        key: "extensions", label: extensionLabel, borrowed: !multiPlugin, spokenLabel: extensionLabel, onPress: () => press("extensions"), onLongPress: listeners.tabLongPress,
+        key: "extensions", label: extensionLabel, borrowed: !multiPlugin, count: extensionCount, onPress: () => press("extensions"), onLongPress: listeners.tabLongPress,
         icon: multiPlugin
           ? glyph("puzzle_piece-regular", "puzzle_piece-fill")
           : (active, size, lit = "key") => <ExtensionGlyph name={extensionIcon} tone={active ? lit : "ink2"} size={size} />,
@@ -76,7 +76,7 @@ export function useFilmTabs(current: string, stacked: boolean) {
       { key: "profile", label: t("me"), icon: (active) => <MyFace active={active} />, onPress: () => press("profile") },
     ];
     return all.filter((tab): tab is ShellTab => tab !== null);
-  }, [offline, t, to, hasExtensions, extensionLabel, extensionIcon, multiPlugin, listeners, press]);
+  }, [offline, t, to, hasExtensions, extensionLabel, extensionIcon, extensionCount, multiPlugin, listeners, press]);
 
   const openSearch = useCallback(() => router.push("/search"), [router]);
   const shell = useMemo<ShellTabs>(() => ({

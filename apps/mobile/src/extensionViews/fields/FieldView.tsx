@@ -2,7 +2,7 @@
 import { memo, useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Chip, Field, Lines, OptionRow, Panel, SearchField, Slider, SwitchRow, TextLink, Txt } from "@/kit";
+import { Chip, Field, Lines, OptionRow, Panel, SearchField, Slider, Switch, SwitchRow, TextLink, Txt } from "@/kit";
 import type { ViewField, ViewValue } from "../types";
 import { CheckLine } from "./CheckLine";
 import { boolOf, boundsOf, listOf, rangeOf, shownNumber, textOf } from "./values";
@@ -15,18 +15,28 @@ export interface FieldViewProps {
   onDone?: (value: ViewValue) => void;
   /** Le titre au-dessus dit déjà son nom. */
   bare?: boolean;
+  /** Dans une ligne ou une cellule : pas de panneau à lui. */
+  inline?: boolean;
 }
 
 export const FieldView = memo(function FieldView(props: FieldViewProps) {
   const { field } = props;
   switch (field.kind) {
-    case "toggle": return <Panel><SwitchRow title={field.label} note={field.hint ?? undefined} on={boolOf(props.value)} onChange={props.onDone ?? props.onChange} /></Panel>;
+    case "toggle": return <Toggle {...props} />;
     case "select": case "multiselect": return <Choices {...props} />;
     case "slider": case "range": return <Amount {...props} />;
     case "search": return <Searching {...props} />;
     default: return <Typing {...props} />;
   }
 });
+
+function Toggle({ field, value, onChange, onDone, bare, inline }: FieldViewProps) {
+  const on = boolOf(value);
+  const flip = onDone ?? onChange;
+  if (bare) return <Switch on={on} onChange={flip} label={field.label} />;
+  const row = <SwitchRow title={field.label} note={field.hint ?? undefined} on={on} onChange={flip} />;
+  return inline ? row : <Panel>{row}</Panel>;
+}
 
 function Searching({ field, value, onChange, onDone }: FieldViewProps) {
   const { t } = useTranslation("extensionViews");

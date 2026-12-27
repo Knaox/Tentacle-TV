@@ -5,20 +5,14 @@
  */
 
 import { memo } from "react";
-import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useImportedReleases } from "@tentacle-tv/api-client";
 import { useOctavePagesProvider } from "../pages/env/pagesEnv";
 import { AlbumCard } from "../pages/ui/Cards";
 import { Shelf } from "../pages/ui/Shelf";
 
-export const ImportedShelf = memo(function ImportedShelf({ inset }: { inset: number }) {
+export const ImportedShelf = memo(function ImportedShelf() {
   const { t } = useTranslation("musicReleases");
   const albums = useImportedReleases(useOctavePagesProvider()).data?.albums ?? [];
-  if (albums.length === 0) return null;
-  return (
-    <View style={{ marginHorizontal: -inset }}>
-      <Shelf title={t("importedRow")} items={albums} keyOf={(a) => a.key} render={(album, width) => <AlbumCard album={album} width={width} />} />
-    </View>
-  );
+  return <Shelf title={t("importedRow")} items={albums} keyOf={(album) => album.key} render={(album, width) => <AlbumCard album={album} width={width} />} />;
 });

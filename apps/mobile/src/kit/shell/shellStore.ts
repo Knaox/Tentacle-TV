@@ -21,6 +21,9 @@ export interface ShellState {
   music: MusicShell | null;
   /** Le texte du champ de la barre. */
   query: string;
+  /** Celui de la musique, qui garde le sien ; et sa page, qui l'écoute : elle propose en tapant, et cherche une fois validé. */
+  musicQuery: string;
+  musicField: { onText: (text: string) => void; onSubmit: () => void } | null;
   /** Le mini-lecteur de l'app, et s'il a quelque chose à montrer. */
   mini: ComponentType<MiniPlayerProps> | null;
   miniShown: boolean;
@@ -31,7 +34,7 @@ export interface ShellState {
   faces: Readonly<Record<string, SkinFace | undefined>>;
 }
 
-let state: ShellState = { folded: false, music: null, query: "", mini: null, miniShown: false, columnOpen: false, columnThin: false, faces: {} };
+let state: ShellState = { folded: false, music: null, query: "", musicQuery: "", musicField: null, mini: null, miniShown: false, columnOpen: false, columnThin: false, faces: {} };
 const listeners = new Set<() => void>();
 
 export function shellState(): ShellState {

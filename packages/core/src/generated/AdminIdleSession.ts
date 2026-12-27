@@ -4,7 +4,7 @@ import type { AdminSessionApp } from "./AdminSessionApp";
 /**
  * Un connecté qui ne lit rien.
  */
-export type AdminIdleSession = { id: string, userName: string, familyGuestOf: string | null, app: AdminSessionApp, viaTentacle: boolean, supportsRemoteControl: boolean, 
+export type AdminIdleSession = { id: string, userName: string, face: string | null, familyGuestOf: string | null, app: AdminSessionApp, viaTentacle: boolean, supportsRemoteControl: boolean, 
 /**
  * « il y a 3 minutes » (secondes, minutes, heures — `IdleSessions.tsx`).
  */

@@ -9,6 +9,7 @@ import { Bone, GiantTitle, Gutter, PageBelow, Txt, WaitingRail, useKitSize, type
 import { ScreenScroll, useScreenScroll } from "@/kit/navigation";
 import { PageRefresh } from "@/kit/navigation/PageRefresh";
 import { useShellInsets } from "@/kit/shell";
+import { HEADER } from "@/kit/shell/headerSize";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { DayJumpProvider, type DayJump } from "../calendar/jump";
 import { ActionButtons } from "../nodes/ActionButton";
@@ -39,7 +40,7 @@ export const PageBody = memo(function PageBody({ doc, plan, onRefresh, onFace, s
   const { steps, scrolled } = useScrollSteps();
   const onScrollY = useCallback((y: number) => { "worklet"; scrolled.value = y; }, [scrolled]);
   const scroll = useScreenScroll({ onScrollY });
-  const jump = useJump(scroll);
+  const jump = useJump(scroll, pad && plan.tabs !== null ? HEADER.height + HEADER.foot : 0);
   const pull = usePullToRefresh(onRefresh);
   const slides = plan.scene?.node.kind === "carousel" ? plan.scene.node : null;
   const pictured = scene !== undefined || slides !== null;
@@ -52,9 +53,11 @@ export const PageBody = memo(function PageBody({ doc, plan, onRefresh, onFace, s
     was.current = tab;
     runOnUI(() => { "worklet"; scrollTo(ref, 0, 0, false); })();
   }, [tab, ref]);
+  // Sur tablette, l'en-tête d'ordinaire est dans la colonne : une page à rubriques en a un à elle, sous lequel elle commence.
+  const barred = pad && plan.tabs !== null && !pictured;
   const room = WIDTH[doc.width ?? "wide"];
   const content = (
-    <Gutter style={[pictured ? st.below : st.top, pad && room ? { maxWidth: room, width: "100%", alignSelf: "center" } : null]}>
+    <Gutter style={[pictured ? st.below : st.top, barred && st.barred, pad && room ? { maxWidth: room, width: "100%", alignSelf: "center" } : null]}>
       {named && !pictured ? (
         <View style={st.head}>
           <GiantTitle size="page" max={pad ? 92 : 66}>{doc.title}</GiantTitle>
@@ -81,7 +84,7 @@ export const PageBody = memo(function PageBody({ doc, plan, onRefresh, onFace, s
 });
 
 /** Mener la page à un jour du calendrier : sous l'en-tête, sans le coller. */
-function useJump(scroll: ReturnType<typeof useScreenScroll>): DayJump {
+function useJump(scroll: ReturnType<typeof useScreenScroll>, head: number): DayJump {
   const places = useRef(new Map<string, RefObject<View | null>>());
   const still = useReducedMotion();
   const { top } = useShellInsets();
@@ -89,9 +92,9 @@ function useJump(scroll: ReturnType<typeof useScreenScroll>): DayJump {
   return useMemo<DayJump>(() => ({
     put: (date, place) => { places.current.set(date, place); return () => { places.current.delete(date); }; },
     to: (date) => places.current.get(date)?.current?.measureInWindow((_x, y) => {
-      runOnUI((target: number, glide: boolean) => { "worklet"; scrollTo(ref, 0, Math.max(0, scrollY.value + target), glide); })(y - top - 14, !still);
+      runOnUI((target: number, glide: boolean) => { "worklet"; scrollTo(ref, 0, Math.max(0, scrollY.value + target), glide); })(y - top - head - 14, !still);
     }),
-  }), [ref, scrollY, top, still]);
+  }), [ref, scrollY, top, head, still]);
 }
 
 /** La page avant sa première vue : ses places, pas un vide. */
@@ -119,6 +122,7 @@ const st = StyleSheet.create({
   fill: { flex: 1 },
   below: { paddingTop: 14 },
   top: { paddingTop: 8 },
+  barred: { paddingTop: 8 + HEADER.height + HEADER.foot },
   head: { marginBottom: 18 },
   subtitle: { marginTop: 8, maxWidth: 560 },
   toolbar: { marginBottom: 18 },

@@ -1,54 +1,31 @@
-/**
- * Octave mobile — le bandeau d'une playlist ENRICHIE (M-18), sous sa tête : ce qui se passe (« Recherche de
- * suggestions… », rien à proposer, panne), la règle hors ligne (« Gardé sur cet appareil après N écoutes
- * complètes » — jamais « téléchargement ») et « Autres suggestions » (un nouveau tirage, à la demande seulement).
- */
-
+/** Octave mobile — où en est « Enrichir » : ce qu'il propose, ce qu'il prépare, et de quoi en demander d'autres. Éteint : rien. */
 import { memo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { RefreshCw, Sparkles } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { MusicEnrich } from "@tentacle-tv/api-client";
-import { typography } from "@/theme";
-import { useOctaveColors } from "../../theme/octaveColors";
+import { Icon, Panel, RoundButton, Txt } from "@/kit";
 
-export const EnrichBar = memo(function EnrichBar({ enrich, gutter }: { enrich: MusicEnrich; gutter: number }) {
+export const EnrichBar = memo(function EnrichBar({ enrich }: { enrich: MusicEnrich }) {
   const { t } = useTranslation("music");
-  const colors = useOctaveColors();
   if (!enrich.enabled) return null;
-  const keepAfter = enrich.state?.keepAfterPlays ?? null;
-  const status = enrich.preparing
-    ? t("suggestions.enrich.preparing")
-    : enrich.failed
-      ? t("suggestions.enrich.failed")
-      : enrich.suggestions.length === 0
-        ? t("suggestions.enrich.empty")
-        : keepAfter !== null
-          ? t("suggestions.enrich.keptAfter", { count: keepAfter })
-          : t("suggestions.enrich.hint");
+  const count = enrich.state?.keepAfterPlays ?? null;
+  const said = enrich.preparing ? t("suggestions.enrich.preparing")
+    : enrich.failed ? t("suggestions.enrich.failed")
+    : enrich.suggestions.length === 0 ? t("suggestions.enrich.empty")
+    : count !== null ? t("suggestions.enrich.keptAfter", { count }) : t("suggestions.enrich.hint");
   return (
-    <View style={[styles.bar, { marginHorizontal: gutter, backgroundColor: colors.pressed, borderColor: colors.line }]}>
-      <Sparkles size={16} color={colors.accentText} />
-      <Text style={[typography.small, styles.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-        {status}
-      </Text>
-      <Pressable
-        onPress={() => void enrich.refresh()}
-        disabled={enrich.busy || enrich.preparing}
-        hitSlop={6}
-        accessibilityRole="button"
-        accessibilityLabel={t("suggestions.enrich.refresh")}
-        style={({ pressed }) => [styles.refresh, { opacity: enrich.busy || enrich.preparing ? 0.4 : pressed ? 0.6 : 1 }]}
-      >
-        <RefreshCw size={15} color={colors.accentText} />
-        <Text style={[typography.small, { color: colors.accentText, fontWeight: "600" }]}>{t("suggestions.enrich.refresh")}</Text>
-      </Pressable>
-    </View>
+    <Panel loose style={st.bar}>
+      <View style={st.row}>
+        <Icon name="sparkle-fill" size={18} tone="key" />
+        <Txt kind="note" tone="ink2" accessibilityLiveRegion="polite" style={st.said}>{said}</Txt>
+        <RoundButton size={40} icon="arrows_clockwise-regular" label={t("suggestions.enrich.refresh")} disabled={enrich.busy} busy={enrich.preparing} onPress={() => void enrich.refresh()} />
+      </View>
+    </Panel>
   );
 });
 
-const styles = StyleSheet.create({
-  bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 12, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, marginBottom: 8, minHeight: 44 },
-  text: { flex: 1 },
-  refresh: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 12 },
+const st = StyleSheet.create({
+  bar: { marginBottom: 14, paddingVertical: 12, paddingHorizontal: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  said: { flex: 1 },
 });

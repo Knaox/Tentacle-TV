@@ -10,7 +10,7 @@ import { TYPE } from "../../text/type";
 import { useSettledColor, useSkin } from "../../theme";
 import { TIME } from "../../motion";
 import { BAR } from "../barGeometry";
-import { setShell, useShell } from "../shellStore";
+import { setShell, shellState, useShell } from "../shellStore";
 
 // Animé pour l'encre de la peau : un champ ordinaire ne lit pas un style animé, le texte tapé restait noir.
 const AnimatedInput = Animated.createAnimatedComponent(TextInput);
@@ -21,21 +21,29 @@ interface BarSearchProps {
   label: string;
   /** Ce qu'on peut chercher : « Titre, acteur, genre ». */
   hint: string;
-  /** On est sur une recherche qui a son propre champ : la loupe est allumée. */
+  /** On est quelque part dans la recherche, sans la regarder : la loupe est allumée. */
   on?: boolean;
+  /** Le champ de la musique : son texte à lui, que sa page écoute et valide. */
+  music?: boolean;
 }
 
-export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on = false }: BarSearchProps) {
+export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on = false, music = false }: BarSearchProps) {
   const { styles, mode } = useSkin();
   const grey = useSettledColor(glassInks(mode).quiet);
   const caret = useSettledColor("key");
   const { t } = useTranslation("search");
-  const query = useShell((s) => s.query);
+  const at = music ? "musicQuery" : "query";
+  const query = useShell((s) => s[at]);
+  const write = (text: string) => {
+    setShell({ [at]: text });
+    if (music) shellState().musicField?.onText(text);
+  };
   const input = useRef<TextInput>(null);
   // Le clavier monte quand le champ a fini de s'étirer : les deux ensemble se gênent.
   useEffect(() => {
     if (!open || query) return undefined;
-    const timer = setTimeout(() => input.current?.focus(), 260);
+    // Une recherche arrivée déjà écrite (un lien, un retour) n'appelle pas le clavier.
+    const timer = setTimeout(() => { if (!shellState()[at]) input.current?.focus(); }, 260);
     return () => clearTimeout(timer);
     // À l'ouverture seulement : effacer le texte ne reprend pas le clavier de lui-même.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -56,7 +64,8 @@ export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on
         <AnimatedInput
           ref={input}
           value={query}
-          onChangeText={(text) => setShell({ query: text })}
+          onChangeText={write}
+          onSubmitEditing={music ? () => shellState().musicField?.onSubmit() : undefined}
           placeholder={hint}
           placeholderTextColor={grey}
           selectionColor={caret}
@@ -71,7 +80,7 @@ export const BarSearch = memo(function BarSearch({ open, onOpen, label, hint, on
       </Animated.View>
       {query ? (
         <Animated.View entering={FadeIn.duration(TIME.press)} exiting={FadeOut.duration(120)}>
-          <Press label={t("clear")} onPress={() => { setShell({ query: "" }); input.current?.focus(); }} style={st.clear}>
+          <Press label={t("clear")} onPress={() => { write(""); input.current?.focus(); }} style={st.clear}>
             <Icon name="x-bold" size={16} tone={glassInks(mode).quiet} />
           </Press>
         </Animated.View>

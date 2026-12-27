@@ -43,7 +43,7 @@ export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, size,
       <Press
         role="tab"
         scale={0.92}
-        label={tab.spokenLabel ?? tab.label}
+        label={[tab.spokenLabel ?? tab.label, tab.count || null].filter(Boolean).join(", ")}
         state={{ selected: on }}
         onPress={() => { haptic("select"); tab.onPress(); }}
         onLongPress={tab.onLongPress}
@@ -51,7 +51,7 @@ export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, size,
       >
         <Animated.View style={[st.icon, iconStyle]}>
           {tab.icon(on, ICON)}
-          {tab.count ? <CountBadge count={tab.count} style={st.count} /> : null}
+          {tab.count ? <CountBadge count={tab.count} style={[st.count, tab.count > 9 && st.wideCount]} /> : null}
           {tab.busy ? <Dot style={st.dot} /> : null}
         </Animated.View>
         <Animated.View style={[st.label, labelStyle]} pointerEvents="none">
@@ -76,5 +76,7 @@ const st = StyleSheet.create({
   word: { fontSize: WORD.base, lineHeight: LABEL },
   ruler: { position: "absolute", left: 0, top: 0, width: 600, opacity: 0, alignItems: "flex-start" },
   count: { position: "absolute", top: -6, left: "50%", marginLeft: 6 },
+  // Deux chiffres : elle se rapproche de l'icône, et reste dans son onglet.
+  wideCount: { marginLeft: 1 },
   dot: { position: "absolute", top: -2, left: "50%", marginLeft: 10 },
 });

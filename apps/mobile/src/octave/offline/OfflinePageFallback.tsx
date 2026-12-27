@@ -6,15 +6,15 @@
  */
 
 import { memo } from "react";
-import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { HardDrive, WifiOff } from "lucide-react-native";
-import { useOctaveNav } from "../pages/env/nav";
-import { EmptyState, PillButton } from "../pages/ui/ViewStates";
-import { OctaveTopBar } from "../layout/OctaveTopBar";
+import { Button } from "@/kit";
+import { PageHead } from "@/kit/shell";
 import { useOctavePageScroll } from "../layout/useOctavePageScroll";
-import { OctaveDeviceScreen } from "./OctaveDeviceScreen";
+import { useOctaveNav } from "../pages/env/nav";
+import { MusicPage, MusicScroll } from "../pages/ui/MusicPage";
+import { EmptyState } from "../pages/ui/ViewStates";
 import { useOfflineSurface } from "./musicOfflineContext";
+import { OctaveDeviceScreen } from "./OctaveDeviceScreen";
 
 export const OfflinePageFallback = memo(function OfflinePageFallback({ keptKey }: { keptKey: string | null }) {
   if (keptKey) return <OctaveDeviceScreen params={{ c: keptKey }} />;
@@ -22,12 +22,12 @@ export const OfflinePageFallback = memo(function OfflinePageFallback({ keptKey }
 });
 
 function OfflineMissing() {
-  const { scrollY } = useOctavePageScroll();
+  const page = useOctavePageScroll();
   return (
-    <View style={{ flex: 1, justifyContent: "center" }}>
-      <OfflineMissingState />
-      <OctaveTopBar scrollY={scrollY} title="" />
-    </View>
+    <MusicPage>
+      <MusicScroll page={page}><OfflineMissingState /></MusicScroll>
+      <PageHead title="" scrollY={page.scrollY} />
+    </MusicPage>
   );
 }
 
@@ -38,10 +38,8 @@ export function OfflineMissingState() {
   const surface = useOfflineSurface();
   return (
     <EmptyState
-      icon={WifiOff}
-      title={t("page.missingTitle")}
-      hint={t("page.missingHint")}
-      action={surface.visible ? <PillButton icon={HardDrive} label={t("page.openDevice")} onPress={() => nav.device()} /> : undefined}
+      icon="wifi_slash-regular" title={t("page.missingTitle")} hint={t("page.missingHint")}
+      action={surface.visible ? <Button kind="action" icon="device_mobile-regular" onPress={nav.device}>{t("page.openDevice")}</Button> : undefined}
     />
   );
 }

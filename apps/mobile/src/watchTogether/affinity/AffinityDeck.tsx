@@ -123,7 +123,7 @@ function Act({ icon, name, label = name, size = 66, disabled, onPress }: { icon:
   return (
     <View style={st.act}>
       <View style={st.button}><RoundButton icon={icon} label={label} size={size} disabled={disabled} onPress={onPress} /></View>
-      <Txt kind="cardNote" tone="ink2" center lines={1} accessible={false} importantForAccessibility="no" style={st.name}>{name}</Txt>
+      <Txt kind="cardNote" tone="ink2" center lines={1} maxFontSizeMultiplier={1.15} accessible={false} importantForAccessibility="no" style={st.name}>{name}</Txt>
     </View>
   );
 }
@@ -136,8 +136,8 @@ const st = StyleSheet.create({
   face: { marginLeft: -6 },
   absent: { opacity: 0.4 },
   message: { paddingTop: 20 },
-  actions: { flexDirection: "row", gap: 26, marginTop: 24 },
-  act: { width: 92, alignItems: "center" },
+  actions: { flexDirection: "row", gap: 18, marginTop: 24 },
+  act: { width: 100, alignItems: "center" },
   // Les petits et les grands s'alignent par le bas : leurs noms sont sur une ligne.
   button: { height: 66, justifyContent: "flex-end", marginBottom: 7 },
   name: { fontFamily: "Figtree-W600" },

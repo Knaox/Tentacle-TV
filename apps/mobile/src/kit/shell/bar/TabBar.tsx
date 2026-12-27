@@ -26,13 +26,15 @@ interface TabBarProps {
   shell: ShellTabs;
   /** L'écran regardé est la recherche. */
   searching: boolean;
+  /** La barre de la musique : son champ écrit son propre texte. */
+  music?: boolean;
   /** L'écran regardé se passe de barre (lecteur, « Qui regarde ? ») : elle descend. */
   gone: boolean;
 }
 
 const place = ({ x, y, w, h }: Box) => ({ position: "absolute" as const, left: x, top: y, width: w, height: h });
 
-export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarProps) {
+export const TabBar = memo(function TabBar({ shell, searching, music, gone }: TabBarProps) {
   const { styles, mode } = useSkin();
   const { width: screen, fontScale } = useWindowDimensions();
   const bottom = barBottom(useSafeAreaInsets().bottom);
@@ -113,7 +115,7 @@ export const TabBar = memo(function TabBar({ shell, searching, gone }: TabBarPro
       {shell.openSearch ? (
         <Animated.View layout={MORPH} style={[place(searchBox(state, width)), st.round, shadow]}>
           <MorphGlass radius={BAR.height / 2} />
-          <BarSearch open={searching} onOpen={shell.openSearch} label={shell.searchLabel} hint={shell.searchHint} on={shell.searchOn} />
+          <BarSearch open={searching} onOpen={shell.openSearch} label={shell.searchLabel} hint={shell.searchHint} on={shell.searchOn} music={music} />
         </Animated.View>
       ) : null}
     </Animated.View>

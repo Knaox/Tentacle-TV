@@ -4,12 +4,13 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Button, Icon, Press, SearchField, Segmented, Title, Txt, reach, useGutters, useSkin, type IconName } from "@/kit";
-import { Menu, Sheet, SheetScroll } from "@/kit/shell";
+import { Menu, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { iconOf } from "../act/looks";
 import { useViewScope, useWanted } from "../act/ViewScope";
 import { FieldView } from "../fields/FieldView";
 import { boolOf, textOf } from "../fields/values";
+import { ScopedSheet } from "../sheets/ScopedSheet";
 import type { NodeOf, ViewValue } from "../types";
 import { planTools, type FilterChipSpec, type SearchFieldOf, type Tool } from "./plan";
 
@@ -155,7 +156,7 @@ function FilterChip({ chip }: { chip: FilterChipSpec }) {
   return (
     <>
       <OpenChip label={label} on={posed} opens onPress={() => setOpen(true)} />
-      <Sheet visible={open} onClose={() => setOpen(false)} label={title}><FilterSheet chip={chip} close={() => setOpen(false)} open={open} /></Sheet>
+      <ScopedSheet visible={open} onClose={() => setOpen(false)} label={title}><FilterSheet chip={chip} close={() => setOpen(false)} open={open} /></ScopedSheet>
     </>
   );
 }

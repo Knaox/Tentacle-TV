@@ -60,11 +60,3 @@ export function useTrackSelection(order: readonly string[]): TrackSelection {
 
 /** La place que prend la barre de sélection au bas d'une liste (la liste se rallonge d'autant : rien n'est caché). */
 export const SELECTION_BAR_ROOM = 132;
-
-/**
- * La barre se pose 8 pt au-dessus du chrome du bas : `bottomInset` vaut onglets + mini-lecteur + 24 (la coquille,
- * `OctaveShell`), la page couvre l'écran entier dessous.
- */
-export function selectionBarBottom(bottomInset: number): number {
-  return Math.max(12, bottomInset - 16);
-}

@@ -12,6 +12,8 @@ import type { ViewTab } from "../types";
 
 const EASE = { duration: 360, easing: Easing.bezier(0.23, 1, 0.32, 1) };
 const INSET = 3;
+/** Autour d'un mot : au large, puis serré quand tout ne tient pas — la voisine coupée dit qu'il y en a d'autres. */
+const PAD = { roomy: 12, tight: 8 } as const;
 
 interface TabCapsuleProps {
   tabs: readonly ViewTab[];
@@ -44,30 +46,43 @@ export const TabCapsule = memo(function TabCapsule({ tabs, value, onChange, labe
     const before = was[key];
     return before && before.x === layout.x && before.width === layout.width ? was : { ...was, [key]: layout };
   }), []);
+  // La largeur au large, quelle que soit celle d'à présent : le choix ne se renverse pas de lui-même.
+  const [tight, setTight] = useState(false);
+  useEffect(() => {
+    const widths = tabs.map((tab) => places[tab.value]?.width ?? 0);
+    if (room === 0 || widths.includes(0)) return;
+    const natural = widths.reduce((sum, one) => sum + one, 2 * INSET) + (tight ? widths.length * 2 * (PAD.roomy - PAD.tight) : 0);
+    setTight(natural > room + 0.5);
+  }, [tabs, places, room, tight]);
   const rest = glassInks(mode).word;
   const items = useMemo(() => tabs.map((tab) => ({ ...tab, on: tab.value === value })), [tabs, value]);
   return (
-    <View style={st.capsule} onLayout={(event) => setRoom(event.nativeEvent.layout.width)}>
-      <Glass radius={HEADER.height / 2} />
-      <ScrollView ref={list} horizontal bounces={false} showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={label} style={st.clip} contentContainerStyle={st.row}>
-        <Animated.View pointerEvents="none" style={[st.blob, blob, styles.fill.ink]} />
-        {items.map(({ value: key, label: word, badge, on }) => (
-          <View key={key} onLayout={(event) => measure(key, event.nativeEvent.layout)}>
-            <Press role="tab" state={{ selected: on }} label={[word, badge?.label].filter(Boolean).join(", ")} hitSlop={{ top: 4, bottom: 4 }} scale={0.97} onPress={() => { if (!on) { haptic("select"); onChange(key); } }} style={st.tab}>
-              <Txt kind="chip" tone={on ? "bg" : rest} lines={1} maxFontSizeMultiplier={1.15}>{word}</Txt>
-              {badge && counted ? <Txt kind="tag" num tone={on ? "bg" : rest} maxFontSizeMultiplier={1.1}>{badge.label}</Txt> : null}
-            </Press>
-          </View>
-        ))}
-      </ScrollView>
+    <View pointerEvents="box-none" style={st.room} onLayout={(event) => setRoom(event.nativeEvent.layout.width)}>
+      <View style={st.capsule}>
+        <Glass radius={HEADER.height / 2} />
+        <ScrollView ref={list} horizontal bounces={false} showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={label} style={st.clip} contentContainerStyle={st.row}>
+          <Animated.View pointerEvents="none" style={[st.blob, blob, styles.fill.ink]} />
+          {items.map(({ value: key, label: word, badge, on }) => (
+            <View key={key} onLayout={(event) => measure(key, event.nativeEvent.layout)}>
+              <Press role="tab" state={{ selected: on }} label={[word, badge?.label].filter(Boolean).join(", ")} hitSlop={{ top: 4, bottom: 4 }} scale={0.97} onPress={() => { if (!on) { haptic("select"); onChange(key); } }} style={[st.tab, tight && st.tight]}>
+                <Txt kind="chip" tone={on ? "bg" : rest} lines={1} maxFontSizeMultiplier={1.15}>{word}</Txt>
+                {badge && counted ? <Txt kind="tag" num tone={on ? "bg" : rest} maxFontSizeMultiplier={1.1}>{badge.label}</Txt> : null}
+              </Press>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
     </View>
   );
 });
 
 const st = StyleSheet.create({
+  // Toute la place de la ligne ; la capsule n'en prend que ce qu'il lui faut.
+  room: { flex: 1, flexDirection: "row" },
   capsule: { height: HEADER.height, flexShrink: 1, borderRadius: HEADER.height / 2 },
   clip: { borderRadius: HEADER.height / 2, flexGrow: 0 },
   row: { height: HEADER.height, alignItems: "center", paddingHorizontal: INSET },
   blob: { position: "absolute", left: 0, top: INSET, bottom: INSET, borderRadius: (HEADER.height - 2 * INSET) / 2 },
-  tab: { height: HEADER.height - 2 * INSET, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12 },
+  tab: { height: HEADER.height - 2 * INSET, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: PAD.roomy },
+  tight: { paddingHorizontal: PAD.tight },
 });

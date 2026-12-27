@@ -19,6 +19,7 @@ import Animated, {
   useComposedEventHandler,
   useReducedMotion,
   useSharedValue,
+  type AnimatedRef,
   type SharedValue,
 } from "react-native-reanimated";
 import { useTheme } from "@/theme";
@@ -33,6 +34,7 @@ export type { ReorderSlot } from "./ReorderCell";
 const BLOCK = 8;
 const OVERSCAN = 12;
 const NO_INSETS = { top: 0, bottom: 0 };
+const NONE: readonly never[] = [];
 
 type ScrollHandler = ReturnType<typeof useAnimatedScrollHandler>;
 
@@ -45,8 +47,12 @@ export interface ReorderListProps<T> {
   onMove: ((from: number, to: number) => void) | null;
   /** Le défilement (fil d'interface), écrit par la liste ; la page peut s'en servir (tête qui s'efface). */
   scrollY: SharedValue<number>;
-  /** Un gestionnaire de défilement de plus (mémoire de la page, balayage refermé…). */
+  /** Un gestionnaire de défilement de plus (la feuille qui porte la liste). */
   onScroll?: ScrollHandler;
+  /** Les gestionnaires de défilement de la page (la coquille, la mémoire de la page), composés avec le sien. */
+  handlers?: readonly ScrollHandler[];
+  /** La vue qui défile, quand la page la mène aussi (l'onglet retouché remonte). */
+  listRef?: AnimatedRef<Animated.ScrollView>;
   scrollProps?: Omit<ScrollViewProps, "onScroll" | "children" | "scrollEnabled">;
   header?: ReactElement | null;
   footer?: ReactElement | null;
@@ -66,10 +72,11 @@ export interface ReorderListProps<T> {
   live?: { lead: number; grip: ListGrip };
 }
 
-export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scrollY, onScroll, scrollProps, header, footer, edgeInsets = NO_INSETS, extraData, onStepped, bounds, liftedBackground, guard: Guard = Fragment, live }: ReorderListProps<T>) {
+export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scrollY, onScroll, handlers = NONE, listRef, scrollProps, header, footer, edgeInsets = NO_INSETS, extraData, onStepped, bounds, liftedBackground, guard: Guard = Fragment, live }: ReorderListProps<T>) {
   const theme = useTheme();
   const reduced = useReducedMotion();
-  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const ownRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollRef = listRef ?? ownRef;
   const viewport = useRef<View>(null);
   const listTop = useSharedValue(0);
   const viewportH = useSharedValue(0);
@@ -112,7 +119,7 @@ export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scro
     onMomentumBegin: moving,
     onMomentumEnd: resting,
   });
-  const scrollHandler = useComposedEventHandler(onScroll ? [own, onScroll] : [own]);
+  const scrollHandler = useComposedEventHandler([own, ...(onScroll ? [onScroll] : []), ...handlers]);
 
   // La fenêtre montée, recalculée au franchissement d'un paquet de rangées seulement.
   const [range, setRange] = useState(() => ({ first: 0, last: Math.min(count - 1, BLOCK * 2 + OVERSCAN - 1) }));

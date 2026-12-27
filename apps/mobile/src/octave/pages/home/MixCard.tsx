@@ -1,69 +1,65 @@
 /**
- * Octave mobile — la carte d'un MIX de l'accueil : une mosaïque de quatre
- * pochettes (ou une seule, `mixMosaic`), son nom, ses artistes (`mixTitle`,
- * `mixSubtitle`, les règles du bureau). Comme le bureau et comme un album :
- * toucher la carte OUVRE la page du mix (`OctaveHomeMixScreen`), le bouton rond
- * le LIT sans quitter l'accueil ; le mix en cours se reconnaît et le bouton le
- * met en pause ou le reprend.
+ * Octave mobile — un MIX du jour : son nom en grand, aux couleurs de sa première pochette, trois pochettes en éventail. Toucher : sa page ;
+ * le bouton l'écoute sans quitter l'accueil, et le met en pause ou le reprend quand c'est lui qui joue.
  */
-
 import { memo, useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { Pause, Play } from "lucide-react-native";
-import { mixContextId, mixMosaic, mixSubtitle, mixTitle } from "@tentacle-tv/shared/octave";
 import type { MusicHomeMix } from "@tentacle-tv/shared/music";
-import { PressableCard } from "@/components/ui";
-import { typography, useTheme, withAlpha } from "@/theme";
-import { usePagesContextId, usePagesPlayer, usePagesWantsPlay } from "../env/pagesPlayer";
-import { PlaylistArtwork } from "../ui/PlaylistArtwork";
+import { mixContextId, mixMosaic, mixSubtitle, mixTitle } from "@tentacle-tv/shared/octave";
+import { Press, RoundButton, SkinProvider, Title, Txt, useSkin } from "@/kit";
 import { useOctaveNav } from "../env/nav";
-import { accentTextOf } from "../ui/pageStyle";
+import { usePagesContextId, usePagesPlayer, usePagesWantsPlay } from "../env/pagesPlayer";
 import { playFrom } from "../env/playFrom";
-import { OctaveBrandFill } from "../../layout/OctaveBrandFill";
-import { useOctaveColors } from "../../theme/octaveColors";
+import { Artwork } from "../ui/Artwork";
+import { useCoverFace } from "../ui/useCoverFace";
+
+export const MIX_WIDTH = { phone: 236, pad: 276 } as const;
 
 export const MixCard = memo(function MixCard({ mix, width }: { mix: MusicHomeMix; width: number }) {
-  const { t, i18n } = useTranslation("music");
-  const theme = useTheme();
-  const colors = useOctaveColors();
-  const player = usePagesPlayer();
-  const nav = useOctaveNav();
-  const contextId = mixContextId(mix);
-  const current = usePagesContextId() === contextId;
-  const wantsPlay = usePagesWantsPlay();
-  const playing = current && wantsPlay;
   const urls = useMemo(() => mixMosaic(mix.tracks), [mix.tracks]);
-  const title = mixTitle(mix);
-  const name = title.key === "octaveHome.mixArtist" ? t(title.key, { artist: title.artist }) : t(title.key);
-  const toggle = () => {
-    if (!player) return;
-    if (current) player.toggle();
-    else playFrom(player, mix.tracks, 0, contextId);
-  };
-  const Icon = playing ? Pause : Play;
-  return (
-    <PressableCard onPress={() => nav.homeMix(mix.id)} style={{ width }} accessibilityRole="button" accessibilityLabel={t("octaveHome.mixOpen", { title: name })}>
-      <View>
-        <PlaylistArtwork urls={urls} size={width} radius={10} />
-        {/* Cible de 44 pt (pastille de 36 + marge de toucher) : lit sans ouvrir. */}
-        <Pressable onPress={toggle} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("octaveHome.mixPlay", { title: name })} style={[styles.badge, { borderColor: withAlpha(colors.onBrandFill, 0.7, colors.onBrandFill) }]}>
-          <OctaveBrandFill radius={18} />
-          <Icon size={16} color={colors.onBrandFill} fill={colors.onBrandFill} />
-        </Pressable>
-      </View>
-      <Text numberOfLines={1} style={[typography.bodyBold, styles.title, { color: current ? accentTextOf(theme) : theme.colors.text.primary }]}>
-        {name}
-      </Text>
-      <Text numberOfLines={2} style={[typography.caption, { color: theme.colors.text.tertiary }]}>
-        {mixSubtitle(mix, i18n.language)}
-      </Text>
-    </PressableCard>
-  );
+  const face = useCoverFace(`mix:${mix.id}`, urls[0]);
+  return <SkinProvider face={face}><Card mix={mix} width={width} urls={urls} /></SkinProvider>;
 });
 
-const styles = StyleSheet.create({
-  // Détachée de la mosaïque (souvent violet → rose elle aussi) : un liseré clair et une ombre portée.
-  badge: { position: "absolute", right: 8, bottom: 8, width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5, shadowColor: "#000", shadowOpacity: 0.45, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
-  title: { fontSize: 14, marginTop: 8 },
+function Card({ mix, width, urls }: { mix: MusicHomeMix; width: number; urls: readonly (string | null)[] }) {
+  const { t, i18n } = useTranslation("music");
+  const { styles } = useSkin();
+  const nav = useOctaveNav();
+  const player = usePagesPlayer();
+  const contextId = mixContextId(mix);
+  const current = usePagesContextId() === contextId;
+  const playing = usePagesWantsPlay() && current;
+  const title = mixTitle(mix);
+  const name = title.key === "octaveHome.mixArtist" ? t(title.key, { artist: title.artist }) : t(title.key);
+  const toggle = () => { if (current) player?.toggle(); else playFrom(player, mix.tracks, 0, contextId); };
+  return (
+    <Press label={t("octaveHome.mixOpen", { title: name })} onPress={() => nav.homeMix(mix.id)} scale={0.975} style={{ width }}>
+      <Animated.View style={[st.card, styles.fill.bg3]}>
+        <Title size="section" lines={2} style={st.name}>{name}</Title>
+        <Txt kind="cardNote" tone="ink2" lines={1} style={st.note}>{mixSubtitle(mix, i18n.language)}</Txt>
+        {urls.slice(0, 3).reverse().map((url, i, fan) => (
+          <View key={i} style={[st.cover, FAN[i + (3 - fan.length)]]}><Artwork url={url} size={COVER} radius={14} /></View>
+        ))}
+        <RoundButton kind="action" size={46} icon={playing ? "pause-fill" : "play-fill"} label={t("octaveHome.mixPlay", { title: name })} onPress={toggle} style={st.play} />
+      </Animated.View>
+    </Press>
+  );
+}
+
+const COVER = 108;
+/** L'éventail de la maquette : celle de devant est la première du mix. */
+const FAN = [
+  { right: 68, bottom: -24, transform: [{ rotate: "-14deg" }] },
+  { right: 38, bottom: -30, transform: [{ rotate: "-3deg" }] },
+  { right: 8, bottom: -36, transform: [{ rotate: "8deg" }] },
+];
+
+const st = StyleSheet.create({
+  card: { height: 204, borderRadius: 24, overflow: "hidden", padding: 18, borderCurve: "continuous" },
+  name: { maxWidth: "92%" },
+  note: { marginTop: 5 },
+  cover: { position: "absolute" },
+  play: { position: "absolute", left: 16, bottom: 16 },
 });
