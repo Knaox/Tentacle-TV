@@ -16,17 +16,28 @@ enum HDRMode: String {
   case hlg
 }
 
+/// Où en est la lecture. `inputBps` : ce que le flux reçoit, en bits par seconde ; 0 quand la réserve est pleine.
+struct MpvProgress {
+  let position: Double
+  let duration: Double
+  let cacheSeconds: Double
+  let inputBps: Double
+}
+
 /// Ce que le rendu remonte au moteur. Tous les appels arrivent sur le thread principal.
 protocol MpvRendererDelegate: AnyObject {
   func renderer(_ renderer: MpvRenderer, didLoad info: [String: Any])
   func renderer(_ renderer: MpvRenderer, didUpdateTracks tracks: [[String: Any]])
   /// Après la première image décodée : dimensions réelles et plage dynamique.
   func renderer(_ renderer: MpvRenderer, didUpdateVideoParams params: [String: Any])
-  func renderer(_ renderer: MpvRenderer, didUpdatePosition position: Double, duration: Double, cacheSeconds: Double)
+  func renderer(_ renderer: MpvRenderer, didUpdateProgress progress: MpvProgress)
+  /// L'image est là : la première d'un fichier, ou celle d'un saut.
+  func renderer(_ renderer: MpvRenderer, didRestartAt position: Double)
   func renderer(_ renderer: MpvRenderer, didChangePause isPaused: Bool)
   func renderer(_ renderer: MpvRenderer, didChangeBuffering isBuffering: Bool)
   func renderer(_ renderer: MpvRenderer, didSelectAudioOutput name: String)
-  func renderer(_ renderer: MpvRenderer, didFailWithError message: String)
+  /// `code` : `mpv_error`, 0 quand l'échec ne vient pas de mpv.
+  func renderer(_ renderer: MpvRenderer, didFailWithError message: String, code: Int)
   func rendererDidReachEnd(_ renderer: MpvRenderer)
 }
 
@@ -58,6 +69,10 @@ final class MpvRenderer {
 
   /// La demande de chargement en cours, lue par le gestionnaire FILE_LOADED (sur `queue`).
   var pendingConfig: MpvLoadConfig?
+  /// L'ouverture que mpv joue (sur `queue`), et celle que la vue attend (sur le principal) : entre les deux, un
+  /// évènement déjà parti est celui du fichier d'avant.
+  var loadNumber = 0
+  var awaitedLoad = 0
   /// Vrai entre FILE_LOADED et le chargement suivant : les changements de
   /// `track-list/count` ne sont remontés qu'une fois le fichier chargé.
   var fileLoaded = false

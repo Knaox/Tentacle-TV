@@ -14,6 +14,7 @@ final class MpvPlayerView: ExpoView {
 
   let onLoad = EventDispatcher()
   let onProgress = EventDispatcher()
+  let onRestart = EventDispatcher()
   let onBuffering = EventDispatcher()
   let onEnd = EventDispatcher()
   let onError = EventDispatcher()
@@ -34,7 +35,7 @@ final class MpvPlayerView: ExpoView {
     do {
       try engine.start()
     } catch {
-      onError(["message": "démarrage du rendu impossible : \(error.localizedDescription)"])
+      onError(["message": "démarrage du rendu impossible : \(error.localizedDescription)", "code": 0, "load": 0])
     }
   }
 
@@ -129,6 +130,15 @@ final class MpvPlayerView: ExpoView {
   }
 
   // MARK: - Réglages
+
+  func tune(reserveSeconds: Double?, seekBackoffSeconds: Double?) {
+    engine.renderer.tune(reserveSeconds: reserveSeconds, seekBackoffSeconds: seekBackoffSeconds)
+  }
+
+  /// Ce que mpv a en réserve ; la complétion arrive sur la file mpv.
+  func checkStream(completion: @escaping ([String: Any]) -> Void) {
+    engine.renderer.checkStream(completion: completion)
+  }
 
   func setSubtitleScale(_ scale: Double) {
     engine.renderer.setSubtitleScale(scale)

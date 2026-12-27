@@ -13,12 +13,14 @@ protocol MpvEngineDelegate: AnyObject {
   func engine(_ engine: MpvEngine, didLoad info: [String: Any])
   func engine(_ engine: MpvEngine, didUpdateTracks tracks: [[String: Any]])
   func engine(_ engine: MpvEngine, didUpdateVideoParams params: [String: Any])
-  func engine(_ engine: MpvEngine, didUpdateProgress position: Double, duration: Double, cacheSeconds: Double)
+  func engine(_ engine: MpvEngine, didUpdateProgress progress: MpvProgress)
+  /// L'image est là : la première d'un fichier, ou celle d'un saut.
+  func engine(_ engine: MpvEngine, didRestartAt position: Double)
   func engine(_ engine: MpvEngine, didChangePause isPaused: Bool)
   func engine(_ engine: MpvEngine, didChangeBuffering isBuffering: Bool)
   func engine(_ engine: MpvEngine, didChangePictureInPicture isActive: Bool)
   func engine(_ engine: MpvEngine, didChangeAirPlayRoute active: Bool)
-  func engine(_ engine: MpvEngine, didFailWithError message: String)
+  func engine(_ engine: MpvEngine, didFailWithError message: String, code: Int)
   func engineDidReachEnd(_ engine: MpvEngine)
 }
 
@@ -34,6 +36,8 @@ final class MpvEngine: NSObject {
   let nowPlaying = MpvNowPlayingManager.shared
 
   var currentConfig: MpvLoadConfig?
+  /// L'ouverture dont parlent les évènements remontés à JS.
+  var currentLoad: Int { currentConfig?.load ?? 0 }
   var cachedPosition: Double = 0
   var cachedDuration: Double = 0
   private(set) var intendedPlayState = false
@@ -140,7 +144,7 @@ final class MpvEngine: NSObject {
     do {
       try renderer.start()
     } catch {
-      delegate?.engine(self, didFailWithError: "relance du rendu impossible : \(error.localizedDescription)")
+      delegate?.engine(self, didFailWithError: "relance du rendu impossible : \(error.localizedDescription)", code: 0)
     }
   }
 

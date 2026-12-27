@@ -54,6 +54,21 @@ extension MpvRenderer {
     }
   }
 
+  /// Le flux s'est-il perdu sans erreur ? La réserve (`demuxer-cache-state`) le dit : `ended`, elle a atteint la fin
+  /// du flux ; `untilSeconds`, jusqu'où elle va. Vide : rien à lire.
+  func checkStream(completion: @escaping ([String: Any]) -> Void) {
+    onQueue { [weak self] in
+      guard let self, let handle = self.mpv,
+            let raw = self.getStringProperty(handle, "demuxer-cache-state"),
+            let state = (try? JSONSerialization.jsonObject(with: Data(raw.utf8))) as? [String: Any]
+      else { return completion([:]) }
+      var told: [String: Any] = [:]
+      if let ended = state["eof"] as? Bool { told["ended"] = ended }
+      if let until = state["cache-end"] as? Double { told["untilSeconds"] = until }
+      completion(told)
+    }
+  }
+
   private func technicalInfo(_ handle: OpaquePointer) -> [String: Any] {
     var info: [String: Any] = [:]
     if let width = getInt64(handle, "video-params/w") { info["videoWidth"] = Int(width) }
