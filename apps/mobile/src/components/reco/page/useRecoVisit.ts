@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useIsFocused } from "@react-navigation/native";
 import { askCore, readyCoreDoor, useCoreQuery } from "@tentacle-tv/api-client";
 import type { DiscoveryRecoPageView } from "@tentacle-tv/core/generated/DiscoveryRecoPageView";
 import { RECO_PAGE, withoutReco } from "../recoPage";
@@ -15,15 +16,22 @@ export function useRecoVisit() {
   const [pending, setPending] = useState<DiscoveryRecoPageView | null>(null);
   const latest = useRef(shown);
   latest.current = shown;
-  /** Tirer pour rafraîchir : la page relue se montre, on l'a demandée. */
-  const adopt = useRef(false);
+  /** Arriver sur l'onglet, ou tirer pour rafraîchir : on demande la page du moment, même si elle attendait déjà. */
+  const focused = useIsFocused();
+  const [asked, setAsked] = useState(0);
+  const newest = useRef(served);
+  newest.current = served;
+  useEffect(() => {
+    if (!focused || !newest.current) return;
+    setShown(newest.current);
+    setPending(null);
+  }, [focused, asked]);
 
   useEffect(() => {
     if (!served || served === latest.current) return undefined;
     const take = () => { setShown(served); setPending(null); };
     const door = readyCoreDoor();
-    if (!latest.current || adopt.current || !door) {
-      adopt.current = false;
+    if (!latest.current || !door) {
       take();
       return undefined;
     }
@@ -40,9 +48,9 @@ export function useRecoVisit() {
   }, [served]);
 
   const { reload } = query;
-  const refresh = useCallback(() => {
-    adopt.current = true;
-    return reload();
+  const refresh = useCallback(async () => {
+    await reload();
+    setAsked((count) => count + 1);
   }, [reload]);
   const showPending = useCallback(() => {
     setShown((was) => pending ?? was);
