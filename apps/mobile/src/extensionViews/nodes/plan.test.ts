@@ -60,6 +60,11 @@ describe("une rangée d'outils", () => {
     expect(both.search?.key).toBe("q");
     expect(searchOf(filters([field("search")], { live: false }))).toBeNull();
   });
+
+  it("n'offre pas deux fois le même champ quand deux filtres le portent", () => {
+    const sort = field("select", "sort");
+    expect(plan(filters([sort]), filters([sort, field("toggle", "veg")])).chips.map(({ key }) => key)).toEqual(["sort", "veg"]);
+  });
 });
 
 describe("une section", () => {

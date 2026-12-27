@@ -76,7 +76,7 @@ const st = StyleSheet.create({
   isolated: { isolation: "isolate" },
   percent: { position: "absolute", left: 9, top: 8 },
   percentLarge: { position: "absolute", left: 12, top: 10 },
-  band: { position: "absolute", left: 7, right: 7, bottom: 7, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9 },
+  band: { position: "absolute", left: 7, bottom: 7, maxWidth: "88%", flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9 },
   raised: { bottom: 18 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   word: { flexShrink: 1 },

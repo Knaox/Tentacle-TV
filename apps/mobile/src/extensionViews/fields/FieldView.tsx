@@ -1,8 +1,9 @@
 /** UN CHAMP d'une vue, avec les pièces de l'app : une saisie, un interrupteur, un curseur, des choix. */
 import { memo, useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { Chip, Field, Icon, OptionRow, Panel, Press, SearchField, Slider, SwitchRow, Tag, TextLink, Txt } from "@/kit";
+import { Chip, Field, Icon, Lines, OptionRow, Panel, Press, SearchField, Slider, SwitchRow, Tag, TextLink, Txt, useSkin } from "@/kit";
 import { haptic } from "@/utils/haptics";
 import type { ViewField, ViewValue } from "../types";
 import { boolOf, boundsOf, listOf, rangeOf, shownNumber, textOf } from "./values";
@@ -107,9 +108,11 @@ function Choices({ field, value, onChange, onDone, bare }: FieldViewProps) {
       ) : (
         <>
           {many && free.length >= 3 ? <TextLink tone="key" onPress={() => send(all ? [] : free)}>{t("selectAllFree", { count: free.length })}</TextLink> : null}
-          {field.options.map((one) => (many
-            ? <CheckLine key={one.value} title={one.label} note={one.hint} on={chosen.includes(one.value)} locked={one.disabled} onPress={() => pick(one.value)} />
-            : <OptionRow key={one.value} title={one.label} note={one.hint ?? undefined} on={chosen.includes(one.value)} disabled={one.disabled} onPress={() => pick(one.value)} />))}
+          <Lines>
+            {field.options.map((one) => (many
+              ? <CheckLine key={one.value} title={one.label} note={one.hint} on={chosen.includes(one.value)} locked={one.disabled} onPress={() => pick(one.value)} />
+              : <OptionRow key={one.value} title={one.label} note={one.hint ?? undefined} on={chosen.includes(one.value)} disabled={one.disabled} onPress={() => pick(one.value)} />))}
+          </Lines>
         </>
       )}
       {field.hint ? <Txt kind="note" tone="ink3" style={st.hint}>{field.hint}</Txt> : null}
@@ -119,17 +122,18 @@ function Choices({ field, value, onChange, onDone, bare }: FieldViewProps) {
 
 /** Un choix parmi plusieurs qu'on peut cocher ; verrouillé, il dit pourquoi au lieu de sa case. */
 function CheckLine({ title, note, on, locked, onPress }: { title: string; note: string | null; on: boolean; locked: boolean; onPress: () => void }) {
+  const { styles } = useSkin();
   const words = (
     <View style={st.grow}>
       <Txt kind="row" tone={locked ? "ink3" : "ink"}>{title}</Txt>
       {note && !locked ? <Txt kind="note" tone="ink3">{note}</Txt> : null}
     </View>
   );
-  if (locked) return <View accessible accessibilityLabel={[title, note].filter(Boolean).join(", ")} style={st.line}>{words}{note ? <Tag tone="ok">{note}</Tag> : null}</View>;
+  if (locked) return <View accessible accessibilityLabel={[title, note].filter(Boolean).join(", ")} style={st.line}>{words}{note ? <View><Tag tone="ok">{note}</Tag></View> : null}</View>;
   return (
     <Press role="checkbox" state={{ checked: on }} label={[title, note].filter(Boolean).join(", ")} scale={0.985} onPress={() => { haptic("select"); onPress(); }} style={st.line}>
       {words}
-      <Icon name={on ? "check_circle-fill" : "check_circle-regular"} size={24} tone={on ? "key" : "ink3"} />
+      {on ? <Icon name="check_circle-fill" size={24} tone="key" /> : <Animated.View style={[st.ring, styles.edge.line2]} />}
     </Press>
   );
 }
@@ -140,5 +144,7 @@ const st = StyleSheet.create({
   hint: { marginTop: 10 },
   second: { marginTop: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // Vide, le rond n'a pas de coche : une case grise cochée se lirait comme choisie.
+  ring: { width: 21, height: 21, margin: 1.5, borderRadius: 11, borderWidth: 1.8 },
   line: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8 },
 });

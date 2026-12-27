@@ -34,7 +34,7 @@ export function HeadRow({ head, back }: { head: PageHead; back?: { label: string
         {back ? <RoundButton kind="glass" size={HEADER.height} icon="arrow_left-bold" label={back.label} onPress={back.onPress} /> : null}
         {search && (open || typed) ? <SearchLine search={search} autoFocus={open} onClose={() => setOpen(false)} /> : (
           <>
-            <TabCapsule tabs={head.tabs} value={head.value} onChange={head.choose} label={head.title} />
+            <TabCapsule tabs={head.tabs} counted={pad} value={head.value} onChange={head.choose} label={head.title} />
             <View style={st.grow} pointerEvents="none" />
             {search ? <RoundButton kind="glass" size={HEADER.height} icon="magnifying_glass-regular" label={search.field.label} onPress={() => setOpen(true)} /> : null}
           </>

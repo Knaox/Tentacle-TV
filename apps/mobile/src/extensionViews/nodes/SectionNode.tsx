@@ -12,6 +12,8 @@ import { LineControls } from "./LineControls";
 import { Nodes } from "./Nodes";
 import { seeAllOf } from "./plan";
 
+const COUNT = /^\d[\d\s\u00a0\u202f]*$/;
+
 interface SectionNodeProps { node: NodeOf<"section">; at: string; first: boolean }
 
 export const SectionNode = memo(function SectionNode({ node, at, first }: SectionNodeProps) {
@@ -25,6 +27,8 @@ function OpenSection({ node, at, first }: SectionNodeProps) {
   const { act } = useViewScope();
   const { title, subtitle, actions, children } = node;
   const all = seeAllOf(node);
+  // Une phrase qui n'est qu'un nombre compte ce que la section porte : il se lit à côté du titre, pas sur une ligne à lui.
+  const count = subtitle && COUNT.test(subtitle) ? subtitle : null;
   const others = actions.filter((action) => action !== all?.action);
   const body = (
     <>
@@ -34,7 +38,7 @@ function OpenSection({ node, at, first }: SectionNodeProps) {
   );
   if (!title) return <View style={first ? null : st.untitled}>{subtitle ? <Txt kind="note" tone="ink3" style={st.note}>{subtitle}</Txt> : null}{body}</View>;
   return (
-    <Section title={title} note={subtitle ?? undefined} more={all?.action.label} onMore={all ? () => act(all.action, { at }) : undefined} style={first ? st.first : undefined}>
+    <Section title={title} note={count ? undefined : subtitle ?? undefined} aside={count && !all ? <Txt kind="strong" tone="ink3" num>{count}</Txt> : undefined} more={all?.action.label} onMore={all ? () => act(all.action, { at }) : undefined} style={first ? st.first : undefined}>
       {body}
     </Section>
   );

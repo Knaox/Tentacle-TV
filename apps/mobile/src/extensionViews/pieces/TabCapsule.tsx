@@ -18,9 +18,11 @@ interface TabCapsuleProps {
   value: string;
   onChange: (value: string) => void;
   label: string;
+  /** Les comptes à côté des mots : là où la place ne manque pas. La barre du bas dit déjà celui de l'extension. */
+  counted?: boolean;
 }
 
-export const TabCapsule = memo(function TabCapsule({ tabs, value, onChange, label }: TabCapsuleProps) {
+export const TabCapsule = memo(function TabCapsule({ tabs, value, onChange, label, counted }: TabCapsuleProps) {
   const { styles, mode } = useSkin();
   const still = useReducedMotion();
   const [places, setPlaces] = useState<Readonly<Record<string, LayoutRectangle>>>({});
@@ -53,7 +55,7 @@ export const TabCapsule = memo(function TabCapsule({ tabs, value, onChange, labe
           <View key={key} onLayout={(event) => measure(key, event.nativeEvent.layout)}>
             <Press role="tab" state={{ selected: on }} label={[word, badge?.label].filter(Boolean).join(", ")} hitSlop={{ top: 4, bottom: 4 }} scale={0.97} onPress={() => { if (!on) { haptic("select"); onChange(key); } }} style={st.tab}>
               <Txt kind="chip" tone={on ? "bg" : rest} lines={1} maxFontSizeMultiplier={1.15}>{word}</Txt>
-              {badge ? <Txt kind="tag" num tone={on ? "bg" : rest} maxFontSizeMultiplier={1.1}>{badge.label}</Txt> : null}
+              {badge && counted ? <Txt kind="tag" num tone={on ? "bg" : rest} maxFontSizeMultiplier={1.1}>{badge.label}</Txt> : null}
             </Press>
           </View>
         ))}
@@ -67,5 +69,5 @@ const st = StyleSheet.create({
   clip: { borderRadius: HEADER.height / 2, flexGrow: 0 },
   row: { height: HEADER.height, alignItems: "center", paddingHorizontal: INSET },
   blob: { position: "absolute", left: 0, top: INSET, bottom: INSET, borderRadius: (HEADER.height - 2 * INSET) / 2 },
-  tab: { height: HEADER.height - 2 * INSET, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 13 },
+  tab: { height: HEADER.height - 2 * INSET, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12 },
 });

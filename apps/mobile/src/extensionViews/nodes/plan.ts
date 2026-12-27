@@ -63,7 +63,8 @@ export function planTools(tools: readonly Tool[]): ToolPlan {
     else {
       const search = searchOf(tool);
       if (search && !plan.search) plan.search = search;
-      else plan.chips.push(...chipsOf(tool));
+      // Une clé déjà offerte par cette rangée ne l'est pas deux fois (un tri en tête, le même dans les filtres).
+      else plan.chips.push(...chipsOf(tool).filter(({ fields }) => !fields.every(({ key }) => plan.chips.some((chip) => chip.fields.some((field) => field.key === key)))));
     }
   }
   const main = choices.length === 1 ? choices[0] : choices.find(({ align }) => align === "end") ?? null;

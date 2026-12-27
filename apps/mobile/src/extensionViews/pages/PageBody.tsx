@@ -54,7 +54,7 @@ export const PageBody = memo(function PageBody({ doc, plan, onRefresh, onFace, s
   }, [tab, ref]);
   const room = WIDTH[doc.width ?? "wide"];
   const content = (
-    <Gutter style={[pictured ? st.below : null, pad && room ? { maxWidth: room, width: "100%", alignSelf: "center" } : null]}>
+    <Gutter style={[pictured ? st.below : st.top, pad && room ? { maxWidth: room, width: "100%", alignSelf: "center" } : null]}>
       {named && !pictured ? (
         <View style={st.head}>
           <GiantTitle size="page" max={pad ? 92 : 66}>{doc.title}</GiantTitle>
@@ -118,6 +118,7 @@ export function PageWaiting({ pictured }: { pictured?: boolean }) {
 const st = StyleSheet.create({
   fill: { flex: 1 },
   below: { paddingTop: 14 },
+  top: { paddingTop: 8 },
   head: { marginBottom: 18 },
   subtitle: { marginTop: 8, maxWidth: 560 },
   toolbar: { marginBottom: 18 },

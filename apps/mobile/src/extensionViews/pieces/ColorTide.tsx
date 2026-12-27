@@ -21,21 +21,22 @@ export const ColorTide = memo(function ColorTide({ share }: { share: number }) {
   const veil = useAnimatedStyle(() => ({ transform: [{ translateY: -level.value * height }] }), [height]);
   if (part >= 1) return null;
   return (
-    <View pointerEvents="none" style={st.frame} onLayout={(event: LayoutChangeEvent) => setHeight(event.nativeEvent.layout.height)}>
-      <Animated.View style={[st.veil, veil]}>
-        <View style={st.gray} />
-        <View style={st.shade} />
-      </Animated.View>
-      {part > 0 && height > 0 ? <Animated.View style={[st.edge, { top: height - 1.5 }, veil, styles.fill.key]} /> : null}
-    </View>
+    <>
+      {/* Le mélange se pose sur la couche SŒUR de l'image : plus bas dans l'arbre, il ne verrait que son propre cadre, vide. */}
+      <View pointerEvents="none" style={[st.frame, st.saturation]}><Animated.View style={[st.gray, veil]} /></View>
+      <View pointerEvents="none" style={st.frame} onLayout={(event: LayoutChangeEvent) => setHeight(event.nativeEvent.layout.height)}>
+        <Animated.View style={[st.shade, veil]} />
+        {part > 0 && height > 0 ? <Animated.View style={[st.edge, { top: height - 1.5 }, veil, styles.fill.key]} /> : null}
+      </View>
+    </>
   );
 });
 
 const st = StyleSheet.create({
   frame: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
-  veil: StyleSheet.absoluteFillObject,
   // La saturation d'un gris, posée sur l'image : ses formes et sa lumière restent, ses couleurs s'en vont.
-  gray: { ...StyleSheet.absoluteFillObject, backgroundColor: "#808080", mixBlendMode: "saturation" },
+  saturation: { mixBlendMode: "saturation" },
+  gray: { ...StyleSheet.absoluteFillObject, backgroundColor: "#808080" },
   shade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(12, 10, 16, 0.4)" },
   edge: { position: "absolute", left: 0, right: 0, height: 3 },
 });

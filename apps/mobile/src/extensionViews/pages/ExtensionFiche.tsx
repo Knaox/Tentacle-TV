@@ -5,7 +5,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Bone, Gutter, PageBelow, Panel, SkinProvider, Txt, useKitSize, useLook, useSceneHeight } from "@/kit";
+import { Bone, Gutter, PageBelow, Panel, SkinProvider, Txt, useContentWidth, useKitSize, useLook, useSceneHeight } from "@/kit";
 import { ScreenScroll } from "@/kit/navigation";
 import { FicheBar } from "@/components/detail/FicheBar";
 import type { Seed } from "../act/seeds";
@@ -67,10 +67,13 @@ function Loaded({ doc, header, view, seed }: { doc: ViewDocument; header: NodeOf
   const { pad } = useKitSize();
   const face = useMemo(() => faceOf(header, seed), [header, seed]);
   const height = useSceneHeight(face.backdrop ? "film" : "poster");
+  const room = useContentWidth();
   const drift = useDrift();
   const plan = useMemo(() => planPage(doc.body, true), [doc]);
   const { refresh } = view;
   const { lead, rounds, others } = useMemo(() => sortActions(header.actions), [header]);
+  // Le dernier bouton partage sa ligne avec les ronds s'il y garde un mot entier ; sinon ils ont la leur.
+  const shared = others.length > 0 && room - rounds.length * 60 >= 172;
   const at = "n.0";
   const journey = header.journey ?? null;
   const scene = (
@@ -94,8 +97,8 @@ function Loaded({ doc, header, view, seed }: { doc: ViewDocument; header: NodeOf
       {journey ? <Panel loose style={st.journey}><JourneyRibbon journey={journey} named /></Panel> : null}
       {others.length + rounds.length > 0 ? (
         <View style={st.actions}>
-          {others.map((action) => <View key={action.id} style={st.grow}><ActionButton action={action} at={at} wide /></View>)}
-          {rounds.map((action) => <ActionRound key={action.id} action={action} at={at} />)}
+          {others.map((action, rank) => <View key={action.id} style={rank === others.length - 1 && shared ? st.share : st.whole}><ActionButton action={action} at={at} wide /></View>)}
+          <View style={shared ? st.rounds : st.roundsAlone}>{rounds.map((action) => <ActionRound key={action.id} action={action} at={at} />)}</View>
         </View>
       ) : null}
       {header.text ? <Txt kind="lead" tone="ink2">{header.text}</Txt> : null}
@@ -125,7 +128,10 @@ export function FicheWaiting({ seed }: { seed: Seed | null }) {
 }
 
 const st = StyleSheet.create({
-  grow: { flexGrow: 1 },
+  whole: { width: "100%" },
+  share: { flex: 1 },
+  rounds: { flexDirection: "row", gap: 10 },
+  roundsAlone: { width: "100%", flexDirection: "row", justifyContent: "space-evenly" },
   story: { maxWidth: 600, marginTop: 12 },
   padJourney: { maxWidth: 520, marginTop: 18 },
   padActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 20 },
