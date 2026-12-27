@@ -31,10 +31,11 @@ export function PlayerScreen(target: PlayTarget) {
 function Player(target: PlayTarget) {
   const layout = usePlayerLayout();
   const { back } = useScreenBack();
-  const player = usePlayer(target, back);
+  const turn = useTurn();
+  const { straighten } = turn;
+  const player = usePlayer(target, back, straighten);
   const { session, view, pip, cast, airPlay, picture, setPicture } = player;
   const chrome = useWtPlayerChrome(target.itemId);
-  const turn = useTurn();
   useStillScreen();
   useDevHandle(player);
 
