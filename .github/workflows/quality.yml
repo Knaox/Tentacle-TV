@@ -138,8 +138,10 @@ jobs:
       - name: Typecheck
         run: eval pnpm $QUALITY_FILTER --if-present run typecheck
 
+      # `--no-bail` : un paquet en échec n'arrête pas les suivants. Le run est rouge pareil, mais il dit TOUT d'un coup
+      # (27/12 : le premier échec en cachait peut-être neuf autres, un passage de GitHub chacun).
       - name: Tests
-        run: eval pnpm $QUALITY_FILTER --if-present run test
+        run: eval pnpm $QUALITY_FILTER --no-bail --if-present run test
 
   # Le RUST — le moteur (`core/`, avec la façade et la mise à jour de `apps/desktop/crates/`) et le bureau GPUI
   # (`apps/desktop/`) : fmt, clippy sans un avertissement, essais, zones, thème — `apps/desktop/packaging/check.sh`,
