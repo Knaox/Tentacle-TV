@@ -22,7 +22,6 @@ import {
   setPairingToken,
   setConfigBackendUrl,
   setStreamingConfigBackendUrl,
-  primeBitrateMeasure,
   setNotificationsBackendUrl,
   setPushBackendUrl,
   setPushToken,
@@ -53,7 +52,6 @@ import { PushRegistrationSync } from "@/hooks/usePushRegistration";
 import { TranscodeCleanupSync } from "@/providers/TranscodeCleanupSync";
 import { SessionChannelSync } from "@/session/SessionChannelSync";
 import { StorageReadyContext } from "./StorageReadyContext";
-import { MOBILE_BITRATE_MEASURE } from "@/utils/bitrateMeasureOptions";
 
 interface AppProvidersProps {
   storage: StorageAdapter;
@@ -178,12 +176,15 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
   );
 }
 
-/** Sync direct streaming config — same logic as web DirectStreamingSync */
+/**
+ * Sync direct streaming config — same logic as web DirectStreamingSync. Sans la mesure de débit du web : au mobile, c'est le
+ * moteur qui mène la lecture et mesure, au moment de lire ; ici, elle rapatriait 3 Mo à chaque ouverture pour personne.
+ */
 function DirectStreamingSync({ storage }: { storage: StorageAdapter }) {
   const client = useJellyfinClient();
   const qc = useQueryClient();
   const token = storage.getItem("tentacle_token");
-  const { data, isFetched } = useStreamingConfig(token);
+  const { data } = useStreamingConfig(token);
 
   useEffect(() => {
     if (data?.enabled && data.mediaBaseUrl && data.jellyfinToken) {
@@ -195,14 +196,7 @@ function DirectStreamingSync({ storage }: { storage: StorageAdapter }) {
     } else {
       client.setDirectStreaming(null);
     }
-    // Préchauffage de la mesure de débit (miroir TV/web) : la PREMIÈRE lecture
-    // après le lancement peut déjà être capée — cache 10 min, fire-and-forget.
-    // Sur la voie que prendront les segments, une fois la config CONNUE : une
-    // mesure du proxy prise avant ne dirait rien du direct (et coûterait 6 Mo).
-    // Remesurée quand la voie change — direct ouvert, ou coupé (hors du réseau
-    // local) ; une voie inchangée garde sa mesure.
-    if (token && isFetched) primeBitrateMeasure(client, MOBILE_BITRATE_MEASURE);
-  }, [client, data, token, isFetched]);
+  }, [client, data]);
 
   useEffect(() => {
     client.setOnDirectStreamingFail(() => {
