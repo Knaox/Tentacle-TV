@@ -6,10 +6,8 @@
 use serde_json::Value;
 
 use super::order::PlayerEngine;
-use super::report::PlayerFault;
 use super::seat::Seat;
 use super::setup::{MobileSystem, PlayerDevice};
-use super::state::Session;
 use crate::context::CoreContext;
 use crate::playback::device::{
     FULL_PLAYBACK_RIGHTS, MobileEngineInput, MobileEngineSetting, MobileEngineSettings, PlaybackRights,
@@ -30,12 +28,14 @@ pub(super) struct EngineSeat {
     device: PlayerDevice,
     /// Le son sort sur AirPlay.
     air_play: bool,
+    /// Une télé a la main.
+    pub cast: bool,
     /// Ce que les flux du titre demandent.
     automatic: PlayerEngine,
     /// Imposé par un repli, pour le reste de la séance.
-    forced: Option<PlayerEngine>,
+    pub(super) forced: Option<PlayerEngine>,
     /// Les replis déjà faits.
-    falls: u32,
+    pub(super) falls: u32,
     /// Aucune lecture directe : la prochaine négociation demande une conversion.
     pub convert: bool,
     /// Le lecteur du système a une chance de lire ce fichier tel quel.
@@ -52,6 +52,7 @@ impl EngineSeat {
         Self {
             device,
             air_play,
+            cast: false,
             automatic: PlayerEngine::Mpv,
             forced: None,
             falls: 0,
@@ -63,6 +64,9 @@ impl EngineSeat {
     }
 
     pub fn chosen(&self) -> PlayerEngine {
+        if self.cast {
+            return PlayerEngine::Cast;
+        }
         if self.air_play {
             return PlayerEngine::System;
         }
@@ -130,7 +134,7 @@ impl EngineSeat {
     }
 
     /// Une lecture directe a échoué : l'autre lecteur, s'il a une chance.
-    fn other(&self) -> Option<PlayerEngine> {
+    pub(super) fn other(&self) -> Option<PlayerEngine> {
         let PlayerDevice::Mobile { mpv, .. } = self.device else {
             return None;
         };
@@ -140,6 +144,7 @@ impl EngineSeat {
         match self.automatic {
             PlayerEngine::Mpv => self.system_plausible.then_some(PlayerEngine::System),
             PlayerEngine::System => mpv.then_some(PlayerEngine::Mpv),
+            PlayerEngine::Cast => None,
         }
     }
 }
@@ -197,50 +202,11 @@ async fn rights_of(context: &CoreContext) -> PlaybackRights {
     }
 }
 
-impl Session {
-    /// Un repli, s'il en reste un pour cet échec : l'autre lecteur après une lecture directe, puis une conversion.
-    /// Une conversion qui échoue à son tour descend d'un palier : redemandée telle quelle, Jellyfin rendrait la même.
-    fn next_fall(&mut self) -> bool {
-        if !matches!(self.setup.device, PlayerDevice::Mobile { .. }) || self.engine.falls >= 2 {
-            return false;
-        }
-        self.engine.falls += 1;
-        let direct = self.stream.as_ref().is_some_and(|stream| stream.is_direct_play);
-        if direct && let Some(other) = self.engine.other() {
-            self.engine.forced = Some(other);
-            return true;
-        }
-        if !direct && let Some(lighter) = self.lighter() {
-            self.pick_quality(&lighter);
-        }
-        self.engine.convert = true;
-        // Une conversion se lit partout : par le lecteur du système.
-        self.engine.forced = Some(PlayerEngine::System);
-        true
-    }
-}
-
 impl Seat {
     pub(super) async fn decide_engine(&self, watch: &WatchItem) -> Option<EngineSeat> {
         let (mut engine, version) = self.with(|session| (session.engine.clone(), session.version.clone()))?;
         engine.decide(&self.context, watch, version.as_deref()).await;
         Some(engine)
-    }
-
-    /// Un échec du lecteur que l'on peut contourner, sans rien demander à personne. Jamais pour un titre gardé, ni pour
-    /// une ouverture remplacée ; jamais au bureau, où l'échec se dit.
-    pub(super) fn fall_back(&self, fault: &PlayerFault) -> bool {
-        let at = self.with(|session| {
-            let told = matches!(fault, PlayerFault::Replaced | PlayerFault::MissingFile);
-            if told || session.kept.is_some() || session.outage_silences() || !session.next_fall() {
-                return None;
-            }
-            Some(session.resting_place())
-        });
-        let Some(at) = at.flatten() else { return false };
-        log::info!("[lecteur] lecture en échec : un autre chemin est essayé");
-        self.reopen(at);
-        true
     }
 
     /// Le son part sur AirPlay, ou en revient : le lecteur change s'il le faut, à la même position.

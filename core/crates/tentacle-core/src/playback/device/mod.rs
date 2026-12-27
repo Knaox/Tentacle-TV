@@ -24,6 +24,7 @@ mod rights_quality;
 mod rights_query;
 mod rights_stream;
 mod rights_verdict;
+mod screen_mode;
 mod verdict;
 mod verdict_types;
 mod video_support;
@@ -72,6 +73,7 @@ pub use rights_quality::{
 pub use rights_query::{RightsQuery, query_param};
 pub use rights_stream::stream_conversions;
 pub use rights_verdict::{built_url_refusal, negotiated_refusal, rights_bitrate, upfront_refusal};
+pub use screen_mode::{ScreenMode, film_frame_rate, screen_mode};
 pub use verdict::{device_audio_path, device_playback_verdict, normalize_audio_codec};
 pub use verdict_types::{
     DEVICE_NOTICES, DeviceAudioPath, DeviceNotice, DevicePlayMethod, DevicePlaybackInput, DevicePlaybackVerdict,

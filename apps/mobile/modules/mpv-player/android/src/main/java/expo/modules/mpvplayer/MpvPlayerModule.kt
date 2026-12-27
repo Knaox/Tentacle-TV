@@ -49,7 +49,7 @@ class MpvPlayerModule : Module() {
 
         View(MpvPlayerView::class) {
             Events(
-                "onLoad", "onProgress", "onBuffering", "onEnd", "onError", "onTracksChanged",
+                "onLoad", "onProgress", "onRestart", "onBuffering", "onEnd", "onError", "onTracksChanged",
                 "onVideoParams", "onPipChanged", "onPlaybackStateChange", "onAirPlayRoute",
             )
 
@@ -76,6 +76,10 @@ class MpvPlayerModule : Module() {
             AsyncFunction("addSubtitle") { view: MpvPlayerView, url: String, select: Boolean -> view.renderer.addSubtitle(url, select) }
             AsyncFunction("getTracks") { view: MpvPlayerView -> view.renderer.getTracks() }
             AsyncFunction("getTechnicalInfo") { view: MpvPlayerView -> view.renderer.getTechnicalInfo() }
+            AsyncFunction("tune") { view: MpvPlayerView, reserveSeconds: Double?, seekBackoffSeconds: Double? ->
+                view.renderer.tune(reserveSeconds, seekBackoffSeconds)
+            }
+            AsyncFunction("checkStream") { view: MpvPlayerView -> view.renderer.checkStream() }
             AsyncFunction("startPictureInPicture") { view: MpvPlayerView -> view.startPictureInPicture() }
             AsyncFunction("stopPictureInPicture") { view: MpvPlayerView -> view.stopPictureInPicture() }
             AsyncFunction("isPictureInPictureSupported") { view: MpvPlayerView -> view.isPictureInPictureSupported() }

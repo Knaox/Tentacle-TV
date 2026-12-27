@@ -22,11 +22,24 @@ export interface SheetFrame {
   width?: number;
   maxHeight: number;
   radius: number;
+  /** Ce que son contenu laisse libre à droite, en plus de sa marge : l'îlot d'un téléphone couché. */
+  spare?: number;
 }
+
+/** La marge d'un contenu de feuille, à droite comme à gauche. */
+export const SHEET_GUTTER = 20;
+/** L'écart d'une feuille au bord de l'écran, au bord droit. */
+const SIDE_GAP = 10;
 
 export function sheetFrame(placement: SheetPlacement, pad: boolean, room: SheetRoom): SheetFrame {
   if (placement === "side" && (pad || room.width > room.height)) {
-    return { shape: "side", right: 10 + room.safeRight, top: 10, bottom: 10, width: pad ? 400 : 350, maxHeight: room.height - 20, radius: 28 };
+    // Elle va jusqu'au bord : une bande du film ne traîne pas derrière elle. C'est son contenu qui évite l'îlot.
+    const spare = Math.max(0, room.safeRight - SIDE_GAP - SHEET_GUTTER);
+    // Sous la barre d'état d'une tablette : l'heure et la batterie ne se posent pas sur son titre.
+    const top = SIDE_GAP + room.safeTop;
+    return {
+      shape: "side", right: SIDE_GAP, top, bottom: SIDE_GAP, width: (pad ? 400 : 350) + spare, maxHeight: room.height - top - SIDE_GAP, radius: 28, spare,
+    };
   }
   if (pad) {
     const width = Math.min(500, room.width - 80);

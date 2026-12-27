@@ -5,6 +5,9 @@
 // adaptation Tentacle TV : une seule énumération, résolution par ff-index.
 package expo.modules.mpvplayer
 
+import org.json.JSONException
+import org.json.JSONObject
+
 /** Toutes les pistes telles que mpv les voit, avec l'identité qui compte pour Jellyfin. */
 internal fun MpvRenderer.trackList(handle: MPVLib): List<Map<String, Any>> {
     val tracks = mutableListOf<Map<String, Any>>()
@@ -85,6 +88,19 @@ fun MpvRenderer.addSubtitle(url: String, select: Boolean) {
     val handle = mpv ?: return
     handle.command(arrayOf("sub-add", url, if (select) "select" else "auto"))
     if (select) applyBidiMode(handle, handle.getPropertyInt("sid") ?: -1)
+}
+
+/**
+ * Le flux s'est-il perdu sans erreur ? La réserve (`demuxer-cache-state`) le dit : `ended`, elle a atteint la fin du
+ * flux ; `untilSeconds`, jusqu'où elle va. Vide : rien à lire.
+ */
+fun MpvRenderer.checkStream(): Map<String, Any> {
+    val raw = mpv?.getPropertyString("demuxer-cache-state") ?: return emptyMap()
+    val state = try { JSONObject(raw) } catch (e: JSONException) { return emptyMap() }
+    val told = mutableMapOf<String, Any>()
+    if (state.has("eof")) told["ended"] = state.optBoolean("eof")
+    if (state.has("cache-end")) told["untilSeconds"] = state.optDouble("cache-end")
+    return told
 }
 
 /** Instantané pour le panneau « Détails ». */

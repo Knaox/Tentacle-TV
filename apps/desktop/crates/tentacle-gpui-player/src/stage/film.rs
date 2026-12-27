@@ -83,7 +83,7 @@ impl PlayerStage {
                 heading: Heading::of(watch.as_deref()),
                 chapters: watch
                     .as_ref()
-                    .map(|watch| chapters::of(&watch.item))
+                    .map(|watch| chapters::of(&watch.chapters))
                     .unwrap_or_default(),
                 ribbon: Some(RibbonSource::new(&item, picture.as_deref())),
                 picture,

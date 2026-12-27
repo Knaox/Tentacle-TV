@@ -168,7 +168,7 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
             <DirectStreamingSync storage={storage} />
             <SessionChannelSync token={storageReady && serverUrl ? token : null} />
             <PushRegistrationSync storage={storage} serverUrl={serverUrl} />
-            <TranscodeCleanupSync serverUrl={serverUrl} />
+            <TranscodeCleanupSync />
             {children}
           </JellyfinClientContext.Provider>
           </StorageReadyContext.Provider>

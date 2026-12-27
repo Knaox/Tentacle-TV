@@ -15,7 +15,7 @@ pub(crate) use identity::fnv1a_64;
 mod js_body;
 pub mod models;
 
-pub use api_key::with_direct_api_key;
+pub use api_key::{with_direct_api_key, with_relay_api_key};
 pub use auth_watch::AuthWatch;
 pub use client::{JellyfinAccess, JellyfinClient, JellyfinRequest, JellyfinRoute};
 pub use error::JellyfinError;

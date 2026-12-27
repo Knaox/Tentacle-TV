@@ -4,21 +4,22 @@
 use std::rc::Rc;
 
 use super::ahead::Groundwork;
+use super::cast::{UNREACHABLE, load_for_the_tv};
 use super::link;
 use super::load::{Handing, image_subtitle};
 use super::order::PlayerEngine;
 use super::quality::{Tier, cap_for, drop_of, ladder_of};
 use super::reports::Dispatch;
 use super::seat::Seat;
-use super::setup::{MobileSystem, PlayerDevice};
+use super::setup::PlayerDevice;
 use super::state::{Refused, Session};
 use super::view::PlayerOpening;
 use crate::connectivity::{self, ConnectivityIntent};
 use crate::context::CoreContext;
 use crate::door::Refusal;
-use crate::playback::device::PlaybackRights;
+use crate::playback::device::{PlaybackRefusal, PlaybackRights};
 use crate::playback::open::{
-    NativeStreamOptions, PlaybackOpenInput, PlaybackOpenOutcome, PlaybackOpening, open_playback,
+    NativeStreamOptions, PlaybackOpenFailure, PlaybackOpenInput, PlaybackOpenOutcome, PlaybackOpening, open_playback,
 };
 use crate::playback::profile::{MobileProfile, PlaybackProfileRequest};
 use crate::playback::tracking::TrackingPlaybackProps;
@@ -50,6 +51,12 @@ pub(super) async fn open(
     request: &OpenRequest,
     rights: Option<PlaybackRights>,
 ) -> Result<PlaybackOpening, Refused> {
+    // Une télé ne lit presque rien tel quel : sans le droit de convertir, autant le dire avant de lui parler.
+    if request.engine == PlayerEngine::Cast && rights.is_some_and(|rights| !rights.video_transcoding) {
+        return Err(Refused::Answer(PlaybackOpenFailure::Refusal {
+            refusal: PlaybackRefusal::ConversionNotAllowed,
+        }));
+    }
     let input = PlaybackOpenInput {
         item_id: request.item_id.clone(),
         profile: profile_of(device, watch, request),
@@ -74,6 +81,7 @@ pub(super) async fn open(
 
 fn profile_of(device: PlayerDevice, watch: &WatchItem, request: &OpenRequest) -> PlaybackProfileRequest {
     match device {
+        _ if request.engine == PlayerEngine::Cast => PlaybackProfileRequest::Cast,
         PlayerDevice::Desktop => PlaybackProfileRequest::Mpv,
         PlayerDevice::Mobile {
             system, av1_hardware, ..
@@ -97,9 +105,10 @@ fn profile_of(device: PlayerDevice, watch: &WatchItem, request: &OpenRequest) ->
 fn native_options(device: PlayerDevice, request: &OpenRequest) -> Option<NativeStreamOptions> {
     match device {
         PlayerDevice::Desktop => None,
-        PlayerDevice::Mobile { system, .. } => Some(NativeStreamOptions {
+        PlayerDevice::Mobile { .. } => Some(NativeStreamOptions {
             manifest_subtitles: Some(false),
-            token_in_proxy_url: system == MobileSystem::Ios,
+            // L'adresse suffit à elle seule : ni en-tête à poser, ni session à prêter à AirPlay ou à une télé.
+            token_in_proxy_url: true,
             subtitle_stream_index: request.subtitle,
         }),
     }
@@ -249,7 +258,17 @@ impl Seat {
                 reopening: asked.renegotiation,
             })
         });
-        let Some(load) = load else { return };
+        let Some(mut load) = load else { return };
+        if load.engine == PlayerEngine::Cast {
+            let container = opening
+                .media_source
+                .get("Container")
+                .and_then(serde_json::Value::as_str);
+            let Some(theirs) = load_for_the_tv(context, load, container) else {
+                return self.refused(asked.number, cap, Refused::Code(UNREACHABLE));
+            };
+            load = theirs;
+        }
         self.hand_over(load);
         self.with(|session| {
             session.cap = cap;

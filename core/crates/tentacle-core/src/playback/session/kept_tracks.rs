@@ -4,6 +4,7 @@
 //! choisit une ; rien n'est renvoyé au lecteur si c'est déjà la bonne.
 
 use super::kept::file_key;
+use super::lines::flag_words;
 use super::order::{PlayerAudioPick, PlayerOrder, PlayerSubtitle};
 use super::report::PlayerListedTrack;
 use super::seat::Seat;
@@ -15,7 +16,7 @@ use crate::offline::engine::local_playback::OfflineLocalSource;
 use crate::offline::rules::local_playback::{
     OfflineLocalTrackInput, format_local_track_label, parse_side_car_file_name,
 };
-use crate::playback::tracks::{LocalSubtitlePick, LocalTrack, TrackLine, TrackWords, describe_track};
+use crate::playback::tracks::{LocalSubtitlePick, LocalTrack, TrackLine, describe_track};
 use crate::playback::watch::WatchTrack;
 
 /// Une piste DU fichier.
@@ -50,11 +51,7 @@ fn beside(file_name: &str) -> OfflineLocalTrackInput {
 fn named(rank: usize, input: OfflineLocalTrackInput, locale: &str, words: &PlayerTrackWords) -> WatchTrack {
     let fallback = words.fallback.replace("{{index}}", &(rank + 1).to_string());
     let label = format_local_track_label(&input, locale, &fallback);
-    let flags = TrackWords {
-        default: words.default.clone(),
-        forced: words.forced.clone(),
-        external: words.external.clone(),
-    };
+    let flags = flag_words(words);
     // La langue d'abord, ce qui la précise dessous : la règle sépare par un cadratin ce qu'elle a trouvé dans le titre.
     let line = describe_track(&label.replace(" — ", " - "), &flags);
     WatchTrack {

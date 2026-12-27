@@ -34,8 +34,8 @@ export type Playable = string | PlayTarget;
 const targetOf = (what: Playable): PlayTarget => (typeof what === "string" ? { itemId: what } : what);
 
 /** La même visée, pour le moteur : ouvrir ce qu'on a visé exige la même demande. */
-export function engineTarget({ itemId, version, startSeconds }: PlayTarget): PlayerTarget {
-  return { itemId, version: version ?? null, startSeconds: startSeconds ?? null };
+export function engineTarget({ itemId, version, startSeconds, fromServer }: PlayTarget): PlayerTarget {
+  return { itemId, version: version ?? null, startSeconds: startSeconds ?? null, fromServer: fromServer ?? false };
 }
 
 /** Le doigt se pose sur « Lire » : préparer la lecture. Sans moteur prêt, ou refusé : rien ne se passe. */

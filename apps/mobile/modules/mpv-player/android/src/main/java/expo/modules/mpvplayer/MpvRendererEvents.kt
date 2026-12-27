@@ -22,10 +22,9 @@ internal object MpvRendererEvents {
             handle.command(arrayOf("sub-add", external.url, if (external.select) "select" else "auto"))
             if (external.select) externalSelected = true
         }
-        config?.initialAudioFfIndex?.let { ffIndex ->
-            renderer.trackId(handle, ffIndex, "audio")?.let { handle.setPropertyInt("aid", it) }
-        }
-        val initialSubtitle = config?.initialSubtitleFfIndex?.let { renderer.trackId(handle, it, "sub") }
+        val initialAudio = config?.audioId ?: config?.initialAudioFfIndex?.let { renderer.trackId(handle, it, "audio") }
+        initialAudio?.let { handle.setPropertyInt("aid", it) }
+        val initialSubtitle = config?.subtitleId ?: config?.initialSubtitleFfIndex?.let { renderer.trackId(handle, it, "sub") }
         when {
             externalSelected -> renderer.applyBidiMode(handle, handle.getPropertyInt("sid") ?: -1)
             initialSubtitle != null -> {
@@ -70,14 +69,17 @@ internal object MpvRendererEvents {
                 }
                 if (value != renderer.isPaused) {
                     renderer.isPaused = value
-                    renderer.notify { it.rendererDidChangePause(value) }
+                    renderer.notify(always = true) { it.rendererDidChangePause(value) }
                 }
             }
             "paused-for-cache" -> {
                 renderer.pausedForCache = value
                 renderer.reportBuffering()
             }
-            "eof-reached" -> if (value && renderer.fileLoaded) renderer.notify { it.rendererDidEnd() }
+            "eof-reached" -> if (value && renderer.fileLoaded) {
+                notifyPosition(renderer)
+                renderer.notify { it.rendererDidEnd() }
+            }
         }
     }
 
@@ -102,21 +104,31 @@ internal object MpvRendererEvents {
             }
             "time-pos" -> {
                 renderer.cachedPosition = value
-                val now = System.currentTimeMillis()
-                if (renderer.isSeeking || now - renderer.lastProgressUpdateTime >= 500) {
-                    renderer.lastProgressUpdateTime = now
-                    notifyPosition(renderer)
-                }
+                if (renderer.isSeeking) notifyPosition(renderer) else tellProgressWhenDue(renderer)
             }
-            "demuxer-cache-duration" -> renderer.cachedCacheSeconds = value
+            "demuxer-cache-duration" -> {
+                renderer.cachedCacheSeconds = value
+                // Le film n'avance pas encore : seule sa réserve dit ce que le lien porte.
+                if (renderer.isLoading || renderer.pausedForCache) tellProgressWhenDue(renderer)
+            }
         }
+    }
+
+    /** Deux fois par seconde au plus : chaque image traverserait le pont sinon. */
+    private fun tellProgressWhenDue(renderer: MpvRenderer) {
+        val now = System.currentTimeMillis()
+        if (now - renderer.lastProgressUpdateTime < 500) return
+        renderer.lastProgressUpdateTime = now
+        notifyPosition(renderer)
     }
 
     private fun notifyPosition(renderer: MpvRenderer) {
         val position = renderer.cachedPosition
         val duration = renderer.cachedDuration
         val cache = renderer.cachedCacheSeconds
-        renderer.notify { it.rendererDidProgress(position, duration, cache) }
+        // `cache-speed` : des octets par seconde.
+        val inputBps = (renderer.mpv?.getPropertyDouble("cache-speed") ?: 0.0) * 8
+        renderer.notify { it.rendererDidProgress(position, duration, cache, inputBps) }
     }
 
     fun onEvent(renderer: MpvRenderer, eventId: Int) {
@@ -130,6 +142,8 @@ internal object MpvRendererEvents {
             MPVLib.MPV_EVENT_PLAYBACK_RESTART -> {
                 renderer.isSeeking = false
                 renderer.updateLoading(false)
+                val position = renderer.mpv?.getPropertyDouble("time-pos") ?: renderer.cachedPosition
+                renderer.notify { it.rendererDidRestart(position) }
             }
             MPVLib.MPV_EVENT_END_FILE -> onEndFile(renderer)
             MPVLib.MPV_EVENT_SHUTDOWN -> Log.w(MpvRenderer.TAG, "mpv arrêté")

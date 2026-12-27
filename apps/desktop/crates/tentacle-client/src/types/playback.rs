@@ -60,8 +60,8 @@ pub use tentacle_core::playback::tracking::TrackingPlaybackProps;
 pub use tentacle_core::playback::trickplay::TrickplaySelection;
 pub use tentacle_core::playback::watch::{
     EpisodesPanel as PlaybackEpisodesPanel, EpisodesRow as PlaybackEpisodesRow,
-    EpisodesSeason as PlaybackEpisodesSeason, WatchEpisode as PlaybackWatchEpisode, WatchItem as PlaybackWatchItem,
-    WatchTrack as PlaybackWatchTrack,
+    EpisodesSeason as PlaybackEpisodesSeason, WatchChapter as PlaybackWatchChapter,
+    WatchEpisode as PlaybackWatchEpisode, WatchItem as PlaybackWatchItem, WatchTrack as PlaybackWatchTrack,
 };
 // ── lecteur : la ligne d'une piste dans le panneau (le nom, puis la langue et le codec).
 pub use tentacle_core::playback::tracks::TrackLine as PlaybackTrackLine;

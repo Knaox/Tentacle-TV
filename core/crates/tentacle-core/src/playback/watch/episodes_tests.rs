@@ -42,7 +42,8 @@ fn the_panel_opens_on_the_season_being_watched() {
         assert_eq!(panel["seasons"][0]["selected"], false);
         assert_eq!(
             panel["seasons"][1],
-            json!({ "id": "saison2", "name": "Saison 2", "selected": true, "playing": true })
+            json!({ "id": "saison2", "name": "Saison 2", "selected": true, "playing": true, "number": 2.0,
+                "ownName": null, "episodeCount": null, "watched": false })
         );
         let rows = panel["episodes"].as_array().cloned().unwrap_or_default();
         assert_eq!(rows.len(), 3);

@@ -19,10 +19,12 @@ extension MpvRenderer {
     if isOnQueue { work() } else { queue.async(execute: work) }
   }
 
-  /// Remonte au délégué, sur le thread principal.
-  func notify(_ block: @escaping (MpvRenderer, MpvRendererDelegate) -> Void) {
+  /// Remonte au délégué, sur le thread principal. Appelé DEPUIS `queue` : un fait d'une ouverture dépassée s'écarte.
+  /// `always` : un fait du lecteur lui-même (sa pause), quel que soit le fichier.
+  func notify(always: Bool = false, _ block: @escaping (MpvRenderer, MpvRendererDelegate) -> Void) {
+    let told = loadNumber
     DispatchQueue.main.async { [weak self] in
-      guard let self, let delegate = self.delegate else { return }
+      guard let self, let delegate = self.delegate, always || told == self.awaitedLoad else { return }
       block(self, delegate)
     }
   }
@@ -124,6 +126,8 @@ extension MpvRenderer {
       ("demuxer-cache-duration", MPV_FORMAT_DOUBLE),
       ("current-ao", MPV_FORMAT_STRING),
       ("video-params/gamma", MPV_FORMAT_STRING),
+      // `keep-open` garde la dernière image : la fin d'un film ne se dit QUE là, jamais par END_FILE.
+      ("eof-reached", MPV_FORMAT_FLAG),
     ]
     for (name, format) in properties {
       mpv_observe_property(handle, 0, name, format)

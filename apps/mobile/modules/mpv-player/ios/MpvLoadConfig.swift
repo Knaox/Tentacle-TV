@@ -10,10 +10,14 @@ struct MpvExternalSubtitle {
 }
 
 /// Ce que JS demande à `loadfile` : la source, ses en-têtes, la position de
-/// départ et la sélection initiale des pistes. La sélection s'exprime en
-/// `ff-index` — l'index ffprobe, celui que Jellyfin appelle `MediaStream.Index`
-/// — jamais en identifiant mpv, qui n'existe qu'une fois le fichier chargé.
+/// départ et la sélection initiale des pistes.
+///
+/// Une séance du moteur désigne les pistes par leur identifiant mpv (`aid`, `sid` : le rang, à partir de 1),
+/// qu'elle sait d'avance, et numérote chaque ouverture : tout évènement porte ce numéro, un écho de la
+/// précédente s'écarte. L'écran local d'avant les désigne encore par `ff-index`.
 struct MpvLoadConfig {
+  /// L'ouverture du moteur ; 0 : un écran qui ne les numérote pas.
+  var load: Int
   let url: URL
   var headers: [String: String]?
   var startPosition: Double?
@@ -22,12 +26,18 @@ struct MpvLoadConfig {
   /// `nil` : aucun sous-titre intégré au départ (les externes ont leur propre
   /// drapeau `select`).
   var initialSubtitleFfIndex: Int?
+  var audioId: Int?
+  var subtitleId: Int?
+  /// Les secondes de film à charger avant de partir (`cache-pause-wait`).
+  var reserveSeconds: Double?
+  /// Le recul du démultiplexeur d'un saut exact (`hr-seek-demuxer-offset`).
+  var seekBackoffSeconds: Double?
   /// Change pour forcer un rechargement de la MÊME URL (nouvel essai).
   var reloadToken: String?
 
   /// Lit le dictionnaire de la prop `source`. `nil` sans URL valable.
   static func parse(_ source: [String: Any]) -> MpvLoadConfig? {
-    guard let urlString = source["url"] as? String, let url = URL(string: urlString) else {
+    guard let urlString = source["url"] as? String, let url = address(urlString) else {
       return nil
     }
     let externals: [MpvExternalSubtitle] =
@@ -36,19 +46,29 @@ struct MpvLoadConfig {
         return MpvExternalSubtitle(url: subtitleUrl, select: (entry["select"] as? Bool) ?? false)
       } ?? []
     return MpvLoadConfig(
+      load: integer(source["load"]) ?? 0,
       url: url,
       headers: source["headers"] as? [String: String],
       startPosition: double(source["startPosition"]),
       externalSubtitles: externals,
       initialAudioFfIndex: integer(source["initialAudioFfIndex"]),
       initialSubtitleFfIndex: integer(source["initialSubtitleFfIndex"]),
+      audioId: integer(source["audioId"]),
+      subtitleId: integer(source["subtitleId"]),
+      reserveSeconds: double(source["reserveSeconds"]),
+      seekBackoffSeconds: double(source["seekBackoffSeconds"]),
       reloadToken: source["reloadToken"] as? String
     )
   }
 
-  /// Deux demandes qui désignent la même lecture : même URL, même jeton.
+  /// Deux demandes qui désignent la même lecture : même ouverture, même URL, même jeton.
   func isSameMedia(as other: MpvLoadConfig) -> Bool {
-    url == other.url && reloadToken == other.reloadToken
+    load == other.load && url == other.url && reloadToken == other.reloadToken
+  }
+
+  /// Une adresse, ou le chemin d'un titre gardé sur l'appareil (il n'est pas encodé).
+  private static func address(_ text: String) -> URL? {
+    text.hasPrefix("/") ? URL(fileURLWithPath: text) : URL(string: text)
   }
 
   private static func integer(_ value: Any?) -> Int? {

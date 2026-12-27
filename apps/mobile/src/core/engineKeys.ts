@@ -44,6 +44,10 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   // Le tri choisi pour chaque bibliothèque (`core/…/library/wall/sort.rs`) et les recherches récentes (`library/search/history.rs`).
   "tentacle_library_sorts",
   "tentacle_recent_searches",
+  // Le débit mesuré de chaque lien, pour la qualité automatique (`core/…/playback/session/link.rs`).
+  "tentacle_player_links",
+  // La conversion en cours, à libérer au lancement si l'app est tuée en pleine lecture (`core/…/session/leftover.rs`).
+  "tentacle_encodage_en_cours",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

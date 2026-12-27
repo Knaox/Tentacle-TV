@@ -23,7 +23,10 @@ interface MpvRendererDelegate {
     fun rendererDidLoad(info: Map<String, Any>)
     fun rendererDidUpdateTracks(tracks: List<Map<String, Any>>)
     fun rendererDidUpdateVideoParams(params: Map<String, Any>)
-    fun rendererDidProgress(position: Double, duration: Double, cacheSeconds: Double)
+    /** `inputBps` : ce que le flux reçoit, en bits par seconde ; 0 quand la réserve est pleine. */
+    fun rendererDidProgress(position: Double, duration: Double, cacheSeconds: Double, inputBps: Double)
+    /** L'image est là : la première d'un fichier, ou celle d'un saut. */
+    fun rendererDidRestart(position: Double)
     fun rendererDidChangePause(isPaused: Boolean)
     fun rendererDidChangeBuffering(isBuffering: Boolean)
     fun rendererDidFail(message: String)
@@ -51,6 +54,8 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
 
     /** La demande de chargement en cours, lue par FILE_LOADED. */
     @Volatile internal var pendingConfig: MpvLoadConfig? = null
+    /** L'ouverture que mpv joue : un évènement déjà parti quand elle change est celui du fichier d'avant. */
+    @Volatile internal var loadNumber = 0
     /** START_FILE reçu pour la demande en cours : un END_FILE d'avant est celui de l'ancien fichier. */
     @Volatile internal var startedCurrentLoad = false
     @Volatile internal var fileLoaded = false
@@ -179,6 +184,7 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
 
     fun load(config: MpvLoadConfig) {
         val handle = mpv ?: return
+        loadNumber = config.load
         pendingConfig = config
         startedCurrentLoad = false
         fileLoaded = false
@@ -189,6 +195,7 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
         updateHttpHeaders(handle, config.headers)
         val start = config.startPosition
         handle.setPropertyString("start", if (start != null && start > 0) String.format(java.util.Locale.US, "%.3f", start) else "0")
+        tune(config.reserveSeconds, config.seekBackoffSeconds)
         // Aucun sous-titre avant la sélection explicite de FILE_LOADED.
         handle.setPropertyString("sid", "no")
         handle.setPropertyString("aid", "auto")
@@ -208,6 +215,12 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
         val clamped = maxOf(0.0, seconds)
         cachedPosition = clamped
         mpv?.command(arrayOf("seek", clamped.toString(), "absolute"))
+    }
+
+    /** La réserve de départ et le recul des sauts exacts, en cours de lecture ; `null` ne change rien. */
+    fun tune(reserveSeconds: Double?, seekBackoffSeconds: Double?) {
+        reserveSeconds?.let { mpv?.setPropertyString("cache-pause-wait", it.toString()) }
+        seekBackoffSeconds?.let { mpv?.setPropertyString("hr-seek-demuxer-offset", it.toString()) }
     }
 
     fun setSpeed(speed: Double) { mpv?.setPropertyDouble("speed", speed) }
@@ -244,8 +257,13 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
         notify { it.rendererDidChangeBuffering(buffering) }
     }
 
-    internal fun notify(block: (MpvRendererDelegate) -> Unit) {
-        mainHandler.post { delegate?.let(block) }
+    /**
+     * Remonte à la vue. Un fait d'une ouverture dépassée s'écarte ; [always] : un fait du lecteur lui-même (sa
+     * pause), quel que soit le fichier.
+     */
+    internal fun notify(always: Boolean = false, block: (MpvRendererDelegate) -> Unit) {
+        val told = loadNumber
+        mainHandler.post { if (always || told == loadNumber) delegate?.let(block) }
     }
 
     // MARK: - MPVLib.EventObserver (le détail vit dans MpvRendererEvents)

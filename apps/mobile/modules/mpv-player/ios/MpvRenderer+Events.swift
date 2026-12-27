@@ -33,6 +33,8 @@ extension MpvRenderer {
     case MPV_EVENT_PLAYBACK_RESTART:
       isSeeking = false
       setLoading(false)
+      let position = getDouble(handle, "time-pos") ?? cachedPosition
+      notify { renderer, delegate in delegate.renderer(renderer, didRestartAt: position) }
 
     case MPV_EVENT_END_FILE:
       handleEndFile(event)
@@ -65,11 +67,16 @@ extension MpvRenderer {
       commandSync(handle, ["sub-add", external.url, external.select ? "select" : "auto"])
       if external.select { externalSelected = true }
     }
-    if let ffIndex = config?.initialAudioFfIndex, let id = trackId(handle, forFfIndex: ffIndex, type: "audio") {
+    if let id = config?.audioId {
+      setPropertyNow(handle, "aid", String(id))
+    } else if let ffIndex = config?.initialAudioFfIndex, let id = trackId(handle, forFfIndex: ffIndex, type: "audio") {
       setPropertyNow(handle, "aid", String(id))
     }
     if externalSelected {
       applyBidiModeNow(handle, forTrack: Int(getInt64(handle, "sid") ?? -1))
+    } else if let id = config?.subtitleId {
+      setPropertyNow(handle, "sid", String(id))
+      applyBidiModeNow(handle, forTrack: id)
     } else if let ffIndex = config?.initialSubtitleFfIndex,
               let id = trackId(handle, forFfIndex: ffIndex, type: "sub") {
       setPropertyNow(handle, "sid", String(id))
@@ -84,20 +91,18 @@ extension MpvRenderer {
     notify { renderer, delegate in delegate.renderer(renderer, didLoad: info) }
   }
 
-  /// Seule une vraie fin de fichier vaut « terminé » ; `stop`/`quit` arrivent
-  /// au démontage et au remplacement de source. Une erreur de lecture remonte
-  /// en `didFailWithError` : c'est elle qui déclenche le repli côté JS.
+  /// Avec `keep-open`, la fin d'un film se lit dans `eof-reached` ; `stop`/`quit` arrivent au démontage et au
+  /// remplacement de source. Une erreur de lecture remonte en `didFailWithError` : c'est elle qui déclenche le repli.
   private func handleEndFile(_ event: mpv_event) {
     guard let data = event.data else { return }
     let endFile = data.assumingMemoryBound(to: mpv_event_end_file.self).pointee
-    if endFile.reason == MPV_END_FILE_REASON_EOF {
-      notify { renderer, delegate in delegate.rendererDidReachEnd(renderer) }
-    } else if endFile.reason == MPV_END_FILE_REASON_ERROR {
+    if endFile.reason == MPV_END_FILE_REASON_ERROR {
+      let code = Int(endFile.error)
       let message = String(cString: mpv_error_string(endFile.error))
       fileLoaded = false
       setLoading(false)
       MpvLogger.shared.log("échec de lecture : \(message)", type: "Error")
-      notify { renderer, delegate in delegate.renderer(renderer, didFailWithError: message) }
+      notify { renderer, delegate in delegate.renderer(renderer, didFailWithError: message, code: code) }
     }
   }
 
@@ -135,26 +140,30 @@ extension MpvRenderer {
         cachedPosition = value
         // Chaque image traverse le pont JS sinon : une remontée toutes les
         // 500 ms suffit à la barre de progression ; immédiate pendant un saut.
-        let now = CFAbsoluteTimeGetCurrent()
-        if isSeeking || now - lastProgressUpdateTime >= 0.5 {
-          lastProgressUpdateTime = now
-          notifyPosition()
-        }
+        if isSeeking { notifyPosition() } else { tellProgressWhenDue() }
       }
 
     case "demuxer-cache-duration":
       if let value = getDouble(handle, name) { cachedCacheSeconds = value }
+      // Le film n'avance pas encore : seule sa réserve dit ce que le lien porte.
+      if isLoading || pausedForCache { tellProgressWhenDue() }
 
     case "pause":
       if let paused = getFlag(handle, name), paused != isPaused {
         isPaused = paused
-        notify { renderer, delegate in delegate.renderer(renderer, didChangePause: paused) }
+        notify(always: true) { renderer, delegate in delegate.renderer(renderer, didChangePause: paused) }
       }
 
     case "paused-for-cache":
       if let flag = getFlag(handle, name) {
         pausedForCache = flag
         reportBuffering()
+      }
+
+    case "eof-reached":
+      if fileLoaded, getFlag(handle, name) == true {
+        notifyPosition()
+        notify { renderer, delegate in delegate.rendererDidReachEnd(renderer) }
       }
 
     case "track-list/count":
@@ -181,13 +190,20 @@ extension MpvRenderer {
     }
   }
 
+  /// Deux fois par seconde au plus : chaque image traverserait le pont sinon.
+  private func tellProgressWhenDue() {
+    let now = CFAbsoluteTimeGetCurrent()
+    guard now - lastProgressUpdateTime >= 0.5 else { return }
+    lastProgressUpdateTime = now
+    notifyPosition()
+  }
+
   private func notifyPosition() {
-    let position = cachedPosition
-    let duration = cachedDuration
-    let cacheSeconds = cachedCacheSeconds
-    notify { renderer, delegate in
-      delegate.renderer(renderer, didUpdatePosition: position, duration: duration, cacheSeconds: cacheSeconds)
-    }
+    // `cache-speed` : des octets par seconde.
+    let speed = mpv.flatMap { getDouble($0, "cache-speed") } ?? 0
+    let progress = MpvProgress(
+      position: cachedPosition, duration: cachedDuration, cacheSeconds: cachedCacheSeconds, inputBps: speed * 8)
+    notify { renderer, delegate in delegate.renderer(renderer, didUpdateProgress: progress) }
   }
 
   func setLoading(_ loading: Bool) {

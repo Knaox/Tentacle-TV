@@ -69,7 +69,7 @@ public class MpvPlayerModule: Module {
 
     View(MpvPlayerView.self) {
       Events(
-        "onLoad", "onProgress", "onBuffering", "onEnd", "onError", "onTracksChanged",
+        "onLoad", "onProgress", "onRestart", "onBuffering", "onEnd", "onError", "onTracksChanged",
         "onVideoParams", "onPipChanged", "onPlaybackStateChange", "onAirPlayRoute")
 
       Prop("source") { (view: MpvPlayerView, source: [String: Any]?) in
@@ -139,6 +139,16 @@ public class MpvPlayerModule: Module {
 
       AsyncFunction("getTechnicalInfo") { (view: MpvPlayerView, promise: Promise) in
         view.getTechnicalInfo { promise.resolve($0) }
+      }
+
+      /// La réserve de départ et le recul des sauts exacts ; `nil` ne change rien.
+      AsyncFunction("tune") { (view: MpvPlayerView, reserveSeconds: Double?, seekBackoffSeconds: Double?) in
+        view.tune(reserveSeconds: reserveSeconds, seekBackoffSeconds: seekBackoffSeconds)
+      }
+
+      /// Le flux s'est-il perdu sans erreur ? (`MpvRenderer.checkStream`)
+      AsyncFunction("checkStream") { (view: MpvPlayerView, promise: Promise) in
+        view.checkStream { promise.resolve($0) }
       }
 
       AsyncFunction("startPictureInPicture") { (view: MpvPlayerView) in

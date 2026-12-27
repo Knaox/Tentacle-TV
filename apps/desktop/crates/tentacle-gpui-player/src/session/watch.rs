@@ -122,7 +122,7 @@ impl WatchSession {
                 self.presence = (presence, Instant::now());
             }
             PlayerSessionNews::Overlay { view } => return cx.emit(SessionNews::Overlay(view)),
-            PlayerSessionNews::QualityNotice { notice } => return cx.emit(SessionNews::Quality(notice)),
+            PlayerSessionNews::QualityNotice { notice, .. } => return cx.emit(SessionNews::Quality(notice)),
             PlayerSessionNews::Leave { to } => return cx.emit(SessionNews::Leave(to)),
         }
         cx.notify();

@@ -28,7 +28,9 @@ pub use mobile::{MobileProfile, build_mobile_device_profile};
 pub use mpv::build_mpv_device_profile;
 pub use probe::{BrowserCaps, BrowserProbeAnswers, BrowserProbeQuestion, BrowserProbeVia, browser_probe_questions};
 
-use crate::playback::device::{DeviceCodecProfile, DeviceDirectPlayProfile, DeviceSubtitleProfile};
+use crate::playback::device::{
+    DeviceCodecProfile, DeviceDirectPlayProfile, DeviceSubtitleProfile, build_cast_device_profile,
+};
 use crate::playback::plan::TranscodingProfile;
 
 /// Un `DeviceProfile` de Jellyfin (champs de son API : ils ne se renomment jamais).
@@ -62,6 +64,8 @@ pub enum PlaybackProfileRequest {
     },
     /// Un téléphone ou une tablette, et le lecteur choisi.
     Mobile(MobileProfile),
+    /// Une télé (Google Cast), telle que son récepteur par défaut lit.
+    Cast,
     /// Un profil construit par l'app elle-même (lecteurs natifs de la TV, dont la règle n'est pas encore au
     /// moteur) — passé tel quel.
     Given {
@@ -81,6 +85,9 @@ pub fn device_profile_json(request: &PlaybackProfileRequest, max_bitrate: Option
             &BrowserCaps::from_answers(probe),
         ),
         PlaybackProfileRequest::Mobile(who) => build_mobile_device_profile(max_bitrate, who),
+        PlaybackProfileRequest::Cast => {
+            return serde_json::to_value(build_cast_device_profile(max_bitrate)).unwrap_or(Value::Null);
+        }
         PlaybackProfileRequest::Given { profile } => return given_with_bitrate(profile, max_bitrate),
     };
     serde_json::to_value(built).unwrap_or(Value::Null)
