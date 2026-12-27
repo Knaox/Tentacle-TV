@@ -61,26 +61,30 @@ const connections = new Map<string, Set<WebSocket>>();
  * rangée gardait la carte sans image jusqu'au changement de page.
  */
 const DEBOUNCE_MS = 5_000;
+/** Un film qui AVANCE se redit toutes les dix secondes au plus tôt, et chaque appareil du compte relisait « Reprendre » et
+ *  « Prochains épisodes » à chaque fois. Une barre d'avancement se contente d'une demi-minute ; un arrêt, un « vu » partent
+ *  toujours dans les cinq secondes, et emportent l'annonce qui attendait. */
+const PLAYING_MS = 30_000;
 const lastEmit = new Map<string, number>();
-const trailing = new Map<string, ReturnType<typeof setTimeout>>();
+const trailing = new Map<string, { at: number; timer: ReturnType<typeof setTimeout> }>();
 
 /** Émet tout de suite, ou programme l'émission de fin de fenêtre. `emit` relit
  *  les connexions au moment de partir : une socket fermée entre-temps n'est pas visée. */
-function emitDebounced(userId: string, carousel: string, emit: () => void): void {
+function emitDebounced(userId: string, carousel: string, emit: () => void, windowMs = DEBOUNCE_MS): void {
   const key = `${userId}:${carousel}`;
-  const now = Date.now();
-  const last = lastEmit.get(key) ?? 0;
-  if (now - last >= DEBOUNCE_MS) {
-    lastEmit.set(key, now);
-    emit();
-    return;
-  }
-  if (trailing.has(key)) return;
-  trailing.set(key, setTimeout(() => {
+  const at = (lastEmit.get(key) ?? 0) + windowMs;
+  const waiting = trailing.get(key);
+  // Celle qui attend part au plus tard quand celle-ci partirait : elle la porte.
+  if (waiting && waiting.at <= at) return;
+  if (waiting) clearTimeout(waiting.timer);
+  const leave = (): void => {
     trailing.delete(key);
     lastEmit.set(key, Date.now());
     emit();
-  }, DEBOUNCE_MS - (now - last)));
+  };
+  const wait = at - Date.now();
+  if (wait <= 0) leave();
+  else trailing.set(key, { at, timer: setTimeout(leave, wait) });
 }
 
 /** Periodically clean stale debounce entries (every 5 min) */
@@ -205,10 +209,15 @@ export function connectedUserIds(): string[] {
 /** Send a carousel refresh event to a specific user.
  *  Invalide aussi le cache backend des routes Jellyfin associées — sinon le
  *  refetch déclenché par le client retomberait sur une réponse cachée stale. */
-export function broadcastToUser(userId: string, carousel: CarouselId): void {
+export function broadcastToUser(userId: string, carousel: CarouselId, windowMs?: number): void {
   invalidateByCarousel(carousel);
   if (!connections.has(userId)) return;
-  emitDebounced(userId, carousel, () => emitCarousel(userId, carousel));
+  emitDebounced(userId, carousel, () => emitCarousel(userId, carousel), windowMs);
+}
+
+/** Une lecture du compte avance : « Reprendre » suivra (`PLAYING_MS`). */
+export function broadcastPlaying(userId: string): void {
+  broadcastToUser(userId, "continue_watching", PLAYING_MS);
 }
 
 /** Send a carousel refresh event to all connected users.

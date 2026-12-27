@@ -14,6 +14,7 @@ vi.mock("../../services/reco/candidates/libraryMemo", () => ({
 }));
 vi.mock("../../services/wsManager", () => ({
   broadcastToUser: (userId: string, carousel: string) => broadcasts.push(`${userId} ${carousel}`),
+  broadcastPlaying: (userId: string) => broadcasts.push(`${userId} joue`),
 }));
 let usersInvalidated = 0;
 vi.mock("../../services/watchTogether/usersCache", () => ({
