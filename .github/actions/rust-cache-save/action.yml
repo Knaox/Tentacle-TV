@@ -1,0 +1,36 @@
+name: Garder le cache de cargo
+description: >-
+  Range les dépendances compilées sous la clé que `rust-cache-restore` a donnée, SANS nos crates. À n'appeler que si ce
+  cache n'existait pas (`hit` ≠ « true »), et jamais d'une pull request.
+
+# POURQUOI SANS NOS CRATES. Elles changent à presque chaque commit : gardées, elles pèsent la moitié du dossier (1,8 Go sur
+# 3,6), se recompilent quand même au run suivant, et poussent les autres caches hors des 10 Go que GitHub accorde au dépôt —
+# la 1.60.0 de Windows est repartie de zéro pour ça (50 min, 25/12). Et une livraison ne peut pas embarquer un morceau
+# de NOTRE code venu d'un cache : il n'y en a jamais.
+
+inputs:
+  key:
+    description: La sortie `key` de `rust-cache-restore`.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Retirer nos crates du dossier de compilation
+      shell: bash
+      run: |
+        set -euo pipefail
+        before=$(du -sm "$CARGO_TARGET_DIR" | cut -f1)
+        # `<profil>/build/<crate>/…` : une crate, un dossier. Puis ce qui sort à la racine d'un profil (nos exécutables).
+        find "$CARGO_TARGET_DIR" -type d -path '*/build/tentacle*' -prune -exec rm -rf {} +
+        find "$CARGO_TARGET_DIR" -type f \( -name 'tentacle*' -o -name 'libtentacle*' \) -delete
+        find "$CARGO_TARGET_DIR" -type d \( -name incremental -o -name cargo-timings -o -name ts-bindings \) -prune -exec rm -rf {} +
+        echo "Dossier de compilation : ${before} Mo, dont $(du -sm "$CARGO_TARGET_DIR" | cut -f1) Mo de dépendances gardées."
+
+    - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ${{ env.CARGO_TARGET_DIR }}
+        key: ${{ inputs.key }}
