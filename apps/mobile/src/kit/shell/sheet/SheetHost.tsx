@@ -4,6 +4,7 @@ import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-cont
 import { useKitSize } from "../../theme";
 import { useSheets } from "./sheetStore";
 import { onKeyboard } from "../keyboard";
+import { MenuView } from "../menu/MenuView";
 import { SheetView } from "./SheetView";
 import type { SheetRoom } from "./sheetGeometry";
 
@@ -20,7 +21,11 @@ function Sheets() {
   return (
     <>
       {sheets.map((sheet) => (
-        <Fragment key={sheet.id}>{sheet.skin(<SheetView sheet={sheet} pad={pad} room={room} />)}</Fragment>
+        <Fragment key={sheet.id}>{sheet.skin(
+          typeof sheet.placement === "object"
+            ? <MenuView sheet={sheet} anchor={sheet.placement.anchor} room={room} />
+            : <SheetView sheet={sheet} placement={sheet.placement} pad={pad} room={room} />,
+        )}</Fragment>
       ))}
     </>
   );

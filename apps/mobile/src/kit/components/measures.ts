@@ -88,7 +88,14 @@ export const LIT_PILL = 0.6;
 export const GLASS_DOUBT = 0.8;
 /** La colonne d'iPad, posée à la fois sur l'image et sur la page : un seul ton de haut en bas, elle ne s'adapte pas. */
 export const GLASS_TALL = 0.85;
-export type GlassWeight = "control" | "bar" | "tall";
+/**
+ * Une feuille, un menu : on y LIT des lignes entières, notes comprises. Plus de matière qu'une barre, et un seul ton tant
+ * qu'elle est là : ce qui passe derrière se devine, il ne se lit pas à travers.
+ */
+export const GLASS_SHEET = { dark: 0.36, light: 0.4 } as const;
+/** Un menu : quelques mots courts, tous à l'encre pleine. Il laisse voir davantage. */
+export const GLASS_MENU = { dark: 0.24, light: 0.26 } as const;
+export type GlassWeight = "control" | "bar" | "tall" | "sheet" | "menu";
 
 /** Ce que `glassSolid` couvre déjà à lui seul. */
 export const SOLID_COVER = 0.96;

@@ -1,5 +1,6 @@
 /** Les feuilles montrées, dans l'ordre où elles se sont ouvertes : la coquille les pose au-dessus de tout. */
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import type { View } from "react-native";
 
 /**
  * `auto` : au pouce sur téléphone, une carte au centre sur tablette. `side` : un panneau au bord droit,
@@ -7,10 +8,13 @@ import { useSyncExternalStore, type ReactNode } from "react";
  */
 export type SheetPlacement = "auto" | "side";
 
+/** Un menu vit dans le même magasin : un seul ordre d'ouverture, un seul Retour. Il naît de cette vue et y retourne. */
+export interface MenuAnchor { anchor: RefObject<View | null> }
+
 export interface SheetSpec {
   id: number;
   visible: boolean;
-  placement: SheetPlacement;
+  placement: SheetPlacement | MenuAnchor;
   /** L'habille de la peau de l'écran qui l'a ouverte. */
   skin: (node: ReactNode) => ReactNode;
   /** VoiceOver la nomme en arrivant. */
