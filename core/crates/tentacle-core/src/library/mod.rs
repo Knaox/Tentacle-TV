@@ -58,6 +58,7 @@ use groups::door::{GroupsAnswer, GroupsIntent};
 use health::door::{HealthAnswer, HealthIntent};
 use home::door::{HomeAnswer, HomeIntent};
 use home::hero_door::{HeroAnswer, HeroIntent};
+use live::channel_door::{ChannelAnswer, ChannelIntent};
 use live::door::{LiveAnswer, LiveIntent};
 use live::session_door::{LiveSessionAnswer, LiveSessionIntent};
 use nav_bar::{NavBarAnswer, NavBarIntent};
@@ -87,6 +88,7 @@ pub enum LibraryIntent {
     Home(HomeIntent),
     Live(LiveIntent),
     LiveSession(LiveSessionIntent),
+    Channel(ChannelIntent),
     RemoteCards(CardsIntentRemote),
     RemoteData(RemoteDataIntent),
     RemoteHome(RemoteHomeIntent),
@@ -119,6 +121,7 @@ pub enum LibraryAnswer {
     Home(HomeAnswer),
     Live(LiveAnswer),
     LiveSession(LiveSessionAnswer),
+    Channel(ChannelAnswer),
     RemoteCards(CardsAnswerRemote),
     RemoteData(RemoteDataAnswer),
     RemoteHome(RemoteHomeAnswer),
@@ -162,6 +165,17 @@ pub enum LibraryEvent {
     /// La santé de Jellyfin a changé (le `server:jellyfin` du serveur).
     #[serde(rename = "jellyfinHealth")]
     JellyfinHealth { health: health::outage::JellyfinHealth },
+    /// Un message du canal du serveur, tel quel, pour ce qui vit encore hors du moteur (`channelRelay`).
+    #[serde(rename = "channelMessage")]
+    ChannelMessage {
+        #[ts(type = "Record<string, unknown>")]
+        message: serde_json::Value,
+    },
+    /// Où en est ce canal (`channelRelay`).
+    #[serde(rename = "channelStatus")]
+    ChannelStatus {
+        status: live::server_channel::ChannelStatus,
+    },
     /// Une suppression avance : un lot de plus est passé (`removed` : ce
     /// qu'il a supprimé, à retirer des listes affichées tout de suite).
     #[serde(rename = "deletionProgress", rename_all = "camelCase")]
@@ -189,6 +203,7 @@ pub async fn handle(context: &CoreContext, intent: LibraryIntent) -> Result<Libr
         LibraryIntent::Home(intent) => LibraryAnswer::Home(home::door::handle(intent)),
         LibraryIntent::Live(intent) => LibraryAnswer::Live(live::door::handle(intent)),
         LibraryIntent::LiveSession(intent) => LibraryAnswer::LiveSession(live::session_door::handle(context, intent)?),
+        LibraryIntent::Channel(intent) => LibraryAnswer::Channel(live::channel_door::handle(context, intent)),
         LibraryIntent::RemoteCards(intent) => {
             LibraryAnswer::RemoteCards(remote::cards_door::handle(context, intent).await?)
         }

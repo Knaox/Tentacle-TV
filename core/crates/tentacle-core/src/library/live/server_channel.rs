@@ -12,11 +12,16 @@
 //!
 //! La socket est PARTAGÉE : un autre domaine (Watch Together, le suivi de
 //! lecture) s'y abonne (`subscribe`) et y écrit (`send`) sans en ouvrir une.
+//! Ce qui vit encore hors du moteur la lit aussi, par la porte
+//! (`channel_door.rs`) : UN appareil, UN canal, une séance au tableau de bord.
 
 use std::rc::Rc;
 
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use ts_rs::TS;
 
+use super::channel_door;
 use super::relay::carousel_query_keys;
 use super::runtime::receive_server_health;
 use crate::context::CoreContext;
@@ -32,12 +37,16 @@ const MAX_BACKOFF_MS: u64 = 30_000;
 const PING_INTERVAL_MS: u64 = 30_000;
 /// La version du canal de session annoncée dans `session:hello`.
 const SESSION_CHANNEL_VERSION: u32 = 1;
+/// Un canal ouvert parle au moins à chaque battement. Plus muet que ça : l'app a dormi, et le serveur, sans réponse, a fermé.
+const ASLEEP_MS: i64 = PING_INTERVAL_MS as i64 + 10_000;
 /// Ce qu'une notification fraîche périme : la cloche, les tickets, la fiche d'un ticket
 /// (`NOTIFICATION_LIVE_KEYS`, `packages/api-client/src/hooks/useNotificationsLive.ts`).
 const NOTIFICATION_LIVE_KEYS: [&str; 3] = ["notifications", "tickets", "ticket"];
 
 /// Où en est le canal.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "ServerChannelStatus")]
 pub enum ChannelStatus {
     #[default]
     Idle,
@@ -57,6 +66,8 @@ pub struct ServerChannelState {
     running: bool,
     pub status: ChannelStatus,
     socket: Option<Rc<dyn Socket>>,
+    /// Le dernier signe du serveur.
+    heard_at: i64,
     listeners: Vec<Listener>,
 }
 
@@ -65,7 +76,11 @@ fn is_current(context: &CoreContext, generation: u64) -> bool {
 }
 
 fn set_status(context: &CoreContext, status: ChannelStatus) {
-    context.with_state(|channel: &mut ServerChannelState| channel.status = status);
+    let moved =
+        context.with_state(|channel: &mut ServerChannelState| std::mem::replace(&mut channel.status, status) != status);
+    if moved {
+        channel_door::tell_status(context, status);
+    }
 }
 
 pub fn is_running(context: &CoreContext) -> bool {
@@ -111,11 +126,33 @@ pub fn stop(context: &CoreContext) {
     let socket = context.with_state(|channel: &mut ServerChannelState| {
         channel.generation += 1;
         channel.running = false;
-        channel.status = ChannelStatus::Idle;
         channel.socket.take()
     });
+    set_status(context, ChannelStatus::Idle);
     if let Some(socket) = socket {
         socket.close(1000);
+    }
+}
+
+/// Le serveur est revenu : la reconnexion part tout de suite, sans attendre un recul monté jusqu'à 30 s.
+pub fn retry(context: &CoreContext) {
+    if context.read_state(|channel: &ServerChannelState| channel.running && channel.status == ChannelStatus::Closed) {
+        stop(context);
+        start(context);
+    }
+}
+
+/// L'app revient : endormie avec elle, la connexion peut être morte sans l'avoir dit. Elle se rouvre alors tout de suite ; vive,
+/// elle reste.
+pub fn wake(context: &CoreContext) {
+    let now = context.now_ms();
+    if context.read_state(|channel: &ServerChannelState| {
+        channel.running && channel.status == ChannelStatus::Open && now - channel.heard_at > ASLEEP_MS
+    }) {
+        stop(context);
+        start(context);
+    } else {
+        retry(context);
     }
 }
 
@@ -145,10 +182,8 @@ async fn watch(context: CoreContext, generation: u64) {
             let refused = serve(&context, &socket).await;
             context.with_state(|channel: &mut ServerChannelState| channel.socket = None);
             if refused {
-                context.with_state(|channel: &mut ServerChannelState| {
-                    channel.running = false;
-                    channel.status = ChannelStatus::AuthError;
-                });
+                context.with_state(|channel: &mut ServerChannelState| channel.running = false);
+                set_status(&context, ChannelStatus::AuthError);
                 return;
             }
         }
@@ -170,6 +205,8 @@ async fn serve(context: &CoreContext, socket: &Rc<dyn Socket>) -> bool {
         match race(socket.receive(), context.timers.wait(wait)).await {
             Either::First(SocketEvent::Closed(_)) => return false,
             Either::First(SocketEvent::Message(message)) => {
+                let now = context.now_ms();
+                context.with_state(|channel: &mut ServerChannelState| channel.heard_at = now);
                 let Some(message) = message
                     .as_text()
                     .and_then(|text| serde_json::from_str::<Value>(text).ok())
@@ -201,6 +238,8 @@ fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, message: &Value) -
         Some("auth_error") => {
             // Le serveur n'a pas pu vérifier (Jellyfin muet) : on réessaiera.
             if !matches!(text("reason"), Some("server_unreachable" | "timeout")) {
+                // La raison du refus (compte désactivé, hors plage, appareil retiré) : l'app en fait sa page.
+                channel_door::tell_message(context, message);
                 return true;
             }
         }
@@ -252,6 +291,7 @@ fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, message: &Value) -
     for listener in listeners {
         listener(message);
     }
+    channel_door::tell_message(context, message);
     false
 }
 

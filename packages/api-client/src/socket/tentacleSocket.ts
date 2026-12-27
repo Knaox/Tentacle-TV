@@ -1,7 +1,12 @@
 import type { WsClientMessage, WsServerMessage } from "@tentacle-tv/shared";
-import { recordClockSample } from "./clockSync";
-import { emitKeepaliveBeat } from "./keepaliveBeat";
 import { inDirectSession } from "../core/directSession";
+import { emitKeepaliveBeat } from "./keepaliveBeat";
+import { dispatch, getSocketStatus, setStatus, type SocketStatus } from "./socketBus";
+import { isSocketCarried, setSocketCarrier, socketCarrier, type SocketCarrier } from "./socketCarrier";
+import { armClockTimer, handlePong, provideClockSender, sampleClock, stopClockSampling } from "./socketClock";
+
+export { getSocketStatus, onSocketStatus, subscribeSocket, type SocketStatus } from "./socketBus";
+export { sampleClock, setClockSampling } from "./socketClock";
 
 /**
  * Socket Tentacle partagé — UNE connexion WebSocket `/api/ws` par application,
@@ -17,9 +22,12 @@ import { inDirectSession } from "../core/directSession";
  * renvoie `t` + `serverTime` (estimation dans `clockSync.ts`). Un premier
  * échantillon part dès l'ouverture, et une cadence dédiée (`setClockSampling`)
  * resserre la mesure le temps d'une séance Watch Together.
+ *
+ * PORTÉ par un autre (`carrySocket`) : sur le mobile, le moteur tient déjà ce
+ * canal — un appareil, une connexion. Rien ne s'ouvre alors ici : il
+ * s'authentifie, bat et se rouvre lui-même ; ses messages arrivent aux mêmes
+ * consommateurs, et ce qu'ils envoient repart par lui.
  */
-
-export type SocketStatus = "idle" | "connecting" | "open" | "closed" | "authError";
 
 let _wsUrl = "";
 
@@ -44,11 +52,7 @@ const MAX_BACKOFF = 30_000;
 const PING_INTERVAL = 30_000;
 const RELEASE_LINGER_MS = 150;
 
-type MessageListener = (msg: WsServerMessage) => void;
-type StatusListener = (status: SocketStatus) => void;
-
 let ws: WebSocket | null = null;
-let status: SocketStatus = "idle";
 let refCount = 0;
 let authToken: string | null | undefined;
 let backoff = INITIAL_BACKOFF;
@@ -56,44 +60,21 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let pingTimer: ReturnType<typeof setInterval> | null = null;
 let lingerTimer: ReturnType<typeof setTimeout> | null = null;
 let authClosed = false;
-/** Cadence d'échantillonnage d'horloge demandée (séance en cours), et son timer. */
-let clockCadenceMs: number | null = null;
-let clockTimer: ReturnType<typeof setInterval> | null = null;
-
-const messageListeners = new Set<MessageListener>();
-const statusListeners = new Set<StatusListener>();
-
-function setStatus(s: SocketStatus): void {
-  if (status === s) return;
-  status = s;
-  for (const l of [...statusListeners]) l(s);
-}
-
-function dispatch(msg: WsServerMessage): void {
-  for (const l of [...messageListeners]) l(msg);
-}
 
 function clearTimers(): void {
   if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
   if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
-  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+  stopClockSampling();
 }
 
-function handlePong(msg: { t?: number; serverTime?: number }): void {
-  if (typeof msg.t !== "number" || typeof msg.serverTime !== "number") return;
-  recordClockSample(msg.t, msg.serverTime);
-}
-
-/** (Re)pose le timer d'horloge selon la cadence demandée, sur le socket ouvert. */
-function armClockTimer(): void {
-  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
-  if (clockCadenceMs === null || ws?.readyState !== WebSocket.OPEN) return;
-  clockTimer = setInterval(() => { sampleClock(); }, clockCadenceMs);
-}
+const isWritable = (): boolean => (isSocketCarried() ? getSocketStatus() === "open" : ws?.readyState === WebSocket.OPEN);
+provideClockSender({ isWritable, send: sendSocketMessage });
 
 function connect(): void {
   // TRANSITION — session directe : pas de serveur Tentacle, pas de canal (l'adresse d'une session d'avant reste en mémoire).
   if (inDirectSession() || refCount <= 0 || !_wsUrl || ws) return;
+  const by = socketCarrier();
+  if (by) return by.hold(true);
   setStatus("connecting");
   try {
     ws = new WebSocket(_wsUrl);
@@ -177,6 +158,7 @@ function scheduleReconnect(): void {
 
 function teardown(): void {
   clearTimers();
+  socketCarrier()?.hold(false);
   if (ws) {
     ws.onclose = null;
     ws.onerror = null;
@@ -185,6 +167,28 @@ function teardown(): void {
     ws = null;
   }
   setStatus("idle");
+}
+
+/**
+ * La connexion est tenue ailleurs, dès maintenant (`null` : de nouveau ici, qui devait la tenir n'est pas là). Rend de quoi
+ * dire ici ce qui s'y passe. Au démarrage, avant que quiconque ne la demande.
+ */
+export function carrySocket(by: SocketCarrier | null): { status: (next: SocketStatus) => void; message: (msg: WsServerMessage) => void } {
+  teardown();
+  setSocketCarrier(by);
+  if (refCount > 0) connect();
+  return {
+    status: (next) => {
+      if (next === getSocketStatus() || refCount <= 0) return;
+      setStatus(next);
+      if (next === "open") sampleClock();
+      armClockTimer();
+    },
+    message: (msg) => {
+      if (msg.type === "pong") handlePong(msg);
+      dispatch(msg);
+    },
+  };
 }
 
 /** Prend une référence sur le socket partagé (connecte si nécessaire).
@@ -199,7 +203,7 @@ export function acquireSocket(token?: string | null): () => void {
     // au nom de l'ancienne session — Watch Together, présence — et le serveur
     // ne ré-authentifie jamais une socket : elle se rouvre avec le nouveau.
     if (token !== previous && ws) {
-      if (previous == null && ws.readyState === WebSocket.OPEN && status !== "open") ws.send(JSON.stringify({ type: "auth", token }));
+      if (previous == null && ws.readyState === WebSocket.OPEN && getSocketStatus() !== "open") ws.send(JSON.stringify({ type: "auth", token }));
       else if (previous != null) teardown();
     }
   }
@@ -207,7 +211,7 @@ export function acquireSocket(token?: string | null): () => void {
   if (lingerTimer) { clearTimeout(lingerTimer); lingerTimer = null; }
   // Un précédent échec d'auth ne condamne pas les acquisitions suivantes
   // (nouveau token possible) — on retente.
-  if (!ws && (status === "idle" || status === "closed" || status === "authError")) {
+  if (!ws && ["idle", "closed", "authError"].includes(getSocketStatus())) {
     connect();
   }
   let released = false;
@@ -257,7 +261,9 @@ export function resumeSocketSession(token: string | null | undefined = authToken
  *  Jamais après un refus d'authentification : le jeton refusé ne se représente
  *  pas — seul un nouveau `acquireSocket(jeton)` rouvre. */
 export function reconnectSocketNow(): void {
-  if (status === "authError") return;
+  if (getSocketStatus() === "authError") return;
+  const by = socketCarrier();
+  if (by) return by.retry();
   backoff = INITIAL_BACKOFF;
   if (refCount <= 0 || ws) return;
   if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
@@ -266,36 +272,9 @@ export function reconnectSocketNow(): void {
 
 /** Envoie un message (false si le socket n'est pas ouvert). */
 export function sendSocketMessage(msg: WsClientMessage): boolean {
-  if (ws?.readyState !== WebSocket.OPEN) return false;
-  ws.send(JSON.stringify(msg));
+  if (!isWritable()) return false;
+  const by = socketCarrier();
+  if (by) by.send(msg);
+  else ws?.send(JSON.stringify(msg));
   return true;
-}
-
-/** Abonne aux messages serveur (tous types). Renvoie l'unsubscribe. */
-export function subscribeSocket(listener: MessageListener): () => void {
-  messageListeners.add(listener);
-  return () => messageListeners.delete(listener);
-}
-
-/** Abonne aux changements de statut (appelé immédiatement avec l'état courant). */
-export function onSocketStatus(listener: StatusListener): () => void {
-  statusListeners.add(listener);
-  listener(status);
-  return () => statusListeners.delete(listener);
-}
-
-export function getSocketStatus(): SocketStatus {
-  return status;
-}
-
-/** Déclenche un ping horodaté immédiat (rafale d'échantillonnage d'horloge). */
-export function sampleClock(): boolean {
-  return sendSocketMessage({ type: "ping", t: Date.now() });
-}
-
-/** Cadence d'échantillonnage d'horloge (ms) le temps d'une séance — `null`
- *  pour revenir au seul keepalive. Survit aux reconnexions. */
-export function setClockSampling(intervalMs: number | null): void {
-  clockCadenceMs = intervalMs;
-  armClockTimer();
 }
