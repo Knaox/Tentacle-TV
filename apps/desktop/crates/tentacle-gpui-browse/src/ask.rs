@@ -161,19 +161,6 @@ pub async fn browse_apply(
     }
 }
 
-/// Le titre de la bannière d'une bibliothèque, en carte (sa bannière, son halo) : tiré au sort par
-/// le moteur (`useRandomLibraryBackdrop`) ; `None` : rien qui ait un fond.
-pub async fn library_banner(client: Client, library_id: String) -> Result<Option<CardModel>, Refused> {
-    let intent = CardsIntentRemote::LibraryBannerCard {
-        library_id,
-        image_sizes: Some(PAGE_IMAGES),
-    };
-    match client.ask(LibraryIntent::RemoteCards(intent)).await? {
-        LibraryAnswer::RemoteCards(CardsAnswerRemote::LibraryBannerCard(card)) => Ok(card.map(|card| *card)),
-        _ => Err(Refused::internal()),
-    }
-}
-
 /// Une page de la grille d'une bibliothèque, en cartes, d'après l'état de sa barre.
 pub async fn library_page_cards(
     client: Client,
@@ -192,19 +179,6 @@ pub async fn library_page_cards(
             cards: light_all(page.cards),
             ..*page
         }),
-        _ => Err(Refused::internal()),
-    }
-}
-
-/// Des titres connus par leur identifiant, en cartes entières : résumé, logo, décor (les cartes d'une grille n'en
-/// portent pas).
-pub async fn cards_by_ids(client: &Client, ids: Vec<String>) -> Result<Vec<CardModel>, Refused> {
-    let intent = CardsIntentRemote::CardsByIds {
-        ids,
-        image_sizes: Some(PAGE_IMAGES),
-    };
-    match client.ask(LibraryIntent::RemoteCards(intent)).await? {
-        LibraryAnswer::RemoteCards(CardsAnswerRemote::CardsByIds(cards)) => Ok(cards),
         _ => Err(Refused::internal()),
     }
 }
