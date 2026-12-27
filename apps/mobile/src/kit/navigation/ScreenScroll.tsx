@@ -16,11 +16,13 @@ export interface ScreenScrollProps {
   belowHeader?: boolean;
   onScrollY?: (y: number) => void;
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** iOS : la page se relève pour montrer le champ où l'on écrit, quand il est plus bas que le clavier. */
+  liftWithKeyboard?: boolean;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
 }
 
-export function ScreenScroll({ children, belowHeader = false, onScrollY, refreshControl, style, contentContainerStyle }: ScreenScrollProps) {
+export function ScreenScroll({ children, belowHeader = false, onScrollY, refreshControl, liftWithKeyboard, style, contentContainerStyle }: ScreenScrollProps) {
   const { ref, onScroll, scrollEventThrottle, scrollY } = useScreenScroll({ onScrollY });
   const insets = useShellInsets();
   useSceneEdge();
@@ -36,6 +38,7 @@ export function ScreenScroll({ children, belowHeader = false, onScrollY, refresh
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={refreshControl}
+      automaticallyAdjustKeyboardInsets={liftWithKeyboard}
       style={[StyleSheet.absoluteFill, style]}
       contentContainerStyle={[{ paddingBottom: insets.bottom, paddingTop: belowHeader ? insets.top : 0 }, contentContainerStyle]}
     >
