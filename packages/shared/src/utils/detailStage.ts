@@ -93,7 +93,7 @@ export function galleryIndexOf(gallery: readonly DetailImageRef[], kind: DetailI
 export interface ResumeState {
   /** Avancement, de 0 à 1. */
   progress: number;
-  /** Minutes restantes (arrondies au-dessus), `null` sans durée connue. */
+  /** Minutes restantes (la plus proche, une au moins), `null` sans durée connue. */
   remainingMinutes: number | null;
 }
 
@@ -110,8 +110,9 @@ export function resumeState(item: Pick<MediaItem, "Type" | "RunTimeTicks" | "Use
   const runtime = item.RunTimeTicks ?? 0;
   const percent = runtime > 0 ? (position / runtime) * 100 : (item.UserData?.PlayedPercentage ?? 0);
   if (!(percent > 0 && percent < 99) || position <= 0) return null;
-  const remaining = runtime > 0 ? Math.ceil((runtime - position) / TICKS_PER_MINUTE) : null;
-  return { progress: percent / 100, remainingMinutes: remaining != null && remaining > 0 ? remaining : null };
+  // La minute la plus proche, jamais sous une : la règle de l'accueil et de Ma liste (`minutes_to_go` du moteur).
+  const left = runtime > 0 ? runtime - position : 0;
+  return { progress: percent / 100, remainingMinutes: left > 0 ? Math.max(1, Math.round(left / TICKS_PER_MINUTE)) : null };
 }
 
 /** « 1 h 42 » se dit en heures ET minutes ; sous l'heure, en minutes seules. */

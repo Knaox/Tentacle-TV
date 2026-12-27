@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::jellyfin::models::MediaItem;
 use crate::library::detail::iso_date::parse_iso_ms;
-use crate::library::js_num::js_round;
+use crate::playback::tracking::minutes_to_go;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -17,8 +17,6 @@ pub enum WatchStage {
     InProgress,
     Watched,
 }
-
-const TICKS_PER_MINUTE: f64 = 600_000_000.0;
 
 pub fn watch_stage(item: &MediaItem) -> WatchStage {
     let data = item.user_data.as_ref();
@@ -70,12 +68,10 @@ pub fn watch_remaining(item: &MediaItem) -> Option<RemainingInfo> {
     }
     let total = item.run_time_ticks.unwrap_or(0);
     let position = data.and_then(|d| d.playback_position_ticks).unwrap_or(0);
-    if total <= 0 || position <= 0 || position >= total {
+    if position <= 0 {
         return None;
     }
-    Some(RemainingInfo::Minutes {
-        value: js_round((total - position) as f64 / TICKS_PER_MINUTE).max(1.0),
-    })
+    minutes_to_go(total as f64, position as f64).map(|value| RemainingInfo::Minutes { value })
 }
 
 /// Une ligne de la vue LISTE de Ma liste (`WatchlistRow`, `WatchProgressLine`) : l'étape, la jauge

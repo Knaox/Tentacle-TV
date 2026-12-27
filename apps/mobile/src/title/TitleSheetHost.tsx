@@ -3,6 +3,7 @@ import { usePathname } from "expo-router";
 import { useRecoCardHold } from "@tentacle-tv/api-client";
 import { useLook } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
+import { FicheFaceProvider } from "@/components/detail/ficheFace";
 import { AbsentTitleSheet } from "@/components/cards/sheet/AbsentTitleSheet";
 import { KeptTitleSheet } from "@/components/cards/sheet/KeptTitleSheet";
 import { LibraryTitleSheet } from "@/components/cards/sheet/LibraryTitleSheet";
@@ -38,7 +39,10 @@ export const TitleSheetHost = memo(function TitleSheetHost() {
   }, []);
   return (
     <Sheet visible={ask !== null} onClose={closeTitleSheet} onClosed={closed} face={face} label={body?.title}>
-      <SheetScroll>{body ? <Body key={nameOf(body)} ask={body} /> : null}</SheetScroll>
+      {/* « Garder hors ligne » s'ouvre d'ici aussi : la feuille suivante garde ces couleurs. */}
+      <FicheFaceProvider value={face}>
+        <SheetScroll>{body ? <Body key={nameOf(body)} ask={body} /> : null}</SheetScroll>
+      </FicheFaceProvider>
     </Sheet>
   );
 });

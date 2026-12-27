@@ -21,8 +21,15 @@ const TICKS_PER_MINUTE: f64 = 60.0 * 10_000_000.0;
 pub struct ResumeState {
     /// Avancement, de 0 à 1.
     pub progress: f64,
-    /// Minutes restantes (arrondies au-dessus), `null` sans durée connue.
+    /// Minutes restantes (`minutes_to_go`), `null` sans durée connue.
     pub remaining_minutes: Option<f64>,
+}
+
+/// LE TEMPS QU'IL RESTE, en minutes : la plus proche, jamais sous une ; `None` : fini, ou une durée inconnue. La seule règle :
+/// l'accueil, la fiche, la feuille, les listes, les épisodes et le hors ligne la prennent ici, deux écrans ne se contredisent pas.
+pub fn minutes_to_go(runtime: f64, position: f64) -> Option<f64> {
+    let left = runtime - position;
+    (runtime > 0.0 && left > 0.0).then(|| (left / TICKS_PER_MINUTE + 0.5).floor().max(1.0))
 }
 
 /// Ce qu'il reste d'une lecture entamée, ou `None` s'il n'y a rien à reprendre.
@@ -49,10 +56,9 @@ pub fn resume_state(item: &TrackingItem) -> Option<ResumeState> {
     if !(percent > 0.0 && percent < 99.0) || position <= 0.0 {
         return None;
     }
-    let remaining = (runtime > 0.0).then(|| ((runtime - position) / TICKS_PER_MINUTE).ceil());
     Some(ResumeState {
         progress: percent / 100.0,
-        remaining_minutes: remaining.filter(|minutes| *minutes > 0.0),
+        remaining_minutes: minutes_to_go(runtime, position),
     })
 }
 

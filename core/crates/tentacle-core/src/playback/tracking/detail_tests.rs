@@ -35,6 +35,37 @@ fn a_started_title_says_its_progress_and_what_is_left() {
     );
 }
 
+/// Vu le 27/12 : à 8:07 d'un film de 12:14, l'accueil disait 4 minutes et la fiche 5. Tous les écrans prennent la même règle.
+#[test]
+fn every_screen_says_the_same_time_left() {
+    const SECOND: f64 = 10_000_000.0;
+    let (runtime, position) = (734.0 * SECOND, 487.0 * SECOND);
+    assert_eq!(minutes_to_go(runtime, position), Some(4.0));
+    let film = json!({ "Id": "f", "Name": "F", "Type": "Movie", "RunTimeTicks": runtime as i64,
+        "UserData": { "PlaybackPositionTicks": position as i64 } });
+    let sheet = resume_state(&serde_json::from_value(film.clone()).unwrap()).unwrap();
+    assert_eq!(sheet.remaining_minutes, Some(4.0));
+    let film: crate::jellyfin::models::MediaItem = serde_json::from_value(film).unwrap();
+    let home = crate::library::home::scene::time_left(&film).unwrap();
+    assert_eq!((home.hours, home.minutes), (0, 4));
+    let list = crate::library::account::watchlist::watch_remaining(&film);
+    assert_eq!(
+        serde_json::to_value(list).unwrap(),
+        json!({ "kind": "minutes", "value": 4.0 })
+    );
+}
+
+#[test]
+fn the_time_left_goes_to_the_nearest_minute_and_never_under_one() {
+    const MINUTE: f64 = 600_000_000.0;
+    assert_eq!(minutes_to_go(10.0 * MINUTE, 5.5 * MINUTE), Some(5.0));
+    assert_eq!(minutes_to_go(10.0 * MINUTE, 5.6 * MINUTE), Some(4.0));
+    assert_eq!(minutes_to_go(10.0 * MINUTE, 10.0 * MINUTE - 1.0), Some(1.0));
+    assert_eq!(minutes_to_go(10.0 * MINUTE, 10.0 * MINUTE), None);
+    assert_eq!(minutes_to_go(0.0, 0.0), None);
+    assert_eq!(minutes_to_go(f64::NAN, 1.0), None);
+}
+
 #[test]
 fn nothing_to_resume_when_not_started_watched_to_the_credits_or_a_series() {
     assert_eq!(resume_state(&item("Movie", Some(HOUR), 0.0, None)), None);
