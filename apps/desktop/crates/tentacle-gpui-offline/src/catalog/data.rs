@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use tentacle_client::{
     Client, OfflineAnswer, OfflineCatalogAnswer, OfflineCatalogEntry, OfflineCatalogIntent, OfflineHighlight,
-    OfflineIntent, OfflineListEntry, OfflineSeriesGroup, OfflineStatus, Refused,
+    OfflineIntent, OfflineSeriesGroup, OfflineStatus, Refused,
 };
 use tentacle_gpui_kit::images::file_url;
 
