@@ -20,8 +20,10 @@ export interface Tool {
 export const Tools = memo(function Tools({ tools, layout }: { tools: readonly Tool[]; layout: PlayerLayout }) {
   const line = layout.land || layout.pad;
   const spread = !layout.land;
+  // Une rangée par forme : reprise d'une forme à l'autre (le téléphone redressé, la petite fenêtre agrandie), elle gardait sur
+  // Android les largeurs d'avant, et le dernier nom se coupait.
   return (
-    <View pointerEvents="box-none" style={[st.tools, spread ? st.spread : st.right]}>
+    <View key={spread ? "spread" : "right"} pointerEvents="box-none" style={[st.tools, spread ? st.spread : st.right]}>
       {tools.map((tool) => (
         <Press key={tool.key} label={tool.label ?? tool.name} onPress={tool.onPress} style={[st.tool, line ? st.line : st.column, spread && st.share]}>
           <View style={tool.turned ? st.turned : undefined}>
