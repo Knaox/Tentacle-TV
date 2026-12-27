@@ -9,11 +9,13 @@ import { toast } from "@/kit/shell";
 import { openPlayer } from "@/player/openPlayer";
 import type { ListPage } from "./useListPage";
 import { useSelection } from "./useSelection";
+import { useCounts } from "@/hooks/useCounts";
 
 const EVENING_IMAGES = { posterHeight: 450, bannerHeight: 600, logoHeight: 0, quality: 82 };
 
 export function useListGestures(page: ListPage) {
   const { t } = useTranslation(["common", "watchlist", "mue"]);
+  const { counted } = useCounts();
   const { list, tiles, stage, remove, restore } = page;
   const selection = useSelection();
   const { keys, toggle, stop } = selection;
@@ -23,13 +25,13 @@ export function useListGestures(page: ListPage) {
   const [undone, setUndone] = useState<{ text: string; tiles: readonly TitleTile[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const take = useCallback(async (some: readonly TitleTile[]) => {
-    const text = some.length === 1 ? t(list === "watchlist" ? "watchlist:removed" : "common:removedFromFavorites", { title: some[0].title }) : t("common:removedMany", { count: some.length });
+    const text = some.length === 1 ? t(list === "watchlist" ? "watchlist:removed" : "common:removedFromFavorites", { title: some[0].title }) : t("common:removedMany", counted(some.length));
     setUndone({ text, tiles: some });
     if (!(await remove(some))) {
       setUndone(null);
       toast({ text: t("common:contentErrorTitle"), icon: "warning_circle-regular" });
     }
-  }, [list, remove, t]);
+  }, [list, remove, t, counted]);
   const removeOne = useCallback((tile: TitleTile) => void take([tile]), [take]);
   const undo = useMemo(() => (undone ? {
     text: undone.text,
@@ -42,17 +44,17 @@ export function useListGestures(page: ListPage) {
     const chosen = tiles.filter((tile) => keys?.has(tile.key));
     if (chosen.length === 0) return;
     Alert.alert(
-      t(list === "watchlist" ? "common:removeFromWatchlistTitle" : "common:removeFromFavoritesTitle", { count: chosen.length }),
+      t(list === "watchlist" ? "common:removeFromWatchlistTitle" : "common:removeFromFavoritesTitle", counted(chosen.length)),
       t("common:removeFromCollectionBody"),
       [
         { text: t("common:cancel"), style: "cancel" },
-        { text: t("common:removeCount", { count: chosen.length }), style: "destructive", onPress: () => {
+        { text: t("common:removeCount", counted(chosen.length)), style: "destructive", onPress: () => {
           setBusy(true);
           void take(chosen).finally(() => { setBusy(false); stop(); });
         } },
       ],
     );
-  }, [tiles, keys, list, take, stop, t]);
+  }, [tiles, keys, list, take, stop, t, counted]);
 
   const [starting, setStarting] = useState(false);
   const evening = useCallback(() => {

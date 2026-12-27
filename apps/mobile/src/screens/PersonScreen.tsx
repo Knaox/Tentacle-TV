@@ -19,11 +19,13 @@ import { Bone, Chip, EmptyLine, Gutter, SkinProvider, useKitSize, useLook } from
 import { AfterOpen, useScreenScroll } from "@/kit/navigation";
 import { useShellInsets } from "@/kit/shell";
 import { Refresh } from "./lists/WatchlistScreen";
+import { useCounts } from "@/hooks/useCounts";
 
 const NONE: never[] = [];
 
 export function PersonScreen({ personId, role: arrived }: { personId: string; role: string | null }) {
   const { t } = useTranslation("media");
+  const { written } = useCounts();
   const insets = useShellInsets();
   const { pad } = useKitSize();
   const scroll = useScreenScroll();
@@ -57,12 +59,12 @@ export function PersonScreen({ personId, role: arrived }: { personId: string; ro
             <View style={st.filters}>
               {kinds ? (
                 <>
-                  <Chip on={kind === "Movie"} onPress={() => setKind(kind === "Movie" ? null : "Movie")}>{`${t("personFilterMovies")} ${facets.movies}`}</Chip>
-                  <Chip on={kind === "Series"} onPress={() => setKind(kind === "Series" ? null : "Series")}>{`${t("personFilterSeries")} ${facets.series}`}</Chip>
+                  <Chip on={kind === "Movie"} onPress={() => setKind(kind === "Movie" ? null : "Movie")}>{`${t("personFilterMovies")} ${written(facets.movies)}`}</Chip>
+                  <Chip on={kind === "Series"} onPress={() => setKind(kind === "Series" ? null : "Series")}>{`${t("personFilterSeries")} ${written(facets.series)}`}</Chip>
                 </>
               ) : null}
               {roles.map((one) => (
-                <Chip key={one.role} on={chosen === one.role} onPress={() => setRole(chosen === one.role ? null : one.role)}>{`${t(`role${one.role}` as "roleActor")} ${one.count}`}</Chip>
+                <Chip key={one.role} on={chosen === one.role} onPress={() => setRole(chosen === one.role ? null : one.role)}>{`${t(`role${one.role}` as "roleActor")} ${written(one.count)}`}</Chip>
               ))}
             </View>
           ) : null}

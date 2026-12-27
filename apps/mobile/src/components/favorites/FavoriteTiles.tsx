@@ -6,6 +6,7 @@ import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
 import { DarkSkin, Icon, Press, Ring, SkinFade, Title, Txt, useKitSize, useSkin } from "@/kit";
+import { useCounts } from "@/hooks/useCounts";
 
 interface FavoriteTilesProps {
   resume: { count: number; tile?: TitleTile };
@@ -33,9 +34,10 @@ export const FavoriteTiles = memo(function FavoriteTiles({ resume, unseen, statu
 
 function Tile({ share, name, count, tile, on, onPress }: { share: number; name: string; count: number; tile?: TitleTile; on: boolean; onPress: () => void }) {
   const { t } = useTranslation("library");
+  const { counted } = useCounts();
   const { styles } = useSkin();
   const { pad } = useKitSize();
-  const said = count === 1 && tile ? tile.title : t("titles", { count });
+  const said = count === 1 && tile ? tile.title : t("titles", counted(count));
   const picture = tile?.wide ?? tile?.poster;
   return (
     <Press role="switch" state={{ checked: on }} label={`${name}, ${said}`} onPress={onPress} style={{ flex: share }}>

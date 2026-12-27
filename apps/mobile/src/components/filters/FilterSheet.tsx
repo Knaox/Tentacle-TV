@@ -12,6 +12,7 @@ import { Sheet, SheetScroll } from "@/kit/shell";
 import { AudioPage, PlatformsPage, RatingPage, SubtitlesPage, YearsPage } from "./FilterPages";
 import { useFilterWords } from "./useFilterWords";
 import type { Browse } from "./useBrowse";
+import { useCounts } from "@/hooks/useCounts";
 
 export interface FilterSheetProps {
   visible: boolean;
@@ -44,6 +45,7 @@ export const FilterSheet = memo(function FilterSheet(props: FilterSheetProps) {
 
 function Contents({ visible, onClose, browse, genres, platforms, languages, status, favorites, extra, count }: FilterSheetProps) {
   const { t } = useTranslation(["common", "library", "mue"]);
+  const { counted } = useCounts();
   const [page, setPage] = useState<Page | null>(null);
   const back = useCallback(() => setPage(null), []);
   useEffect(() => { if (!visible) setPage(null); }, [visible]);
@@ -94,7 +96,7 @@ function Contents({ visible, onClose, browse, genres, platforms, languages, stat
       <View style={st.foot}>
         <Button onPress={() => apply({ kind: "reset" }, { kind: "setSortBy", value: state.sortBy }, { kind: "setSortOrder", value: state.sortOrder })}>{t("common:resetFilters")}</Button>
         <Button kind="action" busy={count === null} onPress={onClose} style={st.grow}>
-          {count === null ? t("common:sortAndFilter") : t("common:showResultsCount", { count })}
+          {count === null ? t("common:sortAndFilter") : t("common:showResultsCount", counted(count))}
         </Button>
       </View>
     </SheetScroll>

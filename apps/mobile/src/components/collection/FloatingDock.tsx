@@ -8,6 +8,7 @@ import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Button, Glass, Press, RoundButton, Txt, useKitSize } from "@/kit";
 import { useShellInsets } from "@/kit/shell";
+import { useCounts } from "@/hooks/useCounts";
 
 /** La place à laisser sous la fin d'une liste. */
 export const DOCK_ROOM = 76;
@@ -29,12 +30,13 @@ export const SelectionDock = memo(function SelectionDock({ count, total, onAll, 
   count: number; total: number; onAll: () => void; onRemove: () => void; onStop: () => void; busy: boolean;
 }) {
   const { t } = useTranslation(["common", "library"]);
+  const { counted } = useCounts();
   const all = count > 0 && count === total;
   return (
     <Dock>
       <RoundButton size={42} icon="x-bold" kind="quiet" label={t("common:cancel")} onPress={onStop} />
       <Press label={t(all ? "common:deselectAll" : "common:selectAll")} onPress={onAll} style={st.words}>
-        <Txt kind="strong" num lines={1}>{count === 0 ? t("library:selectMany") : t("library:selected", { count })}</Txt>
+        <Txt kind="strong" num lines={1}>{count === 0 ? t("library:selectMany") : t("library:selected", counted(count))}</Txt>
         <Txt kind="note" tone="key" lines={1}>{t(all ? "common:deselectAll" : "common:selectAll")}</Txt>
       </Press>
       <Button size="small" icon="trash-regular" disabled={count === 0} busy={busy} onPress={onRemove} style={st.act}>{t("library:removeSelected")}</Button>

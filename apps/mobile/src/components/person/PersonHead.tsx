@@ -7,6 +7,7 @@ import type { LibraryCalendarDate } from "@tentacle-tv/core/generated/LibraryCal
 import type { LibraryPersonView } from "@tentacle-tv/core/generated/LibraryPersonView";
 import { Button, Face, GiantTitle, Txt, useContentWidth, useKitSize } from "@/kit";
 import { toast } from "@/kit/shell";
+import { useCounts } from "@/hooks/useCounts";
 
 const two = (value: number) => String(value).padStart(2, "0");
 const dayOf = (date: LibraryCalendarDate) => `${String(date.year).padStart(4, "0")}-${two(date.month)}-${two(date.day)}`;
@@ -15,6 +16,7 @@ const ROLES = 3;
 
 export const PersonHead = memo(function PersonHead({ person }: { person: LibraryPersonView }) {
   const { t } = useTranslation("media");
+  const { counted } = useCounts();
   const { pad } = useKitSize();
   const width = useContentWidth();
   const { life } = person.profile;
@@ -29,7 +31,7 @@ export const PersonHead = memo(function PersonHead({ person }: { person: Library
     roles.map((role, i) => (i === 0 ? role : role.toLocaleLowerCase())).join(", "),
     birth || life.birthPlace ? `${t("personBorn")} : ${[birth, life.birthPlace, died ? null : age].filter(Boolean).join(", ")}` : "",
     death ? `${t("personDied")} : ${[death, age].filter(Boolean).join(", ")}` : "",
-    person.total > 0 ? t("personInLibrary", { count: person.total }) : "",
+    person.total > 0 ? t("personInLibrary", counted(person.total)) : "",
   ].filter(Boolean);
   const face = pad ? 148 : 104;
   const beside = pad ? width - face - 34 : width;

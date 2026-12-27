@@ -27,6 +27,7 @@ import { Button, Chips, Gutter, Message, SkinProvider, useGrid, useGutters, useL
 import { useScreenScroll } from "@/kit/navigation";
 import { useGoToRoot, useShellInsets } from "@/kit/shell";
 import { Refresh } from "./WatchlistScreen";
+import { useCounts } from "@/hooks/useCounts";
 
 const GROUPS: readonly { key: FavoritesGroupMode; label: string }[] = [
   { key: "none", label: "library:together" }, { key: "type", label: "library:byType" }, { key: "status", label: "library:byStatus" },
@@ -36,6 +37,7 @@ const NOTHING: ReadonlySet<string> = new Set();
 
 export function FavoritesScreen() {
   const { t } = useTranslation(["common", "favorites", "library", "mue"]);
+  const { counted } = useCounts();
   const { left, right } = useGutters();
   const insets = useShellInsets();
   const goToRoot = useGoToRoot();
@@ -76,8 +78,8 @@ export function FavoritesScreen() {
   }, [data, tiles]);
 
   const facts = data && data.total > 0 ? [
-    t("library:hearts", { count: data.total }), data.time ? t("mue:library.ofFilms", { time: data.time }) : null,
-    data.presence.onDemandTotal > 0 ? t("mue:library.onDemandCount", { count: data.presence.onDemandTotal }) : null,
+    t("library:hearts", counted(data.total)), data.time ? t("mue:library.ofFilms", { time: data.time }) : null,
+    data.presence.onDemandTotal > 0 ? t("mue:library.onDemandCount", counted(data.presence.onDemandTotal)) : null,
   ].filter(Boolean).join(", ") : "";
   const dress = data?.tiles[0];
   const face = useLook({ id: dress?.id ?? "", pictures: dress?.poster ? [dress.poster] : [] });

@@ -35,6 +35,7 @@ import { LibrarySearch } from "./LibrarySearch";
 import { SeriesNowCard } from "./SeriesNowCard";
 import { useRandom } from "./useRandom";
 import { useWall, type Wall } from "./useWall";
+import { useCounts } from "@/hooks/useCounts";
 
 export interface LibraryViewProps {
   library: LibraryChoice & { kind?: string | null };
@@ -61,6 +62,7 @@ type Aiming = Pick<ReturnType<typeof useAimedLook>, "aimed" | "setAimed">;
 
 function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps & Aiming) {
   const { t, i18n } = useTranslation(["library", "common"]);
+  const { counted } = useCounts();
   const { pad } = useKitSize();
   const { left, right } = useGutters();
   const width = useContentWidth();
@@ -137,7 +139,7 @@ function Body({ library, libraries, onPick, aimed, setAimed }: LibraryViewProps 
         status favorites count={wall.status === "loading" ? null : wall.total}
       />
       {/* Ce que VoiceOver entend quand le mur a répondu à un filtre. */}
-      {narrowed && wall.status === "ready" ? <View accessibilityLiveRegion="polite" accessibilityLabel={t("common:resultCount", { count: wall.total })} /> : null}
+      {narrowed && wall.status === "ready" ? <View accessibilityLiveRegion="polite" accessibilityLabel={t("common:resultCount", counted(wall.total))} /> : null}
     </View>
   );
 }
