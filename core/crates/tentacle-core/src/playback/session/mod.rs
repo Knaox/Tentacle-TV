@@ -67,9 +67,7 @@ pub use leftover::free_leftover;
 pub use order::{
     PlayerAudioPick, PlayerEngine, PlayerLoad, PlayerOrder, PlayerStreamKind, PlayerSubtitle, PlayerSubtitleFile,
 };
-pub use report::{
-    PlayerFacts, PlayerFault, PlayerListedTrack, PlayerNotice, PlayerPhase, PlayerReport, PlayerTracks, cut_short,
-};
+pub use report::{PlayerFacts, PlayerFault, PlayerListedTrack, PlayerNotice, PlayerPhase, PlayerReport, PlayerTracks};
 pub use room::PlayerRoom;
 pub use setup::{MobileSystem, PlayerDevice, PlayerNeighbours, PlayerSetup, PlayerTarget, PlayerTrackWords};
 pub use view::{

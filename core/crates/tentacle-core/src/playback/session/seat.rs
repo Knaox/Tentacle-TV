@@ -70,7 +70,7 @@ impl Seat {
 
     pub fn order(&self, order: PlayerOrder) {
         if let PlayerOrder::Seek { seconds } = &order {
-            self.with(|session| session.aim_at(*seconds));
+            self.with(|session| session.send_to(*seconds));
         }
         self.say(PlayerSessionNews::Order { order });
     }

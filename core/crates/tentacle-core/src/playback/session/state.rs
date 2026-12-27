@@ -231,7 +231,7 @@ impl Session {
             problem: self.problem_model(direct),
             missing_file: self.trouble.missing_file,
             waiting: self.waiting(),
-            seek_target: self.waits.target(),
+            seek_target: self.waits.target().or_else(|| self.lost_on_the_way()),
         }
     }
 }
