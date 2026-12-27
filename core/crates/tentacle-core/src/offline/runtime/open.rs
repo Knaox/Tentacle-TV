@@ -189,6 +189,7 @@ pub async fn refresh(context: &CoreContext) -> Result<(), Refusal> {
         }
     });
     step(context, |_, _| Ok(((), Vec::new())))?;
+    device::first_seen(context).await;
     let waiting = context
         .read_state(|state: &OfflineState| state.opened.as_ref().is_some_and(|opened| !declared(context, opened)));
     let background = context.clone();
@@ -231,6 +232,7 @@ pub async fn follow_session(context: &CoreContext) {
     if stale {
         // Fermé entre-temps : l'intention le dira elle-même.
         let _ = refresh(context).await;
+        device::account_changed(context);
     }
 }
 

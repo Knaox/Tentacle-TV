@@ -12,8 +12,11 @@ export function photographSession(storage: Pick<StorageAdapter, "getItem">): voi
   if (profileJson) tellOffline({ domain: "offline", type: "sessionCacheSet", profileJson });
 }
 
-/** Le compte n'a plus été vu par son serveur depuis trente jours, ou jamais. */
+/**
+ * Le compte n'a plus été vu par son serveur depuis trente jours. Sans photo, rien ne le prouve : le moteur en prend une
+ * dès qu'un compte se connecte (`offline/intents/keep.rs`, `first_photo`).
+ */
 export async function sessionPhotoExpired(): Promise<boolean> {
   const photo = await askOffline({ domain: "offline", type: "sessionCacheGet" });
-  return photo === null || photo.expired;
+  return photo?.expired === true;
 }
