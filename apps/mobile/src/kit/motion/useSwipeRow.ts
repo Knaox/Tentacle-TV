@@ -24,9 +24,11 @@ export interface SwipeRowOptions {
   removesLeft?: boolean;
   removesRight?: boolean;
   enabled?: boolean;
+  /** Le doigt a pris la ligne, puis l'a rendue : la liste peut l'attendre avant de changer. */
+  onHold?: (held: boolean) => void;
 }
 
-export function useSwipeRow({ onLeft, onRight, removesLeft = false, removesRight = false, enabled = true }: SwipeRowOptions) {
+export function useSwipeRow({ onLeft, onRight, removesLeft = false, removesRight = false, enabled = true, onHold }: SwipeRowOptions) {
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
   const from = useSharedValue(0);
@@ -49,7 +51,10 @@ export function useSwipeRow({ onLeft, onRight, removesLeft = false, removesRight
       // Parti du bord, le doigt veut refermer l'écran.
       .hitSlop({ left: -EDGE_WIDTH })
       .onBegin(() => { travel.value = { downAt: Date.now(), movedAt: Date.now() }; })
-      .onStart(() => { from.value = x.value; })
+      .onStart(() => {
+        from.value = x.value;
+        if (onHold) runOnJS(onHold)(true);
+      })
       .onUpdate((event) => {
         x.value = rowOffset(from.value + event.translationX, left, right);
         travel.value = { downAt: travel.value.downAt, movedAt: Date.now() };
@@ -76,8 +81,9 @@ export function useSwipeRow({ onLeft, onRight, removesLeft = false, removesRight
         x.value = springTo(outcome === "right" ? width + 30 : -width - 30, "sheetClose", {
           velocity, precision: 1, onDone: (finished) => { if (finished) runOnJS(act)(outcome); },
         });
-      });
-  }, [enabled, left, right, onLeft, onRight, removesLeft, removesRight, width, x, from, armed, travel]);
+      })
+      .onFinalize(() => { if (onHold) runOnJS(onHold)(false); });
+  }, [enabled, left, right, onLeft, onRight, removesLeft, removesRight, onHold, width, x, from, armed, travel]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const leftStyle = useAnimatedStyle(() => ({ opacity: clamp(x.value / 40) }));

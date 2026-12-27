@@ -24,6 +24,8 @@ import Animated, {
 import { useTheme } from "@/theme";
 import { ReorderCell, type ReorderSlot } from "./ReorderCell";
 import { decodeWindow, windowCode } from "./reorderWorklets";
+import { useLeadMargin } from "./useLeadMargin";
+import type { ListGrip } from "./reorderTypes";
 import { useReorderDrag } from "./useReorderDrag";
 
 export type { ReorderSlot } from "./ReorderCell";
@@ -60,9 +62,11 @@ export interface ReorderListProps<T> {
   liftedBackground?: string;
   /** Autour de ce qui défile, quand un geste de l'écran passe avant (`PullGuard`, `SheetGuard`). */
   guard?: ComponentType<{ children: ReactElement }>;
+  /** Une liste qui change toute seule (la file) : qui la tient, et les rangs partis au-dessus de ce qu'on regarde (`leadRule`). */
+  live?: { lead: number; grip: ListGrip };
 }
 
-export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scrollY, onScroll, scrollProps, header, footer, edgeInsets = NO_INSETS, extraData, onStepped, bounds, liftedBackground, guard: Guard = Fragment }: ReorderListProps<T>) {
+export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scrollY, onScroll, scrollProps, header, footer, edgeInsets = NO_INSETS, extraData, onStepped, bounds, liftedBackground, guard: Guard = Fragment, live }: ReorderListProps<T>) {
   const theme = useTheme();
   const reduced = useReducedMotion();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -94,12 +98,19 @@ export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scro
     edgeInsets,
     version,
     bounds,
+    grip: live?.grip,
   });
 
+  const margin = useLeadMargin(live?.lead ?? 0, rowHeight, scrollY);
+  const { moving, resting } = margin;
   const own = useAnimatedScrollHandler({
     onScroll: (e) => {
       scrollY.value = e.contentOffset.y;
     },
+    onBeginDrag: moving,
+    onEndDrag: resting,
+    onMomentumBegin: moving,
+    onMomentumEnd: resting,
   });
   const scrollHandler = useComposedEventHandler(onScroll ? [own, onScroll] : [own]);
 
@@ -137,6 +148,9 @@ export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scro
     [bounds, count, onStepped],
   );
 
+  const grip = live?.grip;
+  const touch = useCallback(() => grip?.take("touch"), [grip]);
+
   const indices = useMemo(() => {
     const out: number[] = [];
     const last = Math.min(range.last, count - 1);
@@ -148,11 +162,44 @@ export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scro
     return out;
   }, [count, data, drag.heldKey, keyOf, range]);
 
+  const content = (
+    <>
+      {header ?? null}
+      <View onLayout={onRowsLayout} style={{ height: count * rowHeight }}>
+        {indices.map((index) => {
+          const item = data[index] as T;
+          const key = keyOf(item);
+          const lifted = drag.heldKey === key;
+          return (
+            <ReorderCell
+              key={key}
+              item={item}
+              index={index}
+              rowHeight={rowHeight}
+              version={version}
+              values={drag.values}
+              lift={lifted ? drag.values.lift : zero}
+              lifted={lifted}
+              reduced={reduced}
+              liftedBackground={liftedBackground ?? theme.colors.surface.s2}
+              handle={drag.handlers(index, key)}
+              onStep={step}
+              renderRow={renderRow}
+              extraData={extraData}
+            />
+          );
+        })}
+      </View>
+      {footer ?? null}
+    </>
+  );
+
   return (
-    <View ref={viewport} style={styles.fill} collapsable={false} onTouchEnd={drag.onTouchEnd} onTouchCancel={drag.onTouchCancel}>
+    <View ref={viewport} style={styles.fill} collapsable={false} onTouchStart={touch} onTouchEnd={drag.onTouchEnd} onTouchCancel={drag.onTouchCancel}>
       <Guard>
       <Animated.ScrollView
         ref={scrollRef}
+        animatedProps={margin.scroll}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         scrollEventThrottle={16}
@@ -161,34 +208,10 @@ export function ReorderList<T>({ data, keyOf, rowHeight, renderRow, onMove, scro
         scrollEnabled={!drag.active}
         onLayout={onViewportLayout}
         onContentSizeChange={onContentSize}
+        onScrollBeginDrag={live && (() => live.grip.take("scroll"))}
+        onScrollEndDrag={live && (() => live.grip.leave("scroll"))}
       >
-        {header ?? null}
-        <View onLayout={onRowsLayout} style={{ height: count * rowHeight }}>
-          {indices.map((index) => {
-            const item = data[index] as T;
-            const key = keyOf(item);
-            const lifted = drag.heldKey === key;
-            return (
-              <ReorderCell
-                key={key}
-                item={item}
-                index={index}
-                rowHeight={rowHeight}
-                version={version}
-                values={drag.values}
-                lift={lifted ? drag.values.lift : zero}
-                lifted={lifted}
-                reduced={reduced}
-                liftedBackground={liftedBackground ?? theme.colors.surface.s2}
-                handle={drag.handlers(index, key)}
-                onStep={step}
-                renderRow={renderRow}
-                extraData={extraData}
-              />
-            );
-          })}
-        </View>
-        {footer ?? null}
+        {live ? <Animated.View onLayout={margin.onLayout} style={margin.style}>{content}</Animated.View> : content}
       </Animated.ScrollView>
       </Guard>
     </View>

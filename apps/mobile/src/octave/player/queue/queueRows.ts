@@ -1,6 +1,6 @@
 /**
  * La file à venir, à plat pour la liste qu'on range : le titre de chaque part, puis ses entrées, toutes de la même hauteur (la
- * liste ne monte que ce qui se voit). Une entrée ne se glisse que DANS sa part, et un lâcher devient sa place pour le moteur.
+ * liste ne monte que ce qui se voit). Une entrée ne se glisse que DANS sa part.
  * Pur : `queueRows.test.ts`.
  */
 import type { OctaveQueueRow } from "@tentacle-tv/core/generated/octave/OctaveQueueRow";
@@ -17,8 +17,8 @@ export interface QueueLines {
   lines: QueueLine[];
   /** Les places permises à la ligne `index` : celles de sa part. */
   bounds: (index: number) => { min: number; max: number };
-  /** Un lâcher, dit au moteur : l'entrée et sa place dans sa file ; `null` hors de sa part. */
-  moveOf: (from: number, to: number) => { uid: string; toIndex: number } | null;
+  /** Les entrées d'une part, par leur clé. */
+  uids: (part: QueuePart) => string[];
 }
 
 const PARTS: readonly QueuePart[] = ["user", "context", "suggested"];
@@ -40,13 +40,27 @@ export function queueLines(rows: Pick<OctaveQueueRows, QueuePart> | null): Queue
   return {
     lines,
     bounds: (index) => spanOf(index) ?? { min: index, max: index },
-    moveOf: (from, to) => {
-      const line = lines[from];
-      const span = spanOf(from);
-      if (line?.kind !== "entry" || !span || to < span.min || to > span.max) return null;
-      // Pour le moteur, les suggestions sont au bout de la suite : leurs places viennent après celles de ses titres.
-      const before = line.part === "suggested" ? rows?.context.length ?? 0 : 0;
-      return { uid: line.entry.uid, toIndex: to - span.min + before };
-    },
+    uids: (part) => (rows?.[part] ?? []).map((entry) => entry.uid),
   };
+}
+
+/**
+ * Un lâcher, dit au moteur : l'entrée, et sa place dans SA part. Il se lit sur la file que le doigt tenait, et se range dans
+ * celle d'aujourd'hui, qui a pu avancer d'un titre : l'entrée et ses voisines s'y retrouvent par leur clé, jamais par leur
+ * rang. `null` : hors de sa part, ou l'entrée joue déjà.
+ */
+export function dropOf(held: QueueLines, now: QueueLines, from: number, to: number): { uid: string; toIndex: number } | null {
+  const line = held.lines[from];
+  if (line?.kind !== "entry") return null;
+  const { min, max } = held.bounds(from);
+  if (to < min || to > max) return null;
+  const { uid } = line.entry;
+  const today = now.uids(line.part);
+  if (!today.includes(uid)) return null;
+  const others = today.filter((other) => other !== uid);
+  const around = held.uids(line.part).filter((other) => other !== uid);
+  const after = around.slice(to - min).find((other) => others.includes(other));
+  if (after !== undefined) return { uid, toIndex: others.indexOf(after) };
+  const before = around.slice(0, to - min).reverse().find((other) => others.includes(other));
+  return { uid, toIndex: before === undefined ? 0 : others.indexOf(before) + 1 };
 }

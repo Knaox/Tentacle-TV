@@ -23,14 +23,16 @@ interface QueueEntryProps {
   entry: OctaveQueueRow;
   slot: ReorderSlot;
   onHold: (entry: OctaveQueueRow) => void;
+  /** Le balayage a pris la ligne, puis l'a rendue. */
+  onSwipe: (held: boolean) => void;
 }
 
-export const QueueEntry = memo(function QueueEntry({ entry, slot, onHold }: QueueEntryProps) {
+export const QueueEntry = memo(function QueueEntry({ entry, slot, onHold, onSwipe }: QueueEntryProps) {
   const { t } = useTranslation("music");
   const { uid, title, artist, unavailable } = entry;
   const cover = useCover(entry.artwork, entry.artworkUrl);
   const remove = useCallback(() => music.remove(uid), [uid]);
-  const { gesture, style, rightStyle } = useSwipeRow({ onLeft: remove, removesLeft: true, enabled: !slot.lifted });
+  const { gesture, style, rightStyle } = useSwipeRow({ onLeft: remove, removesLeft: true, enabled: !slot.lifted, onHold: onSwipe });
   const note = unavailable ? [artist, t("unplayableTrack.badge")].filter(Boolean).join(" · ") : artist;
   return (
     <View style={st.row}>

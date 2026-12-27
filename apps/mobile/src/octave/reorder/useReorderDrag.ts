@@ -24,16 +24,7 @@ import { haptic } from "@/utils/haptics";
 import { measureOnStage } from "@/kit/navigation/stageFrame";
 import { edgeVelocity, stepOf, targetOf } from "./reorderWorklets";
 import { handleResponder } from "./handleResponder";
-
-/** Ce que les rangées lisent (fil d'interface). `from` vaut -1 hors geste. */
-export interface ReorderDragValues {
-  from: SharedValue<number>;
-  over: SharedValue<number>;
-  /** La liste affichée au début du geste (`version`) : une autre liste (l'ordre arrivé) l'ignore. */
-  version: SharedValue<number>;
-  /** Le déplacement de la rangée tenue, défilement compris. */
-  lift: SharedValue<number>;
-}
+import type { ListGrip, ReorderDrag } from "./reorderTypes";
 
 interface Options {
   count: number;
@@ -50,18 +41,8 @@ interface Options {
   version: number;
   /** Les places permises à la rangée tenue (sa section : file d'attente, suite du contexte) ; toute la liste sinon. */
   bounds?: (index: number) => { min: number; max: number };
-}
-
-export interface ReorderDrag {
-  values: ReorderDragValues;
-  /** La rangée tenue (sa clé), à garder montée tant que le geste ou son atterrissage dure ; `null` sinon. */
-  heldKey: string | null;
-  /** Le défilement de la page est coupé pendant le geste. */
-  active: boolean;
-  handlers: (index: number, key: string) => GestureResponderHandlers | undefined;
-  /** Filet du conteneur : un toucher qui finit (dernier doigt levé) finit le geste. */
-  onTouchEnd: (e: GestureResponderEvent) => void;
-  onTouchCancel: () => void;
+  /** À qui dire que le doigt tient la liste, puis qu'il l'a rendue. */
+  grip?: ListGrip;
 }
 
 const SETTLE_MS = 120;
@@ -69,7 +50,7 @@ const CANCEL_MS = 160;
 /** Sans nouvelle liste après un lâcher (refus, même ordre), la rangée revient à sa place. */
 const REFUSED_MS = 450;
 
-export function useReorderDrag({ count, rowHeight, enabled, onMove, scrollRef, scrollY, maxScroll, viewport, edgeInsets, version, bounds }: Options): ReorderDrag {
+export function useReorderDrag({ count, rowHeight, enabled, onMove, scrollRef, scrollY, maxScroll, viewport, edgeInsets, version, bounds, grip }: Options): ReorderDrag {
   const from = useSharedValue(-1);
   const over = useSharedValue(-1);
   const dragVersion = useSharedValue(-1);
@@ -96,6 +77,8 @@ export function useReorderDrag({ count, rowHeight, enabled, onMove, scrollRef, s
   versionRef.current = version;
   const insets = useRef(edgeInsets);
   insets.current = edgeInsets;
+  const gripRef = useRef(grip);
+  gripRef.current = grip;
 
   // La rangée tenue suit le déplacement (doigt + défilement) ; une vibration à chaque place franchie.
   useAnimatedReaction(
@@ -132,11 +115,13 @@ export function useReorderDrag({ count, rowHeight, enabled, onMove, scrollRef, s
     if (settling.current) clearTimeout(settling.current);
     settling.current = null;
     setHeld(null);
+    gripRef.current?.leave("sort");
   }, []);
 
   const send = useCallback(
     (f: number, o: number) => {
       moveRef.current(f, o);
+      gripRef.current?.leave("sort", true);
       settling.current = setTimeout(() => {
         settling.current = null;
         runOnUI(() => {
@@ -158,6 +143,8 @@ export function useReorderDrag({ count, rowHeight, enabled, onMove, scrollRef, s
       live.current = false;
       alive.value = false;
       frame.setActive(false);
+      // La fin d'un toucher qui range ne remonte pas toujours jusqu'à `onTouchEnd` : le doigt part ici.
+      gripRef.current?.leave("touch");
       const quick = reduced;
       runOnUI((ok: boolean) => {
         "worklet";
@@ -232,6 +219,7 @@ export function useReorderDrag({ count, rowHeight, enabled, onMove, scrollRef, s
       over.value = index;
       from.value = index;
       setHeld({ index, key, version: versionRef.current });
+      gripRef.current?.take("sort");
       haptic("longPress");
       // Dans le repère du doigt : `measureInWindow` y retire la barre d'état sur Android, et la zone qui fait défiler se
       // décalait d'autant.
@@ -280,11 +268,16 @@ export function useReorderDrag({ count, rowHeight, enabled, onMove, scrollRef, s
 
   const onTouchEnd = useCallback(
     (e: GestureResponderEvent) => {
-      if (live.current && (e.nativeEvent.touches?.length ?? 0) === 0) finish(true);
+      if ((e.nativeEvent.touches?.length ?? 0) > 0) return;
+      if (live.current) finish(true);
+      gripRef.current?.leave("touch");
     },
     [finish],
   );
-  const onTouchCancel = useCallback(() => finish(false), [finish]);
+  const onTouchCancel = useCallback(() => {
+    finish(false);
+    gripRef.current?.leave("touch");
+  }, [finish]);
 
   const values = useMemo(() => ({ from, over, version: dragVersion, lift }), [dragVersion, from, lift, over]);
   return {
