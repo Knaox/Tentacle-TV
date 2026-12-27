@@ -6,6 +6,7 @@ import type { WtAffinityView } from "@tentacle-tv/core/generated/WtAffinityView"
 import { Button, GiantTitle, Gutter, Icon, Press, Spinner, Tag, Title, Txt, useSkin, type IconName } from "@/kit";
 import Animated from "react-native-reanimated";
 import { ScreenScroll } from "@/kit/navigation";
+import { usePageHeadRoom } from "@/kit/shell";
 import { askAffinity } from "../session/roomDoor";
 import { AFFINITY_KINDS, KIND_KEY, affinityWords } from "./affinityWords";
 
@@ -17,7 +18,7 @@ export const AffinityKinds = memo(function AffinityKinds({ view }: { view: WtAff
   const running = view?.state ?? null;
   const kinds = view?.kinds;
   return (
-    <ScreenScroll belowHeader>
+    <ScreenScroll contentContainerStyle={{ paddingTop: usePageHeadRoom() }}>
       <Gutter style={st.page}>
         <GiantTitle size="page" lines={3}>{t(running ? "affinityChooseKind" : "affinityFind")}</GiantTitle>
         <Txt tone="ink2" style={st.words}>{t(running ? "affinitySwitchWarning" : "affinityFindHint")}</Txt>

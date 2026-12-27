@@ -23,6 +23,7 @@ pub use tentacle_core::watch_together::drive::snapshot::{
     PlayerCommand as WtPlayerCommand, PlayerSnapshot as WtPlayerSnapshot,
 };
 pub use tentacle_core::watch_together::engine::{EngineProps as WtEngineProps, Precision as WtPrecision};
+pub use tentacle_core::watch_together::hall::WtPlace;
 pub use tentacle_core::watch_together::lobby::model::{
     Lobby as WtLobby, LobbyGroup as WtLobbyGroup, LobbyPhase as WtLobbyPhase,
 };

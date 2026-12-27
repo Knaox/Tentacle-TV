@@ -6,7 +6,7 @@ import type { WtAffinityState } from "@tentacle-tv/core/generated/WtAffinityStat
 import type { WtAffinityView } from "@tentacle-tv/core/generated/WtAffinityView";
 import { Bone, Button, Face, Gutter, Message, RoundButton, Segmented, Txt, useGutters, useKitSize, useSkin, type IconName } from "@/kit";
 import { NoPull, useSceneEdge, useScreenScroll } from "@/kit/navigation";
-import { toast, useShellInsets } from "@/kit/shell";
+import { toast, usePageHeadRoom, useShellInsets } from "@/kit/shell";
 import { RefineCard, type RefineCardHandle } from "@/components/refine/RefineCard";
 import type { RefineCardData, Verdict } from "@/components/refine/useRefineDeck";
 import { askAffinity } from "../session/roomDoor";
@@ -72,7 +72,7 @@ export const AffinityDeck = memo(function AffinityDeck({ view, state }: { view: 
   // Ce qu'un autre vient de faire (il change de type, il écarte un match) : dit une fois.
   useEffect(() => { if (notice) toast({ text: affinityWords(notice.said, t), icon: "users_three-regular" }); }, [notice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const headTop = insets.top + 4;
+  const headTop = usePageHeadRoom();
   const room = height - headTop - HEAD - insets.bottom - CONTROLS;
   const wide = Math.min(pad ? 440 : 420, width - gutters.left - gutters.right, Math.max(180, room) * RATIO);
   const size = { width: wide, height: wide / RATIO };

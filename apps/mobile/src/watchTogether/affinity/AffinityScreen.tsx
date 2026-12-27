@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useIsFocused } from "@react-navigation/native";
 import { Button, Gutter, Message, SkinProvider, useLook } from "@/kit";
 import { ScreenScroll, useScreenBack } from "@/kit/navigation";
-import { PageHead } from "@/kit/shell";
+import { PageHead, usePageHeadRoom } from "@/kit/shell";
 import type { RefineCardData } from "@/components/refine/useRefineDeck";
 import { askAffinity } from "../session/roomDoor";
 import { readRoom, useAffinityView } from "../session/roomStore";
@@ -34,6 +34,7 @@ function Affinity() {
   const { t } = useTranslation("watchTogether");
   const view = useAffinityView();
   const { back } = useScreenBack();
+  const room = usePageHeadRoom();
   const focused = useIsFocused();
   const open = view?.open === true;
 
@@ -54,7 +55,7 @@ function Affinity() {
 
   if (view && !view.available) {
     return (
-      <ScreenScroll belowHeader>
+      <ScreenScroll contentContainerStyle={{ paddingTop: room }}>
         <Gutter style={{ paddingTop: 40 }}><Message art="mascot" title={t("affinityTitle")} text={t("noGroup")}><Button kind="action" onPress={back}>{t("back")}</Button></Message></Gutter>
       </ScreenScroll>
     );

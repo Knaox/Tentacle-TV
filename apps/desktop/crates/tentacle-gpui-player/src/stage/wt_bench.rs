@@ -7,7 +7,7 @@
 
 use gpui::Context;
 
-use super::super::PlayerStage;
+use super::PlayerStage;
 
 /// Les commandes permises au banc (liste fermée).
 const ALLOWED: &[&str] = &["drop-buffers"];

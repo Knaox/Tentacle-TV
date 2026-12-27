@@ -101,6 +101,7 @@ impl WatchSession {
             PlayerOrder::Seek { seconds } => self
                 .player
                 .update(cx, |player, _| player.seek(seconds, SeekMode::Exact)),
+            PlayerOrder::Rate { rate } => self.player.update(cx, |player, _| player.set_rate(rate)),
             PlayerOrder::Tune {
                 seek_backoff_seconds,
                 reserve_seconds,

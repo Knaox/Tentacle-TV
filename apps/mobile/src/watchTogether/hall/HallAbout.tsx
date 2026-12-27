@@ -21,10 +21,12 @@ interface Props {
   program: HallProgram | null | undefined;
   /** La conversation est déjà à l'écran. */
   chatBeside: boolean;
+  /** La largeur de cette colonne, quand elle ne prend pas toute la page. */
+  width?: number;
 }
 
 /** Sous la salle : le titre au programme, le lancer pour tous, puis trouver quoi regarder, parler, partir. */
-export const HallAbout = memo(function HallAbout({ session, program, chatBeside }: Props) {
+export const HallAbout = memo(function HallAbout({ session, program, chatBeside, width }: Props) {
   const { t } = useTranslation("watchTogether");
   const { pad } = useKitSize();
   const router = useRouter();
@@ -51,24 +53,27 @@ export const HallAbout = memo(function HallAbout({ session, program, chatBeside 
     <View>
       {session.invites.map((invite) => <InviteCard key={invite.inviteId} invite={invite} />)}
       <Txt kind="note" tone="ink3">{program === null ? " " : t("onTheProgram")}</Txt>
-      {program === undefined ? <Bone width="80%" height={54} radius={14} /> : <GiantTitle size="page" lines={2} max={pad ? 78 : 60}>{program?.title ?? t("hallAsk")}</GiantTitle>}
+      {program === undefined ? <Bone width="80%" height={54} radius={14} /> : <GiantTitle size="page" lines={2} max={pad ? 78 : 60} width={width}>{program?.title ?? t("hallAsk")}</GiantTitle>}
       {program?.line ? <Txt kind="metaStrong" tone="ink2" num style={st.line}>{program.line}</Txt> : null}
       <Txt tone="ink2" style={st.words}>{words}</Txt>
-      {program === null ? (
-        <Button kind="action" size="big" wide icon="magnifying_glass-regular" onPress={() => router.push("/search")}>{t("hallChoose")}</Button>
-      ) : (
-        <Button
-          kind="action" size="big" wide icon="play-fill" busy={busy} disabled={program === undefined} onPress={() => void start()}
-          onPressIn={() => { if (program) aimPlayer(program.id); }} testID="wt-hall-start"
-        >
-          {t(playing ? "hallRejoin" : alone ? "startPlayback" : "hallStart")}
-        </Button>
-      )}
-      <View style={st.row}>
-        {hasAffinity ? <Button onPress={find} style={st.grow} testID="wt-affinity">{t("affinityFind")}</Button> : null}
-        {hasChat && !chatBeside ? <RoundButton icon="chat_circle_text-regular" label={unread > 0 ? t("chatUnreadAria", { count: unread }) : t("chatOpenAria")} dot={unread > 0} onPress={() => setTalking(true)} testID="wt-hall-chat" /> : null}
-        {hasAffinity || hasChat ? <RoundButton icon="sign_out-regular" label={t("leaveGroup")} onPress={() => setLeaving(true)} testID="wt-leave" />
-          : <Button icon="sign_out-regular" onPress={() => setLeaving(true)} style={st.grow} testID="wt-leave">{t("leaveGroup")}</Button>}
+      {/* Sur une tablette, les gestes tiennent sur une ligne. */}
+      <View style={pad ? st.gestures : null}>
+        {program === null ? (
+          <Button kind="action" size="big" wide={!pad} icon="magnifying_glass-regular" onPress={() => router.push("/search")}>{t("hallChoose")}</Button>
+        ) : (
+          <Button
+            kind="action" size="big" wide={!pad} icon="play-fill" busy={busy} disabled={program === undefined} onPress={() => void start()}
+            onPressIn={() => { if (program) aimPlayer(program.id); }} testID="wt-hall-start"
+          >
+            {t(playing ? "hallRejoin" : alone ? "startPlayback" : "hallStart")}
+          </Button>
+        )}
+        <View style={pad ? st.rowPad : st.row}>
+          {hasAffinity ? <Button size={pad ? "big" : undefined} onPress={find} style={pad ? null : st.grow} testID="wt-affinity">{t("affinityFind")}</Button> : null}
+          {hasChat && !chatBeside ? <RoundButton icon="chat_circle_text-regular" label={unread > 0 ? t("chatUnreadAria", { count: unread }) : t("chatOpenAria")} dot={unread > 0} onPress={() => setTalking(true)} testID="wt-hall-chat" /> : null}
+          {hasAffinity || hasChat ? <RoundButton icon="sign_out-regular" label={t("leaveGroup")} onPress={() => setLeaving(true)} testID="wt-leave" />
+            : <Button icon="sign_out-regular" onPress={() => setLeaving(true)} style={pad ? null : st.grow} testID="wt-leave">{t("leaveGroup")}</Button>}
+        </View>
       </View>
       {hasChat ? null : <Txt kind="note" tone="ink3" style={st.direct}>{t("direct.noChatHint")}</Txt>}
       <LeaveSheet visible={leaving} onClose={() => setLeaving(false)} />
@@ -80,7 +85,10 @@ export const HallAbout = memo(function HallAbout({ session, program, chatBeside 
 const st = StyleSheet.create({
   line: { marginTop: 8 },
   words: { marginTop: 8, marginBottom: 14, maxWidth: 520 },
+  gestures: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 },
   row: { flexDirection: "row", gap: 10, marginTop: 10 },
+  // Chacun se range à la suite de « Lancer », et passe à la ligne seul.
+  rowPad: { display: "contents" },
   grow: { flex: 1 },
   direct: { marginTop: 18 },
 });
