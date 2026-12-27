@@ -60,7 +60,7 @@ export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
     else if (actionName === "addToQueue") queue?.enqueue();
     else if (actionName === "remove") remove?.();
   }, [queue, remove]);
-  if (editing) return <View style={st.row} accessible accessibilityLabel={track.title}><Face {...props} locked={locked} /></View>;
+  if (editing) return <View style={st.open} accessible accessibilityLabel={track.title}><Face {...props} locked={locked} /></View>;
   // Le balayage a toujours son équivalent au lecteur d'écran.
   const actions = [
     ...(queue ? [{ name: "playNext", label: t("track.playNext") }, { name: "addToQueue", label: t("track.addToQueue") }] : []),
