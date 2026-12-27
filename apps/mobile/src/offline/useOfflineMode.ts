@@ -1,20 +1,8 @@
-import { useUserId } from "@tentacle-tv/api-client";
-import { useOfflineList } from "@/hooks/offline/useOfflineList";
+import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
 import { useConnectivity } from "./useConnectivity";
 
-/**
- * Y a-t-il au moins un titre complet sur cet appareil pour ce compte ?
- *
- * Lu dans la liste locale (SQLite), invalidée à chaque évènement du moteur.
- * Tant qu'elle n'a pas répondu : `null` — ni oui ni non. Dire « non » trop
- * tôt montrait le voile « aucun contenu » une seconde à qui a des titres.
- */
-export function useHasLocalContent(): boolean | null {
-  const userId = useUserId();
-  const { data } = useOfflineList(userId);
-  if (data === undefined) return null;
-  return data.some((entry) => entry.status === "complete");
-}
+/** Au moins un titre complet sur cet appareil, pour ce compte. */
+export const useHasLocalContent = (): boolean => useOfflineVisibility().ready > 0;
 
 /**
  * L'application doit-elle montrer sa NAVIGATION LOCALE (catalogue de

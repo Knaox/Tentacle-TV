@@ -16,6 +16,8 @@ android {
 }
 
 dependencies {
+  // Le moteur : `OfflineHost` et `DeviceWatch` lui parlent sans passer par le JavaScript.
+  implementation project(':tentacle-tv-core-native')
   // `JsKeepAlive` : la tâche headless qui garde les minuteurs du JavaScript en
   // marche pendant un transfert (HeadlessJsTaskContext). Version tenue par l'app.
   implementation 'com.facebook.react:react-android'

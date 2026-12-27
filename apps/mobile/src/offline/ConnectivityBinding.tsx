@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { onSocketStatus } from "@tentacle-tv/api-client";
-import { reportPossibleOutage, startConnectivityListeners } from "./connectivityStore";
+import { reportPossibleOutage } from "./connectivityStore";
 
 /** Une requête applicative a-t-elle échoué « façon réseau » (coupure, délai, 5xx) ? */
 function looksLikeOutage(error: unknown): boolean {
@@ -13,14 +13,12 @@ function looksLikeOutage(error: unknown): boolean {
 }
 
 /**
- * Ce que l'app voit et que le moteur ne peut pas voir : le réseau du téléphone, les requêtes et mutations du client
+ * Ce que l'app voit et que le moteur ne peut pas voir : les requêtes et mutations du client
  * TypeScript qui échouent, sa socket qui tombe (le serveur redémarre, peut-être pour migrer sa base). Chacun se dit au
  * sondeur, qui décide. Ne rend rien ; nécessite AppProviders.
  */
 export function ConnectivityBinding() {
   const queryClient = useQueryClient();
-
-  useEffect(() => startConnectivityListeners(), []);
 
   useEffect(() => onSocketStatus((status) => {
     if (status === "closed") reportPossibleOutage();

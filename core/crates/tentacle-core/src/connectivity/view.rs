@@ -12,7 +12,7 @@ use crate::library::health::connectivity::{
 };
 use crate::library::health::migration::{MigrationView, MigrationWords, migration_words};
 use crate::offline::rules::connectivity::{
-    OfflineConnectivityState, OfflineLinkQuality, OfflineReason, derive_link_quality, derive_state,
+    OfflineConnectivityState, OfflineLinkQuality, OfflineNetworkType, OfflineReason, derive_link_quality, derive_state,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -28,6 +28,9 @@ pub struct ConnectivityView {
     pub case: Option<ConnectivityCase>,
     pub copy: Option<ConnectivityCopy>,
     pub link_quality: OfflineLinkQuality,
+    /// Le réseau de l'appareil ; `null` : il ne l'a pas dit (un ordinateur).
+    #[serde(default)]
+    pub network: Option<OfflineNetworkType>,
     /// La base du serveur en migration (écran d'attente) — seulement d'un serveur qui le déclare.
     pub migration: Option<MigrationView>,
     /// Les mots de l'écran d'attente de la migration.
@@ -65,6 +68,7 @@ pub fn view_of(monitor: &Monitor, migration_declared: bool, direct: bool) -> Con
         copy: case.map(|case| connectivity_copy_here(case, direct)),
         case,
         link_quality: derive_link_quality(monitor.latency().reachable),
+        network: monitor.network,
         migration_words: monitor
             .migration
             .as_ref()

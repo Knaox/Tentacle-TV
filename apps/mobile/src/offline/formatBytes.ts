@@ -1,14 +1,12 @@
 import { i18n } from "@tentacle-tv/shared";
 
-const KIB = 1024;
-const MIB = KIB * 1024;
+const MIB = 1024 * 1024;
 const GIB = MIB * 1024;
 
-/** Une taille lisible, unités traduites (Gio / Mio / Kio — GiB / MiB / KiB). */
+/** Une taille, écrite comme le moteur écrit les siennes (`size_text`) : « 4,8 Go », « 710 Mo ». */
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return i18n.t("offline:sizeUnknown");
-  const unit = (key: string): string => i18n.t(`offline:${key}`);
-  if (bytes >= GIB) return `${(bytes / GIB).toFixed(bytes >= 10 * GIB ? 1 : 2)} ${unit("unitGiB")}`;
-  if (bytes >= MIB) return `${Math.round(bytes / MIB)} ${unit("unitMiB")}`;
-  return `${Math.max(1, Math.round(bytes / KIB))} ${unit("unitKiB")}`;
+  if (bytes < GIB) return `${Math.max(1, Math.round(bytes / MIB))} ${i18n.t("offline:unitMiB")}`;
+  const value = (bytes / GIB).toFixed(1);
+  return `${i18n.language.startsWith("en") ? value : value.replace(".", ",")} ${i18n.t("offline:unitGiB")}`;
 }

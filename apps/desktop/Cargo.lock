@@ -6388,8 +6388,6 @@ dependencies = [
  "gpui-pre",
  "image",
  "libc",
- "reqwest",
- "rustls",
  "schemars",
  "serde",
  "serde_json",

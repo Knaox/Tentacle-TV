@@ -23,6 +23,7 @@ use crate::door::Refusal;
 use crate::offline::engine::db::{DbResult, setting_get, setting_set};
 use crate::offline::engine::session::{self, OfflineCachedSession};
 use crate::offline::runtime;
+use crate::offline::runtime::device;
 use crate::offline::runtime::local::{stored, viewer, with_base, writer};
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -131,6 +132,8 @@ pub async fn handle(context: &CoreContext, intent: OfflineStoreIntent) -> Result
         })?),
         OfflineStoreIntent::SettingSet { key, value } => {
             with_base(context, |opened| stored(setting_set(opened.engine.db(), &key, &value)))?;
+            // « Wi-Fi seulement », « Continuer en arrière-plan » : ils valent tout de suite.
+            device::apply(context);
             OfflineStoreAnswer::SettingSet(())
         }
         OfflineStoreIntent::SettingRemove { key } => {

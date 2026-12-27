@@ -20,10 +20,9 @@ import androidx.core.content.ContextCompat
 /**
  * Le service de premier plan qui tient l'application vivante pendant un
  * transfert hors ligne : sans lui, écran éteint ou application derrière,
- * Android suspend le processus et le flux avec lui. Il ne vit QUE pendant
- * qu'un transfert tourne (le JavaScript le démarre et l'arrête), avec une
- * notification discrète (canal à importance basse, sans son) dont le corps
- * est mis à jour par le JavaScript.
+ * Android suspend le processus et le flux avec lui. Il ne vit QUE le temps
+ * que le moteur s'occupe (`OfflineHost` le démarre et l'arrête), avec une
+ * notification discrète (canal à importance basse, sans son).
  *
  * Android 15 limite le type `dataSync` à six heures par jour : à l'échéance,
  * `onTimeout` arrête le service proprement — le transfert continue en
@@ -31,7 +30,7 @@ import androidx.core.content.ContextCompat
  *
  * La notification porte une barre de progression et un bouton « Pause » :
  * l'écran verrouillé, c'est le seul endroit où l'on peut voir et arrêter un
- * transfert. L'appui est relayé au JavaScript, à qui appartient la file — le
+ * transfert. L'appui va au moteur, à qui appartient la file — le
  * service ne décide de rien tout seul.
  */
 class OfflineTransferService : Service() {
@@ -40,7 +39,7 @@ class OfflineTransferService : Service() {
     const val NOTIFICATION_ID = 4471
     /** Le suivi en direct posé SEUL, service arrêté : un autre numéro, que l'arrêt du service ne retire pas. */
     const val LIVE_NOTIFICATION_ID = 4472
-    /** L'action du bouton « Pause » de la notification, relayée au JavaScript. */
+    /** L'action du bouton « Pause » de la notification, relayée au moteur. */
     const val ACTION_PAUSE = "expo.modules.offlinestorage.PAUSE_TRANSFERS"
     private const val EXTRA_CHANNEL_NAME = "channelName"
     private const val EXTRA_TITLE = "title"
@@ -57,7 +56,7 @@ class OfflineTransferService : Service() {
     @Volatile private var lastChannelName = ""
     @Volatile private var lastPauseLabel = ""
     @Volatile private var lastProgress = PROGRESS_UNKNOWN
-    /** Ce que le module branche pour recevoir l'appui sur « Pause ». */
+    /** Ce que `OfflineHost` branche pour recevoir l'appui sur « Pause ». */
     @Volatile var onPauseRequested: (() -> Unit)? = null
 
     /** Démarre le service ; `false` si Android refuse (depuis l'arrière-plan, quota). */
@@ -165,7 +164,7 @@ class OfflineTransferService : Service() {
     }
   }
 
-  /** L'appui sur « Pause » : le service ne fait que le relayer au JavaScript. */
+  /** L'appui sur « Pause » : le service ne fait que le relayer. */
   private val pauseReceiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
       if (intent?.action == ACTION_PAUSE) onPauseRequested?.invoke()
@@ -205,7 +204,7 @@ class OfflineTransferService : Service() {
       running = false
       stopSelf()
     }
-    // Relancé sans son moteur JavaScript, le service ne servirait à rien.
+    // Relancé dans un processus neuf, sans moteur, le service ne servirait à rien.
     return START_NOT_STICKY
   }
 
@@ -216,10 +215,9 @@ class OfflineTransferService : Service() {
 
   /**
    * L'application balayée des récentes : le service RESTE. C'est lui qui garde
-   * le processus — moteur JavaScript et flux compris — et l'arrêter ici tuait
+   * le processus — moteur et flux compris — et l'arrêter ici tuait
    * le transfert en cours (« quitter l'app pendant la préparation, tout
-   * s'arrête », alpha mobile, 21/10). Il s'arrête quand le moteur se libère, ou
-   * avec le module si le JavaScript meurt (`OfflineStorageModule.OnDestroy`).
+   * s'arrête », alpha mobile, 21/10). Il s'arrête quand le moteur se libère.
    */
   override fun onTaskRemoved(rootIntent: Intent?) {
     super.onTaskRemoved(rootIntent)

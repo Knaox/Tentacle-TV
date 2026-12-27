@@ -131,17 +131,24 @@ fn the_part_of_a_paused_transfer_is_the_resume_it_is_left_alone() {
     let file_id = completed(&db, 40);
     let part = "/racine/media/item1/original-ms1.mkv.part";
     write(&files, part, &"x".repeat(40));
+    // Ce que l'iPhone range à côté suit le même sort : son jeton de reprise, le verdict d'une tâche finie.
+    let (token, verdict) = (format!("{part}.resume"), format!("{part}.done"));
+    write(&files, &token, "jeton");
+    write(&files, &verdict, "{}");
     for status in ["paused", "queued", "downloading", "error"] {
         db.execute("UPDATE files SET status = ? WHERE id = ?", (status, file_id))
             .expect("le statut");
         assert_eq!(repair(&db, &volume, &[], true).removed, 0, "{status}");
-        assert!(files.exists(part), "{status}");
+        assert!(
+            files.exists(part) && files.exists(&token) && files.exists(&verdict),
+            "{status}"
+        );
     }
     // Le `.part` d'un fichier complet ou annulé ne reprendra rien : il part.
     db.execute("UPDATE files SET status = 'canceled' WHERE id = ?", [file_id])
         .expect("le statut");
-    assert_eq!(repair(&db, &volume, &[], false).removed, 1);
-    assert!(!files.exists(part));
+    assert_eq!(repair(&db, &volume, &[], false).removed, 3);
+    assert!(!files.exists(part) && !files.exists(&token) && !files.exists(&verdict));
 }
 
 #[test]

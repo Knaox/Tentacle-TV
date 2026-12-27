@@ -8,13 +8,12 @@
 //! `Progress` (des octets de plus, quatre fois par seconde au plus).
 pub mod gestures;
 pub mod group;
-mod lot;
 pub mod outlook;
 pub mod pictures;
 pub mod rate;
 
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Global, Subscription, Task};
 use tentacle_client::{Event, OfflineEvent, OfflineListEntry, OfflineStatus};
@@ -22,10 +21,10 @@ use tentacle_core::offline::rules::catalog::{OfflineQueueLot, OfflineQueueLotPro
 use tentacle_gpui_kit::{bar, engine, session};
 
 use crate::ask::{self, Kept};
-use lot::keep_ahead;
-pub(crate) use lot::step;
 use pictures::Pictures;
-use rate::Rates;
+use rate::{Rates, now_ms};
+use tentacle_core::offline::shelf::lot::keep_ahead;
+pub(crate) use tentacle_core::offline::shelf::lot::step;
 
 /// Au plus une annonce d'avancement par quart de seconde.
 const BREATH: Duration = Duration::from_millis(250);
@@ -129,7 +128,7 @@ impl Queue {
 
     /// Où en est la file ; `leader` : le titre qui faisait la scène.
     pub fn outlook(&self, leader: Option<i64>) -> Option<outlook::Outlook> {
-        let pace = self.rates.of(LOT, Instant::now());
+        let pace = self.rates.of(LOT, now_ms());
         outlook::of(&self.entries, self.progress.as_ref(), pace, leader)
     }
 
@@ -205,7 +204,7 @@ impl Queue {
         };
         entry.file.bytes_done = bytes_done;
         entry.file.expected_size = expected.or(entry.file.expected_size);
-        self.rates.note(file_id, bytes_done, Instant::now());
+        self.rates.note(file_id, bytes_done, now_ms());
         if self.breath.is_none() {
             self.breath = Some(cx.spawn(async move |queue, cx| {
                 cx.background_executor().timer(BREATH).await;
@@ -230,7 +229,7 @@ impl Queue {
 
     /// Le lot un pas plus loin, et l'anneau de la colonne avec lui.
     fn measure(&mut self, cx: &mut Context<Self>) {
-        let (lot, progress) = step(self.lot.as_ref(), self.entries.iter(), &self.rates, Instant::now());
+        let (lot, progress) = step(self.lot.as_ref(), self.entries.iter(), &self.rates, now_ms());
         match (&self.lot, &lot) {
             // Plus rien en route : ce qui en est arrivé entier s'annonce.
             (Some(before), None) => {
@@ -247,7 +246,7 @@ impl Queue {
         // Le débit du lot se mesure sur ce qu'il reçoit en tout : il ne tombe pas de moitié à chaque titre qui
         // commence, le temps que le sien soit connu.
         if let Some(lot) = self.progress {
-            self.rates.note(LOT, lot.bytes_done as i64, Instant::now());
+            self.rates.note(LOT, lot.bytes_done as i64, now_ms());
         }
         // Au centième : la colonne ne se redessine que pour un pour cent de plus.
         let ring = self
@@ -256,6 +255,3 @@ impl Queue {
         bar::set_queue(cx, ring);
     }
 }
-
-#[cfg(test)]
-pub(crate) mod tests;

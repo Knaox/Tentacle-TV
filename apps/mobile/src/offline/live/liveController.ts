@@ -1,196 +1,120 @@
 /**
- * Le suivi en direct des transferts : il écoute le moteur (changements de la
- * file, progression), le réseau et les réglages, fait passer le tout par les
- * règles pures d'offline-core (`liveTransferView` puis `nextLivePublish`) et
- * applique la décision à la surface de la plateforme.
+ * Le suivi en direct des transferts : le moteur décide quoi montrer et quand le redessiner (`liveStep`) ; ici, la
+ * surface du téléphone — une Live Activity ou la notification d'Android —, et ce que le système en fait.
  *
- * Singleton de module, hors React : sur Android, le service de premier plan
- * garde le JavaScript vivant écran éteint, et les évènements du moteur
- * arrivent sans qu'aucun écran ne rende. Démarré par `OfflineLiveActivity`
- * (le compte courant), arrêté à la déconnexion.
- *
- * La liste locale n'est relue qu'à un CHANGEMENT de la file (une requête
- * SQLite) ; une progression ne fait que relire le magasin des barres.
+ * Singleton de module, hors React : il suit le moteur même quand aucun écran ne rend. Démarré par `OfflineLiveActivity`
+ * (le compte de l'appareil), arrêté à la déconnexion. Un pas à la fois : le suivant attend la réponse du moteur.
  */
-
 import { AppState, type AppStateStatus } from "react-native";
-import {
-  INITIAL_LIVE_STATE,
-  LIVE_BACKGROUND_RELEASE_DELAY_MS,
-  liveAppStateAction,
-  liveRetryOnTick,
-  liveTransferView,
-  liveWantsBackgroundTime,
-  nextLiveBatch,
-  nextLivePublish,
-  type LiveAppState,
-  type LiveContent,
-  type LiveNetworkWait,
-  type LivePublishState,
-  type LiveSurfaceOutcome,
-} from "@tentacle-tv/offline-core";
-import { getProgressFor, subscribeProgress } from "@tentacle-tv/offline-core/react";
 import { i18n } from "@tentacle-tv/shared";
-import { getConnectivitySnapshot, isOfflineMode, subscribeConnectivity } from "../connectivityStore";
-import { isCellularAcked, isLiveTransfers, subscribeDeviceSettings } from "../deviceSettings";
-import { listOfflineEntries, type OfflineEntry } from "../engineApi";
-import { subscribeOfflineChanged } from "../engineRuntime";
+import type { OfflineLiveContent } from "@tentacle-tv/core/generated/OfflineLiveContent";
+import type { OfflineLiveStep } from "@tentacle-tv/core/generated/OfflineLiveStep";
+import { isLiveTransfers, subscribeDeviceSettings } from "../deviceSettings";
+import { askOffline } from "../engine/askOffline";
+import { listOfflineEntries } from "../engineApi";
+import { subscribeOfflineChanged, subscribeOfflineProgress } from "../engineRuntime";
 import { entryTitle } from "../entryTitle";
-import { isWifiOnly, subscribeOfflineSettings } from "../settings";
-import { wifiBlocked } from "../transferGate";
 import { liveTexts } from "./liveText";
 import { platformLiveSurface, type LiveSurface } from "./liveSurface";
+import { RELEASE_DELAY_MS, redrawOnMove, retryNow, wantsMoreTime, type LiveSurfaceOutcome } from "./liveSurfaceRepair";
 
 let surface: LiveSurface = platformLiveSurface();
 let userId: string | null = null;
-let entries: OfflineEntry[] = [];
-let batch: Set<number> = new Set();
-let state: LivePublishState = INITIAL_LIVE_STATE;
+/** Une session de PROFIL est ouverte : le lot du compte continue en coulisse, et ne se montre pas. */
+let hidden = false;
+let shown: OfflineLiveContent | null = null;
 /** Le texte d'état affiché : sur Android, « Prêt dans 12 min » se réécrit quand la minute change. */
 let shownStatus: string | null = null;
-let unsubscribers: Array<() => void> = [];
-/**
- * Ce que le système a fait du dernier dessin. Un `refused` (iOS ne démarre une
- * Live Activity qu'au premier plan) se retente : au retour au premier plan,
- * et au fil des évènements tant que l'app est là (`liveSurfaceRepair.ts`).
- */
 let outcome: LiveSurfaceOutcome = "pending";
-let lastAttemptMs = 0;
+let lastDrawMs = 0;
 /** Seul le verdict du DERNIER dessin compte : un plus ancien qui répond tard est ignoré. */
-let renderSeq = 0;
-/** Le délai d'arrière-plan d'iOS est-il tenu ? */
+let drawing = 0;
 let timeHeld = false;
-/**
- * Une session de PROFIL est ouverte : le hors ligne appartient au compte de
- * l'appareil (règle de Damien, 20/10), le profil n'en voit rien — ni activité,
- * ni notification. Le lot du compte, lui, continue en coulisse, et se montre
- * à nouveau au retour sur le compte.
- */
-let hidden = false;
-
-function liveAppState(status: AppStateStatus | null | undefined): LiveAppState {
-  return status === "active" || status === "inactive" || status === "background" || status === "extension" ? status : "unknown";
-}
-
-/** Ce que le réseau impose au lot — la règle « Wi-Fi seulement » d'abord, puis le serveur injoignable. */
-function currentWait(): LiveNetworkWait {
-  const networkType = getConnectivitySnapshot().networkType;
-  if (wifiBlocked({ wifiOnly: isWifiOnly(), networkType, cellularAck: isCellularAcked() })) return "wifi";
-  return isOfflineMode() ? "network" : null;
-}
-
-function titleOf(itemId: string): string | null {
-  const entry = entries.find((candidate) => candidate.itemId === itemId);
-  return entry ? entryTitle(entry) : null;
-}
+let unsubscribers: Array<() => void> = [];
 
 const translate = (key: string, params?: Record<string, unknown>): string => String(i18n.t(key, params));
 
-function render(content: LiveContent, nowMs: number): void {
-  const texts = liveTexts(content, nowMs, translate, titleOf);
+function titleOf(itemId: string): string | null {
+  const entry = userId === null ? undefined : listOfflineEntries(userId).find((candidate) => candidate.itemId === itemId);
+  return entry ? entryTitle(entry) : null;
+}
+
+const textsOf = (content: OfflineLiveContent, nowMs: number) => liveTexts(content, nowMs, translate, titleOf);
+
+function draw(content: OfflineLiveContent, nowMs: number): void {
+  const texts = textsOf(content, nowMs);
+  shown = content;
   shownStatus = texts.status;
-  lastAttemptMs = nowMs;
-  const seq = ++renderSeq;
+  lastDrawMs = nowMs;
   outcome = "pending";
-  void surface.show(content, texts, translate("offline:transferNotifChannel"), nowMs).then((result) => {
-    if (seq === renderSeq) outcome = result;
+  const mine = ++drawing;
+  void surface.show(content, texts, translate("offline:transferNotifChannel")).then((result) => {
+    if (mine === drawing) outcome = result;
   });
 }
 
-/** Plus d'activité : les verdicts en vol ne comptent plus. */
-function forgetSurface(): void {
-  renderSeq += 1;
-  outcome = "pending";
+function erase(): void {
+  if (shown !== null) surface.end();
+  shown = null;
   shownStatus = null;
+  outcome = "pending";
+  drawing += 1;
 }
 
-function clear(): void {
-  if (state.shown !== null) surface.end();
-  state = INITIAL_LIVE_STATE;
-  forgetSurface();
+function apply(step: OfflineLiveStep, nowMs: number): void {
+  if (step.kind === "end") return erase();
+  if (step.kind === "draw") return draw(step.content, nowMs);
+  // Rien de neuf pour le moteur : un refus se retente, et la minute écrite en toutes lettres a pu changer.
+  if (step.content === null || shown === null) return;
+  const stale = step.content.phase === "transferring" && textsOf(step.content, nowMs).status !== shownStatus;
+  if (stale || retryNow(AppState.currentState, outcome, nowMs - lastDrawMs)) draw(step.content, nowMs);
 }
 
-/**
- * Un pas : relit l'état, décide, applique. `nowMs` injecté pour les tests ;
- * `force` redessine l'état du moment même sans changement notable.
- */
-export function recomputeLive(nowMs: number = Date.now(), force = false): void {
-  step(nowMs, force);
-  syncBackgroundTime();
-}
+let stepping: Promise<void> | null = null;
+let again: { force: boolean } | null = null;
 
-function step(nowMs: number, force: boolean): void {
-  if (userId === null || !isLiveTransfers() || !surface.available()) {
-    clear();
-    batch = new Set();
-    return;
+/** Un pas : le moteur dit quoi dessiner. Demandé pendant un pas, un seul autre suit. */
+export function recomputeLive(force = false): Promise<void> {
+  if (stepping !== null) {
+    again = { force: force || (again?.force ?? false) };
+    return stepping;
   }
-  if (hidden) {
-    // Le lot est gardé : il reprend sa place au retour sur le compte.
-    batch = nextLiveBatch(batch, entries);
-    clear();
-    return;
-  }
-  batch = nextLiveBatch(batch, entries);
-  const view = liveTransferView({ entries, batch, progress: getProgressFor, wait: currentWait() });
-  const decision = nextLivePublish(state, view, nowMs, { force });
-  state = decision.state;
-  const action = decision.action;
-  if (action.kind === "start" || action.kind === "update") {
-    render(action.content, nowMs);
-  } else if (action.kind === "end") {
-    surface.end();
-    forgetSurface();
-  } else if (
-    state.shown !== null &&
-    liveRetryOnTick({ appState: liveAppState(AppState.currentState), outcome, sinceLastAttemptMs: nowMs - lastAttemptMs })
-  ) {
-    // Démarrage refusé, app au premier plan : une nouvelle chance.
-    render(state.shown, nowMs);
-  } else if (state.shown !== null && state.shown.phase === "transferring") {
-    // Rien de neuf pour la règle ; la minute affichée en toutes lettres a pu changer.
-    const status = liveTexts(state.shown, nowMs, translate, titleOf).status;
-    if (status !== shownStatus) render(state.shown, nowMs);
-  }
+  const run = async (): Promise<void> => {
+    let next: { force: boolean } | null = { force };
+    while (next !== null) {
+      again = null;
+      if (userId === null || !surface.available()) erase();
+      else {
+        const step = await askOffline({ domain: "offline", type: "liveStep", shown: !hidden && isLiveTransfers(), force: next.force }).catch(() => null);
+        if (step !== null && userId !== null) apply(step, Date.now());
+      }
+      syncTime(AppState.currentState);
+      next = again;
+    }
+  };
+  stepping = run().finally(() => {
+    stepping = null;
+  });
+  return stepping;
 }
 
-/**
- * Derrière, tant que l'activité estime encore (ou finalise), quelques
- * secondes de plus ; rendues dès qu'un temps restant est publié.
- */
-function syncBackgroundTime(status: AppStateStatus | null | undefined = AppState.currentState): void {
-  const wants = userId !== null && liveWantsBackgroundTime({ appState: liveAppState(status), shownPhase: state.shown?.phase ?? null });
+/** Derrière, quelques secondes de plus tant que rien n'est mesuré ; rendues dès qu'un temps restant est publié. */
+function syncTime(place: AppStateStatus | null | undefined): void {
+  const wants = userId !== null && wantsMoreTime(place, shown?.phase ?? null);
   if (wants === timeHeld) return;
   timeHeld = wants;
-  if (wants) {
-    surface.holdTime();
-  } else {
-    const held = surface;
-    setTimeout(() => {
-      if (!timeHeld) held.releaseTime();
-    }, LIVE_BACKGROUND_RELEASE_DELAY_MS);
-  }
+  if (wants) return surface.holdTime();
+  const held = surface;
+  setTimeout(() => {
+    if (!timeHeld) held.releaseTime();
+  }, RELEASE_DELAY_MS);
 }
 
-function reloadEntries(): void {
-  try {
-    entries = userId === null ? [] : listOfflineEntries(userId);
-  } catch {
-    // Base indisponible (déconnexion en cours) : rien à suivre.
-    entries = [];
-  }
-}
-
-/**
- * Premier plan, arrière-plan : la Live Activity refusée se repose au retour
- * (seule fenêtre où iOS l'accepte), l'état du moment se publie avant la
- * suspension du JavaScript.
- */
-function subscribeAppState(): () => void {
-  const subscription = AppState.addEventListener("change", (status) => {
-    const action = liveAppStateAction({ appState: liveAppState(status), wanted: state.shown !== null, outcome });
-    if (action === "republish") step(Date.now(), true);
-    syncBackgroundTime(status);
+function followAppState(): () => void {
+  const subscription = AppState.addEventListener("change", (place) => {
+    // Le délai se prend TOUT DE SUITE : iOS n'attend pas la réponse du moteur pour nous endormir.
+    syncTime(place);
+    if (redrawOnMove(place, shown !== null, outcome)) void recomputeLive(true);
   });
   return () => subscription.remove();
 }
@@ -199,46 +123,31 @@ function subscribeAppState(): () => void {
 export function startLiveTransfers(nextUserId: string): () => void {
   stopLiveTransfers();
   userId = nextUserId;
-  reloadEntries();
-  unsubscribers = [
-    subscribeOfflineChanged(() => {
-      reloadEntries();
-      recomputeLive();
-    }),
-    // Le MAGASIN des barres, pas l'évènement brut du moteur : celui-ci nourrit
-    // le magasin par un autre abonné, et l'ordre des abonnés décidait si l'on
-    // lisait le débit à jour ou celui d'avant.
-    subscribeProgress(() => recomputeLive()),
-    subscribeConnectivity(() => recomputeLive()),
-    subscribeOfflineSettings(() => recomputeLive()),
-    subscribeDeviceSettings(() => recomputeLive()),
-    subscribeAppState(),
-  ];
-  recomputeLive();
-  // Rien à suivre : une activité laissée par un lancement d'avant (l'app tuée
-  // en plein transfert) est effacée. S'il y a un lot, `present` l'a reprise.
-  if (state.shown === null) surface.end();
+  const redo = (): void => void recomputeLive();
+  unsubscribers = [subscribeOfflineChanged(redo), subscribeOfflineProgress(redo), subscribeDeviceSettings(redo), followAppState()];
+  void recomputeLive(true).then(() => {
+    // Rien à suivre : l'activité laissée par un lancement d'avant (l'app tuée en plein transfert) s'en va.
+    if (shown === null) surface.end();
+  });
   return stopLiveTransfers;
 }
 
 export function stopLiveTransfers(): void {
   for (const unsubscribe of unsubscribers) unsubscribe();
   unsubscribers = [];
-  clear();
+  erase();
   userId = null;
-  entries = [];
-  batch = new Set();
-  syncBackgroundTime();
+  syncTime(AppState.currentState);
 }
 
 /** Session de profil ouverte (`true`) ou retour sur le compte : voir `hidden`. */
 export function setLiveHidden(next: boolean): void {
   if (hidden === next) return;
   hidden = next;
-  recomputeLive(Date.now(), true);
+  void recomputeLive(true);
 }
 
-/** Tests seulement : une surface factice. */
+/** Essais seulement : une surface factice. */
 export function setLiveSurfaceForTests(next: LiveSurface): void {
   surface = next;
 }

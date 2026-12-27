@@ -156,6 +156,7 @@ PODS:
     - TentacleCoreNative
   - OfflineStorage (1.0.0):
     - ExpoModulesCore
+    - TentacleCoreNative
   - RCTDeprecation (0.81.5)
   - RCTRequired (0.81.5)
   - RCTTypeSafety (0.81.5):

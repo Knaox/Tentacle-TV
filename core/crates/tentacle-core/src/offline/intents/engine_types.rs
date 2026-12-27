@@ -50,6 +50,11 @@ pub struct OfflineEngineLimits {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub margin_bytes: Option<i64>,
+    /// Le moteur tire lui-même les médias, si l'hôte sait le faire ; sinon il les demande (`transfer`). Lu à
+    /// l'ouverture.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub pulls: Option<bool>,
 }
 
 impl From<OfflineEngineLimits> for EngineLimits {
@@ -65,6 +70,7 @@ impl From<OfflineEngineLimits> for EngineLimits {
             retry_delays_ms: limits.retry_delays_ms.unwrap_or(defaults.retry_delays_ms),
             finalizes_light: limits.finalizes_light.unwrap_or(defaults.finalizes_light),
             margin_bytes: limits.margin_bytes.unwrap_or(defaults.margin_bytes),
+            pulls: limits.pulls.unwrap_or(defaults.pulls),
         }
     }
 }

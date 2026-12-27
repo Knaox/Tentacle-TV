@@ -132,6 +132,9 @@ pub fn repair_usage(
     Ok(report)
 }
 
+/// Ce que l'iPhone range à côté d'un `.part` : son jeton de reprise, le verdict d'une tâche finie sans nous.
+const PART_COMPANIONS: [&str; 2] = [".part.resume", ".part.done"];
+
 /// Un fichier trouvé sur le disque doit-il partir ?
 fn is_stale(name: &str, rel: &str, known: &HashMap<String, String>, remove_orphans: bool) -> bool {
     // Le temporaire d'un remux : les deux plateformes écrivent à côté de la
@@ -139,8 +142,12 @@ fn is_stale(name: &str, rel: &str, known: &HashMap<String, String>, remove_orpha
     if name.ends_with(".finalizing") {
         return true;
     }
-    if name.ends_with(".part") {
-        let status = rel.strip_suffix(".part").and_then(|media| known.get(media));
+    let part_of = PART_COMPANIONS
+        .iter()
+        .chain(&[".part"])
+        .find_map(|suffix| rel.strip_suffix(suffix));
+    if let Some(media) = part_of {
+        let status = known.get(media);
         // Un `.part` en pause ou en attente EST la reprise : on n'y touche pas.
         return match status {
             None => remove_orphans,

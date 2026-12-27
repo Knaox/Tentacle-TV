@@ -1,6 +1,6 @@
 [package]
 name = "tentacle-gpui-offline"
-description = "Le hors ligne des films : le pilote de transfert, la page des titres gardés, les fiches hors ligne."
+description = "Le hors ligne des films : le moteur ouvert sur la base de l'appareil, la page des titres gardés, les fiches hors ligne."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,7 +13,6 @@ tentacle-client = { workspace = true }
 tentacle-core = { workspace = true }
 tentacle-gpui-kit = { workspace = true }
 tokio = { workspace = true }
-reqwest = { workspace = true }
 serde = { workspace = true }
 # Le catalogue de l'appareil : une ligne du moteur relue en entrée du catalogue, `item.json` gardé.
 serde_json = { workspace = true }
@@ -30,8 +29,6 @@ libc = "=0.2.191"
 windows = { version = "=0.62.2", features = ["Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["net", "io-util"] }
-rustls = { workspace = true }
 serde_json = { workspace = true }
 
 [lints]

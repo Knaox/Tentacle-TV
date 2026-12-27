@@ -1,3 +1,5 @@
+import offlinePages from "./offlinePages";
+
 /**
  * Le hors ligne sur MOBILE.
  *
@@ -219,9 +221,8 @@ export default {
 
   // Divers
   selectEpisodes: "Sélectionner des épisodes",
-  unitGiB: "Gio",
-  unitMiB: "Mio",
-  unitKiB: "Kio",
+  unitGiB: "Go",
+  unitMiB: "Mo",
   a11yPill: "Hors ligne, ouvrir les détails",
   a11yOnDeviceButton: "Sur cet appareil",
   a11yTransferActive: "transfert en cours",
@@ -265,4 +266,5 @@ export default {
   // connecté (le hors ligne est le sien, aucun code ne se vérifie sans serveur).
   accountFallback: "Retour au compte de cet appareil, {{name}}.",
   accountFallbackUnnamed: "Retour au compte de cet appareil.",
+  ...offlinePages,
 };

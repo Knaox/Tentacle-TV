@@ -55,6 +55,10 @@ pub fn image_file(local: &Local, owner: &str, kind: &str) -> Option<String> {
 /// L'adresse `file://` d'un chemin du disque (`%`, espaces, `#`, `?` échappés : le pendant du
 /// décodage du chargeur d'images du bureau).
 pub fn file_url(path: &str) -> String {
+    // Un téléphone donne son dossier en `file://…`, déjà échappé : l'adresse est faite.
+    if path.starts_with("file://") {
+        return path.to_owned();
+    }
     let text = path.replace('\\', "/");
     let mut out = String::from("file://");
     if !text.starts_with('/') {

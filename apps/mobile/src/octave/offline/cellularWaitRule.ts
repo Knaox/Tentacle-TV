@@ -1,9 +1,9 @@
 /**
  * Octave (mobile) — le message « Le transfert sur données cellulaires est désactivé — L'activer », règle PURE
  * (`cellularWaitRule.test.ts`). Il se montre quand des titres gardés ATTENDENT (en file, ou en pause système :
- * jamais une pause demandée) et que la règle du Wi-Fi les retient (`wifiBlocked`, `transferGate.ts` : données
+ * jamais une pause demandée) et que le moteur les retient pour le Wi-Fi (`transferGate.ts` : données
  * mobiles, réglage coupé, aucun « continuer » de session). Jamais une erreur : la file attend, et repart seule
- * au retour du Wi-Fi (`wifiOnlyAction`, `OfflineRuntimeSync`).
+ * au retour du Wi-Fi (`transfer_gate`, au moteur).
  */
 
 import type { KeptMusicTrack } from "@tentacle-tv/offline-core";

@@ -7,10 +7,12 @@ pub mod engine_handle;
 pub mod engine_remove;
 pub mod engine_types;
 pub mod keep;
+pub mod keep_sheet;
 pub mod local;
 pub mod local_handle;
 pub mod music;
 pub mod music_handle;
+pub mod pages;
 pub mod rights;
 pub mod shelf;
 #[cfg(test)]

@@ -174,7 +174,7 @@ const Below = memo(function Below({ view, gestures, trailer, seriesId, openSeaso
       {view.kind === "BoxSet" ? <CollectionGrid id={view.id} /> : null}
       {seriesId ? (
         <SeasonsSection
-          seriesId={seriesId} seriesName={view.seriesName ?? view.name}
+          seriesId={seriesId}
           openSeasonId={openSeasonId ?? (view.kind === "Season" ? view.id : view.seasonId)}
           currentId={view.kind === "Episode" ? view.id : gestures.view?.play?.itemId ?? null}
         />

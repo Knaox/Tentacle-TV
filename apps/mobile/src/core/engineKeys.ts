@@ -46,6 +46,10 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   // la soirée (`core/…/discovery/time_budget`).
   "tentacle_coldstart_ack",
   "tentacle_reco_time_budget",
+  // Le dernier mot du serveur sur le droit de garder (`core/…/offline/runtime/surface.rs`).
+  "tentacle_offline_keep_right",
+  // L'économie de données (`core/…/connectivity/data_saver.rs`).
+  "tentacle_data_saver",
   // Le sous-titre retenu d'une bande-annonce à la suivante, par compte (`core/…/discovery/trailer_show.rs`).
   "tentacle_trailer_subtitle:",
   // Octave : la transition douce, la lecture continue, la répétition et l'aléatoire retenus (`core/…/octave`).

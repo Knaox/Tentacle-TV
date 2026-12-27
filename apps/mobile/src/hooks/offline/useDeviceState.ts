@@ -1,60 +1,39 @@
-import { useQuery } from "@tanstack/react-query";
-import { useUserId } from "@tentacle-tv/api-client";
-import { cardDeviceState, deviceIndexOf, type DeviceIndex, type DeviceItemState } from "@tentacle-tv/offline-core";
-import { LOCAL_QUERY } from "@tentacle-tv/offline-core/react";
-import type { CardDeviceState, MediaItem } from "@tentacle-tv/shared";
-import { readOfflineEntries, type OfflineEntry } from "@/offline/engineApi";
-import { OFFLINE_LIST_QUERY_KEY } from "./useOfflineList";
-
 /**
- * « Sur cet appareil », lu par une carte, une ligne d'épisode, une feuille.
- *
- * Chaque appelant s'abonne à la liste locale PARTAGÉE (`offline-list`, mêmes
- * clé, requête et options que `useOfflineList`) à travers un `select` qui ne
- * rend qu'une valeur : TanStack Query ne réveille que la carte dont l'état
- * change. L'index (`deviceIndexOf`, offline-core) est construit une fois par
- * version de la liste — une saison de deux cents lignes interroge une `Map`,
- * là où chaque ligne lisait SQLite de son côté (`useItemOfflineState`) à
- * chaque évènement du moteur.
+ * « Sur cet appareil », lu par une carte, une ligne d'épisode, une feuille : dans le reflet du moteur, une valeur par
+ * appelant. Un titre qui change d'état ne redessine que ses cartes.
  */
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import type { DeviceItemState } from "@tentacle-tv/core/generated/DeviceItemState";
+import type { CardDeviceState, MediaItem } from "@tentacle-tv/shared";
+import { onDevice, type OnDevice } from "@/offline/engine/mirror";
+import { subscribeOfflineChanged } from "@/offline/engineRuntime";
 
-const NO_GROUP = { kept: 0, active: 0 } as const;
-
-function useDeviceSelect<T>(pick: (index: DeviceIndex) => T): T | undefined {
-  const userId = useUserId();
-  const { data } = useQuery({
-    queryKey: [OFFLINE_LIST_QUERY_KEY, userId],
-    queryFn: () => readOfflineEntries(userId as string),
-    enabled: userId !== null,
-    staleTime: 5_000,
-    ...LOCAL_QUERY,
-    select: (entries: OfflineEntry[]) => pick(deviceIndexOf(entries)),
-  });
-  return data;
-}
-
-/** Ce qu'une carte dit de l'appareil : le titre entier, des épisodes, ou rien. */
-export function useCardDeviceState(item: Pick<MediaItem, "Id" | "Type">): CardDeviceState | null {
-  return useDeviceSelect((index) => cardDeviceState(index, item)) ?? null;
+function useHere<T>(pick: (here: OnDevice) => T): T {
+  const read = () => pick(onDevice());
+  return useSyncExternalStore(subscribeOfflineChanged, read, read);
 }
 
 /** L'état d'un film ou d'un épisode : prêt, en route, en échec, ou absent. */
-export function useDeviceItemState(itemId: string | undefined): DeviceItemState | null {
-  return useDeviceSelect((index) => (itemId ? index.itemState(itemId) : null)) ?? null;
-}
+export const useDeviceItemState = (itemId: string | undefined): DeviceItemState | null => useHere(({ items }) => (itemId ? (items.get(itemId) ?? null) : null));
 
-/**
- * L'état d'un épisode pour sa LIGNE : prêt, en route, ou rien — un échec se
- * rattrape par un nouveau « garder », comme partout sur le mobile.
- */
+/** Pour une LIGNE : prêt, en route, ou rien ; un échec se rattrape par un nouveau « garder ». */
 export function useEpisodeOfflineState(itemId: string | undefined): "complete" | "active" | null {
   const state = useDeviceItemState(itemId);
-  return state === "complete" || state === "active" ? state : null;
+  return state === "error" ? null : state;
 }
 
-/** Ce que l'appareil garde d'une série (ou d'une saison) : épisodes prêts, épisodes en route. */
+/** Ce que l'appareil garde d'une série ou d'une saison : ses épisodes prêts, ceux qui arrivent. */
 export function useDeviceGroupState(groupId: string | undefined): { kept: number; active: number } {
-  // Un seul abonnement ; le partage structurel garde la même référence tant
-  // que les deux nombres ne bougent pas.
-  return useDeviceSelect((index) => (groupId ? { kept: index.keptIn(groupId), active: index.activeIn(groupId) } : NO_GROUP)) ?? NO_GROUP;
+  const kept = useHere(({ groups }) => (groupId ? (groups.get(groupId)?.kept ?? 0) : 0));
+  const active = useHere(({ groups }) => (groupId ? (groups.get(groupId)?.active ?? 0) : 0));
+  return useMemo(() => ({ kept, active }), [kept, active]);
+}
+
+/** Ce qu'une carte dit de l'appareil : le titre entier, des épisodes, ou rien. */
+export function useCardDeviceState({ Id, Type }: Pick<MediaItem, "Id" | "Type">): CardDeviceState | null {
+  const pick = useCallback(({ items, groups }: OnDevice): CardDeviceState | null => {
+    if (Type === "Series" || Type === "Season") return (groups.get(Id)?.kept ?? 0) > 0 ? "some" : null;
+    return (Type === "Movie" || Type === "Episode") && items.get(Id) === "complete" ? "all" : null;
+  }, [Id, Type]);
+  return useHere(pick);
 }

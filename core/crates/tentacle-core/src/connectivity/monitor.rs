@@ -14,8 +14,8 @@ use crate::door::Event;
 use crate::host::TaskHandle;
 use crate::library::health::migration::{DB_MIGRATION_POLL_MS, MigrationView};
 use crate::offline::rules::connectivity::{
-    INITIAL_HYSTERESIS, LATENCY_HYSTERESIS, OfflineHysteresisConfig, OfflineHysteresisState, OfflineReason,
-    SLOW_LINK_MS, apply_link_lost, apply_probe_result,
+    INITIAL_HYSTERESIS, LATENCY_HYSTERESIS, OfflineHysteresisConfig, OfflineHysteresisState, OfflineNetworkType,
+    OfflineReason, SLOW_LINK_MS, apply_link_lost, apply_probe_result,
 };
 
 /// La clé du mode manuel — la MÊME que l'ancien web (même origine : rien à migrer).
@@ -37,6 +37,8 @@ pub struct Monitor {
     pub(super) migration: Option<MigrationView>,
     /// La plateforme dit l'appareil sans réseau (le navigateur, le système).
     pub(super) device_offline: bool,
+    /// Son réseau, quand il le dit (un téléphone).
+    pub(super) network: Option<OfflineNetworkType>,
     pub(super) online: OnlinePace,
     /// Ce qui joue sur l'appareil : la sonde périodique se tait.
     pub(super) quiet: ProbeQuiet,
@@ -72,6 +74,9 @@ pub(super) fn say(context: &CoreContext) {
     context.events.emit(&Event::Connectivity(ConnectivityEvent::Changed {
         view: Box::new(view),
     }));
+    // Les transferts d'un téléphone suivent : partir, attendre, reprendre.
+    crate::offline::runtime::device::apply(context);
+    super::data_saver::follow(context);
 }
 
 /// Démarre le sondeur (une fois) : le mode manuel relu, les cadences posées, une sonde au départ.
@@ -85,6 +90,7 @@ pub async fn start(context: &CoreContext, online: OnlinePace) {
     }
     let manual = matches!(context.services.store.get(MANUAL_OFFLINE_KEY).await, Ok(Some(value)) if value == "1");
     context.with_state(|monitor: &mut Monitor| monitor.manual = manual);
+    super::data_saver::load(context).await;
     follow_net(context);
     if manual {
         super::suspend_transfers(context, true);

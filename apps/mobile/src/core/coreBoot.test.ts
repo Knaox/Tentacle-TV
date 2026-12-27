@@ -22,6 +22,7 @@ vi.mock("@tentacle-tv/api-client", () => ({
 }));
 vi.mock("../providers/queryClient", () => ({ queryClient: "cache" }));
 vi.mock("./engineLooks", () => ({ bindEngineLooks: mocks.bindEngineLooks }));
+vi.mock("../offline/dataSaverStore", () => ({ followEngineDataSaver: () => undefined }));
 vi.mock("../offline/engineRuntime", () => ({ followEngineOffline: mocks.followEngineOffline }));
 vi.mock("../offline/connectivityStore", () => ({ openConnectivity: mocks.openConnectivity, followEngineConnectivity: mocks.followEngineConnectivity }));
 vi.mock("../session/engineSession", () => ({ openSession: mocks.openSession, followEngineSession: mocks.followEngineSession }));

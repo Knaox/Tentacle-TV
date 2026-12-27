@@ -42,7 +42,7 @@ export const TitleGesturesRow = memo(function TitleGesturesRow({ states, canList
       {keep ? (
         <NamedAction name={keep.label}>
           <RoundButton
-            kind={kind} size={SIZE} label={keep.label} busy={keep.busy || keep.state === "active"} disabled={false}
+            kind={kind} size={SIZE} label={keep.label} busy={keep.state === "active"} disabled={false}
             icon={keep.state === "kept" ? "check-bold" : "arrow_line_down-regular"}
             onPress={() => { beforeKeep?.(); keep.open(); }}
           />

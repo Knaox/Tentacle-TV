@@ -3,6 +3,7 @@
 mod machine;
 mod network_link;
 mod reducer;
+mod transfer_gate;
 mod wifi_only;
 
 pub use machine::{
@@ -14,6 +15,9 @@ pub use network_link::{OfflineNetworkLinkState, OfflineNetworkType, is_link_lost
 pub use reducer::{
     INITIAL_CONNECTIVITY_CORE, OfflineConnectivityCore, OfflineProbeApplied, OfflineProbeMeasure, OfflineReason,
     apply_probe, is_device_side_reason,
+};
+pub use transfer_gate::{
+    GateMove, GateTerms, OfflineDeviceFacts, OfflineSystem, OfflineTransferWait, TransferGate, transfer_gate,
 };
 pub use wifi_only::{OfflineWifiOnlyAction, OfflineWifiOnlyContext, prefer_default_network, wifi_only_action};
 

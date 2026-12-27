@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use tentacle_client::{
     Client, OfflineAnswer, OfflineCatalogAnswer, OfflineCatalogEntry, OfflineCatalogIntent, OfflineHighlight,
-    OfflineIntent, OfflineListEntry, OfflineSeriesGroup, OfflineStatus, Refused,
+    OfflineIntent, OfflineSeriesGroup, OfflineStatus, Refused,
 };
 use tentacle_gpui_kit::images::file_url;
 
@@ -30,12 +30,8 @@ async fn catalog(client: &Client, intent: OfflineCatalogIntent) -> Result<Offlin
     }
 }
 
-/// Une ligne du moteur, telle que le catalogue la lit (les mêmes champs, `camelCase`).
-pub fn as_catalog(entry: &OfflineListEntry) -> Option<OfflineCatalogEntry> {
-    serde_json::to_value(entry)
-        .ok()
-        .and_then(|value| serde_json::from_value(value).ok())
-}
+/// Une ligne du moteur, telle que le catalogue la lit.
+pub use tentacle_core::offline::shelf::kept::as_catalog;
 
 async fn highlights(
     client: &Client,

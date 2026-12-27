@@ -8,7 +8,7 @@
 //! |---|---|
 //! | app tuée pendant la montée | un palier et son numéro entrent ensemble (`db::migrate`) : on reprend où l'on en est |
 //! | disque plein | pas de place pour la sauvegarde : on ne monte pas. La base de la 1.40.1 se lit telle quelle |
-//! | base abîmée | mise de côté, jamais effacée ; refaite de ce qui s'y lit, de la copie du jour, puis du disque |
+//! | base abîmée | mise de côté (les trois dernières se gardent) ; refaite de ce qui s'y lit, de la copie du jour, puis du disque |
 //! | retour à l'app d'avant | elle lit la base montée : le palier 12 n'ajoute qu'une colonne, à valeur par défaut |
 //!
 //! Une base qui ne répond pas pour une autre raison (verrou, droits) n'est PAS une base abîmée : elle

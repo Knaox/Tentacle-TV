@@ -1,40 +1,36 @@
 import { useEffect } from "react";
-import type { JellyfinClient } from "@tentacle-tv/api-client";
-import type { MediaItem } from "@tentacle-tv/shared";
-import type { OfflineVariantKind } from "@tentacle-tv/offline-core";
-import { keepOffline, listOfflineEntries, type EnqueueOutcome, type OfflineEntry } from "./engineApi";
-import { buildKeepItem } from "./keepTargets";
+import type { OfflineKeptTitles } from "@tentacle-tv/core/generated/OfflineKeptTitles";
+import { askOffline } from "./engine/askOffline";
+import { freeBytes } from "./engine/deviceFiles";
+import { listOfflineEntries, type OfflineEntry } from "./engineApi";
+import { KEEP_DEVICE } from "./keep/keepDevice";
 
 export interface OfflineDevHook {
-  /** « Garder hors ligne » un titre, comme le dialogue le ferait (original par défaut). */
-  keep: (itemId: string, kind?: OfflineVariantKind) => Promise<EnqueueOutcome>;
+  /** « Garder hors ligne », comme la feuille le ferait : `original`, ou un palier de l'Allégé (`p720`). */
+  keep: (itemIds: string | string[], version?: string) => Promise<OfflineKeptTitles>;
   entries: () => OfflineEntry[];
 }
 
 type DevGlobal = typeof globalThis & { __tentacleOffline?: OfflineDevHook };
 
 /**
- * Le crochet de DÉVELOPPEMENT du hors ligne : `globalThis.__tentacleOffline`,
- * pilotable depuis l'inspecteur Hermes (Metro, CDP) pour lancer une mise de
- * côté et lire les entrées sans toucher l'écran — les taps injectés au
- * simulateur n'atteignent pas les `Pressable`. Sous `__DEV__` seulement : le
- * bloc disparaît des bundles de production.
+ * Le crochet de DÉVELOPPEMENT du hors ligne : `globalThis.__tentacleOffline`, pilotable depuis l'inspecteur Hermes pour
+ * lancer une mise de côté et lire les entrées sans toucher l'écran. Sous `__DEV__` seulement : le bloc disparaît des
+ * bundles de production.
  */
-export function useOfflineDevHook(client: JellyfinClient, userId: string | null): void {
+export function useOfflineDevHook(userId: string | null): void {
   useEffect(() => {
     if (!__DEV__ || userId === null) return;
     const scope = globalThis as DevGlobal;
     const hook: OfflineDevHook = {
-      keep: async (itemId, kind = "original") => {
-        const item = await client.fetch<MediaItem>(`/Users/${userId}/Items/${itemId}?Fields=MediaSources,MediaStreams`);
-        const options = { kind, preset: "p720" as const, autoDeleteAfterWatch: false, autoDeleteDelayMinutes: 0 };
-        return keepOffline([buildKeepItem(item, options)]);
-      },
+      keep: (itemIds, version = "original") => askOffline({
+        domain: "offline", type: "keepTitles", itemIds: [itemIds].flat(), choice: { version }, device: KEEP_DEVICE, freeBytes: freeBytes(), lang: "fr",
+      }),
       entries: () => listOfflineEntries(userId),
     };
     scope.__tentacleOffline = hook;
     return () => {
       if (scope.__tentacleOffline === hook) delete scope.__tentacleOffline;
     };
-  }, [client, userId]);
+  }, [userId]);
 }

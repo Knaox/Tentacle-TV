@@ -1,4 +1,4 @@
-import type { LiveContent } from "@tentacle-tv/offline-core";
+import type { OfflineLiveContent } from "@tentacle-tv/core/generated/OfflineLiveContent";
 
 /** Ce que l'activité affiche, déjà dans la langue de l'app. */
 export interface LiveTexts {
@@ -41,7 +41,7 @@ const PHASE_KEYS = {
  * `transferring` qui a une fin : une attente se dit, elle ne se décompte pas.
  */
 export function liveTexts(
-  content: LiveContent,
+  content: OfflineLiveContent,
   nowMs: number,
   t: Translate,
   titleOf: (itemId: string) => string | null,
@@ -49,7 +49,7 @@ export function liveTexts(
   const single = content.single;
   const headline =
     single !== null
-      ? (titleOf(single.itemId) ?? single.title ?? t("offline:liveCount", { count: 1 }))
+      ? (titleOf(single) ?? t("offline:liveCount", { count: 1 }))
       : content.seriesName !== null
         ? t("offline:liveSeries", { series: content.seriesName, count: content.remaining })
         : t("offline:liveCount", { count: content.remaining });
@@ -61,6 +61,6 @@ export function liveTexts(
     headline,
     status,
     readyInLabel: t("offline:liveReadyIn"),
-    deepLink: single !== null ? `tentacle://on-device?item=${encodeURIComponent(single.itemId)}` : "tentacle://on-device",
+    deepLink: single !== null ? `tentacle://on-device?item=${encodeURIComponent(single)}` : "tentacle://on-device",
   };
 }

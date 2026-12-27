@@ -65,18 +65,33 @@ impl Queue {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::entry;
     use super::*;
-    use tentacle_client::OfflineStatus::{Complete, Downloading, Error, Paused, Queued};
+    use tentacle_client::OfflineStatus::{self, Complete, Downloading, Error, Paused, Queued};
+
+    /// Un film dans cet état.
+    fn film(id: i64, status: OfflineStatus) -> OfflineListEntry {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "itemId": format!("i{id}"), "mediaSourceId": "m", "variant": "original", "preset": null,
+            "relPath": "p", "expectedSize": null, "bytesDone": 1, "status": status, "errorCode": null,
+            "audioStreamIndex": null, "burnSubtitleIndex": null, "retryCount": 0, "lastErrorAt": null,
+            "nextRetryAt": null, "phase": null, "subtitlesDone": null, "sourcePath": null, "subtitlesJson": null,
+            "subtitlesExpected": 0, "title": format!("T{id}"), "seriesName": null, "kind": "movie", "seriesId": null,
+            "seasonId": null, "libraryId": null, "libraryName": null, "libraryType": null, "indexNumber": null,
+            "parentIndexNumber": null, "runtimeTicks": null, "autoDeleteAfterWatch": false,
+            "autoDeleteDelayMinutes": 0, "deleteScheduledAt": null, "played": false, "positionTicks": 0,
+            "createdAt": id, "lastPlayedAt": null, "pausedByUser": false
+        }))
+        .expect("une ligne")
+    }
 
     #[test]
     fn a_pause_takes_the_waiting_ones_first() {
         let entries = [
-            entry(1, Downloading, (1, None), None),
-            entry(2, Queued, (0, None), None),
-            entry(3, Complete, (9, None), None),
-            entry(4, Paused, (1, None), None),
-            entry(5, Error, (1, None), None),
+            film(1, Downloading),
+            film(2, Queued),
+            film(3, Complete),
+            film(4, Paused),
+            film(5, Error),
         ];
         assert_eq!(to_pause(&entries), [2, 1]);
         assert_eq!(to_resume(&entries), [4, 5]);

@@ -19,6 +19,7 @@ mod datagram;
 mod executor;
 mod http;
 mod platform;
+mod pull;
 mod sealing;
 mod sessions;
 mod socket;
@@ -37,6 +38,7 @@ pub use datagram::FakeDatagrams;
 pub use executor::TestExecutor;
 pub use http::{FakeAnswer, FakeHttp, json_response, path_and_query};
 pub use platform::{FakeEntropy, FakePlatform};
+pub use pull::FakePuller;
 pub use sealing::FakeSealedBox;
 pub use sessions::{TEST_JELLYFIN_URL, TEST_SERVER_ID, TEST_SERVER_URL, TEST_TOKEN, TEST_USER_ID, TEST_USER_NAME};
 pub use socket::{FakeSocket, FakeSockets};
@@ -71,6 +73,8 @@ pub struct TestHost {
     pub datagrams: Rc<FakeDatagrams>,
     /// Le pli scellé : une doublure sans cryptographie (`sealing`).
     pub sealing: Rc<FakeSealedBox>,
+    /// Les médias gardés : le moteur ne lui demande rien sans `limits.pulls`.
+    pub puller: Rc<FakePuller>,
     executor: TestExecutor,
     core: Rc<Core>,
 }
@@ -101,6 +105,7 @@ impl TestHost {
         let executor = TestExecutor::default();
         let datagrams = Rc::new(FakeDatagrams::default());
         let sealing = Rc::new(FakeSealedBox::default());
+        let puller = Rc::new(FakePuller::default());
         let host = Host {
             http: http.clone(),
             clock: Rc::new(time.clone()),
@@ -111,6 +116,7 @@ impl TestHost {
             bridge: with_platform.then(|| platform.clone() as Rc<dyn HostBridge>),
             datagrams: Some(datagrams.clone()),
             sealing: Some(sealing.clone()),
+            puller: Some(puller.clone()),
         };
         let core = Core::start("{}", host).unwrap_or_else(|error| panic!("le cœur de test ne démarre pas : {error:?}"));
         Self {
@@ -120,6 +126,7 @@ impl TestHost {
             time,
             datagrams,
             sealing,
+            puller,
             executor,
             core: Rc::new(core),
         }

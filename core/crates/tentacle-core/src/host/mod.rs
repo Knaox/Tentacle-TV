@@ -19,6 +19,7 @@ mod collation;
 mod datagram;
 mod entropy;
 mod http;
+mod pull;
 pub mod sealing;
 mod services;
 mod socket;
@@ -39,6 +40,7 @@ pub use collation::{TextCollation, TextOrder, TextSensitivity};
 pub use datagram::{Datagram, DatagramProbe};
 pub use entropy::{Entropy, Random, hex};
 pub use http::{HttpMethod, HttpRequest, HttpResponse, HttpTransport, TransportError};
+pub use pull::{MediaPuller, PullEnd, PullFailure, PullNews, PullRequest, PullStop, PullSwitch};
 pub use sealing::{SealKey, SealedBox};
 pub use services::{DeviceInfo, HostError, HostServices, KeyStore, Platform};
 pub use socket::{
@@ -77,4 +79,7 @@ pub struct Host {
     /// Le pli scellé de la connexion rapide (`sealing`). `None` : l'hôte n'a pas de
     /// chiffrement (une page web) — la session lui arrive sans pli.
     pub sealing: Option<Rc<dyn SealedBox>>,
+    /// Tirer les médias des titres gardés (`pull`). `None` : l'hôte ne sait pas, ou son système le fait à sa
+    /// place (iOS) — les demandes partent alors en évènements (`offline/transfer`).
+    pub puller: Option<Rc<dyn MediaPuller>>,
 }

@@ -10,7 +10,7 @@ import type { KeptMusicTrack } from "@tentacle-tv/offline-core";
 const h = vi.hoisted(() => ({ listed: 0, offline: false, tracks: [] as KeptMusicTrack[], fileUri: "file:///doc/offline/media/a/audio-original.flac" as string | null }));
 
 vi.mock("../../offline/engineRuntime", () => ({ subscribeOfflineChanged: () => () => undefined, subscribeOfflineProgress: () => () => undefined }));
-vi.mock("../../offline/engineMusicApi", () => ({
+vi.mock("./engineMusic", () => ({
   listKeptMusic: async () => {
     h.listed += 1;
     return { tracks: h.tracks, collections: [] };
