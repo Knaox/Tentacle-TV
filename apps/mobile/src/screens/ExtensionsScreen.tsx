@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { CoreScreenActive } from "@tentacle-tv/api-client";
 import { LegacyPanes } from "@/components/extensions/LegacyPanes";
+import { PaneFocus } from "@/components/extensions/PaneFocus";
 import { noteExtensionSection } from "@/components/extensions/extensionNavState";
 import { readHref, readState } from "@/extensionViews/act/address";
 import { OpenChip, Strip } from "@/extensionViews/nodes/ToolRun";
@@ -60,7 +61,9 @@ export function ExtensionsScreen() {
       {native.map((s) => (
         <View key={s.id} style={[StyleSheet.absoluteFill, s.id === active.id ? null : st.hidden]}>
           <CoreScreenActive active={s.id === active.id}>
-            <NativePane section={s} asked={s.path === nav ? one(params.asked) ?? fromQuery(one(params.query)) : undefined} at={one(params.at)} siblings={siblings} activeId={active.id} onSelect={select} />
+            <PaneFocus active={s.id === active.id}>
+              <NativePane section={s} asked={s.path === nav ? one(params.asked) ?? fromQuery(one(params.query)) : undefined} at={one(params.at)} siblings={siblings} activeId={active.id} onSelect={select} />
+            </PaneFocus>
           </CoreScreenActive>
         </View>
       ))}
