@@ -49,7 +49,9 @@ export const ExtensionPage = memo(function ExtensionPage({ address, title, chrom
   const [worn, setWorn] = useState<SkinFace | null>(null);
   const face = slides && worn ? worn : look;
   const tab = chrome === "tab";
-  useHeaderFace(tab ? "extensions" : "", tab ? face : undefined);
+  const front = useCoreScreenActive();
+  // Deux pages dans l'onglet : celle de devant habille l'en-tête, et le reprend quand on y revient.
+  useHeaderFace(tab && front ? "extensions" : "", tab && front ? face : undefined);
 
   const tabs = plan?.tabs ?? null, search = plan?.search ?? null;
   const wanted = usePane(pane, (now) => (tabs && now.wanted && tabs.param in now.wanted ? now.wanted[tabs.param] : null));
@@ -61,7 +63,6 @@ export const ExtensionPage = memo(function ExtensionPage({ address, title, chrom
     choose: (next) => restate({ ...cleared(doc?.state ?? {}), [tabs.param]: next }),
     search: search ? { field: search, change: (text) => restate({ [search.key]: text }) } : null,
   } : null), [address, doc, title, tabs, search, value, restate]);
-  const front = useCoreScreenActive();
   const owner = `${address.pluginId}:${address.path}`;
   useEffect(() => { if (tab && front) setHead(head); }, [tab, front, head]);
   useEffect(() => (tab ? () => clearHead(owner) : undefined), [tab, owner]);
