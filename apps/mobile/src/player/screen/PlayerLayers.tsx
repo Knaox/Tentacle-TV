@@ -58,7 +58,9 @@ export function PlayerLayers({ player, layout, group, groupLayers, turn, onContr
   const last = card.kind === "nextCard" && card.final;
   const page = problem !== null || finished !== null || last || presence.kind !== "quiet" || !started || state?.diagnosing === true;
   const seeking = state?.waiting?.kind === "seek";
-  const waiting = useLasting(started && !paused && (view.buffering || seeking));
+  // Le flux est perdu, le film attend le serveur : la roue tourne jusqu'à ce qu'il reparte.
+  const lost = state?.silenced === true;
+  const waiting = useLasting(started && (lost || (!paused && (view.buffering || seeking))));
   const notice = usePlayerNotice(session, view);
   const why = useQualityWhy(state?.quality.drop ?? null);
 
