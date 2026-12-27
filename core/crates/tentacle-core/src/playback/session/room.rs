@@ -123,6 +123,8 @@ impl Seat {
             seat::mount(&self.context, seat::device(&self.context), Precision::Coarse);
             seat::settles_within(&self.context, settled);
             seat::player_mounted(&self.context, true);
+        } else {
+            seat::forget_player(&self.context);
         }
         self.show_the_room();
     }

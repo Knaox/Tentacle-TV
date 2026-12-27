@@ -1,5 +1,5 @@
-import { memo, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { memo, useCallback, useMemo, useState } from "react";
+import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Gesture, GestureDetector, ScrollView } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
@@ -28,6 +28,8 @@ interface Props {
 /** Poussé de tant, ou lancé, il se referme. */
 const AWAY = 90;
 const FLING = 700;
+/** En dessous, l'en-tête s'efface pour la conversation. */
+const TIGHT = 230;
 
 /** LE PANNEAU DU GROUPE pendant un film : la conversation, et qui est là. Du graphite, comme tout ce qui touche une image. */
 export const RoomPanel = memo(function RoomPanel({ chrome, layout, edges }: Props) {
@@ -37,6 +39,10 @@ export const RoomPanel = memo(function RoomPanel({ chrome, layout, edges }: Prop
   const { close, setTab } = chrome;
   const tab = hasChat ? chrome.tab : "people";
   const below = layout === "below";
+  // Téléphone couché, clavier ouvert : il reste la hauteur d'un message. L'en-tête la lui laisse, et revient avec le clavier baissé.
+  const [tight, setTight] = useState(false);
+  const measure = useCallback((event: LayoutChangeEvent) => setTight(event.nativeEvent.layout.height < TIGHT), []);
+  const bare = tight && tab === "chat";
 
   // Sa poignée le renvoie d'où il vient : vers le bas sous le film, vers la droite à côté.
   const at = useSharedValue(below ? 60 : 40);
@@ -55,9 +61,9 @@ export const RoomPanel = memo(function RoomPanel({ chrome, layout, edges }: Prop
   const frame = below ? [st.below, { paddingBottom: Math.max(10, edges.bottom) }]
     : [layout === "over" ? st.over : st.side, { paddingRight: edges.right + 14, paddingTop: Math.max(12, edges.top), paddingBottom: Math.max(10, edges.bottom) }];
   return (
-    <Animated.View style={[st.panel, frame, move, styles.fill.bg1]} testID="wt-group-panel">
+    <Animated.View style={[st.panel, frame, move, styles.fill.bg1]} onLayout={measure} testID="wt-group-panel">
       <GestureDetector gesture={drag}>
-        <View>
+        <View style={bare && st.folded}>
           {below ? <Animated.View style={[st.handle, styles.fill.fill2]} /> : null}
           <View style={st.head}>
             {hasChat ? (
@@ -107,6 +113,7 @@ const st = StyleSheet.create({
   over: { borderTopLeftRadius: 28, borderBottomLeftRadius: 28 },
   handle: { width: 38, height: 5, borderRadius: 3, alignSelf: "center", marginTop: 9 },
   head: { flexDirection: "row", alignItems: "center", gap: 12, height: 56 },
+  folded: { display: "none" },
   tabs: { flex: 1 },
   people: { flex: 1, minHeight: 0 },
   acts: { flexDirection: "row", gap: 10, paddingTop: 10 },

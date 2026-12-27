@@ -124,6 +124,39 @@ fn a_reload_freezes_the_room_and_pause_toggles_are_gestures_only_once_loaded() {
 }
 
 #[test]
+fn on_a_phone_a_jump_that_waits_for_its_data_is_told_only_when_it_lasts() {
+    let (mut signals, start) = (WtTransport::with_quiet_seeks(), 1_000_000.0);
+    signals.step(PLAYING, start);
+    signals.step(PLAYING, ms(start, 400));
+    let refilling = WtPlayerFacts {
+        buffering: true,
+        seeking: true,
+        ..PLAYING
+    };
+    // Trente millisecondes d'attente au milieu d'un saut : la salle sait déjà le saut, rien à dire de plus.
+    assert_eq!(signals.step(refilling, ms(start, 1_000)), []);
+    assert_eq!(signals.next_due(ms(start, 1_000)), Some(1_200.0));
+    assert_eq!(signals.step(PLAYING, ms(start, 1_030)), []);
+    signals.step(PLAYING, ms(start, 1_430));
+    // Elle dure : la salle attend ce lecteur.
+    signals.step(refilling, ms(start, 2_000));
+    assert_eq!(
+        signals.step(refilling, ms(start, 3_200)),
+        [WtTransportSignal::Buffering { buffering: true }]
+    );
+    // Une attente sans saut se dit toujours tout de suite.
+    signals.step(PLAYING, ms(start, 3_300));
+    let stalled = WtPlayerFacts {
+        buffering: true,
+        ..PLAYING
+    };
+    assert_eq!(
+        signals.step(stalled, ms(start, 4_000)),
+        [WtTransportSignal::Buffering { buffering: true }]
+    );
+}
+
+#[test]
 fn signals_cross_the_door_in_camel_case() {
     let said = serde_json::to_value([
         WtTransportSignal::Buffering { buffering: false },
