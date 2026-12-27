@@ -41,9 +41,9 @@ function PersonBody({ person, direct, onClose }: { person: FamilyPagePerson; dir
   useEffect(() => { if (gone) onClose(); }, [gone, onClose]);
   const shown = sheet.data?.person ?? person;
   const facts = [
-    caption(shown.caption), shown.sinceMs === null ? null : t("familyWeb:owned.since", { date: day(shown.sinceMs) }),
-    shown.createdByName ? t("family:addedBy", { name: shown.createdByName }) : null,
-  ].filter(Boolean).join(" · ");
+    caption(shown.caption), shown.sinceMs === null ? null : t("familyMobile:page.since", { date: day(shown.sinceMs) }),
+    shown.createdByName ? t("familyMobile:page.addedBy", { name: shown.createdByName }) : null,
+  ].filter(Boolean).join(", ");
   return (
     <>
       <View style={st.head}>

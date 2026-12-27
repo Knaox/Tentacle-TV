@@ -30,6 +30,8 @@ export default {
     pinRemoving: "Type your current code to remove it.",
     ageUpTo: "Up to age {{age}}",
     allAudiences: "All audiences",
+    since: "since {{date}}",
+    addedBy: "added by {{name}}",
   },
   /** The profile that just opened is greeted, by the time of day. */
   who: {

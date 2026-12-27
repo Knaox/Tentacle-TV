@@ -31,6 +31,8 @@ export default {
     pinRemoving: "Tapez votre code actuel pour le retirer.",
     ageUpTo: "{{age}} ans et moins",
     allAudiences: "Tout public",
+    since: "depuis le {{date}}",
+    addedBy: "ajouté par {{name}}",
   },
   /** Le profil ouvert : on le salue, selon l'heure. */
   who: {
