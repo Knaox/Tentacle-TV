@@ -1,8 +1,9 @@
 import { memo, useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { FamilyGuestlistEntry } from "@tentacle-tv/core/generated/FamilyGuestlistEntry";
-import { Button, EmptyLine, Lines, Row, SearchField, Spinner, Title, Txt } from "@/kit";
+import { Button, EmptyLine, Lines, Row, SearchField, Spinner, Title, Txt, useSkin } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { FamilyIntent } from "../askFamily";
@@ -27,6 +28,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
 
 function Candidates() {
   const { t } = useFamilyWords();
+  const { styles } = useSkin();
   const [query, setQuery] = useState("");
   const settled = useDebouncedValue(query, SEARCH_MS).trim();
   const list = useCoreQuery({ domain: "family", type: "familyCandidates", query: settled } as const);
@@ -37,10 +39,11 @@ function Candidates() {
     <SheetScroll>
       <Title size="card">{t("familyWeb:invite.title")}</Title>
       <Txt tone="ink2" style={st.lead}>{t("familyWeb:invite.hint")}</Txt>
-      <SearchField
+      {/* Le verre du champ ne se voit pas sur une feuille : elle lui prête un fond. */}
+      <Animated.View style={[st.search, styles.fill.fill]}><SearchField
         value={query} onChange={setQuery} placeholder={t("familyWeb:invite.searchPlaceholder")} clearLabel={t("common:clear")}
-        autoCapitalize="none" autoComplete="off" textContentType="none" style={st.search}
-      />
+        autoCapitalize="none" autoComplete="off" textContentType="none"
+      /></Animated.View>
       {error ? <Txt kind="note" tone="bad" accessibilityRole="alert" style={st.error}>{error}</Txt> : null}
       <View style={st.list}>
         {list.status === "refused" ? <EmptyLine title={t("familyWeb:invite.loadError")} />
@@ -65,7 +68,7 @@ const Candidate = memo(function Candidate({ entry, busy, onInvite }: { entry: Fa
 
 const st = StyleSheet.create({
   lead: { marginTop: 8 },
-  search: { marginTop: 18 },
+  search: { marginTop: 18, borderRadius: 28 },
   error: { marginTop: 12 },
   list: { marginTop: 10, minHeight: 200 },
   wait: { paddingVertical: 40, alignItems: "center" },

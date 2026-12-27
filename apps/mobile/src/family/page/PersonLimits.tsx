@@ -3,7 +3,7 @@ import { View } from "react-native";
 import type { FamilyAges } from "@tentacle-tv/core/generated/FamilyAges";
 import type { FamilyPersonSheet } from "@tentacle-tv/core/generated/FamilyPersonSheet";
 import type { ParentalLibraryRow } from "@tentacle-tv/core/generated/ParentalLibraryRow";
-import { Caption, OptionRow, Panel, Row, Txt } from "@/kit";
+import { Caption, Lines, OptionRow, Row, Txt } from "@/kit";
 import type { FamilyIntent } from "../askFamily";
 import { useFamilyWords } from "./familyWords";
 import { useFamilyGesture } from "./useFamilyGesture";
@@ -22,7 +22,7 @@ export function PersonAges({ userId, ages }: { userId: string; ages: FamilyAges 
   return (
     <>
       <Caption>{t("parentalTv:age.title")}</Caption>
-      <Panel>
+      <Lines>
         {ages.rows.map((row) => (
           <OptionRow
             key={row.key} on={row.selected} disabled={!row.selectable}
@@ -30,7 +30,7 @@ export function PersonAges({ userId, ages }: { userId: string; ages: FamilyAges 
             onPress={() => { if (!row.selected) void run({ domain: "family", type: "familySetAge", userId, key: row.key }); }}
           />
         ))}
-      </Panel>
+      </Lines>
       {ages.ceilingKey ? <Txt kind="note" tone="ink3" style={NOTE}>{t(ages.ceilingKey, { names: ages.ceilingNames.join(", ") })}</Txt> : null}
     </>
   );
@@ -49,7 +49,7 @@ export function PersonLibraries({ userId, libraries }: { userId: string; librari
     <>
       <Caption>{t("parentalTv:libraries.title")}</Caption>
       {libraries.length === 0 ? <Txt kind="note" tone="ink3">{t("parentalTv:libraries.empty")}</Txt> : (
-        <Panel>{libraries.map((row) => <OptionRow key={row.id} title={row.name} on={row.checked} onPress={() => toggle(row.id)} />)}</Panel>
+        <Lines>{libraries.map((row) => <OptionRow key={row.id} title={row.name} on={row.checked} onPress={() => toggle(row.id)} />)}</Lines>
       )}
     </>
   );
@@ -65,7 +65,7 @@ export function PersonSummary({ sheet }: { sheet: FamilyPersonSheet }) {
       {sheet.summary.length > 0 ? (
         <>
           <Caption>{t(partly ? "familyRightsSummary:otherTitle" : "familyRightsSummary:title")}</Caption>
-          <Panel>{sheet.summary.map((line) => <Row key={`${line.kind}:${line.key}`} title={t(`familyRightsSummary:${line.key}`, line.params)} />)}</Panel>
+          <Lines>{sheet.summary.map((line) => <Row key={`${line.kind}:${line.key}`} title={t(`familyRightsSummary:${line.key}`, line.params)} />)}</Lines>
         </>
       ) : null}
       {sheet.moreElsewhere ? <Txt kind="note" tone="ink3" style={NOTE}>{t(partly ? "familyRightsSummary:moreHint" : "familyRightsSummary:editHint")}</Txt> : null}

@@ -32,12 +32,13 @@ export function FamilyBody({ onGone }: { onGone: () => void }) {
 
 function Content({ page }: { page: FamilyPage }) {
   const { t } = useFamilyWords();
-  const { places } = page;
+  // Les visages montrés : une invitation en attente prend une place, elle n'est pas encore un profil.
+  const guests = page.people.filter((person) => person.kind === "guest").length;
   const head = !page.joined
     ? t(page.direct ? "familyDirect:foundCaption" : "familyWeb:owned.emptyBody")
     : [
       page.ownerName ? t("familyWeb:shared.titleMember", { owner: page.ownerName }) : null,
-      t("familyMobile:page.profiles", { count: places.profiles }), places.guests > 0 ? t("familyMobile:page.guests", { count: places.guests }) : null,
+      t("familyMobile:page.profiles", { count: page.people.length }), guests > 0 ? t("familyMobile:page.guests", { count: guests }) : null,
     ].filter(Boolean).join(", ");
   return (
     <View style={st.page}>
@@ -58,9 +59,11 @@ function Content({ page }: { page: FamilyPage }) {
 
 function Refused({ code, say, title, retry, onRetry }: { code: string; say: (code: string) => Promise<string>; title: string; retry: string; onRetry: () => void }) {
   const text = useSaid(code, say);
+  // La règle a parlé (un invité, un membre) : redemander ne changerait rien.
+  const final = code.startsWith("family.");
   return (
     <Message art="sad" title={title} text={text} style={st.message}>
-      <Button kind="action" wide icon="arrow_clockwise-bold" onPress={onRetry}>{retry}</Button>
+      {final ? null : <Button kind="action" wide icon="arrow_clockwise-bold" onPress={onRetry}>{retry}</Button>}
     </Message>
   );
 }

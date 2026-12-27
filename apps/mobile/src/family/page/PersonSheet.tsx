@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { FamilyPagePerson } from "@tentacle-tv/core/generated/FamilyPagePerson";
 import type { FamilyPersonSheet } from "@tentacle-tv/core/generated/FamilyPersonSheet";
-import { Bone, Panel, Row, SwitchRow, Title, Txt } from "@/kit";
+import { Bone, Lines, Row, SwitchRow, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { AvatarGallerySheet } from "@/avatars/gallery/AvatarGallerySheet";
 import type { PhotoTarget } from "@/avatars/photoTarget";
@@ -43,7 +43,7 @@ function PersonBody({ person, direct, onClose }: { person: FamilyPagePerson; dir
   const facts = [
     caption(shown.caption), shown.sinceMs === null ? null : t("familyWeb:owned.since", { date: day(shown.sinceMs) }),
     shown.createdByName ? t("family:addedBy", { name: shown.createdByName }) : null,
-  ].filter(Boolean).join(", ");
+  ].filter(Boolean).join(" · ");
   return (
     <>
       <View style={st.head}>
@@ -88,7 +88,8 @@ function Settings({ sheet, direct, onClose }: { sheet: FamilyPersonSheet; direct
   return (
     <>
       {sheet.rights.length > 0 || sheet.pin !== null || sheet.canDress ? (
-        <Panel>
+        <View>
+          <Lines>
           {sheet.canDress ? <Row title={t("profile:changePhoto")} onPress={() => setDressing(true)} testID="person-photo" /> : null}
           {sheet.pin !== null ? <Row title={t("familyWeb:owned.setPin")} value={t(sheet.pin ? "familyMobile:page.pinActive" : "familyMobile:page.pinNone")} onPress={() => setPin(true)} testID="person-pin" /> : null}
           {sheet.rights.map((row) => (
@@ -97,12 +98,13 @@ function Settings({ sheet, direct, onClose }: { sheet: FamilyPersonSheet; direct
               onChange={(on) => void right.run({ domain: "family", type: "familySetRight", userId, right: row.right, on })}
             />
           ))}
-        </Panel>
+          </Lines>
+        </View>
       ) : null}
       {sheet.ages ? <PersonAges userId={userId} ages={sheet.ages} /> : null}
       {sheet.libraries ? <PersonLibraries userId={userId} libraries={sheet.libraries} /> : null}
       <PersonSummary sheet={sheet} />
-      {sheet.canRemove ? <Panel style={st.last}><Row title={t(guest ? "familyWeb:confirm.deleteGuestAction" : "familyWeb:confirm.removeAction")} danger plain onPress={askRemove} testID="person-remove" /></Panel> : null}
+      {sheet.canRemove ? <View style={st.last}><Row title={t(guest ? "familyWeb:confirm.deleteGuestAction" : "familyWeb:confirm.removeAction")} danger plain onPress={askRemove} testID="person-remove" /></View> : null}
       <PinSheet visible={pin} hasPin={sheet.pin === true} guest={target.kind === "guest" ? { userId, name } : undefined} onClose={hide} />
       <AvatarGallerySheet visible={dressing} target={target} onClose={undress} />
       {confirm}
