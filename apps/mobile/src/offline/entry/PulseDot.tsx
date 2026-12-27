@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
-import { Animated, StyleSheet } from "react-native";
+import { processColor, StyleSheet, View } from "react-native";
+import { useAppInFront } from "@/core/appInFront";
+import { usePowerSaver } from "@/core/powerSaver";
 import { useTheme } from "@/theme";
 import { isReducedMotion } from "@/theme/motion";
-import { useAppInFront } from "@/core/appInFront";
+import { LoopDot } from "../../../modules/calm-loops";
 
 interface Props {
   size?: number;
@@ -11,37 +12,19 @@ interface Props {
   corner?: boolean;
 }
 
-/** Le point lumineux qui pulse pendant un transfert (fixe en mouvement réduit, et app derrière : personne ne le voit). */
+/**
+ * Le point lumineux qui pulse pendant un transfert (fixe en mouvement réduit, en économie d'énergie, et app derrière : personne ne le voit). Le système
+ * l'anime (`calm-loops`) : il est sur toutes les pages, aussi longtemps qu'un film arrive.
+ */
 export function PulseDot({ size = 8, color, corner = true }: Props) {
   const { colors } = useTheme();
-  const opacity = useRef(new Animated.Value(1)).current;
-
   const front = useAppInFront();
-  useEffect(() => {
-    if (!front || isReducedMotion()) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 1, duration: 800, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      opacity.setValue(1);
-    };
-  }, [opacity, front]);
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      collapsable={false}
-      style={[
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: color ?? colors.brand.accent, opacity },
-        corner && styles.corner,
-      ]}
-    />
-  );
+  const saving = usePowerSaver();
+  const tint = color ?? colors.brand.accent;
+  const place = [{ width: size, height: size }, corner && styles.corner];
+  return LoopDot
+    ? <LoopDot tint={processColor(tint)} beating={front && !saving && !isReducedMotion()} style={place} />
+    : <View pointerEvents="none" style={[place, { borderRadius: size / 2, backgroundColor: tint }]} />;
 }
 
 const styles = StyleSheet.create({

@@ -1,4 +1,6 @@
 PODS:
+  - CalmLoops (1.0.0):
+    - ExpoModulesCore
   - EXApplication (7.0.8):
     - ExpoModulesCore
   - EXConstants (18.0.13):
@@ -2225,6 +2227,7 @@ PODS:
     - ZXingObjC/Core
 
 DEPENDENCIES:
+  - CalmLoops (from `../modules/calm-loops/ios`)
   - EXApplication (from `../../../node_modules/expo-application/ios`)
   - EXConstants (from `../../../node_modules/expo-constants/ios`)
   - EXImageLoader (from `../../../node_modules/expo-image-loader/ios`)
@@ -2347,6 +2350,8 @@ SPEC REPOS:
     - ZXingObjC
 
 EXTERNAL SOURCES:
+  CalmLoops:
+    :path: "../modules/calm-loops/ios"
   EXApplication:
     :path: "../../../node_modules/expo-application/ios"
   EXConstants:
@@ -2566,6 +2571,7 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/react-native/ReactCommon/yoga"
 
 SPEC CHECKSUMS:
+  CalmLoops: 122835132c53fa14cb356033959664722c6da852
   EXApplication: 1e98d4b1dccdf30627f92917f4b2c5a53c330e5f
   EXConstants: 3635d4019f24e91f3d84707d958280085761e4bd
   EXImageLoader: 189e3476581efe3ad4d1d3fb4735b7179eb26f05
