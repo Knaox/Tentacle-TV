@@ -116,6 +116,8 @@ fn a_skip_waits_for_everyone_and_its_refusal_is_told() {
     // Tous prêts : le passage se propose à la salle, qui en fait le décompte pour tous.
     app.room_says(room(3, Some("film1"), at(app.host.now_ms(), true)), "play");
     app.plays(1, 210.0);
+    // Les passages se jugent chaque seconde.
+    app.host.advance(1_100);
     let heard = app.room_heard();
     assert!(kinds(&heard).contains(&"wt:skipPropose"), "{heard:?}");
     let mut counting = at(app.host.now_ms(), true);
@@ -123,6 +125,7 @@ fn a_skip_waits_for_everyone_and_its_refusal_is_told() {
         "toTicks": 2_900_000_000.0, "skipAtPositionTicks": 2_150_000_000.0, "byUserId": "hote" });
     app.room_says(room(4, Some("film1"), counting), "skipPending");
     app.plays(1, 210.0);
+    app.host.advance(1_100);
     let shown = app.told("overlay").pop().expect("le décompte paraît");
     assert_eq!(shown["view"]["overlay"]["kind"], "skip", "{shown}");
     app.room_heard();
