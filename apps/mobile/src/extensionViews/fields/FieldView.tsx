@@ -133,7 +133,7 @@ function CheckLine({ title, note, on, locked, onPress }: { title: string; note: 
   return (
     <Press role="checkbox" state={{ checked: on }} label={[title, note].filter(Boolean).join(", ")} scale={0.985} onPress={() => { haptic("select"); onPress(); }} style={st.line}>
       {words}
-      {on ? <Icon name="check_circle-fill" size={24} tone="key" /> : <Animated.View style={[st.ring, styles.edge.line2]} />}
+      {on ? <Icon name="check_circle-fill" size={24} tone="key" /> : <Animated.View style={[st.ring, styles.edge.rim2]} />}
     </Press>
   );
 }
