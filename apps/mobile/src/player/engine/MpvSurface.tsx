@@ -59,7 +59,8 @@ export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, subti
         teller.notice(number, { kind: "streamChecked", ended: ended ?? null, untilSeconds: untilSeconds ?? null });
       view.current?.checkStream().then(tell, () => tell({}));
     },
-    release: () => void view.current?.release(),
+    // La vue est peut-être déjà partie : elle s'éteint alors d'elle-même.
+    release: () => void view.current?.release().catch(() => undefined),
     enterPictureInPicture: () => { if (!ANDROID) void view.current?.startPictureInPicture(); },
   }), [number, load.files, teller]);
 
