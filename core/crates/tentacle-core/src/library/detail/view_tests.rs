@@ -182,3 +182,38 @@ fn an_episode_card_row_brings_the_extras_of_its_season() {
         "l'épisode d'abord, puis sa saison ; la saison 2 n'a rien"
     );
 }
+
+#[test]
+fn a_title_opened_is_asked_once_for_its_page_its_gestures_and_its_reel() {
+    let host = TestHost::with_direct_session();
+    let film = json!({ "Id": "f1", "Name": "Un film", "Type": "Movie", "RunTimeTicks": 600_000_000_i64, "CanDelete": false,
+        "UserData": { "Played": false, "PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": false, "Key": "f1" } });
+    // Jellyfin met un peu de temps : les deux demandes du même toucher se croisent.
+    host.http.latency(&host.time, 40);
+    host.http
+        .handle(move |request| (request.url.contains("/Items/f1")).then(|| Ok(json_response(200, &film.to_string()))));
+    let core = host.core();
+    let ask = |kind: &str| json!({ "domain": "library", "type": kind, "itemId": "f1" }).to_string();
+    let (page, sheet) = (ask("ficheView"), ask("titleSheet"));
+    let beside = core.clone();
+    let gestures: std::rc::Rc<std::cell::RefCell<String>> = std::rc::Rc::default();
+    let told = gestures.clone();
+    // Rangée sur le tas : sans optimisation, deux questions entières ne tiennent pas dans la pile d'un essai.
+    let _ = host.spawn(async move {
+        let answer = Box::pin(beside.dispatch(&sheet)).await;
+        *told.borrow_mut() = answer;
+    });
+    let opened = host.block_on(core.dispatch(&page));
+    host.advance(1_000);
+    assert!(
+        opened.contains("\"ok\"") && gestures.borrow().contains("\"ok\""),
+        "{opened} {gestures:?}"
+    );
+    host.ask(json!({ "domain": "library", "type": "titleReel", "itemId": "f1" }));
+    let whole = |urls: Vec<String>| urls.iter().filter(|url| url.contains("/Items/f1?")).count();
+    assert_eq!(whole(host.http.urls()), 1, "{:?}", host.http.urls());
+    // Plus tard, le film en couleurs relit : ce qu'on gardait a vieilli.
+    host.advance(61_000);
+    host.ask(json!({ "domain": "library", "type": "titleReel", "itemId": "f1" }));
+    assert_eq!(whole(host.http.urls()), 2);
+}

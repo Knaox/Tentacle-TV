@@ -17,7 +17,7 @@ use super::view_meta::{FicheMeta, fiche_meta};
 use super::watch_state::{format_episode_code_padded, format_position};
 use crate::context::CoreContext;
 use crate::door::Refusal;
-use crate::library::remote::detail::MEDIA_ITEM_FIELDS;
+use crate::library::remote::detail::whole_title;
 use crate::library::remote::fetch::Remote;
 use crate::playback::tracking::{ResumeState, TrackingItem, resume_state};
 
@@ -278,10 +278,7 @@ pub fn fiche_view_of(remote: &Remote, item: &Value) -> Option<FicheView> {
 /// Le modèle de la fiche d'un titre, lu chez Jellyfin.
 pub async fn fiche_view(context: &CoreContext, item_id: &str) -> Result<FicheView, Refusal> {
     let remote = Remote::open(context)?;
-    let path = remote.user_path(&format!("Items/{item_id}"));
-    let item: Value = remote
-        .get(&path, &[("Fields", MEDIA_ITEM_FIELDS), ("EnableUserData", "true")])
-        .await?;
+    let item = whole_title(context, &remote, item_id).await?;
     let mut view = fiche_view_of(&remote, &item).ok_or(Refusal("unreadable"))?;
     let locale = context.net.language().unwrap_or_else(|| "fr".to_owned());
     if let Ok(parsed) = serde_json::from_value::<crate::jellyfin::models::MediaItem>(item) {

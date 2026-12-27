@@ -17,7 +17,7 @@ use crate::appearance::pixels_of;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::models::MediaItem;
-use crate::library::remote::detail::item;
+use crate::library::remote::detail::lasting_title;
 use crate::library::remote::fetch::Remote;
 use crate::playback::address::MediaAddressing;
 use crate::text::clock::media_clock;
@@ -167,7 +167,7 @@ fn hex([r, g, b]: [u8; 3]) -> String {
 /// Le ruban d'un titre : ses chapitres, ses couleurs s'il est entier, sinon les planches à lire.
 pub async fn title_reel(context: &CoreContext, item_id: &str, source: Option<&str>) -> Result<TitleReel, Refusal> {
     let remote = Remote::open(context)?;
-    let item = item(&remote, item_id).await?;
+    let item = lasting_title(context, &remote, item_id).await?;
     let seconds = item.run_time_ticks.unwrap_or(0) as f64 / TICKS_PER_SECOND;
     let mut view = TitleReel {
         seconds,
