@@ -27,7 +27,10 @@ export const TitleSheetHost = memo(function TitleSheetHost() {
   const body = ask ?? shown;
   // Un titre jugé ne quitte sa rangée qu'une fois la feuille refermée (« Pour vous » d'aujourd'hui).
   useRecoCardHold(ask ? nameOf(ask) : null);
-  const look = useLook({ id: body && !body.skin ? `sheet:${nameOf(body)}` : "", pictures: body?.poster && !body.skin ? [body.poster] : [] });
+  // Sans affiche sur la carte, celle que le moteur trouve pour la feuille : elle en porte alors les couleurs.
+  const [found, setFound] = useState<{ name: string; poster: string } | null>(null);
+  const poster = body ? body.poster ?? (found?.name === nameOf(body) ? found.poster : null) : null;
+  const look = useLook({ id: body && !body.skin && poster ? `sheet:${nameOf(body)}` : "", pictures: poster && !body?.skin ? [poster] : [] });
   const face = body?.skin ?? look;
   // Une page arrive dessous (un lien, une notification) : la feuille était à la précédente.
   const path = usePathname();
@@ -41,14 +44,14 @@ export const TitleSheetHost = memo(function TitleSheetHost() {
     <Sheet visible={ask !== null} onClose={closeTitleSheet} onClosed={closed} face={face} label={body?.title}>
       {/* « Garder hors ligne » s'ouvre d'ici aussi : la feuille suivante garde ces couleurs. */}
       <FicheFaceProvider value={face}>
-        <SheetScroll>{body ? <Body key={nameOf(body)} ask={body} /> : null}</SheetScroll>
+        <SheetScroll>{body ? <Body key={nameOf(body)} ask={body} onPoster={setFound} /> : null}</SheetScroll>
       </FicheFaceProvider>
     </Sheet>
   );
 });
 
-function Body({ ask }: { ask: TitleSheetAsk }) {
+function Body({ ask, onPoster }: { ask: TitleSheetAsk; onPoster: (found: { name: string; poster: string }) => void }) {
   if (isAbsent(ask)) return <AbsentTitleSheet ask={ask} />;
   if (isKept(ask)) return <KeptTitleSheet ask={ask} />;
-  return <LibraryTitleSheet ask={ask} />;
+  return <LibraryTitleSheet ask={ask} onPoster={onPoster} />;
 }

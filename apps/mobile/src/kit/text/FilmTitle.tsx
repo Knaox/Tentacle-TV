@@ -22,6 +22,12 @@ export interface FilmTitleProps {
 const LOGO = { width: 300, height: 118 };
 
 /**
+ * Le temps de connaître ses proportions, le logo se charge dans une petite boîte invisible. Pas dans un point : Android le
+ * ramène à la taille de sa boîte, et un logo large y tombait à zéro pixel de haut, donc ne s'ouvrait jamais.
+ */
+const MEASURING = { position: "absolute", width: 48, height: 48, opacity: 0 } as const;
+
+/**
  * Le titre d'un film : son logo, ou son nom en géant. Le nom reste tant que le logo n'est pas arrivé, et revient s'il ne
  * vient pas : jamais un trou à la place du titre.
  */
@@ -42,8 +48,7 @@ export const FilmTitle = memo(function FilmTitle({ title, logo, max, lines, widt
           source={logo as string | ImageSource}
           accessible={!!size} accessibilityRole="header" accessibilityLabel={title}
           contentFit="contain" transition={size ? 160 : 0} onLoad={loaded} onError={failed}
-          // Le temps de connaître ses proportions, il se charge dans un point invisible.
-          style={size ?? { position: "absolute", width: 1, height: 1, opacity: 0 }}
+          style={size ?? MEASURING}
         />
       ) : null}
     </View>

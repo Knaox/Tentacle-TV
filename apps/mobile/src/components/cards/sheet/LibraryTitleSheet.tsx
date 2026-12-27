@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { Share, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -26,13 +26,15 @@ const RATED = new Set(["Movie", "Series", "Episode"]);
  * ailleurs. Une ligne n'existe que si elle mène quelque part ; les ronds et les étoiles gardent leur place pendant la
  * demande, la feuille ne saute pas.
  */
-export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask }: { ask: LibraryTitle }) {
+export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask, onPoster }: { ask: LibraryTitle; onPoster?: (found: { name: string; poster: string }) => void }) {
   const { t } = useTranslation("titleMobile");
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
   /** La série dont on choisit les saisons manquantes (« tv:1399 »). */
   const [picking, setPicking] = useState<string | null>(null);
   const { view, failed, reload, setList, setFavorite, setWatched, rate } = useTitleGestures(ask.id);
+  const lent = ask.poster ? null : view?.posterUrl;
+  useEffect(() => { if (lent) onPoster?.({ name: ask.id, poster: lent }); }, [lent, ask.id, onPoster]);
   const keep = useKeepOffline(view ?? null);
   const together = useWatchTogetherTitle(view ?? null);
   const offline = useOfflineMode();
