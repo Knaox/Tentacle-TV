@@ -9,6 +9,7 @@ import { setShell, useShell } from "@/kit/shell/shellStore";
 import { setKeptPlayHandler } from "../offline/keptPlayPort";
 import { useOctaveMode } from "../mode/octaveModeStore";
 import { OctavePagesHost } from "../pages/actions/OctavePagesHost";
+import { WidgetHost } from "../widget/WidgetHost";
 import { noteMusicPath } from "./goToMusicPage";
 import { MiniPlayer } from "./MiniPlayer";
 import { music, openMusic, tellMusic } from "./music";
@@ -41,5 +42,10 @@ export function MusicHost() {
   }, []);
   useEffect(() => { setShell({ mini: MiniPlayer, miniShown: here }); }, [here]);
   // Le choix d'une playlist et ses avis vivent dans la coquille d'Octave : ailleurs, la musique apporte les siens.
-  return here && !mounted ? <OctavePagesHost /> : null;
+  return (
+    <>
+      {here && !mounted ? <OctavePagesHost /> : null}
+      <WidgetHost inOctave={inOctave || mounted} />
+    </>
+  );
 }

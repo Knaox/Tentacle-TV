@@ -16,6 +16,11 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.tentacle.mobile",
       "buildNumber": "47",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.tentacle.mobile"
+        ]
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
