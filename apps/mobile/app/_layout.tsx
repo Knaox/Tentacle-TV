@@ -84,6 +84,11 @@ const onShell = (screen: Parameters<typeof withScreenBoundary>[0] & { options: M
   <BesideColumn options={screen.options} root={screen.route.name === "(tabs)"}>{withScreenBoundary(screen)}</BesideColumn>
 );
 
+function speakChosenLanguage(): void {
+  const lang = storage.getItem("tentacle_language");
+  if (lang && lang !== i18n.language) i18n.changeLanguage(lang);
+}
+
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
   // Le serveur Tentacle de la session (`null` en direct) : le moteur l'écrit, l'app la suit.
@@ -96,7 +101,8 @@ export default function RootLayout() {
 
     async function init() {
       // Le moteur Rust démarre une fois le stockage relu, sans que rien ne l'attende (`src/core/coreBoot.ts`).
-      await whenStorageRead(() => storage.hydrate(), () => bootCore(storage));
+      // Lu trop tard (téléphone à bout de souffle), il rend aussi la langue choisie : l'app restait dans celle du téléphone.
+      await whenStorageRead(() => storage.hydrate(), () => { bootCore(storage); speakChosenLanguage(); });
       markBoot("hydrated");
       // L'ouverture du démarrage est décidée (quelques millisecondes, partie au
       // chargement) : la navigation ne se monte jamais avant qu'on sache si
@@ -109,9 +115,6 @@ export default function RootLayout() {
       configureOctaveMode(storage);
 
       if (!mounted) return;
-
-      const lang = storage.getItem("tentacle_language");
-      if (lang && lang !== i18n.language) i18n.changeLanguage(lang);
 
       setReady(true);
       markBoot("ready");
