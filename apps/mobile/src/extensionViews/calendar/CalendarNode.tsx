@@ -8,7 +8,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreScreenActive } from "@tentacle-tv/api-client";
-import { Button, RoundButton, Title } from "@/kit";
+import { Button, RoundButton, Title, useKitSize } from "@/kit";
 import { useViewScope, useWanted } from "../act/ViewScope";
 import type { NodeOf, ViewCalendarDay, ViewCalendarEvent, ViewDocument, ViewNode } from "../types";
 import { usePane } from "../view/paneStore";
@@ -41,6 +41,7 @@ function calendarOf(doc: ViewDocument | null, param: string): Calendar | null {
 export const CalendarNode = memo(function CalendarNode({ node, at }: { node: Calendar; at: string }) {
   const { t } = useTranslation("extensionViews");
   const { pane, restate, latest, peek, alias, warm } = useViewScope();
+  const { pad } = useKitSize();
   const { param } = node;
   const value = useWanted(param, node.value) ?? node.value;
   const [open, setOpen] = useState(false);
@@ -71,7 +72,7 @@ export const CalendarNode = memo(function CalendarNode({ node, at }: { node: Cal
   const several = prev !== null || next !== null || !shown;
   return (
     <View>
-      <View style={st.head}>
+      <View style={[st.head, !pad && st.steady]}>
         <Title size="card" lines={2} style={st.title}>{title.charAt(0).toUpperCase() + title.slice(1)}</Title>
         {today && today !== value && shown && !shown.days?.some(({ when, inside }) => when === "today" && inside) ? <Button size="small" onPress={() => go(today)}>{t("today")}</Button> : null}
         {several ? (
@@ -93,5 +94,7 @@ export const CalendarNode = memo(function CalendarNode({ node, at }: { node: Cal
 
 const st = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 },
+  // Deux lignes, toujours : « Aujourd'hui » qui paraît serrait le titre, et tout le mois descendait d'un cran.
+  steady: { minHeight: 76 },
   title: { flex: 1 },
 });
