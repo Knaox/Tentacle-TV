@@ -31,6 +31,7 @@ import {
   createAscClient, findApp, ensureAppStoreVersion, findLatestTestedBuild, liveVersion, localePairs,
   setAppStoreNotes, CHANNEL_BY_PLATFORM, EDITABLE_VERSION_STATES, SUBMITTED_VERSION_STATES, versionState,
 } from './lib/asc-api.mjs';
+import { resolveRefusedItems, submissionItemsOf } from './lib/asc-refused.mjs';
 import { describeNotesVersions, loadNotes } from './lib/changelog.mjs';
 import { ascNotesProblems, ascSubmissionProblems } from './lib/release-check.mjs';
 
@@ -45,9 +46,8 @@ if (!CHANGELOG) { console.error('::error::CHANGELOG manquant : les « Nouveauté
 
 // Une soumission ENCORE OUVERTE, à réutiliser plutôt qu'à doubler : il ne peut
 // y en avoir qu'une par plateforme et par app, et en poster une seconde donne
-// 409. « UNRESOLVED_ISSUES » n'en fait PAS partie — c'est une soumission déjà
-// partie qu'Apple a renvoyée avec des questions ; la rouvrir d'ici n'aurait
-// aucun sens.
+// 409. « UNRESOLVED_ISSUES » est à part : déjà partie, et REFUSÉE. Elle se
+// reprend aussi, une fois le build corrigé rattaché (lib/asc-refused.mjs).
 const REUSABLE_SUBMISSION_STATES = new Set(['READY_FOR_REVIEW']);
 const IN_FLIGHT_SUBMISSION_STATES = new Set(['WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES']);
 
@@ -110,7 +110,8 @@ const main = async () => {
     process.exit(1);
   }
   const attached = await api('GET', `/v1/appStoreVersions/${ver.id}/relationships/build`).catch(() => null);
-  if (attached?.data?.id === tested.id) {
+  const buildChanged = attached?.data?.id !== tested.id;
+  if (!buildChanged) {
     console.log(`[review] build ${tested.attributes.version} déjà rattaché à ${VERSION}.`);
   } else {
     await api('PATCH', `/v1/appStoreVersions/${ver.id}/relationships/build`,
@@ -140,16 +141,18 @@ const main = async () => {
   const inFlight = (open.data ?? []).find((s) => IN_FLIGHT_SUBMISSION_STATES.has(s.attributes?.state));
   if (inFlight) {
     // Seulement si c'est LA NÔTRE : une autre version en examen n'est pas un succès.
-    const items = await api('GET', `/v1/reviewSubmissions/${inFlight.id}/items?limit=50`);
-    const ours = (items.data ?? []).some((i) => i.relationships?.appStoreVersion?.data?.id === ver.id);
-    if (!ours) {
+    const ours = await submissionItemsOf(api, inFlight.id, ver.id);
+    if (ours.length === 0) {
       console.error(`::error::une soumission ${PLATFORM} est déjà en « ${inFlight.attributes.state} » pour une AUTRE version que ${VERSION} — rien n'est envoyé. Regarde App Store Connect.`);
       process.exit(1);
     }
-    console.log(`[review] ${VERSION} est déjà en examen (${inFlight.attributes.state}) — rien à envoyer.`);
-    return;
+    if (inFlight.attributes.state !== 'UNRESOLVED_ISSUES') {
+      console.log(`[review] ${VERSION} est déjà en examen (${inFlight.attributes.state}) — rien à envoyer.`);
+      return;
+    }
+    await resolveRefusedItems(api, { items: ours, buildChanged }, (m) => console.log(m));
   }
-  let submission = (open.data ?? []).find((s) => REUSABLE_SUBMISSION_STATES.has(s.attributes?.state));
+  let submission = inFlight ?? (open.data ?? []).find((s) => REUSABLE_SUBMISSION_STATES.has(s.attributes?.state));
   if (submission) {
     console.log(`[review] soumission ${submission.id} déjà ouverte (${submission.attributes.state}) — réutilisée.`);
   } else {
@@ -164,9 +167,7 @@ const main = async () => {
   }
 
   // 3) La version dans la soumission (une seule fois).
-  const items = await api('GET', `/v1/reviewSubmissions/${submission.id}/items?limit=50`);
-  const already = (items.data ?? []).some((i) => i.relationships?.appStoreVersion?.data?.id === ver.id);
-  if (already) {
+  if ((await submissionItemsOf(api, submission.id, ver.id)).length > 0) {
     console.log(`[review] la version ${VERSION} est déjà dans la soumission.`);
   } else {
     await api('POST', '/v1/reviewSubmissionItems', {
