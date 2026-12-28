@@ -71,7 +71,11 @@ export function useMiniGestures({ hasNext, lifts }: { hasNext: boolean; lifts: b
   /** La croix : le même départ que le geste. Dans une colonne, rien ne glisse par-dessus ce qui l'entoure. */
   const leave = useCallback(() => {
     if (!lifts) return stopMusic();
-    y.value = timeTo(GONE, 180, () => { runOnJS(stopMusic)(); });
+    // Lancé d'un appui, hors du geste : sans « worklet », la fin du mouvement ferait tomber l'app.
+    y.value = timeTo(GONE, 180, () => {
+      "worklet";
+      runOnJS(stopMusic)();
+    });
     return undefined;
   }, [lifts, y]);
   return { gesture, content, whole, leave };
