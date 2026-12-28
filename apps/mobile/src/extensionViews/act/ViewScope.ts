@@ -2,6 +2,7 @@
 import { createContext, useContext } from "react";
 import type { ViewAction, ViewDocument, ViewState, ViewValue } from "../types";
 import { usePane, type PaneStore } from "../view/paneStore";
+import { isOffer } from "./offers";
 import type { Seed } from "./seeds";
 
 export interface ActOptions {
@@ -24,6 +25,12 @@ export interface ViewScope {
   /** Le doigt se pose sur un élément : la vue qu'il ouvre se lit déjà, et la page qui s'ouvre la trouve prête. */
   aim: (open: ViewAction | null, picture?: string) => void;
   restate: (set: ViewState, values?: Record<string, ViewValue>) => void;
+  /** La vue entière, telle que montrée. */
+  latest: () => ViewDocument | null;
+  /** Un état voisin déjà lu, et comment le lire d'avance (`useView`). */
+  peek: (set: ViewState) => ViewDocument | null;
+  alias: (set: ViewState) => void;
+  warm: (set: ViewState) => void;
   /** La page suivante d'une collection. */
   more: (at: string, next: NonNullable<Extract<ViewDocument["body"][number], { kind: "list" }>["more"]>, kind: "list" | "grid") => void;
 }
@@ -43,6 +50,13 @@ export function useRunning(at: string | undefined, id: string): boolean {
   const { pane } = useViewScope();
   const key = runKey(at, id);
   return usePane(pane, (now) => now.running.has(key));
+}
+
+/** Ce que l'extension offre dépend de ce qu'elle dira : tant qu'on ne montre que ce qu'on en savait, l'offre attend. */
+export function useUnsure(action: ViewAction): boolean {
+  const { pane } = useViewScope();
+  const fresh = usePane(pane, (now) => now.fresh);
+  return !fresh && isOffer(action);
 }
 
 /** La valeur montrée d'une clé de l'état : celle qu'on vient de choisir, sans attendre la réponse. */

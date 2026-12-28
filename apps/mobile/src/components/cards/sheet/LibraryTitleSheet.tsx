@@ -41,7 +41,7 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask, onPoster
   const [deleting, setDeleting] = useState(false);
   /** La série dont on choisit les saisons manquantes (« tv:1399 »). */
   const [picking, setPicking] = useState<string | null>(null);
-  const { view, failed, reload, setList, setFavorite, setWatched, rate } = useTitleGestures(ask.id);
+  const { view, states, failed, reload, setList, setFavorite, setWatched, rate } = useTitleGestures(ask.id);
   const lent = ask.poster ? null : view?.posterUrl;
   useEffect(() => { if (lent) onPoster?.({ name: ask.id, poster: lent }); }, [lent, ask.id, onPoster]);
   const keep = useKeepOffline(view ?? null);
@@ -82,14 +82,14 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask, onPoster
       ) : null}
       <View style={st.gestures}>
         <TitleGesturesRow
-          states={view ? { list: view.watchlist, favorite: view.favorite, watched: view.watched } : null}
+          states={states} known={view !== undefined}
           canList={view?.canList} onList={setList} onFavorite={setFavorite} onWatched={setWatched} keep={keep} beforeKeep={closeTitleSheet}
         />
       </View>
       {!view || (view.rating && RATED.has(view.kind)) ? (
         <View style={st.rate}>
           <Txt kind="strong">{t("yourRating")}</Txt>
-          <TenStars score={view?.rating?.score ?? null} onRate={rate} />
+          {view ? <TenStars score={view.rating?.score ?? null} onRate={rate} /> : <Bone width={150} height={22} radius={11} rank={1} />}
         </View>
       ) : null}
       {play?.verb === "resume" ? <OptionRow title={t("restart")} icon="arrow_counter_clockwise-regular" onPress={() => playTitle(play.itemId, true)} /> : null}

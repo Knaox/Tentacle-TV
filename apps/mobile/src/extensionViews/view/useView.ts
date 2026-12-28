@@ -5,8 +5,11 @@
  * Déjà vue, elle est là tout de suite (`viewKept`), puis la fraîche la remplace. Un onglet, un filtre, une période partent
  * sans attendre le précédent ; seule la dernière réponse compte, et la vue d'avant reste montrée entre-temps. Une relecture
  * ne remplace que les morceaux qui changent (`replaceEqualDeep`) : le reste ne se redessine pas.
+ *
+ * Ce qui vient de la mémoire se DIT : `pane.fresh` reste faux jusqu'à la réponse de l'extension. Un geste qui dépend d'elle
+ * (demander ce qui l'a peut-être déjà été) l'attend.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { replaceEqualDeep } from "@tanstack/react-query";
 import { askOrRefuse, useCoreEvent, useCoreScreenActive } from "@tentacle-tv/api-client";
 import { useAppInFront } from "@/core/appInFront";
@@ -15,18 +18,32 @@ import { refusalOf, useViewClient } from "./client";
 import { whenReleased } from "./held";
 import { createPane, type PaneStore } from "./paneStore";
 import { withPictures } from "./pictures";
+import { isWarm, keepSeen, seenOf, stateKey } from "./seenStates";
 
 export interface OpenView {
   doc: ViewDocument | null;
+  /** La même, lue hors d'un rendu. */
+  latest: () => ViewDocument | null;
   /** Le code du refus, quand la vue ne s'est jamais lue. */
   code: string | null;
   pane: PaneStore;
   /** Change des clés de l'état ; `values` : des valeurs de champ, que le moteur met en texte. */
   restate: (set: ViewState, values?: Record<string, ViewValue>) => void;
+  /** Un état voisin, tel qu'on l'a vu ou lu d'avance ; `null` : pas encore. */
+  peek: (set: ViewState) => ViewDocument | null;
+  /** Ce qui est montré est AUSSI cet état-là : une page ouverte sans date est celle d'aujourd'hui, on y reviendra par sa date. */
+  alias: (set: ViewState) => void;
+  /** Lit d'avance un état voisin : on y passera sans attendre. */
+  warm: (set: ViewState) => void;
   /** Relit ; `fresh` : à la suite d'un geste, l'extension ne sert pas une copie gardée. */
   refresh: (fresh?: boolean) => Promise<void>;
   retry: () => void;
 }
+
+/** Une période quittée sans réseau se redemande à ce pas. */
+const AGAIN_MS = 8000;
+/** Une vue quittée depuis plus longtemps n'est plus sûre. */
+const STALE_MS = 60_000;
 
 const ask = (address: ViewAddress) => ({ domain: "extensions", pluginId: address.pluginId, path: address.path, state: address.state }) as const;
 
@@ -41,22 +58,25 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
   const [turn, setTurn] = useState(0);
   const name = address ? JSON.stringify([address.pluginId, address.path, address.state, client.lang, client.screen]) : null;
 
-  const live = useRef({ name, handle: null as number | null, state: address?.state ?? {}, asked: 0, arrived: false, shown: null as ViewDocument | null, drop: () => undefined as void });
+  const live = useRef({ name, handle: null as number | null, state: address?.state ?? {}, asked: 0, arrived: false, left: 0, shown: null as ViewDocument | null, drop: () => undefined as void });
   if (live.current.name !== name) {
     live.current = { ...live.current, name, state: address?.state ?? {}, asked: live.current.asked + 1, arrived: false };
   }
   const arrival = useRef(onArrival);
   arrival.current = onArrival;
 
-  const show = useCallback((next: ViewDocument) => {
+  const view = address ? JSON.stringify([address.pluginId, address.path, client]) : "";
+  const show = useCallback((next: ViewDocument, fresh = true) => {
     const before = live.current.shown;
     const merged = before ? replaceEqualDeep(before, next) as ViewDocument : next;
     live.current.shown = merged;
     // Un autre état : les pages suivantes, la sélection et les replis d'avant n'ont plus d'objet.
     if (before && merged.state !== before.state) pane.set({ more: {}, picking: null });
+    if (fresh && view) keepSeen(stateKey(view, merged.state), merged);
+    if (pane.get().fresh !== fresh) pane.set({ fresh });
     setDoc(merged);
     setCode(null);
-  }, [pane]);
+  }, [pane, view]);
 
   useEffect(() => {
     if (!address || !active) return undefined;
@@ -64,11 +84,13 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     const from: ViewAddress = { ...address, state: mine.state };
     let gone = false;
     let known = mine.shown !== null && mine.arrived;
+    // Quittée depuis un moment, elle a pu changer : elle se montre, et ce qu'elle offre attend sa relecture.
+    if ((!known || Date.now() - mine.left > STALE_MS) && pane.get().fresh) pane.set({ fresh: false });
     if (!known) {
       void askOrRefuse({ ...ask(from), type: "viewKept", client }).then(async (kept) => {
         if (!kept || gone || known) return;
         const ready = await withPictures(kept);
-        if (!gone && !known) show(ready);
+        if (!gone && !known) show(ready, false);
       }).catch(() => undefined);
     }
     askOrRefuse({ ...ask(from), type: "viewWatch", client }).then(async ({ handle, view }) => {
@@ -81,9 +103,14 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
       mine.arrived = true;
       mine.drop = whenReleased(() => show(ready));
       if (first) arrival.current?.(ready);
-    }).catch((error: unknown) => { if (!gone && !live.current.shown) setCode(refusalOf(error)); });
+    }).catch((error: unknown) => {
+      if (gone) return;
+      // Pas de réponse : ce qu'on en savait reste, et ses gestes repartent ; c'est l'extension qui dira non.
+      if (live.current.shown) pane.set({ fresh: true }); else setCode(refusalOf(error));
+    });
     return () => {
       gone = true;
+      mine.left = Date.now();
       mine.drop();
       const { handle } = mine;
       mine.handle = null;
@@ -91,7 +118,7 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     };
     // `name` porte l'adresse et ce que l'app dit d'elle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, active, turn, show]);
+  }, [name, active, turn, show, pane]);
 
   useCoreEvent("extensions", "viewUpdated", ({ handle, view }) => {
     const mine = live.current;
@@ -106,6 +133,8 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     if (why === "view_evicted" || why === "view_not_watched") setTurn((n) => n + 1);
   });
 
+  const landing = useRef(0);
+  useLayoutEffect(() => { if (landing.current !== 0 && landing.current === live.current.asked) { landing.current = 0; pane.set({ wanted: null }); } }, [doc, pane]);
   const restate = useCallback((set: ViewState, values: Record<string, ViewValue> = {}) => {
     const mine = live.current;
     const state = { ...(pane.get().wanted ?? mine.shown?.state ?? mine.state), ...set };
@@ -116,23 +145,52 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     const settle = (next: ViewDocument | null) => {
       if (asked !== live.current.asked) return;
       answered = true;
-      pane.set({ wanted: null });
-      if (next) { live.current.state = next.state; show(next); }
+      if (!next) { pane.set({ wanted: null, fresh: true }); return; }
+      live.current.state = next.state;
+      // L'état voulu s'efface APRÈS que la vue s'est posée : un instant plus tôt, l'écran repasserait par celui d'avant.
+      const before = live.current.shown;
+      show(next);
+      if (live.current.shown === before) pane.set({ wanted: null }); else landing.current = asked;
     };
+    const seen = seenOf(stateKey(view, state));
+    if (seen) show(seen, false);
     if (mine.handle === null) { setTurn((n) => n + 1); pane.set({ wanted: null }); return; }
     const { handle } = mine;
     // Un état déjà vu se montre tout de suite ; la réponse le remplace.
-    if (address && Object.keys(values).length === 0) {
+    if (address && !seen && Object.keys(values).length === 0) {
       void askOrRefuse({ domain: "extensions", type: "viewKept", pluginId: address.pluginId, path: address.path, state, client }).then(async (kept) => {
         const ready = kept ? await withPictures(kept) : null;
-        if (ready && !answered && asked === live.current.asked) show(ready);
+        if (ready && !answered && asked === live.current.asked) show(ready, false);
       }).catch(() => undefined);
     }
-    void askOrRefuse({ domain: "extensions", type: "viewRestate", handle, state, values }).then(withPictures).then(settle, () => settle(null));
+    void askOrRefuse({ domain: "extensions", type: "viewRestate", handle, state, values }).then(withPictures).then(settle, () => {
+      settle(null);
+      // Sans réseau, un état déjà vu reste montré : le moteur, lui, est resté au précédent. On le lui redit plus tard.
+      if (seen) setTimeout(() => { if (asked === live.current.asked && live.current.handle === handle) again.current({}); }, AGAIN_MS);
+    });
     // `name` porte l'adresse et ce que l'app dit d'elle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pane, show, name]);
+  const again = useRef(restate);
+  again.current = restate;
 
+  const near = useCallback((set: ViewState) => ({ ...(live.current.shown?.state ?? live.current.state), ...set }), []);
+  const peek = useCallback((set: ViewState) => seenOf(stateKey(view, near(set))), [view, near]);
+  const alias = useCallback((set: ViewState) => { if (live.current.shown && pane.get().fresh) keepSeen(stateKey(view, near(set)), live.current.shown); }, [view, near, pane]);
+  const warming = useRef(new Set<string>());
+  const warm = useCallback((set: ViewState) => {
+    const state = near(set);
+    const key = stateKey(view, state);
+    if (!address || isWarm(key) || warming.current.has(key)) return;
+    warming.current.add(key);
+    void askOrRefuse({ domain: "extensions", type: "viewOpen", pluginId: address.pluginId, path: address.path, state, client }).then(withPictures)
+      .then((ready) => { keepSeen(key, ready); pane.set({ warmed: pane.get().warmed + 1 }); }, () => undefined)
+      .finally(() => { warming.current.delete(key); });
+    // `view` porte l'adresse et ce que l'app dit d'elle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, near, pane]);
+
+  const latest = useCallback(() => live.current.shown, []);
   const refresh = useCallback(async (fresh = false) => {
     const { handle } = live.current;
     if (handle === null) { setTurn((n) => n + 1); return; }
@@ -140,5 +198,5 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
   }, []);
   const retry = useCallback(() => { setCode(null); setTurn((n) => n + 1); }, []);
 
-  return useMemo(() => ({ doc, code, pane, restate, refresh, retry }), [doc, code, pane, restate, refresh, retry]);
+  return useMemo(() => ({ doc, latest, code, pane, restate, peek, alias, warm, refresh, retry }), [doc, latest, code, pane, restate, peek, alias, warm, refresh, retry]);
 }
