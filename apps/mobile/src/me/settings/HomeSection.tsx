@@ -60,7 +60,7 @@ export function HomeSection({ here }: SectionProps) {
     <>
       <Panel>
         <ChoiceRow
-          title={t("homeSettings:heroTitle")} lead={t("homeSettings:heroCaption")} value={data.hero} onChange={(value) => set({ setting: "hero", value })}
+          title={t("homeSettings:heroTitle")} lead={`${t("homeSettings:heroCaption")} ${t("homeSettings:heroFallbackNote")}`} value={data.hero} onChange={(value) => set({ setting: "hero", value })}
           options={data.heroes.map((one) => ({ key: one.mode, label: t(one.labelKey as "homeSettings:heroResume"), note: t(one.hintKey as "homeSettings:heroResumeHint") }))}
         />
         {data.hero === "fixed" ? <HeroTitleRow title={data.heroTitle} onPick={(value) => set({ setting: "heroTitle", value })} /> : null}
