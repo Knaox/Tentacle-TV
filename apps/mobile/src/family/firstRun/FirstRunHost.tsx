@@ -15,6 +15,7 @@ import { useStartupTurn } from "@/startup/startupTurn";
 import { SETTLE_MS, useCalm } from "@/startup/useCalm";
 import { useReportStartupOverlay } from "@/startup/useStartupOverlay";
 import { askFamily } from "../askFamily";
+import { CoversPages } from "@/kit/shell/PagesUnder";
 import { FirstRunPage } from "./FirstRunPage";
 import { firstRunStage } from "./firstRunStage";
 import { useDueSteps } from "./useDueSteps";
@@ -51,6 +52,7 @@ export function FirstRunHost() {
   if (!step) return null;
   return (
     <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(260)} accessibilityViewIsModal style={st.over}>
+      <CoversPages />
       <SkinProvider><Held /><FirstRunPage key={step} step={step} position={at + 1} total={total} onNext={next} /></SkinProvider>
     </Animated.View>
   );

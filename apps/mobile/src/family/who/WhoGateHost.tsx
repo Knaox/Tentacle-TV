@@ -21,6 +21,7 @@ import { arrived } from "./arrival";
 import { signInOn } from "./signInOn";
 import { askGate, reloadGate } from "./whoAsks";
 import { closeWhoGate, holdWhoGate, readWhoGate, subscribeWhoGate } from "./whoGate";
+import { CoversPages } from "@/kit/shell/PagesUnder";
 import { WhoPicker } from "./WhoPicker";
 
 export function WhoGateHost() {
@@ -72,7 +73,12 @@ function OpenGate() {
     closeWhoGate();
   }, [router]);
 
-  return <WhoPicker board={board} failed={failed} onOpened={opened} onSignIn={signIn} onReload={reload} onLeave={() => void leave()} onBusy={holdWhoGate} />;
+  return (
+    <>
+      <CoversPages />
+      <WhoPicker board={board} failed={failed} onOpened={opened} onSignIn={signIn} onReload={reload} onLeave={() => void leave()} onBusy={holdWhoGate} />
+    </>
+  );
 }
 
 const st = StyleSheet.create({
