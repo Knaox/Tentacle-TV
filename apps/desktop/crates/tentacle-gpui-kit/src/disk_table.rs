@@ -5,7 +5,9 @@
 //! - Jamais une adresse (elle porte un hôte, parfois un jeton) : son EMPREINTE.
 //! - Borné : au-delà de `kept`, la moitié la plus ancienne part. Rien de plus qu'un cache : abîmé ou
 //!   d'une autre version (`header`), il repart vide.
-//! - `put` écrit sur le disque : jamais sur le fil de l'interface.
+//! - `put` écrit sur le disque : jamais sur le fil de l'interface. Une fiche à la fois : deux écritures ensemble dans un
+//!   fichier neuf y posaient deux en-têtes, et tout ce qui suivait se lisait de travers, à chaque lancement.
+//! - Un fichier décalé (cet en-tête de trop, une app coupée en pleine fiche) se remet droit à sa relecture.
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write as _;
@@ -17,6 +19,8 @@ pub(crate) struct Table<const N: usize> {
     header: &'static [u8; 4],
     kept: usize,
     file: OnceLock<PathBuf>,
+    /// Qui écrit dans le fichier. Se prend AVANT `rows` : lire la table n'attend jamais le disque.
+    writing: Mutex<()>,
     rows: Mutex<Option<Rows<N>>>,
 }
 
@@ -36,19 +40,27 @@ impl<const N: usize> Default for Rows<N> {
 }
 
 impl<const N: usize> Rows<N> {
-    /// Le contenu du fichier. PUR : une fin tronquée est ignorée.
-    fn read(bytes: &[u8], header: &[u8; 4]) -> Self {
+    /// Le contenu du fichier, et s'il était d'aplomb : un en-tête, puis des fiches entières. PUR : une fin tronquée est
+    /// ignorée, un en-tête de trop entre deux fiches se saute.
+    fn read(bytes: &[u8], header: &[u8; 4]) -> (Self, bool) {
         let mut rows = Self::default();
-        let Some(body) = bytes.strip_prefix(header) else {
-            return rows;
+        let Some(mut body) = bytes.strip_prefix(header) else {
+            return (rows, bytes.is_empty());
         };
-        for chunk in body.chunks_exact(8 + N) {
+        let mut straight = true;
+        loop {
+            while let Some(after) = body.strip_prefix(header) {
+                (body, straight) = (after, false);
+            }
+            let Some((chunk, after)) = body.split_at_checked(8 + N) else {
+                return (rows, straight && body.is_empty());
+            };
             let (key, row) = chunk.split_at(8);
             if let (Ok(key), Ok(row)) = (key.try_into(), row.try_into()) {
                 rows.insert(u64::from_le_bytes(key), row);
             }
+            body = after;
         }
-        rows
     }
 
     fn insert(&mut self, key: u64, row: [u8; N]) {
@@ -65,6 +77,11 @@ impl<const N: usize> Rows<N> {
         for key in self.order.drain(..kept / 2) {
             self.map.remove(&key);
         }
+        Some(self.written(header))
+    }
+
+    /// Le fichier entier de ces fiches. PUR.
+    fn written(&self, header: &[u8; 4]) -> Vec<u8> {
         let mut out = header.to_vec();
         for key in &self.order {
             if let Some(row) = self.map.get(key) {
@@ -72,7 +89,7 @@ impl<const N: usize> Rows<N> {
                 out.extend_from_slice(row);
             }
         }
-        Some(out)
+        out
     }
 }
 
@@ -82,6 +99,7 @@ impl<const N: usize> Table<N> {
             header,
             kept,
             file: OnceLock::new(),
+            writing: Mutex::new(()),
             rows: Mutex::new(None),
         }
     }
@@ -97,8 +115,12 @@ impl<const N: usize> Table<N> {
             return;
         }
         std::thread::spawn(move || {
+            let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
             let bytes = fs::read(&path).unwrap_or_default();
-            let mut on_disk = Rows::read(&bytes, self.header);
+            let (mut on_disk, straight) = Rows::read(&bytes, self.header);
+            if !straight {
+                told(fs::write(&path, on_disk.written(self.header)));
+            }
             self.with(|rows| {
                 // Ce qui est arrivé pendant la lecture l'emporte.
                 for key in std::mem::take(&mut rows.order) {
@@ -128,18 +150,23 @@ impl<const N: usize> Table<N> {
     }
 
     pub(crate) fn put(&self, key: u64, row: [u8; N]) {
+        let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
         let rewritten = self.with(|rows| {
             rows.insert(key, row);
             rows.trim(self.kept, self.header)
         });
         let Some(path) = self.file.get() else { return };
-        let written = match rewritten {
+        told(match rewritten {
             Some(bytes) => fs::write(path, bytes),
             None => append(path, self.header, &[&key.to_le_bytes()[..], &row[..]].concat()),
-        };
-        if let Err(error) = written {
-            log::warn!("[table] cache non écrit : {}", error.kind());
-        }
+        });
+    }
+}
+
+/// Un cache qui ne s'écrit pas se dit au journal, à personne d'autre.
+fn told(written: std::io::Result<()>) {
+    if let Err(error) = written {
+        log::warn!("[table] cache non écrit : {}", error.kind());
     }
 }
 
@@ -182,10 +209,42 @@ mod tests {
     fn a_torn_end_or_another_version_is_forgotten() {
         let mut bytes = file(&[(7, [1, 2, 3]), (9, [4, 5, 6])]);
         bytes.truncate(bytes.len() - 2);
-        let rows = Rows::<3>::read(&bytes, HEADER);
+        let (rows, straight) = Rows::<3>::read(&bytes, HEADER);
         assert_eq!((rows.order.as_slice(), rows.map[&7]), (&[7][..], [1, 2, 3]));
-        assert!(Rows::<3>::read(&bytes, b"TST2").order.is_empty());
-        assert!(Rows::<3>::read(b"", HEADER).order.is_empty());
+        assert!(!straight);
+        assert!(Rows::<3>::read(&bytes, b"TST2").0.order.is_empty());
+        let (empty, straight) = Rows::<3>::read(b"", HEADER);
+        assert!(empty.order.is_empty() && straight);
+    }
+
+    #[test]
+    fn a_header_written_twice_loses_nothing() {
+        let one = file(&[(7, [1, 2, 3])]);
+        let bytes = [one.clone(), file(&[(9, [4, 5, 6]), (11, [7, 8, 9])])].concat();
+        let (rows, straight) = Rows::<3>::read(&bytes, HEADER);
+        assert_eq!((rows.order.as_slice(), rows.map[&11]), (&[7, 9, 11][..], [7, 8, 9]));
+        assert!(!straight);
+        // Réécrit, il est d'aplomb.
+        let (again, straight) = Rows::<3>::read(&rows.written(HEADER), HEADER);
+        assert_eq!((again.order, straight), (rows.order, true));
+    }
+
+    #[test]
+    fn many_first_rows_at_once_make_one_straight_file() {
+        for round in 0..20 {
+            let table: &'static Table<3> = Box::leak(Box::new(Table::new(HEADER, 100)));
+            let path = std::env::temp_dir().join(format!("tentacle-table-{}-{round}.bin", std::process::id()));
+            let _ = fs::remove_file(&path);
+            table.set_file(path.clone());
+            std::thread::scope(|scope| {
+                for key in 0..8 {
+                    scope.spawn(move || table.put(key, [1, 2, 3]));
+                }
+            });
+            let (rows, straight) = Rows::<3>::read(&fs::read(&path).expect("écrit"), HEADER);
+            assert_eq!((rows.order.len(), straight), (8, true));
+            let _ = fs::remove_file(&path);
+        }
     }
 
     #[test]
@@ -196,7 +255,7 @@ mod tests {
         }
         let bytes = rows.trim(10, HEADER).expect("trop plein");
         assert_eq!(rows.order, [5, 6, 7, 8, 9, 10]);
-        assert_eq!(Rows::<3>::read(&bytes, HEADER).order, rows.order);
+        assert_eq!(Rows::<3>::read(&bytes, HEADER).0.order, rows.order);
     }
 
     #[test]
