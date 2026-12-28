@@ -13,8 +13,20 @@ cas en 1.20.10 — la 1.20.9 est arrivée sur le Microsoft Store, nulle part
 ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macOS
 et Linux reçoivent l'ensemble.
 
+## [mac-1.60.1]
+<!-- Bloc Mac : la 1.60.0 n'y est jamais sortie. Ce bloc passe en tête, celui de la 1.60.0 le suit tout seul (notes cumulées depuis la version en vente) : pas de « correctif de la 1.60 » pour qui ne l'a pas eue. -->
+### FR
+- Lecture : un film aux sous-titres en images (Blu-ray, DVD, télévision) se lit directement ; votre serveur ne convertit plus tout le film pour les afficher, et le HDR comme le Dolby Vision sont conservés
+- Watch Together : dans l'Affinité, l'avis d'un titre qui vous plaît à tous s'affiche au-dessus de l'affiche
+- Bibliothèques rangées par couleur : les couleurs restent en mémoire d'un lancement à l'autre
+
+### EN
+- Playback: a film with picture-based subtitles (Blu-ray, DVD, broadcast) now plays directly; your server no longer converts the whole film to show them, and HDR and Dolby Vision are preserved
+- Watch Together: in Affinity, the notice for a title you all like shows above the poster
+- Libraries sorted by color: colors are remembered from one launch to the next
+
 ## [1.60.1]
-<!-- Un correctif rapide de la 1.60.0, pour les trois systèmes : le bloc nu suffit. -->
+<!-- Bloc nu : Linux et Microsoft Store. Un correctif rapide de la 1.60.0 ; le Mac a le sien. -->
 ### FR
 - Correctif rapide de la version 1.60
 - Lecture : un film aux sous-titres en images (Blu-ray, DVD, télévision) se lit directement ; votre serveur ne convertit plus tout le film pour les afficher, et le HDR comme le Dolby Vision sont conservés
