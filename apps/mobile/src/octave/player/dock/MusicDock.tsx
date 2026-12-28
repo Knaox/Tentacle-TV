@@ -16,6 +16,7 @@ import { QueueSheet } from "../queue/QueuePanel";
 import { TrackGestures } from "../screen/NowTitle";
 import { Timeline } from "../screen/Timeline";
 import { Transport } from "../screen/Transport";
+import { stopMusic } from "../stopMusic";
 import { useCover } from "../useCover";
 import { useMusic } from "../useMusic";
 import { useMusicFace } from "../useMusicFace";
@@ -61,6 +62,7 @@ function Dock({ track }: { track: MusicTrack }) {
         <Timeline bars={wide ? 84 : 48} height={40} inline />
         <TrackGestures track={track} heartOnly size={40} />
         <RoundButton kind="quiet" size={40} icon="queue-regular" label={t("queue.title")} onPress={() => setOpen("queue")} />
+        <RoundButton kind="quiet" size={40} icon="x-bold" label={t("listening.stop")} onPress={stopMusic} />
       </View>
       <Sheet visible={open === "menu"} onClose={close} label={track.title}><TrackMenu track={track} onDone={close} /></Sheet>
       <Sheet visible={open === "queue"} onClose={close} label={t("queue.title")}><QueueSheet /></Sheet>

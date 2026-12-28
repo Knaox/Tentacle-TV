@@ -156,7 +156,6 @@ pub fn render(view: &WtAffinityView, affinity: &Affinity, window: &mut Window, c
             .flex()
             .flex_col()
             .min_h_0()
-            .child(super::modal::notice(view))
             .child(
                 div()
                     .flex()
@@ -180,6 +179,8 @@ pub fn render(view: &WtAffinityView, affinity: &Affinity, window: &mut Window, c
                             .text_color(p.text_tertiary)
                             .child(t!("watchTogether:affinityHint")),
                     ),
-            ),
+            )
+            // En DERNIER : GPUI peint dans l'ordre des enfants, et l'affiche passait sur ce qu'on vient de dire.
+            .child(super::modal::notice(view)),
     )
 }

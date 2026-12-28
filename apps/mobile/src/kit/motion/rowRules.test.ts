@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderShift, orderTarget, rowOffset, rowOutcome } from "./rowRules";
+import { ROW_COMMIT, orderShift, orderTarget, rowFar, rowOffset, rowOutcome } from "./rowRules";
 
 describe("glisser une ligne", () => {
   it("vaut le geste passé 110 points, ou lancée", () => {
@@ -14,6 +14,26 @@ describe("glisser une ligne", () => {
     expect(rowOutcome(300, 2000, true, false)).toBe("stay");
     expect(rowOffset(300, true, false)).toBe(24);
     expect(rowOffset(-300, true, false)).toBe(-300);
+  });
+});
+
+describe("deux gestes du même côté", () => {
+  const far = rowFar(390);
+  it("le second commence à mi-ligne, bien après le premier, sans aller au bout du bras", () => {
+    expect(far).toBe(195);
+    expect(rowFar(320)).toBe(ROW_COMMIT + 72);
+    expect(rowFar(1024)).toBe(260);
+  });
+  it("court, le premier ; loin, le second, même en ralentissant", () => {
+    expect(rowOutcome(130, 0, true, true, far)).toBe("right");
+    expect(rowOutcome(far, 0, true, true, far)).toBe("rightFar");
+    expect(rowOutcome(far + 20, -200, true, true, far)).toBe("rightFar");
+  });
+  it("un élan ne déclenche jamais le second : on ne l'a pas vu", () => {
+    expect(rowOutcome(60, 4000, true, true, far)).toBe("right");
+  });
+  it("rien de ce côté : ni l'un ni l'autre", () => {
+    expect(rowOutcome(300, 0, true, false, far)).toBe("stay");
   });
 });
 
