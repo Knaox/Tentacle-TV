@@ -11,7 +11,7 @@ en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobil
 - Une app redessinée, aux couleurs de ce que vous regardez, en clair comme en sombre
 - Accueil : choisissez une reprise d'un appui, lancez-la du suivant
 - Bibliothèques rangées par couleur, prêtes dès l'ouverture
-- Octave : widgets sur iPhone et iPad, « Lire ensuite » ou « Ajouter à la file » en glissant
+- Octave : widget d'écran d'accueil, « Lire ensuite » ou « Ajouter à la file » en glissant
 - La musique vous suit partout, et se tait quand une autre app joue un son
 - À plusieurs : les messages arrivent partout, réponse en un appui
 - Réglages plus simples ; iPad et tablettes à l'aise
@@ -20,7 +20,7 @@ en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobil
 - A redesigned app that takes on the colors of what you watch, in light and dark
 - Home: tap once to pick what to resume, tap again to play it
 - Libraries sorted by color, ready the moment you open them
-- Octave: iPhone and iPad widgets, swipe a track for "Play next" or "Add to queue"
+- Octave: Home Screen widgets, swipe a track for "Play next" or "Add to queue"
 - Music follows you into your movies, and goes quiet when another app plays sound
 - Watching together: messages reach you anywhere, reply in one tap
 - Simpler settings; right at home on iPad and tablets

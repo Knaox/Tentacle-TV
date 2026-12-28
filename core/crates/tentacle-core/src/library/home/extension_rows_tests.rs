@@ -1,7 +1,7 @@
 //! La rangée d'une extension, PAR LA PORTE : des réglages (`homeRowsEditor`, `homeRowsSave`) à l'accueil
 //! (`homeRows`), face à un serveur qui garde sa place, et à un serveur d'avant.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde_json::{Value, json};
@@ -15,6 +15,12 @@ const VIEWS: &str = r#"{"Items":[{"Id":"films","Name":"Films","CollectionType":"
 
 /// Un serveur qui garde la mise en page comme le vrai : sans `extensionRows` dans un PUT, les siennes restent.
 fn server(capabilities: &[&str]) -> (TestHost, Rc<RefCell<Value>>) {
+    server_where(capabilities, true)
+}
+
+/// `chosen` : le compte a déjà réglé son accueil ; sinon, la première écriture en fait un choix.
+fn server_where(capabilities: &[&str], chosen: bool) -> (TestHost, Rc<RefCell<Value>>) {
+    let chosen = Cell::new(chosen);
     let host = TestHost::with_server_session();
     let catalog = json!([{ "key": "resume", "enabled": true }, { "key": "watchlist", "enabled": true }]);
     let kept = Rc::new(RefCell::new(
@@ -41,10 +47,11 @@ fn server(capabilities: &[&str]) -> (TestHost, Rc<RefCell<Value>>) {
                     sent["extensionRows"] = before.clone();
                 }
                 *drawer.borrow_mut() = sent;
+                chosen.set(true);
                 r#"{"ok":true}"#.to_owned()
             }
             "/api/preferences/home-layout" => {
-                json!({ "stored": true, "catalog": catalog, "layout": *drawer.borrow() }).to_string()
+                json!({ "stored": chosen.get(), "catalog": catalog, "layout": *drawer.borrow() }).to_string()
             }
             path if path.ends_with("/Views") => VIEWS.to_owned(),
             _ => return None,
@@ -190,4 +197,68 @@ fn the_choice_of_the_device_passes_to_the_account_once() {
         .expect("lu");
     assert_eq!(left, None, "l'appareil ne le garde plus");
     assert_eq!(home(&host).1, json!(["recettes"]));
+}
+
+/// La taille des cartes, ou le bandeau, depuis les réglages d'un téléphone.
+fn set(host: &TestHost, setting: &str, value: &str) -> Value {
+    let change = json!({ "setting": setting, "value": value });
+    host.ask(json!({ "domain": "accounts", "type": "handheldHomeSet", "change": change }))
+}
+
+#[test]
+fn a_phone_sets_the_banner_the_size_and_the_rows_on_any_server() {
+    for capabilities in [&BOTH[..], &["plugins.views"], &[]] {
+        let (host, kept) = server(capabilities);
+        assert_eq!(set(&host, "density", "large")["data"]["density"], "large");
+        assert_eq!(set(&host, "hero", "random")["data"]["hero"], "random");
+        let mut rows = editor(&host);
+        rows[1]["enabled"] = json!(false);
+        rows.swap(0, 2);
+        let saved = save(&host, &rows);
+        assert_eq!(saved["data"][2]["key"], "resume", "{saved}");
+        let kept = kept.borrow();
+        assert_eq!(
+            (&kept["cardDensity"], &kept["heroMode"]),
+            (&json!("large"), &json!("random"))
+        );
+        assert_eq!(kept["rows"][1], json!({ "key": "watchlist", "enabled": false }));
+        assert_eq!(home(&host).0[..2], ["library:films", "resume"]);
+    }
+}
+
+#[test]
+fn the_first_setting_of_an_account_moves_no_row() {
+    let (host, kept) = server_where(&BOTH, false);
+    let before = home(&host).0;
+    assert_eq!(before, ["resume", "library:films", "watchlist"]);
+    set(&host, "density", "large");
+    assert_eq!(home(&host).0, before, "{}", kept.borrow());
+}
+
+#[test]
+fn two_settings_changed_at_once_are_both_kept() {
+    let (host, kept) = server(&BOTH);
+    let mut rows = editor(&host);
+    rows[0]["enabled"] = json!(false);
+    host.http.latency(&host.time, 80);
+    let visible: Vec<Value> = (rows.iter())
+        .map(|row| json!({ "key": row["key"], "enabled": row["enabled"] }))
+        .collect();
+    for intent in [
+        json!({ "domain": "accounts", "type": "homeRowsSave", "visible": visible, "lang": "fr" }),
+        json!({ "domain": "accounts", "type": "handheldHomeSet", "change": { "setting": "density", "value": "compact" } }),
+        json!({ "domain": "accounts", "type": "handheldHomeSet", "change": { "setting": "hero", "value": "random" } }),
+    ] {
+        let core = host.core();
+        host.spawn(async move {
+            core.dispatch(&intent.to_string()).await;
+        });
+    }
+    host.advance(5_000);
+    let kept = kept.borrow();
+    assert_eq!(kept["rows"][0], json!({ "key": "resume", "enabled": false }));
+    assert_eq!(
+        (&kept["cardDensity"], &kept["heroMode"]),
+        (&json!("compact"), &json!("random"))
+    );
 }
