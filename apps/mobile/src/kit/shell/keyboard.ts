@@ -3,6 +3,7 @@
  * temps. iOS l'annonce AVANT qu'il ne bouge ; Android ne le dit qu'après, et sans la barre du système (`keyboardCover`).
  * Les évènements qui n'existent pas sur une plateforme n'arrivent simplement jamais.
  */
+import { useEffect, useState } from "react";
 import { Keyboard, Platform, type KeyboardEvent } from "react-native";
 import { keyboardCover } from "@/components/ui/sheet/sheetKeyboard";
 
@@ -16,4 +17,11 @@ export function onKeyboard(safeBottom: number, tell: (cover: number, duration: n
     Keyboard.addListener("keyboardDidHide", hide),
   ];
   return () => subs.forEach((sub) => sub.remove());
+}
+
+/** Le clavier est-il levé ? */
+export function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(() => Keyboard.isVisible());
+  useEffect(() => onKeyboard(0, (cover) => setUp(cover > 0)), []);
+  return up;
 }

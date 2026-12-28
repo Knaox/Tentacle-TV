@@ -4,7 +4,7 @@
  * la barre tant que la soirée dure. Rien dans Octave (on les retrouve en sortant), rien par-dessus une saisie. Règles : `awayPile`
  * et `awayPlaces` ; ce qui est lu ou non est au moteur.
  */
-import { memo, useEffect, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useSyncExternalStore } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { usePathname } from "expo-router";
@@ -16,7 +16,7 @@ import { useBootIntroLanded } from "@tentacle-tv/brand-intro-native";
 import { CountBadge, Glass, Icon, Press, SkinProvider, useKitSize } from "@/kit";
 import { TIME, timeTo, useCalm } from "@/kit/motion";
 import { BAR, barFootprint } from "@/kit/shell/barGeometry";
-import { onKeyboard } from "@/kit/shell/keyboard";
+import { useKeyboardUp } from "@/kit/shell/keyboard";
 import { useSheetOpen } from "@/kit/shell/sheet/sheetStore";
 import { useShell } from "@/kit/shell/shellStore";
 import { readWhoGate, subscribeWhoGate } from "@/family/who/whoGate";
@@ -44,6 +44,7 @@ function Away() {
   const path = usePathname();
   const place = awayPlace(path, landed && home);
   const carried = useDoorCarried() && isHomePath(path);
+  // On écrit quelque part : rien ne passe par-dessus.
   const typing = useKeyboardUp();
   const sheet = useSheetOpen();
   const { note, under, dismiss } = useAwayPile(chat, selfId, place.notes && !typing && chat?.open !== true);
@@ -80,13 +81,6 @@ function Door({ unread }: { unread: number }) {
     </Animated.View>
     </Animated.View>
   );
-}
-
-/** On écrit quelque part : rien ne passe par-dessus. */
-function useKeyboardUp(): boolean {
-  const [up, setUp] = useState(false);
-  useEffect(() => onKeyboard(0, (cover) => setUp(cover > 0)), []);
-  return up;
 }
 
 const st = StyleSheet.create({
