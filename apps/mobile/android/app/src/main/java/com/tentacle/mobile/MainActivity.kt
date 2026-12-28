@@ -1,8 +1,8 @@
 package com.tentacle.mobile
 import expo.modules.splashscreen.SplashScreenManager
 
-import android.content.Intent
 import android.content.res.Configuration
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 
