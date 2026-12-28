@@ -23,6 +23,10 @@
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "fr",
+          "en"
+        ],
         "UIBackgroundModes": [
           "audio",
           "remote-notification"
