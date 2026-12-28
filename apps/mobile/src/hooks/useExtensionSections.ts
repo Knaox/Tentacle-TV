@@ -4,7 +4,8 @@ import { Feather } from "@expo/vector-icons";
 import { extensionSectionId } from "@tentacle-tv/api-client";
 import { useActivePlugins, type ActivePlugin } from "@/hooks/useActivePlugins";
 import { mobilePluginNavPages } from "@/hooks/extensionNavPages";
-import { nativePageOf, useNativePages } from "@/extensionViews/pages/useNativePages";
+import { nativePageOf } from "@/extensionViews/pages/pageSurface";
+import { useNativePages } from "@/extensionViews/pages/useNativePages";
 import type { ViewPage } from "@/extensionViews/types";
 
 /**
@@ -25,7 +26,7 @@ export interface ExtensionSection {
   icon: FeatherName;
   /** Libellé du manifeste, déjà localisé (jamais une clé i18n). */
   label: string;
-  /** L'extension la sert en vue : l'app la dessine. Absente : sa page d'avant, en WebView. */
+  /** L'extension la sert en vue : l'app la dessine. Absente : `surfaceOf` dit s'il faut l'attendre, ou ouvrir sa page d'avant. */
   page?: ViewPage;
 }
 

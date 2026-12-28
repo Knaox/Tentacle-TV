@@ -8,6 +8,7 @@ export {
 } from "../core/data/useCoreQuery";
 export { useCorePages, type CorePages } from "../core/data/useCorePages";
 export { useCoreGesture, runCoreGesture, type CoreGesture, type CoreGestureOptions } from "../core/data/useCoreGesture";
+export { coreKey } from "../core/data/coreKey";
 export type { CoreCache } from "../core/data/coreCache";
 export { useCoreEvent, type CoreEventOf } from "../core/data/useCoreEvent";
 export { useWhenTexts, useDayTexts, useClockTexts } from "../core/data/useCoreTexts";

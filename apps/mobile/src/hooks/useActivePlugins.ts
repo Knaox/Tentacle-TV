@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NotifPluginMeta } from "@tentacle-tv/api-client";
-import { nativePageOf, useNativePages } from "@/extensionViews/pages/useNativePages";
+import { nativePageOf } from "@/extensionViews/pages/pageSurface";
+import { useNativePages } from "@/extensionViews/pages/useNativePages";
 import { mobilePluginRoutes } from "@/hooks/extensionNavPages";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 import { getAppSession } from "@/session/appSession";
@@ -63,6 +64,8 @@ export function activePluginsQueryOptions(serverUrl: string | null, token: strin
       const res = await fetch(`${serverUrl}/api/plugins/active`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      // Un serveur à terre (son mandataire répond pour lui) n'a pas dit qu'il n'avait aucune extension.
+      if (res.status >= 500) throw Object.assign(new Error(`plugins_active ${res.status}`), { status: res.status });
       if (!res.ok) return [];
       const all: ActivePlugin[] = await res.json();
       return all.filter((p) => p.hasBundle && p.configEnabled === true);
@@ -88,9 +91,9 @@ export function toNotifPluginMeta(plugins: readonly ActivePlugin[]): NotifPlugin
  */
 export function usePrefetchPluginBundles() {
   const { data: active } = useActivePlugins();
-  const { pages, settled } = useNativePages();
+  const { pages, established } = useNativePages();
   // Une extension dont l'app dessine les pages n'a pas à livrer son code : rien à garder d'avance.
-  const plugins = useMemo(() => (settled ? active?.filter((plugin) => mobilePluginRoutes(plugin.navItems).some(({ path }) => !nativePageOf(pages, plugin.pluginId, path))) : undefined), [active, pages, settled]);
+  const plugins = useMemo(() => (established ? active?.filter((plugin) => mobilePluginRoutes(plugin.navItems).some(({ path }) => !nativePageOf(pages, plugin.pluginId, path))) : undefined), [active, pages, established]);
   const { serverUrl } = useServerUrl();
   const queryClient = useQueryClient();
 

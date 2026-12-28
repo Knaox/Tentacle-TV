@@ -2,7 +2,9 @@ import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter } from "expo-router";
 import { useAsLastTime } from "@/kit/shell/useAsLastTime";
 import { useActivePlugins } from "@/hooks/useActivePlugins";
+import { useNativePages } from "@/extensionViews/pages/useNativePages";
 import { useNavBadges } from "@/extensionViews/pages/useNavBadges";
+import { usePagesRecovery } from "@/extensionViews/pages/usePagesRecovery";
 import { useExtensionTab, type ExtensionPluginGroup, type FeatherName } from "@/hooks/useExtensionSections";
 import { resumeSectionFor, useActiveExtensionPlugin } from "./extensionNavState";
 
@@ -22,7 +24,10 @@ const countIn = (badges: Readonly<Record<string, string>>, sections: ExtensionPl
  */
 export function useExtensionNav() {
   // Au lancement, l'onglet attend la réponse à la place qu'il avait.
-  const ext = useAsLastTime("extensions", useExtensionTab(), useActivePlugins().data !== undefined);
+  const answered = useActivePlugins().data !== undefined;
+  const { established } = useNativePages();
+  const ext = useAsLastTime("extensions", useExtensionTab(), answered && established);
+  usePagesRecovery();
   const router = useRouter();
   const pathname = usePathname();
   const activePluginId = useActiveExtensionPlugin();
