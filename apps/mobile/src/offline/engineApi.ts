@@ -6,7 +6,6 @@
 import type { OfflineEnqueueItemInput } from "@tentacle-tv/core/generated/OfflineEnqueueItemInput";
 import type { OfflineEnqueueOutcome } from "@tentacle-tv/core/generated/OfflineEnqueueOutcome";
 import type { OfflineListEntry } from "@tentacle-tv/core/generated/OfflineListEntry";
-import type { OfflineLocalSource as EngineLocalSource } from "@tentacle-tv/core/generated/OfflineLocalSource";
 import type { OfflineRemoveOutcome } from "@tentacle-tv/core/generated/OfflineRemoveOutcome";
 import type { OfflineSyncResult } from "@tentacle-tv/core/generated/OfflineSyncResult";
 import type { OfflineSyncScope } from "@tentacle-tv/core/generated/OfflineSyncScope";
@@ -16,7 +15,7 @@ import { engineStatus, entriesOf, usedBytes } from "./engine/mirror";
 import { whenOfflineReady } from "./engineRuntime";
 import { clearNowPlaying } from "./nowPlaying";
 
-export { localExists, metaUri, readLocalJson, readLocalText } from "./engine/deviceFiles";
+export { localExists, metaUri, readLocalText } from "./engine/deviceFiles";
 
 /** Un titre gardé, tel que le moteur le liste. */
 export type OfflineEntry = OfflineListEntry;
@@ -26,12 +25,6 @@ export type EnqueueOutcome = OfflineEnqueueOutcome;
 export interface DiskInfo {
   freeBytes: number;
   usedBytes: number;
-}
-
-/** Une source locale, avec son URI `file://` sous le nom que le lecteur attend. */
-export interface OfflineLocalSource extends EngineLocalSource {
-  fileUri: string;
-  subtitleUris: Array<{ uri: string; fileName: string }>;
 }
 
 /** Les titres gardés par ce compte, d'après la dernière liste du moteur (vide avant qu'il ait parlé). */
@@ -72,14 +65,6 @@ export const setAutoDeleteAfterWatch = (fileId: number, enabled: boolean, delayM
   tellOffline({ domain: "offline", type: "setAutoDelete", fileId, enabled, delayMinutes });
 
 export const offlineDiskInfo = (): DiskInfo => ({ freeBytes: freeBytes(), usedBytes: usedBytes() });
-
-/** Le meilleur fichier LISIBLE de ce titre, revérifié sur le disque par le moteur. */
-export async function localSourceForItem(itemId: string): Promise<OfflineLocalSource | null> {
-  const source = await askOffline({ domain: "offline", type: "localSource", itemId }).catch(() => null);
-  if (source === null) return null;
-  const subtitleUris = source.subtitleFiles.map((file) => ({ uri: file.absolutePath, fileName: file.fileName }));
-  return { ...source, fileUri: source.absolutePath, subtitleUris };
-}
 
 /** Progression locale ; l'échéance d'auto-suppression est posée par le moteur. */
 export const savePlaybackState = (itemId: string, positionTicks: number, played: boolean, queueForSync: boolean): void =>
