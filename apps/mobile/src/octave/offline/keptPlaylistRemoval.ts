@@ -9,7 +9,8 @@
 
 import { libraryPlaylistKey, planPlaylistRemoval } from "@tentacle-tv/offline-core/music";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { keepActions, keptMusicStore } from "./keptMusic";
+import { removeKeptMusic, saveKeptMusicCollections } from "./engineMusic";
+import { keptMusicStore } from "./keptMusic";
 
 /** Le temps de l'avis « Retiré de X — Annuler », et un peu plus. */
 export const KEPT_REMOVAL_GRACE_MS = 8_000;
@@ -34,8 +35,8 @@ async function apply(playlistId: string, trackKey: string, stillListed: Readonly
   });
   if (plan.saveCollections.length === 0) return;
   // La collection d'abord : un fichier ne part jamais tant qu'elle le retient.
-  await keepActions.saveKeptCollections(plan.saveCollections, plan.removeCollections);
-  if (plan.removeFileIds.length > 0) await keepActions.removeKeptFiles(plan.removeFileIds);
+  await saveKeptMusicCollections(plan.saveCollections.map(({ updatedAt: _, ...kept }) => kept), plan.removeCollections);
+  if (plan.removeFileIds.length > 0) await removeKeptMusic(plan.removeFileIds, null);
   await keptMusicStore.refresh();
 }
 

@@ -14,14 +14,10 @@ vi.mock("./engineMusic", () => ({
     h.listed += 1;
     return { tracks: h.tracks, collections: [] };
   },
-  keepMusicOffline: async () => ({ accepted: true, neededBytes: 0 }),
-  removeKeptMusic: async () => undefined,
-  saveKeptMusicCollections: async () => undefined,
   keptMusicResourceUri: (rel: string) => `file:///doc/offline/${rel}`,
 }));
 vi.mock("../../offline/connectivityStore", () => ({ isOfflineMode: () => h.offline }));
 vi.mock("../../offline/useOfflineMode", () => ({ useOfflineMode: () => h.offline }));
-vi.mock("@tentacle-tv/api-client", () => ({ tentacleApiFetch: async () => ({ tracks: [], refused: [] }) }));
 
 import { configureMusicOffline, keptMusicStore, subscribeKeptMusic } from "./keptMusic";
 import { offlinePlayableQueue } from "./useOfflineMusic";
