@@ -2,14 +2,13 @@ import AVFoundation
 import MediaPlayer
 import UIKit
 
-/// Ce que le SYSTÈME voit et commande : la session audio (lecture en arrière-plan, `UIBackgroundModes: audio`),
-/// les interruptions (appel, alarme, autre app), la sortie débranchée, l'écran verrouillé et le Centre de
-/// contrôle. Les commandes qui touchent à la file vont au moteur Tentacle (`remote`) ; lecture et pause sont
+/// Ce que le SYSTÈME voit et commande : la session audio (lecture en arrière-plan, `UIBackgroundModes: audio`), la
+/// sortie débranchée, l'écran verrouillé et le Centre de contrôle ; ce qui coupe la musique (appel, autre app) est
+/// dans `OctaveAudioEngine+Interruption.swift`. Les commandes qui touchent à la file vont au moteur Tentacle (`remote`) ; lecture et pause sont
 /// appliquées ici AUSSI, tout de suite.
 extension OctaveAudioEngine {
   private static var commandTargets: [(MPRemoteCommand, Any)] = []
   private static var observers: [NSObjectProtocol] = []
-  private static var interruptedWhilePlaying = false
 
   // MARK: - Fin de l'application
 
@@ -159,38 +158,6 @@ extension OctaveAudioEngine {
     Self.observers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] note in
       self?.queue.async { self?.handleRouteChange(note) }
     })
-  }
-
-  /// Appel, alarme, Siri, autre app : pause ; à la fin, reprise si le système le propose et qu'on jouait.
-  private func handleInterruption(_ note: Notification) {
-    guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-          let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
-    if type == .began {
-      // Une interruption annoncée parce que l'app ÉTAIT SUSPENDUE (iOS la remet au retour au premier plan, en
-      // retard) n'interrompt rien qui joue encore : la mettre en pause, c'était la « pause au retour dans l'app »
-      // (lot « fl », 30/10). Apple : `AVAudioSessionInterruptionReasonKey` = `.appWasSuspended` (iOS 14.5),
-      // `AVAudioSessionInterruptionWasSuspendedKey` avant.
-      if Self.interruptionFromSuspension(note) { return }
-      Self.interruptedWhilePlaying = wantsPlay
-      if wantsPlay { systemPlayOnQueue(false) }
-      return
-    }
-    let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map(AVAudioSession.InterruptionOptions.init) ?? []
-    if Self.interruptedWhilePlaying && options.contains(.shouldResume) {
-      try? AVAudioSession.sharedInstance().setActive(true)
-      systemPlayOnQueue(true)
-    }
-    Self.interruptedWhilePlaying = false
-  }
-
-  /// Le système dit-il cette interruption due à la suspension de l'app (rien n'a pris le son) ?
-  private static func interruptionFromSuspension(_ note: Notification) -> Bool {
-    if #available(iOS 14.5, *),
-       let raw = note.userInfo?[AVAudioSessionInterruptionReasonKey] as? UInt,
-       AVAudioSession.InterruptionReason(rawValue: raw) == .appWasSuspended {
-      return true
-    }
-    return (note.userInfo?[AVAudioSessionInterruptionWasSuspendedKey] as? Bool) == true
   }
 
   /// Casque débranché, Bluetooth perdu : la musique ne passe jamais d'elle-même au haut-parleur.

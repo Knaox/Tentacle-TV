@@ -62,8 +62,12 @@ fichier tronqué) est repris au lieu de passer au suivant (`MidTrackRecovery`).
 
 ## Interruptions et fermeture
 
-- Un appel, une alarme, une autre app : pause tout de suite, et reprise si le système le propose et qu'on jouait. Casque
-  débranché : pause.
+- **Une autre app joue un son** (Instagram, YouTube) : pause, et la musique attend un « Lecture » (demande de Damien, 28/12) —
+  ces apps rendent le son entre deux vidéos, et la musique repartait toute seule. **Un appel, une alarme, Siri** : pause, puis
+  reprise si le système la propose et qu'on jouait. Casque débranché : pause.
+- Aucun des deux systèmes ne dit qui coupe. iOS (`OctaveAudioEngine+Interruption.swift`) : Tentacle devant, ou téléphone
+  verrouillé, c'est le système ; sinon, dans le doute, une autre app — un appel reçu pendant qu'on est dans une autre app ne
+  relance donc pas la musique. Android (`OtherMedia.kt`) : l'usage de ce qui sonne pendant la coupure (média ou jeu = une app).
 - App balayée : la musique s'arrête, l'écran verrouillé se vide, et rien ne reprend au lancement suivant. Android :
   `onTaskRemoved` ; les transferts hors ligne, eux, ont leur propre service et continuent. iOS : `willTerminateNotification`.
 
