@@ -3,7 +3,6 @@ import { useCallback, useState } from "react";
 import { Linking } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useUserId } from "@tentacle-tv/api-client";
 import { useConfirm } from "@/family/page/ConfirmSheet";
 import { useOfflineList } from "@/hooks/offline/useOfflineList";
 import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
@@ -17,6 +16,7 @@ import { removeOfflineEntry } from "@/offline/engineApi";
 import { setBackgroundTransfers, setWifiOnly, useBackgroundTransfers, useWifiOnly } from "@/offline/settings";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { ensureNotificationPermission } from "@/services/pushNotifications";
+import { useAppSession } from "@/session/useAppSession";
 import type { SectionProps } from "./SectionBody";
 
 export function OfflineSection({ has }: SectionProps) {
@@ -90,7 +90,7 @@ export function TransferPanel({ has }: Pick<SectionProps, "has">) {
 
 function RemoveAll() {
   const { t } = useTranslation("offline");
-  const userId = useUserId();
+  const { userId } = useAppSession();
   const { data: entries } = useOfflineList(userId);
   const { ask, sheet } = useConfirm();
   const remove = async () => {

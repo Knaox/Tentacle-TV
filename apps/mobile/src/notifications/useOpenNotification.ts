@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTentacleConfig, type LibraryTitleLookup } from "@tentacle-tv/api-client";
+import type { LibraryTitleLookup } from "@tentacle-tv/api-client";
 import { activePluginsQueryOptions, toNotifPluginMeta } from "@/hooks/useActivePlugins";
 import { openNotificationRoute } from "@/utils/openNotificationRoute";
 import { libraryTitleLookup } from "@/services/notificationDestination";
 import { closeSheets } from "@/kit/shell";
 import { openFamilyPoster } from "@/family/familyPosterStore";
+import { useAppSession } from "@/session/useAppSession";
 import { onDeviceItemRoute, openNotification, type NotificationOpenPorts, type NotificationOrigin, type OpenableNotification } from "./openNotification";
 
 /** Un geste ne doit jamais rester figé : au-delà, on part sans les extensions. */
@@ -24,11 +25,10 @@ const TITLE_LOOKUP_STALE_MS = 5 * 60_000;
 export function useOpenNotification(): (n: OpenableNotification & { id?: string }, origin: NotificationOrigin) => Promise<void> {
   const router = useRouter();
   const qc = useQueryClient();
-  const { storage } = useTentacleConfig();
+  const session = useAppSession();
   const pending = useRef<string | null>(null);
-  // Relus à chaque rendu : une reconnexion change la donne.
-  const serverUrl = storage.getItem("tentacle_server_url") ?? "";
-  const token = storage.getItem("tentacle_token") ?? "";
+  const serverUrl = session.serverUrl ?? "";
+  const token = session.token ?? "";
 
   const ports = useMemo<NotificationOpenPorts>(() => {
     const rawLookup = libraryTitleLookup(serverUrl, token);

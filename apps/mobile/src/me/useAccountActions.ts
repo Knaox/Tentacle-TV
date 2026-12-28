@@ -3,15 +3,15 @@
  * moteur les fait ; ici, ce qu'on dit avant et ce qu'on ferme autour. « Tout réinitialiser » ne touche jamais aux titres gardés.
  */
 import { useCallback } from "react";
-import { useUserId } from "@tentacle-tv/api-client";
 import { useOfflineList } from "@/hooks/offline/useOfflineList";
 import { forgetAvatar } from "@/offline/avatarCache";
 import { removeOfflineEntry } from "@/offline/engineApi";
 import { stopOfflineRuntime } from "@/offline/engineRuntime";
 import { askSession, forgetEverything, leaveServer, signOut } from "@/session/engineSession";
+import { useAppSession } from "@/session/useAppSession";
 
 export function useAccountActions() {
-  const userId = useUserId();
+  const { userId } = useAppSession();
   const { data: kept } = useOfflineList(userId);
 
   /** `remove` : retirer d'abord les titres gardés de ce serveur, qu'aucun autre ne montrerait. */

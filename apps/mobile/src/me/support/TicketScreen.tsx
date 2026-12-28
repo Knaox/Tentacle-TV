@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useCoreGesture, useCoreQuery, useUserId, useWhenTexts } from "@tentacle-tv/api-client";
+import { useCoreGesture, useCoreQuery, useWhenTexts } from "@tentacle-tv/api-client";
 import { KeyboardAvoidingArea } from "@/components/ui/KeyboardAvoidingArea";
 import { Bone, Button, Field, GiantTitle, Message, Panel, RoundButton, Txt } from "@/kit";
+import { useAppSession } from "@/session/useAppSession";
 import { haptic } from "@/utils/haptics";
 import { ChoiceRow } from "../parts/ChoiceSheet";
 import { MePage } from "../parts/Page";
@@ -18,7 +19,7 @@ import { STATUSES, STATUS_WORD } from "./ticketWords";
 export function TicketScreen({ id }: { id: string }) {
   const { t } = useTranslation(["tickets", "settingsMobile", "mueSettings"]);
   const { here } = useHere();
-  const userId = useUserId();
+  const { userId } = useAppSession();
   const read = { domain: "community", type: "ticketDetail", id } as const;
   const view = useCoreQuery(read);
   const ticket = view.data?.ticket;
