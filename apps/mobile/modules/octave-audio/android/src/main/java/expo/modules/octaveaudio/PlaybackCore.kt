@@ -127,8 +127,12 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     /** `swapSource` : vrai si un titre de cette clé a reçu la source (courant, suivant). */
     fun swap(trackKey: String, source: AudioSource): Boolean = swapSource(trackKey, source)
 
+    /**
+     * Une pause voulue annule la reprise due à la fin d'un appel ou d'une alarme. Mais le moteur renvoie aussi « pause » en
+     * écho de la coupure qu'on vient de lui dire : tout est déjà en pause, et cet écho-là ne décide de rien.
+     */
     fun pause() {
-        focus.cancelResume()
+        if (isPlaying()) focus.cancelResume()
         pauseDecks()
         queueState()
     }
