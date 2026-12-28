@@ -108,6 +108,35 @@ pub async fn pick_one(
     }
 }
 
+/// L'ordre où cette bibliothèque, rangée par couleur, s'est montrée la dernière fois ; vide : jamais, ou une barre filtrée.
+pub async fn kept_order(client: &Client, library_id: String, state: LibraryBrowseState) -> Vec<String> {
+    let state = Box::new(state);
+    let intent = WallIntent::WallKeptOrder { library_id, state };
+    match client.ask(LibraryIntent::Wall(intent)).await {
+        Ok(LibraryAnswer::Wall(WallAnswer::WallKeptOrder(ids))) => ids,
+        _ => Vec::new(),
+    }
+}
+
+/// Garde cet ordre pour l'ouverture suivante. Un souvenir : un refus ne se dit pas.
+pub async fn keep_order(client: Client, library_id: String, state: LibraryBrowseState, ids: Vec<String>) {
+    let state = Box::new(state);
+    let intent = WallIntent::WallKeepOrder { library_id, state, ids };
+    let _ = client.ask(LibraryIntent::Wall(intent)).await;
+}
+
+/// Les affiches de ces titres, comme une page de la grille.
+pub async fn grid_cards(client: Client, ids: Vec<String>) -> Result<Vec<CardModel>, Refused> {
+    let intent = CardsIntentRemote::CardsByIds {
+        ids,
+        image_sizes: Some(PAGE_IMAGES),
+    };
+    match client.ask(LibraryIntent::RemoteCards(intent)).await? {
+        LibraryAnswer::RemoteCards(CardsAnswerRemote::CardsByIds(cards)) => Ok(light_all(cards)),
+        _ => Err(Refused::internal()),
+    }
+}
+
 /// La série en cours d'une bibliothèque de séries.
 pub async fn series_now(client: Client, library_id: String) -> Result<Option<SeriesNow>, Refused> {
     let intent = WallIntent::WallSeriesNow {

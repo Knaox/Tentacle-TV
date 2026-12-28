@@ -3,18 +3,35 @@
  * contrôle d'espace que les films. Le chemin de chaque média est revalidé par lui (un chemin du serveur
  * Tentacle, jamais une autre origine), et la pochette vient avec le titre.
  */
-import type { OfflineMusicKeepItem } from "@tentacle-tv/core/generated/OfflineMusicKeepItem";
-import type { KeptMusicCollection, KeptMusicTrack, MusicKeepItem } from "@tentacle-tv/offline-core";
+import { askOrRefuse } from "@tentacle-tv/api-client";
+import type { KeepCollection } from "@tentacle-tv/core/generated/octave/KeepCollection";
+import type { MusicOfflineSurface } from "@tentacle-tv/core/generated/octave/MusicOfflineSurface";
+import type { OfflineKeepTold } from "@tentacle-tv/core/generated/octave/OfflineKeepTold";
+import type { KeptMusicCollection, KeptMusicTrack } from "@tentacle-tv/offline-core";
 import type { CollectionInput } from "@tentacle-tv/offline-core/music";
 import { clearProgress } from "@tentacle-tv/offline-core/react";
 import { askOffline } from "@/offline/engine/askOffline";
 import { freeBytes, resourceUri } from "@/offline/engine/deviceFiles";
+import { whenOfflineReady } from "@/offline/engineRuntime";
+import type { MusicTrack } from "@tentacle-tv/shared/music";
 
-/** Met le lot en file — ou le refuse en bloc faute de place — avec ce qui le retient. */
-export async function keepMusicOffline(items: readonly MusicKeepItem[], collection: CollectionInput | null): Promise<{ accepted: boolean; neededBytes: number }> {
-  const lot = items as readonly MusicKeepItem[] as OfflineMusicKeepItem[];
-  const outcome = await askOffline({ domain: "offline", type: "musicEnqueue", items: lot, freeBytes: freeBytes(), collection });
-  return { accepted: outcome.accepted, neededBytes: outcome.neededBytes };
+/** Rien d'appris d'avance : ce que la file du lecteur ajouterait à cette question. */
+const NO_QUEUE = { uidSeq: 0, reviveSeq: 0, kept: [] };
+
+/**
+ * « Garder hors ligne » : le moteur écarte ce que ce compte ne peut pas garder, demande au serveur sous quelle forme prendre le
+ * reste, met en file, et refuse en bloc faute de place. `silent` : les titres connus pour ne se lire nulle part, jamais tentés.
+ */
+export async function keepMusic(
+  tracks: readonly MusicTrack[], collection: KeepCollection | null, surface: MusicOfflineSurface, silent: readonly string[],
+): Promise<OfflineKeepTold> {
+  await whenOfflineReady();
+  return askOrRefuse({
+    domain: "octave", type: "offlineKeep", surface, freeBytes: freeBytes(),
+    tracks: tracks as unknown as Record<string, unknown>[],
+    ...(collection ? { collection: { ...collection, trackKeys: [...collection.trackKeys] } } : {}),
+    env: { ...NO_QUEUE, learned: silent.map((key) => ({ key, playable: "no" })) },
+  });
 }
 
 /** Ce que le compte de l'appareil a gardé : les titres et ce qui les retient. Pendant un profil : rien. */

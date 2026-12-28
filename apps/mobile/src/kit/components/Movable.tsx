@@ -1,10 +1,11 @@
-import { memo, type ComponentProps, type ReactNode } from "react";
+import { memo, useCallback, useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 
 import { Icon, type IconName } from "../icons/Icon";
 import { Txt } from "../text/Txt";
+import { COLUMN } from "../shell/columnGeometry";
 import { useGutters, useSkin } from "../theme";
 import { ActionGradient } from "./SkinGradient";
 
@@ -37,8 +38,15 @@ export const SwipeRow = memo(function SwipeRow({
   swipe, leftIcon = "play-fill", rightIcon = "trash-regular", leftWord, rightWord, leftFar, rightKeeps = false, clear, children,
 }: SwipeRowProps) {
   const { styles } = useSkin();
-  const { left, right } = useGutters();
-  const sides = (
+  const gutters = useGutters();
+  const { right } = gutters;
+  // D'un bord à l'autre de ce qu'on VOIT : sur tablette, la marge de gauche compte aussi la colonne de verre, et ce que la ligne
+  // découvre passait dessous.
+  const left = Math.min(gutters.left, COLUMN.gutter);
+  // Les deux côtés ne se dessinent qu'une fois le doigt posé : une liste qui s'ouvre n'a pas à peindre deux dégradés par ligne.
+  const [touched, setTouched] = useState(false);
+  const wake = useCallback(() => setTouched(true), []);
+  const sides = touched ? (
     <>
       <Animated.View pointerEvents="none" style={[st.side, st.left, clear && st.beforeRow, swipe.leftStyle]}>
         {/* Deux gestes du même côté : chacun SA couleur, la même sur toutes les peaux, pour ne jamais se confondre. */}
@@ -53,9 +61,9 @@ export const SwipeRow = memo(function SwipeRow({
         <Said icon={rightIcon} word={rightWord} />
       </Animated.View>
     </>
-  );
+  ) : null;
   return (
-    <View style={[st.swipe, { marginLeft: -left, marginRight: -right }]}>
+    <View onTouchStart={wake} style={[st.swipe, { marginLeft: -left, marginRight: -right }]}>
       {clear ? null : sides}
       <GestureDetector gesture={swipe.gesture}>
         <Animated.View style={[{ paddingLeft: left, paddingRight: right }, swipe.style, clear ? null : styles.fill.bg]}>

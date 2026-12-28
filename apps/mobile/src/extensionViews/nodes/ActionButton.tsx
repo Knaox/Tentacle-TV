@@ -44,7 +44,8 @@ export const ActionRound = memo(function ActionRound({ action, at, glass, size =
   const mark = markOf(action);
   const kind = glass ? "glass" : "plain";
   const go = () => act(action, { at });
-  if (mark && !busy) return <ToggleButton kind={kind} size={size} icon={mark} label={action.label} on={action.pressed === true} disabled={action.disabled} onChange={go} />;
+  // L'extension ne dit pas l'état : le rond ne le montre pas non plus, et le moteur le lira au moment du geste.
+  if (mark && !busy && action.pressed !== null) return <ToggleButton kind={kind} size={size} icon={mark} label={action.label} on={action.pressed} disabled={action.disabled} onChange={go} />;
   return <RoundButton kind={kind} size={size} icon={actionIcon(action) ?? "dots_three-bold"} label={action.label} busy={busy} disabled={action.disabled} onPress={go} />;
 });
 

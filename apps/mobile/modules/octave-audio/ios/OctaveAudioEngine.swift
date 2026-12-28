@@ -56,6 +56,9 @@ final class OctaveAudioEngine {
   /// Ce que le moteur Tentacle sait déjà : l'état hors position, et la position, du dernier envoi.
   var sentMark: StateMark?
   var sentPositionMs: Double?
+  /// Ce que les widgets savent déjà (`OctaveAudioEngine+Widgets.swift`).
+  var widgetMark: WidgetMark?
+  var widgetWaits = false
 
   private init() {
     decks = [AudioDeck(queue: queue), AudioDeck(queue: queue)]

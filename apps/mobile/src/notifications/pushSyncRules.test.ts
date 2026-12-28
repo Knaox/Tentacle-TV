@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addKnownPresented,
   KNOWN_PRESENTED_MAX,
+  leaves,
   parseKnownPresented,
   presentedEntryOf,
   presentedToWithdraw,
@@ -66,5 +67,13 @@ describe("relevé des notifications vues", () => {
 
   it("ajoute sans doublon, le plus récent à la fin", () => {
     expect(addKnownPresented(["a", "b"], "a")).toEqual(["b", "a"]);
+  });
+});
+
+describe("quitter l'appareil", () => {
+  it("la déconnexion désinscrit ; passer d'un compte à l'autre, non", () => {
+    expect(leaves({ mode: "server" }, { mode: null })).toBe(true);
+    expect(leaves({ mode: "server" }, { mode: "server" })).toBe(false);
+    expect(leaves({ mode: null }, { mode: null })).toBe(false);
   });
 });

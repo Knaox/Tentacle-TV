@@ -5,6 +5,7 @@ import { useTentacleConfig, type LibraryTitleLookup } from "@tentacle-tv/api-cli
 import { activePluginsQueryOptions, toNotifPluginMeta } from "@/hooks/useActivePlugins";
 import { openNotificationRoute } from "@/utils/openNotificationRoute";
 import { libraryTitleLookup } from "@/services/notificationDestination";
+import { closeSheets } from "@/kit/shell";
 import { openFamilyPoster } from "@/family/familyPosterStore";
 import { onDeviceItemRoute, openNotification, type NotificationOpenPorts, type NotificationOrigin, type OpenableNotification } from "./openNotification";
 
@@ -37,10 +38,12 @@ export function useOpenNotification(): (n: OpenableNotification & { id?: string 
         queryFn: () => rawLookup(mediaType, tmdbId),
         staleTime: TITLE_LOOKUP_STALE_MS,
       });
+    // Une feuille ouverte resterait par-dessus la page qui arrive.
+    const open = (route: string | null) => { closeSheets(); openNotificationRoute(router, route); };
     return {
-      goTo: (route) => openNotificationRoute(router, route),
-      openOnDevice: (itemId) => openNotificationRoute(router, itemId === null ? "/on-device" : onDeviceItemRoute(itemId)),
-      openFamilyPoster: (invitationId) => openFamilyPoster(router, invitationId),
+      goTo: open,
+      openOnDevice: (itemId) => open(itemId === null ? "/on-device" : onDeviceItemRoute(itemId)),
+      openFamilyPoster: (invitationId) => { closeSheets(); openFamilyPoster(router, invitationId); },
       loadPlugins: async () => {
         if (!serverUrl || !token) return [];
         let timer: ReturnType<typeof setTimeout> | undefined;

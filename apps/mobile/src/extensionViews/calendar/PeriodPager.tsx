@@ -35,6 +35,8 @@ export function PeriodPager({ value, prev, next, onPick, render, slides = true }
   const before = prev ?? at[index - 1] ?? null, after = next ?? at[index + 1] ?? null;
 
   const offset = useSharedValue(index * width);
+  /** Reprise en plein vol, la bande repart d'où elle est. */
+  const from = useSharedValue(0);
   const travel = useSharedValue({ downAt: 0, movedAt: 0 });
   const [moving, setMoving] = useState(false);
   const rest = useCallback(() => setMoving(false), []);
@@ -54,20 +56,20 @@ export function PeriodPager({ value, prev, next, onPick, render, slides = true }
     .enabled(slides && (hasBefore || hasAfter))
     .activeOffsetX([-12, 12]).failOffsetY([-10, 10]).maxPointers(1).hitSlop({ left: -EDGE })
     .onBegin(() => { travel.value = { downAt: Date.now(), movedAt: Date.now() }; })
-    .onStart(() => { runOnJS(setMoving)(true); })
+    .onStart(() => { from.value = offset.value - index * width; runOnJS(setMoving)(true); })
     .onUpdate((event) => {
-      const x = event.translationX;
+      const x = event.translationX - from.value;
       const blocked = x > 0 ? !hasBefore : !hasAfter;
       offset.value = index * width - (blocked ? Math.sign(x) * rubberBand(Math.abs(x), width, 0.3) : x);
       travel.value = { downAt: travel.value.downAt, movedAt: Date.now() };
     })
     .onEnd((event) => {
       const velocity = releaseVelocity(event.velocityX, event.translationX, travel.value, Date.now());
-      const reach = projected(event.translationX, velocity, REACH);
+      const reach = projected(event.translationX - from.value, velocity, REACH);
       const way = reach > width * PART && hasBefore ? -1 : reach < -width * PART && hasAfter ? 1 : 0;
       offset.value = springTo((index + way) * width, way === 0 ? "settle" : "slide", { velocity: -velocity, precision: 0.5, onDone: (finished) => { "worklet"; if (finished) runOnJS(rest)(); } });
       if (way !== 0) runOnJS(pick)(way);
-    }), [slides, hasBefore, hasAfter, index, width, offset, travel, rest, pick]);
+    }), [slides, hasBefore, hasAfter, index, width, offset, from, travel, rest, pick]);
 
   const track = useAnimatedStyle(() => ({ transform: [{ translateX: -offset.value }] }));
   const pages = [

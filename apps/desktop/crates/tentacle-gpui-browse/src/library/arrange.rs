@@ -29,6 +29,8 @@ pub(super) struct Shelf {
     pub held: bool,
     /// Un ordre plus juste attend qu'il s'en aille.
     pub stale: bool,
+    /// Seules les premières affiches d'un ordre gardé sont là (`head.rs`).
+    pub head: bool,
     /// Toutes les affiches ont été lues : ce qui n'a pas de ton n'en aura pas (un titre sans affiche).
     read: bool,
     /// La durée de tous ses films, une fois la bibliothèque entière.
@@ -77,6 +79,10 @@ impl LibraryPage {
             usize::try_from(self.total).unwrap_or(0).max(toned.len())
         };
         self.shelf.shown = toned.into_iter().map(|(_, card)| card).collect();
+        if whole || (self.shelf.read && self.next.is_none()) {
+            let id = |card: &Entity<TitleCard>| card.read(cx).model().item.id.clone();
+            self.keep_shown_order(self.shelf.shown.iter().map(id).collect(), cx);
+        }
         self.spectrum.update(cx, |spectrum, cx| spectrum.show(bands, total, cx));
         cx.notify();
     }
@@ -88,7 +94,7 @@ impl LibraryPage {
 
     /// La grille telle qu'on l'avait quittée, titre pour titre : le retour d'une fiche se replie dans son affiche.
     /// Ce qui s'est appris depuis attend la vague suivante.
-    fn lay_as_left(&mut self, order: &[String], cx: &mut Context<Self>) {
+    pub(super) fn lay_as_left(&mut self, order: &[String], cx: &mut Context<Self>) {
         self.shelf.ticks = self.whole_ticks(cx);
         (self.shelf.stale, self.shelf.wave) = (false, None);
         self.shelf.arranged = Some(Instant::now());
@@ -134,7 +140,7 @@ impl LibraryPage {
     /// `left` : l'ordre où on l'avait laissée.
     pub(super) fn settle(&mut self, left: &[String], cx: &mut Context<Self>) {
         (self.shelf.reading, self.shelf.rest) = (None, None);
-        (self.loading_more, self.shelf.read) = (false, false);
+        (self.loading_more, self.shelf.read, self.shelf.head) = (false, false, false);
         if self.by_color() && !left.is_empty() {
             self.lay_as_left(left, cx);
         } else {

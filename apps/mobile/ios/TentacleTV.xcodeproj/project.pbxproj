@@ -34,6 +34,13 @@
 		FC1019C406659A27CAED1231 /* libPods-TentacleTV.a in Frameworks */ = {isa = PBXBuildFile; fileRef = EF37660A8EC88928F869F748 /* libPods-TentacleTV.a */; };
 		3808343BD7434586BB0D9EC8 /* ShareToTentacle.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5FFA71DB0C9840EAB4FF19DA /* ShareToTentacle.appex */; };
 		8D987E863C1D4030B9289E86 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E6BA7387D564A24A04D28C2 /* ShareViewController.swift */; };
+		0C7A5E000000000000000101 /* OctaveNowWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7A5E000000000000000001 /* OctaveNowWidget.swift */; };
+		0C7A5E000000000000000102 /* OctavePlaylistsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7A5E000000000000000002 /* OctavePlaylistsWidget.swift */; };
+		0C7A5E000000000000000103 /* OctaveWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7A5E000000000000000003 /* OctaveWidgetData.swift */; };
+		0C7A5E000000000000000203 /* OctaveWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7A5E000000000000000003 /* OctaveWidgetData.swift */; };
+		0C7A5E000000000000000104 /* OctaveWidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7A5E000000000000000004 /* OctaveWidgetIntents.swift */; };
+		0C7A5E000000000000000204 /* OctaveWidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7A5E000000000000000004 /* OctaveWidgetIntents.swift */; };
+		0C7A5E000000000000000105 /* OctaveWidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7A5E000000000000000005 /* OctaveWidgetParts.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -103,6 +110,12 @@
 		F11748442D0722820044C1D9 /* TentacleTV-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TentacleTV-Bridging-Header.h"; path = "TentacleTV/TentacleTV-Bridging-Header.h"; sourceTree = "<group>"; };
 		5FFA71DB0C9840EAB4FF19DA /* ShareToTentacle.appex */ = {isa = PBXFileReference; name = "ShareToTentacle.appex"; path = "ShareToTentacle.appex"; sourceTree = BUILT_PRODUCTS_DIR; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; };
 		0E6BA7387D564A24A04D28C2 /* ShareViewController.swift */ = {isa = PBXFileReference; name = "ShareViewController.swift"; path = "ShareViewController.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; includeInIndex = 0; };
+		0C7A5E000000000000000001 /* OctaveNowWidget.swift */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = OctaveNowWidget.swift; path = OctaveNowWidget.swift; sourceTree = "<group>"; };
+		0C7A5E000000000000000002 /* OctavePlaylistsWidget.swift */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = OctavePlaylistsWidget.swift; path = OctavePlaylistsWidget.swift; sourceTree = "<group>"; };
+		0C7A5E000000000000000003 /* OctaveWidgetData.swift */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = OctaveWidgetData.swift; path = OctaveWidgetData.swift; sourceTree = "<group>"; };
+		0C7A5E000000000000000004 /* OctaveWidgetIntents.swift */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = OctaveWidgetIntents.swift; path = OctaveWidgetIntents.swift; sourceTree = "<group>"; };
+		0C7A5E000000000000000005 /* OctaveWidgetParts.swift */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = OctaveWidgetParts.swift; path = OctaveWidgetParts.swift; sourceTree = "<group>"; };
+		0C7A5E000000000000000010 /* TransferLiveActivity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = TransferLiveActivity.entitlements; path = TransferLiveActivity.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -174,6 +187,12 @@
 				7B243179AA9649A089EDF344 /* TransferActivityAttributes.swift */,
 				DE64ED6F2C964D7681186676 /* TransferLiveActivityBundle.swift */,
 				3CE4C6AC4A104916B7ED273F /* TransferLiveActivityWidget.swift */,
+				0C7A5E000000000000000001 /* OctaveNowWidget.swift */,
+				0C7A5E000000000000000002 /* OctavePlaylistsWidget.swift */,
+				0C7A5E000000000000000003 /* OctaveWidgetData.swift */,
+				0C7A5E000000000000000004 /* OctaveWidgetIntents.swift */,
+				0C7A5E000000000000000005 /* OctaveWidgetParts.swift */,
+				0C7A5E000000000000000010 /* TransferLiveActivity.entitlements */,
 				97F563BCF7504D668FB024D2 /* Info.plist */,
 			);
 			name = TransferLiveActivity;
@@ -534,6 +553,8 @@
 				BF4B73446E645D5303AD761F /* AirPlayModule.m in Sources */,
 				B00750D0DE0000000000B001 /* TentacleBootSound.m in Sources */,
 				7E645E1364FAC695E7FFBD3A /* ExpoModulesProvider.swift in Sources */,
+				0C7A5E000000000000000203 /* OctaveWidgetData.swift in Sources */,
+				0C7A5E000000000000000204 /* OctaveWidgetIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -544,6 +565,11 @@
 				F6543E95431449B6877AA653 /* TransferActivityAttributes.swift in Sources */,
 				E08C1C3BDC0C421FB45FECCD /* TransferLiveActivityBundle.swift in Sources */,
 				063ED555517F4A438730025B /* TransferLiveActivityWidget.swift in Sources */,
+				0C7A5E000000000000000101 /* OctaveNowWidget.swift in Sources */,
+				0C7A5E000000000000000102 /* OctavePlaylistsWidget.swift in Sources */,
+				0C7A5E000000000000000103 /* OctaveWidgetData.swift in Sources */,
+				0C7A5E000000000000000104 /* OctaveWidgetIntents.swift in Sources */,
+				0C7A5E000000000000000105 /* OctaveWidgetParts.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -576,6 +602,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = TransferLiveActivity/TransferLiveActivity.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 96K3M57W49;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -673,6 +700,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = TransferLiveActivity/TransferLiveActivity.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 96K3M57W49;
 				GENERATE_INFOPLIST_FILE = NO;

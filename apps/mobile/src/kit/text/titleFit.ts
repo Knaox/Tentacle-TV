@@ -1,4 +1,5 @@
 import { frenchSpaces } from "./frenchSpaces";
+import { isMark, titleLetters } from "./titleLetters";
 import { TITLE_WIDTHS } from "./titleMetrics.generated";
 
 /**
@@ -43,7 +44,7 @@ const INVISIBLE = /\u200b|\u200c|\u200d|\u2060|\ufe0e|\ufe0f|\ud83c[\udffb-\udff
 export function textWidth(text: string, cut: TitleCut): number {
   const widths = table(cut);
   let total = 0;
-  for (const char of text.replace(INVISIBLE, "")) total += widths.get(char) ?? missing(char);
+  for (const char of text.replace(INVISIBLE, "")) total += widths.get(char) ?? (isMark(char) ? 0 : missing(char));
   return total;
 }
 
@@ -97,7 +98,7 @@ const SAFE = 0.985;
 const MAX_WORDS = 24;
 
 export function fitTitle(raw: string, { width, max, min, lines, hardLines = Math.max(lines, 4), floor = min * 0.45 }: TitleFitOptions): FittedTitle {
-  const text = frenchSpaces(raw.trim().replace(/[ \t\n]+/g, " "));
+  const text = frenchSpaces(titleLetters(raw).trim().replace(/[ \t\n]+/g, " "));
   const words = text.split(" ").slice(0, MAX_WORDS);
   const room = width * SAFE;
   // Le dessin dépend du corps, et le corps du dessin : un second tour suffit à les accorder.

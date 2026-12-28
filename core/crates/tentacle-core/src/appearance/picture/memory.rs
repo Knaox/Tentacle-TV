@@ -100,6 +100,12 @@ pub fn known(context: &CoreContext, urls: &[String]) -> Vec<Picture> {
     found
 }
 
+/// La séance se ferme : ce qu'on savait de ses images part avec elle.
+pub fn forget(context: &CoreContext) {
+    context.with_state(|blanks: &mut Blanks| blanks.0.clear());
+    let _ = (context.storage).run(|db| db.execute("DELETE FROM appearance_pictures", []).map(|_| ()));
+}
+
 /// Tire les couleurs d'une image de ses pixels réduits (`SIDE` × `SIDE`, RGBA), et les retient. Sans pixel :
 /// l'image ne s'est pas lue. Rend ce qui se relira : la peau est la même à sa première image et aux suivantes.
 pub fn learn(context: &CoreContext, url: &str, sample: &[[u8; 4]]) -> Picture {

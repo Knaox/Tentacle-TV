@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { frenchSpaces } from "./frenchSpaces";
+import { titleLetters } from "./titleLetters";
 import { cutOf, fitTitle, textWidth } from "./titleFit";
 
 const phone = { width: 353, max: 104, min: 40, lines: 2 };
@@ -58,5 +59,22 @@ describe("le titre ajusté", () => {
   });
   it("le dessin suit le corps", () => {
     expect([cutOf(28), cutOf(50), cutOf(90)]).toEqual(["text", "mid", "large"]);
+  });
+});
+
+describe("une lettre que la police des titres n'a pas", () => {
+  it("se décompose : la bonne police, et l'accent qu'elle sait poser", () => {
+    expect(titleLetters("Rashōmon")).toBe("Rasho\u0304mon");
+    expect(titleLetters("Šílený Łukasz")).toBe("Sílený Lukasz");
+    expect(titleLetters("Phở")).toBe("Pho\u0309");
+  });
+
+  it("n'invente rien : le français tel quel, un autre alphabet au système", () => {
+    expect(titleLetters("L’Été à Nîmes, Œuvre")).toBe("L’Été à Nîmes, Œuvre");
+    expect(titleLetters("羅生門 Сталкер")).toBe("羅生門 Сталкер");
+  });
+
+  it("un accent posé ne prend pas de place", () => {
+    expect(textWidth("Rasho\u0304mon", "text")).toBe(textWidth("Rashomon", "text"));
   });
 });

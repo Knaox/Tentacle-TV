@@ -14,6 +14,12 @@ fn an_image_is_the_same_at_any_size_and_from_any_host() {
         identity("https://image.tmdb.org/t/p/original/x.jpg")
     );
     assert!(!identity(small).contains("secret"));
+    // Par le relais du serveur, ou chez un Jellyfin rangé sous un chemin : la même affiche.
+    for prefix in ["/api/jellyfin", "/jellyfin"] {
+        let relayed = format!("https://tele.exemple{prefix}/Items/42/Images/Primary?maxHeight=450&tag=ab");
+        assert_eq!(key(&relayed), key(card), "{relayed}");
+    }
+    assert_eq!(identity("https://h/a/Images/x.jpg"), "/a/Images/x.jpg|");
 }
 
 #[test]

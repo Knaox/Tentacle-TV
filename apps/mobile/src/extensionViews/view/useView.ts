@@ -42,6 +42,10 @@ export interface OpenView {
 
 /** Une période quittée sans réseau se redemande à ce pas. */
 const AGAIN_MS = 8000;
+/** Avant de dire qu'une vue jamais lue ne s'affiche pas : ces deux autres essais. */
+const RETRY_MS = [700, 2000] as const;
+/** Ces refus-là ne changeront pas d'eux-mêmes. */
+const FINAL: ReadonlySet<string> = new Set(["view_forbidden", "view_not_found"]);
 /** Une vue quittée depuis plus longtemps n'est plus sûre. */
 const STALE_MS = 60_000;
 
@@ -58,9 +62,9 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
   const [turn, setTurn] = useState(0);
   const name = address ? JSON.stringify([address.pluginId, address.path, address.state, client.lang, client.screen]) : null;
 
-  const live = useRef({ name, handle: null as number | null, state: address?.state ?? {}, asked: 0, arrived: false, left: 0, shown: null as ViewDocument | null, drop: () => undefined as void });
+  const live = useRef({ name, handle: null as number | null, state: address?.state ?? {}, asked: 0, arrived: false, left: 0, tries: 0, shown: null as ViewDocument | null, drop: () => undefined as void });
   if (live.current.name !== name) {
-    live.current = { ...live.current, name, state: address?.state ?? {}, asked: live.current.asked + 1, arrived: false };
+    live.current = { ...live.current, name, state: address?.state ?? {}, asked: live.current.asked + 1, arrived: false, tries: 0 };
   }
   const arrival = useRef(onArrival);
   arrival.current = onArrival;
@@ -83,6 +87,7 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     const mine = live.current;
     const from: ViewAddress = { ...address, state: mine.state };
     let gone = false;
+    let later: ReturnType<typeof setTimeout> | undefined;
     let known = mine.shown !== null && mine.arrived;
     // Quittée depuis un moment, elle a pu changer : elle se montre, et ce qu'elle offre attend sa relecture.
     if ((!known || Date.now() - mine.left > STALE_MS) && pane.get().fresh) pane.set({ fresh: false });
@@ -106,10 +111,15 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     }).catch((error: unknown) => {
       if (gone) return;
       // Pas de réponse : ce qu'on en savait reste, et ses gestes repartent ; c'est l'extension qui dira non.
-      if (live.current.shown) pane.set({ fresh: true }); else setCode(refusalOf(error));
+      const why = refusalOf(error);
+      if (live.current.shown) pane.set({ fresh: true });
+      // L'app s'ouvre (une notification touchée, un lien) : la séance ou le réseau n'y sont pas encore. On n'annonce une panne qu'après.
+      else if (mine.tries < RETRY_MS.length && !FINAL.has(why)) later = setTimeout(() => setTurn((n) => n + 1), RETRY_MS[mine.tries++]);
+      else setCode(why);
     });
     return () => {
       gone = true;
+      clearTimeout(later);
       mine.left = Date.now();
       mine.drop();
       const { handle } = mine;
@@ -196,7 +206,7 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     if (handle === null) { setTurn((n) => n + 1); return; }
     await askOrRefuse({ domain: "extensions", type: "viewRefresh", handle, fresh }).catch(() => undefined);
   }, []);
-  const retry = useCallback(() => { setCode(null); setTurn((n) => n + 1); }, []);
+  const retry = useCallback(() => { live.current.tries = 0; setCode(null); setTurn((n) => n + 1); }, []);
 
   return useMemo(() => ({ doc, latest, code, pane, restate, peek, alias, warm, refresh, retry }), [doc, latest, code, pane, restate, peek, alias, warm, refresh, retry]);
 }

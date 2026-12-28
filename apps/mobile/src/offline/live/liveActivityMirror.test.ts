@@ -12,8 +12,10 @@ import { describe, expect, it } from "vitest";
 
 const mobile = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const read = (path: string) => readFileSync(join(mobile, path), "utf8");
-const { SOURCES, TARGET } = (await import(join(mobile, "plugins/withTransferLiveActivity.js"))) as {
+const { SOURCES, SHARED, ENTITLEMENTS, TARGET } = (await import(join(mobile, "plugins/withTransferLiveActivity.js"))) as {
   SOURCES: string[];
+  SHARED: string[];
+  ENTITLEMENTS: string;
   TARGET: string;
 };
 
@@ -35,13 +37,19 @@ describe("Live Activity des transferts", () => {
   });
 
   it("le projet iOS commité porte les sources à jour de l'extension", () => {
-    for (const file of [...SOURCES, "Info.plist"]) {
+    for (const file of [...SOURCES, "Info.plist", ENTITLEMENTS]) {
       expect(read(`ios/${TARGET}/${file}`), file).toBe(read(`targets/${TARGET}/${file}`));
     }
     const project = read("ios/TentacleTV.xcodeproj/project.pbxproj");
     expect(project).toContain(`PRODUCT_BUNDLE_IDENTIFIER = com.tentacle.mobile.${TARGET};`);
     expect(project).toContain("Embed Foundation Extensions");
     expect(read("ios/TentacleTV/Info.plist")).toMatch(/<key>NSSupportsLiveActivities<\/key>\s*<true\/>/);
+  });
+
+  it("chaque source est compilée dans l'extension, et celles des gestes d'Octave aussi dans l'application", () => {
+    const project = read("ios/TentacleTV.xcodeproj/project.pbxproj");
+    const built = (file: string) => project.split(`/* ${file} in Sources */ = {isa = PBXBuildFile`).length - 1;
+    for (const file of SOURCES) expect(built(file), file).toBe(SHARED.includes(file) ? 2 : 1);
   });
 
   it("le plugin est déclaré dans app.json", () => {

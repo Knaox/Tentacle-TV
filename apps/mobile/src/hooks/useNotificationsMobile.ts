@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useCoreGesture, useCorePrefetch, useCoreQuery, useFunctionHere, type AppNotification, type CoreCache } from "@tentacle-tv/api-client";
 import type { NotificationRow } from "@tentacle-tv/core/generated/NotificationRow";
 import { toast } from "@/kit/shell";
+import { insist } from "@/notifications/insist";
 import { asRead, rearranged } from "@/components/notifications/centerRules";
 
 /** Ce que montre le centre à l'ouverture, et ce qu'il ajoute en défilant. */
@@ -80,8 +81,8 @@ export function useNotificationGestures(limit: number) {
   return { read: read.run, remove: remove.run };
 }
 
-/** Marquer lue hors du centre : une notification du système touchée ou balayée. Un refus ne se dit pas, il se relira. */
+/** Marquer lue hors du centre : une notification du système touchée ou balayée. Elle a pu LANCER l'app : l'ordre attend la séance. */
 export function useMarkReadMobile(): { mutate: (id: string) => void } {
   const { run } = useCoreGesture({ ask: (id: string) => ({ domain: "community", type: "notificationsRead", id }) as const });
-  return useMemo(() => ({ mutate: (id: string) => { void run(id); } }), [run]);
+  return useMemo(() => ({ mutate: (id: string) => { void insist(() => run(id)); } }), [run]);
 }
