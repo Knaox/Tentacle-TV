@@ -30,9 +30,10 @@ export async function registerNotificationCategory(): Promise<void> {
   await Notifications.setNotificationCategoryAsync(NOTIFICATION_PUSH_CATEGORY, [], { customDismissAction: true }).catch(() => null);
 }
 
-export async function presentedEntries(): Promise<PresentedEntry[]> {
-  const list = await Notifications.getPresentedNotificationsAsync().catch(() => []);
-  return list.map(presentedEntryOf);
+/** `null` : le système n'a pas répondu. Ce n'est pas un centre vide : on n'en tire rien. */
+export async function presentedEntries(): Promise<PresentedEntry[] | null> {
+  const list = await Notifications.getPresentedNotificationsAsync().catch(() => null);
+  return list ? list.map(presentedEntryOf) : null;
 }
 
 async function readKnown(): Promise<string[]> {
@@ -54,6 +55,7 @@ export async function rememberPresented(notificationId: string): Promise<void> {
  */
 export async function reconcileWithSystem(): Promise<string[]> {
   const [known, presented] = await Promise.all([readKnown(), presentedEntries()]);
+  if (!presented) return [];
   const { readNow, nextKnown } = reconcilePresented({ known, presented });
   await writeKnown(nextKnown);
   return readNow;
@@ -73,4 +75,9 @@ export async function withdrawPresented(entries: readonly PresentedEntry[]): Pro
 /** La pastille de l'icône : le nombre de non lues du compte. */
 export async function setAppBadge(count: number): Promise<void> {
   await Notifications.setBadgeCountAsync(Math.max(0, count)).catch(() => false);
+}
+
+/** Le compte qu'on quitte emporte son relevé : le suivant n'a rien vu ici. */
+export async function forgetPresented(): Promise<void> {
+  await AsyncStorage.removeItem(KNOWN_KEY).catch(() => undefined);
 }
