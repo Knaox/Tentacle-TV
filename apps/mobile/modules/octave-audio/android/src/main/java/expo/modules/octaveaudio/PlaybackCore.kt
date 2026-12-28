@@ -33,6 +33,9 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
 
         /** Une lecture va commencer : le service de la session doit tourner. */
         fun onPlaybackRequested()
+
+        /** Ce qu'on entend, à chaque état : le widget de l'écran d'accueil le montre. */
+        fun onShown(entry: DeckEntry, playing: Boolean, hasNext: Boolean)
     }
 
     private val appContext = context.applicationContext
@@ -241,6 +244,7 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
         )
         host.report(EngineReports.state(state))
         host.showPosition(state.positionMs, state.durationMs, running = state.status == "playing")
+        deck?.currentEntry?.let { host.onShown(it, playing = isPlaying(), hasNext = next != null || pendingNext != null) }
     }
 
     /** L'horloge : fondus (pas fin), signal de départ du fondu, état à son rythme (`StatePace`). Tourne tant que ça joue. */

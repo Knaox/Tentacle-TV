@@ -35,5 +35,9 @@ class OctaveAudioModule : Module() {
 
         // Le niveau de la platine qu'on entend (`LevelMeter`) ; `null` : rien de mesuré.
         AsyncFunction("level") { OctaveAudioEngine.level() }.runOnQueue(Queues.MAIN)
+
+        // Le widget : la clé du titre qu'il montre (la page y reprend), et tout effacer quand le compte change ou s'en va.
+        AsyncFunction("widgetLastKey") { appContext.reactContext?.let { OctaveWidgetStore.read(it)?.key } }.runOnQueue(Queues.MAIN)
+        AsyncFunction("widgetClear") { appContext.reactContext?.let(OctaveWidget::clear) }.runOnQueue(Queues.MAIN)
     }
 }

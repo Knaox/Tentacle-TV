@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="octave_widget_name">Octave</string>
+    <string name="octave_widget_about">Your music, one tap away</string>
+    <string name="octave_widget_empty">Tap to listen</string>
+    <string name="octave_widget_play">Play</string>
+    <string name="octave_widget_pause">Pause</string>
+    <string name="octave_widget_next">Next</string>
+    <style name="OctaveWidgetGesture" parent="android:Theme.NoDisplay" />
+</resources>

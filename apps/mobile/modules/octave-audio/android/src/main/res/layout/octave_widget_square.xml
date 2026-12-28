@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/octave_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/octave_ground" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:contentDescription="@null" android:scaleType="fitXY" android:src="@drawable/octave_widget_ground" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="top" android:orientation="horizontal">
+            <ImageView android:id="@+id/octave_cover" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:contentDescription="@null" android:scaleType="fitStart" android:src="@drawable/octave_widget_note" />
+            <ImageView android:id="@+id/octave_play" android:layout_width="48dp" android:layout_height="48dp"
+                android:contentDescription="@string/octave_widget_play" android:padding="4dp" android:src="@drawable/octave_widget_play" />
+            <ImageView android:id="@+id/octave_next" android:layout_width="0dp" android:layout_height="0dp"
+                android:contentDescription="@string/octave_widget_next" android:src="@drawable/octave_widget_next" />
+        </LinearLayout>
+        <TextView android:id="@+id/octave_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="@string/octave_widget_name" android:textSize="15sp" />
+        <TextView android:id="@+id/octave_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:ellipsize="end" android:maxLines="1" android:text="@string/octave_widget_empty" android:textSize="13sp" />
+    </LinearLayout>
+</FrameLayout>

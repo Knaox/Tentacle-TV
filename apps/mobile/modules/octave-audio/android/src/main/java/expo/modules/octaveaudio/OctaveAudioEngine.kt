@@ -120,6 +120,7 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
         }
         core = null
         SourcePolicy.clear()
+        appContext?.let(OctaveWidget::rest)
     }
 
     private fun swapSource(command: JSONObject) {
@@ -167,6 +168,20 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
         // Un « Lecture » venu du système (retour du focus) reprend aussi la notification.
         handedOver = false
         ensureService()
+    }
+
+    override fun onShown(entry: DeckEntry, playing: Boolean, hasNext: Boolean) {
+        OctaveWidget.tell(appContext ?: return, entry, playing, hasNext)
+    }
+
+    /** Un geste du widget (`OctaveWidgetActivity`) ; faux : plus aucun titre n'est tenu, l'app doit s'ouvrir. */
+    fun fromWidget(gesture: String?): Boolean {
+        val held = core?.takeIf { it.frontOrNull?.hasMedia == true } ?: return false
+        when (gesture) {
+            OctaveWidgetActivity.TOGGLE -> if (held.isPlaying()) held.remote.onSessionPause() else held.remote.onSessionPlay()
+            OctaveWidgetActivity.NEXT -> held.remote.onSessionSkip(forward = true)
+        }
+        return true
     }
 
     // ── Le service de la session média ──────────────────────────────────────

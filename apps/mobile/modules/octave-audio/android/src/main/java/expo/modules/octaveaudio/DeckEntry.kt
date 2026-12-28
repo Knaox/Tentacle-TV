@@ -16,7 +16,7 @@ import kotlin.math.pow
  * la platine sait toujours quel titre elle joue, même après un enchaînement.
  * La source peut changer (`swapSource`) : on refait alors un `MediaItem`.
  */
-internal class DeckEntry(val trackKey: String, private val durationMs: Long?, private val meta: TrackMeta?, var source: AudioSource) {
+internal class DeckEntry(val trackKey: String, private val durationMs: Long?, val meta: TrackMeta?, var source: AudioSource) {
     /** La durée annoncée par la bibliothèque, faute de celle du décodeur. */
     fun knownDurationMs(): Long? = durationMs ?: source.durationMs
 
