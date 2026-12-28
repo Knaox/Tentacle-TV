@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="octave_widget_ground">#FFDDD5F1</color>
+    <color name="octave_widget_ink">#FF1E142F</color>
+    <color name="octave_widget_soft">#FF4B386A</color>
+</resources>
