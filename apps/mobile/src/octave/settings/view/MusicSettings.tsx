@@ -10,7 +10,6 @@ import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { Caption, Panel, Row, SegmentRow, SwitchRow } from "@/kit";
 import { ChoiceRow } from "@/me/parts/ChoiceSheet";
 import { SliderRow } from "@/me/parts/SliderRow";
-import { useAccountKeepRight, useOfflineProfileSession } from "@/offline/rights/useOfflineOwner";
 import { setBackgroundTransfers, setWifiOnly, useBackgroundTransfers, useWifiOnly } from "@/offline/settings";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useThemeMode } from "@/theme";
@@ -19,7 +18,6 @@ import { useOfflineSurface } from "../../offline/musicOfflineContext";
 import { useKeptTransferSummary } from "../../offline/useKeptTransfers";
 import { CROSSFADE_DEFAULT_MS, CROSSFADE_MAX_S, CROSSFADE_MIN_S, setCrossfadeMs, useCrossfadeMs } from "../crossfadeStore";
 import { octaveAutoSync, octaveContinuous, octaveLiquidGlass, octaveSkipLaunchPin, octaveStartup, octaveTheme } from "../octaveSettings";
-import { autoSyncRowShown } from "../settingsRights";
 import { RetestConnectionRow } from "./RetestConnectionRow";
 
 export const LooksSettings = memo(function LooksSettings() {
@@ -68,11 +66,8 @@ export const PlaybackSettings = memo(function PlaybackSettings() {
 export const OfflineSettings = memo(function OfflineSettings() {
   const { t } = useTranslation(["musicOffline", "offline"]);
   const offline = useOfflineMode();
-  const shown = useOfflineSurface().visible;
-  const capable = useServerCapability("offline.music");
-  const profileSession = useOfflineProfileSession();
-  const keepRight = useAccountKeepRight();
-  const keeps = autoSyncRowShown({ capable, profileSession, keepRight });
+  // « Tenir à jour » n'existe que pour qui peut garder : le compte de l'appareil, son droit, et un serveur qui le sait.
+  const { visible: shown, library: keeps } = useOfflineSurface();
   const autoSync = octaveAutoSync.use();
   const cellular = !useWifiOnly();
   const behind = useBackgroundTransfers();

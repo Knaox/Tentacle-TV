@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View, useWindowDimensions, type TextStyle } from "react-native";
 import { TABLET_MIN_WIDTH } from "@/theme";
-import type { SubtitleSegment } from "@tentacle-tv/shared";
+import type { SubtitleSegment } from "@tentacle-tv/core/generated/SubtitleSegment";
 import { useSubtitleOverlay } from "../../hooks/useSubtitleOverlay";
 
 interface Props {

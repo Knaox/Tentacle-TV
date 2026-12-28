@@ -32,6 +32,9 @@ export function followEngineDataSaver(): void {
 
 export const getDataSaverSetting = (): DataSaverSetting => view.setting;
 
+/** Ce que le réglage vaut maintenant, sur ce réseau. */
+export const isDataSaverActive = (): boolean => view.active;
+
 /** Montré aussitôt ; le moteur l'écrit, et dit ce qu'il vaut. */
 export function setDataSaverSetting(setting: DataSaverSetting): void {
   if (view.setting === setting) return;
@@ -42,7 +45,7 @@ export function setDataSaverSetting(setting: DataSaverSetting): void {
   });
 }
 
-export function subscribeDataSaverSetting(listener: () => void): () => void {
+export function subscribeDataSaver(listener: () => void): () => void {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
