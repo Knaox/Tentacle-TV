@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::extension_rows::{EXTENSION_ROWS_CAPABILITY, HomeExtensionRow};
 use super::prefs::{HOME_LAYOUT_DOCUMENT, extension_rows_of};
-use crate::accounts::write_pref_document;
+use crate::accounts::{home_layout_turn, read_pref_document, write_pref_document};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 
@@ -60,9 +60,6 @@ pub fn move_to_account(context: &CoreContext, document: &Value) {
     if !stored || !at_account(context) || !extension_rows_of(document).is_empty() {
         return;
     }
-    let Some(mut layout) = document.get("layout").filter(|layout| layout.is_object()).cloned() else {
-        return;
-    };
     if context.with_state(|moving: &mut Moving| std::mem::replace(&mut moving.0, true)) {
         return;
     }
@@ -70,12 +67,18 @@ pub fn move_to_account(context: &CoreContext, document: &Value) {
     context.tasks.spawn(async move {
         let rows = on_device(&inner).await;
         if let (false, Ok(value)) = (rows.is_empty(), serde_json::to_value(&rows)) {
-            layout["extensionRows"] = value;
-            if write_pref_document(&inner, &HOME_LAYOUT_DOCUMENT, &layout)
-                .await
-                .is_ok()
-            {
-                let _ = keep_on_device(&inner, &[]).await;
+            // La mise en page du moment, relue à son tour : celle d'avant effacerait un réglage changé entre-temps.
+            let _turn = home_layout_turn(&inner).await;
+            let now = read_pref_document(&inner, &HOME_LAYOUT_DOCUMENT).await.ok().flatten();
+            let layout = now.and_then(|now| now.get("layout").filter(|layout| layout.is_object()).cloned());
+            if let Some(mut layout) = layout {
+                layout["extensionRows"] = value;
+                if write_pref_document(&inner, &HOME_LAYOUT_DOCUMENT, &layout)
+                    .await
+                    .is_ok()
+                {
+                    let _ = keep_on_device(&inner, &[]).await;
+                }
             }
         }
         inner.with_state(|moving: &mut Moving| moving.0 = false);
