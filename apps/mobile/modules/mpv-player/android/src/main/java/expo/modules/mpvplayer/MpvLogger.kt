@@ -11,10 +11,10 @@ import java.util.ArrayDeque
  * négociés (« AO: [audiotrack] », « VO: [gpu-next] ») et tout ce que dit la
  * sortie audio — reste dans un tampon pour le panneau « Détails » et part aux
  * écouteurs (le module, quand JS écoute `onNativeLog`). Miroir de
- * `MpvLogger.swift`. logcat : le JNI de libmpv-android y écrit déjà TOUT, en
- * verbeux, sous le tag `mpv` (`[cplayer:v] …`, niveau « v » demandé sans
- * condition, release compris) — on n'y redouble que les avertissements et les
- * erreurs, à leur vraie priorité, pour qu'un `logcat mpv:W` les isole.
+ * `MpvLogger.swift`. logcat : le pont JNI n'y écrit plus rien (le nôtre, voir
+ * `android/maven-local/README.md` ; celui d'origine y recopiait tout, l'adresse
+ * des films et leur jeton compris). Seuls les avertissements et les erreurs y
+ * partent d'ici, sous le tag `mpv`, adresses masquées ([MpvLogRedaction]).
  */
 object MpvLogger : MPVLib.LogObserver {
     // Niveaux mpv (`mpv_log_level`) : fatal 10, error 20, warn 30, info 40, v 50, debug 60, trace 70.
@@ -46,16 +46,17 @@ object MpvLogger : MPVLib.LogObserver {
     }
 
     override fun logMessage(prefix: String, level: Int, text: String) {
-        val line = text.trimEnd()
-        if (line.isEmpty()) return
+        val raw = text.trimEnd()
+        if (raw.isEmpty()) return
         val priority = when {
             level <= LEVEL_ERROR -> Log.ERROR
             level <= LEVEL_WARN -> Log.WARN
             level <= LEVEL_INFO -> Log.INFO
             else -> Log.DEBUG
         }
-        if (priority >= Log.WARN) Log.println(priority, TAG, "[$prefix] $line")
         if (priority == Log.DEBUG) return
+        val line = MpvLogRedaction.redact(raw)
+        if (priority >= Log.WARN) Log.println(priority, TAG, "[$prefix] $line")
         if (priority == Log.INFO && !isDiagnosticInfoLine(prefix, line)) return
         keep("[$prefix] $line", when (priority) { Log.ERROR -> "Error"; Log.WARN -> "Warning"; else -> "Info" })
     }

@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, type ComponentProps } from "react";
 import { View, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SplashScreen } from "expo-router";
+import { AloneBack } from "@/kit/navigation/AloneBack";
 import { ShellStatusBar } from "@/kit/shell/ShellStatusBar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { initI18n, detectLanguage, i18n } from "@tentacle-tv/shared";
@@ -182,6 +183,7 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {/* La feuille d'appui long vit dans la coquille, une fois pour toute l'app. */}
         <ShellMotionProvider>
           <ShellStatusBar />
+          <AloneBack />
           <MotionStack screenOptions={screenOptions} screenLayout={onShell} layout={inShell}>
             {ROUTES.map(([name, options]) => <MotionStack.Screen key={name} name={name} options={options} />)}
           </MotionStack>

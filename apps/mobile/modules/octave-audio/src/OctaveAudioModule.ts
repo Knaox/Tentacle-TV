@@ -16,6 +16,8 @@ declare class OctaveAudioNativeModule extends NativeModule<OctaveAudioEvents> {
   /** Bancs de développement (iOS) : l'écran verrouillé tel que publié, et ses boutons rejoués. */
   debugState?: () => Promise<string>;
   debugRemote?: (command: string) => void;
+  /** Une coupure du son par le système : `began`, `suspended`, `ended`, `resume` (finie, reprise offerte). */
+  debugInterrupt?: (step: string) => void;
 }
 
 const native = requireOptionalNativeModule<OctaveAudioNativeModule>("OctaveAudio");
@@ -44,4 +46,8 @@ export function octaveAudioLevel(): Promise<number | null> {
   return native ? native.level() : Promise.resolve(null);
 }
 
-export const octaveAudioDebug = { state: () => native?.debugState?.(), remote: (command: string) => native?.debugRemote?.(command) };
+export const octaveAudioDebug = {
+  state: () => native?.debugState?.(),
+  remote: (command: string) => native?.debugRemote?.(command),
+  interrupt: (step: string) => native?.debugInterrupt?.(step),
+};

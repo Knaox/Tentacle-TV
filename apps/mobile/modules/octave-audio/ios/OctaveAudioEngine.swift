@@ -32,6 +32,10 @@ final class OctaveAudioEngine {
   var nextPreloaded = false
   var fade: FadeState?
   var wantsPlay = false
+  /// Le dernier « Lecture » reçu, et ce que le système rendra de lui-même à la fin d'une coupure
+  /// (`OctaveAudioEngine+Interruption.swift`).
+  var playAskedAt = Date.distantPast
+  var resumeDue = false
   var stalled = false
   var ended = false
   var error: String?
@@ -47,6 +51,8 @@ final class OctaveAudioEngine {
   var lastPublishedStatus = ""
   /// L'application derrière : la position ne se dit plus qu'au plus toutes les 5 s (`OctaveAudioEngine+Pace.swift`).
   var inBackground = false
+  /// Le téléphone verrouillé (ses fichiers protégés sont fermés) : aucune autre app ne peut alors se mettre à jouer.
+  var locked = false
   /// Ce que le moteur Tentacle sait déjà : l'état hors position, et la position, du dernier envoi.
   var sentMark: StateMark?
   var sentPositionMs: Double?
@@ -116,6 +122,7 @@ final class OctaveAudioEngine {
     error = nil
     stalled = false
     wantsPlay = true
+    playAskedAt = Date()
     recovery.reset()
     playedDurationMs = nil
     pendingPositionMs = startMs
@@ -179,6 +186,7 @@ final class OctaveAudioEngine {
   func setWantsPlay(_ play: Bool) {
     guard current != nil else { return }
     if play {
+      playAskedAt = Date()
       takeSystem()
       ensureSession()
     }

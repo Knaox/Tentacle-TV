@@ -6,6 +6,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { StatusBar } from "expo-status-bar";
+import { NavigationInk } from "@/kit/shell/NavigationInk";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { WhoBoard } from "@tentacle-tv/core/generated/WhoBoard";
 import type { WhoTile } from "@tentacle-tv/core/generated/WhoTile";
@@ -48,6 +49,7 @@ export const WhoPicker = memo(function WhoPicker(props: WhoPickerProps) {
   return (
     <SkinProvider mode="dark" face={look}>
       <StatusBar style="light" animated />
+      <NavigationInk ink="light" />
       <Picker {...props} onFace={setFace} />
     </SkinProvider>
   );

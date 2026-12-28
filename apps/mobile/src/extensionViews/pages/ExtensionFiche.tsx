@@ -99,8 +99,8 @@ function Body({ doc, header, view, seed }: { doc: ViewDocument | null; header: N
           {text ? <Txt kind="lead" tone="ink2" lines={3} style={st.story}>{text}</Txt> : null}
           {journey ? <JourneyRibbon journey={journey} named style={st.padJourney} /> : null}
           <View style={st.padActions}>
-            {lead ? <ActionButton action={lead} at={at} lead glass /> : null}
-            {others.map((action) => <ActionButton key={action.id} action={action} at={at} glass />)}
+            {lead ? <ActionButton action={lead} at={at} lead glass hushed /> : null}
+            {others.map((action) => <ActionButton key={action.id} action={action} at={at} glass hushed />)}
             {rounds.map((action) => <ActionRound key={action.id} action={action} at={at} glass />)}
           </View>
         </>
@@ -109,11 +109,11 @@ function Body({ doc, header, view, seed }: { doc: ViewDocument | null; header: N
   );
   const under = header === null ? <Waiting /> : pad ? null : (
     <View style={st.under}>
-      {lead ? <ActionButton action={lead} at={at} lead wide size="big" /> : null}
+      {lead ? <ActionButton action={lead} at={at} lead wide size="big" hushed /> : null}
       {journey ? <Panel loose style={st.journey}><JourneyRibbon journey={journey} named /></Panel> : null}
       {others.length + rounds.length > 0 ? (
         <View style={st.actions}>
-          {others.map((action, rank) => <View key={action.id} style={rank === others.length - 1 && shared ? st.share : st.whole}><ActionButton action={action} at={at} wide /></View>)}
+          {others.map((action, rank) => <View key={action.id} style={rank === others.length - 1 && shared ? st.share : st.whole}><ActionButton action={action} at={at} wide hushed /></View>)}
           {rounds.length > 0 ? <View style={shared ? st.rounds : st.roundsAlone}>{rounds.map((action) => <ActionRound key={action.id} action={action} at={at} />)}</View> : null}
         </View>
       ) : null}
