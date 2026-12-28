@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { HomeSceneModel } from "@tentacle-tv/core/generated/HomeSceneModel";
+import type { SceneTitle } from "@tentacle-tv/core/generated/SceneTitle";
 import { INK, useLooks, type SkinFace } from "@/kit";
+import { scenePages } from "./scenePages";
+
+const asked = ({ id, smallUrl }: SceneTitle) => ({ id, pictures: smallUrl ? [smallUrl] : [] });
+const NONE: ReturnType<typeof asked>[] = [];
 
 /** Au-delà, la scène paraît aux couleurs d'« Encre » : une image illisible ne la retient pas. */
 const PATIENCE_MS = 700;
 
-/** La scène et ses couleurs, ensemble : une peau par page, dans l'ordre. */
+/** La scène et ses couleurs, ensemble : une peau par page (`scenePages`), dans l'ordre. */
 export interface DressedScene {
   model: HomeSceneModel;
   faces: SkinFace[];
@@ -17,10 +22,7 @@ export interface DressedScene {
  * n'est pas prête.
  */
 export function useDressedScene(model: HomeSceneModel | null): DressedScene | null {
-  const titles = useMemo(
-    () => (model?.titles ?? []).map(({ id, smallUrl }) => ({ id, pictures: smallUrl ? [smallUrl] : [] })),
-    [model],
-  );
+  const titles = useMemo(() => (model?.titles ?? []).map(asked), [model]);
   const faces = useLooks(titles);
   const [late, setLate] = useState(false);
   const waiting = model !== null && faces === null;
@@ -33,7 +35,13 @@ export function useDressedScene(model: HomeSceneModel | null): DressedScene | nu
   const ink = useMemo(() => titles.map(({ id }) => ({ ...INK, id: `ink:${id}` })), [titles]);
   const kept = useRef<DressedScene | null>(null);
   const worn = faces ?? (late ? ink : null);
-  const dressed = useMemo(() => (model && worn ? { model, faces: worn } : null), [model, worn]);
+  // Les reprises que le bandeau ne montre pas : leurs couleurs viennent après, la scène ne les attend pas.
+  const others = useMemo(() => (model ? scenePages(model).slice(model.titles.length).map(asked) : []), [model]);
+  const later = useLooks(worn ? others : NONE);
+  const dressed = useMemo(() => {
+    if (!model || !worn) return null;
+    return { model, faces: [...worn, ...others.map(({ id }, i) => later?.[i] ?? { ...INK, id: `ink:${id}` })] };
+  }, [model, worn, others, later]);
   if (dressed) kept.current = dressed;
   return model ? (dressed ?? kept.current) : null;
 }
