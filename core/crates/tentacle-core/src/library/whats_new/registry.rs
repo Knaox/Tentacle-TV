@@ -13,6 +13,8 @@ use super::model::{Feature, Kind, Release};
 pub const WHATS_NEW_REVISIONS: &[(&str, u32)] = &[("1.50.0", 1)];
 
 pub const WHATS_NEW_RELEASES: &[Release] = &[
+    // 1.60.1 — un correctif (sous-titres image lus dans le fichier) : rien à montrer, l'entrée reste vide.
+    Release::new("1.60.1", &[]),
     // 1.60.0 — « Mue », la refonte du bureau : ses scènes sont dessinées par lui
     // (`tentacle-gpui-accounts/src/whats_new/scene/v160_*`). Rien sur les extensions ni sur les recommandations.
     // `/library` : la première bibliothèque de films, que l'interface trouve.
