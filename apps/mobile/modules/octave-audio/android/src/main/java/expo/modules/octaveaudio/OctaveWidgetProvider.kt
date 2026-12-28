@@ -14,7 +14,10 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.graphics.ColorUtils
 
-/** Le mini-lecteur de l'écran d'accueil : une bande (pochette, titre, lecture, suivant) ou un carré, selon la place qu'on lui donne. */
+/**
+ * Le mini-lecteur de l'écran d'accueil, selon la place qu'on lui donne : une bande (pochette, titre, lecture, suivant), un carré,
+ * ou, quand il n'y a ni largeur ni hauteur, le titre et son bouton.
+ */
 class OctaveWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         draw(context, manager, ids)
@@ -27,6 +30,10 @@ class OctaveWidgetProvider : AppWidgetProvider() {
     internal companion object {
         /** En dessous, le titre n'aurait plus de place entre la pochette et les boutons. */
         private const val STRIP_FROM_DP = 200
+        /** En dessous, le carré couperait son bouton. */
+        private const val SQUARE_FROM_DP = 110
+
+        private enum class Shape { STRIP, SQUARE, TINY }
 
         private fun ids(context: Context): IntArray =
             AppWidgetManager.getInstance(context)?.getAppWidgetIds(ComponentName(context, OctaveWidgetProvider::class.java)) ?: IntArray(0)
@@ -41,27 +48,38 @@ class OctaveWidgetProvider : AppWidgetProvider() {
         private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val now = OctaveWidgetStore.read(context)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val views = RemoteViews(mapOf(SizeF(100f, 60f) to face(context, now, strip = false), SizeF(STRIP_FROM_DP.toFloat(), 40f) to face(context, now, strip = true)))
-                manager.updateAppWidget(ids, views)
+                // Le lanceur prend la plus grande qui tient : la bande est donc dite aussi pour un widget large ET haut.
+                val strip = face(context, now, Shape.STRIP)
+                val wide = STRIP_FROM_DP.toFloat()
+                val tall = SQUARE_FROM_DP.toFloat()
+                val views = mapOf(SizeF(90f, 40f) to face(context, now, Shape.TINY), SizeF(90f, tall) to face(context, now, Shape.SQUARE), SizeF(wide, 40f) to strip, SizeF(wide, tall) to strip)
+                manager.updateAppWidget(ids, RemoteViews(views))
                 return
             }
             for (id in ids) {
-                val wide = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, STRIP_FROM_DP) >= STRIP_FROM_DP
-                manager.updateAppWidget(id, face(context, now, wide))
+                val options = manager.getAppWidgetOptions(id)
+                val shape = when {
+                    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, STRIP_FROM_DP) >= STRIP_FROM_DP -> Shape.STRIP
+                    // Debout, un widget a sa hauteur MAXIMALE (la minimale est celle du téléphone couché).
+                    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) >= SQUARE_FROM_DP -> Shape.SQUARE
+                    else -> Shape.TINY
+                }
+                manager.updateAppWidget(id, face(context, now, shape))
             }
         }
 
-        private fun face(context: Context, now: WidgetNow?, strip: Boolean): RemoteViews {
-            val views = RemoteViews(context.packageName, if (strip) R.layout.octave_widget_strip else R.layout.octave_widget_square)
+        private fun face(context: Context, now: WidgetNow?, shape: Shape): RemoteViews {
+            val views = RemoteViews(context.packageName, if (shape == Shape.SQUARE) R.layout.octave_widget_square else R.layout.octave_widget_strip)
             views.setTextViewText(R.id.octave_title, now?.title?.ifEmpty { null } ?: context.getString(R.string.octave_widget_name))
             views.setTextViewText(R.id.octave_artist, now?.artist ?: if (now == null) context.getString(R.string.octave_widget_empty) else "")
             val cover = now?.tint?.let { OctaveWidgetCover.rounded(context) }
             if (cover != null) views.setImageViewBitmap(R.id.octave_cover, cover) else views.setImageViewResource(R.id.octave_cover, R.drawable.octave_widget_note)
+            views.setViewVisibility(R.id.octave_cover, if (shape == Shape.TINY) View.GONE else View.VISIBLE)
             paint(context, views, now?.tint, bare = cover == null)
 
             val live = now != null
             views.setViewVisibility(R.id.octave_play, if (live) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.octave_next, if (now?.hasNext == true) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.octave_next, if (now?.hasNext == true && shape != Shape.TINY) View.VISIBLE else View.GONE)
             views.setImageViewResource(R.id.octave_play, if (now?.playing == true) R.drawable.octave_widget_pause else R.drawable.octave_widget_play)
             views.setContentDescription(R.id.octave_play, context.getString(if (now?.playing == true) R.string.octave_widget_pause else R.string.octave_widget_play))
             views.setOnClickPendingIntent(R.id.octave_root, touch(context, OctaveWidgetActivity.OPEN))
