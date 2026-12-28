@@ -5,7 +5,7 @@
  * UNE planche à la fois : elles pèsent 1 à 2 Mo, et une carte qui n'est plus à l'écran quand son tour vient ne lit rien. En
  * économie de données, aucune ne part : la carte garde l'image du titre. Une planche refusée ne se redemande pas de la séance.
  */
-import { isDataSaverActive } from "@tentacle-tv/api-client";
+import { isDataSaverActive } from "@/offline/dataSaverStore";
 import { cutStill, knownStill, stillName } from "@tentacle-tv/core-native";
 import { setStillSource, type StillFrame, type StillSource } from "@/kit";
 

@@ -18,17 +18,21 @@ async function textOf(url: string, signal: AbortSignal): Promise<string> {
   return response.ok ? response.text() : "";
 }
 
-async function readCues(file: PlayerSubtitleFile, signal: AbortSignal): Promise<readonly SubtitleCue[]> {
+/** Les répliques d'un texte, tirées par le moteur ; `srt` : à convertir d'abord. */
+export async function cuesIn(text: string, srt: boolean): Promise<readonly SubtitleCue[]> {
   const door = readyCoreDoor();
   if (!door) return NONE;
-  let vtt = await textOf(file.url, signal);
-  if (file.codec === "srt" || file.codec === "subrip") {
+  let vtt = text;
+  if (srt) {
     const converted = await askCore(door, { domain: "playback", type: "srtToVtt", srt: vtt });
     vtt = converted.ok ? converted.data : "";
   }
   const cues = await askCore(door, { domain: "playback", type: "parseVttCues", vtt });
   return cues.ok ? cues.data : NONE;
 }
+
+const readCues = async (file: PlayerSubtitleFile, signal: AbortSignal): Promise<readonly SubtitleCue[]> =>
+  cuesIn(await textOf(file.url, signal), file.codec === "srt" || file.codec === "subrip");
 
 export function useCues(subtitle: PlayerSubtitle, files: readonly PlayerSubtitleFile[]): readonly SubtitleCue[] {
   const file = subtitle.kind === "file" ? files.find((known) => known.key === subtitle.key) : undefined;
