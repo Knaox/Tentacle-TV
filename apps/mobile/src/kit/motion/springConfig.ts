@@ -23,6 +23,8 @@ export const SPRINGS = {
   settle: { period: 0.34, damping: 0.86 },
   /** Ce qui dérivait pendant un écran qu'on referme rejoint son axe. */
   drift: { period: 0.34, damping: 1 },
+  /** Ce qui suit un doigt sans lui coller : un rien de retard, aucun rebond. */
+  finger: { period: 0.16, damping: 1 },
   row: { period: 0.32, damping: 1 },
   /** Une carte lancée. */
   card: { period: 0.36, damping: 0.72 },
