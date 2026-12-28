@@ -20,7 +20,6 @@ import { onKeyboard } from "@/kit/shell/keyboard";
 import { useSheetOpen } from "@/kit/shell/sheet/sheetStore";
 import { useShell } from "@/kit/shell/shellStore";
 import { readWhoGate, subscribeWhoGate } from "@/family/who/whoGate";
-import { useOctaveMode } from "@/octave/mode/octaveModeStore";
 import { setRoomSheet } from "../session/roomSheets";
 import { useRoomChat, useRoomSession } from "../session/roomStore";
 import { AwayNoteCard } from "./AwayNoteCard";
@@ -40,11 +39,10 @@ export const AwayRoom = memo(function AwayRoom() {
 function Away() {
   const chat = useRoomChat();
   const selfId = useRoomSession()?.selfId ?? null;
-  const music = useOctaveMode();
   const landed = useBootIntroLanded();
   const home = useSyncExternalStore(subscribeWhoGate, readWhoGate, readWhoGate).phase === "closed";
   const path = usePathname();
-  const place = awayPlace(path, { inRoom: landed && home, music });
+  const place = awayPlace(path, landed && home);
   const carried = useDoorCarried() && isHomePath(path);
   const typing = useKeyboardUp();
   const sheet = useSheetOpen();

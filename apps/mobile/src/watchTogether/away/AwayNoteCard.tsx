@@ -87,7 +87,7 @@ const st = StyleSheet.create({
   lane: { position: "absolute", right: 0, alignItems: "center", paddingHorizontal: 14 },
   width: { width: "100%" },
   card: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingLeft: 13, paddingRight: 16, paddingVertical: 10 },
-  ground: { borderRadius: 26, opacity: 0.86 },
+  ground: { borderRadius: 26, opacity: 0.95 },
   under: { position: "absolute", left: 16, right: 16, bottom: -6, height: 40, borderRadius: 22, opacity: 0.72 },
   bell: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
   said: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
