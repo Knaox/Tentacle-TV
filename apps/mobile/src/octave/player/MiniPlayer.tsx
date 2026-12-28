@@ -1,7 +1,8 @@
 /**
  * LE MINI-LECTEUR DE L'APP, posé par la coquille (`kit/shell`) dans les deux modes : au-dessus de la barre, glissé entre
  * l'onglet et la loupe quand elle se replie, dans la colonne d'une tablette (repliée : la pochette seule). Un appui ouvre « À
- * l'écoute » sans changer de mode ; de côté, un autre titre ; vers le bas, la musique s'arrête ; un appui long ouvre ses gestes.
+ * l'écoute » sans changer de mode ; de côté, un autre titre ; vers le bas ou par sa croix, la musique s'arrête ; un appui long
+ * ouvre ses gestes.
  */
 import { memo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
@@ -15,6 +16,7 @@ import { TrackMenu } from "./menu/TrackMenu";
 import { music } from "./music";
 import { openListening } from "./openListening";
 import { PlayedLine } from "./PlayedLine";
+import { stopMusic } from "./stopMusic";
 import { useCover } from "./useCover";
 import { useMiniGestures } from "./useMiniGestures";
 import { useMusic } from "./useMusic";
@@ -33,7 +35,10 @@ export const MiniPlayer = memo(function MiniPlayer({ layout }: MiniPlayerProps) 
   );
 });
 
-const COVER = { bar: 44, folded: 46, column: 40 } as const;
+const COVER = { bar: 44, folded: 40, column: 40 } as const;
+/** Lecture, suivant, croix. Repliée entre l'onglet et la loupe, la barre n'a pas la place du suivant : le glisser de côté y suffit. */
+const BUTTON = { bar: 40, folded: 38, column: 34 } as const;
+const CROSS = { bar: 34, folded: 30, column: 30 } as const;
 const RADIUS = { bar: 29, folded: 31, column: 16 } as const;
 
 function useTitles() {
@@ -59,7 +64,7 @@ const Mini = memo(function Mini({ layout, onHold }: { layout: Exclude<MiniLayout
   const { mode } = useSkin();
   const word = glassInks(mode).word;
   const [width, setWidth] = useState(0);
-  const { gesture, content, whole } = useMiniGestures({ hasNext, lifts: !column });
+  const { gesture, content, whole, leave } = useMiniGestures({ hasNext, lifts: !column });
   const radius = RADIUS[layout];
   return (
     <GestureDetector gesture={gesture}>
@@ -74,8 +79,9 @@ const Mini = memo(function Mini({ layout, onHold }: { layout: Exclude<MiniLayout
               </View>
             </Press>
           </Animated.View>
-          <RoundButton kind="quiet" size={column ? 36 : 42} icon={playing ? "pause-fill" : "play-fill"} label={t(playing ? "player.pause" : "player.play")} onPress={music.toggle} />
-          {layout === "folded" ? null : <RoundButton kind="quiet" size={column ? 34 : 42} icon="skip_forward-fill" label={t("player.next")} disabled={!hasNext} onPress={music.next} />}
+          <RoundButton kind="quiet" size={BUTTON[layout]} icon={playing ? "pause-fill" : "play-fill"} label={t(playing ? "player.pause" : "player.play")} onPress={music.toggle} />
+          {layout === "folded" ? null : <RoundButton kind="quiet" size={BUTTON[layout]} icon="skip_forward-fill" label={t("player.next")} disabled={!hasNext} onPress={music.next} />}
+          <RoundButton kind="quiet" size={CROSS[layout]} icon="x-bold" label={t("listening.stop")} onPress={leave} />
           {width > 0 ? <PlayedLine width={width} /> : null}
         </Ground>
       </Animated.View>
@@ -100,11 +106,14 @@ function CoverAlone({ onHold }: { onHold: () => void }) {
   const { styles } = useSkin();
   const playing = useMusic((view) => view.snapshot.wantsPlay);
   return (
-    <Press label={t("listening.open", { title: spoken })} holdLabel={t("listening.more")} onPress={openListening} onLongPress={onHold} style={st.alone}>
-      <Cover size={46} radius={12} />
-      {/* La pochette seule ne dit pas si elle joue : une pastille le dit. */}
-      <Animated.View style={[st.state, styles.fill.bg1]}><Icon name={playing ? "play-fill" : "pause-fill"} size={9} tone="key" /></Animated.View>
-    </Press>
+    <View style={st.alone}>
+      <Press label={t("listening.open", { title: spoken })} holdLabel={t("listening.more")} onPress={openListening} onLongPress={onHold}>
+        <Cover size={46} radius={12} />
+        {/* La pochette seule ne dit pas si elle joue : une pastille le dit. */}
+        <Animated.View style={[st.state, styles.fill.bg1]}><Icon name={playing ? "play-fill" : "pause-fill"} size={9} tone="key" /></Animated.View>
+      </Press>
+      <Press label={t("listening.stop")} onPress={stopMusic} hitSlop={10} style={[st.cross, styles.fill.bg1]}><Icon name="x-bold" size={10} tone="ink" /></Press>
+    </View>
   );
 }
 
@@ -118,5 +127,6 @@ const st = StyleSheet.create({
   openColumn: { gap: 10 },
   titles: { flex: 1, minWidth: 0 },
   alone: { flex: 1, alignItems: "center", justifyContent: "center" },
-  state: { position: "absolute", right: 0, bottom: 4, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  cross: { position: "absolute", right: 0, top: -2, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  state: { position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
 });

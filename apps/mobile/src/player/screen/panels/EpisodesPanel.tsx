@@ -6,10 +6,11 @@ import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { PlaybackEpisodesRow } from "@tentacle-tv/core/generated/PlaybackEpisodesRow";
 import type { PlaybackEpisodesSeason } from "@tentacle-tv/core/generated/PlaybackEpisodesSeason";
 import type { PlaybackWatchItem } from "@tentacle-tv/core/generated/PlaybackWatchItem";
-import { Bone, Button, Chips, Gutter, Txt } from "@/kit";
+import { Bone, Button, Gutter, Txt, useKitSize } from "@/kit";
 import { Sheet, SheetGuard, useSheetScroll } from "@/kit/shell";
 import { EPISODE_ROW, EpisodeRow } from "./EpisodeRow";
-import { PanelTitle } from "./PlayerPanel";
+import { TitleMark } from "../chrome/TitleMark";
+import { SeasonChips } from "./SeasonChips";
 
 interface Props {
   visible: boolean;
@@ -33,6 +34,7 @@ function Episodes({ item, onClose, onPick }: Omit<Props, "visible">) {
   const { t } = useTranslation("player");
   const [season, setSeason] = useState<string | null>(null);
   const { seriesId, seasonId, itemId } = item;
+  const { pad } = useKitSize();
   // Un autre épisode s'ouvre : le panneau revient à SA saison.
   useEffect(() => setSeason(null), [itemId]);
   const panel = useCoreQuery(seriesId
@@ -51,9 +53,9 @@ function Episodes({ item, onClose, onPick }: Omit<Props, "visible">) {
   return (
     <>
       <Gutter style={st.head}>
-        <PanelTitle>{item.title}</PanelTitle>
+        <TitleMark title={item.title} logo={item.logoUrl} size="section" height={pad ? 52 : 44} max={pad ? 260 : 220} style={st.title} />
         {seasons.current.length > 1 ? (
-          <Chips options={seasons.current.map((one) => ({ key: one.id, label: nameOf(one) }))} value={shown} onChange={setSeason} label={t("panels.episodesTitle")} />
+          <SeasonChips seasons={seasons.current.map((one) => ({ key: one.id, label: nameOf(one) }))} value={shown} onChange={setSeason} label={t("panels.episodesTitle")} />
         ) : null}
       </Gutter>
       {panel.status === "ready" ? <List key={shown} episodes={panel.data.episodes} onPick={pick} /> : (
@@ -109,6 +111,7 @@ function List({ episodes, onPick }: { episodes: readonly PlaybackEpisodesRow[]; 
 
 const st = StyleSheet.create({
   head: { paddingTop: 14, paddingBottom: 12, gap: 6 },
+  title: { marginBottom: 8 },
   waiting: { paddingBottom: 26 },
   refused: { gap: 12, alignItems: "flex-start", paddingVertical: 10 },
   bone: { marginBottom: 16 },

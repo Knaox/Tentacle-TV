@@ -7,13 +7,14 @@ import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
-import { useCoreQuery, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { AvatarCharacter } from "@tentacle-tv/core/generated/AvatarCharacter";
 import { Button, Grid, Press, Txt, useKitSize } from "@/kit";
 import { toast } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { MyFace, ProfileFace } from "@/family/face/ProfileFace";
 import { useFamilyWords } from "@/family/page/familyWords";
+import { getAppSession } from "@/session/appSession";
 import { AVATAR_IMAGES } from "../avatarAssets.generated";
 import { characterPhoto, pickLibraryPhoto } from "../photoSources";
 import type { PhotoTarget } from "../photoTarget";
@@ -35,7 +36,6 @@ const WARN = "warning_circle-regular";
 export function AvatarGallery({ target, onDone }: AvatarGalleryProps) {
   const { t } = useTranslation(["avatars", "profile"]);
   const { refusal } = useFamilyWords();
-  const { storage } = useTentacleConfig();
   const { pad } = useKitSize();
   const troupe = useCoreQuery(TROUPE).data?.characters ?? [];
   const { send, sending } = useSendPhoto(target);
@@ -58,8 +58,8 @@ export function AvatarGallery({ target, onDone }: AvatarGalleryProps) {
 
   const take = useCallback((id: string) => {
     haptic("commit");
-    void send(() => characterPhoto(id, storage.getItem("tentacle_server_url") ?? "")).then(settle);
-  }, [send, settle, storage]);
+    void send(() => characterPhoto(id, getAppSession().serverUrl ?? "")).then(settle);
+  }, [send, settle]);
   const touch = useCallback((id: string) => {
     if (id === seen) return take(id);
     haptic("select");

@@ -5,7 +5,7 @@
 import { memo, useMemo, useState } from "react";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
+import { useAppSession } from "@/session/useAppSession";
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { MyFace } from "@/family/face/ProfileFace";
 import { useMyFace } from "@/family/face/useMyFace";
@@ -31,7 +31,7 @@ function useOwnPin(): { shown: boolean; hasPin: boolean } | null {
 export const AccountProfile = memo(function AccountProfile() {
   const { t } = useTranslation("octaveShell");
   const router = useRouter();
-  const { storage } = useTentacleConfig();
+  const { serverUrl } = useAppSession();
   const face = useMyFace();
   const ctx = useProfileContext();
   const pin = useOwnPin();
@@ -39,7 +39,7 @@ export const AccountProfile = memo(function AccountProfile() {
   const [pinOpen, setPinOpen] = useState(false);
   const online = !ctx.offline;
   const rows = useMemo(() => accountProfileRows({ catalogIds: accountCatalogIds(ctx), pin, online }), [ctx, pin, online]);
-  const host = serverHost(storage.getItem("tentacle_server_url") ?? "");
+  const host = serverHost(serverUrl ?? "");
   return (
     <>
       <Caption>{t("account.profileGroup")}</Caption>

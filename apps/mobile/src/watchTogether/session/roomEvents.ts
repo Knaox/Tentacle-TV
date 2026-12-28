@@ -9,7 +9,7 @@ import type { WtAffinitySaid } from "@tentacle-tv/core/generated/WtAffinitySaid"
 import type { WtFollow } from "@tentacle-tv/core/generated/WtFollow";
 import { toast } from "@/kit/shell";
 import type { IconName } from "@/kit";
-import { pushWtNotice } from "../notices/wtNotices";
+import { WT_NOTICE_TTL_MS, pushWtNotice } from "../notices/wtNotices";
 import { affinityWords } from "../affinity/affinityWords";
 import { AFFINITY, HALL, isWatching, openAffinityPage, pathNow, watchTogether } from "./roomPaths";
 import { showRoom } from "./roomStore";
@@ -18,7 +18,7 @@ const ICON: Record<string, IconName> = { success: "check-bold", error: "warning_
 
 export function sayInRoom(tone: string, text: string): void {
   if (isWatching()) pushWtNotice(tone === "success" || tone === "error" ? tone : "info", text);
-  else toast({ text, icon: ICON[tone] ?? ICON.info });
+  else toast({ text, icon: ICON[tone] ?? ICON.info, duration: WT_NOTICE_TTL_MS });
 }
 
 const say = (said: WtAffinitySaid) => affinityWords(said, i18n.t.bind(i18n));

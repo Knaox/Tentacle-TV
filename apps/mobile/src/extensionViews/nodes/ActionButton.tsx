@@ -1,9 +1,9 @@
 /** Un geste d'une vue, en bouton : il dit « en cours » dès qu'on le touche. `lead` : LE geste de l'écran, en dégradé. */
 import { memo } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { Button, RoundButton, ToggleButton, type ButtonKind, type ButtonSize } from "@/kit";
+import { Bone, Button, RoundButton, ToggleButton, type ButtonKind, type ButtonSize } from "@/kit";
 import { actionIcon, markOf } from "../act/looks";
-import { useRunning, useViewScope, type ActOptions } from "../act/ViewScope";
+import { useRunning, useUnsure, useViewScope, type ActOptions } from "../act/ViewScope";
 import type { ViewAction, ViewValue } from "../types";
 
 interface ActionButtonProps {
@@ -17,12 +17,19 @@ interface ActionButtonProps {
   glass?: boolean;
   size?: ButtonSize;
   wide?: boolean;
+  /** Dans la tête d'une fiche : une offre montrée de mémoire garde sa place sans rien dire. Ailleurs, elle attend au toucher. */
+  hushed?: boolean;
 }
 
-export const ActionButton = memo(function ActionButton({ action, at, values, from, lead, glass, size, wide }: ActionButtonProps) {
+/** À peu près la largeur d'un bouton et de son libellé. */
+const HUSHED = 190;
+
+export const ActionButton = memo(function ActionButton({ action, at, values, from, lead, glass, size, wide, hushed }: ActionButtonProps) {
   const { act } = useViewScope();
   const busy = useRunning(at, action.id);
   const kind: ButtonKind = lead && action.tone === "primary" ? "action" : glass ? "glass" : action.tone === "quiet" && !wide ? "quiet" : "plain";
+  const unsure = useUnsure(action);
+  if (hushed && unsure) return <Bone width={wide ? "100%" : HUSHED} height={size === "big" ? 56 : 50} radius={28} />;
   return (
     <Button kind={kind} size={size} wide={wide} icon={actionIcon(action)} busy={busy} disabled={action.disabled} onPress={() => act(action, { at, values: values?.(), from })}>
       {action.label}

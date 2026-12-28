@@ -11,7 +11,6 @@ import { Bone, Button, Panel, Row, SegmentRow, SwitchRow, Txt } from "@/kit";
 import { ChoiceRow } from "../parts/ChoiceSheet";
 import { useRefused } from "../parts/useRefused";
 import type { SectionProps } from "./SectionBody";
-import { LanguageRow } from "./LanguageRow";
 
 const READ = { domain: "accounts", type: "handheldPlayback" } as const;
 
@@ -71,7 +70,6 @@ export function AccountPlayback({ has, children }: Pick<SectionProps, "has"> & {
         {view?.stillWatching?.settings.enabled && has("stillWatching") ? <Durations still={view.stillWatching} which="countdown" set={set} /> : null}
         {view?.stillWatching?.settings.enabled && has("stillWatching") ? <Trial /> : null}
         {children}
-        {has("language") ? <LanguageRow onChoose={(value) => void set({ setting: "language", value })} /> : null}
       </Panel>
       {!view ? <Txt kind="note" tone="ink3" style={st.kept}>{t("me.accountSilent")}</Txt> : view.kept ? <Txt kind="note" tone="ink3" style={st.kept}>{t("me.keptHere")}</Txt> : null}
     </>

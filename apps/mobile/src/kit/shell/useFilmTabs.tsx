@@ -68,12 +68,12 @@ export function useFilmTabs(current: string, stacked: boolean) {
       offline ? null : { key: "for-you", label: t("forYou"), icon: glyph("sparkle-regular", "sparkle-fill"), onPress: () => press("for-you") },
       offline ? null : { key: "libraries", label: t("library"), icon: glyph("film_strip-regular", "film_strip-fill"), onPress: () => press("libraries") },
       offline || !hasExtensions ? null : {
-        key: "extensions", label: extensionLabel, borrowed: !multiPlugin, count: extensionCount, onPress: () => press("extensions"), onLongPress: listeners.tabLongPress,
+        key: "extensions", label: extensionLabel, borrowed: !multiPlugin, count: extensionCount, onPress: () => press("extensions"), onLongPress: listeners.tabLongPress, opens: multiPlugin,
         icon: multiPlugin
           ? glyph("puzzle_piece-regular", "puzzle_piece-fill")
           : (active, size, lit = "key") => <ExtensionGlyph name={extensionIcon} tone={active ? lit : "ink2"} size={size} />,
       },
-      { key: "profile", label: t("me"), icon: (active) => <MyFace active={active} />, onPress: () => press("profile") },
+      { key: "profile", label: t("me"), face: true, icon: (active) => <MyFace active={active} size={FACE} gap={0} />, onPress: () => press("profile") },
     ];
     return all.filter((tab): tab is ShellTab => tab !== null);
   }, [offline, t, to, hasExtensions, extensionLabel, extensionIcon, extensionCount, multiPlugin, listeners, press]);
@@ -92,10 +92,13 @@ export function ExtensionGlyph({ name, tone, size }: { name: keyof typeof Feathe
   return <Feather name={name} size={size - 1} color={color(tone)} />;
 }
 
+/** Dans la barre : aussi grand que son mot le permet, le liseré au plus près. À 24, avec son écart, il paraissait écrasé par les icônes. */
+const FACE = 28;
+
 /** Mon visage : celui du profil en cours. */
-export function MyFace({ active, size = 24 }: { active: boolean; size?: number }) {
+export function MyFace({ active, size = 24, gap }: { active: boolean; size?: number; gap?: number }) {
   const jellyfinBase = useJellyfinBase();
   const user = useStoredUser();
   const photo = user ? profilePhotoUrl(jellyfinBase, user.Id, user.PrimaryImageTag) : null;
-  return <Face picture={photo} name={user?.Name ?? ""} size={size} selected={active} />;
+  return <Face picture={photo} name={user?.Name ?? ""} size={size} selected={active} gap={gap} />;
 }

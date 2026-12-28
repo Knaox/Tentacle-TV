@@ -31,6 +31,8 @@ public class OctaveAudioModule: Module {
       audio.queue.async { promise.resolve(BridgeJson.string(audio.debugSnapshot())) }
     }
 
+    Function("debugInterrupt") { (step: String) in OctaveAudioEngine.debugInterrupt(step) }
+
     Function("debugRemote") { (command: String) in
       let audio = OctaveAudioEngine.shared
       audio.queue.async {

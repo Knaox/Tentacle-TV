@@ -11,5 +11,7 @@ export default {
   fade: "Fondu",
   fadeNote: "Les titres se passent le relais sans silence.",
   stop: "Arrêter la musique",
+  /** Le même geste en un mot, sur « À l'écoute ». */
+  stopShort: "Arrêter",
   stopped: "Musique arrêtée",
 };

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useUserId } from "@tentacle-tv/api-client";
+import { useStoredUser } from "@/auth/useStoredUser";
 import { setLiveHidden, startLiveTransfers } from "./liveController";
 
 interface Props {
@@ -19,7 +19,7 @@ interface Props {
  * quand aucun écran ne rend.
  */
 export function OfflineLiveActivity({ ownerUserId, hidden = false }: Props = {}) {
-  const sessionUserId = useUserId();
+  const sessionUserId = useStoredUser()?.Id ?? null;
   const userId = ownerUserId === undefined ? sessionUserId : ownerUserId;
   useEffect(() => {
     if (userId === null) return;

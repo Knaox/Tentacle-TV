@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
 import type { ExtTone } from "@tentacle-tv/core/generated/ExtTone";
 import type { LibraryAbsentSheet } from "@tentacle-tv/core/generated/LibraryAbsentSheet";
-import { ActionRow, Button, NamedAction, OptionRow, Tag, ToggleButton, Txt, type TagTone } from "@/kit";
+import { ActionRow, Bone, Button, NamedAction, OptionRow, Tag, ToggleButton, Txt, type TagTone } from "@/kit";
 import { toast } from "@/kit/shell";
 import { TenStars } from "@/components/rating/TenStars";
 import { SeasonPickBody } from "@/components/seasons/SeasonPickBody";
@@ -75,9 +75,8 @@ export const AbsentTitleSheet = memo(function AbsentTitleSheet({ ask }: { ask: A
       </SheetHead>
       {ask.why ? <WhyRow>{ask.why}</WhyRow> : null}
       {sheet?.overview ? <Txt tone="ink2" lines={4} style={st.story}>{sheet.overview}</Txt> : null}
-      {status === "loading" || offer ? (
-        <Button kind="action" icon="plus-bold" wide busy={request.pending} disabled={!offer} onPress={onRequest}>{offer?.label ?? t("request")}</Button>
-      ) : null}
+      {/* Pas encore su : sa place, sans dire « Demander » d'un titre peut-être déjà demandé. */}
+      {offer ? <Button kind="action" icon="plus-bold" wide busy={request.pending} onPress={onRequest}>{offer.label}</Button> : status === "loading" ? <Bone height={50} radius={25} /> : null}
       {known.length > 0 ? (
         <View style={st.marks}>
           <ActionRow>

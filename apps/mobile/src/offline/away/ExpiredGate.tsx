@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { useUserId } from "@tentacle-tv/api-client";
+import { useStoredUser } from "@/auth/useStoredUser";
 import { Button, Gutter, Message, SkinProvider, TextLink, useSkin } from "@/kit";
 import { TIME } from "@/kit/motion";
 import { sayIfStill } from "../home/StatePanel";
@@ -22,7 +22,7 @@ const RECHECK_MS = 60_000;
 export function ExpiredGate() {
   const keeping = useKeepingHere();
   const offline = useOfflineMode() && keeping;
-  const userId = useUserId();
+  const userId = useStoredUser()?.Id ?? null;
   const [expired, setExpired] = useState(false);
   useEffect(() => {
     if (!offline || !userId) {

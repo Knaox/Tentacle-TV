@@ -57,6 +57,12 @@ extension OctaveAudioEngine {
     _ = center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { [weak self] _ in
       self?.queue.async { self?.enterForeground() }
     }
+    _ = center.addObserver(forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: nil) { [weak self] _ in
+      self?.queue.async { self?.locked = true }
+    }
+    _ = center.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: nil) { [weak self] _ in
+      self?.queue.async { self?.locked = false }
+    }
     DispatchQueue.main.async { [weak self] in
       let background = UIApplication.shared.applicationState == .background
       self?.queue.async { self?.inBackground = background }
