@@ -7,7 +7,7 @@ import type { HomeRowKind } from "@tentacle-tv/core/generated/HomeRowKind";
 import type { HomeRowModel } from "@tentacle-tv/core/generated/HomeRowModel";
 import type { HomeRowSource } from "@tentacle-tv/core/generated/HomeRowSource";
 import { Rail, Section, WaitingRail } from "@/kit";
-import { LibraryPoster, LibraryWide, usePosterWidth, type CardDensity } from "@/components/titles/LibraryCard";
+import { LibraryPoster, LibraryWide, usePosterWidth, useWideWidth, type CardDensity } from "@/components/titles/LibraryCard";
 import { ROW_IMAGES } from "@/components/titles/imageSizes";
 import { ExtensionSlot } from "@/extensionViews/pages/ExtensionSlot";
 import { HomeRecoRow } from "./HomeRecoRow";
@@ -48,14 +48,16 @@ function LibraryRow({ row, source, density, onEmpty }: HomeRowProps & { source: 
     domain: "library", type: "homeRowCards", row: source, imageSizes: ROW_IMAGES,
     parentId: row.library?.id ?? null, collectionType: row.library?.collectionType ?? null,
   });
-  const width = usePosterWidth(density);
   const wide = row.shape === "landscape";
+  const poster = usePosterWidth(density);
+  const lying = useWideWidth(density);
+  const width = wide ? lying : poster;
   const { status, data } = cards;
   const empty = status === "refused" || (data !== undefined && data.length === 0);
   useEffect(() => { if (status !== "loading") onEmpty(row.key, empty); }, [status, empty, onEmpty, row.key]);
   const seeAll = row.seeAll;
   const more = useCallback(() => { if (seeAll) router.push(seeAll as Href); }, [router, seeAll]);
-  const render = useMemo(() => (card: CardModel) => (wide ? <LibraryWide card={card} /> : <LibraryPoster card={card} density={density} />), [wide, density]);
+  const render = useMemo(() => (card: CardModel) => (wide ? <LibraryWide card={card} density={density} /> : <LibraryPoster card={card} density={density} />), [wide, density]);
   if (empty) return null;
   return (
     <Section
@@ -63,8 +65,8 @@ function LibraryRow({ row, source, density, onEmpty }: HomeRowProps & { source: 
       more={seeAll ? t("common:seeAll") : undefined} onMore={more}
     >
       {data
-        ? <Rail items={data} keyOf={keyOf} render={render} itemWidth={wide ? undefined : width} />
-        : <WaitingRail width={wide ? 236 : width} height={wide ? 133 : width * 1.5} />}
+        ? <Rail items={data} keyOf={keyOf} render={render} itemWidth={width} />
+        : <WaitingRail width={width} height={wide ? (width * 9) / 16 : width * 1.5} />}
     </Section>
   );
 }
