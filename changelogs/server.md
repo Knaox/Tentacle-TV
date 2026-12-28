@@ -10,6 +10,18 @@ livré par ce workflow : une livraison serveur reprend celui de l'image en
 service. Il ne change que par `webos.yml`, qui reconstruit alors l'image — ses
 notes vont dans `changelogs/server-webos.md`, pas ici.
 
+## [1.61.0]
+<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Rien sur les extensions. -->
+### FR
+- Moins de trafic pendant un film : vos autres appareils rafraîchissent leur accueil toutes les trente secondes, au lieu de toutes les cinq à dix ; un arrêt ou un « vu » se voient toujours en quelques secondes
+- Recommandations : quand elles sont coupées ou pas encore prêtes, leur page ne se recalcule plus à chaque lecture
+- Connexion rapide : le serveur sait connecter un téléphone depuis un ordinateur déjà connecté, par QR code ou par six chiffres ; l'option arrivera avec une prochaine version de l'application de bureau
+
+### EN
+- Less traffic during a movie: your other devices refresh their home screen every thirty seconds instead of every five to ten; stopping or marking as watched still shows within seconds
+- Recommendations: when they are turned off or not ready yet, their page is no longer recomputed on every read
+- Quick Connect: the server can sign in a phone from a computer that is already connected, with a QR code or six digits; the option will come with a future version of the desktop app
+
 ## [1.60.0]
 <!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Rien sur les extensions. -->
 ### FR
