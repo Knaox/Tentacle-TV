@@ -13,6 +13,12 @@
 // (cran store, entrée `mandatory`, 25/12), le flux porte en plus un PLANCHER à cette version : tout
 // appareil plus ancien bloque. Le plancher et la dernière importante en service sont REPORTÉS par
 // `deliveryManifest` : une livraison normale suivante garde l'obligatoire de celle-ci.
+//
+// LA BÊTA SUIT LA STABLE (28/12). Le cran store publie DEUX flux : `stable`, puis `beta` avec les
+// mêmes archives. Il remplace les fichiers de la Release sous leurs noms : sans cela, `beta.json`
+// garderait les empreintes des fichiers disparus (téléchargement refusé) et une app bêta se dirait à
+// jour, une version derrière la stable. Une bêta déjà en avance n'est pas touchée (`betaAhead`). Le
+// paquet reste compilé `stable` : l'app bêta retient son canal elle-même (`app_update/beta.rs`).
 import { releaseLabel } from './desktop-feed.mjs';
 import { compareVersions, isVersion } from './versions.mjs';
 
@@ -34,6 +40,27 @@ export function releaseChannel(cran) {
   const channel = RELEASE_CHANNEL_OF[cran];
   if (!channel) throw new Error(`cran « ${cran ?? ''} » : le flux de livraison ne vaut qu'aux crans test et store`);
   return channel;
+}
+
+/** Les flux qu'un cran publie, dans l'ordre : au cran store, la bêta suit la stable. */
+export const RELEASE_FEEDS_OF = Object.freeze({ test: Object.freeze(['beta']), store: Object.freeze(['stable', 'beta']) });
+
+/** Le flux demandé (`--feed`), ou celui du cran ; une erreur si ce cran ne le publie pas. */
+export function releaseFeed(cran, feed) {
+  const channel = releaseChannel(cran);
+  if (!feed) return channel;
+  if (!RELEASE_FEEDS_OF[cran].includes(feed)) throw new Error(`cran « ${cran} » : il ne publie pas le flux « ${feed} »`);
+  return feed;
+}
+
+/**
+ * La bêta en service est-elle EN AVANCE sur la stable livrée ? Une version plus haute, ou la même
+ * avec un build plus récent. Rien n'est alors publié : ses appareils ont mieux que cette stable.
+ */
+export function betaAhead({ served, version, build }) {
+  if (!isVersion(served?.version)) return false;
+  const order = compareVersions(served.version, version);
+  return order > 0 || (order === 0 && Number.isSafeInteger(served.build) && served.build > build);
 }
 
 /** Le fichier du flux d'un canal, dans le dépôt (sur `main`). */

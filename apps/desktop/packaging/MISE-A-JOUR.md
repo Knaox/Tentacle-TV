@@ -168,7 +168,9 @@ adresse `<TENTACLE_UPDATE_FEED_BASE>/<canal>.json` (`update-defaults.env`), et p
 `updates/desktop/<canal>.json` sur `main` EN DERNIER (job `release-feed`) : chaque format de la
 Release (AppImage, deb, rpm, pacman), niveau normal, plancher reporté, relu par
 `tentacle-update-verify`, archives retéléchargées. Au cran store, Linux se RECONSTRUIT (jamais repris
-du cran test : son binaire lit `beta`). Détail : `CI-PROPOSITION.md`, § 8.
+du cran test : son binaire lit `beta`), et `beta.json` suit la stable avec les mêmes archives, sauf si
+la bêta est déjà en avance (28/12). Une installation bêta retient son canal : elle y reste sous le
+paquet de la stable. Détail : `CI-PROPOSITION.md`, § 8.
 
 ## La clé (gestes de Damien)
 

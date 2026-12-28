@@ -44,7 +44,8 @@
 #             Linux : le même plancher, dans le flux signé `stable`.
 #             Linux : Release publiée et manifeste patché — PAS tant que le bureau GPUI
 #             n'y lit pas la vidéo (`apps/desktop/packaging/linux/READY`, voir `prepare`) ;
-#             paquets compilés sur le flux signé `stable`, publié en dernier (`release-feed`).
+#             paquets compilés sur le flux signé `stable`, publié en dernier (`release-feed`) ; le
+#             flux `beta` le suit avec les mêmes archives, sauf s'il sert déjà mieux (28/12).
 #
 # `promote` (par défaut vrai, au cran store) reprend ce qui a déjà été testé :
 # macOS soumet le DERNIER build TestFlight de la version. Windows et Linux font
@@ -1207,6 +1208,11 @@ jobs:
   # chaque archive), les archives RETÉLÉCHARGÉES et comparées — alors seulement
   # `updates/desktop/<canal>.json` est poussé sur `main`. Niveau normal ; le plancher et la dernière
   # importante en service sont reportés. Règles : `.github/scripts/lib/desktop-feed-release.mjs`.
+  #
+  # AU CRAN STORE, DEUX FLUX (28/12) : `stable`, puis `beta` avec les mêmes archives. La Release vient
+  # d'en remplacer les fichiers sous leurs noms : laissé tel quel, `beta.json` nommait des empreintes
+  # disparues, et une app bêta se disait à jour une version derrière la stable. Une bêta déjà en
+  # avance reste en service (`publish=false`). L'un après l'autre, et l'un ne retient pas l'autre.
   release-feed:
     needs: [prepare, linux, manifest, quality-gate]
     if: >-
@@ -1214,21 +1220,26 @@ jobs:
       && needs['quality-gate'].result == 'success'
       && needs.prepare.outputs.linux == 'build' && needs.linux.result == 'success'
       && (needs.prepare.outputs.channel == 'test' || needs.manifest.result == 'success')
-    name: Flux signé Linux (beta, stable)
+    name: Flux signé Linux (${{ matrix.feed }})
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        feed: ${{ fromJSON(needs.prepare.outputs.channel == 'store' && '["stable", "beta"]' || '["beta"]') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     permissions:
       contents: write
     # Deux runs d'un même canal ne s'écrivent jamais par-dessus : le second relit le flux du premier.
     concurrency:
-      group: desktop-feed-${{ needs.prepare.outputs.linux_update_channel }}
+      group: desktop-feed-${{ matrix.feed }}
       cancel-in-progress: false
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ needs.prepare.outputs.tag }}
       VERSION: ${{ needs.prepare.outputs.version }}
       CRAN: ${{ needs.prepare.outputs.channel }}
-      CHANNEL: ${{ needs.prepare.outputs.linux_update_channel }}
+      CHANNEL: ${{ matrix.feed }}
       FLOOR: ${{ needs.prepare.outputs.linux_floor }}
       PUBLIC_KEYS: ${{ vars.TENTACLE_UPDATE_PUBLIC_KEYS }}
     steps:
@@ -1278,12 +1289,14 @@ jobs:
             echo "::notice::aucun flux ${CHANNEL} sur main : première publication de ce canal."
           fi
 
+      # `publish` : faux quand la bêta en service est en avance sur cette stable, et tout s'arrête là.
       - name: Décider et signer
+        id: decide
         env:
           SIGNING_KEY: ${{ secrets.TENTACLE_UPDATE_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          ARGS=(--cran "$CRAN" --version "$VERSION" --tag "$TAG")
+          ARGS=(--cran "$CRAN" --feed "$CHANNEL" --version "$VERSION" --tag "$TAG")
           [ "$FLOOR" = true ] && ARGS+=(--mandatory)
           node .github/scripts/desktop-feed-release.mjs decide "${ARGS[@]}" \
             --sums rel/SHA256SUMS --listing rel/listing.json --build-info rel/build-info.json \
@@ -1293,6 +1306,7 @@ jobs:
       # au flux d'avant (`plan.json` › current, et son build sur `beta` : une re-livraison sous le même
       # numéro s'y joue depuis le build d'avant), doit lui proposer cette sortie.
       - name: Relire le flux signé par le code de l'app
+        if: steps.decide.outputs.publish == 'true'
         run: |
           set -euo pipefail
           mkdir -p out/read-back
@@ -1309,6 +1323,7 @@ jobs:
 
       # Chaque archive nommée par le flux est RETÉLÉCHARGÉE par son adresse signée et comparée.
       - name: Retélécharger les archives, comparer
+        if: steps.decide.outputs.publish == 'true'
         run: |
           set -euo pipefail
           mkdir -p out/downloaded
@@ -1323,6 +1338,7 @@ jobs:
       # de `main` (le run de test peut venir de `dev` : on n'y pousse jamais son commit figé), et ne
       # touche que le flux — un fichier neutre de `quality-target.mjs`.
       - name: Poser le flux sur la tête de main
+        if: steps.decide.outputs.publish == 'true'
         run: |
           set -euo pipefail
           git fetch --depth=1 origin main
@@ -1331,9 +1347,10 @@ jobs:
           cp "out/${CHANNEL}.json" "updates/desktop/${CHANNEL}.json"
 
       - uses: ./.github/actions/push-main
+        if: steps.decide.outputs.publish == 'true'
         with:
-          paths: updates/desktop/${{ needs.prepare.outputs.linux_update_channel }}.json
-          message: "chore(update) : flux ${{ needs.prepare.outputs.linux_update_channel }} du bureau ${{ needs.prepare.outputs.tag }}"
+          paths: updates/desktop/${{ matrix.feed }}.json
+          message: "chore(update) : flux ${{ matrix.feed }} du bureau ${{ needs.prepare.outputs.tag }}"
 
   # ── Le flux « dev » SIGNÉ — chaque système DÈS QU'IL EST PRÊT, sans attendre l'autre ──
   # Deux appels du même workflow (`desktop-dev-feed.yml` : ce qu'il pose, ce qu'il relit). Une seule

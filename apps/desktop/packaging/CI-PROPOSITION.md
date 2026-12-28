@@ -192,7 +192,7 @@ le paquet des crans test et store était compilé `TENTACLE_UPDATE_MANAGED_BY=de
 | | cran `test` | cran `store` |
 |---|---|---|
 | Canal compilé | `beta` | `stable` |
-| Flux | `updates/desktop/beta.json` sur `main` | `updates/desktop/stable.json` sur `main` |
+| Flux | `updates/desktop/beta.json` sur `main` | `updates/desktop/stable.json` sur `main`, puis `beta.json` |
 | Adresse compilée | `<TENTACLE_UPDATE_FEED_BASE>/beta.json` | `<TENTACLE_UPDATE_FEED_BASE>/stable.json` |
 | Archives au flux | celles de la Release `desktop-vX.Y.Z` (pré-version) | celles de la Release publiée |
 | Niveau | `normal` ; plancher et dernière importante en service reportés | idem |
@@ -225,10 +225,20 @@ posé par chaque paquet de gestionnaire) ; sinon la valeur compilée. La clé d'
 vie le canal `beta` : le reprendre mettrait chaque installation stable sur le flux des
 pré-versions. Refuser la reprise aurait obligé `promote=false`, donc aussi un macOS reconstruit au
 lieu du build TestFlight testé. Le cran store remplace les fichiers de la Release `desktop-vX.Y.Z`
-(mêmes noms) et la publie ; le job `linux-promote` est retiré. Conséquence assumée : le `beta.json`
-de cette version nomme les fichiers remplacés, leur empreinte ne correspond plus — un appareil
-`beta` encore en retard voit le téléchargement refusé (rien d'installé, rien de bloqué) jusqu'à la
-pré-version suivante.
+(mêmes noms) et la publie ; le job `linux-promote` est retiré.
+
+**La bêta suit la stable (28/12).** Jusque-là, le cran store laissait `beta.json` en l'état : il
+nommait les fichiers remplacés (empreintes disparues, téléchargement refusé), et une app bêta se
+disait à jour une version derrière la stable (vu sur la 1.60.1 : build 1571150 en bêta, 1573526 en
+stable). `release-feed` y publie maintenant DEUX flux, l'un après l'autre : `stable`, puis `beta`
+avec les mêmes archives, le build du paquet stable et le même plancher si la livraison est
+obligatoire. Une bêta en avance (version plus haute, ou même version et build plus récent) reste en
+service : rien n'est publié, et ce n'est pas un échec.
+
+Le paquet que la bêta reçoit alors est compilé `stable` : l'app retient donc son canal dès son
+premier lancement (`tentacle_app_update_channel`, `app_update/beta.rs`). Une bêta d'AVANT le 28/12
+ne le retient pas : si elle passe directement à une stable, elle suit la stable jusqu'à ce qu'on
+recoche « Recevoir les versions bêta ». Une livraison au cran test entre les deux l'évite.
 
 **Ce que ce § ne change pas** : macOS et Windows (boutiques, liste publique) ;
 `updates/store-versions.json` et Electron (≤ 1.49) ; le cran dev (§ 7) ; la page de déploiement

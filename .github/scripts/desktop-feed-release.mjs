@@ -13,20 +13,22 @@
 //                --cran test|store --version X.Y.Z --tag T --sums F --listing F --build-info F
 //                --changelog F --out D --previous F   (le flux relu de `main` ; absent : premier flux)
 //                [--mandatory]   cran store : plancher à cette version, tout appareil plus ancien bloque
+//                [--feed beta]   cran store : le flux bêta, qui suit la stable (mêmes archives)
 //                env : SIGNING_KEY, PUBLIC_KEYS, GITHUB_REPOSITORY
-//              écrit D/<canal>.json, D/decided.json, D/plan.json
+//              écrit D/<canal>.json, D/decided.json, D/plan.json, et publish=<true|false> dans
+//              `$GITHUB_OUTPUT` (false : la bêta en service est en avance, rien n'est écrit)
 //   review     ce que l'app relit (`tentacle-update-verify`, une relecture par archive) et ce qui
 //              est EN LIGNE (archives retéléchargées) = la décision ?
 //                --decided F --plan F --read-back D --downloaded D   (fichiers nommés par clé)
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { extractSection, toPlainText, truncateAtBullet } from './lib/changelog.mjs';
-import { deliveryManifest, reviewProblems } from './lib/desktop-feed.mjs';
+import { deliveryManifest, releaseLabel, reviewProblems } from './lib/desktop-feed.mjs';
 import { parsePublicKeys, signingKey } from './lib/desktop-feed-dev.mjs';
 import {
-  builtForChannel, mandatoryDecision, parseDefaults, readBackDevice, releaseAssets, releaseChannel, releaseFeedFile, releaseFeedUrl,
-  releasePageUrl, verdictProblems,
+  betaAhead, builtForChannel, mandatoryDecision, parseDefaults, readBackDevice, releaseAssets, releaseChannel, releaseFeed,
+  releaseFeedFile, releaseFeedUrl, releasePageUrl, verdictProblems,
 } from './lib/desktop-feed-release.mjs';
 import { openEnvelope, signEnvelope } from './lib/desktop-feed-sign.mjs';
 
@@ -47,13 +49,16 @@ function refuse(problems) {
 const need = (name) => opt[name] || refuse([`option --${name} manquante`]);
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const digest = (file) => ({ sha256: createHash('sha256').update(readFileSync(file)).digest('hex'), size: statSync(file).size });
-const channelOf = () => {
+const orRefuse = (decide) => {
   try {
-    return releaseChannel(need('cran'));
+    return decide();
   } catch (error) {
     return refuse([error.message]);
   }
 };
+const channelOf = () => orRefuse(() => releaseChannel(need('cran')));
+/** Dit au workflow s'il y a un flux à publier (hors CI : rien à écrire). */
+const publishes = (yes) => { if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `publish=${yes}\n`); };
 const signing = () => signingKey({ privatePem: env.SIGNING_KEY, publicKeys: env.PUBLIC_KEYS });
 
 /** Le flux EN SERVICE, relu par sa signature ; absent : la première publication de ce canal. */
@@ -93,12 +98,14 @@ if (command === 'preflight') {
   console.log(`channel=${channel}`);
   console.log(`key_id=${keyId}`);
 } else if (command === 'decide') {
-  const channel = channelOf();
+  // Le canal que le paquet COMPILE, et le flux publié : le même, sauf la bêta qui suit la stable.
+  const compiled = channelOf();
+  const channel = orRefuse(() => releaseFeed(opt.cran, opt.feed));
   const [version, tag, out] = [need('version'), need('tag'), need('out')];
   const { keyId, problems: keyProblems } = signing();
   if (keyProblems.length) refuse(keyProblems);
   const info = existsSync(need('build-info')) ? readJson(opt['build-info']) : null;
-  const built = builtForChannel({ info, channel, version });
+  const built = builtForChannel({ info, channel: compiled, version });
   if (built.length) refuse(built);
   const repo = env.GITHUB_REPOSITORY;
   const { assets, problems: assetProblems } = releaseAssets({
@@ -110,6 +117,11 @@ if (command === 'preflight') {
   const plain = (md) => truncateAtBullet(toPlainText(md ?? ''), NOTES_MAX);
   // Toujours celui de `main` (relu par le workflow) : un fichier absent est le premier flux du canal.
   const previous = previousOf(channel, need('previous'));
+  if (channel !== compiled && betaAhead({ served: previous, version, build: info?.build })) {
+    console.log(`::notice::Flux ${channel} : ${releaseLabel(previous)} est en avance sur ${version}+${info?.build ?? '?'}, il reste en service.`);
+    publishes(false);
+    process.exit(0);
+  }
   // Le build que le paquet a COMPILÉ (celui que l'app compare) : écrit au flux là où il compte (bêta).
   const { problems, manifest } = deliveryManifest({
     version, channel, level: 'normal', build: info?.build, previous, targets: Object.keys(assets),
@@ -126,6 +138,7 @@ if (command === 'preflight') {
   const device = readBackDevice({ decided: manifest, previous });
   const plan = { channel, file: releaseFeedFile(channel), keys: Object.keys(manifest.assets), ...device };
   writeFileSync(join(out, 'plan.json'), `${JSON.stringify(plan)}\n`);
+  publishes(true);
   const before = previous ? `${previous.version}${previous.build ? `+${previous.build}` : ''}` : 'aucun';
   console.log(`Flux ${channel} décidé : ${version}, ${'mandatory' in opt ? 'OBLIGATOIRE' : 'normal'} (avant : ${before}) — ${plan.keys.join(', ')} ; règle jouée depuis ${device.current} : « ${device.expected} ».`);
 } else if (command === 'review') {
