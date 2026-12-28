@@ -11,5 +11,7 @@ export default {
   fade: "Crossfade",
   fadeNote: "Songs hand over to each other without a silence.",
   stop: "Stop the music",
+  /** Le même geste en un mot, sur « À l'écoute ». */
+  stopShort: "Stop",
   stopped: "Music stopped",
 };
