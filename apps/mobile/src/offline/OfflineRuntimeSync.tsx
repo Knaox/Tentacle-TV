@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { refreshStoredUser } from "@/auth/refreshStoredUser";
 import { useAccountUserId } from "@/family/profiles/profileSessionState";
 import { useServerUrl } from "@/providers/ServerUrlContext";
@@ -13,14 +12,18 @@ import { configureMusicOffline } from "@/octave/offline/keptMusic";
 import { configureEngineSettings } from "@/player/engine/engineSettings";
 import { isLocalPlaybackActive } from "./nowPlaying";
 import { useOfflineDevHook } from "./offlineDevHook";
-import { maybeRefreshOfflineCaches, refreshOfflineCaches } from "./prefsCache";
+import { syncTrackLanguages } from "./trackLanguages";
 import { photographSession } from "./sessionPhoto";
 import { useConnectivity } from "./useConnectivity";
+import { useAppStorage } from "@/providers/AppStorageContext";
 import { useStorageReady } from "@/providers/StorageReadyContext";
+import { useAppSession } from "@/session/useAppSession";
 import { useOfflineProfileSession } from "./rights/useOfflineOwner";
 
 /** Au premier plan, le profil (photo, nom, droits) se relit au plus une fois par minute. */
 const PROFILE_FOREGROUND_MIN_INTERVAL_MS = 60_000;
+/** Les langues changées ailleurs, au plus toutes les cinq minutes. */
+const LANGUAGES_FOREGROUND_MIN_INTERVAL_MS = 5 * 60_000;
 
 /**
  * Ce qui suit la connexion et que le moteur ne porte pas encore. Ne rend rien.
@@ -30,7 +33,7 @@ const PROFILE_FOREGROUND_MIN_INTERVAL_MS = 60_000;
  * (`offline/runtime/device.rs`, `resync.rs`).
  *
  * - Chaque passage en ligne : la photo de session est repoussée ; le profil (photo, nom, droits) se relit, la copie
- *   locale de la photo suit ; les caches de langues et le seuil « vu » aussi.
+ *   locale de la photo suit ; les langues choisies aussi, dans les deux sens (le moteur les tient).
  * - Un RETOUR en ligne (pas le premier démarrage), une fois les lectures d'hors ligne remontées : la cascade de
  *   rafraîchissement de l'accueil.
  * - Au retour devant, les mêmes relectures, au plus une fois par minute.
@@ -39,14 +42,15 @@ const PROFILE_FOREGROUND_MIN_INTERVAL_MS = 60_000;
  */
 export function OfflineRuntimeSync() {
   const { serverUrl } = useServerUrl();
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
+  const session = useAppSession();
   const profileSession = useOfflineProfileSession();
   const userId = useAccountUserId();
   // Développement : le hors ligne pilotable depuis l'inspecteur (voir le crochet).
   useOfflineDevHook(userId);
   const { state } = useConnectivity();
   const online = state === "online";
-  const token = profileSession ? null : storage.getItem("tentacle_token");
+  const token = profileSession ? null : session.token;
   const queryClient = useQueryClient();
   // L'état précédent : la cascade ne vaut que pour un retour, pas un démarrage.
   const wasOfflineRef = useRef(false);
@@ -72,14 +76,13 @@ export function OfflineRuntimeSync() {
     // photo changée, ajoutée ou retirée ailleurs n'attend plus la prochaine
     // connexion. La copie locale suit, sur l'étiquette relue.
     void refreshStoredUser().finally(() => syncAvatarCache(userId, serverUrl, token, storage));
-    // L'état de visionnage d'abord, puis les caches de langues et le seuil « vu » — la
-    // lecture locale n'interroge jamais le serveur, même en ligne.
+    // L'état de visionnage d'abord, puis les langues : la lecture d'un titre gardé n'interroge jamais le serveur, même en ligne.
     const returning = wasOfflineRef.current;
     wasOfflineRef.current = false;
     // Le tour du moteur est déjà en vol : la question en attend la fin.
     void syncPlayback("all").then(() => {
       if (returning) runOnlineCascade(queryClient);
-      return refreshOfflineCaches(serverUrl, token, userId, storage);
+      return syncTrackLanguages();
     });
     // Un jeton rafraîchi ne relance pas tout le tour : le moteur le suit de lui-même.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,7 +92,7 @@ export function OfflineRuntimeSync() {
     const subscription = AppState.addEventListener("change", (status) => {
       if (status !== "active") return;
       if (online && serverUrl && token && userId && !isLocalPlaybackActive()) {
-        void maybeRefreshOfflineCaches(serverUrl, token, userId, storage);
+        void syncTrackLanguages(LANGUAGES_FOREGROUND_MIN_INTERVAL_MS);
         // Une photo changée ailleurs pendant l'absence : l'app revenue au
         // premier plan la montre, et la copie locale ne se refait que si
         // l'étiquette a bougé.
