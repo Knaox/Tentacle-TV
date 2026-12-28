@@ -111,8 +111,17 @@ impl LibraryPage {
             let answer = answer.await;
             if !order.is_empty() {
                 drop(first);
-                if let Ok(found) = answer {
-                    head::complete(&page, &client, (&id, &state), found, (&order, generation), cx).await;
+                match answer {
+                    Ok(found) => {
+                        head::complete(&page, &client, (&id, &state), found, (&order, generation), cx).await;
+                    }
+                    Err(refused) => {
+                        let _ = page.update(cx, |page, cx| {
+                            if page.generation == generation {
+                                page.take_first(Err(refused), again, cx);
+                            }
+                        });
+                    }
                 }
                 return;
             }
@@ -150,8 +159,9 @@ impl LibraryPage {
         let found = match answer {
             Ok(found) => found,
             Err(refused) => {
-                // Une relecture qui échoue laisse la grille montrée.
-                if !(again && matches!(self.first, Loadable::Ready(()))) {
+                // Une relecture qui échoue laisse la grille montrée. Des premières affiches ne sont pas la grille :
+                // sans leur suite, le refus se dit, et « Réessayer » la redemande.
+                if !again || self.shelf.head || !matches!(self.first, Loadable::Ready(())) {
                     self.first = Loadable::Failed(refused);
                     self.loading_more = false;
                 }
