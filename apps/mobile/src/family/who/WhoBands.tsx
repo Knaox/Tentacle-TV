@@ -6,7 +6,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
-import { useSafeAreaFrame } from "react-native-safe-area-context";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { WhoTile } from "@tentacle-tv/core/generated/WhoTile";
 import { useKitSize } from "@/kit";
 import { springTo } from "@/kit/motion";
@@ -39,10 +39,11 @@ export const WhoBands = memo(function WhoBands({ tiles, chosen, slow, foot, bott
   // L'app va d'un bord à l'autre ; la fenêtre, sur Android, ne compte pas les barres du système.
   const { width, height } = useSafeAreaFrame();
   const { pad } = useKitSize();
+  const { top } = useSafeAreaInsets();
   const screen = useMemo(() => ({ width, height: height - foot }), [width, height, foot]);
   // Le pied s'en va quand un profil s'ouvre : les voisins sortent de l'écran entier, pas de la place des bandes.
   const whole = useMemo(() => ({ width, height }), [width, height]);
-  const bands = useMemo(() => bandsOf(tiles.length, screen, pad), [tiles.length, screen, pad]);
+  const bands = useMemo(() => bandsOf(tiles.length, screen, pad, top), [tiles.length, screen, pad, top]);
   const focus = pad ? FOCUS.column : FOCUS.band;
   const aside = pad ? 0 : width * INITIAL_ASIDE;
   const scrolls = bands.length > (pad ? screen.width : screen.height) + 1;
