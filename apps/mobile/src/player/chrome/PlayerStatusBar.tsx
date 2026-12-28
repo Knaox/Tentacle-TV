@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform, StatusBar, useWindowDimensions } from "react-native";
 import { TABLET_MIN_WIDTH } from "@/theme";
+import { NavigationInk } from "@/kit/shell/NavigationInk";
+import { setNavigationHidden } from "../../../modules/system-bars";
 import { statusBarPlan } from "./statusBarPlan";
 
 interface Props {
@@ -26,15 +28,22 @@ export function PlayerStatusBar({ controlsVisible, pipActive }: Props) {
     pipActive,
   });
   const front = useFront();
+  const bare = front && !controlsVisible;
+  // Android : ses boutons de navigation brillaient sur le film. Ils suivent les commandes, et reviennent à la fermeture.
+  useEffect(() => { setNavigationHidden(bare); }, [bare]);
+  useEffect(() => () => setNavigationHidden(false), []);
   return (
-    <StatusBar
-      hidden={front && !plan.systemBar}
-      animated
-      showHideTransition="fade"
-      barStyle="light-content"
-      translucent
-      backgroundColor="transparent"
-    />
+    <>
+      <NavigationInk ink="light" />
+      <StatusBar
+        hidden={front && !plan.systemBar}
+        animated
+        showHideTransition="fade"
+        barStyle="light-content"
+        translucent
+        backgroundColor="transparent"
+      />
+    </>
   );
 }
 
