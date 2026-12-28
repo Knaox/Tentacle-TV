@@ -3,6 +3,9 @@
  * réponse. La couleur range la bibliothèque entière, et ce qu'elle apprend ensuite ne redemande que l'ordre ; un autre tri
  * se parcourt par ses repères (`marks`), qui veulent aussi tout savoir. Le reste refusé : la suite se lit en défilant.
  *
+ * Rangée par couleur une première fois, elle se rouvre dans son ordre, même après un redémarrage (`wallKept`) : elle se relit
+ * derrière, et seul un titre neuf, ou dont l'affiche a changé, reste à lire et à placer.
+ *
  * Jamais sous la main : page défilée ou doigt sur le ruban (`held`), rien ne bouge ; le rangement attend qu'on remonte.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -14,7 +17,7 @@ import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
 import type { WallMark } from "@tentacle-tv/core/generated/WallMark";
 import type { WallOrder } from "@tentacle-tv/core/generated/WallOrder";
 import { useToneLearner } from "@/components/catalog/useToneLearner";
-import { withTail } from "@/components/catalog/wallKeys";
+import { bestOrder, createSteady, withTail } from "@/components/catalog/wallKeys";
 
 const COLOR = "Color";
 const NONE: TitleTile[] = [];
@@ -48,33 +51,43 @@ export interface Wall {
  */
 export function useWall(libraryId: string, state: LibraryBrowseState | null, imageSizes: CardImageSizes, thrifty = false): Wall {
   const byColor = state?.sortBy === COLOR;
+  // Ce que l'appareil en a gardé : le mur entier, dans son ordre, avant toute réponse du serveur.
+  const left = useCoreQuery(byColor && state ? ({ domain: "library", type: "wallKept", libraryId, state, imageSizes } as const) : null);
+  const before = left.data ?? null;
+  const unsure = byColor && left.status === "loading";
   const pages = useCorePages(
-    (pageStart: number) => (state ? ({ domain: "library", type: "wall", libraryId, state, pageStart, imageSizes } as const) : null),
+    (pageStart: number) =>
+      state && !unsure && !before ? ({ domain: "library", type: "wall", libraryId, state, pageStart, imageSizes } as const) : null,
     { first: 0, next: (page) => (byColor ? null : page.nextStart) },
   );
   const first = pages.pages[0];
   // Filtrée par plateforme, la bibliothèque se lit déjà d'une seule page, large.
-  const more = first !== undefined && first.nextStart !== null && (byColor || (!thrifty && state?.platformIds.length === 0));
+  const continues = first !== undefined && first.nextStart !== null && (byColor || (!thrifty && state?.platformIds.length === 0));
+  const more = before !== null || continues;
   const whole = useCoreQuery(more && state ? { domain: "library", type: "wall", libraryId, state, whole: true, imageSizes } : null);
-  // Un autre tri que la couleur ne montre le reste que COMPLET : sinon ses pages continuent.
-  const rest = byColor || whole.data?.nextStart === null ? whole.data : undefined;
+  // Un autre tri que la couleur ne montre le reste que COMPLET : sinon ses pages continuent. Un mur gardé ne raccourcit pas non plus.
+  const rest = whole.data?.nextStart === null || (byColor && !before) ? whole.data : undefined;
   const entire = more ? rest : first?.nextStart === null || byColor ? first : undefined;
-  const wall = byColor ? (entire ?? first) : entire;
+  const wall = byColor ? (entire ?? before ?? first) : entire;
 
-  // L'ordre appris depuis la réponse, et celui qu'on tient sous la main.
-  const [learnt, setLearnt] = useState<{ of: object; order: WallOrder } | null>(null);
-  const [kept, setKept] = useState<readonly string[] | null>(null);
-  const held = useRef(false);
-  const order = byColor && wall ? (learnt?.of === wall ? learnt.order : wall.order) : null;
+  // L'ordre appris depuis la réponse : il reste dans le cache, une page quittée et retrouvée ne relit pas ses affiches.
+  const asks = byColor && state && wall?.order?.wants.length ? ({ domain: "library", type: "wallOrder", libraryId, state } as const) : null;
+  const learnt = useCoreQuery(asks);
+  const order = useMemo(() => (byColor && wall ? bestOrder(wall.order, learnt.data ?? null) : null), [byColor, wall, learnt.data]);
 
-  const known = useMemo(() => {
-    const all = wall?.tiles ?? (byColor ? NONE : pages.pages.flatMap((page) => page.tiles));
-    return new Map(all.map((tile) => [tile.key, tile]));
-  }, [byColor, wall, pages.pages]);
+  // Un titre qui n'a pas changé garde son affiche montée : le mur relu derrière ne redessine que ce qui a bougé.
+  const [steady] = useState(createSteady<TitleTile>);
+  const known = useMemo(
+    () => steady.tiles(wall?.tiles ?? (byColor ? NONE : pages.pages.flatMap((page) => page.tiles))),
+    [steady, byColor, wall, pages.pages],
+  );
   const fixed = useFixes(imageSizes, known);
 
-  const wanted = order?.keys ?? null;
-  const keys = useMemo(() => (kept && wanted ? withTail(kept, wanted) : wanted), [kept, wanted]);
+  // L'ordre qu'on tient sous la main.
+  const [frozen, setFrozen] = useState<readonly string[] | null>(null);
+  const held = useRef(false);
+  const wanted = useMemo(() => (order ? steady.keys(order.keys) : null), [steady, order]);
+  const keys = useMemo(() => (frozen && wanted ? withTail(frozen, wanted) : wanted), [frozen, wanted]);
   const tiles = useMemo(() => {
     const at = keys ?? [...known.keys()];
     return at.map((key) => fixed.get(key) ?? known.get(key)).filter((tile): tile is TitleTile => tile !== undefined);
@@ -85,30 +98,30 @@ export function useWall(libraryId: string, state: LibraryBrowseState | null, ima
   const hold = useCallback((now: boolean) => {
     if (held.current === now) return;
     held.current = now;
-    setKept(now ? shown.current : null);
+    setFrozen(now ? shown.current : null);
   }, []);
   // Une autre question : ce qu'on tenait ne la concerne plus.
   const asked = JSON.stringify([libraryId, state]);
-  useEffect(() => { held.current = false; setKept(null); }, [asked]);
+  useEffect(() => { held.current = false; setFrozen(null); }, [asked]);
 
-  const reorder = useCallback(() => {
-    if (!state || !wall) return;
-    askOrRefuse({ domain: "library", type: "wallOrder", libraryId, state })
-      .then((next) => { if (next && next.keys.length === wall.tiles.length) setLearnt({ of: wall, order: next }); })
-      .catch(() => undefined);
-  }, [libraryId, state, wall]);
+  const missing = useCallback(async () => {
+    if (!state) return NO_WANTS;
+    const now = await askOrRefuse({ domain: "library", type: "wallOrder", libraryId, state });
+    return now?.wants ?? NO_WANTS;
+  }, [libraryId, state]);
   // Les affiches de la première page se lisent sans attendre la dernière ; la bibliothèque arrivée, la suite se lit.
-  useToneLearner(byColor && wall ? `${asked}:${entire ? "whole" : "first"}` : null, order?.wants ?? NO_WANTS, reorder);
+  const stage = entire ? "whole" : before ? "kept" : "first";
+  useToneLearner(byColor && wall ? `${asked}:${stage}` : null, order?.wants ?? NO_WANTS, learnt.reload, missing);
 
-  const base = more && whole.status !== "loading" ? whole : pages;
+  const base = before || (more && whole.status !== "loading") ? whole : pages;
   return {
     status: tiles.length > 0 ? "ready" : pages.status,
     code: tiles.length > 0 ? null : base.code,
     tiles, order,
     marks: entire?.marks ?? NO_MARKS,
     total: (wall ?? first)?.total ?? 0,
-    time: (entire ?? first)?.time ?? null,
-    platforms: first?.platforms ?? NO_PLATFORMS,
+    time: (wall ?? first)?.time ?? null,
+    platforms: (first ?? wall)?.platforms ?? NO_PLATFORMS,
     loadingMore: pages.loadingMore,
     more: more && whole.status !== "refused" && !whole.data ? nothing : pages.more,
     reload: base.reload,

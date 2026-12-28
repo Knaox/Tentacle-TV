@@ -37,28 +37,36 @@ function whenInFront(): Promise<void> {
   });
 }
 
-/** `run` : le mur dont ce sont les affiches ; en changer relance la lecture sur `wants`. `null` : rien à lire. */
-export function useToneLearner(run: string | null, wants: readonly string[], onWave: () => void): void {
+/**
+ * `run` : le mur dont ce sont les affiches ; en changer relance la lecture sur `wants`. `null` : rien à lire. `missing` : ce qui
+ * manque ENCORE, redemandé juste avant de lire (une réponse gardée dit ce qui manquait quand elle est arrivée).
+ */
+export function useToneLearner(
+  run: string | null, wants: readonly string[], onWave: () => unknown, missing?: () => Promise<readonly string[]>,
+): void {
   const active = useCoreScreenActive();
-  const latest = useRef({ wants, onWave });
-  useEffect(() => { latest.current = { wants, onWave }; }, [wants, onWave]);
+  const latest = useRef({ wants, onWave, missing });
+  useEffect(() => { latest.current = { wants, onWave, missing }; }, [wants, onWave, missing]);
   useEffect(() => {
     if (!active || run === null) return undefined;
     let stopped = false;
     let told = Date.now();
-    const missing = latest.current.wants;
     void (async () => {
-      for (let at = 0; at < missing.length; at += TOGETHER) {
+      const { wants: said, missing: ask } = latest.current;
+      if (said.length === 0) return;
+      const unread = ask ? await ask().catch(() => said) : said;
+      if (stopped) return;
+      for (let at = 0; at < unread.length; at += TOGETHER) {
         await whenInFront();
         if (stopped) return;
-        await Promise.all(missing.slice(at, at + TOGETHER).map(learn));
+        await Promise.all(unread.slice(at, at + TOGETHER).map(learn));
         if (stopped) return;
         if (Date.now() - told >= PACE_MS) {
           told = Date.now();
           latest.current.onWave();
         }
       }
-      if (missing.length > 0) latest.current.onWave();
+      latest.current.onWave();
     })();
     return () => { stopped = true; };
   }, [active, run]);

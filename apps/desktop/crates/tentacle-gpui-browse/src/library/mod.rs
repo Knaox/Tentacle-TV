@@ -9,6 +9,7 @@ mod deletion_host;
 mod empty;
 pub(crate) mod flock;
 pub(crate) mod grid;
+mod head;
 pub(crate) mod heading;
 mod load;
 mod memory;
@@ -182,7 +183,8 @@ impl LibraryPage {
         comeback::keep(KEPT, self.state.clone(), cx);
         // La couleur et le titre sont la même réponse du serveur : la grille se range ici, sans la redemander.
         let same_answer = sort::wire(&self.state) == sort::wire(&self.shown_state);
-        if same_answer && matches!(self.first, Loadable::Ready(())) {
+        // (Ses seules premières affiches ne suffisent pas : la suite n'est pas encore là.)
+        if same_answer && matches!(self.first, Loadable::Ready(())) && !self.shelf.head {
             self.shown_state = self.state.clone();
             self.settle(&[], cx);
             cx.notify();
