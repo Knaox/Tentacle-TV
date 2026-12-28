@@ -1,5 +1,5 @@
 /**
- * Le config plugin de la Live Activity des transferts hors ligne.
+ * Le config plugin de l'extension de widgets : la Live Activity des transferts hors ligne, et les widgets d'Octave.
  *
  * Il ajoute au projet iOS l'extension de widget `TransferLiveActivity` (ses
  * sources vivent dans `targets/TransferLiveActivity/`, recopiées dans
@@ -12,6 +12,10 @@
  *
  * La version de l'extension suit celle de l'application (App Store l'exige) :
  * reprise de l'Info.plist de l'app au prebuild, et la CI patche les deux.
+ *
+ * Les widgets d'Octave lisent ce que l'app leur laisse dans le groupe `group.com.tentacle.mobile` (droits des deux cibles :
+ * `ios.entitlements` d'app.json, et le fichier de l'extension), et leurs boutons s'exécutent dans l'app : `SHARED` est compilé
+ * dans les deux cibles.
  */
 
 const fs = require("fs");
@@ -19,20 +23,27 @@ const path = require("path");
 const { withDangerousMod, withInfoPlist, withXcodeProject } = require("@expo/config-plugins");
 
 const TARGET = "TransferLiveActivity";
-const SOURCES = ["TransferActivityAttributes.swift", "TransferLiveActivityBundle.swift", "TransferLiveActivityWidget.swift"];
+const SOURCES = [
+  "TransferActivityAttributes.swift", "TransferLiveActivityBundle.swift", "TransferLiveActivityWidget.swift",
+  "OctaveNowWidget.swift", "OctavePlaylistsWidget.swift", "OctaveWidgetData.swift", "OctaveWidgetIntents.swift", "OctaveWidgetParts.swift",
+];
+/** Compilés aussi dans l'application. */
+const SHARED = ["OctaveWidgetData.swift", "OctaveWidgetIntents.swift"];
+const ENTITLEMENTS = `${TARGET}.entitlements`;
 const DEPLOYMENT_TARGET = "16.2";
 
 function copySources(projectRoot, iosRoot) {
   const from = path.join(projectRoot, "targets", TARGET);
   const to = path.join(iosRoot, TARGET);
   fs.mkdirSync(to, { recursive: true });
-  for (const file of [...SOURCES, "Info.plist"]) fs.copyFileSync(path.join(from, file), path.join(to, file));
+  for (const file of [...SOURCES, "Info.plist", ENTITLEMENTS]) fs.copyFileSync(path.join(from, file), path.join(to, file));
 }
 
 /** Les réglages de compilation de la cible, posés sur Debug et Release. */
 function targetSettings(bundleId, team) {
   const settings = {
     INFOPLIST_FILE: `${TARGET}/Info.plist`,
+    CODE_SIGN_ENTITLEMENTS: `${TARGET}/${ENTITLEMENTS}`,
     PRODUCT_BUNDLE_IDENTIFIER: `"${bundleId}.${TARGET}"`,
     PRODUCT_NAME: `"$(TARGET_NAME)"`,
     IPHONEOS_DEPLOYMENT_TARGET: DEPLOYMENT_TARGET,
@@ -82,6 +93,16 @@ function addTarget(project, bundleId) {
   project.addBuildPhase(SOURCES, "PBXSourcesBuildPhase", "Sources", target.uuid);
   project.addBuildPhase([], "PBXResourcesBuildPhase", "Resources", target.uuid);
   project.addBuildPhase([], "PBXFrameworksBuildPhase", "Frameworks", target.uuid);
+
+  // Les gestes des widgets d'Octave vivent aussi dans l'app : une seconde entrée de compilation pour le même fichier.
+  const appSources = project.pbxSourcesBuildPhaseObj(project.getFirstTarget().uuid);
+  for (const file of SHARED) {
+    const fileRef = group.pbxGroup.children.find((child) => child.comment === file).value;
+    const uuid = project.generateUuid();
+    buildFiles[uuid] = { isa: "PBXBuildFile", fileRef, fileRef_comment: file };
+    buildFiles[`${uuid}_comment`] = `${file} in Sources`;
+    appSources.files.push({ value: uuid, comment: `${file} in Sources` });
+  }
 
   // Le paquet `xcode` écrit littéralement « undefined » pour les champs qu'il ne connaît pas.
   const refs = project.pbxFileReferenceSection();
@@ -146,3 +167,5 @@ function withTransferLiveActivity(config) {
 module.exports = withTransferLiveActivity;
 module.exports.TARGET = TARGET;
 module.exports.SOURCES = SOURCES;
+module.exports.SHARED = SHARED;
+module.exports.ENTITLEMENTS = ENTITLEMENTS;

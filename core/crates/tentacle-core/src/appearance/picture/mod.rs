@@ -22,7 +22,16 @@ use crate::jellyfin::fnv1a_64;
 /// Le côté de la vignette lue.
 pub const SIDE: usize = 64;
 
-/// Ce qui reconnaît une image quelle que soit la taille demandée : son chemin et son étiquette
+/// Le chemin d'une image de Jellyfin sans ce qui la précède : `/Items/42/Images/Primary`, qu'elle vienne de Jellyfin en
+/// direct, d'un Jellyfin rangé sous `/jellyfin`, ou du relais du serveur (`/api/jellyfin`). La même affiche, vue par deux
+/// routes, se relisait et une bibliothèque se rangeait à nouveau. PUR.
+fn from_jellyfin(path: &str) -> Option<&str> {
+    let images = path.find("/Images/")?;
+    let id = path[..images].rfind('/')?;
+    Some(&path[path[..id].rfind('/')?..])
+}
+
+/// Ce qui reconnaît une image quelle que soit la taille demandée, et par où qu'elle arrive : son chemin et son étiquette
 /// (`tag`, qui change quand l'image est remplacée), sans son hôte ni son jeton. PUR.
 pub fn identity(url: &str) -> String {
     let url = url.split('#').next().unwrap_or(url);
@@ -31,7 +40,8 @@ pub fn identity(url: &str) -> String {
         if scheme == "file" {
             rest
         } else {
-            rest.find('/').map_or("", |at| &rest[at..])
+            let path = rest.find('/').map_or("", |at| &rest[at..]);
+            from_jellyfin(path).unwrap_or(path)
         }
     });
     // Les tailles de TMDB sont dans le chemin (`/t/p/w342/…`).

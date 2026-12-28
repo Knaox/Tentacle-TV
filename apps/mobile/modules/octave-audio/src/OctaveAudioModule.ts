@@ -13,6 +13,10 @@ type OctaveAudioEvents = { onPosition: (event: OctavePositionEvent) => void };
 declare class OctaveAudioNativeModule extends NativeModule<OctaveAudioEvents> {
   attach(): Promise<void>;
   level(): Promise<number | null>;
+  /** Les widgets d'Octave (iPhone, iPad) : les playlists à proposer, le dernier titre montré, tout effacer. */
+  widgetPlaylists?: (json: string) => Promise<void>;
+  widgetLastKey?: () => Promise<string | null>;
+  widgetClear?: () => Promise<void>;
   /** Bancs de développement (iOS) : l'écran verrouillé tel que publié, et ses boutons rejoués. */
   debugState?: () => Promise<string>;
   debugRemote?: (command: string) => void;
@@ -45,6 +49,24 @@ export function onOctavePosition(listener: (event: OctavePositionEvent) => void)
 export function octaveAudioLevel(): Promise<number | null> {
   return native ? native.level() : Promise.resolve(null);
 }
+
+/** Une playlist pour le widget. `covers` : où lire sa jaquette (une image, ou quatre) ; `stamp` : la même, sans ce qui change à chaque lecture. */
+export interface WidgetPlaylist {
+  id: string;
+  name: string;
+  tracks: number;
+  covers: string[];
+  stamp: string;
+}
+
+/** Les widgets d'Octave : ce que la page leur donne. Un téléphone qui n'en a pas : rien ne se passe. */
+export const octaveWidget = {
+  available: typeof native?.widgetPlaylists === "function",
+  playlists: (list: readonly WidgetPlaylist[]): void => void native?.widgetPlaylists?.(JSON.stringify(list)),
+  /** La clé du titre que le widget montre : le son a pu enchaîner sans que la page le sache. */
+  lastKey: async (): Promise<string | null> => (await native?.widgetLastKey?.()) ?? null,
+  clear: (): void => void native?.widgetClear?.(),
+};
 
 export const octaveAudioDebug = {
   state: () => native?.debugState?.(),

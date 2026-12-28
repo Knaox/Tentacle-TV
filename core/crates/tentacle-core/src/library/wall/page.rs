@@ -1,7 +1,6 @@
 //! LES PAGES du mur, en tuiles : la première se montre tout de suite, puis tout le reste se lit d'un coup. La COULEUR
-//! range la bibliothèque ENTIÈRE, et les repères d'un autre tri (`marks`) la parcourent d'un geste. Le moteur retient
-//! les affiches des derniers murs montrés : quand des tons s'apprennent, l'ordre se redemande seul (`order`).
-use std::collections::VecDeque;
+//! range la bibliothèque ENTIÈRE, et les repères d'un autre tri (`marks`) la parcourent d'un geste. Un mur rangé par
+//! couleur et lu en entier se garde (`kept`) : il se rouvre dans son ordre.
 use std::future::Future;
 use std::pin::Pin;
 
@@ -9,10 +8,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::marks::{WallMark, marks_of};
-use super::ribbon::{WallRibbon, ribbon_of};
+use super::order::{ShownWall, WallOrder, arranged, keep, reversed};
 use super::tile::{TitleTile, tiles, whole_time};
-use super::{arrange, sort};
-use crate::appearance::picture::{Tone, memory};
+use super::{kept, sort};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::models::MediaItem;
@@ -32,8 +30,6 @@ const PAGE: i64 = 60;
 /// Une page lue pour ranger la bibliothèque entière, et combien ensemble.
 const WHOLE_PAGE: i64 = 300;
 const TOGETHER: usize = 3;
-/// Les murs retenus : ceux d'un aller-retour entre bibliothèques.
-const KEPT: usize = 4;
 
 /// Une page du mur.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -56,19 +52,6 @@ pub struct WallPage {
     pub platforms: Vec<PlatformOption>,
 }
 
-/// L'ordre d'un mur rangé par couleur, d'après ce qu'on sait maintenant.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct WallOrder {
-    /// Les clés des tuiles, dans l'ordre de l'écran.
-    pub keys: Vec<String>,
-    /// `null` : trop peu de titres pour un arc-en-ciel.
-    pub ribbon: Option<WallRibbon>,
-    /// Les petites images à lire (`appearance.learn`), celles qu'on regarde d'abord. Vide : l'ordre est le bon.
-    pub wants: Vec<String>,
-}
-
 /// Les quatre nombres d'une bibliothèque.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -77,80 +60,6 @@ pub struct WallFacts {
     pub unwatched: u32,
     pub resuming: u32,
     pub favorites: u32,
-}
-
-/// Ce qu'on retient d'un mur montré : assez pour le ranger de nouveau.
-struct KeptWall {
-    account: String,
-    library: String,
-    /// L'état tel que Jellyfin l'a lu : le sens de la couleur n'y compte pas.
-    state: BrowseState,
-    posters: Vec<(String, Option<String>)>,
-    total: usize,
-    whole: bool,
-}
-
-#[derive(Default)]
-struct Walls(VecDeque<KeptWall>);
-
-/// Range des affiches. `missing` : les titres que la bibliothèque a encore à lire. PUR.
-fn order_of(posters: &[(String, Option<String>)], tones: &[Option<Tone>], reversed: bool, total: usize) -> WallOrder {
-    let ranks = arrange::ranks(tones, reversed);
-    let known: Vec<Tone> = ranks.iter().filter_map(|rank| tones[*rank]).collect();
-    WallOrder {
-        keys: ranks.iter().map(|rank| posters[*rank].0.clone()).collect(),
-        ribbon: ribbon_of(&known, total),
-        wants: Vec::new(),
-    }
-}
-
-fn arranged(context: &CoreContext, wall: &KeptWall, reversed: bool) -> WallOrder {
-    let urls: Vec<String> = wall.posters.iter().filter_map(|(_, url)| url.clone()).collect();
-    let known = memory::known(context, &urls);
-    let mut seen = known.iter();
-    // Une affiche illisible, un titre sans affiche : ni ton, ni rien à lire.
-    let (mut tones, mut wanted) = (Vec::with_capacity(wall.posters.len()), Vec::new());
-    for (_, url) in &wall.posters {
-        let picture = url.as_ref().and_then(|_| seen.next());
-        tones.push(picture.and_then(|picture| picture.tone));
-        wanted.push(picture.is_some_and(|picture| picture.seen == crate::appearance::picture::Seen::Unread));
-    }
-    let toned = tones.iter().flatten().count();
-    let missing = wanted.iter().any(|wanted| *wanted);
-    // Tout est lu, ou il ne manque que des titres sans couleur : le spectre est plein.
-    let total = if wall.whole && !missing { toned } else { wall.total };
-    let mut order = order_of(&wall.posters, &tones, reversed, total);
-    let small = |(at, wanted): (usize, &bool)| wanted.then(|| wall.posters[at].1.as_deref().map(arrange::small));
-    order.wants = wanted.iter().enumerate().filter_map(small).flatten().collect();
-    order
-}
-
-fn keep(context: &CoreContext, wall: KeptWall) {
-    context.with_state(|walls: &mut Walls| {
-        let same = |other: &KeptWall| {
-            other.account == wall.account && other.library == wall.library && other.state == wall.state
-        };
-        walls.0.retain(|other| !same(other));
-        walls.0.push_front(wall);
-        walls.0.truncate(KEPT);
-    });
-}
-
-fn reversed(state: &BrowseState) -> bool {
-    state.sort_order == "Descending"
-}
-
-/// L'ordre d'un mur déjà montré ; `None` : on ne le connaît plus, la page se redemande.
-pub fn order(context: &CoreContext, library: &str, state: &BrowseState) -> Option<WallOrder> {
-    if !sort::by_color(state) {
-        return None;
-    }
-    let account = context.session.user_id()?;
-    let wired = sort::wire(state);
-    context.read_state(|walls: &Walls| {
-        let wall = (walls.0.iter()).find(|w| w.account == account && w.library == library && w.state == wired)?;
-        Some(arranged(context, wall, reversed(state)))
-    })
 }
 
 /// Le reste d'une bibliothèque, plusieurs pages à la fois. Une page qui manque : on s'arrête là, sa suite se dira.
@@ -227,22 +136,14 @@ pub async fn wall(
     let marks = marks_of(first.map(|card| &card.item), &state.sort_by);
     let tiles = tiles(&cards, sizes);
     let order = by_color.then(|| {
-        let wall = KeptWall {
-            account: remote.user_id.clone(),
-            library: library.to_owned(),
-            state: wired,
-            posters: tiles
-                .iter()
-                .map(|tile| (tile.key.clone(), tile.poster.clone()))
-                .collect(),
-            total: usize::try_from(total).unwrap_or(0).max(tiles.len()),
-            whole: next_start.is_none(),
-        };
-        let order = arranged(context, &wall, reversed(state));
-        keep(context, wall);
+        let more = next_start.map(|_| total);
+        let shown = ShownWall::of(&tiles, remote.user_id.clone(), library, wired, more);
+        let order = arranged(context, &shown, reversed(state));
+        keep(context, shown);
         order
     });
-    Ok(WallPage {
+    let entire = by_color && start.unwrap_or(0) == 0 && next_start.is_none() && !sort::narrowed(state);
+    let page = WallPage {
         tiles,
         total,
         next_start,
@@ -250,7 +151,11 @@ pub async fn wall(
         marks,
         time,
         platforms: platform_options(),
-    })
+    };
+    if entire {
+        kept::keep_page(context, library, &page);
+    }
+    Ok(page)
 }
 
 /// Les tuiles de ces titres, relues chez Jellyfin.

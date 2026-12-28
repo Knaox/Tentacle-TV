@@ -35,10 +35,13 @@ export const MiniPlayer = memo(function MiniPlayer({ layout }: MiniPlayerProps) 
   );
 });
 
-const COVER = { bar: 44, folded: 40, column: 40 } as const;
-/** Lecture, suivant, croix. Repliée entre l'onglet et la loupe, la barre n'a pas la place du suivant : le glisser de côté y suffit. */
-const BUTTON = { bar: 40, folded: 38, column: 34 } as const;
-const CROSS = { bar: 34, folded: 30, column: 30 } as const;
+const COVER = { bar: 44, folded: 40, column: 38 } as const;
+/**
+ * Lecture, suivant, croix. Repliée entre l'onglet et la loupe, la barre n'a pas la place du suivant : le glisser de côté y suffit.
+ * Dans la colonne, ils se serrent (44 points sous le doigt quand même) : c'est le titre qui doit se lire.
+ */
+const BUTTON = { bar: 40, folded: 38, column: 30 } as const;
+const CROSS = { bar: 34, folded: 30, column: 26 } as const;
 const RADIUS = { bar: 29, folded: 31, column: 16 } as const;
 
 function useTitles() {
@@ -121,10 +124,10 @@ const st = StyleSheet.create({
   fill: { flex: 1 },
   row: { flex: 1, flexDirection: "row", alignItems: "center", overflow: "hidden", borderCurve: "continuous" },
   rowBar: { paddingLeft: 7, paddingRight: 8 },
-  rowColumn: { paddingLeft: 7, paddingRight: 4 },
+  rowColumn: { paddingLeft: 7, paddingRight: 6 },
   words: { flex: 1, minWidth: 0 },
   open: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 50 },
-  openColumn: { gap: 10 },
+  openColumn: { gap: 8 },
   titles: { flex: 1, minWidth: 0 },
   alone: { flex: 1, alignItems: "center", justifyContent: "center" },
   cross: { position: "absolute", right: 0, top: -2, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },

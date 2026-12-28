@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandAt, ghostRow, rowsAt, slotOf, spotAt, withTail } from "./wallKeys";
+import { bandAt, bestOrder, createSteady, ghostRow, rowsAt, slotOf, spotAt, withTail } from "./wallKeys";
 
 describe("l'ordre montré d'un mur", () => {
   it("ne bouge pas sous le doigt : la suite se pose après", () => {
@@ -12,6 +12,36 @@ describe("l'ordre montré d'un mur", () => {
   it("tenu sans avoir changé, c'est le même : rien ne se redessine", () => {
     const order = ["a", "b"];
     expect(withTail(order, order)).toBe(order);
+  });
+});
+
+describe("un mur relu derrière ce qu'on montre", () => {
+  const order = (keys: string[], wants: string[]) => ({ keys, wants });
+  it("garde l'ordre appris depuis la réponse, tant qu'il range les mêmes titres", () => {
+    const own = order(["a", "b", "c"], ["a.jpg", "b.jpg", "c.jpg"]);
+    const learnt = order(["c", "a", "b"], []);
+    expect(bestOrder(own, learnt)).toBe(learnt);
+    expect(bestOrder(own, null)).toBe(own);
+    // Un ajout, ou un titre remplacé : l'ordre d'avant ne vaut plus.
+    expect(bestOrder(order(["a", "b", "c", "d"], ["d.jpg"]), learnt)?.keys).toHaveLength(4);
+    expect(bestOrder(order(["a", "b", "z"], []), learnt)?.keys).toEqual(["a", "b", "z"]);
+    // La réponse en sait plus que l'ordre d'hier.
+    const known = order(["b", "a", "c"], []);
+    expect(bestOrder(known, own)).toBe(known);
+  });
+  it("ne redessine que les titres qui ont bougé", () => {
+    const steady = createSteady<{ key: string; watched: boolean }>();
+    const first = steady.tiles([{ key: "a", watched: false }, { key: "b", watched: false }]);
+    expect(steady.tiles([{ key: "a", watched: false }, { key: "b", watched: false }])).toBe(first);
+    const second = steady.tiles([{ key: "a", watched: false }, { key: "b", watched: true }]);
+    expect(second).not.toBe(first);
+    expect(second.get("a")).toBe(first.get("a"));
+    expect(second.get("b")).toEqual({ key: "b", watched: true });
+    // Les mêmes, autrement rangés : l'ordre de la réponse se voit dans les autres tris.
+    expect([...steady.tiles([{ key: "b", watched: true }, { key: "a", watched: false }]).keys()]).toEqual(["b", "a"]);
+    const keys = steady.keys(["a", "b"]);
+    expect(steady.keys(["a", "b"])).toBe(keys);
+    expect(steady.keys(["b", "a"])).toEqual(["b", "a"]);
   });
 });
 

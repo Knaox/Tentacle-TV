@@ -6,7 +6,7 @@
 
 use super::pick::{LocalTitle, local_pref_for};
 use super::queue::effective;
-use super::store;
+use super::{legacy, store};
 use crate::context::CoreContext;
 use crate::playback::tracks::{LocalTrack, LocalTrackPick, TrackLibraryPreference, local_track_pick};
 
@@ -25,6 +25,7 @@ pub async fn local_tracks(
     subtitles: &[LocalTrack],
     side_cars: &[String],
 ) -> LocalTrackPick {
+    legacy::adopt(context).await;
     let copy = store::load(context).await.unwrap_or_default();
     let prefs = effective(&copy.photo, &copy.pending);
     let libraries: Vec<String> = copy.libraries.iter().map(|library| library.id.clone()).collect();

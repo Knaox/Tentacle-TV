@@ -71,6 +71,20 @@ fichier tronqué) est repris au lieu de passer au suivant (`MidTrackRecovery`).
 - App balayée : la musique s'arrête, l'écran verrouillé se vide, et rien ne reprend au lancement suivant. Android :
   `onTaskRemoved` ; les transferts hors ligne, eux, ont leur propre service et continuent. iOS : `willTerminateNotification`.
 
+## Les widgets (iPhone, iPad)
+
+Deux, dans l'extension `TransferLiveActivity` : le mini-lecteur et les playlists. L'app leur laisse dans le groupe
+`group.com.tentacle.mobile` de quoi dessiner (`OctaveWidgetData.swift`, recopié octet pour octet dans l'extension) : titres,
+identifiants, images réduites. **Jamais un jeton, jamais une adresse de serveur.**
+
+- Le titre et l'état : écrits par le son, en natif (`OctaveAudioEngine+Widgets.swift`), seulement quand ils changent. Le système
+  ne compte pas ces relectures tant que l'app joue ou qu'elle est devant.
+- Les boutons (`OctaveWidgetIntents.swift`, compilé dans l'app ET l'extension) s'exécutent dans le processus de l'app, par une
+  notification interne que ce module écoute. Ils n'existent que tant que l'app tient le titre (`until`) ; ensuite « Lecture » est
+  un lien, `tentacle://octave-resume`, qui ouvre l'app et reprend (`src/octave/widget/`). Un bouton qui ne ferait rien ne s'affiche pas.
+- Les playlists viennent de la page, Octave ouvert ; leurs images se lisent une fois, se réduisent, et seules elles sont gardées.
+- Un autre compte, une déconnexion : tout est effacé (`src/octave/widget/widgetFeed.ts`).
+
 ## Bancs
 
 iOS, en développement : `octaveAudioDebug.state()` rend ce que l'écran verrouillé affiche ; `octaveAudioDebug.remote("next")`

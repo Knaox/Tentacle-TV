@@ -65,6 +65,7 @@ pub fn registry() -> Vec<&'static DomainMigrations> {
         &crate::extensions::pages::kept::MIGRATIONS,
         &crate::appearance::MIGRATIONS,
         &crate::library::reel::memory::MIGRATIONS,
+        &crate::library::wall::kept::MIGRATIONS,
     ]
 }
 

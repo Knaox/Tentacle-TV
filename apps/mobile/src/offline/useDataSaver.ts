@@ -1,9 +1,9 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { isDataSaverActive, subscribeDataSaver } from "@tentacle-tv/api-client";
 import {
   getDataSaverSetting,
+  isDataSaverActive,
   setDataSaverSetting,
-  subscribeDataSaverSetting,
+  subscribeDataSaver,
   type DataSaverSetting,
 } from "./dataSaverStore";
 
@@ -14,7 +14,7 @@ import {
  *    (la pastille « Économie »).
  */
 export function useDataSaverSetting(): { setting: DataSaverSetting; setSetting: (next: DataSaverSetting) => void } {
-  const setting = useSyncExternalStore(subscribeDataSaverSetting, getDataSaverSetting, getDataSaverSetting);
+  const setting = useSyncExternalStore(subscribeDataSaver, getDataSaverSetting, getDataSaverSetting);
   const setSetting = useCallback((next: DataSaverSetting) => setDataSaverSetting(next), []);
   return { setting, setSetting };
 }

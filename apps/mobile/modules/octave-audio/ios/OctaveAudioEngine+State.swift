@@ -176,6 +176,7 @@ extension OctaveAudioEngine: AudioDeckDelegate {
       showPosition?(["positionMs": position, "durationMs": duration ?? NSNull(), "running": status == "playing"])
     }
     publishPlayback(status: status, positionMs: position, durationMs: duration)
+    tellWidgets()
     ensureTicker()
   }
 

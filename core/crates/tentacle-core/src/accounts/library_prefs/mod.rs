@@ -11,12 +11,15 @@
 //! prend la sienne dans la copie (`pick`). Une piste choisie à la main se retient pour son titre (`item_choice`).
 
 mod item_choice;
+mod legacy;
 mod local;
 mod opening;
 pub mod pick;
 pub mod queue;
 pub mod store;
 mod sync;
+#[cfg(test)]
+mod tests_legacy;
 #[cfg(test)]
 mod tests_offline;
 #[cfg(test)]
@@ -234,6 +237,7 @@ pub async fn handle_library_prefs(
     context: &CoreContext,
     intent: LibraryPrefsIntent,
 ) -> Result<LibraryPrefsAnswer, Refusal> {
+    legacy::adopt(context).await;
     match intent {
         LibraryPrefsIntent::LibraryPrefs => read(context).await.map(LibraryPrefsAnswer::LibraryPrefs),
         LibraryPrefsIntent::LibraryPrefSet {

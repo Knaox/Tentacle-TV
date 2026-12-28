@@ -11,7 +11,7 @@ use tentacle_gpui_kit::session;
 
 use super::memory::{self, KeptGrid, Reread};
 use super::prepare::first_key;
-use super::{LibraryPage, sort};
+use super::{LibraryPage, head, sort};
 use crate::ask;
 use crate::deletion::DeletionHost;
 
@@ -61,7 +61,7 @@ impl LibraryPage {
     pub(super) fn keep_grid(&self, cx: &App) {
         // Celle du compte d'avant ne passe jamais au suivant.
         let account = session::view(cx).map(|view| view.user_id);
-        if !matches!(self.first, Loadable::Ready(())) || self.account != account {
+        if !matches!(self.first, Loadable::Ready(())) || self.account != account || self.shelf.head {
             return;
         }
         let grid = KeptGrid {
@@ -97,11 +97,25 @@ impl LibraryPage {
         });
         // La même barre qu'à l'écran : une relecture, qui ne touche que ce qui a changé.
         let again = self.shown_state == self.state;
+        let opening = self.may_open_arranged().then(|| (id.clone(), self.state.clone()));
         cx.spawn(async move |page, cx| {
-            let answer = match prepared {
+            let (asking, wanted, asked) = (client.clone(), id.clone(), state.clone());
+            let answer = cx.spawn(async move |_| match prepared {
                 Some(prepared) => prepared.await,
-                None => ask::library_page_cards(client.clone(), id.clone(), state.clone(), 0).await,
+                None => ask::library_page_cards(asking, wanted, asked, 0).await,
+            });
+            let order = match opening {
+                Some(asked) => head::open(&page, &client, asked, generation, cx).await,
+                None => Vec::new(),
             };
+            let answer = answer.await;
+            if !order.is_empty() {
+                drop(first);
+                if let Ok(found) = answer {
+                    head::complete(&page, &client, (&id, &state), found, (&order, generation), cx).await;
+                }
+                return;
+            }
             let mut read_on = None;
             let _ = page.update(cx, |page, cx| {
                 if page.generation == generation {
