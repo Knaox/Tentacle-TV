@@ -56,8 +56,9 @@ enum TentacleStill {
     else { return false }
     let (width, height) = (image.width / columns, image.height / rows)
     guard width > 0, height > 0,
-      let tile = image.cropping(to: CGRect(x: column * width, y: row * height, width: width, height: height))
+      let cut = image.cropping(to: CGRect(x: column * width, y: row * height, width: width, height: height))
     else { return false }
+    let tile = withoutBars(cut)
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     // À côté, puis à sa place d'un coup : une carte ne lit jamais un fichier à moitié écrit.
     let draft = folder.appendingPathComponent(UUID().uuidString + ".part")
@@ -72,6 +73,27 @@ enum TentacleStill {
     return true
   }
 
+  /// Un film large encodé en 16:9 porte ses bandes noires DANS l'image : la carte montrerait un trait noir en haut et en bas.
+  static func withoutBars(_ tile: CGImage) -> CGImage {
+    let (width, height) = (tile.width, tile.height)
+    var grey = [UInt8](repeating: 0, count: width * height)
+    let drawn = grey.withUnsafeMutableBytes { bytes -> Bool in
+      guard
+        let context = CGContext(
+          data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+      else { return false }
+      context.draw(tile, in: CGRect(x: 0, y: 0, width: width, height: height))
+      return true
+    }
+    guard drawn else { return tile }
+    let bars = TentacleBars.of(height: height) { row in
+      (0..<width).allSatisfy { grey[row * width + $0] < TentacleBars.black }
+    }
+    guard bars.top + bars.bottom > 0 else { return tile }
+    return tile.cropping(to: CGRect(x: 0, y: bars.top, width: width, height: height - bars.top - bars.bottom)) ?? tile
+  }
+
   private static func forgetOldest(in folder: URL) {
     let key = URLResourceKey.contentModificationDateKey
     guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [key]),
@@ -79,5 +101,24 @@ enum TentacleStill {
     else { return }
     let age = { (file: URL) in (try? file.resourceValues(forKeys: [key]).contentModificationDate) ?? .distantPast }
     for file in files.sorted(by: { age($0) > age($1) }).dropFirst(kept) { try? FileManager.default.removeItem(at: file) }
+  }
+}
+
+/// Les bandes noires d'une image, en rangées. Le jumeau de `TentacleBars` (Kotlin) : mêmes seuils.
+enum TentacleBars {
+  /// En dessous, un gris est du noir de bande : le JPEG l'encode rarement à zéro.
+  static let black: UInt8 = 26
+
+  /// Une bande de chaque côté, à peu près égales, et jamais plus du quart de l'image : sinon c'est une scène sombre, et rien ne se coupe.
+  static func of(height: Int, isBlack: (Int) -> Bool) -> (top: Int, bottom: Int) {
+    let most = height / 4
+    var top = 0
+    while top < most, isBlack(top) { top += 1 }
+    var bottom = 0
+    while bottom < most, isBlack(height - 1 - bottom) { bottom += 1 }
+    let even = abs(top - bottom) <= max(3, height / 40)
+    guard top > 1, bottom > 1, top < most, bottom < most, even else { return (0, 0) }
+    // La rangée de passage, à moitié noire, part avec la bande.
+    return (top + 1, bottom + 1)
   }
 }

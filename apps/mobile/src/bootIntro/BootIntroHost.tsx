@@ -3,6 +3,7 @@ import { BOOT_SOUND_MOBILE_BRIDGE_MARGIN_MS, type IntroFrameReport } from "@tent
 import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import { SplashScreen } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { NavigationInk } from "@/kit/shell/NavigationInk";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BootIntroView, bootIntroGate, useBootIntroRun, useIntroScene, type IntroWallTrace } from "@tentacle-tv/brand-intro-native";
 // Le dessin du logo : ses constantes GÉNÉRÉES (brand/generate-svg.py), passées à la vue.
@@ -43,7 +44,7 @@ export function BootIntroHost({ sound, screenColor, children }: BootIntroHostPro
     [viewport],
   );
   // Le son se demande assez tôt pour traverser le fil JavaScript du démarrage (Android), une fois préparé.
-  const { clock, landed } = useBootIntroRun({
+  const { clock, landed, hurry } = useBootIntroRun({
     soundWanted,
     selfReporting: MOBILE_BOOT_SELF_REPORTING,
     onFrameReport,
@@ -80,6 +81,7 @@ export function BootIntroHost({ sound, screenColor, children }: BootIntroHostPro
     <View style={styles.root} onLayout={hideSplash}>
       {/* Sur l'encre, la barre d'état claire ; l'app reprend la sienne à l'arrivée. */}
       {landed ? null : <StatusBar style="light" />}
+      {landed ? null : <NavigationInk ink="light" />}
       <BootIntroView
         scene={scene}
         primitives={MOBILE_INTRO_PRIMITIVES}
@@ -90,9 +92,13 @@ export function BootIntroHost({ sound, screenColor, children }: BootIntroHostPro
       >
         {children}
       </BootIntroView>
+      {/* Un doigt posé presse le pas, comme un clic au bureau ; et rien de l'app, dessous, ne se touche à l'aveugle. */}
+      {landed ? null : <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={always} onResponderGrant={hurry} accessible={false} />}
     </View>
   );
 }
+
+const always = () => true;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

@@ -8,6 +8,7 @@ export interface SheetRoom {
   height: number;
   safeTop: number;
   safeBottom: number;
+  /** Ce que l'encoche prend à droite, et seulement si elle y est (`useCutoutRight`). */
   safeRight: number;
   /** Ce que le clavier couvre. */
   keyboard: number;
@@ -22,8 +23,6 @@ export interface SheetFrame {
   width?: number;
   maxHeight: number;
   radius: number;
-  /** Ce que son contenu laisse libre à droite, en plus de sa marge : l'îlot d'un téléphone couché. */
-  spare?: number;
 }
 
 /** La marge d'un contenu de feuille, à droite comme à gauche. */
@@ -33,12 +32,12 @@ const SIDE_GAP = 10;
 
 export function sheetFrame(placement: SheetPlacement, pad: boolean, room: SheetRoom): SheetFrame {
   if (placement === "side" && (pad || room.width > room.height)) {
-    // Elle va jusqu'au bord : une bande du film ne traîne pas derrière elle. C'est son contenu qui évite l'îlot.
-    const spare = Math.max(0, room.safeRight - SIDE_GAP - SHEET_GUTTER);
+    // L'îlot est à droite : elle se pose à côté de lui, jamais dessous. Il y perçait ses puces et ses résumés.
+    const right = Math.max(SIDE_GAP, room.safeRight);
     // Sous la barre d'état d'une tablette : l'heure et la batterie ne se posent pas sur son titre.
     const top = SIDE_GAP + room.safeTop;
     return {
-      shape: "side", right: SIDE_GAP, top, bottom: SIDE_GAP, width: (pad ? 400 : 350) + spare, maxHeight: room.height - top - SIDE_GAP, radius: 28, spare,
+      shape: "side", right, top, bottom: SIDE_GAP, width: pad ? 400 : 350, maxHeight: room.height - top - SIDE_GAP, radius: 28,
     };
   }
   if (pad) {
@@ -48,6 +47,13 @@ export function sheetFrame(placement: SheetPlacement, pad: boolean, room: SheetR
   }
   const free = room.height - room.keyboard - room.safeTop;
   return { shape: "bottom", left: 8, right: 8, bottom: 8 + room.keyboard, maxHeight: Math.min(room.height * 0.86, free - 16), radius: 32 };
+}
+
+export type CutoutSide = "left" | "right" | "unknown";
+
+/** La marge de droite, sans celle qu'iOS rend par symétrie quand l'îlot est à gauche. Sens inconnu : on s'en écarte. */
+export function cutoutRight(safe: { left: number; right: number }, side: CutoutSide): number {
+  return side === "left" && safe.left === safe.right ? 0 : safe.right;
 }
 
 /** La distance qu'elle parcourt pour sortir entièrement de l'écran. */

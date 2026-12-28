@@ -23,9 +23,13 @@ export interface Pane {
   /** La liste où l'on choisit, et ce qui l'est. */
   picking: { list: string; ids: ReadonlySet<string> } | null;
   more: Readonly<Record<string, MorePages>>;
+  /** Ce qui est montré vient de l'extension, à l'instant. Faux : c'est ce qu'on en savait, sa réponse est en route. */
+  fresh: boolean;
+  /** Monte à chaque état voisin lu d'avance. */
+  warmed: number;
 }
 
-const FIRST: Pane = { running: new Set(), wanted: null, open: {}, picking: null, more: {} };
+const FIRST: Pane = { running: new Set(), wanted: null, open: {}, picking: null, more: {}, fresh: false, warmed: 0 };
 
 export interface PaneStore {
   get: () => Pane;
@@ -47,6 +51,16 @@ export function createPane(): PaneStore {
       return () => { watchers.delete(tell); };
     },
   };
+}
+
+/** Attend la réponse de l'extension, si elle est en route ; au plus `patience`. Faux : elle n'est pas venue. */
+export function whenFresh(pane: PaneStore, patience: number): Promise<boolean> {
+  if (pane.get().fresh) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const settle = (came: boolean) => { off(); clearTimeout(timer); resolve(came); };
+    const off = pane.subscribe(() => { if (pane.get().fresh) settle(true); });
+    const timer = setTimeout(() => settle(false), patience);
+  });
 }
 
 /** Un morceau du magasin : le composant ne se redessine que si ce morceau change. */

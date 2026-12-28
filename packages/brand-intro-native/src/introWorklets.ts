@@ -108,3 +108,12 @@ export function introStartStepWorklet(
   const start = (appReady && calm >= rule.calmFrames) || waitedMs >= rule.maxWaitMs;
   return { state: { waitedMs, calm, periodMs }, start };
 }
+
+/** Le temps que prend le reste de l'ouverture quand on la presse (bureau : `HURRY`). */
+export const INTRO_HURRY_MS = 320;
+
+/** Où en est une ouverture pressée : elle part d'où elle était, et arrive toujours au bout. */
+export function hurriedScene(from: number, sinceMs: number, end: number): number {
+  "worklet";
+  return from + (end - from) * Math.min(1, Math.max(0, sinceMs) / INTRO_HURRY_MS);
+}

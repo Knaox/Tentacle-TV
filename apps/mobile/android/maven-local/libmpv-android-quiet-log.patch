@@ -1,0 +1,38 @@
+diff --git a/libmpv/src/main/cpp/event.cpp b/libmpv/src/main/cpp/event.cpp
+index b07d321..abdd809 100644
+--- a/libmpv/src/main/cpp/event.cpp
++++ b/libmpv/src/main/cpp/event.cpp
+@@ -88,7 +88,6 @@ void *event_thread(void *arg) {
+         switch (mp_event->event_id) {
+         case MPV_EVENT_LOG_MESSAGE:
+             msg = (mpv_event_log_message*)mp_event->data;
+-            ALOGV("[%s:%s] %s", msg->prefix, msg->level, msg->text);
+             sendLogMessageToJava(env, instance, msg);
+             break;
+         case MPV_EVENT_PROPERTY_CHANGE:
+diff --git a/libmpv/src/main/cpp/log.h b/libmpv/src/main/cpp/log.h
+index 2655833..5260b96 100644
+--- a/libmpv/src/main/cpp/log.h
++++ b/libmpv/src/main/cpp/log.h
+@@ -3,7 +3,7 @@
+ #include <android/log.h>
+ #include <jni.h>
+ 
+-#define DEBUG 1
++#define DEBUG 0
+ 
+ #define LOG_TAG "mpv"
+ #define ALOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+diff --git a/libmpv/src/main/cpp/main.cpp b/libmpv/src/main/cpp/main.cpp
+index ff6050c..5d0dc50 100644
+--- a/libmpv/src/main/cpp/main.cpp
++++ b/libmpv/src/main/cpp/main.cpp
+@@ -55,7 +55,7 @@ jni_func(jlong, nativeCreate, jobject thiz, jobject appctx) {
+         return 0;
+     }
+ 
+-    mpv_request_log_messages(instance->mpv, "v");
++    mpv_request_log_messages(instance->mpv, "info");
+     return reinterpret_cast<jlong>(instance);
+ }
+ 

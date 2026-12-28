@@ -3,7 +3,7 @@ import type { HandheldHere } from "@tentacle-tv/core/generated/HandheldHere";
 import { DevicesBody } from "@/screens/settings/DevicesScreen";
 import type { MeSectionId } from "../plan";
 import { AccountSection } from "./AccountSection";
-import { ColorsSection } from "./ColorsSection";
+import { AppearanceSection } from "./AppearanceSection";
 import { HelpSection } from "./HelpSection";
 import { HomeSection } from "./HomeSection";
 import { NotificationsSection } from "./NotificationsSection";
@@ -19,7 +19,7 @@ export function SectionBody({ id, ...props }: SectionProps & { id: MeSectionId }
   switch (id) {
     case "account": return <AccountSection {...props} />;
     case "playback": return <PlaybackSection {...props} />;
-    case "colors": return <ColorsSection />;
+    case "appearance": return <AppearanceSection {...props} />;
     case "home": return <HomeSection {...props} />;
     case "devices": return <DevicesBody />;
     case "offline": return <OfflineSection {...props} />;

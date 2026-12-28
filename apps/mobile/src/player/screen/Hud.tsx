@@ -71,7 +71,7 @@ export const Hud = memo(function Hud(p: Props) {
         layout={layout} paused={paused} waiting={p.waiting} episodes={item?.isEpisode ?? false}
         onPlayPause={p.onPlayPause} onSeekBy={p.onSeekBy} onPrevious={p.onPrevious} onNext={p.onNext}
       />
-      <TopBar layout={layout} title={item?.title ?? ""} line={p.line} clock={clock} onClose={p.onClose}>
+      <TopBar layout={layout} title={item?.title ?? ""} logo={item?.logoUrl} line={p.line} clock={clock} onClose={p.onClose}>
         {send ? <RoundButton icon="screencast-regular" label={t(sending ? "player:cast.stop" : "player:cast.button")} kind={sending ? "white" : "quiet"} size={44} onPress={send} /> : null}
         {pip.available ? <RoundButton icon="picture_in_picture-regular" label={t("player:pictureInPicture")} kind="quiet" size={44} onPress={pip.enter} /> : null}
       </TopBar>

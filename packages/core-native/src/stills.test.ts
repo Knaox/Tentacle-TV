@@ -15,7 +15,7 @@ const cell: SheetCell = { url: "https://jf/Videos/ab12/Trickplay/320/3.jpg?media
 describe("l'instant quitté", () => {
   it("porte un nom sans serveur ni jeton, le même par une autre adresse", async () => {
     const { stillName } = await import("./stills");
-    expect(stillName(cell)).toBe("videos-ab12-trickplay-320-3_2-7");
+    expect(stillName(cell)).toBe("videos-ab12-trickplay-320-3_2-7-v2");
     expect(stillName({ ...cell, url: "http://t:1/api/jellyfin/Videos/AB12/Trickplay/320/3.jpg?token=x" })).toBe(stillName(cell));
     expect(stillName({ ...cell, col: 3 })).not.toBe(stillName(cell));
   });
@@ -25,7 +25,7 @@ describe("l'instant quitté", () => {
     const { cutStill, knownStill } = await import("./stills");
     expect(knownStill(cell)).toBeNull();
     expect(await cutStill(cell)).toBe("file:///a.jpg");
-    expect(native.cutStill).toHaveBeenCalledWith(cell.url, "videos-ab12-trickplay-320-3_2-7", [10, 10, 2, 7]);
+    expect(native.cutStill).toHaveBeenCalledWith(cell.url, "videos-ab12-trickplay-320-3_2-7-v2", [10, 10, 2, 7]);
   });
 
   it("manque sans lever : planche illisible, ou binaire d'avant", async () => {

@@ -15,6 +15,9 @@ import { useIntroClock, type IntroClockControl, type IntroWallTrace } from "./us
 /** La traîne du son après l'arrivée (le bloom de l'accord, la vague) : le lecteur se libère ensuite. */
 const SOUND_TAIL_MS = 5_000;
 
+/** Le son d'une ouverture pressée : éteint, sans claquer. */
+const HURRY_SOUND_MS = 140;
+
 type SoundPrepared = { ready: boolean; outputLeadMs: number | null };
 const NO_SOUND: SoundPrepared = { ready: false, outputLeadMs: null };
 
@@ -46,6 +49,8 @@ export interface BootIntroRun {
   clock: IntroClockControl;
   /** Arrivée : l'app est à l'identité, le décor s'est retiré. */
   landed: boolean;
+  /** On touche l'écran : le reste se joue en un instant, le son s'éteint. Avant que l'arrivée soit décidée, elle s'en souvient. */
+  hurry: () => void;
 }
 
 /**
@@ -131,6 +136,16 @@ export function useBootIntroRun({
     if (!landed && soundSettled && outcome === "go") clock.ready.value = true;
   }, [outcome, landed, soundSettled, clock]);
 
+  const { route, blocked, pending } = report;
+  useEffect(() => {
+    if (!landed && route !== null && !blocked && !pending) clock.canHurry.value = true;
+  }, [landed, route, blocked, pending, clock]);
+  const hurry = useCallback(() => {
+    clock.hurry.value = true;
+    soundDropped.current = true;
+    bootSound.fadeOut(HURRY_SOUND_MS);
+  }, [clock]);
+
   // L'écran est prêt mais le son se prépare encore (un démarrage lent : premier lancement,
   // appareil occupé) : l'ouverture l'attend sur le bouton, au plus `BOOT_SOUND_PREPARE_MAX_MS`.
   // Le délai ne court qu'à partir d'ici — jamais depuis le montage, où un fil JS occupé ferait
@@ -160,5 +175,5 @@ export function useBootIntroRun({
     return () => clearTimeout(timer);
   }, [landed, clock]);
 
-  return { clock, landed };
+  return { clock, landed, hurry };
 }

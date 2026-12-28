@@ -62,15 +62,5 @@ export function readLocalText(uri: string): string | null {
   }
 }
 
-export function readLocalJson<T>(uri: string): T | null {
-  const text = readLocalText(uri);
-  if (text === null) return null;
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    return null;
-  }
-}
-
 /** L'espace libre de l'appareil, en octets. */
 export const freeBytes = (): number => Paths.availableDiskSpace;

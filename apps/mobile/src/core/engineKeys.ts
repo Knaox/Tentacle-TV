@@ -89,7 +89,7 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_still_watching",
   "tentacle_track_prefs",
   "tentacle_account_prefs",
-  "tentacle_home_extension_rows",
+  "tentacle_home_extension_rows:",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

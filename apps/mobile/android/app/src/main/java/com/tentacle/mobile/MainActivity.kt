@@ -11,6 +11,7 @@ import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnable
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 import expo.modules.ReactActivityDelegateWrapper
+import expo.modules.systembars.NavigationBar
 
 class MainActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,6 +25,9 @@ class MainActivity : ReactActivity() {
     SplashScreenManager.registerOnActivity(this)
     // @generated end expo-splashscreen
     super.onCreate(null)
+    // React Native vient de poser, derrière les boutons du système, une bande opaque aux couleurs du thème du téléphone.
+    // L'app démarre sur son encre : boutons blancs, sans bande ; l'app dit ensuite leur couleur (`modules/system-bars`).
+    NavigationBar.show(window, darkButtons = false)
     // Le thème le dit déjà (`android:forceDarkAllowed`, styles.xml) ; certaines surcouches
     // (ColorOS) forcent le sombre sans le lire : la vue racine refuse aussi, pour tout l'arbre.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

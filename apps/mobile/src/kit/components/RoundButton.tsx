@@ -8,7 +8,7 @@ import { Txt } from "../text/Txt";
 import { ButtonFace, type ButtonKind } from "./Button";
 import { Press, reach } from "./Press";
 import { Dot } from "./Badge";
-import { Spinner } from "./Waiting";
+import { Bone, Spinner } from "./Waiting";
 
 interface RoundBase {
   /** Ce que fait le bouton : VoiceOver ne lit rien d'autre. */
@@ -59,15 +59,34 @@ export type ToggleIcon = "bookmark_simple" | "heart" | "check_circle" | "bell" |
 
 export interface ToggleButtonProps extends RoundBase {
   icon: ToggleIcon;
-  on: boolean;
+  /** `null` : pas encore su. Le rond respire, sans dire ni oui ni non ; l'appuyer veut dire « allumé », et l'écran attend la réponse pour l'écrire. */
+  on: boolean | null;
   /** Reçoit l'état voulu : l'écran l'écrit, et le remet si l'écriture échoue. */
   onChange: (on: boolean) => void;
 }
 
 /** Ma liste, favori, vu : l'icône se remplit de la couleur vive, avec un petit sursaut quand ON l'allume. */
-export const ToggleButton = memo(function ToggleButton({
+export const ToggleButton = memo(function ToggleButton({ on, ...rest }: ToggleButtonProps) {
+  return on === null ? <UnknownToggle {...rest} /> : <KnownToggle on={on} {...rest} />;
+});
+
+/** Avant la réponse : la place du rond. Un cœur vide y dirait « pas aimé », ce qu'on ne sait pas. */
+function UnknownToggle({ onChange, label, hint, size = 50, disabled, style, testID }: Omit<ToggleButtonProps, "on">) {
+  const ask = useCallback(() => { haptic("commit"); onChange(true); }, [onChange]);
+  return (
+    <Press
+      testID={testID} role="switch" label={label} hint={hint} disabled={disabled} pales={false} state={UNKNOWN}
+      onPress={ask} hitSlop={reach(size)} style={[st.round, { width: size, height: size, borderRadius: size / 2 }, style]}
+    >
+      <Bone width={size} height={size} radius={size / 2} />
+    </Press>
+  );
+}
+const UNKNOWN = { busy: true } as const;
+
+function KnownToggle({
   icon, on, onChange, label, hint, kind = "plain", size = 50, disabled, style, testID,
-}: ToggleButtonProps) {
+}: ToggleButtonProps & { on: boolean }) {
   const toggle = useCallback(() => {
     haptic("commit");
     onChange(!on);
@@ -83,7 +102,7 @@ export const ToggleButton = memo(function ToggleButton({
       </ButtonFace>
     </Press>
   );
-});
+}
 
 /** Le sursaut d'une icône qu'on vient d'allumer. Rien au montage, rien quand elle s'éteint. */
 function Pop({ on, children }: { on: boolean; children: React.ReactNode }) {

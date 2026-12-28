@@ -12,6 +12,7 @@ import { useScreenReaderEnabled } from "@/hooks/useScreenReaderEnabled";
 import { MIN_SERVER_VERSION, useServerCompat } from "@/hooks/useServerCompat";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 import { useMessageCountdown } from "@/session/useMessageCountdown";
+import { SkinProvider } from "@/kit";
 import { useToastTop } from "@/kit/shell/ToastLane";
 import { SHEET_MAX_WIDTH, spacing } from "@/theme";
 import { haptic } from "@/utils/haptics";
@@ -23,6 +24,12 @@ import { useReportStartupOverlay } from "@/startup/useStartupOverlay";
 import { readWhoGate, subscribeWhoGate } from "@/family/who/whoGate";
 import { useTentacleHeld } from "@/octave/launch/tentacleHold";
 import { startupOverlayAllowed } from "@/octave/launch/tentacleOverlays";
+
+/**
+ * Jamais sur un téléphone ni une tablette : « Nouveautés disponibles » invite à mettre à jour le SERVEUR, ce qui ne se fait pas d'ici.
+ * Le tableau de bord, le web et le bureau le disent. (Damien, 28/12.)
+ */
+const NOT_HERE: ReadonlySet<NoticeId> = new Set(["serverNews"]);
 
 /** Une fois masqué pour de bon : la phrase qui le dit, et « Annuler ». */
 interface Confirmation {
@@ -47,7 +54,7 @@ export function NoticeHost() {
   const isAdmin = useIsAdmin();
   const { serverVersion } = useServerCompat();
   const { serverUrl } = useServerUrl();
-  const pending = useClientNotice({ isAdmin, serverVersion, minServer: MIN_SERVER_VERSION });
+  const pending = useClientNotice({ isAdmin, serverVersion, minServer: MIN_SERVER_VERSION, suppressed: NOT_HERE });
   // En mode Octave, les avertissements de Tentacle attendent le retour aux films ; les messages brefs restent.
   const notice = startupOverlayAllowed("notices", useTentacleHeld()) ? pending : null;
   // « Qui regarde ? » d'abord : l'avertissement attend, son temps d'affichage compris, qu'on ait choisi.
@@ -131,6 +138,7 @@ export function NoticeHost() {
   }
   if (!banner && toasts.length === 0) return null;
   return (
+    <SkinProvider>
     <View pointerEvents="box-none" style={[st.layer, { top }]}>
       {/* Les messages brefs d'abord (ce qui vient d'arriver), puis l'avertissement. */}
       {toasts.map((toast) => (
@@ -147,6 +155,7 @@ export function NoticeHost() {
       ))}
       {banner}
     </View>
+    </SkinProvider>
   );
 }
 
@@ -159,14 +168,12 @@ interface BannerProps {
   secondary?: NoticeCardAction;
   durationMs: number | null;
   onDone: () => void;
-  /** `player` : posée sur la vidéo (cf. `NoticeCard`). */
-  surface?: "app" | "player";
 }
 
 /** Une carte et son temps : le compte à rebours, la main qui le suspend, le geste qui la chasse. */
-export const Banner = memo(function Banner({ severity, icon, title, lines, primary, secondary, durationMs, onDone, surface }: BannerProps) {
+export const Banner = memo(function Banner({ severity, icon, title, lines, primary, secondary, durationMs, onDone }: BannerProps) {
   const [held, setHeld] = useState(false);
-  const countdown = useMessageCountdown(durationMs, held, onDone);
+  useMessageCountdown(durationMs, held, onDone);
   const swipe = useSwipeDismiss(onDone);
   const announcement = [title, ...lines].filter(Boolean).join(". ");
   useEffect(() => {
@@ -189,9 +196,6 @@ export const Banner = memo(function Banner({ severity, icon, title, lines, prima
         lines={lines}
         primary={primary}
         secondary={secondary}
-        countdown={countdown}
-        durationMs={durationMs}
-        surface={surface}
         onClose={() => {
           haptic("tap");
           onDone();
