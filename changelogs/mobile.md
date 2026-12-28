@@ -2,28 +2,59 @@
 
 Blocs `## [X.Y.Z]` avec sous-sections `### FR` / `### EN`. Lu par
 `.github/workflows/mobile.yml` : App Store Connect iOS (max 4000 caractères),
-Google Play (max 500). UN seul bloc sert iOS ET Android. Renommer `[Unreleased]`
+Google Play (max 500). UN seul bloc sert iOS ET Android, sauf si un bloc
+`## [ios-X.Y.Z]` existe : l'App Store le prend. Renommer `[Unreleased]`
 en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobile`).
 
-## [1.50.0]
-<!-- Bloc nu : Google Play (500 caractères) ET iOS. La refonte « Mue » du téléphone et de la tablette, vagues 1 à 4. Rien sur une extension. Jamais le mot « téléchargement ». -->
+## [ios-1.50.0]
+<!-- Notes de l'App Store seules (canal `ios`) : le texte de Google Play, plus bas, dit un correctif propre à Android, qu'Apple refuserait de voir nommé. La refonte « Mue », vagues 1 à 4. Aucun nom d'extension, aucune demande de film. Jamais le mot « téléchargement ». -->
 ### FR
 - Une app redessinée, aux couleurs de ce que vous regardez, en clair comme en sombre
-- Accueil : choisissez une reprise d'un appui, lancez-la du suivant
+- Un nouveau moteur : environ 80 % est déjà réécrit en Rust, la suite arrive dans une prochaine mise à jour
+- Les extensions de votre serveur s'intègrent complètement : leurs pages sont dessinées par l'app, avec les mêmes composants que le reste
+- Accueil : choisissez une reprise d'un appui, lancez-la du suivant ; vos réglages d'accueil s'appliquent aussitôt
 - Bibliothèques rangées par couleur, prêtes dès l'ouverture
-- Octave : widget d'écran d'accueil, « Lire ensuite » ou « Ajouter à la file » en glissant
+- Octave : widgets d'écran d'accueil, « Lire ensuite » ou « Ajouter à la file » en glissant un titre
 - La musique vous suit partout, et se tait quand une autre app joue un son
-- À plusieurs : les messages arrivent partout, réponse en un appui
-- Réglages plus simples ; iPad et tablettes à l'aise
+- À plusieurs : les messages arrivent partout dans l'app, réponse en un appui
+- Un serveur lent ou coupé ne vide plus l'écran : vos pages restent là, puis l'app passe hors ligne
+- Réglages plus simples, et une app à l'aise sur iPad
+- De nombreux correctifs : lecteur, notifications, calendrier, listes et favoris
 
 ### EN
 - A redesigned app that takes on the colors of what you watch, in light and dark
-- Home: tap once to pick what to resume, tap again to play it
+- A new engine: about 80% is already rewritten in Rust, with the rest coming in a future update
+- Your server's extensions are now fully integrated: the app draws their pages with the same components as everything else
+- Home: tap once to pick what to resume, tap again to play it; your home settings apply right away
 - Libraries sorted by color, ready the moment you open them
 - Octave: Home Screen widgets, swipe a track for "Play next" or "Add to queue"
-- Music follows you into your movies, and goes quiet when another app plays sound
-- Watching together: messages reach you anywhere, reply in one tap
-- Simpler settings; right at home on iPad and tablets
+- Music follows you everywhere, and goes quiet when another app plays sound
+- Watching together: messages reach you anywhere in the app, reply in one tap
+- A slow or unreachable server no longer empties the screen: your pages stay, then the app goes offline
+- Simpler settings, and an app that feels at home on iPad
+- Many fixes: player, notifications, calendar, lists and favorites
+
+## [1.50.0]
+<!-- Bloc nu : Google Play (500 caractères) ; l'App Store lit `[ios-1.50.0]`. Le correctif de sécurité ne concerne qu'Android (mpv et expo-image écrivaient des adresses avec leur jeton). Aucun nom d'extension. Jamais le mot « téléchargement ». -->
+### FR
+- Sécurité : votre session n'apparaît plus dans le journal de l'appareil
+- App redessinée, aux couleurs de ce que vous regardez
+- Moteur réécrit à environ 80 % en Rust, la suite dans une prochaine mise à jour
+- Extensions intégrées : leurs pages utilisent les composants de l'app
+- Octave : widget, « Lire ensuite » ou « Ajouter à la file » en glissant
+- La musique se tait quand une autre app joue un son
+- Serveur lent : vos pages restent affichées
+- Nombreux correctifs
+
+### EN
+- Security: your session no longer appears in the device log
+- Redesigned app that takes on the colors of what you watch
+- Engine about 80% rewritten in Rust, the rest in a future update
+- Integrated extensions: their pages use the app's own components
+- Octave: widget, swipe for "Play next" or "Add to queue"
+- Music goes quiet when another app plays sound
+- Slow server: your pages stay on screen
+- Many fixes
 
 ## [1.40.1]
 <!-- Bloc nu : Google Play (500 caractères) ET iOS. Correctifs des 11 et 12/12 : photos (profil Famille, membres de Watch Together), playlist partagée, import refusé. Jamais le mot « téléchargement ». -->
