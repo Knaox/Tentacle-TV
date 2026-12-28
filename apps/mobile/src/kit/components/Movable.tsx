@@ -1,4 +1,4 @@
-import { memo, type ComponentProps, type ReactNode } from "react";
+import { memo, useCallback, useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
@@ -29,7 +29,10 @@ export interface SwipeRowProps {
 export const SwipeRow = memo(function SwipeRow({ swipe, leftIcon = "play-fill", rightIcon = "trash-regular", clear, children }: SwipeRowProps) {
   const { styles } = useSkin();
   const { left, right } = useGutters();
-  const sides = (
+  // Les deux côtés ne se dessinent qu'une fois le doigt posé : une liste qui s'ouvre n'a pas à peindre deux dégradés par ligne.
+  const [touched, setTouched] = useState(false);
+  const wake = useCallback(() => setTouched(true), []);
+  const sides = touched ? (
     <>
       <Animated.View pointerEvents="none" style={[st.side, st.left, clear && st.beforeRow, swipe.leftStyle]}>
         <ActionGradient />
@@ -40,9 +43,9 @@ export const SwipeRow = memo(function SwipeRow({ swipe, leftIcon = "play-fill", 
         <Icon name={rightIcon} size={22} color="#ffffff" />
       </Animated.View>
     </>
-  );
+  ) : null;
   return (
-    <View style={[st.swipe, { marginLeft: -left, marginRight: -right }]}>
+    <View onTouchStart={wake} style={[st.swipe, { marginLeft: -left, marginRight: -right }]}>
       {clear ? null : sides}
       <GestureDetector gesture={swipe.gesture}>
         <Animated.View style={[{ paddingLeft: left, paddingRight: right }, swipe.style, clear ? null : styles.fill.bg]}>
