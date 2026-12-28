@@ -43,7 +43,7 @@ export function BootIntroHost({ sound, screenColor, children }: BootIntroHostPro
     [viewport],
   );
   // Le son se demande assez tôt pour traverser le fil JavaScript du démarrage (Android), une fois préparé.
-  const { clock, landed } = useBootIntroRun({
+  const { clock, landed, hurry } = useBootIntroRun({
     soundWanted,
     selfReporting: MOBILE_BOOT_SELF_REPORTING,
     onFrameReport,
@@ -90,9 +90,13 @@ export function BootIntroHost({ sound, screenColor, children }: BootIntroHostPro
       >
         {children}
       </BootIntroView>
+      {/* Un doigt posé presse le pas, comme un clic au bureau ; et rien de l'app, dessous, ne se touche à l'aveugle. */}
+      {landed ? null : <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={always} onResponderGrant={hurry} accessible={false} />}
     </View>
   );
 }
+
+const always = () => true;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
