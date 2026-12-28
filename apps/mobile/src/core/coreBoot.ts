@@ -18,7 +18,8 @@ import { i18n } from "@tentacle-tv/shared";
 import { queryClient } from "../providers/queryClient";
 import { followEngineConnectivity, openConnectivity } from "../offline/connectivityStore";
 import { followEngineDataSaver } from "../offline/dataSaverStore";
-import { followEngineOffline } from "../offline/engineRuntime";
+import { followEngineOffline, subscribeOfflineChanged } from "../offline/engineRuntime";
+import { wasRefusedOffline } from "../offline/engine/refusedReads";
 import { followEngineSession, openSession } from "../session/engineSession";
 import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
 import { markCoreLaunched } from "./coreLaunch";
@@ -41,6 +42,8 @@ function boot(): void {
   followEngineConnectivity();
   followEngineDataSaver();
   followEngineOffline();
+  // La base s'est ouverte après coup : ce qu'un écran avait demandé trop tôt se redemande.
+  subscribeOfflineChanged(() => void queryClient.refetchQueries({ predicate: wasRefusedOffline, type: "active" }));
   i18n.on("languageChanged", setCoreLanguage);
   // Ce qui est frais, ce qui est périmé, ce qui se montre dès l'ouverture : le tableau du moteur, appliqué au cache.
   attachCoreData(queryClient);

@@ -9,6 +9,7 @@ import { useHeaderFace } from "@/kit/shell/shellStore";
 import { HEADER, headerFootprint } from "@/kit/shell/useShellInsets";
 import { SilentPage } from "../away/SilentPage";
 import { backdropOf, posterOf } from "../parts/localArt";
+import { whenOfflineReady } from "../engineRuntime";
 import { useOfflineMode } from "../useOfflineMode";
 import { HomeHero } from "./HomeHero";
 import { KeptWorks } from "./KeptWorks";
@@ -49,7 +50,7 @@ function Page({ home, standalone }: { home: OfflineHomeState; standalone: boolea
         <Gutter>
           {offline ? <StatePanel /> : null}
           <Message title={t("unreadableTitle")} text={t("unreadableText")} style={st.message}>
-            <Button wide onPress={() => void query.reload()}>{t("retry")}</Button>
+            <Button wide onPress={() => void whenOfflineReady().then(query.reload)}>{t("retry")}</Button>
           </Message>
         </Gutter>
         <Back shown={standalone} />

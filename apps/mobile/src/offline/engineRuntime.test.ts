@@ -91,6 +91,29 @@ describe("l'ouverture de la base des titres gardés", () => {
     expect(mirror.entriesOf("compte")).toHaveLength(1);
   });
 
+  it("au lancement, le moteur reprend la session après l'ouverture refusée : la base s'ouvre sans qu'on demande rien", async () => {
+    env.opens = false;
+    const { runtime, mirror } = await fresh();
+    const shown: number[] = [];
+    runtime.subscribeOfflineChanged(() => shown.push(mirror.entriesOf("compte").length));
+    runtime.followEngineOffline();
+    // La première ouverture est encore en route quand la session arrive.
+    env.listener?.({ domain: "session", type: "changed", session: { mode: "server" } });
+    await flush();
+    env.opens = true;
+    env.listener?.({ domain: "session", type: "changed", session: { mode: "server" } });
+    await flush();
+    await flush();
+    expect(mirror.entriesOf("compte")).toHaveLength(1);
+    expect(shown).toEqual([1]);
+    // Ouverte : une session redite ne rouvre rien, et une déconnexion non plus.
+    const asked = env.asked.filter(({ type }) => type === "engineOpen").length;
+    env.listener?.({ domain: "session", type: "changed", session: { mode: "server" } });
+    env.listener?.({ domain: "session", type: "changed", session: null });
+    await flush();
+    expect(env.asked.filter(({ type }) => type === "engineOpen")).toHaveLength(asked);
+  });
+
   it("un changement annoncé par le moteur : la liste est relue AVANT que les écrans soient prévenus", async () => {
     const { runtime, mirror } = await fresh();
     runtime.followEngineOffline();

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { OfflineDeviceView } from "@tentacle-tv/core/generated/OfflineDeviceView";
 import { Bone, Button, ButtonRow, Message, Txt, useKitSize } from "@/kit";
 import { setManualOffline } from "../connectivityStore";
+import { whenOfflineReady } from "../engineRuntime";
 import { OfflinePage } from "../parts/OfflinePage";
 import { useConnectivity } from "../useConnectivity";
 import { DeviceSheet } from "./DeviceSheet";
@@ -29,7 +30,7 @@ export function DeviceScreen({ focusItemId = null }: Props) {
       {device.status === "loading" ? <Waiting /> : null}
       {device.status === "refused" ? (
         <Message title={t("unreadableTitle")} text={t("unreadableText")} style={st.message}>
-          <Button wide onPress={() => void device.reload()}>{t("retry")}</Button>
+          <Button wide onPress={() => void whenOfflineReady().then(device.reload)}>{t("retry")}</Button>
         </Message>
       ) : null}
       {device.status === "ready" ? <Device view={device.data} focusItemId={focusItemId} /> : null}

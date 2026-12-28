@@ -106,6 +106,16 @@ export function whenOfflineReady(): Promise<void> {
   return ready;
 }
 
+/**
+ * Le moteur vient de reprendre la session. Au lancement, l'ouverture part avant lui : elle est refusée (`no_session`), et le compte
+ * n'ayant pas changé pour l'app, rien d'autre ne la retente. Un serveur muet laissait alors les titres gardés illisibles.
+ */
+async function openOnceSessionHeld(): Promise<void> {
+  // Une ouverture en route a pu partir trop tôt, elle aussi : son sort d'abord.
+  await ready;
+  if (opened === null) await whenOfflineReady();
+}
+
 async function start(): Promise<boolean> {
   if (!(await whenOpen())) return false;
   await loadSettings().catch(() => undefined);
@@ -135,6 +145,7 @@ export function followEngineOffline(): void {
     }, isAppInFront);
     door.subscribe((event) => {
       if (event.domain === "offline") hear(event, someChanged);
+      else if (event.domain === "session" && event.type === "changed" && event.session) void openOnceSessionHeld();
     });
     void whenOfflineReady();
   });
