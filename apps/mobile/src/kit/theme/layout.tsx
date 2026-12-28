@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
+import { SafeAreaFrameContext } from "react-native-safe-area-context";
 
 import { TABLET_MIN_WIDTH } from "@/theme/responsive";
 
@@ -17,8 +18,19 @@ export interface KitSize {
   unit: number;
 }
 
+/**
+ * La largeur du VERRE. Celle de la fenêtre, sur une tablette Android couchée, oublie la bande où perce la caméra : la scène
+ * s'arrêtait avant le bord et laissait voir la suivante. Pendant une rotation, les deux mesures n'arrivent pas ensemble : on
+ * n'écoute le cadre que s'il est déjà dans le même sens.
+ */
+function useGlassWidth(width: number, height: number): number {
+  const frame = useContext(SafeAreaFrameContext);
+  return frame !== null && frame.width > frame.height === width > height ? Math.max(frame.width, width) : width;
+}
+
 export function useKitSize(): KitSize {
-  const { width, height } = useWindowDimensions();
+  const { width: free, height } = useWindowDimensions();
+  const width = useGlassWidth(free, height);
   return useMemo(() => {
     const pad = Math.min(width, height) >= TABLET_MIN_WIDTH;
     const wide = pad && width > height;
