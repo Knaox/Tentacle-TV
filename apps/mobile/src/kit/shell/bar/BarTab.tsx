@@ -18,6 +18,9 @@ const ROOM = BAR.height - 2 * BAR.inset;
 const ICON_TOP = (ROOM - ICON - GAP - LABEL) / 2;
 const ICON_DROP = (ROOM - ICON) / 2 - ICON_TOP;
 
+/** Replié, le visage a le rond pour lui seul : de 28 à 36 points. */
+const FACE_GROWS = 0.28;
+
 interface BarTabProps {
   tab: ShellTab;
   on: boolean;
@@ -36,7 +39,8 @@ export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, size,
   const { mode } = useSkin();
   const tone = on ? glassInks(mode).lit : glassInks(mode).word;
   const whole = useAnimatedStyle(() => ({ opacity: shown ? 1 : 1 - Math.min(1, fold.value * 2) }), [shown]);
-  const iconStyle = useAnimatedStyle(() => ({ transform: [{ translateY: fold.value * ICON_DROP }] }));
+  const grows = tab.face ? FACE_GROWS : 0;
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ translateY: fold.value * ICON_DROP }, { scale: 1 + fold.value * grows }] }), [grows]);
   const labelStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, fold.value * 2.2) }));
   return (
     <Animated.View style={[st.fill, whole]} accessibilityElementsHidden={hidden} importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}>
@@ -71,7 +75,7 @@ export const BarTab = memo(function BarTab({ tab, on, shown, hidden, fold, size,
 
 const st = StyleSheet.create({
   fill: { flex: 1 },
-  icon: { position: "absolute", left: 0, right: 0, top: ICON_TOP, height: ICON, alignItems: "center" },
+  icon: { position: "absolute", left: 0, right: 0, top: ICON_TOP, height: ICON, alignItems: "center", justifyContent: "center" },
   label: { position: "absolute", left: -20, right: -20, top: ICON_TOP + ICON + GAP, alignItems: "center" },
   word: { fontSize: WORD.base, lineHeight: LABEL },
   ruler: { position: "absolute", left: 0, top: 0, width: 600, opacity: 0, alignItems: "flex-start" },

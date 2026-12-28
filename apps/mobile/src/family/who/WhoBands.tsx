@@ -25,13 +25,17 @@ interface WhoBandsProps {
   foot: number;
   /** Le bord bas du téléphone, quand aucune barre ne le couvre : le dernier nom s'en écarte. */
   bottom: number;
+  /** La croix est dans le coin : le premier nom s'arrête avant elle. */
+  cornered?: boolean;
   onPick: (tile: WhoTile) => void;
 }
 
 /** L'initiale d'un profil sans photo, dans sa bande : à droite du nom, jamais dessous. En part de la largeur. */
 const INITIAL_ASIDE = 0.26;
+/** La croix et son bord. */
+const CORNER = 56;
 
-export const WhoBands = memo(function WhoBands({ tiles, chosen, slow, foot, bottom, onPick }: WhoBandsProps) {
+export const WhoBands = memo(function WhoBands({ tiles, chosen, slow, foot, bottom, cornered, onPick }: WhoBandsProps) {
   // L'app va d'un bord à l'autre ; la fenêtre, sur Android, ne compte pas les barres du système.
   const { width, height } = useSafeAreaFrame();
   const { pad } = useKitSize();
@@ -64,7 +68,7 @@ export const WhoBands = memo(function WhoBands({ tiles, chosen, slow, foot, bott
         {tiles.map((tile, i) => (
           <Aside key={tile.id} grown={grown} away={start && i !== index ? awayOf(start, i < index, pad, whole) : 0} across={pad} front={i !== index} box={bands.boxes[i]}>
             <WhoBand tile={tile} focus={focus} aside={aside} disabled={chosen !== null} onPick={onPick}>
-              <BandLabel tile={tile} pad={pad} width={bands.boxes[i].width} bottom={pad || i === tiles.length - 1 ? bottom : 0} />
+              <BandLabel tile={tile} pad={pad} width={bands.boxes[i].width - (cornered && !pad && i === 0 ? CORNER : 0)} bottom={pad || i === tiles.length - 1 ? bottom : 0} />
             </WhoBand>
           </Aside>
         ))}

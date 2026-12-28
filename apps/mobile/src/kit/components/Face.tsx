@@ -18,6 +18,8 @@ export interface FaceProps {
   /** Une photo d'acteur reste ronde ; une vignette de profil peut être arrondie (`radius`). */
   radius?: number;
   selected?: boolean;
+  /** Ce qui sépare le visage de son liseré ; d'office, celui des cartes. */
+  gap?: number;
   /** `person:<id>` : sa page part de ce visage. */
   origin?: string;
   style?: StyleProp<ViewStyle>;
@@ -41,7 +43,7 @@ function accountPhoto(picture: PictureSource | null | undefined): string | null 
 }
 
 /** Un visage : profil, ami, acteur. Rond d'office. */
-export const Face = memo(function Face({ picture, name, size = 40, radius = size / 2, selected, origin, style }: FaceProps) {
+export const Face = memo(function Face({ picture, name, size = 40, radius = size / 2, selected, gap, origin, style }: FaceProps) {
   const { styles } = useSkin();
   const photo = useCachedPhotoRepair(accountPhoto(picture));
   return (
@@ -53,7 +55,7 @@ export const Face = memo(function Face({ picture, name, size = 40, radius = size
         {picture ? <Image key={photo.key} onLoad={photo.onLoad} source={picture} recyclingKey={pictureKey(picture)} style={StyleSheet.absoluteFill} contentFit="cover" transition={160} accessible={false} /> : null}
       </Animated.View>
       ))}
-      {selected ? <Ring radius={radius} /> : null}
+      {selected ? <Ring radius={radius} gap={gap} /> : null}
     </View>
   );
 });

@@ -6,6 +6,7 @@
 import { memo, useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { SkinFade } from "../../components/SkinGradient";
 import { LIT_PILL, SOLID_COVER } from "../../components/measures";
@@ -21,6 +22,8 @@ import { FLOAT_SHADOW, useSkin } from "../../theme";
 import { BarSearch } from "./BarSearch";
 import { BarTab } from "./BarTab";
 import { RestingTouch } from "./RestingTouch";
+import { SlideBlob } from "./SlideBlob";
+import { useBarSlide } from "./useBarSlide";
 import { useKeyboardLift } from "./useKeyboardLift";
 
 interface TabBarProps {
@@ -78,7 +81,10 @@ export const TabBar = memo(function TabBar({ shell, searching, music, gone }: Ta
   // Aucun onglet allumé (une recherche qui a son propre champ) : repliée, la barre montre le premier.
   const lit = shell.tabs.findIndex((tab) => tab.key === shell.active);
   const at = Math.max(0, lit);
-  const blob = state !== "full" ? foldedTabBox() : lit < 0 ? null : boxes[at];
+  const slide = useBarSlide({ tabs: shell.tabs, boxes, active: shell.active, enabled: state === "full" && !gone });
+  const sliding = slide.over !== null && state === "full";
+  // Sous le doigt, la bulle est à `SlideBlob` ; posée, elle est ici, au même endroit.
+  const blob = state !== "full" ? foldedTabBox() : lit < 0 || sliding ? null : boxes[at];
 
   const touchResting = (x: number, y: number) => {
     const target = restingAt(x, y, state, width, boxes, at);
@@ -105,18 +111,21 @@ export const TabBar = memo(function TabBar({ shell, searching, music, gone }: Ta
 
       <Animated.View layout={MORPH} style={[place(pill), st.round, shadow]}>
         <MorphGlass radius={BAR.height / 2} />
+        <GestureDetector gesture={slide.gesture}>
         <Animated.View layout={MORPH} style={[StyleSheet.absoluteFill, st.clip]} accessibilityRole="tablist">
+          {sliding ? <SlideBlob slide={slide} /> : null}
           {blob && mode === "light" ? <Animated.View layout={MORPH} style={[place(blob), st.blob, { opacity: LIT_PILL / SOLID_COVER }, styles.fill.glassSolid]} /> : null}
           {blob ? <Animated.View layout={MORPH} style={[place(blob), st.blob, styles.fill.fill2]} /> : null}
           {shell.tabs.map((tab, index) => {
             const on = index === at;
             return (
               <Animated.View key={tab.key} layout={MORPH} pointerEvents={on || state === "full" ? "auto" : "none"} style={place(on && state !== "full" ? foldedTabBox() : boxes[index])}>
-                <BarTab tab={tab} on={on && lit >= 0} shown={on} fold={fold} size={size} word={words[index]} onLabel={measure} hidden={!on && state !== "full"} />
+                <BarTab tab={tab} on={sliding ? index === slide.over : on && lit >= 0} shown={on} fold={fold} size={size} word={words[index]} onLabel={measure} hidden={!on && state !== "full"} />
               </Animated.View>
             );
           })}
         </Animated.View>
+        </GestureDetector>
       </Animated.View>
 
       {shell.openSearch ? (

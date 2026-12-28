@@ -84,7 +84,7 @@ export interface BarFit {
 }
 
 /**
- * Les onglets dans la pilule : chacun à la largeur de son mot, le reste partagé à parts égales. Trop serrés (petit écran, cinq
+ * Les onglets dans la pilule : chacun à la largeur de son mot, le reste d'abord aux plus étroits (`levelled`). Trop serrés (petit écran, cinq
  * onglets, texte agrandi), tous les mots rapetissent ENSEMBLE, jusqu'à la taille des onglets d'Apple ; ensuite seulement un mot
  * se coupe. Aucun ne sort de son onglet : c'est de sa largeur que part celle de l'onglet, jamais l'inverse.
  */
@@ -113,14 +113,30 @@ export function fitTabs(words: readonly BarWord[], pillWidth: number, scale = 1)
   });
   if (spare < 0) shown = cut(shown, words, least, -spare);
   const widths = shown.map((word) => need(word, size));
-  const share = Math.max(0, room - sum(widths)) / Math.max(1, words.length);
   let x: number = BAR.inset;
-  const boxes = widths.map((w) => {
-    const box = { x, y: BAR.inset, w: w + share, h: BAR.height - 2 * BAR.inset };
+  const boxes = levelled(widths, Math.max(0, room - sum(widths))).map((w) => {
+    const box = { x, y: BAR.inset, w, h: BAR.height - 2 * BAR.inset };
     x += box.w;
     return box;
   });
   return { boxes, size, words: shown };
+}
+
+/**
+ * La place qui reste va aux onglets les plus étroits, jusqu'à ce qu'ils se valent : à parts égales, « Moi » gardait une bulle deux fois
+ * plus étroite que « Bibliothèque », et son visage paraissait écrasé entre les autres.
+ */
+function levelled(widths: readonly number[], spare: number): number[] {
+  const out = [...widths];
+  for (let left = spare; left > 0.01;) {
+    const low = Math.min(...out);
+    const lowest = out.flatMap((w, i) => (w - low < 0.01 ? [i] : []));
+    const above = Math.min(...out.filter((w) => w - low >= 0.01));
+    const step = Math.min(left / lowest.length, above - low);
+    for (const i of lowest) out[i] += step;
+    left -= step * lowest.length;
+  }
+  return out;
 }
 
 /** Le mot le plus long rend sa place, point par point ; un nom d'extension avant les nôtres, tant qu'il en reste de quoi le lire. */
@@ -171,4 +187,33 @@ export function restingAt(px: number, py: number, state: BarState, width: number
   if (state !== "full") return lit;
   const at = tabs.findIndex((box) => px < box.x + box.w);
   return at < 0 ? tabs.length - 1 : at;
+}
+
+// --- La barre qu'on glisse (`bar/useBarSlide`) : lue sur le fil d'interface.
+
+/** Le milieu d'un onglet. */
+export function middleOf(tabs: readonly Box[], index: number): number {
+  "worklet";
+  const box = tabs[index];
+  return box ? box.x + box.w / 2 : 0;
+}
+
+/** L'onglet sous le doigt ; au-delà des bouts, le premier ou le dernier. */
+export function tabUnder(x: number, tabs: readonly Box[]): number {
+  "worklet";
+  for (let i = 0; i < tabs.length; i += 1) if (x < tabs[i].x + tabs[i].w) return i;
+  return tabs.length - 1;
+}
+
+/** La largeur de la bulle : celle de l'onglet dont elle est au milieu, et entre deux, entre les deux. */
+export function widthAt(x: number, tabs: readonly Box[]): number {
+  "worklet";
+  for (let i = 1; i < tabs.length; i += 1) {
+    const to = middleOf(tabs, i);
+    if (x > to) continue;
+    const from = middleOf(tabs, i - 1);
+    const part = Math.max(0, (x - from) / (to - from));
+    return tabs[i - 1].w + (tabs[i].w - tabs[i - 1].w) * part;
+  }
+  return tabs[tabs.length - 1]?.w ?? 0;
 }

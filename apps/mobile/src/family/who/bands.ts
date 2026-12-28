@@ -31,6 +31,13 @@ export function bandsOf(count: number, screen: { width: number; height: number }
   return { across: pad, boxes, length: each * count };
 }
 
+/** La hauteur du pied, sans le bord bas : « Gérer les profils » et la case, l'un sur l'autre au téléphone, côte à côte sur tablette. */
+export function whoFootHeight({ asks, manages, pad }: { asks: boolean; manages: boolean; pad: boolean }): number {
+  if (!asks && !manages) return 0;
+  if (pad) return 72;
+  return asks && manages ? 102 : 62;
+}
+
 /** Où regarder dans un portrait, en parts : le visage reste dans le cadre (`object-position` de la maquette). */
 export const FOCUS = { band: { x: 0.5, y: 0.32 }, column: { x: 0.5, y: 0.5 } } as const;
 

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
 import type { HomeRowEntry } from "@tentacle-tv/core/generated/HomeRowEntry";
 import { Bone, Lines, OrderRow, SwitchRow, Txt } from "@/kit";
+import { useRefused } from "@/me/parts/useRefused";
 import { useDragOrder, useDragOrderRow, type DragOrder } from "@/kit/motion";
 
 /** Le nom d'une rangée tient sur deux lignes sans être rogné. Toutes de la même hauteur : la poignée compte dessus. */
@@ -19,6 +20,8 @@ export function HomeRowsStep() {
   const { run } = useCoreGesture({
     ask: (next: HomeRowEntry[]) => ({ domain: "accounts", type: "homeRowsSave", visible: next.map(({ key, enabled }) => ({ key, enabled })), lang }),
     show: (next, cache) => cache.patch({ domain: "accounts", type: "homeRowsEditor", lang }, () => next),
+    // Refusé, la ligne revient à sa place : sans un mot, on croyait l'interrupteur mort.
+    refused: useRefused(),
   });
   const move = useCallback((from: number, to: number) => {
     const next = [...rows];

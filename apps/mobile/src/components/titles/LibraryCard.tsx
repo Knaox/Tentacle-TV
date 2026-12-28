@@ -10,12 +10,18 @@ import { captionText, episodeOfText, noteText, posterName } from "./words";
 
 /** `compact`, `normal`, `large` : la taille des cartes que le compte a choisie. */
 const WIDTHS = { phone: { compact: 104, normal: 122, large: 146 }, pad: { compact: 128, normal: 150, large: 178 } } as const;
+/** Les cartes couchées suivent le même réglage : « Prochains épisodes » est souvent la première rangée, et il n'y changeait rien. */
+const WIDES = { phone: { compact: 200, normal: 236, large: 284 }, pad: { compact: 244, normal: 290, large: 344 } } as const;
 export type CardDensity = keyof (typeof WIDTHS)["phone"];
 
 export const densityOf = (raw: string | undefined): CardDensity => (raw === "compact" || raw === "large" ? raw : "normal");
 
 export function usePosterWidth(density: CardDensity): number {
   return WIDTHS[useKitSize().pad ? "pad" : "phone"][density];
+}
+
+export function useWideWidth(density: CardDensity): number {
+  return WIDES[useKitSize().pad ? "pad" : "phone"][density];
 }
 
 /** Commencé, pas fini : un titre vu n'a pas de barre. */
@@ -47,16 +53,17 @@ export const LibraryPoster = memo(function LibraryPoster({ card, density = "norm
 });
 
 /** Un épisode, couché : son nom, et de quelle série. */
-export const LibraryWide = memo(function LibraryWide({ card }: LibraryCardProps) {
+export const LibraryWide = memo(function LibraryWide({ card, density = "normal" }: LibraryCardProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const aim = useAimTitle();
+  const width = useWideWidth(density);
   const open = useCallback(() => router.push(`/media/${card.item.Id}`), [router, card.item.Id]);
   const hold = useCallback(() => openTitleSheet(titleOfCard(card)), [card]);
   return (
     <WideCard
       title={card.item.Name} note={episodeOfText(t, card) ?? captionText(t, card)} picture={card.bannerUrl ?? card.posterUrl} still={card.resumeFrame}
-      origin={`media:${card.item.Id}`} progress={startedPart(card)}
+      origin={`media:${card.item.Id}`} progress={startedPart(card)} width={width}
       onPressIn={() => aim(card.item.Id)} onPress={open} onLongPress={hold} holdLabel={t("homeMobile:moreGestures")}
     />
   );

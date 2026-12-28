@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sheetCloses, sheetFrame, sheetTravel, type SheetRoom } from "./sheetGeometry";
+import { cutoutRight, sheetCloses, sheetFrame, sheetTravel, type SheetRoom } from "./sheetGeometry";
 
 const phone: SheetRoom = { width: 393, height: 852, safeTop: 59, safeBottom: 34, safeRight: 0, keyboard: 0 };
 const lying: SheetRoom = { ...phone, width: 852, height: 393, safeTop: 0, safeRight: 62 };
@@ -26,10 +26,16 @@ describe("où se pose une feuille", () => {
     expect(sheetFrame("side", false, { ...phone, width: 852, height: 393 }).shape).toBe("side");
     expect(sheetFrame("side", false, phone).shape).toBe("bottom");
   });
-  it("téléphone couché, va jusqu'au bord et laisse l'îlot à son contenu", () => {
-    const f = sheetFrame("side", false, lying);
-    expect(f).toMatchObject({ right: 10, width: 350 + 32, spare: 32 });
-    expect(sheetFrame("side", true, pad)).toMatchObject({ right: 10, width: 400, spare: 0, top: 34 });
+  it("téléphone couché, se pose à côté de l'îlot ; sans lui, contre le bord", () => {
+    expect(sheetFrame("side", false, lying)).toMatchObject({ right: 62, width: 350 });
+    expect(sheetFrame("side", false, { ...lying, safeRight: 0 })).toMatchObject({ right: 10, width: 350 });
+    expect(sheetFrame("side", true, pad)).toMatchObject({ right: 10, width: 400, top: 34 });
+  });
+  it("ne retient à droite que ce qui y est : iOS rend la même marge des deux côtés", () => {
+    expect(cutoutRight({ left: 62, right: 62 }, "right")).toBe(62);
+    expect(cutoutRight({ left: 62, right: 62 }, "left")).toBe(0);
+    expect(cutoutRight({ left: 62, right: 62 }, "unknown")).toBe(62);
+    expect(cutoutRight({ left: 0, right: 40 }, "unknown")).toBe(40);
   });
   it("sort toujours entièrement de l'écran", () => {
     for (const [placement, isPad, room] of [["auto", false, phone], ["auto", true, pad], ["side", true, pad], ["side", false, lying]] as const) {
