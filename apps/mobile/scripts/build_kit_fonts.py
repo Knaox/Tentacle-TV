@@ -55,7 +55,12 @@ font.setupCharacterMap(cmap)
 font.setupGlyf(glyphs)
 font.setupHorizontalMetrics({g: (UPM, font.font["glyf"][g].xMin if g != ".notdef" else 0) for g in glyphs})
 font.setupHorizontalHeader(ascent=UPM, descent=0)
-font.setupNameTable({"familyName": "TentacleIcons", "styleName": "Regular", "psName": "TentacleIcons"})
+# Apple rejette l'app entière (ITMS-90853) si un de ces noms manque : famille, style, nom complet, nom PostScript. Le refus ne
+# tombe qu'à l'examen, bien après l'envoi ; `theme/fonts.test.ts` y veille.
+font.setupNameTable({
+    "familyName": "TentacleIcons", "styleName": "Regular", "uniqueFontIdentifier": "TentacleIcons-Regular",
+    "fullName": "TentacleIcons", "version": "Version 1.000", "psName": "TentacleIcons",
+})
 font.setupOS2(sTypoAscender=UPM, sTypoDescender=0, sTypoLineGap=0, usWinAscent=UPM, usWinDescent=0)
 font.setupPost()
 # Aucune date : la même source rend le même fichier, au bit près.
