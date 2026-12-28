@@ -57,7 +57,7 @@ export const PhoneActions = memo(function PhoneActions(props: FicheActionsProps)
       <View style={st.four}>
         <TitleGesturesRow
           states={gestures.states} known={view !== undefined}
-          canList={view?.canList} onList={gestures.setList} onFavorite={gestures.setFavorite} onWatched={gestures.setWatched} keep={keep}
+          canList={view?.canList ?? !gestures.failed} onList={gestures.setList} onFavorite={gestures.setFavorite} onWatched={gestures.setWatched} keep={keep}
         />
       </View>
     </>
@@ -84,7 +84,8 @@ export const PadActions = memo(function PadActions(props: FicheActionsProps) {
   const { play, label, left, aim, open } = useFichePlay(props);
   const together = useWatchTogetherTitle(view);
   const { states } = gestures;
-  const listed = gestures.view?.canList ?? true;
+  // Refusée, la réponse ne viendra pas : pas de rond qui attend pour rien.
+  const listed = gestures.view?.canList ?? !gestures.failed;
   return (
     <>
       <View style={st.pad}>

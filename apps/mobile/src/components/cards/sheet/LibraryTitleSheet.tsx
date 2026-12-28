@@ -80,13 +80,13 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask, onPoster
           {play ? playLabel(play, view?.seasonCount ?? null, t) : t("play")}
         </Button>
       ) : null}
-      <View style={st.gestures}>
+      {failed ? null : <View style={st.gestures}>
         <TitleGesturesRow
           states={states} known={view !== undefined}
           canList={view?.canList} onList={setList} onFavorite={setFavorite} onWatched={setWatched} keep={keep} beforeKeep={closeTitleSheet}
         />
-      </View>
-      {!view || (view.rating && RATED.has(view.kind)) ? (
+      </View>}
+      {(!view && !failed) || (view?.rating && RATED.has(view.kind)) ? (
         <View style={st.rate}>
           <Txt kind="strong">{t("yourRating")}</Txt>
           {view ? <TenStars score={view.rating?.score ?? null} onRate={rate} /> : <Bone width={150} height={22} radius={11} rank={1} />}
