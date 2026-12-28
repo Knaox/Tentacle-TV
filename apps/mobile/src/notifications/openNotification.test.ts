@@ -86,6 +86,17 @@ describe("openNotification — replis", () => {
     expect(p.goTo).toHaveBeenCalledWith(PUSH_FALLBACK_ROUTE);
   });
 
+  it("serveur lent ou muet : la page d'extension que la push désigne s'ouvre quand même, à elle d'attendre", async () => {
+    const silent = () => ports({ loadPlugins: vi.fn(async () => { throw new Error("plugins timeout"); }) });
+    const page = { kind: "extension", pluginId: "seer", path: "/requests", params: { id: "7" } };
+    const aimed = silent();
+    await openNotification({ type: "request_status", target: page }, "push", aimed);
+    expect(aimed.goTo).toHaveBeenCalledWith("/plugin/seer?path=%2Frequests&query=%3Fid%3D7");
+    const absent = silent();
+    await openNotification({ type: "request_status", target: { kind: "title", mediaType: "movie", tmdbId: 1, fallback: page } }, "push", absent);
+    expect(absent.goTo).toHaveBeenCalledWith("/plugin/seer?path=%2Frequests&query=%3Fid%3D7");
+  });
+
   it("app tuée : une push sans données (data vide) ouvre l'accueil, sans planter", async () => {
     const p = ports();
     await openNotification({}, "push", p);

@@ -11,10 +11,12 @@ import { OpenChip, Strip } from "@/extensionViews/nodes/ToolRun";
 import { ExtensionHeader } from "@/extensionViews/pages/ExtensionHeader";
 import { ExtensionPage } from "@/extensionViews/pages/ExtensionPage";
 import { useHasHead } from "@/extensionViews/pages/headStore";
+import { PagePending } from "@/extensionViews/pages/PagePending";
+import { surfaceOf } from "@/extensionViews/pages/pageSurface";
 import { useNativePages } from "@/extensionViews/pages/useNativePages";
 import { useActivePlugins } from "@/hooks/useActivePlugins";
 import { useExtensionTab, type ExtensionSection } from "@/hooks/useExtensionSections";
-import { Button, Gutter, Message, SkinProvider, Spinner, useKitSize } from "@/kit";
+import { Button, Gutter, Message, SkinProvider, useKitSize } from "@/kit";
 import { BesideColumn } from "@/kit/shell/BesideColumn";
 import { ShellHeader } from "@/kit/shell/ShellHeader";
 
@@ -25,8 +27,8 @@ const ALONGSIDE = {} as const;
 
 /**
  * L'ONGLET DES EXTENSIONS, une à la fois : la page que l'extension sert, dessinée par l'app ; ou sa page d'avant, en
- * WebView, si elle ne sert pas de vues. On change d'extension par le menu de l'onglet (`ExtensionPicker`) ; seule,
- * l'onglet porte son nom et son icône.
+ * WebView, si le serveur a DIT qu'elle ne sert pas de vues (`surfaceOf`). On change d'extension par le menu de l'onglet
+ * (`ExtensionPicker`) ; seule, l'onglet porte son nom et son icône.
  *
  * L'adresse est la vérité : `?section=<id>` désigne une page, `?nav=<route>&asked=<JSON>` la même dans un état donné (« Tout
  * voir » d'une rangée de l'accueil). Le dernier lien gagne. Page absente ou disparue : la première.
@@ -53,8 +55,10 @@ export function ExtensionsScreen() {
   }, [active]);
   const native = sections.filter((s) => s.page && (s.id === active?.id || visited.includes(s.id)));
   const headed = useHasHead();
+  const known = useNativePages();
 
   if (!active || !plugin) return <Nothing />;
+  const surface = surfaceOf(known, active.pluginId, active.path);
   const siblings = plugin.sections.filter((s) => s.page);
   return (
     <View style={st.fill}>
@@ -67,11 +71,12 @@ export function ExtensionsScreen() {
           </CoreScreenActive>
         </View>
       ))}
-      {active.page ? null : (
+      {surface.kind === "waiting" || surface.kind === "trouble" ? <PagePending code={surface.kind === "trouble" ? surface.code : null} chrome="tab" /> : null}
+      {surface.kind === "web" ? (
         <BesideColumn options={ALONGSIDE} root>
           <LegacyPanes key={plugin.pluginId} sections={plugin.sections} active={active} pluginName={multiPlugin ? plugin.name : undefined} onSelect={select} />
         </BesideColumn>
-      )}
+      ) : null}
       {/* Sur téléphone, l'en-tête vit dans la coquille (`(tabs)/_layout`) ; sur tablette, dans la page. */}
       {pad && headed && active.page ? <ShellHeader pieces={HEADER_PIECES} /> : null}
     </View>
@@ -102,18 +107,19 @@ function NativePane({ section, asked, at, siblings, activeId, onSelect }: Native
   );
 }
 
-/** Aucune extension : on attend la réponse, puis on le dit. */
+/** Aucune extension : on attend la réponse, puis on le dit. Un serveur qui ne répond pas n'a pas dit qu'il n'en avait aucune. */
 function Nothing() {
   const router = useRouter();
   const { t } = useTranslation("common");
   const { t: tn } = useTranslation("nav");
   // `isLoading`, pas `isPending` : en connexion directe la question ne se pose jamais, et l’attente ne finirait pas.
-  const { isLoading } = useActivePlugins();
-  const { settled } = useNativePages();
+  const { isLoading, isError } = useActivePlugins();
+  const { established, trouble } = useNativePages();
+  if (isLoading || isError || !established) return <PagePending code={isLoading ? null : trouble ?? (isError ? "server_unavailable" : null)} chrome="tab" />;
   return (
     <SkinProvider>
       <Gutter style={st.nothing}>
-        {isLoading || !settled ? <View style={st.wait}><Spinner size={28} tone="ink3" /></View> : <Message art="mascot" title={t("noPlugins")}><Button wide onPress={() => router.navigate("/")}>{tn("home")}</Button></Message>}
+        <Message art="mascot" title={t("noPlugins")}><Button wide onPress={() => router.navigate("/")}>{tn("home")}</Button></Message>
       </Gutter>
     </SkinProvider>
   );
@@ -124,5 +130,4 @@ const st = StyleSheet.create({
   hidden: { display: "none" },
   pages: { marginBottom: 18 },
   nothing: { flex: 1, justifyContent: "center" },
-  wait: { alignItems: "center" },
 });

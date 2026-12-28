@@ -7,12 +7,14 @@
  * page se montre, et la vue par-dessus. Une extension sans vues : sa page d'avant.
  */
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams, type Href } from "expo-router";
 import { askOrRefuse, useCoreQuery } from "@tentacle-tv/api-client";
 import { Gutter, SkinProvider } from "@/kit";
 import { ScreenScroll } from "@/kit/navigation";
 import { FicheBar } from "@/components/detail/FicheBar";
 import { useTitleProvider } from "@/components/external/useExternalTitle";
+import { useActivePlugins } from "@/hooks/useActivePlugins";
 import { useShellInsets } from "@/kit/shell";
 import { readHref, readState } from "../act/address";
 import { seedOf } from "../act/seeds";
@@ -20,8 +22,10 @@ import type { ViewAddress, ViewPage, ViewState } from "../types";
 import { refusalOf, useViewClient, useViewLanguage } from "../view/client";
 import { useView } from "../view/useView";
 import { ExtensionFiche, ficheHeader } from "./ExtensionFiche";
+import { askPagesAgain } from "./askPagesAgain";
 import { ExtensionPage } from "./ExtensionPage";
-import { nativePageOf, useNativePages } from "./useNativePages";
+import { surfaceOf } from "./pageSurface";
+import { useNativePages } from "./useNativePages";
 import { ViewTrouble } from "./ViewTrouble";
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -58,19 +62,22 @@ interface Target {
 function useTarget(params: Partial<Record<string, string>>): Target {
   const client = useViewClient();
   const lang = useViewLanguage();
+  const cache = useQueryClient();
   const { provider } = useTitleProvider();
-  const { pages, settled } = useNativePages();
+  const plugins = useActivePlugins();
+  const known = useNativePages();
   const plugin = text(params.plugin), path = text(params.path), title = plugin ? "" : text(params.title);
   const states = useCoreQuery(title ? { domain: "extensions", type: "titleStates", keys: [title], lang } : null);
-  const known = states.data?.[title]?.page?.href;
+  const href = states.data?.[title]?.page?.href;
   // Des adresses en texte : la route en refabrique une à chaque rendu.
   const given = plugin && path ? JSON.stringify({ pluginId: plugin, path, state: readState(params.state) }) : null;
   const link = given ? null
     : plugin ? JSON.stringify(params.page ? { path: text(params.page), state: readState(params.state) } : readHref(text(params.href)))
-      : known && provider ? JSON.stringify(readHref(known)) : null;
+      : href && provider ? JSON.stringify(readHref(href)) : null;
   const owner = plugin || provider?.pluginId || "";
   const to = useMemo(() => (link ? JSON.parse(link) as { path: string; state: ViewState } : null), [link]);
-  const page = to ? nativePageOf(pages, owner, to.path) : undefined;
+  const surface = to ? surfaceOf(known, owner, to.path) : null;
+  const page = surface?.kind === "native" ? surface.page : undefined;
 
   const [landed, setLanded] = useState<{ link: string; address: ViewAddress } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -89,11 +96,17 @@ function useTarget(params: Partial<Record<string, string>>): Target {
   }, [link, to, from, owner, client, turn]);
 
   const direct = useMemo(() => (given ? JSON.parse(given) as ViewAddress : null), [given]);
-  const retry = () => { if (title && !link) void states.reload(); else setTurn((n) => n + 1); };
+  const retry = () => {
+    if (surface?.kind === "trouble" || (title && !known.established) || plugins.isError) void askPagesAgain(cache, lang);
+    if (title && !link) void states.reload(); else setTurn((n) => n + 1);
+  };
   if (direct) return { address: direct, code: null, retry };
-  if (title && !link) return { address: null, code: states.status === "loading" ? null : states.code ?? "view_not_found", retry };
+  // Personne ne connaît ce titre : vrai seulement si le serveur a dit ses extensions. Muet, il laisse la question sans réponse.
+  const told = known.established && !plugins.isLoading && !plugins.isError;
+  const nobody = told ? "view_not_found" : known.trouble ?? (plugins.isError ? "server_unavailable" : null);
+  if (title && !link) return { address: null, code: states.status === "loading" ? null : states.code ?? nobody, retry };
   if (page) return { address: landed?.link === link ? landed.address : null, under: { page }, code: failed, retry };
-  if (!to || !settled) return { address: null, code: null, retry };
+  if (!to || surface?.kind !== "web") return { address: null, code: surface?.kind === "trouble" ? surface.code : null, retry };
   const query = new URLSearchParams(to.state).toString();
   return { address: null, code: null, retry, elsewhere: { pathname: "/plugin/[pluginId]", params: { pluginId: owner, path: to.path, ...(query ? { query: `?${query}` } : {}) } } as unknown as Href };
 }
