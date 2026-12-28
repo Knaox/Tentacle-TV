@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { accountUserIdIn, type ActiveProfile } from "@tentacle-tv/shared";
+import { useAppStorage } from "@/providers/AppStorageContext";
 import { readActiveProfile, subscribeProfileSession } from "./profileSessionCore";
 
 /**
@@ -18,14 +18,14 @@ import { readActiveProfile, subscribeProfileSession } from "./profileSessionCore
 
 /** Le profil actif, réactif ; null en session personnelle. */
 export function useActiveProfile(): ActiveProfile | null {
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   const read = useCallback(() => readActiveProfile(storage), [storage]);
   return useSyncExternalStore(subscribeProfileSession, read, read);
 }
 
 /** Le compte, réactif. */
 export function useAccountUserId(): string | null {
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   const read = useCallback(() => accountUserIdIn(storage), [storage]);
   return useSyncExternalStore(subscribeProfileSession, read, read);
 }

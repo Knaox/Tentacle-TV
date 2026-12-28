@@ -1,9 +1,11 @@
 import { useEffect, useMemo } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTentacleConfig, type NotifPluginMeta } from "@tentacle-tv/api-client";
+import type { NotifPluginMeta } from "@tentacle-tv/api-client";
 import { nativePageOf, useNativePages } from "@/extensionViews/pages/useNativePages";
 import { mobilePluginRoutes } from "@/hooks/extensionNavPages";
 import { useServerUrl } from "@/providers/ServerUrlContext";
+import { getAppSession } from "@/session/appSession";
+import { useAppSession } from "@/session/useAppSession";
 
 export interface PluginNavItem {
   path: string;
@@ -71,9 +73,8 @@ export function activePluginsQueryOptions(serverUrl: string | null, token: strin
 }
 
 export function useActivePlugins() {
-  const { storage } = useTentacleConfig();
   const { serverUrl } = useServerUrl();
-  return useQuery(activePluginsQueryOptions(serverUrl, storage.getItem("tentacle_token")));
+  return useQuery(activePluginsQueryOptions(serverUrl, useAppSession().token));
 }
 
 /** Ce que la résolution d'une route de notification a besoin de savoir des plugins. */
@@ -90,13 +91,12 @@ export function usePrefetchPluginBundles() {
   const { pages, settled } = useNativePages();
   // Une extension dont l'app dessine les pages n'a pas à livrer son code : rien à garder d'avance.
   const plugins = useMemo(() => (settled ? active?.filter((plugin) => mobilePluginRoutes(plugin.navItems).some(({ path }) => !nativePageOf(pages, plugin.pluginId, path))) : undefined), [active, pages, settled]);
-  const { storage } = useTentacleConfig();
   const { serverUrl } = useServerUrl();
   const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!plugins || plugins.length === 0 || !serverUrl) return;
-    const token = storage.getItem("tentacle_token");
+    const { token } = getAppSession();
     if (!token) return;
 
     // Prefetch shared-deps (utilisé par tous les plugins)
@@ -127,5 +127,5 @@ export function usePrefetchPluginBundles() {
         staleTime: 10 * 60_000,
       });
     }
-  }, [plugins, serverUrl, storage, queryClient]);
+  }, [plugins, serverUrl, queryClient]);
 }

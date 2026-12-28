@@ -2,16 +2,10 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { subscribeOfflineChanged, subscribeOfflinePlaybackChanged } from "./engineRuntime";
 import { OFFLINE_DISK_QUERY_KEY, OFFLINE_LIST_QUERY_KEY, OFFLINE_STATE_QUERY_KEY } from "@/hooks/offline/useOfflineList";
-import { LOCAL_SNAPSHOT_QUERY_KEY } from "@/hooks/offline/useLocalSnapshot";
-import { LOCAL_SOURCE_QUERY_KEY } from "@/hooks/offline/useLocalSource";
 
-/** Les requêtes locales que « quelque chose a changé » rend périmées — les
- *  snapshots compris : une réparation réécrit `series.json` sous l'écran ouvert. */
-const CHANGED_KEYS = [
-  OFFLINE_LIST_QUERY_KEY, OFFLINE_STATE_QUERY_KEY, OFFLINE_DISK_QUERY_KEY, LOCAL_SOURCE_QUERY_KEY, LOCAL_SNAPSHOT_QUERY_KEY,
-];
-/** La progression locale (tick de lecture, « vu ») : listes et états seulement,
- *  jamais `local-source` — une source refetchée rechargerait le média. */
+/** Les requêtes locales que « quelque chose a changé » rend périmées. */
+const CHANGED_KEYS = [OFFLINE_LIST_QUERY_KEY, OFFLINE_STATE_QUERY_KEY, OFFLINE_DISK_QUERY_KEY];
+/** La progression locale (tick de lecture, « vu ») : listes et états seulement. */
 const PLAYBACK_KEYS = [OFFLINE_LIST_QUERY_KEY, OFFLINE_STATE_QUERY_KEY];
 
 /**
