@@ -135,6 +135,8 @@ struct OctavePlaylistsView: View {
         // Moins de quatre : chacune garde sa taille.
         ForEach(0..<max(0, 4 - entry.playlists.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
       }
+      // La hauteur va d'abord à la rangée : un nom long a ses deux lignes, le vide passe après.
+      .layoutPriority(1)
       Spacer(minLength: 0)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
