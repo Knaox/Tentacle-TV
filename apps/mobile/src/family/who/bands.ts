@@ -23,6 +23,8 @@ const MIN_BAND = 116;
 const MIN_COLUMN = 168;
 /** Ce qu'un nom et sa précision prennent au bas d'une bande : sous l'heure du téléphone, la première leur garde cette place. */
 const LABEL = 96;
+/** Quand la liste défile, ce qu'on voit de la bande coupée par le pied : assez pour savoir qu'il y en a d'autres. */
+const PEEK = 0.42;
 
 /** `top` : ce que la barre d'état couvre. Trop basse pour elle et son nom, la première bande grandit ; les autres se partagent le reste. */
 export function bandsOf(count: number, screen: { width: number; height: number }, pad: boolean, top = 0): Bands {
@@ -30,7 +32,9 @@ export function bandsOf(count: number, screen: { width: number; height: number }
   const each = Math.max(room / Math.max(1, count), pad ? MIN_COLUMN : MIN_BAND);
   if (pad) return { across: true, boxes: Array.from({ length: count }, (_, i) => ({ x: i * each, y: 0, width: each, height: screen.height })), length: each * count };
   const first = Math.max(each, top + LABEL);
-  const rest = first > each ? Math.max((room - first) / Math.max(1, count - 1), MIN_BAND) : each;
+  const share = (room - first) / Math.max(1, count - 1);
+  // Trop de profils : on n'en montre qu'un compte et un bout du suivant. Tombée juste, la dernière bande cachait qu'il en restait.
+  const rest = first === each && each > MIN_BAND ? each : share >= MIN_BAND ? share : (room - first) / (Math.max(1, Math.floor((room - first) / MIN_BAND - PEEK)) + PEEK);
   const boxes = Array.from({ length: count }, (_, i) => ({ x: 0, y: i === 0 ? 0 : first + (i - 1) * rest, width: screen.width, height: i === 0 ? first : rest }));
   return { across: false, boxes, length: first + rest * (count - 1) };
 }
