@@ -5,6 +5,7 @@ import Animated from "react-native-reanimated";
 
 import { Icon, type IconName } from "../icons/Icon";
 import { Txt } from "../text/Txt";
+import { COLUMN } from "../shell/columnGeometry";
 import { useGutters, useSkin } from "../theme";
 import { ActionGradient } from "./SkinGradient";
 
@@ -37,7 +38,11 @@ export const SwipeRow = memo(function SwipeRow({
   swipe, leftIcon = "play-fill", rightIcon = "trash-regular", leftWord, rightWord, leftFar, rightKeeps = false, clear, children,
 }: SwipeRowProps) {
   const { styles } = useSkin();
-  const { left, right } = useGutters();
+  const gutters = useGutters();
+  const { right } = gutters;
+  // D'un bord à l'autre de ce qu'on VOIT : sur tablette, la marge de gauche compte aussi la colonne de verre, et ce que la ligne
+  // découvre passait dessous.
+  const left = Math.min(gutters.left, COLUMN.gutter);
   const sides = (
     <>
       <Animated.View pointerEvents="none" style={[st.side, st.left, clear && st.beforeRow, swipe.leftStyle]}>
