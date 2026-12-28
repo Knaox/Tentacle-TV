@@ -5,6 +5,7 @@ import Animated from "react-native-reanimated";
 import { useContentWidth, useKitSize, useSkin, type TextRole } from "../theme";
 import { frenchSpaces } from "./frenchSpaces";
 import { fitTitle, type TitleCut } from "./titleFit";
+import { titleLetters } from "./titleLetters";
 import { TITLE_FAMILY } from "./type";
 
 interface TitleBase {
@@ -51,7 +52,7 @@ export const GiantTitle = memo(function GiantTitle({ children, size, max, lines 
         key={tone} accessibilityRole="header" allowFontScaling={false} numberOfLines={4}
         style={[{ fontFamily: TITLE_FAMILY[fitted.cut], fontSize: fitted.size, lineHeight: Math.round(fitted.size * 1.14), textAlign: center ? "center" : "left" }, style as StyleProp<TextStyle>, styles.text[tone]]}
       >
-        {children}
+        {titleLetters(children)}
       </Animated.Text>
     );
   }
@@ -94,6 +95,7 @@ export const Title = memo(function Title({ children, size, tone = "ink", center,
     <Animated.Text
       key={tone}
       accessibilityRole="header"
+      accessibilityLabel={children}
       maxFontSizeMultiplier={1.2}
       numberOfLines={lines}
       style={[
@@ -101,7 +103,7 @@ export const Title = memo(function Title({ children, size, tone = "ink", center,
         st.small, center && st.center, style as StyleProp<TextStyle>, styles.text[tone],
       ]}
     >
-      {frenchSpaces(children)}
+      {frenchSpaces(titleLetters(children))}
     </Animated.Text>
   );
 });
