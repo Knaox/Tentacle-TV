@@ -1,18 +1,22 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { Dimensions, Platform, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { BOOT_INK, bootIntroGate } from "@tentacle-tv/brand-intro-native";
 import { BootIntroHost } from "./BootIntroHost";
 import { bootDecision } from "./bootPlan";
-import type { MobileBootPlan } from "./bootIntroRules";
+import { introViewport, type BootViewport, type MobileBootPlan } from "./bootIntroRules";
 
 /**
  * L'enveloppe de l'app : l'ouverture du démarrage, ou l'app telle quelle.
  * Tant que la décision n'est pas prise (quelques millisecondes : le réglage
  * d'accessibilité, deux clés du disque), l'encre seule — celle de l'écran de
  * lancement —, l'app n'est pas encore montée : elle ne change jamais d'arbre.
+ *
+ * Sur Android, cette vue d'encre donne aussi sa taille à l'ouverture : avant Android 15, `Dimensions`
+ * retire les barres du système d'une fenêtre qui va pourtant jusqu'aux bords (`introViewport`).
  */
 export function BootIntroShell({ screenColor, children }: { screenColor: string; children: ReactNode }) {
   const [plan, setPlan] = useState<MobileBootPlan | null>(null);
+  const [measured, setMeasured] = useState<BootViewport | null>(null);
   useEffect(() => {
     let alive = true;
     void bootDecision().then((next) => {
@@ -25,10 +29,14 @@ export function BootIntroShell({ screenColor, children }: { screenColor: string;
     };
   }, []);
 
-  if (plan === null) return <View style={styles.ink} />;
-  if (plan.plan === "boot") return <>{children}</>;
+  if (plan?.plan === "boot") return <>{children}</>;
+  const viewport = introViewport(Platform.OS, measured, Dimensions.get("window"));
+  if (plan === null || viewport === null) {
+    const measure = ({ nativeEvent: { layout } }: LayoutChangeEvent) => setMeasured({ width: layout.width, height: layout.height });
+    return <View style={styles.ink} onLayout={measure} />;
+  }
   return (
-    <BootIntroHost sound={plan.sound} screenColor={screenColor}>
+    <BootIntroHost sound={plan.sound} screenColor={screenColor} window={viewport}>
       {children}
     </BootIntroHost>
   );

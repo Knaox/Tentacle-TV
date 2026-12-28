@@ -6,6 +6,22 @@
 import { decideBootIntro, type BootIntroPlan, type BootScreenState } from "@tentacle-tv/shared/brandIntro";
 import type { BootIntroSettings } from "./bootIntroSettings";
 
+export interface BootViewport {
+  width: number;
+  height: number;
+}
+
+/**
+ * La place de l'ouverture. La scène se pose autour du centre qu'on lui DIT, mais ses vues grandissent
+ * autour de leur centre RÉEL : les deux doivent être le même, sinon la vitre glisse hors du cadre du logo.
+ * Sur Android, seule la vue mesurée le sait (null tant qu'elle ne l'est pas) : avant Android 15,
+ * `Dimensions` ôte les barres du système (838 au lieu de 914 points sur un écran de 2400 px).
+ */
+export function introViewport(os: string, measured: BootViewport | null, announced: BootViewport): BootViewport | null {
+  if (os !== "android") return announced;
+  return measured && measured.width > 0 && measured.height > 0 ? measured : null;
+}
+
 /**
  * Les écrans du mobile qui disent EUX-MÊMES quand ils sont prêts (leurs
  * données arrivent), par leur chemin expo-router : l'accueil, montré d'un bloc
