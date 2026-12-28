@@ -26,6 +26,8 @@ export default {
   owner: "By {{name}}",
   swipe: {
     remove: "Remove",
+    /** Sous l'icône, pendant le geste. */
+    queue: "Add to queue",
     nextNotice: "Playing next",
     queuedNotice: "Added to the queue",
     close: "Close the actions for “{{title}}”",

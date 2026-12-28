@@ -16,8 +16,11 @@ import android.util.Log
  * deux lecteurs se le disputeraient), et la sortie débranchée.
  *
  * - Perte définitive (une autre application joue) : pause + `remote: pause`.
- * - Perte passagère (appel, alarme, assistant) : pause + `remote: pause` si l'on
- *   jouait, puis reprise + `remote: play` au retour du focus.
+ * - Perte passagère : pause + `remote: pause` si l'on jouait. La reprise au retour
+ *   du focus (`remote: play`) ne vaut que pour un appel, une alarme, l'assistant :
+ *   Instagram et d'autres prennent eux aussi le son « pour un moment » et le rendent
+ *   entre deux vidéos — la musique attend alors un « Lecture » (`OtherMedia`,
+ *   demande de Damien, 28/12).
  * - Canard (« baisser le son », navigation GPS) : volume × 0,2 le temps de
  *   l'interruption. `setWillPauseWhenDucked(true)` : sans lui, Android 8+ baisse
  *   le son lui-même et ne prévient pas — c'est le moteur qui l'applique.
@@ -43,6 +46,7 @@ internal class AudioFocusKeeper(context: Context, private val handler: Handler, 
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var held = false
     private var resumeOnGain = false
+    private val otherMedia = OtherMedia(audioManager, handler) { resumeOnGain = false }
     private var noisyRegistered = false
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change -> onFocusChange(change) }
@@ -61,7 +65,7 @@ internal class AudioFocusKeeper(context: Context, private val handler: Handler, 
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                resumeOnGain = false
+                cancelResume()
                 sink.onBecomingNoisy()
             }
         }
@@ -69,7 +73,7 @@ internal class AudioFocusKeeper(context: Context, private val handler: Handler, 
 
     /** Demande le focus avant de jouer. Faux : refusé (un appel en cours) — ne pas jouer. */
     fun acquire(): Boolean {
-        resumeOnGain = false
+        cancelResume()
         if (!held) {
             val result = audioManager.requestAudioFocus(request)
             held = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
@@ -85,11 +89,12 @@ internal class AudioFocusKeeper(context: Context, private val handler: Handler, 
     /** Une pause VOULUE : la fin d'une interruption ne relance plus rien. */
     fun cancelResume() {
         resumeOnGain = false
+        otherMedia.stop()
     }
 
     /** Rien ne jouera plus (arrêt, fin de la file) : le focus est rendu. */
     fun release() {
-        resumeOnGain = false
+        cancelResume()
         unregisterNoisy()
         if (held) {
             audioManager.abandonAudioFocusRequest(request)
@@ -103,14 +108,16 @@ internal class AudioFocusKeeper(context: Context, private val handler: Handler, 
             AudioManager.AUDIOFOCUS_GAIN -> {
                 held = true
                 sink.onDuck(false)
-                if (resumeOnGain) {
-                    resumeOnGain = false
-                    sink.onFocusRegained()
-                }
+                val resumes = resumeOnGain
+                cancelResume()
+                if (resumes) sink.onFocusRegained()
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> sink.onDuck(true)
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                if (sink.onFocusLoss(transient = true)) resumeOnGain = true
+                if (sink.onFocusLoss(transient = true)) {
+                    resumeOnGain = true
+                    otherMedia.watch()
+                }
             }
             AudioManager.AUDIOFOCUS_LOSS -> {
                 // Perdu pour de bon : aucun retour à attendre, le focus est rendu.

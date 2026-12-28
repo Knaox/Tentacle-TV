@@ -47,7 +47,7 @@ export function HomePage({ film: hard, passage, skin }: PageProps) {
             </Scene>
           )}
         />
-        <ResumeShelf title="Là où vous en étiez" items={items} current={page} place={place} onPress={nothing} onLongPress={nothing} holdLabel="Plus de gestes" />
+        <ResumeShelf title="Là où vous en étiez" items={items} current={page} place={place} onPress={(item) => setPage(items.indexOf(item))} onPlay={nothing} onLongPress={nothing} holdLabel="Plus de gestes" />
       </View>
       </PassageScene>
       <PassageBelow kind={passage} skin={hard ?? skin}>

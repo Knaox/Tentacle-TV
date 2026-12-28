@@ -1,4 +1,4 @@
-import { useTentacleConfig } from "@tentacle-tv/api-client";
+import { useStoredUser } from "@/auth/useStoredUser";
 
 /**
  * L'utilisateur connecté est-il administrateur Jellyfin ? Lu dans le miroir
@@ -6,11 +6,5 @@ import { useTentacleConfig } from "@tentacle-tv/api-client";
  * ou illisible. Une seule lecture pour tous les écrans (réglages, tickets…).
  */
 export function useIsAdmin(): boolean {
-  const { storage } = useTentacleConfig();
-  try {
-    const raw = storage.getItem("tentacle_user");
-    return raw ? JSON.parse(raw)?.Policy?.IsAdministrator === true : false;
-  } catch {
-    return false;
-  }
+  return useStoredUser()?.Policy?.IsAdministrator === true;
 }

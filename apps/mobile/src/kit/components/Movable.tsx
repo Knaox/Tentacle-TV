@@ -2,9 +2,9 @@ import { memo, useCallback, useState, type ComponentProps, type ReactNode } from
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
-import { LinearGradient } from "expo-linear-gradient";
 
 import { Icon, type IconName } from "../icons/Icon";
+import { Txt } from "../text/Txt";
 import { useGutters, useSkin } from "../theme";
 import { ActionGradient } from "./SkinGradient";
 
@@ -13,10 +13,17 @@ type Moving = StyleProp<ViewStyle>;
 
 export interface SwipeRowProps {
   /** Ce que rend `useSwipeRow` (`kit/motion`) : le geste, le mouvement de la ligne, l'apparition de chaque côté. */
-  swipe: { gesture: AnyGesture; style: Moving; leftStyle: Moving; rightStyle: Moving };
+  swipe: { gesture: AnyGesture; style: Moving; leftStyle: Moving; rightStyle: Moving; secondStyle?: Moving };
   /** Ce qui se découvre en glissant vers la droite (reprendre), et vers la gauche (retirer). */
   leftIcon?: IconName;
   rightIcon?: IconName;
+  /** Le geste en un mot, sous son icône : pour ceux qu'une icône ne dit pas. */
+  leftWord?: string;
+  rightWord?: string;
+  /** Le second geste vers la droite (`onRightFar`) : passé son palier, il recouvre le premier, d'une autre couleur. */
+  leftFar?: { icon: IconName; word: string };
+  /** Vers la gauche, un retrait est rouge ; un geste qui n'enlève rien (`keeps`) prend la couleur du second. */
+  rightKeeps?: boolean;
   /** Posée sur un verre (une feuille) : elle n'a pas de fond, et ce qu'elle découvre la SUIT au lieu d'attendre dessous. */
   clear?: boolean;
   children: ReactNode;
@@ -26,7 +33,9 @@ export interface SwipeRowProps {
  * Une ligne qui se glisse, d'un bord à l'autre de l'écran. Ce geste double toujours un bouton ou une feuille : personne
  * n'est obligé de le deviner. Le mouvement vient de `kit/motion` ; ici, le dessin.
  */
-export const SwipeRow = memo(function SwipeRow({ swipe, leftIcon = "play-fill", rightIcon = "trash-regular", clear, children }: SwipeRowProps) {
+export const SwipeRow = memo(function SwipeRow({
+  swipe, leftIcon = "play-fill", rightIcon = "trash-regular", leftWord, rightWord, leftFar, rightKeeps = false, clear, children,
+}: SwipeRowProps) {
   const { styles } = useSkin();
   const { left, right } = useGutters();
   // Les deux côtés ne se dessinent qu'une fois le doigt posé : une liste qui s'ouvre n'a pas à peindre deux dégradés par ligne.
@@ -35,12 +44,16 @@ export const SwipeRow = memo(function SwipeRow({ swipe, leftIcon = "play-fill", 
   const sides = touched ? (
     <>
       <Animated.View pointerEvents="none" style={[st.side, st.left, clear && st.beforeRow, swipe.leftStyle]}>
-        <ActionGradient />
-        <Icon name={leftIcon} size={22} color="#ffffff" />
+        {/* Deux gestes du même côté : chacun SA couleur, la même sur toutes les peaux, pour ne jamais se confondre. */}
+        {leftFar ? <View style={[StyleSheet.absoluteFill, st.first]} /> : <ActionGradient />}
+        <Said icon={leftIcon} word={leftWord} />
+        {leftFar ? (
+          <Animated.View style={[StyleSheet.absoluteFill, st.over, st.second, swipe.secondStyle]}><Said icon={leftFar.icon} word={leftFar.word} /></Animated.View>
+        ) : null}
       </Animated.View>
       <Animated.View pointerEvents="none" style={[st.side, st.right, clear && st.afterRow, swipe.rightStyle]}>
-        <LinearGradient colors={REMOVE} start={LEFT} end={RIGHT} style={StyleSheet.absoluteFill} />
-        <Icon name={rightIcon} size={22} color="#ffffff" />
+        <View style={[StyleSheet.absoluteFill, rightKeeps ? st.second : st.removes]} />
+        <Said icon={rightIcon} word={rightWord} />
       </Animated.View>
     </>
   ) : null;
@@ -57,10 +70,16 @@ export const SwipeRow = memo(function SwipeRow({ swipe, leftIcon = "play-fill", 
   );
 });
 
-/** Le rouge d'un retrait : le même sur toutes les peaux. */
-const REMOVE = ["#c3203c", "#c3203c"] as const;
-const LEFT = { x: 0, y: 0.5 };
-const RIGHT = { x: 1, y: 0.5 };
+/** Ce qui se découvre : l'icône, et son mot dessous. Le lecteur d'écran a les mêmes gestes, par leur nom (actions de la ligne). */
+function Said({ icon, word }: { icon: IconName; word?: string }) {
+  if (!word) return <Icon name={icon} size={22} color="#ffffff" />;
+  return (
+    <View style={st.said}>
+      <Icon name={icon} size={20} color="#ffffff" />
+      <Txt kind="cardNote" color="#ffffff" lines={1} maxFontSizeMultiplier={1.15} style={st.word}>{word}</Txt>
+    </View>
+  );
+}
 
 export interface OrderRowProps {
   /** Ce que rend `useDragOrder` pour cette ligne. */
@@ -98,8 +117,15 @@ export const OrderRow = memo(function OrderRow({ drag, lifted = false, handleLab
 const st = StyleSheet.create({
   swipe: { overflow: "hidden" },
   side: { position: "absolute", top: 0, bottom: 0, width: "50%", justifyContent: "center", paddingHorizontal: 26 },
+  // Le rouge d'un retrait, le violet et le rose de la marque : les mêmes sur toutes les peaux, et le blanc s'y lit.
+  removes: { backgroundColor: "#c3203c" },
+  first: { backgroundColor: "#7c3aed" },
+  second: { backgroundColor: "#c81e6b" },
+  said: { alignItems: "center", gap: 2, marginHorizontal: -8 },
+  word: { fontFamily: "Figtree-W600" },
   left: { left: 0, alignItems: "flex-start" },
   right: { right: 0, alignItems: "flex-end" },
+  over: { justifyContent: "center", alignItems: "flex-start", paddingHorizontal: 26 },
   // Accolés à la ligne, l'icône de son côté ; deux fois sa largeur : elle part jusqu'au bout sans laisser de trou derrière.
   beforeRow: { left: "-200%", width: "200%", alignItems: "flex-end" },
   afterRow: { right: "-200%", width: "200%", alignItems: "flex-start" },

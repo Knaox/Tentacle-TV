@@ -3,9 +3,9 @@ import { router } from "expo-router";
 import { isPlayerPath } from "@tentacle-tv/shared";
 import { aimPlayer, openPlayer, type PlayTarget } from "@/player/openPlayer";
 import { playerHref } from "@/player/session/playerAddress";
+import { AFFINITY, HALL } from "./roomAddresses";
 
-export const HALL = "/watch-together";
-export const AFFINITY = "/watch-together/affinity";
+export { AFFINITY, HALL };
 
 let here = "/";
 export const setPath = (path: string): void => { here = path; };

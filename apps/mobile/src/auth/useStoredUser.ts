@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
+import { useAppStorage } from "@/providers/AppStorageContext";
 import { parseStoredUser, STORED_USER_KEY, subscribeStoredUser, type StoredUser } from "./storedUser";
 
 /**
@@ -8,7 +8,7 @@ import { parseStoredUser, STORED_USER_KEY, subscribeStoredUser, type StoredUser 
  * suffisait pas — le profil gardait la photo de son premier affichage.
  */
 export function useStoredUser(): StoredUser | null {
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   const read = useCallback(() => storage.getItem(STORED_USER_KEY), [storage]);
   const raw = useSyncExternalStore(subscribeStoredUser, read, read);
   return useMemo(() => parseStoredUser(raw), [raw]);

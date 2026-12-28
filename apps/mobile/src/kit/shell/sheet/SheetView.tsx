@@ -121,7 +121,7 @@ export function SheetView({ sheet, placement, pad, room }: { sheet: SheetSpec; p
     transform: [{ translateX: side ? at.value : 0 }, { translateY: side ? 0 : at.value }],
   }), [side]);
 
-  const { shape, radius, maxHeight, spare = 0, ...position } = frame;
+  const { shape, radius, maxHeight, ...position } = frame;
   const foot = shape === "bottom" && room.keyboard === 0 ? Math.max(0, room.safeBottom - 14) : 0;
   const scroll = useMemo(() => ({ scrollTop, drag, foot }), [scrollTop, drag, foot]);
   const onLayout = (e: LayoutChangeEvent) => setSize(Math.round(e.nativeEvent.layout.height));
@@ -150,7 +150,7 @@ export function SheetView({ sheet, placement, pad, room }: { sheet: SheetSpec; p
             >
               <MorphGlass radius={radius} weight="sheet" layout={GROW} />
               {side ? null : <Animated.View style={[st.handle, styles.fill.fill2]} />}
-              <GutterProvider left={gutter} right={gutter + spare} room={position.width ?? room.width - 16}>
+              <GutterProvider left={gutter} right={gutter} room={position.width ?? room.width - 16}>
                 <SheetScrollContext.Provider value={scroll}>{sheet.content}</SheetScrollContext.Provider>
               </GutterProvider>
             </Animated.View>

@@ -17,6 +17,13 @@ describe("les clés du moteur", () => {
     for (const key of ENGINE_KEYS) expect(key).toMatch(/^tentacle_[a-z_]+:?$/);
   });
 
+  it("ouvre la famille où le moteur range la place des rangées d'extension : fermée, cocher une rangée de l'accueil était refusé", () => {
+    const rust = readFileSync(join(__dirname, "../../../../core/crates/tentacle-core/src/library/home/extension_rows_kept.rs"), "utf8");
+    const name = rust.match(/const KEY: &str = "(\w+)"/)![1];
+    expect(rust).toContain('format!("{KEY}:{user}")');
+    expect(isEngineKey(`${name}:0123abcd`)).toBe(true);
+  });
+
   it("suivent la même règle sur iOS et sur Android", () => {
     const swift = native("ios/TentacleStore.swift");
     expect(swift).toContain('$0 == key || ($0.hasSuffix(":") && key.hasPrefix($0))');

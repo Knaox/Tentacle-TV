@@ -3,7 +3,8 @@
  * Une à la fois. Ceux qui la montrent se relisent d'eux-mêmes ; la copie de l'appareil suit.
  */
 import { useCallback, useRef, useState } from "react";
-import { useCoreGesture, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useCoreGesture } from "@tentacle-tv/api-client";
+import { useAppStorage } from "@/providers/AppStorageContext";
 import { refreshStoredUser } from "@/auth/refreshStoredUser";
 import { syncAvatarCache } from "@/offline/avatarCache";
 import { getAppSession } from "@/session/appSession";
@@ -17,7 +18,7 @@ const UNREADABLE = "photo_unreadable";
 export const PHOTO_BUSY = "photo_busy";
 
 export function useSendPhoto(target: PhotoTarget) {
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   const [sending, setSending] = useState(false);
   const flying = useRef(false);
   const account = useCoreGesture({ ask: ({ base64, mime }: PhotoPayload) => ({ domain: "accounts", type: "avatarUpload", image: base64, contentType: mime }) });

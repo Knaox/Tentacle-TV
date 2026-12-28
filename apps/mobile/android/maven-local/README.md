@@ -32,12 +32,28 @@ sed -i 's/-Dlibmpv=true -Dcplayer=false \\/-Dlibmpv=true -Dcplayer=false -Dgpl=f
 for a in arm64 armv7l x86_64 x86; do ./build.sh --arch $a mpv; done
 ```
 
-L'AAR reprend celui de libmpv-android v1.0.0 (`classes.jar`, `libplayer.so` — le pont JNI
-MIT —, `libc++_shared.so`) et remplace dans `jni/<abi>/` les bibliothèques construites :
+L'AAR reprend celui de libmpv-android v1.0.0 (`classes.jar`, `libc++_shared.so`) et remplace dans `jni/<abi>/` les bibliothèques construites :
 `libmpv.so`, `libavcodec.so`, `libavdevice.so`, `libavfilter.so`, `libavformat.so`,
 `libavutil.so`, `libswresample.so`, `libswscale.so` (depuis `prefix/<abi>/lib`).
 Contrôle : `unzip -p <aar> jni/arm64-v8a/libavutil.so | strings | grep 'license:'` →
 `libavutil license: LGPL version 3 or later`.
+
+### Le pont JNI ne recopie plus le journal de mpv (28/12/2026)
+
+`libplayer.so` (MIT) d'origine écrit dans `logcat`, sans condition et jusqu'en release, TOUTES les
+lignes de mpv : l'adresse des films y passait, jeton compris. Le nôtre se construit avec
+`libmpv-android-quiet-log.patch` : aucune ligne de mpv dans `logcat`, et mpv n'en livre plus que du
+niveau « info » au plus (le reste n'était lu par personne). Ce que Kotlin en redit est masqué par
+`MpvLogRedaction`. Mêmes points d'entrée JNI, dans les quatre ABI :
+
+```bash
+git apply libmpv-android-quiet-log.patch      # dans libmpv-android v1.0.0
+# inc/ : mpv/client.h (mpv v0.41.0) et libavcodec/jni.h (FFmpeg n8.1) ; aar/ : l'AAR dézippé ; NDK 29.0.14206865
+clang++ --target=<triplet>26 -std=c++11 -O2 -DNDEBUG -fPIC -shared -Werror -Iinc \
+  libmpv/src/main/cpp/{main,render,log,jni_utils,property,event}.cpp -Laar/jni/<abi> -lmpv -lavcodec -llog \
+  -Wl,-soname,libplayer.so -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Wl,-z,now -s -o jni/<abi>/libplayer.so
+zip -X libmpv-lgpl-1.0.0.aar jni/*/libplayer.so   # les autres entrées restent, octet pour octet
+```
 
 ## Recette — media3-decoder-ffmpeg
 

@@ -51,6 +51,7 @@ import { PushRegistrationSync } from "@/hooks/usePushRegistration";
 import { TranscodeCleanupSync } from "@/providers/TranscodeCleanupSync";
 import { SessionChannelSync } from "@/session/SessionChannelSync";
 import { StorageReadyContext } from "./StorageReadyContext";
+import { AppStorageContext } from "./AppStorageContext";
 
 interface AppProvidersProps {
   storage: StorageAdapter;
@@ -159,6 +160,7 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <TentacleConfigContext.Provider value={configValue}>
+          <AppStorageContext.Provider value={storage}>
           <StorageReadyContext.Provider value={storageReady}>
           <JellyfinClientContext.Provider value={client}>
             <DirectStreamingSync storage={storage} />
@@ -168,6 +170,7 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
             {children}
           </JellyfinClientContext.Provider>
           </StorageReadyContext.Provider>
+          </AppStorageContext.Provider>
         </TentacleConfigContext.Provider>
       </ThemeProvider>
     </QueryClientProvider>

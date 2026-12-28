@@ -1,11 +1,12 @@
 import { memo, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { TentacleLogo } from "@/components/TentacleLogo";
 import { Icon, type IconName } from "../icons/Icon";
 import { GiantTitle } from "../text/Title";
 import { Txt } from "../text/Txt";
-import { useContentWidth, useKitSize } from "../theme";
+import { useContentWidth, useKitSize, useSkin } from "../theme";
 import { Glass } from "./Glass";
 
 export interface MessageProps {
@@ -61,9 +62,12 @@ export interface NoticeProps {
 /** Le contenu d'un avis : une pilule de verre. Sa place, son arrivée et son départ sont à `kit/shell`, jamais sur une commande. */
 export const Notice = memo(function Notice({ text, icon = "check-bold" }: NoticeProps) {
   const { pad } = useKitSize();
+  const { styles } = useSkin();
   return (
     <View style={[st.notice, { maxWidth: pad ? 520 : 350 }]} accessible accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityLabel={text}>
       <Glass radius={22} />
+      {/* Il passe sur des mots (le titre d'une page, les choix de l'affinité) : le verre seul les laissait lire à travers les siens. */}
+      <Animated.View style={[StyleSheet.absoluteFill, st.ground, styles.fill.glassSolid]} />
       <Icon name={icon} size={16} />
       <Txt kind="buttonSmall" lines={2} style={st.noticeText}>{text}</Txt>
     </View>
@@ -80,5 +84,6 @@ const st = StyleSheet.create({
   actions: { marginTop: 24, gap: 10 },
   line: { gap: 3, paddingVertical: 8 },
   notice: { flexDirection: "row", alignItems: "center", gap: 9, minHeight: 44, paddingHorizontal: 18, paddingVertical: 10, alignSelf: "center" },
+  ground: { borderRadius: 22, opacity: 0.84 },
   noticeText: { flexShrink: 1 },
 });

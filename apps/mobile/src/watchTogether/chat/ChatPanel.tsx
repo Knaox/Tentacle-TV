@@ -21,9 +21,9 @@ const TIGHT = 230;
 /**
  * LE CHAT DU GROUPE, le même dans la salle, dans sa feuille et à côté du film : le fil, les réactions d'un appui, les emojis et
  * les GIF qui restent ouverts pour une rafale, la saisie. Tant qu'il est là, les messages sont lus. `sheet` : il vit dans une
- * feuille, qui prend le doigt quand le fil est en haut.
+ * feuille, qui prend le doigt quand le fil est en haut. `compose` : ouvert pour répondre, on peut écrire tout de suite.
  */
-export const ChatPanel = memo(function ChatPanel({ sheet, style }: { sheet?: boolean; style?: StyleProp<ViewStyle> }) {
+export const ChatPanel = memo(function ChatPanel({ sheet, compose, style }: { sheet?: boolean; compose?: boolean; style?: StyleProp<ViewStyle> }) {
   const { t } = useTranslation("watchTogether");
   const chat = useRoomChat();
   const [tray, setTray] = useState<ChatTray>("quick");
@@ -78,7 +78,7 @@ export const ChatPanel = memo(function ChatPanel({ sheet, style }: { sheet?: boo
       <Txt kind="cardNote" tone="ink3" lines={1} accessibilityLiveRegion="polite" style={st.line}>{line ?? " "}</Txt>
       {tray === "emoji" ? <EmojiTray onPick={react} /> : tray === "gif" ? <GifTray onPick={sendGif} /> : null}
       {tight && tray === "quick" ? null : <QuickRow reactions={chat?.quickReactions ?? []} tray={tray} onReact={react} onTray={pick} />}
-      <Composer onSend={send} onFocus={onFocus} />
+      <Composer onSend={send} onFocus={onFocus} ready={compose} />
     </View>
   );
 });

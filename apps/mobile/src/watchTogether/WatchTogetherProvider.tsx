@@ -4,6 +4,7 @@ import { askCore, useCoreFeature, whenCoreDoorSettled } from "@tentacle-tv/api-c
 import { useConnectivity } from "@/offline/useConnectivity";
 import { guardPlayer } from "@/player/openPlayer";
 import { RoomSheets } from "./RoomSheets";
+import { AwayRoom } from "./away/AwayRoom";
 import { writeDraft } from "./chat/draftStore";
 import { askAffinity, askRoom } from "./session/roomDoor";
 import { listenToRoom } from "./session/roomEvents";
@@ -67,6 +68,7 @@ export function WatchTogetherProvider({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
+      {here ? <AwayRoom /> : null}
       {here ? <RoomSheets /> : null}
     </>
   );

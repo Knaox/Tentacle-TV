@@ -1,7 +1,8 @@
 /**
  * Octave mobile — une rangée de titre : pochette (ou numéro sur la page d'un album), titre, artistes, le titre EN COURS à la
  * couleur vive avec ses barres, le cœur, « ⋯ ». Toucher : lire depuis lui, la liste garde la suite. Appui maintenu ou « ⋯ » : sa
- * feuille. Glissée vers la droite : « Lire ensuite » ; vers la gauche : retirée, là où l'on peut, sinon à la fin de la file.
+ * feuille. Glissée vers la droite : « Lire ensuite », et plus loin « Ajouter à la file », chacun avec son mot et sa couleur ; vers la
+ * gauche : retirée, là où l'on peut, sinon à la fin de la file.
  * Son état (gardé, en route, ailleurs) est la marque unique (`TrackStateMark`) ; hors ligne et pas gardé : pâli et inerte. Un
  * titre qui ne se lit pas garde sa rangée : le toucher dit pourquoi. En mode « Modifier » (`editing`), elle est inerte.
  */
@@ -78,8 +79,18 @@ export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
 });
 
 function Swiped({ onNext, onQueue, onRemove, children }: { onNext?: () => void; onQueue?: () => void; onRemove?: () => void; children: ReactNode }) {
-  const swipe = useSwipeRow({ onRight: onNext, onLeft: onRemove ?? onQueue, removesLeft: onRemove !== undefined });
-  return <SwipeRow swipe={swipe} leftIcon="list_plus-regular" rightIcon={onRemove ? "trash-regular" : "queue-regular"}>{children}</SwipeRow>;
+  const { t } = useTranslation("music");
+  const { t: tl } = useTranslation("musicLists");
+  const swipe = useSwipeRow({ onRight: onNext, onRightFar: onQueue, onLeft: onRemove ?? onQueue, removesLeft: onRemove !== undefined });
+  const queue = tl("swipe.queue");
+  return (
+    <SwipeRow
+      swipe={swipe} leftIcon="list_plus-regular" leftWord={t("track.playNext")} leftFar={{ icon: "queue-regular", word: queue }}
+      rightIcon={onRemove ? "trash-regular" : "queue-regular"} rightWord={onRemove ? tl("swipe.remove") : queue} rightKeeps={!onRemove}
+    >
+      {children}
+    </SwipeRow>
+  );
 }
 
 interface OpenProps extends TrackRowProps { locked: boolean; playable: boolean; onSheet: () => void }

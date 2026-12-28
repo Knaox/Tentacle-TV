@@ -16,6 +16,7 @@ import { FadeButton, FadeSheet } from "../fade/FadeSheet";
 import { TrackMenu } from "../menu/TrackMenu";
 import { musicView } from "../music";
 import { QueuePanel, QueueSheet } from "../queue/QueuePanel";
+import { stopMusic } from "../stopMusic";
 import { useMusic, useMusicHere } from "../useMusic";
 import { useMusicFace } from "../useMusicFace";
 import { CoverStage } from "./CoverStage";
@@ -95,6 +96,7 @@ const Controls = memo(function Controls({ pad, onOpen }: { pad: boolean; onOpen:
       <Transport />
       <View style={st.foot}>
         <FadeButton onPress={() => onOpen("fade")} />
+        <Button size="small" icon="stop-regular" label={t("listening.stop")} onPress={stopMusic}>{t("listening.stopShort")}</Button>
         {pad ? null : <Button size="small" icon="queue-regular" label={t("queue.title")} onPress={() => onOpen("queue")}>{t("listening.queue")}</Button>}
       </View>
     </View>

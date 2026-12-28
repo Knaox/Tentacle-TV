@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useUserId } from "@tentacle-tv/api-client";
+import { useStoredUser } from "@/auth/useStoredUser";
 import { publicLog } from "../../modules/offline-storage/publicLog";
 import { presentLocalNotification } from "@/services/localNotifications";
 import { ensureNotificationPermission } from "@/services/pushNotifications";
@@ -33,7 +33,7 @@ interface Props {
  */
 export function OfflineReadyNotifier({ ownerUserId, hidden = false }: Props = {}) {
   const { t } = useTranslation("offline");
-  const sessionUserId = useUserId();
+  const sessionUserId = useStoredUser()?.Id ?? null;
   const userId = ownerUserId === undefined ? sessionUserId : ownerUserId;
   const tRef = useRef(t);
   tRef.current = t;
