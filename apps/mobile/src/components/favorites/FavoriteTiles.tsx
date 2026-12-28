@@ -55,8 +55,9 @@ function Tile({ share, name, count, tile, on, onPress }: { share: number; name: 
   );
 }
 
-const AT = [0, 0.36, 0.62, 0.84, 1] as const;
-const VEIL = [0, 0, 0.55, 0.9, 1] as const;
+// Le voile commence tout en haut, à peine : sur une image blanche, parti du milieu, il la coupait en deux.
+const AT = [0, 0.24, 0.46, 0.66, 0.84, 1] as const;
+const VEIL = [0.03, 0.12, 0.34, 0.66, 0.92, 1] as const;
 
 const st = StyleSheet.create({
   row: { flexDirection: "row" },

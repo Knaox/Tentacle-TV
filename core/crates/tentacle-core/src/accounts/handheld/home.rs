@@ -10,8 +10,10 @@ use super::reco::{self, HandheldReco, HandheldRecoChange};
 use crate::accounts::account_actions::{
     AccountActionAnswer, AccountActionIntent, LinkedAccounts, handle_account_action,
 };
+use crate::accounts::home_rows;
 use crate::accounts::pref_shapes::{HOME_LAYOUT, read_shaped_pref};
 use crate::accounts::prefs::write_pref_document;
+use crate::accounts::prefs_lock::home_layout_turn;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::library::home::hero::{hero_mode_copy_keys, hero_modes_offered};
@@ -133,7 +135,16 @@ pub async fn set(context: &CoreContext, change: HandheldHomeChange) -> Result<Ha
         }
         HandheldHomeChange::Density(_) => return Err(Refusal("accounts_pref_invalid")),
     };
-    let mut layout = layout_of(&read_shaped_pref(context, &HOME_LAYOUT).await?);
+    let turn = home_layout_turn(context).await;
+    let document = read_shaped_pref(context, &HOME_LAYOUT).await?;
+    let mut layout = layout_of(&document);
+    // Un compte qui n'a encore rien choisi : ses rangées s'écrivent telles qu'on les VOIT. Sans leurs bibliothèques, elles
+    // passaient au bout de l'accueil dès qu'on touchait à la taille des cartes.
+    if document.get("stored") == Some(&Value::Bool(false))
+        && let Ok((_, rows, ..)) = home_rows::layout(context).await
+    {
+        layout["rows"] = json!(rows);
+    }
     layout[field.0] = field.1;
     if let Some(object) = layout.as_object_mut() {
         // Lues, jamais écrites : la route les refuse, ou garde les siennes.
@@ -142,5 +153,6 @@ pub async fn set(context: &CoreContext, change: HandheldHomeChange) -> Result<Ha
         }
     }
     write_pref_document(context, &HOME_LAYOUT.document, &layout).await?;
+    drop(turn);
     read(context).await
 }

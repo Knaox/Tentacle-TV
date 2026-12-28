@@ -7,6 +7,11 @@ import UIKit
 extension OctaveAudioEngine {
   private static var artworkTask: URLSessionDataTask?
   private static var artwork: (url: String, image: MPMediaItemArtwork)?
+  /// La pochette du titre devant, si elle est déjà lue.
+  func currentCover() -> UIImage? {
+    guard let artwork = Self.artwork, artwork.url == current?.meta?.artworkUrl else { return nil }
+    return artwork.image.image(at: artwork.image.bounds.size)
+  }
 
   /// Le titre qui passe devant : titre, artiste, album, et la pochette (chargée à part).
   func publishMeta() {
@@ -37,7 +42,10 @@ extension OctaveAudioEngine {
       let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
       DispatchQueue.main.async {
         Self.artwork = (address, artwork)
-        self?.queue.async { self?.publishMeta() }
+        self?.queue.async {
+          self?.publishMeta()
+          self?.tellWidgetsCover()
+        }
       }
     }
     Self.artworkTask?.resume()

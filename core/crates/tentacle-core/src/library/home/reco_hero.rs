@@ -51,9 +51,21 @@ pub struct RecoPick {
 /// (un tirage au hasard parmi « Pour vous », la graine d'une visite), « movie » ou « tv » (les
 /// mieux recommandés de ce genre, dans l'ordre servi, sans titres d'exploration ; les films
 /// complétés par « Films pour vous »).
+///
+/// « Pour vous » se compose de tout ce qui existe : avec une extension de demande, il peut n'avoir AUCUN titre de la
+/// bibliothèque, et la bannière retombait sur la reprise — le réglage semblait sans effet (Damien, 28/12). La rangée
+/// « Dans votre bibliothèque » de la même page, au même goût, prend alors sa place.
 pub fn reco_hero_picks(page: &Value, kind: &str, seed: u32) -> Vec<RecoPick> {
+    let picks = picks_from(page, "forYou", kind, seed);
+    if picks.is_empty() {
+        return picks_from(page, "inLibrary", kind, seed);
+    }
+    picks
+}
+
+fn picks_from(page: &Value, row: &str, kind: &str, seed: u32) -> Vec<RecoPick> {
     if kind != "all" {
-        let mut candidates: Vec<&Value> = row_items(page, "forYou").iter().collect();
+        let mut candidates: Vec<&Value> = row_items(page, row).iter().collect();
         if kind == "movie" {
             candidates.extend(row_items(page, "forYouMovies"));
         }
@@ -76,7 +88,7 @@ pub fn reco_hero_picks(page: &Value, kind: &str, seed: u32) -> Vec<RecoPick> {
         }
         return picked;
     }
-    let mut drawn: Vec<(f64, &str, &str)> = row_items(page, "forYou")
+    let mut drawn: Vec<(f64, &str, &str)> = row_items(page, row)
         .iter()
         .filter_map(|item| {
             let key = item["key"].as_str()?;
@@ -131,6 +143,28 @@ mod tests {
         let ids = |picks: Vec<RecoPick>| picks.into_iter().map(|pick| pick.id).collect::<Vec<_>>();
         assert_eq!(ids(reco_hero_picks(&page, "all", 1_073_741_824)), ["b", "a"]);
         assert_eq!(reco_hero_picks(&page, "all", 1_073_741_824)[0].key, "tv:1399");
+    }
+
+    #[test]
+    fn sans_titre_a_soi_la_banniere_prend_ceux_de_la_bibliotheque() {
+        let page = json!({ "rows": [
+            { "key": "forYou", "items": [item("movie:9", "movie", None)] },
+            { "key": "inLibrary", "items": [item("movie:603", "movie", Some("a")), item("tv:1399", "tv", Some("b"))] },
+        ]});
+        let ids = |kind| -> Vec<String> {
+            reco_hero_picks(&page, kind, 7)
+                .into_iter()
+                .map(|pick| pick.id)
+                .collect()
+        };
+        assert_eq!(ids("all").len(), 2);
+        assert_eq!((ids("movie"), ids("tv")), (vec!["a".to_owned()], vec!["b".to_owned()]));
+        // Un seul titre à soi suffit : la rangée de secours ne s'y mêle pas.
+        let own = json!({ "rows": [
+            { "key": "forYou", "items": [item("tv:1", "tv", Some("z"))] },
+            { "key": "inLibrary", "items": [item("movie:603", "movie", Some("a"))] },
+        ]});
+        assert_eq!(reco_hero_picks(&own, "all", 7).len(), 1);
     }
 
     #[test]

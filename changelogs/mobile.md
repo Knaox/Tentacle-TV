@@ -6,22 +6,24 @@ Google Play (max 500). UN seul bloc sert iOS ET Android. Renommer `[Unreleased]`
 en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobile`).
 
 ## [1.50.0]
-<!-- Bloc nu : Google Play (500 caractères) ET iOS. La refonte « Mue » du téléphone et de la tablette, vagues 1 à 3. Rien sur une extension. Jamais le mot « téléchargement ». -->
+<!-- Bloc nu : Google Play (500 caractères) ET iOS. La refonte « Mue » du téléphone et de la tablette, vagues 1 à 4. Rien sur une extension. Jamais le mot « téléchargement ». -->
 ### FR
-- Une app entièrement redessinée, aux couleurs de ce que vous regardez, en clair comme en sombre
-- Accueil : vos reprises montrent l'image où vous vous êtes arrêté ; un appui, et le film repart
-- Bibliothèques : glissez de l'une à l'autre, triez sous le pouce, sautez à une lettre ou une décennie
-- La musique continue pendant que vous parcourez vos films
-- Octave, vos réglages, vos statistiques et la soirée à plusieurs, refaits
-- iPad et tablettes : une vraie mise en page, debout et couché
+- Une app redessinée, aux couleurs de ce que vous regardez, en clair comme en sombre
+- Accueil : choisissez une reprise d'un appui, lancez-la du suivant
+- Bibliothèques rangées par couleur, prêtes dès l'ouverture
+- Octave : widgets sur iPhone et iPad, « Lire ensuite » ou « Ajouter à la file » en glissant
+- La musique vous suit partout, et se tait quand une autre app joue un son
+- À plusieurs : les messages arrivent partout, réponse en un appui
+- Réglages plus simples ; iPad et tablettes à l'aise
 
 ### EN
-- A fully redesigned app that takes on the colors of what you watch, in light and dark
-- Home: what you started shows the very frame where you stopped; one tap and it plays on
-- Libraries: swipe from one to the next, sort within thumb's reach, jump to a letter or a decade
-- Music keeps playing while you browse your movies
-- Octave, your settings, your stats and watching together, all rebuilt
-- iPad and tablets: a real layout, upright and sideways
+- A redesigned app that takes on the colors of what you watch, in light and dark
+- Home: tap once to pick what to resume, tap again to play it
+- Libraries sorted by color, ready the moment you open them
+- Octave: iPhone and iPad widgets, swipe a track for "Play next" or "Add to queue"
+- Music follows you into your movies, and goes quiet when another app plays sound
+- Watching together: messages reach you anywhere, reply in one tap
+- Simpler settings; right at home on iPad and tablets
 
 ## [1.40.1]
 <!-- Bloc nu : Google Play (500 caractères) ET iOS. Correctifs des 11 et 12/12 : photos (profil Famille, membres de Watch Together), playlist partagée, import refusé. Jamais le mot « téléchargement ». -->

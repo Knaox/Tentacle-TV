@@ -101,7 +101,7 @@ function Body({ doc, header, view, seed }: { doc: ViewDocument | null; header: N
           <View style={st.padActions}>
             {lead ? <ActionButton action={lead} at={at} lead glass hushed /> : null}
             {others.map((action) => <ActionButton key={action.id} action={action} at={at} glass hushed />)}
-            {rounds.map((action) => <ActionRound key={action.id} action={action} at={at} glass />)}
+            {rounds.length > 0 ? <View style={st.padRounds}>{rounds.map((action) => <ActionRound key={action.id} action={action} at={at} glass />)}</View> : null}
           </View>
         </>
       ) : null}
@@ -143,6 +143,7 @@ const st = StyleSheet.create({
   story: { maxWidth: 600, marginTop: 12 },
   padJourney: { maxWidth: 520, marginTop: 18 },
   padActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 20 },
+  padRounds: { flexDirection: "row", gap: 8 },
   under: { gap: 14, marginBottom: 26 },
   journey: { paddingVertical: 16 },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 },

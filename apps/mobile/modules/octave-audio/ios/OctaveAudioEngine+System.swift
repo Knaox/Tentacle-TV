@@ -21,6 +21,7 @@ extension OctaveAudioEngine {
       if current != nil { stopAll() }
       started = false
     }
+    OctaveWidgetStore.shared.stoppedNow()
     Self.releaseCommands()
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     UIApplication.shared.endReceivingRemoteControlEvents()

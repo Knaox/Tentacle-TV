@@ -1,5 +1,5 @@
 import { Children, memo, type ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { Icon, type IconName } from "../icons/Icon";
@@ -99,10 +99,14 @@ export interface ButtonProps {
   testID?: string;
 }
 
+/** Texte agrandi : un libellé qui ne tient plus se tasse un peu. « Repre… » ne dit pas ce que fait le bouton. */
+const FIT = { adjustsFontSizeToFit: true, minimumFontScale: 0.74 } as const;
+
 export const Button = memo(function Button({
   children, onPress, onPressIn, onLongPress, icon, kind = "plain", size = "normal", wide, busy, disabled, hint, label, after, style, testID,
 }: ButtonProps) {
   const height = HEIGHT[size];
+  const tight = useWindowDimensions().fontScale > 1.05;
   return (
     <Press
       testID={testID}
@@ -121,7 +125,7 @@ export const Button = memo(function Button({
         {({ tone, color }) => (
           <>
             {busy ? <Spinner size={ICON[size]} tone={tone} color={color} /> : icon ? <Icon name={icon} size={ICON[size]} tone={tone} color={color} /> : null}
-            <Txt kind={TEXT[size]} tone={tone} color={color} lines={1} style={st.label}>{children}</Txt>
+            <Txt kind={TEXT[size]} tone={tone} color={color} lines={1} {...(tight ? FIT : null)} style={st.label}>{children}</Txt>
             {after}
           </>
         )}

@@ -13,6 +13,25 @@ describe("les bandes de « Qui regarde ? »", () => {
     expect(pad.boxes.every((box) => box.height === 834 && Math.abs(box.width - 242) < 0.01)).toBe(true);
   });
 
+  it("le premier nom ne touche jamais l'heure : sa bande grandit, six profils tiennent encore, sept défilent", () => {
+    const room = { width: 402, height: 874 - 102 - 34 };
+    for (const count of [5, 6, 7]) {
+      const { boxes, length } = bandsOf(count, room, false, 62);
+      expect(boxes[0].height - 62).toBeGreaterThanOrEqual(96);
+      boxes.forEach((box, i) => { if (i > 0) expect(box.y).toBeCloseTo(boxes[i - 1].y + boxes[i - 1].height); });
+      expect(boxes.at(-1)!.y + boxes.at(-1)!.height).toBeCloseTo(length);
+      if (count < 7) expect(length).toBeCloseTo(room.height);
+      else {
+        expect(length).toBeGreaterThan(room.height);
+        // La bande que le pied coupe se devine : on sait qu'il y a d'autres profils.
+        const cut = boxes.find((box) => box.y + box.height > room.height + 1)!;
+        expect((room.height - cut.y) / cut.height).toBeCloseTo(0.42);
+      }
+    }
+    // Deux profils : la place ne manque pas, elles restent égales.
+    expect(new Set(bandsOf(2, room, false, 62).boxes.map(({ height }) => height)).size).toBe(1);
+  });
+
   it("vingt profils défilent : un visage reste reconnaissable", () => {
     expect(bandsOf(20, PHONE, false).length).toBeGreaterThan(PHONE.height);
     expect(bandsOf(20, PAD, true).length).toBeGreaterThan(PAD.width);

@@ -7,6 +7,7 @@ import { Face, Glass, Icon, Press, Tag, Txt, useKitSize, useSkin } from "@/kit";
 import { EASE, TIME, useCalm } from "@/kit/motion";
 import { useToastTop } from "@/kit/shell/ToastLane";
 import { useToast } from "@/kit/shell/toastStore";
+import { useShellInsets } from "@/kit/shell/useShellInsets";
 import { useSwipeDismiss } from "@/notices/useSwipeDismiss";
 import { useFaceOf } from "../session/useFaceOf";
 import type { AwayNote } from "./awayPile";
@@ -38,13 +39,15 @@ export const AwayNoteCard = memo(function AwayNoteCard({ note, under, onOpen, on
   const { pad } = useKitSize();
   const calm = useCalm();
   const top = useToastTop() + (useToast() ? TOAST : 0);
+  // Sur tablette, au milieu de la page, à côté de la colonne : là où passent les autres avis.
+  const { left } = useShellInsets();
   const { panHandlers, style } = useSwipeDismiss(onDismiss);
   const face = useFaceOf(note.userId);
   const name = note.admin ? t("chatAdmin") : note.name;
   const said = note.text ?? (note.gif ? "GIF" : [note.emoji, note.times > 1 ? `×${note.times}` : null].filter(Boolean).join(" "));
   useEffect(() => { AccessibilityInfo.announceForAccessibility(`${name}, ${said}`); }, [note.key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <View pointerEvents="box-none" style={[st.lane, { top }]}>
+    <View pointerEvents="box-none" style={[st.lane, { top, left }]}>
       <Animated.View
         entering={calm ? FadeIn.duration(TIME.fade) : ARRIVE} exiting={calm ? FadeOut.duration(TIME.fade) : LEAVE}
         style={[st.width, { maxWidth: pad ? 460 : 420 }]}
@@ -81,10 +84,10 @@ export const AwayNoteCard = memo(function AwayNoteCard({ note, under, onOpen, on
 });
 
 const st = StyleSheet.create({
-  lane: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 14 },
+  lane: { position: "absolute", right: 0, alignItems: "center", paddingHorizontal: 14 },
   width: { width: "100%" },
   card: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingLeft: 13, paddingRight: 16, paddingVertical: 10 },
-  ground: { borderRadius: 26, opacity: 0.86 },
+  ground: { borderRadius: 26, opacity: 0.95 },
   under: { position: "absolute", left: 16, right: 16, bottom: -6, height: 40, borderRadius: 22, opacity: 0.72 },
   bell: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
   said: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },

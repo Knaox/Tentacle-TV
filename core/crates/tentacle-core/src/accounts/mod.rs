@@ -77,6 +77,7 @@ pub use pref_shapes::{PrefShape, REFUSAL_PREF_INVALID, read_shaped_pref, write_s
 pub use prefs::{ACCOUNT_PREF_DOCUMENTS, PrefDocument, clear_pref_document, read_pref_document, write_pref_document};
 pub use prefs_door::{AccountPrefValue, AccountPrefsAnswer, AccountPrefsIntent, REFUSAL_PREF_DOCUMENT_UNKNOWN};
 pub use prefs_hints::{account_hints, set_account_hint};
+pub(crate) use prefs_lock::home_layout_turn;
 pub use rail::{RailAnswer, RailIntent};
 pub use settings_catalog::{SettingsCatalogAnswer, SettingsCatalogIntent};
 pub use settings_here::{DeviceSettingsFacts, SettingsHere, settings_here, settings_here_search};

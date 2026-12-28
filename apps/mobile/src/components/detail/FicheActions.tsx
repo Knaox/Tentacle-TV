@@ -91,15 +91,18 @@ export const PadActions = memo(function PadActions(props: FicheActionsProps) {
         {play !== null ? <Button kind="action" icon="play-fill" disabled={!play} onPressIn={aim} onPress={open}>{label}</Button> : null}
         {trailer.open ? <Button kind="glass" icon="monitor_play-regular" onPress={trailer.open}>{t("trailer")}</Button> : null}
         {together ? <Button kind="glass" icon="users_three-regular" busy={together.busy} label={together.label} onPress={together.run}>{t("together")}</Button> : null}
-        {listed ? <ToggleButton kind="glass" icon="bookmark_simple" label={t("list")} on={states.watchlist ?? null} onChange={gestures.setList} /> : null}
-        {listed ? <ToggleButton kind="glass" icon="heart" label={t("favorite")} on={states.favorite ?? null} onChange={gestures.setFavorite} /> : null}
-        <ToggleButton kind="glass" icon="check_circle" label={t("watched")} on={states.played ?? null} onChange={gestures.setWatched} />
-        {keep ? (
-          <RoundButton
-            kind="glass" label={keep.label} busy={keep.state === "active"} onPress={keep.open}
-            icon={keep.state === "kept" ? "check-bold" : "arrow_line_down-regular"}
-          />
-        ) : null}
+        {/* D'un bloc : trop étroit, les ronds passent ensemble à la ligne, jamais un seul. */}
+        <View style={st.rounds}>
+          {listed ? <ToggleButton kind="glass" icon="bookmark_simple" label={t("list")} on={states.watchlist ?? null} onChange={gestures.setList} /> : null}
+          {listed ? <ToggleButton kind="glass" icon="heart" label={t("favorite")} on={states.favorite ?? null} onChange={gestures.setFavorite} /> : null}
+          <ToggleButton kind="glass" icon="check_circle" label={t("watched")} on={states.played ?? null} onChange={gestures.setWatched} />
+          {keep ? (
+            <RoundButton
+              kind="glass" label={keep.label} busy={keep.state === "active"} onPress={keep.open}
+              icon={keep.state === "kept" ? "check-bold" : "arrow_line_down-regular"}
+            />
+          ) : null}
+        </View>
       </View>
       {left ? <Txt kind="note" tone="ink2" style={st.leftPad}>{left}</Txt> : null}
     </>
@@ -111,5 +114,6 @@ const st = StyleSheet.create({
   four: { marginTop: 18, marginBottom: 20 },
   pair: { marginTop: 18 },
   pad: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 20 },
+  rounds: { flexDirection: "row", gap: 8 },
   leftPad: { marginTop: 10 },
 });

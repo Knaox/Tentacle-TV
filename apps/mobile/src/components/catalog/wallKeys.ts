@@ -13,6 +13,52 @@ export function withTail(shown: readonly string[], order: readonly string[]): re
   return [...kept, ...order.filter((key) => !seen.has(key))];
 }
 
+interface KnownOrder {
+  keys: readonly string[];
+  wants: readonly string[];
+}
+
+/**
+ * L'ordre le mieux informé des mêmes titres : celui de la réponse, ou celui redemandé depuis, à qui il manque moins de
+ * couleurs. Un ordre d'avant un ajout ne range plus cette réponse.
+ */
+export function bestOrder<T extends KnownOrder>(own: T | null, later: T | null): T | null {
+  if (!own || !later || later.keys.length !== own.keys.length || later.wants.length > own.wants.length) return own;
+  const mine = new Set(own.keys);
+  return later.keys.every((key) => mine.has(key)) ? later : own;
+}
+
+const alike = (a: object, b: object): boolean => {
+  const [one, other] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  const names = Object.keys(one);
+  return names.length === Object.keys(other).length && names.every((name) => one[name] === other[name]);
+};
+
+/** Ce qui n'a pas changé d'une réponse à l'autre reste le MÊME objet : une liste qui le regarde ne se redessine pas. */
+export function createSteady<T extends { key: string }>() {
+  let known: ReadonlyMap<string, T> = new Map();
+  let order: readonly string[] = [];
+  return {
+    tiles(fresh: readonly T[]): ReadonlyMap<string, T> {
+      const was = known.keys();
+      let moved = fresh.length !== known.size;
+      const next = new Map<string, T>();
+      for (const tile of fresh) {
+        const before = known.get(tile.key);
+        const same = before !== undefined && alike(before, tile);
+        if (!same || was.next().value !== tile.key) moved = true;
+        next.set(tile.key, same ? before : tile);
+      }
+      if (moved) known = next;
+      return known;
+    },
+    keys(fresh: readonly string[]): readonly string[] {
+      if (fresh.length !== order.length || fresh.some((key, at) => key !== order[at])) order = fresh;
+      return order;
+    },
+  };
+}
+
 export interface Rows {
   from: number;
   to: number;

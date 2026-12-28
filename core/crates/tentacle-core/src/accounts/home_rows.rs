@@ -17,6 +17,7 @@ use ts_rs::TS;
 use super::home_extension_titles::extension_titles;
 use super::pref_shapes::{account_pref_shape, read_shaped_pref};
 use super::prefs::{account_pref_document, read_pref_document, write_pref_document};
+use super::prefs_lock::home_layout_turn;
 use crate::context::CoreContext;
 use crate::discovery::reco_view::reco_row_title;
 use crate::door::Refusal;
@@ -111,7 +112,7 @@ fn rows_of(value: Option<&Value>) -> Option<Vec<HomeRowDescriptor>> {
 }
 
 /// La mise en page entière (réconciliée), son catalogue, et les bibliothèques.
-async fn layout(
+pub(super) async fn layout(
     context: &CoreContext,
 ) -> Result<
     (
@@ -201,6 +202,10 @@ pub async fn handle_home_rows(context: &CoreContext, intent: HomeRowsIntent) -> 
     let lang = match &intent {
         HomeRowsIntent::HomeRowsEditor { lang } | HomeRowsIntent::HomeRowsSave { lang, .. } => lang.clone(),
     };
+    let _turn = match &intent {
+        HomeRowsIntent::HomeRowsSave { .. } => Some(home_layout_turn(context).await),
+        HomeRowsIntent::HomeRowsEditor { .. } => None,
+    };
     let (read, titles) = futures_pair(layout(context), extension_titles(context, &lang)).await;
     let (doc, full, catalog, refs) = read?;
     let kept = kept_rows::kept(context, &doc).await;
@@ -225,15 +230,15 @@ pub async fn handle_home_rows(context: &CoreContext, intent: HomeRowsIntent) -> 
         HomeRowsIntent::HomeRowsSave { visible: edited, .. } => {
             let (rows, placed) = separated(&edited, &kept);
             let merged = merge_hidden_home_rows(&full, &rows, catalog.as_deref());
-            if !at_account {
-                kept_rows::keep_on_device(context, &placed).await?;
-            }
             // Seule la rangée d'une extension a bougé, et l'appareil la garde : le compte n'a rien à écrire.
             if at_account || merged != full {
                 write_layout(context, &doc, &merged, at_account.then_some(placed.as_slice())).await?;
             }
             if at_account {
-                kept_rows::keep_on_device(context, &[]).await?;
+                // Le compte a tout : ce que l'appareil n'a pas pu oublier ne refuse pas un geste abouti.
+                let _ = kept_rows::keep_on_device(context, &[]).await;
+            } else {
+                kept_rows::keep_on_device(context, &placed).await?;
             }
             Ok(HomeRowsAnswer::HomeRowsSave(shown(&merged, &placed)))
         }
