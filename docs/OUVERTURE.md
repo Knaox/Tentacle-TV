@@ -270,6 +270,12 @@ L'audio de l'émulateur ne suit pas le temps réel : n'y juger que l'image.
   Relevé d'android-test (émulateur, 20/10) : 117 à 200 ms de trou ≈ 90 ms après
   l'allumage, quand l'accueil se dessinait pour la première fois en pleine
   plongée. iOS (déjà à 0 image perdue) et la TV n'en ont pas.
+- **La place se mesure (Android, `introViewport`)** : la scène se pose autour du centre qu'on lui
+  dit, ses vues grandissent autour de leur centre réel. Avant Android 15, `Dimensions` ôte les
+  barres du système d'une fenêtre qui va pourtant jusqu'aux bords : 838 points annoncés pour 914
+  (émulateur API 34, 28/12), et la vitre glissait de 38 points sous le cadre — plein en haut,
+  effacé en bas. La vue d'encre (`BootIntroShell`) donne donc sa taille. Invisible en API 36,
+  où les essais d'octobre s'étaient faits. iPhone et iPad gardent la fenêtre.
 - **Jamais le sombre forcé (Android)** : ColorOS (« appliquer aux apps
   tierces »), One UI ou MIUI savent forcer le sombre sur une app ; HWUI recolore
   alors ce que les vues peignent. Mesuré à l'émulateur (API 36, 1440×3216,

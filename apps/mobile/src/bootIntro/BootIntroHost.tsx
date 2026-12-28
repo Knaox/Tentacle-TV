@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { BOOT_SOUND_MOBILE_BRIDGE_MARGIN_MS, type IntroFrameReport } from "@tentacle-tv/shared/brandIntro";
-import { Dimensions, Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { SplashScreen } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { NavigationInk } from "@/kit/shell/NavigationInk";
@@ -9,7 +9,7 @@ import { BootIntroView, bootIntroGate, useBootIntroRun, useIntroScene, type Intr
 // Le dessin du logo : ses constantes GÉNÉRÉES (brand/generate-svg.py), passées à la vue.
 import * as TENTACLE_ART from "@/components/tentacleArt.generated";
 import { MOBILE_INTRO_PRIMITIVES } from "./introPrimitives";
-import { MOBILE_BOOT_SELF_REPORTING } from "./bootIntroRules";
+import { MOBILE_BOOT_SELF_REPORTING, type BootViewport } from "./bootIntroRules";
 import { BOOT_INTRO_STUCK_MS, recordBootIntroFrames, recordStuckBootIntro } from "./bootIntroFrames";
 import { busyStartupOverlays } from "@/startup/startupOverlays";
 import { markBoot } from "./bootTimeline";
@@ -19,6 +19,8 @@ export interface BootIntroHostProps {
   sound: boolean;
   /** Le fond de l'écran du poulpe autour de l'app (la surface du thème). */
   screenColor: string;
+  /** La place réelle de l'ouverture (`introViewport`) : la scène s'y centre et la caméra y grandit. */
+  window: BootViewport;
   children: ReactNode;
 }
 
@@ -32,8 +34,8 @@ export interface BootIntroHostProps {
  * Fenêtre et zone sûre sont figées au montage : à l'arrivée, l'app suit la
  * fenêtre (un iPad qu'on tourne) sans rien remonter.
  */
-export function BootIntroHost({ sound, screenColor, children }: BootIntroHostProps) {
-  const [viewport] = useState(() => Dimensions.get("window"));
+export function BootIntroHost({ sound, screenColor, window, children }: BootIntroHostProps) {
+  const [viewport] = useState(window);
   markBoot("intro:host");
   const insets = useSafeAreaInsets();
   const [safe] = useState(() => ({ top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }));

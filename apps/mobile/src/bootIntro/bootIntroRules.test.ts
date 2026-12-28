@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOOT_INTRO_MAX_HOLD_MS, bootIntroOutcome } from "@tentacle-tv/shared/brandIntro";
 import {
+  introViewport,
   MOBILE_BOOT_SELF_REPORTING,
   mobileBootArrival,
   mobileBootPlan,
@@ -34,6 +35,21 @@ describe("quand jouer l'ouverture sur le mobile", () => {
 
   it("« Son au démarrage » coupé : l'animation sans son", () => {
     expect(mobileBootPlan({ ...cold, settings: { intro: true, sound: false } })).toEqual({ plan: "intro", sound: false });
+  });
+});
+
+describe("la place de l'ouverture", () => {
+  const announced = { width: 411, height: 838 };
+  const measured = { width: 411, height: 914 };
+
+  it("sur Android, la vue mesurée, jamais la fenêtre annoncée sans ses barres", () => {
+    expect(introViewport("android", measured, announced)).toBe(measured);
+    expect(introViewport("android", null, announced)).toBeNull();
+    expect(introViewport("android", { width: 0, height: 0 }, announced)).toBeNull();
+  });
+
+  it("sur iPhone et iPad, la fenêtre, sans attendre", () => {
+    expect(introViewport("ios", null, announced)).toBe(announced);
   });
 });
 
