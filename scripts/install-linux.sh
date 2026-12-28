@@ -196,16 +196,27 @@ extraire_icone() {
 # qui ne relance rien. Elle a changé avec le moteur — `tentacle-desktop` du
 # temps de Tauri, `tentacle-tv` sous Electron — et un script qui la devine se
 # trompera forcément d'un côté ou de l'autre.
-lire_wmclass() {
+#
+# Les liens `tentacle://` se lisent au même endroit : c'est `MimeType` qui les
+# rattache à l'application. Sans cette ligne, « Ouvrir dans l'app » (les pages
+# de partage d'Octave) ne trouve aucune application — et réinstaller par ce
+# script retirait le rattachement qu'une entrée plus ancienne portait.
+lire_entree() {
   # ⚠️ `usr/share/applications/`, PAS la racine : le `.desktop` posé à la racine
   # de l'AppImage est un LIEN SYMBOLIQUE, exactement comme les icônes. Extrait
   # seul il pend dans le vide, `grep` ne lit rien, et on retombait sur le nom
   # deviné — celui-là même qu'on cherche à ne plus deviner.
   ( cd "$TMP" && "$DEST" --appimage-extract 'usr/share/applications/*' >/dev/null 2>&1 || true )
-  WMCLASS="$(find "$TMP/squashfs-root" -type f -name '*.desktop' \
-             -exec grep -hm1 '^StartupWMClass=' {} + 2>/dev/null \
-             | head -1 | cut -d= -f2- || true)"
+  WMCLASS="$(champ_entree StartupWMClass)"
   [ -n "$WMCLASS" ] || WMCLASS="$PAQUET"
+  LIENS="$(champ_entree MimeType)"
+  [ -n "$LIENS" ] || LIENS="x-scheme-handler/tentacle;"
+}
+
+# Un champ du `.desktop` embarqué ; vide s'il n'y est pas.
+champ_entree() {
+  find "$TMP/squashfs-root" -type f -name '*.desktop' \
+    -exec grep -hm1 "^$1=" {} + 2>/dev/null | head -1 | cut -d= -f2- || true
 }
 
 integrer_appimage() {
@@ -216,7 +227,7 @@ integrer_appimage() {
   else
     log "Icône introuvable dans l'AppImage — l'entrée de menu en sera dépourvue."
   fi
-  WMCLASS=""; lire_wmclass
+  WMCLASS=""; LIENS=""; lire_entree
   cat > "$ENTREE" <<EOF
 [Desktop Entry]
 Name=Tentacle TV
@@ -227,6 +238,7 @@ Terminal=false
 Type=Application
 Categories=AudioVideo;Video;Player;
 Keywords=jellyfin;media;video;film;serie;streaming;
+MimeType=$LIENS
 StartupWMClass=$WMCLASS
 EOF
   chmod 0644 "$ENTREE"
