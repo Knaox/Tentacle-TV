@@ -2,6 +2,7 @@ package com.tentacle.mobile
 import expo.modules.splashscreen.SplashScreenManager
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 
@@ -9,6 +10,7 @@ import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import com.facebook.react.uimanager.DisplayMetricsHolder
 
 import expo.modules.ReactActivityDelegateWrapper
 import expo.modules.systembars.NavigationBar
@@ -32,6 +34,20 @@ class MainActivity : ReactActivity() {
     // (ColorOS) forcent le sombre sans le lire : la vue racine refuse aussi, pour tout l'arbre.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       window.decorView.isForceDarkAllowed = false
+    }
+  }
+
+  /**
+   * React Native lit la taille de l'écran à la première mise en page qui suit une rotation. Clavier ouvert, elle passe AVANT
+   * que la nouvelle taille soit connue, et il ne la relit plus : l'app gardait la disposition d'avant (le champ du chat sous
+   * le clavier), un tour en retard à chaque fois. On la relit donc quand le système dit que tout a changé.
+   */
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    window.decorView.post {
+      DisplayMetricsHolder.initDisplayMetrics(applicationContext)
+      // Une mise en page de plus : c'est là que React Native compare la taille à celle qu'il a dite au JavaScript.
+      window.decorView.requestLayout()
     }
   }
 
