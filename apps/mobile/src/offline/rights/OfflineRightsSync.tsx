@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useServerCapability } from "@tentacle-tv/api-client";
+import { useCoreFeature } from "@tentacle-tv/api-client";
 import { askOffline } from "../engine/askOffline";
 import { useConnectivity } from "../useConnectivity";
 
@@ -11,7 +11,7 @@ const OFFLINE_VERDICTS_KEY = "offline-verdicts";
  * même hors ligne. Les retours en ligne et les titres qui arrivent, il les juge seul. Ne rend rien.
  */
 export function OfflineRightsSync() {
-  const capable = useServerCapability("offline.verdicts");
+  const capable = useCoreFeature("offline.verdicts");
   const online = useConnectivity().state === "online";
   useQuery({
     queryKey: [OFFLINE_VERDICTS_KEY],

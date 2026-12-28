@@ -5,7 +5,7 @@
 import { memo } from "react";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useServerCapability } from "@tentacle-tv/api-client";
+import { useCoreFeature, useCoreQuery } from "@tentacle-tv/api-client";
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { Caption, Panel, Row, SegmentRow, SwitchRow } from "@/kit";
 import { ChoiceRow } from "@/me/parts/ChoiceSheet";
@@ -16,7 +16,7 @@ import { useThemeMode } from "@/theme";
 import { offlineEntryHint } from "../../account/offlineEntryHint";
 import { useOfflineSurface } from "../../offline/musicOfflineContext";
 import { useKeptTransferSummary } from "../../offline/useKeptTransfers";
-import { CROSSFADE_DEFAULT_MS, CROSSFADE_MAX_S, CROSSFADE_MIN_S, setCrossfadeMs, useCrossfadeMs } from "../crossfadeStore";
+import { setCrossfadeMs, useCrossfadeMs } from "../../player/musicSettings";
 import { octaveAutoSync, octaveContinuous, octaveLiquidGlass, octaveSkipLaunchPin, octaveStartup, octaveTheme } from "../octaveSettings";
 import { RetestConnectionRow } from "./RetestConnectionRow";
 
@@ -42,17 +42,22 @@ export const LooksSettings = memo(function LooksSettings() {
 export const PlaybackSettings = memo(function PlaybackSettings() {
   const { t } = useTranslation(["octaveShell", "music"]);
   const ms = useCrossfadeMs();
+  // Ses bornes et sa durée d'office sont au moteur.
+  const limits = useCoreQuery({ domain: "octave", type: "crossfadeLimits" }).data;
   // Le serveur sait suggérer, ou la ligne n'a aucun effet : elle n'est pas là.
-  const suggests = useServerCapability("music.suggestions");
+  const suggests = useCoreFeature("octave.continuous");
   const continuous = octaveContinuous.use();
   return (
     <>
       <Caption>{t("octaveShell:crossfade.section")}</Caption>
       <Panel>
-        <SwitchRow title={t("octaveShell:crossfade.label")} note={t("octaveShell:crossfade.hint")} on={ms > 0} onChange={(on) => setCrossfadeMs(on ? CROSSFADE_DEFAULT_MS : 0)} />
-        {ms > 0 ? (
+        <SwitchRow
+          title={t("octaveShell:crossfade.label")} note={t("octaveShell:crossfade.hint")} on={ms > 0} disabled={!limits}
+          onChange={(on) => { if (limits) setCrossfadeMs(on ? limits.defaultMs : 0); }}
+        />
+        {limits && ms > 0 ? (
           <SliderRow
-            title={t("octaveShell:crossfade.duration")} value={ms / 1000} min={CROSSFADE_MIN_S} max={CROSSFADE_MAX_S} step={1}
+            title={t("octaveShell:crossfade.duration")} value={ms / 1000} min={limits.minS} max={limits.maxS} step={1}
             say={(count) => t("octaveShell:crossfade.seconds", { count })} onDone={(seconds) => setCrossfadeMs(seconds * 1000)}
           />
         ) : null}
