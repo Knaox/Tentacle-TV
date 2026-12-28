@@ -6,15 +6,16 @@
  */
 import { memo, useEffect, useState, useSyncExternalStore } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn, FadeOut, ZoomIn, ZoomOut } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { usePathname } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCoreFeature } from "@tentacle-tv/api-client";
+import { isHomePath } from "@tentacle-tv/shared";
 import { useBootIntroLanded } from "@tentacle-tv/brand-intro-native";
 import { CountBadge, Glass, Icon, Press, SkinProvider, useKitSize } from "@/kit";
-import { TIME, useCalm } from "@/kit/motion";
-import { barFootprint } from "@/kit/shell/barGeometry";
+import { TIME, timeTo, useCalm } from "@/kit/motion";
+import { BAR, barFootprint } from "@/kit/shell/barGeometry";
 import { onKeyboard } from "@/kit/shell/keyboard";
 import { useSheetOpen } from "@/kit/shell/sheet/sheetStore";
 import { useShell } from "@/kit/shell/shellStore";
@@ -24,6 +25,7 @@ import { setRoomSheet } from "../session/roomSheets";
 import { useRoomChat, useRoomSession } from "../session/roomStore";
 import { AwayNoteCard } from "./AwayNoteCard";
 import { awayPlace } from "./awayPlaces";
+import { useDoorCarried } from "./doorStore";
 import { useAwayPile } from "./useAwayPile";
 
 const openChat = () => setRoomSheet("chat");
@@ -41,13 +43,15 @@ function Away() {
   const music = useOctaveMode();
   const landed = useBootIntroLanded();
   const home = useSyncExternalStore(subscribeWhoGate, readWhoGate, readWhoGate).phase === "closed";
-  const place = awayPlace(usePathname(), { inRoom: landed && home, music });
+  const path = usePathname();
+  const place = awayPlace(path, { inRoom: landed && home, music });
+  const carried = useDoorCarried() && isHomePath(path);
   const typing = useKeyboardUp();
   const sheet = useSheetOpen();
   const { note, under, dismiss } = useAwayPile(chat, selfId, place.notes && !typing && chat?.open !== true);
   return (
     <>
-      {place.door && !typing && !sheet ? <Door unread={chat?.unread ?? 0} /> : null}
+      {place.door && !typing && !sheet && !carried ? <Door unread={chat?.unread ?? 0} /> : null}
       {note ? <AwayNoteCard note={note} under={under} onOpen={() => { dismiss(); openChat(); }} onDismiss={dismiss} /> : null}
     </>
   );
@@ -60,19 +64,22 @@ function Door({ unread }: { unread: number }) {
   const { t } = useTranslation("watchTogether");
   const safe = useSafeAreaInsets();
   const { pad } = useKitSize();
-  const mini = useShell((s) => s.miniShown);
+  // Repliée, la barre a pris le mini-lecteur chez elle : la pastille redescend avec lui.
+  const mini = useShell((s) => s.miniShown && !s.folded);
   const calm = useCalm();
-  const bottom = pad ? Math.max(safe.bottom, 20) : barFootprint(safe.bottom, mini) + 8;
+  const bottom = pad ? Math.max(safe.bottom, 20) : barFootprint(safe.bottom, false) + 8;
+  const lift = useSharedValue(mini && !pad ? BAR.miniRise : 0);
+  useEffect(() => { lift.value = timeTo(mini && !pad ? BAR.miniRise : 0, TIME.fold); }, [lift, mini, pad]);
+  const rise = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value }] }));
   return (
-    <Animated.View
-      entering={calm ? FadeIn.duration(TIME.fade) : ZoomIn.duration(TIME.fold)} exiting={calm ? FadeOut.duration(TIME.fade) : ZoomOut.duration(TIME.exit)}
-      style={[st.door, { bottom, right: pad ? 24 : 16 }]}
-    >
+    <Animated.View pointerEvents="box-none" style={[st.door, { bottom, right: pad ? 24 : 16 }, rise]}>
+    <Animated.View entering={calm ? FadeIn.duration(TIME.fade) : ZoomIn.duration(TIME.fold)} exiting={calm ? FadeOut.duration(TIME.fade) : ZoomOut.duration(TIME.exit)}>
       <Press label={unread > 0 ? t("chatUnreadAria", { count: unread }) : t("chatOpenAria")} onPress={openChat} scale={0.92} hitSlop={6} style={st.round} testID="wt-away-door">
         <Glass radius={DOOR / 2} interactive />
         <Icon name={unread > 0 ? "chat_circle_text-fill" : "chat_circle_text-regular"} size={21} tone={unread > 0 ? "key" : "ink"} />
       </Press>
       {unread > 0 ? <View pointerEvents="none" style={st.count}><CountBadge count={unread} /></View> : null}
+    </Animated.View>
     </Animated.View>
   );
 }

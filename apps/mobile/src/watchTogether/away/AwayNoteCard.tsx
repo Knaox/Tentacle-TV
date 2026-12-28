@@ -56,6 +56,8 @@ export const AwayNoteCard = memo(function AwayNoteCard({ note, under, onOpen, on
             label={`${name}, ${said}`} hint={t("chatOpenAria")} onPress={onOpen} scale={0.98} style={st.card} testID="wt-away-note"
           >
             <Glass radius={26} weight="bar" />
+            {/* Il se pose sur une page pleine de mots : sans cette couche, on lisait les siens et ceux d'en dessous. */}
+            <Animated.View style={[StyleSheet.absoluteFill, st.ground, styles.fill.glassSolid]} />
             {note.admin ? <View style={st.bell}><Icon name="bell-regular" size={20} tone="key" /></View> : <Face picture={face} name={note.name} size={38} />}
             <Animated.View key={note.key} entering={FadeIn.duration(TIME.fade)} style={st.said}>
               <View style={st.words}>
@@ -82,6 +84,7 @@ const st = StyleSheet.create({
   lane: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 14 },
   width: { width: "100%" },
   card: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingLeft: 13, paddingRight: 16, paddingVertical: 10 },
+  ground: { borderRadius: 26, opacity: 0.86 },
   under: { position: "absolute", left: 16, right: 16, bottom: -6, height: 40, borderRadius: 22, opacity: 0.72 },
   bell: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
   said: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },

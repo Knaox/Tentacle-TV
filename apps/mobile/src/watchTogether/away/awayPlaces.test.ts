@@ -16,6 +16,7 @@ describe("où la soirée se rappelle à soi", () => {
     expect(awayPlace("/listening", evening)).toEqual(nothing);
     expect(awayPlace("/who-is-watching", evening)).toEqual(nothing);
     expect(awayPlace("/", { inRoom: true, music: true })).toEqual(nothing);
+    expect(awayPlace("/octave/album/42", evening)).toEqual(nothing);
     expect(awayPlace("/", { inRoom: false, music: false })).toEqual(nothing);
   });
 });
