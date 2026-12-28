@@ -39,28 +39,28 @@
   },
   "linux": {
     "$comment": "Auto-updater Linux (custom, aucun store). MAINTENU AUTOMATIQUEMENT par .github/workflows/desktop.yml (job « manifest ») à chaque release desktop-v*. `version`==version desktop courante ⇒ aucune MAJ proposée. `assets.<format>.name` = nom exact du fichier sur la Release `<tag>`, `.sha256` = son empreinte (vérifiée avant install).",
-    "version": "1.60.0",
-    "tag": "desktop-v1.60.0",
+    "version": "1.60.1",
+    "tag": "desktop-v1.60.1",
     "notes": {
-      "fr": "• Tentacle fait peau neuve : tout est redessiné, et ce sont vos films qui donnent les couleurs\n• Une affiche s'ouvre sous la souris : sur l'accueil, la carte se déroule, ses voisines s'écartent, et la bande-annonce joue dedans quand il y en a une\n• Regardez ensemble, dans votre salle : chacun a son fauteuil, vous discutez à côté, et le film part pour tout le monde en même temps, aussi en connexion directe à Jellyfin\n• Un lecteur qui s'efface : la barre n'est plus qu'un trait fin, les épisodes se choisissent sur de grandes images\n• Combien de temps avez-vous ? Réglez la durée de votre soirée : seuls les titres qui tiennent dedans restent allumés\n• Rangez vos films par couleur : votre bibliothèque devient un arc-en-ciel\n• Téléchargements : l'avancement total, et chaque titre avec le sien\n• Ma liste se trie par recommandation (serveur Tentacle 1.60)\n• Une coupure de réseau ne quitte plus le film : la lecture reprend au même endroit",
-      "en": "• Tentacle has a whole new look: everything is redesigned, and your films set the colours\n• A poster opens under the mouse: on the home screen the card unfolds, its neighbours move aside, and the trailer plays inside when there is one\n• Watch together, in your own room: everyone has a seat, you chat on the side, and the film starts for everybody at once, also when connected directly to Jellyfin\n• A player that steps back: the bar is now a thin line, and episodes are picked from large pictures\n• How much time do you have? Set the length of your evening: only the titles that fit stay lit\n• Sort your films by colour: your library becomes a rainbow\n• Downloads: the overall progress, and each title with its own\n• My list can be sorted by recommendation (Tentacle server 1.60)\n• A network drop no longer closes the film: playback resumes at the same spot"
+      "fr": "• Correctif rapide de la version 1.60\n• Lecture : un film aux sous-titres en images (Blu-ray, DVD, télévision) se lit directement ; votre serveur ne convertit plus tout le film pour les afficher, et le HDR comme le Dolby Vision sont conservés\n• Bibliothèques rangées par couleur : les couleurs restent en mémoire, elles ne sont plus recalculées à chaque lancement\n• Watch Together : dans l'Affinité, l'avis d'un titre qui vous plaît à tous passe au-dessus de l'affiche, plus derrière",
+      "en": "• Hotfix for version 1.60\n• Playback: a film with picture-based subtitles (Blu-ray, DVD, broadcast) now plays directly; your server no longer converts the whole film to show them, and HDR and Dolby Vision are preserved\n• Libraries sorted by color: colors are remembered instead of being worked out again at every launch\n• Watch Together: in Affinity, the notice for a title you all like now shows above the poster, no longer behind it"
     },
     "assets": {
       "appimage": {
-        "name": "Tentacle_TV-1.60.0-x86_64.AppImage",
-        "sha256": "cb84f58adb588ebc9b21c3212de403f1145f5b30a714330893caf0467662141f"
+        "name": "Tentacle_TV-1.60.1-x86_64.AppImage",
+        "sha256": "5e3a90a6fa776c847bcca7700543d2a75bfdf6a41af762b101f72cad2d78def1"
       },
       "deb": {
-        "name": "tentacle-tv_1.60.0_amd64.deb",
-        "sha256": "fbfea35addac81a7b0b7d9a208c0dc038e860bfb02d50b43d671d839429001c5"
+        "name": "tentacle-tv_1.60.1_amd64.deb",
+        "sha256": "5210939d6f258efb487e537e6d512e4e26c682d9c849d5d67cfaf1577896f7fb"
       },
       "rpm": {
-        "name": "tentacle-tv_1.60.0_x86_64.rpm",
-        "sha256": "fd2f618c4dde609737d933cc3d7b78b77f39d4d85268a817fe5279cc795d2146"
+        "name": "tentacle-tv_1.60.1_x86_64.rpm",
+        "sha256": "50595b0a3681b4607803dff0d4f52341f25130ac7f84b64e065e79c402e20e1b"
       },
       "pacman": {
-        "name": "tentacle-tv_1.60.0_x64.pkg.tar.zst",
-        "sha256": "4b9fde3c9e2026651831083c99487907f567978ea7fa5bdec7dfbd087eb1f22e"
+        "name": "tentacle-tv_1.60.1_x64.pkg.tar.zst",
+        "sha256": "8b22450a65ca40b7ce7ac52e6d15f48a62fbe440c7b3b4600f7b628098a8b23e"
       }
     }
   }
