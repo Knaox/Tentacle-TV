@@ -4,7 +4,7 @@ import {
   type LibraryTitleLookup,
   type NotifPluginMeta,
 } from "@tentacle-tv/api-client";
-import { parseNotificationTarget } from "@tentacle-tv/shared";
+import { parseNotificationTarget, type NotificationTarget } from "@tentacle-tv/shared";
 
 /**
  * Ouvrir une notification, d'où qu'elle vienne : le centre (la cloche) ou une
@@ -26,7 +26,7 @@ export interface NotificationOpenPorts {
   openOnDevice: (itemId: string | null) => void;
   /** L'affiche d'une invitation de la Famille, relue au serveur par sa session. */
   openFamilyPoster: (invitationId: string) => void;
-  /** Les métadonnées des extensions actives ; un échec ou un délai vaut « aucune ». */
+  /** Les métadonnées des extensions actives ; un échec ou un délai : la page que la cible désigne, dans le doute. */
   loadPlugins: () => Promise<NotifPluginMeta[]>;
   lookupTitle: LibraryTitleLookup;
 }
@@ -43,6 +43,15 @@ export interface OpenableNotification {
 /** La fiche locale d'un titre gardé hors ligne. */
 export function onDeviceItemRoute(itemId: string): string {
   return `/on-device/item/${encodeURIComponent(itemId)}`;
+}
+
+/**
+ * Le serveur n'a pas dit ses extensions : la page que la notification désigne s'ouvre quand même. Elle attend, le dit, ou se montre
+ * telle que l'appareil l'a gardée (`PluginRoute`) ; l'accueil, lui, perdrait ce qu'on venait voir.
+ */
+function pagesInDoubt(target: NotificationTarget | null): NotifPluginMeta[] {
+  const page = target?.kind === "title" ? target.fallback : target;
+  return page?.kind === "extension" ? [{ pluginId: page.pluginId, navItems: [{ path: page.path, platforms: ["mobile"] }] }] : [];
 }
 
 /** Une push sans destination ouvre l'accueil : l'app vient de s'ouvrir, il faut bien un écran. */
@@ -70,7 +79,7 @@ export async function openNotification(
     ports.openFamilyPoster(action.invitationId);
     return null;
   }
-  const plugins = action.needsPlugins ? await ports.loadPlugins().catch(() => []) : [];
+  const plugins = action.needsPlugins ? await ports.loadPlugins().catch(() => pagesInDoubt(n.target)) : [];
   const route = await resolveNotificationDestination(n, "mobile", plugins, ports.lookupTitle);
   const next = route ?? (origin === "push" ? PUSH_FALLBACK_ROUTE : null);
   if (next) ports.goTo(next);
