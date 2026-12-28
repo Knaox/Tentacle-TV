@@ -6,7 +6,6 @@ import { useCallback, useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { PageBack } from "@/components/catalog/PageBack";
 import { PosterWall } from "@/components/catalog/PosterWall";
 import { useTileImages } from "@/components/catalog/tile";
@@ -27,6 +26,7 @@ import { Bone, Button, Chips, Gutter, Message, SkinProvider, Txt, useGrid, useGu
 import { useScreenScroll } from "@/kit/navigation";
 import { useGoToRoot, useShellInsets } from "@/kit/shell";
 import { useCounts } from "@/hooks/useCounts";
+import { useAppStorage } from "@/providers/AppStorageContext";
 
 const STAGES: readonly { key: ListStage; label: string; empty: string }[] = [
   { key: "all", label: "stageAll", empty: "emptyBody" },
@@ -154,7 +154,7 @@ function Waiting({ pad }: { pad: boolean }) {
 }
 
 function useGridView(): [boolean, (on: boolean) => void] {
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   const [on, setOn] = useState(() => storage.getItem(VIEW_KEY) === "grid");
   const set = useCallback((next: boolean) => {
     setOn(next);
