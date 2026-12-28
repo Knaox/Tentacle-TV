@@ -26,9 +26,11 @@ class OctaveAudioService : MediaSessionService() {
 
     /**
      * L'application balayée : la musique S'ARRÊTE, même en pleine écoute (règle du 29/10 — avant, elle continuait
-     * et plus rien ne permettait de la quitter), la notification part, et au retour on repart de zéro.
+     * et plus rien ne permettait de la quitter), la notification part, et au retour on repart de zéro. L'activité sans image
+     * d'un geste du widget est aussi une tâche, qui se retire aussitôt : celle-là ne ferme rien.
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
+        if (rootIntent?.component?.className == OctaveWidgetActivity::class.java.name) return
         OctaveAudioEngine.onTaskRemoved()
         stopSelf()
     }

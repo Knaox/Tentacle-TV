@@ -16,6 +16,7 @@ import { useFilmColumn } from "./column/useFilmColumn";
 import { SheetHost } from "./sheet/SheetHost";
 import { shellRootOf } from "./shellRoot";
 import { setShell, useShell } from "./shellStore";
+import { PagesUnder } from "./PagesUnder";
 import { ToastLane } from "./ToastLane";
 import { useKeptColumn } from "./useAsLastTime";
 import { useFilmTabs } from "./useFilmTabs";
@@ -44,11 +45,13 @@ export function ShellLayout({ state, descriptors, children }: ShellLayoutProps):
 
   return (
     <View style={st.fill}>
-      {children}
+      <PagesUnder sheets>{children}</PagesUnder>
       <SkinProvider place="frame">
-        {root.mode === "music"
-          ? <MusicChrome gone={chrome === "none"} />
-          : <FilmChrome current={root.tab} stacked={root.stacked} chrome={chrome} />}
+        <PagesUnder sheets>
+          {root.mode === "music"
+            ? <MusicChrome gone={chrome === "none"} />
+            : <FilmChrome current={root.tab} stacked={root.stacked} chrome={chrome} />}
+        </PagesUnder>
         <SheetHost />
         {root.mode === "music" ? <MusicFrame><ToastLane left={insets.left} /></MusicFrame> : <ToastLane left={insets.left} />}
       </SkinProvider>

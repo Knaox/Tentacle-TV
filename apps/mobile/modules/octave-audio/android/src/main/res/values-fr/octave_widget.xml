@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="octave_widget_name">Octave</string>
+    <string name="octave_widget_about">Votre musique, à portée de pouce</string>
+    <string name="octave_widget_empty">Touchez pour écouter</string>
+    <string name="octave_widget_play">Lecture</string>
+    <string name="octave_widget_pause">Pause</string>
+    <string name="octave_widget_next">Suivant</string>
+</resources>

@@ -33,6 +33,9 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
 
         /** Une lecture va commencer : le service de la session doit tourner. */
         fun onPlaybackRequested()
+
+        /** Ce qu'on entend, à chaque état : le widget de l'écran d'accueil le montre. */
+        fun onShown(entry: DeckEntry, playing: Boolean, hasNext: Boolean)
     }
 
     private val appContext = context.applicationContext
@@ -124,8 +127,12 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     /** `swapSource` : vrai si un titre de cette clé a reçu la source (courant, suivant). */
     fun swap(trackKey: String, source: AudioSource): Boolean = swapSource(trackKey, source)
 
+    /**
+     * Une pause voulue annule la reprise due à la fin d'un appel ou d'une alarme. Mais le moteur renvoie aussi « pause » en
+     * écho de la coupure qu'on vient de lui dire : tout est déjà en pause, et cet écho-là ne décide de rien.
+     */
     fun pause() {
-        focus.cancelResume()
+        if (isPlaying()) focus.cancelResume()
         pauseDecks()
         queueState()
     }
@@ -241,6 +248,7 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
         )
         host.report(EngineReports.state(state))
         host.showPosition(state.positionMs, state.durationMs, running = state.status == "playing")
+        deck?.currentEntry?.let { host.onShown(it, playing = isPlaying(), hasNext = next != null || pendingNext != null) }
     }
 
     /** L'horloge : fondus (pas fin), signal de départ du fondu, état à son rythme (`StatePace`). Tourne tant que ça joue. */

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ce que montre le lanceur avant le premier dessin, et dans sa liste : les couleurs d'Octave sans pochette. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+        android:contentDescription="@null" android:tint="@color/octave_widget_ground" android:scaleType="fitXY" android:src="@drawable/octave_widget_ground" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical"
+        android:orientation="horizontal" android:paddingStart="10dp" android:paddingTop="8dp" android:paddingEnd="8dp" android:paddingBottom="8dp">
+        <ImageView android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:adjustViewBounds="true" android:contentDescription="@null" android:maxWidth="112dp" android:scaleType="fitCenter"
+            android:src="@drawable/octave_widget_note" android:tint="@color/octave_widget_soft" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp"
+            android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="@string/octave_widget_name" android:textColor="@color/octave_widget_ink" android:textSize="15sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:ellipsize="end" android:maxLines="1" android:text="@string/octave_widget_empty" android:textColor="@color/octave_widget_soft" android:textSize="13sp" />
+        </LinearLayout>
+        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="6dp"
+            android:contentDescription="@string/octave_widget_play" android:padding="4dp" android:src="@drawable/octave_widget_play" android:tint="@color/octave_widget_ink" />
+        <ImageView android:layout_width="44dp" android:layout_height="48dp"
+            android:contentDescription="@string/octave_widget_next" android:padding="8dp" android:src="@drawable/octave_widget_next" android:tint="@color/octave_widget_ink" />
+    </LinearLayout>
+</FrameLayout>
