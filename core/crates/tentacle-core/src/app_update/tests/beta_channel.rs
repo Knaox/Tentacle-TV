@@ -57,6 +57,32 @@ fn a_package_compiled_on_beta_reads_beta_until_told_otherwise() {
     assert_eq!(desk.view()["beta"], true);
 }
 
+/// Au cran store, le flux `beta` propose le paquet de la stable : compilé `stable`, il doit rester
+/// sur la bêta de l'appareil qui l'a reçu, et reconnaître sa sortie, build compris.
+#[test]
+fn a_beta_installation_stays_on_beta_under_a_stable_package() {
+    let desk = Desk::new(json!({ "kind": "selfReplace" }));
+    start(&desk, "beta", true);
+    assert_eq!(start(&desk, "stable", true)["feedChannel"], "beta");
+    assert_eq!(desk.view()["beta"], true);
+    // Décochée, la bêta ne revient pas d'elle-même : le choix retenu l'emporte sur le canal compilé.
+    desk.act(json!({ "kind": "setBeta", "on": false }));
+    assert_eq!(start(&desk, "beta", true)["feedChannel"], "stable");
+    assert_eq!(start(&desk, "stable", true)["feedChannel"], "stable");
+}
+
+#[test]
+fn a_stable_installation_retains_no_channel_by_itself() {
+    let desk = Desk::new(json!({ "kind": "selfReplace" }));
+    start(&desk, "stable", true);
+    // Rien n'a été retenu : un paquet bêta posé ensuite lit bien la bêta.
+    assert_eq!(start(&desk, "beta", true)["feedChannel"], "beta");
+    // Un canal qui n'offre pas le choix ne retient rien non plus.
+    let desk = Desk::new(json!({ "kind": "selfReplace" }));
+    start(&desk, "beta", false);
+    assert_eq!(start(&desk, "stable", true)["feedChannel"], "stable");
+}
+
 #[test]
 fn where_the_choice_is_not_offered_nothing_moves() {
     let desk = Desk::new(json!({ "kind": "selfReplace" }));

@@ -5,7 +5,7 @@
 //! Un contrôle qui échoue APRÈS un manifeste vérifié ne l'efface pas (rien ne change
 //! hors ligne) ; le manifeste, lui, ne survit pas au lancement.
 
-use super::beta::{BETA, CHANNEL_KEY, chosen_channel};
+use super::beta::{BETA, channel_at_start};
 use super::manifest::{Manifest, parse_manifest};
 use super::memory::{DeviceMemory, MEMORY_KEY, QUIET_KEY, quiet_on};
 use super::rule::{Device, FeedReading, InstallChannel, Phase, RuleInput, Verdict, decide};
@@ -165,8 +165,7 @@ pub async fn start(context: &CoreContext, mut started: Started) -> AppUpdatePlan
     let store = &context.services.store;
     let memory = DeviceMemory::read(store.get(MEMORY_KEY).await.ok().flatten().as_deref());
     let quiet = quiet_on(store.get(QUIET_KEY).await.ok().flatten().as_deref());
-    let chosen = store.get(CHANNEL_KEY).await.ok().flatten();
-    started.feed_channel = chosen_channel(&started.feed_channel, started.beta_offered, chosen.as_deref());
+    started.feed_channel = channel_at_start(context, &started.feed_channel, started.beta_offered).await;
     context.with_state(|session: &mut Session| {
         *session = Session {
             started: Some(started),

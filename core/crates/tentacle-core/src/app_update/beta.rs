@@ -4,6 +4,11 @@
 //! compilé vaut. Le canal `dev`, une boutique ou un flux sans frère ne l'offrent pas : seul le
 //! pilote connaît l'adresse et le dit au démarrage (`beta_offered`).
 //!
+//! Une installation compilée `beta` RETIENT son canal dès qu'elle démarre (28/12) : au cran store, le
+//! flux `beta` propose le paquet de la stable, compilé `stable`. Sans choix retenu, ce paquet
+//! relirait son propre canal : l'appareil quitterait la bêta sans l'avoir demandé, et sa période
+//! d'essai, ouverte sous « 1.61.0+build », ne se reconnaîtrait plus sous « 1.61.0 ».
+//!
 //! Changer de canal oublie le manifeste tenu et le plancher du rejeu (les deux flux sont signés à
 //! des dates indépendantes : la bêta d'hier passerait pour un rejeu après une stable d'aujourd'hui),
 //! puis fait relire l'autre flux tout de suite (`AppUpdateCommand::Channel`). Revenir à `stable`
@@ -27,6 +32,17 @@ pub fn chosen_channel(compiled: &str, offered: bool, stored: Option<&str>) -> St
         Some(choice @ (BETA | STABLE)) if offered => choice.to_owned(),
         _ => compiled.to_owned(),
     }
+}
+
+/// Le canal lu à ce lancement ; une installation compilée `beta` sans choix retenu le retient ici.
+/// Un stockage qui refuse ne change rien : le canal compilé vaut encore.
+pub(super) async fn channel_at_start(context: &CoreContext, compiled: &str, offered: bool) -> String {
+    let store = &context.services.store;
+    let stored = store.get(CHANNEL_KEY).await.ok().flatten();
+    if stored.is_none() && offered && compiled == BETA {
+        let _ = store.set(CHANNEL_KEY, BETA).await;
+    }
+    chosen_channel(compiled, offered, stored.as_deref())
 }
 
 /// Le geste « Recevoir les versions bêta » ; sans effet là où le choix n'est pas offert.
