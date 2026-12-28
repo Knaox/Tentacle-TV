@@ -3,7 +3,7 @@ import { memo, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { askOrRefuse, useCoreQuery } from "@tentacle-tv/api-client";
-import { Title } from "@/kit";
+import { Bone, Title } from "@/kit";
 import { Sheet, SheetBody, toast } from "@/kit/shell";
 import { TenStars } from "@/components/rating/TenStars";
 
@@ -30,7 +30,8 @@ export const RateSheet = memo(function RateSheet({ rating, onClose }: RateSheetP
     <Sheet visible={rating !== null} onClose={() => onClose(false)} label={t("rate")}>
       <SheetBody>
         <Title size="card" lines={3}>{shown?.label ?? t("rate")}</Title>
-        <View style={st.stars}><TenStars score={score} onRate={rate} size={40} /></View>
+        {/* La note posée se lit d'abord : des étoiles vides diraient « pas noté ». */}
+        <View style={st.stars}>{served.status === "loading" && rating ? <Bone width={220} height={44} radius={22} /> : <TenStars score={score} onRate={rate} size={40} />}</View>
       </SheetBody>
     </Sheet>
   );
