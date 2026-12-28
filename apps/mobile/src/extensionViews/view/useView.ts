@@ -17,6 +17,7 @@ import type { ViewAddress, ViewDocument, ViewState, ViewValue } from "../types";
 import { refusalOf, useViewClient } from "./client";
 import { whenReleased } from "./held";
 import { createPane, type PaneStore } from "./paneStore";
+import { AGAIN_MS, RETRY_MS } from "./patience";
 import { withPictures } from "./pictures";
 import { isWarm, keepSeen, seenOf, stateKey } from "./seenStates";
 
@@ -40,12 +41,9 @@ export interface OpenView {
   retry: () => void;
 }
 
-/** Une période quittée sans réseau se redemande à ce pas. */
-const AGAIN_MS = 8000;
-/** Avant de dire qu'une vue jamais lue ne s'affiche pas : ces deux autres essais. */
-const RETRY_MS = [700, 2000] as const;
 /** Ces refus-là ne changeront pas d'eux-mêmes. */
 const FINAL: ReadonlySet<string> = new Set(["view_forbidden", "view_not_found"]);
+const SILENT = "server_unavailable";
 /** Une vue quittée depuis plus longtemps n'est plus sûre. */
 const STALE_MS = 60_000;
 
@@ -62,7 +60,7 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
   const [turn, setTurn] = useState(0);
   const name = address ? JSON.stringify([address.pluginId, address.path, address.state, client.lang, client.screen]) : null;
 
-  const live = useRef({ name, handle: null as number | null, state: address?.state ?? {}, asked: 0, arrived: false, left: 0, tries: 0, shown: null as ViewDocument | null, drop: () => undefined as void });
+  const live = useRef({ name, handle: null as number | null, state: address?.state ?? {}, asked: 0, arrived: false, left: 0, tries: 0, quiet: false, shown: null as ViewDocument | null, drop: () => undefined as void });
   if (live.current.name !== name) {
     live.current = { ...live.current, name, state: address?.state ?? {}, asked: live.current.asked + 1, arrived: false, tries: 0 };
   }
@@ -89,9 +87,12 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     let gone = false;
     let later: ReturnType<typeof setTimeout> | undefined;
     let known = mine.shown !== null && mine.arrived;
+    // Un essai que personne n'a demandé : ce qui est montré ne bouge pas avant la réponse.
+    const { quiet } = mine;
+    mine.quiet = false;
     // Quittée depuis un moment, elle a pu changer : elle se montre, et ce qu'elle offre attend sa relecture.
-    if ((!known || Date.now() - mine.left > STALE_MS) && pane.get().fresh) pane.set({ fresh: false });
-    if (!known) {
+    if (!quiet && (!known || Date.now() - mine.left > STALE_MS) && pane.get().fresh) pane.set({ fresh: false });
+    if (!known && !quiet) {
       void askOrRefuse({ ...ask(from), type: "viewKept", client }).then(async (kept) => {
         if (!kept || gone || known) return;
         const ready = await withPictures(kept);
@@ -114,8 +115,10 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
       const why = refusalOf(error);
       if (live.current.shown) pane.set({ fresh: true });
       // L'app s'ouvre (une notification touchée, un lien) : la séance ou le réseau n'y sont pas encore. On n'annonce une panne qu'après.
-      else if (mine.tries < RETRY_MS.length && !FINAL.has(why)) later = setTimeout(() => setTurn((n) => n + 1), RETRY_MS[mine.tries++]);
+      else if (mine.tries < RETRY_MS.length && !FINAL.has(why)) { later = setTimeout(() => setTurn((n) => n + 1), RETRY_MS[mine.tries++]); return; }
       else setCode(why);
+      // Le serveur se tait : la vue fraîche viendra d'elle-même à son retour.
+      if (why === SILENT) later = setTimeout(() => { mine.quiet = true; setTurn((n) => n + 1); }, AGAIN_MS);
     });
     return () => {
       gone = true;
