@@ -9,6 +9,7 @@ import { NoPull, useSceneEdge, useScreenScroll } from "@/kit/navigation";
 import { toast, usePageHeadRoom, useShellInsets } from "@/kit/shell";
 import { RefineCard, type RefineCardHandle } from "@/components/refine/RefineCard";
 import type { RefineCardData, Verdict } from "@/components/refine/useRefineDeck";
+import { WT_NOTICE_TTL_MS } from "../notices/wtNotices";
 import { askAffinity } from "../session/roomDoor";
 import { AFFINITY_KINDS, KIND_KEY, affinityWords } from "./affinityWords";
 
@@ -70,7 +71,7 @@ export const AffinityDeck = memo(function AffinityDeck({ view, state }: { view: 
     void askAffinity({ type: "saveFailedDismiss" });
   }, [saveFailed, t]);
   // Ce qu'un autre vient de faire (il change de type, il écarte un match) : dit une fois.
-  useEffect(() => { if (notice) toast({ text: affinityWords(notice.said, t), icon: "users_three-regular" }); }, [notice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (notice) toast({ text: affinityWords(notice.said, t), icon: "users_three-regular", duration: WT_NOTICE_TTL_MS }); }, [notice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const headTop = usePageHeadRoom();
   const room = height - headTop - HEAD - insets.bottom - CONTROLS;
