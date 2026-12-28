@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@tentacle-tv/api-client", () => ({ isDataSaverActive: () => false }));
+vi.mock("@/offline/dataSaverStore", () => ({ isDataSaverActive: () => false }));
 vi.mock("@tentacle-tv/core-native", () => ({ stillName: ({ url, col }: { url: string; col: number }) => `${url}:${col}`, knownStill: vi.fn(), cutStill: vi.fn() }));
 vi.mock("@/kit", () => ({ setStillSource: vi.fn() }));
 

@@ -61,6 +61,11 @@ export function orphanSheet(id: number): void {
   if (spec) putSheet({ ...spec, visible: false, onClose: () => undefined });
 }
 
+/** On part ailleurs d'un coup (une notification touchée) : ce qui était ouvert ne reste pas par-dessus l'écran qui arrive. */
+export function closeSheets(): void {
+  sheets.forEach((spec) => { if (spec.visible) spec.onClose(); });
+}
+
 function subscribe(notify: () => void): () => void {
   listeners.add(notify);
   return () => { listeners.delete(notify); };

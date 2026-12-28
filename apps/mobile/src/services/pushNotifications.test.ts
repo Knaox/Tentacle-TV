@@ -4,8 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // `getLastNotificationResponseAsync`. Elle doit être lue UNE fois, puis
 // effacée — Android la rejoue à chaque démarrage tant qu'elle ne l'est pas.
 const native = vi.hoisted(() => ({
+  listen: null as null | ((response: unknown) => void),
   getLastNotificationResponseAsync: vi.fn(),
   clearLastNotificationResponseAsync: vi.fn(async () => undefined),
+  addNotificationResponseReceivedListener: (listen: (response: unknown) => void) => {
+    native.listen = listen;
+    return { remove: () => undefined };
+  },
+  dismissAllNotificationsAsync: vi.fn(async () => undefined),
+  setBadgeCountAsync: vi.fn(async () => true),
+  unregisterForNotificationsAsync: vi.fn(async () => undefined),
 }));
 
 vi.mock("expo-notifications", () => native);
@@ -62,5 +70,40 @@ describe("getInitialNotificationTap — démarrage à froid", () => {
     expect(await getInitialNotificationTap()).toEqual({
       type: "ticket_reply", notificationId: "srv1", actionIdentifier: "com.apple.UNNotificationDismissActionIdentifier",
     });
+  });
+});
+
+describe("une réponse ne se traite qu'une fois, d'où qu'elle vienne", () => {
+  it("touchée app ouverte, elle n'est pas rejouée à la reconnexion", async () => {
+    const { addNotificationListeners, getInitialNotificationTap } = await import("./pushNotifications");
+    const tapped = vi.fn();
+    addNotificationListeners(tapped);
+    const one = response("n4", { type: "ticket_reply", refId: "t4" });
+    native.listen!(one);
+    expect(tapped).toHaveBeenCalledOnce();
+    // Le système la garde comme « dernière » ; un nouveau jeton relit cette dernière.
+    native.getLastNotificationResponseAsync.mockResolvedValue(one);
+    expect(await getInitialNotificationTap()).toBeNull();
+  });
+
+  it("app tuée : les deux chemins donnent le même appui, une seule page s'ouvre", async () => {
+    const { addNotificationListeners, getInitialNotificationTap } = await import("./pushNotifications");
+    const tapped = vi.fn();
+    addNotificationListeners(tapped);
+    const one = response("n5", { type: "library_added", refId: "a" });
+    native.getLastNotificationResponseAsync.mockResolvedValue(one);
+    expect(await getInitialNotificationTap()).not.toBeNull();
+    native.listen!(one);
+    expect(tapped).not.toHaveBeenCalled();
+  });
+});
+
+describe("quitter le compte", () => {
+  it("ce téléphone se désinscrit, vide son centre et sa pastille", async () => {
+    const { leavePushes } = await import("./pushNotifications");
+    await leavePushes();
+    expect(native.unregisterForNotificationsAsync).toHaveBeenCalledOnce();
+    expect(native.dismissAllNotificationsAsync).toHaveBeenCalledOnce();
+    expect(native.setBadgeCountAsync).toHaveBeenCalledWith(0);
   });
 });

@@ -1,65 +1,35 @@
-import { useState, useEffect, useRef } from "react";
-import { parseVttCues, srtToVtt } from "@tentacle-tv/shared";
-import type { SubtitleCue } from "@tentacle-tv/shared";
+/** La réplique d'une bande-annonce à cet instant : le fichier se lit ici, le moteur en tire les répliques et leur style. `null` : rien à dire. */
+import { useEffect, useRef, useState } from "react";
+import type { SubtitleCue } from "@tentacle-tv/core/generated/SubtitleCue";
 import { readLocalText } from "@/offline/engineApi";
+import { cuesIn } from "@/player/subtitles/useCues";
 
-/**
- * Fetch a VTT subtitle file and return the active cue based on playback time.
- * Cues come from the SHARED parser (@tentacle-tv/shared): bold/italic/underline
- * segments and vertical anchor are interpreted, every other leaked tag
- * ({\pos}, colors, karaoke…) is stripped — nothing ever renders as raw markup.
- * Returns null when no cue is active, URL is null, or fetch failed.
- */
-/**
- * Un side-car gardé dans son format d'origine peut être du SRT : il n'a rien à
- * perdre dans la conversion, l'overlay le lit comme du VTT.
- */
-function cuesOf(text: string): SubtitleCue[] {
-  return parseVttCues(/^\uFEFF?\s*WEBVTT/.test(text) ? text : srtToVtt(text));
+async function textAt(url: string, signal: AbortSignal, headers?: Record<string, string>): Promise<string> {
+  // Un fichier de l'appareil se lit sur le disque : `fetch("file://")` n'est pas fiable sur Android.
+  if (url.startsWith("file://")) return readLocalText(url) ?? "";
+  return (await fetch(url, { signal, headers })).text();
 }
 
-export function useSubtitleOverlay(
-  vttUrl: string | null,
-  currentTime: number,
-  headers?: Record<string, string>,
-): SubtitleCue | null {
-  const cuesRef = useRef<SubtitleCue[]>([]);
-  const [currentCue, setCurrentCue] = useState<SubtitleCue | null>(null);
-
-  // Fetch & parse VTT when URL changes
+export function useSubtitleOverlay(url: string | null, currentTime: number, headers?: Record<string, string>): SubtitleCue | null {
+  const cues = useRef<readonly SubtitleCue[]>([]);
+  const [current, setCurrent] = useState<SubtitleCue | null>(null);
   useEffect(() => {
-    cuesRef.current = [];
-    setCurrentCue(null);
-    if (!vttUrl) return;
-
-    // Side-car local : lu sur le disque — `fetch("file://")` n'est pas fiable sur Android.
-    if (vttUrl.startsWith("file://")) {
-      const text = readLocalText(vttUrl);
-      if (text !== null) cuesRef.current = cuesOf(text);
-      return;
-    }
-
-    const controller = new AbortController();
-
-    fetch(vttUrl, { signal: controller.signal, headers })
-      .then((r) => r.text())
-      .then((text) => {
-        cuesRef.current = cuesOf(text);
-      })
-      .catch(() => {
-        console.warn("[Tentacle:Subtitles] VTT fetch failed", vttUrl?.slice(0, 120));
-      });
-
-    return () => controller.abort();
-  }, [vttUrl]);
-
-  // Find active cue based on currentTime — cue objects come from the parsed
-  // array (stable identity) so state only updates when the ACTIVE CUE changes
+    cues.current = [];
+    setCurrent(null);
+    if (!url) return undefined;
+    const giveUp = new AbortController();
+    textAt(url, giveUp.signal, headers)
+      .then((text) => cuesIn(text, !/^\uFEFF?\s*WEBVTT/.test(text)))
+      .then((read) => { if (!giveUp.signal.aborted) cues.current = read; })
+      // Un sous-titre qui ne se lit pas n'arrête rien.
+      .catch(() => undefined);
+    return () => giveUp.abort();
+  }, [url]); // eslint-disable-line react-hooks/exhaustive-deps -- les en-têtes suivent l'adresse
+  // Les répliques gardent leur identité : l'écran ne se redessine que quand elle change.
   useEffect(() => {
-    if (!vttUrl) return;
-    const cue = cuesRef.current.find((c) => currentTime >= c.start && currentTime < c.end) ?? null;
-    setCurrentCue((prev) => (prev === cue ? prev : cue));
-  }, [currentTime, vttUrl]);
-
-  return currentCue;
+    if (!url) return;
+    const cue = cues.current.find(({ start, end }) => currentTime >= start && currentTime < end) ?? null;
+    setCurrent((was) => (was === cue ? was : cue));
+  }, [currentTime, url]);
+  return current;
 }

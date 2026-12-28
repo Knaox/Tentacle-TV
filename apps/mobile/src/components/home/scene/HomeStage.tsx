@@ -14,7 +14,7 @@ import { titleOfCard } from "@/title/titleAsks";
 import { openTitleSheet } from "@/title/titleSheetStore";
 import { titleSheetIntent } from "@/title/useTitleGestures";
 import { haptic } from "@/utils/haptics";
-import { pageOf, scenePages } from "./scenePages";
+import { pageOf, sameBanner, scenePages } from "./scenePages";
 import { SceneSlide } from "./SceneSlide";
 import type { DressedScene } from "./useSceneFaces";
 import { useSceneMarks } from "./useSceneMarks";
@@ -41,6 +41,11 @@ export const HomeStage = memo(function HomeStage({ scene: { model: served, faces
   const height = useSceneHeight("hero");
   const [chosen, setChosen] = useState<{ id: string | null; page: number }>({ id: null, page: 0 });
   const place = useSharedValue(0);
+  const [banner, setBanner] = useState(served);
+  if (banner !== served) {
+    setBanner(served);
+    if (!sameBanner(banner, served)) setChosen({ id: null, page: 0 });
+  }
   const { model, is, press } = useSceneMarks(served, chosen.id);
   const { titles, resume, follows } = model;
   const pages = useMemo(() => scenePages(model), [model]);
