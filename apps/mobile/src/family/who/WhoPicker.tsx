@@ -6,13 +6,15 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { StatusBar } from "expo-status-bar";
+import { NavigationInk } from "@/kit/shell/NavigationInk";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { WhoBoard } from "@tentacle-tv/core/generated/WhoBoard";
 import type { WhoTile } from "@tentacle-tv/core/generated/WhoTile";
-import { SkinProvider, Spinner, Txt, useLook, useSkin } from "@/kit";
+import { SkinProvider, Spinner, Txt, useKitSize, useLook, useSkin } from "@/kit";
 import { useWhoPick } from "./useWhoPick";
 import { WhoBands } from "./WhoBands";
-import { WhoFoot, WHO_FOOT } from "./WhoFoot";
+import { WhoFoot } from "./WhoFoot";
+import { whoFootHeight } from "./bands";
 import { WhoCorners } from "./WhoCorners";
 import { WhoPin } from "./WhoPin";
 import { WhoTrouble } from "./WhoTrouble";
@@ -47,6 +49,7 @@ export const WhoPicker = memo(function WhoPicker(props: WhoPickerProps) {
   return (
     <SkinProvider mode="dark" face={look}>
       <StatusBar style="light" animated />
+      <NavigationInk ink="light" />
       <Picker {...props} onFace={setFace} />
     </SkinProvider>
   );
@@ -115,21 +118,24 @@ function Picker({ board, failed = false, onOpened, onSignIn, onReload, onCancel,
   }, [pin, leavePin, onCancel]);
 
   const slow = useSlow(opening !== null && !opened);
-  const foot = stay === null ? 0 : WHO_FOOT + bottom;
+  const { pad } = useKitSize();
+  const manages = !!board?.manager;
+  const tall = whoFootHeight({ asks: stay !== null, manages, pad });
+  const foot = tall === 0 ? 0 : tall + bottom;
   const troubled = unreachable || (failed && !board);
   return (
     <Animated.View style={[st.fill, styles.fill.stage]}>
       {troubled && !pin && !opening ? (
         <WhoTrouble onRetry={retry} onLeave={onLeave} onCancel={onCancel} />
       ) : faces ? (
-        <WhoBands tiles={faces.tiles} chosen={pin ? null : opening} slow={slow} foot={foot} bottom={foot > 0 ? 0 : bottom} onPick={pick} />
+        <WhoBands tiles={faces.tiles} chosen={pin ? null : opening} slow={slow} foot={foot} bottom={foot > 0 ? 0 : bottom} cornered={!!onCancel} onPick={pick} />
       ) : (
         <View style={st.waiting}><Spinner size={30} /><Txt tone="ink2">{t("familyMobile:launch.loading")}</Txt></View>
       )}
       {board && !troubled && !opening && !pin ? (
         <>
-          <WhoCorners onManage={board.manager ? manage : undefined} onCancel={onCancel} />
-          {stay !== null ? <WhoFoot checked={stay} onToggle={() => setTouched(!stay)} bottom={bottom} /> : null}
+          <WhoCorners onCancel={onCancel} />
+          {foot > 0 ? <WhoFoot checked={stay} onToggle={() => setTouched(!stay)} onManage={manages ? manage : undefined} bottom={bottom} /> : null}
         </>
       ) : null}
       {notice && !pin && !troubled ? (

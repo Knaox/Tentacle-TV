@@ -2,7 +2,7 @@
  * Les gestes du mini-lecteur, sur le fil d'interface : le contenu suit le doigt de côté, la pièce entière de haut en bas.
  * Règles : `miniRules.ts`.
  */
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 import { Gesture } from "react-native-gesture-handler";
 import { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
@@ -13,6 +13,8 @@ import { music } from "./music";
 import { openListening } from "./openListening";
 import { stopMusic } from "./stopMusic";
 
+/** Elle s'en va par le bas, sous la barre (points). */
+const GONE = 130;
 /** D'où le titre suivant entre, du côté opposé (points). */
 const ENTER = 50;
 
@@ -41,8 +43,8 @@ export function useMiniGestures({ hasNext, lifts }: { hasNext: boolean; lifts: b
         if (!sideways.value) {
           const outcome = success ? liftOutcome(event.translationY, event.velocityY) : "stay";
           if (outcome === "stop") {
-            // Elle s'en va par le bas, sous la barre ; la coquille la démonte quand la musique est arrêtée.
-            y.value = timeTo(130, 180, () => { runOnJS(stopMusic)(); });
+            // La coquille la démonte quand la musique est arrêtée.
+            y.value = timeTo(GONE, 180, () => { runOnJS(stopMusic)(); });
             return;
           }
           y.value = springTo(0, "settle", { velocity: event.velocityY, precision: 0.3 });
@@ -66,5 +68,11 @@ export function useMiniGestures({ hasNext, lifts }: { hasNext: boolean; lifts: b
 
   const content = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], opacity: 1 - Math.min(0.7, Math.abs(x.value) / 220) }));
   const whole = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }], opacity: 1 - Math.min(0.8, y.value / 110) }));
-  return { gesture, content, whole };
+  /** La croix : le même départ que le geste. Dans une colonne, rien ne glisse par-dessus ce qui l'entoure. */
+  const leave = useCallback(() => {
+    if (!lifts) return stopMusic();
+    y.value = timeTo(GONE, 180, () => { runOnJS(stopMusic)(); });
+    return undefined;
+  }, [lifts, y]);
+  return { gesture, content, whole, leave };
 }

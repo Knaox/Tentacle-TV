@@ -21,7 +21,7 @@ interface Press {
  * Rien ne bouge sous le doigt : « vu » retire un titre des reprises, donc de la scène qui le montre. Elle garde la
  * photographie d'avant le geste tant qu'on reste sur ce titre ; glisser vers un autre, ou quitter l'accueil, la lâche.
  */
-export function useSceneMarks(served: HomeSceneModel, page: number) {
+export function useSceneMarks(served: HomeSceneModel, page: string | null) {
   const { t } = useTranslation();
   const focused = useIsFocused();
   const [photo, setPhoto] = useState<HomeSceneModel | null>(null);

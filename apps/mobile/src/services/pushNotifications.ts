@@ -121,29 +121,44 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return next === "granted";
 }
 
+/**
+ * Une réponse ne se traite qu'UNE fois. Le système la donne par deux chemins : à qui écoute, et à qui demande la dernière
+ * (`getInitialNotificationTap`, pour un appui qui a LANCÉ l'app). La dernière restait en mémoire : après une déconnexion ou un
+ * changement de profil, l'app rouvrait d'elle-même la page de la notification touchée une heure plus tôt.
+ */
+const handled = new Set<string>();
+
+function once(response: Notifications.NotificationResponse): PushTapData | null {
+  const key = `${response.notification.request.identifier}|${response.actionIdentifier}`;
+  if (handled.has(key)) return null;
+  handled.add(key);
+  // Sur Android, elle serait rejouée au démarrage suivant.
+  void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+  return tapDataOf(response);
+}
+
 /** Écoute les réponses (toucher, balayage iOS) ; appelle onTap avec les data et le geste. Renvoie un cleanup. */
 export function addNotificationListeners(onTap: (data: PushTapData) => void): () => void {
   const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-    onTap(tapDataOf(response));
+    const data = once(response);
+    if (data) onTap(data);
   });
   return () => sub.remove();
 }
 
-let lastInitialResponseId: string | null = null;
-
-/**
- * La notification qui a LANCÉ l'app (démarrage à froid) : le listener
- * ci-dessus n'existe pas encore quand l'utilisateur tape, expo-notifications
- * la garde en mémoire. Sur Android elle est rejouée à chaque démarrage tant
- * qu'elle n'est pas effacée — d'où l'effacement, doublé d'un garde par
- * identifiant au cas où l'effacement ne serait pas honoré.
- */
+/** La notification qui a LANCÉ l'app : personne n'écoutait encore quand l'utilisateur l'a touchée. */
 export async function getInitialNotificationTap(): Promise<PushTapData | null> {
   const response = await Notifications.getLastNotificationResponseAsync();
-  if (!response) return null;
-  const id = response.notification.request.identifier;
-  if (id && id === lastInitialResponseId) return null;
-  lastInitialResponseId = id;
-  await Notifications.clearLastNotificationResponseAsync().catch(() => {});
-  return tapDataOf(response);
+  return response ? once(response) : null;
+}
+
+/**
+ * Plus personne ici : ce téléphone cesse de recevoir les notifications du compte qu'on quitte, et retire celles qu'il montre.
+ * Son inscription meurt chez Apple ou Google : l'envoi suivant du serveur l'apprend, et l'oublie. La connexion suivante en
+ * demande une neuve (`registerForPushToken`).
+ */
+export async function leavePushes(): Promise<void> {
+  await Notifications.dismissAllNotificationsAsync().catch(() => undefined);
+  await Notifications.setBadgeCountAsync(0).catch(() => false);
+  if (Device.isDevice) await Notifications.unregisterForNotificationsAsync().catch(() => undefined);
 }

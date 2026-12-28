@@ -69,3 +69,7 @@ export function parseKnownPresented(raw: string | null): string[] {
 export function addKnownPresented(known: readonly string[], id: string): string[] {
   return [...known.filter((k) => k !== id), id].slice(-KNOWN_PRESENTED_MAX);
 }
+
+interface Session { mode: string | null }
+/** Plus personne sur cet appareil, alors qu'un compte y était. Un compte suivi d'un autre garde l'inscription : le serveur la rend au suivant. */
+export const leaves = (previous: Session, session: Session): boolean => previous.mode === "server" && session.mode === null;

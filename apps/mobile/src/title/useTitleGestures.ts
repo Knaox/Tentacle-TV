@@ -1,13 +1,19 @@
 /**
  * LES GESTES D'UN TITRE, les mêmes sur sa fiche et dans sa feuille : le moteur les rend en une réponse
  * (`library.titleSheet`), chaque geste se voit tout de suite et se défait s'il est refusé.
+ *
+ * TANT QU'ON NE SAIT PAS, ON NE DIT PAS NON. Cette réponse est la plus lente (les notes, les droits, l'épisode à suivre) : ce
+ * que la fiche sait déjà la précède, et rien d'autre ne se devine. Un appui parti avant elle se voit, attend, puis ne
+ * s'écrit que s'il change quelque chose : « j'aime » sur un titre déjà aimé n'y touche pas.
  */
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCoreGesture, useCoreQuery, type CoreCache } from "@tentacle-tv/api-client";
+import { useCoreGesture, useCorePrefetch, useCoreQuery, type CoreCache } from "@tentacle-tv/api-client";
 import type { TitleSheetView } from "@tentacle-tv/core/generated/TitleSheetView";
+import type { LibraryFicheView } from "@tentacle-tv/core/generated/LibraryFicheView";
 import type { UserDataToggle } from "@tentacle-tv/core/generated/UserDataToggle";
 import { toast } from "@/kit/shell";
+import { changes, statesOf, statesOfFiche, type TitleStates } from "./titleStates";
 
 export const titleSheetIntent = (itemId: string) => ({ domain: "library", type: "titleSheet", itemId }) as const;
 
@@ -27,6 +33,7 @@ export function flipped(view: TitleSheetView, { toggle, on }: Pick<Flip, "toggle
 
 export interface TitleGestures {
   view: TitleSheetView | undefined;
+  states: TitleStates;
   /** Rien à montrer, et un refus. */
   failed: boolean;
   reload: () => Promise<unknown>;
@@ -37,7 +44,8 @@ export interface TitleGestures {
   rate: (score: number | null) => void;
 }
 
-export function useTitleGestures(itemId: string | null): TitleGestures {
+/** `fiche` : ce que la page montre déjà de ce titre, quand elle le sait avant ses gestes. */
+export function useTitleGestures(itemId: string | null, fiche?: Pick<LibraryFicheView, "kind" | "userData">): TitleGestures {
   const { t } = useTranslation("titleMobile");
   const intent = useMemo(() => (itemId ? titleSheetIntent(itemId) : null), [itemId]);
   const { data: view, status, reload } = useCoreQuery(intent);
@@ -64,20 +72,38 @@ export function useTitleGestures(itemId: string | null): TitleGestures {
   });
 
   const run = flip.run;
-  const listId = view?.listTargetId;
-  const set = useCallback((toggle: UserDataToggle, target: string | null | undefined, on: boolean) => {
-    if (target) void run({ toggle, itemId: target, on });
-  }, [run]);
+  const prefetch = useCorePrefetch();
+  // Ce qu'on a voulu avant la réponse : montré tout de suite, écrit quand elle est là.
+  const [said, setSaid] = useState<TitleStates>({});
+  const turns = useRef<Partial<Record<UserDataToggle, number>>>({});
+  const set = useCallback(async (toggle: UserDataToggle, on: boolean) => {
+    if (!intent) return;
+    const target = (known: TitleSheetView) => (toggle === "played" ? known.id : known.listTargetId);
+    if (view) { void run({ toggle, itemId: target(view), on }); return; }
+    const turn = (turns.current[toggle] ?? 0) + 1;
+    turns.current[toggle] = turn;
+    setSaid((now) => ({ ...now, [toggle]: on }));
+    // La réponse déjà en vol, pas une autre ; elle arrive même si l'écran s'est refermé entre-temps.
+    const known = await prefetch(intent);
+    // Le même bouton touché deux fois en l'attendant : seul le dernier appui compte.
+    if (turns.current[toggle] !== turn) return;
+    if (!known) refused();
+    else if (changes(known, toggle, on)) void run({ toggle, itemId: target(known), on });
+    setSaid(({ [toggle]: _done, ...rest }) => rest);
+  }, [intent, view, prefetch, run, refused]);
+  const shown = view ? statesOf(view) : fiche ? statesOfFiche(fiche) : null;
+  const states = useMemo<TitleStates>(() => ({ ...shown, ...said }), [shown?.watchlist, shown?.favorite, shown?.played, said]); // eslint-disable-line react-hooks/exhaustive-deps
   const { run: putRun } = put;
   const { run: dropRun } = drop;
   const rateable = rating !== null;
   return {
     view,
+    states,
     failed: status === "refused",
     reload,
-    setList: useCallback((on: boolean) => set("watchlist", listId, on), [set, listId]),
-    setFavorite: useCallback((on: boolean) => set("favorite", listId, on), [set, listId]),
-    setWatched: useCallback((on: boolean) => set("played", itemId, on), [set, itemId]),
+    setList: useCallback((on: boolean) => void set("watchlist", on), [set]),
+    setFavorite: useCallback((on: boolean) => void set("favorite", on), [set]),
+    setWatched: useCallback((on: boolean) => void set("played", on), [set]),
     rate: useCallback((score: number | null) => {
       if (!rateable) return;
       if (score === null) void dropRun(null); else void putRun(score);

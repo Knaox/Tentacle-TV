@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo } from "react";
 import { runOnJS, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { INTRO_HOLD_AT, INTRO_TIMING } from "@tentacle-tv/shared/brandIntro";
 import { BOOT_INTRO_IDLE_FADE_MS, BOOT_SOUND_FILE_AT, INTRO_START, INTRO_START_FRESH, bootSoundLeads } from "@tentacle-tv/shared/brandIntro";
-import { introStartStepWorklet, type IntroClock } from "./introWorklets";
+import { hurriedScene, introStartStepWorklet, type IntroClock } from "./introWorklets";
 
 /** Les états de l'horloge (des nombres : ils vivent sur le fil d'interface). */
-export const CLOCK = { running: 0, holding: 1, releasing: 2, done: 3, stopped: 4, waiting: 5 } as const;
+export const CLOCK = { running: 0, holding: 1, releasing: 2, done: 3, stopped: 4, waiting: 5, hurried: 6 } as const;
 
 /**
  * Avant que le son ne soit demandé, une image qui traîne (le fil d'interface
@@ -33,6 +33,10 @@ export interface IntroClockControl extends IntroClock {
   releaseDelay: SharedValue<number>;
   /** Arrivée ou renoncement : l'horloge ne compte plus aucune image. */
   stop: () => void;
+  /** On touche l'écran : le reste se joue en un instant, sans saut (la règle du bureau, `opening/clock.rs`). */
+  hurry: SharedValue<boolean>;
+  /** Presser le pas est permis : l'écran d'arrivée est décidé, prêt ou non. */
+  canHurry: SharedValue<boolean>;
   /** L'app a fini de démarrer (mobile, `waitForApp`) : l'encre peut céder au poulpe. */
   appReady: SharedValue<boolean>;
   /**
@@ -91,6 +95,9 @@ export function useIntroClock(events: IntroClockEvents, frozenAt: number | null 
   const startState = useSharedValue({ ...INTRO_START_FRESH });
   const last = useSharedValue(-1);
   const releaseAt = useSharedValue(0);
+  const hurry = useSharedValue(false);
+  const canHurry = useSharedValue(false);
+  const hurriedFrom = useSharedValue({ at: 0, scene: 0 });
   const soundAsked = useSharedValue(false);
   const defaults = bootSoundLeads(null);
   const requestAt = useSharedValue(defaults.requestAt);
@@ -142,6 +149,20 @@ export function useIntroClock(events: IntroClockEvents, frozenAt: number | null 
       }
       return;
     }
+    if (hurry.value && state.value !== CLOCK.hurried && (canHurry.value || ready.value)) {
+      state.value = CLOCK.hurried;
+      hurriedFrom.value = { at: now, scene: scene.value };
+      markWall("dive", wall);
+    }
+    if (state.value === CLOCK.hurried) {
+      idleWeight.value = Math.max(0, idleWeight.value - elapsed / BOOT_INTRO_IDLE_FADE_MS);
+      scene.value = hurriedScene(hurriedFrom.value.scene, now - hurriedFrom.value.at, INTRO_TIMING.end);
+      if (scene.value < INTRO_TIMING.end) return;
+      markWall("done", wall);
+      state.value = CLOCK.done;
+      runOnJS(onDone)();
+      return;
+    }
     if (state.value === CLOCK.holding) {
       idle.value += elapsed;
       if (!ready.value) return;
@@ -191,7 +212,7 @@ export function useIntroClock(events: IntroClockEvents, frozenAt: number | null 
 
   // Un objet stable : les effets qui en dépendent ne se rejouent pas à chaque rendu.
   return useMemo(
-    () => ({ scene, idle, idleWeight, landed, prewarm, ready, state, requestAt, releaseDelay, stop, frameLog, appReady, wallTrace }),
-    [scene, idle, idleWeight, landed, prewarm, ready, state, requestAt, releaseDelay, stop, frameLog, appReady, wallTrace],
+    () => ({ scene, idle, idleWeight, landed, prewarm, ready, state, requestAt, releaseDelay, stop, frameLog, appReady, wallTrace, hurry, canHurry }),
+    [scene, idle, idleWeight, landed, prewarm, ready, state, requestAt, releaseDelay, stop, frameLog, appReady, wallTrace, hurry, canHurry],
   );
 }

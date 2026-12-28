@@ -12,6 +12,10 @@ export interface ShellTab {
   busy?: boolean;
   /** Un nom que l'app n'a pas choisi (une extension) : trop long, c'est lui qui se coupe. */
   borrowed?: boolean;
+  /** Un visage : replié, il grandit dans son rond. */
+  face?: boolean;
+  /** L'appui ouvre un choix au lieu d'une page : en glissant sur la barre, il attend le relâché. */
+  opens?: boolean;
   spokenLabel?: string;
   onPress: () => void;
   onLongPress?: () => void;

@@ -1,4 +1,4 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useEffect, useRef } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
@@ -9,13 +9,22 @@ import { useDraft, writeDraft } from "./draftStore";
 
 const AnimatedInput = Animated.createAnimatedComponent(TextInput);
 
-/** La saisie : on écrit, on envoie, le clavier reste pour la suite. */
-export const Composer = memo(function Composer({ onSend, onFocus }: { onSend: () => void; onFocus: () => void }) {
+/** Le temps que la feuille se pose : un clavier qui monte pendant qu'elle arrive la fait sauter. */
+const SETTLED_MS = 360;
+
+/** La saisie : on écrit, on envoie, le clavier reste pour la suite. `ready` : on est venu répondre, le clavier s'ouvre seul. */
+export const Composer = memo(function Composer({ onSend, onFocus, ready }: { onSend: () => void; onFocus: () => void; ready?: boolean }) {
   const { t } = useTranslation("watchTogether");
   const { styles, mode } = useSkin();
   const grey = useSettledColor("ink3");
   const caret = useSettledColor("key");
   const draft = useDraft();
+  const field = useRef<TextInput>(null);
+  useEffect(() => {
+    if (!ready) return undefined;
+    const timer = setTimeout(() => field.current?.focus(), SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
   const write = useCallback((text: string) => {
     writeDraft(text);
     if (text.trim()) void askRoom({ type: "chatTyping" });
@@ -24,7 +33,7 @@ export const Composer = memo(function Composer({ onSend, onFocus }: { onSend: ()
     <View style={st.row}>
       <Animated.View style={[st.box, styles.fill.fill2]}>
         <AnimatedInput
-          value={draft} onChangeText={write} onFocus={onFocus} onSubmitEditing={onSend} submitBehavior="submit" returnKeyType="send"
+          ref={field} value={draft} onChangeText={write} onFocus={onFocus} onSubmitEditing={onSend} submitBehavior="submit" returnKeyType="send"
           placeholder={t("chatPlaceholder")} placeholderTextColor={grey} selectionColor={caret} keyboardAppearance={mode} maxLength={WT_CHAT_MAX_LENGTH}
           // Android, téléphone couché : sans cela, le clavier ouvre sa propre page et cache toute la conversation.
           disableFullscreenUI

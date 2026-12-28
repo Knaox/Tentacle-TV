@@ -9,7 +9,7 @@ import { useKitSize, useSkin } from "../theme";
 import { PictureTag, SeenMark } from "./Badge";
 import { Picture, type PictureProps, type PictureSource } from "./Picture";
 import { Press } from "./Press";
-import { PictureProgress } from "./Progress";
+import { PictureProgress, Progress } from "./Progress";
 import type { StillFrame } from "./still";
 
 /** Ce que rend un appui : le cadre de l'image, d'où part l'ouverture de la fiche, et où elle revient. */
@@ -101,28 +101,32 @@ export const WideCard = memo(function WideCard({
 });
 
 /**
- * « Là où vous en étiez » : l'instant quitté (`still`), sinon l'image du titre, le bouton de lecture, le nom et le temps restant. Un appui REPREND le film ; un appui
- * long ouvre sa feuille. Jamais grisée, jamais sans nom. `current` : le film que montre la scène au-dessus.
+ * « Là où vous en étiez » : l'instant quitté (`still`), sinon l'image du titre, son avancement dessous, le nom et le temps restant. Un appui
+ * long ouvre sa feuille. Jamais grisée, jamais sans nom. `current` : le film que montre la scène au-dessus ; `chooses` : un appui choisit la
+ * fiche, et seule la choisie porte le bouton de lecture. Sans lui (une recherche, Ma liste), un appui reprend.
  */
 export const ResumeCard = memo(function ResumeCard({
-  title, note, picture: source, still, stillNear, focus, origin, progress, current, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
-}: CardBase & { progress: number; current?: boolean; still?: StillFrame | null; stillNear?: boolean }) {
+  title, note, picture: source, still, stillNear, focus, origin, progress, current, chooses, onPress, onPressIn, onLongPress, spoken, holdLabel, hint, width, style,
+}: CardBase & { progress: number; current?: boolean; chooses?: boolean; still?: StillFrame | null; stillNear?: boolean }) {
   const { pad } = useKitSize();
   const { picture, open, hold } = useCardPress({ onPress, onLongPress });
-  const disc = pad ? 46 : 42;
+  const disc = pad ? 44 : 38;
   return (
-    <Press label={spokenOf(spoken ?? title, note)} hint={hint} onPress={open} onPressIn={onPressIn} onLongPress={hold} holdLabel={holdLabel} style={[{ width: width ?? (pad ? 188 : 152) }, style]}>
+    <Press label={spokenOf(spoken ?? title, note)} state={chooses ? { selected: !!current } : undefined} hint={hint} onPress={open} onPressIn={onPressIn} onLongPress={hold} holdLabel={holdLabel} style={[{ width: width ?? (pad ? 188 : 152) }, style]}>
       <View>
         <Picture ref={picture} shape="wide" radius={14} source={source} still={still} stillNear={stillNear} icon={null} focus={focus} origin={origin}>
-          <View style={st.center} pointerEvents="none">
-            <View style={[st.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
-              <Icon name="play-fill" size={pad ? 18 : 16} color="#ffffff" />
+          {chooses && !current ? null : (
+            <View style={st.center} pointerEvents="none">
+              <View style={[st.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
+                <Icon name="play-fill" size={pad ? 18 : 16} color="#ffffff" />
+              </View>
             </View>
-          </View>
-          <PictureProgress value={progress} inset={9} />
+          )}
         </Picture>
         {current ? <Ring radius={14} /> : null}
       </View>
+      {/* Sous l'image, pas dessus : elle reste entière, et la barre se lit sur une image claire comme sur une sombre. */}
+      <Progress value={progress} height={3} style={st.resumeBar} />
       <Txt kind="card" lines={1} style={st.resumeName}>{title}</Txt>
       <Txt kind="cardNote" tone="ink2" lines={1}>{note}</Txt>
     </Press>
@@ -147,8 +151,9 @@ export function Ring({ radius, gap = 2 }: { radius: number; gap?: number }) {
 
 const st = StyleSheet.create({
   name: { marginTop: 8 },
-  resumeName: { marginTop: 9, fontFamily: "Figtree-W650" },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", paddingBottom: 4 },
+  resumeBar: { marginTop: 8 },
+  resumeName: { marginTop: 6, fontFamily: "Figtree-W650" },
+  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
   disc: { alignItems: "center", justifyContent: "center", backgroundColor: "rgba(18, 18, 18, 0.62)" },
   ring: { position: "absolute", borderWidth: 2 },
 });

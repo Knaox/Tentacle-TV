@@ -26,7 +26,8 @@ export function stillName({ url, col, row }: SheetCell): string {
   const path = url.split(/[?#]/)[0].toLowerCase();
   const from = Math.max(path.lastIndexOf("/videos/"), path.lastIndexOf("/items/"));
   const sheet = (from < 0 ? path : path.slice(from + 1)).replace(/\.jpg$/, "").replace(/[^a-z0-9]+/g, "-").slice(-140);
-  return `${sheet}_${col}-${row}`;
+  // `-v2` : les cases d'avant gardaient les bandes noires du film.
+  return `${sheet}_${col}-${row}-v2`;
 }
 
 /** L'image déjà découpée (`file://…`), lue tout de suite ; `null` : pas encore, ou un binaire construit avant cette fonction. */

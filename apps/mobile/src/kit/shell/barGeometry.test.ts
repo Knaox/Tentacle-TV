@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAR, barBottom, barFootprint, fitTabs, foldedTabBox, isPassing, miniBox, pillBox, restingAt, searchBox, WORD } from "./barGeometry";
+import { BAR, barBottom, barFootprint, fitTabs, foldedTabBox, isPassing, middleOf, miniBox, pillBox, restingAt, searchBox, tabUnder, widthAt, WORD } from "./barGeometry";
 
 const W = 393 - 2 * BAR.side;
 const tabBoxes = (widths: number[], pill: number) => fitTabs(widths.map((width) => ({ width })), pill).boxes;
@@ -32,6 +32,9 @@ describe("la barre du bas", () => {
   it("reste au-dessus de l'indicateur d'accueil ; sans lui, à 14 points du bord", () => {
     expect(barBottom(34)).toBe(22);
     expect(barBottom(0)).toBe(14);
+    // Android : le trait du système (24) ne touche pas la barre ; ses trois boutons (48) restent entiers dessous.
+    expect(barBottom(24)).toBe(18);
+    expect(barBottom(48)).toBeGreaterThan(48);
     expect(barFootprint(34, true) - barFootprint(34, false)).toBe(BAR.miniRise);
   });
 });
@@ -97,8 +100,32 @@ describe("les mots de la barre", () => {
       else expect(fit.words[i]).toBeGreaterThanOrEqual(whole - 0.01);
     });
   });
+  it("« Moi » n'a plus la bulle la plus étroite : la place qui reste va aux petits mots d'abord", () => {
+    const { boxes } = fitTabs(FRENCH, pillOf(440));
+    expect(boxes[4].w).toBeGreaterThan(56);
+    const short = boxes.filter((_, i) => FRENCH[i].width < 50).map(({ w }) => w);
+    expect(Math.max(...short) - Math.min(...short)).toBeLessThan(0.1);
+  });
   it("de la place : le corps de la maquette, ou le texte agrandi de l'utilisateur", () => {
     expect(fitTabs(FRENCH.slice(0, 3), pillOf(393)).size).toBe(WORD.base);
     expect(fitTabs(FRENCH.slice(0, 3), pillOf(430), 1.35).size).toBeGreaterThan(WORD.base);
+  });
+});
+
+describe("la barre qu'on glisse", () => {
+  const tabs = tabBoxes([41, 53, 69, 55, 21], pillBox("full", 440 - 2 * BAR.side).w);
+  it("le doigt trouve toujours un onglet, même sorti de la pilule", () => {
+    tabs.forEach((box, i) => expect(tabUnder(box.x + box.w / 2, tabs)).toBe(i));
+    expect(tabUnder(-80, tabs)).toBe(0);
+    expect(tabUnder(900, tabs)).toBe(4);
+  });
+  it("la bulle a la largeur de l'onglet qu'elle couvre, et passe de l'une à l'autre sans saut", () => {
+    tabs.forEach((box, i) => expect(widthAt(middleOf(tabs, i), tabs)).toBeCloseTo(box.w));
+    let last = widthAt(middleOf(tabs, 0), tabs);
+    for (let x = middleOf(tabs, 0); x <= middleOf(tabs, 4); x += 1) {
+      const now = widthAt(x, tabs);
+      expect(Math.abs(now - last)).toBeLessThan(1);
+      last = now;
+    }
   });
 });

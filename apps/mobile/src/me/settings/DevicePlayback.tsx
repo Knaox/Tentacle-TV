@@ -1,14 +1,12 @@
-/** Ce qui ne vaut que sur cet appareil : le thème, le verre, les sous-titres, le réseau, le lecteur, l'ouverture. */
+/** La lecture sur cet appareil : les sous-titres, le réseau, le lecteur. */
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useBootIntroSetting, useBootSoundSetting } from "@/bootIntro/bootIntroSettings";
 import { Panel, Row, SegmentRow, SwitchRow, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import type { DataSaverSetting } from "@/offline/dataSaverStore";
 import { useDataSaverActive, useDataSaverSetting } from "@/offline/useDataSaver";
 import { setEngineSetting, useEngineSettings } from "@/player/engine/engineSettings";
 import { ENGINE_HINT_KEYS } from "@/player/engine/playerSettingsPlatforms";
-import { useThemeMode } from "@/theme";
 import { SliderRow } from "../parts/SliderRow";
 import { playerHere } from "../playerHere";
 import { playerOptionsHere } from "../playerOptions";
@@ -19,7 +17,6 @@ const SAVER_HINT = { auto: "saverModeAutoHint", on: "saverModeOnHint", off: "sav
 
 export function DevicePlayback({ has }: Pick<SectionProps, "has">) {
   const { t } = useTranslation(["settingsMobile", "preferences", "downloads"]);
-  const { mode, setMode, liquidGlass } = useThemeMode();
   const player = useEngineSettings();
   const saver = useDataSaverSetting();
   const saving = useDataSaverActive();
@@ -27,13 +24,6 @@ export function DevicePlayback({ has }: Pick<SectionProps, "has">) {
   const saverHint = t(`downloads:${SAVER_HINT[saver.setting]}`);
   return (
     <Panel>
-      {has("theme") ? (
-        <SegmentRow
-          title={t("preferences:theme")} value={mode} onChange={setMode}
-          options={[{ key: "light", label: t("preferences:themeLight") }, { key: "dark", label: t("preferences:themeDark") }, { key: "auto", label: t("preferences:themeAuto") }]}
-        />
-      ) : null}
-      {has("liquidGlass") ? <SwitchRow title={t("preferences:liquidGlassTitle")} note={t("me.glassNote")} on={liquidGlass.enabled} onChange={liquidGlass.setEnabled} /> : null}
       {has("subtitleSize") ? (
         <SliderRow
           title={t("playback.subtitleSize")} value={player.subtitleScale} min={0.5} max={2} step={0.1} say={(value) => percent(value * 100)}
@@ -82,19 +72,6 @@ function PlayerOptions() {
           ))}
         </SheetScroll>
       </Sheet>
-    </>
-  );
-}
-
-/** L'ouverture du lancement ; sans animation, le son n'a rien à accompagner. */
-export function OpeningRows() {
-  const { t } = useTranslation("settingsMobile");
-  const [intro, setIntro] = useBootIntroSetting();
-  const [sound, setSound] = useBootSoundSetting();
-  return (
-    <>
-      <SwitchRow title={t("boot.intro")} note={t("boot.introHint")} on={intro} onChange={setIntro} />
-      <SwitchRow title={t("boot.sound")} note={t("boot.soundHint")} on={sound} disabled={!intro} onChange={setSound} />
     </>
   );
 }

@@ -34,7 +34,8 @@ export { Caption, Divider, Lines, OptionRow, Panel, Row, SegmentRow, SwitchRow, 
 export { PageBelow } from "./components/PageBelow";
 export { Scene, useSceneHeight, type SceneProps } from "./components/Scene";
 export { PersonCard, type PersonCardProps } from "./components/PersonCard";
-export { Pips, ScenePager, type ScenePagerProps } from "./components/ScenePager";
+export { Pips } from "./components/Pips";
+export { ScenePager, type ScenePagerProps } from "./components/ScenePager";
 export { ActionGradient, SkinFade } from "./components/SkinGradient";
 export { TextLink, type TextLinkProps } from "./components/TextLink";
 export { Slider, type SliderProps } from "./components/Slider";
