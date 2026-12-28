@@ -26,6 +26,8 @@ export default {
   owner: "Par {{name}}",
   swipe: {
     remove: "Retirer",
+    /** Sous l'icône, pendant le geste. */
+    queue: "Ajouter à la file",
     nextNotice: "Sera lu ensuite",
     queuedNotice: "Ajouté à la file d'attente",
     close: "Refermer les actions de « {{title}} »",
