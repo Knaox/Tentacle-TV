@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams } from "expo-router";
 import { useKeepAwake } from "expo-keep-awake";
+import { NavigationInk } from "@/kit/shell/NavigationInk";
 import { useTranslation } from "react-i18next";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Button, GRAPHITE, SkinProvider, Spinner, Title, Txt } from "@/kit";
@@ -64,6 +65,7 @@ export function TrailerScreen() {
     <SkinProvider face={GRAPHITE} mode="dark">
       {/* L'heure est sur du noir, quelle que soit la page dessous ; elle s'efface avec les commandes. */}
       <StatusBar style="light" hidden={!visible} hideTransitionAnimation="fade" />
+      <NavigationInk ink="light" />
       <View style={st.root}>
         {show.play ? (
           <TrailerVideo

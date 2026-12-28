@@ -32,6 +32,9 @@ describe("la barre du bas", () => {
   it("reste au-dessus de l'indicateur d'accueil ; sans lui, à 14 points du bord", () => {
     expect(barBottom(34)).toBe(22);
     expect(barBottom(0)).toBe(14);
+    // Android : le trait du système (24) ne touche pas la barre ; ses trois boutons (48) restent entiers dessous.
+    expect(barBottom(24)).toBe(18);
+    expect(barBottom(48)).toBeGreaterThan(48);
     expect(barFootprint(34, true) - barFootprint(34, false)).toBe(BAR.miniRise);
   });
 });

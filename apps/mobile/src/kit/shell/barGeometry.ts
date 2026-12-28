@@ -27,9 +27,14 @@ export const BAR = {
   breath: 46,
 } as const;
 
-/** Du bas de l'écran au bas de la barre : juste au-dessus de l'indicateur d'accueil. */
+/** Au-delà, ce n'est plus un trait (34 sur iPhone, 24 sur Android) : ce sont les trois boutons du système, qui se touchent. */
+const LINE_AT_MOST = 40;
+export const overButtons = (safeBottom: number): boolean => safeBottom > LINE_AT_MOST;
+
+/** Du bas de l'écran au bas de la barre : juste au-dessus de l'indicateur d'accueil, ou au-dessus des trois boutons entiers. */
 export function barBottom(safeBottom: number): number {
-  return safeBottom > 0 ? Math.max(14, safeBottom - 12) : 14;
+  if (overButtons(safeBottom)) return safeBottom + 4;
+  return safeBottom > 0 ? Math.max(safeBottom < 24 ? 14 : 18, safeBottom - 12) : 14;
 }
 
 export function pillBox(state: BarState, width: number): Box {

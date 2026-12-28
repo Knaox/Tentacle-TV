@@ -7,10 +7,11 @@ import { memo, useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-reanimated";
+import { SkinFade } from "../../components/SkinGradient";
 import { LIT_PILL, SOLID_COVER } from "../../components/measures";
 import { TIME, timeTo } from "../../motion";
 import { haptic } from "@/utils/haptics";
-import { BAR, barBottom, foldedTabBox, isPassing, miniBox, fitTabs, pillBox, restingAt, searchBox, type BarState, type Box } from "../barGeometry";
+import { BAR, barBottom, foldedTabBox, isPassing, miniBox, fitTabs, overButtons, pillBox, restingAt, searchBox, type BarState, type Box } from "../barGeometry";
 import { MORPH } from "../morph";
 import { MorphGlass } from "../MorphGlass";
 import { useShellVeil } from "../ShellMotion";
@@ -32,12 +33,16 @@ interface TabBarProps {
   gone: boolean;
 }
 
+const GROUND_AT = [0, 0.45, 1] as const;
+const GROUND = [0, 0.82, 0.94] as const;
+
 const place = ({ x, y, w, h }: Box) => ({ position: "absolute" as const, left: x, top: y, width: w, height: h });
 
 export const TabBar = memo(function TabBar({ shell, searching, music, gone }: TabBarProps) {
   const { styles, mode } = useSkin();
   const { width: screen, fontScale } = useWindowDimensions();
-  const bottom = barBottom(useSafeAreaInsets().bottom);
+  const safe = useSafeAreaInsets().bottom;
+  const bottom = barBottom(safe);
   const folded = useShell((s) => s.folded);
   const Mini = useShell((s) => s.mini);
   const miniShown = useShell((s) => s.miniShown);
@@ -90,6 +95,8 @@ export const TabBar = memo(function TabBar({ shell, searching, music, gone }: Ta
       style={[st.wrap, { bottom, width }]}
     >
     <Animated.View style={[StyleSheet.absoluteFill, wrapStyle]}>
+      {/* Derrière les trois boutons du système : la page s'y efface, sans bande ni bord net. */}
+      {overButtons(safe) ? <SkinFade role="bg" at={GROUND_AT} alphas={GROUND} style={[st.ground, { bottom: -bottom, height: bottom + BAR.height / 2 }]} /> : null}
       {Mini && miniShown ? (
         <Animated.View layout={MORPH} style={[place(miniBox(state, width)), st.round, shadow]}>
           <Mini layout={state === "folded" ? "folded" : "bar"} />
@@ -126,6 +133,7 @@ export const TabBar = memo(function TabBar({ shell, searching, music, gone }: Ta
 
 const st = StyleSheet.create({
   wrap: { position: "absolute", left: BAR.side, height: BAR.height },
+  ground: { position: "absolute", left: -BAR.side, right: -BAR.side },
   clip: { overflow: "hidden", borderRadius: BAR.height / 2 },
   blob: { borderRadius: BAR.height / 2 - BAR.inset },
   round: { borderRadius: BAR.height / 2 },

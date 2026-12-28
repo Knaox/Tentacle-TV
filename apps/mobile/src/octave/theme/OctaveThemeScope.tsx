@@ -9,6 +9,7 @@
 import { useMemo, type ReactNode } from "react";
 import { StatusBar } from "expo-status-bar";
 import { AppThemeContext, ThemePrefsContext, buildAppTheme, useTheme, useThemeMode } from "@/theme";
+import { NavigationInk } from "@/kit/shell/NavigationInk";
 import { octaveLiquidGlass, octaveTheme } from "../settings/octaveSettings";
 import { octaveGlassEnabled, octaveSchemeOf } from "./octaveThemeChoice";
 
@@ -27,6 +28,7 @@ export function OctaveThemeScope({ children }: { children: ReactNode }) {
     <ThemePrefsContext.Provider value={octavePrefs}>
       <AppThemeContext.Provider value={theme}>
         {theme !== tentacle ? <StatusBar style={theme.statusBarStyle} /> : null}
+        {theme !== tentacle ? <NavigationInk ink={theme.statusBarStyle === "dark" ? "dark" : "light"} /> : null}
         {children}
       </AppThemeContext.Provider>
     </ThemePrefsContext.Provider>
