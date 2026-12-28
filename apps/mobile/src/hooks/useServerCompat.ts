@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
-
 import { useServerUrl } from "@/providers/ServerUrlContext";
+import { useIsAdmin } from "./useIsAdmin";
 
 /**
  * Version serveur minimale exigée par cette version de l'app : celle de
@@ -41,16 +40,7 @@ interface ServerCompat {
  */
 export function useServerCompat(): ServerCompat {
   const { serverUrl } = useServerUrl();
-  const { storage } = useTentacleConfig();
-
-  const isAdmin = (() => {
-    try {
-      const raw = storage.getItem("tentacle_user");
-      return raw ? JSON.parse(raw)?.Policy?.IsAdministrator === true : false;
-    } catch {
-      return false;
-    }
-  })();
+  const isAdmin = useIsAdmin();
 
   const { data: serverVersion = null } = useQuery({
     queryKey: ["server-compat", serverUrl ?? ""],
