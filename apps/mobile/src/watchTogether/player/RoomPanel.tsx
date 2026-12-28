@@ -8,6 +8,7 @@ import { useCoreFeature } from "@tentacle-tv/api-client";
 import type { WtPlace } from "@tentacle-tv/core/generated/WtPlace";
 import { Button, Face, Lines, RoundButton, Row, Segmented, Txt, useSkin } from "@/kit";
 import { springTo } from "@/kit/motion";
+import { useKeyboardUp } from "@/kit/shell/keyboard";
 import { ChatPanel } from "../chat/ChatPanel";
 import { LeaveSheet } from "../hall/LeaveSheet";
 import { PlaceSheet } from "../hall/PlaceSheet";
@@ -42,7 +43,9 @@ export const RoomPanel = memo(function RoomPanel({ chrome, layout, edges }: Prop
   // Téléphone couché, clavier ouvert : il reste la hauteur d'un message. L'en-tête la lui laisse, et revient avec le clavier baissé.
   const [tight, setTight] = useState(false);
   const measure = useCallback((event: LayoutChangeEvent) => setTight(event.nativeEvent.layout.height < TIGHT), []);
-  const bare = tight && tab === "chat";
+  // Android ne dit pas toujours la dernière hauteur quand le clavier et la rotation se croisent : couché, le clavier suffit à le savoir.
+  const typing = useKeyboardUp();
+  const bare = tab === "chat" && (tight || (typing && layout === "over"));
 
   // Sa poignée le renvoie d'où il vient : vers le bas sous le film, vers la droite à côté.
   const at = useSharedValue(below ? 60 : 40);
