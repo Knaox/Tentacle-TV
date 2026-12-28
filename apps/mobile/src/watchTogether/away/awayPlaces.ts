@@ -14,11 +14,11 @@ const NOWHERE: AwayPlace = { notes: false, door: false };
 /** « À l'écoute » est de la musique, même ouvert depuis les films ; les autres prennent tout l'écran, ou viennent avant qu'on soit chez soi. */
 const ELSEWHERE = ["/listening", "/trailer", "/who-is-watching", "/login", "/register", "/server-setup", "/forgot-password", "/quick-connect"];
 
-/** Octave ouvert par un lien garde le mode des films : son adresse compte autant que le mode. */
+/** L'adresse, pas le mode : un lien ouvre Octave sans changer de mode, et en revient de même. */
 const isMusic = (path: string): boolean => path === "/octave" || path.startsWith("/octave/");
 
-export function awayPlace(path: string, { inRoom, music }: { inRoom: boolean; music: boolean }): AwayPlace {
-  if (!inRoom || music || isMusic(path) || isPlayerPath(path) || ELSEWHERE.includes(path)) return NOWHERE;
+export function awayPlace(path: string, inRoom: boolean): AwayPlace {
+  if (!inRoom || isMusic(path) || isPlayerPath(path) || ELSEWHERE.includes(path)) return NOWHERE;
   // La salle a son propre bouton du chat ; un message y paraît quand même : au téléphone, la conversation y est une feuille fermée.
   return { notes: true, door: path !== HALL };
 }

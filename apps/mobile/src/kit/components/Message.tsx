@@ -84,6 +84,6 @@ const st = StyleSheet.create({
   actions: { marginTop: 24, gap: 10 },
   line: { gap: 3, paddingVertical: 8 },
   notice: { flexDirection: "row", alignItems: "center", gap: 9, minHeight: 44, paddingHorizontal: 18, paddingVertical: 10, alignSelf: "center" },
-  ground: { borderRadius: 22, opacity: 0.84 },
+  ground: { borderRadius: 22, opacity: 0.93 },
   noticeText: { flexShrink: 1 },
 });
