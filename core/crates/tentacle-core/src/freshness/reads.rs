@@ -98,6 +98,10 @@ pub const READS: &[Read] = &[
     read("library.wallArrival", 0, &[]),
     // Des milliers de titres : un geste ne les relit pas tous, l'écran corrige sa tuile (`wallTiles`).
     read("library.wall", 300, &[]),
+    // Ce que l'appareil a gardé d'elle ne sert qu'à l'ouvrir : lu une fois. L'ordre, lui, suit les couleurs apprises.
+    rule("library.wallKept"),
+    rule("library.wallKeptOrder"),
+    read("library.wallOrder", 0, &[]),
     read("library.wallFacts", 60, &[Libraries]).titles(Titles::Any),
     read("library.wallLanguages", 300, &[Libraries]),
     cards("library.wallSeriesNow", 60, &[Resume, NextUp]),

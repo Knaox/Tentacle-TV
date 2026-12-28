@@ -3,10 +3,12 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::evening::{self, EveningTitle};
+use super::kept;
 use super::languages::{self, WallLanguages};
 use super::list::{WallList, list};
 use super::listed;
-use super::page::{self, WallFacts, WallOrder, WallPage};
+use super::order::{self, WallOrder};
+use super::page::{self, WallFacts, WallPage};
 use super::pick::{WallPick, draw};
 use super::series_now::{SeriesNow, series_now};
 use super::sort::{self, WallSort};
@@ -59,6 +61,24 @@ pub enum WallIntent {
     },
     /// L'ordre d'un mur déjà montré, d'après les tons appris depuis ; `null` : il n'est plus retenu.
     WallOrder {
+        library_id: String,
+        state: Box<BrowseState>,
+    },
+    /// Le mur entier tel que cet appareil l'a montré la dernière fois, dans son ordre, sans réseau : il se montre tout de
+    /// suite et `wall` le relit derrière ; `null` : rien de gardé, ou un mur filtré, ou un autre tri que la couleur.
+    WallKept {
+        library_id: String,
+        state: Box<BrowseState>,
+        image_sizes: CardImageSizes,
+    },
+    /// L'ordre d'une grille rangée par couleur, pour l'ouverture suivante (un client qui montre des cartes, pas des tuiles).
+    WallKeepOrder {
+        library_id: String,
+        state: Box<BrowseState>,
+        ids: Vec<String>,
+    },
+    /// Cet ordre ; vide : rien de gardé.
+    WallKeptOrder {
         library_id: String,
         state: Box<BrowseState>,
     },
@@ -141,6 +161,9 @@ pub enum WallAnswer {
     WallKeepSort(()),
     Wall(Box<WallPage>),
     WallOrder(Option<WallOrder>),
+    WallKept(Option<Box<WallPage>>),
+    WallKeepOrder(()),
+    WallKeptOrder(Vec<String>),
     WallTiles(Vec<TitleTile>),
     WallFacts(Option<WallFacts>),
     WallLanguages(Option<WallLanguages>),
@@ -181,7 +204,17 @@ pub async fn handle(context: &CoreContext, intent: WallIntent) -> Result<WallAns
             let page = page::wall(context, &library_id, &state, page_start, whole, image_sizes).await?;
             A::Wall(Box::new(page))
         }
-        I::WallOrder { library_id, state } => A::WallOrder(page::order(context, &library_id, &state)),
+        I::WallOrder { library_id, state } => A::WallOrder(order::order(context, &library_id, &state)),
+        I::WallKept {
+            library_id,
+            state,
+            image_sizes,
+        } => A::WallKept(kept::page(context, &library_id, &state, image_sizes).map(Box::new)),
+        I::WallKeepOrder { library_id, state, ids } => {
+            kept::keep_order(context, &library_id, &state, &ids);
+            A::WallKeepOrder(())
+        }
+        I::WallKeptOrder { library_id, state } => A::WallKeptOrder(kept::order_of(context, &library_id, &state)),
         I::WallTiles { ids, image_sizes } => A::WallTiles(page::some_tiles(context, &ids, image_sizes).await?),
         I::WallFacts { library_id } => A::WallFacts(page::facts(context, &library_id).await?),
         I::WallLanguages { library_id, locale } => {

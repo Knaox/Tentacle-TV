@@ -59,7 +59,7 @@ function OnlineHome() {
         <Refreshing onRefresh={reload}>
           {(refreshControl) => (
             <MusicScroll page={page} root refreshControl={refreshControl}>
-              <HomeGreeting />
+              <HomeGreeting lastArtist={data?.recentlyPlayed[0]?.artists[0]?.name ?? null} />
               {home.isError && !data ? <ErrorState onRetry={() => void refetch()} /> : null}
               {home.isPending ? <><ShelfSkeleton /><ShelfSkeleton /></> : null}
               {data && isHomeEmpty(data) ? (
