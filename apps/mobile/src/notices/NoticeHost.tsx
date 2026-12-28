@@ -24,6 +24,12 @@ import { readWhoGate, subscribeWhoGate } from "@/family/who/whoGate";
 import { useTentacleHeld } from "@/octave/launch/tentacleHold";
 import { startupOverlayAllowed } from "@/octave/launch/tentacleOverlays";
 
+/**
+ * Jamais sur un téléphone ni une tablette : « Nouveautés disponibles » invite à mettre à jour le SERVEUR, ce qui ne se fait pas d'ici.
+ * Le tableau de bord, le web et le bureau le disent. (Damien, 28/12.)
+ */
+const NOT_HERE: ReadonlySet<NoticeId> = new Set(["serverNews"]);
+
 /** Une fois masqué pour de bon : la phrase qui le dit, et « Annuler ». */
 interface Confirmation {
   id: NoticeId;
@@ -47,7 +53,7 @@ export function NoticeHost() {
   const isAdmin = useIsAdmin();
   const { serverVersion } = useServerCompat();
   const { serverUrl } = useServerUrl();
-  const pending = useClientNotice({ isAdmin, serverVersion, minServer: MIN_SERVER_VERSION });
+  const pending = useClientNotice({ isAdmin, serverVersion, minServer: MIN_SERVER_VERSION, suppressed: NOT_HERE });
   // En mode Octave, les avertissements de Tentacle attendent le retour aux films ; les messages brefs restent.
   const notice = startupOverlayAllowed("notices", useTentacleHeld()) ? pending : null;
   // « Qui regarde ? » d'abord : l'avertissement attend, son temps d'affichage compris, qu'on ait choisi.
