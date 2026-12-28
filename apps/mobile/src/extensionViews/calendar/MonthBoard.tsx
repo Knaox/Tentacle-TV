@@ -1,5 +1,5 @@
 /** Le mois en affiches : une case par jour, l'image de ce qui sort, combien d'autres. Toucher un jour l'ouvre sous sa semaine. */
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import { Image } from "expo-image";
@@ -11,7 +11,7 @@ import type { ViewCalendarEvent } from "../types";
 import type { Day } from "./CalendarNode";
 import { useEventPress } from "./EventLine";
 
-export const MonthBoard = memo(function MonthBoard({ days, at }: { days: readonly Day[]; at: string }) {
+export const MonthBoard = memo(function MonthBoard({ days, at, onUnfold }: { days: readonly Day[]; at: string; onUnfold?: (open: boolean) => void }) {
   const { pad } = useKitSize();
   const still = useReducedMotion();
   const [open, setOpen] = useState<string | null>(null);
@@ -21,6 +21,7 @@ export const MonthBoard = memo(function MonthBoard({ days, at }: { days: readonl
     return out;
   }, [days]);
   const toggle = useCallback((date: string) => { haptic("select"); setOpen((was) => (was === date ? null : date)); }, []);
+  useEffect(() => { onUnfold?.(open !== null); }, [open, onUnfold]);
   return (
     <View style={st.month}>
       <View style={st.week}>{weeks[0]?.map((day) => <Txt key={day.date} kind="tag" tone="ink3" center style={st.name} maxFontSizeMultiplier={1.1}>{pad ? day.weekday ?? "" : (day.name[0] ?? "")}</Txt>)}</View>

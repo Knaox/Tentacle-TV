@@ -17,10 +17,13 @@ import { copyToClipboard } from "@/utils/clipboard";
 import { openExtensionHref } from "../pages/openExtension";
 import type { ViewAction, ViewAddress, ViewDo } from "../types";
 import type { OpenView } from "../view/useView";
+import { whenFresh } from "../view/paneStore";
 import { withPictures } from "../view/pictures";
+import { coolSeen } from "../view/seenStates";
 import { useViewClient } from "../view/client";
 import { badgesChanged } from "../pages/badgeNews";
 import { keyOfView, leadsToPage, viewHref } from "./address";
+import { isOffer, markSense, sameOffer } from "./offers";
 import { sow } from "./seeds";
 import { runKey, type ActOptions, type ViewScope } from "./ViewScope";
 
@@ -44,6 +47,8 @@ interface Host {
   close?: (done: boolean) => void;
 }
 
+/** Au-delà, l'extension ne répond pas : le geste part, c'est elle qui dira non. */
+const OFFER_PATIENCE = 5000;
 const NOTE_OK = "check-bold", NOTE_BAD = "warning_circle-bold";
 
 export function useActs({ address, view, place, close }: Host): ViewActs {
@@ -92,6 +97,7 @@ export function useActs({ address, view, place, close }: Host): ViewActs {
       if (result.message || !result.ok) toast({ text: result.message ?? say("callFailed"), icon: result.ok ? NOTE_OK : NOTE_BAD });
       if (!result.ok) return;
       badgesChanged();
+      coolSeen();
       const then = result.after ?? todo.after;
       // Un geste abouti a pu tout changer : ce qu'on avait choisi ne vaut plus.
       if (then !== "none") pane.set({ picking: null });
@@ -114,7 +120,7 @@ export function useActs({ address, view, place, close }: Host): ViewActs {
     busy(key, true);
     try {
       if (act === "watchlist" || act === "like") {
-        const { on, pending } = await askOrRefuse({ domain: "extensions", type: "viewMark", title: name, kind: act });
+        const { on, pending } = await askOrRefuse({ domain: "extensions", type: "viewMark", title: name, kind: act, ...markSense(action) });
         const words = act === "like" ? (pending ? "cards:favoriteOnArrivalAdded" : "cards:favoriteAdded") : (pending ? "cards:watchlistOnArrivalAdded" : "cards:watchlistAdded");
         if (on) toast({ text: say(words as "cards:watchlistAdded"), icon: NOTE_OK });
         await refresh(true);
@@ -150,10 +156,20 @@ export function useActs({ address, view, place, close }: Host): ViewActs {
   }, [call, openView, title, restate, refresh, router, goToRoot]);
 
   const act = useCallback((action: ViewAction, options: ActOptions = {}) => {
-    if (action.disabled || pane.get().running.has(runKey(options.at, action.id))) return;
-    if (action.confirm) setConfirming({ action, options });
-    else run(action, options);
-  }, [pane, run]);
+    const key = runKey(options.at, action.id);
+    if (action.disabled || pane.get().running.has(key)) return;
+    const go = (now: ViewAction) => { if (now.confirm) setConfirming({ action: now, options }); else run(now, options); };
+    const opens = options.from !== undefined && leadsToPage(action, options.from.subject);
+    if (opens || !isOffer(action) || pane.get().fresh) { go(action); return; }
+    // Montrée de mémoire : l'offre attend ce que l'extension en dit maintenant. Elle n'y est plus : la vue vient de le dire.
+    busy(key, true);
+    void whenFresh(pane, OFFER_PATIENCE).then((came) => {
+      busy(key, false);
+      const doc = now.current.view.latest();
+      const still = came && doc ? sameOffer(doc, action) : action;
+      if (still) go(still);
+    });
+  }, [pane, run, busy]);
 
   const aim = useCallback<ViewScope["aim"]>((open, picture) => {
     if (open?.do.kind !== "view" || open.disabled) return;
@@ -180,7 +196,8 @@ export function useActs({ address, view, place, close }: Host): ViewActs {
   }, [run]);
   const rated = useCallback((changed: boolean) => { setRating(null); if (changed) void refresh(true); }, [refresh]);
 
-  const scope = useMemo<ViewScope>(() => ({ pluginId, place, pane, act, aim, restate, more }), [pluginId, place, pane, act, aim, restate, more]);
+  const { latest, peek, alias, warm } = view;
+  const scope = useMemo<ViewScope>(() => ({ pluginId, place, pane, act, aim, restate, latest, peek, alias, warm, more }), [pluginId, place, pane, act, aim, restate, latest, peek, alias, warm, more]);
   return { scope, confirming, settle, rating, rated, sheet, openSheet: setSheet };
 }
 
