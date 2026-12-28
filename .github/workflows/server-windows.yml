@@ -431,6 +431,8 @@ jobs:
           # par canal (## [win-S]) n'est cherché — un seul texte.
           CHANGELOG: changelogs/server.md
           CHANNEL: ""
+          # Les versions du serveur que l'app a sautées s'ajoutent, comme pour les autres boutiques.
+          NOTES_SINCE_TAG: server-windows-v
         run: node .github/scripts/msstore-submit.mjs
 
   # ── Le tag de l'app, au cran store, une fois la soumission partie ──────────

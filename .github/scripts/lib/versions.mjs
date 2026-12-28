@@ -42,3 +42,16 @@ export function changelogVersions(md) {
   for (const m of md.matchAll(/^##\s*\[(?:[a-z]+-)?(\d+\.\d+\.\d+)\]/gm)) found.add(m[1]);
   return [...found].sort((a, b) => compareVersions(b, a));
 }
+
+/**
+ * La dernière version livrée AVANT `version`, d'après la sortie de `git ls-remote --tags` : le plus haut
+ * `<prefix>X.Y.Z` en dessous d'elle. `null` : jamais livrée. Une relivraison ne se compte pas elle-même.
+ */
+export function shippedBefore(refs, { prefix, version }) {
+  const shipped = refs.split('\n')
+    .map((line) => line.split('refs/tags/')[1]?.trim().replace(/\^\{\}$/, ''))
+    .filter((tag) => tag?.startsWith(prefix))
+    .map((tag) => tag.slice(prefix.length))
+    .filter((v) => isVersion(v) && compareVersions(v, version) < 0);
+  return shipped.sort(compareVersions).at(-1) ?? null;
+}

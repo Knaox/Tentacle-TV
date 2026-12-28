@@ -17,17 +17,23 @@
 //   vol n'a pas de fiche). Voir lib/msstore-submission.mjs.
 //   NOTES_SINCE_BLOCK — le bloc de updates/store-versions.json qui dit ce que
 //   la fiche sert déjà (« win » pour le bureau) : les notes reprennent alors
-//   les versions sautées (lib/changelog.mjs → notesVersions). Absent : la
-//   seule version (Tentacle Server pour Windows, qui suit chaque serveur).
+//   les versions sautées (lib/changelog.mjs → notesVersions).
+//   NOTES_SINCE_TAG — la même chose pour une app hors de ce manifeste : le début
+//   de ses tags de livraison (« server-windows-v »). Tentacle Server pour
+//   Windows ne suit pas chaque serveur (la 1.60.0 n'y est jamais sortie).
+//   Aucun des deux : la seule version.
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { describeNotesVersions, loadNotes } from './lib/changelog.mjs';
 import { manifestVersion } from './lib/published.mjs';
 import { prepareSubmission, submissionTarget } from './lib/msstore-submission.mjs';
+import { shippedBefore } from './lib/versions.mjs';
 
 const {
   PARTNER_TENANT_ID, PARTNER_CLIENT_ID, PARTNER_CLIENT_SECRET,
   STORE_ID, PACKAGE_ZIP, PACKAGE_FILE_NAME, VERSION,
   CHANNEL = 'win', CHANGELOG = 'CHANGELOG.md', FLIGHT_ID = '', NOTES_SINCE_BLOCK = '',
+  NOTES_SINCE_TAG = '',
 } = process.env;
 const TARGET = submissionTarget({ flightId: FLIGHT_ID.trim() });
 const TIMEOUT_MS = Number(process.env.SUBMIT_TIMEOUT_MINUTES ?? 30) * 60_000;
@@ -44,6 +50,20 @@ const ACCEPTED_STATUSES = new Set([
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function fail(msg) { console.error(`[msstore] ${msg}`); process.exit(1); }
+
+/** Ce que la fiche sert déjà, d'après le manifeste ou les tags de livraison ; `null` : on ne sait pas. */
+function alreadyServed() {
+  if (NOTES_SINCE_BLOCK) return manifestVersion(NOTES_SINCE_BLOCK);
+  if (!NOTES_SINCE_TAG) return null;
+  try {
+    const refs = execFileSync('git', ['ls-remote', '--tags', 'origin', `${NOTES_SINCE_TAG}*`], { encoding: 'utf8' });
+    return shippedBefore(refs, { prefix: NOTES_SINCE_TAG, version: VERSION });
+  } catch {
+    // Des notes plus courtes ne valent pas une livraison arrêtée.
+    console.warn('[msstore] tags de livraison illisibles : les notes de la seule version.');
+    return null;
+  }
+}
 
 async function main() {
   for (const [k, v] of Object.entries({ PARTNER_TENANT_ID, PARTNER_CLIENT_ID, PARTNER_CLIENT_SECRET, STORE_ID, PACKAGE_ZIP, PACKAGE_FILE_NAME })) {
@@ -121,7 +141,7 @@ async function main() {
 
   // 4) Mutation minimale du clone (PUT remplace l'objet ENTIER → on renvoie le
   //    clone intégral, mutations comprises : trailers/pricing préservés).
-  const since = NOTES_SINCE_BLOCK ? manifestVersion(NOTES_SINCE_BLOCK) : null;
+  const since = alreadyServed();
   const notes = TARGET.notes
     ? loadNotes({ changelog: CHANGELOG, channel: CHANNEL, version: VERSION, since, format: 'msstore' })
     : null;
