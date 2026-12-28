@@ -13,6 +13,20 @@ cas en 1.20.10 — la 1.20.9 est arrivée sur le Microsoft Store, nulle part
 ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macOS
 et Linux reçoivent l'ensemble.
 
+## [1.60.2]
+<!-- Correctifs depuis la 1.60.1 stable. Partie d'abord pour Linux seul (cran test, 28/12) : c'est là que vit le canal bêta. -->
+### FR
+- Accueil : le bandeau réglé sur « Pour vous » montre des titres de votre bibliothèque, même quand aucune recommandation n'en vient
+- Accueil : deux réglages changés coup sur coup sont gardés tous les deux
+- Bibliothèques : quand l'une d'elles ne s'ouvre pas, l'app le dit et propose « Réessayer », au lieu de charger sans fin
+- Linux : l'app en version bêta reçoit aussi les versions stables, et reste sur le canal bêta
+
+### EN
+- Home: the banner set to “For you” shows titles from your library, even when none of the recommendations come from it
+- Home: two settings changed one right after the other are both kept
+- Libraries: when one fails to open, the app says so and offers “Retry” instead of loading forever
+- Linux: the beta app now receives stable versions too, and stays on the beta channel
+
 ## [mac-1.60.1]
 <!-- Bloc Mac : la 1.60.0 n'y est jamais sortie. Ce bloc passe en tête, celui de la 1.60.0 le suit tout seul (notes cumulées depuis la version en vente) : pas de « correctif de la 1.60 » pour qui ne l'a pas eue. -->
 ### FR
