@@ -6,6 +6,7 @@ import { useSheets } from "./sheetStore";
 import { onKeyboard } from "../keyboard";
 import { MenuView } from "../menu/MenuView";
 import { SheetView } from "./SheetView";
+import { useCutoutRight } from "./useCutoutRight";
 import type { SheetRoom } from "./sheetGeometry";
 
 export function SheetHost() {
@@ -35,7 +36,8 @@ function useSheetRoom(): SheetRoom {
   // Tout le verre, où la feuille se pose : la hauteur de la fenêtre, sur Android, oublie la barre d'état.
   const { width, height } = useSafeAreaFrame();
   const safe = useSafeAreaInsets();
+  const safeRight = useCutoutRight(safe);
   const [keyboard, setKeyboard] = useState(0);
   useEffect(() => onKeyboard(safe.bottom, setKeyboard), [safe.bottom]);
-  return { width, height, safeTop: safe.top, safeBottom: safe.bottom, safeRight: safe.right, keyboard };
+  return { width, height, safeTop: safe.top, safeBottom: safe.bottom, safeRight, keyboard };
 }
