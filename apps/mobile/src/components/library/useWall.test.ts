@@ -21,26 +21,29 @@ let titles: string[];
 let toned: Set<string>;
 let kept: string[] | null;
 const FIRST = 3;
+let clock = 0;
 
 const poster = (id: string) => `http://h/Items/${id}/Images/Primary?tag=${id}`;
 const orderOf = (ids: readonly string[]) => ({
   // Les couleurs d'abord (à l'envers de l'alphabet, pour les distinguer), puis ce qui n'est pas lu.
   keys: [...ids.filter((id) => toned.has(id)).sort().reverse(), ...ids.filter((id) => !toned.has(id))],
-  ribbon: null, wants: ids.filter((id) => !toned.has(id)).map(poster),
+  ribbon: null, wants: ids.filter((id) => !toned.has(id)).map(poster), of: ids.length, at: (clock += 1),
 });
-const page = (ids: readonly string[], nextStart: number | null) => ({
+const page = (ids: readonly string[]) => ({
   tiles: ids.map((id) => ({ key: id, id, kind: "Movie", title: id, poster: poster(id), watched: false, favorite: false, listed: false, target: id })),
-  total: titles.length, nextStart, order: orderOf(ids), marks: [], time: null, platforms: [],
+  total: titles.length, nextStart: null, order: orderOf(ids), marks: [], time: null, platforms: [],
 });
 
 const start = async () => {
   let shown: string[] = [];
   return new FakeCore()
-    .on("library.wallKept", () => (kept ? page((shown = kept), null) : null))
-    .on("library.wall", ({ whole }) => {
-      shown = whole || titles.length <= FIRST ? titles : titles.slice(0, FIRST);
-      if (shown.length === titles.length) kept = titles;
-      return page(shown, shown.length < titles.length ? shown.length : null);
+    .on("library.wallView", ({ whole }) => {
+      // L'ouverture : le mur gardé, sinon la première page ; puis le reste.
+      const before = !whole && kept;
+      shown = before || (whole || titles.length <= FIRST ? titles : titles.slice(0, FIRST));
+      const rest = !whole && (!!before || shown.length < titles.length);
+      if (!before && shown.length === titles.length) kept = titles;
+      return { page: page(shown), rest, nextStart: null };
     })
     .on("library.wallOrder", () => orderOf(shown))
     .on("appearance.learn", ({ url }) => { toned.add(/Items\/(\w+)/.exec(String(url))![1]); return {}; })

@@ -87,10 +87,15 @@ impl Core {
         let Ok(intent) = serde_json::from_str::<Intent>(intent_json) else {
             return Reply::refused("invalid_intent").to_json();
         };
+        // Sans réseau, une page d'Octave déjà vue s'ouvre dans son dernier état connu.
+        if let Some(reply) = freshness::pages::offline(&self.context, intent_json) {
+            return reply;
+        }
         match self.ask(intent).await {
             Ok(answer) => {
                 let reply = Reply::Ok(Box::new(answer)).to_json();
                 freshness::launch::keep(&self.context, intent_json, &reply);
+                freshness::pages::keep(&self.context, intent_json, &reply);
                 reply
             }
             Err(Refusal(code)) => Reply::refused(code).to_json(),

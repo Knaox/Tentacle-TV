@@ -7,7 +7,8 @@
 //! - `views` : les demandes que le bureau COMPOSE de plusieurs intentions, sous leur nom à lui ;
 //! - `stale` : l'évènement qui dit ce qui vient de se périmer (`freshness/stale`, `freshness/everything`) ;
 //! - `music` : la musique qui change ailleurs (`music:*`), en rafale ou après une coupure du canal ;
-//! - `launch` : la dernière réponse des lectures du premier écran, gardée pour l'ouverture suivante.
+//! - `launch` : la dernière réponse des lectures du premier écran, gardée pour l'ouverture suivante ;
+//! - `pages` : celle des pages d'Octave, montrée à leur ouverture et servie hors ligne.
 //!
 //! Ajouter une lecture ou un geste : une ligne dans `reads` ou `writes`. Sans ligne, une réponse vaut
 //! `DEFAULT_FRESH_S` et aucun évènement ne la périme.
@@ -15,6 +16,9 @@
 pub mod key;
 pub mod launch;
 pub mod music;
+pub mod pages;
+mod pages_adopt;
+pub mod pages_shelf;
 pub mod reads;
 mod reads_octave;
 pub mod stale;
@@ -203,6 +207,10 @@ pub enum FreshnessIntent {
     Views,
     /// Ce que le compte a vu au dernier lancement, pour le montrer tout de suite.
     Launch,
+    /// Les pages d'Octave gardées sur l'appareil, pour les montrer tout de suite.
+    Pages,
+    /// Des lignes de l'ancienne base de l'app mobile (jusqu'à la 1.50), reprises une fois.
+    AdoptPages { rows: Vec<String> },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -212,6 +220,8 @@ pub enum FreshnessAnswer {
     Table(FreshnessTable),
     Views(FreshnessViews),
     Launch(Vec<LaunchKept>),
+    Pages(Vec<LaunchKept>),
+    AdoptPages,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -282,6 +292,12 @@ pub fn handle(context: &CoreContext, intent: FreshnessIntent) -> Result<Freshnes
         FreshnessIntent::Table => FreshnessAnswer::Table(table()),
         FreshnessIntent::Views => FreshnessAnswer::Views(views()),
         FreshnessIntent::Launch => FreshnessAnswer::Launch(launch::kept(context)?),
+        FreshnessIntent::Pages => FreshnessAnswer::Pages(pages::kept(context)?),
+        FreshnessIntent::AdoptPages { rows } => {
+            let pages = rows.iter().flat_map(|row| pages_adopt::old_pages(row)).collect();
+            pages::adopt(context, pages);
+            FreshnessAnswer::AdoptPages
+        }
     })
 }
 

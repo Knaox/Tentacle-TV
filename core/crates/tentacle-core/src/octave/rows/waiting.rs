@@ -56,6 +56,9 @@ pub(super) fn remember(context: &CoreContext, answer: &Value) {
         })
         .collect();
     context.with_state(|state: &mut WaitingState| state.0 = Some(waiting));
+    // Un titre gardé sous sa clé d'hier se reconnaît sous celle d'aujourd'hui.
+    let items = answer["items"].as_array().map(Vec::as_slice).unwrap_or_default();
+    crate::octave::offline::book::learn_renames(context, items);
 }
 
 /// Une autre séance.

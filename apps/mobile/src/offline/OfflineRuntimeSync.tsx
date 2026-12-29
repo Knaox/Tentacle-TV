@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useAccountUserId } from "@/family/profiles/profileSessionState";
-import { configureMusicOffline } from "@/octave/offline/keptMusic";
 import { configureEngineSettings } from "@/player/engine/engineSettings";
 import { useAppStorage } from "@/providers/AppStorageContext";
 import { useStorageReady } from "@/providers/StorageReadyContext";
@@ -23,8 +22,6 @@ export function OfflineRuntimeSync() {
   useEffect(() => {
     if (!storageReady) return;
     configureDeviceSettings(storage);
-    // Octave : la musique gardée sait qui est le compte de l'appareil (rien n'est lu ici).
-    configureMusicOffline(storage);
     // Les réglages d'appareil du lecteur (moteur vidéo…) : même stockage, même moment.
     void configureEngineSettings();
   }, [storage, storageReady]);

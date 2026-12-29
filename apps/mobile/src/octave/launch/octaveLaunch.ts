@@ -2,14 +2,13 @@
  * Octave (mobile) — le lancement, décidé UNE fois par chargement du JavaScript,
  * avant l'hydratation du stockage : les clés du mode sont lues directement sur
  * le disque (comme les réglages de l'ouverture, `bootIntro/bootPlan.ts`). Un
- * lancement dans Octave lance aussitôt la lecture du cache gardé : quand la
- * coquille se monte, les pages sont déjà là.
+ * lancement dans Octave lance aussitôt la lecture des pages gardées : quand la
+ * coquille se monte, elles sont déjà là.
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { preloadOctaveCache } from "@tentacle-tv/api-client";
-import "../cache/sqliteOctaveCache";
 import { useSyncExternalStore } from "react";
+import { openKeptPages } from "../offline/pages/keptPages";
 import { launchRedirectOf, launchRedirectPending, NO_LAUNCH_REDIRECT, settleLaunchRedirect, takeLaunchRedirect, type LaunchRedirect } from "./launchRedirect";
 import { NOT_IN_OCTAVE, OCTAVE_LAUNCH_READ_KEYS, decideMobileOctaveLaunch, type MobileOctaveLaunch } from "./octaveLaunchRules";
 
@@ -39,7 +38,7 @@ export function octaveLaunchDecision(): Promise<MobileOctaveLaunch> {
   decision ??= decide().then((launch) => {
     decided = launch;
     setRedirect(launchRedirectOf(launch.inOctave, launch.path));
-    if (launch.inOctave) void preloadOctaveCache();
+    if (launch.inOctave && launch.owner !== null) void openKeptPages(launch.owner);
     return launch;
   });
   return decision;

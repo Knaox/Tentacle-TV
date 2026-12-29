@@ -11,6 +11,7 @@ mod account;
 mod device_settings;
 mod events;
 mod extension;
+mod kept;
 mod library;
 mod lists;
 mod live;
@@ -19,6 +20,8 @@ mod offline;
 mod offline_collection;
 mod offline_keep;
 mod offline_live;
+mod offline_pages;
+pub(crate) mod offline_removal;
 mod offline_sync;
 mod offline_sync_auto;
 mod offline_sync_read;
@@ -40,6 +43,7 @@ pub use events::{FavoriteChange, OctaveEvent};
 pub(in crate::octave) use extension::extension as extension_answer;
 pub(crate) use extension::music_event;
 pub use extension::{ExtensionCall, MusicEventTold};
+pub use kept::{KeptAsk, KeptTold};
 pub use library::{SearchHistoryAsk, SearchHistoryTold, ShelvesAsk, ShelvesTold};
 pub use lists::{
     ListCustomOrderAsk, ListCustomOrderTold, ListPrefsAsk, ListPrefsTold, ListSortAsk, ListSortTold, OrderMergeAsk,
@@ -281,9 +285,17 @@ pub enum OctaveIntent {
     OfflineSyncRun(Box<OfflineSyncRunAsk>),
     /// La tenue à jour tenue par le moteur : allumée (relevé complet), coupée, sa portée.
     OfflineSyncAuto(Box<OfflineSyncAutoAsk>),
-    /// Un geste de l'appareil a changé cette playlist : elle se relit après la rafale.
+    /// Un geste de l'appareil a changé cette playlist : elle se relit après la rafale. `removed` : les titres qu'il en a fait
+    /// partir (leurs clés), quand ce n'est pas `playlistRemove` qui l'a fait.
     #[serde(rename_all = "camelCase")]
-    OfflineSyncSignal { playlist_id: String },
+    OfflineSyncSignal {
+        playlist_id: String,
+        #[serde(default)]
+        #[ts(optional)]
+        removed: Option<Vec<String>>,
+    },
+    /// La musique gardée d'un téléphone, par petits morceaux : ses marques, sa page, sa file, ses gestes (`what` dit quoi).
+    Kept(Box<KeptAsk>),
     /// L'import d'une playlist d'un autre service : ce qui est collé, le départ, le suivi.
     Import(Box<super::import::door::ImportAsk>),
     /// Les bornes de la transition douce, son défaut et sa clé de stockage.
@@ -375,6 +387,7 @@ pub enum OctaveAnswer {
     OfflineSyncRun(OfflineSyncRunTold),
     OfflineSyncAuto(bool),
     OfflineSyncSignal(bool),
+    Kept(Box<KeptTold>),
     Import(Box<super::import::door::ImportTold>),
     ArtworkSources(Vec<String>),
     CrossfadeLimits(screen::CrossfadeLimits),
@@ -398,6 +411,8 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         }
         OctaveIntent::OrderFlush => {
             outbox_driver::flush(context).await;
+            // Les ordres d'ici partis, ceux du compte : les playlists gardées s'ouvriront dedans, sans réseau.
+            offline_pages::refresh(context);
             OctaveAnswer::OrderFlush
         }
         OctaveIntent::OrderPending => OctaveAnswer::OrderPending(outbox_driver::pending(context).await),
@@ -504,12 +519,19 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
             offline_sync_auto::configure(context, *ask);
             OctaveAnswer::OfflineSyncAuto(true)
         }
-        OctaveIntent::OfflineSyncSignal { playlist_id } => {
-            offline_sync_auto::signal_playlist(context, &playlist_id);
+        OctaveIntent::OfflineSyncSignal { playlist_id, removed } => {
+            match removed.filter(|keys| !keys.is_empty()) {
+                Some(keys) => {
+                    offline_removal::note_gone(context, &playlist_id, keys);
+                    offline_removal::settle(context, &playlist_id);
+                }
+                None => offline_sync_auto::signal_playlist(context, &playlist_id),
+            }
             OctaveAnswer::OfflineSyncSignal(true)
         }
         OctaveIntent::PlaylistSharing => OctaveAnswer::PlaylistSharing(sharing::playlist_sharing(context).await),
         OctaveIntent::OfflineLive(ask) => OctaveAnswer::OfflineLive(Box::new(offline_live::live(context, *ask).await)),
+        OctaveIntent::Kept(ask) => OctaveAnswer::Kept(Box::new(kept::kept(context, *ask).await?)),
         OctaveIntent::Import(ask) => OctaveAnswer::Import(Box::new(super::import::door::import(context, *ask).await)),
         OctaveIntent::CrossfadeLimits => OctaveAnswer::CrossfadeLimits(screen::crossfade_limits()),
         OctaveIntent::PlaceSuggestions(ask) => OctaveAnswer::PlaceSuggestions(screen::place_suggestions(&ask)),
