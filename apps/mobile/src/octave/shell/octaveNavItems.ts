@@ -2,7 +2,7 @@
  * Octave (mobile) — les onglets du mode. La colonne (tablette) les liste tous ; la barre du téléphone met la RECHERCHE à part, dans la
  * loupe. « Hors ligne » (« Sur cet appareil ») n'est montré qu'avec le droit du compte de l'appareil (`useOfflineTab`).
  */
-import type { OctaveTab } from "@tentacle-tv/shared/octave/mode";
+import type { OctaveTab } from "../route/octavePaths";
 
 export interface OctaveNavItem {
   tab: OctaveTab;

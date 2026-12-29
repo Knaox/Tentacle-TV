@@ -14,7 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { attachOctaveCache, isOctaveCacheHydrated, octaveCacheBackend, octaveCacheHydration, type OctaveQueryClientLike } from "@tentacle-tv/api-client";
 import { markBoot } from "@/bootIntro/bootTimeline";
 import { useTheme } from "@/theme";
-import { currentOctaveOwner } from "./octavePageStore";
+import { currentOctaveOwner } from "../mode/octaveOwner";
 import "./sqliteOctaveCache";
 
 export const HYDRATE_WAIT_MS = 200;

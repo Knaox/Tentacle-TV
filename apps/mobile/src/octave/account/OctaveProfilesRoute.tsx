@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "../route/octavePaths";
 import { FamilyBody } from "@/family/page/FamilyPane";
 import { GiantTitle, Txt } from "@/kit";
 import { PageHead } from "@/kit/shell";

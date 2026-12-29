@@ -1,15 +1,16 @@
 /**
- * Octave (mobile) — un réglage de l'APPAREIL sur le stockage préchargé (`RNStorageAdapter`) : lu une fois quand
- * le stockage est prêt (`configureOctaveSettings`, à la racine après l'hydratation), puis gardé en mémoire et
- * suivi par `useSyncExternalStore`. Les lectures (défauts compris) sont celles du partagé
- * (`@tentacle-tv/shared/octave` › `octaveDeviceSettings.ts`) : les mêmes que le bureau, jamais une copie.
+ * Octave (mobile) — un réglage de l'APPAREIL : lu une fois du stockage préchargé (`configureOctaveSettings`, à la racine, avant que
+ * le moteur soit là : la première image en dépend), puis tenu en mémoire et suivi par `useSyncExternalStore`. L'écriture est au
+ * moteur (`sendOctaveSetting`).
  *
- * ⚠️ Chaque clé doit être dans `STORAGE_KEYS` (`storage/RNStorageAdapter.ts`) : sinon elle s'écrit mais n'est
- * jamais relue au lancement suivant.
+ * ⚠️ Chaque clé doit être dans `STORAGE_KEYS` (`storage/storageKeys.ts`) et dans `ENGINE_KEYS` (`core/engineKeys.ts`) : sinon elle
+ * n'est jamais relue au lancement suivant, ou jamais écrite.
  */
 
 import { useSyncExternalStore } from "react";
 import type { StorageAdapter } from "@tentacle-tv/api-client";
+import type { OctaveDeviceSettingWrite } from "@tentacle-tv/core/generated/octave/OctaveDeviceSettingWrite";
+import { sendOctaveSetting } from "./sendOctaveSetting";
 
 type Reader = Pick<StorageAdapter, "getItem">;
 
@@ -24,25 +25,23 @@ interface Spec<T> {
   key: string;
   /** La valeur gardée → la valeur en vigueur (défaut compris) ; `storage` pour un réglage qui hérite d'un autre. */
   read: (raw: string | null, storage: Reader) => T;
-  /** La valeur à écrire ; `null` : retirer la clé (le défaut ne s'écrit pas). */
-  write: (value: T) => string | null;
+  /** Le réglage tel que le moteur l'écrit. */
+  write: (value: T) => OctaveDeviceSettingWrite;
 }
 
-let storage: StorageAdapter | null = null;
+let storage: Reader | null = null;
 const reloads: Array<() => void> = [];
 
 export function deviceSetting<T>({ key, read, write }: Spec<T>): DeviceSetting<T> {
-  const empty: Reader = { getItem: () => null };
-  let value = read(null, empty);
+  let value = read(null, { getItem: () => null });
   const listeners = new Set<() => void>();
-  const notify = () => {
+  const show = (next: T) => {
+    value = next;
     for (const listener of [...listeners]) listener();
   };
   reloads.push(() => {
     const next = storage ? read(storage.getItem(key), storage) : value;
-    if (Object.is(next, value)) return;
-    value = next;
-    notify();
+    if (!Object.is(next, value)) show(next);
   });
   const get = () => value;
   const subscribe = (listener: () => void) => {
@@ -55,31 +54,16 @@ export function deviceSetting<T>({ key, read, write }: Spec<T>): DeviceSetting<T
     get,
     set(next) {
       if (Object.is(next, value)) return;
-      value = next;
-      const raw = write(next);
-      try {
-        if (raw === null) storage?.removeItem(key);
-        else storage?.setItem(key, raw);
-      } catch {
-        /* stockage refusé : le choix vaut jusqu'au prochain lancement */
-      }
-      notify();
+      show(next);
+      sendOctaveSetting(write(next));
     },
     subscribe,
     use: () => useSyncExternalStore(subscribe, get, get),
   };
 }
 
-/** Le stockage de l'appareil, une fois prêt ; null avant (le défaut vaut). */
-export const deviceStorage = (): StorageAdapter | null => storage;
-
-/** Un magasin d'ailleurs (le partagé) relit sa clé quand le stockage est prêt. */
-export function onDeviceStorageReady(reload: () => void): void {
-  reloads.push(reload);
-}
-
 /** Le stockage est prêt (hydraté) : chaque réglage relit sa clé. */
-export function configureOctaveSettings(adapter: StorageAdapter): void {
+export function configureOctaveSettings(adapter: Reader): void {
   storage = adapter;
   for (const reload of reloads) reload();
 }

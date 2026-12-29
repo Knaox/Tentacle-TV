@@ -5,7 +5,7 @@
  * de Tentacle. Règle pure (`profileSwitchPaths.test.ts`) ; l'appelant passe `isOctaveMode()`.
  */
 
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "../route/octavePaths";
 
 export const TENTACLE_HOME_PATH = "/(tabs)";
 export const TENTACLE_FAMILY_PATH = "/family";

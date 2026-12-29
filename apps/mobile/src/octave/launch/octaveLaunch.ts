@@ -28,7 +28,7 @@ function setRedirect(next: LaunchRedirect): void {
 async function decide(): Promise<MobileOctaveLaunch> {
   try {
     const pairs = await AsyncStorage.multiGet([...OCTAVE_LAUNCH_READ_KEYS]);
-    return decideMobileOctaveLaunch(Object.fromEntries(pairs), Date.now());
+    return decideMobileOctaveLaunch(Object.fromEntries(pairs));
   } catch {
     return NOT_IN_OCTAVE;
   }
