@@ -27,7 +27,6 @@ import { NoPull, useScreenScroll } from "@/kit/navigation";
 import { useShellInsets } from "@/kit/shell";
 import { useHeaderFace } from "@/kit/shell/shellStore";
 import { useCounts } from "@/hooks/useCounts";
-import { useDataSaverActive } from "@/offline/useDataSaver";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { LibraryEdge } from "./LibraryEdge";
 import { keepPlace, placeOf } from "./libraryMemory";
@@ -94,7 +93,7 @@ function Body({ library, headY, slide, remember = false, aimed, setAimed }: Libr
   ), [id, remember]);
   const browse = useBrowse(id, memory);
   const { state, sorts, apply } = browse;
-  const wall = useWall(id, state, images, useDataSaverActive());
+  const wall = useWall(id, state, images);
   useHandsOff(scrollY, wall.hold);
   usePlace({ id, remember, scroll, top, sky: insets.top, titles: wall.tiles.length, whole: wall.tiles.length >= wall.total, asked: state ? JSON.stringify(state) : null });
   useAnimatedReaction(() => scrollY.value, (y) => { if (headY) headY.value = y; }, [headY]);

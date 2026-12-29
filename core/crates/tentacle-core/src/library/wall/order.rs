@@ -26,6 +26,21 @@ pub struct WallOrder {
     pub ribbon: Option<WallRibbon>,
     /// Les petites images à lire (`appearance.learn`), celles qu'on regarde d'abord. Vide : l'ordre est le bon.
     pub wants: Vec<String>,
+    /// De quels titres c'est l'ordre : deux ordres du même mur ont le même, et le plus récent (`at`) sait le plus de couleurs.
+    pub of: u32,
+    /// Quand il a été rangé (millisecondes).
+    #[ts(type = "number")]
+    pub at: i64,
+}
+
+/// L'empreinte d'un ensemble de titres, quel que soit leur ordre. PUR.
+fn print_of(posters: &[(String, Option<String>)]) -> u32 {
+    let one = |key: &str| {
+        (key.bytes()).fold(0x811c_9dc5_u32, |hash, byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+        })
+    };
+    posters.iter().fold(0, |all, (key, _)| one(key).wrapping_add(all))
 }
 
 /// Ce qu'on retient d'un mur montré : assez pour le ranger de nouveau.
@@ -67,6 +82,8 @@ fn order_of(posters: &[(String, Option<String>)], tones: &[Option<Tone>], revers
         keys: ranks.iter().map(|rank| posters[*rank].0.clone()).collect(),
         ribbon: ribbon_of(&known, total),
         wants: Vec::new(),
+        of: print_of(posters),
+        at: 0,
     }
 }
 
@@ -87,6 +104,7 @@ pub(super) fn arranged(context: &CoreContext, wall: &ShownWall, reversed: bool) 
     let total = if wall.whole && !missing { toned } else { wall.total };
     let mut order = order_of(&wall.posters, &tones, reversed, total);
     let small = |(at, wanted): (usize, &bool)| wanted.then(|| wall.posters[at].1.as_deref().map(arrange::small));
+    order.at = context.now_ms();
     order.wants = wanted.iter().enumerate().filter_map(small).flatten().collect();
     order
 }
