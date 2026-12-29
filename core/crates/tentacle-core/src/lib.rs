@@ -41,6 +41,7 @@ pub mod playback;
 pub mod probe;
 pub mod session;
 pub mod setup;
+pub mod sound;
 pub mod state;
 pub mod storage;
 pub mod text;
