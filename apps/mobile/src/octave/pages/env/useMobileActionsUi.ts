@@ -6,20 +6,21 @@
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { likeOverrideOf, useBulkTrackGestures, useTrackActions, type BulkTrackGestures, type OctaveActionsUi, type TrackActions } from "@tentacle-tv/api-client";
-import { cancelKeptRemoval, scheduleKeptRemoval } from "../../offline/keptPlaylistRemoval";
+import { askCore, likeOverrideOf, useBulkTrackGestures, useTrackActions, type BulkTrackGestures, type OctaveActionsUi, type TrackActions, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import { showNotice } from "./notices";
 import { useDeviceStore, useOctavePagesProvider } from "./pagesEnv";
 import { usePagesPlayer } from "./pagesPlayer";
 
+/** Un titre qui quitte une playlist gardée quitte aussi l'appareil, une fois l'avis « Annuler » passé, sauf s'il est gardé ailleurs : au moteur. */
+const removedFromPlaylist: OctaveActionsUi["onRemovedFromPlaylist"] = (playlistId, tracks, stillListed) => {
+  const removed = tracks.map((track) => track.key).filter((key) => !stillListed.has(key));
+  void whenCoreDoorSettled().then((door) => door && askCore(door, { domain: "octave", type: "offlineSyncSignal", playlistId, removed }));
+};
+
 export function useMobileActionsUi(): OctaveActionsUi {
   const { t } = useTranslation("music");
   const store = useDeviceStore();
-  // Un titre qui quitte une playlist gardée quitte aussi l'appareil, sauf s'il est gardé ailleurs.
-  return useMemo(
-    () => ({ t: t as OctaveActionsUi["t"], notify: showNotice, store, onRemovedFromPlaylist: scheduleKeptRemoval, onRestoredToPlaylist: cancelKeptRemoval }),
-    [t, store],
-  );
+  return useMemo(() => ({ t: t as OctaveActionsUi["t"], notify: showNotice, store, onRemovedFromPlaylist: removedFromPlaylist }), [t, store]);
 }
 
 /** Les gestes sur un titre (cœur, playlists), branchés sur l'extension et le lecteur du mobile. */
