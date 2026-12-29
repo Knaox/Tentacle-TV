@@ -23,7 +23,7 @@ fn a_kept_title_goes_from_the_queue_to_the_device() {
         "request": {
             "url": "https://tentacle.test/api/downloads/original/film?mediaSourceId=ms1",
             "headers": { "Authorization": format!("Bearer {TEST_TOKEN}") },
-            "partPath": format!("{FINAL}.part"), "resumeFrom": 0, "forgetResumeState": false,
+            "partPath": format!("{FINAL}.part"), "resumeFrom": 0, "forgetResumeState": false, "cellular": true,
         },
     });
     assert_eq!(events[1], expected);

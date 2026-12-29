@@ -131,7 +131,7 @@ final class TransferPilot: NSObject {
     if let adopted = running.first(where: { $0.state == .running || $0.state == .suspended }) {
       task = adopted
       // Remise par un lancement d'avant, sous l'autre règle (toujours permise avant la 1.55) : elle change.
-      flight.changing = Self.cellular(of: adopted) != cellular
+      flight.changing = Self.mustChange(adopted, to: cellular)
     } else if let resume = part.takeResumeData().flatMap({ ResumeToken.with(cellular: cellular, $0) }) {
       task = session.downloadTask(withResumeData: resume)
     } else {
@@ -149,12 +149,22 @@ final class TransferPilot: NSObject {
     (task.originalRequest ?? task.currentRequest)?.allowsCellularAccess ?? true
   }
 
+  /// Interdire les données mobiles passe avant l'avance. Les permettre, non : une réponse qui ne se reprend pas (un
+  /// transcodage tiré en direct d'un vieux serveur) repartirait de zéro pour un droit dont elle n'a peut-être pas besoin.
+  private static func mustChange(_ task: URLSessionTask, to cellular: Bool) -> Bool {
+    guard Self.cellular(of: task) != cellular else { return false }
+    guard cellular, task.countOfBytesReceived > 0, let answer = task.response as? HTTPURLResponse else { return true }
+    let resumable = answer.value(forHTTPHeaderField: "Accept-Ranges") == "bytes"
+    return resumable && ["ETag", "Last-Modified"].contains { answer.value(forHTTPHeaderField: $0) != nil }
+  }
+
   /// La règle des données mobiles a changé. Une tâche déjà remise garde la sienne : elle s'arrête, et repart d'où
   /// elle en était (`didCompleteWithError`). Le moteur n'en sait rien : pour lui, le transfert ne s'est pas arrêté.
   private func change(_ fileId: Int64, cellular: Bool) {
     guard var flight = flights[fileId], flight.call?.allowsCellularAccess != cellular else { return }
     flight.call?.allowsCellularAccess = cellular
-    let stops = flight.task != nil && !flight.changing && !flight.paused && !flight.canceled
+    let must = flight.task.map { Self.mustChange($0, to: cellular) } ?? false
+    let stops = must && !flight.changing && !flight.paused && !flight.canceled
     if stops { flight.changing = true }
     flights[fileId] = flight
     if stops { flight.task?.cancel(byProducingResumeData: { _ in }) }
