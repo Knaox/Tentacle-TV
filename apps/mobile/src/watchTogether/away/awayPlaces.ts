@@ -1,6 +1,5 @@
 /** Où la soirée se rappelle à soi : partout, sauf là où elle est déjà à l'écran, et sauf dans la musique. Pur. */
-import { isPlayerPath } from "@tentacle-tv/shared";
-import { HALL } from "../session/roomAddresses";
+import { HALL, isPlayerPath } from "../session/roomAddresses";
 
 export interface AwayPlace {
   /** Les messages reçus paraissent en passant. */

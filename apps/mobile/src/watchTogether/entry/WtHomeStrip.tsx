@@ -1,57 +1,50 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { runOnJS, useAnimatedReaction } from "react-native-reanimated";
 import { useIsFocused } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import { useCoreFeature } from "@tentacle-tv/api-client";
+import type { WtHomeStripKind } from "@tentacle-tv/core/generated/WtHomeStripKind";
 import { Button, CountBadge, Gutter, Icon, Press, RoundButton, Txt, useKitSize, useSkin } from "@/kit";
 import { useWatchedPage } from "@/kit/shell/pageUnder";
+import { useSay } from "@/utils/said";
 import { setDoorCarried } from "../away/doorStore";
-import { KIND_KEY } from "../affinity/affinityWords";
 import { enterRoom } from "../session/enterRoom";
-import { askAffinity, doInRoom } from "../session/roomDoor";
+import { askAffinity, askRoom, doInRoom } from "../session/roomDoor";
 import { openAffinityPage, openHall } from "../session/roomPaths";
 import { setRoomSheet } from "../session/roomSheets";
-import { useAffinityView, useRoomChat, useRoomSession } from "../session/roomStore";
-import { homeStripKind, type HomeStripKind } from "./homeStripModel";
+import { useRoomAround, useRoomChat, useRoomSession } from "../session/roomStore";
 
-interface Line {
-  text: string;
-  action: string;
+interface Gestures {
   act: () => void;
   /** Toucher la ligne ailleurs que son bouton. */
   open?: () => void;
   dismiss?: () => void;
 }
 
+/** Laquelle se montre et ce qu'elle dit, c'est au moteur (`watch_together/around/strip.rs`) ; où elle mène, à l'app. */
+const GESTURES: Readonly<Record<WtHomeStripKind, Gestures>> = {
+  affinity: { act: openAffinityPage, dismiss: () => void askAffinity({ type: "pillDismiss" }) },
+  playing: { act: () => void doInRoom({ type: "sessionJoinPlayback" }), open: openHall },
+  group: { act: openHall },
+  invites: { act: () => setRoomSheet("inbox") },
+  elsewhere: { act: () => void enterRoom({ type: "sessionJoinHere" }, "elsewhereJoinFailed"), dismiss: () => void askRoom({ type: "aroundElsewhereHide" }) },
+};
+
 /** La soirée, à l'accueil : une ligne et son geste. Rien quand il n'y a ni groupe, ni invitation. */
 export const WtHomeStrip = memo(function WtHomeStrip() {
   const { t } = useTranslation("watchTogether");
+  const { say } = useSay();
   const { styles } = useSkin();
   const session = useRoomSession();
-  const pill = useAffinityView()?.pill ?? null;
+  const strip = useRoomAround()?.strip ?? null;
   const talks = useCoreFeature("watchTogether.chat") && session?.isInGroup === true;
   const unread = useRoomChat()?.unread ?? 0;
   useCarriesDoor(talks);
-  const [hidden, setHidden] = useState<string | null>(null);
-  const group = session?.elsewhere?.groupId ?? null;
-  const kind = homeStripKind(session, pill, group !== null && group === hidden);
-  if (!kind || !session) return null;
-  const label = session.elsewhereLabel;
-  const lines: Record<HomeStripKind, Line> = {
-    affinity: {
-      text: pill ? t("affinityPillInvite", { name: session.places.find((place) => place.userId === pill.startedBy)?.name ?? "", kind: t(KIND_KEY[pill.kind]) }) : "", action: t("affinityJoin"),
-      act: openAffinityPage, dismiss: () => void askAffinity({ type: "pillDismiss" }),
-    },
-    playing: { text: t("groupPlaybackActive"), action: t("rejoin"), act: () => void doInRoom({ type: "sessionJoinPlayback" }), open: openHall },
-    group: { text: t("yourGroup"), action: t("openRoom"), act: openHall },
-    invites: { text: t("invitations"), action: String(session.invites.length), act: () => setRoomSheet("inbox") },
-    elsewhere: {
-      text: label ? t(label.key, label.params) : "", action: t("elsewhereJoinHere"),
-      act: () => void enterRoom({ type: "sessionJoinHere" }, "elsewhereJoinFailed"), dismiss: () => setHidden(group),
-    },
-  };
-  const { text, action, act, open = act, dismiss } = lines[kind];
+  if (!strip) return null;
+  const { kind } = strip;
+  const text = say(strip.text);
+  const { act, open = act, dismiss } = GESTURES[kind];
   return (
     <Gutter style={st.wrap}>
       <View style={st.strip} testID={`wt-home-${kind}`}>
@@ -66,8 +59,8 @@ export const WtHomeStrip = memo(function WtHomeStrip() {
             {unread > 0 ? <View pointerEvents="none" style={st.count}><CountBadge count={unread} /></View> : null}
           </View>
         ) : null}
-        <Button size="small" onPress={act} testID="wt-home-action">{action}</Button>
-        {dismiss ? <Press label={t("affinityDismiss")} onPress={dismiss} style={st.dismiss}><Icon name="x-bold" size={14} tone="ink3" /></Press> : null}
+        <Button size="small" onPress={act} testID="wt-home-action">{say(strip.action)}</Button>
+        {strip.dismissible && dismiss ? <Press label={t("affinityDismiss")} onPress={dismiss} style={st.dismiss}><Icon name="x-bold" size={14} tone="ink3" /></Press> : null}
       </View>
     </Gutter>
   );

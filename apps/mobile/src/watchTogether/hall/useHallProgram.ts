@@ -1,9 +1,7 @@
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "@tentacle-tv/api-client";
 import { titleSheetIntent } from "@/title/useTitleGestures";
 import { sheetNote } from "@/title/titleWords";
-import { putOn } from "../session/roomGate";
 import { useRoomSession } from "../session/roomStore";
 
 export interface HallProgram {
@@ -21,9 +19,6 @@ export function useHallProgram(): HallProgram | null | undefined {
   const session = useRoomSession();
   const itemId = session?.isInGroup ? session.shownItemId : null;
   const { data: view, status } = useCoreQuery(itemId ? titleSheetIntent(itemId) : null);
-  // Une série choisie sans son épisode : la salle montre celui qui se lira, l'entamé ou le premier pas vu.
-  const episode = view?.kind === "Series" && view.id === session?.waitingItemId ? view.play?.itemId : undefined;
-  useEffect(() => { if (episode) putOn({ itemId: episode }); }, [episode]);
   if (!itemId) return null;
   if (!view || view.id !== itemId) return status === "refused" ? null : undefined;
   const { seasonNumber: season, episodeNumber } = view;

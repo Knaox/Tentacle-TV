@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { usePathname } from "expo-router";
-import { isHomePath } from "@tentacle-tv/shared";
 import { SkinProvider } from "@/kit";
 import { useStartupOverlaysQuiet } from "@/startup/useStartupOverlay";
 import { ChatSheet } from "./chat/ChatSheet";
 import { InboxSheet } from "./invite/InboxSheet";
 import { InviteSheet } from "./invite/InviteSheet";
 import { askRoom } from "./session/roomDoor";
+import { isHomePath } from "./session/roomPaths";
 import { setRoomSheet, useRoomSheet } from "./session/roomSheets";
 import { useRoomSession } from "./session/roomStore";
 

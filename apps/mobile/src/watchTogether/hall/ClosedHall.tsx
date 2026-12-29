@@ -28,7 +28,7 @@ export const ClosedHall = memo(function ClosedHall({ session }: { session: WtSes
     <View>
       {invites.length > 0 ? <View style={st.invites}><Lines>{invites.map((invite) => <InviteCard key={invite.inviteId} invite={invite} />)}</Lines></View> : null}
       <GiantTitle size="page" lines={3} max={pad ? 72 : 52}>{elsewhere ? t(elsewhere.key, elsewhere.params) : t("hallTitle")}</GiantTitle>
-      <Txt tone="ink2" style={st.words}>{t(elsewhere ? "hallElsewhereHint" : mayCreate ? "hallClosedHint" : "joinOnlyHint")}</Txt>
+      <Txt tone="ink2" style={st.words}>{t(session.hall.closed as "hallClosedHint")}</Txt>
       <View style={pad ? st.gesturesPad : st.gestures}>
         {elsewhere || mayCreate ? (
           <Button kind={invites.length > 0 ? "plain" : "action"} size="big" wide={!pad} icon={elsewhere ? "device_mobile-regular" : "plus-bold"} busy={busy} onPress={() => void enter()} testID="wt-create">

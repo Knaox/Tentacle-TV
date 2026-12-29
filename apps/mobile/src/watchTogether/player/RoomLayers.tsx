@@ -3,10 +3,10 @@ import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Face, Spinner, Txt } from "@/kit";
 import { GRAPHITE_CARD, type PlayerLayout } from "@/player/screen/screenTokens";
+import { useSay } from "@/utils/said";
 import { ReactionBubbles } from "../chat/ReactionBubbles";
-import { useWtNotices } from "../notices/wtNotices";
 import { useFaceOf } from "../session/useFaceOf";
-import { useRoomChat, useRoomSession } from "../session/roomStore";
+import { useRoomAround, useRoomChat, useRoomSession } from "../session/roomStore";
 import type { RoomChrome } from "./useRoomChrome";
 
 /**
@@ -17,7 +17,8 @@ export const RoomLayers = memo(function RoomLayers({ chrome, layout, controls }:
   const { t } = useTranslation("watchTogether");
   const session = useRoomSession();
   const chat = useRoomChat();
-  const notices = useWtNotices();
+  const notices = useRoomAround()?.notices ?? [];
+  const { say } = useSay();
   if (!chrome.active) return null;
   const reading = chrome.open && chrome.tab === "chat";
   const waiting = session?.waiting ?? null;
@@ -34,7 +35,7 @@ export const RoomLayers = memo(function RoomLayers({ chrome, layout, controls }:
       ) : null}
       {notices.length + messages.length > 0 || typing ? (
         <View pointerEvents="none" style={[st.notes, { left: layout.left, bottom: foot }]}>
-          {notices.map((notice) => <View key={`n${notice.id}`} style={st.note} accessibilityLiveRegion="polite"><Txt kind="note" tone={notice.kind === "error" ? "bad" : "ink"} lines={2}>{notice.text}</Txt></View>)}
+          {notices.map((notice) => <View key={`n${notice.id}`} style={st.note} accessibilityLiveRegion="polite"><Txt kind="note" tone={notice.tone === "error" ? "bad" : "ink"} lines={2}>{say(notice.text)}</Txt></View>)}
           {messages.map(({ id, userId, username, text, from, header }) => (
             <Preview key={id} userId={userId} name={from === "admin" ? t("chatAdmin") : username} text={header ? `${header} — ${text}` : text} />
           ))}
