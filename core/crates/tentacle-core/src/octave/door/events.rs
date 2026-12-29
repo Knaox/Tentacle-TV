@@ -6,6 +6,9 @@ use ts_rs::TS;
 use crate::octave::import::flow::ImportView;
 use crate::octave::listening::widget::WidgetNews;
 use crate::octave::mode::now::ModeNow;
+use crate::octave::offline::book::button::KeptButtonNews;
+use crate::octave::offline::book::marks::KeptNews;
+use crate::octave::offline::book::transfers::KeptTransfers;
 use crate::octave::playability::LearnedPlayability;
 use crate::octave::player::{EngineCommand, PlayerSnapshot};
 use crate::octave::releases::ReleasesView;
@@ -63,6 +66,12 @@ pub enum OctaveEvent {
     ModeChanged { view: ModeNow },
     /// L'import d'une sortie a fait un pas (`octave.releases`).
     ReleasesChanged { view: Box<ReleasesView> },
+    /// Des titres gardés ont changé (arrivés, retirés, un peu plus loin) : seules leurs rangées se redessinent.
+    Kept { news: KeptNews },
+    /// « Garder », sur la page ouverte d'une collection (`octave.kept › follow`).
+    KeptButton { news: KeptButtonNews },
+    /// La file des transferts, pour l'écran qui la montre (`octave.kept › watch`).
+    KeptTransfers { transfers: KeptTransfers },
     /// Un geste a visé un titre indisponible : l'application le dit dans son avis.
     TrackUnavailable {
         #[ts(type = "Record<string, unknown> | null")]

@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/kit";
 import { KeepLikedButton } from "../../offline/KeepLikedButton";
 import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
-import { useOfflinePage } from "../../offline/useOfflinePage";
+import { LIKED_COLLECTION, useOfflinePage } from "../../offline/useOfflinePage";
 import { CollectionHead, MetaLine } from "../../pages/entity/CollectionHead";
 import { PageProblem } from "../../pages/entity/PageProblem";
 import { useCountAndDuration } from "../../pages/entity/useCountAndDuration";
@@ -21,9 +21,6 @@ import { LikedArt } from "../../pages/ui/LikedArt";
 import { useListPage } from "../data/useListPage";
 import { ListPage } from "./ListPage";
 
-/** La collection gardée des titres likés, sur l'appareil. */
-const KEPT_LIKED = ["playlist:liked"] as const;
-
 export function OctaveLikedScreen() {
   const { t } = useTranslation("music");
   const player = usePagesPlayer();
@@ -31,7 +28,7 @@ export function OctaveLikedScreen() {
   const list = useListPage("liked");
   const { page: view, status } = list;
   const tracks = useMemo(() => list.rows.map((row) => row.track), [list.rows]);
-  const page = useOfflinePage({ data: view, isPending: status === "loading", isError: status === "refused" }, KEPT_LIKED);
+  const page = useOfflinePage({ data: view, isPending: status === "loading", isError: status === "refused" }, [LIKED_COLLECTION]);
   const meta = useCountAndDuration(view?.total ?? 0, view?.durationMs ?? 0);
 
   // Hors ligne sans la liste gardée : les titres likés gardés sur l'appareil, sinon la page le dit.

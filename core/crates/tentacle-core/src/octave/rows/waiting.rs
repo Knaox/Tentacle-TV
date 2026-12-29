@@ -101,6 +101,9 @@ pub(super) fn remember(context: &CoreContext, answer: &Value) {
         }
     }
     context.with_state(|state: &mut WaitingState| (state.0, state.1) = (Some(waiting), counts));
+    // Un titre gardé sous sa clé d'hier se reconnaît sous celle d'aujourd'hui.
+    let items = answer["items"].as_array().map(Vec::as_slice).unwrap_or_default();
+    crate::octave::offline::book::learn_renames(context, items);
 }
 
 /// Ce que la bibliothèque ou le compte a changé : à redemander.

@@ -13,7 +13,7 @@
 //! Ces champs sont à l'écran, pas au titre : un titre qui revient au moteur (la file, une copie à garder) les perd
 //! (`DRESSED`, `track.rs`).
 //!
-//! Hors ligne : la dernière réponse gardée sur l'appareil (`freshness::pages`), ses rangées rhabillées ; jamais vue, un refus
+//! Ce que le serveur rend ici se garde, quelle que soit la vue qui l'a demandé. Hors ligne : la dernière réponse gardée sur l'appareil (`freshness::pages`), ses rangées rhabillées ; jamais vue, un refus
 //! (`unreachable`).
 
 pub mod cover;
@@ -28,6 +28,7 @@ use serde_json::Value;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::freshness::pages;
 use crate::octave::door::ExtensionCall;
 use crate::octave::extension::{MusicProvider, provider::read_extension};
 use crate::octave::net::{self, MusicCall};
@@ -85,10 +86,23 @@ pub(crate) fn dress_again(context: &CoreContext, answer: &mut Value) {
 
 /// Sans réseau : ce que cette liste montrait la dernière fois.
 fn last_seen(context: &CoreContext, of_type: &str, call: &impl serde::Serialize) -> Result<Value, Refusal> {
-    let mut answer = crate::freshness::pages::of_call(context, of_type, call).ok_or(OFFLINE)?;
+    let mut answer = pages::of_call(context, of_type, call).ok_or(OFFLINE)?;
     // Ce qui se lit a pu changer depuis, et une page reprise d'une app d'avant n'avait pas d'habits.
     dress_again(context, &mut answer);
     Ok(answer)
+}
+
+/// Le serveur ne répond plus, et rien ne l'a encore constaté (un lancement sans réseau) : la page déjà vue, plutôt qu'une panne.
+fn unless_seen(
+    context: &CoreContext,
+    of_type: &str,
+    call: &impl serde::Serialize,
+    refusal: Refusal,
+) -> Result<Value, Refusal> {
+    match refusal.0 {
+        "unreachable" | "timeout" | "transport" => last_seen(context, of_type, call).map_err(|_| refusal),
+        _ => Err(refusal),
+    }
 }
 
 /// Une liste de la bibliothèque, ses rangées prêtes.
@@ -99,23 +113,36 @@ pub async fn music_rows(context: &CoreContext, call: MusicCall) -> Result<Value,
     if crate::connectivity::offline_now(context) {
         return last_seen(context, "musicRows", &call);
     }
-    let mut answer = net::run(context, call.clone()).await?;
+    let mut answer = match net::run(context, call.clone()).await {
+        Ok(answer) => answer,
+        Err(refusal) => return unless_seen(context, "musicRows", &call, refusal),
+    };
     if matches!(call, MusicCall::Home | MusicCall::Playlists | MusicCall::Shelves) {
         waiting::known(context).await;
     }
     dress::dress(context, &mut answer);
-    crate::freshness::pages::keep_call(context, "musicRows", &call, &answer);
+    pages::keep_call(context, "musicRows", &call, &answer);
     Ok(answer)
 }
 
 /// Une liste de l'extension de musique, ses rangées prêtes, ce que la bibliothèque a déjà reconnu. `null` : elle n'en sert
 /// pas. Un refus : on ne sait pas (la liste des extensions, ou elle, n'a pas répondu).
 pub async fn extension_rows(context: &CoreContext, call: ExtensionCall) -> Result<Value, Refusal> {
-    if crate::connectivity::offline_now(context) {
-        return last_seen(context, "extensionRows", &call);
-    }
-    let provider = read_extension(context).await?;
-    let mut answer = raw(context, provider.as_ref(), &call).await?;
+    let told = if crate::connectivity::offline_now(context) {
+        Err(OFFLINE)
+    } else {
+        told_by_extension(context, &call).await
+    };
+    let mut answer = match told {
+        Ok(answer) => answer,
+        Err(refusal) => {
+            let answer = unless_seen(context, "extensionRows", &call, refusal)?;
+            if matches!(call, ExtensionCall::Pending) {
+                waiting::remember(context, &answer);
+            }
+            return Ok(answer);
+        }
+    };
     match &call {
         ExtensionCall::Album { .. } => owned::in_album(context, &mut answer).await,
         ExtensionCall::Artist { .. } => owned::in_artist(context, &mut answer).await,
@@ -125,7 +152,13 @@ pub async fn extension_rows(context: &CoreContext, call: ExtensionCall) -> Resul
         _ => {}
     }
     dress::dress(context, &mut answer);
+    pages::keep_call(context, "extensionRows", &call, &answer);
     Ok(answer)
+}
+
+async fn told_by_extension(context: &CoreContext, call: &ExtensionCall) -> Result<Value, Refusal> {
+    let provider = read_extension(context).await?;
+    raw(context, provider.as_ref(), call).await
 }
 
 /// La réponse de l'extension : celle d'il y a un instant si seule la BIBLIOTHÈQUE a bougé depuis (rien à lui redemander).

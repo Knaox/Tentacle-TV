@@ -29,7 +29,7 @@ interface TrackMenuProps {
 /** La porte du hors ligne vit dans Octave : hors de lui (films, « À l'écoute »), le menu la tient le temps qu'il est ouvert. */
 export const TrackMenu = memo(function TrackMenu(props: TrackMenuProps) {
   const provider = useMusicOfflineProvider();
-  const surface = useMusicOfflineSurface(provider);
+  const surface = useMusicOfflineSurface();
   const value = useMemo(() => ({ provider, surface }), [provider, surface]);
   return <MusicOfflineContext.Provider value={value}><Rows {...props} /></MusicOfflineContext.Provider>;
 });

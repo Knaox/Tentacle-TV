@@ -1,6 +1,6 @@
 //! GÉRER UNE PLAYLIST — `usePlaylistManageGestures.ts`. La supprimer retire l'OBJET playlist de Jellyfin, rien d'autre :
 //! jamais un titre, un fichier ni un album. Ses ajouts en attente s'abandonnent chez l'extension, derrière, quatre à la fois ;
-//! un échec n'arrête pas les autres. La dupliquer ne copie que ses titres de la bibliothèque : ses attentes n'en sont pas.
+//! un échec n'arrête pas les autres. Sa copie gardée quitte l'appareil. La dupliquer ne copie que ses titres de la bibliothèque : ses attentes n'en sont pas.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -10,7 +10,7 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::freshness::{Subject, stale};
 use crate::library::remote::fetch::join_all;
-use crate::octave::door::signal_playlist;
+use crate::octave::door::offline_removal::release_playlist;
 use crate::octave::extension::{MusicProvider, gestures, music_extension};
 use crate::octave::lists::page::facts;
 use crate::octave::net::{self, MusicCall};
@@ -54,14 +54,14 @@ pub async fn playlist_delete(context: &CoreContext, id: &str) -> Result<usize, R
     net::run(context, MusicCall::DeletePlaylist { id: id.to_owned() }).await?;
     facts::drop_list(context, &format!("playlist:{id}"));
     let count = waiting.len();
-    if let Some(provider) = provider.filter(|_| count > 0) {
-        let task = context.clone();
-        context
-            .tasks
-            .spawn(async move { abandon(&task, &provider, &waiting).await });
-    }
-    // La copie gardée hors ligne suit.
-    signal_playlist(context, id);
+    let (task, playlist) = (context.clone(), id.to_owned());
+    context.tasks.spawn(async move {
+        // Ses titres gardés quittent l'appareil, sauf ce qu'une autre playlist ou un geste y retient encore.
+        release_playlist(&task, &playlist).await;
+        if let Some(provider) = provider.filter(|_| count > 0) {
+            abandon(&task, &provider, &waiting).await;
+        }
+    });
     Ok(count)
 }
 

@@ -4,10 +4,9 @@
  * défaut : un menu (les titres qui manquent, réessayer, retirer), jamais un retrait au premier toucher. Rien sans le droit, rien
  * pour une session de profil, rien sans `offline.music`.
  */
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { canKeepTrack, collectionSummary, ownCopies } from "@tentacle-tv/offline-core/music";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { Press, RoundButton, useSkin } from "@/kit";
 import { Menu } from "@/kit/shell";
@@ -16,7 +15,7 @@ import { useOctaveNav } from "../pages/env/nav";
 import { useOfflineSurface } from "./musicOfflineContext";
 import { ProgressRing } from "./ProgressRing";
 import { useKeepGestures } from "./useKeepGestures";
-import { useKeptMusic } from "./useKeptMusic";
+import { useKeptButton } from "./useKeptButton";
 
 export interface KeepCollectionButtonProps {
   kind: "album" | "playlist";
@@ -37,24 +36,20 @@ export const KeepCollectionButton = memo(function KeepCollectionButton(props: Ke
 
 function KeepButton({ kind, collectionKey, title, subtitle = null, tracks, liked = false }: KeepCollectionButtonProps) {
   const { t } = useTranslation("musicOffline");
-  const surface = useOfflineSurface();
-  const kept = useKeptMusic();
   const gestures = useKeepGestures();
   const nav = useOctaveNav();
   const anchor = useRef<View>(null);
   const [open, setOpen] = useState(false);
-  const keys = useMemo(() => tracks.map((track) => track.key), [tracks]);
   const wholeKey = `${kind}:${collectionKey}`;
-  const { phase, done, total, fraction } = collectionSummary(keys, kept.byKey, kept.collections.some((c) => c.key === wholeKey));
-  const keepable = tracks.some((track) => canKeepTrack(track, surface));
-  const collection = { key: wholeKey, kind, title, subtitle, trackKeys: keys };
+  const button = useKeptButton(wholeKey, tracks);
+  if (!button) return null;
+  const { phase, done, total, fraction, keepable, missing } = button;
+  const collection = { key: wholeKey, kind, title, subtitle, trackKeys: tracks.map((track) => track.key) };
   const names = liked ? (["keepLiked", "removeLiked"] as const) : kind === "album" ? (["keepAlbum", "removeAlbum"] as const) : (["keepPlaylist", "removePlaylist"] as const);
 
   if (phase === "none") return keepable ? <RoundButton icon="arrow_line_down-regular" label={t(names[0])} onPress={() => void gestures.keep(tracks, collection)} /> : null;
   if (phase === "progress") return <Ring fraction={fraction} label={t("progress", { done, total })} hint={t("progressOpen")} onPress={nav.device} />;
 
-  // Un titre retiré, ou arrivé dans la playlist depuis : la collection n'est plus entière sur l'appareil.
-  const missing = tracks.filter((track) => canKeepTrack(track, surface) && !kept.byKey.has(track.key));
   const failed = phase === "failed";
   return (
     <>
@@ -62,10 +57,11 @@ function KeepButton({ kind, collectionKey, title, subtitle = null, tracks, liked
       <Menu
         anchor={anchor} visible={open} onClose={() => setOpen(false)} title={t("keptCount", { count: done })}
         items={[
-          ...(missing.length > 0 ? [{ key: "missing", icon: "arrow_line_down-regular" as const, title: t("keepMissing", { count: missing.length }), onPress: () => void gestures.keep(missing, collection) }] : []),
+          // Un titre retiré, ou arrivé dans la playlist depuis : la collection n'est plus entière sur l'appareil.
+          ...(missing > 0 ? [{ key: "missing", icon: "arrow_line_down-regular" as const, title: t("keepMissing", { count: missing }), onPress: () => void gestures.keep(tracks, collection, true) }] : []),
           ...(failed && keepable ? [{ key: "retry", icon: "arrow_clockwise-bold" as const, title: t("retry"), onPress: () => void gestures.keep(tracks, collection) }] : []),
           // Retirer la collection n'emporte pas ce qu'un autre album, une autre playlist ou un geste retient encore.
-          { key: "remove", icon: "trash-regular", danger: true, title: t(names[1]), onPress: () => void gestures.remove(ownCopies(keys, kept.byKey, kept.collections, wholeKey), wholeKey) },
+          { key: "remove", icon: "trash-regular", danger: true, title: t(names[1]), onPress: () => void gestures.remove({ collection: wholeKey }) },
         ]}
       />
     </>

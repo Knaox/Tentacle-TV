@@ -2,10 +2,11 @@
 
 use serde_json::{Value, json};
 
-use super::{Keeping, MAX_BYTES, MAX_PAGES, Shelved, keeping_of, question_of, to_drop};
+use super::{Keeping, keeping_of, question_of};
 use crate::freshness::pages_adopt::old_pages;
-use crate::host::HttpMethod;
+use crate::freshness::pages_shelf::{MAX_BYTES, MAX_PAGES, Shelved, to_drop};
 use crate::host::testing::TestHost;
+use crate::host::{HttpMethod, TransportError};
 
 const DAY: i64 = 24 * 60 * 60 * 1_000;
 
@@ -35,14 +36,15 @@ fn title(key: &str) -> Value {
         "external": null, "artworkUrl": "/api/music/artwork/a" })
 }
 
-fn pages(host: &TestHost, adopt: Option<Vec<String>>) -> Vec<Value> {
-    let mut intent = json!({ "domain": "freshness", "type": "pages" });
-    if let Some(rows) = adopt {
-        intent["adopt"] = json!(rows);
-    }
-    let told = host.ask(intent);
+fn pages(host: &TestHost) -> Vec<Value> {
+    let told = host.ask(json!({ "domain": "freshness", "type": "pages" }));
     assert_eq!(told["status"], "ok", "{told}");
     told["data"].as_array().cloned().unwrap_or_default()
+}
+
+fn adopt(host: &TestHost, rows: &[String]) {
+    let told = host.ask(json!({ "domain": "freshness", "type": "adoptPages", "rows": rows }));
+    assert_eq!(told["status"], "ok", "{told}");
 }
 
 #[test]
@@ -66,17 +68,36 @@ fn a_page_seen_online_opens_offline_as_it_was() {
 }
 
 #[test]
+fn before_the_cut_is_known_a_page_already_seen_shows_instead_of_a_failure() {
+    let host = bench();
+    let list = json!([{ "jellyfinId": "p", "name": "P", "trackCount": 1 }]);
+    host.http
+        .json(HttpMethod::Get, "/api/music/playlists", 200, &list.to_string());
+    octave(&host, "musicRows", json!({ "call": "playlists" }));
+    host.http.handle(|request| {
+        request
+            .url
+            .contains("/api/music/")
+            .then_some(Err(TransportError::Unreachable))
+    });
+    let shown = octave(&host, "musicRows", json!({ "call": "playlists" }));
+    assert_eq!(shown["data"][0]["name"], "P", "{shown}");
+    let missing = octave(&host, "musicRows", json!({ "call": "artist", "id": "x" }));
+    assert_eq!(missing["code"], "unreachable", "{missing}");
+}
+
+#[test]
 fn an_answer_read_offline_never_replaces_the_one_of_the_server() {
     let host = bench();
     let list = json!([{ "jellyfinId": "p", "name": "P", "trackCount": 1 }]);
     host.http
         .json(HttpMethod::Get, "/api/music/playlists", 200, &list.to_string());
     octave(&host, "musicRows", json!({ "call": "playlists" }));
-    assert_eq!(pages(&host, None).len(), 1);
+    assert_eq!(pages(&host).len(), 1);
     offline(&host, true);
     octave(&host, "music", json!({ "call": "playlists" }));
     offline(&host, false);
-    let kept = pages(&host, None);
+    let kept = pages(&host);
     assert_eq!(kept.len(), 1, "{kept:?}");
     assert_eq!(kept[0]["data"][0]["name"], "P");
 }
@@ -152,8 +173,8 @@ fn every_key_of_the_former_base_finds_its_question() {
         Some(json!({ "domain": "octave", "type": "music", "call": "listPrefs", "key": "playlist:p" }))
     );
     assert_eq!(
-        of(json!(["music", "external", "album", "x"])),
-        Some(json!({ "domain": "octave", "type": "extensionRows", "call": "album", "id": "x" }))
+        of(json!(["music", "external", "album", "ext:demo:yt:x"])),
+        Some(json!({ "domain": "octave", "type": "extensionRows", "call": "album", "id": "yt:x" }))
     );
     // Une recherche dans la bibliothèque ne s'est jamais gardée ; une ligne abîmée ne retient pas les autres.
     assert_eq!(of(json!(["music", "search", "q", 20])), None);
@@ -190,7 +211,8 @@ fn the_former_base_is_taken_back_and_opens_offline() {
             json!({ "recentlyPlayed": [] }),
         ),
     ];
-    let mine = pages(&host, Some(rows.clone()));
+    adopt(&host, &rows);
+    let mine = pages(&host);
     assert_eq!(mine.len(), 1, "les pages d'une autre séance restent à elle : {mine:?}");
     let track = &mine[0]["data"]["entries"][0]["track"];
     assert!(track["artwork"]["uri"].is_string(), "ses rangées sont prêtes : {track}");
@@ -199,5 +221,6 @@ fn the_former_base_is_taken_back_and_opens_offline() {
     assert_eq!(shown["data"]["name"], "Route", "{shown}");
     // La reprendre une seconde fois ne change rien.
     offline(&host, false);
-    assert_eq!(pages(&host, Some(rows)), mine);
+    adopt(&host, &rows);
+    assert_eq!(pages(&host), mine);
 }

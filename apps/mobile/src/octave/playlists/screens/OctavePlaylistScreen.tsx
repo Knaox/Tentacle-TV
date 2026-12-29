@@ -14,7 +14,7 @@ import { openPlaylistChooser } from "../../gestures/chooserStore";
 import { useTrackGestures } from "../../gestures/useTrackGestures";
 import { KeepCollectionButton } from "../../offline/KeepCollectionButton";
 import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
-import { useOfflinePage } from "../../offline/useOfflinePage";
+import { playlistCollection, useOfflinePage } from "../../offline/useOfflinePage";
 import { CollectionHead, HEAD_RADIUS, MetaLine } from "../../pages/entity/CollectionHead";
 import { HeadWaiting } from "../../pages/entity/HeadWaiting";
 import { PageProblem } from "../../pages/entity/PageProblem";
@@ -50,7 +50,7 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
   const canAdd = rights.canAdd && !offline;
   const remove = usePlaylistRemoval(id, data?.name ?? null);
   const onRemove = useCallback((rowKeys: readonly string[]) => remove(rows, new Set(rowKeys)), [remove, rows]);
-  const page = useOfflinePage({ data, isPending: status === "loading", isError: status === "refused" }, [`playlist:jf:${id}`]);
+  const page = useOfflinePage({ data, isPending: status === "loading", isError: status === "refused" }, [playlistCollection(id)]);
   const { canAddToPlaylist } = useTrackGestures();
   const meta = useCountAndDuration(view?.total ?? 0, view?.durationMs ?? 0);
   const face = useCoverFace(data ? id : null, data ? coverOf(data) : null);
