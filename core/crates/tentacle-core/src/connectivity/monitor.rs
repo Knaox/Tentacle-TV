@@ -12,6 +12,7 @@ use super::{ConnectivityEvent, START_DELAY_MS};
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::host::TaskHandle;
+use crate::library::health::connectivity::next_connectivity_episode;
 use crate::library::health::migration::{DB_MIGRATION_POLL_MS, MigrationView};
 use crate::offline::rules::connectivity::{
     INITIAL_HYSTERESIS, LATENCY_HYSTERESIS, OfflineHysteresisConfig, OfflineHysteresisState, OfflineNetworkType,
@@ -36,6 +37,9 @@ pub struct Monitor {
     pub(super) reason: Option<OfflineReason>,
     /// La dernière cause dite : le serveur vient de répondre, son retour attend sa confirmation, et elle se dit jusque-là.
     pub(super) said: Option<OfflineReason>,
+    /// Combien de fois l'app est passée hors ligne d'elle-même, et si elle y est : une bascule se dit une fois.
+    pub(super) episode: i64,
+    offline_auto: bool,
     pub(super) migration: Option<MigrationView>,
     /// La plateforme dit l'appareil sans réseau (le navigateur, le système).
     pub(super) device_offline: bool,
@@ -72,6 +76,11 @@ impl Monitor {
 
 pub(super) fn say(context: &CoreContext) {
     follow_net(context);
+    context.with_state(|monitor: &mut Monitor| {
+        let auto = !monitor.manual && monitor.hysteresis().reachable == Some(false);
+        let before = std::mem::replace(&mut monitor.offline_auto, auto);
+        monitor.episode = next_connectivity_episode(monitor.episode, before, auto);
+    });
     let view = super::current(context);
     context.events.emit(&Event::Connectivity(ConnectivityEvent::Changed {
         view: Box::new(view),

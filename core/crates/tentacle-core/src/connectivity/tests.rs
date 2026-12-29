@@ -142,6 +142,42 @@ fn jellyfin_down_behind_a_live_server_says_jellyfin_not_the_server() {
     assert_eq!(twice["data"]["copy"]["titleKey"], "errors:connectivityJellyfinTitle");
 }
 
+/// L'avis bref du passage hors ligne : une fois par bascule, et de nouveau quand la cause change.
+#[test]
+fn each_switch_offline_and_each_new_cause_is_said_once() {
+    let (host, health) = bench();
+    let occasion = |host: &TestHost| ask(host, "view", json!({}))["data"]["occasion"].clone();
+    ask(&host, "start", json!({ "onlineIntervalMs": 90_000 }));
+    host.advance(1_000);
+    assert_eq!(occasion(&host), json!(null), "en ligne : rien à dire");
+    health.set(Health::Down);
+    ask(&host, "probe", json!({}));
+    ask(&host, "probe", json!({}));
+    assert_eq!(occasion(&host), "1:server");
+    ask(&host, "probe", json!({}));
+    assert_eq!(occasion(&host), "1:server", "toujours la même panne");
+    health.set(Health::JellyfinDown);
+    ask(&host, "probe", json!({}));
+    assert_eq!(occasion(&host), "1:jellyfin", "la cause a changé");
+    ask(&host, "setManual", json!({ "on": true }));
+    assert_eq!(occasion(&host), json!(null), "choisi : jamais annoncé");
+    ask(&host, "setManual", json!({ "on": false }));
+    health.set(Health::Fine);
+    host.advance(30_000);
+    assert_eq!(occasion(&host), json!(null));
+    health.set(Health::Down);
+    host.advance(15_000);
+    ask(&host, "probe", json!({}));
+    ask(&host, "probe", json!({}));
+    let again = occasion(&host);
+    assert!(
+        again
+            .as_str()
+            .is_some_and(|said| said.ends_with(":server") && said != "1:server"),
+        "{again}"
+    );
+}
+
 #[test]
 fn a_silent_relay_behind_a_live_server_is_jellyfin_too() {
     // UNE règle (`jellyfin_failure`) : le serveur vient de répondre, la panne est celle de Jellyfin,

@@ -32,7 +32,7 @@ vi.mock("../session/appSession", () => ({
 
 const ONLINE: ConnectivityView = {
   state: "online", manual: false, reachable: true, reason: null, case: null, copy: null, linkQuality: "fast",
-  network: null, migration: null, migrationWords: null, retry: null,
+  network: null, migration: null, migrationWords: null, retry: null, occasion: null,
 };
 const SERVER_DOWN: ConnectivityView = {
   ...ONLINE, state: "offline-auto", reachable: false, reason: "backend", case: "server",
