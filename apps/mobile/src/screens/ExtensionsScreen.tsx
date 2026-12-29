@@ -13,8 +13,7 @@ import { ExtensionPage } from "@/extensionViews/pages/ExtensionPage";
 import { useHasHead } from "@/extensionViews/pages/headStore";
 import { PagePending } from "@/extensionViews/pages/PagePending";
 import { surfaceOf } from "@/extensionViews/pages/pageSurface";
-import { useNativePages } from "@/extensionViews/pages/useNativePages";
-import { useActivePlugins } from "@/hooks/useActivePlugins";
+import { useExtensionList } from "@/extensionViews/pages/useExtensionList";
 import { useExtensionTab, type ExtensionSection } from "@/hooks/useExtensionSections";
 import { Button, Gutter, Message, SkinProvider, useKitSize } from "@/kit";
 import { BesideColumn } from "@/kit/shell/BesideColumn";
@@ -55,7 +54,7 @@ export function ExtensionsScreen() {
   }, [active]);
   const native = sections.filter((s) => s.page && (s.id === active?.id || visited.includes(s.id)));
   const headed = useHasHead();
-  const known = useNativePages();
+  const known = useExtensionList();
 
   if (!active || !plugin) return <Nothing />;
   const surface = surfaceOf(known, active.pluginId, active.path);
@@ -112,10 +111,8 @@ function Nothing() {
   const router = useRouter();
   const { t } = useTranslation("common");
   const { t: tn } = useTranslation("nav");
-  // `isLoading`, pas `isPending` : en connexion directe la question ne se pose jamais, et l’attente ne finirait pas.
-  const { isLoading, isError } = useActivePlugins();
-  const { established, trouble } = useNativePages();
-  if (isLoading || isError || !established) return <PagePending code={isLoading ? null : trouble ?? (isError ? "server_unavailable" : null)} chrome="tab" />;
+  const { established, trouble } = useExtensionList();
+  if (!established) return <PagePending code={trouble} chrome="tab" />;
   return (
     <SkinProvider>
       <Gutter style={st.nothing}>
