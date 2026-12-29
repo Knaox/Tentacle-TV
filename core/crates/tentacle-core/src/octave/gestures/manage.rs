@@ -1,6 +1,7 @@
 //! GÉRER UNE PLAYLIST — `usePlaylistManageGestures.ts`. La supprimer retire l'OBJET playlist de Jellyfin, rien d'autre :
 //! jamais un titre, un fichier ni un album. Ses ajouts en attente s'abandonnent chez l'extension, derrière, quatre à la fois ;
-//! un échec n'arrête pas les autres. Sa copie gardée quitte l'appareil. La dupliquer ne copie que ses titres de la bibliothèque : ses attentes n'en sont pas.
+//! un échec n'arrête pas les autres. Sa copie gardée quitte l'appareil. La dupliquer ne copie que ses titres de la
+//! bibliothèque : ses attentes n'en sont pas.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
