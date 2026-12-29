@@ -9,13 +9,16 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCoreGesture, useCorePrefetch, useCoreQuery, type CoreCache } from "@tentacle-tv/api-client";
+import type { TitleStates } from "@tentacle-tv/core/generated/TitleStates";
 import type { TitleSheetView } from "@tentacle-tv/core/generated/TitleSheetView";
 import type { LibraryFicheView } from "@tentacle-tv/core/generated/LibraryFicheView";
 import type { UserDataToggle } from "@tentacle-tv/core/generated/UserDataToggle";
 import { toast } from "@/kit/shell";
-import { changes, statesOf, statesOfFiche, type TitleStates } from "./titleStates";
+import { changes, statesOf } from "./titleStates";
 
 export const titleSheetIntent = (itemId: string) => ({ domain: "library", type: "titleSheet", itemId }) as const;
+
+const UNKNOWN: TitleStates = { watchlist: null, favorite: null, played: null };
 
 interface Flip {
   toggle: UserDataToggle;
@@ -27,8 +30,7 @@ interface Flip {
 export function flipped(view: TitleSheetView, { toggle, on }: Pick<Flip, "toggle" | "on">): TitleSheetView {
   if (toggle === "watchlist") return { ...view, watchlist: on };
   if (toggle === "favorite") return { ...view, favorite: on };
-  const play = view.play && view.play.itemId === view.id ? { ...view.play, verb: "play" as const, at: null, resume: null } : view.play;
-  return { ...view, watched: on, play };
+  return { ...view, watched: on, play: view.playMarked };
 }
 
 export interface TitleGestures {
@@ -45,7 +47,7 @@ export interface TitleGestures {
 }
 
 /** `fiche` : ce que la page montre déjà de ce titre, quand elle le sait avant ses gestes. */
-export function useTitleGestures(itemId: string | null, fiche?: Pick<LibraryFicheView, "kind" | "userData">): TitleGestures {
+export function useTitleGestures(itemId: string | null, fiche?: Pick<LibraryFicheView, "states">): TitleGestures {
   const { t } = useTranslation("titleMobile");
   const intent = useMemo(() => (itemId ? titleSheetIntent(itemId) : null), [itemId]);
   const { data: view, status, reload } = useCoreQuery(intent);
@@ -74,7 +76,7 @@ export function useTitleGestures(itemId: string | null, fiche?: Pick<LibraryFich
   const run = flip.run;
   const prefetch = useCorePrefetch();
   // Ce qu'on a voulu avant la réponse : montré tout de suite, écrit quand elle est là.
-  const [said, setSaid] = useState<TitleStates>({});
+  const [said, setSaid] = useState<Partial<TitleStates>>({});
   const turns = useRef<Partial<Record<UserDataToggle, number>>>({});
   const set = useCallback(async (toggle: UserDataToggle, on: boolean) => {
     if (!intent) return;
@@ -91,8 +93,8 @@ export function useTitleGestures(itemId: string | null, fiche?: Pick<LibraryFich
     else if (changes(known, toggle, on)) void run({ toggle, itemId: target(known), on });
     setSaid(({ [toggle]: _done, ...rest }) => rest);
   }, [intent, view, prefetch, run, refused]);
-  const shown = view ? statesOf(view) : fiche ? statesOfFiche(fiche) : null;
-  const states = useMemo<TitleStates>(() => ({ ...shown, ...said }), [shown?.watchlist, shown?.favorite, shown?.played, said]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = view ? statesOf(view) : fiche?.states ?? UNKNOWN;
+  const states = useMemo<TitleStates>(() => ({ ...shown, ...said }), [shown.watchlist, shown.favorite, shown.played, said]); // eslint-disable-line react-hooks/exhaustive-deps
   const { run: putRun } = put;
   const { run: dropRun } = drop;
   const rateable = rating !== null;

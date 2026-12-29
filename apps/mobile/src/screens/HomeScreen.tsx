@@ -47,7 +47,7 @@ function Home() {
 
   const all = rowsQuery.data?.rows ?? NONE;
   // « Reprendre » est dans la scène ; sans scène (aucune image), elle redevient une rangée.
-  const rows = useMemo(() => all.filter(({ source }) => source !== "resume" || served?.titles.length === 0), [all, served]);
+  const rows = useMemo(() => all.filter(({ source }) => source !== "resume" || served?.holdsResume === false), [all, served]);
   const scrolled = useSharedValue(0);
   const sceneHeight = useSceneHeight("hero");
   // Tant que la scène n'a pas répondu, sa place est tenue ; sans elle, les rangées ont tout l'écran.
@@ -91,7 +91,7 @@ function Home() {
       belowHeader={!waiting && !scene}
       refreshControl={<PageRefresh scene={!!scene} refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
-      {notice ? <HomeNotice kind={notice} onRetry={pull.onRefresh} busy={pull.refreshing} /> : null}
+      {notice ? <HomeNotice kind={notice} onRetry={pull.onRefresh} busy={pull.refreshing} guideUrl={served?.guideUrl ?? null} /> : null}
       {scene ? <HomeStage scene={scene} onDismiss={onDismiss} /> : waiting ? <HomeStageWaiting /> : null}
       {refused ? null : scene || waiting ? <PageBelow>{content}</PageBelow> : content}
     </ScreenScroll>

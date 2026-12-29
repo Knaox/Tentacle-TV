@@ -126,6 +126,11 @@ pub struct FicheCard {
     /// Un épisode entamé : ce qu'il en reste, en minutes (`resumeState`, « Reste 8 min »).
     #[serde(default)]
     pub remaining_minutes: Option<f64>,
+    /// Les mêmes, écrites : « 48 min » ; ce qu'il en reste.
+    #[serde(default)]
+    pub length: Option<String>,
+    #[serde(default)]
+    pub left: Option<String>,
     /// Sa première diffusion, telle que Jellyfin la date (ISO 8601).
     #[serde(default)]
     pub premiere_date: Option<String>,
@@ -164,6 +169,15 @@ pub fn fiche_cards(remote: &Remote, items: &[Value], wide: bool) -> Vec<FicheCar
                 resolve_poster_image(&item, PosterImageMode::Auto)
                     .map(|i| image(remote, &i.id, i.r#type, ("maxHeight", "480"), i.tag.as_deref()))
             };
+            let runtime_minutes = episode
+                .then_some(item.run_time_ticks)
+                .flatten()
+                .filter(|ticks| *ticks > 0)
+                .map(|ticks| (ticks / 600_000_000) as f64);
+            let remaining_minutes = episode
+                .then(|| serde_json::from_value::<TrackingItem>(raw.clone()).ok())
+                .flatten()
+                .and_then(|tracked| resume_state(&tracked)?.remaining_minutes);
             Some(FicheCard {
                 id: item.id.clone(),
                 kind: item.r#type.clone(),
@@ -183,15 +197,10 @@ pub fn fiche_cards(remote: &Remote, items: &[Value], wide: bool) -> Vec<FicheCar
                     .and_then(Value::as_f64)
                     .filter(|count| *count > 0.0),
                 index_number: episode.then_some(item.index_number).flatten().map(f64::from),
-                runtime_minutes: episode
-                    .then_some(item.run_time_ticks)
-                    .flatten()
-                    .filter(|ticks| *ticks > 0)
-                    .map(|ticks| (ticks / 600_000_000) as f64),
-                remaining_minutes: episode
-                    .then(|| serde_json::from_value::<TrackingItem>(raw.clone()).ok())
-                    .flatten()
-                    .and_then(|tracked| resume_state(&tracked)?.remaining_minutes),
+                length: super::fiche_words::length(runtime_minutes),
+                left: super::fiche_words::length(remaining_minutes),
+                runtime_minutes,
+                remaining_minutes,
                 premiere_date: episode
                     .then(|| raw.get("PremiereDate").and_then(Value::as_str).map(str::to_owned))
                     .flatten(),

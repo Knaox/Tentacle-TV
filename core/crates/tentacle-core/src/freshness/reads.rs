@@ -156,6 +156,7 @@ const MAIN: &[Read] = &[
     read("library.titleSheet", 30, &[Ratings, Rights]).titles(Titles::Any),
     read("library.titleReel", 300, &[]),
     title("library.ficheRow"),
+    title("library.ficheSeason"),
     cards("library.ficheRow:similar", 300, &[]),
     cards("library.ficheRow:collection", 30, &[]),
     cards("library.ficheRow:filmography", 300, &[]),

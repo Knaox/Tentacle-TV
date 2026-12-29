@@ -64,7 +64,7 @@ export function MediaDetailScreen({ itemId, openSeasonId }: MediaDetailScreenPro
   return (
     <SkinProvider face={face}>
       <FicheFaceProvider value={face}>
-        {view ? <Fiche view={view} gestures={gestures} openSeasonId={openSeasonId} reload={() => void fiche.reload()} /> : <Waiting />}
+        {view ? <Fiche view={view} gestures={gestures} openSeasonId={openSeasonId} /> : <Waiting />}
       </FicheFaceProvider>
       <Bar view={view} face={face} />
     </SkinProvider>
@@ -102,10 +102,9 @@ interface FicheProps {
   view: LibraryFicheView;
   gestures: TitleGestures;
   openSeasonId?: string;
-  reload: () => void;
 }
 
-const Fiche = memo(function Fiche({ view, gestures, openSeasonId, reload }: FicheProps) {
+const Fiche = memo(function Fiche({ view, gestures, openSeasonId }: FicheProps) {
   const { pad } = useKitSize();
   const [version, setVersion] = useState<string | null>(null);
   const [images, setImages] = useState(false);
@@ -140,7 +139,7 @@ const Fiche = memo(function Fiche({ view, gestures, openSeasonId, reload }: Fich
                 <PhoneMore view={view} trailer={trailer} />
               </>
             )}
-            <MissingHint view={view} reload={reload} />
+            <MissingHint view={view} />
             <AfterOpen height={620}>
               <Below view={view} gestures={gestures} trailer={trailer} seriesId={seriesId} openSeasonId={openSeasonId} />
             </AfterOpen>

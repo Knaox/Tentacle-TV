@@ -47,6 +47,7 @@ pub const WRITES: &[Write] = &[
     ),
     write("library.rateItem", &[Ratings, Recommendations]),
     write("library.deleteRating", &[Ratings, Recommendations]),
+    write("library.rateStars", &[Ratings, Recommendations]),
     // ── « Pour vous »
     write("discovery.recoFeedback", &[Recommendations]),
     write("discovery.toggleRecoPlatform", &[Recommendations]),

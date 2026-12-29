@@ -2,12 +2,12 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
+import type { EpisodeRange } from "@tentacle-tv/core/generated/EpisodeRange";
 import type { LibraryFicheCard } from "@tentacle-tv/core/generated/LibraryFicheCard";
 import { Bone, Chips, EmptyLine, Grid, Section, TextLink, ToggleButton, useKitSize } from "@/kit";
 import { toast } from "@/kit/shell";
 import { useKeepSeason } from "@/title/useKeepSeason";
 import { EpisodeCard } from "./EpisodeCard";
-import { episodeRanges, openingRange } from "./episodeRanges";
 
 interface SeasonsSectionProps {
   seriesId: string;
@@ -17,8 +17,10 @@ interface SeasonsSectionProps {
   currentId: string | null;
 }
 
+const NONE: EpisodeRange[] = [];
+
 const seasonsOf = (seriesId: string) => ({ domain: "library", type: "ficheRow", row: { kind: "seasons", seriesId } }) as const;
-const episodesOf = (seriesId: string, seasonId: string) => ({ domain: "library", type: "ficheRow", row: { kind: "episodes", seriesId, seasonId } }) as const;
+const episodesOf = (seriesId: string, seasonId: string) => ({ domain: "library", type: "ficheSeason", seriesId, seasonId }) as const;
 
 /**
  * SAISONS ET ÉPISODES. Le moteur désigne la saison à ouvrir (celle de l'épisode à reprendre) ; une saison de trois cents
@@ -53,26 +55,28 @@ function Episodes({ seriesId, seasonId, currentId }: { seriesId: string; seasonI
   const { pad, wide } = useKitSize();
   const { data, status } = useCoreQuery(episodesOf(seriesId, seasonId));
   const [picked, setPicked] = useState<string | null>(null);
-  const ranges = useMemo(() => episodeRanges(data?.length ?? 0), [data?.length]);
+  const ranges = data?.ranges ?? NONE;
   // L'épisode à reprendre change en regardant : la tranche ouverte, elle, ne bouge pas sous le doigt.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const opening = useMemo(() => openingRange(data ?? [], ranges, currentId), [ranges, currentId !== null]);
+  const opening = useMemo(() => {
+    const at = data && currentId !== null ? data.cards.findIndex((one) => one.id === currentId) : -1;
+    return ranges.find(({ start, end }) => at >= start && at < end)?.key ?? data?.open;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.cards.length, currentId !== null]);
   const render = useCallback((card: LibraryFicheCard) => <EpisodeCard card={card} current={card.id === currentId} />, [currentId]);
   if (status === "loading") return <WaitingEpisodes />;
-  if (!data || data.length === 0) return <EmptyLine title={t("noEpisode")} />;
-  const range = ranges.find((one) => one.key === (picked ?? opening)) ?? ranges[0]!;
-  const numberAt = (index: number) => data[index]?.indexNumber ?? index + 1;
+  const range = ranges.find((one) => one.key === (picked ?? opening)) ?? ranges[0];
+  if (!data || !range) return <EmptyLine title={t("noEpisode")} />;
   return (
     <>
       {ranges.length > 1 ? (
         <View style={st.chips}>
           <Chips
             value={range.key} onChange={setPicked}
-            options={ranges.map(({ key, start, end }) => ({ key, label: t("episodeRange", { from: numberAt(start), to: numberAt(end - 1) }) }))}
+            options={ranges.map(({ key, from, to }) => ({ key, label: t("episodeRange", { from, to }) }))}
           />
         </View>
       ) : null}
-      <Grid key={range.key} items={data.slice(range.start, range.end)} keyOf={keyOf} render={render} columns={1} min={wide ? 260 : pad ? 300 : 0} gap={20} rowGap={24} />
+      <Grid key={range.key} items={data.cards.slice(range.start, range.end)} keyOf={keyOf} render={render} columns={1} min={wide ? 260 : pad ? 300 : 0} gap={20} rowGap={24} />
     </>
   );
 }
@@ -86,9 +90,9 @@ function SeasonTools({ seriesId, season }: { seriesId: string; season: LibraryFi
   const mark = useCoreGesture({
     ask: (on: boolean) => ({ domain: "library", type: "setUserData", toggle: "played", itemId: season.id, on }) as const,
     show: (on, cache) => {
-      const flip = (card: LibraryFicheCard) => ({ ...card, watched: on, progressPercent: 0, remainingMinutes: null });
+      const flip = (card: LibraryFicheCard) => ({ ...card, watched: on, progressPercent: 0, remainingMinutes: null, left: null });
       cache.patch(seasonsOf(seriesId), (shown) => shown.map((one) => (one.id === season.id ? flip(one) : one)));
-      cache.patch(episodesOf(seriesId, season.id), (shown) => shown.map(flip));
+      cache.patch(episodesOf(seriesId, season.id), (shown) => ({ ...shown, cards: shown.cards.map(flip) }));
     },
     refused: () => toast({ text: t("gestureFailed"), icon: "warning_circle-bold" }),
   });

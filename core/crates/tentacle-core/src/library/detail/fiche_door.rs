@@ -14,6 +14,7 @@ use super::view_images::FicheCard;
 use super::view_rows::{FicheRow, fiche_row};
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::library::cards::image_url::CardImageSizes;
 use crate::library::remote::fetch::Remote;
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -76,7 +77,14 @@ pub enum FicheIntent {
         #[serde(default)]
         #[ts(optional = nullable)]
         lang: Option<String>,
+        /// Les tailles des affiches : avec elles, la saga porte ses volets prêts à dessiner (`parts`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        image_sizes: Option<CardImageSizes>,
     },
+    /// Les épisodes d'une saison, et ses tranches quand elle est longue.
+    #[serde(rename = "ficheSeason")]
+    FicheSeason { series_id: String, season_id: String },
     /// La personne telle que Jellyfin la connaît (biographie, naissance, identifiants).
     #[serde(rename = "personDetails")]
     PersonDetails { person_id: String },
@@ -130,6 +138,8 @@ pub enum FicheAnswer {
     FicheRow(Vec<FicheCard>),
     #[serde(rename = "ficheSaga")]
     FicheSaga(Option<super::saga::SagaView>),
+    #[serde(rename = "ficheSeason")]
+    FicheSeason(super::season_view::SeasonView),
     #[serde(rename = "personDetails")]
     PersonDetails(#[ts(type = "unknown")] Value),
     #[serde(rename = "personFilmography")]
@@ -172,21 +182,18 @@ pub async fn handle(context: &CoreContext, intent: FicheIntent) -> Result<FicheA
         FicheIntent::TitleRescan { item_id, series_id } => {
             FicheAnswer::TitleRescan(super::missing_metadata::rescan(context, &item_id, series_id.as_deref()).await?)
         }
-        FicheIntent::FicheRow { row } => {
-            let mut cards = fiche_row(context, &row)
-                .await
-                .or_else(|refusal| offline_empty(context, refusal))?;
-            if crate::connectivity::offline_now(context) {
-                super::offline_scrub::cards(&mut cards);
-            }
-            FicheAnswer::FicheRow(cards)
-        }
+        FicheIntent::FicheRow { row } => FicheAnswer::FicheRow(row_here(context, &row).await?),
         FicheIntent::FicheSaga {
             collection_id,
             current_id,
             lang,
-        } => {
-            FicheAnswer::FicheSaga(super::saga::fiche_saga(context, collection_id, &current_id, lang.as_deref()).await?)
+            image_sizes,
+        } => FicheAnswer::FicheSaga(
+            super::saga::fiche_saga(context, collection_id, &current_id, lang.as_deref(), image_sizes).await?,
+        ),
+        FicheIntent::FicheSeason { series_id, season_id } => {
+            let cards = row_here(context, &FicheRow::Episodes { series_id, season_id }).await?;
+            FicheAnswer::FicheSeason(super::season_view::season_view(cards))
         }
         FicheIntent::PersonDetails { person_id } => {
             FicheAnswer::PersonDetails(person_details(context, &person_id).await?)
@@ -204,6 +211,17 @@ pub async fn handle(context: &CoreContext, intent: FicheIntent) -> Result<FicheA
         FicheIntent::PersonProfile { details, today } => FicheAnswer::PersonProfile(person_profile(&details, today)),
         FicheIntent::PersonFacets { entries } => FicheAnswer::PersonFacets(person_facets(&entries)),
     })
+}
+
+/// Une rangée, avec ce que l'appareil en a quand il est hors ligne.
+async fn row_here(context: &CoreContext, row: &FicheRow) -> Result<Vec<FicheCard>, Refusal> {
+    let mut cards = fiche_row(context, row)
+        .await
+        .or_else(|refusal| offline_empty(context, refusal))?;
+    if crate::connectivity::offline_now(context) {
+        super::offline_scrub::cards(&mut cards);
+    }
+    Ok(cards)
 }
 
 /// Hors ligne, une rangée que rien de gardé ne remplit (similaires, collection, extras) est VIDE —

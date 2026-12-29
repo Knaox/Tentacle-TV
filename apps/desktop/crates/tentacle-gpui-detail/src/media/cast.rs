@@ -16,12 +16,16 @@ const PORTRAIT: f32 = 112.0;
 
 /// L'adresse de la page d'une personne (`personPath`) : son métier suit, sauf pour un rôle joué.
 pub fn person_path(credit: &CastCredit) -> String {
-    let role = &credit.link_role;
+    person_address(&credit.id, &credit.link_role)
+}
+
+/// La même, d'après l'identifiant et le métier.
+pub fn person_address(id: &str, role: &str) -> String {
     let named = !role.is_empty() && role.len() <= 30 && role.chars().all(|c| c.is_ascii_alphabetic());
     if named && role != "Actor" {
-        format!("/person/{}?role={role}", credit.id)
+        format!("/person/{id}?role={role}")
     } else {
-        format!("/person/{}", credit.id)
+        format!("/person/{id}")
     }
 }
 

@@ -25,10 +25,10 @@ const CROWD = [...FOUR, ...["Lou", "Samira", "Ada", "Maximilien-Baptiste"].map((
 
 const session = (places: WtPlace[], itemId: string | null, change: Partial<WtSessionView> = {}): WtSessionView => ({
   transport: "tentacle", selfId: "moi", selfName: "Nora", room: { groupId: "g", itemId, members: places.filter((one) => !one.invited).map(({ userId }) => ({ userId })) } as unknown as WtSessionView["room"],
-  invites: [], pendingInvites: [], pendingFaces: [], elsewhere: null, isInGroup: true, isHost: true, access: "full", mayJoin: true, mayCreate: true, mayInvite: true, memberRows: [], memberFaces: [],
+  invites: [], pendingInvites: [], pendingFaces: [], elsewhere: null, isInGroup: true, isHost: true, access: "full", mayJoin: true, mayCreate: true, mayInvite: true, titleAction: "invite", memberRows: [], memberFaces: [],
   waiting: null, elsewhereLabel: null, waitingItemId: itemId, waitingHidden: false, choiceWaits: false, places, shownItemId: itemId, live: false, ...change,
 });
-const closed = (change: Partial<WtSessionView> = {}) => session([], null, { room: null, isInGroup: false, isHost: false, mayInvite: false, ...change });
+const closed = (change: Partial<WtSessionView> = {}) => session([], null, { room: null, isInGroup: false, isHost: false, mayInvite: false, titleAction: "create", ...change });
 const INVITES = [{ inviteId: "i1", groupId: "g2", fromUserId: "malo", fromUsername: "Malo", itemId: SPRITE, itemName: "Sprite Fright" }, { inviteId: "i2", groupId: "g3", fromUserId: "ines", fromUsername: "Inès", itemId: null, itemName: null }];
 
 const line = (id: string, userId: string, username: string, text: string, first: boolean, last: boolean, emojiOnly = false): WtThreadRow => ({

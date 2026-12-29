@@ -10,6 +10,7 @@ use super::super::hall::WtPlace;
 use super::super::model::{WtElsewhere, WtInvite, WtRoomState};
 use super::super::presentation::{WtAccess, may_create, may_join};
 use super::super::program::choice_waits;
+use super::super::title_action::WtTitleAction;
 use super::super::ui_model::{WtLabel, WtMemberRow, elsewhere_label, room_member_rows, waiting_notice};
 use super::state::{PendingInvite, WtServer};
 use crate::context::CoreContext;
@@ -52,6 +53,9 @@ pub struct SessionView {
     /// « Inviter » s'offre : l'hôte d'une salle du serveur ; en direct, tout membre qui a le droit de
     /// créer un groupe (SyncPlay n'a pas d'hôte, et l'invitation se porte par un groupe).
     pub may_invite: bool,
+    /// « Regarder ensemble » depuis un titre (`title_action`) ; `null` : aucun bouton.
+    #[serde(default)]
+    pub title_action: Option<WtTitleAction>,
     /// Les membres dans l'ordre et avec les mots de l'écran (`ui_model`).
     pub member_rows: Vec<WtMemberRow>,
     /// Le visage de chaque ligne de `memberRows`, dans le même ordre.
@@ -100,14 +104,6 @@ impl SessionView {
             member_faces,
             member_rows,
             waiting,
-            elsewhere_label: None,
-            waiting_item_id: None,
-            waiting_hidden: false,
-            choice_waits: false,
-            places: Vec::new(),
-            shown_item_id: None,
-            live: false,
-            self_name: None,
             is_in_group: room.is_some(),
             is_host,
             may_join: access.is_some_and(may_join),
@@ -116,12 +112,8 @@ impl SessionView {
                 && access.is_some_and(may_create)
                 && (is_host || transport == Transport::Syncplay),
             access,
-            self_id,
             room,
-            invites: Vec::new(),
-            pending_invites: Vec::new(),
-            pending_faces: Vec::new(),
-            elsewhere: None,
+            ..Self::idle(self_id)
         }
     }
 
@@ -146,6 +138,7 @@ impl SessionView {
             member_faces: Vec::new(),
             waiting: None,
             elsewhere_label: None,
+            title_action: None,
             waiting_item_id: None,
             waiting_hidden: false,
             choice_waits: false,
@@ -218,7 +211,7 @@ impl SessionView {
                 )
             })
             .collect();
-        self.with_hall()
+        self.with_title_action().with_hall()
     }
 }
 

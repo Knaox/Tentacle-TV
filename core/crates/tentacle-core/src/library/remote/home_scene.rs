@@ -16,6 +16,11 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::JellyfinClient;
 use crate::library::home::scene::{SceneEpisode, SceneOrder, TimeLeft, scene_episode, scene_order, time_left};
+use crate::library::js_num::js_round;
+use crate::setup::help::setup_doc_url;
+use crate::text::measure::{DurationStyle, duration_text};
+
+const MINUTE_MS: f64 = 60_000.0;
 
 /// Un titre de la scène.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -48,9 +53,25 @@ pub struct SceneTitle {
     pub detail_id: String,
     /// Commencé : on « reprend ».
     pub started: bool,
-    pub left: Option<TimeLeft>,
+    /// Ce qu'il en reste, écrit : « 1 h 05 ».
+    pub left: Option<String>,
+    /// Ce qu'il dure : « 2 h » ; `null` : inconnu.
+    pub length: Option<String>,
     /// Une recommandation : sa clé (« Ne plus me proposer »), et pourquoi.
     pub reco: Option<HeroReco>,
+}
+
+/// « 1 h 05 », « 2 h 00 ».
+fn left_text(TimeLeft { hours, minutes }: TimeLeft) -> Option<String> {
+    duration_text(
+        (hours * 60 + minutes) as f64 * MINUTE_MS,
+        "fr",
+        DurationStyle::LengthPadded,
+    )
+}
+
+fn length_of(ticks: i64) -> Option<String> {
+    crate::library::detail::fiche_words::length(Some(js_round(ticks as f64 / 600_000_000.0)))
 }
 
 impl SceneTitle {
@@ -74,7 +95,8 @@ impl SceneTitle {
             play: text.play,
             detail_id: text.detail_id,
             started: card.progress_percent > 0.0 && card.progress_percent < 100.0,
-            left: time_left(&card.item),
+            left: time_left(&card.item).and_then(left_text),
+            length: card.item.run_time_ticks.and_then(length_of),
             reco: slide.reco,
             card,
         }
@@ -92,12 +114,33 @@ pub struct HomeSceneModel {
     pub resume: Vec<SceneTitle>,
     /// La scène passe par les reprises elles-mêmes : la rangée suit le doigt.
     pub follows: bool,
+    /// Ses pages : les titres du bandeau, puis les reprises qu'il ne montre pas. Toute fiche de la rangée a donc la sienne.
+    pub pages: Vec<String>,
+    /// Sans aucune image, la scène ne se montre pas : « Reprendre » redevient une rangée de l'accueil.
+    pub holds_resume: bool,
+    /// Des bibliothèques vides : la page du site qui dit comment les remplir ; `null` ailleurs.
+    pub guide_url: Option<String>,
 }
 
 /// Le tirage de la scène, gardé tant que l'app est ouverte : revenir d'un film ne change pas les titres qu'on
 /// glissait. Celui d'un compte ne sert pas à un autre.
 #[derive(Default)]
 struct SceneDraw(Option<(String, HeroDraw)>);
+
+/// PUR.
+fn pages_of(mut titles: Vec<String>, resume: &[String]) -> Vec<String> {
+    for id in resume {
+        if !titles.contains(id) {
+            titles.push(id.clone());
+        }
+    }
+    titles
+}
+
+fn guide_of(context: &CoreContext, state: HomePageState) -> Option<String> {
+    let lang = context.net.language().unwrap_or_else(|| "fr".to_owned());
+    (state == HomePageState::EmptyLibraries).then(|| setup_doc_url("addContent", &lang))?
+}
 
 /// Oublie le tirage : la prochaine lecture en fait un autre.
 pub fn renew_scene(context: &CoreContext) {
@@ -144,11 +187,43 @@ pub async fn home_scene(context: &CoreContext) -> Result<HomeSceneModel, Refusal
     let slides = titles(page.hero_slides);
     let resume_known = !strip.is_empty();
     let SceneOrder { strip, turning } = scene_order(strip, slides, follows);
+    // Sans reprise, le bandeau n'a pas de rangée à lui : « Là où vous en étiez » serait faux.
+    let resume = if resume_known { strip } else { Vec::new() };
+    let ids = |titles: &[SceneTitle]| -> Vec<String> { titles.iter().map(|title| title.id.clone()).collect() };
+    let shown = ids(&turning);
+    let follows = follows && resume_known;
     Ok(HomeSceneModel {
         state: page.state,
-        follows: follows && resume_known,
-        // Sans reprise, le bandeau n'a pas de rangée à lui : « Là où vous en étiez » serait faux.
-        resume: if resume_known { strip } else { Vec::new() },
+        follows,
+        pages: pages_of(shown, &ids(&resume)),
+        holds_resume: !turning.is_empty(),
+        guide_url: guide_of(context, page.state),
+        resume,
         titles: turning,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ids(ids: &str) -> Vec<String> {
+        ids.chars().map(String::from).collect()
+    }
+
+    #[test]
+    fn every_resume_card_has_a_page_and_none_has_two() {
+        assert_eq!(pages_of(ids("ab"), &ids("abc")), ids("abc"));
+        assert_eq!(pages_of(ids("xy"), &ids("ax")), ids("xya"));
+    }
+
+    #[test]
+    fn what_is_left_keeps_the_minutes_of_a_round_hour() {
+        let left = |hours, minutes| left_text(TimeLeft { hours, minutes });
+        assert_eq!(
+            (left(1, 5), left(2, 0), left(0, 7)),
+            (Some("1 h 05".into()), Some("2 h 00".into()), Some("7 min".into()))
+        );
+        assert_eq!((length_of(72_000_000_000), length_of(0)), (Some("2 h".into()), None));
+    }
 }

@@ -113,6 +113,18 @@ pub(crate) fn newcomer(context: &CoreContext) {
     });
 }
 
+/// Un titre qu'on vient de faire réanalyser : l'annonce de Jellyfin suffit d'ordinaire, mais un canal fermé ne doit pas laisser
+/// sa fiche figée. Elle se relit à 20 secondes, une minute, trois minutes.
+pub(crate) fn follow_title(context: &CoreContext, item_id: &str) {
+    let (task, item_id) = (context.clone(), item_id.to_owned());
+    context.tasks.spawn(async move {
+        for wait in [20_000, 40_000, 120_000] {
+            task.timers.wait(wait).await;
+            say(&task, Vec::new(), Some(vec![item_id.clone()]), None);
+        }
+    });
+}
+
 /// Un droit du compte a changé : aucune réponse gardée ne vaut plus.
 pub(crate) fn say_rights(context: &CoreContext) {
     context.events.emit(&Event::Freshness(FreshnessEvent::Rights));

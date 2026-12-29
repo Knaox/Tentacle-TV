@@ -180,6 +180,29 @@ pub async fn my_ratings(context: &CoreContext) -> Result<Vec<RatingEntry>, Refus
     }
 }
 
+/// Une note sur dix, en étoiles entières : une étoile vaut deux points. PUR.
+pub fn stars_of(score: Option<f64>) -> u32 {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let stars = (score.unwrap_or(0.0).clamp(0.0, 10.0) / 2.0).ceil() as u32;
+    stars
+}
+
+/// Note en étoiles (1 à 5) ; aucune retire la note. Rend les étoiles posées.
+pub async fn rate_stars(
+    context: &CoreContext,
+    identity: &PersonalIdentity,
+    stars: u32,
+    jellyfin_item_id: Option<String>,
+) -> Result<u32, Refusal> {
+    let stars = stars.min(5);
+    if stars == 0 {
+        delete_rating(context, identity).await?;
+    } else {
+        rate_item(context, identity, f64::from(stars * 2), jellyfin_item_id).await?;
+    }
+    Ok(stars)
+}
+
 /// Pose ou remplace une note ; rend la note gardée.
 pub async fn rate_item(
     context: &CoreContext,
