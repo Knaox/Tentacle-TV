@@ -1,4 +1,4 @@
-//! LES PAGES DES PLAYLISTS GARDÉES se relisent à l'ouverture d'Octave et à chaque retour du réseau, même celles que personne ne
+//! LES PAGES DES PLAYLISTS GARDÉES se relisent à l'ouverture d'Octave (`orderFlush`) et à chaque retour du réseau (`book::watch`), même celles que personne ne
 //! regarde : hors ligne, chacune s'ouvre dans le DERNIER ordre du compte, même changé sur un autre appareil. Avec elles, la
 //! liste des playlists et les rubriques (l'ordre de « Sur cet appareil »).
 //!
@@ -19,7 +19,7 @@ const LIKED: &str = "playlist:liked";
 struct Rereading(bool);
 
 /// En tâche de fond : ce qui l'a demandée n'attend pas.
-pub(super) fn refresh(context: &CoreContext) {
+pub(in crate::octave) fn refresh(context: &CoreContext) {
     if crate::connectivity::offline_now(context) || !pages::any(context) {
         return;
     }

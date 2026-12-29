@@ -20,7 +20,7 @@ mod offline;
 mod offline_collection;
 mod offline_keep;
 mod offline_live;
-mod offline_pages;
+pub(in crate::octave) mod offline_pages;
 pub(crate) mod offline_removal;
 mod offline_sync;
 mod offline_sync_auto;

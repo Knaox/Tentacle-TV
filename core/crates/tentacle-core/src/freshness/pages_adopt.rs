@@ -1,12 +1,17 @@
 //! LA REPRISE DE L'ANCIENNE BASE — jusqu'à la 1.50, l'app mobile gardait ces pages elle-même (`tentacle_octave_cache.db`, une
 //! ligne par clé de React Query). À la première ouverture, elle rend ses lignes telles quelles ; ici, chaque clé redevient la
 //! question du moteur. Rien n'est redemandé, rien n'est perdu : une playlist gardée depuis des mois s'ouvre encore hors ligne.
-//! Une clé que plus rien ne demande (une recherche de la bibliothèque) n'est pas reprise. PUR.
+//! Une clé que plus rien ne demande (une recherche de la bibliothèque) n'est pas reprise.
 
+use std::collections::BTreeSet;
+
+use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::pages::owner_name;
+use super::pages::{owner, owner_name, question_of};
+use super::pages_shelf::{Page, tidy, write};
+use crate::context::CoreContext;
 
 /// Une ligne d'avant (`StoredEntry`, api-client). La toute première forme n'avait pas de `key` : c'était `id`.
 #[derive(Serialize, Deserialize)]
@@ -75,7 +80,7 @@ fn intent_of(key: &[Value]) -> Option<(Value, bool)> {
     })
 }
 
-/// Une ligne d'avant, en autant de pages que le moteur en demande.
+/// Une ligne d'avant, en autant de pages que le moteur en demande. PUR.
 pub fn old_pages(row: &str) -> Vec<OldPage> {
     let Ok(stored) = serde_json::from_str::<Stored>(row) else {
         return Vec::new();
@@ -101,8 +106,45 @@ pub fn old_pages(row: &str) -> Vec<OldPage> {
     };
     let of = |(data, cursor): (&Value, &Value)| {
         let mut intent = intent.clone();
-        intent["cursor"] = cursor.clone();
+        // Le curseur vide d'une première page, c'est pas de curseur.
+        intent["cursor"] = if cursor == "" { Value::Null } else { cursor.clone() };
         page(intent, data.clone())
     };
     pages.iter().zip(cursors).map(of).collect()
+}
+
+/// Les pages d'une app d'avant, rangées sous leur séance ; une page plus récente d'ici l'emporte.
+pub(super) fn adopt(context: &CoreContext, rows: &[String]) {
+    let pages = rows.iter().flat_map(|row| old_pages(row));
+    let now = context.now_ms();
+    let mine = owner(context);
+    let mut owners: BTreeSet<String> = BTreeSet::new();
+    for page in pages {
+        let question = question_of(&page.intent);
+        let known = "SELECT 1 FROM pages_kept WHERE owner = ?1 AND question = ?2 AND saved_at >= ?3";
+        let newer = context.storage.run(|db| {
+            db.query_row(known, params![page.owner, question, page.saved_at], |_| Ok(()))
+                .optional()
+        });
+        if matches!(newer, Ok(None)) {
+            let page = Page {
+                owner: &page.owner,
+                question: &question,
+                intent: &page.intent.to_string(),
+                body: &page.data.to_string(),
+                build: "",
+                saved_at: page.saved_at,
+                used_at: page.used_at,
+            };
+            let _ = write(&context.storage, &page);
+        }
+        owners.insert(page.owner);
+    }
+    // La séance ouverte en dernier : c'est elle qui garde sa place.
+    for owner in owners.into_iter().filter(|owner| Some(owner) != mine.as_ref()) {
+        let _ = tidy(&context.storage, &owner, now);
+    }
+    if let Some(owner) = mine {
+        let _ = tidy(&context.storage, &owner, now);
+    }
 }
