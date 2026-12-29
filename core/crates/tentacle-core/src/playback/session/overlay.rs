@@ -159,6 +159,7 @@ impl Seat {
         }
         if changed == Some(true) {
             self.say(PlayerSessionNews::Overlay { view: Box::new(view) });
+            self.tell_the_phone();
         }
     }
 

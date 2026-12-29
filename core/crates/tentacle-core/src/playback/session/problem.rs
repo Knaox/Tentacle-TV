@@ -9,6 +9,7 @@ use super::probe::{probe_servers, probe_stream, source_url};
 use super::report::PlayerFault;
 use super::seat::Seat;
 use super::state::Session;
+use super::view::{PlayerExit, PlayerSessionNews};
 use crate::connectivity;
 use crate::context::CoreContext;
 use crate::host::sync::both;
@@ -254,8 +255,14 @@ impl Seat {
                 session.version = version.or(session.version.take());
                 found
             }),
-            // Revenir, se connecter : à l'app.
-            _ => None,
+            // Revenir, se connecter : à l'app. Le bureau le sait de lui-même, un téléphone l'apprend.
+            _ => {
+                if self.with(|session| session.on_a_phone()) == Some(true) {
+                    let to = PlayerExit::App { key };
+                    self.say(PlayerSessionNews::Leave { to });
+                }
+                None
+            }
         };
         if ready == Some(true) {
             self.clear_problem();
@@ -276,6 +283,7 @@ impl Seat {
             fresh.loads = session.loads;
             fresh.negotiation = session.negotiation + 1;
             fresh.presence = std::mem::take(&mut session.presence);
+            fresh.screen = std::mem::take(&mut session.screen);
             fresh.said = std::mem::take(&mut session.said);
             *session = fresh;
             target

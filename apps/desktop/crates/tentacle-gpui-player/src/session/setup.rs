@@ -36,6 +36,7 @@ pub(super) fn setup() -> PlayerSetup {
         checks_stream: true,
         // Le lecteur du bureau n'a jamais suivi les réglages de lecture du compte (audit K-19, D1).
         account_passages: false,
+        native: Vec::new(),
         hold_reports: reports_held(),
     }
 }

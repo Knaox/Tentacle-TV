@@ -33,6 +33,10 @@ pub enum PlayerGesture {
     },
     /// « Réessayer » du message de la panne : le flux rouvert, position gardée.
     OutageRetry,
+    /// L'avis montré (`screen.advice`) a fini son temps, ou on l'a chassé.
+    AdviceSeen,
+    /// Le geste que cet avis propose.
+    AdviceTaken,
     /// Le message de la panne a fini son temps, ou on l'a chassé.
     OutageSeen {
         #[serde(default)]
@@ -81,6 +85,8 @@ pub enum PlayerGesture {
     /// « Lecture ». Dans une salle (`state.inRoom`), elle se DEMANDE : tous repartent au même instant. Le moteur répond par
     /// l'ordre `play` si elle n'a rien à planifier. Une pause, elle, se fait d'abord et se raconte ensuite.
     Play,
+    /// « Pause », pour un lecteur que l'app ne tient pas elle-même ; avant le premier flux, il s'ouvrira en pause.
+    Pause,
 }
 
 impl Seat {
@@ -98,6 +104,8 @@ impl Seat {
             G::Quality { key } => self.choose_quality(key),
             G::Problem { key } => self.act_on_problem(key),
             G::OutageRetry => self.retry_from_notice(),
+            G::AdviceSeen => self.advice_seen(),
+            G::AdviceTaken => self.advice_taken(),
             G::OutageSeen { occasion } => self.outage_seen(occasion),
             G::Overlay { gesture } => self.overlay_step(Some(gesture)),
             G::Controls { visible } => self.controls(visible),
@@ -117,6 +125,7 @@ impl Seat {
             G::Cast { active } => self.cast(active),
             G::Away { active } => self.away(active),
             G::Play => self.play_asked(),
+            G::Pause => self.pause_asked(),
         }
     }
 }

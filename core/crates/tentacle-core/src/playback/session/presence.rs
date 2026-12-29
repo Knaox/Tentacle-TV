@@ -108,6 +108,7 @@ impl Seat {
         let changed = self.with(|session| std::mem::replace(&mut session.presence.shown, presence) != presence);
         if changed == Some(true) {
             self.say(PlayerSessionNews::Presence { presence });
+            self.tell_the_phone();
         }
     }
 

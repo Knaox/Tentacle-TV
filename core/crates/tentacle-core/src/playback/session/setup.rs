@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::order::PlayerEngine;
 use crate::playback::watch::WatchEpisode;
 
 /// Ce que « Lire » ouvre.
@@ -87,6 +88,10 @@ pub struct PlayerSetup {
     /// Les passages à sauter et la suite suivent les réglages de lecture du COMPTE ; faux : ceux d'office.
     #[serde(default)]
     pub account_passages: bool,
+    /// Les lecteurs que l'app tient en NATIF : leurs ordres et leurs nouvelles vont droit au moteur (évènement `player`,
+    /// intention `playerNews`), sans passer par elle.
+    #[serde(default)]
+    pub native: Vec<PlayerEngine>,
     /// Banc : aucun rapport de lecture ne part.
     #[serde(default)]
     pub hold_reports: bool,
