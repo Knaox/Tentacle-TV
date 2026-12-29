@@ -12,4 +12,12 @@ source: Record<string, unknown>, startMs: number, } | { "command": "setNext", tr
  * La « transition douce » vers ce suivant (ms), déjà décidée ici (`pages/crossfade.rs`) pour un
  * moteur qui ne la décide pas lui-même ; absente : enchaînement ordinaire, sans blanc.
  */
-crossfadeMs?: number, } | { "command": "pause" } | { "command": "handOver" } | { "command": "resume" } | { "command": "stop" } | { "command": "seek", positionMs: number, } | { "command": "setVolume", volume: number, } | { "command": "setMuted", muted: boolean, } | { "command": "swapSource", trackKey: string, source: Record<string, unknown>, };
+crossfadeMs?: number, } | { "command": "pause" } | { "command": "handOver" } | { "command": "resume" } | { "command": "stop" } | { "command": "seek", positionMs: number, 
+/**
+ * Le titre où l'on va, pour le téléphone : pendant un fondu, c'est lui qui reste seul, le sortant comme l'entrant.
+ */
+trackKey?: string, } | { "command": "setVolume", volume: number, 
+/**
+ * Le même, en gain linéaire (la courbe de l'oreille : le cube, celle de mpv), prêt à multiplier ; pour le téléphone.
+ */
+gain?: number, } | { "command": "setMuted", muted: boolean, } | { "command": "configure", stateEveryMs: number, stateBehindEveryMs: number, aheadLowMs: number, aheadHighMs: number, aheadBytes: number, networkTimeoutMs: number, } | { "command": "swapSource", trackKey: string, source: Record<string, unknown>, };

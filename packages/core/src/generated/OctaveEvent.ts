@@ -3,8 +3,9 @@ import type { OctaveEngineCommand } from "./octave/OctaveEngineCommand";
 import type { OctaveFavoriteChange } from "./octave/OctaveFavoriteChange";
 import type { OctaveLearnedPlayability } from "./octave/OctaveLearnedPlayability";
 import type { OctavePlayerSnapshot } from "./octave/OctavePlayerSnapshot";
+import type { OctaveWidgetNews } from "./octave/OctaveWidgetNews";
 
 /**
  * Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
  */
-export type OctaveEvent = { "type": "queueChanged", revision: number, } | { "type": "playabilityLearned", keys: Array<string>, states: Array<OctaveLearnedPlayability>, } | { "type": "favoritesChanged", changes: Array<OctaveFavoriteChange>, } | { "type": "playerChanged", snapshot: OctavePlayerSnapshot, } | { "type": "engine", command: OctaveEngineCommand, } | { "type": "enrichChanged", playlistId: string, } | { "type": "pageSuggestionsChanged", playlistId: string, } | { "type": "orderSent", target: string, } | { "type": "trackUnavailable", track: Record<string, unknown> | null, };
+export type OctaveEvent = { "type": "queueChanged", revision: number, } | { "type": "playabilityLearned", keys: Array<string>, states: Array<OctaveLearnedPlayability>, } | { "type": "favoritesChanged", changes: Array<OctaveFavoriteChange>, } | { "type": "playerChanged", snapshot: OctavePlayerSnapshot, } | { "type": "engine", command: OctaveEngineCommand, } | { "type": "widget", news: OctaveWidgetNews, } | { "type": "enrichChanged", playlistId: string, } | { "type": "pageSuggestionsChanged", playlistId: string, } | { "type": "orderSent", target: string, } | { "type": "trackUnavailable", track: Record<string, unknown> | null, };
