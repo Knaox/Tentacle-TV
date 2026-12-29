@@ -52,6 +52,17 @@ describe("les gestes sur un titre", () => {
     expect(world.notices).toEqual(["error rights.quotaTitle rights.quotaReached(5)"]);
   });
 
+  it("deux touchers de suite partent dans l'ordre", async () => {
+    const done = { done: true, pending: false, left: null, refusal: null };
+    world.answers = [done, done];
+    const gestures = gesturesOf(ALL, t);
+    gestures.toggleLike(track("d"));
+    gestures.toggleLike(track("d"));
+    await settle();
+    expect(world.asked.map((ask) => ask.liked)).toEqual([true, false]);
+    expect(heartOf("d")).toBe(false);
+  });
+
   it("déjà là : la question d'abord, puis le choix repart ; y renoncer n'envoie rien", async () => {
     const asks = { ...NOTHING_ASKED, asks: true, added: 0, duplicates: 1, total: 2 };
     world.answers = [asks, { ...NOTHING_ASKED, added: 1, total: 2 }];

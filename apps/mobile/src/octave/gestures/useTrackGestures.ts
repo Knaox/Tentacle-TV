@@ -45,13 +45,24 @@ function showDone(message: string, left: number | null, t: TFunction): void {
   else showNotice("success", t("rights.remaining", { count: left }), { title: message });
 }
 
+/** Le dernier cœur parti pour chaque titre : deux touchers de suite partent dans l'ordre, le dernier l'emporte. */
+const leaving = new Map<string, Promise<unknown>>();
+
 async function like(track: MusicTrack, quiet: boolean, t: TFunction): Promise<void> {
+  const { key } = track;
   const liked = !isLiked(track);
-  setHeart(track.key, liked);
-  const told = await octaveAsk({ type: "trackLike", track: { ...track }, liked });
+  setHeart(key, liked);
+  const before = leaving.get(key);
+  const sent = (async () => {
+    await before;
+    return octaveAsk({ type: "trackLike", track: { ...track }, liked });
+  })();
+  leaving.set(key, sent);
+  const told = await sent;
+  if (leaving.get(key) === sent) leaving.delete(key);
   if (!told?.done) {
     // Sans moteur, personne d'autre ne le déferait.
-    setHeart(track.key, !liked);
+    setHeart(key, !liked);
     showRefusal(told?.refusal ?? null, t);
   } else if (told.pending && !quiet) showDone(t("track.likedPending"), told.left, t);
 }
