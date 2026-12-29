@@ -20,4 +20,9 @@ resumeFrom: number,
 /**
  * Oublier tout état de reprise attaché à ce `.part` (jeton de reprise d'iOS).
  */
-forgetResumeState: boolean, };
+forgetResumeState: boolean, 
+/**
+ * « Wi-Fi seulement » : `false`, le système n'emmène jamais cette tâche sur les données mobiles, app endormie
+ * comprise.
+ */
+cellular: boolean, };

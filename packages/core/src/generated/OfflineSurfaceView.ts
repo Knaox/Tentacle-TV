@@ -19,6 +19,10 @@ canLight: boolean,
  */
 keepRight: OfflineKeepRight, 
 /**
+ * Le compte n'a pas répondu depuis trente jours : hors ligne, il ne se tient plus pour valide.
+ */
+expired: boolean, 
+/**
  * Les titres entiers sur l'appareil, et ceux qui arrivent.
  */
 ready: number, active: number, };

@@ -3,4 +3,4 @@
 /**
  * Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
  */
-export type FamilyEvent = never;
+export type FamilyEvent = { "type": "changed" };

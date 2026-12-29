@@ -12,4 +12,8 @@ displayTitle: NotificationTitle, displayBody: string | null,
 /**
  * Où elle mène sur le web et le bureau ; `None` : rien à ouvrir d'ici.
  */
-route: string | null, };
+route: string | null, 
+/**
+ * Mène-t-elle quelque part ICI ? Sur un téléphone, une page d'extension et un titre à retrouver comptent aussi.
+ */
+leads: boolean, };
