@@ -17,8 +17,10 @@ use crate::offline::runtime::device::{self, BACKGROUND_KEY, WIFI_ONLY_KEY};
 use crate::offline::runtime::local::stored;
 use crate::offline::runtime::surface::{self, OfflineOnDevice, OfflineSurfaceView};
 use crate::offline::runtime::{self};
+use crate::offline::shelf::art::{dress_device, dress_home};
 use crate::offline::shelf::device::{OfflineDeviceView, view as device_view};
 use crate::offline::shelf::home::{HomeAsk, OfflineHomeView, view as home_view};
+use crate::offline::shelf::words::{self, OfflinePhrase};
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -43,6 +45,10 @@ pub enum OfflinePageIntent {
         #[serde(default)]
         #[ts(optional = nullable)]
         library_id: Option<String>,
+        /// La langue de l'interface (les durées écrites).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        lang: Option<String>,
     },
     /// L'appareil a changé de réseau, l'app passe derrière ou revient. Un ordinateur ne le dit jamais.
     DeviceFacts {
@@ -56,6 +62,12 @@ pub enum OfflinePageIntent {
     },
     /// Ce que cette session voit du hors ligne, et ce qu'elle peut garder.
     Surface,
+    /// « Se supprime dans 3 h » : `at`, l'échéance d'un titre vu (epoch, SECONDES) ; `null` : dans plus d'un jour, l'app
+    /// écrit la date.
+    DeletionText {
+        at: i64,
+        lang: String,
+    },
     /// Chaque titre déjà sur l'appareil, et le compte de chaque série.
     OnDevice,
     TransferSettings,
@@ -92,6 +104,7 @@ pub enum OfflinePageAnswer {
     Woken(()),
     AcceptCellular(()),
     Surface(OfflineSurfaceView),
+    DeletionText(Option<OfflinePhrase>),
     OnDevice(OfflineOnDevice),
     TransferSettings(OfflineTransferSettings),
     SetTransferSettings(OfflineTransferSettings),
@@ -126,28 +139,39 @@ pub async fn handle(context: &CoreContext, intent: OfflinePageIntent) -> Result<
             device::accept_cellular(context, on);
             return Ok(OfflinePageAnswer::AcceptCellular(()));
         }
-        _ => {}
-    }
-    runtime::follow_session(context).await;
-    Ok(match intent {
         // Moteur pas encore ouvert (app tuée par le système) : son ouverture remet la file en route d'elle-même.
         OfflinePageIntent::Woken => {
             device::catch_up(context);
             return Ok(OfflinePageAnswer::Woken(()));
         }
+        OfflinePageIntent::DeletionText { at, lang } => {
+            let said = words::deletion(at, context.now_ms(), &lang);
+            return Ok(OfflinePageAnswer::DeletionText(said));
+        }
+        _ => {}
+    }
+    runtime::follow_session(context).await;
+    Ok(match intent {
         OfflinePageIntent::DeviceView { free_bytes, lang } => {
             let entries = listed(context)?;
             let used = read(context, |opened| stored(disk_usage(opened.engine.db())))?;
-            let view = device_view(context, entries, used, free_bytes, lang.as_deref().unwrap_or("fr"));
+            let mut view = device_view(context, entries, used, free_bytes, lang.as_deref().unwrap_or("fr"));
+            dress_device(context, &mut view);
             OfflinePageAnswer::DeviceView(Box::new(view))
         }
-        OfflinePageIntent::OfflineHome { search, library_id } => {
+        OfflinePageIntent::OfflineHome {
+            search,
+            library_id,
+            lang,
+        } => {
             let ask = HomeAsk {
                 search: search.as_deref().unwrap_or(""),
                 library_id: library_id.as_deref(),
+                lang: lang.as_deref().unwrap_or("fr"),
             };
             let since = resume_snapshot::read(context);
-            let view = home_view(&listed(context)?, since.as_ref(), &ask, &matches_search);
+            let mut view = home_view(&listed(context)?, since.as_ref(), &ask, &matches_search);
+            dress_home(context, &mut view);
             OfflinePageAnswer::OfflineHome(Box::new(view))
         }
         OfflinePageIntent::Surface => OfflinePageAnswer::Surface(surface::view(context).await),

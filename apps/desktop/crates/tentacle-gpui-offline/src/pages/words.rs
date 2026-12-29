@@ -1,9 +1,10 @@
 //! LES MOTS d'un titre en route ou gardé : son nom, son état, sa version, sa taille.
 use tentacle_client::{OfflineListEntry, OfflineStatus, kept_line};
+use tentacle_core::offline::shelf::queue::{OfflineRowState, plain_state};
+use tentacle_core::offline::shelf::words::{self, OfflinePhrase, OfflinePhraseValue, Place};
 use tentacle_gpui_kit::{i18n, t};
 
 use crate::format;
-use crate::queue::outlook::{cut, preparing};
 use crate::queue::rate::{Rates, left_label};
 
 /// Les tailles s'écrivent à la virgule en français.
@@ -62,45 +63,49 @@ pub fn pace(rate: Option<f64>, seconds: Option<f64>) -> Option<String> {
     })
 }
 
-/// Pourquoi un titre n'est pas arrivé (les codes du moteur, stables).
-pub fn reason(code: Option<&str>) -> String {
-    i18n::tr(match code {
-        Some("disk-full") => "downloads:errorDiskFull",
-        Some("integrity") => "downloads:errorIntegrity",
-        Some("unavailable") => "downloads:errorUnavailable",
-        Some("io") => "downloads:errorIo",
-        Some("finalize") => "downloads:errorFinalize",
-        Some("audio") => "downloads:errorAudio",
-        Some("missing") => "downloads:errorMissing",
-        _ => "downloads:errorUnexpected",
-    })
+/// Une phrase du moteur, dans la langue de l'app.
+fn said(phrase: &OfflinePhrase) -> String {
+    let values: Vec<(&str, String)> = (phrase.params.iter())
+        .map(|(name, value)| {
+            let text = match value {
+                OfflinePhraseValue::Number(number) => number.to_string(),
+                OfflinePhraseValue::Text(text) => text.clone(),
+                OfflinePhraseValue::Phrase(phrase) => said(phrase),
+            };
+            (name.as_str(), text)
+        })
+        .collect();
+    i18n::tr_with(&phrase.key, &values)
 }
 
-/// Où en est un titre de la file, en mots de tous les jours.
+/// Pourquoi un titre n'est pas arrivé (règle du moteur).
+pub fn reason(code: Option<&str>) -> String {
+    said(&words::failure(code, Place::Computer))
+}
+
+/// Où en est un titre de la file, en mots de tous les jours : le débit et le temps s'ils sont mesurés, sinon la phrase
+/// du moteur.
 pub fn state(entry: &OfflineListEntry, rates: &Rates, now: u64) -> String {
     let file = &entry.file;
     match file.status {
-        OfflineStatus::Downloading if file.phase.as_deref() == Some("finalize") => {
-            i18n::tr("downloads:statusFinalizing")
-        }
-        OfflineStatus::Downloading if preparing(entry) => i18n::tr("downloads:statusPreparing"),
-        OfflineStatus::Downloading => {
-            let rate = rates.of(file.id, now);
-            let left =
-                (file.expected_size.zip(rate)).map(|(total, rate)| (total - file.bytes_done).max(0) as f64 / rate);
-            pace(rate, left).unwrap_or_else(|| i18n::tr("mueDownloads:running"))
-        }
-        OfflineStatus::Queued => i18n::tr("downloads:statusQueued"),
-        OfflineStatus::Paused if cut(entry) => i18n::tr("mueDownloads:rowCut"),
-        OfflineStatus::Paused => i18n::tr("downloads:statusPaused"),
-        OfflineStatus::Error => {
-            let reason = reason(file.error_code.as_deref());
-            match file.next_retry_at {
-                Some(_) => t!("mueDownloads:rowAgain", reason = reason),
-                None => reason,
-            }
-        }
-        OfflineStatus::Complete => i18n::tr("downloads:statusComplete"),
-        OfflineStatus::Canceled => i18n::tr("downloads:statusCanceled"),
+        OfflineStatus::Complete => return i18n::tr("downloads:statusComplete"),
+        OfflineStatus::Canceled => return i18n::tr("downloads:statusCanceled"),
+        _ => {}
     }
+    let state = plain_state(entry);
+    if state == OfflineRowState::Running {
+        let rate = rates.of(file.id, now);
+        let left = (file.expected_size.zip(rate)).map(|(total, rate)| (total - file.bytes_done).max(0) as f64 / rate);
+        if let Some(pace) = pace(rate, left) {
+            return pace;
+        }
+    }
+    let again = file.next_retry_at.is_some();
+    said(&words::state(
+        state,
+        None,
+        file.error_code.as_deref(),
+        again,
+        Place::Computer,
+    ))
 }

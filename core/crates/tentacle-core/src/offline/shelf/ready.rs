@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::kept::{KeptSeries, as_catalog, size_of};
+use super::words::{self, OfflinePhraseValue};
 use crate::offline::engine::listing::OfflineListEntry;
 use crate::offline::engine::rows::OfflineVariant;
 use crate::offline::rules::catalog::{KeptLine, group_watch_state, kept_line, series_key_of_entry, watch_state_of};
@@ -40,6 +41,17 @@ pub struct OfflineReadyRow {
     pub delete_scheduled_at: Option<i64>,
     /// Chaque titre de la ligne, dans l'ordre : saison, numéro.
     pub titles: Vec<OfflineReadyTitle>,
+    /// Ce que dit la ligne : sa version ou ses épisodes, son poids, déjà vu.
+    pub note: Vec<OfflinePhraseValue>,
+    /// Son affiche, sur le disque (chemin relatif à la racine) ; `null` : aucune.
+    pub poster: Option<String>,
+}
+
+impl OfflineReadyRow {
+    fn said(mut self) -> Self {
+        self.note = words::ready_note(&self);
+        self
+    }
 }
 
 /// Un titre prêt, seul ou parmi les épisodes d'une série.
@@ -62,7 +74,7 @@ fn ready_title(entry: &OfflineListEntry, lang: &str) -> OfflineReadyTitle {
     OfflineReadyTitle {
         file_id: entry.file.id,
         item_id: entry.file.item_id.clone(),
-        name: kept_line(entry, true),
+        name: words::handheld_line(kept_line(entry, true)),
         size_text: size_text(size_of(entry), lang),
         watched: entry.played,
         percent: as_catalog(entry).and_then(|entry| watch_state_of(&entry).percent),
@@ -98,7 +110,10 @@ pub fn film_row(entry: &OfflineListEntry, total: i64, lang: &str) -> OfflineRead
         auto_delete_delay_minutes: entry.auto_delete_delay_minutes,
         delete_scheduled_at: entry.delete_scheduled_at,
         titles: vec![ready_title(entry, lang)],
+        note: Vec::new(),
+        poster: None,
     }
+    .said()
 }
 
 pub fn series_row(series: &KeptSeries, total: i64, lang: &str) -> OfflineReadyRow {
@@ -132,5 +147,8 @@ pub fn series_row(series: &KeptSeries, total: i64, lang: &str) -> OfflineReadyRo
             .filter_map(|entry| entry.delete_scheduled_at)
             .min(),
         titles: series.episodes.iter().map(|entry| ready_title(entry, lang)).collect(),
+        note: Vec::new(),
+        poster: None,
     }
+    .said()
 }

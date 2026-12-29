@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { OfflineHomeCard } from "@tentacle-tv/core/generated/OfflineHomeCard";
 import type { OfflineHomeView } from "@tentacle-tv/core/generated/OfflineHomeView";
 import { Chips, EmptyLine, Grid, PosterCard, SearchField, Section } from "@/kit";
-import { posterOf } from "../parts/localArt";
+import { artUri } from "../engine/deviceFiles";
 import type { Say } from "../parts/words";
 import { openKeptSheet } from "./keptSheet";
 import type { OfflineHomeState } from "./useOfflineHome";
@@ -27,7 +27,7 @@ export const KeptWorks = memo(function KeptWorks({ home, view }: { home: Offline
   const render = useCallback((card: OfflineHomeCard, cell: number) => (
     <PosterCard
       title={card.name.title} note={card.episodes > 0 ? t("offline:rowEpisodes", { count: card.episodes }) : undefined} width={cell}
-      picture={posterOf(card.itemId)} origin={`media:${card.detailId}`} seen={card.watched} progress={card.percent === null ? undefined : card.percent / 100}
+      picture={artUri(card.art.poster)} origin={`media:${card.detailId}`} seen={card.watched} progress={card.percent === null ? undefined : card.percent / 100}
       spoken={card.watched ? t("offline:watched") : undefined} onPress={() => router.push(`/media/${card.detailId}`)}
       onLongPress={() => openKeptSheet(card, t as Say)} holdLabel={t("offline:manage")}
     />

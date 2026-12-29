@@ -96,7 +96,11 @@ fn an_empty_device_shows_nothing_on_the_way() {
 }
 
 fn asked<'a>(search: &'a str, library_id: Option<&'a str>) -> HomeAsk<'a> {
-    HomeAsk { search, library_id }
+    HomeAsk {
+        search,
+        library_id,
+        lang: "fr",
+    }
 }
 
 #[test]

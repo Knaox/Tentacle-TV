@@ -7,11 +7,11 @@ import { SheetScroll, toast } from "@/kit/shell";
 import { DeleteAfter } from "../device/DeleteAfter";
 import { freeBytes } from "../engine/deviceFiles";
 import { formatBytes } from "../formatBytes";
-import type { Say } from "../parts/words";
+import { phraseText, type Say } from "../parts/words";
 import { useTransferWait } from "../transferGate";
 import { KeepTitles } from "./KeepTitles";
 import type { KeepOfflineRequest } from "./keepOfflineStore";
-import { hintsOf, versionName, versionNote } from "./keepWords";
+import { hintsOf, versionNote } from "./keepWords";
 import { TrackRow } from "./TrackRow";
 import { useKeepSheet, weightOf, type KeepSheetState } from "./useKeepSheet";
 
@@ -69,7 +69,7 @@ function Choices({ sheet, state, onClose }: { sheet: OfflineKeepSheet; state: Ke
         <>
           <View style={st.block} accessibilityRole="radiogroup" accessibilityLabel={t("offline:sheetVersion")}>
             {sheet.versions.map((one) => (
-              <OptionRow key={one.id} title={versionName(one, say)} note={versionNote(one, weightOf(sheet, one.id, left), say)} on={one.id === version} onPress={() => state.setVersion(one.id)} />
+              <OptionRow key={one.id} title={phraseText(one.name, say)} note={versionNote(one, weightOf(sheet, one.id, left), say)} on={one.id === version} onPress={() => state.setVersion(one.id)} />
             ))}
           </View>
           {light && (sheet.audio.length > 1 || sheet.imageSubtitles.length > 0) ? (

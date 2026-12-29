@@ -4,7 +4,9 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::art::OfflineArt;
 use super::kept::as_catalog;
+use super::words::{OfflinePhrase, handheld_line, left_to_watch};
 use crate::offline::engine::listing::OfflineListEntry;
 use crate::offline::engine::rows::OfflineStatus;
 use crate::offline::rules::catalog::{
@@ -41,6 +43,10 @@ pub struct OfflineHomeCard {
     pub percent: Option<f64>,
     /// Ce qui reste à voir, en minutes ; `null` : pas entamé, ou durée inconnue.
     pub minutes_left: Option<i64>,
+    /// Le même, en mots : « encore 1 h 05 ».
+    pub left: Option<OfflinePhrase>,
+    /// Ses images, sur le disque.
+    pub art: OfflineArt,
 }
 
 /// Une bibliothèque d'origine, pour filtrer.
@@ -75,10 +81,12 @@ pub struct OfflineHomeView {
 pub struct HomeAsk<'a> {
     pub search: &'a str,
     pub library_id: Option<&'a str>,
+    pub lang: &'a str,
 }
 
 struct Shelf<'a> {
     entries: &'a [OfflineListEntry],
+    lang: &'a str,
 }
 
 impl Shelf<'_> {
@@ -92,7 +100,7 @@ impl Shelf<'_> {
                 episode: 0,
                 title: String::new(),
             },
-            |entry| kept_line(entry, false),
+            |entry| handheld_line(kept_line(entry, false)),
         )
     }
 
@@ -119,6 +127,8 @@ impl Shelf<'_> {
             watched: watch.watched,
             percent: watch.percent,
             minutes_left,
+            left: minutes_left.map(|minutes| left_to_watch(minutes, self.lang)),
+            art: OfflineArt::default(),
         }
     }
 
@@ -146,6 +156,8 @@ impl Shelf<'_> {
             watched: group_watch_state(&episodes).watched,
             percent: None,
             minutes_left: None,
+            left: None,
+            art: OfflineArt::default(),
         }
     }
 }
@@ -208,7 +220,10 @@ pub fn view(
     ask: &HomeAsk<'_>,
     matches: &dyn Fn(&str, &str) -> bool,
 ) -> OfflineHomeView {
-    let shelf = Shelf { entries };
+    let shelf = Shelf {
+        entries,
+        lang: ask.lang,
+    };
     let complete: Vec<OfflineCatalogEntry> = entries
         .iter()
         .filter(|entry| entry.file.status == OfflineStatus::Complete)

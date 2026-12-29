@@ -14,7 +14,7 @@ import { freeBytes } from "./engine/deviceFiles";
 import { engineStatus, entriesOf, usedBytes } from "./engine/mirror";
 import { whenOfflineReady } from "./engineRuntime";
 
-export { localExists, metaUri, readLocalText } from "./engine/deviceFiles";
+export { readLocalText } from "./engine/deviceFiles";
 
 /** Un titre gardé, tel que le moteur le liste. */
 export type OfflineEntry = OfflineListEntry;

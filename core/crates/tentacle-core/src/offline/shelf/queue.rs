@@ -7,6 +7,7 @@ use super::cards::Card;
 use super::kept::size_of;
 use super::outlook::{cut, preparing};
 use super::watch::QueueNow;
+use super::words::{self, OfflinePhrase, Place};
 use crate::offline::engine::listing::OfflineListEntry;
 use crate::offline::engine::rows::OfflineStatus;
 use crate::offline::rules::catalog::{KeptLine, kept_line};
@@ -60,6 +61,11 @@ pub struct OfflineQueueRow {
     pub can_resume: bool,
     /// Chaque titre de la ligne, encore en route.
     pub titles: Vec<OfflineQueueTitle>,
+    /// Ce que dit la ligne, morceau par morceau.
+    pub note: Vec<OfflinePhrase>,
+    /// Son affiche, sur le disque (chemin relatif à la racine) ; `null` : aucune.
+    #[serde(default)]
+    pub poster: Option<String>,
 }
 
 /// Un titre en route, seul ou parmi les épisodes d'une ligne.
@@ -75,6 +81,8 @@ pub struct OfflineQueueTitle {
     pub error_code: Option<String>,
     pub can_pause: bool,
     pub can_resume: bool,
+    /// Où il en est, en mots.
+    pub note: OfflinePhrase,
 }
 
 /// Des secondes en minutes entières, jamais trop peu.
@@ -103,6 +111,16 @@ fn state_of(entry: &OfflineListEntry, waits: Option<OfflineTransferWait>, now: &
         OfflineStatus::Error => OfflineRowState::Failed,
         _ => parked(OfflineRowState::Queued),
     }
+}
+
+/// Où en est un titre que rien ne retient : ce que l'ordinateur en dit, sans portillon ni débit.
+pub fn plain_state(entry: &OfflineListEntry) -> OfflineRowState {
+    let nothing = QueueNow {
+        outlook: None,
+        members: Vec::new(),
+        rates: Vec::new(),
+    };
+    state_of(entry, None, &nothing)
 }
 
 /// L'état d'une série en route : celui de l'épisode le plus vivant.
@@ -143,12 +161,15 @@ fn can_resume(entry: &OfflineListEntry) -> bool {
 }
 
 fn queue_title(entry: &OfflineListEntry, waits: Option<OfflineTransferWait>, now: &QueueNow) -> OfflineQueueTitle {
+    let (state, percent) = (state_of(entry, waits, now), percent_of(&[entry]));
+    let code = entry.file.error_code.as_deref();
     OfflineQueueTitle {
+        note: words::state(state, percent, code, false, Place::Handheld),
         file_id: entry.file.id,
         item_id: entry.file.item_id.clone(),
-        name: kept_line(entry, true),
-        state: state_of(entry, waits, now),
-        percent: percent_of(&[entry]),
+        name: words::handheld_line(kept_line(entry, true)),
+        state,
+        percent,
         error_code: entry.file.error_code.clone(),
         can_pause: can_pause(entry),
         can_resume: can_resume(entry),
@@ -156,7 +177,7 @@ fn queue_title(entry: &OfflineListEntry, waits: Option<OfflineTransferWait>, now
 }
 
 /// Une ligne de la file, d'après sa carte.
-pub fn queue_row(card: &Card, waits: Option<OfflineTransferWait>, now: &QueueNow) -> OfflineQueueRow {
+pub fn queue_row(card: &Card, waits: Option<OfflineTransferWait>, now: &QueueNow, lang: &str) -> OfflineQueueRow {
     let (waiting, landed): (Vec<&OfflineListEntry>, Vec<&OfflineListEntry>) = match card {
         Card::Single(entry) => (vec![entry.as_ref()], Vec::new()),
         Card::Series { waiting, landed, .. } => (waiting.iter().collect(), landed.iter().collect()),
@@ -179,7 +200,9 @@ pub fn queue_row(card: &Card, waits: Option<OfflineTransferWait>, now: &QueueNow
     let minutes_left = (rate > 0.0 && percent.is_some()).then(|| minutes(left as f64 / rate));
     let failed = waiting.iter().find(|entry| entry.file.status == OfflineStatus::Error);
     let count = |entries: &[&OfflineListEntry]| i64::try_from(entries.len()).unwrap_or(i64::MAX);
-    OfflineQueueRow {
+    let mut row = OfflineQueueRow {
+        note: Vec::new(),
+        poster: None,
         key: match card {
             Card::Single(entry) => format!("file:{}", entry.file.id),
             Card::Series { key, .. } => format!("series:{key}"),
@@ -191,7 +214,7 @@ pub fn queue_row(card: &Card, waits: Option<OfflineTransferWait>, now: &QueueNow
         },
         series: matches!(card, Card::Series { .. }),
         name: match card {
-            Card::Single(entry) => kept_line(entry, false),
+            Card::Single(entry) => words::handheld_line(kept_line(entry, false)),
             Card::Series { name, .. } => KeptLine {
                 key: None,
                 series: name.clone(),
@@ -211,7 +234,9 @@ pub fn queue_row(card: &Card, waits: Option<OfflineTransferWait>, now: &QueueNow
         can_pause: waiting.iter().any(|entry| can_pause(entry)),
         can_resume: waiting.iter().any(|entry| can_resume(entry)),
         titles: waiting.iter().map(|entry| queue_title(entry, waits, now)).collect(),
-    }
+    };
+    row.note = words::queue_note(&row, lang);
+    row
 }
 
 #[cfg(test)]

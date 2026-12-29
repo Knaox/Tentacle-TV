@@ -10,14 +10,14 @@ import { ConfirmSheet } from "@/quickConnect/ConfirmSheet";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
 import { setAutoDeleteAfterWatch } from "../engineApi";
 import { markWatched } from "../parts/markWatched";
-import { scheduleText } from "../parts/scheduleText";
-import { nameText, readyNote, type Say } from "../parts/words";
+import { lineText, nameText, type Say } from "../parts/words";
 import { DeleteAfter, type DeleteDelay } from "./DeleteAfter";
+import { DeletionNote } from "./DeletionNote";
 import { removeTitles } from "./removeTitles";
 
 /** Les gestes d'un titre prêt ; d'une série, chacun de ses épisodes. Rien n'est demandé au serveur. */
 export function ReadyRowSheet({ row, visible, onClose }: { row: OfflineReadyRow; visible: boolean; onClose: () => void }) {
-  const { t, i18n } = useTranslation(["offline", "downloads"]);
+  const { t } = useTranslation(["offline", "downloads"]);
   const say = t as Say;
   const router = useRouter();
   const [sure, setSure] = useState(false);
@@ -35,8 +35,8 @@ export function ReadyRowSheet({ row, visible, onClose }: { row: OfflineReadyRow;
       <Sheet visible={visible} onClose={onClose} label={row.title}>
         <SheetScroll>
           <Title size="card" lines={2}>{row.title}</Title>
-          <Txt kind="note" tone="ink3" num style={st.note}>{readyNote(row, say)}</Txt>
-          {row.deleteScheduledAt !== null ? <Txt kind="note" tone="warn" style={st.note}>{scheduleText(row.deleteScheduledAt, say, i18n.language)}</Txt> : null}
+          <Txt kind="note" tone="ink3" num style={st.note}>{lineText(row.note, say)}</Txt>
+          {visible && row.deleteScheduledAt !== null ? <DeletionNote at={row.deleteScheduledAt} style={st.note} /> : null}
           {missing > 0 ? <Txt kind="note" tone="ink3" style={st.note}>{t("offline:subtitlesMissing", { count: missing })}</Txt> : null}
           <View style={st.gestures}>
             <OptionRow icon="play-fill" title={t("offline:play")} onPress={then(() => openPlayer(row.playItemId))} />

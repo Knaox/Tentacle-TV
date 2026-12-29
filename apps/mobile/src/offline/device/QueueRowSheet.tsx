@@ -6,7 +6,7 @@ import type { OfflineQueueTitle } from "@tentacle-tv/core/generated/OfflineQueue
 import { Caption, OptionRow, Panel, RoundButton, Row, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { pauseTransfer, resumeTransfer } from "../engineApi";
-import { nameText, queueNote, stateText, type Say } from "../parts/words";
+import { nameText, phraseText, queueNote, type Say } from "../parts/words";
 import { useConnectivity } from "../useConnectivity";
 import { removeTitles } from "./removeTitles";
 
@@ -47,7 +47,7 @@ function Episode({ title }: { title: OfflineQueueTitle }) {
   const stops = title.canPause;
   return (
     <Row
-      title={name} note={stateText(title, t as Say)}
+      title={name} note={phraseText(title.note, t as Say)}
       right={(
         <RoundButton
           size={40} icon={stops ? "pause-fill" : title.state === "failed" ? "arrow_clockwise-bold" : "play-fill"} disabled={!stops && !title.canResume}
