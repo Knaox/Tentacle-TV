@@ -42,7 +42,8 @@ export function usePushSync(signedIn: boolean): void {
   const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(soon.current), []);
   useCoreEvent("freshness", "stale", ({ about }) => {
-    if (!signedIn || !about.includes("notifications")) return;
+    // App derrière : le retour refait l'accord.
+    if (!signedIn || AppState.currentState !== "active" || !about.includes("notifications")) return;
     clearTimeout(soon.current);
     soon.current = setTimeout(() => void agree(false), SETTLE_MS);
   });

@@ -1,6 +1,5 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
-import { NOTIFICATION_PUSH_CATEGORY } from "@tentacle-tv/shared";
 import type { PresentedPush } from "@tentacle-tv/core/generated/PresentedPush";
 
 /**
@@ -8,6 +7,8 @@ import type { PresentedPush } from "@tentacle-tv/core/generated/PresentedPush";
  * (`community.pushSync`). Aucune règle ici.
  */
 
+/** La catégorie que le serveur pose sur les push de la cloche : elle traverse Apple, elle ne se renomme pas. */
+const CATEGORY = "tentacle.notification";
 /** iOS : la réponse d'une notification balayée (catégorie à `customDismissAction`). */
 export const DISMISS_ACTION_IDENTIFIER = "com.apple.UNNotificationDismissActionIdentifier";
 
@@ -17,7 +18,7 @@ export const DISMISS_ACTION_IDENTIFIER = "com.apple.UNNotificationDismissActionI
  */
 export async function registerNotificationCategory(): Promise<void> {
   if (Platform.OS !== "ios") return;
-  await Notifications.setNotificationCategoryAsync(NOTIFICATION_PUSH_CATEGORY, [], { customDismissAction: true }).catch(() => null);
+  await Notifications.setNotificationCategoryAsync(CATEGORY, [], { customDismissAction: true }).catch(() => null);
 }
 
 /** L'identifiant de cette notification sur le serveur, si elle en porte un. */
