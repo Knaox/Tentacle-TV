@@ -18,6 +18,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { externalReadiness, resultsToAnnounce } from "@tentacle-tv/shared/octave";
 import { normalizeMbid } from "@tentacle-tv/shared/music";
+import { useServerCapabilities } from "../../hooks/useServerCapabilities";
 import { musicSectionLabel, type MusicProvider } from "../../pluginMusic/musicProvider";
 import { useMusicPrefetch } from "../../pluginMusic/useMusicActions";
 import { useMusicSearch as usePluginMusicSearch } from "../../pluginMusic/useMusicSearch";
@@ -46,6 +47,14 @@ export function settledQuery(q: { status: string; fetchStatus: string; isError: 
   if (q.isError) return true;
   if (q.status === "pending") return q.fetchStatus === "idle";
   return !q.isFetching && !q.isPlaceholderData;
+}
+
+/**
+ * La bibliothèque a-t-elle répondu à CETTE recherche ? Tant que le serveur n'a pas dit ce qu'il sait faire, sa question ne part pas,
+ * et ce silence n'est pas une réponse : un titre partagé vers l'app fermée montrait « Aucun résultat » pour de bon.
+ */
+export function libraryAnswered(serverKnown: boolean, query: string, library: Parameters<typeof settledQuery>[0] & { settledQuery: string }): boolean {
+  return serverKnown && library.settledQuery === musicSearchText(query) && settledQuery(library);
 }
 
 export function useOctaveSearch(provider: MusicProvider | null, query: string, labels: OctaveSearchLabels) {
@@ -85,7 +94,7 @@ export function useOctaveSearch(provider: MusicProvider | null, query: string, l
     prefetch(toAnnounce, "results");
   }, [external.tracks, external.provisional, prefetch, query]);
 
-  const libraryReady = library.settledQuery === musicSearchText(query) && settledQuery(library);
+  const libraryReady = libraryAnswered(useServerCapabilities().settled, query, library);
   // Ce que la bibliothèque possède parmi les titres externes est connu : sinon un titre quitterait la section après coup.
   const owned = useOwnedLists(external.provisional ? null : external);
   const ownedKnown = (toCheck.length === 0 || settledQuery(byMbid)) && owned.settled;
