@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { arrivingShareLink, useMusicShareLinkImport } from "@tentacle-tv/api-client";
+import { arrivingShareLink } from "@tentacle-tv/api-client";
 import { recognizeReleaseUrl, recognizeTentacleShare } from "@tentacle-tv/shared/music";
 import { octavePaths, readSharedText, sharedAudioFiles, sharedImportLink } from "@tentacle-tv/shared/octave/mode";
 import { setOctaveMode } from "@/octave/mode/octaveModeStore";
 import { openPlaylistSheet } from "@/octave/playlists";
 import { openReleaseSheet } from "@/octave/releases";
 import { adoptSharedFiles } from "@/octave/releases/phoneReleaseFiles";
+import { useTentacleLinkRight } from "@/octave/share/useTentacleLinkRight";
 
 /**
  * Octave — `tentacle://octave/import`, cinq arrivées :
@@ -24,13 +25,14 @@ import { adoptSharedFiles } from "@/octave/releases/phoneReleaseFiles";
  *   partagée entre comptes) : le registre des lecteurs (`readSharedText`) mène à la recherche du titre
  *   (`?q=`, que la recherche remplace par le titre nommé) ou à la page elle-même.
  * Dans tous les cas, l'app passe en mode Octave et s'ouvre sur la Bibliothèque. Un lien d'un autre Tentacle sans
- * le droit du partage (règle 15) : rien ne s'ouvre. Sans le point `releases` de l'extension, la feuille des sorties
+ * le droit du partage (règle 15) : rien ne s'ouvre ; app fermée, on attend d'abord de savoir (`useTentacleLinkRight`). Sans le point `releases` de l'extension, la feuille des sorties
  * ne se montre pas.
  */
 export default function OctaveImportRoute() {
   const params = useLocalSearchParams<{ share?: string; shared?: string; file?: string | string[]; fileName?: string | string[]; fileType?: string | string[] }>();
   const { share, shared } = params;
-  const allowed = useMusicShareLinkImport();
+  const right = useTentacleLinkRight();
+  const allowed = right === true;
   const fromPage = arrivingShareLink(typeof share === "string" ? share : null, allowed);
   const sharedText = typeof shared === "string" ? shared : null;
   const fromSystem = sharedImportLink(sharedText);
@@ -65,5 +67,8 @@ export default function OctaveImportRoute() {
       if (adopted.length > 0) openReleaseSheet({ kind: "files", files: adopted });
     });
   }, [fileParams]);
+  // Un lien d'un autre Tentacle, et le serveur n'a pas encore dit si ce compte peut l'importer : on attend sa réponse.
+  const other = recognizeTentacleShare(typeof share === "string" ? share : (fromSystem ?? ""));
+  if (other && right === null) return null;
   return <Redirect href={(direct ?? octavePaths.library) as never} />;
 }

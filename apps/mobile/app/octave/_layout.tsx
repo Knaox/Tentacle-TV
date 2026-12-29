@@ -6,10 +6,12 @@
  */
 
 import { useMemo } from "react";
+import { View } from "react-native";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { MotionStack } from "@/kit/navigation/MotionStack";
 import { octaveMotion } from "@/kit/navigation/routeMotion";
 import { OctaveCacheGate } from "@/octave/cache/OctaveCacheGate";
+import { useOctaveStorageRead } from "@/octave/mode/octaveModeStore";
 import { OctaveGate } from "@/octave/shell/OctaveGate";
 import { OctaveShell } from "@/octave/shell/OctaveShell";
 import { OctaveThemeScope } from "@/octave/theme/OctaveThemeScope";
@@ -29,6 +31,9 @@ export default function OctaveLayout() {
 function OctaveStack() {
   const surface = useTheme().colors.surface.s0;
   const screenOptions = useMemo(() => ({ contentStyle: { backgroundColor: surface } }), [surface]);
+  // Un lien qui lance l'app (titre partagé depuis Shazam) arrive ici AVANT que le stockage soit relu. Montée alors, la porte
+  // prenait « pas encore lu » pour une panne, s'ouvrait puis se refermait : le titre partagé et le mode étaient perdus.
+  if (!useOctaveStorageRead()) return <View style={{ flex: 1, backgroundColor: surface }} />;
   return (
     // Le cache d'abord : sa restauration synchrone (lancement en Octave) se fait avant qu'aucun
     // observateur ne soit monté — jamais un état mis à jour pendant le rendu d'un autre composant —,
