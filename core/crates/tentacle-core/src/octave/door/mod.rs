@@ -74,10 +74,11 @@ pub use queue::{
     QueueView, ResumeRevive, ResumeRevived, ResumeSave,
 };
 pub use sharing::PlaylistSharingTold;
-pub(in crate::octave) use sharing::{feature, sharing_known};
+pub(in crate::octave) use sharing::{feature, playlist_sharing, sharing_known};
 
 pub use super::continuation::page_run::{PageSuggestionsAsk, PageSuggestionsTold};
 
+use super::arrival::{Arrival, ArrivalAsk, arrival};
 use super::continuation::page_run::page_suggestions;
 use super::entity::{self, EntityAsk, EntityKind, EntityView};
 use super::gestures::add::{PlaylistAddAsk, PlaylistAddTold, PlaylistCreateTold};
@@ -376,6 +377,8 @@ pub enum OctaveIntent {
     Kept(Box<KeptAsk>),
     /// L'import d'une playlist d'un autre service : ce qui est collé, le départ, le suivi.
     Import(Box<super::import::door::ImportAsk>),
+    /// Un partage du système, ou le lien d'une page de partage : ce qu'il faut en ouvrir.
+    Arrival(ArrivalAsk),
     /// L'accueil d'Octave, prêt à poser.
     HomeView,
     /// Un rayon de la bibliothèque (playlists, albums, artistes), page après page : les favoris en tête, puis le reste.
@@ -528,6 +531,7 @@ pub enum OctaveAnswer {
     OfflineSyncSignal(bool),
     Kept(Box<KeptTold>),
     Import(Box<super::import::door::ImportTold>),
+    Arrival(Arrival),
     ArtworkSources(Vec<String>),
     HomeView(Box<HomeView>),
     LibraryView(Box<LibraryView>),
@@ -720,10 +724,11 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
             }
             OctaveAnswer::OfflineSyncSignal(true)
         }
-        OctaveIntent::PlaylistSharing => OctaveAnswer::PlaylistSharing(sharing::playlist_sharing(context).await),
+        OctaveIntent::PlaylistSharing => OctaveAnswer::PlaylistSharing(playlist_sharing(context).await),
         OctaveIntent::OfflineLive(ask) => OctaveAnswer::OfflineLive(Box::new(offline_live::live(context, *ask).await)),
         OctaveIntent::Kept(ask) => OctaveAnswer::Kept(Box::new(kept::kept(context, *ask).await?)),
         OctaveIntent::Import(ask) => OctaveAnswer::Import(Box::new(super::import::door::import(context, *ask).await)),
+        OctaveIntent::Arrival(ask) => OctaveAnswer::Arrival(arrival(context, &ask).await),
         OctaveIntent::HomeView => OctaveAnswer::HomeView(Box::new(home_view(context).await?)),
         OctaveIntent::LibraryView(ask) => OctaveAnswer::LibraryView(Box::new(library_view(context, &ask).await?)),
         OctaveIntent::ShelfMove { section, key, to } => {

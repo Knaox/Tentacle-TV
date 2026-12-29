@@ -5,6 +5,7 @@
 //! La porte (`door`) n'en est que la face : intentions, réponses, aucune règle.
 
 #[cfg(not(target_arch = "wasm32"))]
+pub mod arrival;
 pub mod client_fetch;
 pub mod continuation;
 pub mod declared;

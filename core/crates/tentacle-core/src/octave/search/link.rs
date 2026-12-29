@@ -15,7 +15,7 @@ const ARTIST_MAX: usize = 120;
 const ROUTE: &str = "/api/music/links/track";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct ShazamLink {
+pub(in crate::octave) struct ShazamLink {
     pub url: String,
     /// Le nom écrit dans l'adresse d'un titre ; un lien court n'en a pas.
     slug: Option<String>,
@@ -30,7 +30,7 @@ fn lang_prefix(part: &str) -> bool {
 }
 
 /// « %20 » et compagnie ; un texte mal formé reste tel quel.
-fn decoded(part: &str) -> String {
+pub(in crate::octave) fn decoded(part: &str) -> String {
     let bytes = part.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut at = 0;
@@ -94,7 +94,7 @@ fn next_url(text: &str) -> Option<usize> {
 }
 
 /// Le premier lien Shazam d'un texte : les apps partagent rarement un lien nu.
-pub(super) fn find(text: &str) -> Option<ShazamLink> {
+pub(in crate::octave) fn find(text: &str) -> Option<ShazamLink> {
     let mut rest = js::utf16_prefix(text, TEXT_MAX);
     while let Some(at) = next_url(rest) {
         rest = &rest[at..];
