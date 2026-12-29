@@ -10,10 +10,13 @@ use std::collections::HashMap;
 use serde_json::{Value, json};
 
 use super::compose::{Facts, playlist_of};
-use super::facts::{Source, announce, asking, drop_list, due, held, next_turn, open, order, put, watch, with_held};
+use super::facts::{
+    Source, announce, asking, due, held, is_refused, next_turn, open, order, put, refuse, watch, with_held,
+};
 use super::seen::{add_page, last_seen, liked_page};
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::freshness::pages;
 use crate::library::remote::fetch::join_all;
 use crate::octave::door::{ExtensionCall, feature};
 use crate::octave::lists::list_order::{MusicListPrefs, default_list_prefs, parse_list_prefs};
@@ -46,6 +49,7 @@ async fn read_titles(context: &CoreContext, key: &str) -> Result<(), Refusal> {
         Ok(source) => {
             let cursor = source["cursor"].as_str().map(str::to_owned);
             let turn = next_turn(context);
+            refuse(context, key, false);
             // Une relecture des likés déjà entiers : la suite se relit derrière, la liste ne raccourcit pas à l'écran.
             let whole = playlist_of(key).is_none() && cursor.is_some();
             let shown = held(context, key).filter(|facts| whole && facts.source["cursor"].is_null());
@@ -66,7 +70,12 @@ async fn read_titles(context: &CoreContext, key: &str) -> Result<(), Refusal> {
         }
         Err(refusal) if !gone(refusal.0) && held(context, key).is_some() => Ok(()),
         Err(refusal) => {
-            drop_list(context, key);
+            if gone(refusal.0) {
+                refuse(context, key, true);
+            }
+            if let ("server_not_found", Some(id)) = (refusal.0, playlist_of(key)) {
+                pages::drop_list(context, id);
+            }
             Err(refusal)
         }
     }
@@ -200,6 +209,7 @@ pub async fn read(context: &CoreContext, key: &str) -> Result<Facts, Refusal> {
     watch(context);
     open(context, key);
     if held(context, key).is_none()
+        && !is_refused(context, key)
         && let Some(mut seen) = last_seen(context, key)
     {
         if let Some(mine) = waiting_prefs(context, key).await {

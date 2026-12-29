@@ -113,3 +113,19 @@ fn a_page_already_seen_opens_as_it_was_then_catches_up() {
     assert!(bench.reads(&format!("/playlists/{ID}")) > before);
     assert_eq!(titles(&bench.page()), ["Datte"]);
 }
+
+#[test]
+fn a_playlist_deleted_elsewhere_does_not_come_back_from_the_device() {
+    let bench = bench();
+    bench.page();
+    super::super::forget(&bench.host.context());
+    bench.server.borrow_mut().mute = Some(404);
+    let ask = || {
+        let intent = json!({ "domain": "octave", "type": "listPage", "key": format!("playlist:{ID}") });
+        bench.host.ask(intent)["status"].clone()
+    };
+    assert_eq!(ask(), "ok", "déjà vue : elle se montre");
+    bench.host.settle();
+    assert_eq!(ask(), "refused", "le serveur ne l'a plus");
+    assert_eq!(ask(), "refused");
+}

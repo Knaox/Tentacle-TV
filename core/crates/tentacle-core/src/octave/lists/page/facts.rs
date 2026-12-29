@@ -5,7 +5,7 @@
 //! - UNE NOUVELLE ne périme que la source dont elle parle : un tri changé ailleurs ne redemande pas mille titres. Ce que le
 //!   moteur annonce de lui-même (une suite de likés, une attente reconnue) ne périme rien.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 
 use super::compose::{Facts, playlist_of};
 use crate::context::CoreContext;
@@ -54,6 +54,8 @@ struct Book {
     /// Le moteur annonce sa propre page : rien n'est périmé.
     telling: bool,
     turn: u64,
+    /// Les listes que le serveur a refusées pour de bon : leur page gardée ne se montre plus.
+    refused: HashSet<String>,
 }
 
 pub(super) fn with_held<T>(context: &CoreContext, key: &str, work: impl FnOnce(&mut Held) -> T) -> Option<T> {
@@ -112,7 +114,26 @@ pub fn drop_list(context: &CoreContext, key: &str) {
 
 /// Une autre séance : ses listes ne sont pas celles d'avant.
 pub(crate) fn forget(context: &CoreContext) {
-    context.with_state(|book: &mut Book| book.held.clear());
+    context.with_state(|book: &mut Book| {
+        book.held.clear();
+        book.refused.clear();
+    });
+}
+
+/// Le serveur a refusé cette liste, ou l'a rendue de nouveau.
+pub(super) fn refuse(context: &CoreContext, key: &str, refused: bool) {
+    context.with_state(|book: &mut Book| {
+        if refused {
+            book.held.retain(|held| held.key != key);
+            book.refused.insert(key.to_owned());
+        } else {
+            book.refused.remove(key);
+        }
+    });
+}
+
+pub(super) fn is_refused(context: &CoreContext, key: &str) -> bool {
+    context.read_state(|book: &Book| book.refused.contains(key))
 }
 
 /// Une lecture part : l'image qu'elle trouvera en revenant doit être la même.
