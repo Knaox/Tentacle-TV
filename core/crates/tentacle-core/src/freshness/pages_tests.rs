@@ -37,7 +37,7 @@ fn title(key: &str) -> Value {
 }
 
 fn pages(host: &TestHost) -> Vec<Value> {
-    let told = host.ask(json!({ "domain": "freshness", "type": "pages" }));
+    let told = host.ask(json!({ "domain": "freshness", "type": "pages", "build": "1" }));
     assert_eq!(told["status"], "ok", "{told}");
     told["data"].as_array().cloned().unwrap_or_default()
 }
@@ -59,7 +59,11 @@ fn a_page_seen_online_opens_offline_as_it_was() {
     offline(&host, true);
     let asked = host.http.urls().len();
     // Le même appel, un champ vide de moins : c'est la même question.
-    let again = octave(&host, "musicRows", json!({ "limit": 50, "call": "liked" }));
+    let again = octave(
+        &host,
+        "musicRows",
+        json!({ "limit": 50, "call": "liked", "cursor": "" }),
+    );
     assert_eq!(again["data"], online["data"], "la page de tout à l'heure");
     assert_eq!(host.http.urls().len(), asked, "rien ne part");
     // Jamais vue : un refus, aussitôt.
@@ -183,7 +187,7 @@ fn every_key_of_the_former_base_finds_its_question() {
 
 #[test]
 fn a_list_read_page_by_page_is_taken_back_page_by_page() {
-    let data = json!({ "pages": [{ "items": [], "cursor": "c1" }, { "items": [], "cursor": null }], "pageParams": [null, "c1"] });
+    let data = json!({ "pages": [{ "items": [], "cursor": "c1" }, { "items": [], "cursor": null }], "pageParams": ["", "c1"] });
     let pages = old_pages(&row(
         "https://s.test/|u",
         json!(["music", "albums", "recent", 60]),
@@ -194,6 +198,10 @@ fn a_list_read_page_by_page_is_taken_back_page_by_page() {
     let mut second = first.clone();
     second["cursor"] = json!("c1");
     assert_eq!(asked, [question_of(&first), question_of(&second)]);
+    assert!(
+        pages[0].intent["cursor"].is_null(),
+        "la première page n'a pas de curseur"
+    );
     assert_eq!(pages[0].owner, "https://s.test|u", "sans la barre finale");
 }
 
@@ -223,4 +231,34 @@ fn the_former_base_is_taken_back_and_opens_offline() {
     offline(&host, false);
     adopt(&host, &rows);
     assert_eq!(pages(&host), mine);
+}
+
+/// Une app mise à jour ouvre ce que celle d'avant avait gardé : une LISTE revient avec tout ce qu'une rangée porte aujourd'hui,
+/// une VUE composée par un autre build ne revient pas (il lui manquerait un champ, et l'écran tomberait).
+#[test]
+fn an_updated_app_never_reads_a_former_shape() {
+    let host = bench();
+    let context = host.context();
+    let here = |build: &str| super::opened_by(&context, build.to_owned());
+    let list = json!({ "domain": "octave", "type": "musicRows", "call": "playlist", "id": "p" });
+    // Telle qu'une app d'avant l'avait gardée : ni pochette prête, ni lisibilité.
+    let bare = json!({ "jellyfinId": "p", "name": "P", "artworkUrl": null, "entries": [{ "entryId": "e", "track": title("jf:a") }] });
+    here("1.55.0 (1)");
+    super::keep_answer(&context, &list, &bare.to_string());
+    let track = |page: &Value| page["data"]["entries"][0]["track"].clone();
+    let dressed = pages(&host);
+    assert!(track(&dressed[0])["artwork"]["uri"].is_string(), "{dressed:?}");
+    assert!(track(&dressed[0]).get("playability").is_some(), "{dressed:?}");
+    // Une vue : rendue par son build, jamais par un autre, ni avant que l'app ait dit le sien.
+    let view = json!({ "domain": "octave", "type": "someView" });
+    assert_eq!(super::build_of(&context, &view), Some("1".to_owned()));
+    here("1.55.0 (2)");
+    assert_eq!(super::build_of(&context, &view), Some("1.55.0 (2)".to_owned()));
+    assert_eq!(
+        super::build_of(&context, &list),
+        Some(String::new()),
+        "une liste n'en dépend pas"
+    );
+    let fresh = bench();
+    assert_eq!(super::build_of(&fresh.context(), &view), None);
 }

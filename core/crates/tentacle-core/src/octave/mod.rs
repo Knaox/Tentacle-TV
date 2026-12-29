@@ -9,6 +9,7 @@ pub mod client_fetch;
 pub mod continuation;
 pub mod declared;
 pub mod door;
+pub mod entity;
 pub mod extension;
 pub mod features;
 pub mod gestures;
@@ -32,6 +33,7 @@ pub mod releases;
 pub mod resume;
 pub mod rights;
 pub mod rows;
+pub mod search;
 pub mod search_history;
 pub mod search_history_device;
 #[cfg(test)]

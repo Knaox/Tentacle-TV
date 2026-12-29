@@ -1,6 +1,6 @@
 /**
- * Octave mobile — les albums hors bibliothèque VUS DÉFILER, préparés à l'arrêt (`warmVisibleAlbums` d'api-client,
- * règle `albumWarmup` du partagé). Une page qui porte des étagères d'albums crée sa portée (`useAlbumWarmupPage`),
+ * Octave mobile — les albums hors bibliothèque VUS DÉFILER, préparés à l'arrêt : le moteur décide lesquels et comment
+ * (`octave.albumsShown`, `core/…/octave/entity/warm.rs`). Une page qui porte des étagères d'albums crée sa portée (`useAlbumWarmupPage`),
  * la pose (`AlbumWarmupProvider`) et branche sa liste verticale ; chaque étagère dit ce qu'elle montre (`useShelfWarmup`). À l'arrêt
  * (`WARM_SETTLE_MS` sans mouvement, ni vertical ni horizontal), seules les étagères DANS la fenêtre comptent
  * (`measureInWindow`), leurs cartes visibles dans l'ordre de la page, et seulement pour l'écran au premier plan.
@@ -9,12 +9,15 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { Dimensions, type View, type ViewToken } from "react-native";
-import { useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
-import { warmModeOf, warmVisibleAlbums } from "@tentacle-tv/api-client";
-import { WARM_SETTLE_MS } from "@tentacle-tv/shared/octave";
+import { useTranslation } from "react-i18next";
+import { askCore, useCorePrefetch, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
+import { entityIntent } from "../entity/entityPage";
 import { useOctavePagesProvider } from "./pagesEnv";
+
+/** Le défilement s'est arrêté : rien n'a bougé pendant ce temps. */
+const WARM_SETTLE_MS = 250;
 
 interface ShelfEntry {
   /** `null` : la liste remplit la page (une grille), toujours dans la fenêtre. */
@@ -46,11 +49,12 @@ function visibleIn(ref: RefObject<View | null> | null): Promise<boolean> {
  * en mouvement, son arrêt compte).
  */
 export function useAlbumWarmupPage() {
-  const qc = useQueryClient();
-  const provider = useOctavePagesProvider();
+  const ahead = useCorePrefetch();
+  const { i18n } = useTranslation();
+  const lang = i18n.language;
   const shelves = useRef(new Map<number, ShelfEntry>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const active = warmModeOf(provider) !== null;
+  const active = useOctavePagesProvider() !== null;
   // Seul l'écran au premier plan parle : une page restée montée sous la pile (une recherche d'avant) REMPLACERAIT
   // chez l'extension la liste de celle qu'on regarde (vu au banc : 84 ms après la bonne).
   const focused = useRef(false);
@@ -60,8 +64,11 @@ export function useAlbumWarmupPage() {
     const entries = [...shelves.current.entries()].sort(([a], [b]) => a - b).map(([, e]) => e);
     const seen = await Promise.all(entries.map((e) => visibleIn(e.ref)));
     const albums = entries.filter((_, i) => seen[i]).flatMap((e) => e.shown);
-    if (albums.length > 0) warmVisibleAlbums(qc, provider, albums);
-  }, [qc, provider]);
+    if (albums.length === 0) return;
+    const door = await whenCoreDoorSettled();
+    const answer = door && (await askCore(door, { domain: "octave", type: "albumsShown", albums: albums.map((album) => ({ ...album })) }));
+    if (answer?.ok) for (const target of answer.data) void ahead(entityIntent("album", target, lang));
+  }, [ahead, lang]);
 
   const settle = useCallback(() => {
     if (!active) return;

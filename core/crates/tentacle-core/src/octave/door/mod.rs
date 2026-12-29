@@ -20,7 +20,7 @@ mod offline;
 mod offline_collection;
 mod offline_keep;
 mod offline_live;
-mod offline_pages;
+pub(in crate::octave) mod offline_pages;
 pub(crate) mod offline_removal;
 mod offline_sync;
 mod offline_sync_auto;
@@ -79,6 +79,7 @@ pub(in crate::octave) use sharing::{feature, sharing_known};
 pub use super::continuation::page_run::{PageSuggestionsAsk, PageSuggestionsTold};
 
 use super::continuation::page_run::page_suggestions;
+use super::entity::{self, EntityAsk, EntityKind, EntityView};
 use super::gestures::add::{PlaylistAddAsk, PlaylistAddTold, PlaylistCreateTold};
 use super::gestures::chooser::PlaylistChooser;
 use super::gestures::manage::PlaylistCopyTold;
@@ -105,6 +106,8 @@ use super::releases::library::{ImportAlbums, import_albums};
 use super::releases::{self, ReleaseAct, ReleaseRule, ReleaseRuled, ReleasesTold};
 use super::resume::SavedPlayback;
 use super::rows;
+use super::search::{self, SearchAsk, SearchHomeView, SearchView, SuggestTold};
+use super::search_history::MusicSearchHistoryForget;
 use super::selection::RemovalPlan;
 use super::track::TrackRef;
 
@@ -398,6 +401,32 @@ pub enum OctaveIntent {
     CrossfadeLimits,
     /// Des suggestions posées à leur place dans une playlist affichée.
     PlaceSuggestions(Box<screen::PlaceSuggestionsAsk>),
+    /// La page d'un album, d'un artiste, d'une playlist ou d'une ambiance d'ailleurs, d'un mix de l'accueil : composée ici,
+    /// prête à dessiner. `null` : introuvable.
+    EntityView(Box<EntityAsk>),
+    /// Cette page est à l'écran : elle rejoint les pages consultées de l'appareil. `item` : celui de la vue.
+    EntityVisited {
+        kind: EntityKind,
+        #[ts(type = "Record<string, unknown>")]
+        item: Value,
+    },
+    /// Le défilement s'est arrêté sur ces albums : l'extension les prépare. Rend les pages à demander d'avance, s'il y en a.
+    AlbumsShown {
+        #[ts(type = "Array<Record<string, unknown>>")]
+        albums: Vec<Value>,
+    },
+    /// Une recherche validée, telle qu'elle se montre maintenant ; ses suites arrivent par `octave.searchChanged`.
+    SearchView(Box<SearchAsk>),
+    /// Les pochettes d'une section (`octave.searchArtwork`) sont prêtes.
+    SearchArtReady { run: u32, section: String },
+    /// Ce que propose la frappe ; la suite arrive par `octave.searchSuggested`.
+    SearchSuggest { draft: String },
+    /// La recherche avant d'avoir cherché. `arrival` : un nombre par ouverture, ce qu'elle montre ne bouge pas sous les yeux.
+    SearchHome { arrival: u32 },
+    /// Une recherche validée passe en tête de l'historique.
+    SearchRemember { text: String },
+    /// Oublier une recherche, un titre, ou tout.
+    SearchForget { what: MusicSearchHistoryForget },
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -511,6 +540,15 @@ pub enum OctaveAnswer {
     ImportAlbums(ImportAlbums),
     CrossfadeLimits(screen::CrossfadeLimits),
     PlaceSuggestions(screen::PlacedSuggestions),
+    EntityView(Option<Box<EntityView>>),
+    EntityVisited,
+    AlbumsShown(Vec<String>),
+    SearchView(Box<SearchView>),
+    SearchArtReady,
+    SearchSuggest(SuggestTold),
+    SearchHome(Box<SearchHomeView>),
+    SearchRemember,
+    SearchForget,
 }
 
 pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<OctaveAnswer, Refusal> {
@@ -699,6 +737,29 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::ImportAlbums { q } => OctaveAnswer::ImportAlbums(import_albums(context, &q).await?),
         OctaveIntent::CrossfadeLimits => OctaveAnswer::CrossfadeLimits(screen::crossfade_limits()),
         OctaveIntent::PlaceSuggestions(ask) => OctaveAnswer::PlaceSuggestions(screen::place_suggestions(&ask)),
+        OctaveIntent::EntityView(ask) => OctaveAnswer::EntityView(entity::entity_view(context, *ask).await?),
+        OctaveIntent::EntityVisited { kind, item } => {
+            entity::visited(context, kind, &item).await;
+            OctaveAnswer::EntityVisited
+        }
+        OctaveIntent::AlbumsShown { albums } => OctaveAnswer::AlbumsShown(entity::albums_shown(context, &albums).await),
+        OctaveIntent::SearchView(ask) => OctaveAnswer::SearchView(Box::new(search::search_view(context, &ask))),
+        OctaveIntent::SearchArtReady { run, section } => {
+            search::art_ready(context, run, &section);
+            OctaveAnswer::SearchArtReady
+        }
+        OctaveIntent::SearchSuggest { draft } => OctaveAnswer::SearchSuggest(search::suggest(context, &draft).await),
+        OctaveIntent::SearchHome { arrival } => {
+            OctaveAnswer::SearchHome(Box::new(search::search_home(context, arrival).await))
+        }
+        OctaveIntent::SearchRemember { text } => {
+            search::history::remember_query(context, &text).await;
+            OctaveAnswer::SearchRemember
+        }
+        OctaveIntent::SearchForget { what } => {
+            search::history::forget(context, what).await;
+            OctaveAnswer::SearchForget
+        }
     })
 }
 

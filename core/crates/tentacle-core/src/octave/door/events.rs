@@ -12,6 +12,7 @@ use crate::octave::offline::book::transfers::KeptTransfers;
 use crate::octave::playability::LearnedPlayability;
 use crate::octave::player::{EngineCommand, PlayerSnapshot};
 use crate::octave::releases::ReleasesView;
+use crate::octave::search::{SearchView, SuggestTold};
 use crate::octave::track::TrackRef;
 
 /// Le cœur d'un élément de la bibliothèque, tel que le serveur le dit.
@@ -62,6 +63,19 @@ pub enum OctaveEvent {
     /// Un ordre de la file d'envoi (`orderSend`) est arrivé au serveur : relire ce que sa cible nomme (« prefs:<liste> »,
     /// « order:<playlist> », « shelf:<rubrique> »).
     OrderSent { target: String },
+    /// Une recherche validée ne se montre plus de la même façon (`octave.searchView`) : sa vue entière, pour ce filtre.
+    SearchChanged { view: Box<SearchView> },
+    /// Des pochettes à préparer avant de montrer une section d'une recherche ; `octave.searchArtReady` dit qu'elles sont là. Passé
+    /// `budgetMs`, la section se montre sans les attendre.
+    SearchArtwork {
+        run: u32,
+        section: String,
+        urls: Vec<String>,
+        #[serde(rename = "budgetMs")]
+        budget_ms: u32,
+    },
+    /// Les suggestions de la frappe en cours se sont complétées (`octave.searchSuggest`).
+    SearchSuggested { told: SuggestTold },
     /// Octave est là, ou ne l'est plus, pour ce compte (`octave.modeNow`).
     ModeChanged { view: ModeNow },
     /// L'import d'une sortie a fait un pas (`octave.releases`).

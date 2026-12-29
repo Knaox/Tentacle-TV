@@ -7,10 +7,9 @@
 import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "@tanstack/react-query";
-import { prefetchExternalEntity } from "@tentacle-tv/api-client";
-import { isUnavailableAlbum, rememberAlbumPreview } from "@tentacle-tv/shared/octave";
-import { entityTarget } from "@tentacle-tv/shared/octave/mode";
+import { useCorePrefetch } from "@tentacle-tv/api-client";
+import { isUnavailableAlbum } from "@tentacle-tv/shared/octave";
+import { entityTarget } from "../../route/octavePaths";
 import { playlistCoverUrls, type ExternalMusicPlaylist, type MusicAlbum, type MusicArtist, type MusicPlaylist } from "@tentacle-tv/shared/music";
 import { Press, Txt } from "@/kit";
 import { Origin } from "@/kit/navigation/Origin";
@@ -18,9 +17,11 @@ import { useCollectionLongPress } from "../../collections/useCollectionLongPress
 import type { CollectionSheetShelf } from "../../collections/collectionSheetStore";
 import { openUnavailableAlbum } from "../../gestures/unavailable";
 import { playlistFacts } from "../../playlists/playlistFacts";
+import { entityIntent } from "../entity/entityPage";
+import { rememberAlbumPreview } from "../env/albumPreviews";
 import { useOctaveNav } from "../env/nav";
 import type { AlbumOwnership } from "../env/owned";
-import { useArtworkResolver, useOctavePagesProvider } from "../env/pagesEnv";
+import { useArtworkResolver } from "../env/pagesEnv";
 import { Artwork } from "./Artwork";
 import { CoverTag } from "./CoverTag";
 import { LibraryPlaylistArtwork } from "./PlaylistArtwork";
@@ -29,9 +30,9 @@ import { aimCover } from "./useCoverFace";
 
 /** La vue d'un album ou d'un artiste hors bibliothèque demandée au toucher, avant la navigation. */
 export function useOpenWarmup() {
-  const qc = useQueryClient();
-  const provider = useOctavePagesProvider();
-  return (kind: "album" | "artist", target: string) => void prefetchExternalEntity(qc, provider, kind, target);
+  const { i18n } = useTranslation();
+  const ahead = useCorePrefetch();
+  return (kind: "album" | "artist", target: string) => void ahead(entityIntent(kind, target, i18n.language));
 }
 
 /** Une carte montrée dans une rubrique de la bibliothèque : l'ordre s'y règle (« Mettre en haut », « Réordonner »). */

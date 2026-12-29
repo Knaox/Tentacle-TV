@@ -6,12 +6,16 @@
 import type { InfiniteData, QueryClient, QueryKey } from "@tanstack/react-query";
 import { askCore, coreKey, corePagesKey, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import type { FreshnessKept } from "@tentacle-tv/core/generated/FreshnessKept";
+import { APP_BUILD, APP_VERSION } from "../../../me/appVersion";
 import { whenCoreLaunched } from "../../../core/coreLaunch";
 import { adoptFormerPages } from "./formerPages";
 import { formerKeyOf } from "./formerKeys";
 
 /** Une question du moteur, telle qu'elle a été posée. */
 export type AskedIntent = { domain: string; type: string; call?: string; cursor?: string | null } & Record<string, unknown>;
+
+/** Ce build de l'app : une vue composée par un autre n'a peut-être pas la même forme, le moteur ne la rend pas. */
+const BUILD = `${APP_VERSION} (${APP_BUILD ?? ""})`;
 
 interface KeptPage {
   intent: AskedIntent;
@@ -33,7 +37,7 @@ async function readKept(): Promise<KeptPage[]> {
   const door = await whenCoreDoorSettled();
   if (!door) return [];
   await adoptFormerPages(door);
-  const kept = await askCore(door, { domain: "freshness", type: "pages" });
+  const kept = await askCore(door, { domain: "freshness", type: "pages", build: BUILD });
   return kept.ok ? kept.data.map(({ intent, data, savedAtMs }: FreshnessKept) => ({ intent: intent as AskedIntent, data, at: savedAtMs })) : [];
 }
 

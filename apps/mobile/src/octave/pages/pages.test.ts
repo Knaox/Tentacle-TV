@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { libraryTrack } from "@tentacle-tv/shared/octave/testing";
 import { closeTrackSheet, openTrackSheet, readTrackSheet } from "./actions/trackSheetStore";
 import { NOTICE_MS, dismissNotice, readNotice, showNotice } from "./env/notices";
-import { octaveOwnerOf } from "./env/owner";
 import { quickPicksShown } from "./home/quickPicksRule";
 
 describe("pages d'Octave (mobile) — règles pures", () => {
@@ -10,14 +9,6 @@ describe("pages d'Octave (mobile) — règles pures", () => {
     dismissNotice();
     closeTrackSheet();
     vi.useRealTimers();
-  });
-
-  it("le propriétaire de la mémoire : serveur + compte, personne sans session ni identifiant", () => {
-    expect(octaveOwnerOf("https://tv.example", JSON.stringify({ Id: "u1", Name: "Damien" }))).toBe("https://tv.example|u1");
-    expect(octaveOwnerOf(null, JSON.stringify({ Id: "u1" }))).toBeNull();
-    expect(octaveOwnerOf("https://tv.example", null)).toBeNull();
-    expect(octaveOwnerOf("https://tv.example", "{pas du json")).toBeNull();
-    expect(octaveOwnerOf("https://tv.example", JSON.stringify({ Id: "" }))).toBeNull();
   });
 
   it("« Écoutés récemment » : deux rangées pleines au plus, jamais une tuile seule", () => {

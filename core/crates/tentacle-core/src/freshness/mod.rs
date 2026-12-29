@@ -18,6 +18,7 @@ pub mod launch;
 pub mod music;
 pub mod pages;
 mod pages_adopt;
+mod pages_lists;
 pub mod pages_shelf;
 pub mod reads;
 mod reads_octave;
@@ -209,8 +210,9 @@ pub enum FreshnessIntent {
     Views,
     /// Ce que le compte a vu au dernier lancement, pour le montrer tout de suite.
     Launch,
-    /// Les pages d'Octave gardées sur l'appareil, pour les montrer tout de suite.
-    Pages,
+    /// Les pages d'Octave gardées sur l'appareil, pour les montrer tout de suite. `build` : celui de l'app (sa version et son
+    /// numéro) ; une vue composée par un autre build n'est jamais rendue.
+    Pages { build: String },
     /// Des lignes de l'ancienne base de l'app mobile (jusqu'à la 1.50), reprises une fois.
     AdoptPages { rows: Vec<String> },
 }
@@ -294,10 +296,12 @@ pub fn handle(context: &CoreContext, intent: FreshnessIntent) -> Result<Freshnes
         FreshnessIntent::Table => FreshnessAnswer::Table(table()),
         FreshnessIntent::Views => FreshnessAnswer::Views(views()),
         FreshnessIntent::Launch => FreshnessAnswer::Launch(launch::kept(context)?),
-        FreshnessIntent::Pages => FreshnessAnswer::Pages(pages::kept(context)?),
+        FreshnessIntent::Pages { build } => {
+            pages::opened_by(context, build);
+            FreshnessAnswer::Pages(pages::kept(context)?)
+        }
         FreshnessIntent::AdoptPages { rows } => {
-            let pages = rows.iter().flat_map(|row| pages_adopt::old_pages(row)).collect();
-            pages::adopt(context, pages);
+            pages_adopt::adopt(context, &rows);
             FreshnessAnswer::AdoptPages
         }
     })

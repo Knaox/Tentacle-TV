@@ -20,7 +20,7 @@ pub(in crate::octave) fn declares(host: &TestHost, capabilities: &[&str]) {
     assert_eq!(told["status"], "ok", "{told}");
 }
 
-fn octave(host: &TestHost, capabilities: &[&str]) {
+pub(in crate::octave) fn octave(host: &TestHost, capabilities: &[&str]) {
     declares(host, capabilities);
     host.http.json(HttpMethod::Get, "/api/plugins/active", 200, PLUGINS);
 }
@@ -35,7 +35,7 @@ fn rows(host: &TestHost, kind: &str, call: Value) -> Value {
     told["data"].clone()
 }
 
-fn track(key: &str, fields: Value) -> Value {
+pub(in crate::octave) fn track(key: &str, fields: Value) -> Value {
     let mut track = json!({ "key": key, "title": key, "artists": [{ "name": "A", "mbid": null }], "artworkUrl": null,
         "availability": "library", "jellyfinId": key.strip_prefix("jf:"), "external": null, "durationMs": 1_000 });
     if let Some(id) = key.strip_prefix("ext:demo:") {
@@ -48,7 +48,7 @@ fn track(key: &str, fields: Value) -> Value {
     track
 }
 
-fn album(key: &str) -> Value {
+pub(in crate::octave) fn album(key: &str) -> Value {
     let outside = key.strip_prefix("ext:demo:");
     json!({ "key": key, "title": key, "artists": [], "kind": "album", "trackCount": 2, "artworkUrl": null,
         "jellyfinId": key.strip_prefix("jf:"), "external": outside.map(|id| json!({ "pluginId": "demo", "id": id })) })
@@ -137,7 +137,7 @@ fn every_row_of_an_answer_says_if_it_plays_and_shows_its_cover() {
 }
 
 /// La bibliothèque a « ext:demo:a », et l'album « ext:demo:al » en entier.
-fn library(host: &TestHost) {
+pub(in crate::octave) fn library(host: &TestHost) {
     host.http.handle(|request| {
         if path_and_query(&request.url) != "/api/music/match" {
             return None;

@@ -30,7 +30,8 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::freshness::pages;
 use crate::octave::door::ExtensionCall;
-use crate::octave::extension::{MusicProvider, provider::read_extension};
+use crate::octave::entity::last_home;
+use crate::octave::extension::{MusicProvider, moods, provider::read_extension};
 use crate::octave::net::{self, MusicCall};
 
 pub(crate) use dress::DRESSED;
@@ -39,15 +40,39 @@ pub(crate) use dress::DRESSED;
 pub(crate) fn library_moved(context: &CoreContext) {
     memory::library_moved(context);
     waiting::forget(context);
+    last_home::forget(context);
+}
+
+/// L'état de la bibliothèque : il change quand elle change.
+pub(crate) fn library_mark(context: &CoreContext) -> u64 {
+    memory::library_mark(context)
+}
+
+/// Habille ce qui ne vient pas d'une liste du serveur (ce que l'appareil a noté) : lisible ou non, sa pochette.
+pub(crate) fn dressed(context: &CoreContext, lists: &mut Value) {
+    dress::dress(context, lists);
+}
+
+/// Une rangée sans ce qui n'était qu'à l'écran : ce qui part au serveur, ou se garde.
+pub(crate) fn undressed(item: &Value) -> Value {
+    let mut item = item.clone();
+    if let Some(fields) = item.as_object_mut() {
+        fields.retain(|name, _| !DRESSED.contains(&name.as_str()) && name != LIBRARY_ALBUM);
+    }
+    item
 }
 
 /// Une autre séance.
 pub(crate) fn forget(context: &CoreContext) {
     memory::forget(context);
     waiting::forget_all(context);
+    last_home::forget(context);
     crate::octave::lists::page::forget(context);
     crate::octave::gestures::acquire::forget(context);
 }
+
+/// Ce qu'un album d'ailleurs dit de plus que ses rangées.
+const LIBRARY_ALBUM: &str = "libraryAlbumId";
 
 const OFFLINE: Refusal = Refusal("unreachable");
 const NOT_A_LIST: Refusal = Refusal("octave_invalid_input");
@@ -121,6 +146,9 @@ pub async fn music_rows(context: &CoreContext, call: MusicCall) -> Result<Value,
         waiting::known(context).await;
     }
     dress::dress(context, &mut answer);
+    if matches!(call, MusicCall::Home) {
+        last_home::remember(context, &answer);
+    }
     pages::keep_call(context, "musicRows", &call, &answer);
     Ok(answer)
 }
@@ -189,7 +217,11 @@ async fn raw(context: &CoreContext, provider: Option<&MusicProvider>, call: &Ext
     if let Some(known) = name.as_deref().and_then(|name| memory::again(context, name)) {
         return Ok(known);
     }
-    let answer = crate::octave::door::extension_answer(context, call.clone()).await?;
+    let answer = match (call, provider) {
+        // Une ambiance indisponible un moment n'est pas une ambiance introuvable.
+        (ExtensionCall::Mood { id, lang }, Some(provider)) => moods::read_mix(context, provider, id, lang).await?,
+        _ => crate::octave::door::extension_answer(context, call.clone()).await?,
+    };
     if let Some(name) = name.filter(|_| !answer.is_null()) {
         memory::keep(context, name, &answer);
     }

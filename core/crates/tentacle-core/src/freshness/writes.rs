@@ -186,6 +186,8 @@ pub const WRITES: &[Write] = &[
     ),
     write("octave.import:start", &[MusicPlaylists, MusicPending]),
     write("octave.music:searchHistoryAdd", &[MusicSearches]),
+    write("octave.searchRemember", &[MusicSearches]),
+    write("octave.searchForget", &[MusicSearches]),
     write("octave.music:searchHistoryForget", &[MusicSearches]),
     // ── l'administration
     write("admin.familyAccessSet", &[Administration, Family]),
