@@ -78,8 +78,6 @@ export function readAppSession(storage: Pick<StorageAdapter, "getItem">, engineM
 let storage: Pick<StorageAdapter, "getItem"> | null = null;
 let engineMode: AppSession["mode"] | undefined;
 let current: AppSession = NOBODY;
-/** Avance à chaque changement d'identité ou de jeton : les clients se reconstruisent. */
-let epoch = 0;
 const readers = new Set<() => void>();
 const followers = new Set<(change: SessionChange) => void>();
 
@@ -94,10 +92,9 @@ export function syncAppSession(said?: { engineMode: AppSession["mode"] }): AppSe
   const session = readAppSession(storage, engineMode);
   if (same(previous, session)) return current;
   current = session;
-  epoch += 1;
   const identity = identityOf(previous) !== identityOf(session);
   const change: SessionChange = { previous, session, identity, token: previous.token !== session.token };
-  // Ceux qui agissent d'abord (cache, sockets), puis ceux qui affichent.
+  // Ceux qui agissent d'abord (le cache), puis ceux qui affichent.
   for (const follower of [...followers]) follower(change);
   for (const reader of [...readers]) reader();
   return current;
@@ -108,7 +105,6 @@ export function openAppSession(source: Pick<StorageAdapter, "getItem">): AppSess
   storage = source;
   engineMode = undefined;
   current = readAppSession(source);
-  epoch += 1;
   for (const reader of [...readers]) reader();
   return current;
 }
@@ -117,17 +113,13 @@ export function getAppSession(): AppSession {
   return current;
 }
 
-export function getSessionEpoch(): number {
-  return epoch;
-}
-
 /** Pour l'affichage (`useSyncExternalStore`). */
 export function subscribeAppSession(listener: () => void): () => void {
   readers.add(listener);
   return () => void readers.delete(listener);
 }
 
-/** Pour agir : vider un cache, rouvrir une socket. */
+/** Pour agir : vider un cache. */
 export function onSessionChange(follower: (change: SessionChange) => void): () => void {
   followers.add(follower);
   return () => void followers.delete(follower);

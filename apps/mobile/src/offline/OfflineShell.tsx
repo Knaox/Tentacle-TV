@@ -1,4 +1,3 @@
-import { ConnectivityBinding } from "./ConnectivityBinding";
 import { OfflineEventsBinding } from "./OfflineEventsBinding";
 import { ExpiredGate } from "./away/ExpiredGate";
 import { SwitchedNotice } from "./away/SwitchedNotice";
@@ -15,7 +14,6 @@ import { OfflineAccountFallback } from "./rights/OfflineAccountFallback";
 export function OfflineShell() {
   return (
     <>
-      <ConnectivityBinding />
       <OfflineAccountFallback />
       <OfflineRuntimeSync />
       <OfflineEventsBinding />

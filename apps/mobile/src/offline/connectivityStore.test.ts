@@ -7,7 +7,6 @@ const h = vi.hoisted(() => ({
   events: null as null | ((event: unknown) => void),
   started: null as unknown,
   sessionChanged: null as null | ((change: unknown) => void),
-  suspect: null as null | (() => void),
 }));
 
 vi.mock("@tentacle-tv/api-client", () => {
@@ -19,9 +18,6 @@ vi.mock("@tentacle-tv/api-client", () => {
     },
     onCoreDoorReady: (attach: (d: unknown) => void) => attach(door),
     whenCoreDoorSettled: async () => door,
-    setNetworkSuspectListener: (listener: () => void) => { h.suspect = listener; },
-    setOfflineHintSupplier: vi.fn(),
-    setRequestTimeoutMs: vi.fn(),
   };
 });
 vi.mock("../session/appSession", () => ({
@@ -94,14 +90,13 @@ describe("la connexion, telle que le moteur la dit", () => {
     expect(store.getConnectivitySnapshot().networkType).toBe("cellular");
   });
 
-  it("une requête du client qui échoue se signale ; un autre serveur se sonde", async () => {
+  it("un autre serveur se sonde", async () => {
     await open();
-    h.suspect?.();
     h.sessionChanged?.({ identity: true, session: { mode: "direct" } });
     h.sessionChanged?.({ identity: false, session: { mode: "direct" } });
     h.sessionChanged?.({ identity: true, session: { mode: null } });
     await settle();
-    expect(said()).toEqual(["suspect", "probe"]);
+    expect(said()).toEqual(["probe"]);
   });
 
   it("la fin d'une migration prévient ceux qui relisent", async () => {

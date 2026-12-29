@@ -5,7 +5,7 @@
 mod fill;
 mod items;
 pub mod library;
-mod model;
+pub(in crate::octave) mod model;
 mod requests;
 #[cfg(test)]
 mod rules_tests;

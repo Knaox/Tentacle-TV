@@ -54,23 +54,22 @@ describe("la session relue des clés", () => {
 
 describe("ce qui change se dit une fois", () => {
   it("d'un serveur Tentacle au direct, app ouverte : une autre identité, puis plus rien", async () => {
-    const { onSessionChange, openAppSession, syncAppSession, getSessionEpoch, subscribeAppSession } = await load();
+    const { onSessionChange, openAppSession, syncAppSession, subscribeAppSession } = await load();
     put(SERVER);
     const changes: SessionChange[] = [];
     onSessionChange((change) => changes.push(change));
     openAppSession(storage);
     expect(changes).toEqual([]);
-    const epoch = getSessionEpoch();
     let shown = 0;
     subscribeAppSession(() => void (shown += 1));
     syncAppSession({ engineMode: "server" });
-    expect([changes.length, shown, getSessionEpoch()]).toEqual([0, 0, epoch]);
+    expect([changes.length, shown]).toEqual([0, 0]);
 
     put({ tentacle_token: "jeton-direct", tentacle_direct_session: mark("https://jf.example") });
     syncAppSession({ engineMode: "direct" });
     expect(changes).toHaveLength(1);
     expect(changes[0]).toMatchObject({ identity: true, token: true, previous: { mode: "server" }, session: { mode: "direct", jellyfinUrl: "https://jf.example" } });
-    expect([shown, getSessionEpoch()]).toEqual([1, epoch + 1]);
+    expect(shown).toBe(1);
     syncAppSession();
     expect(changes).toHaveLength(1);
   });

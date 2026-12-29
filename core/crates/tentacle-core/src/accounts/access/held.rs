@@ -117,7 +117,7 @@ fn set(context: &CoreContext, page: Option<AccountAccessPage>) {
     if back {
         // Le compte a retrouvé l'accès : ce qui s'était tu reprend, avec le même jeton.
         crate::freshness::stale::say_everything(context, false);
-        crate::library::live::channel_door::reopen(context);
+        crate::library::live::channel_use::reopen(context);
     }
 }
 

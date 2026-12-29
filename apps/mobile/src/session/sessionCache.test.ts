@@ -1,8 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const queries = vi.hoisted(() => ({ clear: vi.fn(), invalidateQueries: vi.fn(async () => undefined) }));
-const switchWtSession = vi.hoisted(() => vi.fn());
-vi.mock("@tentacle-tv/api-client", () => ({ switchWtSession }));
 vi.mock("../providers/queryClient", () => ({ queryClient: queries }));
 
 const kept = new Map<string, string>();
@@ -35,7 +33,7 @@ it("un jeton neuf pour le même compte : les requêtes se refont une fois les é
   expect(queries.clear).not.toHaveBeenCalled();
 });
 
-it("un autre compte : rien de ce qui est en cache n'est à lui, et sa socket est la sienne", async () => {
+it("un autre compte : rien de ce qui est en cache n'est à lui", async () => {
   session("jeton");
   const app = await import("./appSession");
   await import("./sessionCache");
@@ -43,5 +41,4 @@ it("un autre compte : rien de ce qui est en cache n'est à lui, et sa socket est
   session("autre", "u2");
   app.syncAppSession();
   expect(queries.clear).toHaveBeenCalledTimes(1);
-  expect(switchWtSession).toHaveBeenCalledWith("autre");
 });

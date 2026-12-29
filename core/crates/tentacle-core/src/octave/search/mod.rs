@@ -15,7 +15,7 @@ pub mod history;
 #[cfg(test)]
 mod history_tests;
 mod home;
-mod link;
+pub(in crate::octave) mod link;
 pub(crate) mod listens;
 mod moods;
 mod pages;

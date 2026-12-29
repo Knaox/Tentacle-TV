@@ -278,9 +278,6 @@ importers:
       '@tentacle-tv/core-native':
         specifier: workspace:*
         version: link:../../packages/core-native
-      '@tentacle-tv/offline-core':
-        specifier: workspace:*
-        version: link:../../packages/offline-core
       '@tentacle-tv/shared':
         specifier: workspace:*
         version: link:../../packages/shared

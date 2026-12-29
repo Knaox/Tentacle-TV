@@ -76,6 +76,9 @@ export default {
   // WHY — a screen that crashed.
   reasonRenderCrash: "An unexpected error interrupted the display.",
   hintRenderCrash: "Try again. The rest of the app keeps working.",
+  // The app's engine did not start (mobile).
+  engineTitle: "Tentacle couldn't start",
+  engineText: "Your account, your settings and the titles you kept are still here. Try again. If nothing changes, close the app and reopen it, then restart your device.",
   // WHAT TO DO.
   actionOpenSettings: "Open Settings",
   actionManageOffline: "Manage offline titles",

@@ -18,7 +18,7 @@ import { playlistCollection, useOfflinePage } from "../../offline/useOfflinePage
 import { CollectionHead, HEAD_RADIUS, MetaLine } from "../../pages/entity/CollectionHead";
 import { HeadWaiting } from "../../pages/entity/HeadWaiting";
 import { PageProblem } from "../../pages/entity/PageProblem";
-import { useCountAndDuration } from "../../pages/entity/useCountAndDuration";
+import { useCountAndLength } from "../../pages/entity/useCountAndLength";
 import { useOctaveNav } from "../../pages/env/nav";
 import { usePagesPlayer } from "../../pages/env/pagesPlayer";
 import { markSuggested, playFrom } from "../../pages/env/playFrom";
@@ -52,7 +52,7 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
   const onRemove = useCallback((rowKeys: readonly string[]) => remove(rows, new Set(rowKeys)), [remove, rows]);
   const page = useOfflinePage({ data, isPending: status === "loading", isError: status === "refused" }, [playlistCollection(id)]);
   const { canAddToPlaylist } = useTrackGestures();
-  const meta = useCountAndDuration(view?.total ?? 0, view?.durationMs ?? 0);
+  const meta = useCountAndLength(view?.total ?? 0, view?.length);
   const face = useCoverFace(data ? id : null, data ? coverOf(data) : null);
   // « Enrichir » : des suggestions intercalées, jamais écrites dans la playlist.
   const enrich = usePlaylistEnrich(id, data, view?.enrich ?? null, canAdd, offline);

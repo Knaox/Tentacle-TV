@@ -6,7 +6,7 @@
  * Lancé par `app/_layout.tsx` APRÈS le remplissage du stockage : la copie native des clés, que le moteur
  * lit sans passer par le JavaScript, est alors accordée (`storage/reconcile.ts`). Rien ne l'attend : la
  * session d'avant s'affiche de la mémoire, le moteur la confirme. Un moteur absent de ce binaire ou qui
- * ne démarre pas laisse l'app ouverte sur sa session ; seule une connexion nouvelle est alors impossible.
+ * ne démarre pas : l'app n'a pas d'autre chemin, un écran le dit (`EngineFailure.tsx`), et rien n'est effacé.
  *
  * L'app ne prête plus rien au moteur, sinon son identité : stockage, coffre et classement des textes sont
  * servis en natif (`TentacleHost`, core-native), JavaScript endormi ou non. Ce qu'il peut écrire :
@@ -25,11 +25,9 @@ import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
 import { followAccountAccess } from "../accountAccess/accountAccessStore";
 import { markCoreLaunched } from "./coreLaunch";
 import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "./deviceIdentity";
-import { carryEngineChannel } from "./engineChannel";
 import { bindEngineLooks } from "./engineLooks";
 import { bindEngineStills } from "./engineStills";
 import { followLiveLibrary } from "./liveWatch";
-import { followOldReads } from "./oldReads";
 
 let booted = false;
 
@@ -51,9 +49,7 @@ function boot(): void {
   attachCoreData(queryClient);
   bindEngineLooks();
   bindEngineStills();
-  carryEngineChannel();
   followLiveLibrary();
-  followOldReads(queryClient);
   followAccountAccess();
   // Le banc de la porte : jamais dans l'app livrée, l'adresse se pose à la construction (`coreBench.ts`).
   const benchSink = process.env.EXPO_PUBLIC_CORE_BENCH;

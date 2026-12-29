@@ -13,6 +13,7 @@ use ts_rs::TS;
 use super::KeptBook;
 use crate::context::CoreContext;
 use crate::freshness::pages;
+use crate::octave::entity::{EntityLength, length_of};
 use crate::octave::library::mosaic;
 use crate::octave::lists::shelves::{ShelfItem, ShelfRef, arrange_shelf, shelf_playlist_key};
 use crate::octave::mode::paths::octave_path;
@@ -55,6 +56,9 @@ pub struct KeptView {
     #[ts(type = "Array<Record<string, unknown>>")]
     pub tracks: Vec<Value>,
     pub duration_ms: f64,
+    /// La même, en heures et en minutes ; `null` : rien à dire.
+    #[serde(default)]
+    pub length: Option<EntityLength>,
     /// La place que prend toute la musique gardée, écrite.
     pub size_text: String,
 }
@@ -204,13 +208,15 @@ pub fn view(context: &CoreContext, key: Option<&str>, lang: &str) -> KeptView {
         order.into_iter().map(|at| card_of(&model.collections[at])).collect()
     };
     let shown = open.map_or(&model.tracks, |one| &one.tracks).clone();
+    let duration_ms = shown
+        .iter()
+        .filter_map(|track| track.field("durationMs").and_then(Value::as_f64))
+        .sum();
     KeptView {
         open: open.map(card_of),
         collections,
-        duration_ms: shown
-            .iter()
-            .filter_map(|track| track.field("durationMs").and_then(Value::as_f64))
-            .sum(),
+        duration_ms,
+        length: length_of(duration_ms),
         size_text: size_text(bytes, lang),
         tracks: rows(context, shown),
     }

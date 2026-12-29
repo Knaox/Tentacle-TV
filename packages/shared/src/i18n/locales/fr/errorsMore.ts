@@ -78,6 +78,9 @@ export default {
   // POURQUOI — un écran qui plante.
   reasonRenderCrash: "Une erreur inattendue a interrompu l'affichage.",
   hintRenderCrash: "Réessayez. Le reste de l'app continue de fonctionner.",
+  // Le moteur de l'app n'a pas démarré (mobile) : rien ne marche sans lui, rien n'est perdu.
+  engineTitle: "Tentacle n'a pas pu démarrer",
+  engineText: "Votre compte, vos réglages et vos titres gardés sont toujours là. Réessayez. Si rien ne change, fermez l'app et rouvrez-la, puis redémarrez l'appareil.",
   // QUOI FAIRE.
   actionOpenSettings: "Ouvrir les réglages",
   actionManageOffline: "Gérer les titres hors ligne",

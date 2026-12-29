@@ -3,7 +3,8 @@ import { View, Text, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { backOrHome } from "@/utils/backOrHome";
-import { useCoreFeature, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useCoreFeature } from "@tentacle-tv/api-client";
+import { useAppStorage } from "@/providers/AppStorageContext";
 import { useTranslation } from "react-i18next";
 import { useExtensionList } from "@/extensionViews/pages/useExtensionList";
 import { ExtensionProblem } from "@/components/problems/ExtensionProblem";
@@ -34,7 +35,7 @@ export function PluginWebViewScreen() {
   const theme = useTheme();
   const { colors } = theme;
   const router = useRouter();
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   const { i18n, t } = useTranslation("errors");
   const { t: tc } = useTranslation("common");
   const { list, established } = useExtensionList();

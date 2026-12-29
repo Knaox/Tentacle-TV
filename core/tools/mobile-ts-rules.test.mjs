@@ -1,7 +1,7 @@
 // La garde des règles TypeScript du mobile : ce qu'elle compte, et le relevé du dépôt (joué par la CI, sans dépendance).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { exportedNames, folderOf, importsOf, readCeilings, rises, rulesIn, survey } from "./mobile-ts-rules.mjs";
+import { exportedNames, folderOf, importsOf, readCeilings, rises, rulesIn, survey, unusedExemptions } from "./mobile-ts-rules.mjs";
 
 const door = exportedNames('export {\n  useCoreQuery, type CoreQuery,\n} from "../core/data/useCoreQuery";\nexport { askCore } from "../core/askCore";');
 const rules = (code) => rulesIn(importsOf(code), door);
@@ -31,6 +31,17 @@ test("un dossier qui monte est refusé, même si un autre descend", () => {
   assert.deepEqual(rises(was, { "api-client": { neuf: 1 } }), [{ package: "api-client", folder: "neuf", was: 0, now: 1 }]);
   assert.equal(folderOf("octave/offline/rows/Row.tsx"), "octave/offline");
   assert.equal(folderOf("App.tsx"), ".");
+});
+
+test("ce qui reste exprès ne compte pas, dans son paquet seulement", () => {
+  assert.deepEqual(rules('import { SPACING, resumeOf } from "@tentacle-tv/shared";'), { shared: ["resumeOf"] });
+  assert.deepEqual(rules('import { SPACING } from "@tentacle-tv/api-client";'), { "api-client": ["SPACING"] });
+});
+
+test("le mobile ne prend plus aucune règle TypeScript, et chaque exemption sert encore", () => {
+  const { files, used } = survey();
+  assert.deepEqual(files, [], "une règle s'écrit dans le moteur ; ce qui reste exprès se nomme dans EXEMPT, avec sa raison");
+  assert.deepEqual(unusedExemptions(used), []);
 });
 
 test("le mobile ne prend aucune règle TypeScript de plus", () => {

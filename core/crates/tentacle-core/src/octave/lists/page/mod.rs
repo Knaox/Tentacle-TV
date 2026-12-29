@@ -23,6 +23,7 @@ use super::list_order::{MUSIC_LIST_SORT_KEYS, default_direction, parse_list_key}
 use super::outbox_driver;
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::octave::entity::EntityLength;
 
 pub use compose::{Facts, playlist_of};
 pub(crate) use facts::forget;
@@ -101,6 +102,9 @@ pub struct ListPage {
     /// Ses titres, attentes comprises.
     pub total: usize,
     pub duration_ms: f64,
+    /// La même, en heures et en minutes ; `null` : inconnue.
+    #[serde(default)]
+    pub length: Option<EntityLength>,
     /// Toute la liste est là : ranger attend la fin.
     pub complete: bool,
     /// Le serveur garde l'ordre de cette liste : ses tris, ses filtres, son glisser.

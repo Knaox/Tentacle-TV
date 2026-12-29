@@ -34,6 +34,7 @@ use crate::octave::net::MusicCall;
 use crate::octave::rows;
 
 pub use album::NotePart;
+pub(in crate::octave) use compose::length_of;
 pub(crate) use compose::target_of;
 pub use compose::{DiscStart, EntityLength, EntityView, ReleaseShelf};
 pub use mix::EntityMix;
