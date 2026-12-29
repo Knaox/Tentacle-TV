@@ -56,8 +56,10 @@ pub fn view_of(monitor: &Monitor, migration_declared: bool, direct: bool) -> Con
     let reachable = monitor.hysteresis().reachable;
     let state = derive_state(monitor.manual, reachable);
     // Hors ligne seulement : en ligne, la cause d'une sonde passée ne se dit plus.
+    // Un ordinateur ne garde pas la dernière : il montre le retour dès qu'une sonde répond.
+    let kept = monitor.said.filter(|_| monitor.network.is_some());
     let case = (reachable == Some(false))
-        .then_some(monitor.reason)
+        .then_some(monitor.reason.or(kept))
         .flatten()
         .and_then(|reason| connectivity_case_of(Some(reason_text(reason))));
     ConnectivityView {

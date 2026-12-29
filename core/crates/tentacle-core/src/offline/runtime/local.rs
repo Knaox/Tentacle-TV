@@ -9,6 +9,7 @@ use super::resync::OfflineSyncResult;
 use super::step::CLOSED;
 use crate::context::CoreContext;
 use crate::door::{Event, Refusal};
+use crate::host::TaskHandle;
 use crate::jellyfin::JellyfinError;
 use crate::offline::engine::db::DbResult;
 use crate::offline::engine::error::EngineError;
@@ -47,6 +48,11 @@ pub struct OfflineLocalState {
     pub confirming_right: bool,
     /// Quand les droits du compte ont été appris (heure murale, millisecondes).
     pub learned_ms: Option<i64>,
+    /// Quand le compte (nom, droits, photo) a été relu, et ses langues échangées (heure murale, millisecondes).
+    pub account_read_ms: Option<i64>,
+    /// La fin de ses trente jours hors ligne s'annoncera (une seule attente à la fois).
+    pub expiry: Option<TaskHandle>,
+    pub languages_ms: Option<i64>,
 }
 
 impl OfflineLocalState {
@@ -54,6 +60,9 @@ impl OfflineLocalState {
     pub fn cancel_tasks(&mut self) {
         if let Some(wake) = self.purge_wake.take() {
             wake.task.cancel();
+        }
+        if let Some(expiry) = self.expiry.take() {
+            expiry.cancel();
         }
     }
 }

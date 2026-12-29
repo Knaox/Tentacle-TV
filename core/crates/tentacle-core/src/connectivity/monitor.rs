@@ -34,6 +34,8 @@ pub struct Monitor {
     pub(super) latency: Option<OfflineHysteresisState>,
     pub(super) manual: bool,
     pub(super) reason: Option<OfflineReason>,
+    /// La dernière cause dite : le serveur vient de répondre, son retour attend sa confirmation, et elle se dit jusque-là.
+    pub(super) said: Option<OfflineReason>,
     pub(super) migration: Option<MigrationView>,
     /// La plateforme dit l'appareil sans réseau (le navigateur, le système).
     pub(super) device_offline: bool,
@@ -142,6 +144,7 @@ fn follow_target(context: &CoreContext) {
             monitor.hysteresis = None;
             monitor.latency = None;
             monitor.reason = None;
+            monitor.said = None;
         }
     });
 }
@@ -201,6 +204,7 @@ fn apply(monitor: &mut Monitor, result: &ProbeResult, now: f64, hysteresis: &Off
     monitor.hysteresis = Some(outcome.next);
     let previous_reason = monitor.reason;
     monitor.reason = if result.ok { None } else { result.reason };
+    monitor.said = monitor.reason.or(monitor.said);
     let mut quality_flipped = false;
     if let Some(latency) = result.latency_ms {
         let quality = apply_probe_result(&monitor.latency(), latency < SLOW_LINK_MS, now, &LATENCY_HYSTERESIS);

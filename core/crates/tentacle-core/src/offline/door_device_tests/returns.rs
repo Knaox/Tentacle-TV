@@ -39,10 +39,10 @@ fn judging(hidden: &str) -> Bench {
 #[test]
 fn a_kept_title_is_judged_as_soon_as_it_has_arrived() {
     let bench = judging(PULP);
+    let before = bench.host.http.count(HttpMethod::Post, VISIBILITY);
     kept(&bench, TOY, b"toy-story");
     bench.host.settle();
-    let asked = bench.host.http.last().expect("une demande");
-    assert!(asked.url.ends_with(VISIBILITY), "{}", asked.url);
+    assert_eq!(bench.host.http.count(HttpMethod::Post, VISIBILITY), before + 1);
     let file = bench.keep(super::super::door_engine_tests::kit::original(PULP, 4));
     let (_, request) = super::super::door_engine_tests::kit::transfer(&bench.events());
     let before = bench.host.http.count(HttpMethod::Post, VISIBILITY);
@@ -118,7 +118,8 @@ fn a_kept_film_silences_the_periodic_probe_of_a_phone_only() {
             .ask(json!({ "domain": "connectivity", "type": "start", "onlineIntervalMs": 90_000, "onlineFull": true }));
         bench.host.advance(2_000);
         kept(bench, TOY, b"toy-story");
-        bench.host.advance(10_000);
+        // Les relectures de l'ouverture, sans réponse ici, s'épuisent d'abord : une requête en échec sonde toujours.
+        bench.host.advance(120_000);
         bench.ask("setNowPlaying", json!({ "itemId": TOY }));
         let before = probes();
         bench.host.advance(900_000);

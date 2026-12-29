@@ -1,12 +1,13 @@
 //! LE HORS LIGNE — axe 3 : ce qui est gardé sur l'appareil, original et allégé, reprise, transferts.
 //!
-//! `direct` : garder sans serveur Tentacle ; `engine` : le moteur (base
+//! `account_photo` : le visage du compte, hors ligne ; `direct` : garder sans serveur Tentacle ; `engine` : le moteur (base
 //! locale, file, transferts) ; `rights` et `rules` : les règles pures
 //! d'`offline-core` ; `state` : ce que le domaine garde d'une intention à la
 //! suivante (le moteur ouvert) ; `runtime` : le moteur relié au socle
 //! (session, réseau, minuterie, aléa) ; `events` : ce qu'il dit à l'hôte ;
 //! `intents` : la face du domaine sur la porte.
 
+pub mod account_photo;
 pub mod direct;
 pub mod engine;
 pub mod events;

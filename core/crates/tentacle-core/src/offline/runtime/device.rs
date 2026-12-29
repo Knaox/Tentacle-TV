@@ -5,7 +5,7 @@
 //! Un ordinateur ne dit rien ici : il garde les réglages donnés à l'ouverture (`EngineLimits`).
 
 use super::step::{announce_changed, step};
-use super::{follow, hevc_repair, local, purge, resume_tokens, returns, verdicts, wake};
+use super::{expiry, follow, hevc_repair, local, purge, resume_tokens, returns, verdicts, wake};
 use crate::connectivity;
 use crate::context::CoreContext;
 use crate::offline::engine::db::setting_get;
@@ -132,6 +132,9 @@ pub fn tell(context: &CoreContext, facts: OfflineDeviceFacts) {
     if came_back || facts.behind {
         follow::place_changed(context, facts.behind);
     }
+    if came_back {
+        expiry::watch(context);
+    }
 }
 
 /// « Continuer en données mobiles », jusqu'au prochain Wi-Fi.
@@ -192,6 +195,7 @@ pub(super) fn opened(context: &CoreContext) {
     hevc_repair::run(context);
     apply(context);
     returns::on_return(context, true);
+    expiry::watch(context);
 }
 
 /// Un titre gardé se regarde, ou ne se regarde plus : la sonde périodique se tait le temps du film, elle réveillerait le

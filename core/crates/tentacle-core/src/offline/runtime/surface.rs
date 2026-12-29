@@ -46,6 +46,8 @@ pub struct OfflineSurfaceView {
     pub can_light: bool,
     /// Le droit du compte de l'appareil, même pendant un profil : la musique d'Octave et « Qui regarde ? » en dépendent.
     pub keep_right: OfflineKeepRight,
+    /// Le compte n'a pas répondu depuis trente jours : hors ligne, il ne se tient plus pour valide.
+    pub expired: bool,
     /// Les titres entiers sur l'appareil, et ceux qui arrivent.
     pub ready: i64,
     pub active: i64,
@@ -95,6 +97,7 @@ fn hidden(context: &CoreContext, raw: Option<&str>) -> OfflineSurfaceView {
         can_keep: false,
         can_light: false,
         keep_right: keep_right_of(&OfflineKeepAbilitiesState::Pending, last),
+        expired: false,
         ready: 0,
         active: 0,
     }
@@ -144,6 +147,7 @@ pub async fn view(context: &CoreContext) -> OfflineSurfaceView {
         can_keep: surface.can_keep,
         can_light: surface.can_keep && rights.is_some_and(|rights| rights.light_downloads),
         keep_right,
+        expired: super::expiry::is_over(context),
         ready,
         active,
     }

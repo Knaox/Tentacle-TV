@@ -20,9 +20,13 @@
 //!   réseau du socle ; `subtitles` : les side-cars de sous-titres, demandés
 //!   par le cœur ; `watched` : « vu / non vu » tenu par l'appareil hors ligne ;
 //! - `verdicts` : les titres gardés jugés par le serveur (droits) ;
+//! - `expiry` : trente jours sans nouvelles du compte ;
+//! - `follow` : ce que montrent l'écran verrouillé et la notification pendant un lot ;
+//! - `hevc_repair` : les fichiers Allégés d'avant, sans image sur l'iPhone ;
 //! - `surface` : ce que cette session voit du hors ligne, et ce qu'elle peut garder.
 
 pub mod device;
+mod expiry;
 pub mod follow;
 mod follow_tell;
 mod hevc_repair;

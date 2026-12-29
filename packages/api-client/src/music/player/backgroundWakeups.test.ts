@@ -5,7 +5,7 @@
  * réveille le modem ; en 4G/5G, il ne se rendort qu'après une dizaine de
  * secondes de silence. (Le ping du serveur et la sonde de connectivité ont
  * leurs bancs : `apps/backend/src/routes/wsKeepalive.test.ts`,
- * `apps/mobile/src/offline/probeQuiet.test.ts`.)
+ * `core/crates/tentacle-core/src/connectivity/quiet_tests.rs`.)
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

@@ -1,6 +1,7 @@
 //! L'APPAREIL qu'on emporte et le TIREUR du moteur, par la porte : ce que le réseau, l'app derrière et les
 //! réglages laissent partir, sans qu'aucun écran ne soit là.
 
+mod account;
 mod follow;
 mod gate;
 mod pilot;

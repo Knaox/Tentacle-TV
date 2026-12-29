@@ -52,8 +52,7 @@ function publish(): void {
 }
 
 function hear(next: ConnectivityView): void {
-  // Le serveur vient de répondre, son retour attend sa confirmation : la cause d'hier se dit jusque-là.
-  view = next.copy === null && isOffline(next.state) ? { ...next, case: view.case, copy: view.copy } : next;
+  view = next;
   publish();
 }
 
