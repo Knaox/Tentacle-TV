@@ -285,6 +285,8 @@ fn a_gesture_is_not_a_list_and_a_failure_is_not_an_absence() {
     // Un démarrage sans réseau : le serveur n'a rien dit de lui, l'extension d'hier reste à l'écran.
     let unknown = provider();
     assert_eq!(unknown["status"], "refused", "{unknown}");
+    let covers = host.ask(json!({ "domain": "octave", "type": "artworkAccess" }));
+    assert_eq!(covers["data"]["base"], BASE, "les images déjà vues : {covers}");
     declares(&host, &["music.library"]);
     let refused = host
         .ask(json!({ "domain": "octave", "type": "musicRows", "call": "setFavorite", "id": "1", "favorite": true }));
