@@ -21,7 +21,7 @@ import { entityIntent } from "../entity/entityPage";
 import { rememberAlbumPreview } from "../env/albumPreviews";
 import { useOctaveNav } from "../env/nav";
 import type { AlbumOwnership } from "../env/owned";
-import { useArtworkResolver, useOctavePagesProvider } from "../env/pagesEnv";
+import { useArtworkResolver } from "../env/pagesEnv";
 import { Artwork } from "./Artwork";
 import { CoverTag } from "./CoverTag";
 import { LibraryPlaylistArtwork } from "./PlaylistArtwork";
