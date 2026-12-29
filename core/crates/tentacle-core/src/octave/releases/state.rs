@@ -96,12 +96,11 @@ pub(super) fn set_flow(context: &CoreContext, flow: Flow) {
 
 /// Une autre séance : ses fichiers ne partent pas au nom du compte suivant.
 pub(crate) fn forget(context: &CoreContext) {
-    let task = context.with_state(|state: &mut Releases| {
-        let task = state.task.take();
-        *state = Releases::default();
-        task
-    });
-    if let Some(task) = task {
+    if context.read_state(|state: &Releases| state.flow.is_none() && state.into.is_none()) {
+        return;
+    }
+    if let Some(task) = context.with_state(|state: &mut Releases| state.task.take()) {
         task.cancel();
     }
+    change(context, |state| *state = Releases::default());
 }
