@@ -15,10 +15,6 @@ import { TryFilms } from "./TryFilms";
 import { sameSkin, useThemeChoice } from "./useThemeChoice";
 import Animated from "react-native-reanimated";
 
-/** Une couleur vive presque grise n'a pas de teinte à montrer : lui en choisir une la réveille (la règle du bureau). */
-const WAKES_UNDER = 0.05;
-const AWAKE = 0.15;
-
 export function ColorsSection() {
   const { t } = useTranslation(["settingsMobile", "mueSettings", "mue"]);
   const { data: themes } = useCoreQuery({ domain: "appearance", type: "themes" } as const);
@@ -41,7 +37,8 @@ export function ColorsSection() {
           <Hue name={t("mueSettings:theme.ground")} value={skin.hue} track={themes.hueTrack} edit={(hue) => ({ ...skin, hue })} onMove={wearIt} onDone={keepIt} />
           <Hue
             name={t("mueSettings:theme.key")} value={skin.keyHue} track={themes.hueTrack} onMove={wearIt} onDone={keepIt}
-            edit={(keyHue) => ({ ...skin, keyHue, keyChroma: skin.keyChroma < WAKES_UNDER ? AWAKE : skin.keyChroma })}
+            // Une couleur presque grise n'a pas de teinte à montrer : lui en choisir une la réveille.
+            edit={(keyHue) => ({ ...skin, keyHue, keyChroma: skin.keyChroma < themes.keyWakesUnder ? themes.keyAwake : skin.keyChroma })}
           />
           <Level name={t("mueSettings:theme.strength")} value={skin.chroma} min={0} max={themes.maxChroma} edit={(chroma) => ({ ...skin, chroma })} onMove={wearIt} onDone={keepIt} />
           <Level name={t("mueSettings:theme.light")} value={skin.keyLight} min={themes.minKeyLight} max={themes.maxKeyLight} edit={(keyLight) => ({ ...skin, keyLight })} onMove={wearIt} onDone={keepIt} />

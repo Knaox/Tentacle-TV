@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from "react";
 import { useCoreGesture } from "@tentacle-tv/api-client";
 import { refreshStoredUser } from "@/auth/refreshStoredUser";
 import { tellOffline } from "@/offline/engine/askOffline";
-import type { PhotoPayload } from "./photoChain";
+import type { PhotoPayload } from "./photoSources";
 import type { PhotoTarget } from "./photoTarget";
 
 /** Le code d'un refus ; `null` : la photo est en place. */

@@ -7,7 +7,6 @@ import type { HandheldPush } from "@tentacle-tv/core/generated/HandheldPush";
 import type { HandheldPushTopic } from "@tentacle-tv/core/generated/HandheldPushTopic";
 import { Bone, Button, Message, Panel, Row, SwitchRow } from "@/kit";
 import { toast } from "@/kit/shell";
-import { useFamilyAvailability } from "@/family/useFamilyAvailability";
 import { useRegisterDevice } from "@/notifications/useRegisterDevice";
 import { ensureNotificationPermission, getNotificationPermissionState, type NotificationPermissionState } from "@/services/pushNotifications";
 import { ScopeCaption } from "../parts/ScopeTag";
@@ -25,8 +24,6 @@ const ROWS = [
 export function NotificationsSection({ here }: SectionProps) {
   const { t } = useTranslation(["notifications", "settingsMobile"]);
   const push = useCoreQuery(READ);
-  // Le moteur dit QUI rendrait la Famille, pas si ce serveur-ci l'a : un serveur d'avant elle n'en a pas la page.
-  const { available: family } = useFamilyAvailability();
   const permission = usePermission();
   const register = useRegisterDevice();
   const { run } = useCoreGesture({
@@ -52,7 +49,7 @@ export function NotificationsSection({ here }: SectionProps) {
       {push.data ? (
         <Panel>
           {ROWS.map(({ topic, title, note }) => {
-            const on = topic === "family" && !family ? null : push.data[topic];
+            const on = push.data[topic];
             return on === null ? null : <SwitchRow key={topic} title={t(title)} note={t(note)} on={on} onChange={(next) => void turn(topic, next)} />;
           })}
         </Panel>
