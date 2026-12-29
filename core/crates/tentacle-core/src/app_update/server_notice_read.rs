@@ -15,6 +15,11 @@ use crate::session::SessionMode;
 
 /// L'avis du moment ; `None` : rien à dire (pas administrateur, direct, serveur à jour, masqué…).
 pub async fn read_server_notice(context: &CoreContext) -> Option<ServerNotice> {
+    read_notice_for(context, CLIENT_MIN_SERVER).await
+}
+
+/// Le même, pour une app qui exige `min_server`.
+pub(super) async fn read_notice_for(context: &CoreContext, min_server: &str) -> Option<ServerNotice> {
     let session = context.session.current()?;
     if session.mode == SessionMode::Direct || !session.user.is_admin {
         return None;
@@ -48,7 +53,7 @@ pub async fn read_server_notice(context: &CoreContext) -> Option<ServerNotice> {
         });
     server_notice(&ServerNoticeInput {
         server_version: version.as_deref(),
-        min_server: CLIENT_MIN_SERVER,
+        min_server,
         is_admin: true,
         capabilities: Some(&capabilities),
         dismissal: Some(dismissal.as_deref()),
