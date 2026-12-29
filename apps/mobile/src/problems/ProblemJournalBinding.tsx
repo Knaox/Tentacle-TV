@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { usePathname } from "expo-router";
 import { describeProblem, problemDetails } from "@tentacle-tv/shared";
-import { useServerCompat } from "@/hooks/useServerCompat";
+import { useServerVersion } from "@/hooks/useServerVersion";
 import { hydrateProblemJournal, recordProblem, setProblemScreen, setProblemServerVersion } from "./problemJournalStore";
 
 interface ErrorUtilsLike {
@@ -40,7 +40,7 @@ function installGlobalHandler(): void {
  */
 export function ProblemJournalBinding() {
   const pathname = usePathname();
-  const { serverVersion } = useServerCompat();
+  const serverVersion = useServerVersion();
   useEffect(() => {
     installGlobalHandler();
     void hydrateProblemJournal();
