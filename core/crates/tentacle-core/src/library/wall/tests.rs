@@ -109,16 +109,22 @@ fn a_first_page_shows_then_the_whole_library_is_read_and_learnt_colors_reorder_i
     let wall = |whole: bool| {
         ask(
             &host,
-            json!({ "type": "wall", "libraryId": "films", "state": color("Ascending"), "whole": whole, "imageSizes": sizes() }),
+            json!({ "type": "wallView", "libraryId": "films", "state": color("Ascending"), "whole": whole, "imageSizes": sizes() }),
         )
     };
     let first = wall(false);
-    let page = &first["data"];
+    // La couleur veut tout : le reste se demande d'un coup, rien ne se lit en défilant.
+    assert_eq!(
+        (&first["data"]["rest"], &first["data"]["nextStart"]),
+        (&json!(true), &Value::Null)
+    );
+    let page = &first["data"]["page"];
     assert_eq!(page["tiles"].as_array().unwrap().len(), 60, "{first}");
     assert_eq!((&page["total"], &page["nextStart"]), (&json!(750), &json!(60)));
     assert_eq!(page["time"], Value::Null, "pas encore lue en entier");
     let whole = wall(true);
-    let page = &whole["data"];
+    assert_eq!(whole["data"]["rest"], json!(false));
+    let page = &whole["data"]["page"];
     let tiles = page["tiles"].as_array().unwrap();
     assert_eq!((tiles.len(), &page["nextStart"]), (750, &Value::Null));
     assert_eq!(page["time"], json!("750 h 00"));
@@ -159,8 +165,9 @@ fn another_sort_says_its_marks_and_the_color_asks_nothing_more() {
     let host = TestHost::with_direct_session();
     library(&host, 750);
     let wall = |state: Value, start: usize| {
-        let intent = json!({ "type": "wall", "libraryId": "films", "state": state, "pageStart": start, "whole": true, "imageSizes": sizes() });
-        let page = ask(&host, intent)["data"].clone();
+        let whole = start == 0;
+        let intent = json!({ "type": "wallView", "libraryId": "films", "state": state, "pageStart": start, "whole": whole, "imageSizes": sizes() });
+        let page = ask(&host, intent)["data"]["page"].clone();
         (
             page["marks"].clone(),
             param(host.http.urls().last().unwrap(), "Fields").unwrap(),
@@ -186,9 +193,9 @@ fn an_empty_library_and_a_single_title_have_no_rainbow() {
         library(&host, count);
         let reply = ask(
             &host,
-            json!({ "type": "wall", "libraryId": "films", "state": color("Ascending"), "whole": true, "imageSizes": sizes() }),
+            json!({ "type": "wallView", "libraryId": "films", "state": color("Ascending"), "whole": true, "imageSizes": sizes() }),
         );
-        let page = &reply["data"];
+        let page = &reply["data"]["page"];
         assert_eq!(page["tiles"].as_array().unwrap().len(), count, "{reply}");
         assert_eq!(page["order"]["ribbon"], Value::Null);
     }
