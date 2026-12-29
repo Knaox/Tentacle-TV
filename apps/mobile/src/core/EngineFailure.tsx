@@ -1,30 +1,39 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import Animated from "react-native-reanimated";
+import { reloadAppAsync } from "expo";
 import { useTranslation } from "react-i18next";
 import { useCoreDoorState } from "@tentacle-tv/api-client";
 import { Button, Gutter, Message, SkinProvider, Txt, useSkin } from "@/kit";
-import { restartCore } from "./coreBoot";
 import { isCoreLaunched } from "./coreLaunch";
+
+/** Si l'app ne se relance pas, son bouton se rend. */
+const RELOAD_PATIENCE_MS = 8_000;
+
+const relaunch = (): void => void reloadAppAsync("moteur").catch(() => undefined);
 
 /**
  * LE MOTEUR N'A PAS DÉMARRÉ : l'app n'a plus d'autre chemin, elle le dit au lieu de montrer des pages vides. Ni la session, ni
  * les réglages, ni les titres gardés ne sont touchés. Tout ce qui se lit ici vient de l'app, rien du moteur.
  *
- * Montée une fois le stockage relu. Un démarrage plus long que la patience (`CORE_START_TIMEOUT_MS`) finit par ouvrir la
- * porte : la page s'en va seule.
+ * « Réessayer » relance l'app entière : la session, la musique, les réglages l'ont demandé une fois, au lancement, et ne le
+ * redemanderaient pas. Pareil s'il démarre enfin, plus lent que la patience (`CORE_START_TIMEOUT_MS`).
  */
 export function EngineFailure() {
   const { status, failure } = useCoreDoorState();
-  const [trying, setTrying] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const failed = useRef<string | null>(null);
   const down = status === "failed" || (status === "absent" && isCoreLaunched());
-  if (!down && !trying) return null;
-  const again = async () => {
-    setTrying(true);
-    await restartCore();
-    setTrying(false);
-  };
-  return <SkinProvider><Down cause={failure ?? "absent"} busy={trying} onRetry={() => void again()} /></SkinProvider>;
+  if (down) failed.current = failure ?? "absent";
+  const late = status === "ready" && failed.current !== null;
+  useEffect(() => { if (late) relaunch(); }, [late]);
+  useEffect(() => {
+    if (!busy) return undefined;
+    const timer = setTimeout(() => setBusy(false), RELOAD_PATIENCE_MS);
+    return () => clearTimeout(timer);
+  }, [busy]);
+  if (!down && !late) return null;
+  return <SkinProvider><Down cause={failed.current ?? "absent"} busy={busy || late} onRetry={() => { setBusy(true); relaunch(); }} /></SkinProvider>;
 }
 
 function Down({ cause, busy, onRetry }: { cause: string; busy: boolean; onRetry: () => void }) {

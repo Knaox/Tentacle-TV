@@ -14,17 +14,12 @@ afterEach(() => {
 });
 
 describe("le démarrage du moteur, tel que l'app le voit", () => {
-  it("« Réessayer » après un échec ouvre la porte, et ceux qui l'attendaient s'y branchent", async () => {
-    const codes = [2, 0];
-    const door = createCoreDoor(habit(async () => codes.shift() ?? 1));
+  it("un échec se dit avec sa cause, et personne ne s'y branche", async () => {
     const attached = vi.fn();
     const off = onCoreDoorReady(attached);
-    expect(await provideCoreDoor(door)).toBeNull();
+    expect(await provideCoreDoor(createCoreDoor(habit(async () => 2)))).toBeNull();
     expect(getCoreDoorState()).toMatchObject({ status: "failed", failure: "storage" });
     expect(attached).not.toHaveBeenCalled();
-    expect(await provideCoreDoor(door)).toBe(door);
-    expect(getCoreDoorState().status).toBe("ready");
-    expect(attached.mock.calls).toEqual([[door]]);
     off();
   });
 

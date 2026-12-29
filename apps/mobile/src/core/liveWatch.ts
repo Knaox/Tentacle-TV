@@ -4,7 +4,7 @@
  * réveillerait la radio pour des écrans que personne ne regarde. Au retour, `liveStart` rattrape ce qui a bougé.
  */
 import { AppState } from "react-native";
-import { askCore, getCoreSession, onCoreDoorReady, subscribeCoreSession, whenCoreDoorSettled } from "@tentacle-tv/api-client";
+import { askCore, getCoreSession, subscribeCoreSession, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 
 async function watch(on: boolean): Promise<void> {
   const door = await whenCoreDoorSettled();
@@ -19,7 +19,7 @@ export function followLiveLibrary(): void {
   if (started) return;
   started = true;
   let on = AppState.currentState !== "background";
-  onCoreDoorReady(() => { if (on) void watch(true); });
+  if (on) void watch(true);
   // Changer de compte en cours de route, le moteur s'en charge ; se connecter la première fois, c'est ici.
   subscribeCoreSession(() => { if (on) void watch(true); });
   AppState.addEventListener("change", (state) => {
