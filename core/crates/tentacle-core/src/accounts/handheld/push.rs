@@ -9,6 +9,7 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::extensions::title_gate::external_titles_allowed;
 use crate::family::FAMILY_PROFILES;
+use crate::family::server::server_has_family;
 use crate::host::HttpMethod;
 use crate::library::remote::libraries::futures_pair;
 use crate::session::Provider;
@@ -64,19 +65,22 @@ fn told(answer: &Value, requests: bool, family: bool) -> HandheldPush {
     }
 }
 
-/// Une invitation à rejoindre une famille ne vient que d'un serveur Tentacle : celle d'un Jellyfin direct n'invite pas.
-fn invites(context: &CoreContext) -> bool {
+/// Une invitation à rejoindre une famille ne vient que d'un serveur Tentacle qui en a : celle d'un Jellyfin direct n'invite pas.
+async fn invites(context: &CoreContext) -> bool {
     context.capabilities.provider_of(&FAMILY_PROFILES, context) == Some(Provider::Tentacle)
+        && server_has_family(context).await
 }
 
 async fn view(context: &CoreContext, answer: &Value) -> HandheldPush {
-    told(answer, external_titles_allowed(context).await, invites(context))
+    let (requests, family) = futures_pair(external_titles_allowed(context), invites(context)).await;
+    told(answer, requests, family)
 }
 
 pub async fn read(context: &CoreContext) -> Result<HandheldPush, Refusal> {
     let server = context.tentacle()?;
-    let (answer, requests) = futures_pair(server.get::<Value>(PREFERENCES), external_titles_allowed(context)).await;
-    Ok(told(&answer?, requests, invites(context)))
+    let known = futures_pair(external_titles_allowed(context), invites(context));
+    let (answer, (requests, family)) = futures_pair(server.get::<Value>(PREFERENCES), known).await;
+    Ok(told(&answer?, requests, family))
 }
 
 pub async fn set(context: &CoreContext, topic: HandheldPushTopic, on: bool) -> Result<HandheldPush, Refusal> {

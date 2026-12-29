@@ -44,6 +44,20 @@ impl Skin {
         }
     }
 
+    /// Une couleur vive presque grise n'a pas de teinte à montrer : lui en choisir une à la main la réveille.
+    pub const KEY_WAKES_UNDER: f32 = 0.05;
+    pub const KEY_AWAKE: f32 = 0.15;
+
+    /// La peau qu'une teinte vive choisie à la main donne.
+    pub fn with_key_hue(self, hue: f32) -> Self {
+        let asleep = self.key_chroma < Self::KEY_WAKES_UNDER;
+        Self {
+            key_hue: hue,
+            key_chroma: if asleep { Self::KEY_AWAKE } else { self.key_chroma },
+            ..self
+        }
+    }
+
     /// La même, chaque nombre ramené dans ses bornes.
     pub fn clamped(self) -> Self {
         Self {
@@ -143,6 +157,14 @@ mod tests {
         assert_eq!(night.voiced_by(Some(night)), night);
         assert_eq!(red.voiced_by(Some(Skin::BRAND)), red);
         assert_eq!(night.voiced_by(None), night);
+    }
+
+    #[test]
+    fn a_grey_key_wakes_up_when_it_is_given_a_hue() {
+        let silver = Skin::new(286.0, 0.004, 286.0, 0.01, 0.9);
+        assert_eq!(silver.with_key_hue(20.0).key_chroma, Skin::KEY_AWAKE);
+        let ink = Skin::BRAND.with_key_hue(20.0);
+        assert_eq!((ink.key_hue, ink.key_chroma), (20.0, Skin::BRAND.key_chroma));
     }
 
     #[test]

@@ -151,6 +151,14 @@ pub async fn server_family_entry_shown(context: &CoreContext) -> Option<bool> {
     }
 }
 
+/// Ce serveur a-t-il une Famille ? Un serveur d'avant elle n'en connaît pas la route ; un serveur muet garde le doute pour lui.
+pub async fn server_has_family(context: &CoreContext) -> bool {
+    !matches!(
+        call_route(context, "overview", &[], &[], None).await,
+        Err(Refusal("server_not_found"))
+    )
+}
+
 /// « Posez votre code PIN », pour la session en cours : la vue d'ensemble de la Famille et les
 /// rappels du compte, passés à la règle (`family_pin_reminder`). Un serveur d'avant la Famille :
 /// rien, sans erreur.
