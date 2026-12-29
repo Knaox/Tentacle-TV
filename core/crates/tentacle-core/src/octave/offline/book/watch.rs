@@ -5,14 +5,17 @@ use std::collections::HashMap;
 
 use super::KeptBook;
 use super::marks::address_of;
+use crate::connectivity::{ConnectivityEvent, offline_now};
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::freshness::FreshnessEvent;
+use crate::octave::door::offline_pages;
 use crate::offline::OfflineEvent;
 use crate::offline::engine::paths::{media_file_exists, safe_join};
 use crate::offline::intents::music::{OfflineMusicAnswer, OfflineMusicIntent, OfflineMusicKept};
 use crate::offline::intents::music_handle;
 use crate::offline::local_server::file_url;
+use crate::offline::rules::connectivity::OfflineConnectivityState;
 use crate::offline::runtime::local::with_base;
 
 /// Deux fois et demie par seconde : une barre qui avance, pas une page qui se refait sans cesse.
@@ -20,6 +23,8 @@ const REST_MS: u64 = 400;
 
 #[derive(Default)]
 struct Watch {
+    /// Le réseau, d'après la dernière annonce.
+    online: Option<bool>,
     reading: bool,
     /// Un changement est arrivé pendant la relecture : elle recommence.
     again: bool,
@@ -32,12 +37,22 @@ pub(super) fn listen(context: &CoreContext) {
     if context.with_state(|book: &mut KeptBook| std::mem::replace(&mut book.listening, true)) {
         return;
     }
+    let online = !offline_now(context);
+    context.with_state(|watch: &mut Watch| watch.online = Some(online));
     let listener = context.clone();
     context.events.subscribe_typed(move |event| match event {
         // Un autre compte, un profil ouvert ou quitté : ce qu'il garde n'est pas ce que gardait l'autre.
         Event::Offline(OfflineEvent::Changed) | Event::Freshness(FreshnessEvent::Everything { .. }) => {
             let task = listener.clone();
             listener.tasks.spawn(async move { reread(&task).await });
+        }
+        // Le réseau revient : les pages des playlists gardées se relisent, qu'un écran les montre ou non.
+        Event::Connectivity(ConnectivityEvent::Changed { view }) => {
+            let online = view.state == OfflineConnectivityState::Online;
+            let was = listener.with_state(|watch: &mut Watch| watch.online.replace(online));
+            if online && was == Some(false) {
+                offline_pages::refresh(&listener);
+            }
         }
         Event::Offline(OfflineEvent::Progress {
             file_id,

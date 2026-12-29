@@ -7,11 +7,12 @@ use crate::storage::{DomainMigrations, Migration, Storage, StorageError};
 
 pub const MIGRATIONS: DomainMigrations = DomainMigrations {
     domain: "pages",
-    migrations: &[Migration {
-        version: 1,
-        name: "kept",
-        // `question` : l'intention, ses champs rangés, sans les vides ; `intent` : telle qu'elle a été posée.
-        sql: "CREATE TABLE pages_kept (
+    migrations: &[
+        Migration {
+            version: 1,
+            name: "kept",
+            // `question` : l'intention, ses champs rangés, sans les vides ; `intent` : telle qu'elle a été posée.
+            sql: "CREATE TABLE pages_kept (
                   owner TEXT NOT NULL,
                   question TEXT NOT NULL,
                   intent TEXT NOT NULL,
@@ -21,7 +22,14 @@ pub const MIGRATIONS: DomainMigrations = DomainMigrations {
                   used_at INTEGER NOT NULL,
                   PRIMARY KEY (owner, question)
               ) STRICT;",
-    }],
+        },
+        Migration {
+            version: 2,
+            name: "build",
+            // Le build de l'app qui a écrit une vue composée ; vide : une liste, qui suit le contrat du serveur.
+            sql: "ALTER TABLE pages_kept ADD COLUMN build TEXT NOT NULL DEFAULT '';",
+        },
+    ],
 };
 
 /// Une page peut être là deux fois : sa liste, telle que le serveur la rend, et la vue composée ici pour l'écran.
@@ -41,26 +49,48 @@ fn keeping_of_question(question: &str) -> Option<Keeping> {
     keeping_of(&serde_json::from_str(question).ok()?)
 }
 
-pub(super) fn write(
-    storage: &Storage,
-    owner: &str,
-    question: &str,
-    intent: &str,
-    body: &str,
-    saved_at: i64,
-    used_at: i64,
-) -> Result<(), StorageError> {
+pub(super) struct Page<'a> {
+    pub owner: &'a str,
+    pub question: &'a str,
+    pub intent: &'a str,
+    pub body: &'a str,
+    /// Le build de l'app, pour une vue composée ; vide pour une liste.
+    pub build: &'a str,
+    pub saved_at: i64,
+    pub used_at: i64,
+}
+
+pub(super) fn write(storage: &Storage, page: &Page<'_>) -> Result<(), StorageError> {
+    let Page {
+        owner,
+        question,
+        intent,
+        body,
+        build,
+        saved_at,
+        used_at,
+    } = page;
     storage.run(|db| {
         // La même réponse qu'hier : seules ses dates avancent, son contenu ne se réécrit pas.
         let same = db.execute(
-            "UPDATE pages_kept SET saved_at = ?4, used_at = ?5 WHERE owner = ?1 AND question = ?2 AND body = ?3",
-            params![owner, question, body, saved_at, used_at],
+            "UPDATE pages_kept SET saved_at = ?4, used_at = ?5
+             WHERE owner = ?1 AND question = ?2 AND body = ?3 AND build = ?6",
+            params![owner, question, body, saved_at, used_at, build],
         )?;
         if same == 0 {
             db.execute(
-                "INSERT OR REPLACE INTO pages_kept (owner, question, intent, body, bytes, saved_at, used_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![owner, question, intent, body, body.len() as i64, saved_at, used_at],
+                "INSERT OR REPLACE INTO pages_kept (owner, question, intent, body, bytes, saved_at, used_at, build)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    owner,
+                    question,
+                    intent,
+                    body,
+                    body.len() as i64,
+                    saved_at,
+                    used_at,
+                    build
+                ],
             )?;
         }
         Ok(())

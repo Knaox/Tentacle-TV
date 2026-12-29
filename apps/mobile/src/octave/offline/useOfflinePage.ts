@@ -4,7 +4,7 @@
  * collection GARDÉE la remplace si elle existe (`candidates` : ses clés possibles), sinon « Pas disponible hors ligne », jamais un
  * « Réessayer » qui ne peut qu'échouer. Hors de la portée du hors ligne (un profil) : aucune collection.
  */
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { keepsCollection, subscribeKeptMusic } from "./keptMusic";
 import { useOfflineSurface } from "./musicOfflineContext";
@@ -27,10 +27,22 @@ export function useOfflinePage(query: QueryLike, candidates: readonly string[] =
   // Lu comme une chaîne : la page ne se redessine que si SA collection apparaît ou part.
   const read = () => (surface.visible ? (candidates.find(keepsCollection) ?? null) : null);
   const keptKey = useSyncExternalStore(subscribeKeptMusic, read, read);
-  // Hors ligne, la page gardée arrive du moteur en quelques millisecondes : la question est encore en route, on l'attend.
   const asking = query.isPending && !query.isError;
+  const waited = useWaited(offline && asking && query.data == null);
   if (query.data != null) return { view: "content", keptKey };
-  if (asking) return { view: "loading", keptKey };
-  if (offline) return { view: keptKey ? "kept" : "offlineMissing", keptKey };
-  return { view: "error", keptKey };
+  if (offline) return { view: asking && !waited ? "loading" : keptKey ? "kept" : "offlineMissing", keptKey };
+  return { view: asking ? "loading" : "error", keptKey };
+}
+
+/** Hors ligne, le moteur rend une page gardée en quelques millisecondes : au-delà, elle ne viendra pas. */
+const KEPT_PAGE_MS = 500;
+
+function useWaited(waiting: boolean): boolean {
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!waiting) return setWaited(false);
+    const timer = setTimeout(() => setWaited(true), KEPT_PAGE_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  return waited;
 }

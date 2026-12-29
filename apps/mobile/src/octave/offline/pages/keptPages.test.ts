@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const engine = vi.hoisted(() => ({ kept: [] as object[], asked: [] as string[] }));
 vi.mock("../../../core/coreLaunch", () => ({ whenCoreLaunched: async () => undefined }));
+vi.mock("../../../me/appVersion", () => ({ APP_VERSION: "1.55.0", APP_BUILD: "7" }));
 vi.mock("./formerPages", () => ({ adoptFormerPages: async () => { engine.asked.push("adopt"); } }));
 vi.mock("@tentacle-tv/api-client", async () => {
   const { coreKey, corePagesKey } = await import("../../../../../../packages/api-client/src/core/data/coreKey");

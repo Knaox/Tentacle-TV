@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use serde_json::{Value, json};
 
-use super::keep_up::{P1, bench_with_kept, id, octave, ok};
+use super::keep_up::{P1, bench_with_kept, id, octave, ok, serve_only};
 use super::kit::{Bench, transfer};
 
 fn kept(bench: &Bench, what: &str, mut fields: Value) -> Value {
@@ -149,4 +149,31 @@ fn without_network_a_list_plays_only_what_is_kept() {
     );
     let queue = play(vec![title(3), title(1), title(2)], 0).to_string();
     assert!(queue.contains(&id(1)) && !queue.contains(&id(3)), "{queue}");
+}
+
+#[test]
+fn when_the_network_returns_a_kept_playlist_is_read_again_even_if_nobody_shows_it() {
+    let bench = bench();
+    let asked = serve_only(&bench, Rc::new(RefCell::new(vec![1, 2])));
+    kept(&bench, "marks", json!({}));
+    ok(&octave(
+        &bench,
+        json!({ "type": "musicRows", "call": "playlist", "id": P1 }),
+    ));
+    let manual = |on: bool| {
+        bench
+            .host
+            .ask(json!({ "domain": "connectivity", "type": "setManual", "on": on }));
+        bench.host.advance(5_000);
+    };
+    manual(true);
+    let before = asked.borrow().len();
+    manual(false);
+    assert!(
+        asked.borrow().len() > before,
+        "relue au retour, sans aucune page ouverte"
+    );
+    manual(true);
+    let shown = octave(&bench, json!({ "type": "musicRows", "call": "playlist", "id": P1 }));
+    assert_eq!(ok(&shown)["name"], "Route");
 }
