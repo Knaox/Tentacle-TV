@@ -6,9 +6,8 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useMusicArtistEntity, useOwnedAlbums, useOwnedTracks, useRecordMusicVisit } from "@tentacle-tv/api-client";
+import { useMusicArtistEntity, useRecordMusicVisit } from "@tentacle-tv/api-client";
 import { ARTIST_TOP_FOLDED, ARTIST_TOP_MAX, groupReleases } from "@tentacle-tv/shared/octave";
-import type { MusicAlbum } from "@tentacle-tv/shared/music";
 import { Button, Section, ToggleButton } from "@/kit";
 import { PageHead } from "@/kit/shell";
 import { useFavoriteGesture } from "../../collections/useFavoriteGesture";
@@ -17,6 +16,7 @@ import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
 import { useOfflinePage } from "../../offline/useOfflinePage";
 import { ImportedTag } from "../../releases/ImportedAlbumMeta";
 import { AlbumWarmupProvider, useAlbumWarmupPage } from "../env/albumWarmupScope";
+import { ownershipOf } from "../env/owned";
 import { useDeviceStore, useOctaveOwner, useOctavePagesProvider } from "../env/pagesEnv";
 import { usePagesPlayer } from "../env/pagesPlayer";
 import { playFrom } from "../env/playFrom";
@@ -31,7 +31,6 @@ import { HeadWaiting } from "./HeadWaiting";
 import { PageProblem } from "./PageProblem";
 import { HEAD_FROM } from "./TrackCollectionPage";
 
-const NO_ALBUMS: MusicAlbum[] = [];
 const HIDE = { artist: true } as const;
 
 export function OctaveArtistScreen({ id }: { id: string }) {
@@ -43,8 +42,8 @@ export function OctaveArtistScreen({ id }: { id: string }) {
   const { data } = artist;
   useRecordMusicVisit(useDeviceStore(), useOctaveOwner(), "artist", artist.isPlaceholder ? undefined : data);
   const [expanded, setExpanded] = useState(false);
-  const { tracks: top } = useOwnedTracks(useMemo(() => (data?.topTracks ?? []).slice(0, ARTIST_TOP_MAX), [data]));
-  const albums = useOwnedAlbums(data?.albums ?? NO_ALBUMS);
+  const top = useMemo(() => (data?.topTracks ?? []).slice(0, ARTIST_TOP_MAX), [data]);
+  const albums = useMemo(() => (data?.albums ?? []).map((album) => ({ album, ownership: ownershipOf(album) })), [data]);
   const groups = useMemo(() => groupReleases(albums), [albums]);
   const like = useFavoriteGesture(useMemo(() => (data ? { section: "artists" as const, item: data } : null), [data]));
   const face = useCoverFace(data?.key ?? null, data?.imageUrl ?? data?.albums?.[0]?.artworkUrl);

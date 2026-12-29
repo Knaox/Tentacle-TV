@@ -6,10 +6,11 @@
  */
 
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { announceUnavailableTrack, isTrackUnavailable, playTrackGesture, rowClickAction } from "@tentacle-tv/shared/octave";
+import { announceUnavailableTrack, playTrackGesture, rowClickAction } from "@tentacle-tv/shared/octave";
 import { offlinePlayableQueue } from "../../offline/useOfflineMusic";
 import { musicView } from "../../player";
 import type { PagesPlayer } from "./pagesPlayer";
+import { isRowGreyed } from "./rowPlayability";
 
 export function playFrom(player: PagesPlayer | null, tracks: readonly MusicTrack[], index: number, contextId: string | null): void {
   if (!player) return;
@@ -23,7 +24,7 @@ export function playFrom(player: PagesPlayer | null, tracks: readonly MusicTrack
  * `playFrom` (le premier lisible).
  */
 export function playTrack(player: PagesPlayer | null, tracks: readonly MusicTrack[], index: number, contextId: string | null): void {
-  playTrackGesture(tracks, index, isTrackUnavailable, (list, i) => playFrom(player, list, i, contextId), announceUnavailableTrack);
+  playTrackGesture(tracks, index, isRowGreyed, (list, i) => playFrom(player, list, i, contextId), announceUnavailableTrack);
 }
 
 /**
@@ -35,7 +36,7 @@ export function playRow(player: PagesPlayer | null, tracks: readonly MusicTrack[
   if (!player) return;
   const { snapshot, contextId: playing } = musicView.get();
   const track = tracks[index];
-  const action = rowClickAction(track?.key, snapshot.current?.key ?? null, playing, contextId, !!track && isTrackUnavailable(track));
+  const action = rowClickAction(track?.key, snapshot.current?.key ?? null, playing, contextId, !!track && isRowGreyed(track));
   if (action === "unavailable") announceUnavailableTrack(track ?? null);
   else if (action === "toggle") player.toggle();
   else playFrom(player, tracks, index, contextId);

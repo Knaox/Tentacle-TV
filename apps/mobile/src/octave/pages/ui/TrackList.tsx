@@ -5,10 +5,9 @@
 import { memo, useCallback } from "react";
 import { View } from "react-native";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { usePlayabilityProbe } from "@tentacle-tv/api-client";
-import { useOctavePagesProvider } from "../env/pagesEnv";
 import { usePagesCurrentKey, usePagesPlayer } from "../env/pagesPlayer";
 import { playRow } from "../env/playFrom";
+import { useRowsProbe } from "../env/rowPlayability";
 import { TrackRow } from "./TrackRow";
 
 interface TrackListProps {
@@ -24,7 +23,7 @@ export const TrackList = memo(function TrackList({ tracks, queue, contextId, hid
   const current = usePagesCurrentKey();
   const list = queue ?? tracks;
   // Les titres pas encore sus : sondés à l'affichage, l'état arrive sur place.
-  usePlayabilityProbe(useOctavePagesProvider(), tracks);
+  useRowsProbe(tracks);
   const play = useCallback((index: number) => playRow(player, list, index, contextId), [contextId, list, player]);
   return (
     <View>

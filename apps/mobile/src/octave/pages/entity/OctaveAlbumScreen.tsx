@@ -1,12 +1,12 @@
 /**
  * Octave mobile — un ALBUM : pochette, artistes, année, nombre de titres et durée, puis ses titres disque par disque, sa date et son
  * label au dos. Un album d'ailleurs que la bibliothèque a EN ENTIER ouvre la vue de la bibliothèque ; en partie, ses titres présents
- * sont les siens (`useAlbumOwnership`). Ouvert depuis une carte, sa tête est là aussitôt.
+ * sont les siens (`libraryAlbumOf`). Ouvert depuis une carte, sa tête est là aussitôt.
  */
 import { useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { openPlaylistChooserForMany, ownedCount } from "@tentacle-tv/api-client";
+import { openPlaylistChooserForMany } from "@tentacle-tv/api-client";
 import { longReleaseDate } from "@tentacle-tv/shared/octave";
 import { entityTarget } from "@tentacle-tv/shared/octave/mode";
 import { Title, ToggleButton, Txt } from "@/kit";
@@ -18,6 +18,7 @@ import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
 import { useOfflinePage } from "../../offline/useOfflinePage";
 import { ImportedAlbumMeta } from "../../releases/ImportedAlbumMeta";
 import { useOctaveNav } from "../env/nav";
+import { ownedCount } from "../env/owned";
 import { usePagesCurrentKey, usePagesPlayer } from "../env/pagesPlayer";
 import { playFrom, playRow } from "../env/playFrom";
 import { useMobileTrackActions } from "../env/useMobileActionsUi";

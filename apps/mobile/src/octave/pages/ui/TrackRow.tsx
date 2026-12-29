@@ -9,7 +9,7 @@
 import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { StyleSheet, View, type AccessibilityActionEvent } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useLiked, useTrackPlayability } from "@tentacle-tv/api-client";
+import { useLiked } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { announceUnavailableTrack, durationLabel } from "@tentacle-tv/shared/octave";
 import { Icon, Press, SwipeRow, Txt } from "@/kit";
@@ -20,8 +20,10 @@ import { useKeptCover } from "../../offline/useKeptMusic";
 import { useTrackPlayable } from "../../offline/useOfflineMusic";
 import { openTrackSheet } from "../actions/trackSheetStore";
 import { useTrackQueueGestures } from "../actions/useTrackQueueGestures";
+import { useRowPlayability } from "../env/rowPlayability";
 import { Artwork } from "./Artwork";
 import { NowPlayingBars } from "./NowPlayingBars";
+import { artOf } from "./rowArt";
 import { TRACK_ROW_HEIGHT } from "./rowSize";
 
 export { TRACK_ROW_HEIGHT } from "./rowSize";
@@ -50,7 +52,7 @@ export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
   const { track, index, list, contextId, hide, editing = false, onRemove } = props;
   const { t } = useTranslation("music");
   const { t: tl } = useTranslation("musicLists");
-  const locked = useTrackPlayability(track).greyed;
+  const locked = useRowPlayability(track).greyed;
   const playable = useTrackPlayable(track.key) && !locked;
   const remove = useMemo(() => (editing || !onRemove ? undefined : () => onRemove(index)), [editing, index, onRemove]);
   const sheet = useCallback(() => openTrackSheet({ track, list, contextId, hide, remove }), [contextId, hide, list, remove, track]);
@@ -128,7 +130,7 @@ const Face = memo(function Face({ track, index, numbered, byline, playing, locke
         <View style={st.number}>{playing ? <NowPlayingBars /> : <Txt kind="note" tone="ink3" center maxFontSizeMultiplier={1.1}>{String(track.trackNumber ?? index + 1)}</Txt>}</View>
       ) : (
         <View style={locked ? st.locked : null}>
-          <Artwork url={track.artworkUrl} localUrl={cover} size={46} />
+          <Artwork url={track.artworkUrl} art={artOf(track)} localUrl={cover} size={46} />
           {playing ? <View style={st.over}><NowPlayingBars color="#ffffff" /></View> : null}
         </View>
       )}

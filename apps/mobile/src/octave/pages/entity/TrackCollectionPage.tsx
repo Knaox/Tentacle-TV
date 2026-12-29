@@ -4,15 +4,15 @@
  */
 import { useCallback, useMemo, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ownedCount, useOwnedTracks, usePlayabilityProbe } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { PageHead } from "@/kit/shell";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
 import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
 import { useOfflinePage } from "../../offline/useOfflinePage";
-import { useOctavePagesProvider } from "../env/pagesEnv";
+import { ownedCount } from "../env/owned";
 import { usePagesCurrentKey, usePagesPlayer } from "../env/pagesPlayer";
 import { playFrom, playRow } from "../env/playFrom";
+import { useRowsProbe } from "../env/rowPlayability";
 import { MusicList, MusicPage } from "../ui/MusicPage";
 import { TrackRow } from "../ui/TrackRow";
 import { useCoverFace } from "../ui/useCoverFace";
@@ -54,9 +54,9 @@ export function TrackCollectionPage({ info, tracks: raw, contextId, pending, fai
   const current = usePagesCurrentKey();
   const page = useOctavePageScroll();
   const face = useCoverFace(info ? contextId : null, info?.artworkUrl);
-  const { tracks } = useOwnedTracks(raw ?? NO_TRACKS);
+  const tracks = raw ?? NO_TRACKS;
   // Les titres pas encore sus : sondés à l'affichage, l'état arrive sur place.
-  usePlayabilityProbe(useOctavePagesProvider(), tracks);
+  useRowsProbe(tracks);
   const play = useCallback((index: number) => playRow(player, tracks, index, contextId), [contextId, player, tracks]);
   const meta = useCountAndDuration(tracks.length, tracks.reduce((sum, track) => sum + (track.durationMs ?? 0), 0));
   const owned = useMemo(() => ownedCount(tracks), [tracks]);

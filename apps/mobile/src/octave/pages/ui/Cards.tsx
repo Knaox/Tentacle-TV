@@ -8,7 +8,7 @@ import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { openUnavailableAlbum, prefetchExternalEntity, useMusicPending, type AlbumOwnership } from "@tentacle-tv/api-client";
+import { openUnavailableAlbum, prefetchExternalEntity, useMusicPending } from "@tentacle-tv/api-client";
 import { isUnavailableAlbum, playlistTrackTotal, rememberAlbumPreview } from "@tentacle-tv/shared/octave";
 import { entityTarget } from "@tentacle-tv/shared/octave/mode";
 import { playlistCoverUrls, type ExternalMusicPlaylist, type MusicAlbum, type MusicArtist, type MusicPlaylist } from "@tentacle-tv/shared/music";
@@ -17,10 +17,12 @@ import { Origin } from "@/kit/navigation/Origin";
 import { useCollectionLongPress } from "../../collections/useCollectionLongPress";
 import type { CollectionSheetShelf } from "../../collections/collectionSheetStore";
 import { useOctaveNav } from "../env/nav";
+import type { AlbumOwnership } from "../env/owned";
 import { useArtworkResolver, useOctavePagesProvider } from "../env/pagesEnv";
 import { Artwork } from "./Artwork";
 import { CoverTag } from "./CoverTag";
 import { LibraryPlaylistArtwork } from "./PlaylistArtwork";
+import { artOf } from "./rowArt";
 import { aimCover } from "./useCoverFace";
 
 /** La vue d'un album ou d'un artiste hors bibliothèque demandée au toucher, avant la navigation. */
@@ -100,7 +102,7 @@ export const AlbumCard = memo(function AlbumCard({ album, width, onLongPress, ow
       width={width} title={album.title} note={note} origin={target && !closed ? `album:${target}` : null} image={album.artworkUrl} aim={aim} faded={unreadable}
       label={closed ? t("unavailableAlbum.cardLabel", { title: album.title }) : undefined} onPress={open} onLongPress={closed ? undefined : (onLongPress ?? sheet)}
     >
-      <Artwork url={album.artworkUrl} size={width} radius={RADIUS} />
+      <Artwork url={album.artworkUrl} art={artOf(album)} size={width} radius={RADIUS} />
       {tag}
     </CoverCard>
   );
@@ -119,7 +121,7 @@ export const ArtistCard = memo(function ArtistCard({ artist, width, menu }: { ar
   };
   return (
     <CoverCard width={width} title={artist.name} origin={target ? `artist:${target}` : null} image={artist.imageUrl} round aim={aim} onPress={open} onLongPress={sheet}>
-      <Artwork url={artist.imageUrl} size={width} round kind="artist" />
+      <Artwork url={artist.imageUrl} art={artOf(artist)} size={width} round kind="artist" />
     </CoverCard>
   );
 });
@@ -155,7 +157,7 @@ export const ExternalPlaylistCard = memo(function ExternalPlaylistCard({ playlis
   const aim = useMemo(() => ({ id: playlist.key, url: playlist.artworkUrl }), [playlist]);
   return (
     <CoverCard width={width} title={playlist.title} note={playlist.owner} aim={aim} onPress={() => nav.externalPlaylist(playlist.key)} onLongPress={sheet}>
-      <View><Artwork url={playlist.artworkUrl} size={width} radius={RADIUS} /></View>
+      <View><Artwork url={playlist.artworkUrl} art={artOf(playlist)} size={width} radius={RADIUS} /></View>
     </CoverCard>
   );
 });
