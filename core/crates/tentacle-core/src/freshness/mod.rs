@@ -229,6 +229,8 @@ pub enum FreshnessEvent {
         #[serde(default)]
         here: bool,
     },
+    /// Les droits du compte ont changé : ce qui se montre se relit, tout le reste s'oublie.
+    Rights,
     /// Tout est à relire. `forget` : un autre compte, un autre serveur — rien de ce qui est gardé ne se montre.
     Everything { forget: bool },
 }

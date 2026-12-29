@@ -8,7 +8,7 @@
 //! la REPRISE qu'un titre gardé avant ce correctif est à compléter (`complete_pending` : une fois,
 //! en ligne, un titre à la fois). Jamais hors ligne, jamais pendant un profil.
 
-mod fetch;
+pub(super) mod fetch;
 mod library;
 mod parts;
 #[cfg(test)]

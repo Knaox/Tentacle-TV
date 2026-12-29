@@ -1,6 +1,6 @@
 /**
  * Ce que le moteur tient, reflété pour les lectures SYNCHRONES de l'app : la liste des titres gardés, l'état
- * du moteur, les réglages de sa base (« Wi-Fi seulement », caches de langues).
+ * du moteur, les réglages de ses transferts.
  *
  * Rien n'est décidé ici. Le moteur annonce un changement, on relit, PUIS on prévient les écrans : ils
  * trouvent toujours la liste d'aujourd'hui.
@@ -10,7 +10,7 @@ import type { OfflineListEntry } from "@tentacle-tv/core/generated/OfflineListEn
 import type { OfflineOnDevice } from "@tentacle-tv/core/generated/OfflineOnDevice";
 import type { OfflineSurfaceView } from "@tentacle-tv/core/generated/OfflineSurfaceView";
 import type { OfflineTransferSettings } from "@tentacle-tv/core/generated/OfflineTransferSettings";
-import { askOffline, tellOffline } from "./askOffline";
+import { askOffline } from "./askOffline";
 
 interface Mirror {
   entries: OfflineListEntry[];
@@ -27,11 +27,10 @@ export interface OnDevice {
   groups: ReadonlyMap<string, OfflineOnDevice["groups"][number]>;
 }
 
-const NOTHING_SEEN: OfflineSurfaceView = { visible: false, canKeep: false, canLight: false, keepRight: "unknown", ready: 0, active: 0 };
+const NOTHING_SEEN: OfflineSurfaceView = { visible: false, canKeep: false, canLight: false, keepRight: "unknown", expired: false, ready: 0, active: 0 };
 const EMPTY: Mirror = { entries: [], status: null, usedBytes: 0, transfers: null, surface: NOTHING_SEEN, onDevice: { items: new Map(), groups: new Map() } };
 
 let mirror: Mirror = EMPTY;
-let settings = new Map<string, string>();
 let known: Promise<void> | null = null;
 let again = false;
 
@@ -53,6 +52,7 @@ export function refreshMirror(): Promise<void> {
           askOffline({ domain: "offline", type: "surface" }),
           askOffline({ domain: "offline", type: "onDevice" }),
         ]);
+        showTransfers(transfers);
         mirror = {
           entries, status, usedBytes, transfers, surface,
           onDevice: { items: new Map(here.items.map((item) => [item.itemId, item.state])), groups: new Map(here.groups.map((group) => [group.id, group])) },
@@ -78,32 +78,26 @@ export const transferSettings = (): OfflineTransferSettings | null => mirror.tra
 export const offlineSurface = (): OfflineSurfaceView => mirror.surface;
 export const onDevice = (): OnDevice => mirror.onDevice;
 
-const settingsListeners = new Set<() => void>();
+const transfersListeners = new Set<() => void>();
 
-/**
- * Les réglages de la base viennent d'être lus. Annoncé ici et non par `engineRuntime` : `settings.ts` s'y abonne dès son
- * chargement, et `engineRuntime` l'importe (par `backgroundTransfers`) — la boucle empêchait l'app de démarrer.
- */
-export function onOfflineSettingsLoaded(listener: () => void): () => void {
-  settingsListeners.add(listener);
-  return () => void settingsListeners.delete(listener);
+function showTransfers(next: OfflineTransferSettings | null): void {
+  const before = mirror.transfers;
+  mirror = { ...mirror, transfers: next };
+  if (before?.wifiOnly === next?.wifiOnly && before?.background === next?.background) return;
+  for (const listener of [...transfersListeners]) listener();
 }
 
-/** Une fois la base ouverte : ses réglages, d'un coup. */
-export async function loadSettings(): Promise<void> {
-  const all = await askOffline({ domain: "offline", type: "settingsAll" });
-  settings = new Map(Object.entries(all).flatMap(([key, value]) => (value === undefined ? [] : [[key, value] as const])));
-  for (const listener of [...settingsListeners]) listener();
+/** Les réglages des transferts ont changé, ou viennent d'être lus. */
+export function onTransfersChanged(listener: () => void): () => void {
+  transfersListeners.add(listener);
+  return () => void transfersListeners.delete(listener);
 }
 
-export const settingOf = (key: string): string | null => settings.get(key) ?? null;
+/** Ce que la base dit d'une installation neuve, en attendant qu'elle parle. */
+const UNTOUCHED: OfflineTransferSettings = { wifiOnly: true, background: true, cellularAccepted: false, waits: null };
 
-export function writeSetting(key: string, value: string): void {
-  settings.set(key, value);
-  tellOffline({ domain: "offline", type: "settingSet", key, value });
-}
-
-export function removeSetting(key: string): void {
-  if (!settings.delete(key)) return;
-  tellOffline({ domain: "offline", type: "settingRemove", key });
+/** Un réglage touché : montré tout de suite, puis tel que le moteur le rend. */
+export function changeTransfers(change: { wifiOnly?: boolean; background?: boolean }): void {
+  showTransfers({ ...(mirror.transfers ?? UNTOUCHED), ...change });
+  void askOffline({ domain: "offline", type: "setTransferSettings", ...change }).then(showTransfers, () => undefined);
 }

@@ -1,22 +1,13 @@
-import { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { AccountAccessPage } from "@tentacle-tv/api-client";
-import { accountAccessView, reopeningCopy, scheduleClock } from "@tentacle-tv/shared";
+import type { AccountAccessAction } from "@tentacle-tv/core/generated/AccountAccessAction";
+import type { AccountAccessPageView } from "@tentacle-tv/core/generated/AccountAccessPageView";
 import { TentacleLogo } from "@/components/TentacleLogo";
 import { Button } from "@/components/ui";
 import { useThemedStyles, type AppTheme } from "@/theme";
-import type { AccountAccessAction } from "./accountAccessModel";
-
-const ACTION_KEYS: Record<AccountAccessAction, string> = {
-  switchProfile: "actions.switchProfile",
-  signOut: "actions.signOut",
-  changeServer: "actions.changeServer",
-};
 
 interface Props {
-  page: AccountAccessPage;
-  actions: readonly AccountAccessAction[];
+  page: AccountAccessPageView;
   onAction: (action: AccountAccessAction) => void;
 }
 
@@ -25,51 +16,45 @@ interface Props {
  * § 9.1, § 9.10) : elle remplace l'application. Désactivé : la raison, et que
  * Jellyfin a fermé ses sessions ; hors de ses heures : les heures permises et la
  * réouverture, la page se lève seule ; réactivé sur un jeton mort : « Se
- * reconnecter ». Les mots sont ceux du web et de la TV (espace `accountAccess`).
+ * reconnecter ». Le moteur l'écrit (`accountAccessStore.ts`) ; les mots sont ceux
+ * du web et de la TV (espace `accountAccess`).
  */
-export function AccountAccessScreen({ page, actions, onAction }: Props) {
-  const { t, i18n } = useTranslation("accountAccess");
+export function AccountAccessScreen({ page, onAction }: Props) {
+  const { t } = useTranslation("accountAccess");
   const styles = useThemedStyles(makeStyles);
-  const view = useMemo(() => (page.state === "reconnect" ? null : accountAccessView(page, Date.now())), [page]);
-  const lang = i18n.language;
-  const reopening = view?.reopening ? reopeningCopy(view.reopening, lang) : null;
-  const clock = (minutes: number) => scheduleClock(minutes, lang) ?? t("midnight");
+  const { hours, reopening } = page;
 
   return (
     <View style={styles.overlay} accessibilityViewIsModal accessibilityLiveRegion="polite">
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.content}>
           <TentacleLogo size={88} />
-          <Text style={styles.title} accessibilityRole="header">{t(view ? view.titleKey : "reconnect.title")}</Text>
-          <Text style={styles.body}>{t(view ? view.bodyKey : "reconnect.body")}</Text>
-          {view && view.lines.length > 0 ? (
+          <Text style={styles.title} accessibilityRole="header">{t(page.titleKey)}</Text>
+          <Text style={styles.body}>{t(page.bodyKey)}</Text>
+          {hours.length > 0 ? (
             <View style={styles.hours}>
               <Text style={styles.hoursTitle}>{t("schedulesTitle")}</Text>
-              {view.lines.map((line) => (
-                <View key={`${line.day}-${line.start}-${line.end}`} style={styles.hourRow}>
-                  <Text style={styles.day}>{t(`days.${line.day}`)}</Text>
-                  <Text style={styles.range}>{t("range", { from: clock(line.start), to: clock(line.end) })}</Text>
+              {hours.map(({ dayKey, from, to }) => (
+                <View key={`${dayKey}-${from}-${to}`} style={styles.hourRow}>
+                  <Text style={styles.day}>{t(dayKey)}</Text>
+                  <Text style={styles.range}>{t("range", { from: from ?? t("midnight"), to: to ?? t("midnight") })}</Text>
                 </View>
               ))}
             </View>
           ) : null}
-          {reopening ? <Text style={styles.reopening}>{t(reopening.key, reopening.params)}</Text> : null}
+          {reopening ? <Text style={styles.reopening}>{t(reopening.key, { time: reopening.time, day: reopening.day })}</Text> : null}
           <View style={styles.actions}>
-            {page.state === "reconnect" ? (
-              <Button title={t("actions.reconnect")} onPress={() => onAction("signOut")} fullWidth />
-            ) : (
-              actions.map((action, index) => (
-                <Button
-                  key={action}
-                  title={t(ACTION_KEYS[action])}
-                  variant={index === 0 ? "primary" : "secondary"}
-                  onPress={() => onAction(action)}
-                  fullWidth
-                />
-              ))
-            )}
+            {page.actions.map((action, index) => (
+              <Button
+                key={action}
+                title={t(`actions.${action}`)}
+                variant={index === 0 ? "primary" : "secondary"}
+                onPress={() => onAction(action)}
+                fullWidth
+              />
+            ))}
           </View>
-          {view ? <Text style={styles.footer}>{t(view.variant === "outsideSchedule" ? "footer" : "footerDisabled")}</Text> : null}
+          {page.footerKey ? <Text style={styles.footer}>{t(page.footerKey)}</Text> : null}
         </View>
       </ScrollView>
     </View>

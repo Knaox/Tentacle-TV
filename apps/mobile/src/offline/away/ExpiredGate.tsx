@@ -1,18 +1,13 @@
-import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { useStoredUser } from "@/auth/useStoredUser";
+import { useOfflineVisibility } from "@/hooks/offline/useOfflineVisibility";
 import { Button, Gutter, Message, SkinProvider, TextLink, useSkin } from "@/kit";
 import { TIME } from "@/kit/motion";
 import { sayIfStill } from "../home/StatePanel";
 import { useKeepingHere } from "../rights/useOfflineOwner";
-import { sessionPhotoExpired } from "../sessionPhoto";
 import { useOfflineMode } from "../useOfflineMode";
 import { useOfflineVeilActions } from "../useOfflineVeilActions";
-
-/** La photo peut expirer pendant l'usage : on la relit sans attendre une navigation. */
-const RECHECK_MS = 60_000;
 
 /**
  * La garde de session hors ligne : passé trente jours sans contact avec le serveur, le compte ne peut plus être tenu pour
@@ -21,29 +16,10 @@ const RECHECK_MS = 60_000;
  */
 export function ExpiredGate() {
   const keeping = useKeepingHere();
-  const offline = useOfflineMode() && keeping;
-  const userId = useStoredUser()?.Id ?? null;
-  const [expired, setExpired] = useState(false);
-  useEffect(() => {
-    if (!offline || !userId) {
-      setExpired(false);
-      return;
-    }
-    let left = false;
-    const check = (): void => {
-      // La base ne répond pas : rien ne prouve que le compte ne vaut plus.
-      void sessionPhotoExpired().catch(() => false).then((over) => {
-        if (!left) setExpired(over);
-      });
-    };
-    check();
-    const timer = setInterval(check, RECHECK_MS);
-    return () => {
-      left = true;
-      clearInterval(timer);
-    };
-  }, [offline, userId]);
-  if (!offline || !expired) return null;
+  const offline = useOfflineMode();
+  // Le moteur compte les trente jours, et annonce leur fin même sans navigation.
+  const { expired } = useOfflineVisibility();
+  if (!offline || !keeping || !expired) return null;
   return <SkinProvider><Expired /></SkinProvider>;
 }
 

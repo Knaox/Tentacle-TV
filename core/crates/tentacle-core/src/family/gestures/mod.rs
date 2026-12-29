@@ -146,8 +146,6 @@ pub enum FamilyGestureIntent {
     },
     /// Les précisions du dernier refus : sa phrase, les essais restants, l'heure du prochain essai.
     FamilyRefusal,
-    /// Le serveur dit que la famille a changé ailleurs (`family:update`) : ce qu'on en montre se relit.
-    FamilyChanged,
 }
 
 /// Un compte qu'on peut inviter, ou pourquoi non.
@@ -221,5 +219,4 @@ pub enum FamilyGestureAnswer {
     /// La nouvelle étiquette de la photo, si Jellyfin la dit déjà.
     FamilyGuestPhoto(Option<String>),
     FamilyRefusal(FamilyRefusalWords),
-    FamilyChanged(()),
 }

@@ -3,8 +3,8 @@ import type { AccountConnectRefusalBody } from "./AccountConnectRefusalBody";
 import type { JellyfinRouteView } from "./JellyfinRouteView";
 import type { PairingState } from "./PairingState";
 import type { QuickConnectState } from "./QuickConnectState";
-import type { SessionAdminMessage } from "./SessionAdminMessage";
 import type { SessionRemoteGesture } from "./SessionRemoteGesture";
 import type { SessionView } from "./SessionView";
+import type { ShownAdminMessage } from "./ShownAdminMessage";
 
-export type SessionEvent = { "type": "serverIdentified", baseUrl: string, serverId: string | null, ready: boolean, } | { "type": "changed", session: SessionView | null, } | { "type": "quickConnect", state: QuickConnectState, } | { "type": "expired" } | { "type": "profileEnded" } | { "type": "loginRefused", status: number, refusal: AccountConnectRefusalBody | null, } | { "type": "pairing", state: PairingState, } | { "type": "jellyfinRoute", route: JellyfinRouteView, } | { "type": "remote", gesture: SessionRemoteGesture, } | { "type": "adminMessage", message: SessionAdminMessage, };
+export type SessionEvent = { "type": "serverIdentified", baseUrl: string, serverId: string | null, ready: boolean, } | { "type": "changed", session: SessionView | null, } | { "type": "quickConnect", state: QuickConnectState, } | { "type": "expired" } | { "type": "profileEnded" } | { "type": "loginRefused", status: number, refusal: AccountConnectRefusalBody | null, } | { "type": "pairing", state: PairingState, } | { "type": "jellyfinRoute", route: JellyfinRouteView, } | { "type": "remote", gesture: SessionRemoteGesture, } | { "type": "adminMessages", messages: Array<ShownAdminMessage>, };

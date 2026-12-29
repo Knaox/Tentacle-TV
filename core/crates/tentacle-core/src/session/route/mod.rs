@@ -156,6 +156,7 @@ pub(crate) fn session_changed(context: &CoreContext) {
 /// La configuration du serveur de la session vient d'être lue (`None` : elle
 /// a échoué) : ses adresses de Jellyfin, puis la sonde.
 pub(crate) fn config_read(context: &CoreContext, config: Option<&Value>) {
+    super::server_info::config_read(context, config);
     if context.session.mode() != Some(SessionMode::Server) {
         return;
     }

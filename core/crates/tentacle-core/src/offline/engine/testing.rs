@@ -96,6 +96,21 @@ impl FileStore for MemoryFiles {
         self.files.borrow().get(target).cloned().ok_or(FsError::NotFound)
     }
 
+    fn read_at(&self, target: &str, offset: u64, length: usize) -> FsResult<Vec<u8>> {
+        let bytes = self.read_bytes(target)?;
+        let from = usize::try_from(offset).unwrap_or(usize::MAX).min(bytes.len());
+        Ok(bytes[from..from.saturating_add(length).min(bytes.len())].to_vec())
+    }
+
+    fn write_at(&self, target: &str, offset: u64, bytes: &[u8]) -> FsResult<()> {
+        let mut files = self.files.borrow_mut();
+        let file = files.get_mut(target).ok_or(FsError::NotFound)?;
+        let from = usize::try_from(offset).map_err(|_| FsError::Other)?;
+        let place = file.get_mut(from..from + bytes.len()).ok_or(FsError::Other)?;
+        place.copy_from_slice(bytes);
+        Ok(())
+    }
+
     fn remove(&self, target: &str) -> FsResult<()> {
         if self.fail_remove.get() {
             return Err(FsError::Other);

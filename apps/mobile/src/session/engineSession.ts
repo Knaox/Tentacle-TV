@@ -10,7 +10,6 @@ import {
 } from "@tentacle-tv/api-client";
 import type { AnswerOf, CoreDoor, CoreEvent, CoreResult, Intent } from "@tentacle-tv/core";
 import type { UserRefresh } from "@tentacle-tv/core/generated/UserRefresh";
-import type { SessionVerdict } from "@tentacle-tv/core/generated/SessionVerdict";
 import type { PickedProfileDto } from "@tentacle-tv/shared";
 import { EngineRefusal, SignInFailure } from "../auth/signInFailure";
 import { setJellyfinTarget } from "../auth/entry/jellyfinTarget";
@@ -21,15 +20,12 @@ import { DIRECT_SESSION_KEY, getAppSession, openAppSession, parseDirectMark, syn
 
 let storage: RNStorageAdapter | null = null;
 /** Pourquoi le serveur vient de refuser une connexion : dit par évènement, juste avant le refus. */
-let refused: { status: number; body: unknown } | null = null;
+let refused: SignInFailure | null = null;
 const takeRefusal = (): typeof refused => {
   const last = refused;
   refused = null;
   return last;
 };
-
-/** Deux refus à cinq secondes d'écart, chacun borné par le délai du réseau (`session/validate.rs`). */
-const VALIDATE_TIMEOUT_MS = 90_000;
 
 /** Remet l'app au pas du moteur. */
 function follow(engineMode?: AppSession["mode"]): void {
@@ -60,7 +56,7 @@ function heard(event: CoreEvent): void {
       returnToJellyfin();
       break;
     case "loginRefused":
-      refused = { status: event.status, body: event.refusal };
+      refused = new SignInFailure(event.status, event.refusal);
       break;
   }
 }
@@ -86,7 +82,7 @@ export function chooseServer(serverUrl: string) {
 }
 
 /**
- * Se connecter par le serveur Tentacle choisi. Rejette par une cause que `signInProblem` sait dire :
+ * Se connecter par le serveur Tentacle choisi. Rejette par une cause que `failureText` sait dire :
  * `SignInFailure` quand le serveur a refusé (compte désactivé, trop d'appareils…), `EngineRefusal` sinon.
  */
 export async function signInToServer(username: string, password: string): Promise<void> {
@@ -94,7 +90,7 @@ export async function signInToServer(username: string, password: string): Promis
   const answer = await askSession({ domain: "session", type: "loginServer", serverUrl: null, username, password });
   if (answer.ok) return;
   const refusal = takeRefusal();
-  throw refusal ? new SignInFailure(refusal.status, refusal.body) : new EngineRefusal(answer.code);
+  throw refusal ?? new EngineRefusal(answer.code);
 }
 
 /** Une session directe se ferme : la connexion qui suit est celle de CE Jellyfin, jamais le choix d'un serveur. */
@@ -154,16 +150,7 @@ export async function setAccountPhoto(imageTag: string | null): Promise<boolean>
   return answer.ok && answer.data;
 }
 
-/**
- * La session vit-elle encore ? Le moteur demande au serveur, se reconnecte par les identifiants gardés
- * s'il le peut, et ne ferme que sur deux refus. `throttled` : au retour sur l'app, une fois par minute.
- */
-export async function checkSession(throttled: boolean): Promise<SessionVerdict | "no_core"> {
-  const answer = await askSession({ domain: "session", type: "validate", throttled }, VALIDATE_TIMEOUT_MS);
-  return answer.ok ? answer.data : answer.code === "no_core" ? "no_core" : "unreachable";
-}
-
-/** L'app passe derrière, ou revient devant : le moteur se tait, puis reprend. */
+/** L'app passe derrière, ou revient devant : le moteur se tait, puis reprend — et vérifie que la session vit encore. */
 export async function setAppActive(active: boolean): Promise<void> {
   if (active && (await storage?.readMissingSecrets())) {
     // Le jeton était sous clé au lancement (téléphone verrouillé) : la session s'ouvre maintenant.

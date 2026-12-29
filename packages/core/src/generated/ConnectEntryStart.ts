@@ -3,4 +3,4 @@
 /**
  * Le premier écran de la connexion.
  */
-export type ConnectEntryStart = { "kind": "picker" } | { "kind": "server", serverUrl: string, } | { "kind": "direct", serverUrl: string, } | { "kind": "choose" };
+export type ConnectEntryStart = { "kind": "picker" } | { "kind": "server", serverUrl: string, } | { "kind": "direct", serverUrl: string, name: string | null, version: string | null, } | { "kind": "choose" };

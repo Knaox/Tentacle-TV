@@ -98,6 +98,7 @@ mod tests {
 
     use super::*;
     use crate::host::testing::TestHost;
+    use crate::offline::rules::connectivity::facts_named;
 
     #[test]
     fn a_choice_beats_the_link_and_auto_follows_it() {
@@ -121,7 +122,7 @@ mod tests {
             json!({ "setting": "auto", "active": false })
         );
         host.ask(json!({ "domain": "offline", "type": "deviceFacts",
-            "facts": { "system": "ios", "network": "cellular", "behind": false } }));
+            "facts": { "system": "ios", "network": facts_named("cellular"), "behind": false } }));
         assert_eq!(ask(&host, "dataSaver", json!({}))["active"], true);
         let off = ask(&host, "setDataSaver", json!({ "setting": "off" }));
         assert_eq!(off, json!({ "setting": "off", "active": false }));

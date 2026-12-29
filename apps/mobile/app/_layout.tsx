@@ -30,7 +30,6 @@ import { FirstRunHost } from "@/family/firstRun/FirstRunHost";
 import { FamilyInvitationHost } from "@/family/invite/FamilyInvitationHost";
 import { PinStartupHost } from "@/family/pin/PinStartupHost";
 import { WhoGateHost } from "@/family/who/WhoGateHost";
-import { RightsLiveHost } from "@/rights/RightsLiveHost";
 import { AccountAccessHost } from "@/accountAccess/AccountAccessHost";
 import { AvatarInviteHost } from "@/avatars/invite/AvatarInviteHost";
 import { TitleSheetHost } from "@/title/TitleSheetHost";
@@ -210,8 +209,6 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
             y revient, en direct comme avec un serveur. */}
         {!showLoading ? <WhoGateHost /> : null}
         {!showLoading && allowed("firstRun") ? <FirstRunHost /> : null}
-        {/* Un droit changé au bureau s'applique ici sans redémarrage (`rights:changed`). */}
-        {serverUrl && !showLoading ? <RightsLiveHost /> : null}
         {/* L'invitation unique aux avatars : devant un accueil qu'on a eu le temps de voir. */}
         {!showLoading && introLanded && allowed("avatars") ? <AvatarInviteHost /> : null}
         {/* « Posez votre code PIN » : la dernière. L'ordre des trois est au moteur (`family/startup`). */}

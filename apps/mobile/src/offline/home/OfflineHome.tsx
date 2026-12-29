@@ -8,7 +8,7 @@ import { ScreenScroll, useScreenBack } from "@/kit/navigation";
 import { useHeaderFace } from "@/kit/shell/shellStore";
 import { HEADER, headerFootprint } from "@/kit/shell/useShellInsets";
 import { SilentPage } from "../away/SilentPage";
-import { backdropOf, posterOf } from "../parts/localArt";
+import { artUri } from "../engine/deviceFiles";
 import { whenOfflineReady } from "../engineRuntime";
 import { useOfflineMode } from "../useOfflineMode";
 import { HomeHero } from "./HomeHero";
@@ -31,7 +31,7 @@ interface Props {
 export function OfflineHome({ standalone = false }: Props) {
   const home = useOfflineHome();
   const hero = home.query.data?.heroes[0];
-  const pictures = hero ? [backdropOf(hero.itemId), posterOf(hero.itemId)].filter((uri): uri is string => uri !== null) : [];
+  const pictures = hero ? [artUri(hero.art.backdrop), artUri(hero.art.poster)].filter((uri): uri is string => uri !== null) : [];
   const face = useLook({ id: hero ? `kept:${hero.itemId}` : "", pictures });
   // L'en-tête des onglets prend les couleurs de cette image, pas celles de l'accueil en ligne d'avant la coupure.
   useHeaderFace(standalone ? "on-device" : "index", face);

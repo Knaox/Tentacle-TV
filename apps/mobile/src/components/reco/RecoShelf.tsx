@@ -46,7 +46,7 @@ export const RecoShelf = memo(function RecoShelf({ row, density, onDismiss, more
 /** Où en sont les titres de cette rangée que la bibliothèque n'a pas (« Demandé »…) : une demande pour toute la rangée. */
 function useAbsentStates(cards: readonly DiscoveryRecoCard[]) {
   const lang = useViewLanguage();
-  const keys = useMemo(() => cards.filter(({ jellyfinItemId }) => jellyfinItemId === null).map(({ key }) => key), [cards]);
+  const keys = useMemo(() => [...new Set(cards.filter(({ jellyfinItemId }) => jellyfinItemId === null).map(({ key }) => key))], [cards]);
   return useCoreQuery(keys.length > 0 ? { domain: "extensions", type: "titleStates", keys, lang } : null).data;
 }
 

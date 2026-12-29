@@ -93,7 +93,7 @@ impl Column {
             watching.push(engine::on_event(cx, |nav, event, cx| {
                 use tentacle_client::{Event, SessionEvent};
                 if matches!(event, Event::Session(session)
-                    if !matches!(session, SessionEvent::Remote { .. } | SessionEvent::AdminMessage { .. }))
+                    if !matches!(session, SessionEvent::Remote { .. } | SessionEvent::AdminMessages { .. }))
                 {
                     nav.reread(cx);
                 }

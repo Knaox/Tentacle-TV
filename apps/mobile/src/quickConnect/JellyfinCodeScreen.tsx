@@ -7,7 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useCoreEvent } from "@tentacle-tv/api-client";
-import { directFailureText } from "@/auth/entry/entryWords";
+import { failureText } from "@/auth/entry/entryWords";
 import { rememberJellyfin } from "@/auth/entry/connect";
 import type { JellyfinTarget } from "@/auth/entry/jellyfinTarget";
 import { EngineRefusal } from "@/auth/signInFailure";
@@ -31,8 +31,9 @@ export function JellyfinCodeScreen({ target }: { target: JellyfinTarget }) {
     const answer = await askSession({ domain: "session", type: "quickConnectStart", baseUrl: target.baseUrl });
     if (turn.current !== mine) return;
     if (answer.ok) return tell({ kind: "code", code: answer.data.code });
-    const off = answer.code === "quick_connect_disabled";
-    tell({ kind: "over", said: off ? t("auth:quickConnectDisabled") : directFailureText(new EngineRefusal(answer.code), t) });
+    if (answer.code === "quick_connect_disabled") return tell({ kind: "over", said: t("auth:quickConnectDisabled") });
+    const said = await failureText(new EngineRefusal(answer.code), "jellyfin", t);
+    if (turn.current === mine) tell({ kind: "over", said });
   }, [target.baseUrl, t]);
 
   useCoreEvent("session", "quickConnect", ({ state }) => {

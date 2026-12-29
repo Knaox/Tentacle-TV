@@ -13,9 +13,8 @@ import { askOffline, tellOffline } from "./engine/askOffline";
 import { freeBytes } from "./engine/deviceFiles";
 import { engineStatus, entriesOf, usedBytes } from "./engine/mirror";
 import { whenOfflineReady } from "./engineRuntime";
-import { clearNowPlaying } from "./nowPlaying";
 
-export { localExists, metaUri, readLocalText } from "./engine/deviceFiles";
+export { readLocalText } from "./engine/deviceFiles";
 
 /** Un titre gardé, tel que le moteur le liste. */
 export type OfflineEntry = OfflineListEntry;
@@ -61,16 +60,15 @@ export const cancelTransfer = (fileId: number): void => tellOffline({ domain: "o
  */
 export const removeOfflineEntry = (_userId: string, fileId: number): Promise<OfflineRemoveOutcome> => askOffline({ domain: "offline", type: "remove", fileId });
 
+/** Tous les films et épisodes gardés ici ; ce qui résiste reste, sans arrêter le reste. */
+export const removeAllOffline = (): Promise<void> => askOffline({ domain: "offline", type: "removeAll" }).then(() => undefined, () => undefined);
+/** Le compte quitte ce serveur : la copie de sa photo aussi. */
+export const forgetAccountPhoto = (): Promise<void> => askOffline({ domain: "offline", type: "accountPhoto", gone: true }).then(() => undefined, () => undefined);
+
 export const setAutoDeleteAfterWatch = (fileId: number, enabled: boolean, delayMinutes: number): void =>
   tellOffline({ domain: "offline", type: "setAutoDelete", fileId, enabled, delayMinutes });
 
 export const offlineDiskInfo = (): DiskInfo => ({ freeBytes: freeBytes(), usedBytes: usedBytes() });
-
-/** Progression locale ; l'échéance d'auto-suppression est posée par le moteur. */
-export const savePlaybackState = (itemId: string, positionTicks: number, played: boolean, queueForSync: boolean): void =>
-  tellOffline({ domain: "offline", type: "savePlaybackState", itemId, positionTicks: Math.round(positionTicks), played, queueForSync });
-
-export const restartLocalPlayback = (itemId: string): void => tellOffline({ domain: "offline", type: "restartPlayback", itemId });
 
 /** Le rond « vu » des fiches locales, pour un titre ou toute une série : le serveur l'apprend au retour. */
 export const setLocalWatched = (itemIds: string[], played: boolean): Promise<null> =>
@@ -79,9 +77,3 @@ export const setLocalWatched = (itemIds: string[], played: boolean): Promise<nul
 /** Un tour de resynchronisation des lectures ; hors ligne ou refusé, la file attend. */
 export const syncPlayback = (scope: OfflineSyncScope, force = false): Promise<OfflineSyncResult> =>
   askOffline({ domain: "offline", type: "syncPlaybackState", scope, force }).catch(() => ({ pushed: 0, pulled: 0 }));
-
-/** Le titre qu'on VIENT de finir part tout de suite si c'était demandé ; les autres échéances, le moteur les tient. */
-export function purgeDue(exemptItemId: string): void {
-  clearNowPlaying(exemptItemId);
-  tellOffline({ domain: "offline", type: "purgeDue", exemptItemId });
-}

@@ -4,9 +4,6 @@
 //! Tout de suite : un changement de phase (une attente se DIT dès qu'elle commence), du nombre de titres, ou une fin
 //! estimée qui bouge franchement. Pour la barre seule : un pas de 5 %, au plus toutes les dix secondes.
 
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-
 use super::live::{LiveView, OfflineLivePhase};
 use crate::offline::rules::live::{
     LIVE_ESTIMATE_TAU_MS, OfflineLiveBarContent, OfflineLiveEstimate, live_bar_start_ms, next_live_estimate,
@@ -17,9 +14,7 @@ const PERCENT_STEP: i64 = 5;
 const PROGRESS_EVERY_MS: f64 = 10_000.0;
 
 /// Ce qui s'affiche, tel quel.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct OfflineLiveContent {
     pub phase: OfflineLivePhase,
     pub remaining: i64,
@@ -35,9 +30,7 @@ pub struct OfflineLiveContent {
     pub series_name: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-#[ts(export)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum OfflineLiveStep {
     /// Rien d'assez neuf ; `content` : ce qui est affiché.
     None {

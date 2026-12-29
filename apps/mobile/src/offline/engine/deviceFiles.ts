@@ -34,25 +34,8 @@ export function resourceUri(rel: string): string {
   return `${offlineRootUri()}/${rel}`;
 }
 
-/** L'URI d'une pièce de la photo d'un titre (`item.json`, `primary.jpg`, `segments.json`…). */
-export const metaUri = (itemId: string, fileName: string): string => resourceUri(`meta/${itemId}/${fileName}`);
-
-export function localExists(uri: string): boolean {
-  try {
-    return Paths.info(uri).exists;
-  } catch {
-    return false;
-  }
-}
-
-export function removeLocal(uri: string): void {
-  try {
-    const file = new File(uri);
-    if (file.exists) file.delete();
-  } catch {
-    // Un `.part` qui reste sera jeté au prochain passage du moteur.
-  }
-}
+/** Une image que le moteur dit être là (`OfflineArt`, `poster`), prête pour `source` ; `null` : aucune. */
+export const artUri = (rel: string | null): string | null => (rel === null ? null : resourceUri(rel));
 
 export function readLocalText(uri: string): string | null {
   try {

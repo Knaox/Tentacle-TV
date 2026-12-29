@@ -21,39 +21,21 @@ public class OfflineStorageModule: Module {
       return true
     }
 
-    // L'écoute native du moteur : les transferts (`TransferPilot`), le réseau et l'app devant ou derrière
-    // (`DeviceWatch`). À appeler une fois le moteur démarré, avant qu'il ouvre la base des titres gardés. Les
-    // mots servent la notification d'Android.
-    Function("startOfflineHost") { (_: [String: String]) -> Bool in
+    // L'écoute native du moteur : les transferts (`TransferPilot`), leur suivi en direct (`LiveTransfers`), le réseau
+    // et l'app devant ou derrière (`DeviceWatch`). À appeler une fois le moteur démarré, avant qu'il ouvre la base
+    // des titres gardés.
+    Function("startOfflineHost") { () -> Bool in
       TransferPilot.shared.listen()
+      LiveTransfers.shared.listen()
       DeviceWatch.shared.start()
       return true
     }
 
-    // La Live Activity des transferts (écran verrouillé, Dynamic Island) —
-    // iOS 16.2 et plus, et seulement si l'utilisateur ne l'a pas coupée dans
-    // les réglages du téléphone. Ailleurs : `false`, sans bruit.
+    // Les Live Activities (écran verrouillé, Dynamic Island) existent-elles ici ? iOS 16.2 et plus, et seulement si
+    // l'utilisateur ne les a pas coupées dans les réglages du téléphone. Le réglage « Suivi en direct » en dépend.
     Function("liveActivitiesEnabled") { () -> Bool in
       #if canImport(ActivityKit) && os(iOS)
       if #available(iOS 16.2, *) { return LiveActivityBridge.isEnabled() }
-      #endif
-      return false
-    }
-
-    // Rend `shown`, `dismissed` ou `refused:<cause>` (voir `LiveActivityBridge.present`).
-    AsyncFunction("presentLiveActivity") { (state: [String: Any]) async -> String in
-      #if canImport(ActivityKit) && os(iOS)
-      if #available(iOS 16.2, *) { return await LiveActivityBridge.present(state) }
-      #endif
-      return "refused:unsupported"
-    }
-
-    AsyncFunction("endLiveActivity") { () async -> Bool in
-      #if canImport(ActivityKit) && os(iOS)
-      if #available(iOS 16.2, *) {
-        await LiveActivityBridge.end()
-        return true
-      }
       #endif
       return false
     }
@@ -62,24 +44,6 @@ public class OfflineStorageModule: Module {
     Function("logPublic") { (category: String, message: String) -> Bool in
       OfflineLog.write(category, message)
       return true
-    }
-
-    // Le délai d'arrière-plan du suivi en direct (`BackgroundTime.swift`).
-    Function("holdBackgroundTime") { () -> Bool in
-      BackgroundTime.hold()
-      return true
-    }
-
-    Function("releaseBackgroundTime") { () -> Bool in
-      BackgroundTime.release()
-      return true
-    }
-
-    // Réparation des titres déjà sur l'appareil, transférés avant que la
-    // promotion existe : quelques kilo-octets lus, quatre octets écrits.
-    AsyncFunction("promoteHevcTag") { (path: String) -> Bool in
-      let cleaned = path.hasPrefix("file://") ? String(path.dropFirst(7)) : path
-      return Mp4Boxes.promoteHevcTag(at: URL(fileURLWithPath: cleaned))
     }
   }
 }

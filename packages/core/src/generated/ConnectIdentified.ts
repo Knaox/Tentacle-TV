@@ -3,6 +3,7 @@ import type { ConnectAddressKind } from "./ConnectAddressKind";
 import type { ConnectFoundJellyfin } from "./ConnectFoundJellyfin";
 import type { ConnectJellyfinProblem } from "./ConnectJellyfinProblem";
 import type { ConnectTriedAddress } from "./ConnectTriedAddress";
+import type { ConnectWords } from "./ConnectWords";
 
 export type ConnectIdentified = { kind: ConnectAddressKind, 
 /**
@@ -41,4 +42,8 @@ minVersion: string,
 /**
  * La connexion directe à Jellyfin existe-t-elle ICI ? Faux sur le web.
  */
-directOffered: boolean, };
+directOffered: boolean, 
+/**
+ * Rien de trouvé : pourquoi, en phrases à dire l'une après l'autre.
+ */
+words: Array<ConnectWords>, };

@@ -9,7 +9,6 @@ use ts_rs::TS;
 use super::engine_handle::{device_index, enqueue_items};
 use super::keep::keep_capabilities;
 use super::title::{FIELDS, is_id};
-use super::title_build::size_text;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::library::remote::fetch::Remote;
@@ -17,6 +16,7 @@ use crate::offline::engine::enqueue_types::OfflineEnqueueOutcome;
 use crate::offline::keeping::choice::{OfflineKeepChoice, entry_of};
 use crate::offline::keeping::device::OfflineKeepDevice;
 use crate::offline::keeping::sheet::{OfflineKeepScope, OfflineKeepSheet, SheetAsk, sheet};
+use crate::text::measure::size_text;
 
 /// Le titre demandé ne se lit pas : réseau, droit, titre disparu.
 const UNAVAILABLE: Refusal = Refusal("item_unavailable");

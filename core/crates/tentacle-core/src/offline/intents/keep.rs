@@ -10,6 +10,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::engine_handle::gesture;
+use super::engine_remove;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::offline::direct::policy::{capabilities_from_policy, policy_from_user, presets_for};
@@ -55,6 +56,9 @@ pub enum OfflineKeepIntent {
     /// L'inverse : ne relance QUE ce que l'utilisateur avait mis en pause.
     #[serde(rename = "resumeAll")]
     ResumeAll,
+    /// Retire de l'appareil tous les films et épisodes que garde ce compte ; rend combien. La musique a sa page.
+    #[serde(rename = "removeAll")]
+    RemoveAll,
 }
 
 /// Les droits de garder, et d'où ils viennent.
@@ -81,6 +85,8 @@ pub enum OfflineKeepAnswer {
     PauseAll(i64),
     #[serde(rename = "resumeAll")]
     ResumeAll(i64),
+    #[serde(rename = "removeAll")]
+    RemoveAll(i64),
 }
 
 /// Lus chez le fournisseur de la session — jamais un jeton ici.
@@ -104,7 +110,10 @@ async fn live_capabilities(context: &CoreContext) -> Result<OfflineDownloadCapab
 }
 
 /// La photo : profil (`tentacle_user`) et droits, pour le compte de l'appareil. Sans droits : ceux déjà connus restent.
-async fn photograph(context: &CoreContext, capabilities: Option<&OfflineDownloadCapabilities>) -> Result<(), Refusal> {
+pub(crate) async fn photograph(
+    context: &CoreContext,
+    capabilities: Option<&OfflineDownloadCapabilities>,
+) -> Result<(), Refusal> {
     let user_id = writer(context)?;
     let profile = context.services.store.get("tentacle_user").await.ok().flatten();
     let Some(profile) = profile else {
@@ -214,5 +223,6 @@ pub async fn handle(context: &CoreContext, intent: OfflineKeepIntent) -> Result<
             let ids = with_base(context, |opened| stored(user_paused_file_ids(opened.engine.db())))?;
             OfflineKeepAnswer::ResumeAll(on_each(context, ids, true)?)
         }
+        OfflineKeepIntent::RemoveAll => OfflineKeepAnswer::RemoveAll(engine_remove::remove_all(context).await?),
     })
 }

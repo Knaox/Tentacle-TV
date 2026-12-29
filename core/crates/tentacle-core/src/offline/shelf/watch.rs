@@ -57,9 +57,9 @@ pub fn read(context: &CoreContext, entries: &mut [OfflineListEntry]) -> QueueNow
     context.with_state(|state: &mut OfflineState| state.queue.read(entries, now_ms))
 }
 
-/// Le suivi en direct, un pas plus loin. `shown` : faux quand rien ne doit se montrer (profil ouvert, réglage
-/// coupé) — le lot, lui, continue d'être compté.
-pub fn live(context: &CoreContext, mut entries: Vec<OfflineListEntry>, shown: bool, force: bool) -> OfflineLiveStep {
+/// Le suivi en direct, un pas plus loin : que dessiner. `shown` : faux quand rien ne doit se montrer
+/// (profil ouvert, réglage coupé) — le lot, lui, continue d'être compté.
+pub fn follow(context: &CoreContext, mut entries: Vec<OfflineListEntry>, shown: bool, force: bool) -> OfflineLiveStep {
     let wait = crate::offline::runtime::device::gate(context).and_then(|gate| gate.waits);
     let now = read(context, &mut entries);
     #[allow(clippy::cast_precision_loss)]
@@ -67,12 +67,17 @@ pub fn live(context: &CoreContext, mut entries: Vec<OfflineListEntry>, shown: bo
     context.with_state(|state: &mut OfflineState| {
         let queue = &mut state.queue;
         queue.batch = live::batch(&queue.batch, &entries);
-        let view = live::view(&entries, &queue.batch, &now.rates, wait).filter(|_| shown);
-        queue.published.step(view.as_ref(), wall_ms, force)
+        let view = live::view(&entries, &queue.batch, &now.rates, wait);
+        queue.published.step(view.as_ref().filter(|_| shown), wall_ms, force)
     })
 }
 
 impl QueueWatch {
+    /// Un autre compte : son lot n'est pas celui d'avant.
+    pub fn forget_lot(&mut self) {
+        self.batch.clear();
+    }
+
     fn read(&mut self, entries: &mut [OfflineListEntry], now_ms: u64) -> QueueNow {
         let running = |entry: &OfflineListEntry| entry.file.status == OfflineStatus::Downloading;
         for entry in entries.iter_mut().filter(|entry| running(entry)) {

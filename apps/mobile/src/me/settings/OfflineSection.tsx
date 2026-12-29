@@ -12,7 +12,7 @@ import { SpaceGauge } from "@/offline/device/SpaceGauge";
 import { useDeviceView } from "@/offline/device/useDeviceView";
 import { LIVE_IS_NOTICE } from "@/offline/live/liveSurface";
 import { setLiveTransfers, setNotifyReady, useLiveTransfers, useNotifyReady } from "@/offline/deviceSettings";
-import { removeOfflineEntry } from "@/offline/engineApi";
+import { removeAllOffline } from "@/offline/engineApi";
 import { setBackgroundTransfers, setWifiOnly, useBackgroundTransfers, useWifiOnly } from "@/offline/settings";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { ensureNotificationPermission } from "@/services/pushNotifications";
@@ -94,7 +94,7 @@ function RemoveAll() {
   const { data: entries } = useOfflineList(userId);
   const { ask, sheet } = useConfirm();
   const remove = async () => {
-    if (userId) for (const entry of entries ?? []) await removeOfflineEntry(userId, entry.id).catch(() => undefined);
+    await removeAllOffline();
     return { ok: true };
   };
   return (

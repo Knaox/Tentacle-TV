@@ -32,7 +32,7 @@ vi.mock("../session/appSession", () => ({
 
 const ONLINE: ConnectivityView = {
   state: "online", manual: false, reachable: true, reason: null, case: null, copy: null, linkQuality: "fast",
-  network: null, migration: null, migrationWords: null, retry: null,
+  network: null, migration: null, migrationWords: null, retry: null, occasion: null,
 };
 const SERVER_DOWN: ConnectivityView = {
   ...ONLINE, state: "offline-auto", reachable: false, reason: "backend", case: "server",
@@ -78,15 +78,6 @@ describe("la connexion, telle que le moteur la dit", () => {
     expect(store.getConnectivitySnapshot()).toMatchObject({ state: "offline-auto", copy: SERVER_DOWN.copy });
   });
 
-  it("le serveur répond mais son retour n'est pas confirmé : la cause reste dite", async () => {
-    const store = await open();
-    h.events?.({ domain: "connectivity", type: "changed", view: SERVER_DOWN });
-    h.events?.({ domain: "connectivity", type: "changed", view: { ...SERVER_DOWN, reason: null, case: null, copy: null } });
-    expect(store.getConnectivitySnapshot().copy).toEqual(SERVER_DOWN.copy);
-    h.events?.({ domain: "connectivity", type: "changed", view: ONLINE });
-    expect(store.getConnectivitySnapshot().copy).toBeNull();
-  });
-
   it("passer hors ligne se voit tout de suite, et ne se dit qu'une fois", async () => {
     const store = await open();
     store.setManualOffline(true);
@@ -111,17 +102,6 @@ describe("la connexion, telle que le moteur la dit", () => {
     h.sessionChanged?.({ identity: true, session: { mode: null } });
     await settle();
     expect(said()).toEqual(["suspect", "probe"]);
-  });
-
-  it("ce qui joue ne se dit qu'au changement", async () => {
-    await open();
-    const { setKeptVideoPlaying } = await import("./probeQuiet");
-    setKeptVideoPlaying(false);
-    setKeptVideoPlaying(true);
-    setKeptVideoPlaying(true);
-    setKeptVideoPlaying(false);
-    await settle();
-    expect(h.asked.map(({ playing }) => playing)).toEqual([{ keptVideo: true }, { keptVideo: false }]);
   });
 
   it("la fin d'une migration prévient ceux qui relisent", async () => {

@@ -188,6 +188,11 @@ pub const READS: &[Read] = &[
     // ── les comptes et leurs réglages
     read("accounts.avatars", HOUR, &[Avatars]),
     read("accounts.userRights", 60, &[Rights]),
+    // Relue à chaque évènement `accounts/access` : jamais une réponse gardée.
+    read("accounts.accessPage", 0, &[Rights]),
+    rule("accounts.passwordRule"),
+    rule("connect.failureWords"),
+    read("session.serverVersion", HOUR, &[Server]),
     read("accounts.settingsHere", 30, &[Server, Rights, Family, Devices]),
     read("accounts.playbackPrefs", 30, &[Preferences]),
     // « Moi » et ses pages, sur un téléphone ou une tablette
@@ -271,6 +276,8 @@ pub const READS: &[Read] = &[
     read("offline.deviceView", 5, &[Kept]),
     read("offline.offlineHome", 5, &[Kept]),
     read("offline.transferSettings", 30, &[Kept]),
+    // Une échéance qui se compte en minutes.
+    read("offline.deletionText", 30, &[]),
     read("offline.keepCapabilities", 60, &[Rights, Server]),
     // ── Octave
     read("octave.playlistSharing", 60, &[Server, Rights]),

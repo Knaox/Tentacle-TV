@@ -177,7 +177,6 @@ pub async fn handle_gesture(
             let posted = send(context, "setGuestPhoto", Some(&user_id), body).await?;
             A::FamilyGuestPhoto(posted.get("imageTag").and_then(Value::as_str).map(str::to_owned))
         }
-        I::FamilyChanged => A::FamilyChanged(()),
         I::FamilyRefusal => A::FamilyRefusal(last_refusal(context)),
     })
 }

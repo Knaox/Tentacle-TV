@@ -7,6 +7,7 @@
 //! de la plateforme, dont le contrat ne change pas.
 
 pub mod attempt;
+pub mod attempt_finalize;
 pub mod attempt_light;
 pub mod attempt_playlist;
 pub mod attempt_reports;
@@ -23,6 +24,7 @@ pub mod file_lookup;
 pub mod files;
 pub mod gestures;
 pub mod json;
+pub mod light_index;
 pub mod listing;
 pub mod local_playback;
 pub mod meta;

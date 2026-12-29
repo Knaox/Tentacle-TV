@@ -7,6 +7,9 @@ use serde_json::json;
 use super::kit::{Bench, cut, light, of_type, original, transfer, types};
 use crate::host::HttpMethod;
 use crate::host::testing::{TEST_TOKEN, TestHost};
+use crate::offline::engine::files::FileStore;
+use crate::offline::engine::light_index::remuxed_path;
+use crate::offline::engine::light_index::tests::{fragmented, whole};
 
 const ITEM: &str = "0123456789abcdef0123456789abcdef";
 const LIGHT: &str = "/racine/media/0123456789abcdef0123456789abcdef/light-ms1-p720.mp4";
@@ -120,7 +123,8 @@ fn a_direct_light_file_is_taken_piece_by_piece_and_the_core_asks_for_the_playlis
     assert!(carries_the_user_token(
         init["headers"]["Authorization"].as_str().unwrap_or_default()
     ));
-    let (_, first) = transfer(&bench.deliver(file, &init, b"[init]"));
+    let start = fragmented();
+    let (_, first) = transfer(&bench.deliver(file, &init, &start));
     assert!(
         first["url"]
             .as_str()
@@ -129,17 +133,18 @@ fn a_direct_light_file_is_taken_piece_by_piece_and_the_core_asks_for_the_playlis
     let after_first = bench.deliver(file, &first, b"[seg0]");
     // La progression est celle du FICHIER, pas de la pièce.
     let progress = of_type(&after_first, "progress");
-    assert_eq!(progress[0]["bytesDone"], 12);
+    assert_eq!(progress[0]["bytesDone"], start.len() + 6);
     let (_, second) = transfer(&after_first);
     let finished = bench.deliver(file, &second, b"[seg1]");
 
     // Tout est là : assemblé, puis remis au remux natif de la plateforme.
-    assert_eq!(bench.files.text(LIGHT).as_deref(), Some("[init][seg0][seg1]"));
+    let whole_film = [start.as_slice(), b"[seg0][seg1]"].concat();
+    assert_eq!(bench.files.read_bytes(LIGHT).as_deref(), Ok(whole_film.as_slice()));
     let finalize = of_type(&finished, "finalize");
     assert_eq!(
         *finalize[0],
         json!({
-            "domain": "offline", "type": "finalize", "fileId": file, "path": LIGHT, "variant": "light",
+            "domain": "offline", "type": "finalize", "fileId": file, "path": LIGHT, "remuxed": remuxed_path(LIGHT), "variant": "light",
             "relPath": format!("media/{ITEM}/light-ms1-p720.mp4"),
         })
     );
@@ -165,12 +170,14 @@ fn a_direct_light_file_is_taken_piece_by_piece_and_the_core_asks_for_the_playlis
         "downloading",
         "le remux n'a pas encore répondu"
     );
+    let remuxed = whole(true);
+    (bench.files.write_bytes(&remuxed_path(LIGHT), &remuxed)).expect("le remux");
     let done = bench.ask("finalized", json!({ "fileId": file, "verdict": "ok" }));
     assert_eq!(done, json!(null));
     let row = bench.state(ITEM);
     assert_eq!(
         (&row["status"], &row["bytesDone"], &row["phase"]),
-        (&json!("complete"), &json!(18), &json!(null))
+        (&json!("complete"), &json!(remuxed.len()), &json!(null))
     );
 }
 

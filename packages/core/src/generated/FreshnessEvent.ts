@@ -13,4 +13,4 @@ names: Array<string> | null,
 /**
  * Un geste de CET appareil l'a changé : qui l'a fait le montre déjà.
  */
-here: boolean, } | { "type": "everything", forget: boolean, };
+here: boolean, } | { "type": "rights" } | { "type": "everything", forget: boolean, };
