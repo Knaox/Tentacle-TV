@@ -37,6 +37,8 @@ export function playerSetup(): PlayerSetup {
     },
     checksStream: true,
     accountPassages: true,
+    // mpv se mène sans JavaScript, qu'un téléphone endort ; le lecteur du système (`react-native-video`) reste à l'app.
+    native: ["mpv"],
     holdReports: false,
   };
 }

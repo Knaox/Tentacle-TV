@@ -50,15 +50,16 @@ extension MpvEngine: PiPControllerDelegate {
   }
 
   func pipControllerPlay(_ controller: PiPController) {
-    play()
+    remote(["kind": "play"])
   }
 
   func pipControllerPause(_ controller: PiPController) {
-    pause()
+    remote(["kind": "pause"])
   }
 
   func pipController(_ controller: PiPController, skipByInterval interval: CMTime) {
-    seek(by: CMTimeGetSeconds(interval))
+    // Sa longueur est écrite sur les boutons d'AVKit : c'est lui qui la choisit.
+    remote(["kind": "by", "seconds": CMTimeGetSeconds(interval)])
   }
 
   /// L'intention, pas l'état : les pauses transitoires d'un saut ne comptent pas.

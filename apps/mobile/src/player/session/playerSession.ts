@@ -2,31 +2,28 @@
  * LA SÉANCE DE LECTURE vue de l'app. Le moteur en décide tout (`core/…/playback/session`) ; ici : l'ouvrir, tenir ce qu'il
  * dit à l'écran, remettre ses ordres au lecteur en place, lui raconter ce que fait celui-ci. Aucune règle.
  *
+ * Un lecteur tenu en NATIF (`PlayerSetup.native`) se passe de l'app : le moteur le mène, et dit à l'écran où il en est
+ * (`motion`). Seul le lecteur du système se mène d'ici.
+ *
  * Une séance vit plus longtemps que l'écran qui la montre : d'un épisode à l'autre, le même objet ferme un titre et ouvre
  * le suivant — dans cet ordre, pour que « Vous regardez encore ? » garde son compte.
  */
 import type { CoreDoor, CoreEvent, Intent } from "@tentacle-tv/core";
-import type { PlayerExit } from "@tentacle-tv/core/generated/PlayerExit";
+import type { PlayerEngine } from "@tentacle-tv/core/generated/PlayerEngine";
 import type { PlayerGesture } from "@tentacle-tv/core/generated/PlayerGesture";
+import type { PlayerLoad } from "@tentacle-tv/core/generated/PlayerLoad";
+import type { PlayerMotion } from "@tentacle-tv/core/generated/PlayerMotion";
 import type { PlayerOrder } from "@tentacle-tv/core/generated/PlayerOrder";
 import type { PlayerSessionNews } from "@tentacle-tv/core/generated/PlayerSessionNews";
 import type { PlayerSessionReading } from "@tentacle-tv/core/generated/PlayerSessionReading";
 import type { PlayerSetup } from "@tentacle-tv/core/generated/PlayerSetup";
 import type { PlayerTarget } from "@tentacle-tv/core/generated/PlayerTarget";
+import type { SoundFact } from "@tentacle-tv/core/generated/sound/SoundFact";
 import type { SurfaceHandle } from "../engine/surface";
 import { FilmClock } from "./clock";
 import { Teller } from "./teller";
-import { CLOSED, type SessionView } from "./sessionView";
-
-type Ask = <I extends Intent>(door: CoreDoor, intent: I) => Promise<{ ok: boolean; data?: unknown; code?: string }>;
-
-export interface SessionPorts {
-  /** La porte du moteur, une fois son démarrage tranché ; `null` : il n'y en a pas. */
-  door: () => Promise<CoreDoor | null>;
-  ask: Ask;
-  /** Où l'app doit aller. */
-  leave: (to: PlayerExit) => void;
-}
+import { relayTo, type SessionPorts } from "./sessionPorts";
+import { afterEdges, CLOSED, type PlayerEdges, type SessionView } from "./sessionView";
 
 export class PlayerSession {
   readonly clock = new FilmClock();
@@ -39,7 +36,9 @@ export class PlayerSession {
   /** Chaque ouverture demandée ; une réponse d'une demande dépassée s'écarte. */
   private asked = 0;
   /** Les nouvelles arrivent parfois avant le numéro de leur séance. */
-  private early = new Map<number, PlayerSessionNews[]>();
+  private early: CoreEvent[] = [];
+  /** Les lecteurs que l'app tient en natif. */
+  private natives: readonly PlayerEngine[] = [];
   private surface: SurfaceHandle | null = null;
   /** Les ordres d'une ouverture que le lecteur n'a pas encore prise. */
   private waiting: PlayerOrder[] = [];
@@ -47,15 +46,8 @@ export class PlayerSession {
 
   constructor(private readonly ports: SessionPorts) {
     this.teller.onEdge = (facts) => {
-      const started = this.view.started || facts.started;
-      const ended = facts.phase === "ended";
-      const { started: ready, buffering } = facts;
-      const opening = this.view.opening && !started;
       this.clock.set({ running: this.moves({}) });
-      const { view } = this;
-      if (started !== view.started || ready !== view.ready || buffering !== view.buffering || ended !== view.ended) {
-        this.show({ started, ready, buffering, ended, opening });
-      }
+      this.follow({ started: facts.started, paused: this.view.paused, buffering: facts.buffering, ended: facts.phase === "ended" });
     };
   }
 
@@ -71,6 +63,7 @@ export class PlayerSession {
     // Un titre après l'autre dans le même lecteur : une salle « Regarder ensemble » ne le voit pas partir.
     this.close({ next: true });
     const asked = ++this.asked;
+    this.natives = setup.native ?? [];
     this.show({ ...CLOSED, opening: true });
     this.clock.reset();
     const door = this.door ?? await this.ports.door();
@@ -86,9 +79,11 @@ export class PlayerSession {
     }
     if (session === null) return this.show({ opening: false, dead: true });
     this.id = session;
-    const early = this.early.get(session) ?? [];
-    this.early.clear();
-    for (const news of early) this.take(news);
+    // « Pause » avant même le numéro : le film s'ouvrira en pause.
+    if (this.view.paused) this.gesture({ kind: "pause" });
+    const early = this.early;
+    this.early = [];
+    for (const event of early) this.hear(event);
   }
 
   /** Ferme le titre ; tout ce qui restait à dire part. Rend la main quand Jellyfin a tout reçu. */
@@ -118,7 +113,7 @@ export class PlayerSession {
     const { door, id } = this;
     this.teller.close();
     this.id = null;
-    this.early.clear();
+    this.early = [];
     this.waiting = [];
     if (!door || id === null) return Promise.resolve();
     return this.ports.ask(door, { domain: "playback", type: "closeSession", session: id, next });
@@ -139,9 +134,14 @@ export class PlayerSession {
   /**
    * « Lecture », « Pause », demandées par quelqu'un. Dans une salle « Regarder ensemble », la lecture se DEMANDE : elle repart pour
    * tous au même instant, sur l'ordre du moteur. Une pause se fait tout de suite, et la salle l'apprend de ce qu'on raconte.
+   * Un lecteur tenu en natif : le moteur le lui dit, et l'écran le suit.
    */
   askPaused(paused: boolean): void {
-    if (!paused && this.view.paused && this.view.state?.inRoom) return this.gesture({ kind: "play" });
+    const { native, load, state } = this.view;
+    if (native !== null) return this.gesture({ kind: paused ? "pause" : "play" });
+    if (!paused && this.view.paused && state?.inRoom) return this.gesture({ kind: "play" });
+    // Rien n'est encore ouvert : le moteur choisira le lecteur, et l'ouvrira en pause.
+    if (load === null) this.gesture({ kind: paused ? "pause" : "play" });
     this.setPaused(paused);
   }
 
@@ -162,19 +162,16 @@ export class PlayerSession {
     this.gesture({ kind: "seek", request: { by: delta } });
   }
 
-  dropNotice(): void {
-    if (this.view.notice) this.show({ notice: null });
-  }
-
   /** Android gèle le JavaScript derrière l'app : au retour, tout ce qui vaut encore se relit. */
   async reread(): Promise<void> {
     const { door, id } = this;
     if (!door || id === null) return;
     const reply = await this.ports.ask(door, { domain: "playback", type: "readSession", session: id });
     if (!reply.ok || id !== this.id) return;
-    const { item, state, load, overlay, presence } = reply.data as PlayerSessionReading;
+    const { item, state, load, overlay, presence, motion } = reply.data as PlayerSessionReading;
     this.show({ item, state, overlay, presence });
     if (load && load.load !== this.view.load?.load) this.obey({ kind: "load", load });
+    if (motion) this.moved(motion);
   }
 
   // ── Le lecteur en place ──
@@ -193,7 +190,7 @@ export class PlayerSession {
     if (load !== this.load) return;
     const orders = this.waiting;
     this.waiting = [];
-    for (const order of orders) this.relay(order);
+    for (const order of orders) relayTo(this.surface, order);
   }
 
   /** Où en est le lecteur, à SON temps ; le film a le sien. */
@@ -212,6 +209,11 @@ export class PlayerSession {
     if (!paused) this.gesture({ kind: "presence" });
   };
 
+  /** Ce que le système a fait au son du lecteur que l'app mène ; la reprise, s'il y en a une, est un ordre du moteur. */
+  heardSound = (fact: SoundFact): void => {
+    if (this.id !== null) this.ask({ domain: "playback", type: "playerNews", session: this.id, news: { kind: "sound", fact } });
+  };
+
   private get load(): number {
     return this.view.load?.load ?? 0;
   }
@@ -224,9 +226,23 @@ export class PlayerSession {
   // ── Ce que dit le moteur ──
 
   private hear(event: CoreEvent): void {
-    if (event.domain !== "playback" || event.type !== "session") return;
-    if (event.session === this.id) return this.take(event.news);
-    if (this.id === null) this.early.set(event.session, [...(this.early.get(event.session) ?? []), event.news]);
+    if (event.domain !== "playback" || (event.type !== "session" && event.type !== "motion")) return;
+    if (this.id === null) this.early.push(event);
+    else if (event.session !== this.id) return;
+    else if (event.type === "motion") this.moved(event.motion);
+    else this.take(event.news);
+  }
+
+  /** Où en est un lecteur tenu en natif. */
+  private moved(motion: PlayerMotion): void {
+    if (this.view.closing || this.view.native === null) return;
+    this.clock.set({ position: motion.positionSeconds, buffered: motion.bufferedSeconds, running: motion.running });
+    this.follow(motion);
+  }
+
+  private follow(edges: PlayerEdges): void {
+    const change = afterEdges(this.view, edges);
+    if (change) this.show(change);
   }
 
   private take(news: PlayerSessionNews): void {
@@ -239,43 +255,37 @@ export class PlayerSession {
       case "order": return this.obey(news.order);
       case "overlay": return this.show({ overlay: news.view });
       case "presence": return this.show({ presence: news.presence });
-      case "qualityNotice": return this.show({ notice: news });
+      // L'avis à montrer est dans l'état (`screen.advice`).
+      case "qualityNotice": return;
       case "leave": return this.ports.leave(news.to);
     }
   }
 
   private obey(order: PlayerOrder): void {
     switch (order.kind) {
-      case "load": {
-        const { load } = order;
-        // Une pause faite pendant que le flux se préparait tient ; une ouverture neuve, elle, joue.
-        const paused = load.startPaused || (this.view.load === null && this.view.paused);
-        this.waiting = [];
-        this.teller.open(load.load, paused);
-        this.clock.set({
-          position: load.startSeconds + load.offsetSeconds, buffered: 0, running: false,
-          duration: load.durationSeconds ?? this.clock.read().duration,
-        });
-        return this.show({ load, paused, ready: false, buffering: true, ended: false });
-      }
+      case "load": return this.loads(order.load);
       case "play": return this.setPaused(false);
       case "pause": return this.setPaused(true);
       // Le rattrapage doux d'une salle : le lecteur en place la prend au rendu.
       case "rate": return this.view.rate === order.rate ? undefined : this.show({ rate: order.rate });
       default:
-        if (this.taken === this.load) this.relay(order);
+        if (this.taken === this.load) relayTo(this.surface, order);
         else this.waiting.push(order);
     }
   }
 
-  private relay(order: PlayerOrder): void {
-    const { surface } = this;
-    if (!surface) return;
-    if (order.kind === "seek") surface.seek(order.seconds);
-    else if (order.kind === "audio") surface.audio(order.pick);
-    else if (order.kind === "subtitle") surface.subtitle(order.subtitle);
-    else if (order.kind === "tune") surface.tune(order.reserveSeconds, order.seekBackoffSeconds);
-    else if (order.kind === "checkStream") surface.checkStream();
+  private loads(load: PlayerLoad): void {
+    // Une pause faite pendant que le flux se préparait tient ; une ouverture neuve, elle, joue.
+    const paused = load.startPaused || (this.view.load === null && this.view.paused);
+    const native = this.natives.includes(load.engine) ? this.id : null;
+    this.waiting = [];
+    if (native === null) this.teller.open(load.load, paused);
+    else this.teller.close();
+    this.clock.set({
+      position: load.startSeconds + load.offsetSeconds, buffered: 0, running: false,
+      duration: load.durationSeconds ?? this.clock.read().duration,
+    });
+    this.show({ load, native, paused, ready: false, buffering: true, ended: false });
   }
 
   private ask(intent: Intent): void {

@@ -22,7 +22,6 @@ export function CastSurface({ ref, load, teller, paused, onPausedByItself, onPro
     // Une autre piste refait son flux : le moteur en ouvre un.
     audio: () => undefined,
     subtitle: () => undefined,
-    tune: () => undefined,
     checkStream: () => teller.notice(number, { kind: "streamChecked", ended: null, untilSeconds: null }),
     release: () => TentacleCast.endSession(),
     enterPictureInPicture: () => undefined,

@@ -106,16 +106,6 @@ extension MpvRenderer {
     }
   }
 
-  /// `http-header-fields` est une LISTE mpv : par l'interface des propriétés,
-  /// seule la forme « a: b,c: d » passe ; vider la liste, c'est écrire "".
-  /// Une valeur qui contient une virgule ne peut pas s'exprimer ici.
-  func updateHTTPHeaders(_ handle: OpaquePointer, _ headers: [String: String]?) {
-    setPropertyNow(handle, "http-header-fields", "")
-    guard let headers, !headers.isEmpty else { return }
-    let joined = headers.map { key, value in "\(key): \(value)" }.joined(separator: ",")
-    setPropertyNow(handle, "http-header-fields", joined)
-  }
-
   func observeProperties(_ handle: OpaquePointer) {
     let properties: [(String, mpv_format)] = [
       ("duration", MPV_FORMAT_DOUBLE),

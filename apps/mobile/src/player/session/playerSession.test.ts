@@ -1,16 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoreDoor, CoreEvent, Intent } from "@tentacle-tv/core";
 import type { PlayerLoad } from "@tentacle-tv/core/generated/PlayerLoad";
+import type { PlayerMotion } from "@tentacle-tv/core/generated/PlayerMotion";
 import type { PlayerSessionNews } from "@tentacle-tv/core/generated/PlayerSessionNews";
 import type { PlayerSetup } from "@tentacle-tv/core/generated/PlayerSetup";
 import type { SurfaceHandle } from "../engine/surface";
 import { PlayerSession } from "./playerSession";
 
 const load = (number: number, change: Partial<PlayerLoad> = {}): PlayerLoad => ({
-  load: number, engine: "mpv", kind: "file", url: "https://jf.test/film", reopening: false, startSeconds: 0, offsetSeconds: 0,
+  load: number, engine: "system", kind: "file", url: "https://jf.test/film", reopening: false, startSeconds: 0, offsetSeconds: 0,
   startPaused: false, audio: null, subtitle: { kind: "off" }, files: [], durationSeconds: 6000, title: "Mire", subtitleLine: null,
   posterUrl: null, bitrate: null, reserveSeconds: null, seekBackoffSeconds: 0, ...change,
 });
+
+const STILL: PlayerMotion = { started: false, paused: false, buffering: true, ended: false, running: false, positionSeconds: 0, bufferedSeconds: 0 };
 
 /** Un moteur de doublure : il note ce qu'on lui demande, et dit ce qu'on lui fait dire. */
 function engine() {
@@ -19,6 +22,8 @@ function engine() {
   const asked: Intent[] = [];
   const door = { subscribe: (listener: typeof heard) => { heard = listener; return () => undefined; } } as unknown as CoreDoor;
   const say = (session: number, news: PlayerSessionNews) => heard({ domain: "playback", type: "session", session, news } as CoreEvent);
+  /** Où en est un lecteur tenu en natif. */
+  const moves = (session: number, change: Partial<PlayerMotion>) => heard({ domain: "playback", type: "motion", session, motion: { ...STILL, ...change } } as CoreEvent);
   /** Ce que le moteur dit AVANT que son numéro ne soit rendu. */
   let before: (session: number) => void = () => undefined;
   const ask = vi.fn(async (_door: CoreDoor, intent: Intent) => {
@@ -28,11 +33,11 @@ function engine() {
     before(next);
     return { ok: true, data: { session: next } };
   });
-  return { door, ask, asked, say, saysFirst: (what: typeof before) => { before = what; }, types: () => asked.map((intent) => intent.type) };
+  return { door, ask, asked, say, moves, saysFirst: (what: typeof before) => { before = what; }, types: () => asked.map((intent) => intent.type) };
 }
 
 const surface = () => ({
-  seek: vi.fn(), audio: vi.fn(), subtitle: vi.fn(), tune: vi.fn(), checkStream: vi.fn(), release: vi.fn(), enterPictureInPicture: vi.fn(),
+  seek: vi.fn(), audio: vi.fn(), subtitle: vi.fn(), checkStream: vi.fn(), release: vi.fn(), enterPictureInPicture: vi.fn(),
 }) satisfies SurfaceHandle;
 
 describe("la séance vue de l'app", () => {
@@ -89,6 +94,50 @@ describe("la séance vue de l'app", () => {
     expect(session.read().rate).toBe(1.03);
   });
 
+  describe("un lecteur tenu en natif", () => {
+    const held = { native: ["mpv", "cast"] } as unknown as PlayerSetup;
+
+    it("se monte avec le numéro de sa séance ; ses gestes vont au moteur, l'écran suit ce qu'il en dit", async () => {
+      await session.open(target("film"), held);
+      core.say(1, order(1, { engine: "mpv" }));
+      expect(session.read()).toMatchObject({ native: 1, paused: false, opening: true });
+      session.askPaused(true);
+      expect(core.asked.at(-1)).toMatchObject({ type: "sessionGesture", gesture: { kind: "pause" } });
+      expect(session.read().paused).toBe(false);
+      core.moves(1, { started: true, paused: true, buffering: false, positionSeconds: 42, bufferedSeconds: 60 });
+      expect(session.read()).toMatchObject({ paused: true, started: true, ready: true, opening: false, buffering: false });
+      expect(session.clock.read()).toMatchObject({ position: 42, buffered: 60, running: false });
+      session.askPaused(false);
+      expect(core.asked.at(-1)).toMatchObject({ gesture: { kind: "play" } });
+      expect(core.types()).not.toContain("sessionReport");
+    });
+
+    it("prend ce qui s'est dit avant son numéro, dans l'ordre", async () => {
+      core.saysFirst((id) => { core.say(id, order(1, { engine: "mpv" })); core.moves(id, { started: true, positionSeconds: 7 }); });
+      await session.open(target("film"), held);
+      expect(session.read()).toMatchObject({ native: 1, started: true });
+      expect(session.clock.read().position).toBe(7);
+    });
+
+    it("le lecteur du système prend la suite : il redevient l'affaire de l'app", async () => {
+      await session.open(target("film"), held);
+      core.say(1, order(1, { engine: "mpv" }));
+      core.moves(1, { started: true });
+      core.say(1, order(2, { engine: "system" }));
+      expect(session.read()).toMatchObject({ native: null, started: true, ready: false });
+      core.moves(1, { positionSeconds: 999 });
+      expect(session.clock.read().position).toBe(0);
+    });
+
+    it("« Pause » avant le premier flux : le film s'ouvrira en pause", async () => {
+      const opening = session.open(target("film"), held);
+      session.askPaused(true);
+      await opening;
+      expect(core.asked.at(-1)).toMatchObject({ gesture: { kind: "pause" } });
+      expect(session.read().paused).toBe(true);
+    });
+  });
+
   it("une ouverture dépassée est refermée sans rien montrer", async () => {
     await session.open(target("e0"), setup);
     const passed = session.open(target("e1"), setup);
@@ -110,8 +159,8 @@ describe("la séance vue de l'app", () => {
     expect(player.seek).not.toHaveBeenCalled();
     session.tookLoad(1);
     expect(player.seek).toHaveBeenCalledWith(42);
-    core.say(1, { kind: "order", order: { kind: "tune", reserveSeconds: 15, seekBackoffSeconds: null } });
-    expect(player.tune).toHaveBeenCalledWith(15, null);
+    core.say(1, { kind: "order", order: { kind: "checkStream" } });
+    expect(player.checkStream).toHaveBeenCalled();
   });
 
   it("une pause faite pendant la préparation tient ; un flux rouvert suit ce que dit le moteur", async () => {

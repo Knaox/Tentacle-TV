@@ -1,8 +1,8 @@
 // Dérivé de Streamyfin — https://github.com/streamyfin/streamyfin
 // (modules/mpv-player/ios/MpvPlayerModule.swift, révision 4faddc5f du
 // 2026-09-12), publié sous Mozilla Public License 2.0. Ce fichier reste couvert
-// par la MPL-2.0 (https://mozilla.org/MPL/2.0/) ; adaptation Tentacle TV :
-// props déclaratives, sélection par ff-index, route AirPlay.
+// par la MPL-2.0 (https://mozilla.org/MPL/2.0/) ; adaptation Tentacle TV : la
+// vue ne reçoit que sa séance, le reste passe par le moteur Tentacle.
 import AVFoundation
 import CoreMedia
 import UIKit
@@ -10,35 +10,34 @@ import ExpoModulesCore
 import VideoToolbox
 
 /// Le module Expo « MpvPlayer » : quelques fonctions d'appareil et la vue
-/// vidéo du lecteur avancé. Le contrat côté JS est `src/MpvPlayer.types.ts`.
+/// vidéo du lecteur avancé. Ce que mpv joue n'y passe pas : le moteur Tentacle
+/// le mène en natif (`MpvPlayerView+Link.swift`). Côté app : `src/MpvPlayer.types.ts`.
 public class MpvPlayerModule: Module {
-  private var logObserver: NSObjectProtocol?
+  private var soundObservers: [NSObjectProtocol] = []
 
   public func definition() -> ModuleDefinition {
     Name("MpvPlayer")
 
-    Events("onNativeLog")
+    /// Ce que le système fait au son (`SystemSound`), pour le lecteur du système, que l'app mène : AVPlayer s'arrête de
+    /// lui-même et ne dit pas pourquoi.
+    Events("onSystemSound")
 
-    // Le journal natif ne traverse le pont que si JS écoute.
     OnStartObserving {
-      guard self.logObserver == nil else { return }
-      self.logObserver = NotificationCenter.default.addObserver(
-        forName: MpvLogger.notificationName, object: nil, queue: nil
-      ) { [weak self] note in
-        guard let message = note.userInfo?["message"] as? String else { return }
-        self?.sendEvent("onNativeLog", ["message": message, "type": note.userInfo?["type"] as? String ?? "Info"])
+      let center = NotificationCenter.default
+      self.soundObservers = [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification].map { name in
+        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+          if let fact = SystemSound.fact(of: note) { self?.sendEvent("onSystemSound", ["fact": fact]) }
+        }
       }
     }
 
     OnStopObserving {
-      if let observer = self.logObserver {
-        NotificationCenter.default.removeObserver(observer)
-        self.logObserver = nil
-      }
+      self.soundObservers.forEach { NotificationCenter.default.removeObserver($0) }
+      self.soundObservers = []
     }
 
-    /// La sortie audio courante est-elle un récepteur AirPlay ? Le routeur
-    /// choisit alors le lecteur système avant même de demander PlaybackInfo.
+    /// La sortie audio courante est-elle un récepteur AirPlay ? Le lecteur
+    /// système est alors choisi avant même de demander PlaybackInfo.
     Function("isAirPlayRouteActive") { () -> Bool in
       MpvEngine.isAirPlayRouteActive()
     }
@@ -47,15 +46,6 @@ public class MpvPlayerModule: Module {
     /// logiciel — lisible en 1080p, pas en 4K.
     Function("supportsAv1HardwareDecode") { () -> Bool in
       VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1)
-    }
-
-    /// Au simulateur : décodage logiciel et sous-titres non composités.
-    Function("isSimulator") { () -> Bool in
-      #if targetEnvironment(simulator)
-      return true
-      #else
-      return false
-      #endif
     }
 
     /// La batterie, pour l'heure et la batterie du lecteur quand iOS masque
@@ -68,109 +58,24 @@ public class MpvPlayerModule: Module {
     }
 
     View(MpvPlayerView.self) {
-      Events(
-        "onLoad", "onProgress", "onRestart", "onBuffering", "onEnd", "onError", "onTracksChanged",
-        "onVideoParams", "onPipChanged", "onPlaybackStateChange", "onAirPlayRoute")
+      Events("onPicture", "onPipChanged", "onAirPlayRoute")
 
-      Prop("source") { (view: MpvPlayerView, source: [String: Any]?) in
-        guard let source, let config = MpvLoadConfig.parse(source) else { return }
-        view.load(config)
+      /// La séance de lecture que cette vue joue (`openSession` du moteur Tentacle).
+      Prop("session") { (view: MpvPlayerView, session: Int) in
+        view.setSession(session)
       }
 
-      Prop("paused") { (view: MpvPlayerView, paused: Bool) in
-        view.setPaused(paused)
-      }
-
-      Prop("speed") { (view: MpvPlayerView, speed: Double) in
-        view.setSpeed(speed > 0 ? speed : 1.0)
-      }
-
-      Prop("nowPlaying") { (view: MpvPlayerView, metadata: [String: Any]?) in
-        view.setNowPlaying(metadata)
-      }
-
+      // Les sous-titres suivent les commandes posées sur l'image : c'est l'écran qui sait où elles sont.
       Prop("subtitleScale") { (view: MpvPlayerView, scale: Double) in
-        view.setSubtitleScale(scale > 0 ? scale : 1.0)
+        view.engine.setSubtitles(scale: scale > 0 ? scale : 1.0)
       }
 
       Prop("subtitlePosition") { (view: MpvPlayerView, position: Int) in
-        view.setSubtitlePosition(min(max(position, 0), 150))
-      }
-
-      Prop("subtitleDelay") { (view: MpvPlayerView, seconds: Double) in
-        view.setSubtitleDelay(seconds)
-      }
-
-      Prop("audioDelay") { (view: MpvPlayerView, seconds: Double) in
-        view.setAudioDelay(seconds)
-      }
-
-      Prop("pipAutoStart") { (view: MpvPlayerView, enabled: Bool) in
-        view.setPipAutoStart(enabled)
-      }
-
-      AsyncFunction("seekTo") { (view: MpvPlayerView, seconds: Double) in
-        view.seek(to: seconds)
-      }
-
-      AsyncFunction("getPosition") { (view: MpvPlayerView) -> Double in
-        view.getPosition()
-      }
-
-      /// Identifiant mpv (négatif = aucune piste). La correspondance avec
-      /// l'index Jellyfin se fait côté JS à partir de `ffIndex`.
-      AsyncFunction("setAudioTrack") { (view: MpvPlayerView, id: Int) in
-        view.setAudioTrack(id)
-      }
-
-      AsyncFunction("setSubtitleTrack") { (view: MpvPlayerView, id: Int) in
-        view.setSubtitleTrack(id)
-      }
-
-      AsyncFunction("addSubtitle") { (view: MpvPlayerView, url: String, select: Bool) in
-        view.addSubtitle(url: url, select: select)
-      }
-
-      // Les lectures bloquantes de mpv ne tournent jamais sur le thread JS ni
-      // le principal : la promesse se résout depuis la file mpv.
-      AsyncFunction("getTracks") { (view: MpvPlayerView, promise: Promise) in
-        view.getTracks { promise.resolve($0) }
-      }
-
-      AsyncFunction("getTechnicalInfo") { (view: MpvPlayerView, promise: Promise) in
-        view.getTechnicalInfo { promise.resolve($0) }
-      }
-
-      /// La réserve de départ et le recul des sauts exacts ; `nil` ne change rien.
-      AsyncFunction("tune") { (view: MpvPlayerView, reserveSeconds: Double?, seekBackoffSeconds: Double?) in
-        view.tune(reserveSeconds: reserveSeconds, seekBackoffSeconds: seekBackoffSeconds)
-      }
-
-      /// Le flux s'est-il perdu sans erreur ? (`MpvRenderer.checkStream`)
-      AsyncFunction("checkStream") { (view: MpvPlayerView, promise: Promise) in
-        view.checkStream { promise.resolve($0) }
+        view.engine.setSubtitles(position: min(max(position, 0), 150))
       }
 
       AsyncFunction("startPictureInPicture") { (view: MpvPlayerView) in
-        view.startPictureInPicture()
-      }
-
-      AsyncFunction("stopPictureInPicture") { (view: MpvPlayerView) in
-        view.stopPictureInPicture()
-      }
-
-      AsyncFunction("isPictureInPictureSupported") { (view: MpvPlayerView) -> Bool in
-        view.isPictureInPictureSupported()
-      }
-
-      AsyncFunction("isPictureInPictureActive") { (view: MpvPlayerView) -> Bool in
-        view.isPictureInPictureActive()
-      }
-
-      /// Détruit l'instance mpv (décodeur, cache) et en recrée une vide : la vue
-      /// reste utilisable pour une autre source.
-      AsyncFunction("stop") { (view: MpvPlayerView) in
-        view.stop()
+        view.engine.startPictureInPicture()
       }
 
       /// Quitter le lecteur : mpv, image dans l'image, écran verrouillé et
@@ -178,6 +83,13 @@ public class MpvPlayerModule: Module {
       AsyncFunction("release") { (view: MpvPlayerView) in
         view.release()
       }
+
+      #if DEBUG
+      // Bancs de développement : un geste du système rejoué par SON chemin (écran verrouillé), une coupure, un casque retiré.
+      AsyncFunction("debugSystem") { (view: MpvPlayerView, step: String) -> String in
+        view.engine.debugSystem(step)
+      }
+      #endif
     }
   }
 }

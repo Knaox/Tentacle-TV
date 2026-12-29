@@ -31,13 +31,18 @@ extension MpvEngine: MpvRendererDelegate {
 
   func renderer(_ renderer: MpvRenderer, didRestartAt position: Double) {
     cachedPosition = position
+    syncNowPlaying(isPlaying: intendedPlayState)
     delegate?.engine(self, didRestartAt: position)
   }
 
   func renderer(_ renderer: MpvRenderer, didChangePause isPaused: Bool) {
     pipController.setPlaybackRate(isPaused ? 0.0 : 1.0)
     syncNowPlaying(isPlaying: !isPaused)
-    delegate?.engine(self, didChangePause: isPaused)
+  }
+
+  func renderer(_ renderer: MpvRenderer, didPauseByItself isPaused: Bool) {
+    intendedPlayState = !isPaused
+    delegate?.engine(self, didPauseByItself: isPaused)
   }
 
   func renderer(_ renderer: MpvRenderer, didChangeBuffering isBuffering: Bool) {

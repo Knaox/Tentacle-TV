@@ -4,7 +4,7 @@ import type { SessionView } from "../session/sessionView";
 import { CastSurface } from "./CastSurface";
 import { MpvSurface } from "./MpvSurface";
 import { SystemSurface } from "./SystemSurface";
-import type { SurfaceProps } from "./surface";
+import type { NativeSurfaceProps, SurfaceProps } from "./surface";
 import { useFilmRefreshRate } from "./useFilmRefreshRate";
 
 type Placed = Pick<SurfaceProps, "onPictureInPicture" | "onAirPlay" | "onPicture" | "subtitleFloor" | "picture">;
@@ -16,7 +16,7 @@ interface Props extends Placed {
 
 /**
  * Le lecteur en place : celui que le moteur a choisi pour CETTE ouverture. Il peut en changer en pleine lecture (AirPlay, une
- * télé, un repli) : l'autre se monte, le premier s'en va.
+ * télé, un repli) : l'autre se monte, le premier s'en va. mpv ne reçoit que sa séance : le moteur le mène en natif.
  */
 export function PlayerSurface({ session, view, ...placed }: Props) {
   const { load, item, rate } = view;
@@ -27,13 +27,13 @@ export function PlayerSurface({ session, view, ...placed }: Props) {
   // Le lecteur a reçu cette ouverture : les ordres qui la suivaient peuvent partir.
   useLayoutEffect(() => { if (number) session.tookLoad(number); }, [session, number]);
   if (!load) return null;
+  if (view.native !== null) {
+    const native: NativeSurfaceProps = { ref: session.attach, session: view.native, ...placed };
+    return <MpvSurface key={view.native} {...native} refreshRate={refreshRate} />;
+  }
   const props: SurfaceProps = {
     ref: session.attach, load, teller: session.teller, clock: session.clock, paused, rate,
-    onPausedByItself: session.heardPaused, onProgress: session.progressed, ...placed,
+    onPausedByItself: session.heardPaused, onSound: session.heardSound, onProgress: session.progressed, ...placed,
   };
-  switch (load.engine) {
-    case "mpv": return <MpvSurface {...props} refreshRate={refreshRate} />;
-    case "system": return <SystemSurface {...props} />;
-    case "cast": return <CastSurface {...props} />;
-  }
+  return load.engine === "cast" ? <CastSurface {...props} /> : <SystemSurface {...props} />;
 }
