@@ -1,12 +1,13 @@
 //! La musique gardée d'un téléphone, PAR LA PORTE : ses marques qui arrivent une par une, « Garder », la file, la page.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde_json::{Value, json};
 
 use super::keep_up::{P1, bench_with_kept, id, octave, ok, serve_only};
 use super::kit::{Bench, transfer};
+use crate::host::testing::json_response;
 
 fn kept(bench: &Bench, what: &str, mut fields: Value) -> Value {
     fields["type"] = json!("kept");
@@ -151,29 +152,58 @@ fn without_network_a_list_plays_only_what_is_kept() {
     assert!(queue.contains(&id(1)) && !queue.contains(&id(3)), "{queue}");
 }
 
-#[test]
-fn when_the_network_returns_a_kept_playlist_is_read_again_even_if_nobody_shows_it() {
+/// Le serveur se tait, puis revient : combien de fois la playlist gardée a-t-elle été relue, sans aucune page ouverte ?
+fn read_again_after_a_cut(opened: bool) -> usize {
     let bench = bench();
     let asked = serve_only(&bench, Rc::new(RefCell::new(vec![1, 2])));
-    kept(&bench, "marks", json!({}));
+    let up = Rc::new(Cell::new(true));
+    let health = up.clone();
+    bench.host.http.handle(move |request| {
+        let body = if request.url.contains("/api/health") {
+            r#"{"status":"ok"}"#
+        } else if request.url.contains("/System/Info/Public") {
+            r#"{"Id":"jf"}"#
+        } else {
+            return None;
+        };
+        Some(Ok(json_response(if health.get() { 200 } else { 500 }, body)))
+    });
+    if opened {
+        kept(&bench, "marks", json!({}));
+    }
+    // Vue une fois : cette séance a des pages gardées.
     ok(&octave(
         &bench,
         json!({ "type": "musicRows", "call": "playlist", "id": P1 }),
     ));
-    let manual = |on: bool| {
-        bench
-            .host
-            .ask(json!({ "domain": "connectivity", "type": "setManual", "on": on }));
-        bench.host.advance(5_000);
+    let reachable = |wanted: bool| {
+        up.set(wanted);
+        // Le sondeur rebascule après deux sondes réussies et dix secondes de tenue.
+        for _ in 0..3 {
+            bench.host.advance(11_000);
+            bench.host.ask(json!({ "domain": "connectivity", "type": "probe" }));
+        }
+        let view = bench.host.ask(json!({ "domain": "connectivity", "type": "view" }));
+        assert_eq!(view["data"]["reachable"], wanted, "{view}");
+        bench.host.settle();
     };
-    manual(true);
+    reachable(false);
     let before = asked.borrow().len();
-    manual(false);
-    assert!(
-        asked.borrow().len() > before,
-        "relue au retour, sans aucune page ouverte"
-    );
-    manual(true);
+    reachable(true);
+    let again = asked.borrow().len() - before;
+    // Coupé de nouveau, la page s'ouvre dans ce dernier état.
+    reachable(false);
     let shown = octave(&bench, json!({ "type": "musicRows", "call": "playlist", "id": P1 }));
     assert_eq!(ok(&shown)["name"], "Route");
+    again
+}
+
+#[test]
+fn when_the_network_returns_a_kept_playlist_is_read_again_even_if_nobody_shows_it() {
+    assert_eq!(read_again_after_a_cut(true), 1, "relue au retour, une fois");
+    assert_eq!(
+        read_again_after_a_cut(false),
+        0,
+        "le carnet fermé (le bureau) ne demande rien : la relecture vient bien de lui"
+    );
 }
