@@ -5,11 +5,12 @@
 use serde_json::{Value, json};
 
 use super::title_build::{
-    KeepOptions, audio_tracks, batch_size_bytes, container_ext, enqueue_item_of, size_text, subtitle_side_cars,
+    KeepOptions, audio_tracks, batch_size_bytes, container_ext, enqueue_item_of, subtitle_side_cars,
 };
 use crate::host::HttpMethod;
 use crate::host::testing::TEST_USER_ID;
 use crate::offline::door_engine_tests::kit::Bench;
+use crate::text::measure::size_text;
 
 const MOVIE: &str = "0123456789abcdef0123456789abcdef";
 const SEASON: &str = "11112222333344445555666677778888";
