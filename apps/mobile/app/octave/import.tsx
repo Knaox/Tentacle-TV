@@ -7,6 +7,7 @@ import { openReleaseSheet } from "@/octave/releases";
 import { adoptSharedFiles } from "@/octave/releases/phoneReleaseFiles";
 import { octavePaths } from "@/octave/route/octavePaths";
 import { arrivalOf } from "@/octave/share/arrival";
+import { unseal } from "@/octave/share/sealedShare";
 
 /**
  * Octave — `tentacle://octave/import`, ce que le système remet à l'app :
@@ -30,8 +31,8 @@ const text = (value: unknown): string | undefined => (typeof value === "string" 
 
 function Arrival() {
   const params = useLocalSearchParams<Params>();
-  const [share, shared] = [text(params.share), text(params.shared)];
-  const fileParams = JSON.stringify([params.file ?? null, params.fileName ?? null, params.fileType ?? null]);
+  const [share, shared] = [text(unseal(params.share)), text(unseal(params.shared))];
+  const fileParams = JSON.stringify([params.file, params.fileName, params.fileType].map((one) => unseal(one) ?? null));
   const said = share !== undefined || shared !== undefined;
   // Où aller ensuite ; `null` : le moteur ne l'a pas encore dit.
   const [next, setNext] = useState<string | null>(said ? null : octavePaths.library);
