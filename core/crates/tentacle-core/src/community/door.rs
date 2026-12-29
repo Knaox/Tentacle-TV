@@ -145,6 +145,16 @@ pub async fn handle(context: &CoreContext, intent: CommunityIntent) -> Result<Co
                 stats,
             }
         }
+        I::StatsSheet {
+            period,
+            lang,
+            time_zone,
+            tz_offset_minutes,
+        } => {
+            let stats = stats::mine(context, &period, &lang, &time_zone, false).await?;
+            let sheet = stats_view::sheet::sheet_of(context, &stats, &lang, tz_offset_minutes);
+            A::StatsSheet(Box::new(sheet))
+        }
         I::Screen(intent) => A::Screen(super::screen_door::handle(intent)),
     })
 }

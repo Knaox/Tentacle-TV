@@ -104,7 +104,7 @@ pub struct Frieze {
 }
 
 /// Le jour local d'un instant ISO.
-fn local_day(iso: &str, offset_minutes: i32) -> Option<String> {
+pub(super) fn local_day(iso: &str, offset_minutes: i32) -> Option<String> {
     let at = js_date_parse(iso)? + i64::from(offset_minutes) * 60_000;
     let (year, month, day) = civil_from_days(at.div_euclid(DAY_MS));
     Some(format!("{year:04}-{month:02}-{day:02}"))

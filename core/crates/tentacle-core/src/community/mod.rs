@@ -183,6 +183,14 @@ pub enum CommunityIntent {
         #[serde(default)]
         tz_offset_minutes: i32,
     },
+    /// La page des statistiques d'un téléphone, composée : la réponse brute ne traverse pas.
+    StatsSheet {
+        period: String,
+        lang: String,
+        time_zone: String,
+        #[serde(default)]
+        tz_offset_minutes: i32,
+    },
     /// Les règles de la page des statistiques (`statsTexts`, `statsRhythm`, `statsHeat`, `statsAxis`).
     #[serde(untagged)]
     Screen(screen_door::CommunityScreenIntent),
@@ -226,6 +234,7 @@ pub enum CommunityAnswer {
         /// La page prête à afficher, dans la langue demandée.
         page: Box<stats_view::page::StatsPage>,
     },
+    StatsSheet(Box<stats_view::sheet::StatsSheet>),
     #[serde(untagged)]
     Screen(screen_door::CommunityScreenAnswer),
 }
