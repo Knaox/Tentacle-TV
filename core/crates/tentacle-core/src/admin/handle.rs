@@ -142,6 +142,7 @@ pub async fn handle(context: &CoreContext, intent: AdminIntent) -> Result<AdminA
         AdminIntent::RemoteVerdict { report, router_wan_ip } => {
             AdminAnswer::RemoteVerdict(remote_verdict(report.as_ref(), router_wan_ip.as_deref()))
         }
+        AdminIntent::Live(intent) => AdminAnswer::Live(live::handle(context, intent).await),
         AdminIntent::Screen(intent) => AdminAnswer::Screen(Box::new(screen_door::handle(intent))),
     })
 }

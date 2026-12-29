@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::accounts::{AccountsAnswer, AccountsEvent, AccountsIntent};
-use crate::admin::{AdminAnswer, AdminIntent};
+use crate::admin::{AdminAnswer, AdminEvent, AdminIntent};
 use crate::app_update::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent};
 use crate::appearance::{AppearanceAnswer, AppearanceIntent};
 use crate::capabilities::{CapabilitiesAnswer, CapabilitiesEvent, CapabilitiesIntent};
@@ -174,6 +174,7 @@ pub enum Event {
     Rapid(RapidEvent),
     Freshness(FreshnessEvent),
     Community(CommunityEvent),
+    Admin(AdminEvent),
 }
 
 impl Reply {

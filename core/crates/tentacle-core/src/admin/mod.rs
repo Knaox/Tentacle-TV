@@ -24,6 +24,7 @@ pub mod links;
 #[cfg(test)]
 mod links_tests;
 mod links_types;
+pub mod live;
 pub mod metadata;
 pub mod overview;
 #[cfg(test)]
@@ -48,6 +49,7 @@ pub mod user_sheet;
 pub mod users_list;
 
 pub use handle::handle;
+pub use live::AdminEvent;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -266,6 +268,9 @@ pub enum AdminIntent {
     /// Les règles que les pages rejouent en dessinant (`countrySearch`, `livePositions`, `accountFamily`…).
     #[serde(untagged)]
     Screen(AdminScreenIntent),
+    /// Les séances en cours, tenues (`liveFollow`, `liveLeave`, `liveAct`).
+    #[serde(untagged)]
+    Live(live::AdminLiveIntent),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -354,4 +359,6 @@ pub enum AdminAnswer {
     UsersView(Box<users_list::UsersView>),
     #[serde(untagged)]
     Screen(Box<AdminScreenAnswer>),
+    #[serde(untagged)]
+    Live(live::AdminLiveAnswer),
 }
