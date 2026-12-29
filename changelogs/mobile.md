@@ -6,6 +6,56 @@ Google Play (max 500). UN seul bloc sert iOS ET Android, sauf si un bloc
 `## [ios-X.Y.Z]` existe : l'App Store le prend. Renommer `[Unreleased]`
 en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobile`).
 
+## [ios-1.55.0]
+<!-- Notes de l'App Store seules (canal `ios`), 4000 caractères. Fin du moteur Rust sur mobile, vagues A, B et C. Aucun nom d'extension. Jamais le mot « téléchargement ». Ne jamais nommer Android. -->
+### FR
+- Partager un titre depuis Shazam lance bien la musique, même quand Tentacle était fermé, et avec tous les titres
+- Le nouveau moteur est complet : lecteur, musique, hors ligne, bibliothèques et réglages passent tous par lui
+- Lecteur vidéo : l'écran verrouillé répond aussitôt, et la position se garde même quand l'app dort
+- Casque débranché ou appel reçu : le film se met en pause, comme la musique
+- Octave : un titre coupé reprend tout seul, et « Lecture » repart de là où vous étiez
+- Hors ligne, Octave s'ouvre en entier : pages déjà vues, playlists, titres likés et leurs pochettes
+- « Wi-Fi seulement » est respecté, même quand l'app est fermée
+- « Annuler » un titre retiré d'une playlist gardée ne fait plus rien repasser par le réseau
+- Un droit, un réglage ou une playlist changés ailleurs arrivent en direct
+- En connexion directe à Jellyfin : messages de l'administrateur et télécommande
+- De nombreux correctifs
+
+### EN
+- Sharing a song from Shazam now starts the music, even when Tentacle was closed
+- The new engine is complete: player, music, offline, libraries and settings all run on it
+- Video player: the Lock Screen responds instantly, and your position is kept even while the app sleeps
+- Headphones unplugged or a call coming in: the movie pauses, just like music
+- Octave: an interrupted track resumes on its own, and Play picks up where you left off
+- Offline, all of Octave opens: pages you've seen, playlists, liked songs and their covers
+- "Wi-Fi only" is respected, even when the app is closed
+- Undoing a track removed from a kept playlist no longer goes through the network again
+- A permission, a setting or a playlist changed elsewhere arrives live
+- Connected directly to Jellyfin: administrator messages and remote control
+- Many fixes
+
+## [1.55.0]
+<!-- Bloc nu : Google Play (500 caractères) ; l'App Store lit `[ios-1.55.0]`. Aucun nom d'extension. Jamais le mot « téléchargement ». -->
+### FR
+- Partager un titre depuis Shazam lance bien la musique, même app fermée
+- Nouveau moteur complet : lecteur, musique, hors ligne, réglages
+- Petite fenêtre : « Pause » arrête le film tout de suite
+- Casque débranché : le film se met en pause
+- Octave : un titre coupé reprend tout seul, au même endroit
+- Hors ligne, Octave s'ouvre en entier
+- Les transferts se suivent dans la notification, app fermée
+- Réglages et playlists changés ailleurs arrivent en direct
+
+### EN
+- Sharing a song from Shazam starts the music, even with the app closed
+- New engine complete: player, music, offline, settings
+- Picture-in-picture: Pause stops the movie right away
+- Headphones unplugged: the movie pauses
+- Octave: an interrupted track resumes on its own, in place
+- Offline, all of Octave opens
+- Follow transfers in the notification, app closed
+- Settings and playlists changed elsewhere arrive live
+
 ## [ios-1.50.0]
 <!-- Notes de l'App Store seules (canal `ios`) : le texte de Google Play, plus bas, dit un correctif propre à Android, qu'Apple refuserait de voir nommé. La refonte « Mue », vagues 1 à 4. Aucun nom d'extension, aucune demande de film. Jamais le mot « téléchargement ». -->
 ### FR
