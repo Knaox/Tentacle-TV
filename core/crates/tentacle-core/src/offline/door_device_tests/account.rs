@@ -5,7 +5,9 @@ use std::rc::Rc;
 
 use serde_json::json;
 
-use super::super::door_engine_tests::kit::{Bench, of_type};
+use super::super::door_engine_tests::kit::{Bench, of_type, original};
+use super::super::door_local_tests::kit::kept;
+use super::super::runtime::local::{stored, with_base};
 use super::{phone, tell};
 use crate::host::HttpMethod;
 use crate::host::testing::{TEST_USER_ID, TEST_USER_NAME, json_response, path_and_query};
@@ -148,4 +150,33 @@ fn a_computer_reads_its_account_itself() {
     bench.host.advance(5_000);
     assert_eq!(bench.host.http.count(HttpMethod::Get, "/api/jellyfin/Users/Me"), 0);
     assert!(copies(&bench).is_empty());
+}
+
+/// « Tout retirer » : les films et les épisodes s'en vont, arrivés ou en attente, avec leurs fichiers. La musique d'Octave a
+/// sa page : elle reste.
+#[test]
+fn removing_everything_leaves_the_music() {
+    let bench = phone("ios", "wifi", json!({}));
+    kept(&bench, "film", b"film");
+    kept(&bench, "chanson", b"chanson");
+    with_base(&bench.host.context(), |opened| {
+        let kept = opened.engine.db().execute(
+            "INSERT INTO music_meta (item_id, track_key, origin, title, track_json, created_at, updated_at)
+             VALUES ('chanson', 'chanson', 'library', 'Aube', '{}', 0, 0)",
+            [],
+        );
+        stored(kept).map(|_| ())
+    })
+    .expect("la musique est gardée");
+    bench.ask("setTransferSettings", json!({ "wifiOnly": true }));
+    tell(&bench, "ios", "cellular", false);
+    bench.keep(original("attend", 9));
+    bench.host.settle();
+    assert_eq!(bench.state("attend")["status"], "paused", "il attend le Wi-Fi");
+    assert_eq!(bench.ask("removeAll", json!({})), 2);
+    for gone in ["film", "attend"] {
+        assert_eq!(bench.state(gone), json!(null), "{gone}");
+    }
+    assert!(bench.files.list_files("/racine/media/film").is_empty());
+    assert_eq!(bench.state("chanson")["status"], "complete");
 }
