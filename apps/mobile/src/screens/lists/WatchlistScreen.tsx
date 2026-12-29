@@ -57,7 +57,7 @@ export function WatchlistScreen() {
 
   const genres = useMemo(() => (data?.genres ?? []).map((one) => ({ id: one.Id, name: one.Name })), [data]);
   const platforms = useMemo(() => data?.platforms ?? [], [data]);
-  const chips = useFilterChips(browse.state, genres, platforms);
+  const chips = useFilterChips(browse.posed, genres, platforms);
   const narrowed = chips.length > 0 || kind !== "all" || presence !== "all" || (browse.state?.search ?? "") !== "";
   const stages = useMemo(() => STAGES.filter((one) => one.key === "all" || one.key === stage || (data?.stages[one.key] ?? 0) > 0)
     .map((one) => ({ key: one.key, label: t(`watchlist:${one.label}` as "watchlist:stageAll") })), [data, stage, t]);

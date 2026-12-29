@@ -53,7 +53,7 @@ export function FavoritesScreen() {
 
   const genres = useMemo(() => (data?.genres ?? []).map((one) => ({ id: one.Id, name: one.Name })), [data]);
   const platforms = useMemo(() => data?.platforms ?? [], [data]);
-  const chips = useFilterChips(browse.state, genres, platforms);
+  const chips = useFilterChips(browse.posed, genres, platforms);
   const groups = useMemo(() => GROUPS.map((one) => ({ key: one.key, label: t(one.label as "library:together") })), [t]);
   const pickGroup = useCallback((next: FavoritesGroupMode) => { setFolded(NOTHING); setGroup(next); }, [setGroup]);
   const fold = useCallback((key: string) => setFolded((was) => {

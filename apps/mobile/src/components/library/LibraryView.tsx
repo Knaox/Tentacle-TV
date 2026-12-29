@@ -103,7 +103,7 @@ function Body({ library, headY, slide, remember = false, aimed, setAimed }: Libr
   const languages = useCoreQuery({ domain: "library", type: "wallLanguages", libraryId: id, locale: i18n.language });
   const shelves = useMemo(() => (genres.data ?? []).map((one) => ({ id: one.Id, name: one.Name })), [genres.data]);
   const { platforms } = wall;
-  const chips = useFilterChips(state, shelves, platforms, languages.data);
+  const chips = useFilterChips(browse.posed, shelves, platforms, languages.data);
   const narrowed = chips.length > 0 || (state?.search ?? "") !== "";
   const ofSeries = kind === "tvshows";
   const now = useCoreQuery(ofSeries ? { domain: "library", type: "wallSeriesNow", libraryId: id, imageSizes: SERIES_IMAGES } : null);

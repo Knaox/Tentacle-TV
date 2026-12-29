@@ -29,7 +29,7 @@ export const QuickFilters = memo(function QuickFilters({ browse, facts, chips, o
   const { state, apply } = browse;
   const status = state?.statusFilter ?? null;
   const search = state?.search ?? "";
-  const toggle = (value: string) => apply({ kind: "setStatusFilter", value: status === value ? null : value });
+  const toggle = (value: string) => apply({ kind: "toggleStatus", value });
   const others = chips.filter((chip) => chip.key !== "status" && chip.key !== "favorite");
   const posed = others.length + (search ? 1 : 0) + (status ? 1 : 0) + (state?.isFavorite ? 1 : 0);
   return (

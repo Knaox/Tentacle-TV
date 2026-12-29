@@ -60,7 +60,7 @@ impl Default for BrowseState {
 }
 
 /// Un geste sur la grille.
-#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[ts(export, rename = "LibraryBrowseGesture")]
 pub enum BrowseGesture {
@@ -103,6 +103,15 @@ pub enum BrowseGesture {
     SetSortOrder {
         value: String,
     },
+    /// Choisir un tri, dans son sens d'origine ; le retoucher l'inverse.
+    PickSort {
+        value: String,
+        order: String,
+    },
+    /// Un statut qu'on touche : posé, ou retiré s'il l'était déjà. Les favoris ne bougent pas.
+    ToggleStatus {
+        value: String,
+    },
     /// Une pastille de statut : le statut posé, les favoris retirés (les deux ne se cumulent pas).
     PickStatus {
         value: Option<String>,
@@ -140,6 +149,17 @@ pub fn apply(state: &BrowseState, gesture: BrowseGesture) -> BrowseState {
         G::SetSubtitleLang { value } => next.subtitle_lang = value,
         G::SetSortBy { value } => next.sort_by = value,
         G::SetSortOrder { value } => next.sort_order = value,
+        G::PickSort { value, order } => {
+            next.sort_order = match (state.sort_by == value, state.sort_order.as_str()) {
+                (false, _) => order,
+                (true, "Descending") => "Ascending".to_owned(),
+                (true, _) => "Descending".to_owned(),
+            };
+            next.sort_by = value;
+        }
+        G::ToggleStatus { value } => {
+            next.status_filter = Some(value).filter(|value| state.status_filter.as_ref() != Some(value));
+        }
         G::PickStatus { value } => {
             next.status_filter = value;
             next.is_favorite = false;
