@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Platform, StyleSheet, useWindowDimensions } from "react-native";
 import { MpvPlayerView, type MpvPlayerViewHandle, type MpvSource, type MpvTrack } from "../../../modules/mpv-player";
 import { positionAbove } from "../subtitles/floor";
@@ -86,6 +86,13 @@ export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, subti
     };
   }, [number]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Après une fin, « joue » attend le fichier suivant : dit trop tôt, mpv, encore au bout de l'ancien, se remettait en pause.
+  const still = paused || (over !== 0 && over !== number && loaded !== number);
+  // Android, petite fenêtre : l'activité est « en pause », React Native garde les props pour le retour, où elles se rejouaient toutes.
+  // La pause y est donc un ordre ; la prop ne dit que celle du départ.
+  const atFirst = useRef(still).current;
+  useEffect(() => { if (ANDROID) void view.current?.setPaused(still); }, [still]);
+
   // Le même objet tant que c'est le même film : le glissement des sous-titres ne réécrit pas l'écran verrouillé.
   const { title, subtitleLine, posterUrl } = load;
   const nowPlaying = useMemo(() => ({ title, artist: subtitleLine ?? "", artworkUrl: posterUrl ?? undefined }), [title, subtitleLine, posterUrl]);
@@ -95,8 +102,7 @@ export function MpvSurface({ ref, load, teller, paused, rate, refreshRate, subti
       ref={view}
       style={StyleSheet.absoluteFill}
       source={source}
-      // Après une fin, « joue » attend le fichier suivant : dit trop tôt, mpv, encore au bout de l'ancien, se remettait en pause.
-      paused={paused || (over !== 0 && over !== number && loaded !== number)}
+      paused={ANDROID ? atFirst : still}
       speed={rate}
       nowPlaying={nowPlaying}
       subtitleScale={subtitleScale}

@@ -89,6 +89,13 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
     });
   }, [number, load.audio, load.subtitle, teller, onPicture]);
 
+  // Android, petite fenêtre : l'activité est « en pause » et React Native n'y applique plus aucune prop. Un ordre, lui, passe.
+  useEffect(() => {
+    if (IOS) return;
+    if (paused) video.current?.pause();
+    else video.current?.resume();
+  }, [paused]);
+
   /** La première image, dite une fois par ouverture. */
   const seen = useCallback(() => {
     if (shown.current) return;
@@ -149,6 +156,8 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
           teller.tell(number, { seeking: false, positionSeconds: currentTime }, { kind: "seekLanded", seconds: currentTime });
         }}
         onPlaybackStateChanged={IOS ? heardState : undefined}
+        // Casque débranché : AVPlayer s'arrête de lui-même, ExoPlayer le dit seulement.
+        onAudioBecomingNoisy={IOS ? undefined : () => onPausedByItself(true)}
         onEnd={() => teller.tell(number, { phase: "ended" }, { kind: "ended" })}
         onError={(error) => {
           // Tombé pendant un saut, le lecteur d'Android en est resté à l'endroit quitté (celui d'Apple dit où il allait) : le film se

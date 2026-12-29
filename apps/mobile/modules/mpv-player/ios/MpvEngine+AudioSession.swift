@@ -90,10 +90,20 @@ extension MpvEngine {
     }
   }
 
+  /// Casque débranché, Bluetooth perdu : le film se met en pause, il ne passe
+  /// jamais de lui-même au haut-parleur (la règle d'Apple, celle de la musique).
   /// Un changement de route vers ou depuis AirPlay remonte à JS, qui bascule
   /// sur le lecteur système (mpv ne diffuse pas en AirPlay).
   @objc func handleRouteChange(_ notification: Notification) {
     renderer.logAudioRoute("changement de route")
+    let reason = (notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
+      .flatMap(AVAudioSession.RouteChangeReason.init)
+    if reason == .oldDeviceUnavailable {
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.intendedPlayState else { return }
+        self.pause()
+      }
+    }
     let active = Self.isAirPlayRouteActive()
     guard active != airPlayActive else { return }
     airPlayActive = active

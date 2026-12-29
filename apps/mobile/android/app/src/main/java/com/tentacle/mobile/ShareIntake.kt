@@ -3,6 +3,7 @@ package com.tentacle.mobile
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.OpenableColumns
 
 /**
@@ -14,10 +15,13 @@ import android.provider.OpenableColumns
  * - `SEND` / `SEND_MULTIPLE` d'AUDIO ou d'un ZIP (lot « sf ») : chaque fichier nommé dans
  *   `…/import?file=<content://…>&fileName=<nom>&fileType=<type>` (`sharedReleaseFiles.ts`) ; le JavaScript les
  *   recopie dans le cache de l'app tant que le droit de lecture accordé à l'activité vaut.
+ * Un lien de l'app n'apporte QUE son adresse : expo-notifications prend ce qui l'accompagne (le texte partagé, ce qu'un
+ * navigateur ajoute) pour une notification touchée, et l'app quittait la page du lien pour l'accueil.
  */
 object ShareIntake {
   // Les paramètres et les bornes de `@tentacle-tv/shared/octave/mode` (sharedImport.ts, sharedReleaseFiles.ts) :
   // jamais renommés.
+  private const val SCHEME = "tentacle"
   private const val PARAM = "shared"
   private const val MAX = 4096
   private const val FILE = "file"
@@ -29,6 +33,11 @@ object ShareIntake {
 
   fun rewrite(intent: Intent?, resolver: android.content.ContentResolver? = null) {
     if (intent == null) return
+    readShare(intent, resolver)
+    if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme == SCHEME) intent.replaceExtras(null as Bundle?)
+  }
+
+  private fun readShare(intent: Intent, resolver: android.content.ContentResolver?) {
     val type = intent.type ?: return
     when {
       intent.action == Intent.ACTION_SEND && type.startsWith("text/") -> {
@@ -51,7 +60,7 @@ object ShareIntake {
     }
   }
 
-  private fun base(): Uri.Builder = Uri.Builder().scheme("tentacle").authority("octave").appendPath("import")
+  private fun base(): Uri.Builder = Uri.Builder().scheme(SCHEME).authority("octave").appendPath("import")
 
   @Suppress("DEPRECATION")
   private fun streamsOf(intent: Intent): List<Uri> {

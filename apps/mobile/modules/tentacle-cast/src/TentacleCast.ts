@@ -29,6 +29,8 @@ export interface CastLoadRequest {
   imageUrl?: string;
   startSeconds: number;
   durationSeconds: number;
+  /** Faux : la télé s'ouvre en pause, sur la première image. */
+  autoplay: boolean;
   textTrackUrl?: string;
   textTrackLanguage?: string;
   textTrackName?: string;
