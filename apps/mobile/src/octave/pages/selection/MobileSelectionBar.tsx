@@ -69,7 +69,7 @@ export function MobileSelectionBar({ count, total, tracks, onSelectAll, onDone, 
             return (
               <Press key={id} label={t(label)} onPress={() => run(id)} style={st.action}>
                 <Icon name={ICONS[id] ?? "queue-regular"} size={21} tone={tone} />
-                <Txt kind="tag" tone={tone} lines={1} center maxFontSizeMultiplier={1.15}>{id === "like" ? t(label) : tl(`short.${id}`)}</Txt>
+                <Txt kind="tag" tone={tone} lines={1} center maxFontSizeMultiplier={1.15}>{id === "like" || id === "unlike" ? t(label) : tl(`short.${id}`)}</Txt>
               </Press>
             );
           })}
