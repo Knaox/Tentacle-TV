@@ -8,17 +8,17 @@
  */
 import { onCoreDoorReady } from "@tentacle-tv/api-client";
 import type { OfflineEvent } from "@tentacle-tv/core/generated/OfflineEvent";
-import { i18n } from "@tentacle-tv/shared";
 import { setExcludedFromBackup, startOfflineHost } from "../../modules/offline-storage";
 import { publicLog } from "../../modules/offline-storage/publicLog";
+import { confirmStoredUser } from "../auth/storedUser";
 import { isAppInFront } from "../core/appInFront";
 import { getAppSession, onSessionChange } from "../session/appSession";
 import { askOffline, askOfflineNow, setOfflineGate, tellOffline } from "./engine/askOffline";
 import { prepareOfflineRoot } from "./engine/deviceFiles";
 import { inOneGo } from "./engine/inOneGo";
-import { loadSettings, refreshMirror } from "./engine/mirror";
-import { runHevcRepair } from "./hevcRepair";
-import { hostWords } from "./hostWords";
+import { refreshMirror } from "./engine/mirror";
+import { followTransfers } from "./live/followSetup";
+import { postOfflineNotice } from "./notices";
 import { onEngineBusy, releaseScreen } from "./screenAwake";
 
 export const DB_FILE_NAME = "tentacle-offline.db";
@@ -64,6 +64,10 @@ function hear(event: OfflineEvent, someChanged: () => void): void {
       return;
     case "busy":
       return onEngineBusy(event.busy);
+    case "notice":
+      return postOfflineNotice(event.notice);
+    case "accountConfirmed":
+      return void (getAppSession().userId && confirmStoredUser(getAppSession().userId!));
     case "unexpected":
       return publicLog("transferts", `imprévu : ${event.context}`, "warn");
   }
@@ -98,7 +102,7 @@ function whenOpen(): Promise<boolean> {
 
 let ready: Promise<void> | null = null;
 
-/** La base est ouverte, ses réglages et sa liste sont lus — ou elle ne s'ouvre pas, et il n'y a rien à montrer. */
+/** La base est ouverte, sa liste et ses réglages sont lus — ou elle ne s'ouvre pas, et il n'y a rien à montrer. */
 export function whenOfflineReady(): Promise<void> {
   ready ??= start().then((ok) => {
     if (!ok) ready = null;
@@ -118,16 +122,11 @@ async function openOnceSessionHeld(): Promise<void> {
 
 async function start(): Promise<boolean> {
   if (!(await whenOpen())) return false;
-  await loadSettings().catch(() => undefined);
   await onChanged();
   // Le disque est toujours là, même hors ligne : l'espace se recale, les restes d'un arrêt s'effacent.
   tellOffline({ domain: "offline", type: "repairUsage", removeOrphans: true });
-  runHevcRepair();
   return true;
 }
-
-/** Le natif écoute le moteur, avec les mots de sa notification. Redit quand la langue change. */
-const listenNatively = (): void => void startOfflineHost(hostWords());
 
 /** Suit le moteur et ouvre la base dès qu'une session existe. Une fois par lancement (`core/coreBoot.ts`). */
 export function followEngineOffline(): void {
@@ -135,8 +134,8 @@ export function followEngineOffline(): void {
   onCoreDoorReady((door) => {
     const root = prepareOfflineRoot();
     // AVANT l'ouverture : ses premières demandes ont un pilote, et le réseau du téléphone est connu.
-    listenNatively();
-    i18n.on("languageChanged", listenNatively);
+    startOfflineHost();
+    followTransfers();
     // Annoncé titre par titre, relu une fois pour tous.
     const someChanged = inOneGo(() => {
       // Une fin de transfert en est un : certaines opérations du système remettent cet attribut à zéro.
@@ -151,7 +150,8 @@ export function followEngineOffline(): void {
   });
   onSessionChange(({ identity }) => {
     if (!identity) return;
-    // Un autre compte, un profil, plus personne : à qui appartient ce qui se montre se relit au moteur.
+    // Un autre compte, un profil, plus personne : à qui appartient ce qui se montre se relit au moteur, écran verrouillé
+    // et notification compris.
     if (opened === null) void whenOfflineReady();
     else followAccount();
   });

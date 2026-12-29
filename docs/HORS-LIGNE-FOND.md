@@ -20,8 +20,10 @@ leurs correctifs ont changé de place.
 | iOS : une demande du moteur (`offline/transfer`) devient une tâche de la session d'arrière-plan | `TransferPilot.swift`, `TransferPart.swift` |
 | Android : le moteur tire lui-même (`host::MediaPuller`), le service le garde en vie | `tentacle-core-native/src/pull/`, `OfflineHost.kt` |
 | Les réveils d'iOS (session finie, push `offline:prepared`) | `SessionWake.swift`, `PushWake.swift` : ils réveillent le MOTEUR, l'app n'a pas besoin d'afficher quoi que ce soit |
-| L'Allégé et son index (MP4 fragmenté) | `LightFinalizer.swift`, `Mp4Finalizer.kt`, demandés par `offline/finalize` |
-| Le suivi en direct (écran verrouillé, notification) | décidé par `offline/shelf/live.rs`, dessiné par `src/offline/live/` |
+| « Wi-Fi seulement », app endormie | la règle voyage avec la tâche (`request.cellular`, évènement `offline/cellular`) ; `ResumeToken.swift` la récrit dans le jeton de reprise, qui garde sinon celle d'avant |
+| L'Allégé et son index (MP4 fragmenté) | lu, jugé et remplacé par `offline/engine/light_index.rs` (`hev1` → `hvc1` compris) ; le natif ne fait que le remux (`LightFinalizer.swift`, `Mp4Finalizer.kt`), demandé par `offline/finalize`, écrit à côté |
+| Le suivi en direct (écran verrouillé, notification) et « Prêt à regarder » | `offline/runtime/follow.rs`, sans JavaScript : l'app donne ses mots une fois (`offline.followTransfers`), le natif affiche `offline/live` tel quel (`LiveTransfers.swift`, `TransferNotice.kt`) et rend son sort (`offline.liveFate`) |
+| Ce qui se relit au retour en ligne ou devant : compte, photo, trente jours, langues, visionnage | `offline/runtime/returns.rs`, `account_photo.rs`, `expiry.rs` |
 
 Trois règles de plus : le chemin d'un transfert ne passe JAMAIS par le JavaScript ; une base ouverte n'a qu'un
 maître, le moteur ; un code de plateforme rapporte et exécute, il ne choisit ni l'ordre, ni la relance, ni la place.
@@ -31,7 +33,7 @@ maître, le moteur ; un code de plateforme rapporte et exécute, il ne choisit n
 | # | Plateforme | Cause | Correctif |
 |---|-----------|-------|-----------|
 | 1 | Android | Balayer l'app des récentes arrêtait le service de premier plan (`onTaskRemoved`) : processus tué. | Le service reste ; il s'arrête quand le moteur se libère ou avec le module. |
-| 2 | Android | React Native gèle `setTimeout` dès l'activité en pause (`JavaTimerManager`), sauf pendant une tâche headless : relance, délais, rythme du suivi ne partaient plus. | Tâche headless sans fin `TentacleOfflineTransfers` le temps que le moteur s'occupe (`JsKeepAlive.kt`, `androidKeepAlive.ts`). |
+| 2 | Android | React Native gèle `setTimeout` dès l'activité en pause (`JavaTimerManager`), sauf pendant une tâche headless : relance, délais, rythme du suivi ne partaient plus. | Le moteur Rust a ses minuteries, que React Native ne gèle pas ; la tâche headless `TentacleOfflineTransfers` est partie avec le JavaScript des transferts. |
 | 3 | Les deux | Une coupure réseau devenait une pause système relevée seulement par un évènement (premier plan, réseau, redémarrage). | Relance seule, 5 s → 5 min, sans fin, remise à zéro dès des octets (`NETWORK_RETRY_DELAYS_MS`, offline-core). |
 | 4 | iOS | Snapshot et sous-titres (fetch JS) passaient AVANT la remise du média à la session d'arrière-plan : JS suspendu, média jamais parti. | Le média part d'abord, les à-côtés pendant (`worker.ts`). |
 | 5 | iOS | Un minuteur ne sonne jamais sur un iPhone qui dort. | Trois relances SANS délai derrière (`immediateNetworkRetries`) : la tâche remise au système attend le réseau seule. |

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const asked = vi.hoisted(() => ({ entries: [] as unknown[], account: "compte" as string | null, reads: 0, wait: null as Promise<void> | null, told: [] as unknown[] }));
+const asked = vi.hoisted(() => ({ entries: [] as unknown[], account: "compte" as string | null, reads: 0, wait: null as Promise<void> | null, told: [] as unknown[], settled: {} }));
 
 vi.mock("./askOffline", () => ({
   askOffline: async (intent: { type: string }) => {
@@ -10,17 +10,21 @@ vi.mock("./askOffline", () => ({
       return asked.entries;
     }
     if (intent.type === "diskUsage") return 42;
-    if (intent.type === "settingsAll") return { wifi_only: "0" };
+    if (intent.type === "transferSettings") return SETTINGS;
+    if (intent.type === "setTransferSettings") {
+      asked.told.push(intent);
+      return { ...SETTINGS, ...asked.settled };
+    }
     if (intent.type === "onDevice") return { items: [{ itemId: "film", state: "complete" }], groups: [{ id: "serie", kept: 2, active: 0 }] };
     return { account: asked.account, pending: 0 };
   },
-  tellOffline: (intent: unknown) => asked.told.push(intent),
 }));
 
-const { entriesOf, loadSettings, refreshMirror, removeSetting, settingOf, usedBytes, writeSetting } = await import("./mirror");
+const SETTINGS = { wifiOnly: false, background: true, cellularAccepted: false, waits: null };
+const { changeTransfers, entriesOf, onTransfersChanged, refreshMirror, transferSettings, usedBytes } = await import("./mirror");
 
 beforeEach(async () => {
-  Object.assign(asked, { entries: [{ id: 1 }], account: "compte", reads: 0, wait: null, told: [] });
+  Object.assign(asked, { entries: [{ id: 1 }], account: "compte", reads: 0, wait: null, told: [], settled: {} });
   await refreshMirror();
   asked.reads = 0;
 });
@@ -45,17 +49,23 @@ describe("le reflet du moteur", () => {
     expect(entriesOf("compte")).toEqual([{ id: 2 }]);
   });
 
-  it("les réglages se lisent tout de suite, et partent au moteur quand ils changent", async () => {
-    await loadSettings();
-    expect(settingOf("wifi_only")).toBe("0");
-    writeSetting("wifi_only", "1");
-    expect(settingOf("wifi_only")).toBe("1");
-    removeSetting("wifi_only");
-    removeSetting("jamais_ecrit");
-    expect(settingOf("wifi_only")).toBeNull();
+  it("un réglage touché se montre tout de suite, puis tel que le moteur le rend", async () => {
+    const seen: (boolean | undefined)[] = [];
+    const off = onTransfersChanged(() => seen.push(transferSettings()?.wifiOnly));
+    asked.settled = { wifiOnly: true };
+    changeTransfers({ wifiOnly: true });
+    expect(transferSettings()?.wifiOnly).toBe(true);
+    await Promise.resolve();
+    // Le moteur n'a pas voulu : c'est lui qui a raison.
+    asked.settled = { wifiOnly: true };
+    changeTransfers({ wifiOnly: false });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(transferSettings()?.wifiOnly).toBe(true);
+    expect(seen).toEqual([true, false, true]);
     expect(asked.told).toEqual([
-      { domain: "offline", type: "settingSet", key: "wifi_only", value: "1" },
-      { domain: "offline", type: "settingRemove", key: "wifi_only" },
+      { domain: "offline", type: "setTransferSettings", wifiOnly: true },
+      { domain: "offline", type: "setTransferSettings", wifiOnly: false },
     ]);
+    off();
   });
 });

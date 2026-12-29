@@ -6,7 +6,7 @@
 //! suppression : il est d'abord ANNULÉ, et le pilote natif attendu — c'est
 //! son rapport (`driverOutcome`) qui libère la place dans le moteur.
 
-use super::engine_handle::{account, gesture, read};
+use super::engine_handle::{account, gesture, kept_by_owner, read};
 use super::engine_types::OfflineRemoveOutcome;
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -41,6 +41,19 @@ pub async fn stop_transfer(context: &CoreContext, file_id: i64) -> Result<(), Re
         waited_ms += STOP_POLL_MS;
     }
     Ok(())
+}
+
+/// Retire tous les films et épisodes que garde le compte de l'appareil (la musique a sa page) ; rend combien. Un titre qui résiste n'arrête
+/// pas les autres.
+pub async fn remove_all(context: &CoreContext) -> Result<i64, Refusal> {
+    let kept: Vec<i64> = kept_by_owner(context)?.iter().map(|entry| entry.file.id).collect();
+    let mut removed = 0;
+    for file_id in kept {
+        if stop_transfer(context, file_id).await.is_ok() && remove(context, file_id).is_ok() {
+            removed += 1;
+        }
+    }
+    Ok(removed)
 }
 
 /// Retire le claim du compte de l'appareil, et ce qui part avec lui.

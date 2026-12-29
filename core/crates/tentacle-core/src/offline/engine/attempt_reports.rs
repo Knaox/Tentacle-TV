@@ -3,10 +3,11 @@
 //! finalisation. Suite de `attempt.rs`.
 
 use super::attempt::{HostOutcome, Stage};
-use super::end::{FinalizeVerdict, conclude_finalize};
+use super::end::FinalizeVerdict;
 use super::engine::OfflineEngine;
 use super::engine_types::EngineOutput;
 use super::error::EngineResult;
+use super::light_index;
 use super::queue::{get_file, set_expected_size, set_phase};
 use crate::offline::rules::retry::prepare_response_leaves;
 
@@ -121,7 +122,7 @@ impl OfflineEngine {
         Ok(self.drain())
     }
 
-    /// La plateforme a finalisé (ou non) le fichier Allégé.
+    /// La plateforme a refait l'index du fichier Allégé, à côté de lui (`remuxed`), ou elle n'a pas pu.
     pub fn on_finalized(
         &mut self,
         file_id: i64,
@@ -133,8 +134,15 @@ impl OfflineEngine {
             return Ok(Vec::new());
         };
         let (target, final_size) = (target.clone(), *final_size);
-        let end = conclude_finalize(&self.db, &self.volume, file_id, &target, final_size, verdict, now_ms)?;
-        self.settle_and_finish(file_id, end, now_ms)?;
+        let files = self.volume.files.as_ref();
+        let verdict = match verdict {
+            FinalizeVerdict::Ok => light_index::adopt_remuxed(files, &target),
+            refused => {
+                let _ = files.remove(&light_index::remuxed_path(&target));
+                refused
+            }
+        };
+        self.conclude(file_id, &target, final_size, verdict, now_ms)?;
         Ok(self.drain())
     }
 }

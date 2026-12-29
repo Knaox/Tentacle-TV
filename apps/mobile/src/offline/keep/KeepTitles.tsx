@@ -1,12 +1,11 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { OfflineKeepSheet } from "@tentacle-tv/core/generated/OfflineKeepSheet";
 import type { OfflineKeepTitle } from "@tentacle-tv/core/generated/OfflineKeepTitle";
 import { Icon, Panel, Press, Row, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
-import type { Say } from "../parts/words";
-import { seasonsOf } from "./keepWords";
+import { lineText, type Say } from "../parts/words";
 
 interface Props {
   sheet: OfflineKeepSheet;
@@ -26,7 +25,6 @@ export const KeepTitles = memo(function KeepTitles({ sheet, left, onToggle }: Pr
   const taken = sheet.titles.length - free.length;
   const count = free.filter((title) => !left.has(title.itemId)).length;
   const bySeason = sheet.scope === "series";
-  const seasons = useMemo(() => (bySeason ? seasonsOf(sheet.titles, t as Say) : []), [bySeason, sheet.titles, t]);
   const name = t(bySeason ? "sheetPickSeasons" : "sheetPickEpisodes");
   return (
     <>
@@ -37,7 +35,7 @@ export const KeepTitles = memo(function KeepTitles({ sheet, left, onToggle }: Pr
         <SheetScroll>
           <Title size="card">{name}</Title>
           {bySeason
-            ? seasons.map((season) => <Tick key={season.key} name={season.name} titles={season.titles} left={left} onToggle={onToggle} count />)
+            ? sheet.seasons.map((season) => <Tick key={season.key} name={lineText([season.name], t as Say)} titles={sheet.titles.filter((title) => season.itemIds.includes(title.itemId))} left={left} onToggle={onToggle} count />)
             : sheet.titles.map((title) => <Tick key={title.itemId} name={title.episode === null ? title.name : `${title.episode}. ${title.name}`} titles={[title]} left={left} onToggle={onToggle} />)}
         </SheetScroll>
       </Sheet>

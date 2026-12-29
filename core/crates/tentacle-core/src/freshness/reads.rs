@@ -276,6 +276,8 @@ pub const READS: &[Read] = &[
     read("offline.deviceView", 5, &[Kept]),
     read("offline.offlineHome", 5, &[Kept]),
     read("offline.transferSettings", 30, &[Kept]),
+    // Une échéance qui se compte en minutes.
+    read("offline.deletionText", 30, &[]),
     read("offline.keepCapabilities", 60, &[Rights, Server]),
     // ── Octave
     read("octave.playlistSharing", 60, &[Server, Rights]),

@@ -93,8 +93,8 @@ final class TransferPilot: NSObject {
     case "cellular":
       change(fileId, cellular: event.flag("allowed"))
     case "finalize":
-      guard let part = TransferPart(event.text("path")) else { return }
-      LightFinalizer.finalize(part.url) { verdict in
+      guard let source = TransferPart(event.text("path")), let target = TransferPart(event.text("remuxed")) else { return }
+      LightFinalizer.remux(source.url, to: target.url) { verdict in
         EngineMessage.send(["type": "finalized", "fileId": fileId, "verdict": verdict])
       }
     default:

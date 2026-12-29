@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import type { OfflineHomeCard } from "@tentacle-tv/core/generated/OfflineHomeCard";
 import { Button, FilmTitle, Scene, Txt, useKitSize, useSceneHeight } from "@/kit";
 import { usePlay } from "@/player/openPlayer";
-import { backdropOf, logoOf } from "../parts/localArt";
-import { EPISODE, nameText, timeText, type Say } from "../parts/words";
+import { artUri } from "../engine/deviceFiles";
+import { EPISODE, nameText, phraseText, type Say } from "../parts/words";
 
 /** Ce qu'on reprend, en grand : son image et son logo sont ceux gardés sur l'appareil. */
 export const HomeHero = memo(function HomeHero({ card }: { card: OfflineHomeCard }) {
@@ -22,11 +22,11 @@ export const HomeHero = memo(function HomeHero({ card }: { card: OfflineHomeCard
   const title = episode ? card.name.series : card.name.title;
   const facts = [
     episode ? nameText({ ...card.name, key: EPISODE }, say) : null,
-    card.minutesLeft === null ? null : t("offline:minutesToGo", { time: timeText(card.minutesLeft, say) }),
+    card.left === null ? null : phraseText(card.left, say),
   ].filter(Boolean).join(", ");
   return (
-    <Scene picture={backdropOf(card.itemId)} height={height} origin={`media:${card.detailId}`}>
-      <FilmTitle title={title} logo={logoOf(card.itemId)} max={pad ? 104 : 96} width={pad ? 620 : undefined} />
+    <Scene picture={artUri(card.art.backdrop)} height={height} origin={`media:${card.detailId}`}>
+      <FilmTitle title={title} logo={artUri(card.art.logo)} max={pad ? 104 : 96} width={pad ? 620 : undefined} />
       <Txt tone="ink2" style={st.lead}>{facts || t(begun ? "offline:homeResume" : "offline:homeStart")}</Txt>
       <View style={st.gestures}>
         <Button kind="action" size="big" icon="play-fill" label={`${t(begun ? "offline:homeResumeButton" : "offline:play")} ${title}`} onPressIn={play.aim} onPress={play.open}>

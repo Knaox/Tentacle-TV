@@ -35,7 +35,7 @@ const RETRY_TIMEOUT_MS = 20_000;
 /** Avant que le moteur ait parlé : rien n'est sondé, le serveur est tenu pour joignable. */
 const UNHEARD: ConnectivityView = {
   state: "checking", manual: false, reachable: null, reason: null, case: null, copy: null, linkQuality: "fast",
-  network: null, migration: null, migrationWords: null, retry: null,
+  network: null, migration: null, migrationWords: null, retry: null, occasion: null,
 };
 
 let view: ConnectivityView = UNHEARD;
@@ -52,8 +52,7 @@ function publish(): void {
 }
 
 function hear(next: ConnectivityView): void {
-  // Le serveur vient de répondre, son retour attend sa confirmation : la cause d'hier se dit jusque-là.
-  view = next.copy === null && isOffline(next.state) ? { ...next, case: view.case, copy: view.copy } : next;
+  view = next;
   publish();
 }
 

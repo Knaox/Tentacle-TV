@@ -2,6 +2,7 @@
 //!
 //! - `device` : ce que CET appareil lit sans personne pour transcoder ;
 //! - `sheet` : les versions, les titres du lot, les pistes, et ce qu'on y perd ;
+//! - `hints` : ce qu'on y perd, en phrases, et les saisons d'une série ;
 //! - `versions` : celles qu'il vaut la peine de proposer ;
 //! - `choice` : un choix de la feuille, en entrées de la mise en file.
 //!
@@ -9,6 +10,7 @@
 
 pub mod choice;
 pub mod device;
+pub mod hints;
 pub mod sheet;
 #[cfg(test)]
 mod tests;

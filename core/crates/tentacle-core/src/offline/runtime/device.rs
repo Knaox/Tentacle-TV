@@ -5,7 +5,7 @@
 //! Un ordinateur ne dit rien ici : il garde les réglages donnés à l'ouverture (`EngineLimits`).
 
 use super::step::{announce_changed, step};
-use super::{local, purge, resume_tokens, returns, verdicts, wake};
+use super::{expiry, follow, hevc_repair, local, purge, resume_tokens, returns, verdicts, wake};
 use crate::connectivity;
 use crate::context::CoreContext;
 use crate::offline::engine::db::setting_get;
@@ -42,6 +42,13 @@ pub(super) fn pulls(context: &CoreContext) -> bool {
         let facts = state.device.facts;
         facts.is_some_and(|facts| facts.system == OfflineSystem::Android)
     })
+}
+
+impl DeviceState {
+    /// Le système de l'appareil ; `None` : un ordinateur.
+    pub(super) fn system(&self) -> Option<OfflineSystem> {
+        self.facts.map(|facts| facts.system)
+    }
 }
 
 /// Le réseau de l'appareil ; `None` : il n'en a rien dit (un ordinateur).
@@ -122,6 +129,12 @@ pub fn tell(context: &CoreContext, facts: OfflineDeviceFacts) {
     if came_back {
         returns::on_return(context, false);
     }
+    if came_back || facts.behind {
+        follow::place_changed(context, facts.behind);
+    }
+    if came_back {
+        expiry::watch(context);
+    }
 }
 
 /// « Continuer en données mobiles », jusqu'au prochain Wi-Fi.
@@ -179,8 +192,10 @@ pub(super) fn opened(context: &CoreContext) {
         state.device.offline = false;
     });
     resume_tokens::adopt(context);
+    hevc_repair::run(context);
     apply(context);
     returns::on_return(context, true);
+    expiry::watch(context);
 }
 
 /// Un titre gardé se regarde, ou ne se regarde plus : la sonde périodique se tait le temps du film, elle réveillerait le
