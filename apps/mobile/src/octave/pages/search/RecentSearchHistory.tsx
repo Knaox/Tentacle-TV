@@ -4,27 +4,27 @@
  */
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { OctaveSearchHistory } from "@tentacle-tv/api-client";
-import { recentTracksOf } from "@tentacle-tv/shared/octave";
 import { Section } from "@/kit";
 import { Sheet } from "@/kit/shell";
 import { ConfirmBody } from "../../playlists/sheets/ConfirmSheet";
 import { usePagesPlayer } from "../env/pagesPlayer";
 import { playFrom } from "../env/playFrom";
 import { Artwork } from "../ui/Artwork";
+import { artOf } from "../ui/rowArt";
+import type { SearchHomePage } from "./SearchHome";
+import type { SearchHistoryGestures } from "./searchHistory";
 import { SearchLine } from "./SearchLine";
 
 interface Props {
-  recents: readonly string[];
-  history: OctaveSearchHistory;
+  page: SearchHomePage;
+  history: SearchHistoryGestures;
   onSearch: (text: string) => void;
 }
 
-export const RecentSearchHistory = memo(function RecentSearchHistory({ recents, history, onSearch }: Props) {
+export const RecentSearchHistory = memo(function RecentSearchHistory({ page: { recents, tracks, inAccount }, history, onSearch }: Props) {
   const { t } = useTranslation("music");
   const player = usePagesPlayer();
   const [asking, setAsking] = useState(false);
-  const tracks = recentTracksOf(history.history);
   const all = { more: t("searchHistory.clearAll"), onMore: () => setAsking(true) };
   return (
     <>
@@ -37,9 +37,9 @@ export const RecentSearchHistory = memo(function RecentSearchHistory({ recents, 
       ) : null}
       {tracks.length > 0 ? (
         <Section title={t("searchHistory.tracksTitle")} {...(recents.length === 0 ? all : null)}>
-          {tracks.map(({ track }) => (
+          {tracks.map((track) => (
             <SearchLine
-              key={track.key} art={<Artwork url={track.artworkUrl} size={46} />} title={track.title} note={track.artists.map((artist) => artist.name).join(", ")}
+              key={track.key} art={<Artwork url={track.artworkUrl} art={artOf(track)} size={46} />} title={track.title} note={track.artists.map((artist) => artist.name).join(", ")}
               label={t("track.play", { title: track.title })} onPress={() => playFrom(player, [track], 0, null)}
               side={{ icon: "x-bold", label: t("searchHistory.forgetTrack", { title: track.title }), onPress: () => history.forgetTrack(track.key) }}
             />
@@ -48,7 +48,7 @@ export const RecentSearchHistory = memo(function RecentSearchHistory({ recents, 
       ) : null}
       <Sheet visible={asking} onClose={() => setAsking(false)}>
         <ConfirmBody
-          icon="trash-regular" title={t("searchHistory.clearTitle")} text={t(history.scope === "account" ? "searchHistory.clearMessage" : "searchHistory.clearMessageDevice")} confirm={t("searchHistory.clearAll")}
+          icon="trash-regular" title={t("searchHistory.clearTitle")} text={t(inAccount ? "searchHistory.clearMessage" : "searchHistory.clearMessageDevice")} confirm={t("searchHistory.clearAll")}
           onCancel={() => setAsking(false)} onConfirm={() => { setAsking(false); history.clearAll(); }}
         />
       </Sheet>

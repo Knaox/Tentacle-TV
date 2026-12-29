@@ -6,8 +6,6 @@
 import { useCallback, useMemo, type ReactElement, type ReactNode } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { ReorderBlock } from "@tentacle-tv/api-client";
-import type { ListRow } from "@tentacle-tv/shared/octave";
 import { useSettledColor } from "@/kit";
 import { PullGuard } from "@/kit/navigation/PullGuard";
 import type { OctavePageScroll } from "../../layout/useOctavePageScroll";
@@ -17,6 +15,7 @@ import { SELECTION_BAR_ROOM } from "../../pages/selection/useTrackSelection";
 import { usePageRoom } from "../../pages/ui/MusicPage";
 import { TRACK_ROW_HEIGHT } from "../../pages/ui/TrackRow";
 import { ReorderList, type ReorderSlot } from "../../reorder/ReorderList";
+import type { ListReorder, ListRow } from "../data/useListPage";
 import { ReorderRow } from "./ReorderRow";
 
 interface Props {
@@ -26,7 +25,7 @@ interface Props {
   header: ReactElement;
   footer?: ReactElement | null;
   /** `null` : pas de glisser ici (serveur d'avant, liste d'un autre) ; sinon pourquoi il est bloqué, ou rien. */
-  reorder: { block: ReorderBlock | null; onMove: (from: number, to: number) => void } | null;
+  reorder: ListReorder | null;
   /** Le mode « Modifier » : la seule porte des poignées et des cases. */
   editing: boolean;
   selected: ReadonlySet<string>;

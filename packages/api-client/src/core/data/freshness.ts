@@ -93,6 +93,9 @@ export function tellNews(news: StaleNews, event: { about: readonly FreshnessSubj
   }
 }
 
+/** Une liste se nomme « playlist:<id> » ; le moteur parle parfois de la même playlist par son seul identifiant. */
+const LIST = "playlist:";
+
 /** Le dernier rang où ce sujet s'est périmé pour cette question : tout entier, ou pour ce qu'elle nomme. */
 function perishedAt(policy: ReadPolicy, intent: AnyIntent | null, subject: FreshnessSubject, news: StaleNews): number {
   const whole = news.about.get(subject) ?? 0;
@@ -100,7 +103,9 @@ function perishedAt(policy: ReadPolicy, intent: AnyIntent | null, subject: Fresh
   if (!names) return whole;
   const mine = policy.named && intent ? at(intent, policy.named) : null;
   // Une lecture qui ne nomme rien (la liste des playlists) parle de toutes.
-  return Math.max(whole, mine === null ? Math.max(...names.values()) : (names.get(mine) ?? 0));
+  if (mine === null) return Math.max(whole, ...names.values());
+  const bare = mine.startsWith(LIST) ? names.get(mine.slice(LIST.length)) : undefined;
+  return Math.max(whole, names.get(mine) ?? 0, bare ?? 0);
 }
 
 /** Cette réponse montre-t-elle un de ces titres ? Leurs identifiants y sont écrits tels quels. */

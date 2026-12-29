@@ -32,6 +32,42 @@ pub(super) const OCTAVE: &[Read] = &[
     ),
     read("octave.music:searchHistory", 30, &[MusicSearches]),
     read("octave.orderPending", 5, &[MusicOrders]),
+    // Une liste ouverte (`octave/lists/page`) : le moteur la tient, et ne redemande que ce qui a vraiment changé. `key` :
+    // « liked » ou `playlist:<id>` ; une annonce qui nomme la playlist par son identifiant seul la vise aussi.
+    read(
+        "octave.listPage",
+        30,
+        &[
+            MusicPlaylists,
+            MusicLikes,
+            MusicLibrary,
+            MusicOrders,
+            MusicPending,
+            MusicEnrich,
+            Extensions,
+        ],
+    )
+    .named("key"),
+    read(
+        "octave.listShown",
+        30,
+        &[
+            MusicPlaylists,
+            MusicLikes,
+            MusicLibrary,
+            MusicOrders,
+            MusicPending,
+            MusicEnrich,
+        ],
+    )
+    .named("key"),
+    read("octave.trackGestures", 60, &[Extensions, Rights, Server]),
+    read("octave.playlistChooser", 60, &[MusicPlaylists, MusicShelves]),
+    read(
+        "octave.collectionMenu",
+        60,
+        &[MusicShelves, MusicPlaylists, Rights, Server],
+    ),
     read("octave.pageSuggestions", 60, &[MusicPlaylists]),
     // Les mêmes, leurs rangées prêtes à dessiner (`octave/rows`) : ce qu'une page demande.
     read("octave.musicRows:home", 60, &[MusicLibrary, MusicPlaylists]).kept(),
@@ -102,6 +138,25 @@ pub(super) const OCTAVE: &[Read] = &[
     read("octave.extensionRows:moods", 300, &[Extensions]).at_launch(),
     read("octave.extensionRows:mood", 300, &[Extensions, MusicLibrary]),
     read("octave.extensionRows:search", 60, &[MusicLibrary, MusicReleases]).kept_shortly(),
+    // Une page composée : ses rangées, plus ce que la page en dit (`octave/entity`).
+    read(
+        "octave.entityView:album",
+        60,
+        &[Extensions, MusicLibrary, MusicReleases],
+    )
+    .kept(),
+    read(
+        "octave.entityView:artist",
+        60,
+        &[Extensions, MusicLibrary, MusicReleases],
+    )
+    .kept(),
+    read("octave.entityView:playlist", 300, &[Extensions, MusicLibrary]).kept(),
+    read("octave.entityView:mood", 300, &[Extensions, MusicLibrary]),
+    read("octave.entityView:homeMix", 60, &[MusicLibrary]).kept(),
+    // Une recherche se complète d'elle-même (`octave.searchChanged`) ; la bibliothèque qui change la fait relire.
+    read("octave.searchView", 60, &[MusicLibrary, MusicReleases, Extensions]),
+    read("octave.searchHome", 30, &[MusicSearches]),
     read("octave.waitingOwned", 60, &[MusicPending, MusicLibrary]),
     read("octave.artworkAccess", 3_600, &[Server]),
     // La musique gardée du téléphone ; ses marques, ses boutons et sa file arrivent par évènements.
