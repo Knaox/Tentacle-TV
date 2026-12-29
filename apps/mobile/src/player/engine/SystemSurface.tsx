@@ -149,6 +149,8 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
           teller.tell(number, { seeking: false, positionSeconds: currentTime }, { kind: "seekLanded", seconds: currentTime });
         }}
         onPlaybackStateChanged={IOS ? heardState : undefined}
+        // Casque débranché : AVPlayer s'arrête de lui-même, ExoPlayer le dit seulement.
+        onAudioBecomingNoisy={IOS ? undefined : () => onPausedByItself(true)}
         onEnd={() => teller.tell(number, { phase: "ended" }, { kind: "ended" })}
         onError={(error) => {
           // Tombé pendant un saut, le lecteur d'Android en est resté à l'endroit quitté (celui d'Apple dit où il allait) : le film se
