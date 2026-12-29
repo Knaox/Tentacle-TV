@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "expo-router";
-import { useCorePrefetch, useRecoCardHold } from "@tentacle-tv/api-client";
+import { useCorePrefetch } from "@tentacle-tv/api-client";
 import { useLook } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { FicheFaceProvider } from "@/components/detail/ficheFace";
@@ -53,8 +53,6 @@ export const TitleSheetHost = memo(function TitleSheetHost() {
     setShown(ask);
   }, [ask]);
   const body = ask ?? shown;
-  // Un titre jugé ne quitte sa rangée qu'une fois la feuille refermée (« Pour vous » d'aujourd'hui).
-  useRecoCardHold(ask ? nameOf(ask) : null);
   // Sans affiche sur la carte, celle que le moteur trouve pour la feuille : elle en porte alors les couleurs.
   const [found, setFound] = useState<{ name: string; poster: string } | null>(null);
   const poster = body ? body.poster ?? (found?.name === nameOf(body) ? found.poster : null) : null;

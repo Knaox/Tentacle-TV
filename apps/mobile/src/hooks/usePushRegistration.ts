@@ -1,7 +1,5 @@
 import { useCallback, useEffect } from "react";
 import { useRootNavigationState } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { NOTIFICATION_LIVE_KEYS } from "@tentacle-tv/api-client";
 import type { StorageAdapter } from "@tentacle-tv/api-client";
 import { useOpenNotification } from "@/notifications/useOpenNotification";
 import { useRegisterDevice } from "@/notifications/useRegisterDevice";
@@ -33,7 +31,6 @@ export function PushRegistrationSync({
   // `/api/push` ; l'abonnement du compte de l'appareil reste celui d'avant.
   const token = readActiveProfile(storage) ? null : storage.getItem("tentacle_token");
   const register = useRegisterDevice();
-  const queryClient = useQueryClient();
   // expo-router refuse de naviguer avant le montage de la racine : le tap de
   // démarrage à froid attend qu'elle existe.
   const navReady = !!useRootNavigationState()?.key;
@@ -45,8 +42,7 @@ export function PushRegistrationSync({
   }, [serverUrl, token, register]);
 
   // Tap sur une notification → la MÊME ouverture que la cloche
-  // (`useOpenNotification`). La donnée fraîche est invalidée avant d'arriver :
-  // la fiche et la cloche se rechargent.
+  // (`useOpenNotification`).
   const open = useOpenNotification();
   const markRead = useMarkReadMobile().mutate;
   const handleTap = useCallback(
@@ -55,14 +51,11 @@ export function PushRegistrationSync({
       if (data?.notificationId) markRead(data.notificationId);
       // Balayée (iOS) : rien à ouvrir.
       if (data?.actionIdentifier === DISMISS_ACTION_IDENTIFIER) return;
-      for (const queryKey of NOTIFICATION_LIVE_KEYS) {
-        void queryClient.invalidateQueries({ queryKey: [...queryKey] });
-      }
       // « Vous regardez encore ? » (notification locale du lecteur) : revenir à l'app suffit, le lecteur y est.
       if (data?.type === STILL_WATCHING_NOTICE_TYPE) return;
       await open({ type: data?.type, refId: data?.refId ?? null, target: data?.target, itemId: data?.itemId }, "push");
     },
-    [queryClient, open, markRead],
+    [open, markRead],
   );
 
   // Le centre du système et le serveur d'accord (balayée = lue, lue ailleurs = retirée, pastille).
