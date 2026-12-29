@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { ComponentProps } from "react";
 import type { Feather } from "@expo/vector-icons";
-import {
-  detailText, problemCopyText,
-  type ProblemActionKey, type ProblemIcon, type ProblemModel,
-} from "@tentacle-tv/shared";
+import type { ProblemActionKey } from "@tentacle-tv/core/generated/ProblemActionKey";
+import type { ProblemDetail } from "@tentacle-tv/core/generated/ProblemDetail";
+import type { ProblemIcon } from "@tentacle-tv/core/generated/ProblemIcon";
+import type { ProblemModel } from "@tentacle-tv/core/generated/ProblemModel";
 
 type FeatherName = ComponentProps<typeof Feather>["name"];
 
@@ -44,21 +44,30 @@ export interface ProblemText {
   code: string;
 }
 
-/** Le modèle, mis en mots dans la langue de l'interface. */
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/** Une ligne des détails : une valeur peut être elle-même une phrase à traduire (la forme du flux). */
+function detailLine({ key, values }: ProblemDetail, tr: Translate): string {
+  const said = Object.entries(values).map(([name, value]) => [name, typeof value === "string" && value.startsWith("errors:") ? tr(value) : value]);
+  return tr(key, Object.fromEntries(said));
+}
+
+/** Le modèle, mis en mots dans la langue de l'interface. Rien n'est demandé au moteur : l'écran de plantage passe aussi par ici. */
 export function useProblemText(model: ProblemModel): ProblemText {
   const { t } = useTranslation("errors");
   return useMemo(() => {
-    const tr = (key: string, values?: Record<string, string | number>) => t(key, values);
+    const tr: Translate = (key, values) => t(key, values);
     const title = tr(model.titleKey);
     const reason = tr(model.reasonKey, model.values);
     const hint = model.hintKey ? tr(model.hintKey, model.values) : null;
+    const details = model.details.map((detail) => detailLine(detail, tr));
     return {
       title,
       reason,
       hint,
       actions: model.actions.map((action) => ({ key: action.key, label: tr(action.labelKey) })),
-      details: model.details.map((detail) => detailText(detail, tr)),
-      copy: [problemCopyText(model, tr), tr("supportCode", { code: model.code })].join("\n"),
+      details,
+      copy: [title, reason, ...details, tr("supportCode", { code: model.code })].join("\n"),
       announcement: [title, reason, hint].filter(Boolean).join(" "),
       code: tr("supportCode", { code: model.code }),
     };
