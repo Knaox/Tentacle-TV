@@ -6,7 +6,7 @@ use super::reads::{Read, read, rule};
 
 pub(super) const OCTAVE: &[Read] = &[
     read("octave.playlistSharing", 60, &[Server, Rights]),
-    read("octave.music:status", 60, &[MusicLibrary]),
+    read("octave.music:status", 60, &[MusicLibrary]).kept(),
     read("octave.music:home", 60, &[MusicLibrary, MusicPlaylists]).at_launch(),
     read("octave.music:albums", 60, &[MusicLibrary]),
     read("octave.music:album", 60, &[MusicLibrary]),
@@ -18,7 +18,9 @@ pub(super) const OCTAVE: &[Read] = &[
     read("octave.music:liked", 30, &[MusicLikes, MusicLibrary]),
     read("octave.music:playlists", 60, &[MusicPlaylists]),
     read("octave.music:playlist", 30, &[MusicPlaylists, MusicLibrary]).named("id"),
-    read("octave.music:listPrefs", 30, &[MusicOrders]).named("key"),
+    read("octave.music:listPrefs", 30, &[MusicOrders])
+        .kept_always()
+        .named("key"),
     read("octave.music:playlistMembers", 15, &[MusicPlaylists]).named("id"),
     read("octave.music:playlistMemberCandidates", 60, &[]),
     read("octave.music:playlistShare", 15, &[Sharing]),
@@ -33,21 +35,24 @@ pub(super) const OCTAVE: &[Read] = &[
     read("octave.pageSuggestions", 60, &[MusicPlaylists]),
     // Les mêmes, leurs rangées prêtes à dessiner (`octave/rows`) : ce qu'une page demande.
     // `.at_launch()` viendra avec la page d'accueil : aujourd'hui son cache TypeScript la garde déjà.
-    read("octave.musicRows:home", 60, &[MusicLibrary, MusicPlaylists]),
-    read("octave.musicRows:albums", 60, &[MusicLibrary]),
-    read("octave.musicRows:album", 60, &[MusicLibrary]),
-    read("octave.musicRows:artists", 60, &[MusicLibrary]),
-    read("octave.musicRows:artist", 60, &[MusicLibrary]),
+    read("octave.musicRows:home", 60, &[MusicLibrary, MusicPlaylists]).kept(),
+    read("octave.musicRows:albums", 60, &[MusicLibrary]).kept(),
+    read("octave.musicRows:album", 60, &[MusicLibrary]).kept(),
+    read("octave.musicRows:artists", 60, &[MusicLibrary]).kept(),
+    read("octave.musicRows:artist", 60, &[MusicLibrary]).kept(),
     read("octave.musicRows:search", 60, &[MusicLibrary]),
     read("octave.musicRows:byMbid", 60, &[MusicLibrary]),
-    read("octave.musicRows:liked", 30, &[MusicLikes, MusicLibrary]),
-    read("octave.musicRows:playlists", 60, &[MusicPlaylists]),
-    read("octave.musicRows:playlist", 30, &[MusicPlaylists, MusicLibrary]).named("id"),
+    read("octave.musicRows:liked", 30, &[MusicLikes, MusicLibrary]).kept_always(),
+    read("octave.musicRows:playlists", 60, &[MusicPlaylists]).kept_always(),
+    read("octave.musicRows:playlist", 30, &[MusicPlaylists, MusicLibrary])
+        .kept_always()
+        .named("id"),
     read(
         "octave.musicRows:shelves",
         60,
         &[MusicShelves, MusicPlaylists, MusicLibrary],
-    ),
+    )
+    .kept_always(),
     read("octave.musicRows:enrich", 60, &[MusicEnrich]).named("id"),
     // L'extension de musique : qui elle est, ce qu'elle a ailleurs. Ses rangées disent ce que la bibliothèque a : elles se
     // relisent quand elle change, sans rien redemander à l'extension (`rows/memory.rs`).
@@ -63,13 +68,13 @@ pub(super) const OCTAVE: &[Read] = &[
     read("octave.extension:suggest", 60, &[]),
     read("octave.extension:radio", 60, &[]),
     rule("octave.extension:searchMerge"),
-    read("octave.extensionRows:pending", 60, &[MusicPending, Extensions]),
-    read("octave.extensionRows:album", 60, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:artist", 60, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:playlist", 300, &[Extensions, MusicLibrary]),
+    read("octave.extensionRows:pending", 60, &[MusicPending, Extensions]).kept_always(),
+    read("octave.extensionRows:album", 60, &[Extensions, MusicLibrary]).kept(),
+    read("octave.extensionRows:artist", 60, &[Extensions, MusicLibrary]).kept(),
+    read("octave.extensionRows:playlist", 300, &[Extensions, MusicLibrary]).kept(),
     read("octave.extensionRows:moods", 300, &[Extensions]),
     read("octave.extensionRows:mood", 300, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:search", 60, &[MusicLibrary]),
+    read("octave.extensionRows:search", 60, &[MusicLibrary]).kept_shortly(),
     read("octave.waitingOwned", 60, &[MusicPending, MusicLibrary]),
     read("octave.artworkAccess", 3_600, &[Server]),
 ];
