@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-native", () => ({ Linking: { openURL: vi.fn() } }));
-vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: vi.fn() } }));
+vi.mock("./openLibraryTitle", () => ({ openLibraryTitle: vi.fn() }));
 
 const { createBridgeHandler, trailerCatalogHref } = await import("./pluginBridge");
 const { buildHostBridgeScript } = await import("./pluginHostBridgeScript");
