@@ -18,6 +18,7 @@ use crate::context::CoreContext;
 use crate::door::Event;
 use crate::octave::door::OctaveEvent;
 use crate::octave::net;
+use crate::octave::playability::learned_states;
 use crate::octave::queue::{QueueItem, current_item};
 use crate::octave::state::OctaveState;
 use crate::octave::track::TrackRef;
@@ -270,9 +271,12 @@ fn execute(context: &CoreContext, effect: Effect) {
         Effect::Unavailable(track) => context
             .events
             .emit(&Event::Octave(OctaveEvent::TrackUnavailable { track })),
-        Effect::Learned(key) => context
-            .events
-            .emit(&Event::Octave(OctaveEvent::PlayabilityLearned { keys: vec![key] })),
+        Effect::Learned(keys) => {
+            let states = context.read_state(|octave: &OctaveState| learned_states(&keys, &octave.book));
+            context
+                .events
+                .emit(&Event::Octave(OctaveEvent::PlayabilityLearned { keys, states }));
+        }
         // Ce que le lecteur dit à l'extension de musique : jamais bloquant, jamais une erreur.
         Effect::Prefetch { .. } | Effect::ExternalPlayed(_) => {
             #[cfg(test)]

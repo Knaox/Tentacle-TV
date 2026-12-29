@@ -32,6 +32,7 @@ import { useMusicCapability } from "./useMusicLibrary";
 import { markListPrefsSaving } from "./useMusicListOrder";
 import { sendOrderWrite } from "./orderOutbox/orderOutbox";
 import { orderOutboxApi, readShelves } from "./orderOutbox/orderOutboxApi";
+import { musicRows, undressed } from "./rowsPort";
 
 /** Un élément d'une rubrique, tel qu'un geste le reçoit. */
 export type MusicShelfSubject =
@@ -40,7 +41,7 @@ export type MusicShelfSubject =
   | { section: "playlists"; item: MusicShelfPlaylist };
 
 export const musicShelfApi = {
-  shelves: (signal?: AbortSignal) => tentacleApiFetch<MusicLibraryShelves>(MUSIC_SHELF_ROUTES.shelves, { signal }),
+  shelves: (signal?: AbortSignal) => musicRows({ call: "shelves" }, () => tentacleApiFetch<MusicLibraryShelves>(MUSIC_SHELF_ROUTES.shelves, { signal })),
   favorite: (request: MusicShelfFavoriteRequest) =>
     tentacleApiFetch<MusicShelfFavoriteOutcome>(MUSIC_SHELF_ROUTES.favorite, { method: "PUT", body: JSON.stringify(request) }),
   order: (section: MusicShelfSection, keys: readonly string[]) =>
@@ -102,10 +103,10 @@ function requestOf(subject: MusicShelfSubject, favorite: boolean): MusicShelfFav
   if (!external) return null;
   if (subject.section === "albums") {
     const { tracks: _tracks, description: _description, ...album } = subject.item;
-    return { section: "albums", external, album, favorite };
+    return { section: "albums", external, album: undressed(album), favorite };
   }
   const { topTracks: _top, albums: _albums, ...artist } = subject.item;
-  return { section: "artists", external, artist, favorite };
+  return { section: "artists", external, artist: undressed(artist), favorite };
 }
 
 /** Les favoris en cache après un geste (retiré, ou ajouté s'il n'y était pas). Exportée pour les tests. */

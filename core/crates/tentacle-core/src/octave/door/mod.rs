@@ -36,7 +36,8 @@ use crate::door::Refusal;
 
 pub use account::{DeclaredAsk, DeclaredTold, MusicRightsTold, TrackKeyTold};
 pub use device_settings::{DeviceSettingsAsk, DeviceSettingsKeys, DeviceSettingsTold};
-pub use events::OctaveEvent;
+pub use events::{FavoriteChange, OctaveEvent};
+pub(in crate::octave) use extension::extension as extension_answer;
 pub(crate) use extension::music_event;
 pub use extension::{ExtensionCall, MusicEventTold};
 pub use library::{SearchHistoryAsk, SearchHistoryTold, ShelvesAsk, ShelvesTold};
@@ -85,6 +86,7 @@ use super::pages::{PageAsk, PageTold};
 use super::player::EngineEvent;
 use super::queue::QueueGesture;
 use super::resume::SavedPlayback;
+use super::rows;
 use super::selection::RemovalPlan;
 
 /// Ce qu'un client demande à ce domaine. Les charges sont en boîte : une
@@ -235,6 +237,18 @@ pub enum OctaveIntent {
     /// La musique elle-même : bibliothèque, playlists, favoris, source d'un titre, rapport
     /// d'écoute — par le serveur Tentacle, ou par Jellyfin en direct (`call` dit quoi).
     Music(Box<MusicCall>),
+    /// Une liste de la bibliothèque, ses RANGÉES PRÊTES à dessiner (`octave/rows`) : la forme du contrat, et sur chacune sa
+    /// lisibilité, sa pochette. Ce qu'une page demande ; hors ligne, un refus.
+    MusicRows(Box<MusicCall>),
+    /// Une liste de l'extension de musique, ses rangées prêtes : en plus, ce que la bibliothèque a déjà y est reconnu.
+    ExtensionRows(Box<ExtensionCall>),
+    /// Ce qui se joint à l'adresse d'une pochette du serveur de la session (`artwork.ours`).
+    ArtworkAccess,
+    /// Une liste s'affiche : les clés de ses rangées dont on ne sait pas encore si elles se lisent (vingt au plus servent).
+    /// L'extension est sondée ; ce qui s'apprend arrive par `octave.playabilityLearned`, et la file le sait.
+    ProbePlayability { keys: Vec<String> },
+    /// Les attentes de cette liste (« liked », ou une playlist) que la bibliothèque a déjà.
+    WaitingOwned { list: String },
     /// L'extension qui rend la musique hors bibliothèque : qui elle est, ses gestes (cœur,
     /// playlist), sa liste d'attente, ses vues, sa radio (`call` dit quoi).
     Extension(Box<ExtensionCall>),
@@ -336,6 +350,11 @@ pub enum OctaveAnswer {
     /// La réponse a la forme du contrat de musique (`MusicStatus`, `MusicAlbumPage`,
     /// `MusicPlaylistDetail`… de `@tentacle-tv/shared/music`), selon l'appel.
     Music(#[ts(type = "unknown")] Value),
+    MusicRows(#[ts(type = "unknown")] Value),
+    ExtensionRows(#[ts(type = "unknown")] Value),
+    ArtworkAccess(super::rows::cover::ArtworkAccess),
+    ProbePlayability,
+    WaitingOwned(Vec<super::rows::waiting::WaitingOwned>),
     /// La forme du contrat des extensions (`ExternalActionOutcome`, `PendingMusicResponse`…), selon l'appel.
     Extension(#[ts(type = "unknown")] Value),
     MusicEvent(MusicEventTold),
@@ -451,6 +470,16 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
             OctaveAnswer::MusicMoment(Box::new(player::player_state(context)))
         }
         OctaveIntent::Music(call) => OctaveAnswer::Music(net::run(context, *call).await?),
+        OctaveIntent::MusicRows(call) => OctaveAnswer::MusicRows(rows::music_rows(context, *call).await?),
+        OctaveIntent::ExtensionRows(call) => OctaveAnswer::ExtensionRows(rows::extension_rows(context, *call).await?),
+        OctaveIntent::ArtworkAccess => OctaveAnswer::ArtworkAccess(rows::cover::artwork_access(context)?),
+        OctaveIntent::ProbePlayability { keys } => {
+            super::playability::probe::probe(context, keys);
+            OctaveAnswer::ProbePlayability
+        }
+        OctaveIntent::WaitingOwned { list } => {
+            OctaveAnswer::WaitingOwned(rows::waiting::waiting_owned(context, &list).await?)
+        }
         OctaveIntent::Extension(call) => OctaveAnswer::Extension(extension::extension(context, *call).await?),
         OctaveIntent::MusicEvent { event } => OctaveAnswer::MusicEvent(extension::music_event(context, &event)),
         OctaveIntent::Page(ask) => OctaveAnswer::Page(super::pages::page(*ask)),

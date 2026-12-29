@@ -1,6 +1,7 @@
 // Octave : la musique de la bibliothèque Jellyfin (capacité `music.library`) —
 // recherche, albums, artistes, accueil, cœur, playlists, sources, direct.
 export { musicApi, type MusicAlbumSort } from "../music/musicApi";
+export { giveMusicRowsToEngine, musicRowsPort, type MusicRowsPort } from "../music/rowsPort";
 export { MUSIC_KEY, musicKeys } from "../music/musicQueryKeys";
 export { withFavorites, likedAfter, insertedEntries, movedEntries, removedEntry } from "../music/musicCachePatch";
 export {

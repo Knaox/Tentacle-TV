@@ -6,6 +6,7 @@
 //! - `writes` : les GESTES — ce qu'ils changent, et la lecture que leur réponse remplace déjà ;
 //! - `views` : les demandes que le bureau COMPOSE de plusieurs intentions, sous leur nom à lui ;
 //! - `stale` : l'évènement qui dit ce qui vient de se périmer (`freshness/stale`, `freshness/everything`) ;
+//! - `music` : la musique qui change ailleurs (`music:*`), en rafale ou après une coupure du canal ;
 //! - `launch` : la dernière réponse des lectures du premier écran, gardée pour l'ouverture suivante.
 //!
 //! Ajouter une lecture ou un geste : une ligne dans `reads` ou `writes`. Sans ligne, une réponse vaut
@@ -13,6 +14,7 @@
 
 pub mod key;
 pub mod launch;
+pub mod music;
 pub mod reads;
 pub mod stale;
 pub mod views;
@@ -80,6 +82,12 @@ pub enum Subject {
     MusicLikes,
     MusicShelves,
     MusicSearches,
+    /// Le tri et l'ordre gardés d'une liste de titres.
+    MusicOrders,
+    /// Les titres hors bibliothèque que le compte attend.
+    MusicPending,
+    /// L'état d'« Enrichir » d'une playlist.
+    MusicEnrich,
     /// Ce qui est gardé sur l'appareil.
     Kept,
     Administration,
@@ -114,6 +122,9 @@ pub struct FreshnessRead {
     pub titles: Titles,
     /// Gardée pour l'ouverture suivante.
     pub launch: bool,
+    /// Le champ de la question qui NOMME ce dont elle parle (la playlist) : une annonce qui en nomme une autre ne la périme pas.
+    #[serde(default, deserialize_with = "crate::wire::fixed")]
+    pub named: Option<crate::wire::FixedStr>,
 }
 
 /// Un geste dont la réponse EST la réponse d'une lecture, déjà relue.
@@ -209,6 +220,12 @@ pub enum FreshnessEvent {
         about: Vec<Subject>,
         /// L'état de titres a changé : lesquels ; `[]` : on ne sait pas lesquels ; `null` : aucun.
         titles: Option<Vec<String>>,
+        /// De quoi exactement : des playlists (leur identifiant), des listes (leur clé). `null` : tout ce dont parle `about`.
+        #[serde(default)]
+        names: Option<Vec<String>>,
+        /// Un geste de CET appareil l'a changé : qui l'a fait le montre déjà.
+        #[serde(default)]
+        here: bool,
     },
     /// Les droits du compte ont changé : ce qui se montre se relit, tout le reste s'oublie.
     Rights,
@@ -227,6 +244,7 @@ fn table() -> FreshnessTable {
         about: read.about.to_vec(),
         titles: read.titles,
         launch: read.launch,
+        named: read.named,
     };
     let split = |split: &Split| FreshnessSplit {
         key: split.key,
@@ -264,5 +282,7 @@ pub fn handle(context: &CoreContext, intent: FreshnessIntent) -> Result<Freshnes
     })
 }
 
+#[cfg(test)]
+mod music_tests;
 #[cfg(test)]
 mod tests;

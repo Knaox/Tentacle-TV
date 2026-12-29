@@ -1,5 +1,5 @@
 //! CE QUI VIENT DE SE PÉRIMER — tiré de deux choses : ce que le cœur annonce déjà (`homeUpdate`, `userData`,
-//! `offline/changed`, la session, les capacités), et les gestes aboutis (`writes`).
+//! `offline/changed`, la session, les capacités, la musique : `music`), et les gestes aboutis (`writes`).
 //!
 //! L'ÉCHO : un geste de cet appareil annonce ses rangées tout de suite, puis le serveur Tentacle (ou la
 //! socket de Jellyfin) dit que « l'état du compte a changé » un peu plus tard, pour TOUTES ses rangées à la
@@ -7,11 +7,12 @@
 
 use super::key::IntentKey;
 use super::writes::WRITES;
-use super::{FreshnessEvent, Subject, reads::READS};
+use super::{FreshnessEvent, Subject, music, reads::READS};
 use crate::capabilities::{CapabilitiesEvent, FeaturesView};
 use crate::context::CoreContext;
 use crate::door::{Event, Intent};
 use crate::library::LibraryEvent;
+use crate::octave::door::OctaveEvent;
 use crate::offline::OfflineEvent;
 use crate::session::SessionEvent;
 
@@ -60,11 +61,22 @@ pub fn of_carousel(carousel: &str) -> (&'static [Subject], bool) {
     }
 }
 
-fn say(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<String>>) {
+fn say(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<String>>, names: Option<Vec<String>>) {
     if !about.is_empty() || titles.is_some() {
-        let event = FreshnessEvent::Stale { about, titles };
+        let here = context.read_state(|state: &StaleState| state.own);
+        let event = FreshnessEvent::Stale {
+            about,
+            titles,
+            names,
+            here,
+        };
         context.events.emit(&Event::Freshness(event));
     }
+}
+
+/// Une annonce qui nomme ce dont elle parle (une playlist, une liste) ; `None` : tout ce qui en parle.
+pub(super) fn announce_named(context: &CoreContext, about: Vec<Subject>, names: Option<Vec<String>>) {
+    say(context, about, None, names);
 }
 
 /// Une annonce, sans ce qu'un geste d'ici a déjà dit.
@@ -83,7 +95,7 @@ fn announce(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<Strin
         }
         (about.into_iter().filter(|subject| !echoed(subject)).collect(), None)
     });
-    say(context, about, titles);
+    say(context, about, titles, None);
 }
 
 /// Le serveur annonce que ceci a changé ailleurs.
@@ -138,6 +150,9 @@ fn on_session(context: &CoreContext, session: Option<&crate::session::SessionVie
         state.features = None;
         forget
     });
+    if forget {
+        music::forget(context);
+    }
     say_everything(context, forget);
 }
 
@@ -182,6 +197,11 @@ fn on_event(context: &CoreContext, event: &Event) {
             announce(context, vec![Subject::Libraries], Some(removed.clone()));
         }
         Event::Offline(OfflineEvent::Changed) => announce(context, vec![Subject::Kept], None),
+        Event::Octave(OctaveEvent::OrderSent { target }) => {
+            if let Some(news) = music::of_order(target) {
+                music::tell(context, news);
+            }
+        }
         Event::Capabilities(CapabilitiesEvent::Changed(view)) => on_features(context, view),
         Event::Session(SessionEvent::Changed { session }) => on_session(context, session.as_ref()),
         Event::Connectivity(crate::connectivity::ConnectivityEvent::Changed { .. }) => on_connectivity(context),
@@ -194,15 +214,17 @@ fn on_event(context: &CoreContext, event: &Event) {
 pub fn boot(context: &CoreContext) {
     let listener = context.clone();
     context.events.watch(move |event| on_event(&listener, event));
+    music::boot(context);
 }
 
 /// Ce qu'un geste change s'il aboutit ; `None` : une lecture, une règle, un geste qui s'annonce lui-même.
 pub(crate) fn changed_by(key: &IntentKey) -> Option<&'static [Subject]> {
     // Une intention que son champ range parmi les lectures n'est pas un geste.
-    let reading = key
-        .narrowed
-        .as_ref()
-        .is_some_and(|name| READS.iter().any(|read| read.key == name));
+    let reading = !key.written
+        && key
+            .narrowed
+            .as_ref()
+            .is_some_and(|name| READS.iter().any(|read| read.key == name));
     if reading {
         return None;
     }

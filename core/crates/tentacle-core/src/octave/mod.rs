@@ -29,6 +29,7 @@ pub mod queue;
 mod radio;
 pub mod resume;
 pub mod rights;
+pub mod rows;
 pub mod search_history;
 pub mod search_history_device;
 #[cfg(test)]

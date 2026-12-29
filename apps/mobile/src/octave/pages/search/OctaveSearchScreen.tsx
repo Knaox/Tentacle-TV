@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useKindResults, useOctaveSearchHistory, useOctaveSuggestions, useOwnedLists, useRevealedResults, useSharedLinkSearch } from "@tentacle-tv/api-client";
+import { useKindResults, useOctaveSearchHistory, useOctaveSuggestions, useRevealedResults, useSharedLinkSearch } from "@tentacle-tv/api-client";
 import { isEmptyLayout, layoutSearch, recentQueriesOf } from "@tentacle-tv/shared/octave";
 import { SearchField, Txt, useKitSize } from "@/kit";
 import { setShell, shellState, useShell } from "@/kit/shell/shellStore";
@@ -14,6 +14,7 @@ import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
 import { AlbumWarmupProvider, useAlbumWarmupPage } from "../env/albumWarmupScope";
 import { useMobileArtworkPreloader } from "../env/artworkPreload";
+import { useOwnedLists } from "../env/owned";
 import { useDeviceStore, useOctavePagesProvider } from "../env/pagesEnv";
 import { MusicHead } from "../ui/MusicHead";
 import { MusicPage, MusicScroll, usePageRoom } from "../ui/MusicPage";

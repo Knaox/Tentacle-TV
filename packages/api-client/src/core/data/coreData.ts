@@ -14,7 +14,7 @@ import { askCore, within } from "../askCore";
 import { onCoreDoorReady, whenCoreDoorSettled } from "../coreDoorStore";
 import { getCoreFeatures, subscribeCoreFeatures } from "../coreFeatures";
 import { coreKey, intentOfKey, type AnyIntent } from "./coreKey";
-import { indexTable, NO_TABLE, noNews, perishes, type FreshnessIndex, type StaleNews } from "./freshness";
+import { indexTable, NO_TABLE, noNews, perishes, tellNews, type FreshnessIndex, type StaleNews } from "./freshness";
 
 /** Les annonces d'un même geste arrivent d'un trait : le temps de les réunir. */
 export const NEWS_GATHER_MS = 50;
@@ -64,13 +64,13 @@ function createCoreData(client: QueryClient): CoreData {
     if (gestures > 0) return; // `gestureEnded` y revient
     const current = news;
     news = noNews();
-    if (current.about.size === 0 && current.titlesMoved === 0) return;
+    if (current.about.size === 0 && current.named.size === 0 && current.titlesMoved === 0) return;
     lastRead = Date.now();
     crowd += 1;
     void client.invalidateQueries({
       predicate: (query) => {
         const intent = intentOfKey(query.queryKey);
-        return intent !== null && perishes(index.policyOf(intent), query.state.data, current, askedAt.get(query) ?? 0);
+        return intent !== null && perishes(index.policyOf(intent), query.state.data, current, askedAt.get(query) ?? 0, intent);
       },
     });
   };
@@ -116,11 +116,7 @@ function createCoreData(client: QueryClient): CoreData {
       return;
     }
     order += 1;
-    for (const subject of event.about) news.about.set(subject, order);
-    if (event.titles) {
-      news.titlesMoved = order;
-      for (const id of event.titles) news.titles.set(id, order);
-    }
+    tellNews(news, event, order);
     gather();
   };
 

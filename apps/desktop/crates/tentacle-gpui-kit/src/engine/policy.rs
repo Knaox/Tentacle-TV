@@ -54,7 +54,7 @@ pub(super) fn settled() -> Duration {
 /// Cette demande dépend-elle de ce qui vient de changer ? PUR.
 fn perishes(view: &FreshnessView, event: &FreshnessEvent) -> bool {
     match event {
-        FreshnessEvent::Stale { about, titles } => {
+        FreshnessEvent::Stale { about, titles, .. } => {
             view.about.iter().any(|subject| about.contains(subject)) || (view.titles && titles.is_some())
         }
         // La séance et le hors ligne : `session.rs` et la coquille vident déjà le cache. Un droit : `apply` oublie tout.

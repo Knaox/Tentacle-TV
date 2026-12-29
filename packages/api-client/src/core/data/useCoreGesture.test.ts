@@ -40,7 +40,7 @@ it("se voit tout de suite, et la relecture annoncée attend la fin du geste", as
   await core.settle(() => void gesture.run(true));
   expect([shown, gesture.pending]).toEqual([true, true]);
   // Le moteur annonce pendant le geste : relire maintenant montrerait l'état d'avant.
-  await core.emit({ domain: "freshness", type: "stale", about: [], titles: ["m"] });
+  await core.emit({ domain: "freshness", type: "stale", about: [], titles: ["m"], names: null, here: true });
   expect([shown, core.count("library.ficheView")]).toEqual([true, 1]);
   server.favorite = true;
   await core.settle(() => settles[0]!({ userData: null }));

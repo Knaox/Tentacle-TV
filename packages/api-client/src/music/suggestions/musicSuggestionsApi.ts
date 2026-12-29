@@ -11,6 +11,7 @@ import {
   type MusicTrack,
 } from "@tentacle-tv/shared/music";
 import { tentacleApiFetch } from "../../hooks/usePreferences";
+import { musicRows } from "../rowsPort";
 
 function at(route: string, params: Record<string, string>): string {
   return Object.entries(params).reduce((path, [name, value]) => path.replace(`:${name}`, encodeURIComponent(value)), route);
@@ -20,7 +21,8 @@ const json = (method: string, body?: unknown): RequestInit => (body === undefine
 
 export const musicSuggestionsApi = {
   suggestions: (request: MusicSuggestionsRequest) => tentacleApiFetch<MusicSuggestionsResponse>(MUSIC_SUGGESTION_ROUTES.suggestions, json("POST", request)),
-  enrich: (playlistId: string, signal?: AbortSignal) => tentacleApiFetch<MusicEnrichState>(at(MUSIC_SUGGESTION_ROUTES.enrich, { id: playlistId }), { signal }),
+  enrich: (playlistId: string, signal?: AbortSignal) =>
+    musicRows({ call: "enrich", id: playlistId, op: "get" }, () => tentacleApiFetch<MusicEnrichState>(at(MUSIC_SUGGESTION_ROUTES.enrich, { id: playlistId }), { signal })),
   setEnrich: (playlistId: string, enabled: boolean) => tentacleApiFetch<MusicEnrichState>(at(MUSIC_SUGGESTION_ROUTES.enrich, { id: playlistId }), json("PUT", { enabled })),
   refresh: (playlistId: string) => tentacleApiFetch<MusicEnrichState>(at(MUSIC_SUGGESTION_ROUTES.enrichRefresh, { id: playlistId }), json("POST")),
   /** La suggestion quitte la liste (le compte vient de l'ajouter à la playlist). */
