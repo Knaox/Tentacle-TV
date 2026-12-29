@@ -77,4 +77,9 @@ pub(super) const OCTAVE: &[Read] = &[
     read("octave.extensionRows:search", 60, &[MusicLibrary]).kept_shortly(),
     read("octave.waitingOwned", 60, &[MusicPending, MusicLibrary]),
     read("octave.artworkAccess", 3_600, &[Server]),
+    // La musique gardée du téléphone ; ses marques, ses boutons et sa file arrivent par évènements.
+    read("octave.kept:surface", 60, &[Rights, Extensions, Server]).at_launch(),
+    read("octave.kept:view", 30, &[Kept, MusicPlaylists, MusicShelves]),
+    read("octave.kept:search", 30, &[Kept]),
+    read("octave.kept:track", 30, &[Kept, Rights, Extensions]),
 ];

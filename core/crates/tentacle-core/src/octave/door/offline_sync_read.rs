@@ -14,6 +14,7 @@ use crate::octave::continuation::enrich::{self, EnrichState};
 use crate::octave::extension::{gestures, music_extension};
 use crate::octave::lists::pending_playlist::merge_playlist;
 use crate::octave::net::{self, MusicCall};
+use crate::octave::offline::book::learn_renames;
 use crate::octave::offline::keep_items::{PLAN_BATCH, plans_by_id};
 use crate::octave::offline::kept::{KeptMusicCollection, KeptMusicTrack};
 use crate::octave::offline::sync_pass::LIKED_ID;
@@ -41,9 +42,11 @@ pub async fn read_pending(context: &CoreContext) -> Option<Pending> {
     let provider = music_extension(context).await?;
     provider.route("pending")?;
     let told = gestures::pending(context, &provider).await.ok()?;
+    let items = told["items"].as_array().cloned().unwrap_or_default();
+    learn_renames(context, &items);
     Some(Pending {
         plugin_id: provider.plugin_id,
-        items: told["items"].as_array().cloned().unwrap_or_default(),
+        items,
     })
 }
 
