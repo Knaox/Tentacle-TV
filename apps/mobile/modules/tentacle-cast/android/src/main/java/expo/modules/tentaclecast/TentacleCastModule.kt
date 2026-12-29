@@ -47,6 +47,7 @@ class TentacleCastModule : Module() {
           imageUrl = request["imageUrl"] as? String,
           startSeconds = (request["startSeconds"] as? Number)?.toDouble() ?: 0.0,
           durationSeconds = (request["durationSeconds"] as? Number)?.toDouble() ?: 0.0,
+          autoplay = request["autoplay"] as? Boolean ?: true,
           textTrackUrl = request["textTrackUrl"] as? String,
           textTrackLanguage = request["textTrackLanguage"] as? String,
           textTrackName = request["textTrackName"] as? String,

@@ -28,6 +28,8 @@ data class CastLoad(
   val imageUrl: String?,
   val startSeconds: Double,
   val durationSeconds: Double,
+  /** Faux : la télé montre sa première image et attend (une salle « Regarder ensemble » en pause). */
+  val autoplay: Boolean,
   val textTrackUrl: String?,
   val textTrackLanguage: String?,
   val textTrackName: String?,
@@ -156,7 +158,7 @@ class CastBridge(
       .build()
     val load = MediaLoadRequestData.Builder()
       .setMediaInfo(info)
-      .setAutoplay(true)
+      .setAutoplay(request.autoplay)
       .setCurrentTime((request.startSeconds * 1000).toLong().coerceAtLeast(0))
       .apply { if (track != null) setActiveTrackIds(longArrayOf(TEXT_TRACK_ID)) }
       .build()
