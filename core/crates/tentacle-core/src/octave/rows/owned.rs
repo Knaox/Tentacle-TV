@@ -13,6 +13,7 @@ use serde_json::{Map, Value, json};
 use crate::context::CoreContext;
 use crate::octave::js;
 use crate::octave::net::{self, MusicCall};
+use crate::octave::releases::library::{Place, place_of};
 
 const MAX_TRACKS: usize = 200;
 const MAX_ALBUMS: usize = 50;
@@ -177,6 +178,19 @@ pub(super) async fn in_album(context: &CoreContext, album: &mut Value) {
         .filter(|(_, full)| *full);
     let library = whole.map_or(Value::Null, |(own, _)| own["jellyfinId"].clone());
     album["libraryAlbumId"] = library;
+    // Une sortie importée entre dans la bibliothèque titre à titre : entrée, c'est l'album de là-bas ; en route, elle se relit.
+    match place_of(album) {
+        Place::Library(Some(id)) => album["libraryAlbumId"] = json!(id),
+        Place::Library(None) => {
+            let request = json!({ "tracks": [], "albums": [album_query(album, None)] });
+            let found = ask(context, Some(request)).await;
+            if let Some((own, _)) = album["key"].as_str().and_then(|key| found.albums.get(key)) {
+                album["libraryAlbumId"] = own["jellyfinId"].clone();
+            }
+        }
+        Place::OnTheWay => album["onTheWay"] = json!(true),
+        Place::Outside => {}
+    }
     swap_tracks(&mut album["tracks"], &owned);
 }
 

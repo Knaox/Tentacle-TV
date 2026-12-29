@@ -2,45 +2,44 @@
  * Octave mobile — un MIX du jour : son nom en grand, aux couleurs de sa première pochette, trois pochettes en éventail. Toucher : sa page ;
  * le bouton l'écoute sans quitter l'accueil, et le met en pause ou le reprend quand c'est lui qui joue.
  */
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import type { MusicHomeMix } from "@tentacle-tv/shared/music";
-import { mixContextId, mixMosaic, mixSubtitle, mixTitle } from "@tentacle-tv/shared/octave";
+import type { OctaveHomeMix } from "@tentacle-tv/core/generated/octave/OctaveHomeMix";
+import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { Press, RoundButton, SkinProvider, Title, Txt, useSkin } from "@/kit";
 import { useOctaveNav } from "../env/nav";
 import { usePagesContextId, usePagesPlayer, usePagesWantsPlay } from "../env/pagesPlayer";
 import { playFrom } from "../env/playFrom";
 import { Artwork } from "../ui/Artwork";
+import { rowsOf } from "../ui/rowArt";
 import { useCoverFace } from "../ui/useCoverFace";
 
 export const MIX_WIDTH = { phone: 236, pad: 276 } as const;
 
-export const MixCard = memo(function MixCard({ mix, width }: { mix: MusicHomeMix; width: number }) {
-  const urls = useMemo(() => mixMosaic(mix.tracks), [mix.tracks]);
-  const face = useCoverFace(`mix:${mix.id}`, urls[0]);
-  return <SkinProvider face={face}><Card mix={mix} width={width} urls={urls} /></SkinProvider>;
+export const MixCard = memo(function MixCard({ mix, width }: { mix: OctaveHomeMix; width: number }) {
+  const face = useCoverFace(`mix:${mix.id}`, mix.covers[0]?.url);
+  return <SkinProvider face={face}><Card mix={mix} width={width} /></SkinProvider>;
 });
 
-function Card({ mix, width, urls }: { mix: MusicHomeMix; width: number; urls: readonly (string | null)[] }) {
-  const { t, i18n } = useTranslation("music");
+function Card({ mix, width }: { mix: OctaveHomeMix; width: number }) {
+  const { t } = useTranslation("music");
   const { styles } = useSkin();
   const nav = useOctaveNav();
   const player = usePagesPlayer();
-  const contextId = mixContextId(mix);
+  const { contextId } = mix;
   const current = usePagesContextId() === contextId;
   const playing = usePagesWantsPlay() && current;
-  const title = mixTitle(mix);
-  const name = title.key === "octaveHome.mixArtist" ? t(title.key, { artist: title.artist }) : t(title.key);
-  const toggle = () => { if (current) player?.toggle(); else playFrom(player, mix.tracks, 0, contextId); };
+  const name = mix.artist === null ? t("octaveHome.mixFavorites") : t("octaveHome.mixArtist", { artist: mix.artist });
+  const toggle = () => { if (current) player?.toggle(); else playFrom(player, rowsOf<MusicTrack>(mix.tracks), 0, contextId); };
   return (
     <Press label={t("octaveHome.mixOpen", { title: name })} onPress={() => nav.homeMix(mix.id)} scale={0.975} style={{ width }}>
       <Animated.View style={[st.card, styles.fill.bg3]}>
         <Title size="section" lines={2} style={st.name}>{name}</Title>
-        <Txt kind="cardNote" tone="ink2" lines={1} style={st.note}>{mixSubtitle(mix, i18n.language)}</Txt>
-        {urls.slice(0, 3).reverse().map((url, i, fan) => (
-          <View key={i} style={[st.cover, FAN[i + (3 - fan.length)]]}><Artwork url={url} size={COVER} radius={14} /></View>
+        <Txt kind="cardNote" tone="ink2" lines={1} style={st.note}>{mix.subtitle}</Txt>
+        {mix.covers.slice(0, FAN.length).reverse().map(({ url, art }, i, fan) => (
+          <View key={i} style={[st.cover, FAN[i + (FAN.length - fan.length)]]}><Artwork url={url} art={art} size={COVER} radius={14} /></View>
         ))}
         <RoundButton kind="action" size={46} icon={playing ? "pause-fill" : "play-fill"} label={t("octaveHome.mixPlay", { title: name })} onPress={toggle} style={st.play} />
       </Animated.View>

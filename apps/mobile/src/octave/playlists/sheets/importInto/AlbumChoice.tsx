@@ -1,22 +1,26 @@
 /** Octave mobile — un album de la bibliothèque (ou une sortie importée) vers une playlist : le chercher, le choisir, l'ajouter. */
-import { memo, useMemo, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { musicSearchText, useImportedReleases, useMusicHome, useMusicSearch } from "@tentacle-tv/api-client";
+import { useCoreQuery } from "@tentacle-tv/api-client";
+import type { OctaveImportAlbums } from "@tentacle-tv/core/generated/octave/OctaveImportAlbums";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
 import { Button, Caption, Field, Icon, Press, Txt } from "@/kit";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { haptic } from "@/utils/haptics";
-import { useOctavePagesProvider } from "../../../pages/env/pagesEnv";
 import { Artwork } from "../../../pages/ui/Artwork";
+import { artOf, rowsOf } from "../../../pages/ui/rowArt";
 
-const matches = (album: MusicAlbum, q: string) => musicSearchText(`${album.title} ${album.artists.map((artist) => artist.name).join(" ")}`).includes(q);
+/** La frappe arrêtée, une question part. */
+const TYPED_MS = 120;
+const NOTHING: OctaveImportAlbums = { library: [], imported: [] };
 
 const AlbumRow = memo(function AlbumRow({ album, selected, onSelect }: { album: MusicAlbum; selected: boolean; onSelect: (album: MusicAlbum) => void }) {
   const { t } = useTranslation("musicImport");
   const note = [album.artists.map((artist) => artist.name).join(", "), album.year, album.trackCount ? t("albumTracks", { count: album.trackCount }) : null].filter(Boolean).join(" · ");
   return (
     <Press role="radio" state={{ checked: selected }} label={`${album.title}, ${note}`} scale={0.985} onPress={() => { haptic("select"); onSelect(album); }} style={st.row}>
-      <Artwork url={album.artworkUrl} size={48} />
+      <Artwork url={album.artworkUrl} art={artOf(album)} size={48} />
       <View style={st.words}>
         <Txt kind="row" tone={selected ? "key" : "ink"} lines={1}>{album.title}</Txt>
         <Txt kind="cardNote" tone="ink3" lines={1}>{note}</Txt>
@@ -40,16 +44,16 @@ export function AlbumChoice({ into, onStart }: { into: boolean; onStart: (album:
   const { t } = useTranslation("musicImport");
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<MusicAlbum | null>(null);
-  const q = musicSearchText(text);
-  const idle = q.length === 0;
-  const search = useMusicSearch(text, { limit: 20 });
-  const home = useMusicHome({ enabled: idle });
-  const imports = useImportedReleases(useOctavePagesProvider()).data?.albums;
-  const { library, imported } = useMemo(() => ({
-    imported: (imports ?? []).filter((album) => idle || matches(album, q)).slice(0, idle ? 6 : 10),
-    library: idle ? (home.data?.recentlyAdded ?? []).slice(0, 12) : (search.data?.albums ?? []),
-  }), [home.data, idle, imports, q, search.data]);
-  const none = !idle && !search.pending && library.length === 0 && imported.length === 0;
+  const typed = text.trim();
+  const idle = typed.length === 0;
+  const settled = useDebouncedValue(typed, TYPED_MS);
+  const asked = useCoreQuery({ domain: "octave", type: "importAlbums", q: idle ? "" : settled });
+  // Entre deux lettres, la réponse d'avant reste montrée ; jamais une liste vide.
+  const last = useRef(NOTHING);
+  if (asked.data) last.current = asked.data;
+  const library = rowsOf<MusicAlbum>(last.current.library);
+  const imported = rowsOf<MusicAlbum>(last.current.imported);
+  const none = !idle && settled === typed && asked.status !== "loading" && library.length === 0 && imported.length === 0;
   return (
     <>
       <Txt tone="ink2">{t("albumIntro")}</Txt>

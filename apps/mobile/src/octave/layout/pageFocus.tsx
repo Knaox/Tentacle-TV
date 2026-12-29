@@ -8,13 +8,35 @@
 
 import { createContext, useCallback, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useFocusEffect } from "expo-router";
-import { ValueStore } from "@tentacle-tv/shared/octave";
 
-const PageFocusContext = createContext<ValueStore<boolean> | null>(null);
+interface FocusStore {
+  get: () => boolean;
+  set: (focused: boolean) => void;
+  subscribe: (listener: () => void) => () => void;
+}
+
+function focusStore(): FocusStore {
+  // Vrai d'emblée : une page qui naît est celle qu'on ouvre ; une page qui naît dessous le perd aussitôt.
+  let focused = true;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => focused,
+    set: (next) => {
+      if (next === focused) return;
+      focused = next;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+}
+
+const PageFocusContext = createContext<FocusStore | null>(null);
 
 export function OctavePageFocusScope({ children }: { children: ReactNode }) {
-  // Vrai d'emblée : une page qui naît est celle qu'on ouvre ; une page qui naît dessous le perd aussitôt.
-  const [store] = useState(() => new ValueStore(true));
+  const [store] = useState(focusStore);
   useFocusEffect(
     useCallback(() => {
       store.set(true);
