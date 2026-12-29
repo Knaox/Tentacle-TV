@@ -16,7 +16,7 @@ interface Props extends Placed {
 
 /**
  * Le lecteur en place : celui que le moteur a choisi pour CETTE ouverture. Il peut en changer en pleine lecture (AirPlay, une
- * télé, un repli) : l'autre se monte, le premier s'en va. mpv ne reçoit que sa séance : le moteur le mène en natif.
+ * télé, un repli) : l'autre se monte, le premier s'en va. mpv et une télé ne reçoivent que leur séance : le moteur les mène en natif.
  */
 export function PlayerSurface({ session, view, ...placed }: Props) {
   const { load, item, rate } = view;
@@ -29,11 +29,11 @@ export function PlayerSurface({ session, view, ...placed }: Props) {
   if (!load) return null;
   if (view.native !== null) {
     const native: NativeSurfaceProps = { ref: session.attach, session: view.native, ...placed };
-    return <MpvSurface key={view.native} {...native} refreshRate={refreshRate} />;
+    return load.engine === "cast" ? <CastSurface key={view.native} {...native} /> : <MpvSurface key={view.native} {...native} refreshRate={refreshRate} />;
   }
   const props: SurfaceProps = {
     ref: session.attach, load, teller: session.teller, clock: session.clock, paused, rate,
     onPausedByItself: session.heardPaused, onSound: session.heardSound, onProgress: session.progressed, ...placed,
   };
-  return load.engine === "cast" ? <CastSurface {...props} /> : <SystemSurface {...props} />;
+  return <SystemSurface {...props} />;
 }
