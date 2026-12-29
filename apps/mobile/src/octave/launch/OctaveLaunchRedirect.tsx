@@ -10,6 +10,7 @@ import { useEffect } from "react";
 import { usePathname, useRootNavigationState, useRouter, type Href } from "expo-router";
 import type { StorageAdapter } from "@tentacle-tv/api-client";
 import { getAppSession } from "@/session/appSession";
+import { atAppEntry } from "./launchRedirect";
 import { markOctaveReached, takeOctaveLaunchRedirect } from "./octaveLaunch";
 
 interface Props {
@@ -21,7 +22,9 @@ interface Props {
 export function OctaveLaunchRedirect({ storage, ready }: Props) {
   const router = useRouter();
   const pathname = usePathname();
-  const navReady = Boolean(useRootNavigationState()?.key);
+  const root = useRootNavigationState();
+  const navReady = Boolean(root?.key);
+  const atEntry = atAppEntry(pathname, root);
 
   useEffect(() => {
     if (!ready || !navReady) return;
@@ -31,9 +34,9 @@ export function OctaveLaunchRedirect({ storage, ready }: Props) {
       markOctaveReached();
       return;
     }
-    const go = takeOctaveLaunchRedirect(pathname === "/");
+    const go = takeOctaveLaunchRedirect(atEntry);
     if (go) router.replace(go as Href);
-  }, [ready, navReady, pathname, router, storage]);
+  }, [ready, navReady, atEntry, router, storage]);
 
   return null;
 }
