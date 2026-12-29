@@ -25,6 +25,8 @@ final class ShareViewController: UIViewController {
   }
 
   /// Le lien (`public.url`) et le texte (`public.plain-text`, le message de l'extension compris), une ligne chacun.
+  /// iOS donne souvent le même texte deux fois (le message ET la pièce jointe) : il ne compte qu'une fois, sinon le
+  /// titre cherché s'écrit en double.
   private func collectSharedText(_ done: @escaping (String) -> Void) {
     let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
     var parts: [String] = items.compactMap { $0.attributedContentText?.string }
@@ -37,7 +39,7 @@ final class ShareViewController: UIViewController {
           let value = (item as? URL)?.absoluteString ?? (item as? String) ?? (item as? NSAttributedString)?.string
           if let value, !value.isEmpty {
             lock.lock()
-            parts.append(value)
+            if !parts.contains(value) { parts.append(value) }
             lock.unlock()
           }
           group.leave()
