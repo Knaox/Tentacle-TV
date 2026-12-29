@@ -89,6 +89,13 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
     });
   }, [number, load.audio, load.subtitle, teller, onPicture]);
 
+  // Android, petite fenêtre : l'activité est « en pause » et React Native n'y applique plus aucune prop. Un ordre, lui, passe.
+  useEffect(() => {
+    if (IOS) return;
+    if (paused) video.current?.pause();
+    else video.current?.resume();
+  }, [paused]);
+
   /** La première image, dite une fois par ouverture. */
   const seen = useCallback(() => {
     if (shown.current) return;

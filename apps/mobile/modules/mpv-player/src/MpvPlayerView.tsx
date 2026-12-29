@@ -29,6 +29,9 @@ export const MpvPlayerView = forwardRef<MpvPlayerViewHandle, MpvPlayerNativeProp
     useImperativeHandle(
       ref,
       () => ({
+        setPaused: async (paused) => {
+          await nativeRef.current?.setPaused(paused);
+        },
         seekTo: async (seconds) => {
           await nativeRef.current?.seekTo(seconds);
         },

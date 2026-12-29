@@ -194,6 +194,8 @@ export interface MpvPlayerNativeProps {
 
 /** Les commandes impératives de la vue, exposées par la ref. */
 export interface MpvPlayerViewHandle {
+  /** Android : la pause en ordre direct, que la petite fenêtre laisse passer (une prop, non). */
+  setPaused(paused: boolean): Promise<void>;
   seekTo(seconds: number): Promise<void>;
   getPosition(): Promise<number>;
   /** Identifiant mpv (négatif = aucune piste). */
