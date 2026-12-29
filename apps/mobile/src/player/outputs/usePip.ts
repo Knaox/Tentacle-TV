@@ -2,11 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
-  addPlayerPipListener, configurePlayerPip, enterPlayerPip, isPlayerPipSupported, resetPlayerPip,
+  addPlayerPipListener, configurePlayerPip, enterPlayerPip, isPlayerPipSupported, resetPlayerPip, type PlayerPipAction,
 } from "../../../modules/player-pip";
-import { canOfferPip, pipAspect, pipSkipDelta, shouldAutoEnterPip, type PipAction, type PipState } from "../pip/pipPolicy";
+import type { PlayerPip } from "@tentacle-tv/core/generated/PlayerPip";
+import { pipAspect } from "../pip/pipAspect";
+import { STEP } from "../screen/steps";
 
-interface Options extends PipState {
+interface Options {
+  /** Ce que le moteur en dit : rien à montrer, le bouton, ou quitter l'app l'ouvre (`screen.pictureInPicture`). */
+  may: PlayerPip;
+  paused: boolean;
   picture: { width: number; height: number } | null;
   /** Les gestes de la petite fenêtre : les mêmes que ceux des boutons. */
   setPaused: (paused: boolean) => void;
@@ -28,7 +33,7 @@ export interface Pip {
 const ANDROID = Platform.OS === "android";
 
 /**
- * L'image dans l'image, sur UNE règle (`pipPolicy.ts`). iOS : chaque lecteur a la sienne (AVKit), qui s'ouvre d'elle-même en
+ * L'image dans l'image, sur UNE règle, celle du moteur. iOS : chaque lecteur a la sienne (AVKit), qui s'ouvre d'elle-même en
  * quittant l'app. Android : l'activité entière (`player-pip`), armée pendant une lecture seulement ; ses gestes reviennent ici.
  */
 export function usePip(options: Options): Pip {
@@ -39,21 +44,21 @@ export function usePip(options: Options): Pip {
   latest.current = options;
 
   const { paused } = options;
-  const autoEnter = shouldAutoEnterPip(options);
+  const autoEnter = options.may === "auto";
   const aspect = pipAspect(options.picture?.width, options.picture?.height);
   useEffect(() => {
     if (!supported) return;
     configurePlayerPip({
       autoEnter, playing: !paused, aspectWidth: aspect.width, aspectHeight: aspect.height,
-      labels: { play: t("pip.play"), pause: t("pip.pause"), rewind: t("pip.back10"), forward: t("pip.forward10") },
+      labels: { play: t("pip.play"), pause: t("pip.pause"), rewind: t("seekBackBy", { seconds: STEP.back }), forward: t("seekForwardBy", { seconds: STEP.forward }) },
     });
   }, [supported, autoEnter, paused, aspect.width, aspect.height, t]);
 
   useEffect(() => {
     if (!supported) return;
-    const act = (action: PipAction) => {
+    const act = (action: PlayerPipAction) => {
       if (action === "play" || action === "pause") latest.current.setPaused(action === "pause");
-      else latest.current.seekBy(pipSkipDelta(action));
+      else latest.current.seekBy(action === "forward" ? STEP.forward : -STEP.back);
     };
     const listening = [
       addPlayerPipListener("onPipModeChanged", (event) => setActive(event.active)),
@@ -71,5 +76,5 @@ export function usePip(options: Options): Pip {
     if (ANDROID) void enterPlayerPip();
     else latest.current.enterOwn();
   }, []);
-  return { active, available: canOfferPip(options) && (!ANDROID || supported), enter, heard: setActive };
+  return { active, available: options.may !== "none" && (!ANDROID || supported), enter, heard: setActive };
 }

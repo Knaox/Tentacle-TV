@@ -26,7 +26,7 @@ export function OfflineRuntimeSync() {
     // Octave : la musique gardée sait qui est le compte de l'appareil (rien n'est lu ici).
     configureMusicOffline(storage);
     // Les réglages d'appareil du lecteur (moteur vidéo…) : même stockage, même moment.
-    configureEngineSettings(storage);
+    void configureEngineSettings();
   }, [storage, storageReady]);
   return null;
 }

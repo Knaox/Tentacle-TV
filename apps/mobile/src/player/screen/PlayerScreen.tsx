@@ -39,10 +39,7 @@ function Player(target: PlayTarget) {
   useStillScreen();
   useDevHandle(player);
 
-  const presence = view.presence;
-  const countdown = useRef(0);
-  if (presence.kind === "asking") countdown.current = presence.countdownMs;
-  useStillWatchingBackgroundNotice(presence.kind === "quiet" ? "none" : presence.kind, countdown.current);
+  useStillWatchingBackgroundNotice(view.state?.screen?.reminder ?? null);
 
   const touched = useRef(0);
   const onTouch = useCallback(() => {

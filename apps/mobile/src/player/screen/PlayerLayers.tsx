@@ -55,8 +55,10 @@ export function PlayerLayers({ player, layout, group, groupLayers, turn, onContr
   useEffect(() => onControls(shown), [shown, onControls]);
 
   const card = overlay?.overlay ?? { kind: "none" as const };
-  const last = card.kind === "nextCard" && card.final;
-  const page = problem !== null || finished !== null || last || presence.kind !== "quiet" || !started || state?.diagnosing === true;
+  // La page qui prend l'écran, c'est le moteur qui le dit ; la séance fermée ou pas encore ouverte, il n'y en a pas d'autre.
+  const covering = state?.screen ? state.screen.page : "opening";
+  const last = covering === "next" && card.kind === "nextCard";
+  const page = problem !== null || finished !== null || covering !== null || !started;
   const seeking = state?.waiting?.kind === "seek";
   // Le flux est perdu, le film attend le serveur : la roue tourne jusqu'à ce qu'il reparte.
   const lost = state?.silenced === true;
@@ -108,7 +110,7 @@ export function PlayerLayers({ player, layout, group, groupLayers, turn, onContr
           onNext={() => onOverlay({ kind: "playNow" })} onStay={() => onOverlay({ kind: "cancelNextCountdown" })} onAgain={player.again} onDone={player.leave}
         />
       ) : null}
-      {started && !last ? <StillWatchingPage presence={presence} session={session} layout={layout} image={item?.posterUrl ?? null} /> : null}
+      {covering === "presence" ? <StillWatchingPage presence={presence} session={session} layout={layout} image={item?.posterUrl ?? null} /> : null}
       <TracksPanel visible={panel === "tracks"} onClose={closePanel} session={session} view={view} />
       <QualityPanel visible={panel === "quality"} onClose={closePanel} session={session} view={view} why={why} />
       {item?.seriesId ? <EpisodesPanel visible={panel === "episodes"} onClose={closePanel} item={item} onPick={player.go} /> : null}

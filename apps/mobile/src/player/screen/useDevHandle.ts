@@ -28,6 +28,8 @@ export function useDevHandle(player: PlayerParts): void {
       seekBy: (delta: number) => latest.current.session.seekBy(delta),
       go: (itemId: string) => latest.current.go(itemId),
       leave: () => latest.current.leave(),
+      system: (step: string) => latest.current.session.currentSurface()?.debugSystem?.(step) ?? null,
+      smallWindow: () => latest.current.pip.enter(),
     };
     host.__tentaclePlayer = own;
     return () => { if (host.__tentaclePlayer === own) delete host.__tentaclePlayer; };
