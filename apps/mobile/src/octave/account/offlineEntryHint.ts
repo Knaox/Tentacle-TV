@@ -1,7 +1,7 @@
 /**
  * Octave (mobile) — le SOUS-TITRE vivant de l'entrée « Hors ligne » du hub « Compte », règle PURE
  * (`offlineEntryHint.test.ts`) : « 3 en transfert · 42 % », une pause, un défaut, sinon la phrase de repos.
- * Lit le résumé des transferts de la page Hors ligne (`useKeptTransferSummary`, o3) — seulement ses champs.
+ * Lit le résumé des transferts de la page Hors ligne (`useKeptTransfers`, o3) — seulement ses champs.
  */
 
 export interface TransferSummaryView {

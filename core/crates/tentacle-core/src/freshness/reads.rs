@@ -3,9 +3,10 @@
 //! Les durées sont celles du bureau d'aujourd'hui quand il fait la même lecture (`views.rs`), celles des
 //! crochets TypeScript sinon. Une ligne : `read("domaine.type", secondes, &[sujets])`, puis au besoin
 //! `.titles(…)` (l'état d'un titre la change), `.named("champ")` (elle ne parle que d'UNE playlist, d'UNE liste) et
-//! `.at_launch()` (gardée pour l'ouverture).
+//! `.at_launch()` (gardée pour l'ouverture), et pour une page d'Octave `.kept()`, `.kept_always()` ou `.kept_shortly()`.
 
 use super::Subject::*;
+use super::pages::{Keeping, PAGE_DAYS, SEARCH_DAYS};
 use super::reads_octave::OCTAVE;
 use super::{Subject, Titles};
 
@@ -17,6 +18,8 @@ pub struct Read {
     pub about: &'static [Subject],
     pub titles: Titles,
     pub launch: bool,
+    /// Combien de temps sa dernière réponse se garde sur l'appareil, montrée à l'ouverture et servie hors ligne.
+    pub keeps: Option<Keeping>,
     /// Le champ de la question qui nomme la playlist ou la liste dont elle parle.
     pub named: Option<&'static str>,
 }
@@ -28,6 +31,7 @@ pub(super) const fn read(key: &'static str, fresh_s: u32, about: &'static [Subje
         about,
         titles: Titles::No,
         launch: false,
+        keeps: None,
         named: None,
     }
 }
@@ -63,6 +67,24 @@ impl Read {
 
     pub(super) const fn at_launch(mut self) -> Self {
         self.launch = true;
+        self
+    }
+
+    /// Une page d'Octave : gardée quatorze jours (`pages.rs`), elle s'ouvre hors ligne dans son dernier état connu.
+    pub(super) const fn kept(mut self) -> Self {
+        self.keeps = Some(Keeping::Days(PAGE_DAYS));
+        self
+    }
+
+    /// Une recherche finie : trois jours.
+    pub(super) const fn kept_shortly(mut self) -> Self {
+        self.keeps = Some(Keeping::Days(SEARCH_DAYS));
+        self
+    }
+
+    /// Une playlist, les likés, les rubriques, leur ordre : sans limite d'âge.
+    pub(super) const fn kept_always(mut self) -> Self {
+        self.keeps = Some(Keeping::Always);
         self
     }
 }

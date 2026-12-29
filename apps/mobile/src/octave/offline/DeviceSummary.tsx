@@ -11,12 +11,10 @@ import { useConnectivity } from "@/offline/useConnectivity";
 import { CellularWaitNotice } from "./CellularWaitNotice";
 import { DeviceTransferCard } from "./DeviceTransferCard";
 import { useOfflineSurface } from "./musicOfflineContext";
-import { useKeptTransferSummary } from "./useKeptTransfers";
 
 export const DeviceSummary = memo(function DeviceSummary() {
   const { t } = useTranslation("musicOffline");
   const { state } = useConnectivity();
-  const transfers = useKeptTransferSummary();
   const surface = useOfflineSurface();
   if (!surface.visible) return null;
   // Le réseau est perdu : le mode est imposé, l'interrupteur le dit sans se laisser éteindre.
@@ -25,7 +23,7 @@ export const DeviceSummary = memo(function DeviceSummary() {
   return (
     <View>
       <CellularWaitNotice />
-      <DeviceTransferCard summary={transfers} />
+      <DeviceTransferCard />
       <Panel>
         <SwitchRow title={t("mode.label")} note={t(forced ? "mode.forced" : on ? "mode.on" : "mode.off")} on={on} disabled={forced} onChange={setManualOffline} />
       </Panel>

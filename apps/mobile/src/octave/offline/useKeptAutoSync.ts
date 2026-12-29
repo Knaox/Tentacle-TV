@@ -6,7 +6,7 @@
  */
 import { useEffect } from "react";
 import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
-import type { MusicOfflineSurface } from "@tentacle-tv/offline-core/music";
+import type { MusicOfflineSurface } from "@tentacle-tv/core/generated/octave/MusicOfflineSurface";
 import { freeBytes } from "@/offline/engine/deviceFiles";
 
 async function tell(on: boolean, surface: MusicOfflineSurface): Promise<void> {

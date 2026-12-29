@@ -5,13 +5,15 @@
  */
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { MusicProvider } from "@tentacle-tv/api-client";
-import { NO_MUSIC_OFFLINE, type MusicOfflineSurface } from "@tentacle-tv/offline-core/music";
+import type { MusicOfflineSurface } from "@tentacle-tv/core/generated/octave/MusicOfflineSurface";
 
 export interface MusicOfflineContextValue {
   surface: MusicOfflineSurface;
   provider: MusicProvider | null;
 }
 
+/** Rien ne se propose : un profil, un droit refusé, un serveur qui ne sait pas. */
+export const NO_MUSIC_OFFLINE: MusicOfflineSurface = { visible: false, library: false, externalFrom: null };
 const NOTHING: MusicOfflineContextValue = { surface: NO_MUSIC_OFFLINE, provider: null };
 
 export const MusicOfflineContext = createContext<MusicOfflineContextValue | null>(null);

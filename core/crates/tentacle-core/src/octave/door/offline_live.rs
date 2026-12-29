@@ -76,7 +76,7 @@ async fn told_keep_offline(context: &CoreContext) -> Option<bool> {
 }
 
 /// `useAccountKeepRight` : « granted », « refused », « legacy » ou « unknown ».
-async fn keep_right(context: &CoreContext, profile: bool) -> String {
+async fn keep_right(context: &CoreContext, profile: bool, ask: bool) -> String {
     let session = context.session.current();
     let Some(session) = session.filter(|session| session.mode == SessionMode::Server) else {
         // En direct, Jellyfin tient le droit (`EnableContentDownloading`, relu par le plan) : le comportement d'avant.
@@ -87,7 +87,7 @@ async fn keep_right(context: &CoreContext, profile: bool) -> String {
     let remembered = store.get(OFFLINE_KEEP_RIGHT_KEY).await.ok().flatten();
     let state = if !context.capabilities.server_has("account.abilities") {
         OfflineKeepAbilitiesState::Legacy
-    } else if profile {
+    } else if profile || !ask {
         OfflineKeepAbilitiesState::Pending
     } else {
         match told_keep_offline(context).await {
@@ -134,12 +134,24 @@ async fn provider_keep(context: &CoreContext, readable: bool) -> (Option<String>
     (Some(provider.plugin_id), told)
 }
 
+/// La portée seule, pour un téléphone : rien ne traverse que ce qui se propose. `ask_server` faux, ou sans réseau : ce que
+/// l'appareil sait déjà.
+pub(super) async fn surface(context: &CoreContext, ask_server: bool) -> MusicOfflineSurface {
+    let online = ask_server && !crate::connectivity::offline_now(context);
+    gather(context, true, online).await.surface
+}
+
 pub async fn live(context: &CoreContext, ask: OfflineLiveAsk) -> OfflineLiveTold {
+    gather(context, ask.native, true).await
+}
+
+/// `rights` : le serveur et l'extension disent leurs droits maintenant ; sinon, ceux qu'on se rappelle.
+async fn gather(context: &CoreContext, native: bool, rights: bool) -> OfflineLiveTold {
     // Ce que le serveur sait faire D'ABORD, comme tout appel de musique (`capabilities_ready`) : le bureau lit la
     // portée dès que la séance est posée, avant que la configuration ait répondu — elle disait alors « rien à
     // garder » (`library: false`) et la tenue à jour du lancement ne partait jamais (vague 4L, L-10). Hors ligne,
     // rien à attendre.
-    if !crate::connectivity::offline_now(context) {
+    if rights && !crate::connectivity::offline_now(context) {
         crate::octave::net::capabilities_ready(context).await;
     }
     let capability = FEATURES
@@ -154,14 +166,14 @@ pub async fn live(context: &CoreContext, ask: OfflineLiveAsk) -> OfflineLiveTold
         ),
         _ => (Vec::new(), Vec::new()),
     };
-    let keep_right = keep_right(context, profile).await;
-    let (provider_id, provider_keep) = if ask.native && capability {
+    let keep_right = keep_right(context, profile, rights).await;
+    let (provider_id, provider_keep) = if native && capability && rights {
         provider_keep(context, !profile).await
     } else {
         (None, None)
     };
     let inputs = MusicOfflineInputs {
-        native: ask.native,
+        native,
         capability,
         profile_session: profile,
         keep_right,
