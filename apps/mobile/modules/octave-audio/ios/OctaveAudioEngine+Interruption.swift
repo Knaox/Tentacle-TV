@@ -39,11 +39,14 @@ extension OctaveAudioEngine {
     status() == "playing" || Date().timeIntervalSince(playAskedAt) < 10
   }
 
-  /// iPad : une autre app est peut-être à côté de la nôtre, et c'est elle qui joue.
+  /// iPad : une autre app est peut-être à côté de la nôtre, et c'est elle qui joue. Une fenêtre qui remplit l'écran n'a
+  /// personne à côté d'elle ; iPadOS la dit pourtant « pas en plein écran » (même règle que le film, `SystemSound.swift`).
   private static func sharesScreen() -> Bool {
     guard UIDevice.current.userInterfaceIdiom == .pad, #available(iOS 16.0, *) else { return false }
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    return scenes.contains { $0.activationState != .background && !$0.isFullScreen }
+    return scenes.contains {
+      $0.activationState != .background && !$0.isFullScreen && $0.coordinateSpace.bounds.size != $0.screen.bounds.size
+    }
   }
 
   /// Apple : `AVAudioSessionInterruptionReasonKey` = `.appWasSuspended` (iOS 14.5), l'autre clé avant.
