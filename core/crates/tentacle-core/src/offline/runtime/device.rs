@@ -183,6 +183,18 @@ pub(super) fn opened(context: &CoreContext) {
     returns::on_return(context, true);
 }
 
+/// Un titre gardé se regarde, ou ne se regarde plus : la sonde périodique se tait le temps du film, elle réveillerait le
+/// modem pour rien. Un ordinateur n'a pas de modem à laisser dormir : il sonde toujours.
+pub(crate) fn hush(context: &CoreContext) {
+    let kept_video = context.read_state(|state: &OfflineState| {
+        let carried = state.device.facts.is_some();
+        carried.then(|| state.local.now_playing.is_some())
+    });
+    if let Some(kept_video) = kept_video {
+        connectivity::cadence::set_quiet(context, connectivity::quiet::ProbeQuiet { kept_video });
+    }
+}
+
 /// L'app est-elle derrière ? Un ordinateur ne le dit jamais : non.
 pub(super) fn behind(context: &CoreContext) -> bool {
     context.read_state(|state: &OfflineState| state.device.facts.is_some_and(|facts| facts.behind))

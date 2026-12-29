@@ -1,8 +1,8 @@
 /**
  * La connexion de l'app, telle que le MOTEUR la voit (`connectivity`, core) : en ligne ou non, pourquoi, avec quels
  * mots, la qualité du lien, la base du serveur en migration. Un seul sondeur, le même que le bureau : ici on suit ce
- * qu'il dit, et on lui dit ce que lui ne peut pas voir — une requête du client TypeScript qui échoue, ce qui joue. Le
- * réseau du téléphone, le natif le lui dit (`DeviceWatch`), app endormie comprise. Aucune sonde ne part du JavaScript,
+ * qu'il dit, et on lui dit ce que lui ne peut pas voir — une requête du client TypeScript qui échoue. Ce qui joue, il
+ * le sait : c'est lui qui le joue. Le réseau du téléphone, le natif le lui dit (`DeviceWatch`), app endormie comprise. Aucune sonde ne part du JavaScript,
  * aucune règle n'y est écrite.
  *
  * Le mode hors ligne à la main (`tentacle_offline_manual`) est écrit par le moteur seul (`core/engineKeys.ts`) ; il se
@@ -104,11 +104,6 @@ export const retryNow = (): Promise<void> => tell({ type: "retry" }, RETRY_TIMEO
 /** Une requête du client TypeScript en échec réseau, 5xx ou délai. Le moteur espace les sondes. */
 export function reportPossibleOutage(): void {
   void tell({ type: "suspect" });
-}
-
-/** Ce qui joue sur l'appareil : la sonde périodique se tait (règle : `core/…/connectivity/quiet.rs`). */
-export function tellPlaying(playing: { keptVideo: boolean }): void {
-  void tell({ type: "quiet", playing });
 }
 
 export const isOfflineMode = (): boolean => isOffline(snapshot.state);
