@@ -9,6 +9,7 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
     getItem: async (key: string) => disk.get(key) ?? null,
     setItem: async (key: string, value: string) => (drive.writes ? void disk.set(key, value) : new Promise(() => {})),
     removeItem: async (key: string) => (drive.writes ? void disk.delete(key) : new Promise(() => {})),
+    multiRemove: async (keys: string[]) => { if (drive.writes) for (const key of keys) disk.delete(key); },
     multiGet: async (keys: string[]) => keys.map((key) => [key, disk.get(key) ?? null]),
     clear: async () => disk.clear(),
   },
@@ -67,7 +68,9 @@ describe("la mise à jour depuis la 1.40.1", () => {
     expect(values.sans_rapport).toBeUndefined();
     expect(JSON.stringify(values)).not.toContain("jeton");
     expect(pending).toEqual({});
-    // AsyncStorage n'a pas bougé : l'ancienne app y retrouve tout.
+    // AsyncStorage n'a pas bougé : l'ancienne app y retrouve tout. Sauf le cache des écrans d'avant, que plus rien ne lit.
+    expect(disk.has("tentacle_query_cache_v1")).toBe(false);
+    before.delete("tentacle_query_cache_v1");
     expect(disk).toEqual(before);
   });
 

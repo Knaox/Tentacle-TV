@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useFunctionHere, useNotificationsLive, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useFunctionHere } from "@tentacle-tv/api-client";
 import { useAimNotifications, useUnreadCountMobile } from "@/hooks/useNotificationsMobile";
 import { haptic } from "@/utils/haptics";
 import { NotificationSheet } from "./notifications/NotificationSheet";
@@ -24,9 +24,6 @@ export function NotificationBell({ children }: { children: (trigger: BellTrigger
   const [visible, setVisible] = useState(false);
   const unread = useUnreadCountMobile().data?.count ?? 0;
   const aim = useAimNotifications();
-  // Les notifications viennent du moteur ; ce fil-ci tient encore les tickets à jour, tant que leurs écrans ne sont pas refaits.
-  const { storage } = useTentacleConfig();
-  useNotificationsLive({ token: storage.getItem("tentacle_token") });
   const here = useFunctionHere("notifications.inbox");
   const open = useCallback(() => { haptic("tap"); setVisible(true); }, []);
   const close = useCallback(() => setVisible(false), []);

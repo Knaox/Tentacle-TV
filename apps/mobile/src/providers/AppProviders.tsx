@@ -1,7 +1,6 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useMemo } from "react";
 import { AppState } from "react-native";
 import { QueryClientProvider, focusManager, useQueryClient } from "@tanstack/react-query";
-import { whenTentacleNeeded } from "@/octave/launch/tentacleHold";
 
 // Refetch les queries stale quand l'app revient au premier plan
 focusManager.setEventListener((handleFocus) => {
@@ -19,26 +18,11 @@ import {
   STREAMING_CONFIG_QUERY_KEY,
   setPreferencesBackendUrl,
   setPreferencesToken,
-  setPairingToken,
   setConfigBackendUrl,
   setStreamingConfigBackendUrl,
-  setNotificationsBackendUrl,
-  setPushBackendUrl,
-  setPushToken,
-  setTicketsBackendUrl,
-  setPairingBackendUrl,
-  setShareLinkBackendUrl,
-  setShareLinkToken,
   setWsBackendUrl,
-  hydrateQueryClient,
-  attachQueryPersister,
-  HOME_PERSIST_WHITELIST,
-  RECO_PAGE_KEY,
-  resyncStillWatching,
-  rehydrateStillWatching,
 } from "@tentacle-tv/api-client";
 import { i18n } from "@tentacle-tv/shared";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "@/core/deviceIdentity";
 import { useSessionWatch } from "@/session/useSessionWatch";
 import { jellyfinBaseOf } from "@/session/appSession";
@@ -61,30 +45,6 @@ interface AppProvidersProps {
   children: React.ReactNode;
 }
 
-// Cold start instantané : hydrate le cache depuis AsyncStorage avant le premier
-// render. Le WebSocket pousse les vrais ajouts récents en parallèle.
-const mobilePersistStorage = {
-  getItem: (k: string) => AsyncStorage.getItem(k),
-  setItem: (k: string, v: string) => AsyncStorage.setItem(k, v),
-  removeItem: (k: string) => AsyncStorage.removeItem(k),
-};
-// Les hubs de l'accueil, plus la page de recommandations (~150 Ko par filtre,
-// une ou deux en pratique — AsyncStorage en offre 2 Mo) : les rangées reco se
-// rendent d'un coup au démarrage, comme sur le web.
-const MOBILE_PERSIST_WHITELIST = [...HOME_PERSIST_WHITELIST, RECO_PAGE_KEY] as const;
-// Lancement en Octave : la relecture du cache des films attend qu'on quitte la
-// musique (ou le repos). Le persisteur ne s'attache qu'APRÈS elle : attaché
-// avant, sa première sauvegarde réécrirait un cache vide par-dessus le disque.
-whenTentacleNeeded(() => {
-  void hydrateQueryClient(queryClient, mobilePersistStorage, {
-    whitelist: MOBILE_PERSIST_WHITELIST,
-  }).finally(() => {
-    attachQueryPersister(queryClient, mobilePersistStorage, {
-      whitelist: MOBILE_PERSIST_WHITELIST,
-    });
-  });
-});
-
 export function AppProviders({ storage, uuid, storageReady, children }: AppProvidersProps) {
   // La session que le moteur tient (`session/appSession.ts`). Chaque changement — connexion, profil,
   // serveur, jeton neuf — fait avancer l'époque : le client renaît, comme le rechargement de page du bureau.
@@ -104,12 +64,6 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionEpoch, storageReady]);
 
-  // « Vous regardez encore ? » : si son magasin est né avant la relecture du stockage, sa copie locale
-  // (le réglage, la preuve que le serveur le connaît) vaut pour le hors ligne.
-  useEffect(() => {
-    if (storageReady) rehydrateStillWatching();
-  }, [storageReady]);
-
   // Le moteur garde la session en vie ; l'app lui dit quand regarder.
   useSessionWatch(client);
 
@@ -125,31 +79,10 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
       setPreferencesBackendUrl(serverUrl);
       setConfigBackendUrl(serverUrl);
       setStreamingConfigBackendUrl(serverUrl);
-      setNotificationsBackendUrl(serverUrl);
-      setPushBackendUrl(serverUrl);
-      setTicketsBackendUrl(serverUrl);
-      setPairingBackendUrl(serverUrl);
-      setShareLinkBackendUrl(serverUrl);
       setWsBackendUrl(serverUrl);
     }
-    const tentacleToken = session.mode === "server" ? token : null;
-    setPreferencesToken(tentacleToken);
-    setShareLinkToken(tentacleToken);
-    setPairingToken(tentacleToken);
-    setPushToken(tentacleToken);
+    setPreferencesToken(session.mode === "server" ? token : null);
   }, [serverUrl, token, session.mode]);
-
-  // Après un changement de compte, app ouverte : ses réglages (lecture, « Vous regardez encore ? »)
-  // sont ceux du NOUVEAU, relus aussitôt — jamais ceux du précédent gardés en cache.
-  const { userId } = session;
-  const shownUser = useRef<string | null>(null);
-  useEffect(() => {
-    if (!storageReady) return;
-    const changed = shownUser.current !== null && userId !== null && shownUser.current !== userId;
-    shownUser.current = userId ?? shownUser.current;
-    if (!changed) return;
-    resyncStillWatching();
-  }, [userId, storageReady]);
 
   const configValue = useMemo(
     () => ({ storage, uuid }),

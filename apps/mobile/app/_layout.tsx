@@ -25,7 +25,6 @@ import { SessionMessageHost } from "@/session/SessionMessageHost";
 import { DatabaseMigrationHost } from "@/databaseMigration/DatabaseMigrationHost";
 import { NoticeHost } from "@/notices/NoticeHost";
 import { MusicHost } from "@/octave/player/MusicHost";
-import { MutationFailureBinding } from "@/notices/MutationFailureBinding";
 import { ProblemJournalBinding } from "@/problems/ProblemJournalBinding";
 import { FirstRunHost } from "@/family/firstRun/FirstRunHost";
 import { FamilyInvitationHost } from "@/family/invite/FamilyInvitationHost";
@@ -198,7 +197,6 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {!showLoading ? <AccountSettings /> : null}
         {!showLoading ? <ProfileTheme /> : null}
         <RestingSkin />
-        <MutationFailureBinding />
         {/* La musique est de toute l'app : son mini-lecteur, dans les deux modes. */}
         <MusicHost />
         {/* Le journal local des erreurs (écran, version du serveur, erreurs non attrapées). */}

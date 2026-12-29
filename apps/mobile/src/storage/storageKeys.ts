@@ -115,6 +115,12 @@ const NOT_COPIED: ReadonlySet<string> = new Set([
   "tentacle_install_marker",
 ]);
 
+/**
+ * Ce que l'app n'écrit plus et que plus rien ne lit : effacé au premier lancement qui le retrouve. Le cache des écrans d'avant
+ * (jusqu'à la 1.50.0) : le moteur garde lui-même la dernière réponse du premier écran (`freshness/launch.rs`).
+ */
+export const FORMER_KEYS: ReadonlySet<string> = new Set(["tentacle_query_cache_v1"]);
+
 /** Une clé d'AsyncStorage que la copie native tient aussi. */
 export function isCopiedKey(key: string): boolean {
   return key.startsWith("tentacle_") && !NOT_COPIED.has(key) && !SECRET_KEYS.has(key);
