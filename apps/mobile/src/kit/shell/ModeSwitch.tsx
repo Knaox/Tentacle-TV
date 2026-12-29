@@ -3,9 +3,8 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { octaveSwitchShown } from "@tentacle-tv/shared/octave/mode";
+import { useOctaveHere } from "@/octave/mode/octaveHere";
 import { useEnterOctave, useLeaveOctave } from "@/octave/mode/useOctaveSwitch";
-import { useOctaveModeFacts } from "@/octave/mode/useOctaveModeFacts";
 import { Glass } from "../components/Glass";
 import { Press } from "../components/Press";
 import { Icon } from "../icons/Icon";
@@ -15,10 +14,8 @@ import { MORPH } from "./morph";
 export type ShellMode = "films" | "music";
 
 export function useMusicOffered(mode: ShellMode): boolean {
-  const facts = useOctaveModeFacts();
-  // Entre la configuration du serveur et le mot de la musique : ce que ce compte voyait la dernière fois, pas un trou.
-  const waiting = !facts.fresh.settled && facts.mirrorAvailable;
-  return mode === "music" || waiting || octaveSwitchShown(facts);
+  const { switchShown } = useOctaveHere();
+  return mode === "music" || switchShown;
 }
 
 export const ModeSwitch = memo(function ModeSwitch({ mode }: { mode: ShellMode }) {

@@ -6,7 +6,9 @@
  */
 
 import { PanResponder, type GestureResponderHandlers } from "react-native";
-import { DRAG_THRESHOLD_PX } from "@tentacle-tv/shared/octave";
+
+/** En deçà, un doigt posé n'est pas un glisser (celle du web, `dragGeometry.ts`). */
+const DRAG_THRESHOLD_PX = 4;
 
 export interface HandleGestureOps {
   /** Les poignées sont ouvertes (lu à chaque toucher). */

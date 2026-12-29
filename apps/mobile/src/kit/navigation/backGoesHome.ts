@@ -1,4 +1,4 @@
-import { isOctaveTabRoot } from "@tentacle-tv/shared/octave/mode";
+import { isOctaveTabRoot } from "../../octave/route/octavePaths";
 
 /** Les pages d'où le retour quitte l'app : les onglets, la connexion, « Qui regarde ? » (qui tient son propre retour). */
 const DOORS: ReadonlySet<string> = new Set(["(tabs)", "(auth)", "who-is-watching"]);

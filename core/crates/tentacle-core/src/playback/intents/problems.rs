@@ -8,13 +8,17 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::context::CoreContext;
 use crate::playback::problems::{
-    self, DescribeProblemInput, DiagnosedFailure, PlaybackDiagnosisEnv, PlaybackDiagnosisPlan, PlaybackFailureScene,
-    ProblemAvailability, ProblemLine, ProblemModel, Reachability, StreamProbe,
+    self, DescribeProblemInput, DiagnosedFailure, ExtensionTrouble, PlaybackDiagnosisEnv, PlaybackDiagnosisPlan,
+    PlaybackFailureScene, ProblemAvailability, ProblemEntry, ProblemLine, ProblemModel, ProblemNote, Reachability,
+    StreamProbe,
 };
 use crate::playback::recovery::{
     self, DiagnosisQualityPreset, MpvStreamLostInput, PlaybackFailure, PlaybackVersionSource,
 };
+
+use crate::session::SessionMode;
 
 /// Le second temps d'un diagnostic : le plan rendu, et ce que les sondes ont rapporté.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -71,10 +75,22 @@ pub enum PlaybackProblemsIntent {
         #[serde(default)]
         availability: ProblemAvailability,
     },
+    /// Une page d'extension qui ne s'affiche pas.
+    ExtensionProblem {
+        trouble: ExtensionTrouble,
+        #[serde(default)]
+        can_go_back: bool,
+    },
     /// Les lignes de « Détails » et celles de « Copier » (une par ligne du presse-papiers), à traduire.
     ProblemLines {
         model: Box<ProblemModel>,
     },
+    /// Un échec vient de se montrer : il entre au journal de l'appareil, avec la lecture en cours.
+    ProblemNoted {
+        note: Box<ProblemNote>,
+    },
+    /// Les derniers échecs montrés, le plus récent d'abord.
+    ProblemJournal,
     /// Un échec arrive : ses faits, et les sondes à lancer.
     PlanPlaybackDiagnosis {
         report: Box<PlaybackFailure>,
@@ -130,7 +146,10 @@ pub struct ProblemLines {
 pub enum PlaybackProblemsAnswer {
     DescribeProblem(Box<ProblemModel>),
     PageProblem(Box<ProblemModel>),
+    ExtensionProblem(Box<ProblemModel>),
     ProblemLines(ProblemLines),
+    ProblemNoted(()),
+    ProblemJournal(Vec<ProblemEntry>),
     PlanPlaybackDiagnosis(Box<PlaybackDiagnosisPlan>),
     FinishPlaybackDiagnosis(DiagnosedFailure),
     StreamProbeLimits(StreamProbeLimits),
@@ -141,16 +160,25 @@ pub enum PlaybackProblemsAnswer {
 }
 
 /// `direct` : la session parle à Jellyfin sans serveur Tentacle, ce qui ne répond pas est donc Jellyfin.
-pub fn handle(intent: PlaybackProblemsIntent, direct: bool) -> PlaybackProblemsAnswer {
+pub async fn handle(context: &CoreContext, intent: PlaybackProblemsIntent) -> PlaybackProblemsAnswer {
     use PlaybackProblemsAnswer as A;
     use PlaybackProblemsIntent as I;
+    let direct = context.session.mode() == Some(SessionMode::Direct);
     match intent {
+        I::ProblemNoted { note } => {
+            problems::note_problem(context, *note).await;
+            A::ProblemNoted(())
+        }
+        I::ProblemJournal => A::ProblemJournal(problems::journal_entries(context).await),
         I::DescribeProblem { mut input } => {
             input.cause = problems::cause_in(input.cause, direct);
             A::DescribeProblem(Box::new(problems::describe_problem(&input)))
         }
         I::PageProblem { code, availability } => {
             A::PageProblem(Box::new(problems::page_problem_of_refusal(&code, availability, direct)))
+        }
+        I::ExtensionProblem { trouble, can_go_back } => {
+            A::ExtensionProblem(Box::new(problems::extension_problem(trouble, can_go_back)))
         }
         I::ProblemLines { model } => A::ProblemLines(ProblemLines {
             details: model.details.iter().map(problems::detail_line).collect(),

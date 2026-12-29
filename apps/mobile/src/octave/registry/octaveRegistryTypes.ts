@@ -5,7 +5,6 @@
  */
 
 import type { ComponentType, ReactNode } from "react";
-import type { ServerCapability } from "@tentacle-tv/shared";
 
 /** Les écrans d'Octave, un par adresse (`octavePaths`, shared). */
 export type OctaveScreenName =
@@ -25,18 +24,11 @@ export interface OctaveScreenProps {
  * Le DROIT d'une entrée du registre (règle 15 du brief) : une entrée dont le
  * droit manque n'est PAS affichée — ni écran (son adresse renvoie à l'accueil
  * d'Octave), ni raccourci, ni requête. Tout est déjà soumis à Octave lui-même
- * (`music.library` + accès du compte, la porte de la coquille).
+ * (la porte de la coquille).
  */
 export interface OctaveRequirement {
-  /** Capacités du serveur exigées, TOUTES (`serverCapabilities.ts`) — jamais une comparaison de version. */
-  capabilities?: readonly ServerCapability[];
-  /**
-   * Un droit lu aux MÊMES sources que le bureau (droits de l'extension, droit hors
-   * ligne du compte de l'appareil, invité de la Famille…) : un CROCHET, appelé à
-   * chaque rendu. `true` seul affiche ; `false` masque ; `null` : pas encore connu
-   * (rien d'affiché, rien qui clignote).
-   */
-  useAllowed?: () => boolean | null;
+  /** Un CROCHET, appelé à chaque rendu : `true` affiche, `false` masque, `null` ne sait pas encore. */
+  useAllowed: () => boolean | null;
 }
 
 /** Une entrée du registre : le composant seul (aucun droit propre), ou avec son droit. */

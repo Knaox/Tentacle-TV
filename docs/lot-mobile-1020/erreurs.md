@@ -193,7 +193,7 @@ qu'elles tiennent cette nuit :
 | wt-mobile | port `WtPlatformPort.toast`, `wt:error`, `wt:dissolved`, REST | `showProblemBanner(describeProblem({ cause: wtProblemCause(code), context: "watchTogether", values: { name } }), { onAction })` ; la désynchronisation : carte du lecteur (`wtDesync`, action `rejoin` avec `availability.canRejoin`) |
 | hors-ligne-live | passage d'une ligne en `error`, attente du Wi-Fi | `showProblemBanner(describeProblem({ cause: offlineTransferCause(errorCode, wait), context: "offlineTransfer" }))` |
 | notifs | `pushNotifications.ts` (permission, jeton) | `pushProblemCause(status, registered)` → bandeau avec `availability: { canOpenSettings: true }` |
-| lecteur-mobile | diffusion Cast/AirPlay, PiP Android | `castFailed` / `castLost` / `castFormatUnsupported` en carte (`playHere`), `pipUnavailable` en bandeau ; `setPlaybackDiagnostic({ engine, playMethod, transcodeReasons, quality, playSessionId, itemId })` au départ d'une lecture, `setPlaybackDiagnostic(null)` à la sortie |
+| lecteur-mobile | diffusion Cast/AirPlay, PiP Android | `castFailed` / `castLost` / `castFormatUnsupported` en carte (`playHere`), `pipUnavailable` en bandeau ; le contexte de lecture vient du moteur |
 | famille-mobile | fin de la session de profil | `profileSessionExpired` en écran plein, `availability.canSwitchProfile` + action `switchProfile` |
 | droits-mobile | titre masqué par le contrôle parental | `parentalBlocked` |
 
@@ -227,23 +227,18 @@ serveur (toute adresse devient `https://…/chemin`, sans requête ni fragment),
 personne. Les identifiants sont filtrés à `[A-Za-z0-9._:/@+[]()-]` et bornés. Tenu par
 `problemJournal.test.ts`.
 
-API du mobile (`apps/mobile/src/problems/problemJournalStore.ts`) :
+Depuis la 1.55.0, le mobile laisse ce journal au moteur (`core/…/playback/problems/journal.rs`), qui y joint
+lui-même la lecture en cours (`playback/session/evidence.rs`) et la version du serveur :
 
 ```ts
-attachProblemReport(limit?: number): Promise<ProblemReport>
-//   { version: 1, generatedAt, environment, entries /* la plus récente d'abord */ }
-recordProblem(model, { detailLines?, screen? })   // déjà appelé par ProblemPanel, showProblemBanner, les limites d'erreur
-setPlaybackDiagnostic(partial | null)             // le lecteur pose moteur / décision / session
-setProblemServerVersion(version)                  // tenu par ProblemJournalBinding
-clearProblemJournal()                             // à appeler à la déconnexion du compte, si voulu
+noteProblem(model, { lines?, screen? })   // apps/mobile/src/problems/problemJournal.ts, appelé par chaque message montré
+ask({ domain: "playback", type: "problemJournal" })   // les entrées, la plus récente d'abord
 ```
 
 Le futur bouton (« Signaler un problème », sous les détails d'un message ou dans Réglages › Aide)
-n'aura qu'à : `const report = await attachProblemReport(20)`, puis l'envoyer au serveur
-(route à créer, réservée à une capacité serveur — jamais un `if (version >= x)`) ou le partager
-par la feuille du système (`Share.share({ message: JSON.stringify(report, null, 2) })`). Le texte
-« Copier » d'un message porte déjà son code. Une autre plateforme reprend la règle telle quelle :
-`createProblemJournal({ storage })` + `buildProblemDiagnostic`.
+n'aura qu'à demander `problemJournal`, puis l'envoyer au serveur (route à créer, réservée à une capacité
+serveur — jamais un `if (version >= x)`) ou le partager par la feuille du système. Le texte « Copier » d'un
+message porte déjà son code.
 
 ## Décisions prises cette nuit (sans Damien)
 

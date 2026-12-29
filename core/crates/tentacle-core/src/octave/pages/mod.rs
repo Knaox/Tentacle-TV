@@ -14,6 +14,7 @@ mod rows;
 pub mod search_layout;
 pub mod suggestions;
 pub mod tint;
+pub mod views;
 pub mod visits;
 
 #[cfg(test)]

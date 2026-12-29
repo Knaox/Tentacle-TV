@@ -8,7 +8,7 @@ import { View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { markBoot } from "@/bootIntro/bootTimeline";
 import { useTheme } from "@/theme";
-import { currentOctaveOwner } from "../../cache/octavePageStore";
+import { currentOctaveOwner } from "../../mode/octaveOwner";
 import { openKeptPages, showKeptPages } from "./keptPages";
 
 const PAGES_WAIT_MS = 200;

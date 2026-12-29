@@ -75,7 +75,7 @@ fn say(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<String>>, 
 }
 
 /// Une annonce qui nomme ce dont elle parle (une playlist, une liste) ; `None` : tout ce qui en parle.
-pub(super) fn announce_named(context: &CoreContext, about: Vec<Subject>, names: Option<Vec<String>>) {
+pub(crate) fn announce_named(context: &CoreContext, about: Vec<Subject>, names: Option<Vec<String>>) {
     say(context, about, None, names);
 }
 

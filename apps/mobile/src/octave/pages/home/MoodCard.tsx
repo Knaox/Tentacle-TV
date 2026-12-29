@@ -8,31 +8,35 @@ import { useTranslation } from "react-i18next";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import type { ExternalMusicMood } from "@tentacle-tv/shared/music";
-import { shade } from "@tentacle-tv/shared/octave";
 import { Icon, Press, Title } from "@/kit";
 import { useOctaveNav } from "../env/nav";
 import { useArtworkAccess } from "../env/artworkAccess";
 import { useMoodPlay } from "../env/useMoodPlay";
-import { artworkOfUrl, artworkSource } from "../ui/artworkSource";
+import { artworkSource } from "../ui/artworkSource";
 import { artOf } from "../ui/rowArt";
 
 export const MOOD_WIDTH = 190;
+
+/** Ses encres, posées par le moteur sur chaque ambiance : du coin du nom à l'autre, et le voile de son image. */
+interface Inked {
+  inks: { dark: string; light: string; veil: string };
+}
 
 export const MoodCard = memo(function MoodCard({ mood, width }: { mood: ExternalMusicMood; width: number }) {
   const { t } = useTranslation("music");
   const nav = useOctaveNav();
   const play = useMoodPlay();
   const access = useArtworkAccess();
-  const picture = artworkSource(artOf(mood) ?? artworkOfUrl(mood.artworkUrl, access), null, Number.POSITIVE_INFINITY, access, false);
-  const [dark, deep] = [shade(mood.color, 0.42), shade(mood.color, 0.6)];
+  const { inks } = mood as ExternalMusicMood & Inked;
+  const picture = artworkSource(artOf(mood) ?? null, null, Number.POSITIVE_INFINITY, access, false);
   return (
     <Press label={t("moods.open", { name: mood.name })} onPress={() => nav.mood(mood.id)} style={{ width }}>
       <View style={st.card}>
-        <LinearGradient colors={[dark, shade(mood.color, 0.12)]} start={FROM} end={TO} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[inks.dark, inks.light]} start={FROM} end={TO} style={StyleSheet.absoluteFill} />
         {picture ? (
           <>
             <Image source={picture} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} accessible={false} />
-            <LinearGradient colors={[deep, "rgba(0, 0, 0, 0.12)"]} start={FROM} end={TO} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={[inks.veil, "rgba(0, 0, 0, 0.12)"]} start={FROM} end={TO} style={StyleSheet.absoluteFill} />
           </>
         ) : null}
         <Title size="item" lines={2} style={st.name}>{mood.name}</Title>

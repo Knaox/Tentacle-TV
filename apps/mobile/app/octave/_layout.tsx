@@ -2,7 +2,7 @@
  * Octave (mobile) — le mode musique : sa porte (capacités du serveur), son
  * cache gardé, sa coquille, et la pile de ses pages. Les racines des onglets
  * s'enchaînent en fondu ; une page (album, artiste, playlist…) s'empile, depuis sa pochette.
- * Adresses : `@tentacle-tv/shared/octave/mode` (`octavePaths`), les mêmes que le bureau.
+ * Adresses : `src/octave/route/octavePaths.ts`, les mêmes que le bureau.
  */
 
 import { useMemo } from "react";

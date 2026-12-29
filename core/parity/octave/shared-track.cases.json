@@ -1,0 +1,18 @@
+{"cases":[
+{"name":"https://www.shazam.com/track/20066955/blinding-lights","input":"https://www.shazam.com/track/20066955/blinding-lights","expected":{"link":true,"query":"blinding lights"}},
+{"name":"https://www.shazam.com/song/6773775295/the-feeling","input":"https://www.shazam.com/song/6773775295/the-feeling","expected":{"link":true,"query":"the feeling"}},
+{"name":"https://shazam.com/fr-fr/song/123/ma-chanson?referrer=share","input":"https://shazam.com/fr-fr/song/123/ma-chanson?referrer=share","expected":{"link":true,"query":"ma chanson"}},
+{"name":"https://www.shazam.com/track/42","input":"https://www.shazam.com/track/42","expected":{"link":true,"query":null}},
+{"name":"https://shz.am/t20066955","input":"https://shz.am/t20066955","expected":{"link":true,"query":null}},
+{"name":"https://evil.com/track/1/x","input":"https://evil.com/track/1/x","expected":{"link":false,"query":null}},
+{"name":"https://www.shazam.com/artist/1/x","input":"https://www.shazam.com/artist/1/x","expected":{"link":false,"query":null}},
+{"name":"https://user:pw@www.shazam.com/track/1/x","input":"https://user:pw@www.shazam.com/track/1/x","expected":{"link":false,"query":null}},
+{"name":"pas un lien","input":"pas un lien","expected":{"link":false,"query":null}},
+{"name":"https://www.shazam.com/track/1/x/y","input":"https://www.shazam.com/track/1/x/y","expected":{"link":false,"query":null}},
+{"name":"I used Shazam to discover Blinding Lights by The Weeknd. https://www.shazam.com/track/20066955/blinding-lights.","input":"I used Shazam to discover Blinding Lights by The Weeknd. https://www.shazam.com/track/20066955/blinding-lights.","expected":{"link":true,"query":"Blinding Lights The Weeknd"}},
+{"name":"J'ai utilisé Shazam pour découvrir Alors on danse de Stromae. https://www.shazam.com/track/1/x","input":"J'ai utilisé Shazam pour découvrir Alors on danse de Stromae. https://www.shazam.com/track/1/x","expected":{"link":true,"query":"Alors on danse Stromae"}},
+{"name":"J'ai découvert Désenchantée de Mylène Farmer avec Shazam https://shz.am/t1","input":"J'ai découvert Désenchantée de Mylène Farmer avec Shazam https://shz.am/t1","expected":{"link":true,"query":"Désenchantée Mylène Farmer"}},
+{"name":"voir https://a.b puis https://shz.am/t2 !","input":"voir https://a.b puis https://shz.am/t2 !","expected":{"link":true,"query":null}},
+{"name":"https://www.shazam.com/track/7/caf%C3%A9_cr%C3%A8me+noir","input":"https://www.shazam.com/track/7/caf%C3%A9_cr%C3%A8me+noir","expected":{"link":true,"query":"café crème noir"}},
+{"name":"HTTPS://WWW.SHAZAM.COM/track/9/Un-Titre","input":"HTTPS://WWW.SHAZAM.COM/track/9/Un-Titre","expected":{"link":true,"query":"Un Titre"}}
+]}

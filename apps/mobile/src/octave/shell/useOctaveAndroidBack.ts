@@ -10,7 +10,7 @@
 import { useEffect } from "react";
 import { BackHandler } from "react-native";
 import { usePathname } from "expo-router";
-import { isOctaveTabRoot, octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { isOctaveTabRoot, octavePaths } from "../route/octavePaths";
 import { useOctaveTab } from "./useOctaveTab";
 
 export function useOctaveAndroidBack(): void {

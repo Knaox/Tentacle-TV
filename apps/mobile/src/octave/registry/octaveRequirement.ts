@@ -1,38 +1,15 @@
 /**
- * Octave (mobile) — la règle PURE des droits du registre (testée sans React
- * Native) : une entrée s'affiche, se tait ou attend.
- *
- * - Capacités : un serveur qui a RÉPONDU sans la déclarer → masquée (un serveur
- *   d'avant 1.40.0 ne déclare rien : rien d'Octave). Une configuration en PANNE
- *   (hors ligne) ne prouve aucune absence : la coquille est déjà ouverte sur la
- *   foi du miroir, l'entrée reste (une panne n'est jamais une absence).
- * - Droit : `false` → masquée ; `null` → on attend, sans rien montrer.
+ * Octave (mobile) — la règle PURE des droits du registre : une entrée s'affiche, se tait ou attend. `false` la masque ; `null`
+ * (pas encore connu) attend, sans rien montrer qui clignoterait.
  */
 
 import type { OctaveGated, OctaveRequirement } from "./octaveRegistryTypes";
 
 export type OctaveRequirementState = "met" | "unmet" | "pending";
 
-export interface OctaveRequirementContext {
-  capabilities: ReadonlySet<string>;
-  /** La configuration a répondu ou échoué. */
-  capsSettled: boolean;
-  /** La configuration a RÉPONDU (sa liste vient du serveur). */
-  capsKnown: boolean;
-  /** Ce que dit le crochet de droit (`undefined` : l'entrée n'en a pas). */
-  allowed: boolean | null | undefined;
-}
-
-export function octaveRequirementState(requires: OctaveRequirement | undefined, ctx: OctaveRequirementContext): OctaveRequirementState {
-  const needed = requires?.capabilities ?? [];
-  if (needed.length > 0 && !needed.every((key) => ctx.capabilities.has(key))) {
-    if (ctx.capsKnown) return "unmet";
-    if (!ctx.capsSettled) return "pending";
-    // Panne : aucune absence prouvée, le droit tranche seul.
-  }
-  if (ctx.allowed === false) return "unmet";
-  if (ctx.allowed === null) return "pending";
-  return "met";
+export function octaveRequirementState(allowed: boolean | null): OctaveRequirementState {
+  if (allowed === null) return "pending";
+  return allowed ? "met" : "unmet";
 }
 
 /** Le composant et son droit, quelle que soit la forme de l'entrée. */

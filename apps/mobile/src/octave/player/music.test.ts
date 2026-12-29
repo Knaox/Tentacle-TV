@@ -12,7 +12,7 @@ vi.mock("@tentacle-tv/api-client", () => ({
   },
 }));
 vi.mock("@/offline/engineRuntime", () => ({ whenOfflineReady: async () => undefined }));
-vi.mock("@tentacle-tv/shared/octave", () => ({ announceUnavailableTrack: () => undefined }));
+vi.mock("../gestures/unavailable", () => ({ announceUnavailableTrack: () => undefined }));
 vi.mock("../../../modules/octave-audio", () => ({
   isOctaveAudioAvailable: () => true,
   onOctavePosition: () => () => undefined,

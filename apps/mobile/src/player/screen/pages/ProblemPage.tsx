@@ -6,7 +6,7 @@ import type { ProblemActionKey } from "@tentacle-tv/core/generated/ProblemAction
 import type { ProblemModel } from "@tentacle-tv/core/generated/ProblemModel";
 import { Button, GiantTitle, RoundButton, Txt } from "@/kit";
 import { useProblemText } from "@/components/problems/useProblemText";
-import { recordProblem } from "@/problems/problemJournalStore";
+import { noteProblem } from "@/problems/problemJournal";
 import { copyToClipboard } from "@/utils/clipboard";
 import { DarkButton } from "../chrome/DarkButton";
 import type { PlayerLayout } from "../screenTokens";
@@ -29,7 +29,7 @@ export const ProblemPage = memo(function ProblemPage({ layout, problem, item, on
   const [copied, setCopied] = useState(false);
   useEffect(() => { AccessibilityInfo.announceForAccessibility(text.announcement); }, [text.announcement]);
   // Chaque message montré entre au journal de l'app (« Signaler un problème »).
-  useEffect(() => { recordProblem(problem, { detailLines: text.details }); }, [problem, text.details]);
+  useEffect(() => { noteProblem(problem, { lines: text.details }); }, [problem, text.details]);
   return (
     <View style={StyleSheet.absoluteFill}>
       <Backdrop image={item?.posterUrl ?? null} light={0.3} />

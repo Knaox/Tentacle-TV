@@ -1,71 +1,79 @@
 /**
- * Octave mobile — l'import d'un album ou de fichiers vers une playlist, côté feuille : lancer (`useImportInto`, morceaux
- * de 2 Mo comme la chaîne des sorties), reprendre SEUL un envoi en pause au retour au premier plan, et — feuille
- * refermée pendant le travail — un avis qui dit la fin et mène à la playlist.
+ * Octave mobile — un album ou des fichiers vers une playlist, côté feuille : lancer, reprendre SEUL un envoi en pause au retour au
+ * premier plan, et — feuille refermée pendant le travail — un avis qui dit la fin et mène à la playlist. Tout le reste est au
+ * moteur (`octave.releaseAct` : trier, envoyer, ranger dans l'ordre), et continue feuille fermée.
  */
 
 import { useCallback, useEffect, type MutableRefObject } from "react";
 import { AppState } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useImportInto, type ImportIntoState, type ImportIntoTarget } from "@tentacle-tv/api-client";
+import type { OctaveImportTarget } from "@tentacle-tv/core/generated/octave/OctaveImportTarget";
+import type { OctaveIntoView } from "@tentacle-tv/core/generated/octave/OctaveIntoView";
+import type { OctaveReleaseLot } from "@tentacle-tv/core/generated/octave/OctaveReleaseLot";
+import type { OctaveReleaseView } from "@tentacle-tv/core/generated/octave/OctaveReleaseView";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
 import { haptic } from "@/utils/haptics";
 import { showNotice } from "../../../pages/env/notices";
-import { useOctavePagesProvider } from "../../../pages/env/pagesEnv";
-import { toReleaseFiles, type PhonePick } from "../../../releases/phoneReleaseFiles";
-
-const MOBILE_CHUNK_BYTES = 2 * 1024 * 1024;
+import { actOnReleases, followReleases, useFilesInto, useReleasesNow } from "../../../releases/useReleases";
 
 export interface IntoPlaylist {
   playlistId: string;
   name: string;
 }
 
+export interface IntoHandle {
+  /** « Fichiers » s'offre : l'extension en importe, et les ajoute à une playlist. */
+  filesAvailable: boolean;
+  state: OctaveIntoView | null;
+  /** L'envoi des fichiers, pour la barre et « Reprendre ». */
+  release: OctaveReleaseView | null;
+  cancel: () => void;
+  reset: () => void;
+}
+
+const cancel = () => void actOnReleases({ op: "cancel" });
+const reset = () => void actOnReleases({ op: "clear" });
+const resumeNow = () => void actOnReleases({ op: "resume" });
+
 export function useIntoFlow(openRef: MutableRefObject<boolean>, openPlaylist: (id: string) => void, into: IntoPlaylist | null) {
   const { t, i18n } = useTranslation("musicImport");
-  const handle = useImportInto(useOctavePagesProvider(), MOBILE_CHUNK_BYTES);
-  const { reset, resume } = handle;
+  const { release, into: state } = useReleasesNow();
+  const filesAvailable = useFilesInto();
 
-  const settle = useCallback(
-    (final: ImportIntoState | null) => {
-      if (!final) return;
-      if (final.phase === "done") haptic("success");
-      if (openRef.current) return;
-      if (final.phase === "done" && final.result) {
-        const { playlistId, name, added } = final.result;
-        showNotice("success", t("intoDone", { count: added, name }), { title: t("toastDone", { name }), action: { label: t("open"), onPress: () => openPlaylist(playlistId) } });
-        reset();
-      } else if (final.phase === "failed") {
-        showNotice("error", final.failure === "empty" || final.failure === "network" ? t(`intoFailure.${final.failure}`) : t("intoFailure.failed"), { title: t("title") });
-        reset();
-      }
-    },
-    [openPlaylist, openRef, reset, t],
-  );
+  useEffect(() => followReleases((before, { into: next }) => {
+    if (!next || next.phase === before.into?.phase) return;
+    if (next.phase === "done") haptic("success");
+    if (openRef.current) return;
+    if (next.phase === "done" && next.result) {
+      const { playlistId, name, added } = next.result;
+      showNotice("success", t("intoDone", { count: added, name }), { title: t("toastDone", { name }), action: { label: t("open"), onPress: () => openPlaylist(playlistId) } });
+      reset();
+    } else if (next.phase === "failed") {
+      showNotice("error", next.failure === "empty" || next.failure === "network" ? t(`intoFailure.${next.failure}`) : t("intoFailure.failed"), { title: t("title") });
+      reset();
+    }
+  }), [openPlaylist, openRef, t]);
 
   // Un envoi en pause (réseau coupé, app en arrière-plan) repart seul au retour au premier plan.
-  const paused = handle.state?.phase === "paused";
+  const paused = state?.phase === "paused";
   useEffect(() => {
     if (!paused) return;
     const sub = AppState.addEventListener("change", (next) => {
-      if (next === "active") void resume().then(settle);
+      if (next === "active") resumeNow();
     });
     return () => sub.remove();
-  }, [paused, resume, settle]);
+  }, [paused]);
 
   const target = useCallback(
-    (name: string | null): ImportIntoTarget =>
+    (name: string | null): OctaveImportTarget =>
       into
         ? { kind: "existing", playlistId: into.playlistId, name: into.name }
         : { kind: "new", name, fallbackName: t("defaultName", { date: new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long" }).format(new Date()) }) },
     [i18n.language, into, t],
   );
-  const startAlbum = useCallback((album: MusicAlbum) => void handle.importAlbum(album, target(null)).then(settle), [handle, settle, target]);
-  const startFiles = useCallback(
-    (pick: PhonePick, name: string) => void handle.importFiles(toReleaseFiles(pick.files), undefined, target(name || null)).then(settle),
-    [handle, settle, target],
-  );
-  const resumeNow = useCallback(() => void resume().then(settle), [resume, settle]);
+  const startAlbum = useCallback((album: MusicAlbum) => void actOnReleases({ op: "album", album: album as unknown as Record<string, unknown>, into: target(null) }), [target]);
+  const startFiles = useCallback((lot: OctaveReleaseLot, name: string) => void actOnReleases({ op: "files", files: lot.files, into: target(name || null) }), [target]);
 
+  const handle: IntoHandle = { filesAvailable, state, release: state?.source === "files" ? release : null, cancel, reset };
   return { handle, startAlbum, startFiles, resumeNow };
 }

@@ -25,7 +25,8 @@ pub struct PlaylistSharingTold {
     pub members: bool,
 }
 
-fn feature(context: &CoreContext, key: &str) -> bool {
+/// Cette fonction d'Octave existe-t-elle pour cette séance ?
+pub(in crate::octave) fn feature(context: &CoreContext, key: &str) -> bool {
     FEATURES
         .iter()
         .find(|feature| feature.key == key)
@@ -49,6 +50,31 @@ async fn public_sharing_ability(context: &CoreContext) -> bool {
             .unwrap_or(false),
         _ => false,
     }
+}
+
+/// Ce qui a été lu, et pour quel compte.
+#[derive(Default)]
+struct SharingState(Option<(String, PlaylistSharingTold, i64)>);
+
+/// Ce que vaut une réponse, pour le menu d'une collection : il s'ouvre sans attendre le serveur à chaque fois.
+const FRESH_MS: i64 = 60_000;
+
+/// La même, sue il y a un instant.
+pub(in crate::octave) async fn sharing_known(context: &CoreContext) -> PlaylistSharingTold {
+    let Some(me) = context.session.current().map(|session| session.view().user_id) else {
+        return PlaylistSharingTold::default();
+    };
+    let now = context.now_ms();
+    let known = context.read_state(|state: &SharingState| {
+        let (owner, told, at) = state.0.as_ref()?;
+        (*owner == me && (0..FRESH_MS).contains(&(now - at))).then_some(*told)
+    });
+    if let Some(told) = known {
+        return told;
+    }
+    let told = playlist_sharing(context).await;
+    context.with_state(|state: &mut SharingState| state.0 = Some((me, told, now)));
+    told
 }
 
 pub async fn playlist_sharing(context: &CoreContext) -> PlaylistSharingTold {

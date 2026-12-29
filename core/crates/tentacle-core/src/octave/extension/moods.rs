@@ -11,6 +11,7 @@ use crate::context::CoreContext;
 use crate::host::HttpMethod;
 use crate::octave::js;
 use crate::octave::mode::paths::encode_uri_component;
+use crate::session::TentacleError;
 use crate::text::js_trim;
 
 /// `^[a-z0-9-]{1,40}$` : la clé stable d'une ambiance.
@@ -85,10 +86,12 @@ pub fn shade(tint: &str, amount: f64) -> String {
 }
 
 /// Ce que la carte d'une ambiance montre en plus de ce que l'extension dit : sa couleur assombrie là où son nom se
-/// pose (`moodBackground` : 40 % vers le noir, en haut à gauche).
+/// pose (`moodBackground` : 40 % vers le noir, en haut à gauche) ; `inks`, celles de la carte du téléphone : du coin du nom
+/// (`dark`) à l'autre (`light`), et le voile posé sur son image.
 fn with_shade(mut mood: Value) -> Value {
-    let dark = shade(mood["color"].as_str().unwrap_or_default(), 0.4);
-    mood["shade"] = json!(dark);
+    let color = mood["color"].as_str().unwrap_or_default().to_owned();
+    mood["shade"] = json!(shade(&color, 0.4));
+    mood["inks"] = json!({ "dark": shade(&color, 0.42), "light": shade(&color, 0.12), "veil": shade(&color, 0.6) });
     mood
 }
 
@@ -111,24 +114,32 @@ pub async fn moods(context: &CoreContext, provider: &MusicProvider, lang: &str) 
 
 /// La playlist d'une ambiance (`fetchMusicMood`) ; `null` : l'extension n'en sert pas, ou la réponse n'a pas la forme.
 pub async fn mood(context: &CoreContext, provider: &MusicProvider, id: &str, lang: &str) -> Value {
+    read_mix(context, provider, id, lang).await.unwrap_or(Value::Null)
+}
+
+/// La même, pour qui doit distinguer une panne (l'extension est momentanément indisponible) d'une absence.
+pub async fn read_mix(
+    context: &CoreContext,
+    provider: &MusicProvider,
+    id: &str,
+    lang: &str,
+) -> Result<Value, TentacleError> {
     let Some((_, base)) = mood_routes(provider) else {
-        return Value::Null;
+        return Ok(Value::Null);
     };
     let path = format!("{base}/{}", encode_uri_component(id));
-    let Ok(mut mix) = call(context, HttpMethod::Get, &path, &[("lang", lang)], None).await else {
-        return Value::Null;
-    };
+    let mut mix = call(context, HttpMethod::Get, &path, &[("lang", lang)], None).await?;
     let Some(read) = read_mood(&mix["mood"]) else {
-        return Value::Null;
+        return Ok(Value::Null);
     };
     if !mix["tracks"].is_array() || !mix["key"].is_string() || !mix["title"].is_string() {
-        return Value::Null;
+        return Ok(Value::Null);
     }
     mix["mood"] = with_shade(read);
     if !mix["playlists"].is_array() {
         mix["playlists"] = json!([]);
     }
-    mix
+    Ok(mix)
 }
 
 #[cfg(test)]

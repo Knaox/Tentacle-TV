@@ -29,6 +29,7 @@ export const TABLE: FreshnessTable = {
     { key: "library.homeRowCards:latest", freshMs: 30_000, about: ["latest"], titles: "ifShown", launch: true, named: null },
     { key: "library.ficheView", freshMs: 30_000, about: [], titles: "any", launch: false, named: null },
     { key: "octave.music:playlist", freshMs: 30_000, about: ["musicPlaylists"], titles: "no", launch: false, named: "id" },
+    { key: "octave.listPage", freshMs: 30_000, about: ["musicPlaylists", "musicOrders"], titles: "no", launch: false, named: "key" },
     { key: "octave.music:playlists", freshMs: 60_000, about: ["musicPlaylists"], titles: "no", launch: false, named: null },
     { key: "library.navBar", freshMs: 30_000, about: ["navigation"], titles: "no", launch: true, named: null },
   ],

@@ -34,6 +34,7 @@ impl ExtensionState {
 /// L'extension a changé (apparue, coupée, autres droits) : à relire, et avec elle la liste d'où elle vient.
 pub fn forget(context: &CoreContext) {
     active::forget(context);
+    crate::octave::gestures::acquire::forget(context);
     context.with_state(|octave: &mut OctaveState| octave.extension.forget_provider());
 }
 
