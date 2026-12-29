@@ -2,6 +2,7 @@
 import type { AccountsEvent } from "./AccountsEvent";
 import type { AppUpdateEvent } from "./AppUpdateEvent";
 import type { CapabilitiesEvent } from "./CapabilitiesEvent";
+import type { CommunityEvent } from "./CommunityEvent";
 import type { ConnectivityEvent } from "./ConnectivityEvent";
 import type { DiscoveryEvent } from "./DiscoveryEvent";
 import type { ExtensionsEvent } from "./ExtensionsEvent";
@@ -19,4 +20,4 @@ import type { WatchTogetherEvent } from "./WatchTogetherEvent";
 /**
  * Un ÉVÈNEMENT : ce que le cœur dit de lui-même, sans qu'on le lui demande.
  */
-export type Event = { "domain": "capabilities" } & CapabilitiesEvent | { "domain": "session" } & SessionEvent | { "domain": "library" } & LibraryEvent | { "domain": "playback" } & PlaybackEvent | { "domain": "offline" } & OfflineEvent | { "domain": "accounts" } & AccountsEvent | { "domain": "family" } & FamilyEvent | { "domain": "discovery" } & DiscoveryEvent | { "domain": "watchTogether" } & WatchTogetherEvent | { "domain": "extensions" } & ExtensionsEvent | { "domain": "octave" } & OctaveEvent | { "domain": "host" } & HostEvent | { "domain": "connectivity" } & ConnectivityEvent | { "domain": "appUpdate" } & AppUpdateEvent | { "domain": "rapid" } & RapidEvent | { "domain": "freshness" } & FreshnessEvent;
+export type Event = { "domain": "capabilities" } & CapabilitiesEvent | { "domain": "session" } & SessionEvent | { "domain": "library" } & LibraryEvent | { "domain": "playback" } & PlaybackEvent | { "domain": "offline" } & OfflineEvent | { "domain": "accounts" } & AccountsEvent | { "domain": "family" } & FamilyEvent | { "domain": "discovery" } & DiscoveryEvent | { "domain": "watchTogether" } & WatchTogetherEvent | { "domain": "extensions" } & ExtensionsEvent | { "domain": "octave" } & OctaveEvent | { "domain": "host" } & HostEvent | { "domain": "connectivity" } & ConnectivityEvent | { "domain": "appUpdate" } & AppUpdateEvent | { "domain": "rapid" } & RapidEvent | { "domain": "freshness" } & FreshnessEvent | { "domain": "community" } & CommunityEvent;

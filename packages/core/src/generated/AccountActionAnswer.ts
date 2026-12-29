@@ -2,4 +2,4 @@
 import type { LinkedAccounts } from "./LinkedAccounts";
 import type { PairedDevice } from "./PairedDevice";
 
-export type AccountActionAnswer = { "type": "changePassword" } | { "type": "deleteAccount" } | { "type": "pairedDevices", "data": { devices: Array<PairedDevice>, } } | { "type": "revokeDevice" } | { "type": "resetTasteProfile" } | { "type": "linkedAccounts", "data": { accounts: LinkedAccounts, } } | { "type": "linkTmdb", "data": { accounts: LinkedAccounts, } } | { "type": "resyncRatings", "data": { accounts: LinkedAccounts, } };
+export type AccountActionAnswer = { "type": "passwordRule", "data": { minLength: number, } } | { "type": "changePassword" } | { "type": "deleteAccount" } | { "type": "pairedDevices", "data": { devices: Array<PairedDevice>, } } | { "type": "revokeDevice" } | { "type": "resetTasteProfile" } | { "type": "linkedAccounts", "data": { accounts: LinkedAccounts, } } | { "type": "linkTmdb", "data": { accounts: LinkedAccounts, } } | { "type": "resyncRatings", "data": { accounts: LinkedAccounts, } };

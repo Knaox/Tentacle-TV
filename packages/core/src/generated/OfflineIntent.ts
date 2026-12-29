@@ -2,6 +2,7 @@
 import type { OfflineCatalogIntent } from "./OfflineCatalogIntent";
 import type { OfflineDirectIntent } from "./OfflineDirectIntent";
 import type { OfflineEngineIntent } from "./OfflineEngineIntent";
+import type { OfflineFollowIntent } from "./OfflineFollowIntent";
 import type { OfflineKeepIntent } from "./OfflineKeepIntent";
 import type { OfflineKeepSheetIntent } from "./OfflineKeepSheetIntent";
 import type { OfflineLocalIntent } from "./OfflineLocalIntent";
@@ -25,4 +26,4 @@ import type { OfflineTitleIntent } from "./OfflineTitleIntent";
  * que le cœur va chercher lui-même (sous-titres), et la MUSIQUE gardée
  * d'Octave (même moteur), les règles de l'ÉCRAN des titres gardés, et ses PAGES entières. Le `type` suffit, unique dans tout le domaine.
  */
-export type OfflineIntent = OfflineDirectIntent | OfflineRightsIntent | OfflineCatalogIntent | OfflineEngineIntent | OfflineLocalIntent | OfflineSyncIntent | OfflineStoreIntent | OfflineSidecarIntent | OfflineKeepIntent | OfflineMusicIntent | OfflineTitleIntent | OfflineShelfIntent | OfflinePageIntent | OfflineKeepSheetIntent;
+export type OfflineIntent = OfflineDirectIntent | OfflineRightsIntent | OfflineCatalogIntent | OfflineEngineIntent | OfflineLocalIntent | OfflineSyncIntent | OfflineStoreIntent | OfflineSidecarIntent | OfflineKeepIntent | OfflineMusicIntent | OfflineTitleIntent | OfflineShelfIntent | OfflinePageIntent | OfflineKeepSheetIntent | OfflineFollowIntent;

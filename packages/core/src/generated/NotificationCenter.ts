@@ -9,4 +9,8 @@ unreadCount: number, groups: Array<NotificationGroup>,
 /**
  * « Vous êtes à jour » / « Rien de non lu ».
  */
-empty: boolean, };
+empty: boolean, 
+/**
+ * La liste s'arrête à la longueur demandée : il y en a peut-être d'autres.
+ */
+more: boolean, };
