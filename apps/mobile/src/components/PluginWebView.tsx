@@ -2,7 +2,8 @@ import { useMemo, useCallback, useState, useEffect, useRef } from "react";
 import { View, Text } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCoreFeature, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useCoreFeature } from "@tentacle-tv/api-client";
+import { useAppStorage } from "@/providers/AppStorageContext";
 import { useTranslation } from "react-i18next";
 import { useExtensionList } from "@/extensionViews/pages/useExtensionList";
 import { usePluginBundle, useSharedDeps } from "@/plugins/usePluginBundle";
@@ -73,7 +74,7 @@ export function PluginWebView({
     : (isTablet && isLandscape ? 0 : tabBarH);
   const chromeBottom = Math.round(bottomBar + chromeBottomExtra);
   const chromeRef = useRef(chromeBottom);
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   const { i18n } = useTranslation("common");
   const { t: te } = useTranslation("errors");
   const { list, established } = useExtensionList();
