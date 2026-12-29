@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { reconnectSocketNow } from "@tentacle-tv/api-client";
 import { onMigrationEnded } from "@/offline/connectivityStore";
 import { useConnectivity } from "@/offline/useConnectivity";
 import { DatabaseMigrationScreen } from "./DatabaseMigrationScreen";
@@ -19,10 +18,7 @@ import { BootAwareOverlay } from "@/bootIntro/BootAwareModal";
 export function DatabaseMigrationHost() {
   const { migration, migrationWords } = useConnectivity();
   const queryClient = useQueryClient();
-  useEffect(() => onMigrationEnded(() => {
-    void queryClient.invalidateQueries();
-    reconnectSocketNow();
-  }), [queryClient]);
+  useEffect(() => onMigrationEnded(() => void queryClient.invalidateQueries()), [queryClient]);
   const shown = migration !== null && migrationWords !== null;
   useReportStartupOverlay("migration", shown ? "active" : "quiet");
   if (!shown) return null;

@@ -17,7 +17,7 @@ import { whenStorageRead } from "@/core/storageStart";
 import { WatchTogetherProvider } from "@/watchTogether/WatchTogetherProvider";
 import { ServerUrlContext, useServerUrl } from "@/providers/ServerUrlContext";
 import { BrandSpinner } from "@/components/ui";
-import { RNStorageAdapter, RNUuidGenerator } from "@/storage/RNStorageAdapter";
+import { RNStorageAdapter } from "@/storage/RNStorageAdapter";
 import { AuthRedirect } from "@/auth/AuthRedirect";
 import { useAppSession } from "@/session/useAppSession";
 import { OfflineShell } from "@/offline/OfflineShell";
@@ -62,7 +62,6 @@ SplashScreen.preventAutoHideAsync();
 
 // Module-level singletons
 const storage = new RNStorageAdapter();
-const uuid = new RNUuidGenerator();
 
 // Init i18n immediately so useTranslation works on first render.
 // Language will be corrected after storage hydration if needed.
@@ -143,7 +142,7 @@ export default function RootLayout() {
           <AuthRedirect ready={ready} />
           {/* Lancement en Octave : la page gardée, une fois (jamais un <Redirect> qui se relance). */}
           <OctaveLaunchRedirect storage={storage} ready={ready} />
-          <AppProviders storage={storage} uuid={uuid} storageReady={ready}>
+          <AppProviders storage={storage} storageReady={ready}>
             {/* Watch Together : TOUJOURS monté (porte fermée, la séance est inerte). */}
             <WatchTogetherProvider>
               <ThemedShell showLoading={!ready || (!fontsLoaded && !fontError)} />

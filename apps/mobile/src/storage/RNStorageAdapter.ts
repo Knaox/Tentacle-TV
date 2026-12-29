@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { StorageAdapter, UuidGenerator } from "@tentacle-tv/api-client";
+import type { StorageAdapter } from "@tentacle-tv/api-client";
 import { nativeStore, type NativeStore } from "@tentacle-tv/core-native";
 import { ENGINE_KEYS, isEngineKey } from "../core/engineKeys";
 import { INSTALL_MARKER_KEY, shouldPurgeSecureKeys } from "./freshInstall";
@@ -210,18 +210,5 @@ export class RNStorageAdapter implements StorageAdapter {
     this.native?.clear();
     void this.purgeSecrets();
     AsyncStorage.clear().catch(console.error);
-  }
-}
-
-/**
- * UUID generator for React Native (Hermes has no crypto.randomUUID).
- */
-export class RNUuidGenerator implements UuidGenerator {
-  randomUUID(): string {
-    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-      const r = (Math.random() * 16) | 0;
-      const v = c === "x" ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
   }
 }

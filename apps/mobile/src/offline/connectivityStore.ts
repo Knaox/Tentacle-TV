@@ -1,14 +1,13 @@
 /**
  * La connexion de l'app, telle que le MOTEUR la voit (`connectivity`, core) : en ligne ou non, pourquoi, avec quels
  * mots, la qualité du lien, la base du serveur en migration. Un seul sondeur, le même que le bureau : ici on suit ce
- * qu'il dit, et on lui dit ce que lui ne peut pas voir — une requête du client TypeScript qui échoue. Ce qui joue, il
- * le sait : c'est lui qui le joue. Le réseau du téléphone, le natif le lui dit (`DeviceWatch`), app endormie comprise. Aucune sonde ne part du JavaScript,
- * aucune règle n'y est écrite.
+ * qu'il dit. Ce qui joue, il le sait : c'est lui qui le joue ; ce qui échoue aussi, toutes les demandes sont les siennes. Le
+ * réseau du téléphone, le natif le lui dit (`DeviceWatch`), app endormie comprise.
  *
  * Le mode hors ligne à la main (`tentacle_offline_manual`) est écrit par le moteur seul (`core/engineKeys.ts`) ; il se
  * lit d'abord ici, au lancement, pour que le premier écran ne parte pas chercher en ligne.
  */
-import { askCore, onCoreDoorReady, setNetworkSuspectListener, setOfflineHintSupplier, setRequestTimeoutMs, whenCoreDoorSettled, type StorageAdapter } from "@tentacle-tv/api-client";
+import { askCore, onCoreDoorReady, whenCoreDoorSettled, type StorageAdapter } from "@tentacle-tv/api-client";
 import type { ConnectivityIntent } from "@tentacle-tv/core/generated/ConnectivityIntent";
 import type { ConnectivityView } from "@tentacle-tv/core/generated/ConnectivityView";
 import type { OfflineNetworkType } from "@tentacle-tv/core/generated/OfflineNetworkType";
@@ -27,8 +26,6 @@ export interface ConnectivitySnapshot extends ConnectivityView {
 const MANUAL_KEY = "tentacle_offline_manual";
 /** La cadence du bureau, et jusqu'à Jellyfin : une panne de lui seul se voit au repos en moins de deux minutes. */
 const START = { type: "start", onlineIntervalMs: 90_000, onlineFull: true } as const;
-/** Un téléphone qui garde des titres préfère échouer vite (requêtes du client TypeScript). */
-const REQUEST_TIMEOUT_MS = 12_000;
 /** « Réessayer » : le moteur le borne à douze secondes, et répond avec le verdict. */
 const RETRY_TIMEOUT_MS = 20_000;
 
@@ -70,10 +67,6 @@ export function openConnectivity(storage: Pick<StorageAdapter, "getItem">): void
 
 /** Suit le sondeur du moteur, et le démarre dès que la porte est là. Une fois par lancement. */
 export function followEngineConnectivity(): void {
-  setRequestTimeoutMs(REQUEST_TIMEOUT_MS);
-  setNetworkSuspectListener(reportPossibleOutage);
-  // Une bascule confirmée coupe les réessais du client TypeScript déjà en vol.
-  setOfflineHintSupplier(isOfflineMode);
   subscribeAppSession(publish);
   onSessionChange(({ identity, session }) => {
     if (identity && session.mode) void probeNow();
@@ -99,11 +92,6 @@ export async function probeNow(): Promise<ConnectivityView | null> {
 
 /** « Réessayer » : rend la main avec le verdict, que la vue porte (`retry`, puis l'état). */
 export const retryNow = (): Promise<void> => tell({ type: "retry" }, RETRY_TIMEOUT_MS);
-
-/** Une requête du client TypeScript en échec réseau, 5xx ou délai. Le moteur espace les sondes. */
-export function reportPossibleOutage(): void {
-  void tell({ type: "suspect" });
-}
 
 export const isOfflineMode = (): boolean => isOffline(snapshot.state);
 
