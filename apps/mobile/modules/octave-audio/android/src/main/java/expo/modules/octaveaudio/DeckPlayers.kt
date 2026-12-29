@@ -26,20 +26,14 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
  *   se disputeraient le focus. `AudioFocusKeeper` les tient pour le moteur.
  * - Sources : `ResolvingDataSource` (en-têtes sur l'origine du serveur seulement,
  *   refus du reste : `SourcePolicy`) devant `DefaultDataSource` (HTTP + `file://`).
- * - Tampon : de l'audio, donc modeste en octets ; assez de secondes pour passer
- *   un trou de réseau (métro) sans couper.
+ * - Réserve et patience du réseau : données par le moteur en s'attachant (`EngineLimits`).
  * - Niveau : la sortie passe par un `TeeAudioProcessor` qui mesure sans modifier
  *   (`LevelMeter`, la vague du lecteur plein écran).
  */
 @OptIn(UnstableApi::class)
 internal object DeckPlayers {
-    private const val MIN_BUFFER_MS = 30_000
-    private const val MAX_BUFFER_MS = 120_000
     private const val BUFFER_FOR_PLAYBACK_MS = 1_000
     private const val BUFFER_AFTER_REBUFFER_MS = 2_500
-    private const val TARGET_BUFFER_BYTES = 24 * 1024 * 1024
-    private const val CONNECT_TIMEOUT_MS = 15_000
-    private const val READ_TIMEOUT_MS = 20_000
     private const val USER_AGENT = "TentacleTV-Octave/Android"
 
     fun create(context: Context, meter: LevelMeter): ExoPlayer {
@@ -48,13 +42,13 @@ internal object DeckPlayers {
             .setEnableDecoderFallback(true)
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(USER_AGENT)
-            .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
-            .setReadTimeoutMs(READ_TIMEOUT_MS)
+            .setConnectTimeoutMs(EngineLimits.networkTimeoutMs)
+            .setReadTimeoutMs(EngineLimits.networkTimeoutMs)
             .setAllowCrossProtocolRedirects(false)
         val dataSource = ResolvingDataSource.Factory(DefaultDataSource.Factory(context, http), SourcePolicy.resolver)
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(MIN_BUFFER_MS, MAX_BUFFER_MS, BUFFER_FOR_PLAYBACK_MS, BUFFER_AFTER_REBUFFER_MS)
-            .setTargetBufferBytes(TARGET_BUFFER_BYTES)
+            .setBufferDurationsMs(EngineLimits.aheadLowMs, EngineLimits.aheadHighMs, BUFFER_FOR_PLAYBACK_MS, BUFFER_AFTER_REBUFFER_MS)
+            .setTargetBufferBytes(EngineLimits.aheadBytes)
             .setPrioritizeTimeOverSizeThresholds(false)
             .build()
         val attributes = AudioAttributes.Builder()

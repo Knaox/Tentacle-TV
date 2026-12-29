@@ -19,8 +19,6 @@ extension OctaveAudioEngine: AudioDeckDelegate {
 
   func deck(_ deck: AudioDeck, didReachEnd eof: Bool) {
     guard eof, deck === frontDeck, current != nil, fade == nil else { return }
-    // Arrêté avant sa fin (flux rompu, fichier tronqué) : repris, au lieu de passer au suivant.
-    if recoverFront() { return }
     // Un fondu prévu qui n'a pas pu commencer (durée inconnue, titre trop court) : on passe net au suivant.
     if nextPreloaded { return beginFade(lengthMs: 0) }
     if nextAppended { return }
@@ -30,81 +28,40 @@ extension OctaveAudioEngine: AudioDeckDelegate {
 
   func deck(_ deck: AudioDeck, didMoveTo playlistIndex: Int64) {
     guard deck === frontDeck, playlistIndex >= 1, nextAppended, let arriving = next else { return }
-    // mpv enchaîne aussi sur une fin PRÉMATURÉE : le titre interrompu est repris, le suivant reste derrière.
-    if recoverFront() { return }
-    let fromKey = current?.key
+    let told = advanced(to: arriving, atEnd: true)
     current = arriving
     next = nil
     nextAppended = false
+    playedMs = nil
     playedDurationMs = nil
     frontDeck.dropBefore(playlistIndex)
     applyGains()
     publishMeta()
-    send(["type": "advanced", "fromKey": fromKey ?? NSNull(), "toKey": arriving.key])
+    send(told)
     emitState()
+  }
+
+  /// L'enchaînement, dit au moteur. Après une fin : où le titre d'avant s'est tu, et sa durée — un flux rompu finit lui aussi,
+  /// et le moteur le reprendra (`octave/player/recovery.rs`).
+  func advanced(to arriving: LoadedTrack, atEnd: Bool) -> [String: Any] {
+    var told: [String: Any] = ["type": "advanced", "fromKey": current?.key ?? NSNull(), "toKey": arriving.key]
+    if atEnd, let playedMs {
+      told["fromMs"] = playedMs
+      told["fromDurationMs"] = playedDurationMs ?? current?.durationMs ?? NSNull()
+    }
+    return told
   }
 
   func deck(_ deck: AudioDeck, didFail message: String) {
     if deck === frontDeck, current != nil, fade == nil {
-      // Un flux direct refusé (URL expirée, liée à une autre adresse) : le serveur, à la même position.
-      if fallBackFromDirect() { return }
-      // Une trame illisible en plein titre : reprise plus loin plutôt qu'une erreur.
-      if recoverFront() { return }
+      // Un flux direct refusé, une trame illisible, un serveur parti : le moteur sait quoi tenter.
       fail(message)
-    } else if deck === backDeck, nextPreloaded {
+    } else if deck === backDeck, nextPreloaded, let pending = next {
+      // Le suivant ne s'ouvre pas : le moteur lui cherche une autre source (`swapSource`). S'il n'en a pas, il le relancera
+      // à la fin de ce titre.
       nextPreloaded = false
-      // Le suivant DIRECT ne s'ouvre pas : il sera lu par le serveur (ajouté à la liste, ou préchargé pour un fondu).
-      if let pending = next, let fallback = pending.source.serverFallback() {
-        NSLog("[octave-audio] flux direct du suivant refusé : le serveur le lira")
-        return setNext(LoadedTrack(pending, source: fallback))
-      }
-      // Le suivant ne s'ouvre pas : le moteur le relancera à la fin du titre (« ended » → titre suivant).
-      next = nil
+      send(["type": "needSource", "trackKey": pending.key])
     }
-  }
-
-  /// Le titre devant lisait un flux DIRECT qui a échoué : relu par le serveur (`fallbackUrl`, `direct=failed`),
-  /// à la position atteinte, une seule fois (la source du serveur n'a plus de repli). Faux : pas un flux direct.
-  func fallBackFromDirect() -> Bool {
-    guard fade == nil, let playing = current, let fallback = playing.source.serverFallback() else { return false }
-    let at = pendingPositionMs ?? frontDeck.positionMs
-    NSLog("[octave-audio] flux direct refusé : le serveur reprend à %.1f s", at / 1000)
-    current = LoadedTrack(playing, source: fallback)
-    ended = false
-    error = nil
-    stalled = false
-    pendingPositionMs = at
-    if wantsPlay { ensureSession() }
-    frontDeck.load(fallback.url, startMs: at, paused: !wantsPlay)
-    if nextAppended, let pending = next {
-      nextAppended = false
-      setNext(pending)
-    }
-    applyGains()
-    emitState()
-    return true
-  }
-
-  /// Le titre devant s'est arrêté AVANT sa fin : relu sur la même platine, à la position ou plus loin
-  /// (`MidTrackRecovery`). Faux : vraie fin, rien joué encore, ou reprises épuisées.
-  func recoverFront() -> Bool {
-    guard fade == nil, let playing = current,
-          let at = recovery.take(playing.key, durationMs: playedDurationMs ?? playing.durationMs) else { return false }
-    NSLog("[octave-audio] titre interrompu à %.1f s : repris à %.1f s", (frontDeck.positionMs) / 1000, at / 1000)
-    ended = false
-    error = nil
-    stalled = false
-    pendingPositionMs = at
-    if wantsPlay { ensureSession() }
-    frontDeck.load(playing.source.url, startMs: at, paused: !wantsPlay, bare: playing.source.bare)
-    // Le suivant sans blanc vivait dans la liste de cette platine, que `load` vient de remplacer.
-    if nextAppended, let pending = next {
-      nextAppended = false
-      setNext(pending)
-    }
-    applyGains()
-    emitState()
-    return true
   }
 
   // MARK: - Horloge et état
@@ -130,14 +87,14 @@ extension OctaveAudioEngine: AudioDeckDelegate {
   }
 
   private func tick() {
-    guard let playing = current, needsTicker else { return stopTicker() }
+    guard current != nil, needsTicker else { return stopTicker() }
     if fade == nil, wantsPlay, !stalled, pendingPositionMs == nil, frontDeck.restarted {
-      recovery.played(playing.key, frontDeck.positionMs)
+      playedMs = frontDeck.positionMs
       if let duration = frontDeck.durationMs { playedDurationMs = duration }
     }
     if fade != nil {
       stepFade(byMs: tickInterval * 1000)
-    } else if let next, nextPreloaded, wantsPlay, !stalled {
+    } else if let next, nextPreloaded, wantsPlay, !stalled, pendingPositionMs == nil {
       let duration = frontDeck.durationMs ?? current?.durationMs
       if let duration, duration > 0, frontDeck.positionMs >= duration - next.crossfadeMs {
         beginFade(lengthMs: next.crossfadeMs)
@@ -155,8 +112,10 @@ extension OctaveAudioEngine: AudioDeckDelegate {
     return wantsPlay ? "playing" : "paused"
   }
 
+  /// Un titre qui s'est tu garde sa dernière position jouée : sa platine peut l'avoir oubliée.
   func positionMs() -> Double {
-    pendingPositionMs ?? frontDeck.positionMs
+    if ended || error != nil, let playedMs { return playedMs }
+    return pendingPositionMs ?? frontDeck.positionMs
   }
 
   /// L'état, tel que le moteur le lit (`OctaveEngineState`) ; la position part aussi à la page, app devant.
@@ -171,12 +130,14 @@ extension OctaveAudioEngine: AudioDeckDelegate {
       "status": status, "trackKey": current?.key ?? NSNull(), "positionMs": position,
       "durationMs": duration ?? NSNull(), "volume": volume, "muted": muted,
     ]
-    send(["type": "state", "state": state])
+    // Une fin, une erreur ne se disent qu'une fois : le moteur y répond (la suite, une reprise), et sa réponse est en route.
+    let over = ended || error != nil
+    if !over || !overTold { send(["type": "state", "state": state]) }
+    overTold = over
     if !inBackground {
       showPosition?(["positionMs": position, "durationMs": duration ?? NSNull(), "running": status == "playing"])
     }
     publishPlayback(status: status, positionMs: position, durationMs: duration)
-    tellWidgets()
     ensureTicker()
   }
 

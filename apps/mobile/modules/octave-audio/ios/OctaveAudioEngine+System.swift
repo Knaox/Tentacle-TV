@@ -125,7 +125,7 @@ extension OctaveAudioEngine {
     on(center.previousTrackCommand) { [weak self] _ in self?.queue.async { self?.sendRemote("previous") } }
     on(center.changePlaybackPositionCommand) { [weak self] event in
       guard let change = event as? MPChangePlaybackPositionCommandEvent else { return }
-      self?.queue.async { self?.seek(change.positionTime * 1000) }
+      self?.queue.async { self?.send(["type": "seekTo", "positionMs": change.positionTime * 1000]) }
     }
     // Pas de ±15 s : de la musique, pas un livre audio — l'écran verrouillé montre précédent / suivant.
     center.skipForwardCommand.isEnabled = false
@@ -136,9 +136,10 @@ extension OctaveAudioEngine {
     queue.async { [weak self] in self?.systemPlayOnQueue(play) }
   }
 
-  /// Une commande du système : appliquée tout de suite, puis dite au moteur Tentacle (qui tient l'intention).
+  /// Une commande du système : appliquée tout de suite, puis dite au moteur Tentacle (qui tient l'intention). Un titre fini ou
+  /// en erreur ne repart pas d'ici : c'est le moteur qui sait d'où.
   func systemPlayOnQueue(_ play: Bool) {
-    if current != nil { setWantsPlay(play) }
+    if current != nil, !ended, error == nil { setWantsPlay(play) }
     sendRemote(play ? "play" : "pause")
   }
 
@@ -164,7 +165,8 @@ extension OctaveAudioEngine {
   /// Casque débranché, Bluetooth perdu : la musique ne passe jamais d'elle-même au haut-parleur.
   private func handleRouteChange(_ note: Notification) {
     guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
-          AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable, wantsPlay else { return }
-    systemPlayOnQueue(false)
+          AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable else { return }
+    if wantsPlay { setWantsPlay(false) }
+    send(["type": "sound", "heard": ["fact": "outputLost"]])
   }
 }

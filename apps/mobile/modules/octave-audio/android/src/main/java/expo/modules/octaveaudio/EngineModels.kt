@@ -5,29 +5,24 @@ import org.json.JSONObject
 // Ce que le moteur envoie d'un titre (`OctaveEngineCommand`), et ce qu'on lui rapporte (`OctaveEngineEvent`), champ pour
 // champ. org.json seulement. ⚠️ Ces noms traversent la porte : ils ne se renomment jamais.
 
-/** Le gain d'un titre et de son album (`ReplayGainMath`). */
-internal data class ReplayGain(val trackGainDb: Double?, val trackPeak: Double?, val albumGainDb: Double?, val albumPeak: Double?)
-
 /** Ce que le système affiche (`source.meta`, écrit par le moteur) ; `artworkUrl` : prête à lire, ou un fichier gardé. */
 internal data class TrackMeta(val title: String, val artist: String?, val album: String?, val artworkUrl: String?)
 
 /**
  * D'où se lit un titre : le fichier gardé sur l'appareil d'abord, sinon l'adresse. `direct` : un flux résolu par ce
- * téléphone, jugé par le moteur, ouvert SANS en-tête, le serveur (`fallbackUrl`) en repli. `headers` : pour l'adresse du
+ * téléphone, jugé par le moteur, ouvert SANS en-tête ; `fallbackUrl` dit alors de quel serveur il vient (`SourcePolicy`). `headers` : pour l'adresse du
  * serveur seulement (celle-ci, ou le repli).
  */
 internal data class AudioSource(
     val url: String,
     val origin: String,
     val durationMs: Long?,
-    val replayGain: ReplayGain?,
+    /** Le gain linéaire du titre (ReplayGain), calculé par le moteur. */
+    val gain: Double,
     val headers: Map<String, String>,
     val direct: Boolean = false,
     val fallbackUrl: String? = null,
 ) {
-    /** La même source, lue par le serveur ; `null` sans repli. */
-    fun serverFallback(): AudioSource? = if (direct && fallbackUrl != null) copy(url = fallbackUrl, direct = false, fallbackUrl = null) else null
-
     companion object {
         fun of(o: JSONObject?): AudioSource? {
             if (o == null) return null
@@ -37,11 +32,8 @@ internal data class AudioSource(
             if (kept == null) o.optJSONArray("headers")?.let { pairs ->
                 for (i in 0 until pairs.length()) pairs.optJSONArray(i)?.takeIf { it.length() == 2 }?.let { headers[it.getString(0)] = it.getString(1) }
             }
-            val gain = o.optJSONObject("replayGain")?.let { r ->
-                ReplayGain(r.doubleOrNull("trackGainDb"), r.doubleOrNull("trackPeak"), r.doubleOrNull("albumGainDb"), r.doubleOrNull("albumPeak"))
-            }
             return AudioSource(
-                url, o.stringOrNull("origin") ?: "library", o.longOrNull("durationMs"), gain, headers,
+                url, o.stringOrNull("origin") ?: "library", o.longOrNull("durationMs"), o.doubleOrNull("gain") ?: 1.0, headers,
                 direct = kept == null && o.stringOrNull("open") == "direct",
                 fallbackUrl = o.stringOrNull("fallbackUrl"),
             )
@@ -73,6 +65,24 @@ internal object EngineReports {
 
     fun advanced(fromKey: String?, toKey: String?): JSONObject =
         JSONObject().put("type", "advanced").put("fromKey", fromKey.orNull()).put("toKey", toKey.orNull())
+
+    /**
+     * Le même, après une FIN : où le titre d'avant s'est tu, et sa durée. Un flux rompu finit lui aussi, et le moteur le
+     * reprendra (`octave/player/recovery.rs`).
+     */
+    fun advancedAtEnd(from: DeckEntry?, fromMs: Long?, toKey: String?): JSONObject = advanced(from?.trackKey, toKey).apply {
+        if (fromMs != null) put("fromMs", fromMs).put("fromDurationMs", from?.lengthMs() ?: JSONObject.NULL)
+    }
+
+    /** Le suivant préparé ne s'ouvre pas : le moteur lui cherche une autre source (`swapSource`). */
+    fun needSource(trackKey: String): JSONObject = JSONObject().put("type", "needSource").put("trackKey", trackKey)
+
+    /** La barre du système : c'est le moteur qui dit où aller, et dans quel titre. */
+    fun seekTo(positionMs: Long): JSONObject = JSONObject().put("type", "seekTo").put("positionMs", positionMs)
+
+    /** Ce que le système fait au son (`SoundFact`, `core/…/sound/`). Le moteur décide s'il reprendra. */
+    fun sound(fact: String, forGood: Boolean = false, mayResume: Boolean = false): JSONObject =
+        JSONObject().put("type", "sound").put("heard", JSONObject().put("fact", fact).put("forGood", forGood).put("mayResume", mayResume))
 
     fun swapped(trackKey: String, origin: String): JSONObject =
         JSONObject().put("type", "swapped").put("trackKey", trackKey).put("origin", origin)

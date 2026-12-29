@@ -19,43 +19,16 @@ struct TrackMeta {
   }
 }
 
-struct ReplayGain {
-  let trackGainDb: Double?
-  let trackPeak: Double?
-  let albumGainDb: Double?
-  let albumPeak: Double?
-
-  init?(_ raw: Any?) {
-    guard let dict = raw as? [String: Any] else { return nil }
-    let number = { (name: String) in (dict[name] as? NSNumber)?.doubleValue }
-    trackGainDb = number("trackGainDb")
-    trackPeak = number("trackPeak")
-    albumGainDb = number("albumGainDb")
-    albumPeak = number("albumPeak")
-  }
-
-  /// Le gain LINÉAIRE : celui de l'album s'il existe, sinon du titre, borné par la crête.
-  var linear: Double {
-    let db = albumGainDb ?? trackGainDb
-    let peak = (albumGainDb != nil ? albumPeak : trackPeak) ?? 0
-    guard let db else { return 1 }
-    var gain = pow(10, db / 20)
-    if peak > 0 { gain = min(gain, 1 / peak) }
-    return min(3, max(0, gain))
-  }
-}
-
 struct AudioSource {
   /// Le fichier gardé sur l'appareil d'abord, sinon l'adresse.
   let url: String
   let origin: String
   let durationMs: Double?
-  let replayGain: ReplayGain?
+  /// Le gain linéaire du titre (ReplayGain), calculé par le moteur.
+  let gain: Double
   /// `url` est un flux DIRECT (résolu par ce téléphone, jugé par le moteur) : ouvert SANS en-tête.
   let direct: Bool
-  /// Le repli du flux direct : l'adresse du serveur, lue à son premier échec.
-  let fallbackUrl: String?
-  /// Les en-têtes du serveur : pour son adresse seulement (celle-ci, ou `fallbackUrl`).
+  /// Les en-têtes du serveur : pour son adresse seulement, jamais pour un flux direct.
   let headers: [String: String]
 
   init?(_ raw: Any?) {
@@ -65,36 +38,19 @@ struct AudioSource {
     self.url = url
     origin = dict["origin"] as? String ?? "library"
     durationMs = (dict["durationMs"] as? NSNumber)?.doubleValue
-    replayGain = ReplayGain(dict["replayGain"])
+    gain = (dict["gain"] as? NSNumber)?.doubleValue ?? 1
     direct = kept == nil && (dict["open"] as? String) == "direct"
-    fallbackUrl = dict["fallbackUrl"] as? String
     let pairs = (dict["headers"] as? [[String]] ?? []).filter { $0.count == 2 }
     headers = kept == nil ? Dictionary(pairs.map { ($0[0], $0[1]) }, uniquingKeysWith: { $1 }) : [:]
-  }
-
-  private init(server url: String, of source: AudioSource) {
-    self.url = url
-    origin = source.origin
-    durationMs = source.durationMs
-    replayGain = source.replayGain
-    direct = false
-    fallbackUrl = nil
-    headers = source.headers
-  }
-
-  /// La même source, lue par le serveur ; `nil` sans repli.
-  func serverFallback() -> AudioSource? {
-    guard direct, let fallbackUrl else { return nil }
-    return AudioSource(server: fallbackUrl, of: self)
   }
 
   /// Ouverte SANS les en-têtes du serveur : un flux direct, ou toute adresse que le moteur n'en a pas munie.
   var bare: Bool { direct || (headers.isEmpty && !url.lowercased().hasPrefix("file://")) }
 
-  /// Un fichier de l'appareil, le serveur, ou un flux direct en https qui a son repli.
+  /// Un fichier de l'appareil, le serveur, ou un flux direct en https : le moteur les a déjà jugés.
   var isReadable: Bool {
     let lower = url.lowercased()
-    if direct { return lower.hasPrefix("https://") && fallbackUrl != nil }
+    if direct { return lower.hasPrefix("https://") }
     return lower.hasPrefix("file://") || lower.hasPrefix("https://") || lower.hasPrefix("http://")
   }
 }
