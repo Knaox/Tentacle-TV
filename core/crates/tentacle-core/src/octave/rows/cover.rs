@@ -14,8 +14,8 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::normalize_base_url;
 use crate::octave::mode::paths::encode_uri_component;
-use crate::octave::net::{MusicProvider, music_provider};
 use crate::octave::player::artwork_sources::displayable;
+use crate::session::SessionMode;
 
 /// Une pochette importée : ses tailles, en pixels (`RELEASE_ART_SIZES`).
 const RELEASE_STEPS: [u32; 3] = [300, 700, 1_200];
@@ -56,14 +56,15 @@ pub struct ArtworkAccess {
     pub signature: Option<String>,
 }
 
+/// De la séance seule : un démarrage sans réseau ne sait pas encore ce que le serveur a, et l'appareil a déjà ses images.
 fn access(context: &CoreContext) -> Option<ArtworkAccess> {
-    let (base, name, token) = match music_provider(context).ok()? {
-        MusicProvider::Jellyfin => {
+    let (base, name, token) = match context.session.mode()? {
+        SessionMode::Direct => {
             let jellyfin = context.jellyfin().ok()?;
             let access = jellyfin.access();
             (access.base_url.clone(), "ApiKey", access.token.clone())
         }
-        MusicProvider::Tentacle => {
+        SessionMode::Server => {
             let server = context.tentacle().ok()?;
             let access = server.access();
             // Tous les âges du serveur lisent `api_key`.
