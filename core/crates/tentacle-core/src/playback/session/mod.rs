@@ -18,7 +18,7 @@
 //! - `native`, `port`, `native_news`, `native_tracks`, `native_tv`, `port_orders`, `port_awake` : un lecteur tenu en natif (mpv d'un téléphone, une télé),
 //!   sans le JavaScript de l'app ;
 //! - `hear`, `reports`, `mend` : ce que le lecteur raconte, son suivi, un « vu » à défaire ;
-//! - `outage`, `outage_gate`, `problem`, `fault`, `probe` : la panne et les échecs ;
+//! - `outage`, `outage_gate`, `problem`, `fault`, `probe`, `evidence` : la panne, les échecs, et ce qu'en garde leur journal ;
 //! - `leftover` : la conversion d'une app tuée en pleine lecture ;
 //! - `wait`, `stuck`, `away`, `cast` : ce qu'un téléphone vit de plus — attendre, passer derrière, diffuser ;
 //! - `room`, `room_orders` : le lecteur dans une salle « Regarder ensemble » ;
@@ -33,6 +33,7 @@ mod aside;
 mod away;
 mod cast;
 mod choice;
+mod evidence;
 mod falls;
 mod fault;
 mod gesture;
@@ -79,6 +80,7 @@ mod view;
 mod wait;
 
 pub use advice::PlayerAdvice;
+pub(in crate::playback) use evidence::evidence;
 pub use gesture::PlayerGesture;
 pub use leftover::free_leftover;
 pub use native::{
