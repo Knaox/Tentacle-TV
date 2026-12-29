@@ -6,8 +6,7 @@ import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useMusicPlaylistMembers, useMusicShareCandidates } from "@tentacle-tv/api-client";
-import { MUSIC_PLAYLIST_MEMBER_RIGHTS, type MusicPlaylist, type MusicPlaylistMemberRight, type MusicPlaylistPerson } from "@tentacle-tv/shared/music";
+import type { MusicPlaylist, MusicPlaylistMemberRight, MusicPlaylistPerson } from "@tentacle-tv/shared/music";
 import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { Button, Caption, Chips, Panel, RoundButton, Row, Spinner, Txt } from "@/kit";
 import { Menu, SheetScroll } from "@/kit/shell";
@@ -16,21 +15,18 @@ import { SheetHead } from "../../pages/ui/SheetHead";
 import { ConfirmBody } from "../sheets/ConfirmSheet";
 import { closePlaylistSheet } from "../sheets/playlistSheetStore";
 import { PersonFace } from "./PersonFace";
+import { MEMBER_RIGHTS, usePlaylistMembers } from "./usePlaylistMembers";
 
 export function MembersBody({ playlist }: { playlist: MusicPlaylist }) {
   const { t } = useTranslation("musicPlaylistMembers");
   const router = useRouter();
   const pathname = usePathname();
-  const members = useMusicPlaylistMembers(playlist.jellyfinId);
-  const { sharing } = members;
+  const members = usePlaylistMembers(playlist.jellyfinId);
+  const { sharing, free, busy } = members;
   const owner = sharing?.role === "owner";
-  const people = useMusicShareCandidates(owner);
   const [asRight, setAsRight] = useState<MusicPlaylistMemberRight>("add");
   const [leaving, setLeaving] = useState(false);
-  const taken = new Set(sharing?.members.map((one) => one.userId) ?? []);
-  const free = (people.candidates ?? []).filter((one) => !taken.has(one.userId));
-  const busy = members.busy !== null;
-  const rights = MUSIC_PLAYLIST_MEMBER_RIGHTS.map((key) => ({ key, label: t(`rights.${key}`) }));
+  const rights = MEMBER_RIGHTS.map((key) => ({ key, label: t(`rights.${key}`) }));
 
   const leave = () => void members.leave().then((left) => {
     if (!left) return;
@@ -74,7 +70,7 @@ export function MembersBody({ playlist }: { playlist: MusicPlaylist }) {
             </>
           ) : null}
           <View style={st.free}>
-            {people.loading ? <Spinner /> : free.length === 0 ? <Txt kind="note" tone="ink3">{t("noCandidates")}</Txt> : (
+            {members.searching ? <Spinner /> : free.length === 0 ? <Txt kind="note" tone="ink3">{t("noCandidates")}</Txt> : (
               <Panel>
                 {free.map((person) => (
                   <Row
@@ -112,7 +108,7 @@ function Member({ person, right, disabled, onRight, onRemove }: MemberProps) {
       <Menu
         anchor={anchor} visible={open} onClose={() => setOpen(false)} title={t("rightOf", { name: person.name })}
         items={[
-          ...MUSIC_PLAYLIST_MEMBER_RIGHTS.map((one) => ({ key: one, title: t(`rights.${one}`), on: one === right, onPress: () => onRight(one) })),
+          ...MEMBER_RIGHTS.map((one) => ({ key: one, title: t(`rights.${one}`), on: one === right, onPress: () => onRight(one) })),
           { key: "remove", title: t("removeMember", { name: person.name }), icon: "user_minus-regular", danger: true, apart: true, onPress: onRemove },
         ]}
       />

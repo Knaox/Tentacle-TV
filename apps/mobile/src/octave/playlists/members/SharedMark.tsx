@@ -3,9 +3,9 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { usePlaylistSharingRules } from "@tentacle-tv/api-client";
 import type { MusicPlaylist, MusicPlaylistPerson } from "@tentacle-tv/shared/music";
 import { Txt, useSkin } from "@/kit";
+import { playlistFacts } from "../playlistFacts";
 import { PersonFace } from "./PersonFace";
 
 export const PeopleStack = memo(function PeopleStack({ people, size = 24, max = 3 }: { people: readonly MusicPlaylistPerson[]; size?: number; max?: number }) {
@@ -25,7 +25,8 @@ export const PeopleStack = memo(function PeopleStack({ people, size = 24, max = 
 
 export const SharedMark = memo(function SharedMark({ playlist }: { playlist: MusicPlaylist }) {
   const { t } = useTranslation("musicPlaylistMembers");
-  const { sharing, isShared, people } = usePlaylistSharingRules(playlist);
+  const { isShared, people } = playlistFacts(playlist);
+  const { sharing } = playlist;
   if (!isShared || !sharing) return null;
   const label = sharing.role === "member" ? t("sharedBy", { name: sharing.owner.name }) : t("sharedWith", { names: people.map((person) => person.name).join(", ") });
   return <View accessible accessibilityRole="image" accessibilityLabel={label}><PeopleStack people={people} size={22} /></View>;

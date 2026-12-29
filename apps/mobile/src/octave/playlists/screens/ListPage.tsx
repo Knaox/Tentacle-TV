@@ -7,9 +7,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, t
 import { View } from "react-native";
 import { runOnUI, scrollTo } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import type { useListOrder } from "@tentacle-tv/api-client";
-import type { MusicEnrichSuggestion } from "@tentacle-tv/shared/music";
-import { enrichListRows, type ListRow } from "@tentacle-tv/shared/octave";
 import { Button, Txt, useKitSize, type SkinFace } from "@/kit";
 import { PageHead, type HeadAction } from "@/kit/shell";
 import { useOctavePageScroll, type OctavePageScroll } from "../../layout/useOctavePageScroll";
@@ -20,9 +17,8 @@ import { MusicPage, usePageRoom } from "../../pages/ui/MusicPage";
 import { TRACK_ROW_HEIGHT } from "../../pages/ui/rowSize";
 import { EmptyState, TrackRowsSkeleton } from "../../pages/ui/ViewStates";
 import { ListControls } from "../controls/ListControls";
+import type { ListData, ListRow } from "../data/useListPage";
 import { ReorderableTrackList } from "../reorder/ReorderableTrackList";
-
-type ListOrder = ReturnType<typeof useListOrder>;
 
 interface Props {
   title: string;
@@ -30,37 +26,35 @@ interface Props {
   face?: SkinFace;
   /** La tête de page ; elle suit le défilement. */
   head: (page: OctavePageScroll) => ReactElement;
-  natural: readonly ListRow[];
-  order: ListOrder;
-  loading: boolean;
+  list: ListData;
   /** L'état vide (aucun titre du tout). */
   empty: ReactElement;
   /** Glissée hors de la liste, ou « Retirer » de la barre de sélection : là où le compte le peut. */
   onRemove?: (rowKeys: readonly string[]) => void;
-  /** « Enrichir » : les suggestions intercalées hors du mode « Modifier », et leurs gestes. */
-  suggestions?: readonly MusicEnrichSuggestion[];
+  /** Les gestes d'une rangée suggérée par « Enrichir ». */
   suggestionActions?: (row: ListRow) => ReactNode;
   /** Sous les titres, à part (« Suggestions pour la suite ») ; jamais en mode « Modifier ». */
   footer?: (page: OctavePageScroll) => ReactElement | null;
 }
 
-export function ListPage({ title, contextId, face, head, natural, order, loading, empty, onRemove, suggestions, suggestionActions, footer }: Props) {
+export function ListPage({ title, contextId, face, head, list, empty, onRemove, suggestionActions, footer }: Props) {
   const { t } = useTranslation("music");
   const { t: tl } = useTranslation("musicLists");
   const page = useOctavePageScroll();
-  const some = !loading && natural.length > 0;
+  const { tools, reorder, tracks } = list;
+  const loading = list.status === "loading";
+  const some = !loading && tracks.length > 0;
   const [asked, setEditing] = useState(false);
   const editing = some && asked;
-  // Enrichie : les suggestions à leur place, mais jamais en mode « Modifier » (ni glissées, ni cochées, ni retirées).
-  const rows = useMemo(() => (editing || !suggestions?.length ? order.rows : enrichListRows(order.rows, suggestions)), [editing, order.rows, suggestions]);
+  // Une suggestion n'est pas dans la playlist : en mode « Modifier », ni glissée, ni cochée, ni retirée.
+  const rows = useMemo(() => (editing ? list.rows.filter((row) => !row.suggestion) : list.rows), [editing, list.rows]);
   const selection = useTrackSelection(useMemo(() => rows.map((row) => row.rowKey), [rows]));
   const { start, clear, selected } = selection;
   useEffect(() => { if (editing) start(); else clear(); }, [clear, editing, start]);
   const chosen = useMemo(() => rows.flatMap((row) => (selected.has(row.rowKey) ? [row.track] : [])), [rows, selected]);
   const removeOne = useCallback((row: ListRow) => onRemove?.([row.rowKey]), [onRemove]);
-  const block = order.reorder?.block ?? null;
   // Un ordre bloqué (recherche, filtre) se dit déjà dans la barre de la liste.
-  const hint = editing && block === null && order.reorder !== null ? tl(onRemove ? "editHint" : "reorderHint") : null;
+  const hint = editing && reorder !== null && reorder.block === null ? tl(onRemove ? "editHint" : "reorderHint") : null;
   const { height } = useKitSize();
   const room = usePageRoom(false);
   const tall = useRef({ head: 0, above: 0 });
@@ -78,15 +72,10 @@ export function ListPage({ title, contextId, face, head, natural, order, loading
   const header = (
     <View onLayout={(event) => { tall.current.above = event.nativeEvent.layout.height; }}>
       <View onLayout={(event) => { tall.current.head = event.nativeEvent.layout.height; }}>{head(page)}</View>
-      {some && order.capable ? (
-        <ListControls
-          query={order.query} onQuery={order.setQuery} filter={order.filter} filters={order.filters} onFilter={order.setFilter}
-          prefs={order.prefs} sorts={order.sorts} onSort={order.onSort} shown={order.rows.length} total={natural.length} block={block}
-        />
-      ) : null}
+      {some && tools ? <ListControls tools={tools} /> : null}
       {hint ? <Txt kind="note" tone="ink3" style={HINT}>{hint}</Txt> : null}
-      {loading ? <TrackRowsSkeleton count={10} /> : natural.length === 0 ? empty : order.rows.length === 0 ? (
-        <EmptyState icon="magnifying_glass_minus-regular" title={t("listOrder.noMatch")} hint={t("listOrder.noMatchHint")} action={<Button onPress={order.reset}>{t("listOrder.reset")}</Button>} />
+      {loading ? <TrackRowsSkeleton count={10} /> : tracks.length === 0 ? empty : tools?.count === 0 ? (
+        <EmptyState icon="magnifying_glass_minus-regular" title={t("listOrder.noMatch")} hint={t("listOrder.noMatchHint")} action={<Button onPress={list.reset}>{t("listOrder.reset")}</Button>} />
       ) : null}
     </View>
   );
@@ -94,7 +83,7 @@ export function ListPage({ title, contextId, face, head, natural, order, loading
     <MusicPage face={face}>
       <ReorderableTrackList
         page={page} rows={loading ? NO_ROWS : rows} contextId={contextId} header={header} footer={some && !editing ? footer?.(page) : null}
-        reorder={order.reorder} editing={editing} selected={selected} onToggle={selection.toggle}
+        reorder={reorder} editing={editing} selected={selected} onToggle={selection.toggle}
         onRemove={onRemove && !editing ? removeOne : undefined} suggestionActions={suggestionActions}
       />
       <PageHead title={title} scrollY={page.scrollY} from={HEAD_FROM} actions={actions} />

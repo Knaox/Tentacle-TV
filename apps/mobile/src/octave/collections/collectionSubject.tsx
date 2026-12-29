@@ -1,8 +1,27 @@
-/** Octave mobile — un album, un artiste ou une playlist, tel qu'une feuille le nomme et le montre. */
+/** Octave mobile — un album, un artiste ou une playlist, tel qu'une feuille le nomme et le montre, et tel que le moteur le reçoit. */
 import type { MusicShelfSubject } from "@tentacle-tv/api-client";
-import { playlistCoverUrls } from "@tentacle-tv/shared/music";
+import type { OctaveShelfSubject } from "@tentacle-tv/core/generated/octave/OctaveShelfSubject";
 import { Artwork } from "../pages/ui/Artwork";
 import { LibraryPlaylistArtwork } from "../pages/ui/PlaylistArtwork";
+
+/** L'élément sans ses titres : le moteur n'en lit que la carte. */
+export function subjectAsked({ section, item }: MusicShelfSubject): OctaveShelfSubject {
+  const { tracks: _tracks, topTracks: _top, albums: _albums, ...card } = item as unknown as Record<string, unknown>;
+  return { section, item: card };
+}
+
+/** Un appui maintenu a-t-il quelque chose à offrir ? Le moteur l'a posé sur la carte (`menu`). */
+export function subjectHasMenu({ section, item }: MusicShelfSubject): boolean {
+  const card = section === "playlists" ? item.playlist : item;
+  return (card as { menu?: boolean }).menu === true;
+}
+
+/** La clé de son cœur (`gestures/hearts`), la même que celle du moteur. */
+export function subjectHeartKey({ section, item }: MusicShelfSubject): string {
+  const card: { jellyfinId?: string | null; external?: { pluginId: string; id: string } | null } = section === "playlists" ? item.playlist : item;
+  if (card.jellyfinId) return `jf:${card.jellyfinId.replace(/-/g, "").toLowerCase()}`;
+  return card.external ? `ext:${card.external.pluginId}:${card.external.id}` : "";
+}
 
 export function subjectName({ section, item }: MusicShelfSubject): string {
   if (section === "albums") return item.title;
@@ -20,8 +39,13 @@ export function subjectNote({ section, item }: MusicShelfSubject, t: (key: strin
 export function subjectPicture({ section, item }: MusicShelfSubject): { id: string; url: string | null } {
   if (section === "albums") return { id: item.key, url: item.artworkUrl };
   if (section === "artists") return { id: item.key, url: item.imageUrl };
-  return item.kind === "library" ? { id: item.playlist.jellyfinId, url: playlistCoverUrls(item.playlist)[0] ?? null } : { id: item.playlist.key, url: item.playlist.artworkUrl };
+  if (item.kind === "external") return { id: item.playlist.key, url: item.playlist.artworkUrl };
+  return { id: item.playlist.jellyfinId, url: coverOf(item.playlist) };
 }
+
+/** La première image d'une playlist : celle de sa mosaïque du jour, sinon la sienne. */
+export const coverOf = (playlist: { mosaic?: readonly (string | null)[] | null; artworkUrl: string | null }): string | null =>
+  playlist.mosaic?.[0] ?? playlist.artworkUrl;
 
 export function SubjectArt({ subject: { section, item }, size }: { subject: MusicShelfSubject; size: number }) {
   if (section === "albums") return <Artwork url={item.artworkUrl} size={size} radius={12} />;

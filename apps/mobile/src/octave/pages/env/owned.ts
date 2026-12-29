@@ -2,12 +2,11 @@
  * Octave mobile — ce que la bibliothèque a DÉJÀ parmi ce qui est montré d'ailleurs. Le moteur l'a reconnu en rendant la liste
  * (`octave/rows/owned.rs`) : une page (album, artiste, playlist, ambiance) porte déjà le titre et l'album de la bibliothèque ;
  * une recherche, qui ne doit pas bouger sous les yeux, les porte à côté (`owned`), et c'est ici qu'on les montre à leur place.
- * Une attente d'une playlist se demande pour SA liste (`octave.waitingOwned`).
+ * Les attentes d'une playlist, elles, arrivent déjà reconnues avec sa page (`octave.listPage`).
  */
 import { useMemo } from "react";
-import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { ExternalMusicTop, MusicAlbum, MusicTrack } from "@tentacle-tv/shared/music";
-import { libraryFirst, type ListRow, type ShownExternalLists } from "@tentacle-tv/shared/octave";
+import type { ShownExternalLists } from "@tentacle-tv/shared/octave";
 
 /** `full` : l'album de la bibliothèque ; `partial` : celui d'ailleurs, dont une partie est déjà là. */
 export type AlbumOwnership = "full" | "partial";
@@ -63,10 +62,3 @@ export function ownedLists(lists: ShownExternalLists | null): OwnedLists {
 }
 
 export const useOwnedLists = (lists: ShownExternalLists | null): OwnedLists => useMemo(() => ownedLists(lists), [lists]);
-
-/** « Jellyfin fait foi » : une attente de cette liste (« liked », une playlist) que la bibliothèque a se montre comme elle. */
-export function useLibraryFirstRows(list: string, rows: readonly ListRow[]): readonly ListRow[] {
-  const waiting = rows.some((row) => row.pending);
-  const { data } = useCoreQuery(waiting ? { domain: "octave", type: "waitingOwned", list } : null);
-  return useMemo(() => (data?.length ? libraryFirst(rows, new Map(data.map(({ key, track }) => [key, track as unknown as MusicTrack]))) : rows), [data, rows]);
-}

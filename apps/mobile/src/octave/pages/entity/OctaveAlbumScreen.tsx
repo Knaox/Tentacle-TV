@@ -6,12 +6,13 @@
 import { useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { openPlaylistChooserForMany } from "@tentacle-tv/api-client";
 import { longReleaseDate } from "@tentacle-tv/shared/octave";
 import { entityTarget } from "@tentacle-tv/shared/octave/mode";
 import { Title, ToggleButton, Txt } from "@/kit";
 import { PageHead, type HeadAction, type MenuItem } from "@/kit/shell";
 import { useFavoriteGesture } from "../../collections/useFavoriteGesture";
+import { openPlaylistChooser } from "../../gestures/chooserStore";
+import { useTrackGestures } from "../../gestures/useTrackGestures";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
 import { KeepCollectionButton } from "../../offline/KeepCollectionButton";
 import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
@@ -21,7 +22,6 @@ import { useOctaveNav } from "../env/nav";
 import { ownedCount } from "../env/owned";
 import { usePagesCurrentKey, usePagesPlayer } from "../env/pagesPlayer";
 import { playFrom, playRow } from "../env/playFrom";
-import { useMobileTrackActions } from "../env/useMobileActionsUi";
 import { MobileSelectionBar } from "../selection/MobileSelectionBar";
 import { SelectableTrackRow } from "../selection/SelectableTrackRow";
 import { SELECTION_BAR_ROOM, useTrackSelection } from "../selection/useTrackSelection";
@@ -46,7 +46,7 @@ export function OctaveAlbumScreen({ id }: { id: string }) {
   const nav = useOctaveNav();
   const scroll = useOctavePageScroll();
   const { album, data, tracks, rows, preview } = useAlbumPage(id);
-  const { canAddToPlaylist } = useMobileTrackActions();
+  const { canAddToPlaylist } = useTrackGestures();
   const contextId = `album:${id}`;
   const face = useCoverFace(data?.key ?? null, data?.artworkUrl);
   const like = useFavoriteGesture(useMemo(() => (data && !preview ? { section: "albums" as const, item: data } : null), [data, preview]));
@@ -67,7 +67,7 @@ export function OctaveAlbumScreen({ id }: { id: string }) {
   const addable = tracks.filter(canAddToPlaylist);
   const more: MenuItem[] = !data || preview ? [] : [
     ...(tracks.length > 1 ? [{ key: "select", icon: "check_circle-regular" as const, title: t("selection.start"), onPress: selection.start }] : []),
-    ...(addable.length > 0 ? [{ key: "add", icon: "playlist-regular" as const, title: t("selection.addAll"), onPress: () => openPlaylistChooserForMany(addable) }] : []),
+    ...(addable.length > 0 ? [{ key: "add", icon: "playlist-regular" as const, title: t("selection.addAll"), onPress: () => openPlaylistChooser(addable) }] : []),
     ...(artist ? [{ key: "artist", icon: "user-regular" as const, title: t("track.goToArtist"), onPress: () => nav.artistTarget(artist) }] : []),
   ];
   const actions: HeadAction[] | undefined = selection.selecting ? [{ key: "done", icon: "check-bold", label: t("selection.done"), onPress: selection.clear }] : undefined;

@@ -8,14 +8,16 @@ import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { openUnavailableAlbum, prefetchExternalEntity, useMusicPending } from "@tentacle-tv/api-client";
-import { isUnavailableAlbum, playlistTrackTotal, rememberAlbumPreview } from "@tentacle-tv/shared/octave";
+import { prefetchExternalEntity } from "@tentacle-tv/api-client";
+import { isUnavailableAlbum, rememberAlbumPreview } from "@tentacle-tv/shared/octave";
 import { entityTarget } from "@tentacle-tv/shared/octave/mode";
 import { playlistCoverUrls, type ExternalMusicPlaylist, type MusicAlbum, type MusicArtist, type MusicPlaylist } from "@tentacle-tv/shared/music";
 import { Press, Txt } from "@/kit";
 import { Origin } from "@/kit/navigation/Origin";
 import { useCollectionLongPress } from "../../collections/useCollectionLongPress";
 import type { CollectionSheetShelf } from "../../collections/collectionSheetStore";
+import { openUnavailableAlbum } from "../../gestures/unavailable";
+import { playlistFacts } from "../../playlists/playlistFacts";
 import { useOctaveNav } from "../env/nav";
 import type { AlbumOwnership } from "../env/owned";
 import { useArtworkResolver, useOctavePagesProvider } from "../env/pagesEnv";
@@ -129,8 +131,7 @@ export const ArtistCard = memo(function ArtistCard({ artist, width, menu }: { ar
 /** Les ajouts hors bibliothèque en attente comptent, comme sur la page de la playlist. */
 export function usePlaylistCount(playlist: MusicPlaylist): string {
   const { t } = useTranslation("music");
-  const { data } = useMusicPending(useOctavePagesProvider());
-  return t("count.tracks", { count: playlistTrackTotal(playlist.trackCount, data.items, playlist.jellyfinId) });
+  return t("count.tracks", { count: playlistFacts(playlist).total });
 }
 
 export const PlaylistCard = memo(function PlaylistCard({ playlist, width, menu }: { playlist: MusicPlaylist; width: number; menu?: CardShelfContext }) {

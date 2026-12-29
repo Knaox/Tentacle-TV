@@ -9,12 +9,13 @@
 import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { StyleSheet, View, type AccessibilityActionEvent } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useLiked } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { announceUnavailableTrack, durationLabel } from "@tentacle-tv/shared/octave";
+import { durationLabel } from "@tentacle-tv/shared/octave";
 import { Icon, Press, SwipeRow, Txt } from "@/kit";
 import { useSwipeRow } from "@/kit/motion";
 import { haptic } from "@/utils/haptics";
+import { useHeart } from "../../gestures/hearts";
+import { announceUnavailableTrack } from "../../gestures/unavailable";
 import { TrackStateMark } from "../../offline/TrackStateMark";
 import { useKeptCover } from "../../offline/useKeptMusic";
 import { useTrackPlayable } from "../../offline/useOfflineMusic";
@@ -118,7 +119,7 @@ const artistsOf = (track: MusicTrack) => track.artists.map((artist) => artist.na
 
 const Face = memo(function Face({ track, index, numbered, byline, playing, locked, suggested }: TrackRowProps & { locked: boolean }) {
   const { t } = useTranslation("music");
-  const liked = useLiked(track.key, track.favorite);
+  const liked = useHeart(track.key, track.favorite);
   const cover = useKeptCover(track.key);
   const artists = artistsOf(track);
   // Sur la page d'un album, l'artiste ne se redit que s'il change ; la durée, elle, s'y lit.

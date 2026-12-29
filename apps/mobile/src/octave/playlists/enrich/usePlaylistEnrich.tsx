@@ -1,54 +1,63 @@
 /**
- * Octave mobile — « Enrichir » sur la page d'une playlist (M-18) : l'état du serveur (`useMusicEnrich`, rien hors
- * ligne), les gestes d'une rangée suggérée — « Ajouter à la playlist » par le geste d'ajout qui existe (vers CETTE
- * playlist, là où elle fait entrer ses titres), puis la suggestion quitte la liste ; « Ne plus proposer » — et ce
- * que le bouton « garder sur l'appareil » garde : la playlist, plus ses seules suggestions `keepOffline`.
+ * Octave mobile — « Enrichir » sur la page d'une playlist (M-18) : l'état vient avec la liste (`octave.listPage` › `enrich`, le même
+ * sur tous les appareils du compte), et les gestes d'une rangée suggérée — « Ajouter à la playlist » par le geste d'ajout qui
+ * existe, puis la suggestion quitte la liste ; « Ne plus proposer ».
  */
 
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useMusicEnrich, type MusicEnrich } from "@tentacle-tv/api-client";
-import type { MusicPlaylist, MusicTrack } from "@tentacle-tv/shared/music";
-import { keptPlaylistTracks, type ListRow } from "@tentacle-tv/shared/octave";
+import { useCoreGesture } from "@tentacle-tv/api-client";
+import type { OctaveListEnrich } from "@tentacle-tv/core/generated/octave/OctaveListEnrich";
+import type { MusicPlaylist } from "@tentacle-tv/shared/music";
+import { useTrackGestures } from "../../gestures/useTrackGestures";
 import { showNotice } from "../../pages/env/notices";
-import { useMobileTrackActions } from "../../pages/env/useMobileActionsUi";
+import { listIntent, withoutRows, type ListRow } from "../data/useListPage";
 import { SuggestionActions } from "./SuggestionActions";
 
+type EnrichAct = { op: "set"; enabled: boolean } | { op: "refresh" } | { op: "remove" | "block"; suggestionId: string };
+
 export interface PlaylistEnrich {
-  enrich: MusicEnrich;
-  /** La bascule se montre (le serveur l'offre, en ligne). */
-  shown: boolean;
+  /** La bascule se montre (le serveur l'offre, en ligne) ; `null` : rien. */
+  state: OctaveListEnrich | null;
+  /** Un geste est en route : son bouton attend. */
+  busy: boolean;
+  /** Le dernier geste a échoué : l'état d'avant reste. */
+  failed: boolean;
+  setEnabled: (enabled: boolean) => void;
+  refresh: () => void;
   suggestionActions: (row: ListRow) => ReactNode;
-  /** Les titres que « garder sur l'appareil » garde : la playlist et ses suggestions `keepOffline`. */
-  keptTracks: readonly MusicTrack[];
 }
 
-export function usePlaylistEnrich(id: string, playlist: MusicPlaylist | undefined, tracks: readonly MusicTrack[], canAdd: boolean, offline: boolean): PlaylistEnrich {
+export function usePlaylistEnrich(id: string, playlist: MusicPlaylist | null, told: OctaveListEnrich | null, canAdd: boolean, offline: boolean): PlaylistEnrich {
   const { t } = useTranslation("music");
-  const enrich = useMusicEnrich(offline ? null : id);
-  const actions = useMobileTrackActions();
-  const { dismiss, block } = enrich;
+  const { canAddToPlaylist, addToPlaylist } = useTrackGestures();
+  const intent = useMemo(() => listIntent(`playlist:${id}`), [id]);
+  const ask = (act: EnrichAct) => ({ domain: "octave", type: "music", call: "enrich", id, ...act }) as const;
+  // Allumer, éteindre, en demander d'autres : le bouton attend la réponse.
+  const { run: turn, pending: busy, code } = useCoreGesture({ ask });
+  // Une suggestion prise ou écartée quitte la liste sous le doigt.
+  const { run: settle } = useCoreGesture({
+    ask,
+    show: (act: EnrichAct, cache) => { if ("suggestionId" in act) cache.patch(intent, (page) => withoutRows(page, (row) => row.suggestion?.id === act.suggestionId)); },
+  });
   const suggestionActions = useCallback(
     (row: ListRow) => {
-      const suggestion = row.suggestion;
-      if (!suggestion) return null;
-      const onAdd =
-        canAdd && playlist && actions.canAddToPlaylist(row.track)
-          ? () => {
-              void actions.addToPlaylist(row.track, playlist).then((added) => {
-                if (added) void dismiss(suggestion.id);
-              });
-            }
-          : null;
-      const onBlock = () => {
-        void block(suggestion.id).then((done) => showNotice(done ? "info" : "error", t(done ? "suggestions.enrich.blocked" : "suggestions.enrich.failed")));
-      };
+      const suggestionId = row.suggestion?.id;
+      if (!suggestionId) return null;
+      const onAdd = canAdd && playlist && canAddToPlaylist(row.track)
+        ? () => void addToPlaylist([row.track], playlist).then((added) => { if (added) void settle({ op: "remove", suggestionId }); })
+        : null;
+      const onBlock = () => void settle({ op: "block", suggestionId }).then(({ ok }) => showNotice(ok ? "info" : "error", t(ok ? "suggestions.enrich.blocked" : "suggestions.enrich.failed")));
       return <SuggestionActions title={row.track.title} onAdd={onAdd} onBlock={onBlock} />;
     },
-    // `dismiss` et `block` changent à chaque rendu (objet rendu par le crochet) : la playlist ouverte suffit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [actions, canAdd, playlist, t, enrich.state],
+    [addToPlaylist, canAdd, canAddToPlaylist, playlist, settle, t],
   );
-  const keptTracks = useMemo(() => keptPlaylistTracks(tracks, enrich.enabled ? enrich.suggestions : []), [enrich.enabled, enrich.suggestions, tracks]);
-  return { enrich, shown: enrich.offered && !offline, suggestionActions, keptTracks };
+  return {
+    state: told?.offered && !offline ? told : null,
+    busy,
+    failed: code !== null,
+    setEnabled: (enabled) => void turn({ op: "set", enabled }),
+    refresh: () => void turn({ op: "refresh" }),
+    suggestionActions,
+  };
 }

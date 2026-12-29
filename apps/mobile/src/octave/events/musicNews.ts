@@ -11,8 +11,6 @@ export interface MusicNews {
   about: readonly FreshnessSubject[];
   /** De quoi exactement : des playlists, des listes ; `null` : tout ce dont parle `about`. */
   names: readonly string[] | null;
-  /** Un geste d'ici : la page qui l'a fait le montre déjà. */
-  here: boolean;
 }
 
 /** La copie rangée d'un ordre : le tri d'une liste, une playlist, les rubriques. */
@@ -48,8 +46,8 @@ const REREADS: Partial<Record<FreshnessSubject, Reread>> = {
   musicEnrich: (names) => reread(named("enrich", names)),
 };
 
-export function rereadsOf({ about, names, here }: MusicNews): MusicRereads {
-  if (here) return reread([]);
+/** Un geste d'ici compris (`here`) : c'est le moteur qui le fait, l'ancien cache n'en a pas eu l'image. */
+export function rereadsOf({ about, names }: MusicNews): MusicRereads {
   const all = about.map((subject) => REREADS[subject]?.(names) ?? reread([]));
   // Deux sujets relisent la même chose : une fois.
   const keys = new Map(all.flatMap((one) => one.keys).map((key) => [key.join("\u0000"), key]));
