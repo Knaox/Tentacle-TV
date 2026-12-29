@@ -4,9 +4,9 @@
 //! serveur Tentacle qu'il tient en mode serveur (`server_channel`), avec ce que ce serveur annonce (`announcements`).
 
 mod announcements;
-pub mod channel_door;
+pub mod channel_use;
 #[cfg(test)]
-mod channel_door_tests;
+mod channel_use_tests;
 pub mod door;
 pub mod gesture;
 mod health_watch;

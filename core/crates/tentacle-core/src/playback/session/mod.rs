@@ -157,6 +157,14 @@ fn quiet_the_others(context: &CoreContext, id: u32) {
     }
 }
 
+/// Un film avance-t-il, app derrière comprise (image dans l'image, son seul) ?
+pub(crate) fn plays(context: &CoreContext) -> bool {
+    context.read_state(|sessions: &PlayerSessions| {
+        let mut open = sessions.open.values();
+        open.any(|session| !session.closed && session.facts.phase == PlayerPhase::Ready && !session.facts.paused)
+    })
+}
+
 pub fn report(context: &CoreContext, session: u32, report: PlayerReport) {
     Seat::new(context, session).hear(report);
 }

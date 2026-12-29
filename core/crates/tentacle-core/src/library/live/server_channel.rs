@@ -12,17 +12,14 @@
 //!
 //! La socket est PARTAGÉE : un autre domaine (Watch Together, le suivi de
 //! lecture) s'y abonne (`subscribe`) et y écrit (`send`) sans en ouvrir une.
-//! Ce qui vit encore hors du moteur la lit aussi, par la porte
-//! (`channel_door.rs`) : UN appareil, UN canal, une séance au tableau de bord.
+//! UN appareil, UN canal, une séance au tableau de bord ; qui le tient ouvert : `channel_use.rs`.
 
 use std::rc::Rc;
 
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use ts_rs::TS;
 
+use super::announcements;
 use super::health_watch::receive_server_health;
-use super::{announcements, channel_door};
 use crate::accounts::access::held;
 use crate::context::CoreContext;
 use crate::host::sync::{Either, race};
@@ -38,9 +35,7 @@ const SESSION_CHANNEL_VERSION: u32 = 1;
 const ASLEEP_MS: i64 = PING_INTERVAL_MS as i64 + 10_000;
 
 /// Où en est le canal.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export, rename = "ServerChannelStatus")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ChannelStatus {
     #[default]
     Idle,
@@ -72,11 +67,7 @@ fn is_current(context: &CoreContext, generation: u64) -> bool {
 }
 
 fn set_status(context: &CoreContext, status: ChannelStatus) {
-    let moved =
-        context.with_state(|channel: &mut ServerChannelState| std::mem::replace(&mut channel.status, status) != status);
-    if moved {
-        channel_door::tell_status(context, status);
-    }
+    context.with_state(|channel: &mut ServerChannelState| channel.status = status);
 }
 
 pub fn is_running(context: &CoreContext) -> bool {
@@ -239,7 +230,6 @@ fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, message: &Value) -
             if !matches!(text("reason"), Some("server_unreachable" | "timeout")) {
                 // La raison du refus (compte désactivé, hors plage, appareil retiré) : l'app en fait sa page.
                 held::told(context, message);
-                channel_door::tell_message(context, message);
                 return true;
             }
         }
@@ -263,7 +253,6 @@ fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, message: &Value) -
     for listener in listeners {
         listener(message);
     }
-    channel_door::tell_message(context, message);
     false
 }
 

@@ -14,6 +14,7 @@ use crate::door::Event;
 use crate::host::TaskHandle;
 use crate::library::health::connectivity::next_connectivity_episode;
 use crate::library::health::migration::{DB_MIGRATION_POLL_MS, MigrationView};
+use crate::library::live::channel_use;
 use crate::offline::rules::connectivity::{
     INITIAL_HYSTERESIS, LATENCY_HYSTERESIS, OfflineHysteresisConfig, OfflineHysteresisState, OfflineNetworkType,
     OfflineReason, SLOW_LINK_MS, apply_link_lost, apply_probe_result,
@@ -194,6 +195,9 @@ pub(super) async fn run_with(
     if changed {
         ensure_timers(context);
         say(context);
+        if context.read_state(|monitor: &Monitor| monitor.hysteresis().reachable == Some(true)) {
+            channel_use::server_is_back(context);
+        }
     }
     if want_confirm {
         schedule_confirm(context);
@@ -261,6 +265,7 @@ fn follow_migration(context: &CoreContext) {
             handle.cancel();
         }
         // La base est prête : les écrans relisent tout (le compte et son jeton ne bougent pas).
+        channel_use::server_is_back(context);
         context
             .events
             .emit(&Event::Connectivity(ConnectivityEvent::MigrationEnded));
