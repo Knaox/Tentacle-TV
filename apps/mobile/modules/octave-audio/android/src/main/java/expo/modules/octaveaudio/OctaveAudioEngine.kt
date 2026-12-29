@@ -64,10 +64,11 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
             "resume" -> resume()
             "handOver" -> handOver()
             "stop" -> stop()
-            "seek" -> core?.seek(command.longOrNull("positionMs") ?: 0)
-            "setVolume" -> core?.setVolume(command.doubleOrNull("volume") ?: 1.0)
+            "seek" -> core?.seek(command.longOrNull("positionMs") ?: 0, command.stringOrNull("trackKey"))
+            "setVolume" -> core?.setVolume(command.doubleOrNull("volume") ?: 1.0, command.doubleOrNull("gain") ?: 1.0)
             "setMuted" -> core?.setMuted(command.optBoolean("muted", false))
             "swapSource" -> swapSource(command)
+            "configure" -> EngineLimits.read(command)
             else -> Log.w(TAG, "ordre inconnu")
         }
     }
@@ -120,6 +121,7 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
         }
         core = null
         SourcePolicy.clear()
+        // Le moteur le dira aussi ; l'app balayée n'a peut-être plus le temps de l'entendre.
         appContext?.let(OctaveWidget::rest)
     }
 
@@ -168,10 +170,6 @@ internal object OctaveAudioEngine : PlaybackCore.Host {
         // Un « Lecture » venu du système (retour du focus) reprend aussi la notification.
         handedOver = false
         ensureService()
-    }
-
-    override fun onShown(entry: DeckEntry, playing: Boolean, hasNext: Boolean) {
-        OctaveWidget.tell(appContext ?: return, entry, playing, hasNext)
     }
 
     /** Un geste du widget (`OctaveWidgetActivity`) ; faux : plus aucun titre n'est tenu, l'app doit s'ouvrir. */

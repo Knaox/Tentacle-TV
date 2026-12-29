@@ -30,7 +30,7 @@ fn duration_of(track: &TrackRef) -> Option<Value> {
     track.field("durationMs").cloned()
 }
 
-/// Démarre l'entrée courante de `queue` (`None` : la file en cours) à `start_ms`.
+/// Démarre l'entrée courante de `queue` (`None` : la file en cours) à `start_ms` : ce qu'on écoutait s'arrête là.
 pub fn start_item(
     octave: &mut OctaveState,
     fx: &mut Vec<Effect>,
@@ -40,14 +40,26 @@ pub fn start_item(
     intent: &'static str,
     now_ms: f64,
 ) {
-    let item = current_item(queue.as_ref().unwrap_or(&octave.queue)).cloned();
     if octave.player.snapshot.current.is_some() {
-        let (position, duration) = (
-            octave.player.position.position_ms,
-            octave.player.position.duration_ms.clone(),
-        );
-        octave.player.reporter.stopped(position, duration.as_ref(), fx);
+        octave.player.stops_listening(fx);
     }
+    octave.player.sound.forget();
+    octave.player.recovery.reset();
+    octave.player.refreshed_next = None;
+    begin_item(octave, fx, queue, start_ms, cause, intent, now_ms);
+}
+
+/// Le même départ, sans clore l'écoute d'avant : un titre qui se reprend tout seul (`broken.rs`).
+pub(super) fn begin_item(
+    octave: &mut OctaveState,
+    fx: &mut Vec<Effect>,
+    queue: Option<QueueState>,
+    start_ms: f64,
+    cause: Cause,
+    intent: &'static str,
+    now_ms: f64,
+) {
+    let item = current_item(queue.as_ref().unwrap_or(&octave.queue)).cloned();
     let Some(item) = item else {
         return stop(octave, fx);
     };
@@ -269,9 +281,9 @@ pub fn hand_next(
 pub fn stop(octave: &mut OctaveState, fx: &mut Vec<Effect>) {
     let player = &mut octave.player;
     player.play_token += 1;
+    player.sound.forget();
     octave.restored_at_ms = None;
-    let (position, duration) = (player.position.position_ms, player.position.duration_ms.clone());
-    player.reporter.stopped(position, duration.as_ref(), fx);
+    player.stops_listening(fx);
     fx.push(Effect::Engine(EngineCommand::Stop));
     player.engine_track_key = None;
     player.next_uid = None;

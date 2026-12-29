@@ -204,9 +204,7 @@ pub fn player(context: &CoreContext, action: PlayerAction) -> PlayerTold {
 
 /// Le rapport « arrêté » de l'écoute en cours, seul.
 fn report_stopped(octave: &mut OctaveState, fx: &mut Vec<Effect>) {
-    let player = &mut octave.player;
-    let (position, duration) = (player.position.position_ms, player.position.duration_ms.clone());
-    player.reporter.stopped(position, duration.as_ref(), fx);
+    octave.player.stops_listening(fx);
 }
 
 /// Ce que le moteur de l'hôte rapporte : son état, un enchaînement, une source à rafraîchir.

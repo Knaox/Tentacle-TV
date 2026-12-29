@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::names::{look_for, named};
 use super::source::{PlayingFrom, pages_of, playing_from};
 use crate::context::CoreContext;
 use crate::octave::continuation::tail::is_continued;
@@ -85,7 +86,7 @@ pub struct QueueRows {
     pub context_title_key: crate::wire::FixedStr,
 }
 
-fn artists_of(track: &Track) -> String {
+pub(super) fn artists_of(track: &Track) -> String {
     let names: Vec<&str> = track
         .field("artists")
         .and_then(Value::as_array)
@@ -134,7 +135,9 @@ fn view_of(octave: &OctaveState, shown: &impl Fn(&str) -> Option<String>) -> Lis
         repeat: queue.repeat,
         context_id: queue.context_id.clone(),
         launch: octave.launches,
-        from: current.and_then(|item| playing_from(queue.context_id.as_deref(), &item.track)),
+        from: current
+            .and_then(|item| playing_from(queue.context_id.as_deref(), &item.track))
+            .map(|from| named(octave, from)),
         next_artwork: artwork(next.as_ref()),
         previous_artwork: artwork(before.as_ref()),
         snapshot: octave.player.snapshot.clone(),
@@ -177,7 +180,9 @@ fn rows_of(octave: &OctaveState, shown: &impl Fn(&str) -> Option<String>) -> Que
 
 pub fn listening_view(context: &CoreContext) -> ListeningView {
     let shown = shown_artwork(context);
-    context.read_state(|octave: &OctaveState| view_of(octave, &shown))
+    let view = context.read_state(|octave: &OctaveState| view_of(octave, &shown));
+    look_for(context, view.from.as_ref());
+    view
 }
 
 pub fn queue_rows(context: &CoreContext) -> QueueRows {

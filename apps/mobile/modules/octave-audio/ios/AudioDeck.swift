@@ -10,6 +10,22 @@ protocol AudioDeckDelegate: AnyObject {
   func deck(_ deck: AudioDeck, didFail message: String)
 }
 
+/// La réserve et la patience du réseau, données par le moteur en s'attachant (`configure`).
+struct AudioLimits {
+  let options: [(String, String)]
+
+  init(_ command: [String: Any]) {
+    let number = { (name: String) in (command[name] as? NSNumber)?.doubleValue ?? 0 }
+    // Remplie jusqu'à la borne haute, puis plus rien ne part jusqu'à la basse : le modem dort entre deux.
+    options = [
+      ("demuxer-readahead-secs", String(Int(number("aheadHighMs") / 1000))),
+      ("demuxer-hysteresis-secs", String(Int(number("aheadLowMs") / 1000))),
+      ("demuxer-max-bytes", String(Int(number("aheadBytes")))),
+      ("network-timeout", String(Int(number("networkTimeoutMs") / 1000))),
+    ]
+  }
+}
+
 /// Une PLATINE : une instance mpv en audio seul (les options de la coquille du
 /// bureau, `audioOptions.ts`), sortie audiounit. Deux platines font le fondu
 /// enchaîné ; une seule suffit pour l'enchaînement sans blanc (le suivant est
@@ -18,6 +34,8 @@ protocol AudioDeckDelegate: AnyObject {
 /// Tout appel se fait sur `queue` (la file du moteur) ; les évènements de mpv y
 /// sont relus et remis au délégué.
 final class AudioDeck {
+  static var limits: AudioLimits?
+
   let queue: DispatchQueue
   weak var delegate: AudioDeckDelegate?
   private var handle: OpaquePointer?
@@ -42,7 +60,7 @@ final class AudioDeck {
     #if DEBUG
     mpv_request_log_messages(mpv, "warn")
     #endif
-    for (name, value) in Self.initOptions { mpv_set_option_string(mpv, name, value) }
+    for (name, value) in Self.initOptions + (Self.limits?.options ?? []) { mpv_set_option_string(mpv, name, value) }
     if let ca = Bundle.main.url(forResource: "cacert", withExtension: "pem") {
       mpv_set_option_string(mpv, "tls-ca-file", ca.path)
     }
@@ -77,8 +95,8 @@ final class AudioDeck {
     DispatchQueue.global(qos: .utility).async { mpv_terminate_destroy(mpv) }
   }
 
-  /// Les options d'une instance AUDIO SEUL (celles du bureau, sortie audiounit d'iOS). Pas plus de 30 s
-  /// d'avance : à 120 s, une reprise au milieu d'un FLAC coûtait cinq requêtes au lieu d'une (mesuré, 28/10).
+  /// Les options d'une instance AUDIO SEUL (celles du bureau, sortie audiounit d'iOS). La réserve vient du moteur
+  /// (`limits`) : à 120 s d'avance, une reprise au milieu d'un FLAC coûtait cinq requêtes au lieu d'une (mesuré, 28/10).
   /// `audio-exclusive` : sans lui, `ao_audiounit` (mpv 0.41) repose la catégorie `.playback` AVEC
   /// `MixWithOthers` à chaque ouverture de sa sortie — et une app « mixable » n'est jamais « À l'écoute »
   /// pour iOS (ni écran verrouillé, ni Centre de contrôle, ni commandes du système). Il ne fait rien d'autre
@@ -94,11 +112,10 @@ final class AudioDeck {
     // même pendant que l'autre platine joue : iOS coupe alors sa sortie (« Starting in iOS 8, … the session
     // will be deactivated », AVAudioSession.h). D'où les pauses et les accrocs (lot mo3, 28/10).
     ("audio-samplerate", "48000"), ("audio-channels", "stereo"), ("audio-format", "float"),
-    ("cache", "yes"), ("demuxer-max-bytes", "48MiB"), ("demuxer-max-back-bytes", "8MiB"),
-    ("demuxer-readahead-secs", "30"), ("network-timeout", "20"),
+    ("cache", "yes"), ("demuxer-max-back-bytes", "8MiB"),
     // Un flux rompu se reprend seul à l'octet où il s'est arrêté (mpv le fait déjà, jusqu'à 7 s d'attente) :
     // aussi sur une erreur réseau (téléphone qui change d'antenne), et vite abandonné — la reprise du moteur
-    // (`MidTrackRecovery`) prend la relève. Les réglages du bureau (`audioOptions.ts`).
+    // (`octave/player/recovery.rs`) prend la relève. Les réglages du bureau (`audioOptions.ts`).
     ("stream-lavf-o", "reconnect_on_network_error=1,reconnect_delay_max=2"),
     ("tls-verify", "yes"), ("volume-max", "150"), ("input-default-bindings", "no"),
     ("load-scripts", "no"), ("ytdl", "no"), ("config", "no"), ("terminal", "no"),

@@ -8,7 +8,9 @@ struct FadeState {
   var passedMid = false
   /// La platine qui s'éteint (index dans `decks`).
   let outgoing: Int
-  /// Les gains de base (volume × ReplayGain) des deux titres, figés au départ.
+  /// La fin du sortant l'a déclenché, pas son approche : le moteur jugera si c'était vraiment sa fin.
+  let atEnd: Bool
+  /// Les gains de base (volume × titre) des deux titres, figés au départ.
   let outgoingBase: Double
   var incomingBase: Double
 }
@@ -20,7 +22,7 @@ extension OctaveAudioEngine {
   func beginFade(lengthMs: Double) {
     guard let next, nextPreloaded, fade == nil else { return }
     let outgoing = front
-    fade = FadeState(lengthMs: lengthMs, outgoing: outgoing, outgoingBase: baseGain(current), incomingBase: baseGain(next))
+    fade = FadeState(lengthMs: lengthMs, outgoing: outgoing, atEnd: lengthMs <= 0, outgoingBase: baseGain(current), incomingBase: baseGain(next))
     backDeck.setGain(0)
     backDeck.setPaused(!wantsPlay)
     ensureTicker()
@@ -51,16 +53,17 @@ extension OctaveAudioEngine {
   /// La mi-fondu : l'entrant passe DEVANT (état, écran verrouillé), le moteur avance la file.
   private func passMid() {
     guard let arriving = next, let state = fade else { return }
-    let fromKey = current?.key
+    let told = advanced(to: arriving, atEnd: state.atEnd)
     current = arriving
     next = nil
     nextPreloaded = false
+    playedMs = nil
     playedDurationMs = nil
     front = 1 - state.outgoing
     pendingPositionMs = nil
     stalled = false
     publishMeta()
-    send(["type": "advanced", "fromKey": fromKey ?? NSNull(), "toKey": arriving.key])
+    send(told)
     emitState()
   }
 
@@ -75,7 +78,19 @@ extension OctaveAudioEngine {
     ensureTicker()
   }
 
-  /// Un saut pendant un fondu : on le termine d'un coup, l'entrant seul.
+  /// Un saut dans le SORTANT, avant la mi-fondu : il reste seul, à plein gain ; l'entrant revient à son début, en pause, prêt
+  /// pour le prochain fondu.
+  func undoFade() {
+    guard fade != nil else { return }
+    fade = nil
+    backDeck.setPaused(true)
+    backDeck.setGain(0)
+    backDeck.seek(0)
+    applyGains()
+    ensureTicker()
+  }
+
+  /// Un saut dans l'entrant : on termine le fondu d'un coup.
   func finishFadeNow() {
     guard var state = fade else { return }
     state.elapsedMs = state.lengthMs

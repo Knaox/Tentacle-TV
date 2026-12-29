@@ -7,7 +7,7 @@ import java.io.File
 /**
  * Ce que le widget d'Octave garde pour se dessiner et rouvrir : la même forme que sur iPhone (`OctaveWidgetData.swift`).
  * Jamais un jeton, jamais l'adresse d'un serveur : la pochette y est une image, déjà réduite. Vidé quand le compte change ou
- * s'en va (`widgetClear`).
+ * s'en va (`OctaveWidget.clear`).
  */
 internal data class WidgetNow(
     val key: String,
