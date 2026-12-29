@@ -6,20 +6,21 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { externalEntityKey } from "@tentacle-tv/api-client";
-import type { ExternalMusicPlaylist } from "@tentacle-tv/shared/music";
+import { coreKey } from "@tentacle-tv/api-client";
+import type { OctaveEntityView } from "@tentacle-tv/core/generated/octave/OctaveEntityView";
 import type { OctavePlayingFrom } from "@tentacle-tv/core/generated/octave/OctavePlayingFrom";
 import { Press, Txt } from "@/kit";
+import { entityIntent } from "../../pages/entity/entityPage";
 import { goToMusicPage } from "../goToMusicPage";
 import { useMusic } from "../useMusic";
 
 function useName(from: OctavePlayingFrom | null): string | null {
-  const { t } = useTranslation("music");
+  const { t, i18n } = useTranslation("music");
   const cached = useQueryClient();
   if (!from) return null;
   if (from.name) return from.name;
   if (from.kind === "liked") return t("nowPlayingSource.likedName");
-  if (from.kind === "externalPlaylist" && from.id) return cached.getQueryData<ExternalMusicPlaylist>(externalEntityKey("playlist", from.id))?.title ?? null;
+  if (from.kind === "externalPlaylist" && from.id) return cached.getQueryData<OctaveEntityView | null>(coreKey(entityIntent("playlist", from.id, i18n.language)))?.title || null;
   return null;
 }
 
