@@ -4,7 +4,7 @@ package expo.modules.mpvplayer
 
 /**
  * Ce qu'une ligne de mpv ne doit pas emporter dans le journal du téléphone ni
- * dans le panneau « Détails » : l'adresse d'un film (elle porte le jeton de la
+ * dans les détails d'un échec : l'adresse d'un film (elle porte le jeton de la
  * session) et tout jeton cité à part, par exemple dans une adresse relative de
  * HLS ou un en-tête. Le reste de la ligne dit encore ce qui a échoué.
  */
