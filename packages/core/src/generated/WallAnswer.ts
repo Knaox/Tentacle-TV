@@ -7,7 +7,7 @@ import type { WallFacts } from "./WallFacts";
 import type { WallLanguages } from "./WallLanguages";
 import type { WallList } from "./WallList";
 import type { WallOrder } from "./WallOrder";
-import type { WallPage } from "./WallPage";
 import type { WallPick } from "./WallPick";
+import type { WallView } from "./WallView";
 
-export type WallAnswer = { "type": "wallArrival", "data": WallArrival } | { "type": "wallKeepSort", "data": null } | { "type": "wall", "data": WallPage } | { "type": "wallOrder", "data": WallOrder | null } | { "type": "wallKept", "data": WallPage | null } | { "type": "wallKeepOrder", "data": null } | { "type": "wallKeptOrder", "data": Array<string> } | { "type": "wallTiles", "data": Array<TitleTile> } | { "type": "wallFacts", "data": WallFacts | null } | { "type": "wallLanguages", "data": WallLanguages | null } | { "type": "wallPick", "data": WallPick } | { "type": "wallSeriesNow", "data": SeriesNow | null } | { "type": "wallList", "data": WallList } | { "type": "wallSetListed", "data": Array<string> } | { "type": "eveningStart", "data": Array<EveningTitle> } | { "type": "eveningStop", "data": null };
+export type WallAnswer = { "type": "wallArrival", "data": WallArrival } | { "type": "wallKeepSort", "data": null } | { "type": "wallView", "data": WallView } | { "type": "wallOrder", "data": WallOrder | null } | { "type": "wallKeepOrder", "data": null } | { "type": "wallKeptOrder", "data": Array<string> } | { "type": "wallTiles", "data": Array<TitleTile> } | { "type": "wallFacts", "data": WallFacts | null } | { "type": "wallLanguages", "data": WallLanguages | null } | { "type": "wallPick", "data": WallPick } | { "type": "wallSeriesNow", "data": SeriesNow | null } | { "type": "wallList", "data": WallList } | { "type": "wallSetListed", "data": Array<string> } | { "type": "eveningStart", "data": Array<EveningTitle> } | { "type": "eveningStop", "data": null };

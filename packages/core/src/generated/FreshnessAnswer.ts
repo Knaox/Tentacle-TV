@@ -3,4 +3,4 @@ import type { FreshnessKept } from "./FreshnessKept";
 import type { FreshnessTable } from "./FreshnessTable";
 import type { FreshnessViews } from "./FreshnessViews";
 
-export type FreshnessAnswer = { "type": "table", "data": FreshnessTable } | { "type": "views", "data": FreshnessViews } | { "type": "launch", "data": Array<FreshnessKept> };
+export type FreshnessAnswer = { "type": "table", "data": FreshnessTable } | { "type": "views", "data": FreshnessViews } | { "type": "launch", "data": Array<FreshnessKept> } | { "type": "pages", "data": Array<FreshnessKept> } | { "type": "adoptPages" };

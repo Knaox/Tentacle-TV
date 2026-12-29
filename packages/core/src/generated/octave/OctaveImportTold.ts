@@ -14,4 +14,8 @@ view: ImportView | null,
 /**
  * L'écran resonde dans `poll_ms` (rien : fini).
  */
-pollMs: number | null, };
+pollMs: number | null, 
+/**
+ * `state` : l'extension du compte prendra les titres que la bibliothèque n'a pas.
+ */
+takesAbsent: boolean, };
