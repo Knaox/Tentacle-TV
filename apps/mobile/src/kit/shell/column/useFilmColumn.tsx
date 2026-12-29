@@ -2,7 +2,7 @@
 import { useMemo, type ReactNode } from "react";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useLibraries } from "@tentacle-tv/api-client";
+import { useCoreQuery } from "@tentacle-tv/api-client";
 import { useStoredUser } from "@/auth/useStoredUser";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useOfflineActivity } from "@/hooks/offline/useOfflineList";
@@ -29,6 +29,8 @@ const LIBRARY_ICON: Record<string, (active: boolean, size: number) => ReactNode>
   movies: glyph("film_slate-regular", "film_slate-fill"),
   tvshows: glyph("television-regular", "television-fill"),
 };
+/** La même demande que l'onglet Bibliothèque : une seule réponse, gardée pour l'ouverture. */
+const LIBRARIES = { domain: "library", type: "libraries" } as const;
 const OTHER_LIBRARY = glyph("film_strip-regular", "film_strip-fill");
 
 /** Une page de la colonne prend la place de la précédente : on ne les empile pas l'une sur l'autre. */
@@ -45,7 +47,7 @@ export function useFilmColumn({ shell, nav, offline }: ReturnType<typeof useFilm
   const { t } = useTranslation("nav");
   const pathname = usePathname();
   const open = useOpenPage();
-  const { data: libraries } = useLibraries({ enabled: !offline });
+  const { data: libraries } = useCoreQuery(offline ? null : LIBRARIES);
 
   const sections = useMemo<ColumnSection[]>(() => {
     const at = (path: string) => pathname === path;

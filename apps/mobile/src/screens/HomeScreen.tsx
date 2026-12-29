@@ -16,7 +16,6 @@ import { HomeStage } from "@/components/home/scene/HomeStage";
 import { HomeStageWaiting } from "@/components/home/scene/HomeStageWaiting";
 import { useDressedScene } from "@/components/home/scene/useSceneFaces";
 import { densityOf } from "@/components/titles/LibraryCard";
-import { useLegacyHomeChannels } from "@/components/home/useLegacyHomeChannels";
 import { useHomeRowsWithExtensions } from "@/extensionViews/pages/homeRows";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { WtHomeStrip } from "@/watchTogether/entry/WtHomeStrip";
@@ -38,7 +37,6 @@ const THEME = { id: "" };
 function Home() {
   const { t } = useTranslation();
   const { pad } = useKitSize();
-  useLegacyHomeChannels();
   const sceneQuery = useCoreQuery(SCENE);
   const rowsQuery = useCoreQuery(ROWS);
   const served = sceneQuery.data ?? null;

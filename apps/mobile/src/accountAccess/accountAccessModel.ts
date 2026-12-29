@@ -1,9 +1,7 @@
-import { accountConnectRefusalOf } from "@tentacle-tv/shared";
-
 /**
  * Les règles PURES de l'accès du compte sur le mobile (docs/DROITS-UTILISATEURS.md
- * § 9.1 et § 9.10) : les sorties de la page d'un compte bloqué, l'écran à quitter
- * (lecteur, bande-annonce), et le refus d'une connexion dit en mots.
+ * § 9.1 et § 9.10) : les sorties de la page d'un compte bloqué, et l'écran à
+ * quitter (lecteur, bande-annonce).
  */
 
 export type AccountAccessAction = "switchProfile" | "signOut" | "changeServer";
@@ -17,11 +15,4 @@ export function accountAccessActions(profileSession: boolean): AccountAccessActi
  *  ferment quand la page paraît — la lecture ne reprend pas d'elle-même. */
 export function isPlaybackRoute(pathname: string): boolean {
   return /^\/(watch|trailer)(\/|$)/.test(pathname);
-}
-
-/** Une connexion refusée par le serveur (désactivé, bloqué, hors plage, trop de sessions) : la clé à dire, ou null. */
-export function loginRefusalKey(status: number, body: unknown): { key: string; options: { count: number } } | null {
-  if (status !== 403) return null;
-  const refusal = accountConnectRefusalOf(body);
-  return refusal ? { key: `accountAccess:refusals.${refusal.code}`, options: { count: refusal.maxSessions ?? 1 } } : null;
 }

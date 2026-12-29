@@ -1,12 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { AppState } from "react-native";
-import { useQueryClient } from "@tanstack/react-query";
 import { refreshStoredUser } from "@/auth/refreshStoredUser";
 import { useAccountUserId } from "@/family/profiles/profileSessionState";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 import { syncAvatarCache } from "./avatarCache";
 import { syncPlayback } from "./engineApi";
-import { runOnlineCascade } from "./onlineCascade";
 import { configureDeviceSettings } from "./deviceSettings";
 import { configureMusicOffline } from "@/octave/offline/keptMusic";
 import { configureEngineSettings } from "@/player/engine/engineSettings";
@@ -34,8 +32,6 @@ const LANGUAGES_FOREGROUND_MIN_INTERVAL_MS = 5 * 60_000;
  *
  * - Chaque passage en ligne : la photo de session est repoussée ; le profil (photo, nom, droits) se relit, la copie
  *   locale de la photo suit ; les langues choisies aussi, dans les deux sens (le moteur les tient).
- * - Un RETOUR en ligne (pas le premier démarrage), une fois les lectures d'hors ligne remontées : la cascade de
- *   rafraîchissement de l'accueil.
  * - Au retour devant, les mêmes relectures, au plus une fois par minute.
  *
  * Ce qui photographie la session attend celle du COMPTE : un profil n'y écrit rien.
@@ -51,12 +47,6 @@ export function OfflineRuntimeSync() {
   const { state } = useConnectivity();
   const online = state === "online";
   const token = profileSession ? null : session.token;
-  const queryClient = useQueryClient();
-  // L'état précédent : la cascade ne vaut que pour un retour, pas un démarrage.
-  const wasOfflineRef = useRef(false);
-  useEffect(() => {
-    if (state === "offline-auto" || state === "offline-manual") wasOfflineRef.current = true;
-  }, [state]);
 
   // Après l'hydratation seulement (voir StorageReadyContext).
   const storageReady = useStorageReady();
@@ -77,13 +67,8 @@ export function OfflineRuntimeSync() {
     // connexion. La copie locale suit, sur l'étiquette relue.
     void refreshStoredUser().finally(() => syncAvatarCache(userId, serverUrl, token, storage));
     // L'état de visionnage d'abord, puis les langues : la lecture d'un titre gardé n'interroge jamais le serveur, même en ligne.
-    const returning = wasOfflineRef.current;
-    wasOfflineRef.current = false;
     // Le tour du moteur est déjà en vol : la question en attend la fin.
-    void syncPlayback("all").then(() => {
-      if (returning) runOnlineCascade(queryClient);
-      return syncTrackLanguages();
-    });
+    void syncPlayback("all").then(() => syncTrackLanguages());
     // Un jeton rafraîchi ne relance pas tout le tour : le moteur le suit de lui-même.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online, serverUrl, userId, profileSession]);
