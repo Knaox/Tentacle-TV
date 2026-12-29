@@ -1,7 +1,7 @@
 //! UN RAYON DE LA BIBLIOTHÈQUE, prêt à poser (`octave.libraryView`) : « Vos favoris » en tête dans l'ordre personnel, puis le
 //! reste, page après page. L'écran ne fait que mettre en colonnes.
 //!
-//! La première page porte tous les favoris ; les suivantes, le reste seulement (`next` se redemande par `cursor`). Un favori
+//! La première page porte tous les favoris ; les suivantes, le reste seulement (`cursor` la redemande). Un favori
 //! n'est jamais redit dans le reste, d'où qu'il vienne.
 
 use serde::{Deserialize, Serialize};
@@ -29,7 +29,7 @@ pub struct LibraryAsk {
     #[serde(default)]
     #[ts(optional)]
     pub sort: Option<String>,
-    /// La suite : le `next` de la page d'avant.
+    /// La suite : le `cursor` de la page d'avant.
     #[serde(default)]
     #[ts(optional)]
     pub cursor: Option<String>,
@@ -76,7 +76,7 @@ pub struct LibraryView {
     pub favorites: Vec<LibraryItem>,
     pub rest: Vec<LibraryItem>,
     /// La page suivante ; `null` : c'est la fin.
-    pub next: Option<String>,
+    pub cursor: Option<String>,
     pub ordered: Ordered,
 }
 
@@ -212,7 +212,7 @@ pub async fn library_view(context: &CoreContext, ask: &LibraryAsk) -> Result<Lib
         // Une page de plus ne redit pas les favoris : ils sont tous en tête.
         favorites: if first { told(arranged.favorites) } else { Vec::new() },
         rest: told(arranged.rest),
-        next: page["cursor"]
+        cursor: page["cursor"]
             .as_str()
             .filter(|cursor| !cursor.is_empty())
             .map(str::to_owned),

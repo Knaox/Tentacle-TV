@@ -160,10 +160,10 @@ fn albums_come_by_pages_their_favorites_once_at_the_top() {
         first["ordered"],
         json!({ "favorites": true, "rest": false, "offline": false })
     );
-    let next = bench.view(json!({ "tab": "albums", "sort": "year", "cursor": first["next"] }));
+    let next = bench.view(json!({ "tab": "albums", "sort": "year", "cursor": first["cursor"] }));
     assert_eq!(keys(&next["favorites"]), Vec::<&str>::new());
     assert_eq!(keys(&next["rest"]), ["jf:a4"]);
-    assert_eq!(next["next"], Value::Null);
+    assert_eq!(next["cursor"], Value::Null);
 }
 
 #[test]
@@ -223,4 +223,38 @@ fn a_server_without_favorites_shows_the_list_as_it_comes() {
     assert_eq!(keys(&view["favorites"]), Vec::<&str>::new());
     assert_eq!(keys(&view["rest"]), ["jf:p1", "jf:p2", "jf:p3", "jf:p4"]);
     assert_eq!(view["ordered"]["favorites"], false);
+}
+
+#[test]
+fn offline_a_shelf_already_seen_opens_and_a_move_made_there_stays() {
+    let bench = bench(&ALL);
+    bench
+        .host
+        .ask(json!({ "domain": "octave", "type": "musicRows", "call": "playlists" }));
+    bench
+        .host
+        .ask(json!({ "domain": "octave", "type": "musicRows", "call": "shelves" }));
+    assert_eq!(
+        keys(&bench.view(json!({ "tab": "playlists" }))["rest"]),
+        ["jf:p4", "jf:p3", "jf:p2"]
+    );
+    bench
+        .host
+        .ask(json!({ "domain": "connectivity", "type": "setManual", "on": true }));
+    let shown = bench.view(json!({ "tab": "playlists" }));
+    assert_eq!(
+        keys(&shown["rest"]),
+        ["jf:p4", "jf:p3", "jf:p2"],
+        "sans réseau, comme en ligne"
+    );
+    let moved = bench
+        .host
+        .ask(json!({ "domain": "octave", "type": "shelfMove", "section": "playlists", "key": "jf:p2", "to": 0 }));
+    assert_eq!(moved["status"], "ok", "{moved}");
+    bench.host.settle();
+    assert!(bench.written.borrow().is_empty(), "rien ne part sans réseau");
+    assert_eq!(
+        keys(&bench.view(json!({ "tab": "playlists" }))["rest"]),
+        ["jf:p2", "jf:p4", "jf:p3"]
+    );
 }

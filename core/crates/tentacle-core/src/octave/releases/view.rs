@@ -108,7 +108,7 @@ fn release_view(context: &CoreContext, flow: &Flow, lang: &str) -> ReleaseView {
         }),
         files,
         album: arrival(job).cloned().map(|mut album| {
-            rows::dress_row(context, &mut album);
+            rows::dress_again(context, &mut album);
             album
         }),
         albums: job["albums"].as_array().map_or(0, Vec::len),

@@ -32,7 +32,7 @@ export function useLibraryList(tab: LibraryTab, sort: LibraryAlbumSort, offline:
   const ask = useCallback((cursor: string | null) => ({
     domain: "octave", type: "libraryView", tab, ...(tab === "albums" ? { sort } : null), ...(cursor === null ? null : { cursor }),
   }) as const, [tab, sort]);
-  const { pages, status, more, loadingMore, reload } = useCorePages(ask, { first: null as string | null, next: (page) => page.next });
+  const { pages, status, more, loadingMore, reload } = useCorePages(ask, { first: null as string | null, next: (page) => page.cursor });
   const favorites = useMemo(() => itemsOf(pages.map((page) => page.favorites)), [pages]);
   const rest = useMemo(() => itemsOf(pages.map((page) => page.rest)), [pages]);
   const ordered = pages[0]?.ordered ?? UNORDERED;

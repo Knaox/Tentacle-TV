@@ -19,6 +19,7 @@ mod offline;
 mod offline_collection;
 mod offline_keep;
 mod offline_live;
+mod offline_pages;
 pub(crate) mod offline_removal;
 mod offline_sync;
 mod offline_sync_auto;
@@ -448,6 +449,8 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         }
         OctaveIntent::OrderFlush => {
             outbox_driver::flush(context).await;
+            // Les ordres d'ici partis, ceux du compte : les playlists gardées s'ouvriront dedans, sans réseau.
+            offline_pages::refresh(context);
             OctaveAnswer::OrderFlush
         }
         OctaveIntent::OrderPending => OctaveAnswer::OrderPending(outbox_driver::pending(context).await),

@@ -137,7 +137,7 @@ pub async fn shelf(context: &CoreContext) -> Result<Vec<Value>, Refusal> {
     let list = routes.list().await.map_err(|_| Refusal("server_error"))?;
     let mut albums = list["albums"].as_array().cloned().unwrap_or_default();
     for album in &mut albums {
-        rows::dress_row(context, album);
+        rows::dress_again(context, album);
     }
     Ok(albums)
 }

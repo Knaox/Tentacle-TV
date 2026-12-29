@@ -71,5 +71,7 @@ pub async fn shelf_move(context: &CoreContext, section: &str, key: &str, to: i64
     let order = order_of(&shelves, section);
     let next = shelf_order_after_move(&order, &shown, key, to, &keep);
     let write = json!({ "kind": "shelfOrder", "section": section, "keys": next, "base": order });
-    outbox_driver::send(context, &write).await
+    outbox_driver::send(context, &write).await?;
+    crate::freshness::pages::outdated(context, "libraryView");
+    Ok(())
 }
