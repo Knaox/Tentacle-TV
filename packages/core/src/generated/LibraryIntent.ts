@@ -3,7 +3,6 @@ import type { AccountIntent } from "./AccountIntent";
 import type { CardsIntent } from "./CardsIntent";
 import type { CardsIntentRemote } from "./CardsIntentRemote";
 import type { CatalogIntent } from "./CatalogIntent";
-import type { ChannelIntent } from "./ChannelIntent";
 import type { CollectionIntent } from "./CollectionIntent";
 import type { DeletionIntent } from "./DeletionIntent";
 import type { DetailIntent } from "./DetailIntent";
@@ -29,4 +28,4 @@ import type { WhatsNewIntent } from "./WhatsNewIntent";
 /**
  * Ce qu'un client demande à ce domaine.
  */
-export type LibraryIntent = LibraryAbsentIntent | AccountIntent | CardsIntent | CatalogIntent | CollectionIntent | DetailIntent | GroupsIntent | HealthIntent | HeroIntent | HomeIntent | LiveIntent | LiveSessionIntent | ChannelIntent | CardsIntentRemote | RemoteDataIntent | RemoteHomeIntent | SearchIntent | PersonalIntent | SearchQueryIntent | LibraryFicheIntent | DeletionIntent | LibraryBrowseIntent | WhatsNewIntent | NavBarIntent | LibraryScreenIntent | WallIntent;
+export type LibraryIntent = LibraryAbsentIntent | AccountIntent | CardsIntent | CatalogIntent | CollectionIntent | DetailIntent | GroupsIntent | HealthIntent | HeroIntent | HomeIntent | LiveIntent | LiveSessionIntent | CardsIntentRemote | RemoteDataIntent | RemoteHomeIntent | SearchIntent | PersonalIntent | SearchQueryIntent | LibraryFicheIntent | DeletionIntent | LibraryBrowseIntent | WhatsNewIntent | NavBarIntent | LibraryScreenIntent | WallIntent;
