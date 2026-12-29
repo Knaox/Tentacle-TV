@@ -1,9 +1,9 @@
 import UIKit
 import WidgetKit
 
-/// CE QUE LES WIDGETS MONTRENT, tenu à jour par l'app (`OctaveWidgetData`) : le titre et l'état par le module audio, en natif, app
-/// derrière comprise ; les playlists par la page, quand Octave est ouvert. Rien ne s'écrit si rien n'a changé, et rien ne
-/// tourne au repos.
+/// CE QUE LES WIDGETS MONTRENT (`OctaveWidgetData`), écrit de ce que le moteur en dit (`OctaveWidgetLink`), app derrière
+/// comprise. Ici, ce qui est au système : les images, le dossier partagé, le réveil du widget. Rien ne s'écrit si rien n'a
+/// changé, et rien ne tourne au repos.
 final class OctaveWidgetStore {
   static let shared = OctaveWidgetStore()
 
@@ -14,10 +14,6 @@ final class OctaveWidgetStore {
   private var turn = 0
   /// Des jaquettes sont en route : pas encore citées, elles ne sont pas de trop.
   private var fetching = false
-
-  /// Combien de temps après sa fin prévue un titre est encore dit « en cours », et combien une pause garde ses boutons.
-  private static let margin: TimeInterval = 5 * 60
-  private static let pauseKept: TimeInterval = 10 * 60
 
   // MARK: - Les gestes du widget
 
@@ -39,14 +35,13 @@ final class OctaveWidgetStore {
 
   // MARK: - Le titre en cours
 
-  /// `remaining` : ce qu'il reste à jouer ; `nil` en pause.
-  func show(key: String, meta: TrackMeta?, playing: Bool, hasNext: Bool, remaining: TimeInterval?) {
-    guard let meta else { return }
-    let until = Date().addingTimeInterval(remaining.map { $0 + Self.margin } ?? Self.pauseKept)
+  /// `heldFor` : combien de temps ses boutons répondent sans ouvrir l'app (s).
+  func show(key: String, title: String, artist: String?, playing: Bool, hasNext: Bool, heldFor: TimeInterval) {
+    let until = Date().addingTimeInterval(heldFor)
     change(OctaveWidgetData.nowKind) { data in
       let same = data.now?.key == key ? data.now : nil
       data.now = OctaveWidgetData.Now(
-        key: key, title: meta.title, artist: meta.artist, playing: playing, hasNext: hasNext, until: until, cover: same?.cover, tint: same?.tint
+        key: key, title: title, artist: artist, playing: playing, hasNext: hasNext, until: until, cover: same?.cover, tint: same?.tint
       )
     }
   }
@@ -75,16 +70,11 @@ final class OctaveWidgetStore {
     queue.sync { changeNow(OctaveWidgetData.nowKind) { $0.now?.playing = false; $0.now?.until = nil } }
   }
 
-  func lastKey(_ done: @escaping (String?) -> Void) {
-    queue.async { done(self.data.now?.key) }
-  }
-
   // MARK: - Les playlists
 
-  /// Ce que la page donne : l'identité, le nom, le nombre de titres, et où lire les images de la jaquette (une, ou quatre).
+  /// Dans l'ordre à montrer : l'identité, le nom, le nombre de titres, et où lire les images de la jaquette (une, ou quatre).
   /// Ces adresses servent ici, une fois, et ne sont écrites nulle part.
-  func playlists(_ json: String) {
-    let raw = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [[String: Any]] ?? []
+  func playlists(_ raw: [[String: Any]]) {
     queue.async {
       self.turn += 1
       let turn = self.turn

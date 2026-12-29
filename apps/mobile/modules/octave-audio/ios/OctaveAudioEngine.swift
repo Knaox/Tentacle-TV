@@ -22,6 +22,8 @@ final class OctaveAudioEngine {
   /// Les en-têtes posés sur les platines : ceux du serveur, pour ses adresses seulement.
   var headers: [String: String] = [:]
   var volume = 1.0
+  /// Le même, en gain linéaire (la courbe du volume est au moteur).
+  var volumeGain = 1.0
   var muted = false
 
   var current: LoadedTrack?
@@ -32,33 +34,33 @@ final class OctaveAudioEngine {
   var nextPreloaded = false
   var fade: FadeState?
   var wantsPlay = false
-  /// Le dernier « Lecture » reçu, et ce que le système rendra de lui-même à la fin d'une coupure
-  /// (`OctaveAudioEngine+Interruption.swift`).
+  /// Le dernier « Lecture » reçu (`OctaveAudioEngine+Interruption.swift`).
   var playAskedAt = Date.distantPast
-  var resumeDue = false
   var stalled = false
   var ended = false
   var error: String?
+  /// La fin ou l'erreur en cours est déjà dite au moteur.
+  var overTold = false
   /// La position demandée tant que le son n'a pas redémarré (ouverture, saut).
   var pendingPositionMs: Double?
-  /// Un titre interrompu en plein milieu se reprend plus loin (`MidTrackRecovery.swift`).
-  var recovery = MidTrackRecovery()
+  /// Où le titre devant en était au dernier battement : ce qu'on en dit s'il s'arrête (la platine, elle, ne le sait plus).
+  var playedMs: Double?
   /// La durée réelle du titre devant, relevée pendant qu'il joue (après un enchaînement, la platine dit déjà celle du suivant).
   var playedDurationMs: Double?
   var ticker: DispatchSourceTimer?
   var tickInterval = 0.25
   var lastStateAt = Date.distantPast
   var lastPublishedStatus = ""
-  /// L'application derrière : la position ne se dit plus qu'au plus toutes les 5 s (`OctaveAudioEngine+Pace.swift`).
+  /// L'application derrière : la position se dit plus rarement (`OctaveAudioEngine+Pace.swift`).
   var inBackground = false
+  /// Le rythme des états, app devant et derrière (s), donné par le moteur en s'attachant.
+  var stateEvery = 0.0
+  var stateBehindEvery = 0.0
   /// Le téléphone verrouillé (ses fichiers protégés sont fermés) : aucune autre app ne peut alors se mettre à jouer.
   var locked = false
   /// Ce que le moteur Tentacle sait déjà : l'état hors position, et la position, du dernier envoi.
   var sentMark: StateMark?
   var sentPositionMs: Double?
-  /// Ce que les widgets savent déjà (`OctaveAudioEngine+Widgets.swift`).
-  var widgetMark: WidgetMark?
-  var widgetWaits = false
 
   private init() {
     decks = [AudioDeck(queue: queue), AudioDeck(queue: queue)]
@@ -77,12 +79,22 @@ final class OctaveAudioEngine {
     case "resume": setWantsPlay(true)
     case "handOver": handOver()
     case "stop": shutdown()
-    case "seek": seek(number("positionMs") ?? 0)
-    case "setVolume": volume = min(1, max(0, number("volume") ?? 1)); applyGains()
+    case "seek": seek(number("positionMs") ?? 0, in: command["trackKey"] as? String)
+    case "setVolume": setVolume(number("volume") ?? 1, gain: number("gain") ?? 1)
     case "setMuted": muted = command["muted"] as? Bool ?? false; applyGains()
     case "swapSource": swapSource(command)
+    case "configure":
+      stateEvery = (number("stateEveryMs") ?? 0) / 1000
+      stateBehindEvery = (number("stateBehindEveryMs") ?? 0) / 1000
+      AudioDeck.limits = AudioLimits(command)
     default: break
     }
+  }
+
+  private func setVolume(_ value: Double, gain: Double) {
+    volume = min(1, max(0, value))
+    volumeGain = min(1, max(0, gain))
+    applyGains()
   }
 
   /// Les platines naissent au premier titre, et survivent à l'arrêt : y revenir ne recrée rien.
@@ -126,7 +138,7 @@ final class OctaveAudioEngine {
     stalled = false
     wantsPlay = true
     playAskedAt = Date()
-    recovery.reset()
+    playedMs = nil
     playedDurationMs = nil
     pendingPositionMs = startMs
     ensureSession()
@@ -200,11 +212,12 @@ final class OctaveAudioEngine {
     ensureTicker()
   }
 
-  func seek(_ ms: Double) {
-    guard current != nil else { return }
-    finishFadeNow()
+  /// `key` : le titre où l'on va. Pendant un fondu, l'autre s'efface : le sortant reste seul si c'est lui, le fondu se rejouera.
+  func seek(_ ms: Double, in key: String?) {
+    guard let playing = current else { return }
+    if let fade, !fade.passedMid, key == nil || key == playing.key { undoFade() } else { finishFadeNow() }
     ended = false
-    recovery.reset()
+    playedMs = nil
     pendingPositionMs = max(0, ms)
     frontDeck.seek(ms)
     emitState()
@@ -235,7 +248,7 @@ final class OctaveAudioEngine {
 
   func baseGain(_ loaded: LoadedTrack?) -> Double {
     guard let loaded, !muted else { return 0 }
-    return volume * (loaded.source.replayGain?.linear ?? 1)
+    return volumeGain * loaded.source.gain
   }
 
   func applyGains() {

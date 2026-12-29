@@ -6,9 +6,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.math.log10
-import kotlin.math.min
-import kotlin.math.pow
 
 /**
  * Un titre posé sur une platine : ce que le moteur en a dit (titre, source) et le
@@ -20,7 +17,12 @@ internal class DeckEntry(val trackKey: String, private val durationMs: Long?, va
     /** La durée annoncée par la bibliothèque, faute de celle du décodeur. */
     fun knownDurationMs(): Long? = durationMs ?: source.durationMs
 
-    fun gain(): Float = ReplayGainMath.linear(source.replayGain)
+    /** La durée que le décodeur a dite pendant l'écoute (posée par l'horloge) ; à défaut, l'annoncée. */
+    var heardDurationMs: Long? = null
+
+    fun lengthMs(): Long? = heardDurationMs ?: knownDurationMs()
+
+    fun gain(): Float = source.gain.toFloat()
 
     @OptIn(UnstableApi::class)
     fun mediaItem(): MediaItem {
@@ -50,25 +52,3 @@ internal class DeckEntry(val trackKey: String, private val durationMs: Long?, va
 
 /** L'entrée que porte un `MediaItem` posé par ce moteur (`null` pour tout autre). */
 internal val MediaItem.entry: DeckEntry? get() = localConfiguration?.tag as? DeckEntry
-
-/**
- * ReplayGain : le gain LINÉAIRE d'une source, celui de l'album s'il existe, sinon du titre. Borné à [−30, +12] dB, et
- * rabattu par la crête : jamais d'écrêtage (crête × gain ≤ 1).
- *
- * ⚠️ ExoPlayer borne son volume à 1 : un gain POSITIF ne remonte pas le son au-delà
- * du volume réglé (il est appliqué, puis plafonné). Les gains négatifs — le cas
- * courant des masters modernes — passent en entier.
- */
-internal object ReplayGainMath {
-    private const val MIN_GAIN_DB = -30.0
-    private const val MAX_GAIN_DB = 12.0
-
-    fun linear(rg: ReplayGain?): Float {
-        val gainDb = rg?.let { it.albumGainDb ?: it.trackGainDb } ?: return 1f
-        val peak = rg.albumPeak ?: rg.trackPeak
-        var db = gainDb
-        if (peak != null && peak > 0) db = min(db, -20 * log10(peak))
-        db = db.coerceIn(MIN_GAIN_DB, MAX_GAIN_DB)
-        return 10.0.pow(db / 20).toFloat()
-    }
-}

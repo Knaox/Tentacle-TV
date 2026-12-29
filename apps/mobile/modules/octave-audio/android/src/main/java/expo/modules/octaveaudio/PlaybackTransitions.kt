@@ -139,10 +139,10 @@ internal fun PlaybackCore.abortFade(run: CrossfadeRun, rearm: Boolean) {
     applyVolumes()
 }
 
-/** Un déplacement pendant un fondu : avant la mi-fondu, le fondu se défait (et reste armé) ; après, il se termine. */
-internal fun PlaybackCore.settleFadeForSeek() {
+/** Un déplacement pendant un fondu : dans le sortant, il se défait (et reste armé) ; dans l'entrant, il se termine. */
+internal fun PlaybackCore.settleFadeForSeek(trackKey: String?) {
     val run = fade ?: return
-    if (run.passedMid) finishFade(run) else abortFade(run, rearm = true)
+    if (!run.passedMid && (trackKey == null || trackKey == run.fromKey)) abortFade(run, rearm = true) else finishFade(run)
 }
 
 /**
@@ -166,9 +166,14 @@ internal fun PlaybackCore.swapSource(trackKey: String, source: AudioSource): Boo
             swapped = true
         }
     }
-    pendingNext?.entry?.takeIf { it.trackKey == trackKey }?.let {
-        it.source = source
+    pendingNext?.takeIf { it.entry.trackKey == trackKey }?.let {
+        it.entry.source = source
         swapped = true
+        // Il attendait cette source, pas la fin d'un fondu : posé tout de suite.
+        if (fade == null) {
+            pendingNext = null
+            arm(it)
+        }
     }
     if (swapped) {
         applyVolumes()
@@ -205,7 +210,7 @@ internal fun PlaybackCore.handleDeckTransition(deck: AudioDeck, previous: DeckEn
         next = null
         handler.post { deck.dropPlayed() }
         applyVolumes()
-        host.report(EngineReports.advanced(previous?.trackKey, deck.currentEntry?.trackKey))
+        host.report(EngineReports.advancedAtEnd(previous, deck.lastEndMs, deck.currentEntry?.trackKey))
     }
     queueState()
 }
@@ -214,19 +219,8 @@ internal fun PlaybackCore.handleDeckError(deck: AudioDeck, error: PlaybackExcept
     val message = "${error.errorCodeName}: ${error.message ?: ""}"
     Log.w(TAG, "lecture en échec : $message", error)
     val run = fade
-    // Un flux direct refusé (URL expirée, liée à une autre adresse) : le serveur le relit, à la même position.
-    val failing = deck.currentEntry
-    val fallback = failing?.source?.serverFallback()
-    if (failing != null && fallback != null) {
-        Log.w(TAG, "flux direct refusé : le serveur reprend")
-        failing.source = fallback
-        if (deck === frontOrNull) clearError()
-        deck.reloadCurrent(failing)
-        applyVolumes()
-        queueState()
-        return
-    }
     when {
+        // Un flux direct refusé, un serveur parti, une trame illisible : le moteur sait quoi tenter.
         deck === frontOrNull -> {
             val key = deck.currentEntry?.trackKey
             cancelTransitions()
@@ -234,9 +228,14 @@ internal fun PlaybackCore.handleDeckError(deck: AudioDeck, error: PlaybackExcept
         }
         // L'entrant ne s'ouvre pas : le sortant finit seul, à plein gain.
         run != null && deck === run.incoming -> abortFade(run, rearm = false)
-        // Le suivant préparé (fondu) ne s'ouvre pas : la file s'arrêtera à la fin du courant.
+        // Le suivant préparé (fondu) ne s'ouvre pas : le moteur lui cherche une autre source. S'il n'en a pas, il le relancera
+        // à la fin du courant.
         else -> {
-            if (next?.fades == true) next = null
+            next?.takeIf { it.fades }?.let {
+                next = null
+                pendingNext = it
+                host.report(EngineReports.needSource(it.entry.trackKey))
+            }
             deck.clear()
         }
     }

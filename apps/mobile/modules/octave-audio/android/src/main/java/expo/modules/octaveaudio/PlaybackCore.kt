@@ -33,9 +33,6 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
 
         /** Une lecture va commencer : le service de la session doit tourner. */
         fun onPlaybackRequested()
-
-        /** Ce qu'on entend, à chaque état : le widget de l'écran d'accueil le montre. */
-        fun onShown(entry: DeckEntry, playing: Boolean, hasNext: Boolean)
     }
 
     private val appContext = context.applicationContext
@@ -57,12 +54,18 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     private var error: String? = null
     private var errorKey: String? = null
     private var volume = 1.0
+
+    /** Le même, en gain linéaire : la courbe du volume est au moteur. */
+    private var volumeGain = 1.0
     private var muted = false
     private var ducked = false
 
     private var ticking = false
     private var stateQueued = false
     private var lastStateAt = 0L
+
+    /** La fin ou l'erreur en cours est déjà dite au moteur. */
+    private var overTold = false
     private val tickRunnable = Runnable { tick() }
     private val stateRunnable = Runnable {
         stateQueued = false
@@ -82,13 +85,15 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
             applyVolumes()
         }
 
-    fun setVolume(value: Double) = configure(value, muted)
+    fun setVolume(value: Double, gain: Double) {
+        volume = value.coerceIn(0.0, 1.0)
+        volumeGain = gain.coerceIn(0.0, 1.0)
+        applyVolumes()
+        queueState()
+    }
 
-    fun setMuted(value: Boolean) = configure(volume, value)
-
-    private fun configure(volume: Double, muted: Boolean) {
-        this.volume = volume.coerceIn(0.0, 1.0)
-        this.muted = muted
+    fun setMuted(value: Boolean) {
+        muted = value
         applyVolumes()
         queueState()
     }
@@ -127,17 +132,15 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     /** `swapSource` : vrai si un titre de cette clé a reçu la source (courant, suivant). */
     fun swap(trackKey: String, source: AudioSource): Boolean = swapSource(trackKey, source)
 
-    /**
-     * Une pause voulue annule la reprise due à la fin d'un appel ou d'une alarme. Mais le moteur renvoie aussi « pause » en
-     * écho de la coupure qu'on vient de lui dire : tout est déjà en pause, et cet écho-là ne décide de rien.
-     */
     fun pause() {
-        if (isPlaying()) focus.cancelResume()
         pauseDecks()
         queueState()
     }
 
-    /** Reprendre (les deux platines d'un fondu). Faux si rien n'est chargé, ou si le focus est refusé. */
+    /**
+     * Reprendre (les deux platines d'un fondu). Faux si rien n'est chargé, ou si le focus est refusé. Un titre fini ou en
+     * erreur ne repart pas d'ici : le moteur le relance lui-même (`play`).
+     */
     fun resume(): Boolean {
         val player = frontOrNull?.takeIf { it.hasMedia }?.player ?: return false
         if (!focus.acquire()) {
@@ -146,12 +149,6 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
             return false
         }
         host.onPlaybackRequested()
-        // Fin de la file : on repart du début (comme le bureau) ; après une erreur : nouvel essai.
-        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
-        if (player.playbackState == Player.STATE_IDLE) {
-            clearError()
-            player.prepare()
-        }
         player.play()
         fade?.let {
             it.outgoing.player.play()
@@ -162,10 +159,16 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
         return true
     }
 
-    /** Un déplacement dans le courant ; pendant un fondu, celui-ci se défait ou se termine d'abord. */
-    fun seek(positionMs: Long) {
+    /** Un titre est là, et il peut reprendre : ni fini, ni en erreur. */
+    fun canResume(): Boolean {
+        val player = frontOrNull?.takeIf { it.hasMedia }?.player ?: return false
+        return error == null && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
+    }
+
+    /** Un déplacement dans le titre `trackKey` ; pendant un fondu, l'autre s'efface d'abord. */
+    fun seek(positionMs: Long, trackKey: String?) {
         if (frontOrNull?.hasMedia != true) return
-        settleFadeForSeek()
+        settleFadeForSeek(trackKey)
         front.player.seekTo(positionMs.coerceAtLeast(0))
         queueState()
     }
@@ -204,12 +207,11 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     }
 
     /**
-     * Le volume de chaque platine : volume réglé (courbe cubique, celle du volume
-     * de mpv sur le bureau et l'iPhone : le même curseur sonne pareil partout) ×
-     * sourdine × canard × ReplayGain du titre que joue la platine × courbe du fondu.
+     * Le volume de chaque platine : volume réglé × sourdine × canard × gain du titre que joue la platine (les deux
+     * calculés par le moteur) × courbe du fondu. ⚠️ ExoPlayer plafonne à 1 : un gain positif ne monte pas le son au-delà.
      */
     internal fun applyVolumes() {
-        val base = if (muted) 0.0 else volume * volume * volume * (if (ducked) DUCK_GAIN else 1.0)
+        val base = if (muted) 0.0 else volumeGain * (if (ducked) DUCK_GAIN else 1.0)
         for (deck in decks) {
             if (deck == null) continue
             val gain = deck.currentEntry?.gain() ?: 1f
@@ -246,9 +248,11 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
             volume = volume,
             muted = muted,
         )
-        host.report(EngineReports.state(state))
+        // Une fin, une erreur ne se disent qu'une fois : le moteur y répond (la suite, une reprise), et sa réponse est en route.
+        val over = state.status == "error" || state.status == "ended"
+        if (!over || !overTold) host.report(EngineReports.state(state))
+        overTold = over
         host.showPosition(state.positionMs, state.durationMs, running = state.status == "playing")
-        deck?.currentEntry?.let { host.onShown(it, playing = isPlaying(), hasNext = next != null || pendingNext != null) }
     }
 
     /** L'horloge : fondus (pas fin), signal de départ du fondu, état à son rythme (`StatePace`). Tourne tant que ça joue. */
@@ -261,6 +265,7 @@ internal class PlaybackCore(context: Context, internal val host: Host) : AudioDe
     private fun tick() {
         ticking = false
         val run = fade
+        frontOrNull?.noteDuration()
         if (run != null) stepFade(run) else maybeStartFade()
         val active = fade != null || decks.any { it?.player?.isPlaying == true }
         if (!active) return

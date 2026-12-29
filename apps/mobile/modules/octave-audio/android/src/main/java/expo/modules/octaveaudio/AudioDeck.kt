@@ -51,6 +51,15 @@ internal class AudioDeck(val player: ExoPlayer, private val listener: Listener, 
     /** La durée du décodeur, sinon celle de la bibliothèque. */
     fun durationMs(): Long? = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: currentEntry?.knownDurationMs()
 
+    /** La durée du décodeur, retenue pendant l'écoute : à la fin du titre, la platine en est déjà au suivant. */
+    fun noteDuration() {
+        player.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { currentEntry?.heardDurationMs = it }
+    }
+
+    /** Où le titre d'avant s'est tu, au dernier enchaînement. */
+    var lastEndMs: Long? = null
+        private set
+
     /** Le `status` du pont pour cette platine (hors erreur, que tient le moteur). */
     fun bridgeStatus(): String {
         if (!hasMedia) return "idle"
@@ -136,8 +145,11 @@ internal class AudioDeck(val player: ExoPlayer, private val listener: Listener, 
 
     override fun onIsPlayingChanged(isPlaying: Boolean) = listener.onDeckChanged(this)
 
-    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) =
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        // Annoncé avant le changement de titre (`onMediaItemTransition`).
+        if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) lastEndMs = oldPosition.positionMs
         listener.onDeckChanged(this)
+    }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val previous = lastEntry

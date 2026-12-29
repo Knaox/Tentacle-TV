@@ -46,6 +46,7 @@ pub use lists::{
     OrderQueueAsk, OrderQueueOp, OrderQueueTold, OrderReplayAsk, OrderReplayTold,
 };
 pub use live::{LivePlayabilityAsk, LivePlayabilityTold, LiveQueue, LiveRestored, LiveSaveAsk, LiveStep};
+pub(crate) use live::{live_restore, live_save};
 pub use mode::{ModeLaunchAsk, ModeLaunchTold, ModePageAsk, ModePageTold, ModePathAsk, ModePathTold, ModeStayTold};
 pub use offline::{
     OfflineKeptAsk, OfflineKeptCollection, OfflineKeptTold, OfflineOrderAsk, OfflinePlayableAsk, OfflinePlayableTold,
@@ -234,6 +235,10 @@ pub enum OctaveIntent {
     /// Quelque chose arrive dans l'app (une vidéo part, on quitte Octave, un code est passé) : la musique fait ce que
     /// dit la règle (`octave/listening`). Rend l'état du lecteur après.
     MusicMoment { moment: MusicMoment },
+    /// « Reprendre » du widget : l'écoute en pause repart, sinon la dernière de ce compte revient. Faux : plus rien à reprendre.
+    ResumeLast,
+    /// Les playlists du compte vont au widget (`octave.widget`) : Octave est ouvert, ou leur liste a changé.
+    WidgetPlaylists,
     /// La musique elle-même : bibliothèque, playlists, favoris, source d'un titre, rapport
     /// d'écoute — par le serveur Tentacle, ou par Jellyfin en direct (`call` dit quoi).
     Music(Box<MusicCall>),
@@ -347,6 +352,8 @@ pub enum OctaveAnswer {
     ListeningView(Box<super::listening::ListeningView>),
     QueueRows(super::listening::QueueRows),
     MusicMoment(Box<PlayerTold>),
+    ResumeLast(bool),
+    WidgetPlaylists,
     /// La réponse a la forme du contrat de musique (`MusicStatus`, `MusicAlbumPage`,
     /// `MusicPlaylistDetail`… de `@tentacle-tv/shared/music`), selon l'appel.
     Music(#[ts(type = "unknown")] Value),
@@ -468,6 +475,11 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::MusicMoment { moment } => {
             super::listening::happens(context, moment);
             OctaveAnswer::MusicMoment(Box::new(player::player_state(context)))
+        }
+        OctaveIntent::ResumeLast => OctaveAnswer::ResumeLast(super::listening::last::resume_last(context).await),
+        OctaveIntent::WidgetPlaylists => {
+            super::listening::widget::give_playlists(context).await;
+            OctaveAnswer::WidgetPlaylists
         }
         OctaveIntent::Music(call) => OctaveAnswer::Music(net::run(context, *call).await?),
         OctaveIntent::MusicRows(call) => OctaveAnswer::MusicRows(rows::music_rows(context, *call).await?),

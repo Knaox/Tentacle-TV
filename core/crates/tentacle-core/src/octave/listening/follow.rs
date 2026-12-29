@@ -6,7 +6,7 @@
 
 use serde_json::{Map, Value};
 
-use super::{Listening, MusicScope};
+use super::{Listening, MusicScope, widget};
 use crate::connectivity;
 use crate::context::CoreContext;
 use crate::library::live::server_channel;
@@ -43,6 +43,7 @@ pub(crate) fn settle(context: &CoreContext) {
         connectivity::monitor::probe_now(context, false);
     }
     radio::settle(context);
+    widget::settle(context);
 }
 
 /// Un cœur posé ailleurs (le bureau, un autre téléphone) : les titres de la file le portent aussi.

@@ -14,6 +14,7 @@ public class OctaveAudioModule: Module {
       OctaveAudioEngine.shared.showPosition = { [weak self] position in self?.sendEvent("onPosition", position) }
       OctaveAudioModule.watchTermination()
       OctaveWidgetStore.shared.open(OctaveAudioEngine.shared)
+      OctaveWidgetLink.listen(OctaveAudioEngine.shared)
     }
 
     // Le premier usage d'Octave : le moteur Tentacle et le son se parlent désormais tout seuls.
@@ -24,11 +25,6 @@ public class OctaveAudioModule: Module {
       let audio = OctaveAudioEngine.shared
       audio.queue.async { promise.resolve(audio.outputLevel()) }
     }
-
-    // Les widgets d'Octave (`OctaveWidgetStore.swift`) : les playlists du compte, le dernier titre montré, et tout effacer.
-    AsyncFunction("widgetPlaylists") { (json: String) in OctaveWidgetStore.shared.playlists(json) }
-    AsyncFunction("widgetLastKey") { (promise: Promise) in OctaveWidgetStore.shared.lastKey { promise.resolve($0) } }
-    AsyncFunction("widgetClear") { OctaveWidgetStore.shared.clear() }
 
     #if DEBUG
     // Bancs de développement : ce que le système affiche (écran verrouillé), et ses boutons rejoués par LEUR chemin.

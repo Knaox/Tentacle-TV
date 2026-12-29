@@ -3,17 +3,12 @@ import UIKit
 
 /// Le RYTHME de ce que le son rapporte au moteur Tentacle (lot « bat », 08/11).
 /// - Hors lecture (pause, fin, erreur, rien de chargé) : aucune horloge ; l'état part à chaque évènement.
-/// - En lecture, application au premier plan : la position toutes les 250 ms, seulement si elle a bougé.
-/// - Application en arrière-plan : l'horloge garde sa précision (départ du fondu, `MidTrackRecovery`, écran
-///   verrouillé) mais la position ne se dit qu'au plus toutes les 5 s — un changement d'état (statut, titre, durée,
+/// - En lecture, application au premier plan : la position au rythme donné par le moteur (`configure`), si elle a bougé.
+/// - Application en arrière-plan : l'horloge garde sa précision (départ du fondu, écran verrouillé) mais la position se
+///   dit plus rarement, au rythme donné lui aussi — un changement d'état (statut, titre, durée,
 ///   volume, erreur) part aussitôt. Le retour au premier plan envoie l'état tout de suite. Le JavaScript, lui, ne
 ///   reçoit rien derrière.
 extension OctaveAudioEngine {
-  /// Au premier plan : un état par battement de l'horloge (250 ms, marge pour sa gigue).
-  static let foregroundStateEvery = 0.24
-  /// En arrière-plan : la position au plus toutes les 5 s (rien ne la montre ; les rapports d'écoute s'en contentent).
-  static let backgroundStateEvery = 5.0
-
   /// Tout ce qui se lit d'un état, sauf la position : s'il change, l'état part aussitôt.
   struct StateMark: Equatable {
     let status: String
@@ -39,7 +34,7 @@ extension OctaveAudioEngine {
     let status = status()
     let position = positionMs()
     let duration = frontDeck.durationMs ?? current?.durationMs
-    let every = inBackground ? Self.backgroundStateEvery : Self.foregroundStateEvery
+    let every = inBackground ? stateBehindEvery : stateEvery
     let moved = position != sentPositionMs && Date().timeIntervalSince(lastStateAt) >= every
     if moved || markOf(status: status, durationMs: duration) != sentMark {
       emitState()
