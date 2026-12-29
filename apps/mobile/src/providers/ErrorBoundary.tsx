@@ -1,8 +1,8 @@
 import React from "react";
 import { Appearance, Text, TouchableOpacity, View } from "react-native";
 import i18next from "i18next";
-import { describeProblem, problemDetails } from "@tentacle-tv/shared";
-import { recordProblem } from "@/problems/problemJournalStore";
+import { crashProblem } from "@/problems/crash";
+import { noteProblem } from "@/problems/problemJournal";
 
 import { buildDarkPalette } from "@/theme/palette.dark";
 import { buildLightPalette } from "@/theme/palette.light";
@@ -24,13 +24,6 @@ interface ErrorBoundaryState {
  * répercuté au niveau OS par Appearance.setColorScheme) et la palette
  * construite par les builders partagés — aucun littéral couleur ici.
  */
-/** Le message du modèle commun : l'app entière n'a pas pu s'afficher. */
-const ROOT_CRASH = (error?: Error) => describeProblem({
-  cause: "renderCrash",
-  context: "screen",
-  details: error ? problemDetails({ message: `${error.name}: ${error.message}` }) : [],
-});
-
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
@@ -43,7 +36,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     if (__DEV__) console.error("[ErrorBoundary]", error, info.componentStack);
-    recordProblem(ROOT_CRASH(error));
+    noteProblem(crashProblem(error));
   }
 
   private handleRetry = () => {
@@ -109,7 +102,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </Text>
           </TouchableOpacity>
           <Text selectable style={{ color: palette.text.tertiary, fontSize: 11, marginTop: 16 }}>
-            {i18next.t("errors:supportCode", { code: ROOT_CRASH().code })}
+            {i18next.t("errors:supportCode", { code: crashProblem(this.state.error).code })}
           </Text>
         </View>
       );

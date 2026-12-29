@@ -279,7 +279,7 @@
         "row": { "intent": "library.wallList" },
         "series_now": { "intent": "library.wallSeriesNow" },
         "sort": { "intent": ["library.wallArrival", "library.wallKeepSort"] },
-        "tile": { "intent": ["library.wall", "library.wallFacts"] }
+        "tile": { "intent": ["library.wallView", "library.wallFacts"] }
       }
     },
     "octave::continuation::enrich::SUGGESTION_FIELD": { "intent": "octave.placeSuggestions" },

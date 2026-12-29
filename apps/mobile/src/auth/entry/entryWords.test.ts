@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const asked = vi.hoisted(() => ({ intents: [] as unknown[], answer: null as unknown, recorded: [] as unknown[] }));
 vi.mock("@/session/engineSession", () => ({ askSession: async (intent: unknown) => { asked.intents.push(intent); return asked.answer; } }));
-vi.mock("@/problems/problemJournalStore", () => ({ recordProblem: (model: unknown) => asked.recorded.push(model) }));
+vi.mock("@/problems/problemJournal", () => ({ noteProblem: (model: unknown) => asked.recorded.push(model) }));
 
 import { EngineRefusal, SignInFailure } from "../signInFailure";
 import { addressFailureText, failureText, hostOf } from "./entryWords";

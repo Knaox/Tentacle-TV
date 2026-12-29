@@ -1,9 +1,7 @@
 import React, { type ReactElement, type ReactNode } from "react";
-import {
-  describeProblem, problemDetails,
-  type ProblemActionKey, type ProblemModel,
-} from "@tentacle-tv/shared";
-import { recordProblem } from "@/problems/problemJournalStore";
+import type { ProblemActionKey } from "@tentacle-tv/core/generated/ProblemActionKey";
+import { crashProblem } from "@/problems/crash";
+import { noteProblem } from "@/problems/problemJournal";
 import { ProblemState } from "./ProblemState";
 
 interface Props {
@@ -15,7 +13,7 @@ interface Props {
 }
 
 interface State {
-  model: ProblemModel | null;
+  crash: { error: unknown } | null;
 }
 
 /**
@@ -28,21 +26,14 @@ interface State {
  * par `screenLayout` (`withScreenBoundary`).
  */
 export class ScreenErrorBoundary extends React.Component<Props, State> {
-  state: State = { model: null };
+  state: State = { crash: null };
 
   static getDerivedStateFromError(error: unknown): State {
-    const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    return {
-      model: describeProblem({
-        cause: "renderCrash",
-        context: "screen",
-        details: problemDetails({ message }),
-      }),
-    };
+    return { crash: { error } };
   }
 
   componentDidCatch(error: unknown): void {
-    if (this.state.model) recordProblem(this.state.model, { screen: this.props.screen });
+    noteProblem(crashProblem(error), { screen: this.props.screen });
     if (__DEV__) console.error("[ScreenErrorBoundary]", this.props.screen, error);
   }
 
@@ -51,16 +42,13 @@ export class ScreenErrorBoundary extends React.Component<Props, State> {
       this.props.onBack();
       return;
     }
-    this.setState({ model: null });
+    this.setState({ crash: null });
   };
 
   render() {
-    const { model } = this.state;
-    if (!model) return this.props.children;
-    const shown = this.props.onBack ? model : describeProblem({
-      cause: model.cause, context: model.context, details: model.details, availability: { canGoBack: false },
-    });
-    return <ProblemState model={shown} onAction={this.handleAction} />;
+    const { crash } = this.state;
+    if (!crash) return this.props.children;
+    return <ProblemState model={crashProblem(crash.error, !!this.props.onBack)} onAction={this.handleAction} />;
   }
 }
 
