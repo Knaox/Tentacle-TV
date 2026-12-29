@@ -5,6 +5,7 @@ import type { PushSync } from "./PushSync";
 import type { SharedView } from "./SharedView";
 import type { StatsInsight } from "./StatsInsight";
 import type { StatsPage } from "./StatsPage";
+import type { StatsSheet } from "./StatsSheet";
 import type { SupportTicket } from "./SupportTicket";
 import type { TicketBoard } from "./TicketBoard";
 import type { TicketMessage } from "./TicketMessage";
@@ -15,4 +16,4 @@ export type CommunityAnswer = { "type": "notificationsList", "data": unknown } |
 /**
  * La page prête à afficher, dans la langue demandée.
  */
-page: StatsPage, } } | CommunityScreenAnswer;
+page: StatsPage, } } | { "type": "statsSheet", "data": StatsSheet } | CommunityScreenAnswer;

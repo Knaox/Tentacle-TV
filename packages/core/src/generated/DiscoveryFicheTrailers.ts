@@ -2,6 +2,7 @@
 import type { DiscoveryRichTrailer } from "./DiscoveryRichTrailer";
 import type { DiscoveryTrailerEntry } from "./DiscoveryTrailerEntry";
 import type { DiscoveryTrailerTarget } from "./DiscoveryTrailerTarget";
+import type { OnlineExtra } from "./OnlineExtra";
 
 /**
  * Ce qu'une fiche sait de ses bandes-annonces.
@@ -22,4 +23,8 @@ target: DiscoveryTrailerTarget | null,
 /**
  * Les vidéos YouTube du catalogue, dans son ordre (lecteur officiel).
  */
-remote: Array<DiscoveryRichTrailer>, };
+remote: Array<DiscoveryRichTrailer>, 
+/**
+ * Celles que la bibliothèque n'a pas, pour la rangée « Extras », après les siennes.
+ */
+extras: Array<OnlineExtra>, };

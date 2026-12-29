@@ -5,4 +5,8 @@ export type DiscoverySwipeStep = { state: DiscoverySwipeDeck,
 /**
  * Les clés à exclure du lot suivant.
  */
-exclude: Array<string>, };
+exclude: Array<string>, 
+/**
+ * La pile s'amenuise : le lot suivant se demande maintenant, elle ne s'arrête pas sous le doigt.
+ */
+refill: boolean, };

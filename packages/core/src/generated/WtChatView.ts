@@ -28,4 +28,8 @@ quickReactions: Array<string>,
 /**
  * Les réactions et GIF retenus par le débit, qui partiront au retour d'un jeton (`outbox.rs`).
  */
-held: number, };
+held: number, 
+/**
+ * La plus longue saisie qui part.
+ */
+messageMax: number, };

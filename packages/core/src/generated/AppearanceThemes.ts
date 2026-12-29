@@ -7,6 +7,10 @@ import type { AppearanceReadyTheme } from "./AppearanceReadyTheme";
  */
 export type AppearanceThemes = { ready: Array<AppearanceReadyTheme>, maxChroma: number, maxKeyChroma: number, minKeyLight: number, maxKeyLight: number, 
 /**
+ * Sous la première, une couleur vive est grise : lui choisir une teinte lui donne la seconde.
+ */
+keyWakesUnder: number, keyAwake: number, 
+/**
  * L'arc-en-ciel d'un curseur de teinte, de 0 à 360 degrés, à égale distance.
  */
 hueTrack: Array<AppearanceColor>, };

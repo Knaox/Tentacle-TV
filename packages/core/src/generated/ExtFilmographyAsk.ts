@@ -5,7 +5,7 @@ import type { ExtSearchPerson } from "./ExtSearchPerson";
 /**
  * Les mots de la filmographie hors bibliothèque d'une personne.
  */
-export type ExtFilmographyAsk = { person: ExtSearchPerson, lang: string, limit: number, fallbackLabel: string, 
+export type ExtFilmographyAsk = { person: ExtSearchPerson, lang: string, limit?: number, fallbackLabel: string, 
 /**
  * Ce que la bibliothèque a déjà d'elle : jamais proposé une seconde fois.
  */

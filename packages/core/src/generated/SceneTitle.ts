@@ -3,7 +3,6 @@ import type { CardModel } from "./CardModel";
 import type { HeroPlay } from "./HeroPlay";
 import type { HeroReco } from "./HeroReco";
 import type { SceneEpisode } from "./SceneEpisode";
-import type { SceneTimeLeft } from "./SceneTimeLeft";
 
 /**
  * Un titre de la scène.
@@ -40,7 +39,15 @@ detailId: string,
 /**
  * Commencé : on « reprend ».
  */
-started: boolean, left: SceneTimeLeft | null, 
+started: boolean, 
+/**
+ * Ce qu'il en reste, écrit : « 1 h 05 ».
+ */
+left: string | null, 
+/**
+ * Ce qu'il dure : « 2 h » ; `null` : inconnu.
+ */
+length: string | null, 
 /**
  * Une recommandation : sa clé (« Ne plus me proposer »), et pourquoi.
  */
