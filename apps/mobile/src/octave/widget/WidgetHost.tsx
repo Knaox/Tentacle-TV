@@ -5,14 +5,15 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { useRootNavigationState } from "expo-router";
-import { askCore, useCoreSession, useMusicPlaylistReader, useMusicPlaylists, whenCoreDoorSettled } from "@tentacle-tv/api-client";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { askCore, useCorePrefetch, useCoreQuery, useCoreSession, whenCoreDoorSettled } from "@tentacle-tv/api-client";
+import type { MusicPlaylistDetail } from "@tentacle-tv/shared/music";
 import { readWhoGate, subscribeWhoGate } from "@/family/who/whoGate";
 import { hasPlaylistsWidget } from "../../../modules/octave-audio";
 import { playFrom } from "../pages/env/playFrom";
 import { goToMusicPage } from "../player/goToMusicPage";
 import { canPlayMusic, music, resumeLast } from "../player/music";
 import { openListening } from "../player/openListening";
+import { octavePaths } from "../route/octavePaths";
 import { takeWidgetAsk, widgetAsks, type WidgetAsk } from "./widgetLink";
 
 export function WidgetHost({ inOctave }: { inOctave: boolean }) {
@@ -30,7 +31,7 @@ export function WidgetHost({ inOctave }: { inOctave: boolean }) {
 function WidgetArrival() {
   const waiting = useSyncExternalStore(widgetAsks.subscribe, widgetAsks.get, widgetAsks.get);
   const home = useSyncExternalStore(subscribeWhoGate, readWhoGate, readWhoGate).phase === "closed";
-  const read = useMusicPlaylistReader();
+  const read = useCorePrefetch();
   const routed = Boolean(useRootNavigationState()?.key);
   useEffect(() => {
     if (!waiting || !home || !routed) return;
@@ -40,7 +41,7 @@ function WidgetArrival() {
   return null;
 }
 
-async function answer(ask: WidgetAsk, read: ReturnType<typeof useMusicPlaylistReader>): Promise<void> {
+async function answer(ask: WidgetAsk, read: ReturnType<typeof useCorePrefetch>): Promise<void> {
   if (ask.kind === "resume") {
     if (await resumeLast()) openListening();
     else goToMusicPage(octavePaths.home);
@@ -48,14 +49,14 @@ async function answer(ask: WidgetAsk, read: ReturnType<typeof useMusicPlaylistRe
   }
   // La page d'abord : hors ligne, ou si la playlist n'est plus là, c'est elle qui le dit.
   goToMusicPage(octavePaths.playlist(ask.id));
-  const playlist = await read(ask.id).catch(() => null);
+  const playlist = (await read({ domain: "octave", type: "musicRows", call: "playlist", id: ask.id })) as MusicPlaylistDetail | undefined;
   const tracks = playlist?.entries.map((entry) => entry.track) ?? [];
   if (tracks.length > 0 && canPlayMusic()) playFrom(music, tracks, 0, `playlist:${ask.id}`);
 }
 
 /** Les playlists du compte ont été lues, ou ont changé : le moteur les donne au widget, les dernières écoutées devant. */
 function WidgetPlaylists() {
-  const playlists = useMusicPlaylists().data;
+  const playlists = useCoreQuery({ domain: "octave", type: "musicRows", call: "playlists" }).data;
   useEffect(() => {
     if (playlists) void whenCoreDoorSettled().then((door) => door && askCore(door, { domain: "octave", type: "widgetPlaylists" }));
   }, [playlists]);

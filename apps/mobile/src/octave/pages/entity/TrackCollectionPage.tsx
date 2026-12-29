@@ -36,7 +36,7 @@ interface TrackCollectionPageProps {
   footer?: ReactElement | null;
   /** Après Aléatoire, selon les titres montrés : garder, aimer. */
   buttons?: (tracks: readonly MusicTrack[]) => ReactNode;
-  /** Hors ligne sans la page : ses clés de collection gardée possibles (`offlinePageRule.ts`). */
+  /** Hors ligne sans la page : ses clés de collection gardée possibles (`useOfflinePage.ts`). */
   keptKeys?: readonly string[];
 }
 
