@@ -19,7 +19,7 @@ use crate::library::live::server_channel;
 use crate::octave::door::{FavoriteChange, OctaveEvent};
 use crate::octave::extension::provider;
 use crate::octave::lists::outbox_driver;
-use crate::octave::rows;
+use crate::octave::{rows, search};
 
 /// La fenêtre d'une rafale (`EVENT_COALESCE_MS`).
 pub const WINDOW_MS: i64 = 2_000;
@@ -166,6 +166,7 @@ pub(super) fn tell(context: &CoreContext, news: MusicNews) {
 pub(super) fn forget(context: &CoreContext) {
     context.with_state(|watch: &mut MusicWatch| *watch = MusicWatch::default());
     rows::forget(context);
+    search::forget_account(context);
 }
 
 /// Un import d'ici est fini : sa playlist est née, ses absents attendent.

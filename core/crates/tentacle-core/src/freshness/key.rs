@@ -31,6 +31,7 @@ pub const SPLITS: &[Split] = &[
     split("octave.musicRows", "call"),
     split("octave.extension", "call"),
     split("octave.extensionRows", "call"),
+    split("octave.entityView", "kind"),
     split("octave.orderSend", "write.kind"),
     split("octave.import", "op"),
 ];

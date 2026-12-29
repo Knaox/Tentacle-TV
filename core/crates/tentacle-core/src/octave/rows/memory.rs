@@ -65,6 +65,11 @@ pub(crate) fn library_moved(context: &CoreContext) {
     context.with_state(|memory: &mut RowsMemory| memory.library += 1);
 }
 
+/// L'état de la bibliothèque : il change quand elle change.
+pub(super) fn library_mark(context: &CoreContext) -> u64 {
+    context.read_state(|memory: &RowsMemory| memory.library)
+}
+
 /// Une autre séance.
 pub(crate) fn forget(context: &CoreContext) {
     context.with_state(|memory: &mut RowsMemory| *memory = RowsMemory::default());
