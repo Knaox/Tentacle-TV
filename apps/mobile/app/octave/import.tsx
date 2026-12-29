@@ -3,7 +3,7 @@ import { Redirect, useLocalSearchParams } from "expo-router";
 import { arrivingShareLink } from "@tentacle-tv/api-client";
 import { recognizeReleaseUrl, recognizeTentacleShare } from "@tentacle-tv/shared/music";
 import { octavePaths, readSharedText, sharedAudioFiles, sharedImportLink } from "@tentacle-tv/shared/octave/mode";
-import { setOctaveMode } from "@/octave/mode/octaveModeStore";
+import { setOctaveMode, useOctaveStorageRead } from "@/octave/mode/octaveModeStore";
 import { openPlaylistSheet } from "@/octave/playlists";
 import { openReleaseSheet } from "@/octave/releases";
 import { adoptSharedFiles } from "@/octave/releases/phoneReleaseFiles";
@@ -29,6 +29,11 @@ import { useTentacleLinkRight } from "@/octave/share/useTentacleLinkRight";
  * ne se montre pas.
  */
 export default function OctaveImportRoute() {
+  // App fermée, un lien monte cette page avant que le stockage soit relu : elle attend, sinon le mode allumé ici se perdait.
+  return useOctaveStorageRead() ? <Arrival /> : null;
+}
+
+function Arrival() {
   const params = useLocalSearchParams<{ share?: string; shared?: string; file?: string | string[]; fileName?: string | string[]; fileType?: string | string[] }>();
   const { share, shared } = params;
   const right = useTentacleLinkRight();

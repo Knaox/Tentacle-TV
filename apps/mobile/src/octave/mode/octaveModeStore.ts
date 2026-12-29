@@ -58,7 +58,7 @@ export function octaveStorage(): StorageAdapter | null {
   return storage;
 }
 
-/** Le stockage est-il relu ? Avant, l'app ne sait ni à qui elle est, ni son mode : rien d'Octave ne se monte (`app/octave/_layout.tsx`). */
+/** Le stockage est-il relu ? Avant, un mode allumé serait effacé par celui du lancement : la page d'un lien attend (`app/octave/import.tsx`). */
 export function useOctaveStorageRead(): boolean {
   const read = () => storage !== null;
   return useSyncExternalStore(subscribeOctaveMode, read, read);
