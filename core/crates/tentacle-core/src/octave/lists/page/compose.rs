@@ -12,6 +12,7 @@ use super::{ListEnrich, ListPage, ListPageRow, ListShown};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::octave::continuation::enrich::{Placed, place};
+use crate::octave::entity::length_of;
 use crate::octave::lists::list_move::{ListMoveAsk, ListMoveRow, ListMoveTold, list_move};
 use crate::octave::lists::list_order::{MusicListNewcomers, MusicListPrefs};
 use crate::octave::lists::list_sort::MusicListSubject;
@@ -177,6 +178,10 @@ impl Facts {
             _ => natural.len(),
         };
         let prefs = self.prefs.clone();
+        let duration_ms = natural
+            .iter()
+            .filter_map(|row| row["track"]["durationMs"].as_f64())
+            .sum();
         Ok(ListPage {
             key: key.to_owned(),
             playlist: playlist_of(key).map(|_| self.header(total)),
@@ -184,10 +189,8 @@ impl Facts {
             kept: ranks(&self.placed(&all, &kept)),
             rows,
             total,
-            duration_ms: natural
-                .iter()
-                .filter_map(|row| row["track"]["durationMs"].as_f64())
-                .sum(),
+            duration_ms,
+            length: length_of(duration_ms),
             complete: self.complete(),
             ordered: prefs.is_some(),
             sort: prefs.as_ref().map_or("custom", |prefs| &prefs.sort).to_owned(),

@@ -107,7 +107,7 @@ pub(crate) fn target_of(item: &Value) -> Option<String> {
 }
 
 /// `totalDurationParts` ; rien pour une durée nulle ou inconnue.
-fn length_of(ms: f64) -> Option<EntityLength> {
+pub(in crate::octave) fn length_of(ms: f64) -> Option<EntityLength> {
     #[allow(clippy::cast_possible_truncation)]
     let minutes = js::js_round(ms / 60_000.0) as i64;
     (ms > 0.0).then_some(EntityLength {
