@@ -74,6 +74,7 @@ pub(crate) fn install(context: &CoreContext, session: Option<Session>) -> Option
     let other = !same_voice(context.session.current().as_deref(), session.as_ref());
     // AVANT : la musique du compte qui s'en va s'arrête, et se dit encore en son nom.
     crate::octave::listening::account::session_changing(context, session.as_ref());
+    crate::octave::listening::last::session_changing(context, session.as_ref());
     context.session.set(session);
     // « Qui regarde ? » sait d'où vient la session (relue, ou ouverte ici) avant que l'évènement ne parte.
     crate::family::who::session_seen(context, view.as_ref());

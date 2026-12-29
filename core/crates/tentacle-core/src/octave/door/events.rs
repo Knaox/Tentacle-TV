@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::octave::listening::widget::WidgetNews;
 use crate::octave::playability::LearnedPlayability;
 use crate::octave::player::{EngineCommand, PlayerSnapshot};
 use crate::octave::track::TrackRef;
@@ -34,6 +35,8 @@ pub enum OctaveEvent {
     PlayerChanged { snapshot: PlayerSnapshot },
     /// Un ordre au moteur audio de l'hôte : à appliquer dans l'ordre reçu.
     Engine { command: EngineCommand },
+    /// Ce que les widgets de l'écran d'accueil montrent : pour le natif, qui les dessine (`octave/listening/widget.rs`).
+    Widget { news: WidgetNews },
     /// Le serveur a changé l'état d'Enrichir de cette playlist (`music:enrich`, M-18) : la relire si on la montre.
     EnrichChanged {
         #[serde(rename = "playlistId")]
