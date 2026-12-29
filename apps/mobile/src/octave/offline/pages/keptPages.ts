@@ -9,7 +9,6 @@ import type { FreshnessKept } from "@tentacle-tv/core/generated/FreshnessKept";
 import { APP_BUILD, APP_VERSION } from "../../../me/appVersion";
 import { whenCoreLaunched } from "../../../core/coreLaunch";
 import { adoptFormerPages } from "./formerPages";
-import { formerKeyOf } from "./formerKeys";
 
 /** Une question du moteur, telle qu'elle a été posée. */
 export type AskedIntent = { domain: string; type: string; call?: string; cursor?: string | null } & Record<string, unknown>;
@@ -75,14 +74,13 @@ export function showKeptPages(client: QueryClient, owner: string): boolean {
   const pages = opening?.owner === owner ? opening.read : null;
   if (pages === null) return false;
   const all = new Map(pages.map((page) => [`${placeOf(page)} ${page.intent.cursor ?? ""}`, page]));
-  const pose = (key: QueryKey | null, data: unknown, at: number): void => {
-    if (key && client.getQueryData(key) === undefined) client.setQueryData(key, data, { updatedAt: at });
+  const pose = (key: QueryKey, data: unknown, at: number): void => {
+    if (client.getQueryData(key) === undefined) client.setQueryData(key, data, { updatedAt: at });
   };
   for (const page of pages) {
     const list = listOf(page, all);
     pose(coreKey(page.intent), page.data, page.at);
     if (list) pose(corePagesKey(page.intent), list, page.at);
-    if (!page.intent.cursor) pose(formerKeyOf(page.intent, page.data), list ?? page.data, page.at);
   }
   if (opening) opening.read = [];
   return true;

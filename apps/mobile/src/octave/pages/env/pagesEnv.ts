@@ -11,7 +11,6 @@ import type { OctaveDeviceStore } from "@tentacle-tv/shared/octave";
 import { useMobileMusicProvider } from "../../audio/useMobileMusicProvider";
 import { artworkOfUrl, signedUri } from "../ui/artworkSource";
 import { useArtworkAccess } from "./artworkAccess";
-import "./engineRows";
 
 /** L'extension de musique de ce serveur pour ce compte, ou `null` : la porte du lecteur mobile (une seule). */
 export function useOctavePagesProvider(): MusicProvider | null {

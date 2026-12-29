@@ -4,7 +4,7 @@
  * (`LIKED_COLLECTION`), tenue à jour comme une playlist — un cœur posé ailleurs
  * (bureau, autre appareil) garde le titre ici, un cœur retiré le libère.
  *
- * `tracks` : TOUS les titres likés (`useWholeLiked` d'api-client), pas la seule page affichée.
+ * `tracks` : TOUS les titres likés (la liste entière), pas la seule page affichée.
  */
 
 import { memo } from "react";
