@@ -10,7 +10,7 @@ import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { KeptCard } from "@tentacle-tv/core/generated/octave/KeptCard";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "../route/octavePaths";
 import { GiantTitle, Title, Txt } from "@/kit";
 import { PageHead } from "@/kit/shell";
 import { offlineDiskInfo } from "@/offline/engineApi";
