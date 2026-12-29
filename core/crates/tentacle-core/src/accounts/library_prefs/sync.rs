@@ -141,6 +141,8 @@ async fn refresh_items(context: &CoreContext) -> Option<()> {
 
 /// La synchronisation complète : la file, puis les photos. Hors ligne : rien ne part.
 pub async fn sync_library_prefs(context: &CoreContext) -> Result<LibraryPrefsSyncReport, Refusal> {
+    // Au lancement, le moteur mène ce tour de lui-même (`offline/runtime/returns.rs`) : ce que l'app d'avant avait en file en est.
+    super::legacy::adopt(context).await;
     let report = flush(context).await?;
     if !offline_now(context) {
         if let Ok(rows) = context.tentacle()?.get::<Value>("/api/preferences/").await {
