@@ -205,6 +205,7 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
                 let _ = launch_mirror::forget(&context.storage, &owner);
                 let _ = crate::extensions::pages::kept::forget(&context.storage, &owner);
                 let _ = crate::library::wall::kept::forget(&context.storage, &owner);
+                crate::freshness::pages::forget(context, &view.server_url, &view.user_id);
                 crate::appearance::picture::memory::forget(context);
                 store::remember_mode(context, session.mode)
                     .await

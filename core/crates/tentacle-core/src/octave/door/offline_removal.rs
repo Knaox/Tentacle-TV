@@ -12,7 +12,8 @@ use std::collections::HashMap;
 
 use super::offline_sync_auto;
 use crate::context::CoreContext;
-use crate::octave::offline::kept::KeptMusicTrack;
+use crate::freshness::pages;
+use crate::octave::offline::kept::{KeptMusicTrack, by_key, own_copies};
 use crate::octave::offline::removal_plan::removal_of;
 use crate::offline::engine::music::library::OfflineMusicCollectionInput;
 use crate::offline::intents::music::{OfflineMusicAnswer, OfflineMusicIntent};
@@ -78,6 +79,27 @@ pub(crate) fn settle(context: &CoreContext, playlist: &str) {
             apply(&task, &playlist, &gone).await;
         }
     });
+}
+
+/// Une playlist supprimée ne garde plus rien sur l'appareil : sa copie part, sauf les titres que retient autre chose (une
+/// autre playlist, un album, le titre gardé seul), et ses pages avec elle. Sans effet si elle n'était pas gardée.
+#[allow(dead_code)] // Appelée par la suppression d'une playlist (`playlistDelete`).
+pub(crate) async fn release_playlist(context: &CoreContext, playlist: &str) {
+    pages::drop_list(context, playlist);
+    let key = format!("playlist:jf:{playlist}");
+    let Some(OfflineMusicAnswer::MusicList(listed)) = music(context, OfflineMusicIntent::MusicList).await else {
+        return;
+    };
+    let Some(playlist) = listed.collections.iter().find(|one| one.key == key) else {
+        return;
+    };
+    let kept: Vec<KeptMusicTrack> = listed.tracks.into_iter().map(|track| track.track).collect();
+    let own = own_copies(&playlist.track_keys, &by_key(&kept), &listed.collections, &key);
+    let remove = OfflineMusicIntent::MusicRemove {
+        file_ids: own.iter().map(|copy| copy.file_id).collect(),
+        collection_key: Some(key),
+    };
+    music(context, remove).await;
 }
 
 async fn music(context: &CoreContext, intent: OfflineMusicIntent) -> Option<OfflineMusicAnswer> {

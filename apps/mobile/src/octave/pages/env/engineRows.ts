@@ -31,9 +31,11 @@ async function rows<T>(intent: OctaveIntent): Promise<T> {
   return answer.data as T;
 }
 
+/** Ce qui n'est pas une liste de rangées : le moteur le rend tel quel. */
+const PLAIN: ReadonlySet<string> = new Set(["match", "status", "listPrefs"]);
+
 export const engineRows: MusicRowsPort = {
-  // Une correspondance n'est pas une liste : le moteur la rend telle quelle.
-  music: (call) => rows({ domain: "octave", type: call.call === "match" ? "music" : "musicRows", ...call } as OctaveIntent),
+  music: (call) => rows({ domain: "octave", type: PLAIN.has(call.call) ? "music" : "musicRows", ...call } as OctaveIntent),
   extension: (call) => rows({ domain: "octave", type: "extensionRows", ...call } as OctaveIntent),
 };
 

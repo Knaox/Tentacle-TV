@@ -6,11 +6,10 @@
 import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
-import { LIKED_COLLECTION_KEY } from "@tentacle-tv/offline-core/music";
 import { Button } from "@/kit";
 import { KeepLikedButton } from "../../offline/KeepLikedButton";
 import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
-import { useOfflinePage } from "../../offline/useOfflinePage";
+import { LIKED_COLLECTION, useOfflinePage } from "../../offline/useOfflinePage";
 import { CollectionHead, MetaLine } from "../../pages/entity/CollectionHead";
 import { PageProblem } from "../../pages/entity/PageProblem";
 import { useCountAndDuration } from "../../pages/entity/useCountAndDuration";
@@ -29,7 +28,7 @@ export function OctaveLikedScreen() {
   const { liked, natural, order, total, loading } = useLikedData();
   const tracks = useMemo(() => order.rows.map((row) => row.track), [order.rows]);
   const allTracks = useMemo(() => natural.map((row) => row.track), [natural]);
-  const page = useOfflinePage({ data: natural.length > 0 || liked.data ? true : undefined, isPending: liked.isPending, isError: liked.isError }, [LIKED_COLLECTION_KEY]);
+  const page = useOfflinePage({ data: natural.length > 0 || liked.data ? true : undefined, isPending: liked.isPending, isError: liked.isError }, [LIKED_COLLECTION]);
   const meta = useCountAndDuration(total, natural.reduce((sum, row) => sum + (row.track.durationMs ?? 0), 0));
 
   // Hors ligne sans la liste gardée : les titres likés gardés sur l'appareil, sinon la page le dit.

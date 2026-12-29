@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::octave::listening::widget::WidgetNews;
+use crate::octave::offline::book::button::KeptButtonNews;
+use crate::octave::offline::book::marks::KeptNews;
+use crate::octave::offline::book::transfers::KeptTransfers;
 use crate::octave::playability::LearnedPlayability;
 use crate::octave::player::{EngineCommand, PlayerSnapshot};
 use crate::octave::track::TrackRef;
@@ -51,6 +54,12 @@ pub enum OctaveEvent {
     /// Un ordre de la file d'envoi (`orderSend`) est arrivé au serveur : relire ce que sa cible nomme (« prefs:<liste> »,
     /// « order:<playlist> », « shelf:<rubrique> »).
     OrderSent { target: String },
+    /// Des titres gardés ont changé (arrivés, retirés, un peu plus loin) : seules leurs rangées se redessinent.
+    Kept { news: KeptNews },
+    /// « Garder », sur la page ouverte d'une collection (`octave.kept › follow`).
+    KeptButton { news: KeptButtonNews },
+    /// La file des transferts, pour l'écran qui la montre (`octave.kept › watch`).
+    KeptTransfers { transfers: KeptTransfers },
     /// Un geste a visé un titre indisponible : l'application le dit dans son avis.
     TrackUnavailable {
         #[ts(type = "Record<string, unknown> | null")]
