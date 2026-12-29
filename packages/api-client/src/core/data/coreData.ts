@@ -5,6 +5,7 @@
  * - ce que le moteur a gardé du dernier lancement se montre tout de suite (`freshness/launch`) ;
  * - `freshness/stale` : ce qui est montré se relit, le reste à sa prochaine visite. Plusieurs annonces du même
  *   geste n'en font qu'une, et aucune relecture ne part tant qu'un geste court (elle montrerait l'état d'avant) ;
+ * - `freshness/rights` : un droit du compte a changé, ce qui est montré se relit et le reste s'oublie ;
  * - `freshness/everything` : un autre compte ou un autre serveur, tout s'oublie.
  */
 import type { CoreDoor, CoreEvent } from "@tentacle-tv/core";
@@ -106,6 +107,12 @@ function createCoreData(client: QueryClient): CoreData {
     if (event.type === "everything") {
       if (event.forget) forget(door);
       else void client.invalidateQueries({ predicate: isCore });
+      return;
+    }
+    if (event.type === "rights") {
+      // Un retour en arrière ne remontre pas une liste d'avant ; ce qui est à l'écran garde ses données le temps de la relecture.
+      client.removeQueries({ type: "inactive", predicate: isCore });
+      void client.invalidateQueries({ predicate: isCore });
       return;
     }
     order += 1;

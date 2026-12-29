@@ -21,7 +21,7 @@ import { DIRECT_SESSION_KEY, getAppSession, openAppSession, parseDirectMark, syn
 
 let storage: RNStorageAdapter | null = null;
 /** Pourquoi le serveur vient de refuser une connexion : dit par évènement, juste avant le refus. */
-let refused: { status: number; body: unknown } | null = null;
+let refused: SignInFailure | null = null;
 const takeRefusal = (): typeof refused => {
   const last = refused;
   refused = null;
@@ -60,7 +60,7 @@ function heard(event: CoreEvent): void {
       returnToJellyfin();
       break;
     case "loginRefused":
-      refused = { status: event.status, body: event.refusal };
+      refused = new SignInFailure(event.status, event.refusal);
       break;
   }
 }
@@ -86,7 +86,7 @@ export function chooseServer(serverUrl: string) {
 }
 
 /**
- * Se connecter par le serveur Tentacle choisi. Rejette par une cause que `signInProblem` sait dire :
+ * Se connecter par le serveur Tentacle choisi. Rejette par une cause que `failureText` sait dire :
  * `SignInFailure` quand le serveur a refusé (compte désactivé, trop d'appareils…), `EngineRefusal` sinon.
  */
 export async function signInToServer(username: string, password: string): Promise<void> {
@@ -94,7 +94,7 @@ export async function signInToServer(username: string, password: string): Promis
   const answer = await askSession({ domain: "session", type: "loginServer", serverUrl: null, username, password });
   if (answer.ok) return;
   const refusal = takeRefusal();
-  throw refusal ? new SignInFailure(refusal.status, refusal.body) : new EngineRefusal(answer.code);
+  throw refusal ?? new EngineRefusal(answer.code);
 }
 
 /** Une session directe se ferme : la connexion qui suit est celle de CE Jellyfin, jamais le choix d'un serveur. */
