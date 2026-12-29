@@ -29,9 +29,6 @@ const scope = (...names: string[]) => names.map((name) => ["music", name] as con
 /** Ce que l'annonce nomme, sinon tout ce qui en parle (`musicKeys`, api-client). */
 const named = (what: string, names: readonly string[] | null) => names?.map((name) => ["music", what, name] as const) ?? scope(what);
 
-/** La liste des extensions actives de l'app : elle dit s'il y a de la musique ailleurs. */
-const PLUGINS = [["plugins", "active"]] as const;
-
 /** Ce qui vient d'ailleurs dit ce que la bibliothèque a : reconnu de nouveau quand elle change, sans rien redemander à l'extension. */
 const ELSEWHERE = scope("external", "external-search", "mood");
 
@@ -39,7 +36,6 @@ type Reread = (names: readonly string[] | null) => MusicRereads;
 const reread = (keys: (readonly unknown[])[], pages: IdleOrderPage[] = []): MusicRereads => ({ keys, pages });
 
 const REREADS: Partial<Record<FreshnessSubject, Reread>> = {
-  extensions: () => reread([...PLUGINS]),
   musicLibrary: () => reread([...scope("status", "search", "albums", "album", "artists", "artist", "home", "liked", "by-mbid", "shelves", "playlist"), ...ELSEWHERE]),
   musicLikes: () => reread(scope("liked")),
   musicPlaylists: (names) => reread(
