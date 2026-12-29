@@ -8,6 +8,7 @@ import { openPlaylistSheet } from "@/octave/playlists";
 import { openReleaseSheet } from "@/octave/releases";
 import { adoptSharedFiles } from "@/octave/releases/phoneReleaseFiles";
 import { octavePaths } from "@/octave/route/octavePaths";
+import { unseal } from "@/octave/share/sealedShare";
 import { useTentacleLinkRight } from "@/octave/share/useTentacleLinkRight";
 
 /**
@@ -36,7 +37,8 @@ export default function OctaveImportRoute() {
 
 function Arrival() {
   const params = useLocalSearchParams<{ share?: string; shared?: string; file?: string | string[]; fileName?: string | string[]; fileType?: string | string[] }>();
-  const { share, shared } = params;
+  const share = unseal(params.share);
+  const shared = unseal(params.shared);
   const right = useTentacleLinkRight();
   const allowed = right === true;
   const fromPage = arrivingShareLink(typeof share === "string" ? share : null, allowed);
@@ -47,7 +49,7 @@ function Arrival() {
   const autoStart = !fromPage && !!systemLink;
   // Une page Bandcamp n'est jamais une playlist : elle va à l'import des sorties.
   const releaseUrl = !link && sharedText ? (recognizeReleaseUrl(sharedText)?.url ?? null) : null;
-  const fileParams = JSON.stringify([params.file ?? null, params.fileName ?? null, params.fileType ?? null]);
+  const fileParams = JSON.stringify([params.file, params.fileName, params.fileType].map((one) => unseal(one) ?? null));
   // Registre des lecteurs : un titre à chercher, une page à ouvrir — l'adresse d'arrivée change, rien d'autre.
   const read = sharedText && !link && !releaseUrl ? readSharedText(sharedText) : null;
   const direct = read?.kind === "searchTrack" ? `${octavePaths.search}?q=${encodeURIComponent(sharedText as string)}` : read?.kind === "open" ? read.path : null;
