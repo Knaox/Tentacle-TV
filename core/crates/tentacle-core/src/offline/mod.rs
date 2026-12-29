@@ -33,6 +33,7 @@ pub use features::FEATURES;
 use intents::catalog::{OfflineCatalogAnswer, OfflineCatalogIntent};
 use intents::direct::{OfflineDirectAnswer, OfflineDirectIntent};
 pub(crate) use intents::engine::{OfflineEngineAnswer, OfflineEngineIntent};
+use intents::follow::{OfflineFollowAnswer, OfflineFollowIntent};
 use intents::keep::{OfflineKeepAnswer, OfflineKeepIntent};
 use intents::keep_sheet::{OfflineKeepSheetAnswer, OfflineKeepSheetIntent};
 use intents::local::{OfflineLocalAnswer, OfflineLocalIntent};
@@ -72,6 +73,7 @@ pub enum OfflineIntent {
     Shelf(Box<OfflineShelfIntent>),
     Page(Box<OfflinePageIntent>),
     KeepSheet(Box<OfflineKeepSheetIntent>),
+    Follow(Box<OfflineFollowIntent>),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -93,6 +95,7 @@ pub enum OfflineAnswer {
     Shelf(Box<OfflineShelfAnswer>),
     Page(Box<OfflinePageAnswer>),
     KeepSheet(Box<OfflineKeepSheetAnswer>),
+    Follow(Box<OfflineFollowAnswer>),
 }
 
 pub async fn handle(context: &CoreContext, intent: OfflineIntent) -> Result<OfflineAnswer, Refusal> {
@@ -135,6 +138,8 @@ pub async fn handle(context: &CoreContext, intent: OfflineIntent) -> Result<Offl
         OfflineIntent::KeepSheet(intent) => {
             OfflineAnswer::KeepSheet(Box::new(intents::keep_sheet::handle(context, *intent).await?))
         }
+        // Le suivi d'un lot hors de l'app : ses mots, et le sort de chaque dessin.
+        OfflineIntent::Follow(intent) => OfflineAnswer::Follow(Box::new(intents::follow::handle(context, *intent))),
     })
 }
 

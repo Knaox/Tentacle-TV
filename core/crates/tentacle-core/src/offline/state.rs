@@ -18,6 +18,7 @@ use super::engine::opening::OpenReport;
 use super::rights::OfflineOwner;
 use super::runtime::OfflineLocalState;
 use super::runtime::device::DeviceState;
+use super::runtime::follow::FollowState;
 use super::shelf::watch::QueueWatch;
 use crate::host::{PullSwitch, TaskHandle};
 
@@ -103,6 +104,8 @@ pub struct OfflineState {
     pub device: DeviceState,
     /// Ce qu'on a mesuré de la file en route (`shelf/watch.rs`).
     pub queue: QueueWatch,
+    /// Ce que montrent l'écran verrouillé et la notification (`runtime/follow.rs`).
+    pub follow: FollowState,
     /// Les tirages en vol, par fichier, et le numéro de l'ouverture qui les a lancés.
     pub pulls: HashMap<i64, PullSwitch>,
     pub openings: u64,

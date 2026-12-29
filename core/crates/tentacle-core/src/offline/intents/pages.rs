@@ -12,15 +12,13 @@ use crate::library::search::text::matches_search;
 use crate::offline::engine::db::setting_set;
 use crate::offline::engine::usage::disk_usage;
 use crate::offline::resume_snapshot;
-use crate::offline::rules::connectivity::{OfflineDeviceFacts, OfflineTransferWait};
+use crate::offline::rules::connectivity::{OfflineDeviceReport, OfflineTransferWait};
 use crate::offline::runtime::device::{self, BACKGROUND_KEY, WIFI_ONLY_KEY};
 use crate::offline::runtime::local::stored;
 use crate::offline::runtime::surface::{self, OfflineOnDevice, OfflineSurfaceView};
 use crate::offline::runtime::{self};
 use crate::offline::shelf::device::{OfflineDeviceView, view as device_view};
 use crate::offline::shelf::home::{HomeAsk, OfflineHomeView, view as home_view};
-use crate::offline::shelf::live_publish::OfflineLiveStep;
-use crate::offline::shelf::watch;
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -48,17 +46,13 @@ pub enum OfflinePageIntent {
     },
     /// L'appareil a changé de réseau, l'app passe derrière ou revient. Un ordinateur ne le dit jamais.
     DeviceFacts {
-        facts: OfflineDeviceFacts,
+        facts: OfflineDeviceReport,
     },
+    /// Le système vient de réveiller l'app derrière : ce qui était à l'heure se fait maintenant.
+    Woken,
     /// « Continuer en données mobiles », jusqu'au prochain Wi-Fi ou au prochain lancement.
     AcceptCellular {
         on: bool,
-    },
-    /// Le suivi en direct d'un lot (écran verrouillé, notification), un pas plus loin : que dessiner ? `shown` : faux,
-    /// rien ne se montre et le lot continue. `force` : redessiner l'état du moment.
-    LiveStep {
-        shown: bool,
-        force: bool,
     },
     /// Ce que cette session voit du hors ligne, et ce qu'elle peut garder.
     Surface,
@@ -95,8 +89,8 @@ pub enum OfflinePageAnswer {
     DeviceView(Box<OfflineDeviceView>),
     OfflineHome(Box<OfflineHomeView>),
     DeviceFacts(()),
+    Woken(()),
     AcceptCellular(()),
-    LiveStep(OfflineLiveStep),
     Surface(OfflineSurfaceView),
     OnDevice(OfflineOnDevice),
     TransferSettings(OfflineTransferSettings),
@@ -125,7 +119,7 @@ pub async fn handle(context: &CoreContext, intent: OfflinePageIntent) -> Result<
     // Ce que dit l'appareil vaut avant même que la base soit ouverte : elle s'ouvrira avec.
     match intent {
         OfflinePageIntent::DeviceFacts { facts } => {
-            device::tell(context, facts);
+            device::tell(context, facts.into());
             return Ok(OfflinePageAnswer::DeviceFacts(()));
         }
         OfflinePageIntent::AcceptCellular { on } => {
@@ -136,6 +130,11 @@ pub async fn handle(context: &CoreContext, intent: OfflinePageIntent) -> Result<
     }
     runtime::follow_session(context).await;
     Ok(match intent {
+        // Moteur pas encore ouvert (app tuée par le système) : son ouverture remet la file en route d'elle-même.
+        OfflinePageIntent::Woken => {
+            device::catch_up(context);
+            return Ok(OfflinePageAnswer::Woken(()));
+        }
         OfflinePageIntent::DeviceView { free_bytes, lang } => {
             let entries = listed(context)?;
             let used = read(context, |opened| stored(disk_usage(opened.engine.db())))?;
@@ -153,11 +152,6 @@ pub async fn handle(context: &CoreContext, intent: OfflinePageIntent) -> Result<
         }
         OfflinePageIntent::Surface => OfflinePageAnswer::Surface(surface::view(context).await),
         OfflinePageIntent::OnDevice => OfflinePageAnswer::OnDevice(surface::on_device(context)),
-        OfflinePageIntent::LiveStep { shown, force } => {
-            // Un profil est ouvert : le lot du compte continue en coulisse, et ne se montre pas.
-            let entries = listed(context)?;
-            OfflinePageAnswer::LiveStep(watch::live(context, entries, shown, force))
-        }
         OfflinePageIntent::SetTransferSettings { wifi_only, background } => {
             set(context, WIFI_ONLY_KEY, wifi_only)?;
             set(context, BACKGROUND_KEY, background)?;

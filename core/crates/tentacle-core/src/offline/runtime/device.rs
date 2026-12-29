@@ -5,7 +5,7 @@
 //! Un ordinateur ne dit rien ici : il garde les réglages donnés à l'ouverture (`EngineLimits`).
 
 use super::step::{announce_changed, step};
-use super::{hevc_repair, local, purge, resume_tokens, returns, verdicts, wake};
+use super::{follow, hevc_repair, local, purge, resume_tokens, returns, verdicts, wake};
 use crate::connectivity;
 use crate::context::CoreContext;
 use crate::offline::engine::db::setting_get;
@@ -128,6 +128,9 @@ pub fn tell(context: &CoreContext, facts: OfflineDeviceFacts) {
     }
     if came_back {
         returns::on_return(context, false);
+    }
+    if came_back || facts.behind {
+        follow::place_changed(context, facts.behind);
     }
 }
 

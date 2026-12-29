@@ -8,6 +8,7 @@
 
 pub mod cards;
 pub mod device;
+pub mod follow;
 pub mod home;
 pub mod kept;
 pub mod live;
@@ -17,6 +18,7 @@ pub mod outlook;
 pub mod queue;
 pub mod rates;
 pub mod ready;
+pub mod ready_batch;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod watch;

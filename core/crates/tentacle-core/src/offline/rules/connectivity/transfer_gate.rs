@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::network_link::OfflineNetworkType;
+use super::network_link::{OfflineNetworkFacts, OfflineNetworkType, network_of};
 
 /// Le système de l'appareil : il ne traite pas une app derrière de la même façon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -22,8 +22,26 @@ pub enum OfflineSystem {
 
 /// Ce que la plateforme dit de l'appareil, à chaque changement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
 #[ts(export)]
+pub struct OfflineDeviceReport {
+    pub system: OfflineSystem,
+    pub network: OfflineNetworkFacts,
+    /// L'app est derrière (ou réveillée sans écran).
+    pub behind: bool,
+}
+
+impl From<OfflineDeviceReport> for OfflineDeviceFacts {
+    fn from(report: OfflineDeviceReport) -> Self {
+        Self {
+            system: report.system,
+            network: network_of(&report.network),
+            behind: report.behind,
+        }
+    }
+}
+
+/// Ce que le moteur en retient.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OfflineDeviceFacts {
     pub system: OfflineSystem,
     pub network: OfflineNetworkType,
@@ -127,6 +145,7 @@ pub fn transfer_gate(facts: &OfflineDeviceFacts, terms: &GateTerms) -> TransferG
 
 #[cfg(test)]
 mod tests {
+    use super::super::network_link::facts_named;
     use super::*;
 
     const FACTS: OfflineDeviceFacts = OfflineDeviceFacts {
@@ -168,6 +187,43 @@ mod tests {
                 (gate.can_transfer, gate.waits, gate.gesture),
                 (true, None, GateMove::Resume)
             );
+        }
+    }
+
+    #[test]
+    fn a_network_is_named_from_its_facts() {
+        for (name, kind) in [
+            ("wifi", OfflineNetworkType::Wifi),
+            ("cellular", OfflineNetworkType::Cellular),
+            ("none", OfflineNetworkType::None),
+            ("other", OfflineNetworkType::Other),
+            ("unknown", OfflineNetworkType::Unknown),
+        ] {
+            assert_eq!(network_of(&facts_named(name)), kind);
+        }
+        // Un réseau privé par-dessus le Wi-Fi reste du Wi-Fi ; un câble en vaut un.
+        let wired = OfflineNetworkFacts {
+            wired: true,
+            ..facts_named("cellular")
+        };
+        assert_eq!(network_of(&wired), OfflineNetworkType::Wifi);
+    }
+
+    /// En plein Wi-Fi aussi, la tâche part avec sa règle : c'est le réseau d'après qui compte.
+    #[test]
+    fn what_starts_on_the_wifi_already_carries_the_rule() {
+        assert!(!transfer_gate(&FACTS, &TERMS).cellular);
+        for terms in [
+            GateTerms {
+                wifi_only: false,
+                ..TERMS
+            },
+            GateTerms {
+                cellular_ack: true,
+                ..TERMS
+            },
+        ] {
+            assert!(transfer_gate(&FACTS, &terms).cellular);
         }
     }
 

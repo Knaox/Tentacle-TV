@@ -137,6 +137,11 @@ fn kept_by(context: &CoreContext, user_id: &str) -> Result<Vec<OfflineListEntry>
     })
 }
 
+/// Ce que garde le compte de l'appareil, profil ouvert ou non : le suivi du lot, qui continue en coulisse.
+pub(crate) fn kept_by_owner(context: &CoreContext) -> Result<Vec<OfflineListEntry>, Refusal> {
+    kept_by(context, &account(context)?)
+}
+
 /// Ce que la session VOIT de ce que l'appareil garde : rien pendant un profil.
 pub(super) fn listed(context: &CoreContext) -> Result<Vec<OfflineListEntry>, Refusal> {
     match viewer(context)? {

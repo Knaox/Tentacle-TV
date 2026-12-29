@@ -12,7 +12,8 @@ final class DeviceWatch {
 
   private let queue = DispatchQueue(label: "tv.tentacle.offline.device")
   private let monitor = NWPathMonitor()
-  private var network = "unknown"
+  /// Les faits du réseau, tels qu'iOS les donne ; ce qu'ils valent se décide au moteur (`network_of`).
+  private var network: [String: Bool] = [:]
   private var behind = false
   private var started = false
 
@@ -36,9 +37,9 @@ final class DeviceWatch {
     center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in self.move(behind: true) }
     center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { _ in self.move(behind: false) }
     monitor.pathUpdateHandler = { path in
-      let kind = Self.kind(of: path)
-      guard kind != self.network else { return }
-      self.network = kind
+      let facts = Self.facts(of: path)
+      guard facts != self.network else { return }
+      self.network = facts
       self.tell()
     }
     monitor.start(queue: queue)
@@ -52,13 +53,18 @@ final class DeviceWatch {
     }
   }
 
-  private static func kind(of path: NWPath) -> String {
-    guard path.status == .satisfied else { return "none" }
-    if path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet) { return "wifi" }
-    return path.usesInterfaceType(.cellular) ? "cellular" : "other"
+  private static func facts(of path: NWPath) -> [String: Bool] {
+    [
+      "online": path.status == .satisfied,
+      "wifi": path.usesInterfaceType(.wifi),
+      "wired": path.usesInterfaceType(.wiredEthernet),
+      "cellular": path.usesInterfaceType(.cellular),
+    ]
   }
 
   private func tell() {
-    EngineMessage.send(["type": "deviceFacts", "facts": ["system": "ios", "network": network, "behind": behind] as [String: Any]])
+    // Rien d'appris encore : `online` nul, « inconnu » n'est pas « aucun ».
+    let known: [String: Any] = network.isEmpty ? ["online": NSNull(), "wifi": false, "wired": false, "cellular": false] : network
+    EngineMessage.send(["type": "deviceFacts", "facts": ["system": "ios", "network": known, "behind": behind] as [String: Any]])
   }
 }

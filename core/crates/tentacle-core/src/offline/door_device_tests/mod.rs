@@ -1,6 +1,7 @@
 //! L'APPAREIL qu'on emporte et le TIREUR du moteur, par la porte : ce que le réseau, l'app derrière et les
 //! réglages laissent partir, sans qu'aucun écran ne soit là.
 
+mod follow;
 mod gate;
 mod pilot;
 mod returns;
@@ -10,12 +11,13 @@ use serde_json::{Value, json};
 
 use super::door_engine_tests::kit::Bench;
 use crate::host::HttpMethod;
+use crate::offline::rules::connectivity::facts_named;
 
 /// Ce que l'appareil dit de lui.
 fn tell(bench: &Bench, system: &str, network: &str, behind: bool) {
     bench.ask(
         "deviceFacts",
-        json!({ "facts": { "system": system, "network": network, "behind": behind } }),
+        json!({ "facts": { "system": system, "network": facts_named(network), "behind": behind } }),
     );
 }
 

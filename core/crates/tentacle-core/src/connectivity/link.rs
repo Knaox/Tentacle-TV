@@ -51,10 +51,11 @@ mod tests {
 
     use crate::connectivity::tests::{Health, ask, bench};
     use crate::host::testing::TestHost;
+    use crate::offline::rules::connectivity::facts_named;
 
     fn tell(host: &TestHost, network: &str) {
         host.ask(json!({ "domain": "offline", "type": "deviceFacts",
-            "facts": { "system": "ios", "network": network, "behind": false } }));
+            "facts": { "system": "ios", "network": facts_named(network), "behind": false } }));
     }
 
     fn state(host: &TestHost) -> (String, String) {
@@ -94,6 +95,26 @@ mod tests {
             (&view["state"], &view["network"]),
             (&json!("offline-auto"), &json!("none"))
         );
+    }
+
+    /// Le serveur répond de nouveau, son retour n'est pas confirmé : la page n'a pas à se vider entre les deux.
+    #[test]
+    fn the_cause_is_said_until_the_return_is_confirmed() {
+        let (host, health) = started();
+        health.set(Health::Down);
+        host.advance(400_000);
+        let said = || ask(&host, "view", json!({}))["data"].clone();
+        let (state, copy) = (said()["state"].clone(), said()["copy"].clone());
+        assert_eq!(state, "offline-auto");
+        assert!(copy.is_object());
+        health.set(Health::Fine);
+        ask(&host, "probe", json!({}));
+        let between = said();
+        if between["state"] == "offline-auto" {
+            assert_eq!((&between["reason"], &between["copy"]), (&json!(null), &copy));
+        }
+        host.advance(60_000);
+        assert_eq!((&said()["state"], &said()["copy"]), (&json!("online"), &json!(null)));
     }
 
     #[test]
