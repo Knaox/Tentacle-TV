@@ -41,16 +41,19 @@ pub(super) fn on_return(context: &CoreContext, online: bool) {
         } else {
             surface::learn_in_front(&task).await;
         }
+        let _ = sync(&task, OfflineSyncScope::All, online).await;
+        // Les droits d'abord : un compte lent à répondre ne retarde pas ce qui se montre, ou ne se montre plus.
+        if online {
+            let _ = verdicts::judge(&task).await;
+        }
         if due(&task, online, ACCOUNT_EVERY_MS, |local| &mut local.account_read_ms) {
             read_account(&task).await;
         }
-        let _ = sync(&task, OfflineSyncScope::All, online).await;
         // La lecture d'un titre gardé n'interroge jamais le serveur pour ses langues, même en ligne.
         if due(&task, online, LANGUAGES_EVERY_MS, |local| &mut local.languages_ms) {
             let _ = sync_library_prefs(&task).await;
         }
         if online {
-            let _ = verdicts::judge(&task).await;
             prepare(&task).await;
         }
     });
