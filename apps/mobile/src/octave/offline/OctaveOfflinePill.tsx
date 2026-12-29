@@ -8,7 +8,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "../route/octavePaths";
 import { Button, SkinProvider } from "@/kit";
 import { HARDLY } from "@/kit/motion";
 import { useOfflineMode } from "@/offline/useOfflineMode";

@@ -6,7 +6,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useRootNavigationState } from "expo-router";
 import { askCore, useCoreSession, useMusicPlaylistReader, useMusicPlaylists, whenCoreDoorSettled } from "@tentacle-tv/api-client";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "../route/octavePaths";
 import { readWhoGate, subscribeWhoGate } from "@/family/who/whoGate";
 import { hasPlaylistsWidget } from "../../../modules/octave-audio";
 import { playFrom } from "../pages/env/playFrom";

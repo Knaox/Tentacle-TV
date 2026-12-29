@@ -2,11 +2,12 @@ import { useEffect } from "react";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { arrivingShareLink } from "@tentacle-tv/api-client";
 import { recognizeReleaseUrl, recognizeTentacleShare } from "@tentacle-tv/shared/music";
-import { octavePaths, readSharedText, sharedAudioFiles, sharedImportLink } from "@tentacle-tv/shared/octave/mode";
+import { readSharedText, sharedAudioFiles, sharedImportLink } from "@tentacle-tv/shared/octave/mode";
 import { setOctaveMode, useOctaveStorageRead } from "@/octave/mode/octaveModeStore";
 import { openPlaylistSheet } from "@/octave/playlists";
 import { openReleaseSheet } from "@/octave/releases";
 import { adoptSharedFiles } from "@/octave/releases/phoneReleaseFiles";
+import { octavePaths } from "@/octave/route/octavePaths";
 import { useTentacleLinkRight } from "@/octave/share/useTentacleLinkRight";
 
 /**
