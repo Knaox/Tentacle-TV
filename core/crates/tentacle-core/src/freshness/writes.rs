@@ -152,12 +152,29 @@ pub const WRITES: &[Write] = &[
     write("octave.music:removeEntry", &[MusicPlaylists]),
     write("octave.music:reorderPlaylist", &[MusicPlaylists]),
     write("octave.music:setPlaylistNewTracks", &[MusicPlaylists]),
-    write("octave.music:saveListPrefs", &[MusicPlaylists]),
+    write("octave.music:saveListPrefs", &[MusicOrders]),
     write("octave.music:setPlaylistMember", &[MusicPlaylists]),
     write("octave.music:removePlaylistMember", &[MusicPlaylists]),
     write("octave.music:leavePlaylist", &[MusicPlaylists]),
     write("octave.music:shelfFavorite", &[MusicShelves]),
     write("octave.music:shelfOrder", &[MusicShelves]),
+    // Un ordre changé ici, montré par-dessus le serveur tant qu'il attend ; `octave.orderSent` le dira parti.
+    write("octave.orderSend", &[MusicOrders]),
+    write("octave.orderSend:playlistOrder", &[MusicOrders, MusicPlaylists]),
+    write("octave.orderSend:shelfOrder", &[MusicOrders, MusicShelves]),
+    write("octave.playlistRemove", &[MusicPlaylists, MusicPending]),
+    write("octave.playlistRestore", &[MusicPlaylists, MusicPending]),
+    // Le partage (créer, révoquer) et « Enrichir » (allumer, renouveler, retirer) : leur `op` en fait des gestes.
+    write("octave.music:playlistShare", &[Sharing]),
+    write("octave.music:enrich", &[MusicEnrich, MusicPlaylists]),
+    // L'extension : le cœur et l'ajout d'un titre d'ailleurs, qui attend son élément.
+    write("octave.extension:like", &[MusicLikes, MusicPending]),
+    write("octave.extension:playlistAdd", &[MusicPlaylists, MusicPending]),
+    write(
+        "octave.extension:removePending",
+        &[MusicPlaylists, MusicLikes, MusicPending],
+    ),
+    write("octave.import:start", &[MusicPlaylists, MusicPending]),
     write("octave.music:searchHistoryAdd", &[MusicSearches]),
     write("octave.music:searchHistoryForget", &[MusicSearches]),
     // ── l'administration

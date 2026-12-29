@@ -3,8 +3,18 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::octave::playability::LearnedPlayability;
 use crate::octave::player::{EngineCommand, PlayerSnapshot};
 use crate::octave::track::TrackRef;
+
+/// Le cœur d'un élément de la bibliothèque, tel que le serveur le dit.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "octave/", rename = "OctaveFavoriteChange")]
+pub struct FavoriteChange {
+    pub jellyfin_id: String,
+    pub favorite: bool,
+}
 
 /// Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -13,8 +23,13 @@ use crate::octave::track::TrackRef;
 pub enum OctaveEvent {
     /// La file en cours a changé : relire `liveQueue` si on la montre.
     QueueChanged { revision: u64 },
-    /// La lisibilité de ces titres a changé : seules leurs rangées se redessinent.
-    PlayabilityLearned { keys: Vec<String> },
+    /// La lisibilité de ces titres a changé : seules leurs rangées se redessinent, dans l'état dit par `states`.
+    PlayabilityLearned {
+        keys: Vec<String>,
+        states: Vec<LearnedPlayability>,
+    },
+    /// Des cœurs ont changé ailleurs (un autre appareil, Jellyfin) : posés sur ce qui les montre, sans rien relire.
+    FavoritesChanged { changes: Vec<FavoriteChange> },
     /// L'instantané du lecteur a changé (titre, état, volume).
     PlayerChanged { snapshot: PlayerSnapshot },
     /// Un ordre au moteur audio de l'hôte : à appliquer dans l'ordre reçu.

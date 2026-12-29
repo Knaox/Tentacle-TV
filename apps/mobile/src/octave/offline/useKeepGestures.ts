@@ -10,11 +10,11 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { KeepCollection } from "@tentacle-tv/core/generated/octave/KeepCollection";
 import type { KeptMusicTrack } from "@tentacle-tv/offline-core";
-import { isTrackUnavailable } from "@tentacle-tv/shared/octave";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { toast } from "@/kit/shell";
 import { formatBytes } from "@/offline/formatBytes";
 import { haptic } from "@/utils/haptics";
+import { isRowGreyed } from "../pages/env/rowPlayability";
 import { keepMusic, removeKeptMusic } from "./engineMusic";
 import { keptMusicStore } from "./keptMusic";
 import { useOfflineSurface } from "./musicOfflineContext";
@@ -34,7 +34,7 @@ export function useKeepGestures(): KeepGestures {
   const keep = useCallback(
     async (tracks: readonly MusicTrack[], collection: KeepCollection | null = null) => {
       // Un titre qu'on sait indisponible n'est jamais tenté : ce n'est pas un refus à dire.
-      const silent = tracks.filter(isTrackUnavailable).map((track) => track.key);
+      const silent = tracks.filter(isRowGreyed).map((track) => track.key);
       const outcome = await keepMusic(tracks, collection, surface, silent).catch(() => null);
       await keptMusicStore.refresh();
       if (outcome?.kind === "noSpace") return void toast({ text: t("noSpace", { needed: formatBytes(outcome.neededBytes) }), ...FAILED });

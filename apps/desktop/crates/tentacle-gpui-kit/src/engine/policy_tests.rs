@@ -33,12 +33,16 @@ fn a_change_ages_what_speaks_of_it_and_the_answer_still_shows() {
     apply(&FreshnessEvent::Stale {
         about: vec![Subject::Resume],
         titles: None,
+        names: None,
+        here: false,
     });
     assert_eq!(age_of(&resume), Duration::MAX, "montrée, puis relue");
     assert!(age_of(&latest) < ORDINARY && age_of(&fiche) < ORDINARY);
     apply(&FreshnessEvent::Stale {
         about: Vec::new(),
         titles: Some(Vec::new()),
+        names: None,
+        here: false,
     });
     assert_eq!(age_of(&fiche), Duration::MAX);
     // Relue, elle vaut de nouveau sa durée.

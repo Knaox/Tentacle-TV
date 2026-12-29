@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use super::manifest::{MusicProvider, find_music_provider};
 use crate::context::CoreContext;
+use crate::door::Refusal;
 use crate::host::HttpMethod;
 use crate::octave::state::OctaveState;
 use crate::session::SessionMode;
@@ -35,19 +36,27 @@ impl ExtensionState {
 /// serveur sans musique, aucune extension qui réponde au contrat, ou la liste
 /// n'a pas pu être lue — elle sera redemandée).
 pub async fn music_extension(context: &CoreContext) -> Option<MusicProvider> {
+    active_extension(context).await.ok().flatten()
+}
+
+/// La même, pour qui ne doit pas prendre une panne pour une absence : un refus dit que la liste n'a pas pu être lue. Au
+/// lancement, elle attend que le serveur ait dit ce qu'il sait faire.
+pub async fn read_extension(context: &CoreContext) -> Result<Option<MusicProvider>, Refusal> {
+    crate::octave::net::capabilities_ready(context).await;
+    active_extension(context).await
+}
+
+async fn active_extension(context: &CoreContext) -> Result<Option<MusicProvider>, Refusal> {
     if context.session.mode() != Some(SessionMode::Server) || !context.capabilities.server_has("music.library") {
-        return None;
+        return Ok(None);
     }
     if let Some(known) = context.read_state(|octave: &OctaveState| octave.extension.provider.clone()) {
-        return known;
+        return Ok(known);
     }
-    let client = context.tentacle().ok()?;
+    let client = context.tentacle()?;
     let path = "/api/plugins/active";
-    let response = client
-        .send(client.request(HttpMethod::Get, path, &[]), path)
-        .await
-        .ok()?;
+    let response = client.send(client.request(HttpMethod::Get, path, &[]), path).await?;
     let found = find_music_provider(response.json::<Value>().as_ref());
     context.with_state(|octave: &mut OctaveState| octave.extension.provider = Some(found.clone()));
-    found
+    Ok(found)
 }

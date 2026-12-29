@@ -6,9 +6,10 @@
  */
 
 import { useCallback, useMemo } from "react";
-import { useLibraryFirstRows, useListOrder, useMusicPending, useMusicPlaylist, usePlaylistSharingRules, useReorderMusicPlaylist, useWholeLiked } from "@tentacle-tv/api-client";
+import { useListOrder, useMusicPending, useMusicPlaylist, usePlaylistSharingRules, useReorderMusicPlaylist, useWholeLiked } from "@tentacle-tv/api-client";
 import { parseListKey, type MusicListStats } from "@tentacle-tv/shared/music";
 import { makeStatsOf, mergeLiked, mergePlaylist, type JellyfinOrder } from "@tentacle-tv/shared/octave";
+import { useLibraryFirstRows } from "../../pages/env/owned";
 import { useOctavePagesProvider } from "../../pages/env/pagesEnv";
 
 export function usePendingMusic() {
@@ -19,7 +20,7 @@ export function useLikedData() {
   const { liked, sortable, stats, complete } = useWholeLiked();
   const pending = usePendingMusic();
   const items = useMemo(() => (liked.data?.pages ?? []).flatMap((p) => p.items), [liked.data]);
-  const natural = useLibraryFirstRows(useMemo(() => mergeLiked(items, pending), [items, pending]));
+  const natural = useLibraryFirstRows("liked", useMemo(() => mergeLiked(items, pending), [items, pending]));
   const statsOf = useMemo(() => makeStatsOf({ byJellyfin: stats, pending }), [pending, stats]);
   const order = useListOrder("liked", natural, statsOf, { complete });
   const waiting = natural.filter((r) => r.pending).length;
@@ -31,7 +32,7 @@ export function usePlaylistData(id: string) {
   const playlist = useMusicPlaylist(id);
   const pending = usePendingMusic();
   const entries = playlist.data?.entries;
-  const natural = useLibraryFirstRows(useMemo(() => mergePlaylist(entries ?? [], pending, id), [entries, id, pending]));
+  const natural = useLibraryFirstRows(id, useMemo(() => mergePlaylist(entries ?? [], pending, id), [entries, id, pending]));
   const statsOf = useMemo(() => {
     const byEntry = new Map<string, MusicListStats>((entries ?? []).flatMap((e) => (e.stats ? [[e.entryId, e.stats] as const] : [])));
     return makeStatsOf({ byEntry, pending, natural });

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ExternalMusicSearchPage, MusicSearchKind } from "@tentacle-tv/shared/music";
 import { tentacleApiFetch } from "../hooks/usePreferences";
+import { musicRowsPort } from "../music/rowsPort";
 import { musicRouteUrl, type MusicProvider } from "./musicProvider";
 import { mergeExternalMusicPages, readMusicSearchPage, type MergedMusicResults } from "./musicSearchMerge";
 
@@ -59,7 +60,8 @@ export function useMusicSearch(provider: MusicProvider | null, query: string, op
     queryKey: ["music", "external-search", provider?.pluginId ?? null, provider?.music.search ?? null, q, limit, ...(kind ? [kind] : [])],
     queryFn: async ({ pageParam, signal }: { pageParam: string | null; signal: AbortSignal }): Promise<ExternalMusicSearchPage> => {
       if (!provider) throw new Error("no music provider");
-      const raw = await tentacleApiFetch<unknown>(musicRouteUrl(provider, provider.music.search, { q, limit, cursor: pageParam, revise: 1, ...(kind ? { kind } : {}) }), { signal });
+      const engine = musicRowsPort();
+      const raw = engine ? await engine.extension<unknown>({ call: "search", q, limit, cursor: pageParam, kind }) : await tentacleApiFetch<unknown>(musicRouteUrl(provider, provider.music.search, { q, limit, cursor: pageParam, revise: 1, ...(kind ? { kind } : {}) }), { signal });
       return readMusicSearchPage(raw, q) ?? { query: q, complete: true, cursor: null, tracks: [], albums: [], artists: [] };
     },
     initialPageParam: null as string | null,

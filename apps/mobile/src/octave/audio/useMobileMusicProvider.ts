@@ -1,15 +1,12 @@
 /**
- * Octave (mobile) — l'extension musique de CE serveur pour ce compte, ou `null` : la porte partagée
- * (`useMusicProvider` : capacité `plugins.isolatedRuntime`, extension active et configurée, contrat `music`
- * valide) sur la liste des extensions actives de l'app. `null` : rien hors bibliothèque.
+ * Octave (mobile) — l'extension musique de CE serveur pour ce compte, ou `null` : dite par le moteur
+ * (`octave.extension › provider`, qui lit et valide le contrat de l'extension active), gardée pour l'ouverture suivante.
+ * `null` : rien hors bibliothèque, ou pas encore su. Une panne ne la fait pas disparaître.
  */
 
-import { useMusicProvider, type MusicProvider } from "@tentacle-tv/api-client";
-import type { MusicCapablePlugin } from "@tentacle-tv/shared/music";
-import { useActivePlugins } from "@/hooks/useActivePlugins";
+import { useCoreQuery, type MusicProvider } from "@tentacle-tv/api-client";
 
 export function useMobileMusicProvider(): MusicProvider | null {
-  const { data } = useActivePlugins();
-  // La liste arrive telle que le serveur la sert (champ `music` compris) : le contrat la valide.
-  return useMusicProvider(data as readonly MusicCapablePlugin[] | undefined);
+  const { data } = useCoreQuery({ domain: "octave", type: "extension", call: "provider" });
+  return (data ?? null) as MusicProvider | null;
 }

@@ -4,10 +4,10 @@
  */
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { searchAlbumOwnership, type AlbumOwnership } from "@tentacle-tv/api-client";
 import type { SearchFilter, SearchLayout } from "@tentacle-tv/shared/octave";
 import type { ExternalMusicPlaylist, MusicPlaylist } from "@tentacle-tv/shared/music";
 import { Section } from "@/kit";
+import { searchAlbumOwnership, type AlbumOwnership } from "../env/owned";
 import { AlbumCard, ArtistCard, ExternalPlaylistCard, PlaylistCard } from "../ui/Cards";
 import { Shelf, albumSelf } from "../ui/Shelf";
 import { TrackList } from "../ui/TrackList";

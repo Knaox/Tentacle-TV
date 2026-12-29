@@ -80,9 +80,9 @@ fn every_line_names_an_intention_that_exists() {
     for split in SPLITS {
         let name = split.key.split('.').nth(1).unwrap();
         let field = split.field.split('.').next().unwrap();
-        // `octave.music` porte l'appel d'un autre type, à plat.
+        // La musique porte l'appel d'un autre type, à plat ; un ordre, un texte libre.
         assert!(
-            split.key == "octave.music" || doors[name].contains(field),
+            split.key.starts_with("octave.") || doors[name].contains(field),
             "{} : pas de champ `{field}`",
             split.key
         );
@@ -154,6 +154,7 @@ fn a_typed_intention_and_its_json_have_the_same_name() {
         let wanted = IntentKey {
             name: name.to_owned(),
             narrowed: narrowed.map(str::to_owned),
+            written: false,
         };
         assert_eq!(IntentKey::of_json(&intent).as_ref(), Some(&wanted));
         let typed: Intent = serde_json::from_value(intent).unwrap();
@@ -208,6 +209,23 @@ fn stale(about: &[Subject], titles: Option<&[&str]>) -> FreshnessEvent {
     FreshnessEvent::Stale {
         about: about.to_vec(),
         titles: titles.map(|ids| ids.iter().map(|id| (*id).to_owned()).collect()),
+        names: None,
+        here: false,
+    }
+}
+
+/// La même, d'un geste de cet appareil.
+fn here(event: FreshnessEvent) -> FreshnessEvent {
+    match event {
+        FreshnessEvent::Stale {
+            about, titles, names, ..
+        } => FreshnessEvent::Stale {
+            about,
+            titles,
+            names,
+            here: true,
+        },
+        other => other,
     }
 }
 
@@ -218,7 +236,10 @@ fn a_stopped_playback_perishes_resume_and_the_fiches_and_not_the_latest_addition
     crate::library::live::gesture::tell_stop(&host.context());
     assert_eq!(
         *heard.borrow(),
-        [stale(&[Subject::Resume, Subject::NextUp, Subject::Watched], Some(&[]))]
+        [here(stale(
+            &[Subject::Resume, Subject::NextUp, Subject::Watched],
+            Some(&[])
+        ))]
     );
     for row in ["latest", "favorites", "watchlist"] {
         let key = IntentKey::of_json(&json!({ "domain": "library", "type": "homeRowCards", "row": row })).unwrap();
@@ -262,7 +283,7 @@ fn a_notification_right_after_reading_another_is_never_taken_for_an_echo() {
     assert_eq!(
         *heard.borrow(),
         [
-            stale(&[Subject::Notifications], None),
+            here(stale(&[Subject::Notifications], None)),
             stale(&[Subject::Notifications, Subject::Tickets], None)
         ]
     );
@@ -277,8 +298,11 @@ fn a_favorite_names_its_title_and_a_gesture_in_flight_says_nothing() {
     let heard = heard(&host);
     host.ask(json!({ "domain": "library", "type": "setUserData", "toggle": "favorite", "itemId": "m", "on": true }));
     let heard = heard.borrow();
-    assert!(heard.contains(&stale(&[], Some(&["m"]))), "{heard:?}");
-    assert!(heard.contains(&stale(&[Subject::Favorites], Some(&[]))), "{heard:?}");
+    assert!(heard.contains(&here(stale(&[], Some(&["m"])))), "{heard:?}");
+    assert!(
+        heard.contains(&here(stale(&[Subject::Favorites], Some(&[])))),
+        "{heard:?}"
+    );
     assert_eq!(heard.len(), 2, "{heard:?}");
 }
 
@@ -322,7 +346,7 @@ fn a_gesture_tells_what_it_changes_once_it_succeeded_and_never_when_refused() {
     });
     let done = host.ask(read);
     assert_eq!(done["status"], "ok", "{done}");
-    assert_eq!(*heard.borrow(), [stale(&[Subject::Notifications], None)]);
+    assert_eq!(*heard.borrow(), [here(stale(&[Subject::Notifications], None))]);
 }
 
 #[test]
