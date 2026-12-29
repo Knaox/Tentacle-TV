@@ -61,3 +61,42 @@ index 5e36ef2..eb03fdc 100644
      }
  
      @JvmStatic
+diff --git a/ios/Video/NowPlayingInfoCenterManager.swift b/ios/Video/NowPlayingInfoCenterManager.swift
+index 7927c37..e811bb0 100644
+--- a/ios/Video/NowPlayingInfoCenterManager.swift
++++ b/ios/Video/NowPlayingInfoCenterManager.swift
+@@ -4,7 +4,9 @@ import MediaPlayer
+ class NowPlayingInfoCenterManager {
+     static let shared = NowPlayingInfoCenterManager()
+ 
+-    private let SEEK_INTERVAL_SECONDS: Double = 10
++    // Tentacle : le pas des boutons de l'app, écrit sur ceux de l'écran verrouillé (moteur : `STEPS`, `playback/session/port.rs`).
++    private let SKIP_BACK_SECONDS: Double = 10
++    private let SKIP_FORWARD_SECONDS: Double = 30
+ 
+     private weak var currentPlayer: AVPlayer?
+     private var players = NSHashTable<AVPlayer>.weakObjects()
+@@ -144,11 +146,13 @@ class NowPlayingInfoCenterManager {
+             return .success
+         }
+ 
++        remoteCommandCenter.skipBackwardCommand.preferredIntervals = [NSNumber(value: SKIP_BACK_SECONDS)]
++        remoteCommandCenter.skipForwardCommand.preferredIntervals = [NSNumber(value: SKIP_FORWARD_SECONDS)]
+         skipBackwardTarget = remoteCommandCenter.skipBackwardCommand.addTarget { [weak self] _ in
+             guard let self, let player = self.currentPlayer else {
+                 return .commandFailed
+             }
+-            let newTime = player.currentTime() - CMTime(seconds: self.SEEK_INTERVAL_SECONDS, preferredTimescale: .max)
++            let newTime = player.currentTime() - CMTime(seconds: self.SKIP_BACK_SECONDS, preferredTimescale: .max)
+             player.seek(to: newTime)
+             return .success
+         }
+@@ -158,7 +162,7 @@ class NowPlayingInfoCenterManager {
+                 return .commandFailed
+             }
+ 
+-            let newTime = player.currentTime() + CMTime(seconds: self.SEEK_INTERVAL_SECONDS, preferredTimescale: .max)
++            let newTime = player.currentTime() + CMTime(seconds: self.SKIP_FORWARD_SECONDS, preferredTimescale: .max)
+             player.seek(to: newTime)
+             return .success
+         }

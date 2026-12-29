@@ -114,7 +114,7 @@ patchedDependencies:
     hash: 336777c80e48c42d8c33ecf2128c9ca4341cae1303c26e8cd7e9dd9762b0aec8
     path: patches/react-native-video@6.19.0.patch
   react-native-video@6.19.3:
-    hash: 348cfa9ad77337cf66e3d68eb32f3b33f05bf5306a7d8e04d2a84a80bc2ca839
+    hash: 03ffbc19638bec1af0408fef951e31cd76e2b82201cc1577dd5cda4bd20aed04
     path: patches/react-native-video@6.19.3.patch
   react-native@0.81.5:
     hash: 6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168
@@ -403,7 +403,7 @@ importers:
         version: 15.12.1(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
       react-native-video:
         specifier: 6.19.3
-        version: 6.19.3(patch_hash=348cfa9ad77337cf66e3d68eb32f3b33f05bf5306a7d8e04d2a84a80bc2ca839)(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
+        version: 6.19.3(patch_hash=03ffbc19638bec1af0408fef951e31cd76e2b82201cc1577dd5cda4bd20aed04)(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
       react-native-webview:
         specifier: 13.15.0
         version: 13.15.0(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0)
@@ -16187,7 +16187,7 @@ snapshots:
       react: 19.1.0
       react-native: react-native-tvos@0.80.1-0(patch_hash=490787e042ab9fc75ee17bf97d68723b308ab5040fa4afcc676fe53fc12828b3)(@babel/core@7.29.19)(@react-native-community/cli@19.1.2(typescript@5.9.3))(@types/react@19.2.14)(react-native-tvos@0.80.1-0)(react@19.1.0)
 
-  react-native-video@6.19.3(patch_hash=348cfa9ad77337cf66e3d68eb32f3b33f05bf5306a7d8e04d2a84a80bc2ca839)(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0):
+  react-native-video@6.19.3(patch_hash=03ffbc19638bec1af0408fef951e31cd76e2b82201cc1577dd5cda4bd20aed04)(react-native@0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0))(react@19.1.0):
     dependencies:
       react: 19.1.0
       react-native: 0.81.5(patch_hash=6c5cce474b895e6a34d1fe4ff00aed54dc435ad0e1b4393764a9a4f89ee76168)(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@5.9.3))(@react-native/metro-config@0.81.6(@babel/core@7.29.19))(@types/react@19.2.14)(react@19.1.0)
