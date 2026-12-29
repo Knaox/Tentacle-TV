@@ -1,14 +1,11 @@
 import { NativeModule, requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
+import type { SoundFact } from "@tentacle-tv/core/generated/sound/SoundFact";
 import type { DisplayModeInfo } from "@tentacle-tv/shared";
 
-interface MpvNativeLogEvent {
-  message: string;
-  type: string;
-}
-
 type MpvPlayerModuleEvents = {
-  onNativeLog: (event: MpvNativeLogEvent) => void;
+  /** iOS : ce que le système vient de faire au son. */
+  onSystemSound: (event: { fact: SoundFact }) => void;
 };
 
 // `declare class` et non `interface` : c'est la forme que le type
@@ -16,7 +13,6 @@ type MpvPlayerModuleEvents = {
 declare class MpvPlayerNativeModule extends NativeModule<MpvPlayerModuleEvents> {
   isAirPlayRouteActive(): boolean;
   supportsAv1HardwareDecode(): boolean;
-  isSimulator(): boolean;
   batteryStatus?(): BatteryStatus;
   /** Android seulement. */
   getDisplayModes?(): DisplaySnapshot;
@@ -68,20 +64,14 @@ export function supportsAv1HardwareDecode(): boolean {
   }
 }
 
-export function isMpvSimulator(): boolean {
-  try {
-    return native?.isSimulator() ?? false;
-  } catch {
-    return false;
-  }
-}
-
-/** Le journal natif, ligne par ligne, tant que quelqu'un écoute. */
-export function addMpvLogListener(
-  listener: (event: MpvNativeLogEvent) => void,
-): { remove: () => void } | null {
-  if (native === null) return null;
-  return native.addListener("onNativeLog", listener);
+/**
+ * iOS : ce que le système fait au son (un appel, une autre app, un casque retiré), tant qu'on écoute. Pour le lecteur du
+ * système, que l'app mène : AVPlayer s'arrête de lui-même et ne dit pas pourquoi. mpv le dit au moteur sans passer par ici.
+ */
+export function onSystemSound(listener: (fact: SoundFact) => void): () => void {
+  if (Platform.OS !== "ios" || native === null) return () => undefined;
+  const subscription = native.addListener("onSystemSound", ({ fact }) => listener(fact));
+  return () => subscription.remove();
 }
 
 /** Android : les modes de l'écran ; `null` ailleurs ou sans le module. */

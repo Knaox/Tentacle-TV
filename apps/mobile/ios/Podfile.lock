@@ -154,6 +154,7 @@ PODS:
   - MpvPlayer (1.0.0):
     - ExpoModulesCore
     - MPVKit
+    - TentacleCoreNative
   - OctaveAudio (1.0.0):
     - ExpoModulesCore
     - MPVKit
@@ -2605,7 +2606,7 @@ SPEC CHECKSUMS:
   libdav1d: 23581a4d8ec811ff171ed5e2e05cd27bad64c39f
   libwebp: 02b23773aedb6ff1fd38cec7a77b81414c6842a8
   MPVKit: 5382ee89e84d909257b0d0f37bca5ef51c448fa0
-  MpvPlayer: b4121bfa1bc159cbeae4acabd60061cdd1258293
+  MpvPlayer: fcc65b7fc2b921063bc11d5c8bb6a074e5d5ebc8
   OctaveAudio: 404d1578e6d4b6fb9f46e783dd1fe7f390cb9658
   OfflineStorage: 1dd2b37dcc3682e712ba7d1af698c608faf64592
   QuietLists: 32909222eed87b52f5da2bbb97602fe9f953de00

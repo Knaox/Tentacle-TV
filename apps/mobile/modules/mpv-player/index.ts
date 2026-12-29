@@ -3,12 +3,11 @@
 // `isMpvAvailable()` répond faux et la vue ne rend rien.
 export * from "./src/MpvPlayer.types";
 export {
-  addMpvLogListener,
   getBatteryStatus,
   getDisplayModes,
   isAirPlayRouteActive,
   isMpvAvailable,
-  isMpvSimulator,
+  onSystemSound,
   setPreferredDisplayMode,
   supportsAv1HardwareDecode,
   type BatteryStatus,

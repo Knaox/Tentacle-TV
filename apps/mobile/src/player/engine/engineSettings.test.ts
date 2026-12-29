@@ -1,53 +1,51 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { StorageAdapter } from "@tentacle-tv/api-client";
-import { configureEngineSettings, getEngineSettings, setEngineSetting } from "./engineSettings";
+import type { DeviceSettings } from "@tentacle-tv/core/generated/DeviceSettings";
 
-const sent = vi.hoisted(() => [] as unknown[]);
-vi.mock("@/core/deviceSettings", () => ({ sendDeviceSetting: (change: unknown) => { sent.push(change); } }));
-beforeEach(() => { sent.length = 0; });
+const core = vi.hoisted(() => ({ sent: [] as unknown[], kept: {} as Partial<DeviceSettings>, answer: Promise.resolve() }));
+vi.mock("@/core/deviceSettings", () => ({ sendDeviceSetting: (change: unknown) => { core.sent.push(change); } }));
+vi.mock("@/core/coreLaunch", () => ({ whenCoreLaunched: () => Promise.resolve() }));
+vi.mock("@tentacle-tv/api-client", () => ({
+  whenCoreDoorSettled: async () => ({}),
+  askCore: async () => { await core.answer; return { ok: true, data: core.kept }; },
+}));
 
-function memoryStorage(seed: Record<string, string> = {}): StorageAdapter & { data: Map<string, string> } {
-  const data = new Map(Object.entries(seed));
-  return {
-    data,
-    getItem: (key) => data.get(key) ?? null,
-    setItem: (key, value) => { data.set(key, value); },
-    removeItem: (key) => { data.delete(key); },
-  } as StorageAdapter & { data: Map<string, string> };
-}
+/** Le module garde ce qu'il montre : chaque essai repart d'une app neuve. */
+const fresh = async () => { vi.resetModules(); return import("./engineSettings"); };
 
-describe("réglage « Adapter la fréquence de l'écran »", () => {
-  it("est allumé par défaut", () => {
-    configureEngineSettings(memoryStorage());
-    expect(getEngineSettings().matchFrameRate).toBe(true);
-  });
-
-  it("se coupe tout de suite, et c'est le moteur qui l'écrit", () => {
-    const storage = memoryStorage();
-    configureEngineSettings(storage);
-    setEngineSetting("matchFrameRate", false);
-    expect(getEngineSettings().matchFrameRate).toBe(false);
-    setEngineSetting("matchFrameRate", false);
-    expect(sent).toEqual([{ setting: "matchFrameRate", value: false }]);
-    expect(storage.data.size).toBe(0);
-  });
-
-  it("se relit sous la clé de toujours", () => {
-    configureEngineSettings(memoryStorage({ tentacle_match_frame_rate: "0", tentacle_video_engine: "native" }));
-    expect(getEngineSettings()).toMatchObject({ matchFrameRate: false, engine: "native" });
-  });
+beforeEach(() => {
+  core.sent.length = 0;
+  core.answer = Promise.resolve();
+  core.kept = {
+    player: "native", preferSystemAtmos: true, styledSubtitles: false, subtitleScale: 1, subtitlePosition: 80, matchFrameRate: false,
+  };
 });
 
-describe("sous-titres : défauts du téléphone", () => {
-  it("160 % et en bas pour qui n'a jamais réglé", () => {
-    configureEngineSettings(memoryStorage());
-    expect(getEngineSettings().subtitleScale).toBe(1.6);
-    expect(getEngineSettings().subtitlePosition).toBe(100);
+describe("les réglages d'appareil du lecteur", () => {
+  it("sont ceux que le moteur garde", async () => {
+    const settings = await fresh();
+    expect(settings.getEngineSettings()).toMatchObject({ engine: "auto", subtitleScale: 1.6, matchFrameRate: true });
+    await settings.configureEngineSettings();
+    expect(settings.getEngineSettings()).toEqual({
+      engine: "native", preferSystemAtmos: true, styledSubtitlesViaMpv: false, subtitleScale: 1, subtitlePosition: 80, matchFrameRate: false,
+    });
   });
 
-  it("garde la valeur de qui a déjà réglé, même 100 %", () => {
-    configureEngineSettings(memoryStorage({ tentacle_sub_scale: "1", tentacle_sub_pos: "80" }));
-    expect(getEngineSettings().subtitleScale).toBe(1);
-    expect(getEngineSettings().subtitlePosition).toBe(80);
+  it("un choix se voit tout de suite, et c'est le moteur qui l'écrit, une fois", async () => {
+    const settings = await fresh();
+    settings.setEngineSetting("matchFrameRate", false);
+    settings.setEngineSetting("matchFrameRate", false);
+    expect(settings.getEngineSettings().matchFrameRate).toBe(false);
+    expect(core.sent).toEqual([{ setting: "matchFrameRate", value: false }]);
+  });
+
+  it("un choix fait avant la réponse du moteur n'est pas défait par elle", async () => {
+    const settings = await fresh();
+    let answers: () => void = () => undefined;
+    core.answer = new Promise((resolve) => { answers = resolve; });
+    const reading = settings.configureEngineSettings();
+    settings.setEngineSetting("engine", "mpv");
+    answers();
+    await reading;
+    expect(settings.getEngineSettings().engine).toBe("mpv");
   });
 });

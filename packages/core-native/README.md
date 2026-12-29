@@ -55,6 +55,16 @@ Native ni JavaScript.
 - L'identité n'est connue qu'une fois donnée par l'app (`setDevice`, avant `start`) : un module qui
   démarrerait le moteur sans le JavaScript n'en a pas encore.
 
+## Un lecteur vidéo mené par le moteur
+
+`TentaclePlayerLink(session, engine) { ordre -> … }` (Swift, Kotlin) relie un lecteur natif à SA séance de lecture, sans
+JavaScript : mpv (`apps/mobile/modules/mpv-player`), une télé (`…/tentacle-cast`). L'app ouvre la séance (`openSession`, avec
+`setup.native: ["mpv", "cast"]`), monte la vue et ne lui donne que le numéro. Le lecteur se présente en naissant ; le moteur
+lui remet le flux en cours et ses ordres (`PlayerNativeOrder`), il redit ce que fait mpv ou la télé dans leurs mots
+(`PlayerNativeNews`). `close()` quand il s'en va. L'écran, lui, suit l'évènement `playback/motion`.
+
+⚠️ Un ordre d'ouvrir porte l'adresse du film, donc le jeton : jamais journalisé.
+
 ## Les demandes du moteur à la plateforme
 
 Le moteur demande à l'app ce qu'il ne sait pas faire (`host/request`, délai de dix secondes). Une seule

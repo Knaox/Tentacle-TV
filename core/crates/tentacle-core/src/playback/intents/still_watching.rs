@@ -19,6 +19,7 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::playback::session;
 use crate::playback::still_watching::{
     self, PlaybackStillWatchingBeat, PlaybackStillWatchingTrialView, PlaybackStillWatchingView,
     PlaybackStillWatchingWrite, StillWatchingSession,
@@ -128,7 +129,11 @@ pub async fn handle(
         I::SetStillWatching { patch } => A::SetStillWatching(still_watching::set_still_watching(context, &patch).await),
         I::RehydrateStillWatching => A::RehydrateStillWatching(still_watching::rehydrate_still_watching(context).await),
         I::StillWatchingTrial => A::StillWatchingTrial(still_watching::still_watching_trial(context)),
-        I::ArmStillWatchingTrial => A::ArmStillWatchingTrial(still_watching::arm_still_watching_trial_now(context)),
+        I::ArmStillWatchingTrial => {
+            // Armer est un geste : le compte d'un film qu'on vient de fermer ne doit pas avancer la question.
+            session::forget_presence(context);
+            A::ArmStillWatchingTrial(still_watching::arm_still_watching_trial_now(context))
+        }
         I::CancelStillWatchingTrial => {
             A::CancelStillWatchingTrial(still_watching::cancel_still_watching_trial(context))
         }

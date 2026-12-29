@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { AppState, Platform, StyleSheet, View } from "react-native";
 import Video, { SelectedTrackType, type OnLoadData, type VideoRef } from "react-native-video";
 import type { PlayerAudioPick } from "@tentacle-tv/core/generated/PlayerAudioPick";
 import type { PlayerSubtitle } from "@tentacle-tv/core/generated/PlayerSubtitle";
-import { isAirPlayRouteActive } from "../../../modules/mpv-player";
+import { isAirPlayRouteActive, onSystemSound } from "../../../modules/mpv-player";
 import { Subtitles } from "../subtitles/Subtitles";
 import type { SurfaceProps } from "./surface";
 
@@ -19,7 +19,7 @@ const addressOf = (url: string) => (url.startsWith("/") ? `file://${encodeURI(ur
  * qu'il fait. Ses sous-titres, il ne les rend pas : ceux du moteur arrivent en texte, l'app les dessine (`Subtitles`). Des
  * pistes de texte données à AVPlayer lui interdiraient AirPlay.
  */
-export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitleFloor, onPausedByItself, onProgress, onPictureInPicture, onAirPlay, onPicture }: SurfaceProps) {
+export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitleFloor, onPausedByItself, onSound, onProgress, onPictureInPicture, onAirPlay, onPicture }: SurfaceProps) {
   const video = useRef<VideoRef>(null);
   const [audio, setAudio] = useState<PlayerAudioPick | null>(load.audio);
   const [subtitle, setSubtitle] = useState<PlayerSubtitle>(load.subtitle);
@@ -56,7 +56,6 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
       setSubtitle(next);
       teller.picked(number, { subtitleOn: next });
     },
-    tune: () => undefined,
     // Ce lecteur dit lui-même un flux perdu : rien de plus à savoir.
     checkStream: () => teller.notice(number, { kind: "streamChecked", ended: null, untilSeconds: null }),
     release: () => video.current?.pause(),
@@ -95,6 +94,13 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
     if (paused) video.current?.pause();
     else video.current?.resume();
   }, [paused]);
+
+  useEffect(() => onSystemSound(onSound), [onSound]);
+  /** Android : ExoPlayer dit perdre et retrouver le son, sans dire pourquoi. Notre app devant, seul le système a pu le prendre. */
+  const focusChanged = useCallback(({ hasAudioFocus }: { hasAudioFocus: boolean }) => {
+    const inFront = AppState.currentState === "active";
+    onSound(hasAudioFocus ? { fact: "back", mayResume: true } : { fact: "cut", forGood: false, late: false, place: { inFront, locked: false, sharedScreen: false } });
+  }, [onSound]);
 
   /** La première image, dite une fois par ouverture. */
   const seen = useCallback(() => {
@@ -157,7 +163,8 @@ export function SystemSurface({ ref, load, teller, clock, paused, rate, subtitle
         }}
         onPlaybackStateChanged={IOS ? heardState : undefined}
         // Casque débranché : AVPlayer s'arrête de lui-même, ExoPlayer le dit seulement.
-        onAudioBecomingNoisy={IOS ? undefined : () => onPausedByItself(true)}
+        onAudioBecomingNoisy={IOS ? undefined : () => onSound({ fact: "outputLost" })}
+        onAudioFocusChanged={IOS ? undefined : focusChanged}
         onEnd={() => teller.tell(number, { phase: "ended" }, { kind: "ended" })}
         onError={(error) => {
           // Tombé pendant un saut, le lecteur d'Android en est resté à l'endroit quitté (celui d'Apple dit où il allait) : le film se

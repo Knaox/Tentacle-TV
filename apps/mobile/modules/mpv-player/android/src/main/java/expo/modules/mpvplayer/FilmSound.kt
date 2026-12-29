@@ -9,18 +9,27 @@ import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
+import com.tentacletv.core.TentacleOtherMedia
 
 /**
- * Le son d'un film auprès du système : le focus audio, et la sortie débranchée. Ce qui le coupe arrive par [onCut], sur le
- * fil principal : une autre app ou un appel, un casque retiré (le film ne passe jamais de lui-même au haut-parleur). Un
- * simple « baisse le son » (une notification) passe par-dessus sans rien changer.
+ * Le son d'un film auprès du système : le focus audio, et la sortie débranchée. Une coupure (une autre app, un appel, un
+ * casque retiré) fait taire le film tout de suite ([quiet]), puis le FAIT est dit au moteur Tentacle ([tell], `SoundFact`) :
+ * c'est lui qui décide si le film reprendra (`core/…/sound/`, la même règle que la musique et que l'iPhone). Un simple
+ * « baisse le son » (une notification) passe par-dessus sans rien changer. Fil principal.
  */
-internal class FilmSound(context: Context, private val onCut: () -> Unit) : AudioManager.OnAudioFocusChangeListener {
+internal class FilmSound(
+    context: Context,
+    private val quiet: () -> Unit,
+    private val tell: (fact: String, fields: Map<String, Any?>) -> Unit,
+) : AudioManager.OnAudioFocusChangeListener {
     private val appContext = context.applicationContext
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var hasFocus = false
     private var listens = false
+    private val otherMedia = TentacleOtherMedia(audioManager, Handler(Looper.getMainLooper())) { tell("otherMedia", emptyMap()) }
 
     /**
      * UNE requête pour toute la vie de la vue. En refaire une à chaque reprise
@@ -42,7 +51,9 @@ internal class FilmSound(context: Context, private val onCut: () -> Unit) : Audi
     /** Casque débranché, Bluetooth coupé : le système le dit avant de rendre le son au haut-parleur. */
     private val unplugged = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) onCut()
+            if (intent?.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
+            quiet()
+            tell("outputLost", emptyMap())
         }
     }
 
@@ -54,6 +65,7 @@ internal class FilmSound(context: Context, private val onCut: () -> Unit) : Audi
             ContextCompat.registerReceiver(appContext, unplugged, noisy, ContextCompat.RECEIVER_NOT_EXPORTED)
             listens = true
         }
+        otherMedia.stop()
         if (!hasFocus) hasFocus = audioManager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     }
 
@@ -61,13 +73,26 @@ internal class FilmSound(context: Context, private val onCut: () -> Unit) : Audi
     fun release() {
         if (listens) appContext.unregisterReceiver(unplugged)
         listens = false
+        otherMedia.stop()
         audioManager.abandonAudioFocusRequest(request)
         hasFocus = false
     }
 
     override fun onAudioFocusChange(change: Int) {
-        if (change != AudioManager.AUDIOFOCUS_LOSS && change != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) return
-        hasFocus = false
-        onCut()
+        when (change) {
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                hasFocus = true
+                otherMedia.stop()
+                tell("back", mapOf("mayResume" to true))
+            }
+            AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                hasFocus = false
+                quiet()
+                val forGood = change == AudioManager.AUDIOFOCUS_LOSS
+                tell("cut", mapOf("forGood" to forGood))
+                // Android n'annonce pas autrement qu'une autre app joue pendant ce temps.
+                if (!forGood) otherMedia.watch()
+            }
+        }
     }
 }

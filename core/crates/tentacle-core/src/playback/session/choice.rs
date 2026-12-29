@@ -27,7 +27,7 @@ const RIGHTS: &str = "playback.rights";
 pub(super) struct EngineSeat {
     device: PlayerDevice,
     /// Le son sort sur AirPlay.
-    air_play: bool,
+    pub air_play: bool,
     /// Une télé a la main.
     pub cast: bool,
     /// Ce que les flux du titre demandent.

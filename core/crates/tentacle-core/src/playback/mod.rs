@@ -188,6 +188,18 @@ pub enum PlaybackEvent {
         session: u32,
         news: Box<session::PlayerSessionNews>,
     },
+    /// Un ordre au lecteur que l'app tient en natif : son code l'entend sans elle. ⚠️ Une ouverture porte le jeton.
+    #[serde(rename = "player")]
+    Player {
+        session: u32,
+        order: session::PlayerNativeOrder,
+    },
+    /// Ce que l'écran montre de ce lecteur.
+    #[serde(rename = "motion")]
+    Motion {
+        session: u32,
+        motion: session::PlayerMotion,
+    },
 }
 
 pub async fn handle(context: &CoreContext, intent: PlaybackIntent) -> Result<PlaybackAnswer, Refusal> {

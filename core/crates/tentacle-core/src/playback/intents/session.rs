@@ -8,7 +8,8 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::library::health::outage::JellyfinHealthState;
 use crate::playback::session::{
-    self, PlayerGesture, PlayerNeighbours, PlayerReport, PlayerSessionReading, PlayerSetup, PlayerTarget,
+    self, PlayerGesture, PlayerNativeNews, PlayerNeighbours, PlayerReport, PlayerSessionReading, PlayerSetup,
+    PlayerTarget,
 };
 use crate::playback::watch::WatchItem;
 
@@ -39,6 +40,11 @@ pub enum PlaybackSessionIntent {
     SessionReport {
         session: u32,
         report: PlayerReport,
+    },
+    /// Ce que dit un lecteur tenu en natif (`PlayerSetup.native`) : il parle de lui-même au moteur.
+    PlayerNews {
+        session: u32,
+        news: PlayerNativeNews,
     },
     SessionGesture {
         session: u32,
@@ -79,6 +85,7 @@ pub enum PlaybackSessionAnswer {
     AimSession(Option<Box<WatchItem>>),
     OpenSession(PlayerSessionHandle),
     SessionReport(()),
+    PlayerNews(()),
     SessionGesture(()),
     ReadSession(Box<PlayerSessionReading>),
     CloseSession(()),
@@ -101,6 +108,10 @@ pub async fn handle(context: &CoreContext, intent: PlaybackSessionIntent) -> Res
         I::SessionReport { session, report } => {
             session::report(context, session, report);
             A::SessionReport(())
+        }
+        I::PlayerNews { session, news } => {
+            session::player_news(context, session, news);
+            A::PlayerNews(())
         }
         I::SessionGesture { session, gesture } => {
             session::gesture(context, session, gesture);

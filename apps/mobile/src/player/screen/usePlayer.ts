@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter, type Href } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
 import type { PlaybackWatchItem } from "@tentacle-tv/core/generated/PlaybackWatchItem";
 import type { PlayerExit } from "@tentacle-tv/core/generated/PlayerExit";
 import type { ProblemActionKey } from "@tentacle-tv/core/generated/ProblemActionKey";
@@ -13,10 +12,9 @@ import { useAway } from "../outputs/useAway";
 import { useCast, type Cast } from "../outputs/useCast";
 import { usePip, type Pip } from "../outputs/usePip";
 import { useBenchProbe } from "@/watchTogether/player/useBenchProbe";
-import { refreshAfterWatching } from "../session/oldCaches";
 import type { PlayerSession } from "../session/playerSession";
 import type { SessionView } from "../session/sessionView";
-import { FILE_GONE, isSessionAction, NO_ENGINE } from "./playerExits";
+import { NO_ENGINE } from "./playerExits";
 import { useOpening, usePlayerSession } from "./usePlayerSession";
 
 export interface PlayerParts {
@@ -44,7 +42,6 @@ export interface PlayerParts {
 export function usePlayer(target: PlayTarget, back: () => void, straighten: () => Promise<void>): PlayerParts {
   const { itemId } = target;
   const router = useRouter();
-  const caches = useQueryClient();
   const exits = useRef<(to: PlayerExit) => void>(() => undefined);
   const { session, view, fold } = usePlayerSession(exits);
   const { item, state } = view;
@@ -77,13 +74,14 @@ export function usePlayer(target: PlayTarget, back: () => void, straighten: () =
   const replace = useCallback((href: Href) => part(() => router.replace(href)), [part, router]);
   const again = useCallback(() => { setFinished(null); reopen(0); }, [reopen]);
 
-  const problem = state?.problem ?? (state?.missingFile ? FILE_GONE : view.dead ? NO_ENGINE : null);
+  const problem = state?.problem ?? (view.dead ? NO_ENGINE : null);
   const airPlay = useAirPlay(session);
   const cast = useCast(session);
   const [picture, setPictureSize] = useState<{ width: number; height: number } | null>(null);
   const setPicture = useCallback((width: number, height: number) => setPictureSize({ width, height }), []);
   const pip = usePip({
-    paused: view.paused, started: view.started, ended: view.ended || finished !== null, failed: problem !== null, remote: airPlay.active || cast.active,
+    // Une télé qui répond encore à l'appel : l'image s'en va déjà.
+    may: cast.connecting ? "none" : state?.screen?.pictureInPicture ?? "none", paused: view.paused,
     picture, setPaused, seekBy, enterOwn: () => session.currentSurface()?.enterPictureInPicture(), onClosed: leave,
   });
   useAway(session, pip.active || cast.active);
@@ -97,16 +95,15 @@ export function usePlayer(target: PlayTarget, back: () => void, straighten: () =
         // Le film est vu : la séance le dit à Jellyfin maintenant, pas quand on quittera la page.
         setFinished(session.read().item);
         session.currentSurface()?.release();
-        refreshAfterWatching(caches, session.close());
+        void session.close();
+        return;
       }
+      case "app": return goFor(to.key);
     }
   };
 
-  const act = useCallback((key: ProblemActionKey) => {
-    const { dead, state: now } = session.read();
-    // Le fichier n'est plus là : rouvrir le cherche encore, puis passe par le serveur s'il répond.
-    if ((dead || now?.missingFile) && key === "retry") return reopen(target.startSeconds ?? null);
-    if (isSessionAction(key)) return session.gesture({ kind: "problem", key });
+  /** Les gestes d'un échec que le moteur rend à l'app : une autre page, ou une autre source. */
+  const goFor = (key: ProblemActionKey): void => {
     switch (key) {
       case "signIn": return replace("/(auth)/login");
       case "offlineLibrary": return replace("/on-device");
@@ -117,7 +114,14 @@ export function usePlayer(target: PlayTarget, back: () => void, straighten: () =
         return reopen(target.startSeconds ?? null);
       default: return leave();
     }
-  }, [session, reopen, target.startSeconds, router, replace, leave]);
+  };
+
+  const act = useCallback((key: ProblemActionKey) => {
+    // Sans moteur, ou sans séance, personne d'autre pour y répondre.
+    if (!session.read().dead) session.gesture({ kind: "problem", key });
+    else if (key === "retry") reopen(target.startSeconds ?? null);
+    else leave();
+  }, [session, reopen, target.startSeconds, leave]);
 
   usePlayerRemote({
     stop: leave, next, previous,

@@ -19,6 +19,8 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
   s.dependency 'MPVKit'
+  # Le moteur Tentacle : ses ordres arrivent en natif, sans le JavaScript (`MpvPlayerView+Link.swift`).
+  s.dependency 'TentacleCoreNative'
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',

@@ -25,6 +25,7 @@ impl Seat {
         if current.flatten() != Some(report.load) {
             return;
         }
+        let clock = self.clock();
         self.with(|session| {
             if let Some(tracks) = report.tracks {
                 session.tracks = tracks;
@@ -32,7 +33,11 @@ impl Seat {
             }
             if let Some(facts) = report.facts {
                 let facts = session.or_lost_on_the_way(facts);
+                if facts.paused != session.facts.paused {
+                    session.quiet_since = facts.paused.then_some(clock);
+                }
                 session.facts = session.sure_of_the_end(facts);
+                session.screen.seen |= session.facts.started;
             }
         });
         for notice in report.notices {

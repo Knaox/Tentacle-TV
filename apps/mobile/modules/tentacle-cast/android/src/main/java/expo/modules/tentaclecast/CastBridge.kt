@@ -18,41 +18,27 @@ import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.images.WebImage
-
-/** Ce que JS demande de lire (`src/TentacleCast.ts` → `CastLoadRequest`). */
-data class CastLoad(
-  val url: String,
-  val contentType: String,
-  val title: String,
-  val subtitle: String?,
-  val imageUrl: String?,
-  val startSeconds: Double,
-  val durationSeconds: Double,
-  /** Faux : la télé montre sa première image et attend (une salle « Regarder ensemble » en pause). */
-  val autoplay: Boolean,
-  val textTrackUrl: String?,
-  val textTrackLanguage: String?,
-  val textTrackName: String?,
-)
+import com.tentacletv.core.TentaclePlayerLink
+import org.json.JSONObject
 
 /**
- * Le pont entre JS et Google Cast : état des appareils, session, média du
- * récepteur. Tout se fait sur le fil principal (exigence du SDK). Aucune
- * décision ici — le profil, l'URL, la position viennent de la règle JS.
+ * Google Cast : l'état des télés, que l'app montre (`emitState`), et le média de celle qui a la main. Ce média est mené par le
+ * moteur Tentacle, en natif : ses ordres arrivent par la séance de lecture ([attach]), ce que dit la télé y retourne — que le
+ * JavaScript soit gelé ou non. Tout se fait sur le fil principal (exigence du SDK). Aucune décision ici.
  */
-class CastBridge(
-  private val emitState: (Map<String, Any?>) -> Unit,
-  private val emitStatus: (Map<String, Any?>) -> Unit,
-) {
+class CastBridge(private val emitState: (Map<String, Any?>) -> Unit) {
   private var context: CastContext? = null
+  private var link: TentaclePlayerLink? = null
+  /** L'ouverture remise à la télé : tout ce qu'elle dit porte ce numéro. */
+  private var opened = 0
 
   private val stateListener = CastStateListener { emitState(stateMap()) }
 
   private val mediaCallback = object : RemoteMediaClient.Callback() {
-    override fun onStatusUpdated() = emitStatus(statusMap())
+    override fun onStatusUpdated() = tellStatus()
   }
 
-  private val progressListener = RemoteMediaClient.ProgressListener { _, _ -> emitStatus(statusMap()) }
+  private val progressListener = RemoteMediaClient.ProgressListener { _, _ -> tellStatus() }
 
   private val sessionListener = object : SessionManagerListener<CastSession> {
     override fun onSessionStarted(session: CastSession, sessionId: String) = watch(session)
@@ -85,6 +71,7 @@ class CastBridge(
   }
 
   fun stop() {
+    detach()
     context?.removeCastStateListener(stateListener)
     context?.sessionManager?.removeSessionManagerListener(sessionListener, CastSession::class.java)
     client()?.let { it.unregisterCallback(mediaCallback); it.removeProgressListener(progressListener) }
@@ -107,69 +94,96 @@ class CastBridge(
     return mapOf("state" to state, "deviceName" to cast.sessionManager.currentCastSession?.castDevice?.friendlyName)
   }
 
-  fun statusMap(): Map<String, Any?> {
-    val client = client() ?: return mapOf("playerState" to "idle", "idleReason" to null, "position" to 0.0, "duration" to 0.0, "contentId" to null)
+  /** La télé joue cette séance : elle s'y présente, et reçoit le flux en cours. */
+  fun attach(session: Int) {
+    detach()
+    link = TentaclePlayerLink(session, "cast") { order -> obey(order) }
+  }
+
+  fun detach() {
+    link?.close()
+    link = null
+    opened = 0
+  }
+
+  /** Les ordres du moteur Tentacle (`PlayerNativeOrder`) ; ce qu'une télé ne sait pas faire, elle l'ignore. */
+  private fun obey(order: JSONObject) {
+    when (order.optString("kind")) {
+      "open" -> order.optJSONObject("stream")?.let { open(it) }
+      "paused" -> if (order.optBoolean("paused")) client()?.pause() else client()?.play()
+      "seek" -> client()?.seek(MediaSeekOptions.Builder().setPosition(millis(order.optDouble("seconds"))).build())
+    }
+  }
+
+  /** Où en est la télé, dans ses mots (`PlayerNativeNews::Tv`). */
+  private fun tellStatus() {
+    val client = client() ?: return
+    if (opened == 0) return
     val status = client.mediaStatus
-    val playerState = when (status?.playerState) {
+    val state = when (status?.playerState) {
       MediaStatus.PLAYER_STATE_PLAYING -> "playing"
       MediaStatus.PLAYER_STATE_PAUSED -> "paused"
       MediaStatus.PLAYER_STATE_BUFFERING -> "buffering"
       MediaStatus.PLAYER_STATE_LOADING -> "loading"
       else -> "idle"
     }
-    val idleReason = when (status?.idleReason) {
+    val idle = when (status?.idleReason) {
       MediaStatus.IDLE_REASON_FINISHED -> "finished"
       MediaStatus.IDLE_REASON_CANCELED -> "cancelled"
       MediaStatus.IDLE_REASON_INTERRUPTED -> "interrupted"
       MediaStatus.IDLE_REASON_ERROR -> "error"
       else -> null
     }
-    return mapOf(
-      "playerState" to playerState,
-      "idleReason" to idleReason,
-      "position" to client.approximateStreamPosition / 1000.0,
-      "duration" to client.streamDuration / 1000.0,
-      "contentId" to client.mediaInfo?.contentId,
+    link?.report(
+      "tv",
+      mapOf(
+        "load" to opened,
+        "state" to state,
+        "idle" to idle,
+        "position" to client.approximateStreamPosition / 1000.0,
+        "duration" to client.streamDuration / 1000.0,
+        "contentId" to client.mediaInfo?.contentId,
+      ),
     )
   }
 
-  fun load(request: CastLoad): Boolean {
-    val client = client() ?: return false
-    val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply {
-      putString(MediaMetadata.KEY_TITLE, request.title)
-      request.subtitle?.let { putString(MediaMetadata.KEY_SUBTITLE, it) }
-      request.imageUrl?.let { addImage(WebImage(Uri.parse(it))) }
+  private fun open(stream: JSONObject) {
+    opened = stream.optInt("load")
+    val client = client() ?: run {
+      // La télé est partie entre-temps : ce lecteur n'a pas pu naître.
+      link?.report("failed", mapOf("load" to opened, "code" to 0))
+      return
     }
-    val track = request.textTrackUrl?.let {
+    val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply {
+      putString(MediaMetadata.KEY_TITLE, stream.optString("title"))
+      stream.text("subtitleLine")?.let { putString(MediaMetadata.KEY_SUBTITLE, it) }
+      stream.text("posterUrl")?.let { addImage(WebImage(Uri.parse(it))) }
+    }
+    val track = stream.optJSONObject("subtitleFile")?.let { file ->
       MediaTrack.Builder(TEXT_TRACK_ID, MediaTrack.TYPE_TEXT)
         .setSubtype(MediaTrack.SUBTYPE_SUBTITLES)
-        .setContentId(it)
+        .setContentId(file.optString("url"))
         .setContentType("text/vtt")
-        .setLanguage(request.textTrackLanguage)
-        .setName(request.textTrackName)
+        .setLanguage(file.text("language"))
+        .setName(file.text("label"))
         .build()
     }
-    val info = MediaInfo.Builder(request.url)
+    val duration = millis(stream.optDouble("durationSeconds", 0.0))
+    val info = MediaInfo.Builder(stream.optString("url"))
       .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
-      .setContentType(request.contentType)
+      .setContentType(stream.text("contentType") ?: "video/mp4")
       .setMetadata(metadata)
-      .apply { if (request.durationSeconds > 0) setStreamDuration((request.durationSeconds * 1000).toLong()) }
+      .apply { if (duration > 0) setStreamDuration(duration) }
       .apply { if (track != null) setMediaTracks(listOf(track)) }
       .build()
     val load = MediaLoadRequestData.Builder()
       .setMediaInfo(info)
-      .setAutoplay(request.autoplay)
-      .setCurrentTime((request.startSeconds * 1000).toLong().coerceAtLeast(0))
+      // Une salle qui attend, un film mis en pause : la télé montre sa première image et ne le lance pas.
+      .setAutoplay(!stream.optBoolean("paused"))
+      .setCurrentTime(millis(stream.optDouble("startSeconds", 0.0)))
       .apply { if (track != null) setActiveTrackIds(longArrayOf(TEXT_TRACK_ID)) }
       .build()
     client.load(load)
-    return true
-  }
-
-  fun play() { client()?.play() }
-  fun pause() { client()?.pause() }
-  fun seek(seconds: Double) {
-    client()?.seek(MediaSeekOptions.Builder().setPosition((seconds * 1000).toLong().coerceAtLeast(0)).build())
   }
 
   /** Arrêter la diffusion : le média du récepteur, puis la session (la TV revient à son écran). */
@@ -188,6 +202,11 @@ class CastBridge(
     }
     emitState(stateMap())
   }
+
+  private fun millis(seconds: Double): Long = if (seconds.isFinite()) (seconds * 1000).toLong().coerceAtLeast(0) else 0
+
+  /** Un texte, ou `null` s'il manque : `optString` rendrait « null ». */
+  private fun JSONObject.text(name: String): String? = if (isNull(name)) null else optString(name)
 
   companion object {
     private const val TEXT_TRACK_ID = 1L

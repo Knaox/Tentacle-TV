@@ -14,11 +14,32 @@ use crate::watch_together::playback_link::WtRemoteDismissal;
 impl Seat {
     /// « Lecture », demandée : dans la salle, elle repart pour tous au même instant ; sinon, tout de suite.
     pub(super) fn play_asked(&self) {
+        self.forget_the_cut();
         let snapshot = self.with(|session| session.room_snapshot(self.now())).flatten();
         let planned = self.holds_the_place() && seat::request_play(&self.context, snapshot.as_ref()) == Some(true);
         if !planned {
+            self.before_the_stream(false);
             self.order(PlayerOrder::Play);
         }
+    }
+
+    /// « Pause », demandée : elle se fait tout de suite, et la salle l'apprend de ce que raconte le lecteur.
+    pub(super) fn pause_asked(&self) {
+        if !self.before_the_stream(true) {
+            self.order(PlayerOrder::Pause);
+        }
+    }
+
+    /// Rien n'est encore remis au lecteur : le film s'ouvrira en pause, ou non. Faux : il l'est déjà.
+    fn before_the_stream(&self, paused: bool) -> bool {
+        let early = self.with(|session| {
+            let early = session.load.is_none();
+            if early {
+                session.join_paused = paused;
+            }
+            early
+        });
+        early == Some(true)
     }
 
     /// Un ordre de la salle.

@@ -2,53 +2,44 @@
 // (modules/mpv-player/android/src/main/java/expo/modules/mpvplayer/MPVLayerRenderer.kt,
 // révision 4faddc5f du 2026-09-12), publié sous Mozilla Public License 2.0. Ce
 // fichier reste couvert par la MPL-2.0 (https://mozilla.org/MPL/2.0/) ;
-// adaptation Tentacle TV : sélection initiale par ff-index, tampon unifié.
+// adaptation Tentacle TV : sélection initiale par identifiant, tampon unifié.
 package expo.modules.mpvplayer
 
 import android.util.Log
 
 /**
  * Les rappels de libmpv (thread de libmpv-android) : propriétés observées et
- * événements. Chaque remontée au délégué passe par le thread principal. Les
- * charges utiles ne portent jamais de `null` : l'événement JS est un
- * `Map<String, Any>`.
+ * événements. Chaque remontée au délégué passe par le thread principal.
  */
 internal object MpvRendererEvents {
     fun onFileLoaded(renderer: MpvRenderer) {
         val handle = renderer.mpv ?: return
-        val config = renderer.pendingConfig
-        var externalSelected = false
-        for (external in config?.externalSubtitles ?: emptyList()) {
-            handle.command(arrayOf("sub-add", external.url, if (external.select) "select" else "auto"))
-            if (external.select) externalSelected = true
-        }
-        val initialAudio = config?.audioId ?: config?.initialAudioFfIndex?.let { renderer.trackId(handle, it, "audio") }
-        initialAudio?.let { handle.setPropertyInt("aid", it) }
-        val initialSubtitle = config?.subtitleId ?: config?.initialSubtitleFfIndex?.let { renderer.trackId(handle, it, "sub") }
+        val stream = renderer.pendingStream
+        stream?.audio?.let { handle.setPropertyInt("aid", it) }
+        val beside = stream?.subtitleFile
+        val inside = stream?.subtitle
         when {
-            externalSelected -> renderer.applyBidiMode(handle, handle.getPropertyInt("sid") ?: -1)
-            initialSubtitle != null -> {
-                handle.setPropertyInt("sid", initialSubtitle)
-                renderer.applyBidiMode(handle, initialSubtitle)
+            beside != null -> {
+                handle.command(arrayOf("sub-add", beside, "select"))
+                renderer.applyBidiMode(handle, handle.getPropertyInt("sid") ?: -1)
+            }
+            inside != null -> {
+                handle.setPropertyInt("sid", inside)
+                renderer.applyBidiMode(handle, inside)
             }
             else -> handle.setPropertyString("sid", "no")
         }
         renderer.fileLoaded = true
         renderer.isSeeking = false
+        renderer.applyPause()
         renderer.updateLoading(false)
 
         val tracks = renderer.trackList(handle)
         val video = tracks.firstOrNull { it["type"] == "video" && it["selected"] == true } ?: tracks.firstOrNull { it["type"] == "video" }
-        val info = mutableMapOf<String, Any>(
-            "duration" to (handle.getPropertyDouble("duration") ?: 0.0),
-            "tracks" to tracks,
-            "width" to (video?.get("width") ?: 0),
-            "height" to (video?.get("height") ?: 0),
-            "hdr" to renderer.hdrMode(handle),
-        )
-        handle.getPropertyDouble("container-fps")?.takeIf { it > 0 }?.let { info["fps"] = it }
-        handle.getPropertyString("hwdec-current")?.let { info["hwdec"] = it }
-        renderer.notify { it.rendererDidLoad(info) }
+        val duration = handle.getPropertyDouble("duration") ?: 0.0
+        val width = video?.get("width") as? Int ?: 0
+        val height = video?.get("height") as? Int ?: 0
+        renderer.notify { it.rendererDidLoad(duration, width, height, tracks) }
     }
 
     fun onLong(renderer: MpvRenderer, property: String, value: Long) {
@@ -62,15 +53,7 @@ internal object MpvRendererEvents {
     fun onBoolean(renderer: MpvRenderer, property: String, value: Boolean) {
         when (property) {
             "pause" -> {
-                if (value && renderer.silentPause) {
-                    renderer.silentPause = false
-                    renderer.isPaused = true
-                    return
-                }
-                if (value != renderer.isPaused) {
-                    renderer.isPaused = value
-                    renderer.notify(always = true) { it.rendererDidChangePause(value) }
-                }
+                renderer.observedPause()
             }
             "paused-for-cache" -> {
                 renderer.pausedForCache = value
@@ -87,13 +70,9 @@ internal object MpvRendererEvents {
         if (property != "video-params/gamma") return
         if (!renderer.fileLoaded) return
         val handle = renderer.mpv ?: return
-        val params = mutableMapOf<String, Any>(
-            "width" to (handle.getPropertyInt("video-params/w") ?: 0),
-            "height" to (handle.getPropertyInt("video-params/h") ?: 0),
-            "hdr" to renderer.hdrMode(handle),
-        )
-        handle.getPropertyString("hwdec-current")?.let { params["hwdec"] = it }
-        renderer.notify { it.rendererDidUpdateVideoParams(params) }
+        val width = handle.getPropertyInt("video-params/w") ?: 0
+        val height = handle.getPropertyInt("video-params/h") ?: 0
+        renderer.notify { it.rendererDidUpdatePicture(width, height) }
     }
 
     fun onDouble(renderer: MpvRenderer, property: String, value: Double) {
@@ -114,7 +93,7 @@ internal object MpvRendererEvents {
         }
     }
 
-    /** Deux fois par seconde au plus : chaque image traverserait le pont sinon. */
+    /** Deux fois par seconde au plus, pas à chaque image. */
     private fun tellProgressWhenDue(renderer: MpvRenderer) {
         val now = System.currentTimeMillis()
         if (now - renderer.lastProgressUpdateTime < 500) return
@@ -162,10 +141,10 @@ internal object MpvRendererEvents {
         renderer.startedCurrentLoad = false
         val eof = renderer.mpv?.getPropertyBoolean("eof-reached") ?: false
         if (eof) return
-        val phase = if (renderer.fileLoaded) "en cours de lecture" else "à l'ouverture"
         renderer.fileLoaded = false
         renderer.updateLoading(false)
-        Log.e(MpvRenderer.TAG, "échec de lecture ($phase)")
-        renderer.notify { it.rendererDidFail("échec de lecture ($phase)") }
+        val message = renderer.lastError
+        Log.e(MpvRenderer.TAG, "échec de lecture : ${message ?: "sans raison donnée"}")
+        renderer.notify { it.rendererDidFail(born = true, message = message) }
     }
 }

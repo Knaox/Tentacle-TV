@@ -27,6 +27,8 @@ android {
 }
 
 dependencies {
+  // Le moteur Tentacle : la télé reçoit ses ordres en natif, sans le JavaScript (`CastBridge`).
+  implementation project(':tentacle-tv-core-native')
   implementation "com.google.android.gms:play-services-cast-framework:22.1.0"
   implementation "androidx.mediarouter:mediarouter:1.7.0"
   implementation "androidx.appcompat:appcompat:1.7.0"

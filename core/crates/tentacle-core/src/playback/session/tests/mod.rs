@@ -7,8 +7,13 @@ mod company_rules;
 mod device;
 mod kept;
 mod lost_jump;
+mod native;
+mod native_life;
+mod native_sound;
+mod native_tv;
 mod phone;
 mod reading;
+mod screen;
 mod trouble;
 
 use std::cell::RefCell;
