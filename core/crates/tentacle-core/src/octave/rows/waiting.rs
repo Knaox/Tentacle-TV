@@ -5,6 +5,8 @@
 //! Un écran demande pour SA liste ; ses attentes viennent de la dernière réponse de l'extension (`extensionRows › pending`),
 //! dont seul ce qui sert à les reconnaître est gardé : un compte peut en avoir neuf mille.
 
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -26,7 +28,44 @@ struct Waiting {
 
 /// Ce que le compte attend, à la dernière réponse de l'extension ; `None` : jamais lu.
 #[derive(Default)]
-struct WaitingState(Option<Vec<Waiting>>);
+struct WaitingState(Option<Vec<Waiting>>, HashMap<String, usize>);
+
+/// Le plus long qu'une playlist attend de savoir combien de ses ajouts l'extension tient encore.
+const COUNTS_PATIENCE_MS: u64 = 400;
+
+/// Combien d'ajouts chaque playlist attend encore (`playlistTrackTotal`).
+pub(super) fn counts(context: &CoreContext) -> HashMap<String, usize> {
+    context.read_state(|state: &WaitingState| state.1.clone())
+}
+
+/// Avant de rendre des playlists : leurs attentes, si elles ne sont pas sues. Une extension lente ne retient pas la page ;
+/// sa réponse, quand elle vient, fait relire les playlists.
+pub(super) async fn known(context: &CoreContext) {
+    let read = |context: &CoreContext| context.read_state(|state: &WaitingState| state.0.is_some());
+    if read(context) {
+        return;
+    }
+    let task = context.clone();
+    let asked = context.tasks.spawn(async move {
+        let _ = Box::pin(super::extension_rows(&task, ExtensionCall::Pending)).await;
+    });
+    let mut waited = 0;
+    while !asked.is_finished() && waited < COUNTS_PATIENCE_MS {
+        context.timers.wait(20).await;
+        waited += 20;
+    }
+    if !asked.is_finished() {
+        let late = context.clone();
+        context.tasks.spawn(async move {
+            while !asked.is_finished() {
+                late.timers.wait(200).await;
+            }
+            if !counts(&late).is_empty() {
+                crate::freshness::stale::say_changed(&late, &[crate::freshness::Subject::MusicPlaylists]);
+            }
+        });
+    }
+}
 
 /// Un titre attendu, et celui de la bibliothèque qui l'est.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -55,12 +94,24 @@ pub(super) fn remember(context: &CoreContext, answer: &Value) {
             })
         })
         .collect();
-    context.with_state(|state: &mut WaitingState| state.0 = Some(waiting));
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for item in answer["items"].as_array().into_iter().flatten() {
+        if let (Some("playlistAdd"), Some(playlist)) = (item["kind"].as_str(), item["playlistId"].as_str()) {
+            *counts.entry(playlist.to_owned()).or_default() += 1;
+        }
+    }
+    context.with_state(|state: &mut WaitingState| (state.0, state.1) = (Some(waiting), counts));
 }
 
-/// Une autre séance.
+/// Ce que la bibliothèque ou le compte a changé : à redemander.
 pub(crate) fn forget(context: &CoreContext) {
+    // Les comptes d'avant restent montrés jusqu'à la prochaine réponse : une carte ne perd pas ses titres un instant.
     context.with_state(|state: &mut WaitingState| state.0 = None);
+}
+
+/// Un autre compte : ses attentes ne sont pas celles d'avant.
+pub(super) fn forget_all(context: &CoreContext) {
+    context.with_state(|state: &mut WaitingState| *state = WaitingState::default());
 }
 
 /// Les attentes de cette liste que la bibliothèque a déjà ; rien : aucune, ou un serveur qui ne sait pas le dire.

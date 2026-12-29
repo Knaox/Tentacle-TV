@@ -116,6 +116,26 @@ describe("ce que le moteur périme", () => {
     expect(asked.sort()).toEqual(["a", "b", "playlists"]);
   });
 
+  it("la page d'une liste se nomme par sa clé, ou par l'identifiant seul de sa playlist", async () => {
+    const asked: unknown[] = [];
+    core.on("octave.listPage", (intent) => {
+      asked.push(intent.key);
+      return {};
+    });
+    const list = (key: string) => ({ domain: "octave", type: "listPage", key }) as const;
+    await core.mount([rig("a", list("playlist:a")), rig("b", list("playlist:b")), rig("liked", list("liked"))]);
+    const news = (about: "musicPlaylists" | "musicOrders", name: string) => core.emit({ domain: "freshness", type: "stale", about: [about], titles: null, names: [name], here: false });
+    asked.length = 0;
+    await news("musicPlaylists", "b");
+    expect(asked).toEqual(["playlist:b"]);
+    asked.length = 0;
+    await news("musicOrders", "playlist:a");
+    expect(asked).toEqual(["playlist:a"]);
+    asked.length = 0;
+    await news("musicOrders", "liked");
+    expect(asked).toEqual(["liked"]);
+  });
+
   it("des nouvelles qui s'enchaînent se regroupent, et la dernière est toujours lue", async () => {
     let version = 0;
     core.on("library.homeRowCards", () => cards(`v${version}`));

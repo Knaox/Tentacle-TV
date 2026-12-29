@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::octave::import::flow::ImportView;
 use crate::octave::listening::widget::WidgetNews;
 use crate::octave::playability::LearnedPlayability;
 use crate::octave::player::{EngineCommand, PlayerSnapshot};
@@ -31,6 +32,11 @@ pub enum OctaveEvent {
     },
     /// Des cœurs ont changé ailleurs (un autre appareil, Jellyfin) : posés sur ce qui les montre, sans rien relire.
     FavoritesChanged { changes: Vec<FavoriteChange> },
+    /// Un cœur posé ou retiré ICI (un titre, un album, un artiste, une playlist : sa clé `jf:…`, `ext:…`) : il se voit partout,
+    /// avant la réponse du serveur ; un refus le redit dans l'autre sens.
+    HeartChanged { key: String, on: bool },
+    /// L'import confié au moteur a avancé (`octave.import` › `follow`) ; `null` : il n'y en a plus.
+    ImportChanged { view: Option<Box<ImportView>> },
     /// L'instantané du lecteur a changé (titre, état, volume).
     PlayerChanged { snapshot: PlayerSnapshot },
     /// Un ordre au moteur audio de l'hôte : à appliquer dans l'ordre reçu.

@@ -2,8 +2,10 @@
 //! a la forme du contrat (`MusicAlbumPage`, `MusicPlaylistDetail`, `ExternalMusicSearchPage`…), et porte en plus, décidé ici :
 //!
 //! - sur un TITRE, `playability` : `null`, il se lit ; sinon son état, sa raison et s'il est grisé (`dress`) ;
+//! - sur un album, un artiste, une playlist, `menu` : un appui maintenu a quelque chose à offrir (`gestures/shelf.rs`) ;
 //! - sur un titre, un album, un artiste, une playlist, `artwork` : sa pochette, prête (`cover`) ; `covers` pour la jaquette
 //!   d'une playlist (une image, ou les quatre de sa mosaïque) ;
+//! - sur une playlist, ce que ce compte y peut, qui l'a, et son total, attentes comprises (`lists/people.rs`) ;
 //! - sur ce qui vient d'AILLEURS et que la bibliothèque a (`owned`) : dans une page, le titre et l'album de la bibliothèque
 //!   prennent la place (`ownership` : « full » ou « partial » sur une carte d'album) ; dans une recherche, qui ne doit pas
 //!   bouger sous les yeux, ils sont dits à côté (`owned`).
@@ -40,7 +42,9 @@ pub(crate) fn library_moved(context: &CoreContext) {
 /// Une autre séance.
 pub(crate) fn forget(context: &CoreContext) {
     memory::forget(context);
-    waiting::forget(context);
+    waiting::forget_all(context);
+    crate::octave::lists::page::forget(context);
+    crate::octave::gestures::acquire::forget(context);
 }
 
 const OFFLINE: Refusal = Refusal("unreachable");
@@ -66,6 +70,13 @@ fn lists(call: &MusicCall) -> bool {
     }
 }
 
+/// Un titre seul, prêt à dessiner : celui qu'un geste vient de poser dans une liste.
+pub(in crate::octave) fn dressed(context: &CoreContext, track: &crate::octave::track::TrackRef) -> Value {
+    let mut shown = Value::Object(track.0.clone());
+    dress::dress(context, &mut shown);
+    shown
+}
+
 /// Une liste de la bibliothèque, ses rangées prêtes.
 pub async fn music_rows(context: &CoreContext, call: MusicCall) -> Result<Value, Refusal> {
     if !lists(&call) {
@@ -74,7 +85,11 @@ pub async fn music_rows(context: &CoreContext, call: MusicCall) -> Result<Value,
     if crate::connectivity::offline_now(context) {
         return Err(OFFLINE);
     }
+    let with_playlists = matches!(call, MusicCall::Home | MusicCall::Playlists | MusicCall::Shelves);
     let mut answer = net::run(context, call).await?;
+    if with_playlists {
+        waiting::known(context).await;
+    }
     dress::dress(context, &mut answer);
     Ok(answer)
 }

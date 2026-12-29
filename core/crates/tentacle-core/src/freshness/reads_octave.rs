@@ -30,6 +30,42 @@ pub(super) const OCTAVE: &[Read] = &[
     ),
     read("octave.music:searchHistory", 30, &[MusicSearches]),
     read("octave.orderPending", 5, &[MusicOrders]),
+    // Une liste ouverte (`octave/lists/page`) : le moteur la tient, et ne redemande que ce qui a vraiment changé. `key` :
+    // « liked » ou `playlist:<id>` ; une annonce qui nomme la playlist par son identifiant seul la vise aussi.
+    read(
+        "octave.listPage",
+        30,
+        &[
+            MusicPlaylists,
+            MusicLikes,
+            MusicLibrary,
+            MusicOrders,
+            MusicPending,
+            MusicEnrich,
+            Extensions,
+        ],
+    )
+    .named("key"),
+    read(
+        "octave.listShown",
+        30,
+        &[
+            MusicPlaylists,
+            MusicLikes,
+            MusicLibrary,
+            MusicOrders,
+            MusicPending,
+            MusicEnrich,
+        ],
+    )
+    .named("key"),
+    read("octave.trackGestures", 60, &[Extensions, Rights, Server]),
+    read("octave.playlistChooser", 60, &[MusicPlaylists, MusicShelves]),
+    read(
+        "octave.collectionMenu",
+        60,
+        &[MusicShelves, MusicPlaylists, Rights, Server],
+    ),
     read("octave.pageSuggestions", 60, &[MusicPlaylists]),
     // Les mêmes, leurs rangées prêtes à dessiner (`octave/rows`) : ce qu'une page demande.
     // `.at_launch()` viendra avec la page d'accueil : aujourd'hui son cache TypeScript la garde déjà.
