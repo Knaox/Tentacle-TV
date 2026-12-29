@@ -1,16 +1,16 @@
 /**
  * Octave mobile — « AJOUTER À UNE PLAYLIST » : un titre, ou plusieurs d'un seul geste. Les favorites d'abord, dans l'ordre personnel,
- * puis les autres ; en créer une, c'est écrire son nom. La demande vient du magasin commun (la feuille d'un titre, « Changer » d'un
- * avis, une sélection) ; les gestes sont ceux du bureau. Seules les playlists modifiables se proposent.
+ * puis les autres (`octave.playlistChooser` : celles où ce compte peut ajouter) ; en créer une, c'est écrire son nom.
  */
-import { memo, useState, useSyncExternalStore } from "react";
+import { memo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { chooserSnapshot, closePlaylistChooser, subscribeChooser, usePlaylistChooserSections, type ChooserRequest } from "@tentacle-tv/api-client";
-import type { MusicPlaylist } from "@tentacle-tv/shared/music";
+import { useCoreQuery } from "@tentacle-tv/api-client";
+import type { MusicPlaylist, MusicTrack } from "@tentacle-tv/shared/music";
 import { Caption, Field, Icon, Press, RoundButton, Txt } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
-import { useMobileBulkGestures, useMobileTrackActions } from "../env/useMobileActionsUi";
+import { closePlaylistChooser, usePlaylistChooser } from "../../gestures/chooserStore";
+import { useTrackGestures } from "../../gestures/useTrackGestures";
 import { usePlaylistCount } from "../ui/Cards";
 import { LibraryPlaylistArtwork } from "../ui/PlaylistArtwork";
 import { SheetHead } from "../ui/SheetHead";
@@ -31,15 +31,15 @@ const PlaylistLine = memo(function PlaylistLine({ playlist, disabled, onPick }: 
   );
 });
 
-function Chooser({ request, title }: { request: ChooserRequest; title: string }) {
+const NONE: readonly MusicPlaylist[] = [];
+
+function Chooser({ tracks, title }: { tracks: readonly MusicTrack[]; title: string }) {
   const { t } = useTranslation("music");
   const { t: tf } = useTranslation("musicFavorites");
-  const { tracks, moveFrom } = request;
-  const sections = usePlaylistChooserSections(moveFrom?.jellyfinId);
-  const actions = useMobileTrackActions();
-  // Plusieurs titres (sélection, tout un album) : UN geste groupé, ordre gardé, doublons au choix, une seule playlist créée.
-  const bulk = useMobileBulkGestures();
-  const many = tracks.length > 1 && !moveFrom;
+  const chooser = useCoreQuery({ domain: "octave", type: "playlistChooser" });
+  const favorites = (chooser.data?.favorites as unknown as MusicPlaylist[] | undefined) ?? NONE;
+  const others = (chooser.data?.others as unknown as MusicPlaylist[] | undefined) ?? NONE;
+  const gestures = useTrackGestures();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const wanted = name.trim();
@@ -50,17 +50,10 @@ function Chooser({ request, title }: { request: ChooserRequest; title: string })
     const added = await add().finally(() => setBusy(false));
     if (added) closePlaylistChooser();
   };
-  const each = async (add: (track: ChooserRequest["tracks"][number]) => Promise<boolean>) => {
-    let added = false;
-    for (const track of tracks) added = (await add(track)) || added;
-    // « Changer » d'un avis : le titre quitte celle où il venait d'entrer.
-    if (added && moveFrom && tracks[0]) await actions.removeFromPlaylist(tracks[0], moveFrom);
-    return added;
-  };
-  const pick = (playlist: MusicPlaylist) => void run(() => (many ? bulk.addToPlaylist(tracks, playlist) : each((track) => actions.addToPlaylist(track, playlist))));
-  const create = () => { if (wanted) void run(() => (many ? bulk.createPlaylistAndAdd(tracks, wanted) : each((track) => actions.createPlaylistAndAdd(track, wanted)))); };
+  const pick = (playlist: MusicPlaylist) => void run(() => gestures.addToPlaylist(tracks, playlist));
+  const create = () => { if (wanted) void run(() => gestures.createPlaylistWith(tracks, wanted)); };
   const lines = (playlists: readonly MusicPlaylist[]) => playlists.map((playlist) => <PlaylistLine key={playlist.jellyfinId} playlist={playlist} disabled={busy} onPick={pick} />);
-  const split = sections.favorites.length > 0;
+  const split = favorites.length > 0;
   return (
     <SheetScroll>
       <SheetHead title={title} />
@@ -69,12 +62,12 @@ function Chooser({ request, title }: { request: ChooserRequest; title: string })
         after={<RoundButton kind="action" size={40} icon="plus-bold" label={t("playlist.create")} disabled={!wanted} busy={busy} onPress={create} style={st.create} />}
       />
       <View style={st.lists}>
-        {sections.pending ? <TrackRowsSkeleton count={5} /> : sections.empty ? <Txt kind="note" tone="ink3">{t("playlist.none")}</Txt> : (
+        {chooser.status === "loading" ? <TrackRowsSkeleton count={5} /> : favorites.length + others.length === 0 ? <Txt kind="note" tone="ink3">{t("playlist.none")}</Txt> : (
           <>
             {split ? <Caption>{tf("chooser.favorites")}</Caption> : null}
-            {lines(sections.favorites)}
-            {split && sections.others.length > 0 ? <Caption>{tf("chooser.others")}</Caption> : null}
-            {lines(sections.others)}
+            {lines(favorites)}
+            {split && others.length > 0 ? <Caption>{tf("chooser.others")}</Caption> : null}
+            {lines(others)}
           </>
         )}
       </View>
@@ -84,11 +77,11 @@ function Chooser({ request, title }: { request: ChooserRequest; title: string })
 
 export function PlaylistChooserSheet() {
   const { t } = useTranslation("music");
-  const request = useSyncExternalStore(subscribeChooser, chooserSnapshot, chooserSnapshot);
-  const shown = useLastValue(request);
-  const count = shown?.tracks.length ?? 0;
-  const title = count > 1 ? t("selection.chooseTitle", { count }) : t(shown?.moveFrom ? "playlist.moveTitle" : "playlist.chooseTitle", { title: shown?.tracks[0]?.title ?? "" });
-  return <Sheet visible={request !== null} onClose={closePlaylistChooser} label={title}>{shown ? <Chooser request={shown} title={title} /> : null}</Sheet>;
+  const tracks = usePlaylistChooser();
+  const shown = useLastValue(tracks);
+  const count = shown?.length ?? 0;
+  const title = count > 1 ? t("selection.chooseTitle", { count }) : t("playlist.chooseTitle", { title: shown?.[0]?.title ?? "" });
+  return <Sheet visible={tracks !== null} onClose={closePlaylistChooser} label={title}>{shown ? <Chooser tracks={shown} title={title} /> : null}</Sheet>;
 }
 
 const st = StyleSheet.create({

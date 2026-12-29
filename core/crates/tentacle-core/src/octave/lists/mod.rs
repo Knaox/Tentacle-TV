@@ -9,8 +9,10 @@ pub mod list_view;
 pub mod order_merge;
 pub mod order_outbox;
 pub mod outbox_driver;
+pub mod page;
 pub mod pending_liked;
 pub mod pending_playlist;
+pub mod people;
 pub mod playlist_removal;
 pub mod shelves;
 

@@ -7,14 +7,16 @@
 import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { openUnavailableAlbum, useCorePrefetch, useMusicPending } from "@tentacle-tv/api-client";
-import { isUnavailableAlbum, playlistTrackTotal } from "@tentacle-tv/shared/octave";
+import { useCorePrefetch } from "@tentacle-tv/api-client";
+import { isUnavailableAlbum } from "@tentacle-tv/shared/octave";
 import { entityTarget } from "../../route/octavePaths";
 import { playlistCoverUrls, type ExternalMusicPlaylist, type MusicAlbum, type MusicArtist, type MusicPlaylist } from "@tentacle-tv/shared/music";
 import { Press, Txt } from "@/kit";
 import { Origin } from "@/kit/navigation/Origin";
 import { useCollectionLongPress } from "../../collections/useCollectionLongPress";
 import type { CollectionSheetShelf } from "../../collections/collectionSheetStore";
+import { openUnavailableAlbum } from "../../gestures/unavailable";
+import { playlistFacts } from "../../playlists/playlistFacts";
 import { entityIntent } from "../entity/entityPage";
 import { rememberAlbumPreview } from "../env/albumPreviews";
 import { useOctaveNav } from "../env/nav";
@@ -130,8 +132,7 @@ export const ArtistCard = memo(function ArtistCard({ artist, width, menu }: { ar
 /** Les ajouts hors bibliothèque en attente comptent, comme sur la page de la playlist. */
 export function usePlaylistCount(playlist: MusicPlaylist): string {
   const { t } = useTranslation("music");
-  const { data } = useMusicPending(useOctavePagesProvider());
-  return t("count.tracks", { count: playlistTrackTotal(playlist.trackCount, data.items, playlist.jellyfinId) });
+  return t("count.tracks", { count: playlistFacts(playlist).total });
 }
 
 export const PlaylistCard = memo(function PlaylistCard({ playlist, width, menu }: { playlist: MusicPlaylist; width: number; menu?: CardShelfContext }) {

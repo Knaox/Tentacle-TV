@@ -15,6 +15,7 @@ import { Sheet, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { showNotice } from "../pages/env/notices";
 import { SheetHead } from "../pages/ui/SheetHead";
+import { rememberAlbumPreview } from "../pages/env/albumPreviews";
 import { entityTarget, octavePaths } from "../route/octavePaths";
 import { ReleaseFormView } from "./ReleaseFormView";
 import { ReleaseProgressView } from "./ReleaseProgressView";

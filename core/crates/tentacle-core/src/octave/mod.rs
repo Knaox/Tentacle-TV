@@ -12,6 +12,7 @@ pub mod door;
 pub mod entity;
 pub mod extension;
 pub mod features;
+pub mod gestures;
 pub mod import;
 mod js;
 pub mod keys;

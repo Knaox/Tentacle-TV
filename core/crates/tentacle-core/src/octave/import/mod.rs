@@ -6,6 +6,7 @@ pub mod address;
 pub mod door;
 pub mod entry;
 pub mod flow;
+pub mod follow;
 pub mod links;
 pub mod outside;
 pub mod relay;

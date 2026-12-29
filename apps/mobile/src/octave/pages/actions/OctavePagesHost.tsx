@@ -6,9 +6,9 @@
 import { useEffect } from "react";
 import { usePathname } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { onUnavailableTrack } from "@tentacle-tv/shared/octave";
 import { CollectionActionSheet } from "../../collections/CollectionActionSheet";
 import { closeCollectionSheet } from "../../collections/collectionSheetStore";
+import { onUnavailableTrack } from "../../gestures/unavailable";
 import { showNotice } from "../env/notices";
 import { DuplicateSheets } from "./DuplicateSheets";
 import { NoticeHost } from "./NoticeHost";

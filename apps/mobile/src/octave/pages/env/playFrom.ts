@@ -5,7 +5,8 @@
  */
 
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { announceUnavailableTrack, playTrackGesture, rowClickAction } from "@tentacle-tv/shared/octave";
+import { playTrackGesture, rowClickAction } from "@tentacle-tv/shared/octave";
+import { announceUnavailableTrack } from "../../gestures/unavailable";
 import { musicView } from "../../player";
 import type { PagesPlayer } from "./pagesPlayer";
 import { isRowGreyed } from "./rowPlayability";
