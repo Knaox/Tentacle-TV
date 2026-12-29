@@ -1,18 +1,15 @@
 /**
  * Octave mobile — l'HÔTE des pages, monté une fois par la coquille : les feuilles (un titre ; un album, un artiste ou une playlist ;
- * ce qui ne se lit pas ; choisir une playlist ; un doublon), les avis, et l'enregistreur du « déjà écouté » (chaque titre dont le
- * premier son est sorti, la règle du bureau) et des titres lancés depuis des résultats.
+ * ce qui ne se lit pas ; choisir une playlist ; un doublon) et les avis. Ce qui a été écouté, et choisi dans une recherche, le moteur
+ * le note seul (`octave/search/listens.rs`).
  */
 import { useEffect } from "react";
 import { usePathname } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useSearchPickRecorder } from "@tentacle-tv/api-client";
-import { onUnavailableTrack, recordSearchListensTo } from "@tentacle-tv/shared/octave";
+import { onUnavailableTrack } from "@tentacle-tv/shared/octave";
 import { CollectionActionSheet } from "../../collections/CollectionActionSheet";
 import { closeCollectionSheet } from "../../collections/collectionSheetStore";
-import { listenedPlayer } from "../env/listenedPlayer";
 import { showNotice } from "../env/notices";
-import { useDeviceStore } from "../env/pagesEnv";
 import { DuplicateSheets } from "./DuplicateSheets";
 import { NoticeHost } from "./NoticeHost";
 import { PlaylistChooserSheet } from "./PlaylistChooserSheet";
@@ -20,13 +17,6 @@ import { TrackActionSheet } from "./TrackActionSheet";
 import { closeTrackSheet } from "./trackSheetStore";
 import { UnavailableAlbumSheet } from "./UnavailableAlbumSheet";
 import { UnplayableTrackSheet } from "./UnplayableTrackSheet";
-
-function SearchListenRecorder() {
-  const store = useDeviceStore();
-  useEffect(() => recordSearchListensTo(listenedPlayer, store), [store]);
-  useSearchPickRecorder(listenedPlayer, store);
-  return null;
-}
 
 /** Un titre illisible touché SANS le titre en main : l'avis court. Avec lui, sa feuille dit pourquoi. */
 function UnavailableTrackNotice() {
@@ -52,7 +42,6 @@ export function OctavePagesHost() {
       <DuplicateSheets />
       <UnplayableTrackSheet />
       <NoticeHost />
-      <SearchListenRecorder />
       <UnavailableTrackNotice />
       <ActionsLeaveWithPage />
     </>

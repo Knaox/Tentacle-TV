@@ -1,8 +1,8 @@
 /** Octave mobile — ne garder qu'une sorte de résultats : titres, albums, artistes, playlists. */
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import type { SearchFilter } from "@tentacle-tv/shared/octave";
 import { Chips } from "@/kit";
+import type { SearchFilter } from "./searchPage";
 
 const FILTERS = [["all", "search.filterAll"], ["tracks", "search.tracks"], ["albums", "search.albums"], ["artists", "search.artists"], ["playlists", "search.playlists"]] as const satisfies readonly (readonly [SearchFilter, string])[];
 

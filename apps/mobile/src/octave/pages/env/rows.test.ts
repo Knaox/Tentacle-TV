@@ -5,7 +5,7 @@ const { kept } = vi.hoisted(() => ({ kept: new Set<string>() }));
 vi.mock("@tentacle-tv/api-client", () => ({ askCore: vi.fn(), onCoreDoorReady: vi.fn(), whenCoreDoorSettled: async () => null, useCoreQuery: vi.fn() }));
 vi.mock("../../offline/keptMusic", () => ({ keptMusicStore: { completeTrack: (key: string) => (kept.has(key) ? {} : null) }, subscribeKeptMusic: () => () => undefined }));
 
-import { ownedCount, ownedLists, ownershipOf, searchAlbumOwnership } from "./owned";
+import { ownershipOf } from "./owned";
 import { isRowGreyed, learnRows, playabilityOf, unknownKeys } from "./rowPlayability";
 
 const track = (key: string, fields: object = {}) => ({ key, jellyfinId: key.startsWith("jf:") ? key.slice(3) : null, external: null, title: key, artists: [], availability: "remote", favorite: false, ...fields }) as unknown as MusicTrack;
@@ -47,28 +47,8 @@ describe("un titre se lit-il ?", () => {
   });
 });
 
-describe("ce que la bibliothèque a déjà, dans une recherche", () => {
-  const own = track("jf:a", { availability: "library" });
-  const lists = {
-    top: { kind: "album" as const, album: album("ext:x:al", { owned: { album: album("jf:al"), coverage: "full" } }), tracks: [track("ext:x:a", { owned: { track: own } })] },
-    tracks: [track("ext:x:a", { owned: { track: own } }), track("ext:x:b")],
-    albums: [album("ext:x:al", { owned: { album: album("jf:al"), coverage: "full" } }), album("ext:x:al2", { owned: { album: album("jf:al"), coverage: "full" } }), album("ext:x:p", { owned: { album: album("jf:p"), coverage: "partial" } })],
-    artists: [], playlists: [],
-  };
-
-  it("chaque titre à sa place devient le sien ; un album en entier aussi, une seule fois ; en partie, il reste d'ailleurs", () => {
-    const { lists: shown, albumOwnership } = ownedLists(lists as never);
-    expect(shown!.tracks.map((one) => one.key)).toEqual(["jf:a", "ext:x:b"]);
-    expect(shown!.albums.map((one) => one.key)).toEqual(["jf:al", "ext:x:p"]);
-    expect(shown!.top).toMatchObject({ kind: "album", album: { key: "jf:al" }, tracks: [{ key: "jf:a" }] });
-    expect(albumOwnership.get("jf:al")).toBe("full");
-    expect(searchAlbumOwnership(shown!.albums[1]!, albumOwnership)).toBe("partial");
-    expect(searchAlbumOwnership(album("jf:z"), albumOwnership)).toBe("full");
-    expect(ownedCount(shown!.tracks)).toBe(1);
-  });
-
-  it("rien de reconnu : la même recherche ; pas de recherche : rien", () => {
-    expect(ownedLists(null).lists).toBeNull();
+describe("ce que la bibliothèque a déjà", () => {
+  it("la pastille d'un album, telle que le moteur l'a posée", () => {
     expect(ownershipOf(album("ext:x:q"))).toBeNull();
     expect(ownershipOf(album("ext:x:q", { ownership: "partial" }))).toBe("partial");
   });

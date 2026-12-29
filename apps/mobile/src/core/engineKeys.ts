@@ -60,6 +60,13 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_octave_order_outbox",
   // La dernière écoute, que le widget reprend app fermée (`core/…/octave/listening/last.rs`).
   "tentacle_octave_widget",
+  // La recherche d'Octave : son historique et son versement au compte, ce qu'on a écouté depuis elle (`core/…/octave/search`), et les
+  // pages d'albums et d'artistes consultées (`core/…/octave/entity/visits.rs`).
+  "tentacle_octave_recent_searches",
+  "tentacle_octave_recent_search_tracks",
+  "tentacle_octave_search_history_synced",
+  "tentacle_octave_search_listens",
+  "tentacle_octave_recent_visits",
   // Le tri choisi pour chaque bibliothèque (`core/…/library/wall/sort.rs`) et les recherches récentes (`library/search/history.rs`).
   "tentacle_library_sorts",
   "tentacle_recent_searches",
