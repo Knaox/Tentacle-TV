@@ -17,9 +17,9 @@ use crate::context::CoreContext;
 use crate::door::Event;
 use crate::library::live::server_channel;
 use crate::octave::door::{FavoriteChange, OctaveEvent};
+use crate::octave::extension::provider;
 use crate::octave::lists::outbox_driver;
 use crate::octave::rows;
-use crate::octave::state::OctaveState;
 
 /// La fenêtre d'une rafale (`EVENT_COALESCE_MS`).
 pub const WINDOW_MS: i64 = 2_000;
@@ -191,11 +191,12 @@ fn on_message(context: &CoreContext, message: &Value) {
         }
         return;
     }
-    let Some(news) = of_message(message) else { return };
-    if message["type"] == "music:provider" {
-        // Avant la relecture qu'elle provoque : l'extension gardée en mémoire ne vaut plus.
-        context.with_state(|octave: &mut OctaveState| octave.extension.forget_provider());
+    if matches!(message["type"].as_str(), Some("music:provider" | "rights:changed")) {
+        // Elle a changé, ou le droit de ce compte à la voir : l'extension gardée en mémoire ne vaut plus, avant la relecture
+        // que l'annonce provoque.
+        provider::forget(context);
     }
+    let Some(news) = of_message(message) else { return };
     if message["type"] == "music:userdata" {
         let changes = favorites(message);
         context

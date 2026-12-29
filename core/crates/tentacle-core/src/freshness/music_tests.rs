@@ -11,6 +11,7 @@ use super::reads::READS;
 use super::stale::changed_by;
 use super::{FreshnessEvent, Subject, Subject::*};
 use crate::door::Event;
+use crate::host::HttpMethod;
 use crate::host::testing::TestHost;
 use crate::octave::door::OctaveEvent;
 
@@ -172,4 +173,28 @@ fn what_an_op_writes_is_a_gesture_and_what_it_gets_is_not() {
     assert_eq!(changed(order), Some(&[MusicOrders, MusicShelves][..]));
     let search = json!({ "domain": "octave", "type": "extension", "call": "search", "q": "a" });
     assert_eq!(changed(search), None);
+}
+
+#[test]
+fn a_right_that_changes_asks_again_which_extension_serves_music() {
+    let (host, ..) = channel();
+    let config = r#"{ "version": "1.61.0", "capabilities": ["music.library"] }"#;
+    host.http.json(HttpMethod::Get, "/api/config", 200, config);
+    host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
+    let active = |plugins: &str| host.http.json(HttpMethod::Get, "/api/plugins/active", 200, plugins);
+    let provider = || {
+        let told = host.ask(json!({ "domain": "octave", "type": "extension", "call": "provider" }));
+        assert_eq!(told["status"], "ok", "{told}");
+        told["data"]["pluginId"].clone()
+    };
+    active("[]");
+    assert_eq!(provider(), Value::Null);
+    active(
+        r#"[{ "pluginId": "demo", "name": "Démo", "configEnabled": true,
+            "music": { "search": "/search", "resolve": "/resolve" } }]"#,
+    );
+    assert_eq!(provider(), Value::Null, "gardée, tant que rien ne change");
+    // L'administration l'ouvre à ce compte : elle apparaît sans redémarrer.
+    says(&host, json!({ "type": "rights:changed" }));
+    assert_eq!(provider(), "demo");
 }

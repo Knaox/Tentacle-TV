@@ -11,11 +11,10 @@ use ts_rs::TS;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::octave::extension::manifest::music_section_label;
-use crate::octave::extension::provider::read_extension;
+use crate::octave::extension::provider::{self, read_extension};
 use crate::octave::extension::{browse, gestures, moods, music_extension, requests};
 use crate::octave::player::resolution::apply_resolution;
 use crate::octave::player::shell::act;
-use crate::octave::state::OctaveState;
 
 /// Un appel à l'extension de musique de la session.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -235,7 +234,7 @@ pub fn music_event(context: &CoreContext, event: &Value) -> MusicEventTold {
             true
         }
         Some("music:provider") => {
-            context.with_state(|octave: &mut OctaveState| octave.extension.forget_provider());
+            provider::forget(context);
             true
         }
         _ => false,
