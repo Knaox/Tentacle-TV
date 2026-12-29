@@ -1,0 +1,135 @@
+//! DES RANGÉES PRÊTES À DESSINER — toute liste de musique qu'une page demande (`octave.musicRows`, `octave.extensionRows`)
+//! a la forme du contrat (`MusicAlbumPage`, `MusicPlaylistDetail`, `ExternalMusicSearchPage`…), et porte en plus, décidé ici :
+//!
+//! - sur un TITRE, `playability` : `null`, il se lit ; sinon son état, sa raison et s'il est grisé (`dress`) ;
+//! - sur un titre, un album, un artiste, une playlist, `artwork` : sa pochette, prête (`cover`) ; `covers` pour la jaquette
+//!   d'une playlist (une image, ou les quatre de sa mosaïque) ;
+//! - sur ce qui vient d'AILLEURS et que la bibliothèque a (`owned`) : dans une page, le titre et l'album de la bibliothèque
+//!   prennent la place (`ownership` : « full » ou « partial » sur une carte d'album) ; dans une recherche, qui ne doit pas
+//!   bouger sous les yeux, ils sont dits à côté (`owned`).
+//!
+//! Ces champs sont à l'écran, pas au titre : un titre qui revient au moteur (la file, une copie à garder) les perd
+//! (`DRESSED`, `track.rs`).
+//!
+//! Toujours le serveur : hors ligne, un refus (`unreachable`) — la page montre ce qu'elle a déjà, ou la copie gardée.
+
+pub mod cover;
+mod dress;
+mod memory;
+mod owned;
+#[cfg(test)]
+pub(in crate::octave) mod tests;
+pub mod waiting;
+
+use serde_json::Value;
+
+use crate::context::CoreContext;
+use crate::door::Refusal;
+use crate::octave::door::ExtensionCall;
+use crate::octave::extension::{MusicProvider, provider::read_extension};
+use crate::octave::net::{self, MusicCall};
+
+pub(crate) use dress::DRESSED;
+
+/// La bibliothèque, ou ce que le compte attend, a changé : ce qui est montré d'ailleurs se reconnaît de nouveau.
+pub(crate) fn library_moved(context: &CoreContext) {
+    memory::library_moved(context);
+    waiting::forget(context);
+}
+
+/// Une autre séance.
+pub(crate) fn forget(context: &CoreContext) {
+    memory::forget(context);
+    waiting::forget(context);
+}
+
+const OFFLINE: Refusal = Refusal("unreachable");
+const NOT_A_LIST: Refusal = Refusal("octave_invalid_input");
+
+/// Les appels qui rendent des rangées ; les autres se demandent par `octave.music`.
+fn lists(call: &MusicCall) -> bool {
+    use MusicCall::*;
+    match call {
+        Home
+        | Search { .. }
+        | Albums { .. }
+        | Album { .. }
+        | Artists { .. }
+        | Artist { .. }
+        | Liked { .. }
+        | Playlists
+        | Playlist { .. }
+        | Shelves
+        | ByMbid { .. } => true,
+        Enrich { op, .. } => op == "get",
+        _ => false,
+    }
+}
+
+/// Une liste de la bibliothèque, ses rangées prêtes.
+pub async fn music_rows(context: &CoreContext, call: MusicCall) -> Result<Value, Refusal> {
+    if !lists(&call) {
+        return Err(NOT_A_LIST);
+    }
+    if crate::connectivity::offline_now(context) {
+        return Err(OFFLINE);
+    }
+    let mut answer = net::run(context, call).await?;
+    dress::dress(context, &mut answer);
+    Ok(answer)
+}
+
+/// Une liste de l'extension de musique, ses rangées prêtes, ce que la bibliothèque a déjà reconnu. `null` : elle n'en sert
+/// pas. Un refus : on ne sait pas (la liste des extensions, ou elle, n'a pas répondu).
+pub async fn extension_rows(context: &CoreContext, call: ExtensionCall) -> Result<Value, Refusal> {
+    if crate::connectivity::offline_now(context) {
+        return Err(OFFLINE);
+    }
+    let provider = read_extension(context).await?;
+    let mut answer = raw(context, provider.as_ref(), &call).await?;
+    match &call {
+        ExtensionCall::Album { .. } => owned::in_album(context, &mut answer).await,
+        ExtensionCall::Artist { .. } => owned::in_artist(context, &mut answer).await,
+        ExtensionCall::Playlist { .. } | ExtensionCall::Mood { .. } => owned::in_tracks(context, &mut answer).await,
+        ExtensionCall::Search { .. } => owned::beside_search(context, &mut answer).await,
+        ExtensionCall::Pending => waiting::remember(context, &answer),
+        _ => {}
+    }
+    dress::dress(context, &mut answer);
+    Ok(answer)
+}
+
+/// La réponse de l'extension : celle d'il y a un instant si seule la BIBLIOTHÈQUE a bougé depuis (rien à lui redemander).
+async fn raw(context: &CoreContext, provider: Option<&MusicProvider>, call: &ExtensionCall) -> Result<Value, Refusal> {
+    let kept = matches!(
+        call,
+        ExtensionCall::Album { .. }
+            | ExtensionCall::Artist { .. }
+            | ExtensionCall::Playlist { .. }
+            | ExtensionCall::Mood { .. }
+            | ExtensionCall::Search { .. }
+    );
+    if !kept
+        && !matches!(
+            call,
+            ExtensionCall::Pending | ExtensionCall::Moods { .. } | ExtensionCall::Radio { .. }
+        )
+    {
+        return Err(NOT_A_LIST);
+    }
+    let name = provider.filter(|_| kept).map(|provider| {
+        format!(
+            "{}|{}",
+            provider.plugin_id,
+            serde_json::to_string(call).unwrap_or_default()
+        )
+    });
+    if let Some(known) = name.as_deref().and_then(|name| memory::again(context, name)) {
+        return Ok(known);
+    }
+    let answer = crate::octave::door::extension_answer(context, call.clone()).await?;
+    if let Some(name) = name.filter(|_| !answer.is_null()) {
+        memory::keep(context, name, &answer);
+    }
+    Ok(answer)
+}

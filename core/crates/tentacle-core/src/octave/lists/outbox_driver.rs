@@ -44,6 +44,11 @@ struct Outbox {
     online: Option<bool>,
 }
 
+/// Cet ordre est-il en train de partir d'ici ? (`target` : `order_write_target`)
+pub(crate) fn sending(context: &CoreContext, target: &str) -> bool {
+    context.read_state(|outbox: &Outbox| outbox.lanes.contains_key(target))
+}
+
 fn owner(context: &CoreContext) -> Option<String> {
     let view = context.session.current()?.view();
     Some(owner_name(&view.server_url, &view.user_id))

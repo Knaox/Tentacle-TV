@@ -21,14 +21,16 @@ const container = {
 /** Un extrait du tableau du moteur, à la forme que `core/…/freshness` rend. */
 export const TABLE: FreshnessTable = {
   defaultFreshMs: 30_000, keepMs: 1_800_000, settledMs: 3_000, launchPatienceMs: 100,
-  splits: [{ key: "library.homeRowCards", field: "row" }],
+  splits: [{ key: "library.homeRowCards", field: "row" }, { key: "octave.music", field: "call" }],
   reads: [
-    { key: "text", freshMs: null, about: [], titles: "no", launch: false },
-    { key: "library.homeRowCards", freshMs: 30_000, about: [], titles: "ifShown", launch: true },
-    { key: "library.homeRowCards:resume", freshMs: 30_000, about: ["resume"], titles: "ifShown", launch: true },
-    { key: "library.homeRowCards:latest", freshMs: 30_000, about: ["latest"], titles: "ifShown", launch: true },
-    { key: "library.ficheView", freshMs: 30_000, about: [], titles: "any", launch: false },
-    { key: "library.navBar", freshMs: 30_000, about: ["navigation"], titles: "no", launch: true },
+    { key: "text", freshMs: null, about: [], titles: "no", launch: false, named: null },
+    { key: "library.homeRowCards", freshMs: 30_000, about: [], titles: "ifShown", launch: true, named: null },
+    { key: "library.homeRowCards:resume", freshMs: 30_000, about: ["resume"], titles: "ifShown", launch: true, named: null },
+    { key: "library.homeRowCards:latest", freshMs: 30_000, about: ["latest"], titles: "ifShown", launch: true, named: null },
+    { key: "library.ficheView", freshMs: 30_000, about: [], titles: "any", launch: false, named: null },
+    { key: "octave.music:playlist", freshMs: 30_000, about: ["musicPlaylists"], titles: "no", launch: false, named: "id" },
+    { key: "octave.music:playlists", freshMs: 60_000, about: ["musicPlaylists"], titles: "no", launch: false, named: null },
+    { key: "library.navBar", freshMs: 30_000, about: ["navigation"], titles: "no", launch: true, named: null },
   ],
   rereads: [{ key: "library.navBarPin", read: "navBar", fields: ["core"] }],
 };

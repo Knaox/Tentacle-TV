@@ -11,6 +11,7 @@ use ts_rs::TS;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::octave::extension::manifest::music_section_label;
+use crate::octave::extension::provider::read_extension;
 use crate::octave::extension::{browse, gestures, moods, music_extension, requests};
 use crate::octave::player::resolution::apply_resolution;
 use crate::octave::player::shell::act;
@@ -139,7 +140,12 @@ fn client_fetch(context: &CoreContext, enabled: bool, direct_streams: bool) -> V
     }
 }
 
-pub async fn extension(context: &CoreContext, call: ExtensionCall) -> Result<Value, Refusal> {
+pub(in crate::octave) async fn extension(context: &CoreContext, call: ExtensionCall) -> Result<Value, Refusal> {
+    // « Qui est-elle ? » : une liste d'extensions qui n'a pas pu être lue n'est pas une absence.
+    if matches!(call, ExtensionCall::Provider) {
+        let provider = read_extension(context).await?;
+        return Ok(provider.map_or(Value::Null, |provider| provider.to_json()));
+    }
     if let ExtensionCall::ClientFetch {
         enabled,
         direct_streams,
@@ -170,7 +176,6 @@ pub async fn extension(context: &CoreContext, call: ExtensionCall) -> Result<Val
         });
     };
     Ok(match call {
-        ExtensionCall::Provider => provider.to_json(),
         ExtensionCall::SectionLabel { lang, fallback } => json!(music_section_label(&provider, &lang, &fallback)),
         ExtensionCall::Like { external_id, liked } => {
             let body = json!({ "externalId": external_id, "liked": liked });
@@ -208,7 +213,7 @@ pub async fn extension(context: &CoreContext, call: ExtensionCall) -> Result<Val
         ExtensionCall::Moods { lang } => moods::moods(context, &provider, &lang).await,
         ExtensionCall::Mood { id, lang } => moods::mood(context, &provider, &id, &lang).await,
         // Servis plus haut, avant toute extension de musique.
-        ExtensionCall::ClientFetch { .. } | ExtensionCall::SearchMerge { .. } => Value::Null,
+        ExtensionCall::Provider | ExtensionCall::ClientFetch { .. } | ExtensionCall::SearchMerge { .. } => Value::Null,
     })
 }
 

@@ -13,10 +13,24 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
 use super::js;
+use super::rows::DRESSED;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+///
+/// Un titre qui REVIENT d'un écran perd ce qui n'était qu'à la rangée (`rows::DRESSED` : lisible ou non, sa pochette prête) :
+/// ni la file, ni une copie gardée ne portent l'habit d'un jour.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct Track(pub Map<String, Value>);
+
+impl<'de> Deserialize<'de> for Track {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let mut fields = Map::deserialize(deserializer)?;
+        if DRESSED.iter().any(|name| fields.contains_key(*name)) {
+            fields.retain(|name, _| !DRESSED.contains(&name.as_str()));
+        }
+        Ok(Self(fields))
+    }
+}
 
 impl Track {
     /// `track.key` — la clé stable du titre (`jf:…`, `ext:…`) ; vide si absente.
@@ -122,6 +136,18 @@ mod tests {
         let raw = json!({ "key": "ext:demo:1", "title": "x", "artists": [], "futureField": { "deep": [1, 2] } });
         let track: TrackRef = serde_json::from_value(raw.clone()).unwrap();
         assert_eq!(serde_json::to_value(&track).unwrap(), raw);
+    }
+
+    #[test]
+    fn what_a_row_wears_stays_on_the_screen() {
+        let track: TrackRef = serde_json::from_value(json!({
+            "key": "jf:1", "title": "x", "playability": null, "artwork": { "uri": "https://t.test/a" }, "artworkUrl": "/a",
+        }))
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(&track).unwrap(),
+            json!({ "key": "jf:1", "title": "x", "artworkUrl": "/a" })
+        );
     }
 
     #[test]

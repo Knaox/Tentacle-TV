@@ -2,7 +2,8 @@
 //!
 //! Les durées sont celles du bureau d'aujourd'hui quand il fait la même lecture (`views.rs`), celles des
 //! crochets TypeScript sinon. Une ligne : `read("domaine.type", secondes, &[sujets])`, puis au besoin
-//! `.titles(…)` (l'état d'un titre la change) et `.at_launch()` (gardée pour l'ouverture).
+//! `.titles(…)` (l'état d'un titre la change), `.named("champ")` (elle ne parle que d'UNE playlist, d'UNE liste) et
+//! `.at_launch()` (gardée pour l'ouverture).
 
 use super::Subject::*;
 use super::{Subject, Titles};
@@ -14,6 +15,8 @@ pub struct Read {
     pub about: &'static [Subject],
     pub titles: Titles,
     pub launch: bool,
+    /// Le champ de la question qui nomme la playlist ou la liste dont elle parle.
+    pub named: Option<&'static str>,
 }
 
 const fn read(key: &'static str, fresh_s: u32, about: &'static [Subject]) -> Read {
@@ -23,6 +26,7 @@ const fn read(key: &'static str, fresh_s: u32, about: &'static [Subject]) -> Rea
         about,
         titles: Titles::No,
         launch: false,
+        named: None,
     }
 }
 
@@ -47,6 +51,11 @@ const fn title(key: &'static str) -> Read {
 impl Read {
     const fn titles(mut self, titles: Titles) -> Self {
         self.titles = titles;
+        self
+    }
+
+    const fn named(mut self, field: &'static str) -> Self {
+        self.named = Some(field);
         self
     }
 
@@ -266,21 +275,70 @@ pub const READS: &[Read] = &[
     // ── Octave
     read("octave.playlistSharing", 60, &[Server, Rights]),
     read("octave.music:status", 60, &[MusicLibrary]),
-    read("octave.music:home", 60, &[MusicLibrary]).at_launch(),
+    read("octave.music:home", 60, &[MusicLibrary, MusicPlaylists]).at_launch(),
     read("octave.music:albums", 60, &[MusicLibrary]),
     read("octave.music:album", 60, &[MusicLibrary]),
     read("octave.music:artists", 60, &[MusicLibrary]),
     read("octave.music:artist", 60, &[MusicLibrary]),
     read("octave.music:search", 60, &[MusicLibrary]),
+    read("octave.music:byMbid", 60, &[MusicLibrary]),
     read("octave.music:source", 60, &[]),
-    read("octave.music:liked", 30, &[MusicLikes]),
+    read("octave.music:liked", 30, &[MusicLikes, MusicLibrary]),
     read("octave.music:playlists", 60, &[MusicPlaylists]),
-    read("octave.music:playlist", 30, &[MusicPlaylists]),
-    read("octave.music:listPrefs", 30, &[MusicPlaylists]),
-    read("octave.music:playlistMembers", 15, &[MusicPlaylists]),
+    read("octave.music:playlist", 30, &[MusicPlaylists, MusicLibrary]).named("id"),
+    read("octave.music:listPrefs", 30, &[MusicOrders]).named("key"),
+    read("octave.music:playlistMembers", 15, &[MusicPlaylists]).named("id"),
     read("octave.music:playlistMemberCandidates", 60, &[]),
-    read("octave.music:shelves", 60, &[MusicShelves]),
+    read("octave.music:playlistShare", 15, &[Sharing]),
+    read("octave.music:enrich", 60, &[MusicEnrich]).named("id"),
+    read(
+        "octave.music:shelves",
+        60,
+        &[MusicShelves, MusicPlaylists, MusicLibrary],
+    ),
     read("octave.music:searchHistory", 30, &[MusicSearches]),
+    read("octave.orderPending", 5, &[MusicOrders]),
+    read("octave.pageSuggestions", 60, &[MusicPlaylists]),
+    // Les mêmes, leurs rangées prêtes à dessiner (`octave/rows`) : ce qu'une page demande.
+    read("octave.musicRows:home", 60, &[MusicLibrary, MusicPlaylists]).at_launch(),
+    read("octave.musicRows:albums", 60, &[MusicLibrary]),
+    read("octave.musicRows:album", 60, &[MusicLibrary]),
+    read("octave.musicRows:artists", 60, &[MusicLibrary]),
+    read("octave.musicRows:artist", 60, &[MusicLibrary]),
+    read("octave.musicRows:search", 60, &[MusicLibrary]),
+    read("octave.musicRows:byMbid", 60, &[MusicLibrary]),
+    read("octave.musicRows:liked", 30, &[MusicLikes, MusicLibrary]),
+    read("octave.musicRows:playlists", 60, &[MusicPlaylists]),
+    read("octave.musicRows:playlist", 30, &[MusicPlaylists, MusicLibrary]).named("id"),
+    read(
+        "octave.musicRows:shelves",
+        60,
+        &[MusicShelves, MusicPlaylists, MusicLibrary],
+    ),
+    read("octave.musicRows:enrich", 60, &[MusicEnrich]).named("id"),
+    // L'extension de musique : qui elle est, ce qu'elle a ailleurs. Ses rangées disent ce que la bibliothèque a : elles se
+    // relisent quand elle change, sans rien redemander à l'extension (`rows/memory.rs`).
+    read("octave.extension:provider", 300, &[Extensions]).at_launch(),
+    read("octave.extension:sectionLabel", 300, &[Extensions]),
+    read("octave.extension:pending", 60, &[MusicPending, Extensions]),
+    read("octave.extension:album", 60, &[Extensions]),
+    read("octave.extension:artist", 60, &[Extensions]),
+    read("octave.extension:playlist", 300, &[Extensions]),
+    read("octave.extension:moods", 300, &[Extensions]),
+    read("octave.extension:mood", 300, &[Extensions]),
+    read("octave.extension:search", 60, &[]),
+    read("octave.extension:suggest", 60, &[]),
+    read("octave.extension:radio", 60, &[]),
+    rule("octave.extension:searchMerge"),
+    read("octave.extensionRows:pending", 60, &[MusicPending, Extensions]),
+    read("octave.extensionRows:album", 60, &[Extensions, MusicLibrary]),
+    read("octave.extensionRows:artist", 60, &[Extensions, MusicLibrary]),
+    read("octave.extensionRows:playlist", 300, &[Extensions, MusicLibrary]),
+    read("octave.extensionRows:moods", 300, &[Extensions]),
+    read("octave.extensionRows:mood", 300, &[Extensions, MusicLibrary]),
+    read("octave.extensionRows:search", 60, &[MusicLibrary]),
+    read("octave.waitingOwned", 60, &[MusicPending, MusicLibrary]),
+    read("octave.artworkAccess", 3_600, &[Server]),
     // ── l'administration
     read("admin.overview", 10, &[Administration]),
     read("admin.activity", 10, &[Administration]),

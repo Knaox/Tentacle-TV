@@ -9,7 +9,7 @@ import type { FreshnessTable } from "@tentacle-tv/core/generated/FreshnessTable"
 import type { AnyIntent } from "./coreKey";
 
 /** Ce qu'il faut d'une lecture : ce que le tableau en dit, ou l'ordinaire. */
-export type ReadPolicy = Pick<FreshnessRead, "freshMs" | "about" | "titles" | "launch">;
+export type ReadPolicy = Pick<FreshnessRead, "freshMs" | "about" | "titles" | "launch" | "named">;
 
 /** Le tableau, rangé pour s'y retrouver d'un coup. */
 export interface FreshnessIndex {
@@ -22,7 +22,7 @@ export interface FreshnessIndex {
 }
 
 /** Avant que le tableau n'arrive, et pour une lecture qu'il ne nomme pas : la durée ordinaire d'un écran. */
-const ORDINARY: ReadPolicy = { freshMs: 30_000, about: [], titles: "no", launch: false };
+const ORDINARY: ReadPolicy = { freshMs: 30_000, about: [], titles: "no", launch: false, named: null };
 
 /** Le moteur n'a pas encore répondu : tout est ordinaire. */
 export const NO_TABLE: FreshnessIndex = {
@@ -64,14 +64,44 @@ export function indexTable(table: FreshnessTable): FreshnessIndex {
  * dans l'ordre des choses : une question posée après elle a déjà la réponse d'après.
  */
 export interface StaleNews {
+  /** Un sujet périmé en entier. */
   about: Map<FreshnessSubject, number>;
+  /** Un sujet périmé pour ce qu'il nomme seulement (une playlist, une liste). */
+  named: Map<FreshnessSubject, Map<string, number>>;
   /** L'état d'un titre a bougé, connu ou non ; 0 : aucun. */
   titlesMoved: number;
   /** Les titres connus. */
   titles: Map<string, number>;
 }
 
-export const noNews = (): StaleNews => ({ about: new Map(), titlesMoved: 0, titles: new Map() });
+export const noNews = (): StaleNews => ({ about: new Map(), named: new Map(), titlesMoved: 0, titles: new Map() });
+
+/** Range une annonce du moteur parmi les nouvelles, à son rang. */
+export function tellNews(news: StaleNews, event: { about: readonly FreshnessSubject[]; titles: readonly string[] | null; names: readonly string[] | null }, rank: number): void {
+  for (const subject of event.about) {
+    if (!event.names) {
+      news.about.set(subject, rank);
+      continue;
+    }
+    const names = news.named.get(subject) ?? new Map<string, number>();
+    for (const name of event.names) names.set(name, rank);
+    news.named.set(subject, names);
+  }
+  if (event.titles) {
+    news.titlesMoved = rank;
+    for (const id of event.titles) news.titles.set(id, rank);
+  }
+}
+
+/** Le dernier rang où ce sujet s'est périmé pour cette question : tout entier, ou pour ce qu'elle nomme. */
+function perishedAt(policy: ReadPolicy, intent: AnyIntent | null, subject: FreshnessSubject, news: StaleNews): number {
+  const whole = news.about.get(subject) ?? 0;
+  const names = news.named.get(subject);
+  if (!names) return whole;
+  const mine = policy.named && intent ? at(intent, policy.named) : null;
+  // Une lecture qui ne nomme rien (la liste des playlists) parle de toutes.
+  return Math.max(whole, mine === null ? Math.max(...names.values()) : (names.get(mine) ?? 0));
+}
 
 /** Cette réponse montre-t-elle un de ces titres ? Leurs identifiants y sont écrits tels quels. */
 export function shows(answer: unknown, titles: ReadonlySet<string>): boolean {
@@ -83,8 +113,8 @@ export function shows(answer: unknown, titles: ReadonlySet<string>): boolean {
 }
 
 /** La réponse d'une lecture partie au rang `askedAt` (0 : on ne sait pas) vaut-elle encore, après ces nouvelles ? */
-export function perishes(policy: ReadPolicy, answer: unknown, news: StaleNews, askedAt: number): boolean {
-  if (policy.about.some((subject) => (news.about.get(subject) ?? 0) > askedAt)) return true;
+export function perishes(policy: ReadPolicy, answer: unknown, news: StaleNews, askedAt: number, intent: AnyIntent | null = null): boolean {
+  if (policy.about.some((subject) => perishedAt(policy, intent, subject, news) > askedAt)) return true;
   if (news.titlesMoved <= askedAt || policy.titles === "no") return false;
   return policy.titles === "any" || shows(answer, new Set([...news.titles].flatMap(([id, at]) => (at > askedAt ? [id] : []))));
 }

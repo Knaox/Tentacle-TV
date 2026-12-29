@@ -11,6 +11,7 @@ import { pendingListPrefs, pendingShelfOrder, type OrderWrite } from "@tentacle-
 import { tentacleApiFetch } from "../../hooks/usePreferences";
 import { musicApi } from "../musicApi";
 import { musicKeys } from "../musicQueryKeys";
+import { musicRows } from "../rowsPort";
 import { pendingOrderWrites, type OrderOutboxApi } from "./orderOutbox";
 
 const at = (route: string, name: string, value: string) => route.replace(`:${name}`, encodeURIComponent(value));
@@ -32,7 +33,7 @@ export async function readListPrefs(key: MusicListKey, signal?: AbortSignal): Pr
 
 /** Les rubriques lues du serveur, l'ordre en attente de cet appareil posé par-dessus. */
 export async function readShelves(signal?: AbortSignal): Promise<MusicLibraryShelves> {
-  const remote = await tentacleApiFetch<MusicLibraryShelves>(MUSIC_SHELF_ROUTES.shelves, { signal });
+  const remote = await musicRows({ call: "shelves" }, () => tentacleApiFetch<MusicLibraryShelves>(MUSIC_SHELF_ROUTES.shelves, { signal }));
   const queue = await pendingOrderWrites();
   if (queue.length === 0) return remote;
   const order = { ...remote.order };

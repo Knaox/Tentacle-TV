@@ -255,6 +255,16 @@ pub enum MusicCall {
         #[ts(optional)]
         suggestion_id: Option<String>,
     },
+    /// Des titres de la bibliothèque par MBID d'enregistrement (`MusicByMbidResponse`) — serveur seulement.
+    ByMbid {
+        recordings: Vec<String>,
+    },
+    /// Ce que la bibliothèque a parmi des titres et albums d'ailleurs (`music.libraryMatch`, `MusicMatchRequest` →
+    /// `MusicMatchResponse`) — serveur seulement. Les listes de l'extension l'appliquent d'elles-mêmes (`octave/rows`).
+    Match {
+        #[ts(type = "unknown")]
+        request: Value,
+    },
     /// L'historique de recherche du COMPTE (`music.searchHistory`, `MusicSearchHistory`) — serveur seulement.
     SearchHistory,
     /// Des entrées à y ajouter (le corps de `POST /search-history` : `{ queries?, tracks? }`) ; rend l'historique.
