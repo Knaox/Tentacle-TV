@@ -9,7 +9,11 @@ export type ExtSearchAsk = { query: string,
 /**
  * La langue de l'interface (deux lettres) : les extensions répondent dans celle-ci.
  */
-lang: string, limit: number, 
+lang: string, 
+/**
+ * Les titres demandés à chaque extension.
+ */
+limit?: number, 
 /**
  * Seulement ce type de titre (onglet « Films », bibliothèque de séries).
  */

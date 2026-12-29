@@ -6,7 +6,9 @@
 //! nommée `watch_together::DetailAction { item_id }` — sans elle, le panneau Watch Together de la barre.
 use gpui::{Context, Subscription};
 use serde_json::json;
-use tentacle_client::{Client, Event, FicheView, Refused, WatchTogetherAnswer, WatchTogetherIntent, WtSessionView, WtTitleAction};
+use tentacle_client::{
+    Client, Event, FicheView, Refused, WatchTogetherAnswer, WatchTogetherIntent, WtSessionView, WtTitleAction,
+};
 use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::Button;
 use tentacle_gpui_kit::engine::{self, Resource};

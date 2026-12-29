@@ -5,6 +5,10 @@
  */
 export type TimeBudgetStop = { minutes: number, 
 /**
+ * Le même, écrit : « 1 h 40 ».
+ */
+text: string, 
+/**
  * Combien de titres tiennent : les premiers de la liste.
  */
 fits: number, 

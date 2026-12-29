@@ -39,6 +39,10 @@ runtimeMinutes: number | null,
  */
 remainingMinutes: number | null, 
 /**
+ * Les mêmes, écrites : « 48 min » ; ce qu'il en reste.
+ */
+length: string | null, left: string | null, 
+/**
  * Sa première diffusion, telle que Jellyfin la date (ISO 8601).
  */
 premiereDate: string | null, 

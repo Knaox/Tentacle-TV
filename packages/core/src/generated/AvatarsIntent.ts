@@ -2,4 +2,4 @@
 import type { AvatarInviteContext } from "./AvatarInviteContext";
 import type { AvatarInviteSubjectInput } from "./AvatarInviteSubjectInput";
 
-export type AvatarsIntent = { "type": "avatars" } | { "type": "avatarInvite", context: AvatarInviteContext, } | { "type": "avatarInviteSubject", input: AvatarInviteSubjectInput, } | { "type": "avatarInvited", subjectId: string, invited: boolean, } | { "type": "avatarInviteRound", round: number, } | { "type": "avatarUpload", image: string, contentType: string, };
+export type AvatarsIntent = { "type": "avatars" } | { "type": "avatarInvite", context: AvatarInviteContext, } | { "type": "avatarInviteSubject", input: AvatarInviteSubjectInput, } | { "type": "avatarInvited", subjectId: string, invited: boolean, } | { "type": "avatarInviteRound", round: number, } | { "type": "avatarUpload", image: string, contentType: string, } | { "type": "avatarServed", id: string, };

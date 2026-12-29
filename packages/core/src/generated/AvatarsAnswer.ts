@@ -3,6 +3,7 @@ import type { AvatarInviteRound } from "./AvatarInviteRound";
 import type { AvatarInviteSubject } from "./AvatarInviteSubject";
 import type { AvatarInvitedList } from "./AvatarInvitedList";
 import type { AvatarPhoto } from "./AvatarPhoto";
+import type { AvatarPicture } from "./AvatarPicture";
 import type { AvatarTroupe } from "./AvatarTroupe";
 
-export type AvatarsAnswer = { "type": "avatars", "data": AvatarTroupe } | { "type": "avatarInvite", "data": boolean } | { "type": "avatarInviteSubject", "data": AvatarInviteSubject } | { "type": "avatarInvited", "data": AvatarInvitedList } | { "type": "avatarInviteRound", "data": AvatarInviteRound } | { "type": "avatarUpload", "data": AvatarPhoto };
+export type AvatarsAnswer = { "type": "avatars", "data": AvatarTroupe } | { "type": "avatarInvite", "data": boolean } | { "type": "avatarInviteSubject", "data": AvatarInviteSubject } | { "type": "avatarInvited", "data": AvatarInvitedList } | { "type": "avatarInviteRound", "data": AvatarInviteRound } | { "type": "avatarUpload", "data": AvatarPhoto } | { "type": "avatarServed", "data": AvatarPicture };
