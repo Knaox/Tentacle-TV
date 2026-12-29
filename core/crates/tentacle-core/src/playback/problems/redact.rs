@@ -148,3 +148,69 @@ pub fn redact_secrets(text: &str) -> String {
     let text = replace_all(&text, secret_header);
     replace_all(&text, bearer)
 }
+
+const LOOSE_SECRETS: &[&str] = &[
+    "access_token",
+    "api_key",
+    "apikey",
+    "password",
+    "passwd",
+    "secret",
+    "token",
+    "pwd",
+    "pin",
+];
+
+/// Un secret écrit en clair (« token=… », « password: … ») : sa valeur masquée.
+fn loose_secret(text: &str, at: usize) -> Option<(usize, String)> {
+    if !boundary_before(text, at) {
+        return None;
+    }
+    let bytes = text.as_bytes();
+    let ends = |end: usize| !bytes.get(end).is_some_and(|byte| is_word_byte(*byte));
+    let name = LOOSE_SECRETS
+        .iter()
+        .find(|name| starts_ignore_case(text, at, name) && ends(at + name.len()))?;
+    let separator = spaces_end(text, at + name.len());
+    if !matches!(bytes.get(separator), Some(b':' | b'=')) {
+        return None;
+    }
+    let value = spaces_end(text, separator + 1);
+    let end = match text[value..].strip_prefix('"').and_then(|rest| rest.find('"')) {
+        Some(close) => value + close + 2,
+        None => run_end(text, value, |c| !matches!(c, ',' | ';' | '&') && !is_js_whitespace(c))?,
+    };
+    Some((end, format!("{}{MASK}", &text[at..value])))
+}
+
+/// Une adresse perd son hôte, sa requête et son fragment : « https://…/Items/1 ».
+fn address(text: &str, at: usize) -> Option<(usize, String)> {
+    if !boundary_before(text, at) || !text.as_bytes()[at].is_ascii_alphabetic() {
+        return None;
+    }
+    let scheme = run_end(text, at, |c| c.is_ascii_alphanumeric() || "+.-".contains(c))?;
+    if !text[scheme..].starts_with("://") {
+        return None;
+    }
+    let stops = |c: char| matches!(c, '"' | '\'') || is_js_whitespace(c);
+    let host = scheme + 3;
+    let path = run_end(text, host, |c| !stops(c) && !matches!(c, '/' | '?' | '#'))?;
+    let query = run_end(text, path, |c| !stops(c) && !matches!(c, '?' | '#')).unwrap_or(path);
+    let end = run_end(text, query, |c| !stops(c)).unwrap_or(query);
+    Some((end, format!("{}…{}", &text[at..host], &text[path..query])))
+}
+
+/// Un texte libre rendu sûr pour le journal : jetons masqués, adresses dépouillées, une ligne de `max` caractères au plus.
+pub(super) fn scrub(text: &str, max: usize) -> String {
+    let text = replace_all(&redact_secrets(text), loose_secret);
+    let text = replace_all(&text, address);
+    let flat = text
+        .split(is_js_whitespace)
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if flat.chars().count() <= max {
+        return flat;
+    }
+    flat.chars().take(max - 1).chain(['…']).collect()
+}

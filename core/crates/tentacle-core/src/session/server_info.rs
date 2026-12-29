@@ -96,7 +96,7 @@ fn server_url(context: &CoreContext) -> Option<String> {
 }
 
 /// `session/serverVersion`.
-pub(super) fn tentacle_version(context: &CoreContext) -> Option<String> {
+pub(crate) fn tentacle_version(context: &CoreContext) -> Option<String> {
     let here = server_url(context)?;
     context
         .read_state(|known: &TentacleVersion| known.0.clone())

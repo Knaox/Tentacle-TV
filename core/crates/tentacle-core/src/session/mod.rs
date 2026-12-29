@@ -59,6 +59,7 @@ pub use pairing::{PAIRING_RELAY_URL, PairingCode, PairingState, PairingVia};
 pub(crate) use profile::{end_profile, in_profile};
 pub use remote::{AdminMessage, RemoteGesture};
 pub use route::{JellyfinRouteKind, JellyfinRouteReason, JellyfinRouteView};
+pub(crate) use server_info::tentacle_version;
 pub use server_info::{PublicInfo, PublicInfoError, fetch_public_info};
 pub use state::{Provider, Session, SessionMode, SessionSettings, SessionState, SessionUser, SessionView};
 pub use store::{DirectRecord, device_seed, token_mark};
