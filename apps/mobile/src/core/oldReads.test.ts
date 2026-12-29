@@ -30,7 +30,7 @@ describe("ce que l'app lit encore en TypeScript suit ce que le moteur entend", (
 
   it("un rappel masqué sur un autre appareil se relit, et lui seul", () => {
     const { client, stale } = kept();
-    heardByOldReads(client, { domain: "freshness", type: "stale", about: ["preferences"], titles: null });
+    heardByOldReads(client, { domain: "freshness", type: "stale", about: ["preferences"], titles: null, names: null, here: false });
     expect([stale(["hints"]), stale(["music", "home"])]).toEqual([true, false]);
   });
 });

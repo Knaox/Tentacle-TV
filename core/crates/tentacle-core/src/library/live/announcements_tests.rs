@@ -45,7 +45,7 @@ fn says(host: &TestHost, message: Value) {
 }
 
 fn stale(about: &[&str]) -> Value {
-    json!({ "type": "stale", "about": about, "titles": null })
+    json!({ "type": "stale", "about": about, "titles": null, "names": null, "here": false })
 }
 
 #[test]
