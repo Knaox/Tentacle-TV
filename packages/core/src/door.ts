@@ -41,7 +41,7 @@ const START_FAILURES: Record<number, CoreStartFailure> = { 1: "invalid_config", 
 export type CoreStartResult = { started: true } | { started: false; failure: CoreStartFailure };
 
 export interface CoreDoor {
-  /** Démarre le cœur une fois ; les appels suivants rendent le même résultat. */
+  /** Démarre le cœur une fois ; les appels suivants rendent le même résultat. Un échec s'oublie : le suivant réessaie. */
   start(config?: Partial<StartConfig>): Promise<CoreStartResult>;
   dispatch(intent: Intent): Promise<Reply>;
   /** Rend la fonction qui désabonne. */
@@ -102,7 +102,10 @@ export function createCoreDoor(habit: CoreHabit, services?: HostServices): CoreD
   return {
     start(config = {}) {
       starting ??= habit.start(JSON.stringify(config)).then((code): CoreStartResult => {
-        if (code !== 0) return { started: false, failure: START_FAILURES[code] ?? "unknown" };
+        if (code !== 0) {
+          starting = null;
+          return { started: false, failure: START_FAILURES[code] ?? "unknown" };
+        }
         // Un seul abonnement à l'habit : la porte répartit aux écouteurs.
         habit.subscribe(forward);
         return { started: true };

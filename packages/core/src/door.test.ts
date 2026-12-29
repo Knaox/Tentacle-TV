@@ -36,6 +36,15 @@ describe("la porte du cœur", () => {
     expect(await createCoreDoor(unknown.habit).start()).toEqual({ started: false, failure: "unknown" });
   });
 
+  it("un échec s'oublie : le démarrage suivant réessaie, puis ne recommence plus", async () => {
+    const codes = [2, 0];
+    const { habit } = fakeHabit({ start: vi.fn(async () => codes.shift() ?? 1) });
+    const door = createCoreDoor(habit);
+    expect([await door.start(), await door.start(), await door.start()]).toEqual([{ started: false, failure: "storage" }, { started: true }, { started: true }]);
+    expect(habit.start).toHaveBeenCalledTimes(2);
+    expect(habit.subscribe).toHaveBeenCalledTimes(1);
+  });
+
   it("envoie l'intention en JSON et rend la réponse lue", async () => {
     const { habit } = fakeHabit({ dispatch: vi.fn(async () => '{"status":"refused","code":"timeout"}') });
     const reply = await createCoreDoor(habit).dispatch({ domain: "session", type: "serverInfo", baseUrl: "http://jellyfin.test" });

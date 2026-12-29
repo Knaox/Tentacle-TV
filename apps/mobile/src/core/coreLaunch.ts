@@ -5,7 +5,14 @@
 let launched: () => void = () => undefined;
 const launch = new Promise<void>((resolve) => { launched = resolve; });
 
+let isLaunched = false;
+
 /** Dit par `bootCore`, que le moteur soit parti ou non. */
-export const markCoreLaunched = (): void => launched();
+export function markCoreLaunched(): void {
+  isLaunched = true;
+  launched();
+}
+
+export const isCoreLaunched = (): boolean => isLaunched;
 
 export const whenCoreLaunched = (): Promise<void> => launch;

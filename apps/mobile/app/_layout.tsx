@@ -13,6 +13,7 @@ import { ErrorBoundary } from "@/providers/ErrorBoundary";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { AppProviders } from "@/providers/AppProviders";
 import { bootCore } from "@/core/coreBoot";
+import { EngineFailure } from "@/core/EngineFailure";
 import { whenStorageRead } from "@/core/storageStart";
 import { WatchTogetherProvider } from "@/watchTogether/WatchTogetherProvider";
 import { ServerUrlContext, useServerUrl } from "@/providers/ServerUrlContext";
@@ -218,6 +219,8 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {serverUrl && !showLoading ? <AccountAccessHost /> : null}
         {/* La migration de la base du serveur : au-dessus de tout, jamais un « hors ligne ». */}
         {!showLoading ? <DatabaseMigrationHost /> : null}
+        {/* Le moteur n'a pas démarré : rien ne marche sans lui, et cette page n'a pas besoin de lui. */}
+        {!showLoading ? <EngineFailure /> : null}
         {showLoading && (
           <View style={[styles.loading, { backgroundColor: theme.colors.surface.s0 }]}>
             <BrandSpinner size="large" />
