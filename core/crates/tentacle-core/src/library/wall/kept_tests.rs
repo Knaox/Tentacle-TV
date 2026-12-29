@@ -42,13 +42,24 @@ fn sizes(height: u32) -> Value {
 
 fn whole(host: &TestHost) -> Value {
     let intent =
-        json!({ "type": "wall", "libraryId": "films", "state": color(), "whole": true, "imageSizes": sizes(300) });
+        json!({ "type": "wallView", "libraryId": "films", "state": color(), "whole": true, "imageSizes": sizes(300) });
+    ask(host, intent)["data"]["page"].clone()
+}
+
+fn open(host: &TestHost, state: &Value) -> Value {
+    let intent = json!({ "type": "wallView", "libraryId": "films", "state": state, "imageSizes": sizes(300) });
     ask(host, intent)["data"].clone()
 }
 
-fn kept(host: &TestHost) -> Value {
-    let intent = json!({ "type": "wallKept", "libraryId": "films", "state": color(), "imageSizes": sizes(300) });
-    ask(host, intent)["data"].clone()
+/// Ce que l'ouverture montre SANS le serveur ; `null` : elle a dû lui demander.
+fn kept(host: &TestHost, state: &Value) -> Value {
+    let asked = host.http.urls().len();
+    let page = open(host, state)["page"].clone();
+    if host.http.urls().len() == asked {
+        page
+    } else {
+        Value::Null
+    }
 }
 
 fn wants(page: &Value) -> Vec<String> {
@@ -80,7 +91,7 @@ fn restart(host: &TestHost) {
 fn a_library_reopens_in_its_order_and_only_a_new_poster_is_read() {
     let host = TestHost::with_direct_session();
     let titles = library(&host, 400);
-    assert_eq!(kept(&host), Value::Null, "jamais ouverte");
+    assert_eq!(kept(&host, &color()), Value::Null, "jamais ouverte");
     let first = whole(&host);
     assert_eq!(read_all(&host, &wants(&first)), 400, "la première fois, toutes");
     let arranged = whole(&host)["order"]["keys"].clone();
@@ -88,7 +99,7 @@ fn a_library_reopens_in_its_order_and_only_a_new_poster_is_read() {
     // Après un redémarrage : le mur entier, dans son ordre, sans réseau ni image à lire.
     restart(&host);
     let asked = host.http.urls().len();
-    let back = kept(&host);
+    let back = kept(&host, &color());
     assert_eq!(back["order"]["keys"], arranged);
     assert_eq!((wants(&back).len(), back["tiles"].as_array().unwrap().len()), (0, 400));
     assert_eq!(host.http.urls().len(), asked, "rien n'est demandé au serveur");
@@ -104,7 +115,7 @@ fn a_library_reopens_in_its_order_and_only_a_new_poster_is_read() {
     assert_eq!(more["order"]["keys"][400], "neuf", "pas encore lu : à la fin");
     read_all(&host, &wants(&more));
     restart(&host);
-    let back = kept(&host);
+    let back = kept(&host, &color());
     let place = |page: &Value, id: &str| {
         let keys = page["order"]["keys"].as_array().unwrap();
         keys.iter().position(|key| key == id).unwrap()
@@ -127,10 +138,7 @@ fn a_filtered_wall_or_another_sort_is_not_kept() {
     let host = TestHost::with_direct_session();
     library(&host, 20);
     whole(&host);
-    let ask_kept = |state: BrowseState| {
-        let intent = json!({ "type": "wallKept", "libraryId": "films", "state": state, "imageSizes": sizes(300) });
-        ask(&host, intent)["data"].is_null()
-    };
+    let ask_kept = |state: BrowseState| kept(&host, &serde_json::to_value(state).unwrap()).is_null();
     let rated = BrowseState {
         rating_min: Some(7.0),
         ..sort::read(None)
@@ -196,4 +204,40 @@ fn a_kept_poster_follows_the_route_and_the_screen() {
     // Une image d'ailleurs reste la sienne.
     let tmdb = Some("https://image.tmdb.org/t/p/w342/x.jpg".to_owned());
     assert_eq!(with_host(without_host(tmdb.clone(), relay), relay, 600, None), tmdb);
+}
+
+/// Une bibliothèque dont la suite échoue : ce que chaque tri en montre.
+#[test]
+fn a_library_read_halfway_never_shrinks_a_kept_wall() {
+    let host = TestHost::with_direct_session();
+    let cut = Rc::new(std::cell::Cell::new(false));
+    let now = cut.clone();
+    host.http.handle(move |request| {
+        let next = param(&request.url, "StartIndex").is_some_and(|start| start != "0");
+        (now.get() && next).then(|| Ok(crate::host::testing::json_response(404, "{}")))
+    });
+    library(&host, 700);
+    let (color, by_name) = (
+        color(),
+        serde_json::to_value(sort::read(Some("SortName:Ascending"))).unwrap(),
+    );
+    let rest = |state: &Value| {
+        let intent = json!({ "type": "wallView", "libraryId": "films", "state": state, "whole": true, "imageSizes": sizes(300) });
+        ask(&host, intent)["data"]["page"].clone()
+    };
+    // Par titre : la première page, puis le reste ; ses repères attendent de tout savoir.
+    let first = open(&host, &by_name);
+    assert_eq!(
+        (&first["rest"], &first["nextStart"], &first["page"]["marks"]),
+        (&json!(true), &json!(60), &json!([]))
+    );
+    assert_eq!(rest(&color)["tiles"].as_array().unwrap().len(), 700, "gardé");
+    // La suite ne répond plus.
+    cut.set(true);
+    assert_eq!(rest(&by_name), Value::Null, "les pages continuent");
+    assert_eq!(
+        rest(&color)["tiles"].as_array().unwrap().len(),
+        700,
+        "le mur gardé reste entier"
+    );
 }

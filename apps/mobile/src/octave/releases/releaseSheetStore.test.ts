@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("./phoneReleaseFiles", () => ({}));
-const store = await import("./releaseSheetStore");
+import { describe, expect, it } from "vitest";
+import * as store from "./releaseSheetStore";
 
 const file = (name: string) => ({ uri: `file:///cache/${name}`, name, size: 1, type: "audio/mpeg" });
 

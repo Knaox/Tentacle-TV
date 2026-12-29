@@ -4,7 +4,7 @@
  * schéma au mode musique seulement. Le Liquid Glass d'Octave ne s'allume que là où le verre natif existe.
  */
 
-import type { OctaveTheme } from "@tentacle-tv/shared/octave";
+import type { OctaveTheme } from "../settings/octaveSettings";
 
 /** Le schéma imposé à Octave ; null : celui de Tentacle. */
 export function octaveSchemeOf(theme: OctaveTheme): "light" | "dark" | null {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandAt, bestOrder, createSteady, ghostRow, rowsAt, slotOf, spotAt, withTail } from "./wallKeys";
+import { bandAt, createSteady, ghostRow, latestOrder, rowsAt, slotOf, spotAt, withTail } from "./wallKeys";
 
 describe("l'ordre montré d'un mur", () => {
   it("ne bouge pas sous le doigt : la suite se pose après", () => {
@@ -16,18 +16,15 @@ describe("l'ordre montré d'un mur", () => {
 });
 
 describe("un mur relu derrière ce qu'on montre", () => {
-  const order = (keys: string[], wants: string[]) => ({ keys, wants });
   it("garde l'ordre appris depuis la réponse, tant qu'il range les mêmes titres", () => {
-    const own = order(["a", "b", "c"], ["a.jpg", "b.jpg", "c.jpg"]);
-    const learnt = order(["c", "a", "b"], []);
-    expect(bestOrder(own, learnt)).toBe(learnt);
-    expect(bestOrder(own, null)).toBe(own);
-    // Un ajout, ou un titre remplacé : l'ordre d'avant ne vaut plus.
-    expect(bestOrder(order(["a", "b", "c", "d"], ["d.jpg"]), learnt)?.keys).toHaveLength(4);
-    expect(bestOrder(order(["a", "b", "z"], []), learnt)?.keys).toEqual(["a", "b", "z"]);
-    // La réponse en sait plus que l'ordre d'hier.
-    const known = order(["b", "a", "c"], []);
-    expect(bestOrder(known, own)).toBe(known);
+    const own = { of: 7, at: 10 };
+    const learnt = { of: 7, at: 20 };
+    expect(latestOrder(own, learnt)).toBe(learnt);
+    expect(latestOrder(own, null)).toBe(own);
+    expect(latestOrder(null, learnt)).toBeNull();
+    // Un ajout, ou un titre remplacé : l'ordre d'avant ne vaut plus. La réponse d'après en sait plus que lui.
+    expect(latestOrder({ of: 8, at: 10 }, learnt)?.of).toBe(8);
+    expect(latestOrder({ of: 7, at: 30 }, learnt)?.at).toBe(30);
   });
   it("ne redessine que les titres qui ont bougé", () => {
     const steady = createSteady<{ key: string; watched: boolean }>();

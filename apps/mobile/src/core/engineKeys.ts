@@ -56,6 +56,15 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_octave_crossfade",
   "tentacle_octave_continuous",
   "tentacle_octave_play_modes",
+  // Ses réglages d'appareil, le mode où l'on est, et la photographie que lit le prochain lancement (`core/…/octave/mode`).
+  "tentacle_octave_offline_autosync",
+  "tentacle_octave_skip_launch_pin",
+  "tentacle_octave_startup",
+  "tentacle_octave_theme",
+  "tentacle_octave_liquid_glass",
+  "tentacle_octave_album_sort",
+  "tentacle_octave_mode",
+  "tentacle_octave_launch",
   // Les ordres changés sans réseau, à rejouer (`core/…/octave/lists/outbox_driver.rs`).
   "tentacle_octave_order_outbox",
   // La dernière écoute, que le widget reprend app fermée (`core/…/octave/listening/last.rs`).
@@ -92,6 +101,8 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_track_prefs",
   "tentacle_account_prefs",
   "tentacle_home_extension_rows:",
+  // Les derniers échecs montrés (`core/…/playback/problems/journal.rs`).
+  "tentacle_problem_journal",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

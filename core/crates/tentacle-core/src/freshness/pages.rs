@@ -265,6 +265,19 @@ pub fn kept(context: &CoreContext) -> Result<Vec<LaunchKept>, Refusal> {
     Ok(rows.into_iter().take_while(fits).filter_map(shown).collect())
 }
 
+/// Un geste d'ici vient de changer ce que montre cette vue : sa dernière réponse ne vaut plus. Hors ligne, elle se recompose
+/// alors de ce que l'appareil sait, le geste en attente compris.
+pub(crate) fn outdated(context: &CoreContext, of_type: &str) {
+    let Some(owner) = owner(context) else { return };
+    let named = format!("\"type\":\"{of_type}\"");
+    let _ = context.storage.run(|db| {
+        db.execute(
+            "DELETE FROM pages_kept WHERE owner = ?1 AND instr(question, ?2) > 0",
+            params![owner, named],
+        )
+    });
+}
+
 /// La séance se ferme : ses pages partent avec elle.
 pub(crate) fn forget(context: &CoreContext, server_url: &str, user_id: &str) {
     let owner = owner_name(server_url, user_id);

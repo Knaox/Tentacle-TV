@@ -82,9 +82,8 @@ export const STORAGE_KEYS: readonly string[] = [
   // apparence et Liquid Glass d'Octave.
   "tentacle_octave_crossfade", "tentacle_octave_offline_autosync", "tentacle_octave_skip_launch_pin",
   "tentacle_octave_startup", "tentacle_octave_theme", "tentacle_octave_liquid_glass",
-  // Octave — le mode musique (mêmes clés que le web et le bureau, `@tentacle-tv/shared/octave/mode`) :
-  // le mode, « Au démarrage, ouvrir », le miroir de sa disponibilité, la page où l'on était.
-  "tentacle_octave_mode", "tentacle_octave_launch", "tentacle_octave_page",
+  // Octave — le mode musique (mêmes clés que le web et le bureau) : le mode, la photographie de sa disponibilité.
+  "tentacle_octave_mode", "tentacle_octave_launch",
   // Octave (pages) : la mémoire de l'appareil — recherches récentes, « déjà écouté », albums et artistes
   // consultés, dernière playlist du « + », tri des albums (@tentacle-tv/shared/octave › pages, api-client).
   "tentacle_octave_recent_searches", "tentacle_octave_search_listens", "tentacle_octave_recent_visits",
@@ -108,7 +107,6 @@ export const SECRET_KEYS: ReadonlySet<string> = new Set(["tentacle_token", "tent
  */
 const NOT_COPIED: ReadonlySet<string> = new Set([
   "tentacle_query_cache_v1",
-  "tentacle_problem_journal",
   "tentacle_debug_boot_intro_frames",
   "tentacle_encodage_en_cours",
   "tentacle_push_presented",
@@ -117,9 +115,10 @@ const NOT_COPIED: ReadonlySet<string> = new Set([
 
 /**
  * Ce que l'app n'écrit plus et que plus rien ne lit : effacé au premier lancement qui le retrouve. Le cache des écrans d'avant
- * (jusqu'à la 1.50.0) : le moteur garde lui-même la dernière réponse du premier écran (`freshness/launch.rs`).
+ * (jusqu'à la 1.50.0) : le moteur garde lui-même la dernière réponse du premier écran (`freshness/launch.rs`). La page d'Octave où
+ * l'on était : un lancement arrive toujours sur l'accueil.
  */
-export const FORMER_KEYS: ReadonlySet<string> = new Set(["tentacle_query_cache_v1"]);
+export const FORMER_KEYS: ReadonlySet<string> = new Set(["tentacle_query_cache_v1", "tentacle_octave_page"]);
 
 /** Une clé d'AsyncStorage que la copie native tient aussi. */
 export function isCopiedKey(key: string): boolean {

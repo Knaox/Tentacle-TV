@@ -83,13 +83,19 @@ use super::lists::list_move::{ListMoveAsk, ListMoveTold, list_move};
 use super::lists::list_sort::list_alias;
 use super::lists::list_view::{ListViewAsk, ListViewTold, list_view};
 use super::lists::{outbox_driver, playlist_removal};
+use super::mode::now::ModeNow;
 use super::mode::stay::OctaveModeFacts;
 use super::net::{self, MusicCall};
 use super::offline::rules::OfflineSwitchInputs;
 use super::offline::sync_plan::SyncActions;
+use super::pages::views::home::{HomeView, home_view};
+use super::pages::views::library::{LibraryAsk, LibraryView, library_view};
+use super::pages::views::shelves::shelf_move;
 use super::pages::{PageAsk, PageTold};
 use super::player::EngineEvent;
 use super::queue::QueueGesture;
+use super::releases::library::{ImportAlbums, import_albums};
+use super::releases::{self, ReleaseAct, ReleaseRule, ReleaseRuled, ReleasesTold};
 use super::resume::SavedPlayback;
 use super::rows;
 use super::selection::RemovalPlan;
@@ -180,6 +186,12 @@ pub enum OctaveIntent {
     ArtworkSources { urls: Vec<String> },
     /// Les adresses d'Octave et ses onglets.
     ModePath(Box<ModePathAsk>),
+    /// Octave est-il là pour ce compte, maintenant ? `octave.modeChanged` dit la suite. `entered` : une page d'Octave le
+    /// demande, la photographie du prochain lancement se tient à jour.
+    ModeNow {
+        #[serde(default)]
+        entered: bool,
+    },
     /// Ce qu'Octave offre à cet instant : en ligne tout, hors ligne la copie de ce qui est gardé.
     ModeScope,
     /// La sélection multiple de titres (Cmd-clic, Maj-clic, « Sélectionner », barre de gestes).
@@ -298,6 +310,27 @@ pub enum OctaveIntent {
     Kept(Box<KeptAsk>),
     /// L'import d'une playlist d'un autre service : ce qui est collé, le départ, le suivi.
     Import(Box<super::import::door::ImportAsk>),
+    /// L'accueil d'Octave, prêt à poser.
+    HomeView,
+    /// Un rayon de la bibliothèque (playlists, albums, artistes), page après page : les favoris en tête, puis le reste.
+    LibraryView(Box<LibraryAsk>),
+    /// Ranger un élément dans sa section (« albums », « artists », « playlists ») ; `to: 0` : « Mettre en haut ».
+    ShelfMove {
+        section: String,
+        key: String,
+        #[ts(type = "number")]
+        to: i64,
+    },
+    /// Importer une sortie : ce qui s'offre, et où en est l'import en cours. `octave.releasesChanged` dit ses pas.
+    Releases,
+    /// Un geste sur cet import : un lien, des fichiers, un album dans une playlist, reprendre, annuler, vider.
+    ReleaseAct(Box<ReleaseAct>),
+    /// Une règle sans réseau : trier un choix de fichiers, reconnaître un lien.
+    ReleaseRule(Box<ReleaseRule>),
+    /// « Vos imports » : les albums importés par ce compte.
+    ReleaseShelf,
+    /// Les albums à verser dans une playlist : les derniers arrivés, ou ceux que nomme `q`.
+    ImportAlbums { q: String },
     /// Les bornes de la transition douce, son défaut et sa clé de stockage.
     CrossfadeLimits,
     /// Des suggestions posées à leur place dans une playlist affichée.
@@ -337,6 +370,7 @@ pub enum OctaveAnswer {
     ModeStay(ModeStayTold),
     ModePage(ModePageTold),
     ModePath(ModePathTold),
+    ModeNow(ModeNow),
     ModeScope(super::mode::scope::ModeScopeTold),
     DeviceSettings(DeviceSettingsTold),
     OfflineSurface(OfflineSurfaceTold),
@@ -390,6 +424,15 @@ pub enum OctaveAnswer {
     Kept(Box<KeptTold>),
     Import(Box<super::import::door::ImportTold>),
     ArtworkSources(Vec<String>),
+    HomeView(Box<HomeView>),
+    LibraryView(Box<LibraryView>),
+    ShelfMove,
+    Releases(Box<ReleasesTold>),
+    /// Faux : un import travaille déjà, ou il n'y a rien à reprendre.
+    ReleaseAct(bool),
+    ReleaseRule(Box<ReleaseRuled>),
+    ReleaseShelf(#[ts(type = "Array<Record<string, unknown>>")] Vec<Value>),
+    ImportAlbums(ImportAlbums),
     CrossfadeLimits(screen::CrossfadeLimits),
     PlaceSuggestions(screen::PlacedSuggestions),
 }
@@ -449,6 +492,7 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::ModeStay(facts) => OctaveAnswer::ModeStay(mode::mode_stay(&facts)),
         OctaveIntent::ModePage(ask) => OctaveAnswer::ModePage(mode::mode_page(context, &ask).await?),
         OctaveIntent::ModePath(ask) => OctaveAnswer::ModePath(mode::mode_path(&ask)),
+        OctaveIntent::ModeNow { entered } => OctaveAnswer::ModeNow(super::mode::now::mode_now(context, entered).await),
         OctaveIntent::ModeScope => OctaveAnswer::ModeScope(super::mode::scope::octave_scope(
             crate::connectivity::offline_now(context),
         )),
@@ -533,6 +577,17 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::OfflineLive(ask) => OctaveAnswer::OfflineLive(Box::new(offline_live::live(context, *ask).await)),
         OctaveIntent::Kept(ask) => OctaveAnswer::Kept(Box::new(kept::kept(context, *ask).await?)),
         OctaveIntent::Import(ask) => OctaveAnswer::Import(Box::new(super::import::door::import(context, *ask).await)),
+        OctaveIntent::HomeView => OctaveAnswer::HomeView(Box::new(home_view(context).await?)),
+        OctaveIntent::LibraryView(ask) => OctaveAnswer::LibraryView(Box::new(library_view(context, &ask).await?)),
+        OctaveIntent::ShelfMove { section, key, to } => {
+            shelf_move(context, &section, &key, to).await?;
+            OctaveAnswer::ShelfMove
+        }
+        OctaveIntent::Releases => OctaveAnswer::Releases(Box::new(releases::releases(context).await?)),
+        OctaveIntent::ReleaseAct(ask) => OctaveAnswer::ReleaseAct(releases::act(context, *ask).await?),
+        OctaveIntent::ReleaseRule(ask) => OctaveAnswer::ReleaseRule(Box::new(releases::rule(context, *ask))),
+        OctaveIntent::ReleaseShelf => OctaveAnswer::ReleaseShelf(releases::shelf(context).await?),
+        OctaveIntent::ImportAlbums { q } => OctaveAnswer::ImportAlbums(import_albums(context, &q).await?),
         OctaveIntent::CrossfadeLimits => OctaveAnswer::CrossfadeLimits(screen::crossfade_limits()),
         OctaveIntent::PlaceSuggestions(ask) => OctaveAnswer::PlaceSuggestions(screen::place_suggestions(&ask)),
     })

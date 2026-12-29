@@ -3,16 +3,14 @@
  * `/octave/settings`, la même) : qui écoute, l'apparence, la lecture, le hors ligne, le démarrage, la langue. Hors ligne, le retour du
  * réseau passe en tête : c'est ce qu'on vient y chercher. Grand écran : deux colonnes.
  */
-import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useOctaveAvailability } from "@tentacle-tv/api-client";
 import { GiantTitle, useContentWidth } from "@/kit";
 import { PageHead } from "@/kit/shell";
 import { READING } from "@/me/parts/Page";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useOctavePageScroll } from "../layout/useOctavePageScroll";
-import { mirrorAvailableNow } from "../mode/octaveMirror";
+import { useOctaveHere } from "../mode/octaveHere";
 import { MusicPage, MusicScroll } from "../pages/ui/MusicPage";
 import type { OctaveScreenProps } from "../registry/octaveRegistryTypes";
 import { LanguageSettings } from "../settings/view/LanguageSettings";
@@ -38,11 +36,9 @@ export function OctaveAccountScreen(_props: OctaveScreenProps) {
 
 function Settings() {
   const width = useContentWidth();
-  // Hors ligne, le statut peut manquer : la dernière réponse établie (miroir de la porte) fait foi, jamais une page vide.
-  const { available } = useOctaveAvailability();
+  const { available } = useOctaveHere();
   const offline = useOfflineMode();
-  const remembered = useMemo(mirrorAvailableNow, []);
-  if (!available && !(offline && remembered)) return null;
+  if (!available) return null;
   const listen = <>{offline ? <OfflineSettings /> : null}<PlaybackSettings />{offline ? null : <OfflineSettings />}</>;
   if (width < TWO_COLUMNS) return <View style={st.column}><AccountProfile />{listen}<LooksSettings /><StartSettings /><LanguageSettings /></View>;
   return (

@@ -27,6 +27,7 @@ pub mod playability;
 pub mod player;
 pub mod queue;
 mod radio;
+pub mod releases;
 pub mod resume;
 pub mod rights;
 pub mod rows;

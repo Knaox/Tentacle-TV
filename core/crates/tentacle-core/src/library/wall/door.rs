@@ -8,11 +8,12 @@ use super::languages::{self, WallLanguages};
 use super::list::{WallList, list};
 use super::listed;
 use super::order::{self, WallOrder};
-use super::page::{self, WallFacts, WallPage};
+use super::page::{self, WallFacts};
 use super::pick::{WallPick, draw};
 use super::series_now::{SeriesNow, series_now};
 use super::sort::{self, WallSort};
 use super::tile::TitleTile;
+use super::view::{self, WallView};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::library::absent::merge::ListPresence;
@@ -47,8 +48,9 @@ pub enum WallIntent {
         library_id: String,
         state: Box<BrowseState>,
     },
-    /// Une page de la bibliothèque, en tuiles ; `whole` : tout le reste d'un coup (la couleur, les repères la veulent entière).
-    Wall {
+    /// Le mur d'une bibliothèque, en tuiles : ce qui se montre, et ce qui se demande ensuite. Sans `whole`, l'ouverture (le
+    /// mur gardé sur l'appareil, sans réseau, sinon la première page) ou la page `pageStart` ; `whole` : tout le reste.
+    WallView {
         library_id: String,
         state: Box<BrowseState>,
         #[serde(default)]
@@ -63,13 +65,6 @@ pub enum WallIntent {
     WallOrder {
         library_id: String,
         state: Box<BrowseState>,
-    },
-    /// Le mur entier tel que cet appareil l'a montré la dernière fois, dans son ordre, sans réseau : il se montre tout de
-    /// suite et `wall` le relit derrière ; `null` : rien de gardé, ou un mur filtré, ou un autre tri que la couleur.
-    WallKept {
-        library_id: String,
-        state: Box<BrowseState>,
-        image_sizes: CardImageSizes,
     },
     /// L'ordre d'une grille rangée par couleur, pour l'ouverture suivante (un client qui montre des cartes, pas des tuiles).
     WallKeepOrder {
@@ -159,9 +154,8 @@ pub enum WallIntent {
 pub enum WallAnswer {
     WallArrival(WallArrival),
     WallKeepSort(()),
-    Wall(Box<WallPage>),
+    WallView(WallView),
     WallOrder(Option<WallOrder>),
-    WallKept(Option<Box<WallPage>>),
     WallKeepOrder(()),
     WallKeptOrder(Vec<String>),
     WallTiles(Vec<TitleTile>),
@@ -193,23 +187,18 @@ pub async fn handle(context: &CoreContext, intent: WallIntent) -> Result<WallAns
             sort::keep(context, &library_id, &state).await;
             A::WallKeepSort(())
         }
-        I::Wall {
+        I::WallView {
             library_id,
             state,
             page_start,
             whole,
             image_sizes,
-        } => {
-            let whole = whole == Some(true);
-            let page = page::wall(context, &library_id, &state, page_start, whole, image_sizes).await?;
-            A::Wall(Box::new(page))
-        }
+        } => A::WallView(if whole == Some(true) {
+            view::whole(context, &library_id, &state, image_sizes).await?
+        } else {
+            view::opening(context, &library_id, &state, page_start.unwrap_or(0), image_sizes).await?
+        }),
         I::WallOrder { library_id, state } => A::WallOrder(order::order(context, &library_id, &state)),
-        I::WallKept {
-            library_id,
-            state,
-            image_sizes,
-        } => A::WallKept(kept::page(context, &library_id, &state, image_sizes).map(Box::new)),
         I::WallKeepOrder { library_id, state, ids } => {
             kept::keep_order(context, &library_id, &state, &ids);
             A::WallKeepOrder(())

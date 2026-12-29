@@ -5,19 +5,20 @@
  */
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { entityTarget } from "@tentacle-tv/shared/octave/mode";
-import { playlistCoverUrls, type MusicPlaylist } from "@tentacle-tv/shared/music";
+import type { MusicPlaylist } from "@tentacle-tv/shared/music";
 import type { ShelfReorderItem } from "../../collections/reorder/ShelfReorderList";
 import { useCollectionLongPress } from "../../collections/useCollectionLongPress";
 import { SharedMark } from "../../playlists/members/SharedMark";
+import { entityTarget } from "../../route/octavePaths";
 import { useOctaveNav } from "../env/nav";
 import { useArtworkResolver } from "../env/pagesEnv";
 import { Artwork } from "../ui/Artwork";
 import { AlbumCard, ArtistCard, ExternalPlaylistCard, externalSubject, PlaylistCard, usePlaylistCount, type CardShelfContext } from "../ui/Cards";
 import { LibraryPlaylistArtwork } from "../ui/PlaylistArtwork";
+import { artOf } from "../ui/rowArt";
 import { aimCover } from "../ui/useCoverFace";
 import { CollectionRow, ROW_ART } from "./CollectionRow";
-import type { LibraryItem } from "./useLibraryShelfView";
+import type { LibraryItem } from "./libraryRows";
 
 export const LibraryCard = memo(function LibraryCard({ item, width, menu }: { item: LibraryItem; width: number; menu?: CardShelfContext }) {
   if (item.kind === "album") return <AlbumCard album={item.album} width={width} menu={menu} />;
@@ -41,14 +42,14 @@ export const LibraryLine = memo(function LibraryLine({ item, menu }: { item: Lib
     const target = entityTarget(artist);
     return (
       <CollectionRow
-        title={artist.name} art={<Artwork url={artist.imageUrl} size={ROW_ART} round kind="artist" />} origin={target ? `artist:${target}` : null} image={artist.imageUrl} radius={ROW_ART / 2}
+        title={artist.name} art={<Artwork url={artist.imageUrl} art={artOf(artist)} size={ROW_ART} round kind="artist" />} origin={target ? `artist:${target}` : null} image={artist.imageUrl} radius={ROW_ART / 2}
         onPress={() => nav.artist(artist)} onPressIn={() => aimCover(artist.key, artist.imageUrl, resolve)} onLongPress={hold}
       />
     );
   }
   if (item.entry.kind === "library") return <PlaylistLine playlist={item.entry.playlist} onLongPress={hold} />;
   const { playlist } = item.entry;
-  return <CollectionRow title={playlist.title} note={playlist.owner} art={<Artwork url={playlist.artworkUrl} size={ROW_ART} radius={11} />} onPress={() => nav.externalPlaylist(playlist.key)} onLongPress={hold} />;
+  return <CollectionRow title={playlist.title} note={playlist.owner} art={<Artwork url={playlist.artworkUrl} art={artOf(playlist)} size={ROW_ART} radius={11} />} onPress={() => nav.externalPlaylist(playlist.key)} onLongPress={hold} />;
 });
 
 function PlaylistLine({ playlist, onLongPress }: { playlist: MusicPlaylist; onLongPress?: () => void }) {
@@ -59,7 +60,7 @@ function PlaylistLine({ playlist, onLongPress }: { playlist: MusicPlaylist; onLo
     <CollectionRow
       title={playlist.name} note={count} aside={<SharedMark playlist={playlist} />} origin={`playlist:${playlist.jellyfinId}`} image={playlist.artworkUrl}
       art={<LibraryPlaylistArtwork playlist={playlist} size={ROW_ART} radius={11} />}
-      onPress={() => nav.playlist(playlist.jellyfinId)} onPressIn={() => aimCover(playlist.jellyfinId, playlistCoverUrls(playlist)[0], resolve)} onLongPress={onLongPress}
+      onPress={() => nav.playlist(playlist.jellyfinId)} onPressIn={() => aimCover(playlist.jellyfinId, playlist.mosaic?.[0] ?? playlist.artworkUrl, resolve)} onLongPress={onLongPress}
     />
   );
 }
@@ -67,20 +68,21 @@ function PlaylistLine({ playlist, onLongPress }: { playlist: MusicPlaylist; onLo
 const ART = 46;
 
 /** La rangée du mode « Réordonner » : l'image, le nom, et ce qu'il est. */
-export function useReorderItemOf(): (item: LibraryItem, key: string) => ShelfReorderItem {
+export function useReorderItemOf(): (item: LibraryItem) => ShelfReorderItem {
   const { t } = useTranslation("music");
-  return (item, key) => {
+  return (item) => {
+    const { key } = item;
     if (item.kind === "album") {
-      return { key, art: <Artwork url={item.album.artworkUrl} size={ART} />, name: item.album.title, subtitle: item.album.artists.map((artist) => artist.name).join(", ") || null };
+      return { key, art: <Artwork url={item.album.artworkUrl} art={artOf(item.album)} size={ART} />, name: item.album.title, subtitle: item.album.artists.map((artist) => artist.name).join(", ") || null };
     }
     if (item.kind === "artist") {
-      return { key, art: <Artwork url={item.artist.imageUrl} size={ART} round kind="artist" />, name: item.artist.name, subtitle: t("search.kindArtist") };
+      return { key, art: <Artwork url={item.artist.imageUrl} art={artOf(item.artist)} size={ART} round kind="artist" />, name: item.artist.name, subtitle: t("search.kindArtist") };
     }
     if (item.entry.kind === "library") {
       const { playlist } = item.entry;
       return { key, name: playlist.name, subtitle: t("count.tracks", { count: playlist.trackCount ?? 0 }), art: <LibraryPlaylistArtwork playlist={playlist} size={ART} radius={9} /> };
     }
     const { playlist } = item.entry;
-    return { key, name: playlist.title, subtitle: playlist.owner, art: <Artwork url={playlist.artworkUrl} size={ART} /> };
+    return { key, name: playlist.title, subtitle: playlist.owner, art: <Artwork url={playlist.artworkUrl} art={artOf(playlist)} size={ART} /> };
   };
 }

@@ -7,7 +7,8 @@ use ts_rs::TS;
 
 use super::startup::parse_octave_startup;
 use super::{
-    OCTAVE_AUTOSYNC_KEY, OCTAVE_LIQUID_GLASS_KEY, OCTAVE_SKIP_LAUNCH_PIN_KEY, OCTAVE_STARTUP_KEY, OCTAVE_THEME_KEY,
+    OCTAVE_AUTOSYNC_KEY, OCTAVE_LIQUID_GLASS_KEY, OCTAVE_MODE_KEY, OCTAVE_SKIP_LAUNCH_PIN_KEY, OCTAVE_STARTUP_KEY,
+    OCTAVE_THEME_KEY,
 };
 use crate::octave::pages::crossfade::{CROSSFADE_STORAGE_KEY, sanitize_crossfade_ms};
 
@@ -35,6 +36,8 @@ pub enum DeviceSettingWrite {
     LastPlaylist(String),
     /// « Lecture continue » (M-17) : allumée par défaut (la clé s'efface), « 0 » la coupe.
     Continuous(bool),
+    /// Le mode où l'on est (téléphone) : « 1 » dans Octave, la clé s'efface dans les films.
+    Mode(bool),
 }
 
 impl DeviceSettingWrite {
@@ -59,6 +62,7 @@ impl DeviceSettingWrite {
             Self::IntroSeen(seen) => (FIRST_VISIT_HINT_KEY, seen.then(|| "1".to_owned())),
             Self::LastPlaylist(id) => (LAST_PLAYLIST_KEY, last_playlist_of(Some(id)).map(str::to_owned)),
             Self::Continuous(on) => (crate::octave::continuation::CONTINUOUS_KEY, on_off(*on)),
+            Self::Mode(octave) => (OCTAVE_MODE_KEY, octave.then(|| "1".to_owned())),
         }
     }
 }

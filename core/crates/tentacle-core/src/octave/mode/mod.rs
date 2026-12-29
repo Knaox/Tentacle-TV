@@ -10,6 +10,7 @@
 //! du sélecteur de la Famille (`pickerLaunch`), qui appartient à l'axe 4.
 
 pub mod launch;
+pub mod now;
 pub mod page;
 pub mod paths;
 pub mod scope;
@@ -17,6 +18,8 @@ pub mod settings;
 pub mod startup;
 pub mod stay;
 
+#[cfg(test)]
+mod now_tests;
 #[cfg(test)]
 mod tests;
 
