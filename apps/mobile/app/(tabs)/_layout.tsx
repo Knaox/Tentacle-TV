@@ -4,7 +4,7 @@ import { Easing, View } from "react-native";
 import type { BottomTabNavigationOptions } from "@react-navigation/bottom-tabs";
 import { useIsFocused } from "@react-navigation/native";
 import { CoreScreenActive } from "@tentacle-tv/api-client";
-import { usePrefetchPluginBundles } from "@/hooks/useActivePlugins";
+import { usePrefetchPluginBundles } from "@/plugins/usePluginBundle";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { BesideColumn } from "@/kit/shell/BesideColumn";
 import { ShellHeader } from "@/kit/shell/ShellHeader";

@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { notificationHasDestination, notificationNeedsPlugins, type AppNotification } from "@tentacle-tv/api-client";
 import type { NotificationCenter } from "@tentacle-tv/core/generated/NotificationCenter";
 import type { NotificationRow } from "@tentacle-tv/core/generated/NotificationRow";
 import { CENTER_STEP, useNotificationCenterData, useNotificationGestures, useUnreadCountMobile } from "@/hooks/useNotificationsMobile";
-import { toNotifPluginMeta, useActivePlugins } from "@/hooks/useActivePlugins";
 import { useOpenNotification } from "@/notifications/useOpenNotification";
 import { countOf, linesOf, rearranged } from "./centerRules";
 
 export type NotificationFilter = "all" | "unread";
-/** Les champs que lit la règle d'ouverture (`openNotification`) : la ligne du moteur les porte tous. */
-const asNotification = (row: NotificationRow) => row as unknown as AppNotification;
+/** Mène-t-elle quelque part ? Le moteur l'a dit de chaque ligne. */
+const leads = (row: NotificationRow): boolean => row.leads;
 
 /**
  * L'état et les gestes du centre, à part de son dessin. Refermé, il oublie sa sélection, revient sur « Tout » et à ses
@@ -23,8 +21,6 @@ export function useNotificationCenter({ open, onLeave }: { open: boolean; onLeav
   const all = useNotificationCenterData(limit, false, open);
   const unread = useNotificationCenterData(limit, true, open && filter === "unread");
   const { read, remove } = useNotificationGestures(limit);
-  const { data: plugins } = useActivePlugins();
-  const pluginMeta = useMemo(() => toNotifPluginMeta(plugins ?? []), [plugins]);
   const openNotification = useOpenNotification();
 
   // Une demande plus longue arrive : la liste d'avant reste en place, elle s'allonge ensuite.
@@ -40,7 +36,7 @@ export function useNotificationCenter({ open, onLeave }: { open: boolean; onLeav
 
   const lines = useMemo(() => (center ? linesOf(center) : []), [center]);
   const shown = center ? countOf(center) : 0;
-  const hasMore = asked.data !== undefined && countOf(asked.data) >= limit;
+  const hasMore = asked.data?.more === true;
   const more = useCallback(() => { if (hasMore) setLimit((now) => now + CENTER_STEP); }, [hasMore]);
 
   const { reload: reloadList } = all;
@@ -64,15 +60,13 @@ export function useNotificationCenter({ open, onLeave }: { open: boolean; onLeav
     was?.size === shown ? new Set() : new Set(lines.flatMap((line) => ("row" in line ? [line.row.id] : [])))
   )), [lines, shown]);
 
-  const leads = useCallback((row: NotificationRow) => notificationHasDestination(asNotification(row), "mobile", pluginMeta), [pluginMeta]);
   const openOne = useCallback((row: NotificationRow) => {
-    const one = asNotification(row);
     if (!row.read) void read(row.id);
-    // Sans destination, elle se marque lue et le centre reste. Extensions pas encore lues : on ne sait pas, l'ouverture les lira.
-    if (!leads(row) && one.target?.kind !== "title" && (plugins || !notificationNeedsPlugins(one))) return;
+    // Sans destination, elle se marque lue et le centre reste.
+    if (!row.leads) return;
     onLeave();
-    void openNotification(one, "center");
-  }, [read, leads, plugins, onLeave, openNotification]);
+    void openNotification(row, "center");
+  }, [read, onLeave, openNotification]);
 
   return {
     center, lines, shown, filter, setFilter, more, picked, toggle, pickAll, leads, openOne,

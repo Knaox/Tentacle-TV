@@ -36,7 +36,7 @@ const TOP: gpui::Pixels = page::TOP;
 /// montent les rangées — et leurs cartes partent — sans attendre la bannière (D-32).
 async fn home_rows(client: Client) -> Result<HomeRowsModel, tentacle_gpui_kit::engine::Refused> {
     match client
-        .ask(LibraryIntent::RemoteHome(RemoteHomeIntent::HomeRows {}))
+        .ask(LibraryIntent::RemoteHome(RemoteHomeIntent::HomeRows { extensions: None }))
         .await?
     {
         LibraryAnswer::RemoteHome(RemoteHomeAnswer::HomeRows(rows)) => Ok(rows),

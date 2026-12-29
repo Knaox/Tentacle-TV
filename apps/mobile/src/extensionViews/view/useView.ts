@@ -17,7 +17,6 @@ import type { ViewAddress, ViewDocument, ViewState, ViewValue } from "../types";
 import { refusalOf, useViewClient } from "./client";
 import { whenReleased } from "./held";
 import { createPane, type PaneStore } from "./paneStore";
-import { AGAIN_MS, RETRY_MS } from "./patience";
 import { withPictures } from "./pictures";
 import { isWarm, keepSeen, seenOf, stateKey } from "./seenStates";
 
@@ -41,9 +40,8 @@ export interface OpenView {
   retry: () => void;
 }
 
-/** Ces refus-là ne changeront pas d'eux-mêmes. */
-const FINAL: ReadonlySet<string> = new Set(["view_forbidden", "view_not_found"]);
-const SILENT = "server_unavailable";
+/** Le moteur n'a pas repris un état déjà vu : on le lui redit à ce délai. */
+const AGAIN_MS = 8000;
 /** Une vue quittée depuis plus longtemps n'est plus sûre. */
 const STALE_MS = 60_000;
 
@@ -60,9 +58,9 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
   const [turn, setTurn] = useState(0);
   const name = address ? JSON.stringify([address.pluginId, address.path, address.state, client.lang, client.screen]) : null;
 
-  const live = useRef({ name, handle: null as number | null, state: address?.state ?? {}, asked: 0, arrived: false, left: 0, tries: 0, quiet: false, shown: null as ViewDocument | null, drop: () => undefined as void });
+  const live = useRef({ name, handle: null as number | null, state: address?.state ?? {}, asked: 0, arrived: false, left: 0, quiet: false, shown: null as ViewDocument | null, drop: () => undefined as void });
   if (live.current.name !== name) {
-    live.current = { ...live.current, name, state: address?.state ?? {}, asked: live.current.asked + 1, arrived: false, tries: 0 };
+    live.current = { ...live.current, name, state: address?.state ?? {}, asked: live.current.asked + 1, arrived: false };
   }
   const arrival = useRef(onArrival);
   arrival.current = onArrival;
@@ -99,8 +97,11 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
         if (!gone && !known) show(ready, false);
       }).catch(() => undefined);
     }
-    askOrRefuse({ ...ask(from), type: "viewWatch", client }).then(async ({ handle, view }) => {
-      if (gone) { void askOrRefuse({ domain: "extensions", type: "viewUnwatch", handle }).catch(() => undefined); return; }
+    // Le moteur insiste de lui-même quand l'app s'ouvre à peine, et dit quand redemander si le serveur se tait.
+    askOrRefuse({ ...ask(from), type: "viewHold", client }).then(async ({ handle, view, code: why, againMs }) => {
+      if (gone) { if (handle !== null) void askOrRefuse({ domain: "extensions", type: "viewUnwatch", handle }).catch(() => undefined); return; }
+      if (againMs !== null) later = setTimeout(() => { mine.quiet = true; setTurn((n) => n + 1); }, againMs);
+      if (handle === null || !view) { unheard(why ?? "internal"); return; }
       mine.handle = handle;
       const ready = await withPictures(view);
       known = true;
@@ -109,17 +110,11 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
       mine.arrived = true;
       mine.drop = whenReleased(() => show(ready));
       if (first) arrival.current?.(ready);
-    }).catch((error: unknown) => {
-      if (gone) return;
-      // Pas de réponse : ce qu'on en savait reste, et ses gestes repartent ; c'est l'extension qui dira non.
-      const why = refusalOf(error);
-      if (live.current.shown) pane.set({ fresh: true });
-      // L'app s'ouvre (une notification touchée, un lien) : la séance ou le réseau n'y sont pas encore. On n'annonce une panne qu'après.
-      else if (mine.tries < RETRY_MS.length && !FINAL.has(why)) { later = setTimeout(() => setTurn((n) => n + 1), RETRY_MS[mine.tries++]); return; }
-      else setCode(why);
-      // Le serveur se tait : la vue fraîche viendra d'elle-même à son retour.
-      if (why === SILENT) later = setTimeout(() => { mine.quiet = true; setTurn((n) => n + 1); }, AGAIN_MS);
-    });
+    }).catch((error: unknown) => { if (!gone) unheard(refusalOf(error)); });
+    /** Pas de réponse : ce qu'on en savait reste, et ses gestes repartent ; c'est l'extension qui dira non. */
+    function unheard(why: string): void {
+      if (live.current.shown) pane.set({ fresh: true }); else setCode(why);
+    }
     return () => {
       gone = true;
       clearTimeout(later);
@@ -209,7 +204,7 @@ export function useView(address: ViewAddress | null, onArrival?: (doc: ViewDocum
     if (handle === null) { setTurn((n) => n + 1); return; }
     await askOrRefuse({ domain: "extensions", type: "viewRefresh", handle, fresh }).catch(() => undefined);
   }, []);
-  const retry = useCallback(() => { live.current.tries = 0; setCode(null); setTurn((n) => n + 1); }, []);
+  const retry = useCallback(() => { setCode(null); setTurn((n) => n + 1); }, []);
 
   return useMemo(() => ({ doc, latest, code, pane, restate, peek, alias, warm, refresh, retry }), [doc, latest, code, pane, restate, peek, alias, warm, refresh, retry]);
 }

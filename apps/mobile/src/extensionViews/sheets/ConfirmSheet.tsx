@@ -6,8 +6,10 @@ import { Button, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import type { Pending } from "../act/useActs";
 import { FieldView } from "../fields/FieldView";
-import { missesOne, sentValues } from "../fields/values";
-import type { ViewValue } from "../types";
+import { useForm } from "../fields/useForm";
+import type { ViewField, ViewValue } from "../types";
+
+const NONE: ViewField[] = [];
 
 interface ConfirmSheetProps { pending: Pending | null; onSettle: (values: Record<string, ViewValue> | null) => void }
 
@@ -15,10 +17,10 @@ export const ConfirmSheet = memo(function ConfirmSheet({ pending, onSettle }: Co
   const { t } = useTranslation("extensionViews");
   // La feuille garde ses mots le temps de descendre.
   const [shown, setShown] = useState<Pending | null>(null);
-  const [edited, setEdited] = useState<Record<string, ViewValue>>({});
-  useEffect(() => { if (pending) { setShown(pending); setEdited({}); } }, [pending]);
   const confirm = (pending ?? shown)?.action.confirm;
-  const fields = confirm?.fields ?? [];
+  const fields = confirm?.fields ?? NONE;
+  const { edited, change, ready, values, clear } = useForm(fields);
+  useEffect(() => { if (pending) { setShown(pending); clear(); } }, [pending, clear]);
   return (
     <Sheet visible={pending !== null} onClose={() => onSettle(null)} label={confirm?.title}>
       {confirm ? (
@@ -27,11 +29,11 @@ export const ConfirmSheet = memo(function ConfirmSheet({ pending, onSettle }: Co
           {confirm.text ? <Txt tone="ink2" style={st.text}>{confirm.text}</Txt> : null}
           {fields.length > 0 ? (
             <View style={st.fields}>
-              {fields.map((field) => <FieldView key={field.key} field={field} value={field.key in edited ? edited[field.key] : field.value} onChange={(value) => setEdited((was) => ({ ...was, [field.key]: value }))} />)}
+              {fields.map((field) => <FieldView key={field.key} field={field} value={field.key in edited ? edited[field.key] : field.value} onChange={(value) => change(field.key, value)} />)}
             </View>
           ) : null}
           <View style={st.actions}>
-            <Button kind={(pending ?? shown)?.action.tone === "danger" ? "plain" : "action"} wide disabled={missesOne(fields, edited)} onPress={() => onSettle(sentValues(fields, edited))}>{confirm.confirm}</Button>
+            <Button kind={(pending ?? shown)?.action.tone === "danger" ? "plain" : "action"} wide disabled={!ready} onPress={() => void values().then(onSettle, () => undefined)}>{confirm.confirm}</Button>
             <Button wide kind="quiet" onPress={() => onSettle(null)}>{t("back")}</Button>
           </View>
         </SheetScroll>

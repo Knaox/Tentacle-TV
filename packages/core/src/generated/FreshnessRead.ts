@@ -17,4 +17,8 @@ freshMs: number | null, about: Array<FreshnessSubject>, titles: FreshnessTitles,
 /**
  * Gardée pour l'ouverture suivante.
  */
-launch: boolean, };
+launch: boolean, 
+/**
+ * Le champ de la question qui NOMME ce dont elle parle (la playlist) : une annonce qui en nomme une autre ne la périme pas.
+ */
+named: string | null, };

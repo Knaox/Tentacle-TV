@@ -1,27 +1,28 @@
 /**
- * LES PAGES D'EXTENSION QUE L'APP DESSINE : celles que le moteur dit servies par une vue, pour ce compte et ce serveur. Ce qui
- * s'en déduit pour une page (`surfaceOf`) est une règle pure : `pageSurface.ts`.
+ * LES EXTENSIONS DU COMPTE, telles que le moteur les dit : celles que l'app dessine et celles qui n'ont qu'une page web, leurs
+ * rubriques, l'onglet. La même réponse pour la barre, un lien, une notification, une fiche. Ce qui s'en déduit pour une page
+ * (`surfaceOf`) est une règle pure : `pageSurface.ts`.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useCoreDoorState, useCoreFeatures, useCoreQuery } from "@tentacle-tv/api-client";
 import { whenCoreLaunched } from "@/core/coreLaunch";
 import { useViewLanguage } from "../view/client";
-import { knownPages, type KnownPages } from "./pageSurface";
+import { knownList, type KnownExtensions } from "./pageSurface";
 
 /** La question posée au moteur : la même pour tous ceux qui la posent. */
-export const pagesIntent = (lang: string) => ({ domain: "extensions", type: "viewPages", lang, platform: "mobile" }) as const;
+export const listIntent = (lang: string) => ({ domain: "extensions", type: "extensionList", lang }) as const;
 
-export function useNativePages(): KnownPages {
+export function useExtensionList(): KnownExtensions {
   const lang = useViewLanguage();
   const { status } = useCoreDoorState();
   // Le serveur a répondu à « que sais-tu faire ? », ou n'a pas pu : la liste dira lequel des deux (vide, ou refusée).
   const { settled } = useCoreFeatures();
-  const fresh = useCoreQuery(status === "ready" && settled ? pagesIntent(lang) : null);
-  // En attendant : celles que l'appareil a gardées.
-  const kept = useCoreQuery(status === "ready" && !fresh.data ? { domain: "extensions", type: "viewPagesKept", lang, platform: "mobile" } : null);
+  const fresh = useCoreQuery(status === "ready" && settled ? listIntent(lang) : null);
+  // En attendant : ce que l'appareil a gardé.
+  const kept = useCoreQuery(status === "ready" && !fresh.data ? { domain: "extensions", type: "extensionListKept", lang } : null);
   const noEngine = useNoEngine(status);
   const refused = fresh.status === "refused" ? fresh.code : null;
-  return useMemo(() => knownPages({ noEngine, fresh: fresh.data, refused, kept: kept.data?.pages }), [noEngine, fresh.data, refused, kept.data]);
+  return useMemo(() => knownList({ noEngine, fresh: fresh.data, refused, kept: kept.data }), [noEngine, fresh.data, refused, kept.data]);
 }
 
 /** Avant son lancement, la porte dit déjà « pas de moteur » : une page ouverte par un lien l'entendrait. */

@@ -11,14 +11,14 @@ import type { ViewAddress } from "../types";
 import { ExtensionPage } from "./ExtensionPage";
 import { PagePending } from "./PagePending";
 import { surfaceOf } from "./pageSurface";
-import { useNativePages } from "./useNativePages";
+import { useExtensionList } from "./useExtensionList";
 
 /** La page d'avant se pose à côté de la colonne, et compte avec la barre, comme elle l'a toujours fait. */
 const ALONGSIDE = {} as const;
 
 export function PluginRoute() {
   const { pluginId = "", path, query } = useLocalSearchParams<{ pluginId: string; path?: string; query?: string }>();
-  const surface = surfaceOf(useNativePages(), pluginId, path ?? null);
+  const surface = surfaceOf(useExtensionList(), pluginId, path ?? null);
   const page = surface.kind === "native" ? surface.page : null;
   const view = page?.view;
   const address = useMemo<ViewAddress | null>(() => (view ? { pluginId, path: view, state: readHref(query ?? "").state } : null), [pluginId, view, query]);

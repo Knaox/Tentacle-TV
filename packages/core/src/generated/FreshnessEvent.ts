@@ -5,4 +5,12 @@ export type FreshnessEvent = { "type": "stale", about: Array<FreshnessSubject>,
 /**
  * L'état de titres a changé : lesquels ; `[]` : on ne sait pas lesquels ; `null` : aucun.
  */
-titles: Array<string> | null, } | { "type": "everything", forget: boolean, };
+titles: Array<string> | null, 
+/**
+ * De quoi exactement : des playlists (leur identifiant), des listes (leur clé). `null` : tout ce dont parle `about`.
+ */
+names: Array<string> | null, 
+/**
+ * Un geste de CET appareil l'a changé : qui l'a fait le montre déjà.
+ */
+here: boolean, } | { "type": "everything", forget: boolean, };

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::registry::{self, PluginViews};
+use super::registry::{self, PluginViews, ViewPage};
 use super::request::read_route;
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -36,7 +36,7 @@ pub struct NavBadge {
 }
 
 /// Les extensions du compte, telles que la session les connaît ; sans serveur Tentacle : aucune.
-async fn plugins(context: &CoreContext, lang: &str) -> Result<Vec<PluginViews>, Refusal> {
+pub async fn plugins(context: &CoreContext, lang: &str) -> Result<Vec<PluginViews>, Refusal> {
     let direct = context
         .session
         .current()
@@ -74,26 +74,39 @@ pub fn read_nav_badge(raw: &Value) -> Option<ViewBadge> {
     get(record(Some(raw))?, "badge").and_then(read_badge)
 }
 
-/// Les compteurs du moment. Une route qui ne répond pas ne dit rien : jamais un refus pour les autres.
+/// Les compteurs du moment.
 pub async fn badges(context: &CoreContext, lang: &str) -> Result<Vec<NavBadge>, Refusal> {
+    let plugins = plugins(context, lang).await?;
+    let read = badges_of(context, &plugins, lang, |_| true).await;
+    Ok(read.into_iter().map(|(_, badge)| badge).collect())
+}
+
+/// Les compteurs de ces extensions, chacun avec la sienne ; `wanted` : les pages que ce client montre. Une route qui ne
+/// répond pas ne dit rien : jamais un refus pour les autres.
+pub async fn badges_of(
+    context: &CoreContext,
+    plugins: &[PluginViews],
+    lang: &str,
+    wanted: impl Fn(&ViewPage) -> bool,
+) -> Vec<(String, NavBadge)> {
     let mut out = Vec::new();
-    for plugin in plugins(context, lang).await? {
+    for plugin in plugins {
         let shown = |nav: &str| {
             let page = plugin.pages.iter().find(|page| page.nav == nav);
-            page.is_some_and(|page| !page.admin && !page.hidden)
+            page.is_some_and(|page| !page.admin && !page.hidden && wanted(page))
         };
         for page in plugin.meta.pages.iter().filter(|page| shown(&page.nav)) {
             let Some(route) = &page.badge else { continue };
             let Ok(raw) = read_route(context, &plugin.plugin_id, route, lang).await else {
                 continue;
             };
-            out.extend(read_nav_badge(&raw).map(|badge| NavBadge {
-                nav: page.nav.clone(),
-                badge,
+            out.extend(read_nav_badge(&raw).map(|badge| {
+                let nav = page.nav.clone();
+                (plugin.plugin_id.clone(), NavBadge { nav, badge })
             }));
         }
     }
-    Ok(out)
+    out
 }
 
 #[cfg(test)]
