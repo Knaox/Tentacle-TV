@@ -6,7 +6,7 @@ import { agoText, titleText } from "./notificationText";
 
 const row = (id: string, read: boolean) => ({ id, read, type: "library_added", refId: `film-${id}`, target: null }) as unknown as NotificationRow;
 const center: NotificationCenter = {
-  unreadCount: 7, empty: false,
+  unreadCount: 7, empty: false, more: false,
   groups: [{ period: "today", rows: [row("a", false), row("b", true)] }, { period: "earlier", rows: [row("c", false)] }],
 };
 

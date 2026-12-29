@@ -1,74 +1,50 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
-import type { LibraryTitleLookup } from "@tentacle-tv/api-client";
-import { activePluginsQueryOptions, toNotifPluginMeta } from "@/hooks/useActivePlugins";
-import { openNotificationRoute } from "@/utils/openNotificationRoute";
-import { libraryTitleLookup } from "@/services/notificationDestination";
-import { closeSheets } from "@/kit/shell";
+import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
+import type { NotificationTap } from "@tentacle-tv/core/generated/NotificationTap";
+import type { NotificationTapFrom } from "@tentacle-tv/core/generated/NotificationTapFrom";
+import { useViewLanguage } from "@/extensionViews/view/client";
 import { openFamilyPoster } from "@/family/familyPosterStore";
-import { useAppSession } from "@/session/useAppSession";
-import { onDeviceItemRoute, openNotification, type NotificationOpenPorts, type NotificationOrigin, type OpenableNotification } from "./openNotification";
+import { closeSheets } from "@/kit/shell";
+import { openNotificationRoute } from "@/utils/openNotificationRoute";
 
-/** Un geste ne doit jamais rester figé : au-delà, on part sans les extensions. */
-const PLUGIN_META_TIMEOUT_MS = 3000;
-/** Un titre retrouvé reste connu 5 min : un second appui ne refait pas la recherche. */
-const TITLE_LOOKUP_STALE_MS = 5 * 60_000;
+/** Ce qu'une notification apporte : une ligne du centre, ou les données d'une push (le moteur les lit, il ne les croit pas). */
+export interface OpenableNotification {
+  id?: string;
+  type?: string;
+  refId?: string | null;
+  target?: unknown;
+  /** « Prêt à regarder hors ligne » d'un seul titre : lequel. */
+  itemId?: unknown;
+}
+
+/** Sans moteur, une push ouvre au moins l'accueil : l'app vient de s'ouvrir, il faut bien un écran. */
+const HOME: NotificationTap = { kind: "route", route: "/(tabs)" };
 
 /**
- * L'ouverture d'une notification sur le mobile, la MÊME pour la cloche et
- * pour les push. Les extensions : le cache s'il est chaud, sinon une lecture
- * bornée (serveur injoignable → la route du type, ou l'accueil pour une push).
- * Un appui répété sur la même notification pendant qu'elle se résout ne
- * navigue qu'une fois.
+ * OUVRIR UNE NOTIFICATION, d'où qu'elle vienne : la cloche, ou une push (app ouverte, derrière, ou lancée par elle). Le moteur dit
+ * où elle mène (`extensions.notificationTap`), l'app y va. Un appui répété sur la même pendant qu'elle se résout ne navigue
+ * qu'une fois.
  */
-export function useOpenNotification(): (n: OpenableNotification & { id?: string }, origin: NotificationOrigin) => Promise<void> {
+export function useOpenNotification(): (n: OpenableNotification, from: NotificationTapFrom) => Promise<void> {
   const router = useRouter();
-  const qc = useQueryClient();
-  const session = useAppSession();
+  const lang = useViewLanguage();
   const pending = useRef<string | null>(null);
-  const serverUrl = session.serverUrl ?? "";
-  const token = session.token ?? "";
-
-  const ports = useMemo<NotificationOpenPorts>(() => {
-    const rawLookup = libraryTitleLookup(serverUrl, token);
-    const lookupTitle: LibraryTitleLookup = (mediaType, tmdbId) =>
-      qc.fetchQuery({
-        queryKey: ["notification-title", serverUrl, mediaType, tmdbId],
-        queryFn: () => rawLookup(mediaType, tmdbId),
-        staleTime: TITLE_LOOKUP_STALE_MS,
-      });
-    // Une feuille ouverte resterait par-dessus la page qui arrive.
-    const open = (route: string | null) => { closeSheets(); openNotificationRoute(router, route); };
-    return {
-      goTo: open,
-      openOnDevice: (itemId) => open(itemId === null ? "/on-device" : onDeviceItemRoute(itemId)),
-      openFamilyPoster: (invitationId) => { closeSheets(); openFamilyPoster(router, invitationId); },
-      loadPlugins: async () => {
-        if (!serverUrl || !token) return [];
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        try {
-          const plugins = await Promise.race([
-            qc.ensureQueryData(activePluginsQueryOptions(serverUrl, token)),
-            new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("plugins timeout")), PLUGIN_META_TIMEOUT_MS); }),
-          ]);
-          return toNotifPluginMeta(plugins);
-        } finally {
-          if (timer) clearTimeout(timer);
-        }
-      },
-      lookupTitle,
-    };
-  }, [router, qc, serverUrl, token]);
-
-  return useCallback(async (n, origin) => {
-    const key = n.id ?? null;
+  return useCallback(async ({ id, type, refId, target, itemId }, from) => {
+    const key = id ?? null;
     if (key && pending.current === key) return;
     pending.current = key;
     try {
-      await openNotification(n, origin, ports);
+      const door = await whenCoreDoorSettled();
+      const answer = door ? await askCore(door, { domain: "extensions", type: "notificationTap", kind: type ?? "", refId: refId ?? null, target: target ?? null, itemId: itemId ?? null, from, lang }) : null;
+      const to = answer?.ok ? answer.data : from === "push" ? HOME : null;
+      if (!to || to.kind === "nowhere") return;
+      // Une feuille ouverte resterait par-dessus la page qui arrive.
+      closeSheets();
+      if (to.kind === "familyPoster") openFamilyPoster(router, to.invitationId);
+      else openNotificationRoute(router, to.route);
     } finally {
       if (pending.current === key) pending.current = null;
     }
-  }, [ports]);
+  }, [router, lang]);
 }
