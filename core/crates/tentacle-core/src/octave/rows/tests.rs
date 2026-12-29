@@ -281,18 +281,18 @@ fn a_server_that_cannot_match_changes_nothing_and_nothing_is_asked() {
 #[test]
 fn a_gesture_is_not_a_list_and_a_failure_is_not_an_absence() {
     let host = TestHost::with_server_session();
+    let provider = || host.ask(json!({ "domain": "octave", "type": "extension", "call": "provider" }));
+    // Un démarrage sans réseau : le serveur n'a rien dit de lui, l'extension d'hier reste à l'écran.
+    let unknown = provider();
+    assert_eq!(unknown["status"], "refused", "{unknown}");
     declares(&host, &["music.library"]);
     let refused = host
         .ask(json!({ "domain": "octave", "type": "musicRows", "call": "setFavorite", "id": "1", "favorite": true }));
     assert_eq!(refused["code"], "octave_invalid_input", "{refused}");
     // La liste des extensions n'a pas répondu : on ne sait pas, ce n'est pas « aucune ».
-    let provider = host.ask(json!({ "domain": "octave", "type": "extension", "call": "provider" }));
-    assert_eq!(provider["status"], "refused", "{provider}");
+    let silent = provider();
+    assert_eq!(silent["status"], "refused", "{silent}");
     host.http.json(HttpMethod::Get, "/api/plugins/active", 200, "[]");
-    let provider = host.ask(json!({ "domain": "octave", "type": "extension", "call": "provider" }));
-    assert_eq!(
-        (&provider["status"], &provider["data"]),
-        (&json!("ok"), &Value::Null),
-        "{provider}"
-    );
+    let none = provider();
+    assert_eq!((&none["status"], &none["data"]), (&json!("ok"), &Value::Null), "{none}");
 }

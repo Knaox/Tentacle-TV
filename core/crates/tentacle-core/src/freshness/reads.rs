@@ -6,8 +6,10 @@
 //! `.at_launch()` (gardée pour l'ouverture).
 
 use super::Subject::*;
+use super::reads_octave::OCTAVE;
 use super::{Subject, Titles};
 
+#[derive(Clone, Copy)]
 pub struct Read {
     pub key: &'static str,
     /// `None` : la réponse ne dépend que de la question.
@@ -19,7 +21,7 @@ pub struct Read {
     pub named: Option<&'static str>,
 }
 
-const fn read(key: &'static str, fresh_s: u32, about: &'static [Subject]) -> Read {
+pub(super) const fn read(key: &'static str, fresh_s: u32, about: &'static [Subject]) -> Read {
     Read {
         key,
         fresh_s: Some(fresh_s),
@@ -31,7 +33,7 @@ const fn read(key: &'static str, fresh_s: u32, about: &'static [Subject]) -> Rea
 }
 
 /// Une règle pure : la même question a toujours la même réponse.
-const fn rule(key: &'static str) -> Read {
+pub(super) const fn rule(key: &'static str) -> Read {
     Read {
         fresh_s: None,
         ..read(key, 0, &[])
@@ -54,12 +56,12 @@ impl Read {
         self
     }
 
-    const fn named(mut self, field: &'static str) -> Self {
+    pub(super) const fn named(mut self, field: &'static str) -> Self {
         self.named = Some(field);
         self
     }
 
-    const fn at_launch(mut self) -> Self {
+    pub(super) const fn at_launch(mut self) -> Self {
         self.launch = true;
         self
     }
@@ -67,7 +69,24 @@ impl Read {
 
 const HOUR: u32 = 3_600;
 
-pub const READS: &[Read] = &[
+/// Toutes : celles d'Octave ont leur fichier.
+pub const READS: &[Read] = &joined::<{ MAIN.len() + OCTAVE.len() }>(MAIN, OCTAVE);
+
+const fn joined<const N: usize>(first: &[Read], second: &[Read]) -> [Read; N] {
+    let mut all = [first[0]; N];
+    let mut at = 0;
+    while at < N {
+        all[at] = if at < first.len() {
+            first[at]
+        } else {
+            second[at - first.len()]
+        };
+        at += 1;
+    }
+    all
+}
+
+const MAIN: &[Read] = &[
     rule("text"),
     // ── l'accueil
     read("library.homePage", 30, &[Home, Featured, Libraries, Server]).at_launch(),
@@ -279,73 +298,6 @@ pub const READS: &[Read] = &[
     // Une échéance qui se compte en minutes.
     read("offline.deletionText", 30, &[]),
     read("offline.keepCapabilities", 60, &[Rights, Server]),
-    // ── Octave
-    read("octave.playlistSharing", 60, &[Server, Rights]),
-    read("octave.music:status", 60, &[MusicLibrary]),
-    read("octave.music:home", 60, &[MusicLibrary, MusicPlaylists]).at_launch(),
-    read("octave.music:albums", 60, &[MusicLibrary]),
-    read("octave.music:album", 60, &[MusicLibrary]),
-    read("octave.music:artists", 60, &[MusicLibrary]),
-    read("octave.music:artist", 60, &[MusicLibrary]),
-    read("octave.music:search", 60, &[MusicLibrary]),
-    read("octave.music:byMbid", 60, &[MusicLibrary]),
-    read("octave.music:source", 60, &[]),
-    read("octave.music:liked", 30, &[MusicLikes, MusicLibrary]),
-    read("octave.music:playlists", 60, &[MusicPlaylists]),
-    read("octave.music:playlist", 30, &[MusicPlaylists, MusicLibrary]).named("id"),
-    read("octave.music:listPrefs", 30, &[MusicOrders]).named("key"),
-    read("octave.music:playlistMembers", 15, &[MusicPlaylists]).named("id"),
-    read("octave.music:playlistMemberCandidates", 60, &[]),
-    read("octave.music:playlistShare", 15, &[Sharing]),
-    read("octave.music:enrich", 60, &[MusicEnrich]).named("id"),
-    read(
-        "octave.music:shelves",
-        60,
-        &[MusicShelves, MusicPlaylists, MusicLibrary],
-    ),
-    read("octave.music:searchHistory", 30, &[MusicSearches]),
-    read("octave.orderPending", 5, &[MusicOrders]),
-    read("octave.pageSuggestions", 60, &[MusicPlaylists]),
-    // Les mêmes, leurs rangées prêtes à dessiner (`octave/rows`) : ce qu'une page demande.
-    read("octave.musicRows:home", 60, &[MusicLibrary, MusicPlaylists]).at_launch(),
-    read("octave.musicRows:albums", 60, &[MusicLibrary]),
-    read("octave.musicRows:album", 60, &[MusicLibrary]),
-    read("octave.musicRows:artists", 60, &[MusicLibrary]),
-    read("octave.musicRows:artist", 60, &[MusicLibrary]),
-    read("octave.musicRows:search", 60, &[MusicLibrary]),
-    read("octave.musicRows:byMbid", 60, &[MusicLibrary]),
-    read("octave.musicRows:liked", 30, &[MusicLikes, MusicLibrary]),
-    read("octave.musicRows:playlists", 60, &[MusicPlaylists]),
-    read("octave.musicRows:playlist", 30, &[MusicPlaylists, MusicLibrary]).named("id"),
-    read(
-        "octave.musicRows:shelves",
-        60,
-        &[MusicShelves, MusicPlaylists, MusicLibrary],
-    ),
-    read("octave.musicRows:enrich", 60, &[MusicEnrich]).named("id"),
-    // L'extension de musique : qui elle est, ce qu'elle a ailleurs. Ses rangées disent ce que la bibliothèque a : elles se
-    // relisent quand elle change, sans rien redemander à l'extension (`rows/memory.rs`).
-    read("octave.extension:provider", 300, &[Extensions]).at_launch(),
-    read("octave.extension:sectionLabel", 300, &[Extensions]),
-    read("octave.extension:pending", 60, &[MusicPending, Extensions]),
-    read("octave.extension:album", 60, &[Extensions]),
-    read("octave.extension:artist", 60, &[Extensions]),
-    read("octave.extension:playlist", 300, &[Extensions]),
-    read("octave.extension:moods", 300, &[Extensions]),
-    read("octave.extension:mood", 300, &[Extensions]),
-    read("octave.extension:search", 60, &[]),
-    read("octave.extension:suggest", 60, &[]),
-    read("octave.extension:radio", 60, &[]),
-    rule("octave.extension:searchMerge"),
-    read("octave.extensionRows:pending", 60, &[MusicPending, Extensions]),
-    read("octave.extensionRows:album", 60, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:artist", 60, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:playlist", 300, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:moods", 300, &[Extensions]),
-    read("octave.extensionRows:mood", 300, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:search", 60, &[MusicLibrary]),
-    read("octave.waitingOwned", 60, &[MusicPending, MusicLibrary]),
-    read("octave.artworkAccess", 3_600, &[Server]),
     // ── l'administration
     read("admin.overview", 10, &[Administration]),
     read("admin.activity", 10, &[Administration]),

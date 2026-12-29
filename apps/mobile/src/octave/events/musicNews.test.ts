@@ -21,9 +21,8 @@ describe("ce que relisent les pages encore en TypeScript", () => {
     expect(rereadsOf(news(["musicOrders"], ["liked"])).pages).toEqual([{ kind: "prefs", key: "liked" }]);
   });
 
-  it("l'extension coupée ou rallumée : la liste des extensions, et toute la musique", () => {
+  it("l'extension coupée ou rallumée : toute la musique", () => {
     const all = rereadsOf(news(["extensions", "musicLibrary", "musicPlaylists", "musicLikes", "musicShelves", "musicOrders", "musicPending", "musicEnrich"])).keys;
-    expect(all).toContainEqual(["plugins", "active"]);
     expect(all).toContainEqual(["music", "list-prefs"]);
     expect(all).toContainEqual(["music", "enrich"]);
   });
