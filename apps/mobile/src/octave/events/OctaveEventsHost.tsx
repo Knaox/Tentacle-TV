@@ -8,8 +8,9 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  clearLikeOverride, patchFavorites, refreshIdleOrderPage, setClientFetchAnnounced, useCoreEvent, useMusicCapability, useServerCapability, withFavorites, type OrderPage,
+  patchFavorites, refreshIdleOrderPage, setClientFetchAnnounced, useCoreEvent, useMusicCapability, useServerCapability, withFavorites, type OrderPage,
 } from "@tentacle-tv/api-client";
+import { clearHeart } from "../gestures/hearts";
 import { rereadsOf } from "./musicNews";
 
 export function OctaveEventsHost() {
@@ -25,7 +26,7 @@ export function OctaveEventsHost() {
     const hearts = new Map(changes.map(({ jellyfinId, favorite }) => [jellyfinId, favorite]));
     patchFavorites(qc, hearts);
     qc.setQueriesData({ predicate: ({ queryKey }) => queryKey[0] === "core" && (queryKey[1] as { domain?: string } | null)?.domain === "octave" }, (data: unknown) => withFavorites(data, hearts));
-    for (const { jellyfinId } of changes) clearLikeOverride(`jf:${jellyfinId}`);
+    for (const { jellyfinId } of changes) clearHeart(`jf:${jellyfinId}`);
   });
   // Les requêtes que l'extension confie à CE téléphone, c'est le moteur qui les exécute ; ce qui lui parle encore d'ici se dit
   // capable d'en recevoir la réponse.

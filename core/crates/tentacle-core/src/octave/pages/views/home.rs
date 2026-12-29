@@ -105,7 +105,7 @@ fn name_of(value: &Value) -> Option<String> {
 }
 
 /// Quatre pochettes DISTINCTES, sinon la première seule (`mixMosaic`).
-fn mosaic(tracks: &[Value]) -> Vec<HomeCover> {
+pub(in crate::octave) fn mosaic(tracks: &[Value]) -> Vec<HomeCover> {
     let mut covers: Vec<HomeCover> = Vec::new();
     for track in tracks {
         let Some(url) = track["artworkUrl"].as_str().filter(|url| !url.is_empty()) else {
@@ -126,15 +126,28 @@ fn mosaic(tracks: &[Value]) -> Vec<HomeCover> {
     covers
 }
 
+/// Le mix d'un artiste : son nom.
+pub(in crate::octave) fn mix_artist(raw: &Value) -> Option<String> {
+    name_of(&raw["artist"]).filter(|_| raw["kind"] == "artist")
+}
+
+/// Les artistes d'un mix, sous son nom.
+pub(in crate::octave) fn mix_subtitle(raw: &Value) -> String {
+    let names = raw["artistNames"].as_array().into_iter().flatten();
+    names
+        .filter_map(Value::as_str)
+        .take(MIX_ARTISTS)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 fn mix(mut raw: Value) -> Option<HomeMix> {
     let id = raw["id"].as_str()?.to_owned();
     let tracks = taken(&mut raw["tracks"]);
-    let names = raw["artistNames"].as_array().into_iter().flatten();
-    let names: Vec<&str> = names.filter_map(Value::as_str).take(MIX_ARTISTS).collect();
     Some(HomeMix {
         context_id: format!("home:mix:{id}"),
-        artist: name_of(&raw["artist"]).filter(|_| raw["kind"] == "artist"),
-        subtitle: names.join(", "),
+        artist: mix_artist(&raw),
+        subtitle: mix_subtitle(&raw),
         covers: mosaic(&tracks),
         tracks,
         id,

@@ -1,0 +1,16 @@
+{"cases":[
+{"name":"notes 0","input":null,"expected":[]},
+{"name":"notes 1","input":"","expected":[]},
+{"name":"notes 2","input":"  \n ","expected":[]},
+{"name":"notes 3","input":"Libre de droit.","expected":[[{"text":"Libre de droit.","url":null}]]},
+{"name":"notes 4","input":"Source : https://exemple.org/a.\n\n  Licence CC-BY (http://x.y/z)  ","expected":[[{"text":"Source : ","url":null},{"text":"https://exemple.org/a","url":"https://exemple.org/a"},{"text":".","url":null}],[{"text":"Licence CC-BY (","url":null},{"text":"http://x.y/z","url":"http://x.y/z"},{"text":")","url":null}]]},
+{"name":"notes 5","input":"https://a.b/c?d=e&f=(g)","expected":[[{"text":"https://a.b/c?d=e&f=(g","url":"https://a.b/c?d=e&f=(g"},{"text":")","url":null}]]},
+{"name":"notes 6","input":"« https://a.b/c » fin","expected":[[{"text":"« ","url":null},{"text":"https://a.b/c","url":"https://a.b/c"},{"text":" » fin","url":null}]]},
+{"name":"notes 7","input":"Deux https://a.b, https://c.d ; fin","expected":[[{"text":"Deux ","url":null},{"text":"https://a.b","url":"https://a.b"},{"text":", ","url":null},{"text":"https://c.d","url":"https://c.d"},{"text":" ; fin","url":null}]]},
+{"name":"notes 8","input":"http://","expected":[[{"text":"http://","url":null}]]},
+{"name":"notes 9","input":"voir https:// puis rien","expected":[[{"text":"voir https:// puis rien","url":null}]]},
+{"name":"notes 10","input":"a\r\nb\r\n\r\nc","expected":[[{"text":"a","url":null}],[{"text":"b","url":null}],[{"text":"c","url":null}]]},
+{"name":"notes 11","input":"https://é.fr/ñ!?","expected":[[{"text":"https://é.fr/ñ","url":"https://é.fr/ñ"},{"text":"!?","url":null}]]},
+{"name":"notes 12","input":"<https://a.b>","expected":[[{"text":"<","url":null},{"text":"https://a.b","url":"https://a.b"},{"text":">","url":null}]]},
+{"name":"notes 13","input":"texte https://a.b/c). suite https://a.b/d","expected":[[{"text":"texte ","url":null},{"text":"https://a.b/c","url":"https://a.b/c"},{"text":"). suite ","url":null},{"text":"https://a.b/d","url":"https://a.b/d"}]]}
+]}
