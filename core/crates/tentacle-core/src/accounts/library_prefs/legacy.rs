@@ -4,8 +4,8 @@
 //! se fait sans réseau. La base pas encore ouverte : la fois suivante.
 //!
 //! ⚠️ Ces clés traversent : elles sont celles que les appareils ont déjà. Seule la file se vide, une fois reprise.
-use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 
 use super::pick::ItemTrackPref;
 use super::queue::{PendingPref, ServerPref, TrackValues};
@@ -24,7 +24,7 @@ fn no_subtitles() -> String {
 }
 
 /// Une ligne de l'app d'avant ; `reset` : la préférence était retirée.
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Row {
     library_id: String,
