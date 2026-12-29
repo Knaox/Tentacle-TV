@@ -222,6 +222,10 @@ pub(super) fn request_of(call: &MusicCall) -> ServerRequest {
                 _ => get(base),
             }
         }
+        MusicCall::ByMbid { recordings } => {
+            write(Post, "/api/music/by-mbid", Some(json!({ "recordings": recordings })))
+        }
+        MusicCall::Match { request } => write(Post, "/api/music/match", Some(request.clone())),
         MusicCall::SearchHistory => get("/api/music/search-history"),
         MusicCall::SearchHistoryAdd { body } => write(Post, "/api/music/search-history", Some(body.clone())),
         MusicCall::SearchHistoryForget { body } => write(Post, "/api/music/search-history/forget", Some(body.clone())),

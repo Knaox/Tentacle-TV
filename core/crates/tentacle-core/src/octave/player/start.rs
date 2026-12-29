@@ -161,7 +161,7 @@ fn refuse_in_queue(octave: &mut OctaveState, fx: &mut Vec<Effect>, key: &str, re
         reason: Some(reason.to_owned()),
     };
     if !octave.book.announce([(key.to_owned(), patch)]).is_empty() {
-        fx.push(Effect::Learned(key.to_owned()));
+        fx.push(Effect::Learned(vec![key.to_owned()]));
     }
 }
 

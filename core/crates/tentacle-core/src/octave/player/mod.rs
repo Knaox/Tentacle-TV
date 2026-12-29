@@ -150,5 +150,5 @@ pub enum Effect {
     /// Un geste a visé un titre indisponible : chaque application le dit.
     Unavailable(Option<TrackRef>),
     /// La lisibilité de ce titre a été apprise.
-    Learned(String),
+    Learned(Vec<String>),
 }

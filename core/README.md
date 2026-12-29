@@ -68,6 +68,9 @@ bureau (`QueryKey`) : une ligne dans `views.rs` (contrôlé par `tentacle-client
 
 - `freshness/table` : le tableau, lu une fois ; `freshness/launch` : ce qui s'est gardé pour l'ouverture ;
 - évènement `freshness/stale` : ce qui vient de se périmer ; `freshness/everything` : tout (un autre compte).
+- la musique du serveur (`music:*` du canal des comptes) passe par `freshness/music.rs` : rafales réunies, tout relu une fois
+  après une coupure. Une annonce qui NOMME sa playlist ou sa liste (`names`) ne périme que les lectures qui la nomment
+  (`.named("id")` dans `reads.rs`), et celles qui parlent de toutes.
 
 Le mobile l'applique à React Query (`packages/api-client/src/core/data/`), le bureau à son cache
 (`tentacle-gpui-kit/src/engine/policy.rs`).
