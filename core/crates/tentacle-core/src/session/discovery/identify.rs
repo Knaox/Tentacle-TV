@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::find::{FoundJellyfin, FoundServer, TriedAddress, locate_jellyfin, remember};
+use super::words::{Words, address_words};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::host::Platform;
@@ -51,7 +52,7 @@ pub struct JellyfinProblem {
     pub version: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "ConnectIdentified")]
 pub struct Identified {
@@ -77,6 +78,8 @@ pub struct Identified {
     pub min_version: String,
     /// La connexion directe à Jellyfin existe-t-elle ICI ? Faux sur le web.
     pub direct_offered: bool,
+    /// Rien de trouvé : pourquoi, en phrases à dire l'une après l'autre.
+    pub words: Vec<Words>,
 }
 
 /// Le direct existe-t-il ici ? Mobile, TV, bureau : s'il est COMPILÉ (`direct_gate`, H-11) ; le
@@ -180,6 +183,7 @@ pub async fn identify(context: &CoreContext, address: &str) -> Result<Identified
         tried,
         min_version,
         direct_offered,
+        words: Vec::new(),
     };
     if tentacle.success {
         identified.kind = AddressKind::Tentacle;
@@ -199,6 +203,7 @@ pub async fn identify(context: &CoreContext, address: &str) -> Result<Identified
         _ => {
             identified.jellyfin_problem = jellyfin_problem(&identified.tried);
             identified.cause = Some(failure_cause(identified.tentacle_error_key, &identified.tried));
+            identified.words = address_words(&identified);
         }
     }
     Ok(identified)

@@ -6,7 +6,6 @@ import type { PairedDevice } from "@tentacle-tv/core/generated/PairedDevice";
 import { Bone, Button, Caption, EmptyLine, Panel, Row } from "@/kit";
 import { toast } from "@/kit/shell";
 import { ConfirmSheet } from "@/quickConnect/ConfirmSheet";
-import { useNewcomers } from "@/quickConnect/justConnected";
 import { refusalText } from "@/quickConnect/refusalWords";
 
 const DEVICES = { domain: "accounts", type: "pairedDevices" } as const;
@@ -15,7 +14,6 @@ const DEVICES = { domain: "accounts", type: "pairedDevices" } as const;
 export function PairedDevices() {
   const { t } = useTranslation(["pairing", "common"]);
   const devices = useCoreQuery(DEVICES, { select: (answer) => answer.devices });
-  useNewcomers(devices.reload);
   const [asked, setAsked] = useState<PairedDevice | null>(null);
   const revoke = useCoreGesture({
     ask: (id: string) => ({ domain: "accounts", type: "revokeDevice", id }) as const,

@@ -22,12 +22,14 @@ import { followEngineOffline, subscribeOfflineChanged } from "../offline/engineR
 import { wasRefusedOffline } from "../offline/engine/refusedReads";
 import { followEngineSession, openSession } from "../session/engineSession";
 import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
+import { followAccountAccess } from "../accountAccess/accountAccessStore";
 import { markCoreLaunched } from "./coreLaunch";
 import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "./deviceIdentity";
 import { carryEngineChannel } from "./engineChannel";
 import { bindEngineLooks } from "./engineLooks";
 import { bindEngineStills } from "./engineStills";
 import { followLiveLibrary } from "./liveWatch";
+import { followOldReads } from "./oldReads";
 
 let booted = false;
 
@@ -51,6 +53,8 @@ function boot(): void {
   bindEngineStills();
   carryEngineChannel();
   followLiveLibrary();
+  followOldReads(queryClient);
+  followAccountAccess();
   // Le banc de la porte : jamais dans l'app livrée, l'adresse se pose à la construction (`coreBench.ts`).
   const benchSink = process.env.EXPO_PUBLIC_CORE_BENCH;
   if (benchSink) void import("./coreBench").then(({ runCoreBench }) => runCoreBench(benchSink));

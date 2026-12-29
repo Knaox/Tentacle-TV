@@ -6,8 +6,8 @@ use ts_rs::TS;
 use super::kept::{KeptSeries, as_catalog, size_of};
 use crate::offline::engine::listing::OfflineListEntry;
 use crate::offline::engine::rows::OfflineVariant;
-use crate::offline::intents::title_build::size_text;
 use crate::offline::rules::catalog::{KeptLine, group_watch_state, kept_line, series_key_of_entry, watch_state_of};
+use crate::text::measure::size_text;
 
 /// Un titre prêt, ou une série gardée.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

@@ -3,7 +3,7 @@
 //! modifié » dessous. Le compte Jellyfin change par le moteur (`accounts/accountAction` ›
 //! `changePassword`) ; rien n'est gardé ici, les champs se vident après.
 use gpui::{AppContext, Context, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, px};
-use tentacle_client::{AccountActionIntent, AccountsIntent};
+use tentacle_client::{AccountActionIntent, AccountsIntent, PASSWORD_MIN};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton};
 use tentacle_gpui_kit::{Icon, engine, t, theme};
 
@@ -33,7 +33,7 @@ impl PasswordForm {
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (current, next, confirm) = (self.current.value(cx), self.next.value(cx), self.confirm.value(cx));
-        let refusal = if next.chars().count() < 6 {
+        let refusal = if next.chars().count() < PASSWORD_MIN as usize {
             Some(t!("preferences:passwordTooShort"))
         } else if next != confirm {
             Some(t!("preferences:passwordMismatch"))

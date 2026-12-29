@@ -113,17 +113,6 @@ describe("la connexion, telle que le moteur la dit", () => {
     expect(said()).toEqual(["suspect", "probe"]);
   });
 
-  it("ce qui joue ne se dit qu'au changement", async () => {
-    await open();
-    const { setKeptVideoPlaying } = await import("./probeQuiet");
-    setKeptVideoPlaying(false);
-    setKeptVideoPlaying(true);
-    setKeptVideoPlaying(true);
-    setKeptVideoPlaying(false);
-    await settle();
-    expect(h.asked.map(({ playing }) => playing)).toEqual([{ keptVideo: true }, { keptVideo: false }]);
-  });
-
   it("la fin d'une migration prévient ceux qui relisent", async () => {
     const store = await open();
     const ended = vi.fn();

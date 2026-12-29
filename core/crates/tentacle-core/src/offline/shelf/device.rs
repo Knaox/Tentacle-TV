@@ -12,9 +12,9 @@ use super::watch;
 use crate::context::CoreContext;
 use crate::offline::engine::listing::OfflineListEntry;
 use crate::offline::engine::rows::OfflineStatus;
-use crate::offline::intents::title_build::size_text;
 use crate::offline::rules::connectivity::OfflineTransferWait;
 use crate::offline::runtime::device as platform;
+use crate::text::measure::size_text;
 
 /// Le haut de la page.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

@@ -8,8 +8,10 @@ use ts_rs::TS;
 use super::contract::{
     AccountAccessState, AccountConnectRefusalBody, account_access_refusal_of, account_connect_refusal_of,
 };
+use super::page::{self, AccountAccessPageView};
 use super::rule::{AccountAccessPolicy, account_access_of, next_schedule_change};
 use super::view::{AccountAccessView, account_access_view};
+use crate::context::CoreContext;
 
 /// Un changement d'heure à venir (ou passé) du fuseau.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, TS)]
@@ -64,6 +66,8 @@ pub enum AccessIntent {
         #[ts(type = "unknown")]
         body: Value,
     },
+    /// La page du compte de la session, s'il est bloqué, prête à dessiner : relue à chaque évènement `accounts/access`.
+    AccessPage { lang: String, zone: ZoneSpec },
 }
 
 /// L'état d'accès, et le prochain instant où il bascule (de quoi poser un minuteur).
@@ -93,11 +97,13 @@ pub enum AccessAnswer {
     AccessOf(AccessReading),
     AccessView(Option<Box<AccountAccessView>>),
     AccessRefusal(AccessRefusalReading),
+    /// `null` : le compte peut se servir de Tentacle, l'app se montre.
+    AccessPage(Option<Box<AccountAccessPageView>>),
 }
 
-pub fn handle_access(intent: AccessIntent, now_ms: i64) -> AccessAnswer {
+pub async fn handle_access(context: &CoreContext, intent: AccessIntent) -> AccessAnswer {
     #[allow(clippy::cast_precision_loss)]
-    let now = now_ms as f64;
+    let now = context.now_ms() as f64;
     match intent {
         AccessIntent::AccessOf { policy, zone } => {
             let zone = |ms: f64| zone.offset_at(ms);
@@ -114,5 +120,8 @@ pub fn handle_access(intent: AccessIntent, now_ms: i64) -> AccessAnswer {
             blocked: account_access_refusal_of(&body),
             connect: account_connect_refusal_of(&body),
         }),
+        AccessIntent::AccessPage { lang, zone } => {
+            AccessAnswer::AccessPage(page::read(context, &zone, &lang).await.map(Box::new))
+        }
     }
 }

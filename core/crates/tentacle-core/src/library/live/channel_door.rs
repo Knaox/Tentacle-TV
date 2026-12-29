@@ -131,6 +131,14 @@ pub(super) fn app_away(context: &CoreContext, away: bool) {
     }
 }
 
+/// Le serveur avait fermé le canal pour de bon (compte bloqué) ; revenu, il se rouvre pour qui s'en servait.
+pub(crate) fn reopen(context: &CoreContext) {
+    if !context.read_state(|channel: &ChannelUse| channel.away && !channel.relayed) {
+        server_channel::start(context);
+    }
+    settle(context);
+}
+
 pub(super) fn tell_status(context: &CoreContext, status: ChannelStatus) {
     let read = context.with_state(|channel: &mut ChannelUse| {
         // Les réponses d'une connexion coupée ne viendront plus.

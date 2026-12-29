@@ -1,11 +1,11 @@
 /**
- * L'affiche d'une invitation reçue, montée une fois à la racine : au lancement, en direct quand le serveur le dit, ou
+ * L'affiche d'une invitation reçue, montée une fois à la racine : au lancement, en direct quand le serveur le dit au moteur, ou
  * demandée par la cloche et les notifications (`requestFamilyPoster`). Le moteur choisit laquelle (`familyPoster`) ; un
  * lien ne fait que la désigner. Jamais sur le lecteur. Acceptée, elle laisse la place à « Bienvenue dans la famille ».
  */
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "expo-router";
-import { useCoreQuery, useFamilyLive, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useCoreQuery } from "@tentacle-tv/api-client";
 import type { FamilyInvitationReceived } from "@tentacle-tv/core/generated/FamilyInvitationReceived";
 import { SkinProvider } from "@/kit";
 import { whenNoModal } from "@/components/ui/modalGate";
@@ -15,18 +15,12 @@ import { useReportStartupOverlay } from "@/startup/useStartupOverlay";
 import { askFamily } from "../askFamily";
 import { clearFamilyPosterRequest, useFamilyPosterRequest } from "../familyPosterStore";
 import { PinInviteSheet } from "../pin/PinInviteSheet";
-import { useFamilyAvailability } from "../useFamilyAvailability";
 import { InvitationSheet } from "./InvitationSheet";
 
 const FAMILY_PAGE = "/family";
 
 export function FamilyInvitationHost() {
   const { mode } = useAppSession();
-  const { available } = useFamilyAvailability();
-  const { storage } = useTentacleConfig();
-  // La Famille a changé ailleurs : le moteur relit ce qui se montre.
-  const changed = useCallback(() => void askFamily({ domain: "family", type: "familyChanged" }), []);
-  useFamilyLive({ token: storage.getItem("tentacle_token"), enabled: available, onChange: changed });
 
   const requestedId = useFamilyPosterRequest();
   const [dismissed, setDismissed] = useState<string[]>([]);

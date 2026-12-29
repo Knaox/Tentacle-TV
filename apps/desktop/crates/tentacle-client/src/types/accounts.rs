@@ -29,7 +29,7 @@ pub use tentacle_core::accounts::playback_prefs::{
 };
 // ── comptes : Compte et sécurité (mot de passe, suppression du compte).
 pub use tentacle_core::accounts::account_actions::{
-    AccountActionAnswer, AccountActionIntent, LinkedAccounts, PairedDevice,
+    AccountActionAnswer, AccountActionIntent, LinkedAccounts, PASSWORD_MIN, PairedDevice,
 };
 pub use tentacle_core::accounts::library_prefs::{
     LibraryPreference, LibraryPrefsAnswer, LibraryPrefsIntent, LibraryPrefsSyncReport, TrackLibrary,

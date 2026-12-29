@@ -62,7 +62,5 @@ export async function restoreEntry(): Promise<void> {
   const answer = await askSession({ domain: "connect", type: "entry" });
   if (!answer.ok) return;
   const { start } = answer.data;
-  if (start.kind !== "direct") return;
-  const known = (await offeredServers()).find((server) => server.address === start.serverUrl);
-  setJellyfinTarget({ baseUrl: start.serverUrl, name: known?.name ?? null, version: known?.version ?? null });
+  if (start.kind === "direct") setJellyfinTarget({ baseUrl: start.serverUrl, name: start.name, version: start.version });
 }

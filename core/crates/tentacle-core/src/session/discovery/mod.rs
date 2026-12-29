@@ -15,6 +15,7 @@
 //!   comme serveur Tentacle ET comme Jellyfin, ce qu'elle est (`identify`) ;
 //! - `publicUsers` : les comptes que le serveur montre (`/Users/Public`) ;
 //! - `quickConnectEnabled` : Quick Connect est-il ouvert (`/QuickConnect/Enabled`) ?
+//! - `failureWords` : ce qui n'a pas marché, en mots (`words`).
 //!
 //! Se connecter ensuite, c'est la session (`session/loginDirect`,
 //! `session/quickConnectStart`) puis `accounts/directRemember`.
@@ -31,6 +32,7 @@ mod identify_tests;
 mod network;
 mod public;
 mod rank;
+mod words;
 
 /// Le direct existe-t-il ici (compilé, plateforme) ? Lu aussi par l'écran des nouveautés.
 pub(crate) use identify::direct_offered_here;
@@ -49,6 +51,7 @@ pub use identify::{AddressKind, Identified, JellyfinProblem};
 pub use network::{DISCOVERY_PORT, NetworkServer};
 pub use public::PublicUser;
 pub use rank::{AddressScore, MIN_JELLYFIN_VERSION};
+pub use words::{Failure, FailureWords, Place, Words};
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -80,6 +83,9 @@ pub enum ConnectIntent {
     /// Quick Connect est-il ouvert sur ce Jellyfin ?
     #[serde(rename = "quickConnectEnabled", rename_all = "camelCase")]
     QuickConnectEnabled { base_url: String },
+    /// Une connexion ou une inscription refusée, en mots.
+    #[serde(rename = "failureWords")]
+    FailureWords { failure: Failure, place: Place },
 }
 
 /// Un serveur proposé à l'écran : connu de l'appareil, annoncé sur le réseau, ou les deux.
@@ -125,6 +131,8 @@ pub enum ConnectAnswer {
     PublicUsers(Vec<PublicUser>),
     #[serde(rename = "quickConnectEnabled")]
     QuickConnectEnabled(bool),
+    #[serde(rename = "failureWords")]
+    FailureWords(FailureWords),
 }
 
 pub async fn handle(context: &CoreContext, intent: ConnectIntent) -> Result<ConnectAnswer, Refusal> {
@@ -158,6 +166,9 @@ pub async fn handle(context: &CoreContext, intent: ConnectIntent) -> Result<Conn
             public::quick_connect_enabled(context, &base_url)
                 .await
                 .map(ConnectAnswer::QuickConnectEnabled)
+        }
+        ConnectIntent::FailureWords { failure, place } => {
+            Ok(ConnectAnswer::FailureWords(words::failure_words(&failure, place)))
         }
     }
 }

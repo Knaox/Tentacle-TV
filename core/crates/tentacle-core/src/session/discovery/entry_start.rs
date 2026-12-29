@@ -19,10 +19,23 @@ pub enum EntryStart {
     Picker,
     /// La connexion du serveur Tentacle réglé.
     Server { server_url: String },
-    /// La connexion directe de ce Jellyfin, sur l'adresse exacte du dernier compte employé.
-    Direct { server_url: String },
+    /// La connexion directe de ce Jellyfin, sur l'adresse exacte du dernier compte employé ; son nom et sa version, si
+    /// l'appareil les sait.
+    Direct {
+        server_url: String,
+        name: Option<String>,
+        version: Option<String>,
+    },
     /// Le champ « votre serveur ».
     Choose,
+}
+
+/// Un Jellyfin que l'appareil a retenu.
+#[derive(Clone, Debug, Default)]
+pub struct KnownJellyfin {
+    pub url: String,
+    pub name: Option<String>,
+    pub version: Option<String>,
 }
 
 /// Ce que l'appareil sait au moment d'ouvrir la connexion.
@@ -33,7 +46,7 @@ pub struct EntryFacts {
     /// Le serveur Tentacle réglé.
     pub server_url: Option<String>,
     /// Le Jellyfin du compte direct à reconnecter (plus aucun compte connecté).
-    pub reconnect_url: Option<String>,
+    pub reconnect: Option<KnownJellyfin>,
     /// La dernière session ouverte sur l'appareil.
     pub last_mode: Option<SessionMode>,
 }
@@ -49,9 +62,13 @@ pub fn entry_start(facts: EntryFacts) -> EntryStart {
         return EntryStart::Picker;
     }
     let direct = facts
-        .reconnect_url
+        .reconnect
         .filter(|_| facts.direct_offered)
-        .map(|server_url| EntryStart::Direct { server_url });
+        .map(|known| EntryStart::Direct {
+            server_url: known.url,
+            name: known.name,
+            version: known.version,
+        });
     direct.or(server).unwrap_or(EntryStart::Choose)
 }
 
@@ -67,7 +84,11 @@ mod tests {
             direct_offered: true,
             picker: false,
             server_url: Some(TENTACLE.to_owned()),
-            reconnect_url: Some(JELLYFIN.to_owned()),
+            reconnect: Some(KnownJellyfin {
+                url: JELLYFIN.to_owned(),
+                name: Some("Maison".to_owned()),
+                version: None,
+            }),
             last_mode,
         }
     }
@@ -92,6 +113,8 @@ mod tests {
     fn leaving_a_direct_session_reopens_its_jellyfin_or_the_picker() {
         let direct = EntryStart::Direct {
             server_url: JELLYFIN.to_owned(),
+            name: Some("Maison".to_owned()),
+            version: None,
         };
         assert_eq!(entry_start(facts(Some(SessionMode::Direct))), direct);
         assert_eq!(

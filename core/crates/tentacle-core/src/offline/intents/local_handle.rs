@@ -99,6 +99,7 @@ fn progressed(context: &CoreContext) {
 fn now_playing(context: &CoreContext, change: impl FnOnce(&mut Option<String>)) -> Result<(), Refusal> {
     with_base(context, |_| Ok(()))?;
     context.with_state(|state: &mut OfflineState| change(&mut state.local.now_playing));
+    runtime::device::hush(context);
     Ok(())
 }
 

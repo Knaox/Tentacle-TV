@@ -8,6 +8,7 @@ use ts_rs::TS;
 
 use super::calendar::{CivilTime, civil_from_days, civil_time, days_from_civil};
 use super::clock::{media_clock, media_clock_ms};
+use super::measure::{DurationStyle, duration_text, rate_text, size_or_unknown};
 use super::when::{WhenStyle, format_day_text, format_when, is_french, month_long, month_short};
 use crate::family::iso_date::js_date_parse;
 use crate::playback::js_number::js_number_string;
@@ -38,6 +39,14 @@ pub struct WhenAsk {
 pub struct DayTextAsk {
     pub day: String,
     pub style: WhenStyle,
+}
+
+/// Une durée à écrire, en millisecondes, et comment.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DurationAsk {
+    pub ms: f64,
+    pub style: DurationStyle,
 }
 
 /// Un jour du calendrier (`month` : 1 à 12).
@@ -81,6 +90,22 @@ pub enum TextIntent {
         lang: String,
         items: Vec<DayTextAsk>,
     },
+    /// Des durées écrites dans la langue de l'app ; `null` : elle ne se compte pas.
+    DurationTexts {
+        lang: String,
+        items: Vec<DurationAsk>,
+    },
+    /// Des tailles en octets : « 4,8 Go », « 710 Mo » ; inconnue (`null`) : « Taille inconnue ».
+    SizeTexts {
+        lang: String,
+        bytes: Vec<Option<i64>>,
+    },
+    /// Des débits en octets par seconde : « 3 Mo/s » ; `null` : rien n'avance.
+    RateTexts {
+        lang: String,
+        #[serde(rename = "bytesPerSecond")]
+        bytes_per_second: Vec<Option<f64>>,
+    },
     MonthNames {
         lang: String,
     },
@@ -114,6 +139,9 @@ pub enum TextAnswer {
     MediaClocksMs(Vec<String>),
     WhenTexts(Vec<String>),
     DayTexts(Vec<Option<String>>),
+    DurationTexts(Vec<Option<String>>),
+    SizeTexts(Vec<String>),
+    RateTexts(Vec<Option<String>>),
     MonthNames(MonthNames),
     CivilTimes(Vec<CivilTime>),
     CivilDays(Vec<Option<CivilDay>>),
@@ -152,6 +180,19 @@ pub fn handle(intent: TextIntent) -> TextAnswer {
             items
                 .iter()
                 .map(|ask| format_day_text(&ask.day, &lang, ask.style))
+                .collect(),
+        ),
+        I::DurationTexts { lang, items } => A::DurationTexts(
+            (items.iter())
+                .map(|ask| duration_text(ask.ms, &lang, ask.style))
+                .collect(),
+        ),
+        I::SizeTexts { lang, bytes } => {
+            A::SizeTexts(bytes.into_iter().map(|bytes| size_or_unknown(bytes, &lang)).collect())
+        }
+        I::RateTexts { lang, bytes_per_second } => A::RateTexts(
+            (bytes_per_second.into_iter())
+                .map(|rate| rate_text(rate, &lang))
                 .collect(),
         ),
         I::MonthNames { lang } => {

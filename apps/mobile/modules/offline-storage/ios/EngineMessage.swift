@@ -16,6 +16,7 @@ struct EngineMessage {
   }
 
   func int(_ key: String) -> Int64? { (fields[key] as? NSNumber)?.int64Value }
+  func flag(_ key: String) -> Bool { fields[key] as? Bool ?? false }
   func text(_ key: String) -> String? { fields[key] as? String }
   func object(_ key: String) -> [String: Any]? { fields[key] as? [String: Any] }
 

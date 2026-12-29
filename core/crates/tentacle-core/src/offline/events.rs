@@ -32,6 +32,9 @@ pub struct OfflineTransferRequest {
     pub resume_from: i64,
     /// Oublier tout état de reprise attaché à ce `.part` (jeton de reprise d'iOS).
     pub forget_resume_state: bool,
+    /// « Wi-Fi seulement » : `false`, le système n'emmène jamais cette tâche sur les données mobiles, app endormie
+    /// comprise.
+    pub cellular: bool,
 }
 
 impl From<DriverRequest> for OfflineTransferRequest {
@@ -42,6 +45,7 @@ impl From<DriverRequest> for OfflineTransferRequest {
             part_path: request.part_path,
             resume_from: request.resume_from,
             forget_resume_state: request.forget_resume_state,
+            cellular: request.cellular,
         }
     }
 }
@@ -70,6 +74,9 @@ pub enum OfflineEvent {
     /// le dit (`driverOutcome`).
     #[serde(rename_all = "camelCase")]
     Signal { file_id: i64, flags: OfflineTransferFlags },
+    /// La règle des données mobiles a changé : le pilote remet la tâche en vol au système, avec ce qu'elle a reçu.
+    #[serde(rename_all = "camelCase")]
+    Cellular { file_id: i64, allowed: bool },
     /// Le fichier Allégé est arrivé : le remux natif, puis `finalized`.
     #[serde(rename_all = "camelCase")]
     Finalize {
@@ -116,6 +123,7 @@ impl OfflineEvent {
                     cancel: flags.cancel,
                 },
             },
+            EngineOutput::Cellular { file_id, allowed } => Self::Cellular { file_id, allowed },
             EngineOutput::Finalize {
                 file_id,
                 path,

@@ -11,13 +11,14 @@ use ts_rs::TS;
 
 use super::engine_handle::{device_index, enqueue_items};
 use super::keep::keep_capabilities;
-use super::title_build::{KeepOptions, audio_tracks, batch_size_bytes, enqueue_item_of, size_text};
+use super::title_build::{KeepOptions, audio_tracks, batch_size_bytes, enqueue_item_of};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::library::remote::fetch::Remote;
 use crate::offline::engine::enqueue_types::OfflineEnqueueOutcome;
 use crate::offline::rules::sync::OfflineDownloadCapabilities;
 use crate::offline::rules::variants::LIGHT_PRESETS;
+use crate::text::measure::size_text;
 
 /// Le palier de l'Allégé quand l'écran n'en choisit pas (`useDownloadDialogState` : 720p).
 pub const DEFAULT_LIGHT_PRESET: &str = "p720";

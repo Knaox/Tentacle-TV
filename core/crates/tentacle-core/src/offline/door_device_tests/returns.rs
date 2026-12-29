@@ -108,6 +108,44 @@ fn a_resume_token_of_before_moves_next_to_its_part() {
     assert!(!bench.files.exists("/racine/media/film/original-ms1.mkv.part"));
 }
 
+/// Chaque sonde réveille le modem : pendant un film gardé, aucune ne part toute seule ; à la fin, une part aussitôt.
+#[test]
+fn a_kept_film_silences_the_periodic_probe_of_a_phone_only() {
+    let watched = |bench: &Bench| {
+        let probes = || bench.host.http.count(HttpMethod::Get, "/api/health");
+        bench
+            .host
+            .ask(json!({ "domain": "connectivity", "type": "start", "onlineIntervalMs": 90_000, "onlineFull": true }));
+        bench.host.advance(2_000);
+        kept(bench, TOY, b"toy-story");
+        bench.host.advance(10_000);
+        bench.ask("setNowPlaying", json!({ "itemId": TOY }));
+        let before = probes();
+        bench.host.advance(900_000);
+        let during = probes() - before;
+        bench.ask("clearNowPlaying", json!({ "itemId": TOY }));
+        bench.host.settle();
+        (during, probes() - before - during)
+    };
+    assert_eq!(watched(&phone("ios", "wifi", json!({}))), (0, 1));
+    // Un ordinateur sonde comme avant, film ou pas.
+    let desktop = Bench::server();
+    desktop
+        .host
+        .http
+        .json(HttpMethod::Get, "/api/health", 200, r#"{"status":"ok"}"#);
+    desktop.host.http.json(
+        HttpMethod::Get,
+        "/api/jellyfin/System/Info/Public",
+        200,
+        r#"{"Id":"jf"}"#,
+    );
+    desktop.open(json!({}));
+    let (during, after) = watched(&desktop);
+    assert!(during >= 9, "{during}");
+    assert_eq!(after, 0);
+}
+
 #[test]
 fn each_title_of_the_device_is_said_once() {
     let bench = judging(PULP);
