@@ -3,10 +3,9 @@
  * personnel. Les albums en grille ; au téléphone, les playlists et les artistes en lignes. Il ne monte que ce qui se voit et charge
  * la suite avant qu'on l'atteigne. « Réordonner », au titre d'une section ou dans la feuille d'un élément, y pose des poignées.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { LibraryTab } from "@tentacle-tv/shared/octave";
 import { Button, Spinner, TextLink, Title, useContentWidth, useKitSize } from "@/kit";
 import { layoutGrid } from "@/kit/components/measures";
 import { PageHead } from "@/kit/shell";
@@ -20,8 +19,8 @@ import { MusicList, MusicPage } from "../ui/MusicPage";
 import { ShelfSkeleton } from "../ui/Shelf";
 import { EmptyState, ErrorState, TrackRowsSkeleton } from "../ui/ViewStates";
 import { LibraryCard, LibraryLine, useReorderItemOf } from "./LibraryCard";
-import { buildLibraryRows, type LibraryRow, type LibrarySectionId } from "./libraryRows";
-import type { LibraryItem } from "./useLibraryShelfView";
+import { buildLibraryRows, type LibraryItem, type LibraryRow, type LibrarySectionId } from "./libraryRows";
+import type { LibraryTab } from "./libraryTabs";
 import type { LibraryShelfList } from "./useLibraryList";
 
 interface LibraryViewProps {
@@ -44,18 +43,13 @@ export function LibraryView({ tab, title, list, root, head, reorder = null }: Li
   const width = useContentWidth();
   const offline = useOfflineMode();
   const page = useOctavePageScroll();
-  const { favorites, rest, keyOf, shelf } = list.view;
+  const { favorites, rest, shelf, canReorder } = list;
   const lines = !pad && tab !== "albums";
   const grid = layoutGrid(width, pad, { columns: lines ? 1 : 2, min: tab === "artists" ? 132 : 164, gap: pad ? 18 : 14, rowGap: pad ? 24 : 20 });
-  const rows = useMemo(() => buildLibraryRows({ favorites, rest, columns: grid.columns, keyOf }), [favorites, rest, grid.columns, keyOf]);
+  const rows = useMemo(() => buildLibraryRows({ favorites, rest, columns: grid.columns }), [favorites, rest, grid.columns]);
   const [reordering, setReordering] = useState<LibrarySectionId | null>(null);
   useEffect(() => setReordering(reorder), [tab, reorder]);
 
-  // Hors ligne, l'ordre des playlists s'applique aussitôt et part au retour du réseau ; les autres rayons ne sont pas entiers.
-  const canReorder = useCallback((section: LibrarySectionId) => {
-    const shown = section === "favorites" ? favorites : rest;
-    return (tab === "playlists" || !offline) && shown.length > 1 && shelf.ordered(keyOf(shown[0]!));
-  }, [favorites, keyOf, offline, rest, shelf, tab]);
   const menus = useMemo(() => {
     const menu = (section: LibrarySectionId) => ({ shelf, onReorder: canReorder(section) ? () => setReordering(section) : undefined });
     return { favorites: menu("favorites"), rest: menu("rest") };
@@ -65,7 +59,7 @@ export function LibraryView({ tab, title, list, root, head, reorder = null }: Li
 
   if (reordering) {
     const shown = reordering === "favorites" ? favorites : rest;
-    return <Reordering page={page} root={root} title={nameOf(reordering)} items={shown.map((item) => itemOf(item, keyOf(item)))} onMove={shelf.move} onDone={() => setReordering(null)} />;
+    return <Reordering page={page} root={root} title={nameOf(reordering)} items={shown.map(itemOf)} onMove={list.move} onDone={() => setReordering(null)} />;
   }
   const renderRow = ({ item: row }: { item: LibraryRow<LibraryItem> }) => {
     if (row.type === "title") {
@@ -79,7 +73,7 @@ export function LibraryView({ tab, title, list, root, head, reorder = null }: Li
     if (lines) return <LibraryLine item={row.items[0]!} menu={menus[row.section]} />;
     return (
       <View style={{ flexDirection: "row", gap: grid.gap, paddingBottom: grid.rowGap }}>
-        {row.items.map((item) => <LibraryCard key={keyOf(item)} item={item} width={grid.cell} menu={menus[row.section]} />)}
+        {row.items.map((item) => <LibraryCard key={item.key} item={item} width={grid.cell} menu={menus[row.section]} />)}
       </View>
     );
   };

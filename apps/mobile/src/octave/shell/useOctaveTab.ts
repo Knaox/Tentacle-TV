@@ -8,7 +8,7 @@
 import { useCallback, useRef } from "react";
 import { usePathname, useRootNavigationState, useRouter, type Href } from "expo-router";
 import { haptic } from "@/utils/haptics";
-import { OCTAVE_TAB_ROOTS, octaveTabOf, type OctaveTab } from "@tentacle-tv/shared/octave/mode";
+import { OCTAVE_TAB_ROOTS, octaveTabOf, type OctaveTab } from "../route/octavePaths";
 import { octaveStackDepth } from "./octaveStack";
 
 /** Une page d'Octave est ouverte par-dessus une autre : elle a un retour, elle n'est pas la racine d'un onglet. */

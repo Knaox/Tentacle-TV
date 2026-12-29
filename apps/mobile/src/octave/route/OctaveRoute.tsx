@@ -6,7 +6,7 @@
 
 import { memo, useEffect, useMemo, useRef } from "react";
 import { useLocalSearchParams, usePathname, useRouter, type Href } from "expo-router";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "./octavePaths";
 import { OctavePageFocusScope } from "../layout/pageFocus";
 import { OctaveRequires } from "../registry/OctaveRequires";
 import { reportOctaveFirstPage } from "../launch/octaveBootReport";

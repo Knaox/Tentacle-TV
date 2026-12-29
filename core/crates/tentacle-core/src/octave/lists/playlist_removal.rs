@@ -12,6 +12,7 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::octave::door::offline_removal;
 use crate::octave::extension::{gestures, music_extension};
+use crate::octave::lists::page::facts;
 use crate::octave::lists::pending_playlist::merge_playlist;
 use crate::octave::net::{self, MusicCall};
 use crate::octave::selection::{RemovalPending, RemovalPlan, RemovalRow, removal_plan, restore_order};
@@ -22,6 +23,22 @@ const END: i64 = 9_007_199_254_740_991;
 /// Retire de la playlist les rangées `keys` (leur `rowKey` : une occurrence ; ou, `by_track`, la clé d'un titre : toutes ses
 /// occurrences). Rend ce qui est VRAIMENT parti : c'est ce que `restore` remettra.
 pub async fn remove(
+    context: &CoreContext,
+    playlist: &str,
+    keys: &[String],
+    by_track: bool,
+) -> Result<RemovalPlan, Refusal> {
+    // La page ouverte ne les montre plus dès maintenant ; ce qui n'aura pas pu partir y revient à la relecture.
+    let list = format!("playlist:{playlist}");
+    let before = facts::hold(context, &list);
+    facts::show(context, &list, |held| held.without(keys, by_track));
+    let told = take_out(context, playlist, keys, by_track).await;
+    let nothing = !matches!(&told, Ok(gone) if !(gone.entries.is_empty() && gone.waits.is_empty()));
+    facts::release(context, &list, before.filter(|_| nothing));
+    told
+}
+
+async fn take_out(
     context: &CoreContext,
     playlist: &str,
     keys: &[String],

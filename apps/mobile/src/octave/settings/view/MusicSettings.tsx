@@ -6,7 +6,6 @@ import { memo } from "react";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useCoreFeature, useCoreQuery } from "@tentacle-tv/api-client";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { Caption, Panel, Row, SegmentRow, SwitchRow } from "@/kit";
 import { ChoiceRow } from "@/me/parts/ChoiceSheet";
 import { SliderRow } from "@/me/parts/SliderRow";
@@ -17,6 +16,7 @@ import { offlineEntryHint } from "../../account/offlineEntryHint";
 import { useOfflineSurface } from "../../offline/musicOfflineContext";
 import { useKeptTransfers } from "../../offline/useKeptTransfers";
 import { setCrossfadeMs, useCrossfadeMs } from "../../player/musicSettings";
+import { octavePaths } from "../../route/octavePaths";
 import { octaveAutoSync, octaveContinuous, octaveLiquidGlass, octaveSkipLaunchPin, octaveStartup, octaveTheme } from "../octaveSettings";
 import { RetestConnectionRow } from "./RetestConnectionRow";
 

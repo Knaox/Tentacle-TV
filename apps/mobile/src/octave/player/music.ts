@@ -6,7 +6,7 @@
 import { AppState } from "react-native";
 import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { announceUnavailableTrack } from "@tentacle-tv/shared/octave";
+import { announceUnavailableTrack } from "../gestures/unavailable";
 import type { OctaveListeningView } from "@tentacle-tv/core/generated/octave/OctaveListeningView";
 import type { OctaveMusicMoment } from "@tentacle-tv/core/generated/octave/OctaveMusicMoment";
 import type { OctavePlayerAction } from "@tentacle-tv/core/generated/octave/OctavePlayerAction";
@@ -158,7 +158,6 @@ export const music = {
   remove: (uid: string): void => queue({ type: "remove", uid }),
   move: (uid: string, toIndex: number): void => queue({ type: "move", uid, toIndex }),
   clearQueue: (): void => queue({ type: "clearUserQueue" }),
-  markFavorite: (key: string, favorite: boolean): void => queue({ type: "patchTracks", key, patch: { favorite } }),
 };
 
 /** « Reprendre » d'un widget : l'écoute en pause repart, sinon la dernière de ce compte revient. Faux : plus rien à reprendre. */

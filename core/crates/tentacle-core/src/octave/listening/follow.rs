@@ -15,6 +15,7 @@ use crate::octave::player::actions::queue_gesture;
 use crate::octave::player::shell::act;
 use crate::octave::queue::QueueGesture;
 use crate::octave::radio;
+use crate::octave::search::listens;
 use crate::octave::state::OctaveState;
 
 /// Le lecteur est-il en peine sur une source du SERVEUR ? Une copie gardée qui échoue n'accuse pas le réseau.
@@ -43,6 +44,7 @@ pub(crate) fn settle(context: &CoreContext) {
         connectivity::monitor::probe_now(context, false);
     }
     radio::settle(context);
+    listens::settle(context);
     widget::settle(context);
 }
 

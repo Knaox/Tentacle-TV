@@ -1,37 +1,41 @@
-/** Octave mobile — ce que montre la page d'un album : ses titres, à qui ils sont, et ses disques. */
+/** Octave mobile — ce que montre la page d'un album : la vue du moteur, ou ce que sa carte montrait le temps qu'elle arrive. */
 import { useEffect, useMemo } from "react";
 import { useRouter } from "expo-router";
-import { useMusicAlbumEntity, useRecordMusicVisit } from "@tentacle-tv/api-client";
-import { albumPreview, inDiscOrder } from "@tentacle-tv/shared/octave";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
-import type { MusicTrack } from "@tentacle-tv/shared/music";
+import { octavePaths } from "../../route/octavePaths";
+import type { MusicAlbum, MusicTrack } from "@tentacle-tv/shared/music";
 import { useImportedLibraryFollow } from "../../releases/useImportedLibraryFollow";
-import { libraryAlbumOf } from "../env/owned";
-import { useDeviceStore, useOctaveOwner, useOctavePagesProvider } from "../env/pagesEnv";
+import { albumPreview } from "../env/albumPreviews";
 import { useRowsProbe } from "../env/rowPlayability";
+import { albumRows, type AlbumRow } from "./albumRows";
+import { useEntityPage, useVisited } from "./entityPage";
 
-export type AlbumRow = { kind: "disc"; disc: number } | { kind: "track"; track: MusicTrack; index: number };
+const NO_TRACKS: MusicTrack[] = [];
+
+/** La tête de la page, d'après la carte seule. */
+const headOf = (album: MusicAlbum) => ({
+  title: album.title, artworkUrl: album.artworkUrl, byline: album.artists.map((artist) => artist.name).join(", "),
+  year: album.year != null ? String(album.year) : (album.releaseDate?.slice(0, 4) ?? null),
+});
 
 export function useAlbumPage(id: string) {
   const router = useRouter();
-  const provider = useOctavePagesProvider();
-  const album = useMusicAlbumEntity(provider, id, albumPreview);
-  const { data } = album;
-  const { ordered: tracks, discs } = useMemo(() => inDiscOrder(data?.tracks ?? []), [data]);
-  const libraryAlbumId = libraryAlbumOf(data);
-  useRecordMusicVisit(useDeviceStore(), useOctaveOwner(), "album", album.isPlaceholder || libraryAlbumId ? undefined : data);
+  const page = useEntityPage("album", id);
+  const { view, pending, reload } = page;
+  const shown = useMemo(() => (pending ? albumPreview(id) : undefined), [id, pending]);
+  const data = view?.item ?? shown;
+  const head = useMemo(() => view ?? (shown && headOf(shown)), [shown, view]);
+  const tracks = view?.tracks ?? NO_TRACKS;
+  const libraryAlbum = view?.libraryAlbum ?? null;
+  useVisited("album", libraryAlbum ? null : view?.item);
   // Les titres pas encore sus : sondés à l'affichage, l'état arrive sur place.
   useRowsProbe(tracks);
   // Entièrement dans la bibliothèque : sa vue, à sa place dans l'historique.
   useEffect(() => {
-    if (libraryAlbumId) router.replace(octavePaths.album(libraryAlbumId) as never);
-  }, [libraryAlbumId, router]);
+    if (libraryAlbum) router.replace(octavePaths.album(libraryAlbum) as never);
+  }, [libraryAlbum, router]);
   // Une sortie importée entrée dans la bibliothèque : sa page à elle ; en route : relue.
-  useImportedLibraryFollow(data, album.refetch);
-  const rows = useMemo<AlbumRow[]>(() => tracks.flatMap((track, index) => {
-    const first = discs.length > 1 && (index === 0 || tracks[index - 1]?.discNumber !== track.discNumber);
-    const row = { kind: "track" as const, track, index };
-    return first ? [{ kind: "disc" as const, disc: track.discNumber ?? 1 }, row] : [row];
-  }), [discs.length, tracks]);
-  return { album, data, tracks, rows, preview: album.isPending || album.isPlaceholder };
+  const imported = useMemo(() => view && { ...view.item, tracks: view.tracks }, [view]);
+  useImportedLibraryFollow(imported, reload);
+  const rows = useMemo<AlbumRow[]>(() => (view ? albumRows(view) : []), [view]);
+  return { page, view, data, head, tracks, rows, preview: !view };
 }

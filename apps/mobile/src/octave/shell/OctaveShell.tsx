@@ -3,15 +3,13 @@
  * recouvrements et fournisseurs des axes (registre). La barre, la colonne et la
  * place du mini-lecteur sont celles de l'APP (`kit/shell`) : Octave lui dit ses
  * onglets (`MusicShellBinding`) ; sur tablette, la musique a son pied ici (`MusicDock`). Publie ce qu'elles occupent
- * (`OctaveChromeContext`) et garde la page affichée pour le prochain lancement.
+ * (`OctaveChromeContext`).
  */
 
 import { useEffect, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { useGlobalSearchParams, usePathname } from "expo-router";
 import { markBoot } from "@/bootIntro/bootTimeline";
 import { useKitSize } from "@/kit";
-import { rememberOctavePath } from "../cache/octavePageStore";
 import { markOctaveReached } from "../launch/octaveLaunch";
 import { octaveOverlays, octaveProviders } from "../registry/octaveRegistry";
 import { OctaveRequires } from "../registry/OctaveRequires";
@@ -22,16 +20,6 @@ import { MusicShellBinding } from "./MusicShellBinding";
 import { OctaveChromeContext, type OctaveChrome } from "./octaveChrome";
 import { useOctaveAndroidBack } from "./useOctaveAndroidBack";
 
-/** Garde l'adresse affichée (la question d'une recherche comprise, `?q=`). */
-function usePageMemory(): void {
-  const pathname = usePathname();
-  const { q } = useGlobalSearchParams<{ q?: string }>();
-  const query = typeof q === "string" && q ? `?q=${encodeURIComponent(q)}` : "";
-  useEffect(() => {
-    rememberOctavePath(`${pathname}${query}`);
-  }, [pathname, query]);
-}
-
 function withProviders(children: ReactNode): ReactNode {
   return octaveProviders.reduceRight<ReactNode>((inner, Provider) => <Provider>{inner}</Provider>, children);
 }
@@ -40,7 +28,6 @@ export function OctaveShell({ children }: { children: ReactNode }) {
   const { pad } = useKitSize();
   const insets = useShellInsets();
   const miniShown = useShell((s) => s.miniShown);
-  usePageMemory();
   useOctaveAndroidBack();
   useEffect(() => {
     markOctaveReached();

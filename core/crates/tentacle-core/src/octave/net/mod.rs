@@ -319,12 +319,26 @@ thread_local! {
     static REREADING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// Le plus long qu'une demande attend que la séance soit relue.
+const SESSION_WAIT_MS: u64 = 3_000;
+
+/// Un lien qui ouvre l'app fermée (un titre partagé depuis Shazam) demande sa page avant que la séance ait été relue : la
+/// demande l'attend, au lieu de rendre « pas de séance ». Personne n'est connecté : elle le dit au bout de ce temps.
+async fn session_ready(context: &CoreContext) {
+    let mut waited = 0;
+    while context.session.mode().is_none() && waited < SESSION_WAIT_MS {
+        context.timers.wait(CAPABILITIES_POLL_MS).await;
+        waited += CAPABILITIES_POLL_MS;
+    }
+}
+
 /// Avec un serveur, la musique se décide sur SES capacités (`music.library`). Tant que sa configuration
 /// n'a pas répondu — le lancement —, une demande l'ATTEND (10 s au plus) au lieu de rendre « pas de
 /// musique » : l'accueil d'Octave ouvert au lancement disait « impossible de charger » (D-48, vague 4E).
 /// Une configuration qui a ÉCHOUÉ (réseau, 429) est relue, une fois pour toutes les demandes du moment :
 /// sans cela Octave restait sans musique jusqu'au prochain changement de séance.
 pub(crate) async fn capabilities_ready(context: &CoreContext) {
+    session_ready(context).await;
     if context.session.mode() != Some(SessionMode::Server) {
         return;
     }

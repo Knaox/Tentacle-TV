@@ -9,6 +9,9 @@ interface DressedRow {
   covers?: (RowArtwork | null)[];
 }
 
+/** Les rangées d'une vue du moteur, sous la forme du contrat de musique. */
+export const rowsOf = <T>(rows: readonly unknown[]): readonly T[] => rows as readonly T[];
+
 export const artOf = (row: object): RowArtwork | null | undefined => (row as DressedRow).artwork;
 
 /** Les images d'une playlist : les quatre de sa mosaïque du jour, sinon la sienne. */

@@ -39,6 +39,16 @@ pub enum ImportAsk {
     },
     /// Où en est cet import.
     Job { job_id: String },
+    /// Le lancer et le laisser au moteur : chaque étape se dit par `octave.importChanged` (`follow.rs`).
+    Follow {
+        input: ImportUserInput,
+        #[serde(default)]
+        name: Option<String>,
+    },
+    /// Où en est l'import confié au moteur ; `view` nulle : aucun.
+    State,
+    /// Son bilan est lu : la feuille repart de rien.
+    Forget,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, TS)]
@@ -52,6 +62,9 @@ pub struct ImportTold {
     pub view: Option<ImportView>,
     /// L'écran resonde dans `poll_ms` (rien : fini).
     pub poll_ms: Option<u32>,
+    /// `state` : l'extension du compte prendra les titres que la bibliothèque n'a pas.
+    #[serde(default)]
+    pub takes_absent: bool,
 }
 
 /// Le serveur lit-il les liens de partage d'un autre Tentacle (`music.playlistShare`) ?
@@ -114,7 +127,7 @@ async fn url_request(
     Ok(json!({ "playlist": playlist }))
 }
 
-async fn start(context: &CoreContext, input: &ImportUserInput, name: Option<&str>) -> ImportTold {
+pub(super) async fn start(context: &CoreContext, input: &ImportUserInput, name: Option<&str>) -> ImportTold {
     if context.tentacle().is_err() {
         return failed("unsupported");
     }
@@ -287,6 +300,9 @@ pub async fn import(context: &CoreContext, ask: ImportAsk) -> ImportTold {
             }
         }
         ImportAsk::Start { input, name } => start(context, &input, name.as_deref()).await,
+        ImportAsk::Follow { input, name } => super::follow::follow(context, input, name),
+        ImportAsk::State => super::follow::state(context).await,
+        ImportAsk::Forget => super::follow::forget(context),
         ImportAsk::Job { job_id } => {
             let told = job(context, &job_id).await;
             // Fini : la playlist est là, ses absents attendent.

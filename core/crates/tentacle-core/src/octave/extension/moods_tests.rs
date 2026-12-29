@@ -74,6 +74,10 @@ fn through_the_door_the_moods_and_the_mix_of_one() {
     let moods = ask(&host, json!({ "call": "moods", "lang": "fr" }), "extension");
     assert_eq!(moods.as_array().map(Vec::len), Some(1));
     assert_eq!(moods[0]["shade"], "#234954", "la couleur assombrie de la carte");
+    assert_eq!(
+        moods[0]["inks"],
+        json!({ "dark": shade("#3b7a8c", 0.42), "light": shade("#3b7a8c", 0.12), "veil": shade("#3b7a8c", 0.6) })
+    );
     let asked: Vec<String> = host
         .http
         .requests()

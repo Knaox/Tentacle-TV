@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rereadsOf, type MusicNews } from "./musicNews";
 
-const news = (about: MusicNews["about"], names: string[] | null = null, here = false): MusicNews => ({ about, names, here });
+const news = (about: MusicNews["about"], names: string[] | null = null): MusicNews => ({ about, names });
 const keys = (one: MusicNews) => rereadsOf(one).keys.map((key) => key.slice(1).join(":"));
 
 describe("ce que relisent les pages encore en TypeScript", () => {
@@ -27,8 +27,7 @@ describe("ce que relisent les pages encore en TypeScript", () => {
     expect(all).toContainEqual(["music", "enrich"]);
   });
 
-  it("un geste d'ici est déjà à l'image, et ce qui n'est pas de la musique ne regarde pas Octave", () => {
-    expect(rereadsOf(news(["musicPlaylists"], null, true)).keys).toEqual([]);
+  it("ce qui n'est pas de la musique ne regarde pas Octave", () => {
     expect(rereadsOf(news(["resume", "nextUp"])).keys).toEqual([]);
   });
 });

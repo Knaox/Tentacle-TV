@@ -4,15 +4,16 @@
  * ailleurs.
  */
 import { useTranslation } from "react-i18next";
-import { openPlaylistChooser, useLiked } from "@tentacle-tv/api-client";
-import { entityTarget } from "@tentacle-tv/shared/octave/mode";
+import { entityTarget } from "@/octave/route/octavePaths";
 import { OptionRow, type IconName } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
+import { openPlaylistChooser } from "../../gestures/chooserStore";
+import { useHeart } from "../../gestures/hearts";
+import { useTrackGestures } from "../../gestures/useTrackGestures";
 import { useKeptCover } from "../../offline/useKeptMusic";
 import { useOctaveNav } from "../env/nav";
 import { usePagesPlayer } from "../env/pagesPlayer";
 import { playFrom } from "../env/playFrom";
-import { useMobileTrackActions } from "../env/useMobileActionsUi";
 import { Artwork } from "../ui/Artwork";
 import { SheetHead } from "../ui/SheetHead";
 import { useCoverFace } from "../ui/useCoverFace";
@@ -29,10 +30,10 @@ function Actions({ request }: { request: TrackSheetRequest }) {
   const { t: tKept } = useTranslation("musicOffline");
   const { t: tLists } = useTranslation("musicLists");
   const player = usePagesPlayer();
-  const actions = useMobileTrackActions();
+  const actions = useTrackGestures();
   const nav = useOctaveNav();
   const { track, list, contextId, hide, remove } = request;
-  const liked = useLiked(track.key, track.favorite);
+  const liked = useHeart(track.key, track.favorite);
   const cover = useKeptCover(track.key);
   const keep = useTrackKeep(track);
   const albumTarget = track.album ? entityTarget(track.album) : null;

@@ -5,6 +5,7 @@ import type { MusicPlaylist } from "@tentacle-tv/shared/music";
 import { Sheet } from "@/kit/shell";
 import { useLastValue } from "../../pages/ui/useLastValue";
 import { MembersBody } from "../members/MembersSheet";
+import { playlistFacts } from "../playlistFacts";
 import { ConfirmBody } from "./ConfirmSheet";
 import { ImportFlow } from "./ImportSheet";
 import { NameBody } from "./NameSheet";
@@ -38,8 +39,8 @@ function bodyOf(sheet: Exclude<PlaylistSheet, { kind: "import" }>): ReactNode {
 /** Ce qui arrive aux titres en attente est dit avant. */
 function DeleteBody({ playlist }: { playlist: MusicPlaylist }) {
   const { t } = useTranslation("music");
-  const { deletePlaylist, waitingCount } = useMobilePlaylistManage();
-  const waiting = waitingCount(playlist);
+  const { deletePlaylist } = useMobilePlaylistManage();
+  const waiting = playlistFacts(playlist).total - playlist.trackCount;
   return (
     <ConfirmBody
       icon="trash-regular" title={t("playlistManage.deleteTitle", { name: playlist.name })} confirm={t("playlistManage.deleteConfirm")}

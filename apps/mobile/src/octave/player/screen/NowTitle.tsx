@@ -5,10 +5,11 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { openPlaylistChooser, useLiked } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { RoundButton, Title, ToggleButton, Txt } from "@/kit";
-import { useMobileTrackActions } from "../../pages/env/useMobileActionsUi";
+import { openPlaylistChooser } from "../../gestures/chooserStore";
+import { useHeart } from "../../gestures/hearts";
+import { useTrackGestures } from "../../gestures/useTrackGestures";
 import { useMusic } from "../useMusic";
 
 export const NowTitle = memo(function NowTitle() {
@@ -34,8 +35,8 @@ export const NowTitle = memo(function NowTitle() {
 /** Le cœur seul (`heartOnly`) au pied d'Octave, où la place manque. */
 export const TrackGestures = memo(function TrackGestures({ track, heartOnly, size = 46 }: { track: MusicTrack; heartOnly?: boolean; size?: number }) {
   const { t } = useTranslation("music");
-  const actions = useMobileTrackActions();
-  const liked = useLiked(track.key, track.favorite);
+  const actions = useTrackGestures();
+  const liked = useHeart(track.key, track.favorite);
   return (
     <View style={st.gestures}>
       {!heartOnly && actions.canAddToPlaylist(track) ? <RoundButton kind="quiet" size={size} icon="plus-bold" label={t("playlist.addTo")} onPress={() => openPlaylistChooser(track)} /> : null}
