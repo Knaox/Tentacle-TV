@@ -6,6 +6,7 @@
 //! - `marks` : ce que le bord de l'écran dit d'un autre tri, lettres ou décennies ;
 //! - `row` : ce qu'une ligne de liste dit d'un titre ;
 //! - `order`, `kept` : l'ordre d'un mur déjà montré, et celui qui se retrouve au lancement suivant ;
+//! - `view` : ce qui se montre d'abord, et ce qui se demande ensuite ;
 //! - `tile`, `page`, `list` : la même chose en TUILES légères, pour un téléphone et ses milliers de titres.
 //!
 //! Le bureau appelle les règles pures en fonction et garde ses propres cartes ; un téléphone passe par la porte.
@@ -27,3 +28,4 @@ pub mod sort;
 #[cfg(test)]
 mod tests;
 pub mod tile;
+pub mod view;
