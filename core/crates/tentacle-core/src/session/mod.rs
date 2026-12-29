@@ -12,6 +12,7 @@
 //! - `server` : se connecter au serveur Tentacle, s'en déconnecter, en changer ;
 //! - `validate` : la session vit-elle encore ? ;
 //! - `verify` : est-ce un serveur Tentacle ? ;
+//! - `admin_messages` : la pile des messages de l'administrateur (`remote` : ce qui les apporte) ;
 //! - `account_card`, `profile` : le compte gardé, et la session d'un profil (mobile) ;
 //! - `pairing` : jumeler une TV par un code (relais ou serveur) ;
 //! - `messages` : ce qui traverse la porte ;
@@ -22,6 +23,7 @@
 
 mod account_card;
 mod address_label;
+pub mod admin_messages;
 mod direct;
 pub mod direct_gate;
 #[cfg(test)]
@@ -49,11 +51,12 @@ mod verify;
 pub(crate) use account_card::set_photo;
 pub use account_card::{UserRefresh, merge_fresh_user};
 pub use address_label::server_address_label;
+pub use admin_messages::ShownAdminMessage;
 pub use direct_gate::{BUILT_WITH_JELLYFIN_DIRECT, REFUSAL_JELLYFIN_DIRECT_OFF};
 pub use features::FEATURES;
 pub use messages::{QuickConnectCode, QuickConnectState, SessionAnswer, SessionEvent, SessionIntent};
 pub use pairing::{PAIRING_RELAY_URL, PairingCode, PairingState, PairingVia};
-pub(crate) use profile::end_profile;
+pub(crate) use profile::{end_profile, in_profile};
 pub use remote::{AdminMessage, RemoteGesture};
 pub use route::{JellyfinRouteKind, JellyfinRouteReason, JellyfinRouteView};
 pub use server_info::{PublicInfo, PublicInfoError, fetch_public_info};
@@ -149,35 +152,9 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
             validate::keep_alive(context).await;
             Ok(SessionAnswer::Restore(view))
         }
-        SessionIntent::MirrorRead { slot } => {
-            let body = match context.session.current() {
-                Some(session) => {
-                    let view = session.view();
-                    let owner = launch_mirror::owner(&view.server_url, &view.user_id);
-                    launch_mirror::read(&context.storage, &owner, &slot, context.now_ms())
-                        .map_err(|error| Refusal(error.code()))?
-                }
-                None => None,
-            };
-            Ok(SessionAnswer::MirrorRead(body))
-        }
+        SessionIntent::MirrorRead { slot } => launch_mirror::read_here(context, &slot).map(SessionAnswer::MirrorRead),
         SessionIntent::MirrorWrite { slot, body } => {
-            // Hors ligne, une réponse est celle de l'appareil (la musique gardée, le Jellyfin local) :
-            // jamais le dernier contenu connu du SERVEUR (L-7).
-            let kept = match context
-                .session
-                .current()
-                .filter(|_| !crate::connectivity::offline_now(context))
-            {
-                Some(session) => {
-                    let view = session.view();
-                    let owner = launch_mirror::owner(&view.server_url, &view.user_id);
-                    launch_mirror::write(&context.storage, &owner, &slot, &body, context.now_ms())
-                        .map_err(|error| Refusal(error.code()))?
-                }
-                None => false,
-            };
-            Ok(SessionAnswer::MirrorWrite(kept))
+            launch_mirror::write_here(context, &slot, &body).map(SessionAnswer::MirrorWrite)
         }
         SessionIntent::SetServer { server_url } => account_card::set_server(context, &server_url)
             .await
@@ -194,6 +171,7 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
         SessionIntent::ServerAddressLabels { urls } => Ok(SessionAnswer::ServerAddressLabels(
             urls.iter().map(|url| server_address_label(url)).collect(),
         )),
+        SessionIntent::ServerVersion => Ok(SessionAnswer::ServerVersion(server_info::tentacle_version(context))),
         SessionIntent::Current => Ok(SessionAnswer::Current(
             context.session.current().map(|session| session.view()),
         )),
@@ -277,11 +255,22 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
         }
         SessionIntent::AppActive { active } => {
             route::app_active(context, active);
+            admin_messages::app_active(context, active);
+            crate::accounts::access::held::app_active(context, active);
             Ok(SessionAnswer::AppActive(route::view(context)))
         }
         SessionIntent::JellyfinRouteFailed => {
             route::direct_failed(context);
             Ok(SessionAnswer::JellyfinRouteFailed(route::view(context)))
+        }
+        SessionIntent::AdminMessages => Ok(SessionAnswer::AdminMessages(admin_messages::shown(context))),
+        SessionIntent::AdminMessageHold { id, held } => {
+            admin_messages::hold(context, id, held);
+            Ok(SessionAnswer::AdminMessageHold(()))
+        }
+        SessionIntent::AdminMessageClose { id } => {
+            admin_messages::close(context, id);
+            Ok(SessionAnswer::AdminMessageClose(()))
         }
     }
 }

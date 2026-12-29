@@ -6,8 +6,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::account_card::UserRefresh;
+use super::admin_messages::ShownAdminMessage;
 use super::pairing::{PairingCode, PairingState, PairingVia};
-use super::remote::{AdminMessage, RemoteGesture};
+use super::remote::RemoteGesture;
 use super::route::JellyfinRouteView;
 use super::server_info::PublicInfo;
 use super::state::SessionView;
@@ -143,9 +144,20 @@ pub enum SessionIntent {
         #[ts(type = "unknown")]
         picked: serde_json::Value,
     },
+    /// La version du serveur Tentacle, telle que sa configuration la dit ; relue avec elle.
+    #[serde(rename = "serverVersion")]
+    ServerVersion,
     /// Des adresses de serveur telles qu'on les montre : l'hôte et son chemin, sans le protocole.
     #[serde(rename = "serverAddressLabels")]
     ServerAddressLabels { urls: Vec<String> },
+    /// Les messages de l'administrateur montrés maintenant ; leur suite arrive par évènements.
+    #[serde(rename = "adminMessages")]
+    AdminMessages,
+    /// On tient celui-ci (le doigt, le curseur) : son temps s'arrête. Ou plus.
+    #[serde(rename = "adminMessageHold")]
+    AdminMessageHold { id: u64, held: bool },
+    #[serde(rename = "adminMessageClose")]
+    AdminMessageClose { id: u64 },
 }
 
 /// Le code à afficher pendant qu'un compte l'approuve.
@@ -214,8 +226,17 @@ pub enum SessionAnswer {
     /// Faux : son propre profil, rien n'a basculé.
     #[serde(rename = "openProfile")]
     OpenProfile(bool),
+    /// `null` : pas de serveur Tentacle, ou il n'a pas encore répondu.
+    #[serde(rename = "serverVersion")]
+    ServerVersion(Option<String>),
     #[serde(rename = "serverAddressLabels")]
     ServerAddressLabels(Vec<String>),
+    #[serde(rename = "adminMessages")]
+    AdminMessages(Vec<ShownAdminMessage>),
+    #[serde(rename = "adminMessageHold")]
+    AdminMessageHold(()),
+    #[serde(rename = "adminMessageClose")]
+    AdminMessageClose(()),
 }
 
 /// Où en est un code Quick Connect.
@@ -272,7 +293,7 @@ pub enum SessionEvent {
     /// Un tableau de bord commande le lecteur en cours de cet appareil (`remote.rs`).
     #[serde(rename = "remote")]
     Remote { gesture: RemoteGesture },
-    /// Un message de l'administrateur à afficher sur cet appareil (`remote.rs`).
-    #[serde(rename = "adminMessage")]
-    AdminMessage { message: AdminMessage },
+    /// Les messages de l'administrateur à montrer sur cet appareil : la pile entière (`admin_messages.rs`).
+    #[serde(rename = "adminMessages")]
+    AdminMessages { messages: Vec<ShownAdminMessage> },
 }

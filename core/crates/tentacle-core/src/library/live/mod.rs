@@ -1,13 +1,15 @@
 //! LES AJOUTS EN DIRECT — un titre ajouté entre dans « Derniers ajouts » sans
 //! changer de page : ce qu'un évènement de Jellyfin fait rafraîchir (`relay`),
 //! la socket du compte que le cœur tient en direct (`runtime`), et le canal du
-//! serveur Tentacle qu'il tient en mode serveur (`server_channel`).
+//! serveur Tentacle qu'il tient en mode serveur (`server_channel`), avec ce que ce serveur annonce (`announcements`).
 
+mod announcements;
 pub mod channel_door;
 #[cfg(test)]
 mod channel_door_tests;
 pub mod door;
 pub mod gesture;
+mod health_watch;
 pub mod relay;
 pub mod runtime;
 #[cfg(test)]

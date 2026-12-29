@@ -19,6 +19,8 @@
 
 use rusqlite::{OptionalExtension, params};
 
+use crate::context::CoreContext;
+use crate::door::Refusal;
 use crate::storage::{DomainMigrations, Migration, Storage, StorageError};
 
 pub const MIGRATIONS: DomainMigrations = DomainMigrations {
@@ -144,6 +146,40 @@ pub fn forget(storage: &Storage, owner: &str) -> Result<(), StorageError> {
         db.execute("DELETE FROM launch_mirror WHERE owner = ?1", params![owner])
             .map(|_| ())
     })
+}
+
+/// Le dernier contenu connu de cette demande, pour la séance en cours (`session/mirrorRead`).
+pub fn read_here(context: &CoreContext, slot: &str) -> Result<Option<String>, Refusal> {
+    let Some(session) = context.session.current() else {
+        return Ok(None);
+    };
+    let view = session.view();
+    read(
+        &context.storage,
+        &owner(&view.server_url, &view.user_id),
+        slot,
+        context.now_ms(),
+    )
+    .map_err(|error| Refusal(error.code()))
+}
+
+/// La réponse fraîche, gardée pour la séance en cours (`session/mirrorWrite`). Hors ligne, une réponse est celle de l'appareil
+/// (la musique gardée, le Jellyfin local) : jamais le dernier contenu connu du SERVEUR (L-7).
+pub fn write_here(context: &CoreContext, slot: &str, body: &str) -> Result<bool, Refusal> {
+    let session = context
+        .session
+        .current()
+        .filter(|_| !crate::connectivity::offline_now(context));
+    let Some(session) = session else { return Ok(false) };
+    let view = session.view();
+    write(
+        &context.storage,
+        &owner(&view.server_url, &view.user_id),
+        slot,
+        body,
+        context.now_ms(),
+    )
+    .map_err(|error| Refusal(error.code()))
 }
 
 #[cfg(test)]

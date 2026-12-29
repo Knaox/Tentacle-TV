@@ -17,6 +17,8 @@ use crate::session::SessionEvent;
 
 /// Le serveur retient son `home:update` jusqu'à cinq secondes après une progression.
 pub const ECHO_MS: i64 = 7_000;
+/// Le temps qu'un appareil neuf vienne se dire au serveur.
+const REGISTERED_AFTER_MS: u64 = 4_500;
 
 /// Ce qu'un écho redit : l'état des titres et les rangées qui en dépendent. Une notification ou un
 /// ticket qui arrive juste après un geste est, elle, du nouveau.
@@ -84,6 +86,26 @@ fn announce(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<Strin
     say(context, about, titles);
 }
 
+/// Le serveur annonce que ceci a changé ailleurs.
+pub(crate) fn say_changed(context: &CoreContext, about: &[Subject]) {
+    announce(context, about.to_vec(), None);
+}
+
+/// Un appareil vient d'être validé, ou une TV jumelée : le serveur ne l'inscrit qu'au prochain relevé de CET appareil (deux
+/// secondes pour un ordinateur, trois pour une TV). La liste relue tout de suite ne l'a pas encore : elle se relit une fois qu'il y est.
+pub(crate) fn newcomer(context: &CoreContext) {
+    let task = context.clone();
+    context.tasks.spawn(async move {
+        task.timers.wait(REGISTERED_AFTER_MS).await;
+        say_changed(&task, &[Subject::Devices]);
+    });
+}
+
+/// Un droit du compte a changé : aucune réponse gardée ne vaut plus.
+pub(crate) fn say_rights(context: &CoreContext) {
+    context.events.emit(&Event::Freshness(FreshnessEvent::Rights));
+}
+
 /// Ce que `work` annonce vient d'un geste de cet appareil : son écho ne périmera rien.
 pub(crate) fn by_gesture<T>(context: &CoreContext, work: impl FnOnce() -> T) -> T {
     context.with_state(|state: &mut StaleState| state.own = true);
@@ -119,7 +141,7 @@ fn on_session(context: &CoreContext, session: Option<&crate::session::SessionVie
     say_everything(context, forget);
 }
 
-fn say_everything(context: &CoreContext, forget: bool) {
+pub(crate) fn say_everything(context: &CoreContext, forget: bool) {
     let event = FreshnessEvent::Everything { forget };
     context.events.emit(&Event::Freshness(event));
 }

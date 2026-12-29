@@ -15,10 +15,15 @@ use crate::host::HttpMethod;
 use crate::jellyfin::{JellyfinError, JellyfinRequest};
 use crate::session::{SessionMode, TentacleError};
 
+/// Le plus court mot de passe que le serveur accepte (`routes/authAccount.ts`) : dit avant l'envoi, jamais après.
+pub const PASSWORD_MIN: u32 = 6;
+
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[ts(export)]
 pub enum AccountActionIntent {
+    /// Ce qu'un mot de passe doit être, pour le dire pendant qu'on l'écrit.
+    PasswordRule,
     ChangePassword {
         current: String,
         next: String,
@@ -43,9 +48,17 @@ pub enum AccountActionIntent {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(tag = "type", content = "data", rename_all = "camelCase")]
+#[serde(
+    tag = "type",
+    content = "data",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 #[ts(export)]
 pub enum AccountActionAnswer {
+    PasswordRule {
+        min_length: u32,
+    },
     ChangePassword,
     DeleteAccount,
     PairedDevices {
@@ -187,6 +200,9 @@ pub async fn handle_account_action(
     intent: AccountActionIntent,
 ) -> Result<AccountActionAnswer, Refusal> {
     Ok(match intent {
+        AccountActionIntent::PasswordRule => AccountActionAnswer::PasswordRule {
+            min_length: PASSWORD_MIN,
+        },
         AccountActionIntent::ChangePassword { current, next } => {
             change_password(context, &current, &next).await?;
             AccountActionAnswer::ChangePassword

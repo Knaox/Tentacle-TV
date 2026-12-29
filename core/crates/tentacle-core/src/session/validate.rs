@@ -24,7 +24,7 @@ use crate::context::CoreContext;
 use crate::door::{Event, Refusal};
 use crate::host::{HttpMethod, HttpRequest, Platform};
 use crate::jellyfin::{JellyfinError, JellyfinRequest};
-use crate::net::build_url;
+use crate::net::{RefusedResponse, Upstream, build_url};
 
 /// Deux tentatives espacées de 5 s : un 401 isolé pendant un redémarrage de
 /// Jellyfin ne suffit pas à fermer la session.
@@ -72,6 +72,15 @@ async fn ask(context: &CoreContext, session: &Session) -> SessionVerdict {
             }
             match context.host.http.send(request).await {
                 Ok(response) if response.status == 401 => SessionVerdict::Expired,
+                // Un compte bloqué répond 403 : la session vit, sa page remplace l'app (`accounts/access/held.rs`).
+                Ok(response) if response.status == 403 => {
+                    context.net.report_refused(&RefusedResponse {
+                        upstream: Upstream::Tentacle,
+                        path: "/api/auth/refresh",
+                        response: &response,
+                    });
+                    SessionVerdict::Unreachable
+                }
                 Ok(response) if response.is_success() => match response.json::<Value>() {
                     Some(body) if body.get("AccessToken").is_some() => SessionVerdict::Ok,
                     // Une page qui répond 200 sans être notre verdict.

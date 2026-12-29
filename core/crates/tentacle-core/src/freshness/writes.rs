@@ -101,8 +101,6 @@ pub const WRITES: &[Write] = &[
     write("family.familySetLibraries", &[Family, Rights]),
     write("family.familyToggleLibrary", &[Family, Rights]),
     write("family.familyGuestPhoto", &[Family, Avatars]),
-    // Dit par le serveur (`family:update`), pas par un écran : rien ne part, tout ce qu'on en montre se relit.
-    write("family.familyChanged", &[Family, Rights, Avatars]),
     write("family.whoSetAsks", &[]).rereads("whoOffer", &[]),
     write("family.whoPick", &[Family]),
     write("family.pickerSetLaunch", &[Family]),
