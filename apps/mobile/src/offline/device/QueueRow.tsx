@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { OfflineQueueRow } from "@tentacle-tv/core/generated/OfflineQueueRow";
 import { Picture, Press, Progress, RoundButton, Title, Txt, useKitSize } from "@/kit";
 import { pauseTransfer, resumeTransfer } from "../engineApi";
-import { posterOf } from "../parts/localArt";
+import { artUri } from "../engine/deviceFiles";
 import { nameText, queueNote, type Say } from "../parts/words";
 import { QueueRowSheet } from "./QueueRowSheet";
 import { useRetrySeconds } from "./useRetrySeconds";
@@ -23,7 +23,7 @@ export const QueueRow = memo(function QueueRow({ row }: { row: OfflineQueueRow }
   return (
     <View style={st.row}>
       <Press label={`${name}, ${note}`} hint={t("offline:moreActions")} scale={0.985} onPress={() => setAsked(true)} style={st.main}>
-        <Picture source={posterOf(row.itemId)} name={name} radius={9} style={{ width: pad ? 66 : 52 }} />
+        <Picture source={artUri(row.poster)} name={name} radius={9} style={{ width: pad ? 66 : 52 }} />
         <View style={st.words}>
           <Title size="item" lines={2}>{name}</Title>
           <Txt kind="note" tone={row.state === "failed" ? "bad" : "ink3"} num lines={2}>{note}</Txt>

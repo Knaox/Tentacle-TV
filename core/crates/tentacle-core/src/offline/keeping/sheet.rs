@@ -9,6 +9,7 @@ use ts_rs::TS;
 
 use super::choice::{IMAGE_SUBTITLES, kept_audio};
 use super::device::OfflineKeepDevice;
+use super::hints::{OfflineKeepHint, OfflineKeepSeason, hints, seasons};
 use super::versions::versions;
 use super::{codec, flag, language, streams, text, whole};
 use crate::offline::rules::catalog::DeviceIndex;
@@ -17,6 +18,7 @@ use crate::offline::rules::sync::OfflineDownloadCapabilities;
 use crate::offline::rules::variants::{
     OfflineExclusionReason, OfflineVariantItem, OfflineVariantKind, OfflineVariantPlan, offline_variants_for,
 };
+use crate::offline::shelf::words::OfflinePhrase;
 
 /// Ce qu'on garde, quand la demande part d'un épisode ou d'une série.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -35,6 +37,8 @@ pub enum OfflineKeepScope {
 pub struct OfflineKeepVersion {
     /// `original`, ou le palier de l'Allégé (`p1080`, `p720`, `p480`).
     pub id: String,
+    /// « Qualité d'origine », « Allégé 1080p ».
+    pub name: OfflinePhrase,
     /// Ce qu'on verra : « 4K », « 1080p » ; `null` : inconnu.
     pub picture: Option<String>,
     /// Le poids de chaque titre, dans l'ordre de `titles` ; `null` : inconnu.
@@ -92,6 +96,8 @@ pub struct OfflineKeepSheet {
     /// Ce qu'on peut garder d'ici ; vide : rien à choisir.
     pub scopes: Vec<OfflineKeepScope>,
     pub titles: Vec<OfflineKeepTitle>,
+    /// Une série se choisit par saisons ; vide ailleurs.
+    pub seasons: Vec<OfflineKeepSeason>,
     /// Vide : rien de lisible ici, ou pas le droit.
     pub versions: Vec<OfflineKeepVersion>,
     /// Les pistes audio d'un titre seul, ou les langues d'un lot : l'Allégé n'en garde qu'une.
@@ -99,6 +105,8 @@ pub struct OfflineKeepSheet {
     /// Les sous-titres en image, que l'Allégé ne garde qu'incrustés (un titre seul).
     pub image_subtitles: Vec<OfflineKeepTrack>,
     pub notes: OfflineKeepNotes,
+    /// Ce que chaque version perd, en phrases, dans leur ordre.
+    pub hints: Vec<OfflineKeepHint>,
 }
 
 /// D'où part la demande, et qui la fait.
@@ -197,6 +205,18 @@ fn scopes(asked: &Value) -> Vec<OfflineKeepScope> {
     }
 }
 
+fn title_of(item: &Value, ask: &SheetAsk<'_>) -> Option<OfflineKeepTitle> {
+    let item_id = text(item, "Id")?.to_owned();
+    Some(OfflineKeepTitle {
+        taken: !ask.on_device.keep_offered(&item_id),
+        item_id,
+        name: text(item, "Name").unwrap_or("").to_owned(),
+        season: whole(item, "ParentIndexNumber"),
+        season_name: text(item, "SeasonName").map(str::to_owned),
+        episode: whole(item, "IndexNumber"),
+    })
+}
+
 /// Ce que montre la feuille.
 pub fn sheet(ask: &SheetAsk<'_>) -> OfflineKeepSheet {
     let plans: Vec<OfflineVariantPlan> = ask.titles.iter().map(|item| plan_of(item, ask)).collect();
@@ -210,36 +230,31 @@ pub fn sheet(ask: &SheetAsk<'_>) -> OfflineKeepSheet {
     } else {
         text(ask.asked, "SeriesName")
     };
+    let titles: Vec<OfflineKeepTitle> = (ask.titles.iter()).filter_map(|item| title_of(item, ask)).collect();
+    let image_subtitles: Vec<OfflineKeepTrack> = single
+        .into_iter()
+        .flat_map(|item| streams(item, "Subtitle"))
+        .filter(|stream| IMAGE_SUBTITLES.contains(&codec(stream).as_str()) && !flag(stream, "IsExternal"))
+        .filter_map(track)
+        .collect();
+    let notes = notes(ask, &plans, &offered);
     OfflineKeepSheet {
         name: name.or_else(|| text(ask.asked, "Name")).unwrap_or("").to_owned(),
         scope: ask.scope,
         scopes: scopes(ask.asked),
-        titles: ask
-            .titles
-            .iter()
-            .filter_map(|item| {
-                let item_id = text(item, "Id")?.to_owned();
-                Some(OfflineKeepTitle {
-                    taken: !ask.on_device.keep_offered(&item_id),
-                    item_id,
-                    name: text(item, "Name").unwrap_or("").to_owned(),
-                    season: whole(item, "ParentIndexNumber"),
-                    season_name: text(item, "SeasonName").map(str::to_owned),
-                    episode: whole(item, "IndexNumber"),
-                })
-            })
-            .collect(),
+        seasons: if ask.scope == OfflineKeepScope::Series {
+            seasons(&titles)
+        } else {
+            Vec::new()
+        },
+        titles,
         audio: match single {
             Some(item) => streams(item, "Audio").filter_map(track).collect(),
             None => languages(ask.titles, ask.lang),
         },
-        image_subtitles: single
-            .into_iter()
-            .flat_map(|item| streams(item, "Subtitle"))
-            .filter(|stream| IMAGE_SUBTITLES.contains(&codec(stream).as_str()) && !flag(stream, "IsExternal"))
-            .filter_map(track)
-            .collect(),
-        notes: notes(ask, &plans, &offered),
+        hints: hints(&notes, !image_subtitles.is_empty()),
+        image_subtitles,
+        notes,
         versions: offered,
     }
 }

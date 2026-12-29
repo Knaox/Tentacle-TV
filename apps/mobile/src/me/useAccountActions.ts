@@ -4,8 +4,7 @@
  */
 import { useCallback } from "react";
 import { useOfflineList } from "@/hooks/offline/useOfflineList";
-import { forgetAvatar } from "@/offline/avatarCache";
-import { removeOfflineEntry } from "@/offline/engineApi";
+import { forgetAccountPhoto, removeAllOffline } from "@/offline/engineApi";
 import { stopOfflineRuntime } from "@/offline/engineRuntime";
 import { askSession, forgetEverything, leaveServer, signOut } from "@/session/engineSession";
 import { useAppSession } from "@/session/useAppSession";
@@ -16,13 +15,11 @@ export function useAccountActions() {
 
   /** `remove` : retirer d'abord les titres gardés de ce serveur, qu'aucun autre ne montrerait. */
   const changeServer = useCallback(async (remove: boolean) => {
-    if (remove && userId) {
-      for (const entry of kept ?? []) await removeOfflineEntry(userId, entry.id).catch(() => undefined);
-    }
-    if (userId) forgetAvatar(userId);
+    if (remove) await removeAllOffline();
+    await forgetAccountPhoto();
     stopOfflineRuntime();
     await leaveServer();
-  }, [userId, kept]);
+  }, []);
 
   const reset = useCallback(async () => {
     stopOfflineRuntime();

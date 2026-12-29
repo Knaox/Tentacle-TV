@@ -1,52 +1,42 @@
 import { describe, expect, it } from "vitest";
-import type { OfflineQueueHead } from "@tentacle-tv/core/generated/OfflineQueueHead";
+import type { OfflinePhrase } from "@tentacle-tv/core/generated/OfflinePhrase";
 import type { OfflineQueueRow } from "@tentacle-tv/core/generated/OfflineQueueRow";
-import type { OfflineReadyRow } from "@tentacle-tv/core/generated/OfflineReadyRow";
-import { failureText, moodText, queueNote, readyNote, timeText, versionText } from "./words";
+import { lineText, nameText, phraseText, queueNote } from "./words";
 
-const t = (key: string, params?: Record<string, unknown>): string => `${key.split(":")[1]}${params ? `(${Object.values(params).join("|")})` : ""}`;
+const t = (key: string, params?: Record<string, unknown>): string => {
+  const values = Object.values(params ?? {});
+  return `${key.split(":")[1]}${values.length > 0 ? `(${values.join("|")})` : ""}`;
+};
+const say = (key: string, params: OfflinePhrase["params"] = {}): OfflinePhrase => ({ key: `offline:${key}`, params });
 
-const row = (over: Partial<OfflineQueueRow> = {}): OfflineQueueRow => ({
-  key: "file:1", itemId: "i1", detailId: "i1", series: false, name: { key: null, series: "", season: 0, episode: 0, title: "Vertigo" }, landed: 0, count: 1,
-  state: "running", percent: 64, minutesLeft: 6, errorCode: null, retryAt: null, files: [1], canPause: true, canResume: false, titles: [], ...over,
-});
-
-describe("les mots d'un transfert", () => {
-  it("une durée se dit comme on la lit", () => {
-    expect(timeText(0, t)).toBe("timeSoon");
-    expect(timeText(9, t)).toBe("timeMinutes(9)");
-    expect(timeText(65, t)).toBe("timeHours(1|05)");
+describe("une phrase du moteur", () => {
+  it("prend son texte, ses valeurs, et les phrases qu'elle contient", () => {
+    expect(phraseText(say("queuePaused"), t)).toBe("queuePaused");
+    expect(phraseText(say("again", { reason: say("errorIo"), time: "9 min" }), t)).toBe("again(errorIo|9 min)");
   });
 
-  it("en cours : la part, puis le temps ; rien d'inventé sans mesure", () => {
-    expect(queueNote(row(), null, t)).toBe("rowRunning(64). rowLeft(timeMinutes(6))");
-    expect(queueNote(row({ percent: null, minutesLeft: null }), null, t)).toBe("rowRunningUnknown");
+  it("un nombre reste un nombre : il choisit le pluriel", () => {
+    const seen: unknown[] = [];
+    phraseText(say("rowEpisodes", { count: 2 }), (_key, params) => String(seen.push(params?.count)));
+    expect(seen).toEqual([2]);
   });
 
-  it("une série dit combien d'épisodes sont arrivés, une relance son compte à rebours", () => {
-    expect(queueNote(row({ series: true, landed: 3, count: 8, state: "queued" }), null, t)).toBe("rowLanded(3|8). rowQueued");
-    expect(queueNote(row({ state: "failed", errorCode: "unavailable" }), 12, t)).toBe("errorUnavailable. retryIn(12)");
-  });
-
-  it("un code d'échec inconnu ne se montre jamais", () => {
-    expect(failureText("http_507", t)).toBe("errorUnexpected");
-    expect(failureText(null, t)).toBe("errorUnexpected");
-  });
-
-  it("ce que la file attend passe avant ce qu'elle fait", () => {
-    const head = { mood: "waiting", waits: "wifi", minutesLeft: null, failed: 0 } as unknown as OfflineQueueHead;
-    expect(moodText(head, t)).toBe("queueWaitingWifi");
-    expect(moodText({ ...head, waits: null, mood: "cut" }, t)).toBe("queueWaitingNetwork");
-    expect(moodText({ ...head, waits: null, mood: "running" }, t)).toBe("queueEstimating");
+  it("une ligne se lit morceau par morceau", () => {
+    expect(lineText([say("versionLight", { height: "720" }), "710 Mo", say("watched")], t)).toBe("versionLight(720), 710 Mo, watched");
   });
 });
 
-describe("les mots d'un titre prêt", () => {
-  const ready = { seriesKey: null, variant: "light", preset: "p720", episodes: 0, sizeText: "710 Mo", watched: true } as unknown as OfflineReadyRow;
-  it("sa version et sa taille ; une série, ses épisodes", () => {
-    expect(readyNote(ready, t)).toBe("versionLight(720), 710 Mo, watched");
-    expect(readyNote({ ...ready, seriesKey: "z", episodes: 2, watched: false }, t)).toBe("rowEpisodes(2), 710 Mo");
-    expect(versionText("light", "pmax", t)).toBe("variantRemux");
-    expect(versionText(null, null, t)).toBe("versionMixed");
+describe("un titre en route", () => {
+  const row = { note: [say("rowRunning", { percent: 64 }), say("rowLeft", { time: "6 min" })] } as unknown as OfflineQueueRow;
+  it("dit ce que le moteur en dit, puis le compte à rebours d'une relance", () => {
+    expect(queueNote(row, null, t)).toBe("rowRunning(64). rowLeft(6 min)");
+    expect(queueNote({ ...row, note: [say("errorUnavailable")] }, 12, t)).toBe("errorUnavailable. retryIn(12)");
+    expect(queueNote({ ...row, note: [] }, 0, t)).toBe("retryNow");
+  });
+
+  it("un film porte son titre, un épisode sa place", () => {
+    const film = { key: null, series: "", season: 0, episode: 0, title: "Vertigo" };
+    expect(nameText(film, t)).toBe("Vertigo");
+    expect(nameText({ key: "offline:lineEpisode", series: "Dark", season: 1, episode: 5, title: "Vérités" }, t)).toBe("lineEpisode(Dark|1|5|Vérités)");
   });
 });

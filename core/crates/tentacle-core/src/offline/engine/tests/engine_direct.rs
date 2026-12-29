@@ -9,6 +9,8 @@ use crate::offline::engine::attempt_playlist::PlaylistAnswer;
 use crate::offline::engine::end::FinalizeVerdict;
 use crate::offline::engine::engine_types::{EngineLimits, EngineOutput};
 use crate::offline::engine::files::FileStore;
+use crate::offline::engine::light_index::remuxed_path;
+use crate::offline::engine::light_index::tests::{fragmented, whole};
 use crate::offline::engine::rows::{OfflineStatus, OfflineVariant};
 use crate::offline::engine::testing::recorded;
 
@@ -58,7 +60,8 @@ fn a_direct_light_file_goes_from_the_playlist_to_the_assembled_file_then_to_the_
     // Les pièces partent une à une, dans l'ordre : initialisation, puis segments.
     let (_, init) = transfer(&answered);
     assert!(init.url.ends_with("/hls1/main/-1.mp4?v=1") && init.part_path.ends_with("init.mp4.part"));
-    let after_init = bench.deliver(file, &init, b"[init]", 30);
+    let start = fragmented();
+    let after_init = bench.deliver(file, &init, &start, 30);
     assert!(
         calls(&after_init).is_empty(),
         "le transcodage ne s'arrête pas entre deux pièces"
@@ -66,11 +69,17 @@ fn a_direct_light_file_goes_from_the_playlist_to_the_assembled_file_then_to_the_
     let (_, first) = transfer(&after_init);
     assert!(first.url.ends_with("/hls1/main/0.mp4?v=1"));
     let after_first = bench.deliver(file, &first, b"[seg0]", 40);
-    assert_eq!(bench.row(file).bytes_done, 12, "la progression est celle du FICHIER");
+    let received = i64::try_from(start.len() + 6).expect("petit");
+    assert_eq!(
+        bench.row(file).bytes_done,
+        received,
+        "la progression est celle du FICHIER"
+    );
     let (_, second) = transfer(&after_first);
     let finished = bench.deliver(file, &second, b"[seg1]", 50);
     // Tout est là : assemblé, le transcodage arrêté, puis remis au remux natif.
-    assert_eq!(bench.files.text(LIGHT).as_deref(), Some("[init][seg0][seg1]"));
+    let whole_film = [start.as_slice(), b"[seg0][seg1]"].concat();
+    assert_eq!(bench.files.read_bytes(LIGHT).as_deref(), Ok(whole_film.as_slice()));
     assert!(bench.files.list_files(&work_dir(LIGHT)).is_empty());
     let stops = calls(&finished);
     assert_eq!(stops.len(), 1);
@@ -81,6 +90,8 @@ fn a_direct_light_file_goes_from_the_playlist_to_the_assembled_file_then_to_the_
     );
     assert_eq!(stops[0].headers[0].0, "Authorization");
     assert_eq!(finalize_requests(&finished), [file]);
+    let remuxed = whole(true);
+    (bench.files.write_bytes(&remuxed_path(LIGHT), &remuxed)).expect("le remux");
     bench
         .engine
         .on_finalized(file, FinalizeVerdict::Ok, 60)
@@ -88,7 +99,11 @@ fn a_direct_light_file_goes_from_the_playlist_to_the_assembled_file_then_to_the_
     let row = bench.row(file);
     assert_eq!(
         (row.status, row.bytes_done, row.phase),
-        (OfflineStatus::Complete, 18, None)
+        (
+            OfflineStatus::Complete,
+            i64::try_from(remuxed.len()).expect("petit"),
+            None
+        )
     );
 }
 

@@ -20,8 +20,14 @@
     "tentacle-gpui-offline offline::shelf::outlook::cut": { "intent": "offline.deviceView" },
     "tentacle-gpui-offline offline::shelf::outlook::flying": { "intent": "offline.deviceView" },
     "tentacle-gpui-offline offline::shelf::outlook::of": { "intent": "offline.deviceView" },
-    "tentacle-gpui-offline offline::shelf::outlook::preparing": { "intent": "offline.deviceView" },
     "tentacle-gpui-offline offline::shelf::outlook::to_come": { "desktop": "« Il manque 3 Go » et la part à venir dans la barre de place, que seul le bureau écrit ; `offline.deviceView` dit que la place manque (`noRoom`), sans le chiffre." },
+    "tentacle-gpui-offline offline::shelf::queue::plain_state": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::words::self": {
+      "members": {
+        "failure": { "intent": "offline.deviceView" },
+        "state": { "intent": "offline.deviceView" }
+      }
+    },
     "tentacle-gpui-player discovery::preview::letterbox::letterbox_crop_scale": { "intent": "discovery.previewLetterbox" },
     "tentacle-gpui-player playback::engines::disk_reserve::ahead_seconds": { "desktop": "La réserve de mpv sur le DISQUE de l'ordinateur (jusqu'à 16 Gio) : libmpv du bureau seulement." },
     "tentacle-gpui-player playback::engines::disk_reserve::self": {

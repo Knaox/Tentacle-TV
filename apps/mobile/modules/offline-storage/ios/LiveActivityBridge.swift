@@ -4,14 +4,14 @@ import Foundation
 
 /// Démarre, met à jour et termine LA Live Activity des transferts hors ligne.
 /// Une seule à la fois : un lot de plusieurs titres se dit dans une seule
-/// activité (« 3 titres · Prêt dans 12 min »). Le JavaScript décide de tout
-/// (`livePublish.ts` d'offline-core) ; ici, on ne fait qu'appliquer.
+/// activité (« 3 titres · Prêt dans 12 min »). Le moteur décide de tout
+/// (`offline/runtime/follow.rs`) ; ici, on ne fait qu'appliquer.
 @available(iOS 16.2, *)
 enum LiveActivityBridge {
   /// Les activités terminées par l'application elle-même, pour ne pas les
-  /// prendre pour un geste de la personne. Les appels du JavaScript passent
-  /// à la file (`liveSurface.ts`) : jamais deux à la fois — le verrou ne
-  /// fait que le garantir.
+  /// prendre pour un geste de la personne. Les appels passent à la file
+  /// (`LiveTransfers`) : jamais deux à la fois — le verrou ne fait que le
+  /// garantir.
   nonisolated(unsafe) private static var endedIds = Set<String>()
   /// Les activités démarrées par CE lancement de l'application. Seule l'une
   /// d'elles, balayée, dit un geste de la personne : celles d'un lancement
@@ -44,18 +44,18 @@ enum LiveActivityBridge {
     ActivityAuthorizationInfo().areActivitiesEnabled
   }
 
-  static func state(from raw: [String: Any]) -> TransferActivityAttributes.ContentState {
-    let endsAtMs = raw["endsAtMs"] as? Double ?? 0
-    let barStartMs = raw["barStartMs"] as? Double ?? 0
+  /// La carte du moteur (`OfflineFollowCard`), dans les champs que l'extension de widget relit.
+  static func state(from card: [String: Any]) -> TransferActivityAttributes.ContentState {
+    let date = { (key: String) in (card[key] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } }
     return TransferActivityAttributes.ContentState(
-      headline: raw["headline"] as? String ?? "",
-      status: raw["status"] as? String ?? "",
-      readyInLabel: raw["readyInLabel"] as? String ?? "",
-      phase: raw["phase"] as? String ?? "estimating",
-      fraction: raw["fraction"] as? Double ?? -1,
-      endsAt: endsAtMs > 0 ? Date(timeIntervalSince1970: endsAtMs / 1000) : nil,
-      barStart: barStartMs > 0 ? Date(timeIntervalSince1970: barStartMs / 1000) : nil,
-      deepLink: raw["deepLink"] as? String ?? "tentacle://on-device"
+      headline: card["headline"] as? String ?? "",
+      status: card["status"] as? String ?? "",
+      readyInLabel: card["readyInLabel"] as? String ?? "",
+      phase: card["phase"] as? String ?? "estimating",
+      fraction: (card["percent"] as? Double).map { $0 / 100 } ?? -1,
+      endsAt: date("endsAtMs"),
+      barStart: date("barStartMs"),
+      deepLink: card["deepLink"] as? String ?? "tentacle://on-device"
     )
   }
 
@@ -66,16 +66,17 @@ enum LiveActivityBridge {
 
   /// Pose ou met à jour ; une activité laissée par un lancement d'avant est reprise, jamais doublée.
   ///
-  /// Rend ce qui s'est passé, pour que le JavaScript sache retenter :
-  /// `shown` (posée ou mise à jour), `dismissed` (balayée par la personne :
-  /// on ne la repose pas), `refused:<cause>` (iOS a refusé — le plus souvent
-  /// une application déjà passée derrière, seule fenêtre où ActivityKit
-  /// refuse un démarrage). Chaque refus est écrit au journal du système
+  /// Rend ce qui s'est passé (`OfflineLiveFate`), pour que le moteur sache
+  /// retenter : `shown` (posée ou mise à jour), `dismissed` (balayée par la
+  /// personne : on ne la repose pas), `refused` (iOS a refusé — le plus
+  /// souvent une application déjà passée derrière, seule fenêtre où
+  /// ActivityKit refuse un démarrage), `unavailable` (coupées dans les
+  /// réglages du téléphone). Chaque refus est écrit au journal du système
   /// (`OfflineLog`, catégorie `suivi-direct`), lisible dans Console.app sur un vrai téléphone.
   static func present(_ raw: [String: Any]) async -> String {
     guard isEnabled() else {
       OfflineLog.write("suivi-direct", "Activités en direct coupées pour Tentacle TV (réglages du téléphone)")
-      return "refused:disabled"
+      return "unavailable"
     }
     let state = state(from: raw)
     let content = ActivityContent(state: state, staleDate: staleDate(state))
@@ -87,6 +88,8 @@ enum LiveActivityBridge {
         await extra.end(nil, dismissalPolicy: .immediate)
       }
       await current.update(content)
+      let percent = state.fraction < 0 ? "" : ", \(Int(state.fraction * 100)) %"
+      OfflineLog.write("suivi-direct", "activité mise à jour (\(state.phase)\(percent))")
       return "shown"
     }
     // Balayée de l'écran verrouillé pendant ce lot : la personne n'en veut pas.
@@ -104,7 +107,7 @@ enum LiveActivityBridge {
       return "shown"
     } catch {
       OfflineLog.write("suivi-direct", "démarrage refusé par ActivityKit : \(error)")
-      return "refused:\(error)"
+      return "refused"
     }
   }
 

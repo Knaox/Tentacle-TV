@@ -11,6 +11,7 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::offline::account_photo;
 use crate::offline::engine::local_playback::{OfflinePendingReport, pending_reports};
 use crate::offline::engine::reconcile::complete_item_ids;
 use crate::offline::runtime;
@@ -53,6 +54,9 @@ pub enum OfflineSyncIntent {
     /// ligne, pendant un profil, moteur fermé : rien.
     #[serde(rename = "prepareOffline")]
     PrepareOffline,
+    /// Le compte vient de changer de photo : la copie de l'appareil suit. `gone` : il quitte l'appareil, elle aussi.
+    #[serde(rename = "accountPhoto")]
+    AccountPhoto { gone: bool },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -67,6 +71,8 @@ pub enum OfflineSyncAnswer {
     CompleteItemIds(Vec<String>),
     #[serde(rename = "prepareOffline")]
     PrepareOffline(()),
+    #[serde(rename = "accountPhoto")]
+    AccountPhoto(()),
 }
 
 pub async fn handle(context: &CoreContext, intent: OfflineSyncIntent) -> Result<OfflineSyncAnswer, Refusal> {
@@ -89,6 +95,14 @@ pub async fn handle(context: &CoreContext, intent: OfflineSyncIntent) -> Result<
         OfflineSyncIntent::PrepareOffline => {
             returns::prepare(context).await;
             OfflineSyncAnswer::PrepareOffline(())
+        }
+        OfflineSyncIntent::AccountPhoto { gone } => {
+            if gone {
+                account_photo::forget(context);
+            } else {
+                account_photo::follow(context).await;
+            }
+            OfflineSyncAnswer::AccountPhoto(())
         }
     })
 }

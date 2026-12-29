@@ -16,6 +16,7 @@ use super::engine::engine_types::EngineOutput;
 use super::engine::rows::OfflineVariant;
 use super::engine::transfer::DriverRequest;
 use super::rules::retry::OfflineHoldState;
+use super::shelf::follow::{OfflineFollowCard, OfflineNotice};
 
 /// La demande remise au pilote natif — le `TransferRequest` d'aujourd'hui.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -77,11 +78,14 @@ pub enum OfflineEvent {
     /// La règle des données mobiles a changé : le pilote remet la tâche en vol au système, avec ce qu'elle a reçu.
     #[serde(rename_all = "camelCase")]
     Cellular { file_id: i64, allowed: bool },
-    /// Le fichier Allégé est arrivé : le remux natif, puis `finalized`.
+    /// Un fichier Allégé fragmenté est arrivé, sans l'index qu'un lecteur demande pour s'y déplacer : le remux natif,
+    /// sans réencoder, de `path` vers `remuxed`, puis `finalized`. L'original reste : c'est le moteur qui juge et
+    /// remplace.
     #[serde(rename_all = "camelCase")]
     Finalize {
         file_id: i64,
         path: String,
+        remuxed: String,
         variant: OfflineVariant,
         rel_path: String,
     },
@@ -99,8 +103,28 @@ pub enum OfflineEvent {
     PlaybackChanged,
     /// « Au moins un transfert en cours », aux seules transitions.
     Busy { busy: bool },
-    /// Ce qui tient la plateforme au-delà des transferts en vol.
-    Held(OfflineHoldState),
+    /// Ce qui tient la plateforme au-delà des transferts en vol. `keepsApp` : le verdict, l'app reste en vie écran
+    /// éteint (le service de premier plan d'Android).
+    #[serde(rename_all = "camelCase")]
+    Held {
+        #[serde(flatten)]
+        #[ts(flatten)]
+        state: OfflineHoldState,
+        keeps_app: bool,
+    },
+    /// Le suivi du lot à montrer hors de l'app, tel quel (Live Activity, notification) ; `null` : il s'efface. Le
+    /// natif rend le sort de ce dessin (`offline.liveFate`, avec son numéro).
+    ///
+    /// `held` : l'app est tenue en vie ; Android le montre sur la notification de son service, sinon seul.
+    Live {
+        drawing: i64,
+        held: bool,
+        card: Option<Box<OfflineFollowCard>>,
+    },
+    /// Jellyfin vient de rendre le compte ENTIER : l'absence de photo qu'il dit est un constat, plus un doute.
+    AccountConfirmed,
+    /// Une annonce à poser dans le centre du téléphone.
+    Notice { notice: OfflineNotice },
     /// Une défaillance qu'aucun chemin prévu n'explique — à tracer par
     /// l'hôte ; `context` est un nom de code (`transfer.download`), jamais
     /// un message.
@@ -127,11 +151,13 @@ impl OfflineEvent {
             EngineOutput::Finalize {
                 file_id,
                 path,
+                remuxed,
                 variant,
                 rel_path,
             } => Self::Finalize {
                 file_id,
                 path,
+                remuxed,
                 variant,
                 rel_path,
             },
@@ -146,7 +172,10 @@ impl OfflineEvent {
             },
             EngineOutput::Changed => Self::Changed,
             EngineOutput::Busy(busy) => Self::Busy { busy },
-            EngineOutput::Held(state) => Self::Held(state),
+            EngineOutput::Held(state) => Self::Held {
+                state,
+                keeps_app: state.keeps_app(),
+            },
             EngineOutput::Unexpected(context) => Self::Unexpected {
                 context: context.to_owned(),
             },

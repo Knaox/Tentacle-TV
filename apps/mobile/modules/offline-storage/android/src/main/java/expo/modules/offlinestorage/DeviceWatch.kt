@@ -11,15 +11,15 @@ import org.json.JSONObject
  * Le moteur en tire ce que les transferts ont le droit de faire (`transfer_gate`) ; ici, aucune règle.
  */
 internal object DeviceWatch : Application.ActivityLifecycleCallbacks {
-  @Volatile private var network = "unknown"
+  @Volatile private var network = DefaultNetworkWatch.Facts(null)
   @Volatile private var behind = false
   private var shown = 0
 
   fun start(context: Context) {
     network = DefaultNetworkWatch.current(context)
-    DefaultNetworkWatch.follow(context) { kind ->
-      if (kind != network) {
-        network = kind
+    DefaultNetworkWatch.follow(context) { facts ->
+      if (facts != network) {
+        network = facts
         tell()
       }
     }
@@ -30,7 +30,7 @@ internal object DeviceWatch : Application.ActivityLifecycleCallbacks {
   }
 
   private fun tell() {
-    val facts = JSONObject().put("system", "android").put("network", network).put("behind", behind)
+    val facts = JSONObject().put("system", "android").put("network", network.json()).put("behind", behind)
     OfflineHost.tell(JSONObject().put("type", "deviceFacts").put("facts", facts))
   }
 

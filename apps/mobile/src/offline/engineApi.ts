@@ -14,7 +14,7 @@ import { freeBytes } from "./engine/deviceFiles";
 import { engineStatus, entriesOf, usedBytes } from "./engine/mirror";
 import { whenOfflineReady } from "./engineRuntime";
 
-export { localExists, metaUri, readLocalText } from "./engine/deviceFiles";
+export { readLocalText } from "./engine/deviceFiles";
 
 /** Un titre gardé, tel que le moteur le liste. */
 export type OfflineEntry = OfflineListEntry;
@@ -59,6 +59,11 @@ export const cancelTransfer = (fileId: number): void => tellOffline({ domain: "o
  * (`_userId` : le moteur sait à qui il appartient ; les écrans pas encore refaits le donnent encore.)
  */
 export const removeOfflineEntry = (_userId: string, fileId: number): Promise<OfflineRemoveOutcome> => askOffline({ domain: "offline", type: "remove", fileId });
+
+/** Tous les films et épisodes gardés ici ; ce qui résiste reste, sans arrêter le reste. */
+export const removeAllOffline = (): Promise<void> => askOffline({ domain: "offline", type: "removeAll" }).then(() => undefined, () => undefined);
+/** Le compte quitte ce serveur : la copie de sa photo aussi. */
+export const forgetAccountPhoto = (): Promise<void> => askOffline({ domain: "offline", type: "accountPhoto", gone: true }).then(() => undefined, () => undefined);
 
 export const setAutoDeleteAfterWatch = (fileId: number, enabled: boolean, delayMinutes: number): void =>
   tellOffline({ domain: "offline", type: "setAutoDelete", fileId, enabled, delayMinutes });

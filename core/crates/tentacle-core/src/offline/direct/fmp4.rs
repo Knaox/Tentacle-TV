@@ -13,15 +13,15 @@
 //! heure de départ) dans le segment.
 
 /// Une boîte : son genre, et les bornes de son contenu.
-struct BoxSpan {
-    kind: [u8; 4],
-    start: usize,
-    end: usize,
+pub(crate) struct BoxSpan {
+    pub kind: [u8; 4],
+    pub start: usize,
+    pub end: usize,
 }
 
 /// Les boîtes d'une étendue, dans l'ordre. Une taille qui déborde arrête la
 /// lecture : un fichier coupé ne fait jamais lire au-delà de ses octets.
-fn boxes(data: &[u8], start: usize, end: usize) -> Vec<BoxSpan> {
+pub(crate) fn boxes(data: &[u8], start: usize, end: usize) -> Vec<BoxSpan> {
     let mut found = Vec::new();
     let mut at = start;
     while at + 8 <= end {
@@ -52,7 +52,7 @@ fn boxes(data: &[u8], start: usize, end: usize) -> Vec<BoxSpan> {
     found
 }
 
-fn child(data: &[u8], parent: &BoxSpan, kind: &[u8; 4]) -> Option<BoxSpan> {
+pub(crate) fn child(data: &[u8], parent: &BoxSpan, kind: &[u8; 4]) -> Option<BoxSpan> {
     boxes(data, parent.start, parent.end)
         .into_iter()
         .find(|found| &found.kind == kind)

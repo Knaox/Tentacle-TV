@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { OfflineDeviceView } from "@tentacle-tv/core/generated/OfflineDeviceView";
 import type { OfflineReadyRow } from "@tentacle-tv/core/generated/OfflineReadyRow";
 import { Txt, useKitSize, useSkin } from "@/kit";
-import { posterOf } from "../parts/localArt";
+import { artUri } from "../engine/deviceFiles";
 
 /** Sous cette part, un titre se perdrait : il se range avec les autres petits. */
 const SMALLEST = 0.015;
@@ -44,7 +44,7 @@ export const SpaceGauge = memo(function SpaceGauge({ view }: { view: OfflineDevi
 
 /** Les couleurs d'une affiche : l'affiche même, étirée et fondue. */
 function Strip({ row, width }: { row: OfflineReadyRow; width: number }) {
-  const poster = posterOf(row.itemId);
+  const poster = artUri(row.poster);
   return (
     <View style={[st.strip, { width: `${width * 100}%` }]}>
       {poster ? <Image source={poster} style={st.colors} contentFit="cover" blurRadius={24} accessible={false} /> : null}

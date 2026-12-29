@@ -30,7 +30,7 @@ fn a_kept_title_goes_from_the_queue_to_the_device() {
     assert_eq!(events[2]["busy"], true);
     assert_eq!(
         events[3],
-        json!({ "domain": "offline", "type": "held", "transferring": true, "awaitingRetry": false, "awaitingServer": false })
+        json!({ "domain": "offline", "type": "held", "transferring": true, "awaitingRetry": false, "awaitingServer": false, "keepsApp": true })
     );
     assert_eq!(bench.state("film")["status"], "downloading");
     assert_eq!(bench.ask("engineStatus", json!({}))["pending"], 1);

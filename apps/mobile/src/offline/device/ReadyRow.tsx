@@ -6,8 +6,8 @@ import type { OfflineReadyRow } from "@tentacle-tv/core/generated/OfflineReadyRo
 import { Icon, Picture, PictureProgress, Press, RoundButton, SwipeRow, Title, Txt, useKitSize } from "@/kit";
 import { useSwipeRow } from "@/kit/motion";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
-import { posterOf } from "../parts/localArt";
-import { readyNote, type Say } from "../parts/words";
+import { artUri } from "../engine/deviceFiles";
+import { lineText, type Say } from "../parts/words";
 import { ReadyRowSheet } from "./ReadyRowSheet";
 import { removeTitles } from "./removeTitles";
 import { hasAll, type Selection } from "./useSelection";
@@ -32,7 +32,7 @@ export const ReadyRow = memo(function ReadyRow({ row, selection }: { row: Offlin
     else if (row.detailId) router.push(`/media/${row.detailId}`);
     else setAsked(true);
   };
-  const note = readyNote(row, t as Say);
+  const note = lineText(row.note, t as Say);
   return (
     <SwipeRow swipe={swipe}>
       <View style={st.row}>
@@ -40,7 +40,7 @@ export const ReadyRow = memo(function ReadyRow({ row, selection }: { row: Offlin
           label={`${row.title}, ${note}`} role={choosing ? "checkbox" : "button"} state={choosing ? { checked: on } : undefined} scale={0.985}
           onPress={open} onLongPress={choosing ? undefined : () => setAsked(true)} holdLabel={t("offline:moreActions")} style={st.main}
         >
-          <Picture source={posterOf(row.itemId)} name={row.title} radius={9} origin={choosing || !row.detailId ? undefined : `media:${row.detailId}`} style={{ width: pad ? 66 : 52 }}>
+          <Picture source={artUri(row.poster)} name={row.title} radius={9} origin={choosing || !row.detailId ? undefined : `media:${row.detailId}`} style={{ width: pad ? 66 : 52 }}>
             {row.percent ? <PictureProgress value={row.percent / 100} inset={6} /> : null}
           </Picture>
           <View style={st.words}>

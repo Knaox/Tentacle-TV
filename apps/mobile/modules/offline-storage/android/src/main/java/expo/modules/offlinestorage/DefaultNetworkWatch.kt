@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import org.json.JSONObject
 
 /**
  * Le réseau PAR DÉFAUT du téléphone, suivi à chaque changement — la règle
@@ -18,9 +19,8 @@ import android.net.NetworkCapabilities
  * défaut (`registerDefaultNetworkCallback`) dit chaque bascule ET chaque
  * changement de capacités, une fois le réseau en place.
  *
- * Rend les valeurs du moteur (`OfflineNetworkType`) : `wifi` (Wi-Fi, Ethernet),
- * `cellular` (données mobiles facturées), `other` (autre réseau, ou cellulaire
- * NON facturé), `none`, `unknown`.
+ * Rend des FAITS (`OfflineNetworkFacts`) : ce que ce réseau vaut se décide au
+ * moteur (`network_of`).
  */
 internal object DefaultNetworkWatch {
   private var following = false
@@ -28,33 +28,37 @@ internal object DefaultNetworkWatch {
   private fun manager(context: Context): ConnectivityManager =
     context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
-  fun kindOf(capabilities: NetworkCapabilities?): String = when {
-    capabilities == null -> "unknown"
-    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-      capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "wifi"
-    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
-      if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) "other" else "cellular"
-    else -> "other"
+  /** `online` nul : Android n'a encore rien dit. */
+  data class Facts(val online: Boolean?, val wifi: Boolean = false, val wired: Boolean = false, val cellular: Boolean = false) {
+    fun json(): JSONObject =
+      JSONObject().put("online", online ?: JSONObject.NULL).put("wifi", wifi).put("wired", wired).put("cellular", cellular)
   }
 
-  fun current(context: Context): String = try {
+  private fun factsOf(capabilities: NetworkCapabilities?): Facts = if (capabilities == null) Facts(null) else Facts(
+    online = true,
+    wifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+    wired = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+    cellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+  )
+
+  fun current(context: Context): Facts = try {
     val cm = manager(context)
     val network = cm.activeNetwork
-    if (network == null) "none" else kindOf(cm.getNetworkCapabilities(network))
+    if (network == null) Facts(false) else factsOf(cm.getNetworkCapabilities(network))
   } catch (e: Exception) {
-    "unknown"
+    Facts(null)
   }
 
-  /** `listener` reçoit la nature du réseau par défaut à chaque changement, tant que l'app vit. */
-  fun follow(context: Context, listener: (String) -> Unit) {
+  /** `listener` reçoit les faits du réseau par défaut à chaque changement, tant que l'app vit. */
+  fun follow(context: Context, listener: (Facts) -> Unit) {
     if (following) return
     val application = context.applicationContext
     val callback = object : ConnectivityManager.NetworkCallback() {
-      override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = listener(kindOf(capabilities))
+      override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = listener(factsOf(capabilities))
 
       // Le réseau par défaut n'est « perdu » que sans remplaçant. Redemander lequel reste rendait parfois « inconnu » :
       // Android n'avait pas fini de l'oublier.
-      override fun onLost(network: Network) = listener("none")
+      override fun onLost(network: Network) = listener(Facts(false))
     }
     following = try {
       manager(application).registerDefaultNetworkCallback(callback)
