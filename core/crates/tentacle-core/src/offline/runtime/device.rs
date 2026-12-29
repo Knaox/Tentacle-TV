@@ -95,6 +95,7 @@ fn limits_of(gate: &TransferGate, given: EngineLimits) -> EngineLimits {
         // L'Allégé arrive en MP4 fragmenté : aucun lecteur de téléphone ne s'y déplace sans son index.
         finalizes_light: true,
         margin_bytes: PHONE_MARGIN_BYTES,
+        cellular: gate.cellular,
         ..given
     }
 }

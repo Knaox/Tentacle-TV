@@ -146,8 +146,13 @@ impl OfflineEngine {
     }
 
     /// Ce que la plateforme règle a changé : la file est relue.
+    /// La règle des données mobiles suit aussi ce qui est déjà en vol : une tâche remise au système garde la sienne.
     pub fn set_limits(&mut self, limits: EngineLimits, now_ms: i64) -> EngineResult<Vec<EngineOutput>> {
-        self.limits = limits;
+        let allowed = limits.cellular;
+        if std::mem::replace(&mut self.limits, limits).cellular != allowed {
+            let flying = self.active.keys();
+            (self.out).extend(flying.map(|&file_id| EngineOutput::Cellular { file_id, allowed }));
+        }
         self.pump(now_ms)?;
         Ok(self.drain())
     }

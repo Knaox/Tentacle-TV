@@ -11,6 +11,9 @@ import TentacleCoreNative
 /// - une tâche finie avant que le moteur soit ouvert laisse son verdict sur le disque (`<part>.done`), rendu
 ///   dès qu'il redemande ce fichier.
 ///
+/// « Wi-Fi seulement » voyage AVEC la tâche (`cellular`) : app endormie, personne d'autre ne pourrait l'arrêter
+/// quand le téléphone quitte le Wi-Fi. La règle change en route : la même tâche se remet, avec ce qu'elle a reçu.
+///
 /// Aucune politique : ni relance, ni taille attendue, ni statut. ⚠️ Une demande porte le JETON : rien ne la
 /// journalise, et seule la session du système la garde.
 final class TransferPilot: NSObject {
@@ -23,10 +26,13 @@ final class TransferPilot: NSObject {
   /// Un transfert demandé par le moteur, tant qu'il n'a pas rendu sa fin.
   private struct Flight {
     let part: TransferPart
-    let resumeFrom: Int64
+    /// La demande du moteur, telle qu'elle repart si iOS n'a rien laissé à reprendre.
+    var call: URLRequest?
     var task: URLSessionDownloadTask?
     var paused = false
     var canceled = false
+    /// Arrêtée pour repartir aussitôt sous l'autre règle des données mobiles : ce n'est pas une fin.
+    var changing = false
     var lastReport = Date.distantPast
     var bytes: Int64
     var total: Int64 = 0
@@ -84,6 +90,8 @@ final class TransferPilot: NSObject {
     case "signal":
       guard let flags = event.object("flags") else { return }
       stop(fileId, pause: flags["pause"] as? Bool ?? false, cancel: flags["cancel"] as? Bool ?? false)
+    case "cellular":
+      change(fileId, cellular: event.flag("allowed"))
     case "finalize":
       guard let part = TransferPart(event.text("path")) else { return }
       LightFinalizer.finalize(part.url) { verdict in
@@ -96,7 +104,7 @@ final class TransferPilot: NSObject {
 
   private func begin(_ fileId: Int64, part: TransferPart, request: [String: Any]) {
     let resumeFrom = (request["resumeFrom"] as? NSNumber)?.int64Value ?? 0
-    flights[fileId] = Flight(part: part, resumeFrom: resumeFrom, bytes: resumeFrom)
+    flights[fileId] = Flight(part: part, bytes: resumeFrom)
     if request["forgetResumeState"] as? Bool == true { part.forget() }
     // Allée au bout pendant que le moteur n'était pas là.
     if let verdict = part.takeVerdict() {
@@ -107,19 +115,24 @@ final class TransferPilot: NSObject {
     }
     var call = URLRequest(url: url)
     for (name, value) in request["headers"] as? [String: String] ?? [:] { call.setValue(value, forHTTPHeaderField: name) }
+    call.allowsCellularAccess = request["cellular"] as? Bool ?? true
+    flights[fileId]?.call = call
     session.getAllTasks { [weak self] tasks in
-      self?.queue.async { self?.launch(fileId, part: part, call: call, among: tasks) }
+      self?.queue.async { self?.launch(fileId, among: tasks) }
     }
   }
 
-  private func launch(_ fileId: Int64, part: TransferPart, call: URLRequest, among tasks: [URLSessionTask]) {
+  private func launch(_ fileId: Int64, among tasks: [URLSessionTask]) {
     // Arrêté pendant qu'on regardait ce qui tourne.
-    guard var flight = flights[fileId], !flight.paused, !flight.canceled else { return finishStopped(fileId) }
+    guard var flight = flights[fileId], let call = flight.call, !flight.paused, !flight.canceled else { return finishStopped(fileId) }
+    let (part, cellular) = (flight.part, call.allowsCellularAccess)
     let running = tasks.compactMap { $0 as? URLSessionDownloadTask }.filter { $0.taskDescription == part.name && $0.state != .canceling }
     let task: URLSessionDownloadTask
     if let adopted = running.first(where: { $0.state == .running || $0.state == .suspended }) {
       task = adopted
-    } else if let resume = part.takeResumeData() {
+      // Remise par un lancement d'avant, sous l'autre règle (toujours permise avant la 1.55) : elle change.
+      flight.changing = Self.cellular(of: adopted) != cellular
+    } else if let resume = part.takeResumeData().flatMap({ ResumeToken.with(cellular: cellular, $0) }) {
       task = session.downloadTask(withResumeData: resume)
     } else {
       task = session.downloadTask(with: call)
@@ -127,7 +140,24 @@ final class TransferPilot: NSObject {
     task.taskDescription = part.name
     flight.task = task
     flights[fileId] = flight
+    if flight.changing { return task.cancel(byProducingResumeData: { _ in }) }
     task.resume()
+    OfflineLog.write("transferts", "tâche \(task.taskIdentifier) en route, données mobiles : \(Self.cellular(of: task) ? "permises" : "jamais")")
+  }
+
+  private static func cellular(of task: URLSessionTask) -> Bool {
+    (task.originalRequest ?? task.currentRequest)?.allowsCellularAccess ?? true
+  }
+
+  /// La règle des données mobiles a changé. Une tâche déjà remise garde la sienne : elle s'arrête, et repart d'où
+  /// elle en était (`didCompleteWithError`). Le moteur n'en sait rien : pour lui, le transfert ne s'est pas arrêté.
+  private func change(_ fileId: Int64, cellular: Bool) {
+    guard var flight = flights[fileId], flight.call?.allowsCellularAccess != cellular else { return }
+    flight.call?.allowsCellularAccess = cellular
+    let stops = flight.task != nil && !flight.changing && !flight.paused && !flight.canceled
+    if stops { flight.changing = true }
+    flights[fileId] = flight
+    if stops { flight.task?.cancel(byProducingResumeData: { _ in }) }
   }
 
   private func stop(_ fileId: Int64, pause: Bool, cancel: Bool) {
@@ -207,6 +237,11 @@ extension TransferPilot: URLSessionDownloadDelegate {
       return end(fileId, outcome: ["kind": "canceled"])
     }
     if flight.paused { return end(fileId, outcome: ["kind": "paused", "bytesKnown": flight.bytes]) }
+    if flight.changing {
+      flights[fileId]?.changing = false
+      flights[fileId]?.task = nil
+      return launch(fileId, among: [])
+    }
     let cause = TransferPart.isDiskFull(error) ? "disk-full" : "network"
     end(fileId, outcome: ["kind": "failed", "cause": cause, "bytesKnown": flight.bytes])
   }

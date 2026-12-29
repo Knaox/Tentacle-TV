@@ -81,6 +81,8 @@ pub(super) fn deliver(context: &CoreContext, outputs: Vec<EngineOutput>) {
                         }
                     }
                     EngineOutput::Signal { file_id, flags } if pilot::signal(context, *file_id, *flags) => continue,
+                    // Le moteur qui tire reste éveillé : il s'arrête dès que le Wi-Fi s'en va (`transfer_gate`).
+                    EngineOutput::Cellular { .. } if pilot::puller(context).is_some() => continue,
                     EngineOutput::Progress {
                         file_id, bytes_done, ..
                     } => watch::note(context, *file_id, *bytes_done),

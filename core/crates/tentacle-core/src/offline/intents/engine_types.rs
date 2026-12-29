@@ -71,6 +71,8 @@ impl From<OfflineEngineLimits> for EngineLimits {
             finalizes_light: limits.finalizes_light.unwrap_or(defaults.finalizes_light),
             margin_bytes: limits.margin_bytes.unwrap_or(defaults.margin_bytes),
             pulls: limits.pulls.unwrap_or(defaults.pulls),
+            // Seul un appareil qu'on emporte a cette règle, et il la dit par ses réglages (`runtime/device.rs`).
+            cellular: defaults.cellular,
         }
     }
 }
