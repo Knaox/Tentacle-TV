@@ -53,16 +53,6 @@ export function createPane(): PaneStore {
   };
 }
 
-/** Attend la réponse de l'extension, si elle est en route ; au plus `patience`. Faux : elle n'est pas venue. */
-export function whenFresh(pane: PaneStore, patience: number): Promise<boolean> {
-  if (pane.get().fresh) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const settle = (came: boolean) => { off(); clearTimeout(timer); resolve(came); };
-    const off = pane.subscribe(() => { if (pane.get().fresh) settle(true); });
-    const timer = setTimeout(() => settle(false), patience);
-  });
-}
-
 /** Un morceau du magasin : le composant ne se redessine que si ce morceau change. */
 export function usePane<T>(pane: PaneStore, read: (now: Pane) => T): T {
   return useSyncExternalStore(pane.subscribe, () => read(pane.get()), () => read(pane.get()));

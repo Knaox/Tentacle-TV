@@ -1,14 +1,12 @@
 import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiscoveryRecoCard } from "@tentacle-tv/core/generated/DiscoveryRecoCard";
-import { useExternalTitleState } from "@/components/external/useExternalTitle";
 import { PosterCard } from "@/kit";
 import { usePosterWidth, type CardDensity } from "@/components/titles/LibraryCard";
 import { matchText, noteText } from "@/components/titles/words";
 import { titleOfReco } from "@/title/titleAsks";
 import { openTitleSheet } from "@/title/titleSheetStore";
 import { useAimTitle } from "@/title/useAimTitle";
-import { recoKeyParts } from "./recoPage";
 import { originOfAbsent } from "@/extensionViews/act/address";
 import { useOpenReco } from "./useOpenReco";
 
@@ -18,6 +16,8 @@ interface RecoPosterProps {
   /** Pourquoi ce titre : la feuille le dit. */
   why?: string;
   onDismiss: (key: string) => void;
+  /** Hors de la bibliothèque : où en est sa demande, dans les mots de l'extension qui la sert. */
+  state?: string;
 }
 
 /**
@@ -35,12 +35,10 @@ function LibraryRecoPoster(props: RecoPosterProps) {
   return <Card {...props} line={line} />;
 }
 
-/** Hors de la bibliothèque : l'extension qui la sert dit où en est sa demande. */
 function OnDemandPoster(props: RecoPosterProps) {
   const { t } = useTranslation();
   const { canOpen } = useOpenReco();
-  const state = useExternalTitleState(recoKeyParts(props.card.key));
-  return <Card {...props} line={state?.badge?.label ?? t(canOpen(props.card) ? "reco:onDemandBadge" : "reco:unavailableHint")} />;
+  return <Card {...props} line={props.state ?? t(canOpen(props.card) ? "reco:onDemandBadge" : "reco:unavailableHint")} />;
 }
 
 function Card({ card, density, why, onDismiss, line }: RecoPosterProps & { line: string | undefined }) {

@@ -27,7 +27,11 @@ pub const FEATURES: &[Feature] = &[
     REMOTE_TITLES,
     DELETE,
     HERO_RECO_KINDS,
+    RESCAN,
 ];
+
+/// « Réanalyser maintenant » un titre que Jellyfin n'a pas reconnu (administration).
+pub const RESCAN: Feature = Feature::new("library.rescan", &[Supply::TentacleWith("admin.libraryRescan")]);
 
 /// Supprimer des titres (web, bureau) : le serveur s'il le déclare (il supprime
 /// au nom du compte) ; sinon Jellyfin en session DIRECTE seulement — un serveur
