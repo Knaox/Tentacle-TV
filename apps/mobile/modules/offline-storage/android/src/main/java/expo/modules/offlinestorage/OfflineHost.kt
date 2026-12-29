@@ -2,6 +2,7 @@ package expo.modules.offlinestorage
 
 import android.content.Context
 import com.tentacletv.core.TentacleCore
+import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -66,7 +67,7 @@ object OfflineHost {
   private fun hear(json: String) {
     val event = runCatching { JSONObject(json) }.getOrNull() ?: return
     when (event.optString("type")) {
-      "finalize" -> remuxes.execute { finalize(event.getLong("fileId"), event.getString("path")) }
+      "finalize" -> remuxes.execute { remux(event.getLong("fileId"), event.getString("path"), event.getString("remuxed")) }
       "held" -> notices.execute { onHeld(event.optBoolean("transferring") || event.optBoolean("awaitingRetry")) }
       "progress" -> notices.execute {
         seen[event.getLong("fileId")] = event.optLong("bytesDone") to event.optLong("expectedSize")
@@ -76,13 +77,9 @@ object OfflineHost {
     }
   }
 
-  private fun finalize(fileId: Long, path: String) {
-    val cleaned = path.removePrefix("file://")
-    val verdict = when (Mp4Boxes.index(cleaned)) {
-      Mp4Index.MISSING -> "unusable"
-      Mp4Index.INDEXED -> Mp4Finalizer.OK
-      Mp4Index.FRAGMENTED -> Mp4Finalizer.finalize(cleaned)
-    }
+  /** Le moteur a lu l'index, il jugera ce qui est écrit, et remplacera l'original. */
+  private fun remux(fileId: Long, path: String, remuxed: String) {
+    val verdict = Mp4Finalizer.remux(File(path.removePrefix("file://")), File(remuxed.removePrefix("file://")))
     tell(JSONObject().put("type", "finalized").put("fileId", fileId).put("verdict", verdict))
   }
 

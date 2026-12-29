@@ -23,6 +23,7 @@
 //! - `surface` : ce que cette session voit du hors ligne, et ce qu'elle peut garder.
 
 pub mod device;
+mod hevc_repair;
 pub mod local;
 mod net;
 mod open;

@@ -28,7 +28,6 @@ interface OfflineStorageNative {
   endLiveActivity?(): Promise<boolean>;
   holdBackgroundTime?(): boolean;
   releaseBackgroundTime?(): boolean;
-  promoteHevcTag?(path: string): Promise<boolean>;
 }
 
 const native = requireOptionalNativeModule<OfflineStorageNative>("OfflineStorage");
@@ -68,29 +67,6 @@ export function startOfflineHost(words: OfflineHostWords): boolean {
 
 /** La notification des transferts d'Android n'est visible qu'avec sa permission. */
 export const transfersShowNotice = Platform.OS === "android";
-
-/**
- * Renomme l'entrée d'échantillon HEVC `hev1` en `hvc1`, sur place.
- *
- * AVFoundation n'ouvre le HEVC que sous `hvc1` : sous `hev1` — ce que produit
- * ffmpeg en copiant la vidéo — la piste existe, le son sort et l'image reste
- * NOIRE, sans la moindre erreur. Les deux formes ne diffèrent que par la place
- * des jeux de paramètres : quand le `hvcC` porte les siens, quatre octets
- * suffisent, sans réencodage. `false` si rien n'avait à changer.
- */
-/** Le build embarque-t-il la promotion ? Sans elle, rien ne sert de balayer les titres. */
-export function canPromoteHevcTag(): boolean {
-  return native !== null && typeof native.promoteHevcTag === "function";
-}
-
-export async function promoteHevcTag(path: string): Promise<boolean> {
-  if (native === null || typeof native.promoteHevcTag !== "function") return false;
-  try {
-    return await native.promoteHevcTag(path);
-  } catch {
-    return false;
-  }
-}
 
 /** Le suivi en direct d'Android : ce que la notification des transferts affiche. */
 export interface LiveTransferNotice {

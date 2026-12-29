@@ -86,10 +86,12 @@ pub enum EngineOutput {
         url: String,
         headers: Vec<(String, String)>,
     },
-    /// Finaliser le fichier Allégé (remux natif), puis le dire (`on_finalized`).
+    /// Refaire l'index du fichier Allégé fragmenté, sans réencoder : `path` vers `remuxed`, puis le dire
+    /// (`on_finalized`). L'original reste, c'est le moteur qui remplace.
     Finalize {
         file_id: i64,
         path: String,
+        remuxed: String,
         variant: OfflineVariant,
         rel_path: String,
     },

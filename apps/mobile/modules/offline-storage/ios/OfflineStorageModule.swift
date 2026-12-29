@@ -74,12 +74,5 @@ public class OfflineStorageModule: Module {
       BackgroundTime.release()
       return true
     }
-
-    // Réparation des titres déjà sur l'appareil, transférés avant que la
-    // promotion existe : quelques kilo-octets lus, quatre octets écrits.
-    AsyncFunction("promoteHevcTag") { (path: String) -> Bool in
-      let cleaned = path.hasPrefix("file://") ? String(path.dropFirst(7)) : path
-      return Mp4Boxes.promoteHevcTag(at: URL(fileURLWithPath: cleaned))
-    }
   }
 }

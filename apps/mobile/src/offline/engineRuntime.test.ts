@@ -42,7 +42,6 @@ vi.mock("../../modules/offline-storage/publicLog", () => ({ publicLog: () => und
 vi.mock("./engine/deviceFiles", () => ({ prepareOfflineRoot: () => "file:///doc/offline" }));
 vi.mock("../core/appInFront", () => ({ isAppInFront: () => true }));
 vi.mock("./screenAwake", () => ({ onEngineBusy: () => undefined, releaseScreen: () => undefined }));
-vi.mock("./hevcRepair", () => ({ runHevcRepair: () => undefined }));
 
 const types = (): string[] => env.asked.map((intent) => intent.type);
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));

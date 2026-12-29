@@ -15,8 +15,8 @@ import java.nio.ByteBuffer
  * accommode ; ExoPlayer y voit une durée inconnue et un flux qu'on ne peut
  * pas parcourir — plus de progression, pas de reprise, sous-titres calés sur
  * une horloge figée. On récrit les échantillons tels quels dans un MP4 doté de
- * sa table (`MediaExtractor` → `MediaMuxer`), dans `<fichier>.finalizing`, puis
- * on remplace l'original — jamais jeté avant que le nouveau soit écrit.
+ * sa table (`MediaExtractor` → `MediaMuxer`), à côté : le moteur juge ce qui est
+ * écrit et remplace l'original (`engine/light_index.rs`).
  *
  * `MediaMuxer` REFUSE certains formats audio dans un MP4 : son `addTrack` lève.
  * Jusqu'ici l'exception emportait toute la finalisation, qui se retentait
@@ -28,15 +28,12 @@ object Mp4Finalizer {
   private const val BUFFER_BYTES = 8 shl 20
 
   /** Les verdicts, mot pour mot ceux du module iOS. */
-  const val OK = "ok"
-  const val FAILED = "failed"
-  const val NO_AUDIO = "noaudio"
+  private const val OK = "ok"
+  private const val FAILED = "failed"
+  private const val NO_AUDIO = "noaudio"
 
-  fun finalize(path: String): String {
-    val source = File(path)
+  fun remux(source: File, target: File): String {
     if (!source.isFile) return FAILED
-    val target = File("$path.finalizing")
-    if (target.exists() && !target.delete()) return FAILED
     val extractor = MediaExtractor()
     var muxer: MediaMuxer? = null
     var started = false
@@ -87,30 +84,16 @@ object Mp4Finalizer {
       out.release()
       muxer = null
       extractor.release()
-      return if (replace(source, target)) OK else FAILED
+      return OK
     } catch (_: Exception) {
       return FAILED
     } finally {
       try { if (started) muxer?.stop() } catch (_: Exception) { }
       try { muxer?.release() } catch (_: Exception) { }
       try { extractor.release() } catch (_: Exception) { }
-      if (target.exists()) target.delete()
     }
   }
 
   private fun sampleFlags(flags: Int): Int =
     if (flags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
-
-  /** Le nouveau prend la place de l'ancien ; en cas d'échec, l'ancien revient. */
-  private fun replace(source: File, target: File): Boolean {
-    val backup = File("${source.path}.orig")
-    if (backup.exists() && !backup.delete()) return false
-    if (!source.renameTo(backup)) return false
-    if (!target.renameTo(source)) {
-      backup.renameTo(source)
-      return false
-    }
-    backup.delete()
-    return true
-  }
 }

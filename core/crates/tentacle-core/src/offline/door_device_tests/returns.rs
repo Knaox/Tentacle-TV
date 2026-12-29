@@ -146,6 +146,43 @@ fn a_kept_film_silences_the_periodic_probe_of_a_phone_only() {
     assert_eq!(after, 0);
 }
 
+/// Un film Allégé d'avant, sans image sur l'iPhone : quatre octets se récrivent à l'ouverture, une fois pour toutes.
+#[test]
+fn a_light_film_of_before_gets_its_picture_back_on_an_iphone() {
+    const FILM: &str = "/racine/media/film/light-ms1-p720.mp4";
+    let reopened = |system: &str| {
+        let bench = phone(system, "wifi", json!({}));
+        // Une installation neuve n'a rien à réparer : la passe est faite. Celle d'avant ne l'avait pas.
+        bench.host.advance(1_000);
+        bench.ask("settingRemove", json!({ "key": "hevc_tag_repair" }));
+        let (_, request) = {
+            bench.keep(super::super::door_engine_tests::kit::light("film"));
+            bench.host.settle();
+            let events = bench.events();
+            if system == "android" {
+                bench.host.puller.finish(0, crate::host::PullEnd::Canceled);
+                return bench;
+            }
+            super::super::door_engine_tests::kit::transfer(&events)
+        };
+        let old = crate::offline::engine::light_index::tests::whole(true);
+        bench.deliver(1, &request, &old);
+        bench.files.write_bytes(FILM, &old).expect("tel qu'il était arrivé");
+        bench.open(json!({}));
+        bench.host.advance(1_000);
+        bench
+    };
+    let bench = reopened("ios");
+    assert_eq!(bench.state("film")["status"], "complete");
+    assert!(bench.files.text(FILM).is_some_and(|film| film.contains("hvc1")));
+    assert_eq!(bench.ask("settingGet", json!({ "key": "hevc_tag_repair" })), "1");
+    // Android lit les deux formes : rien à y faire.
+    assert_eq!(
+        reopened("android").ask("settingGet", json!({ "key": "hevc_tag_repair" })),
+        json!(null)
+    );
+}
+
 #[test]
 fn each_title_of_the_device_is_said_once() {
     let bench = judging(PULP);

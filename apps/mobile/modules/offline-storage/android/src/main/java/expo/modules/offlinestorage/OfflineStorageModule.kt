@@ -61,13 +61,6 @@ class OfflineStorageModule : Module() {
       LiveTransferNotice.hide(context)
     }
 
-    // `MediaMuxer` écrit déjà l'entrée d'échantillon HEVC sous `hvc1`, et
-    // ExoPlayer lit les deux formes : la réparation que réclame iOS n'a rien
-    // à faire ici. Même surface, sans effet.
-    AsyncFunction("promoteHevcTag") { _: String ->
-      false
-    }
-
     // Le moteur et son écoute vivent pour le processus : un rechargement du JavaScript ne coupe aucun transfert.
     OnDestroy {
       appContext.reactContext?.let {

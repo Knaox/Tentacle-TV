@@ -17,7 +17,6 @@ import { askOffline, askOfflineNow, setOfflineGate, tellOffline } from "./engine
 import { prepareOfflineRoot } from "./engine/deviceFiles";
 import { inOneGo } from "./engine/inOneGo";
 import { loadSettings, refreshMirror } from "./engine/mirror";
-import { runHevcRepair } from "./hevcRepair";
 import { hostWords } from "./hostWords";
 import { onEngineBusy, releaseScreen } from "./screenAwake";
 
@@ -122,7 +121,6 @@ async function start(): Promise<boolean> {
   await onChanged();
   // Le disque est toujours là, même hors ligne : l'espace se recale, les restes d'un arrêt s'effacent.
   tellOffline({ domain: "offline", type: "repairUsage", removeOrphans: true });
-  runHevcRepair();
   return true;
 }
 

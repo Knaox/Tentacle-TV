@@ -77,11 +77,14 @@ pub enum OfflineEvent {
     /// La règle des données mobiles a changé : le pilote remet la tâche en vol au système, avec ce qu'elle a reçu.
     #[serde(rename_all = "camelCase")]
     Cellular { file_id: i64, allowed: bool },
-    /// Le fichier Allégé est arrivé : le remux natif, puis `finalized`.
+    /// Un fichier Allégé fragmenté est arrivé, sans l'index qu'un lecteur demande pour s'y déplacer : le remux natif,
+    /// sans réencoder, de `path` vers `remuxed`, puis `finalized`. L'original reste : c'est le moteur qui juge et
+    /// remplace.
     #[serde(rename_all = "camelCase")]
     Finalize {
         file_id: i64,
         path: String,
+        remuxed: String,
         variant: OfflineVariant,
         rel_path: String,
     },
@@ -127,11 +130,13 @@ impl OfflineEvent {
             EngineOutput::Finalize {
                 file_id,
                 path,
+                remuxed,
                 variant,
                 rel_path,
             } => Self::Finalize {
                 file_id,
                 path,
+                remuxed,
                 variant,
                 rel_path,
             },
