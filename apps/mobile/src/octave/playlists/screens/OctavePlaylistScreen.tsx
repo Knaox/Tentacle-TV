@@ -7,7 +7,6 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { openPlaylistChooserForMany, useImportInto, useMusicShelvesCapability } from "@tentacle-tv/api-client";
-import { libraryPlaylistKey } from "@tentacle-tv/offline-core/music";
 import { playlistCoverUrls } from "@tentacle-tv/shared/music";
 import { enrichListRows } from "@tentacle-tv/shared/octave";
 import { Button, RoundButton, Txt } from "@/kit";
@@ -16,7 +15,7 @@ import { openCollectionSheet, type CollectionSheetExtra } from "../../collection
 import { hasCollectionActions } from "../../collections/collectionEligibility";
 import { KeepCollectionButton } from "../../offline/KeepCollectionButton";
 import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
-import { useOfflinePage } from "../../offline/useOfflinePage";
+import { playlistCollection, useOfflinePage } from "../../offline/useOfflinePage";
 import { CollectionHead, HEAD_RADIUS, MetaLine } from "../../pages/entity/CollectionHead";
 import { HeadWaiting } from "../../pages/entity/HeadWaiting";
 import { PageProblem } from "../../pages/entity/PageProblem";
@@ -53,7 +52,7 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
   const onRemove = useCallback((rowKeys: readonly string[]) => void remove(natural, new Set(rowKeys)), [natural, remove]);
   const allTracks = useMemo(() => natural.map((row) => row.track), [natural]);
   const contextId = `playlist:${id}`;
-  const page = useOfflinePage(playlist, [libraryPlaylistKey(id)]);
+  const page = useOfflinePage(playlist, [playlistCollection(id)]);
   const intoPaths = useImportInto(useOctavePagesProvider());
   const { canAddToPlaylist } = useMobileTrackActions();
   const shelves = useMusicShelvesCapability();

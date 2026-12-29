@@ -6,11 +6,11 @@
  * serveur répond → en ligne ; sinon l'application reste hors ligne, subie.
  */
 
-import type { ConnectivityState } from "@tentacle-tv/offline-core";
+import type { OfflineConnectivityState } from "@tentacle-tv/core/generated/OfflineConnectivityState";
 
 export type RetestLine = "hidden" | "idle" | "idleManual" | "checking" | "still";
 
-export function retestLine(state: ConnectivityState, checking: boolean, tried: boolean): RetestLine {
+export function retestLine(state: OfflineConnectivityState, checking: boolean, tried: boolean): RetestLine {
   if (state !== "offline-auto" && state !== "offline-manual") return "hidden";
   if (checking) return "checking";
   if (state === "offline-manual") return "idleManual";

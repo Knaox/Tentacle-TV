@@ -1,27 +1,22 @@
 /**
- * Octave mobile — « Garder hors ligne » / « Retirer de cet appareil » pour UN
- * titre (le `KeepMenuItem` du bureau) : la surface de m5 (`useOfflineSurface` :
- * droit hors ligne du compte de l'appareil, extension) et sa règle
- * `canKeepTrack`. Sans le droit : `none` — sauf un titre déjà gardé, qu'on peut
- * toujours retirer. Gardé d'ici, le titre est retenu pour lui-même.
+ * Octave mobile — « Garder hors ligne » / « Retirer de cet appareil » pour UN titre : le moteur dit lequel des deux se propose
+ * (`octave.kept › track` : le droit du compte de l'appareil, l'extension, un titre illisible), ou aucun. Un titre déjà gardé
+ * peut toujours se retirer. Gardé d'ici, il est retenu pour lui-même.
  */
-
 import { useCallback } from "react";
-import { canKeepTrack, holdKey, trackPhase } from "@tentacle-tv/offline-core/music";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { useOfflineSurface } from "../../offline/musicOfflineContext";
+import { useKept } from "../../offline/askKept";
 import { useKeepGestures } from "../../offline/useKeepGestures";
-import { useKeptTrack } from "../../offline/useKeptMusic";
+import { useKeptMark } from "../../offline/useKeptMusic";
 
 export function useTrackKeep(track: MusicTrack): { state: "keep" | "remove" | "none"; run: () => void } {
-  const surface = useOfflineSurface();
-  const kept = useKeptTrack(track.key);
+  const { data } = useKept<"track">({ what: "track", track: track as unknown as Record<string, unknown> });
   const gestures = useKeepGestures();
-  const phase = trackPhase(kept);
-  const state = phase !== "none" && kept ? "remove" : surface.visible && canKeepTrack(track, surface) ? "keep" : "none";
+  // Ce qui est là se sait tout de suite.
+  const state = useKeptMark(track.key) ? "remove" : ((data ?? "none") as "keep" | "remove" | "none");
   const run = useCallback(() => {
-    if (state === "remove" && kept) void gestures.remove([kept], holdKey(track.key));
-    else if (state === "keep") void gestures.keep([track], { key: holdKey(track.key), kind: "track", title: track.title, subtitle: null, trackKeys: [track.key] });
-  }, [gestures, kept, state, track]);
+    if (state === "remove") void gestures.remove({ track: track.key });
+    else if (state === "keep") void gestures.keep([track]);
+  }, [gestures, state, track]);
   return { state, run };
 }
