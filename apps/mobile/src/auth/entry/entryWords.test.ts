@@ -1,46 +1,43 @@
-import { describe, expect, it, vi } from "vitest";
-import type { ConnectIdentified } from "@tentacle-tv/core/generated/ConnectIdentified";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/problems/signInMessage", () => ({ signInErrorText: (error: { code?: string }) => `[${error.code}]` }));
+const asked = vi.hoisted(() => ({ intents: [] as unknown[], answer: null as unknown, recorded: [] as unknown[] }));
+vi.mock("@/session/engineSession", () => ({ askSession: async (intent: unknown) => { asked.intents.push(intent); return asked.answer; } }));
+vi.mock("@/problems/problemJournalStore", () => ({ recordProblem: (model: unknown) => asked.recorded.push(model) }));
 
-import { EngineRefusal } from "../signInFailure";
-import { addressFailureText, directFailureText, hostOf, registerFailureText } from "./entryWords";
+import { EngineRefusal, SignInFailure } from "../signInFailure";
+import { addressFailureText, failureText, hostOf } from "./entryWords";
 
 /** La clé, et ses valeurs : ce que l'écran traduirait. */
-const t = (key: string, values?: Record<string, string | number>): string => (values ? `${key} ${JSON.stringify(values)}` : key);
-const nothing: ConnectIdentified = {
-  kind: "unknown", url: null, jellyfin: null, tentacleErrorKey: null, tentacleErrorStatus: null, jellyfinProblem: null,
-  cause: "serverUnreachable", tried: [], minVersion: "10.10.0", directOffered: true,
-};
+const t = (key: string, values?: Record<string, string | number>): string => (values && Object.keys(values).length ? `${key} ${JSON.stringify(values)}` : key);
 
-describe("une adresse qui n'a rien donné", () => {
-  it("un Jellyfin trop ancien dit sa version et celle qu'il faut ; un Jellyfin qui démarre, de patienter", () => {
-    expect(addressFailureText({ ...nothing, jellyfinProblem: { cause: "jellyfin_too_old", version: "10.9.11" } }, t)).toBe('pairing:directTooOld {"version":"10.9.11","min":"10.10.0"}');
-    expect(addressFailureText({ ...nothing, jellyfinProblem: { cause: "jellyfin_starting", version: null } }, t)).toBe("pairing:directStarting");
+beforeEach(() => { asked.intents = []; asked.recorded = []; });
+
+describe("un refus, en mots", () => {
+  it("dit au moteur ce que le serveur a répondu, et le met en phrases ; le problème va au journal", async () => {
+    const problem = { code: "signIn/accountMaxSessions" };
+    asked.answer = { ok: true, data: { lines: [{ key: "errors:reasonAccountMaxSessions", values: { count: 2 } }, { key: "errors:hint", values: {} }], problem } };
+    const refusal = { code: "account_max_sessions", message: "", maxSessions: 2 };
+    expect(await failureText(new SignInFailure(403, refusal), "server", t)).toBe('errors:reasonAccountMaxSessions {"count":2} errors:hint');
+    expect(asked.intents).toEqual([{ domain: "connect", type: "failureWords", failure: { status: 403, refusal }, place: "server" }]);
+    expect(asked.recorded).toEqual([problem]);
   });
 
-  it("là où le direct existe, rien ne parle d'un serveur Tentacle à installer ; sans lui, la cause et quoi faire", () => {
-    expect(addressFailureText(nothing, t)).toBe("auth:cannotReachServer");
-    expect(addressFailureText({ ...nothing, cause: "notTentacle" }, t)).toBe("auth:serverNotFoundRetry");
-    expect(addressFailureText({ ...nothing, directOffered: false, cause: "notTentacle" }, t)).toMatch(/^errors:reasonNotTentacle/);
-    // Un certificat refusé se dit dans les deux cas : c'est ce que l'administrateur doit corriger.
-    expect(addressFailureText({ ...nothing, cause: "certificate" }, t)).toMatch(/^errors:reasonCertificate/);
+  it("un refus du moteur garde son code ; une phrase de l'entrée ne va pas au journal", async () => {
+    asked.answer = { ok: true, data: { lines: [{ key: "auth:jellyfinUnavailable", values: {} }], problem: null } };
+    expect(await failureText(new EngineRefusal("timeout"), "jellyfin", t)).toBe("auth:jellyfinUnavailable");
+    expect(asked.intents[0]).toMatchObject({ failure: { code: "timeout" } });
+    expect(asked.recorded).toEqual([]);
+  });
+
+  it("sans moteur, l'écran dit encore quelque chose", async () => {
+    asked.answer = { ok: false, code: "no_core" };
+    expect(await failureText(new EngineRefusal("no_core"), "server", t)).toBe("errors:reasonServerUnreachable");
   });
 });
 
-describe("un refus, en mots", () => {
-  it("la connexion en direct parle de Jellyfin ; un mot de passe faux se dit comme ailleurs", () => {
-    expect(directFailureText(new EngineRefusal("account_refused"), t)).toBe("auth:directAccountRefused");
-    for (const code of ["unreachable", "timeout", "jellyfin_unavailable"]) expect(directFailureText(new EngineRefusal(code), t)).toBe("auth:jellyfinUnavailable");
-    expect(directFailureText(new EngineRefusal("invalid_credentials"), t)).toBe("[invalid_credentials]");
-  });
-
-  it("l'inscription : ce que le serveur nomme, sinon l'échec, sinon la panne", () => {
-    expect(registerFailureText("username_taken", t)).toBe("auth:registerRefusal.username_taken");
-    expect(registerFailureText("register_invalid", t)).toBe("auth:signUpRefused");
-    expect(registerFailureText("account_creation_failed", t)).toBe("auth:signUpFailed");
-    expect(registerFailureText("unreachable", t)).toBe("[unreachable]");
-  });
+it("une adresse qui n'a rien donné : les phrases du moteur, à la suite", () => {
+  const words = [{ key: "errors:reasonCertificate", values: {} }, { key: "errors:hintCertificate", values: {} }];
+  expect(addressFailureText({ words }, t)).toBe("errors:reasonCertificate errors:hintCertificate");
 });
 
 it("l'hôte d'une adresse, sans son protocole ni son chemin", () => {

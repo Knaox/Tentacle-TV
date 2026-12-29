@@ -150,7 +150,10 @@ fn a_channel_that_comes_back_reads_all_the_music_again_once() {
     host.sockets.last().unwrap().drops();
     host.settle();
     host.advance(2_000);
-    assert_eq!(*heard.borrow(), [(EVERY_MUSIC.to_vec(), None)]);
+    // Le reste du rattrapage (la cloche, la Famille, les réglages) se dit à côté : `library/live/announcements.rs`.
+    let heard = heard.borrow();
+    let music = heard.iter().filter(|(about, _)| about.contains(&EVERY_MUSIC[0]));
+    assert_eq!(music.collect::<Vec<_>>(), [&(EVERY_MUSIC.to_vec(), None)]);
 }
 
 #[test]

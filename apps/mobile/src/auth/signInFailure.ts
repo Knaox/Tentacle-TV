@@ -1,8 +1,10 @@
-/** Pourquoi une connexion a échoué — sans une règle : la cause se lit dans `problems/signInMessage.ts`. */
+import type { AccountConnectRefusalBody } from "@tentacle-tv/core/generated/AccountConnectRefusalBody";
 
-/** Le serveur a refusé : son statut, et le corps du refus (un compte désactivé, trop d'appareils… s'y lit). */
+/** Pourquoi une connexion a échoué — sans une règle : les mots se demandent au moteur (`entry/entryWords.ts`). */
+
+/** Le serveur a refusé : son statut, et la raison quand il la nomme (un compte désactivé, trop d'appareils… s'y lit). */
 export class SignInFailure extends Error {
-  constructor(readonly status: number, readonly body: unknown) {
+  constructor(readonly status: number, readonly refusal: AccountConnectRefusalBody | null) {
     super(`HTTP ${status}`);
   }
 }

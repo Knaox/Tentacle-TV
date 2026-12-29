@@ -18,6 +18,7 @@ use ts_rs::TS;
 use super::direct::REFUSAL_DIRECT_ONLY;
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::freshness::stale;
 use crate::jellyfin::{JellyfinError, JellyfinRequest};
 use crate::session::SessionMode;
 
@@ -88,8 +89,20 @@ pub enum ApproveCodeAnswer {
 pub async fn handle_approve(context: &CoreContext, intent: ApproveCodeIntent) -> Result<ApproveCodeAnswer, Refusal> {
     use super::{pair_admin, pair_server};
     Ok(match intent {
-        ApproveCodeIntent::ApproveCode { code } => ApproveCodeAnswer::ApproveCode(approve_code(context, &code).await?),
-        ApproveCodeIntent::PairTv { code } => ApproveCodeAnswer::PairTv(pair_server::pair_tv(context, &code).await?),
+        ApproveCodeIntent::ApproveCode { code } => {
+            let outcome = approve_code(context, &code).await?;
+            if matches!(outcome, ApproveOutcome::Approved) {
+                stale::newcomer(context);
+            }
+            ApproveCodeAnswer::ApproveCode(outcome)
+        }
+        ApproveCodeIntent::PairTv { code } => {
+            let outcome = pair_server::pair_tv(context, &code).await?;
+            if matches!(outcome, pair_server::PairTvOutcome::Paired) {
+                stale::newcomer(context);
+            }
+            ApproveCodeAnswer::PairTv(outcome)
+        }
         ApproveCodeIntent::PairingAddress => {
             ApproveCodeAnswer::PairingAddress(pair_server::pairing_address(context).await?)
         }

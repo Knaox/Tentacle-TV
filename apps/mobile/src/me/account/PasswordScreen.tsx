@@ -10,6 +10,7 @@ import { toast } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { MePage } from "../parts/Page";
 import { passwordProblem } from "./passwordRule";
+import { usePasswordMin } from "./usePasswordMin";
 
 export function PasswordScreen() {
   const { t } = useTranslation(["preferences", "settingsMobile", "mue"]);
@@ -18,6 +19,7 @@ export function PasswordScreen() {
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
   const [error, setError] = useState<{ field: "current" | "next" | "again"; text: string } | null>(null);
+  const shortest = usePasswordMin() ?? 1;
   const second = useRef<TextInput>(null);
   const third = useRef<TextInput>(null);
   const { run, pending } = useCoreGesture({
@@ -29,7 +31,7 @@ export function PasswordScreen() {
     },
   });
   const submit = () => {
-    const problem = passwordProblem(next, again);
+    const problem = passwordProblem(next, again, shortest);
     if (problem === "short") setError({ field: "next", text: t("passwordTooShort") });
     else if (problem === "different") setError({ field: "again", text: t("passwordMismatch") });
     else { setError(null); void run(undefined); }

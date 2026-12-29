@@ -7,7 +7,6 @@ import { SwitchedNotice } from "./away/SwitchedNotice";
 import { KeepOfflineHost } from "./keep/KeepOfflineHost";
 import { OfflineRouteGuard } from "./OfflineRouteGuard";
 import { OfflineRuntimeSync } from "./OfflineRuntimeSync";
-import { OfflineRightsSync } from "./rights/OfflineRightsSync";
 import { OfflineAccountFallback } from "./rights/OfflineAccountFallback";
 import { useOfflineProfileSession } from "./rights/useOfflineOwner";
 import { useAccountUserId } from "@/family/profiles/profileSessionState";
@@ -27,7 +26,6 @@ export function OfflineShell() {
       <ConnectivityBinding />
       <OfflineAccountFallback />
       <OfflineRuntimeSync />
-      <OfflineRightsSync />
       <OfflineEventsBinding />
       <OfflineReadyNotifier ownerUserId={ownerUserId} hidden={hidden} />
       <OfflineLiveActivity ownerUserId={ownerUserId} hidden={hidden} />

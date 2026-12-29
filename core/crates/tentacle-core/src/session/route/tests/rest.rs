@@ -103,22 +103,27 @@ fn a_direct_route_that_falls_behind_goes_to_the_relay_and_is_tried_again_on_retu
 
 #[test]
 fn coming_back_asks_nothing_when_the_route_is_settled() {
+    // La session, elle, se vérifie (`session/validate.rs`) : ce n'est pas la route.
+    let asked = |host: &TestHost| {
+        let urls = host.http.urls();
+        urls.iter().filter(|url| !url.ends_with("/api/auth/refresh")).count()
+    };
     // En direct, joignable : rien à revoir.
     let host = direct_beside_server();
-    let before = host.http.urls().len();
+    let before = asked(&host);
     app_active(&host, false);
     app_active(&host, true);
     host.settle();
-    assert_eq!(host.http.urls().len(), before);
+    assert_eq!(asked(&host), before);
 
     // Un relais par construction (rien de publié), une session directe, personne.
     let host = TestHost::with_server_session();
     host.settle();
-    let before = host.http.urls().len();
+    let before = asked(&host);
     app_active(&host, false);
     app_active(&host, true);
     host.settle();
-    assert_eq!(host.http.urls().len(), before);
+    assert_eq!(asked(&host), before);
     let host = TestHost::with_direct_session();
     app_active(&host, false);
     assert_eq!(app_active(&host, true)["reason"], "directSession");

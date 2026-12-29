@@ -45,6 +45,7 @@ impl StartError {
 fn boot(context: &CoreContext) {
     session::boot(context);
     freshness::stale::boot(context);
+    accounts::access::held::boot(context);
     crate::community::push_sync::boot(context);
 }
 

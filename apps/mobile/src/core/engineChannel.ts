@@ -1,7 +1,7 @@
 /**
- * UN SEUL CANAL vers le serveur. Le moteur en tient un (ajouts, santé de Jellyfin, musique) ; Watch Together, la Famille, les
- * droits et les réglages d'un autre appareil se lisent encore en TypeScript et en ouvraient un second : deux battements, et
- * deux séances pour un téléphone. Ils passent désormais par celui du moteur (`channelRelay`), sans que rien ne change pour eux.
+ * UN SEUL CANAL vers le serveur. Le moteur le tient et y lit tout ce qui concerne les films, la Famille, les droits, les réglages,
+ * la télécommande. La musique d'Octave s'y abonne encore en TypeScript et en ouvrait un second : deux battements, et deux
+ * séances pour un téléphone. Elle passe par celui du moteur (`channelRelay`), sans que rien ne change pour elle.
  */
 import { askCore, carrySocket, whenCoreDoorSettled, type SocketCarrier } from "@tentacle-tv/api-client";
 import type { CoreDoor } from "@tentacle-tv/core";

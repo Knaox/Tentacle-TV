@@ -1,41 +1,36 @@
-/** Ce qui n'a pas marché à l'entrée, en mots de spectateur — jamais un code, jamais un message brut. */
-import { describeProblem, isProblemCause } from "@tentacle-tv/shared";
-import type { ConnectIdentified } from "@tentacle-tv/core/generated/ConnectIdentified";
-import { signInErrorText } from "@/problems/signInMessage";
-import { EngineRefusal } from "../signInFailure";
+/**
+ * Ce qui n'a pas marché à l'entrée, en mots de spectateur — jamais un code, jamais un message brut. Le moteur choisit les phrases
+ * (`core/…/session/discovery/words.rs`) ; ici, on les dit dans la langue de l'app.
+ */
+import type { ConnectFailure } from "@tentacle-tv/core/generated/ConnectFailure";
+import type { ConnectPlace } from "@tentacle-tv/core/generated/ConnectPlace";
+import type { ConnectWords } from "@tentacle-tv/core/generated/ConnectWords";
+import { recordProblem } from "@/problems/problemJournalStore";
+import { askSession } from "@/session/engineSession";
+import { EngineRefusal, SignInFailure } from "../signInFailure";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
-/** Pourquoi l'adresse tapée n'a rien donné : un Jellyfin trop ancien ou qui démarre, sinon la cause du réseau et quoi faire. */
-export function addressFailureText(found: ConnectIdentified, t: Translate): string {
-  const problem = found.jellyfinProblem;
-  if (problem?.cause === "jellyfin_too_old") return t("pairing:directTooOld", { version: problem.version ?? "?", min: found.minVersion });
-  if (problem?.cause === "jellyfin_starting") return t("pairing:directStarting");
-  // Là où la connexion directe existe, une adresse muette n'est pas forcément un serveur Tentacle.
-  if (found.directOffered && found.cause !== "certificate") return t(found.cause === "notTentacle" ? "auth:serverNotFoundRetry" : "auth:cannotReachServer");
-  const model = describeProblem({ cause: found.cause && isProblemCause(found.cause) ? found.cause : "serverUnreachable", context: "connect" });
-  return [t(model.reasonKey), model.hintKey ? t(model.hintKey) : null].filter(Boolean).join(" ");
+const said = (words: readonly ConnectWords[], t: Translate): string => words.map(({ key, values }) => t(key, values)).filter(Boolean).join(" ");
+
+/** Pourquoi l'adresse tapée n'a rien donné, et quoi faire. */
+export const addressFailureText = (found: { words: readonly ConnectWords[] }, t: Translate): string => said(found.words, t);
+
+function failureOf(error: unknown): ConnectFailure {
+  if (error instanceof SignInFailure) return { status: error.status, refusal: error.refusal };
+  return { code: error instanceof EngineRefusal ? error.code : null };
 }
 
-/** Un refus de la connexion en direct ; les autres se disent comme ceux d'un serveur Tentacle. */
-export function directFailureText(error: unknown, t: Translate): string {
-  const code = error instanceof EngineRefusal ? error.code : null;
-  if (code === "account_refused") return t("auth:directAccountRefused");
-  if (code === "unreachable" || code === "timeout" || code === "jellyfin_unavailable") return t("auth:jellyfinUnavailable");
-  return signInErrorText(error, t);
-}
-
-/** Les refus de l'inscription que le serveur nomme (`accounts/signup.rs`). */
-const REGISTER_REFUSALS: ReadonlySet<string> = new Set([
-  "invite_invalid", "invite_exhausted", "invite_expired", "jellyfin_unconfigured", "username_taken", "username_invalid", "rate_limited",
-]);
-
-export function registerFailureText(code: string, t: Translate): string {
-  if (REGISTER_REFUSALS.has(code)) return t(`auth:registerRefusal.${code}`);
-  // Un serveur d'avant refuse sans dire quoi : la phrase dit au moins quoi vérifier.
-  if (code === "register_invalid") return t("auth:signUpRefused");
-  if (code === "account_creation_failed") return t("auth:signUpFailed");
-  return signInErrorText(new EngineRefusal(code), t);
+/**
+ * Une connexion ou une inscription refusée : par le serveur, par Jellyfin en direct, ou par le moteur avant eux. Notée au journal
+ * local quand c'est un problème du modèle commun. Sans moteur, rien n'a pu partir : le serveur est injoignable.
+ */
+export async function failureText(error: unknown, place: ConnectPlace, t: Translate): Promise<string> {
+  const answer = await askSession({ domain: "connect", type: "failureWords", failure: failureOf(error), place });
+  if (!answer.ok) return t("errors:reasonServerUnreachable");
+  const { lines, problem } = answer.data;
+  if (problem) recordProblem(problem);
+  return said(lines, t);
 }
 
 /** L'hôte d'une adresse, sans son protocole : à QUI on donne son mot de passe. */
