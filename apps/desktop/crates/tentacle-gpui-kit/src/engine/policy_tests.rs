@@ -55,3 +55,12 @@ fn the_same_answer_may_be_read_under_two_views() {
     assert_eq!(cache::recall::<u8>(&elsewhere), Some(7));
     assert_eq!((row.view(), elsewhere.view()), ("home.row", "reco.time.row"));
 }
+
+#[test]
+fn a_right_that_changed_forgets_everything() {
+    installed(vec![view("tests.kept", &[], false)]);
+    let key = QueryKey::new("tests.kept", &());
+    cache::write(&key, 1_u8);
+    apply(&FreshnessEvent::Rights);
+    assert!(cache::read::<u8>(&key).is_none());
+}
