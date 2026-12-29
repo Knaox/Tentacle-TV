@@ -4,8 +4,8 @@
 //! ou de `packages/shared/src/music/`, prouvé par la parité (`core/parity/octave/`).
 //! La porte (`door`) n'en est que la face : intentions, réponses, aucune règle.
 
-#[cfg(not(target_arch = "wasm32"))]
 pub mod arrival;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod client_fetch;
 pub mod continuation;
 pub mod declared;
