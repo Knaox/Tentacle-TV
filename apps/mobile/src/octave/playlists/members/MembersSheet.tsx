@@ -7,7 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { MusicPlaylist, MusicPlaylistMemberRight, MusicPlaylistPerson } from "@tentacle-tv/shared/music";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "@/octave/route/octavePaths";
 import { Button, Caption, Chips, Panel, RoundButton, Row, Spinner, Txt } from "@/kit";
 import { Menu, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";

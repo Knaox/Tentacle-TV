@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { MusicPlaylist } from "@tentacle-tv/shared/music";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "@/octave/route/octavePaths";
 import { Button, Field } from "@/kit";
 import { SheetBody } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";

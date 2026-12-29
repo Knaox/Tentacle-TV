@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "@/octave/route/octavePaths";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { showNotice } from "../../pages/env/notices";

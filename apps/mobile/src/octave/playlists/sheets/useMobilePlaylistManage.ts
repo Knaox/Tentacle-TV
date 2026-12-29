@@ -8,7 +8,7 @@ import { useCallback, useMemo } from "react";
 import { usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { MusicPlaylist } from "@tentacle-tv/shared/music";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "@/octave/route/octavePaths";
 import { octaveAsk } from "../../gestures/octaveAsk";
 import { showRefusal } from "../../gestures/useTrackGestures";
 import { showNotice } from "../../pages/env/notices";

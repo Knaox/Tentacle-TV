@@ -4,7 +4,7 @@
  * ailleurs.
  */
 import { useTranslation } from "react-i18next";
-import { entityTarget } from "@tentacle-tv/shared/octave/mode";
+import { entityTarget } from "@/octave/route/octavePaths";
 import { OptionRow, type IconName } from "@/kit";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { openPlaylistChooser } from "../../gestures/chooserStore";

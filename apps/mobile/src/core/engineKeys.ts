@@ -67,6 +67,8 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_octave_launch",
   // Les ordres changés sans réseau, à rejouer (`core/…/octave/lists/outbox_driver.rs`).
   "tentacle_octave_order_outbox",
+  // La dernière playlist où ce compte a ajouté un titre (`core/…/octave/gestures/add.rs`).
+  "tentacle_octave_last_playlist",
   // La dernière écoute, que le widget reprend app fermée (`core/…/octave/listening/last.rs`).
   "tentacle_octave_widget",
   // Le tri choisi pour chaque bibliothèque (`core/…/library/wall/sort.rs`) et les recherches récentes (`library/search/history.rs`).

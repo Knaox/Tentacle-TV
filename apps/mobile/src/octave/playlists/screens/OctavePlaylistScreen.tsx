@@ -6,7 +6,6 @@
  */
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useImportInto } from "@tentacle-tv/api-client";
 import { Button, RoundButton, Txt } from "@/kit";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { openCollectionSheet, type CollectionSheetExtra } from "../../collections/collectionSheetStore";
@@ -21,7 +20,6 @@ import { HeadWaiting } from "../../pages/entity/HeadWaiting";
 import { PageProblem } from "../../pages/entity/PageProblem";
 import { useCountAndDuration } from "../../pages/entity/useCountAndDuration";
 import { useOctaveNav } from "../../pages/env/nav";
-import { useOctavePagesProvider } from "../../pages/env/pagesEnv";
 import { usePagesPlayer } from "../../pages/env/pagesPlayer";
 import { markSuggested, playFrom } from "../../pages/env/playFrom";
 import { LibraryPlaylistArtwork } from "../../pages/ui/PlaylistArtwork";
@@ -53,7 +51,6 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
   const remove = usePlaylistRemoval(id, data?.name ?? null);
   const onRemove = useCallback((rowKeys: readonly string[]) => remove(rows, new Set(rowKeys)), [remove, rows]);
   const page = useOfflinePage({ data, isPending: status === "loading", isError: status === "refused" }, [`playlist:jf:${id}`]);
-  const intoPaths = useImportInto(useOctavePagesProvider());
   const { canAddToPlaylist } = useTrackGestures();
   const meta = useCountAndDuration(view?.total ?? 0, view?.durationMs ?? 0);
   const face = useCoverFace(data ? id : null, data ? coverOf(data) : null);
@@ -69,7 +66,7 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
   if (page.view === "kept" || page.view === "offlineMissing") return <OfflinePageFallback keptKey={page.keptKey} />;
   if (page.view === "error") return <PageProblem message={t("playlist.notFound")} onRetry={() => void list.reload()} />;
 
-  const importInto = data && canAdd && (intoPaths.albumAvailable || intoPaths.filesAvailable) ? () => openPlaylistSheet({ kind: "import", into: { playlistId: id, name: data.name } }) : null;
+  const importInto = data && canAdd ? () => openPlaylistSheet({ kind: "import", into: { playlistId: id, name: data.name } }) : null;
   const addable = tracks.filter(canAddToPlaylist);
   const { state } = enrich;
   const extra: CollectionSheetExtra[] = [

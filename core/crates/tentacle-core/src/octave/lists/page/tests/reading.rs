@@ -97,3 +97,19 @@ fn a_removal_leaves_the_page_at_once_and_comes_back_if_refused() {
     assert_eq!(seen.borrow().first(), Some(&2), "la rangée part avant la réponse");
     assert_eq!(seen.borrow().last(), Some(&3), "et revient");
 }
+
+#[test]
+fn a_page_already_seen_opens_as_it_was_then_catches_up() {
+    let bench = bench();
+    bench.page();
+    // L'app se rouvre : rien n'est tenu, la dernière page est sur l'appareil.
+    super::super::forget(&bench.host.context());
+    bench.server.borrow_mut().playlist["entries"] = json!([super::entry(0, "jf:d", "Datte")]);
+    let before = bench.reads(&format!("/playlists/{ID}"));
+    let opened = bench.page();
+    assert_eq!(titles(&opened), ["Citron", "Abricot", "Banane"]);
+    assert_eq!(opened["ordered"], true, "avec son tri");
+    bench.host.settle();
+    assert!(bench.reads(&format!("/playlists/{ID}")) > before);
+    assert_eq!(titles(&bench.page()), ["Datte"]);
+}

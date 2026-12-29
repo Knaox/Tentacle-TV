@@ -13,6 +13,7 @@ use super::compose::{Facts, playlist_of};
 use super::facts::{Source, announce, asking, drop_list, due, held, next_turn, open, order, put, watch, with_held};
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::freshness::pages;
 use crate::library::remote::fetch::join_all;
 use crate::octave::door::{ExtensionCall, feature};
 use crate::octave::lists::list_order::{MusicListPrefs, default_list_prefs, parse_list_prefs};
@@ -81,6 +82,17 @@ async fn read_titles(context: &CoreContext, key: &str) -> Result<(), Refusal> {
     }
 }
 
+/// Une page de likés à la suite des autres.
+fn add_page(whole: &mut Value, page: &Value) {
+    if let (Some(all), Some(more)) = (whole["items"].as_array_mut(), page["items"].as_array()) {
+        all.extend(more.iter().cloned());
+    }
+    if let (Some(all), Some(more)) = (whole["stats"].as_object_mut(), page["stats"].as_object()) {
+        all.extend(more.iter().map(|(id, stats)| (id.clone(), stats.clone())));
+    }
+    whole["cursor"] = page["cursor"].clone();
+}
+
 /// La suite des likés, page après page. `quiet` : la liste entière d'avant est à l'écran, la neuve la remplace d'un coup.
 async fn read_rest(context: &CoreContext, mut whole: Value, mut cursor: String, turn: u64, quiet: bool) {
     let key = crate::octave::rows::waiting::LIKED;
@@ -88,13 +100,7 @@ async fn read_rest(context: &CoreContext, mut whole: Value, mut cursor: String, 
         let Ok(page) = rows::music_rows(context, liked_page(context, Some(cursor.clone()))).await else {
             return;
         };
-        if let (Some(all), Some(more)) = (whole["items"].as_array_mut(), page["items"].as_array()) {
-            all.extend(more.iter().cloned());
-        }
-        if let (Some(all), Some(more)) = (whole["stats"].as_object_mut(), page["stats"].as_object()) {
-            all.extend(more.iter().map(|(id, stats)| (id.clone(), stats.clone())));
-        }
-        whole["cursor"] = page["cursor"].clone();
+        add_page(&mut whole, &page);
         let next = page["cursor"].as_str().map(str::to_owned);
         if !quiet || next.is_none() {
             let mine = with_held(context, key, |held| {
@@ -116,6 +122,14 @@ async fn read_rest(context: &CoreContext, mut whole: Value, mut cursor: String, 
     }
 }
 
+/// Le tri choisi ici, encore dans la file d'envoi.
+async fn waiting_prefs(context: &CoreContext, key: &str) -> Option<MusicListPrefs> {
+    let target = format!("prefs:{key}");
+    let waiting = outbox_driver::pending(context).await;
+    let queued = waiting.into_iter().find(|queued| queued["target"] == target.as_str())?;
+    parse_list_prefs(&queued["write"]["prefs"])
+}
+
 /// Le tri du compte ; ce qui attend d'être envoyé l'emporte sur ce que dit le serveur.
 async fn read_prefs(context: &CoreContext, key: &str) {
     let asked = asking(context, key, Source::Prefs);
@@ -126,13 +140,7 @@ async fn read_prefs(context: &CoreContext, key: &str) {
         return;
     }
     let told = net::run(context, MusicCall::ListPrefs { key: key.to_owned() }).await;
-    let target = format!("prefs:{key}");
-    let mine = outbox_driver::pending(context)
-        .await
-        .into_iter()
-        .find(|queued| queued["target"] == target.as_str())
-        .and_then(|queued| parse_list_prefs(&queued["write"]["prefs"]));
-    let told = mine.or_else(|| told.ok().as_ref().and_then(parse_list_prefs));
+    let told = waiting_prefs(context, key).await.or_else(|| told.ok().as_ref().and_then(parse_list_prefs));
     put(context, key, Source::Prefs, asked, |held| {
         // Une lecture manquée garde le tri montré ; jamais su : celui d'office.
         let known = told.or_else(|| held.facts.prefs.take());
@@ -205,11 +213,61 @@ fn read_side(context: &CoreContext, key: &str) {
     });
 }
 
-/// Relit ce qui est à relire, puis rend ce qui est tenu.
+/// Ce que cette liste montrait la dernière fois (`freshness::pages`) : à l'ouverture d'Octave, sa page se peint sans attendre.
+fn last_seen(context: &CoreContext, key: &str) -> Option<Facts> {
+    let of = |call: &MusicCall| pages::of_call(context, "musicRows", call);
+    let mut source = match playlist_of(key) {
+        Some(id) => of(&MusicCall::Playlist { id: id.to_owned() })?,
+        None => of(&liked_page(context, None))?,
+    };
+    while let Some(cursor) = source["cursor"].as_str().map(str::to_owned) {
+        let Some(page) = of(&liked_page(context, Some(cursor.clone()))) else {
+            break;
+        };
+        if page["cursor"].as_str() == Some(cursor.as_str()) {
+            break;
+        }
+        add_page(&mut source, &page);
+    }
+    rows::dress_again(context, &mut source);
+    let kept = |of_type: &str, call: &ExtensionCall| pages::of_call(context, of_type, call);
+    let mut pending = kept("extensionRows", &ExtensionCall::Pending).unwrap_or_default();
+    rows::dress_again(context, &mut pending);
+    let prefs = pages::of_call(context, "music", &MusicCall::ListPrefs { key: key.to_owned() });
+    Some(Facts {
+        source,
+        pending: pending["items"].as_array().cloned().unwrap_or_default(),
+        prefs: prefs.as_ref().and_then(parse_list_prefs),
+        ..Facts::default()
+    })
+}
+
+/// Relit ce qui est à relire, puis rend ce qui est tenu. Jamais tenue, mais déjà vue sur cet appareil : telle qu'elle était, et
+/// sa relecture suit.
 pub async fn read(context: &CoreContext, key: &str) -> Result<Facts, Refusal> {
     watch(context);
-    net::capabilities_ready(context).await;
     open(context, key);
+    if held(context, key).is_none()
+        && !crate::connectivity::offline_now(context)
+        && let Some(mut seen) = last_seen(context, key)
+    {
+        if let Some(mine) = waiting_prefs(context, key).await {
+            seen.prefs = Some(mine);
+        }
+        with_held(context, key, |held| held.facts = seen.clone());
+        let (task, key) = (context.clone(), key.to_owned());
+        context.tasks.spawn(async move {
+            // Refusée pour de bon, elle n'est plus tenue : la page le redemande, et le dit.
+            let _ = refresh(&task, &key).await;
+            announce(&task, &key);
+        });
+        return Ok(seen);
+    }
+    refresh(context, key).await
+}
+
+async fn refresh(context: &CoreContext, key: &str) -> Result<Facts, Refusal> {
+    net::capabilities_ready(context).await;
     let first = held(context, key).is_none();
     let before = held(context, key).map(|facts| (facts.pending, facts.enrich));
     read_side(context, key);
