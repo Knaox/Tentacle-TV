@@ -2,13 +2,12 @@
 import { memo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useMusicImport } from "@tentacle-tv/api-client";
+import { useCoreFeature } from "@tentacle-tv/api-client";
 import { Chip } from "@/kit";
 import { Menu } from "@/kit/shell";
 import { openPlaylistSheet } from "../../playlists/sheets/playlistSheetStore";
 import { openReleaseSheet, useReleaseSources } from "../../releases";
 import type { LibraryAlbumSort } from "../../settings/octaveSettings";
-import { useOctavePagesProvider } from "../env/pagesEnv";
 
 const ALBUM_SORTS: readonly { value: LibraryAlbumSort; key: string }[] = [
   { value: "recent", key: "library.sortAdded" }, { value: "name", key: "library.sortName" }, { value: "year", key: "library.sortYear" },
@@ -18,7 +17,7 @@ const ALBUM_SORTS: readonly { value: LibraryAlbumSort; key: string }[] = [
 export const PlaylistTools = memo(function PlaylistTools({ none }: { none: boolean }) {
   const { t: ti } = useTranslation("musicImport");
   const { t: tl } = useTranslation("musicLists");
-  const importable = useMusicImport(useOctavePagesProvider()).available;
+  const importable = useCoreFeature("octave.playlistImport");
   if (none && !importable) return null;
   return (
     <View style={st.row}>

@@ -12,7 +12,7 @@ import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
 import { LIKED_COLLECTION, useOfflinePage } from "../../offline/useOfflinePage";
 import { CollectionHead, MetaLine } from "../../pages/entity/CollectionHead";
 import { PageProblem } from "../../pages/entity/PageProblem";
-import { useCountAndDuration } from "../../pages/entity/useCountAndDuration";
+import { useCountAndLength } from "../../pages/entity/useCountAndLength";
 import { useOctaveNav } from "../../pages/env/nav";
 import { usePagesPlayer } from "../../pages/env/pagesPlayer";
 import { playFrom } from "../../pages/env/playFrom";
@@ -29,7 +29,7 @@ export function OctaveLikedScreen() {
   const { page: view, status } = list;
   const tracks = useMemo(() => list.rows.map((row) => row.track), [list.rows]);
   const page = useOfflinePage({ data: view, isPending: status === "loading", isError: status === "refused" }, [LIKED_COLLECTION]);
-  const meta = useCountAndDuration(view?.total ?? 0, view?.durationMs ?? 0);
+  const meta = useCountAndLength(view?.total ?? 0, view?.length);
 
   // Hors ligne sans la liste gardée : les titres likés gardés sur l'appareil, sinon la page le dit.
   if (page.view === "kept" || page.view === "offlineMissing") return <OfflinePageFallback keptKey={page.keptKey} />;

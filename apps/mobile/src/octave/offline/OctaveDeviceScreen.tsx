@@ -19,7 +19,7 @@ import { octavePaths } from "../route/octavePaths";
 import { useOctavePageScroll } from "../layout/useOctavePageScroll";
 import { CollectionHead, HEAD_RADIUS, MetaLine } from "../pages/entity/CollectionHead";
 import { HEAD_FROM } from "../pages/entity/TrackCollectionPage";
-import { useCountAndDuration } from "../pages/entity/useCountAndDuration";
+import { useCountAndLength } from "../pages/entity/useCountAndLength";
 import { usePagesCurrentKey, usePagesPlayer } from "../pages/env/pagesPlayer";
 import { MusicHead } from "../pages/ui/MusicHead";
 import { MusicList, MusicPage } from "../pages/ui/MusicPage";
@@ -63,7 +63,7 @@ export function OctaveDeviceScreen({ params, asHome = false }: OctaveScreenProps
   const tracks = (view?.tracks ?? NO_TRACKS) as unknown as MusicTrack[];
   const contextId = open ? `${CONTEXT}:${open.key}` : CONTEXT;
   const face = useCoverFace(open?.key ?? null, open?.covers[0]);
-  const meta = useCountAndDuration(tracks.length, view?.durationMs ?? 0);
+  const meta = useCountAndLength(tracks.length, view?.length);
   // Relue quand la page change (un titre arrivé, un retrait) : jamais à chaque rendu.
   const free = useMemo(() => (view ? freeSpaceText() : null), [view]);
   const play = useCallback((index: number) => playKept(tracks, index, contextId), [tracks, contextId]);
