@@ -3,7 +3,7 @@ import type { MusicAlbum, MusicTrack } from "@tentacle-tv/shared/music";
 
 const { kept } = vi.hoisted(() => ({ kept: new Set<string>() }));
 vi.mock("@tentacle-tv/api-client", () => ({ askCore: vi.fn(), onCoreDoorReady: vi.fn(), whenCoreDoorSettled: async () => null, useCoreQuery: vi.fn() }));
-vi.mock("../../offline/keptMusic", () => ({ keptMusicStore: { completeTrack: (key: string) => (kept.has(key) ? {} : null) }, subscribeKeptMusic: () => () => undefined }));
+vi.mock("../../offline/keptMusic", () => ({ isKept: (key: string) => kept.has(key), subscribeKeptMusic: () => () => undefined }));
 
 import { ownershipOf } from "./owned";
 import { isRowGreyed, learnRows, playabilityOf, unknownKeys } from "./rowPlayability";

@@ -6,45 +6,35 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { readyInWords, serverPacingOf } from "@tentacle-tv/offline-core/music";
+import type { KeptTransfers } from "@tentacle-tv/core/generated/octave/KeptTransfers";
 import { Button, Icon, Panel, Progress, Title, Txt, type IconName, type TextRole } from "@/kit";
-import { formatBytes } from "@/offline/formatBytes";
-import { formatRate, formatTimeLeft } from "@/offline/formatTransfer";
-import { pauseQueue, queueHasMoving, queueHasUserPaused, resumeQueue, retryFailed } from "./transferGestures";
-import type { KeptTransferSummary } from "./transferModel";
 import { TransferQueue } from "./TransferQueue";
+import { moveTransfers, useKeptTransfers } from "./useKeptTransfers";
 
 type Say = (key: string, options?: Record<string, unknown>) => string;
 
 /** Le temps restant, la mesure en cours, ou la pause. */
-function paceText(s: KeptTransferSummary, t: Say): string | null {
+function paceText(s: KeptTransfers, t: Say): string | null {
   if (s.running === 0) return s.pausedByUser > 0 ? t("transfers.pausedHint") : null;
   if (s.stalled) return null;
-  const time = formatTimeLeft(s.etaMs);
-  if (time === null) return t("transfers.measuring");
-  const rate = formatRate(s.rateBps);
-  const left = s.estimated ? t("transfers.timeAbout", { time }) : time;
-  return rate ? `${left}, ${rate}` : left;
+  if (s.leftText === null) return t("transfers.measuring");
+  const left = s.estimated ? t("transfers.timeAbout", { time: s.leftText }) : s.leftText;
+  return s.rateText ? `${left}, ${s.rateText}` : left;
 }
 
 /** « La suite arrive… », et l'heure que la file du serveur a dite quand elle est connue (« Prêt dans ~2 h »). */
-function pacingText(s: KeptTransferSummary, t: Say): string {
-  const { readyInMs } = serverPacingOf(s.queue, Date.now());
-  if (readyInMs === null) return t("transfers.serverPacing");
-  const ready = readyInWords(readyInMs);
-  return `${t("transfers.serverPacing")} ${t(ready.key, { count: ready.count })}.`;
-}
+const pacingText = (s: KeptTransfers, t: Say): string =>
+  s.readyKey === null ? t("transfers.serverPacing") : `${t("transfers.serverPacing")} ${t(s.readyKey, { count: s.readyCount })}.`;
 
-export const DeviceTransferCard = memo(function DeviceTransferCard({ summary }: { summary: KeptTransferSummary }) {
+export const DeviceTransferCard = memo(function DeviceTransferCard() {
   const { t } = useTranslation("musicOffline");
   const { t: to } = useTranslation("offline");
-  if (!summary.active) return null;
-  const { queue } = summary;
+  const summary = useKeptTransfers();
+  if (!summary?.active) return null;
   const title = summary.running > 0 ? t("transfers.title") : summary.pausedByUser > 0 ? t("transfers.titlePaused") : t("transfers.titleFailed");
   const count = t("transfers.count", { done: summary.done, total: summary.total });
-  const bytes = summary.bytesTotal === null ? null : t(summary.estimated ? "transfers.bytesAbout" : "transfers.bytes", { done: formatBytes(summary.bytesDone), total: formatBytes(summary.bytesTotal) });
+  const bytes = summary.sizeText === null ? null : t(summary.estimated ? "transfers.bytesAbout" : "transfers.bytes", { done: summary.receivedText, total: summary.sizeText });
   const pace = paceText(summary, t);
-  const moving = queueHasMoving(queue);
   return (
     <Panel loose style={st.card}>
       <View style={st.head}>
@@ -59,11 +49,11 @@ export const DeviceTransferCard = memo(function DeviceTransferCard({ summary }: 
       ) : null}
       {summary.failed > 0 ? <Line icon="warning_circle-regular" tone="bad" text={t("transfers.failed", { count: summary.failed })} /> : null}
       <View style={st.actions}>
-        {moving ? <Button kind="plain" size="small" icon="pause-fill" onPress={() => pauseQueue(queue)}>{to("pauseAll")}</Button> : null}
-        {!moving && queueHasUserPaused(queue) ? <Button kind="plain" size="small" icon="play-fill" onPress={() => resumeQueue(queue)}>{to("resumeAll")}</Button> : null}
-        {summary.failed > 0 ? <Button kind="plain" size="small" icon="arrow_clockwise-bold" onPress={() => retryFailed(queue)}>{to("retryAll")}</Button> : null}
+        {summary.canPause ? <Button kind="plain" size="small" icon="pause-fill" onPress={() => moveTransfers("pause")}>{to("pauseAll")}</Button> : null}
+        {!summary.canPause && summary.canResume ? <Button kind="plain" size="small" icon="play-fill" onPress={() => moveTransfers("resume")}>{to("resumeAll")}</Button> : null}
+        {summary.failed > 0 ? <Button kind="plain" size="small" icon="arrow_clockwise-bold" onPress={() => moveTransfers("retry")}>{to("retryAll")}</Button> : null}
       </View>
-      <TransferQueue queue={queue} />
+      <TransferQueue rows={summary.rows} count={summary.queued} />
     </Panel>
   );
 });

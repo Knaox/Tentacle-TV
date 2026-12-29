@@ -1,56 +1,75 @@
 /**
- * Octave (mobile) — la musique GARDÉE sur ce téléphone, pour le compte de
- * l'appareil : la liste que tient le moteur, relue à chaque changement
- * (`engineMusic.ts`, qui porte aussi les gestes). Lu par l'interface
- * (`useKeptMusic.ts`) ; la copie gardée qu'un titre fait entendre, c'est le
- * lecteur du moteur qui la trouve.
+ * Octave (mobile) — la musique GARDÉE sur ce téléphone, telle que le MOTEUR la dit (`octave.kept`, `core/…/octave/offline/book`) :
+ * l'état de chaque titre gardé, sa pochette sur le disque, ce qui est gardé en entier. Un tableau qui se lit sans attendre : une
+ * rangée se dessine d'après lui, un évènement n'en change que les titres qu'il nomme. Aucune règle ici.
  *
- * Le hors ligne appartient au COMPTE DE L'APPAREIL (`offlineOwnerOf`) : la liste
- * est toujours la sienne, jamais celle d'un profil ouvert. Amorcé par
- * `configureMusicOffline(storage)` (`OfflineRuntimeSync`), sans effet au chargement.
+ * Ouvert au premier abonnement (Octave, l'entrée de la musique gardée) : jamais pour qui n'en a pas l'usage.
  */
+import { askCore, onCoreDoorReady } from "@tentacle-tv/api-client";
+import type { CoreDoor } from "@tentacle-tv/core";
+import type { KeptNews } from "@tentacle-tv/core/generated/octave/KeptNews";
+import type { KeptRowMark } from "@tentacle-tv/core/generated/octave/KeptRowMark";
 
-import type { StorageAdapter } from "@tentacle-tv/api-client";
-import { offlineOwnerOf } from "@tentacle-tv/offline-core";
-import { createKeptMusicStore } from "@tentacle-tv/offline-core/music";
-import { updateProgress } from "@tentacle-tv/offline-core/react";
-import { subscribeOfflineChanged, subscribeOfflineProgress } from "../../offline/engineRuntime";
-import { listKeptMusic } from "./engineMusic";
+const marks = new Map<string, KeptRowMark>();
+/** L'adresse d'une pochette chez le serveur → la même, sur l'appareil. */
+let covers: Map<string, string> | null = new Map();
+let holding: ReadonlySet<string> = new Set();
+let any = false;
+let running = false;
 
-let storage: Pick<StorageAdapter, "getItem"> | null = null;
-/** Une vue s'est abonnée avant que le stockage soit prêt : le magasin démarre dès qu'il l'est. */
-let wantedEarly = false;
+const listeners = new Set<() => void>();
+let started = false;
 
-/**
- * Le stockage de session est prêt : le magasin sait qui est le compte de l'appareil. Rien n'est lu ici — la base
- * ne s'ouvre qu'au premier abonnement (Octave, l'entrée de la musique gardée), jamais pour qui n'en a pas l'usage.
- */
-export function configureMusicOffline(adapter: Pick<StorageAdapter, "getItem">): void {
-  storage = adapter;
-  if (wantedEarly) {
-    wantedEarly = false;
-    keptMusicStore.start();
+function take(news: KeptNews, whole: boolean): void {
+  if (whole) marks.clear();
+  for (const mark of news.marks) {
+    const before = marks.get(mark.key);
+    if (before?.cover !== mark.cover || before?.address !== mark.address) covers = null;
+    marks.set(mark.key, mark);
   }
+  for (const key of news.gone) if (marks.delete(key)) covers = null;
+  if (news.holding) holding = new Set(news.holding);
+  any = news.any;
+  running = news.running;
+  for (const listener of [...listeners]) listener();
 }
 
-/** L'abonnement des vues (`useKeptMusic`) : il démarre le magasin, ou le fait attendre le stockage. */
-export function subscribeKeptMusic(listener: () => void): () => void {
-  if (storage === null) wantedEarly = true;
-  return keptMusicStore.subscribe(listener);
+async function open(door: CoreDoor): Promise<void> {
+  const told = await askCore(door, { domain: "octave", type: "kept", what: "marks" });
+  if (told.ok && told.data.what === "marks") take(told.data.told, true);
 }
 
-const owner = () => (storage ? offlineOwnerOf(storage) : null);
-
-export const keptMusicStore = createKeptMusicStore({
-  enabled: () => storage !== null,
-  ownerUserId: () => owner()?.userId ?? null,
-  list: () => listKeptMusic(),
-  listen: (onChanged, onProgress) => {
-    subscribeOfflineChanged(onChanged);
-    subscribeOfflineProgress((p) => {
-      onProgress(p.fileId, p.bytesDone, p.expectedSize);
-      // Le débit lissé et le temps restant de la file d'Octave (`useKeptTransfers`).
-      updateProgress(p.fileId, { bytesDone: p.bytesDone, expectedSize: p.expectedSize });
+function start(): void {
+  if (started) return;
+  started = true;
+  onCoreDoorReady((door) => {
+    door.subscribe((event) => {
+      if (event.domain === "octave" && event.type === "kept") take(event.news, false);
     });
-  },
-});
+    void open(door);
+  });
+}
+
+/** L'abonnement des vues : le premier ouvre le carnet du moteur. */
+export function subscribeKeptMusic(listener: () => void): () => void {
+  start();
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** Où en est la copie de ce titre ; `null` : rien de lui sur l'appareil. */
+export const keptMark = (key: string): KeptRowMark | null => marks.get(key) ?? null;
+/** Sa copie est là, entière : il se lit sans réseau. */
+export const isKept = (key: string): boolean => marks.get(key)?.stage === "complete";
+/** Un album, une playlist gardés en entier (leur clé). */
+export const keepsCollection = (key: string): boolean => holding.has(key);
+export const keepsSomeMusic = (): boolean => any;
+/** Des titres partent en ce moment, ou attendent leur tour. */
+export const keptIsMoving = (): boolean => running;
+
+/** La pochette gardée pour cette adresse du serveur, ou `null`. */
+export function keptCoverForUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  covers ??= new Map([...marks.values()].flatMap(({ address, cover }) => (address && cover ? [[address, cover] as const] : [])));
+  return covers.get(url) ?? null;
+}

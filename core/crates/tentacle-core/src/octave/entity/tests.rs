@@ -100,6 +100,23 @@ fn an_album_from_elsewhere_says_what_the_library_has_and_where_to_go() {
 }
 
 #[test]
+fn a_page_from_elsewhere_already_seen_opens_without_a_network() {
+    let host = library_host();
+    let mut outside = album("ext:demo:al");
+    outside["tracks"] = json!([track("ext:demo:b", json!({}))]);
+    host.http
+        .json(HttpMethod::Get, "/api/plugins/demo/album/al", 200, &outside.to_string());
+    let online = page(&host, "album", "ext:demo:al", "fr");
+    host.ask(json!({ "domain": "connectivity", "type": "setManual", "on": true }));
+    host.settle();
+    // L'extension est oubliée avec le lancement ; une autre langue : la vue gardée ne répond pas, c'est la règle qui recompose.
+    crate::octave::extension::provider::forget(&host.context());
+    let told = page(&host, "album", "ext:demo:al", "en");
+    assert_eq!(told["tracks"][0]["key"], online["tracks"][0]["key"]);
+    assert_eq!(told["title"], online["title"]);
+}
+
+#[test]
 fn an_artist_shows_ten_titles_and_its_releases_by_kind() {
     let host = library_host();
     let tops: Vec<Value> = (0..12).map(|at| track(&format!("jf:{at}"), json!({}))).collect();

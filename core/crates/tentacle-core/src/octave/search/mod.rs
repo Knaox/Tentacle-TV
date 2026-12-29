@@ -37,6 +37,7 @@ use ts_rs::TS;
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::octave::door::OctaveEvent;
+use crate::octave::entity::visits::owner_here;
 use crate::octave::rows;
 use crate::text::js_trim;
 use run::{Run, Step};
@@ -69,6 +70,8 @@ pub struct SearchAsk {
 struct Desk {
     runs: VecDeque<Run>,
     last: u32,
+    /// À qui sont ces recherches ; `None` : la séance n'était pas encore relue.
+    owner: Option<String>,
 }
 
 impl Desk {
@@ -166,9 +169,16 @@ pub fn search_view(context: &CoreContext, ask: &SearchAsk) -> SearchView {
     view
 }
 
-/// Une autre séance : ni ses recherches, ni son historique.
+/// Une autre séance : ni ses recherches, ni son historique. La première séance du lancement garde ce qui l'attendait (un titre
+/// partagé vers l'app fermée se cherche déjà).
 pub(crate) fn forget_account(context: &CoreContext) {
-    context.with_state(|desk: &mut Desk| desk.runs.clear());
+    let owner = owner_here(context);
+    context.with_state(|desk: &mut Desk| {
+        if desk.owner.is_some() && desk.owner != owner {
+            desk.runs.clear();
+        }
+        desk.owner = owner;
+    });
     history::forget_account(context);
     suggest::forget(context);
     home::forget(context);

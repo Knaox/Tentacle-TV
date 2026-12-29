@@ -9,7 +9,7 @@
 //! - `visits.rs` : les pages consultées, notées sur l'appareil ;
 //! - `warm.rs` : les albums d'ailleurs vus défiler, préparés d'avance.
 //!
-//! Les rangées viennent de `rows` : toujours le serveur ; hors ligne, un refus.
+//! Les rangées viennent de `rows` : le serveur, ou hors ligne la dernière fois qu'elles ont été vues.
 
 mod album;
 mod compose;
@@ -98,9 +98,9 @@ async fn item_of(context: &CoreContext, ask: &EntityAsk) -> Result<Value, Refusa
     };
     let ExternalRef { plugin_id, id } = external;
     // Servie par l'extension qui l'a donnée, et par elle seule : une autre ne saurait pas de quoi on parle.
-    if !read_extension(context)
-        .await?
-        .is_some_and(|provider| provider.owns(Some(&plugin_id)))
+    // Sans réseau on ne sait pas laquelle est là : la page déjà vue s'ouvre quand même (`rows`).
+    if let Ok(provider) = read_extension(context).await
+        && !provider.is_some_and(|provider| provider.owns(Some(&plugin_id)))
     {
         return Ok(Value::Null);
     }

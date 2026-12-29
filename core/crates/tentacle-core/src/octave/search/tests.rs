@@ -264,6 +264,30 @@ fn a_shared_link_becomes_the_search_of_its_title() {
 }
 
 #[test]
+fn a_title_shared_to_the_closed_app_waits_for_the_session() {
+    let named =
+        r#"{ "source": "shazam", "title": "Lemon", "artist": "Kenshi Yonezu", "query": "Lemon Kenshi Yonezu" }"#;
+    let views: RefCell<Option<Told>> = RefCell::default();
+    let host = TestHost::with_server_session_prepared(|host| {
+        host.http.json(HttpMethod::Get, "/api/music/links/track", 200, named);
+        *views.borrow_mut() = Some(heard(host, "searchChanged"));
+        // La page du lien est déjà montée : la séance n'est pas encore relue.
+        let asked = search(host, "https://www.shazam.com/track/1/autre-nom", "all");
+        assert_eq!(asked["link"], "reading");
+    });
+    octave(&host, &["music.library", "music.sharedLinks", "music.searchHistory"]);
+    host.advance(1_000);
+    let views = views.into_inner().unwrap();
+    assert_eq!(
+        last(&views)["named"],
+        "Lemon Kenshi Yonezu",
+        "le titre du serveur, pas celui de l'adresse"
+    );
+    let home = ask(&host, json!({ "type": "searchHome", "arrival": 1 }));
+    assert_eq!(home["recents"], json!(["Lemon Kenshi Yonezu"]));
+}
+
+#[test]
 fn typing_filters_at_once_and_asks_only_when_it_pauses() {
     let host = TestHost::with_server_session();
     octave(&host, &["music.library"]);

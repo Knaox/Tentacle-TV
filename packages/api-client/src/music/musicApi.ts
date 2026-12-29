@@ -42,7 +42,7 @@ function query(params: Record<string, string | number | null | undefined>): stri
 const json = (method: string, body: unknown, signal?: AbortSignal): RequestInit => ({ method, body: JSON.stringify(body), signal });
 
 export const musicApi = {
-  status: (signal?: AbortSignal) => tentacleApiFetch<MusicStatus>(MUSIC_ROUTES.status, { signal }),
+  status: (signal?: AbortSignal) => musicRows({ call: "status" }, () => tentacleApiFetch<MusicStatus>(MUSIC_ROUTES.status, { signal })),
   search: (q: string, limit: number, signal?: AbortSignal) =>
     musicRows({ call: "search", q, limit }, () => tentacleApiFetch<MusicSearchResponse>(`${MUSIC_ROUTES.search}${query({ q, limit })}`, { signal })),
   albums: (cursor: string | null, limit: number, sort: MusicAlbumSort, signal?: AbortSignal) =>
