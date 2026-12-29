@@ -7,5 +7,5 @@ import { Shelf } from "../ui/Shelf";
 
 export const MoodResults = memo(function MoodResults({ moods }: { moods: readonly ExternalMusicMood[] }) {
   const { t } = useTranslation("music");
-  return <Shelf title={t("moods.resultKicker")} items={moods} keyOf={(mood) => mood.id} render={(mood) => <MoodCard mood={mood} width={MOOD_WIDTH} />} width={MOOD_WIDTH} />;
+  return <Shelf title={t("moods.resultKicker")} items={moods} keyOf={(mood) => mood.id} render={(mood) => <MoodCard mood={mood} width={MOOD_WIDTH} />} width={MOOD_WIDTH} dark />;
 });
