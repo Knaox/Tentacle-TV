@@ -69,6 +69,7 @@ class MpvPlayerModule : Module() {
             Prop("frameRate") { view: MpvPlayerView, fps: Double -> view.setContentFrameRate(fps) }
             Prop("pipAutoStart") { view: MpvPlayerView, enabled: Boolean -> view.pipAutoStart = enabled }
 
+            AsyncFunction("setPaused") { view: MpvPlayerView, paused: Boolean -> view.setPaused(paused) }
             AsyncFunction("seekTo") { view: MpvPlayerView, seconds: Double -> view.seekTo(seconds) }
             AsyncFunction("getPosition") { view: MpvPlayerView -> view.getPosition() }
             AsyncFunction("setAudioTrack") { view: MpvPlayerView, id: Int -> view.renderer.setAudioTrack(id) }

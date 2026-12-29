@@ -40,6 +40,8 @@ export function CastSurface({ ref, load, teller, paused, onPausedByItself, onPro
       imageUrl: load.posterUrl ?? undefined,
       startSeconds: load.startSeconds,
       durationSeconds: Math.max(0, (load.durationSeconds ?? 0) - load.offsetSeconds),
+      // Une salle qui attend, un film mis en pause : la télé s'ouvre dessus sans le lancer.
+      autoplay: !seen.current.paused,
       textTrackUrl: text?.url,
       textTrackLanguage: text?.language ?? undefined,
       textTrackName: text?.label,
@@ -64,8 +66,12 @@ export function CastSurface({ ref, load, teller, paused, onPausedByItself, onPro
         phase: "ready", started: seen.current.started, buffering: !plays, seeking: false, positionSeconds: position,
         durationSeconds: duration > 0 ? duration : null,
       }, ...(first ? [{ kind: "firstFrame" as const }] : landed ? [{ kind: "seekLanded" as const, seconds: position }] : []));
-      // La télécommande de la télé, sa notification : l'écran suit.
-      if (plays && (playerState === "paused") !== seen.current.paused) onPausedByItself(playerState === "paused");
+      const still = playerState === "paused";
+      if (!plays || still === seen.current.paused) return;
+      // Son premier mot : le geste fait pendant qu'elle chargeait l'emporte. Ensuite, c'est sa télécommande : l'écran suit.
+      if (!first) onPausedByItself(still);
+      else if (still) TentacleCast.play();
+      else TentacleCast.pause();
     };
     const listening = TentacleCast.addListener("onCastStatus", heard);
     return () => listening?.remove();
