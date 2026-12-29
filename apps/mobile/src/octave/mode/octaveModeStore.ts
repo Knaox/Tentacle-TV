@@ -2,30 +2,28 @@
  * Octave (mobile) — le MODE de l'application, comme sur le bureau : allumé,
  * l'app s'ouvre sur la musique au prochain lancement (selon « Au démarrage,
  * ouvrir ») ; éteint, Tentacle, intact. Préférence d'APPAREIL
- * (`tentacle_octave_mode`, même clé que le web et le bureau). Le mode de départ
- * est la décision du lancement (`octaveLaunch.ts`) ; `configureOctaveMode`
- * branche le stockage hydraté.
+ * (`tentacle_octave_mode`, même clé que le web et le bureau), que le moteur écrit.
+ * Le mode de départ est la décision du lancement (`octaveLaunch.ts`) ;
+ * `configureOctaveMode` branche le stockage hydraté.
  */
 
 import { useSyncExternalStore } from "react";
 import type { StorageAdapter } from "@tentacle-tv/api-client";
-import { OCTAVE_MODE_KEY, octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { markOctaveReached, octaveLaunch } from "../launch/octaveLaunch";
+import { octavePaths } from "../route/octavePaths";
+import { sendOctaveSetting } from "../settings/sendOctaveSetting";
 
 let storage: StorageAdapter | null = null;
 let current = false;
 const listeners = new Set<() => void>();
 
-function persist(on: boolean): void {
-  if (on) storage?.setItem(OCTAVE_MODE_KEY, "1");
-  else storage?.removeItem(OCTAVE_MODE_KEY);
-}
+const persist = (on: boolean): void => sendOctaveSetting({ setting: "mode", value: on });
 
 /** À l'hydratation du stockage (racine) : le mode de départ est celui du lancement, et il s'écrit tel quel. */
 export function configureOctaveMode(adapter: StorageAdapter): void {
   storage = adapter;
   current = octaveLaunch().inOctave;
-  if ((adapter.getItem(OCTAVE_MODE_KEY) === "1") !== current) persist(current);
+  if ((adapter.getItem("tentacle_octave_mode") === "1") !== current) persist(current);
   for (const listener of listeners) listener();
 }
 

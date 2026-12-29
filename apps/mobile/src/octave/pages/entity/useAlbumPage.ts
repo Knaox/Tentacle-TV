@@ -1,7 +1,7 @@
 /** Octave mobile — ce que montre la page d'un album : la vue du moteur, ou ce que sa carte montrait le temps qu'elle arrive. */
 import { useEffect, useMemo } from "react";
 import { useRouter } from "expo-router";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "../../route/octavePaths";
 import type { MusicAlbum, MusicTrack } from "@tentacle-tv/shared/music";
 import { useImportedLibraryFollow } from "../../releases/useImportedLibraryFollow";
 import { albumPreview } from "../env/albumPreviews";

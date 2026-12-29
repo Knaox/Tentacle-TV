@@ -165,17 +165,20 @@ fn a_mix_opens_from_the_home_already_read() {
     assert_eq!(told["status"], "ok");
     let mix = page(&host, "homeMix", "artist:x", "fr");
     assert_eq!(
-        mix["mix"],
-        json!({ "artist": "Air", "names": "Air, Beck et Cake", "mosaic": ["/1", "/2", "/3", "/4"] })
+        (&mix["mix"]["artist"], &mix["mix"]["subtitle"]),
+        (&json!("Air"), &json!("Air, Beck, Cake"))
     );
+    let covers = mix["mix"]["covers"].as_array().unwrap().iter();
+    let urls: Vec<&str> = covers.map(|cover| cover["url"].as_str().unwrap()).collect();
+    assert_eq!(urls, ["/1", "/2", "/3", "/4"]);
     assert_eq!(
         (&mix["contextId"], &mix["count"]),
         (&json!("home:mix:artist:x"), &json!(5))
     );
     let favorites = page(&host, "homeMix", "favorites", "en");
     assert_eq!(
-        (&favorites["mix"]["artist"], &favorites["mix"]["names"]),
-        (&Value::Null, &json!("Air and Beck"))
+        (&favorites["mix"]["artist"], &favorites["mix"]["subtitle"]),
+        (&Value::Null, &json!("Air, Beck"))
     );
     assert_eq!(host.http.count(HttpMethod::Get, "/api/music/home"), 1);
     // Renouvelé depuis : introuvable, après l'avoir demandé.

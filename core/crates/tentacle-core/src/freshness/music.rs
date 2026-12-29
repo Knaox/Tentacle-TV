@@ -19,7 +19,7 @@ use crate::library::live::server_channel;
 use crate::octave::door::{FavoriteChange, OctaveEvent};
 use crate::octave::extension::provider;
 use crate::octave::lists::outbox_driver;
-use crate::octave::{rows, search};
+use crate::octave::{releases, rows, search};
 
 /// La fenêtre d'une rafale (`EVENT_COALESCE_MS`).
 pub const WINDOW_MS: i64 = 2_000;
@@ -44,6 +44,7 @@ const PROVIDER: &[Subject] = &[
     MusicOrders,
     MusicPending,
     MusicEnrich,
+    MusicReleases,
 ];
 
 /// Ce qu'un évènement périme, et de quoi il parle : l'identifiant d'une playlist, la clé d'une liste, une rubrique.
@@ -166,12 +167,18 @@ pub(super) fn tell(context: &CoreContext, news: MusicNews) {
 pub(super) fn forget(context: &CoreContext) {
     context.with_state(|watch: &mut MusicWatch| *watch = MusicWatch::default());
     rows::forget(context);
+    releases::forget(context);
     search::forget_account(context);
 }
 
 /// Un import d'ici est fini : sa playlist est née, ses absents attendent.
 pub(crate) fn import_ended(context: &CoreContext) {
     tell(context, news(&[MusicPlaylists, MusicPending], None));
+}
+
+/// Une sortie importée d'ici est là : « Vos imports », et les pages de l'extension qui la montrent.
+pub(crate) fn release_ended(context: &CoreContext) {
+    tell(context, news(&[MusicReleases], None));
 }
 
 /// Notre propre envoi, dit par le serveur à tous les appareils du compte : `octave.orderSent` suit et suffit.

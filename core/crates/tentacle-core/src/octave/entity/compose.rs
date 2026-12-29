@@ -86,7 +86,7 @@ pub struct EntityView {
     pub mix: Option<EntityMix>,
 }
 
-pub(super) fn text(value: &Value) -> Option<String> {
+fn text(value: &Value) -> Option<String> {
     value.as_str().filter(|text| !text.is_empty()).map(str::to_owned)
 }
 
@@ -179,7 +179,7 @@ fn head_of(ask: &EntityAsk, item: &Value, mix: Option<&EntityMix>) -> (Option<St
         }
         EntityKind::HomeMix => (
             None,
-            mix.and_then(|mix| mix.mosaic.first().cloned()),
+            mix.and_then(|mix| mix.covers.first().map(|cover| cover.url.clone())),
             format!("home:mix:{id}"),
         ),
     }
@@ -197,7 +197,7 @@ pub(super) fn compose(ask: &EntityAsk, mut item: Value) -> EntityView {
     if ask.kind == EntityKind::Artist {
         tracks.truncate(ARTIST_TOP_MAX);
     }
-    let mix = (ask.kind == EntityKind::HomeMix).then(|| mix_of(&item, &tracks, lang));
+    let mix = (ask.kind == EntityKind::HomeMix).then(|| mix_of(&item, &tracks));
     let (title, artwork_url, context_id) = head_of(ask, &item, mix.as_ref());
     let summed = || {
         tracks

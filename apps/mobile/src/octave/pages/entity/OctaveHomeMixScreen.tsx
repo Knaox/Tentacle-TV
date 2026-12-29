@@ -12,8 +12,8 @@ export function OctaveHomeMixScreen({ id }: { id: string }) {
   return (
     <TrackCollectionPage
       query={query} notFound={t("octaveHome.mixNotFound")} title={mix ? (mix.artist ? t("octaveHome.mixArtist", { artist: mix.artist }) : t("octaveHome.mixFavorites")) : undefined}
-      art={mix ? (size) => <PlaylistArtwork urls={mix.mosaic} size={size} radius={HEAD_RADIUS} /> : undefined}
-      extraMeta={mix ? [mix.names, t("octaveHome.mixFresh")].filter(Boolean).join(" · ") : null}
+      art={mix ? (size) => <PlaylistArtwork urls={mix.covers.map(({ url }) => url)} arts={mix.covers.map(({ art }) => art)} size={size} radius={HEAD_RADIUS} /> : undefined}
+      extraMeta={mix ? [mix.subtitle, t("octaveHome.mixFresh")].filter(Boolean).join(" · ") : null}
     />
   );
 }

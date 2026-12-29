@@ -162,6 +162,7 @@ pub const WRITES: &[Write] = &[
     write("octave.orderSend", &[MusicOrders]),
     write("octave.orderSend:playlistOrder", &[MusicOrders, MusicPlaylists]),
     write("octave.orderSend:shelfOrder", &[MusicOrders, MusicShelves]),
+    write("octave.shelfMove", &[MusicShelves]),
     write("octave.playlistRemove", &[MusicPlaylists, MusicPending]),
     write("octave.playlistRestore", &[MusicPlaylists, MusicPending]),
     // Le partage (créer, révoquer) et « Enrichir » (allumer, renouveler, retirer) : leur `op` en fait des gestes.

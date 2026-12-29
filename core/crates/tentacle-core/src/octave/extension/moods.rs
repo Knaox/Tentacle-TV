@@ -86,10 +86,12 @@ pub fn shade(tint: &str, amount: f64) -> String {
 }
 
 /// Ce que la carte d'une ambiance montre en plus de ce que l'extension dit : sa couleur assombrie là où son nom se
-/// pose (`moodBackground` : 40 % vers le noir, en haut à gauche).
+/// pose (`moodBackground` : 40 % vers le noir, en haut à gauche) ; `inks`, celles de la carte du téléphone : du coin du nom
+/// (`dark`) à l'autre (`light`), et le voile posé sur son image.
 fn with_shade(mut mood: Value) -> Value {
-    let dark = shade(mood["color"].as_str().unwrap_or_default(), 0.4);
-    mood["shade"] = json!(dark);
+    let color = mood["color"].as_str().unwrap_or_default().to_owned();
+    mood["shade"] = json!(shade(&color, 0.4));
+    mood["inks"] = json!({ "dark": shade(&color, 0.42), "light": shade(&color, 0.12), "veil": shade(&color, 0.6) });
     mood
 }
 

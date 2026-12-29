@@ -9,7 +9,7 @@ import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { openUnavailableAlbum, useCorePrefetch, useMusicPending } from "@tentacle-tv/api-client";
 import { isUnavailableAlbum, playlistTrackTotal } from "@tentacle-tv/shared/octave";
-import { entityTarget } from "@tentacle-tv/shared/octave/mode";
+import { entityTarget } from "../../route/octavePaths";
 import { playlistCoverUrls, type ExternalMusicPlaylist, type MusicAlbum, type MusicArtist, type MusicPlaylist } from "@tentacle-tv/shared/music";
 import { Press, Txt } from "@/kit";
 import { Origin } from "@/kit/navigation/Origin";

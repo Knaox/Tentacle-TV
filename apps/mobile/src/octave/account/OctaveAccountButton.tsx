@@ -2,7 +2,7 @@
 import { memo, useCallback } from "react";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "../route/octavePaths";
 import { MyFace } from "@/family/face/ProfileFace";
 import { useMyFace } from "@/family/face/useMyFace";
 import { Press } from "@/kit";

@@ -62,7 +62,11 @@ pub(super) fn start(context: &CoreContext, id: u32) {
             return;
         };
         let named = moods::named_by(&q, &moods::known(&task, &provider, &lang).await);
-        if !named.is_empty() {
+        let mut named = Value::Array(named);
+        rows::dressed(&task, &mut named);
+        if let Value::Array(named) = named
+            && !named.is_empty()
+        {
             with_run(&task, id, |run| run.moods = named);
             advance(&task, id);
         }

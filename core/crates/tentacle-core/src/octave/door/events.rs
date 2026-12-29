@@ -4,11 +4,13 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::octave::listening::widget::WidgetNews;
+use crate::octave::mode::now::ModeNow;
 use crate::octave::offline::book::button::KeptButtonNews;
 use crate::octave::offline::book::marks::KeptNews;
 use crate::octave::offline::book::transfers::KeptTransfers;
 use crate::octave::playability::LearnedPlayability;
 use crate::octave::player::{EngineCommand, PlayerSnapshot};
+use crate::octave::releases::ReleasesView;
 use crate::octave::search::{SearchView, SuggestTold};
 use crate::octave::track::TrackRef;
 
@@ -68,6 +70,10 @@ pub enum OctaveEvent {
     },
     /// Les suggestions de la frappe en cours se sont complétées (`octave.searchSuggest`).
     SearchSuggested { told: SuggestTold },
+    /// Octave est là, ou ne l'est plus, pour ce compte (`octave.modeNow`).
+    ModeChanged { view: ModeNow },
+    /// L'import d'une sortie a fait un pas (`octave.releases`).
+    ReleasesChanged { view: Box<ReleasesView> },
     /// Des titres gardés ont changé (arrivés, retirés, un peu plus loin) : seules leurs rangées se redessinent.
     Kept { news: KeptNews },
     /// « Garder », sur la page ouverte d'une collection (`octave.kept › follow`).

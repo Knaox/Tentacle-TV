@@ -155,6 +155,23 @@ impl TentacleClient {
         Err(TentacleError::from_status(response.status))
     }
 
+    /// La même demande, et la réponse QUELLE QU'ELLE SOIT : pour une route dont le refus porte un corps à lire (pourquoi, et
+    /// d'où repartir). `Err` : le serveur n'a pas répondu.
+    pub async fn exchange(&self, request: HttpRequest, path: &str) -> Result<HttpResponse, TentacleError> {
+        if crate::connectivity::offline_now(&self.context) {
+            return Err(TentacleError::Transport(TransportError::Unreachable));
+        }
+        let response = self.send_admitted(request).await?;
+        if !response.is_success() {
+            self.context.net.report_refused(&RefusedResponse {
+                upstream: Upstream::Tentacle,
+                path,
+                response: &response,
+            });
+        }
+        Ok(response)
+    }
+
     /// Un envoi, si le serveur n'a pas demandé d'attendre (`net/throttle.rs`).
     async fn send_admitted(&self, request: HttpRequest) -> Result<HttpResponse, TentacleError> {
         if let Some(refused) = admitted(&self.context).await {
