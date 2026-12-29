@@ -49,6 +49,43 @@ fn turning_wifi_only_off_lets_the_queue_go_at_once() {
     assert_eq!(bench.ask("settingGet", json!({ "key": "wifi_only" })), "0");
 }
 
+/// Une tâche remise à iOS continue l'app endormie : elle porte elle-même « Wi-Fi seulement », et en change en route.
+#[test]
+fn the_rule_goes_with_the_task_and_follows_the_setting() {
+    let bench = phone("ios", "wifi", json!({}));
+    let file = bench.keep(original("film", 4));
+    let (_, request) = transfer(&bench.events());
+    assert_eq!(request["cellular"], false, "« Wi-Fi seulement » est le défaut");
+
+    bench.ask("setTransferSettings", json!({ "wifiOnly": false }));
+    let events = bench.events();
+    let changed = of_type(&events, "cellular");
+    assert_eq!(changed.len(), 1);
+    assert_eq!(
+        (&changed[0]["fileId"], &changed[0]["allowed"]),
+        (&json!(file), &json!(true))
+    );
+    assert!(of_type(&events, "signal").is_empty(), "rien ne se met en pause");
+    assert!(of_type(&events, "transfer").is_empty(), "rien ne se redemande");
+    assert_eq!(bench.state("film")["status"], "downloading");
+
+    bench.ask("setTransferSettings", json!({ "wifiOnly": true }));
+    assert_eq!(of_type(&bench.events(), "cellular")[0]["allowed"], false);
+    // Un autre réglage, l'app derrière : la règle n'a pas bougé, la tâche non plus.
+    tell(&bench, "ios", "wifi", true);
+    assert!(of_type(&bench.events(), "cellular").is_empty());
+}
+
+/// Sur Android, le moteur tire lui-même et reste éveillé : personne n'a rien à remettre.
+#[test]
+fn a_puller_has_no_task_to_hand_back() {
+    let bench = phone("android", "wifi", json!({}));
+    bench.keep(original("film", 4));
+    bench.host.settle();
+    bench.ask("setTransferSettings", json!({ "wifiOnly": false }));
+    assert!(of_type(&bench.events(), "cellular").is_empty());
+}
+
 /// iOS suspend l'app : elle remet trois titres au système avant de s'endormir.
 #[test]
 fn an_iphone_going_behind_hands_three_titles_over() {

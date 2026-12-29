@@ -8,7 +8,6 @@ import { syncPlayback } from "./engineApi";
 import { configureDeviceSettings } from "./deviceSettings";
 import { configureMusicOffline } from "@/octave/offline/keptMusic";
 import { configureEngineSettings } from "@/player/engine/engineSettings";
-import { isLocalPlaybackActive } from "./nowPlaying";
 import { useOfflineDevHook } from "./offlineDevHook";
 import { syncTrackLanguages } from "./trackLanguages";
 import { photographSession } from "./sessionPhoto";
@@ -76,7 +75,7 @@ export function OfflineRuntimeSync() {
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (status) => {
       if (status !== "active") return;
-      if (online && serverUrl && token && userId && !isLocalPlaybackActive()) {
+      if (online && serverUrl && token && userId) {
         void syncTrackLanguages(LANGUAGES_FOREGROUND_MIN_INTERVAL_MS);
         // Une photo changée ailleurs pendant l'absence : l'app revenue au
         // premier plan la montre, et la copie locale ne se refait que si

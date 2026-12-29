@@ -1,5 +1,5 @@
 /**
- * LES TEXTES, écrits par le moteur et par lot : dates, horloges d'un média, jours. Un tableau en entrée, un tableau
+ * LES TEXTES, écrits par le moteur et par lot : dates, horloges d'un média, jours, durées, tailles. Un tableau en entrée, un tableau
  * dans le même ordre en sortie, une seule demande — une fois par écran ou par liste, jamais par ligne.
  *
  * La langue et le fuseau de l'appareil sont posés ici. Le plus souvent, inutile : la vue rendue par le moteur porte
@@ -8,11 +8,12 @@
  */
 import { useMemo, useRef, useSyncExternalStore } from "react";
 import type { Intent } from "@tentacle-tv/core";
+import type { DurationAsk } from "@tentacle-tv/core/generated/DurationAsk";
 import type { WhenStyle } from "@tentacle-tv/core/generated/WhenStyle";
 import { i18n } from "@tentacle-tv/shared";
 import { useCoreQuery } from "./useCoreQuery";
 
-type TextIntent = Extract<Intent, { domain: "text"; type: "whenTexts" | "dayTexts" | "mediaClocks" }>;
+type TextIntent = Extract<Intent, { domain: "text"; type: "whenTexts" | "dayTexts" | "mediaClocks" | "durationTexts" | "sizeTexts" }>;
 
 /** Les minutes à ajouter à l'heure universelle, À CET INSTANT (l'heure d'été n'est pas celle d'aujourd'hui). */
 const offsetAt = (atMs: number): number => {
@@ -57,4 +58,16 @@ export function useDayTexts(items: readonly { day: string; style: WhenStyle }[])
 /** Des positions et des durées d'un média, en secondes : « 1:05:09 », « 4:07 ». */
 export function useClockTexts(seconds: readonly number[]): string[] {
   return useTexts(seconds.length > 0 ? { domain: "text", type: "mediaClocks", seconds: [...seconds] } : null, seconds.length);
+}
+
+/** Des durées en millisecondes : « 1 h 05 » (`length`), « moins d'une minute » (`wait`)… ; négative, texte vide. */
+export function useDurationTexts(items: readonly DurationAsk[]): string[] {
+  const lang = useLanguage();
+  return useTexts(items.length > 0 ? { domain: "text", type: "durationTexts", lang, items: [...items] } : null, items.length);
+}
+
+/** Des tailles en octets : « 4,8 Go », « 710 Mo » ; `null` : « Taille inconnue ». */
+export function useSizeTexts(bytes: readonly (number | null)[]): string[] {
+  const lang = useLanguage();
+  return useTexts(bytes.length > 0 ? { domain: "text", type: "sizeTexts", lang, bytes: [...bytes] } : null, bytes.length);
 }

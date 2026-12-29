@@ -75,6 +75,9 @@ pub struct TransferGate {
     pub parallel: i64,
     pub music_parallel: i64,
     pub immediate_network_retries: i64,
+    /// Ce qui part a-t-il le droit de passer par les données mobiles ? Dit à la tâche elle-même : sur l'iPhone, elle
+    /// continue l'app endormie, quand plus personne ne peut la suspendre.
+    pub cellular: bool,
 }
 
 /// Un film à la fois tant que l'app est là : deux se disputeraient la bande passante et le disque.
@@ -118,6 +121,7 @@ pub fn transfer_gate(facts: &OfflineDeviceFacts, terms: &GateTerms) -> TransferG
         parallel: if suspended { PARALLEL_SUSPENDED } else { PARALLEL },
         music_parallel: MUSIC_PARALLEL,
         immediate_network_retries: if suspended { IMMEDIATE_RETRIES_SUSPENDED } else { 0 },
+        cellular: !terms.wifi_only || terms.cellular_ack,
     }
 }
 

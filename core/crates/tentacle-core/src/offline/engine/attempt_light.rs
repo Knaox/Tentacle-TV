@@ -155,10 +155,7 @@ impl OfflineEngine {
                         run,
                     };
                 }
-                self.out.push(EngineOutput::Transfer {
-                    file_id: file.id,
-                    request,
-                });
+                self.ask_pilot(file.id, request);
                 Ok(())
             }
         }

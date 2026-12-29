@@ -50,6 +50,7 @@ pub fn purge(context: &CoreContext, exempt_item: Option<&str>) -> Result<usize, 
             state.local.now_playing.as_deref(),
         ))
     })?;
+    super::device::hush(context);
     if purged > 0 {
         announce_changed(context);
     }

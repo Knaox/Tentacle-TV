@@ -157,6 +157,8 @@ pub struct DriverRequest {
     pub resume_from: i64,
     /// Oublier tout état de reprise attaché à ce `.part` (jeton de reprise d'iOS).
     pub forget_resume_state: bool,
+    /// Peut-il passer par les données mobiles ? Posé par l'orchestrateur, d'après ses réglages.
+    pub cellular: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -259,6 +261,7 @@ pub fn start_transfer(files: &dyn FileStore, job: TransferJob, now_ms: i64) -> T
         part_path: part.clone(),
         resume_from,
         forget_resume_state: !resumable,
+        cellular: true,
     };
     let run = TransferRun {
         session: job.transcode_session.clone(),

@@ -19,8 +19,8 @@ use super::queue::{get_file, set_bytes_done, set_phase};
 use super::retry::requeue_due_retries;
 use super::rows::{OfflineFile, OfflineVariant};
 use super::transfer::{
-    DriverFailure, DriverOutcome, FailureCode, TransferEnd, TransferFlags, TransferJob, TransferRun, TransferStart,
-    start_transfer,
+    DriverFailure, DriverOutcome, DriverRequest, FailureCode, TransferEnd, TransferFlags, TransferJob, TransferRun,
+    TransferStart, start_transfer,
 };
 use crate::offline::direct::light::LightSession;
 use crate::offline::direct::provider::original_job;
@@ -188,13 +188,19 @@ impl OfflineEngine {
                 if let Some(active) = self.active.get_mut(&file.id) {
                     active.stage = Stage::Single(run);
                 }
-                self.out.push(EngineOutput::Transfer {
-                    file_id: file.id,
-                    request,
-                });
+                self.ask_pilot(file.id, request);
                 Ok(())
             }
         }
+    }
+
+    /// Une demande au pilote, avec la règle du moment pour les données mobiles.
+    pub(super) fn ask_pilot(&mut self, file_id: i64, request: DriverRequest) {
+        let request = DriverRequest {
+            cellular: self.limits.cellular,
+            ..request
+        };
+        self.out.push(EngineOutput::Transfer { file_id, request });
     }
 
     pub(super) fn progress(&mut self, file_id: i64, bytes: i64, now_ms: i64) -> EngineResult<()> {

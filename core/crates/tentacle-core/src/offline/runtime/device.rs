@@ -95,6 +95,7 @@ fn limits_of(gate: &TransferGate, given: EngineLimits) -> EngineLimits {
         // L'Allégé arrive en MP4 fragmenté : aucun lecteur de téléphone ne s'y déplace sans son index.
         finalizes_light: true,
         margin_bytes: PHONE_MARGIN_BYTES,
+        cellular: gate.cellular,
         ..given
     }
 }
@@ -180,6 +181,18 @@ pub(super) fn opened(context: &CoreContext) {
     resume_tokens::adopt(context);
     apply(context);
     returns::on_return(context, true);
+}
+
+/// Un titre gardé se regarde, ou ne se regarde plus : la sonde périodique se tait le temps du film, elle réveillerait le
+/// modem pour rien. Un ordinateur n'a pas de modem à laisser dormir : il sonde toujours.
+pub(crate) fn hush(context: &CoreContext) {
+    let kept_video = context.read_state(|state: &OfflineState| {
+        let carried = state.device.facts.is_some();
+        carried.then(|| state.local.now_playing.is_some())
+    });
+    if let Some(kept_video) = kept_video {
+        connectivity::cadence::set_quiet(context, connectivity::quiet::ProbeQuiet { kept_video });
+    }
 }
 
 /// L'app est-elle derrière ? Un ordinateur ne le dit jamais : non.
