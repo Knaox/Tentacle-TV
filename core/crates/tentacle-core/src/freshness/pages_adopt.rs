@@ -3,13 +3,13 @@
 //! question du moteur. Rien n'est redemandé, rien n'est perdu : une playlist gardée depuis des mois s'ouvre encore hors ligne.
 //! Une clé que plus rien ne demande (une recherche de la bibliothèque) n'est pas reprise. PUR.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::pages::owner_name;
 
 /// Une ligne d'avant (`StoredEntry`, api-client). La toute première forme n'avait pas de `key` : c'était `id`.
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Stored {
     id: String,
@@ -59,8 +59,10 @@ fn intent_of(key: &[Value]) -> Option<(Value, bool)> {
         ),
         "external" => {
             let call = text(2).filter(|call| matches!(*call, "album" | "artist" | "playlist"))?;
+            // La clé nommait l'extension avec sa page (« ext:<extension>:<id> ») ; la question ne porte que l'identifiant.
+            let (_, id) = text(3)?.strip_prefix("ext:")?.split_once(':')?;
             (
-                json!({ "domain": "octave", "type": "extensionRows", "call": call, "id": text(3)? }),
+                json!({ "domain": "octave", "type": "extensionRows", "call": call, "id": id }),
                 false,
             )
         }

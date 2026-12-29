@@ -18,6 +18,7 @@ pub mod launch;
 pub mod music;
 pub mod pages;
 mod pages_adopt;
+pub mod pages_shelf;
 pub mod reads;
 mod reads_octave;
 pub mod stale;
@@ -206,13 +207,10 @@ pub enum FreshnessIntent {
     Views,
     /// Ce que le compte a vu au dernier lancement, pour le montrer tout de suite.
     Launch,
-    /// Les pages d'Octave gardées sur l'appareil, pour les montrer tout de suite. `adopt` : les lignes de l'ancienne base de
-    /// l'app mobile, reprises d'abord, une fois.
-    Pages {
-        #[serde(default)]
-        #[ts(optional)]
-        adopt: Option<Vec<String>>,
-    },
+    /// Les pages d'Octave gardées sur l'appareil, pour les montrer tout de suite.
+    Pages,
+    /// Des lignes de l'ancienne base de l'app mobile (jusqu'à la 1.50), reprises une fois.
+    AdoptPages { rows: Vec<String> },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -223,6 +221,7 @@ pub enum FreshnessAnswer {
     Views(FreshnessViews),
     Launch(Vec<LaunchKept>),
     Pages(Vec<LaunchKept>),
+    AdoptPages,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -293,14 +292,11 @@ pub fn handle(context: &CoreContext, intent: FreshnessIntent) -> Result<Freshnes
         FreshnessIntent::Table => FreshnessAnswer::Table(table()),
         FreshnessIntent::Views => FreshnessAnswer::Views(views()),
         FreshnessIntent::Launch => FreshnessAnswer::Launch(launch::kept(context)?),
-        FreshnessIntent::Pages { adopt } => {
-            if let Some(rows) = adopt {
-                pages::adopt(
-                    context,
-                    rows.iter().flat_map(|row| pages_adopt::old_pages(row)).collect(),
-                );
-            }
-            FreshnessAnswer::Pages(pages::kept(context)?)
+        FreshnessIntent::Pages => FreshnessAnswer::Pages(pages::kept(context)?),
+        FreshnessIntent::AdoptPages { rows } => {
+            let pages = rows.iter().flat_map(|row| pages_adopt::old_pages(row)).collect();
+            pages::adopt(context, pages);
+            FreshnessAnswer::AdoptPages
         }
     })
 }

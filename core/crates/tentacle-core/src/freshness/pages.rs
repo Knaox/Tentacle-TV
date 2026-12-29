@@ -8,7 +8,7 @@
 //!   ici les retrouve par `octave::rows` ;
 //! - une page vit quatorze jours, une recherche trois ; les playlists, les likés, les rubriques et leur ordre, sans limite d'âge
 //!   (`Keeping::Always`), et ils partent les derniers quand la place manque ;
-//! - bornes par séance : `MAX_PAGES` pages, `MAX_BYTES` ; au plus `MAX_OWNERS` séances, les dernières servies. La déconnexion
+//! - bornes par séance : 300 pages, 12 Mo (une liste et la vue qui la montre comptent chacune) ; au plus quatre séances, les dernières servies (`pages_shelf`). La déconnexion
 //!   efface la sienne.
 //!
 //! Le bureau n'y passe pas : il demande par la porte typée, et garde ses pages à lui (`session::launch_mirror`).
@@ -20,34 +20,16 @@ use serde_json::{Map, Value};
 
 use super::key::IntentKey;
 use super::launch::{LaunchKept, data_of};
+use super::pages_shelf::{tidy, write};
 use super::reads::READS;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::session::launch_mirror;
-use crate::storage::{DomainMigrations, Migration, Storage, StorageError};
 
-pub const MIGRATIONS: DomainMigrations = DomainMigrations {
-    domain: "pages",
-    migrations: &[Migration {
-        version: 1,
-        name: "kept",
-        // `question` : l'intention, ses champs rangés, sans les vides ; `intent` : telle qu'elle a été posée.
-        sql: "CREATE TABLE pages_kept (
-                  owner TEXT NOT NULL,
-                  question TEXT NOT NULL,
-                  intent TEXT NOT NULL,
-                  body TEXT NOT NULL,
-                  saved_at INTEGER NOT NULL,
-                  used_at INTEGER NOT NULL,
-                  PRIMARY KEY (owner, question)
-              ) STRICT;",
-    }],
-};
-
-pub const MAX_PAGES: usize = 150;
-pub const MAX_BYTES: i64 = 6 * 1024 * 1024;
-pub const MAX_OWNERS: usize = 4;
 const DAY_MS: i64 = 24 * 60 * 60 * 1_000;
+
+/// Ce qui passe la porte d'un coup à l'ouverture ; au-delà, les pages les plus anciennes attendent qu'on les demande.
+const SHOWN_BYTES: usize = 6 * 1024 * 1024;
 
 /// Combien de temps la dernière réponse d'une page se garde.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,18 +40,9 @@ pub enum Keeping {
 }
 
 impl Keeping {
-    fn over(self, saved_at: i64, now: i64) -> bool {
+    pub(super) fn over(self, saved_at: i64, now: i64) -> bool {
         matches!(self, Self::Days(days) if now.saturating_sub(saved_at) > days * DAY_MS)
     }
-}
-
-/// Une page gardée, sans son contenu : de quoi faire le ménage.
-#[derive(Clone, Debug)]
-struct Shelved {
-    question: String,
-    bytes: i64,
-    saved_at: i64,
-    used_at: i64,
 }
 
 /// La séance en cours, comme l'écrit le reste du moteur (`<serveur>|<compte>`).
@@ -108,14 +81,13 @@ pub(super) fn question_of(intent: &Value) -> String {
     arranged(intent).to_string()
 }
 
-fn keeping_of_question(question: &str) -> Option<Keeping> {
-    keeping_of(&serde_json::from_str(question).ok()?)
-}
-
 /// La plupart des intentions n'en sont pas : leur texte n'est pas relu pour rien.
 fn may_be_one(intent_json: &str) -> bool {
     intent_json.contains("\"octave\"")
 }
+
+/// Les listes se gardent là où elles se lisent (`octave::rows`), pour les vues composées aussi.
+const KEPT_BY_ROWS: [&str; 2] = ["musicRows", "extensionRows"];
 
 /// Une réponse vide, ou un classement qui allait encore changer, ne se garde pas.
 fn worth_keeping(body: &str, keeping: Keeping) -> bool {
@@ -134,7 +106,8 @@ pub(crate) fn keep(context: &CoreContext, intent_json: &str, reply: &str) {
     let Ok(intent) = serde_json::from_str::<Value>(intent_json) else {
         return;
     };
-    if let Some(body) = data_of(reply) {
+    let by_rows = intent["type"].as_str().is_some_and(|name| KEPT_BY_ROWS.contains(&name));
+    if let Some(body) = data_of(reply).filter(|_| !by_rows) {
         keep_answer(context, &intent, body);
     }
 }
@@ -149,86 +122,6 @@ pub(super) fn keep_answer(context: &CoreContext, intent: &Value, body: &str) {
         let _ = write(&context.storage, &owner, &question, &intent.to_string(), body, now, now);
         let _ = tidy(&context.storage, &owner, now);
     }
-}
-
-pub(super) fn write(
-    storage: &Storage,
-    owner: &str,
-    question: &str,
-    intent: &str,
-    body: &str,
-    saved_at: i64,
-    used_at: i64,
-) -> Result<(), StorageError> {
-    storage.run(|db| {
-        // La même réponse qu'hier : seules ses dates avancent, son contenu ne se réécrit pas.
-        let same = db.execute(
-            "UPDATE pages_kept SET saved_at = ?4, used_at = ?5 WHERE owner = ?1 AND question = ?2 AND body = ?3",
-            params![owner, question, body, saved_at, used_at],
-        )?;
-        if same == 0 {
-            db.execute(
-                "INSERT OR REPLACE INTO pages_kept (owner, question, intent, body, saved_at, used_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![owner, question, intent, body, saved_at, used_at],
-            )?;
-        }
-        Ok(())
-    })
-}
-
-/// Ce qui ne tient plus dans les bornes d'une séance : ce qui est passé d'âge, puis les moins récemment servies, celles sans
-/// limite d'âge en dernier. PUR.
-fn to_drop(shelved: Vec<Shelved>, now: i64) -> Vec<String> {
-    let mut drop = Vec::new();
-    let mut left: Vec<(bool, Shelved)> = Vec::new();
-    for page in shelved {
-        match keeping_of_question(&page.question) {
-            Some(keeping) if !keeping.over(page.saved_at, now) => left.push((keeping == Keeping::Always, page)),
-            _ => drop.push(page.question),
-        }
-    }
-    left.sort_by(|(a_always, a), (b_always, b)| b_always.cmp(a_always).then(b.used_at.cmp(&a.used_at)));
-    let mut bytes = 0;
-    for (rank, (_, page)) in left.into_iter().enumerate() {
-        bytes += page.bytes;
-        if rank >= MAX_PAGES || bytes > MAX_BYTES {
-            drop.push(page.question);
-        }
-    }
-    drop
-}
-
-/// Remet la séance dans ses bornes, et n'en garde que quelques-unes sur l'appareil.
-pub(super) fn tidy(storage: &Storage, owner: &str, now: i64) -> Result<(), StorageError> {
-    let shelved: Vec<Shelved> = storage.run(|db| {
-        let mut wanted =
-            db.prepare("SELECT question, length(body), saved_at, used_at FROM pages_kept WHERE owner = ?1")?;
-        let page = |row: &rusqlite::Row<'_>| {
-            Ok(Shelved {
-                question: row.get(0)?,
-                bytes: row.get(1)?,
-                saved_at: row.get(2)?,
-                used_at: row.get(3)?,
-            })
-        };
-        wanted.query_map(params![owner], page)?.collect()
-    })?;
-    let drop = to_drop(shelved, now);
-    storage.transaction(|db| {
-        for question in &drop {
-            db.execute(
-                "DELETE FROM pages_kept WHERE owner = ?1 AND question = ?2",
-                params![owner, question],
-            )?;
-        }
-        db.execute(
-            "DELETE FROM pages_kept WHERE owner <> ?1 AND owner NOT IN
-                 (SELECT owner FROM pages_kept WHERE owner <> ?1 GROUP BY owner ORDER BY max(used_at) DESC LIMIT ?2)",
-            params![owner, MAX_OWNERS as i64 - 1],
-        )?;
-        Ok(())
-    })
 }
 
 /// La dernière réponse gardée de cette question, si elle se montre encore.
@@ -291,8 +184,20 @@ pub(crate) fn seen_list(context: &CoreContext, list: &str) -> bool {
     })
 }
 
-/// Garde une réponse que le moteur a demandée de lui-même.
+/// Cette liste n'existe plus : aucune de ses pages ne se montre encore.
+pub(crate) fn drop_list(context: &CoreContext, list: &str) {
+    let sql = "DELETE FROM pages_kept WHERE owner = ?1 AND (instr(question, ?2) > 0 OR instr(question, ?3) > 0)";
+    let (named, keyed) = (format!("\"{list}\""), format!("\"playlist:{list}\""));
+    if let Some(owner) = owner(context) {
+        let _ = context.storage.run(|db| db.execute(sql, params![owner, named, keyed]));
+    }
+}
+
+/// Garde une réponse que le moteur a demandée de lui-même, ou pour une vue qu'il compose. Hors ligne, ce n'est pas le serveur.
 pub(crate) fn keep_call(context: &CoreContext, of_type: &str, call: &impl serde::Serialize, answer: &Value) {
+    if crate::connectivity::offline_now(context) {
+        return;
+    }
     if let Some(intent) = intent_of(of_type, call) {
         keep_answer(context, &intent, &answer.to_string());
     }
@@ -323,6 +228,11 @@ pub fn kept(context: &CoreContext) -> Result<Vec<LaunchKept>, Refusal> {
             db.prepare(sql)?.query_map(params![owner], row)?.collect()
         })
         .map_err(|error| Refusal(error.code()))?;
+    let mut left = SHOWN_BYTES;
+    let fits = |(_, body, _): &(String, String, i64)| {
+        left = left.saturating_sub(body.len());
+        left > 0
+    };
     let shown = |(intent, body, saved_at_ms): (String, String, i64)| {
         let intent: Value = serde_json::from_str(&intent).ok()?;
         if keeping_of(&intent)?.over(saved_at_ms, now) {
@@ -334,7 +244,7 @@ pub fn kept(context: &CoreContext) -> Result<Vec<LaunchKept>, Refusal> {
             saved_at_ms,
         })
     };
-    Ok(rows.into_iter().filter_map(shown).collect())
+    Ok(rows.into_iter().take_while(fits).filter_map(shown).collect())
 }
 
 /// La séance se ferme : ses pages partent avec elle.

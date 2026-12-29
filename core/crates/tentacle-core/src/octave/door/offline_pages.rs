@@ -54,16 +54,12 @@ async fn reread(context: &CoreContext) {
             None => continue,
         };
         if has("music.listOrder") {
-            let call = MusicCall::ListPrefs { key: list };
-            if let Ok(prefs) = net::run(context, call.clone()).await {
-                pages::keep_call(context, "music", &call, &prefs);
-            }
+            let _ = net::run(context, MusicCall::ListPrefs { key: list }).await;
         }
     }
 }
 
+/// Lue, elle se garde (`rows`).
 async fn read_rows(context: &CoreContext, call: MusicCall) {
-    if let Ok(answer) = rows::music_rows(context, call.clone()).await {
-        pages::keep_call(context, "musicRows", &call, &answer);
-    }
+    let _ = rows::music_rows(context, call).await;
 }
