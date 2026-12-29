@@ -91,6 +91,8 @@ pub enum Subject {
     MusicPending,
     /// L'état d'« Enrichir » d'une playlist.
     MusicEnrich,
+    /// Les sorties que le compte importe (lien, fichiers).
+    MusicReleases,
     /// Ce qui est gardé sur l'appareil.
     Kept,
     Administration,

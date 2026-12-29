@@ -66,6 +66,11 @@ fn lists(call: &MusicCall) -> bool {
     }
 }
 
+/// Un élément reçu hors d'une liste (l'album d'un import), prêt à dessiner.
+pub(in crate::octave) fn dress_row(context: &CoreContext, row: &mut Value) {
+    dress::dress(context, row);
+}
+
 /// Une liste de la bibliothèque, ses rangées prêtes.
 pub async fn music_rows(context: &CoreContext, call: MusicCall) -> Result<Value, Refusal> {
     if !lists(&call) {

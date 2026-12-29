@@ -32,7 +32,6 @@ pub(super) const OCTAVE: &[Read] = &[
     read("octave.orderPending", 5, &[MusicOrders]),
     read("octave.pageSuggestions", 60, &[MusicPlaylists]),
     // Les mêmes, leurs rangées prêtes à dessiner (`octave/rows`) : ce qu'une page demande.
-    // `.at_launch()` viendra avec la page d'accueil : aujourd'hui son cache TypeScript la garde déjà.
     read("octave.musicRows:home", 60, &[MusicLibrary, MusicPlaylists]),
     read("octave.musicRows:albums", 60, &[MusicLibrary]),
     read("octave.musicRows:album", 60, &[MusicLibrary]),
@@ -49,6 +48,24 @@ pub(super) const OCTAVE: &[Read] = &[
         &[MusicShelves, MusicPlaylists, MusicLibrary],
     ),
     read("octave.musicRows:enrich", 60, &[MusicEnrich]).named("id"),
+    // Les pages composées. L'accueil et ses ambiances se montrent dès l'ouverture suivante.
+    read(
+        "octave.homeView",
+        60,
+        &[MusicLibrary, MusicPlaylists, MusicShelves, MusicPending],
+    )
+    .at_launch(),
+    read("octave.homeMoods", 300, &[Extensions]).at_launch(),
+    read(
+        "octave.libraryView",
+        60,
+        &[MusicLibrary, MusicPlaylists, MusicShelves, MusicPending],
+    ),
+    read("octave.releases", 300, &[Extensions]),
+    read("octave.releaseShelf", 60, &[Extensions, MusicReleases]),
+    rule("octave.releaseRule"),
+    read("octave.importAlbums", 60, &[MusicLibrary, Extensions, MusicReleases]),
+    read("octave.modeNow", 60, &[MusicLibrary, Rights, Server]),
     // L'extension de musique : qui elle est, ce qu'elle a ailleurs. Ses rangées disent ce que la bibliothèque a : elles se
     // relisent quand elle change, sans rien redemander à l'extension (`rows/memory.rs`).
     read("octave.extension:provider", 300, &[Extensions]).at_launch(),
@@ -64,12 +81,20 @@ pub(super) const OCTAVE: &[Read] = &[
     read("octave.extension:radio", 60, &[]),
     rule("octave.extension:searchMerge"),
     read("octave.extensionRows:pending", 60, &[MusicPending, Extensions]),
-    read("octave.extensionRows:album", 60, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:artist", 60, &[Extensions, MusicLibrary]),
+    read(
+        "octave.extensionRows:album",
+        60,
+        &[Extensions, MusicLibrary, MusicReleases],
+    ),
+    read(
+        "octave.extensionRows:artist",
+        60,
+        &[Extensions, MusicLibrary, MusicReleases],
+    ),
     read("octave.extensionRows:playlist", 300, &[Extensions, MusicLibrary]),
     read("octave.extensionRows:moods", 300, &[Extensions]),
     read("octave.extensionRows:mood", 300, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:search", 60, &[MusicLibrary]),
+    read("octave.extensionRows:search", 60, &[MusicLibrary, MusicReleases]),
     read("octave.waitingOwned", 60, &[MusicPending, MusicLibrary]),
     read("octave.artworkAccess", 3_600, &[Server]),
 ];
