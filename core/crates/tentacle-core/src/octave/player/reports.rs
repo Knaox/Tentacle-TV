@@ -4,8 +4,8 @@
 
 use serde_json::Value;
 
-use super::Effect;
 use super::pace::{BEAT_CARRIES_MS, progress_every_ms};
+use super::{Effect, PlayerState};
 use crate::octave::track::TrackRef;
 
 const COMPLETED_RATIO: f64 = 0.9;
@@ -35,6 +35,14 @@ fn report(item_id: String, position_ms: f64, event: &'static str, completed: Opt
         position_ms,
         event,
         completed,
+    }
+}
+
+impl PlayerState {
+    /// L'écoute du titre en cours est dite finie, là où elle en est.
+    pub fn stops_listening(&mut self, fx: &mut Vec<Effect>) {
+        self.reporter
+            .stopped(self.position.position_ms, self.position.duration_ms.as_ref(), fx);
     }
 }
 

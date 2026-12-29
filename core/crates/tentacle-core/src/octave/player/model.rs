@@ -7,6 +7,7 @@ use ts_rs::TS;
 
 use crate::octave::listening::MusicScope;
 use crate::octave::track::TrackRef;
+use crate::sound::SoundFact;
 
 /// L'instantané du lecteur : titre, état, volume. La FILE se lit à part
 /// (`liveQueue`), la position aussi : elle change plusieurs fois par seconde.
@@ -112,8 +113,14 @@ pub enum EngineEvent {
         #[serde(default)]
         from_key: Option<String>,
         to_key: Option<String>,
+        /// Où le titre d'avant s'est tu, et sa durée, vus du lecteur : dits par le téléphone, sauf après un fondu (qui le quitte
+        /// avant sa fin par nature).
+        #[serde(default)]
+        from_ms: Option<f64>,
+        #[serde(default)]
+        from_duration_ms: Option<f64>,
     },
-    /// Le moteur a besoin d'une source fraîche pour ce titre.
+    /// Le moteur a besoin d'une source fraîche pour ce titre ; du téléphone : le suivant préparé ne s'ouvre pas.
     NeedSource {
         track_key: String,
     },
@@ -124,6 +131,14 @@ pub enum EngineEvent {
     /// Les contrôles du système (écran verrouillé, casque) : « play », « pause », « next », « previous », « stop ».
     Remote {
         command: String,
+    },
+    /// Le système a coupé le son (il est déjà en pause), ou le rend (`crate::sound`).
+    Sound {
+        heard: SoundFact,
+    },
+    /// La barre de l'écran verrouillé, d'une montre : aller là dans le titre.
+    SeekTo {
+        position_ms: f64,
     },
     /// L'hôte s'attache : `absoluteSources`, il veut des sources ABSOLUES avec
     /// leurs en-têtes (un moteur sans relais : `host_sources.rs`).
@@ -172,12 +187,29 @@ pub enum EngineCommand {
     Stop,
     Seek {
         position_ms: f64,
+        /// Le titre où l'on va, pour le téléphone : pendant un fondu, c'est lui qui reste seul, le sortant comme l'entrant.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        track_key: Option<String>,
     },
     SetVolume {
         volume: f64,
+        /// Le même, en gain linéaire (la courbe de l'oreille : le cube, celle de mpv), prêt à multiplier ; pour le téléphone.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        gain: Option<f64>,
     },
     SetMuted {
         muted: bool,
+    },
+    /// Le téléphone s'est attaché : le rythme de ses rapports et sa réserve (`phone_limits.rs`). Avant tout autre ordre.
+    Configure {
+        state_every_ms: f64,
+        state_behind_every_ms: f64,
+        ahead_low_ms: f64,
+        ahead_high_ms: f64,
+        ahead_bytes: f64,
+        network_timeout_ms: f64,
     },
     /// Une source fraîche pour un titre que le moteur tient déjà.
     SwapSource {

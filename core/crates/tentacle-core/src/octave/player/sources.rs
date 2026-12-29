@@ -40,6 +40,10 @@ pub struct SourceBook {
     kept: HashMap<String, Value>,
     /// Celles que le lecteur n'a pas su ouvrir : le serveur, tant que la copie n'a pas changé.
     broken: HashSet<String>,
+    /// Les flux DIRECTS que le lecteur du téléphone tient (résolus par lui, sans le serveur), par clé de titre : leur adresse.
+    direct: HashMap<String, String>,
+    /// Ceux qu'il n'a pas su lire : le serveur, tant que la source ne donne pas une autre adresse.
+    refused_direct: HashMap<String, String>,
     /// Change avec le compte : une réponse demandée par le précédent n'entre pas.
     account: u64,
     /// Le banc de trace tient la place des résolveurs (`probe.rs`).
@@ -88,6 +92,29 @@ impl SourceBook {
         self.broken.contains(track_key)
     }
 
+    /// Ce titre part au lecteur : par ce flux direct, ou par le serveur (`None`).
+    pub fn note_direct(&mut self, track_key: &str, url: Option<&str>) {
+        match url {
+            Some(url) => self.direct.insert(track_key.to_owned(), url.to_owned()),
+            None => self.direct.remove(track_key),
+        };
+    }
+
+    /// Le lecteur n'a pas su lire ce titre : si c'était son flux direct, il ne le sera plus. Faux : c'était le serveur.
+    pub fn refuse_direct(&mut self, track_key: &str) -> bool {
+        match self.direct.remove(track_key) {
+            Some(url) => {
+                self.refused_direct.insert(track_key.to_owned(), url);
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn direct_refused(&self, track_key: &str, url: &str) -> bool {
+        self.refused_direct.get(track_key).is_some_and(|refused| refused == url)
+    }
+
     /// Un autre compte : ses sources, ses copies gardées et ses refus sont à lui.
     pub fn forget_account(&mut self) {
         self.sources.clear();
@@ -96,6 +123,8 @@ impl SourceBook {
         self.refusals.clear();
         self.kept.clear();
         self.broken.clear();
+        self.direct.clear();
+        self.refused_direct.clear();
         self.account += 1;
     }
 
