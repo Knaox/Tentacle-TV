@@ -6,7 +6,6 @@ import type { RapidSession } from "@tentacle-tv/core/generated/RapidSession";
 import { Bone, Button, Caption, EmptyLine, Panel, Row } from "@/kit";
 import { toast } from "@/kit/shell";
 import { ConfirmSheet } from "./ConfirmSheet";
-import { useNewcomers } from "./justConnected";
 import { kindIcon } from "./kinds";
 import { refusalText } from "./refusalWords";
 
@@ -23,7 +22,6 @@ export function ConnectedDevices() {
     refused: (code) => toast({ text: refusalText(code, t), icon: "warning-regular" }),
   });
   const { reload } = sessions;
-  useNewcomers(reload);
   const list = sessions.data ?? [];
   const dates = useWhenTexts(list.map(({ createdAt }) => ({ atMs: Date.parse(createdAt), style: "long" as const })));
   return (
