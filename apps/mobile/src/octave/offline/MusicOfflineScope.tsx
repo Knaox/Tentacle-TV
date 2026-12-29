@@ -10,13 +10,13 @@ import { useEffect, useMemo, type ReactNode } from "react";
 import { MusicOfflineContext, publishMusicOffline } from "./musicOfflineContext";
 import { useKeptAutoSync } from "./useKeptAutoSync";
 import { useKeptRenames } from "./useKeptRenames";
-import { useMusicOfflineProvider } from "./useMusicOfflineProvider";
+import { useMobileMusicProvider } from "../audio/useMobileMusicProvider";
 import { useMusicOfflineSurface } from "./useMusicOfflineSurface";
 import { octaveAutoSync } from "../settings/octaveSettings";
 import { useOctaveOrderSync } from "./orderSync/useOctaveOrderSync";
 
 export function MusicOfflineScope({ children }: { children: ReactNode }) {
-  const provider = useMusicOfflineProvider();
+  const provider = useMobileMusicProvider();
   const surface = useMusicOfflineSurface(provider);
   // « Tenir à jour les playlists gardées sur cet appareil » : le réglage d'appareil d'Octave (allumé par défaut).
   useKeptAutoSync(surface, octaveAutoSync.use());

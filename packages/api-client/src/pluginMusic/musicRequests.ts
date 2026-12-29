@@ -21,6 +21,7 @@ import type {
   MusicPlayableReason,
 } from "@tentacle-tv/shared/music";
 import { TentacleApiError, tentacleApiFetch } from "../hooks/usePreferences";
+import { musicRowsPort } from "../music/rowsPort";
 import { musicRouteUrl, type MusicProvider } from "./musicProvider";
 
 const post = (body: unknown, signal?: AbortSignal): RequestInit => ({ method: "POST", body: JSON.stringify(body), signal });
@@ -145,6 +146,8 @@ export async function removePendingMusic(provider: MusicProvider, operationId: s
 
 export async function fetchPendingMusic(provider: MusicProvider, signal?: AbortSignal): Promise<PendingMusicResponse> {
   if (!provider.music.pending) return { items: [] };
+  const engine = musicRowsPort();
+  if (engine) return (await engine.extension<PendingMusicResponse>({ call: "pending" })) ?? { items: [] };
   const raw = await tentacleApiFetch<PendingMusicResponse>(musicRouteUrl(provider, provider.music.pending), { signal });
   return { items: Array.isArray(raw?.items) ? raw.items.filter((i) => !!i && typeof i.operationId === "string") : [] };
 }
@@ -158,18 +161,24 @@ export function reportExternalPlayed(provider: MusicProvider, externalId: string
 /** La vue d'un album hors bibliothèque (`music.album`), `null` si l'extension n'en sert pas. */
 export function fetchExternalAlbum(provider: MusicProvider, albumId: string, signal?: AbortSignal): Promise<MusicAlbum | null> {
   if (!provider.music.album) return Promise.resolve(null);
+  const engine = musicRowsPort();
+  if (engine) return engine.extension<MusicAlbum>({ call: "album", id: albumId });
   return tentacleApiFetch<MusicAlbum>(`${musicRouteUrl(provider, provider.music.album)}/${encodeURIComponent(albumId)}`, { signal });
 }
 
 /** La vue d'un artiste hors bibliothèque (`music.artist`), `null` si l'extension n'en sert pas. */
 export function fetchExternalArtist(provider: MusicProvider, artistId: string, signal?: AbortSignal): Promise<MusicArtist | null> {
   if (!provider.music.artist) return Promise.resolve(null);
+  const engine = musicRowsPort();
+  if (engine) return engine.extension<MusicArtist>({ call: "artist", id: artistId });
   return tentacleApiFetch<MusicArtist>(`${musicRouteUrl(provider, provider.music.artist)}/${encodeURIComponent(artistId)}`, { signal });
 }
 
 /** La vue d'une playlist hors bibliothèque (`music.playlist`), `null` si l'extension n'en sert pas. */
 export function fetchExternalPlaylist(provider: MusicProvider, playlistId: string, signal?: AbortSignal): Promise<ExternalMusicPlaylist | null> {
   if (!provider.music.playlist) return Promise.resolve(null);
+  const engine = musicRowsPort();
+  if (engine) return engine.extension<ExternalMusicPlaylist>({ call: "playlist", id: playlistId });
   return tentacleApiFetch<ExternalMusicPlaylist>(`${musicRouteUrl(provider, provider.music.playlist)}/${encodeURIComponent(playlistId)}`, { signal });
 }
 

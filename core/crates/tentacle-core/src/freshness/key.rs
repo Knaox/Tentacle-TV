@@ -28,13 +28,24 @@ pub const SPLITS: &[Split] = &[
     split("accounts.prefRead", "document"),
     split("accounts.prefWrite", "document"),
     split("octave.music", "call"),
+    split("octave.musicRows", "call"),
+    split("octave.extension", "call"),
+    split("octave.extensionRows", "call"),
+    split("octave.orderSend", "write.kind"),
+    split("octave.import", "op"),
 ];
+
+/// Un même appel lit ou écrit selon son `op` (le partage d'une playlist, « Enrichir ») : « get » lit, le reste est un geste.
+const OP: &str = "op";
+const OP_READS: &str = "get";
 
 /// Le nom d'une intention, et le même avec la valeur de son champ (si elle en a un au tableau).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IntentKey {
     pub name: String,
     pub narrowed: Option<String>,
+    /// Son `op` en fait un geste.
+    pub written: bool,
 }
 
 fn at<'a>(intent: &'a Value, path: &str) -> Option<&'a str> {
@@ -52,7 +63,12 @@ impl IntentKey {
             .find(|split| split.key == name)
             .and_then(|split| at(intent, split.field))
             .map(|value| format!("{name}:{value}"));
-        Some(Self { name, narrowed })
+        let written = narrowed.is_some() && at(intent, OP).is_some_and(|op| op != OP_READS);
+        Some(Self {
+            name,
+            narrowed,
+            written,
+        })
     }
 
     /// D'une intention typée (le bureau). Elle s'écrit seulement jusqu'à son `type` ; en entier si un de
@@ -64,7 +80,11 @@ impl IntentKey {
         if SPLITS.iter().any(|split| split.key == name) {
             return Self::of_json(&serde_json::to_value(intent).ok()?);
         }
-        Some(Self { name, narrowed: None })
+        Some(Self {
+            name,
+            narrowed: None,
+            written: false,
+        })
     }
 
     /// La ligne la plus précise de `rows` : la valeur, puis le type, puis le domaine entier.

@@ -11,9 +11,10 @@ import type { ExternalMusicMood } from "@tentacle-tv/shared/music";
 import { shade } from "@tentacle-tv/shared/octave";
 import { Icon, Press, Title } from "@/kit";
 import { useOctaveNav } from "../env/nav";
-import { useArtworkResolver } from "../env/pagesEnv";
+import { useArtworkAccess } from "../env/artworkAccess";
 import { useMoodPlay } from "../env/useMoodPlay";
-import { artworkCacheKey } from "../ui/artworkSource";
+import { artworkOfUrl, artworkSource } from "../ui/artworkSource";
+import { artOf } from "../ui/rowArt";
 
 export const MOOD_WIDTH = 190;
 
@@ -21,7 +22,8 @@ export const MoodCard = memo(function MoodCard({ mood, width }: { mood: External
   const { t } = useTranslation("music");
   const nav = useOctaveNav();
   const play = useMoodPlay();
-  const picture = useArtworkResolver()(mood.artworkUrl);
+  const access = useArtworkAccess();
+  const picture = artworkSource(artOf(mood) ?? artworkOfUrl(mood.artworkUrl, access), null, Number.POSITIVE_INFINITY, access, false);
   const [dark, deep] = [shade(mood.color, 0.42), shade(mood.color, 0.6)];
   return (
     <Press label={t("moods.open", { name: mood.name })} onPress={() => nav.mood(mood.id)} style={{ width }}>
@@ -29,7 +31,7 @@ export const MoodCard = memo(function MoodCard({ mood, width }: { mood: External
         <LinearGradient colors={[dark, shade(mood.color, 0.12)]} start={FROM} end={TO} style={StyleSheet.absoluteFill} />
         {picture ? (
           <>
-            <Image source={{ uri: picture, cacheKey: artworkCacheKey(picture) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} accessible={false} />
+            <Image source={picture} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} accessible={false} />
             <LinearGradient colors={[deep, "rgba(0, 0, 0, 0.12)"]} start={FROM} end={TO} style={StyleSheet.absoluteFill} />
           </>
         ) : null}

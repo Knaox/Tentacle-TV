@@ -7,6 +7,7 @@
 //! bibliothèque se lit toujours.
 
 mod book;
+pub mod probe;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -133,6 +134,43 @@ pub fn with_learned_playability(track: &Track, book: &PlayabilityBook) -> Option
     }
     let patch = book.learned(track.key())?;
     with_playability(track, &patch.playable, patch.reason.as_deref())
+}
+
+/// Ce qu'une rangée montre d'un titre MAINTENANT : gardé sur l'appareil, il se lit depuis son fichier ; sinon ce qu'on a
+/// appris depuis, et à défaut ce qu'il dit de lui-même.
+pub fn playability_now(track: &Track, book: &PlayabilityBook) -> TrackPlayability {
+    if book.is_kept(track.key()) {
+        return PLAYABLE;
+    }
+    match with_learned_playability(track, book) {
+        Some(learned) => track_playability(&learned),
+        None => track_playability(track),
+    }
+}
+
+/// Un état appris, tel qu'une rangée le montre.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "octave/", rename = "OctaveLearnedPlayability")]
+pub struct LearnedPlayability {
+    pub key: String,
+    pub playability: TrackPlayability,
+}
+
+/// L'état de ces titres après ce qui vient d'être appris.
+pub fn learned_states(keys: &[String], book: &PlayabilityBook) -> Vec<LearnedPlayability> {
+    let shown = |key: &String| {
+        let patch = book.learned(key)?;
+        Some(LearnedPlayability {
+            key: key.clone(),
+            playability: match patch.playable.as_str() {
+                "no" if !book.is_kept(key) => {
+                    unplayable(Some(&Value::from(patch.reason.as_deref().unwrap_or("notStreamable"))))
+                }
+                _ => PLAYABLE,
+            },
+        })
+    };
+    keys.iter().filter_map(shown).collect()
 }
 
 /// Grisé et jamais lancé — l'état appris depuis compris ; un titre GARDÉ sur

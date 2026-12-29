@@ -287,6 +287,13 @@ pub async fn import(context: &CoreContext, ask: ImportAsk) -> ImportTold {
             }
         }
         ImportAsk::Start { input, name } => start(context, &input, name.as_deref()).await,
-        ImportAsk::Job { job_id } => job(context, &job_id).await,
+        ImportAsk::Job { job_id } => {
+            let told = job(context, &job_id).await;
+            // Fini : la playlist est là, ses absents attendent.
+            if told.poll_ms.is_none() {
+                crate::freshness::music::import_ended(context);
+            }
+            told
+        }
     }
 }
