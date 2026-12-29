@@ -6,12 +6,12 @@
  */
 
 import { useSyncExternalStore } from "react";
-import type { PhoneAudioFile } from "./phoneReleaseFiles";
+import type { OctaveReleaseFile } from "@tentacle-tv/core/generated/octave/OctaveReleaseFile";
 
 export type ReleaseSheetRequest =
   | { kind: "empty" }
   | { kind: "link"; url: string; autoStart?: boolean }
-  | { kind: "files"; files: PhoneAudioFile[] };
+  | { kind: "files"; files: OctaveReleaseFile[] };
 
 let current: ReleaseSheetRequest | null = null;
 let version = 0;
