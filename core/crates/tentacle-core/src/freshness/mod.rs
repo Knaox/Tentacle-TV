@@ -16,6 +16,7 @@ pub mod key;
 pub mod launch;
 pub mod music;
 pub mod reads;
+mod reads_octave;
 pub mod stale;
 pub mod views;
 pub mod writes;
