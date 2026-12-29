@@ -72,7 +72,7 @@ fn lists(call: &MusicCall) -> bool {
 }
 
 /// Un titre seul, prêt à dessiner : celui qu'un geste vient de poser dans une liste.
-pub(in crate::octave) fn dressed(context: &CoreContext, track: &crate::octave::track::TrackRef) -> Value {
+pub(in crate::octave) fn dressed_track(context: &CoreContext, track: &crate::octave::track::TrackRef) -> Value {
     let mut shown = Value::Object(track.0.clone());
     dress::dress(context, &mut shown);
     shown

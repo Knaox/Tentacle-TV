@@ -23,7 +23,10 @@ pub struct Entering {
 /// La playlist ouverte les montre à leur place, avant le serveur.
 pub fn show(context: &CoreContext, id: &str, entering: &[Entering], at: Option<i64>) {
     let now = context.now_ms();
-    let shown: Vec<Value> = entering.iter().map(|one| rows::dressed(context, &one.track)).collect();
+    let shown: Vec<Value> = entering
+        .iter()
+        .map(|one| rows::dressed_track(context, &one.track))
+        .collect();
     facts::show(context, &format!("playlist:{id}"), |held| {
         let mut entries = held.source["entries"].as_array().cloned().unwrap_or_default();
         let start = at.unwrap_or(END).clamp(0, entries.len() as i64) as usize;

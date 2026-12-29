@@ -9,6 +9,7 @@ mod change;
 mod compose;
 pub mod facts;
 mod read;
+mod seen;
 mod stats;
 #[cfg(test)]
 mod tests;

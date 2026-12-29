@@ -46,7 +46,7 @@ fn show(context: &CoreContext, track: &TrackRef, liked: bool) {
 /// « Titres likés », si elle est ouverte : il y entre en tête, ou en sort.
 fn show_in_liked(context: &CoreContext, track: &TrackRef, liked: bool) {
     let (key, now) = (track.key().to_owned(), context.now_ms());
-    let mut shown = rows::dressed(context, track);
+    let mut shown = rows::dressed_track(context, track);
     shown["favorite"] = json!(true);
     let library = library_id(track).map(str::to_owned);
     facts::show(context, LIKED, |held| {
