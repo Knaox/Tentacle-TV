@@ -56,6 +56,20 @@ describe("demander", () => {
 });
 
 describe("ce que le moteur périme", () => {
+  it("un droit changé : l'écran garde ses données et se relit, ce qui n'est plus montré s'oublie", async () => {
+    let title = "Alien";
+    core.on("library.ficheView", () => ({ title }));
+    const show = await core.mount(rig("gone", fiche("1")));
+    await show(rig("here", fiche("2")));
+    title = "Aliens";
+    await core.settle(() => core.say({ domain: "freshness", type: "rights" }));
+    expect(seen.here!.data).toEqual({ title: "Aliens" });
+    const before = core.count("library.ficheView");
+    // Un retour en arrière ne remontre pas la fiche d'avant, même fraîche : elle se redemande.
+    await show(rig("gone", fiche("1")));
+    expect(core.count("library.ficheView")).toBe(before + 1);
+  });
+
   const cards = (id: string) => [{ item: { id } }];
 
   it("une lecture finie relit la reprise et la fiche, une fois, et pas les derniers ajouts", async () => {
