@@ -69,7 +69,7 @@ export function TrailerScreen() {
       <View style={st.root}>
         {show.play ? (
           <TrailerVideo
-            ref={video} stream={show.play.stream} headers={show.play.headers} paused={paused} muted={muted} subtitleUrl={url} progress={progress}
+            ref={video} stream={show.play.stream} patienceMs={show.play.patienceMs} headers={show.play.headers} paused={paused} muted={muted} subtitleUrl={url} progress={progress}
             onLength={setLength} onStarted={() => { setSeen(key); wake(); show.onStarted(); }} onFailed={show.onFailed} onEnded={show.onEnded}
           />
         ) : null}

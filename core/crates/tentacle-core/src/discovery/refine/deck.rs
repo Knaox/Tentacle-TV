@@ -93,6 +93,14 @@ pub enum SwipeAction {
     },
 }
 
+/// On recharge quand il en reste si peu.
+const REFILL_AT: usize = 6;
+
+/// Un lot de plus : rien n'est encore venu, ou la file s'amenuise et le serveur a encore de quoi. PUR.
+pub fn wants_more(state: &SwipeDeck) -> bool {
+    !state.loaded || (!state.exhausted && state.queue.len() <= REFILL_AT)
+}
+
 fn key_of(card: &Value) -> &str {
     card.get("key").and_then(Value::as_str).unwrap_or("")
 }

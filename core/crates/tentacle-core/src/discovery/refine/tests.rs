@@ -19,7 +19,16 @@ fn the_deck_matches_the_typescript_rule_step_by_step() {
         let reply =
             host.ask(json!({ "domain": "discovery", "type": "refineReduce", "actions": case.input["actions"] }));
         assert_eq!(reply["status"], "ok", "{} : {reply}", case.name);
-        parity::assert_same_json(&reply["data"], &case.expected, &case.name);
+        // `refill` est venu avec le moteur : la règle TypeScript ne le dit pas.
+        let mut steps = reply["data"].clone();
+        for step in steps.as_array_mut().expect("des pas") {
+            let refill = step.as_object_mut().and_then(|step| step.remove("refill"));
+            let state = &step["state"];
+            let few = state["queue"].as_array().is_some_and(|queue| queue.len() <= 6);
+            let more = state["loaded"] == false || (state["exhausted"] == false && few);
+            assert_eq!(refill, Some(json!(more)), "{}", case.name);
+        }
+        parity::assert_same_json(&steps, &case.expected, &case.name);
     }
 }
 

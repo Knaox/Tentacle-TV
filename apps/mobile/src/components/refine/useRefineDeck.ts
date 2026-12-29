@@ -31,8 +31,6 @@ export interface RefineDetails {
   seasons: number | null;
 }
 
-/** On recharge quand il en reste si peu : la pile ne s'arrête pas sous le doigt. */
-const REFILL_AT = 6;
 const EMPTY: DiscoverySwipeDeck = { queue: [], history: [], seen: [], counts: { like: 0, superlike: 0, dislike: 0, skip: 0 }, exhausted: false, loaded: false };
 
 const target = (card: RefineCardData) => ({ mediaType: card.mediaType, tmdbId: card.tmdbId, ...(card.jellyfinItemId ? { itemId: card.jellyfinItemId } : {}) });
@@ -47,7 +45,7 @@ export function useRefineDeck() {
   const [deck, setDeck] = useState(EMPTY);
   const [failed, setFailed] = useState(false);
   const [libraryOnly, setLibraryOnly] = useState(false);
-  const live = useRef({ deck: EMPTY, exclude: [] as string[], fetching: false, line: Promise.resolve() as Promise<unknown>, gone: false });
+  const live = useRef({ deck: EMPTY, exclude: [] as string[], refill: true, fetching: false, line: Promise.resolve() as Promise<unknown>, gone: false });
   useEffect(() => {
     const here = live.current;
     here.gone = false;
@@ -64,6 +62,7 @@ export function useRefineDeck() {
       if (!last || here.gone) return;
       here.deck = last.state;
       here.exclude = last.exclude;
+      here.refill = last.refill;
       setDeck(last.state);
     };
     here.line = here.line.then(step, step);
@@ -72,7 +71,8 @@ export function useRefineDeck() {
 
   const refill = useCallback(async () => {
     const here = live.current;
-    if (here.fetching || here.gone || (here.deck.loaded && (here.deck.exhausted || here.deck.queue.length > REFILL_AT))) return;
+    // Le moteur dit quand la pile s'amenuise.
+    if (here.fetching || here.gone || !here.refill) return;
     here.fetching = true;
     const door = await whenCoreDoorSettled();
     const reply = door ? await askCore(door, { domain: "discovery", type: "refineDeck", lang, exclude: here.exclude }) : null;

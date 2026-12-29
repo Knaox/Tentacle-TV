@@ -13,12 +13,14 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::features::TRAILER_CATALOG;
+use super::online_extras::{OnlineExtra, online_extras};
 use super::trailer_catalog::{TrailerCatalog, TrailerEntry, catalog_path, item_id_of, read_catalog};
 use super::trailer_library_catalog::catalog_from_library;
 use super::trailer_preview::{TrailerPreviewOutcome, trailer_preview};
 use super::trailer_preview_settings::{TrailerPreviewSettings, trailer_preview_settings};
 use super::trailer_preview_title::{TrailerPreviewMediaType, trailer_preview_title};
-use super::trailer_show::{TrailerPlace, TrailerShow, TrailerShowTarget, TrailerStep};
+use super::trailer_show::{TrailerShow, TrailerShowTarget};
+use super::trailer_step::{TrailerPlace, TrailerStep, ended_step, failure_step};
 use super::trailer_stream::{RelayStream, RelayedPlayback, TrailerStreamResult, read_stream, trailer_stream};
 use super::trailer_target::{
     RichTrailer, TrailerPlayable, TrailerTarget, catalog_remote_trailers, catalog_trailer_target,
@@ -78,6 +80,8 @@ pub enum DiscoveryTrailersIntent {
         reason: String,
         place: TrailerPlace,
     },
+    /// Elle est finie : ce qui suit.
+    TrailerEnded { place: TrailerPlace },
     /// Le sous-titre choisi, retenu pour les suivantes ; `lang` nul : désactivés.
     TrailerSubtitle {
         #[serde(default)]
@@ -176,6 +180,9 @@ pub struct FicheTrailers {
     pub target: Option<TrailerTarget>,
     /// Les vidéos YouTube du catalogue, dans son ordre (lecteur officiel).
     pub remote: Vec<RichTrailer>,
+    /// Celles que la bibliothèque n'a pas, pour la rangée « Extras », après les siennes.
+    #[serde(default)]
+    pub extras: Vec<OnlineExtra>,
 }
 
 /// Une réponse du catalogue lue, et ce qu'une plateforme en tire.
@@ -198,6 +205,7 @@ pub enum DiscoveryTrailersAnswer {
     TrailerOpen(TrailerStep),
     TrailerStarted(bool),
     TrailerFailed(TrailerStep),
+    TrailerEnded(TrailerStep),
     TrailerSubtitle(bool),
     TrailerStream(TrailerStreamResult),
     TrailerStreamRead(Option<RelayStream>),
@@ -269,6 +277,7 @@ async fn fiche_trailers(
     Ok(FicheTrailers {
         catalog,
         remote: catalog_remote_trailers(&read.entries),
+        extras: online_extras(&read.entries),
         entries: read.entries,
         complete: read.complete,
         language: read.language,
@@ -321,8 +330,9 @@ pub async fn handle(
             place,
         } => {
             super::trailer_report::report(context, &playback, ms, Some(&reason)).await;
-            A::TrailerFailed(super::trailer_show::failure_step(&playback, place, false))
+            A::TrailerFailed(failure_step(&playback, place, false))
         }
+        I::TrailerEnded { place } => A::TrailerEnded(ended_step(place)),
         I::TrailerSubtitle { lang } => {
             A::TrailerSubtitle(super::trailer_subtitles::keep_subtitle(context, lang.as_deref()).await?)
         }

@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { DiscoveryRecoCard } from "@tentacle-tv/core/generated/DiscoveryRecoCard";
 import { PosterCard } from "@/kit";
 import { usePosterWidth, type CardDensity } from "@/components/titles/LibraryCard";
-import { matchText, noteText } from "@/components/titles/words";
+import { useWords } from "@/components/collection/useWords";
+import { noteText } from "@/components/titles/words";
 import { titleOfReco } from "@/title/titleAsks";
 import { openTitleSheet } from "@/title/titleSheetStore";
 import { useAimTitle } from "@/title/useAimTitle";
@@ -29,10 +30,8 @@ export const RecoPoster = memo(function RecoPoster(props: RecoPosterProps) {
 });
 
 function LibraryRecoPoster(props: RecoPosterProps) {
-  const { t } = useTranslation();
-  const { matchPercent, exploration, year } = props.card;
-  const line = matchText(t, matchPercent) ?? (exploration ? t("reco:explorationBadge") : year ? String(year) : undefined);
-  return <Card {...props} line={line} />;
+  const words = useWords();
+  return <Card {...props} line={words(props.card.line) || undefined} />;
 }
 
 function OnDemandPoster(props: RecoPosterProps) {
