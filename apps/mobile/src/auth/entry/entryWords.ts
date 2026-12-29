@@ -5,7 +5,7 @@
 import type { ConnectFailure } from "@tentacle-tv/core/generated/ConnectFailure";
 import type { ConnectPlace } from "@tentacle-tv/core/generated/ConnectPlace";
 import type { ConnectWords } from "@tentacle-tv/core/generated/ConnectWords";
-import { recordProblem } from "@/problems/problemJournalStore";
+import { noteProblem } from "@/problems/problemJournal";
 import { askSession } from "@/session/engineSession";
 import { EngineRefusal, SignInFailure } from "../signInFailure";
 
@@ -29,7 +29,7 @@ export async function failureText(error: unknown, place: ConnectPlace, t: Transl
   const answer = await askSession({ domain: "connect", type: "failureWords", failure: failureOf(error), place });
   if (!answer.ok) return t("errors:reasonServerUnreachable");
   const { lines, problem } = answer.data;
-  if (problem) recordProblem(problem);
+  if (problem) noteProblem(problem);
   return said(lines, t);
 }
 

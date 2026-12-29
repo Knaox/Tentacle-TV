@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use super::{App, as_a_file, film, is_at};
+use super::{App, as_a_file, converted, film, is_at};
 
 #[test]
 fn an_outage_is_told_silences_errors_and_reopens_the_film_where_it_was() {
@@ -161,4 +161,32 @@ fn a_collection_has_nothing_to_play_and_sends_to_its_page() {
     let left = app.told("leave");
     assert_eq!(left[0]["to"], json!({ "kind": "page", "itemId": "film1" }));
     assert!(app.negotiations().is_empty());
+}
+
+#[test]
+fn the_journal_of_problems_knows_what_was_playing() {
+    let mut app = App::direct(film(0.0), converted());
+    app.open_film();
+    app.falls(1, 0.0, json!({ "kind": "mpv", "code": -13 }));
+    app.host.advance(20_000);
+    let note = json!({
+        "code": "playbackStart/transcodeFailed", "severity": "error", "appliance": { "platform": "ios" },
+    });
+    app.ask(json!({ "type": "problemNoted", "note": note }));
+    let kept = app.ask(json!({ "type": "problemJournal" }));
+    assert_eq!(
+        kept[0]["playback"],
+        json!({
+            "engine": "mpv", "playMethod": "DirectStream", "transcodeReasons": ["VideoCodecNotSupported"],
+            "quality": "auto", "playSessionId": "ps2", "itemId": "film1",
+        })
+    );
+    // Le lecteur fermé, un autre échec n'hérite de rien.
+    app.close();
+    app.ask(json!({ "type": "problemNoted", "note": { "code": "page/timeout", "severity": "error", "appliance": { "platform": "ios" } } }));
+    assert!(
+        app.ask(json!({ "type": "problemJournal" }))[0]
+            .get("playback")
+            .is_none()
+    );
 }
