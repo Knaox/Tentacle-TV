@@ -10,9 +10,6 @@ import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.Context
 import android.graphics.Color
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.os.Build
 import android.util.Rational
 import android.view.SurfaceHolder
@@ -31,7 +28,7 @@ import expo.modules.kotlin.views.ExpoView
  * JS ne l'a pas mise en pause entre-temps.
  */
 class MpvPlayerView(context: Context, appContext: AppContext) :
-    ExpoView(context, appContext), MpvRendererDelegate, SurfaceHolder.Callback, AudioManager.OnAudioFocusChangeListener {
+    ExpoView(context, appContext), MpvRendererDelegate, SurfaceHolder.Callback {
 
     val onLoad by EventDispatcher()
     val onProgress by EventDispatcher()
@@ -59,24 +56,8 @@ class MpvPlayerView(context: Context, appContext: AppContext) :
     private var jsPaused = false
     /** Lecteur quitté (`release`) : une prop tardive ne relance rien. */
     private var released = false
-    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    private var hasAudioFocus = false
-    /**
-     * UNE requête pour toute la vie de la vue. En refaire une à chaque reprise
-     * faisait perdre le focus à la précédente : Android annonçait la perte à
-     * l'instant même où l'on relançait, et la lecture se remettait en pause
-     * (mesuré à l'émulateur, après un appel entrant).
-     */
-    private val focusRequest: AudioFocusRequest by lazy {
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
-            .build()
-        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(attributes)
-            .setOnAudioFocusChangeListener(this)
-            .build()
-    }
+    /** Une coupure met en pause, annoncée à JS par l'observation de `pause` : c'est l'utilisateur qui relance. */
+    private val sound = FilmSound(context) { renderer.pause() }
 
     init {
         setBackgroundColor(Color.BLACK)
@@ -136,7 +117,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) :
             if (surfaceView.width > 0 && surfaceView.height > 0) renderer.updateSurfaceSize(surfaceView.width, surfaceView.height)
         }
         currentConfig = config
-        if (!jsPaused) requestAudioFocus()
+        if (!jsPaused) sound.take()
         renderer.load(config)
     }
 
@@ -148,7 +129,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) :
 
     private fun resumePlayback() {
         if (released) return
-        requestAudioFocus()
+        sound.take()
         renderer.play()
     }
 
@@ -166,7 +147,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) :
         renderer.stop()
         currentConfig = null
         pendingConfig = null
-        abandonAudioFocus()
+        sound.release()
     }
 
     /**
@@ -189,31 +170,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) :
         pendingConfig = null
         currentConfig = null
         surfaceView.keepScreenOn = false
-        abandonAudioFocus()
-    }
-
-    // MARK: - Focus audio (une autre app qui joue, un appel : on se tait ; on ne reprend pas seul)
-
-    private fun requestAudioFocus() {
-        if (hasAudioFocus) return
-        hasAudioFocus = audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-    }
-
-    private fun abandonAudioFocus() {
-        audioManager.abandonAudioFocusRequest(focusRequest)
-        hasAudioFocus = false
-    }
-
-    override fun onAudioFocusChange(change: Int) {
-        when (change) {
-            // Perte : pause, annoncée à JS par l'observation de `pause` — c'est
-            // l'utilisateur qui relance. Un simple « duck » (notification) passe
-            // par-dessus sans rien changer.
-            AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                hasAudioFocus = false
-                renderer.pause()
-            }
-        }
+        sound.release()
     }
 
     // MARK: - Image dans l'image (minimale : le système la gère, on lui donne le format)

@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useCoreGesture, useCoreQuery, useStillWatchingTrial } from "@tentacle-tv/api-client";
+import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
 import type { HandheldPlayback } from "@tentacle-tv/core/generated/HandheldPlayback";
 import type { HandheldPlaybackChange } from "@tentacle-tv/core/generated/HandheldPlaybackChange";
 import type { HandheldStillWatching } from "@tentacle-tv/core/generated/HandheldStillWatching";
@@ -11,6 +11,7 @@ import { Bone, Button, Panel, Row, SegmentRow, SwitchRow, Txt } from "@/kit";
 import { ChoiceRow } from "../parts/ChoiceSheet";
 import { useRefused } from "../parts/useRefused";
 import type { SectionProps } from "./SectionBody";
+import { useStillTrial } from "./useStillTrial";
 
 const READ = { domain: "accounts", type: "handheldPlayback" } as const;
 
@@ -94,11 +95,11 @@ function Durations({ still, which, set }: { still: HandheldStillWatching; which:
 /** Voir la question sans attendre des heures : armée une fois, pour la prochaine lecture. */
 function Trial() {
   const { t } = useTranslation("preferences");
-  const { armed, arm, cancel } = useStillWatchingTrial();
+  const { armed, turn } = useStillTrial();
   return (
     <Row
       title={t("stillWatchingTrialTitle")} note={armed ? t("stillWatchingTrialArmed") : t("stillWatchingTrialHint")}
-      right={<Button size="small" onPress={armed ? cancel : arm}>{armed ? t("cancel") : t("stillWatchingTrialStart")}</Button>}
+      right={<Button size="small" onPress={turn}>{armed ? t("cancel") : t("stillWatchingTrialStart")}</Button>}
     />
   );
 }

@@ -11,6 +11,7 @@ import type { OctaveMusicMoment } from "@tentacle-tv/core/generated/octave/Octav
 import type { OctavePlayerAction } from "@tentacle-tv/core/generated/octave/OctavePlayerAction";
 import type { QueueGesture } from "@tentacle-tv/core/generated/octave/QueueGesture";
 import { whenOfflineReady } from "@/offline/engineRuntime";
+import { whenCoreLaunched } from "../../core/coreLaunch";
 import { attachOctaveAudio, isOctaveAudioAvailable, onOctavePosition } from "../../../modules/octave-audio";
 import { followLearned } from "./learned";
 
@@ -64,14 +65,19 @@ let opened: Promise<boolean> | null = null;
 
 /**
  * Relie le son, le moteur et cet écran : au premier usage d'Octave, une fois par chargement du JavaScript. La musique qui
- * jouait déjà (JavaScript rechargé) se retrouve telle quelle.
+ * jouait déjà (JavaScript rechargé) se retrouve telle quelle. Une ouverture ratée ne se garde pas : le geste suivant la retente.
  */
 export function openMusic(): Promise<boolean> {
-  opened ??= open();
+  opened ??= open().catch(() => false).then((ok) => {
+    if (!ok) opened = null;
+    return ok;
+  });
   return opened;
 }
 
 async function open(): Promise<boolean> {
+  // Un titre partagé vers l'app FERMÉE monte Octave avant que le moteur soit lancé : la porte dirait « il n'y a pas de moteur ».
+  await whenCoreLaunched();
   const door = await whenCoreDoorSettled();
   // La base du hors ligne d'abord : le moteur y prend lui-même les titres gardés, dès qu'il sait que la musique est là.
   await whenOfflineReady();

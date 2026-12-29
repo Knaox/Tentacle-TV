@@ -58,6 +58,12 @@ export function octaveStorage(): StorageAdapter | null {
   return storage;
 }
 
+/** Le stockage est-il relu ? Avant, un mode allumé serait effacé par celui du lancement : la page d'un lien attend (`app/octave/import.tsx`). */
+export function useOctaveStorageRead(): boolean {
+  const read = () => storage !== null;
+  return useSyncExternalStore(subscribeOctaveMode, read, read);
+}
+
 /**
  * L'accueil du MODE en cours : celui d'Octave en mode musique, celui de Tentacle sinon. Une sortie forcée (retour
  * au compte de l'appareil hors ligne…) y mène — jamais l'accueil de Tentacle sous un mode Octave allumé.
