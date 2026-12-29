@@ -216,6 +216,14 @@ async fn settle(context: &CoreContext, session: &Session) -> SessionVerdict {
     SessionVerdict::Expired
 }
 
+/// L'app revient devant : sa session vit-elle encore ? Pas plus d'une vérification par minute, en tâche de fond.
+pub(super) fn app_returned(context: &CoreContext) {
+    let task = context.clone();
+    context.tasks.spawn(async move {
+        let _ = validate(&task, true).await;
+    });
+}
+
 /// Branche le guet des 401 : au deuxième d'affilée, la session est vérifiée.
 pub fn boot(context: &CoreContext) {
     let background = context.clone();

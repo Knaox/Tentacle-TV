@@ -10,7 +10,6 @@ import {
 } from "@tentacle-tv/api-client";
 import type { AnswerOf, CoreDoor, CoreEvent, CoreResult, Intent } from "@tentacle-tv/core";
 import type { UserRefresh } from "@tentacle-tv/core/generated/UserRefresh";
-import type { SessionVerdict } from "@tentacle-tv/core/generated/SessionVerdict";
 import type { PickedProfileDto } from "@tentacle-tv/shared";
 import { EngineRefusal, SignInFailure } from "../auth/signInFailure";
 import { setJellyfinTarget } from "../auth/entry/jellyfinTarget";
@@ -27,9 +26,6 @@ const takeRefusal = (): typeof refused => {
   refused = null;
   return last;
 };
-
-/** Deux refus à cinq secondes d'écart, chacun borné par le délai du réseau (`session/validate.rs`). */
-const VALIDATE_TIMEOUT_MS = 90_000;
 
 /** Remet l'app au pas du moteur. */
 function follow(engineMode?: AppSession["mode"]): void {
@@ -154,16 +150,7 @@ export async function setAccountPhoto(imageTag: string | null): Promise<boolean>
   return answer.ok && answer.data;
 }
 
-/**
- * La session vit-elle encore ? Le moteur demande au serveur, se reconnecte par les identifiants gardés
- * s'il le peut, et ne ferme que sur deux refus. `throttled` : au retour sur l'app, une fois par minute.
- */
-export async function checkSession(throttled: boolean): Promise<SessionVerdict | "no_core"> {
-  const answer = await askSession({ domain: "session", type: "validate", throttled }, VALIDATE_TIMEOUT_MS);
-  return answer.ok ? answer.data : answer.code === "no_core" ? "no_core" : "unreachable";
-}
-
-/** L'app passe derrière, ou revient devant : le moteur se tait, puis reprend. */
+/** L'app passe derrière, ou revient devant : le moteur se tait, puis reprend — et vérifie que la session vit encore. */
 export async function setAppActive(active: boolean): Promise<void> {
   if (active && (await storage?.readMissingSecrets())) {
     // Le jeton était sous clé au lancement (téléphone verrouillé) : la session s'ouvre maintenant.

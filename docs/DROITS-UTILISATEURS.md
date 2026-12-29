@@ -544,7 +544,9 @@ une NOUVELLE connexion est refusée en mots clairs.
   « Qui regarde ? » n'y rendrait que ce même profil bloqué (vu au simulateur).
 - « Jumeler votre TV » (web) et la connexion disent un refus par sa raison
   (`accountAccess:refusals.*`), jamais « erreur du relais » ni « identifiants invalides ».
-- Mobile : rien (hors périmètre) ; il reçoit des 403 au lieu des 401 d'avant.
+- Mobile : tenu par le moteur Rust depuis la 1.55.0 (`core/…/accounts/access/held.rs`) — les trois mêmes sources (route à
+  l'ouverture, canal, n'importe quel 403 du moteur), la même relecture, jamais app derrière. L'app montre la page qu'il
+  écrit (`accounts.accessPage`, `apps/mobile/src/accountAccess/`).
 
 ### 9.1.5 Prouvé (Jellyfin 10.11.11 jetable, serveur jetable, web et simulateur tvOS cloné)
 
@@ -1327,6 +1329,9 @@ d'un enfant ouvert sur le téléphone du parent ne liste pas ce que le parent a 
    requête du verdict hors ligne en fait partie.
 4. **« Partager mes statistiques »** : le mobile le proposait sans le droit « Partage public »
    (le web le gardait déjà) ; derrière `usePublicSharingAllowed`.
+
+Depuis la 1.55.0, `rights:changed` est entendu par le moteur (`core/…/library/live/announcements.rs`) : il fait relire ce qui se
+montre, oublie le reste (évènement `freshness/rights`) et rejuge les titres gardés. `useRightsLive` ne sert plus qu'au web et à la TV.
 
 ### 9.10.3 Régler la Famille sur le mobile, lire le reste (mobile, tablette, web étroit)
 

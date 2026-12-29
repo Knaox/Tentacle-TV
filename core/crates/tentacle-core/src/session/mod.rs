@@ -257,6 +257,9 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
             route::app_active(context, active);
             admin_messages::app_active(context, active);
             crate::accounts::access::held::app_active(context, active);
+            if active {
+                validate::app_returned(context);
+            }
             Ok(SessionAnswer::AppActive(route::view(context)))
         }
         SessionIntent::JellyfinRouteFailed => {
