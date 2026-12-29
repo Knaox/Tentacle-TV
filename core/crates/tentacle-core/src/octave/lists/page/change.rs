@@ -32,7 +32,7 @@ impl Facts {
 
     /// Un cœur changé : posé sur ce qui le montre, comme à l'écran.
     pub fn heart(&mut self, key: &str, on: bool) {
-        let mut put = |track: &mut Value| {
+        let put = |track: &mut Value| {
             if track["key"] == key {
                 track["favorite"] = json!(on);
             }
