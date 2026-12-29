@@ -6,7 +6,7 @@ use ts_rs::TS;
 use super::direct::session::SyncPlayGroup;
 use super::drive::seat::SeatView;
 use super::model::WtRoomState;
-use super::{affinity, chat, lobby, playback_link, server};
+use super::{affinity, around, chat, lobby, playback_link, server};
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -66,4 +66,6 @@ pub enum WatchTogetherAnswer {
     /// Faux : rien n'est parti (pas de séance sur ce titre, canal fermé).
     OverlayEffect(bool),
     Affinity(Box<affinity::AffinityAnswer>),
+    #[serde(untagged)]
+    Around(around::AroundAnswer),
 }

@@ -141,6 +141,7 @@ pub(in crate::wt) fn demo_view(on: bool, open: bool, cx: &mut App) {
             typing: None,
             quick_reactions: Vec::new(),
             held: 0,
+            message_max: 0,
         });
         cx.notify();
     });
