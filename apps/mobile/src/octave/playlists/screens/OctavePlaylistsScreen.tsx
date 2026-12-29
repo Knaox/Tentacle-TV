@@ -18,7 +18,7 @@ import { takePlaylistsReorder } from "./reorderRequest";
 export function OctavePlaylistsScreen() {
   const { t } = useTranslation("music");
   const offline = useOfflineMode();
-  const list = useLibraryList("playlists", "recent");
+  const list = useLibraryList("playlists", "recent", offline);
   // Demandé depuis l'accueil (« Vos playlists favorites » › Réordonner) : la page, déjà montée ou non, s'ouvre sur le tri.
   const [reorder, setReorder] = useState<LibrarySectionId | null>(null);
   useFocusEffect(useCallback(() => setReorder(takePlaylistsReorder()), []));

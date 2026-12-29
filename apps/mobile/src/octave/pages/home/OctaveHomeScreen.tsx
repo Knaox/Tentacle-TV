@@ -1,13 +1,13 @@
 /**
  * Octave mobile — l'ACCUEIL, le même que le bureau : le mot d'accueil, ce qu'on vient d'écouter, vos playlists favorites, les mixes du jour et
- * les albums du moment, les ambiances, puis les étagères. Une requête (l'accueil du cœur, gardée en cache), tirer pour rafraîchir ;
+ * les albums du moment, les ambiances, puis les étagères. Une question au moteur (`octave.homeView`, montrée dès l'ouverture), tirer pour rafraîchir ;
  * l'attente a la forme de la page, un accueil vide dit quoi faire.
  */
 import { useCallback, useState } from "react";
 import { RefreshControl } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useMusicHome } from "@tentacle-tv/api-client";
-import { isHomeEmpty } from "@tentacle-tv/shared/octave";
+import { useCoreQuery } from "@tentacle-tv/api-client";
+import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { Button, useSettledColor } from "@/kit";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
@@ -18,6 +18,7 @@ import { useOctaveNav } from "../env/nav";
 import { MusicHead } from "../ui/MusicHead";
 import { MusicPage, MusicScroll } from "../ui/MusicPage";
 import { ShelfSkeleton } from "../ui/Shelf";
+import { rowsOf } from "../ui/rowArt";
 import { EmptyState, ErrorState } from "../ui/ViewStates";
 import { FavoritePlaylistsShelf } from "./FavoritePlaylistsShelf";
 import { HomeGreeting } from "./HomeGreeting";
@@ -50,23 +51,21 @@ function OnlineHome() {
   const warm = useAlbumWarmupPage();
   const page = useOctavePageScroll(warm.motion);
   const nav = useOctaveNav();
-  const home = useMusicHome();
-  const { data, refetch } = home;
-  const reload = useCallback(() => refetch(), [refetch]);
+  const { data, status, reload } = useCoreQuery({ domain: "octave", type: "homeView" });
   return (
     <AlbumWarmupProvider scope={warm.scope}>
       <MusicPage>
         <Refreshing onRefresh={reload}>
           {(refreshControl) => (
             <MusicScroll page={page} root refreshControl={refreshControl}>
-              <HomeGreeting lastArtist={data?.recentlyPlayed[0]?.artists[0]?.name ?? null} />
-              {home.isError && !data ? <ErrorState onRetry={() => void refetch()} /> : null}
-              {home.isPending ? <><ShelfSkeleton /><ShelfSkeleton /></> : null}
-              {data && isHomeEmpty(data) ? (
+              <HomeGreeting lastArtist={data?.lastArtist ?? null} />
+              {status === "refused" ? <ErrorState onRetry={() => void reload()} /> : null}
+              {status === "loading" ? <><ShelfSkeleton /><ShelfSkeleton /></> : null}
+              {data?.empty ? (
                 <EmptyState icon="music_notes-regular" title={t("views.homeEmptyTitle")} hint={t("views.homeEmptyHint")} action={<Button kind="action" icon="magnifying_glass-regular" onPress={() => nav.search()}>{t("views.findMusic")}</Button>} />
               ) : null}
-              {data && data.recentlyPlayed.length > 0 ? <QuickPicks tracks={data.recentlyPlayed} /> : null}
-              <FavoritePlaylistsShelf />
+              {data && data.recentlyPlayed.length > 0 ? <QuickPicks tracks={rowsOf<MusicTrack>(data.recentlyPlayed)} /> : null}
+              {data ? <FavoritePlaylistsShelf favorites={data.favorites} /> : null}
               {data ? <ForYouTop home={data} /> : null}
               <MoodsGrid title={t("moods.shelf")} />
               {data ? <HomeShelves home={data} /> : null}

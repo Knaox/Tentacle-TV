@@ -44,6 +44,8 @@ const REREADS: Partial<Record<FreshnessSubject, Reread>> = {
   musicShelves: () => reread(scope("shelves"), [{ kind: "shelves" }]),
   musicOrders: (names) => reread(named("list-prefs", names), names?.map((key) => ({ kind: "prefs", key }))),
   musicEnrich: (names) => reread(named("enrich", names)),
+  // Un album complété par un import : sa page d'avant ne vaut plus.
+  musicReleases: () => reread(scope("external", "external-search")),
 };
 
 /** Un geste d'ici compris (`here`) : c'est le moteur qui le fait, l'ancien cache n'en a pas eu l'image. */

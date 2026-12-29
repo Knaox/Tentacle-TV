@@ -14,6 +14,7 @@ import { usePagesCurrentKey, usePagesPlayer } from "../env/pagesPlayer";
 import { playTrack } from "../env/playFrom";
 import { Artwork } from "../ui/Artwork";
 import { NowPlayingBars } from "../ui/NowPlayingBars";
+import { artOf } from "../ui/rowArt";
 import { quickPicksShown } from "./quickPicksRule";
 
 const CONTEXT = "home:recent";
@@ -29,7 +30,7 @@ const Tile = memo(function Tile({ track, index, list, playing }: { track: MusicT
   return (
     <Press label={t("track.play", { title: track.title })} hint={artists} state={{ selected: playing }} onPress={play} onLongPress={hold} holdLabel={t("track.more", { title: track.title })}>
       <Animated.View style={[st.tile, styles.fill.fill]}>
-        <Artwork url={track.artworkUrl} size={SIDE} radius={0} />
+        <Artwork url={track.artworkUrl} art={artOf(track)} size={SIDE} radius={0} />
         <View style={st.words}>
           <Txt kind="chip" tone={playing ? "key" : "ink"} lines={1}>{track.title}</Txt>
           <Txt kind="cardNote" tone="ink3" lines={1}>{artists}</Txt>

@@ -49,8 +49,8 @@ export function ImportFlow({ open, prefill, autoStart, into = null }: { open: bo
   const intoFlow = useIntoFlow(openRef, openPlaylist, into);
   const intoHandle = intoFlow.handle;
   const modes = useMemo(
-    () => [...(handle.available && !into ? (["link"] as const) : []), ...(intoHandle.albumAvailable ? (["album"] as const) : []), ...(intoHandle.filesAvailable ? (["files"] as const) : [])],
-    [handle.available, into, intoHandle.albumAvailable, intoHandle.filesAvailable],
+    () => [...(handle.available && !into ? (["link"] as const) : []), "album" as const, ...(intoHandle.filesAvailable ? (["files"] as const) : [])],
+    [handle.available, into, intoHandle.filesAvailable],
   );
   const shown: ImportMode | undefined = modes.includes(mode) ? mode : modes[0];
 

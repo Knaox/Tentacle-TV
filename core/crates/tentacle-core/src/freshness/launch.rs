@@ -36,7 +36,7 @@ fn owner(context: &CoreContext) -> Option<String> {
 
 /// La réponse écrite d'une intention, entre `"data":` et la dernière accolade. La porte écrit `status`,
 /// `domain`, `type`, puis `data`.
-fn data_of(reply: &str) -> Option<&str> {
+pub(super) fn data_of(reply: &str) -> Option<&str> {
     reply.split_once(",\"data\":")?.1.strip_suffix('}')
 }
 

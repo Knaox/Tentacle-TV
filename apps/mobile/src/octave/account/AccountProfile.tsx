@@ -6,16 +6,19 @@ import { memo, useMemo, useState } from "react";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useAppSession } from "@/session/useAppSession";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "../route/octavePaths";
 import { MyFace } from "@/family/face/ProfileFace";
 import { useMyFace } from "@/family/face/useMyFace";
 import { OwnPinSheet } from "@/family/page/PinSheet";
+import { useActiveProfile } from "@/family/profiles/profileSessionState";
 import { openProfileSwitcher } from "@/family/profiles/profileSwitcherStore";
+import { useCanSwitchProfile } from "@/family/useCanSwitchProfile";
+import { useFamilyAvailability } from "@/family/useFamilyAvailability";
+import { useFamilyEntry } from "@/family/useFamilyEntry";
 import { useFamilyPage } from "@/family/useFamilyPage";
 import { Caption, Panel, Row, Tag } from "@/kit";
-import { usePendingFamilyInvitationCount } from "@/screens/profile/familyEntryHooks";
-import { useProfileContext } from "@/screens/profile/useProfileContext";
-import { accountCatalogIds, accountProfileRows } from "./accountHubRows";
+import { useOfflineMode } from "@/offline/useOfflineMode";
+import { accountProfileRows } from "./accountHubRows";
 
 /** Le serveur tel qu'on le reconnaît : son hôte, sans schéma ni chemin. */
 function serverHost(url: string): string {
@@ -33,12 +36,14 @@ export const AccountProfile = memo(function AccountProfile() {
   const router = useRouter();
   const { serverUrl } = useAppSession();
   const face = useMyFace();
-  const ctx = useProfileContext();
   const pin = useOwnPin();
-  const invites = usePendingFamilyInvitationCount();
+  const family = useFamilyAvailability().available;
+  const entry = useFamilyEntry();
+  const canSwitch = useCanSwitchProfile();
+  const profileSession = useActiveProfile() !== null;
   const [pinOpen, setPinOpen] = useState(false);
-  const online = !ctx.offline;
-  const rows = useMemo(() => accountProfileRows({ catalogIds: accountCatalogIds(ctx), pin, online }), [ctx, pin, online]);
+  const online = !useOfflineMode();
+  const rows = accountProfileRows({ family, canSwitch, entry: entry.shown, profileSession, pin, online });
   const host = serverHost(serverUrl ?? "");
   return (
     <>
@@ -52,7 +57,7 @@ export const AccountProfile = memo(function AccountProfile() {
             case "pin": return <Row key={row} title={t("account.pin")} note={t(pin?.hasPin ? "account.pinOn" : "account.pinOff")} onPress={() => setPinOpen(true)} />;
             case "manageProfiles": return (
               <Row
-                key={row} title={t("profile.manage")} note={t("account.manageHint")} right={invites > 0 ? <Tag tone="key">{String(invites)}</Tag> : undefined}
+                key={row} title={t("profile.manage")} note={t("account.manageHint")} right={entry.invitations > 0 ? <Tag tone="key">{String(entry.invitations)}</Tag> : undefined}
                 onPress={() => router.push(octavePaths.profiles as Href)}
               />
             );

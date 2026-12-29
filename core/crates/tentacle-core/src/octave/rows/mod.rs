@@ -13,7 +13,8 @@
 //! Ces champs sont à l'écran, pas au titre : un titre qui revient au moteur (la file, une copie à garder) les perd
 //! (`DRESSED`, `track.rs`).
 //!
-//! Toujours le serveur : hors ligne, un refus (`unreachable`) — la page montre ce qu'elle a déjà, ou la copie gardée.
+//! Hors ligne : la dernière réponse gardée sur l'appareil (`freshness::pages`), ses rangées rhabillées ; jamais vue, un refus
+//! (`unreachable`).
 
 pub mod cover;
 mod dress;
@@ -77,20 +78,33 @@ pub(in crate::octave) fn dressed(context: &CoreContext, track: &crate::octave::t
     shown
 }
 
+/// Rhabille des rangées venues d'ailleurs que du réseau (une page reprise d'une app d'avant).
+pub(crate) fn dress_again(context: &CoreContext, answer: &mut Value) {
+    dress::dress(context, answer);
+}
+
+/// Sans réseau : ce que cette liste montrait la dernière fois.
+fn last_seen(context: &CoreContext, of_type: &str, call: &impl serde::Serialize) -> Result<Value, Refusal> {
+    let mut answer = crate::freshness::pages::of_call(context, of_type, call).ok_or(OFFLINE)?;
+    // Ce qui se lit a pu changer depuis, et une page reprise d'une app d'avant n'avait pas d'habits.
+    dress_again(context, &mut answer);
+    Ok(answer)
+}
+
 /// Une liste de la bibliothèque, ses rangées prêtes.
 pub async fn music_rows(context: &CoreContext, call: MusicCall) -> Result<Value, Refusal> {
     if !lists(&call) {
         return Err(NOT_A_LIST);
     }
     if crate::connectivity::offline_now(context) {
-        return Err(OFFLINE);
+        return last_seen(context, "musicRows", &call);
     }
-    let with_playlists = matches!(call, MusicCall::Home | MusicCall::Playlists | MusicCall::Shelves);
-    let mut answer = net::run(context, call).await?;
-    if with_playlists {
+    let mut answer = net::run(context, call.clone()).await?;
+    if matches!(call, MusicCall::Home | MusicCall::Playlists | MusicCall::Shelves) {
         waiting::known(context).await;
     }
     dress::dress(context, &mut answer);
+    crate::freshness::pages::keep_call(context, "musicRows", &call, &answer);
     Ok(answer)
 }
 
@@ -98,7 +112,7 @@ pub async fn music_rows(context: &CoreContext, call: MusicCall) -> Result<Value,
 /// pas. Un refus : on ne sait pas (la liste des extensions, ou elle, n'a pas répondu).
 pub async fn extension_rows(context: &CoreContext, call: ExtensionCall) -> Result<Value, Refusal> {
     if crate::connectivity::offline_now(context) {
-        return Err(OFFLINE);
+        return last_seen(context, "extensionRows", &call);
     }
     let provider = read_extension(context).await?;
     let mut answer = raw(context, provider.as_ref(), &call).await?;

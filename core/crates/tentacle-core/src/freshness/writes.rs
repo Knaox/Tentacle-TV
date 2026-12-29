@@ -171,6 +171,7 @@ pub const WRITES: &[Write] = &[
     write("octave.playlistDelete", &[MusicPlaylists]),
     write("octave.playlistCopy", &[MusicPlaylists]),
     write("octave.shelfToggle", &[MusicShelves]),
+    write("octave.shelfMove", &[MusicShelves]),
     write("octave.playlistRemove", &[MusicPlaylists, MusicPending]),
     write("octave.playlistRestore", &[MusicPlaylists, MusicPending]),
     // Le partage (créer, révoquer) et « Enrichir » (allumer, renouveler, retirer) : leur `op` en fait des gestes.

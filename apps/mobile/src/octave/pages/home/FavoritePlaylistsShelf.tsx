@@ -1,45 +1,37 @@
 /**
- * Octave mobile — « Vos playlists favorites » à l'accueil : une rangée COMPACTE juste sous la reprise, la
- * décision du bureau (fv1) — au plus huit, dans l'ordre personnel (`homeFavoritePlaylists`, partagé), de la
- * bibliothèque ou d'une extension. Aucune favorite : rien, l'accueil reste tel qu'il était. Hors ligne, la
- * liste gardée se montre (le cache gardé d'Octave l'ancre). « Réordonner » (deux favorites ou plus, en ligne) ouvre
- * la page Playlists sur le tri de ses favorites — l'ordre personnel du compte, gardé par le serveur (lot fl).
+ * Octave mobile — « Vos playlists favorites » à l'accueil : une rangée COMPACTE juste sous la reprise, la décision du bureau (fv1),
+ * dans l'ordre personnel, de la bibliothèque ou d'une extension (le moteur les choisit : `octave.homeView`). Aucune favorite :
+ * rien. « Réordonner » (deux favorites ou plus) ouvre la page Playlists sur le tri de ses favorites, l'ordre du compte.
  */
-
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { useMusicShelves } from "@tentacle-tv/api-client";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
-import { shelfPlaylistKey, type MusicShelfPlaylist } from "@tentacle-tv/shared/music";
-import { homeFavoritePlaylists } from "@tentacle-tv/shared/octave";
+import type { OctaveHomeFavorite } from "@tentacle-tv/core/generated/octave/OctaveHomeFavorite";
+import type { MusicShelfPlaylist } from "@tentacle-tv/shared/music";
+import { requestPlaylistsReorder } from "../../playlists/screens/reorderRequest";
+import { octavePaths } from "../../route/octavePaths";
 import { ExternalPlaylistCard, PlaylistCard } from "../ui/Cards";
 import { Shelf } from "../ui/Shelf";
-import { requestPlaylistsReorder } from "../../playlists/screens/reorderRequest";
 
 /** Plus petites que les cartes d'étagère : la rangée appelle, elle ne s'impose pas. */
 const COMPACT = 116;
 
-export const FavoritePlaylistsShelf = memo(function FavoritePlaylistsShelf() {
+function render({ entry }: OctaveHomeFavorite, width: number) {
+  const item = entry as unknown as MusicShelfPlaylist;
+  return item.kind === "library" ? <PlaylistCard playlist={item.playlist} width={width} /> : <ExternalPlaylistCard playlist={item.playlist} width={width} />;
+}
+
+export const FavoritePlaylistsShelf = memo(function FavoritePlaylistsShelf({ favorites }: { favorites: readonly OctaveHomeFavorite[] }) {
   const { t } = useTranslation("musicFavorites");
-  // Rangées hors ligne aussi (rubriques gardées), comme en ligne.
-  const { arranged: capable, shelves } = useMusicShelves();
   const router = useRouter();
-  const items = useMemo(() => (capable ? homeFavoritePlaylists(shelves.playlists, shelfPlaylistKey, shelves.order.playlists) : []), [capable, shelves]);
   const reorder = useCallback(() => {
     requestPlaylistsReorder("favorites");
     router.push(octavePaths.playlists as never);
   }, [router]);
-  if (items.length === 0) return null;
   return (
     <Shelf
-      title={t("homeTitle")}
-      items={items}
-      keyOf={shelfPlaylistKey}
-      width={COMPACT}
-      onSeeAll={items.length > 1 ? reorder : undefined}
-      actionLabel={t("actions.reorder")}
-      render={(entry: MusicShelfPlaylist, w) => (entry.kind === "library" ? <PlaylistCard playlist={entry.playlist} width={w} /> : <ExternalPlaylistCard playlist={entry.playlist} width={w} />)}
+      title={t("homeTitle")} items={favorites} keyOf={(favorite) => favorite.key} width={COMPACT} render={render}
+      onSeeAll={favorites.length > 1 ? reorder : undefined} actionLabel={t("actions.reorder")}
     />
   );
 });

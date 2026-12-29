@@ -69,12 +69,12 @@ export function ReorderableTrackList({ page, rows, contextId, header, footer, re
     );
   }, [contextId, current, editing, onRemove, onToggle, play, remove, selected, suggestionActions, tracks]);
   const extra = editing ? SELECTION_BAR_ROOM : 0;
-  const { contentOffset, contentInsetAdjustmentBehavior } = page.scrollProps;
+  const { contentInsetAdjustmentBehavior } = page.scrollProps;
   const scrollProps = useMemo(
-    () => ({ contentOffset, contentInsetAdjustmentBehavior, showsVerticalScrollIndicator: false, contentContainerStyle: { ...room, paddingBottom: room.paddingBottom + extra } }),
+    () => ({ contentInsetAdjustmentBehavior, showsVerticalScrollIndicator: false, contentContainerStyle: { ...room, paddingBottom: room.paddingBottom + extra } }),
     // Les marges sont des nombres : les mêmes valeurs rendent la même liste.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [contentOffset, contentInsetAdjustmentBehavior, room.paddingTop, room.paddingBottom, room.paddingLeft, room.paddingRight, extra],
+    [contentInsetAdjustmentBehavior, room.paddingTop, room.paddingBottom, room.paddingLeft, room.paddingRight, extra],
   );
   return (
     <ReorderList

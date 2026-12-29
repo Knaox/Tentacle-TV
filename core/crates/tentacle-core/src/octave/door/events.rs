@@ -5,8 +5,10 @@ use ts_rs::TS;
 
 use crate::octave::import::flow::ImportView;
 use crate::octave::listening::widget::WidgetNews;
+use crate::octave::mode::now::ModeNow;
 use crate::octave::playability::LearnedPlayability;
 use crate::octave::player::{EngineCommand, PlayerSnapshot};
+use crate::octave::releases::ReleasesView;
 use crate::octave::track::TrackRef;
 
 /// Le cœur d'un élément de la bibliothèque, tel que le serveur le dit.
@@ -57,6 +59,10 @@ pub enum OctaveEvent {
     /// Un ordre de la file d'envoi (`orderSend`) est arrivé au serveur : relire ce que sa cible nomme (« prefs:<liste> »,
     /// « order:<playlist> », « shelf:<rubrique> »).
     OrderSent { target: String },
+    /// Octave est là, ou ne l'est plus, pour ce compte (`octave.modeNow`).
+    ModeChanged { view: ModeNow },
+    /// L'import d'une sortie a fait un pas (`octave.releases`).
+    ReleasesChanged { view: Box<ReleasesView> },
     /// Un geste a visé un titre indisponible : l'application le dit dans son avis.
     TrackUnavailable {
         #[ts(type = "Record<string, unknown> | null")]

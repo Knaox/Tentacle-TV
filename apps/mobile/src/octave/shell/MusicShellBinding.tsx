@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { octavePaths, type OctaveTab } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths, type OctaveTab } from "../route/octavePaths";
 import { Icon, type IconName } from "@/kit/icons/Icon";
 import { ColumnRow } from "@/kit/shell/column/ColumnRow";
 import type { ColumnItem, ColumnSection } from "@/kit/shell/column/SideColumn";
