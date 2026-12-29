@@ -112,6 +112,7 @@ async fn center(client: Client) -> Result<NotificationCenter, Refused> {
         unread_only: false,
         fine_periods: false,
         tz_offset_minutes: tz_offset_minutes(),
+        handheld: None,
     };
     match client.ask(intent).await? {
         CommunityAnswer::NotificationsCenter(center) => Ok(*center),

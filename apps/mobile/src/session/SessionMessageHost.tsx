@@ -1,11 +1,12 @@
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
 import Animated, { FadeInUp, FadeOutUp, LinearTransition } from "react-native-reanimated";
 import { FullWindowOverlay } from "react-native-screens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { onSessionMessage, type SessionMessage } from "@tentacle-tv/api-client";
+import type { ShownAdminMessage } from "@tentacle-tv/core/generated/ShownAdminMessage";
 import { SHEET_MAX_WIDTH, spacing } from "@/theme";
+import { tellAdminMessage, useAdminMessages } from "./adminMessages";
 import { MessageBanner } from "./MessageBanner";
 import { useMessageCountdown } from "./useMessageCountdown";
 import { haptic } from "@/utils/haptics";
@@ -22,41 +23,26 @@ import { useReportStartupOverlay } from "@/startup/useStartupOverlay";
  * laisse passer aucun geste de plus que la place des bandeaux. Sur Android,
  * la modale vit dans la même fenêtre : une vue posée après la pile suffit.
  *
- * Mêmes règles que le web : avec un délai, le message s'efface seul (borné à
- * 3–60 s) et le DIT — compte à rebours et barre qui se vide, suspendus tant
- * que le doigt le tient ou que l'app est en arrière-plan ; sans délai, il
- * reste jusqu'à ce qu'on le ferme. Trois au plus, les plus anciens cèdent.
+ * Combien, combien de temps, ce qui le suspend : le moteur le tient
+ * (`adminMessages.ts`), le même que sur le bureau. Ici, un message temporaire
+ * le DIT — compte à rebours et barre qui se vide.
  */
-
-const MIN_TIMEOUT_MS = 3_000;
-const MAX_TIMEOUT_MS = 60_000;
-const MAX_VISIBLE = 3;
-
-interface Shown extends SessionMessage {
-  id: number;
-  durationMs: number | null;
-}
 
 export function SessionMessageHost() {
   const { t } = useTranslation("sessions");
   const insets = useSafeAreaInsets();
-  const [messages, setMessages] = useState<Shown[]>([]);
-  const seq = useRef(0);
+  const { shown: messages, at } = useAdminMessages();
 
-  const dismiss = useCallback((id: number) => {
-    setMessages((current) => current.filter((m) => m.id !== id));
-  }, []);
-
-  useEffect(() => onSessionMessage((message) => {
-    seq.current += 1;
-    const id = seq.current;
-    const durationMs = message.timeoutMs === undefined
-      ? null
-      : Math.min(Math.max(message.timeoutMs, MIN_TIMEOUT_MS), MAX_TIMEOUT_MS);
-    setMessages((current) => [...current, { ...message, id, durationMs }].slice(-MAX_VISIBLE));
-    haptic("notice");
-    AccessibilityInfo.announceForAccessibility([t("messageFrom"), message.header, message.text].filter(Boolean).join(". "));
-  }), [t]);
+  // Un message arrive : le téléphone le fait sentir, et le lecteur d'écran le dit. Une fois.
+  const seen = useRef(0);
+  useEffect(() => {
+    for (const message of messages) {
+      if (message.id <= seen.current) continue;
+      seen.current = message.id;
+      haptic("notice");
+      AccessibilityInfo.announceForAccessibility([t("messageFrom"), message.header, message.text].filter(Boolean).join(". "));
+    }
+  }, [messages, t]);
 
   useReportStartupOverlay("messages", messages.length > 0 ? "active" : "quiet");
 
@@ -65,7 +51,7 @@ export function SessionMessageHost() {
   const stack = (
     <View pointerEvents="box-none" style={[st.stack, { top: Math.max(insets.top, 12) + spacing.sm }]}>
       {messages.map((message) => (
-        <Banner key={message.id} message={message} onDismiss={dismiss} />
+        <Banner key={message.id} message={message} at={at} />
       ))}
     </View>
   );
@@ -78,10 +64,11 @@ function Overlay({ children }: { children: ReactNode }) {
   return <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, st.androidLayer]}>{children}</View>;
 }
 
-const Banner = memo(function Banner({ message, onDismiss }: { message: Shown; onDismiss: (id: number) => void }) {
-  const [held, setHeld] = useState(false);
+const Banner = memo(function Banner({ message, at }: { message: ShownAdminMessage; at: number }) {
   const { id } = message;
-  const countdown = useMessageCountdown(message.durationMs, held, () => onDismiss(id));
+  const countdown = useMessageCountdown(message, at);
+  const hold = useCallback((held: boolean) => tellAdminMessage({ type: "adminMessageHold", id, held }), [id]);
+  const close = useCallback(() => tellAdminMessage({ type: "adminMessageClose", id }), [id]);
   return (
     <Animated.View
       entering={FadeInUp.duration(220)}
@@ -94,8 +81,8 @@ const Banner = memo(function Banner({ message, onDismiss }: { message: Shown; on
         text={message.text}
         countdown={countdown}
         durationMs={message.durationMs}
-        onHold={setHeld}
-        onDismiss={() => onDismiss(id)}
+        onHold={hold}
+        onDismiss={close}
       />
     </Animated.View>
   );

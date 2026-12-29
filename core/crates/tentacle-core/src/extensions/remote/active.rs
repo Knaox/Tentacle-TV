@@ -1,14 +1,16 @@
 //! LA LISTE DES EXTENSIONS DU COMPTE (`/api/plugins/active`), lue au nom de
 //! la session et gardée cinq minutes : une extension qu'on allume se voit à la
-//! visite suivante. Tout ce qui lit un contrat (`titles`, `search`) part d'ici.
+//! visite suivante. Tout ce qui lit un contrat (`titles`, `search`) part d'ici ;
+//! le registre des pages (`pages::registry`) y range ce qu'il relit : une seule liste.
 //!
 //! - en direct (aucun serveur Tentacle) : aucune extension ;
-//! - liste illisible : aucune (fermé à l'échec), et rien n'est gardé.
+//! - liste illisible : aucune (fermé à l'échec), et rien n'est gardé. `read` dit le refus à qui ne
+//!   doit pas confondre « aucune » et « pas de réponse ».
 
 use serde_json::Value;
 
 use crate::context::CoreContext;
-use crate::host::HttpMethod;
+use crate::door::Refusal;
 use crate::session::SessionMode;
 
 /// Ce que vaut une liste lue (millisecondes).
@@ -34,8 +36,13 @@ fn session_key(context: &CoreContext) -> Option<String> {
 
 /// Les extensions actives de CETTE session ; vide sans serveur, sans session ou sans réponse lisible.
 pub async fn active_plugins(context: &CoreContext) -> Vec<Value> {
+    read(context).await.unwrap_or_default()
+}
+
+/// Les mêmes, le refus dit ; sans serveur ou sans session : aucune.
+pub async fn read(context: &CoreContext) -> Result<Vec<Value>, Refusal> {
     let Some(key) = session_key(context) else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
     let now = context.now_ms();
     let kept = context.read_state(|state: &ActiveState| state.known.clone());
@@ -43,19 +50,25 @@ pub async fn active_plugins(context: &CoreContext) -> Vec<Value> {
         && known == key
         && now - at < KEEP_MS
     {
-        return plugins;
+        return Ok(plugins);
     }
-    let Ok(client) = context.tentacle() else {
-        return Vec::new();
+    reread(context).await
+}
+
+/// Relit la liste chez le serveur, et la garde.
+pub async fn reread(context: &CoreContext) -> Result<Vec<Value>, Refusal> {
+    let Some(key) = session_key(context) else {
+        return Ok(Vec::new());
     };
-    let Ok(response) = client.send(client.request(HttpMethod::Get, PATH, &[]), PATH).await else {
-        return Vec::new();
+    let Value::Array(plugins) = context.tentacle()?.get::<Value>(PATH).await? else {
+        return Err(Refusal("server_unreadable"));
     };
-    let Some(Value::Array(plugins)) = response.json::<Value>() else {
-        return Vec::new();
-    };
-    context.with_state(|state: &mut ActiveState| state.known = Some((key, now, plugins.clone())));
-    plugins
+    // Une réponse arrivée après un changement de compte n'est à personne.
+    if session_key(context).as_deref() == Some(key.as_str()) {
+        let kept = (key, context.now_ms(), plugins.clone());
+        context.with_state(|state: &mut ActiveState| state.known = Some(kept));
+    }
+    Ok(plugins)
 }
 
 /// Oublie la liste gardée : la prochaine question la relit (une extension vient de changer).

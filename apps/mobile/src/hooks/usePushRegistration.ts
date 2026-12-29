@@ -1,11 +1,10 @@
 import { useCallback, useEffect } from "react";
 import { useRootNavigationState } from "expo-router";
-import type { StorageAdapter } from "@tentacle-tv/api-client";
+import { askOrRefuse, type StorageAdapter } from "@tentacle-tv/api-client";
 import { useOpenNotification } from "@/notifications/useOpenNotification";
 import { useRegisterDevice } from "@/notifications/useRegisterDevice";
 import { usePushSync } from "@/notifications/usePushSync";
-import { DISMISS_ACTION_IDENTIFIER } from "@/notifications/pushSyncRules";
-import { useMarkReadMobile } from "@/hooks/useNotificationsMobile";
+import { DISMISS_ACTION_IDENTIFIER } from "@/notifications/pushCentre";
 import { readActiveProfile } from "@/family/profiles/profileSessionCore";
 import { STILL_WATCHING_NOTICE_TYPE } from "@/player/stillWatching/backgroundNotice";
 import {
@@ -44,18 +43,17 @@ export function PushRegistrationSync({
   // Tap sur une notification → la MÊME ouverture que la cloche
   // (`useOpenNotification`).
   const open = useOpenNotification();
-  const markRead = useMarkReadMobile().mutate;
   const handleTap = useCallback(
     async (data: PushTapData) => {
-      // Touchée ou balayée : lue partout (capacité `notifications.pushSync`).
-      if (data?.notificationId) markRead(data.notificationId);
+      // Touchée ou balayée : lue partout. Elle a pu lancer l'app : le moteur insiste.
+      if (data?.notificationId) void askOrRefuse({ domain: "community", type: "pushSeen", notificationId: data.notificationId }).catch(() => undefined);
       // Balayée (iOS) : rien à ouvrir.
       if (data?.actionIdentifier === DISMISS_ACTION_IDENTIFIER) return;
       // « Vous regardez encore ? » (notification locale du lecteur) : revenir à l'app suffit, le lecteur y est.
       if (data?.type === STILL_WATCHING_NOTICE_TYPE) return;
       await open({ type: data?.type, refId: data?.refId ?? null, target: data?.target, itemId: data?.itemId }, "push");
     },
-    [open, markRead],
+    [open],
   );
 
   // Le centre du système et le serveur d'accord (balayée = lue, lue ailleurs = retirée, pastille).

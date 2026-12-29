@@ -185,7 +185,12 @@ pub async fn decide(context: &CoreContext, gesture: &str, request_id: &str) -> R
     let paused = invite::pause(context, request_id);
     let outcome = send(context, gesture, request_id).await;
     let over = match &outcome {
-        Ok(RapidApproval::Done { .. }) => true,
+        Ok(RapidApproval::Done { .. }) => {
+            if gesture == "approve" {
+                crate::freshness::stale::newcomer(context);
+            }
+            true
+        }
         Ok(RapidApproval::Refused { gone, .. }) => *gone,
         Ok(RapidApproval::AccountRefused { .. }) | Err(_) => false,
     };

@@ -4,7 +4,7 @@
 //! afficher. Avec un serveur Tentacle, il les relaie par le canal de session (`session:command`,
 //! `session:general`, `session:message` — `sessionChannelMessages.ts`) ; en direct, Jellyfin les dit
 //! sur la socket du compte (`Playstate`, `GeneralCommand`). Les deux chemins arrivent ici et en
-//! sortent en un GESTE (`SessionEvent::Remote`) ou un MESSAGE (`SessionEvent::AdminMessage`) : le
+//! sortent en un GESTE (`SessionEvent::Remote`) ou un MESSAGE (`admin_messages`, la pile montrée) : le
 //! lecteur et la coquille de l'app appliquent, rien ne se décide chez eux. PUR, sauf `tell` et
 //! `declare_capabilities` (en direct, l'appareil dit lui-même à Jellyfin qu'il se laisse piloter).
 //!
@@ -78,6 +78,13 @@ pub struct AdminMessage {
     pub duration_ms: Option<u32>,
 }
 
+/// Ce qu'un tableau de bord demande à l'appareil.
+#[derive(Clone, Debug, PartialEq)]
+pub enum RemoteNews {
+    Gesture(RemoteGesture),
+    Message(AdminMessage),
+}
+
 /// Une commande de lecture (`PlaystateCommand` de Jellyfin) : son geste ; `None` pour une inconnue.
 pub fn playstate_gesture(command: &str, seek_position_ticks: Option<f64>) -> Option<RemoteGesture> {
     Some(match command {
@@ -145,46 +152,44 @@ pub fn admin_message(header: &str, text: &str, timeout_ms: Option<f64>) -> Admin
     }
 }
 
-fn general_event(name: &str, arguments: &Value) -> Option<SessionEvent> {
+fn general_news(name: &str, arguments: &Value) -> Option<RemoteNews> {
     if name == "DisplayMessage" {
         let text = |key: &str| arguments.get(key).and_then(Value::as_str).unwrap_or("");
         let message = admin_message(text("Header"), text("Text"), js_number(arguments.get("TimeoutMs")));
-        return Some(SessionEvent::AdminMessage { message });
+        return Some(RemoteNews::Message(message));
     }
-    general_gesture(name, arguments).map(|gesture| SessionEvent::Remote { gesture })
+    general_gesture(name, arguments).map(RemoteNews::Gesture)
 }
 
 /// Un message du canal de session du serveur Tentacle : ce qu'il demande à l'appareil, s'il en est un.
-pub fn from_channel(message: &Value) -> Option<SessionEvent> {
+pub fn from_channel(message: &Value) -> Option<RemoteNews> {
     let text = |key: &str| message.get(key).and_then(Value::as_str);
     match text("type")? {
         "session:command" => {
             let ticks = message.get("seekPositionTicks").and_then(Value::as_f64);
-            playstate_gesture(text("command")?, ticks).map(|gesture| SessionEvent::Remote { gesture })
+            playstate_gesture(text("command")?, ticks).map(RemoteNews::Gesture)
         }
-        "session:general" => general_event(text("name")?, message.get("arguments").unwrap_or(&Value::Null)),
+        "session:general" => general_news(text("name")?, message.get("arguments").unwrap_or(&Value::Null)),
         // Le serveur a déjà effacé le titre de Jellyfin et borné le texte ; l'écran borne le délai.
-        "session:message" => Some(SessionEvent::AdminMessage {
-            message: admin_message(
-                text("header").unwrap_or(""),
-                text("text").unwrap_or(""),
-                message.get("timeoutMs").and_then(Value::as_f64),
-            ),
-        }),
+        "session:message" => Some(RemoteNews::Message(admin_message(
+            text("header").unwrap_or(""),
+            text("text").unwrap_or(""),
+            message.get("timeoutMs").and_then(Value::as_f64),
+        ))),
         _ => None,
     }
 }
 
 /// Un message de la socket de Jellyfin (connexion directe) : ce qu'il demande à l'appareil.
-pub fn from_jellyfin(message: &Value) -> Option<SessionEvent> {
+pub fn from_jellyfin(message: &Value) -> Option<RemoteNews> {
     let data = message.get("Data")?;
     match message.get("MessageType").and_then(Value::as_str)? {
         "Playstate" => {
             let ticks = data.get("SeekPositionTicks").and_then(Value::as_f64);
             let command = data.get("Command").and_then(Value::as_str)?;
-            playstate_gesture(command, ticks).map(|gesture| SessionEvent::Remote { gesture })
+            playstate_gesture(command, ticks).map(RemoteNews::Gesture)
         }
-        "GeneralCommand" => general_event(
+        "GeneralCommand" => general_news(
             data.get("Name").and_then(Value::as_str)?,
             data.get("Arguments").unwrap_or(&Value::Null),
         ),
@@ -193,9 +198,11 @@ pub fn from_jellyfin(message: &Value) -> Option<SessionEvent> {
 }
 
 /// Dit aux clients ce qu'un tableau de bord demande.
-pub fn tell(context: &CoreContext, event: Option<SessionEvent>) {
-    if let Some(event) = event {
-        context.events.emit(&Event::Session(event));
+pub fn tell(context: &CoreContext, news: Option<RemoteNews>) {
+    match news {
+        Some(RemoteNews::Gesture(gesture)) => context.events.emit(&Event::Session(SessionEvent::Remote { gesture })),
+        Some(RemoteNews::Message(message)) => super::admin_messages::push(context, message),
+        None => {}
     }
 }
 

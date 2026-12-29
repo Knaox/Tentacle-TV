@@ -57,14 +57,18 @@ fn perishes(view: &FreshnessView, event: &FreshnessEvent) -> bool {
         FreshnessEvent::Stale { about, titles, .. } => {
             view.about.iter().any(|subject| about.contains(subject)) || (view.titles && titles.is_some())
         }
-        // La séance et le hors ligne : `session.rs` et la coquille vident déjà le cache.
-        FreshnessEvent::Everything { .. } => false,
+        // La séance et le hors ligne : `session.rs` et la coquille vident déjà le cache. Un droit : `apply` oublie tout.
+        FreshnessEvent::Everything { .. } | FreshnessEvent::Rights => false,
     }
 }
 
 /// Le moteur dit ce qui vient de se périmer : les réponses gardées VIEILLISSENT — montrées à la prochaine
 /// visite, puis relues. Une page ouverte se relit d'elle-même, sur ses évènements.
 pub(super) fn apply(event: &FreshnessEvent) {
+    // Un droit changé au bureau : rien de ce qui est gardé ne se remontre, pas même le temps d'une relecture.
+    if matches!(event, FreshnessEvent::Rights) {
+        return cache::forget_all();
+    }
     VIEWS.with_borrow(|views| {
         cache::age(|key| views.get(key.view()).is_some_and(|view| perishes(view, event)));
     });

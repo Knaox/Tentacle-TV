@@ -66,7 +66,7 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
-pub use access::{AccessAnswer, AccessIntent};
+pub use access::{AccessAnswer, AccessIntent, AccountAccessPage};
 pub use approve_code::{ApproveCodeAnswer, ApproveCodeIntent, ApproveOutcome, approve_code};
 pub use avatars::{AvatarsAnswer, AvatarsIntent};
 use direct::{DirectAccountsIntent, DirectAccountsState, ScryptPinHasher, handle_direct};
@@ -97,7 +97,7 @@ pub enum AccountsIntent {
     Rail(RailIntent),
     /// Les avatars (`avatars`, `avatarInvite`, `avatarInviteSubject`, `avatarInvited`, `avatarInviteRound`).
     Avatars(AvatarsIntent),
-    /// L'accès du compte (`accessOf`, `accessView`, `accessRefusal`).
+    /// L'accès du compte (`accessOf`, `accessView`, `accessRefusal`, `accessPage`).
     Access(AccessIntent),
     /// Les droits d'un compte (`userRights`, `userRightsPath`, `userRightsParse`, `userRightsAgainstOptions`, `userRightsSelfLockout`).
     Rights(UserRightsIntent),
@@ -206,9 +206,13 @@ pub enum SettingScopesAnswer {
 
 /// Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(tag = "type")]
+#[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
-pub enum AccountsEvent {}
+pub enum AccountsEvent {
+    /// Le compte de la session est bloqué (désactivé, hors de ses heures) ou sa session est morte : sa page remplace l'app.
+    /// `null` : il a retrouvé l'accès, ou ce n'est plus lui.
+    Access { page: Option<AccountAccessPage> },
+}
 
 /// Un geste du mode direct, demandé par un autre domaine du moteur (« Qui regarde ? ») : la même
 /// empreinte des codes PIN locaux que par la porte — scrypt, sel tiré du hasard de l'hôte.
@@ -243,7 +247,7 @@ pub async fn handle(context: &CoreContext, intent: AccountsIntent) -> Result<Acc
         AccountsIntent::Prefs(intent) => Ok(AccountsAnswer::Prefs(prefs_door::handle_prefs(context, intent).await?)),
         AccountsIntent::Rail(intent) => Ok(AccountsAnswer::Rail(rail::handle_rail(context, intent).await?)),
         AccountsIntent::Avatars(intent) => Ok(AccountsAnswer::Avatars(avatars::handle_avatars(context, intent).await?)),
-        AccountsIntent::Access(intent) => Ok(AccountsAnswer::Access(access::handle_access(intent, now))),
+        AccountsIntent::Access(intent) => Ok(AccountsAnswer::Access(access::handle_access(context, intent).await)),
         AccountsIntent::Rights(intent) => Ok(AccountsAnswer::Rights(user_rights::handle_user_rights(intent, now)?)),
         AccountsIntent::Settings(intent) => Ok(AccountsAnswer::Settings(settings_catalog::handle_settings_catalog(
             intent,

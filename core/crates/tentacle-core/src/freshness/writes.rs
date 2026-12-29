@@ -101,8 +101,6 @@ pub const WRITES: &[Write] = &[
     write("family.familySetLibraries", &[Family, Rights]),
     write("family.familyToggleLibrary", &[Family, Rights]),
     write("family.familyGuestPhoto", &[Family, Avatars]),
-    // Dit par le serveur (`family:update`), pas par un écran : rien ne part, tout ce qu'on en montre se relit.
-    write("family.familyChanged", &[Family, Rights, Avatars]),
     write("family.whoSetAsks", &[]).rereads("whoOffer", &[]),
     write("family.whoPick", &[Family]),
     write("family.pickerSetLaunch", &[Family]),
@@ -123,11 +121,13 @@ pub const WRITES: &[Write] = &[
     // ── les extensions
     write("extensions.extensionsChanged", &[Extensions, Navigation]),
     write("extensions.titleRequest", &[Requests]),
+    write("extensions.viewCall", &[ExtensionActs]),
     write("extensions.viewNavPin", &[]).rereads("viewNav", &["lang", "platform"]),
     write("extensions.viewRate", &[Ratings, Recommendations]),
     // ── la communauté
     write("community.notificationsRead", &[Notifications]),
     write("community.notificationsDelete", &[Notifications]),
+    write("community.pushSeen", &[Notifications]),
     write("community.ticketCreate", &[Tickets]),
     write("community.ticketReply", &[Tickets]),
     write("community.ticketClose", &[Tickets]),

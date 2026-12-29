@@ -9,15 +9,15 @@ import {
 import { noticeAutoHideMs, NOTICE_AUTO_HIDE_MS, type DismissibleHint, type NoticeId } from "@tentacle-tv/shared";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useScreenReaderEnabled } from "@/hooks/useScreenReaderEnabled";
-import { MIN_SERVER_VERSION, useServerCompat } from "@/hooks/useServerCompat";
+import { MIN_SERVER_VERSION, useServerVersion } from "@/hooks/useServerVersion";
 import { useServerUrl } from "@/providers/ServerUrlContext";
-import { useMessageCountdown } from "@/session/useMessageCountdown";
 import { SkinProvider } from "@/kit";
 import { useToastTop } from "@/kit/shell/ToastLane";
 import { SHEET_MAX_WIDTH, spacing } from "@/theme";
 import { haptic } from "@/utils/haptics";
 import { NoticeCard, type NoticeCardAction, type NoticeCardSeverity, type NoticeIcon } from "./NoticeCard";
 import { dismissToast, toastAppearance, useToasts } from "./toastStore";
+import { useNoticeCountdown } from "./useNoticeCountdown";
 import { useSwipeDismiss } from "./useSwipeDismiss";
 import { useNoticesSettled } from "./useNoticesSettled";
 import { useReportStartupOverlay } from "@/startup/useStartupOverlay";
@@ -52,7 +52,7 @@ export function NoticeHost() {
   // Sous l'en-tête, comme tout avis : jamais sur le commutateur, la cloche ou un bouton de retour.
   const top = useToastTop();
   const isAdmin = useIsAdmin();
-  const { serverVersion } = useServerCompat();
+  const serverVersion = useServerVersion();
   const { serverUrl } = useServerUrl();
   const pending = useClientNotice({ isAdmin, serverVersion, minServer: MIN_SERVER_VERSION, suppressed: NOT_HERE });
   // En mode Octave, les avertissements de Tentacle attendent le retour aux films ; les messages brefs restent.
@@ -173,7 +173,7 @@ interface BannerProps {
 /** Une carte et son temps : le compte à rebours, la main qui le suspend, le geste qui la chasse. */
 export const Banner = memo(function Banner({ severity, icon, title, lines, primary, secondary, durationMs, onDone }: BannerProps) {
   const [held, setHeld] = useState(false);
-  useMessageCountdown(durationMs, held, onDone);
+  useNoticeCountdown(durationMs, held, onDone);
   const swipe = useSwipeDismiss(onDone);
   const announcement = [title, ...lines].filter(Boolean).join(". ");
   useEffect(() => {

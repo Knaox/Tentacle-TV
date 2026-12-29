@@ -4,8 +4,8 @@
 //! nouveautés (`decided`). Le moteur choisit l'invitation (`pick_poster_invitation`) parmi celles
 //! auxquelles on peut répondre ; « Répondre » de Réglages › Famille la redemande (`request`).
 //! Le serveur ne rend d'invitations qu'aux sessions PERSONNELLES.
-//! Écarts : ni la cloche, ni « Bienvenue dans la famille de … » (le code PIN conseillé après un oui),
-//! ni la relecture en direct (`family:update`) : l'affiche se juge au lancement et à la demande.
+//! Dite en direct par le serveur (`family:update`, évènement `family/changed`), une invitation se juge de nouveau.
+//! Écarts : ni la cloche, ni « Bienvenue dans la famille de … » (le code PIN conseillé après un oui).
 //!
 //! ⚠️ NON ÉPROUVÉ — à éprouver par Damien : il faut un second compte qui invite.
 mod poster;
@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use gpui::{App, AppContext, Context, Entity, Global, Subscription};
 use serde_json::Value;
-use tentacle_client::{IncomingInvitation, StartupWindow};
+use tentacle_client::{Event, FamilyEvent, IncomingInvitation, StartupWindow};
 use tentacle_gpui_kit::components::modal;
 use tentacle_gpui_kit::{engine, route, session};
 
@@ -34,6 +34,21 @@ impl Global for Host {}
 struct Watcher {
     _session: Subscription,
     _route: Subscription,
+    /// Le moteur ; posé dès qu'il est là (la séance relue).
+    events: Option<Subscription>,
+}
+
+impl Watcher {
+    fn attach(&mut self, cx: &mut Context<Self>) {
+        if self.events.is_some() || !engine::is_installed(cx) {
+            return;
+        }
+        self.events = Some(engine::on_event(cx, |_, event, cx| {
+            if matches!(event, Event::Family(FamilyEvent::Changed)) {
+                cx.defer(changed);
+            }
+        }));
+    }
 }
 
 struct WatcherHandle(#[allow(dead_code)] Entity<Watcher>);
@@ -42,17 +57,23 @@ impl Global for WatcherHandle {}
 
 pub fn install(cx: &mut App) {
     cx.set_global(Host::default());
-    let watcher = cx.new(|cx: &mut Context<Watcher>| Watcher {
-        _session: session::observe(cx, |_, cx| {
-            if !cx.global::<Host>().decided {
-                cx.defer(consider);
-            }
-        }),
-        _route: route::observe(cx, |_, cx| {
-            if !cx.global::<Host>().decided {
-                cx.defer(consider);
-            }
-        }),
+    let watcher = cx.new(|cx: &mut Context<Watcher>| {
+        let mut watcher = Watcher {
+            _session: session::observe(cx, |watcher: &mut Watcher, cx| {
+                watcher.attach(cx);
+                if !cx.global::<Host>().decided {
+                    cx.defer(consider);
+                }
+            }),
+            _route: route::observe(cx, |_, cx| {
+                if !cx.global::<Host>().decided {
+                    cx.defer(consider);
+                }
+            }),
+            events: None,
+        };
+        watcher.attach(cx);
+        watcher
     });
     cx.set_global(WatcherHandle(watcher));
 }
@@ -69,6 +90,16 @@ pub fn request(id: String, cx: &mut App) {
         host.requested = Some(id);
         host.decided = false;
     }
+    consider(cx);
+}
+
+/// La Famille a changé ailleurs : une invitation est peut-être arrivée. Celle qui se montre, ou qui se juge, reste.
+fn changed(cx: &mut App) {
+    let host = cx.global_mut::<Host>();
+    if host.open || host.asking {
+        return;
+    }
+    host.decided = false;
     consider(cx);
 }
 

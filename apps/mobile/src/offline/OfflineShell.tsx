@@ -5,7 +5,6 @@ import { SwitchedNotice } from "./away/SwitchedNotice";
 import { KeepOfflineHost } from "./keep/KeepOfflineHost";
 import { OfflineRouteGuard } from "./OfflineRouteGuard";
 import { OfflineRuntimeSync } from "./OfflineRuntimeSync";
-import { OfflineRightsSync } from "./rights/OfflineRightsSync";
 import { OfflineAccountFallback } from "./rights/OfflineAccountFallback";
 
 /**
@@ -19,7 +18,6 @@ export function OfflineShell() {
       <ConnectivityBinding />
       <OfflineAccountFallback />
       <OfflineRuntimeSync />
-      <OfflineRightsSync />
       <OfflineEventsBinding />
       <KeepOfflineHost />
       <OfflineRouteGuard />

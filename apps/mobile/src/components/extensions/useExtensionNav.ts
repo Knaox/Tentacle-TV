@@ -1,16 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter } from "expo-router";
 import { useAsLastTime } from "@/kit/shell/useAsLastTime";
-import { useActivePlugins } from "@/hooks/useActivePlugins";
-import { useNativePages } from "@/extensionViews/pages/useNativePages";
-import { useNavBadges } from "@/extensionViews/pages/useNavBadges";
-import { usePagesRecovery } from "@/extensionViews/pages/usePagesRecovery";
+import { useExtensionCounts } from "@/extensionViews/pages/useExtensionCounts";
+import { useExtensionList } from "@/extensionViews/pages/useExtensionList";
+import { useListRecovery } from "@/extensionViews/pages/useListRecovery";
 import { useExtensionTab, type ExtensionPluginGroup, type FeatherName } from "@/hooks/useExtensionSections";
 import { resumeSectionFor, useActiveExtensionPlugin } from "./extensionNavState";
-
-/** Les comptes de ces pages, réunis. */
-const countIn = (badges: Readonly<Record<string, string>>, sections: ExtensionPluginGroup["sections"]): number =>
-  sections.reduce((sum, { path }) => sum + (Number(badges[path]) || 0), 0);
 
 /**
  * L'onglet des extensions dans la navigation (barre du bas, colonne des
@@ -24,10 +19,9 @@ const countIn = (badges: Readonly<Record<string, string>>, sections: ExtensionPl
  */
 export function useExtensionNav() {
   // Au lancement, l'onglet attend la réponse à la place qu'il avait.
-  const answered = useActivePlugins().data !== undefined;
-  const { established } = useNativePages();
-  const ext = useAsLastTime("extensions", useExtensionTab(), answered && established);
-  usePagesRecovery();
+  const { established } = useExtensionList();
+  const ext = useAsLastTime("extensions", useExtensionTab(), established);
+  useListRecovery();
   const router = useRouter();
   const pathname = usePathname();
   const activePluginId = useActiveExtensionPlugin();
@@ -44,11 +38,9 @@ export function useExtensionNav() {
     router.navigate({ pathname: "/extensions", params: { section } });
   }, [router]);
 
-  // Le compteur de l'onglet : une seule extension, le sien ; plusieurs, leur somme.
-  const badges = useNavBadges();
-  const count = countIn(badges, ext.sections);
-  // Dans la colonne, chacune a sa ligne : le sien.
-  const countOf = useCallback((plugin: ExtensionPluginGroup) => countIn(badges, plugin.sections), [badges]);
+  // Le compteur de l'onglet : une seule extension, le sien ; plusieurs, leur somme. Dans la colonne, chacune a le sien.
+  const { total: count, byPlugin } = useExtensionCounts();
+  const countOf = useCallback((plugin: ExtensionPluginGroup) => byPlugin[plugin.pluginId] ?? 0, [byPlugin]);
 
   const multi = ext.multiPlugin;
   const listeners = useMemo(() => ({

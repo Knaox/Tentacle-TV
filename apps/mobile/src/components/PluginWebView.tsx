@@ -2,9 +2,9 @@ import { useMemo, useCallback, useState, useEffect, useRef } from "react";
 import { View, Text } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useServerCapability, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useCoreFeature, useTentacleConfig } from "@tentacle-tv/api-client";
 import { useTranslation } from "react-i18next";
-import { useActivePlugins } from "@/hooks/useActivePlugins";
+import { useExtensionList } from "@/extensionViews/pages/useExtensionList";
 import { usePluginBundle, useSharedDeps } from "@/plugins/usePluginBundle";
 import { buildPluginHtml } from "@/plugins/pluginHtmlTemplate";
 import { createBridgeHandler } from "@/plugins/pluginBridge";
@@ -76,7 +76,7 @@ export function PluginWebView({
   const { storage } = useTentacleConfig();
   const { i18n } = useTranslation("common");
   const { t: te } = useTranslation("errors");
-  const { data: plugins, isLoading: pluginsLoading } = useActivePlugins();
+  const { list, established } = useExtensionList();
 
   // Le chrome suit le défilement de la page (message SCROLL_CHROME) — seul le
   // volet actif y a droit ; hors des onglets, le setter est nul : no-op.
@@ -97,7 +97,7 @@ export function PluginWebView({
 
   // Le plugin est adressé par son identifiant : un emplacement par index
   // n'est pas une identité (l'ordre des pages change avec le manifeste).
-  const plugin = plugins?.find((p) => p.pluginId === pluginId);
+  const plugin = list.pages.some((page) => page.pluginId === pluginId);
   const { data: bundleCode, error: bundleError, refetch: refetchBundle } = usePluginBundle(plugin ? pluginId : undefined);
   const { data: sharedDepsCode, error: depsError, refetch: refetchDeps } = useSharedDeps();
 
@@ -106,7 +106,7 @@ export function PluginWebView({
   const userRaw = storage.getItem("tentacle_user") ?? "";
   const lang = i18n.language ?? "fr";
   // `openTrailerFor` ouvre l'écran des bandes-annonces de l'app : le serveur sert le catalogue.
-  const trailerCatalog = useServerCapability("trailers.catalog");
+  const trailerCatalog = useCoreFeature("discovery.trailerCatalog");
 
   const [webViewReady, setWebViewReady] = useState(false);
   const [showOverlay, setShowOverlay] = useState(true);
@@ -202,7 +202,7 @@ export function PluginWebView({
     return <ExtensionProblem kind="crashed" detail={webViewError ?? "render process gone"} onRetry={handleRetry} />;
   }
   // Plugin absent de la liste active (désactivé, désinstallé)
-  if (!plugin && !pluginsLoading) return <ExtensionProblem kind="missing" />;
+  if (!plugin && established) return <ExtensionProblem kind="missing" />;
   if (bundleError || depsError) {
     return <ExtensionProblem kind="load" error={bundleError ?? depsError} onRetry={() => { void refetchBundle(); void refetchDeps(); }} />;
   }

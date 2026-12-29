@@ -88,7 +88,7 @@ describe("se connecter par un serveur", () => {
       emit({ type: "loginRefused", status: 403, refusal });
       return { ok: false, code: "account_refused" };
     };
-    await expect(signInToServer("a", "b")).rejects.toMatchObject({ status: 403, body: refusal });
+    await expect(signInToServer("a", "b")).rejects.toMatchObject({ status: 403, refusal });
     engine.answer = () => ({ ok: false, code: "tls" });
     await expect(signInToServer("a", "b")).rejects.toMatchObject({ code: "tls" });
     engine.door = false;

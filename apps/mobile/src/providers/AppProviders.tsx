@@ -65,7 +65,7 @@ export function AppProviders({ storage, uuid, storageReady, children }: AppProvi
   }, [sessionEpoch, storageReady]);
 
   // Le moteur garde la session en vie ; l'app lui dit quand regarder.
-  useSessionWatch(client);
+  useSessionWatch();
 
   // Les adresses et le jeton AVANT les requêtes des enfants : leurs effets
   // passent avant ceux du parent, mais après TOUS les effets de mise en page.

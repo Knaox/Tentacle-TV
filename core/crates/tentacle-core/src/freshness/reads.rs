@@ -188,6 +188,11 @@ pub const READS: &[Read] = &[
     // ── les comptes et leurs réglages
     read("accounts.avatars", HOUR, &[Avatars]),
     read("accounts.userRights", 60, &[Rights]),
+    // Relue à chaque évènement `accounts/access` : jamais une réponse gardée.
+    read("accounts.accessPage", 0, &[Rights]),
+    rule("accounts.passwordRule"),
+    rule("connect.failureWords"),
+    read("session.serverVersion", HOUR, &[Server]),
     read("accounts.settingsHere", 30, &[Server, Rights, Family, Devices]),
     read("accounts.playbackPrefs", 30, &[Preferences]),
     // « Moi » et ses pages, sur un téléphone ou une tablette
@@ -238,6 +243,11 @@ pub const READS: &[Read] = &[
     read("extensions.viewNav", 30, &[Extensions, Navigation]).at_launch(),
     read("extensions.viewSlots", 30, &[Extensions]),
     read("extensions.viewBadges", 30, &[Extensions, Requests]),
+    read("extensions.extensionList", 30, &[Extensions, Server]),
+    read("extensions.extensionListKept", 30, &[Extensions]),
+    read("extensions.extensionCounts", 30, &[Extensions, Requests, ExtensionActs]),
+    read("extensions.viewLanding", 30, &[Extensions, Requests, ExtensionActs]),
+    rule("extensions.viewForm"),
     read("extensions.titlesGate", 60, &[Extensions, Rights]),
     read("extensions.titleStates", 30, &[Requests]),
     read("extensions.titleSeasons", 30, &[Requests]),

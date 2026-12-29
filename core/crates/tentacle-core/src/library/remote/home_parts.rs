@@ -3,6 +3,8 @@
 //! rangées sans attendre la bannière (D-32 : chez Damien, une vague de serveur de moins en série),
 //! et les titres « Pour vous » de la bannière.
 
+use std::collections::BTreeSet;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -17,8 +19,11 @@ use super::libraries::{LibraryEntry, futures_pair, library_views};
 use super::{detail, home};
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::extensions::pages::registry;
+use crate::extensions::pages::slots::{SlotEntry, slots_of};
+use crate::extensions::views::ViewSlotPlace;
 use crate::jellyfin::models::{LibraryView, MediaItem};
-use crate::library::home::extension_rows::plugin_of;
+use crate::library::home::extension_rows::{plugin_of, row_key};
 use crate::library::home::hero::has_hero_image;
 use crate::library::home::latest::library_has_no_titles;
 use crate::library::home::layout::HomeRowDescriptor;
@@ -68,16 +73,32 @@ pub(super) fn describe_rows(
     )
 }
 
+/// Les rangées d'extension que le compte n'a ni allumées ni éteintes : après toutes les autres.
+fn unset_extensions(rows: &[HomeRowModel], off: &[String], slots: &[SlotEntry]) -> Vec<HomeRowModel> {
+    let mut settled: BTreeSet<&str> = off.iter().map(String::as_str).collect();
+    settled.extend(rows.iter().filter_map(|row| row.extension.as_deref()));
+    let home = slots.iter().filter(|slot| slot.place == ViewSlotPlace::Home);
+    home.filter(|slot| settled.insert(slot.plugin_id.as_str()))
+        .filter_map(|slot| extension_row(&row_key(&slot.plugin_id)))
+        .collect()
+}
+
 /// Les rangées visibles du compte, dans son ordre (celles de `home_page`, à l'identique).
 /// La mise en page et les NOMS des bibliothèques, de front (D-32) : décrire une rangée n'attend
 /// ni les comptes ni les titres au hasard de chaque bibliothèque (dix requêtes de plus, une
 /// vague de plus chez le serveur), seulement `Views`.
-pub async fn home_rows(context: &CoreContext) -> Result<HomeRowsModel, Refusal> {
+/// `extensions` : la langue d'un téléphone, qui montre aussi les rangées d'extension que le compte n'a jamais réglées.
+pub async fn home_rows(context: &CoreContext, extensions: Option<&str>) -> Result<HomeRowsModel, Refusal> {
     let remote = Remote::open(context)?;
     let (view, entries) = futures_pair(home_layout(context), library_views(&remote)).await;
     let view = view?;
     let entries = entries.unwrap_or_default();
-    let (rows, extensions_off) = describe_rows(&view.rows, &entries);
+    let (mut rows, extensions_off) = describe_rows(&view.rows, &entries);
+    if let Some(lang) = extensions {
+        // Ce que la séance ou l'appareil sait déjà : l'accueil n'attend pas les extensions. Apprises ensuite, elles le relisent.
+        let plugins = registry::restore(context, lang).unwrap_or_default();
+        rows.extend(unset_extensions(&rows, &extensions_off, &slots_of(&plugins)));
+    }
     Ok(HomeRowsModel {
         card_density: view.layout.card_density,
         rows,
@@ -172,4 +193,30 @@ impl HeroDraw {
 /// La page d'accueil du compte ; sa bannière se tire à chaque lecture.
 pub async fn home_page(context: &CoreContext) -> Result<HomePageModel, Refusal> {
     home_page_drawn(context, &HeroDraw::fresh()).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_extension_row_nobody_set_comes_last_once() {
+        let slot = |plugin: &str, place| SlotEntry {
+            plugin_id: plugin.to_owned(),
+            plugin_name: plugin.to_owned(),
+            place,
+            view: "/views/slot".to_owned(),
+        };
+        let slots = [
+            slot("on", ViewSlotPlace::Home),
+            slot("off", ViewSlotPlace::Home),
+            slot("new", ViewSlotPlace::Home),
+            slot("new", ViewSlotPlace::Home),
+            slot("elsewhere", ViewSlotPlace::Search),
+        ];
+        let rows: Vec<HomeRowModel> = extension_row(&row_key("on")).into_iter().collect();
+        let unset = unset_extensions(&rows, &["off".to_owned()], &slots);
+        let names: Vec<Option<&str>> = unset.iter().map(|row| row.extension.as_deref()).collect();
+        assert_eq!(names, [Some("new")]);
+    }
 }

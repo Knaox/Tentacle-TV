@@ -153,6 +153,11 @@ pub fn invalidate_named(_: &mut App, name: &str) {
 
 /// Oublie tout (changement de compte, de profil, de serveur).
 pub fn invalidate_all(_: &mut App) {
+    forget_all();
+}
+
+/// Le même oubli, dit par le moteur (un droit du compte a changé).
+pub(super) fn forget_all() {
     EPOCH.set(EPOCH.get() + 1);
     forget(|_| true);
 }

@@ -13,6 +13,7 @@ le relais (`session/route`). Une fonction absente n'a ni bouton, ni requête, ni
 | `account.pairTv` | serveur → Jellyfin en direct seulement | Jellyfin | serveur | serveur |
 | `account.administration` | serveur | — (absente) | serveur | serveur |
 | `community.notifications` | serveur | — (absente) | serveur | serveur |
+| `community.pushSync` | serveur si `notifications.pushSync` | — (absente) | serveur | — (absente) |
 | `community.deferredAdditions` | Jellyfin en direct seulement | Jellyfin | — (absente) | — (absente) |
 | `community.tickets` | serveur | — (absente) | serveur | serveur |
 | `community.share` | serveur | — (absente) | serveur | serveur |
@@ -41,6 +42,7 @@ le relais (`session/route`). Une fonction absente n'a ni bouton, ni requête, ni
 | `library.catalog` | Jellyfin | Jellyfin | Jellyfin (direct si joignable, sinon relais) | Jellyfin (direct si joignable, sinon relais) |
 | `library.detail` | Jellyfin | Jellyfin | Jellyfin (direct si joignable, sinon relais) | Jellyfin (direct si joignable, sinon relais) |
 | `library.userData` | Jellyfin | Jellyfin | Jellyfin (direct si joignable, sinon relais) | Jellyfin (direct si joignable, sinon relais) |
+| `library.rescan` | serveur si `admin.libraryRescan` | — (absente) | serveur | — (absente) |
 | `library.delete` | serveur si `library.delete` → Jellyfin en direct seulement | Jellyfin | serveur | — (absente) |
 | `library.heroRecoKinds` | serveur si `home.heroRecoKinds` | — (absente) | serveur | — (absente) |
 | `octave.queue` | cœur (appareil) | cœur (appareil) | cœur (appareil) | cœur (appareil) |

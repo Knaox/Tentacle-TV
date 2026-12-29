@@ -31,7 +31,12 @@ pub enum RemoteHomeIntent {
     /// Les rangées de l'accueil décrites seules (sans la bannière) : l'accueil les monte dès
     /// qu'elles arrivent, la page entière suit.
     #[serde(rename = "homeRows")]
-    HomeRows {},
+    HomeRows {
+        /// La langue d'un téléphone ou d'une tablette : les rangées d'extension jamais réglées y sont, après les autres.
+        #[serde(default)]
+        #[ts(optional)]
+        extensions: Option<String>,
+    },
     /// La scène de l'accueil : les titres qu'on glisse, et « Là où vous en étiez » (`home_scene`).
     #[serde(rename = "homeScene")]
     HomeScene {},
@@ -104,7 +109,11 @@ pub async fn handle(context: &CoreContext, intent: RemoteHomeIntent) -> Result<R
             return Ok(RemoteHomeAnswer::HomeLayoutSave(true));
         }
         I::HomePage {} => return Ok(RemoteHomeAnswer::HomePage(Box::new(home_page(context).await?))),
-        I::HomeRows {} => return Ok(RemoteHomeAnswer::HomeRows(home_rows(context).await?)),
+        I::HomeRows { extensions } => {
+            return Ok(RemoteHomeAnswer::HomeRows(
+                home_rows(context, extensions.as_deref()).await?,
+            ));
+        }
         I::HomeScene {} => return Ok(RemoteHomeAnswer::HomeScene(Box::new(home_scene(context).await?))),
         I::HomeSceneRenew {} => {
             renew_scene(context);
@@ -117,7 +126,7 @@ pub async fn handle(context: &CoreContext, intent: RemoteHomeIntent) -> Result<R
         I::HomeLayout {}
         | I::HomeLayoutSave { .. }
         | I::HomePage {}
-        | I::HomeRows {}
+        | I::HomeRows { .. }
         | I::HomeScene {}
         | I::HomeSceneRenew {} => {
             unreachable!("traitées plus haut")

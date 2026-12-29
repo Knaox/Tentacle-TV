@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useRouter } from "expo-router";
 import type { RecoRowItem } from "@tentacle-tv/api-client";
-import { useTitleProvider } from "@/components/external/useExternalTitle";
+import { useTitleSource } from "@/components/external/useExternalTitle";
 import type { Seed } from "@/extensionViews/act/seeds";
 import { openAbsentTitle } from "@/extensionViews/pages/openExtension";
 
@@ -14,8 +14,7 @@ type RecoNavigable = Pick<RecoRowItem, "jellyfinItemId" | "mediaType" | "tmdbId"
  */
 export function useRecoNavigation() {
   const router = useRouter();
-  const { provider } = useTitleProvider();
-  const elsewhere = provider !== null;
+  const elsewhere = useTitleSource() !== null;
   const canOpen = useCallback((item: RecoNavigable) => !!item.jellyfinItemId || elsewhere, [elsewhere]);
   const open = useCallback((item: RecoNavigable, seed?: Seed) => {
     if (item.jellyfinItemId) router.push(`/media/${item.jellyfinItemId}`);

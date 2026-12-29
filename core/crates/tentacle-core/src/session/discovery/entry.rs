@@ -11,7 +11,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::entry_start::{EntryFacts, EntryStart, entry_start};
+use super::entry_start::{EntryFacts, EntryStart, KnownJellyfin, entry_start};
 use super::identify::direct_offered_here;
 use crate::accounts::direct::{DirectAccountsIntent, DirectLaunch, handle_direct};
 use crate::context::CoreContext;
@@ -46,12 +46,22 @@ pub async fn entry(context: &CoreContext) -> Result<Entry, Refusal> {
     let direct_offered = direct_offered_here(context).await;
     // Les comptes directs de l'appareil, là où le direct existe : « Qui regarde ? », ou le compte à
     // reconnecter. Illisibles : comme s'il n'y en avait pas.
-    let (picker, reconnect_url) = if direct_offered {
+    let (picker, reconnect) = if direct_offered {
         match handle_direct(context, DirectAccountsIntent::DirectState, None).await {
-            Ok(state) => (
-                state.launch == DirectLaunch::Picker,
-                state.reconnect.map(|prompt| prompt.server_url),
-            ),
+            Ok(state) => {
+                let known = state.reconnect.map(|prompt| {
+                    let server = state
+                        .servers
+                        .iter()
+                        .find(|server| server.server_url == prompt.server_url);
+                    KnownJellyfin {
+                        name: server.and_then(|server| server.name.clone()),
+                        version: server.and_then(|server| server.version.clone()),
+                        url: prompt.server_url,
+                    }
+                });
+                (state.launch == DirectLaunch::Picker, known)
+            }
             Err(_) => (false, None),
         }
     } else {
@@ -62,7 +72,7 @@ pub async fn entry(context: &CoreContext) -> Result<Entry, Refusal> {
         direct_offered,
         picker,
         server_url: server_url.clone(),
-        reconnect_url,
+        reconnect,
         last_mode,
     });
     Ok(Entry {

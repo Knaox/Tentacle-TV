@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { ConnectPublicUser } from "@tentacle-tv/core/generated/ConnectPublicUser";
 import { JellyfinQuickConnectDoor } from "@/quickConnect/QuickConnectDoor";
 import { shownAccounts, signInToJellyfin } from "../entry/connect";
-import { directFailureText, hostOf } from "../entry/entryWords";
+import { failureText, hostOf } from "../entry/entryWords";
 import { setJellyfinTarget, type JellyfinTarget } from "../entry/jellyfinTarget";
 import { Gate } from "../gate/Gate";
 import { GateButton } from "../gate/GateButton";
@@ -44,7 +44,7 @@ export function JellyfinLogin({ target }: { target: JellyfinTarget }) {
     try {
       await signInToJellyfin(target, name.trim(), word);
     } catch (refusal) {
-      setError(directFailureText(refusal, t));
+      setError(await failureText(refusal, "jellyfin", t));
       setBusy(false);
     }
   };
