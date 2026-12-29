@@ -147,9 +147,8 @@ const MAIN: &[Read] = &[
     // ── le mur : une bibliothèque et ses listes, en tuiles
     read("library.wallArrival", 0, &[]),
     // Des milliers de titres : un geste ne les relit pas tous, l'écran corrige sa tuile (`wallTiles`).
-    read("library.wall", 300, &[]),
-    // Ce que l'appareil a gardé d'elle ne sert qu'à l'ouvrir : lu une fois. L'ordre, lui, suit les couleurs apprises.
-    rule("library.wallKept"),
+    read("library.wallView", 300, &[]),
+    // L'ordre qu'un ordinateur a gardé ne sert qu'à l'ouvrir : lu une fois. Celui du mur suit les couleurs apprises.
     rule("library.wallKeptOrder"),
     read("library.wallOrder", 0, &[]),
     read("library.wallFacts", 60, &[Libraries]).titles(Titles::Any),

@@ -1,10 +1,7 @@
 /**
- * LES TITRES D'UNE BIBLIOTHÈQUE, dans l'ordre de l'écran : la première page se montre, puis tout le reste arrive d'une seule
- * réponse. La couleur range la bibliothèque entière, et ce qu'elle apprend ensuite ne redemande que l'ordre ; un autre tri
- * se parcourt par ses repères (`marks`), qui veulent aussi tout savoir. Le reste refusé : la suite se lit en défilant.
- *
- * Rangée par couleur une première fois, elle se rouvre dans son ordre, même après un redémarrage (`wallKept`) : elle se relit
- * derrière, et seul un titre neuf, ou dont l'affiche a changé, reste à lire et à placer.
+ * LES TITRES D'UNE BIBLIOTHÈQUE, dans l'ordre de l'écran. Le moteur dit ce qui se montre et ce qui se demande ensuite
+ * (`library.wallView`) : le mur gardé ou la première page, puis tout le reste d'une réponse, ou des pages qu'on défile. Les
+ * couleurs apprises depuis ne redemandent que l'ordre.
  *
  * Jamais sous la main : page défilée ou doigt sur le ruban (`held`), rien ne bouge ; le rangement attend qu'on remonte.
  */
@@ -17,10 +14,8 @@ import type { TitleTile } from "@tentacle-tv/core/generated/TitleTile";
 import type { WallMark } from "@tentacle-tv/core/generated/WallMark";
 import type { WallOrder } from "@tentacle-tv/core/generated/WallOrder";
 import { useToneLearner } from "@/components/catalog/useToneLearner";
-import { bestOrder, createSteady, withTail } from "@/components/catalog/wallKeys";
+import { createSteady, latestOrder, withTail } from "@/components/catalog/wallKeys";
 
-const COLOR = "Color";
-const NONE: TitleTile[] = [];
 const NO_WANTS: string[] = [];
 const NO_PLATFORMS: PlatformOption[] = [];
 const NO_MARKS: WallMark[] = [];
@@ -45,41 +40,26 @@ export interface Wall {
   hold: (held: boolean) => void;
 }
 
-/**
- * `state` absent : on ne sait pas encore comment cette bibliothèque s'ouvre. `thrifty`, en économie de données : un autre tri
- * que la couleur se lit page après page, sans repères.
- */
-export function useWall(libraryId: string, state: LibraryBrowseState | null, imageSizes: CardImageSizes, thrifty = false): Wall {
-  const byColor = state?.sortBy === COLOR;
-  // Ce que l'appareil en a gardé : le mur entier, dans son ordre, avant toute réponse du serveur.
-  const left = useCoreQuery(byColor && state ? ({ domain: "library", type: "wallKept", libraryId, state, imageSizes } as const) : null);
-  const before = left.data ?? null;
-  const unsure = byColor && left.status === "loading";
+/** `state` absent : on ne sait pas encore comment cette bibliothèque s'ouvre. */
+export function useWall(libraryId: string, state: LibraryBrowseState | null, imageSizes: CardImageSizes): Wall {
   const pages = useCorePages(
-    (pageStart: number) =>
-      state && !unsure && !before ? ({ domain: "library", type: "wall", libraryId, state, pageStart, imageSizes } as const) : null,
-    { first: 0, next: (page) => (byColor ? null : page.nextStart) },
+    (pageStart: number) => (state ? ({ domain: "library", type: "wallView", libraryId, state, pageStart, imageSizes } as const) : null),
+    { first: 0, next: (view) => view.nextStart },
   );
-  const first = pages.pages[0];
-  // Filtrée par plateforme, la bibliothèque se lit déjà d'une seule page, large.
-  const continues = first !== undefined && first.nextStart !== null && (byColor || (!thrifty && state?.platformIds.length === 0));
-  const more = before !== null || continues;
-  const whole = useCoreQuery(more && state ? { domain: "library", type: "wall", libraryId, state, whole: true, imageSizes } : null);
-  // Un autre tri que la couleur ne montre le reste que COMPLET : sinon ses pages continuent. Un mur gardé ne raccourcit pas non plus.
-  const rest = whole.data?.nextStart === null || (byColor && !before) ? whole.data : undefined;
-  const entire = more ? rest : first?.nextStart === null || byColor ? first : undefined;
-  const wall = byColor ? (entire ?? before ?? first) : entire;
+  const opening = pages.pages[0];
+  const rest = useCoreQuery(opening?.rest && state ? { domain: "library", type: "wallView", libraryId, state, whole: true, imageSizes } : null);
+  const entire = rest.data?.page ?? null;
+  const wall = entire ?? opening?.page ?? null;
 
   // L'ordre appris depuis la réponse : il reste dans le cache, une page quittée et retrouvée ne relit pas ses affiches.
-  const asks = byColor && state && wall?.order?.wants.length ? ({ domain: "library", type: "wallOrder", libraryId, state } as const) : null;
-  const learnt = useCoreQuery(asks);
-  const order = useMemo(() => (byColor && wall ? bestOrder(wall.order, learnt.data ?? null) : null), [byColor, wall, learnt.data]);
+  const learnt = useCoreQuery(state && wall?.order?.wants.length ? ({ domain: "library", type: "wallOrder", libraryId, state } as const) : null);
+  const order = useMemo(() => latestOrder(wall?.order ?? null, learnt.data ?? null), [wall, learnt.data]);
 
   // Un titre qui n'a pas changé garde son affiche montée : le mur relu derrière ne redessine que ce qui a bougé.
   const [steady] = useState(createSteady<TitleTile>);
   const known = useMemo(
-    () => steady.tiles(wall?.tiles ?? (byColor ? NONE : pages.pages.flatMap((page) => page.tiles))),
-    [steady, byColor, wall, pages.pages],
+    () => steady.tiles(entire?.tiles ?? pages.pages.flatMap(({ page }) => page?.tiles ?? [])),
+    [steady, entire, pages.pages],
   );
   const fixed = useFixes(imageSizes, known);
 
@@ -110,20 +90,20 @@ export function useWall(libraryId: string, state: LibraryBrowseState | null, ima
     return now?.wants ?? NO_WANTS;
   }, [libraryId, state]);
   // Les affiches de la première page se lisent sans attendre la dernière ; la bibliothèque arrivée, la suite se lit.
-  const stage = entire ? "whole" : before ? "kept" : "first";
-  useToneLearner(byColor && wall ? `${asked}:${stage}` : null, order?.wants ?? NO_WANTS, learnt.reload, missing);
+  useToneLearner(wall?.order ? `${asked}:${entire ? "whole" : "opening"}` : null, order?.wants ?? NO_WANTS, learnt.reload, missing);
 
-  const base = before || (more && whole.status !== "loading") ? whole : pages;
+  const waiting = opening?.rest === true && rest.status === "loading";
+  const base = opening?.rest && !waiting ? rest : pages;
   return {
     status: tiles.length > 0 ? "ready" : pages.status,
     code: tiles.length > 0 ? null : base.code,
     tiles, order,
-    marks: entire?.marks ?? NO_MARKS,
-    total: (wall ?? first)?.total ?? 0,
-    time: (wall ?? first)?.time ?? null,
-    platforms: (first ?? wall)?.platforms ?? NO_PLATFORMS,
+    marks: wall?.marks ?? NO_MARKS,
+    total: wall?.total ?? 0,
+    time: wall?.time ?? null,
+    platforms: wall?.platforms ?? NO_PLATFORMS,
     loadingMore: pages.loadingMore,
-    more: more && whole.status !== "refused" && !whole.data ? nothing : pages.more,
+    more: entire || waiting ? nothing : pages.more,
     reload: base.reload,
     hold,
   };

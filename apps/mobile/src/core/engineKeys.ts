@@ -101,6 +101,8 @@ export const ENGINE_KEYS: ReadonlySet<string> = new Set([
   "tentacle_track_prefs",
   "tentacle_account_prefs",
   "tentacle_home_extension_rows:",
+  // Les derniers échecs montrés (`core/…/playback/problems/journal.rs`).
+  "tentacle_problem_journal",
   // La clé d'essai du banc (`coreBench.ts`).
   "tentacle_core_bench",
 ]);

@@ -1,12 +1,13 @@
 import { memo, useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import type { ProblemActionKey, ProblemModel } from "@tentacle-tv/shared";
+import type { ProblemActionKey } from "@tentacle-tv/core/generated/ProblemActionKey";
+import type { ProblemModel } from "@tentacle-tv/core/generated/ProblemModel";
 import { Button } from "@/components/ui";
 import { FONT_FAMILY, PLAYER, RADIUS, spacing, useTheme } from "@/theme";
 import { haptic } from "@/utils/haptics";
 import { ProblemDetails, type ProblemTone } from "./ProblemDetails";
-import { recordProblem } from "@/problems/problemJournalStore";
+import { noteProblem } from "@/problems/problemJournal";
 import { PROBLEM_ICONS, useProblemText } from "./useProblemText";
 
 interface Props {
@@ -41,7 +42,7 @@ export const ProblemPanel = memo(function ProblemPanel({ model, tone, align = "s
   const hintColor = player ? PLAYER.textSecondary : theme.colors.text.secondary;
   // Chaque message montré entre au journal local (« Signaler un problème », plus tard).
   useEffect(() => {
-    recordProblem(model, { detailLines: text.details });
+    noteProblem(model, { lines: text.details });
   }, [model, text.details]);
 
   return (

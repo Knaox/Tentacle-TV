@@ -13,19 +13,9 @@ export function withTail(shown: readonly string[], order: readonly string[]): re
   return [...kept, ...order.filter((key) => !seen.has(key))];
 }
 
-interface KnownOrder {
-  keys: readonly string[];
-  wants: readonly string[];
-}
-
-/**
- * L'ordre le mieux informé des mêmes titres : celui de la réponse, ou celui redemandé depuis, à qui il manque moins de
- * couleurs. Un ordre d'avant un ajout ne range plus cette réponse.
- */
-export function bestOrder<T extends KnownOrder>(own: T | null, later: T | null): T | null {
-  if (!own || !later || later.keys.length !== own.keys.length || later.wants.length > own.wants.length) return own;
-  const mine = new Set(own.keys);
-  return later.keys.every((key) => mine.has(key)) ? later : own;
+/** Des ordres d'un même mur (`of`), le dernier rangé (`at`) : celui de la réponse, ou celui redemandé depuis. */
+export function latestOrder<T extends { of: number; at: number }>(own: T | null, later: T | null): T | null {
+  return own && later && later.of === own.of && later.at >= own.at ? later : own;
 }
 
 const alike = (a: object, b: object): boolean => {

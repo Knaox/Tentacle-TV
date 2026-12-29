@@ -107,7 +107,6 @@ export const SECRET_KEYS: ReadonlySet<string> = new Set(["tentacle_token", "tent
  */
 const NOT_COPIED: ReadonlySet<string> = new Set([
   "tentacle_query_cache_v1",
-  "tentacle_problem_journal",
   "tentacle_debug_boot_intro_frames",
   "tentacle_encodage_en_cours",
   "tentacle_push_presented",

@@ -1,7 +1,8 @@
 import { memo, useEffect } from "react";
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { ProblemActionKey, ProblemModel } from "@tentacle-tv/shared";
+import type { ProblemActionKey } from "@tentacle-tv/core/generated/ProblemActionKey";
+import type { ProblemModel } from "@tentacle-tv/core/generated/ProblemModel";
 import { CryingTentacle } from "@/components/CryingTentacle";
 import { spacing, useTheme } from "@/theme";
 import { ProblemPanel } from "./ProblemPanel";
