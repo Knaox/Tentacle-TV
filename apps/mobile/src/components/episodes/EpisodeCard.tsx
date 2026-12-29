@@ -5,7 +5,6 @@ import type { LibraryFicheCard } from "@tentacle-tv/core/generated/LibraryFicheC
 import { Icon, Picture, PictureProgress, Press, Ring, RoundButton, SeenMark, Txt } from "@/kit";
 import { usePlay } from "@/player/openPlayer";
 import { openTitleSheet } from "@/title/titleSheetStore";
-import { lengthText } from "@/title/titleWords";
 import { useKeepOffline } from "@/title/useKeepOffline";
 import { haptic } from "@/utils/haptics";
 
@@ -23,8 +22,7 @@ export const EpisodeCard = memo(function EpisodeCard({ card, current }: EpisodeC
   const more = useCallback(() => { haptic("longPress"); openTitleSheet({ id: card.id, title: card.name }); }, [card.id, card.name]);
   const title = card.indexNumber !== null ? t("episodeTitle", { number: card.indexNumber, name: card.name }) : card.name;
   const started = card.progressPercent > 0 && !card.watched;
-  const minutes = started ? card.remainingMinutes : card.runtimeMinutes;
-  const time = minutes ? (started ? t("remaining", { time: lengthText(minutes, t) }) : lengthText(minutes, t)) : null;
+  const time = started ? card.left && t("remaining", { time: card.left }) : card.length;
   return (
     <View>
       <Press

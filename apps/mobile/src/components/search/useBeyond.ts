@@ -14,9 +14,6 @@ export interface Beyond {
   pending: boolean;
 }
 
-/** Les titres demandés à chaque extension : une saisie, une personne. */
-const SEARCH_LIMIT = 18;
-const PERSON_LIMIT = 40;
 const NOTHING: Beyond = { results: [], pending: false };
 
 interface Asked {
@@ -46,7 +43,7 @@ export function useBeyond({ query, kind, library, ready }: Asked): Beyond {
     // Le moteur dit quand repasser, et jusqu'à quand.
     const ask = async (updates: number) => {
       const found = await askOrRefuse({
-        domain: "extensions", type: "externalSearch", query: wanted, lang, limit: SEARCH_LIMIT, fallbackLabel, updates,
+        domain: "extensions", type: "externalSearch", query: wanted, lang, fallbackLabel, updates,
         library: [...latest.current], ...(kind ? { kind } : {}),
       }).catch(() => null);
       if (stopped || !found) return;
@@ -66,7 +63,7 @@ export function useBeyondPerson(person: ExtSearchPerson | null, library: readonl
   const here = useCoreFeature("extensions.search");
   const { t, i18n } = useTranslation("search");
   const found = useCoreQuery(here && person ? {
-    domain: "extensions", type: "externalFilmography", person, lang: i18n.language.slice(0, 2), limit: PERSON_LIMIT,
+    domain: "extensions", type: "externalFilmography", person, lang: i18n.language.slice(0, 2),
     fallbackLabel: t("externalFallback"), library: [...library],
   } : null);
   return found.data ? { results: found.data.results, pending: false } : NOTHING;

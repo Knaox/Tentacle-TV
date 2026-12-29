@@ -9,7 +9,7 @@ import { Pips, ResumeShelf, ScenePager, useResumeShelf, useSceneHeight, type Res
 import { useHeaderFace } from "@/kit/shell/shellStore";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
 import { usePhrases } from "@/components/titles/usePhrases";
-import { leftText, whyText } from "@/components/titles/words";
+import { whyText } from "@/components/titles/words";
 import { titleOfCard } from "@/title/titleAsks";
 import { openTitleSheet } from "@/title/titleSheetStore";
 import { titleSheetIntent } from "@/title/useTitleGestures";
@@ -57,7 +57,7 @@ export const HomeStage = memo(function HomeStage({ scene: { model: served, faces
   const shelf = useMemo<ShelfItem[]>(() => resume.map((title) => ({
     key: title.id,
     title: title.name,
-    left: leftText(t, title.left) ?? "",
+    left: title.left ? t("homeMobile:left", { time: title.left }) : "",
     picture: title.thumbUrl,
     still: title.card.resumeFrame,
     progress: title.card.progressPercent / 100,

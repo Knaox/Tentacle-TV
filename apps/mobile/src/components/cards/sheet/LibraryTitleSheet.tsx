@@ -4,12 +4,12 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Bone, Button, OptionRow, Txt } from "@/kit";
 import { TenStars } from "@/components/rating/TenStars";
+import { useWords } from "@/components/collection/useWords";
 import { SeasonPickBody } from "@/components/seasons/SeasonPickBody";
 import { SeasonGapsRow } from "@/components/seasons/SeasonGapsRow";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
 import { closeTitleSheet, type LibraryTitle } from "@/title/titleSheetStore";
-import { playLabel, sheetNote } from "@/title/titleWords";
 import { useKeepOffline } from "@/title/useKeepOffline";
 import { useTitleGestures } from "@/title/useTitleGestures";
 import { useWatchTogetherTitle } from "@/watchTogether/entry/useWatchTogetherTitle";
@@ -38,6 +38,7 @@ const COMING = ["62%", "44%", "52%"] as const;
 export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask, onPoster }: { ask: LibraryTitle; onPoster?: (found: { name: string; poster: string }) => void }) {
   const { t } = useTranslation("titleMobile");
   const router = useRouter();
+  const words = useWords();
   const [deleting, setDeleting] = useState(false);
   /** La série dont on choisit les saisons manquantes (« tv:1399 »). */
   const [picking, setPicking] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask, onPoster
   const shareUrl = offline ? null : view?.shareUrl;
   return (
     <View style={view || failed ? null : { minHeight: usual }} onLayout={view ? remember : undefined}>
-      <SheetHead title={ask.title} note={ask.note ?? (view ? sheetNote(view, t) : " ")} poster={ask.poster ?? view?.posterUrl} />
+      <SheetHead title={ask.title} note={ask.note ?? (view ? view.note.map(words).join(", ") : " ")} poster={ask.poster ?? view?.posterUrl} />
       {ask.why ? <WhyRow>{ask.why}</WhyRow> : null}
       {failed ? (
         <View style={st.failed}>
@@ -77,7 +78,7 @@ export const LibraryTitleSheet = memo(function LibraryTitleSheet({ ask, onPoster
           kind="action" icon="play-fill" wide disabled={!play}
           onPressIn={play ? () => aimPlayer(play.itemId) : undefined} onPress={play ? () => playTitle(play.itemId) : undefined}
         >
-          {play ? playLabel(play, view?.seasonCount ?? null, t) : t("play")}
+          {play ? words(play.label) : t("play")}
         </Button>
       ) : null}
       {failed ? null : <View style={st.gestures}>

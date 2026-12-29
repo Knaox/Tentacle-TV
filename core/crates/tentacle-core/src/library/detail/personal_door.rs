@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::personal::{PersonalIdentity, RatingEntry, delete_rating, my_ratings, personal_key, rate_item};
+use super::personal::{PersonalIdentity, RatingEntry, delete_rating, my_ratings, personal_key, rate_item, rate_stars};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 
@@ -20,6 +20,15 @@ pub enum PersonalIntent {
     RateItem {
         identity: PersonalIdentity,
         score: f64,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        jellyfin_item_id: Option<String>,
+    },
+    /// Note en étoiles entières (cinq valent dix) ; aucune retire la note.
+    #[serde(rename = "rateStars")]
+    RateStars {
+        identity: PersonalIdentity,
+        stars: u32,
         #[serde(default)]
         #[ts(optional = nullable)]
         jellyfin_item_id: Option<String>,
@@ -40,6 +49,8 @@ pub enum PersonalAnswer {
     MyRatings(Vec<RatingEntry>),
     #[serde(rename = "rateItem")]
     RateItem(RatingEntry),
+    #[serde(rename = "rateStars")]
+    RateStars(u32),
     #[serde(rename = "deleteRating")]
     DeleteRating(bool),
     #[serde(rename = "personalKey")]
@@ -54,6 +65,11 @@ pub async fn handle(context: &CoreContext, intent: PersonalIntent) -> Result<Per
             score,
             jellyfin_item_id,
         } => PersonalAnswer::RateItem(rate_item(context, &identity, score, jellyfin_item_id).await?),
+        PersonalIntent::RateStars {
+            identity,
+            stars,
+            jellyfin_item_id,
+        } => PersonalAnswer::RateStars(rate_stars(context, &identity, stars, jellyfin_item_id).await?),
         PersonalIntent::DeleteRating { identity } => {
             delete_rating(context, &identity).await?;
             PersonalAnswer::DeleteRating(true)

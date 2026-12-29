@@ -45,6 +45,7 @@ pub mod session_rules;
 #[cfg(test)]
 mod sim;
 pub mod syncplay;
+pub mod title_action;
 pub mod transport;
 pub mod ui_model;
 

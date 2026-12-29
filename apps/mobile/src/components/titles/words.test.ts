@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { i18n, initI18n } from "@tentacle-tv/shared";
 import type { CardModel } from "@tentacle-tv/core/generated/CardModel";
-import { captionText, durationText, episodeOfText, episodeText, leftText, noteText, phraseText, whyText } from "./words";
+import { captionText, episodeOfText, episodeText, noteText, phraseText, whyText } from "./words";
 
 const t = ((key: string, params?: object) => i18n.t(key, params as never)) as never;
 const card = (item: object, more: object = {}) => ({ item, latestCaption: null, episodeCode: null, ...more }) as unknown as CardModel;
@@ -9,11 +9,7 @@ const card = (item: object, more: object = {}) => ({ item, latestCaption: null, 
 describe("les mots d'un titre", () => {
   beforeAll(() => { initI18n({ lng: "fr" }); });
 
-  it("écrit le temps et la note comme la langue", () => {
-    expect(durationText(t, 45)).toBe("45 min");
-    expect(durationText(t, 100)).toBe("1 h 40");
-    expect(leftText(t, { hours: 1, minutes: 5 })).toBe("Reste 1 h 05");
-    expect(leftText(t, null)).toBeUndefined();
+  it("écrit la note comme la langue", () => {
     expect([noteText(7.62, "fr"), noteText(7.62, "en"), noteText(0, "fr")]).toEqual(["7,6", "7.6", undefined]);
   });
 

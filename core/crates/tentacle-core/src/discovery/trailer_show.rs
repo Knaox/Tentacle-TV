@@ -20,10 +20,9 @@ use super::trailer_dailymotion::dailymotion_direct;
 use super::trailer_library_catalog::catalog_from_library;
 use super::trailer_preview_title::TrailerPreviewMediaType;
 use super::trailer_rank::played_trailer_version;
-use super::trailer_stream::{RelayHeader, RelayStream, RelayedPlayback, TrailerStreamResult, resolve_query};
-use super::trailer_subtitles::{
-    TrailerSubtitle, is_lang, kept_subtitle, offered_subtitle, read_subtitles, start_subtitle,
-};
+use super::trailer_step::{PATIENCE_MS, TrailerPlace, TrailerStep, failure_step};
+use super::trailer_stream::{RelayStream, RelayedPlayback, TrailerStreamResult, resolve_query};
+use super::trailer_subtitles::{is_lang, kept_subtitle, offered_subtitle, read_subtitles, start_subtitle};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::session::Provider;
@@ -79,62 +78,12 @@ pub struct TrailerShow {
     pub language: Option<String>,
 }
 
-/// Où en est la file, pour décider de la suite.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct TrailerPlace {
-    pub index: usize,
-    pub count: usize,
-}
-
-/// Ce que l'écran fait d'une vidéo.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "step", rename_all = "camelCase", rename_all_fields = "camelCase")]
-#[ts(export)]
-pub enum TrailerStep {
-    Play {
-        stream: RelayStream,
-        headers: Vec<RelayHeader>,
-        subtitles: Vec<TrailerSubtitle>,
-        /// La piste montrée au départ ; `null` : aucune.
-        subtitle: Option<String>,
-        /// Celle que le bouton « Sous-titres » allume ; `null` : pas de bouton.
-        offered: Option<String>,
-        /// La version qu'on ENTEND : un doublage par IA que le serveur a écarté ne se dit pas VF.
-        version: Option<String>,
-    },
-    /// Passer à la suivante.
-    Next,
-    /// L'ouvrir ailleurs (l'app YouTube), et fermer.
-    Outside {
-        url: String,
-    },
-    Close,
-}
-
 /// L'identité d'une vidéo dans la file.
 pub fn entry_key(playback: &RelayedPlayback) -> String {
     match playback {
         RelayedPlayback::Youtube { yt_id } => format!("yt:{yt_id}"),
         RelayedPlayback::Dailymotion { video_id } => format!("dm:{video_id}"),
     }
-}
-
-/// Après un échec (`trailerFailureStep`). `embed` : le serveur ne peut pas extraire YouTube en ce moment.
-pub fn failure_step(playback: &RelayedPlayback, place: TrailerPlace, embed: bool) -> TrailerStep {
-    let outside = match playback {
-        RelayedPlayback::Youtube { yt_id } => Some(TrailerStep::Outside {
-            url: format!("https://www.youtube.com/watch?v={yt_id}"),
-        }),
-        RelayedPlayback::Dailymotion { .. } => None,
-    };
-    if embed && let Some(outside) = outside {
-        return outside;
-    }
-    if place.index + 1 < place.count {
-        return TrailerStep::Next;
-    }
-    outside.unwrap_or(TrailerStep::Close)
 }
 
 fn title_path(
@@ -260,6 +209,7 @@ pub async fn trailer_open(
             subtitle: None,
             offered: None,
             version,
+            patience_ms: PATIENCE_MS,
         });
     }
     let (result, body) = super::trailer_stream::trailer_stream_with_body(context, playback).await?;
@@ -293,5 +243,6 @@ pub async fn trailer_open(
         headers,
         subtitles,
         version,
+        patience_ms: PATIENCE_MS,
     })
 }

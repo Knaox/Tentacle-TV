@@ -7,7 +7,6 @@ import type { TimeBudgetPick } from "@tentacle-tv/core/generated/TimeBudgetPick"
 import { GiantTitle, Panel, Rail, Section, Slider, Txt, useKitSize } from "@/kit";
 import { NoPull } from "@/kit/navigation";
 import { ROW_IMAGES } from "@/components/titles/imageSizes";
-import { durationText } from "@/components/titles/words";
 import { TimePoster } from "./TimePoster";
 import { useEndTime } from "./useEndTime";
 
@@ -58,7 +57,7 @@ export const TimeBudget = memo(function TimeBudget({ suggested }: TimeBudgetProp
   }, [lit, stop, width, pad]);
 
   const ends = useEndTime(now && !now.endless ? now.minutes : null);
-  const time = now ? durationText(t, now.minutes) : "";
+  const time = now?.text ?? "";
   const count = lit === 0 ? t("mueDiscover:timeNone") : t("mueDiscover:timeCount", { count: lit });
   const said = now?.endless ? t("mueDiscover:timeWhole") : t("mueDiscover:timeEnd", { time: ends });
   const render = useCallback((pick: TimeBudgetPick, index: number) => <TimePoster pick={pick} index={index} fits={fits} width={width} />, [fits, width]);

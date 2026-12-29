@@ -8,7 +8,8 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import type { LibraryFicheView } from "@tentacle-tv/core/generated/LibraryFicheView";
 import { FilmTitle, Icon, Meta, Picture, Press, Scene, Star, Tag, Txt, useContentWidth, useKitSize, useSceneHeight } from "@/kit";
 import { useOwnPage } from "@/kit/shell/pageUnder";
-import { lengthText, ratingText } from "@/title/titleWords";
+import { useWords } from "@/components/collection/useWords";
+import { noteText } from "@/components/titles/words";
 
 interface FicheSceneProps {
   view: LibraryFicheView;
@@ -30,6 +31,7 @@ const BARE_PAD = 540;
  */
 export const FicheScene = memo(function FicheScene({ view, children, onOpenImages }: FicheSceneProps) {
   const { t, i18n } = useTranslation("titleMobile");
+  const words = useWords();
   const { pad, wide, width, unit } = useKitSize();
   // Un épisode dont la série n'a pas de décor : sa propre image, couchée. Elle donnait déjà ses couleurs, sans se montrer.
   const backdrop = view.backdropUrl ?? (view.posterWide ? view.posterUrl : null);
@@ -42,7 +44,7 @@ export const FicheScene = memo(function FicheScene({ view, children, onOpenImage
   // Sur tablette, l'affiche tient la droite : le titre et les gestes gardent la gauche.
   const posterWidth = pad ? Math.min(width * (wide ? 0.29 : 0.32), 330) : (height * 0.45) / 1.5;
   const room = useContentWidth();
-  const words = pad && poster ? { maxWidth: room - posterWidth - 40 } : null;
+  const beside = pad && poster ? { maxWidth: room - posterWidth - 40 } : null;
   const long = view.name.length > 17;
   return (
     <Scene picture={backdrop} art={poster ? <BlurredPoster uri={poster} /> : undefined} artStyle={drift} height={height} bottom={pad ? 26 : 10}>
@@ -53,11 +55,11 @@ export const FicheScene = memo(function FicheScene({ view, children, onOpenImage
           style={[pad ? [st.aside, { width: posterWidth }] : st.front, { width: posterWidth }, !pad && { marginBottom: Math.max(18, top * 0.4) }]}
         />
       ) : null}
-      <View pointerEvents="box-none" style={words}>
+      <View pointerEvents="box-none" style={beside}>
         {view.seriesName && view.seriesId ? <SeriesLink id={view.seriesId} name={view.seriesName} /> : null}
-        <FilmTitle title={view.name} logo={view.kind === "Episode" ? null : view.logoUrl} max={pad ? 116 : 104} lines={pad && !solo && !long ? 1 : 2} width={words?.maxWidth ?? (pad ? 760 : undefined)} />
-        <Meta items={factsOf(view, t)} style={{ marginTop: 12 * Math.min(1.1, unit) }}>
-          {view.communityRating ? <Star value={ratingText(view.communityRating, i18n.language)} /> : null}
+        <FilmTitle title={view.name} logo={view.kind === "Episode" ? null : view.logoUrl} max={pad ? 116 : 104} lines={pad && !solo && !long ? 1 : 2} width={beside?.maxWidth ?? (pad ? 760 : undefined)} />
+        <Meta items={view.headline.map(words)} style={{ marginTop: 12 * Math.min(1.1, unit) }}>
+          {view.communityRating ? <Star value={noteText(view.communityRating, i18n.language) ?? ""} /> : null}
           {view.meta.chips.map((chip) => <Tag key={chip.text}>{chip.text}</Tag>)}
         </Meta>
         {children}
@@ -86,20 +88,6 @@ function SeriesLink({ id, name }: { id: string; name: string }) {
 
 function BlurredPoster({ uri }: { uri: string }) {
   return <Animated.View style={StyleSheet.absoluteFill}><Image source={uri} blurRadius={26} contentFit="cover" accessible={false} style={st.blurred} /></Animated.View>;
-}
-
-/** « 2012, 12 min, Science-fiction » ; une série : ses années, ses saisons ; un épisode : sa place. */
-function factsOf(view: LibraryFicheView, t: ReturnType<typeof useTranslation<"titleMobile">>["t"]): (string | null)[] {
-  const span = view.year === null ? null
-    : view.kind !== "Series" || view.endYear === view.year ? String(view.year)
-      : view.endYear ? t("yearsUntil", { from: view.year, to: view.endYear })
-        : view.status === "Continuing" ? t("yearsSince", { from: view.year }) : String(view.year);
-  return [
-    view.episodeCode,
-    span,
-    view.seasonCount ? t("seasons", { count: view.seasonCount }) : view.kind !== "Series" && view.kind !== "BoxSet" && view.runtimeMinutes ? lengthText(view.runtimeMinutes, t) : null,
-    view.genres.slice(0, 2).join(", ") || null,
-  ];
 }
 
 const st = StyleSheet.create({

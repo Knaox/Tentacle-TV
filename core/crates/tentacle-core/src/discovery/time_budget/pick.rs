@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::library::remote::card_model::CardModel;
+use crate::text::measure::{DurationStyle, duration_text};
 
 const TICKS_PER_MINUTE: i64 = 60 * 10_000_000;
 
@@ -38,9 +39,16 @@ pub struct Pick {
     pub poster: Option<String>,
     #[ts(type = "number")]
     pub minutes: i64,
+    /// Le même, écrit : « 1 h 40 ».
+    pub text: String,
     /// Ce temps est ce qui RESTE d'un titre commencé.
     pub started: bool,
     pub source: Source,
+}
+
+/// « 1 h 40 », « 2 h 00 ». PUR.
+pub fn minutes_text(minutes: i64) -> String {
+    duration_text(minutes as f64 * 60_000.0, "fr", DurationStyle::LengthPadded).unwrap_or_default()
 }
 
 /// L'affiche : celle de la SÉRIE pour un épisode, dont l'image à lui est une vue en large. PUR.
@@ -88,6 +96,7 @@ pub fn pick_of(card: &CardModel, source: Source) -> Option<Pick> {
         episode,
         poster: poster_of(card),
         minutes,
+        text: minutes_text(minutes),
         started: at.is_some(),
         source,
     })
@@ -158,6 +167,7 @@ mod tests {
             episode: None,
             poster: None,
             minutes,
+            text: minutes_text(minutes),
             started: false,
             source,
         }

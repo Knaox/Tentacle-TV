@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::trailer_dailymotion::dailymotion_master;
-use super::trailer_show::{TrailerPlace, TrailerStep, failure_step};
+use super::trailer_step::{TrailerPlace, TrailerStep, ended_step, failure_step};
 use super::trailer_stream::RelayedPlayback;
 use super::trailer_subtitles::{SUBTITLE_KEY, TrailerSubtitle, offered_subtitle, read_subtitles, start_subtitle};
 use crate::host::HttpMethod;
@@ -181,4 +181,10 @@ fn only_the_master_without_advertising_is_read_from_dailymotion() {
     assert_eq!(dailymotion_master(&locked), None);
     assert_eq!(dailymotion_master(&json!({ "error": { "code": "DM001" } })), None);
     assert!(read_subtitles(&json!({}), "https://tentacle.test").is_empty());
+}
+
+#[test]
+fn a_finished_trailer_leads_to_the_next_and_the_last_one_closes() {
+    let ended = |index| ended_step(TrailerPlace { index, count: 2 });
+    assert_eq!((ended(0), ended(1)), (TrailerStep::Next, TrailerStep::Close));
 }

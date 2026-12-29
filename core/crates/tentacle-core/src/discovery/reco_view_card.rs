@@ -3,6 +3,7 @@
 use serde_json::Value;
 
 use super::reco_view::{RecoCard, flag};
+use crate::library::search::search_labels::SearchText;
 
 pub(super) const TMDB_IMG: &str = "https://image.tmdb.org/t/p";
 
@@ -44,6 +45,21 @@ pub fn hero_facts(item: &Value, row: &Value) -> Said {
     )
 }
 
+fn line(item: &Value) -> Option<SearchText> {
+    item.get("jellyfinItemId").and_then(Value::as_str)?;
+    if let Some(percent) = super::reco_spotlight::match_of(item) {
+        return Some(SearchText::key(
+            "reco:spotlightMatch",
+            &[("match", format!("{percent:.0}"))],
+        ));
+    }
+    if flag(item, "exploration") {
+        return Some(SearchText::key("reco:explorationBadge", &[]));
+    }
+    let year = item.get("year").and_then(Value::as_f64).filter(|year| *year > 0.0)?;
+    Some(SearchText::text(format!("{year:.0}")))
+}
+
 pub(super) fn card(
     item: &Value,
     (seed, row_why): (Option<&str>, Option<&Value>),
@@ -60,5 +76,6 @@ pub(super) fn card(
         reason: super::reco_reason::reco_reason_text(item.get("reasons"), seed),
         why: super::reco_why::item_why_phrase(item, row_why),
         match_percent: super::reco_spotlight::match_of(item),
+        line: line(item),
     })
 }

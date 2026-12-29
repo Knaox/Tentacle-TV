@@ -38,5 +38,6 @@ pub use tentacle_core::watch_together::server::actions::InviteCandidate as WtInv
 pub use tentacle_core::watch_together::server::rest::InvitableUser;
 pub use tentacle_core::watch_together::server::state::PendingInvite as WtPendingInvite;
 pub use tentacle_core::watch_together::server::view::{SessionView as WtSessionView, Transport as WtTransport};
+pub use tentacle_core::watch_together::title_action::WtTitleAction;
 pub use tentacle_core::watch_together::ui_model::{WtLabel, WtMemberRow};
 pub use tentacle_core::watch_together::{WatchTogetherAnswer, WatchTogetherEvent, WatchTogetherIntent};

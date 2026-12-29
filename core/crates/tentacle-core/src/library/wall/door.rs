@@ -20,6 +20,7 @@ use crate::library::absent::merge::ListPresence;
 use crate::library::account::watchlist::parse_watch_stage_filter;
 use crate::library::cards::image_url::CardImageSizes;
 use crate::library::catalog::browse::BrowseState;
+use crate::library::catalog::posed::{PosedFilter, posed};
 use crate::library::collection::favorites::FavoritesGroupMode;
 use crate::library::remote::account::UserList;
 use crate::library::remote::user_list_view::UserListShape;
@@ -30,6 +31,8 @@ use crate::library::remote::user_list_view::UserListShape;
 pub struct WallArrival {
     pub state: BrowseState,
     pub sorts: Vec<WallSort>,
+    /// Les filtres posés, un par pastille.
+    pub posed: Vec<PosedFilter>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -169,19 +172,21 @@ pub enum WallAnswer {
     EveningStop(()),
 }
 
+fn arrival(state: BrowseState, sorts: Vec<WallSort>) -> WallArrival {
+    WallArrival {
+        posed: posed(&state),
+        state,
+        sorts,
+    }
+}
+
 pub async fn handle(context: &CoreContext, intent: WallIntent) -> Result<WallAnswer, Refusal> {
     use WallAnswer as A;
     use WallIntent as I;
     Ok(match intent {
         I::WallArrival { library_id } => A::WallArrival(match library_id {
-            Some(id) => WallArrival {
-                state: sort::arrival(context, &id).await,
-                sorts: sort::library_sorts(),
-            },
-            None => WallArrival {
-                state: sort::list_arrival(),
-                sorts: sort::list_sorts(false),
-            },
+            Some(id) => arrival(sort::arrival(context, &id).await, sort::library_sorts()),
+            None => arrival(sort::list_arrival(), sort::list_sorts(false)),
         }),
         I::WallKeepSort { library_id, state } => {
             sort::keep(context, &library_id, &state).await;

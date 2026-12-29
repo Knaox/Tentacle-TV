@@ -240,6 +240,7 @@
     "family::startup::startup_ahead": { "intent": "family.startupTurn" },
     "library::cards::held_row::held_row_view": { "intent": "library.heldRow" },
     "library::cards::markers::CARD_STATUS_ORDER": { "intent": "library.cardStatusOrder" },
+    "library::detail::bill::bill": { "intent": "library.ficheView" },
     "library::home::billboard::BILLBOARD_CROSSFADE_MS": { "intent": "library.billboardTimings" },
     "library::home::billboard::BILLBOARD_ENTRY_FADE_MS": { "intent": "library.billboardTimings" },
     "library::home::billboard::BILLBOARD_IDLE_MS": { "intent": "library.billboardTimings" },

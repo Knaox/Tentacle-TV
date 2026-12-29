@@ -76,7 +76,7 @@ function FeedPage({ visit }: { visit: ReturnType<typeof useRecoVisit> }) {
   const pull = usePullToRefresh(refresh);
 
   const rows = useMemo(() => (page?.rows ?? []).filter((row) => row.forYou && row.items.length > 0), [page]);
-  const suggested = useMemo(() => rows.flatMap((row) => row.items.map((card) => card.jellyfinItemId)).filter((id): id is string => id !== null).filter((id, i, all) => all.indexOf(id) === i).slice(0, 60), [rows]);
+  const suggested = useMemo(() => rows.flatMap((row) => row.items.map((card) => card.jellyfinItemId)).filter((id): id is string => id !== null), [rows]);
   const [lead, ...others] = page?.spotlight?.choices ?? [];
   const density = densityOf(page?.cardDensity);
 

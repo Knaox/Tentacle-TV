@@ -10,47 +10,20 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::personal::{PersonalIdentity, my_ratings, personal_key};
+use super::fiche_words::sheet_note;
+use super::personal::{PersonalIdentity, my_ratings, personal_key, stars_of};
 use super::title_identity::{rating_identity, share_url};
+use super::title_play::{TitlePlay, marked, play_itself, play_series};
 use super::view_images::{backdrop_url, poster_url};
-use super::watch_state::{NextEpisodeResult, format_position};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::host::sync::both;
-use crate::jellyfin::models::MediaItem;
 use crate::library::deletion::rights::{allowed_somewhere, read_rights};
 use crate::library::features::{DELETE, PERSONAL_RATING};
 use crate::library::remote::detail::{series_watch_state, whole_title};
 use crate::library::remote::fetch::Remote;
-use crate::playback::tracking::{ResumeState, TrackingItem, resume_state};
-
-/// Ce que dit le bouton de lecture.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub enum TitlePlayVerb {
-    Play,
-    Resume,
-    /// Une série vue en entier : son premier épisode.
-    Rewatch,
-}
-
-/// Ce que « Lire » lance, et comment le dire.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct TitlePlay {
-    /// Le titre lancé : lui-même, ou l'épisode à suivre d'une série.
-    pub item_id: String,
-    pub verb: TitlePlayVerb,
-    /// « 1:02:03 » : où la lecture reprend.
-    pub at: Option<String>,
-    /// L'avancement et les minutes restantes ; `null` : rien d'entamé.
-    pub resume: Option<ResumeState>,
-    /// L'épisode visé, quand c'est une série qu'on lance.
-    pub season_number: Option<f64>,
-    pub episode_number: Option<f64>,
-}
+use crate::library::search::search_labels::SearchText;
+use crate::watch_together::title_action::is_watchable;
 
 /// La note du compte sur ce titre, et l'identité sous laquelle elle s'écrit.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -60,6 +33,8 @@ pub struct TitleRating {
     pub identity: PersonalIdentity,
     /// 1 à 10 ; `null` : pas encore noté.
     pub score: Option<f64>,
+    /// La même en étoiles entières, 0 à 5.
+    pub stars: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -77,11 +52,17 @@ pub struct TitleSheetView {
     pub runtime_minutes: Option<f64>,
     pub season_count: Option<f64>,
     pub genres: Vec<String>,
+    /// Sous le nom : « 2012 », « 12 min », « Science-fiction » ; un épisode, sa place dans sa série.
+    pub note: Vec<SearchText>,
+    /// Il peut se regarder à plusieurs.
+    pub together: bool,
     /// L'affiche ; celle de la SÉRIE pour un épisode, comme sur sa carte.
     pub poster_url: Option<String>,
     pub backdrop_url: Option<String>,
     /// `null` : rien ne se lance (une collection, une saison, une série sans épisode).
     pub play: Option<TitlePlay>,
+    /// Le même, une fois « vu » touché : sa reprise s'efface ; l'épisode à suivre d'une série, lui, se relit.
+    pub play_marked: Option<TitlePlay>,
     /// Le titre que Ma liste et le favori visent : la série d'un épisode.
     pub list_target_id: String,
     /// Ma liste et le favori s'écrivent ici ; hors ligne, non : l'appareil ne tient que « vu ».
@@ -108,51 +89,6 @@ fn number(item: &Value, field: &str) -> Option<f64> {
 
 fn flag(item: &Value, field: &str) -> bool {
     item.pointer(&format!("/UserData/{field}")).and_then(Value::as_bool) == Some(true)
-}
-
-fn resume_of(item: &Value) -> Option<ResumeState> {
-    resume_state(&serde_json::from_value::<TrackingItem>(item.clone()).ok()?)
-}
-
-/// La lecture d'un titre qui se lit lui-même.
-fn play_itself(item: &Value) -> Option<TitlePlay> {
-    let resume = resume_of(item);
-    let ticks = item
-        .pointer("/UserData/PlaybackPositionTicks")
-        .and_then(Value::as_f64)
-        .unwrap_or(0.0);
-    Some(TitlePlay {
-        item_id: text(item, "Id")?,
-        verb: if resume.is_some() {
-            TitlePlayVerb::Resume
-        } else {
-            TitlePlayVerb::Play
-        },
-        at: resume.is_some().then(|| format_position(ticks as i64)),
-        resume,
-        season_number: None,
-        episode_number: None,
-    })
-}
-
-/// La lecture d'une série : son épisode à suivre.
-pub fn play_series(next: &NextEpisodeResult) -> Option<TitlePlay> {
-    let (episode, verb): (&MediaItem, _) = match next {
-        NextEpisodeResult::Continue { episode, .. } => (episode, TitlePlayVerb::Resume),
-        NextEpisodeResult::Start { episode } | NextEpisodeResult::Next { episode } => (episode, TitlePlayVerb::Play),
-        NextEpisodeResult::Completed { first } => (first.as_deref()?, TitlePlayVerb::Rewatch),
-    };
-    let own = (verb == TitlePlayVerb::Resume)
-        .then(|| serde_json::to_value(episode).ok().as_ref().and_then(play_itself))
-        .flatten();
-    Some(TitlePlay {
-        item_id: episode.id.clone(),
-        verb,
-        at: own.as_ref().and_then(|play| play.at.clone()),
-        resume: own.and_then(|play| play.resume),
-        season_number: episode.parent_index_number.map(f64::from),
-        episode_number: episode.index_number.map(f64::from),
-    })
 }
 
 /// La note déjà posée. Une liste de notes en panne n'emporte pas la feuille : le titre se dit « pas noté ».
@@ -211,14 +147,18 @@ pub async fn title_sheet(context: &CoreContext, item_id: &str) -> Result<TitleSh
 
     let listed = series.as_ref().unwrap_or(&item);
     let runtime = number(&item, "RunTimeTicks").filter(|ticks| *ticks > 0.0);
-    Ok(TitleSheetView {
+    let season_count = number(&item, "ChildCount").filter(|count| kind == "Series" && *count > 0.0);
+    let mut view = TitleSheetView {
         name: text(&item, "Name").unwrap_or_default(),
         series_name: text(&item, "SeriesName"),
         season_number: number(&item, "ParentIndexNumber").filter(|_| kind == "Episode"),
         episode_number: number(&item, "IndexNumber").filter(|_| kind == "Episode"),
         year: number(&item, "ProductionYear"),
         runtime_minutes: runtime.map(|ticks| (ticks / 600_000_000.0).round()),
-        season_count: number(&item, "ChildCount").filter(|count| kind == "Series" && *count > 0.0),
+        season_count,
+        note: Vec::new(),
+        play_marked: None,
+        together: is_watchable(&kind),
         genres: item
             .get("Genres")
             .and_then(Value::as_array)
@@ -232,17 +172,24 @@ pub async fn title_sheet(context: &CoreContext, item_id: &str) -> Result<TitleSh
         // Hors ligne, une image que l'appareil n'a pas rend une adresse vide : pas d'image.
         poster_url: poster_url(&remote, listed).filter(|url| !url.is_empty()),
         backdrop_url: backdrop_url(&remote, &item).filter(|url| !url.is_empty()),
-        play,
+        play: play.map(|play| play.said(season_count)),
         list_target_id: text(listed, "Id").unwrap_or_else(|| id.clone()),
         can_list: !offline,
         watchlist: flag(listed, "Likes"),
         favorite: flag(listed, "IsFavorite"),
         watched: flag(&item, "Played"),
-        rating: identity.map(|identity| TitleRating { identity, score }),
+        rating: identity.map(|identity| TitleRating {
+            identity,
+            score,
+            stars: stars_of(score),
+        }),
         can_delete,
         share_url: share_url(&item, series.as_ref()),
         series_id,
         kind,
         id,
-    })
+    };
+    view.note = sheet_note(&view);
+    view.play_marked = view.play.clone().map(|play| marked(play, &view.id, season_count));
+    Ok(view)
 }

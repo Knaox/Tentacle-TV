@@ -5,7 +5,7 @@
 import type { Browse } from "@/components/filters/useBrowse";
 
 export interface Place {
-  browse?: Pick<Browse, "state" | "sorts">;
+  browse?: Pick<Browse, "state" | "sorts" | "posed">;
   /** Le défilement, en points. */
   y: number;
   /** Les titres qu'il y avait : un mur plus court ne se rouvre pas au milieu de rien. */

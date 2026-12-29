@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::browse::{BrowseGesture, BrowseState, active_count, apply, catalog_filters, parse_query, serialize_query};
+use super::posed::{PosedFilter, posed};
 use super::query::CatalogFilters;
 use crate::context::CoreContext;
 
@@ -43,6 +44,8 @@ pub enum BrowseIntent {
 pub struct Applied {
     pub state: BrowseState,
     pub query: String,
+    /// Les filtres posés, un par pastille.
+    pub posed: Vec<PosedFilter>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -86,7 +89,8 @@ pub fn handle(context: &CoreContext, intent: BrowseIntent) -> BrowseAnswer {
         BrowseIntent::Apply { state, gesture, base } => {
             let state = apply(&state, gesture);
             let query = serialize_query(&state, &base);
-            BrowseAnswer::Apply(Box::new(Applied { state, query }))
+            let posed = posed(&state);
+            BrowseAnswer::Apply(Box::new(Applied { state, query, posed }))
         }
         BrowseIntent::View {
             state,

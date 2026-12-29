@@ -1,9 +1,11 @@
 /** Ce que chaque réglage dit de lui : dans la feuille (« 1927 à 2022 »), et en pastille sous la barre. */
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useWords } from "@/components/collection/useWords";
 import type { LibraryBrowseGesture } from "@tentacle-tv/core/generated/LibraryBrowseGesture";
 import type { LibraryBrowseState } from "@tentacle-tv/core/generated/LibraryBrowseState";
 import type { PlatformOption } from "@tentacle-tv/core/generated/PlatformOption";
+import type { PosedFilter } from "@tentacle-tv/core/generated/PosedFilter";
 import type { WallLanguage } from "@tentacle-tv/core/generated/WallLanguage";
 import type { WallLanguages } from "@tentacle-tv/core/generated/WallLanguages";
 
@@ -34,25 +36,24 @@ export interface FilterChipWord {
   remove: LibraryBrowseGesture;
 }
 
-/** Les filtres posés, un par pastille : on la touche, il s'en va. Ni le tri, ni la recherche. */
+/** Les filtres posés, un par pastille : on la touche, il s'en va. Le moteur dit lesquels ; les noms sont ceux de la page. */
 export function useFilterChips(
-  state: LibraryBrowseState | null, genres: readonly { id: string; name: string }[], platforms: readonly PlatformOption[],
-  languages?: Languages,
+  posed: readonly PosedFilter[], genres: readonly { id: string; name: string }[], platforms: readonly PlatformOption[], languages?: Languages,
 ): FilterChipWord[] {
   const { t } = useTranslation(["common", "library"]);
+  const words = useWords();
   return useMemo(() => {
-    if (!state) return [];
-    const chips: FilterChipWord[] = [];
-    if (state.statusFilter) {
-      chips.push({ key: "status", label: t(state.statusFilter === "IsResumable" ? "common:inProgress" : "common:unwatched"), remove: { kind: "setStatusFilter", value: null } });
-    }
-    for (const id of state.genreIds) chips.push({ key: `g${id}`, label: genres.find((one) => one.id === id)?.name ?? id, remove: { kind: "toggleGenre", id } });
-    for (const id of state.platformIds) chips.push({ key: `p${id}`, label: platforms.find((one) => one.id === id)?.name ?? String(id), remove: { kind: "togglePlatform", id } });
-    if (state.yearFrom !== null || state.yearTo !== null) chips.push({ key: "years", label: yearsWord(state.yearFrom, state.yearTo), remove: { kind: "clearYears" } });
-    if (state.ratingMin !== null) chips.push({ key: "rating", label: `${state.ratingMin} ${t("library:ratingAndUp")}`, remove: { kind: "clearRating" } });
-    if (state.isFavorite) chips.push({ key: "favorite", label: t("common:favorites"), remove: { kind: "setIsFavorite", value: false } });
-    if (state.audioLang) chips.push({ key: "audio", label: t("common:filterAudioChip", { name: nameOf(languages?.audio, state.audioLang) }), remove: { kind: "setAudioLang", value: null } });
-    if (state.subtitleLang) chips.push({ key: "subs", label: t("common:filterSubtitleChip", { name: nameOf(languages?.subtitle, state.subtitleLang) }), remove: { kind: "setSubtitleLang", value: null } });
-    return chips;
-  }, [state, genres, platforms, languages, t]);
+    const label = ({ kind, id, label: said }: PosedFilter): string => {
+      if (said || id === null) return words(said);
+      switch (kind) {
+        case "genre": return genres.find((one) => one.id === id)?.name ?? id;
+        case "platform": return platforms.find((one) => String(one.id) === id)?.name ?? id;
+        case "rating": return `${id} ${t("library:ratingAndUp")}`;
+        case "audio": return t("common:filterAudioChip", { name: nameOf(languages?.audio, id) });
+        case "subtitles": return t("common:filterSubtitleChip", { name: nameOf(languages?.subtitle, id) });
+        default: return id;
+      }
+    };
+    return posed.map((one) => ({ key: `${one.kind}${one.id ?? ""}`, label: label(one), remove: one.remove }));
+  }, [posed, genres, platforms, languages, t, words]);
 }

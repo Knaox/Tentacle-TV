@@ -12,12 +12,9 @@ use crate::playback::tracking::minutes_to_go;
 const TURNING_MAX: usize = super::hero::HERO_MEDIA_MAX;
 
 /// Le temps qu'il reste à voir, jamais sous une minute.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, rename = "SceneTimeLeft")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TimeLeft {
-    #[ts(type = "number")]
     pub hours: i64,
-    #[ts(type = "number")]
     pub minutes: i64,
 }
 

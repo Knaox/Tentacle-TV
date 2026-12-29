@@ -6,7 +6,6 @@ import { useRouter } from "expo-router";
 import type { TimeBudgetPick } from "@tentacle-tv/core/generated/TimeBudgetPick";
 import { PosterCard, Txt } from "@/kit";
 import { fadeTo } from "@/kit/motion";
-import { durationText } from "@/components/titles/words";
 
 /** Ce qui ne tient pas : éteint, et encore reconnaissable. */
 const DIM = 0.24;
@@ -23,10 +22,10 @@ interface TimePosterProps {
 export const TimePoster = memo(function TimePoster({ pick, index, fits, width }: TimePosterProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { id, name, episode, poster, minutes, started } = pick;
+  const { id, name, episode, poster, text, started } = pick;
   const open = useCallback(() => router.push(`/media/${id}`), [router, id]);
   const light = useAnimatedStyle(() => ({ opacity: fadeTo(index < fits.value ? 1 : DIM, 250) }), [index]);
-  const time = started ? t("homeMobile:left", { time: durationText(t, minutes) }) : durationText(t, minutes);
+  const time = started ? t("homeMobile:left", { time: text }) : text;
   const title = episode ? t(episode[0] === 0 ? "homeMobile:specialOf" : "homeMobile:episodeOf", { series: name, season: episode[0], episode: episode[1] }) : name;
   return (
     <Animated.View style={light}>

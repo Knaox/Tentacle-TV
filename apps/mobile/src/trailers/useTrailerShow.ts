@@ -82,6 +82,14 @@ export function useTrailerShow(route: TrailerRoute | null, close: () => void): T
       .then((answer) => { if (shown.current?.key === now.key) latest.current(answer.ok ? answer.data : { step: "close" }); });
   }, [index, count]);
 
+  const ended = useCallback(() => {
+    const now = shown.current;
+    const door = readyCoreDoor();
+    if (!now || !door) return;
+    void askCore(door, { domain: "discovery", type: "trailerEnded", place: { index, count } })
+      .then((answer) => { if (shown.current?.key === now.key) latest.current(answer.ok ? answer.data : { step: "close" }); });
+  }, [index, count]);
+
   const offered = play?.offered ?? null;
   const toggle = useCallback(() => {
     const picked = subtitle ? null : offered;
@@ -98,6 +106,6 @@ export function useTrailerShow(route: TrailerRoute | null, close: () => void): T
     next: index + 1 < count ? () => setAt(index + 1) : null,
     onStarted: useCallback(() => tell(null), [tell]),
     onFailed: useCallback((reason: string) => tell(reason), [tell]),
-    onEnded: useCallback(() => { if (index + 1 < count) setAt(index + 1); else close(); }, [index, count, close]),
+    onEnded: ended,
   };
 }

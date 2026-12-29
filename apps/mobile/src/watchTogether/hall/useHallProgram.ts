@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "@tentacle-tv/api-client";
+import { useWords } from "@/components/collection/useWords";
 import { titleSheetIntent } from "@/title/useTitleGestures";
-import { sheetNote } from "@/title/titleWords";
 import { putOn } from "../session/roomGate";
 import { useRoomSession } from "../session/roomStore";
 
@@ -18,6 +18,7 @@ export interface HallProgram {
 /** Le titre que montre la salle ; `null` : rien au programme ; `undefined` : on ne le connaît pas encore. */
 export function useHallProgram(): HallProgram | null | undefined {
   const { t } = useTranslation("titleMobile");
+  const words = useWords();
   const session = useRoomSession();
   const itemId = session?.isInGroup ? session.shownItemId : null;
   const { data: view, status } = useCoreQuery(itemId ? titleSheetIntent(itemId) : null);
@@ -29,6 +30,6 @@ export function useHallProgram(): HallProgram | null | undefined {
   const { seasonNumber: season, episodeNumber } = view;
   const line = view.kind === "Episode" && episodeNumber !== null
     ? [season ? t("player:chrome.episodeLine", { season, episode: episodeNumber }) : t("player:episodeNumber", { number: episodeNumber }), view.name].join(", ")
-    : sheetNote(view, t);
+    : view.note.map(words).join(", ");
   return { id: view.id, title: view.seriesName ?? view.name, line: line || null, backdrop: view.backdropUrl, poster: view.posterUrl };
 }

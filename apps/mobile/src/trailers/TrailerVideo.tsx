@@ -12,6 +12,8 @@ export interface TrailerVideoHandle {
 
 interface TrailerVideoProps {
   stream: DiscoveryRelayStream;
+  /** Pas d'image au bout de ce temps : la lecture a échoué. */
+  patienceMs: number;
   headers: readonly DiscoveryRelayHeader[];
   paused: boolean;
   muted: boolean;
@@ -25,15 +27,12 @@ interface TrailerVideoProps {
   onEnded: () => void;
 }
 
-/** Pas d'image en 15 s : la lecture a échoué. AVPlayer peut attendre sans fin un flux qui ne répond pas. */
-export const START_TIMEOUT_MS = 15_000;
-
 /**
  * La vidéo d'une bande-annonce : le lecteur du système sur le flux que le moteur a donné. Chaque lecture FINIT — sa
  * première image, sa fin, ou un échec — et une seule fois. Les commandes sont à l'écran, pas au système.
  */
 export const TrailerVideo = memo(forwardRef<TrailerVideoHandle, TrailerVideoProps>(function TrailerVideo(
-  { stream, headers, paused, muted, subtitleUrl, progress, onLength, onStarted, onFailed, onEnded }, ref,
+  { stream, patienceMs, headers, paused, muted, subtitleUrl, progress, onLength, onStarted, onFailed, onEnded }, ref,
 ) {
   const video = useRef<VideoRef>(null);
   const [position, setPosition] = useState(0);
@@ -55,9 +54,9 @@ export const TrailerVideo = memo(forwardRef<TrailerVideoHandle, TrailerVideoProp
     length.current = 0;
     progress.value = 0;
     setPosition(0);
-    const timer = setTimeout(() => { if (!state.current.started) finish(`aucune image en ${START_TIMEOUT_MS / 1000} s`); }, START_TIMEOUT_MS);
+    const timer = setTimeout(() => { if (!state.current.started) finish(`aucune image en ${patienceMs / 1000} s`); }, patienceMs);
     return () => clearTimeout(timer);
-  }, [stream.url, finish, progress]);
+  }, [stream.url, patienceMs, finish, progress]);
 
   const start = useCallback(() => {
     if (state.current.started || state.current.done) return;

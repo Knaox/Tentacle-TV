@@ -9,17 +9,23 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::bill::{BillLine, BillShape, bill};
 use super::cast_credits::{ACTORS_MAX, CastCredits, cast_credits};
+use super::fiche_words::{FactLine, facts, headline};
+use super::title_play::{TitlePlay, play_itself};
 use super::view_facts::{FicheFacts, fiche_facts};
 use super::view_gallery::{FicheImage, fiche_gallery};
 use super::view_images::{backdrop_url, halo_url, logo_url, person_url, poster_url};
 use super::view_meta::{FicheMeta, fiche_meta};
+use super::view_parts::{self, TitleStates};
 use super::watch_state::{format_episode_code_padded, format_position};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::library::remote::detail::whole_title;
 use crate::library::remote::fetch::Remote;
+use crate::library::search::search_labels::SearchText;
 use crate::playback::tracking::{ResumeState, TrackingItem, resume_state};
+use crate::watch_together::title_action::is_watchable;
 
 /// Au plus autant de personnes dans la rangée « Distribution ».
 pub const CAST_MAX: usize = 30;
@@ -130,6 +136,28 @@ pub struct FicheView {
     /// Jellyfin n'a pas (encore) trouvé ce titre : ni identifiant, ni résumé (`missing_metadata`).
     #[serde(default)]
     pub lacks_metadata: bool,
+    /// Sous le nom, dans la scène : « 2012 », « 2 h 05 », « Science-fiction, Action ».
+    #[serde(default)]
+    pub headline: Vec<SearchText>,
+    /// INFORMATIONS, une ligne par fait connu.
+    #[serde(default)]
+    pub fact_lines: Vec<FactLine>,
+    /// Le générique d'une page qu'on tient en main (`bill`).
+    #[serde(default)]
+    pub bill: Vec<BillLine>,
+    /// Ce qu'elle sait déjà de Ma liste, du favori et du « vu » ; `null` : pas encore su. D'un épisode, seul « vu » : sa
+    /// liste et son favori sont ceux de sa série.
+    #[serde(default)]
+    pub states: TitleStates,
+    /// Ce que « Lire » lance, tant que ses gestes (`titleSheet`) n'ont pas répondu ; `null` : rien.
+    #[serde(default)]
+    pub play: Option<TitlePlay>,
+    /// Une série : l'épisode à suivre vient avec ses gestes.
+    #[serde(default)]
+    pub play_later: bool,
+    /// Il peut se regarder à plusieurs.
+    #[serde(default)]
+    pub together: bool,
 }
 
 fn text(value: &Value, pointer: &str) -> Option<String> {
@@ -161,27 +189,6 @@ fn year_of(date: Option<String>) -> Option<f64> {
     date.and_then(|date| date.get(..4).and_then(|year| year.parse().ok()))
 }
 
-fn people(remote: &Remote, item: &Value) -> Vec<FichePerson> {
-    item.get("People")
-        .and_then(Value::as_array)
-        .map(|rows| {
-            rows.iter()
-                .filter_map(|person| {
-                    let id = text(person, "/Id")?;
-                    Some(FichePerson {
-                        name: text(person, "/Name")?,
-                        role: text(person, "/Role"),
-                        kind: text(person, "/Type"),
-                        image_url: person_url(remote, &id, text(person, "/PrimaryImageTag").as_deref()),
-                        id,
-                    })
-                })
-                .take(CAST_MAX)
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 fn user_data(item: &Value) -> FicheUserData {
     let flag = |pointer| item.pointer(pointer).and_then(Value::as_bool) == Some(true);
     let ticks = number(item, "/UserData/PlaybackPositionTicks").unwrap_or(0.0);
@@ -194,19 +201,6 @@ fn user_data(item: &Value) -> FicheUserData {
     }
 }
 
-/// Les versions d'un film ou d'un épisode (`DetailVersionPicker`) ; une série n'en a pas.
-fn versions_of(item: &Value) -> (Vec<crate::playback::quality::MediaVersion>, Option<String>) {
-    let sources: Option<Vec<crate::playback::quality::MediaVersionSource>> = item
-        .get("MediaSources")
-        .and_then(|sources| serde_json::from_value(sources.clone()).ok());
-    let versions = crate::playback::quality::media_versions(sources.as_deref());
-    let first = sources
-        .and_then(|sources| sources.into_iter().next())
-        .map(|source| source.id);
-    let default = first.filter(|_| !versions.is_empty());
-    (versions, default)
-}
-
 /// Le modèle de la fiche d'un titre, à partir de sa réponse de Jellyfin.
 pub fn fiche_view_of(remote: &Remote, item: &Value) -> Option<FicheView> {
     let id = text(item, "/Id")?;
@@ -215,7 +209,7 @@ pub fn fiche_view_of(remote: &Remote, item: &Value) -> Option<FicheView> {
     let season = number(item, "/ParentIndexNumber").map(|n| n as i32);
     let index = number(item, "/IndexNumber").map(|n| n as i32);
     let ticks = number(item, "/RunTimeTicks").unwrap_or(0.0);
-    let (versions, default_version) = versions_of(item);
+    let (versions, default_version) = view_parts::versions_of(item);
     Some(FicheView {
         name: text(item, "/Name").unwrap_or_default(),
         original_title: text(item, "/OriginalTitle").filter(|title| Some(title) != text(item, "/Name").as_ref()),
@@ -239,7 +233,7 @@ pub fn fiche_view_of(remote: &Remote, item: &Value) -> Option<FicheView> {
         poster_url: poster_url(remote, item),
         logo_url: logo_url(remote, item),
         poster_wide: episode,
-        people: people(remote, item),
+        people: view_parts::people(remote, item),
         cast: cast_credits(
             item.get("People").and_then(Value::as_array).map_or(&[], Vec::as_slice),
             ACTORS_MAX,
@@ -270,6 +264,13 @@ pub fn fiche_view_of(remote: &Remote, item: &Value) -> Option<FicheView> {
         license: super::license::resolve_license(item),
         saga_collection_id: super::saga::saga_collection_id(item),
         lacks_metadata: super::missing_metadata::lacks_metadata(item),
+        headline: Vec::new(),
+        fact_lines: Vec::new(),
+        bill: Vec::new(),
+        states: TitleStates::default(),
+        play: play_itself(item).filter(|_| !matches!(kind.as_str(), "Series" | "Season" | "BoxSet")),
+        play_later: kind == "Series",
+        together: is_watchable(&kind),
         kind,
         id,
     })
@@ -284,5 +285,9 @@ pub async fn fiche_view(context: &CoreContext, item_id: &str) -> Result<FicheVie
     if let Ok(parsed) = serde_json::from_value::<crate::jellyfin::models::MediaItem>(item) {
         view.facts = fiche_facts(&parsed, &locale);
     }
+    view.states = TitleStates::of(&view);
+    view.headline = headline(&view);
+    view.fact_lines = facts(&view);
+    view.bill = bill(&view.kind, &view.cast, &view.studios, BillShape::Handheld);
     Ok(view)
 }

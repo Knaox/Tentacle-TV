@@ -1,13 +1,10 @@
 import type { HomeSceneModel } from "@tentacle-tv/core/generated/HomeSceneModel";
 import type { SceneTitle } from "@tentacle-tv/core/generated/SceneTitle";
 
-/**
- * Les pages de la scène : les titres du bandeau, puis ceux de « Là où vous en étiez » qu'il ne montre pas. Toute fiche de la rangée a
- * donc sa page : la toucher y mène, comme au bureau, que le bandeau soit réglé sur la reprise ou sur « Pour vous ».
- */
-export function scenePages({ titles, resume }: Pick<HomeSceneModel, "titles" | "resume">): SceneTitle[] {
-  const shown = new Set(titles.map(({ id }) => id));
-  return [...titles, ...resume.filter(({ id }) => !shown.has(id))];
+/** Les pages de la scène, dans l'ordre dit par le moteur. Un titre qu'on vient d'écarter n'a plus la sienne. */
+export function scenePages({ titles, resume, pages }: Pick<HomeSceneModel, "titles" | "resume" | "pages">): SceneTitle[] {
+  const known = new Map([...resume, ...titles].map((title) => [title.id, title]));
+  return pages.flatMap((id) => known.get(id) ?? []);
 }
 
 /**
