@@ -3,7 +3,7 @@
  * qu'il en a dit en dernier, relu quand la session change.
  */
 import { useCallback, useEffect, useState } from "react";
-import { askCore, useCoreEvent, whenCoreDoorSettled } from "@tentacle-tv/api-client";
+import { askCore, useCoreEvent, useCoreSession, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import type { AdminNoticeGesture } from "@tentacle-tv/core/generated/appUpdate/AdminNoticeGesture";
 import type { AdminNoticeId } from "@tentacle-tv/core/generated/appUpdate/AdminNoticeId";
 import type { AdminNotices } from "@tentacle-tv/core/generated/appUpdate/AdminNotices";
@@ -18,20 +18,26 @@ import { useAppSession } from "@/session/useAppSession";
 const NOT_HERE: AdminNoticeId[] = ["serverNews"];
 const NOTHING_YET: AdminNotices = { notice: null, settled: false };
 
-async function tell(intent: AppUpdateIntent): Promise<boolean> {
+const SILENCE: AdminNotices = { notice: null, settled: true };
+
+async function tell(intent: AppUpdateIntent): Promise<void> {
   const door = await whenCoreDoorSettled();
-  if (door) void askCore(door, { domain: "appUpdate", ...intent });
-  return door !== null;
+  if (door) await askCore(door, { domain: "appUpdate", ...intent });
 }
 
 export function useAdminNotices(): AdminNotices & { act: (gesture: AdminNoticeGesture) => void } {
-  const { mode, serverUrl, userId } = useAppSession();
+  const { mode } = useAppSession();
+  // L'app connaît sa session avant le moteur : demandés trop tôt, les avis n'auraient eu personne à avertir.
+  const session = useCoreSession();
+  const who = session && `${session.serverUrl}|${session.userId}|${session.isAdmin}`;
   const [view, setView] = useState(NOTHING_YET);
   useCoreEvent("appUpdate", "notices", (event) => setView(event.view));
   useEffect(() => {
+    if (who) void tell({ type: "noticesFollow", minServer: MIN_SERVER_VERSION, silent: NOT_HERE });
+    else if (mode === null) setView(SILENCE);
     // Sans moteur, personne n'avertira : rien ne doit attendre derrière.
-    void tell({ type: "noticesFollow", minServer: MIN_SERVER_VERSION, silent: NOT_HERE }).then((alive) => { if (!alive) setView({ notice: null, settled: true }); });
-  }, [mode, serverUrl, userId]);
+    else void whenCoreDoorSettled().then((door) => { if (!door) setView(SILENCE); });
+  }, [who, mode]);
   const act = useCallback((gesture: AdminNoticeGesture) => void tell({ type: "noticeAct", gesture }), []);
   return { ...view, act };
 }
