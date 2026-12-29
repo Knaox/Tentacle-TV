@@ -84,9 +84,10 @@ use super::mode::stay::OctaveModeFacts;
 use super::net::{self, MusicCall};
 use super::offline::rules::OfflineSwitchInputs;
 use super::offline::sync_plan::SyncActions;
-use super::pages::home_view::{self, HomeMood, HomeView};
-use super::pages::library_view::{self, LibraryAsk, LibraryView};
-use super::pages::{PageAsk, PageTold, shelves_now};
+use super::pages::views::home::{HomeView, home_view};
+use super::pages::views::library::{LibraryAsk, LibraryView, library_view};
+use super::pages::views::shelves::shelf_move;
+use super::pages::{PageAsk, PageTold};
 use super::player::EngineEvent;
 use super::queue::QueueGesture;
 use super::releases::library::{ImportAlbums, import_albums};
@@ -299,8 +300,6 @@ pub enum OctaveIntent {
     Import(Box<super::import::door::ImportAsk>),
     /// L'accueil d'Octave, prêt à poser.
     HomeView,
-    /// Les ambiances de l'extension de musique, pour l'accueil ; aucune : elle n'en sert pas.
-    HomeMoods { lang: String },
     /// Un rayon de la bibliothèque (playlists, albums, artistes), page après page : les favoris en tête, puis le reste.
     LibraryView(Box<LibraryAsk>),
     /// Ranger un élément dans sa section (« albums », « artists », « playlists ») ; `to: 0` : « Mettre en haut ».
@@ -413,7 +412,6 @@ pub enum OctaveAnswer {
     Import(Box<super::import::door::ImportTold>),
     ArtworkSources(Vec<String>),
     HomeView(Box<HomeView>),
-    HomeMoods(Vec<HomeMood>),
     LibraryView(Box<LibraryView>),
     ShelfMove,
     Releases(Box<ReleasesTold>),
@@ -557,13 +555,10 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::PlaylistSharing => OctaveAnswer::PlaylistSharing(sharing::playlist_sharing(context).await),
         OctaveIntent::OfflineLive(ask) => OctaveAnswer::OfflineLive(Box::new(offline_live::live(context, *ask).await)),
         OctaveIntent::Import(ask) => OctaveAnswer::Import(Box::new(super::import::door::import(context, *ask).await)),
-        OctaveIntent::HomeView => OctaveAnswer::HomeView(Box::new(home_view::home_view(context).await?)),
-        OctaveIntent::HomeMoods { lang } => OctaveAnswer::HomeMoods(home_view::home_moods(context, lang).await?),
-        OctaveIntent::LibraryView(ask) => {
-            OctaveAnswer::LibraryView(Box::new(library_view::library_view(context, &ask).await?))
-        }
+        OctaveIntent::HomeView => OctaveAnswer::HomeView(Box::new(home_view(context).await?)),
+        OctaveIntent::LibraryView(ask) => OctaveAnswer::LibraryView(Box::new(library_view(context, &ask).await?)),
         OctaveIntent::ShelfMove { section, key, to } => {
-            shelves_now::shelf_move(context, &section, &key, to).await?;
+            shelf_move(context, &section, &key, to).await?;
             OctaveAnswer::ShelfMove
         }
         OctaveIntent::Releases => OctaveAnswer::Releases(Box::new(releases::releases(context).await?)),

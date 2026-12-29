@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use serde_json::{Value, json};
 
-use super::home_view::compose;
+use super::home::compose;
 use crate::host::HttpMethod;
 use crate::host::testing::{TestHost, json_response, path_and_query};
 use crate::octave::rows::tests::declares;

@@ -1,16 +1,14 @@
 //! L'ACCUEIL D'OCTAVE, prêt à poser (`octave.homeView`) : ce qu'on vient d'écouter, les playlists favorites, les mixes du jour
 //! nommés et leurs pochettes choisies, les étagères. Les ambiances viennent d'une extension, plus lente que le serveur : elles
-//! se demandent à part (`octave.homeMoods`), et l'accueil ne les attend pas.
+//! se demandent à part (`octave.extensionRows`, `moods`), et l'accueil ne les attend pas.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::shelves_now::{first_by_order, order_of, shelves_now};
+use super::shelves::{first_by_order, order_of, shelves_now};
 use crate::context::CoreContext;
 use crate::door::Refusal;
-use crate::octave::door::ExtensionCall;
-use crate::octave::extension::moods::shade;
 use crate::octave::lists::shelves::shelf_playlist_key;
 use crate::octave::net::MusicCall;
 use crate::octave::rows;
@@ -93,19 +91,6 @@ pub struct HomeView {
     pub most_played: Vec<Value>,
     #[ts(type = "Array<Record<string, unknown>>")]
     pub playlists: Vec<Value>,
-}
-
-/// Une ambiance et ses trois encres, assombries là où son nom se pose.
-#[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "octave/", rename = "OctaveHomeMood")]
-pub struct HomeMood {
-    #[ts(type = "Record<string, unknown>")]
-    pub mood: Value,
-    pub dark: String,
-    pub light: String,
-    /// Le voile posé sur son image.
-    pub veil: String,
 }
 
 fn taken(value: &mut Value) -> Vec<Value> {
@@ -206,19 +191,4 @@ pub async fn home_view(context: &CoreContext) -> Result<HomeView, Refusal> {
     let home = rows::music_rows(context, MusicCall::Home).await?;
     let shelves = shelves_now(context).await;
     Ok(compose(home, shelves.as_ref()))
-}
-
-/// Les ambiances de l'extension de musique, dans son ordre ; aucune : elle n'en sert pas.
-pub async fn home_moods(context: &CoreContext, lang: String) -> Result<Vec<HomeMood>, Refusal> {
-    let mut answer = rows::extension_rows(context, ExtensionCall::Moods { lang }).await?;
-    let moods = taken(&mut answer).into_iter().map(|mood| {
-        let color = mood["color"].as_str().unwrap_or_default();
-        HomeMood {
-            dark: shade(color, 0.42),
-            light: shade(color, 0.12),
-            veil: shade(color, 0.6),
-            mood,
-        }
-    });
-    Ok(moods.collect())
 }

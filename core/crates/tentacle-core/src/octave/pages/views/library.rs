@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::shelves_now::{order_of, shelves_now};
+use super::shelves::{order_of, shelves_now};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::octave::lists::shelves::{ShelfItem, ShelfRef, arrange_shelf, shelf_key_of, shelf_playlist_key};

@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
 
+use super::items::{Item, Run, items_of, runs_of};
 use super::model::playlist_order;
 use super::state::{Flow, Releases, change};
 use crate::context::CoreContext;
@@ -16,9 +17,6 @@ use crate::freshness;
 use crate::octave::door::{ExtensionCall, extension_answer};
 use crate::octave::net::{self, MusicCall};
 use crate::octave::rows;
-
-/// La création et l'ajout en acceptent autant au plus par requête.
-const BATCH: usize = 500;
 
 /// Où vont les titres.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -95,55 +93,6 @@ impl Into {
 
     pub(super) fn ended(&self) -> bool {
         matches!(self.phase, "done" | "failed")
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum Item {
-    Library(String),
-    External(String),
-}
-
-/// Les titres d'un album : ceux de la bibliothèque, et ceux que l'extension sait ajouter.
-pub(super) fn items_of(album: &Value, adds: impl Fn(&Value) -> bool) -> Vec<Item> {
-    let tracks = album["tracks"].as_array().into_iter().flatten();
-    tracks
-        .filter_map(|track| {
-            let own = track["jellyfinId"]
-                .as_str()
-                .filter(|_| track["availability"] == "library");
-            match (own, track["external"]["id"].as_str()) {
-                (Some(id), _) => Some(Item::Library(id.to_owned())),
-                (None, Some(id)) if adds(track) => Some(Item::External(id.to_owned())),
-                _ => None,
-            }
-        })
-        .collect()
-}
-
-/// Une suite de titres de la bibliothèque (une requête), ou un titre d'ailleurs.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum Run {
-    Library(Vec<String>),
-    External(String),
-}
-
-pub(super) fn runs_of(items: Vec<Item>) -> Vec<Run> {
-    let mut runs: Vec<Run> = Vec::new();
-    for item in items {
-        match (item, runs.last_mut()) {
-            (Item::Library(id), Some(Run::Library(ids))) if ids.len() < BATCH => ids.push(id),
-            (Item::Library(id), _) => runs.push(Run::Library(vec![id])),
-            (Item::External(id), _) => runs.push(Run::External(id)),
-        }
-    }
-    runs
-}
-
-fn length(run: &Run) -> usize {
-    match run {
-        Run::Library(ids) => ids.len(),
-        Run::External(_) => 1,
     }
 }
 
@@ -229,15 +178,15 @@ async fn fill(
                 };
                 let outcome = extension_answer(context, call).await?;
                 if outcome["ok"] != true {
-                    told.refused = runs[index..].iter().map(length).sum();
+                    told.refused = runs[index..].iter().map(Run::len).sum();
                     told.refusal = Some(outcome["reason"].as_str().unwrap_or("failed").to_owned());
                     return Ok(told);
                 }
                 told.pending += usize::from(outcome["state"] == "pending");
             }
         }
-        at += length(run);
-        told.added += length(run);
+        at += run.len();
+        told.added += run.len();
     }
     Ok(told)
 }

@@ -48,14 +48,13 @@ pub(super) const OCTAVE: &[Read] = &[
         &[MusicShelves, MusicPlaylists, MusicLibrary],
     ),
     read("octave.musicRows:enrich", 60, &[MusicEnrich]).named("id"),
-    // Les pages composées. L'accueil et ses ambiances se montrent dès l'ouverture suivante.
+    // Les pages composées. L'accueil et ses ambiances (`extensionRows`, plus bas) se montrent dès l'ouverture suivante.
     read(
         "octave.homeView",
         60,
         &[MusicLibrary, MusicPlaylists, MusicShelves, MusicPending],
     )
     .at_launch(),
-    read("octave.homeMoods", 300, &[Extensions]).at_launch(),
     read(
         "octave.libraryView",
         60,
@@ -92,7 +91,7 @@ pub(super) const OCTAVE: &[Read] = &[
         &[Extensions, MusicLibrary, MusicReleases],
     ),
     read("octave.extensionRows:playlist", 300, &[Extensions, MusicLibrary]),
-    read("octave.extensionRows:moods", 300, &[Extensions]),
+    read("octave.extensionRows:moods", 300, &[Extensions]).at_launch(),
     read("octave.extensionRows:mood", 300, &[Extensions, MusicLibrary]),
     read("octave.extensionRows:search", 60, &[MusicLibrary, MusicReleases]),
     read("octave.waitingOwned", 60, &[MusicPending, MusicLibrary]),

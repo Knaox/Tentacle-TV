@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 
-use super::library_view::{Section, listing_of};
+use super::library::{Section, listing_of};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::octave::lists::order_outbox::pending_shelf_order;

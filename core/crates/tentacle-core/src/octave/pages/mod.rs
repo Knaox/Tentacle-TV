@@ -9,22 +9,18 @@ pub mod collection_actions;
 pub mod crossfade;
 pub mod energy;
 pub mod greeting;
-pub mod home_view;
-pub mod library_view;
 pub mod releases;
 mod rows;
 pub mod search_layout;
-pub mod shelves_now;
 pub mod suggestions;
 pub mod tint;
+pub mod views;
 pub mod visits;
 
 #[cfg(test)]
 mod energy_parity_tests;
 #[cfg(test)]
 mod search_layout_tests;
-#[cfg(test)]
-mod view_tests;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

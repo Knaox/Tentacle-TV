@@ -3,10 +3,14 @@
 //! trie, envoie, reprend, suit ; il lit les fichiers lui-même, par leur adresse, une tranche à la fois.
 
 mod fill;
+mod items;
 pub mod library;
 mod model;
 mod requests;
+#[cfg(test)]
+mod rules_tests;
 mod run;
+mod send;
 mod state;
 #[cfg(test)]
 mod tests;
