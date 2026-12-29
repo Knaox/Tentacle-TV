@@ -75,6 +75,8 @@ pub enum Subject {
     Extensions,
     /// Les titres demandés à une extension.
     Requests,
+    /// Un geste vient d'aboutir chez une extension : ses compteurs ont pu bouger.
+    ExtensionActs,
     MusicLibrary,
     MusicPlaylists,
     MusicLikes,

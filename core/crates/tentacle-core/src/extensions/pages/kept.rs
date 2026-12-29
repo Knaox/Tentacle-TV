@@ -186,7 +186,7 @@ pub fn drop_view(context: &CoreContext, key: &str) {
 /// Ce que le registre lit d'une extension, rien d'autre.
 fn page_facts(active: &Value) -> Value {
     let facts = |plugin: &Value| {
-        let fields = ["pluginId", "name", "navItems", "views"];
+        let fields = ["pluginId", "name", "navItems", "views", "tab"];
         let kept = fields
             .iter()
             .filter_map(|name| Some(((*name).to_owned(), plugin.get(name)?.clone())));

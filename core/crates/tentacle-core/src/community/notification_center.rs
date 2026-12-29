@@ -15,6 +15,7 @@ use super::notification_view::{
 use super::notifications;
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::extensions::handheld::tap;
 
 /// Une notification telle que le serveur la sert (`AppNotification`) ; les champs inconnus passent.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -52,6 +53,9 @@ pub struct NotificationRow {
     pub display_body: Option<String>,
     /// Où elle mène sur le web et le bureau ; `None` : rien à ouvrir d'ici.
     pub route: Option<String>,
+    /// Mène-t-elle quelque part ICI ? Sur un téléphone, une page d'extension et un titre à retrouver comptent aussi.
+    #[serde(default)]
+    pub leads: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -71,6 +75,9 @@ pub struct NotificationCenter {
     pub groups: Vec<NotificationGroup>,
     /// « Vous êtes à jour » / « Rien de non lu ».
     pub empty: bool,
+    /// La liste s'arrête à la longueur demandée : il y en a peut-être d'autres.
+    #[serde(default)]
+    pub more: bool,
 }
 
 const ORDER: [NotificationPeriod; 4] = [
@@ -113,13 +120,15 @@ pub fn center_of(
             NotificationPeriod::Yesterday | NotificationPeriod::Week if !fine => NotificationPeriod::Earlier,
             period => period,
         };
+        let route = web_route(&raw.r#type, raw.ref_id.as_deref(), &raw.target);
         let row = NotificationRow {
             visual: visual(&raw.r#type, &raw.state, &raw.target),
             state: state_meta(&raw.state),
             ago: ago(&raw.created_at, now),
             display_title: title_of(&raw.r#type, &raw.title, raw.body.as_deref()),
             display_body: body_of(&raw.r#type, raw.body.as_deref()),
-            route: web_route(&raw.r#type, raw.ref_id.as_deref(), &raw.target),
+            leads: route.is_some(),
+            route,
             id: raw.id,
             r#type: raw.r#type,
             title: raw.title,
@@ -138,27 +147,40 @@ pub fn center_of(
         unread_count: center_unread_count(server_unread, unread_loaded),
         empty: groups.is_empty(),
         groups,
+        more: false,
     }
 }
 
-/// La cloche, relue chez le serveur.
+/// Le centre d'un téléphone : ce qui mène quelque part y est jugé avec ses extensions.
+async fn for_handheld(context: &CoreContext, center: &mut NotificationCenter, lang: &str) {
+    let rows = || center.groups.iter().flat_map(|group| &group.rows);
+    let asked = rows().map(|row| (row.r#type.clone(), row.target.clone()));
+    let pages = tap::pages_for(context, asked, lang).await;
+    let pages = pages.as_deref().map_or(tap::Pages::Unknown, tap::Pages::Known);
+    for row in center.groups.iter_mut().flat_map(|group| &mut group.rows) {
+        row.leads = tap::leads(&row.r#type, row.ref_id.as_deref(), &row.target, &pages);
+    }
+}
+
+/// La cloche, relue chez le serveur. `handheld` : la langue d'un téléphone ou d'une tablette.
 pub async fn center(
     context: &CoreContext,
     limit: u32,
     unread_only: bool,
     fine: bool,
     tz_offset_minutes: f64,
+    handheld: Option<&str>,
 ) -> Result<NotificationCenter, Refusal> {
     let unread = notifications::unread_count(context).await.ok();
     let list = notifications::unrolled(context, limit, unread.filter(|_| unread_only)).await?;
-    Ok(center_of(
-        &list,
-        unread,
-        unread_only,
-        fine,
-        context.now_ms() as f64,
-        tz_offset_minutes,
-    ))
+    let now = context.now_ms() as f64;
+    let mut center = center_of(&list, unread, unread_only, fine, now, tz_offset_minutes);
+    let shown: usize = center.groups.iter().map(|group| group.rows.len()).sum();
+    center.more = shown >= limit as usize;
+    if let Some(lang) = handheld {
+        for_handheld(context, &mut center, lang).await;
+    }
+    Ok(center)
 }
 
 #[cfg(test)]

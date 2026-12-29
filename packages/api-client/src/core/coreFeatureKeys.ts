@@ -4,13 +4,13 @@
  */
 export const CORE_FEATURE_KEYS = [
   "account.preferences", "account.pairTv", "account.administration",
-  "community.notifications", "community.deferredAdditions", "community.tickets", "community.share", "community.stats",
+  "community.notifications", "community.pushSync", "community.deferredAdditions", "community.tickets", "community.share", "community.stats",
   "discovery.forYou", "discovery.libraryAdditions", "discovery.refine", "discovery.trailerCatalog", "discovery.trailerRelay",
   "discovery.trailerPreview", "discovery.trailerPreviewWarm", "discovery.titleMatches", "discovery.trendingNow",
   "discovery.outsideLibrary", "discovery.dismiss", "discovery.localTrailers", "discovery.trailerHint",
   "extensions.titles", "extensions.search", "extensions.navigation", "extensions.views",
   "library.personalRating", "library.search", "library.remoteTitles", "library.home", "library.catalog", "library.detail",
-  "library.userData", "library.delete", "library.heroRecoKinds",
+  "library.userData", "library.delete", "library.heroRecoKinds", "library.rescan",
   "octave.queue", "octave.resume", "octave.mode", "octave.deviceSearchHistory", "octave.library", "octave.playlists",
   "octave.favorites", "octave.search", "octave.home", "octave.listOrder", "octave.libraryFavorites", "octave.offline",
   "octave.searchHistory", "octave.continuous", "octave.enrich", "octave.addOnTop", "octave.newTracksPlace",

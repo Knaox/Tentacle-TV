@@ -2,8 +2,8 @@
 
 use super::tickets::{self, NewTicket};
 use super::{
-    CommunityAnswer, CommunityIntent, notification_center, notifications, share, share_gate, share_view, stats,
-    stats_view, ticket_board,
+    CommunityAnswer, CommunityIntent, notification_center, notifications, push_sync, share, share_gate, share_view,
+    stats, stats_view, ticket_board,
 };
 use crate::context::CoreContext;
 use crate::door::Refusal;
@@ -21,6 +21,7 @@ pub async fn handle(context: &CoreContext, intent: CommunityIntent) -> Result<Co
             unread_only,
             fine_periods,
             tz_offset_minutes,
+            handheld,
         } => A::NotificationsCenter(Box::new(
             notification_center::center(
                 context,
@@ -28,12 +29,28 @@ pub async fn handle(context: &CoreContext, intent: CommunityIntent) -> Result<Co
                 unread_only,
                 fine_periods,
                 tz_offset_minutes,
+                handheld.as_deref(),
             )
             .await?,
         )),
         I::NotificationsRead { id } => {
             notifications::mark_read(context, id.as_deref()).await?;
             A::NotificationsRead
+        }
+        I::PushSync { presented, returning } => {
+            A::PushSync(push_sync::sync(context, presented.as_deref(), returning).await)
+        }
+        I::PushReceived { notification_id } => {
+            push_sync::received(context, &notification_id).await;
+            A::PushReceived
+        }
+        I::PushSeen { notification_id } => {
+            push_sync::seen(context, &notification_id).await?;
+            A::PushSeen
+        }
+        I::PushRegister { token, platform } => {
+            push_sync::register(context, &token, &platform).await?;
+            A::PushRegister
         }
         I::NotificationsDelete { ids } => {
             notifications::delete(context, ids.as_deref()).await?;
