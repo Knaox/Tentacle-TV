@@ -11,6 +11,7 @@ mod account;
 mod device_settings;
 mod events;
 mod extension;
+mod kept;
 mod library;
 mod lists;
 mod live;
@@ -42,6 +43,7 @@ pub use events::{FavoriteChange, OctaveEvent};
 pub(in crate::octave) use extension::extension as extension_answer;
 pub(crate) use extension::music_event;
 pub use extension::{ExtensionCall, MusicEventTold};
+pub use kept::{KeptAsk, KeptTold};
 pub use library::{SearchHistoryAsk, SearchHistoryTold, ShelvesAsk, ShelvesTold};
 pub use lists::{
     ListCustomOrderAsk, ListCustomOrderTold, ListPrefsAsk, ListPrefsTold, ListSortAsk, ListSortTold, OrderMergeAsk,
@@ -304,6 +306,8 @@ pub enum OctaveIntent {
         #[ts(optional)]
         removed: Option<Vec<String>>,
     },
+    /// La musique gardée d'un téléphone, par petits morceaux : ses marques, sa page, sa file, ses gestes (`what` dit quoi).
+    Kept(Box<KeptAsk>),
     /// L'import d'une playlist d'un autre service : ce qui est collé, le départ, le suivi.
     Import(Box<super::import::door::ImportAsk>),
     /// L'accueil d'Octave, prêt à poser.
@@ -417,6 +421,7 @@ pub enum OctaveAnswer {
     OfflineSyncRun(OfflineSyncRunTold),
     OfflineSyncAuto(bool),
     OfflineSyncSignal(bool),
+    Kept(Box<KeptTold>),
     Import(Box<super::import::door::ImportTold>),
     ArtworkSources(Vec<String>),
     HomeView(Box<HomeView>),
@@ -570,6 +575,7 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         }
         OctaveIntent::PlaylistSharing => OctaveAnswer::PlaylistSharing(sharing::playlist_sharing(context).await),
         OctaveIntent::OfflineLive(ask) => OctaveAnswer::OfflineLive(Box::new(offline_live::live(context, *ask).await)),
+        OctaveIntent::Kept(ask) => OctaveAnswer::Kept(Box::new(kept::kept(context, *ask).await?)),
         OctaveIntent::Import(ask) => OctaveAnswer::Import(Box::new(super::import::door::import(context, *ask).await)),
         OctaveIntent::HomeView => OctaveAnswer::HomeView(Box::new(home_view(context).await?)),
         OctaveIntent::LibraryView(ask) => OctaveAnswer::LibraryView(Box::new(library_view(context, &ask).await?)),

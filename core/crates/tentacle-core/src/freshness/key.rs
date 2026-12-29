@@ -33,6 +33,7 @@ pub const SPLITS: &[Split] = &[
     split("octave.extensionRows", "call"),
     split("octave.orderSend", "write.kind"),
     split("octave.import", "op"),
+    split("octave.kept", "what"),
 ];
 
 /// Un même appel lit ou écrit selon son `op` (le partage d'une playlist, « Enrichir ») : « get » lit, le reste est un geste.

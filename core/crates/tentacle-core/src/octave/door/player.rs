@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::kept::playable_from;
 use super::queue::{QueueView, queue_view};
 use crate::context::CoreContext;
 use crate::octave::continuation::page_run::play_suggestion;
@@ -143,7 +144,38 @@ fn may_change_shuffle(action: &PlayerAction) -> bool {
     }
 }
 
+/// Sans réseau, une liste ne se lance qu'avec ses titres gardés ; `None` : aucun, rien ne part.
+fn playable(context: &CoreContext, action: PlayerAction) -> Option<PlayerAction> {
+    let offline = crate::connectivity::offline_now(context);
+    let left = |tracks: Vec<TrackRef>, index| {
+        let (tracks, index) = playable_from(context, tracks, index);
+        (!offline || !tracks.is_empty()).then_some((tracks, index))
+    };
+    Some(match action {
+        PlayerAction::PlayList {
+            tracks,
+            index,
+            context_id,
+        } => {
+            let (tracks, index) = left(tracks, index)?;
+            PlayerAction::PlayList {
+                tracks,
+                index,
+                context_id,
+            }
+        }
+        PlayerAction::PlayShuffled { tracks, context_id } => {
+            let (tracks, _) = left(tracks, 0)?;
+            PlayerAction::PlayShuffled { tracks, context_id }
+        }
+        other => other,
+    })
+}
+
 pub fn player(context: &CoreContext, action: PlayerAction) -> PlayerTold {
+    let Some(action) = playable(context, action) else {
+        return player_state(context);
+    };
     // D-49 : l'aléatoire retenu de la playlist qu'on lance, posé AVANT que la file ne se crée.
     let launch_shuffle =
         launched_context(&action).and_then(|launched| shuffle_memory::before_launch(context, launched));

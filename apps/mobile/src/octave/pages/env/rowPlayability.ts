@@ -9,7 +9,7 @@ import type { OctaveLearnedPlayability } from "@tentacle-tv/core/generated/octav
 import type { TrackPlayability } from "@tentacle-tv/core/generated/octave/TrackPlayability";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { trackPlayability } from "@tentacle-tv/shared/octave";
-import { keptMusicStore, subscribeKeptMusic } from "../../offline/keptMusic";
+import { isKept, subscribeKeptMusic } from "../../offline/keptMusic";
 
 export type RowPlayability = TrackPlayability;
 
@@ -44,8 +44,6 @@ function onRow(key: string, listener: () => void): () => void {
   };
 }
 
-const kept = (key: string): boolean => keptMusicStore.completeTrack(key) !== null;
-
 /** TRANSITION : une rangée que le moteur n'a pas rendue dit encore elle-même ce que l'extension avait dit d'elle. */
 const said = new WeakMap<MusicTrack, RowPlayability>();
 
@@ -57,7 +55,7 @@ function saidByTrack(track: MusicTrack): RowPlayability {
 
 /** L'état d'un titre maintenant ; `null` : pas un titre (une carte d'album). */
 export function playabilityOf(track: MusicTrack | null): RowPlayability {
-  if (!track || track.jellyfinId || kept(track.key)) return READS;
+  if (!track || track.jellyfinId || isKept(track.key)) return READS;
   const { playability } = track as MusicTrack & DressedTrack;
   return learned.get(track.key) ?? (playability === undefined ? saidByTrack(track) : (playability ?? READS));
 }
