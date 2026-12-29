@@ -92,18 +92,21 @@ async function create(tracks: readonly MusicTrack[], name: string, t: TFunction)
   return showAdded(told.added, told.name, tracks.length > 1, t);
 }
 
+/** Les gestes d'un compte qui peut `can` ; `t` : l'espace `music`. */
+export function gesturesOf(can: OctaveTrackGestures, t: TFunction): TrackGestures {
+  const outside = (track: MusicTrack) => can.pluginId !== null && track.external?.pluginId === can.pluginId;
+  return {
+    // Sans le droit d'ajouter, plus de cœur ; sauf pour le retirer.
+    canLike: (track) => inLibrary(track) || (outside(track) && (can.like || (can.unlike && isLiked(track)))),
+    toggleLike: (track, options) => void like(track, options?.quiet === true, t),
+    canAddToPlaylist: (track) => inLibrary(track) || (outside(track) && can.addToPlaylist),
+    addToPlaylist: (tracks, playlist) => add(tracks, playlist, t),
+    createPlaylistWith: (tracks, name) => create(tracks, name, t),
+  };
+}
+
 export function useTrackGestures(): TrackGestures {
   const { t } = useTranslation("music");
   const can = useCoreQuery({ domain: "octave", type: "trackGestures" }).data ?? LIBRARY_ONLY;
-  return useMemo(() => {
-    const outside = (track: MusicTrack) => can.pluginId !== null && track.external?.pluginId === can.pluginId;
-    return {
-      // Sans le droit d'ajouter, plus de cœur ; sauf pour le retirer.
-      canLike: (track) => inLibrary(track) || (outside(track) && (can.like || (can.unlike && isLiked(track)))),
-      toggleLike: (track, options) => void like(track, options?.quiet === true, t),
-      canAddToPlaylist: (track) => inLibrary(track) || (outside(track) && can.addToPlaylist),
-      addToPlaylist: (tracks, playlist) => add(tracks, playlist, t),
-      createPlaylistWith: (tracks, name) => create(tracks, name, t),
-    };
-  }, [can, t]);
+  return useMemo(() => gesturesOf(can, t), [can, t]);
 }

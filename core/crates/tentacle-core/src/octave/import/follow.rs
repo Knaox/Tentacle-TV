@@ -137,7 +137,105 @@ pub fn follow(context: &CoreContext, input: ImportUserInput, name: Option<String
 
 #[cfg(test)]
 mod tests {
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+
+    use serde_json::{Value, json};
+
     use super::*;
+    use crate::host::HttpMethod;
+    use crate::host::testing::{TestHost, json_response, path_and_query};
+    use crate::octave::rows::tests::declares;
+
+    /// Un serveur dont le travail avance à chaque lecture ; `dies` : il ne répond plus.
+    fn importing(dies: bool) -> (TestHost, Rc<RefCell<Vec<String>>>) {
+        let host = TestHost::with_server_session();
+        declares(&host, &["music.library", "music.playlistImport"]);
+        host.http.json(HttpMethod::Get, "/api/plugins/active", 200, "[]");
+        let step = Cell::new(0);
+        host.http.handle(move |request| {
+            let path = path_and_query(&request.url);
+            if path == "/api/music/import" {
+                return Some(Ok(json_response(200, r#"{ "jobId": "j" }"#)));
+            }
+            if path != "/api/music/import/j" {
+                return None;
+            }
+            if dies {
+                return Some(Ok(json_response(503, "{}")));
+            }
+            step.set(step.get() + 1);
+            let job = |stage: &str, result: Value| {
+                json!({ "jobId": "j", "stage": stage, "name": "Été", "total": 10, "matched": 4, "found": 3, "result": result })
+            };
+            let told = match step.get() {
+                1 => job("matching", Value::Null),
+                2 => job("creating", Value::Null),
+                _ => job(
+                    "done",
+                    json!({ "playlistId": "p", "name": "Été", "source": "text", "total": 10, "added": 10, "absent": [] }),
+                ),
+            };
+            Some(Ok(json_response(200, &told.to_string())))
+        });
+        let phases = Rc::new(RefCell::new(Vec::new()));
+        let told = phases.clone();
+        host.core().subscribe_typed(move |event| {
+            if let Event::Octave(OctaveEvent::ImportChanged { view }) = event {
+                let phase = view.as_ref().map_or("rien", |view| view.phase.as_str());
+                told.borrow_mut().push(phase.to_owned());
+            }
+        });
+        (host, phases)
+    }
+
+    fn ask(host: &TestHost, mut intent: Value) -> Value {
+        intent["domain"] = json!("octave");
+        intent["type"] = json!("import");
+        host.ask(intent)["data"].clone()
+    }
+
+    #[test]
+    fn an_import_goes_to_its_end_alone_and_its_report_waits_to_be_read() {
+        let (host, phases) = importing(false);
+        ask(
+            &host,
+            json!({ "op": "follow", "input": { "kind": "text", "text": "A - B" } }),
+        );
+        host.advance(5_000);
+        assert_eq!(*phases.borrow(), ["reading", "reading", "matching", "creating", "done"]);
+        // La feuille se rouvre : le bilan est là, jusqu'à ce qu'il soit lu.
+        let state = ask(&host, json!({ "op": "state" }));
+        assert_eq!(state["view"]["report"]["playlistId"], "p");
+        ask(&host, json!({ "op": "forget" }));
+        assert_eq!(ask(&host, json!({ "op": "state" }))["view"], Value::Null);
+    }
+
+    #[test]
+    fn a_server_that_no_longer_answers_ends_it() {
+        let (host, phases) = importing(true);
+        ask(
+            &host,
+            json!({ "op": "follow", "input": { "kind": "text", "text": "A - B" } }),
+        );
+        host.advance(20_000);
+        assert_eq!(phases.borrow().last().map(String::as_str), Some("failed"));
+        assert_eq!(ask(&host, json!({ "op": "state" }))["view"]["failure"], "network");
+    }
+
+    #[test]
+    fn another_import_takes_the_place_of_the_first() {
+        let (host, phases) = importing(false);
+        let start = json!({ "op": "follow", "input": { "kind": "text", "text": "A - B" } });
+        ask(&host, start.clone());
+        ask(&host, json!({ "op": "forget" }));
+        host.advance(5_000);
+        assert_eq!(
+            phases.borrow().last().map(String::as_str),
+            Some("rien"),
+            "abandonné : plus un mot"
+        );
+    }
 
     #[test]
     fn the_bar_never_goes_back_when_the_extension_takes_over() {
