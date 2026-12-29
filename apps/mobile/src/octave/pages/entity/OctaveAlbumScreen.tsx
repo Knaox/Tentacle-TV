@@ -1,14 +1,12 @@
 /**
  * Octave mobile — un ALBUM : pochette, artistes, année, nombre de titres et durée, puis ses titres disque par disque, sa date et son
- * label au dos. Un album d'ailleurs que la bibliothèque a EN ENTIER ouvre la vue de la bibliothèque ; en partie, ses titres présents
- * sont les siens (`libraryAlbumOf`). Ouvert depuis une carte, sa tête est là aussitôt.
+ * label au dos, composés par le moteur (`octave.entityView`). Un album d'ailleurs que la bibliothèque a EN ENTIER ouvre la vue de la
+ * bibliothèque ; en partie, ses titres présents sont les siens. Ouvert depuis une carte, sa tête est là aussitôt.
  */
 import { useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { openPlaylistChooserForMany } from "@tentacle-tv/api-client";
-import { longReleaseDate } from "@tentacle-tv/shared/octave";
-import { entityTarget } from "@tentacle-tv/shared/octave/mode";
 import { Title, ToggleButton, Txt } from "@/kit";
 import { PageHead, type HeadAction, type MenuItem } from "@/kit/shell";
 import { useFavoriteGesture } from "../../collections/useFavoriteGesture";
@@ -18,7 +16,6 @@ import { OfflinePageFallback } from "../../offline/OfflinePageFallback";
 import { useOfflinePage } from "../../offline/useOfflinePage";
 import { ImportedAlbumMeta } from "../../releases/ImportedAlbumMeta";
 import { useOctaveNav } from "../env/nav";
-import { ownedCount } from "../env/owned";
 import { usePagesCurrentKey, usePagesPlayer } from "../env/pagesPlayer";
 import { playFrom, playRow } from "../env/playFrom";
 import { useMobileTrackActions } from "../env/useMobileActionsUi";
@@ -35,35 +32,34 @@ import { HeadWaiting } from "./HeadWaiting";
 import { PageProblem } from "./PageProblem";
 import { HEAD_FROM } from "./TrackCollectionPage";
 import { useAlbumPage } from "./useAlbumPage";
-import { useCountAndDuration } from "./useCountAndDuration";
+import { useCountAndLength } from "./useCountAndLength";
 
 const HIDE = { album: true } as const;
 
 export function OctaveAlbumScreen({ id }: { id: string }) {
-  const { t, i18n } = useTranslation("music");
+  const { t } = useTranslation("music");
   const player = usePagesPlayer();
   const current = usePagesCurrentKey();
   const nav = useOctaveNav();
   const scroll = useOctavePageScroll();
-  const { album, data, tracks, rows, preview } = useAlbumPage(id);
+  const { page: query, view, data, head, tracks, rows, preview } = useAlbumPage(id);
   const { canAddToPlaylist } = useMobileTrackActions();
   const contextId = `album:${id}`;
   const face = useCoverFace(data?.key ?? null, data?.artworkUrl);
   const like = useFavoriteGesture(useMemo(() => (data && !preview ? { section: "albums" as const, item: data } : null), [data, preview]));
-  const meta = useCountAndDuration(data?.trackCount ?? tracks.length, data?.durationMs ?? tracks.reduce((sum, track) => sum + (track.durationMs ?? 0), 0));
+  const meta = useCountAndLength(view?.count ?? 0, view?.length);
   const play = useCallback((index: number) => playRow(player, tracks, index, contextId), [contextId, player, tracks]);
   // « Sélectionner » : cocher des titres, puis les gestes groupés (modèle partagé, le même que le bureau).
   const selection = useTrackSelection(useMemo(() => tracks.map((track) => track.key), [tracks]));
   const chosen = useMemo(() => tracks.filter((track) => selection.selected.has(track.key)), [selection.selected, tracks]);
-  const page = useOfflinePage(album, [`album:${id}`, `album:jf:${id}`]);
+  const page = useOfflinePage({ data, isPending: query.pending, isError: query.failed }, [`album:${id}`, `album:jf:${id}`]);
 
   if (page.view === "kept" || page.view === "offlineMissing") return <OfflinePageFallback keptKey={page.keptKey} />;
-  if (page.view === "error") return <PageProblem message={t("album.notFound")} onRetry={() => void album.refetch()} />;
+  if (page.view === "error") return <PageProblem message={t("album.notFound")} onRetry={query.reload} />;
 
-  const byline = data?.artists.map((artist) => artist.name).join(", ") ?? "";
-  const artist = data?.artists.map(entityTarget).find((target) => target !== null) ?? null;
-  const owned = data?.jellyfinId === null ? ownedCount(tracks) : 0;
-  const year = data ? (data.year != null ? String(data.year) : (data.releaseDate?.slice(0, 4) ?? null)) : null;
+  const byline = head?.byline ?? "";
+  const artist = view?.artistTarget ?? null;
+  const owned = view?.owned ?? 0;
   const addable = tracks.filter(canAddToPlaylist);
   const more: MenuItem[] = !data || preview ? [] : [
     ...(tracks.length > 1 ? [{ key: "select", icon: "check_circle-regular" as const, title: t("selection.start"), onPress: selection.start }] : []),
@@ -74,14 +70,14 @@ export function OctaveAlbumScreen({ id }: { id: string }) {
 
   const header = (
     <>
-      {data ? (
+      {data && head ? (
         <CollectionHead
-          title={data.title} art={(size) => <HeadArtwork url={data.artworkUrl} size={size} />} scrollY={scroll.scrollY} canPlay={tracks.length > 0}
+          title={head.title} art={(size) => <HeadArtwork url={data.artworkUrl} size={size} />} scrollY={scroll.scrollY} canPlay={tracks.length > 0}
           onPlay={() => playFrom(player, tracks, 0, contextId)} onShuffle={() => player?.playShuffled(tracks, contextId)}
           meta={
             <>
               {byline ? <Txt kind="strong" tone="key" lines={2} accessibilityRole={artist ? "link" : undefined} onPress={artist ? () => nav.artistTarget(artist) : undefined}>{byline}</Txt> : null}
-              <MetaLine parts={[data.kind === "album" ? null : t(`album.kind.${data.kind}`), year, !preview && meta, owned > 0 && !preview && t("availability.albumCoverage", { count: owned, total: tracks.length })]} />
+              <MetaLine parts={[data.kind === "album" ? null : t(`album.kind.${data.kind}`), head.year, !preview && meta, owned > 0 && !preview && t("availability.albumCoverage", { count: owned, total: tracks.length })]} />
               {data.imported ? <ImportedAlbumMeta sourceUrl={data.sourceUrl ?? null} /> : null}
             </>
           }
@@ -93,8 +89,8 @@ export function OctaveAlbumScreen({ id }: { id: string }) {
       {preview ? <TrackRowsSkeleton count={Math.min(12, data?.trackCount ?? 8)} /> : null}
     </>
   );
-  const date = data ? longReleaseDate(data.releaseDate ?? null, i18n.language) : null;
-  const footer = data && !preview ? (
+  const date = view?.released ?? null;
+  const footer = data && view ? (
     <>
       {date || data.label ? (
         <View style={st.back}>
@@ -102,7 +98,7 @@ export function OctaveAlbumScreen({ id }: { id: string }) {
           {data.label ? <Txt kind="note" tone="ink3">℗ {data.label}</Txt> : null}
         </View>
       ) : null}
-      <AlbumNotes album={data} />
+      <AlbumNotes lines={view.notes} />
     </>
   ) : null;
 

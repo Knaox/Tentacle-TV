@@ -12,7 +12,7 @@ import { AppState } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useReleaseImport, releaseArrival, type ReleaseFlowState } from "@tentacle-tv/api-client";
-import { rememberAlbumPreview } from "@tentacle-tv/shared/octave";
+import { rememberAlbumPreview } from "../pages/env/albumPreviews";
 import { entityTarget, octavePaths } from "@tentacle-tv/shared/octave/mode";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
 import { Sheet, SheetScroll } from "@/kit/shell";
