@@ -77,6 +77,7 @@
     "tentacle-gpui-shell offline::engine::schema::SCHEMA_VERSION": { "desktop": "La sauvegarde du profil PARTAGÉ d'un poste de développement avant une montée de schéma : le moteur migre sa base lui-même." }
   },
   "facade": {
+    "accounts::account_actions::PASSWORD_MIN": { "intent": "accounts.passwordRule" },
     "accounts::pair_entry::pair_entry_with": { "intent": "accounts.pairEntry" },
     "accounts::pair_entry::quick_connect_outcome_key": { "intent": "accounts.quickConnectOutcome" },
     "accounts::settings_catalog::data_saver::DATA_SAVER_STORAGE_KEY": { "intent": "accounts.dataSaver" },
