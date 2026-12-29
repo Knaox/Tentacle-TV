@@ -73,7 +73,12 @@ fn nowhere_is_home_only_when_the_app_just_opened() {
         json!({ "kind": "nowhere" })
     );
     assert_eq!(tap(&host, "push", json!({ "kind": "mystery" })), route("/(tabs)"));
-    assert_eq!(tap(&host, "push", json!({})), route("/(tabs)"), "une push sans données");
+    let foreign = json!({ "kind": "nowhere" });
+    assert_eq!(
+        tap(&host, "push", json!({})),
+        foreign,
+        "rien de nous dedans : un texte partagé, sur Android"
+    );
 }
 
 #[test]

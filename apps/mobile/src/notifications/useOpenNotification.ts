@@ -37,7 +37,7 @@ export function useOpenNotification(): (n: OpenableNotification, from: Notificat
     try {
       const door = await whenCoreDoorSettled();
       const answer = door ? await askCore(door, { domain: "extensions", type: "notificationTap", kind: type ?? "", refId: refId ?? null, target: target ?? null, itemId: itemId ?? null, from, lang }) : null;
-      const to = answer?.ok ? answer.data : from === "push" ? HOME : null;
+      const to = answer?.ok ? answer.data : from === "push" && type ? HOME : null;
       if (!to || to.kind === "nowhere") return;
       // Une feuille ouverte resterait par-dessus la page qui arrive.
       closeSheets();

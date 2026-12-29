@@ -5,7 +5,8 @@
 //! 1. une notification du hors ligne ouvre le titre prêt, ou « Sur cet appareil » ;
 //! 2. « X vous invite » ouvre l'affiche de CETTE invitation ;
 //! 3. sa cible, puis le repli de sa cible, puis la route de son type ;
-//! 4. rien : depuis la cloche, elle se marque lue et c'est tout ; depuis une push, l'accueil (l'app vient de s'ouvrir).
+//! 4. rien : depuis la cloche, elle se marque lue et c'est tout ; depuis une push, l'accueil (l'app vient de s'ouvrir). Une
+//!    « push » sans type n'est pas de nous (Android présente ainsi un texte partagé) : l'app reste où elle est.
 //!
 //! Un geste ne reste jamais figé : au-delà de `PATIENCE_MS`, on part avec ce qu'on sait. Un serveur muet n'a pas dit que la page
 //! désignée n'existait pas : elle s'ouvre, c'est elle qui attendra.
@@ -249,7 +250,7 @@ pub async fn open(context: &CoreContext, ask: &TapAsk) -> NotificationTap {
     let pages = pages.as_deref().map_or(Pages::Unknown, Pages::Known);
     match route_of(&ask.kind, ref_id, &target, &pages, item.as_deref()) {
         Some(route) => NotificationTap::Route { route },
-        None if ask.from == TapFrom::Push => NotificationTap::Route { route: HOME.to_owned() },
+        None if ask.from == TapFrom::Push && !ask.kind.is_empty() => NotificationTap::Route { route: HOME.to_owned() },
         None => NotificationTap::Nowhere,
     }
 }
