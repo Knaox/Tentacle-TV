@@ -306,6 +306,7 @@ const MAIN: &[Read] = &[
     read("community.shareMine", 30, &[Sharing]),
     read("community.statsShareMine", 30, &[Sharing]),
     read("community.stats", 30, &[]),
+    read("community.statsSheet", 30, &[]),
     // ── sur l'appareil
     read("offline.list", 5, &[Kept]),
     read("offline.stateForItem", 5, &[Kept]),

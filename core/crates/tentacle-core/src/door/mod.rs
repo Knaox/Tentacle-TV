@@ -47,6 +47,7 @@ fn boot(context: &CoreContext) {
     freshness::stale::boot(context);
     accounts::access::held::boot(context);
     crate::community::push_sync::boot(context);
+    crate::watch_together::around::boot(context);
 }
 
 /// Le cœur démarré. Mono-fil : il vit sur le fil qui l'a créé.

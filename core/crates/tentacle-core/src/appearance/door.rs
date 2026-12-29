@@ -230,6 +230,8 @@ fn all_themes() -> AppearanceThemes {
         max_key_chroma: Skin::MAX_KEY_CHROMA,
         min_key_light,
         max_key_light,
+        key_wakes_under: Skin::KEY_WAKES_UNDER,
+        key_awake: Skin::KEY_AWAKE,
         hue_track: hue_track(),
     }
 }

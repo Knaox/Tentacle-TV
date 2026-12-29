@@ -1,14 +1,11 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { accountUserIdIn, type ActiveProfile } from "@tentacle-tv/shared";
 import { useAppStorage } from "@/providers/AppStorageContext";
-import { readActiveProfile, subscribeProfileSession } from "./profileSessionCore";
+import { readAccountUserId, readActiveProfile, subscribeProfileSession, type ActiveProfile } from "./profileSessionCore";
 
 /**
  * La SESSION DE PROFIL du mobile (serveur 1.31.1, `family.mobileProfiles`) —
  * l'app ouverte au nom d'un autre profil de la famille que le compte qui s'y
- * est connecté, exactement comme le bureau : mêmes clés, même module pur
- * (`@tentacle-tv/shared` › `family/profileSessionStore.ts`), lus sur le
- * stockage du mobile. La réserve du compte (`tentacle_account_session`) est
+ * est connecté, exactement comme le bureau : mêmes clés, que le moteur écrit. La réserve du compte (`tentacle_account_session`) est
  * un secret : `RNStorageAdapter` la range au trousseau.
  *
  * Une session de profil REGARDE : le serveur lui refuse le push, « garder hors
@@ -26,6 +23,6 @@ export function useActiveProfile(): ActiveProfile | null {
 /** Le compte, réactif. */
 export function useAccountUserId(): string | null {
   const storage = useAppStorage();
-  const read = useCallback(() => accountUserIdIn(storage), [storage]);
+  const read = useCallback(() => readAccountUserId(storage), [storage]);
   return useSyncExternalStore(subscribeProfileSession, read, read);
 }

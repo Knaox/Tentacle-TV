@@ -6,7 +6,7 @@ use ts_rs::TS;
 
 use super::super::direct::invites;
 use super::super::direct::state as direct;
-use super::super::hall::WtPlace;
+use super::super::hall::{WtHallWords, WtPlace};
 use super::super::model::{WtElsewhere, WtInvite, WtRoomState};
 use super::super::presentation::{WtAccess, may_create, may_join};
 use super::super::program::choice_waits;
@@ -82,6 +82,9 @@ pub struct SessionView {
     /// Quelqu'un le regarde déjà : on rejoint, on ne lance pas.
     #[serde(default)]
     pub live: bool,
+    /// Ce que la salle dit (`hall`).
+    #[serde(default)]
+    pub hall: WtHallWords,
 }
 
 impl SessionView {
@@ -145,7 +148,9 @@ impl SessionView {
             places: Vec::new(),
             shown_item_id: None,
             live: false,
+            hall: WtHallWords::default(),
         }
+        .with_hall()
     }
 }
 

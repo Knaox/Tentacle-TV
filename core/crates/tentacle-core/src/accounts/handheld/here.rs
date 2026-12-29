@@ -2,14 +2,14 @@
 //! session : son identifiant, et la portée où elle se garde vraiment (« Compte », « Cet appareil »). Une entrée absente
 //! n'existe pas : ni ligne, ni place vide.
 //!
-//! La grammaire est celle du catalogue partagé (`settings_catalog/mobile.json`) ; la mise en pages est à l'app, comme au
-//! bureau (`settings/placement.rs`). La plateforme ne dit que ce qu'elle seule sait.
+//! La grammaire est celle du catalogue partagé (`settings_catalog/mobile.json`), leur rangement celui de `plan`. La plateforme ne dit que ce qu'elle seule sait.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::plan::{HandheldGroup, groups_of};
 use crate::accounts::settings_abilities::settings_abilities;
 use crate::accounts::settings_catalog::{
     SettingsCatalogContext, SettingsRequirement, settings_catalog, visible_settings_groups,
@@ -58,6 +58,8 @@ pub struct HandheldHere {
     pub profile_session: bool,
     /// Chaque entrée qui existe ici → où elle se garde (`null` : ce n'est pas un réglage).
     pub entries: BTreeMap<String, Option<ShownScope>>,
+    /// Les pages qui les portent, par groupe.
+    pub groups: Vec<HandheldGroup>,
 }
 
 /// Est-ce le compte de l'appareil, et non un autre profil de la famille ?
@@ -153,13 +155,15 @@ pub async fn here(context: &CoreContext, facts: &HandheldFacts) -> Result<Handhe
         ..SettingsCatalogContext::default()
     };
     let scopes = setting_scopes(context, None).await?;
+    let entries = entries_of(&catalog, &scopes, mode, devices);
     Ok(HandheldHere {
         name: session.user.name.clone(),
         server: host_of(&session.view().server_url),
         admin: catalog.is_admin,
         direct: session.mode == SessionMode::Direct,
         profile_session,
-        entries: entries_of(&catalog, &scopes, mode, devices),
+        groups: groups_of(&entries),
+        entries,
     })
 }
 

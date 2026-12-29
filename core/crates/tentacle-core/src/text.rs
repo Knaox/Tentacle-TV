@@ -5,12 +5,14 @@
 //! comporter comme celles de JavaScript, pas comme celles de Rust.
 //!
 //! Et les FORMATS que toutes les apps partagent (audit H-10) : `clock` (l'horloge d'un média),
-//! `calendar` (le calendrier civil), `when` (les dates écrites comme `Intl`), `measure` (les durées et les tailles).
+//! `calendar` (le calendrier civil), `when` (les dates écrites comme `Intl`), `measure` (les durées et les tailles),
+//! `said` (ce que le moteur fait dire à l'interface).
 
 pub mod calendar;
 pub mod clock;
 pub mod door;
 pub mod measure;
+pub mod said;
 pub mod when;
 
 /// Les blancs de JavaScript (`WhiteSpace` et `LineTerminator` d'ECMAScript) —

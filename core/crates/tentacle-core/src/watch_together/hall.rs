@@ -6,7 +6,7 @@ use ts_rs::TS;
 
 use super::model::WtRoomState;
 use super::presentation::{WtAvatarFace, WtMemberStatus};
-use super::server::view::SessionView;
+use super::server::view::{SessionView, Transport};
 
 /// Une place : un membre, ou une invitation sans réponse.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -93,12 +93,67 @@ pub fn live(room: &WtRoomState) -> bool {
     room.item_id.is_some() && room.members.iter().any(|member| member.in_playback)
 }
 
+/// Ce que la salle dit, et ce que propose son bouton (clés de l'espace `watchTogether`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct WtHallWords {
+    /// Seul dans la salle : trouver un titre à deux n'a pas de sens.
+    pub alone: bool,
+    /// On rejoint une lecture ; sinon, on lance.
+    pub rejoins: bool,
+    /// Sous le titre au programme.
+    pub program: String,
+    /// Quand il n'y en a pas.
+    pub empty: String,
+    pub start: String,
+    /// La salle fermée.
+    pub closed: String,
+}
+
+fn words(view: &SessionView) -> WtHallWords {
+    let alone = view.room.as_ref().is_none_or(|room| room.members.len() < 2);
+    // En direct, Jellyfin ne dit pas si quelqu'un regarde : ouvrir le titre le relance pour tous, là où le groupe en est.
+    let rejoins = view.live && view.transport != Some(Transport::Syncplay);
+    let waits_for_someone = alone && view.may_invite;
+    let program = match (rejoins, waits_for_someone) {
+        (true, true) => "roomAlone",
+        (true, false) => "roomHint",
+        (false, true) => "hallWaitingAlone",
+        (false, false) => "hallWaiting",
+    };
+    let empty = match (view.waiting_hidden, alone) {
+        (true, _) => "hallWaitingHidden",
+        (false, true) => "hallAskAlone",
+        (false, false) => "hallAskTogether",
+    };
+    let start = match (rejoins, alone) {
+        (true, _) => "hallRejoin",
+        (false, true) => "startPlayback",
+        (false, false) => "hallStart",
+    };
+    let closed = match (view.elsewhere_label.is_some(), view.may_create) {
+        (true, _) => "hallElsewhereHint",
+        (false, true) => "hallClosedHint",
+        (false, false) => "joinOnlyHint",
+    };
+    WtHallWords {
+        alone,
+        rejoins,
+        program: program.to_owned(),
+        empty: empty.to_owned(),
+        start: start.to_owned(),
+        closed: closed.to_owned(),
+    }
+}
+
 impl SessionView {
     /// Pose ce qui se déduit du reste : à faire en dernier.
     pub(super) fn with_hall(mut self) -> Self {
         self.places = places(&self);
         self.shown_item_id = shown(&self);
         self.live = self.waiting_item_id.is_none() && self.room.as_ref().is_some_and(live);
+        self.hall = words(&self);
         self
     }
 }

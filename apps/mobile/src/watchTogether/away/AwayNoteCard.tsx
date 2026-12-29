@@ -10,7 +10,7 @@ import { useToast } from "@/kit/shell/toastStore";
 import { useShellInsets } from "@/kit/shell/useShellInsets";
 import { useSwipeDismiss } from "@/notices/useSwipeDismiss";
 import { useFaceOf } from "../session/useFaceOf";
-import type { AwayNote } from "./awayPile";
+import type { WtAwayNote } from "@tentacle-tv/core/generated/WtAwayNote";
 
 /** Un avis bref de l'app occupe la même place : le message se pose dessous. */
 const TOAST = 56;
@@ -25,7 +25,7 @@ const LEAVE = new Keyframe({
 }).duration(TIME.exit);
 
 interface AwayNoteCardProps {
-  note: AwayNote;
+  note: WtAwayNote;
   /** Combien d'autres messages sont rangés dessous. */
   under: number;
   onOpen: () => void;

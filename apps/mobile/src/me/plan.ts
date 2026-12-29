@@ -1,80 +1,51 @@
 /**
- * LA MISE EN PAGES de « Moi » : quelle page porte chaque réglage, et dans quel groupe. Le moteur dit ce qui existe ici (`handheldHere`,
- * d'après le catalogue partagé avec le web et le bureau) ; ici, seulement où le ranger. Une page dont plus rien n'existe disparaît.
- *
- * Rangées par ce qu'on vient y faire, ce qui sert souvent en premier : regarder, mettre l'app à son goût, puis soi et ses appareils.
+ * LE DESSIN des pages de « Moi » : l'icône et les mots de chacune. Laquelle porte quel réglage, dans quel groupe, et lesquelles
+ * existent ici, c'est le moteur qui le dit (`core/…/accounts/handheld/plan.rs`, rendu par `handheldHere`).
  */
+import type { HandheldGroup } from "@tentacle-tv/core/generated/HandheldGroup";
+import type { HandheldGroupId } from "@tentacle-tv/core/generated/HandheldGroupId";
+import type { HandheldSection } from "@tentacle-tv/core/generated/HandheldSection";
 import type { IconName } from "@/kit";
 
-export type MeSectionId = "account" | "playback" | "appearance" | "home" | "devices" | "offline" | "notifications" | "help";
-export type MeGroupId = "watch" | "taste" | "you";
+export type MeSectionId = HandheldSection;
 
 export interface MeSection {
   id: MeSectionId;
-  group: MeGroupId;
   icon: IconName;
   /** Son nom, et ce qu'on y trouve. */
   label: string;
   note: string;
-  /** Les entrées du catalogue qu'elle porte. */
-  entries: readonly string[];
 }
 
-export const ME_GROUPS: readonly { id: MeGroupId; label: string }[] = [
-  { id: "watch", label: "settingsMobile:me.groupWatch" },
-  { id: "taste", label: "settingsMobile:me.groupTaste" },
-  { id: "you", label: "settingsMobile:me.groupYou" },
-];
+export const GROUP_LABEL: Readonly<Record<HandheldGroupId, string>> = {
+  watch: "settingsMobile:me.groupWatch", taste: "settingsMobile:me.groupTaste", you: "settingsMobile:me.groupYou",
+};
 
-export const ME_SECTIONS: readonly MeSection[] = [
-  {
-    id: "playback", group: "watch", icon: "play-regular", label: "settingsMobile:me.playbackTitle", note: "settingsMobile:me.playbackNote",
-    entries: [
-      "intros", "nextAutoPlay", "stillWatching", "mediaLanguages", "subtitleSize", "subtitlePosition", "dataSaver", "engine", "engineOptions",
-      "advancedOnDesktop",
-    ],
-  },
-  {
-    id: "offline", group: "watch", icon: "arrow_line_down-regular", label: "settingsMobile:sections.offline", note: "settingsMobile:me.offline",
-    entries: ["offlineTitles", "goOffline", "offlineSpace", "wifiOnly", "backgroundTransfers", "notifyReady", "liveTransfers", "removeAllOffline"],
-  },
-  {
-    id: "home", group: "taste", icon: "house-regular", label: "profile:homeAndRecommendations", note: "settingsMobile:me.home",
-    entries: ["personalization", "trendingNow"],
-  },
-  {
-    id: "appearance", group: "taste", icon: "palette-regular", label: "settingsMobile:me.appearanceTitle", note: "settingsMobile:me.appearanceNote",
-    entries: ["theme", "liquidGlass", "language", "bootIntro", "bootSound"],
-  },
-  { id: "notifications", group: "taste", icon: "bell-regular", label: "settingsMobile:sections.notifications", note: "settingsMobile:me.notifications", entries: ["notifications"] },
-  {
-    id: "account", group: "you", icon: "user-regular", label: "settingsMobile:sections.account", note: "settingsMobile:me.account",
-    entries: ["photo", "userName", "password", "family", "switchProfile", "askAtLaunch", "changeServer", "invites", "sessions", "clearCache", "deleteAccount"],
-  },
-  { id: "devices", group: "you", icon: "television-regular", label: "settingsMobile:sections.tv", note: "settingsMobile:me.devices", entries: ["devices"] },
-  { id: "help", group: "you", icon: "lifebuoy-regular", label: "settingsMobile:sections.help", note: "settingsMobile:me.help", entries: ["support", "about", "privacyPolicy"] },
-];
+const SECTIONS: Readonly<Record<MeSectionId, Omit<MeSection, "id">>> = {
+  playback: { icon: "play-regular", label: "settingsMobile:me.playbackTitle", note: "settingsMobile:me.playbackNote" },
+  offline: { icon: "arrow_line_down-regular", label: "settingsMobile:sections.offline", note: "settingsMobile:me.offline" },
+  home: { icon: "house-regular", label: "profile:homeAndRecommendations", note: "settingsMobile:me.home" },
+  appearance: { icon: "palette-regular", label: "settingsMobile:me.appearanceTitle", note: "settingsMobile:me.appearanceNote" },
+  notifications: { icon: "bell-regular", label: "settingsMobile:sections.notifications", note: "settingsMobile:me.notifications" },
+  account: { icon: "user-regular", label: "settingsMobile:sections.account", note: "settingsMobile:me.account" },
+  devices: { icon: "television-regular", label: "settingsMobile:sections.tv", note: "settingsMobile:me.devices" },
+  help: { icon: "lifebuoy-regular", label: "settingsMobile:sections.help", note: "settingsMobile:me.help" },
+};
 
-/** La phrase des pastilles n'a plus sa ligne : chaque groupe dit sa portée à côté de son titre. */
-export const NOT_A_ROW: ReadonlySet<string> = new Set(["scopeIntro"]);
+export const sectionOf = (id: MeSectionId): MeSection => ({ id, ...SECTIONS[id] });
 
 /** Les noms d'avant, dans un lien ou une notification déjà posée. */
 const ALIASES: Readonly<Record<string, MeSectionId>> = {
   player: "playback", colors: "appearance", data: "playback", personalization: "home", "on-device": "offline", tv: "devices", server: "account",
 };
 
-export function findSection(id: string | undefined): MeSection | undefined {
-  const wanted = id === undefined ? undefined : ALIASES[id] ?? id;
-  return ME_SECTIONS.find((section) => section.id === wanted);
+const isSection = (id: string): id is MeSectionId => Object.hasOwn(SECTIONS, id);
+
+export function findSection(id: string | null | undefined): MeSection | undefined {
+  if (!id) return undefined;
+  const wanted = Object.hasOwn(ALIASES, id) ? ALIASES[id] : id;
+  return isSection(wanted) ? sectionOf(wanted) : undefined;
 }
 
-/** Les pages à montrer, d'après ce qui existe ici. */
-export function sectionsHere(entries: Readonly<Record<string, unknown>>): MeSection[] {
-  return ME_SECTIONS.filter((section) => section.entries.some((entry) => entry in entries));
-}
-
-/** Les mêmes, par groupe ; un groupe vide ne se titre pas. */
-export function groupsHere(entries: Readonly<Record<string, unknown>>): { id: MeGroupId; label: string; sections: MeSection[] }[] {
-  const here = sectionsHere(entries);
-  return ME_GROUPS.map((group) => ({ ...group, sections: here.filter((section) => section.group === group.id) })).filter(({ sections }) => sections.length > 0);
-}
+/** Cette page existe-t-elle ici ? */
+export const isHere = (groups: readonly HandheldGroup[], id: MeSectionId): boolean => groups.some(({ sections }) => sections.includes(id));

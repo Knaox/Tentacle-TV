@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::super::constants::WT_CHAT_MAX_LENGTH;
 use super::super::model::WtChatMessage;
 use super::super::presentation::{WtTypingLabel, typing_label};
 use super::super::reaction_bursts::{REACTION_BURST_MAX, WtReactionBurst, WtReactionLike, reaction_bursts};
@@ -33,6 +34,9 @@ pub struct ChatView {
     /// Les réactions et GIF retenus par le débit, qui partiront au retour d'un jeton (`outbox.rs`).
     #[serde(default)]
     pub held: u32,
+    /// La plus longue saisie qui part.
+    #[serde(default)]
+    pub message_max: u32,
 }
 
 pub fn chat_view(context: &CoreContext) -> ChatView {
@@ -69,6 +73,7 @@ pub fn chat_view(context: &CoreContext) -> ChatView {
             typing: typing_label(&names),
             quick_reactions: super::super::presentation::WT_QUICK_REACTIONS.to_vec(),
             held: chat.outbox.len() as u32,
+            message_max: WT_CHAT_MAX_LENGTH as u32,
         }
     })
 }

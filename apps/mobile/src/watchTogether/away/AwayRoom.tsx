@@ -1,8 +1,8 @@
 /**
  * LA SOIRÉE, HORS DU FILM : on range son accueil ou on lit une fiche, et le groupe parle. Un message reçu paraît en haut, dans du
  * verre — le visage, les mots, l'emoji ou le GIF —, un appui ouvre la conversation prête à écrire. Une pastille reste au-dessus de
- * la barre tant que la soirée dure. Rien dans Octave (on les retrouve en sortant), rien par-dessus une saisie. Règles : `awayPile`
- * et `awayPlaces` ; ce qui est lu ou non est au moteur.
+ * la barre tant que la soirée dure. Rien dans Octave (on les retrouve en sortant), rien par-dessus une saisie. L'app dit où elle
+ * est (`awayPlaces`) ; ce qui paraît, combien de temps, et ce qui se range dessous, le moteur en décide (`watch_together/around`).
  */
 import { memo, useEffect, useSyncExternalStore } from "react";
 import { StyleSheet, View } from "react-native";
@@ -11,7 +11,6 @@ import { usePathname } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCoreFeature } from "@tentacle-tv/api-client";
-import { isHomePath } from "@tentacle-tv/shared";
 import { useBootIntroLanded } from "@tentacle-tv/brand-intro-native";
 import { CountBadge, Glass, Icon, Press, SkinProvider, useKitSize } from "@/kit";
 import { TIME, timeTo, useCalm } from "@/kit/motion";
@@ -20,40 +19,58 @@ import { useKeyboardUp } from "@/kit/shell/keyboard";
 import { useSheetOpen } from "@/kit/shell/sheet/sheetStore";
 import { useShell } from "@/kit/shell/shellStore";
 import { readWhoGate, subscribeWhoGate } from "@/family/who/whoGate";
+import { useScreenReaderEnabled } from "@/hooks/useScreenReaderEnabled";
 import { setRoomSheet } from "../session/roomSheets";
-import { useRoomChat, useRoomSession } from "../session/roomStore";
+import { askRoom } from "../session/roomDoor";
+import { listenToRoom } from "../session/roomEvents";
+import { isHomePath, isWatching } from "../session/roomPaths";
+import { useRoomAround, useRoomChat, useRoomSession } from "../session/roomStore";
 import { AwayNoteCard } from "./AwayNoteCard";
 import { awayPlace } from "./awayPlaces";
 import { useDoorCarried } from "./doorStore";
-import { useAwayPile } from "./useAwayPile";
 
 const openChat = () => setRoomSheet("chat");
+const dismiss = () => void askRoom({ type: "aroundNoteDismiss" });
 
 export const AwayRoom = memo(function AwayRoom() {
   const inRoom = useRoomSession()?.isInGroup === true;
   const hasChat = useCoreFeature("watchTogether.chat");
-  // Sans soirée, rien n'est monté : ni écoute du clavier, ni mesure.
+  // Sans soirée, rien n'est monté : ni écoute du clavier, ni mesure. Le moteur, lui, sait toujours où est l'app.
+  usePlaceTold(inRoom && hasChat);
   return inRoom && hasChat ? <SkinProvider place="frame"><Away /></SkinProvider> : null;
 });
 
 function Away() {
   const chat = useRoomChat();
-  const selfId = useRoomSession()?.selfId ?? null;
   const landed = useBootIntroLanded();
   const home = useSyncExternalStore(subscribeWhoGate, readWhoGate, readWhoGate).phase === "closed";
   const path = usePathname();
-  const place = awayPlace(path, landed && home);
+  const { door } = awayPlace(path, landed && home);
   const carried = useDoorCarried() && isHomePath(path);
   // On écrit quelque part : rien ne passe par-dessus.
   const typing = useKeyboardUp();
   const sheet = useSheetOpen();
-  const { note, under, dismiss } = useAwayPile(chat, selfId, place.notes && !typing && chat?.open !== true);
+  const around = useRoomAround();
+  const note = around?.note ?? null;
   return (
     <>
-      {place.door && !typing && !sheet && !carried ? <Door unread={chat?.unread ?? 0} /> : null}
-      {note ? <AwayNoteCard note={note} under={under} onOpen={() => { dismiss(); openChat(); }} onDismiss={dismiss} /> : null}
+      {door && !typing && !sheet && !carried ? <Door unread={chat?.unread ?? 0} /> : null}
+      {note ? <AwayNoteCard note={note} under={around?.under ?? 0} onOpen={() => { dismiss(); openChat(); }} onDismiss={dismiss} /> : null}
     </>
   );
+}
+
+/** Où en est l'app, dit au moteur à chaque changement. `talks` : il y a un groupe et un chat. */
+function usePlaceTold(talks: boolean): void {
+  const landed = useBootIntroLanded();
+  const home = useSyncExternalStore(subscribeWhoGate, readWhoGate, readWhoGate).phase === "closed";
+  const typing = useKeyboardUp();
+  const reader = useScreenReaderEnabled();
+  const path = usePathname();
+  const notes = talks && awayPlace(path, landed && home).notes && !typing;
+  const watching = isWatching();
+  // À l'écoute d'abord : ce qu'il répond ne se redit pas.
+  useEffect(() => { void listenToRoom().then(() => askRoom({ type: "aroundPlace", place: { notes, watching, reader } })); }, [notes, watching, reader]);
 }
 
 const DOOR = 44;

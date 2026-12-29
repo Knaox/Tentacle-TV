@@ -37,18 +37,14 @@ export const HallAbout = memo(function HallAbout({ session, program, chatBeside,
   const hasChat = useCoreFeature("watchTogether.chat");
   const unread = useRoomChat()?.unread ?? 0;
 
-  const alone = (session.room?.members.length ?? 0) < 2;
-  // En direct, Jellyfin ne dit pas si quelqu'un regarde : ouvrir le titre le relance pour tous, là où le groupe en est.
-  const playing = session.live && session.transport !== "syncplay";
+  const { alone, rejoins, program: known, empty, start: launch } = session.hall;
   const start = async () => {
     setBusy(true);
-    await (playing ? doInRoom({ type: "sessionJoinPlayback" }) : launchForAll());
+    await (rejoins ? doInRoom({ type: "sessionJoinPlayback" }) : launchForAll());
     setBusy(false);
   };
   const find = () => (alone ? toast({ text: t("affinityNeedTwo"), icon: "users_three-regular" }) : openAffinityPage());
-  const words = program
-    ? t(playing ? (alone && session.mayInvite ? "roomAlone" : "roomHint") : alone && session.mayInvite ? "hallWaitingAlone" : "hallWaiting")
-    : t(session.waitingHidden ? "hallWaitingHidden" : alone ? "hallAskAlone" : "hallAskTogether");
+  const words = t((program ? known : empty) as "hallWaiting");
   return (
     <View>
       {session.invites.map((invite) => <InviteCard key={invite.inviteId} invite={invite} />)}
@@ -65,7 +61,7 @@ export const HallAbout = memo(function HallAbout({ session, program, chatBeside,
             kind="action" size="big" wide={!pad} icon="play-fill" busy={busy} disabled={program === undefined} onPress={() => void start()}
             onPressIn={() => { if (program) aimPlayer(program.id); }} testID="wt-hall-start"
           >
-            {t(playing ? "hallRejoin" : alone ? "startPlayback" : "hallStart")}
+            {t(launch as "hallStart")}
           </Button>
         )}
         <View style={pad ? st.rowPad : st.row}>

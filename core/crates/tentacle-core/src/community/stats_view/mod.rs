@@ -11,6 +11,7 @@ mod frieze_tests;
 pub mod page;
 pub mod posters;
 pub mod rhythm;
+pub mod sheet;
 #[cfg(test)]
 mod tests;
 

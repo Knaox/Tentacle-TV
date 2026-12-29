@@ -3,30 +3,30 @@ import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
-import { deviceTimeZone, type ViewingStatsPeriod } from "@tentacle-tv/shared";
 import { useConfirm } from "@/family/page/ConfirmSheet";
 import { Button, Icon, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll, toast } from "@/kit/shell";
 import { useServerUrl } from "@/providers/ServerUrlContext";
 import { shareLink } from "@/utils/shareLink";
 import { PeriodPicker } from "./PeriodPicker";
+import { deviceTimeZone, type Period } from "./periods";
 
 const PUBLIC = ["public_time", "public_profile", "public_tastes", "public_titles", "public_records", "public_loves"] as const;
 const PRIVATE = ["private_hours", "private_devices", "private_dates", "private_place", "private_list"] as const;
-interface MyShare { token?: string | null; period?: ViewingStatsPeriod | null }
+interface MyShare { token?: string | null; period?: Period | null }
 
-export function ShareSheet({ visible, onClose, period: shown }: { visible: boolean; onClose: () => void; period: ViewingStatsPeriod }) {
+export function ShareSheet({ visible, onClose, period: shown }: { visible: boolean; onClose: () => void; period: Period }) {
   const { t } = useTranslation(["statsShare", "stats"]);
   const { serverUrl } = useServerUrl();
   const mine = useCoreQuery(visible ? { domain: "community", type: "statsShareMine" } as const : null).data as MyShare | undefined;
-  const [draft, setDraft] = useState<ViewingStatsPeriod | null>(null);
+  const [draft, setDraft] = useState<Period | null>(null);
   const { ask, sheet } = useConfirm();
   const failed = (text: string) => toast({ text, icon: "warning_circle-regular", duration: 4200 });
-  const save = useCoreGesture({ ask: (period: ViewingStatsPeriod) => ({ domain: "community", type: "statsShareSave", period, timeZone: deviceTimeZone() }) });
+  const save = useCoreGesture({ ask: (period: Period) => ({ domain: "community", type: "statsShareSave", period, timeZone: deviceTimeZone() }) });
   const revoke = useCoreGesture({ ask: () => ({ domain: "community", type: "statsShareRevoke" }), done: () => toast({ text: t("revoked") }), refused: () => failed(t("revokeError")) });
   const live = mine?.token ?? null;
   const period = draft ?? mine?.period ?? shown;
-  const choose = (next: ViewingStatsPeriod) => {
+  const choose = (next: Period) => {
     setDraft(next);
     // Un lien déjà donné suit : même adresse, autre période.
     if (live) void save.run(next).then((answer) => (answer.ok ? toast({ text: t("periodSaved", { period: t(`period_${next}`) }) }) : failed(t("periodError"))));

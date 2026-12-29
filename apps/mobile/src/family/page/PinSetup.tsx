@@ -1,17 +1,20 @@
 /**
- * Poser, changer ou retirer un code : le même pavé qu'à « Qui regarde ? », un pas après l'autre. Le code ne se garde nulle
- * part ici : il part une fois, et le moteur dit s'il passe. En feuille, et dans le premier lancement.
+ * Poser, changer ou retirer un code : le même pavé qu'à « Qui regarde ? », un pas après l'autre. Le moteur tient ce qui se tape
+ * (`core/…/family/pin_setup.rs`) et l'envoie une fois ; ici, la touche et le dessin. En feuille, et dans le premier lancement.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useCoreEvent } from "@tentacle-tv/api-client";
+import type { PinSetupKey } from "@tentacle-tv/core/generated/PinSetupKey";
+import type { PinSetupView } from "@tentacle-tv/core/generated/PinSetupView";
 import { Button, Txt } from "@/kit";
+import { toast } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
-import type { FamilyIntent } from "../askFamily";
+import { useSay } from "@/utils/said";
+import { askFamily } from "../askFamily";
 import { PinDots } from "../who/PinDots";
 import { PinKeys } from "../who/PinKeys";
 import { useFamilyWords } from "./familyWords";
-import { erase, startPin, typeDigit, type PinEntry, type PinOrder, type PinStep } from "./pinEntry";
-import { useFamilyGesture } from "./useFamilyGesture";
 
 export interface PinSetupProps {
   /** Il y en a déjà un. */
@@ -23,78 +26,55 @@ export interface PinSetupProps {
   onBack: () => void;
 }
 
-type PinIntent = Extract<FamilyIntent, { type: "familySetOwnPin" | "familySetGuestPin" }>;
-
-const STEP_KEY: Readonly<Record<PinStep, string>> = {
-  current: "family:pin.currentLabel",
-  next: "familyWeb:pin.label",
-  again: "familyWeb:pin.confirmLabel",
-};
+/** Le temps que le moteur ouvre le pavé : celui d'un premier code. */
+const EMPTY: PinSetupView = { label: "", count: 0, refusals: 0, removing: false, sending: false, mismatch: false };
 
 export function PinSetup({ hasPin, guest, onDone, onBack }: PinSetupProps) {
-  const { t } = useFamilyWords();
-  // Un code d'invité se remplace sans l'ancien : c'est son gérant qui le pose.
-  const needsCurrent = hasPin && !guest;
-  const [entry, show] = useState(() => startPin(needsCurrent));
-  // Deux touches dans la même image : la seconde part de la première, pas de l'affichage.
-  const latest = useRef(entry);
-  const setEntry = useCallback((next: PinEntry) => { latest.current = next; show(next); }, []);
-  const [mismatch, setMismatch] = useState(false);
-  const [refusals, setRefusals] = useState(0);
-  const { run, pending, error, setError } = useFamilyGesture<PinIntent>({
-    inside: true,
-    done: (intent) => t(intent.next ? "familyWeb:pin.saved" : "familyWeb:pin.removed"),
-    onDone,
-  });
-  const restart = useCallback((removing = false) => setEntry(startPin(needsCurrent, removing)), [needsCurrent, setEntry]);
-  useEffect(() => { restart(); }, [restart]);
+  const { t, refusal } = useFamilyWords();
+  const { say } = useSay();
+  const [view, setView] = useState(EMPTY);
+  const [error, setError] = useState<string | null>(null);
+  const guestId = guest?.userId ?? null;
+  useCoreEvent("family", "pinSetup", (event) => setView(event.view));
+  useEffect(() => {
+    void askFamily({ domain: "family", type: "familyPinOpen", hasPin, guest: guestId }).then((opened) => { if (opened.ok) setView(opened.data); });
+    return () => void askFamily({ domain: "family", type: "familyPinClose" });
+  }, [hasPin, guestId]);
 
-  const send = useCallback(async ({ current, next }: PinOrder) => {
-    const result = await run(guest
-      ? { domain: "family", type: "familySetGuestPin", userId: guest.userId, next }
-      : { domain: "family", type: "familySetOwnPin", next, current });
-    if (result.ok) return;
-    setRefusals((n) => n + 1);
-    restart();
-  }, [run, guest, restart]);
-  const digit = useCallback((pressed: string) => {
-    if (pending) return;
+  const press = useCallback(async (key: PinSetupKey) => {
     setError(null);
-    const move = typeDigit(latest.current, pressed);
-    setMismatch(move.mismatch === true);
-    if (move.mismatch) {
+    const answer = await askFamily({ domain: "family", type: "familyPinPress", key });
+    if (!answer.ok) return setError(t("familyWeb:errors.generic"));
+    const { view: next, leave, done, refused } = answer.data;
+    setView(next);
+    if (next.mismatch) haptic("notice");
+    if (refused !== null) {
       haptic("notice");
-      setRefusals((n) => n + 1);
+      setError(await refusal(refused));
     }
-    setEntry(move.entry);
-    if (move.order) void send(move.order);
-  }, [pending, send, setEntry, setError]);
-  const rub = useCallback(() => setEntry(erase(latest.current)), [setEntry]);
-  const back = useCallback(() => {
-    setError(null);
-    setMismatch(false);
-    const { step, removing } = latest.current;
-    if (!removing && step === startPin(needsCurrent).step) onBack();
-    else restart();
-  }, [needsCurrent, onBack, restart, setError]);
-  const remove = () => {
-    setError(null);
-    if (guest) void send({ current: null, next: null });
-    else restart(true);
-  };
+    if (done !== null) {
+      haptic("success");
+      toast({ text: say(done) });
+      onDone();
+    }
+    if (leave) onBack();
+  }, [t, refusal, say, onDone, onBack]);
+  const digit = useCallback((digit: string) => void press({ kind: "digit", digit }), [press]);
+  const rub = useCallback(() => void press({ kind: "erase" }), [press]);
+  const back = useCallback(() => void press({ kind: "back" }), [press]);
 
   const words = useMemo(() => ({
     back: t("profilePicker:pin.back"), erase: t("profilePicker:pin.erase"), digit: (said: string) => t("profilePicker:pin.digit", { digit: said }),
   }), [t]);
-  const wrong = error ?? (mismatch ? t("familyWeb:pin.mismatch") : null);
-  const said = wrong ?? (pending ? t("profilePicker:pin.checking") : entry.removing ? t("familyMobile:page.pinRemoving") : "");
+  const wrong = error ?? (view.mismatch ? t("familyWeb:pin.mismatch") : null);
+  const said = wrong ?? (view.sending ? t("profilePicker:pin.checking") : view.removing ? t("familyMobile:page.pinRemoving") : "");
   return (
     <View style={st.entry}>
-      <Txt kind="strong" center>{t(STEP_KEY[entry.step])}</Txt>
-      <PinDots count={entry.digits.length} refusals={refusals} label={t("profilePicker:pin.progress", { count: entry.digits.length })} />
+      <Txt kind="strong" center>{say(view.label) || " "}</Txt>
+      <PinDots count={view.count} refusals={view.refusals} label={t("profilePicker:pin.progress", { count: view.count })} />
       <Txt kind="note" center tone={wrong ? "bad" : "ink3"} accessibilityLiveRegion="polite" style={st.said}>{said}</Txt>
-      <PinKeys size={58} gap={10} disabled={pending} onDigit={digit} onErase={rub} onBack={back} words={words} />
-      {hasPin && !entry.removing ? <Button kind="quiet" wide disabled={pending} onPress={remove}>{t("familyWeb:myPin.remove")}</Button> : null}
+      <PinKeys size={58} gap={10} disabled={view.sending} onDigit={digit} onErase={rub} onBack={back} words={words} />
+      {hasPin && !view.removing ? <Button kind="quiet" wide disabled={view.sending} onPress={() => void press({ kind: "remove" })}>{t("familyWeb:myPin.remove")}</Button> : null}
     </View>
   );
 }

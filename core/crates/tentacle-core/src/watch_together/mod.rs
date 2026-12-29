@@ -9,6 +9,7 @@
 
 pub mod affinity;
 mod answer;
+pub mod around;
 pub mod chat;
 pub mod chat_rate;
 pub mod clock_sync;
@@ -255,6 +256,9 @@ pub enum WatchTogetherIntent {
     Affinity {
         intent: affinity::AffinityIntent,
     },
+    /// LA SOIRÉE AUTOUR DU FILM (téléphone, tablette) : messages, ligne de l'accueil, listes relues.
+    #[serde(untagged)]
+    Around(around::AroundIntent),
 }
 
 #[cfg(test)]

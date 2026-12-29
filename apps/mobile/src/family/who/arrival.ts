@@ -7,14 +7,14 @@ import type { WhoTile } from "@tentacle-tv/core/generated/WhoTile";
 import { isCalm } from "@/kit/motion";
 import { toast } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
+import { isEvening } from "./evening";
 
 /** Le temps que le portrait remplisse l'écran, et que l'accueil se monte derrière lui. */
 const OPENING_MS = 460;
 const HELLO_MS = 320;
 
 function hello(name: string): string {
-  const hour = new Date().getHours();
-  return i18n.t(hour >= 18 || hour < 5 ? "familyMobile:who.evening" : "familyMobile:who.day", { name });
+  return i18n.t(isEvening() ? "familyMobile:who.evening" : "familyMobile:who.day", { name });
 }
 
 export function arrived(tile: Pick<WhoTile, "name">, leave: () => void): void {

@@ -1,37 +1,36 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import type { SheetTrait } from "@tentacle-tv/core/generated/SheetTrait";
 import { Icon, Title, Txt, useKitSize, type IconName } from "@/kit";
+import { useSay } from "@/utils/said";
 import { Block } from "./parts";
-import type { StatsView } from "./useStats";
-import { useStatsFormat } from "./useStatsFormat";
 
 const ICONS: Readonly<Record<string, IconName>> = {
+  genre: "film_strip-regular",
   nightOwl: "moon-regular", earlyBird: "sun-regular", weekend: "calendar_blank-regular", binger: "lightning-regular", regular: "repeat-regular", cinephile: "film_slate-regular",
   seriesAddict: "television-regular", animeFan: "sparkle-regular", loyal: "heart-regular", explorer: "compass-regular", vintage: "hourglass-regular", polyglot: "translate-regular", worldly: "globe-regular",
 };
 
 /** Votre profil de spectateur : le genre de prédilection, puis trois traits au plus, chacun avec le chiffre qui le justifie. */
-export const Persona = memo(function Persona({ view: { page } }: { view: StatsView }) {
-  const f = useStatsFormat();
+export const Persona = memo(function Persona({ traits }: { traits: readonly SheetTrait[] }) {
+  const { t } = useTranslation("stats");
+  const { say, sayAll } = useSay();
   const { pad } = useKitSize();
-  const genre = page.genres[0];
-  const traits = [
-    ...(genre ? [{ key: "genre", icon: "film_strip-regular" as IconName, title: genre.label, detail: `${f.t("favoriteGenre")}, ${f.t("favoriteGenreDetail", { share: genre.percent })}` }] : []),
-    ...page.badges.map((badge) => ({
-      key: badge.key, icon: ICONS[badge.key] ?? "star-regular" as IconName, title: f.t(`badge_${badge.key}`),
-      detail: f.t(`badgeDetail_${badge.key}`, { share: badge.share, count: badge.count, label: badge.label, duration: badge.duration }),
-    })),
-  ];
   if (traits.length === 0) return null;
   return (
-    <Block title={f.t("personaTitle")} note={f.t("personaHint")}>
+    <Block title={t("personaTitle")} note={t("personaHint")}>
       <View style={st.grid}>
-        {traits.map(({ key, icon, title, detail }) => (
-          <View key={key} accessible accessibilityLabel={`${title}. ${detail}`} style={[st.trait, pad && st.half]}>
-            <Icon name={icon} size={24} tone="key" />
-            <View style={st.words}><Title size="item">{title}</Title><Txt kind="note" tone="ink2">{detail}</Txt></View>
-          </View>
-        ))}
+        {traits.map((trait) => {
+          const title = say(trait.title);
+          const detail = sayAll(trait.detail, ", ");
+          return (
+            <View key={trait.key} accessible accessibilityLabel={`${title}. ${detail}`} style={[st.trait, pad && st.half]}>
+              <Icon name={ICONS[trait.key] ?? "star-regular"} size={24} tone="key" />
+              <View style={st.words}><Title size="item">{title}</Title><Txt kind="note" tone="ink2">{detail}</Txt></View>
+            </View>
+          );
+        })}
       </View>
     </Block>
   );

@@ -233,4 +233,6 @@ pub enum FamilyEvent {
     /// La Famille du compte a changé ailleurs (`family:update` du serveur) : une invitation, une réponse, un retrait. Ce qui s'en
     /// montre se périme avec (`freshness`) ; une affiche déjà jugée se juge de nouveau.
     Changed,
+    /// Le pavé où se pose un code : le code est parti (`pin_setup`).
+    PinSetup { view: super::pin_setup::PinSetupView },
 }
