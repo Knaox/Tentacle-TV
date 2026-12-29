@@ -59,6 +59,7 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::octave::door::offline_removal;
 use crate::session::SessionMode;
 
 /// Un appel de musique.
@@ -361,7 +362,19 @@ pub async fn run(context: &CoreContext, call: MusicCall) -> Result<Value, Refusa
     if let MusicCall::DuplicatePlaylist { id, name } = call {
         return duplicate::duplicate_playlist(context, provider, &id, &name).await;
     }
-    let mut answer = dispatch(context, provider, call).await?;
+    // Un titre qui part d'une playlist : sa copie gardée attend que l'avis « Annuler » soit passé.
+    let leaves = match &call {
+        MusicCall::RemoveEntry { id, .. } => Some(id.clone()),
+        _ => None,
+    };
+    if let Some(playlist) = &leaves {
+        offline_removal::hold(context, playlist);
+    }
+    let answer = dispatch(context, provider, call).await;
+    if let Some(playlist) = &leaves {
+        offline_removal::settle(context, playlist);
+    }
+    let mut answer = answer?;
     // L'état dit AUSSI qui rend la musique : la porte d'Octave dans les deux modes.
     if is_status && let Some(fields) = answer.as_object_mut() {
         fields.insert("provider".to_owned(), json!(provider));

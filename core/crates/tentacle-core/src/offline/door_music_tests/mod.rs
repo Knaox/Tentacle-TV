@@ -8,3 +8,4 @@ mod keep_up_launch;
 mod kit;
 mod octave_offline;
 mod owner;
+mod removal;

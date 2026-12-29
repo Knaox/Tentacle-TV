@@ -8,6 +8,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use serde_json::{Value, json};
 
+use super::offline_removal;
 use crate::context::CoreContext;
 use crate::octave::continuation::enrich::{self, EnrichState};
 use crate::octave::extension::{gestures, music_extension};
@@ -134,7 +135,9 @@ pub async fn read_playlists(
             }
             read_liked(context).await
         } else if let Some(id) = library_target(&collection.key) {
-            if only.is_some_and(|only| !only.contains(id)) || !externals_readable(collection, pending) {
+            // Un titre vient d'en partir et l'avis « Annuler » est encore là : elle se relira quand il aura passé.
+            let held = offline_removal::is_held(context, id);
+            if held || only.is_some_and(|only| !only.contains(id)) || !externals_readable(collection, pending) {
                 continue;
             }
             read_library_playlist(context, id, pending).await

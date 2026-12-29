@@ -19,6 +19,7 @@ mod offline;
 mod offline_collection;
 mod offline_keep;
 mod offline_live;
+pub(crate) mod offline_removal;
 mod offline_sync;
 mod offline_sync_auto;
 mod offline_sync_read;
@@ -344,9 +345,15 @@ pub enum OctaveIntent {
     OfflineSyncRun(Box<OfflineSyncRunAsk>),
     /// La tenue à jour tenue par le moteur : allumée (relevé complet), coupée, sa portée.
     OfflineSyncAuto(Box<OfflineSyncAutoAsk>),
-    /// Un geste de l'appareil a changé cette playlist : elle se relit après la rafale.
+    /// Un geste de l'appareil a changé cette playlist : elle se relit après la rafale. `removed` : les titres qu'il en a fait
+    /// partir (leurs clés), quand ce n'est pas `playlistRemove` qui l'a fait.
     #[serde(rename_all = "camelCase")]
-    OfflineSyncSignal { playlist_id: String },
+    OfflineSyncSignal {
+        playlist_id: String,
+        #[serde(default)]
+        #[ts(optional)]
+        removed: Option<Vec<String>>,
+    },
     /// L'import d'une playlist d'un autre service : ce qui est collé, le départ, le suivi.
     Import(Box<super::import::door::ImportAsk>),
     /// Les bornes de la transition douce, son défaut et sa clé de stockage.
@@ -613,8 +620,14 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
             offline_sync_auto::configure(context, *ask);
             OctaveAnswer::OfflineSyncAuto(true)
         }
-        OctaveIntent::OfflineSyncSignal { playlist_id } => {
-            offline_sync_auto::signal_playlist(context, &playlist_id);
+        OctaveIntent::OfflineSyncSignal { playlist_id, removed } => {
+            match removed.filter(|keys| !keys.is_empty()) {
+                Some(keys) => {
+                    offline_removal::note_gone(context, &playlist_id, keys);
+                    offline_removal::settle(context, &playlist_id);
+                }
+                None => offline_sync_auto::signal_playlist(context, &playlist_id),
+            }
             OctaveAnswer::OfflineSyncSignal(true)
         }
         OctaveIntent::PlaylistSharing => OctaveAnswer::PlaylistSharing(sharing::playlist_sharing(context).await),

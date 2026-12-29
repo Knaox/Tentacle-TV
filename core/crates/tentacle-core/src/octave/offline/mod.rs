@@ -11,6 +11,7 @@ pub mod kept;
 pub mod kept_renames;
 pub mod kept_track;
 mod ordered;
+pub mod removal_plan;
 pub mod rules;
 pub mod sync_pass;
 pub mod sync_plan;
