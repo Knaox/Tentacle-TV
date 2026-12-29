@@ -73,7 +73,7 @@ fn a_lot_is_drawn_measured_and_wiped_without_any_screen() {
     assert!(cards(&bench.events()).is_empty());
 
     bench.host.advance(1_000);
-    let ended = bench.deliver(file, &request, &vec![7; 100]);
+    let ended = bench.deliver(file, &request, &[7; 100]);
     bench.host.settle();
     let ended = [ended, bench.events()].concat();
     // La taille ne correspond pas : le moteur le dit, et le lot continue. Livré en entier, tout s'efface.

@@ -12,7 +12,7 @@ use crate::offline::runtime::follow::{self, OfflineFollowSetup, OfflineLiveFate}
 #[ts(export)]
 pub enum OfflineFollowIntent {
     /// Ce que l'app donne une fois, AVANT d'ouvrir le hors ligne ; de nouveau quand la langue ou un réglage change.
-    FollowTransfers { setup: OfflineFollowSetup },
+    FollowTransfers { setup: Box<OfflineFollowSetup> },
     /// Le natif : ce que le système a fait du dessin `drawing` (`offline/live`).
     LiveFate { drawing: i64, fate: OfflineLiveFate },
 }
@@ -28,7 +28,7 @@ pub enum OfflineFollowAnswer {
 pub fn handle(context: &CoreContext, intent: OfflineFollowIntent) -> OfflineFollowAnswer {
     match intent {
         OfflineFollowIntent::FollowTransfers { setup } => {
-            follow::set_up(context, setup);
+            follow::set_up(context, *setup);
             OfflineFollowAnswer::FollowTransfers(())
         }
         OfflineFollowIntent::LiveFate { drawing, fate } => {
