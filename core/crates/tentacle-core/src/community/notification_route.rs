@@ -34,6 +34,17 @@ pub fn web_route(kind: &str, ref_id: Option<&str>, target: &Value) -> Option<Str
     }
 }
 
+/// La route du TYPE sur un téléphone ou une tablette (`resolveNotificationRoute`, plateforme `mobile`) : le support n'y a qu'un
+/// écran (l'administrateur y voit tous les tickets), une liste partagée se lit dans « Ma liste ». `request_status` se résout
+/// au toucher, avec les extensions (`extensions::handheld::tap`).
+pub fn handheld_route(kind: &str, ref_id: Option<&str>) -> Option<String> {
+    let of_web = match kind {
+        "ticket_new" | "ticket_user_reply" | "ticket_user_closed" => "ticket_reply",
+        kind => kind,
+    };
+    web_route(of_web, ref_id, &Value::Null)
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -60,5 +71,22 @@ mod tests {
         );
         assert_eq!(web_route("library_added", None, &Value::Null), None);
         assert_eq!(web_route("request_status", Some("x"), &Value::Null), None);
+    }
+
+    #[test]
+    fn a_phone_has_one_support_screen() {
+        assert_eq!(
+            handheld_route("ticket_new", Some("t1")).as_deref(),
+            Some("/support?ticketId=t1")
+        );
+        assert_eq!(handheld_route("ticket_user_closed", None).as_deref(), Some("/support"));
+        assert_eq!(
+            handheld_route("watchlist_share", Some("x")).as_deref(),
+            Some("/watchlist")
+        );
+        assert_eq!(
+            handheld_route("library_added", Some("abc")).as_deref(),
+            Some("/media/abc")
+        );
     }
 }

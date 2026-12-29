@@ -6,7 +6,7 @@ import { FicheBar } from "@/components/detail/FicheBar";
 import { Gutter, SkinProvider } from "@/kit";
 import { ScreenScroll } from "@/kit/navigation";
 import { useViewLanguage } from "../view/client";
-import { askPagesAgain } from "./askPagesAgain";
+import { askListAgain } from "./askListAgain";
 import { PageWaiting } from "./PageBody";
 import { ViewTrouble } from "./ViewTrouble";
 
@@ -22,7 +22,7 @@ export const PagePending = memo(function PagePending({ code, chrome }: PagePendi
   const [trying, setTrying] = useState(false);
   const retry = useCallback(() => {
     setTrying(true);
-    void askPagesAgain(client, lang).finally(() => setTrying(false));
+    void askListAgain(client, lang).finally(() => setTrying(false));
   }, [client, lang]);
   return (
     <SkinProvider>

@@ -1,4 +1,4 @@
-/** Lire et écrire la valeur d'un champ sans rien croire : un texte, un nombre, un oui ou non, des choix, une plage. */
+/** MONTRER la valeur d'un champ sans rien croire : un texte, un nombre, un oui ou non, des choix, une plage. Ce qui part d'un formulaire, le moteur le dit (`useForm`). */
 import type { ViewField, ViewValue } from "../types";
 
 export const textOf = (value: ViewValue): string => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "");
@@ -27,25 +27,8 @@ export function rangeOf(value: ViewValue, { min, max }: Pick<Bounds, "min" | "ma
   return [Math.min(low, high), Math.max(low, high)];
 }
 
-export const isBlank = (value: ViewValue): boolean => value === null || (typeof value === "string" ? value.trim() === "" : Array.isArray(value) && value.length === 0);
-
 /** Un nombre écrit comme on le lit ici. */
 export function shownNumber(value: number, language: string): string {
   const text = String(Math.round(value * 100) / 100);
   return language.startsWith("fr") ? text.replace(".", ",") : text;
 }
-
-/** Ce qui part avec un envoi : un nombre tapé devient un nombre, un secret laissé vide ne part pas. */
-export function sentValues(fields: readonly ViewField[], edited: Readonly<Record<string, ViewValue>>): Record<string, ViewValue> {
-  const out: Record<string, ViewValue> = {};
-  for (const field of fields) {
-    const value = field.key in edited ? edited[field.key] : field.value;
-    if (field.kind === "secret" && isBlank(value)) continue;
-    out[field.key] = field.kind === "number" ? numberOf(value) : value;
-  }
-  return out;
-}
-
-/** Il manque une réponse obligatoire. Un secret déjà enregistré n'est pas à redonner. */
-export const missesOne = (fields: readonly ViewField[], edited: Readonly<Record<string, ViewValue>>): boolean =>
-  fields.some((field) => field.required && !field.secretSet && field.kind !== "toggle" && isBlank(field.key in edited ? edited[field.key] : field.value));

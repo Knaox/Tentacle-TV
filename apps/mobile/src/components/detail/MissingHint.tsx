@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from "react";
 import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useCoreGesture, useServerCapability } from "@tentacle-tv/api-client";
+import { useCoreFeature, useCoreGesture } from "@tentacle-tv/api-client";
 import type { LibraryFicheView } from "@tentacle-tv/core/generated/LibraryFicheView";
 import { Button, Panel, Txt } from "@/kit";
 import { toast } from "@/kit/shell";
@@ -14,7 +14,7 @@ const FOLLOW_UP_MS = [20_000, 60_000, 180_000];
 export const MissingHint = memo(function MissingHint({ view, reload }: { view: LibraryFicheView; reload: () => void }) {
   const { t } = useTranslation(["metadataHint", "titleMobile"]);
   const admin = useIsAdmin();
-  const known = useServerCapability("admin.libraryRescan");
+  const known = useCoreFeature("library.rescan");
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const rescan = useCoreGesture({

@@ -1,12 +1,11 @@
 import { useCallback } from "react";
 import { useRouter } from "expo-router";
-import { useTitleProvider } from "@/components/external/useExternalTitle";
-import { useOpenPluginHref } from "@/components/external/useOpenPluginHref";
+import { useTitleSource } from "@/components/external/useExternalTitle";
+import { openExtensionLink } from "@/extensionViews/pages/openExtension";
 
 /** Ouvre la page qu'une extension désigne (« choisir les saisons » chez elle). */
 export function useOpenExtensionPage(): (href: string) => void {
-  const { provider } = useTitleProvider();
-  const push = useOpenPluginHref(provider);
+  const source = useTitleSource();
   const router = useRouter();
-  return useCallback((href: string) => { if (provider) push(href); else router.push("/"); }, [provider, push, router]);
+  return useCallback((href: string) => { if (source) openExtensionLink(router, source, href); else router.push("/"); }, [source, router]);
 }
