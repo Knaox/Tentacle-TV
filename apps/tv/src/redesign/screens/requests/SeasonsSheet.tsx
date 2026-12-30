@@ -200,7 +200,7 @@ export const SeasonsSheet = memo(function SeasonsSheet({
 const styles = StyleSheet.create({
   list: { gap: ROW_GAP },
   scroll: { height: LIST_HEIGHT },
-  message: { ...text.body, paddingHorizontal: 20 },
+  message: { ...text.body, paddingHorizontal: 20, marginBottom: 14 },
   settled: { minHeight: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: 26 },
   settledTexts: { flex: 1 },
   settledLabel: { ...fonts.text[600], fontSize: 28, lineHeight: 38 },
