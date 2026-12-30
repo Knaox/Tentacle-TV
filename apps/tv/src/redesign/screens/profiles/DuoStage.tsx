@@ -18,8 +18,9 @@ import { ProfilePortrait, type PortraitSubject } from "./ProfilePortrait";
 export const DUO_LEFT = 140;
 export const DUO_WIDTH = 840;
 
+/** Ce qui se voit : la photo, sinon l'initiale et sa couleur. */
 const keyOf = (subject: PortraitSubject | null) =>
-  subject ? [subject.id, subject.uri ?? subject.name, subject.color ?? ""].join("|") : "";
+  subject ? [subject.id, subject.uri ?? `${subject.name}|${subject.color ?? ""}`].join("|") : "";
 
 const paint = (subject: PortraitSubject | null) =>
   subject ? <ProfilePortrait subject={subject} width={PORTRAIT_WIDTH} height={STAGE_SIZE.height} /> : null;

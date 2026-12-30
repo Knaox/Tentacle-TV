@@ -18,6 +18,7 @@ export * from "./knownProfiles";
 export * from "./profilesListingCache";
 export * from "./familyManage";
 export * from "./familyManageSheet";
+export * from "./guestColors";
 export * from "./profileRole";
 export * from "./revocationDrain";
 export * from "./authVerdict";

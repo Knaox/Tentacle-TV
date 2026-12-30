@@ -578,7 +578,8 @@ refus, PIN, son code PIN) ; applicateur
   (pavé rond depuis la 1.30.0 : trois touches par ligne, UNE section — BAS va
   à la ligne suivante, HAUT à l'aplomb) ; dans la gestion
   `manage:actions`, `manage:rows` (liste), `guest:nameBar`, `guest:colors`
-  (entrée déclarée : la couleur choisie, `guestColorsEntryKey`),
+  (entrée déclarée : la couleur choisie, `guestColorsEntryKey` ; six des
+  huit du contrat, `GUEST_COLORS`, la première libre retenue),
   `guest:actions`, `invite:searchBar`, `invite:results` (liste). Plus de
   guides qui mémorisent (retours d'essai du 2026-10-04 : on ne remontait
   plus à la recherche d'invitation).
