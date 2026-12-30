@@ -1,8 +1,8 @@
-import { memo, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { ScrollView, StyleSheet, Text } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import {
-  heroStripFirst, heroStripIndexOf, heroStripInView, heroStripKey, HERO_STRIP_VISIBLE, OPEN_CARD_MOTION, OPEN_CARD_PAST_OPACITY, openRowMounted,
+  heroStripFirst, heroStripIndexOf, heroStripInView, heroStripKey, HERO_STRIP_VISIBLE, OPEN_CARD_MOTION, openRowMounted,
 } from "@tentacle-tv/tv-core";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { CardFrame } from "../cards/CardFrame";
@@ -87,31 +87,33 @@ export const SceneStrip = memo(function SceneStrip({ items, shown, onPress, onLo
         contentContainerStyle={styles.line}
       >
         {items.slice(0, Math.max(mounted, Math.min(HEAD, count))).map((item, index) => (
-          <Seen key={item.id} on={heroStripInView(first, index)}>
-            <Rise index={SCENE_TEXT_PARTS + Math.min(index, HERO_STRIP_VISIBLE)}>
-              <Tile item={item} index={index} onPress={onPress} onLongPress={onLongPress} onFocus={focusTile} />
-            </Rise>
-          </Seen>
+          <Rise key={item.id} index={SCENE_TEXT_PARTS + Math.min(index, HERO_STRIP_VISIBLE)}>
+            <Tile item={item} index={index} seen={heroStripInView(first, index)} onPress={onPress} onLongPress={onLongPress} onFocus={focusTile} />
+          </Rise>
         ))}
       </ScrollView>
     </RiseGroup>
   );
 });
 
-/** Hors de l'écran, ou coupée par son bord, une vignette s'efface — jamais à zéro : tvOS ne la viserait plus. */
-function Seen({ on, children }: { on: boolean; children: ReactNode }) {
+/**
+ * Hors de l'écran, ou coupée par son bord, une vignette ne se voit plus du tout.
+ * Son DESSIN s'efface, jamais sa cible : tvOS ne vise pas une vue effacée, et
+ * DROITE doit trouver la suivante.
+ */
+function useSeen(on: boolean) {
   const reduced = useReducedMotion();
-  const target = on ? 1 : OPEN_CARD_PAST_OPACITY;
+  const target = on ? 1 : 0;
   const seen = useSharedValue(target);
   useLayoutEffect(() => {
     seen.value = motionTo(target, OPEN_CARD_MOTION.pastMs, reduced);
   }, [seen, target, reduced]);
-  const style = useAnimatedStyle(() => ({ opacity: seen.value }));
-  return <Animated.View collapsable={false} needsOffscreenAlphaCompositing={false} style={style}>{children}</Animated.View>;
+  return useAnimatedStyle(() => ({ opacity: seen.value }));
 }
 
-const Tile = memo(function Tile({ item, index, onPress, onLongPress, onFocus }: Pick<SceneStripProps, "onPress" | "onLongPress"> & { item: HeroStripItem; index: number; onFocus: (index: number) => void }) {
+const Tile = memo(function Tile({ item, index, seen, onPress, onLongPress, onFocus }: Pick<SceneStripProps, "onPress" | "onLongPress"> & { item: HeroStripItem; index: number; seen: boolean; onFocus: (index: number) => void }) {
   const { ink, ink3 } = useSkin();
+  const fade = useSeen(seen);
   const focusKey = heroStripKey(index);
   const onFocusChange = useCallback((focused: boolean) => {
     if (focused) onFocus(index);
@@ -132,16 +134,18 @@ const Tile = memo(function Tile({ item, index, onPress, onLongPress, onFocus }: 
       flightUri={item.imageUri}
       flightPalette={item.palette}
       frame={
-        <CardFrame width={STRIP.width} height={STRIP.height} radius={STRIP.radius} focused={focused} clip={false}>
-          {item.imageUri ? <CardPicture uri={item.imageUri} radius={STRIP.radius} /> : null}
-          {item.progress !== undefined ? <ProgressBar value={item.progress} style={styles.bar} /> : null}
-        </CardFrame>
+        <Animated.View needsOffscreenAlphaCompositing={false} style={fade}>
+          <CardFrame width={STRIP.width} height={STRIP.height} radius={STRIP.radius} focused={focused} clip={false}>
+            {item.imageUri ? <CardPicture uri={item.imageUri} radius={STRIP.radius} /> : null}
+            {item.progress !== undefined ? <ProgressBar value={item.progress} style={styles.bar} /> : null}
+          </CardFrame>
+        </Animated.View>
       }
     >
-      <View style={styles.label}>
+      <Animated.View needsOffscreenAlphaCompositing={false} style={[styles.label, fade]}>
         <Text style={[styles.title, { color: ink }]} numberOfLines={1}>{item.title}</Text>
         {item.note ? <Text style={[styles.note, { color: ink3 }]} numberOfLines={1}>{item.note}</Text> : null}
-      </View>
+      </Animated.View>
     </CardShell>
   );
 });
