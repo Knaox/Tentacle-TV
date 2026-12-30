@@ -212,16 +212,6 @@ export default {
   // télécommande, un pouce qui coulisse ne veut rien dire.
   reglageActive: "Activé",
   reglageDesactive: "Désactivé",
-  // Réglage d'appareil Android TV (TVDevicePlaybackSection) : le tunneling ExoPlayer.
-  exoTunnelingLabel: "Décodage tunnelisé",
-  exoTunnelingHint:
-    "Le décodeur et l'affichage travaillent directement ensemble, sans passer par l'application : l'image et le son se recalent mieux, et le boîtier chauffe moins. Certains appareils le supportent mal — image noire, ou image figée quand on met en pause pour se déplacer dans le film. Si quelque chose cloche, éteignez-le. Le changement prend effet à la lecture suivante.",
-
-  // Réglage d'appareil Android TV : la bascule de fréquence d'affichage.
-  exoMatchFrameRateLabel: "Adapter la fréquence d'affichage",
-  exoMatchFrameRateHint:
-    "Le téléviseur passe à la cadence du film (24 Hz pour la plupart des films) : les travellings sont parfaitement fluides, sans le léger saccadé d'un film à 24 images par seconde affiché en 60 Hz. En contrepartie, l'écran reste noir une à trois secondes au lancement, le temps que le téléviseur change de mode. Le changement prend effet à la lecture suivante.",
-
   // L'aperçu vivant du panneau avancé : la vraie pilule du lecteur, montée dans
   // un cadre qui imite l'image. Voir `settings/PlaybackPreview.tsx`.
   previewTitle: "Aperçu",
@@ -373,59 +363,30 @@ export default {
   // Réglages du téléviseur (refonte) : la confirmation à double appui, et
   // l'aperçu des deux verres sous l'interrupteur Liquid Glass.
   tvPressAgainToConfirm: "Appuyez de nouveau sur OK pour confirmer.",
-  glassClassic: "Verre classique",
   glassCurrent: "Actuel",
 
   // Réglage « Navigation » d'Apple TV : ce que montre la barre de gauche, et
   // dans quel ordre. Les entrées sont féminines (« une entrée masquée »).
   sectionNavigation: "Navigation",
   navigationTitle: "La barre de navigation",
-  navigationCaption:
-    "Choisissez ce qui paraît dans la barre de gauche, et dans quel ordre. Rechercher, l'accueil et votre profil y restent toujours.",
-  navigationShown: "Affichée",
-  navigationHidden: "Masquée",
   navigationMoveHint: "OK : déplacer",
   navigationMovingHint: "Haut, bas : déplacer · OK : poser",
-  navigationResetOrder: "Ordre par défaut",
-  navigationCount: "{{shown}} sur {{total}} affichées",
-  navigationAllShown: "Tout est affiché",
 
   // Le réglage « Avance rapide » (Apple TV, onglet Lecture) : ce que fait le
   // décompte lancé quand on lâche la télécommande pendant une avance rapide.
   // Réglage du profil, rangé sur le téléviseur.
-  scrubCountdownTitle: "Avance rapide",
-  scrubCountdownCaption: "Pendant une avance rapide, un décompte part dès que vous lâchez la télécommande. Ce réglage est propre à votre profil sur ce téléviseur.",
-  scrubCountdownEndLabel: "À la fin du décompte",
-  scrubCountdownReturn: "Revenir où j'étais",
-  scrubCountdownResume: "Reprendre à la nouvelle position",
-  scrubCountdownDelayLabel: "Délai",
   scrubCountdownDelay: "{{seconds}} s",
-  scrubCountdownReturnHint: "Sans geste pendant {{seconds}} s, la lecture revient où vous étiez. OK lit aussitôt à la nouvelle position ; en pause, rien ne part seul.",
-  scrubCountdownResumeHint: "Sans geste pendant {{seconds}} s, la lecture reprend à la nouvelle position. Retour revient où vous étiez ; en pause, rien ne part seul.",
   // Mode Lite (Android TV) : le rendu des appareils peu puissants.
-  liteModeTitle: "Mode Lite",
-  liteModeCaption: "Des effets plus sobres pour les appareils peu puissants : mêmes écrans, mêmes gestes, une interface plus fluide.",
-  liteModeAuto: "Automatique",
-  liteModeDetected: "Détecté : {{reason}}",
-  liteModeForced: "Imposé par une propriété de débogage de l'appareil.",
-  liteModeReloadHint: "Un changement relance l'interface ; vous restez connecté.",
   liteReasonLowRamDevice: "appareil à mémoire limitée — mode Lite conseillé.",
   liteReasonLowRam: "mémoire de 2 Go ou moins — mode Lite conseillé.",
   liteReasonWeakCores: "processeur peu puissant ({{detail}}) — mode Lite conseillé.",
   liteReasonSlowBench: "le test de performance conseille le mode Lite.",
   liteReasonCapable: "appareil assez puissant pour le rendu complet.",
   liteReasonUnknown: "capacités non lues — rendu complet.",
-  liteTierLite: "Mode Lite",
-  liteTierNormal: "Rendu complet",
   // Taille des cartes (Apple TV, Android TV) : un réglage de l'appareil.
-  cardSizeTitle: "Taille des cartes",
-  cardSizeCaption: "Plus ou moins de titres par rangée, sur tous les écrans. Le changement s'applique aussitôt.",
   cardSizeSmall: "Petite",
   cardSizeNormal: "Normale",
   cardSizeLarge: "Grande",
-  cardSizeSmallHint: "Un peu plus petites : plus de titres à l'écran, une colonne de plus dans les bibliothèques.",
-  cardSizeNormalHint: "La taille d'origine.",
-  cardSizeLargeHint: "Grandes, comme sur Netflix : moins de titres à l'écran, des images mieux mises en valeur.",
   // « Vous regardez encore ? » — un réglage du COMPTE, le même sur tous les appareils.
   stillWatchingTitle: "Demander si vous regardez encore",
   stillWatchingHint: "Après un long moment sans toucher à rien, la lecture vous le demande, puis se met en pause si personne ne répond. Réglé ici, il vaut sur tous vos appareils.",

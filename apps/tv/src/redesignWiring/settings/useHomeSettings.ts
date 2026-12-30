@@ -23,8 +23,7 @@ interface FavoriteTitle {
 }
 
 /**
- * L'onglet « Personnalisation » des téléviseurs : la source du bandeau
- * principal, réglage du COMPTE gardé par le serveur (`useHomeLayout`), écrit
+ * Réglages › Accueil : la source du bandeau principal, réglage du COMPTE gardé par le serveur (`useHomeLayout`), écrit
  * en « lire avant d'écrire » (`useSaveHomeLayoutPatch` : seul `heroMode` /
  * `heroFixedItemId` change, un autre appareil qui écrit au même moment n'est
  * pas écrasé). Les sources proposées sont celles que CE serveur sait servir
@@ -88,7 +87,7 @@ export function useHomeSettings(active: boolean) {
     if (!picking || !favorites.data?.length) return null;
     return {
       title: t("heroFixedPickTitle"),
-      context: t("heroFixedPickContext"),
+      note: t("heroFixedPickContext"),
       options: (favorites.data ?? []).map((item) => ({ value: item.Id, label: item.Name })),
       selected: layout?.heroFixedItemId ?? "",
     };
@@ -104,8 +103,6 @@ export function useHomeSettings(active: boolean) {
     home,
     choiceList,
     onSelectHeroMode: selectHeroMode,
-    onChangeFixedTitle: useCallback(() => setPicking(true), []),
-    onToggleTrendingNow: trendingNow.setEnabled,
     onChoose: chooseFixed,
     closeChoices,
   };

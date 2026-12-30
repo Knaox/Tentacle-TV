@@ -7,7 +7,7 @@
   "scenarios": [
     {
       "id": "reglages-onglets",
-      "title": "Réglages : entrée sur l'onglet affiché ; le focus seul ne change pas d'onglet ; GAUCHE depuis le panneau revient à l'onglet AFFICHÉ",
+      "title": "Réglages : entrée sur l'onglet affiché ; passer sur un onglet le MONTRE ; GAUCHE depuis le panneau revient à l'onglet AFFICHÉ",
       "rules": [
         "RG-1",
         "RG-2",
@@ -35,21 +35,14 @@
           }
         },
         {
-          "do": "down",
-          "expect": {
-            "focus": "settings:tab:playback"
-          },
-          "why": "survolé, pas montré"
-        },
-        {
           "do": "right",
           "expect": {
             "focus": "settings:changeServer"
           },
-          "why": "le panneau de l'onglet AFFICHÉ (Compte), premier élément"
+          "why": "le panneau Compte, premier élément"
         },
         {
-          "do": "right",
+          "do": "down",
           "expect": {
             "focus": "settings:logout"
           }
@@ -57,20 +50,14 @@
         {
           "do": "left",
           "expect": {
-            "focus": "settings:changeServer"
-          }
-        },
-        {
-          "do": "left",
-          "expect": {
             "focus": "settings:tab:account"
           },
-          "why": "l'onglet affiché, jamais celui qu'on survolait"
+          "why": "l'onglet affiché"
         },
         {
           "do": "right",
           "expect": {
-            "focus": "settings:changeServer"
+            "focus": "settings:logout"
           },
           "why": "le panneau rend l'élément quitté"
         },
@@ -82,29 +69,29 @@
         },
         {
           "do": "down",
-          "expect": {
-            "focus": "settings:tab:playback"
-          }
-        },
-        {
-          "do": "select",
           "settleMs": 900,
           "expect": {
             "focus": "settings:tab:playback"
           },
-          "why": "OK montre l'onglet"
+          "why": "visé, donc montré (tv-core settingsTabOnFocus)"
         },
         {
           "do": "right",
-          "why": "le panneau Lecture, premier élément (relevé)"
+          "expect": {
+            "focus": "settings:preset"
+          },
+          "why": "le panneau Lecture, sans OK, premier élément"
         },
         {
           "do": "down",
-          "why": "la liste : la ligne voisine, au plus proche (relevé)"
+          "why": "la liste : la ligne voisine (relevé)"
         },
         {
           "do": "left",
-          "why": "relevé : l'onglet affiché si rien n'est à gauche dans le panneau"
+          "expect": {
+            "focus": "settings:tab:playback"
+          },
+          "why": "rien n'est à gauche dans le panneau : l'onglet affiché"
         },
         {
           "do": "left",
@@ -115,7 +102,7 @@
     },
     {
       "id": "reglages-double-appui",
-      "title": "Compte : le premier OK arme « Changer de serveur », quitter le bouton désarme ; aucun déjumelage exécuté",
+      "title": "Compte : le premier OK arme « Serveur » (en changer), quitter la ligne désarme ; aucun déjumelage exécuté",
       "rules": [
         "RG-6"
       ],
@@ -141,21 +128,20 @@
         {
           "do": "right",
           "expect": {
-            "focus": "settings:changeServer",
-            "label": "Changer de serveur"
+            "focus": "settings:changeServer"
           }
         },
         {
           "do": "select",
           "expect": {
             "focus": "settings:changeServer",
-            "label": "Confirmer — Changer de serveur",
+            "label": "Confirmer le changement de serveur",
             "writes": []
           },
           "why": "armé, rien d'exécuté"
         },
         {
-          "do": "right",
+          "do": "down",
           "expect": {
             "focus": "settings:logout",
             "label": "Déjumeler cet appareil"
@@ -171,14 +157,13 @@
           }
         },
         {
-          "do": "left",
+          "do": "up",
           "expect": {
-            "focus": "settings:changeServer",
-            "label": "Changer de serveur"
+            "focus": "settings:changeServer"
           }
         },
         {
-          "do": "right",
+          "do": "down",
           "expect": {
             "focus": "settings:logout",
             "label": "Déjumeler cet appareil"
@@ -190,7 +175,7 @@
     },
     {
       "id": "reglages-liste-de-choix",
-      "title": "Lecture : une préférence de bibliothèque ouvre sa liste de choix sur la valeur retenue ; Menu la ferme et rend la tuile",
+      "title": "Langues : une piste de bibliothèque ouvre son volet sur la valeur retenue ; Menu le ferme et rend la ligne",
       "rules": [
         "RG-4",
         "RG-11",
@@ -207,7 +192,7 @@
           "select",
           "wait:5",
           "down",
-          "select",
+          "down",
           "wait:2"
         ]
       },
@@ -215,25 +200,23 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "settings:tab:playback"
+            "focus": "settings:tab:languages"
           }
         },
         {
           "do": "right",
-          "why": "le panneau Lecture, premier élément (relevé)"
+          "expect": {
+            "focus": "settings:language"
+          },
+          "why": "le panneau Langues, premier élément"
         },
         {
-          "do": [
-            "down",
-            "down",
-            "down",
-            "down"
-          ],
+          "do": "down",
           "settleMs": 900,
           "expect": {
             "focus": "settings:lib:0:audio"
           },
-          "why": "la première préférence de bibliothèque — appuis comptés : un appui maintenu s'arrête où sa vitesse le mène ; depuis T1, les deux lignes de l'avance rapide (issue, délai) précèdent la langue"
+          "why": "la première piste de la première bibliothèque"
         },
         {
           "do": "select",
@@ -253,14 +236,14 @@
             "panel": "closed",
             "focus": "settings:lib:0:audio"
           },
-          "why": "rien de choisi ; la tuile reprend le focus"
+          "why": "rien de choisi ; la ligne reprend le focus"
         }
       ],
       "why": "Réglages atteints par le rail, comme l'utilisateur : GAUCHE ouvre le rail (ou, si l'accueil encore en chargement y a laissé le focus — B7 de T4 —, mène déjà au profil), GAUCHE dans le rail mène au profil et y reste, OK ouvre les réglages, puis OK montre l'onglet voulu. Ouverts par une navigation directe, ils n'ont aucun focus à la référence (B8)"
     },
     {
       "id": "reglages-navigation-deplacer",
-      "title": "Navigation : OK soulève une entrée, BAS la déplace, Retour annule (l'entrée et le focus reviennent) ; poser puis « Ordre par défaut »",
+      "title": "Navigation : OK masque puis remontre une entrée ; maintenir OK la soulève, BAS la déplace, Retour annule ; poser, puis « Ordre par défaut »",
       "rules": [
         "RG-7",
         "RG-8",
@@ -282,7 +265,7 @@
           "down",
           "down",
           "down",
-          "select",
+          "down",
           "wait:2"
         ]
       },
@@ -298,14 +281,28 @@
           "expect": {
             "focus": "settings:nav:0"
           },
-          "why": "ordre par défaut, rien de masqué : la première ligne"
+          "why": "la première ligne"
         },
         {
           "do": "select",
           "expect": {
             "focus": "settings:nav:0"
           },
-          "why": "soulevée"
+          "why": "masquée, elle garde sa place"
+        },
+        {
+          "do": "select",
+          "expect": {
+            "focus": "settings:nav:0"
+          },
+          "why": "remontrée"
+        },
+        {
+          "do": "hold:1.5",
+          "expect": {
+            "focus": "settings:nav:0"
+          },
+          "why": "soulevée ; relâcher OK ne masque rien"
         },
         {
           "do": "down",
@@ -313,13 +310,6 @@
             "focus": "settings:nav:1"
           },
           "why": "l'entrée soulevée suit le focus"
-        },
-        {
-          "do": "right",
-          "expect": {
-            "focus": "settings:nav:1"
-          },
-          "why": "la pastille de la ligne est verrouillée pendant le déplacement"
         },
         {
           "do": "menu",
@@ -331,7 +321,7 @@
           "why": "annulé : l'entrée revient à sa case, le focus avec elle"
         },
         {
-          "do": "select",
+          "do": "hold:1.5",
           "expect": {
             "focus": "settings:nav:0"
           }
@@ -348,20 +338,23 @@
           "expect": {
             "focus": "settings:nav:1"
           },
-          "why": "posée : l'ordre est enregistré, « Ordre par défaut » paraît"
+          "why": "posée : l'ordre est enregistré, rien n'est masqué"
         },
         {
-          "do": "holdup:2",
+          "do": "holddown:2",
           "settleMs": 900,
-          "why": "jusqu'aux boutons du haut (relevé)"
+          "expect": {
+            "focus": "settings:nav:resetOrder"
+          },
+          "why": "les boutons, sous la liste"
         },
         {
           "do": "select",
           "settleMs": 900,
           "expect": {
-            "focus": "settings:nav:0"
+            "focus": "settings:nav:resetOrder"
           },
-          "why": "« Ordre par défaut » disparaît sous le doigt : la première ligne"
+          "why": "« Ordre par défaut » reste là, le focus aussi"
         }
       ],
       "why": "Réglages atteints par le rail, comme l'utilisateur : GAUCHE ouvre le rail (ou, si l'accueil encore en chargement y a laissé le focus — B7 de T4 —, mène déjà au profil), GAUCHE dans le rail mène au profil et y reste, OK ouvre les réglages, puis OK montre l'onglet voulu. Ouverts par une navigation directe, ils n'ont aucun focus à la référence (B8)"
