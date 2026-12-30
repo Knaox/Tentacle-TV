@@ -5,17 +5,19 @@ import { rulerAimAfter, rulerReading, scaleAimOf, type RulerAim } from "@tentacl
 import { useForcedFocusKey } from "../../focus/focusPreview";
 import { Icon } from "../../icons/Icon";
 import { RatingStars } from "../../rating/RatingStars";
-import { colors, fonts, text } from "../../theme/tokens";
+import { useRemoteHints } from "../../remote/remoteHints";
+import { DANGER_INK } from "../../skin/skin";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts, text } from "../../theme/tokens";
 import { RatingRuler } from "./RatingRuler";
 import type { SheetRatingModel } from "./sheetTypes";
-import { useRemoteHints } from "../../remote/remoteHints";
 
 /**
- * La note, dans le grand panneau : les étoiles en GRAND (demi-étoiles
- * comprises, au rose de la marque) et « 7/10 » — la valeur visée sur
- * l'échelle, sinon la note posée —, une ligne qui dit ce que fera OK
- * (« Noter 7 sur 10 », « Votre note actuelle », « Retirer votre note »),
- * puis l'échelle horizontale (`RatingRuler`) et sa légende.
+ * La note, dans le volet (artefact « Mue TV », `panneau`) : « Votre note » et
+ * sa valeur en grand — la valeur visée sur l'échelle, sinon la note posée —,
+ * les étoiles (demi-étoiles comprises, dans la couleur vive), une ligne qui
+ * dit ce que fera OK (« Noter 7 sur 10 », « Votre note actuelle », « Retirer
+ * votre note »), puis l'échelle horizontale (`RatingRuler`) et sa légende.
  *
  * Vue pure : la valeur visée vient du focus de l'échelle (natif, ou figé au
  * banc) ; ce qu'elle dit de la note est la règle de tv-core
@@ -45,6 +47,7 @@ export const RatingPanel = memo(function RatingPanel({
 }) {
   const { t } = useTranslation();
   const hints = useRemoteHints();
+  const skin = useSkin();
   const [nativeAim, setNativeAim] = useState<RulerAim | null>(null);
   const forced = useForcedFocusKey();
   const aim = forced !== null ? scaleAimOf(forced) : nativeAim;
@@ -58,29 +61,31 @@ export const RatingPanel = memo(function RatingPanel({
   const line = LINES[reading.line](t, aim, current);
 
   return (
-    <View style={styles.block}>
-      <Text style={text.kicker}>{t("reco:yourRating")}</Text>
-      <View style={styles.value}>
-        <RatingStars score={reading.stars} size={54} gap={8} dim={reading.dim} />
-        <Text style={styles.big}>{big}</Text>
+    <View>
+      <View style={styles.block}>
+        <View style={styles.head}>
+          <Text style={[styles.label, { color: skin.ink }]}>{t("reco:yourRating")}</Text>
+          <Text style={[text.d2, styles.big, { color: skin.ink }]}>{big}</Text>
+        </View>
+        <RatingStars score={reading.stars} size={50} gap={10} fill={skin.key} outline={skin.fill2} dim={reading.dim} />
+        <Text style={[styles.line, { color: reading.line === "remove" ? DANGER_INK : skin.ink2 }]} numberOfLines={1}>{line}</Text>
       </View>
-      <Text style={[styles.line, reading.line === "remove" && styles.danger]} numberOfLines={1}>{line}</Text>
       <RatingRuler current={current} pending={pending} aim={aim} width={width} onAim={onAim} onRate={onRate} />
       <View style={styles.hint}>
-        <Icon name="chevronLeft" size={22} color={colors.textTertiary} strokeWidth={2.4} />
-        <Icon name="chevronRight" size={22} color={colors.textTertiary} strokeWidth={2.4} />
-        <Text style={styles.hintText}>{t(hints.ratingRuler)}</Text>
+        <Icon name="chevronLeft" size={22} color={skin.ink3} />
+        <Icon name="chevronRight" size={22} color={skin.ink3} />
+        <Text style={[styles.hintText, { color: skin.ink3 }]}>{t(hints.ratingRuler)}</Text>
       </View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  block: { alignItems: "center", gap: 10 },
-  value: { flexDirection: "row", alignItems: "center", gap: 28, minHeight: 72 },
-  big: { ...fonts.extrabold, fontSize: 60, lineHeight: 70, color: colors.text, fontVariant: ["tabular-nums"], minWidth: 170 },
-  line: { ...fonts.semibold, fontSize: 26, lineHeight: 32, color: colors.textSecondary, minHeight: 32, marginBottom: 6 },
-  danger: { color: colors.errorFg },
-  hint: { flexDirection: "row", alignItems: "center", gap: 2 },
-  hintText: { ...fonts.medium, fontSize: 22, color: colors.textTertiary, marginLeft: 8 },
+  block: { paddingHorizontal: 20, gap: 12, alignItems: "flex-start" },
+  head: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  label: { ...fonts.bold, fontSize: 28, lineHeight: 40 },
+  big: { fontVariant: ["tabular-nums"] },
+  line: { ...fonts.semibold, fontSize: 25, lineHeight: 34, minHeight: 34, marginBottom: 8 },
+  hint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, marginTop: 6 },
+  hintText: { ...fonts.medium, fontSize: 23, lineHeight: 30, marginLeft: 8 },
 });

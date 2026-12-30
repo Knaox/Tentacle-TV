@@ -1,7 +1,7 @@
 import type { useJellyfinClient } from "@tentacle-tv/api-client";
 import { resolveBannerImage, resolveLogoImage, resolvePosterImage, type MediaItem } from "@tentacle-tv/shared";
 import { NEUTRAL_PALETTE, paletteFromBlurHash, type ArtworkPalette } from "../../redesign/color/artworkPalette";
-import { RENDER } from "../../redesign/render/renderProfile";
+import { DEVICE_TIER, RENDER } from "../../redesign/render/renderProfile";
 
 /**
  * Les images et la lumière d'une œuvre, telles que les vues de la refonte les
@@ -22,6 +22,8 @@ const { landscapeWidth: LANDSCAPE_WIDTH, posterHeight: POSTER_HEIGHT } = RENDER.
 export const POSTER_FALLBACK_LANDSCAPE_WIDTH = 640;
 const LOGO_WIDTH = 400;
 const BACKDROP_WIDTH = 1280;
+/** Le fond de la SCÈNE (Accueil, « Pour vous »), plein cadre : 1920 ; en Lite, il garde sa taille. */
+export const SCENE_BACKDROP_WIDTH = DEVICE_TIER === "lite" ? BACKDROP_WIDTH : 1920;
 
 /** L'empreinte floue d'une image de l'item — `ImageBlurHashes` n'est pas dans
  *  le type partagé, mais Jellyfin la joint à toute réponse qui porte des images. */
@@ -99,13 +101,13 @@ export function logoUriOf(client: ImageClient, item: MediaItem): string | undefi
   return logo ? client.getImageUrl(logo.id, "Logo", { width: LOGO_WIDTH, tag: logo.tag }) : undefined;
 }
 
-/** Le grand fond d'une œuvre (héros), le sien sinon celui de sa série. */
-export function backdropUriOf(client: ImageClient, item: MediaItem): string | undefined {
+/** Le grand fond d'une œuvre (la carte ouverte, la scène), le sien sinon celui de sa série. */
+export function backdropUriOf(client: ImageClient, item: MediaItem, width: number = BACKDROP_WIDTH): string | undefined {
   const own = item.BackdropImageTags?.[0];
-  if (own) return client.getImageUrl(item.Id, "Backdrop", { width: BACKDROP_WIDTH, quality: 85, tag: own });
+  if (own) return client.getImageUrl(item.Id, "Backdrop", { width, quality: 85, tag: own });
   const parentTag = item.ParentBackdropImageTags?.[0];
   const parentId = item.ParentBackdropItemId ?? item.SeriesId;
-  if (parentTag && parentId) return client.getImageUrl(parentId, "Backdrop", { width: BACKDROP_WIDTH, quality: 85, tag: parentTag });
+  if (parentTag && parentId) return client.getImageUrl(parentId, "Backdrop", { width, quality: 85, tag: parentTag });
   return undefined;
 }
 

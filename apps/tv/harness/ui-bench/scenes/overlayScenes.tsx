@@ -9,7 +9,7 @@ import { SessionMessages } from "../../../src/redesign/screens/overlays/SessionM
 import type { BenchData } from "../data/benchData";
 import { ADMIN_MESSAGES, SCREEN_ERROR_DETAIL } from "../data/overlayModels";
 import { navOf } from "../data/screenModels";
-import { DEV_SERVER, heroPaletteOf } from "../data/settingsModels";
+import { DEV_SERVER } from "../data/settingsModels";
 import { HOME_SCENES } from "./homeScenes";
 import type { BenchScene } from "./types";
 
@@ -107,7 +107,6 @@ export const OVERLAY_SCENES: BenchScene[] = [
     render: (data) => (
       <ScreenErrorView
         nav={navOf(data, "Recommendations")}
-        palette={heroPaletteOf(data)}
         detail={SCREEN_ERROR_DETAIL}
       />
     ),
@@ -124,7 +123,7 @@ export const OVERLAY_SCENES: BenchScene[] = [
     label: "Chargement d'un écran (squelette)",
     render: (data) => {
       const library = firstLibrary(data);
-      return <ScreenSkeleton nav={navOf(data, library ? `Library_${library.id}` : "Home")} palette={heroPaletteOf(data)} />;
+      return <ScreenSkeleton nav={navOf(data, library ? `Library_${library.id}` : "Home")} />;
     },
   },
 ];
