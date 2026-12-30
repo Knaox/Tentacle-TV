@@ -36,20 +36,22 @@ export function rulerCenterIndex(aim: RulerAim | null, current: number | null): 
   return (typeof aim === "number" ? aim : current ?? RATING_ENTRY) - 1;
 }
 
-/** Ce que le volet dit de la note. */
-export interface RulerReading {
-  /** La note écrite en grand et en étoiles, sur 10 ; `null` : « … », cinq étoiles éteintes. */
-  score: number | null;
-  /** Ce qui la nomme : « Votre note », « Votre note, enregistrée » (le cran montré est celui qui est
-   *  posé), « Pas encore noté » (le retrait visé, plus rien à retirer). */
-  label: "yours" | "saved" | "unrated";
+/** La note écrite en grand et en étoiles, sur 10 : le cran du centre ; `null` : « … », cinq étoiles éteintes. */
+export function rulerScore(aim: RulerAim | null, current: number | null, pending: boolean): number | null {
+  if (pending || aim === "remove") return null;
+  return aim ?? current ?? RATING_ENTRY;
 }
 
-export function rulerReading(aim: RulerAim | null, current: number | null, pending: boolean): RulerReading {
-  if (pending) return { score: null, label: "yours" };
-  if (aim === "remove") return { score: null, label: current === null ? "unrated" : "yours" };
-  const score = aim ?? current ?? RATING_ENTRY;
-  return { score, label: score === current ? "saved" : "yours" };
+/**
+ * Ce qui nomme la note : « Votre note » à l'ouverture, « Votre note,
+ * enregistrée » après un OK sur un cran, « Pas encore noté » après un OK sur
+ * le retrait. C'est le dernier geste VALIDÉ : la visée n'y change rien.
+ */
+export type RulerLabel = "yours" | "saved" | "unrated";
+
+/** Le nom de la note après un OK (`null` : le retrait). */
+export function rulerLabelAfter(score: number | null): RulerLabel {
+  return score === null ? "unrated" : "saved";
 }
 
 /** Une étoile vaut deux points : pleine, à demi, ou éteinte (`star` : 1 à 5). */

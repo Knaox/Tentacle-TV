@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RULER_REMOVE_INDEX, rulerAimAfter, rulerCenterIndex, rulerReading, rulerStar, rulerStep } from "./ratingRuler";
+import { RULER_REMOVE_INDEX, rulerAimAfter, rulerCenterIndex, rulerLabelAfter, rulerScore, rulerStar, rulerStep } from "./ratingRuler";
 
 describe("la visée de l'échelle", () => {
   it("suit le cran focalisé", () => {
@@ -26,28 +26,24 @@ describe("le centre de l'échelle", () => {
   });
 });
 
-describe("ce que le volet dit de la note", () => {
-  it("à l'ouverture sans note : 5/10, le cran du centre, sous « Votre note »", () => {
-    expect(rulerReading(5, null, false)).toEqual({ score: 5, label: "yours" });
-    expect(rulerReading(null, null, false)).toEqual({ score: 5, label: "yours" });
+describe("la note écrite en grand", () => {
+  it("dit toujours le cran du centre : la visée, sinon la note posée, sinon 5", () => {
+    expect(rulerScore(8, 6, false)).toBe(8);
+    expect(rulerScore(null, 6, false)).toBe(6);
+    expect(rulerScore(null, null, false)).toBe(5);
   });
 
-  it("suit la visée, et le dit quand c'est la note posée", () => {
-    expect(rulerReading(8, 6, false)).toEqual({ score: 8, label: "yours" });
-    expect(rulerReading(6, 6, false)).toEqual({ score: 6, label: "saved" });
+  it("« … » au retrait visé, et tant que la note se résout", () => {
+    expect(rulerScore("remove", 6, false)).toBeNull();
+    expect(rulerScore("remove", null, false)).toBeNull();
+    expect(rulerScore(7, 6, true)).toBeNull();
   });
+});
 
-  it("le focus descendu aux gestes : la note posée, celle du centre de l'échelle", () => {
-    expect(rulerReading(null, 6, false)).toEqual({ score: 6, label: "saved" });
-  });
-
-  it("le retrait visé : « … » ; une fois retirée, « Pas encore noté »", () => {
-    expect(rulerReading("remove", 6, false)).toEqual({ score: null, label: "yours" });
-    expect(rulerReading("remove", null, false)).toEqual({ score: null, label: "unrated" });
-  });
-
-  it("attend tant que la note se résout", () => {
-    expect(rulerReading(null, null, true)).toEqual({ score: null, label: "yours" });
+describe("ce qui nomme la note", () => {
+  it("dit le dernier OK : enregistrée, ou pas encore noté", () => {
+    expect(rulerLabelAfter(7)).toBe("saved");
+    expect(rulerLabelAfter(null)).toBe("unrated");
   });
 });
 

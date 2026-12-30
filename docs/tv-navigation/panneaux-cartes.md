@@ -212,7 +212,7 @@ Géométrie native + guides (rien n'est intercepté en JS) :
 |---|---|---|
 | un cran | pose la note (1 à 10, demi-étoiles) | reste ouvert, focus inchangé, « Votre note, enregistrée », et un mot en bas de l'écran |
 | « Retirer la note », note posée | retire la note | reste ouvert, « Pas encore noté » |
-| « Retirer la note », plus de note | rien | reste ouvert |
+| « Retirer la note », sans note posée | rien ne part au serveur, « Pas encore noté » | reste ouvert |
 | un cran pendant `pending` | rien (crans désactivés) | — |
 | Ma liste, Favori, Vu | bascule (le pictogramme se remplit, un mot en bas de l'écran) | reste ouvert |
 | Lire | résout la lecture (l'épisode d'une série au geste) ; rien à lire → la fiche | se ferme, puis lecteur / fiche |
@@ -242,11 +242,11 @@ Géométrie native + guides (rien n'est intercepté en JS) :
   index (après le 10). La règle glisse (`translateX`) pour poser ce centre au
   milieu de la fenêtre ; aucun cran ne pâlit.
 - **Retrait** : toujours là, note posée ou non.
-- **Valeur et étoiles** (`rulerReading`, `rulerStar`) : le cran du centre,
+- **Valeur et étoiles** (`rulerScore`, `rulerStar`) : le cran du centre,
   toujours ; « … » et cinq étoiles éteintes en attente ou au retrait visé.
-- **Ce qui la nomme** : « Votre note » ; « Votre note, enregistrée » quand le
-  cran montré est celui qui est posé ; « Pas encore noté » au retrait visé
-  quand il n'y a plus rien à retirer.
+- **Ce qui la nomme** (`rulerLabelAfter`) : le dernier OK, jamais la visée.
+  « Votre note » à l'ouverture ; « Votre note, enregistrée » après un cran ;
+  « Pas encore noté » après le retrait.
 
 ### 3.10 « Noter » de la fiche
 
@@ -393,15 +393,15 @@ d'`onLongPress` (donc pas d'indication « Maintenir OK »). `useTVCardActions`
 
 | Export | Ce qu'il décide |
 |---|---|
-| `RATING_SCORES`, `RATING_ENTRY`, `SHEET_CLOSE_KEY`, `SHEET_HEADER_GROUP`, `SHEET_SCALE_GROUP`, `SHEET_ACTIONS_GROUP`, `scaleFocusKey`, `SCALE_FOCUS_KEYS`, `sheetActionKey`, `isScaleKey`, `isActionKey`, `scaleAimOf` | les clés et les valeurs de l'échelle |
+| `RATING_SCORES`, `RATING_ENTRY`, `SHEET_CLOSE_KEY`, `SHEET_SCALE_GROUP`, `SHEET_ACTIONS_GROUP`, `scaleFocusKey`, `SCALE_FOCUS_KEYS`, `sheetActionKey`, `isScaleKey`, `isActionKey`, `scaleAimOf` | les clés et les valeurs de l'échelle |
 | `isSheetGuardedKey(key)` | les cibles sous la garde anti-clic fantôme |
 | `sheetRatingOf(facts)` | la note du panneau : posée, en attente, ou rien à noter |
-| `sheetEntryOf`, `sheetEntryNow(rating, actions, waited)`, `firstPictoOf`, `SHEET_ENTRY_WAIT_MS` | l'entrée et son filet |
+| `sheetEntryOf`, `sheetEntryNow(rating, actions, waited)`, `firstGestureOf`, `sheetNeedsAnchor`, `SHEET_ENTRY_WAIT_MS` | l'entrée et son filet |
 | `absentSheetEntry(actions, known, waited)`, `ABSENT_SHEET_ENTRY_WAIT_MS` | l'entrée du panneau d'un titre absent |
 | `sheetLockKeys(actions)` | les cibles verrouillées jusqu'au premier focus |
-| `sheetHeaderTarget(entered)`, `sheetScaleTarget(rating)`, `sheetActionsTarget(actions)`, `SHEET_GUIDE_MEMORY` | la cible et la mémoire de chaque guide |
-| `sheetActionEntries(input)`, `SheetActionKind` | l'ordre des pictos et leurs libellés (clés i18n) |
-| `rulerAimAfter`, `rulerCenterIndex`, `RULER_REMOVE_INDEX`, `rulerRemovable`, `rulerReading`, `rulerStep` | la visée, le centre, le retrait, ce que dit le panneau, GAUCHE / DROITE |
+| `sheetScaleTarget(rating)`, `sheetActionsTarget(actions)`, `SHEET_GUIDE_MEMORY` | la cible et la mémoire de chaque guide |
+| `sheetActionEntries(input)`, `SheetActionKind`, `recoKeyOf` | l'ordre des gestes, leur nom et ce qu'ils feront (clés i18n) ; la clé d'un titre pour « Ne plus me proposer » |
+| `rulerAimAfter`, `rulerCenterIndex`, `RULER_REMOVE_INDEX`, `rulerScore`, `rulerStar`, `rulerLabelAfter`, `rulerStep` | la visée, le centre, le retrait, la valeur, les étoiles, ce qui la nomme, GAUCHE / DROITE |
 | `createPressGuard()` | la garde d'un élément (`pressIn`, `blur`, `press(guarded)`) |
 
 **Les panneaux en `Modal`** — `panels/` :
