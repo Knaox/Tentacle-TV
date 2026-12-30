@@ -61,6 +61,16 @@ function itemsOf<T>(source: HeroSource, inputs: HeroInputs<T>): readonly T[] {
   }
 }
 
+/**
+ * Les reprises que la scène montre : TOUTES, dès que l'une a une image. La bande
+ * a remplacé la rangée « Reprendre » : un titre sans image qu'on en écarterait ne
+ * se trouverait plus nulle part. Aucune n'a d'image : aucune reprise, la scène
+ * prend une autre source, et la rangée revient (`homeRows`).
+ */
+export function heroResumesFrom<T>(resume: readonly T[] | undefined, hasImage: (item: T) => boolean): readonly T[] | undefined {
+  return !resume || resume.some(hasImage) ? resume : [];
+}
+
 /** Le repli de tout mode : la reprise, sinon la sélection du serveur. */
 function fallbackOf<T>(inputs: HeroInputs<T>): HeroSource | null {
   if (inputs.resume === undefined) return null;
