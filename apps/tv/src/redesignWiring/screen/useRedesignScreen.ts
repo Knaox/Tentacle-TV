@@ -89,7 +89,7 @@ export function useRedesignScreen({
   // Les rangées lisent la clé de contenu, qui vient après elles.
   const remembered = useRef<() => string | null>(() => null);
   const rows = useRowRewind(focus, { enabled: rewindRows, remembered: () => remembered.current() });
-  const { contentKey, railHeld } = useEntryFocus(focus, entryKey, onReturn ?? rows?.resume);
+  const { contentKey, railHeld, resume } = useEntryFocus(focus, entryKey, onReturn ?? rows?.resume);
   remembered.current = contentKey;
   // Une bibliothèque focalisée dans la navigation : sa grille se prépare.
   useLibraryPrefetch(focus);
@@ -98,7 +98,7 @@ export function useRedesignScreen({
     const key = contentKey();
     if (key) focus.claim(key);
   }, [focus, contentKey]);
-  useContentAfterOutage(focus, focusContent);
+  useContentAfterOutage(focus, resume);
 
   const focusRail = useCallback(() => {
     focus.claim(railEntryTarget(railKey, (key) => focus.node(key) !== null));

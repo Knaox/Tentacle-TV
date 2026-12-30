@@ -5,13 +5,16 @@ import {
   closesArrival,
   contentKeyOf,
   entryClaim,
+  focusHolderAfter,
+  focusHolderGone,
   holdsArrival,
   lastContentAfter,
   preferEntry,
   railHeldByArrival,
-  reopensArrival,
+  railTakenByLoss,
   returnClaim,
   startArrival,
+  type FocusHolder,
   type ScreenArrival,
 } from "@tentacle-tv/tv-core";
 import type { FocusExtras, FocusStore } from "./focusStore";
@@ -46,6 +49,8 @@ export interface EntryFocus {
   contentKey: () => string | null;
   /** La navigation a un focus que la plateforme y a posé pendant l'arrivée : elle ne s'ouvre pas. */
   railHeld: boolean;
+  /** Une surface posée par-dessus l'écran s'en va avec le focus (le voile hors ligne) : l'écran reprend son contenu. */
+  resume: () => void;
 }
 
 interface Arrival {
@@ -88,27 +93,29 @@ export function useEntryFocus(
     if (closed.unprefer) focus.bind(closed.unprefer, null);
   }, [focus]);
 
-  const navigation = useNavigation();
   // L'entrée qui change pendant l'arrivée : la réclamer (visée dès son montage).
-  // Close, elle se rouvre quand l'entrée qui tenait le focus disparaît au profit d'une autre (tv-core `reopensArrival`).
-  const previousEntry = useRef(entryKey);
   useEffect(() => {
     const current = arrivalRef.current!;
-    const previous = previousEntry.current;
-    previousEntry.current = entryKey;
-    const held = focus.focusedKey() ?? focus.lastFocusedKey();
-    if (navigation.isFocused() && reopensArrival(current.state, previous, entryKey, held, (key) => focus.node(key) !== null)) {
-      current.state = startArrival(Date.now());
-    }
     const key = entryClaim(current.state, entryKey);
     if (!key) return;
     current.cancel?.();
     current.cancel = focus.claim(key);
-  }, [focus, entryKey, navigation]);
+  }, [focus, entryKey]);
 
+  const contentKey = useCallback(
+    () => contentKeyOf(lastContent.current, entryRef.current, (key) => focus.node(key) !== null),
+    [focus],
+  );
+
+  // Qui a tenu le focus en dernier : disparu, la plateforme le pose seule dans la navigation, et l'arrivée se rouvre (tv-core `railTakenByLoss`).
+  const holder = useRef<FocusHolder | null>(null);
+  const navigation = useNavigation();
   useEffect(
     () =>
       focus.subscribe((key, focused, passing) => {
+        const now = Date.now();
+        const lost = focused && !passing && railTakenByLoss(holder.current, (candidate) => focus.node(candidate) !== null, now);
+        if (!passing) holder.current = focusHolderAfter(holder.current, key, focused, now);
         // Un focus de PASSAGE (Android) n'est ni l'utilisateur ni du contenu : rien.
         if (!focused || passing) return;
         const inRail = isNavKey(key);
@@ -121,9 +128,10 @@ export function useEntryFocus(
         // pas : le retour rend la carte d'où l'on est parti.
         if (!navigation.isFocused()) return;
         const current = arrivalRef.current!;
+        if (inRail && lost) current.state = startArrival(now);
         // La plateforme l'a posé dans la navigation pendant l'arrivée : elle
         // reste fermée, et l'entrée se réclame tout de suite (tv-core).
-        if (inRail && railHeldByArrival(current.state, Date.now())) {
+        if (inRail && railHeldByArrival(current.state, now)) {
           setRailHeld(true);
           const entry = entryClaim(current.state, entryRef.current);
           if (entry) {
@@ -134,16 +142,11 @@ export function useEntryFocus(
         }
         setRailHeld(false);
         lastContent.current = lastContentAfter(lastContent.current, key, inRail);
-        if (closesArrival(current.state, inRail, Date.now())) endArrival();
+        if (closesArrival(current.state, inRail, now)) endArrival();
       }),
     [focus, endArrival, navigation],
   );
   useEffect(() => () => arrivalRef.current?.cancel?.(), []);
-
-  const contentKey = useCallback(
-    () => contentKeyOf(lastContent.current, entryRef.current, (key) => focus.node(key) !== null),
-    [focus],
-  );
 
   // Le retour : l'écran regagne le focus de la pile (lecteur, fiche refermés).
   const first = useRef(true);
@@ -157,5 +160,11 @@ export function useEntryFocus(
     }, [focus, contentKey]),
   );
 
-  return { contentKey, railHeld };
+  const resume = useCallback(() => {
+    holder.current = focusHolderGone(Date.now());
+    const key = contentKey();
+    if (key) focus.claim(key);
+  }, [focus, contentKey]);
+
+  return { contentKey, railHeld, resume };
 }
