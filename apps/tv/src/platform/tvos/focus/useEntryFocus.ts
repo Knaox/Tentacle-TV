@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import {
+  STATUS_ANCHOR_KEY,
+  anchorHandsOver,
   closeArrival,
   closesArrival,
   contentKeyOf,
   entryClaim,
+  entryOrAnchor,
   focusHolderAfter,
   focusHolderGone,
   holdsArrival,
+  keepsAnchor,
   lastContentAfter,
   preferEntry,
   railHeldByArrival,
@@ -42,7 +46,12 @@ import { isNavKey } from "../../../redesignWiring/nav/useRailState";
  *   `onReturn` peut lui en substituer une autre — le début de sa rangée, quand
  *   on revient sur l'accueil par le rail (`useRowRewind`) ;
  * - `follow` (une page dont les listes changent d'ordre) : cet élément est un
- *   TITRE, sa clé se relit à chaque usage (tv-core `focus/titleFollow`).
+ *   TITRE, sa clé se relit à chaque usage (tv-core `focus/titleFollow`) ;
+ * - une page SANS entrée (`null` : elle se charge) vise son ancre (`anchored`,
+ *   tv-core `entryOrAnchor`), que le cadre de l'écran monte (`PageHold`) : il y a
+ *   toujours une cible, sinon Retour fermerait l'app. Elle passe la main au
+ *   contenu, et ne s'en va qu'une fois le focus pris : rien ne transite par la
+ *   navigation.
  */
 
 const PREFERRED: FocusExtras = { native: { hasTVPreferredFocus: true } };
@@ -52,6 +61,8 @@ export interface EntryFocus {
   contentKey: () => string | null;
   /** La navigation a un focus que la plateforme y a posé pendant l'arrivée : elle ne s'ouvre pas. */
   railHeld: boolean;
+  /** L'ancre est à monter : la page n'a rien d'autre à viser, ou le contenu n'a pas encore pris le focus. */
+  anchored: boolean;
   /** Une surface posée par-dessus l'écran s'en va avec le focus (le voile hors ligne) : l'écran reprend son contenu. */
   resume: () => void;
 }
@@ -64,10 +75,15 @@ interface Arrival {
 
 export function useEntryFocus(
   focus: FocusStore,
-  entryKey: string | null,
+  wanted: string | null,
   onReturn?: (contentKey: string | null) => string | null,
   follow?: TitleFollow,
 ): EntryFocus {
+  const entryKey = entryOrAnchor(wanted);
+  const mounted = useRef(false);
+  const anchored = keepsAnchor({ entryKey, mounted: mounted.current, focusedKey: focus.focusedKey() });
+  mounted.current = anchored;
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
   const entryRef = useRef(entryKey);
   entryRef.current = entryKey;
   const onReturnRef = useRef(onReturn);
@@ -100,7 +116,7 @@ export function useEntryFocus(
   // L'entrée qui change pendant l'arrivée : la réclamer (visée dès son montage).
   useEffect(() => {
     const current = arrivalRef.current!;
-    const key = entryClaim(current.state, entryKey);
+    const key = entryClaim(current.state, entryKey) ?? anchorHandsOver(entryKey, focus.focusedKey());
     if (!key) return;
     current.cancel?.();
     current.cancel = focus.claim(key);
@@ -117,6 +133,8 @@ export function useEntryFocus(
   useEffect(
     () =>
       focus.subscribe((key, focused, passing) => {
+        // Le focus quitte l'ancre : le cadre la retire, si la page a de quoi viser.
+        if (key === STATUS_ANCHOR_KEY && !focused) refresh();
         const now = Date.now();
         const lost = focused && !passing && railTakenByLoss(holder.current, (candidate) => focus.node(candidate) !== null, now);
         if (!passing) holder.current = focusHolderAfter(holder.current, key, focused, now);
@@ -170,5 +188,5 @@ export function useEntryFocus(
     if (key) focus.claim(key, follow?.aim(key));
   }, [focus, contentKey, follow]);
 
-  return { contentKey, railHeld, resume };
+  return { contentKey, railHeld, anchored, resume };
 }

@@ -79,7 +79,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `motion/ArrivalPage` · `ArrivalArt` · `useRiseDelay` | La racine d'une page qu'on OUVRE : l'image de la carte s'y envole, et y retourne (`FocusTarget`, prop `flight` ; retour natif : `TentaclePageFlight.m`). `veil` : le voile de l'image, qui vole avec elle |
 | `motion/rise` | `RiseGroup`, `Rise` : les morceaux d'un contenu montent l'un après l'autre, sur une seule horloge |
 | `motion/tilt` | `TILT_MARK` : l'image se penche quand le focus y arrive (Apple TV, natif) ; `TILT_ALONG_MARK` : ce qui se penche avec elle, à côté de la cible (le cadre d'une carte qui s'ouvre) |
-| `focus/FocusAnchor` | Ce qui tient le focus quand une page n'a encore rien à viser (`status:anchor`). Sans aucune cible, le Retour d'Apple TV FERME l'app : une page qui attend sans `StatusPanel` (un fond seul, une silhouette) le pose elle-même |
+| `focus/FocusAnchor` | Ce qui tient le focus quand une page n'a encore rien à viser (`status:anchor`). Sans aucune cible, le Retour d'Apple TV FERME l'app. Une page à barre le reçoit de son cadre (`PageHold`, dans `RedesignScreen`), une page sans barre de `StatusPanel` ; seul un fond seul sans barre le pose lui-même |
 | `motion/motion` | `MOTION_ENABLED` (profil de rendu, `render/renderProfile`), `EASE`, `motionTo(cible, préréglage)` : `focus`, `recede`, `reveal`, `veil`, `panel`, `unfold`, `press`, `ambient`, `hero`, `page`, `settle`, `imageIn`, `chrome` |
 | `motion/useMotion` | `useMotion(on, préréglage)` : 0 → 1 lancé dans la tâche du rendu ; `usePresence(shown, préréglage)` : monté le temps de sa sortie |
 | `motion/useCrossfade` | Fondu enchaîné sur deux calques (`dissolve` : images opaques ; `blend` : lumières), les changements en rafale regroupés |
