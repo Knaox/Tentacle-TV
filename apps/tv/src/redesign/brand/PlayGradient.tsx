@@ -5,15 +5,15 @@ import { useSkin } from "../skin/SkinProvider";
 
 /**
  * Le dégradé de la LECTURE : le violet de la marque vers la couleur vive de la
- * peau, assombrie pour porter un texte blanc (`SkinColors.play`), à 112° comme
- * au bureau. Trois arrêts : celui du milieu est calculé en OKLCH, un mélange en
- * RVB passerait par un gris. Remplit son parent.
+ * peau, assombrie pour porter un texte blanc (`SkinColors.playStops`), à 112°
+ * comme au bureau : neuf arrêts calculés en OKLCH, entre lesquels le mélange en
+ * RVB de l'appareil ne se voit plus. Remplit son parent.
  */
-const START = { x: 0, y: 0.2 };
-const END = { x: 1, y: 0.8 };
-const STOPS = [0, 0.5, 1];
+/** L'angle du CSS (0 vers le haut, sens des aiguilles), calculé sur la boîte : le même dégradé sur un bouton court ou long. */
+const ANGLE = 112;
+const CENTER = { x: 0.5, y: 0.5 };
 
 export const PlayGradient = memo(function PlayGradient({ style }: { style?: StyleProp<ViewStyle> }) {
-  const { play, playMiddle } = useSkin();
-  return <LinearGradient colors={[play[0], playMiddle, play[1]]} locations={STOPS} start={START} end={END} style={[StyleSheet.absoluteFill, style]} />;
+  const { playStops } = useSkin();
+  return <LinearGradient colors={playStops} useAngle angle={ANGLE} angleCenter={CENTER} style={[StyleSheet.absoluteFill, style]} />;
 });

@@ -86,8 +86,7 @@ describe("ce que porte un lieu", () => {
         expect(ratio(c.ink3, c.bg)).toBeGreaterThan(6);
         expect(ratio(c.key, c.bg)).toBeGreaterThan(4.5);
         expect(ratio(c.onKey, c.key)).toBeGreaterThan(4.5);
-        expect(minContrastOnGradient("#ffffff", c.play[0], c.playMiddle)).toBeGreaterThan(3);
-        expect(minContrastOnGradient("#ffffff", c.playMiddle, c.play[1])).toBeGreaterThan(3);
+        c.playStops.slice(1).forEach((stop, i) => expect(minContrastOnGradient("#ffffff", c.playStops[i], stop)).toBeGreaterThan(3));
       }
     }
     expect(skinColors(BRAND_SKIN).brand).toEqual(["#7c3aed", "#db2777"]);
