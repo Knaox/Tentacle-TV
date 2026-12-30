@@ -8,12 +8,7 @@
     {
       "id": "rangee-bout-sortie",
       "title": "Défilée jusqu'à son bout, sortie de l'écran par le bas : à la remontée, la rangée est revenue au début",
-      "why": "Régression du 16/10 (51574cd8b) relevée par Damien le 17/10 : la rangée se réinscrivait au port à chaque rendu et oubliait qu'elle était déplacée — elle restait à son bout. W6 : sortie de l'écran, elle revient au début ; en remontant, HAUT y entre sur la première carte.",
-      "rules": [
-        "W6",
-        "R6",
-        "V2"
-      ],
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
           "focus/home"
@@ -32,7 +27,7 @@
         {
           "do": "down",
           "expect": {
-            "focus": "resume:0"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
           }
         },
         {
@@ -61,9 +56,8 @@
             "wait:0.4",
             "right"
           ],
-          "settleMs": 900,
           "expect": {
-            "focus": "resume:11"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:12"
           }
         },
         {
@@ -76,11 +70,11 @@
             "wait:0.5",
             "down",
             "wait:0.5",
-            "down",
-            "wait:0.5",
             "down"
           ],
-          "why": "Tout en bas : Reprendre est sortie de l'écran"
+          "expect": {
+            "focus": "watched:0"
+          }
         },
         {
           "do": [
@@ -91,21 +85,18 @@
             "up",
             "wait:0.5",
             "up",
-            "wait:0.5",
-            "up",
             "wait:0.5"
           ],
           "expect": {
-            "focus": "nextUp:0"
+            "focus": "watchlist:0"
           },
-          "why": "Remontée jusqu'à « À suivre » (la pastille du filtre en chemin)"
+          "why": "prochains épisodes, suggestions, leur pastille, Ma liste"
         },
         {
           "do": "up",
           "expect": {
-            "focus": "resume:0"
-          },
-          "why": "W6 : Reprendre est revenue au début — HAUT entre sur sa première carte"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
+          }
         }
       ]
     }

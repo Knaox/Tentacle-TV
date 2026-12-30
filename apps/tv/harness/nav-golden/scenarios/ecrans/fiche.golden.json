@@ -3,32 +3,32 @@
   "domain": "ecrans",
   "suite": "fiche",
   "reference": {
-    "sha": "3b0637eec681d3bad3d74be53a15df7b7e14e569",
-    "label": "référence 3b0637eec"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T09:46:41.026Z",
+  "recordedAt": "2026-12-30T20:05:07.802Z",
   "scenarios": {
-    "fiche-croix": {
-      "hash": "22c36156b30d",
-      "durationMs": 28791,
+    "fiche-entete": {
+      "hash": "90725416b38d",
+      "durationMs": 26690,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          121,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -52,10 +52,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -75,39 +75,13 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "detail:back",
-          "label": "Retour",
-          "frame": [
-            121,
-            68,
-            60,
-            60
-          ],
-          "groups": [
-            "detail:top"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -130,10 +104,10 @@
           "focus": "detail:trailer",
           "label": "Bande-annonce",
           "frame": [
-            348,
-            674,
-            313,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"
@@ -153,39 +127,13 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "detail:back",
-          "label": "Retour",
+          "focus": "detail:trailer",
+          "label": "Bande-annonce",
           "frame": [
-            121,
-            68,
-            60,
-            60
-          ],
-          "groups": [
-            "detail:top"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "detail:primary",
-          "label": "Lecture",
-          "frame": [
-            121,
-            674,
-            207,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"
@@ -206,12 +154,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -228,17 +176,17 @@
       ]
     },
     "fiche-sections": {
-      "hash": "939eba5eb3c4",
-      "durationMs": 37174,
+      "hash": "cd4ad6d82b69",
+      "durationMs": 38223,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          121,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -262,10 +210,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -285,16 +233,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "cast:0",
-          "label": "Eric Nam, Aang (voice)",
+          "focus": "extra:0",
+          "label": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
           "frame": [
-            103,
-            144,
-            212,
-            310
+            168,
+            630,
+            414,
+            325
           ],
           "groups": [
-            "detail:cast"
+            "detail:extras"
           ],
           "route": "MediaDetail",
           "params": {
@@ -311,16 +259,16 @@
         {
           "do": "left",
           "app": "foreground",
-          "focus": "cast:0",
-          "label": "Eric Nam, Aang (voice)",
+          "focus": "nav:Home",
+          "label": "Accueil",
           "frame": [
-            103,
-            144,
-            212,
-            310
+            48,
+            112,
+            372,
+            64
           ],
           "groups": [
-            "detail:cast"
+            "rail:group"
           ],
           "route": "MediaDetail",
           "params": {
@@ -335,15 +283,15 @@
           "writes": []
         },
         {
-          "do": "down",
+          "do": "right",
           "app": "foreground",
           "focus": "extra:0",
           "label": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
           "frame": [
-            121,
-            142,
-            380,
-            289
+            168,
+            630,
+            414,
+            325
           ],
           "groups": [
             "detail:extras"
@@ -366,10 +314,10 @@
           "focus": "saga:0",
           "label": "‎Avatar Aang, le dernier maître de l'air",
           "frame": [
-            121,
-            142,
-            312,
-            468
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -392,10 +340,10 @@
           "focus": "similar:0",
           "label": "Dragons 2",
           "frame": [
-            121,
-            142,
-            312,
-            541
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "detail:similar"
@@ -421,10 +369,10 @@
           "focus": "similar:2",
           "label": "Les Gardiens de la Galaxie : Volume 3",
           "frame": [
-            817,
-            142,
-            312,
-            541
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "detail:similar"
@@ -444,13 +392,13 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "saga:1",
-          "label": "Untitled Avatar: The Last Airbender Film 2",
+          "focus": "saga:0",
+          "label": "‎Avatar Aang, le dernier maître de l'air",
           "frame": [
-            469,
-            142,
-            312,
-            468
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -473,10 +421,10 @@
           "focus": "extra:0",
           "label": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
           "frame": [
-            121,
-            142,
-            380,
-            289
+            168,
+            630,
+            414,
+            325
           ],
           "groups": [
             "detail:extras"
@@ -496,39 +444,13 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "cast:0",
-          "label": "Eric Nam, Aang (voice)",
-          "frame": [
-            103,
-            144,
-            212,
-            310
-          ],
-          "groups": [
-            "detail:cast"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -548,16 +470,16 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "detail:back",
-          "label": "Retour",
+          "focus": "detail:primary",
+          "label": "Lecture",
           "frame": [
-            121,
-            68,
-            60,
-            60
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
-            "detail:top"
+            "detail:header"
           ],
           "route": "MediaDetail",
           "params": {
@@ -570,21 +492,70 @@
           "panel": null,
           "panelOwners": [],
           "writes": []
+        },
+        {
+          "do": "left",
+          "app": "foreground",
+          "focus": "nav:Home",
+          "label": "Accueil",
+          "frame": [
+            48,
+            112,
+            372,
+            64
+          ],
+          "groups": [
+            "rail:group"
+          ],
+          "route": "MediaDetail",
+          "params": {
+            "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 2 h 07",
+          "frame": [
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
         }
       ]
     },
     "fiche-saisons-episodes": {
       "hash": "301110dd5b9c",
-      "durationMs": 39096,
+      "durationMs": 39573,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
-        "label": "Lecture S5 · E2",
+        "label": "Lire l’épisode 2",
         "frame": [
-          121,
-          674,
-          300,
-          68
+          168,
+          854,
+          307,
+          76
         ],
         "groups": [
           "detail:header"
@@ -606,12 +577,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "detail:primary",
-          "label": "Lecture S5 · E2",
+          "label": "Lire l’épisode 2",
           "frame": [
-            121,
-            674,
-            300,
-            68
+            168,
+            854,
+            307,
+            76
           ],
           "groups": [
             "detail:header"
@@ -634,9 +605,9 @@
           "focus": "season:4",
           "label": "Saison 5",
           "frame": [
-            924,
-            140,
-            224,
+            968,
+            92,
+            185,
             60
           ],
           "groups": [
@@ -658,12 +629,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "episode:1",
-          "label": "La casa du papier A4",
+          "label": "La casa du papier A4, 2:04",
           "frame": [
-            121,
-            240,
-            460,
-            342
+            168,
+            182,
+            528,
+            389
           ],
           "groups": [
             "detail:episodes"
@@ -686,9 +657,9 @@
           "focus": "season:4",
           "label": "Saison 5",
           "frame": [
-            924,
-            140,
-            224,
+            968,
+            92,
+            185,
             60
           ],
           "groups": [
@@ -715,9 +686,9 @@
           "focus": "season:2",
           "label": "Saison 3",
           "frame": [
-            520,
-            140,
-            187,
+            566,
+            92,
+            184,
             60
           ],
           "groups": [
@@ -738,13 +709,13 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "episode:2",
-          "label": "Gaggum / T'es net ?",
+          "focus": "episode:1",
+          "label": "La casa du papier A4, 2:04",
           "frame": [
-            617,
-            240,
-            460,
-            438
+            168,
+            182,
+            528,
+            389
           ],
           "groups": [
             "detail:episodes"
@@ -767,9 +738,9 @@
           "focus": "season:4",
           "label": "Saison 5",
           "frame": [
-            924,
-            140,
-            224,
+            968,
+            92,
+            185,
             60
           ],
           "groups": [
@@ -793,9 +764,9 @@
           "focus": "season:3",
           "label": "Saison 4",
           "frame": [
-            721,
-            140,
-            189,
+            766,
+            92,
+            186,
             60
           ],
           "groups": [
@@ -819,9 +790,9 @@
           "focus": "season:3",
           "label": "Saison 4",
           "frame": [
-            721,
-            140,
-            190,
+            766,
+            92,
+            186,
             60
           ],
           "groups": [
@@ -843,12 +814,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "episode:0",
-          "label": "Teleboubizes / Aspégix 3",
+          "label": "Teleboubizes / Aspégix 3, 1:41",
           "frame": [
-            121,
-            240,
-            460,
-            438
+            168,
+            182,
+            528,
+            466
           ],
           "groups": [
             "detail:episodes"
@@ -872,12 +843,12 @@
           ],
           "app": "foreground",
           "focus": "episode:2",
-          "label": "Fortnaze / Jimmy Lannister",
+          "label": "Fortnaze / Jimmy Lannister, 1:20",
           "frame": [
-            1113,
-            240,
-            460,
-            438
+            1278,
+            182,
+            528,
+            466
           ],
           "groups": [
             "detail:episodes"
@@ -900,9 +871,9 @@
           "focus": "season:3",
           "label": "Saison 4",
           "frame": [
-            721,
-            140,
-            190,
+            766,
+            92,
+            186,
             60
           ],
           "groups": [
@@ -924,12 +895,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "episode:1",
-          "label": "Nemo t'es Ken / Il était une fois le vit",
+          "label": "Nemo t'es Ken / Il était une fois le vit, 1:44",
           "frame": [
-            617,
-            240,
-            460,
-            438
+            714,
+            182,
+            528,
+            466
           ],
           "groups": [
             "detail:episodes"
@@ -949,17 +920,17 @@
       ]
     },
     "fiche-bande-des-saisons": {
-      "hash": "08a714232354",
-      "durationMs": 34253,
+      "hash": "16235e6f3657",
+      "durationMs": 42770,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
-        "label": "Reprendre S11 · E58",
+        "label": "Reprendre l’épisode 58",
         "frame": [
-          121,
-          633,
-          454,
-          68
+          168,
+          854,
+          410,
+          76
         ],
         "groups": [
           "detail:header"
@@ -981,12 +952,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "detail:primary",
-          "label": "Reprendre S11 · E58",
+          "label": "Reprendre l’épisode 58",
           "frame": [
-            121,
-            633,
-            454,
-            68
+            168,
+            854,
+            410,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1009,9 +980,9 @@
           "focus": "season:11",
           "label": "Saison 11",
           "frame": [
-            929,
-            140,
-            235,
+            968,
+            92,
+            195,
             60
           ],
           "groups": [
@@ -1030,14 +1001,37 @@
           "writes": []
         },
         {
-          "do": "holdleft:4",
+          "do": [
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35"
+          ],
           "app": "foreground",
           "focus": "season:0",
           "label": "Specials",
           "frame": [
-            121,
-            140,
-            187,
+            168,
+            92,
+            184,
             60
           ],
           "groups": [
@@ -1058,12 +1052,38 @@
         {
           "do": "left",
           "app": "foreground",
+          "focus": "nav:Home",
+          "label": "Accueil",
+          "frame": [
+            48,
+            112,
+            372,
+            64
+          ],
+          "groups": [
+            "rail:group"
+          ],
+          "route": "MediaDetail",
+          "params": {
+            "itemId": "1e98cd83a1295aeb9336e87a46afe1d6"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
           "focus": "season:0",
           "label": "Specials",
           "frame": [
-            121,
-            140,
-            187,
+            168,
+            92,
+            184,
             60
           ],
           "groups": [
@@ -1087,9 +1107,9 @@
           "focus": "season:14",
           "label": "Saison 14",
           "frame": [
-            1621,
-            140,
-            204,
+            1623,
+            92,
+            201,
             60
           ],
           "groups": [
@@ -1113,9 +1133,9 @@
           "focus": "season:14",
           "label": "Saison 14",
           "frame": [
-            1621,
-            140,
-            204,
+            1623,
+            92,
+            201,
             60
           ],
           "groups": [
@@ -1136,17 +1156,17 @@
       ]
     },
     "fiche-episode-pastille": {
-      "hash": "8f27808e630c",
-      "durationMs": 35985,
+      "hash": "42cab29ca446",
+      "durationMs": 36828,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
-        "label": "Reprendre S2 · E3",
+        "label": "Reprendre l’épisode 3",
         "frame": [
-          121,
-          633,
-          432,
-          68
+          168,
+          854,
+          392,
+          76
         ],
         "groups": [
           "detail:header"
@@ -1168,12 +1188,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "detail:primary",
-          "label": "Reprendre S2 · E3",
+          "label": "Reprendre l’épisode 3",
           "frame": [
-            121,
-            633,
-            432,
-            68
+            168,
+            854,
+            392,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1196,9 +1216,9 @@
           "focus": "season:1",
           "label": "Saison 2",
           "frame": [
-            345,
-            140,
-            217,
+            354,
+            92,
+            176,
             60
           ],
           "groups": [
@@ -1220,12 +1240,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "episode:1",
-          "label": "Le Plat d'étain (Brou)",
+          "label": "Le Plat d'étain (Brou), Encore 1 h 08 · 1:17:55",
           "frame": [
-            373,
-            240,
-            460,
-            438
+            168,
+            182,
+            528,
+            466
           ],
           "groups": [
             "detail:episodes"
@@ -1248,10 +1268,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            542,
-            104,
-            96
+            1494,
+            460,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1265,7 +1285,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1276,12 +1296,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "sheet:action:play",
-          "label": "Reprendre, 10:23",
+          "label": "Reprendre, à 10:23",
           "frame": [
-            582,
-            721,
-            140,
-            156
+            1208,
+            572,
+            656,
+            101
           ],
           "groups": [
             "sheet:actions"
@@ -1295,7 +1315,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1304,19 +1324,19 @@
         },
         {
           "do": [
-            "right",
-            "right",
-            "right",
-            "right"
+            "down",
+            "down",
+            "down",
+            "down"
           ],
           "app": "foreground",
           "focus": "sheet:action:details",
-          "label": "Plus d'infos",
+          "label": "Plus d’infos",
           "frame": [
-            1198,
-            721,
-            140,
-            125
+            1208,
+            848,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -1330,7 +1350,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1341,12 +1361,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "detail:primary",
-          "label": "Reprendre",
+          "label": "Reprendre à 10:23",
           "frame": [
-            121,
-            633,
-            339,
-            68
+            168,
+            854,
+            348,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1368,12 +1388,12 @@
           "do": "up",
           "app": "foreground",
           "focus": "detail:series",
-          "label": "Cauchemar en cuisine avec Philippe Etchebest — S2 · E3",
+          "label": "Cauchemar en cuisine avec Philippe Etchebest, saison 2, épisode 3",
           "frame": [
-            121,
-            481,
-            738,
-            52
+            168,
+            414,
+            849,
+            60
           ],
           "groups": [
             "detail:header"
@@ -1395,12 +1415,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "episode:1",
-          "label": "Le Plat d'étain (Brou)",
+          "label": "Le Plat d'étain (Brou), Encore 1 h 08 · 1:17:55",
           "frame": [
-            373,
-            240,
-            460,
-            438
+            168,
+            182,
+            528,
+            466
           ],
           "groups": [
             "detail:episodes"
@@ -1421,12 +1441,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -1443,17 +1463,17 @@
       ]
     },
     "fiche-suite-de-fiches": {
-      "hash": "b20b9a6287d2",
-      "durationMs": 49735,
+      "hash": "d7fd051e3618",
+      "durationMs": 51923,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          121,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -1477,10 +1497,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1503,10 +1523,10 @@
           "focus": "extra:0",
           "label": "Grand Theft Auto VI : Un large aperçu, disponible dès maintenant | Netflix",
           "frame": [
-            121,
-            142,
-            380,
-            289
+            168,
+            164,
+            414,
+            325
           ],
           "groups": [
             "detail:extras"
@@ -1529,10 +1549,10 @@
           "focus": "similar:0",
           "label": "Dragons 2",
           "frame": [
-            121,
-            142,
-            312,
-            541
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "detail:similar"
@@ -1560,10 +1580,10 @@
           "focus": "similar:4",
           "label": "‎Avatar Aang, le dernier maître de l'air",
           "frame": [
-            1513,
-            142,
-            312,
-            541
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "detail:similar"
@@ -1586,10 +1606,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1612,10 +1632,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1635,39 +1655,13 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "cast:0",
-          "label": "Eric Nam, Aang (voice)",
-          "frame": [
-            103,
-            144,
-            212,
-            310
-          ],
-          "groups": [
-            "detail:cast"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
           "focus": "extra:0",
           "label": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
           "frame": [
-            121,
-            142,
-            380,
-            289
+            168,
+            630,
+            414,
+            325
           ],
           "groups": [
             "detail:extras"
@@ -1690,10 +1684,10 @@
           "focus": "saga:0",
           "label": "‎Avatar Aang, le dernier maître de l'air",
           "frame": [
-            121,
-            142,
-            312,
-            468
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -1716,10 +1710,10 @@
           "focus": "similar:0",
           "label": "Dragons 2",
           "frame": [
-            121,
-            142,
-            312,
-            541
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "detail:similar"
@@ -1742,10 +1736,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1768,10 +1762,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1792,200 +1786,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
-          ],
-          "groups": [
-            "section:hero"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        }
-      ]
-    },
-    "fiche-personne-remplace": {
-      "hash": "92a8f146021f",
-      "durationMs": 30070,
-      "start": {
-        "app": "foreground",
-        "focus": "detail:primary",
-        "label": "Reprendre",
-        "frame": [
-          121,
-          633,
-          339,
-          68
-        ],
-        "groups": [
-          "detail:header"
-        ],
-        "route": "MediaDetail",
-        "params": {
-          "itemId": "e86346a08c2bb2900795777307b0a32d"
-        },
-        "stack": [
-          "Home",
-          "MediaDetail"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "wait:1",
-          "app": "foreground",
-          "focus": "detail:primary",
-          "label": "Reprendre",
-          "frame": [
-            121,
-            633,
-            339,
-            68
-          ],
-          "groups": [
-            "detail:header"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "cast:0",
-          "label": "Keira Knightley, Elizabeth Bennet",
-          "frame": [
-            103,
-            144,
-            212,
-            283
-          ],
-          "groups": [
-            "detail:cast"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "grid:0",
-          "label": "Beauté cachée",
-          "frame": [
-            177,
-            464,
-            300,
-            523
-          ],
-          "groups": [
-            "grid:line:0"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "9a502d69e1c2d64c451e42406a932f0b",
-            "kind": "person",
-            "name": "Keira Knightley"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "wait:2",
-          "app": "foreground",
-          "focus": "grid:0",
-          "label": "Beauté cachée",
-          "frame": [
-            177,
-            464,
-            300,
-            523
-          ],
-          "groups": [
-            "grid:line:0"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "9a502d69e1c2d64c451e42406a932f0b",
-            "kind": "person",
-            "name": "Keira Knightley"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "detail:primary",
-          "label": "Lecture",
-          "frame": [
-            121,
-            674,
-            207,
-            68
-          ],
-          "groups": [
-            "detail:header"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "c3b96123efab5ca264060e808d34c384"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -2002,17 +1808,17 @@
       ]
     },
     "fiche-erreur": {
-      "hash": "4abc165c5933",
-      "durationMs": 22620,
+      "hash": "46a481a2607c",
+      "durationMs": 27880,
       "start": {
         "app": "foreground",
         "focus": "status:primary",
         "label": "Réessayer",
         "frame": [
-          839,
-          674,
-          244,
-          68
+          168,
+          708,
+          246,
+          76
         ],
         "groups": [],
         "route": "MediaDetail",
@@ -2034,10 +1840,10 @@
           "focus": "status:primary",
           "label": "Réessayer",
           "frame": [
-            839,
-            674,
-            244,
-            68
+            168,
+            708,
+            246,
+            76
           ],
           "groups": [],
           "route": "MediaDetail",
@@ -2055,39 +1861,13 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "detail:back",
-          "label": "Retour",
-          "frame": [
-            121,
-            68,
-            60,
-            60
-          ],
-          "groups": [
-            "detail:top"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "fcfbd7a81518be2f40de85b0d1ccd46f"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
           "focus": "status:primary",
           "label": "Réessayer",
           "frame": [
-            839,
-            674,
-            244,
-            68
+            168,
+            708,
+            246,
+            76
           ],
           "groups": [],
           "route": "MediaDetail",
@@ -2106,12 +1886,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -2128,13 +1908,18 @@
       ]
     },
     "fiche-lente": {
-      "hash": "6e02a9ecee18",
-      "durationMs": 31812,
+      "hash": "79f7c3a9f66f",
+      "durationMs": 38986,
       "start": {
         "app": "foreground",
-        "focus": null,
+        "focus": "status:anchor",
         "label": null,
-        "frame": null,
+        "frame": [
+          168,
+          96,
+          24,
+          24
+        ],
         "groups": [],
         "route": "MediaDetail",
         "params": {
@@ -2150,15 +1935,39 @@
       },
       "steps": [
         {
-          "do": "wait:12",
+          "do": "wait:2",
+          "app": "foreground",
+          "focus": "status:anchor",
+          "label": null,
+          "frame": [
+            168,
+            96,
+            24,
+            24
+          ],
+          "groups": [],
+          "route": "MediaDetail",
+          "params": {
+            "itemId": "fcfbd7a81518be2f40de85b0d1ccd46f"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "wait:24",
           "app": "foreground",
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"

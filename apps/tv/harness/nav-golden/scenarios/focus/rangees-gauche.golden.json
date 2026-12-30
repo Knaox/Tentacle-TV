@@ -3,32 +3,32 @@
   "domain": "focus",
   "suite": "rangees-gauche",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T06:59:26.771Z",
+  "recordedAt": "2026-12-30T20:23:40.907Z",
   "scenarios": {
     "rangee-gauche-retrait": {
-      "hash": "aaf959b46a10",
-      "durationMs": 30046,
+      "hash": "c850d02eeb5e",
+      "durationMs": 30269,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -46,16 +46,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -83,16 +83,16 @@
             "right"
           ],
           "app": "foreground",
-          "focus": "resume:7",
-          "label": "Never Back Down",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:7",
+          "label": "A Bittersweet Life",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -112,16 +112,16 @@
             "left"
           ],
           "app": "foreground",
-          "focus": "resume:4",
-          "label": "Lovely Bones",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:4",
+          "label": "American Ultra",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -135,16 +135,16 @@
         {
           "do": "left",
           "app": "foreground",
-          "focus": "resume:3",
-          "label": "Flight",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:3",
+          "label": "American Pie",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -158,16 +158,16 @@
         {
           "do": "left",
           "app": "foreground",
-          "focus": "resume:2",
-          "label": "Irréversible",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:2",
+          "label": "American Pie 2",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -181,17 +181,17 @@
       ]
     },
     "apercu-retour-premiere-carte": {
-      "hash": "4b1c323ac30f",
-      "durationMs": 27174,
+      "hash": "65be25fbeb2f",
+      "durationMs": 28301,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -209,16 +209,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -244,16 +244,16 @@
             "right"
           ],
           "app": "foreground",
-          "focus": "resume:5",
-          "label": "Hors du temps",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:5",
+          "label": "#Chef",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -267,16 +267,16 @@
         {
           "do": "wait:4",
           "app": "foreground",
-          "focus": "resume:5",
-          "label": "Hors du temps",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:5",
+          "label": "#Chef",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -292,16 +292,16 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,

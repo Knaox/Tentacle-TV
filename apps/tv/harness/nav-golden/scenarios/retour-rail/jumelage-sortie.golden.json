@@ -3,34 +3,36 @@
   "domain": "retour-rail",
   "suite": "jumelage-sortie",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:21:41.334Z",
+  "recordedAt": "2026-12-30T19:46:41.633Z",
   "scenarios": {
     "jumelage-retour": {
-      "hash": "88fc75625092",
-      "durationMs": 19557,
+      "hash": "98402c342afa",
+      "durationMs": 20693,
       "start": {
         "app": "foreground",
-        "focus": "pairing:showCode",
-        "label": "Afficher le code de jumelage",
+        "focus": "pairing:regenerate",
+        "label": "Nouveau code",
         "frame": [
-          496,
-          673,
-          473,
-          68
+          986,
+          729,
+          76,
+          76
         ],
-        "groups": [],
+        "groups": [
+          "pairing:code"
+        ],
         "route": "PairCode",
         "params": null,
         "stack": [
@@ -42,17 +44,42 @@
       },
       "steps": [
         {
-          "do": "right",
+          "do": "down",
+          "app": "foreground",
+          "focus": "pairing:language",
+          "label": "English",
+          "frame": [
+            495,
+            859,
+            176,
+            60
+          ],
+          "groups": [
+            "pairing:ways"
+          ],
+          "route": "PairCode",
+          "params": null,
+          "stack": [
+            "PairCode"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "left",
           "app": "foreground",
           "focus": "pairing:manual",
-          "label": "Configurer manuellement",
+          "label": "Utiliser un mot de passe",
           "frame": [
-            991,
-            673,
-            435,
-            68
+            112,
+            859,
+            367,
+            60
           ],
-          "groups": [],
+          "groups": [
+            "pairing:ways"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -68,10 +95,10 @@
           "focus": "pairing:url",
           "label": "Adresse du serveur",
           "frame": [
-            411,
-            512,
-            1100,
-            108
+            140,
+            486,
+            812,
+            96
           ],
           "groups": [],
           "route": "PairCode",
@@ -86,15 +113,17 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "pairing:showCode",
-          "label": "Afficher le code de jumelage",
+          "focus": "pairing:regenerate",
+          "label": "Nouveau code",
           "frame": [
-            496,
-            673,
-            473,
-            68
+            986,
+            729,
+            76,
+            76
           ],
-          "groups": [],
+          "groups": [
+            "pairing:code"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -106,16 +135,14 @@
         },
         {
           "do": "menu",
-          "app": "foreground",
+          "app": "background",
           "focus": null,
           "label": null,
           "frame": null,
           "groups": [],
-          "route": "PairCode",
+          "route": null,
           "params": null,
-          "stack": [
-            "PairCode"
-          ],
+          "stack": [],
           "panel": null,
           "panelOwners": [],
           "writes": []
@@ -123,15 +150,17 @@
         {
           "do": "activate",
           "app": "foreground",
-          "focus": "pairing:showCode",
-          "label": "Afficher le code de jumelage",
+          "focus": "pairing:regenerate",
+          "label": "Nouveau code",
           "frame": [
-            496,
-            673,
-            473,
-            68
+            986,
+            729,
+            76,
+            76
           ],
-          "groups": [],
+          "groups": [
+            "pairing:code"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -141,28 +170,20 @@
           "panelOwners": [],
           "writes": []
         }
-      ],
-      "expectFailures": [
-        {
-          "step": 4,
-          "field": "app",
-          "want": "background",
-          "got": "foreground"
-        }
       ]
     },
     "changer-de-serveur-puis-retour": {
-      "hash": "9cb5c5e4613d",
-      "durationMs": 36028,
+      "hash": "0cf9b8ce85a4",
+      "durationMs": 31512,
       "start": {
         "app": "foreground",
         "focus": "settings:tab:account",
         "label": "Compte",
         "frame": [
-          177,
-          164,
-          340,
-          100
+          168,
+          171,
+          430,
+          84
         ],
         "groups": [
           "settings:tabs"
@@ -182,12 +203,12 @@
           "do": "right",
           "app": "foreground",
           "focus": "settings:changeServer",
-          "label": "Changer de serveur",
+          "label": "Changer de serveur, {backend}",
           "frame": [
-            613,
-            770,
-            362,
-            68
+            676,
+            264,
+            998,
+            84
           ],
           "groups": [
             "settings:lines",
@@ -207,12 +228,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "settings:changeServer",
-          "label": "Confirmer — Changer de serveur",
+          "label": "Confirmer le changement de serveur",
           "frame": [
-            613,
-            770,
-            530,
-            68
+            676,
+            264,
+            998,
+            101
           ],
           "groups": [
             "settings:lines",
@@ -231,15 +252,17 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "pairing:showCode",
-          "label": "Afficher le code de jumelage",
+          "focus": "pairing:regenerate",
+          "label": "Nouveau code",
           "frame": [
-            496,
-            673,
-            473,
-            68
+            986,
+            729,
+            76,
+            76
           ],
-          "groups": [],
+          "groups": [
+            "pairing:code"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -268,15 +291,17 @@
         {
           "do": "activate",
           "app": "foreground",
-          "focus": "pairing:showCode",
-          "label": "Afficher le code de jumelage",
+          "focus": "pairing:regenerate",
+          "label": "Nouveau code",
           "frame": [
-            496,
-            673,
-            473,
-            68
+            986,
+            729,
+            76,
+            76
           ],
-          "groups": [],
+          "groups": [
+            "pairing:code"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -290,16 +315,16 @@
     },
     "bandeau-hors-ligne-sortie": {
       "hash": "bdfd537f37f0",
-      "durationMs": 31701,
+      "durationMs": 35019,
       "start": {
         "app": "foreground",
         "focus": "offline:retry",
-        "label": "Réessayer la connexion",
+        "label": "Réessayer",
         "frame": [
-          546,
-          638,
-          412,
-          68
+          140,
+          686,
+          246,
+          76
         ],
         "groups": [
           "offline:panel"
@@ -316,16 +341,14 @@
       "steps": [
         {
           "do": "menu",
-          "app": "foreground",
+          "app": "background",
           "focus": null,
           "label": null,
           "frame": null,
           "groups": [],
-          "route": "Home",
+          "route": null,
           "params": null,
-          "stack": [
-            "Home"
-          ],
+          "stack": [],
           "panel": null,
           "panelOwners": [],
           "writes": []
@@ -334,12 +357,12 @@
           "do": "activate",
           "app": "foreground",
           "focus": "offline:retry",
-          "label": "Réessayer la connexion",
+          "label": "Réessayer",
           "frame": [
-            546,
-            638,
-            412,
-            68
+            140,
+            686,
+            246,
+            76
           ],
           "groups": [
             "offline:panel"
@@ -352,14 +375,6 @@
           "panel": null,
           "panelOwners": [],
           "writes": []
-        }
-      ],
-      "expectFailures": [
-        {
-          "step": 1,
-          "field": "app",
-          "want": "background",
-          "got": "foreground"
         }
       ]
     }

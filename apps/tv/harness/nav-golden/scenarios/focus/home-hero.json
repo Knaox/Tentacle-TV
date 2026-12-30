@@ -234,10 +234,10 @@
           "do": "menu",
           "settleMs": 2000,
           "expect": {
-            "focus": "hero:1",
+            "focus": "hero:primary",
             "route": "Home"
           },
-          "why": "la vignette quittée reprend le focus ; lue assez longtemps, elle remonterait en tête et le focus la suivrait"
+          "why": "le film lancé passe en tête de la bande, le focus le suit (130af5ce4)"
         }
       ]
     }

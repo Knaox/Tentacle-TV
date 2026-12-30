@@ -13,7 +13,8 @@
           "preconfig/jumelage-ok"
         ],
         "storage": {
-          "tentacle_tv_rail_profiles": "{}"
+          "tentacle_tv_rail_profiles": "{}",
+          "tentacle_tv_pin_setup": "{\"banc-user\":1,\"banc-guest\":1,\"banc-tom\":1}"
         },
         "keys": [
           "wait:5"
@@ -126,8 +127,7 @@
             "stack": [
               "RailSetup"
             ],
-            "focus": "railSetup:row:0",
-            "text": "La barre de Knaoxtest"
+            "focus": "railSetup:row:0"
           },
           "why": "le propriétaire : sa page avant l'accueil"
         },
@@ -141,31 +141,18 @@
         {
           "do": "right",
           "expect": {
-            "focus": "railSetup:row:0:move"
-          }
-        },
-        {
-          "do": "select",
-          "expect": {
-            "focus": "railSetup:row:0:move"
-          }
+            "focus": "railSetup:row:0"
+          },
+          "why": "« Votre barre » choisit ce qui est dans la barre, plus son ordre (l-cadre, 30/12)"
         },
         {
           "do": "down",
           "expect": {
-            "focus": "railSetup:row:1:move"
+            "focus": "railSetup:row:1"
           }
         },
         {
-          "do": "select",
-          "expect": {
-            "focus": "railSetup:row:1:move"
-          },
-          "why": "Animés posée sous Films"
-        },
-        {
           "do": [
-            "left",
             "down",
             "down"
           ],
@@ -187,10 +174,11 @@
           "why": "l'étape du propriétaire : les deux autres profils"
         },
         {
-          "do": "right",
+          "do": "down",
           "expect": {
             "focus": "railSetup:applyTile:1"
-          }
+          },
+          "why": "les profils l'un sous l'autre"
         },
         {
           "do": "select",
@@ -247,10 +235,7 @@
         },
         {
           "do": "down",
-          "expect": {
-            "focus": "nav:RailShowAll"
-          },
-          "why": "Animés masquée : « Tout afficher »"
+          "why": "Animés masquée : la barre n'offre plus « Tout afficher », seulement Réglages, Navigation (relevé)"
         },
         {
           "do": "right",
@@ -285,7 +270,8 @@
           "settleMs": 2500,
           "timeoutMs": 15000,
           "expect": {
-            "route": "Profiles"
+            "route": "Profiles",
+            "focus": "profiles:tile:0"
           }
         },
         {
@@ -302,7 +288,6 @@
             "route": "RailSetup",
             "focus": "railSetup:row:0",
             "text": [
-              "La barre de Léa",
               "Films",
               "Séries"
             ]
@@ -364,7 +349,8 @@
           "timeoutMs": 15000,
           "expect": {
             "route": "Profiles"
-          }
+          },
+          "why": "un portrait, jamais « Ne plus proposer » (relevé : celui de Léa ou celui du compte, juste après un jumelage)"
         },
         {
           "do": [
@@ -487,7 +473,8 @@
           "settleMs": 2500,
           "timeoutMs": 15000,
           "expect": {
-            "route": "Profiles"
+            "route": "Profiles",
+            "focus": "profiles:tile:1"
           }
         },
         {

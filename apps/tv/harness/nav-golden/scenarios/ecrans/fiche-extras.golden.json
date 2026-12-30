@@ -3,32 +3,32 @@
   "domain": "ecrans",
   "suite": "fiche-extras",
   "reference": {
-    "sha": "6fc0b9cd8d0ad8c4cb7da7ab5159000463668d65",
-    "label": "référence 6fc0b9cd8"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "f3fdc30de7d96417",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "tvgrille-test",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-17T23:50:33.630Z",
+  "recordedAt": "2026-12-30T19:51:36.651Z",
   "scenarios": {
     "fiche-extras-catalogue": {
-      "hash": "2c24d1cdcad7",
-      "durationMs": 29837,
+      "hash": "1103d601bfb8",
+      "durationMs": 26519,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          120,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -52,10 +52,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            120,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -77,18 +77,15 @@
           ]
         },
         {
-          "do": [
-            "down",
-            "down"
-          ],
+          "do": "down",
           "app": "foreground",
           "focus": "extra:0",
           "label": "Bande-annonce VF (AlloCiné du banc)",
           "frame": [
-            120,
-            142,
-            380,
-            289
+            168,
+            630,
+            414,
+            325
           ],
           "groups": [
             "detail:extras"
@@ -111,10 +108,10 @@
           "focus": "extra:1",
           "label": "Teaser TMDB du banc",
           "frame": [
-            536,
-            142,
-            380,
-            289
+            606,
+            630,
+            414,
+            325
           ],
           "groups": [
             "detail:extras"
@@ -137,10 +134,10 @@
           "focus": "extra:0",
           "label": "Bande-annonce VF (AlloCiné du banc)",
           "frame": [
-            120,
-            142,
-            380,
-            289
+            168,
+            630,
+            414,
+            325
           ],
           "groups": [
             "detail:extras"
@@ -164,9 +161,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            908,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",

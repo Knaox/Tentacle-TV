@@ -1,0 +1,239 @@
+{
+  "domain": "recette",
+  "defaults": {
+    "settleMs": 700
+  },
+  "scenarios": [
+    {
+      "id": "code-pin",
+      "title": "Code PIN : le conseil, puis le pavé dans les quatre sens, une saisie, Retour",
+      "start": {
+        "session": "paired",
+        "fixtures": [
+          "base/famille-deux-profils"
+        ],
+        "storage": {
+          "tentacle_tv_pairing": "banc-jumelage",
+          "tentacle_tv_pin_setup": "{}"
+        },
+        "keys": [
+          "wait:4",
+          "select",
+          "wait:3"
+        ]
+      },
+      "steps": [
+        {
+          "do": "right"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "menu"
+        },
+        {
+          "do": "menu"
+        }
+      ]
+    },
+    {
+      "id": "votre-photo",
+      "title": "Votre photo : la grille depuis Réglages › Compte, « Plus tard » à droite et retour, Retour",
+      "start": {
+        "fixtures": [
+          "recette/photos"
+        ],
+        "route": {
+          "name": "AvatarGallery"
+        },
+        "keys": [
+          "wait:4"
+        ]
+      },
+      "steps": [
+        {
+          "do": "right"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": [
+            "right",
+            "right",
+            "right",
+            "right",
+            "right",
+            "right"
+          ]
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": [
+            "right",
+            "right",
+            "right",
+            "right",
+            "right",
+            "right",
+            "right",
+            "right"
+          ]
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "menu"
+        }
+      ]
+    },
+    {
+      "id": "code-pin-pave",
+      "title": "Code PIN : toutes les touches du pavé s'atteignent, Effacer efface",
+      "start": {
+        "session": "paired",
+        "fixtures": [
+          "base/famille-deux-profils"
+        ],
+        "storage": {
+          "tentacle_tv_pairing": "banc-jumelage",
+          "tentacle_tv_pin_setup": "{}"
+        },
+        "keys": [
+          "wait:4",
+          "select",
+          "wait:3"
+        ]
+      },
+      "steps": [
+        {
+          "do": "select"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": [
+            "down",
+            "right"
+          ]
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "menu"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "domain": "recette",
+  "defaults": {
+    "settleMs": 500
+  },
+  "scenarios": [
+    {
+      "id": "compte-colonne-armer",
+      "title": "Compte en colonne : armer, quitter par BAS désarme, revenir par HAUT",
+      "start": {
+        "fixtures": [
+          "base/vigie-off"
+        ],
+        "keys": [
+          "wait:6",
+          "left",
+          "left",
+          "select",
+          "wait:5"
+        ]
+      },
+      "steps": [
+        {
+          "do": "right"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "left"
+        }
+      ]
+    },
+    {
+      "id": "compte-colonne-onglets",
+      "title": "Compte en colonne : l'onglet AFFICHÉ, l'élément quitté rendu, un autre onglet",
+      "start": {
+        "fixtures": [
+          "base/vigie-off"
+        ],
+        "keys": [
+          "wait:6",
+          "left",
+          "left",
+          "select",
+          "wait:5"
+        ]
+      },
+      "steps": [
+        {
+          "do": "down"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "left"
+        }
+      ]
+    },
+    {
+      "id": "compte-colonne-arme-gauche",
+      "title": "Compte en colonne : armé, GAUCHE vers l'onglet, retour : désarmé",
+      "start": {
+        "fixtures": [
+          "base/vigie-off"
+        ],
+        "keys": [
+          "wait:6",
+          "left",
+          "left",
+          "select",
+          "wait:5"
+        ]
+      },
+      "steps": [
+        {
+          "do": "right"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "right"
+        }
+      ]
+    }
+  ]
+}

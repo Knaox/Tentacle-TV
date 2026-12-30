@@ -3,32 +3,32 @@
   "domain": "focus",
   "suite": "rangees-apercu-dessus",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "8cf7af221326eafcc3b89daabf3fbf47619fb546",
+    "label": "référence 8cf7af221"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T06:54:21.940Z",
+  "recordedAt": "2026-12-30T20:31:29.602Z",
   "scenarios": {
     "apercu-garde-la-rangee-du-dessus": {
-      "hash": "1e8dca80ef19",
-      "durationMs": 33170,
+      "hash": "20148da3cd8e",
+      "durationMs": 52991,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -47,16 +47,20 @@
           "do": [
             "down",
             "wait:0.6",
+            "down",
+            "wait:0.6",
+            "down",
+            "wait:0.6",
             "down"
           ],
           "app": "foreground",
           "focus": "nextUp:0",
-          "label": "Les Kassos",
+          "label": "La casa du papier A4",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            414,
+            325
           ],
           "groups": [
             "section:nextUp"
@@ -84,35 +88,12 @@
           ],
           "app": "foreground",
           "focus": "nextUp:4",
-          "label": "One Piece",
+          "label": "Morgan VS Luffy ! Qui est cette belle inconnue ?",
           "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:nextUp"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "wait:3.5",
-          "app": "foreground",
-          "focus": "nextUp:4",
-          "label": "One Piece",
-          "frame": [
-            177,
-            122,
-            333,
-            573
+            1410,
+            164,
+            414,
+            325
           ],
           "groups": [
             "section:nextUp"
@@ -129,18 +110,41 @@
           ]
         },
         {
-          "do": "down",
+          "do": "wait:3.5",
           "app": "foreground",
-          "focus": "reco:forYou:0",
-          "label": "Spider-Man : No Way Home",
+          "focus": "nextUp:4",
+          "label": "Morgan VS Luffy ! Qui est cette belle inconnue ?",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            1410,
+            164,
+            414,
+            325
           ],
           "groups": [
-            "section:reco:forYou"
+            "section:nextUp"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "watched:3",
+          "label": "Gora & Gadgette 2",
+          "frame": [
+            1410,
+            259,
+            414,
+            325
+          ],
+          "groups": [
+            "section:watched"
           ],
           "route": "Home",
           "params": null,
@@ -154,16 +158,16 @@
         {
           "do": "wait:3.5",
           "app": "foreground",
-          "focus": "reco:forYou:0",
-          "label": "Spider-Man : No Way Home",
+          "focus": "watched:3",
+          "label": "Gora & Gadgette 2",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            1410,
+            259,
+            414,
+            325
           ],
           "groups": [
-            "section:reco:forYou"
+            "section:watched"
           ],
           "route": "Home",
           "params": null,
@@ -178,12 +182,12 @@
           "do": "up",
           "app": "foreground",
           "focus": "nextUp:4",
-          "label": "One Piece",
+          "label": "Morgan VS Luffy ! Qui est cette belle inconnue ?",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            1410,
+            164,
+            414,
+            325
           ],
           "groups": [
             "section:nextUp"

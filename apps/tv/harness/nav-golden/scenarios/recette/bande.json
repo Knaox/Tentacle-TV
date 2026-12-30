@@ -1,0 +1,305 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "scenarios": [
+  {
+   "id": "bande-retour-lecture",
+   "title": "2e vignette, une vraie lecture, Retour : le focus suit le titre lu",
+   "start": {
+    "fixtures": [
+     "focus/home",
+     "lecteur/flux-mp4"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "select",
+     "settleMs": 1500
+    },
+    {
+     "do": "wait:7",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 2500
+    },
+    {
+     "do": "wait:3",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "left",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "bande-retour-echec",
+   "title": "2e vignette, lecture en échec, Retour : le focus suit le titre",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 2500
+    },
+    {
+     "do": "wait:3",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "bande-retour-derniere",
+   "title": "5e vignette, lecture en échec, Retour",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": [
+      "right",
+      "wait:0.4",
+      "right",
+      "wait:0.4",
+      "right",
+      "wait:0.4",
+      "right"
+     ],
+     "settleMs": 900
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 2500
+    },
+    {
+     "do": "wait:3",
+     "settleMs": 900
+    },
+    {
+     "do": "left",
+     "settleMs": 900
+    },
+    {
+     "do": "right",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "bande-volet-lire",
+   "title": "2e vignette, OK maintenu, « Lire », Retour",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "hold:1.2",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 2500
+    },
+    {
+     "do": "wait:3",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "bande-volet-fiche",
+   "title": "2e vignette, OK maintenu, « Plus d'infos », Retour : la même vignette",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "hold:1.2",
+     "settleMs": 900
+    },
+    {
+     "do": [
+      "down",
+      "down",
+      "down",
+      "down",
+      "down"
+     ],
+     "settleMs": 900
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 2000
+    },
+    {
+     "do": "left",
+     "settleMs": 900
+    },
+    {
+     "do": "left",
+     "settleMs": 900
+    },
+    {
+     "do": "right",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "bande-vite",
+   "title": "Flèche tenue dans la bande, puis BAS aussitôt, puis HAUT",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "holdright:1.5",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "holdleft:2",
+     "settleMs": 900
+    },
+    {
+     "do": "right",
+     "settleMs": 900
+    }
+   ]
+  }
+ ]
+}

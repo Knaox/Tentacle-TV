@@ -3,35 +3,36 @@
   "domain": "ecrans",
   "suite": "collections",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:13:13.412Z",
+  "recordedAt": "2026-12-30T20:26:55.117Z",
   "scenarios": {
     "collections-ma-liste": {
-      "hash": "32ac6026aabe",
-      "durationMs": 26256,
+      "hash": "f12e0df1956c",
+      "durationMs": 30937,
       "start": {
         "app": "foreground",
-        "focus": "group:type:anime:0",
-        "label": "Rick et Morty",
+        "focus": "pill:evening",
+        "label": "Lancer la soirée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          314,
+          315,
+          76
         ],
         "groups": [
-          "section:group:type:anime"
+          "filters:pills",
+          "filters"
         ],
         "route": "Watchlist",
         "params": null,
@@ -47,13 +48,38 @@
         {
           "do": "wait:1",
           "app": "foreground",
+          "focus": "pill:evening",
+          "label": "Lancer la soirée",
+          "frame": [
+            168,
+            314,
+            315,
+            76
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Watchlist",
+          "params": null,
+          "stack": [
+            "Home",
+            "Watchlist"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
           "focus": "group:type:anime:0",
           "label": "Rick et Morty",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            156,
+            280,
+            420
           ],
           "groups": [
             "section:group:type:anime"
@@ -74,10 +100,10 @@
           "focus": "detail:list",
           "label": "Retirer de ma liste",
           "frame": [
-            127,
-            674,
-            68,
-            68
+            168,
+            484,
+            76,
+            76
           ],
           "groups": [
             "detail:header"
@@ -101,10 +127,59 @@
           "focus": "group:type:anime:0",
           "label": "Rick et Morty",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            156,
+            280,
+            420
+          ],
+          "groups": [
+            "section:group:type:anime"
+          ],
+          "route": "Watchlist",
+          "params": null,
+          "stack": [
+            "Home",
+            "Watchlist"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "pill:evening",
+          "label": "Lancer la soirée",
+          "frame": [
+            168,
+            314,
+            315,
+            76
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Watchlist",
+          "params": null,
+          "stack": [
+            "Home",
+            "Watchlist"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "group:type:anime:0",
+          "label": "Rick et Morty",
+          "frame": [
+            168,
+            156,
+            280,
+            420
           ],
           "groups": [
             "section:group:type:anime"
@@ -125,9 +200,9 @@
           "focus": "nav:Watchlist",
           "label": "Ma liste",
           "frame": [
-            57,
-            477,
-            276,
+            48,
+            248,
+            372,
             64
           ],
           "groups": [

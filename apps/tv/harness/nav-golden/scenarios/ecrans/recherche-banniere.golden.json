@@ -3,32 +3,32 @@
   "domain": "ecrans",
   "suite": "recherche-banniere",
   "reference": {
-    "sha": "3b0637eec681d3bad3d74be53a15df7b7e14e569",
-    "label": "référence 3b0637eec"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T09:52:08.684Z",
+  "recordedAt": "2026-12-30T20:28:08.222Z",
   "scenarios": {
     "recherche-banniere-bas": {
-      "hash": "d8ce0a73722c",
-      "durationMs": 40103,
+      "hash": "32cacf2074c9",
+      "durationMs": 36466,
       "start": {
         "app": "foreground",
         "focus": "key:A",
         "label": "A",
         "frame": [
-          177,
-          197,
-          64,
-          64
+          168,
+          222,
+          63,
+          63
         ],
         "groups": [
           "search:input"
@@ -50,10 +50,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -74,10 +74,10 @@
           "focus": "search:field",
           "label": "Titres, acteurs, genres…",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -115,10 +115,10 @@
           "focus": "top",
           "label": "American History X",
           "frame": [
-            673,
-            54,
-            1248,
-            320
+            676,
+            84,
+            998,
+            352
           ],
           "groups": [
             "section:top",
@@ -137,16 +137,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "movies:0",
+          "focus": "titles:0",
           "label": "American Pie",
           "frame": [
-            673,
-            419,
-            312,
-            541
+            676,
+            542,
+            186,
+            279
           ],
           "groups": [
-            "section:movies",
+            "section:titles",
             "search:results"
           ],
           "route": "Search",
@@ -165,10 +165,10 @@
           "focus": "top",
           "label": "American History X",
           "frame": [
-            673,
-            54,
-            1248,
-            320
+            676,
+            84,
+            998,
+            352
           ],
           "groups": [
             "section:top",
@@ -187,16 +187,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "movies:0",
+          "focus": "titles:0",
           "label": "American Pie",
           "frame": [
-            673,
-            419,
-            312,
-            541
+            676,
+            542,
+            186,
+            279
           ],
           "groups": [
-            "section:movies",
+            "section:titles",
             "search:results"
           ],
           "route": "Search",
@@ -212,16 +212,16 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "movies:1",
+          "focus": "titles:1",
           "label": "American Pie : Marions-les !",
           "frame": [
-            1021,
-            419,
-            312,
-            541
+            886,
+            542,
+            186,
+            279
           ],
           "groups": [
-            "section:movies",
+            "section:titles",
             "search:results"
           ],
           "route": "Search",
@@ -237,16 +237,16 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "movies:2",
+          "focus": "titles:2",
           "label": "American Pie 2",
           "frame": [
-            1369,
-            419,
-            312,
-            541
+            1096,
+            542,
+            186,
+            279
           ],
           "groups": [
-            "section:movies",
+            "section:titles",
             "search:results"
           ],
           "route": "Search",
@@ -265,10 +265,10 @@
           "focus": "top",
           "label": "American History X",
           "frame": [
-            673,
-            54,
-            1248,
-            320
+            676,
+            84,
+            998,
+            352
           ],
           "groups": [
             "section:top",
@@ -287,16 +287,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "movies:2",
+          "focus": "titles:2",
           "label": "American Pie 2",
           "frame": [
-            1369,
-            419,
-            312,
-            541
+            1096,
+            542,
+            186,
+            279
           ],
           "groups": [
-            "section:movies",
+            "section:titles",
             "search:results"
           ],
           "route": "Search",
@@ -312,16 +312,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "series:1",
-          "label": "American Horror Story",
+          "focus": "titles:2",
+          "label": "American Pie 2",
           "frame": [
-            1021,
-            419,
-            312,
-            541
+            1096,
+            542,
+            186,
+            279
           ],
           "groups": [
-            "section:series",
+            "section:titles",
             "search:results"
           ],
           "route": "Search",
@@ -337,16 +337,16 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "movies:1",
-          "label": "American Pie : Marions-les !",
+          "focus": "top",
+          "label": "American History X",
           "frame": [
-            1021,
-            126,
-            312,
-            541
+            676,
+            84,
+            998,
+            352
           ],
           "groups": [
-            "section:movies",
+            "section:top",
             "search:results"
           ],
           "route": "Search",

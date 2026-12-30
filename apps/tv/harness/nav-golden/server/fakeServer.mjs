@@ -9,7 +9,7 @@
 //   POST /__fixtures   { "sets": ["base/vigie-off", "<domaine>/<jeu>"] } — remet à la base, applique
 //   GET  /__journal?since=<n>   requêtes et ÉCRITURES après le numéro n
 //   GET  /__peek                numéro courant, jeux appliqués, modes
-//   GET  /__modes?health=down   change un mode en cours de route (health, vigie, vigieScenario, demandes, trailers, slowResumeMs)
+//   GET  /__modes?health=down   change un mode en cours de route (health, vigie, vigieScenario, demandes, trailers, slowMs, pages, slowResumeMs)
 //   GET  /__unknown             les routes demandées que le banc ne sert pas (à ajouter)
 import http from "node:http";
 import path from "node:path";
@@ -83,6 +83,9 @@ async function control(req, res, url, raw) {
   return json(res, 404, { error: "contrôle inconnu" });
 }
 
+/** Ce qu'un serveur lent ou en panne sert quand même : sa santé, sa configuration, les images. */
+const ALWAYS_SERVED = /^\/api\/(health|config|setup|auth|plugins\/active)|^\/img\/|\/Images\//;
+
 async function handle(req, res) {
   const url = new URL(req.url, "http://banc");
   const raw = await readRaw(req);
@@ -100,6 +103,12 @@ async function handle(req, res) {
   // Un serveur lent sur les sources du héros (retours d'essai du 2026-10-04 : l'accueil se montrait avant lui).
   const slow = Number(data.modes.slowResumeMs) || 0;
   if (slow > 0 && /\/Items\/Resume$|\/Shows\/NextUp$/i.test(url.pathname)) await new Promise((resolve) => setTimeout(resolve, slow));
+  // Une page qui charge, ou qui échoue, sans que le serveur passe pour absent (recette du 2026-12-30 : aucune page ne doit rester sans focus).
+  if (!ALWAYS_SERVED.test(url.pathname)) {
+    const late = Number(data.modes.slowMs) || 0;
+    if (late > 0) await new Promise((resolve) => setTimeout(resolve, late));
+    if (data.modes.pages === "broken") return json(res, 500, { error: "banc : page en panne" });
+  }
   for (const route of data.routes) {
     if (route.method === req.method && route.pattern.test(url.pathname)) return route.handler(req, res, { url, body, data, json });
   }

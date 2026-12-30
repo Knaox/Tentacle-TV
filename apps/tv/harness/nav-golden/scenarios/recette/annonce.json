@@ -1,0 +1,111 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "defaults": {
+  "settleMs": 600
+ },
+ "scenarios": [
+  {
+   "id": "annonce-rangee",
+   "title": "La bande-annonce : BAS depuis la barre, puis toute la rangée, GAUCHE et DROITE",
+   "start": {
+    "fixtures": [
+     "base/vigie-off",
+     "ecrans/bande-annonce-ancien-serveur"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    },
+    "keys": [
+     "wait:5",
+     "right",
+     "select",
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "menu"
+    },
+    {
+     "do": "down"
+    }
+   ]
+  },
+  {
+   "id": "annonce-rangee-attente",
+   "title": "Le même, après avoir avancé dans la bande-annonce",
+   "start": {
+    "fixtures": [
+     "base/vigie-off",
+     "ecrans/bande-annonce-ancien-serveur"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    },
+    "keys": [
+     "wait:5",
+     "right",
+     "select",
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "right"
+    },
+    {
+     "do": "select"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "menu"
+    },
+    {
+     "do": "menu"
+    }
+   ]
+  }
+ ]
+}

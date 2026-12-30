@@ -3,34 +3,36 @@
   "domain": "socle",
   "suite": "demarrage",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:02:48.464Z",
+  "recordedAt": "2026-12-30T20:24:35.529Z",
   "scenarios": {
     "demarrage-jumelage": {
-      "hash": "b1fcffc21ec3",
-      "durationMs": 11743,
+      "hash": "490c70465fcd",
+      "durationMs": 10875,
       "start": {
         "app": "foreground",
-        "focus": "pairing:showCode",
-        "label": "Afficher le code de jumelage",
+        "focus": "pairing:regenerate",
+        "label": "Nouveau code",
         "frame": [
-          496,
-          673,
-          473,
-          68
+          986,
+          729,
+          76,
+          76
         ],
-        "groups": [],
+        "groups": [
+          "pairing:code"
+        ],
         "route": "PairCode",
         "params": null,
         "stack": [
@@ -44,15 +46,17 @@
         {
           "do": "wait:0.5",
           "app": "foreground",
-          "focus": "pairing:showCode",
-          "label": "Afficher le code de jumelage",
+          "focus": "pairing:regenerate",
+          "label": "Nouveau code",
           "frame": [
-            496,
-            673,
-            473,
-            68
+            986,
+            729,
+            76,
+            76
           ],
-          "groups": [],
+          "groups": [
+            "pairing:code"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -65,15 +69,17 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "pairing:lang:fr",
-          "label": "Français",
+          "focus": "pairing:language",
+          "label": "English",
           "frame": [
-            880,
-            805,
-            183,
-            52
+            495,
+            859,
+            176,
+            60
           ],
-          "groups": [],
+          "groups": [
+            "pairing:ways"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -86,15 +92,17 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "pairing:showCode",
-          "label": "Afficher le code de jumelage",
+          "focus": "pairing:regenerate",
+          "label": "Nouveau code",
           "frame": [
-            496,
-            673,
-            473,
-            68
+            986,
+            729,
+            76,
+            76
           ],
-          "groups": [],
+          "groups": [
+            "pairing:code"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -205,16 +213,16 @@
     },
     "demarrage-fiche-directe": {
       "hash": "478da902cfea",
-      "durationMs": 15565,
+      "durationMs": 16480,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          121,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -238,10 +246,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -261,16 +269,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "cast:0",
-          "label": "Ryan Gosling, Ryland Grace",
+          "focus": "extra:0",
+          "label": "Projet dernière chance (2026) Bande annonce VF en 4K",
           "frame": [
-            103,
-            144,
-            212,
-            283
+            168,
+            630,
+            414,
+            325
           ],
           "groups": [
-            "detail:cast"
+            "detail:extras"
           ],
           "route": "MediaDetail",
           "params": {
@@ -290,10 +298,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"

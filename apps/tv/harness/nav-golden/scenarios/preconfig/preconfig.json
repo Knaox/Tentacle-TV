@@ -29,8 +29,9 @@
         {
           "do": "right",
           "expect": {
-            "focus": "railSetup:row:0:move"
-          }
+            "focus": "railSetup:row:0"
+          },
+          "why": "« Votre barre » choisit ce qui est dans la barre, plus son ordre (l-cadre, 30/12)"
         },
         {
           "do": "menu",
@@ -50,7 +51,7 @@
     },
     {
       "id": "preconfig-jumelage",
-      "title": "Jumelage par identifiants → la page → retirer Animés, la descendre d'un cran → « Continuer » → l'accueil",
+      "title": "Jumelage par identifiants → la page → retirer Animés → « Continuer » → l'accueil",
       "start": {
         "session": "none",
         "fixtures": [
@@ -174,33 +175,18 @@
         {
           "do": "right",
           "expect": {
-            "focus": "railSetup:row:0:move"
-          }
-        },
-        {
-          "do": "select",
-          "expect": {
-            "focus": "railSetup:row:0:move"
+            "focus": "railSetup:row:0"
           },
-          "why": "« Déplacer » soulève Animés"
+          "why": "« Votre barre » choisit ce qui est dans la barre, plus son ordre (l-cadre, 30/12)"
         },
         {
           "do": "down",
           "expect": {
-            "focus": "railSetup:row:1:move"
-          },
-          "why": "Animés passe sous Films, le focus la suit"
-        },
-        {
-          "do": "select",
-          "expect": {
-            "focus": "railSetup:row:1:move"
-          },
-          "why": "OK la pose"
+            "focus": "railSetup:row:1"
+          }
         },
         {
           "do": [
-            "left",
             "down",
             "down"
           ],

@@ -59,7 +59,7 @@
     },
     {
       "id": "fiche-sections",
-      "title": "Film : BAS de section en section jusqu'aux similaires, les bouts des rangées retiennent le focus, HAUT remonte à l'en-tête",
+      "title": "Film : BAS de section en section jusqu'aux similaires ; GAUCHE au bord mène à la barre, DROITE en revient ; HAUT remonte à l'en-tête",
       "rules": [
         "FI-7",
         "FI-13"
@@ -87,23 +87,34 @@
         },
         {
           "do": "down",
-          "settleMs": 1500
+          "expect": {
+            "focus": "extra:0"
+          },
+          "settleMs": 1500,
+          "why": "le générique ne prend plus le focus (l-fiches)"
         },
         {
           "do": "left",
-          "why": "le bout gauche d'une rangée retient le focus : la fiche n'a pas de rail (même clé qu'avant)"
+          "expect": {
+            "focus": "nav:Home"
+          },
+          "why": "la fiche porte la barre, sans entrée allumée (l-fiches, 30/12)"
+        },
+        {
+          "do": "right",
+          "expect": {
+            "focus": "extra:0"
+          }
         },
         {
           "do": "down",
-          "settleMs": 1500
+          "settleMs": 1500,
+          "why": "la saga (relevé)"
         },
         {
           "do": "down",
-          "settleMs": 1500
-        },
-        {
-          "do": "down",
-          "settleMs": 1500
+          "settleMs": 1500,
+          "why": "les similaires (relevé)"
         },
         {
           "do": [
@@ -121,15 +132,31 @@
         },
         {
           "do": "up",
+          "expect": {
+            "focus": "detail:primary"
+          },
           "settleMs": 1500
         },
         {
           "do": "up",
-          "settleMs": 1500
+          "expect": {
+            "focus": "detail:primary"
+          }
         },
         {
-          "do": "up",
-          "settleMs": 1500
+          "do": "left",
+          "expect": {
+            "focus": "nav:Home"
+          },
+          "why": "la fiche porte la barre, sans entrée allumée (l-fiches, 30/12)"
+        },
+        {
+          "do": "menu",
+          "expect": {
+            "route": "Home"
+          },
+          "settleMs": 1500,
+          "why": "Retour recule, barre ouverte ou non"
         }
       ]
     },
@@ -226,7 +253,7 @@
     },
     {
       "id": "fiche-bande-des-saisons",
-      "title": "Série à 15 saisons : la bande calée sur la saison affichée ; ses bouts retiennent le focus",
+      "title": "Série à 15 saisons : la bande calée sur la saison affichée ; GAUCHE à son début mène à la barre ; son bout droit retient le focus",
       "rules": [
         "FI-5",
         "FI-7",
@@ -252,21 +279,65 @@
         },
         {
           "do": "down",
+          "expect": {
+            "focus": "season:11"
+          },
           "settleMs": 1500
         },
         {
-          "do": "holdleft:4"
+          "do": [
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35",
+            "left",
+            "wait:0.35"
+          ],
+          "expect": {
+            "focus": "season:0"
+          }
         },
         {
           "do": "left",
-          "why": "même clé qu'avant : le premier onglet retient le focus"
-        },
-        {
-          "do": "holdright:6"
+          "expect": {
+            "focus": "nav:Home"
+          },
+          "why": "la fiche porte la barre, sans entrée allumée (l-fiches, 30/12)"
         },
         {
           "do": "right",
-          "why": "même clé qu'avant : le dernier onglet retient le focus"
+          "expect": {
+            "focus": "season:0"
+          }
+        },
+        {
+          "do": "holdright:6",
+          "expect": {
+            "focus": "season:14"
+          }
+        },
+        {
+          "do": "right",
+          "expect": {
+            "focus": "season:14"
+          },
+          "why": "le dernier onglet retient le focus"
         }
       ]
     },
@@ -314,16 +385,22 @@
         },
         {
           "do": "down",
-          "why": "les pictos",
-          "settleMs": 1500
+          "why": "les gestes, de haut en bas (l-recherche)",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "sheet:action:play"
+          }
         },
         {
           "do": [
-            "right",
-            "right",
-            "right",
-            "right"
+            "down",
+            "down",
+            "down",
+            "down"
           ],
+          "expect": {
+            "focus": "sheet:action:details"
+          },
           "why": "jusqu'à « Plus d'infos »"
         },
         {
@@ -520,7 +597,7 @@
     },
     {
       "id": "fiche-lente",
-      "title": "Fiche lente : la barre tient le focus, fermée, pendant le chargement ; Lecture le prend à l’arrivée",
+      "title": "Fiche lente : l'ancre invisible tient le focus pendant le chargement ; Lecture le prend à l'arrivée",
       "rules": [
         "FI-1",
         "FI-3"
@@ -539,11 +616,19 @@
       },
       "steps": [
         {
-          "do": "wait:12",
+          "do": "wait:2",
+          "expect": {
+            "focus": "status:anchor"
+          },
+          "why": "sans elle, Retour fermait l'application (349da014f)"
+        },
+        {
+          "do": "wait:24",
+          "timeoutMs": 40000,
           "expect": {
             "focus": "detail:primary"
           },
-          "why": "la fiche arrivée : Lecture prend l'entrée ; la croix ne l'a jamais eue"
+          "why": "la fiche arrivée"
         }
       ],
       "why": "la fiche répond après 20 s : l'entrée, relevée sans focus après 10 s d'attente, est l'état de chargement"

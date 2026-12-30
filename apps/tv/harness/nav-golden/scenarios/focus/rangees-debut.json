@@ -8,11 +8,7 @@
     {
       "id": "rangee-a-l-ecran",
       "title": "Une rangée défilée garde sa place tant qu'elle est à l'écran",
-      "why": "W6 (mode mixte, 2026-10-04) : descendre d'un cran pour regarder la rangée suivante ne fait rien perdre — HAUT ramène sur Reprendre, toujours défilée (au plus proche, loin de la première carte).",
-      "rules": [
-        "W6",
-        "R6"
-      ],
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
           "focus/home"
@@ -31,7 +27,7 @@
         {
           "do": "down",
           "expect": {
-            "focus": "resume:0"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
           }
         },
         {
@@ -44,30 +40,28 @@
             "wait:0.4",
             "right"
           ],
-          "settleMs": 700,
           "expect": {
-            "focus": "resume:4"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:4"
           }
         },
         {
           "do": "down",
-          "why": "À suivre, au plus proche de la 5e vignette : Reprendre reste à l'écran"
+          "expect": {
+            "focus": "watchlist:0"
+          }
         },
         {
           "do": "up",
-          "why": "W6 : Reprendre n'a pas bougé — la vignette au plus proche, pas la première"
+          "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:4"
+          }
         }
       ]
     },
     {
       "id": "rangee-sortie",
-      "title": "Sortie de l'écran, la rangée revient au début ; celle encore à l'écran garde sa place",
-      "why": "W6 : quatre rangées plus bas, Reprendre n'est plus à l'écran — elle revient au début sans animation ; en remontant, HAUT y entre au plus proche, donc au début.",
-      "rules": [
-        "W6",
-        "R6",
-        "V2"
-      ],
+      "title": "Sortie de l'écran, la rangée revient au début",
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
           "focus/home"
@@ -86,7 +80,7 @@
         {
           "do": "down",
           "expect": {
-            "focus": "resume:0"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
           }
         },
         {
@@ -99,9 +93,8 @@
             "wait:0.4",
             "right"
           ],
-          "settleMs": 700,
           "expect": {
-            "focus": "resume:4"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:4"
           }
         },
         {
@@ -114,11 +107,7 @@
           "do": "down"
         },
         {
-          "do": "down",
-          "why": "Films : Reprendre est sortie de l'écran par le haut"
-        },
-        {
-          "do": "up"
+          "do": "down"
         },
         {
           "do": "up"
@@ -128,19 +117,28 @@
         },
         {
           "do": "up",
-          "why": "W6 : Reprendre est revenue au début — la vignette au plus proche est l'une des premières"
+          "expect": {
+            "focus": "filter:remove"
+          }
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "watchlist:0"
+          }
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
+          }
         }
       ]
     },
     {
       "id": "rangee-changement-de-page",
       "title": "Changer de page par le rail remet les rangées au début ; le focus revient où il était",
-      "why": "W6 : Accueil → « Pour vous » → Accueil, par le rail. Reprendre était défilée et à l'écran (le focus sur le héros) : au retour, elle est au début.",
-      "rules": [
-        "W6",
-        "A4",
-        "N1.2"
-      ],
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
           "focus/home"
@@ -159,7 +157,7 @@
         {
           "do": "down",
           "expect": {
-            "focus": "resume:0"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
           }
         },
         {
@@ -172,17 +170,15 @@
             "wait:0.4",
             "right"
           ],
-          "settleMs": 700,
           "expect": {
-            "focus": "resume:4"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:4"
           }
         },
         {
           "do": "up",
           "expect": {
             "focus": "hero:primary"
-          },
-          "why": "la bannière ; Reprendre reste défilée, à l'écran"
+          }
         },
         {
           "do": "left",
@@ -196,7 +192,6 @@
             "wait:0.6",
             "select"
           ],
-          "settleMs": 2000,
           "expect": {
             "route": "Recommendations"
           }
@@ -213,28 +208,23 @@
             "wait:0.6",
             "select"
           ],
-          "settleMs": 1500,
           "expect": {
-            "route": "Home",
-            "focus": "hero:primary"
-          },
-          "why": "A4 : la dernière clé de contenu de l'accueil"
+            "focus": "hero:primary",
+            "route": "Home"
+          }
         },
         {
           "do": "down",
-          "why": "W6 : Reprendre est revenue au début"
+          "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
+          }
         }
       ]
     },
     {
       "id": "rangee-retour-de-fiche",
       "title": "Revenir d'une fiche rend la rangée exactement comme on l'a laissée",
-      "why": "W6 : une fiche n'est pas un changement de page — Retour rend le focus à l'affiche ouverte, la rangée à sa place.",
-      "rules": [
-        "W6",
-        "A4",
-        "R2.9"
-      ],
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
           "focus/home"
@@ -251,17 +241,10 @@
       },
       "steps": [
         {
-          "do": [
-            "down",
-            "wait:0.9",
-            "down",
-            "wait:0.9",
-            "down",
-            "wait:0.9",
-            "down"
-          ],
-          "settleMs": 900,
-          "why": "« Pour vous », sous la pastille"
+          "do": "down",
+          "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
+          }
         },
         {
           "do": [
@@ -271,34 +254,29 @@
             "wait:0.4",
             "right"
           ],
-          "settleMs": 700
+          "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:3"
+          }
         },
         {
           "do": "select",
-          "settleMs": 3000,
           "expect": {
             "route": "MediaDetail"
           }
         },
         {
           "do": "menu",
-          "settleMs": 1500,
           "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:3",
             "route": "Home"
-          },
-          "why": "la même affiche, la rangée défilée comme on l'a laissée"
+          }
         }
       ]
     },
     {
       "id": "rangee-retour-premiere-carte",
       "title": "Retour dans une rangée défilée : la première carte ; un deuxième Retour : le rail",
-      "why": "R2.0 : Retour sur une carte qui n'est pas la première ramène à la première (la rangée défile, à la vue) ; posé là, Retour fait ce qu'il faisait (R2.1 : le rail s'ouvre).",
-      "rules": [
-        "R2.0",
-        "R2.1",
-        "W6"
-      ],
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
           "focus/home"
@@ -318,9 +296,12 @@
           "do": [
             "down",
             "wait:0.9",
+            "down",
+            "wait:0.9",
+            "down",
+            "wait:0.9",
             "down"
           ],
-          "settleMs": 900,
           "expect": {
             "focus": "nextUp:0"
           }
@@ -337,14 +318,12 @@
             "wait:0.4",
             "right"
           ],
-          "settleMs": 700,
           "expect": {
             "focus": "nextUp:5"
           }
         },
         {
           "do": "menu",
-          "settleMs": 1200,
           "expect": {
             "focus": "nextUp:0",
             "route": "Home"
@@ -368,12 +347,7 @@
     {
       "id": "etagere-retour-premiere-carte",
       "title": "« Pour vous » : Retour sur une étagère défilée, la première affiche ; puis le rail",
-      "why": "R2.0 sur la page « Pour vous », ouverte par le rail.",
-      "rules": [
-        "R2.0",
-        "R2.1",
-        "W6"
-      ],
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
           "focus/foryou"
@@ -393,10 +367,12 @@
           "do": [
             "down",
             "wait:0.9",
+            "down",
+            "wait:0.9",
+            "down",
+            "wait:0.9",
             "down"
-          ],
-          "settleMs": 900,
-          "why": "la 2e étagère (la 1re porte la pastille)"
+          ]
         },
         {
           "do": [
@@ -407,36 +383,29 @@
             "right",
             "wait:0.4",
             "right"
-          ],
-          "settleMs": 700
+          ]
         },
         {
-          "do": "menu",
-          "settleMs": 1200,
-          "why": "la première affiche de l'étagère"
+          "do": "menu"
         },
         {
           "do": "menu",
           "expect": {
             "focus": "nav:Recommendations"
           }
+        },
+        {
+          "do": "right"
         }
       ]
     },
     {
       "id": "rangee-page-couverte",
-      "title": "Accueil couvert par une fiche, quitté par le rail : au retour, la rangée est au début, le focus sur sa première carte",
-      "why": "W6, le cas délicat : une affiche défilée de Films ouvre sa fiche, puis la page d'une personne (qui montre le rail) ; le rail ramène à l'accueil. UIKit lui rendrait l'affiche d'où l'on était parti — la rangée attend le retour pour revenir au début, le focus va à sa première carte.",
-      "rules": [
-        "W6",
-        "A4",
-        "N1.2",
-        "R2.8"
-      ],
+      "title": "Accueil couvert par une fiche, quitté par le rail de la fiche : au retour, la rangée est au début, le focus sur sa première carte",
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
-          "focus/home",
-          "retour-rail/filmographies"
+          "focus/home"
         ],
         "route": {
           "name": "Home"
@@ -450,17 +419,10 @@
       },
       "steps": [
         {
-          "do": [
-            "down",
-            "wait:0.9",
-            "down",
-            "wait:0.9",
-            "down",
-            "wait:0.9",
-            "down"
-          ],
-          "settleMs": 900,
-          "why": "Films, sous « Pour vous » (la pastille n'est pas un arrêt)"
+          "do": "down",
+          "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
+          }
         },
         {
           "do": [
@@ -470,55 +432,49 @@
             "wait:0.4",
             "right"
           ],
-          "settleMs": 700,
-          "why": "trois affiches plus loin : la rangée défile"
-        },
-        {
-          "do": "select",
-          "settleMs": 3000,
           "expect": {
-            "route": "MediaDetail"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:3"
           }
         },
         {
-          "do": [
-            "wait:1",
-            "down"
-          ],
-          "settleMs": 900,
-          "why": "la distribution"
-        },
-        {
           "do": "select",
-          "settleMs": 3000,
           "expect": {
-            "route": "SearchBrowse"
+            "focus": "detail:primary",
+            "route": "MediaDetail"
           },
-          "why": "la page de la personne, avec le rail ; l'accueil est dessous, couvert"
+          "settleMs": 1500
         },
         {
           "do": "left",
-          "settleMs": 900,
+          "expect": {
+            "route": "MediaDetail"
+          },
+          "why": "la fiche porte la barre (l-fiches)"
+        },
+        {
+          "do": [
+            "holdup:1.5"
+          ],
           "expect": {
             "focus": "nav:Search"
-          },
-          "why": "le rail, sur l'entrée de la page (Rechercher)"
+          }
         },
         {
           "do": "down",
-          "settleMs": 700,
           "expect": {
             "focus": "nav:Home"
           }
         },
         {
           "do": "select",
-          "settleMs": 2000,
           "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
             "route": "Home",
-            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
+            "stack": [
+              "Home"
+            ]
           },
-          "why": "W6 : un changement de page par le rail — la rangée de Films au début, le focus sur sa première affiche (UIKit rendait l'affiche ouverte)"
+          "settleMs": 1500
         }
       ]
     }

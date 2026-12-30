@@ -3,32 +3,32 @@
   "domain": "preconfig",
   "suite": "preconfig",
   "reference": {
-    "sha": "ccefbb855d25c48d348c38e15589b64a0449758f",
-    "label": "référence ccefbb855"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "0d02ee212ee3b5bf",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-preconfig",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-15T14:39:23.569Z",
+  "recordedAt": "2026-12-30T19:59:22.796Z",
   "scenarios": {
     "preconfig-demarrage": {
-      "hash": "b8ac2467186c",
-      "durationMs": 21707,
+      "hash": "eae594dd245a",
+      "durationMs": 22020,
       "start": {
         "app": "foreground",
         "focus": "railSetup:row:0",
         "label": "Animés, Dans la barre",
         "frame": [
-          556,
-          338,
-          960,
-          84
+          560,
+          413,
+          1264,
+          101
         ],
         "groups": [
           "railSetup:list"
@@ -51,10 +51,10 @@
           "focus": "railSetup:row:0",
           "label": "Animés, Dans la barre",
           "frame": [
-            556,
-            338,
-            960,
-            84
+            560,
+            413,
+            1264,
+            101
           ],
           "groups": [
             "railSetup:list"
@@ -73,13 +73,13 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "railSetup:row:0:move",
-          "label": "Déplacer : Animés",
+          "focus": "railSetup:row:0",
+          "label": "Animés, Dans la barre",
           "frame": [
-            1532,
-            338,
-            240,
-            84
+            560,
+            413,
+            1264,
+            101
           ],
           "groups": [
             "railSetup:list"
@@ -99,12 +99,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Reprendre",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            248,
-            556,
-            339,
-            68
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -126,19 +126,21 @@
       ]
     },
     "preconfig-jumelage": {
-      "hash": "99f52b5072d8",
-      "durationMs": 64621,
+      "hash": "de19a409f6f8",
+      "durationMs": 67323,
       "start": {
         "app": "foreground",
-        "focus": "pairing:showCode",
-        "label": "Afficher le code de jumelage",
+        "focus": "pairing:regenerate",
+        "label": "Nouveau code",
         "frame": [
-          495,
-          673,
-          473,
-          68
+          986,
+          729,
+          76,
+          76
         ],
-        "groups": [],
+        "groups": [
+          "pairing:code"
+        ],
         "route": "PairCode",
         "params": null,
         "stack": [
@@ -152,15 +154,17 @@
         {
           "do": "wait:1",
           "app": "foreground",
-          "focus": "pairing:showCode",
-          "label": "Afficher le code de jumelage",
+          "focus": "pairing:regenerate",
+          "label": "Nouveau code",
           "frame": [
-            495,
-            673,
-            473,
-            68
+            986,
+            729,
+            76,
+            76
           ],
-          "groups": [],
+          "groups": [
+            "pairing:code"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -171,17 +175,42 @@
           "writes": []
         },
         {
-          "do": "right",
+          "do": "down",
+          "app": "foreground",
+          "focus": "pairing:language",
+          "label": "English",
+          "frame": [
+            495,
+            859,
+            176,
+            60
+          ],
+          "groups": [
+            "pairing:ways"
+          ],
+          "route": "PairCode",
+          "params": null,
+          "stack": [
+            "PairCode"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "left",
           "app": "foreground",
           "focus": "pairing:manual",
-          "label": "Configurer manuellement",
+          "label": "Utiliser un mot de passe",
           "frame": [
-            990,
-            673,
-            435,
-            68
+            112,
+            859,
+            367,
+            60
           ],
-          "groups": [],
+          "groups": [
+            "pairing:ways"
+          ],
           "route": "PairCode",
           "params": null,
           "stack": [
@@ -197,10 +226,10 @@
           "focus": "pairing:url",
           "label": "Adresse du serveur",
           "frame": [
-            410,
-            512,
-            1100,
-            108
+            140,
+            486,
+            812,
+            96
           ],
           "groups": [],
           "route": "PairCode",
@@ -232,12 +261,12 @@
           "do": "type:http://{backend}\n",
           "app": "foreground",
           "focus": "pairing:username",
-          "label": "Nom d'utilisateur",
+          "label": "Nom d’utilisateur",
           "frame": [
-            410,
-            436,
-            1100,
-            108
+            140,
+            431,
+            812,
+            96
           ],
           "groups": [],
           "route": "PairCode",
@@ -269,12 +298,12 @@
           "do": "type:banc\n",
           "app": "foreground",
           "focus": "pairing:username",
-          "label": "Nom d'utilisateur",
+          "label": "Nom d’utilisateur",
           "frame": [
-            410,
-            436,
-            1100,
-            108
+            140,
+            431,
+            812,
+            96
           ],
           "groups": [],
           "route": "PairCode",
@@ -292,10 +321,10 @@
           "focus": "pairing:password",
           "label": "Mot de passe",
           "frame": [
-            410,
-            609,
-            1100,
-            108
+            140,
+            541,
+            812,
+            96
           ],
           "groups": [],
           "route": "PairCode",
@@ -345,10 +374,10 @@
           "focus": "pairing:password",
           "label": "Mot de passe",
           "frame": [
-            410,
-            609,
-            1100,
-            108
+            140,
+            541,
+            812,
+            96
           ],
           "groups": [],
           "route": "PairCode",
@@ -366,10 +395,10 @@
           "focus": "pairing:signIn",
           "label": "Se connecter",
           "frame": [
-            615,
-            757,
-            279,
-            68
+            140,
+            663,
+            238,
+            76
           ],
           "groups": [
             "pairing:actions"
@@ -386,23 +415,19 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "railSetup:row:0",
-          "label": "Animés, Dans la barre",
+          "focus": "pairing:continue",
+          "label": "Continuer",
           "frame": [
-            556,
-            338,
-            960,
-            84
+            140,
+            823,
+            197,
+            76
           ],
-          "groups": [
-            "railSetup:list"
-          ],
-          "route": "RailSetup",
-          "params": {
-            "origin": "session"
-          },
+          "groups": [],
+          "route": "PairCode",
+          "params": null,
           "stack": [
-            "RailSetup"
+            "PairCode"
           ],
           "panel": null,
           "panelOwners": [],
@@ -416,12 +441,37 @@
           "do": "select",
           "app": "foreground",
           "focus": "railSetup:row:0",
+          "label": "Animés, Dans la barre",
+          "frame": [
+            560,
+            413,
+            1264,
+            101
+          ],
+          "groups": [
+            "railSetup:list"
+          ],
+          "route": "RailSetup",
+          "params": {
+            "origin": "session"
+          },
+          "stack": [
+            "RailSetup"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "railSetup:row:0",
           "label": "Animés, Pas dans la barre",
           "frame": [
-            556,
-            338,
-            960,
-            84
+            560,
+            413,
+            1264,
+            101
           ],
           "groups": [
             "railSetup:list"
@@ -440,38 +490,13 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "railSetup:row:0:move",
-          "label": "Déplacer : Animés",
+          "focus": "railSetup:row:0",
+          "label": "Animés, Pas dans la barre",
           "frame": [
-            1532,
-            338,
-            240,
-            84
-          ],
-          "groups": [
-            "railSetup:list"
-          ],
-          "route": "RailSetup",
-          "params": {
-            "origin": "session"
-          },
-          "stack": [
-            "RailSetup"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "railSetup:row:0:move",
-          "label": "Déplacer : Animés",
-          "frame": [
-            1532,
-            338,
-            240,
-            84
+            560,
+            413,
+            1264,
+            101
           ],
           "groups": [
             "railSetup:list"
@@ -490,38 +515,13 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "railSetup:row:1:move",
-          "label": "Déplacer : Animés",
+          "focus": "railSetup:row:1",
+          "label": "Films, Dans la barre",
           "frame": [
-            1532,
-            434,
-            240,
-            84
-          ],
-          "groups": [
-            "railSetup:list"
-          ],
-          "route": "RailSetup",
-          "params": {
-            "origin": "session"
-          },
-          "stack": [
-            "RailSetup"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "railSetup:row:1:move",
-          "label": "Déplacer : Animés",
-          "frame": [
-            1532,
-            434,
-            240,
-            84
+            560,
+            514,
+            1264,
+            101
           ],
           "groups": [
             "railSetup:list"
@@ -539,7 +539,6 @@
         },
         {
           "do": [
-            "left",
             "down",
             "down"
           ],
@@ -547,10 +546,10 @@
           "focus": "railSetup:continue",
           "label": "Continuer",
           "frame": [
-            556,
-            652,
-            237,
-            68
+            560,
+            750,
+            197,
+            76
           ],
           "groups": [
             "railSetup:actions"
@@ -570,12 +569,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Reprendre",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            248,
-            556,
-            339,
-            68
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"

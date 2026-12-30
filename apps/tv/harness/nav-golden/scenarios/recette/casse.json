@@ -1,0 +1,742 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "defaults": {
+  "settleMs": 300
+ },
+ "scenarios": [
+  {
+   "id": "casse-accueil",
+   "title": "accueil en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-pour-vous",
+   "title": "pour-vous en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Recommendations"
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-bibliotheque",
+   "title": "bibliotheque en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-recherche",
+   "title": "recherche en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Search"
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-genre",
+   "title": "genre en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche",
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "genre",
+      "name": "Action"
+     }
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-ma-liste",
+   "title": "ma-liste en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Watchlist"
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-favoris",
+   "title": "favoris en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Favorites"
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-demandes",
+   "title": "demandes en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Requests"
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-film",
+   "title": "film en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-serie",
+   "title": "serie en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "29ee5c86d39a9e0dc425acfa34609fa1"
+     }
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-reglages",
+   "title": "reglages en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Settings"
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-lecteur",
+   "title": "lecteur en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Player",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-bande-annonce",
+   "title": "bande-annonce en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Trailer",
+     "params": {
+      "url": "https://www.youtube.com/watch?v=banc",
+      "name": "Banc",
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-profils",
+   "title": "profils en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "Profiles",
+     "params": {
+      "intent": "switch"
+     }
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-gerer",
+   "title": "gerer en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "casse-avatars",
+   "title": "avatars en panne (500), serveur debout : une cible, les quatre flèches n'y perdent rien, OK, puis Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "AvatarGallery"
+    },
+    "keys": [
+     "wait:6"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "select",
+     "settleMs": 2500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  }
+ ]
+}

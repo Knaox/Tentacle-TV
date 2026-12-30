@@ -1,0 +1,1283 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "defaults": {
+  "settleMs": 300
+ },
+ "scenarios": [
+  {
+   "id": "attente-accueil",
+   "title": "accueil, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Home"
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-pour-vous",
+   "title": "pour-vous, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Recommendations"
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-bibliotheque",
+   "title": "bibliotheque, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-recherche",
+   "title": "recherche, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Search"
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-genre",
+   "title": "genre, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "genre",
+      "name": "Action"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-ma-liste",
+   "title": "ma-liste, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Watchlist"
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-favoris",
+   "title": "favoris, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Favorites"
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-demandes",
+   "title": "demandes, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Requests"
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-film",
+   "title": "film, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-serie",
+   "title": "serie, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "29ee5c86d39a9e0dc425acfa34609fa1"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-reglages",
+   "title": "reglages, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Settings"
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-lecteur",
+   "title": "lecteur, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Player",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-bande-annonce",
+   "title": "bande-annonce, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Trailer",
+     "params": {
+      "url": "https://www.youtube.com/watch?v=banc",
+      "name": "Banc",
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-episode",
+   "title": "episode, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "e014279fece9beeb2d9b8941ef5aa984"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-personne",
+   "title": "personne, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "person",
+      "id": "9a502d69e1c2d64c451e42406a932f0b",
+      "name": "Keira Knightley"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "attente-avatars",
+   "title": "avatars, serveur lent : Retour en PREMIER geste, avant toute donnée",
+   "start": {
+    "fixtures": [
+     "recette/photos",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "AvatarGallery"
+    }
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-accueil",
+   "title": "accueil, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Home"
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-pour-vous",
+   "title": "pour-vous, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Recommendations"
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-bibliotheque",
+   "title": "bibliotheque, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-genre",
+   "title": "genre, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche",
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "genre",
+      "name": "Action"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-ma-liste",
+   "title": "ma-liste, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Watchlist"
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-favoris",
+   "title": "favoris, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Favorites"
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-demandes",
+   "title": "demandes, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Requests"
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-film",
+   "title": "film, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-serie",
+   "title": "serie, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "29ee5c86d39a9e0dc425acfa34609fa1"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-episode",
+   "title": "episode, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "e014279fece9beeb2d9b8941ef5aa984"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-personne",
+   "title": "personne, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche",
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "person",
+      "id": "9a502d69e1c2d64c451e42406a932f0b",
+      "name": "Keira Knightley"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "arrivee-avatars",
+   "title": "avatars, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "recette/photos",
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "AvatarGallery"
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:30",
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-accueil",
+   "title": "accueil, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Home"
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-pour-vous",
+   "title": "pour-vous, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Recommendations"
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-bibliotheque",
+   "title": "bibliotheque, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-genre",
+   "title": "genre, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "genre",
+      "name": "Action"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-ma-liste",
+   "title": "ma-liste, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Watchlist"
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-favoris",
+   "title": "favoris, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Favorites"
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-demandes",
+   "title": "demandes, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Requests"
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-film",
+   "title": "film, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-serie",
+   "title": "serie, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "29ee5c86d39a9e0dc425acfa34609fa1"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-episode",
+   "title": "episode, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "e014279fece9beeb2d9b8941ef5aa984"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-personne",
+   "title": "personne, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "person",
+      "id": "9a502d69e1c2d64c451e42406a932f0b",
+      "name": "Keira Knightley"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "gauche-avatars",
+   "title": "avatars, serveur lent : GAUCHE, la barre se parcourt, OK sur Accueil",
+   "start": {
+    "fixtures": [
+     "recette/photos",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "AvatarGallery"
+    }
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-pour-vous-retour",
+   "title": "« Pour vous » sans rien à proposer : Retour en premier geste",
+   "start": {
+    "fixtures": [
+     "recette/reco-vide"
+    ],
+    "route": {
+     "name": "Recommendations"
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "films-arrivee-lente",
+   "title": "Films, serveur lent : les rangées arrivent, BAS y mène depuis les pastilles",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:20",
+     "settleMs": 900,
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "wait:20",
+     "settleMs": 900,
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "films-pastille-retour",
+   "title": "Films : Retour depuis une pastille, page chargée",
+   "start": {
+    "fixtures": [
+     "base/vigie-off"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    },
+    "keys": [
+     "wait:5",
+     "up"
+    ]
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 900
+    }
+   ]
+  }
+ ]
+}

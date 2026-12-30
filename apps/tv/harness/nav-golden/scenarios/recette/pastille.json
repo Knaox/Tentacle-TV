@@ -1,0 +1,485 @@
+{
+ "domain": "recette",
+ "defaults": {
+  "settleMs": 600
+ },
+ "scenarios": [
+  {
+   "id": "pastille-courante",
+   "title": "Accueil : la pastille, BAS, puis HAUT trois fois et retour",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9"
+    ],
+    "focus": "reco:forYou:0"
+   },
+   "steps": [
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "down"
+    }
+   ]
+  },
+  {
+   "id": "pastille-rangee-avancee",
+   "title": "Accueil : la rangée avancée, HAUT vers la pastille, BAS, puis HAUT jusqu'au-dessus",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9"
+    ],
+    "focus": "reco:forYou:0"
+   },
+   "steps": [
+    {
+     "do": [
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right"
+     ]
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    }
+   ]
+  },
+  {
+   "id": "pastille-titre-long",
+   "title": "Accueil : un titre de rangée long, HAUT depuis la première carte, BAS, HAUT jusqu'au-dessus",
+   "start": {
+    "fixtures": [
+     "focus/home",
+     "recette/rangee-longue"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9"
+    ],
+    "focus": "reco:inLibrary:0"
+   },
+   "steps": [
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    }
+   ]
+  },
+  {
+   "id": "pastille-courante-grande",
+   "title": "Le même, cartes en Grande",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9"
+    ],
+    "focus": "reco:forYou:0",
+    "storage": {
+     "tentacle_tv_card_size": "large"
+    }
+   },
+   "steps": [
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "down"
+    }
+   ]
+  },
+  {
+   "id": "pastille-rangee-avancee-grande",
+   "title": "La rangée avancée, cartes en Grande",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9"
+    ],
+    "focus": "reco:forYou:0",
+    "storage": {
+     "tentacle_tv_card_size": "large"
+    }
+   },
+   "steps": [
+    {
+     "do": [
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right"
+     ]
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    }
+   ]
+  },
+  {
+   "id": "sans-filtre",
+   "title": "Accueil SANS filtre : la rangée recommandée, ses voisines, avancée puis non",
+   "start": {
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9"
+    ],
+    "focus": "reco:forYou:0"
+   },
+   "steps": [
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": [
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right"
+     ]
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    }
+   ]
+  },
+  {
+   "id": "sans-filtre-grande",
+   "title": "Accueil SANS filtre, cartes en Grande",
+   "start": {
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9"
+    ],
+    "focus": "reco:forYou:0",
+    "storage": {
+     "tentacle_tv_card_size": "large"
+    }
+   },
+   "steps": [
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": [
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right"
+     ]
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    }
+   ]
+  },
+  {
+   "id": "sans-filtre-titre-long",
+   "title": "Accueil SANS filtre, titre long",
+   "start": {
+    "fixtures": [
+     "recette/rangee-longue"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right",
+     "down",
+     "wait:0.9",
+     "down",
+     "wait:0.9"
+    ],
+    "focus": "reco:inLibrary:0"
+   },
+   "steps": [
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": [
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right",
+      "wait:0.35",
+      "right"
+     ]
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    }
+   ]
+  }
+ ]
+}

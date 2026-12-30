@@ -29,7 +29,7 @@
           "settleMs": 1000,
           "expect": {
             "focus": "offline:retry",
-            "label": "Réessayer la connexion"
+            "label": "Réessayer"
           },
           "why": "le voile paraît après ~12 s d'échecs, entrée sur Réessayer"
         },

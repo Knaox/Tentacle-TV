@@ -1,0 +1,670 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "defaults": {
+  "settleMs": 300
+ },
+ "scenarios": [
+  {
+   "id": "famille-demarrage-lent",
+   "title": "« Qui regarde ? » en chargement au démarrage : une cible, puis les portraits prennent le focus",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils",
+     "recette/tout-lent"
+    ],
+    "keys": [
+     "wait:1"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-demarrage-casse",
+   "title": "« Qui regarde ? » en panne au démarrage",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils",
+     "recette/tout-casse"
+    ],
+    "keys": [
+     "wait:5"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    },
+    {
+     "do": "select",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-ouverture-lente",
+   "title": "Un profil s'ouvre lentement : une cible, Retour, puis la suite",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4"
+    ],
+    "focus": "profiles:tile:0"
+   },
+   "steps": [
+    {
+     "do": [
+      "backend:slowMs=9000",
+      "select"
+     ],
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "wait:20",
+     "timeoutMs": 40000
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-ouverture-retour",
+   "title": "Un profil s'ouvre lentement : Retour pendant l'ouverture",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4"
+    ],
+    "focus": "profiles:tile:0"
+   },
+   "steps": [
+    {
+     "do": [
+      "backend:slowMs=9000",
+      "select"
+     ],
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    },
+    {
+     "do": "wait:20",
+     "timeoutMs": 40000
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-ouverture-casse",
+   "title": "Un profil qui ne s'ouvre pas : le message et une cible",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4"
+    ],
+    "focus": "profiles:tile:0"
+   },
+   "steps": [
+    {
+     "do": [
+      "backend:pages=broken",
+      "select"
+     ],
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": [
+      "backend:pages=ok",
+      "select"
+     ],
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-gerer",
+   "title": "gerer : entrée, les quatre flèches, Retour",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-gerer-lent",
+   "title": "gerer en chargement : une cible, Retour recule",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-gerer-lent-attente",
+   "title": "gerer en chargement, puis la page arrive",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-gerer-casse",
+   "title": "gerer en panne : une cible, Retour recule",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils",
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    },
+    "keys": [
+     "wait:5"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-parental",
+   "title": "parental : entrée, les quatre flèches, Retour",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "route": {
+     "name": "ParentalControls",
+     "params": {
+      "userId": "banc-guest"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-parental-lent",
+   "title": "parental en chargement : une cible, Retour recule",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "ParentalControls",
+     "params": {
+      "userId": "banc-guest"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-parental-lent-attente",
+   "title": "parental en chargement, puis la page arrive",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "ParentalControls",
+     "params": {
+      "userId": "banc-guest"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-parental-casse",
+   "title": "parental en panne : une cible, Retour recule",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils",
+     "recette/tout-casse"
+    ],
+    "route": {
+     "name": "ParentalControls",
+     "params": {
+      "userId": "banc-guest"
+     }
+    },
+    "keys": [
+     "wait:5"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-premier-passage",
+   "title": "Code PIN conseillé puis « Votre photo » : les pages du premier passage gardent une cible, « Plus tard »",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage",
+     "tentacle_tv_pin_setup": "{}"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4",
+     "select",
+     "wait:3"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "right",
+     "settleMs": 700
+    },
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "left",
+     "settleMs": 700
+    }
+   ]
+  },
+  {
+   "id": "famille-quitte",
+   "title": "« Qui regarde ? » : HAUT, BAS, Retour quitte l'app et y revient",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4"
+    ],
+    "focus": "profiles:tile:0"
+   },
+   "steps": [
+    {
+     "do": "up",
+     "settleMs": 700
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "down",
+     "settleMs": 700
+    },
+    {
+     "do": "menu",
+     "settleMs": 700
+    },
+    {
+     "do": "activate",
+     "settleMs": 700
+    }
+   ]
+  }
+ ]
+}

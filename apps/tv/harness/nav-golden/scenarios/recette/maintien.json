@@ -1,0 +1,187 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "defaults": {
+  "settleMs": 600
+ },
+ "scenarios": [
+  {
+   "id": "maintien-bibliotheque",
+   "title": "GAUCHE maintenu 4 s depuis la 6e carte d'une rangée : l'entrée de la page, jamais le profil",
+   "start": {
+    "fixtures": [
+     "base/vigie-off"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    },
+    "keys": [
+     "wait:4",
+     "right",
+     "right",
+     "right",
+     "right",
+     "right"
+    ]
+   },
+   "steps": [
+    {
+     "do": "holdleft:4"
+    },
+    {
+     "do": "wait:1.3"
+    },
+    {
+     "do": "left"
+    }
+   ]
+  },
+  {
+   "id": "maintien-bibliotheque-bord",
+   "title": "GAUCHE maintenu 4 s depuis la première carte",
+   "start": {
+    "fixtures": [
+     "base/vigie-off"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "holdleft:4"
+    }
+   ]
+  },
+  {
+   "id": "maintien-accueil",
+   "title": "GAUCHE maintenu 4 s depuis l'Accueil",
+   "start": {
+    "route": {
+     "name": "Home"
+    },
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "holdleft:4"
+    },
+    {
+     "do": "right"
+    }
+   ]
+  },
+  {
+   "id": "maintien-fiche",
+   "title": "GAUCHE maintenu 4 s depuis les boutons d'une fiche",
+   "start": {
+    "fixtures": [
+     "base/vigie-off"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "holdleft:4"
+    },
+    {
+     "do": "right"
+    }
+   ]
+  },
+  {
+   "id": "maintien-saisons",
+   "title": "GAUCHE maintenu 4 s depuis la bande des saisons",
+   "start": {
+    "fixtures": [
+     "base/vigie-off"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "1e98cd83a1295aeb9336e87a46afe1d6"
+     }
+    },
+    "keys": [
+     "wait:4",
+     "down"
+    ]
+   },
+   "steps": [
+    {
+     "do": "holdleft:4"
+    },
+    {
+     "do": "right"
+    }
+   ]
+  },
+  {
+   "id": "maintien-glissiere",
+   "title": "« Pour vous » : la glissière du temps jusqu'à ses deux bouts, puis sortir par GAUCHE, HAUT, Retour",
+   "start": {
+    "fixtures": [
+     "focus/foryou"
+    ],
+    "keys": [
+     "left",
+     "wait:0.8",
+     "down",
+     "wait:0.6",
+     "select",
+     "wait:2",
+     "down"
+    ],
+    "focus": "time:slider"
+   },
+   "steps": [
+    {
+     "do": "holdleft:5"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "holdright:6"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "menu"
+    },
+    {
+     "do": "right"
+    }
+   ]
+  }
+ ]
+}

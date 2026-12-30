@@ -74,7 +74,8 @@
           "name": "Watchlist"
         },
         "keys": [
-          "wait:6"
+          "wait:6",
+          "down"
         ]
       },
       "steps": [
@@ -84,7 +85,8 @@
             "focus": "group:type:movies:0"
           }
         }
-      ]
+      ],
+      "why": "l'entrée est « Lancer la soirée » (l-biblio, page 23) ; BAS mène à la première carte"
     }
   ]
 }

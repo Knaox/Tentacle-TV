@@ -7,7 +7,7 @@
   "scenarios": [
     {
       "id": "vigie-onglets-grises",
-      "title": "Série incomplète : DROITE au bout de la bande mène aux onglets grisés ; OK sur un « + » demande la saison sans bouger le focus ; une saison demandée ailleurs ne se redemande pas",
+      "title": "Une saison absente ouvre le volet des saisons (elle ne demande plus rien d'un seul appui) ; Retour rend l'onglet",
       "rules": [
         "FI-9",
         "VI-2",
@@ -47,14 +47,27 @@
         },
         {
           "do": "select",
+          "expect": {
+            "panel": "open",
+            "writes": []
+          },
           "settleMs": 2000,
+          "why": "gapTabPress → le volet (l-fiches) ; la saison choisie a l'entrée (relevé)"
+        },
+        {
+          "do": "down",
+          "expect": {
+            "panel": "open"
+          }
+        },
+        {
+          "do": "menu",
           "expect": {
             "focus": "season:1",
-            "writes": [
-              "vigie:request#0"
-            ]
+            "panel": "closed",
+            "writes": []
           },
-          "why": "demandée SEULE (une saison dans la demande, celle de l'onglet), journalisée par le faux Vigie ; l'onglet passe « En attente », le focus reste"
+          "settleMs": 1200
         },
         {
           "do": [
@@ -66,22 +79,20 @@
         },
         {
           "do": "select",
-          "settleMs": 1500,
           "expect": {
             "writes": []
           },
-          "why": "déjà demandée : un avis, aucune demande"
-        },
-        {
-          "do": "right",
-          "why": "le bout de la bande retient le focus (relevé)"
+          "settleMs": 1500
         },
         {
           "do": "menu",
           "settleMs": 1200,
-          "expect": {
-            "route": "Home"
-          }
+          "why": "relevé"
+        },
+        {
+          "do": "menu",
+          "settleMs": 1200,
+          "why": "relevé"
         }
       ]
     },
@@ -159,10 +170,6 @@
           "do": "holddown:2",
           "settleMs": 900,
           "why": "jusqu'à la rangée de la saga (relevé)"
-        },
-        {
-          "do": "left",
-          "why": "relevé : le premier volet"
         },
         {
           "do": "select",

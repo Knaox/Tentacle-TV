@@ -1,0 +1,105 @@
+{
+ "domain": "recette",
+ "scenarios": [
+  {
+   "id": "code-serveur",
+   "title": "L'écran du code de jumelage, décompte vivant : entrée, croix, Retour",
+   "start": {
+    "session": "none",
+    "fixtures": [
+     "ecrans/jumelage",
+     "recette/code-serveur"
+    ],
+    "keys": [
+     "wait:5",
+     "down",
+     "left",
+     "select",
+     "select",
+     "type:http://{backend}\n",
+     "down",
+     "down",
+     "right"
+    ],
+    "focus": "pairing:useCode"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 1500
+    },
+    {
+     "do": "wait:12"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "wait:8"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu"
+    }
+   ]
+  },
+  {
+   "id": "code-rapide",
+   "title": "L'écran de la connexion rapide, décompte vivant : entrée, croix, Retour",
+   "start": {
+    "session": "none",
+    "fixtures": [
+     "ecrans/jumelage",
+     "recette/code-rapide"
+    ],
+    "keys": [
+     "wait:5",
+     "down",
+     "left",
+     "select",
+     "select",
+     "type:http://{backend}\n",
+     "down",
+     "down",
+     "right"
+    ],
+    "focus": "pairing:useCode"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 1500
+    },
+    {
+     "do": "wait:12"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "wait:8"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu"
+    }
+   ]
+  }
+ ]
+}

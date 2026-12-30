@@ -1,0 +1,454 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "scenarios": [
+  {
+   "id": "explore-accueil",
+   "title": "Exploration : explore-accueil",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "explore-accueil-base",
+   "title": "Exploration : explore-accueil-base",
+   "start": {
+    "fixtures": [],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "explore-pour-vous",
+   "title": "Exploration : explore-pour-vous",
+   "start": {
+    "fixtures": [
+     "focus/foryou"
+    ],
+    "route": {
+     "name": "Recommendations"
+    },
+    "keys": [
+     "wait:3"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "left",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "explore-tendances",
+   "title": "Exploration : explore-tendances",
+   "start": {
+    "fixtures": [
+     "focus/foryou-tendances"
+    ],
+    "route": {
+     "name": "Recommendations"
+    },
+    "keys": [
+     "wait:3"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "explore-panneau",
+   "title": "Exploration : explore-panneau",
+   "start": {
+    "fixtures": [
+     "focus/home"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "hold:1.2",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "explore-apercus",
+   "title": "Exploration : explore-apercus",
+   "start": {
+    "fixtures": [
+     "focus/apercus"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    }
+   ]
+  }
+ ]
+}

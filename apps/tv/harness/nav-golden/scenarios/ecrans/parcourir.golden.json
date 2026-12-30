@@ -3,35 +3,35 @@
   "domain": "ecrans",
   "suite": "parcourir",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:17:13.208Z",
+  "recordedAt": "2026-12-30T19:44:52.612Z",
   "scenarios": {
     "parcourir-personne": {
-      "hash": "4cf1a2d14d81",
-      "durationMs": 34846,
+      "hash": "521eca45542a",
+      "durationMs": 25482,
       "start": {
         "app": "foreground",
-        "focus": "grid:0",
-        "label": "Beauté cachée",
+        "focus": "person:0",
+        "label": "Orgueil et Préjugés",
         "frame": [
-          177,
-          464,
-          300,
-          523
+          168,
+          508,
+          280,
+          420
         ],
         "groups": [
-          "grid:line:0"
+          "person:row"
         ],
         "route": "SearchBrowse",
         "params": {
@@ -51,16 +51,16 @@
         {
           "do": "wait:1",
           "app": "foreground",
-          "focus": "grid:0",
-          "label": "Beauté cachée",
+          "focus": "person:0",
+          "label": "Orgueil et Préjugés",
           "frame": [
-            177,
-            464,
-            300,
-            523
+            168,
+            508,
+            280,
+            420
           ],
           "groups": [
-            "grid:line:0"
+            "person:row"
           ],
           "route": "SearchBrowse",
           "params": {
@@ -79,16 +79,44 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "browse:back",
-          "label": "Retour",
+          "focus": "person:0",
+          "label": "Orgueil et Préjugés",
           "frame": [
-            177,
-            500,
-            60,
-            60
+            168,
+            508,
+            280,
+            420
           ],
           "groups": [
-            "browse:header"
+            "person:row"
+          ],
+          "route": "SearchBrowse",
+          "params": {
+            "id": "9a502d69e1c2d64c451e42406a932f0b",
+            "kind": "person",
+            "name": "Keira Knightley"
+          },
+          "stack": [
+            "Home",
+            "SearchBrowse"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "person:1",
+          "label": "Pirates des Caraïbes : Jusqu'au bout du monde",
+          "frame": [
+            168,
+            508,
+            280,
+            420
+          ],
+          "groups": [
+            "person:row"
           ],
           "route": "SearchBrowse",
           "params": {
@@ -107,16 +135,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "grid:0",
-          "label": "Beauté cachée",
+          "focus": "person:1",
+          "label": "Pirates des Caraïbes : Jusqu'au bout du monde",
           "frame": [
-            177,
-            464,
-            300,
-            523
+            168,
+            508,
+            280,
+            420
           ],
           "groups": [
-            "grid:line:0"
+            "person:row"
           ],
           "route": "SearchBrowse",
           "params": {
@@ -133,189 +161,15 @@
           "writes": []
         },
         {
-          "do": "right",
-          "app": "foreground",
-          "focus": "grid:1",
-          "label": "Imitation Game",
-          "frame": [
-            513,
-            464,
-            300,
-            523
-          ],
-          "groups": [
-            "grid:line:0"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "9a502d69e1c2d64c451e42406a932f0b",
-            "kind": "person",
-            "name": "Keira Knightley"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "browse:back",
-          "label": "Retour",
-          "frame": [
-            177,
-            500,
-            60,
-            60
-          ],
-          "groups": [
-            "browse:header"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "9a502d69e1c2d64c451e42406a932f0b",
-            "kind": "person",
-            "name": "Keira Knightley"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "wait:2",
-            "down"
-          ],
-          "app": "foreground",
-          "focus": "grid:0",
-          "label": "Beauté cachée",
-          "frame": [
-            177,
-            464,
-            300,
-            523
-          ],
-          "groups": [
-            "grid:line:0"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "9a502d69e1c2d64c451e42406a932f0b",
-            "kind": "person",
-            "name": "Keira Knightley"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "grid:1",
-          "label": "Imitation Game",
-          "frame": [
-            513,
-            464,
-            300,
-            523
-          ],
-          "groups": [
-            "grid:line:0"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "9a502d69e1c2d64c451e42406a932f0b",
-            "kind": "person",
-            "name": "Keira Knightley"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "up",
-            "down"
-          ],
-          "app": "foreground",
-          "focus": "grid:1",
-          "label": "Imitation Game",
-          "frame": [
-            513,
-            464,
-            300,
-            523
-          ],
-          "groups": [
-            "grid:line:0"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "9a502d69e1c2d64c451e42406a932f0b",
-            "kind": "person",
-            "name": "Keira Knightley"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "browse:back",
-          "label": "Retour",
-          "frame": [
-            177,
-            500,
-            60,
-            60
-          ],
-          "groups": [
-            "browse:header"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "9a502d69e1c2d64c451e42406a932f0b",
-            "kind": "person",
-            "name": "Keira Knightley"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
+          "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -332,20 +186,20 @@
       ]
     },
     "parcourir-fiche-remplace": {
-      "hash": "2e8256b351e1",
-      "durationMs": 23129,
+      "hash": "5629749ec9a3",
+      "durationMs": 24226,
       "start": {
         "app": "foreground",
-        "focus": "grid:0",
-        "label": "Beauté cachée",
+        "focus": "person:0",
+        "label": "Orgueil et Préjugés",
         "frame": [
-          177,
-          464,
-          300,
-          523
+          168,
+          508,
+          280,
+          420
         ],
         "groups": [
-          "grid:line:0"
+          "person:row"
         ],
         "route": "SearchBrowse",
         "params": {
@@ -365,16 +219,16 @@
         {
           "do": "wait:1",
           "app": "foreground",
-          "focus": "grid:0",
-          "label": "Beauté cachée",
+          "focus": "person:0",
+          "label": "Orgueil et Préjugés",
           "frame": [
-            177,
-            464,
-            300,
-            523
+            168,
+            508,
+            280,
+            420
           ],
           "groups": [
-            "grid:line:0"
+            "person:row"
           ],
           "route": "SearchBrowse",
           "params": {
@@ -394,19 +248,19 @@
           "do": "select",
           "app": "foreground",
           "focus": "detail:primary",
-          "label": "Lecture",
+          "label": "Reprendre à 0:46",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            338,
+            76
           ],
           "groups": [
             "detail:header"
           ],
           "route": "MediaDetail",
           "params": {
-            "itemId": "c3b96123efab5ca264060e808d34c384"
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
           },
           "stack": [
             "Home",
@@ -420,12 +274,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -443,16 +297,16 @@
     },
     "parcourir-genre-empile": {
       "hash": "a453dade6fe3",
-      "durationMs": 24846,
+      "durationMs": 27371,
       "start": {
         "app": "foreground",
         "focus": "grid:0",
-        "label": "9-1-1",
+        "label": "Que ça vous serve de leçon !",
         "frame": [
-          177,
-          464,
-          300,
-          523
+          168,
+          426,
+          186,
+          279
         ],
         "groups": [
           "grid:line:0"
@@ -475,12 +329,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "grid:0",
-          "label": "9-1-1",
+          "label": "Que ça vous serve de leçon !",
           "frame": [
-            177,
-            464,
-            300,
-            523
+            168,
+            426,
+            186,
+            279
           ],
           "groups": [
             "grid:line:0"
@@ -502,12 +356,12 @@
           "do": "right",
           "app": "foreground",
           "focus": "grid:1",
-          "label": "A Bittersweet Life",
+          "label": "‎Avatar Aang, le dernier maître de l'air",
           "frame": [
-            513,
-            464,
-            300,
-            523
+            378,
+            426,
+            186,
+            279
           ],
           "groups": [
             "grid:line:0"
@@ -531,17 +385,17 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            712,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
           ],
           "route": "MediaDetail",
           "params": {
-            "itemId": "7bcc4685bf0076af336de7057bf1bd0e"
+            "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
           },
           "stack": [
             "Home",
@@ -556,12 +410,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "grid:1",
-          "label": "A Bittersweet Life",
+          "label": "‎Avatar Aang, le dernier maître de l'air",
           "frame": [
-            513,
-            464,
-            300,
-            523
+            378,
+            426,
+            186,
+            279
           ],
           "groups": [
             "grid:line:0"
@@ -582,21 +436,19 @@
       ]
     },
     "parcourir-lent": {
-      "hash": "be7337411a89",
-      "durationMs": 35240,
+      "hash": "82c3ecc7a39a",
+      "durationMs": 34967,
       "start": {
         "app": "foreground",
-        "focus": "browse:back",
-        "label": "Retour",
+        "focus": "status:anchor",
+        "label": null,
         "frame": [
-          177,
-          500,
-          60,
-          60
+          168,
+          96,
+          24,
+          24
         ],
-        "groups": [
-          "browse:header"
-        ],
+        "groups": [],
         "route": "SearchBrowse",
         "params": {
           "id": "9a502d69e1c2d64c451e42406a932f0b",
@@ -615,17 +467,15 @@
         {
           "do": "wait:3",
           "app": "foreground",
-          "focus": "browse:back",
-          "label": "Retour",
+          "focus": "status:anchor",
+          "label": null,
           "frame": [
-            177,
-            500,
-            60,
-            60
+            168,
+            96,
+            24,
+            24
           ],
-          "groups": [
-            "browse:header"
-          ],
+          "groups": [],
           "route": "SearchBrowse",
           "params": {
             "id": "9a502d69e1c2d64c451e42406a932f0b",
@@ -643,16 +493,16 @@
         {
           "do": "wait:15",
           "app": "foreground",
-          "focus": "grid:0",
-          "label": "Beauté cachée",
+          "focus": "person:0",
+          "label": "Orgueil et Préjugés",
           "frame": [
-            177,
-            464,
-            300,
-            523
+            168,
+            508,
+            280,
+            420
           ],
           "groups": [
-            "grid:line:0"
+            "person:row"
           ],
           "route": "SearchBrowse",
           "params": {
@@ -828,6 +678,230 @@
           "stack": [
             "Home",
             "Search"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        }
+      ]
+    },
+    "parcourir-genre-trier": {
+      "hash": "ccecae366761",
+      "durationMs": 29895,
+      "start": {
+        "app": "foreground",
+        "focus": "grid:0",
+        "label": "Que ça vous serve de leçon !",
+        "frame": [
+          168,
+          426,
+          186,
+          279
+        ],
+        "groups": [
+          "grid:line:0"
+        ],
+        "route": "SearchBrowse",
+        "params": {
+          "kind": "genre",
+          "name": "Action"
+        },
+        "stack": [
+          "Home",
+          "SearchBrowse"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "app": "foreground",
+          "focus": "grid:0",
+          "label": "Que ça vous serve de leçon !",
+          "frame": [
+            168,
+            426,
+            186,
+            279
+          ],
+          "groups": [
+            "grid:line:0"
+          ],
+          "route": "SearchBrowse",
+          "params": {
+            "kind": "genre",
+            "name": "Action"
+          },
+          "stack": [
+            "Home",
+            "SearchBrowse"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "pill:here",
+          "label": "Action",
+          "frame": [
+            168,
+            60,
+            235,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "SearchBrowse",
+          "params": {
+            "kind": "genre",
+            "name": "Action"
+          },
+          "stack": [
+            "Home",
+            "SearchBrowse"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "pill:sort",
+          "label": "Trier",
+          "frame": [
+            419,
+            60,
+            342,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "SearchBrowse",
+          "params": {
+            "kind": "genre",
+            "name": "Action"
+          },
+          "stack": [
+            "Home",
+            "SearchBrowse"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "sheet:option:3",
+          "label": "Meilleures notes",
+          "frame": [
+            1208,
+            406,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "SearchBrowse",
+          "params": {
+            "kind": "genre",
+            "name": "Action"
+          },
+          "stack": [
+            "Home",
+            "SearchBrowse"
+          ],
+          "panel": [
+            "sheet:option:0"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "sheet:option:2",
+          "label": "Année",
+          "frame": [
+            1208,
+            322,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "SearchBrowse",
+          "params": {
+            "kind": "genre",
+            "name": "Action"
+          },
+          "stack": [
+            "Home",
+            "SearchBrowse"
+          ],
+          "panel": [
+            "sheet:option:0"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "pill:sort",
+          "label": "Trier",
+          "frame": [
+            419,
+            60,
+            231,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "SearchBrowse",
+          "params": {
+            "kind": "genre",
+            "name": "Action"
+          },
+          "stack": [
+            "Home",
+            "SearchBrowse"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 2 h 07",
+          "frame": [
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
           ],
           "panel": null,
           "panelOwners": [],

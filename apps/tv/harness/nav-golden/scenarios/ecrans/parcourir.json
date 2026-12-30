@@ -189,7 +189,10 @@
       "steps": [
         {
           "do": "wait:3",
-          "why": "toujours en chargement (relevé : la barre)"
+          "expect": {
+            "focus": "status:anchor"
+          },
+          "why": "toujours en chargement : l'ancre tient le focus (349da014f)"
         },
         {
           "do": "wait:15",

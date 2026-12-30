@@ -3,19 +3,19 @@
   "domain": "ecrans",
   "suite": "bibliotheque",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:12:24.668Z",
+  "recordedAt": "2026-12-30T20:11:41.580Z",
   "scenarios": {
     "bibliotheque-entree-et-bords": {
       "hash": "cfd54ade878a",
@@ -499,18 +499,18 @@
         }
       ]
     },
-    "bibliotheque-liste-genres": {
-      "hash": "3b267b9dedd2",
-      "durationMs": 39081,
+    "bibliotheque-filtrer-genres": {
+      "hash": "84033529c5b8",
+      "durationMs": 38680,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -533,12 +533,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -562,224 +562,13 @@
           "focus": "pill:group",
           "label": "Ranger par, Genre",
           "frame": [
-            177,
-            145,
-            186,
-            76
+            168,
+            262,
+            301,
+            60
           ],
           "groups": [
             "filters:pills",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "right",
-            "wait:0.3",
-            "right",
-            "wait:0.3",
-            "right"
-          ],
-          "app": "foreground",
-          "focus": "pill:genres",
-          "label": "Genres, Tous",
-          "frame": [
-            766,
-            145,
-            146,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "sheet:option:0",
-          "label": "Action",
-          "frame": [
-            288,
-            271,
-            434,
-            72
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": [
-            "down",
-            "down"
-          ],
-          "app": "foreground",
-          "focus": "sheet:option:6",
-          "label": "Drame",
-          "frame": [
-            288,
-            435,
-            434,
-            72
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "sheet:option:6",
-          "label": "Drame",
-          "frame": [
-            288,
-            435,
-            434,
-            72
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "holddown:4",
-          "app": "foreground",
-          "focus": "sheet:apply",
-          "label": "Voir 18 titres",
-          "frame": [
-            1404,
-            871,
-            228,
-            56
-          ],
-          "groups": [
-            "sheet:footer"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "pill:genres",
-          "label": "Genres, Drame",
-          "frame": [
-            766,
-            145,
-            154,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "active:clear",
-          "label": "Tout effacer",
-          "frame": [
-            526,
-            247,
-            223,
-            52
-          ],
-          "groups": [
-            "filters:active",
             "filters"
           ],
           "route": "Library",
@@ -798,192 +587,224 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "active:clear",
+          "focus": "pill:filters",
+          "label": "Filtrer",
+          "frame": [
+            485,
+            262,
+            162,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "sheet:row:status",
+          "label": "Statut, Tous",
+          "frame": [
+            1208,
+            198,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": [
+            "down",
+            "down"
+          ],
+          "app": "foreground",
+          "focus": "sheet:row:genres",
+          "label": "Genres, Tous",
+          "frame": [
+            1208,
+            366,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "sheet:option:0",
+          "label": "Tous",
+          "frame": [
+            1208,
+            154,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:option:1",
+          "label": "Action",
+          "frame": [
+            1208,
+            238,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "sheet:row:genres",
+          "label": "Genres, Action",
+          "frame": [
+            1208,
+            366,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "holddown:3",
+          "app": "foreground",
+          "focus": "sheet:apply",
+          "label": "Voir 16 titres",
+          "frame": [
+            1228,
+            736,
+            231,
+            76
+          ],
+          "groups": [
+            "sheet:footer"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "sheet:clear",
           "label": "Tout effacer",
           "frame": [
-            526,
-            247,
-            223,
-            52
-          ],
-          "groups": [
-            "filters:active",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "pill:group",
-          "label": "Ranger par, Genre",
-          "frame": [
-            177,
-            145,
-            186,
+            1475,
+            736,
+            226,
             76
           ],
           "groups": [
-            "filters:pills",
-            "filters"
+            "sheet:footer"
           ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        }
-      ]
-    },
-    "bibliotheque-retirer-filtre": {
-      "hash": "4e3f0f5301ba",
-      "durationMs": 40177,
-      "start": {
-        "app": "foreground",
-        "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
-        "frame": [
-          177,
-          122,
-          333,
-          573
-        ],
-        "groups": [
-          "section:group:genre:6a24d9a479675b918371054b545b59a0"
-        ],
-        "route": "Library",
-        "params": {
-          "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-          "libraryName": "Films"
-        },
-        "stack": [
-          "Home",
-          "Library"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "wait:1",
-          "app": "foreground",
-          "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
-          "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:group:genre:6a24d9a479675b918371054b545b59a0"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "pill:group",
-          "label": "Ranger par, Genre",
-          "frame": [
-            177,
-            145,
-            186,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "right",
-            "wait:0.3",
-            "right",
-            "wait:0.3",
-            "right"
-          ],
-          "app": "foreground",
-          "focus": "pill:genres",
-          "label": "Genres, Tous",
-          "frame": [
-            766,
-            145,
-            146,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "sheet:option:0",
-          "label": "Action",
-          "frame": [
-            288,
-            271,
-            434,
-            72
-          ],
-          "groups": [],
           "route": "Library",
           "params": {
             "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
@@ -994,7 +815,7 @@
             "Library"
           ],
           "panel": [
-            "sheet:option:0"
+            "sheet:row:status"
           ],
           "panelOwners": [
             "FadingModal"
@@ -1004,15 +825,17 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "sheet:option:0",
-          "label": "Action",
+          "focus": "sheet:clear",
+          "label": "Tout effacer",
           "frame": [
-            288,
-            271,
-            434,
-            72
+            1482,
+            736,
+            226,
+            76
           ],
-          "groups": [],
+          "groups": [
+            "sheet:footer"
+          ],
           "route": "Library",
           "params": {
             "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
@@ -1023,65 +846,7 @@
             "Library"
           ],
           "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "sheet:option:3",
-          "label": "Comédie",
-          "frame": [
-            288,
-            353,
-            434,
-            72
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "sheet:option:3",
-          "label": "Comédie",
-          "frame": [
-            288,
-            353,
-            434,
-            72
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "sheet:option:0"
+            "sheet:row:status"
           ],
           "panelOwners": [
             "FadingModal"
@@ -1091,159 +856,13 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "pill:genres",
-          "label": "Genres, Action +1",
+          "focus": "pill:filters",
+          "label": "Filtrer",
           "frame": [
-            766,
-            145,
-            188,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "left",
-            "wait:0.3",
-            "left",
-            "wait:0.3",
-            "left"
-          ],
-          "app": "foreground",
-          "focus": "pill:group",
-          "label": "Ranger par, Genre",
-          "frame": [
-            177,
-            145,
-            186,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "active:0",
-          "label": "Action",
-          "frame": [
-            328,
-            247,
-            157,
-            52
-          ],
-          "groups": [
-            "filters:active",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "active:0",
-          "label": "Comédie",
-          "frame": [
-            328,
-            247,
-            185,
-            52
-          ],
-          "groups": [
-            "filters:active",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "pill:genres",
-          "label": "Genres, Tous",
-          "frame": [
-            766,
-            145,
-            146,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "wait:1",
-          "app": "foreground",
-          "focus": "pill:genres",
-          "label": "Genres, Tous",
-          "frame": [
-            766,
-            145,
-            146,
-            76
+            485,
+            262,
+            162,
+            60
           ],
           "groups": [
             "filters:pills",
@@ -1264,18 +883,18 @@
         }
       ]
     },
-    "bibliotheque-liste-annees": {
-      "hash": "dd1936c00648",
-      "durationMs": 29849,
+    "bibliotheque-filtrer-annees": {
+      "hash": "50cb7c2e5597",
+      "durationMs": 35859,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -1298,12 +917,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -1327,10 +946,10 @@
           "focus": "pill:group",
           "label": "Ranger par, Genre",
           "frame": [
-            177,
-            145,
-            186,
-            76
+            168,
+            262,
+            301,
+            60
           ],
           "groups": [
             "filters:pills",
@@ -1350,25 +969,15 @@
           "writes": []
         },
         {
-          "do": [
-            "right",
-            "wait:0.3",
-            "right",
-            "wait:0.3",
-            "right",
-            "wait:0.3",
-            "right",
-            "wait:0.3",
-            "right"
-          ],
+          "do": "right",
           "app": "foreground",
-          "focus": "pill:years",
-          "label": "Année, Toutes",
+          "focus": "pill:filters",
+          "label": "Filtrer",
           "frame": [
-            1132,
-            145,
-            156,
-            76
+            485,
+            262,
+            162,
+            60
           ],
           "groups": [
             "filters:pills",
@@ -1390,13 +999,75 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "sheet:preset:0",
+          "focus": "sheet:row:status",
+          "label": "Statut, Tous",
+          "frame": [
+            1208,
+            198,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": [
+            "down",
+            "down",
+            "down"
+          ],
+          "app": "foreground",
+          "focus": "sheet:row:years",
+          "label": "Années, Toutes",
+          "frame": [
+            1208,
+            450,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "sheet:option:0",
           "label": "Toutes",
           "frame": [
-            348,
-            603,
-            134,
-            60
+            1208,
+            154,
+            656,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -1409,7 +1080,7 @@
             "Library"
           ],
           "panel": [
-            "sheet:from:prev"
+            "sheet:row:status"
           ],
           "panelOwners": [
             "FadingModal"
@@ -1419,13 +1090,13 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "sheet:preset:5",
-          "label": "Années 1980",
+          "focus": "sheet:option:1",
+          "label": "Années 2020",
           "frame": [
-            348,
-            677,
-            205,
-            60
+            1208,
+            238,
+            656,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -1438,7 +1109,7 @@
             "Library"
           ],
           "panel": [
-            "sheet:from:prev"
+            "sheet:row:status"
           ],
           "panelOwners": [
             "FadingModal"
@@ -1446,15 +1117,75 @@
           "writes": []
         },
         {
-          "do": "menu",
+          "do": "select",
           "app": "foreground",
-          "focus": "pill:years",
-          "label": "Année, Toutes",
+          "focus": "sheet:row:years",
+          "label": "Années, Années 2020",
           "frame": [
-            1132,
-            145,
-            156,
+            1208,
+            450,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "holddown:3",
+          "app": "foreground",
+          "focus": "sheet:apply",
+          "label": "Voir 15 titres",
+          "frame": [
+            1228,
+            736,
+            231,
             76
+          ],
+          "groups": [
+            "sheet:footer"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "pill:filters",
+          "label": "Filtrer, Années 2020",
+          "frame": [
+            485,
+            262,
+            325,
+            60
           ],
           "groups": [
             "filters:pills",
@@ -1476,17 +1207,17 @@
       ]
     },
     "bibliotheque-favoris-bascule": {
-      "hash": "364dcf230bcd",
-      "durationMs": 26028,
+      "hash": "bb567f47a5bb",
+      "durationMs": 29522,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -1509,12 +1240,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -1538,10 +1269,269 @@
           "focus": "pill:group",
           "label": "Ranger par, Genre",
           "frame": [
-            177,
-            145,
-            186,
-            76
+            168,
+            262,
+            301,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "pill:filters",
+          "label": "Filtrer",
+          "frame": [
+            485,
+            262,
+            162,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "sheet:row:status",
+          "label": "Statut, Tous",
+          "frame": [
+            1208,
+            198,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:row:favorites",
+          "label": "Favoris, Désactivé",
+          "frame": [
+            1208,
+            282,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "sheet:row:favorites",
+          "label": "Favoris, Activé",
+          "frame": [
+            1208,
+            282,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "sheet:row:favorites",
+          "label": "Favoris, Désactivé",
+          "frame": [
+            1208,
+            282,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:row:status"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "pill:filters",
+          "label": "Filtrer",
+          "frame": [
+            485,
+            262,
+            162,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        }
+      ]
+    },
+    "bibliotheque-trier": {
+      "hash": "4f099c75fde3",
+      "durationMs": 27062,
+      "start": {
+        "app": "foreground",
+        "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
+        "label": "Beauté cachée",
+        "frame": [
+          168,
+          438,
+          280,
+          420
+        ],
+        "groups": [
+          "section:group:genre:6a24d9a479675b918371054b545b59a0"
+        ],
+        "route": "Library",
+        "params": {
+          "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+          "libraryName": "Films"
+        },
+        "stack": [
+          "Home",
+          "Library"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "app": "foreground",
+          "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
+          "label": "Beauté cachée",
+          "frame": [
+            168,
+            438,
+            280,
+            420
+          ],
+          "groups": [
+            "section:group:genre:6a24d9a479675b918371054b545b59a0"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "pill:group",
+          "label": "Ranger par, Genre",
+          "frame": [
+            168,
+            262,
+            301,
+            60
           ],
           "groups": [
             "filters:pills",
@@ -1567,13 +1557,13 @@
             "right"
           ],
           "app": "foreground",
-          "focus": "pill:favorites",
-          "label": "Favoris",
+          "focus": "pill:sort",
+          "label": "Trier, Derniers ajouts",
           "frame": [
-            575,
-            145,
-            179,
-            76
+            663,
+            262,
+            328,
+            60
           ],
           "groups": [
             "filters:pills",
@@ -1595,13 +1585,158 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "pill:favorites",
-          "label": "Favoris",
+          "focus": "sheet:option:0",
+          "label": "Derniers ajouts",
           "frame": [
-            575,
-            145,
-            179,
-            76
+            1208,
+            154,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:option:0"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:option:1",
+          "label": "Titre",
+          "frame": [
+            1208,
+            238,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:option:0"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "pill:sort",
+          "label": "Trier, Titre",
+          "frame": [
+            663,
+            262,
+            211,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        }
+      ]
+    },
+    "bibliotheque-par-couleur": {
+      "hash": "e8c68898ce66",
+      "durationMs": 35127,
+      "start": {
+        "app": "foreground",
+        "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
+        "label": "Beauté cachée",
+        "frame": [
+          168,
+          438,
+          280,
+          420
+        ],
+        "groups": [
+          "section:group:genre:6a24d9a479675b918371054b545b59a0"
+        ],
+        "route": "Library",
+        "params": {
+          "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+          "libraryName": "Films"
+        },
+        "stack": [
+          "Home",
+          "Library"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "app": "foreground",
+          "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
+          "label": "Beauté cachée",
+          "frame": [
+            168,
+            438,
+            280,
+            420
+          ],
+          "groups": [
+            "section:group:genre:6a24d9a479675b918371054b545b59a0"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "pill:group",
+          "label": "Ranger par, Genre",
+          "frame": [
+            168,
+            262,
+            301,
+            60
           ],
           "groups": [
             "filters:pills",
@@ -1623,13 +1758,355 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "pill:favorites",
-          "label": "Favoris",
+          "focus": "sheet:option:0",
+          "label": "Genre",
           "frame": [
-            575,
-            145,
-            179,
+            1208,
+            154,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:option:0"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:option:1",
+          "label": "Couleur",
+          "frame": [
+            1208,
+            238,
+            656,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "sheet:option:0"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "grid:0",
+          "label": "American Pie 2",
+          "frame": [
+            168,
+            506,
+            186,
+            279
+          ],
+          "groups": [
+            "grid:line:0"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "grid:1",
+          "label": "28 Semaines plus tard",
+          "frame": [
+            378,
+            506,
+            186,
+            279
+          ],
+          "groups": [
+            "grid:line:0"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "grid:9",
+          "label": "American Psycho",
+          "frame": [
+            378,
+            651,
+            186,
+            279
+          ],
+          "groups": [
+            "grid:line:1"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "grid:1",
+          "label": "28 Semaines plus tard",
+          "frame": [
+            378,
+            506,
+            186,
+            279
+          ],
+          "groups": [
+            "grid:line:0"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "pill:filters",
+          "label": "Filtrer",
+          "frame": [
+            504,
+            60,
+            162,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        }
+      ]
+    },
+    "bibliotheque-au-hasard": {
+      "hash": "f766a2aafe4e",
+      "durationMs": 30688,
+      "start": {
+        "app": "foreground",
+        "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
+        "label": "Beauté cachée",
+        "frame": [
+          168,
+          438,
+          280,
+          420
+        ],
+        "groups": [
+          "section:group:genre:6a24d9a479675b918371054b545b59a0"
+        ],
+        "route": "Library",
+        "params": {
+          "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+          "libraryName": "Films"
+        },
+        "stack": [
+          "Home",
+          "Library"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "app": "foreground",
+          "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
+          "label": "Beauté cachée",
+          "frame": [
+            168,
+            438,
+            280,
+            420
+          ],
+          "groups": [
+            "section:group:genre:6a24d9a479675b918371054b545b59a0"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "pill:group",
+          "label": "Ranger par, Genre",
+          "frame": [
+            168,
+            262,
+            301,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "right",
+            "wait:0.3",
+            "right",
+            "wait:0.3",
+            "right"
+          ],
+          "app": "foreground",
+          "focus": "pill:random",
+          "label": "Au hasard",
+          "frame": [
+            1007,
+            262,
+            208,
+            60
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "detail:primary",
+          "label": "Lecture",
+          "frame": [
+            168,
+            854,
+            214,
             76
+          ],
+          "groups": [
+            "detail:header"
+          ],
+          "route": "MediaDetail",
+          "params": {
+            "itemId": "011bc0bdb54e7ec6533d4794a34d67b0"
+          },
+          "stack": [
+            "Home",
+            "Library",
+            "MediaDetail"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "pill:random",
+          "label": "Au hasard",
+          "frame": [
+            1007,
+            262,
+            208,
+            60
           ],
           "groups": [
             "filters:pills",

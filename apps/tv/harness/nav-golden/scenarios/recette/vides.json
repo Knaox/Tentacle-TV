@@ -1,0 +1,463 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "defaults": {
+  "settleMs": 300
+ },
+ "scenarios": [
+  {
+   "id": "vide-ma-liste",
+   "title": "ma-liste sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [
+     "recette/listes-vides"
+    ],
+    "route": {
+     "name": "Watchlist"
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-favoris",
+   "title": "favoris sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [
+     "recette/listes-vides"
+    ],
+    "route": {
+     "name": "Favorites"
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-demandes",
+   "title": "demandes sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [
+     "base/vigie-vide"
+    ],
+    "route": {
+     "name": "Requests"
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-demandes-off",
+   "title": "demandes-off sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [
+     "base/vigie-off"
+    ],
+    "route": {
+     "name": "Requests"
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-bibliotheque",
+   "title": "bibliotheque sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [
+     "recette/bibliotheque-vide"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "00000000000000000000000000000001",
+      "libraryName": "Vide"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-genre",
+   "title": "genre sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "genre",
+      "name": "Inconnu"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-personne",
+   "title": "personne sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "person",
+      "id": "00000000000000000000000000000009",
+      "name": "Personne"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-pour-vous",
+   "title": "pour-vous sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [
+     "recette/reco-vide"
+    ],
+    "route": {
+     "name": "Recommendations"
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-accueil",
+   "title": "accueil sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [
+     "recette/tout-vide"
+    ],
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  },
+  {
+   "id": "vide-titre-inconnu",
+   "title": "titre-inconnu sans rien : une cible, les quatre flèches n'y perdent rien, GAUCHE mène à la barre et en revient, Retour",
+   "start": {
+    "fixtures": [],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "00000000000000000000000000000002"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500
+    }
+   ]
+  }
+ ]
+}

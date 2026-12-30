@@ -3,32 +3,32 @@
   "domain": "focus",
   "suite": "home-hero",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T06:50:16.091Z",
+  "recordedAt": "2026-12-30T19:49:32.478Z",
   "scenarios": {
-    "hero-beyond-edge": {
-      "hash": "2ea8ad4c8a83",
-      "durationMs": 26784,
+    "hero-strip": {
+      "hash": "7c2fb2452f62",
+      "durationMs": 51384,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -44,87 +44,15 @@
       },
       "steps": [
         {
-          "do": [
-            "wait:0.6",
-            "right"
-          ],
-          "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Les Chevaliers du ciel",
-          "frame": [
-            177,
-            48,
-            1648,
-            520
-          ],
-          "groups": [
-            "section:hero"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "left",
-          "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            177,
-            48,
-            1648,
-            520
-          ],
-          "groups": [
-            "section:hero"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "left",
-          "app": "foreground",
-          "focus": "nav:Home",
-          "label": "Accueil",
-          "frame": [
-            57,
-            333,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
           "do": "right",
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:1",
+          "label": "Les Chevaliers du ciel, 1 h 38",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            504,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -140,23 +68,20 @@
         },
         {
           "do": [
-            "wait:0.6",
             "right",
-            "wait:0.5",
+            "wait:0.4",
             "right",
-            "wait:0.5",
-            "right",
-            "wait:0.5",
+            "wait:0.4",
             "right"
           ],
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Lovely Bones",
+          "focus": "hero:4",
+          "label": "Lovely Bones, 2 h 14",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            1512,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -173,13 +98,63 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:5",
+          "label": "Hors du temps, 1 h 47",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            1512,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "left",
+            "wait:0.4",
+            "left"
+          ],
+          "app": "foreground",
+          "focus": "hero:3",
+          "label": "Flight, 2 h 16",
+          "frame": [
+            840,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "hero:3",
+          "label": "Flight, 2 h 16",
+          "frame": [
+            840,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -196,16 +171,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -219,64 +194,13 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:3",
+          "label": "Flight, 2 h 16",
           "frame": [
-            177,
-            48,
-            1648,
-            520
-          ],
-          "groups": [
-            "section:hero"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        }
-      ]
-    },
-    "hero-rotation": {
-      "hash": "34f063915c1f",
-      "durationMs": 50865,
-      "start": {
-        "app": "foreground",
-        "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
-        "frame": [
-          177,
-          48,
-          1648,
-          520
-        ],
-        "groups": [
-          "section:hero"
-        ],
-        "route": "Home",
-        "params": null,
-        "stack": [
-          "Home"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "wait:1",
-          "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            177,
-            48,
-            1648,
-            520
+            840,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -291,15 +215,99 @@
           "writes": []
         },
         {
-          "do": "wait:9",
+          "do": [
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right"
+          ],
+          "app": "foreground",
+          "focus": "hero:11",
+          "label": "The Punisher : One Last Kill, 43 min",
+          "frame": [
+            1512,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "hero:11",
+          "label": "The Punisher : One Last Kill, 43 min",
+          "frame": [
+            1512,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left"
+          ],
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -319,32 +327,9 @@
           "focus": "nav:Home",
           "label": "Accueil",
           "frame": [
-            57,
-            333,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "wait:9",
-          "app": "foreground",
-          "focus": "nav:Home",
-          "label": "Accueil",
-          "frame": [
-            57,
-            333,
-            276,
+            48,
+            112,
+            372,
             64
           ],
           "groups": [
@@ -363,12 +348,86 @@
           "do": "right",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Les Chevaliers du ciel",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        }
+      ]
+    },
+    "hero-strip-play": {
+      "hash": "ec65551a92b5",
+      "durationMs": 35711,
+      "start": {
+        "app": "foreground",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 2 h 07",
+        "frame": [
+          168,
+          700,
+          312,
+          230
+        ],
+        "groups": [
+          "section:hero"
+        ],
+        "route": "Home",
+        "params": null,
+        "stack": [
+          "Home"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "wait:10",
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 2 h 07",
+          "frame": [
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "hero:1",
+          "label": "Les Chevaliers du ciel, 1 h 38",
+          "frame": [
+            504,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -388,10 +447,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            542,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -402,34 +461,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "wait:10",
-          "app": "foreground",
-          "focus": "sheet:scale:5",
-          "label": "Noter 5 sur 10",
-          "frame": [
-            908,
-            542,
-            104,
-            96
-          ],
-          "groups": [
             "sheet:scale"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
           ],
           "panelOwners": [
             "SheetBody"
@@ -439,13 +471,65 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Les Chevaliers du ciel",
+          "focus": "hero:1",
+          "label": "Les Chevaliers du ciel, 1 h 38",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            504,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "loading:retry",
+          "label": "Réessayer",
+          "frame": [
+            96,
+            908,
+            246,
+            76
+          ],
+          "groups": [
+            "loading:screen"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "f66bfe92aa359b3f2eabfb9d88a34540"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "prefs:resolve",
+            "playback:info @f66bfe92aa359b3f2eabfb9d88a34540"
+          ]
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Les Chevaliers du ciel, 1 h 38",
+          "frame": [
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
