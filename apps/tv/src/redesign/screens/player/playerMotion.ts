@@ -17,8 +17,9 @@ import { RENDER } from "../../render/renderProfile";
  * À la différence d'une page, l'habillage REVIENT sans se remonter : c'est
  * pourquoi il a son horloge. L'opacité se pose sur chaque MORCEAU, jamais sur
  * l'habillage entier : un groupe plein cadre à demi transparent se compose
- * hors écran, à la taille de la dalle. Là où un morceau ne se recouvre pas
- * lui-même, `needsOffscreenAlphaCompositing={false}` lui épargne la sienne.
+ * hors écran, à la taille de la dalle. Et aucun morceau n'en demande une
+ * (`needsOffscreenAlphaCompositing={false}`) : une vidéo 4K HDR occupe déjà le
+ * rendu dessous.
  */
 
 const RISES = RENDER.travel && MOTION_ENABLED;

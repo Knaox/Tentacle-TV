@@ -50,7 +50,7 @@ export const LiveOsd = memo(function LiveOsd({ media, timeline, shown, relayed, 
         <Animated.View needsOffscreenAlphaCompositing={false} style={[OSD_PLACES.title, title]} pointerEvents="none">
           <OsdTitle media={media} remaining={remainingFrom(timeline.position, timeline.duration)} shown={shown} />
         </Animated.View>
-        <Animated.View style={[OSD_PLACES.bar, bar]} pointerEvents="box-none">
+        <Animated.View needsOffscreenAlphaCompositing={false} style={[OSD_PLACES.bar, bar]} pointerEvents="box-none">
           <FocusTarget focusKey={PLAYER_BAR_KEY} onPress={onScrub} accessibilityLabel={controls.labels.bar}>
             {(focused) => <OsdTimeline {...timeline} focused={focused} />}
           </FocusTarget>
@@ -59,7 +59,7 @@ export const LiveOsd = memo(function LiveOsd({ media, timeline, shown, relayed, 
           <OsdClocks position={timeline.position} duration={timeline.duration} />
         </Animated.View>
         <FocusGroup focusKey="player:bar-bridge" style={styles.bridge} pointerEvents="none" />
-        <Animated.View style={[OSD_PLACES.controls, row]} pointerEvents="box-none">
+        <Animated.View needsOffscreenAlphaCompositing={false} style={[OSD_PLACES.controls, row]} pointerEvents="box-none">
           <OsdControls {...controls} />
         </Animated.View>
       </FocusGroup>

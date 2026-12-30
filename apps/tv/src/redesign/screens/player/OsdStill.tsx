@@ -47,7 +47,7 @@ export const OsdStill = memo(function OsdStill({ media, timeline, transport, pau
       <Animated.View needsOffscreenAlphaCompositing={false} style={[OSD_PLACES.title, fade]}>
         <OsdTitle media={media} remaining={remainingFrom(position, timeline.duration)} shown clear={clear} />
       </Animated.View>
-      <Animated.View style={[OSD_PLACES.bar, fade]}>
+      <Animated.View needsOffscreenAlphaCompositing={false} style={[OSD_PLACES.bar, fade]}>
         <OsdTimeline {...timeline} position={position} focused={aim !== undefined} />
       </Animated.View>
       <Animated.View needsOffscreenAlphaCompositing={false} style={[OSD_PLACES.clocks, fade]}>
