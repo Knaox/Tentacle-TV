@@ -1,11 +1,12 @@
 import { memo, useCallback } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet } from "react-native";
 import { gridLineKey } from "@tentacle-tv/tv-core";
 import { CardFrame } from "../../cards/CardFrame";
 import { CardShell } from "../../cards/CardShell";
 import { MissingArt } from "../../cards/MediaCard";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { FocusSection } from "../../focus/FocusSection";
+import { Rise } from "../../motion/rise";
 import { GRID_GAP } from "./gridGeometry";
 import type { GridLineOf } from "./gridLines";
 import { WALL_LINE_REVEAL } from "./wallLayout";
@@ -37,9 +38,9 @@ export interface WallLineProps {
 export const WallLine = memo(function WallLine({ line, index, height, focusPrefix, ...cell }: WallLineProps) {
   return (
     <FocusSection focusKey={gridLineKey(focusPrefix, index)} reveal={WALL_LINE_REVEAL}>
-      <View style={[styles.line, { height }]}>
+      <Rise index={index} style={[styles.line, { height }]}>
         {line.cards.map((card, i) => <WallCell key={i} card={card} index={line.start + i} height={height} focusPrefix={focusPrefix} {...cell} />)}
-      </View>
+      </Rise>
     </FocusSection>
   );
 });

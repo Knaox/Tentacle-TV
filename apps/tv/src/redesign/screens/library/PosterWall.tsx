@@ -4,6 +4,7 @@ import { FlashList, type ListRenderItemInfo } from "@shopify/flash-list";
 import { GRID_END_REACHED_SCREENS, GRID_KEY_PREFIX } from "@tentacle-tv/tv-core";
 import { useCardMetrics } from "../../cards/cardSizeMode";
 import { FocusGroup } from "../../focus/FocusGroup";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { mountProfile } from "../../render/mountProfile";
 import { GRID_GAP, lineHeight, lineStride, posterWidth } from "./gridGeometry";
 import { useGridLines, type GridLineOf } from "./gridLines";
@@ -58,21 +59,30 @@ export const PosterWall = memo(function PosterWall({ tools, told, cards, spectru
   const rainbow = spectrum !== null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <View style={styles.tools}>{tools}</View>
-      {empty ? null : <WallTell source={told} />}
-      {spectrum && !loading && !empty ? <Spectrum colors={spectrum} count={cards.length} source={told} /> : null}
+      <RiseGroup>
+        <Rise index={0} style={[styles.head, styles.tools]}>{tools}</Rise>
+        {empty ? null : <Rise index={1} style={[styles.head, styles.tell]}><WallTell source={told} /></Rise>}
+        {spectrum && !loading && !empty ? (
+          <Rise index={2} style={[styles.head, styles.spectrum]}><Spectrum colors={spectrum} count={cards.length} source={told} /></Rise>
+        ) : null}
+      </RiseGroup>
       <View style={[styles.window, { top: rainbow ? WALL.topBelowSpectrum : WALL.top }]}>
         {loading ? (
           <View style={styles.still}><GridSkeleton columns={wall.columns} rows={2} /></View>
         ) : empty ? (
           <FocusGroup focusKey="library:empty" style={styles.still}>{empty}</FocusGroup>
         ) : (
-          <Lines cards={cards} rainbow={rainbow} {...wall} />
+          <RiseGroup delayMs={LINES_DELAY_MS}>
+            <Lines cards={cards} rainbow={rainbow} {...wall} />
+          </RiseGroup>
         )}
       </View>
     </View>
   );
 });
+
+/** Les lignes montent après les trois morceaux de la tête (60, puis 42 de l'un à l'autre). */
+const LINES_DELAY_MS = 60 + 3 * 42;
 
 type LinesProps = Omit<PosterWallProps, "tools" | "told" | "spectrum" | "loading" | "empty"> & { rainbow: boolean };
 type Line = GridLineOf<WallCard>;
@@ -147,7 +157,10 @@ const Separator = () => <View style={styles.separator} />;
 const SCROLL_PROPS = { showsScrollIndex: false };
 
 const styles = StyleSheet.create({
-  tools: { position: "absolute", left: WALL.left, right: WALL.right, top: WALL.toolsTop },
+  head: { position: "absolute", left: WALL.left, right: WALL.right },
+  tools: { top: WALL.toolsTop },
+  tell: { top: WALL.tellTop },
+  spectrum: { top: WALL.spectrumTop },
   window: { position: "absolute", left: WALL.left - WALL.bleed, right: WALL.right - 2 * WALL.bleed, bottom: 0, overflow: "hidden" },
   still: { paddingTop: WALL.padTop, paddingHorizontal: WALL.bleed },
   content: { paddingTop: WALL.padTop, paddingBottom: WALL.padBottom, paddingHorizontal: WALL.bleed },

@@ -8,7 +8,6 @@ import { OpenRowSection } from "../../../../src/redesign/openRow/OpenRowSection"
 import { CollectionView, type CollectionViewProps } from "../../../../src/redesign/screens/collection/CollectionView";
 import { GenreView } from "../../../../src/redesign/screens/library/GenreView";
 import { LibraryView } from "../../../../src/redesign/screens/library/LibraryView";
-import { FIRST_ROW_REVEAL } from "../../../../src/redesignWiring/groups/firstRow";
 import { filterMenuOf, pillsOf } from "../../../../src/redesignWiring/library/libraryFilterModel";
 import { choiceOf } from "../../../../src/redesignWiring/library/libraryFilterSheets";
 import type { LibraryFilterKey } from "../../../../src/redesign/screens/library/libraryTypes";
@@ -32,7 +31,7 @@ function genreRows(items: readonly MediaItem[]): { title: string; ids: string[] 
 }
 
 /** Des rangées d'affiches (`posters(…)`) ; `counted` : le nombre de titres à côté du nom. */
-function Rows({ rows, counted = false, stays = false }: { rows: readonly { title: string; ids: readonly string[] }[]; counted?: boolean; stays?: boolean }) {
+function Rows({ rows, counted = false }: { rows: readonly { title: string; ids: readonly string[] }[]; counted?: boolean }) {
   const metrics = useOpenCardMetrics();
   const models = useMemo(() => rows.map((row) => ({ ...row, cards: row.ids.map((id) => cardOf(DEMO, demoItem(id))) })), [rows]);
   return (
@@ -45,7 +44,7 @@ function Rows({ rows, counted = false, stays = false }: { rows: readonly { title
           count={counted ? row.cards.length : undefined}
           cards={row.cards}
           metrics={metrics}
-          reveal={stays && rank === 0 ? FIRST_ROW_REVEAL : undefined}
+          rank={rank}
           onLongPressCard={() => undefined}
         />
       ))}
@@ -74,7 +73,7 @@ function Library({ color = false, menu = false, choice }: { color?: boolean; men
       title="Films"
       facts={[t("library:titles", { count }), t("mue:library.whole", { time: tvDuration(minutesOf(FILMS)) })]}
       pills={pillsOf(t, DEFAULT_FILTERS, genres, group)}
-      rows={<Rows rows={FILM_ROWS} counted stays />}
+      rows={<Rows rows={FILM_ROWS} counted />}
       wall={wall}
       sheet={sheet}
       onPressPill={() => undefined}
@@ -107,7 +106,7 @@ function Watchlist() {
 
 function Favorites() {
   const { t } = useTranslation();
-  return <List nav={demoNav("Favorites")} title={t("common:myFavorites")} note={t("library:titles", { count: 4 })} rows={<Rows rows={[{ title: "Films et courts métrages", ids: DEMO_LISTS.favorites }]} stays />} />;
+  return <List nav={demoNav("Favorites")} title={t("common:myFavorites")} note={t("library:titles", { count: 4 })} rows={<Rows rows={[{ title: "Films et courts métrages", ids: DEMO_LISTS.favorites }]} />} />;
 }
 
 const GENRE = DEMO_TITLES.filter((title) => title.requested === undefined && ["Animation", "Science-fiction"].includes(title.genres[0]));

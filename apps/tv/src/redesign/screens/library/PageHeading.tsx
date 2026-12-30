@@ -38,7 +38,7 @@ export const PageHeading = memo(function PageHeading({ title, facts, below }: Pa
   const heading = <Text style={[styles.name, name]} numberOfLines={1} accessibilityRole="header">{title}</Text>;
   if (below !== undefined) {
     return (
-      <View>
+      <View style={styles.below}>
         {heading}
         <Text style={[text.body, styles.under, { color: ink2 }]} numberOfLines={1}>{below}</Text>
       </View>
@@ -57,7 +57,9 @@ export const PageHeading = memo(function PageHeading({ title, facts, below }: Pa
 });
 
 const styles = StyleSheet.create({
-  beside: { flexDirection: "row", alignItems: "flex-end", gap: 34 },
+  // À 84 du haut : la page en laisse 54 (`TV_STAGE.safe.y`).
+  below: { paddingTop: 30 },
+  beside: { flexDirection: "row", alignItems: "flex-end", gap: 34, paddingTop: 30 },
   name: { ...fonts.display, flexShrink: 1 },
   facts: { paddingBottom: 14 },
   under: { marginTop: 15, marginBottom: 1 },

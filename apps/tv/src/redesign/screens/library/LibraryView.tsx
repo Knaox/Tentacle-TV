@@ -2,6 +2,8 @@ import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
+import { PageBody } from "../../motion/PageBody";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
@@ -46,15 +48,18 @@ export interface LibraryViewProps extends FilterSheetLayerProps {
   onClearAll?: () => void;
 }
 
+/** Les rangées montent après les deux morceaux de l'en-tête (60, puis 42 de l'un à l'autre). */
+export const ROWS_DELAY_MS = 60 + 2 * 42;
+
 export const LibraryView = memo(function LibraryView({ nav, title, facts, pills, loading = false, noResults, status, rows, wall, onPressPill, onClearAll, ...sheets }: LibraryViewProps) {
   // Des éléments stables : neufs à chaque rendu, ils redessinaient toute la page.
   const bar = useMemo(() => <FilterBar pills={pills} onPressPill={onPressPill} />, [pills, onPressPill]);
   const header = useMemo(
     () => (
-      <View style={styles.header}>
-        <PageHeading title={title} facts={facts} />
-        {bar}
-      </View>
+      <RiseGroup>
+        <Rise index={0}><PageHeading title={title} facts={facts} /></Rise>
+        <Rise index={1} style={styles.tools}>{bar}</Rise>
+      </RiseGroup>
     ),
     [title, facts, bar],
   );
@@ -74,7 +79,9 @@ export const LibraryView = memo(function LibraryView({ nav, title, facts, pills,
       ) : wall ? (
         <PosterWall {...wall} tools={bar} loading={loading} empty={empty} />
       ) : (
-        <OpenRowsBody header={header} empty={instead}>{rows}</OpenRowsBody>
+        <PageBody pushed={nav.expanded}>
+          <OpenRowsBody header={header} empty={instead}><RiseGroup delayMs={ROWS_DELAY_MS}>{rows}</RiseGroup></OpenRowsBody>
+        </PageBody>
       )}
       <NavRail {...nav} />
       <FilterSheetLayer {...sheets} />
@@ -84,6 +91,6 @@ export const LibraryView = memo(function LibraryView({ nav, title, facts, pills,
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  // Le nom commence à 84 du haut (la page en laisse 54, `TV_STAGE.safe.y`) ; la première rangée, à 44 des pastilles.
-  header: { gap: 34, paddingTop: 30, marginBottom: 32 },
+  // La première rangée, à 44 des pastilles (`OpenRowsBody` en laisse 12).
+  tools: { marginTop: 34, marginBottom: 32 },
 });
