@@ -73,7 +73,7 @@ export const NavOrderRow = memo(function NavOrderRow({ index, entry, moving, onM
 /**
  * La surface d'une ligne en deux cibles : rien au repos, un aplat blanc au
  * focus, le liseré de la couleur vive quand on la déplace. Partagée avec la
- * préconfiguration de la barre et le contrôle parental. `children(dark)` : sur
+ * préconfiguration de la barre. `children(dark)` : sur
  * le blanc du focus, le texte passe au sombre.
  */
 export function NavRowSurface({ focused, moving = false, children }: { focused: boolean; moving?: boolean; children: (dark: boolean) => ReactNode }) {
