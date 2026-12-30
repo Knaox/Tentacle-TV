@@ -1,10 +1,13 @@
 import { memo, useEffect, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
-import { PREVIEW_ZONE_FADE, previewZoneVeilStops, previewZoneWatching, previewZoneWatchingMs } from "@tentacle-tv/tv-core";
-import { SoftGradient, STAGE_SIZE } from "../background/SoftGradient";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { PREVIEW_ZONE_FADE, previewZoneWatching, previewZoneWatchingMs } from "@tentacle-tv/tv-core";
+import { SoftGradient } from "../background/SoftGradient";
+import { PoolLayerView, useLayerPool } from "../motion/LayerStack";
 import { motionTo } from "../motion/motion";
-import { alpha } from "../skin/skin";
+import { RENDER } from "../render/renderProfile";
+import { skinOfPalette } from "../skin/artworkSkin";
+import { alpha, skinColors } from "../skin/skin";
 import { useSkin } from "../skin/SkinProvider";
 import { ZoneBackdrop } from "./ZoneBackdrop";
 import { ZoneText } from "./ZoneText";
@@ -48,7 +51,6 @@ export interface PreviewZoneViewProps {
 }
 
 const { width: MEDIA_W, height: MEDIA_H } = ZONE.media;
-const VEIL_STOPS = previewZoneVeilStops(MEDIA_H);
 const H_START = { x: 0, y: 0.5 };
 const H_END = { x: 1, y: 0.5 };
 
@@ -65,36 +67,51 @@ export const PreviewZoneView = memo(function PreviewZoneView({ model, heroRoom, 
   useEffect(() => {
     watch.value = motionTo(watching ? 1 : 0, previewZoneWatchingMs(watching), reduced);
   }, [watching, watch, reduced]);
-  const restScrim = useAnimatedStyle(() => ({ opacity: 1 - watch.value }));
   const hint = useZoneHint(remote);
-  // Les voiles sont de la couleur de la page : son fond se prolonge dans l'image, sans arête.
-  const { bg } = useSkin();
-  const veil = (a: number) => alpha(bg, a);
+  // Les voiles sont de la couleur de la page, qui suit la carte focalisée (`AmbientBackdrop`) : le même
+  // fondu, au même moment — son fond se prolonge dans l'image, sans arête.
+  const page = useSkin().bg;
+  const color = FOLLOWS && model?.palette ? skinColors(skinOfPalette(model.palette)).bg : page;
+  const veils = useLayerPool(color, color, 3);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {/* Le haut de la scène de la couleur de la page, sur toute la largeur, PLEIN jusqu'au bas du fond et de la
-          vidéo (qui y finissent), puis effacé vers le fond de la page : la lumière de la page
-          ne longe jamais leur bord gauche ni leur bas (tv-core `previewZoneVeilStops`). */}
-      <SoftGradient width={STAGE_SIZE.width} height={STAGE_SIZE.height} colors={[veil(1), veil(1), veil(0)]} locations={VEIL_STOPS} />
       <View style={styles.media}>
         <ZoneBackdrop uri={model?.backdropUri ?? null} />
         <Animated.View style={[StyleSheet.absoluteFill, videoFade]}>{video}</Animated.View>
-        {/* Le haut fondu : la bande noire d'une bande-annonce LETTERBOXÉE (incrustée dans le
-            fichier, « cover » n'en rogne pas toujours tout) s'y fond, comme le haut de la scène. */}
-        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(1), veil(0)]} locations={[0, 0.14]} />
-        {/* Les raccords, toujours là : le bord gauche fondu (là où le texte se pose), le bas fini
-            AU bord de la zone — la page commence sur la couleur du voile, sans arête. */}
-        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(1), veil(0.4), veil(0)]} locations={[0, 0.1, 0.3]} start={H_START} end={H_END} />
-        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(0), veil(0.55), veil(1)]} locations={[0.6, 0.86, 1]} />
-        {/* Les voiles pleins du repos, par-dessus — à gauche (le texte s'y lit), puis en bas :
-            ils s'effacent pendant que la vidéo se montre. */}
-        <Animated.View style={[StyleSheet.absoluteFill, restScrim]}>
-          <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(1), veil(0.72), veil(0)]} locations={[0, 0.24, 0.62]} start={H_START} end={H_END} />
-          <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(0), veil(0.6), veil(1)]} locations={[0.36, 0.72, 1]} />
-        </Animated.View>
+        {veils.map((layer) => (
+          <PoolLayerView key={layer.slot} present={layer.present} motion="ambient">
+            <Veils color={layer.item} watch={watch} />
+          </PoolLayerView>
+        ))}
       </View>
       {model ? <ZoneText model={model} heroRoom={heroRoom} watching={watching} watch={watch} hint={hint} /> : null}
     </View>
+  );
+});
+
+/** Profil Lite : la page garde la couleur de la marque, la zone aussi. */
+const FOLLOWS = RENDER.ambientFollow === "focus";
+
+/** Les voiles de l'image, d'une couleur : ceux qui restent (le raccord à la page), et ceux du repos. */
+const Veils = memo(function Veils({ color, watch }: { color: string; watch: SharedValue<number> }) {
+  const rest = useAnimatedStyle(() => ({ opacity: 1 - watch.value }));
+  const veil = (a: number) => alpha(color, a);
+  return (
+    <>
+      {/* Le haut fondu : la bande noire d'une bande-annonce LETTERBOXÉE (incrustée dans le fichier,
+          « cover » n'en rogne pas toujours tout) s'y perd. */}
+      <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(1), veil(0)]} locations={[0, 0.14]} />
+      {/* Les raccords, toujours là : le bord gauche (là où le texte se pose) et le bas, fini AU bord
+          de la zone — la page commence sur la couleur du voile. */}
+      <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(1), veil(0.4), veil(0)]} locations={[0, 0.1, 0.3]} start={H_START} end={H_END} />
+      <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(0), veil(0.55), veil(1)]} locations={[0.6, 0.86, 1]} />
+      {/* Les voiles pleins du repos, par-dessus — à gauche (le texte s'y lit), puis en bas : ils
+          s'effacent pendant que la vidéo se montre. */}
+      <Animated.View style={[StyleSheet.absoluteFill, rest]}>
+        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(1), veil(0.72), veil(0)]} locations={[0, 0.24, 0.62]} start={H_START} end={H_END} />
+        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(0), veil(0.6), veil(1)]} locations={[0.36, 0.72, 1]} />
+      </Animated.View>
+    </>
   );
 });
 

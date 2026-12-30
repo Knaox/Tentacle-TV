@@ -13,11 +13,12 @@ export const SERVER_CODE = "4HX9";
 /** L'adresse qu'un utilisateur saisit : son serveur sur le réseau local. */
 export const TYPED_SERVER = "http://192.168.1.20:3001";
 
-export const activeCode = (code: string, remainingSeconds = 272): CodeState => ({
+export const activeCode = (code: string, remainingSeconds = 272, extra: { qrLink?: string; refused?: boolean } = {}): CodeState => ({
   status: "active",
   code,
   remainingSeconds,
   totalSeconds: CODE_TTL,
+  ...extra,
 });
 
 /** Les cinq erreurs de `verifyServer`, avec l'adresse qui les provoque. */

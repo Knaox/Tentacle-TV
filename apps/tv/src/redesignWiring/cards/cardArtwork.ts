@@ -96,9 +96,9 @@ export function landscapeOf(client: ImageClient, item: MediaItem, width: number 
 
 /** Le logo d'une œuvre (celui de la série pour un épisode), s'il est annoncé —
  *  la règle de toutes les bannières et cartes (`resolveLogoImage`). */
-export function logoUriOf(client: ImageClient, item: MediaItem): string | undefined {
+export function logoUriOf(client: ImageClient, item: MediaItem, width: number = LOGO_WIDTH): string | undefined {
   const logo = resolveLogoImage(item);
-  return logo ? client.getImageUrl(logo.id, "Logo", { width: LOGO_WIDTH, tag: logo.tag }) : undefined;
+  return logo ? client.getImageUrl(logo.id, "Logo", { width, tag: logo.tag }) : undefined;
 }
 
 /** Le grand fond d'une œuvre (la carte ouverte, la scène), le sien sinon celui de sa série. */

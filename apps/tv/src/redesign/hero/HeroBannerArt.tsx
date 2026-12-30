@@ -12,7 +12,7 @@ import { HeroStrip } from "./HeroStrip";
 import type { HeroModel } from "./heroTypes";
 import { hintParts } from "./hintParts";
 import { MetaLine } from "./MetaLine";
-import { SCENE } from "./sceneLayout";
+import { SCENE, SCENE_LOGO } from "./sceneLayout";
 import { SCENE_TEXT_RISE } from "./sceneMotion";
 import { TitleArt } from "./TitleArt";
 
@@ -23,8 +23,6 @@ import { TitleArt } from "./TitleArt";
  * Le texte change d'un bloc quand la bannière tourne (`useSwap`), pendant que
  * l'image et la couleur de la page fondent ; sur Apple TV, il monte un peu.
  */
-const LOGO = { width: 760, height: 230 } as const;
-
 export const HeroBannerArt = memo(function HeroBannerArt({ hero, focused, okHint, holdHint }: {
   hero: HeroModel;
   focused: boolean;
@@ -44,7 +42,7 @@ export const HeroBannerArt = memo(function HeroBannerArt({ hero, focused, okHint
     <View style={[styles.stack, strip ? null : styles.alone]}>
       <Animated.View style={[styles.text, rise]}>
         {lead ? <Text style={[styles.lead, { color: skin.key }]} numberOfLines={1}>{lead}</Text> : null}
-        <TitleArt title={shown.title} logoUri={shown.logoUri} maxWidth={shown.logoUri ? LOGO.width : SCENE.textWidth} maxHeight={LOGO.height} fontSize={200} />
+        <TitleArt title={shown.title} logoUri={shown.logoUri} maxWidth={shown.logoUri ? SCENE_LOGO.width : SCENE.textWidth} maxHeight={SCENE_LOGO.height} fontSize={200} />
         {shown.meta.length > 0 ? <View style={styles.meta}><MetaLine items={shown.meta} singleLine /></View> : null}
         {shown.synopsis ? <ZoneSynopsis synopsis={shown.synopsis} lines={2} width={SCENE.synopsisWidth} textStyle={[styles.synopsis, { color: skin.ink2 }]} /> : null}
       </Animated.View>

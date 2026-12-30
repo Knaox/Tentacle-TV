@@ -1,19 +1,17 @@
 import { forwardRef, memo, useCallback, useImperativeHandle, useRef } from "react";
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { FocusTarget } from "../../focus/FocusTarget";
-import { useFocusProgress } from "../../focus/useFocusProgress";
-import { GlassSurface } from "../../glass/GlassSurface";
-import { Icon, type IconName } from "../../icons/Icon";
-import { colors, fonts, scrim } from "../../theme/tokens";
-import { useKeyboardEntry } from "./keyboardOpener";
-import { DropShadow } from "../../render/DropShadow";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
+import { FocusTarget } from "../../focus/FocusTarget";
+import { Icon, type IconName } from "../../icons/Icon";
+import { alpha, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
+import { useSkin } from "../../skin/SkinProvider";
+import { colors, fonts } from "../../theme/tokens";
+import { useKeyboardEntry } from "./keyboardOpener";
 
 /**
  * Un champ du jumelage — l'adresse du serveur, l'identifiant, le mot de passe :
- * une grande pastille de verre, blanche au focus, son pictogramme et sa valeur
- * (son invite, vide). OK ouvre le clavier système : la saisie passe par un
+ * une ligne pleine de toute la largeur de sa colonne, blanche au focus, son
+ * pictogramme et sa valeur (son invite, vide). OK ouvre le clavier système : la saisie passe par un
  * `TextInput` INVISIBLE (le champ natif de tvOS dessinerait sa propre pastille
  * grise dans la nôtre) — à opacité nulle, le moteur de focus ne le choisit
  * jamais ; le champ affiché n'est qu'un texte. Un mot de passe n'y paraît
@@ -51,7 +49,7 @@ export interface PairingFieldProps {
   onSubmitEditing?: () => void;
 }
 
-export const FIELD = { width: 1100, height: 108, radius: 34 };
+const FIELD = { height: 96, radius: 26 };
 
 /** Au-delà, les points d'un mot de passe ne disent plus rien de plus. */
 const MAX_DOTS = 24;
@@ -96,57 +94,22 @@ export const PairingField = memo(
 );
 
 function Face({ focused, icon, shown, placeholder, busy }: { focused: boolean; icon: IconName; shown: string; placeholder: string; busy: boolean }) {
-  const p = useFocusProgress(focused);
-  const lift = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.025 * p.value }] }));
-  const onLayer = useAnimatedStyle(() => ({ opacity: p.value }));
-  const offLayer = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
-  const ink = focused ? colors.ctaFg : colors.text;
+  const skin = useSkin();
   const empty = shown.length === 0;
+  const color = focused ? (empty ? FOCUS_INK_SOFT : FOCUS_INK) : empty ? alpha(skin.ink3, 0.8) : skin.ink;
   return (
-    <Animated.View style={[styles.field, lift]}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.fieldShadow, onLayer]}>
-        <DropShadow of={styles.fieldShadow} />
-      </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, offLayer]}>
-        <GlassSurface radius={FIELD.radius} tone="clear" style={StyleSheet.absoluteFill} />
-      </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.fieldWhite, onLayer]} />
-      <View style={styles.fieldRow}>
-        <Icon name={icon} size={32} color={focused ? colors.ctaFg : colors.textSecondary} strokeWidth={2.2} />
-        <Text
-          style={[styles.value, { color: empty ? (focused ? scrim(0.4) : colors.textQuaternary) : ink }]}
-          numberOfLines={1}
-        >
-          {empty ? placeholder : shown}
-        </Text>
-        {busy ? <ActivitySpinner size="large" color={ink} /> : null}
-      </View>
-    </Animated.View>
+    <View style={[styles.field, { backgroundColor: focused ? FOCUS_WHITE : skin.fill }]}>
+      <Icon name={icon} size={36} color={focused ? FOCUS_INK : skin.ink2} />
+      <Text style={[styles.value, { color }]} numberOfLines={1}>{empty ? placeholder : shown}</Text>
+      {busy ? <ActivitySpinner size="large" color={focused ? FOCUS_INK : skin.ink} /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  block: { alignItems: "flex-start" },
-  caption: {
-    ...fonts.bold,
-    fontSize: 22,
-    letterSpacing: 2,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
-    marginBottom: 12,
-    marginLeft: 8,
-  },
-  field: { width: FIELD.width, height: FIELD.height, borderRadius: FIELD.radius },
-  fieldShadow: {
-    borderRadius: FIELD.radius,
-    backgroundColor: "#000",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.5,
-    shadowRadius: 26,
-  },
-  fieldWhite: { borderRadius: FIELD.radius, backgroundColor: colors.ctaBg },
-  fieldRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 36 },
-  value: { ...fonts.semibold, flex: 1, fontSize: 36, lineHeight: 44 },
+  block: { alignSelf: "stretch" },
+  caption: { ...fonts.semibold, fontSize: 23, lineHeight: 31, color: colors.textTertiary, marginBottom: 12 },
+  field: { height: FIELD.height, borderRadius: FIELD.radius, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 30 },
+  value: { ...fonts.semibold, flex: 1, fontSize: 31, lineHeight: 42 },
   hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0 },
 });

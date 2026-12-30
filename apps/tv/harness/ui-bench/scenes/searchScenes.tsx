@@ -1,14 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { i18n, type MediaItem, type SearchMediaItem, type SearchResponse } from "@tentacle-tv/shared";
-import type { CardModel } from "../../../src/redesign/cards/cardTypes";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../../src/redesign/color/artworkPalette";
-import { useForcedFocusKey } from "../../../src/redesign/focus/focusPreview";
 import { SearchView } from "../../../src/redesign/screens/search/SearchView";
-import type { SearchContentModel, SearchSectionModel } from "../../../src/redesign/screens/search/searchViewModel";
+import type { SearchContentModel } from "../../../src/redesign/screens/search/searchViewModel";
 import type { BenchData } from "../data/benchData";
 import { navOf } from "../data/screenModels";
-import { discoverOf, inputLabels, noticeOf, paletteOfResponse, sectionsOf, suggestionsOf } from "../data/searchModels";
+import { discoverOf, inputLabels, noticeOf, sectionsOf, suggestionsOf } from "../data/searchModels";
 import { capturedResponse, catalogTitles, searchEpisodes, searchResponse } from "../data/searchResponses";
 import type { BenchScene } from "./types";
 
@@ -79,15 +76,6 @@ function inputOf(data: BenchData, variant: Variant): SceneInput {
   }
 }
 
-/** La carte focalisée, figée ou native : c'est elle qui teinte le fond. */
-function forcedPalette(sections: SearchSectionModel[], forced: string | null): ArtworkPalette | null {
-  if (!forced) return null;
-  const [key, index] = forced.split(":");
-  const section = sections.find((s) => s.key === key);
-  if (section && "cards" in section) return section.cards[Number(index)]?.palette ?? null;
-  return null;
-}
-
 function modelOf(data: BenchData, input: SceneInput, lang: string) {
   const { completion, suggestions } = suggestionsOf(input.query, input.response);
   const sections = sectionsOf(data, input.response, input.episodes ?? []);
@@ -104,13 +92,6 @@ function SearchScene({ data, variant }: { data: BenchData; variant: Variant }) {
   const lang = i18next.language;
   const input = useMemo(() => inputOf(data, variant), [data, variant]);
   const model = useMemo(() => modelOf(data, input, lang), [data, input, lang]);
-  const [focusedPalette, setFocusedPalette] = useState<ArtworkPalette | null>(null);
-  const forced = useForcedFocusKey();
-  const onFocusCard = useCallback((_section: string, card: CardModel) => card.palette && setFocusedPalette(card.palette), []);
-  const palette =
-    forcedPalette(model.sections, forced) ??
-    (forced ? null : focusedPalette) ??
-    (input.response && input.content === "results" ? paletteOfResponse(data, input.response) : NEUTRAL_PALETTE);
   return (
     <SearchView
       nav={model.nav}
@@ -121,8 +102,6 @@ function SearchScene({ data, variant }: { data: BenchData; variant: Variant }) {
       labels={model.labels}
       dictation={variant === "android" ? "key" : "system"}
       listening={variant === "android"}
-      palette={palette}
-      onFocusCard={onFocusCard}
     />
   );
 }

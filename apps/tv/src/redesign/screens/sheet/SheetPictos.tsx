@@ -11,7 +11,7 @@ import { SIDE_PANEL_INNER } from "../../panel/SidePanel";
 import { focusScale } from "../../render/focusScale";
 import { FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
-import { colors, fonts } from "../../theme/tokens";
+import { colors, fonts, text } from "../../theme/tokens";
 import { SheetGlyph } from "./SheetGlyph";
 import type { SheetActionKind, SheetActionModel } from "./sheetTypes";
 
@@ -19,7 +19,7 @@ import type { SheetActionKind, SheetActionModel } from "./sheetTypes";
  * Les gestes du volet, sous la note, dans l'ordre du modèle partagé : la
  * lecture (ou « Demander ») en tête, Ma liste → favori → vu (l'ordre de
  * l'épingle des cartes), puis les extras. Des ronds sur UNE ligne — GAUCHE /
- * DROITE, comme avant le volet —, et sous eux, en toutes lettres, ce que fait
+ * DROITE, comme avant le volet —, et sous eux, en grand, ce que fait
  * celui qui a le focus : un rond seul ne le dit pas, à trois mètres. Sans le
  * focus, la ligne dit le premier.
  *
@@ -31,15 +31,17 @@ import type { SheetActionKind, SheetActionModel } from "./sheetTypes";
  * Focus (câblage) : groupe `sheet:actions`, gestes `sheet:action:<kind>`.
  */
 
-const SIZE = 76;
-const GLYPH = 34;
+/** Le plus grand rond : six tiennent sur la ligne ; au-delà, ils se resserrent. */
+const MAX_SIZE = 92;
+const GAP = 12;
+const GLYPH = 0.44;
 const LIFT = focusScale(1.06) - 1;
 /** Le retrait de la ligne : le cadre blanc de la lecture en déborde. */
 const PAD = 20;
 
-/** L'écart entre les ronds : seize points, moins si le compte ne tient pas dans le volet. */
-function gapOf(count: number): number {
-  return Math.min(16, Math.floor((SIDE_PANEL_INNER - 2 * PAD - count * SIZE) / Math.max(1, count - 1)));
+/** Le diamètre des ronds, pour que tous tiennent sur la ligne du volet. */
+function sizeOf(count: number): number {
+  return Math.min(MAX_SIZE, Math.floor((SIDE_PANEL_INNER - 2 * PAD - GAP * (count - 1)) / Math.max(1, count)));
 }
 
 export const SheetPictos = memo(function SheetPictos({ actions, onAction }: {
@@ -53,14 +55,16 @@ export const SheetPictos = memo(function SheetPictos({ actions, onAction }: {
     setNative((now) => (focused ? kind : now === kind ? null : now));
   }, []);
   const aimed = forced !== null ? actions.find((action) => sheetActionKey(action.kind) === forced)?.kind ?? null : native;
+  const size = sizeOf(actions.length);
   const said = actions.find((action) => action.kind === aimed) ?? actions[0];
   return (
     <View style={styles.block}>
-      <FocusGroup focusKey={SHEET_ACTIONS_GROUP} style={[styles.row, { gap: gapOf(actions.length) }]}>
+      <FocusGroup focusKey={SHEET_ACTIONS_GROUP} style={styles.row}>
         {actions.map((action) => (
           <SheetPicto
             key={action.kind}
             action={action}
+            size={size}
             focusKey={sheetActionKey(action.kind)}
             onPress={onAction ? () => onAction(action.kind) : undefined}
             onFocus={onFocus}
@@ -68,17 +72,16 @@ export const SheetPictos = memo(function SheetPictos({ actions, onAction }: {
         ))}
       </FocusGroup>
       <View style={styles.said}>
-        <Text style={[styles.label, { color: aimed ? skin.ink : skin.ink3 }]} numberOfLines={2}>
-          {said.label}
-          {said.detail ? <Text style={[styles.detail, { color: skin.ink3 }]}>{`   ${said.detail}`}</Text> : null}
-        </Text>
+        <Text style={[text.d3, styles.label, { color: aimed ? skin.ink : skin.ink3 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{said.label}</Text>
+        {said.detail ? <Text style={[styles.detail, { color: skin.ink3 }]} numberOfLines={1}>{said.detail}</Text> : null}
       </View>
     </View>
   );
 });
 
-const SheetPicto = memo(function SheetPicto({ action, focusKey, onPress, onFocus }: {
+const SheetPicto = memo(function SheetPicto({ action, size, focusKey, onPress, onFocus }: {
   action: SheetActionModel;
+  size: number;
   focusKey: string;
   onPress?: () => void;
   onFocus: (kind: SheetActionKind, focused: boolean) => void;
@@ -92,38 +95,40 @@ const SheetPicto = memo(function SheetPicto({ action, focusKey, onPress, onFocus
       onFocusChange={onFocusChange}
       accessibilityLabel={action.detail ? `${action.label}, ${action.detail}` : action.label}
     >
-      {(focused) => <Picto action={action} focused={focused} />}
+      {(focused) => <Picto action={action} size={size} focused={focused} />}
     </FocusTarget>
   );
 });
 
-function Picto({ action, focused }: { action: SheetActionModel; focused: boolean }) {
+function Picto({ action, size, focused }: { action: SheetActionModel; size: number; focused: boolean }) {
   const skin = useSkin();
   const p = useFocusProgress(focused);
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: 1 + LIFT * p.value }] }));
+  const face = { width: size, height: size };
+  const glyph = Math.round(size * GLYPH);
   if (action.kind === "play" || action.kind === "request") {
     return (
       <Animated.View style={lift}>
-        <BrandPill progress={p} radius={SIZE / 2}>
-          <View style={styles.face}><SheetGlyph kind={action.kind} color={colors.onPlay} size={GLYPH} /></View>
+        <BrandPill progress={p} radius={size / 2}>
+          <View style={[styles.face, face]}><SheetGlyph kind={action.kind} color={colors.onPlay} size={glyph} /></View>
         </BrandPill>
       </Animated.View>
     );
   }
   const color = focused ? FOCUS_INK : action.active ? skin.key : skin.ink;
   return (
-    <Animated.View style={[styles.face, styles.round, { backgroundColor: focused ? FOCUS_WHITE : skin.fill2 }, lift]}>
-      <SheetGlyph kind={action.kind} active={action.active} color={color} size={GLYPH} />
+    <Animated.View style={[styles.face, face, { borderRadius: size / 2, backgroundColor: focused ? FOCUS_WHITE : skin.fill2 }, lift]}>
+      <SheetGlyph kind={action.kind} active={action.active} color={color} size={glyph} />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  block: { gap: 22 },
-  row: { flexDirection: "row", paddingHorizontal: PAD },
-  face: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" },
-  round: { borderRadius: SIZE / 2 },
-  said: { paddingHorizontal: PAD, minHeight: 76 },
-  label: { ...fonts.bold, fontSize: 28, lineHeight: 38 },
-  detail: { ...fonts.medium, fontSize: 25, fontVariant: ["tabular-nums"] },
+  block: { gap: 26 },
+  row: { flexDirection: "row", gap: GAP, paddingHorizontal: PAD },
+  face: { alignItems: "center", justifyContent: "center" },
+  // Une ligne, toujours là : le libellé change sous les ronds sans rien déplacer.
+  said: { flexDirection: "row", alignItems: "center", gap: 18, paddingHorizontal: PAD, height: 56 },
+  label: { flexShrink: 1 },
+  detail: { ...fonts.semibold, fontSize: 27, fontVariant: ["tabular-nums"] },
 });

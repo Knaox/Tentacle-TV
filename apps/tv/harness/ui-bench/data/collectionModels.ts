@@ -32,7 +32,6 @@ export function exampleCollection(data: BenchData, kind: CollectionKind, count =
 export function collectionTexts(t: TFunction, kind: CollectionKind) {
   const watchlist = kind === "watchlist";
   const empty: CollectionEmptyModel = {
-    icon: watchlist ? "bookmark" : "heart",
     title: t(watchlist ? "common:emptyWatchlist" : "common:emptyFavorites"),
     message: t(watchlist ? "common:emptyWatchlistHint" : "common:emptyFavoritesHint"),
     actionLabel: t("common:browseLibraries"),

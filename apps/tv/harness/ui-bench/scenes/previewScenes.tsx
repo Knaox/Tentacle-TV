@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { CARD_SIZE_GRID_COLUMNS, CARD_SIZES, previewZoneShown, type CardSize } from "@tentacle-tv/tv-core";
 import { CardSizeProvider } from "../../../src/redesign/cards/cardSizeMode";
@@ -7,16 +7,11 @@ import {
 } from "../../../src/redesign/cards/trailerPreviewPort";
 import { PreviewZoneView } from "../../../src/redesign/previewZone/PreviewZoneView";
 import { zoneModelOfCard, zoneModelOfHero } from "../../../src/redesign/previewZone/zoneModel";
-import { HomeView } from "../../../src/redesign/screens/home/HomeView";
-import type { BenchData } from "../data/benchData";
-import { navOf } from "../data/screenModels";
-import { FOR_YOU_SCENES } from "./forYouScenes";
 import { LibraryScene } from "./libraryScenes";
-import { rowsOf } from "./homeScenes";
 import type { BenchScene } from "./types";
 
 /**
- * La ZONE D'APERÇU, sans serveur : la zone de la page montre la carte
+ * La ZONE D'APERÇU des grilles (Parcourir), sans serveur : la zone de la page montre la carte
  * focalisée (fond, logo, titre, légende) et, `PREVIEW_DELAY_MS` après le
  * focus, une fausse vidéo OPAQUE (`FAKE_VIDEO`) qui entre en fondu sur le fond,
  * avec l'indice Lecture/Pause. Ce qu'on juge : la zone toujours au même
@@ -60,20 +55,6 @@ function BenchZoneBody({ hero, fallback, store }: { hero: Parameters<typeof zone
 }
 
 const LABELS: Readonly<Record<CardSize, string>> = { small: "Petite", normal: "Normale", large: "Grande" };
-/** Six cartes par rangée : la dernière est `<rangée>:5`. */
-const ROW_CARDS = 6;
-
-function PreviewHome({ data }: { data: BenchData }) {
-  // Chaque carte a sa bande-annonce (le banc n'en déclare pas) : son identifiant suffit à la fausse vidéo.
-  const rows = useMemo(
-    () => rowsOf(data).map((row) => ({ ...row, cards: row.cards.slice(0, ROW_CARDS).map((card) => ({ ...card, trailer: card.trailer ?? { kind: "item" as const, itemId: card.id } })) })),
-    [data],
-  );
-  const nav = useMemo(() => navOf(data, "Home", false), [data]);
-  const palette = rows[0]?.cards[0]?.palette ?? { glows: ["#3a3f5c", "#5c4a2e", "#6b4a3a"], deep: "#0d0b0f" };
-  return <HomeView nav={nav} hero={null} rows={rows} palette={palette} onLongPressCard={() => undefined} />;
-}
-
 function wrap(size: CardSize, child: React.ReactElement) {
   return (
     <CardSizeProvider size={size}>
@@ -85,17 +66,7 @@ function wrap(size: CardSize, child: React.ReactElement) {
 /** Première, deuxième, avant-dernière et dernière colonnes de la deuxième ligne, puis la première de la troisième. */
 const gridFocusKeys = (columns: number) => [1, 2, columns - 1, columns].map((column) => `grid:${columns + column - 1}`).concat(`grid:${2 * columns}`);
 
-const forYouAbsent = FOR_YOU_SCENES.find((scene) => scene.id === "pour-vous/a-demander");
-
 export const PREVIEW_SCENES: BenchScene[] = CARD_SIZES.flatMap((size): BenchScene[] => [
-  {
-    id: `apercu/accueil-${size}`,
-    group: "Zone d'aperçu",
-    label: `Accueil, six cartes par rangée · ${LABELS[size]}`,
-    focusKeys: ["resume:0", "resume:2", "resume:5", "nextUp:5"],
-    settleMs: 1800,
-    render: (data) => wrap(size, <PreviewHome data={data} />),
-  },
   {
     id: `apercu/grille-${size}`,
     group: "Zone d'aperçu",
@@ -104,13 +75,4 @@ export const PREVIEW_SCENES: BenchScene[] = CARD_SIZES.flatMap((size): BenchScen
     settleMs: 2400,
     render: (data) => wrap(size, <LibraryScene data={data} setup={{ kind: "movies", trailers: true }} />),
   },
-  ...(forYouAbsent
-    ? [{
-        ...forYouAbsent,
-        id: `apercu/pour-vous-${size}`,
-        group: "Zone d'aperçu",
-        label: `Pour vous, hors bibliothèque · ${LABELS[size]}`,
-        render: (data: BenchData) => wrap(size, forYouAbsent.render(data)),
-      }]
-    : []),
 ]);

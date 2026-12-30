@@ -86,12 +86,12 @@ export const HomeView = memo(function HomeView({
   const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal();
   const rewind = useRowRewindPort();
   const metrics = useOpenCardMetrics();
-  const scrollContent = useMemo(() => ({ paddingTop: hero ? 0 : OPEN_PAGE.heroTop, paddingBottom: openPageBottomRoom(metrics) }), [hero, metrics]);
+  const scrollContent = useMemo(() => ({ paddingTop: hero ? 0 : SCENE.targetTop, paddingBottom: openPageBottomRoom(metrics) }), [hero, metrics]);
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, layoutMeasurement } = event.nativeEvent;
       rewind?.scroll(contentOffset.y, layoutMeasurement.height);
-      onHeroVisibleChange?.(heroInView(contentOffset.y, 0, SCENE.height));
+      onHeroVisibleChange?.(heroInView(contentOffset.y, OPEN_PAGE.heroTop, OPEN_PAGE.heroHeight));
     },
     [rewind, onHeroVisibleChange],
   );

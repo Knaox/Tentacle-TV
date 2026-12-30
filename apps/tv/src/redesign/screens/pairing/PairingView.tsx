@@ -2,25 +2,29 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { TV_STAGE } from "@tentacle-tv/theme";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
-import type { ArtworkPalette } from "../../color/artworkPalette";
-import { BACK_BUTTON_SIZE, BACK_TOP, BackButton } from "../../controls/BackButton";
-import { FocusGroup } from "../../focus/FocusGroup";
+import { MOTION_ENABLED } from "../../motion/motion";
+import { colors } from "../../theme/tokens";
+import { DUO_LEFT, DuoBack } from "../profiles/DuoStage";
+import { CodeSheet } from "./CodeSheet";
 import { CodeStep } from "./CodeStep";
+import { JOIN_LEFT } from "./JoinColumn";
 import { LoginStep } from "./LoginStep";
-import type { PairingViewProps } from "./pairingTypes";
+import { MascotScreen } from "./MascotScreen";
+import type { CodeState, PairingStep, PairingViewProps } from "./pairingTypes";
 import { ServerStep } from "./ServerStep";
 import { SuccessStep } from "./SuccessStep";
 import { WelcomeStep } from "./WelcomeStep";
 
-export type { CodeState, LoginError, PairingLanguage, PairingStep, PairingViewProps, ServerError, ServerErrorKey } from "./pairingTypes";
+export type { CodeState, LoginError, PairingLanguage, PairingStep, PairingViewProps, ServerError, ServerErrorKey, ServerKind, ServerKinds } from "./pairingTypes";
 
 /**
  * Le jumelage (`PairCode`) : l'automate en six étapes, toutes gardées —
  * accueil (avec la LANGUE, reprise de l'écran des conditions supprimé), code
  * du relais, serveur saisi à la main, identifiant et mot de passe, code du
  * serveur, succès. Pas de navigation latérale : il n'y a pas encore de compte.
+ *
+ * La mascotte tient l'écran du code tout au long de l'accueil et des codes : elle
+ * ne se remonte pas d'une étape à l'autre, seul ce qu'elle tient se retourne.
  *
  * Contrat : l'intégration tient l'étape (`step`) et ses états, et reçoit les
  * gestes. Accueil → `onShowCode` / `onManualSetup` / `onChangeLanguage`
@@ -42,7 +46,7 @@ export type { CodeState, LoginError, PairingLanguage, PairingStep, PairingViewPr
  * Clés de focus : accueil `pairing:showCode`, `pairing:manual`,
  * `pairing:lang:<fr|en>` ; la croix `pairing:back` (relais, serveur
  * manuel, identifiants, code du serveur) ; code `pairing:changeServer`
- * (serveur), `pairing:retry`, `pairing:manual`, `pairing:regenerate` ;
+ * (serveur), `pairing:retry`, `pairing:manual` (relais), `pairing:regenerate` ;
  * serveur `pairing:url`, `pairing:check` ; identifiants `pairing:username`,
  * `pairing:password`, `pairing:signIn`, `pairing:useCode`. Groupes :
  * `pairing:top` (la bande de la croix, pleine largeur), `pairing:side` (code
@@ -50,18 +54,20 @@ export type { CodeState, LoginError, PairingLanguage, PairingStep, PairingViewPr
  * des identifiants).
  */
 
-/** Une lumière froide et neutre, ni ambre ni violet : un gris bleuté et un
- *  bleu-vert profond. Aucune œuvre n'éclaire encore l'écran ; la marque est
- *  dans la mascotte, sa lumière et le halo du code — jamais dans le fond. */
-const PAIRING_PALETTE: ArtworkPalette = {
-  glows: ["#3a3f5c", "#1d5566", "#34384f"],
-  deep: "#0b0a0c",
-};
+/** Ce que tient la mascotte : rien encore à l'accueil, puis le code ; ailleurs, elle n'est pas là. */
+function heldCode(step: PairingStep): CodeState | null | undefined {
+  if (step.kind === "welcome") return null;
+  return step.kind === "relayCode" || step.kind === "serverCode" ? step.code : undefined;
+}
+
+const isSad = (code: CodeState | null) =>
+  code !== null && (code.status === "error" || code.status === "expired" || (code.status === "active" && code.refused === true));
 
 export const PairingView = memo(function PairingView({
   step,
   language,
-  palette = PAIRING_PALETTE,
+  codeFirst = false,
+  serverKinds,
   onChangeLanguage,
   onShowCode,
   onManualSetup,
@@ -80,11 +86,16 @@ export const PairingView = memo(function PairingView({
 }: PairingViewProps) {
   // Abonné à la langue : l'écran se retraduit dès qu'on la change ici.
   useTranslation();
-  const back = backOf(step.kind, { onCancel, onBack, onLoginBack, onServerCodeBack });
+  const back = codeFirst && step.kind === "relayCode" ? null : backOf(step.kind, { onCancel, onBack, onLoginBack, onServerCodeBack });
+  const held = heldCode(step);
   return (
     <View style={styles.root}>
-      <AmbientBackdrop palette={palette} intensity={1.15} />
-      <Animated.View key={step.kind} entering={FadeIn.duration(320)} style={styles.fill}>
+      {held !== undefined ? (
+        <MascotScreen sad={isSad(held)}>
+          <CodeSheet code={held} />
+        </MascotScreen>
+      ) : null}
+      <Animated.View key={step.kind} entering={MOTION_ENABLED ? FadeIn.duration(320) : undefined} style={styles.fill}>
         {step.kind === "welcome" ? (
           <WelcomeStep
             language={language}
@@ -94,13 +105,21 @@ export const PairingView = memo(function PairingView({
           />
         ) : null}
         {step.kind === "relayCode" ? (
-          <CodeStep source="relay" code={step.code} palette={palette} onRetry={onRetryCode} onManualSetup={onManualSetup} />
+          <CodeStep
+            source="relay"
+            code={step.code}
+            codeFirst={codeFirst}
+            language={language}
+            onRetry={onRetryCode}
+            onManualSetup={onManualSetup}
+            onChangeLanguage={onChangeLanguage}
+          />
         ) : null}
         {step.kind === "serverCode" ? (
-          <CodeStep source="server" code={step.code} serverUrl={step.serverUrl} palette={palette} onRetry={onRetryCode} onChangeServer={onChangeServer} />
+          <CodeStep source="server" code={step.code} serverUrl={step.serverUrl} language={language} onRetry={onRetryCode} onChangeServer={onChangeServer} />
         ) : null}
         {step.kind === "manualServer" ? (
-          <ServerStep url={step.url} checking={step.checking} error={step.error} onChangeUrl={onChangeUrl} onSubmit={onSubmitUrl} />
+          <ServerStep url={step.url} checking={step.checking} error={step.error} kinds={serverKinds} onChangeUrl={onChangeUrl} onSubmit={onSubmitUrl} />
         ) : null}
         {step.kind === "manualLogin" ? (
           <LoginStep
@@ -109,6 +128,7 @@ export const PairingView = memo(function PairingView({
             password={step.password}
             signingIn={step.signingIn}
             error={step.error}
+            quickCode={step.quickConnect === undefined ? undefined : (step.quickConnect?.code ?? null)}
             onChangeUsername={onChangeUsername}
             onChangePassword={onChangePassword}
             onSubmit={onSubmitLogin}
@@ -116,11 +136,7 @@ export const PairingView = memo(function PairingView({
           />
         ) : null}
         {step.kind === "success" ? <SuccessStep userName={step.userName} avatarUri={step.avatarUri} /> : null}
-        {back !== null ? (
-          <FocusGroup focusKey="pairing:top" style={styles.backBar}>
-            <BackButton focusKey="pairing:back" onPress={back} />
-          </FocusGroup>
-        ) : null}
+        {back !== null ? <DuoBack barKey="pairing:top" backKey="pairing:back" left={held === undefined ? DUO_LEFT : JOIN_LEFT} onBack={back} /> : null}
       </Animated.View>
     </View>
   );
@@ -150,18 +166,6 @@ function backOf(
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
+  root: { flex: 1, backgroundColor: colors.bgTop },
   fill: { flex: 1 },
-  // En haut à gauche, sur toute la largeur : HAUT depuis le champ ou la carte y monte.
-  backBar: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: BACK_TOP + BACK_BUTTON_SIZE,
-    paddingTop: BACK_TOP,
-    paddingLeft: TV_STAGE.safe.x,
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
 });

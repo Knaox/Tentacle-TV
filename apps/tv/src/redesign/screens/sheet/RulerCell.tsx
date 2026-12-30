@@ -15,11 +15,12 @@ import { colors, fonts } from "../../theme/tokens";
  * `.rk`) : sa valeur, « 7 ». Le cran visé est au CENTRE ; les autres
  * pâlissent avec la distance, comme sur une molette. Au focus, un rond BLANC
  * à l'encre sombre. La note posée porte un point dans la couleur vive.
- * `remove` : « Retirer la note », au bout, en rouge ; sans note posée
- * (retirée depuis l'ouverture), il reste à sa place, éteint.
+ * `remove` : « Retirer la note », au bout, un rond barré en rouge — la ligne
+ * au-dessus de l'échelle le dit en toutes lettres dès qu'on le vise ; sans
+ * note posée (retirée depuis l'ouverture), il reste à sa place, éteint.
  */
 
-export const RULER_CELL = { width: 84, height: 84, gap: 10, removeWidth: 260 } as const;
+export const RULER_CELL = { width: 84, height: 84, gap: 10 } as const;
 
 const LIFT = focusScale(1.06) - 1;
 const DIM_MS = 200;
@@ -62,14 +63,13 @@ export const RulerCell = memo(function RulerCell({
       disabled={disabled && score !== null}
       accessibilityLabel={label}
     >
-      {(focused) => <Cell score={score} label={label} distance={distance} current={current} off={disabled} focused={focused} />}
+      {(focused) => <Cell score={score} distance={distance} current={current} off={disabled} focused={focused} />}
     </FocusTarget>
   );
 });
 
-function Cell({ score, label, distance, current, off, focused }: {
+function Cell({ score, distance, current, off, focused }: {
   score: number | null;
-  label: string;
   distance: number;
   current: boolean;
   off: boolean;
@@ -89,16 +89,12 @@ function Cell({ score, label, distance, current, off, focused }: {
   const dim = useAnimatedStyle(() => ({ opacity: fade.value }));
   const grow = useAnimatedStyle(() => ({ transform: [{ scale: 1 + LIFT * p.value }] }));
   const remove = score === null;
-  const danger = focused ? colors.error : DANGER_INK;
   return (
     <Animated.View
-      style={[styles.cell, remove && styles.remove, { backgroundColor: focused ? FOCUS_WHITE : remove ? skin.fill : "transparent" }, off && styles.off, dim, grow]}
+      style={[styles.cell, { backgroundColor: focused ? FOCUS_WHITE : "transparent" }, off && styles.off, dim, grow]}
     >
       {remove ? (
-        <>
-          <Icon name="xCircle" size={28} color={danger} />
-          <Text style={[styles.removeLabel, { color: danger }]} numberOfLines={1}>{label}</Text>
-        </>
+        <Icon name="xCircle" size={40} color={focused ? colors.error : DANGER_INK} />
       ) : (
         <>
           <Text style={[styles.value, { color: focused ? FOCUS_INK : current ? skin.key : skin.ink2 }]}>{score}</Text>
@@ -117,9 +113,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: RULER_CELL.height / 2,
   },
-  remove: { width: RULER_CELL.removeWidth, flexDirection: "row", gap: 12, paddingHorizontal: 24 },
   off: { opacity: 0.4 },
   value: { ...fonts.extrabold, fontSize: 34, lineHeight: 42, fontVariant: ["tabular-nums"] },
   dot: { position: "absolute", bottom: 9, width: 8, height: 8, borderRadius: 4 },
-  removeLabel: { ...fonts.bold, fontSize: 24, flexShrink: 1 },
 });

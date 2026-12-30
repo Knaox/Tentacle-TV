@@ -38,7 +38,7 @@ const SLIDE_MS = 220;
 
 /** Le milieu du cran `index` dans la règle. */
 function middleOf(index: number): number {
-  return index === RULER_REMOVE_INDEX ? index * STEP + RULER_CELL.removeWidth / 2 : index * STEP + RULER_CELL.width / 2;
+  return index * STEP + RULER_CELL.width / 2;
 }
 
 export const RatingRuler = memo(function RatingRuler({

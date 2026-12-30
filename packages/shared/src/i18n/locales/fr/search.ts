@@ -86,4 +86,8 @@ export default {
   // dictée de la télécommande (l'app n'a pas le droit au micro).
   tvDictationHint: "Sélectionnez le champ pour dicter",
   tvBackspace: "Effacer une lettre",
+  // La touche du clavier à l'écran qui efface toute la saisie : un mot court.
+  tvClearKey: "Vider",
+  // Le champ des téléviseurs, écrit en très grand : deux mots.
+  tvFieldHint: "Titre, acteur…",
 } as const;

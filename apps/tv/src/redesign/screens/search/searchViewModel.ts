@@ -1,7 +1,7 @@
 import { TV_STAGE } from "@tentacle-tv/theme";
 import type { CardModel } from "../../cards/cardTypes";
-import type { ArtworkPalette } from "../../color/artworkPalette";
 import type { MetaItem } from "../../hero/MetaLine";
+import type { Skin } from "../../skin/skin";
 
 /**
  * Le modèle de la vue « Recherche » — tout arrive RÉSOLU : textes traduits,
@@ -21,15 +21,16 @@ export interface SearchTopTitleModel {
   kind: "title";
   id: string;
   title: string;
-  logoUri?: string;
-  backdropUri?: string;
-  /** « Film · 2008 · ★ 8,5 », puis les pastilles qualité. */
+  /** Son affiche 2:3. */
+  posterUri?: string;
+  /** Sa couleur, quand la réponse porte l'empreinte de son affiche ; sinon celle de la page. */
+  skin?: Skin;
+  /** « Film · 2008 · ★ 8,5 ». */
   meta: MetaItem[];
   /** Pourquoi il répond (« Avec Keira Knightley ») ; absent quand c'est son titre. */
   reason?: string;
   /** 0 à 1 : une lecture entamée. */
   progress?: number;
-  palette: ArtworkPalette;
 }
 
 /** Le meilleur résultat, quand c'est une personne. */
@@ -43,8 +44,6 @@ export interface SearchTopPersonModel {
   detail: string;
   /** « Voir la filmographie ». */
   action: string;
-  /** La lumière d'un de ses titres ; neutre sinon. */
-  palette?: ArtworkPalette;
 }
 
 export type SearchTopModel = SearchTopTitleModel | SearchTopPersonModel;
@@ -102,30 +101,36 @@ export type SearchContentModel =
     };
 
 export interface SearchInputLabels {
-  /** Le champ vide : « Titres, acteurs, genres… ». */
+  /** Le champ vide, en très grand : « Titre, acteur… ». */
   placeholder: string;
+  /** Ce que dit le lecteur d'écran sur le champ vide : « Titres, acteurs, genres… ». */
+  field: string;
   /** tvOS : où est la dictée (le clavier système, pas un micro de l'app). */
   dictationHint: string;
-  suggestions: string;
   space: string;
   delete: string;
   clear: string;
+  /** Écrit sur la touche qui vide : « Vider ». */
+  clearKey: string;
   mic: string;
 }
 
-// ─── La mise en page ─────────────────────────────────────────────────────────
+// ─── La mise en page (« Mue TV », `.split` et `.keys`) ───────────────────────
 
-export const KEY_SIZE = 64;
-export const KEY_GAP = 8;
+export const KEY_SIZE = 63;
+export const KEY_GAP = 10;
 /** Six touches par rangée : A–Z puis 0–9. */
 export const KEYBOARD_WIDTH = KEY_SIZE * 6 + KEY_GAP * 5;
+/** Le haut des deux colonnes. */
+export const SEARCH_TOP = 84;
 /** La colonne de saisie commence après la navigation repliée. */
 export const INPUT_LEFT = TV_STAGE.contentLeft;
 /** Les résultats : après la colonne de saisie et un vrai blanc. */
-export const RESULTS_LEFT = INPUT_LEFT + KEYBOARD_WIDTH + 72;
+export const RESULTS_LEFT = INPUT_LEFT + KEYBOARD_WIDTH + 74;
 /** La colonne des résultats est rognée un peu avant sa première carte : de
- *  quoi laisser l'agrandissement et l'ombre du focus sans rien montrer sous
- *  le clavier quand une rangée défile. */
+ *  quoi laisser le cadre du focus sans rien montrer sous le clavier quand une
+ *  rangée défile. */
 export const RESULTS_CLIP = 60;
-/** La largeur utile des résultats (jusqu'à la marge de sécurité). */
-export const RESULTS_WIDTH = 1920 - RESULTS_LEFT - TV_STAGE.safe.x;
+/** La largeur d'une ligne (meilleur résultat, recherche récente) : les
+ *  rangées, elles, vont au bord de l'écran. */
+export const RESULTS_WIDTH = 1010;

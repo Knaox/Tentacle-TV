@@ -152,6 +152,7 @@ export default {
     invite: "Inviter",
     more: "Précisez la recherche pour voir les autres comptes.",
     sent: "Invitation envoyée à {{name}}.",
+    sentShort: "Invitation envoyée",
     inFamily: "Déjà dans une famille",
     pendingInvite: "Invitation en attente",
   },

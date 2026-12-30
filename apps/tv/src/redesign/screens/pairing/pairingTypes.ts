@@ -1,5 +1,4 @@
 import type { PasswordPairingError } from "@tentacle-tv/tv-core";
-import type { ArtworkPalette } from "../../color/artworkPalette";
 
 /**
  * Le contrat du jumelage : une étape à la fois, chacune avec son état. Les
@@ -14,7 +13,16 @@ export type PairingLanguage = "fr" | "en";
 export type CodeState =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "active"; code: string; remainingSeconds: number; totalSeconds: number }
+  | {
+      status: "active";
+      code: string;
+      remainingSeconds: number;
+      totalSeconds: number;
+      /** Le lien que le QR code encode : il ouvre l'app du téléphone sur la page qui autorise cette TV. Absent : le code se tape. */
+      qrLink?: string;
+      /** La demande précédente a été refusée sur le téléphone : voici un nouveau code. */
+      refused?: boolean;
+    }
   | { status: "expired"; code?: string };
 
 /** Les erreurs de `verifyServer` (`errorKey`), plus le repli d'une exception. */
@@ -37,6 +45,14 @@ export interface LoginError {
   status?: number;
 }
 
+/** Un serveur Tentacle, ou un Jellyfin en direct — quand l'intégration propose les deux. */
+export type ServerKind = "tentacle" | "jellyfin";
+
+export interface ServerKinds {
+  value: ServerKind;
+  onChange?: (kind: ServerKind) => void;
+}
+
 export type PairingStep =
   | { kind: "welcome" }
   | { kind: "relayCode"; code: CodeState }
@@ -49,6 +65,8 @@ export type PairingStep =
       password: string;
       signingIn: boolean;
       error: LoginError | null;
+      /** Un Jellyfin en direct (absent : un serveur Tentacle) : son code de connexion rapide, `null` s'il n'en donne pas. */
+      quickConnect?: { code: string } | null;
     }
   | { kind: "serverCode"; code: CodeState; serverUrl: string }
   | { kind: "success"; userName: string; avatarUri?: string };
@@ -57,8 +75,10 @@ export interface PairingViewProps {
   step: PairingStep;
   /** La langue de l'interface (`uiLanguage(i18n.language)`). */
   language: PairingLanguage;
-  /** La lumière du fond ; une lumière chaude par défaut (aucune œuvre ici). */
-  palette?: ArtworkPalette;
+  /** L'app s'ouvre sur le code, sans accueil : ni croix, et la langue s'y choisit. */
+  codeFirst?: boolean;
+  /** Le choix du serveur, sur l'étape du serveur saisi ; absent : un serveur Tentacle, sans choix. */
+  serverKinds?: ServerKinds;
   onChangeLanguage?: (language: PairingLanguage) => void;
   /** Accueil → code du relais. */
   onShowCode?: () => void;

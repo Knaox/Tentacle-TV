@@ -1,6 +1,6 @@
 import { Image, StyleSheet, View } from "react-native";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { SCRUB_COUNTDOWN_DEFAULTS, SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from "@tentacle-tv/tv-core";
+import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from "@tentacle-tv/tv-core";
 import { PlayerChromeView, type PlayerChromeViewProps } from "../../../src/redesign/screens/player/PlayerChromeView";
 import { scrubCountdownLabels, seekFlashLabel, skipPillLabel } from "../../../src/redesign/screens/player/playerLabels";
 import type { BenchData } from "../data/benchData";
@@ -81,7 +81,6 @@ export const aimedWith = (
     countdown: remaining === null ? null : {
       outcome,
       ...scrubCountdownLabels(t, outcome, remaining, stage.props.timeline.position),
-      countdown: { remaining, total: SCRUB_COUNTDOWN_DEFAULTS.delaySeconds },
     },
   },
 });
@@ -172,7 +171,7 @@ export const PLAYER_SCENES: BenchScene[] = [
   scene("defilement-fin", "Défilement · tout à la fin", patch(film, (_data, stage) => ({
     scrub: { target: stage.props.timeline.duration - 6, speed: { factor: 4, backward: false }, frame: stage.frame ? { uri: stage.frame } : null },
   }))),
-  // Le décompte, figé (la barre ne glisse pas au banc) — une règle pour toutes
+  // Le décompte, figé — une règle pour toutes
   // les entrées : en lecture, il se ferme seul (réglage « Avance rapide » :
   // revenir, le défaut, ou reprendre à la cible) ; en pause, rien.
   scene("decompte-lecture", "Défilement · retour à la position dans 5 s (défaut)", patch(film, aimedWith(5, 212))),

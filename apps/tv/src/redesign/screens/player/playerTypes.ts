@@ -26,7 +26,7 @@ export interface PlayerMedia {
   subtitle?: string;
   /** Le fond de l'écran de chargement (Backdrop du film ou de la série). */
   backdropUri?: string;
-  /** Les pastilles de la source (4K, Dolby Vision, Atmos…), en haut à droite. */
+  /** Les pastilles de la source (4K, Dolby Vision, Atmos…), à côté de l'heure de fin. */
   badges?: MetaItem[];
 }
 
@@ -91,14 +91,6 @@ export interface ScrubCountdownModel {
   label: string;
   /** L'autre choix : « OK : lire ici » / « Retour : revenir à 12:34 ». */
   hint?: string;
-  /** En secondes. */
-  countdown: Countdown;
-  /** La course du décompte (tv-core `ScrubCountdownState.run`) : elle change à
-   *  chaque relance — la barre repart alors pleine, même dans la seconde affichée. */
-  run?: number;
-  /** La barre glisse, d'un seul tenant, de la relance à l'échéance ; sans, elle
-   *  se pose à la seconde (banc). */
-  live?: boolean;
 }
 
 /**
@@ -121,12 +113,12 @@ export interface UpNextModel {
   code?: string;
   title: string;
   overview?: string;
-  /** « Épisode suivant dans 8 s » ; absent : lecture auto éteinte. */
+  /** Le geste et son décompte, « Lire maintenant dans 8 s » ; absent : lecture auto éteinte. */
   countdownLabel?: string;
   countdown?: Countdown | null;
 }
 
-/** « Vous regardez encore ? » — l'encart du coin bas-droit (`StillWatchingCard`). */
+/** « Vous regardez encore ? » — l'encart du coin (`StillWatchingCard`). */
 export interface StillWatchingModel {
   /** `asking` : la question et son décompte ; `paused` : la pause est faite. */
   phase: "asking" | "paused";
@@ -146,6 +138,7 @@ export interface EndScreenModel extends UpNextModel {
   seriesTitle: string;
   logoUri?: string;
   backdropUri?: string;
+  /** Les couleurs de la série : l'affiche de fin en tire sa peau. */
   palette?: ArtworkPalette;
 }
 
@@ -211,6 +204,8 @@ export type PlayerPanel =
 
 /** Les textes fixes de l'habillage (`playerChromeLabels`). */
 export interface PlayerLabels {
+  /** « Retour », écrit sur l'écran d'ouverture ; ailleurs, la croix le dit elle-même. */
+  back: string;
   play: string;
   pause: string;
   seekBack: string;
@@ -220,18 +215,18 @@ export interface PlayerLabels {
   next: string;
   episodes: string;
   tracks: string;
-  /** L'onglet « Réglages » (qualité et le reste). */
-  settings: string;
   dismiss: string;
   playNow: string;
   upNext: string;
   nowPlaying: string;
+  /** L'ouverture sans jalon à dire. */
+  opening: string;
   retry: string;
   audio: string;
   subtitles: string;
+  /** Le bouton et le volet de la qualité (clé `player:settings`). */
   quality: string;
   auto: string;
-  qualityGuideTitle: string;
   qualityGuideOriginal: string;
   qualityGuideConverted: string;
   scrubConfirm: string;

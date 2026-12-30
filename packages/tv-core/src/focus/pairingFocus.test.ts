@@ -13,9 +13,9 @@ describe("entrée d'une étape du jumelage", () => {
     expect(pairingEntryKey({ kind: "manualLogin", error: { reason: "invalid" } })).toBe("pairing:password");
   });
 
-  it("le code du relais affiché ou en préparation : la croix, seule action", () => {
-    expect(pairingEntryKey({ kind: "relayCode", code: { status: "loading" } })).toBe("pairing:back");
-    expect(pairingEntryKey({ kind: "relayCode", code: { status: "active" } })).toBe("pairing:back");
+  it("le code du relais affiché ou en préparation : « Utiliser un mot de passe », jamais la croix", () => {
+    expect(pairingEntryKey({ kind: "relayCode", code: { status: "loading" } })).toBe("pairing:manual");
+    expect(pairingEntryKey({ kind: "relayCode", code: { status: "active" } })).toBe("pairing:manual");
   });
 
   it("le code du serveur affiché : « Changer de serveur »", () => {

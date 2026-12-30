@@ -3,14 +3,14 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { AVATAR_GALLERY_COLUMNS, AVATAR_GALLERY_GRID_GROUP, avatarTileKey, type AvatarGalleryPhase } from "@tentacle-tv/tv-core";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { text } from "../../theme/tokens";
+import { colors, fonts } from "../../theme/tokens";
 import { AVATAR_TILE, AVATAR_TILE_GAP, AvatarTile, type AvatarTileState } from "./AvatarTile";
 import type { AvatarGallerySectionModel } from "./avatarGalleryTypes";
 
 /** La largeur de la grille : six tuiles et leurs écarts. */
 export const AVATAR_GRID_WIDTH = AVATAR_GALLERY_COLUMNS * AVATAR_TILE + (AVATAR_GALLERY_COLUMNS - 1) * AVATAR_TILE_GAP;
-/** La marge où une tuile focalisée grandit sans être coupée par le bord du défilement. */
-const ROOM = 26;
+/** La marge où une tuile focalisée grandit, son cadre compris, sans être coupée par le bord du défilement. */
+export const AVATAR_GRID_ROOM = 22;
 
 /** Ce que l'envoi en cours fait paraître sur la tuile d'un personnage. */
 function tileState(phase: AvatarGalleryPhase, id: string): AvatarTileState {
@@ -58,11 +58,11 @@ export const AvatarGrid = memo(function AvatarGrid({ sections, phase, onPick, on
 
 const styles = StyleSheet.create({
   box: { flex: 1 },
-  content: { padding: ROOM, gap: 44 },
+  content: { padding: AVATAR_GRID_ROOM, paddingBottom: 54, gap: 34 },
   section: { width: AVATAR_GRID_WIDTH },
-  title: { ...text.kicker, marginBottom: 22 },
+  title: { ...fonts.semibold, fontSize: 23, lineHeight: 31, color: colors.textTertiary, marginBottom: 16 },
   tiles: { flexDirection: "row", flexWrap: "wrap", columnGap: AVATAR_TILE_GAP, rowGap: AVATAR_TILE_GAP },
 });
 
 /** La place que prend la grille en largeur, marges du défilement comprises. */
-export const AVATAR_GRID_OUTER_WIDTH = AVATAR_GRID_WIDTH + 2 * ROOM;
+export const AVATAR_GRID_OUTER_WIDTH = AVATAR_GRID_WIDTH + 2 * AVATAR_GRID_ROOM;
