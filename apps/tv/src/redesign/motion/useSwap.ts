@@ -41,6 +41,11 @@ export function useSwap<T>(key: string, item: T, outMs: number, inMs: number): {
     if (key === shown.key) {
       // Le même contenu mis à jour : sur place, sans échange.
       if (item !== shown.item) setShown({ key, item });
+      // Revenu pendant sa propre sortie : il rentre d'où il en est, sinon elle s'achèverait et il resterait invisible.
+      if (leaving.current) {
+        leaving.current = false;
+        progress.value = withTiming(1, { duration: inMs, easing: EASE.out });
+      }
       return;
     }
     if (leaving.current) return;
@@ -53,7 +58,7 @@ export function useSwap<T>(key: string, item: T, outMs: number, inMs: number): {
       "worklet";
       if (finished) runOnJS(swap)();
     });
-  }, [key, item, shown, instant, outMs, progress, swap]);
+  }, [key, item, shown, instant, outMs, inMs, progress, swap]);
 
   // Le nouveau contenu est rendu (invisible) : il entre.
   const firstKey = useRef(shown.key);

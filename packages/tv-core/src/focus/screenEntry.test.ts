@@ -9,6 +9,7 @@ import {
   lastContentAfter,
   preferEntry,
   railHeldByArrival,
+  reopensArrival,
   returnClaim,
   startArrival,
 } from "./screenEntry";
@@ -66,6 +67,27 @@ describe("screenEntry — l'arrivée sur un écran", () => {
     expect(closesArrival(closed.arrival, false, 5)).toBe(false);
     expect(closeArrival(closed.arrival)).toEqual({ arrival: closed.arrival, unprefer: null });
     expect(preferEntry(closed.arrival, "resume:0").change).toBeNull();
+  });
+
+  it("l'entrée qui tenait le focus disparaît au profit d'une autre : l'arrivée se rouvre", () => {
+    const closed = closeArrival(startArrival(0)).arrival;
+    const gone = () => false;
+    // « Réessayer » sur l'accueil en erreur, puis le contenu ; le chargement qui revient après une panne.
+    expect(reopensArrival(closed, "status:primary", "home:loading", "status:primary", gone)).toBe(true);
+    expect(reopensArrival(closed, "home:loading", "hero:primary", "home:loading", gone)).toBe(true);
+  });
+
+  it("elle reste close quand l'utilisateur est ailleurs, ou que l'entrée d'avant est encore là", () => {
+    const closed = closeArrival(startArrival(0)).arrival;
+    const gone = () => false;
+    expect(reopensArrival(closed, "home:loading", "hero:primary", "nav:Home", gone)).toBe(false);
+    expect(reopensArrival(closed, "home:loading", "hero:primary", "resume:2", gone)).toBe(false);
+    expect(reopensArrival(closed, "resume:0", "hero:primary", "resume:0", () => true)).toBe(false);
+    expect(reopensArrival(closed, "hero:primary", "hero:primary", "hero:primary", gone)).toBe(false);
+    expect(reopensArrival(closed, "hero:primary", null, "hero:primary", gone)).toBe(false);
+    expect(reopensArrival(closed, null, "hero:primary", null, gone)).toBe(false);
+    // Déjà ouverte : elle suit son cours, son horloge ne repart pas.
+    expect(reopensArrival(startArrival(0), "home:loading", "hero:primary", "home:loading", gone)).toBe(false);
   });
 
   it("seul un focus hors de la navigation devient la dernière clé de contenu", () => {
