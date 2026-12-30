@@ -138,7 +138,16 @@ function troubleLift(chrome: boolean, pill: boolean, card: boolean): number {
   return (chrome ? CORNER_RAISE : 0) + (card ? CORNER_BOX + CORNER_GAP : pill ? CORNER_BUTTON + CORNER_GAP : 0);
 }
 
+/** Le graphite pour tout ce qui suit, briques partagées comprises : le film ne se teinte pas. */
 export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChromeViewProps) {
+  return (
+    <SkinProvider skin={PLAYER_SKIN}>
+      <Chrome {...props} />
+    </SkinProvider>
+  );
+});
+
+function Chrome(props: PlayerChromeViewProps) {
   const { media, labels, phase, timeline, paused, osdVisible, scrub, panel, endScreen, upNext, skip } = props;
   const playing = phase.kind === "playing";
   // L'habillage recule devant ce qui le recouvre : panneau, défilement, fin,
@@ -177,7 +186,6 @@ export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChro
   const pill = free ? skip : null;
   const card = free ? upNext : null;
   return (
-    <SkinProvider skin={PLAYER_SKIN}>
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {props.reloadFrame ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -276,9 +284,8 @@ export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChro
       ) : null}
       {phase.kind !== "playing" ? <PlayerLoading media={media} phase={phase} labels={labels} onBack={props.onBack} onRetry={props.onRetry} /> : null}
     </View>
-    </SkinProvider>
   );
-});
+}
 
 const styles = StyleSheet.create({
   shade: { top: STAGE_SIZE.height - BOTTOM_SHADE.height },
