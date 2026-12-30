@@ -87,6 +87,7 @@ export const ManageProfilesView = memo(function ManageProfilesView(props: Manage
           <GuestForm
             name={model.name}
             color={model.color}
+            portraitUri={model.portraitUri}
             creating={model.creating}
             error={model.error}
             onName={props.onGuestName}
