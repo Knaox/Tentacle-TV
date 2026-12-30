@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { OPEN_CARD_MOTION, OPEN_CARD_PAST_OPACITY, previewZoneWatchingMs, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import { FocusSheen, useSheenPass } from "../cards/CardFocusDressing";
@@ -10,6 +10,8 @@ import { useCardZoneFocus, useStageSurface } from "../cards/trailerPreviewPort";
 import { useForcedFocusKey } from "../focus/focusPreview";
 import { useFocusProgress } from "../focus/useFocusProgress";
 import { motionTo } from "../motion/motion";
+import { TILT_ALONG_MARK, TILT_MARK } from "../motion/tilt";
+import { RENDER } from "../render/renderProfile";
 import { skinOfPalette } from "../skin/artworkSkin";
 import { useSkinColors } from "../skin/SkinProvider";
 import { OpenFrame } from "./OpenFrame";
@@ -73,6 +75,8 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
     [index, reduced],
   );
   const visual = useOpened(focused, focusKey, opened, index);
+  // Ouverte, c'est toute la carte qui part vers la fiche, avec le fond du film ; tant qu'il n'est pas là, son affiche.
+  const wide = useLoadedImage(visual && !card.absent && !card.opensWall ? card.billboard?.backdropUri : undefined);
   const cell = useAnimatedStyle(() => ({
     opacity: 1 - past.value * (1 - OPEN_CARD_PAST_OPACITY),
     transform: [{ translateX: shift.value * delta }],
@@ -92,26 +96,48 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
         onLongPress={onLongPress}
         onTargetFocusChange={onTargetFocusChange}
         accessibilityLabel={card.title}
-        // Ouverte ou non, la carte montre son affiche au même endroit : c'est elle qui part.
-        flightUri={card.absent || card.opensWall ? null : card.posterUri ?? card.landscapeUri}
+        flightUri={card.absent || card.opensWall ? null : wide ?? card.posterUri ?? card.landscapeUri}
+        flightWidth={wide ? openWidth : undefined}
         flightPalette={card.palette}
         frame={
-          <Animated.View style={[styles.poster, card.absent && styles.clip, { width, height, borderRadius: posterRadius, backgroundColor: bg2 }, poster]}>
+          <Animated.View nativeID={TILT_MARK} style={[styles.poster, card.absent && styles.clip, { width, height, borderRadius: posterRadius, backgroundColor: bg2 }, poster]}>
             <OpenPoster card={card} width={width} height={height} radius={posterRadius} focused={focused} />
             {focused ? <FocusSheen width={width} height={height} radius={posterRadius} pass={light} /> : null}
           </Animated.View>
         }
       >
-        {visual || focused ? (
+        {visual ? (
           <Animated.View pointerEvents="none" style={[styles.body, { width: openWidth, height }, body]}>
-            {visual ? <WatchedVisual card={card} metrics={metrics} open={open} light={light} focused={focused} /> : null}
-            {focused ? <View style={{ width, height }}><OpenFrame metrics={metrics} open={open} /></View> : null}
+            <WatchedVisual card={card} metrics={metrics} open={open} light={light} focused={focused} />
           </Animated.View>
         ) : null}
+        <View nativeID={TILT_ALONG_MARK} collapsable={false} pointerEvents="none" style={[styles.beside, { width, height }]}>
+          {focused ? (
+            <Animated.View style={[styles.body, { width: openWidth, height }, body]}>
+              <View style={{ width, height }}><OpenFrame metrics={metrics} open={open} /></View>
+            </Animated.View>
+          ) : null}
+        </View>
       </CardShell>
     </Animated.View>
   );
 });
+
+/** L'adresse d'une image, une fois qu'elle est dans le cache : la rangée l'y met d'avance autour du focus (`useCardPreviewWarm`). */
+function useLoadedImage(uri: string | undefined): string | undefined {
+  const [loaded, setLoaded] = useState<string>();
+  useEffect(() => {
+    if (!uri || !RENDER.travel) return undefined;
+    let live = true;
+    Image.prefetch(uri).then((there) => {
+      if (live && there) setLoaded(uri);
+    }, () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [uri]);
+  return uri !== undefined && loaded === uri ? uri : undefined;
+}
 
 /** La carte ouverte, abonnée à la bande-annonce de sa page — elle seule : ses voisines ne se redessinent pas quand une vidéo paraît. */
 function WatchedVisual({ card, metrics, open, light, focused }: { card: CardModel; metrics: OpenCardMetrics; open: SharedValue<number>; light: SharedValue<number>; focused: boolean }) {
@@ -164,5 +190,7 @@ const styles = StyleSheet.create({
   poster: { borderCurve: "circular", transformOrigin: "0% 50%" },
   // Une affiche grisée et son voile ne savent pas s'arrondir seuls.
   clip: { overflow: "hidden" },
+  // Le cadre, à la place de l'affiche : il se penche avec elle (`motion/tilt`).
+  beside: { position: "absolute", left: 0, top: 0 },
   body: { position: "absolute", left: 0, top: 0, transformOrigin: "0% 50%" },
 });

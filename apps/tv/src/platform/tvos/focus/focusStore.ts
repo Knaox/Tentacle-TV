@@ -60,9 +60,11 @@ export interface FocusStore {
   /**
    * Réclame le focus pour la clé ; rend l'annulation. Une cible pas encore
    * montée est visée dès son montage. Le nœud est relu à chaque étape, jamais
-   * capturé : une cible démontée en route ne reçoit rien.
+   * capturé : une cible démontée en route ne reçoit rien. `at` : la clé à viser,
+   * relue elle aussi — un titre que sa liste déplace pendant les écritures
+   * (tv-core `focus/titleFollow`, `aim`).
    */
-  claim(focusKey: string): () => void;
+  claim(focusKey: string, at?: () => string): () => void;
   /**
    * Pose le focus natif sur la clé TOUT DE SUITE (`requestTVFocus` : la
    * commande part avant ce que le même geste fera ensuite, une navigation par
@@ -134,10 +136,10 @@ export function createFocusStore(): FocusStore {
     return binding;
   };
 
-  const claim = (key: string): (() => void) => {
+  const claim = (key: string, at: () => string = () => key): (() => void) => {
     // Le nœud relu à chaque écriture : `claimTvFocus` étale les siennes sur
     // une centaine de millisecondes, pendant lesquelles la cible peut partir.
-    const live: Settable = { setNativeProps: (props) => (nodes.get(key) as Settable | undefined)?.setNativeProps?.(props) };
+    const live: Settable = { setNativeProps: (props) => (nodes.get(at()) as Settable | undefined)?.setNativeProps?.(props) };
     if (nodes.has(key)) return claimTvFocus(live);
     let cancelNative: (() => void) | null = null;
     let cancelled = false;

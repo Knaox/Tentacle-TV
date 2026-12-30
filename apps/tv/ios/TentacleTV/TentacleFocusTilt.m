@@ -21,6 +21,8 @@
 #import <UIKit/UIKit.h>
 
 static NSString *const kTilt = @"focus:tilt";
+/// Ce qui se penche avec elle, dessiné à CÔTÉ de la cible : le cadre d'une carte qui s'ouvre.
+static NSString *const kAlong = @"focus:tilt:along";
 /// Les ressorts de `TV_MOTION.spring.pop` : réponse 0,5 s, amortissement 0,62.
 static const CGFloat kResponse = 0.5, kDamping = 0.62;
 /// La perspective, en points, et les angles : 13° de côté, 10° de haut en bas.
@@ -40,17 +42,33 @@ static const CGFloat kSide = 13 * M_PI / 180, kUp = 10 * M_PI / 180;
                                            object:nil];
 }
 
-/// La vue qui se penche, sous la cible : jamais loin (l'image d'une carte, avec son cadre blanc).
-+ (UIView *)tiltedIn:(UIView *)target
+/// La vue qui porte `mark`, sous `root` : jamais loin.
++ (UIView *)viewMarked:(NSString *)mark in:(UIView *)root
 {
-  NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:target];
+  NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
   for (NSUInteger i = 0; i < queue.count && i < 16; i++) {
-    if ([queue[i].nativeID isEqualToString:kTilt]) {
+    if ([queue[i].nativeID isEqualToString:mark]) {
       return queue[i];
     }
     [queue addObjectsFromArray:queue[i].subviews];
   }
   return nil;
+}
+
+/// Ce qui se penche : l'image de la carte (avec son cadre blanc), et ce qui l'accompagne à côté de la cible.
++ (NSArray<UIView *> *)tiltedFor:(UIView *)target
+{
+  UIView *image = [self viewMarked:kTilt in:target];
+  if (image == nil) {
+    return @[];
+  }
+  NSMutableArray<UIView *> *tilted = [NSMutableArray arrayWithObject:image];
+  for (UIView *beside in target.superview.subviews) {
+    if (beside != target && [beside.nativeID isEqualToString:kAlong]) {
+      [tilted addObject:beside];
+    }
+  }
+  return tilted;
 }
 
 + (void)focusDidUpdate:(NSNotification *)notification
@@ -72,8 +90,8 @@ static const CGFloat kSide = 13 * M_PI / 180, kUp = 10 * M_PI / 180;
   } else {
     return;
   }
-  UIView *view = [self tiltedIn:next];
-  if (view == nil) {
+  NSArray<UIView *> *tilted = [self tiltedFor:next];
+  if (tilted.count == 0) {
     return;
   }
   CATransform3D leaning = CATransform3DIdentity;
@@ -89,7 +107,9 @@ static const CGFloat kSide = 13 * M_PI / 180, kUp = 10 * M_PI / 180;
   straighten.fromValue = [NSValue valueWithCATransform3D:leaning];
   straighten.toValue = [NSValue valueWithCATransform3D:CATransform3DIdentity];
   straighten.duration = straighten.settlingDuration;
-  [view.layer addAnimation:straighten forKey:kTilt];
+  for (UIView *view in tilted) {
+    [view.layer addAnimation:straighten forKey:kTilt];
+  }
 }
 
 @end

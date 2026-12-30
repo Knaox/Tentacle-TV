@@ -2,16 +2,18 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useJellyfinClient, useRecoCardHold, useRecoLive, useSendRecoFeedback, useTentacleConfig } from "@tentacle-tv/api-client";
-import { cardPressOf, forYouEntryKey, holdPanelOf } from "@tentacle-tv/tv-core";
+import { cardPressOf, forYouEntryKey, holdPanelOf, STRIP_ROW, type RowTitle } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../redesign/cards/cardTypes";
 import { ForYouView } from "../../redesign/screens/forYou/ForYouView";
 import type { StatusPanelProps } from "../../redesign/screens/shared/StatusPanel";
 import { useTVCardActions } from "../../components/cards/actions/useTVCardActions";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
 import { useSectionHead } from "../../platform/tvos/focus/sectionEntry";
+import { useTitleFollow, useTitleRows } from "../../platform/tvos/focus/useTitleFollow";
 import type { RootStackParamList } from "../../navigation/types";
 import { SCENE_BACKDROP_WIDTH, backdropUriOf } from "../cards/cardArtwork";
 import { sceneModelOf, stripItemOf } from "../hero/heroModel";
+import { rowTitleOf } from "../cards/rowTitle";
 import { useStripIndex } from "../hero/useStripIndex";
 import { prefetchImage } from "../home/heroImageReady";
 import { recoLeadOf } from "../reco/recoLead";
@@ -62,14 +64,16 @@ export function ForYouRedesign({ navigation }: Props) {
   const { filter, removeFilter } = useRecoFilter();
 
   const focus = useFocusStore();
+  // La page se recalcule pendant qu'on la regarde : le focus suit un titre, jamais une place.
+  const follow = useTitleFollow(focus);
   // La scène attend ses titres : au premier affichage la page se dit en chargement ; ensuite, une
   // page recalculée garde la scène d'avant le temps que la nouvelle arrive.
   const lastScene = useRef<readonly SceneTitle[] | null>(null);
   if (models.scene) lastScene.current = models.scene;
   const scene = lastScene.current;
   const titles = scene ?? NO_TITLES;
-  const ids = useMemo(() => titles.map(({ item }) => item.Id), [titles]);
-  const { index, returnKey } = useStripIndex(focus, ids);
+  const stripTitles = useMemo(() => titles.map(({ item }) => rowTitleOf(item)), [titles]);
+  const index = useStripIndex(focus, stripTitles, follow);
   const strip = useMemo(() => titles.map(({ item }) => stripItemOf(client, item, false)), [titles, client]);
   const current = titles[index];
   const hero = useMemo(
@@ -122,7 +126,11 @@ export function ForYouRedesign({ navigation }: Props) {
   const firstShelf = models.shelves[0];
   const entryKey = forYouEntryKey({ status: status ? { withAction: !!status.primary } : null, hasHero: hero !== null, firstShelfKey: firstShelf?.key ?? null });
   // Ses étagères reviennent au début : hors de l'écran, et par Retour.
-  const screen = useRedesignScreen({ railKey: "Recommendations", entryKey, focus, rewindRows: true, onReturn: returnKey });
+  const screen = useRedesignScreen({ railKey: "Recommendations", entryKey, focus, rewindRows: true, follow });
+  useTitleRows(focus, follow, useMemo(() => {
+    const rows = models.shelves.map(({ key, cards }) => [key, cards.map(({ id }) => ({ id }))] as const);
+    return new Map<string, readonly RowTitle[]>([[STRIP_ROW, stripTitles], ...rows]);
+  }, [models.shelves, stripTitles]), screen.rows);
   // HAUT depuis la 1re carte de la 1re étagère : la puce du filtre, où qu'elle soit (décision du 17/10).
   useSectionHead(focus, firstShelf ? `section:${firstShelf.key}` : null, filter ? FOR_YOU_FILTER_KEY : null);
 

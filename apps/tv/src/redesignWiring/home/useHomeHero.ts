@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useJellyfinClient } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { cardPressOf, heroShown, holdPanelOf } from "@tentacle-tv/tv-core";
+import { cardPressOf, heroArtWindow, heroShown, holdPanelOf, type RowTitle, type TitleFollow } from "@tentacle-tv/tv-core";
 import type { HeroModel } from "../../redesign/hero/heroTypes";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
 import { backdropUriOf, SCENE_BACKDROP_WIDTH } from "../cards/cardArtwork";
 import { sceneModelOf, stripItemOf } from "../hero/heroModel";
+import { rowTitleOf } from "../cards/rowTitle";
 import { useStripIndex } from "../hero/useStripIndex";
 import { recoLeadOf } from "../reco/recoLead";
 import { prefetchImage, useHeroImageReady } from "./heroImageReady";
@@ -14,7 +15,7 @@ import { useHeroArts } from "./useHeroArts";
 import { useHeroSources } from "./useHeroSources";
 
 /**
- * La scène de l'accueil : les cinq reprises — ou, quand il n'y a rien à
+ * La scène de l'accueil : les reprises, cinq à l'écran — ou, quand il n'y a rien à
  * reprendre et quand le compte a choisi un autre « Bandeau principal », la même
  * scène sur cette source (sélection au hasard, titre fixe, « Pour vous » :
  * `useHeroSources`, tv-core `hero/heroSource.ts`).
@@ -38,8 +39,8 @@ export interface HomeHero {
   imagePending: boolean;
   onPress: (index: number) => void;
   onLongPress: (index: number) => void;
-  /** Au retour sur l'accueil, la vignette du titre que la scène montre (`useStripIndex`). */
-  returnKey: (contentKey: string | null) => string | null;
+  /** Les titres de la bande : le focus les suit (`useTitleRows`). */
+  titles: readonly RowTitle[];
 }
 
 export interface HomeHeroActions {
@@ -50,25 +51,26 @@ export interface HomeHeroActions {
   sheet: (item: MediaItem, variant: "landscape" | "poster") => void;
 }
 
-export function useHomeHero(focus: FocusStore, actions: HomeHeroActions): HomeHero {
+export function useHomeHero(focus: FocusStore, follow: TitleFollow, actions: HomeHeroActions): HomeHero {
   const { t, i18n } = useTranslation();
   const { t: tReco } = useTranslation("reco");
   const language = i18n.language;
   const client = useJellyfinClient();
   const { items, source, recoOf } = useHeroSources();
   const fromResume = source === "resume";
-  const ids = useMemo(() => items.map((item) => item.Id), [items]);
-  const { index, returnKey } = useStripIndex(focus, ids);
+  const titles = useMemo(() => items.map(rowTitleOf), [items]);
+  const index = useStripIndex(focus, titles, follow);
 
-  // Les fonds en cache avant leur tour : le fondu n'attend pas le réseau.
+  // Les fonds en cache avant leur tour, ceux autour de la vignette visée : le fondu n'attend pas le réseau.
+  const { start, end } = heroArtWindow(index, items.length);
   useEffect(() => {
-    for (const item of items) {
+    for (const item of items.slice(start, end)) {
       const uri = backdropUriOf(client, item, SCENE_BACKDROP_WIDTH);
       if (uri) void prefetchImage(uri);
     }
-  }, [items, client]);
+  }, [items, client, start, end]);
 
-  const arts = useHeroArts(items);
+  const arts = useHeroArts(items, index);
   // Le titre AFFICHÉ : celui de la vignette dès que son art est là ; sinon le précédent reste.
   const shown = useRef<MediaItem | null>(null);
   shown.current = heroShown(shown.current, items[index] ?? null, items.length, arts.settled);
@@ -118,6 +120,6 @@ export function useHomeHero(focus: FocusStore, actions: HomeHeroActions): HomeHe
     imagePending: hero !== null && !imageReady,
     onPress,
     onLongPress,
-    returnKey,
+    titles,
   };
 }

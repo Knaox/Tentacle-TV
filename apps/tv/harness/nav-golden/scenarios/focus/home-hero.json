@@ -7,8 +7,8 @@
   "scenarios": [
     {
       "id": "hero-strip",
-      "title": "La bande de la scène : DROITE et GAUCHE vont de vignette en vignette, sans boucler ; la première mène au rail",
-      "why": "Mue TV (30/12) : la bannière à une cible devient une bande de cinq reprises, chacune une cible (tv-core hero/heroStrip.ts, heroStripMove, heroStripEntry). HAUT depuis les rangées rend la vignette que la scène montre, jamais celle d'en face.",
+      "title": "La bande de la scène : DROITE et GAUCHE vont de vignette en vignette ; au-delà de la cinquième elle avance, jusqu'à la douzième reprise ; la première mène au rail",
+      "why": "Mue TV (30/12) : la bannière à une cible devient une bande de reprises, chacune une cible (tv-core hero/heroStrip.ts : heroStripMove, heroStripFirst, heroStripEntry). Cinq à l'écran ; la sixième ne se voit pas mais se vise (Reprendre ×12 dans le jeu de base). HAUT depuis les rangées rend la vignette que la scène montre, jamais celle d'en face.",
       "rules": [
         "R11",
         "H4"
@@ -48,15 +48,15 @@
           "expect": {
             "focus": "hero:4"
           },
-          "why": "la cinquième, la dernière"
+          "why": "la cinquième, la dernière à l'écran"
         },
         {
           "do": "right",
-          "settleMs": 500,
+          "settleMs": 900,
           "expect": {
-            "focus": "hero:4"
+            "focus": "hero:5"
           },
-          "why": "au bout : rien, la bande ne boucle pas"
+          "why": "la sixième : la bande avance d'une vignette (cadre relevé)"
         },
         {
           "do": [
@@ -64,15 +64,16 @@
             "wait:0.4",
             "left"
           ],
-          "settleMs": 500,
+          "settleMs": 700,
           "expect": {
-            "focus": "hero:2"
-          }
+            "focus": "hero:3"
+          },
+          "why": "deux vignettes en arrière, encore à l'écran : la bande ne bouge pas"
         },
         {
           "do": "up",
           "expect": {
-            "focus": "hero:2"
+            "focus": "hero:3"
           },
           "why": "la scène est en haut de la page"
         },
@@ -85,20 +86,71 @@
           "do": "up",
           "settleMs": 800,
           "expect": {
-            "focus": "hero:2"
+            "focus": "hero:3"
           },
-          "why": "la vignette que la scène montre"
+          "why": "la vignette que la scène montre, la bande où elle était"
+        },
+        {
+          "do": [
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right"
+          ],
+          "settleMs": 900,
+          "expect": {
+            "focus": "hero:11"
+          },
+          "why": "la douzième, la dernière"
+        },
+        {
+          "do": "right",
+          "settleMs": 500,
+          "expect": {
+            "focus": "hero:11"
+          },
+          "why": "au bout : rien, la bande ne boucle pas"
         },
         {
           "do": [
             "left",
             "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
+            "left",
+            "wait:0.4",
             "left"
           ],
-          "settleMs": 500,
+          "settleMs": 900,
           "expect": {
             "focus": "hero:primary"
-          }
+          },
+          "why": "de retour au début, la bande aussi"
         },
         {
           "do": "left",

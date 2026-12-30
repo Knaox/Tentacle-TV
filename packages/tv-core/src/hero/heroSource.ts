@@ -102,9 +102,15 @@ export function heroSourceFor<T>(mode: HeroMode | null, inputs: HeroInputs<T>, o
   }
 }
 
-/** Les titres de la source : `HERO_MAX_ITEMS` au plus. */
+/**
+ * Les titres de la source. Les reprises, TOUTES : la bande a remplacé leur rangée,
+ * la sixième n'est nulle part ailleurs sur l'Accueil. Les autres sources sont une
+ * mise en avant : `HERO_MAX_ITEMS` au plus.
+ */
 export function heroItemsFrom<T>(source: HeroSource | null, inputs: HeroInputs<T>): T[] {
-  return source ? itemsOf(source, inputs).slice(0, HERO_MAX_ITEMS) : [];
+  if (!source) return [];
+  const items = itemsOf(source, inputs);
+  return source === "resume" ? [...items] : items.slice(0, HERO_MAX_ITEMS);
 }
 
 /** Le mode lu du serveur ; une mise en page illisible ou en échec : `resume`, comme le web. */
