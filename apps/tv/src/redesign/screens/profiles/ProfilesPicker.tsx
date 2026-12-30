@@ -8,7 +8,7 @@ import {
 import { STAGE_SIZE } from "../../background/SoftGradient";
 import { FocusSection } from "../../focus/FocusSection";
 import { FocusTarget } from "../../focus/FocusTarget";
-import { useStill } from "../../motion/stillness";
+import { useCoveredArrival } from "../../motion/stillness";
 import { useEntrance, useMotion } from "../../motion/useMotion";
 import { useSkin } from "../../skin/SkinProvider";
 import { NOTE, NoteCard } from "../overlays/NoteCard";
@@ -61,7 +61,7 @@ export const ProfilesPicker = memo(function ProfilesPicker({ model, onPick, onTi
   }, []);
 
   // Posée sous l'ouverture de l'app : rien n'arrive.
-  const covered = useStill();
+  const covered = useCoveredArrival();
   const rest = useMotion(!entering, "reveal");
   const chrome = useAnimatedStyle(() => ({ opacity: rest.value }));
   const hint = useLateHint(model.entering?.label ?? null);
