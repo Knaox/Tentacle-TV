@@ -187,5 +187,6 @@ const HomeRow = memo(function HomeRow({ row, rank, stageRank, metrics, filterLab
 const styles = StyleSheet.create({
   anchor: { position: "absolute", left: TV_STAGE.contentLeft, top: TV_STAGE.hero.top, width: 24, height: 24 },
   root: { flex: 1 },
-  fill: { flex: 1 },
+  // Jamais coupée : quand la page recule sous un volet, ses rangées continuent jusqu'au bord de l'écran.
+  fill: { flex: 1, overflow: "visible" },
 });
