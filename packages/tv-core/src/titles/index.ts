@@ -8,3 +8,4 @@ export * from "./titlesGate";
 export * from "./tvOrigin";
 export * from "./absentActions";
 export * from "./facts";
+export * from "./latestTitle";

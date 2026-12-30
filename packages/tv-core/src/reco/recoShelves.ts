@@ -51,14 +51,14 @@ export const TV_RECO_SHELF_MAX = 24;
 /** Assez de titres pour une vraie rangée ; en deçà, ils rejoignent la suivante. */
 export const TV_RECO_SHELF_MIN = 3;
 
-/** Les rangées dont le héros se tire, dans l'ordre de préférence. */
-const HERO_ROWS = ["forYou", "inLibrary", "bestOfLibrary"];
+/** Les rangées dont la tête se tire, dans l'ordre de préférence : le héros de la LG, la scène de la TV (`recoScene.ts`). */
+export const TV_RECO_HERO_ROWS: readonly string[] = ["forYou", "inLibrary", "bestOfLibrary"];
 
-const inLibrary = <T extends TvRecoItemLike>(item: T): item is T & { jellyfinItemId: string } =>
+export const tvRecoInLibrary = <T extends TvRecoItemLike>(item: T): item is T & { jellyfinItemId: string } =>
   item.jellyfinItemId !== null;
 
 /** L'identité d'un titre sur la page : son item s'il est là, sa clé sinon. */
-const identityOf = (item: TvRecoItemLike): string => item.jellyfinItemId ?? `key:${item.key}`;
+export const tvRecoIdentity = (item: TvRecoItemLike): string => item.jellyfinItemId ?? `key:${item.key}`;
 
 /**
  * Le titre mis en tête de page : le mieux classé de « Pour vous » qui soit
@@ -67,13 +67,13 @@ const identityOf = (item: TvRecoItemLike): string => item.jellyfinItemId ?? `key
  */
 export function tvRecoHero<T extends TvRecoItemLike>(page: TvRecoPageLike<T> | undefined): T | null {
   if (!page) return null;
-  for (const key of HERO_ROWS) {
+  for (const key of TV_RECO_HERO_ROWS) {
     const row = page.rows.find((r) => r.key === key);
-    const hit = row?.items.find(inLibrary);
+    const hit = row?.items.find(tvRecoInLibrary);
     if (hit) return hit;
   }
   for (const row of page.rows) {
-    const hit = row.items.find(inLibrary);
+    const hit = row.items.find(tvRecoInLibrary);
     if (hit) return hit;
   }
   return null;
@@ -82,22 +82,22 @@ export function tvRecoHero<T extends TvRecoItemLike>(page: TvRecoPageLike<T> | u
 /**
  * Les étagères, dans l'ordre servi : bibliothèque seule — plus les titres
  * hors bibliothèque si `external` (la TV sait les demander) —, sans doublon
- * (le héros compris), bornées à `TV_RECO_SHELF_MAX`. Une rangée tombée sous
+ * (la tête comprise : `hero`, ou les titres de la `scene`), bornées à `TV_RECO_SHELF_MAX`. Une rangée tombée sous
  * `TV_RECO_SHELF_MIN` disparaît — sauf s'il ne reste qu'elle.
  */
 export function tvRecoShelves<T extends TvRecoItemLike>(
   page: TvRecoPageLike<T> | undefined,
-  { hero = null, max = TV_RECO_SHELF_MAX, external = false }: { hero?: T | null; max?: number; external?: boolean } = {},
+  { hero = null, scene = [], max = TV_RECO_SHELF_MAX, external = false }: { hero?: T | null; scene?: readonly T[]; max?: number; external?: boolean } = {},
 ): TvRecoShelf<T>[] {
   if (!page) return [];
-  const seen = new Set<string>();
-  if (hero) seen.add(identityOf(hero));
+  const seen = new Set<string>(scene.map(tvRecoIdentity));
+  if (hero) seen.add(tvRecoIdentity(hero));
   const shelves: TvRecoShelf<T>[] = [];
   for (const row of page.rows) {
     const items: T[] = [];
     for (const item of row.items) {
-      if (!external && !inLibrary(item)) continue;
-      const identity = identityOf(item);
+      if (!external && !tvRecoInLibrary(item)) continue;
+      const identity = tvRecoIdentity(item);
       if (seen.has(identity)) continue;
       seen.add(identity);
       items.push(item);

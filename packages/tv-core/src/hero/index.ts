@@ -7,3 +7,4 @@ export * from "./heroSource";
 export * from "./heroSourceSettings";
 export * from "./heroNav";
 export * from "./heroStrip";
+export * from "./homeRows";
