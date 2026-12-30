@@ -10,8 +10,8 @@ describe("parentalEntryKey", () => {
     expect(parentalEntryKey({ ageKey: null, libraryCount: 3 })).toBe(parentalLibraryRowKey(0));
   });
 
-  it("ni l'un ni l'autre : rien à viser, Retour reste", () => {
-    expect(parentalEntryKey({ ageKey: null, libraryCount: 0 })).toBeNull();
+  it("ni l'un ni l'autre : l'ancre, pour que Retour recule au lieu de quitter l'app", () => {
+    expect(parentalEntryKey({ ageKey: null, libraryCount: 0 })).toBe("status:anchor");
   });
 });
 

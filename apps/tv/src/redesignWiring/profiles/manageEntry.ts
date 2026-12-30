@@ -1,6 +1,7 @@
 import {
   MANAGE_BACK_KEY,
   PIN_ENTRY_DIGIT,
+  STATUS_ANCHOR_KEY,
   STATUS_PRIMARY_KEY,
   manageEntryKey,
   manageSheetFocusAfter,
@@ -12,7 +13,7 @@ import type { ManageViewModel } from "../../redesign/screens/profiles/ManageProf
 
 /**
  * L'ENTRÉE du focus de « Gérer les profils », selon ce que la page montre :
- * rien pendant un chargement ; « Réessayer » ou « Créer un code PIN » ; le
+ * l'ancre pendant un chargement ; « Réessayer » ou « Créer un code PIN » ; le
  * milieu d'un pavé (sa sortie s'il est bloqué) ; sinon la règle de
  * tv-core (`manageEntryKey`) — la fiche entre par la rangée du dernier geste
  * (la même rangée si elle a changé de forme), sinon par son premier geste.
@@ -20,10 +21,10 @@ import type { ManageViewModel } from "../../redesign/screens/profiles/ManageProf
 export function manageEntryOf(
   kind: ManageViewModel["kind"],
   state: { unlockLocked: boolean; pinLocked: boolean; input: ManageEntryInput; gestures: readonly ManageGesture[]; lastSheetKey: string | null },
-): string | null {
+): string {
   switch (kind) {
     case "loading":
-      return null;
+      return STATUS_ANCHOR_KEY;
     case "error":
     case "needsPin":
       return STATUS_PRIMARY_KEY;

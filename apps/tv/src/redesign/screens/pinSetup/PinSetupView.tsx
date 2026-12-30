@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { FamilyProfileColor } from "@tentacle-tv/shared";
 import { PIN_SETUP_ACTIONS_GROUP, PIN_SETUP_CREATE_KEY, PIN_SETUP_LATER_KEY, type PinSetupReason } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
+import { FocusAnchor } from "../../focus/FocusAnchor";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
@@ -53,7 +54,7 @@ export const PinSetupView = memo(function PinSetupView({ model, onCreate, onLate
             </FocusGroup>
           </DuoStage>
         </PageArrival>
-      ) : null}
+      ) : <FocusAnchor />}
     </View>
   );
 });

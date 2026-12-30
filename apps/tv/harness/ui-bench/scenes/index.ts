@@ -9,6 +9,7 @@ import { COLLECTION_SCENES } from "./collectionScenes";
 import { DETAIL_FLIGHT_SCENES } from "./detailFlightScenes";
 import { DETAIL_SCENES } from "./detailScenes";
 import { FLIGHT_SCENES } from "./flightScenes";
+import { FOCUS_HOLD_SCENES } from "./focusHoldScenes";
 import { FOR_YOU_SCENES } from "./forYouScenes";
 import { GAP_SCENES } from "./gapScenes";
 import { GLASS_SCENES } from "./glassScenes";
@@ -79,6 +80,7 @@ export const SCENES: BenchScene[] = [
   ...GAP_SCENES,
   ...BROWSE_SCENES,
   ...FOR_YOU_SCENES,
+  ...FOCUS_HOLD_SCENES,
   ...SETTINGS_SCENES,
   // La taille des cartes, écran par écran : Petite, Normale, Grande.
   ...CARD_SIZE_SCENES,
