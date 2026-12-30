@@ -766,7 +766,8 @@ le reste des §§ 4 à 13 vaut : sauts, maintien, pavé, décompte, gardes, minu
 - **« Baisser la qualité »** paraît dès qu'un palier existe dessous, quelle que soit la cause de l'arrêt.
 - **Bande-annonce** : la barre (`trailer:timeline`), puis UNE rangée : `trailer:playpause`, `trailer:subtitles`, `trailer:quality`,
   `trailer:close` (« Voir la fiche »). HAUT rejoint la barre, BAS rend le dernier bouton visité (`trailer:bar-bridge`). L'entrée est
-  Lecture/Pause, la barre quand l'habillage est estompé ; au chargement, « Retour » (la même clé, `trailer:close`).
+  Lecture/Pause, la barre quand l'habillage est estompé ; au chargement, « Retour » (`trailer:back`),
+  un autre bouton : il ne compte pas pour une visite de la rangée (`rememberTrailerButton`), et le premier BAS mène à Lecture/Pause.
 
 ### Deux dessins de l'habillage
 
