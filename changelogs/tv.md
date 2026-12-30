@@ -9,47 +9,53 @@ directement dans le bloc de la prochaine version (`## [1.30.0]`).
 <!-- Bloc nu : Android TV (Google Play, 500 caractères). Depuis la 1.20.0. Le texte complet est dans [atv-1.30.0]. -->
 ### FR
 - **Une toute nouvelle interface** : chaque page prend les couleurs du film
-- **Accueil** plein écran, et des cartes qui s'ouvrent sur le résumé puis la bande-annonce
-- **Fiches, lecteur, recherche, réglages et profils** redessinés
+- **Huit thèmes** au choix, dans Réglages, Apparence
+- **Accueil, fiches, lecteur, recherche et profils** redessinés
+- **Combien de temps avez-vous ?** L'app propose ce qui tient dans votre soirée
 - **Un QR code** pour connecter la TV avec votre téléphone
-- La télécommande fonctionne comme avant
 
 ### EN
 - **A brand-new look**: every page takes on the colors of the movie
-- Full-screen **Home**, with cards that open on the synopsis, then the trailer
-- Redesigned **title pages, player, search, settings and profiles**
+- **Eight themes** to choose from, in Settings, Appearance
+- Redesigned **Home, title pages, player, search and profiles**
+- **How much time do you have?** The app suggests what fits your evening
 - **A QR code** to connect the TV with your phone
-- The remote works just as before
 
 ## [atv-1.30.0]
 <!-- Bloc Apple TV (App Store Connect, 4000 caractères) : depuis la 1.20.0. Ne jamais nommer Android. -->
 ### FR
-- **Une toute nouvelle interface**, de l'accueil aux réglages : chaque page prend les couleurs du film ou de la série à l'écran, avec de grands titres faciles à lire depuis le canapé
-- **Accueil** : l'image du titre occupe tout l'écran, et vos reprises défilent juste en dessous, avec le temps restant
-- **Cartes** : la carte visée s'ouvre sur son résumé, sa durée et sa note, puis sa bande-annonce s'y joue. Un cadre blanc montre toujours où vous êtes
+- **Une toute nouvelle interface**, du lancement aux réglages : chaque page prend les couleurs du film ou de la série à l'écran, avec de grands titres faciles à lire depuis le canapé
+- **Des mouvements plus naturels** : l'affiche choisie s'agrandit pour devenir la fiche, puis retourne à sa place
+- **Huit thèmes** dans Réglages, Apparence, et le choix de ce que devient votre thème quand un film est à l'écran
+- **Accueil** : l'image du titre occupe tout l'écran, et vos reprises sont juste en dessous, avec le temps restant
+- **Pour vous** : dites combien de temps vous avez, l'app montre ce qui tient dans votre soirée
+- **Cartes** : la carte visée s'ouvre sur son résumé, sa durée et sa note, puis sa bande-annonce s'y joue
+- **Bibliothèques** : tous les filtres au même endroit, un rangement par couleur d'affiche, et « Au hasard » quand vous hésitez
+- **Ma liste** : « Lancer la soirée » joue vos titres à la suite
 - **Fiches** : grande image, épisodes en grandes vignettes, générique comme sur une affiche
-- **Lecteur** : une barre fine, une seule rangée de commandes, et tout ce qu'il vous propose au même endroit, en bas à droite
+- **Lecteur** : une barre fine que l'on atteint avec la touche haut, une seule rangée de commandes, et votre note à donner à la fin d'un épisode
 - **Maintenir OK** ouvre un panneau à droite : votre note et toutes les actions du titre
-- **Barre de navigation** : de simples icônes au repos, un panneau de verre quand vous y allez
-- **Recherche, bibliothèques et filtres** : le clavier à gauche, les résultats à droite, et des listes plus claires
 - **Qui regarde ?** : les portraits de la famille en plein écran, et un nouveau pavé pour le code PIN
 - **Connecter la TV** : visez le QR code avec votre téléphone, l'app Tentacle TV s'ouvre sur la page de jumelage
-- **La taille des cartes** par défaut change : retrouvez les grandes cartes dans Réglages, Apparence
-- Les touches de la télécommande font la même chose qu'avant
+- **Ce qui change de place** : la croix de fermeture disparaît, la touche Retour suffit partout. L'ordre de la barre et la taille des cartes se règlent dans Réglages, Navigation et Accueil
+- **Plus légère au démarrage**, et capable de se relancer seule en mode allégé si son lancement a été interrompu
 
 ### EN
-- **A brand-new look**, from Home to Settings: every page takes on the colors of the movie or show on screen, with large titles that are easy to read from the couch
-- **Home**: the title's artwork fills the screen, and what you were watching scrolls right below, with the time left
-- **Cards**: the selected card opens on its synopsis, length and rating, then its trailer plays inside. A white frame always shows where you are
+- **A brand-new look**, from launch to Settings: every page takes on the colors of the movie or show on screen, with large titles that are easy to read from the couch
+- **More natural motion**: the poster you choose grows into its title page, then goes back to its place
+- **Eight themes** in Settings, Appearance, and a choice of what happens to your theme when a movie is on screen
+- **Home**: the title's artwork fills the screen, and what you were watching sits right below, with the time left
+- **For You**: say how much time you have, and the app shows what fits your evening
+- **Cards**: the selected card opens on its synopsis, length and rating, then its trailer plays inside
+- **Libraries**: every filter in one place, sorting by poster color, and "Surprise me" when you can't decide
+- **My List**: play your titles one after the other for a movie night
 - **Title pages**: large artwork, big episode thumbnails, credits laid out like a movie poster
-- **Player**: a slim timeline, a single row of controls, and everything it suggests in the same place, at the bottom right
+- **Player**: a slim timeline you reach with the up button, a single row of controls, and your rating to give at the end of an episode
 - **Hold OK** opens a panel on the right: your rating and every action for that title
-- **Navigation bar**: simple icons at rest, a glass panel when you move to it
-- **Search, libraries and filters**: keyboard on the left, results on the right, and clearer lists
 - **Who's watching?**: full-screen family portraits, and a new keypad for the PIN code
 - **Connect the TV**: scan the QR code with your phone, and the Tentacle TV app opens on the pairing page
-- **The default card size** has changed: large cards are still available in Settings, Appearance
-- The remote buttons do the same things as before
+- **What has moved**: the close button is gone, the Back button works everywhere. The bar's order and the card size are in Settings, Navigation and Home
+- **Lighter at launch**, and able to restart on its own in a lighter mode if a launch was interrupted
 
 ## [1.20.0]
 <!-- Bloc nu : Android TV (Google Play, 500 caractères). Depuis la 1.11.0. -->

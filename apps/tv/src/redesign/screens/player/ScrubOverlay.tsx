@@ -72,6 +72,6 @@ const styles = StyleSheet.create({
     borderColor: FOCUS_WHITE,
     overflow: "hidden",
   },
-  time: { marginTop: 15 + (text.d2.marginVertical as number), fontVariant: ["tabular-nums"] },
+  time: { marginTop: 15 + (text.d2.marginVertical as number), fontVariant: ["tabular-nums"], color: PLAYER.ink },
   say: { ...fonts.text[500], width: SAY_WIDTH, marginTop: 2, fontSize: 24, lineHeight: 40, color: PLAYER.ink2, textAlign: "center", fontVariant: ["tabular-nums"] },
 });

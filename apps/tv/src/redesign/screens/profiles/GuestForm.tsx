@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FAMILY_GUEST_NAME_MAX, type FamilyProfileColor } from "@tentacle-tv/shared";
-import { GUEST_ACTIONS_GROUP, GUEST_CANCEL_KEY, GUEST_COLORS_GROUP, GUEST_CREATE_KEY, GUEST_NAME_BAR, GUEST_NAME_KEY, guestColorKey } from "@tentacle-tv/tv-core";
+import { GUEST_COLORS, GUEST_ACTIONS_GROUP, GUEST_CANCEL_KEY, GUEST_COLORS_GROUP, GUEST_CREATE_KEY, GUEST_NAME_BAR, GUEST_NAME_KEY, guestColorKey } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { FocusSection } from "../../focus/FocusSection";
 import { FocusTarget } from "../../focus/FocusTarget";
@@ -21,17 +21,19 @@ import { PROFILE_SWATCHES } from "./profileColors";
 
 /**
  * Créer un invité : son prénom au clavier de la TV (OK sur le champ), sa
- * couleur parmi les huit du contrat, et son portrait — son initiale sur sa
- * couleur — qui suit les deux, plein cadre à droite. « Créer le profil »
- * envoie ; le serveur crée le compte (caché, sans mot de passe connu) et
+ * couleur parmi six (tv-core `GUEST_COLORS`), et le personnage qu'il portera,
+ * plein cadre à droite — ou, face à un serveur qui n'habille pas les invités,
+ * son initiale sur sa couleur, qui suit la saisie. « Créer le profil » envoie ; le serveur crée le compte (caché, sans mot de passe connu) et
  * nettoie le nom. Un refus se lit sous le titre, à la place de l'explication.
  *
  * Clés : `guest:name`, `guest:color:<couleur>`, `guest:create`, `guest:cancel` ;
  * groupes `guest:colors`, `guest:actions` (pleine largeur : BAS depuis toute couleur).
  */
-export const GuestForm = memo(function GuestForm({ name, color, creating, error, onName, onColor, onSubmit, onCancel }: {
+export const GuestForm = memo(function GuestForm({ name, color, portraitUri, creating, error, onName, onColor, onSubmit, onCancel }: {
   name: string;
   color: FamilyProfileColor;
+  /** Son personnage ; `null` : il se tire encore, rien ne se peint ; absent : son initiale. */
+  portraitUri?: string | null;
   creating: boolean;
   error: string | null;
   onName?: (name: string) => void;
@@ -42,7 +44,7 @@ export const GuestForm = memo(function GuestForm({ name, color, creating, error,
   const { t } = useTranslation(["familyTv", "common"]);
   const shown = name.trim() || t("familyTv:guest.namePlaceholder");
   return (
-    <DuoStage top={170} subject={{ id: "guest", name: shown, color }}>
+    <DuoStage top={170} subject={portraitUri === null ? null : { id: "guest", name: shown, color, uri: portraitUri }}>
       <DisplayTitle max={116} width={DUO_WIDTH} lines={1}>{t("familyTv:guest.title")}</DisplayTitle>
       <NoticeLine notice={error ? { text: error, tone: "error" } : null} idle={t("familyTv:guest.explain")} lines={2} style={styles.explain} />
       <Caption>{t("familyTv:guest.nameLabel")}</Caption>
@@ -59,8 +61,8 @@ export const GuestForm = memo(function GuestForm({ name, color, creating, error,
       </FocusSection>
       <Caption>{t("familyTv:guest.colorLabel")}</Caption>
       <FocusSection focusKey={GUEST_COLORS_GROUP} style={styles.swatches}>
-        {PROFILE_SWATCHES.map((swatch) => (
-          <Swatch key={swatch.color} tint={swatch.tint} focusKey={guestColorKey(swatch.color)} selected={swatch.color === color} label={t(`familyTv:colors.${swatch.color}`)} onPress={onColor ? () => onColor(swatch.color) : undefined} />
+        {GUEST_COLORS.map((choice) => (
+          <Swatch key={choice} tint={PROFILE_SWATCHES[choice]} focusKey={guestColorKey(choice)} selected={choice === color} label={t(`familyTv:colors.${choice}`)} onPress={onColor ? () => onColor(choice) : undefined} />
         ))}
       </FocusSection>
       <FocusSection focusKey={GUEST_ACTIONS_GROUP} style={styles.submit}>

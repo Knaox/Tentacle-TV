@@ -12,6 +12,9 @@ import { demoNav } from "../../data/demo/demoNav";
 import { licensesOf } from "../../data/settingsModels";
 import type { BenchScene } from "../types";
 import { ACCUEIL } from "./accueil";
+import { BIBLIOTHEQUES } from "./bibliotheques";
+import { ENTRER } from "./entrer";
+import { FICHES } from "./fiches";
 import { lettre } from "./lettreScene";
 
 /** Les pages 56 à 63 : les réglages, avec les valeurs de l'artefact (`js/pages-reglages.js`, `PANEL`). */
@@ -98,6 +101,9 @@ const AUDIO: ChoiceListModel = {
 /** L'accueil de l'artefact (page 14), pour le voir dans chaque thème. */
 const homePage = ACCUEIL.find((scene) => scene.id === "lettre/accueil");
 
+/** Trois pages d'autres axes, dans chaque thème : une page aux couleurs d'un film, une page au thème, une page nue. */
+const ELSEWHERE = ["fiche-film", "films", "qui-regarde"].flatMap((id) => [...FICHES, ...BIBLIOTHEQUES, ...ENTRER].filter((scene) => scene.id === `lettre/${id}`));
+
 const page = (id: string, label: string, focus: string | readonly string[], render: () => ReactElement): BenchScene =>
   lettre(id, label, { focus, images: [demoFace("nora")], render });
 
@@ -129,4 +135,10 @@ export const REGLAGES: BenchScene[] = [
     label: `Accueil, thème Mousse, « Quand un film est à l'écran » : ${filmMode}`,
     render: (data) => <Themed theme="moss" filmMode={filmMode}>{homePage.render(data)}</Themed>,
   })) : []),
+  ...ELSEWHERE.flatMap((scene) => READY_THEMES.map(({ id }): BenchScene => ({
+    ...scene,
+    id: `${scene.id}-${id}`,
+    label: `${scene.label}, thème ${id}`,
+    render: (data) => <Themed theme={id}>{scene.render(data)}</Themed>,
+  }))),
 ];

@@ -8,8 +8,8 @@ import {
   useSendFamilyInvitation,
   useTentacleConfig,
 } from "@tentacle-tv/api-client";
-import { FAMILY_PROFILE_COLORS, normalizeGuestName, type FamilyProfileColor } from "@tentacle-tv/shared";
-import { confirmBlur, confirmPress, scrubCountdownKey, type ManageRowModel, type ManageView, type ProfileRefusal } from "@tentacle-tv/tv-core";
+import { normalizeGuestName, type FamilyProfileColor } from "@tentacle-tv/shared";
+import { GUEST_COLORS, confirmBlur, confirmPress, scrubCountdownKey, type ManageRowModel, type ManageView, type ProfileRefusal } from "@tentacle-tv/tv-core";
 import type { ManageNotice } from "../../redesign/screens/profiles/ManageProfilesView";
 import { refusalOfError } from "../../auth/profileOpening";
 import { forgetThemeOf } from "../../lib/themeSetting";
@@ -41,7 +41,7 @@ export function useManageActions({ onLocked, onNeedsPin, onRemoved }: {
   const [armedId, setArmedId] = useState<string | null>(null);
   const [notice, setNotice] = useState<ManageNotice | null>(null);
   const [guestName, setGuestName] = useState("");
-  const [guestColor, setGuestColor] = useState<FamilyProfileColor>(FAMILY_PROFILE_COLORS[0]);
+  const [guestColor, setGuestColor] = useState<FamilyProfileColor>(GUEST_COLORS[0]);
   const [guestError, setGuestError] = useState<string | null>(null);
   // Tenu ici : la TV tourne sur react-query v4, l'api-client est typé en v5
   // (`isLoading` / `isPending` n'existent pas dans les deux).
@@ -150,7 +150,8 @@ export function useManageActions({ onLocked, onNeedsPin, onRemoved }: {
       setGuestError(null);
     },
     setGuestColor,
-    submitGuest: async (): Promise<boolean> => {
+    /** `dress` : ce qui reste à faire une fois le compte né (sa photo) ; il ne lève jamais, et l'invité est créé quoi qu'il arrive. */
+    submitGuest: async (dress?: (userId: string) => Promise<void>): Promise<boolean> => {
       const name = normalizeGuestName(guestName);
       if (!name) {
         setGuestError(t("familyTv:guest.nameMissing"));
@@ -159,7 +160,8 @@ export function useManageActions({ onLocked, onNeedsPin, onRemoved }: {
       if (creating) return false;
       setCreating(true);
       try {
-        await createGuest.mutateAsync({ name, color: guestColor });
+        const guest = await createGuest.mutateAsync({ name, color: guestColor });
+        await dress?.(guest.userId);
         setNotice({ text: t("familyTv:guest.created", { name }), tone: "success" });
         setView("list");
         return true;

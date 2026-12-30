@@ -2,7 +2,7 @@ import type { MediaItem } from "@tentacle-tv/shared";
 import { spectrumBars, spectrumTitleOf } from "@tentacle-tv/tv-core";
 import type { TFunction } from "i18next";
 import { skinOfArtwork } from "../../../src/redesign/skin/artworkSkin";
-import { skinColors } from "../../../src/redesign/skin/skin";
+import { skinColors } from "@tentacle-tv/theme";
 import type { PosterWallProps } from "../../../src/redesign/screens/library/PosterWall";
 import { createWallTold } from "../../../src/redesign/screens/library/wallTold";
 import { detailsOf, toldOf } from "../../../src/redesignWiring/library/wallDetails";

@@ -2,7 +2,8 @@ import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BrandMark } from "../../brand/BrandMark";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
-import { colors, text } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { text } from "../../theme/tokens";
 
 /**
  * Le démarrage, quand l'ouverture animée ne se joue pas : le temps de relire
@@ -12,17 +13,18 @@ import { colors, text } from "../../theme/tokens";
  * bien plus bas, hors du bloc centré. Aucune prop, rien n'est encore chargé.
  */
 export const BootView = memo(function BootView() {
+  const { bg, ink, ink2 } = useSkin();
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: bg }]}>
       <BrandMark size={430} />
-      <Text style={[text.d2, styles.name]}>Tentacle TV</Text>
-      <View style={styles.waiting}><ActivitySpinner size="large" color={colors.textSecondary} /></View>
+      <Text style={[text.d2, styles.name, { color: ink }]}>Tentacle TV</Text>
+      <View style={styles.waiting}><ActivitySpinner size="large" color={ink2} /></View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bgTop },
+  root: { flex: 1, alignItems: "center", justifyContent: "center" },
   name: { marginTop: 30 + text.d2.marginVertical },
   waiting: { position: "absolute", bottom: 150, left: 0, right: 0, alignItems: "center" },
 });

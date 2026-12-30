@@ -8,6 +8,7 @@ import { useFamilyCandidates, useFamilyOverview, useJellyfinClient, useTentacleC
 import { FAMILY_PROFILE_COLORS } from "@tentacle-tv/shared";
 import {
   INVITE_SEARCH_KEY,
+  freeGuestColor,
   manageActionRows,
   manageBackAction,
   manageFocusAfterRemoval,
@@ -24,10 +25,11 @@ import { useGuestColorsEntry, useManageFocus, useManageGroups } from "../../plat
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
 import { KeyboardEntryProvider } from "../../redesign/screens/pairing/keyboardOpener";
 import { ManageProfilesView } from "../../redesign/screens/profiles/ManageProfilesView";
+import { useGuestCharacter } from "../avatars/useGuestCharacter";
 import { useBackLayer } from "../back/BackScope";
 import { useHiddenKeyboard } from "../pairing/useHiddenKeyboard";
 import { manageEntryOf } from "./manageEntry";
-import { SHOWN_CANDIDATES, candidateViews, freeColor, isSelfRow, manageListModel } from "./manageModel";
+import { SHOWN_CANDIDATES, candidateViews, isSelfRow, manageListModel } from "./manageModel";
 import { openGuestPhoto, openOwnAccount, openParental } from "./manageRoutes";
 import { buildManageModel } from "./manageScreenModel";
 import { useManageActions } from "./useManageActions";
@@ -118,6 +120,7 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
   const sheetIndex = list && actions.sheetId ? list.rows.findIndex((row) => row.id === actions.sheetId) : -1;
   const returnRow = useRef<number | null>(null);
   if (sheetIndex >= 0) returnRow.current = sheetIndex;
+  const { character, dress } = useGuestCharacter({ ready: list?.capacity.canCreateGuest ?? false, open: actions.view === "guest", photos: list?.rows ?? [] });
   const candidates = useFamilyCandidates(actions.invite.search, { enabled: ready && actions.view === "invite" });
 
   // La gestion fermée (pas encore ouverte, ou refermée en route) : le pavé ; sans code : l'invitation à en poser un.
@@ -155,6 +158,7 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
 
   const model = buildManageModel({
     unlock, overview, list, actions, owner, t, sheetRow, sheet, serverUrl,
+    guestPortrait: character === undefined ? undefined : character?.uri ?? null,
     candidates: candidates.data ? candidateViews(candidates.data, actions.invite.sent, serverUrl) : candidates.isError ? [] : null,
     more: (candidates.data?.length ?? 0) > SHOWN_CANDIDATES,
     language: i18n.language,
@@ -194,7 +198,7 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
             model={model.kind === "list" ? { ...model, entryId: entryRow?.id ?? null } : model}
             onBack={back}
             onRetry={ready ? () => void overview.refetch() : unlock.retry}
-            onCreateGuest={() => actions.openGuest(freeColor(overview.data, FAMILY_PROFILE_COLORS))}
+            onCreateGuest={() => actions.openGuest(freeGuestColor(overview.data))}
             onInvite={actions.openInvite}
             onRowAction={(id) => {
               const row = findRow(id);
@@ -208,7 +212,7 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
             onSheetRowBlur={sheet.blur}
             onGuestName={actions.setGuestName}
             onGuestColor={actions.setGuestColor}
-            onGuestSubmit={() => void actions.submitGuest()}
+            onGuestSubmit={() => void actions.submitGuest(character ? (userId) => dress(userId, character.id) : undefined)}
             onQuery={actions.setQuery}
             onSearch={actions.searchNow}
             onInviteCandidate={(id) => {

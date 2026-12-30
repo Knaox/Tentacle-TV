@@ -15,6 +15,7 @@ import { benchAllStates, benchLong, benchOne, benchTwo } from "../data/requestMo
 import { heroOf } from "../data/screenModels";
 import { heroItems, rowsOf } from "./homeScenes";
 import type { BenchScene } from "./types";
+import { ENCRE } from "../data/encre";
 
 /**
  * Les demandes en cours (contrat `titles.mine`), sur des titres FACTICES : l'entrée dans le bloc du profil — une
@@ -113,8 +114,8 @@ export const REQUEST_SCENES: BenchScene[] = [
 
 
 const styles = StyleSheet.create({
-  brick: { flex: 1, alignItems: "center", justifyContent: "center", gap: 48, backgroundColor: colors.bgTop },
+  brick: { flex: 1, alignItems: "center", justifyContent: "center", gap: 48, backgroundColor: ENCRE.bg },
   pies: { flexDirection: "row", gap: 56, alignItems: "center", padding: 24, borderRadius: 24 },
   white: { backgroundColor: colors.ctaBg },
-  caption: { ...fonts.medium, fontSize: 24, color: colors.textTertiary },
+  caption: { ...fonts.medium, fontSize: 24, color: ENCRE.ink3 },
 });

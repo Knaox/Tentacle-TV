@@ -50,6 +50,11 @@ describe("la peau", () => {
     expect(skinColors({ hue: 236, chroma: 0.058, keyHue: 56, keyChroma: 0.17, keyLight: 0.78 }).playStops).toEqual(drawn);
   });
 
+  it("l'aplat d'un volet qui glisse : la page sous son voile, à la teinte de la peau", () => {
+    expect(skinColors(BRAND_SKIN).shaded).toBe("#0b0714");
+    expect(skinColors({ ...BRAND_SKIN, hue: 152 }).shaded).not.toBe("#0b0714");
+  });
+
   it("garde un fond sombre et une encre presque blanche", () => {
     for (const skin of [BRAND_SKIN, NEUTRAL_SKIN, GRAPHITE_SKIN]) {
       const c = skinColors(skin);

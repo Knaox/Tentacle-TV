@@ -10,6 +10,8 @@ import { Icon, type IconName } from "../icons/Icon";
 import { ArrivalArtwork } from "../requests/ArrivalArtwork";
 import type { ArrivalModel, ArrivalState } from "../requests/arrivalTypes";
 import { useArrivalPercent } from "../requests/useArrivalPercent";
+import { BRAND_SKIN, type SkinColors } from "../skin/skin";
+import { useSkinColors } from "../skin/SkinProvider";
 import { colors, fonts, scrim, white } from "../theme/tokens";
 import type { AbsentModel, AbsentTone } from "./cardTypes";
 import { MARK_BG } from "./cardMarkerGeometry";
@@ -52,13 +54,9 @@ const PIE_SIZE = 34;
 /** Le camembert au centre d'une affiche demandée : cette part de sa largeur. */
 const SIGN_RATIO = 0.28;
 
-const TONE_COLOR: Record<AbsentTone, string> = {
-  neutral: white(0.92),
-  pending: colors.accentLight,
-  active: colors.accentLight,
-  ready: colors.successFg,
-  blocked: colors.warningFg,
-};
+/** Les états se disent à la couleur vive du THÈME, quel que soit le film de la page. */
+const toneColor = (tone: AbsentTone, { key }: SkinColors): string =>
+  ({ neutral: white(0.92), pending: key, active: key, ready: colors.successFg, blocked: colors.warningFg })[tone];
 
 const TONE_GLYPH: Partial<Record<AbsentTone, IconName>> = {
   pending: "clock",
@@ -67,16 +65,11 @@ const TONE_GLYPH: Partial<Record<AbsentTone, IconName>> = {
 };
 
 /** Le mot d'une demande du compte : sa couleur suit l'état (jamais seule : le signe est au centre). */
-const ARRIVAL_COLOR: Record<ArrivalState, string> = {
-  pending: colors.accentLight,
-  arriving: colors.text,
-  importing: colors.accentLight,
-  blocked: colors.warningFg,
-  arrived: colors.successFg,
-};
+const arrivalColor = (state: ArrivalState, { key, ink }: SkinColors): string =>
+  ({ pending: key, arriving: ink, importing: key, blocked: colors.warningFg, arrived: colors.successFg })[state];
 
 const Badge = memo(function Badge({ absent, maxWidth }: { absent: AbsentModel; maxWidth: number }) {
-  const color = TONE_COLOR[absent.tone];
+  const color = toneColor(absent.tone, useSkinColors(BRAND_SKIN));
   const glyph = TONE_GLYPH[absent.tone];
   // En cours, avancement su : le camembert de la marque et son pour cent,
   // façon App Store — le mot reste dit aux lecteurs d'écran.
@@ -99,10 +92,11 @@ const Badge = memo(function Badge({ absent, maxWidth }: { absent: AbsentModel; m
 /** Le badge d'une demande du compte : le mot, puis le pour cent à l'instant. */
 function ArrivalBadge({ arrival, label, percent, maxWidth }: { arrival: ArrivalModel; label: string; percent: number | null; maxWidth: number }) {
   const { t } = useTranslation();
+  const skin = useSkinColors(BRAND_SKIN);
   const value = arrival.state === "arriving" && percent !== null ? t(MY_TITLE_PERCENT_KEY, { percent: Math.floor(percent) }) : null;
   return (
     <View style={[styles.badge, { maxWidth }]}>
-      <Text style={[styles.badgeText, { color: ARRIVAL_COLOR[arrival.state] }]} numberOfLines={2}>
+      <Text style={[styles.badgeText, { color: arrivalColor(arrival.state, skin) }]} numberOfLines={2}>
         {label}
         {value ? <Text style={styles.badgePercent}>{` · ${value}`}</Text> : null}
       </Text>
@@ -112,6 +106,7 @@ function ArrivalBadge({ arrival, label, percent, maxWidth }: { arrival: ArrivalM
 
 /** Le cadre d'un titre sans affiche : son nom et son année, écrits. */
 function Lettered({ title, year, width, height }: { title: string; year?: string; width: number; height: number }) {
+  const { ink2 } = useSkinColors(BRAND_SKIN);
   return (
     <View style={StyleSheet.absoluteFill}>
       <SoftGradient width={width} height={height} colors={[white(0.1), white(0.03)]} />
@@ -119,7 +114,7 @@ function Lettered({ title, year, width, height }: { title: string; year?: string
         <Icon name="film" size={34} color={white(0.42)} />
         <View style={styles.letteredText}>
           <Text style={styles.letteredTitle} numberOfLines={4}>{title}</Text>
-          {year ? <Text style={styles.letteredYear}>{year}</Text> : null}
+          {year ? <Text style={[styles.letteredYear, { color: ink2 }]}>{year}</Text> : null}
         </View>
       </View>
     </View>
@@ -211,5 +206,5 @@ const styles = StyleSheet.create({
   lettered: { flex: 1, padding: 22, gap: 16 },
   letteredText: { gap: 6 },
   letteredTitle: { ...fonts.displayText, fontSize: 32, lineHeight: 38, color: white(0.78) },
-  letteredYear: { ...fonts.text[500], fontSize: 24, color: colors.textSecondary },
+  letteredYear: { ...fonts.text[500], fontSize: 24 },
 });

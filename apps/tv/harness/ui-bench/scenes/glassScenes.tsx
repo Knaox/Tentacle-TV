@@ -7,6 +7,7 @@ import { GlassSurface, type GlassTone } from "../../../src/redesign/glass/GlassS
 import { scrim, text } from "../../../src/redesign/theme/tokens";
 import type { BenchData } from "../data/benchData";
 import type { BenchScene } from "./types";
+import { ENCRE } from "../data/encre";
 
 /**
  * Le verre seul, là où il se juge : sur une vraie image. Deux états :
@@ -115,5 +116,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 28 },
   tile: { width: 340, height: 170, alignItems: "center", justifyContent: "center" },
   small: { width: 300, height: 120, alignItems: "center", justifyContent: "center" },
-  label: { ...text.body, fontSize: 26 },
+  label: { ...text.body, color: ENCRE.ink2, fontSize: 26 },
 });
