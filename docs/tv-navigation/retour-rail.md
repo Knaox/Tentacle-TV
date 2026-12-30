@@ -19,7 +19,7 @@ référence (`apps/tv/harness/nav-golden/scenarios/retour-rail/`).
 | Pile du Retour | `packages/tv-core/src/nav/backLayers.ts`, `apps/tv/src/redesignWiring/back/BackScope.tsx` |
 | Couches d'un écran à rail | `redesignWiring/screen/useRailBackLayers.ts`, `RedesignScreen.tsx`, `useRedesignScreen.ts` |
 | Croix Retour | `redesignWiring/focus/backFocus.tsx` (`useBackFocus`) |
-| Rail : vue | `apps/tv/src/redesign/nav/*` (`NavRail`, `NavCapsule`, `NavList`, `NavItem`, `NavEntryMenu`, `NavLegend`, `NavHints`, `NavHintLine`, `NavSwitcherItem`, `ProfileStack`, `NavScrollIndicator`, `NavTextMeasure`, `navFrame`, `navGeometry`, `navText`) |
+| Rail : vue | `apps/tv/src/redesign/nav/*` (`NavRail`, `NavPanel`, `NavList`, `NavItem`, `NavAccountItem`, `NavFace`, `NavEntryMenu`, `NavLegend`, `NavHints`, `NavHintLine`, `NavScrollIndicator`, `NavTextMeasure`, `navFrame`, `navGeometry`, `navText`, `navSkin`) |
 | Rail : câblage | `redesignWiring/nav/*` (`useRailState`, `useRailArrange`, `useNavCatalog`, `useNavEntries`, `useRailHints`, `NavMenuModal`), `screen/RailBridges.tsx`, `screen/RailShortcuts.tsx` |
 | Politique du rail (pure) | tv-core `nav/railPinning`, `railOrder`, `railColumn`, `railScroll`, `railSpec` |
 | Demandes dans le rail | `redesignWiring/vigie/RequestsEntry.tsx`, `RequestsPanel.tsx`, `redesign/requests/RequestsPanelView.tsx` |
