@@ -1,6 +1,6 @@
-import { memo, useCallback, useRef } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { memo, useCallback, useRef, type ReactNode } from "react";
+import { StyleSheet } from "react-native";
+import Animated, { useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { Chip } from "../../controls/Chip";
 import { FocusSection } from "../../focus/FocusSection";
@@ -8,6 +8,7 @@ import { useEntrance } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
 import { DETAIL_LEFT } from "./detailLayout";
 import { usePageFocus } from "./DetailStage";
+import { PassingCell, type PlaceEvent } from "./PassingCell";
 import type { MissingSeasonTabModel, SeasonTabModel } from "./detailTypes";
 
 /**
@@ -43,7 +44,7 @@ export const SeasonTabs = memo(function SeasonTabs({
   onFocusSeason?: (seasonId: string) => void;
   onRequestSeason?: (number: number) => void;
 }) {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useAnimatedRef<Animated.ScrollView>();
   const placed = useRef(false);
   const onFocusChange = usePageFocus();
   // Calée une fois, à l'arrivée : la bande ne saute plus ensuite sous le focus.
@@ -51,17 +52,24 @@ export const SeasonTabs = memo(function SeasonTabs({
     if (placed.current) return;
     placed.current = true;
     if (x - LEAD > DETAIL_LEFT) scroll.current?.scrollTo({ x: x - DETAIL_LEFT - LEAD, animated: false });
-  }, []);
+  }, [scroll]);
+
+  const scrollX = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollX.value = event.contentOffset.x;
+  });
 
   const entrance = useEntrance("reveal");
   const appear = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, entrance.value) }));
 
   return (
-    <FocusSection focusKey="detail:seasons">
+    <FocusSection focusKey="detail:seasons" rowReveal>
       <Animated.View needsOffscreenAlphaCompositing={false} style={appear}>
-        <ScrollView
+        <Animated.ScrollView
           ref={scroll}
           horizontal
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           showsHorizontalScrollIndicator={false}
           style={styles.track}
           contentContainerStyle={styles.content}
@@ -69,7 +77,7 @@ export const SeasonTabs = memo(function SeasonTabs({
           {seasons.map((season, index) => {
             const selected = season.id === selectedId;
             return (
-              <View key={season.id} onLayout={selected ? (event) => place(event.nativeEvent.layout.x) : undefined}>
+              <Tab key={season.id} scrollX={scrollX} onPlace={selected ? place : undefined}>
                 <Chip
                   label={season.label}
                   detail={season.episodeCount ? String(season.episodeCount) : undefined}
@@ -81,26 +89,41 @@ export const SeasonTabs = memo(function SeasonTabs({
                     if (focused) onFocusSeason?.(season.id);
                   }}
                 />
-              </View>
+              </Tab>
             );
           })}
           {missing?.map((season, index) => (
-            <Chip
-              key={`missing:${season.number}`}
-              label={season.label}
-              detail={season.requestable ? undefined : season.status}
-              icon={season.requestable ? "plus" : "hourglass"}
-              focusKey={`season:${seasons.length + index}`}
-              accessibilityLabel={`${season.label}, ${season.status}`}
-              onPress={onRequestSeason ? () => onRequestSeason(season.number) : undefined}
-              onFocusChange={onFocusChange}
-            />
+            <Tab key={`missing:${season.number}`} scrollX={scrollX}>
+              <Chip
+                label={season.label}
+                detail={season.requestable ? undefined : season.status}
+                icon={season.requestable ? "plus" : "hourglass"}
+                focusKey={`season:${seasons.length + index}`}
+                accessibilityLabel={`${season.label}, ${season.status}`}
+                onPress={onRequestSeason ? () => onRequestSeason(season.number) : undefined}
+                onFocusChange={onFocusChange}
+              />
+            </Tab>
           ))}
-        </ScrollView>
+        </Animated.ScrollView>
       </Animated.View>
     </FocusSection>
   );
 });
+
+/** Une pastille à sa place dans la bande ; passée sous la barre, elle s'efface (`PassingCell`). */
+function Tab({ scrollX, onPlace, children }: { scrollX: SharedValue<number>; onPlace?: (x: number) => void; children: ReactNode }) {
+  const edge = useSharedValue(Number.MAX_SAFE_INTEGER);
+  const onLayout = useCallback(
+    (event: PlaceEvent) => {
+      const { x, width } = event.nativeEvent.layout;
+      edge.value = x + width;
+      onPlace?.(x);
+    },
+    [edge, onPlace],
+  );
+  return <PassingCell scrollX={scrollX} edge={edge} onLayout={onLayout}>{children}</PassingCell>;
+}
 
 const styles = StyleSheet.create({
   // Le débord laisse la place à l'agrandissement de l'onglet focalisé.

@@ -1,5 +1,6 @@
-import { memo, useCallback, useRef } from "react";
-import { FlatList, StyleSheet, View, type ListRenderItemInfo } from "react-native";
+import { memo, useCallback } from "react";
+import { StyleSheet, View, type ListRenderItemInfo } from "react-native";
+import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusSection } from "../../focus/FocusSection";
 import { useForcedFocusKey } from "../../focus/focusPreview";
@@ -8,6 +9,7 @@ import { useSkin } from "../../skin/SkinProvider";
 import { DETAIL_LEFT } from "./detailLayout";
 import { EPISODE_CARD, EpisodeCard } from "./EpisodeCard";
 import type { EpisodeModel } from "./detailTypes";
+import { PassingCell } from "./PassingCell";
 
 /**
  * Les épisodes d'une saison, en grandes vignettes à l'horizontale. La rangée
@@ -55,34 +57,40 @@ export const EpisodeRail = memo(function EpisodeRail({
   onLongPress?: (episode: EpisodeModel) => void;
 }) {
   const last = (episodes?.length ?? 0) - 1;
+  const initial = Math.min(Math.max(0, anchorIndex), Math.max(0, last));
+  const scrollX = useSharedValue(initial * STEP);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollX.value = event.contentOffset.x;
+  });
   const renderItem = useCallback(
     ({ item, index }: ListRenderItemInfo<EpisodeModel>) => (
       // La dernière n'a pas d'écart après elle : la rangée mesure sa fin sur son bord (`rowReveal`).
-      <View style={index === last ? styles.last : styles.item}>
+      <PassingCell scrollX={scrollX} edge={DETAIL_LEFT + index * STEP + EPISODE_CARD.width} style={index === last ? styles.last : styles.item}>
         <EpisodeCard
           episode={item}
           focusKey={`episode:${index}`}
           onPress={onPlay ? () => onPlay(item) : undefined}
           onLongPress={onLongPress ? () => onLongPress(item) : undefined}
         />
-      </View>
+      </PassingCell>
     ),
-    [onPlay, onLongPress, last],
+    [onPlay, onLongPress, last, scrollX],
   );
   // Le focus figé du banc ne fait pas défiler la rangée : sur la dernière vignette, elle va d'elle-même à sa fin.
-  const list = useRef<FlatList<EpisodeModel>>(null);
+  const list = useAnimatedRef<Animated.FlatList<EpisodeModel>>();
   const forced = useForcedFocusKey();
   const atEnd = last > 0 && forced === `episode:${last}`;
-  const toEnd = useCallback(() => list.current?.scrollToEnd({ animated: false }), []);
+  const toEnd = useCallback(() => list.current?.scrollToEnd({ animated: false }), [list]);
 
   if (episodes === null) return <Ghosts />;
   // La fenêtre de la liste (`mountProfile`), constante pour la vie du JS.
   const listWindow = mountProfile().episodes;
-  const initial = Math.min(Math.max(0, anchorIndex), Math.max(0, episodes.length - 1));
   return (
     <FocusSection focusKey="detail:episodes" rowReveal>
-      <FlatList
+      <Animated.FlatList
         ref={list}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         onContentSizeChange={atEnd ? toEnd : undefined}
         horizontal
         data={episodes}
