@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
+import { PageBody } from "../../motion/PageBody";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { RowStageProvider } from "../../rows/rowStage";
 import type { Skin } from "../../skin/skin";
@@ -72,30 +73,32 @@ const HEADER_REVEAL: FocusSectionReveal = { mode: "start" };
 export const DetailView = memo(function DetailView({ skin, nav, ...page }: DetailViewProps) {
   return (
     <SkinProvider skin={skin}>
-      <DetailPage {...page} />
+      <DetailPage {...page} pushed={nav.expanded} />
       <NavRail {...nav} />
     </SkinProvider>
   );
 });
 
-function DetailPage(props: Omit<DetailViewProps, "nav" | "skin">) {
+function DetailPage({ pushed, ...props }: Omit<DetailViewProps, "nav" | "skin"> & { pushed: boolean }) {
   const { header, error, onRetry } = props;
   const { t } = useTranslation();
   const { bg } = useSkin();
   return (
     <View style={[styles.fill, { backgroundColor: bg }]}>
-      {error ? (
-        <StatusPanel
-          kind="error"
-          title={error.title}
-          message={error.message}
-          primary={{ label: t("common:retry"), icon: "refresh", onPress: onRetry }}
-        />
-      ) : header ? (
-        <Fiche {...props} header={header} />
-      ) : (
-        <DetailSkeleton />
-      )}
+      <PageBody pushed={pushed}>
+        {error ? (
+          <StatusPanel
+            kind="error"
+            title={error.title}
+            message={error.message}
+            primary={{ label: t("common:retry"), icon: "refresh", onPress: onRetry }}
+          />
+        ) : header ? (
+          <Fiche {...props} header={header} />
+        ) : (
+          <DetailSkeleton />
+        )}
+      </PageBody>
     </View>
   );
 }

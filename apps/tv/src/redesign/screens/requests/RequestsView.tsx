@@ -4,6 +4,7 @@ import { requestRowKey } from "@tentacle-tv/tv-core";
 import { TV_MOTION, TV_STAGE } from "@tentacle-tv/theme";
 import { PillButton } from "../../controls/PillButton";
 import { useForcedFocusKey } from "../../focus/focusPreview";
+import { PageBody } from "../../motion/PageBody";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { ArrivalPoster } from "../../requests/ArrivalPoster";
 import { RequestRow } from "../../requests/RequestRow";
@@ -67,28 +68,30 @@ export const RequestsView = memo(function RequestsView({ nav, title, note, items
   const shown = (rows.find((row) => isShown(row.item.key)) ?? rows[0])?.item;
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
-      {items !== null && rows.length === 0 ? (
-        <StatePage title={title} note={empty.message}>
-          <PillButton label={empty.actionLabel} focusKey="empty:primary" onPress={onEmptyAction} />
-        </StatePage>
-      ) : (
-        <>
-          <View pointerEvents="none" style={styles.poster}>
-            {shown ? (
-              <ArrivalPoster key={shown.key} uri={shown.posterUri} width={POSTER.width} height={POSTER.height} radius={POSTER.radius} arrival={shown.arrival} />
-            ) : null}
-          </View>
-          <View style={styles.column}>
-            <Text style={[text.d1, { color: ink }]} numberOfLines={1} accessibilityRole="header">{title}</Text>
-            <Text style={[styles.note, { color: ink2 }]} numberOfLines={1}>{items === null ? loadingText : note}</Text>
-            <ScrollView style={styles.list} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
-              {rows.map((row, index) => (
-                <RequestRow key={row.item.key} item={row.item} index={index} leaving={row.leaving} fresh={row.fresh} onFocused={onFocused} onPress={onPressRow} />
-              ))}
-            </ScrollView>
-          </View>
-        </>
-      )}
+      <PageBody pushed={nav.expanded}>
+        {items !== null && rows.length === 0 ? (
+          <StatePage title={title} note={empty.message}>
+            <PillButton label={empty.actionLabel} focusKey="empty:primary" onPress={onEmptyAction} />
+          </StatePage>
+        ) : (
+          <>
+            <View pointerEvents="none" style={styles.poster}>
+              {shown ? (
+                <ArrivalPoster key={shown.key} uri={shown.posterUri} width={POSTER.width} height={POSTER.height} radius={POSTER.radius} arrival={shown.arrival} />
+              ) : null}
+            </View>
+            <View style={styles.column}>
+              <Text style={[text.d1, { color: ink }]} numberOfLines={1} accessibilityRole="header">{title}</Text>
+              <Text style={[styles.note, { color: ink2 }]} numberOfLines={1}>{items === null ? loadingText : note}</Text>
+              <ScrollView style={styles.list} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
+                {rows.map((row, index) => (
+                  <RequestRow key={row.item.key} item={row.item} index={index} leaving={row.leaving} fresh={row.fresh} onFocused={onFocused} onPress={onPressRow} />
+                ))}
+              </ScrollView>
+            </View>
+          </>
+        )}
+      </PageBody>
       <NavRail {...nav} />
     </View>
   );

@@ -6,25 +6,21 @@ import { SEASONS_ALL_KEY, seasonFocusKey } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Icon, type IconName } from "../../icons/Icon";
-import { ListRow } from "../../list/ListRow";
+import { LIST_ROW, ListRow } from "../../list/ListRow";
 import { SidePanel } from "../../panel/SidePanel";
-import { ArrivalSign } from "../../requests/ArrivalSign";
-import type { ArrivalModel, ArrivalState } from "../../requests/arrivalTypes";
+import type { ArrivalModel } from "../../requests/arrivalTypes";
 import { useArrivalPercent } from "../../requests/useArrivalPercent";
-import type { SkinColors } from "../../skin/skin";
+import type { Skin } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
-import { colors, fonts, text } from "../../theme/tokens";
+import { fonts, text } from "../../theme/tokens";
 
 /**
- * La feuille des SAISONS d'une série à demander : le volet de droite
- * (`SidePanel`), une ligne par saison. Celles qui se demandent encore se
- * cochent (`ListRow`, le nombre d'épisodes dessous) — en tête, dès deux, « Toutes les saisons manquantes » (`all`), qui
- * les coche toutes ; les autres disent où elles en sont (« Disponible »,
- * « Demandée ») et ne prennent pas le focus — celles de la demande du compte,
- * son camembert et son avancement à l'instant (`status.arrival`). En bas,
- * « Demander N saisons » au dégradé de la marque dès qu'une saison est cochée
- * — avant, « Fermer », en verre —, et dessous le RACCOURCI, lisible de loin
- * (`shortcut` : la touche Lecture/Pause, « demander »).
+ * Demander des SAISONS (artefact « Mue TV », page 38) : le volet, dans les
+ * couleurs de la série (`skin`), une ligne par saison. Celles qui se demandent
+ * se cochent — en tête, dès deux, « Toutes les saisons manquantes » les coche
+ * toutes ; les autres disent où elles en sont, en retrait, et ne prennent pas le
+ * focus. En bas, « Demander 2 saisons » au dégradé de lecture ; rien de coché,
+ * « Fermer ». Lecture/Pause demande aussi, sans le dire.
  *
  * Vue pure. Clés de focus (tv-core `titles/seasonsSheet`) : `sheet:season:all`,
  * `sheet:season:<numéro>`, puis `sheet:apply` (groupe `sheet:footer`).
@@ -47,9 +43,7 @@ export interface SeasonsSheetModel {
   /** Le nom de la série. */
   title: string;
   /** « Toutes les saisons manquantes », dès deux saisons à cocher ; cochée quand elles le sont toutes. */
-  all?: { label: string; detail?: string; selected: boolean };
-  /** « Lecture/Pause : demander », tant qu'une saison se demande. */
-  shortcut?: string;
+  all?: { label: string; selected: boolean };
   /** « Cochez les saisons à demander. » */
   subtitle: string;
   /** `null` : elles se lisent encore. */
@@ -62,99 +56,65 @@ export interface SeasonsSheetModel {
 }
 
 /** Au-delà, la liste défile dans sa hauteur : le pied du volet ne bouge pas. */
-const VISIBLE_ROWS = 6;
-const LIST_HEIGHT = 620;
-const ROW_HEIGHT = 84;
-const ROW_GAP = 4;
+const VISIBLE_ROWS = 7;
+const LIST_HEIGHT = 700;
 
-/** Le signe d'une saison qui ne se coche pas, et sa couleur : jamais la couleur seule. */
-const STATUS_ICON: Record<SeasonStatusTone, IconName> = { pending: "clock", ready: "check", neutral: "lock" };
+/** Le signe d'une saison qui ne se coche pas : jamais l'opacité seule. */
+const STATUS_ICON: Record<SeasonStatusTone, IconName> = { pending: "hourglass", ready: "check", neutral: "lock" };
 
-function statusColor(tone: SeasonStatusTone, skin: SkinColors): string {
-  if (tone === "pending") return skin.key;
-  return tone === "ready" ? colors.successFg : skin.ink3;
-}
-
-function arrivalColor(state: ArrivalState, skin: SkinColors): string {
-  if (state === "blocked") return colors.warningFg;
-  if (state === "arrived") return colors.successFg;
-  return state === "arriving" ? skin.ink : skin.key;
-}
-
-/** Une ligne qui se lit sans se cocher : le gabarit de `ListRow`, sans cible — son nom, où elle en est, son signe. */
-function ReadRow({ label, status, color, sign }: { label: string; status?: string; color: string; sign: ReactNode }) {
-  const { ink2 } = useSkin();
+/** Une ligne qui se lit sans se cocher : le gabarit de `ListRow`, en retrait et sans cible — son nom, où elle en est, son signe. */
+function ReadRow({ label, status, sign }: { label: string; status?: string; sign: ReactNode }) {
+  const { ink, ink3 } = useSkin();
   return (
     <View style={styles.settled}>
       <View style={styles.settledTexts}>
-        <Text style={[styles.settledLabel, { color: ink2 }]} numberOfLines={1}>{label}</Text>
-        {status ? <Text style={[styles.settledStatus, { color }]} numberOfLines={1}>{status}</Text> : null}
+        <Text style={[styles.settledLabel, { color: ink }]} numberOfLines={1}>{label}</Text>
+        {status ? <Text style={[styles.settledStatus, { color: ink3 }]} numberOfLines={1}>{status}</Text> : null}
       </View>
-      <View style={styles.sign}>{sign}</View>
+      {sign}
     </View>
   );
 }
 
-/** Une saison de la demande du compte : son camembert, son mot, son avancement à l'instant. */
+/** Une saison de la demande du compte : son mot, son avancement à l'instant. */
 function ArrivingRow({ row, arrival, label }: { row: SeasonRowModel; arrival: ArrivalModel; label: string }) {
   const { t } = useTranslation();
-  const color = arrivalColor(arrival.state, useSkin());
+  const { ink2 } = useSkin();
   const percent = useArrivalPercent(arrival);
   const value = arrival.state === "arriving" && percent !== null ? t(MY_TITLE_PERCENT_KEY, { percent: Math.floor(percent) }) : null;
-  return (
-    <ReadRow
-      label={row.label}
-      status={value ? `${label} · ${value}` : label}
-      color={color}
-      sign={<ArrivalSign state={arrival.state} percent={percent} size={34} disc={false} />}
-    />
-  );
+  return <ReadRow label={row.label} status={label} sign={value ? <Text style={[styles.value, { color: ink2 }]}>{value}</Text> : <Icon name="hourglass" size={30} color={ink2} />} />;
 }
 
 /** Une saison qui ne se coche pas : son nom, et où elle en est. */
 function SettledRow({ row }: { row: SeasonRowModel }) {
-  const skin = useSkin();
+  const { ink2 } = useSkin();
   if (row.status?.arrival) return <ArrivingRow row={row} arrival={row.status.arrival} label={row.status.label} />;
-  const tone = row.status?.tone ?? "neutral";
-  const color = statusColor(tone, skin);
-  return <ReadRow label={row.label} status={row.status?.label} color={color} sign={<Icon name={STATUS_ICON[tone]} size={30} color={color} />} />;
-}
-
-/** Le raccourci, au pied du volet : la touche Lecture/Pause dessinée, et ce qu'elle fait. */
-function ShortcutHint({ label }: { label: string }) {
-  const { ink, ink2, fill2 } = useSkin();
-  return (
-    <View style={styles.hint}>
-      <View style={[styles.hintKey, { backgroundColor: fill2 }]}>
-        <Icon name="play" size={18} color={ink} filled />
-        <Icon name="pause" size={18} color={ink} filled />
-      </View>
-      <Text style={[styles.hintText, { color: ink2 }]} numberOfLines={1}>{label}</Text>
-    </View>
-  );
+  return <ReadRow label={row.label} status={row.status?.label} sign={<Icon name={STATUS_ICON[row.status?.tone ?? "neutral"]} size={30} color={ink2} />} />;
 }
 
 export const SeasonsSheet = memo(function SeasonsSheet({
   sheet,
+  skin,
   onToggle,
   onToggleAll,
   onSubmit,
   onClose,
 }: {
   sheet: SeasonsSheetModel;
+  /** La couleur de la série ; sans elle, celle de la page. */
+  skin?: Skin;
   onToggle?: (number: number) => void;
   onToggleAll?: () => void;
   onSubmit?: () => void;
   onClose?: () => void;
 }) {
-  const { ink2 } = useSkin();
   const request = sheet.submit.kind === "request";
   const seasons = sheet.seasons ?? [];
   const scrolls = seasons.length + (sheet.all ? 1 : 0) > VISIBLE_ROWS;
   const list = (
-    <View style={styles.list}>
+    <View>
       {sheet.all ? (
-        <ListRow focusKey={SEASONS_ALL_KEY} title={sheet.all.label} note={sheet.all.detail} checked={sheet.all.selected} onPress={onToggleAll} />
+        <ListRow focusKey={SEASONS_ALL_KEY} title={sheet.all.label} checked={sheet.all.selected} onPress={onToggleAll} />
       ) : null}
       {seasons.map((row) =>
         row.status ? (
@@ -173,8 +133,8 @@ export const SeasonsSheet = memo(function SeasonsSheet({
     </View>
   );
   return (
-    <SidePanel title={sheet.title} note={sheet.subtitle}>
-      {sheet.message ? <Text style={[styles.message, { color: ink2 }]}>{sheet.message}</Text> : null}
+    <SidePanel title={sheet.title} note={sheet.subtitle} skin={skin}>
+      {sheet.message ? <Message>{sheet.message}</Message> : null}
       {seasons.length === 0 ? null : scrolls ? (
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
           {list}
@@ -186,29 +146,28 @@ export const SeasonsSheet = memo(function SeasonsSheet({
       <FocusGroup focusKey="sheet:footer" style={styles.footer}>
         <PillButton
           variant={request ? "brand" : "glass"}
-          icon={request ? "plus" : "close"}
+          icon={request ? "plus" : undefined}
           label={sheet.submit.label}
           focusKey="sheet:apply"
           onPress={request ? onSubmit : onClose}
         />
       </FocusGroup>
-      {sheet.shortcut ? <ShortcutHint label={sheet.shortcut} /> : null}
     </SidePanel>
   );
 });
 
+function Message({ children }: { children: string }) {
+  const { ink2 } = useSkin();
+  return <Text style={[styles.message, { color: ink2 }]}>{children}</Text>;
+}
+
 const styles = StyleSheet.create({
-  list: { gap: ROW_GAP },
   scroll: { height: LIST_HEIGHT },
   message: { ...text.body, paddingHorizontal: 20, marginBottom: 14 },
-  settled: { minHeight: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: 26 },
+  settled: { minHeight: LIST_ROW.minHeight, flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: LIST_ROW.padX, opacity: 0.5 },
   settledTexts: { flex: 1 },
-  settledLabel: { ...fonts.text[600], fontSize: 28, lineHeight: 38 },
-  settledStatus: { ...fonts.text[500], fontSize: 23, lineHeight: 31, marginTop: 2, fontVariant: ["tabular-nums"] },
-  // La place d'une coche : les signes s'alignent sous les cases.
-  sign: { width: 42, alignItems: "center" },
+  settledLabel: { ...fonts.text[600], fontSize: 28, lineHeight: 39 },
+  settledStatus: { ...fonts.text[500], fontSize: 23, lineHeight: 31, marginTop: 2.8 },
+  value: { ...fonts.text[600], fontSize: 25, lineHeight: 34, fontVariant: ["tabular-nums"] },
   footer: { flexDirection: "row", marginTop: 34, paddingHorizontal: 20 },
-  hint: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 26, paddingHorizontal: 20 },
-  hintKey: { flexDirection: "row", alignItems: "center", gap: 2, height: 38, paddingHorizontal: 14, borderRadius: 12 },
-  hintText: { ...fonts.text[500], fontSize: 24 },
 });

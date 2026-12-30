@@ -4,6 +4,8 @@ import { PERSON_ROW_KEY } from "@tentacle-tv/tv-core";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import type { CardModel } from "../../cards/cardTypes";
 import { PillButton } from "../../controls/PillButton";
+import { PageBody } from "../../motion/PageBody";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { OpenRow } from "../../openRow/OpenRow";
@@ -15,7 +17,6 @@ import { DetailCardRow } from "../detail/DetailCardRow";
 import { DETAIL_LEFT, DETAIL_WIDTH } from "../detail/detailLayout";
 import { DetailStage } from "../detail/DetailStage";
 import { GiantTitle } from "../detail/GiantTitle";
-import { HeaderRise } from "../detail/HeaderRise";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 
 /**
@@ -54,46 +55,68 @@ const NAME_MAX = 280;
 export const PersonView = memo(function PersonView({ skin, nav, ...page }: PersonViewProps) {
   return (
     <SkinProvider skin={skin}>
-      <PersonPage {...page} />
+      <PersonPage {...page} pushed={nav.expanded} />
       <NavRail {...nav} />
     </SkinProvider>
   );
 });
 
-function PersonPage({ name, summary, rowTitle, cards, loading, empty, status, onEmptyAction, ...actions }: Omit<PersonViewProps, "skin" | "nav">) {
-  const { bg, ink2 } = useSkin();
+function PersonPage({ pushed, ...page }: Omit<PersonViewProps, "skin" | "nav"> & { pushed: boolean }) {
+  const { bg } = useSkin();
+  const { name, status, empty, onEmptyAction } = page;
+  return (
+    <View style={[styles.fill, { backgroundColor: bg }]}>
+      <PageBody pushed={pushed}>
+        {status ? (
+          <StatusPanel {...status} />
+        ) : empty ? (
+          <StatePage title={name} note={empty.message}>
+            <PillButton label={empty.actionLabel} focusKey="empty:primary" onPress={onEmptyAction} />
+          </StatePage>
+        ) : (
+          <Titles {...page} />
+        )}
+      </PageBody>
+    </View>
+  );
+}
+
+/** Son nom, ce qu'elle fait, ses titres. */
+function Titles({ name, summary, rowTitle, cards, loading, onPressCard, onLongPressCard, onFocusCard }: Omit<PersonViewProps, "skin" | "nav">) {
+  const { ink2 } = useSkin();
   const metrics = useOpenCardMetrics();
   // Un nom long se resserre et la rangée remonte : la bande-annonce de sa carte la suit.
   const [rowTop, setRowTop] = useState(0);
   const onRowLayout = useCallback((event: LayoutChangeEvent) => setRowTop(Math.round(event.nativeEvent.layout.y)), []);
-  if (status) return <View style={[styles.fill, { backgroundColor: bg }]}><StatusPanel {...status} /></View>;
-  if (empty) {
-    return (
-      <View style={[styles.fill, { backgroundColor: bg }]}>
-        <StatePage title={name} note={empty.message}>
-          <PillButton label={empty.actionLabel} focusKey="empty:primary" onPress={onEmptyAction} />
-        </StatePage>
-      </View>
-    );
-  }
   return (
-    <View style={[styles.fill, { backgroundColor: bg }]}>
-      <DetailStage>
-        <HeaderRise index={0} style={styles.name}>
+    <DetailStage>
+      <RiseGroup>
+        <Rise index={0} style={styles.name}>
           <GiantTitle title={name} max={NAME_MAX} width={DETAIL_WIDTH} />
-        </HeaderRise>
-        <HeaderRise index={1} style={styles.summary}>
+        </Rise>
+        <Rise index={1} style={styles.summary}>
           <Text style={[text.body, { color: ink2 }]} numberOfLines={1}>{summary ?? " "}</Text>
-        </HeaderRise>
+        </Rise>
         <View style={styles.row} onLayout={onRowLayout}>
-          {loading ? (
-            <OpenRow rowKey={PERSON_ROW_KEY} title={rowTitle} cards={cards} metrics={metrics} inset={DETAIL_LEFT} pending />
-          ) : (
-            <DetailCardRow rowKey={PERSON_ROW_KEY} section="person:row" title={rowTitle} cards={cards} top={rowTop} {...actions} />
-          )}
+          <Rise index={2}>
+            {loading ? (
+              <OpenRow rowKey={PERSON_ROW_KEY} title={rowTitle} cards={cards} metrics={metrics} inset={DETAIL_LEFT} pending />
+            ) : (
+              <DetailCardRow
+                rowKey={PERSON_ROW_KEY}
+                section="person:row"
+                title={rowTitle}
+                cards={cards}
+                top={rowTop}
+                onPressCard={onPressCard}
+                onLongPressCard={onLongPressCard}
+                onFocusCard={onFocusCard}
+              />
+            )}
+          </Rise>
         </View>
-      </DetailStage>
-    </View>
+      </RiseGroup>
+    </DetailStage>
   );
 }
 

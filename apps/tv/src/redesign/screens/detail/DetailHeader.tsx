@@ -3,12 +3,12 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Chip } from "../../controls/Chip";
 import { MetaLine } from "../../hero/MetaLine";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { useSkin } from "../../skin/SkinProvider";
 import { text } from "../../theme/tokens";
 import { DetailActions } from "./DetailActions";
 import { DETAIL_WIDTH } from "./detailLayout";
 import { GiantTitle } from "./GiantTitle";
-import { HeaderRise } from "./HeaderRise";
 import type { DetailActionsModel, DetailCallbacks, DetailHeaderModel } from "./detailTypes";
 
 /**
@@ -44,31 +44,33 @@ export const DetailHeader = memo(function DetailHeader({ header, actions, narrow
   const { ink2, ink3 } = useSkin();
   const { column, title } = narrow ? NARROW : WIDE;
   return (
-    <View style={{ width: column }}>
-      {header.seriesLink ? (
-        <HeaderRise index={0} style={styles.seriesLink}>
-          <Chip label={header.seriesLink} icon="tv" selected focusKey="detail:series" onPress={onOpenSeries} />
-        </HeaderRise>
-      ) : null}
-      <HeaderRise index={1}>
-        <GiantTitle title={header.title} max={TITLE_MAX} width={title} />
-      </HeaderRise>
-      {/* Les infos courent jusqu'à la marge plutôt que de passer à la ligne ; une affiche à droite les tient dans la colonne. */}
-      <HeaderRise index={2} style={[styles.meta, { width: narrow ? column : DETAIL_WIDTH }]}>
-        <MetaLine items={header.meta} singleLine />
-      </HeaderRise>
-      <HeaderRise index={3}>
-        {header.synopsis ? <Text style={[styles.synopsis, { color: ink2 }]} numberOfLines={3}>{header.synopsis}</Text> : null}
-        {showTrailerHint ? <Text style={[styles.hint, { color: ink3 }]} numberOfLines={2}>{t("trailerHelp:hintTv")}</Text> : null}
-        {/* Une TV jumelée n'administre pas Jellyfin : la phrase seule, sans bouton. */}
-        {showMetadataHint ? <Text style={[styles.hint, { color: ink3 }]} numberOfLines={3}>{t("metadataHint:bodyTv")}</Text> : null}
-      </HeaderRise>
-      {actions ? (
-        <HeaderRise index={4} style={styles.actions}>
-          <DetailActions actions={actions} {...callbacks} />
-        </HeaderRise>
-      ) : null}
-    </View>
+    <RiseGroup>
+      <View style={{ width: column }}>
+        {header.seriesLink ? (
+          <Rise index={0} style={styles.seriesLink}>
+            <Chip label={header.seriesLink} icon="tv" selected focusKey="detail:series" onPress={onOpenSeries} />
+          </Rise>
+        ) : null}
+        <Rise index={1}>
+          <GiantTitle title={header.title} max={TITLE_MAX} width={title} />
+        </Rise>
+        {/* Les infos courent jusqu'à la marge plutôt que de passer à la ligne ; une affiche à droite les tient dans la colonne. */}
+        <Rise index={2} style={[styles.meta, { width: narrow ? column : DETAIL_WIDTH }]}>
+          <MetaLine items={header.meta} singleLine />
+        </Rise>
+        <Rise index={3}>
+          {header.synopsis ? <Text style={[styles.synopsis, { color: ink2 }]} numberOfLines={3}>{header.synopsis}</Text> : null}
+          {showTrailerHint ? <Text style={[styles.hint, { color: ink3 }]} numberOfLines={2}>{t("trailerHelp:hintTv")}</Text> : null}
+          {/* Une TV jumelée n'administre pas Jellyfin : la phrase seule, sans bouton. */}
+          {showMetadataHint ? <Text style={[styles.hint, { color: ink3 }]} numberOfLines={3}>{t("metadataHint:bodyTv")}</Text> : null}
+        </Rise>
+        {actions ? (
+          <Rise index={4} style={styles.actions}>
+            <DetailActions actions={actions} {...callbacks} />
+          </Rise>
+        ) : null}
+      </View>
+    </RiseGroup>
   );
 });
 

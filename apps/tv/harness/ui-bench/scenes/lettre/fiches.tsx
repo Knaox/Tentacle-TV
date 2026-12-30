@@ -186,5 +186,5 @@ export const FICHES: BenchScene[] = [
   lettre("fiche-episode", "Un épisode", { focus: ["detail:primary", "detail:series", "episode:0"], titles: ["cam"], images: ["cam1", "cam2", "cam3"].map(demoImage), render: () => <WithZone><DetailView {...episode()} /></WithZone> }),
   lettre("collection", "Une collection", { focus: ["grid:0", "pill:here", "pill:sort"], titles: OPEN_FILMS, render: () => <Collection /> }),
   lettre("personne", "Une personne", { focus: ["person:0", "person:2"], titles: ["friday", "nbnw", "charade"], render: () => <WithZone><Person /></WithZone> }),
-  lettre("saisons", "Demander des saisons", { focus: ["sheet:season:2", "sheet:season:all"], titles: ["cam"], render: () => <><DetailView {...series()} /><SeasonsSheet sheet={seasonsSheet()} /></> }),
+  lettre("saisons", "Demander des saisons", { focus: ["sheet:season:2", "sheet:season:all"], titles: ["cam"], render: () => <><DetailView {...series()} /><SeasonsSheet sheet={seasonsSheet()} skin={demoSkin("cam")} /></> }),
 ];

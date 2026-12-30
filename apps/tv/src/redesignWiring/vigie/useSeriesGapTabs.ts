@@ -5,6 +5,7 @@ import { useJellyfinClient, useMyTitles, useSeasons, useTitleGaps } from "@tenta
 import { MY_TITLE_STATE_KEYS, seriesTitleKey, type MediaItem, type TitleKey } from "@tentacle-tv/shared";
 import { gapTabPress, isAdvancing, seasonTitle } from "@tentacle-tv/tv-core";
 import type { MissingSeasonTabModel } from "../../redesign/screens/detail/detailTypes";
+import { detailSkin } from "../detail/detailImages";
 import { showNotice } from "../overlays/transientNotice";
 import { useLiveRefresh } from "./liveRequests";
 import { useAppActive } from "./useAppActive";
@@ -85,7 +86,7 @@ export function useSeriesGapTabs(requests: TitleRequests | null, item: MediaItem
     // L'affiche de la bibliothèque : celle que montrent aussitôt les demandes du compte.
     const tag = series.ImageTags?.Primary;
     const imageUrl = tag ? client.getImageUrl(series.Id, "Primary", { width: 342, quality: 85, tag }) : null;
-    openSeasons({ key, title: series.Name ?? "", year: series.ProductionYear ?? null, imageUrl }, { seriesId: series.Id, focus: number });
+    openSeasons({ key, title: series.Name ?? "", year: series.ProductionYear ?? null, imageUrl }, { seriesId: series.Id, focus: number, skin: detailSkin(series) });
   }, [openSeasons, series, key, client, t]);
 
   return { missing, onRequestSeason };

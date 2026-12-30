@@ -11,6 +11,7 @@ import {
 } from "@tentacle-tv/api-client";
 import { parseTitleKey, withMyTitle, type MyTitle, type TitleKey, type TitleRequestOutcome, type TitleState } from "@tentacle-tv/shared";
 import { MODAL_GAP_MS, TV_TITLE_ORIGIN, absentPressAfterState, absentPressFirst } from "@tentacle-tv/tv-core";
+import type { Skin } from "../../redesign/skin/skin";
 import { showNotice } from "../overlays/transientNotice";
 import { AbsentSheetRedesign } from "./AbsentSheetRedesign";
 import { mineLabel, sayable } from "./absentStates";
@@ -54,6 +55,8 @@ import { useVigieGate, type VigieGate } from "./useVigieGate";
 export interface SeasonsTarget {
   seriesId?: string;
   focus?: number;
+  /** La couleur de la série : celle de sa fiche. */
+  skin?: Skin;
 }
 
 export interface TitleRequests {
@@ -176,6 +179,7 @@ export function useTitleRequests(): TitleRequests | null {
           title={seasonsOf.title}
           seriesId={seasonsOf.target?.seriesId}
           focus={seasonsOf.target?.focus}
+          skin={seasonsOf.target?.skin}
           onAnswer={answer}
           onClose={closeSeasons}
         />
