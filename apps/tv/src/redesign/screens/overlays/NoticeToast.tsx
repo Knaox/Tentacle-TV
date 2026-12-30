@@ -11,6 +11,10 @@ import { fonts } from "../../theme/tokens";
  * fait rien, ou ce que fera le suivant (« Appuyez de nouveau sur OK… »). Il
  * s'efface seul : c'est l'intégration qui le retire à l'heure. Un seul à la
  * fois : le suivant remplace le précédent.
+ *
+ * Il n'est pas plus large que ses mots : tvOS ne propose plus au focus ce qu'une
+ * vue recouvre, même vide, même `pointerEvents="none"`. Une bande d'un bord à
+ * l'autre éteignait ce qui passe au pied de la page.
  */
 
 export type NoticeKind = "info" | "success" | "error";
@@ -46,7 +50,7 @@ export const NoticeToast = memo(function NoticeToast({ notice }: { notice: Pick<
 });
 
 const styles = StyleSheet.create({
-  layer: { position: "absolute", left: 0, right: 0, bottom: 70, alignItems: "center", zIndex: 20 },
+  layer: { position: "absolute", bottom: 70, alignSelf: "center", zIndex: 20 },
   pill: { maxWidth: 1400, paddingVertical: 20, paddingHorizontal: 36, borderRadius: 40, borderCurve: "circular", backgroundColor: FOCUS_WHITE },
   title: { ...fonts.bold, fontSize: 28, lineHeight: 33.6, color: FOCUS_INK, textAlign: "center" },
   text: { ...fonts.medium, color: FOCUS_INK_SOFT },

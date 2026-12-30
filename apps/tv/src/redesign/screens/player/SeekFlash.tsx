@@ -27,7 +27,8 @@ export const SeekFlash = memo(function SeekFlash({ label, appear }: {
 });
 
 const styles = StyleSheet.create({
-  anchor: { position: "absolute", left: 0, right: 0, bottom: 70, alignItems: "center" },
+  // Pas plus large que ses mots : il se pose sur la rangée des commandes, que tvOS n'atteindrait plus.
+  anchor: { position: "absolute", bottom: 70, alignSelf: "center" },
   toast: { paddingVertical: 20, paddingHorizontal: 36, borderRadius: 37, borderCurve: "circular", backgroundColor: FOCUS_WHITE },
   label: { ...fonts.text[650], fontSize: 28, lineHeight: 34, color: FOCUS_INK, fontVariant: ["tabular-nums"] },
 });

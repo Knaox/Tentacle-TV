@@ -6,6 +6,7 @@ import { BROWSE_SCENES } from "./browseScenes";
 import { CARD_SCENES } from "./cardScenes";
 import { CARD_SIZE_SCENES } from "./cardSizeScenes";
 import { COLLECTION_SCENES } from "./collectionScenes";
+import { COVERED_SCENES } from "./coveredScenes";
 import { DETAIL_FLIGHT_SCENES } from "./detailFlightScenes";
 import { DETAIL_SCENES } from "./detailScenes";
 import { FLIGHT_SCENES } from "./flightScenes";
@@ -85,6 +86,7 @@ export const SCENES: BenchScene[] = [
   ...FOR_YOU_SCENES,
   ...FOCUS_HOLD_SCENES,
   ...RAIL_HOLD_SCENES,
+  ...COVERED_SCENES,
   ...SETTINGS_SCENES,
   // La taille des cartes, écran par écran : Petite, Normale, Grande.
   ...CARD_SIZE_SCENES,
