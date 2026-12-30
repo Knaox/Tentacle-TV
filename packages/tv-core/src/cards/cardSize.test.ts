@@ -10,20 +10,20 @@ import {
 
 /** Les gabarits de la scène (`TV_STAGE.card`), recopiés : ce test ne dépend pas du thème. */
 const BASE = {
-  landscape: { width: 380, height: 214, radius: 22 },
-  poster: { width: 240, height: 360, radius: 20 },
+  landscape: { width: 414, height: 233, radius: 16 },
+  poster: { width: 186, height: 279, radius: 14 },
 } as const;
 
 /** La piste d'une rangée sur le canevas 1920 : après la navigation repliée, jusqu'à la marge de droite. */
-const TRACK = 1920 - 176 - 96;
-const GAP = 36;
+const TRACK = 1920 - 168 - 96;
+const GAP = 24;
 /** Le canevas en hauteur, et ce qu'une rangée d'affiches prend autour de ses cartes (titre, légende, pied). */
 const SCREEN_HEIGHT = 1080;
-const ROW_CHROME = 44 + 14 + 70 + 40;
-const FOCUS_SCALE = 1.08;
+const ROW_CHROME = 72 + 88 + 58;
+const FOCUS_SCALE = 1.07;
 const SAFE_Y = 54;
 /** La largeur d'une grille d'affiches, et son espacement (`PosterGrid`). */
-const GRID_WIDTH = 1920 - 176 - 96;
+const GRID_WIDTH = TRACK;
 
 const cardsPerRow = (width: number) => (TRACK + GAP) / (width + GAP);
 const gridPosterWidth = (columns: number) => Math.floor((GRID_WIDTH - GAP * (columns - 1)) / columns);
@@ -38,17 +38,17 @@ describe("la taille lue du stockage", () => {
     for (const size of CARD_SIZES) expect(parseCardSize(size)).toBe(size);
   });
 
-  it("rend la taille par défaut, Grande, pour rien, une valeur inconnue ou d'une autre casse", () => {
-    expect(DEFAULT_CARD_SIZE).toBe("large");
-    expect(parseCardSize(null)).toBe("large");
-    expect(parseCardSize(undefined)).toBe("large");
-    expect(parseCardSize("")).toBe("large");
-    expect(parseCardSize("huge")).toBe("large");
-    expect(parseCardSize("Large")).toBe("large");
+  it("rend la taille par défaut, Normale, pour rien, une valeur inconnue ou d'une autre casse", () => {
+    expect(DEFAULT_CARD_SIZE).toBe("normal");
+    expect(parseCardSize(null)).toBe("normal");
+    expect(parseCardSize(undefined)).toBe("normal");
+    expect(parseCardSize("")).toBe("normal");
+    expect(parseCardSize("huge")).toBe("normal");
+    expect(parseCardSize("Large")).toBe("normal");
   });
 
-  it("une taille déjà choisie reste la sienne, Normale comprise", () => {
-    expect(parseCardSize("normal")).toBe("normal");
+  it("une taille déjà choisie reste la sienne, Grande comprise", () => {
+    expect(parseCardSize("large")).toBe("large");
     expect(parseCardSize("small")).toBe("small");
   });
 });
@@ -56,11 +56,12 @@ describe("la taille lue du stockage", () => {
 describe("taille normale", () => {
   const metrics = cardMetricsOf("normal", BASE);
 
-  it("garde les gabarits d'avant le réglage, à l'identique", () => {
+  it("rend les gabarits de la scène, à l'identique, et huit affiches de 186 par ligne", () => {
     expect(metrics.landscape).toBe(BASE.landscape);
     expect(metrics.poster).toBe(BASE.poster);
     expect(metrics.scale).toBe(1);
-    expect(metrics.gridColumns).toBe(6);
+    expect(metrics.gridColumns).toBe(8);
+    expect(gridPosterWidth(metrics.gridColumns)).toBe(BASE.poster.width);
   });
 
   it("garde les images d'avant (aucune requête de plus)", () => {
@@ -82,12 +83,12 @@ describe("petite taille", () => {
   it("garde les formats 16:9 et 2:3", () => expectFormatKept(metrics));
 
   it("montre une vignette de plus par rangée, environ", () => {
-    expect(cardsPerRow(metrics.landscape.width)).toBeGreaterThan(cardsPerRow(BASE.landscape.width) + 0.6);
+    expect(cardsPerRow(metrics.landscape.width)).toBeGreaterThan(cardsPerRow(BASE.landscape.width) + 0.5);
     expect(cardsPerRow(metrics.landscape.width)).toBeLessThan(5.5);
   });
 
   it("ajoute une colonne aux grilles, dont l'affiche suit la petite affiche des rangées", () => {
-    expect(metrics.gridColumns).toBe(7);
+    expect(metrics.gridColumns).toBe(9);
     expect(Math.abs(gridPosterWidth(metrics.gridColumns) - metrics.poster.width)).toBeLessThanOrEqual(12);
   });
 
@@ -100,9 +101,9 @@ describe("petite taille", () => {
 describe("grande taille (Netflix)", () => {
   const metrics = cardMetricsOf("large", BASE);
 
-  it("agrandit nettement les cartes (au moins 25 %)", () => {
-    expect(metrics.landscape.width).toBeGreaterThanOrEqual(BASE.landscape.width * 1.25);
-    expect(metrics.poster.width).toBeGreaterThanOrEqual(BASE.poster.width * 1.25);
+  it("agrandit nettement les cartes : la vignette de toujours (493 points)", () => {
+    expect(metrics.landscape.width).toBe(493);
+    expect(metrics.poster.width).toBeGreaterThanOrEqual(BASE.poster.width * 1.18);
   });
 
   it("garde les formats 16:9 et 2:3", () => expectFormatKept(metrics));
@@ -117,17 +118,17 @@ describe("grande taille (Netflix)", () => {
     expect(metrics.poster.height * FOCUS_SCALE + ROW_CHROME).toBeLessThan(SCREEN_HEIGHT - 2 * SAFE_Y);
   });
 
-  it("retire une colonne aux grilles", () => {
-    expect(metrics.gridColumns).toBe(5);
-    expect(gridPosterWidth(metrics.gridColumns)).toBeGreaterThan(gridPosterWidth(6));
+  it("retire deux colonnes aux grilles", () => {
+    expect(metrics.gridColumns).toBe(6);
+    expect(gridPosterWidth(metrics.gridColumns)).toBeGreaterThan(gridPosterWidth(8));
   });
 
   it("demande des images agrandies d'autant : la grande carte reste nette", () => {
     const tvos = cardArtworkFor({ landscapeWidth: 640, posterHeight: 480 }, "large");
-    expect(tvos).toEqual({ landscapeWidth: 832, posterHeight: 624 });
-    // Android TV (un pixel par point) : la grande vignette agrandie par le focus.
+    expect(tvos).toEqual({ landscapeWidth: 762, posterHeight: 572 });
+    // Android TV (un pixel par point, rien n'y grossit) : la grande vignette, à deux points près.
     const android = cardArtworkFor({ landscapeWidth: 412, posterHeight: 400 }, "large");
-    expect(android.landscapeWidth).toBeGreaterThanOrEqual(Math.floor(metrics.landscape.width * FOCUS_SCALE));
+    expect(android.landscapeWidth).toBeGreaterThanOrEqual(metrics.landscape.width - 3);
     expect(android.posterHeight).toBeGreaterThanOrEqual(Math.floor(metrics.poster.height * FOCUS_SCALE) - 8);
   });
 });
