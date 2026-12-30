@@ -2,6 +2,9 @@
 
 *Version française : [fr/install.md](fr/install.md).*
 
+> **On a phone, a tablet or a computer, you can do without this server**: the app connects straight to your Jellyfin
+> server. It is needed for the web app and, for now, for Apple TV and Android TV — [without-server.md](without-server.md).
+
 ## Which stack?
 
 | Stack | Contains | Choose it when |
@@ -150,8 +153,7 @@ nothing to configure. The administration's *Services › Database* card shows it
 
 Only use the apps (desktop, mobile, TV)? Set `TENTACLE_WEB_UI: "off"` in the `tentacle` service's `environment:`
 (the line is already there, commented out), then restart the container. The web client (`/`, its pages and files)
-then answers 404. What keeps working: the API and its sockets (`/api/…`, so every app), the LG TV client under
-`/tv` (an app of its own, served by this server), `/.well-known/` (the remote access test), the page the desktop
+then answers 404. What keeps working: the API and its sockets (`/api/…`, so every app), `/.well-known/` (the remote access test), the page the desktop
 app plays trailers through (`/yt-embed.html`) — and **the setup
 wizard, as long as setup is not finished**: set before the end, the option closes the web only afterwards.
 Invitation links keep working: they open a small sign-up page of the server, where your guest creates their
@@ -168,8 +170,8 @@ the web interface, turning it off from there would lock you out.
 To troubleshoot the web interface, set `TENTACLE_WEB_DEBUG: "on"` in the `tentacle` service's `environment:`
 (the line is already there, commented out), then restart the container. The web interface served by this server
 then shows a **DEBUG** button (also <kbd>F9</kbd>): a diagnostics panel (outgoing requests, playback state) and,
-with <kbd>N</kbd>, the *What's new* screen on demand. Only in a web browser: the desktop, mobile and TV apps and
-the LG TV client under `/tv` never get it. It adds no route to the server and shows no key or password.
+with <kbd>N</kbd>, the *What's new* screen on demand. Only in a web browser: the desktop, mobile and TV apps
+never get it. It adds no route to the server and shows no key or password.
 
 It is **off by default** on every image tag (`latest`, versions, `dev`). Every visitor of the web interface
 sees the button while it is on: turn it back off (remove the line, restart) once you are done — do not leave it

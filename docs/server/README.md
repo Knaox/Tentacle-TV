@@ -6,11 +6,16 @@
 > setup wizard has its page there (the wizard's “Need help?” links open it). The pages below are the
 > reference for maintainers and advanced setups.
 
+> **Do you need this server?** Not on a phone, a tablet or a computer: there, the Tentacle app connects straight to
+> your Jellyfin server. You need it for the web app, for Apple TV and Android TV (direct connection is coming
+> soon there), and for what Jellyfin does not do by itself: [without-server.md](without-server.md).
+
 Tentacle is a server you host yourself, next to (or together with) Jellyfin. Two Docker Compose stacks
 cover every case; a guided setup wizard does the rest in the browser.
 
 | I want… | Read |
 |---|---|
+| to use Tentacle **without** this server, or know what it adds | [without-server.md](without-server.md) |
 | to install Tentacle (and Jellyfin, if I don't have one yet) | [install.md](install.md) |
 | to run Tentacle on a Windows PC without Docker (Microsoft Store app) | [windows.md](windows.md) |
 | who may open the setup wizard, and why (threat model) | [setup-security.md](setup-security.md) |

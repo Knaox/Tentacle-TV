@@ -2,6 +2,10 @@
 
 *English version: [../install.md](../install.md).*
 
+> **Sur téléphone, tablette ou ordinateur, vous pouvez vous passer de ce serveur** : l'app se connecte directement à
+> votre serveur Jellyfin. Il est nécessaire pour l'app web et, pour l'instant, pour Apple TV et Android TV —
+> [without-server.md](without-server.md).
+
 ## Quelle pile ?
 
 | Pile | Contient | À choisir quand |
@@ -163,8 +167,7 @@ le moteur, le fichier, la taille et l'état.
 Vous n'utilisez que les applications (bureau, mobile, TV) ? Posez `TENTACLE_WEB_UI: "off"` dans `environment:` du
 service `tentacle` (la ligne y est déjà, en commentaire), puis redémarrez le conteneur. Le client web (`/`, ses
 pages et ses fichiers) répond alors 404. Ce qui continue : l'API et ses sockets (`/api/…`, donc toutes les
-applications), le client des TV LG sous `/tv` (une application à part entière, servie par ce serveur),
-`/.well-known/` (le test d'ouverture), la page par laquelle l'application de bureau lit les bandes-annonces
+applications), `/.well-known/` (le test d'ouverture), la page par laquelle l'application de bureau lit les bandes-annonces
 (`/yt-embed.html`) — et **l'assistant d'installation, tant que l'installation n'est pas
 finie** : posée avant la fin, l'option ne ferme le web qu'après. Les liens d'invitation marchent toujours : ils
 ouvrent une petite page d'inscription du serveur, où votre invité crée son compte, puis se connecte depuis les
@@ -182,7 +185,7 @@ Pour diagnostiquer l'interface web, posez `TENTACLE_WEB_DEBUG: "on"` dans `envir
 (la ligne y est déjà, en commentaire), puis redémarrez le conteneur. L'interface web servie par ce serveur montre
 alors un bouton **DEBUG** (aussi <kbd>F9</kbd>) : un panneau de diagnostic (requêtes sortantes, état de la
 lecture) et, par <kbd>N</kbd>, l'écran des *Nouveautés* à la demande. Dans un navigateur seulement : les
-applications de bureau, mobile et TV, et le client des TV LG sous `/tv`, ne l'ont jamais. Aucune route de plus
+applications de bureau, mobile et TV ne l'ont jamais. Aucune route de plus
 sur le serveur, aucune clé ni aucun mot de passe affichés.
 
 Il est **coupé par défaut**, sur toutes les étiquettes de l'image (`latest`, les versions, `dev`). Tant qu'il est
