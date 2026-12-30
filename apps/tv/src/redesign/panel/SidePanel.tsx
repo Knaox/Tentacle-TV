@@ -1,9 +1,11 @@
 import { memo, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { GlassSurface } from "../glass/GlassSurface";
-import { useOverlayArrival } from "../motion/useOverlayArrival";
-import { FOCUS_SCALES } from "../render/focusScale";
+import { useCoversPage } from "../motion/pageDepth";
+import { Rise, RiseGroup } from "../motion/rise";
+import { useEntrance } from "../motion/useMotion";
+import { RENDER } from "../render/renderProfile";
 import { OVERLAY_VEIL, type Skin } from "../skin/skin";
 import { SkinProvider, useSkin } from "../skin/SkinProvider";
 import { fonts, text } from "../theme/tokens";
@@ -14,10 +16,15 @@ import { fonts, text } from "../theme/tokens";
  * et un panneau plein sur Android TV ; un voile assombrit la page derrière.
  *
  * Il DESSINE seulement : la `Modal`, le focus piégé, le Retour et la sortie
- * restent à qui le monte (`motion/FadingModal`, le lecteur). Il glisse depuis
- * la droite à son montage. `children` occupe la hauteur restante : à lui de
- * défiler (`ScrollView`) s'il déborde. `skin` : la peau du titre concerné ;
- * sans elle, celle de la page.
+ * restent à qui le monte (`motion/FadingModal`, le lecteur). `children` occupe
+ * la hauteur restante : à lui de défiler (`ScrollView`) s'il déborde. `skin` :
+ * la peau du titre concerné ; sans elle, celle de la page.
+ *
+ * Il glisse depuis la droite à son montage, sur le ressort des panneaux ; son
+ * contenu le suit d'un pas, l'en-tête d'abord, et la page recule derrière
+ * (`PageBody`). Android TV : le glissement seul. Aucune découpe : le verre
+ * natif s'arrondit seul, et un masque d'arrondi coûtait une surface de sa
+ * taille tant qu'il était ouvert.
  */
 export interface SidePanelProps {
   title?: string;
@@ -32,8 +39,8 @@ export const SIDE_PANEL = { width: 720, inset: 24, radius: 44, padX: 32, padTop:
 /** La largeur offerte au contenu du volet. */
 export const SIDE_PANEL_INNER = SIDE_PANEL.width - 2 * SIDE_PANEL.padX;
 
-/** D'où il vient : de loin et sur un ressort sur Apple TV, de près ailleurs. */
-const SLIDE = FOCUS_SCALES ? 420 : 120;
+/** D'où il vient : du bord de l'écran, ou presque — jamais transparent en route. */
+const SLIDE = RENDER.travel ? 560 : SIDE_PANEL.width + SIDE_PANEL.inset;
 
 export const SidePanel = memo(function SidePanel({ skin, ...props }: SidePanelProps) {
   return skin ? <SkinProvider skin={skin}><Panel {...props} /></SkinProvider> : <Panel {...props} />;
@@ -41,19 +48,27 @@ export const SidePanel = memo(function SidePanel({ skin, ...props }: SidePanelPr
 
 function Panel({ title, note, header, children }: Omit<SidePanelProps, "skin">) {
   const skin = useSkin();
-  const { veil, body } = useOverlayArrival("x", SLIDE);
+  useCoversPage();
+  const come = useEntrance("sidePanel");
+  const shade = useEntrance("sideVeil");
+  const veil = useAnimatedStyle(() => ({ opacity: shade.value }));
+  const body = useAnimatedStyle(() => ({ transform: [{ translateX: SLIDE * (1 - come.value) }] }));
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, veil]} />
       <Animated.View style={[styles.place, body]}>
         <GlassSurface radius={SIDE_PANEL.radius} tone="strong" style={styles.panel}>
-          {header ?? (title ? (
-            <View style={styles.header}>
-              <Text style={[text.d2, { color: skin.ink }]} numberOfLines={2}>{title}</Text>
-              {note ? <Text style={[styles.note, { color: skin.ink3 }]}>{note}</Text> : null}
-            </View>
-          ) : null)}
-          <View style={styles.body}>{children}</View>
+          <RiseGroup delayMs={0} dy={0} dx={90} stepMs={40}>
+            <Rise index={0}>
+              {header ?? (title ? (
+                <View style={styles.header}>
+                  <Text style={[text.d2, { color: skin.ink }]} numberOfLines={2}>{title}</Text>
+                  {note ? <Text style={[styles.note, { color: skin.ink3 }]}>{note}</Text> : null}
+                </View>
+              ) : null)}
+            </Rise>
+            <Rise index={1} style={styles.body}>{children}</Rise>
+          </RiseGroup>
         </GlassSurface>
       </Animated.View>
     </View>
@@ -65,7 +80,6 @@ const styles = StyleSheet.create({
   place: { position: "absolute", right: SIDE_PANEL.inset, top: SIDE_PANEL.inset, bottom: SIDE_PANEL.inset, width: SIDE_PANEL.width },
   panel: {
     flex: 1,
-    overflow: "hidden",
     paddingHorizontal: SIDE_PANEL.padX,
     paddingTop: SIDE_PANEL.padTop,
     paddingBottom: SIDE_PANEL.padBottom,

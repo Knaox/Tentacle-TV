@@ -1,10 +1,8 @@
-import { memo, useEffect, useMemo, type ReactNode } from "react";
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from "react-native-reanimated";
+import { memo, useMemo, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { TV_MOTION } from "@tentacle-tv/theme";
 import { KeyHint } from "../controls/KeyHint";
-import { MOTION_ENABLED, springOf } from "../motion/motion";
+import { Rise, RiseGroup, type RiseOptions } from "../motion/rise";
 import { FlapSynopsis } from "../openRow/FlapSynopsis";
 import { useRemoteHints } from "../remote/remoteHints";
 import { useSkin } from "../skin/SkinProvider";
@@ -14,7 +12,6 @@ import type { HeroModel, HeroPress } from "./heroTypes";
 import { hintParts } from "./hintParts";
 import { MetaLine } from "./MetaLine";
 import { SCENE, sceneTitleSize } from "./sceneLayout";
-import { SCENE_RISE } from "./sceneMotion";
 
 /**
  * Ce que la SCÈNE écrit (artefact « Mue TV », `told`) : la raison dans la
@@ -22,8 +19,14 @@ import { SCENE_RISE } from "./sceneMotion";
  * deux lignes de résumé, ce que font OK et OK maintenu. Rien d'autre.
  *
  * Le texte change d'un coup avec le titre ; sur Apple TV, ses morceaux montent
- * l'un après l'autre (`SCENE_RISE`) pendant que l'image et la couleur fondent.
+ * l'un après l'autre (`motion/rise`) pendant que l'image et la couleur fondent :
+ * de plus loin quand la page arrive, de tout près d'un titre au suivant.
  */
+const ARRIVAL: RiseOptions = { delayMs: 60, dy: 34, stepMs: 42 };
+const NEXT: RiseOptions = { delayMs: 0, dy: 22, stepMs: 36 };
+/** Les morceaux du texte, au plus : ceux de la bande montent à leur suite. */
+export const SCENE_TEXT_PARTS = 5;
+
 const OK_LABEL: Record<HeroPress, string> = { play: "sceneResume", detail: "sceneDetails", request: "sceneRequest" };
 
 export const SceneText = memo(function SceneText({ hero }: { hero: HeroModel }) {
@@ -32,32 +35,23 @@ export const SceneText = memo(function SceneText({ hero }: { hero: HeroModel }) 
   const remote = useRemoteHints();
   const hints = useMemo(() => [{ key: "OK", label: t(OK_LABEL[hero.press]) }, hintParts(t(remote.holdForOptions))], [t, hero.press, remote]);
   const { reason, title, meta, synopsis } = hero;
+  // La page vient d'arriver tant qu'elle montre son premier titre.
+  const first = useRef(hero.id);
+  const arriving = first.current === hero.id;
+  if (!arriving) first.current = "";
   const lead = reason ? 1 : 0;
   return (
-    <View key={hero.id} style={styles.text}>
-      {reason ? <Rising order={0} style={styles.lead}><Text style={[styles.reason, { color: key }]} numberOfLines={1}>{reason}</Text></Rising> : null}
-      <Rising order={lead}><DisplayTitle width={SCENE.textWidth} max={sceneTitleSize(title)} lines={1}>{title}</DisplayTitle></Rising>
-      {meta.length > 0 ? <Rising order={lead + 1} style={styles.meta}><MetaLine items={meta} singleLine /></Rising> : null}
-      {synopsis ? <Rising order={lead + 2}><FlapSynopsis synopsis={synopsis} lines={2} width={SCENE.synopsisWidth} style={{ ...styles.synopsis, color: ink2 }} /></Rising> : null}
-      <Rising order={lead + 3} style={styles.hint}><KeyHint hints={hints} /></Rising>
-    </View>
+    <RiseGroup trigger={hero.id} {...(arriving ? ARRIVAL : NEXT)}>
+      <View style={styles.text}>
+        {reason ? <Rise index={0} style={styles.lead}><Text style={[styles.reason, { color: key }]} numberOfLines={1}>{reason}</Text></Rise> : null}
+        <Rise index={lead}><DisplayTitle width={SCENE.textWidth} max={sceneTitleSize(title)} lines={1}>{title}</DisplayTitle></Rise>
+        {meta.length > 0 ? <Rise index={lead + 1} style={styles.meta}><MetaLine items={meta} singleLine /></Rise> : null}
+        {synopsis ? <Rise index={lead + 2}><FlapSynopsis synopsis={synopsis} lines={2} width={SCENE.synopsisWidth} style={{ ...styles.synopsis, color: ink2 }} /></Rise> : null}
+        <Rise index={lead + 3} style={styles.hint}><KeyHint hints={hints} /></Rise>
+      </View>
+    </RiseGroup>
   );
 });
-
-const SPRING = springOf(TV_MOTION.spring.scroll);
-
-/** Un morceau du texte, qui monte à son tour quand le titre arrive ; posé d'emblée là où rien ne monte. */
-function Rising({ order, style, children }: { order: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  const reduced = useReducedMotion();
-  const rises = SCENE_RISE !== null && MOTION_ENABLED && !reduced;
-  const progress = useSharedValue(rises ? 0 : 1);
-  useEffect(() => {
-    if (rises && SCENE_RISE) progress.value = withDelay(order * SCENE_RISE.step, withSpring(1, SPRING));
-    // Une fois, à son montage : le texte se remonte avec chaque titre.
-  }, [rises, order, progress]);
-  const rise = useAnimatedStyle(() => ({ opacity: Math.min(1, progress.value), transform: [{ translateY: (SCENE_RISE?.dy ?? 0) * (1 - progress.value) }] }));
-  return rises ? <Animated.View style={[style, rise]}>{children}</Animated.View> : <View style={style}>{children}</View>;
-}
 
 const styles = StyleSheet.create({
   text: { width: SCENE.textWidth, alignItems: "flex-start" },

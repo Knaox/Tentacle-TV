@@ -77,7 +77,7 @@ export function useOpenedCard(): PageSections["opened"] | null {
 }
 
 /** Le ressort de la page qui défile : ce qui part avec elle le suit. */
-const WITH_PAGE = springOf(TV_MOTION.spring.scroll);
+const WITH_PAGE = springOf(TV_MOTION.spring.page);
 
 /** 0 : la section est à l'écran, ou à venir ; 1 : le focus est passé plus bas. `withPage` : au rythme du défilement, au lieu du fondu. */
 export function useSectionPassed(rank: number | undefined, withPage = false): SharedValue<number> {

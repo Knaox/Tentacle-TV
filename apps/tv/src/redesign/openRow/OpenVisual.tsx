@@ -7,8 +7,8 @@ import type { CardModel } from "../cards/cardTypes";
 import { useStageShown, useStageSound } from "../cards/trailerPreviewPort";
 import { Icon } from "../icons/Icon";
 import { skinOfPalette } from "../skin/artworkSkin";
-import { FOCUS_WHITE, skinColors } from "../skin/skin";
-import { SkinProvider } from "../skin/SkinProvider";
+import { FOCUS_WHITE } from "../skin/skin";
+import { SkinProvider, useSkinColors } from "../skin/SkinProvider";
 import { text } from "../theme/tokens";
 import { OpenFlap } from "./OpenFlap";
 import { flapIn } from "./openMotion";
@@ -45,6 +45,7 @@ export const OpenVisual = memo(function OpenVisual({ card, metrics, open, watch,
   const delta = width - posterWidth;
   const reduced = useReducedMotion();
   const skin = useMemo(() => skinOfPalette(card.palette), [card.palette]);
+  const { bg2 } = useSkinColors(skin);
   // La face ne s'efface que là où la scène montre sa vidéo : la scène coupée, elle revient à la même image.
   const stage = useStageShown(1);
   const reveal = useSharedValue(0);
@@ -65,7 +66,7 @@ export const OpenVisual = memo(function OpenVisual({ card, metrics, open, watch,
     <SkinProvider skin={skin}>
       <Animated.View style={[StyleSheet.absoluteFill, face]}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.clip, round, edge]}>
-          <Animated.View style={[StyleSheet.absoluteFill, styles.clip, round, { backgroundColor: skinColors(skin).bg2 }, still]}>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.clip, round, { backgroundColor: bg2 }, still]}>
             <View style={[styles.poster, { width: posterWidth, height }]}>
               <OpenPoster card={card} width={posterWidth} height={height} focused={focused} />
             </View>

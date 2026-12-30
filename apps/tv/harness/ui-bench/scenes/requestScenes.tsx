@@ -7,7 +7,7 @@ import { REQUESTS_DOCK_HEIGHT, REQUESTS_DOCK_KEY, RequestsDock } from "../../../
 import { REQUESTS_CLOSE_KEY, RequestsPanelView } from "../../../src/redesign/requests/RequestsPanelView";
 import { HomeView } from "../../../src/redesign/screens/home/HomeView";
 import { colors, fonts } from "../../../src/redesign/theme/tokens";
-import { requestItemModel, requestsCountText, requestsDockModel } from "../../../src/redesignWiring/vigie/requestModels";
+import { requestItemModel, requestsCountText } from "../../../src/redesignWiring/vigie/requestModels";
 import { RequestsPanel } from "../../../src/redesignWiring/vigie/RequestsPanel";
 import type { BenchData } from "../data/benchData";
 import { benchNav } from "../data/navModels";
@@ -37,10 +37,9 @@ function Home({ data, titles, expanded }: { data: BenchData; titles: MyTitle[] |
     const items = heroItems(data);
     return items[0] ? heroOf(data, items[0], { items }) : null;
   }, [data]);
-  const dock = requestsDockModel(titles, t);
   const nav = {
     ...benchNav(data, "Home", { expanded, libraries: data.snapshot.libraries.length }),
-    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock model={dock} /> },
+    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock label={t("requests:dockLabel")} count={titles?.length ?? 0} /> },
   };
   return (
     <HomeView nav={nav} hero={hero} rows={rows} />

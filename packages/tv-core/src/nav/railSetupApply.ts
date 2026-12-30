@@ -1,5 +1,5 @@
 import { FAMILY_MAX_PROFILES } from "@tentacle-tv/shared";
-import { RAIL_SETUP_CONTINUE_KEY, RAIL_SETUP_SKIP_KEY, railSetupMoveKey, railSetupRowKey } from "./railSetupScreen";
+import { RAIL_SETUP_CONTINUE_KEY, RAIL_SETUP_SKIP_KEY, railSetupRowKey } from "./railSetupScreen";
 
 /**
  * L'ÉTAPE DU PROPRIÉTAIRE de la préconfiguration : « Appliquer aussi à
@@ -79,7 +79,7 @@ export const RAIL_SETUP_MAX_ROWS = 100;
  * cible de la page y vaut, jamais celui qui l'a ouverte.
  */
 export function railSetupGuardedKeys(): string[] {
-  const rows = Array.from({ length: RAIL_SETUP_MAX_ROWS }, (_, slot) => [railSetupRowKey(slot), railSetupMoveKey(slot)]).flat();
+  const rows = Array.from({ length: RAIL_SETUP_MAX_ROWS }, (_, slot) => railSetupRowKey(slot));
   const tiles = Array.from({ length: FAMILY_MAX_PROFILES }, (_, index) => railSetupApplyTileKey(index));
   return [...rows, RAIL_SETUP_CONTINUE_KEY, RAIL_SETUP_SKIP_KEY, ...tiles, RAIL_SETUP_APPLY_CONFIRM_KEY, RAIL_SETUP_APPLY_DECLINE_KEY];
 }

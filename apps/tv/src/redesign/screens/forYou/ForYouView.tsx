@@ -9,6 +9,7 @@ import type { HeroModel } from "../../hero/heroTypes";
 import { SCENE } from "../../hero/sceneLayout";
 import { SceneBackground, SceneProvider } from "../../hero/SceneProvider";
 import { useRowsAfterScene } from "../../hero/useRowsAfterScene";
+import { PageBody } from "../../motion/PageBody";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenCardPage, useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { OpenRowSection } from "../../openRow/OpenRowSection";
@@ -93,52 +94,54 @@ export const ForYouView = memo(function ForYouView({
         {status ? (
           <StatusPanel {...status} />
         ) : (
-          <RowStageProvider>
-            <OpenCardPage>
-              <ScrollView
-                ref={scrollRef}
-                style={styles.fill}
-                contentContainerStyle={scrollContent}
-                showsVerticalScrollIndicator={false}
-                onLayout={onViewportLayout}
-                onScroll={onScroll}
-                scrollEventThrottle={32}
-              >
-                {hero ? <HeroScene hero={hero} onPress={onPressHero} onLongPress={onLongPressHero} /> : null}
-                {notice ? (
-                  <View style={styles.notice}>
-                    <ForYouNotice notice={notice} width={NOTICE_WIDTH} />
-                  </View>
-                ) : null}
-                {time ? (
-                  released > 0 ? (
-                    <TimeBudget model={time} rank={TIME_RANK} onLayout={sectionLayout("time", ["time", TIME_PICK_ROW])} onPressPick={onPressPick} onLongPressPick={onLongPressPick} />
-                  ) : (
-                    <View style={styles.time} />
-                  )
-                ) : null}
-                <PageRows
-                  rows={shelves}
-                  firstRank={FIRST_SHELF}
-                  limit={released - 1}
-                  heightOf={heightOf}
-                  render={(shelf, rank, index) => (
-                    <Shelf
-                      shelf={shelf}
-                      rank={rank}
-                      stageRank={index}
-                      metrics={metrics}
-                      filterLabel={index === 0 && filter ? filter.label : undefined}
-                      onRemoveFilter={onRemoveFilter}
-                      onLayout={sectionLayout(shelf.key, index === 0 ? [shelf.key, "filter"] : [shelf.key])}
-                      onPressCard={onPressCard}
-                      onLongPressCard={onLongPressCard}
-                    />
-                  )}
-                />
-              </ScrollView>
-            </OpenCardPage>
-          </RowStageProvider>
+          <PageBody pushed={nav.expanded}>
+            <RowStageProvider>
+              <OpenCardPage>
+                <ScrollView
+                  ref={scrollRef}
+                  style={styles.fill}
+                  contentContainerStyle={scrollContent}
+                  showsVerticalScrollIndicator={false}
+                  onLayout={onViewportLayout}
+                  onScroll={onScroll}
+                  scrollEventThrottle={32}
+                >
+                  {hero ? <HeroScene hero={hero} onPress={onPressHero} onLongPress={onLongPressHero} /> : null}
+                  {notice ? (
+                    <View style={styles.notice}>
+                      <ForYouNotice notice={notice} width={NOTICE_WIDTH} />
+                    </View>
+                  ) : null}
+                  {time ? (
+                    released > 0 ? (
+                      <TimeBudget model={time} rank={TIME_RANK} onLayout={sectionLayout("time", ["time", TIME_PICK_ROW])} onPressPick={onPressPick} onLongPressPick={onLongPressPick} />
+                    ) : (
+                      <View style={styles.time} />
+                    )
+                  ) : null}
+                  <PageRows
+                    rows={shelves}
+                    firstRank={FIRST_SHELF}
+                    limit={released - 1}
+                    heightOf={heightOf}
+                    render={(shelf, rank, index) => (
+                      <Shelf
+                        shelf={shelf}
+                        rank={rank}
+                        stageRank={index}
+                        metrics={metrics}
+                        filterLabel={index === 0 && filter ? filter.label : undefined}
+                        onRemoveFilter={onRemoveFilter}
+                        onLayout={sectionLayout(shelf.key, index === 0 ? [shelf.key, "filter"] : [shelf.key])}
+                        onPressCard={onPressCard}
+                        onLongPressCard={onLongPressCard}
+                      />
+                    )}
+                  />
+                </ScrollView>
+              </OpenCardPage>
+            </RowStageProvider>
+          </PageBody>
         )}
         <NavRail {...nav} />
       </View>

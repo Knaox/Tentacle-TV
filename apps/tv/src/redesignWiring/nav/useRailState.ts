@@ -6,7 +6,6 @@ import {
 } from "@tentacle-tv/tv-core";
 import { switchProfile } from "../../auth/profileSession";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
-import { useRailPinning } from "../../components/nav/railPinning";
 import { returnToSearchBar } from "../../components/search/searchBarReturn";
 import { goToRailPage, railRouteOf } from "../../platform/tvos/back/railNavigate";
 import type { RailArrange } from "./useRailArrange";
@@ -81,8 +80,7 @@ export interface RailActionHooks {
 
 /**
  * OK et appui long sur une entrée du rail. La décision est dans tv-core
- * (`nav/railSelect`) ; on l'applique : poser l'entrée qu'on déplace, tout
- * afficher, revenir à la barre de recherche (`returnToSearchBar`, partagé avec
+ * (`nav/railSelect`) ; on l'applique : revenir à la barre de recherche (`returnToSearchBar`, partagé avec
  * Android TV), rendre la page à son contenu (`onReselect`, sinon
  * `focusContent`), ou aller à une autre page (`goToRailPage`) — la page
  * d'arrivée prend son entrée, rail replié (`useEntryFocus`) ; ou, sur
@@ -93,16 +91,15 @@ export function useRailActions(
   railKey: string,
   focus: FocusStore,
   focusContent: () => void,
-  arrange: Pick<RailArrange, "openMenu" | "dropIfMoving" | "isMoving">,
+  arrange: Pick<RailArrange, "openMenu">,
   hooks: RailActionHooks = {},
 ): RailActions {
   const { data: libraries } = useLibraries();
-  const pinning = useRailPinning();
   const librariesRef = useRef(libraries);
   librariesRef.current = libraries;
   const hooksRef = useRef(hooks);
   hooksRef.current = hooks;
-  const { openMenu, dropIfMoving, isMoving } = arrange;
+  const { openMenu } = arrange;
   const { storage } = useTentacleConfig();
   const queryClient = useQueryClient();
   const jfClient = useJellyfinClient();
@@ -112,13 +109,6 @@ export function useRailActions(
       const libraryName = (libraryId: string) => librariesRef.current?.find((library: Library) => library.Id === libraryId)?.Name ?? "";
       const apply = (decision: RailSelect): void => {
         switch (decision.kind) {
-          case "drop":
-            dropIfMoving();
-            return;
-          case "showAll":
-            pinning.showAll();
-            focus.claim(decision.focus);
-            return;
           case "switchProfile":
             void switchProfile({ jfClient, storage, queryClient });
             return;
@@ -134,16 +124,16 @@ export function useRailActions(
             return;
         }
       };
-      apply(railSelect({ key, activeKey: railKey, moving: isMoving() }));
+      apply(railSelect({ key, activeKey: railKey }));
     },
-    [focus, focusContent, pinning, railKey, dropIfMoving, isMoving, jfClient, storage, queryClient],
+    [focusContent, railKey, jfClient, storage, queryClient],
   );
 
   const onLongPress = useCallback(
     (key: string) => {
-      if (canOpenRailMenu(key, isMoving())) openMenu(key);
+      if (canOpenRailMenu(key)) openMenu(key);
     },
-    [openMenu, isMoving],
+    [openMenu],
   );
 
   return { onSelect, onLongPress };

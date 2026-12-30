@@ -49,9 +49,3 @@ export interface SceneDrift {
   scale: number;
   shift: number;
 }
-
-/** L'arrivée du texte (`rise`) : chaque morceau monte de `dy`, `step` ms après le précédent. */
-export interface SceneRise {
-  dy: number;
-  step: number;
-}

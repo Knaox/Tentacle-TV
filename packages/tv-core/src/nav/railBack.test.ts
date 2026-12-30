@@ -4,7 +4,7 @@ import { resolveBack } from "./backResolve";
 import { RAIL_PROFILE_FOCUS_KEY, railEntryTarget, railScreenBackLayers, type RailBackState } from "./railBack";
 
 const page = (overrides: Partial<RailBackState> = {}): RailBackState => ({
-  railPage: true, railFocused: false, onProfile: false, moving: false, menuOpen: false, ...overrides,
+  railPage: true, railFocused: false, onProfile: false, menuOpen: false, ...overrides,
 });
 
 describe("railScreenBackLayers — Retour sur un écran à rail", () => {
@@ -25,15 +25,14 @@ describe("railScreenBackLayers — Retour sur un écran à rail", () => {
     expect(resolveBack(railScreenBackLayers(page({ railPage: false, railFocused: true })), { pushed: true })).toEqual({ kind: "pop" });
   });
 
-  it("un déplacement ou le menu d'une entrée passent avant tout", () => {
-    expect(resolveBack(railScreenBackLayers(page({ railFocused: true, moving: true })), { pushed: false })).toMatchObject({ action: "cancelMove" });
+  it("le menu d'une entrée passe avant tout", () => {
     expect(resolveBack(railScreenBackLayers(page({ railFocused: true, menuOpen: true })), { pushed: false })).toMatchObject({ action: "closeMenu" });
     expect(resolveBack(railScreenBackLayers(page({ railPage: false, menuOpen: true })), { pushed: true })).toMatchObject({ action: "closeMenu" });
   });
 
-  it("les cinq couches, dans l'ordre d'inscription", () => {
+  it("les quatre couches, dans l'ordre d'inscription", () => {
     expect(railScreenBackLayers(page()).map((spec) => [spec.id, spec.kind])).toEqual([
-      ["rowStart", "page"], ["openRail", "page"], ["toProfile", "rail"], ["cancelMove", "menu"], ["closeMenu", "menu"],
+      ["rowStart", "page"], ["openRail", "page"], ["toProfile", "rail"], ["closeMenu", "menu"],
     ]);
   });
 });

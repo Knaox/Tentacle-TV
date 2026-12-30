@@ -9,7 +9,7 @@ import { HomeView } from "../../../src/redesign/screens/home/HomeView";
 import { colors } from "../../../src/redesign/theme/tokens";
 import { absentOf } from "../../../src/redesignWiring/vigie/absentStates";
 import type { ArrivalReading } from "../../../src/redesignWiring/vigie/arrivalModels";
-import { requestItemModel, requestsCountText, requestsDockModel } from "../../../src/redesignWiring/vigie/requestModels";
+import { requestItemModel, requestsCountText } from "../../../src/redesignWiring/vigie/requestModels";
 import { t as tf } from "../data/absentModels";
 import { benchMine, t } from "../data/arrivalModels";
 import type { BenchData } from "../data/benchData";
@@ -134,10 +134,9 @@ export function LiveHome({ data, titles, reading, expanded }: { data: BenchData;
     const items = heroItems(data);
     return items[0] ? heroOf(data, items[0], { items }) : null;
   }, [data]);
-  const dock = requestsDockModel(titles, t, reading);
   const nav = {
     ...benchNav(data, "Home", { expanded, libraries: data.snapshot.libraries.length }),
-    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock model={dock} /> },
+    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock label={t("requests:dockLabel")} count={titles.length} /> },
   };
   return <HomeView nav={nav} hero={hero} rows={rows} />;
 }

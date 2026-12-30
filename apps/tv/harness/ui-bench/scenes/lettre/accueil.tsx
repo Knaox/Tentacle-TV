@@ -21,7 +21,7 @@ const row = (key: string, title: string, ids: readonly string[]): HomeRowModel =
 /** Une vignette 16:9 (`wide(…)`) : son image, son titre, sa ligne. */
 const wide = (id: string, title: string, subtitle: string): CardModel => ({ ...card(id), title, subtitle, landscapeUri: demoImage(id), progress: undefined });
 
-const homeRows = (): HomeRowModel[] => [
+export const ROWS: HomeRowModel[] = [
   row("library:films", "Derniers films", DEMO_LISTS.latestFilms),
   row("library:courts", "Derniers courts métrages", DEMO_LISTS.latestShorts),
   row("watchlist", "Ma liste", DEMO_LISTS.homeList),
@@ -39,10 +39,11 @@ const homeRows = (): HomeRowModel[] => [
   },
 ];
 
-function Home({ index = 0 }: { index?: number }) {
-  const items = DEMO.list("resume");
-  const hero = heroOf(DEMO, items[index], { items });
-  return <HomeView nav={demoNav("Home")} hero={hero} rows={homeRows()} onPressHero={HOLD} onLongPressHero={HOLD} onLongPressCard={HOLD} />;
+const RESUME = DEMO.list("resume");
+export const HERO = heroOf(DEMO, RESUME[0], { items: RESUME });
+
+function Home() {
+  return <HomeView nav={demoNav("Home")} hero={HERO} rows={ROWS} onPressHero={HOLD} onLongPressHero={HOLD} onLongPressCard={HOLD} />;
 }
 
 /** Les raisons de l'artefact, sur trois titres de la rangée. */

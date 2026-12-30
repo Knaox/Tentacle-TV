@@ -5,16 +5,19 @@ import { CardFrame } from "../cards/CardFrame";
 import { CardShell } from "../cards/CardShell";
 import { useCardFocused } from "../cards/useCardFocused";
 import { ProgressBar } from "../controls/ProgressBar";
+import { Rise, RiseGroup } from "../motion/rise";
 import { useSkin } from "../skin/SkinProvider";
 import { fonts } from "../theme/tokens";
 import type { HeroStripItem } from "./heroTypes";
 import { STRIP } from "./sceneLayout";
+import { SCENE_TEXT_PARTS } from "./SceneText";
 
 /**
  * La BANDE au bas de la scène (artefact « Mue TV », `.stl`) : cinq vignettes au
  * plus, leur nom et ce qu'il en reste. Chacune est une cible, comme une carte
  * (`CardShell`) : la scène montre celle qui a le focus (tv-core
- * `hero/heroStrip.ts`), OK la lance, OK maintenu ouvre ses options.
+ * `hero/heroStrip.ts`), OK la lance, OK maintenu ouvre ses options. Quand la page
+ * arrive, elles montent l'une après l'autre, à la suite du texte (Apple TV).
  */
 export interface SceneStripProps {
   items: readonly HeroStripItem[];
@@ -26,11 +29,15 @@ export interface SceneStripProps {
 
 export const SceneStrip = memo(function SceneStrip({ items, onPress, onLongPress, onFocus }: SceneStripProps) {
   return (
-    <View style={styles.line}>
-      {items.map((item, index) => (
-        <Tile key={item.id} item={item} index={index} onPress={onPress} onLongPress={onLongPress} onFocus={onFocus} />
-      ))}
-    </View>
+    <RiseGroup>
+      <View style={styles.line}>
+        {items.map((item, index) => (
+          <Rise key={item.id} index={SCENE_TEXT_PARTS + index}>
+            <Tile item={item} index={index} onPress={onPress} onLongPress={onLongPress} onFocus={onFocus} />
+          </Rise>
+        ))}
+      </View>
+    </RiseGroup>
   );
 });
 

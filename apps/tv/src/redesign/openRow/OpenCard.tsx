@@ -10,7 +10,7 @@ import { useForcedFocusKey } from "../focus/focusPreview";
 import { useFocusProgress } from "../focus/useFocusProgress";
 import { motionTo } from "../motion/motion";
 import { skinOfPalette } from "../skin/artworkSkin";
-import { skinColors } from "../skin/skin";
+import { useSkinColors } from "../skin/SkinProvider";
 import { OpenFrame } from "./OpenFrame";
 import { liftAt, openTo } from "./openMotion";
 import { OpenPoster } from "./OpenPoster";
@@ -79,7 +79,7 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
   const lift = useFocusProgress(focused);
   const poster = useAnimatedStyle(() => ({ opacity: open.value < HANDOVER ? 1 : 0, transform: liftAt(lift.value, width + delta * open.value) }));
   const body = useAnimatedStyle(() => ({ transform: liftAt(lift.value, width + delta * open.value) }));
-  const bg = useMemo(() => skinColors(skinOfPalette(card.palette)).bg2, [card.palette]);
+  const { bg2 } = useSkinColors(useMemo(() => skinOfPalette(card.palette), [card.palette]));
   return (
     <Animated.View collapsable={false} style={[{ width }, cell, focused && styles.front]}>
       <CardShell
@@ -91,7 +91,7 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
         onTargetFocusChange={onTargetFocusChange}
         accessibilityLabel={card.title}
         frame={
-          <Animated.View style={[styles.poster, { width, height, borderRadius: posterRadius, backgroundColor: bg }, poster]}>
+          <Animated.View style={[styles.poster, { width, height, borderRadius: posterRadius, backgroundColor: bg2 }, poster]}>
             <OpenPoster card={card} width={width} height={height} focused={focused} />
           </Animated.View>
         }

@@ -11,6 +11,7 @@ import type { HeroModel } from "../../hero/heroTypes";
 import { SCENE } from "../../hero/sceneLayout";
 import { SceneBackground, SceneProvider } from "../../hero/SceneProvider";
 import { useRowsAfterScene } from "../../hero/useRowsAfterScene";
+import { PageBody } from "../../motion/PageBody";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenCardPage, useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { OpenRowSection } from "../../openRow/OpenRowSection";
@@ -100,40 +101,42 @@ export const HomeView = memo(function HomeView({
           {holdFocus ? null : status ? (
             <StatusPanel {...status} />
           ) : (
-            <RowStageProvider>
-              <OpenCardPage>
-                <ScrollView
-                  ref={scrollRef}
-                  style={styles.fill}
-                  contentContainerStyle={scrollContent}
-                  showsVerticalScrollIndicator={false}
-                  onLayout={onViewportLayout}
-                  onScroll={handleScroll}
-                  scrollEventThrottle={32}
-                >
-                  {hero ? <HeroScene hero={hero} onPress={onPressHero} onLongPress={onLongPressHero} /> : null}
-                  <PageRows
-                    rows={rows}
-                    firstRank={FIRST_ROW}
-                    limit={limit}
-                    heightOf={heightOf}
-                    render={(row, rank, index) => (
-                      <HomeRow
-                        row={row}
-                        rank={rank}
-                        stageRank={index}
-                        metrics={metrics}
-                        filterLabel={filter && row.key === filterRowKey ? filter.label : undefined}
-                        onLayout={sectionLayout(row.key, row.key === filterRowKey ? [row.key, "filter"] : [row.key])}
-                        onRemoveFilter={onRemoveFilter}
-                        onPressCard={onPressCard}
-                        onLongPressCard={onLongPressCard}
-                      />
-                    )}
-                  />
-                </ScrollView>
-              </OpenCardPage>
-            </RowStageProvider>
+            <PageBody pushed={nav.expanded}>
+              <RowStageProvider>
+                <OpenCardPage>
+                  <ScrollView
+                    ref={scrollRef}
+                    style={styles.fill}
+                    contentContainerStyle={scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    onLayout={onViewportLayout}
+                    onScroll={handleScroll}
+                    scrollEventThrottle={32}
+                  >
+                    {hero ? <HeroScene hero={hero} onPress={onPressHero} onLongPress={onLongPressHero} /> : null}
+                    <PageRows
+                      rows={rows}
+                      firstRank={FIRST_ROW}
+                      limit={limit}
+                      heightOf={heightOf}
+                      render={(row, rank, index) => (
+                        <HomeRow
+                          row={row}
+                          rank={rank}
+                          stageRank={index}
+                          metrics={metrics}
+                          filterLabel={filter && row.key === filterRowKey ? filter.label : undefined}
+                          onLayout={sectionLayout(row.key, row.key === filterRowKey ? [row.key, "filter"] : [row.key])}
+                          onRemoveFilter={onRemoveFilter}
+                          onPressCard={onPressCard}
+                          onLongPressCard={onLongPressCard}
+                        />
+                      )}
+                    />
+                  </ScrollView>
+                </OpenCardPage>
+              </RowStageProvider>
+            </PageBody>
           )}
           <NavRail {...nav} />
         </ScreenReveal>
