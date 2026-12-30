@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { OPEN_CARD_HEIGHT } from "../cards/openCard";
 import { RENDER_PROFILES, renderProfileOf } from "./renderProfile";
 
 describe("le profil de rendu", () => {
@@ -12,7 +13,7 @@ describe("le profil de rendu", () => {
       halos: "svg",
       lights: "svg",
       svgBlur: "points",
-      cardArtwork: { landscapeWidth: 640, posterHeight: 480 },
+      cardArtwork: { landscapeWidth: 640, posterHeight: 640 },
       stagedRows: false,
       recycleResultCards: false,
       holdUnderPanels: false,
@@ -50,15 +51,19 @@ describe("le profil de rendu", () => {
     expect(android.nativeRecede).toBe(true);
   });
 
-  it("demande sur Android TV les images des cartes à leur plus grande taille d'affichage, focus compris", () => {
-    const { cardArtwork } = renderProfileOf("androidtv");
-    const focused = (points: number) => Math.ceil(points * 1.08);
-    // La plus grande vignette (380 points), la plus grande affiche (grille de 6 : 366).
-    expect(cardArtwork.landscapeWidth).toBeGreaterThanOrEqual(focused(380));
-    expect(cardArtwork.posterHeight).toBeGreaterThanOrEqual(focused(366));
-    // Et pas un pixel de plus que le pas suivant.
-    expect(cardArtwork.landscapeWidth).toBeLessThan(focused(380) + 8);
-    expect(cardArtwork.posterHeight).toBeLessThan(focused(366) + 8);
+  it("demande les images des cartes d'après leur taille à l'écran : ni étirées, ni bien plus grandes", () => {
+    const poster = OPEN_CARD_HEIGHT.normal;
+    const landscape = 414; // `TV_STAGE.card.landscape`
+    // Android TV : un pixel par point, un vingtième de marge.
+    const android = renderProfileOf("androidtv").cardArtwork;
+    expect(android.posterHeight).toBeGreaterThanOrEqual(poster);
+    expect(android.posterHeight).toBeLessThanOrEqual(poster * 1.05);
+    expect(android.landscapeWidth).toBeGreaterThanOrEqual(landscape);
+    expect(android.landscapeWidth).toBeLessThanOrEqual(landscape * 1.05);
+    // Apple TV 4K : au moins les trois quarts de ses deux pixels par point.
+    const tvos = renderProfileOf("tvos").cardArtwork;
+    expect(tvos.posterHeight).toBeGreaterThanOrEqual(poster * 2 * 0.75);
+    expect(tvos.landscapeWidth).toBeGreaterThanOrEqual(landscape * 2 * 0.75);
   });
 
   it("rend le profil le plus sobre à une plateforme inconnue", () => {
