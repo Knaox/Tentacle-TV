@@ -36,6 +36,17 @@ export function flightPose(box: FlightBox, art: FlightBox): FlightPose {
   };
 }
 
+/**
+ * Où l'image d'une page RENTRE quand on la quitte : la carte d'où elle vient.
+ * Une page qui en REMPLACE une autre (la suite de fiches, `nav/detailChain`)
+ * garde la carte de celle-ci : la sienne est partie avec la page remplacée, et
+ * Retour ramène avant la première fiche. `replaced` : la carte de la page
+ * remplacée (nulle : elle n'en avait pas) ; absente : la page s'empile.
+ */
+export function flightHome(own: FlightBox | null, replaced?: FlightBox | null): FlightBox | null {
+  return replaced === undefined ? own : replaced;
+}
+
 /** Le repère que lit la transition native au retour (`TentaclePageFlight.m`) : où rentrer. */
 export const artMark = (flight: FlightBox): string =>
   `page:art:${[flight.x, flight.y, flight.width, flight.height].map((v) => Math.round(v)).join(",")}`;
