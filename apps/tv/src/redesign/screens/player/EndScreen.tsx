@@ -100,8 +100,8 @@ function Stars({ focused, score }: { focused: boolean; score: number }) {
 const styles = StyleSheet.create({
   column: { position: "absolute", left: PLAYER_EDGE, bottom: 84, width: TEXT_WIDTH },
   kicker: { ...fonts.text[650], fontSize: 30, lineHeight: 43, marginBottom: 14 },
-  overview: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 26, maxWidth: 952 },
-  actions: { flexDirection: "row", gap: ACTIONS_GAP, marginTop: 36 },
+  overview: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 25, maxWidth: 952 },
+  actions: { flexDirection: "row", gap: ACTIONS_GAP, marginTop: 37 },
   rating: { flexDirection: "row", alignItems: "center", gap: 26, marginTop: 64 },
   ask: { ...fonts.text[500], fontSize: 28, lineHeight: 40 },
   stars: { height: 76, borderRadius: 38, borderCurve: "circular", paddingHorizontal: 34, justifyContent: "center" },

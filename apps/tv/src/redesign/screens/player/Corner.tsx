@@ -60,5 +60,5 @@ const styles = StyleSheet.create({
   corner: { position: "absolute", ...CORNER },
   box: { width: CORNER_BOX_INNER + 2 * PAD, padding: PAD, borderRadius: 40, borderCurve: "circular", backgroundColor: PLAYER.bg1 },
   body: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 12, color: PLAYER.ink2 },
-  status: { ...fonts.text[500], fontSize: 25, lineHeight: 36, marginTop: 8, color: PLAYER.ink3 },
+  status: { ...fonts.text[500], fontSize: 25, lineHeight: 35, marginTop: 8, color: PLAYER.ink3 },
 });

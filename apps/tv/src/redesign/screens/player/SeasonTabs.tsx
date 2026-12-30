@@ -53,7 +53,7 @@ export const SeasonTabs = memo(function SeasonTabs({
 });
 
 const styles = StyleSheet.create({
-  strip: { flexGrow: 0, marginTop: -4, marginHorizontal: -SIDE_PANEL.padX },
+  strip: { flexGrow: 0, marginTop: -3, marginHorizontal: -SIDE_PANEL.padX },
   // La marge du haut et du bas : une pastille focalisée grandit d'un rien.
   content: { gap: 16, paddingHorizontal: SIDE_PANEL.padX + 20, paddingTop: 4, paddingBottom: 22 },
 });

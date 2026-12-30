@@ -1,9 +1,10 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { useMotion } from "../../motion/useMotion";
 import { DisplayTitle } from "../../text/DisplayTitle";
+import { fitTitleLines } from "../../text/fitTitle";
 import { fonts } from "../../theme/tokens";
 import { wallClock } from "./formatClock";
 import { TIMELINE_WIDTH } from "./playerLayout";
@@ -24,6 +25,8 @@ import { PLAYER, shade } from "./surfaces";
 const CLOCK_MS = 20_000;
 /** Ce que l'heure de fin prend à droite, espace compris. */
 const END_WIDTH = 288;
+const TITLE_WIDTH = TIMELINE_WIDTH - END_WIDTH;
+const TITLE = 62;
 const LINE = 40;
 
 /** Une heure comme la dit la langue : « 22 h 14 », « 10:14 PM ». */
@@ -73,13 +76,15 @@ export const OsdTitle = memo(function OsdTitle({ media, remaining, shown, clear 
   const end = useEnd(remaining, shown);
   const [widths, setWidths] = useState({ title: 0, end: 0 });
   const measure = (side: "title" | "end") => (width: number) => setWidths((was) => (was[side] === width ? was : { ...was, [side]: width }));
+  // Au-dessus d'un titre de deux lignes, l'épisode monte là où le voile est plus clair : il s'écrit alors à l'encre vive.
+  const high = useMemo(() => fitTitleLines(media.title, TITLE, TITLE_WIDTH, 2).lines.length > 1, [media.title]);
   const overTitle = clear !== undefined && clear.from < widths.title;
   const overEnd = clear !== undefined && clear.to > TIMELINE_WIDTH - widths.end;
   return (
     <View style={styles.row} pointerEvents="none">
       <Side hidden={overTitle} onWidth={measure("title")}>
-        {media.subtitle ? <Text style={[styles.line, styles.subtitle]} numberOfLines={1}>{media.subtitle}</Text> : null}
-        <DisplayTitle max={62} width={TIMELINE_WIDTH - END_WIDTH}>{media.title}</DisplayTitle>
+        {media.subtitle ? <Text style={[styles.line, styles.subtitle, high && styles.high]} numberOfLines={1}>{media.subtitle}</Text> : null}
+        <DisplayTitle max={TITLE} width={TITLE_WIDTH}>{media.title}</DisplayTitle>
       </Side>
       <Side hidden={overEnd} onWidth={measure("end")}>
         {end !== null ? <Text style={[styles.line, styles.end]}>{t("timeEnd", { time: clockTime(end, i18n.language) })}</Text> : null}
@@ -93,5 +98,6 @@ const styles = StyleSheet.create({
   // Le halo ne se voit que sur une image claire, où cette teinte se perdrait.
   line: { ...fonts.text[500], fontSize: 28, lineHeight: LINE, color: PLAYER.ink3, textShadowColor: shade(0.6), textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } },
   end: { fontVariant: ["tabular-nums"], textAlign: "right" },
-  subtitle: { maxWidth: TIMELINE_WIDTH - END_WIDTH },
+  subtitle: { maxWidth: TITLE_WIDTH },
+  high: { color: PLAYER.ink },
 });

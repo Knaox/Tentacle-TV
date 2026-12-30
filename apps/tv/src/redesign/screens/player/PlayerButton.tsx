@@ -81,6 +81,7 @@ function Face({ icon, text, floating = false, countdown, focused }: PlayerButton
 const styles = StyleSheet.create({
   face: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14 },
   labelled: { paddingHorizontal: 34 },
-  label: { ...fonts.text[650], fontSize: 28 },
+  // La boîte d'un texte s'arrondit au point du dessus : ce point se rend, sinon il pousse toute la rangée.
+  label: { ...fonts.text[650], fontSize: 28, marginRight: -1 },
   clip: { overflow: "hidden" },
 });

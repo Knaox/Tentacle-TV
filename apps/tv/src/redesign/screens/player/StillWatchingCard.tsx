@@ -82,6 +82,7 @@ function CountdownBar({ remainingMs, totalMs }: { remainingMs: number; totalMs: 
 
 const styles = StyleSheet.create({
   track: { height: 6, marginTop: 22, borderRadius: 3, overflow: "hidden", backgroundColor: white(0.26) },
-  fill: { ...StyleSheet.absoluteFillObject, borderRadius: 3, overflow: "hidden", transformOrigin: "left" },
+  // Seule la piste, de taille fixe, rogne : ce qui se vide change de taille à chaque image.
+  fill: { ...StyleSheet.absoluteFillObject, transformOrigin: "left" },
   actions: { ...CORNER_ACTIONS, marginTop: 28 },
 });
