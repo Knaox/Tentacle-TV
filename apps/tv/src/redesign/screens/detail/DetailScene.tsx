@@ -1,9 +1,10 @@
 import { memo, useCallback, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { SoftGradient } from "../../background/SoftGradient";
 import { SCENE_DRIFT, SCENE_PARALLAX } from "../../hero/sceneMotion";
 import { ArrivalArt, driftAt, useArrival, useVeilArrival } from "../../motion/ArrivalPage";
+import { useCalm } from "../../motion/calm";
 import { motionTo } from "../../motion/motion";
 import { useStill } from "../../motion/stillness";
 import { alpha } from "../../skin/skin";
@@ -57,8 +58,8 @@ export function detailArtBox(tall: boolean, height: number) {
 
 export const DetailScene = memo(function DetailScene({ uri, posterUri, height, scrollY }: DetailSceneProps) {
   const { bg } = useSkin();
-  const reduced = useReducedMotion();
-  const calm = useStill();
+  const calm = useCalm();
+  const covered = useStill();
   const { flight, landed, away } = useArrival();
   const tall = !uri && !!posterUri;
   const drift = tall ? null : SCENE_DRIFT;
@@ -69,9 +70,9 @@ export const DetailScene = memo(function DetailScene({ uri, posterUri, height, s
     const { width: wide, height: high } = event.nativeEvent.source ?? { width: 0, height: 0 };
     if (tall && wide > 0 && high > 0) setRatio(high / wide);
     // Venue d'une carte, elle est déjà à l'écran : elle prend sa place d'un coup.
-    arrival.value = motionTo(1, "imageIn", reduced || calm || flight !== null);
+    arrival.value = motionTo(1, "imageIn", calm || covered || flight !== null);
     setReady(true);
-  }, [arrival, reduced, calm, flight, tall]);
+  }, [arrival, calm, covered, flight, tall]);
   const veil = useVeilArrival();
   const veiled = useAnimatedStyle(() => ({ opacity: veil.value }));
   const follow = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, scrollY.value) * SCENE_PARALLAX }] }));

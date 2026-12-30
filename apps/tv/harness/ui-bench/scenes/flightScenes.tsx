@@ -136,7 +136,7 @@ function Flight() {
   return (
     <NavigationIndependentTree>
       <NavigationContainer ref={ref}>
-        <Stack.Navigator screenOptions={{ headerShown: false, animation: "fade", animationDuration: TV_MOTION.page.fadeMs, gestureEnabled: false }}>
+        <Stack.Navigator screenOptions={{ headerShown: false, animation: "fade", animationDuration: TV_MOTION.page.fadeMs, gestureEnabled: false, contentStyle: styles.screen }}>
           <Stack.Screen name="List" component={List} />
           <Stack.Screen name="Page" component={Page} />
         </Stack.Navigator>
@@ -187,6 +187,7 @@ export const FLIGHT_SCENES: BenchScene[] = [
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  screen: { backgroundColor: "#160a2c" },
   heading: { position: "absolute", left: 168, top: 93 },
   row: { position: "absolute", left: 168, top: 165, flexDirection: "row", gap: 24 },
   anchor: { position: "absolute", left: 168, top: 60, width: 10, height: 10 },
