@@ -1,7 +1,8 @@
 import { memo, useCallback } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { heroStripKey } from "@tentacle-tv/tv-core";
 import { CardFrame } from "../cards/CardFrame";
+import { CardPicture } from "../cards/CardPicture";
 import { CardShell } from "../cards/CardShell";
 import { useCardFocused } from "../cards/useCardFocused";
 import { ProgressBar } from "../controls/ProgressBar";
@@ -62,8 +63,8 @@ const Tile = memo(function Tile({ item, index, onPress, onLongPress, onFocus }: 
       accessibilityLabel={[item.title, item.note].filter(Boolean).join(", ")}
       flightUri={item.imageUri}
       frame={
-        <CardFrame width={STRIP.width} height={STRIP.height} radius={STRIP.radius} focused={focused}>
-          {item.imageUri ? <Image source={{ uri: item.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+        <CardFrame width={STRIP.width} height={STRIP.height} radius={STRIP.radius} focused={focused} clip={false}>
+          {item.imageUri ? <CardPicture uri={item.imageUri} radius={STRIP.radius} /> : null}
           {item.progress !== undefined ? <ProgressBar value={item.progress} style={styles.bar} /> : null}
         </CardFrame>
       }

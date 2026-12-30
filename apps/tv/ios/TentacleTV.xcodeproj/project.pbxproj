@@ -48,6 +48,7 @@
 		E2A7017C0DE0000000000001 /* TentacleRowScroller.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000002 /* TentacleRowScroller.m */; };
 		E2A7017C0DE0000000000033 /* TentacleFocusTilt.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000034 /* TentacleFocusTilt.m */; };
 		E2A7017C0DE0000000000031 /* TentaclePageFlight.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000032 /* TentaclePageFlight.m */; };
+		E2A7017C0DE0000000000035 /* TentacleRoundImage.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000036 /* TentacleRoundImage.m */; };
 		E2A7017C0DE0000000000003 /* TentacleOpenRow.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000004 /* TentacleOpenRow.m */; };
 		B00750D0DE0000000000A001 /* TentacleBootSound.m in Sources */ = {isa = PBXBuildFile; fileRef = B00750D0DE0000000000A002 /* TentacleBootSound.m */; };
 		B00750D0DE0000000000A003 /* boot-tadum.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B00750D0DE0000000000A004 /* boot-tadum.m4a */; };
@@ -117,6 +118,7 @@
 		E2A7017C0DE0000000000002 /* TentacleRowScroller.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleRowScroller.m; path = TentacleTV/TentacleRowScroller.m; sourceTree = "<group>"; };
 		E2A7017C0DE0000000000034 /* TentacleFocusTilt.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleFocusTilt.m; path = TentacleTV/TentacleFocusTilt.m; sourceTree = "<group>"; };
 		E2A7017C0DE0000000000032 /* TentaclePageFlight.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentaclePageFlight.m; path = TentacleTV/TentaclePageFlight.m; sourceTree = "<group>"; };
+		E2A7017C0DE0000000000036 /* TentacleRoundImage.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleRoundImage.m; path = TentacleTV/TentacleRoundImage.m; sourceTree = "<group>"; };
 		E2A7017C0DE0000000000004 /* TentacleOpenRow.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleOpenRow.m; path = TentacleTV/TentacleOpenRow.m; sourceTree = "<group>"; };
 		B00750D0DE0000000000A002 /* TentacleBootSound.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleBootSound.m; path = TentacleTV/TentacleBootSound.m; sourceTree = "<group>"; };
 		B00750D0DE0000000000A004 /* boot-tadum.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = "boot-tadum.m4a"; path = "../assets/sound/boot-tadum.m4a"; sourceTree = "<group>"; };
@@ -190,6 +192,7 @@
 				E2A7017C0DE0000000000002 /* TentacleRowScroller.m */,
 				E2A7017C0DE0000000000034 /* TentacleFocusTilt.m */,
 				E2A7017C0DE0000000000032 /* TentaclePageFlight.m */,
+				E2A7017C0DE0000000000036 /* TentacleRoundImage.m */,
 				E2A7017C0DE0000000000004 /* TentacleOpenRow.m */,
 				D3F11E5C0DE0000000000005 /* TentacleRevealScroller+Private.h */,
 				AB12CD34EF5601234567A109 /* TentacleNeighborGuides.m */,
@@ -569,6 +572,7 @@
 				E2A7017C0DE0000000000001 /* TentacleRowScroller.m in Sources */,
 				E2A7017C0DE0000000000033 /* TentacleFocusTilt.m in Sources */,
 				E2A7017C0DE0000000000031 /* TentaclePageFlight.m in Sources */,
+				E2A7017C0DE0000000000035 /* TentacleRoundImage.m in Sources */,
 				E2A7017C0DE0000000000003 /* TentacleOpenRow.m in Sources */,
 				AB12CD34EF5601234567A108 /* TentacleNeighborGuides.m in Sources */,
 				13B07FC11A68108700A75B9A /* main.m in Sources */,

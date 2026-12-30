@@ -83,7 +83,7 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
   const body = useAnimatedStyle(() => ({ transform: liftAt(lift.value, width + delta * open.value) }));
   const { bg2 } = useSkinColors(useMemo(() => skinOfPalette(card.palette), [card.palette]));
   return (
-    <Animated.View collapsable={false} style={[{ width }, cell, focused && styles.front]}>
+    <Animated.View collapsable={false} needsOffscreenAlphaCompositing={false} style={[{ width }, cell, focused && styles.front]}>
       <CardShell
         focusKey={focusKey}
         width={width}
@@ -96,9 +96,9 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
         flightUri={card.absent || card.opensWall ? null : card.posterUri ?? card.landscapeUri}
         flightPalette={card.palette}
         frame={
-          <Animated.View style={[styles.poster, { width, height, borderRadius: posterRadius, backgroundColor: bg2 }, poster]}>
-            <OpenPoster card={card} width={width} height={height} focused={focused} />
-            {focused ? <FocusSheen width={width} height={height} pass={light} /> : null}
+          <Animated.View style={[styles.poster, card.absent && styles.clip, { width, height, borderRadius: posterRadius, backgroundColor: bg2 }, poster]}>
+            <OpenPoster card={card} width={width} height={height} radius={posterRadius} focused={focused} />
+            {focused ? <FocusSheen width={width} height={height} radius={posterRadius} pass={light} /> : null}
           </Animated.View>
         }
       >
@@ -161,6 +161,8 @@ function useOpened(focused: boolean, focusKey: string, opened: SharedValue<numbe
 
 const styles = StyleSheet.create({
   front: { zIndex: 10 },
-  poster: { overflow: "hidden", borderCurve: "circular", transformOrigin: "0% 50%" },
+  poster: { borderCurve: "circular", transformOrigin: "0% 50%" },
+  // Une affiche grisée et son voile ne savent pas s'arrondir seuls.
+  clip: { overflow: "hidden" },
   body: { position: "absolute", left: 0, top: 0, transformOrigin: "0% 50%" },
 });

@@ -101,7 +101,8 @@ export function useSectionPassed(rank: number | undefined, withPage = false): Sh
  * Le contenu d'une section qui s'efface une fois passée. Le fondu fini, elle est
  * poussée hors de l'écran et reprend son opacité : aucune passe hors écran ne
  * reste derrière lui. Jamais à zéro pendant qu'il dure : tvOS ne focaliserait
- * plus ses cartes (HAUT ne les trouverait pas).
+ * plus ses cartes (HAUT ne les trouverait pas). Et jamais un groupe composé à
+ * part, même le temps du fondu : chaque image porte l'opacité.
  */
 export const PassedSection = memo(function PassedSection({ rank, children }: { rank: number | undefined; children: ReactNode }) {
   const passed = useSectionPassed(rank);
@@ -110,5 +111,5 @@ export const PassedSection = memo(function PassedSection({ rank, children }: { r
       ? { opacity: 1, transform: [{ translateY: -OPEN_PASSED.shift }] }
       : { opacity: Math.max(OPEN_CARD_PAST_OPACITY, 1 - passed.value), transform: [{ translateY: 0 }] },
   );
-  return <Animated.View collapsable={false} style={style}>{children}</Animated.View>;
+  return <Animated.View collapsable={false} needsOffscreenAlphaCompositing={false} style={style}>{children}</Animated.View>;
 });

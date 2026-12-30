@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { Image, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { openRowReveal, timeBudgetFirstShown } from "@tentacle-tv/tv-core";
 import { CardFrame } from "../../cards/CardFrame";
+import { CardPicture } from "../../cards/CardPicture";
 import { CardShell } from "../../cards/CardShell";
 import { MissingArt } from "../../cards/MediaCard";
 import { useCardFocused } from "../../cards/useCardFocused";
@@ -102,7 +103,7 @@ function Slider({ model, onFocus }: { model: TimeBudgetModel; onFocus: (focusKey
         <View style={[styles.slider, { backgroundColor: focused ? FOCUS_WHITE : skin.fill }]}>
           <Text style={[styles.time, { color: focused ? FOCUS_INK : skin.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{model.time}</Text>
           <View style={[styles.bar, { backgroundColor: focused ? alpha(FOCUS_INK, 0.18) : white(0.26) }]}>
-            <View style={[styles.fill, { width: `${model.share * 100}%` }]}><BrandGradient style={styles.full} /></View>
+            <View style={[styles.fill, { width: `${model.share * 100}%` }]}><BrandGradient style={styles.gradient} /></View>
           </View>
           <View style={styles.words}>
             <Text style={[styles.ends, { color: focused ? FOCUS_INK : skin.ink }]} numberOfLines={1}>{model.ends}</Text>
@@ -167,8 +168,8 @@ const Poster = memo(function Poster({ pick, index, off, onFocus, onPress, onLong
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={pick.title}
       frame={
-        <CardFrame width={POSTER.width} height={POSTER.height} radius={POSTER.radius} focused={focused} bare={off}>
-          {pick.posterUri ? <Image source={{ uri: pick.posterUri }} style={face} resizeMode="cover" fadeDuration={0} /> : <View style={face}><MissingArt title={pick.title} /></View>}
+        <CardFrame width={POSTER.width} height={POSTER.height} radius={POSTER.radius} focused={focused} bare={off} clip={false}>
+          {pick.posterUri ? <CardPicture uri={pick.posterUri} radius={POSTER.radius} opacity={face.opacity} /> : <View needsOffscreenAlphaCompositing={false} style={face}><MissingArt title={pick.title} /></View>}
         </CardFrame>
       }
     />
@@ -182,8 +183,8 @@ const styles = StyleSheet.create({
   // Chiffres de même largeur : la barre ne bouge pas d'un cran à l'autre.
   time: { ...fonts.display, width: SLIDER.time, fontSize: 84, lineHeight: 101, letterSpacing: 1, fontVariant: ["tabular-nums"] },
   bar: { flex: 1, height: SLIDER.bar, borderRadius: SLIDER.bar / 2, overflow: "hidden" },
-  fill: { height: SLIDER.bar, borderRadius: 3, overflow: "hidden" },
-  full: { flex: 1 },
+  fill: { height: SLIDER.bar },
+  gradient: { borderRadius: 3 },
   words: { width: SLIDER.words },
   ends: { ...fonts.semibold, fontSize: 28, lineHeight: 39, textAlign: "right" },
   count: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 2, textAlign: "right" },
