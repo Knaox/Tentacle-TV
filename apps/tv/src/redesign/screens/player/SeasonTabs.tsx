@@ -2,13 +2,14 @@ import { memo } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { Chip } from "../../controls/Chip";
 import { FocusGroup } from "../../focus/FocusGroup";
+import { SIDE_PANEL } from "../../panel/SidePanel";
 import type { SeasonTabModel } from "./playerTypes";
 
 /**
  * Les onglets de saisons : une pastille par saison — retenue quand elle est
  * ouverte, le triangle de lecture sur celle de l'épisode en cours, la coche
  * sur une saison vue, le nombre d'épisodes à droite. Jusqu'à 15 saisons et
- * plus : la bande défile, ouverte sur la saison active.
+ * plus : la bande défile, ouverte sur la saison active, jusqu'aux bords du volet.
  * Clé : `episodes:season:<n>` (rang dans la bande) ; groupe `episodes:seasons`
  * — la bande, où l'intégration peut faire entrer le focus par la saison
  * AFFICHÉE plutôt que par la pastille la plus proche.
@@ -40,7 +41,6 @@ export const SeasonTabs = memo(function SeasonTabs({
         {seasons.map((season, index) => (
           <Chip
             key={season.id}
-            size="md"
             label={season.label}
             detail={season.count !== undefined ? String(season.count) : undefined}
             icon={season.current ? "play" : undefined}
@@ -56,7 +56,7 @@ export const SeasonTabs = memo(function SeasonTabs({
 });
 
 const styles = StyleSheet.create({
-  // Rognée au panneau : les saisons suivantes ne débordent pas du verre.
-  strip: { flexGrow: 0 },
-  content: { gap: 14, paddingHorizontal: 32, paddingVertical: 10 },
+  strip: { flexGrow: 0, marginHorizontal: -SIDE_PANEL.padX },
+  // La marge du haut et du bas : une pastille focalisée grandit d'un rien.
+  content: { gap: 14, paddingHorizontal: SIDE_PANEL.padX + 20, paddingTop: 4, paddingBottom: 22 },
 });

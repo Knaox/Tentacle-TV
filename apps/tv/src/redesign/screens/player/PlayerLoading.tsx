@@ -1,49 +1,42 @@
 import { memo } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import { TV_STAGE } from "@tentacle-tv/theme";
-import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
+import { ActivitySpinner } from "../../controls/ActivitySpinner";
 import { BACK_TOP, BackButton } from "../../controls/BackButton";
 import { PillButton } from "../../controls/PillButton";
+import { ProgressBar } from "../../controls/ProgressBar";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Icon } from "../../icons/Icon";
-import { TitleArt } from "../../hero/TitleArt";
 import { Presented } from "../../motion/Presented";
-import { colors, fonts, scrim, white } from "../../theme/tokens";
-import type { PlayerMedia, PlayerPhase } from "./playerTypes";
-import { ActivitySpinner } from "../../controls/ActivitySpinner";
+import { DisplayTitle } from "../../text/DisplayTitle";
+import { fonts } from "../../theme/tokens";
+import { PLAYER_EDGE } from "./playerLayout";
+import type { PlayerLabels, PlayerMedia, PlayerPhase } from "./playerTypes";
+import { PLAYER, shade } from "./surfaces";
 
 /**
- * L'écran d'ouverture du média — il couvre tout, habillage compris, tant que
- * la première image n'est pas là. Le fond de l'œuvre, assombri ; en bas à
- * gauche, son logo, l'épisode, et ce qui se passe :
- * - résolution : le jalon PrismCore (« Indexation (premier visionnage)… »)
- *   et les étapes franchies — la seule attente longue, qui mérite d'être dite ;
- * - démarrage : l'indicateur seul — et, quand l'ouverture se fait attendre
- *   (un serveur qui transcode lentement), une ligne discrète à côté, en fondu ;
- * - échec : le message et « Réessayer » (pilule blanche) ; un REFUS des droits
- *   de lecture du compte : un cadenas, la ligne d'aide, et Retour seul.
- * La croix Retour est toujours là, en haut à gauche : une ouverture qui
- * traîne n'enferme personne. Clés : `loading:back`, `loading:retry` ; groupe
- * `loading:screen` — l'écran entier, où l'intégration retient le focus.
+ * L'ouverture d'un film — elle couvre tout, habillage compris, tant que la
+ * première image n'est pas là. L'image de l'œuvre sous un voile ; en bas à
+ * gauche, son titre en très grand, et ce qui se passe :
+ * - résolution : le jalon PrismCore (« Indexation (premier visionnage)… ») et
+ *   la part franchie — la seule attente longue, qui mérite d'être mesurée ;
+ * - démarrage : « Préparation… » — ou pourquoi l'attente, quand un serveur
+ *   transcode lentement, en fondu ;
+ * - échec : le message et « Réessayer » ; un REFUS des droits de lecture du
+ *   compte : un cadenas, la ligne d'aide, et Retour seul.
+ *
+ * Retour est toujours là : écrit sous le titre quand il est la seule chose à
+ * faire ; à côté de « Réessayer », la croix en haut à gauche, comme partout.
+ * Clés : `loading:back`, `loading:retry` ; groupe `loading:screen` — l'écran
+ * entier, où l'intégration retient le focus.
  */
 
-const SAFE = TV_STAGE.safe;
+const TITLE_WIDTH = 1200;
 
-/** La ligne discrète d'une ouverture qui se fait attendre : jamais focalisable. */
+/** La ligne d'une ouverture qui se fait attendre : jamais focalisable. */
 function Hint({ text, appear }: { text: string; appear: SharedValue<number> }) {
   const fade = useAnimatedStyle(() => ({ opacity: appear.value }));
-  return <Animated.Text style={[styles.stepLabel, fade]} numberOfLines={1}>{text}</Animated.Text>;
-}
-
-function Steps({ index, count }: { index: number; count: number }) {
-  return (
-    <View style={styles.steps}>
-      {Array.from({ length: count }, (_, i) => (
-        <View key={i} style={[styles.step, i < index && styles.stepDone, i === index && styles.stepCurrent]} />
-      ))}
-    </View>
-  );
+  return <Animated.Text style={[styles.say, fade]} numberOfLines={1}>{text}</Animated.Text>;
 }
 
 export const PlayerLoading = memo(function PlayerLoading({
@@ -55,8 +48,7 @@ export const PlayerLoading = memo(function PlayerLoading({
 }: {
   media: PlayerMedia;
   phase: Exclude<PlayerPhase, { kind: "playing" }>;
-  /** « Retour » est dit par la croix elle-même. */
-  labels: { retry: string };
+  labels: Pick<PlayerLabels, "retry" | "back" | "opening">;
   onBack?: () => void;
   onRetry?: () => void;
 }) {
@@ -64,49 +56,46 @@ export const PlayerLoading = memo(function PlayerLoading({
   const refused = phase.kind === "failed" ? phase.refused ?? null : null;
   const step = phase.kind === "resolving" ? phase.step : null;
   const hint = phase.kind === "starting" ? phase.hint ?? null : null;
+  const retry = failed && !refused;
   return (
     <FocusGroup focusKey="loading:screen" style={styles.root}>
       {media.backdropUri ? <Image source={{ uri: media.backdropUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
-      <SoftGradient
-        {...STAGE_SIZE}
-        colors={[scrim(0.94), scrim(0.72), scrim(0.34)]}
-        locations={[0, 0.48, 1]}
-        start={{ x: 0, y: 0.8 }}
-        end={{ x: 1, y: 0.2 }}
-      />
-      <SoftGradient {...STAGE_SIZE} colors={[scrim(0.45), scrim(0), scrim(0.9)]} locations={[0, 0.36, 1]} />
-      <View style={styles.back}>
-        <BackButton focusKey="loading:back" onPress={onBack} />
-      </View>
+      <View style={[StyleSheet.absoluteFill, styles.veil]} />
+      {retry ? (
+        <View style={styles.back}>
+          <BackButton focusKey="loading:back" onPress={onBack} />
+        </View>
+      ) : null}
       <View style={styles.block}>
-        <TitleArt title={media.title} logoUri={media.logoUri} maxWidth={620} maxHeight={140} fontSize={72} />
         {media.subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{media.subtitle}</Text> : null}
+        <DisplayTitle width={TITLE_WIDTH}>{media.title}</DisplayTitle>
         {failed ? (
           <View style={styles.failure}>
-            <View style={styles.messageRow}>
-              <View style={[styles.alert, refused && styles.locked]}>
-                <Icon name={refused ? "lock" : "alert"} size={28} color={colors.text} strokeWidth={2.2} />
-              </View>
-              <Text style={styles.message}>{phase.message}</Text>
+            <View style={styles.line}>
+              <Icon name={refused ? "lock" : "alert"} size={44} color={PLAYER.ink} />
+              <Text style={[styles.say, styles.message]}>{phase.message}</Text>
             </View>
-            {refused ? <Text style={styles.hint}>{refused.hint}</Text> : (
-              <View style={styles.actions}>
-                <PillButton variant="primary" icon="refresh" label={labels.retry} focusKey="loading:retry" onPress={onRetry} />
-              </View>
-            )}
+            {refused ? <Text style={styles.help}>{refused.hint}</Text> : null}
           </View>
         ) : (
           <View style={styles.progress}>
-            <View style={styles.status}>
+            <View style={styles.line}>
               <View style={styles.spinner}>
-                <ActivitySpinner size="large" color={colors.text} />
+                <ActivitySpinner size="large" color={PLAYER.ink} />
               </View>
-              {step ? <Text style={styles.stepLabel} numberOfLines={1}>{step.label}</Text> : null}
+              {hint ? null : <Text style={styles.say} numberOfLines={1}>{step?.label ?? labels.opening}</Text>}
               <Presented value={hint} motion="reveal">{(text, appear) => <Hint text={text} appear={appear} />}</Presented>
             </View>
-            {step ? <Steps index={step.index} count={step.count} /> : null}
+            {step ? <ProgressBar value={(step.index + 1) / step.count} style={styles.steps} /> : null}
           </View>
         )}
+        <View style={styles.actions}>
+          {retry ? (
+            <PillButton icon="refresh" label={labels.retry} focusKey="loading:retry" onPress={onRetry} />
+          ) : (
+            <PillButton label={labels.back} focusKey="loading:back" onPress={onBack} />
+          )}
+        </View>
       </View>
     </FocusGroup>
   );
@@ -114,23 +103,17 @@ export const PlayerLoading = memo(function PlayerLoading({
 
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFillObject, backgroundColor: "#000" },
-  back: { position: "absolute", top: BACK_TOP, left: SAFE.x },
-  block: { position: "absolute", left: SAFE.x, bottom: SAFE.y + 40, width: 1100, gap: 18 },
-  subtitle: { ...fonts.semibold, fontSize: 30, lineHeight: 38, color: white(0.86) },
-  progress: { gap: 18, marginTop: 18 },
-  status: { flexDirection: "row", alignItems: "center", gap: 18, height: 64 },
+  veil: { backgroundColor: shade(0.72) },
+  back: { position: "absolute", top: BACK_TOP, left: PLAYER_EDGE },
+  block: { position: "absolute", left: PLAYER_EDGE, bottom: 96, width: TITLE_WIDTH },
+  subtitle: { ...fonts.text[500], fontSize: 30, lineHeight: 42, marginBottom: 14, color: PLAYER.ink2 },
+  progress: { marginTop: 44, gap: 24 },
+  line: { flexDirection: "row", alignItems: "center", gap: 26 },
   spinner: { width: 64, height: 64, alignItems: "center", justifyContent: "center" },
-  stepLabel: { ...fonts.medium, fontSize: 28, color: white(0.82) },
-  steps: { flexDirection: "row", gap: 10 },
-  step: { width: 72, height: 8, borderRadius: 4, backgroundColor: white(0.2) },
-  stepDone: { backgroundColor: white(0.85) },
-  stepCurrent: { backgroundColor: colors.accent },
-  failure: { gap: 26, marginTop: 18 },
-  messageRow: { flexDirection: "row", alignItems: "center", gap: 18 },
-  alert: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: colors.error },
-  // Un refus n'est pas une panne : un cadenas sur verre neutre, jamais le rouge de l'erreur.
-  locked: { backgroundColor: white(0.16) },
-  hint: { ...fonts.medium, fontSize: 24, lineHeight: 34, color: white(0.7), maxWidth: 900, marginLeft: 74 },
-  message: { ...fonts.medium, fontSize: 28, lineHeight: 38, color: white(0.9), maxWidth: 900, flexShrink: 1 },
-  actions: { flexDirection: "row", gap: 18 },
+  say: { ...fonts.text[500], fontSize: 30, lineHeight: 42, color: PLAYER.ink2 },
+  steps: { width: 460 },
+  failure: { marginTop: 44, gap: 12 },
+  message: { flexShrink: 1, color: PLAYER.ink },
+  help: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginLeft: 70, maxWidth: 900, color: PLAYER.ink2 },
+  actions: { flexDirection: "row", marginTop: 50 },
 });

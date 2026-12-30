@@ -1,76 +1,55 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import { TV_STAGE } from "@tentacle-tv/theme";
 import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
-import { GlassSurface } from "../../glass/GlassSurface";
-import { useNativeGlassBacking } from "../../glass/glassBacking";
+import { KeyHint } from "../../controls/KeyHint";
 import { Icon } from "../../icons/Icon";
 import { Presented } from "../../motion/Presented";
-import { colors, fonts, scrim, white } from "../../theme/tokens";
+import { FOCUS_WHITE } from "../../skin/skin";
+import { fonts, text } from "../../theme/tokens";
 import { formatClock, formatDelta, fractionOf } from "./formatClock";
 import { FrameView } from "./FrameView";
 import { OsdTimeline } from "./OsdTimeline";
-import { CONTROLS_TOP, TIMELINE_TOP, TIMELINE_WIDTH, TITLE_BOTTOM } from "./playerLayout";
+import { CONTROLS_HEIGHT, CONTROLS_TOP, PLAYER_EDGE, TIMELINE_TOP, TIMELINE_WIDTH, TITLE_BOTTOM } from "./playerLayout";
+import { splitHint } from "./playerLabels";
 import type { PlayerTimeline, ScrubModel } from "./playerTypes";
 import { ScrubCountdown } from "./ScrubCountdown";
-import { SOFT_BASE } from "./surfaces";
-import { DropShadow } from "../../render/DropShadow";
+import { BOTTOM_SHADE, FLOATING, PLAYER } from "./surfaces";
 
 /**
- * Le DÉFILEMENT, comme le lecteur d'Apple (et Netflix sur Apple TV) : la
- * vidéo reste là, figée où l'on était ; la frise, à sa place de l'habillage,
- * montre la position réelle (la tête de lecture) et le trait visé ; au-dessus
- * du trait, qui le SUIT, une bulle : la vignette de l'image visée (trickplay),
- * puis le temps visé en grand et l'écart (« +12:30 »). La vitesse d'un
- * maintien (×2, ×4, ×8) se lit sur la vignette. En bas, les deux gestes :
- * « OK · Lire ici », « Retour · Annuler ». Sans vignette (serveur sans
- * trickplay), la bulle n'a que le temps. Quand rien ne bouge, le décompte
- * (`ScrubCountdown`) dit au bas de la vignette ce que fera la suite, et quand.
+ * Avancer, reculer : la vidéo reste là, figée où l'on était. La barre, à sa
+ * place de l'habillage, garde la position réelle ; son rond va où l'on vise.
+ * Au-dessus de lui, et qui le SUIT : la vignette de l'image visée (trickplay),
+ * cernée de blanc, le temps visé en condensé et l'écart (« +12:30 »), puis le
+ * décompte (`ScrubCountdown`). La vitesse d'un maintien (×2, ×4, ×8) se lit
+ * sur la vignette ; sans vignette (serveur sans trickplay), à côté du temps.
+ * Tout en bas, à la place des commandes, les deux gestes.
  *
- * Rien n'y est focalisable : les entrées restent au lecteur. Mouvement : la
- * vue paraît et s'efface en fondu (`appear`, préréglage `reveal`), la bulle
- * monte de quelques points en paraissant ; elle suit le trait visé sans délai
- * (un `transform`) — le doigt mène.
+ * Rien n'y est focalisable : les entrées restent au lecteur. La vue paraît et
+ * s'efface en fondu (`appear`), la bulle monte de quelques points en
+ * paraissant ; elle suit la cible sans délai (un `transform`) — le doigt mène.
  */
 
-const SAFE = TV_STAGE.safe;
-/** La vignette : 16:9, un peu plus d'un cinquième de l'écran. */
-const THUMB_W = 432;
-const THUMB_H = 243;
-const THUMB_RADIUS = 18;
-/** Le temps visé, sous la vignette. */
-const TIME_ROW = 64;
-const GAP = 12;
-/** Le bas de la bulle : au-dessus du trait visé, à distance. */
-const BUBBLE_BOTTOM = TITLE_BOTTOM;
+const PEEK = { width: 420, height: 236, radius: 18, line: 4 };
+const TIME_ROW = 62;
+const COUNTDOWN_ROW = 52;
 /** Ce que la bulle monte en paraissant. */
 const RISE = 16;
 
-/** Le bord gauche de la bulle : centrée sur le trait visé, gardée dans la zone sûre. */
+/** Le bord gauche de la bulle : centrée sur la cible, gardée entre les marges. */
 export function bubbleLeft(aim: number): number {
-  const center = SAFE.x + aim * TIMELINE_WIDTH;
-  return Math.min(STAGE_SIZE.width - SAFE.x - THUMB_W, Math.max(SAFE.x, center - THUMB_W / 2));
-}
-
-function Hint({ text }: { text: string }) {
-  const backing = useNativeGlassBacking("regular");
-  return (
-    <GlassSurface radius={26} tone="regular" style={[styles.hint, backing]}>
-      <Text style={styles.hintText}>{text}</Text>
-    </GlassSurface>
-  );
+  const center = PLAYER_EDGE + aim * TIMELINE_WIDTH;
+  return Math.min(STAGE_SIZE.width - PLAYER_EDGE - PEEK.width, Math.max(PLAYER_EDGE, center - PEEK.width / 2));
 }
 
 function SpeedChip({ speed }: { speed: NonNullable<ScrubModel["speed"]> }) {
-  const backing = useNativeGlassBacking("regular");
   return (
-    <GlassSurface radius={20} tone="regular" style={[styles.speed, backing]}>
+    <View style={styles.speed}>
       <View style={speed.backward ? styles.mirror : null}>
-        <Icon name="fastForward" size={24} color={colors.text} strokeWidth={2.4} />
+        <Icon name="fastForward" size={24} color={PLAYER.ink} filled />
       </View>
       <Text style={styles.speedText}>{`×${speed.factor}`}</Text>
-    </GlassSurface>
+    </View>
   );
 }
 
@@ -89,44 +68,31 @@ export const ScrubOverlay = memo(function ScrubOverlay({
   appear?: SharedValue<number>;
 }) {
   const delta = scrub.target - timeline.position;
-  const clearBacking = useNativeGlassBacking("clear");
   const fade = useAnimatedStyle(() => ({ opacity: appear ? appear.value : 1 }));
   const rise = useAnimatedStyle(() => ({ transform: [{ translateY: RISE * (1 - (appear ? appear.value : 1)) }] }));
   const left = bubbleLeft(fractionOf(scrub.target, timeline.duration));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, fade]} pointerEvents="none">
-      <SoftGradient {...STAGE_SIZE} colors={[scrim(0), scrim(0.62), scrim(0.94)]} locations={[0.34, 0.7, 1]} />
+      <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SHADE.height} colors={BOTTOM_SHADE.colors} locations={BOTTOM_SHADE.locations} style={styles.shade} />
       <View style={[styles.bubble, { transform: [{ translateX: left }] }]}>
-        <Animated.View style={[styles.bubbleInner, rise]}>
+        <Animated.View style={[styles.stack, rise]}>
           {scrub.frame ? (
-            <View style={styles.thumbShadow}>
-              <DropShadow of={styles.thumbShadow} />
-              <View style={styles.thumb}>
-                <FrameView frame={scrub.frame} width={THUMB_W} height={THUMB_H} />
-                {scrub.speed ? (
-                  <View style={styles.speedBox}>
-                    <SpeedChip speed={scrub.speed} />
-                  </View>
-                ) : null}
-              </View>
+            <View style={styles.peek}>
+              <FrameView frame={scrub.frame} width={PEEK.width} height={PEEK.height} />
+              {scrub.speed ? <View style={styles.speedBox}><SpeedChip speed={scrub.speed} /></View> : null}
             </View>
           ) : null}
           <View style={styles.timeRow}>
-            <Text style={styles.target}>{formatClock(scrub.target)}</Text>
-            {Math.abs(delta) >= 1 ? (
-              <GlassSurface radius={23} tone="clear" style={[styles.delta, clearBacking]}>
-                <Text style={styles.deltaText}>{formatDelta(delta)}</Text>
-              </GlassSurface>
-            ) : null}
+            <Text style={[text.d2, styles.target]}>{formatClock(scrub.target)}</Text>
+            {Math.abs(delta) >= 1 ? <Text style={styles.delta}>{formatDelta(delta)}</Text> : null}
             {scrub.speed && !scrub.frame ? <SpeedChip speed={scrub.speed} /> : null}
           </View>
-          <Presented value={scrub.countdown} motion="reveal">
-            {(countdown, shown) => (
-              <View style={styles.countdown} pointerEvents="none">
-                <ScrubCountdown model={countdown} appear={shown} />
-              </View>
-            )}
-          </Presented>
+          {/* Sa place est gardée : il paraît et s'en va sans rien déplacer. */}
+          <View style={styles.countdown}>
+            <Presented value={scrub.countdown} motion="reveal">
+              {(countdown, shown) => <ScrubCountdown model={countdown} appear={shown} />}
+            </Presented>
+          </View>
         </Animated.View>
       </View>
       <View style={styles.timeline}>
@@ -139,56 +105,35 @@ export const ScrubOverlay = memo(function ScrubOverlay({
         />
       </View>
       <View style={styles.hints}>
-        <Hint text={confirmLabel} />
-        <Hint text={cancelLabel} />
+        <KeyHint hints={[splitHint(confirmLabel), splitHint(cancelLabel)]} />
       </View>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  bubble: { position: "absolute", left: 0, width: THUMB_W, top: BUBBLE_BOTTOM - THUMB_H - GAP - TIME_ROW },
-  bubbleInner: { width: THUMB_W, height: THUMB_H + GAP + TIME_ROW, justifyContent: "flex-end", alignItems: "center", gap: GAP },
-  // L'ombre sur un fond plein : calculée sur le cadre, pas au pixel.
-  thumbShadow: {
-    borderRadius: THUMB_RADIUS,
-    backgroundColor: "#000",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.55,
-    shadowRadius: 24,
-  },
-  thumb: {
-    width: THUMB_W,
-    height: THUMB_H,
-    borderRadius: THUMB_RADIUS,
+  shade: { top: STAGE_SIZE.height - BOTTOM_SHADE.height },
+  bubble: { position: "absolute", left: 0, bottom: STAGE_SIZE.height - TITLE_BOTTOM - 4, width: PEEK.width },
+  stack: { alignItems: "center" },
+  // Le cerne blanc tient AUTOUR de l'image : sa largeur ne lui prend rien.
+  peek: {
+    width: PEEK.width + 2 * PEEK.line,
+    height: PEEK.height + 2 * PEEK.line,
+    borderRadius: PEEK.radius + PEEK.line,
+    borderWidth: PEEK.line,
+    borderColor: FOCUS_WHITE,
     overflow: "hidden",
-    borderWidth: 3,
-    borderColor: white(0.92),
+    marginBottom: 14,
   },
   speedBox: { position: "absolute", top: 12, left: 12 },
-  speed: { flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, backgroundColor: SOFT_BASE },
+  speed: { flexDirection: "row", alignItems: "center", gap: 8, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: FLOATING },
   mirror: { transform: [{ scaleX: -1 }] },
-  speedText: { ...fonts.extrabold, fontSize: 24, color: colors.text, fontVariant: ["tabular-nums"] },
+  speedText: { ...fonts.text[700], fontSize: 24, color: PLAYER.ink, fontVariant: ["tabular-nums"] },
   timeRow: { height: TIME_ROW, flexDirection: "row", alignItems: "center", gap: 16 },
-  // Le décompte, au bas de la vignette — ou, sans elle, juste au-dessus du
-  // temps visé : hors du flux de la bulle, il ne déplace rien en paraissant.
-  countdown: { position: "absolute", left: 12, right: 12, bottom: TIME_ROW + GAP + 14, alignItems: "center" },
-  target: {
-    ...fonts.extrabold,
-    fontSize: 60,
-    lineHeight: TIME_ROW,
-    letterSpacing: -1,
-    color: colors.text,
-    fontVariant: ["tabular-nums"],
-    textShadowColor: scrim(0.55),
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 12,
-  },
-  delta: { height: 46, paddingHorizontal: 18, justifyContent: "center", backgroundColor: SOFT_BASE },
-  deltaText: { ...fonts.bold, fontSize: 28, color: colors.text, fontVariant: ["tabular-nums"] },
-  timeline: { position: "absolute", left: SAFE.x, right: SAFE.x, top: TIMELINE_TOP },
-  hints: { position: "absolute", left: 0, right: 0, top: CONTROLS_TOP + 10, flexDirection: "row", justifyContent: "center", gap: 18 },
-  hint: { height: 52, paddingHorizontal: 26, justifyContent: "center", backgroundColor: SOFT_BASE },
-  hintText: { ...fonts.semibold, fontSize: 24, color: colors.textSecondary },
+  target: { fontVariant: ["tabular-nums"] },
+  delta: { ...fonts.text[600], fontSize: 28, color: PLAYER.ink2, fontVariant: ["tabular-nums"] },
+  // Plus large que la vignette : une phrase longue ne se coupe pas.
+  countdown: { height: COUNTDOWN_ROW, width: PEEK.width + 180, alignItems: "center" },
+  timeline: { position: "absolute", left: PLAYER_EDGE, top: TIMELINE_TOP },
+  hints: { position: "absolute", left: PLAYER_EDGE, top: CONTROLS_TOP, height: CONTROLS_HEIGHT, justifyContent: "center" },
 });

@@ -1,38 +1,31 @@
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { TV_STAGE } from "@tentacle-tv/theme";
-import { PillButton } from "../../controls/PillButton";
+import { StyleSheet } from "react-native";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { useFocusProgress } from "../../focus/useFocusProgress";
-import { useNativeGlassBacking } from "../../glass/glassBacking";
 import type { IconName } from "../../icons/Icon";
-import { CountdownPill } from "./CountdownPill";
+import { Corner } from "./Corner";
+import { PlayerButton } from "./PlayerButton";
+import { CORNER_RAISE } from "./playerLayout";
 import type { SkipPillModel } from "./playerTypes";
-import { SOFT_BASE } from "./surfaces";
 
 /**
- * La pilule de saut, en bas à droite : un passage à sauter (intro, résumé,
+ * Le bouton de saut, dans le coin : un passage à sauter (intro, résumé,
  * aperçu, générique, post-générique), la fin d'un film, ou « Aller à
- * l'épisode suivant ». Manuelle, elle se contente de se proposer ; quand elle
- * part toute seule, son anneau rose décompte et « Masquer » l'accompagne
- * (c'est lui que l'intégration focalise). Mise en sourdine, elle ne reparaît
+ * l'épisode suivant ». Manuel, il se contente de se proposer ; quand il part
+ * tout seul, la ligne de son bas se remplit et « Masquer » l'accompagne
+ * (c'est lui que l'intégration focalise). Mis en sourdine, il ne reparaît
  * qu'avec l'habillage, sans « Masquer ».
  *
- * Habillage visible : elle MONTE au-dessus de la frise (en `transform`,
- * jamais en position). Clés : `player:skip`, `player:skip-dismiss` ; groupe
- * `player:skip-island` — les deux boutons, que l'intégration peut tenir
- * ensemble pendant un décompte et d'où elle ressort vers les commandes.
+ * Habillage visible : il MONTE au-dessus de l'heure de fin. Clés :
+ * `player:skip`, `player:skip-dismiss` ; groupe `player:skip-island` — les
+ * deux boutons, que l'intégration peut tenir ensemble pendant un décompte et
+ * d'où elle ressort vers les commandes.
  */
 
 const ICON: Record<SkipPillModel["kind"], IconName> = {
-  segment: "fastForward",
+  segment: "skipNext",
   end: "logout",
   next: "skipNext",
 };
-
-/** Ce qui sépare la pilule posée de la pilule relevée au-dessus de la frise. */
-const RAISE = 176;
 
 export const SkipPill = memo(function SkipPill({
   model,
@@ -47,29 +40,26 @@ export const SkipPill = memo(function SkipPill({
   onSkip?: () => void;
   onDismiss?: () => void;
 }) {
-  const lift = useFocusProgress(raised, 200);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -RAISE * lift.value }] }));
-  const backing = useNativeGlassBacking("clear");
   return (
-    <Animated.View style={[styles.anchor, style]} pointerEvents="box-none">
+    <Corner lift={raised ? CORNER_RAISE : 0}>
       <FocusGroup focusKey="player:skip-island" style={styles.island} pointerEvents="box-none">
-        <CountdownPill label={model.label} icon={ICON[model.kind]} countdown={model.countdown} base={SOFT_BASE} focusKey="player:skip" onPress={onSkip} />
+        <PlayerButton
+          floating
+          icon={ICON[model.kind]}
+          label={model.label}
+          text={model.label}
+          countdown={model.countdown}
+          focusKey="player:skip"
+          onPress={onSkip}
+        />
         {model.refusable ? (
-          <View style={[styles.base, backing]}>
-            <PillButton variant="glass" label={dismissLabel} focusKey="player:skip-dismiss" onPress={onDismiss} />
-          </View>
+          <PlayerButton floating label={dismissLabel} text={dismissLabel} focusKey="player:skip-dismiss" onPress={onDismiss} />
         ) : null}
       </FocusGroup>
-    </Animated.View>
+    </Corner>
   );
 });
 
 const styles = StyleSheet.create({
-  anchor: {
-    position: "absolute",
-    right: TV_STAGE.safe.x,
-    bottom: TV_STAGE.safe.y + 54,
-  },
-  island: { flexDirection: "row", alignItems: "center", gap: 18 },
-  base: { borderRadius: 34, backgroundColor: SOFT_BASE },
+  island: { flexDirection: "row", alignItems: "center", gap: 16 },
 });

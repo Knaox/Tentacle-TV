@@ -1,23 +1,24 @@
 import { memo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { TV_MOTION, TV_STAGE } from "@tentacle-tv/theme";
+import { TV_MOTION } from "@tentacle-tv/theme";
 import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
+import { BACK_BUTTON_SIZE, BACK_TOP, BackButton } from "../../controls/BackButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Presented } from "../../motion/Presented";
 import { useExit, useMotion } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
-import { scrim } from "../../theme/tokens";
+import { SkinProvider } from "../../skin/SkinProvider";
 import { EndScreen } from "./EndScreen";
 import { EpisodesPanel } from "./EpisodesPanel";
 import { FrameView } from "./FrameView";
 import { OsdControls, type OsdControlsProps } from "./OsdControls";
 import { OsdTimeline } from "./OsdTimeline";
-import { OsdTopBar } from "./OsdTopBar";
+import { OsdTitle } from "./OsdTitle";
 import { BufferingBadge, ErrorBanner, QualityNotice } from "./PlaybackStatus";
 import { PlaybackTrouble } from "./PlaybackTrouble";
 import type { PlaybackTroubleModel, TroubleActionKey } from "./playbackTroubleTypes";
-import { CONTROLS_TOP, TIMELINE_TOP } from "./playerLayout";
+import { CONTROLS_TOP, CORNER_BUTTON, CORNER_GAP, CORNER_RAISE, PLAYER_EDGE, TIMELINE_TOP } from "./playerLayout";
 import { PlayerLoading } from "./PlayerLoading";
 import type {
   EndScreenModel, FrameImage, PlayerLabels, PlayerMedia, PlayerPanel, PlayerPhase, PlayerTimeline, ScrubModel,
@@ -29,6 +30,7 @@ import { SettingsPanel } from "./SettingsPanel";
 import { SkipPill } from "./SkipPill";
 import { StillWatchingCard } from "./StillWatchingCard";
 import { SubtitleLayer } from "./SubtitleLayer";
+import { BOTTOM_SHADE, FLOATING, PLAYER_SKIN } from "./surfaces";
 import { TracksPanel } from "./TracksPanel";
 import { UpNextCard } from "./UpNextCard";
 
@@ -54,13 +56,17 @@ import { UpNextCard } from "./UpNextCard";
  * Les clés de focus sont listées dans chaque sous-vue ; aucune décision de
  * focus ici (entrée, Retour, restauration : l'intégration).
  *
+ * L'image d'abord : du graphite (`PLAYER_SKIN`), un seul voile au pied, et de
+ * bas en haut une rangée de commandes, la barre, le titre (`playerLayout`).
+ * Tout ce que le lecteur PROPOSE tient dans le même coin (`Corner`).
+ *
  * Groupes (`FocusGroup`) : `player:osd` — tout l'habillage (Retour, frise,
  * commandes), là où l'intégration pose sa mémoire du dernier bouton ;
  * `player:timeline` — la frise, passive, que le focus TRAVERSE en montant des
  * commandes vers la pilule de saut.
  *
  * Mouvement (Apple TV) : l'habillage paraît vite — la frise et les commandes
- * montent de quelques points, la barre du haut descend — et s'efface
+ * montent de quelques points, la croix descend — et s'efface
  * posément à l'inactivité (préréglage `chrome`) ; le badge de saut et la vue
  * du défilement entrent et sortent en fondu ; panneaux, carte « À suivre » et
  * écran de fin entrent en glissant (chacun chez lui). Un panneau REFERMÉ
@@ -124,9 +130,13 @@ export interface PlayerChromeViewProps extends Omit<OsdControlsProps, "transport
   onStillWatchingResume?: () => void;
 }
 
-const SAFE = TV_STAGE.safe;
-/** Le voile du bas, sous la frise et les commandes. */
-const BOTTOM_SCRIM = 540;
+/** La hauteur d'un encart du coin (« À suivre ») sous un autre : deux lignes de titre comprises. */
+const CORNER_BOX = 344;
+
+/** Ce que le message-outil monte : l'habillage est là, ou une proposition tient déjà le coin. */
+function troubleLift(chrome: boolean, pill: boolean, card: boolean): number {
+  return (chrome ? CORNER_RAISE : 0) + (card ? CORNER_BOX + CORNER_GAP : pill ? CORNER_BUTTON + CORNER_GAP : 0);
+}
 
 export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChromeViewProps) {
   const { media, labels, phase, timeline, paused, osdVisible, scrub, panel, endScreen, upNext, skip } = props;
@@ -152,7 +162,6 @@ export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChro
   // Sous un panneau, l'habillage s'éteint et se rallume SUR PLACE : il ne
   // monte ni ne descend — seule l'inactivité le fait partir en glissant.
   const lift = useMotion(chrome || shownPanel !== null, "chrome");
-  const dim = useMotion(playing && paused && !scrub && !endScreen, "veil");
   const chromeStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
   // Le haut a sa propre courbe sous un panneau (`handoffTop`) : sa part de
   // l'opacité de l'ensemble, jamais plus.
@@ -164,23 +173,32 @@ export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChro
   // Jamais tout à fait 0 : tvOS tiendrait pour caché le focus qu'il garde, et
   // le chercherait ailleurs avant que l'intégration ne le rende (`SWAP_FLOOR`).
   const exitStyle = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, exit.progress.value) }));
-  const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value }));
+  const free = playing && !scrub && !panel && !endScreen && !covers && !cornerTaken;
+  const pill = free ? skip : null;
+  const card = free ? upNext : null;
   return (
+    <SkinProvider skin={PLAYER_SKIN}>
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {props.reloadFrame ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <FrameView frame={props.reloadFrame} />
         </View>
       ) : null}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pauseDim, dimStyle]} />
       {props.subtitle && playing && !scrub && !endScreen ? <SubtitleLayer cue={props.subtitle} raised={chrome} /> : null}
       <Animated.View style={[StyleSheet.absoluteFill, chromeStyle]} pointerEvents={chrome ? "box-none" : "none"}>
         <FocusGroup focusKey="player:osd" style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SCRIM} colors={[scrim(0), scrim(0.66), scrim(0.94)]} locations={[0, 0.48, 1]} style={styles.bottomScrim} />
+          <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SHADE.height} colors={BOTTOM_SHADE.colors} locations={BOTTOM_SHADE.locations} style={styles.shade} />
           <Animated.View style={[StyleSheet.absoluteFill, topStyle]} pointerEvents="box-none">
-            <OsdTopBar media={media} onBack={props.onBack} />
+            <View style={styles.back}>
+              <BackButton focusKey="player:back" onPress={props.onBack} />
+            </View>
           </Animated.View>
           <Animated.View style={[StyleSheet.absoluteFill, bottomStyle]} pointerEvents="box-none">
+            <OsdTitle
+              media={media}
+              remaining={timeline.duration > 0 ? Math.max(0, timeline.duration - timeline.position) : null}
+              shown={chrome}
+            />
             <FocusGroup focusKey="player:timeline" style={styles.timeline} pointerEvents="none">
               <OsdTimeline position={timeline.position} duration={timeline.duration} buffered={timeline.buffered} segments={timeline.segments} />
             </FocusGroup>
@@ -204,18 +222,16 @@ export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChro
         </FocusGroup>
       </Animated.View>
       {(props.buffering || props.reloadFrame) && !troublePanel ? <BufferingBadge hint={props.bufferingHint} /> : null}
-      <PlaybackTrouble model={trouble} onAction={props.onTroubleAction} />
+      <PlaybackTrouble model={trouble} lift={troubleLift(chrome, !!pill, !!card || cornerTaken)} onAction={props.onTroubleAction} />
       <Presented value={props.seekFlash && !scrub ? props.seekFlash : null} motion="reveal">
         {(flash, appear) => <SeekFlash forward={flash.forward} label={flash.label} appear={appear} />}
       </Presented>
       {props.notice && playing && !trouble ? <QualityNotice text={props.notice} /> : null}
       {props.error && !troublePanel ? <ErrorBanner title={props.error.title} message={props.error.message} /> : null}
-      {skip && playing && !scrub && !panel && !endScreen && !covers && !cornerTaken ? (
-        <SkipPill model={skip} raised={chrome} dismissLabel={labels.dismiss} onSkip={props.onSkip} onDismiss={props.onDismissSkip} />
+      {pill ? (
+        <SkipPill model={pill} raised={chrome} dismissLabel={labels.dismiss} onSkip={props.onSkip} onDismiss={props.onDismissSkip} />
       ) : null}
-      {upNext && playing && !scrub && !panel && !endScreen && !covers && !cornerTaken ? (
-        <UpNextCard model={upNext} labels={labels} onPlayNext={props.onPlayNext} onDismiss={props.onDismissNext} />
-      ) : null}
+      {card ? <UpNextCard model={card} labels={labels} onPlayNext={props.onPlayNext} onDismiss={props.onDismissNext} /> : null}
       <Presented value={scrub && playing ? scrub : null} motion="reveal">
         {(value, appear) => (
           <ScrubOverlay scrub={value} timeline={timeline} confirmLabel={labels.scrubConfirm} cancelLabel={labels.scrubCancel} appear={appear} />
@@ -262,12 +278,14 @@ export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChro
       ) : null}
       {phase.kind !== "playing" ? <PlayerLoading media={media} phase={phase} labels={labels} onBack={props.onBack} onRetry={props.onRetry} /> : null}
     </View>
+    </SkinProvider>
   );
 });
 
 const styles = StyleSheet.create({
-  pauseDim: { backgroundColor: scrim(0.28) },
-  bottomScrim: { top: STAGE_SIZE.height - BOTTOM_SCRIM },
-  timeline: { position: "absolute", left: SAFE.x, right: SAFE.x, top: TIMELINE_TOP },
-  controls: { position: "absolute", left: SAFE.x, right: SAFE.x, top: CONTROLS_TOP - 24 },
+  shade: { top: STAGE_SIZE.height - BOTTOM_SHADE.height },
+  // Seule en haut de l'image, sans voile : la croix a son propre fond.
+  back: { position: "absolute", top: BACK_TOP, left: PLAYER_EDGE, borderRadius: BACK_BUTTON_SIZE / 2, backgroundColor: FLOATING },
+  timeline: { position: "absolute", left: PLAYER_EDGE, right: PLAYER_EDGE, top: TIMELINE_TOP },
+  controls: { position: "absolute", left: PLAYER_EDGE, right: PLAYER_EDGE, top: CONTROLS_TOP },
 });

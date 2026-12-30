@@ -1,11 +1,9 @@
 import { memo } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import { GlassSurface } from "../../glass/GlassSurface";
-import { useNativeGlassBacking } from "../../glass/glassBacking";
 import { Icon } from "../../icons/Icon";
-import { colors, fonts } from "../../theme/tokens";
-import { SOFT_BASE } from "./surfaces";
+import { text } from "../../theme/tokens";
+import { FLOATING, PLAYER } from "./surfaces";
 
 /**
  * Le badge d'un saut instantané (un appui ←/→, un bouton de saut — +30 s,
@@ -20,26 +18,26 @@ export const SeekFlash = memo(function SeekFlash({ forward, label, appear }: {
   /** 0 → 1 : son entrée, puis sa sortie (`Presented`) — un fondu et un léger agrandissement. */
   appear?: SharedValue<number>;
 }) {
-  const backing = useNativeGlassBacking("regular");
   const pop = useAnimatedStyle(() => {
     const p = appear ? appear.value : 1;
     return { opacity: p, transform: [{ scale: 0.92 + 0.08 * p }] };
   });
+  const icon = <Icon name={forward ? "seekForward" : "seekBack"} size={44} color={PLAYER.ink} />;
   return (
     <Animated.View pointerEvents="none" style={[styles.anchor, forward ? styles.right : styles.left, pop]}>
-      <GlassSurface radius={48} tone="regular" elevated style={[styles.pill, backing]}>
-        {forward ? null : <Icon name="replay" size={40} color={colors.text} strokeWidth={2.2} />}
-        <Text style={styles.label}>{label}</Text>
-        {forward ? <Icon name="forward" size={40} color={colors.text} strokeWidth={2.2} /> : null}
-      </GlassSurface>
+      <View style={styles.badge}>
+        {forward ? null : icon}
+        <Text style={[text.d2, styles.label]}>{label}</Text>
+        {forward ? icon : null}
+      </View>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  anchor: { position: "absolute", top: 492 },
+  anchor: { position: "absolute", top: 484 },
   left: { left: 160 },
   right: { right: 160 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 16, height: 96, paddingHorizontal: 36, backgroundColor: SOFT_BASE },
-  label: { ...fonts.extrabold, fontSize: 40, color: colors.text, fontVariant: ["tabular-nums"] },
+  badge: { flexDirection: "row", alignItems: "center", gap: 20, height: 112, borderRadius: 56, paddingHorizontal: 42, backgroundColor: FLOATING },
+  label: { fontVariant: ["tabular-nums"] },
 });
