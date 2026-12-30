@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useQueries } from "@tanstack/react-query";
 import {
@@ -16,11 +17,12 @@ import {
   type RecoRowItem,
 } from "@tentacle-tv/api-client";
 import { missingSeriesRatingIds, type MediaItem } from "@tentacle-tv/shared";
-import { cardPressOf, holdPanelOf, tvRecoServedCards, type CardPress, type HoldPanel, type HomeRowKind as RowKind } from "@tentacle-tv/tv-core";
+import { cardPressOf, holdPanelOf, latestTitleOf, tvHomeRowShown, tvRecoServedCards, type CardPress, type HoldPanel, type HomeRowKind as RowKind } from "@tentacle-tv/tv-core";
 import type { HomeRowModel } from "../../redesign/screens/home/HomeView";
 import { useTVHomeRows } from "../../components/home/useTVHomeRows";
 import { useCardLists } from "../cards/cardModels";
-import { episodeRowSubtitle, itemSubtitle, latestCardLines, latestSubtitle, resumeSubtitle, yearOf } from "./homeSubtitles";
+import { episodeOfSeries, itemSubtitle, latestCardLines, latestSubtitle, titledByEpisode, watchedSubtitle, yearOf } from "./homeSubtitles";
+import { cardFactsOf } from "../cards/cardFacts";
 import type { AbsentTitle } from "../vigie/absentTitle";
 import { useRecoAbsent } from "../vigie/useRecoAbsent";
 import type { VigieGate } from "../vigie/useVigieGate";
@@ -29,13 +31,12 @@ import { useHomeRecoSource } from "./useHomeRecoSource";
 /**
  * Les rangées de l'accueil refondu, dans l'ordre de la mise en page du COMPTE
  * (`useTVHomeRows` : celle que le web édite, réconciliée avec les
- * bibliothèques). Les rangées d'épisodes en vignettes 16:9 — Reprendre,
- * Prochains épisodes, Déjà vu (OK = lecture, appui long = le panneau de la
- * vignette) ; toutes les autres en AFFICHES (OK = la fiche) : Ma liste,
- * Favoris, Derniers ajouts par bibliothèque, rangées recommandées — « comme
- * sur le bureau » (2026-10-01 ; Prochains épisodes puis Déjà vu passés en
- * 16:9 le 2026-10-02, au retour de l'essai : « au format vertical au lieu
- * d'horizontal comme desktop »).
+ * bibliothèques), aux titres et aux formats de l'artefact « Mue TV » : les
+ * derniers ajouts de chaque bibliothèque (« Derniers films »), Ma liste, les
+ * rangées recommandées en AFFICHES (OK = la fiche) ; « Déjà vu » et « Prochains
+ * épisodes » en vignettes 16:9 (OK = la lecture d'un épisode, la fiche d'un
+ * film). « Reprendre » est la bande de la scène (tv-core `hero/homeRows`) ; elle
+ * ne redevient une rangée que si la scène montre autre chose.
  *
  * Chaque carte garde l'item qu'elle montre (`targetOf`) : l'appui, l'appui
  * long et la lumière du fond en partent. Ce que font OK et l'appui maintenu
@@ -59,7 +60,10 @@ export type HomeCardTarget =
   | (HomeCardGestures & { item?: undefined; absent: AbsentTitle; reco: RecoRowItem });
 
 /** OK et l'appui maintenu sur une carte de cette rangée. */
-const gesturesOf = (row: RowKind) => ({ press: cardPressOf({ surface: "homeRow", row }), panel: holdPanelOf({ surface: "homeRow", row }) });
+const gesturesOf = (row: RowKind, item?: MediaItem) => ({
+  press: cardPressOf({ surface: "homeRow", row, film: item?.Type === "Movie" }),
+  panel: holdPanelOf({ surface: "homeRow", row }),
+});
 /** Un titre recommandé HORS bibliothèque : OK le demande, l'appui maintenu ouvre son panneau. */
 const absentGestures = {
   press: cardPressOf({ surface: "homeRow", row: "reco", absent: true }),
@@ -73,7 +77,8 @@ export interface HomeRowsModel {
   resume: MediaItem[] | undefined;
 }
 
-export function useHomeRowModels(gate: VigieGate | null): HomeRowsModel {
+/** `sceneResumes` : la scène montre déjà les reprises. */
+export function useHomeRowModels(gate: VigieGate | null, sceneResumes: boolean): HomeRowsModel {
   const { t } = useTranslation();
   // Les titres des rangées reco : ceux du web (`recoRowTitleText`, thème compris).
   const { t: tReco, i18n } = useTranslation("reco");
@@ -121,39 +126,42 @@ export function useHomeRowModels(gate: VigieGate | null): HomeRowsModel {
 
   return useMemo(() => {
     const targets = new Map<string, Map<string, HomeCardTarget>>();
-    const register = (rowKey: string, items: readonly MediaItem[], target: HomeCardGestures) =>
-      targets.set(rowKey, new Map(items.map((item) => [item.Id, { ...target, item }])));
+    const register = (rowKey: string, items: readonly MediaItem[], row: RowKind) =>
+      targets.set(rowKey, new Map(items.map((item) => [item.Id, { ...gesturesOf(row, item), item }])));
+    const language = i18n.language;
     const rows: HomeRowModel[] = [];
 
     for (const { key } of layout) {
+      if (!tvHomeRowShown(key, sceneResumes)) continue;
       if (key === "resume") {
         const items = resume ?? [];
-        const subtitle = (item: MediaItem) => resumeSubtitle(item, t);
+        const subtitle = (item: MediaItem) => cardFactsOf(item, t, language);
         rows.push({ key, title: t("common:resumeWatching"), variant: "landscape", cards: lists(key, items, { variant: "landscape", subtitle }) });
-        register(key, items, gesturesOf("resume"));
+        register(key, items, "resume");
       } else if (key === "nextUp" || key === "watched") {
         // La vignette de l'ÉPISODE (repli : son fond, puis celui de la série —
         // `resolveBannerImage`, la règle du bureau) ; sa note, pas celle de la série.
         const items = (key === "nextUp" ? nextUp : watched) ?? [];
-        const title = key === "nextUp" ? t("common:nextEpisodes") : t("common:alreadyWatched");
-        rows.push({ key, title, variant: "landscape", cards: lists(key, items, { variant: "landscape", subtitle: episodeRowSubtitle }) });
-        register(key, items, gesturesOf(key));
+        const title = key === "nextUp" ? t("common:nextEpisodes") : t("cards:status.watched");
+        const subtitle = (item: MediaItem) => (key === "nextUp" ? episodeOfSeries(item, language) : watchedSubtitle(item, t, language));
+        rows.push({ key, title, variant: "landscape", cards: lists(key, items, { variant: "landscape", subtitle }, titledByEpisode) });
+        register(key, items, key);
       } else if (key === "watchlist" || key === "favorites") {
         const items = (key === "watchlist" ? watchlist : favorites) ?? [];
         const title = key === "watchlist" ? t("common:myList") : t("common:myFavorites");
-        rows.push({ key, title, variant: "poster", cards: lists(key, items, { variant: "poster", subtitle: (item) => itemSubtitle(item) }) });
-        register(key, items, gesturesOf(key));
+        rows.push({ key, title, variant: "poster", cards: lists(key, items, { variant: "poster", subtitle: (item) => itemSubtitle(item, false, language) }) });
+        register(key, items, key);
       } else if (key.startsWith("library:")) {
         const index = libraryRows.findIndex((lib) => lib.key === key);
         const items = index >= 0 ? latestData[index] ?? [] : [];
         const name = index >= 0 ? libraryRows[index].name : "";
         rows.push({
           key,
-          title: t("common:latestAdditions", { name }),
+          title: latestRowTitle(name, t),
           variant: "poster",
-          cards: lists(key, items, { variant: "poster", subtitle: (item) => latestSubtitle(item, t) }, latestCardLines),
+          cards: lists(key, items, { variant: "poster", subtitle: (item) => latestSubtitle(item, t, language) }, latestCardLines),
         });
-        register(key, items, gesturesOf("library"));
+        register(key, items, "library");
       } else if (key.startsWith("reco:")) {
         const source = recoRows.find((row) => row.layoutKey === key);
         if (!source) continue;
@@ -163,7 +171,7 @@ export function useHomeRowModels(gate: VigieGate | null): HomeRowsModel {
           byItem.get(item.Id)?.exploration ? { ...card, badge: t("reco:explorationBadge") } : card,
         );
         const rowTargets = new Map<string, HomeCardTarget>(
-          source.entries.map((entry) => [entry.item.Id, { item: entry.item, reco: entry.reco, ...gesturesOf("reco") }]),
+          source.entries.map((entry) => [entry.item.Id, { item: entry.item, reco: entry.reco, ...gesturesOf("reco", entry.item) }]),
         );
         // L'ordre servi : les cartes de la bibliothèque et les titres à demander, mêlés à leur place.
         const libraryById = new Map(libraryCards.map((card) => [card.id, card]));
@@ -181,5 +189,12 @@ export function useHomeRowModels(gate: VigieGate | null): HomeRowsModel {
     const targetOf = (rowKey: string, cardId: string) => targets.get(rowKey)?.get(cardId);
     return { rows: rows.filter((row) => row.cards.length > 0), targetOf, resume };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `latestStamp` résume `latestData`
-  }, [layout, resume, nextUp, watched, watchlist, favorites, libraryRows, latestStamp, recoRows, absent, lists, t, tReco, i18n.language]);
+  }, [layout, sceneResumes, resume, nextUp, watched, watchlist, favorites, libraryRows, latestStamp, recoRows, absent, lists, t, tReco, i18n.language]);
+}
+
+/** « Derniers films », « Dernières séries » ; « Derniers ajouts — Chez Mamie » pour un nom à soi. */
+function latestRowTitle(name: string, t: TFunction): string {
+  const known = latestTitleOf(name);
+  if (!known) return t("common:latestAdditions", { name });
+  return t(known.agreement === "masculine" ? "cards:latestMasculine" : "cards:latestFeminine", { name: known.name });
 }

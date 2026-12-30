@@ -22,18 +22,19 @@ export const RowHeader = memo(function RowHeader({ title, note, inset, accessory
   const { ink, ink3 } = useSkin();
   return (
     <View style={[styles.header, { paddingLeft: inset }]}>
-      {/* Le titre et sa note sur la même ligne de base ; l'accessoire, centré à côté. */}
+      {/* Le titre et sa note sur la même ligne de base, en haut de l'en-tête ; l'accessoire, centré à côté. */}
       <View style={styles.words}>
         <Text style={[text.d3, { color: ink }]} numberOfLines={1}>{title}</Text>
         {note !== undefined ? <Text style={[styles.note, { color: ink3 }]} numberOfLines={1}>{note}</Text> : null}
       </View>
-      {accessory}
+      {accessory ? <View style={styles.accessory}>{accessory}</View> : null}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 24, height: ROW_HEADER.height, marginBottom: ROW_HEADER.gap },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: 24, height: ROW_HEADER.height, marginBottom: ROW_HEADER.gap },
   words: { flexDirection: "row", alignItems: "baseline", gap: 20, flexShrink: 1 },
+  accessory: { height: ROW_HEADER.height, justifyContent: "center" },
   note: { ...fonts.text[500], fontSize: 25 },
 });

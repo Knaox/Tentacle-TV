@@ -8,7 +8,7 @@ import {
 } from "@tentacle-tv/shared";
 import type { CardModel } from "../../../src/redesign/cards/cardTypes";
 import { cardQualityOf } from "../../../src/redesignWiring/cards/cardQuality";
-import { remainingOf } from "../../../src/redesignWiring/detail/detailModels";
+import { cardFactsOf, timeLeftOf } from "../../../src/redesignWiring/cards/cardFacts";
 import { NEUTRAL_PALETTE, paletteFromBlurHash, type ArtworkPalette } from "../../../src/redesign/color/artworkPalette";
 import type { BenchData } from "./benchData";
 
@@ -83,6 +83,8 @@ export function cardOf(data: BenchData, item: MediaItem, subtitle?: string, scop
     id: item.Id,
     title: item.Type === "Episode" ? item.SeriesName ?? item.Name ?? "" : item.Name ?? "",
     subtitle,
+    facts: cardFactsOf(item, i18n.t, i18n.language),
+    synopsis: item.Overview ?? undefined,
     landscapeUri: landscape.uri,
     logoUri: landscape.logoUri,
     posterUri: poster ? data.image(poster.id, "Primary") : undefined,
@@ -92,7 +94,7 @@ export function cardOf(data: BenchData, item: MediaItem, subtitle?: string, scop
       userScore: data.snapshot.ratings[item.Id] ?? null,
     }),
     progress: progressOf(item),
-    remaining: remainingOf(item, t),
+    remaining: timeLeftOf(item, i18n.t),
     palette: paletteOf(data, item),
     // La règle de l'app : les fiches de l'instantané portent leurs flux, la
     // qualité se lit sans la source du focus (absente du banc).

@@ -1,30 +1,32 @@
 import { memo, useCallback, type ReactNode } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { OPEN_ROW_REVEAL, type OpenCardMetrics } from "@tentacle-tv/tv-core";
+import { openRowReveal, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../cards/cardTypes";
 import { FocusSection } from "../focus/FocusSection";
 import { useRowRewindPort } from "../rows/rowRewindPort";
 import { OpenRow } from "./OpenRow";
+import { useOpenPageAnchor } from "./OpenCardPage";
 
 /**
- * Une rangée de la page en rangées (`OpenRowsBody` : une bibliothèque, Ma
- * liste, Mes favoris) — sa SECTION (`section:<rangée>`) qui se pose toujours
- * au même endroit (`OPEN_ROW_REVEAL`) et la carte focalisée au retrait
+ * Une rangée d'une page en rangées (l'Accueil, « Pour vous », une bibliothèque,
+ * Ma liste, Mes favoris) — sa SECTION (`section:<rangée>`) qui se pose toujours
+ * au même endroit (l'ancrage de la page, `useOpenPageAnchor`) et la carte focalisée au retrait
  * (`rowRevealStart`), sa rangée qui s'ouvre (`OpenRow`), et sa place dite au
  * port des rangées (retour au début une fois sortie de l'écran).
  */
 export const OpenRowSection = memo(function OpenRowSection({
-  rowKey, title, count, cards, metrics, pending, accessory, okHint, rank, onLayout, onPressCard, onLongPressCard, onFocusCard, onNearEnd,
+  rowKey, title, count, cards, metrics, pending, accessory, stageRank, rank, onLayout, onPressCard, onLongPressCard, onFocusCard, onNearEnd,
 }: {
   rowKey: string;
   title: string;
-  count?: number;
+  count?: number | string;
   cards: CardModel[];
   metrics: OpenCardMetrics;
   pending?: boolean;
   accessory?: ReactNode;
-  okHint?: string;
+  /** Sa place dans une page échelonnée (`rowStage`), et son rang parmi les sections de la page (`pageSections`). */
+  stageRank?: number;
   rank?: number;
   onLayout?: (event: LayoutChangeEvent) => void;
   onPressCard?: (card: CardModel) => void;
@@ -33,6 +35,7 @@ export const OpenRowSection = memo(function OpenRowSection({
   onNearEnd?: () => void;
 }) {
   const rewind = useRowRewindPort();
+  const reveal = openRowReveal(useOpenPageAnchor());
   const layout = useCallback(
     (event: LayoutChangeEvent) => {
       onLayout?.(event);
@@ -42,7 +45,7 @@ export const OpenRowSection = memo(function OpenRowSection({
     [onLayout, rewind, rowKey],
   );
   return (
-    <FocusSection focusKey={`section:${rowKey}`} reveal={OPEN_ROW_REVEAL} rowRevealStart onLayout={layout}>
+    <FocusSection focusKey={`section:${rowKey}`} reveal={reveal} rowRevealStart onLayout={layout}>
       <OpenRow
         rowKey={rowKey}
         title={title}
@@ -50,10 +53,10 @@ export const OpenRowSection = memo(function OpenRowSection({
         cards={cards}
         metrics={metrics}
         inset={TV_STAGE.contentLeft}
-        stageRank={rank}
+        stageRank={stageRank ?? rank}
+        rank={rank}
         pending={pending}
         accessory={accessory}
-        okHint={okHint}
         onPressCard={onPressCard}
         onLongPressCard={onLongPressCard}
         onFocusCard={onFocusCard}

@@ -92,4 +92,21 @@ export default {
   // Le compte des épisodes du groupe, toujours dit : « Nouvelle saison · 8 épisodes ».
   episodeCount_one: "{{count}}\u00A0épisode",
   episodeCount_other: "{{count}}\u00A0épisodes",
+
+  // La scène de l'Accueil et de « Pour vous » (Apple TV, Android TV) : ce que fait OK, écrit à côté de la touche.
+  sceneResume: "reprendre",
+  sceneDetails: "voir la fiche",
+  sceneRequest: "demander",
+  // Ce qu'il reste d'un titre commencé, dans la scène et au pied d'une carte (« Encore 2 h 07 »).
+  timeLeft: "Encore {{time}}",
+  // Un épisode dans la scène : « Saison 1, épisode 3 · Llamigos ».
+  episodePlace: "Saison {{season}}, épisode {{episode}}",
+  // « Déjà vu » : quand un film a été regardé.
+  seenToday: "Vu aujourd'hui",
+  seenYesterday: "Vu hier",
+  seenDay: "Vu {{day}}",
+  seenDate: "Vu le {{date}}",
+  // Une rangée des derniers ajouts, quand le nom de la bibliothèque s'accorde (« Derniers films », « Dernières séries ») ; sinon `common:latestAdditions`.
+  latestMasculine: "Derniers {{name}}",
+  latestFeminine: "Dernières {{name}}",
 } as const;

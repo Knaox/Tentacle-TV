@@ -16,7 +16,7 @@ import {
 import { cardRatingFor, missingSeriesRatingIds, resolveCardMarkers, trailerPreviewSubjectOfItem, type MediaItem } from "@tentacle-tv/shared";
 import type { CardModel } from "../../redesign/cards/cardTypes";
 import { legibleLogoOf } from "../hero/heroModel";
-import { remainingOf } from "../detail/detailModels";
+import { cardFactsOf, timeLeftOf } from "./cardFacts";
 import { backdropUriOf, landscapeOf, paletteOfItem, POSTER_FALLBACK_LANDSCAPE_WIDTH, posterUriOf, progressOf } from "./cardArtwork";
 import { cardQualityOf } from "./cardQuality";
 import { useCardArtwork } from "./useCardArtwork";
@@ -89,7 +89,8 @@ export function cardTitleOf(item: MediaItem): string {
 export function useCardModelFactory(): CardModelFactory {
   const client = useJellyfinClient();
   const context = useMarkerContext();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   // Les images à la taille des cartes réglée : un changement refait les cartes.
   const artwork = useCardArtwork();
   return useCallback<CardModelFactory>(
@@ -102,6 +103,8 @@ export function useCardModelFactory(): CardModelFactory {
         id: item.Id,
         title: cardTitleOf(item),
         subtitle: options.subtitle?.(item),
+        facts: cardFactsOf(item, t, language) || undefined,
+        synopsis: item.Overview ?? undefined,
         landscapeUri: landscape.uri,
         logoUri: landscape.logoUri,
         posterUri: posterUriOf(client, item, artwork.posterHeight),
@@ -115,7 +118,7 @@ export function useCardModelFactory(): CardModelFactory {
         }),
         progress: progressOf(item),
         badge: options.badge?.(item),
-        remaining: remainingOf(item, t),
+        remaining: timeLeftOf(item, t),
         palette: paletteOfItem(item),
         quality: cardQualityOf(item),
         // La zone d'aperçu : le grand fond et le logo lisible, puis la bande-annonce au focus tenu.
@@ -123,7 +126,7 @@ export function useCardModelFactory(): CardModelFactory {
         trailer: trailerPreviewSubjectOfItem(item) ?? undefined,
       };
     },
-    [client, context, artwork, t],
+    [client, context, artwork, t, language],
   );
 }
 

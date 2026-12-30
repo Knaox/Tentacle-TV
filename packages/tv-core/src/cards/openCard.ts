@@ -34,8 +34,24 @@ export const OPEN_ROW = {
   radius: 20,
 } as const;
 
-/** Les durées : l'ouverture et le glissement vont ensemble. */
-export const OPEN_CARD_MOTION = { openMs: 320, detailsInMs: 200, detailsDelayMs: 120, detailsOutMs: 120 } as const;
+/**
+ * Le mouvement de la carte (« Mue TV », `js/focus.js`, `css/tv.css`). Elle ne
+ * s'ouvre qu'une fois le focus POSÉ (`delayMs`) : une flèche tenue parcourt des
+ * affiches, elle n'ouvre rien. L'ouverture et le glissement des suivantes vont
+ * ensemble (`openMs`, là où aucun ressort ne les joue) ; le rabat paraît juste
+ * après ; une carte passée s'efface ; la bande-annonce paraît en fondu.
+ */
+export const OPEN_CARD_MOTION = { delayMs: 260, openMs: 280, flapDelayMs: 80, flapMs: 200, pastMs: 180, trailerMs: 400 } as const;
+
+/** Ce qu'une carte focalisée grossit sur Apple TV, depuis son centre — sa bande-annonce, posée derrière elle, avec. */
+export const OPEN_CARD_LIFT = 1.03;
+
+/** Une section passée, au-dessus de celle qui a le focus : elle s'efface, puis sort de l'écran. */
+export const OPEN_PASSED = {
+  fadeMs: 200,
+  /** Ce qui en reste en haut de l'écran, l'ancrage moins l'écart des rangées (34), et un peu plus. */
+  shift: 48,
+} as const;
 
 /**
  * Une carte passée (à gauche de la carte ouverte) : effacée comme au banc, mais
@@ -94,16 +110,18 @@ export function openCardLeft(index: number, m: OpenCardMetrics): number {
 /**
  * La PAGE à cartes qui s'ouvrent (scène 1920 × 1080) : la rangée focalisée se
  * pose TOUJOURS à `anchorTop` (la page défile seule, en un mouvement) ; la
- * bannière, en haut de la page, la page au début.
+ * scène, en haut de la page, la page au début.
  */
 export const OPEN_PAGE = {
-  anchorTop: 56,
+  /** L'Accueil, « Pour vous » (`body(…, 92)`, `js/pages-regarder.js`). */
+  anchorTop: 92,
+  /** Une page qui commence par son nom — bibliothèque, Ma liste, Mes favoris (`pg`, `js/kit.js`). */
+  listAnchorTop: 84,
   /** La SCÈNE du titre mis en avant (« Mue TV ») : plein cadre, en haut de la page. */
   heroTop: 0,
   heroHeight: 930,
-  /** L'écart avant la première rangée : son titre se lit entier sous la scène. */
-  heroGap: 30,
-  heroRadius: 0,
+  /** L'écart avant la première rangée, celui des rangées entre elles : son titre se lit entier sous la scène. */
+  heroGap: 58,
   /** La marge sûre de droite. */
   safeRight: 96,
   width: 1920,
@@ -111,7 +129,13 @@ export const OPEN_PAGE = {
 } as const;
 
 /** Où la page pose une rangée qui prend le focus (`FocusSection reveal`). */
-export const OPEN_ROW_REVEAL = { mode: "anchor", top: OPEN_PAGE.anchorTop } as const;
+export function openRowReveal(anchorTop: number): { mode: "anchor"; top: number } {
+  return anchorTop === OPEN_PAGE.anchorTop ? PAGE_REVEAL : anchorTop === OPEN_PAGE.listAnchorTop ? LIST_REVEAL : { mode: "anchor", top: anchorTop };
+}
+
+/** Des objets figés : une rangée mémoïsée ne se redessine pas pour eux. */
+const PAGE_REVEAL = { mode: "anchor", top: OPEN_PAGE.anchorTop } as const;
+const LIST_REVEAL = { mode: "anchor", top: OPEN_PAGE.listAnchorTop } as const;
 
 export interface OpenStageRect {
   x: number;
@@ -119,54 +143,35 @@ export interface OpenStageRect {
   width: number;
   height: number;
   radius: number;
-  /** La largeur de la VIDÉO, calée à droite du rectangle (la bannière : du 16:9
-   *  sur sa hauteur) ; absente, la vidéo remplit le rectangle. */
-  mediaWidth?: number;
 }
 
 /**
- * La scène du titre pendant SA bande-annonce (décision de Damien du 19/10,
- * après la Shield : une vidéo recadrée — « rendu zoomé ») : la vidéo ENTIÈRE
- * en 16:9 sur toute la hauteur, calée à droite, fondue sur sa gauche vers la
- * couleur de la page. Le texte et la bande des vignettes restent : ils se
- * lisent sur le même voile que sur l'image.
+ * Le rectangle du lecteur unique, posé DERRIÈRE la page : celui de la carte
+ * ouverte — toujours au même endroit, sa rangée à l'ancrage, elle au bord
+ * gauche. `lift` : ce que la carte focalisée a grossi, depuis son centre.
  */
-export const OPEN_HERO_WATCH = {
-  mediaWidth: Math.round((OPEN_PAGE.heroHeight * 16) / 9),
-  /** Le fondu du bord gauche de la vidéo vers la page. */
-  fadeWidth: 320,
-} as const;
-
-/**
- * Les rectangles de la SCÈNE (le lecteur unique, posé derrière la page) : la
- * carte ouverte — toujours au même endroit, sa rangée à l'ancrage, elle au bord
- * gauche — et la bannière focalisée (la page au début).
- */
-export function openStageRects(m: OpenCardMetrics, inset: number): { card: OpenStageRect; hero: OpenStageRect } {
+export function openStageRect(m: OpenCardMetrics, inset: number, anchorTop: number, lift = 1): OpenStageRect {
+  const width = m.openWidth * lift;
+  const height = m.height * lift;
   return {
-    card: { x: inset, y: OPEN_PAGE.anchorTop + OPEN_ROW.titleHeight, width: m.openWidth, height: m.height, radius: m.openRadius },
-    hero: {
-      x: inset,
-      y: OPEN_PAGE.heroTop,
-      width: OPEN_PAGE.width - inset - OPEN_PAGE.safeRight,
-      height: OPEN_PAGE.heroHeight,
-      radius: OPEN_PAGE.heroRadius,
-      mediaWidth: OPEN_HERO_WATCH.mediaWidth,
-    },
+    x: inset - (width - m.openWidth) / 2,
+    y: anchorTop + OPEN_ROW.titleHeight - (height - m.height) / 2,
+    width,
+    height,
+    radius: m.openRadius * lift,
   };
 }
 
 /** La marge du bas de la page : de quoi poser sa DERNIÈRE rangée à l'ancrage, comme les autres. */
-export function openPageBottomRoom(m: OpenCardMetrics): number {
-  return Math.max(0, OPEN_PAGE.height - OPEN_PAGE.anchorTop - m.rowHeight);
+export function openPageBottomRoom(m: OpenCardMetrics, anchorTop: number = OPEN_PAGE.anchorTop): number {
+  return Math.max(0, OPEN_PAGE.height - anchorTop - m.rowHeight);
 }
 
 /**
  * L'ENTRÉE d'une rangée qui s'ouvre, depuis une section voisine (HAUT / BAS) :
  * la carte posée au RETRAIT de la rangée — celle qu'elle montre ouverte au
  * bord gauche, la dernière focalisée —, jamais celle qui se trouve sous
- * l'élément quitté (la bannière est large : son centre tombait sur la 3e
- * carte, relevé au simulateur le 19/10). `lefts` : le bord gauche de chaque
+ * l'élément quitté. `lefts` : le bord gauche de chaque
  * élément de la rangée, à l'écran ; `retrait` : celui de la rangée. -1 : vide.
  * Appliquée par les sections natives (`TentacleFocusNeighbors.m`,
  * `FocusNeighbors.kt`), à défaut d'entrée déclarée.

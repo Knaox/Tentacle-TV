@@ -68,6 +68,8 @@ export default {
   rowForYouMovies: "Films pour vous",
   rowInLibrary: "Disponible dans votre bibliothèque",
   rowDiscover: "À découvrir",
+  // Téléviseurs : une étagère qui n'a que des titres hors de la bibliothèque.
+  rowDiscoverAway: "À découvrir hors de la bibliothèque",
   rowBecauseYouLiked: "Parce que vous avez aimé {{title}}",
   rowCommunity: "Les utilisateurs de Tentacle regardent aussi",
   rowExploration: "Sortir de votre zone de confort",

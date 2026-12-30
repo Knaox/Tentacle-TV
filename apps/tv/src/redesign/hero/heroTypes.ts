@@ -1,22 +1,12 @@
-import type { TrailerPreviewSubject } from "@tentacle-tv/shared";
 import type { ArtworkPalette } from "../color/artworkPalette";
-import type { IconName } from "../icons/Icon";
 import type { MetaItem } from "./MetaLine";
 
 /**
- * Le titre MIS EN AVANT d'une page (la scène de l'Accueil, de « Pour vous ») :
- * son image, son texte et sa couleur ; la bande des titres de la rotation au
- * bas de la scène (`HeroStrip`).
+ * La SCÈNE d'une page (l'Accueil, « Pour vous ») : le titre qu'elle montre —
+ * son image, son texte, sa couleur — et la bande qui la commande.
  */
 
-export interface HeroAction {
-  label: string;
-  icon?: IconName;
-  progress?: number;
-  focusKey: string;
-}
-
-/** Une vignette de la bande : un titre de la rotation, tel que la scène le dira à son tour. */
+/** Une vignette de la bande : un titre que la scène montrera quand le focus y sera. */
 export interface HeroStripItem {
   id: string;
   title: string;
@@ -28,26 +18,23 @@ export interface HeroStripItem {
   note?: string;
 }
 
+/** Ce que fait OK sur la vignette (tv-core `cards/cardPress`, surface `hero`). */
+export type HeroPress = "play" | "detail" | "request";
+
 export interface HeroModel {
+  /** Le titre montré : le texte change d'un bloc avec lui. */
   id: string;
-  kicker?: string;
-  /** Pourquoi ce titre est là (« Parce que vous avez aimé … ») : au-dessus du
-   *  titre, dans la couleur vive de la page. */
+  /** Pourquoi il est là (« 94 % pour vous, parce que vous avez aimé … ») : au-dessus du titre, dans la couleur vive. */
   reason?: string;
   title: string;
-  logoUri?: string;
   backdropUri?: string;
   meta: MetaItem[];
   synopsis?: string;
+  /** Sa couleur : celle de toute la page. */
   palette: ArtworkPalette;
-  primary: HeroAction;
-  secondary?: HeroAction;
-  /** Le rond « Ma liste » : plus quand le titre n'y est pas, coche sinon. */
-  listToggle?: { label: string; active: boolean; focusKey: string };
-  /** Sa place dans la rotation. */
-  page?: { index: number; count: number };
-  /** Les titres de la rotation, dans l'ordre ; sans : un seul titre, aucune bande. */
-  strip?: readonly HeroStripItem[];
-  /** Sa bande-annonce, jouée derrière la scène quand la bannière a le focus. */
-  trailer?: TrailerPreviewSubject;
+  press: HeroPress;
+  /** Les titres de la bande, cinq au plus — un seul, une bande d'une vignette. */
+  strip: readonly HeroStripItem[];
+  /** La vignette montrée. */
+  index: number;
 }

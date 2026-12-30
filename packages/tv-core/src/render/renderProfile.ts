@@ -173,9 +173,6 @@ export interface RenderProfile {
   gradients: GradientRendering;
   /** Le passage d'un écran à l'autre. */
   pageTransition: PageTransition;
-  /** L'attente du héros entre deux titres, en multiple de celle de tv-core
-   *  (`heroRotateDelay`). */
-  heroDelayFactor: number;
   /** Le texte du héros qui tourne s'échange en fondu (faux : posé d'un coup,
    *  seule l'image fond). */
   heroTextSwap: boolean;
@@ -228,7 +225,6 @@ export const RENDER_PROFILES: Readonly<Record<RenderPlatform, Readonly<RenderPro
     glass: "layered",
     gradients: "smooth",
     pageTransition: "fade",
-    heroDelayFactor: 1,
     heroTextSwap: true,
   },
   // Android 11 (Shield TV Pro, Tegra X1+) : ni flou en direct, ni ombre
@@ -272,7 +268,6 @@ export const RENDER_PROFILES: Readonly<Record<RenderPlatform, Readonly<RenderPro
     glass: "layered",
     gradients: "smooth",
     pageTransition: "fade",
-    heroDelayFactor: 1,
     heroTextSwap: true,
   },
 };

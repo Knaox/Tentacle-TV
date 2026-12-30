@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import { INITIAL_PREVIEW_ZONE, reducePreviewZone, type PreviewWarmWant, type PreviewZoneEvent, type PreviewZoneState } from "@tentacle-tv/tv-core";
-import type { HeroModel } from "../hero/heroTypes";
 import type { PreviewZoneModel } from "../previewZone/zoneModel";
 import type { CardModel } from "./cardTypes";
 
@@ -16,7 +15,6 @@ import type { CardModel } from "./cardTypes";
  *   garde le sien : au retour, sa zone montre SA dernière carte.
  * - `useCardZoneFocus` : une carte focalisée le dit (sans rendu au repos ;
  *   `MediaCard` passe par `useCardPreviewFocus`, qui sait la page et la grille).
- * - `usePreviewZoneHero` : les boutons du héros de l'Accueil, de même.
  * - `PreviewZoneSlot` : où la page pose sa zone ; sans fournisseur (le banc),
  *   rien.
  * - `useCardPreviewWarm` : la page dit les cartes AUTOUR du focus — leur
@@ -26,13 +24,17 @@ import type { CardModel } from "./cardTypes";
 /**
  * Ce que la SCÈNE d'une page à cartes qui s'ouvrent dit à la page (la zone l'écrit) :
  * les détails du titre focalisé (sous sa carte ouverte), et le titre dont la vidéo se
- * montre (`watching` : l'id de sa carte, ou « hero ») — sa carte devient transparente,
+ * montre (`watching` : l'id de sa carte) — sa carte devient transparente,
  * la vidéo posée derrière elle se voit.
  */
 export interface PreviewStageInfo {
   model: PreviewZoneModel | null;
   watching: string | null;
+  /** Le son de la vidéo montrée : la carte le dit par son haut-parleur. */
+  sound: StageSound;
 }
+
+export type StageSound = "on" | "muted" | "paused";
 
 /** Le magasin de focus d'une page : l'état de la règle, et le modèle de la carte qui l'a eu en dernier. */
 export interface PreviewZoneStore {
@@ -47,7 +49,7 @@ export interface PreviewZoneStore {
   refresh(card: CardModel): void;
 }
 
-const NO_INFO: PreviewStageInfo = { model: null, watching: null };
+const NO_INFO: PreviewStageInfo = { model: null, watching: null, sound: "on" };
 
 export function createPreviewZoneStore(): PreviewZoneStore {
   let state = INITIAL_PREVIEW_ZONE;
@@ -60,7 +62,7 @@ export function createPreviewZoneStore(): PreviewZoneStore {
     getCard: () => card,
     getInfo: () => info,
     setInfo(next) {
-      if (next.model === info.model && next.watching === info.watching) return;
+      if (next.model === info.model && next.watching === info.watching && next.sound === info.sound) return;
       info = next;
       emit();
     },
@@ -153,39 +155,29 @@ export function usePreviewZoneCard(store: PreviewZoneStore): CardModel | null {
 
 const NO_STORE_SUBSCRIBE = () => () => undefined;
 
-/** Les détails et la vidéo de la scène de la page, suivis (les cartes qui s'ouvrent, la bannière). */
-export function usePreviewStageInfo(): PreviewStageInfo {
-  const store = useContext(ScopeContext);
-  return useSyncExternalStore(store ? store.subscribe : NO_STORE_SUBSCRIBE, store ? store.getInfo : () => NO_INFO);
-}
-
-/** La clé de la bannière sur la scène et dans `watching` (une carte y a son identifiant). */
-export const HERO_STAGE_KEY = "hero";
-
 /**
- * Une surface de la scène (une carte par son id, la bannière par `HERO_STAGE_KEY`) :
- * sa vidéo se montre (`watching`), elle est le sujet focalisé sans vidéo (`subject`),
- * ou le focus l'a quittée (`away`). Lu dans le MÊME rendu que la scène — le même
- * magasin, la même émission : la face d'une surface quittée revient à l'image même
- * où la scène se coupe (tv-core `previewStageCut`), jamais une image plus tard.
+ * Une carte sur la scène de sa page : sa vidéo se montre (`watching`), elle est
+ * le sujet focalisé sans vidéo (`subject`), ou le focus l'a quittée (`away`). Lu
+ * dans le MÊME rendu que la scène — le même magasin, la même émission : la face
+ * d'une carte quittée revient à l'image même où la scène se coupe (tv-core
+ * `previewStageCut`), jamais une image plus tard.
  */
 export type StageSurface = "watching" | "subject" | "away";
 
-export function useStageSurface(key: string): StageSurface {
+export function useStageSurface(cardId: string): StageSurface {
   const store = useContext(ScopeContext);
   return useSyncExternalStore(store ? store.subscribe : NO_STORE_SUBSCRIBE, () => {
     if (!store) return "away";
     const { subject, focused } = store.getState();
-    const mine = focused && subject !== null && (key === HERO_STAGE_KEY ? subject.kind === "hero" : subject.kind === "card" && subject.id === key);
-    if (!mine) return "away";
-    return store.getInfo().watching === key ? "watching" : "subject";
+    if (!focused || subject?.kind !== "card" || subject.id !== cardId) return "away";
+    return store.getInfo().watching === cardId ? "watching" : "subject";
   });
 }
 
-/** Le sujet focalisé de la page (une carte, la bannière), suivi : `null` sans focus ou hors d'une portée. */
-export function usePreviewSubject(): PreviewZoneState["subject"] {
+/** Le son de la bande-annonce montrée, suivi par la carte ouverte. */
+export function useStageSound(): StageSound {
   const store = useContext(ScopeContext);
-  return useSyncExternalStore(store ? store.subscribe : NO_STORE_SUBSCRIBE, () => (store ? store.getState().subject : null));
+  return useSyncExternalStore(store ? store.subscribe : NO_STORE_SUBSCRIBE, () => (store ? store.getInfo().sound : "on"));
 }
 
 /**
@@ -219,16 +211,6 @@ export function useCardZoneFocus(card: CardModel, active: boolean): void {
   }, [store, active, card]);
 }
 
-/** Les boutons du héros de l'Accueil disent leur focus : la zone remet le titre mis en avant. */
-export function usePreviewZoneHero(active: boolean): void {
-  const store = useContext(ScopeContext);
-  useEffect(() => {
-    if (!store || !active) return undefined;
-    store.dispatch({ type: "focusHero", at: Date.now() });
-    return () => store.dispatch({ type: "blurHero", at: Date.now() });
-  }, [store, active]);
-}
-
 /** Un rectangle de la scène (1920 × 1080). */
 export interface StageRect {
   x: number;
@@ -236,22 +218,18 @@ export interface StageRect {
   width: number;
   height: number;
   radius: number;
-  /** La largeur de la vidéo, calée à droite (tv-core `OPEN_HERO_WATCH`) ; absente : elle remplit. */
-  mediaWidth?: number;
 }
 
 /** Ce que la page donne à sa zone. */
 export interface PreviewZoneSlotProps {
-  /** Le titre mis en avant (Accueil) : montré avant tout focus et au focus de ses boutons. */
-  hero?: HeroModel | null;
-  /** Ce que la zone montre avant tout focus de carte, sans héros (la première affiche d'une grille). */
+  /** Ce que la zone montre avant tout focus de carte (la première affiche d'une grille). */
   fallback?: CardModel | null;
   /**
    * Une page à cartes qui S'OUVRENT (Accueil, « Pour vous », listes, bibliothèques) :
    * pas de zone fixe — la vidéo se pose DERRIÈRE la page, au rectangle de la carte
-   * ouverte (toujours le même) ou de la bannière, et rien ne recouvre une cible.
+   * ouverte (toujours le même), et rien ne recouvre une cible.
    */
-  stage?: { card: StageRect; hero?: StageRect };
+  stage?: { card: StageRect };
 }
 
 /** La zone fournie par l'intégration : elle lit le magasin de la page (`usePreviewZoneStore`). */

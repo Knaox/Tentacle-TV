@@ -1,4 +1,4 @@
-import { HERO_MAX_ITEMS } from "../hero/rotation";
+import { HERO_MAX_ITEMS } from "../hero/heroShown";
 import { TV_RECO_HERO_ROWS, tvRecoIdentity, tvRecoInLibrary, type TvRecoItemLike, type TvRecoPageLike } from "./recoShelves";
 
 /**

@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { i18n } from "@tentacle-tv/shared";
 import { NavEntryMenu } from "../../../src/redesign/nav/NavEntryMenu";
 import { sameRailGeometry, type NavRailGeometry } from "../../../src/redesign/nav/navGeometry";
 import { HomeView } from "../../../src/redesign/screens/home/HomeView";
@@ -24,7 +23,6 @@ import type { BenchScene } from "./types";
  * clés de chaque scène en revue.
  */
 
-const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
 const MANY = 24;
 
 /** La clé de la bibliothèque `n` (0 = la première) du banc garni. */
@@ -48,7 +46,7 @@ function NavScene({ data, activeKey = "Home", options = {}, menu }: {
   const rows = useMemo(() => rowsOf(data), [data]);
   const hero = useMemo(() => {
     const items = heroItems(data);
-    return items[0] ? heroOf(data, items[0], t("common:resumeWatching"), { index: 0, count: items.length }) : null;
+    return items[0] ? heroOf(data, items[0], { items }) : null;
   }, [data]);
   const shown = menu ? benchMenu(nav, menu, (options.hidden?.length ?? 0) > 0) : null;
   return (
@@ -57,7 +55,7 @@ function NavScene({ data, activeKey = "Home", options = {}, menu }: {
         nav={nav}
         hero={hero}
         rows={rows}
-        palette={hero?.palette ?? { glows: ["#3a3f5c", "#5c4a2e", "#6b4a3a"], deep: "#0d0b0f" }}
+       
       />
       {shown ? (
         <NavEntryMenu title={shown.title} caption={shown.caption} items={shown.items} railWidth={geometry?.expandedWidth} />
