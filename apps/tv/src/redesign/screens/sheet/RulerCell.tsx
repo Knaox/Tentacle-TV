@@ -62,7 +62,7 @@ function Face({ text, wide, focused, onWidth }: Pick<RulerCellProps, "text" | "w
 }
 
 const styles = StyleSheet.create({
-  cell: { width: RULER_CELL.size, height: RULER_CELL.size, borderRadius: RULER_CELL.size / 2, alignItems: "center", justifyContent: "center" },
+  cell: { width: RULER_CELL.size, height: RULER_CELL.size, borderRadius: RULER_CELL.size / 2, borderCurve: "circular", alignItems: "center", justifyContent: "center" },
   wide: { width: undefined, paddingHorizontal: WIDE_PAD },
   focused: { backgroundColor: FOCUS_WHITE },
   value: { ...fonts.text[700], fontSize: 32, fontVariant: ["tabular-nums"] },
