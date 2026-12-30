@@ -334,7 +334,7 @@ rendus, décidés par `useGlassRendering()` :
 
 | Rendu | Quand | Ce qu'on voit |
 |---|---|---|
-| `native` | Liquid Glass activé, tvOS 26 | Le verre du système : flou, réfraction, liseré spéculaire. `regular` → style régulier, `strong` → régulier assombri (teinte noire 0,3), `clear` → style clair. |
+| `native` | Liquid Glass activé, tvOS 26 | Le verre du système : flou, réfraction, liseré spéculaire. `regular` → style régulier, `strong` → régulier assombri (teinte noire 0,3), `clear` → style clair. Depuis la « Mue TV » (30/12/2026), `GlassSurface` ne demande plus que `regular`, sous le voile de la peau (`pane`, à 62 % pour la barre et 66 % pour un volet) : le noir ajouté éteignait les couleurs de la page. |
 | `simulated` | Liquid Glass activé, tvOS 17–18 | Le voile blanc, le reflet et le liseré dessinés — le repli. |
 | `enriched` | Liquid Glass coupé | Le verre enrichi du bureau. |
 
@@ -625,6 +625,10 @@ politique partagée dans `packages/tv-core/src/nav/`.
 - **Rendue par POSITION** (`slot:<i>`) : réordonner change ce qu'affiche une
   case, jamais la vue native qui porte le focus — c'est ce qui permet au
   mode « déplacer » de suivre le focus sans réclamation.
+- *(Depuis le 30/12/2026, « Mue TV » : le menu d'une entrée n'a plus que Monter,
+  Descendre, Masquer et Réglages ; ni indicateur de position, ni « Tout
+  afficher » dans la barre, ni déplacement sur place —
+  `docs/tv-navigation/retour-rail.md`, § 8.)*
 - **Organiser** (`useRailArrange`) : l'appui long ouvre le menu d'une entrée
   (`NavMenuModal`, une Modal, entrée sur « Déplacer », garde anti-clic
   fantôme) — Déplacer, Monter, Descendre, Masquer, Tout afficher, Réglages

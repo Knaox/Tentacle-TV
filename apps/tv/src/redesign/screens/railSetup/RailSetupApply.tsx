@@ -65,7 +65,7 @@ export const RailSetupApply = memo(function RailSetupApply({ model, onToggleTarg
         ))}
       </FocusSection>
       <FocusGroup focusKey={RAIL_SETUP_APPLY_ACTIONS_GROUP} style={styles.actions}>
-        <View style={enabled ? null : styles.dimmed}>
+        <View needsOffscreenAlphaCompositing={false} style={enabled ? null : styles.dimmed}>
           <PillButton variant="brand" label={confirm} focusKey={RAIL_SETUP_APPLY_CONFIRM_KEY} disabled={!enabled} onPress={onApply} />
         </View>
         <PillButton

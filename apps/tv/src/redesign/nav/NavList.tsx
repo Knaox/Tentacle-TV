@@ -233,7 +233,7 @@ const Caption = memo(function Caption({ rank, ...slot }: SlotProps & { rank: num
   const { labels } = useNavFrame();
   const fade = useSlotFade(slot);
   return (
-    <Animated.View pointerEvents="none" style={[styles.caption, fade]}>
+    <Animated.View needsOffscreenAlphaCompositing={false} pointerEvents="none" style={[styles.caption, fade]}>
       {labels ? <NavLabel rank={rank} style={styles.captionLabel}><NavCaptionText /></NavLabel> : null}
     </Animated.View>
   );
@@ -250,7 +250,9 @@ const PADS = listGeometry(0);
 const CAPTION_WIDTH = 300;
 
 const styles = StyleSheet.create({
-  list: { position: "absolute", left: 0, right: 0, top: 0 },
+  // Rien n'est rogné : hors de la liste, une entrée est déjà éteinte (`useSlotFade`), et au repli les
+  // libellés s'effacent à leur place au lieu d'être coupés à la largeur des icônes.
+  list: { position: "absolute", left: 0, right: 0, top: 0, overflow: "visible" },
   content: { paddingTop: PADS.padTop, paddingBottom: PADS.padBottom, paddingLeft: PAD_X, gap: PITCH - PADS.item, alignItems: "flex-start" },
   caption: { height: CAPTION, width: CAPTION_WIDTH },
   // Le texte se pose au bas de sa ligne (22 au-dessus, 6 dessous).

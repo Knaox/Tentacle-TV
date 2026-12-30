@@ -131,7 +131,7 @@ function Body({ focused, brand, s, label, icon, progress }: {
     );
   }
   return (
-    <Animated.View style={[{ borderRadius: radius, backgroundColor: focused ? FOCUS_WHITE : skin.fill2 }, lift]}>
+    <Animated.View style={[{ borderRadius: radius, borderCurve: "circular", backgroundColor: focused ? FOCUS_WHITE : skin.fill2 }, lift]}>
       {focused ? content(FOCUS_INK, alpha(FOCUS_INK, 0.18)) : content(skin.ink, white(0.26))}
     </Animated.View>
   );

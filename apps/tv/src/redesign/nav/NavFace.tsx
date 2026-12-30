@@ -6,7 +6,7 @@ import { cssAngle } from "../background/cssAngle";
 import { Icon, type IconName } from "../icons/Icon";
 import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE, type SkinColors } from "../skin/skin";
 import { useSkin } from "../skin/SkinProvider";
-import { ICON, ICON_PAD, ITEM, LABEL_LEFT, LABEL_TAIL } from "./navGeometry";
+import { EXPANDED_ITEM_WIDTH, ICON, ICON_PAD, ITEM, LABEL_LEFT, LABEL_TAIL } from "./navGeometry";
 import { ACTIVE_ANGLE, activeGradient } from "./navSkin";
 import { NavLabel } from "./NavLabel";
 import { navText } from "./navText";
@@ -66,7 +66,7 @@ export function NavFace({ icon, label, badge, ink, filled = false, width, labels
 export function ActiveFill({ radius, width }: { radius: number; width: number }) {
   const skin = useSkin();
   const line = useMemo(() => cssAngle(ACTIVE_ANGLE, width, ITEM), [width]);
-  return <LinearGradient colors={activeGradient(skin)} {...line} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />;
+  return <LinearGradient colors={activeGradient(skin)} {...line} style={[StyleSheet.absoluteFill, styles.round, { borderRadius: radius }]} />;
 }
 
 /** Le blanc du focus, en fondu ; il dit quand il s'est éteint, focus parti
@@ -86,13 +86,15 @@ export function FocusFill({ progress, focused, radius, onSettled, children }: {
     },
     [focused, onSettled],
   );
-  return <Animated.View style={[StyleSheet.absoluteFill, styles.focusFill, { borderRadius: radius }, whiteLayer]}>{children}</Animated.View>;
+  return <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, styles.focusFill, { borderRadius: radius }, whiteLayer]}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({
   row: { height: ITEM, flexDirection: "row", alignItems: "center", paddingLeft: ICON_PAD },
-  texts: { left: LABEL_LEFT, right: LABEL_TAIL, gap: 22 },
+  texts: { left: LABEL_LEFT, width: EXPANDED_ITEM_WIDTH - LABEL_LEFT - LABEL_TAIL, gap: 22 },
   label: { flex: 1 },
-  badge: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 3 },
-  focusFill: { backgroundColor: FOCUS_WHITE },
+  // Sans elle, tvOS 26 arrondit en superellipse ; l'artefact est circulaire.
+  round: { borderCurve: "circular" },
+  badge: { borderRadius: 16, borderCurve: "circular", paddingHorizontal: 12, paddingVertical: 3 },
+  focusFill: { backgroundColor: FOCUS_WHITE, borderCurve: "circular" },
 });

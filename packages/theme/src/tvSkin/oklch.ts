@@ -63,10 +63,15 @@ export function toOklch(hex: string): Oklch {
   return { l, c: Math.hypot(a, b), h: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
 }
 
-/** Le milieu de deux couleurs « in oklch shorter hue » : la pièce qu'un dégradé en RVB n'a pas. */
-export function oklchMiddle(from: string, to: string): string {
-  const a = toOklch(from);
-  const b = toOklch(to);
-  const turn = ((b.h - a.h + 540) % 360) - 180;
-  return oklch((a.l + b.l) / 2, (a.c + b.c) / 2, a.h + turn / 2);
+/**
+ * Un dégradé « in oklch shorter hue », en arrêts réguliers : entre deux arrêts, un téléviseur mélange en RVB, et une
+ * teinte vive y ternit. Les bouts se donnent en NOMBRES : relue d'un `#rrggbb` déjà rogné au sRGB, l'arrivée changerait
+ * de teinte et tout le dégradé avec elle.
+ */
+export function oklchRamp(from: Oklch, to: Oklch, stops: number): string[] {
+  const turn = ((to.h - from.h + 540) % 360) - 180;
+  return Array.from({ length: stops }, (_, i) => {
+    const t = i / (stops - 1);
+    return oklch(from.l + (to.l - from.l) * t, from.c + (to.c - from.c) * t, from.h + turn * t);
+  });
 }

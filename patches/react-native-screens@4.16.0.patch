@@ -709,6 +709,85 @@ index 229dc58..9ecb55c 100644
  #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
  - (void)viewDidLoad
  {
+diff --git a/ios/RNSScreenStackAnimator.mm b/ios/RNSScreenStackAnimator.mm
+index 89caf8d..86226a7 100644
+--- a/ios/RNSScreenStackAnimator.mm
++++ b/ios/RNSScreenStackAnimator.mm
+@@ -27,6 +27,21 @@ static constexpr float RNSFadeCloseDelayTransitionDurationProportion = 0.1 / RNS
+ // and it looks the most similar to the value used by Apple
+ static constexpr float RNSShadowViewMaxAlpha = 0.1;
+ 
++#if TARGET_OS_TV
++// Tentacle patch : l'application peut jouer elle-même un passage (l'affiche
++// d'une carte qui devient la page, et y retourne) — `TentaclePageFlight.m`. Elle
++// rend sa durée, ou 0 : le fondu d'ici.
++@protocol RNSTVPageTransition
+++ (NSTimeInterval)durationFrom:(UIView *)from to:(UIView *)to push:(BOOL)push;
+++ (void)animate:(id<UIViewControllerContextTransitioning>)context from:(UIView *)from to:(UIView *)to push:(BOOL)push;
++@end
++
++static Class<RNSTVPageTransition> RNSTVPageTransitionClass(void)
++{
++  return (Class<RNSTVPageTransition>)NSClassFromString(@"TentaclePageFlight");
++}
++#endif // TARGET_OS_TV
++
+ @implementation RNSScreenStackAnimator {
+   UINavigationControllerOperation _operation;
+   NSTimeInterval _transitionDuration;
+@@ -62,6 +77,13 @@ static constexpr float RNSShadowViewMaxAlpha = 0.1;
+     return 0.0;
+   }
+ 
++#if TARGET_OS_TV
++  NSTimeInterval ownDuration = [self rnscreens_ownDurationForScreen:screen context:transitionContext];
++  if (ownDuration > 0) {
++    return ownDuration;
++  }
++#endif // TARGET_OS_TV
++
+   if (screen != nil && screen.transitionDuration != nil && [screen.transitionDuration floatValue] >= 0) {
+     float durationInSeconds = [screen.transitionDuration floatValue] / 1000.0;
+     return durationInSeconds;
+@@ -70,6 +92,21 @@ static constexpr float RNSShadowViewMaxAlpha = 0.1;
+   return _transitionDuration;
+ }
+ 
++#if TARGET_OS_TV
++/// La durée du passage que joue l'application, ou 0. Un fondu seulement : les autres animations restent celles d'ici.
++- (NSTimeInterval)rnscreens_ownDurationForScreen:(RNSScreenView *)screen
++                                         context:(id<UIViewControllerContextTransitioning>)transitionContext
++{
++  if (screen == nil || screen.stackAnimation != RNSScreenStackAnimationFade || transitionContext.isInteractive) {
++    return 0;
++  }
++  return [RNSTVPageTransitionClass()
++      durationFrom:[transitionContext viewControllerForKey:UITransitionContextFromViewControllerKey].view
++                to:[transitionContext viewControllerForKey:UITransitionContextToViewControllerKey].view
++              push:_operation == UINavigationControllerOperationPush];
++}
++#endif // TARGET_OS_TV
++
+ - (void)animateTransition:(id<UIViewControllerContextTransitioning>)transitionContext
+ {
+   UIViewController *toViewController = [transitionContext viewControllerForKey:UITransitionContextToViewControllerKey];
+@@ -84,6 +121,16 @@ static constexpr float RNSShadowViewMaxAlpha = 0.1;
+     screen = ((RNSScreen *)fromViewController).screenView;
+   }
+ 
++#if TARGET_OS_TV
++  if ([self rnscreens_ownDurationForScreen:screen context:transitionContext] > 0) {
++    [RNSTVPageTransitionClass() animate:transitionContext
++                                   from:fromViewController.view
++                                     to:toViewController.view
++                                   push:_operation == UINavigationControllerOperationPush];
++    return;
++  }
++#endif // TARGET_OS_TV
++
+   if (screen != nil) {
+     if ([screen.reactSuperview isKindOfClass:[RNSScreenStackView class]] &&
+         ((RNSScreenStackView *)(screen.reactSuperview)).customAnimation) {
 diff --git a/ios/RNSScreenWindowTraits.mm b/ios/RNSScreenWindowTraits.mm
 index fd6f70d..3585e28 100644
 --- a/ios/RNSScreenWindowTraits.mm
