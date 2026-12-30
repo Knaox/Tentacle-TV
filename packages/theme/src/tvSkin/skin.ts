@@ -41,13 +41,19 @@ export interface SkinColors {
   key: string;
   onKey: string;
   soft: string;
-  /** Le dégradé de la lecture, violet → couleur vive assombrie ; `playMiddle` :
+  /** Le dégradé de la lecture, du thème à la couleur vive assombrie ; `playMiddle` :
    *  son milieu en OKLCH (un dégradé en RVB passerait par un gris). */
   play: [string, string];
   playMiddle: string;
+  /** Les deux couleurs du thème porté (violet et rose pour « Encre ») : l'entrée courante de la barre. */
+  brand: [string, string];
 }
 
-/** Le premier thème de l'artefact, « Encre » : la peau de l'app au repos. */
+/**
+ * Le premier thème, « Encre » : la peau d'office. Dans une vue, `BRAND_SKIN` et
+ * `NEUTRAL_SKIN` sont des REPÈRES — « le thème du profil », « le même à
+ * demi-voix » — que le fournisseur résout (`themes.ts`, `wornSkin`).
+ */
 export const BRAND_SKIN: Skin = { hue: 298, chroma: 0.068, keyHue: 330, keyChroma: 0.15, keyLight: 0.77 };
 
 /** Les pages calmes (pannes, démarrage) : la marque à demi-voix. */
@@ -62,8 +68,11 @@ export const NEUTRAL_SKIN: Skin = {
 /** Le lecteur : du graphite, pour ne pas teinter le film. */
 export const GRAPHITE_SKIN: Skin = { hue: 285, chroma: 0.006, keyHue: 330, keyChroma: 0.15, keyLight: 0.8 };
 
-/** Le premier bout du dégradé de lecture : le violet de la marque, partout. */
-const PLAY_START = "#7c3aed";
+/** Les deux couleurs d'un thème : le violet et le rose de la marque pour « Encre », les siennes pour un autre. */
+function brandOf(lead: Skin): [string, string] {
+  if (lead === BRAND_SKIN) return ["#7c3aed", "#db2777"];
+  return [oklch(0.5, Math.min(0.2, lead.chroma * 2.6), lead.hue), oklch(0.54, lead.keyChroma, lead.keyHue)];
+}
 
 /** `color` (`#rrggbb` ou `rgb(a)`) à l'opacité `a`. */
 export function alpha(color: string, a: number): string {
@@ -72,10 +81,11 @@ export function alpha(color: string, a: number): string {
   return parts && parts.length >= 3 ? `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${a})` : color;
 }
 
-function compute({ hue, chroma, keyHue, keyChroma, keyLight }: Skin): SkinColors {
+function compute({ hue, chroma, keyHue, keyChroma, keyLight }: Skin, lead: Skin): SkinColors {
   const veil = oklch(0.94, 0.03, hue);
   const key = oklch(keyLight, keyChroma, keyHue);
   const end = oklch(Math.min(0.56, keyLight - 0.14), keyChroma, keyHue);
+  const brand = brandOf(lead);
   return {
     bg: oklch(0.188, chroma * 0.98, hue),
     bg1: oklch(0.228, chroma * 1.02, hue),
@@ -90,20 +100,27 @@ function compute({ hue, chroma, keyHue, keyChroma, keyLight }: Skin): SkinColors
     key,
     onKey: oklch(0.2, 0.05, keyHue),
     soft: alpha(key, 0.17),
-    play: [PLAY_START, end],
-    playMiddle: oklchMiddle(PLAY_START, end),
+    play: [brand[0], end],
+    playMiddle: oklchMiddle(brand[0], end),
+    brand,
   };
 }
 
 const known = new Map<string, SkinColors>();
 const KNOWN_MAX = 200;
 
-/** Les couleurs d'une peau ; la même peau rend le MÊME objet (rien ne se redessine pour rien). */
-export function skinColors(skin: Skin): SkinColors {
-  const id = `${skin.hue}|${skin.chroma}|${skin.keyHue}|${skin.keyChroma}|${skin.keyLight}`;
+const idOf = (skin: Skin): string => `${skin.hue}|${skin.chroma}|${skin.keyHue}|${skin.keyChroma}|${skin.keyLight}`;
+
+/**
+ * Les couleurs d'une peau ; la même peau rend le MÊME objet (rien ne se
+ * redessine pour rien). `lead` : le thème d'où part le dégradé de lecture —
+ * celui du profil, même sur la page d'un film (`wornSkin`).
+ */
+export function skinColors(skin: Skin, lead: Skin = BRAND_SKIN): SkinColors {
+  const id = `${idOf(skin)}|${lead === BRAND_SKIN ? "" : idOf(lead)}`;
   const found = known.get(id);
   if (found) return found;
-  const colors = compute(skin);
+  const colors = compute(skin, lead);
   if (known.size >= KNOWN_MAX) known.delete(known.keys().next().value as string);
   known.set(id, colors);
   return colors;
