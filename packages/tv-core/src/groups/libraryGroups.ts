@@ -6,7 +6,7 @@ import {
   decadeOf,
   letterLabel,
   type GroupLabel,
-  type LibraryGroupMode,
+  type LibraryRowMode,
 } from "./groupModel";
 
 /**
@@ -72,7 +72,7 @@ function range(from: number, to: number): number[] {
   return out;
 }
 
-export function libraryGroupCandidates(mode: LibraryGroupMode, ctx: LibraryGroupContext): GroupCandidate[] {
+export function libraryGroupCandidates(mode: LibraryRowMode, ctx: LibraryGroupContext): GroupCandidate[] {
   switch (mode) {
     case "genre": {
       const only = new Set(ctx.genreIds);
@@ -123,7 +123,7 @@ export function libraryGroupCandidates(mode: LibraryGroupMode, ctx: LibraryGroup
  * pour la note, le compte CUMULÉ « au moins N ».
  */
 export function libraryGroupsFromCounts(
-  mode: LibraryGroupMode,
+  mode: LibraryRowMode,
   candidates: readonly GroupCandidate[],
   counts: readonly (number | undefined)[],
 ): LibraryGroup[] | null {
