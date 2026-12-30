@@ -21,6 +21,7 @@ export function routeRailKey(route: RouteLike | null | undefined): string | null
     case "SearchBrowse": return "Search";
     case "Watchlist": return "Watchlist";
     case "Favorites": return "Favorites";
+    case "Requests": return "Requests";
     case "Settings": return "Settings";
     case "Library":
       return `Library_${(route.params as { libraryId?: string } | undefined)?.libraryId ?? ""}`;

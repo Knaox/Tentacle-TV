@@ -15,6 +15,7 @@ const ROUTES: readonly RouteName[] = [
   "Library",
   "Watchlist",
   "Favorites",
+  "Requests",
   "SearchBrowse",
   "Search",
 ];
