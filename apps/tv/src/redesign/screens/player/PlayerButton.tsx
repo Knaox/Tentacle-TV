@@ -81,6 +81,6 @@ function Face({ icon, text, floating = false, countdown, focused }: PlayerButton
 const styles = StyleSheet.create({
   face: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14 },
   labelled: { paddingHorizontal: 34 },
-  label: { ...fonts.text[650], fontSize: 28, fontVariant: ["tabular-nums"] },
+  label: { ...fonts.text[650], fontSize: 28 },
   clip: { overflow: "hidden" },
 });

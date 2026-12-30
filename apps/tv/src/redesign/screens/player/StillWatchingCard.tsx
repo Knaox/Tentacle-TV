@@ -58,24 +58,22 @@ export const StillWatchingCard = memo(function StillWatchingCard({
  * animation linéaire armée au montage sur le temps qui reste — jamais une
  * largeur recalculée à chaque battement. Elle part donc du vrai reste, et
  * touche zéro à l'instant de la pause. Sous « Réduire les animations », elle
- * s'efface : la phrase décompte en toutes lettres.
+ * se pose à chaque seconde, sans glisser.
  */
 function CountdownBar({ remainingMs, totalMs }: { remainingMs: number; totalMs: number }) {
   const reduced = useReducedMotion();
-  const [armed] = useState(() => ({
-    fraction: totalMs > 0 ? Math.min(1, Math.max(0, remainingMs / totalMs)) : 0,
-    durationMs: Math.max(0, remainingMs),
-  }));
+  const left = totalMs > 0 ? Math.min(1, Math.max(0, remainingMs / totalMs)) : 0;
+  const [armed] = useState(() => ({ fraction: left, durationMs: Math.max(0, remainingMs) }));
   const scale = useSharedValue(armed.fraction);
   useEffect(() => {
+    if (reduced) return undefined;
     scale.value = withTiming(0, { duration: armed.durationMs, easing: Easing.linear });
     return () => cancelAnimation(scale);
-  }, [armed, scale]);
+  }, [armed, reduced, scale]);
   const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: scale.value }] }));
-  if (reduced) return null;
   return (
     <View style={styles.track}>
-      <Animated.View style={[styles.fill, fill]}>
+      <Animated.View style={[styles.fill, reduced ? { transform: [{ scaleX: left }] } : fill]}>
         <BrandGradient />
       </Animated.View>
     </View>

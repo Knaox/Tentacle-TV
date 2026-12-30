@@ -69,5 +69,5 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   time: { marginTop: 16 + (text.d2.marginVertical as number), fontVariant: ["tabular-nums"] },
-  say: { ...fonts.text[500], width: SAY_WIDTH, fontSize: 24, lineHeight: 34, color: PLAYER.ink2, textAlign: "center", fontVariant: ["tabular-nums"] },
+  say: { ...fonts.text[500], width: SAY_WIDTH, fontSize: 24, lineHeight: 40, color: PLAYER.ink2, textAlign: "center", fontVariant: ["tabular-nums"] },
 });

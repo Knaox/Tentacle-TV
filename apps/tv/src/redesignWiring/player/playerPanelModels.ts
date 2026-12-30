@@ -89,7 +89,7 @@ export function buildSettingsPanel(args: {
 function episodeNote(episode: MediaItem, current: boolean, t: Translate): string | undefined {
   if (current) return t("player:nowPlaying");
   if (!episode.RunTimeTicks) return undefined;
-  const seconds = ticksToSeconds(episode.RunTimeTicks);
+  const seconds = Math.round(ticksToSeconds(episode.RunTimeTicks));
   const time = formatClock(seconds);
   if (episode.UserData?.Played) return t("player:tv.episodeSeen", { time });
   const percent = episode.UserData?.PlayedPercentage ?? 0;

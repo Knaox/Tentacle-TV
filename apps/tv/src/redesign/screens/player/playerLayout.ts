@@ -22,7 +22,7 @@ export const ACTIONS_GAP = 16;
 
 /** La barre, centrée dans sa rangée, et la ligne des durées dessous. */
 export const BAR_ROW = 44;
-export const CLOCK_ROW = 36;
+export const CLOCK_ROW = 35.5;
 export const TIMELINE_TOP = CONTROLS_TOP - 20 - CLOCK_ROW - BAR_ROW;
 /** La barre d'une bande-annonce, sans durées : posée juste au-dessus des commandes. */
 export const TRAILER_TIMELINE_TOP = CONTROLS_TOP - 20 - BAR_ROW;

@@ -83,7 +83,7 @@ export const OsdClocks = memo(function OsdClocks({ position, duration }: { posit
   return (
     <View style={styles.clocks} pointerEvents="none">
       <Text style={styles.clock}>{formatClock(position)}</Text>
-      <Text style={styles.clock}>{formatRemaining(position, duration)}</Text>
+      <Text style={[styles.clock, styles.left]}>{formatRemaining(position, duration)}</Text>
     </View>
   );
 });
@@ -99,4 +99,5 @@ const styles = StyleSheet.create({
   knob: { position: "absolute", left: 0, backgroundColor: FOCUS_WHITE },
   clocks: { width: TIMELINE_WIDTH, height: CLOCK_ROW, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   clock: { ...fonts.text[500], fontSize: 25, lineHeight: CLOCK_ROW, color: PLAYER.ink3, fontVariant: ["tabular-nums"] },
+  left: { textAlign: "right" },
 });

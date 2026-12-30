@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
+import { wallClock } from "./formatClock";
 import { TIMELINE_WIDTH } from "./playerLayout";
 import type { PlayerMedia } from "./playerTypes";
 import { PLAYER } from "./surfaces";
@@ -42,7 +43,7 @@ function useEnd(remaining: number | null, shown: boolean): number | null {
   }, [running]);
   const settled = useRef(0);
   if (remaining === null) return null;
-  const end = Date.now() + remaining * 1000;
+  const end = wallClock.now() + remaining * 1000;
   if (Math.abs(end - settled.current) > SETTLED_MS) settled.current = end;
   return settled.current;
 }
@@ -62,13 +63,14 @@ export const OsdTitle = memo(function OsdTitle({ media, remaining, shown }: {
         {media.subtitle ? <Text style={[styles.line, styles.subtitle]} numberOfLines={1}>{media.subtitle}</Text> : null}
         <DisplayTitle max={62} width={TIMELINE_WIDTH - END_WIDTH}>{media.title}</DisplayTitle>
       </View>
-      {end !== null ? <Text style={styles.line}>{t("timeEnd", { time: clockTime(end, i18n.language) })}</Text> : null}
+      {end !== null ? <Text style={[styles.line, styles.end]}>{t("timeEnd", { time: clockTime(end, i18n.language) })}</Text> : null}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   row: { width: TIMELINE_WIDTH, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  line: { ...fonts.text[500], fontSize: 28, lineHeight: LINE, color: PLAYER.ink3, fontVariant: ["tabular-nums"] },
+  line: { ...fonts.text[500], fontSize: 28, lineHeight: LINE, color: PLAYER.ink3 },
+  end: { fontVariant: ["tabular-nums"], textAlign: "right" },
   subtitle: { maxWidth: TIMELINE_WIDTH - END_WIDTH },
 });

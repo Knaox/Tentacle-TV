@@ -107,9 +107,6 @@ export function panelOf(args: {
   if (phase.kind !== "waiting" && phase.kind !== "recovering" && phase.kind !== "stuck") return null;
   const cause = phase.cause;
   const position = formatClock(args.position);
-  // Ce qu'une qualité plus basse peut soulager : le réseau, le serveur qui
-  // transcode, ou une lecture qui ne repart pas.
-  const slowish = cause === "slow" || cause === "transcode" || phase.kind === "stuck";
   const seconds = args.nextCheckAt !== null ? Math.max(1, Math.ceil((args.nextCheckAt - args.now) / 1000)) : null;
 
   let status: string;
@@ -133,7 +130,7 @@ export function panelOf(args: {
   else detail = t("player:troubleResumesAt", { position });
 
   const actions: TroubleAction[] = [{ key: "retry", label: t("player:troubleRetryNow"), icon: "refresh" }];
-  if (slowish && args.canLowerQuality) actions.push({ key: "quality", label: t("player:troubleLowerQuality"), icon: "gauge" });
+  if (args.canLowerQuality) actions.push({ key: "quality", label: t("player:troubleLowerQuality"), icon: "gauge" });
 
   const title = back ? t("player:troubleBackTitle") : titleOf(t, cause, args.outageTitle);
   return { mode: "panel", icon: back ? "refresh" : ICON[cause], title, detail, status, busy, actions, active: args.active };
