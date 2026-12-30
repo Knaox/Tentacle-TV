@@ -1,16 +1,18 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { Platform } from "react-native";
-import { setPlaybackSettings, useOwnPlaybackSettings, useServerCapability, useStillWatchingSettings, useUserId } from "@tentacle-tv/api-client";
+import { setPlaybackSettings, useOwnPlaybackSettings, useServerCapability, useStillWatchingSettings, useTrendingNowSetting, useUserId } from "@tentacle-tv/api-client";
 import { detectPreset, presetSettings, uiLanguage, type PlaybackPreset } from "@tentacle-tv/shared";
-import { SCRUB_COUNTDOWN_DELAYS } from "@tentacle-tv/tv-core";
+import type { FilmMode } from "@tentacle-tv/theme";
+import { SCRUB_COUNTDOWN_DELAYS, type CardSize, type ScrubCountdownSettings } from "@tentacle-tv/tv-core";
 import type {
-  ChoiceListModel,
   InterfaceLanguage,
   LibraryPrefModel,
   LibrarySettingKey,
+  SettingKey,
   SettingsAbout,
   SettingsAccount,
   SettingsPlayback,
+  SwitchKey,
 } from "../../redesign/screens/settings/settingsTypes";
 import { useAccountActions } from "../../hooks/useAccountActions";
 import { useInterfaceLanguage } from "../../hooks/useInterfaceLanguage";
@@ -25,9 +27,12 @@ import {
   useExoMatchFrameRate,
   useExoTunneling,
 } from "../../lib/exoSettings";
+import { bootSoundStore } from "../../lib/bootSoundSetting";
+import { cardSizeStore } from "../../lib/cardSize";
 import { liquidGlassStore } from "../../lib/liquidGlass";
 import { useScrubCountdownSettings } from "../../lib/scrubCountdownSettings";
 import { TV_PLATFORM_LABEL } from "../../lib/platformLabel";
+import { themeStore } from "../../lib/themeSetting";
 import {
   trailerPreviewDelayStore,
   trailerPreviewSoundStore,
@@ -43,14 +48,15 @@ const TV_VERSION: string = require("../../../../../versions.json").tv ?? "0.0.0"
 /**
  * Ce que la vue des réglages reçoit, résolu — sur les hooks partagés avec les
  * réglages d'Android TV (compte, pistes par bibliothèque, langue, actions) —
- * et les gestes qu'elle rend. La liste de choix ouverte est un état d'écran.
+ * et ce qu'écrivent ses lignes (`toggle`, `choose`). Le volet ouvert est un état
+ * d'écran (`useSettingChoice`).
  */
 export function useSettingsModel() {
   const paired = usePairedAccount();
   const portrait = useVerifiedImage(paired.portraitUrl);
   const { logout, changeServer } = useAccountActions();
   const { language, change: changeLanguage } = useInterfaceLanguage();
-  const { libraries, choose, reset } = useLibraryTrackPrefs();
+  const { libraries, choose: chooseTrack, reset } = useLibraryTrackPrefs();
   const preset = detectPreset(useOwnPlaybackSettings());
   const tunneling = useExoTunneling();
   const matchFrameRate = useExoMatchFrameRate();
@@ -64,6 +70,8 @@ export function useSettingsModel() {
   // « Vous regardez encore ? » : réglage du COMPTE, écrit au serveur (copie locale pour le hors ligne).
   const stillWatching = useStillWatchingSettings();
   const stillWatchingSettings = stillWatching.available ? stillWatching.settings : null;
+  // « Tendances actuelles » en tête de « Pour vous » : préférence du compte.
+  const trendingNow = useTrendingNowSetting();
 
   // La galerie des avatars : rien face à un serveur qui ne déclare pas `avatars.devicePhoto`,
   // ni pour le compte de démonstration (revue Apple), dont la photo ne change pas.
@@ -109,60 +117,45 @@ export function useSettingsModel() {
   );
 
   const about = useMemo<SettingsAbout>(
-    () => ({ version: TV_VERSION, serverUrl: paired.serverUrl, userName: name, deviceLabel: TV_PLATFORM_LABEL, year: new Date().getFullYear() }),
+    () => ({ version: TV_VERSION, serverUrl: paired.serverUrl, userName: name, deviceLabel: TV_PLATFORM_LABEL }),
     [paired.serverUrl, name],
   );
 
-  // La grande liste de choix d'un réglage de bibliothèque.
-  const [open, setOpen] = useState<{ libraryId: string; key: LibrarySettingKey } | null>(null);
-  const choiceList = useMemo<ChoiceListModel | null>(() => {
-    if (!open) return null;
-    const library = libraries.find((entry) => entry.id === open.libraryId);
-    const setting = library?.settings.find((entry) => entry.key === open.key);
-    if (!library || !setting) return null;
-    return { title: setting.label, context: library.name, options: setting.choices, selected: setting.selection };
-  }, [open, libraries]);
+  /** Ce qui bascule d'un OK, réglage par réglage ; le bandeau et le code PIN sont à leurs crochets. */
+  const changeStillWatching = stillWatching.set;
+  const setTrending = trendingNow.setEnabled;
+  const toggle = useCallback((setting: SwitchKey, next: boolean) => {
+    switch (setting) {
+      case "trailerPreviews": return trailerPreviewsStore.set(next);
+      case "trailerPreviewSound": return trailerPreviewSoundStore.set(next);
+      case "stillWatching": return changeStillWatching({ enabled: next });
+      case "tunneling": return exoTunnelingStore.set(next);
+      case "matchFrameRate": return exoMatchFrameRateStore.set(next);
+      case "liquidGlass": return liquidGlassStore.set(next);
+      case "bootSound": return bootSoundStore.set(next);
+      case "trendingNow": return setTrending(next);
+    }
+  }, [changeStillWatching, setTrending]);
 
-  const openLibrarySetting = useCallback((libraryId: string, key: LibrarySettingKey) => setOpen({ libraryId, key }), []);
-  const closeChoices = useCallback(() => setOpen(null), []);
-  const chooseValue = useCallback((value: string) => {
-    if (open) choose(open.libraryId, open.key, value);
-    setOpen(null);
-  }, [open, choose]);
+  /** Ce qu'écrit un choix du volet. */
+  const choose = useCallback((setting: SettingKey, value: string) => {
+    switch (setting) {
+      case "preset": return setPlaybackSettings(presetSettings(value as Exclude<PlaybackPreset, "custom">));
+      case "trailerDelay": return trailerPreviewDelayStore.set(Number(value));
+      case "stillWatchingAfter": return changeStillWatching({ afterMs: Number(value) });
+      case "stillWatchingCountdown": return changeStillWatching({ countdownMs: Number(value) });
+      case "scrubOutcome": return updateScrub({ outcome: value as ScrubCountdownSettings["outcome"] });
+      case "scrubDelay": return updateScrub({ delaySeconds: Number(value) as ScrubCountdownSettings["delaySeconds"] });
+      case "language": return changeLanguage(value as InterfaceLanguage);
+      case "languageReset": return reset(value);
+      case "cardSize": return cardSizeStore.set(value as CardSize);
+      case "filmMode": return themeStore.setFilmMode(value as FilmMode);
+      // Le bandeau, le mode Lite et le code PIN ont leur propre suite (`useSettingChoice`).
+      case "hero": case "lite": case "pin": return undefined;
+    }
+  }, [changeStillWatching, updateScrub, changeLanguage, reset]);
 
-  const selectScrubOutcome = useCallback((outcome: "return" | "resume") => updateScrub({ outcome }), [updateScrub]);
-  const selectScrubDelay = useCallback((seconds: number) => {
-    const delay = SCRUB_COUNTDOWN_DELAYS.find((offered) => offered === seconds);
-    if (delay !== undefined) updateScrub({ delaySeconds: delay });
-  }, [updateScrub]);
-
-  const selectPreset = useCallback((next: Exclude<PlaybackPreset, "custom">) => {
-    setPlaybackSettings(presetSettings(next));
-  }, []);
-
-  return {
-    account,
-    playback,
-    about,
-    choiceList,
-    onChangeServer: changeServer,
-    onLogout: logout,
-    onSelectPreset: selectPreset,
-    onSelectLanguage: changeLanguage,
-    onOpenLibrarySetting: openLibrarySetting,
-    onResetLibrary: reset,
-    onToggleTunneling: exoTunnelingStore.set,
-    onToggleMatchFrameRate: exoMatchFrameRateStore.set,
-    onSelectScrubOutcome: selectScrubOutcome,
-    onSelectScrubDelay: selectScrubDelay,
-    onChangeStillWatching: stillWatching.set,
-    onToggleTrailerPreviews: trailerPreviewsStore.set,
-    onToggleTrailerPreviewSound: trailerPreviewSoundStore.set,
-    onSelectTrailerPreviewDelay: trailerPreviewDelayStore.set,
-    onToggleLiquidGlass: liquidGlassStore.set,
-    onChoose: chooseValue,
-    closeChoices,
-  };
+  return { account, playback, about, libraries, chooseTrack, toggle, choose, onChangeServer: changeServer, onLogout: logout };
 }
 
 export type SettingsModel = ReturnType<typeof useSettingsModel>;

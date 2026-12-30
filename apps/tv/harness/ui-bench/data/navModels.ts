@@ -140,11 +140,5 @@ export function benchMenu(nav: NavRailProps, heldKey: string, canShowAll: boolea
 export function benchNavigationSettings(data: BenchData, options: BenchNavOptions = {}): SettingsNavigation {
   const hidden = new Set(options.hidden ?? []);
   const entries = benchMovable(data, options).map(({ key, label, icon }) => ({ key, label, icon, hidden: hidden.has(key) }));
-  const defaults = benchMovable(data, { ...options, order: [] }).map((entry) => entry.key);
-  return {
-    entries,
-    movingKey: options.movingKey ?? null,
-    canShowAll: hidden.size > 0,
-    canResetOrder: entries.some((entry, index) => entry.key !== defaults[index]),
-  };
+  return { entries, movingKey: options.movingKey ?? null };
 }

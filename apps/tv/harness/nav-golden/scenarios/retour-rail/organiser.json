@@ -1088,7 +1088,7 @@
     },
     {
       "id": "reglages-navigation-deplacer",
-      "title": "Réglages › Navigation : soulever, Retour annule (case de départ) ; soulever, BAS, OK pose",
+      "title": "Réglages › Navigation : maintenir OK soulève, Retour annule (case de départ) ; soulever, BAS, OK pose",
       "rules": [
         "O4",
         "O5"
@@ -1125,7 +1125,7 @@
           }
         },
         {
-          "do": "select"
+          "do": "hold:1.5"
         },
         {
           "do": "down",
@@ -1155,7 +1155,7 @@
           "settleMs": 1200
         },
         {
-          "do": "select"
+          "do": "hold:1.5"
         },
         {
           "do": "down"

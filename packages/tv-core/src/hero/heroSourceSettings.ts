@@ -27,7 +27,3 @@ export function heroSourcePress(mode: HeroMode, context: { current: HeroMode; fa
   // Les favoris ne sont pas encore lus : la liste s'ouvre quand même, elle se remplit.
   return context.favorites === 0 ? { kind: "noFavorites" } : { kind: "pickFixed" };
 }
-
-// ── Les noms d'avant, le temps que les vues changent (retirés avec elles) ──
-export const settingsHeroKey = (mode: string): string => `settings:hero:${mode}`;
-export const SETTINGS_HERO_CHANGE_FIXED = "settings:hero:changeFixed";

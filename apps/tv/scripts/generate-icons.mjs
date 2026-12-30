@@ -23,7 +23,7 @@ const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 const NAMES = {
   search: ["MagnifyingGlass"], home: ["House"], tv: ["Television"], film: ["FilmSlate"], filmStrip: ["FilmStrip"],
   sparkles: ["Sparkle"], bookmark: ["BookmarkSimple"], heart: ["Heart"], heartFilled: ["Heart", "fill"], tag: ["Tag"],
-  eye: ["Eye"], eyeOff: ["EyeSlash"], settings: ["Gear"], play: ["Play", "fill"], pause: ["Pause", "fill"], plus: ["Plus", "bold"],
+  eye: ["Eye"], eyeOff: ["EyeSlash"], settings: ["Gear"], play: ["Play", "fill"], playOutline: ["Play"], pause: ["Pause", "fill"], plus: ["Plus", "bold"],
   minus: ["Minus", "bold"], check: ["Check", "bold"], watched: ["CheckCircle"], dot: ["Dot", "fill"], starOutline: ["Star"], star: ["Star", "fill"],
   info: ["Info"], close: ["X", "bold"], chevronLeft: ["CaretLeft", "bold"], chevronRight: ["CaretRight", "bold"],
   chevronDown: ["CaretDown", "bold"], chevronUp: ["CaretUp", "bold"], moveVertical: ["ArrowsDownUp"], circleDot: ["RadioButton"],

@@ -1,13 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, TVFocusGuideView, type View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import {
-  NAV_SETTINGS_AFTER_RESET,
+  NAV_SETTINGS_LOCKED_KEYS,
   SETTINGS_PANEL_GROUP,
   SETTINGS_TABS_GROUP,
-  navSettingsLockedKeys,
   navSettingsRowKey,
   settingsEntryKey,
+  settingsTabOnFocus,
 } from "@tentacle-tv/tv-core";
 import type { FocusGroupContainerProps } from "../../../redesign/focus/focusBinding";
 import { claimAfterRestore } from "../focus/claimAfterRestore";
@@ -26,7 +26,8 @@ import type { FocusStore } from "../focus/focusStore";
  * - le panneau (`settings:panel`) mémorise : DROITE depuis un onglet y rentre
  *   là où on l'avait laissé ;
  * - Réglages › Navigation : les verrous d'un déplacement, la case rendue
- *   après une annulation, la première ligne après « Tout afficher ».
+ *   après une annulation ;
+ * - passer sur un onglet le MONTRE (`useTabOnFocus`).
  */
 
 const TabDestinationContext = createContext<View[]>([]);
@@ -68,17 +69,23 @@ export function useActiveTabDestination(focus: FocusStore, tab: string): View[] 
   return useMemo(() => (node ? [node] : []), [node]);
 }
 
+/** Passer sur une rubrique la montre (tv-core `settingsTabOnFocus`). */
+export function useTabOnFocus<T extends string>(focus: FocusStore, shown: T, tabs: readonly T[], show: (tab: T) => void): void {
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  useEffect(() => focus.subscribe((key, focused) => {
+    const next = focused ? settingsTabOnFocus(key, shownRef.current, tabs) : null;
+    if (next) show(next);
+  }), [focus, tabs, show]);
+}
+
 /** Réglages › Navigation : ce que le déplacement d'une ligne pose sur le focus. */
 export function useNavSettingsFocus(focus: FocusStore) {
   /** Pendant un déplacement, rien d'autre que les lignes n'est focalisable. */
-  const lockOthers = useCallback((locked: boolean, rowCount: number) => {
-    for (const key of navSettingsLockedKeys(rowCount)) setFocusLocked(focus, key, locked);
+  const lockOthers = useCallback((locked: boolean) => {
+    for (const key of NAV_SETTINGS_LOCKED_KEYS) setFocusLocked(focus, key, locked);
   }, [focus]);
   /** Retour a annulé le déplacement : le focus revient à la case de départ. */
   const returnToRow = useCallback((slot: number) => claimAfterRestore(focus, navSettingsRowKey(slot)), [focus]);
-  /** « Tout afficher », « Ordre par défaut » : la première ligne. */
-  const toFirstRow = useCallback(() => {
-    focus.claim(NAV_SETTINGS_AFTER_RESET);
-  }, [focus]);
-  return { lockOthers, returnToRow, toFirstRow };
+  return { lockOthers, returnToRow };
 }

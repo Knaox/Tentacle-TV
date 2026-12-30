@@ -97,7 +97,7 @@ export function choiceListOf(data: BenchData, libraryIndex: number, key: Library
     subtitleMode: seed?.subtitleMode ?? "none",
     subtitles: seed?.subtitles ?? "",
   };
-  return { title: titles[key], context: library?.name, options: options[key](), selected: selected[key] };
+  return { title: titles[key], options: options[key](), selected: selected[key] };
 }
 
 export function accountOf(data: BenchData): SettingsAccount {
@@ -121,22 +121,20 @@ export function familyAccountOf(data: BenchData): SettingsAccount {
       canManage: true,
       manageNeedsPin: false,
       canUnpair: true,
-      unpairCaption: t("familyTv:settings.unpairCaption"),
+      unpairCaption: t("settingsTv:account.unpairFamily"),
       pin: { hasPin: true, modes: ["change", "remove"] },
     },
   };
 }
 
-/** L'onglet « Licences » : ses vraies mentions, trois documents. */
+/** La rubrique « Licences » : les documents que montre l'artefact. */
 export function licensesOf(): SettingsLicenses {
   return {
-    statement: t("about:tentacleLicense", { version: TV_VERSION }),
-    sourceUrl: `https://github.com/Knaox/Tentacle-TV/tree/tv-v${TV_VERSION}`,
     documents: [
-      { title: t("about:thirdPartyTitle"), caption: t("about:licenseUsedBy", { count: 42 }) },
-      { title: "GNU Affero General Public License v3.0", caption: t("about:licenseTentacle") },
-      { title: "Apache License 2.0", caption: t("about:licenseUsedBy", { count: 6 }) },
-      { title: "MIT License", caption: t("about:licenseUsedBy", { count: 24 }) },
+      { title: t("settingsTv:licenses.components"), caption: t("settingsTv:licenses.componentsNote") },
+      { title: "GNU Affero General Public License", caption: t("settingsTv:licenses.version", { version: "3" }) },
+      { title: "Apache License", caption: t("settingsTv:licenses.version", { version: "2.0" }) },
+      { title: "MIT License", caption: "" },
     ],
   };
 }
@@ -159,7 +157,6 @@ export function aboutOf(data: BenchData): SettingsAbout {
     serverUrl: DEV_SERVER,
     userName: data.snapshot.profile?.name ?? data.snapshot.account,
     deviceLabel: DEVICE_LABEL,
-    year: new Date().getFullYear(),
   };
 }
 
@@ -178,6 +175,8 @@ export function settingsPropsOf(data: BenchData, overrides: Partial<SettingsView
     about: aboutOf(data),
     navigation: benchNavigationSettings(data),
     home: homeOf(data, "reco"),
+    licenses: licensesOf(),
+    bootSound: true,
     ...overrides,
   };
 }
@@ -188,7 +187,7 @@ export function settingsImages(data: BenchData): string[] {
 }
 
 /**
- * L'onglet « Personnalisation » : le bandeau principal, face à un serveur qui
+ * Réglages › Accueil : le bandeau principal, face à un serveur qui
  * déclare les sources par genre (`home.heroRecoKinds`) ou non. Le titre fixe
  * est le premier favori de l'instantané.
  */

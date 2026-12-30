@@ -1,80 +1,51 @@
 import { memo } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { CardSize } from "@tentacle-tv/tv-core";
-import { useCardMetrics } from "../../cards/cardSizeMode";
+import type { Skin } from "@tentacle-tv/theme";
 import { useLiquidGlassEnabled } from "../../glass/liquidGlassMode";
-import { CardSizeSection } from "./CardSizeSection";
-import { LiteModeSection } from "./LiteModeSection";
-import { GroupTitle, PanelTitle } from "./settingsParts";
+import { settingChoices, type ChoiceSource } from "./settingsChoices";
+import { GroupTitle, LINES_WIDTH, PanelTitle, ValueRow } from "./settingsParts";
+import { ThemePicker } from "./ThemePicker";
 import { ToggleRow } from "./ToggleRow";
-import type { SettingsRenderTier } from "./settingsTypes";
+import type { SettingKey, SwitchKey } from "./settingsTypes";
 
 /**
- * L'onglet Apparence : la taille des cartes (Apple TV et Android TV —
- * `CardSizeSection`, la valeur lue sur `CardSizeProvider`), puis
- * l'interrupteur Liquid Glass, dans le même sens que le
- * bureau et le mobile — activé par défaut ; coupé, les surfaces passent au
- * verre ENRICHI (plus dense, liseré, reflet) : la barre, juste à côté, le
- * montre aussitôt.
- *
- * La valeur affichée est celle du fournisseur (`useLiquidGlassEnabled`) : la
- * vue ne lit aucun stockage. Branchement : `LiquidGlassProvider` sur la clé
- * `tentacle_liquid_glass` (`LIQUID_GLASS_STORAGE_KEY`), que `onToggle` écrit.
- *
- * Android TV n'a pas Liquid Glass (`liquidGlass` faux) mais le mode Lite
- * (`renderTier`) : l'onglet n'y montre que lui. L'Apple TV n'a pas le mode
- * Lite : rien n'y change.
+ * Apparence : le thème du profil (huit vignettes : OK l'applique, tout l'écran
+ * change aussitôt), ce qui se passe quand un film est à l'écran, puis ce que
+ * sait faire l'appareil — Liquid Glass sur Apple TV, le mode Lite sur Android
+ * TV —, et le son au démarrage là où l'ouverture existe.
  */
+const FILM_NOTES = { keep: "appearance.filmKeep", blend: "appearance.filmBlend", take: "appearance.filmTake" } as const;
 
-export const AppearancePanel = memo(function AppearancePanel({ onToggleLiquidGlass, liquidGlass = true, renderTier, onSelectLiteMode, onSelectCardSize, bootSound }: {
-  onToggleLiquidGlass?: (next: boolean) => void;
+export const AppearancePanel = memo(function AppearancePanel({ source, liquidGlass = true, bootSound, onOpen, onToggle, onSelectTheme }: {
+  source: ChoiceSource;
   /** Faux : pas de réglage Liquid Glass (Android TV). */
   liquidGlass?: boolean;
-  /** Le mode Lite (Android TV) ; absent : la section n'existe pas. */
-  renderTier?: SettingsRenderTier | null;
-  onSelectLiteMode?: (mode: SettingsRenderTier["mode"]) => void;
-  /** Écrit la taille des cartes de l'appareil (la valeur affichée est celle du fournisseur). */
-  onSelectCardSize?: (size: CardSize) => void;
-  /** « Son au démarrage » (l'ouverture : trait `brandIntro`) ; absent : la section n'existe pas. */
-  bootSound?: { enabled: boolean; onToggle: (next: boolean) => void } | null;
+  /** « Son au démarrage » ; absent : cette TV n'a pas d'ouverture. */
+  bootSound?: boolean;
+  onOpen?: (setting: SettingKey) => void;
+  onToggle?: (setting: SwitchKey, next: boolean) => void;
+  onSelectTheme?: (theme: Skin) => void;
 }) {
-  const { t } = useTranslation("preferences");
+  const { t } = useTranslation(["settingsTv", "preferences", "mue"]);
   const liquid = useLiquidGlassEnabled();
-  const cardSize = useCardMetrics().size;
   return (
-    <View>
-      <PanelTitle title={t("sectionAppearance")} />
-      <CardSizeSection size={cardSize} onSelect={onSelectCardSize} />
-      {renderTier ? <LiteModeSection model={renderTier} onSelectMode={onSelectLiteMode} /> : null}
-      {liquidGlass ? (
-        <>
-          <GroupTitle title={t("effects")} />
-          <ToggleRow
-            title={t("liquidGlassTitle")}
-            description={t("liquidGlassDescription")}
-            value={liquid}
-            onLabel={t("reglageActive")}
-            offLabel={t("reglageDesactive")}
-            focusKey="settings:liquidGlass"
-            onToggle={onToggleLiquidGlass}
-          />
-        </>
-      ) : null}
-      {bootSound ? (
-        <>
-          <GroupTitle title={t("opening")} />
-          <ToggleRow
-            title={t("bootSoundTitle")}
-            description={t("bootSoundDescription")}
-            value={bootSound.enabled}
-            onLabel={t("reglageActive")}
-            offLabel={t("reglageDesactive")}
-            focusKey="settings:bootSound"
-            onToggle={bootSound.onToggle}
-          />
-        </>
-      ) : null}
-    </View>
+    <>
+      <PanelTitle title={t("tabs.appearance")} gap={20} />
+      <GroupTitle title={t("appearance.theme")} />
+      <ThemePicker onSelect={onSelectTheme} />
+      <View style={styles.lines}>
+        <ValueRow setting="filmMode" title={t("appearance.film")} note={t(FILM_NOTES[source.filmMode])} list={settingChoices("filmMode", source, t)} onOpen={onOpen} />
+        {liquidGlass ? (
+          <ToggleRow setting="liquidGlass" title={t("appearance.liquidGlass")} note={t("appearance.liquidGlassNote")} value={liquid} onToggle={onToggle} />
+        ) : null}
+        <ValueRow setting="lite" title={t("appearance.lite")} note={t("appearance.liteNote")} list={settingChoices("lite", source, t)} onOpen={onOpen} />
+        {bootSound !== undefined ? <ToggleRow setting="bootSound" title={t("appearance.bootSound")} value={bootSound} onToggle={onToggle} /> : null}
+      </View>
+    </>
   );
+});
+
+const styles = StyleSheet.create({
+  lines: { width: LINES_WIDTH, marginTop: 18 },
 });

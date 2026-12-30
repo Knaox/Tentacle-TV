@@ -92,10 +92,3 @@ export const SETTINGS_AVATAR_KEY = "settings:avatar";
  * Elle est encore là au retour du pavé : le focus y revient.
  */
 export const SETTINGS_PIN_KEY = settingsRowKey("pin");
-
-// ── Les noms d'avant, le temps que les vues changent (retirés avec elles) ──
-export function navSettingsLockedKeys(rowCount: number): string[] {
-  return [...Array.from({ length: rowCount }, (_, slot) => `${navSettingsRowKey(slot)}:visibility`), `${NAV_SETTINGS_ROW_PREFIX}showAll`, ...NAV_SETTINGS_LOCKED_KEYS];
-}
-export const NAV_SETTINGS_AFTER_RESET = navSettingsRowKey(0);
-export const settingsPinReturnKey = (modes: readonly string[]): string | null => (modes.length > 0 ? `settings:pin:${modes[0]}` : null);

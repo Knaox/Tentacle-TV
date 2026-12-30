@@ -192,7 +192,7 @@ NAV_SCENES.push(
     id: "navigation/reglages",
     group: "Navigation",
     label: "Réglages › Navigation",
-    focusKeys: ["settings:tab:navigation", "settings:nav:3", "settings:nav:3:visibility", "settings:nav:showAll", "settings:nav:resetOrder"],
+    focusKeys: ["settings:tab:navigation", "settings:nav:3", "settings:nav:resetOrder"],
     settleMs: 1400,
     images: settingsImages,
     render: (data) => <NavSettingsScene data={data} />,

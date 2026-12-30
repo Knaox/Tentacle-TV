@@ -1,114 +1,101 @@
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Chip } from "../../controls/Chip";
+import { settingsRowKey } from "@tentacle-tv/tv-core";
 import { Icon, type IconName } from "../../icons/Icon";
+import { LIST_ROW, ListRow } from "../../list/ListRow";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts, text } from "../../theme/tokens";
+import { chosenLabel } from "./settingsChoices";
+import type { ChoiceListModel, SettingKey } from "./settingsTypes";
 
 /**
- * Les petites pièces des réglages (« Mue TV », `.split`, `.cap2`, `.pill` de
- * l'artefact). À droite, une seule sorte de ligne : `list/ListRow`. Ce qui
- * l'entoure — le titre du panneau, l'intitulé d'un groupe, une phrase, une
- * ligne qu'on lit sans agir, un choix en pastilles — se cale sur la même marge
- * de texte (`GUTTER`), sans cadre ni carte.
+ * Les pièces d'un panneau des réglages (« Mue TV », `.split`, `.cap2`) : son
+ * titre, l'intitulé d'un groupe, et UNE sorte de ligne (`list/ListRow`) — un
+ * choix (`ValueRow`), une bascule (`ToggleRow`), un geste. Tout se cale sur la
+ * même marge de texte (`LIST_ROW.padX`), sans cadre ni carte.
  */
 
-/** La marge de texte d'une ligne (`LIST_ROW.padX`) : tout s'aligne dessus. */
-const GUTTER = 26;
+/** La largeur d'une ligne (`.in2` : 1010, dont 6 de marge de chaque côté). */
+export const LINES_WIDTH = 998;
 
-/** Le titre d'un panneau, et ce qu'il règle. */
-export const PanelTitle = memo(function PanelTitle({ title, note }: { title: string; note?: string }) {
+/** Un titre `text.d1` : sa boîte (139, la hauteur de la police) rentre dans les 104,4 de l'artefact. */
+export const TITLE_BOX = { marginTop: -18, marginBottom: -16.6 } as const;
+
+/** Le titre d'un panneau, et la phrase qui le suit sur deux pages. `gap` : l'espace avant la suite. */
+export const PanelTitle = memo(function PanelTitle({ title, lead, gap = 26, leadWidth }: { title: string; lead?: string; gap?: number; leadWidth?: number }) {
   const skin = useSkin();
   return (
-    <View style={styles.title}>
-      <Text style={[text.d1, { color: skin.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{title}</Text>
-      {note ? <Text style={[styles.lead, { color: skin.ink2 }]}>{note}</Text> : null}
-    </View>
+    <>
+      <Text style={[text.d1, styles.title, { color: skin.ink, marginBottom: TITLE_BOX.marginBottom + gap }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{title}</Text>
+      {lead ? <Text style={[styles.lead, { color: skin.ink2, maxWidth: leadWidth }]}>{lead}</Text> : null}
+    </>
   );
 });
 
-/** L'intitulé d'un groupe de lignes, et sa phrase d'explication. */
-export const GroupTitle = memo(function GroupTitle({ title, note }: { title: string; note?: string }) {
+/** « https://tentacle.exemple.fr » se lit « tentacle.exemple.fr ». */
+export const hostOf = (url: string): string => url.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+
+/** L'intitulé d'un groupe de lignes (`.cap2`). */
+export const GroupTitle = memo(function GroupTitle({ title }: { title: string }) {
   const skin = useSkin();
-  return (
-    <View style={styles.group}>
-      <Text style={[styles.groupText, { color: skin.ink3 }]}>{title}</Text>
-      {note ? <Text style={[styles.note, { color: skin.ink3 }]}>{note}</Text> : null}
-    </View>
-  );
+  return <Text style={[styles.group, { color: skin.ink3 }]} numberOfLines={1}>{title}</Text>;
 });
 
-/** Une phrase sous un choix : ce qu'il fait, en clair. `strong` : ce qui est retenu. */
-export const Hint = memo(function Hint({ children, strong = false }: { children: string; strong?: boolean }) {
-  const skin = useSkin();
-  return <Text style={[strong ? styles.hintStrong : styles.hint, { color: strong ? skin.ink : skin.ink3 }]}>{children}</Text>;
-});
-
-export interface PillChoice {
-  key: string;
-  label: string;
-  selected: boolean;
-  focusKey: string;
-  /** Un signe dessiné à gauche (la taille d'une carte) ; sans lui, la coche de ce qui est retenu. */
-  leading?: ReactNode;
-  onPress?: () => void;
-}
-
-/** Un choix parmi quelques valeurs, sur une ligne : ce qui est retenu porte la coche et la couleur vive. */
-export const PillChoices = memo(function PillChoices({ label, choices }: { label?: string; choices: readonly PillChoice[] }) {
-  const skin = useSkin();
-  return (
-    <View style={styles.choices}>
-      {label ? <Text style={[styles.choiceLabel, { color: skin.ink }]}>{label}</Text> : null}
-      <View style={styles.pills}>
-        {choices.map((choice) => (
-          <Chip
-            key={choice.key}
-            label={choice.label}
-            icon={choice.selected && !choice.leading ? "check" : undefined}
-            leading={choice.leading}
-            selected={choice.selected}
-            focusKey={choice.focusKey}
-            onPress={choice.onPress}
-          />
-        ))}
-      </View>
-    </View>
-  );
-});
-
-/** « Serveur   http://… » : ce qu'on vient lire. Le dessin d'une ligne, jamais une cible. */
-export const InfoLine = memo(function InfoLine({ label, value, icon, compact = false }: {
-  label: string;
-  value: string;
+/** Un réglage à choix : son nom, une phrase au plus, la valeur retenue ; OK ouvre le volet. */
+export const ValueRow = memo(function ValueRow({ setting, title, note, icon, list, active, onOpen }: {
+  setting: SettingKey;
+  title: string;
+  note?: string;
   icon?: IconName;
-  /** Plus basse : une page qui doit tenir sans défiler. */
-  compact?: boolean;
+  /** Sa liste (`settingChoices`) : la ligne en dit la valeur retenue. */
+  list: ChoiceListModel | null;
+  /** La valeur dit un état posé (« Activé »). */
+  active?: boolean;
+  onOpen?: (setting: SettingKey) => void;
 }) {
+  if (!list) return null;
+  return (
+    <ListRow
+      focusKey={settingsRowKey(setting)}
+      icon={icon}
+      title={title}
+      note={note}
+      value={chosenLabel(list)}
+      valueActive={active}
+      onPress={onOpen ? () => onOpen(setting) : undefined}
+    />
+  );
+});
+
+/**
+ * Ce qu'on vient lire, sans rien pouvoir y faire (« Appareil  Apple TV ») : le
+ * dessin exact d'une ligne, jamais une cible — on ne focalise pas du texte.
+ */
+export const InfoLine = memo(function InfoLine({ label, value, icon, note }: { label: string; value: string; icon?: IconName; note?: string }) {
   const skin = useSkin();
   return (
-    <View style={[styles.info, compact && styles.infoCompact]}>
+    <View style={[styles.info, { minHeight: note ? LIST_ROW.noteHeight : LIST_ROW.minHeight }]} accessible accessibilityLabel={`${label}, ${value}`}>
       {icon ? <View style={styles.infoIcon}><Icon name={icon} size={35} color={skin.ink} /></View> : null}
-      <Text style={[styles.infoLabel, { color: skin.ink }]} numberOfLines={1}>{label}</Text>
+      <View style={styles.infoTexts}>
+        <Text style={[styles.infoLabel, { color: skin.ink }]} numberOfLines={1}>{label}</Text>
+        {note ? <Text style={[styles.infoNote, { color: skin.ink3 }]}>{note}</Text> : null}
+      </View>
       <Text style={[styles.infoValue, { color: skin.ink2 }]} numberOfLines={1}>{value}</Text>
     </View>
   );
 });
 
+const GUTTER = LIST_ROW.padX;
+
 const styles = StyleSheet.create({
-  title: { marginHorizontal: GUTTER, marginBottom: 26, gap: 14 },
-  lead: { ...fonts.medium, fontSize: 28, lineHeight: 40, maxWidth: 860 },
-  group: { paddingHorizontal: GUTTER, paddingTop: 30, paddingBottom: 10, gap: 4 },
-  groupText: { ...fonts.semibold, fontSize: 23, lineHeight: 32 },
-  note: { ...fonts.medium, fontSize: 23, lineHeight: 32, maxWidth: 900 },
-  hint: { ...fonts.medium, fontSize: 24, lineHeight: 34, marginTop: 16, marginHorizontal: GUTTER, maxWidth: 900 },
-  hintStrong: { ...fonts.semibold, fontSize: 26, lineHeight: 36, marginTop: 14, marginHorizontal: GUTTER, maxWidth: 900 },
-  choices: { paddingHorizontal: GUTTER, paddingTop: 8, gap: 16 },
-  choiceLabel: { ...fonts.semibold, fontSize: 28, lineHeight: 38, marginTop: 10 },
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
-  info: { flexDirection: "row", alignItems: "center", gap: 22, minHeight: 68, paddingHorizontal: GUTTER },
-  infoCompact: { minHeight: 50 },
-  infoIcon: { opacity: 0.85 },
-  infoLabel: { ...fonts.semibold, fontSize: 28, lineHeight: 38, flex: 1 },
-  infoValue: { ...fonts.semibold, fontSize: 25, lineHeight: 34, maxWidth: "62%" },
+  title: { marginHorizontal: GUTTER, marginTop: TITLE_BOX.marginTop },
+  lead: { ...fonts.medium, fontSize: 28, lineHeight: 39.7, marginTop: -1, marginBottom: 0.5, marginHorizontal: GUTTER },
+  // Sa hauteur EXACTE (26 + 32,66 + 8) : le texte, lui, s'arrondit au point.
+  group: { ...fonts.semibold, fontSize: 23, lineHeight: 31, height: 66.66, paddingTop: 26, paddingHorizontal: GUTTER },
+  info: { flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: GUTTER },
+  infoIcon: { opacity: 0.85, height: 36 },
+  infoTexts: { flex: 1, paddingBottom: 2 },
+  infoLabel: { ...fonts.semibold, fontSize: 28, lineHeight: 38 },
+  infoNote: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 3 },
+  infoValue: { ...fonts.semibold, fontSize: 25, lineHeight: 35, paddingBottom: 1, maxWidth: "62%", textAlign: "right" },
 });

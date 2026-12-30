@@ -4,11 +4,23 @@ import type { IconName } from "../../icons/Icon";
 
 /**
  * Le contrat des réglages : ce que l'intégration résout avant de monter la
- * vue. Les libellés FIXES (titres, aides, boutons) sont traduits par la vue ;
- * tout ce qui dépend du compte, du serveur ou de l'appareil arrive résolu.
+ * vue. Les libellés FIXES (titres, phrases, boutons) sont traduits par la vue
+ * (`settingsTv`) ; ce qui dépend du compte, du serveur ou de l'appareil arrive
+ * résolu.
  */
 
-export type SettingsTab = "account" | "playback" | "home" | "appearance" | "navigation" | "about" | "licenses";
+/** Les huit rubriques, dans l'ordre de l'artefact. */
+export const SETTINGS_TABS = ["account", "playback", "languages", "home", "appearance", "navigation", "about", "licenses"] as const;
+export type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+/** Un réglage qui s'ouvre dans le volet : `settingsChoices.ts` en donne la liste, et la valeur que dit sa ligne. */
+export type SettingKey =
+  | "preset" | "trailerDelay" | "stillWatchingAfter" | "stillWatchingCountdown" | "scrubOutcome" | "scrubDelay"
+  | "language" | "languageReset" | "hero" | "cardSize" | "filmMode" | "lite" | "pin";
+
+/** Un réglage qui bascule d'un OK. */
+export type SwitchKey =
+  | "trailerPreviews" | "trailerPreviewSound" | "stillWatching" | "tunneling" | "matchFrameRate" | "trendingNow" | "liquidGlass" | "bootSound";
 
 export type InterfaceLanguage = "fr" | "en";
 
@@ -42,11 +54,11 @@ export interface SettingsProfile {
   color: FamilyProfileColor;
   /** « Gérer les profils » : un profil qui gère, avec son code PIN (décision du 16/10). */
   canManage: boolean;
-  /** Il gérerait avec un code : l'indice « Posez un code… », au-dessus de « Créer un code PIN ». */
+  /** Il gérerait avec un code : la ligne « Code PIN » le dit. */
   manageNeedsPin: boolean;
   /** Seul le profil du propriétaire déjumelle la TV. */
   canUnpair: boolean;
-  /** Ce que dit « Oublier ce jumelage » : ce que fait le déjumelage, ou qui peut le faire. */
+  /** Ce que fait le déjumelage, ou qui peut le faire : une phrase. */
   unpairCaption: string;
   /** SON code PIN : a-t-il un code, et les gestes offerts (aucun pour un invité ni pour le compte de démonstration — `ownPinModesFor`). */
   pin: { hasPin: boolean; modes: OwnPinMode[] };
@@ -61,7 +73,7 @@ export interface LibraryPrefModel {
   /** Les valeurs AFFICHÉES, déjà résolues (« Par défaut », « Japonais »,
    *  « Forcés uniquement ») : la liste des langues vit dans l'app. */
   values: Record<LibrarySettingKey, string>;
-  /** Une préférence existe : « Réinitialiser » paraît. */
+  /** Une préférence existe : la bibliothèque paraît dans « Oublier les choix d'une bibliothèque ». */
   customized: boolean;
 }
 
@@ -106,15 +118,17 @@ export interface SettingsChoice {
   label: string;
 }
 
-/** La grande liste de choix, ouverte par un réglage de bibliothèque. */
+/** La liste de choix d'un réglage, dans le volet. */
 export interface ChoiceListModel {
   /** Le réglage (« Audio »). */
   title: string;
-  /** Sa portée (« Animés »). */
-  context?: string;
+  /** Ce qu'il faut savoir avant de choisir, en une phrase ; le plus souvent, rien. */
+  note?: string;
   options: SettingsChoice[];
   /** La valeur retenue (`""` = par défaut / aucun). */
   selected: string;
+  /** Ce que dit la ligne quand la valeur retenue n'est pas offerte (« Personnalisé »). */
+  shown?: string;
 }
 
 export interface SettingsAbout {
@@ -123,16 +137,10 @@ export interface SettingsAbout {
   serverUrl: string;
   userName: string;
   deviceLabel: string;
-  year: number;
 }
 
-/**
- * L'onglet « Licences » : la mention de l'AGPL et la source de CETTE version,
- * puis les documents à lire — les composants tiers, chaque texte de licence.
- */
+/** La rubrique « Licences » : les documents à lire — les composants tiers, chaque texte de licence. */
 export interface SettingsLicenses {
-  statement: string;
-  sourceUrl: string;
   documents: Array<{ title: string; caption: string }>;
 }
 
@@ -156,16 +164,12 @@ export interface SettingsNavigation {
   entries: NavigationSettingsEntry[];
   /** L'entrée soulevée : HAUT / BAS la déplacent, OK la pose. */
   movingKey: string | null;
-  /** Une entrée est masquée : « Tout afficher » paraît. */
-  canShowAll: boolean;
-  /** L'ordre a été changé : « Ordre par défaut » paraît. */
-  canResetOrder: boolean;
 }
 
 /**
  * Le mode Lite (Android TV seulement, trait `renderTierSetting`) : le réglage,
  * le niveau en vigueur et ce qu'a DÉTECTÉ l'automatique (tv-core
- * `device/renderTier`), dit en sous-titre.
+ * `device/renderTier`), dit en haut du volet.
  */
 export interface SettingsRenderTier {
   mode: "auto" | "on" | "off";
@@ -176,11 +180,10 @@ export interface SettingsRenderTier {
 }
 
 /**
- * L'onglet « Personnalisation » : le bandeau principal de l'accueil, réglage
- * du COMPTE (`/api/preferences/home-layout`) — tous ses appareils suivent.
- * Les sources arrivent déjà réduites à ce que le serveur sait servir (shared
- * `heroModesOffered`) ; les libellés sont traduits par la vue (shared
- * `heroModeLabelKey` / `heroModeHintKey`).
+ * Le bandeau principal de l'accueil, réglage du COMPTE
+ * (`/api/preferences/home-layout`) — tous ses appareils suivent. Les sources
+ * arrivent déjà réduites à ce que le serveur sait servir (shared
+ * `heroModesOffered`).
  */
 export interface SettingsHome {
   /** Les sources proposées, dans l'ordre affiché. */
@@ -189,10 +192,9 @@ export interface SettingsHome {
   current: HeroMode;
   /** « Un titre choisi » : le nom du titre à l'affiche ; absent tant qu'il n'est pas lu. */
   fixedTitle?: string | null;
-  /** « Un titre choisi » demandé sans aucun favori : la section le dit. */
+  /** « Un titre choisi » demandé sans aucun favori : la ligne le dit. */
   noFavorites?: boolean;
   /** « Tendances actuelles » en tête de « Pour vous » (préférence du compte) ;
-   *  absent face à un serveur qui ne déclare pas `reco.trending` : pas d'interrupteur. */
+   *  absent face à un serveur qui ne déclare pas `reco.trending` : pas de ligne. */
   trendingNow?: boolean;
 }
-
