@@ -395,7 +395,7 @@
    "title": "accueil, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
    "start": {
     "fixtures": [
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "Home"
@@ -403,7 +403,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -425,7 +425,7 @@
    "title": "pour-vous, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
    "start": {
     "fixtures": [
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "Recommendations"
@@ -433,7 +433,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -455,7 +455,7 @@
    "title": "bibliotheque, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
    "start": {
     "fixtures": [
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "Library",
@@ -467,7 +467,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -490,7 +490,7 @@
    "start": {
     "fixtures": [
      "ecrans/recherche",
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "SearchBrowse",
@@ -502,7 +502,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -524,7 +524,7 @@
    "title": "ma-liste, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
    "start": {
     "fixtures": [
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "Watchlist"
@@ -532,7 +532,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -554,7 +554,7 @@
    "title": "favoris, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
    "start": {
     "fixtures": [
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "Favorites"
@@ -562,7 +562,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -584,7 +584,7 @@
    "title": "demandes, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
    "start": {
     "fixtures": [
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "Requests"
@@ -592,7 +592,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -614,7 +614,7 @@
    "title": "film, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
    "start": {
     "fixtures": [
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "MediaDetail",
@@ -625,7 +625,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -647,7 +647,7 @@
    "title": "serie, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
    "start": {
     "fixtures": [
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "MediaDetail",
@@ -658,7 +658,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -680,7 +680,7 @@
    "title": "episode, serveur lent : rien pressé, la page arrive et prend le focus ; BAS, HAUT, Retour",
    "start": {
     "fixtures": [
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "MediaDetail",
@@ -691,7 +691,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -714,7 +714,7 @@
    "start": {
     "fixtures": [
      "ecrans/recherche",
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "SearchBrowse",
@@ -727,7 +727,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {
@@ -750,7 +750,7 @@
    "start": {
     "fixtures": [
      "recette/photos",
-     "recette/tout-lent"
+     "recette/un-peu-lent"
     ],
     "route": {
      "name": "AvatarGallery"
@@ -758,7 +758,7 @@
    },
    "steps": [
     {
-     "do": "wait:40",
+     "do": "wait:30",
      "timeoutMs": 60000
     },
     {

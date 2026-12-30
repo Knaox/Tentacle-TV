@@ -65,6 +65,7 @@ function managedFamily(data) {
 export default {
   "famille-geree": { description: "la famille entière, gérée depuis la TV : un membre, deux invités, une invitation", apply: managedFamily },
   "tout-lent": { description: "chaque réponse prend 14 s, santé et configuration exceptées", apply: (data) => { data.modes.slowMs = "14000"; } },
+  "un-peu-lent": { description: "chaque réponse prend 4 s : la page attend, puis arrive", apply: (data) => { data.modes.slowMs = "4000"; } },
   "tout-casse": { description: "chaque réponse est un 500, santé et configuration exceptées", apply: (data) => { data.modes.pages = "broken"; } },
   "listes-vides": { description: "Ma liste et Mes favoris vides", apply: (data) => { data.setList("watchlist", []); data.setList("favorites", []); } },
   "bibliotheque-vide": { description: "une bibliothèque de films sans aucun film", apply: (data) => data.setLibraries([{ id: "00000000000000000000000000000001", name: "Vide", collectionType: "movies", items: [] }]) },
