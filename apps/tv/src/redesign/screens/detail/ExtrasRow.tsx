@@ -1,8 +1,9 @@
 import { memo, useCallback } from "react";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { CardFrame } from "../../cards/CardFrame";
+import { CardPicture } from "../../cards/CardPicture";
 import { CardShell } from "../../cards/CardShell";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { FocusSection } from "../../focus/FocusSection";
@@ -63,9 +64,9 @@ const ExtraCell = memo(function ExtraCell({
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={extra.title}
       frame={
-        <CardFrame width={W} height={H} radius={R} focused={focused}>
+        <CardFrame width={W} height={H} radius={R} focused={focused} clip={false}>
           {extra.imageUri ? (
-            <Image source={{ uri: extra.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
+            <CardPicture uri={extra.imageUri} radius={R} />
           ) : (
             <MissingImage />
           )}
@@ -115,6 +116,6 @@ export const ExtrasRow = memo(function ExtrasRow({
 const styles = StyleSheet.create({
   track: { overflow: "visible", flexGrow: 0 },
   content: { gap: TV_STAGE.row.gap, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x + 14 },
-  missing: { flex: 1, justifyContent: "flex-end", padding: 20 },
-  unavailable: { alignItems: "flex-end", justifyContent: "flex-start", padding: 16, backgroundColor: scrim(0.62) },
+  missing: { flex: 1, borderRadius: R, borderCurve: "circular", justifyContent: "flex-end", padding: 20 },
+  unavailable: { borderRadius: R, borderCurve: "circular", alignItems: "flex-end", justifyContent: "flex-start", padding: 16, backgroundColor: scrim(0.62) },
 });

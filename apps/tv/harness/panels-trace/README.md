@@ -23,6 +23,12 @@ node apps/tv/harness/panels-trace/bench.mjs record   # 84f3cedd0 → traces/84f3
 node apps/tv/harness/panels-trace/bench.mjs verify   # arbre courant : traces identiques exigées
 ```
 
+**Depuis le 30/12/2026 (« Mue TV »)**, le volet de « Maintenir OK » a changé
+EXPRÈS : gestes en lignes, plus de croix ni de groupe `sheet:header`, « Retirer
+la note » toujours là, l'échelle qui dit son centre. Les unités `sheetFocus`,
+`sheetRows`, `ratingPanel`, `cardActions`, `actionSheet` et `absentSheet` ne se
+comparent donc plus à `84f3cedd0` ; les autres, si.
+
 Les doublures (`stubs/`) remplacent react-native (les vues natives notent leurs
 props, `TVEventHandler` reçoit des événements du banc), reanimated (animations
 instantanées), react-i18next (les clés), la navigation, l'api-client (l'état

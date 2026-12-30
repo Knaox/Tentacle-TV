@@ -3,17 +3,11 @@ import { useTranslation } from "react-i18next";
 import type { SearchResponse } from "@tentacle-tv/shared";
 import type { CardModel } from "../../../src/redesign/cards/cardTypes";
 import { SearchView } from "../../../src/redesign/screens/search/SearchView";
-import type { SearchSectionModel } from "../../../src/redesign/screens/search/searchViewModel";
 import type { BenchData } from "../data/benchData";
-import { t } from "../data/absentModels";
 import { navOf } from "../data/screenModels";
-import { inputLabels, noticeOf, sectionsOf, suggestionsOf } from "../data/searchModels";
+import { inputLabels, resultsOf, sectionsOf } from "../data/searchModels";
 
-/**
- * Une recherche dont la colonne finit par la rangée « À demander » — le même
- * ajout que le câblage (`useSearchResults` : la section `absent` après celles
- * de la bibliothèque, son compte comme les autres).
- */
+/** Une recherche avec sa rangée « À demander », par le modèle de l'écran (`searchSections`). */
 export function SearchRequestScene({ data, query, response, absent }: {
   data: BenchData;
   query: string;
@@ -21,22 +15,6 @@ export function SearchRequestScene({ data, query, response, absent }: {
   absent: CardModel[];
 }) {
   const { i18n: live } = useTranslation();
-  const sections = useMemo<SearchSectionModel[]>(() => {
-    const found = sectionsOf(data, response);
-    if (absent.length === 0) return found;
-    return [...found, { key: "absent", title: t("requests:searchRow"), count: t("search:countTitles", { count: absent.length }), cards: absent }];
-  }, [data, response, absent, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { completion, suggestions } = useMemo(() => suggestionsOf(query, response), [query, response]);
-  return (
-    <SearchView
-      nav={navOf(data, "Search")}
-      query={query}
-      completion={completion}
-      suggestions={suggestions}
-      content={{ kind: "results", notice: noticeOf(response), stale: false, sections }}
-      labels={inputLabels()}
-      dictation="system"
-      onLongPressCard={() => undefined}
-    />
-  );
+  const sections = useMemo(() => sectionsOf(data, response, { absent }), [data, response, absent, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <SearchView nav={navOf(data, "Search")} query={query} content={resultsOf(sections)} labels={inputLabels()} dictation="system" onLongPressCard={() => undefined} />;
 }

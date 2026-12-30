@@ -101,7 +101,7 @@ function Fiche({ route }: Props) {
       <DetailView nav={screen.nav} {...model.props} episodes={episodes} {...callbacks} onRequestSeason={gapTabs.onRequestSeason} />
       {cardActions.sheet}
       {requests?.overlay}
-      {rating && ratingTarget ? <ActionSheetRedesign target={ratingTarget} mode="rate" onClose={closeRating} /> : null}
+      {rating && ratingTarget ? <ActionSheetRedesign target={ratingTarget} onClose={closeRating} /> : null}
     </RedesignScreen>
   );
 }

@@ -3,96 +3,65 @@ import { StyleSheet, Text, View } from "react-native";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { alpha, FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
-import { fitTitle } from "../../text/fitTitle";
-import { colors, fonts } from "../../theme/tokens";
+import { fonts } from "../../theme/tokens";
+import { querySize, queryTracking } from "./querySize";
 import { KEYBOARD_WIDTH } from "./searchViewModel";
 
 /**
- * La requête, en grandes lettres condensées au-dessus du clavier : elle prend
- * toute la largeur de la colonne, et rapetisse à mesure qu'on tape. La suite
- * du meilleur résultat s'écrit derrière, en retrait. Elle dit toujours où l'on
- * en est, même quand le focus est trois rangées plus bas.
+ * La requête, en grandes lettres condensées au-dessus du clavier (artefact
+ * « Mue TV », `board`) : ce qui est tapé, et rien d'autre — ni curseur, ni
+ * suite proposée. Vide, elle dit en retrait ce qu'on peut chercher.
  *
- * tvOS : c'est un BOUTON (OK ouvre le clavier système, et avec lui la dictée
- * de la Siri Remote — l'app n'a pas le droit au micro) ; au focus, une plaque
- * blanche. Android TV sans clavier système : un simple affichage.
+ * C'est aussi un BOUTON : OK ouvre le clavier système, et avec lui la dictée de
+ * la télécommande (tvOS refuse le micro aux apps). Au focus seulement, une
+ * plaque blanche le dit. Clé : `search:field`.
  */
 
 export const FIELD_HEIGHT = 112;
-/** Le plus grand corps d'une requête courte. */
-const MAX_SIZE = 116;
-/** Le plus petit qui se lise à trois mètres : au-delà, la requête se coupe par le début. */
-const MIN_SIZE = 44;
+/** L'interligne de l'artefact : la requête est centrée dans ces 104 points. */
+const LINE = 104;
 /** La plaque du focus déborde de la colonne : le texte ne bouge pas. */
 const PLATE = 20;
 
 export interface SearchFieldProps {
   query: string;
-  completion: string | null;
   placeholder: string;
   /** Le champ vide, pour un lecteur d'écran. */
   label: string;
-  /** Le champ est focalisable (tvOS, Android TV) : OK ouvre le clavier système. */
-  systemInput: boolean;
   onPress?: () => void;
 }
 
-type Line = Pick<SearchFieldProps, "query" | "completion" | "placeholder">;
+const faceOf = (size: number) => (size >= 70 ? fonts.display : fonts.displayMid);
 
-function QueryLine({ query, completion, placeholder, typed, rest, cursor }: Line & { typed: string; rest: string; cursor: string }) {
-  const size = Math.max(MIN_SIZE, fitTitle(query.trim() || placeholder, MAX_SIZE, KEYBOARD_WIDTH - 12));
+function Face({ query, placeholder, focused }: Pick<SearchFieldProps, "query" | "placeholder"> & { focused: boolean }) {
+  const { ink } = useSkin();
+  const color = focused ? FOCUS_INK : ink;
+  const size = querySize(query.trim() || placeholder);
+  // Toute la hauteur de la police : plus basse, iOS coupe les jambes d'un « g ».
   const box = Math.round(size * 1.2);
-  // Une hauteur dite, plus haute que le champ : mesuré, le texte s'y serrait et perdait ses jambages.
-  const font = [styles.text, { fontSize: size, lineHeight: box, height: box }];
-  if (!query) return <Text style={[font, { color: rest }]} numberOfLines={1}>{placeholder}</Text>;
-  return (
-    <View style={styles.line}>
-      <Text style={[font, styles.typed, { color: typed }]} numberOfLines={1} ellipsizeMode="head">{query}</Text>
-      <View style={[styles.cursor, { height: Math.round(size * 0.8), backgroundColor: cursor }]} />
-      {completion ? <Text style={[font, styles.completion, { color: rest }]} numberOfLines={1}>{completion}</Text> : null}
-    </View>
-  );
-}
-
-function Face({ focused, ...line }: Line & { focused: boolean }) {
-  const skin = useSkin();
   return (
     <View style={styles.field}>
       {focused ? <View style={styles.plate} /> : null}
-      <QueryLine
-        {...line}
-        typed={focused ? FOCUS_INK : skin.ink}
-        rest={focused ? alpha(FOCUS_INK, 0.42) : skin.ink3}
-        cursor={focused ? colors.accentDeep : skin.key}
-      />
+      <Text
+        style={[faceOf(size), { fontSize: size, letterSpacing: queryTracking(size), lineHeight: box, height: box, marginTop: (LINE - box) / 2, color: query ? color : alpha(color, 0.35) }]}
+        numberOfLines={1}
+        ellipsizeMode="head"
+      >
+        {query || placeholder}
+      </Text>
     </View>
   );
 }
 
-export const SearchField = memo(function SearchField({ query, completion, placeholder, label, systemInput, onPress }: SearchFieldProps) {
-  const line = { query, completion, placeholder };
-  if (!systemInput) return <Face {...line} focused={false} />;
+export const SearchField = memo(function SearchField({ query, placeholder, label, onPress }: SearchFieldProps) {
   return (
     <FocusTarget focusKey="search:field" form="row" onPress={onPress} accessibilityLabel={query || label}>
-      {(focused) => <Face {...line} focused={focused} />}
+      {(focused) => <Face query={query} placeholder={placeholder} focused={focused} />}
     </FocusTarget>
   );
 });
 
 const styles = StyleSheet.create({
-  field: { width: KEYBOARD_WIDTH, height: FIELD_HEIGHT, justifyContent: "center" },
-  plate: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: -PLATE,
-    right: -PLATE,
-    borderRadius: 26,
-    backgroundColor: FOCUS_WHITE,
-  },
-  line: { flexDirection: "row", alignItems: "center" },
-  text: { ...fonts.display },
-  typed: { flexShrink: 1 },
-  completion: { flexShrink: 1000 },
-  cursor: { width: 4, borderRadius: 2, marginHorizontal: 3 },
+  field: { width: KEYBOARD_WIDTH, height: FIELD_HEIGHT },
+  plate: { position: "absolute", top: 0, bottom: 0, left: -PLATE, right: -PLATE, borderRadius: 26, borderCurve: "circular", backgroundColor: FOCUS_WHITE },
 });

@@ -1,75 +1,59 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import type { CardModel } from "../../cards/cardTypes";
-import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Icon } from "../../icons/Icon";
+import { PageBody } from "../../motion/PageBody";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { useSkin } from "../../skin/SkinProvider";
-import { text } from "../../theme/tokens";
-import { SearchDiscover } from "./SearchDiscover";
+import { fonts } from "../../theme/tokens";
+import { SearchEmpty } from "./SearchEmpty";
 import { SearchField } from "./SearchField";
 import { SearchKeyboard } from "./SearchKeyboard";
 import { SearchLoading } from "./SearchLoading";
+import { SearchRest } from "./SearchRest";
 import { SearchResults } from "./SearchResults";
-import { SearchSuggestions } from "./SearchSuggestions";
 import {
   INPUT_LEFT,
-  KEYBOARD_WIDTH,
   RESULTS_CLIP,
   RESULTS_LEFT,
+  RESULTS_RIGHT,
   SEARCH_TOP,
   type SearchContentModel,
   type SearchFacetModel,
   type SearchInputLabels,
   type SearchPersonModel,
-  type SearchSuggestionModel,
 } from "./searchViewModel";
 
 /**
- * La recherche (« Mue TV », `.split`) : à gauche la saisie — la requête en
- * grandes lettres, le clavier en grille, les suggestions ; à droite les
- * résultats en rangées, qui bordent l'écran. La navigation flotte à gauche
- * (« Rechercher » actif). Le fond reste à Tentacle : la couleur d'un titre est
- * celle de sa ligne.
+ * La recherche (artefact « Mue TV », pages 25 et 26, `searchp`) : à gauche la
+ * requête en grandes lettres, le clavier et la phrase de la dictée, rien
+ * d'autre ; à droite ce qu'elle trouve. Les deux colonnes montent à l'arrivée ;
+ * un résultat, lui, paraît d'un coup. Le fond reste à Tentacle, un aplat du
+ * thème : la couleur d'un film est celle de sa ligne, et les affiches y peignent
+ * leurs coins au lieu de se rogner.
  *
- * Contrat — tout arrive résolu, la vue ne fait que dessiner et rappeler :
- * - `query`, `completion`, `suggestions` : la saisie de l'écran, débattue
- *   (150 ms) ; `useTentacleSearch(debounced)` + `suggestionsFrom` /
- *   `completionFor` / `inlineCompletion` (shared) — cinq au plus ;
- * - `content` : `idle` (rien de tapé : `readRecentSearches` et
- *   `useSearchDiscover().genres`), `loading` (première réponse attendue),
- *   `results` (`tvSearchSections(useTentacleSearch().data,
- *   useSearchEpisodes().episodes)` et `tvSearchNotice`, tv-core ; `stale`
- *   quand `foldForSearch(data.query) !== foldForSearch(debounced)`), `empty`
- *   (`tvSearchIsEmpty`) ; cartes par `resolveCardMarkers`, lignes par
- *   `itemMeta` / `matchReason` / `personMeta` ;
- * - `dictation` : `system` sur tvOS (le champ ouvre le clavier système, sa
- *   dictée ; aucun micro), `systemAndKey` sur Android TV (le champ ouvre le
- *   clavier système — Gboard, Leanback, et leur dictée — ET la touche micro
- *   de l'app, `useSpeechRecognition`),
- *   `key` : la touche micro seule, le champ n'est qu'un affichage ;
- * Callbacks : la saisie (`onKey`, `onSpace`, `onDelete`, `onClear`,
- * `onMic`, `onPressField`), le choix d'une suggestion ou d'une recherche
- * récente (remplace la saisie), l'ouverture d'un résultat — la
- * mémorisation (`pushRecentSearch`) et la navigation restent à l'écran.
+ * Contrat, tout arrive résolu, la vue ne fait que dessiner et rappeler :
+ * - `content` : `idle` (rien de tapé), `results` (`searchPageSections`),
+ *   `empty` (rien ne répond), `loading` (la première réponse tarde) ;
+ * - `dictation` : `system` (le champ ouvre le clavier système, sa dictée),
+ *   `systemAndKey` (Android TV : de même, l'app sait aussi écouter), `key`
+ *   (l'app seule : sa touche micro s'ajoute au clavier) ;
+ * - la mémorisation (`pushRecentSearch`) et la navigation restent à l'écran.
  *
- * Clés de groupe : `search:input` (champ, clavier, suggestions) et
- * `search:results` (la colonne de droite) — chacune peut garder le dernier
- * élément visité, pour qu'aller et venir de l'une à l'autre ne perde pas sa
- * place.
+ * Clés de groupe : `search:input` (champ, clavier) et `search:results` (la
+ * colonne de droite) : chacune garde le dernier élément visité, pour qu'aller et
+ * venir de l'une à l'autre ne perde pas sa place.
  */
 
 export interface SearchViewProps {
   nav: NavRailProps;
   query: string;
-  completion: string | null;
-  suggestions: SearchSuggestionModel[];
   content: SearchContentModel;
   labels: SearchInputLabels;
   dictation: "system" | "key" | "systemAndKey";
-  /** Android TV : le micro écoute. */
+  /** Le micro de l'app écoute. */
   listening?: boolean;
   onPressField?: () => void;
   onKey?: (char: string) => void;
@@ -77,88 +61,81 @@ export interface SearchViewProps {
   onDelete?: () => void;
   onClear?: () => void;
   onMic?: () => void;
-  onPickSuggestion?: (query: string) => void;
   onPickRecent?: (query: string) => void;
   onPickGenre?: (name: string) => void;
   onOpenTop?: () => void;
-  onFocusTop?: (focused: boolean) => void;
+  onLongPressTop?: () => void;
   onPressCard?: (sectionKey: string, card: CardModel) => void;
   onLongPressCard?: (sectionKey: string, card: CardModel) => void;
-  onFocusCard?: (sectionKey: string, card: CardModel) => void;
   onOpenPerson?: (person: SearchPersonModel) => void;
   onOpenFacet?: (facet: SearchFacetModel) => void;
 }
 
-/** Où est la dictée : une ligne sous le clavier, jamais focalisable. */
-function DictationHint({ label }: { label: string }) {
+/** Par où dicter : une phrase sous le clavier, jamais focalisable. */
+function Dictation({ label }: { label: string }) {
   const { ink3 } = useSkin();
   return (
-    <View style={styles.hint}>
-      <Icon name="mic" size={26} color={ink3} />
-      <Text style={[text.small, styles.hintText, { color: ink3 }]} numberOfLines={2}>{label}</Text>
+    <View style={styles.dictation}>
+      <Icon name="message" size={27.6} color={ink3} />
+      <Text style={[styles.dictationText, { color: ink3 }]} numberOfLines={1}>{label}</Text>
     </View>
   );
 }
 
+function Content(props: SearchViewProps) {
+  const { content } = props;
+  switch (content.kind) {
+    case "idle":
+      return <SearchRest rest={content.rest} onPickRecent={props.onPickRecent} onPickGenre={props.onPickGenre} />;
+    case "loading":
+      return <SearchLoading label={content.label} />;
+    case "empty":
+      return <SearchEmpty title={content.title} hint={content.hint} />;
+    case "results":
+      return (
+        <SearchResults
+          sections={content.sections}
+          onOpenTop={props.onOpenTop}
+          onLongPressTop={props.onLongPressTop}
+          onPressCard={props.onPressCard}
+          onLongPressCard={props.onLongPressCard}
+          onOpenPerson={props.onOpenPerson}
+          onOpenFacet={props.onOpenFacet}
+        />
+      );
+  }
+}
+
 export const SearchView = memo(function SearchView(props: SearchViewProps) {
-  const { nav, query, completion, suggestions, content, labels, dictation, listening } = props;
+  const { nav, query, labels, dictation, listening } = props;
   const { bg } = useSkin();
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
-      <AmbientBackdrop palette={NEUTRAL_PALETTE} />
-      <FocusGroup focusKey="search:input" style={styles.input}>
-        <SearchField
-          query={query}
-          completion={completion}
-          placeholder={labels.placeholder}
-          label={labels.field}
-          systemInput={dictation !== "key"}
-          onPress={props.onPressField}
-        />
-        <View style={styles.keyboard}>
-          <SearchKeyboard
-            labels={labels}
-            withMic={dictation !== "system"}
-            listening={listening}
-            onKey={props.onKey}
-            onSpace={props.onSpace}
-            onDelete={props.onDelete}
-            onClear={props.onClear}
-            onMic={props.onMic}
-          />
-        </View>
-        {/* Les suggestions prennent la place du rappel de la dictée : le clavier, lui, ne bouge pas. */}
-        {suggestions.length > 0 ? (
-          <SearchSuggestions typed={query} suggestions={suggestions} onPick={props.onPickSuggestion} />
-        ) : dictation !== "key" ? (
-          <DictationHint label={labels.dictationHint} />
-        ) : null}
-      </FocusGroup>
-      <FocusGroup focusKey="search:results" style={styles.results}>
-        {content.kind === "results" ? (
-          <SearchResults
-            notice={content.notice}
-            stale={content.stale}
-            sections={content.sections}
-            onOpenTop={props.onOpenTop}
-            onFocusTop={props.onFocusTop}
-            onPressCard={props.onPressCard}
-            onLongPressCard={props.onLongPressCard}
-            onFocusCard={props.onFocusCard}
-            onOpenPerson={props.onOpenPerson}
-            onOpenFacet={props.onOpenFacet}
-          />
-        ) : content.kind === "loading" ? (
-          <SearchLoading label={content.label} />
-        ) : (
-          <SearchDiscover
-            discover={content.discover}
-            empty={content.kind === "empty"}
-            onPickRecent={props.onPickRecent}
-            onPickGenre={props.onPickGenre}
-          />
-        )}
-      </FocusGroup>
+      <PageBody pushed={nav.expanded}>
+        <RiseGroup>
+          <Rise index={0} style={styles.input}>
+            <FocusGroup focusKey="search:input">
+              <SearchField query={query} placeholder={labels.placeholder} label={labels.field} onPress={props.onPressField} />
+              <View style={styles.keyboard}>
+                <SearchKeyboard
+                  labels={labels}
+                  withMic={dictation === "key"}
+                  listening={listening}
+                  onKey={props.onKey}
+                  onSpace={props.onSpace}
+                  onDelete={props.onDelete}
+                  onClear={props.onClear}
+                  onMic={props.onMic}
+                />
+              </View>
+              <Dictation label={labels.dictation} />
+            </FocusGroup>
+          </Rise>
+          <FocusGroup focusKey="search:results" style={styles.results}>
+            <Content {...props} />
+          </FocusGroup>
+        </RiseGroup>
+      </PageBody>
       <NavRail {...nav} />
     </View>
   );
@@ -166,11 +143,10 @@ export const SearchView = memo(function SearchView(props: SearchViewProps) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  input: { position: "absolute", left: INPUT_LEFT, top: SEARCH_TOP, width: KEYBOARD_WIDTH },
-  keyboard: { marginTop: 26, marginBottom: 22 },
-  hint: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 6 },
-  hintText: { flexShrink: 1 },
-  // Rognée un peu avant sa première carte : une rangée qui défile ne passe
-  // jamais sous le clavier.
-  results: { position: "absolute", left: RESULTS_LEFT - RESULTS_CLIP, top: 0, right: 0, bottom: 0, overflow: "hidden" },
+  input: { position: "absolute", left: INPUT_LEFT, top: SEARCH_TOP },
+    // iOS pose un texte un point plus bas que l'artefact, à position égale.
+  keyboard: { marginTop: 26, marginBottom: 27 },
+  dictation: { flexDirection: "row", alignItems: "center", gap: 12 },
+  dictationText: { ...fonts.text[500], fontSize: 23, lineHeight: 32 },
+  results: { position: "absolute", left: RESULTS_LEFT - RESULTS_CLIP, right: RESULTS_RIGHT, top: 0, bottom: 0, overflow: "hidden" },
 });

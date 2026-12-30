@@ -153,8 +153,9 @@ d'épisode au focus tenu (T6).
 `useSearchResults`, `searchModels`) ; vue `redesign/screens/search/` ;
 partagés avec Android TV, NON modifiés : `components/search/useSearchSubmit.ts`,
 `components/search/searchBarReturn.ts` ; tv-core `search/`
-(`searchSubmitAnswer`, `SEARCH_SUBMIT_WAIT_MS`, `tvSearchSections`,
-`tvSearchNotice` — importés aussi par webOS).
+(`searchSubmitAnswer`, `SEARCH_SUBMIT_WAIT_MS` — importés aussi par webOS —,
+`searchPageSections`, l'ordre de la colonne de droite ; webOS garde ses rangées,
+`tvSearchSections` et `tvSearchNotice`).
 
 ### Entrée et colonnes
 
@@ -163,24 +164,26 @@ partagés avec Android TV, NON modifiés : `components/search/useSearchSubmit.ts
   sur le champ.
 - **RE-2** Deux colonnes, chacune un groupe qui MÉMORISE (`AutoFocusGuide`,
   liés au premier rendu) : `search:input` (le champ `search:field`, le clavier
-  `key:A`…`key:0`, `key:space`, `key:delete`, `key:clear`, les suggestions
-  `suggestion:<i>`) et `search:results`. Aller aux résultats mène au premier
+  `key:A`…`key:0`, `key:space`, `key:delete`, `key:clear`) et
+  `search:results`. Aller aux résultats mène au premier
   élément à la première visite, puis au dernier visité ; revenir rend la
   dernière touche.
-- **RE-3** Résultats : une section par rangée (`section:top`,
-  `section:movies`…, mode `nearest`). Clés : `top`, `<rangée>:<i>` (`movies`,
-  `series`, `collections`, `episodes`, `absent`), `people:<i>`, `facets:<i>`.
-  Au repos et sans résultat : `section:recent` (`recent:<i>`) et
-  `section:genre` (`genre:<i>`).
-- **RE-3 bis** BAS depuis `top` (la bannière du meilleur résultat, large
-  comme la colonne) : la rangée suivante entre par son DÉBUT — la carte où on
+- **RE-3** Résultats, de haut en bas (tv-core `search/searchPage`, 30/12/2026) :
+  deux grandes lignes, `top` (toujours un titre) et `person`, puis les rangées
+  `titles` (films et séries), `absent`, `collections`, `people` (les autres
+  personnes), `episodes`, `facets`. Une section chacune (`section:<clé>`, mode
+  `nearest`) ; clés `<rangée>:<i>`. Au repos : `section:recent` (`recent:<i>`)
+  et `section:genre` (`genre:<i>`, huit au plus). Sans résultat : une phrase,
+  rien à focaliser.
+- **RE-3 bis** BAS depuis `top` ou `person` (deux lignes larges comme la
+  colonne) : la rangée suivante entre par son DÉBUT — la carte où on
   l'a laissée si la rangée n'a pas changé depuis (les rangées de la recherche
   ne reviennent jamais au début d'elles-mêmes : c'est celle qui se voit),
-  sinon `<rangée>:0`. La règle commune visait le centre de la bannière, donc
+  sinon `<rangée>:0`. La règle commune visait le centre de la ligne, donc
   une carte du milieu. Une entrée déclarée (`tvEntry`) posée SEULEMENT tant
-  que `top` a le focus (tv-core `search/searchTopExit`, `useSearchTopExit`) :
+  que la ligne a le focus (tv-core `search/searchTopExit`, `useSearchTopExit`) :
   HAUT depuis une rangée plus basse reste au plus proche ; HAUT depuis la
-  rangée sous la bannière rend `top`.
+  rangée sous la ligne rend la ligne. De `top` à `person` : la règle commune.
 
 ### Le clavier système et la dictée
 
@@ -198,6 +201,10 @@ partagés avec Android TV, NON modifiés : `components/search/useSearchSubmit.ts
   3 s (`SEARCH_SUBMIT_WAIT_MS`) y mène encore, tant qu'aucune touche n'a été
   pressée depuis ; `none` ou trop tard → le focus reste où tvOS le rend (la
   barre).
+- **RE-5 bis** Une recherche récente CHOISIE vaut validation (événement `pick`,
+  sans clavier à attendre) : la requête s'écrit et le focus va au premier
+  résultat dès qu'il est là, aux mêmes conditions. Le OK qui l'a choisie, lu
+  aussi à la télécommande dans les 250 ms, ne compte pas pour une touche.
 - **RE-6** Menu ferme le clavier SANS valider : le focus à la première touche
   `key:A` — sauf si une validation date de moins d'1 s (la fermeture en est
   la suite).
@@ -222,12 +229,12 @@ partagés avec Android TV, NON modifiés : `components/search/useSearchSubmit.ts
   | Cible | OK | Appui maintenu |
   |---|---|---|
   | `key:*` | la lettre, l'espace, effacer, vider | — |
-  | `suggestion:<i>`, `recent:<i>` | remplace la saisie | — |
+  | `recent:<i>` | remplace la saisie, puis le premier résultat (RE-5 bis) | — |
   | `genre:<i>` (repos) | Parcourir le genre, SANS mémoriser | — |
-  | `top` | personne → Parcourir ; titre → sa fiche — mémorise | — |
-  | `people:<i>`, `facets:<i>` | Parcourir, mémorise | — |
+  | `top` | sa fiche, mémorise | le volet du titre |
+  | `person`, `people:<i>`, `facets:<i>` | Parcourir, mémorise | — |
   | `episodes:<i>` | LECTURE (`Player`), mémorise | panneau de la vignette (T6) |
-  | `movies` / `series` / `collections:<i>` | la fiche (EMPILÉE), mémorise | panneau d'affiche (T6) |
+  | `titles` / `collections:<i>` | la fiche (EMPILÉE), mémorise | panneau d'affiche (T6) |
   | `absent:<i>` | série incomplète de la bibliothèque → VI-3 ; titre absent → VI-1 — mémorise | série incomplète → le panneau de LA SÉRIE (titre de la bibliothèque) ; titre absent → panneau du titre absent (T6) |
 
 - **RE-11** « Mémoriser » = la requête débattue (≥ 2 caractères) entre dans

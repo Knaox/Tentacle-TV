@@ -6,11 +6,11 @@ import { HOME_SCENES } from "./homeScenes";
 import type { BenchScene } from "./types";
 
 /**
- * Le grand panneau de l'appui maintenu, posé sur l'accueil réel. Les titres
+ * Le volet de l'appui maintenu, posé sur l'accueil réel. Les titres
  * sont ceux du compte ; les notes perso sont des exemples (le compte de test
  * n'en a posé aucune). La première clé de chaque scène est l'ENTRÉE du
  * câblage : l'échelle à la note posée, sinon à 5/10 — sans note possible, le
- * premier picto.
+ * premier geste.
  */
 
 /** Les mots de l'extension (Vigie), pas une clé du cœur : elle les traduit elle-même. */
@@ -18,12 +18,12 @@ const requestLabel = () => (i18n.language.startsWith("fr") ? "Demander" : "Reque
 
 const pick = (items: MediaItem[], test: (item: MediaItem) => boolean) => items.find(test) ?? items[0];
 
-function Sheet({ data, model }: { data: BenchData; model: SheetSceneModel | null }) {
+function Sheet({ data, model, toast = null }: { data: BenchData; model: SheetSceneModel | null; toast?: string | null }) {
   const home = HOME_SCENES[0].render(data);
   return (
     <>
       {home}
-      {model ? <ActionSheetView header={model.header} actions={model.actions} rating={model.rating} /> : null}
+      {model ? <ActionSheetView header={model.header} actions={model.actions} rating={model.rating} toast={toast} /> : null}
     </>
   );
 }
@@ -48,7 +48,7 @@ export const SHEET_SCENES: BenchScene[] = [
     id: "feuille/affiche",
     group: "Feuille d'actions",
     label: "Affiche — film entamé, pas encore noté",
-    focusKeys: ["sheet:scale:5", "sheet:scale:8", "sheet:scale:1", "sheet:action:play", "sheet:action:watchlist", "sheet:action:details", "sheet:close"],
+    focusKeys: ["sheet:scale:5", "sheet:scale:8", "sheet:scale:1", "sheet:action:play", "sheet:action:watchlist", "sheet:action:dismiss", "sheet:scale:remove"],
     settleMs: SETTLE,
     render: (data) => <Sheet data={data} model={model(data, (d) => { const it = movieOf(d); return it ? librarySheet(d, it, "poster") : null; })} />,
   },
@@ -79,12 +79,13 @@ export const SHEET_SCENES: BenchScene[] = [
   {
     id: "feuille/etats-poses",
     group: "Feuille d'actions",
-    label: "Ma liste, favori et vu posés, note 8 (exemple)",
+    label: "Ma liste, favori et vu posés, note 8 (exemple), et l'avis du dernier geste",
     focusKeys: ["sheet:scale:8", "sheet:action:watchlist", "sheet:action:favorite"],
     settleMs: SETTLE,
     render: (data) => (
       <Sheet
         data={data}
+        toast={i18n.t("cards:sheet.watchlistOn")}
         model={model(data, (d) => { const it = movieOf(d); return it ? librarySheet(d, it, "poster", { force: { watchlist: true, favorite: true, watched: true }, rating: 8 }) : null; })}
       />
     ),
@@ -108,7 +109,7 @@ export const SHEET_SCENES: BenchScene[] = [
   {
     id: "feuille/note-en-attente",
     group: "Feuille d'actions",
-    label: "Note en résolution — l'échelle attend, l'entrée va au premier picto",
+    label: "Note en résolution — l'échelle attend, l'entrée va au premier geste",
     focusKeys: ["sheet:action:play"],
     settleMs: SETTLE,
     render: (data) => <Sheet data={data} model={model(data, (d) => { const it = episodeOf(d); return it ? librarySheet(d, it, "landscape", { pending: true }) : null; })} />,

@@ -77,12 +77,16 @@ export default {
   externalSeeAll: "See all in {{name}}",
   externalSearching: "Searching beyond your library…",
   noLibraryResults: "Nothing in your library for “{{query}}”",
-  // TVs: the tvOS field opens the system keyboard, which carries the remote's
-  // dictation (the app may not use the microphone).
-  tvDictationHint: "Select the field to dictate",
   tvBackspace: "Delete a letter",
   // The on-screen key that clears the whole entry: one short word.
   tvClearKey: "Clear",
   // The TV field, set in very large type: two words.
   tvFieldHint: "Title, actor…",
+  // TV search, to the letter of the « Mue TV » design.
+  tv: {
+    dictation: "Dictation: the remote’s microphone.",
+    dictationKey: "Dictation: the mic key.",
+    noResultsHint: "Check the spelling, or search for an actor, a director, a genre, a studio.",
+    titles: "Movies and series",
+  },
 } as const;

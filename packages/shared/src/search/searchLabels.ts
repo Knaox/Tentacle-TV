@@ -43,12 +43,17 @@ export function matchReason(t: TFunction, match: SearchMatch): string | null {
   }
 }
 
-/** « Réalisation · Interprétation — 5 titres » : ce qu'une personne représente ici. */
-export function personMeta(t: TFunction, person: SearchPersonHit): string {
-  const roles = person.roles
+/** Les rôles tenus, deux au plus : « Réalisation », « Interprétation ». */
+export function personRoles(t: TFunction, person: Pick<SearchPersonHit, "roles">): string[] {
+  return person.roles
     .filter((role) => MATCH_ROLES.has(role))
     .slice(0, 2)
     .map((role) => t(`search:role_${role}`));
+}
+
+/** « Réalisation · Interprétation — 5 titres » : ce qu'une personne représente ici. */
+export function personMeta(t: TFunction, person: SearchPersonHit): string {
+  const roles = personRoles(t, person);
   const count = t("search:titles", { count: person.count });
   return roles.length > 0 ? `${roles.join(" · ")} — ${count}` : count;
 }

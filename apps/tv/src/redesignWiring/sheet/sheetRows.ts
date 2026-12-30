@@ -1,26 +1,37 @@
+import { formatPosition } from "@tentacle-tv/shared";
 import { sheetActionEntries, type SheetActionsInput } from "@tentacle-tv/tv-core";
 import type { SheetActionModel } from "../../redesign/screens/sheet/ActionSheetView";
+import { episodeMark } from "./sheetHeader";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
+/** Ce que la lecture vise : l'épisode d'une série, la position d'une reprise. */
+export interface SheetPlayTarget {
+  episode?: { season: number | null; number: number | null } | null;
+  positionTicks?: number | null;
+}
+
 export interface SheetRowsInput extends SheetActionsInput {
-  /** Le complément de la lecture : l'épisode (S02E05), la position (12:34). */
-  playDetail?: string | null;
+  play?: SheetPlayTarget | null;
+}
+
+/** Sous la lecture : « S1 · É3 », « à 3:10 », ou rien. */
+export function playDetail(play: SheetPlayTarget | null | undefined, t: Translate): string | null {
+  if (play?.episode) return episodeMark(t, play.episode.season, play.episode.number);
+  return play?.positionTicks ? t("cards:sheet.resumeAt", { time: formatPosition(play.positionTicks) }) : null;
 }
 
 /**
- * Les pictos du grand panneau, mis en mots : leur ORDRE est la règle de
- * tv-core (`cards/sheetActions` — le modèle partagé, la lecture en tête,
- * « Plus d'infos » sur toute carte de la bibliothèque, « Toutes les
- * plateformes » sous un filtre actif) ; ici, leurs libellés et le complément
- * de la lecture. Le branchement (`useSheetModel`) et le banc en tirent les
- * mêmes pictos.
+ * Les gestes du volet, mis en mots : leur ORDRE et leur nom sont la règle de
+ * tv-core (`cards/sheetActions`). Le branchement (`useSheetModel`) et le banc en
+ * tirent les mêmes lignes.
  */
 export function sheetRows(input: SheetRowsInput, t: Translate): SheetActionModel[] {
-  return sheetActionEntries(input).map((entry) =>
-    // Un picto du salon n'a ni état ni complément : sa forme reste la sienne.
-    entry.origin === "salon"
-      ? { kind: entry.kind, label: t(entry.labelKey) }
-      : { kind: entry.kind, label: t(entry.labelKey), active: entry.active, detail: entry.kind === "play" ? input.playDetail ?? null : null },
-  );
+  return sheetActionEntries(input).map(({ kind, nameKey, labelKey, active }) => ({
+    kind,
+    name: t(nameKey),
+    label: t(labelKey),
+    active,
+    detail: kind === "play" ? playDetail(input.play, t) : null,
+  }));
 }

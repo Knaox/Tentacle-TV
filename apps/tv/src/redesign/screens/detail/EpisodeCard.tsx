@@ -1,6 +1,7 @@
 import { memo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { CardFrame } from "../../cards/CardFrame";
+import { CardPicture } from "../../cards/CardPicture";
 import { CardShell } from "../../cards/CardShell";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { useSkin } from "../../skin/SkinProvider";
@@ -45,9 +46,9 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, focusKey, onPres
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={[episode.title, episode.meta].filter(Boolean).join(", ")}
       frame={
-        <CardFrame width={EPISODE_CARD.width} height={EPISODE_CARD.height} radius={EPISODE_CARD.radius} focused={focused}>
+        <CardFrame width={EPISODE_CARD.width} height={EPISODE_CARD.height} radius={EPISODE_CARD.radius} focused={focused} clip={false}>
           {episode.imageUri ? (
-            <Image source={{ uri: episode.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
+            <CardPicture uri={episode.imageUri} radius={EPISODE_CARD.radius} />
           ) : (
             <MissingStill number={episode.number} />
           )}
@@ -61,6 +62,6 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, focusKey, onPres
 });
 
 const styles = StyleSheet.create({
-  missing: { flex: 1, justifyContent: "flex-end", paddingHorizontal: 26, paddingBottom: 6 },
+  missing: { flex: 1, borderRadius: EPISODE_CARD.radius, borderCurve: "circular", justifyContent: "flex-end", paddingHorizontal: 26, paddingBottom: 6 },
   missingNumber: { ...fonts.display, fontSize: 180, lineHeight: 190 },
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RULER_REMOVE_INDEX, rulerAimAfter, rulerCenterIndex, rulerReading, rulerRemovable, rulerStep } from "./ratingRuler";
+import { RULER_REMOVE_INDEX, rulerAimAfter, rulerCenterIndex, rulerLabelAfter, rulerScore, rulerStar, rulerStep } from "./ratingRuler";
 
 describe("la visée de l'échelle", () => {
   it("suit le cran focalisé", () => {
@@ -26,56 +26,59 @@ describe("le centre de l'échelle", () => {
   });
 });
 
-describe("le retrait de la note", () => {
-  it("paraît dès qu'une note existe, et reste une fois paru", () => {
-    expect(rulerRemovable(false, null)).toBe(false);
-    expect(rulerRemovable(false, 4)).toBe(true);
-    expect(rulerRemovable(true, null)).toBe(true);
+describe("la note écrite en grand", () => {
+  it("dit toujours le cran du centre : la visée, sinon la note posée, sinon 5", () => {
+    expect(rulerScore(8, 6, false)).toBe(8);
+    expect(rulerScore(null, 6, false)).toBe(6);
+    expect(rulerScore(null, null, false)).toBe(5);
+  });
+
+  it("« … » au retrait visé, et tant que la note se résout", () => {
+    expect(rulerScore("remove", 6, false)).toBeNull();
+    expect(rulerScore("remove", null, false)).toBeNull();
+    expect(rulerScore(7, 6, true)).toBeNull();
   });
 });
 
-describe("ce que le panneau dit de la note", () => {
-  it("attend, pâli, tant qu'elle se résout", () => {
-    expect(rulerReading(null, null, true)).toEqual({ stars: 0, dim: true, value: "pending", line: "pending" });
+describe("ce qui nomme la note", () => {
+  it("dit le dernier OK : enregistrée, ou pas encore noté", () => {
+    expect(rulerLabelAfter(7)).toBe("saved");
+    expect(rulerLabelAfter(null)).toBe("unrated");
+  });
+});
+
+describe("les cinq étoiles", () => {
+  const drawn = (score: number | null) => [1, 2, 3, 4, 5].map((star) => rulerStar(score, star));
+
+  it("une étoile vaut deux points, la moitié d'une se voit", () => {
+    expect(drawn(5)).toEqual(["full", "full", "half", "empty", "empty"]);
+    expect(drawn(1)).toEqual(["half", "empty", "empty", "empty", "empty"]);
+    expect(drawn(10)).toEqual(["full", "full", "full", "full", "full"]);
   });
 
-  it("sans note ni visée : cinq étoiles vides, « — », pas encore noté", () => {
-    expect(rulerReading(null, null, false)).toEqual({ stars: 0, dim: false, value: "none", line: "unrated" });
-  });
-
-  it("une visée différente de la note : la visée, et OK la posera", () => {
-    expect(rulerReading(8, 6, false)).toEqual({ stars: 8, dim: false, value: 8, line: "rate" });
-  });
-
-  it("la visée sur la note posée : la note actuelle", () => {
-    expect(rulerReading(6, 6, false)).toEqual({ stars: 6, dim: false, value: 6, line: "current" });
-    expect(rulerReading(null, 6, false)).toEqual({ stars: 6, dim: false, value: 6, line: "current" });
-  });
-
-  it("le retrait visé : la note qui part, pâlie, et « — »", () => {
-    expect(rulerReading("remove", 6, false)).toEqual({ stars: 6, dim: true, value: "none", line: "remove" });
+  it("sans note : cinq étoiles éteintes", () => {
+    expect(drawn(null)).toEqual(["empty", "empty", "empty", "empty", "empty"]);
   });
 });
 
 describe("GAUCHE et DROITE sur l'échelle", () => {
   it("passent au cran voisin", () => {
-    expect(rulerStep(5, "droite", false)).toBe(6);
-    expect(rulerStep(5, "gauche", false)).toBe(4);
+    expect(rulerStep(5, "droite")).toBe(6);
+    expect(rulerStep(5, "gauche")).toBe(4);
   });
 
-  it("DROITE bute sur le retrait quand il est paru, sinon sur 10", () => {
-    expect(rulerStep(10, "droite", true)).toBe("remove");
-    expect(rulerStep("remove", "droite", true)).toBe("remove");
-    expect(rulerStep(10, "droite", false)).toBe(10);
+  it("DROITE bute sur le retrait, toujours là", () => {
+    expect(rulerStep(10, "droite")).toBe("remove");
+    expect(rulerStep("remove", "droite")).toBe("remove");
   });
 
   it("GAUCHE bute sur 1, et revient du retrait sur 10", () => {
-    expect(rulerStep(1, "gauche", true)).toBe(1);
-    expect(rulerStep("remove", "gauche", true)).toBe(10);
+    expect(rulerStep(1, "gauche")).toBe(1);
+    expect(rulerStep("remove", "gauche")).toBe(10);
   });
 
-  it("HAUT et BAS ne se jouent pas sur l'échelle (les guides des groupes)", () => {
-    expect(rulerStep(5, "haut", true)).toBe(5);
-    expect(rulerStep(5, "bas", true)).toBe(5);
+  it("HAUT et BAS ne se jouent pas sur l'échelle (les gestes, en lignes, sont dessous)", () => {
+    expect(rulerStep(5, "haut")).toBe(5);
+    expect(rulerStep(5, "bas")).toBe(5);
   });
 });

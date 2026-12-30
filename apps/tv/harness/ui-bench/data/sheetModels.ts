@@ -1,9 +1,6 @@
 import {
   externalCardActionEntries,
-  formatEpisodeCode,
-  formatPosition,
   i18n,
-  resolveBannerImage,
   resolveCardOverlay,
   resolveExternalCardOverlay,
   type CardOverlayVariant,
@@ -11,15 +8,16 @@ import {
   type MediaItem,
 } from "@tentacle-tv/shared";
 import type { SheetActionModel, SheetHeaderModel, SheetRatingModel } from "../../../src/redesign/screens/sheet/ActionSheetView";
-import { sheetRows } from "../../../src/redesignWiring/sheet/sheetRows";
+import { sheetTitle } from "../../../src/redesignWiring/sheet/sheetHeader";
+import { sheetRows, type SheetPlayTarget } from "../../../src/redesignWiring/sheet/sheetRows";
 import type { BenchData } from "./benchData";
-import { episodeLabel, paletteOf, seriesOf, yearOf } from "./models";
+import { paletteOf, seriesOf } from "./models";
 
 /**
  * Les grands panneaux du banc, résolus comme le câblage le fera : le modèle
  * partagé (`resolveCardOverlay` → `sheetRows` du branchement, ou sa version
- * hors bibliothèque) décide des pictos et de leur ordre, les libellés passent
- * par l'espace `cards`, le complément de la lecture par `useCardSheetPlay`
+ * hors bibliothèque) décide des gestes et de leur ordre, les libellés passent
+ * par l'espace `cards`, ce que vise la lecture par `useCardSheetPlay`
  * (position d'une reprise, épisode d'une série).
  */
 
@@ -28,7 +26,7 @@ const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, option
 export interface SheetSceneModel {
   header: SheetHeaderModel;
   actions: SheetActionModel[];
-  /** La note, quand le titre se note : les étoiles et l'échelle. */
+  /** La note, quand le titre se note. */
   rating: SheetRatingModel | null;
 }
 
@@ -49,42 +47,31 @@ export function statesOf(item: MediaItem, force?: Partial<CardToggleStates>): Ca
   };
 }
 
-/** Ce que la lecture ajoute à son bouton — `useCardSheetPlay`, sur l'instantané. */
-export function playOf(data: BenchData, item: MediaItem): { resume: boolean; detail: string | null } | null {
+/** Ce que la lecture vise — `useCardSheetPlay`, sur l'instantané. */
+export function playOf(data: BenchData, item: MediaItem): ({ resume: boolean } & SheetPlayTarget) | null {
   if (item.Type === "Series") {
     const next = data.list("nextUp").find((ep) => ep.SeriesId === item.Id) ?? data.list("resume").find((ep) => ep.SeriesId === item.Id);
-    if (!next) return { resume: false, detail: null };
+    if (!next) return { resume: false };
     const started = (next.UserData?.PlaybackPositionTicks ?? 0) > 0;
-    return { resume: started, detail: formatEpisodeCode(next.ParentIndexNumber, next.IndexNumber, { style: "padded" }) };
+    return { resume: started, episode: { season: next.ParentIndexNumber ?? null, number: next.IndexNumber ?? null } };
   }
   if (item.Type !== "Movie" && item.Type !== "Episode") return null;
   const ticks = item.UserData?.PlaybackPositionTicks ?? 0;
   const resume = ticks > 0 && item.UserData?.Played !== true;
-  return { resume, detail: resume ? formatPosition(ticks) : null };
+  return { resume, positionTicks: resume ? ticks : null };
 }
 
-function headerOf(data: BenchData, item: MediaItem, shape: "poster" | "landscape"): SheetHeaderModel {
-  if (shape === "landscape") {
-    const banner = resolveBannerImage(item);
-    const series = seriesOf(data, item);
-    return {
-      shape,
-      palette: paletteOf(data, item),
-      title: item.Name ?? "",
-      subtitle: item.Type === "Episode" ? `${series?.Name ?? item.SeriesName ?? ""} · ${episodeLabel(item)}` : yearOf(item),
-      imageUri: (banner ? data.image(banner.id, banner.type) : undefined) ?? (item.SeriesId ? data.image(item.SeriesId, "Thumb") : undefined),
-    };
-  }
+function headerOf(data: BenchData, item: MediaItem): SheetHeaderModel {
   const art = item.Type === "Episode" ? seriesOf(data, item) ?? item : item;
-  return { shape, palette: paletteOf(data, art), title: art.Name ?? "", subtitle: yearOf(art), imageUri: data.image(art.Id, "Primary") };
+  return { ...sheetTitle(item, t), palette: paletteOf(data, art), imageUri: data.image(art.Id, "Primary") };
 }
 
-/** Le panneau d'un titre de la bibliothèque. */
+/** Le volet d'un titre de la bibliothèque. `dismissable` : un titre connu de TMDB, le cas courant. */
 export function librarySheet(
   data: BenchData,
   item: MediaItem,
   variant: CardOverlayVariant,
-  options: { force?: Partial<CardToggleStates>; providerFilter?: boolean } & SheetRatingOptions = {},
+  options: { force?: Partial<CardToggleStates>; providerFilter?: boolean; dismissable?: boolean } & SheetRatingOptions = {},
 ): SheetSceneModel {
   const play = playOf(data, item);
   const overlay = resolveCardOverlay({
@@ -97,12 +84,12 @@ export function librarySheet(
     offline: false,
   });
   const rating = overlay.rate ? { current: options.rating ?? null, pending: options.pending } : null;
-  // Les pictos du branchement lui-même (`sheetRows`) : aucune copie au banc.
+  // Les lignes du branchement lui-même (`sheetRows`) : aucune copie au banc.
   const actions = sheetRows(
-    { overlay, states: statesOf(item, options.force), playDetail: play?.detail, inLibrary: true, providerFilterActive: options.providerFilter },
+    { overlay, states: statesOf(item, options.force), play, inLibrary: true, dismissable: options.dismissable ?? true, providerFilterActive: options.providerFilter },
     t,
   );
-  return { header: headerOf(data, item, variant === "landscape" ? "landscape" : "poster"), actions, rating };
+  return { header: headerOf(data, item), actions, rating };
 }
 
 /** Le panneau d'un titre ABSENT de la bibliothèque (Vigie) : « Demander » en tête. */
@@ -112,10 +99,9 @@ export function externalSheet(data: BenchData, item: MediaItem, requestLabel: st
     request: { mode: "direct", label: requestLabel, href: null },
     identified: true,
   });
-  const actions: SheetActionModel[] = externalCardActionEntries(overlay, { watchlist: false, favorite: false }).map((entry) => ({
-    kind: entry.kind,
-    label: entry.label ?? t(`cards:${entry.labelKey}`),
-    active: entry.active,
-  }));
-  return { header: headerOf(data, item, "poster"), actions, rating: overlay.rate ? { current: null } : null };
+  const actions: SheetActionModel[] = externalCardActionEntries(overlay, { watchlist: false, favorite: false }).map((entry) => {
+    const label = entry.label ?? t(`cards:${entry.labelKey}`);
+    return { kind: entry.kind, name: label, label, active: entry.active };
+  });
+  return { header: headerOf(data, item), actions, rating: overlay.rate ? { current: null } : null };
 }
