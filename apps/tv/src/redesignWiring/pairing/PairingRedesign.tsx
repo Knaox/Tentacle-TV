@@ -6,7 +6,7 @@ import { pairingBackAction, pairingEntryKey, type PairingBackAction } from "@ten
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/types";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
-import { useLoginErrorFocus, usePairingFocus, usePairingGroups } from "../../platform/tvos/screens/pairing";
+import { useLoginErrorFocus, usePairingFocus, usePairingGroups, usePairingLanguagesEntry } from "../../platform/tvos/screens/pairing";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
 import { KeyboardEntryProvider } from "../../redesign/screens/pairing/keyboardOpener";
 import { PairingView } from "../../redesign/screens/pairing/PairingView";
@@ -105,6 +105,7 @@ export function PairingRedesign({ navigation }: Props) {
   const keyboardEntry = useHiddenKeyboard(store);
   usePairingGroups(store);
   usePairingFocus(store, { entryKey: pairingEntryKey(step), arrival: step.kind });
+  usePairingLanguagesEntry(store, flow.language);
   useLoginErrorFocus(store, step.kind === "manualLogin" ? step.error : null);
 
   // Réessayer comme Générer un nouveau code : le code de l'étape affichée.

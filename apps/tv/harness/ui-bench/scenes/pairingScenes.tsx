@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { buildPairTvLink, buildQuickConnectAppLink, uiLanguage } from "@tentacle-tv/shared";
 import { PairingView, type PairingStep } from "../../../src/redesign/screens/pairing/PairingView";
@@ -44,6 +45,19 @@ function PairingScene({ step, codeBack = false }: { step: PairingStep; codeBack?
   );
 }
 
+/**
+ * Le code dont le décompte TOURNE, comme dans l'app : un état neuf chaque
+ * seconde. Une scène figée ne voit pas une vue qui se redessine sans fin.
+ */
+function CountingScene() {
+  const [remaining, setRemaining] = useState(272);
+  useEffect(() => {
+    const timer = setInterval(() => setRemaining((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <PairingScene step={{ kind: "relayCode", code: activeCode(RELAY_CODE, remaining, { qrLink: buildPairTvLink(RELAY_CODE) }) }} />;
+}
+
 const scene = (
   id: string,
   label: string,
@@ -83,11 +97,21 @@ const serverCodeFromLogin: BenchScene = {
   render: () => <PairingScene step={{ kind: "serverCode", code: activeCode(SERVER_CODE, 187), serverUrl: DEV_SERVER }} codeBack />,
 };
 
+const counting: BenchScene = {
+  id: "jumelage/decompte",
+  group: "Jumelage",
+  label: "QR code — le décompte tourne",
+  focusKeys: ["pairing:manual"],
+  settleMs: 4500,
+  render: () => <CountingScene />,
+};
+
 export const PAIRING_SCENES: BenchScene[] = [
   scene("accueil", "Accueil (langue)", { kind: "welcome" }, ["pairing:showCode", "pairing:manual", "pairing:lang:fr", "pairing:lang:en"]),
   scene("code-chargement", "Code du relais — chargement", { kind: "relayCode", code: { status: "loading" } }, ["pairing:back"]),
   scene("code-actif", "Code du relais — actif", { kind: "relayCode", code: activeCode(RELAY_CODE) }, ["pairing:back"]),
   scene("qr", "QR code — le jumelage", { kind: "relayCode", code: activeCode(RELAY_CODE, 272, { qrLink: buildPairTvLink(RELAY_CODE) }) }, ["pairing:back", "pairing:manual"]),
+  counting,
   scene("qr-rapide", "QR code — la connexion rapide (six chiffres)", { kind: "relayCode", code: activeCode("482913", 121, { qrLink: QUICK_LINK }) }, ["pairing:manual"]),
   scene("qr-refus", "QR code — la demande refusée (huit signes)", { kind: "relayCode", code: activeCode("K7M4PQ2X", 272, { qrLink: QUICK_LINK, refused: true }) }, ["pairing:manual"]),
   scene("code-huit", "Code du relais — huit signes, sans lien", { kind: "relayCode", code: activeCode("K7M4PQ2X") }, ["pairing:manual"]),

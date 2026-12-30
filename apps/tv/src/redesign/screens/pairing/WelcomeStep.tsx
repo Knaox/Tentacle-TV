@@ -18,9 +18,9 @@ import type { PairingLanguage } from "./pairingTypes";
  * téléphone) et le recours (l'adresse du serveur, puis un mot de passe).
  * Dessous, la langue. La mascotte, à droite, tient l'écran où le code viendra.
  *
- * Deux sections de voisinage (`pairing:start`, `pairing:languages`) : les deux
- * rangées, calées à gauche, ne sont pas de la même largeur ; BAS depuis
- * « Utiliser un mot de passe » mène quand même à la langue la plus proche.
+ * Deux sections de voisinage (`pairing:start`, `pairing:languages`) : BAS
+ * depuis l'une ou l'autre action mène à la langue CHOISIE — l'entrée de la
+ * section, que l'intégration déclare.
  */
 export const WelcomeStep = memo(function WelcomeStep({ language, onShowCode, onManualSetup, onChangeLanguage }: {
   language: PairingLanguage;
