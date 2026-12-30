@@ -597,7 +597,7 @@
     },
     {
       "id": "fiche-lente",
-      "title": "Fiche lente : la barre tient le focus, fermée, pendant le chargement ; Lecture le prend à l’arrivée",
+      "title": "Fiche lente : l'ancre invisible tient le focus pendant le chargement ; Lecture le prend à l'arrivée",
       "rules": [
         "FI-1",
         "FI-3"
@@ -616,11 +616,19 @@
       },
       "steps": [
         {
-          "do": "wait:12",
+          "do": "wait:2",
+          "expect": {
+            "focus": "status:anchor"
+          },
+          "why": "sans elle, Retour fermait l'application (349da014f)"
+        },
+        {
+          "do": "wait:24",
+          "timeoutMs": 40000,
           "expect": {
             "focus": "detail:primary"
           },
-          "why": "la fiche arrivée : Lecture prend l'entrée ; la croix ne l'a jamais eue"
+          "why": "la fiche arrivée"
         }
       ],
       "why": "la fiche répond après 20 s : l'entrée, relevée sans focus après 10 s d'attente, est l'état de chargement"

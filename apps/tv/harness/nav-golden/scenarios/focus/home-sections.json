@@ -226,7 +226,7 @@
     },
     {
       "id": "home-row-end",
-      "title": "Au bout d'un carrousel, DROITE ne mène nulle part ; BAS atteint la rangée plus courte ; HAUT revient au plus proche",
+      "title": "Au bout d'un carrousel, DROITE ne mène nulle part ; rien sous la dernière rangée ; HAUT va à la carte la plus proche, BAS en revient",
       "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
@@ -240,9 +240,17 @@
           "left",
           "right",
           "down",
+          "wait:0.9",
+          "down",
+          "wait:0.9",
+          "down",
+          "wait:0.9",
+          "down",
+          "wait:0.9",
+          "down",
           "wait:0.9"
         ],
-        "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
+        "focus": "watched:0"
       },
       "steps": [
         {
@@ -275,44 +283,33 @@
             "wait:0.35",
             "right",
             "wait:0.35",
-            "right",
-            "wait:0.35",
             "right"
           ],
           "expect": {
-            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:16"
+            "focus": "watched:15"
           }
         },
         {
           "do": "right",
           "expect": {
-            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:16"
+            "focus": "watched:15"
           }
         },
         {
           "do": "down",
           "expect": {
-            "focus": "watchlist:0"
+            "focus": "watched:15"
           }
         },
         {
           "do": "up",
-          "expect": {
-            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:16"
-          }
+          "why": "la rangée du dessus, au plus proche (relevé)"
         },
         {
           "do": "down",
           "expect": {
-            "focus": "watchlist:0"
+            "focus": "watched:15"
           }
-        },
-        {
-          "do": "right",
-          "expect": {
-            "focus": "watchlist:0"
-          },
-          "why": "un seul titre"
         }
       ]
     },

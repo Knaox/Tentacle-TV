@@ -866,20 +866,47 @@
         {
           "do": "left",
           "settleMs": 900,
-          "why": "relevé"
+          "expect": {
+            "focus": "settings:tab:navigation",
+            "storage": {
+              "tentacle_tv_rail_profiles": {
+                "banc-user": {
+                  "masquees": [],
+                  "order": [
+                    "Watchlist",
+                    "Recommendations",
+                    "Favorites",
+                    "Library_acf898949f3c87c958b3784cb05fd4d1",
+                    "Library_db4c1708cbb5dd1676284a40f2950aba",
+                    "Library_d565273fd114d77bdf349a2896867069"
+                  ],
+                  "setupDone": true
+                },
+                "banc-guest": {
+                  "masquees": [],
+                  "setupDone": true
+                }
+              },
+              "tentacle_webos_rail": null
+            }
+          },
+          "why": "sortir pose l'entrée là où elle est, enregistrée"
         },
         {
           "do": "menu",
           "settleMs": 900,
           "expect": {
-            "route": "Library"
+            "focus": "nav:Settings",
+            "route": "Settings"
           },
-          "why": "rien de soulevé ne retient Retour"
+          "why": "rien de soulevé ne retient Retour : la barre, comme partout dans Réglages"
         },
         {
-          "do": "left",
+          "do": "right",
           "settleMs": 900,
-          "why": "relevé"
+          "expect": {
+            "focus": "settings:tab:navigation"
+          }
         }
       ]
     },

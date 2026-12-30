@@ -1,0 +1,919 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "defaults": {
+  "settleMs": 700
+ },
+ "scenarios": [
+  {
+   "id": "changer-profil",
+   "title": "« Changer de profil » depuis l'Accueil : le portrait du profil quitté a le focus",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4",
+     "select",
+     "wait:3"
+    ],
+    "screen": "Home"
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "wait:2"
+    },
+    {
+     "do": "menu",
+     "why": "relevé"
+    }
+   ]
+  },
+  {
+   "id": "changer-profil-vite",
+   "title": "« Changer de profil » dès l'arrivée sur l'Accueil",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4",
+     "select",
+     "wait:0.5"
+    ],
+    "screen": "Home"
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "wait:2"
+    },
+    {
+     "do": "menu",
+     "why": "relevé"
+    }
+   ]
+  },
+  {
+   "id": "changer-profil-lent",
+   "title": "« Changer de profil », serveur lent",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4",
+     "select",
+     "wait:3"
+    ],
+    "screen": "Home"
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": [
+      "backend:slowMs=3000",
+      "select"
+     ],
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "wait:8"
+    },
+    {
+     "do": "select",
+     "why": "OK ouvre le profil, jamais « Ne plus proposer »"
+    }
+   ]
+  },
+  {
+   "id": "changer-profil-deux-fois",
+   "title": "Changer de profil, revenir, changer encore",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4",
+     "select",
+     "wait:3"
+    ],
+    "screen": "Home"
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 3000
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "changer-profil-trois",
+   "title": "Trois profils : du propriétaire, puis de Léa",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "preconfig/famille-trois-profils",
+     "preconfig/invitee-deux-bibliotheques"
+    ],
+    "keys": [
+     "wait:4",
+     "select",
+     "wait:3"
+    ],
+    "screen": "Home"
+   },
+   "steps": [
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "right",
+     "expect": {
+      "focus": "profiles:tile:1"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 3000
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "passage-passer",
+   "title": "Premier passage : « Votre barre » passée par Retour, puis « Changer de profil »",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage",
+     "tentacle_tv_rail_profiles": "{}"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4"
+    ],
+    "focus": "profiles:tile:0"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 3000,
+     "timeoutMs": 15000
+    },
+    {
+     "do": "menu",
+     "settleMs": 2000,
+     "timeoutMs": 15000
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "wait:2"
+    }
+   ]
+  },
+  {
+   "id": "passage-appliquer",
+   "title": "Premier passage : « Votre barre » appliquée à l'invitée, puis « Changer de profil »",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage",
+     "tentacle_tv_rail_profiles": "{}"
+    },
+    "fixtures": [
+     "base/famille-deux-profils"
+    ],
+    "keys": [
+     "wait:4"
+    ],
+    "focus": "profiles:tile:0"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 3000,
+     "timeoutMs": 15000
+    },
+    {
+     "do": [
+      "down",
+      "down",
+      "down"
+     ],
+     "expect": {
+      "focus": "railSetup:continue"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500,
+     "timeoutMs": 15000
+    },
+    {
+     "do": "select"
+    },
+    {
+     "do": "down",
+     "expect": {
+      "focus": "railSetup:applyConfirm"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "wait:2"
+    }
+   ]
+  },
+  {
+   "id": "passage-appliquer-trois",
+   "title": "Le même à trois profils",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage",
+     "tentacle_tv_rail_profiles": "{}"
+    },
+    "fixtures": [
+     "preconfig/famille-trois-profils",
+     "preconfig/invitee-deux-bibliotheques"
+    ],
+    "keys": [
+     "wait:4"
+    ],
+    "focus": "profiles:tile:0"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 3000,
+     "timeoutMs": 15000
+    },
+    {
+     "do": [
+      "down",
+      "down",
+      "down"
+     ],
+     "expect": {
+      "focus": "railSetup:continue"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500,
+     "timeoutMs": 15000
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "select"
+    },
+    {
+     "do": "down",
+     "expect": {
+      "focus": "railSetup:applyConfirm"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "wait:2"
+    }
+   ]
+  },
+  {
+   "id": "passage-parcourir-barre",
+   "title": "Premier passage, la barre parcourue jusqu'en bas, puis « Changer de profil »",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage",
+     "tentacle_tv_rail_profiles": "{}"
+    },
+    "fixtures": [
+     "preconfig/famille-trois-profils",
+     "preconfig/invitee-deux-bibliotheques"
+    ],
+    "keys": [
+     "wait:4"
+    ],
+    "focus": "profiles:tile:0"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 3000,
+     "timeoutMs": 15000
+    },
+    {
+     "do": [
+      "down",
+      "down",
+      "down"
+     ],
+     "expect": {
+      "focus": "railSetup:continue"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500,
+     "timeoutMs": 15000
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "select"
+    },
+    {
+     "do": "down",
+     "expect": {
+      "focus": "railSetup:applyConfirm"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "down",
+      "down",
+      "down",
+      "down"
+     ]
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "wait:2"
+    }
+   ]
+  },
+  {
+   "id": "jumelage-changer",
+   "title": "Après un jumelage par mot de passe : le premier passage, puis « Changer de profil » aussitôt",
+   "start": {
+    "session": "none",
+    "fixtures": [
+     "preconfig/famille-trois-profils",
+     "preconfig/invitee-deux-bibliotheques",
+     "preconfig/jumelage-ok"
+    ],
+    "storage": {
+     "tentacle_tv_rail_profiles": "{}"
+    },
+    "keys": [
+     "wait:5"
+    ]
+   },
+   "steps": [
+    {
+     "do": "wait:1",
+     "expect": {
+      "focus": "pairing:regenerate",
+      "route": "PairCode"
+     },
+     "why": "l'app s'ouvre sur le QR code ; « Nouveau code » a le focus (le relais est joué par la sonde)"
+    },
+    {
+     "do": "down",
+     "expect": {
+      "focus": "pairing:language"
+     },
+     "why": "la ligne des autres chemins, au plus proche"
+    },
+    {
+     "do": "left",
+     "expect": {
+      "focus": "pairing:manual"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500,
+     "expect": {
+      "focus": "pairing:url"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500
+    },
+    {
+     "do": "type:http://{backend}\n",
+     "settleMs": 4000,
+     "expect": {
+      "focus": "pairing:username"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500
+    },
+    {
+     "do": "type:banc\n",
+     "settleMs": 2000,
+     "expect": {
+      "focus": "pairing:username"
+     }
+    },
+    {
+     "do": "down",
+     "expect": {
+      "focus": "pairing:password"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500
+    },
+    {
+     "do": "type:banc",
+     "settleMs": 1500
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500,
+     "expect": {
+      "focus": "pairing:password"
+     }
+    },
+    {
+     "do": "down",
+     "expect": {
+      "focus": "pairing:signIn"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 4000,
+     "timeoutMs": 20000,
+     "expect": {
+      "route": "PairCode",
+      "focus": "pairing:continue"
+     },
+     "why": "« Bonsoir … » attend « Continuer »"
+    },
+    {
+     "do": "select",
+     "settleMs": 6000,
+     "timeoutMs": 25000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     },
+     "why": "jumelée sur un serveur à Famille de trois profils : « Qui regarde ? »"
+    },
+    {
+     "do": "select",
+     "settleMs": 3000,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "RailSetup",
+      "stack": [
+       "RailSetup"
+      ],
+      "focus": "railSetup:row:0"
+     },
+     "why": "le propriétaire : sa page avant l'accueil"
+    },
+    {
+     "do": "select",
+     "expect": {
+      "focus": "railSetup:row:0"
+     },
+     "why": "Animés retirée"
+    },
+    {
+     "do": "right",
+     "expect": {
+      "focus": "railSetup:row:0"
+     },
+     "why": "« Votre barre » choisit ce qui est dans la barre, plus son ordre (l-cadre, 30/12)"
+    },
+    {
+     "do": "down",
+     "expect": {
+      "focus": "railSetup:row:1"
+     }
+    },
+    {
+     "do": [
+      "down",
+      "down"
+     ],
+     "expect": {
+      "focus": "railSetup:continue"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500,
+     "expect": {
+      "route": "RailSetup",
+      "focus": "railSetup:applyTile:0",
+      "text": [
+       "Léa",
+       "Tom"
+      ]
+     },
+     "why": "l'étape du propriétaire : les deux autres profils"
+    },
+    {
+     "do": "down",
+     "expect": {
+      "focus": "railSetup:applyTile:1"
+     },
+     "why": "les profils l'un sous l'autre"
+    },
+    {
+     "do": "select",
+     "expect": {
+      "focus": "railSetup:applyTile:1"
+     },
+     "why": "Tom coché"
+    },
+    {
+     "do": "down",
+     "expect": {
+      "focus": "railSetup:applyConfirm"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Home",
+      "stack": [
+       "Home"
+      ],
+      "storage": {
+       "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[\"Library_acf898949f3c87c958b3784cb05fd4d1\"],\"order\":[\"Recommendations\",\"Watchlist\",\"Favorites\",\"Library_db4c1708cbb5dd1676284a40f2950aba\",\"Library_d565273fd114d77bdf349a2896867069\",\"Library_acf898949f3c87c958b3784cb05fd4d1\"],\"setupDone\":true},\"banc-tom\":{\"masquees\":[\"Library_acf898949f3c87c958b3784cb05fd4d1\"],\"order\":[\"Recommendations\",\"Watchlist\",\"Favorites\",\"Library_db4c1708cbb5dd1676284a40f2950aba\",\"Library_d565273fd114d77bdf349a2896867069\",\"Library_acf898949f3c87c958b3784cb05fd4d1\"],\"setupDone\":true}}"
+      }
+     },
+     "why": "enregistrée chez le propriétaire, copiée chez Tom"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": [
+      "wait:0.6",
+      "left"
+     ],
+     "expect": {
+      "focus": "nav:Settings"
+     }
+    },
+    {
+     "do": "up",
+     "expect": {
+      "focus": "nav:SwitchProfile"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 2500,
+     "timeoutMs": 15000,
+     "expect": {
+      "route": "Profiles",
+      "focus": "profiles:tile:0"
+     }
+    },
+    {
+     "do": "wait:2"
+    }
+   ]
+  }
+ ]
+}
