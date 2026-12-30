@@ -2,6 +2,7 @@ import { AccessibilityInfo } from "react-native";
 import { bootIntroTurn, decideBootIntro, FRESH_PROCESS, type BootIntroMemory, type BootIntroPlan } from "@tentacle-tv/tv-core/boot";
 import { bootSound } from "@tentacle-tv/brand-intro-native";
 import { PLATFORM_TRAITS } from "../../platform/traits";
+import { soberLaunchKnown } from "./launchGuard";
 
 /**
  * La décision de l'ouverture au démarrage (règles : tv-core `decideBootIntro`,
@@ -35,5 +36,7 @@ export function claimColdStart(): boolean {
 }
 
 export async function bootPlanOf(coldStart: boolean): Promise<BootIntroPlan> {
+  // Le lancement d'avant est tombé : celui-ci se passe d'ouverture (`launchGuard`).
+  if (await soberLaunchKnown()) return "boot";
   return decideBootIntro({ supported: PLATFORM_TRAITS.brandIntro, reducedMotion: await reducedMotion, coldStart });
 }

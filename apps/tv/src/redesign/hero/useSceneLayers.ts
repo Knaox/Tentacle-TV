@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { runOnJS, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { runOnJS, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useCalm } from "../motion/calm";
 import { motionTo } from "../motion/motion";
 import type { SkinColors } from "../skin/skin";
 
@@ -47,7 +48,7 @@ interface State {
 }
 
 export function useSceneLayers(item: SceneItem | null): SceneLayers {
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   const [kept, setState] = useState<State>(() => ({ items: [item, null], front: 0, incoming: null }));
   let state = kept;
   if (item && !kept.items[kept.front]) {
