@@ -31,6 +31,8 @@ export interface SearchFieldProps {
   query: string;
   completion: string | null;
   placeholder: string;
+  /** Le champ vide, pour un lecteur d'écran. */
+  label: string;
   /** Le champ est focalisable (tvOS, Android TV) : OK ouvre le clavier système. */
   systemInput: boolean;
   onPress?: () => void;
@@ -45,7 +47,7 @@ function QueryLine({ query, completion, placeholder, typed, rest, cursor }: Line
   return (
     <View style={styles.line}>
       <Text style={[font, styles.typed, { color: typed }]} numberOfLines={1} ellipsizeMode="head">{query}</Text>
-      <View style={[styles.cursor, { height: Math.round(size * 0.74), backgroundColor: cursor }]} />
+      <View style={[styles.cursor, { height: Math.round(size * 0.8), marginTop: Math.round(size * 0.14), backgroundColor: cursor }]} />
       {completion ? <Text style={[font, styles.completion, { color: rest }]} numberOfLines={1}>{completion}</Text> : null}
     </View>
   );
@@ -65,11 +67,11 @@ function Face({ focused, ...line }: Line & { focused: boolean }) {
   );
 }
 
-export const SearchField = memo(function SearchField({ query, completion, placeholder, systemInput, onPress }: SearchFieldProps) {
+export const SearchField = memo(function SearchField({ query, completion, placeholder, label, systemInput, onPress }: SearchFieldProps) {
   const line = { query, completion, placeholder };
   if (!systemInput) return <Face {...line} focused={false} />;
   return (
-    <FocusTarget focusKey="search:field" form="row" onPress={onPress} accessibilityLabel={query || placeholder}>
+    <FocusTarget focusKey="search:field" form="row" onPress={onPress} accessibilityLabel={query || label}>
       {(focused) => <Face {...line} focused={focused} />}
     </FocusTarget>
   );

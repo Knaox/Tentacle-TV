@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo } from "react";
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import type { CardModel } from "../../cards/cardTypes";
 import { useCardMetrics } from "../../cards/cardSizeMode";
@@ -9,8 +9,7 @@ import { RENDER } from "../../render/renderProfile";
 import { MediaRow } from "../../rows/MediaRow";
 import { RowStageProvider, useRenewedRow } from "../../rows/rowStage";
 import { renewalHead } from "@tentacle-tv/tv-core";
-import { useSkin } from "../../skin/SkinProvider";
-import { fonts, text } from "../../theme/tokens";
+import { RowHeader } from "../../rows/RowHeader";
 import { useForcedFocusReveal } from "../shared/useForcedFocusReveal";
 import { PeopleRow } from "./PeopleRow";
 import { SearchNotice } from "./SearchNotice";
@@ -121,7 +120,7 @@ export const SearchResults = memo(function SearchResults({
             case "facets":
               return (
                 <FocusSection key="facets" focusKey="section:facets" reveal={ROW_REVEAL} style={[styles.facets, dim]} onLayout={layout}>
-                  <Text style={text.rowTitle} numberOfLines={1}>{section.title}</Text>
+                  <RowHeader title={section.title} inset={0} />
                   <View style={styles.chips}>
                     {section.facets.map((facet, index) => (
                       <Chip
@@ -201,19 +200,17 @@ const ResultRow = memo(function ResultRow({
     demand();
     onFocusCard?.(sectionKey, card);
   }, [demand, onFocusCard, sectionKey]);
-  const { ink3 } = useSkin();
-  const accessory = useMemo(() => (count ? <Text style={[styles.count, { color: ink3 }]}>{count}</Text> : undefined), [count, ink3]);
   return (
     <FocusSection focusKey={`section:${sectionKey}`} reveal={ROW_REVEAL} style={stale ? styles.stale : null} onLayout={onLayout}>
       <MediaRow
         rowKey={sectionKey}
         title={title}
+        note={count}
         cards={shown as CardModel[]}
         variant={episodes ? "landscape" : "poster"}
         cardWidth={episodes ? cardWidth : undefined}
         inset={RESULTS_CLIP}
         recycleCards={RENDER.recycleResultCards}
-        accessory={accessory}
         onPressCard={press}
         onLongPressCard={longPress}
         onFocusCard={focus}
@@ -229,6 +226,5 @@ const styles = StyleSheet.create({
   notice: { paddingLeft: RESULTS_CLIP, marginBottom: 26 },
   top: { paddingLeft: RESULTS_CLIP, marginBottom: 44 },
   facets: { paddingLeft: RESULTS_CLIP, paddingRight: TV_STAGE.safe.x, marginBottom: TV_STAGE.row.spacing },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: TV_STAGE.row.titleGap },
-  count: { ...fonts.text[500], fontSize: 25 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
 });

@@ -25,6 +25,8 @@ import type { ActiveFilterModel, FilterPillModel, LibraryFilterKey } from "./lib
  */
 
 const BAR_REVEAL: FocusSectionReveal = { mode: "start" };
+/** Au-delà, les pastilles se disent en un mot pour tenir sur une rangée (`FilterPill`). */
+const ROOMY = 4;
 
 export interface FilterBarProps {
   pills: FilterPillModel[];
@@ -44,6 +46,7 @@ export const FilterBar = memo(function FilterBar({ pills, active, labels, onPres
           <FilterPill
             key={pill.key}
             pill={pill}
+            compact={pills.length > ROOMY}
             focusKey={`pill:${pill.key}`}
             onPress={onPressPill ? () => onPressPill(pill.key) : undefined}
           />

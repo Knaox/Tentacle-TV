@@ -88,4 +88,6 @@ export default {
   tvBackspace: "Effacer une lettre",
   // La touche du clavier à l'écran qui efface toute la saisie : un mot court.
   tvClearKey: "Vider",
+  // Le champ des téléviseurs, écrit en très grand : deux mots.
+  tvFieldHint: "Titre, acteur…",
 } as const;

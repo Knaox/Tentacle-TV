@@ -4,34 +4,38 @@ import type { IconName } from "../../icons/Icon";
 import type { FilterPillModel } from "./libraryTypes";
 
 /**
- * Une pastille de la barre de filtres (« Mue TV », `.pill`), sur UNE ligne.
- * « Ranger par » et « Trier par » disent toujours leur valeur — un ordre en a
- * toujours une ; un filtre au repos ne dit que son NOM (« Genres »), et réglé,
- * sa seule VALEUR (« Action +2 », « ★ 7+ »), sur le voile de la couleur vive.
- * Huit critères tiennent ainsi sur une rangée ; de longues valeurs passent à
- * la ligne. Le lecteur d'écran entend toujours le nom et la valeur.
+ * Une pastille de la barre de filtres (« Mue TV », `.pill`), sur UNE ligne :
+ * son nom, puis sa valeur en retrait ; réglée, le voile de la couleur vive.
+ *
+ * `compact` — une bibliothèque a huit critères, qui doivent tenir sur une
+ * rangée : un filtre au repos ne dit que son NOM (« Genres »), et réglé, sa
+ * seule VALEUR (« Action +2 », « ★ 7+ ») ; le tri, son pictogramme et sa valeur
+ * (« Titre A→Z »). « Ranger par » garde les deux. Le lecteur d'écran entend
+ * toujours le nom et la valeur.
  */
 
 export interface FilterPillProps {
   pill: FilterPillModel;
+  compact?: boolean;
   focusKey?: string;
   onPress?: () => void;
 }
 
-/** Ce qui ordonne plutôt que de filtrer : son pictogramme, son nom ET sa valeur. */
+/** Ce qui ordonne plutôt que de filtrer porte un pictogramme. */
 const ORDER_ICONS: Partial<Record<FilterPillModel["key"], IconName>> = { group: "layers", sort: "sort" };
 
-export const FilterPill = memo(function FilterPill({ pill, focusKey, onPress }: FilterPillProps) {
-  const order = ORDER_ICONS[pill.key];
-  const toggle = pill.active && pill.activeIcon ? pill.activeIcon : pill.icon;
+export const FilterPill = memo(function FilterPill({ pill, compact = false, focusKey, onPress }: FilterPillProps) {
+  const { label, value, active } = pill;
+  const full = !compact || pill.key === "group";
+  const spells = value !== undefined && (active || pill.key === "sort") ? value : label;
   return (
     <Chip
-      label={!order && pill.active && pill.value ? pill.value : pill.label}
-      detail={order ? pill.value : undefined}
-      icon={order ?? (pill.toggle ? toggle : undefined)}
-      selected={pill.active}
+      label={full ? label : spells}
+      detail={full ? value : undefined}
+      icon={ORDER_ICONS[pill.key] ?? (active ? pill.activeIcon ?? pill.icon : pill.icon)}
+      selected={active}
       focusKey={focusKey}
-      accessibilityLabel={pill.value ? `${pill.label}, ${pill.value}` : pill.label}
+      accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={onPress}
     />
   );

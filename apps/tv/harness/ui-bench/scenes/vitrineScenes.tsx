@@ -1,9 +1,8 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { i18n, type MediaItem } from "@tentacle-tv/shared";
-import type { CardModel } from "../../../src/redesign/cards/cardTypes";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../../src/redesign/color/artworkPalette";
+import { NEUTRAL_PALETTE } from "../../../src/redesign/color/artworkPalette";
 import { DetailView, type DetailViewProps } from "../../../src/redesign/screens/detail/DetailView";
 import { PlayerChromeView, type PlayerChromeViewProps } from "../../../src/redesign/screens/player/PlayerChromeView";
 import { SearchView } from "../../../src/redesign/screens/search/SearchView";
@@ -12,7 +11,7 @@ import type { BenchData } from "../data/benchData";
 import { tracksOf } from "../data/playerPanelModels";
 import { imageList, mediaOf, playerLabels, timelineOf, transportOf, videoFrameOf } from "../data/playerModels";
 import { searchResponse } from "../data/searchResponses";
-import { inputLabels, noticeOf, paletteOfResponse, sectionsOf, suggestionsOf } from "../data/searchModels";
+import { inputLabels, noticeOf, sectionsOf, suggestionsOf } from "../data/searchModels";
 import { navOf } from "../data/screenModels";
 import { detailOf, imagesOf } from "./detailScenes";
 import type { BenchScene } from "./types";
@@ -132,10 +131,8 @@ function VitrineSearch({ data, query }: { data: BenchData; query: string }) {
     const { completion, suggestions } = suggestionsOf(query, response);
     const sections = sectionsOf(data, response, []);
     const content: SearchContentModel = { kind: "results", notice: noticeOf(response), stale: false, sections };
-    return { response, completion, suggestions, content, nav: navOf(data, "Search") };
+    return { completion, suggestions, content, nav: navOf(data, "Search") };
   }, [data, query, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [focused, setFocused] = useState<ArtworkPalette | null>(null);
-  const onFocusCard = useCallback((_section: string, card: CardModel) => card.palette && setFocused(card.palette), []);
   return (
     <SearchView
       nav={model.nav}
@@ -146,8 +143,6 @@ function VitrineSearch({ data, query }: { data: BenchData; query: string }) {
       labels={inputLabels()}
       dictation="system"
       listening={false}
-      palette={focused ?? paletteOfResponse(data, model.response)}
-      onFocusCard={onFocusCard}
     />
   );
 }

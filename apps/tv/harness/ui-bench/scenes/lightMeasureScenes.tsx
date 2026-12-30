@@ -45,7 +45,6 @@ function GridMeasure({ data }: { data: BenchData }) {
   const lib = libraryOf(data, "movies");
   const cards = useMemo(() => filterCatalog(data, lib?.id, DEFAULT_FILTERS).map((item) => cardOf(data, item, yearOf(item))), [data, lib?.id]);
   const key = useCyclingKey("grid", 6);
-  const palette = cards[Number(key.slice(5))]?.palette ?? NEUTRAL_PALETTE;
   return (
     <FocusPreviewProvider forcedKey={key}>
       <LibraryView
@@ -56,7 +55,6 @@ function GridMeasure({ data }: { data: BenchData }) {
         activeFilters={[]}
         labels={{ activeFilters: t("library:activeFilters"), clearAll: t("library:clearAll") }}
         cards={cards}
-        palette={palette}
       />
     </FocusPreviewProvider>
   );

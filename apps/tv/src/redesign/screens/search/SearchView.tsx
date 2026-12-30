@@ -1,9 +1,8 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { LiveAmbientBackdrop } from "../../background/AmbientBackdrop";
-import type { AmbientSource } from "../../background/ambientSource";
+import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import type { CardModel } from "../../cards/cardTypes";
-import type { ArtworkPalette } from "../../color/artworkPalette";
+import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Icon } from "../../icons/Icon";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
@@ -32,8 +31,8 @@ import {
  * La recherche (« Mue TV », `.split`) : à gauche la saisie — la requête en
  * grandes lettres, le clavier en grille, les suggestions ; à droite les
  * résultats en rangées, qui bordent l'écran. La navigation flotte à gauche
- * (« Rechercher » actif), le fond prend la lumière du meilleur résultat ou de
- * la carte focalisée.
+ * (« Rechercher » actif). Le fond reste à Tentacle : la couleur d'un titre est
+ * celle de sa ligne.
  *
  * Contrat — tout arrive résolu, la vue ne fait que dessiner et rappeler :
  * - `query`, `completion`, `suggestions` : la saisie de l'écran, débattue
@@ -51,8 +50,6 @@ import {
  *   clavier système — Gboard, Leanback, et leur dictée — ET la touche micro
  *   de l'app, `useSpeechRecognition`),
  *   `key` : la touche micro seule, le champ n'est qu'un affichage ;
- * - `palette` : `paletteFromBlurHash` du meilleur résultat ; `ambient` :
- *   celle de la carte focalisée, que le fond suit seul.
  * Callbacks : la saisie (`onKey`, `onSpace`, `onDelete`, `onClear`,
  * `onMic`, `onPressField`), le choix d'une suggestion ou d'une recherche
  * récente (remplace la saisie), l'ouverture d'un résultat — la
@@ -74,9 +71,6 @@ export interface SearchViewProps {
   dictation: "system" | "key" | "systemAndKey";
   /** Android TV : le micro écoute. */
   listening?: boolean;
-  palette: ArtworkPalette;
-  /** La lumière de la carte focalisée, que le fond suit seul (`ambientSource`). */
-  ambient?: AmbientSource;
   onPressField?: () => void;
   onKey?: (char: string) => void;
   onSpace?: () => void;
@@ -107,16 +101,17 @@ function DictationHint({ label }: { label: string }) {
 }
 
 export const SearchView = memo(function SearchView(props: SearchViewProps) {
-  const { nav, query, completion, suggestions, content, labels, dictation, listening, palette, ambient } = props;
+  const { nav, query, completion, suggestions, content, labels, dictation, listening } = props;
   const { bg } = useSkin();
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
-      <LiveAmbientBackdrop source={ambient} palette={palette} />
+      <AmbientBackdrop palette={NEUTRAL_PALETTE} />
       <FocusGroup focusKey="search:input" style={styles.input}>
         <SearchField
           query={query}
           completion={completion}
           placeholder={labels.placeholder}
+          label={labels.field}
           systemInput={dictation !== "key"}
           onPress={props.onPressField}
         />

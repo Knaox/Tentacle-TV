@@ -16,7 +16,6 @@ import {
 import { tvSearchNotice, tvSearchSections } from "@tentacle-tv/tv-core";
 import type { TFunction } from "i18next";
 import { EMPTY_MARKERS, type CardModel } from "../../redesign/cards/cardTypes";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../redesign/color/artworkPalette";
 import type { MetaItem } from "../../redesign/hero/MetaLine";
 import type { Skin } from "../../redesign/skin/skin";
 import type {
@@ -34,7 +33,7 @@ import type {
  * (`/api/search`) avec les fonctions communes aux téléviseurs :
  * `tvSearchSections` / `tvSearchNotice` (tv-core), `suggestionsFrom` /
  * `completionFor` / `matchReason` / `personMeta` (shared). Pur : ce qui
- * dépend de l'app — cartes, lumière, images — arrive par `SearchModelSources`
+ * dépend de l'app — cartes, couleur, images — arrive par `SearchModelSources`
  * (l'écran les tire du socle et du client Jellyfin, le banc de son instantané).
  */
 
@@ -48,7 +47,6 @@ export interface SearchModelSources {
   /** La carte d'un titre : images, marqueurs, lumière — et sa légende. Une
    *  vignette (épisode) note l'épisode, une affiche sa série. */
   card: (item: MediaItem, subtitle: string | undefined, variant: "poster" | "landscape") => CardModel;
-  palette: (item: MediaItem) => ArtworkPalette;
   /** La ligne d'identité du meilleur résultat : année, durée, genre, note. */
   meta: (item: MediaItem) => MetaItem[];
   /** L'affiche du meilleur résultat. */
@@ -56,13 +54,12 @@ export interface SearchModelSources {
   /** Sa couleur, quand la réponse porte l'empreinte de son affiche. */
   skin: (item: MediaItem) => Skin | undefined;
   portrait: (person: { id: string; imageTag: string | null }) => string | undefined;
-  /** Un titre de la personne, quand la réponse n'en porte aucun (la lumière de son portrait). */
-  creditOf?: (personId: string) => MediaItem | undefined;
 }
 
 export function searchInputLabels(t: TFunction): SearchInputLabels {
   return {
-    placeholder: t("search:launcher"),
+    placeholder: t("search:tvFieldHint"),
+    field: t("search:launcher"),
     dictationHint: t("search:tvDictationHint"),
     suggestions: t("search:suggestions"),
     space: t("common:space"),
@@ -101,14 +98,7 @@ function progressOf(item: MediaItem): number | undefined {
   return pct > 0 ? Math.min(1, pct / 100) : undefined;
 }
 
-/** La lumière d'une personne : celle du premier titre qui répond avec elle. */
-function personPalette(src: SearchModelSources, response: SearchResponse | undefined, personId: string): ArtworkPalette | undefined {
-  const first = response?.movies[0] ?? response?.series[0];
-  const credit = first ? src.full(first.item) : src.creditOf?.(personId);
-  return credit ? src.palette(credit) : undefined;
-}
-
-function topOf(src: SearchModelSources, top: SearchTopHit, response: SearchResponse | undefined): SearchTopModel {
+function topOf(src: SearchModelSources, top: SearchTopHit): SearchTopModel {
   const { t } = src;
   if (top.kind === "person") {
     return {
@@ -119,7 +109,6 @@ function topOf(src: SearchModelSources, top: SearchTopHit, response: SearchRespo
       initials: initials(top.hit.name),
       detail: personMeta(t, top.hit),
       action: t("search:filmography"),
-      palette: personPalette(src, response, top.hit.id),
     };
   }
   const item = src.full(top.hit.item);
@@ -132,7 +121,6 @@ function topOf(src: SearchModelSources, top: SearchTopHit, response: SearchRespo
     meta: [t(`search:type_${top.hit.item.Type}`), ...src.meta(item)],
     reason: matchReason(t, top.hit.match) ?? undefined,
     progress: progressOf(item),
-    palette: src.palette(item),
   };
 }
 
@@ -173,7 +161,7 @@ export function searchSections(src: SearchModelSources, response: SearchResponse
   return tvSearchSections(response, episodes).map((section): SearchSectionModel => {
     switch (section.key) {
       case "top":
-        return { key: "top", label: t("search:topResult"), top: topOf(src, section.top, response) };
+        return { key: "top", label: t("search:topResult"), top: topOf(src, section.top) };
       case "people":
         return { key: "people", title: t("search:people"), people: section.people.map((p) => personOf(src, p)) };
       case "episodes":
@@ -230,12 +218,4 @@ export function searchDiscover(
     genresTitle: t("search:browseGenres"),
     genres: genres.map((genre) => ({ name: genre.name, detail: String(genre.count) })),
   };
-}
-
-/** La lumière de la page : celle du meilleur résultat, sinon neutre. */
-export function searchPalette(src: SearchModelSources, response: SearchResponse | undefined): ArtworkPalette {
-  const top = response?.top;
-  if (top?.kind === "item") return src.palette(src.full(top.hit.item));
-  if (top?.kind === "person") return personPalette(src, response, top.hit.id) ?? NEUTRAL_PALETTE;
-  return NEUTRAL_PALETTE;
 }

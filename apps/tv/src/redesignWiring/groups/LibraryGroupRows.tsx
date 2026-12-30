@@ -4,7 +4,6 @@ import { useLibraryCatalog, type CatalogFilters } from "@tentacle-tv/api-client"
 import type { MediaItem } from "@tentacle-tv/shared";
 import type { LibraryGroup, OpenCardMetrics } from "@tentacle-tv/tv-core";
 import { usePlatformFilter } from "../../hooks/usePlatformFilter";
-import type { CardModel } from "../../redesign/cards/cardTypes";
 import { useOpenCardMetrics } from "../../redesign/openRow/OpenCardPage";
 import { OpenRowSection } from "../../redesign/openRow/OpenRowSection";
 import { useCardModels } from "../cards/cardModels";
@@ -77,16 +76,13 @@ const LibraryGroupRow = memo(function LibraryGroupRow({ libraryId, group, base, 
   // Plateformes : le serveur ne sait pas filtrer, la rangée filtre ce qu'elle a.
   const { filteredItems } = usePlatformFilter(loaded, platformIds);
   const items = platformIds.length > 0 ? filteredItems : loaded;
-  const { register, onFocusCard: focusCard } = actions;
+  const { register } = actions;
   useEffect(() => register(items), [register, items]);
   const cards = useCardModels(items, { variant: "poster", subtitle: yearSubtitle });
   const onNearEnd = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-  const onFocusCard = useCallback((card: CardModel) => {
-    onReach(rank);
-    focusCard(card);
-  }, [onReach, rank, focusCard]);
+  const onFocusCard = useCallback(() => onReach(rank), [onReach, rank]);
   // Le compte d'une tranche est celui des comptes ; sinon celui du serveur, exact.
   const count = platformIds.length > 0 ? undefined : group.slice ? group.count : data?.pages[0]?.TotalRecordCount ?? group.count;
   return (

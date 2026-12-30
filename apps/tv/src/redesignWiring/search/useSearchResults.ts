@@ -2,9 +2,8 @@ import { useCallback, useMemo, useRef } from "react";
 import { useSearchDiscover, useSearchEpisodes, useTentacleSearch } from "@tentacle-tv/api-client";
 import { foldForSearch, type MediaItem, type SearchMediaItem, type SearchResponse } from "@tentacle-tv/shared";
 import { searchFirstResultKey, searchSubmitAnswer, type SearchSubmitAnswer } from "@tentacle-tv/tv-core";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../redesign/color/artworkPalette";
 import type { SearchContentModel, SearchSuggestionModel } from "../../redesign/screens/search/searchViewModel";
-import { searchDiscover, searchNotice, searchPalette, searchSections, searchSuggestions, type SearchModelSources } from "./searchModels";
+import { searchDiscover, searchNotice, searchSections, searchSuggestions, type SearchModelSources } from "./searchModels";
 import type { AbsentTitle } from "../vigie/absentTitle";
 import { useSearchAbsent } from "../vigie/useSearchAbsent";
 import { useSearchGaps, type SearchGap } from "../vigie/useSearchGaps";
@@ -18,8 +17,6 @@ export interface SearchResults {
   content: SearchContentModel;
   completion: string | null;
   suggestions: SearchSuggestionModel[];
-  /** La lumière de la page : le meilleur résultat, sinon neutre. */
-  palette: ArtworkPalette;
   /** « Rechercher » au clavier système : où mener le focus (`searchSubmitAnswer`). */
   submitAnswer: SearchSubmitAnswer;
   /** La clé du premier résultat (le meilleur), ou rien. */
@@ -95,7 +92,6 @@ export function useSearchResults(src: SearchModelSources, input: SearchInput, ga
     return { kind: "results", notice: searchNotice(t, data), stale: !current, sections };
   }, [idle, empty, loading, t, debounced, recents, genres, data, current, sections]);
 
-  const palette = useMemo(() => (content.kind === "results" ? searchPalette(src, data) : NEUTRAL_PALETTE), [content.kind, src, data]);
   const titles = useMemo(() => titlesOf(data, episodeItems ?? []), [data, episodeItems]);
   const itemOf = useCallback((id: string) => {
     const title = titles.get(id);
@@ -106,7 +102,6 @@ export function useSearchResults(src: SearchModelSources, input: SearchInput, ga
     content,
     completion,
     suggestions,
-    palette,
     submitAnswer: searchSubmitAnswer({
       typed: query, debounced, current, fetching: search.isFetching, failed: search.isError, sections: sections.length,
     }),

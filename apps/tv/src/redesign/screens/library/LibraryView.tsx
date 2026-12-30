@@ -1,9 +1,8 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AmbientBackdrop } from "../../background/AmbientBackdrop";
-import { useAmbientOf, type AmbientSource } from "../../background/ambientSource";
 import type { CardModel } from "../../cards/cardTypes";
-import type { ArtworkPalette } from "../../color/artworkPalette";
+import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
@@ -21,7 +20,9 @@ import { PosterGrid, useGridColumns } from "./PosterGrid";
  * Une bibliothèque : son nom en très grand et son nombre de titres à côté
  * (`PageHeading`), la barre de filtres (une pastille par critère, les filtres
  * actifs dessous, « Tout effacer »), puis ses rangées. Chaque pastille ouvre sa
- * liste dans le volet de droite (`sheet`).
+ * liste dans le volet de droite (`sheet`). Le fond reste à Tentacle : la
+ * couleur d'un film est celle de sa carte ouverte, pas de la page — un pas du
+ * focus ne la redessine pas.
  *
  * Contrat — tout arrive résolu :
  * - `useLibraries` (nom, type), `useLibraryCatalog(libraryId, lf.params)`
@@ -37,7 +38,7 @@ import { PosterGrid, useGridColumns } from "./PosterGrid";
  *   (`setRatingMin`), `onSheetClear` ;
  * - `useGenres(libraryId)` (options de Genres), `PLATFORMS` +
  *   `usePlatformFilter` (options et filtrage de Plateformes) ;
- * - `useCardMarkers` (marqueurs), `paletteFromBlurHash` (lumière).
+ * - `useCardMarkers` (marqueurs).
  * Retour et focus (entrée sur la grille, retour à la pastille qui a ouvert une
  * liste) restent à l'intégration. Clé de groupe : `library:empty` — le vide
  * des filtres trop serrés, sur toute la largeur : « bas » depuis la barre y
@@ -59,10 +60,6 @@ export interface LibraryViewProps extends FilterSheetHandlers {
   activeFilters: ActiveFilterModel[];
   labels: { activeFilters: string; clearAll: string };
   cards: CardModel[];
-  /** La lumière du fond : l'affiche focalisée, sinon la première. */
-  palette: ArtworkPalette;
-  /** La lumière de l'affiche focalisée (`ambientSource`) : la vue la suit, l'écran câblé ne se redessine pas. */
-  ambient?: AmbientSource;
   /** Colonnes de la grille ; absentes : celles de la taille des cartes réglée (`useCardMetrics`). */
   columns?: number;
   /** Premier chargement : affiches fantômes, barre de filtres en place. */
@@ -95,13 +92,10 @@ const NO_CARDS: CardModel[] = [];
 export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
   const { nav, title, count, pills, activeFilters, labels, cards, loading, loadingMore, noResults, status, sheet } = props;
   const columns = useGridColumns(props.columns);
-  const palette = useAmbientOf(props.ambient, props.palette);
   const { bg } = useSkin();
   const { onPressPill, onRemoveFilter, onClearAll } = props;
-  // L'en-tête, le vide et le pied ne changent pas avec la lumière : la carte
-  // focalisée la change à chaque pas du focus, et des éléments neufs à chaque
-  // rendu redessinaient toute la grille — en-tête et barre de filtres compris
-  // — à chaque carte traversée.
+  // Des éléments stables : neufs à chaque rendu, ils redessinaient toute la
+  // liste, en-tête et barre de filtres compris.
   const header = useMemo(
     () => (
       <View style={styles.header}>
@@ -139,7 +133,7 @@ export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
   );
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
-      <AmbientBackdrop palette={palette} />
+      <AmbientBackdrop palette={NEUTRAL_PALETTE} />
       {status ? (
         <StatusPanel {...status} />
       ) : props.rows !== undefined ? (

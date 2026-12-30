@@ -83,4 +83,6 @@ export default {
   tvBackspace: "Delete a letter",
   // The on-screen key that clears the whole entry: one short word.
   tvClearKey: "Clear",
+  // The TV field, set in very large type: two words.
+  tvFieldHint: "Title, actor…",
 } as const;

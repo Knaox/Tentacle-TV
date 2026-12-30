@@ -7,7 +7,6 @@ import { railNavigate } from "../../navigation/railNavigate";
 import { RENDER } from "../../redesign/render/renderProfile";
 import { CollectionView, type CollectionEmptyModel } from "../../redesign/screens/collection/CollectionView";
 import type { StatusPanelProps } from "../../redesign/screens/shared/StatusPanel";
-import { NEUTRAL_PALETTE } from "../../redesign/color/artworkPalette";
 import { ListGroupRows, groupableOf, listRowKey } from "../groups/ListGroupRows";
 import { useRowCardActions } from "../groups/useRowCardActions";
 import { RedesignScreen } from "../screen/RedesignScreen";
@@ -109,8 +108,6 @@ function CollectionRedesign({ kind, query }: { kind: Kind; query: CollectionQuer
         count={under.count}
         cards={NO_CARDS}
         rows={rows}
-        palette={NEUTRAL_PALETTE}
-        ambient={actions.ambient}
         loading={loading}
         empty={empty}
         status={status}

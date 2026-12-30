@@ -20,7 +20,6 @@ import { yearSpanOf } from "./libraryFilterSheets";
 import { usePerfReady } from "../../platform/perf";
 import { useLibraryFilterBar } from "./useLibraryFilterBar";
 import { useLibrarySheets } from "./useLibrarySheets";
-import { NEUTRAL_PALETTE } from "../../redesign/color/artworkPalette";
 
 type Params = RootStackParamList["Library"];
 
@@ -128,8 +127,6 @@ export function LibraryRedesign({ libraryId, libraryName }: Params) {
         labels={labels}
         cards={NO_CARDS}
         rows={rowsNode}
-        palette={NEUTRAL_PALETTE}
-        ambient={actions.ambient}
         loading={under.loading}
         noResults={under.noResults}
         status={under.status}

@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   SEARCH_ENTRY_KEY,
-  SEARCH_FIELD_KEY,
   cardPressOf,
   holdPanelOf,
   searchTopPress,
@@ -18,7 +17,6 @@ import type { CardModel } from "../../redesign/cards/cardTypes";
 import { SearchView } from "../../redesign/screens/search/SearchView";
 import type { SearchFacetModel, SearchPersonModel } from "../../redesign/screens/search/searchViewModel";
 import { RedesignScreen } from "../screen/RedesignScreen";
-import { useAmbientStore } from "../screen/ambientStore";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
 import { useTitleRequests } from "../vigie/useTitleRequests";
 import { openSearchGap } from "../vigie/useSearchGaps";
@@ -29,9 +27,6 @@ import { useSearchResults } from "./useSearchResults";
 import { useSearchSources } from "./useSearchSources";
 
 type Browse = RootStackParamList["SearchBrowse"];
-
-/** Une clé de la saisie : la lumière revient à celle de la réponse. */
-const isInputKey = (key: string) => key === SEARCH_FIELD_KEY || key.startsWith("key:") || key.startsWith("suggestion:");
 
 /**
  * La recherche, refondue (Apple TV), façon Netflix : à gauche le champ, le
@@ -71,16 +66,6 @@ export function SearchRedesign() {
   const dictation = useSearchDictation(input.setQuery);
   const { openPoster, openLandscape, sheet } = useTVCardActions();
   const labels = useMemo(() => searchInputLabels(t), [t]);
-
-  // La lumière du fond : la carte focalisée, sinon le meilleur résultat —
-  // tenue hors du rendu (`ambient`) : un pas du focus ne redessine que le fond.
-  const ambient = useAmbientStore();
-  useEffect(() => focus.subscribe((key, focused) => {
-    if (focused && (key === "top" || isInputKey(key))) ambient.set(null);
-  }), [focus, ambient]);
-  const onFocusCard = useCallback((_section: string, card: CardModel) => {
-    if (card.palette) ambient.set(card.palette);
-  }, [ambient]);
 
   const { remember, setQuery } = input;
   const { markBrowsing } = keyboard;
@@ -167,8 +152,6 @@ export function SearchRedesign() {
         dictation={dictation.dictation}
         listening={dictation.listening}
         onMic={dictation.onMic}
-        palette={results.palette}
-        ambient={ambient}
         onPressField={keyboard.onPressField}
         onKey={input.onKey}
         onSpace={input.onSpace}
@@ -180,7 +163,6 @@ export function SearchRedesign() {
         onOpenTop={onOpenTop}
         onPressCard={onPressCard}
         onLongPressCard={onLongPressCard}
-        onFocusCard={onFocusCard}
         onOpenPerson={onOpenPerson}
         onOpenFacet={onOpenFacet}
       />

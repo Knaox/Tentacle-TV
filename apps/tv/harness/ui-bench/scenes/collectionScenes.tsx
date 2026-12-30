@@ -1,10 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { MediaItem } from "@tentacle-tv/shared";
 import { DEFAULT_COLLECTION_FILTERS, DEFAULT_LIST_GROUP } from "@tentacle-tv/tv-core";
-import type { CardModel } from "../../../src/redesign/cards/cardTypes";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../../src/redesign/color/artworkPalette";
-import { useForcedFocusKey } from "../../../src/redesign/focus/focusPreview";
 import { CollectionView } from "../../../src/redesign/screens/collection/CollectionView";
 import { collectionPillsOf } from "../../../src/redesignWiring/collection/collectionFilterModel";
 import type { BenchData } from "../data/benchData";
@@ -32,16 +29,6 @@ function CollectionScene({ data, kind, variant }: { data: BenchData; kind: Colle
     return [];
   }, [data, kind, variant]);
   const cards = useMemo(() => items.map((item) => cardOf(data, item, yearOf(item))), [data, items]);
-  const [focusedPalette, setFocusedPalette] = useState<ArtworkPalette | null>(null);
-  const forced = useForcedFocusKey();
-  const forcedCard = forced?.startsWith("grid:") ? cards[Number(forced.slice(5))] : undefined;
-  const onFocusCard = useCallback((card: CardModel) => card.palette && setFocusedPalette(card.palette), []);
-  // Vide : la lumière d'un titre du catalogue, pour que la page reste vivante.
-  const fallback = useMemo(() => {
-    const first = data.list("movies", 1)[0];
-    return first ? cardOf(data, first).palette : undefined;
-  }, [data]);
-
   return (
     <CollectionView
       nav={navOf(data, texts.navKey)}
@@ -49,10 +36,9 @@ function CollectionScene({ data, kind, variant }: { data: BenchData; kind: Colle
       title={texts.title}
       count={t("library:titles", { count: cards.length })}
       cards={cards}
-      rows={<GroupedRows data={data} items={items} mode={DEFAULT_LIST_GROUP} onFocusCard={onFocusCard} />}
+      rows={<GroupedRows data={data} items={items} mode={DEFAULT_LIST_GROUP} />}
       pills={collectionPillsOf(t, DEFAULT_COLLECTION_FILTERS)}
       filterLabels={{ activeFilters: t("library:activeFilters"), clearAll: t("library:clearAll") }}
-      palette={forcedCard?.palette ?? focusedPalette ?? cards[0]?.palette ?? fallback ?? NEUTRAL_PALETTE}
       loading={variant === "loading"}
       empty={variant === "empty" || (variant === "real" && cards.length === 0) ? texts.empty : null}
       status={
@@ -66,7 +52,6 @@ function CollectionScene({ data, kind, variant }: { data: BenchData; kind: Colle
             }
           : null
       }
-      onFocusCard={onFocusCard}
     />
   );
 }

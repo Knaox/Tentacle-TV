@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { useJellyfinClient } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { blurHashOf, paletteOfItem, posterUriOf } from "../cards/cardArtwork";
+import { blurHashOf, posterUriOf } from "../cards/cardArtwork";
 import { FOCUS_ZOOM, imagePixels } from "../cards/imagePixels";
 import { useCardModelFactory } from "../cards/cardModels";
 import { skinOfArtwork } from "../../redesign/skin/artworkSkin";
@@ -28,7 +28,6 @@ export function useSearchSources(t: TFunction): SearchModelSources {
       t,
       full: (item) => item as unknown as MediaItem,
       card: (item, subtitle, variant) => factory(item, { variant, subtitle: () => subtitle }),
-      palette: (item) => paletteOfItem(item),
       // Un seul genre : la ligne tient à côté de l'affiche.
       meta: (item) => metaOf(item, t, { quality: false, genres: 1 }),
       poster: (item) => posterUriOf(client, item),

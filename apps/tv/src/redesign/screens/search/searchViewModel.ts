@@ -1,6 +1,5 @@
 import { TV_STAGE } from "@tentacle-tv/theme";
 import type { CardModel } from "../../cards/cardTypes";
-import type { ArtworkPalette } from "../../color/artworkPalette";
 import type { MetaItem } from "../../hero/MetaLine";
 import type { Skin } from "../../skin/skin";
 
@@ -32,7 +31,6 @@ export interface SearchTopTitleModel {
   reason?: string;
   /** 0 à 1 : une lecture entamée. */
   progress?: number;
-  palette: ArtworkPalette;
 }
 
 /** Le meilleur résultat, quand c'est une personne. */
@@ -46,8 +44,6 @@ export interface SearchTopPersonModel {
   detail: string;
   /** « Voir la filmographie ». */
   action: string;
-  /** La lumière d'un de ses titres ; neutre sinon. */
-  palette?: ArtworkPalette;
 }
 
 export type SearchTopModel = SearchTopTitleModel | SearchTopPersonModel;
@@ -105,8 +101,10 @@ export type SearchContentModel =
     };
 
 export interface SearchInputLabels {
-  /** Le champ vide : « Titres, acteurs, genres… ». */
+  /** Le champ vide, en très grand : « Titre, acteur… ». */
   placeholder: string;
+  /** Ce que dit le lecteur d'écran sur le champ vide : « Titres, acteurs, genres… ». */
+  field: string;
   /** tvOS : où est la dictée (le clavier système, pas un micro de l'app). */
   dictationHint: string;
   suggestions: string;

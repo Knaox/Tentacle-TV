@@ -72,7 +72,6 @@ const ListGroupRow = memo(function ListGroupRow({ group, byId, rank, metrics, ac
       rank={rank}
       onPressCard={actions.onPressCard}
       onLongPressCard={actions.onLongPressCard}
-      onFocusCard={actions.onFocusCard}
     />
   );
 });

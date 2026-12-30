@@ -1,9 +1,8 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AmbientBackdrop } from "../../background/AmbientBackdrop";
-import { useAmbientOf, type AmbientSource } from "../../background/ambientSource";
 import type { CardModel } from "../../cards/cardTypes";
-import type { ArtworkPalette } from "../../color/artworkPalette";
+import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
@@ -30,10 +29,10 @@ import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
  * - `useWatchlistAll()` (Ma liste, `Filters=Likes`) ou `useFavoritesAll()`
  *   (Favoris, `Filters=IsFavorite`) : `data` → `cards` et `count`,
  *   `isLoading` → `loading`, `isError` → `status` ;
- * - `useCardMarkers` (marqueurs), `paletteFromBlurHash` (lumière) ;
+ * - `useCardMarkers` (marqueurs) ;
  * - `onEmptyAction` : la navigation vers l'accueil (ou les bibliothèques),
  *   `onPressCard` vers la fiche, `onLongPressCard` vers la feuille
- *   (`useTVCardActions`), le retour de `onFocusCard` vers la lumière du fond.
+ *   (`useTVCardActions`). Le fond reste à Tentacle (cf. `LibraryView`).
  * L'entrée du focus (première affiche, sinon l'action du vide) reste à
  * l'intégration (`useTVContentEntry`).
  *
@@ -58,10 +57,6 @@ export interface CollectionViewProps extends FilterSheetLayerProps {
   /** « 12 titres ». */
   count?: string;
   cards: CardModel[];
-  /** La lumière du fond : l'affiche focalisée, sinon la première. */
-  palette: ArtworkPalette;
-  /** La lumière de l'affiche focalisée (`ambientSource`) : la vue la suit, l'écran câblé ne se redessine pas. */
-  ambient?: AmbientSource;
   /** Colonnes de la grille ; absentes : celles de la taille des cartes réglée (`useCardMetrics`). */
   columns?: number;
   loading?: boolean;
@@ -90,17 +85,15 @@ const NO_CARDS: CardModel[] = [];
 const NO_ACTIVE: ActiveFilterModel[] = [];
 
 export const CollectionView = memo(function CollectionView(props: CollectionViewProps) {
-  const { nav, kicker, title, count, cards, ambient, loading, empty, status, noResults, onEmptyAction, pills, filterLabels } = props;
+  const { nav, kicker, title, count, cards, loading, empty, status, noResults, onEmptyAction, pills, filterLabels } = props;
   const { onPressPill, onRemoveFilter, onClearAll } = props;
   const { bg } = useSkin();
   const activeFilters = props.activeFilters ?? NO_ACTIVE;
-  const palette = useAmbientOf(ambient, props.palette);
   const columns = useGridColumns(props.columns);
   // La barre ne vaut qu'avec des titres : ni chargement, ni vide (CO-3).
   const showBar = !loading && !empty;
   const note = [kicker, loading || empty ? undefined : count].filter(Boolean).join(" · ");
-  // L'en-tête ne suit pas la lumière : la carte focalisée la change à chaque
-  // pas, et un en-tête neuf redessinait la grille entière (cf. `LibraryView`).
+  // Stable : un en-tête neuf redessinait la page entière (cf. `LibraryView`).
   const header = useMemo(
     () => (
       <View style={styles.header}>
@@ -132,7 +125,7 @@ export const CollectionView = memo(function CollectionView(props: CollectionView
   ) : null;
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
-      <AmbientBackdrop palette={palette} />
+      <AmbientBackdrop palette={NEUTRAL_PALETTE} />
       {status ? (
         <StatusPanel {...status} />
       ) : empty ? (

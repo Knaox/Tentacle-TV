@@ -1,8 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { CardModel } from "../../../src/redesign/cards/cardTypes";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../../src/redesign/color/artworkPalette";
-import { useForcedFocusKey } from "../../../src/redesign/focus/focusPreview";
 import type { LibraryFilterKey } from "../../../src/redesign/screens/library/libraryTypes";
 import { LibraryView } from "../../../src/redesign/screens/library/LibraryView";
 import type { StatusPanelProps } from "../../../src/redesign/screens/shared/StatusPanel";
@@ -45,8 +42,6 @@ export function LibraryScene({ data, setup }: { data: BenchData; setup: Setup })
   const span = useMemo(() => yearSpan(data, lib?.id), [data, lib?.id]);
   const [filters, setFilters] = useState<LibraryFilterState>(() => ({ ...DEFAULT_FILTERS, ...setup.filters?.(genres) }));
   const [sheetKey, setSheetKey] = useState<LibraryFilterKey | null>(setup.sheet ?? null);
-  const [focusedPalette, setFocusedPalette] = useState<ArtworkPalette | null>(null);
-  const forced = useForcedFocusKey();
 
   const empty = setup.variant === "empty";
   const items = useMemo(() => (empty ? [] : filterCatalog(data, lib?.id, filters)), [data, lib?.id, filters, empty]);
@@ -57,10 +52,7 @@ export function LibraryScene({ data, setup }: { data: BenchData; setup: Setup })
     }),
     [data, items, setup.trailers],
   );
-  const forcedCard = forced?.startsWith("grid:") ? cards[Number(forced.slice(5))] : undefined;
-  const palette = forcedCard?.palette ?? focusedPalette ?? cards[0]?.palette ?? NEUTRAL_PALETTE;
 
-  const onFocusCard = useCallback((card: CardModel) => card.palette && setFocusedPalette(card.palette), []);
   const onPressPill = useCallback((key: LibraryFilterKey) => {
     if (key === "favorites") setFilters(toggleFavorites);
     else setSheetKey(key);
@@ -86,7 +78,7 @@ export function LibraryScene({ data, setup }: { data: BenchData; setup: Setup })
     };
   }
 
-  const rows = setup.trailers ? undefined : <GroupedRows data={data} items={items} mode={filters.groupBy ?? "genre"} onFocusCard={onFocusCard} />;
+  const rows = setup.trailers ? undefined : <GroupedRows data={data} items={items} mode={filters.groupBy ?? "genre"} />;
 
   return (
     <LibraryView
@@ -98,7 +90,6 @@ export function LibraryScene({ data, setup }: { data: BenchData; setup: Setup })
       labels={{ activeFilters: t("library:activeFilters"), clearAll: t("library:clearAll") }}
       cards={cards}
       rows={rows}
-      palette={palette}
       loading={setup.variant === "loading"}
       noResults={filtered && items.length === 0 ? { title: t("library:emptyFilteredTitle"), message: t("library:emptyFilteredHint"), actionLabel: t("library:clearAll") } : null}
       status={status}
@@ -106,7 +97,6 @@ export function LibraryScene({ data, setup }: { data: BenchData; setup: Setup })
       onPressPill={onPressPill}
       onRemoveFilter={(id) => setFilters((f) => removeFilter(f, id))}
       onClearAll={() => setFilters(DEFAULT_FILTERS)}
-      onFocusCard={onFocusCard}
       onSheetOption={(filter, id) => setFilters((f) => applyOption(f, filter, id))}
       onSheetClear={(filter) => setFilters((f) => clearCriterion(f, filter))}
       onSheetApply={() => setSheetKey(null)}
