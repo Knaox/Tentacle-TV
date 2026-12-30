@@ -1,12 +1,11 @@
 import { memo } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import { PARENTAL_LIBRARIES_SECTION, parentalLibraryRowKey } from "@tentacle-tv/tv-core";
-import { FocusSection } from "../../focus/FocusSection";
+import { ListRow } from "../../list/ListRow";
 import { text } from "../../theme/tokens";
-import { CheckBox } from "../railSetup/LibraryRow";
-import { ParentalRow } from "./ParentalRow";
-import type { ParentalLibrariesView, ParentalLibraryView } from "./parentalTypes";
+import { PARENTAL_ROW_HEIGHT, ParentalColumn } from "./ParentalColumn";
+import type { ParentalLibrariesView } from "./parentalTypes";
 
 /**
  * Les BIBLIOTHÈQUES : une case par bibliothèque que le profil verrait sans la
@@ -21,49 +20,26 @@ export const ParentalLibrariesSection = memo(function ParentalLibrariesSection({
   onLibrary?: (id: string) => void;
 }) {
   const { t } = useTranslation("parentalTv");
+  const empty = libraries.rows.length === 0;
   return (
-    <View style={styles.root}>
-      <Text style={styles.title}>{t("libraries.title")}</Text>
-      {/* La même tenue que l'âge d'à côté : les deux listes commencent à la même hauteur. */}
-      <Text style={styles.summary}>{libraries.summary || " "}</Text>
-      {libraries.rows.length === 0 ? (
-        <Text style={styles.empty}>{t("libraries.empty")}</Text>
-      ) : (
-        <FocusSection focusKey={PARENTAL_LIBRARIES_SECTION} list style={styles.listBox}>
-          <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-            {libraries.rows.map((row, index) => (
-              <LibraryLine key={row.id} index={index} row={row} onLibrary={onLibrary} />
-            ))}
-          </ScrollView>
-        </FocusSection>
-      )}
-    </View>
-  );
-});
-
-const LibraryLine = memo(function LibraryLine({ index, row, onLibrary }: { index: number; row: ParentalLibraryView; onLibrary?: (id: string) => void }) {
-  const { t } = useTranslation("parentalTv");
-  return (
-    <ParentalRow
-      focusKey={parentalLibraryRowKey(index)}
-      on={row.checked}
-      label={row.name}
-      icon={row.icon}
-      trailingIcon={row.checked ? undefined : "eyeOff"}
-      leading={(dark) => <CheckBox checked={row.checked} dark={dark} />}
-      accessibilityLabel={`${row.name}, ${row.checked ? t("libraries.allowed") : t("libraries.hidden")}`}
-      onPress={onLibrary ? () => onLibrary(row.id) : undefined}
-    />
+    <ParentalColumn focusKey={empty ? undefined : PARENTAL_LIBRARIES_SECTION} title={t("libraries.title")} summary={libraries.summary}>
+      {empty ? <Text style={styles.empty}>{t("libraries.empty")}</Text> : null}
+      {libraries.rows.map((row, index) => (
+        <ListRow
+          key={row.id}
+          focusKey={parentalLibraryRowKey(index)}
+          icon={row.icon}
+          title={row.name}
+          checked={row.checked}
+          minHeight={PARENTAL_ROW_HEIGHT}
+          accessibilityLabel={`${row.name}, ${row.checked ? t("libraries.allowed") : t("libraries.hidden")}`}
+          onPress={onLibrary ? () => onLibrary(row.id) : undefined}
+        />
+      ))}
+    </ParentalColumn>
   );
 });
 
 const styles = StyleSheet.create({
-  root: { flexShrink: 1 },
-  title: { ...text.rowTitle },
-  summary: { ...text.meta, marginTop: 8 },
-  empty: { ...text.body, marginTop: 20 },
-  // Haute comme ses lignes, bornée par la page : elle défile quand elle déborde.
-  listBox: { flexShrink: 1, marginTop: 18 },
-  // Une marge où la ligne focalisée grandit sans être coupée par le bord du défilement.
-  list: { gap: 10, paddingVertical: 8, paddingHorizontal: 10 },
+  empty: { ...text.body, marginLeft: 26, marginTop: 8 },
 });

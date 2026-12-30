@@ -1,32 +1,34 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MANAGE_ACTIONS_GROUP, MANAGE_CREATE_KEY, MANAGE_INVITE_KEY, MANAGE_ROWS_GROUP, manageRowKey } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { FocusSection } from "../../focus/FocusSection";
-import { Icon } from "../../icons/Icon";
-import { colors, fonts, text } from "../../theme/tokens";
-import { ConfirmPill } from "../settings/ConfirmPill";
+import { ListRow } from "../../list/ListRow";
+import { DisplayTitle } from "../../text/DisplayTitle";
+import { text } from "../../theme/tokens";
+import { DUO_WIDTH, DuoStage } from "./DuoStage";
 import type { ManageNotice, ManageRowView } from "./manageTypes";
+import { NoticeLine } from "./NoticeLine";
 import { ProfileAvatar } from "./ProfileAvatar";
-import { SheetRow, SheetRowStatic } from "./SheetRow";
+import { StaticRow } from "./StaticRow";
 
 /**
  * La liste de « Gérer les profils » : les deux gestes qui AJOUTENT (créer un
  * invité, inviter un membre — absents quand la famille ne le permet plus, et
- * la ligne dit pourquoi), puis chaque profil et chaque invitation en attente.
- * Un profil que la session gère est une ligne entière : OK ouvre sa FICHE
- * (décision du 16/10 — un parent y a la photo, le code, « peut demander »,
- * le contrôle parental ; le propriétaire en plus le rôle et les droits des
- * membres). Les autres (le propriétaire, la session elle-même) se lisent sans
- * prendre le focus. Une invitation garde son « Annuler », à double appui
- * (« Confirmer — … », une phrase dit ce qui va se passer ; quitter le bouton
- * désarme).
+ * une ligne dit pourquoi), puis chaque profil et chaque invitation en attente.
+ * Le portrait de droite est celui de la ligne qui a le focus.
+ *
+ * Un profil que la session gère ouvre sa FICHE. Les autres (le propriétaire,
+ * la session elle-même) se lisent sans prendre le focus. Une invitation
+ * s'annule sur place, à double appui : armée, la ligne passe au rouge et dit ce
+ * qui va se passer ; la quitter désarme.
  *
  * Clés : `manage:createGuest`, `manage:invite`, `manage:row:<i>` ; groupes
  * `manage:actions`, `manage:rows`.
  */
-export const ManageList = memo(function ManageList({ rows, canCreateGuest, canInvite, blocked, armedId, notice, onCreateGuest, onInvite, onRowAction, onRowBlur }: {
+export const ManageList = memo(function ManageList({ subtitle, rows, canCreateGuest, canInvite, blocked, armedId, notice, onCreateGuest, onInvite, onRowAction, onRowBlur }: {
+  subtitle: string;
   rows: ManageRowView[];
   canCreateGuest: boolean;
   canInvite: boolean;
@@ -39,42 +41,37 @@ export const ManageList = memo(function ManageList({ rows, canCreateGuest, canIn
   onRowBlur?: (id: string) => void;
 }) {
   const { t } = useTranslation("familyTv");
-  const armed = rows.find((row) => row.id === armedId)?.action ?? null;
+  const [shownId, setShownId] = useState<string | null>(null);
+  const shown = rows.find((row) => row.id === shownId) ?? rows[0];
+  const adds = canCreateGuest || canInvite;
   return (
-    <View>
-      {canCreateGuest || canInvite ? (
+    <DuoStage subject={shown ? { id: shown.id, name: shown.name, color: shown.color, uri: shown.avatarUri } : null}>
+      <DisplayTitle max={116} width={DUO_WIDTH} lines={1}>{t("manage.title")}</DisplayTitle>
+      <NoticeLine notice={notice} idle={subtitle} />
+      {adds ? (
         <FocusSection focusKey={MANAGE_ACTIONS_GROUP} style={styles.actions}>
-          {canCreateGuest ? <PillButton label={t("manage.createGuest")} icon="plus" size="md" focusKey={MANAGE_CREATE_KEY} onPress={onCreateGuest} /> : null}
-          {canInvite ? <PillButton label={t("manage.inviteMember")} icon="user" size="md" focusKey={MANAGE_INVITE_KEY} onPress={onInvite} /> : null}
+          {canCreateGuest ? <PillButton label={t("manage.createGuest")} icon="userPlus" size="md" focusKey={MANAGE_CREATE_KEY} onPress={onCreateGuest} /> : null}
+          {canInvite ? <PillButton label={t("manage.inviteMember")} icon="envelope" size="md" focusKey={MANAGE_INVITE_KEY} onPress={onInvite} /> : null}
         </FocusSection>
       ) : null}
-      {blocked ? <Text style={styles.blocked}>{blocked}</Text> : null}
+      {blocked ? <Text style={styles.blocked} numberOfLines={1}>{blocked}</Text> : null}
       <FocusSection focusKey={MANAGE_ROWS_GROUP} list style={styles.rows}>
         {rows.map((row, index) => (
-          <Row key={row.id} row={row} index={index} armed={row.id === armedId} onAction={onRowAction} onBlur={onRowBlur} />
+          <Row key={row.id} row={row} index={index} armed={row.id === armedId} onAction={onRowAction} onShow={setShownId} onBlur={onRowBlur} />
         ))}
       </FocusSection>
-      <View style={styles.footer}>
-        {armed ? (
-          <View style={styles.hintRow}>
-            <Icon name="alert" size={26} color={colors.accent} strokeWidth={2.4} />
-            <Text style={[styles.hint, { color: colors.accentLight }]}>{armed.hint}</Text>
-          </View>
-        ) : notice ? (
-          <Text style={[styles.hint, { color: notice.tone === "error" ? colors.warningFg : colors.successFg }]}>{notice.text}</Text>
-        ) : null}
-      </View>
-    </View>
+    </DuoStage>
   );
 });
 
 const AVATAR = 64;
 
-const Row = memo(function Row({ row, index, armed, onAction, onBlur }: {
+const Row = memo(function Row({ row, index, armed, onAction, onShow, onBlur }: {
   row: ManageRowView;
   index: number;
   armed: boolean;
   onAction?: (id: string) => void;
+  onShow: (id: string) => void;
   onBlur?: (id: string) => void;
 }) {
   const { t } = useTranslation("familyTv");
@@ -83,48 +80,28 @@ const Row = memo(function Row({ row, index, armed, onAction, onBlur }: {
       <ProfileAvatar name={row.name} color={row.color} uri={row.avatarUri} size={AVATAR} />
     </View>
   );
-  if (row.opens) {
-    return (
-      <SheetRow
-        compact
-        leading={avatar}
-        title={row.name}
-        description={row.detail}
-        opens
-        focusKey={manageRowKey(index)}
-        onPress={onAction ? () => onAction(row.id) : undefined}
-      />
-    );
-  }
-  if (!row.action) return <SheetRowStatic compact leading={avatar} title={row.name} description={row.detail} />;
+  if (!row.opens && !row.action) return <StaticRow leading={avatar} title={row.name} note={row.detail} />;
+  const cancel = t(armed ? "manage.cancelConfirm" : "manage.cancelInvite");
   return (
-    <View style={styles.invitation}>
-      <View style={styles.fill}>
-        <SheetRowStatic compact leading={avatar} title={row.name} description={row.detail} />
-      </View>
-      <ConfirmPill
-        label={t("manage.cancelInvite")}
-        icon="close"
-        armed={armed}
-        armedLabel={t("manage.cancelConfirm")}
-        focusKey={manageRowKey(index)}
-        onPress={onAction ? () => onAction(row.id) : undefined}
-        onFocusChange={(focused) => {
-          if (!focused) onBlur?.(row.id);
-        }}
-      />
-    </View>
+    <ListRow
+      focusKey={manageRowKey(index)}
+      leading={avatar}
+      title={row.name}
+      note={armed && row.action ? row.action.hint : row.detail}
+      value={row.action ? cancel : undefined}
+      danger={armed}
+      chevron={row.opens}
+      accessibilityLabel={[row.name, row.detail, row.action ? cancel : null].filter(Boolean).join(", ")}
+      onPress={onAction ? () => onAction(row.id) : undefined}
+      onFocusChange={(focused) => (focused ? onShow(row.id) : onBlur?.(row.id))}
+    />
   );
 });
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: "row", gap: 22, marginBottom: 18 },
-  blocked: { ...text.caption, marginBottom: 12 },
-  rows: { gap: 10 },
+  actions: { flexDirection: "row", gap: 16, marginTop: 24 },
+  blocked: { ...text.small, marginTop: 14 },
+  // Le texte des lignes tombe sous celui du titre : leur fond déborde à gauche.
+  rows: { marginTop: 14, marginLeft: -26, marginRight: -26 },
   pending: { opacity: 0.55 },
-  invitation: { flexDirection: "row", alignItems: "center", gap: 22 },
-  fill: { flex: 1 },
-  footer: { minHeight: 56, justifyContent: "center", marginTop: 12 },
-  hintRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  hint: { ...fonts.semibold, fontSize: 26, lineHeight: 34 },
 });

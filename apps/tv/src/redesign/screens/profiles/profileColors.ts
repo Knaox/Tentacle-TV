@@ -23,6 +23,12 @@ export function profileStops(color: FamilyProfileColor | null | undefined): read
   return (color && PROFILE_COLOR_STOPS[color]) || PROFILE_COLOR_STOPS.violet;
 }
 
+/** La première lettre (ou le premier signe) du nom, en capitale. */
+export function initialOf(name: string): string {
+  const first = Array.from(name.trim())[0];
+  return first ? first.toUpperCase() : "?";
+}
+
 /** La lumière de « Qui regarde ? » : neutre, froide — aucune œuvre n'éclaire encore l'écran. */
 export const PROFILES_PALETTE: ArtworkPalette = {
   glows: ["#3a3f5c", "#1d5566", "#34384f"],
