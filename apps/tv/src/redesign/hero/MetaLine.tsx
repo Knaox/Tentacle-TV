@@ -11,7 +11,8 @@ import { fonts } from "../theme/tokens";
  * point médian ;
  * - un texte simple ;
  * - `badge` : sur son aplat (classification, 4K, HDR, Atmos, VF…) — des
- *   pastilles de texte, jamais des drapeaux ;
+ *   pastilles de texte, jamais des drapeaux, jamais blanches : le blanc est au
+ *   focus ;
  * - `rating` : l'étoile et la note globale, en pleine encre ;
  * - `accent` : ce qui compte ici, dans la couleur vive (« Reste 42 min »).
  */
@@ -53,8 +54,8 @@ function Item({ item, size }: { item: MetaItem; size: number }) {
   if ("badge" in item) {
     const badge = Math.round(size * 0.79);
     return (
-      <View style={[styles.badge, { backgroundColor: item.strong ? skin.ink : skin.fill2 }]}>
-        <Text style={[styles.strong, { fontSize: badge, lineHeight: Math.round(badge * 1.3), color: item.strong ? skin.bg : skin.ink }]}>{item.badge}</Text>
+      <View style={[styles.badge, { backgroundColor: skin.fill2 }]}>
+        <Text style={[styles.strong, { fontSize: badge, lineHeight: Math.round(badge * 1.3), color: skin.ink }]}>{item.badge}</Text>
       </View>
     );
   }

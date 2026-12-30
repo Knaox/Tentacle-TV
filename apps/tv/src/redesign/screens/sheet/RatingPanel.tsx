@@ -57,7 +57,8 @@ export const RatingPanel = memo(function RatingPanel({
 
   const { current, pending = false } = rating;
   const reading = rulerReading(aim, current, pending);
-  const big = reading.value === "pending" ? "…" : reading.value === "none" ? "—" : t("reco:ratingValue", { score: reading.value });
+  // Sans note, la ligne sous les étoiles le dit : pas de tiret géant.
+  const big = reading.value === "pending" ? "…" : reading.value === "none" ? "" : t("reco:ratingValue", { score: reading.value });
   const line = LINES[reading.line](t, aim, current);
 
   return (
@@ -82,7 +83,7 @@ export const RatingPanel = memo(function RatingPanel({
 
 const styles = StyleSheet.create({
   block: { paddingHorizontal: 20, gap: 12, alignItems: "flex-start" },
-  head: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  head: { alignSelf: "stretch", minHeight: 62, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   label: { ...fonts.bold, fontSize: 28, lineHeight: 40 },
   big: { fontVariant: ["tabular-nums"] },
   line: { ...fonts.semibold, fontSize: 25, lineHeight: 34, minHeight: 34, marginBottom: 8 },
