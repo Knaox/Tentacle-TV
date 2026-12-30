@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   ARRIVAL_RAIL_IS_USER_MS,
+  FOCUS_LOSS_MS,
   closeArrival,
   closesArrival,
   holdsArrival,
   contentKeyOf,
   entryClaim,
+  focusHolderAfter,
+  focusHolderGone,
   lastContentAfter,
   preferEntry,
   railHeldByArrival,
-  reopensArrival,
+  railTakenByLoss,
   returnClaim,
   startArrival,
 } from "./screenEntry";
@@ -69,25 +72,40 @@ describe("screenEntry — l'arrivée sur un écran", () => {
     expect(preferEntry(closed.arrival, "resume:0").change).toBeNull();
   });
 
-  it("l'entrée qui tenait le focus disparaît au profit d'une autre : l'arrivée se rouvre", () => {
-    const closed = closeArrival(startArrival(0)).arrival;
+  it("l'élément qui tenait le focus disparaît : la navigation ne l'a pas gagné, la page le reprend", () => {
     const gone = () => false;
-    // « Réessayer » sur l'accueil en erreur, puis le contenu ; le chargement qui revient après une panne.
-    expect(reopensArrival(closed, "status:primary", "home:loading", "status:primary", gone)).toBe(true);
-    expect(reopensArrival(closed, "home:loading", "hero:primary", "home:loading", gone)).toBe(true);
+    // Le chargement qui rend la page, « Réessayer » qui laisse place au contenu, une carte retirée de sa liste.
+    expect(railTakenByLoss({ key: "home:loading", releasedAt: 1_000 }, gone, 1_080)).toBe(true);
+    expect(railTakenByLoss({ key: "status:primary", releasedAt: 1_000 }, gone, 1_000 + FOCUS_LOSS_MS)).toBe(true);
+    // Démonté trop vite pour le dire : il le tenait encore.
+    expect(railTakenByLoss({ key: "home:loading", releasedAt: null }, gone, 9_000)).toBe(true);
   });
 
-  it("elle reste close quand l'utilisateur est ailleurs, ou que l'entrée d'avant est encore là", () => {
-    const closed = closeArrival(startArrival(0)).arrival;
-    const gone = () => false;
-    expect(reopensArrival(closed, "home:loading", "hero:primary", "nav:Home", gone)).toBe(false);
-    expect(reopensArrival(closed, "home:loading", "hero:primary", "resume:2", gone)).toBe(false);
-    expect(reopensArrival(closed, "resume:0", "hero:primary", "resume:0", () => true)).toBe(false);
-    expect(reopensArrival(closed, "hero:primary", "hero:primary", "hero:primary", gone)).toBe(false);
-    expect(reopensArrival(closed, "hero:primary", null, "hero:primary", gone)).toBe(false);
-    expect(reopensArrival(closed, null, "hero:primary", null, gone)).toBe(false);
-    // Déjà ouverte : elle suit son cours, son horloge ne repart pas.
-    expect(reopensArrival(startArrival(0), "home:loading", "hero:primary", "home:loading", gone)).toBe(false);
+  it("l'utilisateur parti dans la navigation y reste : ce qu'il a quitté est encore là", () => {
+    // Pendant un chargement comme sur une page déjà là.
+    expect(railTakenByLoss({ key: "home:loading", releasedAt: 1_000 }, (key) => key === "home:loading", 1_010)).toBe(false);
+    expect(railTakenByLoss({ key: "resume:2", releasedAt: 1_000 }, () => true, 1_010)).toBe(false);
+    // D'une entrée de la navigation à l'autre, pendant que la page change derrière.
+    expect(railTakenByLoss({ key: "nav:Home", releasedAt: 1_000 }, (key) => key === "nav:Home", 1_010)).toBe(false);
+    // Une entrée masquée depuis son menu s'en va : le focus passe à sa voisine, dans la navigation.
+    expect(railTakenByLoss({ key: "nav:Library_1", releasedAt: 1_000 }, () => false, 1_010)).toBe(false);
+  });
+
+  it("lâché depuis longtemps (un panneau s'est ouvert entre-temps), ou jamais tenu : c'est l'utilisateur", () => {
+    expect(railTakenByLoss({ key: "home:loading", releasedAt: 1_000 }, () => false, 1_001 + FOCUS_LOSS_MS)).toBe(false);
+    expect(railTakenByLoss(null, () => false, 1_000)).toBe(false);
+  });
+
+  it("le voile hors ligne s'en va avec le focus : la page le reprend", () => {
+    expect(railTakenByLoss(focusHolderGone(1_000), () => false, 1_090)).toBe(true);
+  });
+
+  it("le tenant suit le focus, et garde l'heure de son départ", () => {
+    const held = focusHolderAfter(null, "hero:primary", true, 10);
+    expect(held).toEqual({ key: "hero:primary", releasedAt: null });
+    expect(focusHolderAfter(held, "hero:primary", false, 20)).toEqual({ key: "hero:primary", releasedAt: 20 });
+    // Un départ annoncé après l'arrivée du suivant ne change rien.
+    expect(focusHolderAfter({ key: "resume:0", releasedAt: null }, "hero:primary", false, 30)).toEqual({ key: "resume:0", releasedAt: null });
   });
 
   it("seul un focus hors de la navigation devient la dernière clé de contenu", () => {

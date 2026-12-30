@@ -1,3 +1,4 @@
+import { isNavKey } from "../nav/railKeys";
 import { HOME_LOADING_KEY } from "./homeEntry";
 
 /**
@@ -68,23 +69,6 @@ export function entryClaim(arrival: ScreenArrival, entryKey: string | null): str
 }
 
 /**
- * L'entrée qui tenait le focus — ou l'a tenu la dernière, son départ l'ayant déjà lâché — n'est plus là, une autre la
- * remplace (le chargement qui rend la page, « Réessayer » qui laisse place au contenu) : l'arrivée se ROUVRE. Close, elle
- * laissait la plateforme choisir seule, et tvOS prend ce qui est le plus haut à l'écran : « Rechercher », qui ouvrait la
- * navigation par-dessus la page.
- */
-export function reopensArrival(
-  arrival: ScreenArrival,
-  previousEntry: string | null,
-  entryKey: string | null,
-  heldKey: string | null,
-  isMounted: (key: string) => boolean,
-): boolean {
-  if (arrival.open || !entryKey || !previousEntry || previousEntry === entryKey) return false;
-  return heldKey === previousEntry && !isMounted(previousEntry);
-}
-
-/**
  * Un focus posé dans l'écran clôt-il l'arrivée ? Oui pour du contenu ; pour la
  * navigation (`inRail`), seulement passé `ARRIVAL_RAIL_IS_USER_MS`.
  */
@@ -103,6 +87,39 @@ export function closesArrival(arrival: ScreenArrival, inRail: boolean, now: numb
  */
 export function railHeldByArrival(arrival: ScreenArrival, now: number): boolean {
   return arrival.open && now - arrival.startedAt <= ARRIVAL_RAIL_IS_USER_MS;
+}
+
+/** Entre le départ d'un élément et le focus que la plateforme pose à sa place : une image ou deux, davantage sur un appareil chargé. */
+export const FOCUS_LOSS_MS = 500;
+
+/** Le dernier élément de l'écran à avoir tenu le focus. */
+export interface FocusHolder {
+  readonly key: string;
+  /** Quand il l'a lâché (ms) ; `null` : il le tient — ou il est parti sans le dire (démonté, son évènement se perd). */
+  readonly releasedAt: number | null;
+}
+
+/** Un focus posé ou lâché dans l'écran : qui le tient désormais. */
+export function focusHolderAfter(holder: FocusHolder | null, key: string, focused: boolean, now: number): FocusHolder | null {
+  if (focused) return { key, releasedAt: null };
+  return holder?.key === key ? { key, releasedAt: now } : holder;
+}
+
+/** Une surface posée par-dessus l'écran (le voile hors ligne) s'en va avec le focus : l'écran n'a plus de tenant. */
+export function focusHolderGone(now: number): FocusHolder {
+  return { key: "", releasedAt: now };
+}
+
+/**
+ * Un focus dans la NAVIGATION que personne n'a demandé : ce qui le tenait dans la page vient de DISPARAÎTRE (le
+ * chargement qui rend la page, « Réessayer » qui laisse place au contenu, la carte qu'on retire, le voile hors ligne qui
+ * s'en va), et la plateforme en a choisi un autre — tvOS, ce qui est le plus haut à l'écran, donc « Rechercher ».
+ * L'arrivée se rouvre : la navigation reste fermée, l'entrée se réclame. Qui GAGNE la navigation laisse derrière lui un
+ * élément encore là, et une entrée de la navigation qui s'en va (masquée) n'est pas la page : jamais repris.
+ */
+export function railTakenByLoss(holder: FocusHolder | null, isMounted: (key: string) => boolean, now: number): boolean {
+  if (!holder || isNavKey(holder.key) || isMounted(holder.key)) return false;
+  return holder.releasedAt === null || now - holder.releasedAt <= FOCUS_LOSS_MS;
 }
 
 /**
