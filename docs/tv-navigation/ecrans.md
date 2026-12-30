@@ -31,11 +31,12 @@ suit la règle de voisinage de T3.
 ## 1. La fiche (`MediaDetail`)
 
 **Fichiers** — câblage `apps/tv/src/redesignWiring/detail/`
-(`MediaDetailRedesign`, `useDetailGuides`, `useDetailActions`,
-`useOpenDetail`, modèles) ; vue `apps/tv/src/redesign/screens/detail/`
-(`DetailView`, `DetailActions`, `DetailHeader`, `SeasonTabs`, `EpisodeRail`,
-`DetailSections`, `SagaRow`, `CastRow`, `ExtrasRow`). Pas de rail : un écran
-poussé, `useFocusStore` + `FocusBindingProvider`.
+(`MediaDetailRedesign`, `useDetailActions`, `useOpenDetail`, modèles) ; vue
+`apps/tv/src/redesign/screens/detail/` (`DetailView`, `DetailActions`,
+`DetailHeader`, `SeasonTabs`, `EpisodeRail`, `DetailSections`, `Credits`,
+`ExtrasRow`, `DetailCardRow`). Une page poussée AVEC la barre depuis « Mue TV »
+(30/12) : `useRedesignScreen({ railKey: DETAIL_RAIL_KEY })`, aucune entrée
+allumée ; plus de croix. Une collection (BoxSet) n'est pas une fiche : FI-14.
 
 ### Entrée et états
 
@@ -44,23 +45,21 @@ poussé, `useFocusStore` + `FocusBindingProvider`.
   | État | Entrée |
   |---|---|
   | erreur de la fiche | `status:primary` (« Réessayer ») |
-  | chargement (`header` ou `actions` absents) | aucune — seule la croix est focalisable, et verrouillée |
+  | chargement (`header` ou `actions` absents) | aucune — la barre garde le focus, fermée (`railHeld`) |
   | une pilule de lecture | `detail:primary` |
   | sinon une bande-annonce | `detail:trailer` |
   | sinon | `detail:list` (Ma liste) |
 
-  La pilule existe pour un film, un épisode, une série non terminée (« Lecture
-  S1 · E1 », « Reprendre S2 · E5 », « Lecture » tant que l'état se résout) ;
-  jamais pour une collection ni une série terminée (`playModelOf`).
-- **FI-2** `useEntryFocus(focus, entryKey)` (T3) : la préférence de l'entrée
-  pendant l'arrivée, close au premier focus de contenu ; au RETOUR sur la
-  fiche (lecteur, bande-annonce, autre fiche dépilés), la dernière clé de
-  contenu encore montée, sinon l'entrée.
-- **FI-3** La croix (`useBackFocus(focus, { backKey: "detail:back", barKey:
-  "detail:top", entryKey })`, T4) : JAMAIS l'entrée ; verrouillée jusqu'au
-  premier focus posé ailleurs ; HAUT depuis toute la page l'atteint par sa
-  bande `detail:top` ; BAS depuis elle → la dernière cible de contenu, sinon
-  l'entrée.
+  La pilule existe pour un film, un épisode, une série non terminée
+  (« Reprendre à 3:18 », « Reprendre l'épisode 3 », « Lecture » tant que l'état
+  se résout) ; jamais pour une série terminée (`playLabelOf`).
+- **FI-2** L'arrivée et le retour sont ceux de tout écran à barre
+  (`useRedesignScreen`, T3) : la préférence de l'entrée pendant l'arrivée ; au
+  RETOUR sur la fiche (lecteur, bande-annonce, autre fiche dépilés), la dernière
+  clé de contenu encore montée, sinon l'entrée.
+- **FI-3** La barre : GAUCHE depuis le bord gauche du contenu y mène (`Accueil`,
+  faute d'entrée active), DROITE en revient ; Retour RECULE, barre ouverte ou
+  non (`isPushedPage`). HAUT depuis l'en-tête : rien.
 - **FI-4** La pilule de lecture qui DISPARAÎT (série qui se révèle terminée,
   apprise après l'arrivée) : si la dernière clé focalisée était
   `detail:primary`, la fiche réclame la nouvelle entrée (`detail:trailer` ou
@@ -69,12 +68,15 @@ poussé, `useFocusStore` + `FocusBindingProvider`.
 ### Sections et voisins particuliers
 
 Ordre vertical : `detail:header` (l'en-tête, révélé page tout en haut, mode
-`start`), puis, présentes ou non, `detail:collection`, `detail:seasons`,
-`detail:episodes`, `detail:cast`, `detail:extras`, `detail:saga`,
-`detail:similar` — chacune ancrée à `SECTION_ANCHOR_TOP` (`DetailSection`,
-mode `anchor`). HAUT / BAS : la règle commune (T3), plus deux entrées propres
-à la fiche (`useDetailGuides`, liées une fois au premier rendu) — la règle
-pure de T7, appliquée par la primitive d'entrée de section de T3 :
+`start`), puis, présentes ou non, `detail:seasons`, `detail:episodes`,
+`detail:extras`, `detail:saga`, `detail:similar` — chaque bloc ancré à
+`DETAIL_ANCHOR_TOP` (92, mode `anchor`). Le GÉNÉRIQUE est du texte : il ne prend
+jamais le focus et n'a pas de section. Il s'écrit en tête du premier bloc qui le
+suit (`detailPlan`) : BAS depuis l'en-tête va à cette rangée, et la page s'ancre
+sur le générique, qu'on lit en passant. Rien ne le suit : la scène se tasse, il
+se lit sans descendre. HAUT / BAS : la règle commune (T3), plus deux entrées
+propres à la fiche — la règle pure de T7, appliquée par la primitive d'entrée de
+section de T3 :
 
 - **FI-5** `detail:seasons` entre TOUJOURS par l'onglet de la saison AFFICHÉE :
   `season:<index de selectedSeasonId>` (aucune entrée si la saison affichée
@@ -85,21 +87,19 @@ pure de T7, appliquée par la primitive d'entrée de section de T3 :
   entrée de la visite : armée à l'arrivée, DÉSARMÉE au premier focus d'une clé
   `episode:*`, RÉARMÉE à chaque changement de `selectedSeasonId` ; ensuite la
   règle commune (au plus proche).
-- **FI-7** Les rangées `detail:seasons`, `detail:episodes`, `detail:cast`,
-  `detail:extras`, `detail:saga`, `detail:collection`, `detail:similar`
-  retiennent le focus à leurs BOUTS (`trapFocusLeft` / `trapFocusRight`) : de
-  côté, rien à atteindre — la fiche n'a pas de rail.
+- **FI-7** Les rangées retiennent le focus à leur bout DROIT
+  (`trapFocusRight`) ; le gauche mène à la barre (FI-3). Les rangées d'affiches
+  sont celles de l'Accueil : la carte focalisée s'ouvre au bord gauche.
 - **FI-8** `anchorIndex` (`useDetailEpisodes`) : l'épisode ouvert (fiche d'un
-  épisode, badge « Épisode actuel »), sinon celui de l'état de visionnage
-  d'une série non terminée (« Reprendre » s'il est entamé, sinon « À
-  suivre »), sinon 0. La saison affichée d'une série : celle de l'épisode à
+  épisode), sinon celui de l'état de visionnage d'une série non terminée,
+  sinon 0. La saison affichée d'une série : celle de l'épisode à
   reprendre, ATTENDUE (pas de saison provisoire), ou celle de la route
   (`seasonId`, carte regroupée des « Derniers ajouts »). La bande se cale UNE
   fois, à l'arrivée, sur la saison affichée (`SeasonTabs.place`) ; la rangée
   des épisodes s'ouvre calée sur l'ancre (`initialScrollIndex`).
-- **FI-9** Les onglets GRISÉS des saisons manquantes
-  (`season:<nombre d'onglets + i>`, garde Vigie ouverte, `useSeriesGapTabs`)
-  prolongent la bande : DROITE depuis le dernier onglet y mène.
+- **FI-9** Les saisons manquantes (`season:<nombre de saisons + i>`, garde
+  ouverte, `useSeriesGapTabs`) prolongent la bande : DROITE depuis la dernière
+  saison y mène. Sur la fiche d'un ÉPISODE, pas de bande : le nom de sa saison.
 
 ### Gestes
 
@@ -113,14 +113,12 @@ pure de T7, appliquée par la primitive d'entrée de section de T3 :
   | `detail:rate` | le grand panneau réduit à la note (T6, `ActionSheetRedesign mode="rate"`) | — |
   | `detail:series` (pastille d'un épisode) | la fiche de la série (`openTitle`) | — |
   | `season:<i>` | choisit la saison | — |
-  | `season:<n+i>` (grisé) | VI-2 | — |
+  | `season:<n+i>` (manquante) | VI-2 | — |
   | `episode:<i>` | lecture de l'épisode (`Player`) | panneau de la vignette (T6) |
-  | `cast:<i>` | la page de la personne (`openPerson`) | — |
   | `extra:<i>` | locale → `Player` ; YouTube → `Trailer` | — |
-  | `saga:<i>` | « Cette fiche » : rien ; volet de la bibliothèque → sa fiche ; volet ABSENT → VI-1 (garde ouverte), sinon l'avis « pas dans votre bibliothèque » | absent, garde ouverte : panneau du titre absent (T6) ; sinon le panneau d'affiche (T6) |
-  | `collection:<i>`, `similar:<i>` | la fiche | le panneau d'affiche (T6) |
+  | `saga:<i>` | le film ouvert : rien (`stay`) ; volet de la bibliothèque → sa fiche ; volet ABSENT → VI-1 (garde ouverte), sinon l'avis « pas dans votre bibliothèque » | absent, garde ouverte : panneau du titre absent (T6) ; sinon le panneau d'affiche (T6) |
+  | `similar:<i>` | la fiche | le panneau d'affiche (T6) |
   | `status:primary` | `refetch` | — |
-  | `detail:back` | `goBack` | — |
 
   Quel panneau ouvre l'appui maintenu : la règle de T6 (`panels/cardHold`) ;
   cette colonne sert à vérifier qu'elle couvre la fiche à l'identique.
@@ -138,6 +136,9 @@ pure de T7, appliquée par la primitive d'entrée de section de T3 :
   propre à la fiche. Une feuille ouverte (panneau, saisons, note) a sa couche
   « menu » (T6) ; refermée, le focus revient à ce qui l'avait ouverte
   (restauration de tvOS après une Modal).
+- **FI-14** Une COLLECTION (`CollectionWallRedesign`) : le mur d'un genre, mêmes
+  clés (`pill:here`, `pill:sort`, `grid:<i>`), même entrée (`genreEntryKey`) ;
+  OK sur `pill:here` ouvre le panneau de la collection elle-même.
 
 Effets du focus qui ne sont pas de la navigation (restent à l'écran) : le
 préchargement des épisodes au focus d'un onglet ; la qualité d'une vignette
@@ -152,8 +153,9 @@ d'épisode au focus tenu (T6).
 `useSearchResults`, `searchModels`) ; vue `redesign/screens/search/` ;
 partagés avec Android TV, NON modifiés : `components/search/useSearchSubmit.ts`,
 `components/search/searchBarReturn.ts` ; tv-core `search/`
-(`searchSubmitAnswer`, `SEARCH_SUBMIT_WAIT_MS`, `tvSearchSections`,
-`tvSearchNotice` — importés aussi par webOS).
+(`searchSubmitAnswer`, `SEARCH_SUBMIT_WAIT_MS` — importés aussi par webOS —,
+`searchPageSections`, l'ordre de la colonne de droite ; webOS garde ses rangées,
+`tvSearchSections` et `tvSearchNotice`).
 
 ### Entrée et colonnes
 
@@ -162,24 +164,26 @@ partagés avec Android TV, NON modifiés : `components/search/useSearchSubmit.ts
   sur le champ.
 - **RE-2** Deux colonnes, chacune un groupe qui MÉMORISE (`AutoFocusGuide`,
   liés au premier rendu) : `search:input` (le champ `search:field`, le clavier
-  `key:A`…`key:0`, `key:space`, `key:delete`, `key:clear`, les suggestions
-  `suggestion:<i>`) et `search:results`. Aller aux résultats mène au premier
+  `key:A`…`key:0`, `key:space`, `key:delete`, `key:clear`) et
+  `search:results`. Aller aux résultats mène au premier
   élément à la première visite, puis au dernier visité ; revenir rend la
   dernière touche.
-- **RE-3** Résultats : une section par rangée (`section:top`,
-  `section:movies`…, mode `nearest`). Clés : `top`, `<rangée>:<i>` (`movies`,
-  `series`, `collections`, `episodes`, `absent`), `people:<i>`, `facets:<i>`.
-  Au repos et sans résultat : `section:recent` (`recent:<i>`) et
-  `section:genre` (`genre:<i>`).
-- **RE-3 bis** BAS depuis `top` (la bannière du meilleur résultat, large
-  comme la colonne) : la rangée suivante entre par son DÉBUT — la carte où on
+- **RE-3** Résultats, de haut en bas (tv-core `search/searchPage`, 30/12/2026) :
+  deux grandes lignes, `top` (toujours un titre) et `person`, puis les rangées
+  `titles` (films et séries), `absent`, `collections`, `people` (les autres
+  personnes), `episodes`, `facets`. Une section chacune (`section:<clé>`, mode
+  `nearest`) ; clés `<rangée>:<i>`. Au repos : `section:recent` (`recent:<i>`)
+  et `section:genre` (`genre:<i>`, huit au plus). Sans résultat : une phrase,
+  rien à focaliser.
+- **RE-3 bis** BAS depuis `top` ou `person` (deux lignes larges comme la
+  colonne) : la rangée suivante entre par son DÉBUT — la carte où on
   l'a laissée si la rangée n'a pas changé depuis (les rangées de la recherche
   ne reviennent jamais au début d'elles-mêmes : c'est celle qui se voit),
-  sinon `<rangée>:0`. La règle commune visait le centre de la bannière, donc
+  sinon `<rangée>:0`. La règle commune visait le centre de la ligne, donc
   une carte du milieu. Une entrée déclarée (`tvEntry`) posée SEULEMENT tant
-  que `top` a le focus (tv-core `search/searchTopExit`, `useSearchTopExit`) :
+  que la ligne a le focus (tv-core `search/searchTopExit`, `useSearchTopExit`) :
   HAUT depuis une rangée plus basse reste au plus proche ; HAUT depuis la
-  rangée sous la bannière rend `top`.
+  rangée sous la ligne rend la ligne. De `top` à `person` : la règle commune.
 
 ### Le clavier système et la dictée
 
@@ -197,6 +201,10 @@ partagés avec Android TV, NON modifiés : `components/search/useSearchSubmit.ts
   3 s (`SEARCH_SUBMIT_WAIT_MS`) y mène encore, tant qu'aucune touche n'a été
   pressée depuis ; `none` ou trop tard → le focus reste où tvOS le rend (la
   barre).
+- **RE-5 bis** Une recherche récente CHOISIE vaut validation (événement `pick`,
+  sans clavier à attendre) : la requête s'écrit et le focus va au premier
+  résultat dès qu'il est là, aux mêmes conditions. Le OK qui l'a choisie, lu
+  aussi à la télécommande dans les 250 ms, ne compte pas pour une touche.
 - **RE-6** Menu ferme le clavier SANS valider : le focus à la première touche
   `key:A` — sauf si une validation date de moins d'1 s (la fermeture en est
   la suite).
@@ -221,12 +229,12 @@ partagés avec Android TV, NON modifiés : `components/search/useSearchSubmit.ts
   | Cible | OK | Appui maintenu |
   |---|---|---|
   | `key:*` | la lettre, l'espace, effacer, vider | — |
-  | `suggestion:<i>`, `recent:<i>` | remplace la saisie | — |
+  | `recent:<i>` | remplace la saisie, puis le premier résultat (RE-5 bis) | — |
   | `genre:<i>` (repos) | Parcourir le genre, SANS mémoriser | — |
-  | `top` | personne → Parcourir ; titre → sa fiche — mémorise | — |
-  | `people:<i>`, `facets:<i>` | Parcourir, mémorise | — |
+  | `top` | sa fiche, mémorise | le volet du titre |
+  | `person`, `people:<i>`, `facets:<i>` | Parcourir, mémorise | — |
   | `episodes:<i>` | LECTURE (`Player`), mémorise | panneau de la vignette (T6) |
-  | `movies` / `series` / `collections:<i>` | la fiche (EMPILÉE), mémorise | panneau d'affiche (T6) |
+  | `titles` / `collections:<i>` | la fiche (EMPILÉE), mémorise | panneau d'affiche (T6) |
   | `absent:<i>` | série incomplète de la bibliothèque → VI-3 ; titre absent → VI-1 — mémorise | série incomplète → le panneau de LA SÉRIE (titre de la bibliothèque) ; titre absent → panneau du titre absent (T6) |
 
 - **RE-11** « Mémoriser » = la requête débattue (≥ 2 caractères) entre dans
@@ -243,26 +251,26 @@ résultat.
 
 ---
 
-## 3. Parcourir (`SearchBrowse`)
+## 3. Une personne, un genre (`SearchBrowse`)
 
-**Fichiers** — `redesignWiring/browse/BrowseRedesign.tsx`,
-`redesign/screens/browse/` ; la grille § 4.
+**Fichiers** — `redesignWiring/browse/PersonRedesign.tsx` et
+`redesign/screens/browse/PersonView.tsx` (une personne),
+`redesignWiring/browse/GenreRedesign.tsx` (un genre, un studio) ;
+tv-core `focus/personFocus.ts`, `focus/genreFocus.ts`.
 
-- **PA-1** Page POUSSÉE qui montre le rail (`railKey: "Search"`). Entrée :
-  `status:primary` (erreur) · `grid:0` (affiches) · sinon `browse:back` (la
-  croix — chargement ou vide : seule action, donc jamais verrouillée).
-- **PA-2** Croix : `useBackFocus(focus, { backKey: "browse:back", barKey:
-  "browse:header", entryKey })` (T4) ; `browse:header` est l'en-tête de la
-  page (en tête de la grille), ou, en erreur, une bande en haut. BAS depuis
-  la croix : l'affiche la plus proche (`grid:0`), jamais la dernière visitée
-  (relevé du banc).
-- **PA-3** Reprise : tant qu'aucune affiche (`grid:*`) n'a eu le focus et que
-  la croix l'a, l'arrivée des affiches réclame `grid:0` ; une erreur arrivée
-  après un chargement réclame `status:primary`.
-- **PA-4** « Rechercher » rechoisi dans le rail : recule (`returnToSearchBar`
-  passe avant `onReselect: goBack`). Retour : page poussée → recule, rail
-  ouvert ou non (`BackScope`).
-- **PA-5** OK sur une affiche → la fiche, qui REMPLACE la page d'une personne
+- **PA-1** Une PERSONNE (« Mue TV », 30/12) : son nom, et une seule rangée de
+  ses titres, du plus ancien au plus récent (`oldestFirst`), à cartes qui
+  s'ouvrent. Page POUSSÉE avec la barre, sans entrée allumée
+  (`PERSON_RAIL_KEY`). Entrée (`personEntryKey`) : `status:primary` (erreur) ·
+  `person:0` · `empty:primary` (aucun titre) · rien tant qu'elle se charge — la
+  barre garde alors le focus, fermée, et le premier titre le prend à son
+  arrivée.
+- **PA-2** Rien au-dessus de la rangée : ni croix, ni portrait, ni nom qui
+  prendrait le focus. GAUCHE depuis la première carte ouvre la barre ; Retour
+  recule, barre ouverte ou non.
+- **PA-3** On y vient de la RECHERCHE seulement : le générique d'une fiche est du
+  texte, une télécommande n'y a rien à faire.
+- **PA-5** OK sur un titre → la fiche, qui REMPLACE la page d'une personne
   (suite de fiches) et s'EMPILE sur celle d'un genre ou d'un studio.
 
 - **PA-4** (« Mue TV », 30/12) Un GENRE ou un studio n'est plus cette page mais
@@ -637,10 +645,9 @@ pas de rangée « À demander », la fiche pas d'onglet grisé).
      disponible » ; une erreur → « La demande n'a pas abouti. » ;
   4. une demande déjà en vol pour ce titre : rien (pas de double envoi).
   Le focus ne bouge pas (un avis n'est jamais focalisable).
-- **VI-2** OK sur un onglet grisé de la fiche (`useSeriesGapTabs`) : saison
-  demandable (et non couverte par une demande du compte) → demandée seule
-  (`requestSeasons(…, [n])`), l'onglet passe « En attente » SANS que le focus
-  bouge (même `Chip`) ; sinon l'avis de son état + l'invite au téléphone.
+- **VI-2** OK sur une saison manquante de la fiche (`useSeriesGapTabs`) : elle se
+  demande encore → la feuille des saisons, ouverte sur elle et déjà cochée ;
+  déjà demandée → l'avis de son état.
 - **VI-3** OK sur une série incomplète de « À demander » (`openSearchGap`) :
   des saisons à demander → la feuille des saisons de la série (entrée sur la
   première à cocher, T6) ; plus rien mais une demande du compte → son avis.
@@ -778,7 +785,8 @@ compter une attente dont la durée vient de tv-core. Le câblage
 | FI-10 | `nav/screenTargets` (`detailPlayPress`) ; OK sur une carte : `cards/cardPress` (T3) ; l'appui maintenu : `cards/cardHold` (T6) ; la suite de fiches : `nav/detailChain` (T4) | `useDetailActions` |
 | RE-1 à RE-8, RE-11 | `search/searchFocus` (clés, entrée, première touche après Menu, premier résultat, meilleur résultat, recherches récentes), `search/searchTopExit` (RE-3 bis), `search/searchSubmitFlow` (`searchSubmitStep`), `search/searchShelfReturn` (`shelfReturnStep`, `SEARCH_BAR_CLAIMS_MS`) | `screens/search.ts` (`useSearchGroups`, `useSearchKeyboard`, `useSearchTopExit`) |
 | RE-10 | `cards/cardPress`, `cards/cardHold` | `SearchRedesign` |
-| PA-1 à PA-3, GR-1 à GR-4, GR-7, CO-1 | `focus/gridFocus`, `focus/previewZoneLayout` | `screens/browse.ts`, `focus/gridLineEntries.ts` ; la vue `PosterGrid` lit `BELOW_ZONE_REVEAL`, `belowZoneBottomRoom`, `GRID_END_REACHED_SCREENS` |
+| PA-1 à PA-3 | `focus/personFocus` | `redesignWiring/browse/PersonRedesign` |
+| GR-1 à GR-4, GR-7, CO-1 | `focus/gridFocus`, `focus/previewZoneLayout` | `focus/gridLineEntries.ts` ; la vue `PosterGrid` lit `BELOW_ZONE_REVEAL`, `belowZoneBottomRoom`, `GRID_END_REACHED_SCREENS` |
 | GR-6 | `cards/trailerPreviewGrid`, `focus/previewZoneLayout` | `GridLine`, `BelowZonePage` |
 | GR-7 bis | `focus/gridColumnHold` | `focus/gridColumnHold.ts` ; la vue `PosterGrid` appelle `gridSettlePort` |
 | GR-5 | `cards/cardPress`, `cards/cardHold` | `usePosterGrid` |

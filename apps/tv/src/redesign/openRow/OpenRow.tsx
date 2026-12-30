@@ -34,7 +34,7 @@ import { PassedSection, useSectionFocus } from "./pageSections";
 export interface OpenRowProps {
   rowKey: string;
   title: string;
-  /** À côté du titre : le nombre de titres d'une rangée de bibliothèque, un mot (« À demander »). */
+  /** À côté du titre : le nombre de titres d'une rangée de bibliothèque, un mot (« À demander »), une phrase (« Collection de 8 films, 2 vus »). */
   count?: number | string;
   cards: CardModel[];
   metrics: OpenCardMetrics;

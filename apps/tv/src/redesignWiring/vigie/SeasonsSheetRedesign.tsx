@@ -27,6 +27,7 @@ import { useChoiceEntry } from "../../platform/tvos/panels/useChoiceEntry";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
 import { FadingModal } from "../../redesign/motion/FadingModal";
 import { SeasonsSheet } from "../../redesign/screens/requests/SeasonsSheet";
+import type { Skin } from "../../redesign/skin/skin";
 import { useBackLayers } from "../back/BackScope";
 import { createEntryGuide } from "../../platform/tvos/focus/entryGuide";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
@@ -70,11 +71,13 @@ interface Props {
   seriesId?: string;
   /** La saison par laquelle on entre, cochée d'avance (l'onglet grisé d'une fiche). */
   focus?: number;
+  /** La couleur de la série ; sans elle, celle de l'app. */
+  skin?: Skin;
   onAnswer: (title: AbsentTitle, outcome: TitleRequestOutcome, seasons: number[]) => void;
   onClose: () => void;
 }
 
-export function SeasonsSheetRedesign({ gate, title, seriesId, focus: focusSeason, onAnswer, onClose }: Props) {
+export function SeasonsSheetRedesign({ gate, title, seriesId, focus: focusSeason, skin, onAnswer, onClose }: Props) {
   const { t } = useTranslation();
   const { answer, failed } = useTitleSeasons(gate.provider, title.key, gate.lang);
   const { mutateAsync: requestSeasons } = useRequestTitleSeasons(gate.provider, gate.lang, gate.origin);
@@ -168,6 +171,7 @@ export function SeasonsSheetRedesign({ gate, title, seriesId, focus: focusSeason
         <FocusBindingProvider bind={focus.binder}>
           <SeasonsSheet
             sheet={shown}
+            skin={skin}
             onToggle={leaving ? undefined : onToggle}
             onToggleAll={leaving ? undefined : onToggleAll}
             onSubmit={leaving ? undefined : onSubmit}

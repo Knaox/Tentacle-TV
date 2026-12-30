@@ -4,7 +4,6 @@ import {
   SEARCH_KEYBOARD_CLOSED_KEY,
   searchFirstResultKey,
   searchRemembers,
-  searchTopPress,
 } from "./searchFocus";
 
 describe("entrée et clavier", () => {
@@ -22,6 +21,10 @@ describe("premier résultat", () => {
     expect(searchFirstResultKey(["top", "movies", "people"])).toBe("top");
   });
 
+  it("la ligne de la personne, quand aucun titre ne répond", () => {
+    expect(searchFirstResultKey(["person", "people"])).toBe("person");
+  });
+
   it("sinon la première carte de la première rangée, quelle qu'elle soit", () => {
     expect(searchFirstResultKey(["movies", "series"])).toBe("movies:0");
     expect(searchFirstResultKey(["people"])).toBe("people:0");
@@ -35,14 +38,6 @@ describe("premier résultat", () => {
 
   it("aucune rangée : rien", () => {
     expect(searchFirstResultKey([])).toBeNull();
-  });
-});
-
-describe("OK sur un résultat", () => {
-  it("le meilleur résultat : une personne, sa filmographie ; un titre, sa fiche", () => {
-    expect(searchTopPress("person")).toBe("browse");
-    expect(searchTopPress("item")).toBe("detail");
-    expect(searchTopPress("title")).toBe("detail");
   });
 });
 

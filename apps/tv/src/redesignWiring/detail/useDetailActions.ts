@@ -19,8 +19,7 @@ import { useOpenDetail } from "./useOpenDetail";
  *   de la série), au geste s'il se résout encore (`detailPlayPress`) ;
  * - bande-annonce et extras : une vidéo LOCALE dans le lecteur, une vidéo
  *   YouTube dans l'écran de bande-annonce ;
- * - une personne ouvre sa filmographie, une carte sa fiche, l'appui long la
- *   feuille d'actions que dit la règle de T6 (`holdPanelOf` : vignette pour
+ * - une carte ouvre sa fiche, l'appui long la feuille d'actions que dit la règle de T6 (`holdPanelOf` : vignette pour
  *   un épisode, affiche sinon, panneau d'un titre absent) — la page ouverte
  *   REMPLACE la fiche (`useOpenDetail`, la suite de fiches) ;
  * - « Noter » ouvre la feuille réduite à la note.
@@ -37,7 +36,7 @@ export interface DetailActionsInput {
   openLandscapeSheet: (item: MediaItem) => void;
   openPosterSheet: (item: MediaItem) => void;
   openRating: () => void;
-  /** L'item Jellyfin d'une carte de la fiche (collection, similaires, saga). */
+  /** L'item Jellyfin d'une carte de la fiche (titres proches, collection du film). */
   cardItemOf: (cardId: string) => MediaItem | undefined;
   /** Le geste « demander » d'un volet absent ; `null` : garde Vigie fermée. */
   requests: TitleRequests | null;
@@ -106,40 +105,33 @@ export function useDetailActions(input: DetailActionsInput): DetailCallbacks {
         if (cardPressOf({ surface: "detail", card: "episode" }) === "play") play(episode.id);
       },
       onLongPressEpisode: (episode) => openPanel(holdPanelOf({ surface: "detail", card: "episode" }), model().episodes.episodeOf(episode.id)),
-      onOpenPerson: (person) => latest.current.open.openPerson(person),
       onOpenExtra: (extra) => {
         const { item, extras } = model();
         const target = extras.targetOf(extra.id);
         if (target) openTrailer(target, item?.Id, extra.title);
       },
-      onOpenSagaEntry: (entry) => {
-        // « Cette fiche » : on y est. Un volet absent n'a pas de fiche : le
-        // demander quand le serveur le permet, sinon dire pourquoi rien ne
-        // s'ouvre (`cardPressOf`).
-        if (entry.current) return;
+      onOpenSagaCard: (card) => {
+        // Un volet absent n'a pas de fiche : le demander quand le serveur le
+        // permet, sinon dire pourquoi rien ne s'ouvre (`cardPressOf`).
         const { requests, model: current, t } = latest.current;
-        const absent = !!entry.card.absent;
-        const title = absent ? current.cards.absentOf(entry.key) : undefined;
-        const press = cardPressOf({ surface: "detail", card: absent ? "sagaAbsent" : "sagaPresent", requestable: !!requests && !!title });
-        if (press === "detail") return latest.current.open.openTitle(latest.current.cardItemOf(entry.card.id) ?? { Id: entry.card.id });
+        const title = card.absent ? current.cards.absentOf(card.id) : undefined;
+        const press = cardPressOf({ surface: "detail", card: card.absent ? "sagaAbsent" : "sagaPresent", requestable: !!requests && !!title });
+        if (press === "detail") return latest.current.open.openTitle(latest.current.cardItemOf(card.id) ?? { Id: card.id });
         if (press === "request" && requests && title) return requests.open(title);
         if (press === "notInLibrary") showNotice({ kind: "info", title: t("cards:notInLibraryNotice") });
       },
-      onLongPressSagaEntry: (entry) => {
+      onLongPressSagaCard: (card) => {
         const { requests, model: current, cardItemOf } = latest.current;
-        const title = entry.card.absent ? current.cards.absentOf(entry.key) : undefined;
-        const card = entry.card.absent ? "sagaAbsent" : "sagaPresent";
-        const panel = holdPanelOf({ surface: "detail", card, requestable: !!requests && !!title });
+        const title = card.absent ? current.cards.absentOf(card.id) : undefined;
+        const panel = holdPanelOf({ surface: "detail", card: card.absent ? "sagaAbsent" : "sagaPresent", requestable: !!requests && !!title });
         if (panel?.kind === "absent") return title ? requests?.hold(title) : undefined;
-        openPanel(panel, cardItemOf(entry.card.id));
+        openPanel(panel, cardItemOf(card.id));
       },
-      onOpenCard: (_section, card) => {
+      onOpenCard: (card) => {
         if (cardPressOf({ surface: "detail", card: "similar" }) === "detail") latest.current.open.openTitle(latest.current.cardItemOf(card.id) ?? { Id: card.id });
       },
-      // La collection et les similaires : des affiches de la bibliothèque.
       onLongPressCard: (card) => openPanel(holdPanelOf({ surface: "detail", card: "similar" }), latest.current.cardItemOf(card.id)),
       onRetry: () => model().refetch(),
-      onBack: () => nav().goBack(),
     };
   }, [hasSeries]);
 }

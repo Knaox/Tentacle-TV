@@ -1,24 +1,23 @@
 import type { TFunction } from "i18next";
 import { i18n, type MediaItem, type SearchMediaItem, type SearchResponse } from "@tentacle-tv/shared";
-import type { SearchDiscoverModel, SearchSectionModel } from "../../../src/redesign/screens/search/searchViewModel";
+import { BASE_REMOTE_HINTS, searchTopTitleId } from "@tentacle-tv/tv-core";
+import type { CardModel } from "../../../src/redesign/cards/cardTypes";
+import type { SearchContentModel, SearchRestModel, SearchSectionModel } from "../../../src/redesign/screens/search/searchViewModel";
 import {
-  searchDiscover,
+  searchEmpty,
   searchInputLabels,
-  searchNotice,
+  searchRest,
   searchSections,
-  searchSuggestions,
   type SearchModelSources,
 } from "../../../src/redesignWiring/search/searchModels";
 import type { BenchData } from "./benchData";
 import { skinOfArtwork } from "../../../src/redesign/skin/artworkSkin";
 import { blurHashOf } from "../../../src/redesignWiring/cards/cardArtwork";
 import { cardOf } from "./models";
-import { metaOf } from "./screenModels";
 
 /**
  * Les props de la vue « Recherche » au banc : le MÊME modèle que l'écran
- * (`src/redesignWiring/search/searchModels.ts`), nourri par l'instantané —
- * titres complets, images, lumières, filmographies.
+ * (`src/redesignWiring/search/searchModels.ts`), nourri par l'instantané.
  */
 
 const t = ((key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string) as unknown as TFunction;
@@ -28,33 +27,32 @@ function sources(data: BenchData): SearchModelSources {
     t,
     // L'élément complet de l'instantané (images, empreintes), sinon celui du moteur.
     full: (item: SearchMediaItem) => data.item(item.Id) ?? (item as unknown as MediaItem),
-    card: (item, subtitle) => cardOf(data, item, subtitle),
-    // Un seul genre : la ligne tient sur une ligne, à côté de l'affiche.
-    meta: (item) => metaOf(item, { quality: false, genres: 1 }),
+    episode: (item, subtitle) => cardOf(data, item, subtitle),
     poster: (item) => data.image(item.Id, "Primary"),
-    skin: (item) => skinOfArtwork(blurHashOf(item, "Primary")),
+    skin: (item) => {
+      const hash = blurHashOf(item, "Backdrop") ?? blurHashOf(item, "Primary");
+      return hash ? skinOfArtwork(hash) : undefined;
+    },
     portrait: (person) => data.image(person.id, "Primary"),
   };
 }
 
-export const inputLabels = () => searchInputLabels(t);
-export const suggestionsOf = searchSuggestions;
-export const noticeOf = (response: SearchResponse | undefined) => searchNotice(t, response);
+export const inputLabels = () => searchInputLabels(t, BASE_REMOTE_HINTS);
 
-/** L'instantané n'a aucune collection : celle d'une réponse construite est une
- *  COPIE d'un titre (son affiche, son propre nom), dite « exemple » sous la carte. */
-export function sectionsOf(data: BenchData, response: SearchResponse | undefined, episodes: SearchMediaItem[] = []): SearchSectionModel[] {
-  return searchSections(sources(data), response, episodes).map((section) =>
-    section.key === "collections"
-      ? {
-          ...section,
-          cards: section.cards.map((card) =>
-            data.item(card.id)?.Type === "BoxSet" ? card : { ...card, id: `${card.id}:collection`, subtitle: `${card.subtitle} (exemple)` },
-          ),
-        }
-      : section,
-  );
+/** `known` : la fiche du meilleur résultat est lue (son résumé, sa couleur) — sinon, comme à la première seconde. */
+export function sectionsOf(
+  data: BenchData,
+  response: SearchResponse | undefined,
+  { episodes = [], absent = [], known = true }: { episodes?: SearchMediaItem[]; absent?: CardModel[]; known?: boolean } = {},
+): SearchSectionModel[] {
+  const topId = searchTopTitleId(response);
+  const src = sources(data);
+  if (known) return searchSections(src, { response, episodes, absent, fiche: (topId ? data.item(topId) : undefined) ?? undefined });
+  return searchSections({ ...src, full: (item) => item as unknown as MediaItem, skin: () => undefined }, { response, episodes, absent });
 }
+
+export const resultsOf = (sections: SearchSectionModel[]): SearchContentModel => ({ kind: "results", sections });
+export const emptyOf = (query: string, ready = true): SearchContentModel => ({ kind: "empty", ...searchEmpty(t, query, ready) });
 
 /**
  * Les recherches récentes vivent sur l'appareil (`readRecentSearches`) :
@@ -69,7 +67,10 @@ function recentsOf(data: BenchData): string[] {
   return [...new Set([captured, ...series.slice(0, 3), person].filter((q): q is string => !!q))].slice(0, 5);
 }
 
-export function discoverOf(data: BenchData, mode: "idle" | "empty", query = ""): SearchDiscoverModel {
+export function restOf(data: BenchData): SearchRestModel {
   const discover = data.snapshot.extras?.searchDiscover as { genres?: Array<{ name: string; count: number }> } | undefined;
-  return searchDiscover(t, mode, query, recentsOf(data), discover?.genres ?? []);
+  return searchRest(t, recentsOf(data), discover?.genres ?? []);
 }
+
+/** Une page du repos écrite à la main (celle de l'artefact). */
+export const restWith = (recents: string[], genres: string[]): SearchRestModel => searchRest(t, recents, genres.map((name) => ({ name })));

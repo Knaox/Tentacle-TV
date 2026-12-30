@@ -4,18 +4,17 @@ import { i18n, type TitleSeasonsAnswer } from "@tentacle-tv/shared";
 import { MediaCard } from "../../../src/redesign/cards/MediaCard";
 import type { ArrivalState } from "../../../src/redesign/requests/arrivalTypes";
 import { REQUESTS_DOCK_KEY } from "../../../src/redesign/requests/RequestsDock";
-import { REQUESTS_CLOSE_KEY, RequestsPanelView } from "../../../src/redesign/requests/RequestsPanelView";
 import { SeasonsSheet } from "../../../src/redesign/screens/requests/SeasonsSheet";
 import { ActionSheetView } from "../../../src/redesign/screens/sheet/ActionSheetView";
 import { colors, fonts } from "../../../src/redesign/theme/tokens";
 import { absentOf } from "../../../src/redesignWiring/vigie/absentStates";
 import { STILL_READING } from "../../../src/redesignWiring/vigie/arrivalModels";
-import { requestItemModel, requestsCountText } from "../../../src/redesignWiring/vigie/requestModels";
 import { seasonsSheetModel } from "../../../src/redesignWiring/vigie/seasonsSheetModel";
 import { t as tf } from "../data/absentModels";
 import { LEVELS, STATES, arrivalCard, benchLiveTitles, benchMine, t } from "../data/arrivalModels";
 import type { BenchData } from "../data/benchData";
 import { LiveCards, LiveHome, LivePanel, LiveRail } from "./arrivalLive";
+import { RequestsPage } from "./requestScenes";
 import type { BenchScene } from "./types";
 
 /**
@@ -54,13 +53,7 @@ const stateCaptions = () => (fr()
 /** La fenêtre, figée : chaque état, et la ligne d'une demande arrivée (sa couleur, « Disponible »). */
 function StillPanel({ data }: { data: BenchData }) {
   const titles = useMemo(() => benchLiveTitles(data), [data]);
-  const items = titles.map((title) => requestItemModel(title, t, STILL_READING));
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <LiveHome data={data} titles={titles} reading={STILL_READING} expanded={false} />
-      <RequestsPanelView title={t("requests:dockLabel")} subtitle={requestsCountText(titles, t)} items={items} emptyText={t("requests:empty")} loadingText={t("requests:loading")} />
-    </View>
-  );
+  return <RequestsPage data={data} titles={titles} reading={STILL_READING} />;
 }
 
 /** Une demande sort de la fenêtre en avançant — elle prend sa couleur, puis s'en va —, et revient (toutes les 4 s). */
@@ -72,13 +65,7 @@ function ArrivalExit({ data }: { data: BenchData }) {
     return () => clearInterval(timer);
   }, []);
   const titles = arrived ? all.filter((title) => title.state !== "importing") : all;
-  const items = titles.map((title) => requestItemModel(title, t, STILL_READING));
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <LiveHome data={data} titles={titles} reading={STILL_READING} expanded={false} />
-      <RequestsPanelView title={t("requests:dockLabel")} subtitle={requestsCountText(titles, t)} items={items} emptyText={t("requests:empty")} loadingText={t("requests:loading")} />
-    </View>
-  );
+  return <RequestsPage data={data} titles={titles} reading={STILL_READING} />;
 }
 
 /** La feuille des saisons d'une série que le compte a demandée (saisons 2 et 3, en route à 42 %). */
@@ -100,7 +87,7 @@ function OwnSheet({ data }: { data: BenchData }) {
   const mine = benchMine(data, 31, "arriving", 64);
   const status = absentOf(tf, mine, null, STILL_READING);
   const header = { shape: "poster" as const, title: mine.title, subtitle: [mine.year ? String(mine.year) : null, status.label].filter(Boolean).join(" · "), imageUri: mine.imageUrl ?? undefined, arrival: status.arrival };
-  return <ActionSheetView header={header} actions={[]} rating={null} />;
+  return <ActionSheetView header={header} actions={[]} rating={null} anchored />;
 }
 
 const SETTLE = 1800;
@@ -108,12 +95,12 @@ const SETTLE = 1800;
 export const ARRIVAL_SCENES: BenchScene[] = [
   { id: "direct/niveaux", group: G, label: "Affiche à 0, 25, 50, 75, 100 %", focusKeys: CARD_KEYS, settleMs: SETTLE, render: (data) => <Strip data={data} cards={LEVELS} captions={levelCaptions()} /> },
   { id: "direct/etats", group: G, label: "Chaque état", focusKeys: CARD_KEYS, settleMs: SETTLE, render: (data) => <Strip data={data} cards={STATES} captions={stateCaptions()} /> },
-  { id: "direct/fenetre", group: G, label: "Fenêtre — chaque état", focusKeys: [REQUESTS_CLOSE_KEY], settleMs: SETTLE, render: (data) => <StillPanel data={data} /> },
+  { id: "direct/fenetre", group: G, label: "Page — chaque état", settleMs: SETTLE, render: (data) => <StillPanel data={data} /> },
   { id: "direct/fenetre-arrivee", group: G, label: "Fenêtre — arrivée, puis sortie (4 s)", settleMs: 600, render: (data) => <ArrivalExit data={data} /> },
-  { id: "direct/rail-replie", group: G, label: "Rail replié — ce qui bouge devant", settleMs: SETTLE, render: (data) => <LiveHome data={data} titles={benchLiveTitles(data)} reading={STILL_READING} expanded={false} /> },
-  { id: "direct/rail-ouvert", group: G, label: "Rail ouvert — l'aperçu", focusKeys: [REQUESTS_DOCK_KEY], settleMs: SETTLE, render: (data) => <LiveHome data={data} titles={benchLiveTitles(data)} reading={STILL_READING} expanded /> },
+  { id: "direct/rail-replie", group: G, label: "Rail replié — ce qui bouge devant", settleMs: SETTLE, render: (data) => <LiveHome data={data} titles={benchLiveTitles(data)} expanded={false} /> },
+  { id: "direct/rail-ouvert", group: G, label: "Rail ouvert — l'aperçu", focusKeys: [REQUESTS_DOCK_KEY], settleMs: SETTLE, render: (data) => <LiveHome data={data} titles={benchLiveTitles(data)} expanded /> },
   { id: "direct/saisons", group: G, label: "Saisons de la demande, en route", settleMs: SETTLE, render: (data) => <OwnSeasons data={data} /> },
-  { id: "direct/panneau", group: G, label: "Grand panneau — titre demandé", focusKeys: ["sheet:close"], settleMs: SETTLE, render: (data) => <OwnSheet data={data} /> },
+  { id: "direct/panneau", group: G, label: "Volet — titre demandé", focusKeys: ["sheet:close"], settleMs: SETTLE, render: (data) => <OwnSheet data={data} /> },
   { id: "direct/en-marche", group: G, label: "En marche (mesure)", focusKeys: ["direct:0"], settleMs: 1200, render: (data) => <LiveCards data={data} durationS={300} /> },
   { id: "direct/cycle", group: G, label: "Cycle complet (40 s)", settleMs: 1200, render: (data) => <LiveCards data={data} durationS={40} /> },
   { id: "direct/fenetre-en-marche", group: G, label: "Fenêtre en marche", settleMs: 1200, render: (data) => <LivePanel data={data} durationS={40} /> },

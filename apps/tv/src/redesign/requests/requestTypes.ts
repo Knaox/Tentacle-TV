@@ -11,9 +11,12 @@ import type { ArrivalModel } from "./arrivalTypes";
 export interface RequestItemModel {
   key: string;
   title: string;
-  /** « 2011 · Saisons 2 et 3 » ; `null` : rien à en dire. */
+  /** « 2011 · Saisons 2 et 3 · Encore 12 min » ; `null` : rien à en dire. */
   detail: string | null;
+  /** L'affiche, à la taille des petites vues. */
   imageUri: string | null;
+  /** La même, en grand (la page « Mes demandes »). */
+  posterUri: string | null;
   /** Où elle en est : l'état, la dernière lecture et son temps restant. */
   arrival: ArrivalModel;
   /** « En attente », « En cours »… */

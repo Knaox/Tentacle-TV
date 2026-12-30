@@ -42,10 +42,30 @@ export default {
   ratedHint: "Tap your rating again to remove it.",
   ratingUnavailable: "This title can't be rated: it has no TMDB identifier.",
   // L'échelle horizontale de la télécommande (grand panneau de l'appui maintenu, « Noter » de la fiche).
-  currentRating: "Your current rating",
   notRatedYet: "Not rated yet",
   removeRating: "Remove rating",
-  ratingRulerHint: "choose · OK: rate",
+
+  // The "Hold OK" panel (TVs): each row's name, its detail, the state of the
+  // rating, and what is said once the gesture is done.
+  sheet: {
+    watchlist: "My list",
+    favorite: "Favorite",
+    watched: "Watched",
+    details: "More info",
+    resumeAt: "at {{time}}",
+    episode: "S{{season}} · E{{episode}}",
+    series: "Series",
+    ratingSaved: "Your rating, saved",
+    rated: "Rated {{score}} out of 10",
+    ratingRemoved: "Rating removed",
+    watchlistOn: "Added to my list",
+    watchlistOff: "Removed from my list",
+    favoriteOn: "Added to favorites",
+    favoriteOff: "Removed from favorites",
+    watchedOn: "Marked as watched",
+    watchedOff: "Marked as unwatched",
+    dismissed: "This title won’t be suggested again",
+  },
 
   // Unified hover (`cardOverlay.ts`): tray extras, and action sheets.
   dismiss: "Not for me",

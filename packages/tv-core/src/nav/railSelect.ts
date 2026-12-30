@@ -19,10 +19,10 @@ import { RAIL_HOME_KEY, RAIL_SEARCH_KEY, RAIL_SWITCH_PROFILE_KEY, libraryIdOf } 
 
 /** Une page du rail, telle qu'on y navigue. */
 export type RailDestination =
-  | { route: "Home" | "Search" | "Recommendations" | "Watchlist" | "Favorites" | "Settings" }
+  | { route: "Home" | "Search" | "Recommendations" | "Watchlist" | "Favorites" | "Requests" | "Settings" }
   | { route: "Library"; libraryId: string };
 
-const PAGES: readonly string[] = ["Home", "Search", "Recommendations", "Watchlist", "Favorites", "Settings"];
+const PAGES: readonly string[] = ["Home", "Search", "Recommendations", "Watchlist", "Favorites", "Requests", "Settings"];
 
 /** La page d'une entrée du rail, ou null (une clé sans page). */
 export function railDestinationOf(entryKey: string): RailDestination | null {

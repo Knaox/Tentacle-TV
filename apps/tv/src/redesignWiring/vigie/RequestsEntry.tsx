@@ -1,9 +1,9 @@
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsFocused } from "@react-navigation/native";
 import type { NavAccessory } from "../../redesign/nav/NavRail";
+import { goToRailPage } from "../../platform/tvos/back/railNavigate";
 import { REQUESTS_DOCK_HEIGHT, RequestsDock } from "../../redesign/requests/RequestsDock";
-import { RequestsPanel } from "./RequestsPanel";
 import { useMyRequests } from "./useMyRequests";
 import { useVigieGate, type VigieGate } from "./useVigieGate";
 
@@ -13,7 +13,7 @@ import { useVigieGate, type VigieGate } from "./useVigieGate";
  * (`useRedesignScreen`, une ligne) : une entrée du bloc du profil, ou rien.
  * Garde fermée (pas de Vigie à jour, compte sans droit) : `null`, aucune
  * requête des demandes, aucune place réservée. Ouverte : l'entrée, TOUJOURS là,
- * avec le nombre de demandes en cours quand il y en a ; OK les montre.
+ * avec le nombre de demandes en cours quand il y en a ; OK ouvre leur page (route `Requests`).
  */
 export function useRequestsAccessory(): NavAccessory | null {
   const gate = useVigieGate();
@@ -26,14 +26,7 @@ export function useRequestsAccessory(): NavAccessory | null {
 
 const RequestsEntry = memo(function RequestsEntry({ gate, active }: { gate: VigieGate; active: boolean }) {
   const { t } = useTranslation("requests");
-  const [open, setOpen] = useState(false);
-  const { titles, reading } = useMyRequests(gate, { watching: open, active });
-  const openPanel = useCallback(() => setOpen(true), []);
-  const closePanel = useCallback(() => setOpen(false), []);
-  return (
-    <>
-      <RequestsDock label={t("dockLabel")} count={titles?.length ?? 0} onSelect={openPanel} />
-      {open ? <RequestsPanel titles={titles} reading={reading} onClose={closePanel} /> : null}
-    </>
-  );
+  const { titles } = useMyRequests(gate, { watching: false, active });
+  const openPage = useCallback(() => goToRailPage({ name: "Requests" }), []);
+  return <RequestsDock label={t("dockLabel")} count={titles?.length ?? 0} onSelect={openPage} />;
 });

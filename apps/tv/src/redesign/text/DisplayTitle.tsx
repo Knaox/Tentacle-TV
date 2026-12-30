@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useSkin } from "../skin/SkinProvider";
-import { fonts } from "../theme/tokens";
+import { fonts, midTracking } from "../theme/tokens";
 import { fitTitleLines } from "./fitTitle";
 import type { TitleCut } from "./titleFit";
 
@@ -20,6 +20,8 @@ export interface DisplayTitleProps {
   /** Le plus grand corps : 200 (une scène), 116 (une page), 62 (un volet). */
   max?: number;
   lines?: number;
+  /** Son interligne, en corps ; sans lui, celui de l'artefact pour sa taille. */
+  leading?: number;
   /** Tenir `max` : le titre prend une ligne de plus avant de rapetisser (le titre d'une page d'état). */
   steady?: boolean;
   color?: string;
@@ -28,21 +30,25 @@ export interface DisplayTitleProps {
 }
 
 const FACE: Record<TitleCut, TextStyle> = { large: fonts.display, mid: fonts.displayMid, text: fonts.displayText };
+/** Un titre de rangée ou de carte (`.d3`) est en 700 ; un titre de volet (`.d2`, 62) reste en 800, même rapetissé. */
+const HEADING_MAX = 54;
+const faceOf = (cut: TitleCut, max: number) => (cut === "mid" && max <= HEADING_MAX ? fonts.displayHeading : FACE[cut]);
 /** La hauteur de la police, en corps ; et l'interligne de l'artefact selon le corps. */
 const BOX = 1.2;
 const leadingOf = (size: number) => (size >= 150 ? 0.86 : size >= 90 ? 0.9 : size >= 50 ? 0.98 : 1.05);
 
-export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 200, lines = 2, steady = false, color, center = false, style }: DisplayTitleProps) {
+export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 200, lines = 2, steady = false, leading, color, center = false, style }: DisplayTitleProps) {
   const skin = useSkin();
   const fitted = useMemo(() => fitTitleLines(children, max, width, lines, steady), [children, max, width, lines, steady]);
   const box = fitted.size * BOX;
   const line: TextStyle = {
-    ...FACE[fitted.cut],
+    ...faceOf(fitted.cut, max),
     fontSize: fitted.size,
+    letterSpacing: midTracking(fitted.size),
     lineHeight: box,
     // Dite, sa hauteur n'est pas arrondie au pixel du dessus : les lignes gardent leur pas exact.
     height: fitted.broken ? undefined : box,
-    marginVertical: (fitted.size * leadingOf(fitted.size) - box) / 2,
+    marginVertical: (fitted.size * (leading ?? leadingOf(fitted.size)) - box) / 2,
     color: color ?? skin.ink,
     textAlign: center ? "center" : "left",
   };

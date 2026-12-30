@@ -46,6 +46,8 @@ export interface CardModel {
   /** La lumière de l'œuvre : le fond de la page quand la carte a le focus, et
    *  la couleur de la carte ouverte (`skinOfPalette`). */
   palette?: ArtworkPalette;
+  /** OK ouvre un mur d'affiches (une collection), pas une fiche : son image ne s'envole pas. */
+  opensWall?: true;
   /** Un titre ABSENT de la bibliothèque : son affiche (TMDB) grisée, et son
    *  badge. Ni marqueurs ni progression : rien de lui n'est dans Jellyfin. */
   absent?: AbsentModel;

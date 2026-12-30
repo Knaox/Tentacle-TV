@@ -10,7 +10,6 @@ import {
 import { allSeasonsChecked, hasAllSeasonsRow, seasonTitle } from "@tentacle-tv/tv-core";
 import type { SeasonRowModel, SeasonsSheetModel } from "../../redesign/screens/requests/SeasonsSheet";
 import { arrivalOf, type ArrivalReading } from "./arrivalModels";
-import { remoteHint } from "../../platform/input";
 
 /**
  * La feuille des saisons mise en mots — le modèle commun aux plateformes
@@ -20,11 +19,10 @@ import { remoteHint } from "../../platform/input";
  * l'extension ; celles que la bibliothèque a déjà (`library`, une série de la
  * bibliothèque) disent « Dans la bibliothèque » et ne se cochent pas.
  *
- * Apple TV : OK coche, Lecture/Pause demande (tv-core `seasonsShortcut`) —
- * la ligne « Toutes les saisons manquantes » dès deux saisons à cocher, et le
- * raccourci dit au pied de la feuille tant qu'une saison se demande. Les
+ * OK coche, Lecture/Pause demande (tv-core `seasonsShortcut`) — la ligne
+ * « Toutes les saisons manquantes » dès deux saisons à cocher. Les
  * saisons demandées qui font partie de la demande du COMPTE en cours (`own`)
- * disent son état, son camembert et son avancement en direct ;
+ * disent son état et son avancement en direct ;
  * chaque saison se nomme dans les mots de l'interface (« Saison 3 »,
  * « Spéciaux », et son vrai nom s'il en a un — tv-core `seasonTitle`), jamais
  * le nom générique d'une autre langue que l'extension relaie.
@@ -76,9 +74,8 @@ export function seasonsSheetModel(
     title,
     subtitle: t("requests:seasonsSubtitle"),
     ...(hasAllSeasonsRow(requestable)
-      ? { all: { label: t("requests:seasonsAll"), detail: t("requests:missingSeasons", { count: requestable.length }), selected: allSeasonsChecked(requestable, checked) } }
+      ? { all: { label: t("requests:seasonsAll"), selected: allSeasonsChecked(requestable, checked) } }
       : {}),
-    ...(requestable.length > 0 ? { shortcut: t(remoteHint("seasonsShortcut")) } : {}),
     seasons: withOwn(t, withTitles(t, pick.rows, answer), own),
     message: pick.message,
     submit: pick.submitLabel ? { label: pick.submitLabel, kind: "request" } : { label: t("common:close"), kind: "close" },

@@ -1,58 +1,31 @@
-import type { JellyfinClient } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { paletteFromBlurHash } from "../../redesign/color/artworkPalette";
-import type { CrewGroupModel, PersonModel } from "../../redesign/screens/detail/detailTypes";
-import { blurHashOf } from "../cards/cardArtwork";
-import { portraitUri } from "./detailImages";
+import type { CreditsModel } from "../../redesign/screens/detail/detailTypes";
 import type { Translate } from "./detailModels";
 
 /**
- * Casting et équipe de la fiche : les `People` et `Studios` que l'item porte
- * déjà (`useMediaItem` les demande) — aucune requête de plus. Une carte par
- * personne : Jellyfin la répète pour chacun de ses rôles.
+ * Le générique de la fiche, tiré des `People` et des `Studios` que l'item porte
+ * déjà (`useMediaItem` les demande) : aucune requête de plus. Qui signe le
+ * titre, qui y joue, qui en écrit la musique — des noms, rien d'autre. Pur.
  */
 
-/** Au-delà, la rangée s'allongerait pour des seconds rôles que personne ne va chercher. */
-const CAST_LIMIT = 16;
+/** Au-delà, des seconds rôles que l'écran n'a pas la place de dire. */
+const CAST_MAX = 20;
 
-const CREW: ReadonlyArray<readonly [type: string, key: string]> = [
-  ["Writer", "media:creditWriter"],
-  ["Producer", "media:creditProducer"],
-  ["Composer", "media:creditComposer"],
-];
-
-export function castOf(client: JellyfinClient, item: MediaItem): PersonModel[] {
-  const seen = new Set<string>();
-  const cast: PersonModel[] = [];
-  for (const person of item.People ?? []) {
-    if (person.Type !== "Actor" || seen.has(person.Id)) continue;
-    seen.add(person.Id);
-    cast.push({
-      id: person.Id,
-      name: person.Name,
-      role: person.Role || undefined,
-      imageUri: portraitUri(client, person),
-      // Sans portrait, le disque garde la lumière de la personne.
-      palette: paletteFromBlurHash(blurHashOf(person as MediaItem, "Primary")) ?? undefined,
-    });
-    if (cast.length >= CAST_LIMIT) break;
-  }
-  return cast;
-}
-
-/** Le générique : « un film de… » en tête (« une série de… »), puis scénario, production, musique, studio. */
-export function crewOf(item: MediaItem, t: Translate): CrewGroupModel[] {
-  const namesOf = (type: string) => [...new Set((item.People ?? []).filter((p) => p.Type === type).map((p) => p.Name))];
-  const groups: CrewGroupModel[] = [];
+export function creditsOf(item: MediaItem, t: Translate): CreditsModel | null {
+  const namesOf = (...types: string[]) => [...new Set((item.People ?? []).filter((person) => types.includes(person.Type)).map((person) => person.Name).filter(Boolean))];
+  const series = item.Type === "Series";
   const directors = namesOf("Director");
-  if (directors.length) {
-    groups.push({ key: "Director", label: t(item.Type === "Series" ? "media:creditSeriesBy" : "media:creditFilmBy"), names: directors, lead: true });
-  }
-  for (const [type, key] of CREW) {
-    const names = namesOf(type);
-    if (names.length) groups.push({ key: type, label: t(key), names });
-  }
-  const studios = (item.Studios ?? []).map((s) => s.Name);
-  if (studios.length) groups.push({ key: "Studio", label: t("media:creditStudio"), names: studios });
-  return groups;
+  const signed = directors.length > 0 || !series ? directors : namesOf("Creator", "Writer");
+  const studio = series ? (item.Studios ?? []).map((entry) => entry.Name).slice(0, 1) : [];
+  const cast = namesOf("Actor").slice(0, CAST_MAX);
+  const music = namesOf("Composer");
+  const credits: CreditsModel = {
+    by: [
+      { label: t(series ? "mueDetail:billSeries" : "mueDetail:billFilm"), names: signed },
+      { label: t("tvDetail:billBy"), names: studio },
+    ].filter((group) => group.names.length > 0),
+    cast: cast.length > 0 ? { label: t("mueDetail:billCast"), names: cast } : undefined,
+    music: music.length > 0 ? { label: t("mueDetail:billMusic"), names: music } : undefined,
+  };
+  return credits.by.length > 0 || credits.cast || credits.music ? credits : null;
 }

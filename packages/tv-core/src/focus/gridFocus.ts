@@ -1,6 +1,5 @@
 /**
- * Le focus des pages en GRILLE d'affiches — bibliothèque, Ma liste, Favoris,
- * Parcourir : la clé d'une affiche, la révélation d'une ligne, le moment où la
+ * Le focus des pages en GRILLE d'affiches — bibliothèque, genre, collection : la clé d'une affiche, la révélation d'une ligne, le moment où la
  * page suivante est demandée, et l'entrée des pages sans barre de filtres.
  * Module pur : la plateforme pose le focus et fait défiler la page.
  *
@@ -81,33 +80,4 @@ export function collectionEntryKey(state: { failed: boolean; empty: boolean; car
   if (state.failed) return "status:primary";
   if (state.empty || (state.noResults && state.cards === 0)) return "empty:primary";
   return state.cards > 0 ? first : null;
-}
-
-/** La croix Retour de Parcourir, et l'en-tête qui y mène par HAUT. */
-export const BROWSE_BACK_KEY = "browse:back";
-export const BROWSE_HEADER_KEY = "browse:header";
-
-/**
- * L'entrée de Parcourir (PA-1) : « Réessayer » en erreur, la première affiche,
- * sinon — chargement, page vide — la croix, seule action.
- */
-export function browseEntryKey(state: { failed: boolean; items: number }): string {
-  if (state.failed) return "status:primary";
-  return state.items > 0 ? GRID_FIRST_KEY : BROWSE_BACK_KEY;
-}
-
-/**
- * La reprise de Parcourir (PA-3) : la croix a tenu le focus pendant le
- * chargement ; les affiches arrivées, la première le reprend — tant qu'aucune
- * affiche ne l'a eu et que la croix l'a encore. `null` : rien à réclamer.
- */
-export function browseClaimOnItems(state: { items: number; posterSeen: boolean; focusedKey: string | null }): string | null {
-  if (state.items === 0 || state.posterSeen || state.focusedKey !== BROWSE_BACK_KEY) return null;
-  return GRID_FIRST_KEY;
-}
-
-/** L'erreur arrivée après un chargement : « Réessayer » reprend le focus à la croix (PA-3). */
-export function browseClaimOnError(state: { failed: boolean; posterSeen: boolean; focusedKey: string | null }): string | null {
-  if (!state.failed || state.posterSeen || state.focusedKey !== BROWSE_BACK_KEY) return null;
-  return "status:primary";
 }

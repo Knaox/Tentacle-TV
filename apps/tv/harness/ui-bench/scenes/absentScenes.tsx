@@ -34,7 +34,6 @@ function sagaProps(data: BenchData, saga: Saga): DetailViewProps {
   });
 }
 
-const BACK = () => undefined;
 const HOLD = () => undefined;
 
 function SagaScene({ data, saga, notice }: { data: BenchData; saga: Saga; notice?: () => NoticeModel }) {
@@ -43,7 +42,7 @@ function SagaScene({ data, saga, notice }: { data: BenchData; saga: Saga; notice
   const shown = useMemo(() => notice?.() ?? null, [notice, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <DetailView {...props} onBack={BACK} onLongPressSagaEntry={HOLD} />
+      <DetailView {...props} onLongPressSagaCard={HOLD} />
       <NoticeToast notice={shown} />
     </>
   );
@@ -96,16 +95,17 @@ export const ABSENT_SCENES: BenchScene[] = [
   sagaScene("avis-envoyee", "Avis — demande envoyée", "requests", ["saga:4"], sent),
   sagaScene("avis-etat", "Avis — déjà demandé : son état", "requests", ["saga:1"], inProgress),
   searchScene("recherche", "Recherche « marvel » — À demander (Vigie)", ["absent:0", "absent:2", "absent:3", "top"]),
-  searchScene("panneau", "Grand panneau — un film absent", ["sheet:action:request", "sheet:close"], (data) => (
+  searchScene("panneau", "Volet — un film absent", ["sheet:action:request"], (data) => (
     <ActionSheetView
       header={absentSheetHeader(data, "Captain America: The Winter Soldier", t("cards:notInLibrary"))}
-      actions={[{ kind: "request", label: requestLabel() }]}
+      actions={[{ kind: "request", name: requestLabel(), label: requestLabel() }]}
       rating={null}
     />
   )),
-  searchScene("panneau-deja", "Grand panneau — déjà demandé (rien à demander)", ["sheet:close"], (data) => (
+  searchScene("panneau-deja", "Volet — déjà demandé (rien à demander)", ["sheet:close"], (data) => (
     <ActionSheetView
       header={absentSheetHeader(data, "Spider-Man: Brand New Day", t("requests:statePending"))}
+      anchored
       actions={[]}
       rating={null}
     />

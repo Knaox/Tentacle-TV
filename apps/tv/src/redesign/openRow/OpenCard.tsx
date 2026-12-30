@@ -92,6 +92,9 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
         onLongPress={onLongPress}
         onTargetFocusChange={onTargetFocusChange}
         accessibilityLabel={card.title}
+        // Ouverte ou non, la carte montre son affiche au même endroit : c'est elle qui part.
+        flightUri={card.absent || card.opensWall ? null : card.posterUri ?? card.landscapeUri}
+        flightPalette={card.palette}
         frame={
           <Animated.View style={[styles.poster, card.absent && styles.clip, { width, height, borderRadius: posterRadius, backgroundColor: bg2 }, poster]}>
             <OpenPoster card={card} width={width} height={height} radius={posterRadius} focused={focused} />

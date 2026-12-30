@@ -26,7 +26,7 @@ const SPEECHLESS = "zxx";
 /**
  * Dans quelles langues on peut le voir, pour qui lit l'interface en `language`.
  * En français, les mots du salon : « VF · VOSTFR », « VF », « VO · ST FR »,
- * « VO », « Sans dialogue ». Ailleurs, les codes : « EN · JA », « JA · SUB EN ».
+ * « Sans dialogue » ; une VO sans rien en français ne s'écrit pas. Ailleurs, les codes : « EN · JA », « JA · SUB EN ».
  */
 function languageTag(streams: readonly MediaStream[], language: string): string | null {
   const own = language.slice(0, 2).toLowerCase();
@@ -41,7 +41,7 @@ function languageTag(streams: readonly MediaStream[], language: string): string 
     const codes = [...(dubbed ? [own] : []), ...spoken.filter((code) => code !== own)].slice(0, 2).map((code) => code.toUpperCase());
     return dubbed || !subtitled ? codes.join(" · ") : `${codes[0]} · SUB ${own.toUpperCase()}`;
   }
-  if (!dubbed) return subtitled ? "VO · ST FR" : "VO";
+  if (!dubbed) return subtitled ? "VO · ST FR" : null;
   if (spoken.length === 1) return "VF";
   return subtitled ? "VF · VOSTFR" : "VF · VO";
 }

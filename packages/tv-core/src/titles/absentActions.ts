@@ -45,12 +45,12 @@ export function absentPressAfterState(title: AbsentTitleOffer): AbsentPressAfter
 }
 
 /**
- * OK sur l'onglet grisé d'une saison manquante (VI-2) : la demander seule, sans
- * feuille — le focus reste sur l'onglet, qui prend son état ; sinon (déjà
- * demandée, pas demandable) l'avis de son état.
+ * OK sur la pastille d'une saison manquante (VI-2) : le volet des saisons, où
+ * elle est déjà cochée (« Mue TV », 30/12) ; déjà demandée, ou pas demandable,
+ * l'avis de son état.
  */
-export function gapTabPress(tab: { requestable: boolean }): "requestSeason" | "noticeState" {
-  return tab.requestable ? "requestSeason" : "noticeState";
+export function gapTabPress(tab: { requestable: boolean }): "seasonsSheet" | "noticeState" {
+  return tab.requestable ? "seasonsSheet" : "noticeState";
 }
 
 /**

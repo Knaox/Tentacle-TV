@@ -4,18 +4,17 @@ import type { MyTitle } from "@tentacle-tv/shared";
 import { MY_TITLES_REFRESH } from "@tentacle-tv/tv-core";
 import { MediaCard } from "../../../src/redesign/cards/MediaCard";
 import { REQUESTS_DOCK_HEIGHT, RequestsDock } from "../../../src/redesign/requests/RequestsDock";
-import { RequestsPanelView } from "../../../src/redesign/requests/RequestsPanelView";
 import { HomeView } from "../../../src/redesign/screens/home/HomeView";
 import { colors } from "../../../src/redesign/theme/tokens";
 import { absentOf } from "../../../src/redesignWiring/vigie/absentStates";
 import type { ArrivalReading } from "../../../src/redesignWiring/vigie/arrivalModels";
-import { requestItemModel, requestsCountText } from "../../../src/redesignWiring/vigie/requestModels";
 import { t as tf } from "../data/absentModels";
 import { benchMine, t } from "../data/arrivalModels";
 import type { BenchData } from "../data/benchData";
 import { benchNav } from "../data/navModels";
 import { heroOf } from "../data/screenModels";
 import { heroItems, rowsOf } from "./homeScenes";
+import { RequestsPage } from "./requestScenes";
 
 /**
  * Le DIRECT au banc : un faux serveur qui avance tout seul — relu toutes les
@@ -104,7 +103,7 @@ export function LiveCards({ data, durationS }: { data: BenchData; durationS: num
   );
 }
 
-/** La fenêtre en direct : chaque ligne avance seule ; une demande arrivée prend sa couleur, puis sort. */
+/** La page en direct : chaque ligne avance seule ; une demande arrivée prend sa couleur, puis sort. */
 export function LivePanel({ data, durationS }: { data: BenchData; durationS: number }) {
   const specs = useMemo(() => [
     ...liveCardSpecs(data, durationS),
@@ -112,23 +111,11 @@ export function LivePanel({ data, durationS }: { data: BenchData; durationS: num
     stillSpec(benchMine(data, 25, "blocked", null, null, "movies", 6)),
   ], [data, durationS]);
   const { titles, reading } = useLiveFeed(specs);
-  const items = titles.map((title) => requestItemModel(title, t, reading));
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <LiveHome data={data} titles={titles} reading={reading} expanded={false} />
-      <RequestsPanelView
-        title={t("requests:dockLabel")}
-        subtitle={requestsCountText(titles, t)}
-        items={items}
-        emptyText={t("requests:empty")}
-        loadingText={t("requests:loading")}
-      />
-    </View>
-  );
+  return <RequestsPage data={data} titles={titles} reading={reading} />;
 }
 
 /** L'accueil, sa navigation et l'aperçu des demandes en direct (rail replié ou ouvert). */
-export function LiveHome({ data, titles, reading: _reading, expanded }: { data: BenchData; titles: MyTitle[]; reading: ArrivalReading; expanded: boolean }) {
+export function LiveHome({ data, titles, expanded }: { data: BenchData; titles: MyTitle[]; expanded: boolean }) {
   const rows = useMemo(() => rowsOf(data), [data]);
   const hero = useMemo(() => {
     const items = heroItems(data);
@@ -144,8 +131,8 @@ export function LiveHome({ data, titles, reading: _reading, expanded }: { data: 
 /** Le rail en direct : l'aperçu met devant ce qui bouge. */
 export function LiveRail({ data, durationS, expanded }: { data: BenchData; durationS: number; expanded: boolean }) {
   const specs = useMemo(() => [...liveCardSpecs(data, durationS), stillSpec(benchMine(data, 24, "pending", null, null, "movies", 1))], [data, durationS]);
-  const { titles, reading } = useLiveFeed(specs);
-  return <LiveHome data={data} titles={titles} reading={reading} expanded={expanded} />;
+  const { titles } = useLiveFeed(specs);
+  return <LiveHome data={data} titles={titles} expanded={expanded} />;
 }
 
 const styles = StyleSheet.create({

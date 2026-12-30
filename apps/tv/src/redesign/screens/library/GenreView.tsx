@@ -13,7 +13,7 @@ import { Ground } from "./Ground";
 import { PosterWall, type PosterWallProps } from "./PosterWall";
 
 /**
- * Parcourir un genre ou un studio (artefact « Mue TV », `parcourir`) : le même
+ * Parcourir un genre, un studio ou une collection (artefact « Mue TV », `parcourir`, `collection`) : le même
  * mur que la bibliothèque rangée par couleur, sans spectre. En tête, ce que
  * l'on parcourt et son nombre de titres, puis « Trier ». La page porte les
  * couleurs de son premier titre.
@@ -30,22 +30,24 @@ export interface GenreViewProps extends FilterSheetLayerProps {
   palette?: ArtworkPalette | null;
   wall: Omit<PosterWallProps, "tools" | "spectrum">;
   status?: StatusPanelProps | null;
+  /** OK sur ce que l'on parcourt : le volet d'une collection ; un genre n'en a pas. */
+  onOpenHere?: () => void;
   onOpenSort?: () => void;
 }
 
 const TOOLS_REVEAL: FocusSectionReveal = { mode: "start" };
 
-export const GenreView = memo(function GenreView({ nav, here, sort, palette, wall, status, onOpenSort, ...sheets }: GenreViewProps) {
+export const GenreView = memo(function GenreView({ nav, here, sort, palette, wall, status, onOpenHere, onOpenSort, ...sheets }: GenreViewProps) {
   const tools = useMemo(
     () => (
       <FocusGroup focusKey="filters">
         <FocusSection focusKey="filters:pills" reveal={TOOLS_REVEAL} style={styles.tools}>
-          <Chip label={here.label} detail={here.count} selected focusKey="pill:here" />
+          <Chip label={here.label} detail={here.count} selected focusKey="pill:here" onPress={onOpenHere} />
           <Chip icon="sort" label={sort.label} detail={sort.value} focusKey="pill:sort" onPress={onOpenSort} />
         </FocusSection>
       </FocusGroup>
     ),
-    [here.label, here.count, sort.label, sort.value, onOpenSort],
+    [here.label, here.count, sort.label, sort.value, onOpenHere, onOpenSort],
   );
   return (
     <View style={styles.root}>

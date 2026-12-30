@@ -120,6 +120,7 @@ export function useCardModelFactory(): CardModelFactory {
         badge: options.badge?.(item),
         remaining: timeLeftOf(item, t),
         palette: paletteOfItem(item),
+        opensWall: item.Type === "BoxSet" ? true : undefined,
         quality: cardQualityOf(item),
         // La zone d'aperçu : le grand fond et le logo lisible, puis la bande-annonce au focus tenu.
         billboard: { backdropUri: backdropUriOf(client, item), logoUri: legibleLogoOf(client, item) },

@@ -40,7 +40,9 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 - **Aucune ombre, aucun halo.** Les surfaces se distinguent par leur clarté
   (`bg`, `bg1`, `bg2`). Un seul voile sur l'image de fond (`SceneArt`).
 - **Deux polices** : Figtree pour ce qui se lit, Bricolage condensée pour les
-  titres. La famille est la graisse : jamais de `fontWeight` à côté.
+  titres. La famille est la graisse : jamais de `fontWeight` à côté. Le dessin des
+  titres suit leur corps (axe optique) : `display` dès 70, `displayMid` de 38 à 70,
+  `displayHeading` pour un titre de rangée (42), `displayText` en dessous.
 - **Très grand** : rien sous 20 points, texte courant 28, titre de rangée 42, de
   page 116, d'une scène jusqu'à 200.
 - **Aucun logo dans l'interface** (choix du 2026-10-02) : la mascotte vit dans
@@ -95,12 +97,13 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `controls/PillButton` | La pilule : `brand` (lecture, dégradé), `primary` et `glass` (le même remplissage ; blanche au focus), `progress` pour « Reprendre » |
 | `controls/RoundButton` | Le rond (Ma liste, favori, vu, note, nouveau code) : son signe seul, son nom pour VoiceOver ; plein à la couleur vive quand `active` |
 | `controls/Chip` | Pastille (filtres, genres, choix), `selected`, `detail`, `trailingIcon` |
-| `cards/MediaCard` | Carte `landscape` (16:9) ou `poster` (2:3), marqueurs du modèle partagé ; aucune action sur la carte : l'appui maintenu ouvre le grand panneau |
+| `cards/MediaCard` | Carte `landscape` (16:9) ou `poster` (2:3), marqueurs du modèle partagé ; aucune action sur la carte : l'appui maintenu ouvre le volet |
 | `cards/CardFocusFooter` | Sous la légende d'une carte focalisée, en absolu : la raison d'une reco (`CardFocusNote`) puis « Maintenir OK : plus d'options » (`CardHoldHint`) — sur toute carte qui s'ouvre par l'appui maintenu, un temps après le focus |
-| `cards/ToggleGlyph` | Le glyphe d'un état (Ma liste, favori, vu), plein ou au trait : pastille, grand panneau |
-| `rating/RatingStars` | Une note en cinq étoiles, demi-étoiles comprises, au rose de la marque — affichage seul |
-| `screens/sheet/RatingRuler` | L'échelle HORIZONTALE de la note (GAUCHE / DROITE, ½ à 5 étoiles, la valeur visée au centre, « Retirer la note » au bout) : la seule saisie de note sur Apple TV — sous les étoiles en grand (`RatingPanel`) |
-| `screens/sheet/SheetPictos` | Les pictos du grand panneau, dans l'ordre du modèle partagé, chacun son geste écrit dessous ; la lecture et « Demander » au dégradé (`BrandPill`) |
+| `cards/ToggleGlyph` | Le glyphe d'un état (Ma liste, favori, vu), plein ou au trait : pastille des cartes |
+| `rating/RatingStars` | Une note en cinq étoiles pleines, la demie à moitié effacée, à la couleur vive (tv-core `rulerStar`) — affichage seul |
+| `screens/sheet/RatingRuler` | L'échelle HORIZONTALE de la note (GAUCHE / DROITE, 1 à 10, la valeur visée au centre, « Retirer la note » toujours au bout) : la seule saisie de note — sous les étoiles (`RatingPanel`) |
+| `screens/sheet/SheetGestures` | Les gestes de « Maintenir OK », en LIGNES (`ListRow`), dans l'ordre du modèle partagé |
+| `screens/search/ResultPoster` | L'affiche nue de 186 × 279 (`.pc`) : l'image et le cadre blanc, rien d'autre ; grise hors de la bibliothèque |
 | `cards/CardFrame` | Le cadre et son focus, pour une carte sur mesure ; `glow` (`cardGlowOf`) : au focus, la lumière de l'œuvre autour de la carte au lieu d'une ombre noire — `MediaCard` la pose (`glowTone` : `art`, ou `neutral` pour une carte qui doit rester grise) |
 | `rows/MediaRow` | Titre + cartes horizontales, les voisines reculent |
 | `hero/heroTypes`, `MetaLine`, `TitleArt` | Le modèle du héros, la ligne de métadonnées, le logo-titre |

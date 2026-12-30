@@ -1,5 +1,6 @@
-import { memo, useCallback, type ReactNode } from "react";
+import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import type { ArtworkPalette } from "../color/artworkPalette";
 import { FocusTarget } from "../focus/FocusTarget";
 
 /**
@@ -39,17 +40,22 @@ export interface CardShellProps {
   onLongPress?: () => void;
   onTargetFocusChange: (focused: boolean) => void;
   accessibilityLabel?: string;
+  /** L'image de la carte, qui s'envole vers la page que OK ouvre (`motion/ArrivalPage`) ; sans : la page arrive en fondu. */
+  flightUri?: string | null;
+  /** Les couleurs de cette image : la page qui s'ouvre les porte aussitôt. */
+  flightPalette?: ArtworkPalette;
   style?: StyleProp<ViewStyle>;
   /** La légende, dessinée SOUS la cible. */
   children?: ReactNode;
 }
 
 export const CardShell = memo(function CardShell(props: CardShellProps) {
-  const { focusKey, width, frameHeight, frame, centerFrame = false, front, onPress, onLongPress, onTargetFocusChange, accessibilityLabel, style, children } = props;
+  const { focusKey, width, frameHeight, frame, centerFrame = false, front, onPress, onLongPress, onTargetFocusChange, accessibilityLabel, flightUri, flightPalette, style, children } = props;
   const renderFrame = useCallback(
     () => (centerFrame ? <View style={styles.center}>{frame}</View> : frame),
     [centerFrame, frame],
   );
+  const flight = useMemo(() => (flightUri ? { uri: flightUri, height: frameHeight, palette: flightPalette } : undefined), [flightUri, frameHeight, flightPalette]);
   return (
     // Jamais aplatie (`collapsable={false}`) : sur Android, `zIndex` posé au
     // focus ferait créer la vue et re-parenter la cible — qui perdait le focus.
@@ -66,6 +72,7 @@ export const CardShell = memo(function CardShell(props: CardShellProps) {
         onLongPress={onLongPress}
         onFocusChange={onTargetFocusChange}
         accessibilityLabel={accessibilityLabel}
+        flight={flight}
         style={StyleSheet.absoluteFill}
       >
         {renderFrame}
