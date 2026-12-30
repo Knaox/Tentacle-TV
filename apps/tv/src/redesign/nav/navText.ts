@@ -7,12 +7,16 @@ import { fonts } from "../theme/tokens";
  * styles — la largeur du rail ouvert en dépend.
  */
 export const navText = StyleSheet.create({
-  /** Le libellé d'une entrée au repos. */
-  label: { ...fonts.semibold, fontSize: 26 },
-  /** Le libellé de l'entrée active, focalisée ou organisée — le plus large : c'est lui qu'on mesure. */
-  labelBold: { ...fonts.bold, fontSize: 26 },
-  /** La seconde ligne du profil (« Réglages »). */
-  caption: { ...fonts.medium, fontSize: 22, lineHeight: 26, marginTop: -1 },
+  /** Le libellé d'une entrée, dans tous ses états : la graisse ne change pas au focus. */
+  label: { ...fonts.semibold, fontSize: 28, lineHeight: 36 },
+  /** Le nom du compte. */
+  account: { ...fonts.bold, fontSize: 28, lineHeight: 32 },
+  /** La seconde ligne du compte (« Réglages »). */
+  caption: { ...fonts.medium, fontSize: 22, lineHeight: 28 },
+  /** L'intitulé d'un groupe d'entrées (« Bibliothèques »). */
+  section: { ...fonts.semibold, fontSize: 22, lineHeight: 30 },
+  /** Ce qu'il y a derrière une entrée (« +3 »). */
+  badge: { ...fonts.extrabold, fontSize: 21, lineHeight: 26 },
   /** Une ligne de la légende du rail ouvert. */
-  hint: { ...fonts.medium, fontSize: 22, lineHeight: 30 },
+  hint: { ...fonts.medium, fontSize: 24, lineHeight: 32 },
 });

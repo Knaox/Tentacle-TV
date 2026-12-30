@@ -12,10 +12,9 @@ import { remoteHint } from "../../platform/input";
  * le magasin d'épinglage partagé avec la LG : Rechercher à part, en tête ;
  * Accueil ; puis les entrées ORGANISABLES dans l'ordre choisi, masquées
  * retirées (`useNavCatalog`) ; « Tout afficher » dès qu'une entrée est
- * masquée ; et la capsule du profil — l'engrenage, le nom du compte,
- * « Profil et réglages » dessous ; au-dessus, sur une Apple TV passée aux
- * profils (Famille), « Changer de profil » (`useProfileSwitcher` : la photo
- * du profil connecté et « +N »).
+ * masquée ; et le bloc du profil — le portrait et le nom du compte,
+ * « Réglages » dessous ; au-dessus, sur une TV passée aux profils (Famille),
+ * « Changer de profil » (`useProfileSwitcher` : « +N », les autres).
  *
  * Aucune légende permanente : pendant un déplacement seulement, ses touches
  * (`previewOrder` est alors l'ordre en cours, que rien n'a encore
@@ -37,9 +36,8 @@ export function useNavEntries({ previewOrder = null, moving = false }: NavEntrie
   const { t } = useTranslation(["nav"]);
   const catalog = useNavCatalog();
   const switcher = useProfileSwitcher();
-  // Le nom seul : l'entrée des réglages porte l'engrenage, la photo du profil
-  // est sur « Changer de profil ».
-  const userName = usePairedAccount().name ?? "";
+  const { name, portraitUrl } = usePairedAccount();
+  const userName = name ?? "";
 
   const hints = useMemo<NavHint[]>(
     () =>
@@ -66,9 +64,11 @@ export function useNavEntries({ previewOrder = null, moving = false }: NavEntrie
         label: userName || t("preferences"),
         caption: userName ? t("railProfile") : undefined,
         icon: "settings",
+        // Le portrait de qui regarde ; sans image, son initiale sur sa couleur.
+        portrait: userName ? { uri: portraitUrl ?? undefined, color: switcher?.current?.color ?? null } : null,
       },
       switcher,
       hints,
     };
-  }, [t, catalog, previewOrder, userName, switcher, hints]);
+  }, [t, catalog, previewOrder, userName, portraitUrl, switcher, hints]);
 }
