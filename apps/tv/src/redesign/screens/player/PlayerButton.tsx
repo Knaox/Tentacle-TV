@@ -68,7 +68,7 @@ function Face({ icon, text, floating = false, countdown, focused }: PlayerButton
     <View style={[styles.face, round, text ? styles.labelled : { width: height }, { height, backgroundColor: ground }]}>
       {/* Plein pour ce qui agit sur la lecture, au trait pour ce qui ouvre un volet. */}
       {icon ? <Icon name={icon} size={text ? 34 : 36} color={color} filled={!text || floating} /> : null}
-      {text ? <Text style={[styles.label, { color }]} numberOfLines={1}>{text}</Text> : null}
+      {text ? <Text style={[styles.label, !floating && styles.tight, { color }]} numberOfLines={1}>{text}</Text> : null}
       {countdown ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, styles.clip]}>
           <CountdownLine remaining={countdown.remaining} total={countdown.total} />
@@ -81,7 +81,8 @@ function Face({ icon, text, floating = false, countdown, focused }: PlayerButton
 const styles = StyleSheet.create({
   face: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14 },
   labelled: { paddingHorizontal: 34 },
-  // La boîte d'un texte s'arrondit au point du dessus : ce point se rend, sinon il pousse toute la rangée.
-  label: { ...fonts.text[650], fontSize: 28, marginRight: -1 },
+  label: { ...fonts.text[650], fontSize: 28 },
+  // La boîte d'un texte s'arrondit au point du dessus : dans la rangée, ce point se rend, sinon il pousse les autres.
+  tight: { marginRight: -1 },
   clip: { overflow: "hidden" },
 });
