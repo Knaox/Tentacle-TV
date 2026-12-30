@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { PREVIEW_ZONE_FADE } from "@tentacle-tv/tv-core";
 import { motionTo } from "../motion/motion";
+import { useStill } from "../motion/stillness";
 import { useSectionPassed } from "../openRow/pageSections";
 import { SCENE } from "./sceneLayout";
 import { SCENE_DRIFT, SCENE_PARALLAX } from "./sceneMotion";
@@ -64,19 +65,21 @@ const SceneImage = memo(function SceneImage({ layer, item, opacity, leaving, pas
   onSettled: (layer: SceneLayerIndex, key: string) => void;
 }) {
   const reduced = useReducedMotion();
+  // Sous l'ouverture du démarrage, l'image est posée sans fondu ; elle ne dérive qu'une fois vue.
+  const still = useStill();
   const { key, uri } = item;
   const drift = useSharedValue(SCENE_DRIFT && !reduced ? 0 : 1);
   const arrival = useSharedValue(posed ? 0 : 1);
   const arriving = useRef(posed);
   const settled = useCallback(() => {
-    if (arriving.current) arrival.value = motionTo(1, PREVIEW_ZONE_FADE.backdropMs, reduced);
+    if (arriving.current) arrival.value = motionTo(1, PREVIEW_ZONE_FADE.backdropMs, reduced || still);
     arriving.current = false;
     onSettled(layer, key);
-  }, [arrival, reduced, onSettled, layer, key]);
+  }, [arrival, reduced, still, onSettled, layer, key]);
   useEffect(() => {
-    if (!SCENE_DRIFT || reduced) return;
+    if (!SCENE_DRIFT || reduced || still) return;
     drift.value = withTiming(1, { duration: SCENE_DRIFT.ms, easing: Easing.bezier(...SCENE_DRIFT.curve) });
-  }, [drift, reduced]);
+  }, [drift, reduced, still]);
   const face = useAnimatedStyle(() => {
     const shown = opacity.value * arrival.value * (1 - passed.value) * (leaving ? 1 - leaving.value : 1);
     if (!SCENE_DRIFT) return { opacity: shown };

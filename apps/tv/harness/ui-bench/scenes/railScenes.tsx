@@ -18,7 +18,6 @@ import type { BenchScene } from "./types";
  * `--lang=fr,en` pour les deux langues.
  */
 
-const t = (key: string) => i18n.t(key) as string;
 const MANY = 15;
 
 const ACCESSORY: NavAccessory = { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock label="Mes demandes" count={2} /> };

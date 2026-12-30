@@ -26,12 +26,11 @@ export function PageRows<T extends { key: string }>({ rows, firstRank, limit, he
   const total = rows.length;
   const forced = useForcedFocusKey();
   const ranks = useSectionRanks();
-  const [window, setWindow] = useState(() => {
-    // Au banc, le focus figé peut viser une rangée lointaine : elle est montée d'emblée.
-    const aimed = forced ? rows.findIndex((row) => forced.startsWith(`${row.key}:`)) : -1;
-    return rowWindowAt(null, aimed, total);
-  });
+  const [followed, setWindow] = useState(() => rowWindowAt(null, -1, total));
   useEffect(() => ranks?.((rank) => setWindow((before) => rowWindowAt(before, rank - firstRank, total))), [ranks, firstRank, total]);
+  // Au banc, le focus figé peut viser une rangée lointaine, et change sans que la page se remonte.
+  const aimed = forced ? rows.findIndex((row) => forced.startsWith(`${row.key}:`)) : -1;
+  const window = aimed < 0 ? followed : rowWindowAt(null, aimed, total);
   // Des rangées arrivées après l'ouverture de la page : la fenêtre s'y étend sans attendre le focus.
   const shown = window.end < Math.min(total - 1, 2) ? rowWindowAt(window, -1, total) : window;
   return (

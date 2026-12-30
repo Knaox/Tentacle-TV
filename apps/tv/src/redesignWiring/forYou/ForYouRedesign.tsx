@@ -68,7 +68,8 @@ export function ForYouRedesign({ navigation }: Props) {
   if (models.scene) lastScene.current = models.scene;
   const scene = lastScene.current;
   const titles = scene ?? NO_TITLES;
-  const index = useStripIndex(focus, titles.length);
+  const ids = useMemo(() => titles.map(({ item }) => item.Id), [titles]);
+  const { index, returnKey } = useStripIndex(focus, ids);
   const strip = useMemo(() => titles.map(({ item }) => stripItemOf(client, item, false)), [titles, client]);
   const current = titles[index];
   const hero = useMemo(
@@ -121,7 +122,7 @@ export function ForYouRedesign({ navigation }: Props) {
   const firstShelf = models.shelves[0];
   const entryKey = forYouEntryKey({ status: status ? { withAction: !!status.primary } : null, hasHero: hero !== null, firstShelfKey: firstShelf?.key ?? null });
   // Ses étagères reviennent au début : hors de l'écran, et par Retour.
-  const screen = useRedesignScreen({ railKey: "Recommendations", entryKey, focus, rewindRows: true });
+  const screen = useRedesignScreen({ railKey: "Recommendations", entryKey, focus, rewindRows: true, onReturn: returnKey });
   // HAUT depuis la 1re carte de la 1re étagère : la puce du filtre, où qu'elle soit (décision du 17/10).
   useSectionHead(focus, firstShelf ? `section:${firstShelf.key}` : null, filter ? FOR_YOU_FILTER_KEY : null);
 

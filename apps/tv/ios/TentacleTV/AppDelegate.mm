@@ -20,10 +20,11 @@
   return [super application:application didFinishLaunchingWithOptions:launchOptions];
 }
 
-// L'écran de lancement reste à l'écran jusqu'au premier rendu de React, puis
-// s'efface en fondu (0,25 s) sur le démarrage (`BootView`), qui en reprend la
-// mascotte au même endroit. Sans lui, la vue racine restait NOIRE le temps de
-// charger le JS : un trou entre le lancement et l'app.
+// L'écran de lancement reste à l'écran jusqu'au premier rendu de React. Sans
+// lui, la vue racine restait NOIRE le temps de charger le JS : un trou entre le
+// lancement et l'app. Il se retire aussitôt, sans fondu : la première image de
+// React est la même encre, et le fondu d'avant (0,25 s d'attente, 0,25 s de
+// fondu) couvrait l'arrivée de la mascotte.
 - (void)customizeRootView:(RCTRootView *)rootView
 {
   [super customizeRootView:rootView];
@@ -32,6 +33,7 @@
   loadingView.frame = rootView.bounds;
   loadingView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
   rootView.loadingView = loadingView;
+  rootView.loadingViewFadeDuration = 0;
 }
 
 - (NSURL *)sourceURLForBridge:(RCTBridge *)bridge

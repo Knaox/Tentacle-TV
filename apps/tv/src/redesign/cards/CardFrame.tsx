@@ -58,7 +58,7 @@ export const CardFrame = memo(function CardFrame({ width, height, radius, focuse
   const growth = FOCUS_SCALE_OFF ? 0 : CARD_FOCUS_SCALE - 1;
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + growth * p.value) * pressScale(pressed ? pressed.value : 0) }] }));
   const { bg2 } = useSkin();
-  const shape = { width, height, borderRadius: radius };
+  const shape = { width, height, borderRadius: radius, borderCurve: "circular" as const };
   return (
     <Animated.View style={[shape, lift]}>
       <View style={[shape, styles.clip, bare ? null : { backgroundColor: bg2 }]}>

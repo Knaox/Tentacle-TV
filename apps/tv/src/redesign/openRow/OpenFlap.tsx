@@ -27,8 +27,9 @@ const MIN_TEXT = 22;
 /** L'interligne du résumé, et celui du reste. */
 const LEADING = { text: 1.38, line: 1.42 } as const;
 const MAX_LINES = 4;
-/** Les lignes du titre, avant de rapetisser. */
+/** Les lignes du titre, avant de rapetisser ; ici plus serré qu'un titre de rangée (0,98 au lieu de 1,05). */
 const TITLE_LINES = 2;
+const TITLE_TIGHTER = 0.07;
 
 export const OpenFlap = memo(function OpenFlap({ card, width, height }: { card: CardModel; width: number; height: number }) {
   const { ink2, ink3, key } = useSkin();
@@ -50,7 +51,7 @@ export const OpenFlap = memo(function OpenFlap({ card, width, height }: { card: 
   const facts = card.facts ?? card.subtitle;
   return (
     <View style={[styles.flap, { width, height }]}>
-      <DisplayTitle width={inner} max={titleMax} lines={TITLE_LINES}>{title}</DisplayTitle>
+      <DisplayTitle width={inner} max={titleMax} lines={TITLE_LINES} style={{ marginBottom: -Math.round(titleMax * TITLE_TIGHTER) }}>{title}</DisplayTitle>
       <View>
         {reason ? <Text style={[styles.reason, line, { color: key }]} numberOfLines={2}>{reason}</Text> : null}
         {facts ? <Text style={[styles.facts, line, { color: ink3 }]} numberOfLines={2}>{facts}</Text> : null}

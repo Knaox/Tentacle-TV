@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useState } from
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { OPEN_CARD_MOTION, OPEN_CARD_PAST_OPACITY, previewZoneWatchingMs, type OpenCardMetrics } from "@tentacle-tv/tv-core";
+import { FocusSheen, useSheenPass } from "../cards/CardFocusDressing";
 import { CardShell } from "../cards/CardShell";
 import type { CardModel } from "../cards/cardTypes";
 import { useCardFocused } from "../cards/useCardFocused";
@@ -77,6 +78,7 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
     transform: [{ translateX: shift.value * delta }],
   }));
   const lift = useFocusProgress(focused);
+  const light = useSheenPass(focused);
   const poster = useAnimatedStyle(() => ({ opacity: open.value < HANDOVER ? 1 : 0, transform: liftAt(lift.value, width + delta * open.value) }));
   const body = useAnimatedStyle(() => ({ transform: liftAt(lift.value, width + delta * open.value) }));
   const { bg2 } = useSkinColors(useMemo(() => skinOfPalette(card.palette), [card.palette]));
@@ -93,12 +95,13 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
         frame={
           <Animated.View style={[styles.poster, { width, height, borderRadius: posterRadius, backgroundColor: bg2 }, poster]}>
             <OpenPoster card={card} width={width} height={height} focused={focused} />
+            {focused ? <FocusSheen width={width} height={height} pass={light} /> : null}
           </Animated.View>
         }
       >
         {visual || focused ? (
           <Animated.View pointerEvents="none" style={[styles.body, { width: openWidth, height }, body]}>
-            {visual ? <WatchedVisual card={card} metrics={metrics} open={open} focused={focused} /> : null}
+            {visual ? <WatchedVisual card={card} metrics={metrics} open={open} light={light} focused={focused} /> : null}
             {focused ? <View style={{ width, height }}><OpenFrame metrics={metrics} open={open} /></View> : null}
           </Animated.View>
         ) : null}
@@ -108,7 +111,7 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
 });
 
 /** La carte ouverte, abonnée à la bande-annonce de sa page — elle seule : ses voisines ne se redessinent pas quand une vidéo paraît. */
-function WatchedVisual({ card, metrics, open, focused }: { card: CardModel; metrics: OpenCardMetrics; open: SharedValue<number>; focused: boolean }) {
+function WatchedVisual({ card, metrics, open, light, focused }: { card: CardModel; metrics: OpenCardMetrics; open: SharedValue<number>; light: SharedValue<number>; focused: boolean }) {
   const reduced = useReducedMotion();
   const watch = useSharedValue(0);
   const surface = useStageSurface(card.id);
@@ -118,7 +121,7 @@ function WatchedVisual({ card, metrics, open, focused }: { card: CardModel; metr
     const watched = surface === "watching";
     watch.value = motionTo(watched ? 1 : 0, previewZoneWatchingMs(watched, surface !== "away"), reduced);
   }, [surface, watch, reduced]);
-  return <OpenVisual card={card} metrics={metrics} open={open} watch={watch} focused={focused} />;
+  return <OpenVisual card={card} metrics={metrics} open={open} light={light} watch={watch} focused={focused} />;
 }
 
 /**
@@ -155,6 +158,6 @@ function useOpened(focused: boolean, focusKey: string, opened: SharedValue<numbe
 
 const styles = StyleSheet.create({
   front: { zIndex: 10 },
-  poster: { overflow: "hidden", transformOrigin: "0% 50%" },
+  poster: { overflow: "hidden", borderCurve: "circular", transformOrigin: "0% 50%" },
   body: { position: "absolute", left: 0, top: 0, transformOrigin: "0% 50%" },
 });

@@ -102,7 +102,7 @@ export function HomeRedesign({ navigation, route }: Props) {
   const entryKey = homeEntryKey({ failed, loading, empty, hasHero: hero.hero !== null, firstRowKey: home.rows[0]?.key ?? null });
 
   // Ses rangées reviennent au début : hors de l'écran, au changement de page, et par Retour.
-  const screen = useRedesignScreen({ railKey: "Home", entryKey, focus, rewindRows: true });
+  const screen = useRedesignScreen({ railKey: "Home", entryKey, focus, rewindRows: true, onReturn: hero.returnKey });
   // La pastille du filtre, TÊTE de sa rangée comme dans « Pour vous » : BAS y mène à la première
   // carte, HAUT depuis elle à la pastille, où que la longueur du titre la pose.
   useSectionHead(focus, filter && filterRowKey ? `section:${filterRowKey}` : null, filter ? HOME_FILTER_KEY : null);

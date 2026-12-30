@@ -5,6 +5,7 @@ import {
   HERO_SOURCE_WAIT_MS,
   heroItemsFrom,
   heroModeOf,
+  heroResumesFrom,
   heroSourceFor,
   type HeroInputs,
   type HeroMode,
@@ -31,7 +32,8 @@ function settledList(query: { data?: MediaItem[]; isError: boolean }): MediaItem
  * Les seuls titres qui ANNONCENT une image (shared `hasHeroImage`, la règle du
  * web et du mobile) : Jellyfin 10.11 ignore `HasBackdrop` dans la sélection
  * (mesuré), et un titre sans image laissait un héros sans décor. Une source
- * qui n'en garde aucun cède la place au repli de tv-core.
+ * qui n'en garde aucun cède la place au repli de tv-core. Les reprises, elles,
+ * restent toutes (`heroResumesFrom`).
  */
 function withImage(list: readonly MediaItem[] | undefined): MediaItem[] | undefined {
   if (!list) return undefined;
@@ -50,7 +52,7 @@ export function useHeroSources(): HeroSources {
   const mode = heroModeOf(layoutQuery.data, layoutQuery.isError);
   const resumeList = settledList(useResumeItems());
   const featuredList = settledList(useFeaturedItems());
-  const resume = useMemo(() => withImage(resumeList), [resumeList]);
+  const resume = useMemo(() => heroResumesFrom(resumeList, hasHeroImage), [resumeList]);
   const featured = useMemo(() => withImage(featuredList), [featuredList]);
 
   const fixedId = mode === "fixed" ? (layoutQuery.data?.heroFixedItemId ?? undefined) : undefined;

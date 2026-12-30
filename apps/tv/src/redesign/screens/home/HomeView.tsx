@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { HOME_LOADING_KEY, openPageBottomRoom, type OpenCardMetrics } from "@tentacle-tv/tv-core";
+import { HOME_LOADING_KEY, OPEN_PAGE, openPageBottomRoom, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../cards/cardTypes";
 import { Chip } from "../../controls/Chip";
 import { FocusTarget } from "../../focus/FocusTarget";
@@ -20,6 +20,7 @@ import { useWideRowHeight, WideRowSection } from "../../openRow/WideRowSection";
 import { useRowRewindPort } from "../../rows/rowRewindPort";
 import { RowStageProvider } from "../../rows/rowStage";
 import { ScreenReveal } from "../../motion/ScreenReveal";
+import { useRowsUnderOpening } from "../../motion/useRowsUnderOpening";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 import { useForcedFocusReveal } from "../shared/useForcedFocusReveal";
 
@@ -77,12 +78,14 @@ export const HomeView = memo(function HomeView({
 }: HomeViewProps) {
   const { t } = useTranslation();
   const loadingLabel = t("common:loading");
-  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal();
+  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal(undefined, OPEN_PAGE.anchorTop);
   const rewind = useRowRewindPort();
   const metrics = useOpenCardMetrics();
   const wideHeight = useWideRowHeight();
   // La scène d'abord, puis les rangées, une par image.
-  const limit = useRowsAfterScene({ shown: !status && !holdFocus, scene: hero !== null, rows: rows.length });
+  const released = useRowsAfterScene({ shown: !status && !holdFocus, scene: hero !== null, rows: rows.length });
+  // Sous l'ouverture du démarrage, celle qui affleure seulement ; les autres une fois l'ouverture partie.
+  const limit = Math.min(released, useRowsUnderOpening(rows.length));
   const scrollContent = useMemo(() => ({ paddingTop: hero ? 0 : SCENE.bareTop, paddingBottom: openPageBottomRoom(metrics) }), [hero, metrics]);
   const heightOf = useCallback((row: HomeRowModel) => (row.variant === "poster" ? metrics.rowHeight : wideHeight), [metrics, wideHeight]);
   const handleScroll = useCallback(
