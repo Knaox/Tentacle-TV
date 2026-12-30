@@ -55,17 +55,17 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `theme/tokens.ts` | `colors` (la peau de la marque, pour une feuille de style écrite une fois), `fonts`, `text` (`d0` à `d3`, `body`, `meta`, `small`, `button`), `stage` |
 | `text/DisplayTitle` | UN titre en condensée, sur une ou plusieurs lignes : le plus grand corps qui tient, sans couper un mot. `text.d1`… ne servent que sur une ligne (iOS coupe les accents d'un interligne serré). `fitTitle(titre, max, largeur)` rend la taille seule |
 | `list/ListRow` | LA ligne : réglages, listes, choix, profils, saisons (`icon` ou `leading`, `note`, `value`, `checked`, `chevron`, `danger`) |
-| `panel/SidePanel` | LE volet, à droite : tout ce qui se pose par-dessus une page. Il dessine (voile, verre, glissement, la page qui recule) et ne rogne rien ; `Modal`, focus piégé et Retour restent à qui le monte |
+| `panel/SidePanel` | LE volet, à droite : tout ce qui se pose par-dessus une page. Il dessine (voile, verre, glissement, la page qui recule) et ne rogne rien ; `Modal`, focus piégé et Retour restent à qui le monte. Un `ScrollView` posé directement dedans : ses lignes arrivent l'une après l'autre |
 | `scene/SceneArt` | L'image de fond d'une page et son seul voile (`uri`, sinon `posterUri` calée à droite) |
 | `state/StatePage` | Un vide, une panne : le texte à gauche, la mascotte à droite (`crying`) |
-| `focus/FocusFrame` | Le cadre blanc autour d'une image (`radius`, et `focused` ou `progress`) |
+| `focus/FocusFrame` | Le cadre blanc autour d'une image (`radius`, et `focused` ou `progress`) ; il paraît et part d'un coup |
 | `controls/ProgressBar` · `CheckMark` · `KeyHint` | Le pourcentage lu · la coche d'une ligne · « [Maintenir OK] plus d'options » |
 | `render/focusScale` | L'agrandissement du focus : `focusScale(1.07)` rend 1 sur Android TV |
 | `focus/FocusTarget` | Le seul Pressable : `focusKey`, `onPress`, `onLongPress`, `onFocusChange`, enfant `(focused) => …` |
 | `focus/FocusGroup` | Un groupe nommé (`focusKey`) : une View tant que l'intégration ne lui donne pas de conteneur (`focusBinding`) |
 | `focus/useFocusProgress` | 0 → 1 au focus (Reanimated), pour les styles animés — le mouvement du focus par défaut, un préréglage ou une durée sinon |
 | `motion/PageBody` | LE CORPS d'une page, sans sa barre : la barre le pousse (`pushed`), un volet le fait reculer. `NavRail` se pose après lui |
-| `motion/ArrivalPage` · `ArrivalArt` · `useRiseDelay` | La racine d'une page qu'on OUVRE : l'image de la carte s'y envole, et y retourne (`FocusTarget`, prop `flight` ; retour natif : `TentaclePageFlight.m`) |
+| `motion/ArrivalPage` · `ArrivalArt` · `useRiseDelay` | La racine d'une page qu'on OUVRE : l'image de la carte s'y envole, et y retourne (`FocusTarget`, prop `flight` ; retour natif : `TentaclePageFlight.m`). `veil` : le voile de l'image, qui vole avec elle |
 | `motion/rise` | `RiseGroup`, `Rise` : les morceaux d'un contenu montent l'un après l'autre, sur une seule horloge |
 | `motion/tilt` | `TILT_MARK` : l'image se penche quand le focus y arrive (Apple TV, natif) |
 | `focus/FocusAnchor` | Ce qui tient le focus quand une page n'a encore rien à viser |

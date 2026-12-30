@@ -17,7 +17,8 @@
 //    elle rentre. Tout se joue ici, par Core Animation : React a déjà démonté
 //    la page, ses vues ne bougent plus.
 //  - `page` ou `page:hold` seul, au retour : la page descend de quelques points
-//    en s'effaçant.
+//    en s'effaçant. De même si la carte n'est plus à sa place (rangée relue,
+//    titre retiré, page défilée) : jamais une image vers un cadre vide.
 //
 //  Sans aucun de ces repères, ou animations réduites : le fondu de la pile.
 //
@@ -36,6 +37,8 @@ static NSString *const kArt = @"page:art:";
 /// Le fond de la page se ferme en 340 ms (`ArrivalPage`, GROUND_MS) ; ensuite, rien de celle d'avant ne se voit.
 static const NSTimeInterval kHoldDuration = 0.34;
 static const NSTimeInterval kFlightDuration = 0.38;
+/// Les derniers instants du retour : l'image s'efface sur la vraie carte, dont les coins sont ronds.
+static const NSTimeInterval kLandDuration = 0.06;
 static const NSTimeInterval kLeaveDuration = 0.22;
 static const CGFloat kLeaveDrop = 26;
 
@@ -100,6 +103,29 @@ static CGRect TentacleBox(NSString *mark)
   return CGRectMake(parts[0].doubleValue, parts[1].doubleValue, parts[2].doubleValue, parts[3].doubleValue);
 }
 
+/// La carte est toujours là : une image, à l'écran, à la place et à la taille notées au départ — à l'agrandissement du
+/// focus près.
+static BOOL TentacleHasCard(UIView *page, CGRect box)
+{
+  NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:page];
+  for (NSUInteger i = 0; i < queue.count; i++) {
+    UIView *view = queue[i];
+    if ([view isKindOfClass:UIImageView.class] && ((UIImageView *)view).image != nil) {
+      CGRect at = [view convertRect:view.bounds toView:page];
+      BOOL near = fabs(CGRectGetMidX(at) - CGRectGetMidX(box)) < 24 && fabs(CGRectGetMidY(at) - CGRectGetMidY(box)) < 24;
+      if (near && fabs(at.size.height - box.size.height) < box.size.height * 0.2) {
+        return YES;
+      }
+    }
+    for (UIView *child in view.subviews) {
+      if (!child.hidden && child.alpha > 0.01) {
+        [queue addObject:child];
+      }
+    }
+  }
+  return NO;
+}
+
 static UIViewPropertyAnimator *TentacleRun(NSTimeInterval duration, CGPoint c1, CGPoint c2, dispatch_block_t changes)
 {
   UICubicTimingParameters *curve = [[UICubicTimingParameters alloc] initWithControlPoint1:c1 controlPoint2:c2];
@@ -131,14 +157,24 @@ static const CGPoint kBack1 = {0.4, 0}, kBack2 = {0.2, 1};
   if (page == nil) {
     return 0;
   }
-  return [self artIn:page] != nil ? kFlightDuration : kLeaveDuration;
+  return [self artIn:page landingIn:to] != nil ? kFlightDuration : kLeaveDuration;
 }
 
-+ (UIView *)artIn:(UIView *)page
+/// L'image de la page qu'on quitte, si elle a une carte où rentrer. Seule une page venue d'une carte
+/// (`page:hold`) en a une : ailleurs, on ne parcourt rien.
++ (UIView *)artIn:(UIView *)page landingIn:(UIView *)to
 {
-  return TentacleMarked(page, ^BOOL(NSString *mark) {
+  if (![page.nativeID isEqualToString:kHold]) {
+    return nil;
+  }
+  UIView *art = TentacleMarked(page, ^BOOL(NSString *mark) {
     return [mark hasPrefix:kArt];
   });
+  if (art == nil) {
+    return nil;
+  }
+  CGRect box = TentacleBox(art.nativeID);
+  return !CGRectIsNull(box) && TentacleHasCard(to, box) ? art : nil;
 }
 
 /// Joue le passage et le termine. À n'appeler que si `durationFrom:to:push:` a rendu une durée.
@@ -173,7 +209,7 @@ static const CGPoint kBack1 = {0.4, 0}, kBack2 = {0.2, 1};
 
   [container insertSubview:to belowSubview:from];
   UIView *page = TentaclePageRoot(from);
-  UIView *art = [self artIn:page];
+  UIView *art = [self artIn:page landingIn:to];
   UIImageView *shown = art == nil ? nil : TentacleShownImage(art);
   CGRect box = art == nil ? CGRectNull : TentacleBox(art.nativeID);
   if (shown == nil || CGRectIsNull(box)) {
@@ -212,6 +248,12 @@ static const CGPoint kBack1 = {0.4, 0}, kBack2 = {0.2, 1};
   UIViewPropertyAnimator *flight = TentacleRun(kFlightDuration, kBack1, kBack2, ^{
     flying.frame = box;
   });
+  UIViewPropertyAnimator *land = [[UIViewPropertyAnimator alloc] initWithDuration:kLandDuration
+                                                                            curve:UIViewAnimationCurveLinear
+                                                                       animations:^{
+                                                                         flying.alpha = 0;
+                                                                       }];
+  [land startAnimationAfterDelay:kFlightDuration - kLandDuration];
   [flight addCompletion:^(UIViewAnimatingPosition position) {
     [ground removeFromSuperview];
     [flying removeFromSuperview];

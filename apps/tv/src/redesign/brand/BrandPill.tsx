@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { FocusFrame } from "../focus/FocusFrame";
 import { PlayGradient } from "./PlayGradient";
@@ -17,21 +17,13 @@ export const BrandPill = memo(function BrandPill({ progress, radius, children }:
   radius: number;
   children: ReactNode;
 }) {
-  const round = { borderRadius: radius };
   return (
     <View>
-      <View style={[styles.body, round]}>
-        {/* L'arrondi posé AUSSI sur le dégradé : Android ne rogne pas un
-            LinearGradient enfant d'un parent arrondi sans fond — la pilule
-            sortait à angles droits (constaté à l'émulateur). */}
-        <PlayGradient style={round} />
-        {children}
-      </View>
+      {/* L'arrondi est celui du dégradé, jamais une découpe autour de lui : elle coûtait une surface par bouton de
+          lecture (et Android ne l'appliquait pas). */}
+      <PlayGradient style={{ borderRadius: radius }} />
+      {children}
       <FocusFrame progress={progress} radius={radius} />
     </View>
   );
-});
-
-const styles = StyleSheet.create({
-  body: { overflow: "hidden" },
 });
