@@ -98,6 +98,7 @@ export function benchNav(data: BenchData, activeKey: string, options: BenchNavOp
       label: profile?.name ?? t("nav:preferences"),
       caption: profile?.name ? t("nav:railProfile") : undefined,
       icon: "settings",
+      portrait: profile ? { uri: profile.image ? data.imageFile(profile.image) : undefined, color: null } : null,
     },
     activeKey,
     expanded: options.expanded ?? false,

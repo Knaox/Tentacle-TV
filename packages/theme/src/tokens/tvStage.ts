@@ -53,20 +53,20 @@ export const TV_TYPE = {
 export const TV_STAGE = {
   /** Marge de sécurité : texte et éléments focalisables seulement. */
   safe: { x: 96, y: 54 },
-  /** La navigation (Apple TV) : des capsules qui épousent leur contenu —
-   *  repliée, une bande d'icônes en pilule ; ouverte, la largeur du texte le
-   *  plus long, entre `minExpandedWidth` et `expandedWidth`. */
+  /** La barre (« Mue TV », `.rail` de l'artefact) : repliée, la colonne des
+   *  icônes nues ; ouverte, un panneau haut comme l'écran, à la largeur du texte
+   *  le plus long, entre `minExpandedWidth` et `expandedWidth`. */
   nav: {
-    left: 44,
-    top: 40,
-    bottom: 40,
-    collapsedWidth: 88,
-    minExpandedWidth: 300,
-    expandedWidth: 380,
-    radius: 44,
+    left: 24,
+    top: 24,
+    bottom: 24,
+    collapsedWidth: 120,
+    minExpandedWidth: 420,
+    expandedWidth: 500,
+    radius: 40,
     itemHeight: 64,
     itemRadius: 24,
-    icon: 28,
+    icon: 32,
   },
   /** Où commence le contenu : après la navigation repliée. */
   contentLeft: 168,

@@ -33,8 +33,8 @@ function RequestsStandIn() {
     <NavItem
       itemKey="Requests"
       label={english ? "My requests" : "Mes demandes"}
-      caption={english ? "2 in progress" : "2 en cours"}
-      icon="clock"
+      badge="2"
+      icon="hourglass"
       active={false}
     />
   );

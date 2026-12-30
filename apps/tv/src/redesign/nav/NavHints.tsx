@@ -5,7 +5,7 @@ import { NavLegend, type NavHint } from "./NavLegend";
 import { MARGIN_BOTTOM, listEntryCenter, profileCenter, type NavLayout } from "./navGeometry";
 
 /**
- * Les ASTUCES du rail ouvert, à droite des capsules — jamais focalisables,
+ * Les ASTUCES du rail ouvert, à droite du panneau — jamais focalisables,
  * aucune place prise dans la colonne :
  *
  * - pendant un DÉPLACEMENT, la bulle de ses touches (`NavLegend`) ;
@@ -16,7 +16,7 @@ import { MARGIN_BOTTOM, listEntryCenter, profileCenter, type NavLayout } from ".
  */
 
 /** L'écart entre le rail ouvert et ce qui se pose à sa droite. */
-export const HINTS_GAP = 20;
+export const HINTS_GAP = 24;
 
 export interface NavHintsProps {
   /** Les touches du déplacement en cours. */
@@ -47,7 +47,7 @@ export const NavHints = memo(function NavHints(props: NavHintsProps) {
           key={organize.entryKey}
           icon="circleDot"
           label={organize.label}
-          center={listEntryCenter(layout, organizeIndex)}
+          center={listEntryCenter(organizeIndex)}
           left={left}
           scrollY={listScroll}
         />

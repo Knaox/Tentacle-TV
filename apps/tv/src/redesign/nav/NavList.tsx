@@ -12,14 +12,14 @@ import Animated, {
 import { railMaxOffset, railRevealOffset } from "@tentacle-tv/tv-core";
 import { useForcedFocusKey } from "../focus/focusPreview";
 import { useNavFrame } from "./navFrame";
-import { FADE_DISTANCE, ITEM_INSET, PITCH, listGeometry } from "./navGeometry";
+import { FADE_DISTANCE, PAD_X, PITCH, listGeometry } from "./navGeometry";
 import { NavItem, type NavItemMode } from "./NavItem";
 import type { NavEntry } from "./NavRail";
 import { NavScrollIndicator } from "./NavScrollIndicator";
 
 /**
  * La liste de la navigation, sous Rechercher : haute comme ses entrées tant
- * qu'elles tiennent (le bloc des pages les épouse) ; au-delà — vingt
+ * qu'elles tiennent ; au-delà — vingt
  * bibliothèques et plus — elle DÉFILE en suivant le focus, taillée pour la
  * télécommande :
  *
@@ -51,8 +51,8 @@ export interface NavListProps {
   entries: NavEntry[];
   /** La hauteur visible de la liste (`navLayout`). */
   viewport: number;
-  /** La largeur du rail ouvert : l'indicateur s'y cale. */
-  expandedWidth: number;
+  /** Toutes les entrées ne tiennent pas : l'indicateur de position paraît. */
+  scrolls: boolean;
   activeKey: string;
   heldKey?: string | null;
   movingKey?: string | null;
@@ -70,7 +70,7 @@ const IN_FLIGHT_MS = 450;
 
 export const NavList = memo(function NavList(props: NavListProps) {
   const { entries, viewport, activeKey, heldKey, movingKey, onFocusChange } = props;
-  const { expanded, openness } = useNavFrame();
+  const { expanded } = useNavFrame();
   const count = entries.length;
   const G = useMemo(() => listGeometry(viewport), [viewport]);
   const max = railMaxOffset(count, G);
@@ -154,7 +154,7 @@ export const NavList = memo(function NavList(props: NavListProps) {
 
   return (
     <>
-      <NavScrollIndicator count={count} geometry={G} expandedWidth={props.expandedWidth} openness={openness} scrollY={scrollY} />
+      {props.scrolls ? <NavScrollIndicator count={count} geometry={G} scrollY={scrollY} /> : null}
       <Animated.ScrollView
         ref={scrollRef}
         style={[styles.list, { height: viewport }]}
@@ -228,5 +228,5 @@ const PADS = listGeometry(0);
 
 const styles = StyleSheet.create({
   list: { position: "absolute", left: 0, right: 0, top: 0 },
-  content: { paddingTop: PADS.padTop, paddingBottom: PADS.padBottom, paddingLeft: ITEM_INSET, gap: PITCH - PADS.item, alignItems: "flex-start" },
+  content: { paddingTop: PADS.padTop, paddingBottom: PADS.padBottom, paddingLeft: PAD_X, gap: PITCH - PADS.item, alignItems: "flex-start" },
 });
