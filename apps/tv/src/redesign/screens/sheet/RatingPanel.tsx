@@ -68,7 +68,7 @@ export const RatingPanel = memo(function RatingPanel({
           <Text style={[styles.label, { color: skin.ink }]}>{t("reco:yourRating")}</Text>
           <Text style={[text.d2, styles.big, { color: skin.ink }]}>{big}</Text>
         </View>
-        <RatingStars score={reading.stars} size={50} gap={10} fill={skin.key} outline={skin.fill2} dim={reading.dim} />
+        <RatingStars score={reading.stars} size={64} gap={14} fill={skin.key} outline={skin.fill2} dim={reading.dim} />
         <Text style={[styles.line, { color: reading.line === "remove" ? DANGER_INK : skin.ink2 }]} numberOfLines={1}>{line}</Text>
       </View>
       <RatingRuler current={current} pending={pending} aim={aim} width={width} onAim={onAim} onRate={onRate} />
@@ -82,11 +82,11 @@ export const RatingPanel = memo(function RatingPanel({
 });
 
 const styles = StyleSheet.create({
-  block: { paddingHorizontal: 20, gap: 12, alignItems: "flex-start" },
+  block: { paddingHorizontal: 20, gap: 14, alignItems: "flex-start" },
   head: { alignSelf: "stretch", minHeight: 62, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   label: { ...fonts.bold, fontSize: 28, lineHeight: 40 },
   big: { fontVariant: ["tabular-nums"] },
-  line: { ...fonts.semibold, fontSize: 25, lineHeight: 34, minHeight: 34, marginBottom: 8 },
-  hint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, marginTop: 6 },
+  line: { ...fonts.semibold, fontSize: 27, lineHeight: 36, minHeight: 36, marginBottom: 14 },
+  hint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, marginTop: 10 },
   hintText: { ...fonts.medium, fontSize: 23, lineHeight: 30, marginLeft: 8 },
 });

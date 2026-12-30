@@ -38,6 +38,9 @@ export type { SheetActionKind, SheetActionModel, SheetHeaderModel, SheetRatingMo
  *   et glyphes basculent sous les yeux), la fiche, le refus, la demande ;
  *   `onRate(note | null)` : 1 à 10, ou retirer la note.
  *
+ * Le contenu occupe TOUTE la hauteur du volet, ses blocs à écarts égaux : pas
+ * de bas vide, où l'on chercherait d'autres lignes.
+ *
  * Mouvement : le volet glisse depuis la droite sous son voile (`SidePanel`) ;
  * `closing` joue la sortie, plus brève, puis `onClosed` : c'est alors
  * seulement que le câblage retire la `Modal`, présentée sans animation système.
@@ -97,5 +100,5 @@ export const ActionSheetView = memo(function ActionSheetView({
 });
 
 const styles = StyleSheet.create({
-  stack: { gap: 40 },
+  stack: { flex: 1, justifyContent: "space-evenly" },
 });
