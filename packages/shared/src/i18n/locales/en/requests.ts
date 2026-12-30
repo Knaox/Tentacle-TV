@@ -49,4 +49,7 @@ export default {
   seasonsSubmitIdle: "Request",
   // The TV « My requests » page, under its heading.
   panelNote: "The poster gets its colours back as the title arrives.",
+  // Sous le titre d'une demande que personne n'a encore validée, et ce que dit OK sur une demande (TV).
+  notValidated: "Not approved yet",
+  willAppear: "The title will show up here as soon as it arrives",
 };

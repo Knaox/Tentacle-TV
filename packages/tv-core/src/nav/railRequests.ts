@@ -1,37 +1,48 @@
-import type { BackLayerSpec } from "./backResolve";
+import { isNavKey } from "./railKeys";
 
 /**
- * Les demandes en cours (Vigie) dans le rail — l'APERÇU au-dessus du profil
- * et sa FENÊTRE « Mes demandes ». Module pur : ce que le focus peut y faire.
+ * « Mes demandes » : une PAGE de la barre (`RAIL_REQUESTS_KEY`), à la manière
+ * de Ma liste — la barre à gauche, son entrée allumée, la liste, et l'affiche
+ * de la ligne visée. Module pur : ce que le focus y fait.
  *
- * - L'aperçu n'est pas une page : pendant le déplacement d'une entrée du
- *   rail, il est infocalisable, comme le profil — rien ne s'y pose.
- * - La fenêtre est en lecture seule ; sa croix en est la SEULE action : elle
- *   prend l'entrée (l'élément du haut, que tvOS choisit dans une Modal), sous
- *   la garde anti-clic fantôme — la fenêtre s'ouvre sous un OK encore
- *   enfoncé. Les lignes ne deviennent focalisables que pour faire défiler une
- *   liste qui dépasse la hauteur de la fenêtre.
- * - Retour la ferme (couche « menu »), le temps de sa sortie compris : une
- *   fois la sortie lancée, la couche se retire.
+ * - Elle n'existe que si une extension sait dire ce que le compte attend (la
+ *   garde, côté câblage) : son entrée ne s'organise pas et ne se pose nulle
+ *   part — pendant le déplacement d'une entrée, elle est infocalisable.
+ * - On y entre par la première demande ; vide, par la sortie de la page vide ;
+ *   tant que la liste se lit, par rien (la barre garde le focus).
+ * - Une ligne se focalise pour montrer son affiche ; OK dit seulement que le
+ *   titre paraîtra là à son arrivée. Une demande arrivée quitte la liste : si
+ *   elle avait le focus, la ligne qui prend sa place le reprend — la dernière,
+ *   si c'était la dernière.
  */
 
-/** La fenêtre montre quatre lignes et demie ; au-delà, la liste défile. */
-export const REQUESTS_VISIBLE_ROWS = 4;
+/** Le préfixe des lignes : `requests:row:<clé>`. */
+export const REQUESTS_ROW_PREFIX = "requests:row:";
 
-/** Les lignes sont focalisables seulement quand la liste dépasse. */
-export function requestsRowsFocusable(count: number): boolean {
-  return count > REQUESTS_VISIBLE_ROWS;
-}
+export const requestRowKey = (key: string): string => `${REQUESTS_ROW_PREFIX}${key}`;
 
-/** L'aperçu est verrouillé pendant le déplacement d'une entrée du rail. */
+/** L'entrée de la barre est verrouillée pendant le déplacement d'une autre. */
 export function requestsDockLocked(moving: boolean): boolean {
   return moving;
 }
 
-/** La croix de la fenêtre est gardée du clic fantôme. */
-export const REQUESTS_CLOSE_GUARDED = true;
+/** L'entrée de la page : la première demande, la sortie de la page vide, ou rien tant qu'elle se lit. */
+export function requestsEntryKey(keys: readonly string[] | null): string | null {
+  if (keys === null) return null;
+  return keys.length > 0 ? requestRowKey(keys[0]) : "empty:primary";
+}
 
-/** La couche du Retour de la fenêtre : active tant que sa sortie n'est pas lancée. */
-export function requestsPanelBackLayers(closing: boolean): BackLayerSpec<"close">[] {
-  return [{ id: "close", kind: "menu", active: !closing, action: "close" }];
+/**
+ * La ligne focalisée vient de quitter la liste (`before` : l'ordre d'avant) :
+ * la clé à réclamer, ou `null` — elle est encore là, ou le focus est ailleurs.
+ */
+export function requestsAfterLeave(state: { before: readonly string[]; after: readonly string[]; lastFocusedKey: string | null }): string | null {
+  const { before, after, lastFocusedKey } = state;
+  if (!lastFocusedKey || isNavKey(lastFocusedKey) || !lastFocusedKey.startsWith(REQUESTS_ROW_PREFIX)) return null;
+  const key = lastFocusedKey.slice(REQUESTS_ROW_PREFIX.length);
+  const index = before.indexOf(key);
+  if (index < 0 || after.includes(key)) return null;
+  // La suivante d'avant qui est encore là, sinon la dernière.
+  const next = before.slice(index + 1).find((candidate) => after.includes(candidate)) ?? after.at(-1);
+  return next === undefined ? requestsEntryKey(after) : requestRowKey(next);
 }

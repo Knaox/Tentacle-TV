@@ -57,7 +57,7 @@ describe("backOutcome / takesBack — la décision d'avance de la plateforme", (
 
 describe("pages du rail et pages poussées", () => {
   it("les pages du rail sont les destinations en onglets", () => {
-    expect([...RAIL_PAGES]).toEqual(["Home", "Recommendations", "Search", "Watchlist", "Favorites", "Settings", "Library"]);
+    expect([...RAIL_PAGES]).toEqual(["Home", "Recommendations", "Search", "Watchlist", "Favorites", "Requests", "Settings", "Library"]);
     expect(isRailPage("Library")).toBe(true);
     expect(isRailPage("SearchBrowse")).toBe(false);
   });

@@ -73,4 +73,7 @@ export default {
   seasonsSubmitIdle: "Demander",
   // La page « Mes demandes » du téléviseur, sous son titre.
   panelNote: "L’affiche reprend ses couleurs à mesure que le titre arrive.",
+  // Sous le titre d'une demande que personne n'a encore validée, et ce que dit OK sur une demande (TV).
+  notValidated: "Pas encore validée",
+  willAppear: "Le titre paraîtra ici dès son arrivée",
 };
