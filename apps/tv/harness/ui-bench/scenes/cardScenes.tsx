@@ -12,11 +12,12 @@ import { PreviewStage } from "../../../src/redesign/previewZone/PreviewStage";
 import { zoneModelOfCard } from "../../../src/redesign/previewZone/zoneModel";
 import { MediaRow } from "../../../src/redesign/rows/MediaRow";
 import { colors } from "../../../src/redesign/theme/tokens";
+import { remainingOf } from "../../../src/redesignWiring/detail/detailModels";
 import { episodeRowSubtitle } from "../../../src/redesignWiring/home/homeSubtitles";
 import { absentSearchCards } from "../data/absentModels";
 import type { BenchData } from "../data/benchData";
 import { filterCatalog, libraryOf } from "../data/libraryModels";
-import { cardOf, remainingLabel, resumeSubtitle, yearOf } from "../data/models";
+import { cardOf, resumeSubtitle, yearOf } from "../data/models";
 import { heroOf } from "../data/screenModels";
 import { DEFAULT_FILTERS } from "../../../src/hooks/libraryCatalogParams";
 import type { BenchScene } from "./types";
@@ -104,7 +105,7 @@ function OpenScene({ data, rows, mode = "details", size = "normal" }: { data: Be
   );
 }
 
-const poster = (data: BenchData) => (item: MediaItem): CardModel => ({ ...cardOf(data, item, yearOf(item)), remaining: remainingLabel(item) });
+const poster = (data: BenchData) => (item: MediaItem): CardModel => ({ ...cardOf(data, item, yearOf(item)), remaining: remainingOf(item, t) });
 const filmsOf = (data: BenchData) => filterCatalog(data, libraryOf(data, "movies")?.id, DEFAULT_FILTERS);
 
 function filmRows(data: BenchData): Row[] {
@@ -117,7 +118,7 @@ function filmRows(data: BenchData): Row[] {
 }
 
 function resumeRows(data: BenchData): Row[] {
-  const resume = data.list("resume").map((item) => ({ ...cardOf(data, item, resumeSubtitle(item), "item"), remaining: remainingLabel(item) }));
+  const resume = data.list("resume").map((item) => ({ ...cardOf(data, item, resumeSubtitle(item), "item"), remaining: remainingOf(item, t) }));
   const next = data.list("nextUp").map((item) => cardOf(data, item, episodeRowSubtitle(item), "item"));
   return [
     { key: "resume", title: t("common:resumeWatching"), cards: resume, okHint: t("cards:okPlay") },
