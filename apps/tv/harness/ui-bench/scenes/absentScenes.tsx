@@ -34,7 +34,6 @@ function sagaProps(data: BenchData, saga: Saga): DetailViewProps {
   });
 }
 
-const BACK = () => undefined;
 const HOLD = () => undefined;
 
 function SagaScene({ data, saga, notice }: { data: BenchData; saga: Saga; notice?: () => NoticeModel }) {
@@ -43,7 +42,7 @@ function SagaScene({ data, saga, notice }: { data: BenchData; saga: Saga; notice
   const shown = useMemo(() => notice?.() ?? null, [notice, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <DetailView {...props} onBack={BACK} onLongPressSagaEntry={HOLD} />
+      <DetailView {...props} onLongPressSagaCard={HOLD} />
       <NoticeToast notice={shown} />
     </>
   );

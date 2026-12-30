@@ -5,8 +5,7 @@ type RouteName = keyof RootStackParamList;
 /**
  * Les routes dont l'écran rend la NAVIGATION (son propre `NavRail`, prop
  * `nav`) : le squelette et l'erreur d'un tel écran la gardent
- * (`ScreenSkeletonRedesign`, `ScreenErrorRedesign`). Les autres — fiche,
- * lecteur, bande-annonce, jumelage, profils — sont plein écran.
+ * (`ScreenSkeletonRedesign`, `ScreenErrorRedesign`). Les autres — lecteur, bande-annonce, jumelage, profils — sont plein écran.
  */
 const ROUTES: readonly RouteName[] = [
   "Settings",
@@ -18,6 +17,7 @@ const ROUTES: readonly RouteName[] = [
   "Requests",
   "SearchBrowse",
   "Search",
+  "MediaDetail",
 ];
 
 export const RAIL_ROUTES: ReadonlySet<string> = new Set<string>(ROUTES);

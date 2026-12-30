@@ -1,10 +1,11 @@
 import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useJellyfinClient, useSeasonBrowser } from "@tentacle-tv/api-client";
-import { formatDuration, type MediaItem, type NextEpisodeResult } from "@tentacle-tv/shared";
-import type { EpisodeBadge, EpisodeModel, EpisodesModel } from "../../redesign/screens/detail/detailTypes";
-import { cardQualityOf } from "../cards/cardQuality";
+import type { MediaItem, NextEpisodeResult } from "@tentacle-tv/shared";
+import { detailAnchorIndex } from "@tentacle-tv/tv-core";
+import type { EpisodeModel, EpisodesModel } from "../../redesign/screens/detail/detailTypes";
 import { episodeStillUri } from "./detailImages";
-import { plainText, progressOf } from "./detailModels";
+import { episodeModelOf, seasonTabOf } from "./episodeModels";
 
 /**
  * Les saisons et les épisodes de la fiche (série, ou série d'un épisode) —
@@ -13,14 +14,10 @@ import { plainText, progressOf } from "./detailModels";
  *   saison provisoire : une liste qui changerait sous le focus le perdrait) —
  *   ou, ouverte depuis une carte regroupée des « Derniers ajouts », la saison
  *   de son dernier ajout (`openSeasonId`), d'emblée ;
- * - fiche d'un ÉPISODE : sa saison, lui-même « Épisode actuel ».
+ * - fiche d'un ÉPISODE : sa saison seule, par son nom ; les autres se
+ *   choisissent sur la fiche de la série, à un OK de là.
  * Sans les sources : une longue saison pèse dix fois plus avec (cf.
- * `useSeasonEpisodeList`) — la qualité d'un épisode se lit au focus de sa
- * vignette (`cardQualityOf`, un titre à la fois).
- *
- * Le badge suit le banc : l'épisode ouvert est « actuel » ; sur une série,
- * celui de l'état de visionnage est « Reprendre » s'il est entamé, sinon « À
- * suivre ».
+ * `useSeasonEpisodeList`).
  */
 
 export interface DetailEpisodes {
@@ -37,6 +34,7 @@ export function useDetailEpisodes(
   watch: NextEpisodeResult | undefined,
   openSeasonId?: string,
 ): DetailEpisodes {
+  const { t } = useTranslation();
   const client = useJellyfinClient();
   const isSeries = item?.Type === "Series";
   const isEpisode = item?.Type === "Episode";
@@ -54,47 +52,27 @@ export function useDetailEpisodes(
 
   const followed = isSeries && watch && watch.type !== "completed" ? watch.episode.Id : undefined;
   const highlightId = isEpisode ? item?.Id : followed;
-  const { seasons, episodes, selectedSeasonId, markedSeasonId } = browser;
+  const { seasons, episodes, selectedSeasonId } = browser;
 
-  const models = useMemo<EpisodeModel[] | null>(() => {
-    if (!episodes) return null;
-    const badgeOf = (episode: MediaItem): EpisodeBadge | null => {
-      if (episode.Id !== highlightId) return null;
-      if (isEpisode) return "current";
-      return (episode.UserData?.PlaybackPositionTicks ?? 0) > 0 ? "resume" : "upNext";
-    };
-    return episodes.map((episode) => ({
-      id: episode.Id,
-      number: episode.IndexNumber ?? undefined,
-      title: episode.Name ?? "",
-      imageUri: episodeStillUri(client, episode),
-      meta: formatDuration(episode.RunTimeTicks) ?? undefined,
-      overview: plainText(episode.Overview),
-      progress: progressOf(episode),
-      watched: episode.UserData?.Played === true,
-      badge: badgeOf(episode),
-      quality: cardQualityOf(episode),
-    }));
-  }, [episodes, client, highlightId, isEpisode]);
+  const models = useMemo<EpisodeModel[] | null>(
+    () => episodes?.map((episode) => episodeModelOf(episode, episodeStillUri(client, episode), t)) ?? null,
+    [episodes, client, t],
+  );
 
+  const seasonName = isEpisode ? item?.SeasonName ?? "" : undefined;
   const model = useMemo<EpisodesModel | null>(() => {
     if (!seriesId) return null;
     // Les saisons se chargent : la section est là, en vignettes fantômes — rien ne saute.
-    if (!seasons) return { seasons: [], episodes: null };
+    if (!seasons) return { title: seasonName, seasons: [], episodes: null };
     if (seasons.length === 0) return null;
-    const anchor = models && highlightId ? models.findIndex((episode) => episode.id === highlightId) : -1;
     return {
-      seasons: seasons.map((season) => ({
-        id: season.Id,
-        label: season.Name ?? "",
-        episodeCount: season.RecursiveItemCount ?? season.ChildCount ?? undefined,
-        state: season.Id === markedSeasonId ? "current" : season.UserData?.Played ? "watched" : null,
-      })),
+      title: seasonName,
+      seasons: seasons.map(seasonTabOf),
       selectedSeasonId,
       episodes: models,
-      anchorIndex: Math.max(0, anchor),
+      anchorIndex: detailAnchorIndex(models?.map((episode) => episode.id) ?? null, highlightId),
     };
-  }, [seriesId, seasons, models, highlightId, selectedSeasonId, markedSeasonId]);
+  }, [seriesId, seasonName, seasons, models, highlightId, selectedSeasonId]);
 
   const episodeOf = useCallback((episodeId: string) => episodes?.find((episode) => episode.Id === episodeId), [episodes]);
 

@@ -1,30 +1,24 @@
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { formatUserScore } from "@tentacle-tv/shared";
 import { Chip } from "../../controls/Chip";
-import type { MetaItem } from "../../hero/MetaLine";
-import { TitleArt } from "../../hero/TitleArt";
-import { Icon } from "../../icons/Icon";
+import { MetaLine } from "../../hero/MetaLine";
 import { useSkin } from "../../skin/SkinProvider";
-import { fonts, text } from "../../theme/tokens";
+import { text } from "../../theme/tokens";
 import { DetailActions } from "./DetailActions";
-import { FactsLine } from "./FactsLine";
+import { DETAIL_WIDTH } from "./detailLayout";
 import { GiantTitle } from "./GiantTitle";
 import { HeaderRise } from "./HeaderRise";
 import type { DetailActionsModel, DetailCallbacks, DetailHeaderModel } from "./detailTypes";
 
 /**
- * L'en-tête de la fiche, posé au pied de l'image comme le titre d'une
- * affiche : le logo de l'œuvre, sinon son titre en GÉANT ; les faits et la
- * qualité sur une même ligne ; le résumé ; les actions — et, sous condition,
- * la phrase du rappel « bandes-annonces », jamais focalisable.
+ * L'en-tête de la fiche, posé au pied de l'image comme le titre d'une affiche
+ * (artefact « Mue TV », `topf`) : le titre en GÉANT, jamais un logo ; une seule
+ * ligne d'infos ; trois lignes de résumé ; les boutons. Un épisode porte
+ * au-dessus de son titre la pastille qui mène à sa série.
  *
- * Fiche d'épisode : la pastille « One Piece — S1 · E2 › » qui mène à la
- * série, puis le titre de l'épisode en géant.
- *
- * Contrat : `useMediaItem` (titre, images, métadonnées), `extractMediaQuality`
- * (pastilles), `useCardRatingTarget` (note perso), `useTrailerHint` (rappel).
+ * Deux phrases de l'app peuvent suivre le résumé, jamais focalisables : le
+ * rappel des bandes-annonces et le titre que Jellyfin n'a pas trouvé.
  */
 
 type Props = Pick<
@@ -38,72 +32,40 @@ type Props = Pick<
   showTrailerHint?: boolean;
   /** Titre que Jellyfin n'a pas trouvé : une phrase, rien de focalisable. */
   showMetadataHint?: boolean;
-  onFocusChange?: (focused: boolean) => void;
 };
 
-const WIDTH = 1240;
-const NARROW_WIDTH = 980;
+/** La colonne, et la largeur sur laquelle le titre se cale. */
+const WIDE = { column: 1240, title: 1240 } as const;
+const NARROW = { column: 1000, title: 980 } as const;
 const TITLE_MAX = 230;
-const LOGO = { width: 760, height: 210 };
 
-/** Les faits et la note globale, puis la qualité et les langues : une seule ligne (`FactsLine`). */
-function useFacts({ meta, badges }: DetailHeaderModel): MetaItem[] {
-  return useMemo(() => [...meta, ...(badges ?? [])], [meta, badges]);
-}
-
-/** La note perso du compte : l'étoile à la couleur du titre, sur un fond à peine teinté. */
-function UserScore({ score }: { score: number }) {
+export const DetailHeader = memo(function DetailHeader({ header, actions, narrow = false, showTrailerHint, showMetadataHint, onOpenSeries, ...callbacks }: Props) {
   const { t } = useTranslation();
-  const skin = useSkin();
+  const { ink2, ink3 } = useSkin();
+  const { column, title } = narrow ? NARROW : WIDE;
   return (
-    <View style={[styles.userScore, { backgroundColor: skin.soft }]} accessibilityLabel={t("media:detailYourScoreValue", { score })}>
-      <Icon name="star" size={22} color={skin.key} />
-      <Text style={[styles.userScoreText, { color: skin.ink }]}>{formatUserScore(score)}</Text>
-    </View>
-  );
-}
-
-export const DetailHeader = memo(function DetailHeader({
-  header,
-  actions,
-  narrow = false,
-  showTrailerHint,
-  showMetadataHint,
-  onFocusChange,
-  onOpenSeries,
-  ...callbacks
-}: Props) {
-  const { t } = useTranslation();
-  const skin = useSkin();
-  const facts = useFacts(header);
-  const width = narrow ? NARROW_WIDTH : WIDTH;
-  const episode = header.kind === "episode";
-  return (
-    <View style={{ width }}>
-      <HeaderRise index={0}>
-        {episode && header.seriesLink ? (
-          <View style={styles.seriesLink}>
-            <Chip label={header.seriesLink} icon="tv" selected trailingIcon="chevronRight" focusKey="detail:series" onPress={onOpenSeries} onFocusChange={onFocusChange} />
-          </View>
-        ) : null}
-        {header.logoUri && !episode ? (
-          <TitleArt title={header.title} logoUri={header.logoUri} maxWidth={LOGO.width} maxHeight={LOGO.height} />
-        ) : (
-          <GiantTitle title={header.title} max={TITLE_MAX} width={width} />
-        )}
+    <View style={{ width: column }}>
+      {header.seriesLink ? (
+        <HeaderRise index={0} style={styles.seriesLink}>
+          <Chip label={header.seriesLink} icon="tv" selected focusKey="detail:series" onPress={onOpenSeries} />
+        </HeaderRise>
+      ) : null}
+      <HeaderRise index={1}>
+        <GiantTitle title={header.title} max={TITLE_MAX} width={title} />
       </HeaderRise>
-      <HeaderRise index={1} style={styles.meta}>
-        <FactsLine facts={facts} maxWidth={narrow ? width : undefined} trailing={header.userScore ? <UserScore score={header.userScore} /> : null} />
+      {/* Les infos courent jusqu'à la marge plutôt que de passer à la ligne ; une affiche à droite les tient dans la colonne. */}
+      <HeaderRise index={2} style={[styles.meta, { width: narrow ? column : DETAIL_WIDTH }]}>
+        <MetaLine items={header.meta} singleLine />
       </HeaderRise>
-      <HeaderRise index={2}>
-        {header.synopsis ? <Text style={[styles.synopsis, { color: skin.ink2 }]} numberOfLines={3}>{header.synopsis}</Text> : null}
-        {showTrailerHint ? <Text style={[styles.hint, { color: skin.ink3 }]} numberOfLines={2}>{t("trailerHelp:hintTv")}</Text> : null}
+      <HeaderRise index={3}>
+        {header.synopsis ? <Text style={[styles.synopsis, { color: ink2 }]} numberOfLines={3}>{header.synopsis}</Text> : null}
+        {showTrailerHint ? <Text style={[styles.hint, { color: ink3 }]} numberOfLines={2}>{t("trailerHelp:hintTv")}</Text> : null}
         {/* Une TV jumelée n'administre pas Jellyfin : la phrase seule, sans bouton. */}
-        {showMetadataHint ? <Text style={[styles.hint, { color: skin.ink3 }]} numberOfLines={3}>{t("metadataHint:bodyTv")}</Text> : null}
+        {showMetadataHint ? <Text style={[styles.hint, { color: ink3 }]} numberOfLines={3}>{t("metadataHint:bodyTv")}</Text> : null}
       </HeaderRise>
       {actions ? (
-        <HeaderRise index={3} style={styles.actions}>
-          <DetailActions actions={actions} onFocusChange={onFocusChange} {...callbacks} />
+        <HeaderRise index={4} style={styles.actions}>
+          <DetailActions actions={actions} {...callbacks} />
         </HeaderRise>
       ) : null}
     </View>
@@ -113,8 +75,6 @@ export const DetailHeader = memo(function DetailHeader({
 const styles = StyleSheet.create({
   seriesLink: { flexDirection: "row", marginBottom: 26 },
   meta: { marginTop: 30, marginBottom: 12 },
-  userScore: { flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 12 },
-  userScoreText: { ...fonts.text[650], fontSize: 24 },
   synopsis: { ...text.body, maxWidth: 1008 },
   hint: { ...text.small, maxWidth: 1008, marginTop: 10 },
   actions: { marginTop: 36 },

@@ -6,27 +6,21 @@ import { Chip } from "../../controls/Chip";
 import { FocusSection } from "../../focus/FocusSection";
 import { useEntrance } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
-import { DETAIL_LEFT } from "./DetailSection";
+import { DETAIL_LEFT } from "./detailLayout";
 import type { MissingSeasonTabModel, SeasonTabModel } from "./detailTypes";
-import { MissingSeasonTab } from "./MissingSeasonTab";
 
 /**
- * La bande des saisons, qui tient lieu de titre à la section : une pastille
- * par saison, le nombre d'épisodes en détail. Elle paraît en fondu, montée
- * après l'entrée de la page (`DetailSection`), au pied du premier écran.
- * La saison AFFICHÉE est retenue (`selected`), celle de l'épisode à
- * reprendre porte un point, une saison vue une coche. Jusqu'à 15 saisons et
- * plus : la bande défile, et s'ouvre calée sur la saison affichée.
+ * Les saisons en PASTILLES, qui tiennent lieu de titre à la section : son nom,
+ * son nombre d'épisodes à côté ; celle qu'on regarde est retenue (`selected`).
+ * Au-delà de l'écran la bande défile, et s'ouvre calée sur la saison affichée.
  *
- * Au bout, les saisons que la bibliothèque n'a PAS (`missing`, série
- * incomplète) : des onglets GRISÉS (`MissingSeasonTab`), un « + » quand
- * elles se demandent — OK la demande —, une horloge quand elles le sont déjà,
- * le camembert d'une demande du compte. Rien à charger au focus : elles ne
- * sont pas là.
+ * Au bout, les saisons que la bibliothèque n'a PAS (`missing`) : un « + » —
+ * OK ouvre le volet où l'on coche celles qu'on demande —, un sablier et son
+ * état quand elle l'est déjà. Rien à charger au focus : elles ne sont pas là.
  *
- * Contrat : `useSeasonBrowser` — `seasons`, `selectedSeasonId`,
- * `markedSeasonId`, `select`, `prefetch` (au focus d'un onglet).
- * Groupe de focus : `detail:seasons` ; onglets `season:<i>`, les manquants à
+ * Contrat : `useSeasonBrowser` — `seasons`, `selectedSeasonId`, `select`,
+ * `prefetch` (au focus d'une pastille).
+ * Groupe de focus : `detail:seasons` ; pastilles `season:<i>`, les manquantes à
  * la suite.
  */
 
@@ -79,7 +73,6 @@ export const SeasonTabs = memo(function SeasonTabs({
                 <Chip
                   label={season.label}
                   detail={season.episodeCount ? String(season.episodeCount) : undefined}
-                  icon={season.state === "current" ? "dot" : season.state === "watched" ? "check" : undefined}
                   selected={selected}
                   focusKey={`season:${index}`}
                   onPress={onSelect ? () => onSelect(season.id) : undefined}
@@ -92,10 +85,13 @@ export const SeasonTabs = memo(function SeasonTabs({
             );
           })}
           {missing?.map((season, index) => (
-            <MissingSeasonTab
+            <Chip
               key={`missing:${season.number}`}
-              season={season}
+              label={season.label}
+              detail={season.requestable ? undefined : season.status}
+              icon={season.requestable ? "plus" : "hourglass"}
               focusKey={`season:${seasons.length + index}`}
+              accessibilityLabel={`${season.label}, ${season.status}`}
               onPress={onRequestSeason ? () => onRequestSeason(season.number) : undefined}
               onFocusChange={onFocusChange}
             />
@@ -108,6 +104,6 @@ export const SeasonTabs = memo(function SeasonTabs({
 
 const styles = StyleSheet.create({
   // Le débord laisse la place à l'agrandissement de l'onglet focalisé.
-  track: { overflow: "visible" },
-  content: { gap: 16, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x, paddingBottom: 10 },
+  track: { overflow: "visible", flexGrow: 0, marginBottom: 30 },
+  content: { gap: 16, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x },
 });

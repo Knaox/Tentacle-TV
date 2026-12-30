@@ -4,23 +4,24 @@ import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusSection } from "../../focus/FocusSection";
 import { mountProfile } from "../../render/mountProfile";
 import { useSkin } from "../../skin/SkinProvider";
-import { DETAIL_LEFT } from "./DetailSection";
+import { DETAIL_LEFT } from "./detailLayout";
 import { EPISODE_CARD, EpisodeCard } from "./EpisodeCard";
 import type { EpisodeModel } from "./detailTypes";
 
 /**
- * Les épisodes d'une saison, en grandes vignettes à l'horizontale. La
- * rangée s'ouvre sur l'épisode à reprendre (ou l'épisode ouvert), calé à
- * gauche ; une saison de 80 épisodes ne monte que ce qui se voit. Pendant
- * le chargement de la saison : des vignettes fantômes, immobiles.
+ * Les épisodes d'une saison, en grandes vignettes à l'horizontale. La rangée
+ * s'ouvre sur l'épisode à reprendre (ou l'épisode ouvert), calé à gauche ; une
+ * saison de 80 épisodes ne monte que ce qui se voit. Pendant le chargement de
+ * la saison : des vignettes fantômes, immobiles, à la même hauteur.
  *
- * Contrat : `useSeasonBrowser().episodes` (liste légère, puis sources),
- * `useSeriesWatchState` (le badge), `resolveCardMarkers` (vu, jauge).
+ * Contrat : `useSeasonBrowser().episodes` (liste légère, puis sources).
  * Groupe de focus : `detail:episodes` ; vignettes `episode:<i>`.
  */
 
 const GAP = 36;
 const STEP = EPISODE_CARD.width + GAP;
+/** L'image, puis le titre, ce qu'on en sait et deux lignes de résumé (`StillCaption`). */
+const RAIL_HEIGHT = EPISODE_CARD.height + 20 + 38 + 34 + 8 + 68;
 
 function Ghosts() {
   const { fill } = useSkin();
@@ -44,13 +45,11 @@ export const EpisodeRail = memo(function EpisodeRail({
   anchorIndex = 0,
   onPlay,
   onLongPress,
-  onFocusChange,
 }: {
   episodes: EpisodeModel[] | null;
   anchorIndex?: number;
   onPlay?: (episode: EpisodeModel) => void;
   onLongPress?: (episode: EpisodeModel) => void;
-  onFocusChange?: (focused: boolean) => void;
 }) {
   const renderItem = useCallback(
     ({ item, index }: ListRenderItemInfo<EpisodeModel>) => (
@@ -60,11 +59,10 @@ export const EpisodeRail = memo(function EpisodeRail({
           focusKey={`episode:${index}`}
           onPress={onPlay ? () => onPlay(item) : undefined}
           onLongPress={onLongPress ? () => onLongPress(item) : undefined}
-          onFocusChange={onFocusChange}
         />
       </View>
     ),
-    [onPlay, onLongPress, onFocusChange],
+    [onPlay, onLongPress],
   );
 
   if (episodes === null) return <Ghosts />;
@@ -72,7 +70,7 @@ export const EpisodeRail = memo(function EpisodeRail({
   const listWindow = mountProfile().episodes;
   const initial = Math.min(Math.max(0, anchorIndex), Math.max(0, episodes.length - 1));
   return (
-    <FocusSection focusKey="detail:episodes">
+    <FocusSection focusKey="detail:episodes" rowReveal>
       <FlatList
         horizontal
         data={episodes}
@@ -95,10 +93,10 @@ export const EpisodeRail = memo(function EpisodeRail({
 
 const styles = StyleSheet.create({
   // Le débord laisse la place au cadre du focus et à l'agrandissement.
-  track: { overflow: "visible" },
-  content: { paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x - GAP, paddingTop: 22, paddingBottom: 30 },
+  track: { overflow: "visible", height: RAIL_HEIGHT, flexGrow: 0 },
+  content: { paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x - GAP },
   item: { width: STEP, paddingRight: GAP },
-  ghosts: { flexDirection: "row", gap: GAP, paddingLeft: DETAIL_LEFT, paddingTop: 22, paddingBottom: 30 },
+  ghosts: { flexDirection: "row", gap: GAP, paddingLeft: DETAIL_LEFT, height: RAIL_HEIGHT, overflow: "hidden" },
   ghost: { width: EPISODE_CARD.width, gap: 12 },
   ghostImage: { width: EPISODE_CARD.width, height: EPISODE_CARD.height, borderRadius: EPISODE_CARD.radius, marginBottom: 8 },
   ghostLine: { height: 22, borderRadius: 11 },

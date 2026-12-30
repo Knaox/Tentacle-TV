@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSkin } from "../../skin/SkinProvider";
-import { DETAIL_LEFT } from "./DetailSection";
+import { DETAIL_LEFT } from "./detailLayout";
 
 /**
  * La fiche pendant son chargement : la même mise en page, en formes vides —
@@ -43,7 +43,7 @@ export const DetailSkeleton = memo(function DetailSkeleton() {
 });
 
 const styles = StyleSheet.create({
-  header: { position: "absolute", left: DETAIL_LEFT, bottom: 154, gap: 28 },
+  header: { position: "absolute", left: DETAIL_LEFT, bottom: 150, gap: 28 },
   row: { flexDirection: "row", alignItems: "center", gap: 24 },
   lines: { gap: 16 },
   actions: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 8 },

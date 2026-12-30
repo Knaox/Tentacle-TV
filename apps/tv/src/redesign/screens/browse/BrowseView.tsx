@@ -41,8 +41,6 @@ export interface BrowseViewProps {
   name: string;
   /** « 4 titres · Du plus récent au plus ancien ». */
   meta?: string;
-  portraitUri?: string;
-  initials?: string;
   cards: CardModel[];
   palette: ArtworkPalette;
   /** La lumière de l'affiche focalisée (`ambientSource`) : la vue la suit, l'écran câblé ne se redessine pas. */
@@ -77,8 +75,6 @@ export const BrowseView = memo(function BrowseView(props: BrowseViewProps) {
       name={props.name}
       meta={empty ? [empty.title, empty.message].filter(Boolean).join(" ") : loading ? undefined : props.meta}
       narrow={!!empty}
-      portraitUri={props.portraitUri}
-      initials={props.initials}
       onBack={props.onBack}
     />
   );

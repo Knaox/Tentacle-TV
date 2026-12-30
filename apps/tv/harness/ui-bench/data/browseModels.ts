@@ -1,44 +1,29 @@
-import { initials, personMeta, type MediaItem } from "@tentacle-tv/shared";
+import type { MediaItem } from "@tentacle-tv/shared";
+import { oldestFirst } from "@tentacle-tv/tv-core";
 import type { TFunction } from "i18next";
 import type { BenchData } from "./benchData";
 import { libraryOf, type LibraryKind } from "./libraryModels";
 
 /**
- * Parcourir au banc : une vraie filmographie (`credits` de l'instantané, du
- * plus récent au plus ancien, comme `/api/search/person`), un genre et un
- * studio tirés du vrai catalogue (les mieux notés d'abord, comme
- * `/api/search/genre|studio`). Tout y est mis en mots comme le ferait
- * l'écran (`personMeta`, `search:countTitles`).
+ * Parcourir au banc : une vraie filmographie (`credits` de l'instantané, dans
+ * l'ordre de la page d'une personne), un genre et un studio tirés du vrai
+ * catalogue (les mieux notés d'abord, comme `/api/search/genre|studio`).
  */
 
 export interface BrowseModel {
-  kind: "person" | "genre" | "studio";
+  kind: "genre" | "studio";
   kicker: string;
   name: string;
   meta: string;
-  portraitUri?: string;
-  initials?: string;
   items: MediaItem[];
 }
 
-const byYear = (a: MediaItem, b: MediaItem) => (b.ProductionYear ?? 0) - (a.ProductionYear ?? 0);
 const byRating = (a: MediaItem, b: MediaItem) => (b.CommunityRating ?? 0) - (a.CommunityRating ?? 0);
 
-export function personBrowse(data: BenchData, t: TFunction, personName: string): BrowseModel {
+/** Les titres d'une personne, du plus ancien au plus récent. */
+export function personItems(data: BenchData, personName: string): MediaItem[] {
   const id = data.snapshot.lists.people.find((pid) => data.item(pid)?.Name === personName);
-  const person = id ? data.item(id) : undefined;
-  const items = data.items(id ? data.snapshot.credits[id] : undefined).sort(byYear);
-  const role = (person as { PersonType?: string } | undefined)?.PersonType ?? "Actor";
-  const hit = { id: id ?? "", name: personName, imageTag: null, roles: [role], count: items.length, score: 0 };
-  return {
-    kind: "person",
-    kicker: t("search:filmographyTitle"),
-    name: personName,
-    meta: `${personMeta(t, hit)} · ${t("search:sortedByYear")}`,
-    portraitUri: id ? data.image(id, "Primary") : undefined,
-    initials: initials(personName),
-    items,
-  };
+  return oldestFirst(data.items(id ? data.snapshot.credits[id] : undefined));
 }
 
 function catalogOf(data: BenchData, kind: LibraryKind): MediaItem[] {

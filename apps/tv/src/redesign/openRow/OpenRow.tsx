@@ -33,8 +33,8 @@ import { OpenCard, type OpenRowPlace } from "./OpenCard";
 export interface OpenRowProps {
   rowKey: string;
   title: string;
-  /** Le nombre de titres d'une rangée de bibliothèque (« Drame · 31 »). */
-  count?: number;
+  /** À côté du titre : le nombre de titres d'une rangée de bibliothèque, ou une phrase (« Collection de 8 films, 2 vus »). */
+  count?: number | string;
   cards: CardModel[];
   metrics: OpenCardMetrics;
   inset: number;

@@ -3,21 +3,31 @@ import { DisplayTitle } from "../../text/DisplayTitle";
 import { fitTitle } from "../../text/fitTitle";
 
 /**
- * Un nom écrit en GÉANT, comme sur une affiche : le titre d'une œuvre sans
- * logo, une personne, un genre, une liste. Sur UNE ligne tant qu'il y reste
- * grand ; un titre long, qui tomberait sous `ONE_LINE_FROM`, passe sur deux
- * lignes équilibrées et garde sa taille (`DisplayTitle`).
+ * Un nom écrit en GÉANT, comme sur une affiche : le titre d'une œuvre, une
+ * personne. Sur UNE ligne, au corps de l'artefact — la largeur partagée entre
+ * ses lettres (`fit`, `js/kit.js`), jamais au-delà de `max` ni de ce qui tient.
+ * Un titre long, qui tomberait sous `ONE_LINE_FROM`, passe sur deux lignes
+ * équilibrées et garde de la voix (`DisplayTitle`).
  */
 
 /** Sous cette taille sur une ligne, le titre en prend deux. */
-const ONE_LINE_FROM = 116;
+const ONE_LINE_FROM = 100;
 /** La taille de deux lignes : ensemble, elles pèsent ce que pèse un titre court. */
 const TWO_LINES_MAX = 132;
 
+/** La part de la largeur que l'artefact donne à chaque lettre. */
+const letterFit = (title: string, width: number) => width / (title.length * 0.405 + 0.3);
+
+/** Le corps d'un titre géant sur une ligne. PUR. */
+export function giantSize(title: string, max: number, width: number): number {
+  return Math.round(Math.min(fitTitle(title, max, width), letterFit(title.trim(), width)));
+}
+
 export const GiantTitle = memo(function GiantTitle({ title, max, width }: { title: string; max: number; width: number }) {
-  const oneLine = fitTitle(title, max, width) >= Math.min(ONE_LINE_FROM, max);
+  const size = giantSize(title, max, width);
+  const oneLine = size >= Math.min(ONE_LINE_FROM, max);
   return (
-    <DisplayTitle width={width} max={oneLine ? max : Math.min(max, TWO_LINES_MAX)} lines={oneLine ? 1 : 2}>
+    <DisplayTitle width={width} max={oneLine ? size : TWO_LINES_MAX} lines={oneLine ? 1 : 2}>
       {title}
     </DisplayTitle>
   );
