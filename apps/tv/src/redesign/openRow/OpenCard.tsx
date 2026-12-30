@@ -15,7 +15,7 @@ import { RENDER } from "../render/renderProfile";
 import { skinOfPalette } from "../skin/artworkSkin";
 import { useSkinColors } from "../skin/SkinProvider";
 import { OpenFrame } from "./OpenFrame";
-import { liftAt, openTo } from "./openMotion";
+import { LIFT, liftAt, openTo } from "./openMotion";
 import { OpenPoster } from "./OpenPoster";
 import { OpenVisual } from "./OpenVisual";
 import { useOpenedCard } from "./pageSections";
@@ -81,6 +81,8 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
     opacity: 1 - past.value * (1 - OPEN_CARD_PAST_OPACITY),
     transform: [{ translateX: shift.value * delta }],
   }));
+  // Son affiche grandit avec toute la carte ouverte : c'est de cette place-là qu'elle s'envole.
+  const flightLift = useMemo(() => ({ scale: LIFT, span: openWidth }), [openWidth]);
   const lift = useFocusProgress(focused);
   const light = useSheenPass(focused);
   const poster = useAnimatedStyle(() => ({ opacity: open.value < HANDOVER ? 1 : 0, transform: liftAt(lift.value, width + delta * open.value) }));
@@ -99,6 +101,7 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
         flightUri={card.absent || card.opensWall ? null : wide ?? card.posterUri ?? card.landscapeUri}
         flightWidth={wide ? openWidth : undefined}
         flightPalette={card.palette}
+        flightLift={flightLift}
         frame={
           <Animated.View nativeID={TILT_MARK} style={[styles.poster, card.absent && styles.clip, { width, height, borderRadius: posterRadius, backgroundColor: bg2 }, poster]}>
             <OpenPoster card={card} width={width} height={height} radius={posterRadius} focused={focused} />

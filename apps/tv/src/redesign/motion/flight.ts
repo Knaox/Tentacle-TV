@@ -26,6 +26,10 @@ export interface FlightSource {
   /** Sa largeur, si elle dépasse la cible à droite : une carte ouverte. */
   width?: number;
   palette?: ArtworkPalette;
+  /** L'agrandissement de l'image sous le focus : c'est de cette place, plus grande que celle de la cible, qu'elle part — et là qu'elle rentre. */
+  scale?: number;
+  /** La largeur de ce qui grandit d'un bloc avec elle (une carte ouverte) ; sans : la sienne. */
+  span?: number;
 }
 
 /** Au-delà, la page qui s'ouvre ne vient plus de cette carte. */
@@ -37,9 +41,13 @@ let ready: (Flight & { at: number }) | null = null;
 export function noteTakeoff(view: View | null, source: FlightSource | undefined): void {
   ready = null;
   if (!RENDER.travel || !MOTION_ENABLED || !view || !source?.uri) return;
-  const { uri, height: own, width: wide, palette } = source;
-  view.measureInWindow((x, y, width, height) => {
-    if (width > 0 && height > 0) ready = { uri, x, y, width: wide ?? width, height: own ?? height, palette, at: Date.now() };
+  const { uri, height: own, width: wide, palette, scale = 1, span } = source;
+  view.measureInWindow((x, y, target, full) => {
+    const width = wide ?? target;
+    const height = own ?? full;
+    if (width <= 0 || height <= 0) return;
+    const grown = (size: number) => (size * (scale - 1)) / 2;
+    ready = { uri, x: x - grown(span ?? width), y: y - grown(height), width: width * scale, height: height * scale, palette, at: Date.now() };
   });
 }
 

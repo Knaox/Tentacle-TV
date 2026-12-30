@@ -18,7 +18,6 @@ référence (`apps/tv/harness/nav-golden/scenarios/retour-rail/`).
 |---|---|
 | Pile du Retour | `packages/tv-core/src/nav/backLayers.ts`, `apps/tv/src/redesignWiring/back/BackScope.tsx` |
 | Couches d'un écran à rail | `redesignWiring/screen/useRailBackLayers.ts`, `RedesignScreen.tsx`, `useRedesignScreen.ts` |
-| Croix Retour | `redesignWiring/focus/backFocus.tsx` (`useBackFocus`) |
 | Rail : vue | `apps/tv/src/redesign/nav/*` (`NavRail`, `NavPanel`, `NavList`, `NavItem`, `NavAccountItem`, `NavFace`, `NavEntryMenu`, `NavLegend`, `NavHints`, `NavHintLine`, `NavScrollIndicator`, `NavTextMeasure`, `navFrame`, `navGeometry`, `navText`, `navSkin`) |
 | Rail : câblage | `redesignWiring/nav/*` (`useRailState`, `useRailArrange`, `useNavCatalog`, `useNavEntries`, `useRailHints`, `NavMenuModal`), `screen/RailBridges.tsx`, `screen/RailShortcuts.tsx` |
 | Politique du rail (pure) | tv-core `nav/railPinning`, `railOrder`, `railColumn`, `railScroll`, `railSpec` |
@@ -296,21 +295,14 @@ Navigation. O2.3, O2.5 et tout O3 ne valent plus que là.
   pastille de la série, « Plus d'infos » et le repli de « Lire » du grand
   panneau, les affiches de la page d'une personne. Ailleurs : empiler.
 
-## 10. La croix Retour (`useBackFocus`)
+## 10. La croix Retour — retirée
 
-- **K1** [code] Verrou d'ARRIVÉE : au premier rendu et à chaque nouvelle
-  valeur d'`arrival` (étape d'un automate), la croix est infocalisable
-  (`isTVSelectable: false`, liaison ET nœud), SAUF si elle est l'entrée.
-- **K2** [code] Libérée au premier focus de n'importe quelle autre clé de
-  l'écran (contenu ou navigation), ou quand l'entrée devient la croix.
-- **K3** [code] HAUT depuis dessous : la bande pleine largeur (`barKey`) vise
-  la croix — armée seulement croix libre ET focus hors navigation (`nav:*`) ;
-  sinon aucune destination et `focusable: false`.
-- **K4** [code] BAS depuis la croix : `nextFocusDown` vers la dernière cible
-  de contenu encore montée, sinon l'entrée (jamais elle-même), recalculé à
-  chaque focus de la croix.
-- **K5** [code] OK sur la croix : l'action de l'écran (reculer d'une page,
-  d'une étape). Utilisateurs : fiche, Parcourir, jumelage, erreurs d'écran.
+Aucune page n'a plus de croix depuis la « Mue TV » (30/12/2026) : la touche
+Retour de la télécommande suffit. K1 à K5, `useBackFocus` et tv-core
+`nav/backCross` sont supprimés avec elle. Une page dont elle était la seule
+cible (chargement, lecture qui s'ouvre) pose un point d'ancrage invisible
+(`redesign/focus/FocusAnchor`), retiré dès qu'une vraie cible paraît : sans lui,
+tvOS n'a plus de focus.
 
 ## 11. Les demandes dans le rail (Vigie)
 
@@ -540,7 +532,6 @@ applique au natif.
 | Déplacer (O3, O4) | `arrange` | `useRailArrange` (rail) ; Réglages › Navigation : T7 |
 | Clés du rail | `railKeys` | partout |
 | Raccourcis et ponts (S1-S6) | `railShortcuts` | `platform/tvos/back/RailShortcuts`, `RailBridges` |
-| Croix Retour (K1-K5) | `backCross` | `platform/tvos/back/backFocus` |
 | Demandes (Q1-Q3) | `railRequests` | `redesignWiring/vigie/RequestsEntry`, `RequestsRedesign` |
 | Colonne, défilement (C1-C6) | `railColumn`, `railScroll` (déjà là) | `redesign/nav/*` (vues) |
 | Suite de fiches (D1) | `detailChain` (déjà là) | `useOpenDetail` (T7) |
