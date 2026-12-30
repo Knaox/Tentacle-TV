@@ -32,7 +32,7 @@ export function useWallCards(items: readonly MediaItem[]): WallCard[] {
   // À la taille où elle s'affiche, ni plus : le mur en montre vingt-quatre à la fois.
   const pixels = imagePixels(lineHeight(posterWidth(useGridColumns())));
   return useMemo(
-    () => items.map((item) => ({ id: item.Id, title: item.SeriesName ?? item.Name, posterUri: posterUriOf(client, item, pixels) })),
+    () => items.map((item) => ({ id: item.Id, title: item.SeriesName ?? item.Name, posterUri: posterUriOf(client, item, pixels), opensWall: item.Type === "BoxSet" ? true : undefined })),
     [client, items, pixels],
   );
 }

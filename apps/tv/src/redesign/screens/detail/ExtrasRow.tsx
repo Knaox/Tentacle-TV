@@ -1,5 +1,6 @@
 import { memo, useCallback } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { CardFrame } from "../../cards/CardFrame";
@@ -14,6 +15,7 @@ import { scrim, white } from "../../theme/tokens";
 import { DETAIL_LEFT } from "./detailLayout";
 import { usePageFocus } from "./DetailStage";
 import type { ExtraModel } from "./detailTypes";
+import { PassingCell } from "./PassingCell";
 import { StillCaption } from "./StillCaption";
 
 /**
@@ -94,6 +96,10 @@ export const ExtrasRow = memo(function ExtrasRow({
   onOpen?: (extra: ExtraModel) => void;
 }) {
   const onPageFocus = usePageFocus();
+  const scrollX = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollX.value = event.contentOffset.x;
+  });
   const { shown, demand } = useStagedRow(stageRank, extras.length);
   const onItemFocus = useCallback(
     (focused: boolean) => {
@@ -104,11 +110,20 @@ export const ExtrasRow = memo(function ExtrasRow({
   );
   return (
     <FocusSection focusKey="detail:extras" rowReveal>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.track} contentContainerStyle={styles.content}>
+      <Animated.ScrollView
+        horizontal
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsHorizontalScrollIndicator={false}
+        style={styles.track}
+        contentContainerStyle={styles.content}
+      >
         {extras.slice(0, shown).map((extra, index) => (
-          <ExtraCell key={extra.id} extra={extra} index={index} onOpen={onOpen} onFocusChange={onItemFocus} />
+          <PassingCell key={extra.id} scrollX={scrollX} edge={DETAIL_LEFT + index * (W + TV_STAGE.row.gap) + W}>
+            <ExtraCell extra={extra} index={index} onOpen={onOpen} onFocusChange={onItemFocus} />
+          </PassingCell>
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
     </FocusSection>
   );
 });

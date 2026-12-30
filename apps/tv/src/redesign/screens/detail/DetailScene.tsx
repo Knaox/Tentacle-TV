@@ -9,6 +9,7 @@ import { motionTo } from "../../motion/motion";
 import { useStill } from "../../motion/stillness";
 import { alpha } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
+import { SCENE_HEIGHT } from "./detailLayout";
 
 /**
  * L'IMAGE d'une fiche, bord à bord, et son seul voile (artefact « Mue TV »,
@@ -18,8 +19,8 @@ import { useSkin } from "../../skin/SkinProvider";
  *
  * Elle vit DANS la page et s'en va avec le premier écran : sur Apple TV elle
  * part moins vite que lui (`SCENE_PARALLAX`), et s'éteint avant que le contenu
- * ne la recouvre. Son opacité est la sienne, jamais celle d'un groupe : une
- * image seule se fond sans passe hors écran ; de même chaque dégradé du voile.
+ * ne la recouvre. Aucun de ses fondus ne demande de surface hors écran
+ * (`needsOffscreenAlphaCompositing`).
  *
  * Son mouvement (Apple TV) : elle s'envole de la carte d'où l'on vient
  * (`ArrivalPage`) — sans carte, elle fond une fois chargée — et dérive
@@ -46,21 +47,43 @@ const posterBox = (ratio: number) => ({ top: 84.5 - 125.3 * ratio, height: POSTE
 const FROM_LEFT = { start: { x: 0, y: 0.5 }, end: { x: 1, y: 0.5 } } as const;
 /** Éteinte à mi-chemin de la première section. */
 const GONE_AT = 520;
-/** Le bas de l'écran, sous la scène : ce que l'affiche en vol couvrirait. */
-const SCREEN = 1080;
 
 /** La place de l'image à l'écran, celle où se pose l'image en vol (`ArrivalPage`, `art`). */
 export function detailArtBox(tall: boolean, height: number) {
   return tall
-    ? { x: WIDTH - POSTER.frame + POSTER.left, y: posterBox(POSTER.ratio).top, width: POSTER.width, height: posterBox(POSTER.ratio).height }
+    ? { x: WIDTH - POSTER.frame, y: 0, width: POSTER.frame, height: height - FOOT }
     : { x: 0, y: 0, width: WIDTH, height: height - FOOT };
 }
 
-export const DetailScene = memo(function DetailScene({ uri, posterUri, height, scrollY }: DetailSceneProps) {
+/** L'affiche dans ce cadre, qu'elle déborde. */
+export const DETAIL_POSTER_PLACE = { left: POSTER.left, right: undefined, bottom: undefined, width: POSTER.width, ...posterBox(POSTER.ratio) } as const;
+
+/** Les deux dégradés du voile : le pied, et le côté du texte — ce côté est à gauche, d'où l'affiche se fond aussi. */
+const SHADES = {
+  wide: { foot: [[0, 0.34], [0.2, 0.48], [0.82, 0.76], [1, 0.97]], side: [[0.92, 0], [0.7, 0.3], [0, 0.66]] },
+  tall: { foot: [[0, 0.56], [1, 0.98]], side: [[1, 0], [0.5, 0.38], [0, 0.74]] },
+  // Une scène tassée (hors de l'artefact) : le titre et le résumé y montent jusqu'en haut de l'image, le voile les suit.
+  short: { foot: [[0, 0.3], [0.2, 0.48], [0.82, 0.76], [1, 0.97]], side: [[0.92, 0], [0.76, 0.36], [0.56, 0.62], [0, 0.86]] },
+} as const;
+
+/** Le voile de l'image, dans son cadre — posée, ou en vol (`ArrivalPage`, `veil`). */
+export const DetailVeil = memo(function DetailVeil({ tall, height }: { tall: boolean; height: number }) {
   const { bg } = useSkin();
+  const width = tall ? POSTER.frame : WIDTH;
+  const { foot, side } = tall ? SHADES.tall : height < SCENE_HEIGHT ? SHADES.short : SHADES.wide;
+  const shades = (stops: ReadonlyArray<readonly [number, number]>) => ({ colors: stops.map(([a]) => alpha(bg, a)), locations: stops.map(([, at]) => at) });
+  return (
+    <View pointerEvents="none" style={[styles.veil, { width, height }]}>
+      <SoftGradient width={width} height={height} {...shades(side)} {...FROM_LEFT} />
+      <SoftGradient width={width} height={height} {...shades(foot)} />
+    </View>
+  );
+});
+
+export const DetailScene = memo(function DetailScene({ uri, posterUri, height, scrollY }: DetailSceneProps) {
   const calm = useCalm();
   const covered = useStill();
-  const { flight, landed, away } = useArrival();
+  const { flight, away } = useArrival();
   const tall = !uri && !!posterUri;
   const drift = tall ? null : SCENE_DRIFT;
   const [ready, setReady] = useState(false);
@@ -82,43 +105,32 @@ export const DetailScene = memo(function DetailScene({ uri, posterUri, height, s
   });
   if (!uri && !posterUri) return null;
   const image = height - FOOT;
-  const foot = tall ? [[0, 0.56], [1, 0.98]] : [[0, 0.34], [0.2, 0.48], [0.82, 0.76], [1, 0.97]];
-  const side = tall ? [[1, 0], [0.5, 0.38], [0, 0.74]] : [[0.92, 0], [0.7, 0.3], [0, 0.66]];
   const width = tall ? POSTER.frame : WIDTH;
-  const shades = (stops: number[][]) => ({ colors: stops.map(([a]) => alpha(bg, a)), locations: stops.map(([, at]) => at) });
   return (
-    <Animated.View pointerEvents="none" style={[styles.art, tall ? styles.right : styles.left, { width, height }, tall && !landed ? null : styles.cut, SCENE_PARALLAX > 0 ? follow : null]}>
+    <Animated.View pointerEvents="none" style={[styles.art, tall ? styles.right : styles.left, { width, height }, SCENE_PARALLAX > 0 ? follow : null]}>
       <ArrivalArt ready={ready}>
         <View style={[styles.clip, tall ? { left: POSTER.clipLeft, right: 0, height: image * POSTER.clip } : { left: 0, right: 0, height: image }]}>
-          {tall ? (
-            <Animated.View needsOffscreenAlphaCompositing={false} style={[styles.poster, posterBox(ratio), face]}>
-              <Image source={{ uri: posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
-            </Animated.View>
-          ) : (
-            <Animated.Image source={{ uri }} style={[StyleSheet.absoluteFill, face]} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
-          )}
+          {/* Le fondu est à une enveloppe SANS opacité de groupe : posé sur l'image, il demande une surface plein cadre, et une
+              de plus à chaque taille quand la page recule sous un volet (22 en 0,4 s, mesuré le 30/12). */}
+          <Animated.View needsOffscreenAlphaCompositing={false} style={[tall ? [styles.poster, posterBox(ratio)] : StyleSheet.absoluteFill, face]}>
+            <Image source={{ uri: uri ?? posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
+          </Animated.View>
         </View>
       </ArrivalArt>
-      {/* L'affiche en vol descend sous la scène : le bas de la page se referme sur elle avec le voile. */}
-      {tall && flight && !landed ? <Animated.View style={[styles.below, { top: image, height: SCREEN - image, backgroundColor: bg }, veiled]} /> : null}
       <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, veiled]}>
-        <SoftGradient width={width} height={height} {...shades(side)} {...FROM_LEFT} />
-      </Animated.View>
-      <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, veiled]}>
-        <SoftGradient width={width} height={height} {...shades(foot)} />
+        <DetailVeil tall={tall} height={height} />
       </Animated.View>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  art: { position: "absolute", top: 0 },
-  // L'image qui se pose est un peu plus grande que la scène : elle n'en déborde pas.
-  cut: { overflow: "hidden" },
+  // Rognée : l'image qui se pose est un peu plus grande que la scène.
+  art: { position: "absolute", top: 0, overflow: "hidden" },
   left: { left: 0 },
   right: { right: 0 },
   // Droit, sans arrondi : un simple rognage, aucune passe.
   clip: { position: "absolute", top: 0, overflow: "hidden" },
   poster: { position: "absolute", left: POSTER.left - POSTER.clipLeft, width: POSTER.width },
-  below: { position: "absolute", left: -WIDTH, right: 0 },
+  veil: { position: "absolute", left: 0, top: 0 },
 });

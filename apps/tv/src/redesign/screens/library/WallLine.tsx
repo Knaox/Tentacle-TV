@@ -17,6 +17,8 @@ export interface WallCard {
   id: string;
   title: string;
   posterUri?: string;
+  /** OK ouvre un mur (une collection) : son affiche ne s'envole pas. */
+  opensWall?: true;
 }
 
 export interface WallLineProps {
@@ -66,7 +68,7 @@ const WallCell = memo(function WallCell({ card, index, width, height, radius, fo
       onLongPress={onLongPressCard ? onLongPress : undefined}
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={card.title}
-      flightUri={card.posterUri}
+      flightUri={card.opensWall ? null : card.posterUri}
       frame={
         <CardFrame width={width} height={height} radius={radius} focused={focused} ground={bg}>
           {card.posterUri ? <Image key={card.posterUri} source={{ uri: card.posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : <MissingArt title={card.title} />}

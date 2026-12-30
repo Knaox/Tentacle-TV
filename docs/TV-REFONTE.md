@@ -417,6 +417,14 @@ Calibré au pire, sur du blanc pur, et vérifié sur la neige d'Interstellar
 
 ## Branchement — fiche, bande-annonce, feuille (Apple TV)
 
+*(Remplacé le 30/12 par la « Mue TV », pages 29 à 36 de l'artefact : la fiche
+porte la barre et plus aucune croix, son titre en géant au lieu du logo, son
+générique composé comme une affiche — du texte, jamais focalisable —, et
+l'affiche de la carte y devient l'image de fond. Une collection est un mur
+d'affiches, une personne une rangée. Code : `redesign/screens/detail/`,
+`redesign/motion/ArrivalPage` ; règles : `docs/tv-navigation/ecrans.md`, FI-1 à
+FI-14 et PA-1 à PA-5. Ce qui suit raconte la fiche d'avant.)*
+
 Branche `refonte/tv-fiche`. Le câblage vit dans `redesignWiring/detail/`,
 `redesignWiring/trailer/`, `redesignWiring/sheet/` ; Android TV garde ses
 écrans (`LegacyMediaDetailScreen`, `LegacyTrailerScreen`, `TVCardActionSheet`).
@@ -2112,6 +2120,12 @@ plusieurs fois pour revenir où j'étais. »
 série — chaque fois un seul Retour, focus sur la carte d'origine.
 
 ## Les demandes en cours (Apple TV)
+
+*(Remplacé le 30/12 par la « Mue TV », pages 28 et 38 : « Mes demandes » est une
+entrée de la barre et une PAGE — la liste à gauche, la grande affiche de la
+demande visée à droite (`redesign/screens/requests/RequestsView`, tv-core
+`nav/railRequests`) —, et une saison manquante ouvre le volet des saisons. Plus
+d'aperçu ni de fenêtre. Ce qui suit raconte l'avant.)*
 
 Branche `claude/epic-borg-c14399` (2026-10-02). Demande de l'utilisateur : voir
 ses demandes Vigie en cours, d'un coup d'œil, en lecture seule.

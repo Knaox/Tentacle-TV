@@ -15,7 +15,7 @@ import { SkinProvider, useSkin } from "../../skin/SkinProvider";
 import { StatusPanel } from "../shared/StatusPanel";
 import { DetailHeader } from "./DetailHeader";
 import { DETAIL_LEFT, SCENE_HEIGHT, SCENE_HEIGHT_SHORT } from "./detailLayout";
-import { detailArtBox, DetailScene } from "./DetailScene";
+import { DETAIL_POSTER_PLACE, detailArtBox, DetailScene, DetailVeil } from "./DetailScene";
 import { SectionStage } from "./DetailSection";
 import { DetailSections, planOf, type DetailSectionsProps } from "./DetailSections";
 import { DetailSkeleton } from "./DetailSkeleton";
@@ -93,6 +93,9 @@ function openingSkin(): Skin | null {
 /** Où se pose l'image qui s'envole de la carte : le fond du titre, ou son affiche à droite. */
 const WIDE_ART = detailArtBox(false, SCENE_HEIGHT);
 const TALL_ART = detailArtBox(true, SCENE_HEIGHT);
+/** Son voile, qui vole avec elle. */
+const WIDE_VEIL = <DetailVeil tall={false} height={SCENE_HEIGHT} />;
+const TALL_VEIL = <DetailVeil tall height={SCENE_HEIGHT} />;
 
 function DetailPage({ nav, ...props }: Omit<DetailViewProps, "skin">) {
   const { header, error, backdropUri, posterUri, onRetry } = props;
@@ -100,7 +103,7 @@ function DetailPage({ nav, ...props }: Omit<DetailViewProps, "skin">) {
   const { bg } = useSkin();
   const tall = !backdropUri && !!posterUri;
   return (
-    <ArrivalPage ground={bg} imageUri={backdropUri ?? posterUri} art={tall ? TALL_ART : WIDE_ART} drift={tall ? null : SCENE_DRIFT}>
+    <ArrivalPage ground={bg} imageUri={backdropUri ?? posterUri} art={tall ? TALL_ART : WIDE_ART} imagePlace={tall ? DETAIL_POSTER_PLACE : undefined} drift={tall ? null : SCENE_DRIFT} veil={tall ? TALL_VEIL : WIDE_VEIL}>
       <PageBody pushed={nav.expanded}>
         {error ? (
           <StatusPanel

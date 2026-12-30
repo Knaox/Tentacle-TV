@@ -1,10 +1,10 @@
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View, type ImageStyle } from "react-native";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { artMark, flightPose, type FlightBox } from "@tentacle-tv/tv-core";
 import type { SceneDrift as DriftPace } from "../hero/sceneLayout";
-import { takeOff, type Flight } from "./flight";
+import { holdHome, takeOff, type Flight } from "./flight";
 import { useCalm } from "./calm";
 import { MOTION_ENABLED } from "./motion";
 import { springAt, springMs } from "./spring";
@@ -55,6 +55,8 @@ interface SceneDrift extends DriftPace {
 export interface ArrivalState {
   /** La page vient d'une carte : son image vole, puis se pose. */
   flight: Flight | null;
+  /** La carte où l'image rentrera quand on quittera la page ; nulle : la page s'en va en s'effaçant. */
+  home: FlightBox | null;
   /** L'image est posée (ou il n'y avait pas d'envol) : la page montre la sienne. */
   landed: boolean;
   /** La page a son image à l'écran : celle qui a volé peut s'en aller. */
@@ -67,7 +69,7 @@ export interface ArrivalState {
   veiled: boolean;
 }
 
-const HERE: ArrivalState = { flight: null, landed: true, onArtReady: () => undefined, away: null, shown: null, veiled: false };
+const HERE: ArrivalState = { flight: null, home: null, landed: true, onArtReady: () => undefined, away: null, shown: null, veiled: false };
 const ArrivalContext = createContext<ArrivalState>(HERE);
 
 export const useArrival = (): ArrivalState => useContext(ArrivalContext);
@@ -91,12 +93,14 @@ const FORGET_MS = 4000;
 
 const SCREEN: FlightBox = { x: 0, y: 0, width: 1920, height: 1080 };
 
-export function ArrivalPage({ ground, imageUri, art, drift = null, veil, children }: {
+export function ArrivalPage({ ground, imageUri, art, imagePlace, drift = null, veil, children }: {
   ground: string;
   /** L'image de la page, à l'adresse exacte où elle la demande : elle paraît en vol dès qu'elle est chargée. */
   imageUri?: string | null;
   /** La place de cette image ; tout l'écran par défaut. */
   art?: Partial<FlightBox>;
+  /** La place de l'image DANS ce cadre, quand elle le déborde (une affiche agrandie) ; il la coupe. */
+  imagePlace?: ImageStyle;
   /** La dérive de l'image, jouée une fois. */
   drift?: SceneDrift | null;
   /** Le voile de l'image, qui vole avec elle. */
@@ -105,7 +109,8 @@ export function ArrivalPage({ ground, imageUri, art, drift = null, veil, childre
 }) {
   const calm = useCalm();
   const away = useDrift(drift, calm);
-  const [flight] = useState(() => (calm ? null : takeOff()));
+  const [{ flight, home }] = useState(() => (calm ? { flight: null, home: null } : takeOff()));
+  useEffect(() => holdHome(home), [home]);
   const [landed, setLanded] = useState(flight === null);
   const [gone, setGone] = useState(flight === null);
   const shown = useSharedValue(flight ? 0 : 1);
@@ -116,8 +121,8 @@ export function ArrivalPage({ ground, imageUri, art, drift = null, veil, childre
     setGone(true);
   }, [shown]);
   const state = useMemo<ArrivalState>(
-    () => (flight || drift ? { flight, landed, onArtReady, away: drift ? away : null, shown, veiled } : HERE),
-    [flight, landed, onArtReady, drift, away, shown, veiled],
+    () => (flight || home || drift ? { flight, home, landed, onArtReady, away: drift ? away : null, shown, veiled } : HERE),
+    [flight, home, landed, onArtReady, drift, away, shown, veiled],
   );
   useEffect(() => {
     if (!landed || gone) return undefined;
@@ -127,7 +132,7 @@ export function ArrivalPage({ ground, imageUri, art, drift = null, veil, childre
   return (
     <View nativeID={flight ? "page:hold" : "page"} style={[styles.page, flight && !landed ? null : { backgroundColor: ground }]}>
       {flight && !landed ? <Ground color={ground} /> : null}
-      {flight && !gone ? <Flying flight={flight} imageUri={imageUri} art={{ ...SCREEN, ...art }} drift={drift} away={away} veil={veil} onLanded={onLanded} /> : null}
+      {flight && !gone ? <Flying flight={flight} imageUri={imageUri} art={{ ...SCREEN, ...art }} imagePlace={imagePlace} drift={drift} away={away} veil={veil} onLanded={onLanded} /> : null}
       <ArrivalContext.Provider value={state}>{children}</ArrivalContext.Provider>
     </View>
   );
@@ -160,7 +165,7 @@ const SETTLE = { from: 1.07, ms: 1100 } as const;
  * `ready` : elle est chargée. Elle porte le repère du retour.
  */
 export const ArrivalArt = memo(function ArrivalArt({ ready = true, children }: { ready?: boolean; children: ReactNode }) {
-  const { flight, landed, onArtReady, shown } = useArrival();
+  const { flight, home, landed, onArtReady, shown } = useArrival();
   const covered = useStill();
   const still = useCalm() || covered || !MOTION_ENABLED || !RENDER.travel || flight !== null;
   const settled = useSharedValue(still ? 1 : 0);
@@ -180,7 +185,7 @@ export const ArrivalArt = memo(function ArrivalArt({ ready = true, children }: {
     return () => cancelAnimationFrame(frame);
   }, [flight, landed, ready, shown, onArtReady]);
   return (
-    <Animated.View pointerEvents="none" nativeID={flight ? artMark(flight) : undefined} style={[StyleSheet.absoluteFill, flight ? appear : null, still ? null : settle]}>
+    <Animated.View pointerEvents="none" nativeID={home ? artMark(home) : undefined} style={[StyleSheet.absoluteFill, flight ? appear : null, still ? null : settle]}>
       {children}
     </Animated.View>
   );
@@ -209,10 +214,11 @@ function Ground({ color }: { color: string }) {
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color }, style]} />;
 }
 
-const Flying = memo(function Flying({ flight, imageUri, art, drift, away, veil, onLanded }: {
+const Flying = memo(function Flying({ flight, imageUri, art, imagePlace, drift, away, veil, onLanded }: {
   flight: Flight;
   imageUri?: string | null;
   art: FlightBox;
+  imagePlace?: ImageStyle;
   drift: SceneDrift | null;
   away: SharedValue<number>;
   veil?: ReactNode;
@@ -251,8 +257,8 @@ const Flying = memo(function Flying({ flight, imageUri, art, drift, away, veil, 
     <Animated.View pointerEvents="none" style={[styles.flying, { left: place.x, top: place.y, width, height }, frame]}>
       <Animated.View style={[StyleSheet.absoluteFill, inside]}>
         <Animated.View style={[StyleSheet.absoluteFill, drifting]}>
-          <Image source={{ uri: flight.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
-          {imageUri && imageUri !== flight.uri ? <Over uri={imageUri} /> : null}
+          <Image source={{ uri: flight.uri }} style={[StyleSheet.absoluteFill, imagePlace]} resizeMode="cover" fadeDuration={0} />
+          {imageUri && imageUri !== flight.uri ? <Over uri={imageUri} place={imagePlace} /> : null}
         </Animated.View>
         {veil ? <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, shaded]}>{veil}</Animated.View> : null}
       </Animated.View>
@@ -261,7 +267,7 @@ const Flying = memo(function Flying({ flight, imageUri, art, drift, away, veil, 
 });
 
 /** L'image de la page, sur celle de la carte : en fondu, une fois chargée. */
-function Over({ uri }: { uri: string }) {
+function Over({ uri, place }: { uri: string; place?: ImageStyle }) {
   const shown = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ opacity: shown.value }));
   const onLoad = useCallback(() => {
@@ -269,7 +275,7 @@ function Over({ uri }: { uri: string }) {
   }, [shown]);
   return (
     <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, style]}>
-      <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
+      <Image source={{ uri }} style={[StyleSheet.absoluteFill, place]} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
     </Animated.View>
   );
 }

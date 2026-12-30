@@ -39,7 +39,8 @@ const similarTo = (id: string) =>
     .slice(0, 9)
     .map((title) => title.id);
 
-function film(id: string): DetailViewProps {
+/** La fiche d'un film de l'artefact (aussi pour son envol, `detailFlightScenes`). */
+export function demoFilm(id: string): DetailViewProps {
   const item = demoItem(id);
   const { backdrops, library } = demoTitle(id);
   const extras = [["Bande-annonce", "VOSTFR"], ["Coulisses du tournage", "Extra"], ["Les effets visuels", "Extra"]] as const;
@@ -172,9 +173,9 @@ const FILM_KEYS = ["detail:primary", "detail:trailer", "detail:list", "saga:0", 
 
 export const FICHES: BenchScene[] = [
   lettre("demandes", "Mes demandes", { focus: [requestRowKey("movie:1"), requestRowKey("movie:3")], titles: ["sunset", "third", "rashomon"], render: () => <Requests /> }),
-  lettre("fiche-film", "Un film", { focus: FILM_KEYS, titles: ["tos"], render: () => <DetailView {...film("tos")} /> }),
-  lettre("fiche-film-suite", "Un film, la suite", { focus: "extra:0", titles: ["tos", ...OPEN_FILMS], images: ["tos1", "tos2", "tos3"].map(demoImage), render: () => <DetailView {...film("tos")} /> }),
-  lettre("fiche-sans-image", "Un film sans image de fond", { focus: ["detail:primary", "similar:0"], titles: ["forbidden"], render: () => <DetailView {...film("forbidden")} /> }),
+  lettre("fiche-film", "Un film", { focus: FILM_KEYS, titles: ["tos"], render: () => <DetailView {...demoFilm("tos")} /> }),
+  lettre("fiche-film-suite", "Un film, la suite", { focus: "extra:0", titles: ["tos", ...OPEN_FILMS], images: ["tos1", "tos2", "tos3"].map(demoImage), render: () => <DetailView {...demoFilm("tos")} /> }),
+  lettre("fiche-sans-image", "Un film sans image de fond", { focus: ["detail:primary", "similar:0"], titles: ["forbidden"], render: () => <DetailView {...demoFilm("forbidden")} /> }),
   lettre("fiche-serie", "Une série", { focus: ["detail:primary", "season:0", "season:1", "similar:0"], titles: ["cam"], render: () => <DetailView {...series()} /> }),
   lettre("fiche-serie-episodes", "Une série, ses épisodes", { focus: "episode:2", titles: ["cam", "bbb", "sprite", "coffee", "spring", "sintel", "cosmos"], images: ["cam1", "cam2", "cam3"].map(demoImage), render: () => <DetailView {...series()} /> }),
   lettre("fiche-episode", "Un épisode", { focus: ["detail:primary", "detail:series", "episode:0"], titles: ["cam"], images: ["cam1", "cam2", "cam3"].map(demoImage), render: () => <DetailView {...episode()} /> }),

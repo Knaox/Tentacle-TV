@@ -1,5 +1,5 @@
 import type { View } from "react-native";
-import type { FlightBox } from "@tentacle-tv/tv-core";
+import { flightHome, type FlightBox } from "@tentacle-tv/tv-core";
 import type { ArtworkPalette } from "../color/artworkPalette";
 import { RENDER } from "../render/renderProfile";
 import { MOTION_ENABLED } from "./motion";
@@ -48,10 +48,30 @@ export function openingPalette(): ArtworkPalette | null {
   return fresh()?.palette ?? null;
 }
 
-/** La page qui s'ouvre prend le départ noté ; une seule fois, et seulement s'il vient d'avoir lieu. */
-export function takeOff(): Flight | null {
+/** Les pages ouvertes, dans l'ordre : la carte où l'image de chacune rentrera. */
+const homes: Array<{ home: FlightBox | null }> = [];
+let replacing = false;
+
+/** La page qui s'ouvre aussitôt après prendra la PLACE de celle du dessus (la suite de fiches) : elle rentrera où celle-ci rentrait. */
+export function replaceTopPage(): void {
+  replacing = true;
+}
+
+/** Une page est montée ; à son départ, rendre ce que la fonction rend. */
+export function holdHome(home: FlightBox | null): () => void {
+  const entry = { home };
+  homes.push(entry);
+  return () => {
+    homes.splice(homes.indexOf(entry), 1);
+  };
+}
+
+/** La page qui s'ouvre prend le départ noté — une seule fois, et seulement s'il vient d'avoir lieu — et sait où elle rentrera. */
+export function takeOff(): { flight: Flight | null; home: FlightBox | null } {
   const found = fresh();
+  const replaced = replacing ? homes[homes.length - 1]?.home ?? null : undefined;
   ready = null;
-  if (!found) return null;
-  return { uri: found.uri, x: found.x, y: found.y, width: found.width, height: found.height };
+  replacing = false;
+  const flight = found ? { uri: found.uri, x: found.x, y: found.y, width: found.width, height: found.height } : null;
+  return { flight, home: flightHome(flight, replaced) };
 }

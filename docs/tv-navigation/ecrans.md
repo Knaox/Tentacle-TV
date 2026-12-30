@@ -90,6 +90,9 @@ section de T3 :
 - **FI-7** Les rangées retiennent le focus à leur bout DROIT
   (`trapFocusRight`) ; le gauche mène à la barre (FI-3). Les rangées d'affiches
   sont celles de l'Accueil : la carte focalisée s'ouvre au bord gauche.
+  Une vignette ou une pastille passée sous la barre repliée s'efface
+  (`PassingCell`, opacité 0,02 : GAUCHE la trouve toujours) ; la bande des
+  saisons garde, comme les autres rangées, la cible au retrait (`rowReveal`).
 - **FI-8** `anchorIndex` (`useDetailEpisodes`) : l'épisode ouvert (fiche d'un
   épisode), sinon celui de l'état de visionnage d'une série non terminée,
   sinon 0. La saison affichée d'une série : celle de l'épisode à
