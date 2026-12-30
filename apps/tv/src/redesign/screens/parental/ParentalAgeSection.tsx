@@ -42,7 +42,7 @@ export const ParentalAgeSection = memo(function ParentalAgeSection({ age, onAge 
           title={option.label}
           value={option.detail}
           selected={option.selected}
-          checked={option.selected ? true : undefined}
+          trailingIcon={option.selected ? "check" : undefined}
           minHeight={PARENTAL_ROW_HEIGHT}
           accessibilityLabel={option.selected ? `${option.label}, ${t("age.selected")}` : option.label}
           onPress={onAge ? () => onAge(option.key) : undefined}
