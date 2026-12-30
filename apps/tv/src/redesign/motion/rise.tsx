@@ -1,8 +1,9 @@
 import { createContext, memo, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { RENDER } from "../render/renderProfile";
+import { useCalm } from "./calm";
 import { MOTION_ENABLED } from "./motion";
 import { springAt, springMs } from "./spring";
 import { SWAP_FLOOR } from "./useSwap";
@@ -46,7 +47,7 @@ const { response, dampingFraction } = TV_MOTION.spring.page;
 const SETTLE_MS = springMs(TV_MOTION.spring.page);
 
 export function RiseGroup({ delayMs = 60, dy = 34, dx = 0, stepMs = 42, trigger, children }: RiseOptions & { trigger?: string | number; children: ReactNode }) {
-  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
+  const still = useCalm() || !MOTION_ENABLED || !RENDER.travel;
   const end = delayMs + LAST * stepMs + SETTLE_MS;
   const clock = useSharedValue(still ? end : 0);
   const played = useRef<string | number | undefined | null>(null);
