@@ -28,6 +28,7 @@ import { REMOTE_BINDINGS } from "./platform/input";
 import { PLATFORM_TRAITS } from "./platform/traits";
 import { reloadNavigationState } from "./platform/renderTier";
 import { initializeBackend, navFonts } from "./appBackend";
+import { bootEngine } from "./core/coreBoot";
 import { TV_PERSIST_MAX, tvPersistStorage } from "./storage/queryPersistStorage";
 import { AppNavigator, initialRouteOf } from "./navigation/AppNavigator";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -251,11 +252,13 @@ export function App() {
       const savedLang = storage.getItem("tentacle_language") ?? detectLanguage();
       initI18n({ lng: savedLang });
       installTvTypography();
+      bootEngine(); // Après le stockage et les remises en ordre du lancement ; éteint, il ne fait rien.
       const jfClient = initializeBackend(tentacleUrl, { storage, uuid, queryClient });
 
       // La langue du compte fait autorité, sans jamais retenir l'app (`lib/bootLanguage`).
       const token = storage.getItem("tentacle_token");
-      if (token) await settleBootLanguage(token, savedLang);
+      // Une session directe n'a pas de serveur Tentacle à qui la demander.
+      if (token && tentacleUrl) await settleBootLanguage(token, savedLang);
 
       setClient(jfClient);
       setReady(true);

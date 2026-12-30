@@ -1,9 +1,10 @@
-import { Platform } from "react-native";
 import type { QueryClient } from "@tanstack/react-query";
 import { JellyfinClient, setPreferencesToken, type StorageAdapter, type UuidGenerator } from "@tentacle-tv/api-client";
 import { i18n } from "@tentacle-tv/shared";
 import { applyBackendUrl } from "./lib/backendUrls";
 import { runAuthRefreshFlow } from "./auth/sessionFlow";
+import { TV_CLIENT_NAME, TV_DEVICE_NAME, TV_VERSION } from "./core/deviceIdentity";
+import { applyDirectSession } from "./core/directSession";
 
 /**
  * Le branchement du client Jellyfin au démarrage, et les polices du thème de
@@ -24,18 +25,16 @@ export function initializeBackend(
   applyBackendUrl(baseUrl);
 
   const jellyfinUrl = `${baseUrl}/api/jellyfin`;
-  const TV_VERSION: string = require("../../../versions.json").tv ?? "0.9.2";
-  // Nom de client rapporté à Jellyfin : « Apple TV » sur tvOS (l'app s'identifiait
-  // à tort comme AndroidTV). Android conservé EXACTEMENT (pas d'espace) pour ne
-  // pas changer l'identifiant des devices Android déjà appariés.
-  const clientName = Platform.OS === "ios" ? "Apple TV" : "AndroidTV";
-  const jfClient = new JellyfinClient(jellyfinUrl, storage, uuid, clientName, "Tentacle TV - TV", TV_VERSION);
+  // L'identité annoncée à Jellyfin : la même que celle du moteur (`core/deviceIdentity.ts`).
+  const jfClient = new JellyfinClient(jellyfinUrl, storage, uuid, TV_DEVICE_NAME, TV_CLIENT_NAME, TV_VERSION);
   jfClient.followLanguage(i18n); // Jellyfin 12 : les mentions des pistes dans la langue de l'interface.
   const savedToken = storage.getItem("tentacle_token");
   if (savedToken) {
     jfClient.setAccessToken(savedToken);
     setPreferencesToken(savedToken);
   }
+  // Une session DIRECTE (aucun serveur Tentacle) : le client parle à Jellyfin lui-même.
+  if (!tentacleUrl) applyDirectSession(jfClient, storage);
 
   // setOnAuthExpired = preuve forte que le token actuel est mort (5×401 sur
   // les requêtes Jellyfin) : le verdict du serveur tranche, et seule une

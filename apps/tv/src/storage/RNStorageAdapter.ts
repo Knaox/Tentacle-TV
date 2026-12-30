@@ -23,6 +23,16 @@ export const IS_TVOS = Platform.OS === "ios";
 export class RNStorageAdapter implements StorageAdapter {
   private cache = new Map<string, string>();
   private hydrated: Promise<void> | null = null;
+  /** Prévenus du NOM de chaque clé écrite ou effacée : le moteur suit ainsi la session que l'app écrit (`core/coreBoot.ts`). */
+  private readonly writeListeners = new Set<(key: string) => void>();
+
+  onWrite(listener: (key: string) => void): void {
+    this.writeListeners.add(listener);
+  }
+
+  private wrote(key: string): void {
+    for (const listener of this.writeListeners) listener(key);
+  }
 
   /**
    * Un seul préchargement, partagé : `App.tsx` l'attend avant de lire la
@@ -54,20 +64,22 @@ export class RNStorageAdapter implements StorageAdapter {
   setItem(key: string, value: string): void {
     if (IS_TVOS) {
       Settings.set({ [key]: value });
-      return;
+    } else {
+      this.cache.set(key, value);
+      AsyncStorage.setItem(key, value).catch(console.error);
     }
-    this.cache.set(key, value);
-    AsyncStorage.setItem(key, value).catch(console.error);
+    this.wrote(key);
   }
 
   removeItem(key: string): void {
     if (IS_TVOS) {
       // NSUserDefaults : pas d'API delete via RN Settings → null, lu comme absent.
       Settings.set({ [key]: null });
-      return;
+    } else {
+      this.cache.delete(key);
+      AsyncStorage.removeItem(key).catch(console.error);
     }
-    this.cache.delete(key);
-    AsyncStorage.removeItem(key).catch(console.error);
+    this.wrote(key);
   }
 
   /** Écriture critique (token, user, credentials) — ne résout qu'une fois la
@@ -75,19 +87,21 @@ export class RNStorageAdapter implements StorageAdapter {
   async setItemAsync(key: string, value: string): Promise<void> {
     if (IS_TVOS) {
       Settings.set({ [key]: value });
-      return;
+    } else {
+      this.cache.set(key, value);
+      await AsyncStorage.setItem(key, value);
     }
-    this.cache.set(key, value);
-    await AsyncStorage.setItem(key, value);
+    this.wrote(key);
   }
 
   async removeItemAsync(key: string): Promise<void> {
     if (IS_TVOS) {
       Settings.set({ [key]: null });
-      return;
+    } else {
+      this.cache.delete(key);
+      await AsyncStorage.removeItem(key);
     }
-    this.cache.delete(key);
-    await AsyncStorage.removeItem(key);
+    this.wrote(key);
   }
 }
 
