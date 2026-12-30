@@ -2,6 +2,7 @@ import { memo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
+import { PageBody } from "../../motion/PageBody";
 import { Presented } from "../../motion/Presented";
 import { useExit, useMotion } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
@@ -50,8 +51,9 @@ import { UpNextCard } from "./UpNextCard";
  * l'autre ne se voit pas : la copie est posée d'un coup, dessous.
  *
  * Mouvement (Apple TV) : l'habillage monte, un morceau après l'autre
- * (`playerMotion`) ; un volet glisse depuis la droite, puis s'efface d'un seul
- * fondu, focus compris, quand il se referme (`handoff`).
+ * (`playerMotion`) ; un volet glisse depuis la droite et l'image recule derrière
+ * lui (`PageBody`), puis il s'efface d'un seul fondu, focus compris, quand il se
+ * referme (`handoff`).
  */
 
 export interface PlayerChromeViewProps extends Omit<OsdControlsProps, "inert">, PlayerPanelActions {
@@ -165,31 +167,34 @@ function Chrome(props: PlayerChromeViewProps) {
   wasScrubbing.current = !!scrub;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {props.reloadFrame ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <FrameView frame={props.reloadFrame} />
-        </View>
-      ) : null}
-      {props.subtitle && playing && !scrub && !endScreen ? <SubtitleLayer cue={props.subtitle} raised={chrome || still} /> : null}
-      <Shade shown={chrome || still || !!scrub} />
-      {still ? <OsdStill {...osd} /> : null}
-      <Presented value={scrub} motion="reveal">
-        {(value, appear) => <ScrubOverlay {...osd} scrub={value} appear={appear} />}
-      </Presented>
-      <LiveOsd
-        {...osd}
-        shown={chrome}
-        relayed={relayed}
-        onScrub={props.onScrub}
-        onPlayPause={props.onPlayPause}
-        onSeekBack={props.onSeekBack}
-        onSeekForward={props.onSeekForward}
-        onPrevious={props.onPrevious}
-        onNext={props.onNext}
-        onOpenEpisodes={props.onOpenEpisodes}
-        onOpenTracks={props.onOpenTracks}
-        onOpenSettings={props.onOpenSettings}
-      />
+      {/* Le corps de la page : sous un volet, il recule avec la vidéo (`PlayerRedesignStage`). */}
+      <PageBody>
+        {props.reloadFrame ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <FrameView frame={props.reloadFrame} />
+          </View>
+        ) : null}
+        {props.subtitle && playing && !scrub && !endScreen ? <SubtitleLayer cue={props.subtitle} raised={chrome || still} /> : null}
+        <Shade shown={chrome || still || !!scrub} />
+        {still ? <OsdStill {...osd} /> : null}
+        <Presented value={scrub} motion="reveal">
+          {(value, appear) => <ScrubOverlay {...osd} scrub={value} appear={appear} />}
+        </Presented>
+        <LiveOsd
+          {...osd}
+          shown={chrome}
+          relayed={relayed}
+          onScrub={props.onScrub}
+          onPlayPause={props.onPlayPause}
+          onSeekBack={props.onSeekBack}
+          onSeekForward={props.onSeekForward}
+          onPrevious={props.onPrevious}
+          onNext={props.onNext}
+          onOpenEpisodes={props.onOpenEpisodes}
+          onOpenTracks={props.onOpenTracks}
+          onOpenSettings={props.onOpenSettings}
+        />
+      </PageBody>
       {(props.buffering || props.reloadFrame) && !troublePanel ? <BufferingBadge hint={props.bufferingHint} /> : null}
       <PlaybackTrouble model={trouble} lift={troubleLift(chrome, !!pill, !!card || cornerTaken)} onAction={props.onTroubleAction} />
       <Presented value={props.seekFlash && !scrub ? props.seekFlash : null} motion="reveal">
@@ -216,7 +221,9 @@ function Chrome(props: PlayerChromeViewProps) {
         </Animated.View>
       ) : null}
       {endScreen ? (
-        <EndScreen model={endScreen} labels={labels} onPlayNext={props.onPlayNext} onLeave={props.onLeaveEnd} onRate={props.onRateEpisode} />
+        <PageBody>
+          <EndScreen model={endScreen} labels={labels} onPlayNext={props.onPlayNext} onLeave={props.onLeaveEnd} onRate={props.onRateEpisode} />
+        </PageBody>
       ) : null}
       {props.stillWatching && playing ? (
         <StillWatchingCard

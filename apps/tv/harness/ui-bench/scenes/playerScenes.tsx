@@ -1,6 +1,7 @@
 import { Image, StyleSheet, View } from "react-native";
 import type { MediaItem } from "@tentacle-tv/shared";
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from "@tentacle-tv/tv-core";
+import { PageBody } from "../../../src/redesign/motion/PageBody";
 import { PlayerChromeView, type PlayerChromeViewProps } from "../../../src/redesign/screens/player/PlayerChromeView";
 import { scrubSay, seekFlashLabel, skipPillLabel } from "../../../src/redesign/screens/player/playerLabels";
 import type { BenchData } from "../data/benchData";
@@ -100,7 +101,10 @@ const passages: Patch = (_data, stage) => {
 function PlayerStage({ stage }: { stage: Stage | null }) {
   return (
     <View style={styles.stage}>
-      {stage?.frame ? <Image source={{ uri: stage.frame }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+      {/* Comme la vidéo dans l'app : elle recule sous un volet. */}
+      <PageBody>
+        {stage?.frame ? <Image source={{ uri: stage.frame }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+      </PageBody>
       {stage ? <PlayerChromeView {...stage.props} /> : null}
     </View>
   );

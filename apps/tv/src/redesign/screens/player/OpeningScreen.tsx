@@ -1,9 +1,9 @@
-import { memo, type ReactNode } from "react";
+import { memo, useLayoutEffect, type ReactNode } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from "react-native-reanimated";
 import { Presented } from "../../motion/Presented";
-import { useEntrance } from "../../motion/useMotion";
-import { FOCUS_SCALES } from "../../render/focusScale";
+import { MOTION_ENABLED, springOf } from "../../motion/motion";
+import { RENDER } from "../../render/renderProfile";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
 import { ACTIONS_GAP, PLAYER_EDGE } from "./playerLayout";
@@ -18,12 +18,17 @@ import { PLAYER, shade } from "./surfaces";
  */
 
 const TITLE_WIDTH = 1200;
-/** L'image part un peu plus près, et recule à sa place (Apple TV). */
-const SETTLE = FOCUS_SCALES ? 1.07 : 1;
+/** L'image part un peu plus près, et recule à sa place en 1,1 seconde (Apple TV). */
+const NEAR = 1.07;
+const SETTLE = springOf({ response: 1.05, dampingFraction: 0.94 });
 
 const Art = memo(function Art({ uri }: { uri?: string }) {
-  const settled = useEntrance("settle");
-  const settle = useAnimatedStyle(() => ({ transform: [{ scale: SETTLE - (SETTLE - 1) * settled.value }] }));
+  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
+  const scale = useSharedValue(still ? 1 : NEAR);
+  useLayoutEffect(() => {
+    if (!still) scale.value = withSpring(1, SETTLE);
+  }, [still, scale]);
+  const settle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
     <View style={[StyleSheet.absoluteFill, styles.art]} pointerEvents="none">
       {uri ? (

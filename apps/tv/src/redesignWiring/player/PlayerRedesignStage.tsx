@@ -2,7 +2,10 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { playerBackgroundFocus } from "@tentacle-tv/tv-core";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
+import { PageBody } from "../../redesign/motion/PageBody";
+import { RENDER } from "../../redesign/render/renderProfile";
 import { PlayerChromeView } from "../../redesign/screens/player/PlayerChromeView";
+import { FILM_GROUND } from "../../redesign/screens/player/surfaces";
 import { TVPlayerEngine } from "../../components/player/TVPlayerEngine";
 import type { TransportKey } from "../../components/player/focus/useOverlayFocus";
 import { useTvFocusClaim } from "../../hooks/useTvFocusClaim";
@@ -77,9 +80,13 @@ export function PlayerRedesignStage(props: PlayerRedesignStageProps) {
   const openRating = useCallback(() => { onRatingEngage(); setRating(true); }, [onRatingEngage]);
   const closeRating = useCallback(() => setRating(false), []);
 
+  // Sous un volet, la vidéo recule avec son habillage (Apple TV) ; ailleurs, elle
+  // reste l'enfant direct de l'écran : une surface matérielle ne se transforme pas.
+  const engine = props.streamUrl ? <TVPlayerEngine {...props} streamUrl={props.streamUrl} /> : null;
+
   return (
     <View style={styles.root}>
-      {props.streamUrl ? <TVPlayerEngine {...props} streamUrl={props.streamUrl} /> : null}
+      {RENDER.travel ? <PageBody style={styles.film}>{engine}</PageBody> : engine}
       <PlayerBackground
         backgroundRef={props.backgroundRef}
         holdsFocus={background.focusable}
@@ -97,5 +104,6 @@ export function PlayerRedesignStage(props: PlayerRedesignStageProps) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000", justifyContent: "center", alignItems: "center" },
+  root: { flex: 1, backgroundColor: FILM_GROUND, justifyContent: "center", alignItems: "center" },
+  film: { backgroundColor: "#000", justifyContent: "center", alignItems: "center" },
 });

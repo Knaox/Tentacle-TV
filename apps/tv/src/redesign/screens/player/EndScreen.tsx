@@ -7,6 +7,7 @@ import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { useFocusProgress } from "../../focus/useFocusProgress";
 import { pressScale, usePressProgress } from "../../motion/pressProgress";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { RatingStars } from "../../rating/RatingStars";
 import { focusScale } from "../../render/focusScale";
 import { SceneArt } from "../../scene/SceneArt";
@@ -15,7 +16,6 @@ import { SkinProvider, useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
 import { ACTIONS_GAP, PLAYER_EDGE } from "./playerLayout";
-import { useCornerArrival } from "./playerMotion";
 import type { EndScreenModel, PlayerLabels } from "./playerTypes";
 
 /**
@@ -49,28 +49,33 @@ export const EndScreen = memo(function EndScreen(props: EndScreenProps) {
 
 function Scene({ model, labels, onPlayNext, onLeave, onRate }: EndScreenProps) {
   const skin = useSkin();
-  const arrival = useCornerArrival();
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: skin.bg }]}>
       <FocusGroup focusKey="end:screen" style={StyleSheet.absoluteFill}>
         <SceneArt uri={model.imageUri} skin={model.skin} />
-        <Animated.View style={[styles.column, arrival]}>
-          <Text style={[styles.kicker, { color: skin.key }]} numberOfLines={1}>{model.kicker}</Text>
-          <DisplayTitle width={TEXT_WIDTH}>{model.title}</DisplayTitle>
-          <Text style={[styles.overview, { color: skin.ink2 }]} numberOfLines={3}>{model.overview ?? ""}</Text>
-          <FocusGroup focusKey="end:actions" style={styles.actions}>
-            <PillButton variant="brand" icon="play" label={model.countdownLabel ?? labels.playNow} focusKey="end:play" onPress={onPlayNext} />
-            <PillButton label={labels.leaveEnd} focusKey="end:leave" onPress={onLeave} />
-          </FocusGroup>
-          {model.rating !== undefined ? (
-            <FocusGroup focusKey="end:rating" style={styles.rating}>
-              <Text style={[styles.ask, { color: skin.ink2 }]} numberOfLines={1}>{labels.rateEpisode}</Text>
-              <FocusTarget focusKey="end:rate" onPress={onRate} accessibilityLabel={labels.rate}>
-                {(focused) => <Stars focused={focused} score={model.rating ?? 0} />}
-              </FocusTarget>
-            </FocusGroup>
-          ) : null}
-        </Animated.View>
+        <View style={styles.column} pointerEvents="box-none">
+          <RiseGroup>
+            <Rise index={0}><Text style={[styles.kicker, { color: skin.key }]} numberOfLines={1}>{model.kicker}</Text></Rise>
+            <Rise index={1}><DisplayTitle width={TEXT_WIDTH}>{model.title}</DisplayTitle></Rise>
+            <Rise index={2}><Text style={[styles.overview, { color: skin.ink2 }]} numberOfLines={3}>{model.overview ?? ""}</Text></Rise>
+            <Rise index={3}>
+              <FocusGroup focusKey="end:actions" style={styles.actions}>
+                <PillButton variant="brand" icon="play" label={model.countdownLabel ?? labels.playNow} focusKey="end:play" onPress={onPlayNext} />
+                <PillButton label={labels.leaveEnd} focusKey="end:leave" onPress={onLeave} />
+              </FocusGroup>
+            </Rise>
+            {model.rating !== undefined ? (
+              <Rise index={4}>
+                <FocusGroup focusKey="end:rating" style={styles.rating}>
+                  <Text style={[styles.ask, { color: skin.ink2 }]} numberOfLines={1}>{labels.rateEpisode}</Text>
+                  <FocusTarget focusKey="end:rate" onPress={onRate} accessibilityLabel={labels.rate}>
+                    {(focused) => <Stars focused={focused} score={model.rating ?? 0} />}
+                  </FocusTarget>
+                </FocusGroup>
+              </Rise>
+            ) : null}
+          </RiseGroup>
+        </View>
       </FocusGroup>
     </View>
   );

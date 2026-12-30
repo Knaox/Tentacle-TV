@@ -4,15 +4,16 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { TRAILER_CLOSE_KEY } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
+import { PageBody } from "../../motion/PageBody";
 import { Presented } from "../../motion/Presented";
 import { useExit } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
-import { GRAPHITE_SKIN } from "../../skin/skin";
 import { SkinProvider } from "../../skin/SkinProvider";
 import { OPENING_TEXT, OpeningScreen, OpeningWait } from "../player/OpeningScreen";
 import { BufferingBadge } from "../player/PlaybackStatus";
 import { SeekFlash } from "../player/SeekFlash";
 import { SubtitleLayer } from "../player/SubtitleLayer";
+import { FILM_GROUND, PLAYER_SKIN } from "../player/surfaces";
 import { TrailerChrome, type TrailerChromeLabels } from "./TrailerChrome";
 import { TrailerPanelSheet } from "./TrailerPanelSheet";
 import type { SubtitleCue, TrailerPanelModel, TrailerTimeline, TrailerTools } from "./trailerTypes";
@@ -82,7 +83,7 @@ const NO_TOOLS: TrailerTools = { subtitles: false, quality: false };
 /** Tout s'y lit sur le graphite du lecteur : la couleur du titre reste à sa fiche. */
 export const TrailerView = memo(function TrailerView(props: TrailerViewProps) {
   return (
-    <SkinProvider skin={GRAPHITE_SKIN}>
+    <SkinProvider skin={PLAYER_SKIN}>
       <TrailerScreen {...props} />
     </SkinProvider>
   );
@@ -114,29 +115,31 @@ function TrailerScreen(props: TrailerViewProps) {
 
   return (
     <View style={styles.root}>
-      {state !== "unavailable" && video ? <View style={StyleSheet.absoluteFill}>{video}</View> : null}
-      {playing && !video && backdropUri ? (
-        <Image source={{ uri: backdropUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
-      ) : null}
-      {playing && props.subtitle && !shownPanel ? <SubtitleLayer cue={props.subtitle} raised={shown} /> : null}
+      <PageBody style={styles.film}>
+        {state !== "unavailable" && video ? <View style={StyleSheet.absoluteFill}>{video}</View> : null}
+        {playing && !video && backdropUri ? (
+          <Image source={{ uri: backdropUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
+        ) : null}
+        {playing && props.subtitle && !shownPanel ? <SubtitleLayer cue={props.subtitle} raised={shown} /> : null}
 
-      {playing && props.timeline ? (
-        <TrailerChrome
-          title={title}
-          labels={labels}
-          timeline={props.timeline}
-          tools={props.tools ?? NO_TOOLS}
-          paused={props.paused === true}
-          shown={shown}
-          covered={!!panel}
-          scrubTarget={scrubTarget}
-          onPlayPause={props.onPlayPause}
-          onOpenSubtitles={props.onOpenSubtitles}
-          onOpenQuality={props.onOpenQuality}
-          onLeave={props.onClose}
-          onPressTimeline={props.onPressTimeline}
-        />
-      ) : null}
+        {playing && props.timeline ? (
+          <TrailerChrome
+            title={title}
+            labels={labels}
+            timeline={props.timeline}
+            tools={props.tools ?? NO_TOOLS}
+            paused={props.paused === true}
+            shown={shown}
+            covered={!!panel}
+            scrubTarget={scrubTarget}
+            onPlayPause={props.onPlayPause}
+            onOpenSubtitles={props.onOpenSubtitles}
+            onOpenQuality={props.onOpenQuality}
+            onLeave={props.onClose}
+            onPressTimeline={props.onPressTimeline}
+          />
+        ) : null}
+      </PageBody>
       {playing && waiting ? <BufferingBadge /> : null}
 
       {!playing ? (
@@ -174,6 +177,7 @@ function TrailerScreen(props: TrailerViewProps) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
+  root: { flex: 1, backgroundColor: FILM_GROUND },
+  film: { backgroundColor: "#000" },
   reason: { maxWidth: 1000 },
 });

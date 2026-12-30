@@ -1,6 +1,9 @@
+import { useLayoutEffect } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import type { MediaItem, MediaStream, QualityPreset } from "@tentacle-tv/shared";
 import { formatTrackLabel } from "../../../../src/utils/playerHelpers";
+import { PageBody } from "../../../../src/redesign/motion/PageBody";
+import { pageDepth } from "../../../../src/redesign/motion/pageDepth";
 import { PlayerChromeView, type PlayerChromeViewProps } from "../../../../src/redesign/screens/player/PlayerChromeView";
 import { wallClock } from "../../../../src/redesign/screens/player/formatClock";
 import { scrubSay, skipPillLabel } from "../../../../src/redesign/screens/player/playerLabels";
@@ -23,8 +26,8 @@ import { lettre } from "./lettreScene";
  * images, ses temps, passés par les projections de l'app.
  */
 
-// L'heure de la référence (`reference-posee/`) : 20 h 34.
-wallClock.now = () => new Date(2026, 9, 7, 20, 34, 0).getTime();
+// L'heure de la référence (`reference-posee/`) : 20 h 34 et quelques secondes.
+wallClock.now = () => new Date(2026, 9, 7, 20, 34, 10).getTime();
 
 const FR = "fr-FR";
 const LLAMIGOS = 2;
@@ -56,10 +59,20 @@ const episodeStage = (): PlayerChromeViewProps => ({
   transport: SERIES_TRANSPORT,
 });
 
+/**
+ * Sous un volet, la page recule ; la référence, elle, est prise à l'arrêt : la
+ * page y est à sa place. On l'y remet donc, le temps de la photo — les scènes
+ * `lecteur/pistes`, `lecteur/episodes` la montrent reculée.
+ */
 function Stage({ frame, ...props }: PlayerChromeViewProps & { frame: string }) {
+  useLayoutEffect(() => {
+    pageDepth.value = 0;
+  }, []);
   return (
     <View style={styles.stage}>
-      <Image source={{ uri: demoImage(frame) }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
+      <PageBody>
+        <Image source={{ uri: demoImage(frame) }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
+      </PageBody>
       <PlayerChromeView {...props} />
     </View>
   );

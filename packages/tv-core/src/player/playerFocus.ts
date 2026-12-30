@@ -1,6 +1,6 @@
 /**
  * Le FOCUS du lecteur (Apple TV refondu), en règles pures : qui le prend à
- * l'apparition, quelle préférence porte chaque entrée, quelles croix restent
+ * l'apparition, quelle préférence porte chaque entrée, quelles sorties restent
  * verrouillées, où mènent les ponts, à qui un panneau refermé le rend. Les
  * applicateurs natifs (guides `TVFocusGuideView`, `hasTVPreferredFocus`,
  * `isTVSelectable`, réclamations) sont dans `apps/tv/src/platform/tvos/player`.
