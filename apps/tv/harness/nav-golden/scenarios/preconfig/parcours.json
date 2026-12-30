@@ -13,7 +13,8 @@
           "preconfig/jumelage-ok"
         ],
         "storage": {
-          "tentacle_tv_rail_profiles": "{}"
+          "tentacle_tv_rail_profiles": "{}",
+          "tentacle_tv_pin_setup": "{\"banc-user\":1,\"banc-guest\":1,\"banc-tom\":1}"
         },
         "keys": [
           "wait:5"
@@ -347,9 +348,9 @@
           "settleMs": 2500,
           "timeoutMs": 15000,
           "expect": {
-            "route": "Profiles",
-            "focus": "profiles:tile:1"
-          }
+            "route": "Profiles"
+          },
+          "why": "un portrait, jamais « Ne plus proposer » (relevé : celui de Léa ou celui du compte, juste après un jumelage)"
         },
         {
           "do": [

@@ -1,0 +1,366 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "scenarios": [
+  {
+   "id": "barre-pour-vous",
+   "title": "pour-vous, serveur lent : la barre ouverte pendant l'attente garde le focus quand la page arrive ; DROITE mène au contenu",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Recommendations"
+    }
+   },
+   "steps": [
+    {
+     "do": "left",
+     "settleMs": 700,
+     "expect": {
+      "focus": "nav:Recommendations"
+     }
+    },
+    {
+     "do": "wait:35",
+     "settleMs": 700,
+     "timeoutMs": 60000,
+     "expect": {
+      "focus": "nav:Recommendations"
+     }
+    },
+    {
+     "do": "right",
+     "settleMs": 1200
+    },
+    {
+     "do": "down",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "barre-ma-liste",
+   "title": "ma-liste, serveur lent : la barre ouverte pendant l'attente garde le focus quand la page arrive ; DROITE mène au contenu",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Watchlist"
+    }
+   },
+   "steps": [
+    {
+     "do": "left",
+     "settleMs": 700,
+     "expect": {
+      "focus": "nav:Watchlist"
+     }
+    },
+    {
+     "do": "wait:35",
+     "settleMs": 700,
+     "timeoutMs": 60000,
+     "expect": {
+      "focus": "nav:Watchlist"
+     }
+    },
+    {
+     "do": "right",
+     "settleMs": 1200
+    },
+    {
+     "do": "down",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "barre-favoris",
+   "title": "favoris, serveur lent : la barre ouverte pendant l'attente garde le focus quand la page arrive ; DROITE mène au contenu",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Favorites"
+    }
+   },
+   "steps": [
+    {
+     "do": "left",
+     "settleMs": 700,
+     "expect": {
+      "focus": "nav:Favorites"
+     }
+    },
+    {
+     "do": "wait:35",
+     "settleMs": 700,
+     "timeoutMs": 60000,
+     "expect": {
+      "focus": "nav:Favorites"
+     }
+    },
+    {
+     "do": "right",
+     "settleMs": 1200
+    },
+    {
+     "do": "down",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "barre-film",
+   "title": "film, serveur lent : la barre ouverte pendant l'attente garde le focus quand la page arrive ; DROITE mène au contenu",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "left",
+     "settleMs": 700,
+     "expect": {
+      "focus": "nav:Home"
+     }
+    },
+    {
+     "do": "wait:35",
+     "settleMs": 700,
+     "timeoutMs": 60000,
+     "expect": {
+      "focus": "nav:Home"
+     }
+    },
+    {
+     "do": "right",
+     "settleMs": 1200
+    },
+    {
+     "do": "down",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "barre-personne",
+   "title": "personne, serveur lent : la barre ouverte pendant l'attente garde le focus quand la page arrive ; DROITE mène au contenu",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche",
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "person",
+      "id": "9a502d69e1c2d64c451e42406a932f0b",
+      "name": "Keira Knightley"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "left",
+     "settleMs": 700,
+     "expect": {
+      "focus": "nav:Home"
+     }
+    },
+    {
+     "do": "wait:35",
+     "settleMs": 700,
+     "timeoutMs": 60000,
+     "expect": {
+      "focus": "nav:Home"
+     }
+    },
+    {
+     "do": "right",
+     "settleMs": 1200
+    },
+    {
+     "do": "down",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "barre-bibliotheque",
+   "title": "bibliotheque, serveur lent : la barre ouverte pendant l'attente garde le focus quand la page arrive ; DROITE mène au contenu",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "left",
+     "settleMs": 700,
+     "expect": {
+      "focus": "nav:Home"
+     }
+    },
+    {
+     "do": "wait:35",
+     "settleMs": 700,
+     "timeoutMs": 60000
+    },
+    {
+     "do": "right",
+     "settleMs": 1200
+    },
+    {
+     "do": "down",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "volet-liste-qui-se-vide",
+   "title": "Ma liste, un seul titre : retiré depuis son volet, la page se vide dessous ; le volet garde le focus, Retour mène au premier bouton",
+   "start": {
+    "fixtures": [
+     "base/vigie-off"
+    ],
+    "route": {
+     "name": "Watchlist"
+    },
+    "keys": [
+     "wait:4",
+     "down"
+    ],
+    "focus": "group:type:anime:0"
+   },
+   "steps": [
+    {
+     "do": "hold:1.2",
+     "settleMs": 700,
+     "expect": {
+      "panel": "open"
+     }
+    },
+    {
+     "do": "down",
+     "settleMs": 700,
+     "expect": {
+      "focus": "sheet:action:watchlist"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500,
+     "expect": {
+      "focus": "sheet:action:watchlist",
+      "panel": "open"
+     }
+    },
+    {
+     "do": "wait:4",
+     "settleMs": 700,
+     "expect": {
+      "focus": "sheet:action:watchlist",
+      "panel": "open"
+     }
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500,
+     "expect": {
+      "focus": "empty:primary",
+      "panel": "closed"
+     }
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "volet-serveur-lent",
+   "title": "Ma liste : le serveur ralentit pendant que le volet est ouvert ; rien ne lui prend le focus",
+   "start": {
+    "fixtures": [
+     "base/vigie-off"
+    ],
+    "route": {
+     "name": "Watchlist"
+    },
+    "keys": [
+     "wait:4",
+     "down"
+    ],
+    "focus": "group:type:anime:0"
+   },
+   "steps": [
+    {
+     "do": "hold:1.2",
+     "settleMs": 700,
+     "expect": {
+      "panel": "open"
+     }
+    },
+    {
+     "do": [
+      "backend:slowMs=4000",
+      "down"
+     ],
+     "settleMs": 700,
+     "expect": {
+      "focus": "sheet:action:watchlist"
+     }
+    },
+    {
+     "do": "down",
+     "settleMs": 700,
+     "expect": {
+      "focus": "sheet:action:favorite"
+     }
+    },
+    {
+     "do": "select",
+     "settleMs": 1500,
+     "expect": {
+      "focus": "sheet:action:favorite",
+      "panel": "open"
+     }
+    },
+    {
+     "do": "wait:12",
+     "settleMs": 700,
+     "timeoutMs": 30000,
+     "expect": {
+      "focus": "sheet:action:favorite",
+      "panel": "open"
+     }
+    },
+    {
+     "do": "menu",
+     "settleMs": 1500,
+     "expect": {
+      "panel": "closed"
+     }
+    }
+   ]
+  }
+ ]
+}

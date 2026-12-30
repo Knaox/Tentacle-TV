@@ -1,3 +1,27 @@
+import fs from "node:fs";
+import { VIDEO } from "../lecteur/fixtures.mjs";
+
+/**
+ * La vidéo du banc, qui CALE : les octets jusqu'à la 61e seconde, puis plus rien (sauf la fin du fichier, où un
+ * MP4 peut ranger son sommaire). Lue depuis 46 s, elle s'arrête au bout d'un quart de minute et attend le réseau.
+ * À déclarer AVANT « lecteur/flux-mp4 » : la première route qui convient répond.
+ */
+function stallingVideo(data) {
+  data.route("GET", /^\/api\/jellyfin\/Videos\/[0-9a-f]{32}\/stream/i, (req, res) => {
+    const size = fs.statSync(VIDEO).size;
+    const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range ?? "");
+    const start = range?.[1] ? Number(range[1]) : 0;
+    const end = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    res.writeHead(range ? 206 : 200, { "Content-Type": "video/mp4", "Content-Length": end - start + 1, "Accept-Ranges": "bytes", ...(range ? { "Content-Range": `bytes ${start}-${end}/${size}` } : {}) });
+    const wall = start >= size - 2_000_000 ? size - 1 : Math.floor((size * 61) / 600);
+    const last = Math.min(end, wall);
+    if (start > last) return undefined;
+    const stream = fs.createReadStream(VIDEO, { start, end: last });
+    res.on("close", () => stream.destroy());
+    return stream.pipe(res, { end: last === end });
+  });
+}
+
 /** Recette de la Mue (30/12) : la rangée filtrée porte un titre LONG, sa pastille sort de l'aplomb de la première carte. */
 function longTitle(data) {
   data.route("GET", /^\/api\/preferences\/home-layout$/, (req, res, { json }) => {
@@ -63,6 +87,7 @@ function managedFamily(data) {
 }
 
 export default {
+  "video-qui-cale": { description: "la vidéo du banc s'arrête après un quart de minute : la lecture attend le réseau (à mettre avant lecteur/flux-mp4)", apply: stallingVideo },
   "famille-geree": { description: "la famille entière, gérée depuis la TV : un membre, deux invités, une invitation", apply: managedFamily },
   "tout-lent": { description: "chaque réponse prend 14 s, santé et configuration exceptées", apply: (data) => { data.modes.slowMs = "14000"; } },
   "un-peu-lent": { description: "chaque réponse prend 4 s : la page attend, puis arrive", apply: (data) => { data.modes.slowMs = "4000"; } },
