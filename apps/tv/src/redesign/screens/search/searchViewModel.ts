@@ -134,3 +134,5 @@ export const RESULTS_CLIP = 60;
 /** La largeur d'une ligne (meilleur résultat, recherche récente) : les
  *  rangées, elles, vont au bord de l'écran. */
 export const RESULTS_WIDTH = 1010;
+/** Le portrait d'une personne en meilleur résultat : l'image se demande à cette taille. */
+export const TOP_PORTRAIT = 220;

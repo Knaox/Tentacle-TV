@@ -9,7 +9,7 @@ import { SkinProvider, useSkin } from "../../skin/SkinProvider";
 import { fitTitle } from "../../text/fitTitle";
 import { colors, fonts, text } from "../../theme/tokens";
 import { PersonPortrait } from "./PersonPortrait";
-import type { SearchTopModel } from "./searchViewModel";
+import { TOP_PORTRAIT, type SearchTopModel } from "./searchViewModel";
 
 /**
  * Le meilleur résultat, en tête des résultats : une grande ligne (« Mue TV »,
@@ -23,7 +23,6 @@ import type { SearchTopModel } from "./searchViewModel";
  */
 
 const POSTER = { width: 200, height: 300 } as const;
-const PORTRAIT = 220;
 const PAD = 26;
 const GAP = 34;
 /** La hauteur de la ligne : le chargement en garde la place. */
@@ -67,7 +66,7 @@ function Words({ top, label, width, ink }: { top: SearchTopModel; label: string;
 
 function Picture({ top }: { top: SearchTopModel }) {
   const { bg3 } = useSkin();
-  if (top.kind === "person") return <PersonPortrait uri={top.imageUri} initials={top.initials} size={PORTRAIT} />;
+  if (top.kind === "person") return <PersonPortrait uri={top.imageUri} initials={top.initials} size={TOP_PORTRAIT} />;
   return (
     <View style={[styles.poster, { backgroundColor: bg3 }]}>
       {top.posterUri ? <Image source={{ uri: top.posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
@@ -84,7 +83,7 @@ const ON_WHITE: Ink = { title: FOCUS_INK, body: FOCUS_INK_SOFT, soft: FOCUS_INK_
 
 function Body({ top, label, width, focused }: { top: SearchTopModel; label: string; width: number; focused: boolean }) {
   const skin = useSkin();
-  const picture = top.kind === "person" ? PORTRAIT : POSTER.width;
+  const picture = top.kind === "person" ? TOP_PORTRAIT : POSTER.width;
   const ink = focused ? ON_WHITE : { title: skin.ink, body: skin.ink2, soft: skin.ink3, accent: skin.key };
   return (
     <View style={[styles.line, { width, backgroundColor: focused ? FOCUS_WHITE : skin.bg2 }]}>
