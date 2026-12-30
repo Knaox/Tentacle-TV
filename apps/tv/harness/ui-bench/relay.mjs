@@ -19,6 +19,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 // celui de la vitrine (contenu libre, `harness/vitrine`), par exemple.
 const DATA = path.resolve(process.env.BENCH_SNAPSHOT_DIR ?? path.join(HERE, "snapshot"));
 
+// L'artefact « Mue TV » (images de démonstration des scènes `lettre/…`) : hors dépôt, dans le dossier principal.
+const DEMO = path.resolve(process.env.BENCH_DEMO_DIR ?? path.join(HERE, "../../../../.claude/mue-tv"));
+
 const TYPES = { ".json": "application/json", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
 // ─── Le canal de pilotage ────────────────────────────────────────────────────
@@ -120,13 +123,14 @@ async function bench(req, res, url) {
   if (url.pathname === "/bench/scenes" && req.method === "GET") return send(res, 200, scenes);
   if (url.pathname === "/bench/state") return send(res, 200, { ...state, readyRev });
   if (url.pathname.startsWith("/bench/snapshot/")) return serveData(res, url.pathname.slice("/bench/snapshot/".length));
+  if (url.pathname.startsWith("/bench/demo/")) return serveData(res, url.pathname.slice("/bench/demo/".length), DEMO);
   return send(res, 404, { error: `banc : ${req.method} ${url.pathname} non servi` });
 }
 
-function serveData(res, relative) {
-  const file = path.normalize(path.join(DATA, decodeURIComponent(relative)));
+function serveData(res, relative, root = DATA) {
+  const file = path.normalize(path.join(root, decodeURIComponent(relative)));
   // Rien hors du dossier des données, même par `..` encodé.
-  if (!file.startsWith(DATA + path.sep)) return send(res, 403, { error: "hors du dossier des données" });
+  if (!file.startsWith(root + path.sep)) return send(res, 403, { error: "hors du dossier des données" });
   const stream = fs.createReadStream(file);
   stream.on("error", () => send(res, 404, { error: `absent : ${relative}` }));
   stream.on("open", () => res.writeHead(200, {
