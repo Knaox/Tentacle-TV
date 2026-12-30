@@ -11,6 +11,7 @@ import { FOR_YOU_SCENES } from "./forYouScenes";
 import { GAP_SCENES } from "./gapScenes";
 import { GLASS_SCENES } from "./glassScenes";
 import { HOME_SCENES } from "./homeScenes";
+import { HOME_TRAILER_SCENE } from "./homeTrailerScene";
 import { INTRO_SCENES } from "./introScenes";
 import { LEGIBILITY_SCENES } from "./legibilityScenes";
 import { LIBRARY_SCENES } from "./libraryScenes";
@@ -53,6 +54,7 @@ export const SCENES: BenchScene[] = [
   ...PIN_SETUP_SCENES,
   ...RAIL_SETUP_SCENES,
   ...HOME_SCENES,
+  HOME_TRAILER_SCENE,
   ...NAV_SCENES,
   ...RAIL_SCENES,
   ...DETAIL_SCENES,

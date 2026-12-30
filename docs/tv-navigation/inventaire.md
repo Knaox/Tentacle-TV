@@ -159,8 +159,8 @@ tâche qui en porte le plus ; une ligne d'une autre tâche le dit en tête).
 #### `redesign/focus/nativeFocusSection.ts` — garde : `no-native-focus-calls`, `no-platform-branch`
 - L1, 26, 27, 31, 32 · requireNativeComponent, UIManager, Platform.OS/isTV · **ADAPTATEUR** · détection et montage de la section native → `platform/tvos/focus/`
 
-#### `redesign/previewZone/HeroZoneHead.tsx` (ex-`HeroBanner.tsx`, 18/10)
-- onLongPress · **VUE** · rappel posé sur les boutons du héros, dans la zone d'aperçu ; « Maintenir OK » ne paraît que si un rappel est fourni
+#### `redesign/hero/HeroBanner.tsx` (la scène, une seule cible ; `HeroZoneHead.tsx` retiré le 30/12)
+- onLongPress · **VUE** · rappel posé sur la cible de la scène ; la bande des vignettes est un dessin, jamais focalisable
 
 #### `redesign/screens/forYou/ForYouView.tsx`
 - L9, 113, 121, 179, 204 · FocusSection · **VUE** · sections déclaratives
