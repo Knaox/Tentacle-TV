@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { PREVIEW_ZONE_FADE } from "@tentacle-tv/tv-core";
+import { useCalm } from "../motion/calm";
 import { motionTo } from "../motion/motion";
 import { useStill } from "../motion/stillness";
 import { useSectionPassed } from "../openRow/pageSections";
@@ -64,7 +65,7 @@ const SceneImage = memo(function SceneImage({ layer, item, opacity, leaving, pas
   posed: boolean;
   onSettled: (layer: SceneLayerIndex, key: string) => void;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   // Sous l'ouverture du démarrage, l'image est posée sans fondu ; elle ne dérive qu'une fois vue.
   const still = useStill();
   const { key, uri } = item;

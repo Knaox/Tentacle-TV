@@ -8,6 +8,7 @@ import {
 } from "../../redesign/cards/trailerPreviewPort";
 import { PreviewStage } from "../../redesign/previewZone/PreviewStage";
 import { PreviewZoneView } from "../../redesign/previewZone/PreviewZoneView";
+import { isSoberLaunch } from "../../redesign/motion/calm";
 import { zoneModelOfCard } from "../../redesign/previewZone/zoneModel";
 import { useTrailerPreviewsEnabled } from "../../lib/trailerPreviewSettings";
 import { useFocusHeld } from "./useFocusDwell";
@@ -58,7 +59,8 @@ function Zone({ fallback = null, stage, store }: PreviewZoneSlotProps & { store:
   const previewsOn = useTrailerPreviewsEnabled();
   // Pendant l'ouverture du démarrage, aucun aperçu : le ta-dum d'abord.
   const introPlaying = useBootIntroPlaying();
-  const enabled = previewsOn && !introPlaying;
+  // Lancement sobre : aucune vidéo derrière la page.
+  const enabled = previewsOn && !introPlaying && !isSoberLaunch();
   const subject = enabled ? card?.trailer ?? null : null;
   const subjectKey = subject ? trailerPreviewSubjectKey(subject) : null;
   const held = useFocusHeld(subject ? since : null, previewSessionDwellLeft);

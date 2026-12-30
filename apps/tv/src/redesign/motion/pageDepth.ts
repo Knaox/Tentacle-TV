@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
-import { makeMutable, useReducedMotion } from "react-native-reanimated";
+import { makeMutable } from "react-native-reanimated";
 import { RENDER } from "../render/renderProfile";
+import { useCalm } from "./calm";
 import { MOTION_ENABLED, motionTo } from "./motion";
 
 /**
@@ -16,7 +17,7 @@ let covers = 0;
 
 /** À appeler dans ce qui couvre une page (`SidePanel`) : elle recule tant qu'il est monté. */
 export function useCoversPage(): void {
-  const still = useReducedMotion() || !MOTION_ENABLED;
+  const still = useCalm() || !MOTION_ENABLED;
   useLayoutEffect(() => {
     if (!RENDER.travel) return undefined;
     covers += 1;
