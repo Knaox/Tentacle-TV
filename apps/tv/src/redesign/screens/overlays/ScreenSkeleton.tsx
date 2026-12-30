@@ -2,9 +2,7 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import { useCardMetrics } from "../../cards/cardSizeMode";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../color/artworkPalette";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { colors } from "../../theme/tokens";
 
@@ -19,19 +17,17 @@ import { colors } from "../../theme/tokens";
 
 export interface ScreenSkeletonProps {
   nav?: NavRailProps;
-  palette?: ArtworkPalette;
 }
 
 function Bone({ width, height, radius, top = 0 }: { width: number; height: number; radius: number; top?: number }) {
   return <View style={[styles.bone, { width, height, borderRadius: radius, marginTop: top }]} />;
 }
 
-export const ScreenSkeleton = memo(function ScreenSkeleton({ nav, palette = NEUTRAL_PALETTE }: ScreenSkeletonProps) {
+export const ScreenSkeleton = memo(function ScreenSkeleton({ nav }: ScreenSkeletonProps) {
   // Les rangées fantômes à la taille des cartes réglée : rien ne saute à l'arrivée.
   const { landscape, poster } = useCardMetrics();
   return (
     <View style={styles.root} accessibilityRole="progressbar">
-      <AmbientBackdrop palette={palette} />
       <Animated.View entering={FadeIn.duration(400)} style={styles.page}>
         <Bone width={700} height={150} radius={20} top={380} />
         <Bone width={900} height={34} radius={17} top={34} />

@@ -16,7 +16,7 @@ import { NOTE, NoteCard } from "./NoteCard";
  * endroit (les messages de l'administrateur) se pose dessous.
  */
 
-const TEXT_LINES = 3;
+const TEXT_LINES = 2;
 
 export const ExpiredPairingBanner = memo(function ExpiredPairingBanner() {
   const { t } = useTranslation("pairing");
@@ -29,7 +29,7 @@ export const ExpiredPairingBanner = memo(function ExpiredPairingBanner() {
   );
 });
 
-/** Le bas de l'avis, sa phrase sur trois lignes. */
+/** Le bas de l'avis, sa phrase sur deux lignes. */
 export const EXPIRED_BANNER_BOTTOM = NOTE.top + NOTE.padY * 2 + NOTE.titleLine + NOTE.textLine * TEXT_LINES;
 
 const styles = StyleSheet.create({

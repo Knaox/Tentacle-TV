@@ -31,12 +31,14 @@ export interface StatePageProps {
 export const STATE_BARE_INSET = 140;
 /** La largeur du texte : ce qui s'y pose (`details`) la prend entière. */
 export const STATE_TEXT_WIDTH = 860;
-const MARK = 980;
+/** La mascotte : en pied, plus grande que l'écran, coupée par son bord bas. */
+const MARK = 1180;
+const MARK_CENTER = 1417;
 
 export const StatePage = memo(function StatePage({ title, note, crying = false, inset = TV_STAGE.contentLeft, details, footer, children }: StatePageProps) {
   const skin = useSkin();
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <View style={styles.page} pointerEvents="box-none">
       <View style={styles.mark} pointerEvents="none">
         <BrandMark size={MARK} crying={crying} />
       </View>
@@ -52,7 +54,8 @@ export const StatePage = memo(function StatePage({ title, note, crying = false, 
 });
 
 const styles = StyleSheet.create({
-  mark: { position: "absolute", right: 0, top: (1080 - MARK) / 2 + 40, width: MARK, height: MARK },
+  page: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
+  mark: { position: "absolute", left: MARK_CENTER - MARK / 2, top: 80, width: MARK, height: MARK },
   texts: { position: "absolute", top: 0, bottom: 0, width: STATE_TEXT_WIDTH, justifyContent: "center" },
   note: { ...fonts.medium, fontSize: 31, lineHeight: 44, marginTop: 26, maxWidth: 680 },
   details: { marginTop: 36 },
