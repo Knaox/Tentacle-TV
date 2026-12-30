@@ -46,6 +46,6 @@ export const UpNextCard = memo(function UpNextCard({ model, labels, onPlayNext, 
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: GAP, marginBottom: 26 },
-  image: { ...IMAGE, borderRadius: 16, overflow: "hidden", backgroundColor: PLAYER.bg3 },
+  image: { ...IMAGE, borderRadius: 16, borderCurve: "circular", overflow: "hidden", backgroundColor: PLAYER.bg3 },
   kicker: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3 },
 });

@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     width: PEEK.width + 2 * PEEK.line,
     height: PEEK.height + 2 * PEEK.line,
     margin: -PEEK.line,
-    borderRadius: PEEK.radius + PEEK.line,
+    borderRadius: PEEK.radius + PEEK.line, borderCurve: "circular",
     borderWidth: PEEK.line,
     borderColor: FOCUS_WHITE,
     overflow: "hidden",

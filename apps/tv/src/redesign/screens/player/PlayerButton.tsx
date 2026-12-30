@@ -61,7 +61,7 @@ function Body(props: PlayerButtonProps & { focused: boolean }) {
 
 function Face({ icon, text, floating = false, countdown, focused }: PlayerButtonProps & { focused: boolean }) {
   const height = floating ? CORNER_BUTTON : CONTROLS_HEIGHT;
-  const round = { borderRadius: height / 2 };
+  const round = { borderRadius: height / 2, borderCurve: "circular" as const };
   const color = focused ? FOCUS_INK : PLAYER.ink;
   const ground = focused ? FOCUS_WHITE : floating ? FLOATING : undefined;
   return (

@@ -63,7 +63,7 @@ export const EpisodesPanel = memo(function EpisodesPanel({ model, title, onSelec
 
 const styles = StyleSheet.create({
   ghostRow: { height: EPISODE_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 26 },
-  ghostThumb: { width: 178, height: 100, borderRadius: 13, backgroundColor: PLAYER.fill },
+  ghostThumb: { width: 178, height: 100, borderRadius: 13, borderCurve: "circular", backgroundColor: PLAYER.fill },
   ghostText: { flex: 1, gap: 14 },
   ghostLine: { width: 210, height: 18, borderRadius: 9, backgroundColor: PLAYER.fill },
   ghostTitle: { width: 300, height: 24, borderRadius: 12 },

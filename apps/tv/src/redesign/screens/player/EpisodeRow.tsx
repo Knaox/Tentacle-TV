@@ -40,5 +40,5 @@ export const EpisodeRow = memo(function EpisodeRow({ episode, focusKey, onPress 
 });
 
 const styles = StyleSheet.create({
-  thumb: { ...THUMB, borderRadius: 13, overflow: "hidden", backgroundColor: PLAYER.bg3 },
+  thumb: { ...THUMB, borderRadius: 13, borderCurve: "circular", overflow: "hidden", backgroundColor: PLAYER.bg3 },
 });

@@ -104,5 +104,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: ACTIONS_GAP, marginTop: 36 },
   rating: { flexDirection: "row", alignItems: "center", gap: 26, marginTop: 64 },
   ask: { ...fonts.text[500], fontSize: 28, lineHeight: 40 },
-  stars: { height: 76, borderRadius: 38, paddingHorizontal: 34, justifyContent: "center" },
+  stars: { height: 76, borderRadius: 38, borderCurve: "circular", paddingHorizontal: 34, justifyContent: "center" },
 });

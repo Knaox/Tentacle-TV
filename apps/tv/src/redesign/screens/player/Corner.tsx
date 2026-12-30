@@ -58,7 +58,7 @@ export const CORNER_ACTIONS = { flexDirection: "row", gap: ACTIONS_GAP } as cons
 
 const styles = StyleSheet.create({
   corner: { position: "absolute", ...CORNER },
-  box: { width: CORNER_BOX_INNER + 2 * PAD, padding: PAD, borderRadius: 40, backgroundColor: PLAYER.bg1 },
+  box: { width: CORNER_BOX_INNER + 2 * PAD, padding: PAD, borderRadius: 40, borderCurve: "circular", backgroundColor: PLAYER.bg1 },
   body: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 12, color: PLAYER.ink2 },
   status: { ...fonts.text[500], fontSize: 25, lineHeight: 36, marginTop: 8, color: PLAYER.ink3 },
 });
