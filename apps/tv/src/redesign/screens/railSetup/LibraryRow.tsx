@@ -2,10 +2,14 @@ import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { railSetupMoveKey, railSetupRowKey } from "@tentacle-tv/tv-core";
+import { CheckMark } from "../../controls/CheckMark";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { Icon } from "../../icons/Icon";
+import { LIST_ROW } from "../../list/ListRow";
 import { useRemoteHints } from "../../remote/remoteHints";
-import { colors, fonts, scrim, white } from "../../theme/tokens";
+import { FOCUS_INK, FOCUS_INK_SOFT } from "../../skin/skin";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts } from "../../theme/tokens";
 import { NavRowSurface } from "../settings/NavOrderRow";
 import type { RailSetupLibrary } from "./railSetupTypes";
 
@@ -13,10 +17,10 @@ import type { RailSetupLibrary } from "./railSetupTypes";
  * Une bibliothèque de la préconfiguration : la ligne, puis à droite
  * « Déplacer ».
  *
- * - la ligne (la case, le pictogramme, le nom) : OK l'ÉPINGLE ou la retire —
- *   la case se coche à la couleur de la marque, le nom s'éteint quand elle
- *   n'est pas dans la barre ;
- * - « Déplacer » la SOULÈVE : la ligne prend le liseré de la marque et dit
+ * - la ligne (le pictogramme, le nom, la coche) : OK l'ÉPINGLE ou la retire —
+ *   la coche prend la couleur vive, le nom s'éteint quand elle n'est pas dans
+ *   la barre ;
+ * - « Déplacer » la SOULÈVE : la ligne prend le liseré de la couleur vive et dit
  *   ses touches ; HAUT / BAS la déplacent, OK la pose (la même surface et les
  *   mêmes mots que Réglages › Navigation).
  *
@@ -26,9 +30,8 @@ import type { RailSetupLibrary } from "./railSetupTypes";
  * `railSetupLockedKeys`) : HAUT / BAS restent dans la colonne des pastilles.
  */
 
-export const LIBRARY_ROW_HEIGHT = 84;
-const MOVE_WIDTH = 240;
-const BOX = 34;
+const LIBRARY_ROW_HEIGHT = LIST_ROW.minHeight;
+const MOVE_WIDTH = 230;
 
 export const LibraryRow = memo(function LibraryRow({ index, library, moving, onToggle, onMove, onFocusChange }: {
   index: number;
@@ -68,22 +71,19 @@ export const LibraryRow = memo(function LibraryRow({ index, library, moving, onT
 function MainBody({ library, moving, focused }: { library: RailSetupLibrary; moving: boolean; focused: boolean }) {
   const { t } = useTranslation("preferences");
   const hints = useRemoteHints();
+  const skin = useSkin();
   return (
     <NavRowSurface focused={focused} moving={moving}>
       {(dark) => {
-        const main = dark ? colors.ctaFg : library.pinned || moving ? colors.text : colors.textTertiary;
+        const main = dark ? FOCUS_INK : library.pinned || moving ? skin.ink : skin.ink3;
         return (
           <View style={styles.row}>
-            <CheckBox checked={library.pinned} dark={dark} />
-            <Icon name={moving ? "moveVertical" : library.icon} size={30} color={main} strokeWidth={2.2} />
-            <Text style={[styles.label, { color: main }]} numberOfLines={1}>
-              {library.label}
-            </Text>
+            <Icon name={moving ? "moveVertical" : library.icon} size={35} color={main} />
+            <Text style={[styles.label, { color: main }]} numberOfLines={1}>{library.label}</Text>
             {moving ? (
-              <Text style={[styles.hint, { color: dark ? scrim(0.55) : colors.textSecondary }]} numberOfLines={1}>
-                {t(hints.navigationMoving)}
-              </Text>
+              <Text style={[styles.hint, { color: dark ? FOCUS_INK_SOFT : skin.ink2 }]} numberOfLines={1}>{t(hints.navigationMoving)}</Text>
             ) : null}
+            <CheckMark checked={library.pinned} focused={dark} />
           </View>
         );
       }}
@@ -91,31 +91,22 @@ function MainBody({ library, moving, focused }: { library: RailSetupLibrary; mov
   );
 }
 
-/** La case : pleine à la couleur de la marque quand la bibliothèque est dans la barre (et, au
- *  contrôle parental, quand elle est autorisée). */
+/** La coche des lignes d'avant (le contrôle parental la lit encore) : celle du socle. */
 export function CheckBox({ checked, dark }: { checked: boolean; dark: boolean }) {
-  if (checked) {
-    return (
-      <View style={[styles.box, styles.boxOn]}>
-        <Icon name="check" size={22} color={colors.onAccent} strokeWidth={3} />
-      </View>
-    );
-  }
-  return <View style={[styles.box, { borderColor: dark ? scrim(0.4) : white(0.4) }]} />;
+  return <CheckMark checked={checked} focused={dark} />;
 }
 
 function MoveBody({ label, focused }: { label: string; focused: boolean }) {
+  const skin = useSkin();
   return (
     <View style={styles.move}>
       <NavRowSurface focused={focused}>
         {(dark) => {
-          const color = dark ? colors.ctaFg : colors.textSecondary;
+          const color = dark ? FOCUS_INK : skin.ink2;
           return (
             <View style={[styles.row, styles.moveRow]}>
-              <Icon name="moveVertical" size={28} color={color} strokeWidth={2.2} />
-              <Text style={[styles.moveLabel, { color }]} numberOfLines={1}>
-                {label}
-              </Text>
+              <Icon name="moveVertical" size={32} color={color} />
+              <Text style={[styles.moveLabel, { color }]} numberOfLines={1}>{label}</Text>
             </View>
           );
         }}
@@ -125,14 +116,12 @@ function MoveBody({ label, focused }: { label: string; focused: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: "row", alignItems: "center", gap: 16 },
+  line: { flexDirection: "row", alignItems: "center", gap: 8 },
   main: { flex: 1 },
-  row: { height: LIBRARY_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 28 },
-  label: { ...fonts.semibold, fontSize: 28, flex: 1 },
-  hint: { ...fonts.medium, fontSize: 22 },
-  box: { width: BOX, height: BOX, borderRadius: BOX / 2, borderWidth: 2.5, alignItems: "center", justifyContent: "center" },
-  boxOn: { borderWidth: 0, backgroundColor: colors.accent },
+  row: { height: LIBRARY_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: LIST_ROW.padX },
+  label: { ...fonts.semibold, fontSize: 28, lineHeight: 38, flex: 1 },
+  hint: { ...fonts.medium, fontSize: 23 },
   move: { width: MOVE_WIDTH },
   moveRow: { gap: 14, justifyContent: "center" },
-  moveLabel: { ...fonts.semibold, fontSize: 24 },
+  moveLabel: { ...fonts.semibold, fontSize: 25, lineHeight: 34 },
 });
