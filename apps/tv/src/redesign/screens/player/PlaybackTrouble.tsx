@@ -45,10 +45,11 @@ const Panel = memo(function Panel({ model, lift, onAction }: {
     <FocusGroup focusKey="trouble:screen" style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <CornerBox title={model.title} body={model.detail} status={model.status} lift={lift}>
         <FocusGroup focusKey="trouble:actions" style={styles.actions}>
-          {model.actions.map((action) => (
+          {/* Un signe pour le geste principal seulement : les deux tiennent sur la ligne. */}
+          {model.actions.map((action, index) => (
             <PillButton
               key={action.key}
-              icon={action.icon}
+              icon={index === 0 ? action.icon : undefined}
               label={action.label}
               focusKey={FOCUS_KEYS[action.key]}
               onPress={() => onAction?.(action.key)}

@@ -130,8 +130,8 @@ export interface PlayerChromeViewProps extends Omit<OsdControlsProps, "transport
   onStillWatchingResume?: () => void;
 }
 
-/** La hauteur d'un encart du coin (« À suivre ») sous un autre : deux lignes de titre comprises. */
-const CORNER_BOX = 344;
+/** La hauteur d'un encart du coin (« À suivre ») sous un autre : trois lignes de titre au plus. */
+const CORNER_BOX = 400;
 
 /** Ce que le message-outil monte : l'habillage est là, ou une proposition tient déjà le coin. */
 function troubleLift(chrome: boolean, pill: boolean, card: boolean): number {
