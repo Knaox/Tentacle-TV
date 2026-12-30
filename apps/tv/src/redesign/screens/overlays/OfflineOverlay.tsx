@@ -1,5 +1,4 @@
 import { memo, useCallback, useState } from "react";
-import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { OFFLINE_VEIL, confirmBlur, confirmPress } from "@tentacle-tv/tv-core";
 import { connectivityCopy, type ConnectivityCase } from "@tentacle-tv/shared";
@@ -73,9 +72,9 @@ export const OfflineOverlay = memo(function OfflineOverlay({ cause = "server", r
         <PillButton variant="primary" icon="refresh" label={retrying ? t("retrying") : t("retry")} focusKey={OFFLINE_VEIL.retry} onPress={retrying ? undefined : onRetry} />
         <PillButton label={t(armed ? "pairing:tvUnpairConfirm" : "pairing:tvUnpairDevice")} focusKey={OFFLINE_VEIL.unpair} onPress={pressUnpair} onFocusChange={leaveUnpair} />
       </StatePage>
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <NoticeToast notice={armed ? { id: 1, title: t(hints.unpairAgain) } : null} />
-      </View>
+      {/* Seul, sans calque autour : une vue plein écran posée sur les boutons, même vide, les cachait à tvOS, et DROITE
+          ne menait plus à « Déjumeler cet appareil ». */}
+      <NoticeToast notice={armed ? { id: 1, title: t(hints.unpairAgain) } : null} />
     </BlockingPage>
   );
 });
