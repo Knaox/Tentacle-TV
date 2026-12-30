@@ -265,6 +265,13 @@ résultat.
 - **PA-5** OK sur une affiche → la fiche, qui REMPLACE la page d'une personne
   (suite de fiches) et s'EMPILE sur celle d'un genre ou d'un studio.
 
+- **PA-4** (« Mue TV », 30/12) Un GENRE ou un studio n'est plus cette page mais
+  un MUR (`redesignWiring/browse/GenreRedesign`, GR-8), sans croix Retour : la
+  touche suffit. Entrée : `status:primary` (erreur, aucun titre) · `grid:0` ·
+  en attendant, `pill:sort` (« Trier »), à qui la première affiche reprend le
+  focus si personne n'a bougé (tv-core `focus/genreFocus`). `pill:here` dit ce
+  que l'on parcourt : OK n'y fait rien.
+
 ---
 
 ## 4. Les grilles (bibliothèque, Ma liste, Favoris, Parcourir)
@@ -315,72 +322,74 @@ résultat.
   `focus/gridColumnHold`, `platform/tvos/focus/gridColumnHold.ts`, port
   `gridSettlePort`).
 
+- **GR-8** (« Mue TV », 30/12) Le MUR (`PosterWall` : une bibliothèque rangée par
+  couleur, un genre) : la tête ne défile pas — les pastilles, ce que l'on vise
+  écrit en haut, le spectre —, le mur glisse dessous dans sa fenêtre. Mêmes clés
+  (`grid:<i>`, `grid:line:<n>`), mêmes voisins, même colonne tenue ; la ligne
+  visée reste à 150 points des bords (`nearest`) au lieu de se poser toujours au
+  même endroit. HAUT depuis la première ligne mène aux pastilles.
+
 ---
 
 ## 5. La bibliothèque (`Library`)
 
-**Fichiers** — `redesignWiring/library/` (`LibraryRedesign`,
-`useLibraryFilterBar`, `useLibrarySheets`, `libraryFilterSheets`,
-`libraryFilterModel`, `useLibraryPrefetch`, `gridCatalogParams`,
-`useLibraryCatalogState`) ; vue `redesign/screens/library/` ; partagé avec
-Android TV, NON modifié : `hooks/useLibraryFilters.ts` (filtres et leur
-mémoire de session).
+**Fichiers** — `redesignWiring/library/` (`LibraryRedesign`, `useFilterSheets`,
+`libraryFilterSheets`, `libraryFilterModel`, `useColorWall`, `useRandomTitle`,
+`useLibraryPrefetch`, `gridCatalogParams`) ; vue `redesign/screens/library/` ;
+`hooks/useLibraryFilters.ts` (filtres et leur mémoire de session).
 
 ### Entrée
 
 - **BI-1** `railKey: "Library_<id>"`, entrée : `status:primary` (erreur) ·
-  `pill:status` (chargement) · `grid:0` (affiches) · `empty:primary` (« Tout
-  effacer » des filtres trop serrés) · sinon `pill:status`.
-- **BI-2** Premier chargement : la pastille de tête tient le focus ; les
-  affiches arrivées, `grid:0` est réclamée — si le focus est TOUJOURS sur
-  `pill:status` et que personne n'a bougé (un focus hors rail sur une autre
-  clé annule).
+  `pill:group` (chargement) · la première carte de la première rangée,
+  `group:<groupe>:0` — ou `grid:0`, rangée par couleur (GR-8) ·
+  `empty:primary` (« Tout effacer » des filtres trop serrés).
+- **BI-2** Premier chargement : la pastille de tête tient le focus ; les titres
+  arrivés, la première carte est réclamée — si le focus est TOUJOURS sur
+  `pill:group` et que personne n'a bougé (un focus hors rail sur une autre clé
+  annule).
 
 ### Groupes et voisins
 
-- **BI-3** `filters` (la barre, pleine largeur) : guide qui mémorise
-  (`AutoFocusGuide`) — HAUT depuis toute la grille y mène. Deux sections,
-  révélées en mode `start` : `filters:pills` (`pill:status`,
-  `pill:favorites`, `pill:sort`, `pill:genres`, `pill:years`, `pill:rating`,
-  `pill:platforms`…) et `filters:active` (`active:<i>`, `active:clear`).
+- **BI-3** (« Mue TV », 30/12) QUATRE pastilles, une section (`filters:pills`,
+  révélée en mode `start`) dans le groupe `filters` (pleine largeur, guide qui
+  mémorise) : `pill:group` (Ranger par), `pill:filters` (Filtrer), `pill:sort`
+  (Trier), `pill:random` (Au hasard). HAUT depuis toute la page y mène. Plus de
+  rangée de filtres actifs : la pastille « Filtrer » dit ce que la page retient.
+- **BI-3 bis** La première rangée laisse la page en haut (`FIRST_ROW_REVEAL`) :
+  le nom de la bibliothèque reste ; les suivantes se posent à l'ancrage.
 - **BI-4** `library:empty` : guide d'entrée → `empty:primary` (BAS depuis
   n'importe quelle pastille, même loin au-dessus).
 
-### Gestes de la barre
+### Gestes
 
 - **BI-5**
 
   | Geste | Effet | Focus |
   |---|---|---|
-  | OK sur `pill:favorites` | bascule le filtre Favoris | reste |
-  | OK sur une autre pastille | ouvre sa grande liste (Modal) | BI-7 |
-  | OK sur `active:<i>` (retirer) | retire ce filtre | réclame `active:<min(max(0, i), restants − 1)>` ; plus aucun filtre → `pill:<critère du filtre retiré>` (`genre:*` → `genres`, `platform:*` → `platforms`) |
-  | OK sur `active:clear` ou « Tout effacer » | tous les filtres par défaut | depuis `empty:primary` → `grid:0`, sinon `pill:status` |
+  | OK sur `pill:group`, `pill:filters`, `pill:sort` | ouvre son volet (Modal) | BI-7 |
+  | OK sur `pill:random` | la fiche d'un titre pas encore vu, dans les filtres de la page | Retour y revient |
+  | « Tout effacer » (`empty:primary`) | les filtres tombent ; rangement et tri restent | `pill:group` |
 
-### Les grandes listes (dans une Modal)
+### Les volets (dans une Modal)
 
-- **BI-6** Toutes les clés focalisables d'une liste (`sheetFocusKeys`) :
-  options (`sheet:option:<i>`), ordres (`sheet:order:<i>`), bornes
-  (`sheet:from|to:prev|next`), décennies (`sheet:preset:<i>`), paliers
-  (`sheet:stop:<i>`), puis `sheet:clear` (s'il y a un « Effacer ») et
-  `sheet:apply`.
-- **BI-7** L'entrée, figée à l'ouverture (`sheetEntryKey`) : ce qui est
-  retenu — `choice` : `sheet:option:<option cochée, sinon 0>` ; `sort` :
-  `sheet:option:<critère retenu, sinon 0>` ; `years` : le préréglage
-  retenu, `sheet:preset:<i>` — « Toutes les années » (0) tant qu'aucun
-  intervalle n'est posé, sinon la décennie —, et `sheet:from:prev` pour un
-  intervalle sur mesure ; `rating` :
-  `sheet:stop:<palier retenu, sinon 0>`. Seule l'entrée est focalisable à
-  l'ouverture (`useChoiceEntry`, règle T6). Cocher en série ne déplace pas le
-  focus.
-- **BI-8** `sheet:footer` : guide d'entrée → `sheet:apply` (« Voir N
-  titres ») — BAS depuis n'importe quelle colonne.
-- **BI-9** « Effacer » (`sheet:clear`) disparaît sous le doigt : l'entrée est
-  recalculée sur la liste effacée et reverrouillée (le premier choix).
-- **BI-10** Fermer : Menu (couche « menu » ; la Modal le reçoit par
-  `onRequestClose`) ou « Voir N titres » ; une fois la liste effacée
-  (`onExited`), la pastille qui l'avait ouverte est réclamée
-  (`pill:<critère>`).
+- **BI-6** Deux formes. Le volet « Filtrer » : `sheet:row:<critère>` (status,
+  favorites, genres, years, rating, platforms), puis `sheet:apply` (« Voir N
+  titres ») et `sheet:clear` (« Tout effacer »). Une liste de choix :
+  `sheet:option:<i>`, sans pied.
+- **BI-7** L'entrée, figée à l'ouverture (`filterSheetEntryKey`) : une liste, ce
+  qui est retenu, sinon le premier choix ; « Filtrer », sa première ligne. Seule
+  l'entrée est focalisable à l'ouverture (`useChoiceEntry`, règle T6).
+- **BI-8** `sheet:footer` : guide d'entrée → `sheet:apply`, BAS depuis la
+  dernière ligne.
+- **BI-9** OK sur une ligne de « Filtrer » ouvre la liste du critère PAR-DESSUS
+  (les lignes dessous se verrouillent), sauf Favoris, qui bascule. OK sur un
+  choix l'applique et referme la liste ; les genres et les plateformes se
+  cumulent, leur liste reste ouverte (« Tous » la referme). « Tout effacer » ne
+  démonte rien : le focus reste.
+- **BI-10** Retour referme le volet du dessus : la liste d'un critère rend sa
+  ligne de « Filtrer » ; le dernier volet effacé (`onExited`), la pastille qui
+  l'avait ouvert est réclamée.
 
 ### Le rail précharge
 
@@ -391,7 +400,7 @@ mémoire de session).
 
 ### Retour
 
-- **BI-12** Page du rail (T4) ; une liste ouverte : la ferme (BI-10).
+- **BI-12** Page du rail (T4) ; un volet ouvert : referme celui du dessus (BI-10).
 
 ---
 
@@ -401,25 +410,21 @@ mémoire de session).
 `redesign/screens/collection/CollectionView.tsx` ; la grille § 4.
 
 - **CO-1** Entrée : `status:primary` (erreur) · `empty:primary` (vide :
-  « Parcourir les bibliothèques ») · `grid:0` · sinon rien (chargement).
-- **CO-2** Le vide (`empty:primary`) et l'erreur (`status:secondary`, « Retour
-  à l'accueil ») mènent à l'accueil (`railNavigate("Home")` : la pile remise à
-  l'accueil). Retour : page du rail (T4).
-- **CO-3** Sous le titre, la barre de la bibliothèque (§ 5, mêmes clés
-  `pill:<critère>`, `active:<index>`, `active:clear`, mêmes listes en Modal,
-  même pied « Voir N titres ») réduite à DEUX pastilles : `pill:type` (Tous,
-  Films, Séries — choix unique) puis `pill:sort` (arrivée dans la bibliothèque,
-  titre, année, note ; puis l'ordre). Défaut : arrivées récentes d'abord, tous
-  les types — l'ordre d'avant. La barre n'est là qu'avec des titres (ni
-  pendant le chargement, ni sur le vide, ni sur l'erreur). L'état se retient
-  pour la session, par liste (comme la bibliothèque), jamais sur le disque.
-  Le tri par date est celui de l'ARRIVÉE DANS LA BIBLIOTHÈQUE : aucune date
-  d'ajout à la liste n'existe (ni Jellyfin, ni le serveur). Le tri se fait en
-  mémoire, par la règle commune `filterCollection` (api-client).
-- **CO-4** Le type posé est un filtre actif (sa croix rend `pill:type`) ; « Tout
-  effacer » retire le type, GARDE le tri, et rend `pill:type` — depuis le vide
-  « Aucun titre ne correspond » (`library:empty`, `empty:primary`), la
-  première affiche revenue. Un type sans titre entre sur `empty:primary`.
+  « Explorer l'accueil ») · Ma liste, `pill:evening` (« Lancer la soirée ») ; Mes
+  favoris, la première carte · sinon rien (chargement).
+- **CO-2** Le vide a deux sorties : `empty:primary` (l'accueil) et
+  `empty:secondary` (la recherche), par `railNavigate` ; l'erreur, la sienne vers
+  l'accueil. Retour : page du rail (T4).
+- **CO-3** (« Mue TV », 30/12) Ma liste a deux boutons, dans les groupes d'une
+  bibliothèque (`filters`, `filters:pills`) : `pill:evening` et `pill:group`
+  (« Ranger par »). Son volet règle le rangement (type, genre, lettres), puis le
+  tri (arrivée dans la bibliothèque, titre, année, note), qu'on inverse en le
+  retouchant. Mes favoris n'a aucun bouton. L'état se retient pour la session,
+  par liste, jamais sur le disque ; le tri se fait en mémoire, par la règle
+  commune `filterCollection` (api-client).
+- **CO-4** « Lancer la soirée » lit ses titres pas encore vus à la suite
+  (tv-core `library/evening`) : le premier s'ouvre, et dans le lecteur le titre
+  d'après prend la place de l'épisode suivant (`hooks/useNextTitle`).
 
 ---
 
@@ -782,7 +787,9 @@ compter une attente dont la durée vient de tv-core. Le câblage
 | GR-6 | `cards/trailerPreviewGrid`, `focus/previewZoneLayout` | `GridLine`, `BelowZonePage` |
 | GR-7 bis | `focus/gridColumnHold` | `focus/gridColumnHold.ts` ; la vue `PosterGrid` appelle `gridSettlePort` |
 | GR-5 | `cards/cardPress`, `cards/cardHold` | `usePosterGrid` |
-| CO-3, CO-4 | `focus/collectionFilters` ; la barre et les listes : `focus/libraryFocus` | `screens/library.ts` |
+| CO-3, CO-4 | `focus/collectionFilters`, `library/evening` ; les volets : `focus/libraryFocus` | `screens/library.ts` |
+| PA-4 | `focus/genreFocus` | `screens/library.ts` (`useGenreReprise`) |
+| GR-8 | `focus/gridFocus` ; `library/spectrum`, `library/colorTone` | la vue `PosterWall` |
 | BI-1 à BI-11 | `focus/libraryFocus` (dont `filterSheetEntryKey`, `filterSheetFocusKeys`, `libraryPrefetchTarget`, `LIBRARY_PREFETCH_DWELL_MS`) ; l'entrée d'une liste en Modal : `panels/choiceEntry` (T6) | `screens/library.ts` |
 | RG-1 à RG-5, RG-10, RG-11 | `focus/settingsFocus` | `screens/settings.tsx` |
 | RG-6 | `panels/confirmPress` (T6) | la vue `AccountPanel` |
