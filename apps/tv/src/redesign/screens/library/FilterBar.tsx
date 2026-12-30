@@ -21,7 +21,9 @@ import type { ActiveFilterModel, FilterPillModel, LibraryFilterKey } from "./lib
  * qu'aucune pastille ne couvre. Ses deux lignes sont des SECTIONS
  * (`filters:pills`, `filters:active`) : BAS mène à la ligne d'affiches au
  * plus proche, même depuis une pastille qu'aucune affiche ne couvre ; y
- * revenir remonte la page en haut.
+ * revenir remonte la page en haut. On entre dans la rangée des filtres actifs
+ * par le premier d'entre eux (l'intégration, `useFilterBar`), et « Tout
+ * effacer » vient en dernier.
  */
 
 const BAR_REVEAL: FocusSectionReveal = { mode: "start" };
