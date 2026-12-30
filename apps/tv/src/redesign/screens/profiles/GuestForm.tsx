@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
@@ -12,10 +12,9 @@ import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon } from "../../icons/Icon";
 import { focusScale } from "../../render/focusScale";
 import { FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
-import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
-import { fonts } from "../../theme/tokens";
 import { PairingField } from "../pairing/PairingField";
+import { Caption } from "./Caption";
 import { DUO_WIDTH, DuoStage } from "./DuoStage";
 import { NoticeLine } from "./NoticeLine";
 import { PROFILE_SWATCHES } from "./profileColors";
@@ -41,14 +40,12 @@ export const GuestForm = memo(function GuestForm({ name, color, creating, error,
   onCancel?: () => void;
 }) {
   const { t } = useTranslation(["familyTv", "common"]);
-  const skin = useSkin();
   const shown = name.trim() || t("familyTv:guest.namePlaceholder");
-  const caption = [styles.caption, { color: skin.ink3 }];
   return (
     <DuoStage top={170} subject={{ id: "guest", name: shown, color }}>
       <DisplayTitle max={116} width={DUO_WIDTH} lines={1}>{t("familyTv:guest.title")}</DisplayTitle>
       <NoticeLine notice={error ? { text: error, tone: "error" } : null} idle={t("familyTv:guest.explain")} lines={2} style={styles.explain} />
-      <Text style={caption}>{t("familyTv:guest.nameLabel")}</Text>
+      <Caption>{t("familyTv:guest.nameLabel")}</Caption>
       <FocusSection focusKey={GUEST_NAME_BAR}>
         <PairingField
           focusKey={GUEST_NAME_KEY}
@@ -60,7 +57,7 @@ export const GuestForm = memo(function GuestForm({ name, color, creating, error,
           onChangeText={(next) => onName?.(next.slice(0, FAMILY_GUEST_NAME_MAX))}
         />
       </FocusSection>
-      <Text style={caption}>{t("familyTv:guest.colorLabel")}</Text>
+      <Caption>{t("familyTv:guest.colorLabel")}</Caption>
       <FocusSection focusKey={GUEST_COLORS_GROUP} style={styles.swatches}>
         {PROFILE_SWATCHES.map((swatch) => (
           <Swatch key={swatch.color} tint={swatch.tint} focusKey={guestColorKey(swatch.color)} selected={swatch.color === color} label={t(`familyTv:colors.${swatch.color}`)} onPress={onColor ? () => onColor(swatch.color) : undefined} />
@@ -104,7 +101,6 @@ function SwatchBody({ tint, selected, focused }: { tint: string; selected: boole
 
 const styles = StyleSheet.create({
   explain: { marginTop: 18, marginBottom: 36, maxWidth: 725 },
-  caption: { ...fonts.semibold, fontSize: 23, lineHeight: 32.66, paddingTop: 26, paddingBottom: 8 },
   swatches: { flexDirection: "row", gap: 22, marginBottom: 44, alignSelf: "stretch" },
   swatch: { width: SWATCH, height: SWATCH, borderRadius: SWATCH / 2, alignItems: "center", justifyContent: "center" },
   ring: { borderWidth: 8 },

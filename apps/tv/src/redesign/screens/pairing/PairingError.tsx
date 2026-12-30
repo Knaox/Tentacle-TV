@@ -1,6 +1,7 @@
 import { memo, useEffect } from "react";
 import { AccessibilityInfo, StyleSheet, Text } from "react-native";
 import { colors, fonts } from "../../theme/tokens";
+import { raised } from "../shared/typeset";
 
 /**
  * L'erreur d'une étape du jumelage : la phrase qui dit quoi faire, au pied de
@@ -15,5 +16,5 @@ export const PairingError = memo(function PairingError({ message }: { message: s
 });
 
 const styles = StyleSheet.create({
-  text: { ...fonts.semibold, fontSize: 25, lineHeight: 35.5, color: colors.warningFg },
+  text: raised({ ...fonts.semibold, fontSize: 25, lineHeight: 35.5, color: colors.warningFg }),
 });

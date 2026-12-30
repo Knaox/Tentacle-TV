@@ -10,6 +10,7 @@ import { Rise } from "../../motion/rise";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
+import { raised } from "../shared/typeset";
 import { CodeDigits } from "./CodeDigits";
 import { JOIN_WIDTH, JoinColumn } from "./JoinColumn";
 import type { CodeOrigin, CodeState, PairingLanguage } from "./pairingTypes";
@@ -58,7 +59,7 @@ export const CodeStep = memo(function CodeStep({ code, origin, language, onNewCo
             <Text style={[styles.wayHint, { color: skin.ink3 }]}>{t("tvScanWithout")}</Text>
             <Path places={[t("tvScanMe"), t("tvScanDevices"), t(typed ? "pairYourTV" : "quick.name")]} />
           </View>
-          <CodeDigits code={digits} faded={code.status === "expired"} />
+          <CodeDigits code={digits} pending={code.status === "loading"} faded={code.status === "expired"} />
           <RoundButton icon="refresh" label={t("directNewCode")} focusKey={PAIRING_NEW_CODE_KEY} onPress={code.status === "loading" ? undefined : onNewCode} />
         </FocusSection>
       </Rise>
@@ -121,22 +122,22 @@ function Path({ places }: { places: string[] }) {
 }
 
 const styles = StyleSheet.create({
-  kicker: { ...fonts.bold, fontSize: 30, lineHeight: 42.6, marginBottom: 10 },
-  gestures: { marginTop: 40, gap: 22 },
+  kicker: raised({ ...fonts.bold, fontSize: 30, lineHeight: 42.6, marginBottom: 10 }),
+  gestures: { marginTop: 39, marginBottom: 1, gap: 22 },
   gesture: { flexDirection: "row", alignItems: "center", gap: 26, height: 85 },
   rank: { width: 70, height: 70, borderRadius: 35, alignItems: "center", justifyContent: "center" },
   rankText: { ...fonts.displayText, fontSize: 38, lineHeight: 46 },
   gestureTexts: { flex: 1, height: 85 },
-  gestureTitle: { ...fonts.bold, fontSize: 34, lineHeight: 42.5 },
-  gestureHint: { ...fonts.medium, fontSize: 26, lineHeight: 32.5, marginTop: 7.8 },
+  gestureTitle: raised({ ...fonts.bold, fontSize: 34, lineHeight: 42.5 }),
+  gestureHint: { ...fonts.medium, fontSize: 26, lineHeight: 32.5, marginTop: 5.8 },
   band: { flexDirection: "row", alignItems: "center", gap: 26, marginTop: 44, marginBottom: 30, height: 124, paddingLeft: 32, paddingRight: 26, borderRadius: 32 },
   way: { flex: 1 },
-  wayHint: { ...fonts.medium, fontSize: 23, lineHeight: 32.66 },
-  path: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
+  wayHint: raised({ ...fonts.medium, fontSize: 23, lineHeight: 32.66 }),
+  path: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 3, marginBottom: 1 },
   place: { flexDirection: "row", alignItems: "center", gap: 10 },
   placeText: { ...fonts.bold, fontSize: 26, lineHeight: 36.92 },
   caret: { opacity: 0.6 },
   ways: { flexDirection: "row", alignItems: "center", gap: 16 },
-  origin: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 30 },
+  origin: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 29 },
   originText: { ...fonts.medium, fontSize: 23, lineHeight: 32.66, flexShrink: 1 },
 });

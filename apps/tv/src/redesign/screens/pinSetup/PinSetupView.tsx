@@ -10,6 +10,7 @@ import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
 import { DUO_WIDTH, DuoStage } from "../profiles/DuoStage";
 import { PageArrival } from "../shared/PageArrival";
+import { raised } from "../shared/typeset";
 
 export interface PinSetupProfile {
   name: string;
@@ -59,6 +60,6 @@ export const PinSetupView = memo(function PinSetupView({ model, onCreate, onLate
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  body: { ...fonts.medium, fontSize: 31, lineHeight: 44.02, marginTop: 26, marginBottom: 44, maxWidth: 663 },
+  body: raised({ ...fonts.medium, fontSize: 31, lineHeight: 44, marginTop: 26, marginBottom: 44, maxWidth: 663 }),
   actions: { flexDirection: "row", gap: 16, alignItems: "center" },
 });

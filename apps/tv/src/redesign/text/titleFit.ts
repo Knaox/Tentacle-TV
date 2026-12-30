@@ -82,6 +82,8 @@ export interface TitleFitOptions {
   hardLines?: number;
   /** Le plus petit corps qui se lit : un mot sans fin s'y coupe, plutôt que de devenir un trait. */
   floor?: number;
+  /** Le corps d'abord : une ligne de plus dès qu'il faudrait rapetisser (le titre d'une page, à corps fixe dans l'artefact). */
+  steady?: boolean;
 }
 
 export interface FittedTitle {
@@ -97,7 +99,7 @@ const SAFE = 0.985;
 /** Au-delà, un titre n'est plus un titre : la recherche des coupures reste courte. */
 const MAX_WORDS = 24;
 
-export function fitTitle(raw: string, { width, max, min, lines, hardLines = Math.max(lines, 4), floor = min * 0.45 }: TitleFitOptions): FittedTitle {
+export function fitTitle(raw: string, { width, max, min, lines, hardLines = Math.max(lines, 4), floor = min * 0.45, steady = false }: TitleFitOptions): FittedTitle {
   const text = frenchSpaces(titleLetters(raw).trim().replace(/[ \t\n]+/g, " "));
   const words = text.split(" ").slice(0, MAX_WORDS);
   const room = width * SAFE;
@@ -113,12 +115,13 @@ export function fitTitle(raw: string, { width, max, min, lines, hardLines = Math
     return { size: Math.floor(settled), cut: own, lines: again.lines };
   };
   let best: FittedTitle | null = null;
+  // À taille égale, le moins de lignes ; une ligne de plus doit gagner au moins un vingtième, sauf pour un corps à tenir.
+  const gain = steady ? 1 : 1.05;
   for (let count = 1; count <= hardLines; count++) {
     // Une ligne de plus que voulu : seulement si le titre serait trop petit sans elle.
     if (count > lines && best && best.size >= min) break;
     const next = at(count, cutOf(max));
-    // À taille égale, le moins de lignes ; une ligne de plus doit gagner au moins un vingtième.
-    if (next && (!best || next.size > best.size * 1.05)) best = next;
+    if (next && (!best || next.size > best.size * gain)) best = next;
   }
   if (!best || best.size < floor) return { size: Math.ceil(floor), cut: cutOf(floor), lines: [text], broken: true };
   return best;

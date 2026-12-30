@@ -16,6 +16,6 @@ export function fitTitle(title: string, max: number, width: number): number {
 }
 
 /** Le titre sur plusieurs lignes équilibrées, sans couper un mot : `DisplayTitle` s'en sert. */
-export function fitTitleLines(title: string, max: number, width: number, lines: number) {
-  return layOut(title, { width, max, min: Math.min(max, 62), lines, hardLines: Math.max(lines, 3), floor: 38 });
+export function fitTitleLines(title: string, max: number, width: number, lines: number, steady = false) {
+  return layOut(title, { width, max, min: Math.min(max, 62), lines, hardLines: Math.max(lines, 3), floor: 38, steady });
 }

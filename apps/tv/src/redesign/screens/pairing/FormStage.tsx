@@ -8,6 +8,7 @@ import { StateMascot } from "../../state/StateMascot";
 import { STATE_BARE_INSET, stateColumns } from "../../state/StatePage";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
+import { raised } from "../shared/typeset";
 import { PairingError } from "./PairingError";
 
 /**
@@ -46,8 +47,8 @@ export function FormStage({ title, note, error = null, children }: {
 
 const styles = StyleSheet.create({
   column: { position: "absolute", left: STATE_BARE_INSET, top: 0, bottom: 0, width: WIDTH, justifyContent: "center" },
-  note: { ...fonts.medium, fontSize: 28, lineHeight: 39.76, marginTop: 20, marginBottom: 40 },
+  note: raised({ ...fonts.medium, fontSize: 28, lineHeight: 39.76, marginTop: 20, marginBottom: 40 }),
   // Deux lignes : la phrase d'une erreur y tient, et rien ne se déplace quand elle paraît.
   foot: { marginTop: 44, minHeight: 71 },
-  hint: { ...fonts.medium, fontSize: 25, lineHeight: 35.5 },
+  hint: raised({ ...fonts.medium, fontSize: 25, lineHeight: 35.5 }),
 });

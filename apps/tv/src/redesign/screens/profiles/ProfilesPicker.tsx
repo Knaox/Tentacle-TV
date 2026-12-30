@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
@@ -92,8 +92,10 @@ export const ProfilesPicker = memo(function ProfilesPicker({ model, onPick, onTi
             width={slot}
             disabled={entering && index !== enteringIndex}
             onPress={onPick ? () => onPick(index) : undefined}
-            onLit={onLit}
-            onFocusChange={(focused) => onTileFocus(index, focused)}
+            onFocusChange={(focused) => {
+              if (focused) onLit(index);
+              onTileFocus(index, focused);
+            }}
           />
         ))}
       </FocusSection>
@@ -132,13 +134,12 @@ function Curtain() {
 }
 
 /** La cible d'un profil : une colonne, sans rien de dessiné — le portrait est derrière elle. */
-const Target = memo(function Target({ model, index, width, disabled, onPress, onLit, onFocusChange }: {
+const Target = memo(function Target({ model, index, width, disabled, onPress, onFocusChange }: {
   model: ProfileTileModel;
   index: number;
   width: number;
   disabled: boolean;
   onPress?: () => void;
-  onLit: (index: number) => void;
   onFocusChange: (focused: boolean) => void;
 }) {
   const { t } = useTranslation(["familyTv", "family"]);
@@ -151,18 +152,10 @@ const Target = memo(function Target({ model, index, width, disabled, onPress, on
       disabled={disabled}
       accessibilityLabel={[model.name, ...details.filter(Boolean)].join(", ")}
     >
-      {(focused) => <Slot focused={focused} index={index} width={width} onLit={onLit} />}
+      {() => <View style={{ width, height: STAGE_SIZE.height - TARGETS_TOP }} />}
     </FocusTarget>
   );
 });
-
-/** La place de la cible ; désignée, elle le dit au décor. */
-function Slot({ focused, index, width, onLit }: { focused: boolean; index: number; width: number; onLit: (index: number) => void }) {
-  useLayoutEffect(() => {
-    if (focused) onLit(index);
-  }, [focused, index, onLit]);
-  return <View style={{ width, height: STAGE_SIZE.height - TARGETS_TOP }} />;
-}
 
 /** « Ouverture de Léa… » — seulement si le serveur tarde : une minuterie, pas l'animation (animations réduites, elle attend aussi). */
 function useLateHint(label: string | null): string | undefined {

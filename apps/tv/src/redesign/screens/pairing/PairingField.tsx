@@ -106,7 +106,7 @@ function Face({ focused, icon, shown, placeholder, busy }: { focused: boolean; i
 const styles = StyleSheet.create({
   block: { alignSelf: "stretch" },
   field: { height: FIELD.height, borderRadius: FIELD.radius, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 26 },
-  icon: { opacity: 0.85 },
+  icon: { opacity: 0.85, marginBottom: 1 },
   value: { ...fonts.semibold, flex: 1, fontSize: 31, lineHeight: 44 },
   hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0 },
 });

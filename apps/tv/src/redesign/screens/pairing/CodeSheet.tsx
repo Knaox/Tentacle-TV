@@ -52,7 +52,7 @@ export const CodeSheet = memo(function CodeSheet({ code, guest = null }: { code:
   return (
     <View style={styles.fill}>
       <Animated.View style={[styles.face, styles.paper, front]}><Painted face={shown} /></Animated.View>
-      {guest ? <Animated.View style={[styles.face, back]}><ProfilePortrait subject={guest} width={SHEET_SIZE} height={SHEET_SIZE} /></Animated.View> : null}
+      {guest ? <Animated.View style={[styles.face, styles.portrait, back]}><ProfilePortrait subject={guest} width={SHEET_SIZE} height={SHEET_SIZE} /></Animated.View> : null}
     </View>
   );
 });
@@ -90,7 +90,9 @@ function QrCode({ link }: { link: string }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  face: { ...StyleSheet.absoluteFillObject, borderRadius: 44, overflow: "hidden", backfaceVisibility: "hidden" },
+  face: { ...StyleSheet.absoluteFillObject, borderRadius: 44, backfaceVisibility: "hidden" },
+  // Le QR code tient dans ses marges : seule la feuille du portrait rogne ce qu'elle porte.
+  portrait: { overflow: "hidden" },
   paper: { backgroundColor: FOCUS_WHITE },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   spinner: { transform: [{ scale: 2.4 }] },

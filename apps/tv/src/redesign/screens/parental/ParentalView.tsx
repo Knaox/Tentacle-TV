@@ -4,10 +4,12 @@ import { useTranslation } from "react-i18next";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
+import { Caption } from "../profiles/Caption";
 import { DuoStage } from "../profiles/DuoStage";
 import { NoticeLine } from "../profiles/NoticeLine";
 import { PageArrival } from "../shared/PageArrival";
 import { StatusPanel } from "../shared/StatusPanel";
+import { raised } from "../shared/typeset";
 import { ParentalAgeSection } from "./ParentalAgeSection";
 import { ParentalLibrariesSection } from "./ParentalLibrariesSection";
 import type { ParentalViewModel, ParentalViewProps } from "./parentalTypes";
@@ -70,14 +72,13 @@ function Ready({ model, onAge, onLibrary }: {
 }) {
   const { t } = useTranslation("parentalTv");
   const skin = useSkin();
-  const caption = [styles.caption, { color: skin.ink3 }];
   return (
     <DuoStage top={110} width={WIDTH} subject={{ id: "parental", name: model.name, color: model.color, uri: model.avatarUri }}>
       <DisplayTitle key="title" max={116} width={WIDTH} lines={2}>{t("title", { name: model.name })}</DisplayTitle>
       <NoticeLine key="line" notice={model.notice} idle={model.age?.ceilingNote ?? t("subtitle")} style={styles.line} />
-      {model.age ? <Text key="age" style={caption}>{t("age.title")}</Text> : null}
+      {model.age ? <Caption key="age">{t("age.title")}</Caption> : null}
       {model.age ? <ParentalAgeSection key="ages" age={model.age} onAge={onAge} /> : null}
-      {model.libraries ? <Text key="libraries" style={caption}>{t("libraries.title")}</Text> : null}
+      {model.libraries ? <Caption key="libraries">{t("libraries.title")}</Caption> : null}
       {model.libraries ? <ParentalLibrariesSection key="rows" libraries={model.libraries} onLibrary={onLibrary} /> : null}
       <Text key="more" style={[styles.more, { color: skin.ink3 }]} numberOfLines={1}>{t("more.line")}</Text>
     </DuoStage>
@@ -89,6 +90,5 @@ const WIDTH = 860;
 const styles = StyleSheet.create({
   root: { flex: 1 },
   line: { marginTop: 16, marginBottom: 26 },
-  caption: { ...fonts.semibold, fontSize: 23, lineHeight: 32.66, paddingTop: 26, paddingBottom: 8 },
-  more: { ...fonts.medium, fontSize: 24, lineHeight: 34.08, marginTop: 26 },
+  more: raised({ ...fonts.medium, fontSize: 24, lineHeight: 34.08, marginTop: 26 }),
 });

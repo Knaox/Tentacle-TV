@@ -17,6 +17,7 @@ import { FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { colors, fonts } from "../../theme/tokens";
+import { raised } from "../shared/typeset";
 import { DUO_WIDTH, DuoStage } from "./DuoStage";
 import { PIN_DIGIT, PIN_DIGITS_ART } from "./pinDigits.generated";
 import type { PinPadModel } from "./profilesTypes";
@@ -129,7 +130,7 @@ function Digit({ digit, color }: { digit: string; color: string }) {
 const DOT = 26;
 
 const styles = StyleSheet.create({
-  line: { ...fonts.medium, fontSize: 28, lineHeight: 39.76, marginTop: 14, marginBottom: 36 },
+  line: raised({ ...fonts.medium, fontSize: 28, lineHeight: 39.76, height: 39.76, marginTop: 14, marginBottom: 36 }),
   dots: { flexDirection: "row", gap: DOT, marginBottom: 46 },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
   hollow: { borderWidth: 3 },

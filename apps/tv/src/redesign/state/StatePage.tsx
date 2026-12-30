@@ -52,8 +52,8 @@ export const StatePage = memo(function StatePage({
       <StateMascot center={mascot} crying={crying} />
       <View style={[styles.texts, { left: inset, width }]} pointerEvents="box-none">
         <RiseGroup>
-          <Rise index={0}><DisplayTitle max={116} width={width} lines={3}>{title}</DisplayTitle></Rise>
-          {note ? <Rise index={1}><Text style={[styles.note, { color: skin.ink2, marginTop: noteTop }]}>{note}</Text></Rise> : null}
+          <Rise index={0}><DisplayTitle max={116} width={width} lines={3} steady>{title}</DisplayTitle></Rise>
+          {note ? <Rise index={1}><Text style={[styles.note, { color: skin.ink2, marginTop: noteTop - 1 }]}>{note}</Text></Rise> : null}
           {details ? <Rise index={2} style={styles.details}>{details}</Rise> : null}
           {children ? <Rise index={3} style={[styles.actions, { marginTop: actionsTop }]}>{children}</Rise> : null}
           {footer ? <Rise index={4} style={styles.footer}>{footer}</Rise> : null}
@@ -66,7 +66,7 @@ export const StatePage = memo(function StatePage({
 const styles = StyleSheet.create({
   page: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
   texts: { position: "absolute", top: 0, bottom: 0, justifyContent: "center" },
-  note: { ...fonts.medium, fontSize: 31, lineHeight: 44.02, maxWidth: 702 },
+  note: { ...fonts.medium, fontSize: 31, lineHeight: 44, marginBottom: 1, maxWidth: 702 },
   details: { marginTop: 36 },
   // Jamais à la ligne : un bouton armé s'élargit (« Confirmer le déjumelage »), et passé dessous GAUCHE n'en revenait plus.
   actions: { flexDirection: "row", alignItems: "center", gap: 16 },

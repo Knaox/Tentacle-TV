@@ -8,6 +8,7 @@ import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
 import { DUO_WIDTH, DuoStage } from "../profiles/DuoStage";
 import type { StageRect } from "../profiles/PortraitFrame";
+import { raised } from "../shared/typeset";
 
 /**
  * Le jumelage a réussi : « Bonsoir Nora », en très grand, et son portrait plein
@@ -36,6 +37,6 @@ export const SuccessStep = memo(function SuccessStep({ title, userName, avatarUr
 
 const styles = StyleSheet.create({
   title: { marginBottom: 26 },
-  body: { ...fonts.medium, fontSize: 33, lineHeight: 46.86, marginBottom: 46 },
+  body: raised({ ...fonts.medium, fontSize: 33, lineHeight: 46.86, marginBottom: 46 }),
   actions: { flexDirection: "row" },
 });
