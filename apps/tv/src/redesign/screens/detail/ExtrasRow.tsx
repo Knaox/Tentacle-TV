@@ -24,9 +24,9 @@ import type { ExtraModel } from "./detailTypes";
  * Groupe de focus : `detail:extras` ; éléments `extra:<i>`.
  */
 
-/** La vignette d'un extra, et l'espace entre deux. */
+/** La vignette d’un extra, et l’espace entre deux : le cadre du focus ne touche pas la voisine. */
 export const EXTRA_CARD = { width: 414, height: 233, radius: 16 } as const;
-const GAP = 24;
+const GAP = 36;
 const { width: W, height: H, radius: R } = EXTRA_CARD;
 
 function Caption({ extra }: { extra: ExtraModel }) {

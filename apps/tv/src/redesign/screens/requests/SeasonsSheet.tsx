@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MY_TITLE_PERCENT_KEY } from "@tentacle-tv/shared";
@@ -63,7 +63,7 @@ export interface SeasonsSheetModel {
 
 /** Au-delà, la liste défile dans sa hauteur : le pied du volet ne bouge pas. */
 const VISIBLE_ROWS = 6;
-const LIST_HEIGHT = 624;
+const LIST_HEIGHT = 620;
 const ROW_HEIGHT = 84;
 const ROW_GAP = 4;
 
@@ -81,18 +81,33 @@ function arrivalColor(state: ArrivalState, skin: SkinColors): string {
   return state === "arriving" ? skin.ink : skin.key;
 }
 
+/** Une ligne qui se lit sans se cocher : le gabarit de `ListRow`, sans cible — son nom, où elle en est, son signe. */
+function ReadRow({ label, status, color, sign }: { label: string; status?: string; color: string; sign: ReactNode }) {
+  const { ink2 } = useSkin();
+  return (
+    <View style={styles.settled}>
+      <View style={styles.settledTexts}>
+        <Text style={[styles.settledLabel, { color: ink2 }]} numberOfLines={1}>{label}</Text>
+        {status ? <Text style={[styles.settledStatus, { color }]} numberOfLines={1}>{status}</Text> : null}
+      </View>
+      <View style={styles.sign}>{sign}</View>
+    </View>
+  );
+}
+
 /** Une saison de la demande du compte : son camembert, son mot, son avancement à l'instant. */
 function ArrivingRow({ row, arrival, label }: { row: SeasonRowModel; arrival: ArrivalModel; label: string }) {
   const { t } = useTranslation();
-  const skin = useSkin();
+  const color = arrivalColor(arrival.state, useSkin());
   const percent = useArrivalPercent(arrival);
   const value = arrival.state === "arriving" && percent !== null ? t(MY_TITLE_PERCENT_KEY, { percent: Math.floor(percent) }) : null;
   return (
-    <View style={styles.settled}>
-      <ArrivalSign state={arrival.state} percent={percent} size={28} disc={false} />
-      <Text style={[styles.settledLabel, { color: skin.ink2 }]} numberOfLines={1}>{row.label}</Text>
-      <Text style={[styles.settledStatus, styles.tabular, { color: arrivalColor(arrival.state, skin) }]}>{value ? `${label} · ${value}` : label}</Text>
-    </View>
+    <ReadRow
+      label={row.label}
+      status={value ? `${label} · ${value}` : label}
+      color={color}
+      sign={<ArrivalSign state={arrival.state} percent={percent} size={34} disc={false} />}
+    />
   );
 }
 
@@ -102,13 +117,7 @@ function SettledRow({ row }: { row: SeasonRowModel }) {
   if (row.status?.arrival) return <ArrivingRow row={row} arrival={row.status.arrival} label={row.status.label} />;
   const tone = row.status?.tone ?? "neutral";
   const color = statusColor(tone, skin);
-  return (
-    <View style={styles.settled}>
-      <Icon name={STATUS_ICON[tone]} size={28} color={color} />
-      <Text style={[styles.settledLabel, { color: skin.ink3 }]} numberOfLines={1}>{row.label}</Text>
-      {row.status ? <Text style={[styles.settledStatus, { color }]}>{row.status.label}</Text> : null}
-    </View>
-  );
+  return <ReadRow label={row.label} status={row.status?.label} color={color} sign={<Icon name={STATUS_ICON[tone]} size={30} color={color} />} />;
 }
 
 /** Le raccourci, au pied du volet : la touche Lecture/Pause dessinée, et ce qu'elle fait. */
@@ -192,12 +201,14 @@ const styles = StyleSheet.create({
   list: { gap: ROW_GAP },
   scroll: { height: LIST_HEIGHT },
   message: { ...text.body, paddingHorizontal: 20 },
-  settled: { minHeight: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 26 },
-  settledLabel: { ...fonts.text[600], fontSize: 28, flexShrink: 1, flexGrow: 1 },
-  settledStatus: { ...fonts.text[600], fontSize: 24 },
+  settled: { minHeight: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: 26 },
+  settledTexts: { flex: 1 },
+  settledLabel: { ...fonts.text[600], fontSize: 28, lineHeight: 38 },
+  settledStatus: { ...fonts.text[500], fontSize: 23, lineHeight: 31, marginTop: 2, fontVariant: ["tabular-nums"] },
+  // La place d'une coche : les signes s'alignent sous les cases.
+  sign: { width: 42, alignItems: "center" },
   footer: { flexDirection: "row", marginTop: 34, paddingHorizontal: 20 },
   hint: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 26, paddingHorizontal: 20 },
   hintKey: { flexDirection: "row", alignItems: "center", gap: 2, height: 38, paddingHorizontal: 14, borderRadius: 12 },
   hintText: { ...fonts.text[500], fontSize: 24 },
-  tabular: { fontVariant: ["tabular-nums"] },
 });

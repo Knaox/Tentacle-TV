@@ -15,6 +15,10 @@ import type { CrewGroupModel } from "./detailTypes";
 
 /** Au-delà, une ligne d'affiche se lirait comme une liste. */
 const NAMES_MAX = 3;
+/** Entre deux noms : un blanc, comme sur une affiche — ni virgule, ni point. */
+const BETWEEN = "\u2003";
+/** Les métiers s'alignent à droite, contre les noms. */
+const LABEL_WIDTH = 158;
 
 /** Ce qui se lit au-dessus des portraits (« un film de… »), et ce qui suit. */
 export function splitBilling(groups: CrewGroupModel[]): { lead: CrewGroupModel[]; rest: CrewGroupModel[] } {
@@ -27,18 +31,18 @@ export const Billing = memo(function Billing({ groups }: { groups: CrewGroupMode
   return (
     <View style={styles.bill}>
       {groups.map((group) => (
-        <Text key={group.key} style={[styles.line, group.lead && styles.lead]} numberOfLines={1}>
-          <Text style={[styles.label, { color: ink3 }]}>{group.label}{"  "}</Text>
-          <Text style={{ color: ink }}>{group.names.slice(0, NAMES_MAX).join(", ")}</Text>
-        </Text>
+        <View key={group.key} style={styles.line}>
+          <Text style={[styles.label, { color: ink3 }]} numberOfLines={1}>{group.label}</Text>
+          <Text style={[styles.names, { color: ink }]} numberOfLines={1}>{group.names.slice(0, NAMES_MAX).join(BETWEEN)}</Text>
+        </View>
       ))}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  bill: { paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x, gap: 6 },
-  line: { ...fonts.displayMid, fontSize: 48, lineHeight: 60 },
-  lead: { ...fonts.display, fontSize: 76, lineHeight: 92 },
-  label: { ...fonts.text[500], fontSize: 30 },
+  bill: { paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x },
+  line: { flexDirection: "row", alignItems: "baseline", gap: 22, height: 70 },
+  label: { ...fonts.text[500], fontSize: 28, width: LABEL_WIDTH, textAlign: "right" },
+  names: { ...fonts.displayMid, fontSize: 56, lineHeight: 68, flexShrink: 1 },
 });

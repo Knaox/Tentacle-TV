@@ -45,12 +45,9 @@ const NARROW_WIDTH = 980;
 const TITLE_MAX = 230;
 const LOGO = { width: 760, height: 210 };
 
-const isRating = (item: MetaItem) => typeof item === "object" && "rating" in item;
-
-/** Les faits, puis la qualité et les langues, puis la note globale : une seule ligne. */
-function useFacts(header: DetailHeaderModel): MetaItem[] {
-  const { meta, badges } = header;
-  return useMemo(() => [...meta.filter((item) => !isRating(item)), ...(badges ?? []), ...meta.filter(isRating)], [meta, badges]);
+/** Les faits et la note globale, puis la qualité et les langues : une seule ligne, et ce qui passe à la suivante est une pastille. */
+function useFacts({ meta, badges }: DetailHeaderModel): MetaItem[] {
+  return useMemo(() => [...meta, ...(badges ?? [])], [meta, badges]);
 }
 
 /** La note perso du compte : l'étoile à la couleur du titre, sur un fond à peine teinté. */

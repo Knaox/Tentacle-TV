@@ -47,7 +47,7 @@ export const DetailActions = memo(function DetailActions({
   return (
     <View style={styles.row}>
       {actions.play ? (
-        <View>
+        <View style={styles.play}>
           <PillButton
             variant="brand"
             icon="play"
@@ -114,5 +114,7 @@ export const DetailActions = memo(function DetailActions({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 16 },
+  // Son cadre blanc déborde de la pilule : il ne touche pas la voisine.
+  play: { marginRight: 12 },
   caption: { ...text.small, position: "absolute", top: "100%", left: 34, marginTop: 12, minWidth: 320 },
 });

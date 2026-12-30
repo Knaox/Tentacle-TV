@@ -129,7 +129,7 @@ export interface CrewGroupModel {
   key: string;
   label: string;
   names: string[];
-  /** La signature du titre : en tête du générique, plus grand que le reste. */
+  /** La signature du titre : en tête du générique, au-dessus des portraits. */
   lead?: boolean;
 }
 
