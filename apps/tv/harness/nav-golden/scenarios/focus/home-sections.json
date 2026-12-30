@@ -212,8 +212,9 @@
         {
           "do": "down",
           "expect": {
-            "focus": "watched:0"
-          }
+            "focus": "watched:2"
+          },
+          "why": "deux rangées de vignettes : la plus proche (artefact, focus.js)"
         },
         {
           "do": "up",
@@ -274,16 +275,18 @@
             "wait:0.35",
             "right",
             "wait:0.35",
+            "right",
+            "wait:0.35",
             "right"
           ],
           "expect": {
-            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:11"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:16"
           }
         },
         {
           "do": "right",
           "expect": {
-            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:11"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:16"
           }
         },
         {
@@ -295,7 +298,7 @@
         {
           "do": "up",
           "expect": {
-            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:11"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:16"
           }
         },
         {
