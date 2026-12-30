@@ -1,5 +1,5 @@
 import { withAlpha } from "../utils/color";
-import { oklch, oklchRamp, toOklch } from "./oklch";
+import { oklch, oklchRamp, toOklch, type Oklch } from "./oklch";
 
 /**
  * LA PEAU : cinq nombres, toutes les couleurs. Celles de `.skin` dans
@@ -72,10 +72,17 @@ export const NEUTRAL_SKIN: Skin = {
 /** Le lecteur : du graphite, pour ne pas teinter le film. */
 export const GRAPHITE_SKIN: Skin = { hue: 285, chroma: 0.006, keyHue: 330, keyChroma: 0.15, keyLight: 0.8 };
 
+const BRAND: [string, string] = ["#7c3aed", "#db2777"];
+
+/** D'où part le dégradé de lecture, en NOMBRES : un thème peut sortir du sRGB, et le milieu du dégradé avec lui. */
+const startOf = (lead: Skin): Oklch =>
+  lead === BRAND_SKIN ? toOklch(BRAND[0]) : { l: 0.5, c: Math.min(0.2, lead.chroma * 2.6), h: lead.hue };
+
 /** Les deux couleurs d'un thème : le violet et le rose de la marque pour « Encre », les siennes pour un autre. */
 function brandOf(lead: Skin): [string, string] {
-  if (lead === BRAND_SKIN) return ["#7c3aed", "#db2777"];
-  return [oklch(0.5, Math.min(0.2, lead.chroma * 2.6), lead.hue), oklch(0.54, lead.keyChroma, lead.keyHue)];
+  if (lead === BRAND_SKIN) return BRAND;
+  const { l, c, h } = startOf(lead);
+  return [oklch(l, c, h), oklch(0.54, lead.keyChroma, lead.keyHue)];
 }
 
 /** `color` (`#rrggbb` ou `rgb(a)`) à l'opacité `a`. */
@@ -92,7 +99,7 @@ function compute({ hue, chroma, keyHue, keyChroma, keyLight }: Skin, lead: Skin)
   const veil = oklch(0.94, 0.03, hue);
   const key = oklch(keyLight, keyChroma, keyHue);
   const brand = brandOf(lead);
-  const playStops = oklchRamp(toOklch(brand[0]), { l: Math.min(0.56, keyLight - 0.14), c: keyChroma, h: keyHue }, PLAY_STOPS);
+  const playStops = oklchRamp(startOf(lead), { l: Math.min(0.56, keyLight - 0.14), c: keyChroma, h: keyHue }, PLAY_STOPS);
   return {
     bg: oklch(0.188, chroma * 0.98, hue),
     bg1: oklch(0.228, chroma * 1.02, hue),
