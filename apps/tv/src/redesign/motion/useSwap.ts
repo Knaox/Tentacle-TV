@@ -15,6 +15,9 @@ import { EASE, MOTION_ENABLED } from "./motion";
  * nulle, tvOS tient pour caché un élément focalisé qu'elle contiendrait, et
  * recalcule tout son focus (mesuré au banc : un tiers du fil principal
  * pendant la rotation du héros).
+ *
+ * ⚠️ `item` garde son identité tant que le contenu ne change pas (une prop, un
+ * `useMemo`) : fabriqué à chaque rendu, il redemande un rendu, sans fin.
  */
 
 /** L'opacité de fin de sortie : à l'œil, rien ; pour tvOS, encore là. */

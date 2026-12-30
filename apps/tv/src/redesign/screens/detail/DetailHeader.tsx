@@ -3,12 +3,13 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { formatUserScore } from "@tentacle-tv/shared";
 import { Chip } from "../../controls/Chip";
-import { MetaLine, type MetaItem } from "../../hero/MetaLine";
+import type { MetaItem } from "../../hero/MetaLine";
 import { TitleArt } from "../../hero/TitleArt";
 import { Icon } from "../../icons/Icon";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts, text } from "../../theme/tokens";
 import { DetailActions } from "./DetailActions";
+import { FactsLine } from "./FactsLine";
 import { GiantTitle } from "./GiantTitle";
 import { HeaderRise } from "./HeaderRise";
 import type { DetailActionsModel, DetailCallbacks, DetailHeaderModel } from "./detailTypes";
@@ -45,7 +46,7 @@ const NARROW_WIDTH = 980;
 const TITLE_MAX = 230;
 const LOGO = { width: 760, height: 210 };
 
-/** Les faits et la note globale, puis la qualité et les langues : une seule ligne, et ce qui passe à la suivante est une pastille. */
+/** Les faits et la note globale, puis la qualité et les langues : une seule ligne (`FactsLine`). */
 function useFacts({ meta, badges }: DetailHeaderModel): MetaItem[] {
   return useMemo(() => [...meta, ...(badges ?? [])], [meta, badges]);
 }
@@ -92,8 +93,7 @@ export const DetailHeader = memo(function DetailHeader({
         )}
       </HeaderRise>
       <HeaderRise index={1} style={styles.meta}>
-        <MetaLine items={facts} size={28} />
-        {header.userScore ? <UserScore score={header.userScore} /> : null}
+        <FactsLine facts={facts} maxWidth={narrow ? width : undefined} trailing={header.userScore ? <UserScore score={header.userScore} /> : null} />
       </HeaderRise>
       <HeaderRise index={2}>
         {header.synopsis ? <Text style={[styles.synopsis, { color: skin.ink2 }]} numberOfLines={3}>{header.synopsis}</Text> : null}
@@ -112,7 +112,7 @@ export const DetailHeader = memo(function DetailHeader({
 
 const styles = StyleSheet.create({
   seriesLink: { flexDirection: "row", marginBottom: 26 },
-  meta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 24, rowGap: 12, marginTop: 30, marginBottom: 12 },
+  meta: { marginTop: 30, marginBottom: 12 },
   userScore: { flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 12 },
   userScoreText: { ...fonts.text[650], fontSize: 24 },
   synopsis: { ...text.body, maxWidth: 1008 },

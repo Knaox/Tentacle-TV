@@ -137,6 +137,10 @@ export const DETAIL_SCENES: BenchScene[] = [
     detailOf(data, ID.michael)),
   scene("film-reprise", "Film en cours, portraits (Orgueil et Préjugés)", ["detail:primary", "detail:list", "cast:0", "cast:2"], (data) =>
     detailOf(data, ID.pride)),
+  scene("portraits-perdus", "Portraits annoncés, images introuvables : les initiales (exemple)", ["cast:0"], (data) =>
+    detailOf(data, ID.pride, {
+      tweak: (props) => ({ ...props, cast: props.cast?.map((person, i) => (i % 2 ? person : { ...person, imageUri: `${person.imageUri}-introuvable` })) }),
+    })),
   scene("film-sans-logo", "Film sans logo (exemple)", ["detail:primary"], (data) =>
     detailOf(data, ID.avatar, { tweak: (props) => ({ ...props, header: props.header && { ...props.header, logoUri: undefined } }) })),
   scene("film-sans-image", "Film sans image de fond : l'affiche à droite (exemple)", ["detail:primary"], (data) =>

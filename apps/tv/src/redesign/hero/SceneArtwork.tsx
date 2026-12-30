@@ -1,7 +1,9 @@
-import { memo, useCallback, useEffect } from "react";
+import { memo, useCallback, useEffect, useRef } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import { PREVIEW_ZONE_FADE } from "@tentacle-tv/tv-core";
 import { SoftGradient } from "../background/SoftGradient";
+import { motionTo } from "../motion/motion";
 import { alpha } from "../skin/skin";
 import { SCENE_DRIFT } from "./sceneMotion";
 import { SCENE } from "./sceneLayout";
@@ -14,7 +16,8 @@ import { useSceneWatch } from "./useSceneWatch";
  * `.art`) : un dégradé de la couleur de la page depuis la gauche, un autre
  * depuis le bas, où l'image se fond dans la page. Elle défile avec la scène ;
  * ses deux calques changent en un seul fondu (`useSceneLayers`), la couleur
- * de la page avec eux.
+ * de la page avec eux. À l'arrivée sur la page, la couleur et le texte sont là
+ * d'abord ; l'image, elle, fond dès qu'elle est chargée.
  *
  * Pendant la bande-annonce, l'image seule s'efface : la vidéo, posée derrière
  * la page au même endroit, se voit à travers le même voile.
@@ -31,34 +34,40 @@ export const SceneArtwork = memo(function SceneArtwork() {
       {scene.order.map((layer) => {
         const item = scene.items[layer];
         return item ? (
-          <Layer key={layer} layer={layer} item={item} opacity={scene.opacities[layer]} watch={watch} stage={stage} onSettled={scene.onSettled} />
+          <Layer key={layer} layer={layer} item={item} opacity={scene.opacities[layer]} watch={watch} stage={stage} posed={scene.incoming !== layer} onSettled={scene.onSettled} />
         ) : null;
       })}
     </View>
   );
 });
 
-const Layer = memo(function Layer({ layer, item, opacity, watch, stage, onSettled }: {
+const Layer = memo(function Layer({ layer, item, opacity, watch, stage, posed, onSettled }: {
   layer: SceneLayerIndex;
   item: SceneItem;
   opacity: SharedValue<number>;
   watch: SharedValue<number>;
   stage: SharedValue<number>;
+  /** Le calque ne fond pas lui-même : à son montage, son image fond seule. */
+  posed: boolean;
   onSettled: (layer: SceneLayerIndex, key: string) => void;
 }) {
   const reduced = useReducedMotion();
   const { key, uri, colors } = item;
   const drift = useSharedValue(1);
+  const arrival = useSharedValue(posed ? 0 : 1);
+  const arriving = useRef(posed);
   const settled = useCallback(() => {
+    if (arriving.current) arrival.value = motionTo(1, PREVIEW_ZONE_FADE.backdropMs, reduced);
+    arriving.current = false;
     onSettled(layer, key);
-  }, [onSettled, layer, key]);
+  }, [arrival, reduced, onSettled, layer, key]);
   useEffect(() => {
     if (!SCENE_DRIFT || reduced) return;
     drift.value = 0;
     drift.value = withTiming(1, { duration: SCENE_DRIFT.ms, easing: Easing.bezier(...SCENE_DRIFT.curve) });
   }, [key, drift, reduced]);
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  const face = useAnimatedStyle(() => ({ opacity: 1 - watch.value * stage.value }));
+  const face = useAnimatedStyle(() => ({ opacity: arrival.value * (1 - watch.value * stage.value) }));
   const move = useAnimatedStyle(() => {
     const away = 1 - drift.value;
     return { transform: [{ translateX: away * SCENE.width * 0.014 }, { scale: 1 + away * 0.09 }] };

@@ -688,7 +688,8 @@
           "do": "select",
           "settleMs": 4000,
           "expect": {
-            "route": "Player"
+            "route": "Player",
+            "focus": "loading:retry"
           }
         },
         {

@@ -10,6 +10,9 @@ import type { SkinColors } from "../skin/skin";
  * image CHARGÉE — jamais un vide entre deux titres (la règle du fond de la
  * zone d'aperçu, `ZoneBackdrop`).
  *
+ * Le PREMIER titre de la page se pose dès le rendu qui l'apporte : la page naît
+ * dans sa couleur, et son image se demande avec elle, avant tout le reste.
+ *
  * Un changement qui arrive pendant un fondu attend sa fin, et seul le DERNIER
  * passe : une rafale de flèches rattrape le titre visé dès qu'il se pose. Le
  * fondu fini, l'ancien calque s'éteint sur le fil d'interface, à la même
@@ -29,6 +32,8 @@ export interface SceneLayers {
   /** Les calques, du dessous au dessus. */
   order: readonly [SceneLayerIndex, SceneLayerIndex];
   opacities: readonly [SharedValue<number>, SharedValue<number>];
+  /** Le calque qui entre en fondu, d'un bloc ; `null` : le calque du dessus est posé. */
+  incoming: SceneLayerIndex | null;
   /** L'image d'un calque est là (ou ne viendra pas) : il peut entrer. */
   onSettled: (layer: SceneLayerIndex, key: string) => void;
 }
@@ -43,7 +48,13 @@ interface State {
 
 export function useSceneLayers(item: SceneItem | null): SceneLayers {
   const reduced = useReducedMotion();
-  const [state, setState] = useState<State>(() => ({ items: [item, null], front: 0, incoming: null }));
+  const [kept, setState] = useState<State>(() => ({ items: [item, null], front: 0, incoming: null }));
+  let state = kept;
+  if (item && !kept.items[kept.front]) {
+    // Pendant le rendu, jamais dans un effet : la page n'a pas une image à la couleur de la marque.
+    state = { ...kept, items: kept.front === 0 ? [item, kept.items[1]] : [kept.items[0], item] };
+    setState(state);
+  }
   const live = useRef(state);
   live.current = state;
   const opacity0 = useSharedValue(1);
@@ -88,11 +99,6 @@ export function useSceneLayers(item: SceneItem | null): SceneLayers {
     const { items, front } = live.current;
     const next = latest.current;
     if (!next || items[front]?.key === next.key) return;
-    // Le premier titre de la page : posé d'emblée, rien à fondre.
-    if (!items[front]) {
-      setState({ items: front === 0 ? [next, items[1]] : [items[0], next], front, incoming: null });
-      return;
-    }
     const target: SceneLayerIndex = front === 0 ? 1 : 0;
     busy.current = true;
     (target === 0 ? opacity0 : opacity1).value = 0;
@@ -113,5 +119,5 @@ export function useSceneLayers(item: SceneItem | null): SceneLayers {
   );
 
   const top = state.incoming ?? state.front;
-  return { items: state.items, order: top === 0 ? [1, 0] : [0, 1], opacities: [opacity0, opacity1], onSettled };
+  return { items: state.items, order: top === 0 ? [1, 0] : [0, 1], opacities: [opacity0, opacity1], incoming: state.incoming, onSettled };
 }

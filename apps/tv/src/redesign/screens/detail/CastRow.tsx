@@ -1,6 +1,6 @@
 import { memo, useCallback } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { initials } from "@tentacle-tv/shared";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { CardFrame } from "../../cards/CardFrame";
 import { CardShell } from "../../cards/CardShell";
@@ -8,9 +8,10 @@ import { useCardFocused } from "../../cards/useCardFocused";
 import { FocusSection } from "../../focus/FocusSection";
 import { useStagedRow } from "../../rows/rowStage";
 import { useSkin } from "../../skin/SkinProvider";
-import { fonts, white } from "../../theme/tokens";
+import { fonts } from "../../theme/tokens";
 import { DETAIL_LEFT } from "./DetailSection";
 import type { PersonModel } from "./detailTypes";
+import { PersonPortrait } from "./PersonPortrait";
 
 /**
  * La distribution : les portraits RONDS (nom, rôle), focalisables — OK ouvre
@@ -25,29 +26,6 @@ import type { PersonModel } from "./detailTypes";
 
 const SIZE = TV_STAGE.card.person.size;
 const CELL = SIZE + 36;
-
-function initials(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean);
-  return ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
-}
-
-function Portrait({ person }: { person: PersonModel }) {
-  if (person.imageUri) {
-    return <Image source={{ uri: person.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />;
-  }
-  return <Initials person={person} />;
-}
-
-/** Sans portrait : ses initiales, dans sa lumière — sinon dans la couleur du titre. */
-function Initials({ person }: { person: PersonModel }) {
-  const { bg2, bg3 } = useSkin();
-  const [a, b] = person.palette?.glows ?? [bg3, bg2];
-  return (
-    <LinearGradient colors={[a, b]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[StyleSheet.absoluteFill, styles.center]}>
-      <Text style={styles.initials}>{initials(person.name)}</Text>
-    </LinearGradient>
-  );
-}
 
 function Names({ person }: { person: PersonModel }) {
   const { ink, ink3 } = useSkin();
@@ -84,7 +62,7 @@ const CastCell = memo(function CastCell({
       accessibilityLabel={person.role ? `${person.name}, ${person.role}` : person.name}
       frame={
         <CardFrame width={SIZE} height={SIZE} radius={SIZE / 2} focused={focused}>
-          <Portrait person={person} />
+          <PersonPortrait uri={person.imageUri} initials={initials(person.name)} palette={person.palette} />
         </CardFrame>
       }
     >
@@ -128,8 +106,6 @@ export const CastRow = memo(function CastRow({
 const styles = StyleSheet.create({
   track: { overflow: "visible" },
   content: { gap: 28, paddingLeft: DETAIL_LEFT - 18, paddingRight: TV_STAGE.safe.x, paddingTop: 24, paddingBottom: 24 },
-  center: { alignItems: "center", justifyContent: "center" },
-  initials: { ...fonts.displayMid, fontSize: 64, color: white(0.92) },
   names: { marginTop: 22, alignItems: "center", gap: 2 },
   name: { ...fonts.text[650], fontSize: 25, lineHeight: 30, textAlign: "center" },
   role: { ...fonts.text[500], fontSize: 23, lineHeight: 28, textAlign: "center" },

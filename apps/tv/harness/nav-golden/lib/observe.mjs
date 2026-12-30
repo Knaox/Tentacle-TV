@@ -96,7 +96,14 @@ export async function settle(ctx, { since, minMs = 0, quietMs = 500, timeoutMs =
     if (sig !== null && sig === lastSig) {
       // Aucun focus (écran qui charge encore) : on le confirme plus longtemps avant d'y croire.
       const quiet = obs.focus === null && obs.app !== "background" ? Math.max(quietMs, nullQuietMs) : quietMs;
-      if (now - stableSince >= quiet && now - start >= minMs) return { ...obs, settleMs: now - start };
+      if (now - stableSince >= quiet && now - start >= minMs) {
+        // Plus aucun focus, et la sonde répond encore : l'app a pu passer derrière l'accueil de tvOS sans
+        // être suspendue tout de suite (vu avec Xcode 27, 30/12/2026). L'agent tranche ; sinon elle passait pour devant.
+        if (obs.focus === null && obs.app !== "background" && !ctx.android && (await appInBackground(ctx))) {
+          return { ...normalize(null, await writesSince(ctx, since), "background"), settleMs: now - start };
+        }
+        return { ...obs, settleMs: now - start };
+      }
     } else {
       lastSig = sig;
       stableSince = now;

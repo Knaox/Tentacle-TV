@@ -90,11 +90,14 @@ export const PlayerLoading = memo(function PlayerLoading({
           </View>
         )}
         <View style={styles.actions}>
-          {retry ? (
-            <PillButton icon="refresh" label={labels.retry} focusKey="loading:retry" onPress={onRetry} />
-          ) : (
-            <PillButton label={labels.back} focusKey="loading:back" onPress={onBack} />
-          )}
+          {/* UN bouton, qui change de geste : à l'échec, « Retour » devient
+              « Réessayer » sans perdre le focus qu'il tient. */}
+          <PillButton
+            icon={retry ? "refresh" : undefined}
+            label={retry ? labels.retry : labels.back}
+            focusKey={retry ? "loading:retry" : "loading:back"}
+            onPress={retry ? onRetry : onBack}
+          />
         </View>
       </View>
     </FocusGroup>
