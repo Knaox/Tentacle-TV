@@ -11,6 +11,7 @@ import {
   manageActionRows,
   manageBackAction,
   manageFocusAfterRemoval,
+  manageRowKey,
   readProfileRecord,
   type ManageRowModel,
   type ManageView,
@@ -167,6 +168,7 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
     lastSheetKey: sheet.lastKey.current,
   });
   useManageFocus(store, entryKey);
+  const entryRow = list?.views.find((_, index) => manageRowKey(index) === entryKey);
   useGuestColorsEntry(store, actions.view === "guest" ? actions.guest.color : null);
 
   // Venue de « Qui regarde ? » : la session ouverte pour gérer se referme, et le focus y revient sur « Gérer les profils ».
@@ -189,7 +191,7 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
       <FocusBindingProvider bind={store.binder}>
         <KeyboardEntryProvider value={keyboardEntry}>
           <ManageProfilesView
-            model={model}
+            model={model.kind === "list" ? { ...model, entryId: entryRow?.id ?? null } : model}
             onBack={back}
             onRetry={ready ? () => void overview.refetch() : unlock.retry}
             onCreateGuest={() => actions.openGuest(freeColor(overview.data, FAMILY_PROFILE_COLORS))}

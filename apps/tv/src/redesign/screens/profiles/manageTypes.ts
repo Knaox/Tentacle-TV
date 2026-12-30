@@ -81,6 +81,8 @@ export type ManageViewModel =
       kind: "list";
       subtitle: string;
       rows: ManageRowView[];
+      /** La ligne où entre le focus : son portrait est là dès la première image. */
+      entryId?: string | null;
       canCreateGuest: boolean;
       canInvite: boolean;
       /** Pourquoi un geste manque (« Trois invités au plus par famille. »). */

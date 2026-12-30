@@ -51,6 +51,7 @@ const LIST: ManageViewModel = {
   kind: "list",
   subtitle: "Famille de Nora, 5 profils sur 6",
   rows: [row(0, "Propriétaire"), row(1, "Parent"), row(2, "Membre"), row(3, "Membre"), row(4, "Invitée, ajoutée par vous")],
+  entryId: "malo",
   canCreateGuest: true,
   canInvite: true,
   blocked: null,
@@ -117,7 +118,7 @@ export const ENTRER: BenchScene[] = [
   pairing("jumelage-refus", "Jumelage refusé", PAIRING_NEW_CODE_KEY, serverCode(activeCode("706154", true), MAISON)),
   pairing("serveur", "Adresse du serveur", PAIRING_CHECK_KEY, manualServer("tentacle.exemple.fr")),
   pairing("identifiants", "Identifiants", PAIRING_SIGN_IN_KEY, manualLogin("https://tentacle.exemple.fr", { username: "Nora", password: "banc-banc-" })),
-  pairing("jumele", "Jumelage réussi", PAIRING_CONTINUE_KEY, { kind: "success", userName: "Nora", avatarUri: demoFace("nora") }, [demoFace("nora")]),
+  pairing("jumele", "Jumelage réussi", PAIRING_CONTINUE_KEY, { kind: "success", title: "Bonsoir Nora", userName: "Nora", avatarUri: demoFace("nora") }, [demoFace("nora")]),
   lettre("qui-regarde", "Qui regarde ?", {
     focus: profileTileKey(0),
     images: FACES,
@@ -136,7 +137,7 @@ export const ENTRER: BenchScene[] = [
   lettre("votre-photo", "Votre photo", {
     focus: avatarTileKey("huit"),
     images: DRAWN.map((character) => demoFace(character.id)),
-    render: () => <AvatarGalleryView model={{ guestName: null, rows: TROUPE, phase: { kind: "browsing", failedId: null } }} />,
+    render: () => <AvatarGalleryView model={{ guestName: null, rows: TROUPE, entryId: "huit", phase: { kind: "browsing", failedId: null } }} />,
   }),
   manage("profils-gerer", "Gérer les profils", manageRowKey(1), LIST, FACES),
   manage("profil", "Le profil d'un proche", manageSheetKey("photo"), SHEET, [demoFace("gigi")]),

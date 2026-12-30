@@ -71,6 +71,7 @@ export const ManageProfilesView = memo(function ManageProfilesView(props: Manage
           <ManageList
             subtitle={model.subtitle}
             rows={model.rows}
+            entryId={model.entryId}
             canCreateGuest={model.canCreateGuest}
             canInvite={model.canInvite}
             blocked={model.blocked}

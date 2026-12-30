@@ -82,7 +82,7 @@ export const PairingView = memo(function PairingView({
         <View style={styles.layer}>
           {flown ? <Veil /> : null}
           <PageArrival>
-            <SuccessStep userName={success.userName} avatarUri={success.avatarUri} from={flown ? SHEET_ON_STAGE : undefined} onContinue={onContinue} />
+            <SuccessStep title={success.title} userName={success.userName} avatarUri={success.avatarUri} from={flown ? SHEET_ON_STAGE : undefined} onContinue={onContinue} />
           </PageArrival>
         </View>
       ) : null}

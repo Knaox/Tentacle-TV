@@ -1,11 +1,11 @@
 import { memo, useLayoutEffect, useRef, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
 import { useLayerPool } from "../../motion/LayerStack";
-import { MOTION_ENABLED, springOf } from "../../motion/motion";
-import { useEntrance } from "../../motion/useMotion";
+import { EASE, MOTION_ENABLED, springOf } from "../../motion/motion";
+import { useStill } from "../../motion/stillness";
 import { RENDER } from "../../render/renderProfile";
 import { alpha } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
@@ -24,8 +24,13 @@ export interface StageRect { x: number; y: number; width: number; height: number
 
 const PAGE = springOf(TV_MOTION.spring.page);
 const FLY = springOf(TV_MOTION.spring.fly);
+const SETTLE_MS = 1100;
 
-const useStill = () => useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
+/** Animations réduites, Android TV, ou page posée sous l'ouverture de l'app : chaque portrait est à sa place d'emblée. */
+function useInstant(): boolean {
+  const covered = useStill();
+  return useReducedMotion() || !MOTION_ENABLED || !RENDER.travel || covered;
+}
 
 function PortraitFrameView<T>({ layerKey, item, render, from, children }: {
   /** L'identité de ce qui est peint : elle change, le nouveau passe par-dessus. */
@@ -57,11 +62,10 @@ function PortraitFrameView<T>({ layerKey, item, render, from, children }: {
 export const PortraitFrame = memo(PortraitFrameView) as typeof PortraitFrameView;
 
 function Arrival({ from, children }: { from?: StageRect; children: ReactNode }) {
-  const still = useStill();
-  const settled = useEntrance("settle");
-  const flown = useSharedValue(still || !from ? 1 : 0);
+  const instant = useInstant();
+  const flown = useSharedValue(instant ? 1 : 0);
   useLayoutEffect(() => {
-    if (from && !still) flown.value = withSpring(1, FLY);
+    if (!instant) flown.value = from ? withSpring(1, FLY) : withTiming(1, { duration: SETTLE_MS, easing: EASE.out });
     // Une seule arrivée : au montage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -71,8 +75,8 @@ function Arrival({ from, children }: { from?: StageRect; children: ReactNode }) 
     scale: Math.max(from.width / PORTRAIT_WIDTH, from.height / STAGE_SIZE.height),
   } : null;
   const place = useAnimatedStyle(() => {
-    if (!start) return { transform: [{ scale: 1.07 - 0.07 * settled.value }] };
     const left = 1 - flown.value;
+    if (!start) return { transform: [{ scale: 1 + 0.07 * left }] };
     return { transform: [{ translateX: start.x * left }, { translateY: start.y * left }, { scale: 1 + (start.scale - 1) * left }] };
   });
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, place]}>{children}</Animated.View>;
@@ -85,7 +89,7 @@ function Layer({ present, still, children }: {
   still: boolean;
   children: ReactNode;
 }) {
-  const instant = useStill();
+  const instant = useInstant();
   const waits = useRef(still);
   const p = useSharedValue(1);
   useLayoutEffect(() => {

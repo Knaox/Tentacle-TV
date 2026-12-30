@@ -74,9 +74,11 @@ export const LOGIN_ERRORS: Record<string, { label: string; error: LoginError }> 
 /** Le succès, sur le vrai compte : son nom et son portrait. */
 export function successOf(data: BenchData): PairingStep {
   const profile = data.snapshot.profile;
+  const userName = profile?.name ?? data.snapshot.account;
   return {
     kind: "success",
-    userName: profile?.name ?? data.snapshot.account,
+    title: `Bonsoir ${userName}`,
+    userName,
     avatarUri: profile?.image ? data.imageFile(profile.image) : undefined,
   };
 }

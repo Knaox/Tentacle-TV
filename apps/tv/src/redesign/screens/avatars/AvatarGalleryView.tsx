@@ -32,10 +32,10 @@ export type { AvatarGalleryCharacter, AvatarGalleryModel, AvatarGalleryViewProps
  * ligne, `avatarGallery:row:<n>` (tv-core `avatars/avatarGallery`).
  */
 export const AvatarGalleryView = memo(function AvatarGalleryView({ model, onPick, onLater }: AvatarGalleryViewProps) {
-  const { rows, phase, guestName } = model;
+  const { rows, entryId, phase, guestName } = model;
   const { t } = useTranslation("avatars");
   const skin = useSkin();
-  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState(entryId);
   const onTileFocus = useCallback((id: string, focused: boolean) => {
     if (focused) setFocusedId(id);
   }, []);

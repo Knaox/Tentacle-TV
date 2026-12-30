@@ -68,7 +68,8 @@ export type PairingStep =
       /** Un Jellyfin en direct (absent : un serveur Tentacle) : son code de connexion rapide, `null` s'il n'en donne pas. */
       quickConnect?: { code: string } | null;
     }
-  | { kind: "success"; userName: string; avatarUri?: string };
+  /** `title` : « Bonsoir Nora », selon l'heure. */
+  | { kind: "success"; title: string; userName: string; avatarUri?: string };
 
 export interface PairingViewProps {
   step: PairingStep;

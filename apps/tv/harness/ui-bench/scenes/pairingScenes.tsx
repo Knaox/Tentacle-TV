@@ -49,7 +49,7 @@ function LiveScene() {
     relayCode(activeCode("K7M4PQ2X")),
     relayCode(activeCode("9XWT4H6R", true)),
     relayCode(activeCode(RELAY_CODE)),
-    { kind: "success", userName: "Nora" },
+    { kind: "success", title: "Bonsoir Nora", userName: "Nora" },
   ];
   return <PairingScene step={steps[at]} />;
 }
@@ -125,5 +125,5 @@ export const PAIRING_SCENES: BenchScene[] = [
     const step = successOf(data);
     return step.kind === "success" && step.avatarUri ? [step.avatarUri] : [];
   }),
-  scene("succes-long", "« Bonsoir … » — un nom très long, sans photo", { kind: "success", userName: "Marie-Antoinette de Saint-Exupéry" }, [PAIRING_CONTINUE_KEY], 1500),
+  scene("succes-long", "« Bonsoir … » — un nom très long, sans photo", { kind: "success", title: "Bonsoir Marie-Antoinette de Saint-Exupéry", userName: "Marie-Antoinette de Saint-Exupéry" }, [PAIRING_CONTINUE_KEY], 1500),
 ];

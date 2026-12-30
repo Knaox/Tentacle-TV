@@ -23,13 +23,12 @@ const QUIET_FLOOR = 44;
 /** L'interligne de la condensée à cette taille, et la hauteur de sa boîte. */
 const LEADING = 0.98;
 const BOX = 1.2;
-/** Le bas du nom, dans sa boîte : ce que l'agrandissement laisse en place. */
-const FOOT = `50% ${(((BOX + LEADING) / 2 / BOX) * 100).toFixed(1)}%`;
-
 const faceOf = (size: number) => ({ large: fonts.display, mid: fonts.displayMid, text: fonts.displayText })[cutOf(size)];
 const lineOf = (size: number) => {
   const box = Math.round(size * BOX);
-  return { ...faceOf(size), fontSize: size, lineHeight: box, marginVertical: (size * LEADING - box) / 2 };
+  // L'agrandissement laisse le bas du nom en place.
+  const foot = Math.round((box + size * LEADING) / 2);
+  return { ...faceOf(size), fontSize: size, lineHeight: box, marginVertical: (size * LEADING - box) / 2, transformOrigin: ["50%", foot, 0] };
 };
 
 export const ProfileName = memo(function ProfileName({ model, count, lit, width, hint }: {
@@ -86,7 +85,7 @@ function Fact({ lock = false, text, color = "#fff" }: { lock?: boolean; text: st
 
 const styles = StyleSheet.create({
   place: { position: "absolute", left: 0, bottom: 74, alignItems: "center" },
-  name: { color: "#fff", textAlign: "center", transformOrigin: FOOT, alignSelf: "stretch" },
+  name: { color: "#fff", textAlign: "center", alignSelf: "stretch" },
   cut: { position: "absolute", bottom: 0, alignSelf: "auto" },
   fact: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, height: 39.8 },
   locked: { height: 36.92, marginTop: 12 },

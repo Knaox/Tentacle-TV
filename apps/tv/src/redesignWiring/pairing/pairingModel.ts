@@ -1,7 +1,9 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { isPrivateIpv4 } from "@tentacle-tv/shared";
 import type { CodeOrigin, CodeState, PairingStep } from "../../redesign/screens/pairing/pairingTypes";
 import { serverHost } from "../../redesign/screens/pairing/readable";
+import { greetingKey } from "../../redesign/screens/shared/greeting";
 import type { PairingFlow } from "../../hooks/usePairingFlow";
 import type { ShownCode } from "./shownCode";
 
@@ -37,6 +39,7 @@ export function usePairingStep(flow: PairingFlow, codes: { relay: CodeState; ser
   const { step, serverUrl: url, testing: checking, serverError, account } = flow;
   const { username, password, signingIn, error } = flow.login;
   const { relay, server } = codes;
+  const { t } = useTranslation("settingsMobile");
   return useMemo(() => {
     switch (step) {
       case "relayCode":
@@ -48,7 +51,7 @@ export function usePairingStep(flow: PairingFlow, codes: { relay: CodeState; ser
       case "manualLogin":
         return { kind: "manualLogin", serverUrl, username, password, signingIn, error };
       case "success":
-        return { kind: "success", userName: account?.name ?? "", avatarUri };
+        return { kind: "success", title: t(greetingKey(new Date()), { name: account?.name ?? "" }), userName: account?.name ?? "", avatarUri };
     }
-  }, [step, relay, server, serverUrl, url, checking, serverError, username, password, signingIn, error, account, avatarUri]);
+  }, [step, relay, server, serverUrl, url, checking, serverError, username, password, signingIn, error, account, avatarUri, t]);
 }

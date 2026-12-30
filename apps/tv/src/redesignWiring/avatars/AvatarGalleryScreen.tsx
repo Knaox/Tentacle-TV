@@ -8,6 +8,7 @@ import {
   avatarGalleryBackAction,
   avatarGalleryEntryKey,
   avatarGalleryRows,
+  avatarIdOfKey,
   avatarPickSettled,
   pickAvatar,
   type AvatarGalleryPhase,
@@ -112,7 +113,7 @@ export function AvatarGalleryScreen({ target = SELF_AVATAR_TARGET, onDone, onSki
     [catalog, serverUrl],
   );
   const guestName = target.kind === "guest" ? target.name : null;
-  const model = useMemo<AvatarGalleryModel>(() => ({ guestName, rows, phase }), [guestName, rows, phase]);
+  const model = useMemo<AvatarGalleryModel>(() => ({ guestName, rows, entryId: avatarIdOfKey(entryKey), phase }), [guestName, rows, entryKey, phase]);
 
   return (
     <View style={styles.fill}>

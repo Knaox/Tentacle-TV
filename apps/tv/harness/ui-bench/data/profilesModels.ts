@@ -136,6 +136,7 @@ export function gallery(phase: AvatarGalleryPhase = { kind: "browsing", failedId
   let rank = 0;
   return {
     guestName,
+    entryId: "mistigri",
     phase,
     rows: avatarGalleryRows().map((row) =>
       row.map((character) => {

@@ -28,9 +28,10 @@ import { StaticRow } from "./StaticRow";
  * Clés : `manage:createGuest`, `manage:invite`, `manage:row:<i>` ; groupes
  * `manage:actions`, `manage:rows`.
  */
-export const ManageList = memo(function ManageList({ subtitle, rows, canCreateGuest, canInvite, blocked, armedId, notice, onCreateGuest, onInvite, onRowAction, onRowBlur }: {
+export const ManageList = memo(function ManageList({ subtitle, rows, entryId = null, canCreateGuest, canInvite, blocked, armedId, notice, onCreateGuest, onInvite, onRowAction, onRowBlur }: {
   subtitle: string;
   rows: ManageRowView[];
+  entryId?: string | null;
   canCreateGuest: boolean;
   canInvite: boolean;
   blocked: string | null;
@@ -43,7 +44,7 @@ export const ManageList = memo(function ManageList({ subtitle, rows, canCreateGu
 }) {
   const { t } = useTranslation("familyTv");
   const skin = useSkin();
-  const [shownId, setShownId] = useState<string | null>(null);
+  const [shownId, setShownId] = useState(entryId);
   const shown = rows.find((row) => row.id === shownId) ?? rows[0];
   const adds = canCreateGuest || canInvite;
   return (

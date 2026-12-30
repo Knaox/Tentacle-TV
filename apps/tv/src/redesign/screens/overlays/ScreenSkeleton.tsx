@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { useCardMetrics } from "../../cards/cardSizeMode";
+import { useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { useSkin } from "../../skin/SkinProvider";
 
@@ -23,7 +23,7 @@ const STILL = { width: 312, height: 176 };
 export const ScreenSkeleton = memo(function ScreenSkeleton({ nav }: ScreenSkeletonProps) {
   const skin = useSkin();
   // Les affiches fantômes à la taille des cartes réglée : rien ne saute à l'arrivée.
-  const { poster } = useCardMetrics();
+  const card = useOpenCardMetrics();
   const bone = (key: string | number, width: number, height: number, borderRadius: number, marginTop = 0) => (
     <View key={key} style={[styles.bone, { width, height, borderRadius, marginTop, backgroundColor: skin.fill }]} />
   );
@@ -34,7 +34,7 @@ export const ScreenSkeleton = memo(function ScreenSkeleton({ nav }: ScreenSkelet
         {bone("line", 900, 34, 17, 34)}
         {bone("end", 620, 34, 17, 14)}
         <View style={[styles.row, styles.stills]}>{[0, 1, 2, 3, 4].map((i) => bone(i, STILL.width, STILL.height, 20))}</View>
-        <View style={[styles.row, styles.posters]}>{[0, 1, 2, 3, 4, 5].map((i) => bone(i, poster.width, poster.height, 20))}</View>
+        <View style={[styles.row, styles.posters]}>{[0, 1, 2, 3, 4, 5].map((i) => bone(i, card.posterWidth, card.height, 20))}</View>
       </View>
       {nav ? <NavRail {...nav} /> : null}
     </View>

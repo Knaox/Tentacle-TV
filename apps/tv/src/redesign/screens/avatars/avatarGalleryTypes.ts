@@ -26,6 +26,8 @@ export interface AvatarGalleryModel {
   guestName: string | null;
   /** La troupe, ligne par ligne (tv-core `avatarGalleryRows`) ; la troisième se termine par « Plus tard ». */
   rows: AvatarGalleryCharacter[][];
+  /** Le personnage où entre le focus : son portrait est là dès la première image. */
+  entryId: string | null;
   /** L'écran : on parcourt, on envoie, c'est fait (tv-core `avatarGallery`). */
   phase: AvatarGalleryPhase;
 }
