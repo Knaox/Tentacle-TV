@@ -5,7 +5,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useJellyfinClient, useMediaItem, useTentacleConfig } from "@tentacle-tv/api-client";
 import { relayedPlaybackOfUrl } from "@tentacle-tv/shared";
 import {
-  TRAILER_CLOSE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY, trailerState,
+  TRAILER_CLOSE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY, trailerKicker, trailerState,
 } from "@tentacle-tv/tv-core";
 import type { RootStackParamList } from "../../navigation/types";
 import { TrailerFocusScope, useTrailerFocus, useTrailerFocusStore, useTrailerReturn } from "../../platform/tvos/screens/trailer";
@@ -14,7 +14,6 @@ import { TrailerWebView, TRAILER_WEBVIEW_SUPPORTED } from "../../screens/trailer
 import type { TrailerPlayerHandle } from "../../screens/trailer/types";
 import type { SubtitleCue } from "../../redesign/screens/trailer/trailerTypes";
 import { detailBackdropUri } from "../detail/detailImages";
-import { trailerKicker } from "./trailerKicker";
 import { useTrailerPlayback } from "./useTrailerPlayback";
 import { useTrailerTracks } from "./useTrailerTracks";
 

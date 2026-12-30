@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import type { MediaItem, MediaStream, QualityPreset } from "@tentacle-tv/shared";
+import { trailerKicker } from "@tentacle-tv/tv-core";
 import { formatTrackLabel } from "../../../../src/utils/playerHelpers";
 import { PageBody } from "../../../../src/redesign/motion/PageBody";
 import { pageDepth } from "../../../../src/redesign/motion/pageDepth";
@@ -15,7 +16,6 @@ import {
 } from "../../../../src/redesignWiring/player/playerChromeModels";
 import { buildEpisodesPanel, buildSettingsPanel, buildTracksPanel } from "../../../../src/redesignWiring/player/playerPanelModels";
 import { panelOf } from "../../../../src/redesignWiring/player/playbackTroubleModel";
-import { trailerKicker } from "../../../../src/redesignWiring/trailer/trailerKicker";
 import { DEMO, DEMO_EPISODES, demoImage, demoItem, demoSkin, demoTitle } from "../../data/demo/demoData";
 import { playerLabels, t } from "../../data/playerModels";
 import type { BenchScene } from "../types";

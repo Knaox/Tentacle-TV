@@ -753,7 +753,7 @@ le reste des §§ 4 à 13 vaut : sauts, maintien, pavé, décompte, gardes, minu
 |---|---|
 | Une croix (`player:back`, `end:leave` en haut à gauche, `trouble:back`, `<volet>:close`) | Aucune. Retour ferme un volet, masque l'habillage, quitte la lecture : la pile du § 6, inchangée. « Retour » est ÉCRIT là où c'est la seule chose à faire (l'ouverture : `loading:back`, à droite de « Réessayer » après un échec) ; la fin d'un épisode dit « Retour à la fiche » (`end:leave`), à droite de « Lire maintenant », verrouillé tant que celui-ci n'a pas eu le focus. |
 | Le bouton ⏩ (`player:scrub`) dans la rangée ; la barre, passive | La BARRE est une cible et porte la clé `player:scrub` (tv-core `PLAYER_BAR_KEY`). OK l'ouvre sans bouger, comme ⏩ avant elle. |
-| Habillage affiché, ←/→ parcourent toujours les boutons | Sauf sur la barre : un appui ouvre l'avance et déplace la cible (+30 / −10), un maintien l'ouvre et accélère (`barHoldsFocus`, `scrubController`). À la sortie, le focus revient sur la barre. |
+| Habillage affiché, ←/→ parcourent toujours les boutons | Sauf sur la barre : un appui ouvre l'avance et déplace la cible (+30 / −10), un maintien l'ouvre et accélère (`barHoldsFocus`, `scrubController`). À la sortie, le focus revient sur la barre (Android TV : sur Lecture/Pause, § 13.2). |
 | La frise, pont vers la pilule ou la croix | HAUT depuis une commande rejoint la barre ; HAUT depuis elle, la pilule de saut s'il y en a une. BAS depuis la barre rend la dernière commande visitée, Lecture/Pause sinon : le pont `player:bar-bridge`, armé seulement quand la barre a le focus (`barBridgeTarget`, `rememberRowKey`). |
 | La pilule : HAUT et GAUCHE vers la croix | Seule la sortie du BAS reste, vers Lecture/Pause. |
 

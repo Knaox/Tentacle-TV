@@ -5,6 +5,7 @@ import {
   type QualityPreset,
   type SourceQuality,
 } from "@tentacle-tv/shared";
+import { trackNames, type TrackSource } from "@tentacle-tv/tv-core";
 import { formatClock } from "../../redesign/screens/player/formatClock";
 import type { Translate } from "../../redesign/screens/player/playerLabels";
 import type {
@@ -15,7 +16,6 @@ import type {
   TracksPanelModel,
 } from "../../redesign/screens/player/playerTypes";
 import type { ImageUrl } from "./playerArt";
-import { trackNames, type TrackSource } from "./trackNames";
 
 /**
  * Les panneaux du lecteur, projetés dans le contrat de la vue : les pistes

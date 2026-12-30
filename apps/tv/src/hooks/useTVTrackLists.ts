@@ -6,7 +6,7 @@ import { formatTrackLabel } from "../utils/playerHelpers";
 export interface TrackOption {
   index: number;
   label: string;
-  /** La piste du fichier : sa langue, ses canaux, ses drapeaux (`redesignWiring/player/trackNames`). */
+  /** La piste du fichier : sa langue, ses canaux, ses drapeaux (tv-core `trackNames`). */
   stream: JfStream;
 }
 

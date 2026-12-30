@@ -1,5 +1,7 @@
 import { describeTrack, languageName, normalizeLanguageCode, type MediaStream } from "@tentacle-tv/shared";
-import type { Translate } from "../../redesign/screens/player/playerLabels";
+
+/** Le `t` de l'app : les mots sont ceux des espaces `player` et `preferences`. */
+type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
  * Une piste, dite comme on la choisit : la langue et sa version (« Français
@@ -12,7 +14,7 @@ import type { Translate } from "../../redesign/screens/player/playerLabels";
 
 export interface TrackSource {
   index: number;
-  /** Le libellé de Jellyfin (`formatTrackLabel`). */
+  /** Le libellé de Jellyfin (`DisplayTitle`, et le codec s'il manque). */
   label: string;
   stream?: MediaStream;
 }
@@ -94,6 +96,7 @@ export function trackNames(tracks: readonly TrackSource[], t: Translate, locale:
   return names.map((name, i) => {
     if ((count.get(keyOf(name)) ?? 0) < 2) return name;
     const own = describeTrack(tracks[i].label, wordsFor(t));
-    return { label: name.label, detail: [own.title, own.detail].filter(Boolean).join(" · ") };
+    const words = [own.title === name.label ? undefined : own.title, own.detail].filter(Boolean).join(" · ");
+    return { label: name.label, detail: words || name.detail };
   });
 }
