@@ -20,6 +20,8 @@ export interface DisplayTitleProps {
   /** Le plus grand corps : 200 (une scène), 116 (une page), 62 (un volet). */
   max?: number;
   lines?: number;
+  /** Son interligne, en corps ; sans lui, celui de l'artefact pour sa taille. */
+  leading?: number;
   color?: string;
   center?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -33,7 +35,7 @@ const faceOf = (cut: TitleCut, max: number) => (cut === "mid" && max <= HEADING_
 const BOX = 1.2;
 const leadingOf = (size: number) => (size >= 150 ? 0.86 : size >= 90 ? 0.9 : size >= 50 ? 0.98 : 1.05);
 
-export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 200, lines = 2, color, center = false, style }: DisplayTitleProps) {
+export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 200, lines = 2, leading, color, center = false, style }: DisplayTitleProps) {
   const skin = useSkin();
   const fitted = useMemo(() => fitTitleLines(children, max, width, lines), [children, max, width, lines]);
   const box = fitted.size * BOX;
@@ -44,7 +46,7 @@ export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 
     lineHeight: box,
     // Dite, sa hauteur n'est pas arrondie au pixel du dessus : les lignes gardent leur pas exact.
     height: fitted.broken ? undefined : box,
-    marginVertical: (fitted.size * leadingOf(fitted.size) - box) / 2,
+    marginVertical: (fitted.size * (leading ?? leadingOf(fitted.size)) - box) / 2,
     color: color ?? skin.ink,
     textAlign: center ? "center" : "left",
   };

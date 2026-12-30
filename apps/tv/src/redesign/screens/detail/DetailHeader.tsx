@@ -43,13 +43,17 @@ const TITLE_MAX = 230;
 
 /**
  * Le résumé : l'artefact avance de 39,76 par ligne, iOS d'un nombre entier de
- * points. On écrit à 39 et on rend le reste au-dessus, selon les lignes qu'il
- * prend (à une près, d'après sa longueur) : le titre et les infos ne bougent pas.
+ * points. On écrit à 39 et on rend le reste au-dessus et au-dessous, selon les
+ * lignes qu'il prend (à une près, d'après sa longueur) : le titre et les infos
+ * restent à la place exacte de l'artefact.
  */
-const SYNOPSIS = { width: 1008, lines: 3, line: 39, exact: 39.76, letters: 75, rest: 1.5 } as const;
-const synopsisRoom = (words: string) => ({
-  marginTop: Math.min(SYNOPSIS.lines, Math.ceil(words.length / SYNOPSIS.letters)) * (SYNOPSIS.exact - SYNOPSIS.line) - SYNOPSIS.rest,
-});
+const SYNOPSIS = { width: 1008, lines: 3, line: 39, letters: 75 } as const;
+const SYNOPSIS_ROOM = [
+  { marginTop: 11.6, marginBottom: 1.2 },
+  { marginTop: 12, marginBottom: 1.8 },
+  { marginTop: 11.8, marginBottom: 2.2 },
+] as const;
+const synopsisRoom = (words: string) => SYNOPSIS_ROOM[Math.min(SYNOPSIS.lines, Math.max(1, Math.ceil(words.length / SYNOPSIS.letters))) - 1];
 
 export const DetailHeader = memo(function DetailHeader({ header, actions, narrow = false, showTrailerHint, showMetadataHint, onOpenSeries, ...callbacks }: Props) {
   const { t } = useTranslation();
@@ -89,8 +93,8 @@ export const DetailHeader = memo(function DetailHeader({ header, actions, narrow
 
 const styles = StyleSheet.create({
   seriesLink: { flexDirection: "row", marginBottom: 26 },
-  meta: { marginTop: 29, marginBottom: 12 },
-  synopsis: { ...text.body, lineHeight: SYNOPSIS.line, maxWidth: SYNOPSIS.width, marginBottom: SYNOPSIS.rest },
-  hint: { ...text.small, maxWidth: 1008, marginTop: 10 },
+  meta: { marginTop: 29.5 },
+  synopsis: { ...text.body, lineHeight: SYNOPSIS.line, maxWidth: SYNOPSIS.width },
+  hint: { ...text.small, maxWidth: 1008, marginTop: 12 },
   actions: { marginTop: 36 },
 });

@@ -4,7 +4,7 @@ import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
 
 /** La hauteur exacte de l'artefact, interlignes fractionnaires compris : la rangée suivante ne glisse pas d'un point. */
-const CAPTION = { short: 72.4, whole: 148.6 } as const;
+const CAPTION = { short: 73, whole: 149.2 } as const;
 
 /** Sous une vignette 16:9 : son titre, ce qu'on en sait, et deux lignes de résumé (artefact « Mue TV », `.wide`). */
 export const StillCaption = memo(function StillCaption({ title, detail, overview }: { title: string; detail?: string; overview?: string }) {
@@ -19,7 +19,8 @@ export const StillCaption = memo(function StillCaption({ title, detail, overview
 });
 
 const styles = StyleSheet.create({
-  caption: { marginTop: 20 },
+  // Dans l'artefact, 20 ; iOS pose le texte un demi-point plus bas.
+  caption: { marginTop: 19.4 },
   title: { ...fonts.text[650], fontSize: 27, lineHeight: 38 },
   detail: { ...fonts.text[500], fontSize: 24, lineHeight: 34, fontVariant: ["tabular-nums"] },
   overview: { ...fonts.text[500], fontSize: 24, lineHeight: 34, marginTop: 8 },

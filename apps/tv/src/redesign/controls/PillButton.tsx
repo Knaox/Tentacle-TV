@@ -51,7 +51,7 @@ export interface PillButtonProps {
 }
 
 const SIZES = {
-  lg: { height: 76, padX: 34, text: 28, icon: 33, gap: 14 },
+  lg: { height: 76, padX: 34, text: 28, icon: 33.6, gap: 14 },
   md: { height: 60, padX: 26, text: 25, icon: 30, gap: 12 },
 } as const;
 type Size = (typeof SIZES)[keyof typeof SIZES];

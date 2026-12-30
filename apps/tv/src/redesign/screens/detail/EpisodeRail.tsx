@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef } from "react";
+import { memo, useCallback, useRef } from "react";
 import { FlatList, StyleSheet, View, type ListRenderItemInfo } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusSection } from "../../focus/FocusSection";
@@ -71,10 +71,9 @@ export const EpisodeRail = memo(function EpisodeRail({
   );
   // Le focus figé du banc ne fait pas défiler la rangée : sur la dernière vignette, elle va d'elle-même à sa fin.
   const list = useRef<FlatList<EpisodeModel>>(null);
-  const atEnd = useForcedFocusKey() === `episode:${last}`;
-  useEffect(() => {
-    if (atEnd && last > 0) list.current?.scrollToEnd({ animated: false });
-  }, [atEnd, last]);
+  const forced = useForcedFocusKey();
+  const atEnd = last > 0 && forced === `episode:${last}`;
+  const toEnd = useCallback(() => list.current?.scrollToEnd({ animated: false }), []);
 
   if (episodes === null) return <Ghosts />;
   // La fenêtre de la liste (`mountProfile`), constante pour la vie du JS.
@@ -84,6 +83,7 @@ export const EpisodeRail = memo(function EpisodeRail({
     <FocusSection focusKey="detail:episodes" rowReveal>
       <FlatList
         ref={list}
+        onContentSizeChange={atEnd ? toEnd : undefined}
         horizontal
         data={episodes}
         keyExtractor={(episode) => episode.id}

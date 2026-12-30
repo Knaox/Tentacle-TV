@@ -103,6 +103,6 @@ const styles = StyleSheet.create({
   poster: { position: "absolute", right: POSTER.right, top: POSTER.top, width: POSTER.width, height: POSTER.height },
   column: { position: "absolute", left: TV_STAGE.contentLeft, top: TOP, width: COLUMN },
   note: { ...text.body, marginTop: 13 },
-  list: { maxHeight: LIST_HEIGHT, marginTop: 34 },
+  list: { maxHeight: LIST_HEIGHT, marginTop: 35.1 },
   rows: { paddingBottom: 150 },
 });

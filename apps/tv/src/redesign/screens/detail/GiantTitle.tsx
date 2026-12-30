@@ -15,6 +15,9 @@ const ONE_LINE_FROM = 100;
 /** La taille de deux lignes : ensemble, elles pèsent ce que pèse un titre court. */
 const TWO_LINES_MAX = 132;
 
+/** L'interligne d'un titre géant (`.d0`), quelle que soit la taille où il tombe. */
+const LEADING = 0.86;
+
 /** La part de la largeur que l'artefact donne à chaque lettre. */
 const letterFit = (title: string, width: number) => width / (title.length * 0.405 + 0.3);
 
@@ -27,7 +30,7 @@ export const GiantTitle = memo(function GiantTitle({ title, max, width }: { titl
   const size = giantSize(title, max, width);
   const oneLine = size >= Math.min(ONE_LINE_FROM, max);
   return (
-    <DisplayTitle width={width} max={oneLine ? size : TWO_LINES_MAX} lines={oneLine ? 1 : 2}>
+    <DisplayTitle width={width} max={oneLine ? size : TWO_LINES_MAX} lines={oneLine ? 1 : 2} leading={LEADING}>
       {title}
     </DisplayTitle>
   );

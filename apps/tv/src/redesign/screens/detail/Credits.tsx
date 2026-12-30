@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   line: { height: CREDIT_LINE, flexDirection: "row", alignItems: "baseline", gap: CREDIT.gap - 2, paddingLeft: DETAIL_LEFT },
   group: { flexDirection: "row", alignItems: "baseline", gap: CREDIT.gap - 2 },
   label: { ...fonts.displayThin, fontSize: CREDIT.labelSize, lineHeight: 40, minWidth: CREDIT.label, marginRight: CREDIT.labelGap - CREDIT.gap + 2, textAlign: "right" },
-  name: { ...fonts.displayHeading, fontSize: CREDIT.name, letterSpacing: midTracking(CREDIT.name), lineHeight: CREDIT_LINE, paddingHorizontal: CREDIT.pad, marginLeft: -CREDIT.pull, marginRight: 2 },
+  name: { ...fonts.displayHeading, fontSize: CREDIT.name, letterSpacing: midTracking(CREDIT.name), lineHeight: 67, paddingHorizontal: CREDIT.pad, marginLeft: -CREDIT.pull, marginRight: 2 },
 });

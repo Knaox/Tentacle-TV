@@ -19,7 +19,7 @@ export const SCENE_IMAGE_HEIGHT = SCENE_HEIGHT - 4;
 export const SCENE_HEIGHT_SHORT = 560;
 
 /** Une ligne du générique. */
-export const CREDIT_LINE = 67;
+export const CREDIT_LINE = 67.19;
 /** La place d'un bloc qui suit le générique : ses vignettes, ou ses affiches. */
 export const EXTRAS_BLOCK = 390;
 
