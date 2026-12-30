@@ -59,6 +59,6 @@ const styles = StyleSheet.create({
   texts: { position: "absolute", top: 0, bottom: 0, width: STATE_TEXT_WIDTH, justifyContent: "center" },
   note: { ...fonts.medium, fontSize: 31, lineHeight: 44, marginTop: 26, maxWidth: 680 },
   details: { marginTop: 36 },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 46 },
+  actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 16, marginTop: 46 },
   footer: { marginTop: 30 },
 });
