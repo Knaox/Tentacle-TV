@@ -515,6 +515,10 @@ NON modifiés : `hooks/usePairingFlow.ts`, `hooks/usePairingCode.ts`.
   (« Changer de serveur »), côte à côte au pied de l'écran du code depuis la
   1.30.0, `pairing:actions` (BAS depuis le mot de passe entre par « Se
   connecter », `pairing:signIn`, pas par le recours `pairing:useCode`).
+- **JU-3 bis** L'accueil a deux sections (`FocusSection`) : `pairing:start`
+  (les deux actions) et `pairing:languages`, qui entre TOUJOURS par la langue
+  choisie (`usePairingLanguagesEntry`, l'entrée déclarée des onglets de
+  saisons). GAUCHE / DROITE passent d'une langue à l'autre.
 - **JU-4** Refus de connexion (`useLoginErrorFocus`) : si `pairing:username`
   reprend le focus dans les 1,2 s qui suivent (tvOS rend le focus au champ
   dont le clavier se retire), `pairing:password` est réclamé UNE fois.
