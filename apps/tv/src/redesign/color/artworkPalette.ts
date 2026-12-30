@@ -103,6 +103,15 @@ export interface ArtworkPalette {
   glows: [string, string, string];
   /** La teinte moyenne, assombrie : le fond d'une page consacrée à l'œuvre. */
   deep: string;
+  /** L'empreinte dont elle vient : la peau du titre s'en tire (`skin/artworkSkin`). */
+  hash?: string;
+}
+
+/** Les couleurs de l'image sur une grille de 5 × 4 ; vide si l'empreinte manque ou est illisible. */
+export function sampleBlurHash(hash: string | null | undefined): [number, number, number][] {
+  const c = hash ? components(hash) : null;
+  if (!c) return [];
+  return [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((u) => [0.12, 0.38, 0.62, 0.88].map((v) => sample(c, u, v)));
 }
 
 /** La palette d'une œuvre depuis son BlurHash ; null s'il manque ou est illisible. */
@@ -116,6 +125,7 @@ export function paletteFromBlurHash(hash: string | null | undefined): ArtworkPal
   return {
     glows: [glow(left), glow(middle), glow(right)],
     deep: toHex([h, Math.min(isVioletHue(h) ? 0.16 : 0.5, s), 0.07]),
+    hash: hash ?? undefined,
   };
 }
 
