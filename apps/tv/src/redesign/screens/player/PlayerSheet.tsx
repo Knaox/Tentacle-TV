@@ -2,7 +2,6 @@ import { memo, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { BackButton } from "../../controls/BackButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import type { IconName } from "../../icons/Icon";
 import { ListRow } from "../../list/ListRow";
 import { SIDE_PANEL, SIDE_PANEL_INNER, SidePanel } from "../../panel/SidePanel";
 import { DisplayTitle } from "../../text/DisplayTitle";
@@ -42,7 +41,7 @@ export function SheetHeader({ closeKey, title, note, onClose }: { closeKey: stri
 }
 
 /** Le nom d'une liste. */
-export function SheetHeading({ title }: { title: string; icon?: IconName }) {
+function SheetHeading({ title }: { title: string }) {
   return <Text style={styles.heading}>{title}</Text>;
 }
 
@@ -55,7 +54,6 @@ export const SheetColumn = memo(function SheetColumn({
   onSelect,
 }: {
   title?: string;
-  icon?: IconName;
   options: TrackOptionModel[];
   /** `p:<colonne>` — chaque option ajoute `:<clé>`. */
   keyPrefix: string;
@@ -81,11 +79,6 @@ export const SheetColumn = memo(function SheetColumn({
     </View>
   );
 });
-
-/** Entre deux listes, l'espace suffit. */
-export function SheetDivider() {
-  return null;
-}
 
 export const PlayerSheet = memo(function PlayerSheet({
   prefix,
