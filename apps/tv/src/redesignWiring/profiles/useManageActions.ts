@@ -12,6 +12,7 @@ import { FAMILY_PROFILE_COLORS, normalizeGuestName, type FamilyProfileColor } fr
 import { confirmBlur, confirmPress, scrubCountdownKey, type ManageRowModel, type ManageView, type ProfileRefusal } from "@tentacle-tv/tv-core";
 import type { ManageNotice } from "../../redesign/screens/profiles/ManageProfilesView";
 import { refusalOfError } from "../../auth/profileOpening";
+import { forgetThemeOf } from "../../lib/themeSetting";
 import { refusalMessage } from "./profilesModel";
 import { isManagePinRequired } from "./useManageUnlock";
 
@@ -75,6 +76,7 @@ export function useManageActions({ onLocked, onNeedsPin, onRemoved }: {
         await deleteGuest.mutateAsync(row.userId);
         // Ses réglages rangés sur l'appareil partent avec lui.
         storage.removeItem(scrubCountdownKey(row.userId));
+        forgetThemeOf(row.userId);
       } else if (action === "remove") await removeMember.mutateAsync(row.userId);
       else await cancelInvite.mutateAsync(row.id);
       const key = action === "delete" ? "familyTv:manage.deleted" : action === "remove" ? "familyTv:manage.removed" : "familyTv:manage.cancelled";

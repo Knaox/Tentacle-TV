@@ -4,7 +4,7 @@ import { BootIntroView, useBootIntroRun, useIntroScene } from "@tentacle-tv/bran
 // Le dessin du logo : ses constantes GÉNÉRÉES (brand/generate-svg.py), passées à la vue.
 import * as TENTACLE_ART from "../../components/icons/tentacleArt.generated";
 import { readBootSoundSetting } from "../../lib/bootSoundSetting";
-import { Colors } from "../../theme/colors";
+import { useThemeGround } from "../../lib/themeSetting";
 import { TV_INTRO_PRIMITIVES } from "./introPrimitives";
 
 /**
@@ -20,9 +20,10 @@ export function BootIntroHost({ children }: { children: ReactNode }) {
   // Le réglage « Son au démarrage », relu après le préchargement du stockage (Android TV).
   const [soundWanted] = useState(readBootSoundSetting);
   const { clock, landed } = useBootIntroRun({ soundWanted });
+  const ground = useThemeGround();
 
   return (
-    <BootIntroView scene={scene} primitives={TV_INTRO_PRIMITIVES} clock={clock} viewport={viewport} landed={landed} screenColor={Colors.bgDeep}>
+    <BootIntroView scene={scene} primitives={TV_INTRO_PRIMITIVES} clock={clock} viewport={viewport} landed={landed} screenColor={ground}>
       {children}
     </BootIntroView>
   );
