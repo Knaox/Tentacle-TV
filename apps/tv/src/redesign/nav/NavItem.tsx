@@ -71,9 +71,10 @@ function Body({ active, fade, focused, label, badge, icon, rank }: NavItemProps 
   const [dressed, settle] = useFocusDressing(focused);
   const face = { icon, label, badge, filled: active, width: itemWidth, rank };
   return (
-    <Animated.View style={[{ width: itemWidth, height: ITEM }, fade]}>
+    <Animated.View needsOffscreenAlphaCompositing={false} style={[{ width: itemWidth, height: ITEM }, fade]}>
       {active ? <ActiveFill radius={NAV_RADIUS} width={itemWidth} /> : null}
-      <Animated.View style={active ? null : rest}>
+      {/* Repliée, chaque entrée est estompée en permanence, sur toutes les pages : jamais une surface à part pour ça. */}
+      <Animated.View needsOffscreenAlphaCompositing={false} style={active ? null : rest}>
         <NavFace {...face} ink={active ? "active" : "rest"} labels={labels} />
       </Animated.View>
       {/* Le texte noir n'existe que barre ouverte : au repli, le blanc est

@@ -128,7 +128,7 @@ export function LivePanel({ data, durationS }: { data: BenchData; durationS: num
 }
 
 /** L'accueil, sa navigation et l'aperçu des demandes en direct (rail replié ou ouvert). */
-export function LiveHome({ data, titles, reading, expanded }: { data: BenchData; titles: MyTitle[]; reading: ArrivalReading; expanded: boolean }) {
+export function LiveHome({ data, titles, reading: _reading, expanded }: { data: BenchData; titles: MyTitle[]; reading: ArrivalReading; expanded: boolean }) {
   const rows = useMemo(() => rowsOf(data), [data]);
   const hero = useMemo(() => {
     const items = heroItems(data);

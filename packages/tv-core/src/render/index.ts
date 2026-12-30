@@ -18,4 +18,5 @@ export * from "./stableList";
 export * from "./rowRenewal";
 export * from "./mountProfile";
 export * from "./contentSwap";
+export * from "./pageFlight";
 export * from "./rowWindow";

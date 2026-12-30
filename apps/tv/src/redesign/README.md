@@ -30,8 +30,8 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
   un aplat blanc et un texte sombre pour un bouton, une pastille, une ligne ; la
   pilule de lecture garde son dégradé et prend le cadre. Le blanc et son texte
   se posent d'un coup ; seule l'échelle s'anime.
-- **L'échelle** : 1,03 à 1,07 sur Apple TV, avec l'inclinaison native de tvOS ;
-  RIEN ne grossit sur Android TV (`focusScale()`). Les voisines ne pâlissent plus.
+- **L'échelle** : 1,03 à 1,07 sur Apple TV, et l'image visée se penche dans le sens
+  du geste (`motion/tilt`) ; RIEN ne grossit sur Android TV (`focusScale()`). Les voisines ne pâlissent plus.
 - **Aucune ombre, aucun halo.** Les surfaces se distinguent par leur clarté
   (`bg`, `bg1`, `bg2`). Un seul voile sur l'image de fond (`SceneArt`).
 - **Deux polices** : Figtree pour ce qui se lit, Bricolage condensée pour les
@@ -42,7 +42,9 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
   les illustrations (`BrandMark`) — démarrage, jumelage, vides et pannes.
 - **Plein cadre** : l'image va bord à bord ; texte et focalisables dans la marge
   de sécurité (`TV_STAGE.safe`), le contenu à `TV_STAGE.contentLeft` (168).
-- **N'animer que `transform` et `opacity`.** Aucune boucle infinie. Tout se joue
+- **N'animer que `transform` et `opacity`.** Aucune boucle infinie. Jamais une vue
+  qui rogne en ARRONDI et dont la taille change d'image en image : une
+  transformation, sur une vue de taille fixe. Tout se joue
   sur le fil d'interface ; animations réduites, tout est instantané.
 
 ## Les briques (à composer, pas à recopier)
@@ -53,7 +55,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `theme/tokens.ts` | `colors` (la peau de la marque, pour une feuille de style écrite une fois), `fonts`, `text` (`d0` à `d3`, `body`, `meta`, `small`, `button`), `stage` |
 | `text/DisplayTitle` | UN titre en condensée, sur une ou plusieurs lignes : le plus grand corps qui tient, sans couper un mot. `text.d1`… ne servent que sur une ligne (iOS coupe les accents d'un interligne serré). `fitTitle(titre, max, largeur)` rend la taille seule |
 | `list/ListRow` | LA ligne : réglages, listes, choix, profils, saisons (`icon` ou `leading`, `note`, `value`, `checked`, `chevron`, `danger`) |
-| `panel/SidePanel` | LE volet, à droite : tout ce qui se pose par-dessus une page. Il dessine (voile, verre, glissement) ; `Modal`, focus piégé et Retour restent à qui le monte |
+| `panel/SidePanel` | LE volet, à droite : tout ce qui se pose par-dessus une page. Il dessine (voile, verre, glissement, la page qui recule) et ne rogne rien ; `Modal`, focus piégé et Retour restent à qui le monte |
 | `scene/SceneArt` | L'image de fond d'une page et son seul voile (`uri`, sinon `posterUri` calée à droite) |
 | `state/StatePage` | Un vide, une panne : le texte à gauche, la mascotte à droite (`crying`) |
 | `focus/FocusFrame` | Le cadre blanc autour d'une image (`radius`, et `focused` ou `progress`) |
@@ -62,6 +64,11 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `focus/FocusTarget` | Le seul Pressable : `focusKey`, `onPress`, `onLongPress`, `onFocusChange`, enfant `(focused) => …` |
 | `focus/FocusGroup` | Un groupe nommé (`focusKey`) : une View tant que l'intégration ne lui donne pas de conteneur (`focusBinding`) |
 | `focus/useFocusProgress` | 0 → 1 au focus (Reanimated), pour les styles animés — le mouvement du focus par défaut, un préréglage ou une durée sinon |
+| `motion/PageBody` | LE CORPS d'une page, sans sa barre : la barre le pousse (`pushed`), un volet le fait reculer. `NavRail` se pose après lui |
+| `motion/ArrivalPage` · `ArrivalArt` · `useRiseDelay` | La racine d'une page qu'on OUVRE : l'image de la carte s'y envole, et y retourne (`FocusTarget`, prop `flight` ; retour natif : `TentaclePageFlight.m`) |
+| `motion/rise` | `RiseGroup`, `Rise` : les morceaux d'un contenu montent l'un après l'autre, sur une seule horloge |
+| `motion/tilt` | `TILT_MARK` : l'image se penche quand le focus y arrive (Apple TV, natif) |
+| `focus/FocusAnchor` | Ce qui tient le focus quand une page n'a encore rien à viser |
 | `motion/motion` | `MOTION_ENABLED` (profil de rendu, `render/renderProfile`), `EASE`, `motionTo(cible, préréglage)` : `focus`, `recede`, `reveal`, `veil`, `panel`, `unfold`, `press`, `ambient`, `hero`, `page`, `settle`, `imageIn`, `chrome` |
 | `motion/useMotion` | `useMotion(on, préréglage)` : 0 → 1 lancé dans la tâche du rendu ; `usePresence(shown, préréglage)` : monté le temps de sa sortie |
 | `motion/useCrossfade` | Fondu enchaîné sur deux calques (`dissolve` : images opaques ; `blend` : lumières), les changements en rafale regroupés |
@@ -91,7 +98,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `rows/MediaRow` | Titre + cartes horizontales, les voisines reculent |
 | `hero/heroTypes`, `MetaLine`, `TitleArt` | Le modèle du héros, la ligne de métadonnées, le logo-titre |
 | `previewZone/` | La zone d'aperçu en haut des pages (fond, vidéo, texte), les boutons du héros dedans |
-| `nav/NavRail` | La navigation flottante (repliée / ouverte sous un voile) |
+| `nav/NavRail` | La barre, repliée ou ouverte ; sur toutes les pages, fiches comprises. `still` : son dessin, où rien ne se vise |
 | `brand/PlayGradient` · `BrandGradient` · `BrandPill` | Le dégradé de la lecture (suit la peau) · celui qui mesure (fixe) · la matière de la pilule de lecture |
 | `brand/BrandMark` | La mascotte des ILLUSTRATIONS, toujours en couleurs (`brand/logo-color.svg`), `crying` pour une panne — jamais un logo d'interface |
 | `screens/shared/StatusPanel` | Chargement, erreur, vide d'un écran entier (sur `StatePage`) |

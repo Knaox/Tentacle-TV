@@ -83,8 +83,10 @@ export const TV_MOTION = {
     panelScale: 0.94,
   },
   page: {
-    /** Le fondu enchaîné de la pile native d'un écran à l'autre. */
-    fadeMs: 320,
+    /** Le fondu enchaîné de la pile native d'un écran à l'autre : sur Apple TV, où
+     *  le contenu monte dedans ; et là où il est seul (Android TV). */
+    fadeMs: 260,
+    plainFadeMs: 160,
     /** L'arrivée du contenu d'un écran poussé (l'en-tête d'une fiche). */
     enterMs: 420,
     /** Ce que ce contenu attend : l'image le précède. */

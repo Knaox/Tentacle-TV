@@ -1,23 +1,18 @@
 import { useRef, type ReactNode } from "react";
-import { Modal, StyleSheet } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { Modal, StyleSheet, View } from "react-native";
 import { useExit } from "./useMotion";
-import { SWAP_FLOOR } from "./useSwap";
 
 /**
- * Une `Modal` de menu qui S'EFFACE avant de se retirer (Apple TV) : une
- * liste de filtres, de choix, le menu d'une entrée de la navigation.
+ * Une `Modal` de menu — un volet, une liste de choix, le menu d'une entrée de la
+ * barre — qui garde sa DERNIÈRE valeur le temps de se retirer.
  *
- * Ouverte tant que `value` est là ; `value` retombé à `null`, son contenu —
- * la DERNIÈRE valeur, voile et panneau ensemble — s'efface d'un seul fondu
- * (préréglage `veil`), puis la `Modal` se retire et tvOS rend le focus à ce
- * qui l'avait ouverte. Avant, elle se retirait d'un coup : le menu et son
- * voile disparaissaient en une image.
+ * Ouverte tant que `value` est là. `value` retombé à `null`, elle s'en va d'un
+ * coup, comme dans l'artefact « Mue TV » : le retour, c'est la page qui le joue
+ * en reprenant sa place (`PageBody`). Un fondu de tout l'écran demandait en plus
+ * une surface de sa taille.
  *
- * Pendant la sortie (`leaving`), le focus reste dans la Modal, sur ce qu'il
- * tenait — rien ne change d'aspect ; l'appelant n'y laisse agir aucun geste.
- * `onExited` part à la fin, avant le retrait. Présentée sans animation
- * système : le menu a sa propre entrée, et sa sortie est celle-ci.
+ * `onExited` part juste avant le retrait : le moment de dire où le focus revient.
+ * `leaving` reste donné à l'appelant : aucun geste n'agit plus.
  */
 export function FadingModal<T>({
   value,
@@ -33,15 +28,13 @@ export function FadingModal<T>({
 }) {
   const last = useRef<T | null>(null);
   if (value !== null) last.current = value;
-  const exit = useExit(value !== null, "veil", onExited);
-  // Jamais tout à fait 0 : tvOS chercherait un autre focus dans la Modal vide.
-  const style = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, exit.progress.value) }));
+  const exit = useExit(value !== null, 0, onExited);
   if (!exit.mounted || last.current === null) return null;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onRequestClose}>
-      <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="box-none">
+      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
         {children(last.current, exit.leaving)}
-      </Animated.View>
+      </View>
     </Modal>
   );
 }

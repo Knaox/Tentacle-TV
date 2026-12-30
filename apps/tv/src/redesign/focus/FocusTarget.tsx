@@ -1,8 +1,9 @@
-import { memo, useCallback, useEffect, useRef, type ReactNode } from "react";
-import { Pressable, type StyleProp, type ViewStyle } from "react-native";
+import { memo, useCallback, useEffect, useRef, type ReactNode, type Ref } from "react";
+import { Pressable, type StyleProp, type View, type ViewStyle } from "react-native";
 import { useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { LONG_PRESS_THRESHOLD_MS } from "@tentacle-tv/tv-core";
 import { usePressGuard } from "../cards/usePressGuard";
+import { noteTakeoff, type FlightSource } from "../motion/flight";
 import { motionTo } from "../motion/motion";
 import { PressProgressContext } from "../motion/pressProgress";
 import { useFocusBinding, type FocusForm } from "./focusBinding";
@@ -29,8 +30,16 @@ export interface FocusTargetProps {
    *  d'une carte, sœur de sa cible. Ce que la cible rend le lit, lui, par
    *  `usePressProgress`. */
   pressProgress?: SharedValue<number>;
+  /** L'image que cette carte prête à la page qu'elle ouvre : elle s'y envole
+   *  (`motion/ArrivalPage`). Notée quand OK s'enfonce ; Apple TV seulement. */
+  flight?: FlightSource;
   children: (focused: boolean) => ReactNode;
 }
+
+const assign = (ref: Ref<View> | undefined, view: View | null) => {
+  if (typeof ref === "function") ref(view);
+  else if (ref) ref.current = view;
+};
 
 /**
  * La seule façon, dans la refonte, de rendre un élément focalisable : un
@@ -59,6 +68,7 @@ export const FocusTarget = memo(function FocusTarget({
   disabled,
   style,
   pressProgress,
+  flight,
   children,
 }: FocusTargetProps) {
   const reduced = useReducedMotion();
@@ -98,8 +108,18 @@ export const FocusTarget = memo(function FocusTarget({
     },
     [],
   );
+  // La vue de la carte, pour savoir d'où part son image.
+  const view = useRef<View | null>(null);
+  const bindingRef = binding?.ref;
+  const setView = useCallback((node: View | null) => {
+    view.current = node;
+    assign(bindingRef, node);
+  }, [bindingRef]);
+  const flightRef = useRef(flight);
+  flightRef.current = flight;
   const handlePressIn = useCallback(() => {
     guard.pressIn();
+    noteTakeoff(view.current, flightRef.current);
     press.value = motionTo(1, "press", reduced);
   }, [press, reduced, guard]);
   const handlePressOut = useCallback(() => {
@@ -120,7 +140,7 @@ export const FocusTarget = memo(function FocusTarget({
       // react-native-tvos dans un guide qui la vise (`focusLockWaitsForBlur`,
       // tv-core). Le verrou suit la perte du focus.
       {...(disabled && !focused ? binding?.disabledNative : undefined)}
-      ref={binding?.ref}
+      ref={flight ? setView : bindingRef}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       onPress={onPress ? handlePress : undefined}

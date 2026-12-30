@@ -8,6 +8,7 @@ import { CARD_SCENES } from "./cardScenes";
 import { CARD_SIZE_SCENES } from "./cardSizeScenes";
 import { COLLECTION_SCENES } from "./collectionScenes";
 import { DETAIL_SCENES } from "./detailScenes";
+import { FLIGHT_SCENES } from "./flightScenes";
 import { FOR_YOU_SCENES } from "./forYouScenes";
 import { GAP_SCENES } from "./gapScenes";
 import { GLASS_SCENES } from "./glassScenes";
@@ -107,6 +108,8 @@ export const SCENES: BenchScene[] = [
   ...MEASURE_SCENES,
   ...LIGHT_MEASURE_SCENES,
   ...MOTION_SCENES,
+  // D'une page à l'autre, en boucle : l'envol d'une affiche, la barre, un volet.
+  ...FLIGHT_SCENES,
   ...BENCH_SCENES,
   // Les écrans de la fiche App Store et du site (instantané vitrine, contenu libre).
   ...VITRINE_SCENES,
