@@ -34,6 +34,6 @@ export function rowWindowAt(previous: RowWindow | null, rank: number, total: num
   return next.start === previous.start && next.end === previous.end ? previous : next;
 }
 
-export function inRowWindow(window: RowWindow, rank: number): boolean {
-  return rank >= window.start && rank <= window.end;
+export function inRowWindow({ start, end }: RowWindow, rank: number): boolean {
+  return rank >= start && rank <= end;
 }
