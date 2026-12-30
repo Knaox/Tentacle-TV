@@ -2,10 +2,15 @@ import { useCallback, useMemo, useRef } from "react";
 import { filterFocusAfterClearAll, filterPillPress } from "@tentacle-tv/tv-core";
 import { DEFAULT_FILTERS, type LibraryFilterState } from "../../hooks/libraryCatalogParams";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
+import { useSectionEntry } from "../../platform/tvos/focus/sectionEntry";
 import { useFilterBarFocus } from "../../platform/tvos/screens/library";
 import type { ActiveFilterModel, LibraryFilterKey } from "../../redesign/screens/library/libraryTypes";
 import { removeFilter, toggleFavorites } from "./libraryFilterModel";
 import type { FilterUpdate } from "./useFilterSheets";
+
+/** La rangée des filtres actifs (`FilterBar`), et son premier filtre. */
+const ACTIVE_SECTION = "filters:active";
+const FIRST_ACTIVE = "active:0";
 
 /** Ce qu'une barre fait de ses gestes — pur, sans React. */
 export interface FilterBarModel<S> {
@@ -31,6 +36,12 @@ export interface FilterBarModel<S> {
  * de « Aucun titre ne correspond », la première affiche revenue. Décidé par
  * tv-core (`focus/libraryFocus.ts`, `focus/collectionFilters.ts`), posé par
  * l'applicateur tvOS.
+ *
+ * On ENTRE dans la rangée des filtres actifs par un filtre, jamais par « Tout
+ * effacer » : au plus proche, une pastille plus à droite que les filtres y
+ * menait, et un OK de trop les effaçait tous. L'entrée déclarée des sections
+ * (tv-core `focus/sectionEntry.ts`, « toujours ») ; « Tout effacer » se rejoint
+ * par DROITE, en dernier.
  */
 export function useFilterBar<S>(
   update: FilterUpdate<S>,
@@ -44,6 +55,7 @@ export function useFilterBar<S>(
   const modelRef = useRef(model);
   modelRef.current = model;
   const { afterRemove, clearAllTarget, claim } = useFilterBarFocus(focus);
+  useSectionEntry(focus, ACTIVE_SECTION, active.length > 0 ? FIRST_ACTIVE : null);
 
   const onPressPill = useCallback((key: LibraryFilterKey) => {
     const toggle = modelRef.current.toggleOf(key);
