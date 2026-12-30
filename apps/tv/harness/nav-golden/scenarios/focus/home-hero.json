@@ -6,18 +6,12 @@
   },
   "scenarios": [
     {
-      "id": "hero-beyond-edge",
-      "title": "La bannière, UNE cible : DROITE et GAUCHE tournent ses titres, le focus ne la quitte pas ; GAUCHE sur le premier titre mène au rail",
-      "why": "Carte qui s'ouvre (19/10) — X2 : le geste qui AMÈNE le focus sur la bannière ne compte pas (moins de 400 ms) ; H3 : un geste, un titre, en boucle sur les 5 titres ; GAUCHE retenu tant qu'il y a un titre avant, puis le rail (tv-core hero/heroNav.ts). Elle ne tourne jamais sous le focus : le titre affiché est déterministe.",
+      "id": "hero-strip",
+      "title": "La bande de la scène : DROITE et GAUCHE vont de vignette en vignette, sans boucler ; la première mène au rail",
+      "why": "Mue TV (30/12) : la bannière à une cible devient une bande de cinq reprises, chacune une cible (tv-core hero/heroStrip.ts, heroStripMove, heroStripEntry). HAUT depuis les rangées rend la vignette que la scène montre, jamais celle d'en face.",
       "rules": [
-        "X1",
-        "X2",
-        "X3",
-        "X4",
-        "H3",
-        "H4",
-        "H7",
-        "R11"
+        "R11",
+        "H4"
       ],
       "start": {
         "fixtures": [
@@ -35,72 +29,86 @@
       },
       "steps": [
         {
+          "do": "right",
+          "settleMs": 500,
+          "expect": {
+            "focus": "hero:1"
+          },
+          "why": "la vignette d'à côté"
+        },
+        {
           "do": [
-            "wait:0.6",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
             "right"
           ],
           "settleMs": 500,
           "expect": {
-            "focus": "hero:primary"
+            "focus": "hero:4"
           },
-          "why": "H3 : le titre suivant, le focus reste"
+          "why": "la cinquième, la dernière"
         },
         {
-          "do": "left",
+          "do": "right",
+          "settleMs": 500,
+          "expect": {
+            "focus": "hero:4"
+          },
+          "why": "au bout : rien, la bande ne boucle pas"
+        },
+        {
+          "do": [
+            "left",
+            "wait:0.4",
+            "left"
+          ],
+          "settleMs": 500,
+          "expect": {
+            "focus": "hero:2"
+          }
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "hero:2"
+          },
+          "why": "la scène est en haut de la page"
+        },
+        {
+          "do": "down",
+          "settleMs": 800,
+          "why": "la première rangée, par sa carte au retrait : la référence dit laquelle"
+        },
+        {
+          "do": "up",
+          "settleMs": 800,
+          "expect": {
+            "focus": "hero:2"
+          },
+          "why": "la vignette que la scène montre"
+        },
+        {
+          "do": [
+            "left",
+            "wait:0.4",
+            "left"
+          ],
           "settleMs": 500,
           "expect": {
             "focus": "hero:primary"
-          },
-          "why": "GAUCHE : le titre précédent — retenu, il y en a un avant"
+          }
         },
         {
           "do": "left",
           "expect": {
             "focus": "nav:Home"
           },
-          "why": "sur le premier titre, GAUCHE mène au rail, comme depuis la première carte d'une rangée"
+          "why": "sur la première, GAUCHE mène au rail, comme depuis la première carte d'une rangée"
         },
         {
           "do": "right",
-          "expect": {
-            "focus": "hero:primary"
-          },
-          "why": "X2 : le geste qui ramène sur la bannière ne tourne rien"
-        },
-        {
-          "do": [
-            "wait:0.6",
-            "right",
-            "wait:0.5",
-            "right",
-            "wait:0.5",
-            "right",
-            "wait:0.5",
-            "right"
-          ],
-          "settleMs": 500,
-          "expect": {
-            "focus": "hero:primary"
-          },
-          "why": "le cinquième titre"
-        },
-        {
-          "do": "right",
-          "settleMs": 500,
-          "expect": {
-            "focus": "hero:primary"
-          },
-          "why": "en boucle : le premier"
-        },
-        {
-          "do": "down",
-          "expect": {
-            "focus": "resume:0"
-          },
-          "why": "BAS : la rangée, par sa carte au retrait"
-        },
-        {
-          "do": "up",
           "expect": {
             "focus": "hero:primary"
           }
@@ -108,13 +116,13 @@
       ]
     },
     {
-      "id": "hero-rotation",
-      "title": "La bannière ne tourne jamais sous le focus ; visible sans focus, elle tourne toutes les 8 s ; le grand panneau",
-      "why": "H2 : 8 s, seulement visible et SANS focus (tv-core heroRotationActive) ; H5 : OK maintenu ouvre le grand panneau du titre affiché.",
+      "id": "hero-strip-play",
+      "title": "Rien ne tourne seul ; OK lit la reprise visée, Retour rend sa vignette ; OK maintenu ouvre ses options",
+      "why": "cardPress (surface hero) : une reprise se lit ; cardHold : le volet du titre visé. Plus aucune rotation : dix secondes sans geste ne changent rien.",
       "rules": [
-        "H2",
         "H4",
-        "H5"
+        "H5",
+        "A5"
       ],
       "start": {
         "fixtures": [
@@ -132,39 +140,18 @@
       },
       "steps": [
         {
-          "do": "wait:1",
-          "settleMs": 0,
-          "expect": {
-            "focus": "hero:primary"
-          }
-        },
-        {
-          "do": "wait:9",
+          "do": "wait:10",
           "settleMs": 0,
           "expect": {
             "focus": "hero:primary"
           },
-          "why": "sous le focus : le même titre"
-        },
-        {
-          "do": "left",
-          "expect": {
-            "focus": "nav:Home"
-          },
-          "why": "le rail ; la bannière reste visible"
-        },
-        {
-          "do": "wait:9",
-          "settleMs": 0,
-          "expect": {
-            "focus": "nav:Home"
-          },
-          "why": "visible sans focus : un titre de plus"
+          "why": "aucune rotation, sous le focus comme sans lui"
         },
         {
           "do": "right",
+          "settleMs": 500,
           "expect": {
-            "focus": "hero:primary"
+            "focus": "hero:1"
           }
         },
         {
@@ -173,23 +160,32 @@
           "expect": {
             "panel": "open"
           },
-          "why": "H5 : le grand panneau du titre affiché"
-        },
-        {
-          "do": "wait:10",
-          "settleMs": 0,
-          "expect": {
-            "panel": "open"
-          },
-          "why": "panneau ouvert : rien ne tourne"
+          "why": "le volet de la deuxième reprise"
         },
         {
           "do": "menu",
           "settleMs": 1500,
           "expect": {
-            "focus": "hero:primary",
+            "focus": "hero:1",
             "panel": "closed"
           }
+        },
+        {
+          "do": "select",
+          "settleMs": 2500,
+          "expect": {
+            "route": "Player"
+          },
+          "why": "la reprise se lit, sans passer par la fiche"
+        },
+        {
+          "do": "menu",
+          "settleMs": 2000,
+          "expect": {
+            "focus": "hero:1",
+            "route": "Home"
+          },
+          "why": "la vignette quittée reprend le focus ; lue assez longtemps, elle remonterait en tête et le focus la suivrait"
         }
       ]
     }

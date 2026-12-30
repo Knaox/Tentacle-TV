@@ -15,7 +15,7 @@ import type { MediaItem } from "@tentacle-tv/shared";
  */
 
 const CHUNK = 50;
-const FIELDS = "ProductionYear,Genres,PrimaryImageAspectRatio,ProviderIds,MediaSources";
+const FIELDS = "ProductionYear,Genres,Overview,RecursiveItemCount,PrimaryImageAspectRatio,ProviderIds,MediaSources";
 const IMAGES = "EnableImageTypes=Primary,Backdrop,Thumb,Logo&ImageTypeLimit=1&EnableUserData=true";
 
 export function useItemsByIds(ids: readonly string[]): ReadonlyMap<string, MediaItem> {

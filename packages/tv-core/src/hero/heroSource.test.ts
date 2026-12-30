@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { heroItemsFrom, heroModeOf, heroSourceFor, type HeroInputs } from "./heroSource";
+import { heroItemsFrom, heroModeOf, heroResumesFrom, heroSourceFor, type HeroInputs } from "./heroSource";
 
 const ALL: HeroInputs<string> = { resume: ["r1", "r2"], featured: ["f1", "f2", "f3", "f4", "f5", "f6"], fixed: "x", reco: ["c1", "c2"] };
 
@@ -59,5 +59,13 @@ describe("la source du héros, selon le mode gardé par le serveur", () => {
     expect(heroModeOf(undefined, false)).toBeNull();
     expect(heroModeOf(undefined, true)).toBe("resume");
     expect(heroModeOf({ heroMode: "carrousel" }, false)).toBe("resume");
+  });
+
+  it("n'écarte jamais une reprise sans image : la bande est le seul endroit où la trouver", () => {
+    const hasImage = (id: string) => id !== "nue";
+    expect(heroResumesFrom(["a", "nue", "b"], hasImage)).toEqual(["a", "nue", "b"]);
+    // Aucune n'a d'image : la scène prend une autre source, et la rangée « Reprendre » revient.
+    expect(heroResumesFrom(["nue"], hasImage)).toEqual([]);
+    expect(heroResumesFrom(undefined, hasImage)).toBeUndefined();
   });
 });

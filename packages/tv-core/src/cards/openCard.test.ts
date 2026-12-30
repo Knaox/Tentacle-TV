@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPEN_CARD_HEIGHT, OPEN_PAGE, OPEN_ROW, openCardIsPast, openCardLeft, openCardMetricsOf, openPageBottomRoom, openRowEntry, openRowHead, openRowMounted, openRowShift, openStageRects, OPEN_HERO_WATCH } from "./openCard";
+import { OPEN_CARD_HEIGHT, OPEN_PAGE, OPEN_ROW, openCardIsPast, openCardLeft, openCardMetricsOf, openPageBottomRoom, openRowEntry, openRowHead, openRowMounted, openRowShift, openRowReveal, openStageRect, OPEN_CARD_LIFT, OPEN_CARD_MOTION, OPEN_PASSED } from "./openCard";
 import { CARD_SIZES, DEFAULT_CARD_SIZE } from "./cardSize";
 
 describe("la carte qui s'ouvre", () => {
@@ -30,17 +30,31 @@ describe("la carte qui s'ouvre", () => {
     }
   });
 
-  it("la scène : la carte ouverte toujours au même endroit, la bannière en haut", () => {
+  it("la bande-annonce se joue au rectangle de la carte ouverte, toujours le même", () => {
     const m = openCardMetricsOf("normal");
-    const { card, hero } = openStageRects(m, 176);
-    expect(card).toEqual({ x: 176, y: OPEN_PAGE.anchorTop + OPEN_ROW.titleHeight, width: 747, height: 420, radius: 20 });
-    expect(hero).toMatchObject({ x: 176, y: 0, width: 1920 - 176 - 96, height: 930, radius: 0 });
-    // La bande-annonce de la scène : du 16:9 entier sur sa hauteur, jamais recadré ; elle tient dans l'écran.
-    expect(hero.mediaWidth).toBe(1653);
-    expect(OPEN_HERO_WATCH.mediaWidth / OPEN_PAGE.heroHeight).toBeCloseTo(16 / 9, 2);
-    expect(OPEN_HERO_WATCH.mediaWidth).toBeLessThan(OPEN_PAGE.width);
-    // La dernière rangée se pose à l'ancrage : la marge du bas complète l'écran.
-    expect(openPageBottomRoom(m) + OPEN_PAGE.anchorTop + m.rowHeight).toBe(1080);
+    expect(openStageRect(m, 168, OPEN_PAGE.anchorTop)).toEqual({ x: 168, y: 92 + 72, width: 747, height: 420, radius: 20 });
+    // La carte grossit depuis son centre : le rectangle la suit, au même centre.
+    const lifted = openStageRect(m, 168, OPEN_PAGE.anchorTop, OPEN_CARD_LIFT);
+    expect(lifted.x + lifted.width / 2).toBeCloseTo(168 + 747 / 2, 6);
+    expect(lifted.y + lifted.height / 2).toBeCloseTo(164 + 210, 6);
+    expect(lifted.width / lifted.height).toBeCloseTo(747 / 420, 6);
+  });
+
+  it("chaque page a son ancrage ; la dernière rangée s'y pose comme les autres", () => {
+    const m = openCardMetricsOf("normal");
+    expect(openRowReveal(OPEN_PAGE.anchorTop)).toEqual({ mode: "anchor", top: 92 });
+    expect(openRowReveal(OPEN_PAGE.listAnchorTop)).toEqual({ mode: "anchor", top: 84 });
+    // Le même objet à chaque appel : une rangée mémoïsée ne se redessine pas.
+    expect(openRowReveal(92)).toBe(openRowReveal(92));
+    for (const top of [OPEN_PAGE.anchorTop, OPEN_PAGE.listAnchorTop]) expect(openPageBottomRoom(m, top) + top + m.rowHeight).toBe(1080);
+  });
+
+  it("une section passée sort entière de l'écran", () => {
+    for (const top of [OPEN_PAGE.anchorTop, OPEN_PAGE.listAnchorTop]) expect(OPEN_PASSED.shift).toBeGreaterThan(top - OPEN_ROW.rowGap);
+  });
+
+  it("une flèche tenue n'ouvre aucune carte : la répétition va plus vite que l'attente", () => {
+    expect(OPEN_CARD_MOTION.delayMs).toBeGreaterThan(200);
   });
 
   it("sous la scène, le titre de la première rangée se lit, et ses affiches affleurent", () => {

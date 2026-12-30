@@ -286,10 +286,7 @@
       "id": "retour-lecteur",
       "title": "Reprendre depuis l'accueil puis Retour : le lecteur se ferme, la carte reprend le focus",
       "start": {
-        "keys": [
-          "down"
-        ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -304,7 +301,7 @@
           "settleMs": 800,
           "expect": {
             "route": "Home",
-            "focus": "resume:0"
+            "focus": "hero:primary"
           }
         }
       ]

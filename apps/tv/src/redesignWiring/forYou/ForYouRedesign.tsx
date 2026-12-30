@@ -1,32 +1,29 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import {
-  useCardToggles,
-  useJellyfinClient,
-  useMediaItem,
-  useRecoCardHold,
-  useRecoLive,
-  useSendRecoFeedback,
-  useTentacleConfig,
-} from "@tentacle-tv/api-client";
-import type { MediaItem } from "@tentacle-tv/shared";
+import { useJellyfinClient, useRecoCardHold, useRecoLive, useSendRecoFeedback, useTentacleConfig } from "@tentacle-tv/api-client";
 import { cardPressOf, forYouEntryKey, holdPanelOf } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../redesign/cards/cardTypes";
-import { NEUTRAL_PALETTE } from "../../redesign/color/artworkPalette";
 import { ForYouView } from "../../redesign/screens/forYou/ForYouView";
 import type { StatusPanelProps } from "../../redesign/screens/shared/StatusPanel";
 import { useTVCardActions } from "../../components/cards/actions/useTVCardActions";
+import { useFocusStore } from "../../platform/tvos/focus/focusStore";
 import { useSectionHead } from "../../platform/tvos/focus/sectionEntry";
 import type { RootStackParamList } from "../../navigation/types";
-import { heroModelOf } from "../hero/heroModel";
+import { SCENE_BACKDROP_WIDTH, backdropUriOf } from "../cards/cardArtwork";
+import { sceneModelOf, stripItemOf } from "../hero/heroModel";
+import { useStripIndex } from "../hero/useStripIndex";
+import { prefetchImage } from "../home/heroImageReady";
+import { recoLeadOf } from "../reco/recoLead";
 import { useRecoFilter } from "../reco/useRecoFilter";
 import { RedesignScreen } from "../screen/RedesignScreen";
-import { useAmbientPalette } from "../screen/useAmbientPalette";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
 import type { AbsentTitle } from "../vigie/absentTitle";
 import { useTitleRequests } from "../vigie/useTitleRequests";
-import { useForYouModels } from "./useForYouModels";
+import { useForYouModels, type SceneTitle } from "./useForYouModels";
+import { useTimeBudget } from "./useTimeBudget";
+
+const NO_TITLES: readonly SceneTitle[] = [];
 
 /** La clé de la puce du filtre de plateformes (`ForYouView`). */
 const FOR_YOU_FILTER_KEY = "filter:remove";
@@ -35,10 +32,11 @@ type Props = NativeStackScreenProps<RootStackParamList, "Recommendations">;
 
 /**
  * « Pour vous » refondu (Apple TV) : `ForYouView` sur LA page de
- * recommandations du compte. En tête, notre meilleure suggestion et pourquoi ;
- * la ligne d'état quand le moteur est désactivé ou démarre à froid ; les
- * étagères de la bibliothèque, raison de chaque carte au focus. La première
- * porte la pastille du filtre de plateformes, qu'un appui retire.
+ * recommandations du compte. En tête, la scène de cinq suggestions, chacune avec
+ * son pourcentage et sa raison (`recoLeadOf`) ; « Combien de temps avez-vous ? »
+ * (`useTimeBudget`) ; la ligne d'état quand le moteur est désactivé ou démarre à
+ * froid ; puis les étagères, la raison de chaque titre dans sa carte ouverte. La
+ * première porte la pastille du filtre de plateformes, qu'un appui retire.
  *
  * OK ouvre la fiche, l'appui long la feuille d'actions (variante reco) — le
  * titre jugé quitte « Pour vous » à sa fermeture (`useTVCardActions`).
@@ -50,7 +48,9 @@ type Props = NativeStackScreenProps<RootStackParamList, "Recommendations">;
  * quitte « Pour vous » à leur fermeture, jamais dessous.
  */
 export function ForYouRedesign({ navigation }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { t: tReco } = useTranslation("reco");
+  const language = i18n.language;
   const { storage } = useTentacleConfig();
   const client = useJellyfinClient();
   useRecoLive({ token: storage.getItem("tentacle_token") });
@@ -60,31 +60,33 @@ export function ForYouRedesign({ navigation }: Props) {
   useRecoCardHold(requests?.heldKey ?? null);
   const { mutate: sendFeedback } = useSendRecoFeedback();
   const { filter, removeFilter } = useRecoFilter();
-  const heroId = models.heroReco?.jellyfinItemId ?? undefined;
-  const { data: heroData, isError: heroFailed } = useMediaItem(heroId);
-  const heroItem = heroData && heroData.Id === heroId ? heroData : undefined;
-  const toggles = useCardToggles(heroItem ?? ({ Id: "" } as MediaItem));
 
-  const fresh = useMemo(
+  const focus = useFocusStore();
+  // La scène attend ses titres : au premier affichage la page se dit en chargement ; ensuite, une
+  // page recalculée garde la scène d'avant le temps que la nouvelle arrive.
+  const lastScene = useRef<readonly SceneTitle[] | null>(null);
+  if (models.scene) lastScene.current = models.scene;
+  const scene = lastScene.current;
+  const titles = scene ?? NO_TITLES;
+  const ids = useMemo(() => titles.map(({ item }) => item.Id), [titles]);
+  const { index, returnKey } = useStripIndex(focus, ids);
+  const strip = useMemo(() => titles.map(({ item }) => stripItemOf(client, item, false)), [titles, client]);
+  const current = titles[index];
+  const hero = useMemo(
     () =>
-      heroItem
-        ? heroModelOf(client, t, {
-            item: heroItem,
-            art: heroItem,
-            kicker: t("reco:heroKicker"),
-            reason: models.heroReason,
-            inWatchlist: toggles.watchlist,
-          })
+      current
+        ? sceneModelOf(client, t, { item: current.item, art: current.item, reason: recoLeadOf(current.reco, tReco, language), press: "detail", strip, index, language })
         : null,
-    [client, t, heroItem, models.heroReason, toggles.watchlist],
+    [client, t, tReco, language, current, strip, index],
   );
-  // La tête attend sa fiche (logo, fond, métadonnées) : au premier affichage,
-  // la page se dit en chargement plutôt que de s'afficher sans elle — ensuite,
-  // la tête précédente reste le temps que la nouvelle arrive.
-  const shownHero = useRef<typeof fresh>(null);
-  if (fresh || !heroId || heroFailed) shownHero.current = fresh;
-  const hero = shownHero.current;
-  const heroPending = !!heroId && !hero && !heroFailed;
+  // Les fonds en cache avant leur tour : le fondu n'attend pas le réseau.
+  useEffect(() => {
+    for (const { item } of titles) {
+      const uri = backdropUriOf(client, item, SCENE_BACKDROP_WIDTH);
+      if (uri) void prefetchImage(uri);
+    }
+  }, [titles, client]);
+  const time = useTimeBudget(focus, models.suggested);
 
   const status = useMemo<StatusPanelProps | null>(() => {
     if (models.isError) {
@@ -95,7 +97,7 @@ export function ForYouRedesign({ navigation }: Props) {
         primary: { label: t("common:retry"), icon: "refresh", onPress: models.refetch },
       };
     }
-    if (models.loading || heroPending) return { kind: "loading", title: t("common:loading") };
+    if (models.loading || !scene) return { kind: "loading", title: t("common:loading") };
     if (models.notice === "preparing") return { kind: "loading", title: t("reco:tvPreparingTitle"), message: t("reco:generatingHint") };
     // Sans clé TMDB, « vos premiers visionnages nourriront cette page » serait faux.
     if (models.empty && models.notice === "tmdbOff") {
@@ -103,7 +105,7 @@ export function ForYouRedesign({ navigation }: Props) {
     }
     if (models.empty) return { kind: "empty", title: t("reco:tvEmptyTitle"), message: t("reco:tvEmpty") };
     return null;
-  }, [models.isError, models.loading, heroPending, models.notice, models.empty, models.refetch, t]);
+  }, [models.isError, models.loading, scene, models.notice, models.empty, models.refetch, t]);
 
   const notice = useMemo(
     () =>
@@ -120,28 +122,38 @@ export function ForYouRedesign({ navigation }: Props) {
   const firstShelf = models.shelves[0];
   const entryKey = forYouEntryKey({ status: status ? { withAction: !!status.primary } : null, hasHero: hero !== null, firstShelfKey: firstShelf?.key ?? null });
   // Ses étagères reviennent au début : hors de l'écran, et par Retour.
-  const screen = useRedesignScreen({ railKey: "Recommendations", entryKey, rewindRows: true });
-  const { ambient, onFocusCard } = useAmbientPalette(screen.focus);
+  const screen = useRedesignScreen({ railKey: "Recommendations", entryKey, focus, rewindRows: true, onReturn: returnKey });
   // HAUT depuis la 1re carte de la 1re étagère : la puce du filtre, où qu'elle soit (décision du 17/10).
-  useSectionHead(screen.focus, firstShelf ? `section:${firstShelf.key}` : null, filter ? FOR_YOU_FILTER_KEY : null);
+  useSectionHead(focus, firstShelf ? `section:${firstShelf.key}` : null, filter ? FOR_YOU_FILTER_KEY : null);
 
   const detail = useCallback((itemId: string) => navigation.navigate("MediaDetail", { itemId }), [navigation]);
   const cardActions = useTVCardActions();
   const { openReco } = cardActions;
+  const { openPoster } = cardActions;
   // Des gestes stables qui lisent l'état du moment.
-  const live = useRef({ heroItem, heroReco: models.heroReco });
-  live.current = { heroItem, heroReco: models.heroReco };
-  // OK sur la bannière : la fiche (tv-core `cardPress`, surface « hero ») — la
-  // tête de « Pour vous » est toujours un titre de la bibliothèque.
-  const onHeroPrimary = useCallback(() => {
-    const item = live.current.heroItem;
+  const live = useRef(titles);
+  live.current = titles;
+  // OK sur une vignette : la fiche (tv-core `cardPress`, surface « hero ») — la scène de « Pour
+  // vous » n'a que des titres de la bibliothèque.
+  const onPressHero = useCallback((at: number) => {
+    const item = live.current[at]?.item;
     if (item && cardPressOf({ surface: "hero", fromResume: false, reco: true }) === "detail") detail(item.Id);
   }, [detail]);
   // OK maintenu : le grand panneau d'une recommandation (tv-core `cardHold`).
-  const onHeroLongPress = useCallback(() => {
-    const reco = live.current.heroReco;
+  const onLongPressHero = useCallback((at: number) => {
+    const reco = live.current[at]?.reco;
     if (reco && holdPanelOf({ surface: "hero", fromResume: false, reco: true })?.kind === "reco") openReco(reco);
   }, [openReco]);
+  // Une affiche de « Combien de temps avez-vous ? » : une grille comme une autre.
+  const { itemAt } = time;
+  const onPressPick = useCallback((at: number) => {
+    const item = itemAt(at);
+    if (item && cardPressOf({ surface: "grid" }) === "detail") detail(item.Type === "Episode" ? item.SeriesId ?? item.Id : item.Id);
+  }, [itemAt, detail]);
+  const onLongPressPick = useCallback((at: number) => {
+    const item = itemAt(at);
+    if (item && holdPanelOf({ surface: "grid" })?.kind === "media") openPoster(item);
+  }, [itemAt, openPoster]);
 
   const { targetOf } = models;
   const openRequest = requests?.open;
@@ -173,26 +185,23 @@ export function ForYouRedesign({ navigation }: Props) {
     [targetOf, openReco, holdRequest, dismiss],
   );
 
-  // La lumière quand aucune carte n'impose la sienne (`ambient`, que le fond suit seul).
-  const palette = hero?.palette ?? firstShelf?.cards[0]?.palette ?? NEUTRAL_PALETTE;
-
   return (
     <RedesignScreen screen={screen}>
       <ForYouView
         nav={screen.nav}
         hero={hero}
         notice={notice}
+        time={time.model}
         shelves={models.shelves}
         filter={filter}
-        palette={palette}
-        ambient={ambient}
         status={status}
-        onHeroPrimary={onHeroPrimary}
-        onHeroLongPress={onHeroLongPress}
+        onPressHero={onPressHero}
+        onLongPressHero={onLongPressHero}
+        onPressPick={onPressPick}
+        onLongPressPick={onLongPressPick}
         onRemoveFilter={removeFilter}
         onPressCard={onPressCard}
         onLongPressCard={onLongPressCard}
-        onFocusCard={onFocusCard}
       />
       {cardActions.sheet}
       {requests?.overlay}

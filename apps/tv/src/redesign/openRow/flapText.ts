@@ -1,15 +1,9 @@
-import { openCardLine, synopsisSentenceEnds } from "@tentacle-tv/tv-core";
-import type { MetaItem } from "../hero/MetaLine";
+import { synopsisSentenceEnds } from "@tentacle-tv/tv-core";
 import { fitTitleLines } from "../text/fitTitle";
 
 /**
- * Les mots du rabat de la carte ouverte (`OpenFlap`). PUR.
+ * Les mots du rabat de la carte ouverte (`OpenFlap`) et de la scène. PUR.
  */
-
-/** La ligne sous le titre (tv-core `openCardLine`) : les détails écrits ; les pastilles et la note se lisent au pied. */
-export function flapLine(subtitle: string | undefined, started: boolean, meta: readonly MetaItem[]): string {
-  return openCardLine(subtitle, started, meta.filter((item): item is string => typeof item === "string"));
-}
 
 /** La phrase de focus dit ce que fait OK (« OK : demander ») : elle va au pied, pas en raison. */
 export function isActionHint(note: string | undefined): boolean {

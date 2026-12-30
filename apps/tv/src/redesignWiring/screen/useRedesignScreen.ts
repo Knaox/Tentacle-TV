@@ -88,7 +88,13 @@ export function useRedesignScreen({
   // Les rangées lisent la clé de contenu, qui vient après elles.
   const remembered = useRef<() => string | null>(() => null);
   const rows = useRowRewind(focus, { enabled: rewindRows, remembered: () => remembered.current() });
-  const { contentKey, railHeld, resume } = useEntryFocus(focus, entryKey, onReturn ?? rows?.resume);
+  // Une rangée revenue au début d'abord, puis ce que l'écran veut viser lui-même.
+  const rowsResume = rows?.resume;
+  const aim = useCallback((key: string | null) => {
+    const kept = rowsResume ? rowsResume(key) : key;
+    return onReturn ? onReturn(kept) : kept;
+  }, [rowsResume, onReturn]);
+  const { contentKey, railHeld, resume } = useEntryFocus(focus, entryKey, aim);
   remembered.current = contentKey;
   // Une bibliothèque focalisée dans la navigation : sa grille se prépare.
   useLibraryPrefetch(focus);

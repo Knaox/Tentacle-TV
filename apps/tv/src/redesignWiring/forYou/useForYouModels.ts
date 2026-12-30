@@ -1,23 +1,25 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { forYouPageRows, reasonToText, recoRowTitleText, useRecoPageVisit, useRecoSettings, type RecoRowItem } from "@tentacle-tv/api-client";
-import type { MediaItem } from "@tentacle-tv/shared";
-import { tvRecoHero, tvRecoNotice, tvRecoServedCards, tvRecoShelves, type TvRecoNotice } from "@tentacle-tv/tv-core";
+import { forYouPageRows, recoItemReasonText, recoRowTitleText, useRecoPageVisit, useRecoSettings, type RecoRowItem } from "@tentacle-tv/api-client";
+import { hasHeroImage, type MediaItem } from "@tentacle-tv/shared";
+import { tvRecoNotice, tvRecoScene, tvRecoServedCards, tvRecoShelves, type TvRecoNotice } from "@tentacle-tv/tv-core";
 import type { ForYouShelfModel } from "../../redesign/screens/forYou/ForYouView";
 import { useCardLists } from "../cards/cardModels";
 import { yearOf } from "../home/homeSubtitles";
-import { useItemsByIds } from "../items/useItemsByIds";
+import { useItemsByIds, useItemsByIdsState } from "../items/useItemsByIds";
 import type { AbsentTitle } from "../vigie/absentTitle";
 import { useRecoAbsent } from "../vigie/useRecoAbsent";
 import type { VigieGate } from "../vigie/useVigieGate";
 
 const EMPTY: number[] = [];
+/** Les titres recommandés que la soirée regarde, au plus (la borne du moteur). */
+const SUGGESTED_MOST = 60;
 
 /**
  * « Pour vous », côté données : LA page du filtre du compte (la même que
  * l'accueil, le web et le mobile), découpée pour le téléviseur par tv-core —
- * la tête (`tvRecoHero`), les étagères sans doublon (`tvRecoShelves`), la
- * ligne d'état (`tvRecoNotice`). Chaque carte dit POURQUOI elle est là (la
+ * les cinq titres de la scène (`tvRecoScene`), les étagères sans doublon
+ * (`tvRecoShelves`), la ligne d'état (`tvRecoNotice`). Chaque carte dit POURQUOI elle est là (la
  * raison, sous l'affiche au focus) et « Découverte » sur un titre
  * d'exploration.
  *
@@ -31,13 +33,19 @@ export type ForYouTarget =
   | { reco: RecoRowItem; item: MediaItem; absent?: undefined }
   | { reco: RecoRowItem; item?: undefined; absent: AbsentTitle };
 
+export interface SceneTitle {
+  reco: RecoRowItem;
+  item: MediaItem;
+}
+
 export interface ForYouModels {
   loading: boolean;
   isError: boolean;
   refetch: () => void;
-  heroReco: RecoRowItem | null;
-  /** La raison de la tête, dite en toutes lettres. */
-  heroReason?: string;
+  /** Les titres de la scène, chacun avec son item ; `null` : pas encore lus. */
+  scene: readonly SceneTitle[] | null;
+  /** Les titres de la bibliothèque que la page recommande, dans l'ordre (« Combien de temps avez-vous ? »). */
+  suggested: readonly MediaItem[];
   notice: TvRecoNotice;
   /** La page est là et n'a rien à montrer. */
   empty: boolean;
@@ -56,9 +64,9 @@ export function useForYouModels(gate: VigieGate | null): ForYouModels {
   // « Tendances actuelles » en tête : la rangée goûtée des tendances n'y est pas répétée.
   const page = useMemo(() => (served ? { ...served, rows: forYouPageRows(served.rows) } : served), [served]);
 
-  const heroReco = useMemo(() => tvRecoHero(page), [page]);
+  const sceneRecos = useMemo(() => tvRecoScene(page), [page]);
   const external = gate !== null;
-  const rawShelves = useMemo(() => tvRecoShelves(page, { hero: heroReco, external }), [page, heroReco, external]);
+  const rawShelves = useMemo(() => tvRecoShelves(page, { scene: sceneRecos, external }), [page, sceneRecos, external]);
   const notice = tvRecoNotice(page, rawShelves);
 
   const ids = useMemo(
@@ -66,20 +74,33 @@ export function useForYouModels(gate: VigieGate | null): ForYouModels {
     [rawShelves],
   );
   const items = useItemsByIds(ids);
+  // Les titres de la scène d'abord, dans leur propre lot : la page se montre avec eux.
+  const sceneIds = useMemo(() => sceneRecos.map((reco) => reco.jellyfinItemId as string), [sceneRecos]);
+  const { items: sceneItems, settled: sceneSettled } = useItemsByIdsState(sceneIds);
+  const scene = useMemo(() => {
+    if (!page || !sceneSettled) return null;
+    return sceneRecos.flatMap((reco) => {
+      const item = sceneItems.get(reco.jellyfinItemId as string);
+      return item && hasHeroImage(item) ? [{ reco, item }] : [];
+    });
+  }, [page, sceneSettled, sceneRecos, sceneItems]);
+  const suggested = useMemo(
+    () => [...(scene ?? []).map((title) => title.item), ...rawShelves.flatMap((shelf) => shelf.items.flatMap((reco) => (reco.jellyfinItemId ? items.get(reco.jellyfinItemId) ?? [] : [])))].slice(0, SUGGESTED_MOST),
+    [scene, rawShelves, items],
+  );
   const lists = useCardLists();
   const recos = useMemo(() => rawShelves.flatMap((shelf) => shelf.items), [rawShelves]);
   const absent = useRecoAbsent(gate, recos);
 
-  const reasonOf = useMemo(
-    () => (reco: RecoRowItem) => reco.reasons.map((reason) => reasonToText(reason, t)).find((text): text is string => !!text),
-    [t],
-  );
 
   const { shelves, targets } = useMemo(() => {
     const targets = new Map<string, Map<string, ForYouTarget>>();
     // La rangée servie de chaque étagère : son thème (`why`) titre une rangée à thème.
     const served = new Map((page?.rows ?? []).map((row) => [row.key, row]));
     const shelves = rawShelves.map((shelf): ForYouShelfModel => {
+      const row = served.get(shelf.key);
+      // La raison d'un titre ne répète pas celle de sa rangée.
+      const reasonOf = (reco: RecoRowItem) => recoItemReasonText(reco, t, { locale: i18n.language, row }) ?? undefined;
       const entries = shelf.items.flatMap((reco) => {
         const item = reco.jellyfinItemId ? items.get(reco.jellyfinItemId) : undefined;
         return item ? [{ reco, item }] : [];
@@ -101,19 +122,22 @@ export function useForYouModels(gate: VigieGate | null): ForYouModels {
         shelfTargets.set(card.id, { reco, absent: wanted });
         return card;
       });
-      return { key: shelf.key, title: recoRowTitleText(served.get(shelf.key) ?? shelf, t, { locale: i18n.language }), cards };
+      // Rien que des titres hors de la bibliothèque : l'étagère le dit.
+      const away = entries.length === 0 && cards.length > 0;
+      const title = away && shelf.key === "discover" ? t("rowDiscoverAway") : recoRowTitleText(row ?? shelf, t, { locale: i18n.language });
+      return { key: shelf.key, title, note: away ? t("requests:searchRow") : undefined, cards };
     });
     return { shelves: shelves.filter((shelf) => shelf.cards.length > 0), targets };
-  }, [rawShelves, page, items, lists, t, i18n.language, reasonOf, absent]);
+  }, [rawShelves, page, items, lists, t, i18n.language, absent]);
 
   return {
     loading: !page && !isError,
     isError: isError && !page,
     refetch: () => void refetch(),
-    heroReco,
-    heroReason: heroReco ? reasonOf(heroReco) : undefined,
+    scene,
+    suggested,
     notice,
-    empty: !!page && rawShelves.length === 0 && !heroReco,
+    empty: !!page && rawShelves.length === 0 && sceneRecos.length === 0,
     shelves,
     targetOf: (shelfKey, cardId) => targets.get(shelfKey)?.get(cardId),
   };

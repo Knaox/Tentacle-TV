@@ -898,6 +898,20 @@ zone.
   Video 2022, Top Shelf d'Apple) ; nos choix — ombre seule, carte au retrait,
   bannière à une cible, nos proportions — restent les nôtres.
 
+**Depuis la « Mue TV » (30/12)**, d'après l'artefact :
+
+- **Plus de bannière, donc plus de vidéo derrière elle.** La scène de l'Accueil
+  et de « Pour vous » est une image, que commande une bande de cinq vignettes
+  (`redesign/hero/HeroScene.tsx`, tv-core `hero/heroStrip.ts`). La bande-annonce
+  ne se joue plus que dans la carte ouverte (tv-core `openStageRect`).
+- **Les détails sont DANS la carte ouverte**, à droite de l'affiche (le rabat,
+  `openRow/OpenFlap.tsx`) ; pendant la vidéo ne restent que le titre, en bas à
+  gauche, et le haut-parleur, en bas à droite. Aucune indication de touche.
+- **Brevets, à revoir** : le focus se dit maintenant par un cadre blanc, et la
+  scène a cinq cibles. Deux des choix cités ci-dessus pour nous distinguer ne
+  valent donc plus. Le conseil demandé avant une sortie aux États-Unis doit
+  porter sur ce dessin-ci.
+
 ## Sans H.264 ni AAC — le bureau CEF (10/11, serveur 1.41.0)
 
 Le bureau CEF charge le Chromium des binaires publics de CEF, construit SANS

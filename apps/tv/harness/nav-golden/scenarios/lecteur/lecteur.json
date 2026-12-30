@@ -19,11 +19,9 @@
         "keys": [
           "wait:1",
           "left",
-          "right",
-          "down",
-          "wait:0.9"
+          "right"
         ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -61,7 +59,7 @@
           "settleMs": 1500,
           "expect": {
             "route": "Home",
-            "focus": "resume:0"
+            "focus": "hero:primary"
           },
           "why": "habillage masqué : Retour quitte la lecture, focus rendu à la carte"
         }
@@ -81,11 +79,9 @@
         "keys": [
           "wait:1",
           "left",
-          "right",
-          "down",
-          "wait:0.9"
+          "right"
         ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -172,7 +168,7 @@
           "settleMs": 1500,
           "expect": {
             "route": "Home",
-            "focus": "resume:0"
+            "focus": "hero:primary"
           }
         }
       ]
@@ -191,11 +187,9 @@
         "keys": [
           "wait:1",
           "left",
-          "right",
-          "down",
-          "wait:0.9"
+          "right"
         ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -282,11 +276,9 @@
         "keys": [
           "wait:1",
           "left",
-          "right",
-          "down",
-          "wait:0.9"
+          "right"
         ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -364,11 +356,9 @@
         "keys": [
           "wait:1",
           "left",
-          "right",
-          "down",
-          "wait:0.9"
+          "right"
         ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -458,11 +448,9 @@
         "keys": [
           "wait:1",
           "left",
-          "right",
-          "down",
-          "wait:0.9"
+          "right"
         ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -524,11 +512,9 @@
         "keys": [
           "wait:1",
           "left",
-          "right",
-          "down",
-          "wait:0.9"
+          "right"
         ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -616,11 +602,9 @@
         "keys": [
           "wait:1",
           "left",
-          "right",
-          "down",
-          "wait:0.9"
+          "right"
         ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -677,11 +661,9 @@
         "keys": [
           "wait:1",
           "left",
-          "right",
-          "down",
-          "wait:0.9"
+          "right"
         ],
-        "focus": "resume:0"
+        "focus": "hero:primary"
       },
       "steps": [
         {
@@ -721,7 +703,7 @@
           "settleMs": 1500,
           "expect": {
             "route": "Home",
-            "focus": "resume:0"
+            "focus": "hero:primary"
           }
         }
       ]

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { i18n } from "@tentacle-tv/shared";
 import { HomeView } from "../../../src/redesign/screens/home/HomeView";
 import type { BenchData } from "../data/benchData";
-import { heroOf, navOf, stripOf } from "../data/screenModels";
+import { heroOf, navOf } from "../data/screenModels";
 import { heroItems, rowsOf } from "./homeScenes";
 import { MOTION_DETAIL_SCENE } from "./motionDetail";
 import { MOTION_PLAYER_SCENE } from "./motionPlayer";
@@ -24,7 +23,6 @@ import type { BenchScene } from "./types";
  * Le focus figé du banc n'y joue pas : rien n'y est focalisé par défaut.
  */
 
-const t = (key: string) => i18n.t(key) as string;
 const ROTATE_MS = 3_500;
 
 function RotatingHero({ data }: { data: BenchData }) {
@@ -37,13 +35,12 @@ function RotatingHero({ data }: { data: BenchData }) {
   }, [items.length]);
   const nav = useMemo(() => navOf(data, "Home"), [data]);
   const rows = useMemo(() => rowsOf(data), [data]);
-  const strip = useMemo(() => stripOf(data, items), [data, items]);
   const hero = useMemo(
-    () => (items[index] ? { ...heroOf(data, items[index], t("common:resumeWatching"), { index, count: items.length }), strip } : null),
-    [data, items, index, strip],
+    () => (items[index] ? heroOf(data, items[index], { items }) : null),
+    [data, items, index],
   );
   if (!hero) return null;
-  return <HomeView nav={nav} hero={hero} rows={rows} palette={hero.palette} />;
+  return <HomeView nav={nav} hero={hero} rows={rows} />;
 }
 
 const TOGGLE_MS = 1_200;
@@ -58,9 +55,9 @@ function UnfoldingNav({ data }: { data: BenchData }) {
   const rows = useMemo(() => rowsOf(data), [data]);
   const hero = useMemo(() => {
     const items = heroItems(data);
-    return items[0] ? heroOf(data, items[0], t("common:resumeWatching"), { index: 0, count: items.length }) : null;
+    return items[0] ? heroOf(data, items[0], { items }) : null;
   }, [data]);
-  return <HomeView nav={nav} hero={hero} rows={rows} palette={hero?.palette ?? { glows: ["#3a3f5c", "#5c4a2e", "#6b4a3a"], deep: "#0d0b0f" }} />;
+  return <HomeView nav={nav} hero={hero} rows={rows} />;
 }
 
 export const MOTION_SCENES: BenchScene[] = [

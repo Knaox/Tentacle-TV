@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { StyleSheet, View } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from "react-native-reanimated";
 import { SoftGradient } from "../background/SoftGradient";
 import { FOCUS_SCALES } from "../render/focusScale";
 import { white } from "../theme/tokens";
@@ -27,19 +27,37 @@ const ACROSS = { start: { x: 0, y: 0.5 }, end: { x: 1, y: 0.5 } };
 
 /**
  * Le REFLET du focus, Apple TV seulement : une bande de lumière inclinée
- * traverse l'image de gauche à droite en 850 ms, une seule fois. Posé dans le
- * cadre qui rogne ; monté au focus, démonté avec lui : rien au repos.
+ * traverse l'image de gauche à droite en 850 ms, une seule fois. Posé dans un
+ * cadre qui rogne, ou rogné par lui-même (`radius`) ; monté au focus, démonté
+ * avec lui : rien au repos.
+ *
+ * `pass` : son passage, quand il est tenu ailleurs (`useSheenPass`) — l'affiche
+ * d'une carte et la carte qui s'ouvre partagent la même lumière.
  */
-export const FocusSheen = memo(function FocusSheen({ width, height }: { width: number; height: number }) {
+export const FocusSheen = memo(function FocusSheen({ width, height, radius, pass }: { width: number; height: number; radius?: number; pass?: SharedValue<number> }) {
   const reduced = useReducedMotion();
-  return FOCUS_SCALES && !reduced ? <SheenBand width={width} height={height} /> : null;
+  if (!FOCUS_SCALES || reduced) return null;
+  const band = pass ? <SheenBand width={width} height={height} pass={pass} /> : <OwnSheen width={width} height={height} />;
+  if (radius === undefined) return band;
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: radius }]}>{band}</View>;
 });
 
-function SheenBand({ width, height }: { width: number; height: number }) {
+function OwnSheen({ width, height }: { width: number; height: number }) {
+  return <SheenBand width={width} height={height} pass={useSheenPass(true)} />;
+}
+
+/** Le passage de la lumière, de 0 à 1 : il repart à chaque prise de focus. */
+export function useSheenPass(focused: boolean): SharedValue<number> {
   const pass = useSharedValue(0);
   useEffect(() => {
+    if (!FOCUS_SCALES || !focused) return;
+    pass.value = 0;
     pass.value = withDelay(SHEEN.delayMs, withTiming(1, { duration: SHEEN.ms, easing: SHEEN_EASE }));
-  }, [pass]);
+  }, [focused, pass]);
+  return pass;
+}
+
+function SheenBand({ width, height, pass }: { width: number; height: number; pass: SharedValue<number> }) {
   const travel = width * BAND.travel;
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: travel * (2 * pass.value - 1) }, { rotate: SHEEN.tilt }] }));
   const band = { width: Math.round(width * BAND.width), height: Math.round(height * BAND.height) };
@@ -53,4 +71,5 @@ function SheenBand({ width, height }: { width: number; height: number }) {
 
 const styles = StyleSheet.create({
   band: { position: "absolute" },
+  clip: { overflow: "hidden", borderCurve: "circular" },
 });

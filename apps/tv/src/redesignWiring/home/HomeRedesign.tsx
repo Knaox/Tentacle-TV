@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
@@ -6,7 +6,6 @@ import { useFeaturedItems, useJellyfinOutage, useLibraries, useRecoCardHold, use
 import { connectivityCaseOf, connectivityCopy, latestAdditionsSeasonId, type MediaItem } from "@tentacle-tv/shared";
 import { homeEntryKey, homeLoading } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../redesign/cards/cardTypes";
-import { NEUTRAL_PALETTE } from "../../redesign/color/artworkPalette";
 import { HomeView } from "../../redesign/screens/home/HomeView";
 import type { StatusPanelProps } from "../../redesign/screens/shared/StatusPanel";
 import { useUnpairDevice } from "../../hooks/useUnpairDevice";
@@ -23,7 +22,6 @@ import { usePerfReady } from "../../platform/perf";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import type { AbsentTitle } from "../vigie/absentTitle";
 import { useTitleRequests } from "../vigie/useTitleRequests";
-import { useAmbientPalette } from "../screen/useAmbientPalette";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
 import { useHomeHero } from "./useHomeHero";
 import { useHomeRowModels } from "./useHomeRowModels";
@@ -42,8 +40,8 @@ const HOME_FILTER_KEY = "filter:remove";
  * plateformes, lumière de l'œuvre focalisée — dans le cadre du socle
  * (`RedesignScreen` : navigation, Menu, focus d'entrée et de retour).
  *
- * OK : lecture sur une vignette 16:9 (Reprendre, Prochains épisodes, Déjà
- * vu), fiche ailleurs. Appui long : la feuille d'actions, dans la variante de
+ * OK : la lecture sur une reprise de la scène et sur une vignette d'épisode, la
+ * fiche ailleurs. Appui long : la feuille d'actions, dans la variante de
  * la carte. Un titre recommandé HORS bibliothèque (garde Vigie ouverte) se
  * demande à OK ; son panneau garde « Ne plus me proposer », et sa carte est
  * tenue tant qu'une de ses feuilles est ouverte (comme dans « Pour vous »).
@@ -59,7 +57,6 @@ export function HomeRedesign({ navigation, route }: Props) {
   // La même lecture que la rangée « Reprendre » (cache commun) : une source du héros.
   const resumeQuery = useResumeItems();
   const requests = useTitleRequests();
-  const home = useHomeRowModels(requests?.gate ?? null);
   useRecoCardHold(requests?.heldKey ?? null);
   const { mutate: sendFeedback } = useSendRecoFeedback();
   const { rows: layout } = useTVHomeRows();
@@ -80,11 +77,8 @@ export function HomeRedesign({ navigation, route }: Props) {
     (item: MediaItem, variant: "landscape" | "poster") => (variant === "landscape" ? openLandscape(item) : openPoster(item)),
     [openLandscape, openPoster],
   );
-  // Le héros dans le champ, et aucun panneau par-dessus : sa rotation se
-  // suspend quand il en sort, ou qu'un grand panneau s'ouvre devant lui.
-  const [heroInView, setHeroInView] = useState(true);
-  const requestOpen = (requests?.heldKey ?? null) !== null;
-  const hero = useHomeHero(focus, { play, detail, sheet }, heroInView && cardActions.sheet === null && !requestOpen);
+  const hero = useHomeHero(focus, { play, detail, sheet });
+  const home = useHomeRowModels(requests?.gate ?? null, hero.showsResume);
 
   // L'état de l'écran d'abord : il décide de l'entrée du focus. L'accueil se
   // montre D'UN BLOC (tv-core `homeLoading`) : les sources du héros et les
@@ -108,8 +102,7 @@ export function HomeRedesign({ navigation, route }: Props) {
   const entryKey = homeEntryKey({ failed, loading, empty, hasHero: hero.hero !== null, firstRowKey: home.rows[0]?.key ?? null });
 
   // Ses rangées reviennent au début : hors de l'écran, au changement de page, et par Retour.
-  const screen = useRedesignScreen({ railKey: "Home", entryKey, focus, rewindRows: true });
-  const { ambient, onFocusCard } = useAmbientPalette(focus);
+  const screen = useRedesignScreen({ railKey: "Home", entryKey, focus, rewindRows: true, onReturn: hero.returnKey });
   // La pastille du filtre, TÊTE de sa rangée comme dans « Pour vous » : BAS y mène à la première
   // carte, HAUT depuis elle à la pastille, où que la longueur du titre la pose.
   useSectionHead(focus, filter && filterRowKey ? `section:${filterRowKey}` : null, filter ? HOME_FILTER_KEY : null);
@@ -182,28 +175,21 @@ export function HomeRedesign({ navigation, route }: Props) {
     [targetOf, openLandscape, openPoster, openReco, holdRequest, dismiss],
   );
 
-  // La lumière quand aucune carte n'impose la sienne (`ambient`, que le fond suit seul).
-  const palette = hero.hero?.palette ?? home.rows[0]?.cards[0]?.palette ?? NEUTRAL_PALETTE;
-
   return (
     <RedesignScreen screen={screen}>
       <HomeView
         nav={screen.nav}
         hero={hero.hero}
         rows={home.rows}
-        palette={palette}
-        ambient={ambient}
         status={status}
         holdFocus={loading}
         filter={filter}
         filterRowKey={filterRowKey}
         onRemoveFilter={removeFilter}
-        onHeroPrimary={hero.onPrimary}
-        onHeroLongPress={hero.onLongPress}
+        onPressHero={hero.onPress}
+        onLongPressHero={hero.onLongPress}
         onPressCard={onPressCard}
         onLongPressCard={onLongPressCard}
-        onFocusCard={onFocusCard}
-        onHeroVisibleChange={setHeroInView}
       />
       {cardActions.sheet}
       {requests?.overlay}

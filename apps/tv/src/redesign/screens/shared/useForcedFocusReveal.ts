@@ -13,6 +13,9 @@ import { useForcedFocusKey } from "../../focus/focusPreview";
  * : le même geste est fait pour lui seul, ici, sur la section qui porte la clé
  * figée — sans animation, la capture doit montrer l'état final.
  *
+ * `anchorTop` : la page pose sa section focalisée toujours au même endroit
+ * (l'Accueil, « Pour vous » : `openRow/`), au lieu du plus court défilement.
+ *
  * Une section se déclare par ses préfixes de clé : `movies` couvre
  * `movies:0`, `movies:1`… ; une clé seule (`top`) se couvre elle-même. Les
  * sections doivent être des enfants DIRECTS du contenu défilant (leur `y`
@@ -28,7 +31,7 @@ interface Box {
 const covers = (prefixes: string[], key: string) =>
   prefixes.some((prefix) => key === prefix || key.startsWith(`${prefix}:`));
 
-export function useForcedFocusReveal(margin = REVEAL_NEAREST_MARGIN) {
+export function useForcedFocusReveal(margin = REVEAL_NEAREST_MARGIN, anchorTop?: number) {
   const forced = useForcedFocusKey();
   const scrollRef = useRef<ScrollView>(null);
   const boxes = useRef(new Map<string, Box>());
@@ -73,11 +76,11 @@ export function useForcedFocusReveal(margin = REVEAL_NEAREST_MARGIN) {
     if (!forced || viewport.current === 0) return;
     for (const box of boxes.current.values()) {
       if (!covers(box.prefixes, forced) || box.height === 0) continue;
-      const y = benchRevealOffset({ top: box.y, height: box.height }, viewport.current, margin);
+      const y = anchorTop === undefined ? benchRevealOffset({ top: box.y, height: box.height }, viewport.current, margin) : Math.max(0, box.y - anchorTop);
       scrollRef.current?.scrollTo({ y, animated: false });
       return;
     }
-  }, [forced, layoutTick, margin]);
+  }, [forced, layoutTick, margin, anchorTop]);
 
   return { scrollRef, sectionLayout, onViewportLayout };
 }

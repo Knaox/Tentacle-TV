@@ -10,6 +10,11 @@ import { FOCUS_WHITE } from "../skin/skin";
  * — deux bouts arrondis, deux traits — et des transformations seulement : ni
  * largeur animée, ni arrondi déformé. `open` : 0, l'affiche ; 1, la carte
  * ouverte.
+ *
+ * Un bout est la moitié d'un cadre ENTIER, coupé droit : aux quatre coins égaux et
+ * rogné, son liseré est tracé par le système, net sous l'agrandissement. React
+ * Native peindrait un demi-cadre dans une petite image, étirée au plus proche : ses
+ * coins étaient en escalier sur une 4K.
  */
 const LINE = 5;
 const OUT = 10;
@@ -23,20 +28,21 @@ export const OpenFrame = memo(function OpenFrame({ metrics, open }: { metrics: O
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: delta * open.value }] }));
   const stretch = useAnimatedStyle(() => ({ transform: [{ scaleX: (bar + delta * open.value) / bar }] }));
   const end = { width: radius, height: height + 2 * OUT };
+  const whole = { width: 3 * radius, height: end.height, borderRadius: radius };
   const line = { left: radius - OUT - 1, width: bar };
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={[styles.end, styles.left, end, { borderTopLeftRadius: radius, borderBottomLeftRadius: radius }]} />
+      <View style={[styles.end, end, { left: -OUT }]}><View style={[styles.whole, whole, { left: 0 }]} /></View>
       <Animated.View style={[styles.line, line, { top: -OUT }, stretch]} />
       <Animated.View style={[styles.line, line, { top: height + OUT - LINE }, stretch]} />
-      <Animated.View style={[styles.end, styles.right, end, { left: posterWidth + OUT - radius, borderTopRightRadius: radius, borderBottomRightRadius: radius }, slide]} />
+      <Animated.View style={[styles.end, end, { left: posterWidth + OUT - radius }, slide]}><View style={[styles.whole, whole, { right: 0 }]} /></Animated.View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  end: { position: "absolute", top: -OUT, borderColor: FOCUS_WHITE, borderTopWidth: LINE, borderBottomWidth: LINE },
-  left: { left: -OUT, borderLeftWidth: LINE },
-  right: { borderRightWidth: LINE },
+  // Coupé droit : un simple rognage, aucune surface.
+  end: { position: "absolute", top: -OUT, overflow: "hidden" },
+  whole: { position: "absolute", top: 0, overflow: "hidden", borderCurve: "circular", borderWidth: LINE, borderColor: FOCUS_WHITE },
   line: { position: "absolute", height: LINE, backgroundColor: FOCUS_WHITE, transformOrigin: "0% 50%" },
 });

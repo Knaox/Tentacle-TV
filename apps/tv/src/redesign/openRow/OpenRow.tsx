@@ -6,7 +6,6 @@ import { cardIndexOf } from "../cards/cardFocusKeys";
 import type { CardModel } from "../cards/cardTypes";
 import { useCardPreviewWarm } from "../cards/trailerPreviewPort";
 import { useForcedFocusKey } from "../focus/focusPreview";
-import { useRowFocus } from "../motion/useRowRecede";
 import { mountProfile } from "../render/mountProfile";
 import { CullingTrack } from "../rows/CullingTrack";
 import { RowHeader } from "../rows/RowHeader";
@@ -14,14 +13,16 @@ import { useRowRewindPort } from "../rows/rowRewindPort";
 import { useStagedRow } from "../rows/rowStage";
 import { useSkin } from "../skin/SkinProvider";
 import { OpenCard, type OpenRowPlace } from "./OpenCard";
+import { PassedSection, useSectionFocus } from "./pageSections";
 
 /**
  * Une rangée à cartes qui S'OUVRENT (tv-core `cards/openCard.ts`) — l'Accueil,
- * « Pour vous », les listes et les bibliothèques : son titre (et son nombre de
- * titres, pour une rangée de bibliothèque), ses affiches, et la carte
- * focalisée ouverte en 16:9 au bord gauche (la section : `rowRevealStart`),
- * ses détails DANS la carte. La hauteur de la rangée est FIXE (`metrics.rowHeight`) :
- * un pas du focus ne remet rien en page.
+ * « Pour vous », les listes et les bibliothèques : son titre (et ce qu'on en
+ * dit : le nombre de titres d'une rangée de bibliothèque, « À demander »), ses
+ * affiches, et la carte focalisée ouverte en 16:9 au bord gauche (la section :
+ * `rowRevealStart`), ses détails DANS la carte. La hauteur de la rangée est FIXE
+ * (`metrics.rowHeight`) : un pas du focus ne remet rien en page. Le focus passé
+ * plus bas, elle s'efface (`PassedSection`).
  *
  * La piste garde de quoi poser sa DERNIÈRE carte au bord gauche (la marge de
  * fin : l'écran moins une affiche). La rangée revient à son début une fois
@@ -33,15 +34,15 @@ import { OpenCard, type OpenRowPlace } from "./OpenCard";
 export interface OpenRowProps {
   rowKey: string;
   title: string;
-  /** Le nombre de titres d'une rangée de bibliothèque (« Drame · 31 »). */
-  count?: number;
+  /** À côté du titre : le nombre de titres d'une rangée de bibliothèque, un mot (« À demander »). */
+  count?: number | string;
   cards: CardModel[];
   metrics: OpenCardMetrics;
   inset: number;
   accessory?: React.ReactNode;
   stageRank?: number;
-  /** Ce que fait OK sur ses titres, quand ce n'est pas ouvrir la fiche (« OK : lire »). */
-  okHint?: string;
+  /** Son rang parmi les sections de la page (`pageSections`). */
+  rank?: number;
   /** Ses titres ne sont pas encore là : des affiches fantômes, à la même hauteur (rien ne bouge à leur arrivée). */
   pending?: boolean;
   /** Le focus approche de la dernière carte chargée : la suite. */
@@ -58,14 +59,15 @@ const NEAR_END = 8;
 const PENDING_CARDS = 6;
 
 export const OpenRow = memo(function OpenRow({
-  rowKey, title, count, cards, metrics, inset, accessory, stageRank, okHint, pending = false, onNearEnd, onPressCard, onLongPressCard, onFocusCard,
+  rowKey, title, count, cards, metrics, inset, accessory, stageRank, rank, pending = false, onNearEnd, onPressCard, onLongPressCard, onFocusCard,
 }: OpenRowProps) {
   const forced = useForcedFocusKey();
   const track = useRef<ScrollView>(null);
   const head = mountProfile().fitRowHeads ? rowHeadCards(VIEWPORT - inset, metrics.step) : ROW_STAGING.headCards;
   const { shown, demand } = useStagedRow(stageRank, cards.length, head);
-  const { row: focused, onItemFocusChange } = useRowFocus(forced !== null, forced !== null ? cardIndexOf(forced, rowKey) : null);
-  // La dernière carte focalisée : celle que la rangée pose au bord gauche ; celles d'avant sont passées.
+  const onSectionFocus = useSectionFocus(rank);
+  // La carte ouverte, -1 : aucune ; et la dernière focalisée, que la rangée pose au bord gauche.
+  const opened = useSharedValue(-1);
   const anchor = useSharedValue(forced !== null ? cardIndexOf(forced, rowKey) ?? 0 : 0);
   // Les cartes montées : la tête, puis quelques-unes d'avance à mesure que le focus avance (tv-core `openRowMounted`).
   const openHead = openRowHead(metrics, inset);
@@ -87,8 +89,8 @@ export const OpenRow = memo(function OpenRow({
 
   const onItemFocus = useCallback(
     (index: number, isFocused: boolean, card: CardModel) => {
-      onItemFocusChange(index, isFocused);
       if (!isFocused) return;
+      onSectionFocus(`${rowKey}:${index}`);
       anchor.value = index;
       const next = openRowMounted(mountedRef.current, openHead, index, latest.current.length);
       if (next !== mountedRef.current) setMounted(next);
@@ -100,27 +102,29 @@ export const OpenRow = memo(function OpenRow({
       }
       onFocusCard?.(card);
     },
-    [onItemFocusChange, anchor, openHead, demand, warm, onFocusCard],
+    [onSectionFocus, rowKey, anchor, openHead, demand, warm, onFocusCard],
   );
   if (pending) return <PendingRow title={title} metrics={metrics} inset={inset} />;
   if (cards.length === 0 || shown === 0) return null;
   return (
-    <View style={{ height: metrics.rowHeight }}>
-      <RowHeader title={title} note={count} inset={inset} accessory={accessory} />
-      <ScrollView
-        ref={track}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.track}
-        contentContainerStyle={{ paddingLeft: inset, paddingRight: VIEWPORT - inset - metrics.posterWidth, gap: metrics.gap }}
-      >
-        <CullingTrack gap={metrics.gap}>
-          {cards.slice(0, Math.min(shown, Math.max(mounted, Math.min(openHead, cards.length)))).map((card, index) => (
-            <RowCard key={card.id} card={card} index={index} focused={focused} anchor={anchor} rowKey={rowKey} metrics={metrics} okHint={okHint} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onItemFocus={onItemFocus} />
-          ))}
-        </CullingTrack>
-      </ScrollView>
-    </View>
+    <PassedSection rank={rank}>
+      <View style={{ height: metrics.rowHeight }}>
+        <RowHeader title={title} note={count} inset={inset} accessory={accessory} />
+        <ScrollView
+          ref={track}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.track}
+          contentContainerStyle={{ paddingLeft: inset, paddingRight: VIEWPORT - inset - metrics.posterWidth, gap: metrics.gap }}
+        >
+          <CullingTrack gap={metrics.gap}>
+            {cards.slice(0, Math.min(shown, Math.max(mounted, Math.min(openHead, cards.length)))).map((card, index) => (
+              <RowCard key={card.id} card={card} index={index} opened={opened} anchor={anchor} rowKey={rowKey} metrics={metrics} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onItemFocus={onItemFocus} />
+            ))}
+          </CullingTrack>
+        </ScrollView>
+      </View>
+    </PassedSection>
   );
 });
 
@@ -140,23 +144,22 @@ function PendingRow({ title, metrics, inset }: { title: string; metrics: OpenCar
 }
 
 /** Une carte de la rangée, ses gestionnaires liés à SA carte une fois pour toutes. */
-const RowCard = memo(function RowCard({ card, index, focused, anchor, rowKey, metrics, okHint, onPressCard, onLongPressCard, onItemFocus }: {
+const RowCard = memo(function RowCard({ card, index, opened, anchor, rowKey, metrics, onPressCard, onLongPressCard, onItemFocus }: {
   card: CardModel;
   index: number;
-  focused: OpenRowPlace["focused"];
+  opened: OpenRowPlace["opened"];
   anchor: OpenRowPlace["anchor"];
   rowKey: string;
   metrics: OpenCardMetrics;
-  okHint?: string;
   onPressCard?: (card: CardModel) => void;
   onLongPressCard?: (card: CardModel) => void;
   onItemFocus: (index: number, focused: boolean, card: CardModel) => void;
 }) {
-  const place = useMemo(() => ({ focused, anchor, index }), [focused, anchor, index]);
+  const place = useMemo(() => ({ opened, anchor, index }), [opened, anchor, index]);
   const onPress = useMemo(() => (onPressCard ? () => onPressCard(card) : undefined), [onPressCard, card]);
   const onLongPress = useMemo(() => (onLongPressCard ? () => onLongPressCard(card) : undefined), [onLongPressCard, card]);
   const onFocusChange = useCallback((isFocused: boolean) => onItemFocus(index, isFocused, card), [onItemFocus, index, card]);
-  return <OpenCard card={card} place={place} metrics={metrics} focusKey={`${rowKey}:${index}`} okHint={okHint} onPress={onPress} onLongPress={onLongPress} onFocusChange={onFocusChange} />;
+  return <OpenCard card={card} place={place} metrics={metrics} focusKey={`${rowKey}:${index}`} onPress={onPress} onLongPress={onLongPress} onFocusChange={onFocusChange} />;
 });
 
 const styles = StyleSheet.create({

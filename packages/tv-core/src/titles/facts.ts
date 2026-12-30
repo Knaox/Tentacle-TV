@@ -33,3 +33,8 @@ export function tvRating(rating: number, language: string): string {
   const text = rating.toFixed(1);
   return language.startsWith("fr") ? text.replace(".", ",") : text;
 }
+
+/** « S1 · É2 » en français, « S1 · E2 » ailleurs. */
+export function tvEpisodeCode(season: number | null | undefined, episode: number | null | undefined, language: string): string {
+  return `S${season ?? "?"} · ${language.startsWith("fr") ? "É" : "E"}${episode ?? "?"}`;
+}

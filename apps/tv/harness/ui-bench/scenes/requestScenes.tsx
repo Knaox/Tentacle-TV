@@ -35,14 +35,14 @@ function Home({ data, titles, expanded }: { data: BenchData; titles: MyTitle[] |
   const rows = useMemo(() => rowsOf(data), [data]);
   const hero = useMemo(() => {
     const items = heroItems(data);
-    return items[0] ? heroOf(data, items[0], t("common:resumeWatching"), { index: 0, count: items.length }) : null;
+    return items[0] ? heroOf(data, items[0], { items }) : null;
   }, [data]);
   const nav = {
     ...benchNav(data, "Home", { expanded, libraries: data.snapshot.libraries.length }),
     accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock label={t("requests:dockLabel")} count={titles?.length ?? 0} /> },
   };
   return (
-    <HomeView nav={nav} hero={hero} rows={rows} palette={hero?.palette ?? { glows: ["#3a3f5c", "#5c4a2e", "#6b4a3a"], deep: "#0d0b0f" }} />
+    <HomeView nav={nav} hero={hero} rows={rows} />
   );
 }
 
