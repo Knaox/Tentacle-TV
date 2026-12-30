@@ -46,11 +46,12 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 /**
  * Le fondu enchaîné de la pile native (react-native-screens : un animateur
  * UIKit, joué par Core Animation, sans JS ; l'animateur des fragments sur
- * Android) : la durée de `TV_MOTION` — un écran poussé (la fiche d'une carte)
- * se pose en 320 ms au lieu de 500, pendant que son image se pose et que son
- * en-tête arrive (`DetailBackdrop`, `DetailHeader`).
+ * Android) : la durée de `TV_MOTION`, pendant laquelle l'image de la page se
+ * pose et ses morceaux montent (`motion/ArrivalPage`, `motion/rise`). Sur Apple
+ * TV, une page ouverte depuis une carte joue son propre passage : l'affiche
+ * devient son image, et y retourne (`TentaclePageFlight.m`).
  */
-const FADE_MS = TV_MOTION.page.fadeMs;
+const FADE_MS = RENDER.travel ? TV_MOTION.page.fadeMs : TV_MOTION.page.plainFadeMs;
 
 /**
  * Préchauffe les écrans lazy après le premier rendu de l'accueil : le registre
