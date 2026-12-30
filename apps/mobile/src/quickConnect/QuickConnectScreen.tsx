@@ -3,11 +3,9 @@
  * demande, puis « Connecter » ou « Ce n'est pas moi ». L'autre sens (montrer un code ici) et les appareils déjà connectés
  * suivent. Ce que ce serveur ne sait pas faire n'est pas là. En direct, c'est le Quick Connect de Jellyfin.
  */
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { readPairTvLink } from "@tentacle-tv/shared";
 import { useCoreFeatures, useCoreQuery } from "@tentacle-tv/api-client";
 import { useIsProfileSession } from "@/accountAccess/profileSessionAdapter";
 import { Bone, Button, Message, Panel, Row, Txt, useKitSize } from "@/kit";
@@ -69,14 +67,6 @@ function Reading({ approval, tvOnly }: { approval: Approval; tvOnly: boolean }) 
 
   useScannedLink((link) => { read(); scanned(link); });
 
-  // Le QR code d'une TV qui ne connaît pas encore son serveur porte son code de jumelage : c'est l'autre page.
-  const router = useRouter();
-  const seen = useCallback((text: string) => {
-    const code = readPairTvLink(text);
-    if (code) router.replace(`/pair-tv?code=${code}` as Href);
-    else scanned(text);
-  }, [router, scanned]);
-
   const open = step.kind === "asked" || step.kind === "done";
   // La feuille garde ce qu'elle disait pendant qu'elle s'en va.
   const told = useRef(step);
@@ -85,7 +75,7 @@ function Reading({ approval, tvOnly }: { approval: Approval; tvOnly: boolean }) 
   return (
     <View style={st.reading}>
       <View style={pad ? null : st.middle}>
-        <Viewfinder size={VIEWFINDER} reading={step.kind === "reading"} onText={seen} instead={t("phone.typeInstead")} />
+        <Viewfinder size={VIEWFINDER} reading={step.kind === "reading"} onText={scanned} instead={t("phone.typeInstead")} />
       </View>
       <CodeField
         busy={step.kind === "looking"} error={step.kind === "reading" ? step.said : null} keyboard="numbers-and-punctuation"

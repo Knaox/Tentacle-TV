@@ -13,6 +13,7 @@ en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobil
 - Le nouveau moteur est complet : lecteur, musique, hors ligne, bibliothèques et réglages passent tous par lui
 - Lecteur vidéo : l'écran verrouillé répond aussitôt, et la position se garde même quand l'app dort
 - Casque débranché ou appel reçu : le film se met en pause, comme la musique
+- AirPlay : le bouton du lecteur ouvre de nouveau la liste des appareils, au lieu de fermer l'app
 - Octave : un titre coupé reprend tout seul, et « Lecture » repart de là où vous étiez
 - Hors ligne, Octave s'ouvre en entier : pages déjà vues, playlists, titres likés et leurs pochettes
 - « Wi-Fi seulement » est respecté, même quand l'app est fermée
@@ -26,6 +27,7 @@ en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobil
 - The new engine is complete: player, music, offline, libraries and settings all run on it
 - Video player: the Lock Screen responds instantly, and your position is kept even while the app sleeps
 - Headphones unplugged or a call coming in: the movie pauses, just like music
+- AirPlay: the player button opens the device list again instead of closing the app
 - Octave: an interrupted track resumes on its own, and Play picks up where you left off
 - Offline, all of Octave opens: pages you've seen, playlists, liked songs and their covers
 - "Wi-Fi only" is respected, even when the app is closed
