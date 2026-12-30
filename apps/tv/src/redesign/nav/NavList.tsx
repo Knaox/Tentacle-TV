@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import { useTranslation } from "react-i18next";
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -12,10 +13,12 @@ import Animated, {
 import { railMaxOffset, railRevealOffset } from "@tentacle-tv/tv-core";
 import { useForcedFocusKey } from "../focus/focusPreview";
 import { useNavFrame } from "./navFrame";
-import { FADE_DISTANCE, PAD_X, PITCH, listGeometry } from "./navGeometry";
+import { FADE_DISTANCE, ICON_PAD, ITEM, PAD_X, PITCH, listGeometry, slotCount, slotOf } from "./navGeometry";
 import { NavItem, type NavItemMode } from "./NavItem";
 import type { NavEntry } from "./NavRail";
 import { NavScrollIndicator } from "./NavScrollIndicator";
+import { RAIL_COLORS } from "./navSkin";
+import { navText } from "./navText";
 
 /**
  * La liste de la navigation, sous Rechercher : haute comme ses entrées tant
@@ -49,6 +52,8 @@ import { NavScrollIndicator } from "./NavScrollIndicator";
 
 export interface NavListProps {
   entries: NavEntry[];
+  /** L'entrée que précède l'intitulé « Bibliothèques » (`captionIndex`), ou -1. */
+  captionAt: number;
   /** La hauteur visible de la liste (`navLayout`). */
   viewport: number;
   /** Toutes les entrées ne tiennent pas : l'indicateur de position paraît. */
@@ -69,9 +74,9 @@ const EDGE_ON = PITCH / 2;
 const IN_FLIGHT_MS = 450;
 
 export const NavList = memo(function NavList(props: NavListProps) {
-  const { entries, viewport, activeKey, heldKey, movingKey, onFocusChange } = props;
+  const { entries, captionAt, viewport, activeKey, heldKey, movingKey, onFocusChange } = props;
   const { expanded } = useNavFrame();
-  const count = entries.length;
+  const count = slotCount(entries.length, captionAt);
   const G = useMemo(() => listGeometry(viewport), [viewport]);
   const max = railMaxOffset(count, G);
   const forced = useForcedFocusKey();
@@ -82,7 +87,7 @@ export const NavList = memo(function NavList(props: NavListProps) {
   // Un défilement demandé avant la mise en page du contenu serait perdu.
   const initial = useMemo(() => {
     const shown = forcedEntry ?? movingKey ?? heldKey ?? activeKey;
-    return railRevealOffset(entries.findIndex((entry) => entry.key === shown), 0, count, G);
+    return railRevealOffset(slotOf(entries.findIndex((entry) => entry.key === shown), captionAt), 0, count, G);
     // Au montage seulement : la suite passe par `reveal`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -99,8 +104,8 @@ export const NavList = memo(function NavList(props: NavListProps) {
   const requested = useRef<{ y: number; at: number } | null>(null);
   const keys = useRef(entries.map((entry) => entry.key));
   keys.current = entries.map((entry) => entry.key);
-  const geometry = useRef(G);
-  geometry.current = G;
+  const geometry = useRef({ ...G, count, captionAt });
+  geometry.current = { ...G, count, captionAt };
 
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
@@ -122,7 +127,7 @@ export const NavList = memo(function NavList(props: NavListProps) {
       if (index < 0) return;
       const pending = requested.current;
       const base = pending && Date.now() - pending.at < IN_FLIGHT_MS ? pending.y : offset.current;
-      const next = railRevealOffset(index, base, keys.current.length, geometry.current);
+      const next = railRevealOffset(slotOf(index, geometry.current.captionAt), base, geometry.current.count, geometry.current);
       if (Math.abs(next - base) < 1) return;
       requested.current = { y: next, at: Date.now() };
       scrollRef.current?.scrollTo({ y: next, animated });
@@ -165,41 +170,42 @@ export const NavList = memo(function NavList(props: NavListProps) {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        {entries.map((entry, index) => (
-          <ListItem
-            key={`slot:${index}`}
-            index={index}
-            entry={entry}
-            max={max}
-            viewport={viewport}
-            scrollY={scrollY}
-            active={entry.key === activeKey}
-            mode={entry.key === movingKey ? "moving" : entry.key === heldKey ? "held" : null}
-            onSelect={props.onSelect}
-            onLongPress={props.onLongPress}
-            onFocusChange={onFocusChange}
-          />
-        ))}
+        {/* À plat (`flatMap`) : l'intitulé qui paraît ou s'en va pendant un déplacement
+            ne remonte aucune case — celle qui porte le focus natif le garde. */}
+        {entries.flatMap((entry, index) => {
+          const item = (
+            <ListItem
+              key={`slot:${index}`}
+              slot={slotOf(index, captionAt)}
+              entry={entry}
+              max={max}
+              viewport={viewport}
+              scrollY={scrollY}
+              active={entry.key === activeKey}
+              mode={entry.key === movingKey ? "moving" : entry.key === heldKey ? "held" : null}
+              onSelect={props.onSelect}
+              onLongPress={props.onLongPress}
+              onFocusChange={onFocusChange}
+            />
+          );
+          return index === captionAt ? [<Caption key="caption" slot={index} max={max} viewport={viewport} scrollY={scrollY} />, item] : [item];
+        })}
       </Animated.ScrollView>
     </>
   );
 });
 
-interface ListItemProps extends Pick<NavListProps, "onSelect" | "onLongPress" | "onFocusChange"> {
-  index: number;
-  entry: NavEntry;
+interface SlotProps {
+  slot: number;
   max: number;
   viewport: number;
   scrollY: SharedValue<number>;
-  active: boolean;
-  mode: NavItemMode | null;
 }
 
-/** Une case de la liste : son entrée, et son fondu près d'un bord qui cache la suite. */
-const ListItem = memo(function ListItem({ index, entry, max, viewport, scrollY, active, mode, onFocusChange, ...item }: ListItemProps) {
-  const G = listGeometry(viewport);
-  const center = G.padTop + index * PITCH + G.item / 2;
-  const fade = useAnimatedStyle(() => {
+/** Le fondu d'une case près d'un bord qui cache la suite. */
+function useSlotFade({ slot, max, viewport, scrollY }: SlotProps) {
+  const center = slot * PITCH + ITEM / 2;
+  return useAnimatedStyle(() => {
     const y = scrollY.value;
     const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
     const at = center - y;
@@ -209,6 +215,17 @@ const ListItem = memo(function ListItem({ index, entry, max, viewport, scrollY, 
     const bottom = 1 - below * (1 - clamp01((viewport - at) / FADE_DISTANCE));
     return { opacity: top * bottom };
   }, [center, max, viewport]);
+}
+
+interface ListItemProps extends SlotProps, Pick<NavListProps, "onSelect" | "onLongPress" | "onFocusChange"> {
+  entry: NavEntry;
+  active: boolean;
+  mode: NavItemMode | null;
+}
+
+/** Une case de la liste : son entrée, et son fondu. */
+const ListItem = memo(function ListItem({ slot, entry, max, viewport, scrollY, active, mode, onFocusChange, ...item }: ListItemProps) {
+  const fade = useSlotFade({ slot, max, viewport, scrollY });
   return (
     <NavItem
       itemKey={entry.key}
@@ -224,9 +241,23 @@ const ListItem = memo(function ListItem({ index, entry, max, viewport, scrollY, 
   );
 });
 
+/** « Bibliothèques » : une case de texte, jamais focalisable ; repliée, elle ne laisse que son écart. */
+const Caption = memo(function Caption(props: SlotProps) {
+  const { t } = useTranslation("nav");
+  const { openness, labels } = useNavFrame();
+  const fade = useSlotFade(props);
+  const shown = useAnimatedStyle(() => ({ opacity: Math.min(1, openness.value) }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.caption, fade]}>
+      {labels ? <Animated.View style={shown}><Text style={[navText.section, { color: RAIL_COLORS.ink3 }]} numberOfLines={1}>{t("libraries")}</Text></Animated.View> : null}
+    </Animated.View>
+  );
+});
+
 const PADS = listGeometry(0);
 
 const styles = StyleSheet.create({
   list: { position: "absolute", left: 0, right: 0, top: 0 },
   content: { paddingTop: PADS.padTop, paddingBottom: PADS.padBottom, paddingLeft: PAD_X, gap: PITCH - PADS.item, alignItems: "flex-start" },
+  caption: { height: ITEM, justifyContent: "flex-end", paddingBottom: 10, paddingLeft: ICON_PAD },
 });

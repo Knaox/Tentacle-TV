@@ -80,7 +80,7 @@ function Body(props: NavItemProps & { focused: boolean }) {
   const rest = useAnimatedStyle(() => ({ opacity: REST_OPACITY + (1 - REST_OPACITY) * openness.value }));
   const [dressed, settle] = useFocusDressing(focused);
   const icon = mode === "moving" ? "moveVertical" : props.icon;
-  const face = { icon, label, badge, width: itemWidth, labelWidth, labelStyle: labelIn };
+  const face = { icon, label, badge, filled: active, width: itemWidth, labelWidth, labelStyle: labelIn };
   const lit = active || !!mode;
   return (
     <Animated.View style={[{ width: itemWidth, height: ITEM }, fade]}>

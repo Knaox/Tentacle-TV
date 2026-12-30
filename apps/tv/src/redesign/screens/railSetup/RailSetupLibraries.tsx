@@ -62,7 +62,7 @@ export const RailSetupLibraries = memo(function RailSetupLibraries({ model, onTo
           </ScrollView>
         </FocusGroup>
         <FocusGroup focusKey={RAIL_SETUP_ACTIONS_GROUP} style={styles.actions}>
-          <PillButton variant="primary" label={t("railSetup.continue")} focusKey={RAIL_SETUP_CONTINUE_KEY} onPress={onContinue} />
+          <PillButton variant="brand" label={t("railSetup.continue")} focusKey={RAIL_SETUP_CONTINUE_KEY} onPress={onContinue} />
           <PillButton label={t("railSetup.skip")} focusKey={RAIL_SETUP_SKIP_KEY} onPress={onSkip} />
         </FocusGroup>
       </View>
@@ -71,10 +71,8 @@ export const RailSetupLibraries = memo(function RailSetupLibraries({ model, onTo
 });
 
 /** Le bord gauche du contenu : la barre ouverte et un large souffle. */
-const CONTENT_LEFT = RAIL_LEFT + MIN_EXPANDED_WIDTH + 90;
+const CONTENT_LEFT = RAIL_LEFT + MIN_EXPANDED_WIDTH + 116;
 const CONTENT_WIDTH = 1920 - CONTENT_LEFT - TV_STAGE.safe.x;
-/** La marge de texte d'une ligne : la ligne déborde à gauche, son texte tombe sous le titre. */
-const GUTTER = 26;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
@@ -82,7 +80,7 @@ const styles = StyleSheet.create({
   kicker: { ...fonts.bold, fontSize: 25, lineHeight: 34, marginBottom: 14 },
   subtitle: { ...fonts.medium, fontSize: 28, lineHeight: 40, maxWidth: 1080, marginTop: 20, marginBottom: 26 },
   // Haute comme ses lignes, bornée par la page : le pied la suit, et elle défile quand elle déborde.
-  listBox: { flexShrink: 1, marginLeft: -GUTTER },
+  listBox: { flexShrink: 1 },
   list: { paddingVertical: 4 },
   // De la place pour un bouton qui grossit au focus.
   actions: { flexDirection: "row", gap: 16, alignItems: "center", paddingTop: 30, paddingBottom: 8 },

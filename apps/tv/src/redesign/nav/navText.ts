@@ -13,6 +13,8 @@ export const navText = StyleSheet.create({
   account: { ...fonts.bold, fontSize: 28, lineHeight: 32 },
   /** La seconde ligne du compte (« Réglages »). */
   caption: { ...fonts.medium, fontSize: 22, lineHeight: 28 },
+  /** L'intitulé d'un groupe d'entrées (« Bibliothèques »). */
+  section: { ...fonts.semibold, fontSize: 22, lineHeight: 30 },
   /** Ce qu'il y a derrière une entrée (« +3 »). */
   badge: { ...fonts.extrabold, fontSize: 21, lineHeight: 26 },
   /** Une ligne de la légende du rail ouvert. */

@@ -34,6 +34,8 @@ export interface NavFaceProps {
   /** À droite du libellé, barre ouverte. */
   badge?: string | null;
   ink: NavInk;
+  /** Le pictogramme plein : l'entrée de la page courante, même sous le focus. */
+  filled?: boolean;
   width: number;
   /** Les libellés sont dessinés, dans une colonne de cette largeur. */
   labels: boolean;
@@ -41,11 +43,11 @@ export interface NavFaceProps {
   labelStyle?: StyleProp<ViewStyle>;
 }
 
-export function NavFace({ icon, label, badge, ink, width, labels, labelWidth, labelStyle }: NavFaceProps) {
+export function NavFace({ icon, label, badge, ink, filled = false, width, labels, labelWidth, labelStyle }: NavFaceProps) {
   const color = INK[ink];
   return (
     <View style={[styles.row, { width }]}>
-      <Icon name={icon} size={ICON} color={color} filled={ink === "active"} />
+      <Icon name={icon} size={ICON} color={color} filled={filled} />
       {labels ? (
         <Animated.View style={[styles.texts, { width: labelWidth }, labelStyle]}>
           <Text style={[navText.label, styles.label, { color }]} numberOfLines={1}>

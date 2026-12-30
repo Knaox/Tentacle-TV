@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { railMaxOffset, railThumb, type RailScrollGeometry } from "@tentacle-tv/tv-core";
 import { useNavFrame } from "./navFrame";
@@ -8,8 +8,8 @@ import { RAIL_COLORS } from "./navSkin";
 
 /**
  * L'indicateur de position de la liste, discret : une piste fine à droite des
- * entrées — repliées comme ouvertes —, un curseur proportionnel à la part
- * visible. Absent quand tout tient.
+ * entrées, un curseur proportionnel à la part visible. Il paraît avec le
+ * panneau : au repos, la barre n'est que des icônes. Absent quand tout tient.
  *
  * Le curseur ne fait que glisser (`translateY`, sur le fil de l'interface) :
  * rien ne se repeint quand la liste défile.
@@ -19,7 +19,7 @@ export const NavScrollIndicator = memo(function NavScrollIndicator({ count, geom
   geometry: RailScrollGeometry;
   scrollY: SharedValue<number>;
 }) {
-  const { itemWidth } = useNavFrame();
+  const { itemWidth, openness } = useNavFrame();
   const track = geometry.viewport - INDICATOR.marginY * 2;
   const thumb = railThumb(count, geometry, track);
   const max = railMaxOffset(count, geometry);
@@ -28,11 +28,12 @@ export const NavScrollIndicator = memo(function NavScrollIndicator({ count, geom
     () => ({ transform: [{ translateY: max > 0 ? travel * Math.min(1, Math.max(0, scrollY.value / max)) : 0 }] }),
     [max, travel],
   );
+  const shown = useAnimatedStyle(() => ({ opacity: Math.min(1, openness.value) }));
   if (!thumb) return null;
   return (
-    <View pointerEvents="none" style={[styles.track, { left: PAD_X + itemWidth + INDICATOR.gap, height: track }]}>
+    <Animated.View pointerEvents="none" style={[styles.track, { left: PAD_X + itemWidth + INDICATOR.gap, height: track }, shown]}>
       <Animated.View style={[styles.thumb, { height: thumb.size }, move]} />
-    </View>
+    </Animated.View>
   );
 });
 

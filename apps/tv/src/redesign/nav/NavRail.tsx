@@ -17,12 +17,15 @@ import {
   PAD_X,
   RAIL_LEFT,
   SEARCH_TOP,
+  captionIndex,
   expandedItemWidth,
   labelWidthOf,
   listGeometry,
   navExpandedWidth,
   navLayout,
   railGeometryOf,
+  slotCount,
+  slotOf,
   type NavRailGeometry,
   type NavTextWidths,
 } from "./navGeometry";
@@ -44,7 +47,7 @@ export type { NavRailGeometry } from "./navGeometry";
  * s'assombrit (`navGeometry.ts`).
  *
  * De haut en bas : Rechercher, puis Accueil, Pour vous, Ma liste, Favoris,
- * chaque bibliothèque, « Tout afficher » quand une entrée est masquée — la
+ * chaque bibliothèque sous leur intitulé, « Tout afficher » quand une entrée est masquée — la
  * liste défile en suivant le focus (`NavList`) quand elle est plus longue que
  * la place. Ancré en bas, le bloc du profil, jamais caché ni poussé : les
  * demandes en cours quand il y en a (`accessory`), « Changer de profil » sur
@@ -155,12 +158,11 @@ export const NavRail = memo(function NavRail(props: NavRailProps) {
 
   const accessoryHeight = accessory?.height ?? 0;
   const hasSwitcher = !!switcher;
-  const layout = useMemo(
-    () => navLayout({ count: entries.length, accessoryHeight, switcher: hasSwitcher }),
-    [entries.length, accessoryHeight, hasSwitcher],
-  );
+  const captionAt = useMemo(() => captionIndex(entries.map((entry) => entry.key)), [entries]);
+  const slots = slotCount(entries.length, captionAt);
+  const layout = useMemo(() => navLayout({ count: slots, accessoryHeight, switcher: hasSwitcher }), [slots, accessoryHeight, hasSwitcher]);
   const listScroll = useSharedValue(0);
-  const scrolls = railMaxOffset(entries.length, listGeometry(layout.viewport)) > 0;
+  const scrolls = railMaxOffset(slots, listGeometry(layout.viewport)) > 0;
   const [widths, setWidths] = useState<NavTextWidths | null>(null);
   const onMeasure = useCallback((next: NavTextWidths) => setWidths((previous) => (sameWidths(previous, next) ? previous : next)), []);
   const expandedWidth = navExpandedWidth(widths);
@@ -206,6 +208,7 @@ export const NavRail = memo(function NavRail(props: NavRailProps) {
           <View style={[styles.list, { height: layout.viewport }]}>
             <NavList
               entries={entries}
+              captionAt={captionAt}
               viewport={layout.viewport}
               scrolls={scrolls}
               activeKey={activeKey}
@@ -231,7 +234,7 @@ export const NavRail = memo(function NavRail(props: NavRailProps) {
           moveHints={hints}
           organize={organizeHint}
           settings={settingsHint}
-          organizeIndex={hintIndex}
+          organizeSlot={slotOf(hintIndex, captionAt)}
           layout={layout}
           left={RAIL_LEFT + expandedWidth + HINTS_GAP}
           openness={openness}

@@ -78,10 +78,16 @@ export const PillChoices = memo(function PillChoices({ label, choices }: { label
 });
 
 /** « Serveur   http://… » : ce qu'on vient lire. Le dessin d'une ligne, jamais une cible. */
-export const InfoLine = memo(function InfoLine({ label, value, icon }: { label: string; value: string; icon?: IconName }) {
+export const InfoLine = memo(function InfoLine({ label, value, icon, compact = false }: {
+  label: string;
+  value: string;
+  icon?: IconName;
+  /** Plus basse : une page qui doit tenir sans défiler. */
+  compact?: boolean;
+}) {
   const skin = useSkin();
   return (
-    <View style={styles.info}>
+    <View style={[styles.info, compact && styles.infoCompact]}>
       {icon ? <View style={styles.infoIcon}><Icon name={icon} size={35} color={skin.ink} /></View> : null}
       <Text style={[styles.infoLabel, { color: skin.ink }]} numberOfLines={1}>{label}</Text>
       <Text style={[styles.infoValue, { color: skin.ink2 }]} numberOfLines={1}>{value}</Text>
@@ -101,6 +107,7 @@ const styles = StyleSheet.create({
   choiceLabel: { ...fonts.semibold, fontSize: 28, lineHeight: 38, marginTop: 10 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
   info: { flexDirection: "row", alignItems: "center", gap: 22, minHeight: 68, paddingHorizontal: GUTTER },
+  infoCompact: { minHeight: 50 },
   infoIcon: { opacity: 0.85 },
   infoLabel: { ...fonts.semibold, fontSize: 28, lineHeight: 38, flex: 1 },
   infoValue: { ...fonts.semibold, fontSize: 25, lineHeight: 34, maxWidth: "62%" },

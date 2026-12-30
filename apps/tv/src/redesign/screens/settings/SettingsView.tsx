@@ -164,7 +164,7 @@ export const SettingsView = memo(function SettingsView(props: SettingsViewProps)
 
   const tabs = useMemo<SettingsTabItem[]>(() => [
     { key: "account", label: t("preferences:sectionAccount"), caption: account.name, icon: "user" },
-    { key: "playback", label: t("preferences:sectionPlayback"), caption: t(`preferences:${PRESET_LABEL_KEYS[playback.preset]}`), icon: "play" },
+    { key: "playback", label: t("preferences:sectionPlayback"), caption: t(`preferences:${PRESET_LABEL_KEYS[playback.preset]}`), icon: "playCircle" },
     // « Accueil », et ce qu'il règle en ce moment : la source du bandeau (« Pour vous — Films »).
     ...(home ? [{
       key: "home" as const,

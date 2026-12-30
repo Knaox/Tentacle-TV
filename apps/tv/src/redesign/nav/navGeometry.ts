@@ -1,5 +1,5 @@
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { railContentHeight, type RailScrollGeometry } from "@tentacle-tv/tv-core";
+import { RAIL_SHOW_ALL_KEY, libraryIdOf, railContentHeight, type RailScrollGeometry } from "@tentacle-tv/tv-core";
 
 /**
  * La géométrie de la barre (« Mue TV », `.rail` et `.nv` de l'artefact) : UN
@@ -66,14 +66,31 @@ export function listGeometry(viewport: number): RailScrollGeometry {
   return { viewport, item: ITEM, pitch: PITCH, padTop: 0, padBottom: 0, comfort: 180 };
 }
 
+/**
+ * L'intitulé « Bibliothèques » : l'index de l'entrée qu'il précède, ou -1. Il
+ * ne paraît que si les bibliothèques se suivent en fin de liste — un ordre
+ * choisi qui les mêle aux autres pages le ferait mentir. Il tient une CASE de
+ * la liste, haute comme une entrée : le pas reste régulier, celui que le
+ * défilement et les astuces comptent.
+ */
+export function captionIndex(keys: readonly string[]): number {
+  const first = keys.findIndex((key) => libraryIdOf(key) !== null);
+  if (first <= 0) return -1;
+  return keys.slice(first).every((key) => libraryIdOf(key) !== null || key === RAIL_SHOW_ALL_KEY) ? first : -1;
+}
+
+/** La case d'une entrée, l'intitulé compté ; -1 reste -1. */
+export const slotOf = (index: number, captionAt: number): number => (captionAt >= 0 && index >= captionAt ? index + 1 : index);
+export const slotCount = (entries: number, captionAt: number): number => entries + (captionAt >= 0 ? 1 : 0);
+
 /** Sur quelle hauteur une entrée s'estompe en approchant d'un bord qui cache la suite. */
 export const FADE_DISTANCE = 104;
 
-/** L'indicateur de position : une piste fine, à droite des entrées, repliée comme ouverte. */
+/** L'indicateur de position : une piste fine, à droite des entrées. */
 export const INDICATOR = { width: 4, gap: 8, marginY: 10 } as const;
 
 export interface NavLayoutInput {
-  /** Les entrées de la liste (Rechercher à part). */
+  /** Les cases de la liste (`slotCount` ; Rechercher à part). */
   count: number;
   /** La hauteur de l'élément posé au-dessus du profil ; 0 sans lui. */
   accessoryHeight?: number;
@@ -111,9 +128,9 @@ export function navLayout({ count, accessoryHeight = 0, switcher = false }: NavL
   return { viewport, listBottom: LIST_TOP + viewport, accessory, switcherTop, accountTop, profileTop };
 }
 
-/** Le centre vertical (écran) de l'entrée `index` de la liste, liste en haut : ôter son défilement. */
-export function listEntryCenter(index: number): number {
-  return LIST_TOP + index * PITCH + ITEM / 2;
+/** Le centre vertical (écran) d'une case de la liste, liste en haut : ôter son défilement. */
+export function listEntryCenter(slot: number): number {
+  return LIST_TOP + slot * PITCH + ITEM / 2;
 }
 
 /** Le centre du compte, à l'écran (le bloc du bas ne défile pas). */

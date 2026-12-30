@@ -11,6 +11,7 @@ import type {
   SettingsAccount,
   SettingsChoice,
   SettingsHome,
+  SettingsLicenses,
   SettingsPlayback,
 } from "../../../src/redesign/screens/settings/settingsTypes";
 import type { SettingsViewProps } from "../../../src/redesign/screens/settings/SettingsView";
@@ -106,6 +107,37 @@ export function accountOf(data: BenchData): SettingsAccount {
     avatarUri: profile?.image ? data.imageFile(profile.image) : undefined,
     serverUrl: DEV_SERVER,
     deviceLabel: DEVICE_LABEL,
+  };
+}
+
+/** Le compte du banc, propriétaire d'une famille : toutes les lignes de l'onglet. */
+export function familyAccountOf(data: BenchData): SettingsAccount {
+  return {
+    ...accountOf(data),
+    photo: "change",
+    profile: {
+      role: t("familyTv:role.owner"),
+      color: "violet",
+      canManage: true,
+      manageNeedsPin: false,
+      canUnpair: true,
+      unpairCaption: t("familyTv:settings.unpairCaption"),
+      pin: { hasPin: true, modes: ["change", "remove"] },
+    },
+  };
+}
+
+/** L'onglet « Licences » : ses vraies mentions, trois documents. */
+export function licensesOf(): SettingsLicenses {
+  return {
+    statement: t("about:tentacleLicense", { version: TV_VERSION }),
+    sourceUrl: `https://github.com/Knaox/Tentacle-TV/tree/tv-v${TV_VERSION}`,
+    documents: [
+      { title: t("about:thirdPartyTitle"), caption: t("about:licenseUsedBy", { count: 42 }) },
+      { title: "GNU Affero General Public License v3.0", caption: t("about:licenseTentacle") },
+      { title: "Apache License 2.0", caption: t("about:licenseUsedBy", { count: 6 }) },
+      { title: "MIT License", caption: t("about:licenseUsedBy", { count: 24 }) },
+    ],
   };
 }
 

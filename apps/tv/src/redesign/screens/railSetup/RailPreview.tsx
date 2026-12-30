@@ -1,5 +1,6 @@
-import { memo, useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { Fragment, memo, useEffect } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { RAIL_HOME_KEY } from "@tentacle-tv/tv-core";
@@ -9,9 +10,10 @@ import { EASE, MOTION_ENABLED } from "../../motion/motion";
 import { ActiveFill, NavFace } from "../../nav/NavFace";
 import {
   ITEM, ITEM_GAP, LIST_TOP, MARGIN_BOTTOM, MIN_EXPANDED_WIDTH, PAD_X, PANEL_RADIUS, PANEL_TOP, PITCH, RAIL_LEFT, SEARCH_TOP,
-  expandedItemWidth, labelWidthOf,
+  captionIndex, expandedItemWidth, ICON_PAD, labelWidthOf, slotCount, slotOf,
 } from "../../nav/navGeometry";
 import { RAIL_COLORS } from "../../nav/navSkin";
+import { navText } from "../../nav/navText";
 import type { RailPreviewEntry } from "./railSetupTypes";
 
 /**
@@ -47,10 +49,12 @@ export const RailPreview = memo(function RailPreview({ entries, focusedKey, movi
   focusedKey: string | null;
   movingKey: string | null;
 }) {
+  const { t } = useTranslation("nav");
   const [search, ...list] = entries;
+  const captionAt = captionIndex(list.map((entry) => entry.key));
   const backing = useNativeGlassBacking("strong");
   const lit = movingKey ?? focusedKey;
-  const offset = listOffset(list.findIndex((entry) => entry.key === lit), list.length);
+  const offset = listOffset(slotOf(list.findIndex((entry) => entry.key === lit), captionAt), slotCount(list.length, captionAt));
   const scroll = useSharedValue(offset);
   useEffect(() => {
     scroll.value = MOTION_ENABLED ? withTiming(offset, { duration: SCROLL_MS, easing: EASE.out }) : offset;
@@ -64,8 +68,15 @@ export const RailPreview = memo(function RailPreview({ entries, focusedKey, movi
       {search ? <View style={styles.search}><PreviewItem entry={search} /></View> : null}
       <View style={styles.window}>
         <Animated.View style={listStyle}>
-          {list.map((entry) => (
-            <PreviewItem key={entry.key} entry={entry} lit={entry.key === focusedKey && movingKey === null} moving={entry.key === movingKey} />
+          {list.map((entry, index) => (
+            <Fragment key={entry.key}>
+              {index === captionAt ? (
+                <View style={styles.caption}>
+                  <Text style={[navText.section, { color: RAIL_COLORS.ink3 }]} numberOfLines={1}>{t("libraries")}</Text>
+                </View>
+              ) : null}
+              <PreviewItem entry={entry} lit={entry.key === focusedKey && movingKey === null} moving={entry.key === movingKey} />
+            </Fragment>
           ))}
         </Animated.View>
       </View>
@@ -83,6 +94,7 @@ function PreviewItem({ entry, lit = false, moving = false }: { entry: RailPrevie
         icon={moving ? "moveVertical" : entry.icon}
         label={entry.label}
         ink={active || lit || moving ? "active" : "rest"}
+        filled={active}
         width={ITEM_WIDTH}
         labels
         labelWidth={LABEL_WIDTH}
@@ -97,6 +109,7 @@ const styles = StyleSheet.create({
   search: { position: "absolute", left: PAD_X, top: SEARCH_TOP - PANEL_TOP },
   window: { position: "absolute", left: PAD_X, top: LIST_TOP - PANEL_TOP, width: ITEM_WIDTH, height: LIST_MAX, overflow: "hidden" },
   item: { width: ITEM_WIDTH, height: ITEM, marginBottom: ITEM_GAP },
+  caption: { height: ITEM, marginBottom: ITEM_GAP, justifyContent: "flex-end", paddingBottom: 10, paddingLeft: ICON_PAD },
   lit: { borderRadius: RADIUS, backgroundColor: RAIL_COLORS.fill2 },
   moving: { borderWidth: 4, borderColor: RAIL_COLORS.key },
 });

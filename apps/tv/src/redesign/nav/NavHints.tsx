@@ -23,8 +23,8 @@ export interface NavHintsProps {
   moveHints?: NavHint[];
   organize?: { entryKey: string; label: string } | null;
   settings?: { label: string } | null;
-  /** L'index, dans la liste, de l'entrée qu'accompagne « organiser » (-1 : aucune). */
-  organizeIndex: number;
+  /** La case, dans la liste, de l'entrée qu'accompagne « organiser » (-1 : aucune). */
+  organizeSlot: number;
   layout: NavLayout;
   /** Le bord gauche : après le rail ouvert. */
   left: number;
@@ -36,18 +36,18 @@ export interface NavHintsProps {
 }
 
 export const NavHints = memo(function NavHints(props: NavHintsProps) {
-  const { moveHints, organize, settings, organizeIndex, layout, left, openness, listScroll, expanded, labels } = props;
+  const { moveHints, organize, settings, organizeSlot, layout, left, openness, listScroll, expanded, labels } = props;
   return (
     <>
       {/* Rail ouvert, et le temps qu'il se replie : elle passe sur le contenu,
           jamais pendant que le focus y navigue. */}
       {moveHints?.length && labels ? <NavLegend hints={moveHints} openness={openness} left={left} bottom={MARGIN_BOTTOM} /> : null}
-      {organize && organizeIndex >= 0 && expanded ? (
+      {organize && organizeSlot >= 0 && expanded ? (
         <NavHintLine
           key={organize.entryKey}
           icon="circleDot"
           label={organize.label}
-          center={listEntryCenter(organizeIndex)}
+          center={listEntryCenter(organizeSlot)}
           left={left}
           scrollY={listScroll}
         />
