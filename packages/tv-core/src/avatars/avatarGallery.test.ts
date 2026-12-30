@@ -11,6 +11,7 @@ import {
   avatarGalleryRows,
   avatarIdOfKey,
   avatarPickSettled,
+  avatarRowsShown,
   avatarTileKey,
   pickAvatar,
 } from "./avatarGallery";
@@ -25,6 +26,11 @@ describe("la grille de la galerie", () => {
     rows.slice(0, -1).forEach((row, index) => expect(row).toHaveLength(index === AVATAR_GALLERY_LATER_ROW ? AVATAR_GALLERY_COLUMNS - 1 : AVATAR_GALLERY_COLUMNS));
     expect(rows[0].map((character) => character.id)).toEqual(["mistigri", "huit", "bulle", "licorne", "plaid"]);
     expect(rows[AVATAR_GALLERY_LATER_ROW].at(-1)?.id).toBe("frankie");
+  });
+
+  it("s'ouvre sur trois lignes ; la suite paraît quand on atteint la troisième", () => {
+    expect([0, 1, 2, 5].map((reached) => avatarRowsShown(reached, 8))).toEqual([3, 3, 8, 8]);
+    expect(avatarRowsShown(0, 2)).toBe(2);
   });
 
   it("une clé par personnage, relue sans ambiguïté", () => {

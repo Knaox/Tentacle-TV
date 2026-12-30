@@ -8,11 +8,10 @@ import { initialOf, profileStops } from "./profileColors";
 /**
  * Le rond d'un profil : son portrait Jellyfin quand il en a un, sinon son
  * initiale blanche sur le dégradé de sa couleur. Un portrait absent (404) ou
- * injoignable laisse la place à l'initiale, jamais à un cercle vide ; tant qu'il
- * se charge, le rond est à sa couleur. Chacun porte son arrondi : rien n'est
- * rogné. Un échec se retente UNE fois, un peu plus tard : un proxy
- * lent au moment de l'ouverture ne doit pas garder la photo cachée tant que
- * l'écran reste monté.
+ * injoignable laisse la place à l'initiale, jamais à un cercle vide. L'image
+ * porte son arrondi, sans fond ni cadre qui la rogne. Un échec se retente UNE
+ * fois, un peu plus tard : un proxy lent au moment de l'ouverture ne doit pas
+ * garder la photo cachée tant que l'écran reste monté.
  */
 export const ProfileAvatar = memo(function ProfileAvatar({ name, color, uri, size }: {
   name: string;
@@ -50,7 +49,7 @@ export const ProfileAvatar = memo(function ProfileAvatar({ name, color, uri, siz
         <Image
           key={attempt}
           source={{ uri }}
-          style={[styles.photo, { width: size, height: size, borderRadius: size / 2, backgroundColor: initial ? undefined : from }]}
+          style={[styles.photo, { width: size, height: size, borderRadius: size / 2 }]}
           fadeDuration={0}
           onError={() => setFailed((current) => ({ uri, attempts: current?.uri === uri ? current.attempts + 1 : 1 }))}
         />

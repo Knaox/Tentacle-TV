@@ -58,10 +58,13 @@ export const ProfileName = memo(function ProfileName({ model, count, lit, width,
   const small = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, 1 - grown.value)) }));
   return (
     <Animated.View style={[styles.place, { width: room }, place]}>
-      <Animated.Text style={[styles.name, lineOf(size), large]} numberOfLines={1} allowFontScaling={false}>{model.name}</Animated.Text>
-      {cut ? (
-        <Animated.Text style={[styles.name, styles.cut, lineOf(quiet), { width: cut, left: (room - cut) / 2 }, small]} numberOfLines={1} allowFontScaling={false}>{model.name}</Animated.Text>
-      ) : null}
+      {/* Les deux tailles d'un nom coupé partagent leur pied, au-dessus de ce qui suit. */}
+      <View style={styles.names}>
+        <Animated.Text style={[styles.name, lineOf(size), large]} numberOfLines={1} allowFontScaling={false}>{model.name}</Animated.Text>
+        {cut ? (
+          <Animated.Text style={[styles.name, styles.cut, lineOf(quiet), { width: cut, left: (room - cut) / 2 }, small]} numberOfLines={1} allowFontScaling={false}>{model.name}</Animated.Text>
+        ) : null}
+      </View>
       <Fitted narrow={narrow} grown={grown}><Facts model={model} hint={hint} /></Fitted>
     </Animated.View>
   );
@@ -98,6 +101,7 @@ function Fact({ lock = false, text, color = "#fff" }: { lock?: boolean; text: st
 
 const styles = StyleSheet.create({
   place: { position: "absolute", left: 0, bottom: 74, alignItems: "center" },
+  names: { alignSelf: "stretch" },
   name: { color: "#fff", textAlign: "center", alignSelf: "stretch" },
   cut: { position: "absolute", bottom: 0, alignSelf: "auto" },
   fact: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, height: 39.8 },

@@ -23,6 +23,7 @@ import { ParentalView } from "../../../src/redesign/screens/parental/ParentalVie
 import { ManageProfilesView, type ManageViewModel } from "../../../src/redesign/screens/profiles/ManageProfilesView";
 import { ProfilesView, type ProfilesViewModel } from "../../../src/redesign/screens/profiles/ProfilesView";
 import { benchProfiles, gallery, invite, manageList, manageSheet, parental, picker, pinPad } from "../data/profilesModels";
+import { demoImage } from "../data/demo/demoData";
 import type { BenchScene } from "./types";
 
 /**
@@ -49,12 +50,16 @@ const manage = (id: string, label: string, model: () => ManageViewModel, focusKe
   render: () => <ManageProfilesView model={model()} />,
 });
 
+/** Des images un peu plus lourdes que la photo de 1080 que l'app demande à Jellyfin (`AVATAR_SOURCE_PX`) ; les personnages du banc n'en font que 512. */
+const PHOTOS = ["cam3", "spring", "cosmos", "cosmos2", "tos", "sprite"];
+
 export const PROFILES_SCENES: BenchScene[] = [
   profiles("cinq", "Qui regarde ? — cinq profils", () => picker(5), [profileTileKey(0), profileTileKey(2), profileTileKey(3), PROFILES_STAY_KEY, PROFILES_MANAGE_KEY]),
   profiles("un", "Qui regarde ? — un seul profil", () => picker(1), [profileTileKey(0)]),
   profiles("deux", "Qui regarde ? — deux profils", () => picker(2, { remember: true }), [profileTileKey(1)]),
   profiles("six", "Qui regarde ? — six profils, un nom long, un refus", () => picker(6, { notice: "Ce profil n'est plus disponible sur cette TV." }), [profileTileKey(5), profileTileKey(4)]),
   profiles("nom-tres-long", "Qui regarde ? — un prénom très long, désigné puis non", () => picker(6, { profiles: [...benchProfiles().slice(0, 5), { ...benchProfiles()[5], name: "Marie-Antoinette de Saint-Exupéry" }] }), [profileTileKey(5), profileTileKey(0)]),
+  profiles("photos", "Qui regarde ? — six vraies photos, en grand : le pire cas du rendu", () => picker(6, { profiles: benchProfiles().map((profile, index) => ({ ...profile, avatarUri: demoImage(PHOTOS[index]) })) }), [profileTileKey(0), profileTileKey(3)]),
   profiles("haut", "Qui regarde ? — le focus en haut", () => picker(5, { entry: null }), [PROFILES_MANAGE_KEY, PROFILES_STAY_KEY]),
   profiles("retenu", "Qui regarde ? — « Ne plus proposer » est coché", () => picker(5, { remember: true }), [profileTileKey(0)]),
   profiles("entree", "L'entrée dans un profil", () => picker(5, { entering: { index: 1, label: "Ouverture de Malo…" } }), [profileTileKey(1)]),

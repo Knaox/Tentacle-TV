@@ -46,7 +46,7 @@ export const CodeStep = memo(function CodeStep({ code, origin, language, onNewCo
     <JoinColumn>
       <Rise index={0}>
         {words.kicker ? <Text style={[styles.kicker, { color: skin.key }]}>{t(words.kicker)}</Text> : null}
-        <DisplayTitle max={124} width={JOIN_WIDTH} lines={2}>{t(words.title)}</DisplayTitle>
+        <DisplayTitle max={124} width={JOIN_WIDTH} lines={2} style={styles.title}>{t(words.title)}</DisplayTitle>
       </Rise>
       <Rise index={1} style={styles.gestures}>
         <Gesture rank={1} title={t("tvScanCamera")} hint={t("tvScanCameraHint")} />
@@ -124,6 +124,7 @@ function Path({ places }: { places: string[] }) {
 
 const styles = StyleSheet.create({
   kicker: raised({ ...fonts.bold, fontSize: 30, lineHeight: 42.6, marginBottom: 10 }),
+  title: { marginTop: -1, marginBottom: 1 },
   gestures: { marginTop: 39, marginBottom: 1, gap: 22 },
   gesture: { flexDirection: "row", alignItems: "center", gap: 26, height: 85 },
   rank: { width: 70, height: 70, borderRadius: 35, borderCurve: "circular", alignItems: "center", justifyContent: "center" },
