@@ -2,6 +2,7 @@
 // commandes (un `verify` suivant repart en quelques secondes) : faux backend,
 // Metro (sur le checkout servi : la référence ou le dossier courant), serveur
 // et agent XCUITest d'atv-remote, démon CDP. `down` les arrête.
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -144,6 +145,18 @@ export function ensureCdpd(ctx, target) {
 }
 
 /**
+ * XCUITest FILME l'écran tout le long du test et garde le film dans le simulateur quand le test est coupé :
+ * un agent, c'est un seul test de plusieurs heures. Vécu le 30/12/2026 : 26 Go en une journée de recette, et
+ * 79 Go chez un pilote resté seul pendant une coupure. Rien n'est filmé, rien n'est gardé.
+ */
+function withoutRecording(xctestrun) {
+  for (const [key, value] of [["PreferredScreenCaptureFormat", "screenshots"], ["SystemAttachmentLifetime", "keepNever"]]) {
+    if (capture("plutil", ["-extract", `AgentUITests.${key}`, "raw", xctestrun])?.trim() !== value) execFileSync("plutil", ["-replace", `AgentUITests.${key}`, "-string", value, xctestrun]);
+  }
+  return xctestrun;
+}
+
+/**
  * L'agent compilé une fois par version de ses sources et de Xcode (cache de
  * la machine) : pour le simulateur sans signature, pour l'appareil signé par
  * l'équipe du compte (profil créé au premier build).
@@ -154,7 +167,7 @@ export async function agentProducts({ physical = false } = {}) {
   hash.update(capture("xcodebuild", ["-version"]) ?? "");
   const dir = path.join(CACHE_DIR, physical ? "agent-device" : "agent", hash.digest("hex").slice(0, 12));
   const find = () => fs.existsSync(path.join(dir, "Build/Products")) && fs.readdirSync(path.join(dir, "Build/Products")).find((f) => f.endsWith(".xctestrun"));
-  if (find()) return path.join(dir, "Build/Products", find());
+  if (find()) return withoutRecording(path.join(dir, "Build/Products", find()));
   await withLock(`agent-${physical ? "device-" : ""}${path.basename(dir)}`, async () => {
     if (find()) return;
     step("Agent XCUITest", `compilation pour ${physical ? "l'Apple TV physique" : "le simulateur"} (une fois pour toute la machine)`);
@@ -164,7 +177,7 @@ export async function agentProducts({ physical = false } = {}) {
     fs.writeFileSync(path.join(dir, "build.log"), out ?? "échec");
     if (!find()) throw new BenchError(`compilation de l'agent en échec — ${path.join(dir, "build.log")}`);
   });
-  return path.join(dir, "Build/Products", find());
+  return withoutRecording(path.join(dir, "Build/Products", find()));
 }
 
 /**
