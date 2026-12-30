@@ -6,19 +6,24 @@ import { TV_STAGE } from "@tentacle-tv/theme";
 import { blurHashOf, posterUriOf } from "../cards/cardArtwork";
 import { FOCUS_ZOOM, imagePixels } from "../cards/imagePixels";
 import { useCardModelFactory } from "../cards/cardModels";
+import { TOP_PORTRAIT } from "../../redesign/screens/search/searchViewModel";
 import { skinOfArtwork } from "../../redesign/skin/artworkSkin";
 import { metaOf } from "../hero/heroModel";
 import type { SearchModelSources } from "./searchModels";
 
-/** Un portrait de la rangée « Personnes », à l'échelle de l'interface
- *  (`imagePixels` : net sur une Apple TV 4K, à sa taille sur Android TV). */
-const PORTRAIT_HEIGHT = imagePixels(TV_STAGE.card.person.size, FOCUS_ZOOM);
+/** Un portrait, à l'échelle de l'interface (`imagePixels` : net sur une Apple
+ *  TV 4K, à sa taille sur Android TV) — par sa LARGEUR : l'image est en 2:3 et
+ *  remplit un cercle, demandée par la hauteur elle s'y étirait. */
+const PORTRAIT_WIDTH = {
+  row: imagePixels(TV_STAGE.card.person.size, FOCUS_ZOOM),
+  top: imagePixels(TOP_PORTRAIT),
+} as const;
 
 /**
  * Ce que le modèle de la recherche tire de l'app : les cartes et la lumière
  * du socle, la ligne d'identité du héros, les adresses d'images du client
- * Jellyfin. Un résultat du moteur est
- * un sous-ensemble de `MediaItem` : il se lit tel quel.
+ * Jellyfin. Un résultat du moteur est un sous-ensemble de `MediaItem` : il se
+ * lit tel quel.
  */
 export function useSearchSources(t: TFunction): SearchModelSources {
   const client = useJellyfinClient();
@@ -35,8 +40,8 @@ export function useSearchSources(t: TFunction): SearchModelSources {
         const hash = blurHashOf(item, "Primary") ?? blurHashOf(item, "Backdrop");
         return hash ? skinOfArtwork(hash) : undefined;
       },
-      portrait: (person) =>
-        person.imageTag ? client.getImageUrl(person.id, "Primary", { height: PORTRAIT_HEIGHT, tag: person.imageTag, quality: 85 }) : undefined,
+      portrait: (person, place) =>
+        person.imageTag ? client.getImageUrl(person.id, "Primary", { width: PORTRAIT_WIDTH[place], tag: person.imageTag, quality: 85 }) : undefined,
     }),
     [t, client, factory],
   );

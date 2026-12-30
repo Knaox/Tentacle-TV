@@ -123,7 +123,7 @@ export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
           <EmptyState
             title={noResults.title}
             message={noResults.message}
-            primary={{ label: noResults.actionLabel, icon: "refresh", onPress: onClearAll }}
+            action={{ label: noResults.actionLabel, icon: "refresh", onPress: onClearAll }}
           />
         </FocusGroup>
       ) : null,

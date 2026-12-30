@@ -1,5 +1,5 @@
 import { memo, useCallback } from "react";
-import { LIST_ROW, ListRow } from "../../list/ListRow";
+import { ListRow } from "../../list/ListRow";
 
 /**
  * Une ligne d'une liste de choix : LA ligne de l'app (`ListRow`). Une CASE
@@ -12,25 +12,17 @@ export interface OptionRowProps {
   detail?: string;
   selected: boolean;
   mode: "check" | "radio";
-  /** Sans effet : la ligne prend la largeur du volet. Reste accepté pour les appels d'avant. */
-  width?: number;
   minHeight?: number;
   focusKey?: string;
-  onPress?: () => void;
   /** L'option que la ligne représente, rendue à `onSelect` : un gestionnaire
    *  STABLE pour toute la liste, au lieu d'une fermeture neuve par ligne à
    *  chaque rendu — une coche ne redessine que les lignes qui changent. */
-  value?: string;
+  value: string;
   onSelect?: (value: string) => void;
 }
 
-export const OPTION_ROW_HEIGHT = LIST_ROW.minHeight;
-
-export const OptionRow = memo(function OptionRow({ label, detail, selected, mode, minHeight, focusKey, value, onSelect, onPress }: OptionRowProps) {
-  const select = useCallback(() => {
-    if (onSelect && value !== undefined) onSelect(value);
-    else onPress?.();
-  }, [value, onSelect, onPress]);
+export const OptionRow = memo(function OptionRow({ label, detail, selected, mode, minHeight, focusKey, value, onSelect }: OptionRowProps) {
+  const select = useCallback(() => onSelect?.(value), [value, onSelect]);
   const single = mode === "radio" && selected;
   return (
     <ListRow
@@ -42,7 +34,7 @@ export const OptionRow = memo(function OptionRow({ label, detail, selected, mode
       checked={mode === "check" ? selected : undefined}
       minHeight={minHeight}
       accessibilityLabel={label}
-      onPress={onSelect || onPress ? select : undefined}
+      onPress={onSelect ? select : undefined}
     />
   );
 });

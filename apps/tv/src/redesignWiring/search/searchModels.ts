@@ -53,7 +53,8 @@ export interface SearchModelSources {
   poster: (item: MediaItem) => string | undefined;
   /** Sa couleur, quand la réponse porte l'empreinte de son affiche. */
   skin: (item: MediaItem) => Skin | undefined;
-  portrait: (person: { id: string; imageTag: string | null }) => string | undefined;
+  /** `place` : la rangée, ou la grande ligne du meilleur résultat. */
+  portrait: (person: { id: string; imageTag: string | null }, place: "row" | "top") => string | undefined;
 }
 
 export function searchInputLabels(t: TFunction): SearchInputLabels {
@@ -104,7 +105,7 @@ function topOf(src: SearchModelSources, top: SearchTopHit): SearchTopModel {
       kind: "person",
       id: top.hit.id,
       name: top.hit.name,
-      imageUri: src.portrait(top.hit),
+      imageUri: src.portrait(top.hit, "top"),
       initials: initials(top.hit.name),
       detail: personMeta(t, top.hit),
       action: t("search:filmography"),
@@ -143,7 +144,7 @@ function titleCard(src: SearchModelSources, hit: SearchItemHit): CardModel {
 const personOf = (src: SearchModelSources, person: SearchPersonHit): SearchPersonModel => ({
   id: person.id,
   name: person.name,
-  imageUri: src.portrait(person),
+  imageUri: src.portrait(person, "row"),
   initials: initials(person.name),
   detail: personMeta(src.t, person),
 });
