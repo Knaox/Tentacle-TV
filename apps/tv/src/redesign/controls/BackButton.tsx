@@ -4,8 +4,8 @@ import { TV_STAGE } from "@tentacle-tv/theme";
 import { RoundButton } from "./RoundButton";
 
 /**
- * LE bouton Retour de la refonte, le seul : une croix sur un rond de verre,
- * qui devient blanc au focus et dit « Retour » sous lui. Il remplace toute
+ * LE bouton Retour de la refonte, le seul : une croix sur un rond, qui
+ * devient blanc au focus et dit « Retour » sous lui. Il remplace toute
  * pilule « Retour », tout « Fermer » — écrans, lecteur, panneaux : un seul
  * dessin, une seule taille, un seul libellé (`common:back`).
  *

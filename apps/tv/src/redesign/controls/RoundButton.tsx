@@ -4,15 +4,18 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusTarget } from "../focus/FocusTarget";
 import { useFocusProgress } from "../focus/useFocusProgress";
-import { pressScale, usePressProgress } from "../motion/pressProgress";
-import { GlassSurface } from "../glass/GlassSurface";
 import { Icon, type IconName } from "../icons/Icon";
-import { colors, fonts } from "../theme/tokens";
+import { pressScale, usePressProgress } from "../motion/pressProgress";
+import { focusScale } from "../render/focusScale";
+import { FOCUS_INK, FOCUS_WHITE } from "../skin/skin";
+import { useSkin } from "../skin/SkinProvider";
+import { fonts } from "../theme/tokens";
 
 /**
- * Le bouton rond de verre : Ma liste, favori, vu, note. Son libellé s'écrit
+ * Le bouton rond : Ma liste, favori, vu, note. Le remplissage de la peau au
+ * repos, un aplat BLANC et un signe sombre au focus. Son libellé s'écrit
  * DESSOUS, et ne paraît qu'au focus — un rond ne dit pas ce qu'il fait.
- * `active` : l'état est posé (pictogramme rose plein).
+ * `active` : l'état est posé (le dessin plein, à la couleur vive).
  */
 
 export interface RoundButtonProps {
@@ -36,7 +39,7 @@ export const RoundButton = memo(function RoundButton({
   label,
   active = false,
   activeIcon,
-  size = 68,
+  size = 76,
   focusKey,
   onPress,
   onLongPress,
@@ -56,28 +59,26 @@ export const RoundButton = memo(function RoundButton({
   );
 });
 
+const LIFT = focusScale(TV_STAGE.focus.buttonScale) - 1;
+/** Le signe, dans son rond (30 × 1,2 pour 76). */
+const GLYPH = 36 / 76;
+
 function Round({ focused, icon, active, size, label }: { focused: boolean; icon: IconName; active: boolean; size: number; label: string }) {
+  const skin = useSkin();
   const p = useFocusProgress(focused);
   const press = usePressProgress();
-  const lift = useAnimatedStyle(() => ({
-    transform: [{ scale: (1 + (TV_STAGE.focus.buttonScale + 0.04 - 1) * p.value) * pressScale(press ? press.value : 0) }],
-  }));
-  const whiteLayer = useAnimatedStyle(() => ({ opacity: p.value }));
+  const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + LIFT * p.value) * pressScale(press ? press.value : 0) }] }));
   const caption = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: 6 * (1 - p.value) }] }));
-  const idle = active ? colors.accent : colors.text;
+  const color = focused ? FOCUS_INK : active ? skin.key : skin.ink;
   return (
     <View style={styles.column}>
-      <Animated.View style={[{ width: size, height: size }, lift]}>
-        <GlassSurface radius={size / 2} tone="clear" style={StyleSheet.absoluteFill} />
-        <View style={styles.center}>
-          <Icon name={icon} size={size * 0.42} color={idle} strokeWidth={2.2} />
-        </View>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.center, { borderRadius: size / 2, backgroundColor: colors.ctaBg }, whiteLayer]}>
-          <Icon name={icon} size={size * 0.42} color={active ? colors.accentDeep : colors.ctaFg} strokeWidth={2.4} />
-        </Animated.View>
+      <Animated.View
+        style={[styles.center, { width: size, height: size, borderRadius: size / 2, backgroundColor: focused ? FOCUS_WHITE : skin.fill2 }, lift]}
+      >
+        <Icon name={icon} size={Math.round(size * GLYPH)} color={color} filled={active} />
       </Animated.View>
       <Animated.View style={[styles.captionBox, caption]}>
-        <Text style={styles.caption} numberOfLines={1}>{label}</Text>
+        <Text style={[styles.caption, { color: skin.ink }]} numberOfLines={1}>{label}</Text>
       </Animated.View>
     </View>
   );
@@ -85,7 +86,7 @@ function Round({ focused, icon, active, size, label }: { focused: boolean; icon:
 
 const styles = StyleSheet.create({
   column: { alignItems: "center" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  captionBox: { position: "absolute", top: "100%", marginTop: 14, width: 260, alignItems: "center" },
-  caption: { ...fonts.semibold, fontSize: 22, color: colors.text },
+  center: { alignItems: "center", justifyContent: "center" },
+  captionBox: { position: "absolute", top: "100%", marginTop: 14, width: 300, alignItems: "center" },
+  caption: { ...fonts.semibold, fontSize: 24 },
 });
