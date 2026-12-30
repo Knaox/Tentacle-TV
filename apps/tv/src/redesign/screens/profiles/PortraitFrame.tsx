@@ -90,16 +90,18 @@ function Layer({ present, still, children }: {
   still: boolean;
   children: ReactNode;
 }) {
-  const instant = useInstant();
+  // Lu au moment où un portrait passe devant, jamais suivi : l'ouverture qui se retire ne rejoue rien.
+  const instant = useRef(false);
+  instant.current = useInstant();
   const waits = useRef(still);
   const p = useSharedValue(1);
   useLayoutEffect(() => {
-    const skip = waits.current || instant;
+    const skip = waits.current || instant.current;
     waits.current = false;
     if (skip || !present) return;
     p.value = 0;
     p.value = withSpring(1, PAGE);
-  }, [present, instant, p]);
+  }, [present, p]);
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, 0.2 + 0.8 * p.value), transform: [{ scale: 1.09 - 0.09 * p.value }] }));
   return <Animated.View pointerEvents="none" needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
 }
