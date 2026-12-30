@@ -761,7 +761,7 @@ le reste des §§ 4 à 13 vaut : sauts, maintien, pavé, décompte, gardes, minu
   s'y dessine, OK n'y fait rien.
 - **Volet des pistes d'une vidéo sans audio** : l'entrée est la piste de sous-titres retenue (`sheetEntryKey` prend la première liste
   qui a des options).
-- **Fin d'un épisode** : BAS mène aux étoiles (`end:rate`), qui ouvrent la note de la fiche. S'y engager arrête le décompte de la suite
+- **Fin d'un épisode** : BAS mène aux étoiles (`end:rate`), qui ouvrent le volet de l'épisode (« Maintenir OK »), sur sa note ; « Lire » y relance l'épisode. S'y engager arrête le décompte de la suite
   (`cancelNextCountdown`, le geste du web) : elle reste proposée, elle ne part plus toute seule.
 - **« Baisser la qualité »** paraît dès qu'un palier existe dessous, quelle que soit la cause de l'arrêt.
 - **Bande-annonce** : la barre (`trailer:timeline`), puis UNE rangée : `trailer:playpause`, `trailer:subtitles`, `trailer:quality`,

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   recoMarkerItem,
@@ -64,6 +64,9 @@ export interface CardActions {
 
 export function useCardActions(target: CardSheetTarget, { onLeave }: CardActionsOptions = {}): CardActions {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  // Depuis le lecteur (la fin d'un épisode), lire REMPLACE la lecture en cours :
+  // y « naviguer » ne ferait que rester sur la même page.
+  const inPlayer = useRoute().name === "Player";
   const { openTitle } = useOpenDetail();
   const variant = sheetVariant(target);
   const libraryId = sheetLibraryId(target);
@@ -114,9 +117,10 @@ export function useCardActions(target: CardSheetTarget, { onLeave }: CardActions
     // même clé de cache ; rien à lire (série terminée entre-temps) → la fiche.
     const itemId = play?.itemId ?? (await resolvePlay(face));
     onLeave?.();
-    if (itemId) navigation.navigate("Player", { itemId });
+    if (itemId && inPlayer) navigation.replace("Player", { itemId });
+    else if (itemId) navigation.navigate("Player", { itemId });
     else openTitle(face);
-  }, [play?.itemId, resolvePlay, face, onLeave, navigation, openTitle]);
+  }, [play?.itemId, resolvePlay, face, onLeave, navigation, inPlayer, openTitle]);
 
   // Une recommandation porte sa clé ; un titre de la bibliothèque, celle de l'identité de sa note.
   const recoKey = target.kind === "reco" ? target.item.key : recoKeyOf(rating.identity);

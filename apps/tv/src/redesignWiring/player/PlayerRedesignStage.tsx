@@ -72,8 +72,8 @@ export function PlayerRedesignStage(props: PlayerRedesignStageProps) {
     stillWatchingEntry: chrome.stillWatchingEntry,
   });
 
-  // Noter l'épisode qu'on vient de voir : le panneau de la note, celui de la
-  // fiche. S'y engager arrête le décompte de la suite, comme sur le web : elle
+  // Noter l'épisode qu'on vient de voir : son volet, celui de l'appui
+  // maintenu, ouvert sur l'échelle de la note. S'y engager arrête le décompte de la suite, comme sur le web : elle
   // reste proposée, elle ne part plus toute seule.
   const [rating, setRating] = useState(false);
   const { item, onRatingEngage } = props;
@@ -98,7 +98,7 @@ export function PlayerRedesignStage(props: PlayerRedesignStageProps) {
           <PlayerChromeView {...chrome.view} onPanelExited={focus.onPanelExited} onRateEpisode={openRating} />
         </PlayerFocusStateProvider>
       </FocusBindingProvider>
-      {rating && item ? <ActionSheetRedesign target={{ kind: "media", item, variant: "landscape" }} mode="rate" onClose={closeRating} /> : null}
+      {rating && item ? <ActionSheetRedesign target={{ kind: "media", item, variant: "landscape" }} onClose={closeRating} /> : null}
     </View>
   );
 }

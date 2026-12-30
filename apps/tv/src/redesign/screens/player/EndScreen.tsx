@@ -92,7 +92,7 @@ function Stars({ focused, score }: { focused: boolean; score: number }) {
   return (
     <Animated.View style={[styles.stars, { backgroundColor: focused ? FOCUS_WHITE : skin.fill2 }, lift]}>
       {/* Sur le blanc du focus, une étoile vide s'écrit à l'encre : à sa teinte de repos, elle disparaîtrait. */}
-      <RatingStars score={score} size={55} gap={10} fill={skin.key} outline={focused ? alpha(FOCUS_INK, 0.16) : skin.fill2} />
+      <RatingStars score={score} empty={focused ? alpha(FOCUS_INK, 0.16) : undefined} />
     </Animated.View>
   );
 }
