@@ -11,6 +11,7 @@ import { useExit, useMotion } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
 import { GRAPHITE_SKIN } from "../../skin/skin";
 import { SkinProvider, useSkin } from "../../skin/SkinProvider";
+import { DisplayTitle } from "../../text/DisplayTitle";
 import { colors, scrim, text } from "../../theme/tokens";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
 import { SeekFlash } from "../player/SeekFlash";
@@ -84,6 +85,8 @@ export interface TrailerViewProps {
   onPanelExited?: () => void;
 }
 
+/** La colonne des titres d'un écran sans image à lire : deux lignes équilibrées. */
+const TITLE_WIDTH = 1240;
 const NO_TOOLS: TrailerTools = { subtitles: false, quality: false };
 
 /** Tout s'y lit sur le graphite du lecteur : la couleur du titre reste à sa fiche. */
@@ -96,7 +99,7 @@ export const TrailerView = memo(function TrailerView(props: TrailerViewProps) {
 });
 
 function TrailerScreen(props: TrailerViewProps) {
-  const { bg, ink, ink2 } = useSkin();
+  const { bg, ink2 } = useSkin();
   const { state, title, backdropUri, video, chromeShown = true, waiting = false, unavailableReason = "youtube", panel } = props;
   const { t } = useTranslation("common");
   const playing = state === "playing";
@@ -165,14 +168,14 @@ function TrailerScreen(props: TrailerViewProps) {
         <View pointerEvents="none" style={styles.center}>
           <ActivitySpinner size="large" color={colors.text} style={styles.spinner} />
           <Text style={[text.small, { color: ink2 }]}>{t("trailer")}</Text>
-          <Text style={[text.d2, styles.centered, { color: ink }]} numberOfLines={2}>{title}</Text>
+          <DisplayTitle width={TITLE_WIDTH} max={62} center style={styles.titleGap}>{title}</DisplayTitle>
         </View>
       ) : null}
 
       {state === "unavailable" ? (
         <View pointerEvents="none" style={styles.unavailable}>
           <Text style={[text.small, { color: ink2 }]}>{t("trailer")}</Text>
-          <Text style={[text.d1, { color: ink }]} numberOfLines={2}>{title}</Text>
+          <DisplayTitle width={TITLE_WIDTH} max={116}>{title}</DisplayTitle>
           <Text style={[text.body, styles.reason, { color: ink2 }]}>{t(unavailableReason === "unsupported" ? "trailerUnavailableTv" : "trailerUnavailableYoutube")}</Text>
         </View>
       ) : null}
@@ -214,7 +217,7 @@ const styles = StyleSheet.create({
   // La roue de l'attente, sur un disque sombre : lisible sur une image claire.
   waitBadge: { width: 128, height: 128, borderRadius: 64, alignItems: "center", justifyContent: "center", backgroundColor: scrim(0.55) },
   waitSpinner: { transform: [{ scale: 1.6 }] },
-  centered: { textAlign: "center", marginTop: 6 },
+  titleGap: { marginTop: 10 },
   // Ce qui ne se lira pas : le titre et la raison, au pied, comme l'habillage d'une lecture.
   unavailable: { position: "absolute", left: TV_STAGE.safe.x, right: TV_STAGE.safe.x, bottom: 96, gap: 14, maxWidth: 1240 },
   reason: { maxWidth: 1000 },

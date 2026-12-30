@@ -72,14 +72,14 @@ export const RequestsPanelView = memo(function RequestsPanelView(props: Requests
 
 function Page({ title, subtitle, items, emptyText, loadingText, onClose, closing = false, onClosed }: RequestsPanelViewProps) {
   const { t } = useTranslation("requests");
-  const { bg, ink, ink2 } = useSkin();
+  const { bg, ink, ink2, ink3 } = useSkin();
   const { rise, veil } = usePageMotion(closing, onClosed);
   const rows = useLeavingItems(items, { leavingMs: LEAVING_MS, arrivedMs: ARRIVED_MS });
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const onFocused = useCallback((key: string) => setFocusedKey(key), []);
   const shown = (rows.find((row) => row.item.key === focusedKey) ?? rows[0])?.item;
   const empty = items !== null && rows.length === 0;
-  const line = items === null ? loadingText : empty ? emptyText : [subtitle, t("panelNote")].filter(Boolean).join(". ");
+  const line = items === null ? loadingText : empty ? emptyText : t("panelNote");
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: bg }, veil]} />
@@ -97,7 +97,10 @@ function Page({ title, subtitle, items, emptyText, loadingText, onClose, closing
           <BackButton focusKey={REQUESTS_CLOSE_KEY} onPress={onClose} />
         </View>
         <View style={styles.column}>
-          <Text style={[text.d1, { color: ink }]} numberOfLines={1}>{title}</Text>
+          <View style={styles.heading}>
+            <Text style={[text.d1, { color: ink }]} numberOfLines={1}>{title}</Text>
+            {subtitle && !empty ? <Text style={[text.body, { color: ink3 }]} numberOfLines={1}>{subtitle}</Text> : null}
+          </View>
           <Text style={[styles.note, { color: ink2 }]} numberOfLines={2}>{line}</Text>
           {rows.length > 0 ? (
             <ScrollView style={styles.list} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
@@ -132,9 +135,11 @@ function usePageMotion(closing: boolean, onClosed?: () => void) {
 const styles = StyleSheet.create({
   poster: { position: "absolute", right: POSTER.right, top: POSTER.top, width: POSTER.width, height: POSTER.height, justifyContent: "center" },
   back: { position: "absolute", left: LEFT, top: BACK_TOP },
-  column: { position: "absolute", left: LEFT, top: 172, width: COLUMN },
+  // Sous la croix et son « Retour ».
+  column: { position: "absolute", left: LEFT, top: 188, width: COLUMN },
+  heading: { flexDirection: "row", alignItems: "baseline", gap: 28 },
   note: { ...text.body, marginTop: 14 },
   // Les lignes commencent sur la colonne du titre : leur blanc déborde à gauche.
-  list: { maxHeight: LIST_MAX, marginTop: 30, marginLeft: -10 },
+  list: { maxHeight: LIST_MAX, marginTop: 26, marginLeft: -10 },
   rows: { gap: ROW_GAP },
 });

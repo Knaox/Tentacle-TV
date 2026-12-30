@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useJellyfinClient, useSearchBrowse, type SearchBrowseTarget } from "@tentacle-tv/api-client";
-import { initials, personMeta, type MediaItem } from "@tentacle-tv/shared";
+import { initials, matchReason, personMeta, type MediaItem } from "@tentacle-tv/shared";
 import { browseEntryKey } from "@tentacle-tv/tv-core";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import type { RootStackParamList } from "../../navigation/types";
@@ -50,6 +50,15 @@ export function BrowseRedesign({ kind, id, name }: Params) {
   const items = useMemo(() => (data?.items ?? []).map((hit) => hit.item as unknown as MediaItem), [data]);
   const grid = usePosterGrid(items);
   const person = kind === "person";
+  // La grille s'ouvre sur sa première ligne, l'en-tête au-dessus : la zone d'aperçu dit donc chez qui l'on est,
+  // au-dessus de chaque titre (la note de focus d'une carte).
+  const cards = useMemo(() => {
+    const matches = new Map((data?.items ?? []).map((hit) => [hit.item.Id, hit.match]));
+    return grid.cards.map((card) => {
+      const match = matches.get(card.id);
+      return { ...card, focusNote: (match && matchReason(t, match)) || name };
+    });
+  }, [grid.cards, data, name, t]);
 
   const goBack = useCallback(() => navigation.goBack(), [navigation]);
   const retry = useCallback(() => void refetch(), [refetch]);
@@ -91,7 +100,7 @@ export function BrowseRedesign({ kind, id, name }: Params) {
           meta={meta}
           portraitUri={portraitUri}
           initials={person ? initials(name) : undefined}
-          cards={grid.cards}
+          cards={cards}
           palette={grid.palette}
           ambient={grid.ambient}
           loading={loading}

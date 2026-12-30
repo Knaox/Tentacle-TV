@@ -9,6 +9,7 @@ import { FocusTarget } from "../../focus/FocusTarget";
 import { usePresence } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
 import { useSkin } from "../../skin/SkinProvider";
+import { DisplayTitle } from "../../text/DisplayTitle";
 import { scrim, text } from "../../theme/tokens";
 import { OsdTimeline, TIMELINE_ROW, TIMELINE_WIDTH } from "../player/OsdTimeline";
 import { TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY } from "@tentacle-tv/tv-core";
@@ -48,6 +49,8 @@ export interface TrailerChromeLabels {
 }
 
 const SAFE = TV_STAGE.safe;
+/** Ce que les deux pilules laissent au titre. */
+const TITLE_WIDTH = 1140;
 const SCRIM_HEIGHT = 540;
 /** Le voile du lecteur : le noir du graphite, du bas jusqu'à la mi-hauteur. */
 const VEIL = [scrim(0), scrim(0.62), scrim(0.94)];
@@ -88,7 +91,7 @@ export const TrailerChrome = memo(function TrailerChrome({
   /** OK sur la barre : montrer le chrome, puis la pause (« OK puis OK »). */
   onPressTimeline?: () => void;
 }) {
-  const { ink, ink2 } = useSkin();
+  const { ink2 } = useSkin();
   const faded = useAnimatedStyle(() => ({ opacity: lit.value }));
   const veil = useAnimatedStyle(() => ({ opacity: timelineLit.value }));
   const floored = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, timelineLit.value) }));
@@ -100,7 +103,7 @@ export const TrailerChrome = memo(function TrailerChrome({
       <View style={styles.row} pointerEvents="box-none">
         <Animated.View pointerEvents="none" style={[styles.caption, faded]}>
           <Text style={[text.small, { color: ink2 }]}>{labels.kicker}</Text>
-          <Text style={[text.d2, styles.title, { color: ink }]} numberOfLines={2}>{title}</Text>
+          <DisplayTitle width={TITLE_WIDTH} max={62} style={styles.title}>{title}</DisplayTitle>
         </Animated.View>
         <Tools tools={tools} labels={labels} shown={controlsShown} onOpenSubtitles={onOpenSubtitles} onOpenQuality={onOpenQuality} />
       </View>
@@ -155,7 +158,7 @@ const styles = StyleSheet.create({
     gap: 48,
   },
   caption: { flex: 1 },
-  title: { marginTop: 6 },
+  title: { marginTop: 8 },
   tools: { flexShrink: 0 },
   // Au-dessus des pilules, de leur largeur, sans les toucher (leur soulèvement au focus compris).
   toolsBridge: { position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: 18, height: 12 },

@@ -28,7 +28,7 @@ import { useArrivalPercent } from "./useArrivalPercent";
  * une demande nouvelle (`fresh`) entre en fondu. Transform et opacité seulement.
  */
 
-export const ROW_HEIGHT = 140;
+export const ROW_HEIGHT = 136;
 export const ROW_GAP = 8;
 export const ROW_PITCH = ROW_HEIGHT + ROW_GAP;
 const POSTER = { width: 80, height: 120 };
