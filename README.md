@@ -46,8 +46,8 @@
 Jellyfin is a great server. Tentacle TV is a **different family of clients** for it, plus a small companion
 server that adds what a household actually asks for:
 
-- **One design on every screen.** Web, Windows, macOS, Linux, iPhone, iPad, Android, Apple TV, Android TV and LG
-  webOS share the same card model, the same actions and the same TV navigation rules.
+- **One design on every screen.** Web, Windows, macOS, Linux, iPhone, iPad, Android, Apple TV and Android TV
+  share the same card model, the same actions and the same TV navigation rules.
 - **Playback that respects the source.** Direct play first; a native mpv player on desktop (Dolby Vision, HDR10,
   Atmos passthrough), ExoPlayer on Android TV, AVPlayer on Apple TV. Each player *declares* what its engine
   decodes and the server decides what has to be transcoded — no hard-coded "H.264 + AAC" fallback.
@@ -126,8 +126,8 @@ the overview notices the restarted server on its own.
 | **Android** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + Expo |
 | **Apple TV** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native (tvOS) + AVPlayer |
 | **Android TV** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + ExoPlayer/Media3 |
-| **LG webOS** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/IPK-A50034?style=flat-square&logo=lg&logoColor=white" alt="IPK" /></a> | Web client served by your server under `/tv` |
 | **Tentacle Server (Windows)** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | Microsoft Store — [guide](docs/server/windows.md) | The Docker image's server, without Docker |
+| **LG webOS** | ![Discontinued](https://img.shields.io/badge/Discontinued-6b7280?style=flat-square) | — | No longer developed: no new versions, no fixes |
 
 <details>
 <summary>🇫🇷 Plateformes (français)</summary>
@@ -142,8 +142,8 @@ the overview notices the restarted server on its own.
 | **Android** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + Expo |
 | **Apple TV** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native (tvOS) + AVPlayer |
 | **Android TV** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + ExoPlayer/Media3 |
-| **LG webOS** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/IPK-A50034?style=flat-square&logo=lg&logoColor=white" alt="IPK" /></a> | Client web servi par votre serveur sous `/tv` |
 | **Tentacle Server (Windows)** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | Microsoft Store — [guide](docs/server/fr/windows.md) | Le serveur de l'image Docker, sans Docker |
+| **LG webOS** | ![Abandonné](https://img.shields.io/badge/Abandonn%C3%A9-6b7280?style=flat-square) | — | N'est plus développé : ni nouvelle version, ni correctif |
 
 </details>
 
@@ -174,7 +174,7 @@ the overview notices the restarted server on its own.
 
 ### Interface
 - Dark glassmorphism theme with purple → pink accents, and **Liquid Glass** on macOS 26
-- TV navigation designed for the remote: Siri Remote, Android TV remotes, LG Magic Remote
+- TV navigation designed for the remote: Siri Remote, Android TV remotes
 - 36 hand-drawn avatar characters (no AI-generated images)
 - English and French throughout
 
@@ -338,7 +338,7 @@ pnpm dev:desktop    # Desktop app (Rust, GPUI): build, then open
 pnpm check:desktop  # Rust checks: fmt, clippy, tests (engine and desktop)
 pnpm dev:mobile     # Expo app (iOS, Android)
 pnpm dev:tv         # Apple TV / Android TV app
-pnpm dev:webos      # LG webOS client
+pnpm dev:webos      # LG webOS client (discontinued)
 
 pnpm lint           # ESLint across all packages
 pnpm typecheck      # TypeScript --noEmit across all packages
@@ -367,7 +367,7 @@ apps/
   web/               React 19 + Vite 6 + Tailwind (web client)
   mobile/            Expo 52 + React Native (iPhone, iPad, Android)
   tv/                React Native for Apple TV (tvOS) and Android TV
-  tv-webos/          LG webOS shell (IPK); the client itself is a build variant of apps/web
+  tv-webos/          LG webOS shell (IPK), discontinued: kept for reference, no longer developed
   backend/           Fastify 5 + Prisma 6 + SQLite (the Tentacle server)
   server-windows/    Tentacle Server packaged for the Microsoft Store
   port-check/        External service that tests remote access from the Internet
@@ -414,7 +414,7 @@ at the root, the desktop in `apps/desktop/`); `versions.json` is the single sour
 │ Clients                  │  /api  │ Tentacle server  │        │  SQLite   │
 │ web · desktop · mobile   │───────▶│ (Fastify 5)      │───────▶│ (Prisma)  │
 │ Apple TV · Android TV    │        │ auth, family,    │        └───────────┘
-│ LG webOS                 │        │ reco, plugins,   │
+│                          │        │ reco, plugins,   │
 └────────────┬─────────────┘        │ Jellyfin proxy   │        ┌───────────┐
              │                      └────────┬─────────┘        │           │
              │   direct streaming (optional) │  admin API key   │ Jellyfin  │
