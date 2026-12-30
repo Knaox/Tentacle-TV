@@ -1848,6 +1848,8 @@ un bouton Retour en CROIX, « le même partout », « accessible sur toutes les
 fiches », et jamais focalisé en premier sur une fiche, « SAUF quand y'a que
 la possibilité de cliquer sur retour ».
 
+- *(Retirée de toutes les pages le 30/12/2026, « Mue TV » : `BackButton` et ses règles n'existent plus —
+  `docs/tv-navigation/retour-rail.md`, § 10.)*
 - **Un seul bouton** : `BackButton` (`redesign/controls/BackButton.tsx`) —
   une croix sur un rond de verre, blanc au focus, « Retour » dessous
   (`common:back`), 60 points : la croix du grand panneau, devenue LA croix.
