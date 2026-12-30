@@ -188,20 +188,19 @@ export interface CardArtworkSize {
 
 /**
  * La taille des images des cartes, par plateforme :
- * - Apple TV : de quoi rester net à l'échelle 2 d'une Apple TV 4K ;
+ * - Apple TV : les trois quarts des pixels de la dalle 4K (deux par point) —
+ *   une affiche de rangée fait 420 points, une vignette 414 ;
  * - Android TV : l'interface y est rendue en 1080p (un pixel par point — la
- *   Shield agrandit l'image entière vers la dalle 4K) : la plus grande carte,
- *   agrandie par le focus (× 1,08), et rien de plus — une vignette de 380
- *   points en fait 410, une affiche de grille (366) 395, celle d'une rangée
- *   (360) 389. Autant d'octets en moins à décoder, à garder en mémoire et à
- *   envoyer au GPU — l'envoi des textures est la part qui débordait d'une
- *   image au défilement (banc `android-perf`) —, pour une image que le GPU
- *   ne réduit plus qu'à peine : la même à l'œil, plus fine si quelque chose
- *   change.
+ *   Shield agrandit l'image entière vers la dalle 4K) : la carte à un pixel par
+ *   point, un vingtième de plus, et rien au-delà — rien n'y grossit au focus.
+ *   Autant d'octets en moins à décoder, à garder en mémoire et à envoyer au
+ *   GPU — l'envoi des textures est la part qui débordait d'une image au
+ *   défilement (banc `android-perf`).
+ * La taille « Grande » demande davantage (`cards/cardSize` `cardArtworkFor`).
  */
 const CARD_ARTWORK: Readonly<Record<RenderPlatform, CardArtworkSize>> = {
-  tvos: { landscapeWidth: 640, posterHeight: 480 },
-  androidtv: { landscapeWidth: 412, posterHeight: 400 },
+  tvos: { landscapeWidth: 640, posterHeight: 640 },
+  androidtv: { landscapeWidth: 432, posterHeight: 440 },
 };
 
 export const RENDER_PROFILES: Readonly<Record<RenderPlatform, Readonly<RenderProfile>>> = {
