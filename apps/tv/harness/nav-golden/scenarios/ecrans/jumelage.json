@@ -7,8 +7,8 @@
   "scenarios": [
     {
       "id": "jumelage-accueil",
-      "title": "Accueil du jumelage : entrée sur « Afficher le code » ; les deux actions côte à côte, la langue dessous ; Menu n'est pas pris (l'app quitterait) — on ne l'appuie pas",
-      "why": "le code du relais (croix seule action) n'est pas joué : il interrogerait le VRAI relais de jumelage — règle JU-1 éprouvée par les tests de tv-core",
+      "title": "Le QR code, premier écran : entrée sur « Nouveau code » ; les autres chemins dessous ; la langue garde son focus ; Menu n'est pas pris (l'app quitterait) — on ne l'appuie pas",
+      "why": "le code vient du relais joué par la sonde (`probe/relayStub.js`), jamais du vrai",
       "rules": [
         "JU-1",
         "JU-3"
@@ -26,33 +26,58 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "pairing:showCode",
+            "focus": "pairing:regenerate",
             "route": "PairCode"
-          }
+          },
+          "why": "l'app s'ouvre sur le QR code ; « Nouveau code » a le focus (le relais est joué par la sonde)"
         },
         {
-          "do": "right",
+          "do": "select",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "pairing:regenerate"
+          },
+          "why": "un nouveau code : le focus ne bouge pas"
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "pairing:language"
+          },
+          "why": "la ligne des autres chemins, au plus proche"
+        },
+        {
+          "do": "select",
+          "expect": {
+            "focus": "pairing:language"
+          },
+          "why": "la page se retraduit, la pastille reste"
+        },
+        {
+          "do": "select",
+          "expect": {
+            "focus": "pairing:language"
+          },
+          "why": "et revient au français"
+        },
+        {
+          "do": "left",
           "expect": {
             "focus": "pairing:manual"
           }
         },
         {
-          "do": "down",
-          "why": "la langue (relevé)"
-        },
-        {
           "do": "up",
-          "why": "retour aux actions (relevé)"
-        },
-        {
-          "do": "left",
-          "why": "relevé"
+          "expect": {
+            "focus": "pairing:regenerate"
+          },
+          "why": "la seule cible du bandeau"
         }
       ]
     },
     {
       "id": "jumelage-serveur-et-identifiants",
-      "title": "Serveur saisi à la main puis identifiants : entrée par étape, croix atteinte par HAUT, Menu recule d'une étape à chaque fois",
+      "title": "Serveur saisi à la main puis identifiants : entrée par étape, aucune croix, Menu recule d'une étape à chaque fois ; une adresse déjà écrite entre par son bouton",
       "rules": [
         "JU-1",
         "JU-2",
@@ -73,32 +98,27 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "pairing:showCode"
-          }
+            "focus": "pairing:regenerate",
+            "route": "PairCode"
+          },
+          "why": "l'app s'ouvre sur le QR code ; « Nouveau code » a le focus (le relais est joué par la sonde)"
         },
         {
-          "do": "right",
+          "do": "down",
+          "expect": {
+            "focus": "pairing:language"
+          },
+          "why": "la ligne des autres chemins, au plus proche"
+        },
+        {
+          "do": "left",
           "expect": {
             "focus": "pairing:manual"
-          },
-          "why": "les deux actions de l'accueil, côte à côte"
+          }
         },
         {
           "do": "select",
           "settleMs": 1500,
-          "expect": {
-            "focus": "pairing:url"
-          }
-        },
-        {
-          "do": "up",
-          "expect": {
-            "focus": "pairing:back"
-          },
-          "why": "la croix, libérée par le premier focus de l'étape"
-        },
-        {
-          "do": "down",
           "expect": {
             "focus": "pairing:url"
           }
@@ -115,18 +135,6 @@
             "focus": "pairing:username"
           },
           "why": "serveur vérifié : les identifiants, entrée sur l'identifiant"
-        },
-        {
-          "do": "up",
-          "expect": {
-            "focus": "pairing:back"
-          }
-        },
-        {
-          "do": "down",
-          "expect": {
-            "focus": "pairing:username"
-          }
         },
         {
           "do": "down",
@@ -151,17 +159,17 @@
           "do": "menu",
           "settleMs": 1500,
           "expect": {
-            "focus": "pairing:url"
+            "focus": "pairing:check"
           },
-          "why": "identifiants → serveur"
+          "why": "identifiants → serveur : l'adresse est écrite, l'entrée est « Vérifier le serveur »"
         },
         {
           "do": "menu",
           "settleMs": 1500,
           "expect": {
-            "focus": "pairing:showCode"
+            "focus": "pairing:regenerate"
           },
-          "why": "serveur → accueil ; un Menu de plus quitterait l'application"
+          "why": "serveur → QR code ; un Menu de plus quitterait l'application"
         }
       ]
     },
@@ -187,15 +195,23 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "pairing:showCode"
-          }
+            "focus": "pairing:regenerate",
+            "route": "PairCode"
+          },
+          "why": "l'app s'ouvre sur le QR code ; « Nouveau code » a le focus (le relais est joué par la sonde)"
         },
         {
-          "do": "right",
+          "do": "down",
+          "expect": {
+            "focus": "pairing:language"
+          },
+          "why": "la ligne des autres chemins, au plus proche"
+        },
+        {
+          "do": "left",
           "expect": {
             "focus": "pairing:manual"
-          },
-          "why": "les deux actions de l'accueil, côte à côte"
+          }
         },
         {
           "do": "select",
