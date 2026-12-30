@@ -18,6 +18,8 @@ export interface FilterPillModel {
   key: LibraryFilterKey;
   /** « Genres », « Trier par »… */
   label: string;
+  /** Le nom écrit quand la place manque (« Note » pour « Note minimum »). */
+  short?: string;
   /** La valeur courante, défaut compris (« Tous », « Titre A→Z ») ; absente
    *  pour une bascule. */
   value?: string;

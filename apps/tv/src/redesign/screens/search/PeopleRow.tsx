@@ -87,6 +87,7 @@ const styles = StyleSheet.create({
   row: { marginBottom: TV_STAGE.row.spacing - 24 },
   track: { overflow: "visible" },
   content: { paddingBottom: 24 },
-  name: { ...fonts.text[650], fontSize: 25, marginTop: 24, textAlign: "center", alignSelf: "stretch" },
+  // Sous le cadre du focus, qui déborde de l'image.
+  name: { ...fonts.text[650], fontSize: 25, marginTop: 32, textAlign: "center", alignSelf: "stretch" },
   detail: { ...fonts.text[500], fontSize: 23, marginTop: 2, textAlign: "center", alignSelf: "stretch" },
 });

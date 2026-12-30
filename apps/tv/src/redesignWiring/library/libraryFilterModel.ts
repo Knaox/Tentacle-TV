@@ -88,6 +88,7 @@ export function pillsOf(t: TFunction, f: LibraryFilterState, genres: GenreOption
     {
       key: "rating",
       label: t("common:ratingMin"),
+      short: groupModeLabel(t, "rating"),
       value: f.ratingMin != null ? ratingValue(f.ratingMin) : t("common:ratingAny"),
       active: f.ratingMin != null,
     },

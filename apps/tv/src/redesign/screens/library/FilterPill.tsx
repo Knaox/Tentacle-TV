@@ -8,10 +8,11 @@ import type { FilterPillModel } from "./libraryTypes";
  * son nom, puis sa valeur en retrait ; réglée, le voile de la couleur vive.
  *
  * `compact` — une bibliothèque a huit critères, qui doivent tenir sur une
- * rangée : un filtre au repos ne dit que son NOM (« Genres »), et réglé, sa
- * seule VALEUR (« Action +2 », « ★ 7+ ») ; le tri, son pictogramme et sa valeur
- * (« Titre A→Z »). « Ranger par » garde les deux. Le lecteur d'écran entend
- * toujours le nom et la valeur.
+ * rangée : un filtre ne dit que son NOM, réglé ou non — ce qu'il garde se lit
+ * juste dessous, dans les filtres actifs, et rien ne bouge sous le focus quand
+ * on le règle ; le tri, son pictogramme et sa valeur (« Titre A→Z ») ;
+ * « Ranger par », les deux. Le lecteur d'écran entend toujours le nom et la
+ * valeur.
  */
 
 export interface FilterPillProps {
@@ -27,7 +28,7 @@ const ORDER_ICONS: Partial<Record<FilterPillModel["key"], IconName>> = { group: 
 export const FilterPill = memo(function FilterPill({ pill, compact = false, focusKey, onPress }: FilterPillProps) {
   const { label, value, active } = pill;
   const full = !compact || pill.key === "group";
-  const spells = value !== undefined && (active || pill.key === "sort") ? value : label;
+  const spells = pill.key === "sort" && value ? value : pill.short ?? label;
   return (
     <Chip
       label={full ? label : spells}
