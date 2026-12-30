@@ -1,5 +1,5 @@
 import { memo, useCallback } from "react";
-import { type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { useFocusDressing } from "../cards/CardFocusDressing";
@@ -68,13 +68,15 @@ function Body({ active, fade, focused, label, badge, icon, rank }: NavItemProps 
   const { expanded, openness, itemWidth, labels } = useNavFrame();
   const p = useFocusProgress(focused, "fill");
   const rest = useAnimatedStyle(() => ({ opacity: REST_OPACITY + (1 - REST_OPACITY) * Math.min(1, openness.value) }));
+  // Sous le blanc posé, le dégradé s'en va : il en bordait les coins d'un filet violet.
+  const under = useAnimatedStyle(() => ({ opacity: p.value > 0.99 ? 0 : 1 }));
   const [dressed, settle] = useFocusDressing(focused);
   const face = { icon, label, badge, filled: active, width: itemWidth, rank };
   return (
     // Sans opacité de GROUPE : elle demande une surface au rendu par pictogramme, à chaque image, et la barre en a douze.
     // Rien ne s'y recouvre au repos : le dessin est le même.
     <Animated.View needsOffscreenAlphaCompositing={false} style={[{ width: itemWidth, height: ITEM }, fade]}>
-      {active ? <ActiveFill radius={NAV_RADIUS} width={itemWidth} /> : null}
+      {active ? <Animated.View style={[StyleSheet.absoluteFill, under]}><ActiveFill radius={NAV_RADIUS} width={itemWidth} /></Animated.View> : null}
       <Animated.View needsOffscreenAlphaCompositing={false} style={active ? null : rest}>
         <NavFace {...face} ink={active ? "active" : "rest"} labels={labels} />
       </Animated.View>
