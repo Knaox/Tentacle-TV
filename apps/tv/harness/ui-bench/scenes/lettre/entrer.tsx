@@ -105,7 +105,7 @@ const TROUPE: AvatarGalleryCharacter[][] = avatarGalleryRows().map((line, at) =>
 function OverHome({ children }: { children: ReactNode }) {
   return (
     <View style={styles.fill}>
-      <HomeView nav={demoNav("Home")} hero={HERO} rows={ROWS} palette={HERO.palette} />
+      <HomeView nav={demoNav("Home")} hero={HERO} rows={ROWS} />
       {children}
     </View>
   );
