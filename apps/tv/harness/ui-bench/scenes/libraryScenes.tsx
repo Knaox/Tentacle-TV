@@ -1,13 +1,15 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { isManyChoice, moviesMinutes, tvDuration } from "@tentacle-tv/tv-core";
+import { isManyChoice, moviesMinutes, rainbowOrder, toneOf, tvDuration } from "@tentacle-tv/tv-core";
 import { DEFAULT_FILTERS, type LibraryFilterState } from "../../../src/hooks/libraryCatalogParams";
+import { sampleBlurHash } from "../../../src/redesign/color/artworkPalette";
 import type { FilterSheetStack, LibraryFilterKey } from "../../../src/redesign/screens/library/libraryTypes";
 import { LibraryView } from "../../../src/redesign/screens/library/LibraryView";
 import type { StatusPanelProps } from "../../../src/redesign/screens/shared/StatusPanel";
 import { activeFilterLabels, filterMenuOf, pillsOf } from "../../../src/redesignWiring/library/libraryFilterModel";
 import { applyOption, choiceOf, clearFilters, toggleCriterion } from "../../../src/redesignWiring/library/libraryFilterSheets";
+import { posterHashOf } from "../../../src/redesignWiring/library/useColorOrder";
 import type { BenchData } from "../data/benchData";
 import { DEMO, DEMO_HERE, demoItem } from "../data/demo/demoData";
 import { filterCatalog, genresOf, libraryOf, type LibraryKind } from "../data/libraryModels";
@@ -59,9 +61,10 @@ export function LibraryScene({ data, setup }: { data: BenchData; setup: Setup })
     return empty ? [] : filterCatalog(data, lib?.id, filters);
   }, [data, lib?.id, filters, empty, setup.copies]);
   const group = filters.groupBy ?? "genre";
+  const rainbow = useMemo(() => (group === "color" ? rainbowOrder(items.map((item) => toneOf(sampleBlurHash(posterHashOf(item))))).map((at) => items[at]) : []), [items, group]);
   const wall = useMemo(
-    () => (group === "color" ? wallOf(data, t, items, { spectrum: true, image: setup.copies ? (item) => DEMO.image(item.Id.split("~")[0], "Primary") : undefined }) : null),
-    [data, t, items, group, setup.copies],
+    () => (group === "color" ? wallOf(data, t, rainbow, { spectrum: true, image: setup.copies ? (item) => DEMO.image(item.Id.split("~")[0], "Primary") : undefined }) : null),
+    [data, t, rainbow, group, setup.copies],
   );
 
   const onPressPill = useCallback((key: LibraryFilterKey) => setOpen(key === "filters" ? { menu: true, choice: null } : { menu: false, choice: key }), []);

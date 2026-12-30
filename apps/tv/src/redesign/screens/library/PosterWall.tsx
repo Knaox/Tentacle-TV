@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, type ReactElement, type ReactNode } from "react";
 import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { FlashList, type ListRenderItemInfo } from "@shopify/flash-list";
-import { GRID_END_REACHED_SCREENS, GRID_KEY_PREFIX } from "@tentacle-tv/tv-core";
+import { GRID_END_REACHED_SCREENS, GRID_KEY_PREFIX, gridIndexOf, revealOffset } from "@tentacle-tv/tv-core";
 import { useCardMetrics } from "../../cards/cardSizeMode";
+import { useForcedFocusKey } from "../../focus/focusPreview";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Rise, RiseGroup } from "../../motion/rise";
 import { mountProfile } from "../../render/mountProfile";
@@ -13,7 +14,7 @@ import { useGridSettleSignals } from "./gridSettlePort";
 import { GridSkeleton } from "./GridSkeleton";
 import { Spectrum } from "./Spectrum";
 import { useGridAhead } from "./useGridAhead";
-import { WALL, wallViewport } from "./wallLayout";
+import { WALL, WALL_LINE_REVEAL, wallViewport } from "./wallLayout";
 import { WallLine, type WallCard } from "./WallLine";
 import { WallTell } from "./WallTell";
 import type { WallToldSource } from "./wallTold";
@@ -115,6 +116,16 @@ function Lines({ cards, rainbow, columns: forced, focusPrefix = GRID_KEY_PREFIX,
     ahead?.(card);
     onFocusCard?.(card, index);
   }, [motion, ahead, onFocusCard]);
+  // Focus FIGÉ du banc : rien ne fait défiler le mur, on le pose là où le focus le mènerait.
+  const frozenKey = useForcedFocusKey();
+  useEffect(() => {
+    const index = frozenKey === null ? null : gridIndexOf(frozenKey, focusPrefix);
+    if (index === null) return;
+    const line = Math.floor(index / columns);
+    const content = WALL.padTop + lines.length * stride - GRID_GAP + WALL.padBottom;
+    const offset = revealOffset(WALL_LINE_REVEAL, { top: WALL.padTop + line * stride, height }, { viewport: wallViewport(rainbow), content, insetTop: 0, insetBottom: 0 }, 0);
+    list.current?.scrollToOffset({ offset, animated: false });
+  }, [frozenKey, focusPrefix, columns, stride, height, lines.length, rainbow]);
   const renderItem = useCallback(
     ({ item, index }: ListRenderItemInfo<Line>) => (
       <WallLine
