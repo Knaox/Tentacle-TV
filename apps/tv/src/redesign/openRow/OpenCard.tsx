@@ -105,7 +105,7 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
           </Animated.View>
         }
       >
-        {visual ? <OpenVisual card={card} metrics={metrics} open={open} watch={watch} focused={focused} okHint={okHint} /> : null}
+        {visual ? <OpenVisual card={card} metrics={metrics} open={open} watch={watch} focused={focused} okHint={okHint} hold={onLongPress !== undefined} /> : null}
       </CardShell>
     </Animated.View>
   );

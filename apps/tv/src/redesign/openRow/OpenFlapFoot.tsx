@@ -37,7 +37,7 @@ export const OpenFlapFoot = memo(function OpenFlapFoot({ card, focused, size, ok
       </View>
     );
   }
-  const said = card.progress !== undefined ? card.remaining : okHint;
+  const said = (card.progress !== undefined ? card.remaining : undefined) ?? okHint;
   return (
     <View style={styles.foot}>
       {markers.communityRating !== null ? <Score value={formatCommunityRating(markers.communityRating)} color={ink} size={size} /> : null}
