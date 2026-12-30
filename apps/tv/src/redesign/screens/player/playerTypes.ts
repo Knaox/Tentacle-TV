@@ -91,14 +91,6 @@ export interface ScrubCountdownModel {
   label: string;
   /** L'autre choix : « OK : lire ici » / « Retour : revenir à 12:34 ». */
   hint?: string;
-  /** En secondes. */
-  countdown: Countdown;
-  /** La course du décompte (tv-core `ScrubCountdownState.run`) : elle change à
-   *  chaque relance — la barre repart alors pleine, même dans la seconde affichée. */
-  run?: number;
-  /** La barre glisse, d'un seul tenant, de la relance à l'échéance ; sans, elle
-   *  se pose à la seconde (banc). */
-  live?: boolean;
 }
 
 /**

@@ -23,7 +23,7 @@ import { PLAYER, PLAYER_SKIN } from "./surfaces";
  */
 
 /** La croix, et la place de son libellé (« Retour ») qui paraît dessous. */
-const HEADER_MIN = 116;
+const HEADER_MIN = 104;
 const TITLE_LEFT = 82;
 /** Une ligne à deux étages, le cas courant. */
 const ROW_STEP = 99;
@@ -126,8 +126,9 @@ const styles = StyleSheet.create({
   titles: { flex: 1, paddingBottom: 26 },
   note: { ...fonts.text[500], fontSize: 25, lineHeight: 34, marginTop: 10, color: PLAYER.ink3 },
   heading: { ...fonts.text[600], fontSize: 23, lineHeight: 32, paddingTop: 26, paddingBottom: 8, paddingHorizontal: 26, color: PLAYER.ink3 },
-  scroll: { flex: 1 },
-  lists: { paddingBottom: 24 },
+  // Jusqu'au bord du volet : une liste qui continue ne se coupe pas dans le vide.
+  scroll: { flex: 1, marginBottom: -SIDE_PANEL.padBottom },
+  lists: { paddingBottom: SIDE_PANEL.padBottom },
   // Le bord du volet, à gauche des lignes, sans en toucher une.
   margin: { position: "absolute", left: -SIDE_PANEL.padX, top: 0, bottom: 0, width: SIDE_PANEL.padX - 4 },
 });

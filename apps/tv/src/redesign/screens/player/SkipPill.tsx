@@ -61,5 +61,5 @@ export const SkipPill = memo(function SkipPill({
 });
 
 const styles = StyleSheet.create({
-  island: { flexDirection: "row", alignItems: "center", gap: 16 },
+  island: { flexDirection: "row", alignItems: "center", gap: 22 },
 });

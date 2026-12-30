@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { CornerBox } from "./Corner";
+import { CORNER_ACTIONS, CornerBox, LEAD_WIDTH } from "./Corner";
 import type { PlayerLabels, UpNextModel } from "./playerTypes";
 import { PLAYER } from "./surfaces";
 
@@ -49,6 +49,6 @@ export const UpNextCard = memo(function UpNextCard({
 });
 
 const styles = StyleSheet.create({
-  image: { width: 240, height: 135, borderRadius: 16, overflow: "hidden", backgroundColor: PLAYER.bg3 },
-  actions: { flexDirection: "row", gap: 16 },
+  image: { width: LEAD_WIDTH, height: 135, borderRadius: 16, overflow: "hidden", backgroundColor: PLAYER.bg3 },
+  actions: CORNER_ACTIONS,
 });

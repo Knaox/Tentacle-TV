@@ -97,7 +97,10 @@ export const OsdTimeline = memo(function OsdTimeline({
   focused?: boolean;
 }) {
   const played = fractionOf(position, duration);
-  const loaded = Math.max(played, fractionOf(buffered, duration));
+  // Le chargé se compte du BORD du rond, jamais dessous : sur un film de 2 h,
+  // 30 s d'avance tiennent en 7 points, et le rond les cachait.
+  const ahead = fractionOf(buffered, duration) - played;
+  const loaded = ahead > 0 ? Math.min(1, played + ahead + (KNOB * KNOB_REST) / 2 / TIMELINE_WIDTH) : played;
   const aim = ghost != null ? fractionOf(ghost, duration) : null;
   // L'écart visé, entre la position réelle et la cible.
   const span: [number, number] | null = aim !== null ? [Math.min(played, aim), Math.max(played, aim)] : null;

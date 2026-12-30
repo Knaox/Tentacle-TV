@@ -16,9 +16,12 @@ import { PLAYER } from "./surfaces";
 /** En pause, l'heure de fin recule avec l'horloge : relue à cette cadence. */
 const CLOCK_MS = 20_000;
 
-/** « 22:14 » — l'heure où `remaining` secondes seront passées. */
+/** L'heure où `remaining` secondes seront passées, comme la dit la langue : « 22 h 14 », « 10:14 PM ». */
 export function endTimeOf(remaining: number, now: number, locale: string): string {
-  return new Date(now + remaining * 1000).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const end = new Date(now + remaining * 1000);
+  return locale.startsWith("fr")
+    ? `${end.getHours()} h ${String(end.getMinutes()).padStart(2, "0")}`
+    : end.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
 }
 
 function useClock(running: boolean): void {
@@ -61,7 +64,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "flex-end", gap: 60,
   },
   titles: { flex: 1 },
-  subtitle: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3 },
+  subtitle: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink2 },
   facts: { flexDirection: "row", alignItems: "center", gap: 22 },
-  end: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3, fontVariant: ["tabular-nums"] },
+  end: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink2, fontVariant: ["tabular-nums"] },
 });

@@ -6,7 +6,7 @@ import { BrandGradient } from "../../brand/BrandGradient";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { white } from "../../theme/tokens";
-import { CornerBox } from "./Corner";
+import { CORNER_ACTIONS, CornerBox } from "./Corner";
 import type { StillWatchingModel } from "./playerTypes";
 
 /**
@@ -84,5 +84,5 @@ function CountdownBar({ remainingMs, totalMs }: { remainingMs: number; totalMs: 
 const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: white(0.26) },
   fill: { ...StyleSheet.absoluteFillObject, borderRadius: 3, overflow: "hidden", transformOrigin: "left" },
-  actions: { flexDirection: "row", gap: 16 },
+  actions: CORNER_ACTIONS,
 });

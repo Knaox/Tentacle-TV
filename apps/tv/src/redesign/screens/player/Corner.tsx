@@ -4,7 +4,8 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { useFocusProgress } from "../../focus/useFocusProgress";
 import { useOverlayArrival } from "../../motion/useOverlayArrival";
-import { fonts, text } from "../../theme/tokens";
+import { DisplayTitle } from "../../text/DisplayTitle";
+import { fonts } from "../../theme/tokens";
 import { CORNER } from "./playerLayout";
 import { PLAYER } from "./surfaces";
 
@@ -28,6 +29,12 @@ export const Corner = memo(function Corner({ lift = 0, children }: { lift?: numb
     </Animated.View>
   );
 });
+
+const CORNER_BOX_WIDTH = 800;
+const PAD = 36;
+const HEAD_GAP = 24;
+/** La largeur de ce qui précède le titre (`lead`). */
+export const LEAD_WIDTH = 240;
 
 /**
  * L'encart du coin : un titre en condensé, ce qui se passe, une précision, et
@@ -53,7 +60,7 @@ export const CornerBox = memo(function CornerBox({ title, over, body, status, le
           {lead}
           <View style={styles.texts} accessible accessibilityLiveRegion="polite">
             {over ? <Text style={styles.over} numberOfLines={1}>{over}</Text> : null}
-            <Text style={[text.d2, styles.title]} numberOfLines={2}>{title}</Text>
+            <DisplayTitle max={62} lines={2} width={CORNER_BOX_WIDTH - 2 * PAD - (lead ? LEAD_WIDTH + HEAD_GAP : 0)}>{title}</DisplayTitle>
             {body ? <Text style={styles.body} numberOfLines={3}>{body}</Text> : null}
             {status ? <Text style={styles.status} numberOfLines={1}>{status}</Text> : null}
           </View>
@@ -64,16 +71,15 @@ export const CornerBox = memo(function CornerBox({ title, over, body, status, le
   );
 });
 
-export const CORNER_BOX_WIDTH = 800;
+/** Les gestes d'un encart : l'écart laisse passer le cadre blanc et l'agrandissement de celui qui a le focus. */
+export const CORNER_ACTIONS = { flexDirection: "row", gap: 26 } as const;
 
 const styles = StyleSheet.create({
   corner: { position: "absolute", ...CORNER },
-  box: { width: CORNER_BOX_WIDTH, padding: 36, borderRadius: 40, gap: 28, backgroundColor: PLAYER.bg1 },
-  head: { flexDirection: "row", alignItems: "center", gap: 24 },
+  box: { width: CORNER_BOX_WIDTH, padding: PAD, borderRadius: 40, gap: 28, backgroundColor: PLAYER.bg1 },
+  head: { flexDirection: "row", alignItems: "center", gap: HEAD_GAP },
   texts: { flex: 1 },
   over: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3 },
-  // Deux lignes possibles : l'interligne de la condensée, sans la marge négative d'une ligne seule.
-  title: { lineHeight: 66, marginVertical: 0 },
   body: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 8, color: PLAYER.ink2 },
   status: { ...fonts.text[500], fontSize: 25, lineHeight: 36, marginTop: 6, color: PLAYER.ink3, fontVariant: ["tabular-nums"] },
 });

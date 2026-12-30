@@ -3,7 +3,6 @@ import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
-import { BACK_BUTTON_SIZE, BACK_TOP, BackButton } from "../../controls/BackButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Presented } from "../../motion/Presented";
 import { useExit, useMotion } from "../../motion/useMotion";
@@ -18,6 +17,7 @@ import { OsdTitle } from "./OsdTitle";
 import { BufferingBadge, ErrorBanner, QualityNotice } from "./PlaybackStatus";
 import { PlaybackTrouble } from "./PlaybackTrouble";
 import type { PlaybackTroubleModel, TroubleActionKey } from "./playbackTroubleTypes";
+import { PlayerBack } from "./PlayerBack";
 import { CONTROLS_TOP, CORNER_BUTTON, CORNER_GAP, CORNER_RAISE, PLAYER_EDGE, TIMELINE_TOP } from "./playerLayout";
 import { PlayerLoading } from "./PlayerLoading";
 import type {
@@ -30,7 +30,7 @@ import { SettingsPanel } from "./SettingsPanel";
 import { SkipPill } from "./SkipPill";
 import { StillWatchingCard } from "./StillWatchingCard";
 import { SubtitleLayer } from "./SubtitleLayer";
-import { BOTTOM_SHADE, FLOATING, PLAYER_SKIN } from "./surfaces";
+import { BOTTOM_SHADE, PLAYER_SKIN } from "./surfaces";
 import { TracksPanel } from "./TracksPanel";
 import { UpNextCard } from "./UpNextCard";
 
@@ -189,9 +189,7 @@ export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChro
         <FocusGroup focusKey="player:osd" style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SHADE.height} colors={BOTTOM_SHADE.colors} locations={BOTTOM_SHADE.locations} style={styles.shade} />
           <Animated.View style={[StyleSheet.absoluteFill, topStyle]} pointerEvents="box-none">
-            <View style={styles.back}>
-              <BackButton focusKey="player:back" onPress={props.onBack} />
-            </View>
+            <PlayerBack focusKey="player:back" onPress={props.onBack} />
           </Animated.View>
           <Animated.View style={[StyleSheet.absoluteFill, bottomStyle]} pointerEvents="box-none">
             <OsdTitle
@@ -284,8 +282,6 @@ export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChro
 
 const styles = StyleSheet.create({
   shade: { top: STAGE_SIZE.height - BOTTOM_SHADE.height },
-  // Seule en haut de l'image, sans voile : la croix a son propre fond.
-  back: { position: "absolute", top: BACK_TOP, left: PLAYER_EDGE, borderRadius: BACK_BUTTON_SIZE / 2, backgroundColor: FLOATING },
   timeline: { position: "absolute", left: PLAYER_EDGE, right: PLAYER_EDGE, top: TIMELINE_TOP },
   controls: { position: "absolute", left: PLAYER_EDGE, right: PLAYER_EDGE, top: CONTROLS_TOP },
 });

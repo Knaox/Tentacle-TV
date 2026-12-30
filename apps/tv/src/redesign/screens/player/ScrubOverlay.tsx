@@ -32,7 +32,7 @@ import { BOTTOM_SHADE, FLOATING, PLAYER } from "./surfaces";
 
 const PEEK = { width: 420, height: 236, radius: 18, line: 4 };
 const TIME_ROW = 62;
-const COUNTDOWN_ROW = 52;
+const COUNTDOWN_ROW = 34;
 /** Ce que la bulle monte en paraissant. */
 const RISE = 16;
 
@@ -113,7 +113,7 @@ export const ScrubOverlay = memo(function ScrubOverlay({
 
 const styles = StyleSheet.create({
   shade: { top: STAGE_SIZE.height - BOTTOM_SHADE.height },
-  bubble: { position: "absolute", left: 0, bottom: STAGE_SIZE.height - TITLE_BOTTOM - 4, width: PEEK.width },
+  bubble: { position: "absolute", left: 0, bottom: STAGE_SIZE.height - TITLE_BOTTOM, width: PEEK.width },
   stack: { alignItems: "center" },
   // Le cerne blanc tient AUTOUR de l'image : sa largeur ne lui prend rien.
   peek: {

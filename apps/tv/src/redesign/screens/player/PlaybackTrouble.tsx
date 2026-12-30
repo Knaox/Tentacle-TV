@@ -1,13 +1,13 @@
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
-import { BACK_BUTTON_SIZE, BACK_TOP, BackButton } from "../../controls/BackButton";
+import { StyleSheet } from "react-native";
+import { BACK_BUTTON_SIZE, BACK_TOP } from "../../controls/BackButton";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Presented } from "../../motion/Presented";
 import { colors } from "../../theme/tokens";
-import { CornerBox } from "./Corner";
+import { CORNER_ACTIONS, CornerBox } from "./Corner";
 import type { PlaybackTroubleModel, TroubleActionKey, TroublePanelModel, TroublePillKey } from "./playbackTroubleTypes";
-import { PLAYER_EDGE } from "./playerLayout";
+import { PlayerBack } from "./PlayerBack";
 import { PlayerNotice } from "./PlayerNotice";
 
 /**
@@ -60,9 +60,7 @@ const Panel = memo(function Panel({ model, lift, onAction }: {
           relie au panneau, rien n'étant aligné entre eux. */}
       {model.active ? (
         <>
-          <View style={styles.back}>
-            <BackButton focusKey="trouble:back" onPress={() => onAction?.("back")} />
-          </View>
+          <PlayerBack focusKey="trouble:back" onPress={() => onAction?.("back")} />
           <FocusGroup focusKey="trouble:bridge" style={styles.bridge} />
         </>
       ) : null}
@@ -98,8 +96,7 @@ export const PlaybackTrouble = memo(function PlaybackTrouble({ model, lift = 0, 
 });
 
 const styles = StyleSheet.create({
-  back: { position: "absolute", top: BACK_TOP, left: PLAYER_EDGE },
   // Toute la largeur, sous la croix et au-dessus du panneau.
   bridge: { position: "absolute", left: 0, right: 0, top: BACK_TOP + BACK_BUTTON_SIZE + 24, height: 130 },
-  actions: { flexDirection: "row", gap: 16 },
+  actions: CORNER_ACTIONS,
 });

@@ -1,5 +1,6 @@
 import { memo, useCallback, useState } from "react";
 import { FlatList, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { SIDE_PANEL } from "../../panel/SidePanel";
 import { EPISODE_ROW_HEIGHT, EpisodeRow } from "./EpisodeRow";
 import type { EpisodeRowModel } from "./playerTypes";
 
@@ -76,7 +77,8 @@ export const EpisodeList = memo(function EpisodeList({
 });
 
 const styles = StyleSheet.create({
-  viewport: { flex: 1 },
+  // Jusqu'au bord du volet : une liste qui continue ne se coupe pas dans le vide.
+  viewport: { flex: 1, marginBottom: -SIDE_PANEL.padBottom },
   cell: { height: STRIDE },
-  list: { paddingBottom: 24 },
+  list: { paddingBottom: SIDE_PANEL.padBottom },
 });
