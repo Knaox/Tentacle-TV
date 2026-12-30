@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { forYouEntryKey, homeEntryKey } from "../focus/homeEntry";
 import { rowRevealOffset } from "../focus/burstFollow";
 import {
-  heroArtWindow, heroStripEntry, heroStripFirst, heroStripFollow, heroStripIndexOf, heroStripInView, heroStripKey, heroStripMove, heroStripShown,
+  heroArtWindow, heroStripEntry, heroStripFirst, heroStripIndexOf, heroStripInView, heroStripKey, heroStripMove, heroStripShown,
 } from "./heroStrip";
 
 describe("la bande de la scène", () => {
@@ -48,15 +48,6 @@ describe("la bande de la scène", () => {
     expect(heroStripEntry(4, 3)).toBe("hero:2");
     expect(heroStripShown(2, 5)).toBe(2);
     expect(heroStripShown(0, 0)).toBe(0);
-  });
-
-  it("de retour du lecteur, la scène suit le titre qu'on vient de lire, remonté en tête", () => {
-    expect(heroStripFollow("tos", 2, ["tos", "spring", "cam"])).toBe(0);
-    expect(heroStripFollow("spring", 0, ["tos", "spring", "cam"])).toBe(1);
-    // Fini, il a quitté la bande : celui qui prend sa place, ou le dernier.
-    expect(heroStripFollow("cam", 1, ["tos", "spring"])).toBe(1);
-    expect(heroStripFollow("cam", 4, ["tos", "spring"])).toBe(1);
-    expect(heroStripFollow(null, 0, [])).toBe(0);
   });
 });
 

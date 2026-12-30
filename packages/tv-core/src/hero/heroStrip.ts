@@ -50,16 +50,6 @@ export function heroStripShown(index: number, count: number): number {
   return Math.max(0, Math.min(index, count - 1));
 }
 
-/**
- * La bande change (une lecture finie remonte en tête, un titre s'en va) : la
- * scène et le focus SUIVENT leur titre, à sa nouvelle place. Le titre parti, la
- * place reste, ramenée dans la bande.
- */
-export function heroStripFollow(shownId: string | null, index: number, ids: readonly string[]): number {
-  const moved = shownId === null ? -1 : ids.indexOf(shownId);
-  return moved >= 0 ? moved : heroStripShown(index, ids.length);
-}
-
 /** Ce que la bande montre d'un coup : cinq vignettes, toute la largeur du contenu. */
 export const HERO_STRIP_VISIBLE = HERO_MAX_ITEMS;
 
