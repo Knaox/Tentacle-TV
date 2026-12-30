@@ -108,4 +108,12 @@ export default {
   // of an episode thumbnail (« EPISODE 3 · 24MIN »).
   detailYourScoreValue: "Your rating: {{score}}/10",
   episodeNumber: "Episode {{number}}",
+  // Le générique de la fiche TV, composé comme une affiche : « un film de Joe Wright ».
+  credits: "Credits",
+  creditFilmBy: "a film by",
+  creditSeriesBy: "a series by",
+  creditWriter: "written by",
+  creditProducer: "produced by",
+  creditComposer: "music by",
+  creditStudio: "studio",
 } as const;

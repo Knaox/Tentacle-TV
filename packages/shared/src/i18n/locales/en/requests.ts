@@ -47,4 +47,6 @@ export default {
   seasonInLibrary: "In your library",
   seasonToRequest: "To request",
   seasonsSubmitIdle: "Request",
+  // The TV « My requests » page, after the count.
+  panelNote: "The poster gets its colours back as the title arrives.",
 };
