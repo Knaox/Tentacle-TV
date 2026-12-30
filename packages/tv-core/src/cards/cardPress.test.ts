@@ -17,9 +17,16 @@ describe("cardPressOf — ce que fait OK sur une carte", () => {
     expect(cardPressOf({ surface: "homeRow", row: "reco", absent: true })).toBe("request");
   });
 
-  it("la bannière, UNE cible : un titre de la bibliothèque ouvre sa fiche, un titre absent se demande", () => {
+  it("« Déjà vu » : l'épisode se lit, le film ouvre sa fiche", () => {
+    expect(cardPressOf({ surface: "homeRow", row: "watched", film: false })).toBe("play");
+    expect(cardPressOf({ surface: "homeRow", row: "watched", film: true })).toBe("detail");
+    // Un film à reprendre, lui, se reprend.
+    expect(cardPressOf({ surface: "homeRow", row: "resume", film: true })).toBe("play");
+  });
+
+  it("la scène : une reprise se lit, une suggestion ouvre sa fiche, un titre absent se demande", () => {
+    expect(cardPressOf({ surface: "hero", fromResume: true })).toBe("play");
     expect(cardPressOf({ surface: "hero", fromResume: false })).toBe("detail");
-    expect(cardPressOf({ surface: "hero", fromResume: true })).toBe("detail");
     expect(cardPressOf({ surface: "hero", fromResume: false, reco: true })).toBe("detail");
     expect(cardPressOf({ surface: "hero", fromResume: false, absent: true, reco: true })).toBe("request");
   });

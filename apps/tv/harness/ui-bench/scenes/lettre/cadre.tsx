@@ -16,7 +16,7 @@ function Rail({ menu = false }: { menu?: boolean }) {
   const nav = demoNav("Home", { expanded: true, heldKey: menu ? "Recommendations" : null });
   return (
     <View style={styles.fill}>
-      <HomeView nav={nav} hero={HERO} rows={ROWS} palette={HERO.palette} />
+      <HomeView nav={nav} hero={HERO} rows={ROWS} />
       {menu ? <NavEntryMenu items={DEMO_NAV_MENU} /> : null}
     </View>
   );

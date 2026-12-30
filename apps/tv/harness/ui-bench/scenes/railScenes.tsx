@@ -42,7 +42,7 @@ function RailSceneBody({ data, libraries, expanded, requests, family }: RailScen
   const rows = useMemo(() => rowsOf(data), [data]);
   const hero = useMemo(() => {
     const items = heroItems(data);
-    return items[0] ? heroOf(data, items[0], t("common:resumeWatching"), { index: 0, count: items.length }) : null;
+    return items[0] ? heroOf(data, items[0], { items }) : null;
   }, [data]);
   return (
     <View style={styles.fill}>
@@ -50,7 +50,7 @@ function RailSceneBody({ data, libraries, expanded, requests, family }: RailScen
         nav={nav}
         hero={hero}
         rows={rows}
-        palette={hero?.palette ?? { glows: ["#3a3f5c", "#5c4a2e", "#6b4a3a"], deep: "#0d0b0f" }}
+       
       />
     </View>
   );

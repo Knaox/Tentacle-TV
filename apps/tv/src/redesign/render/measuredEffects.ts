@@ -30,11 +30,7 @@ export type MeasuredEffect =
   /** le mouvement de la refonte (ressorts, fondus de Reanimated) */
   | "motion"
   /** le fondu entre deux pages */
-  | "pageFade"
-  /** la rotation du héros (fondu de l'image, du halo, du texte, toutes les
-   *  8 s). Aucune bande-annonce ne se lit d'elle-même dans l'app (relevé du
-   *  07/10) : rien d'autre à couper de ce côté. */
-  | "heroRotation";
+  | "pageFade";
 
 const native = NativeModules.TentaclePerf as { effectsOff?: string } | undefined;
 const OFF: ReadonlySet<string> = new Set((native?.effectsOff ?? "").split(",").filter(Boolean));

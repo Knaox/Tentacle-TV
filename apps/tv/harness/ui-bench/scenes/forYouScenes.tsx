@@ -1,29 +1,24 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { i18n } from "@tentacle-tv/shared";
-import { tvRecoHero, tvRecoNotice, tvRecoShelves } from "@tentacle-tv/tv-core";
-import type { CardModel } from "../../../src/redesign/cards/cardTypes";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../../src/redesign/color/artworkPalette";
-import { useForcedFocusKey } from "../../../src/redesign/focus/focusPreview";
+import { i18n, type MediaItem } from "@tentacle-tv/shared";
+import {
+  timeBudgetEnd, timeBudgetFits, timeBudgetPicks, timeBudgetShare, timeBudgetText, tvRecoNotice, tvRecoScene, tvRecoShelves,
+} from "@tentacle-tv/tv-core";
 import { ForYouView, type ForYouShelfModel, type ForYouViewProps } from "../../../src/redesign/screens/forYou/ForYouView";
+import type { TimeBudgetModel } from "../../../src/redesign/screens/forYou/TimeBudget";
+import { recoLeadOf } from "../../../src/redesignWiring/reco/recoLead";
 import type { BenchData } from "../data/benchData";
 import {
-  capturedRecoPage,
-  recoFilterOf,
-  recoHeroOf,
-  recoPageAs,
-  recoPageExplorationFirst,
-  recoPageFiltered,
-  recoShelvesOf,
-  recoShelvesWithAbsentOf,
+  capturedRecoPage, recoFilterOf, recoPageAs, recoPageExplorationFirst, recoPageFiltered, recoSceneOf, recoShelvesOf, recoShelvesWithAbsentOf,
   type RecoPageModel,
 } from "../data/forYouModels";
-import { navOf } from "../data/screenModels";
+import { cardOf } from "../data/models";
+import { heroOf, navOf } from "../data/screenModels";
 import type { BenchScene } from "./types";
 
 /**
- * « Pour vous », sur la VRAIE page de recommandations du compte : le héros et
- * les étagères de `tvRecoHero` / `tvRecoShelves` (tv-core), leurs titres et
+ * « Pour vous », sur la VRAIE page de recommandations du compte : la scène et
+ * les étagères de `tvRecoScene` / `tvRecoShelves` (tv-core), leurs titres et
  * leurs raisons par l'api-client. Les états que le compte n'a pas —
  * désactivé, à froid, en préparation, vide, filtre de plateformes, rangée
  * « exploration » en tête — sont des copies de cette page, dites « exemple ».
@@ -35,6 +30,7 @@ type Variant = "default" | "absent" | "filter" | "discovery" | "disabled" | "col
 const EXAMPLE_FILTER = [8, 337];
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
+const tReco = (key: string, options?: Record<string, unknown>) => i18n.t(`reco:${key}`, options) as string;
 
 function pageOf(data: BenchData, variant: Variant): RecoPageModel | null {
   const page = capturedRecoPage(data);
@@ -56,9 +52,25 @@ function pageOf(data: BenchData, variant: Variant): RecoPageModel | null {
   }
 }
 
-function modelOf(data: BenchData, variant: Variant, lang: string): Omit<ForYouViewProps, "palette"> & { lang: string } {
+/** « Combien de temps avez-vous ? » sur ces titres, à cette heure (minutes depuis minuit). */
+export function timeModelOf(data: BenchData, items: readonly MediaItem[], minutes: number, now: number): TimeBudgetModel {
+  const picks = timeBudgetPicks({ reco: items });
+  const fits = timeBudgetFits(picks, minutes);
+  return {
+    title: t("mueDiscover:timeTitle"),
+    hint: t("mueDiscover:timeHint"),
+    time: timeBudgetText(minutes),
+    share: timeBudgetShare(minutes),
+    ends: t("mueDiscover:timeEnd", { time: timeBudgetEnd(now, minutes) }),
+    count: t("mueDiscover:timeCount", { count: fits }),
+    picks: picks.map(({ id, item }) => ({ id, title: item.Name ?? "", posterUri: cardOf(data, item).posterUri })),
+    fits,
+  };
+}
+
+function modelOf(data: BenchData, variant: Variant, index: number): ForYouViewProps {
   const nav = navOf(data, "Recommendations");
-  const base = { lang, nav, hero: null, shelves: [] as ForYouShelfModel[] };
+  const base = { nav, hero: null, shelves: [] as ForYouShelfModel[] };
   if (variant === "loading") return { ...base, status: { kind: "loading", title: t("common:loading") } };
   if (variant === "error") {
     return {
@@ -67,49 +79,37 @@ function modelOf(data: BenchData, variant: Variant, lang: string): Omit<ForYouVi
     };
   }
   const page = pageOf(data, variant);
-  const heroItem = tvRecoHero(page ?? undefined);
+  const scene = tvRecoScene(page ?? undefined);
+  const titles = recoSceneOf(data, scene);
   const external = variant === "absent";
-  const shelves = tvRecoShelves(page ?? undefined, { hero: heroItem, external });
+  const shelves = tvRecoShelves(page ?? undefined, { scene, external });
   const notice = tvRecoNotice(page ?? undefined, shelves);
-  const hero = heroItem ? recoHeroOf(data, heroItem) : null;
   if (notice === "preparing") {
     return { ...base, status: { kind: "loading", title: t("reco:tvPreparingTitle"), message: t("reco:generatingHint") } };
   }
-  if (!page || (shelves.length === 0 && !hero)) {
+  if (!page || (shelves.length === 0 && titles.length === 0)) {
     return { ...base, status: { kind: "empty", title: t("reco:tvEmptyTitle"), message: t("reco:tvEmpty") } };
   }
+  const shown = titles[Math.min(index, titles.length - 1)];
   return {
     ...base,
-    hero,
+    hero: shown ? heroOf(data, shown.item, { items: titles.map((title) => title.item), reason: recoLeadOf(shown.reco, tReco, i18n.language) ?? "", press: "detail" }) : null,
+    time: timeModelOf(data, data.list("movies", 60), 100, 20 * 60 + 34),
     shelves: external ? recoShelvesWithAbsentOf(data, shelves) : recoShelvesOf(data, shelves),
     notice: notice === "disabled" ? { kind: "disabled", text: t("reco:tvDisabledHint") } : notice === "cold" ? { kind: "cold", text: t("reco:tvColdHint") } : null,
     filter: variant === "filter" ? recoFilterOf(EXAMPLE_FILTER) : null,
   };
 }
 
-/** La carte à clé figée (`${étagère}:${index}` — une étagère peut porter des « : »). */
-function forcedCard(shelves: ForYouShelfModel[], forced: string | null): CardModel | null {
-  if (!forced) return null;
-  const cut = forced.lastIndexOf(":");
-  const shelf = shelves.find((s) => s.key === forced.slice(0, cut));
-  return shelf?.cards[Number(forced.slice(cut + 1))] ?? null;
-}
+const NOTHING = () => undefined;
 
 function ForYouScene({ data, variant }: { data: BenchData; variant: Variant }) {
   // La langue du banc : les textes se retraduisent quand elle change.
-  const { i18n: i18next } = useTranslation();
-  const lang = i18next.language;
-  const { lang: _lang, ...model } = useMemo(() => modelOf(data, variant, lang), [data, variant, lang]);
-  const [focusedPalette, setFocusedPalette] = useState<ArtworkPalette | null>(null);
-  const forced = useForcedFocusKey();
-  const onFocusCard = useCallback((_shelf: string, card: CardModel) => card.palette && setFocusedPalette(card.palette), []);
-  const palette =
-    forcedCard(model.shelves, forced)?.palette ??
-    (forced ? null : focusedPalette) ??
-    model.hero?.palette ??
-    model.shelves[0]?.cards[0]?.palette ??
-    NEUTRAL_PALETTE;
-  return <ForYouView {...model} palette={palette} onFocusCard={onFocusCard} />;
+  const lang = useTranslation().i18n.language;
+  const [index, setIndex] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `lang` : les textes se relisent dans i18n
+  const model = useMemo(() => modelOf(data, variant, index), [data, variant, index, lang]);
+  return <ForYouView {...model} onPressHero={setIndex} onLongPressHero={NOTHING} onLongPressCard={useCallback(NOTHING, [])} />;
 }
 
 const scene = (id: string, label: string, variant: Variant, focusKeys: string[] = []): BenchScene => ({
@@ -122,7 +122,7 @@ const scene = (id: string, label: string, variant: Variant, focusKeys: string[] 
 });
 
 export const FOR_YOU_SCENES: BenchScene[] = [
-  scene("defaut", "Héros et étagères (page réelle)", "default", ["hero:primary", "forYou:0", "forYou:3", "inLibrary:1"]),
+  scene("defaut", "Scène, temps et étagères (page réelle)", "default", ["hero:primary", "hero:3", "time:slider", "timePick:4", "forYou:0", "forYou:3", "inLibrary:1"]),
   scene("a-demander", "Titres hors bibliothèque, à demander (garde Vigie ouverte)", "absent", ["forYou:0", "forYou:1", "forYou:2"]),
   scene("filtre", "Filtre de plateformes (exemple)", "filter", ["filter:remove", "forYou:0"]),
   scene("decouverte", "Découverte en tête (exemple)", "discovery", ["exploration:0", "exploration:2"]),

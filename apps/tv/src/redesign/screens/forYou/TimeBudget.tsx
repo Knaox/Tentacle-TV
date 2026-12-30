@@ -1,0 +1,187 @@
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { Image, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { TV_STAGE } from "@tentacle-tv/theme";
+import { openRowReveal, timeBudgetFirstShown } from "@tentacle-tv/tv-core";
+import { CardFrame } from "../../cards/CardFrame";
+import { CardShell } from "../../cards/CardShell";
+import { MissingArt } from "../../cards/MediaCard";
+import { useCardFocused } from "../../cards/useCardFocused";
+import { ProgressBar } from "../../controls/ProgressBar";
+import { FocusSection } from "../../focus/FocusSection";
+import { FocusTarget } from "../../focus/FocusTarget";
+import { useOpenPageAnchor } from "../../openRow/OpenCardPage";
+import { PassedSection, useSectionFocus } from "../../openRow/pageSections";
+import { RowHeader } from "../../rows/RowHeader";
+import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
+import { useSkin } from "../../skin/SkinProvider";
+import { DisplayTitle } from "../../text/DisplayTitle";
+import { fonts } from "../../theme/tokens";
+
+/**
+ * « COMBIEN DE TEMPS AVEZ-VOUS ? » (artefact « Mue TV », `reco`, `timed`) : une
+ * glissière — UNE cible, que GAUCHE et DROITE règlent (tv-core `input/stepper`,
+ * tenus par l'intégration) — et, dessous, les affiches du plus court au plus
+ * long : celles qui tiennent dans la soirée restent allumées, les autres
+ * s'éteignent. Les deux forment UNE section de la page : elles se posent
+ * ensemble à l'ancrage.
+ *
+ * Clés de focus : `time:slider`, `timePick:<index>`. Sections : `section:time`,
+ * `section:timePick`.
+ */
+export const TIME_SLIDER_KEY = "time:slider";
+export const TIME_SECTION_KEY = "section:time";
+export const TIME_PICK_ROW = "timePick";
+
+export interface TimeBudgetModel {
+  title: string;
+  hint: string;
+  /** « 1 h 40 », « 3 h 50 et + ». */
+  time: string;
+  /** La part de la barre remplie, 0 à 1. */
+  share: number;
+  /** « Fini à 6 h 29 ». */
+  ends: string;
+  /** « 13 titres possibles ». */
+  count: string;
+  picks: readonly TimePickModel[];
+  /** Combien tiennent : les premiers. */
+  fits: number;
+}
+
+export interface TimePickModel {
+  id: string;
+  title: string;
+  posterUri?: string;
+}
+
+const LEFT = TV_STAGE.contentLeft;
+const WIDTH = 1920 - LEFT - TV_STAGE.safe.x;
+const SLIDER = { height: 132, radius: 26, padX: 26, gap: 40, time: 290, words: 270, bar: 12 } as const;
+const POSTER = { width: 124, height: 186, radius: 12, gap: 16, top: 26, off: 0.16 } as const;
+const STEP = POSTER.width + POSTER.gap;
+/** Les affiches qu'on voit d'un coup, la dernière coupée par le bord. */
+const VISIBLE = Math.ceil((1920 - LEFT) / STEP);
+const ROW_GAP = 58;
+/** La hauteur de la section, écart d'après compris. */
+export const TIME_BUDGET_HEIGHT = 72 + SLIDER.height + POSTER.top + POSTER.height + ROW_GAP;
+
+export const TimeBudget = memo(function TimeBudget({ model, rank, onLayout, onPressPick, onLongPressPick }: {
+  model: TimeBudgetModel;
+  rank: number;
+  onLayout?: (event: LayoutChangeEvent) => void;
+  onPressPick?: (index: number) => void;
+  onLongPressPick?: (index: number) => void;
+}) {
+  const reveal = openRowReveal(useOpenPageAnchor());
+  const onFocus = useSectionFocus(rank);
+  return (
+    <FocusSection reveal={reveal} style={styles.section} onLayout={onLayout}>
+      <PassedSection rank={rank}>
+        <RowHeader title={model.title} note={model.hint} inset={LEFT} />
+        <FocusSection focusKey={TIME_SECTION_KEY} style={styles.inset}>
+          <Slider model={model} onFocus={onFocus} />
+        </FocusSection>
+        <FocusSection focusKey={`section:${TIME_PICK_ROW}`} rowReveal style={styles.posters}>
+          <Posters picks={model.picks} fits={model.fits} onFocus={onFocus} onPress={onPressPick} onLongPress={onLongPressPick} />
+        </FocusSection>
+      </PassedSection>
+    </FocusSection>
+  );
+});
+
+const NOTHING = () => undefined;
+
+function Slider({ model, onFocus }: { model: TimeBudgetModel; onFocus: (focusKey: string) => void }) {
+  const skin = useSkin();
+  const focusChange = useCallback((focused: boolean) => {
+    if (focused) onFocus(TIME_SLIDER_KEY);
+  }, [onFocus]);
+  return (
+    <FocusTarget focusKey={TIME_SLIDER_KEY} form="row" onPress={NOTHING} onFocusChange={focusChange} accessibilityLabel={`${model.title} ${model.time}. ${model.ends}, ${model.count}`}>
+      {(focused) => (
+        <View style={[styles.slider, { backgroundColor: focused ? FOCUS_WHITE : skin.fill }]}>
+          <DisplayTitle width={SLIDER.time} max={84} lines={1} color={focused ? FOCUS_INK : skin.ink}>{model.time}</DisplayTitle>
+          <ProgressBar value={model.share} height={SLIDER.bar} onWhite={focused} style={styles.bar} />
+          <View style={styles.words}>
+            <Text style={[styles.ends, { color: focused ? FOCUS_INK : skin.ink }]} numberOfLines={1}>{model.ends}</Text>
+            <Text style={[styles.count, { color: focused ? FOCUS_INK_SOFT : skin.ink3 }]} numberOfLines={1}>{model.count}</Text>
+          </View>
+        </View>
+      )}
+    </FocusTarget>
+  );
+}
+
+/** Les affiches. La rangée ne suit le temps que lorsque les titres allumés ne tiennent plus à l'écran. */
+const Posters = memo(function Posters({ picks, fits, onFocus, onPress, onLongPress }: {
+  picks: readonly TimePickModel[];
+  fits: number;
+  onFocus: (focusKey: string) => void;
+  onPress?: (index: number) => void;
+  onLongPress?: (index: number) => void;
+}) {
+  const track = useRef<ScrollView>(null);
+  const first = timeBudgetFirstShown(fits, picks.length, VISIBLE);
+  const shownFirst = useRef(0);
+  useEffect(() => {
+    if (first === shownFirst.current) return;
+    shownFirst.current = first;
+    track.current?.scrollTo({ x: first * STEP, animated: true });
+  }, [first]);
+  return (
+    <ScrollView ref={track} horizontal showsHorizontalScrollIndicator={false} style={styles.track} contentContainerStyle={styles.line}>
+      {picks.map((pick, index) => (
+        <Poster key={pick.id} pick={pick} index={index} off={index >= fits} onFocus={onFocus} onPress={onPress} onLongPress={onLongPress} />
+      ))}
+    </ScrollView>
+  );
+});
+
+const Poster = memo(function Poster({ pick, index, off, onFocus, onPress, onLongPress }: {
+  pick: TimePickModel;
+  index: number;
+  off: boolean;
+  onFocus: (focusKey: string) => void;
+  onPress?: (index: number) => void;
+  onLongPress?: (index: number) => void;
+}) {
+  const focusKey = `${TIME_PICK_ROW}:${index}`;
+  const focusChange = useCallback((focused: boolean) => {
+    if (focused) onFocus(focusKey);
+  }, [onFocus, focusKey]);
+  const { focused, onTargetFocusChange } = useCardFocused(focusKey, focusChange);
+  const press = useCallback(() => onPress?.(index), [onPress, index]);
+  const longPress = useCallback(() => onLongPress?.(index), [onLongPress, index]);
+  // Éteinte, l'image seule : le cadre blanc du focus reste entier.
+  const face = useMemo(() => ({ ...StyleSheet.absoluteFillObject, opacity: off ? POSTER.off : 1 }), [off]);
+  return (
+    <CardShell
+      focusKey={focusKey}
+      width={POSTER.width}
+      frameHeight={POSTER.height}
+      front={focused}
+      onPress={onPress ? press : undefined}
+      onLongPress={onLongPress ? longPress : undefined}
+      onTargetFocusChange={onTargetFocusChange}
+      accessibilityLabel={pick.title}
+      frame={
+        <CardFrame width={POSTER.width} height={POSTER.height} radius={POSTER.radius} focused={focused} bare={off}>
+          {pick.posterUri ? <Image source={{ uri: pick.posterUri }} style={face} resizeMode="cover" fadeDuration={0} /> : <View style={face}><MissingArt title={pick.title} /></View>}
+        </CardFrame>
+      }
+    />
+  );
+});
+
+const styles = StyleSheet.create({
+  section: { height: TIME_BUDGET_HEIGHT },
+  inset: { paddingLeft: LEFT },
+  slider: { width: WIDTH, height: SLIDER.height, borderRadius: SLIDER.radius, paddingHorizontal: SLIDER.padX, flexDirection: "row", alignItems: "center", gap: SLIDER.gap },
+  bar: { flex: 1 },
+  words: { width: SLIDER.words, alignItems: "flex-end" },
+  ends: { ...fonts.semibold, fontSize: 28, lineHeight: 40 },
+  count: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 2 },
+  posters: { marginTop: POSTER.top },
+  track: { overflow: "visible", flexGrow: 0 },
+  line: { gap: POSTER.gap, paddingLeft: LEFT, paddingRight: TV_STAGE.safe.x },
+});

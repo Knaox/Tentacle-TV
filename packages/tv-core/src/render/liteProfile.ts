@@ -37,7 +37,6 @@ export const LITE_PROFILE: Readonly<RenderProfile> = {
   glass: "flat",
   gradients: "twoStop",
   pageTransition: "cut",
-  heroDelayFactor: 1.5,
   heroTextSwap: false,
 };
 

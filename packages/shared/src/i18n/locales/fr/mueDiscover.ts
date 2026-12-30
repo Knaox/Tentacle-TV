@@ -13,6 +13,8 @@ export default {
   timeSlider: "Temps disponible",
   timeAll: "Tous les films",
   timeMore: "et plus",
+  // Le bout de la glissière du téléviseur : « 3 h 50 et + ».
+  timePlus: "et +",
   timeWhole: "Toute la soirée",
   hour: "{{hours}} h",
   hours: "{{hours}} h {{minutes}}",

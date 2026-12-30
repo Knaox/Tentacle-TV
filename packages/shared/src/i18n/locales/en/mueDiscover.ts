@@ -13,6 +13,8 @@ export default {
   timeSlider: "Time available",
   timeAll: "All movies",
   timeMore: "or more",
+  // The end of the TV slider: “3 h 50 or more”.
+  timePlus: "or more",
   timeWhole: "All evening",
   hour: "{{hours}} h",
   hours: "{{hours}} h {{minutes}}",

@@ -2,7 +2,6 @@ import { TV_STAGE } from "@tentacle-tv/theme";
 import { PREVIEW_ZONE_HEIGHT, PREVIEW_ZONE_MEDIA, PREVIEW_ZONE_MEDIA_LEFT, PREVIEW_ZONE_TEXT } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../cards/cardTypes";
 import type { ArtworkPalette } from "../color/artworkPalette";
-import type { HeroModel } from "../hero/heroTypes";
 import type { MetaItem } from "../hero/MetaLine";
 
 /**
@@ -72,20 +71,5 @@ export function zoneModelOfCard(card: CardModel, details: PreviewZoneDetails | n
     meta,
     synopsis: details?.synopsis ?? card.absent?.overview,
     palette: card.palette,
-  };
-}
-
-/** Le héros de l'Accueil : il porte déjà tout. */
-export function zoneModelOfHero(hero: HeroModel): PreviewZoneModel {
-  return {
-    key: `hero:${hero.id}`,
-    title: hero.title,
-    logoUri: hero.logoUri,
-    backdropUri: hero.backdropUri,
-    kicker: hero.kicker,
-    reason: hero.reason,
-    meta: hero.meta,
-    synopsis: hero.synopsis,
-    palette: hero.palette,
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tvDuration, tvRating, tvRuntime, tvTimeLeft } from "./facts";
+import { tvDuration, tvEpisodeCode, tvRating, tvRuntime, tvTimeLeft } from "./facts";
 
 const MINUTE = 60 * 10_000_000;
 
@@ -30,5 +30,11 @@ describe("les mots d'un titre", () => {
     expect(tvRating(8.1, "fr")).toBe("8,1");
     expect(tvRating(7, "fr-FR")).toBe("7,0");
     expect(tvRating(7.04, "en")).toBe("7.0");
+  });
+
+  it("le repère d'un épisode", () => {
+    expect(tvEpisodeCode(1, 2, "fr")).toBe("S1 · É2");
+    expect(tvEpisodeCode(1, 2, "en-GB")).toBe("S1 · E2");
+    expect(tvEpisodeCode(null, 4, "fr")).toBe("S? · É4");
   });
 });
