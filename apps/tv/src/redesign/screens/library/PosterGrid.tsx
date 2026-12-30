@@ -4,9 +4,9 @@ import { FlashList, type ListRenderItemInfo } from "@shopify/flash-list";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { GRID_END_REACHED_SCREENS, GRID_KEY_PREFIX, belowZoneBottomRoom } from "@tentacle-tv/tv-core";
 import { useCardMetrics } from "../../cards/cardSizeMode";
-import { MEDIA_CARD_CAPTION_HEIGHT } from "../../cards/MediaCard";
 import type { CardModel } from "../../cards/cardTypes";
 import { GridLine, type GridLineModel } from "./GridLine";
+import { GRID_GAP, lineHeight, lineStride, posterWidth } from "./gridGeometry";
 import { createGridMotion } from "./gridMotion";
 import { useGridPreviewWarm } from "./gridPreviewWarm";
 import { useGridSettleSignals } from "./gridSettlePort";
@@ -18,9 +18,9 @@ import { BelowZonePage } from "../../rows/BelowZonePage";
 
 /**
  * La grille d'affiches des pages de catalogue — bibliothèque, Ma liste,
- * Favoris, Parcourir, une collection : de grandes affiches 2:3, cinq ou six par ligne, leur
- * légende dessous. Au focus, l'affiche grandit depuis son centre (la légende
- * ne bouge pas) ; rien au centre de l'image.
+ * Favoris, Parcourir, une collection : un mur d'affiches 2:3, sans légende —
+ * ce que l'on vise se lit en haut, dans la zone fixe. Au focus, le cadre
+ * blanc ; aucune affiche ne change de place.
  *
  * L'en-tête de la page vit DANS la liste (`header`) et reste monté quand la
  * grille se vide : filtrer à zéro ne démonte pas la pastille qu'on vient
@@ -67,25 +67,12 @@ export interface PosterGridProps {
   onEndReached?: () => void;
 }
 
-/** La colonne de contenu : après la navigation repliée, jusqu'à la marge sûre. */
-export const GRID_WIDTH = 1920 - TV_STAGE.contentLeft - TV_STAGE.safe.x;
-export const GRID_GAP = 36;
-/** Entre deux rangées : la place de « Maintenir OK : plus d'options » sous la
- *  légende de l'affiche focalisée, qui descend de la moitié de son
- *  agrandissement (~15) — sans quoi la rangée suivante mord la ligne. */
-export const GRID_ROW_GAP = 52;
-
 /** Les colonnes d'une grille : celles qu'on lui impose, sinon celles de la
- *  taille des cartes réglée (Petite 7, Normale 6, Grande 5 — tv-core
- *  `cardMetricsOf`). La largeur d'une affiche suit (`posterWidth`). */
+ *  taille des cartes réglée (tv-core `cardMetricsOf`). La largeur d'une
+ *  affiche suit (`posterWidth`). */
 export function useGridColumns(columns?: number): number {
   const metrics = useCardMetrics();
   return columns ?? metrics.gridColumns;
-}
-
-/** La largeur d'une affiche pour `columns` colonnes. */
-export function posterWidth(columns: number): number {
-  return Math.floor((GRID_WIDTH - GRID_GAP * (columns - 1)) / columns);
 }
 
 const Separator = () => <View style={styles.separator} />;
@@ -207,17 +194,6 @@ const GRID_BOTTOM = 160;
 
 const HEADER_REVEAL: FocusSectionReveal = { mode: "start" };
 
-
-/** La hauteur d'une ligne au repos, fixe : la ligne ne grandit jamais (`GridLine`). */
-function lineHeight(width: number): number {
-  return Math.round(width * 1.5) + MEDIA_CARD_CAPTION_HEIGHT;
-}
-
-/** D'une ligne à la suivante : l'affiche, sa légende, l'espace. */
-function lineStride(width: number): number {
-  return lineHeight(width) + GRID_ROW_GAP;
-}
-
 const SCROLL_PROPS = { showsScrollIndex: false };
 
 const styles = StyleSheet.create({
@@ -227,5 +203,5 @@ const styles = StyleSheet.create({
     paddingTop: TV_STAGE.safe.y,
     paddingBottom: GRID_BOTTOM,
   },
-  separator: { height: GRID_ROW_GAP },
+  separator: { height: GRID_GAP },
 });

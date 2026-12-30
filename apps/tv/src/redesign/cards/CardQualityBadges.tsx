@@ -4,8 +4,8 @@ import { fitQualityBadges, NO_QUALITY_BADGES, type CardMarkers, type QualityBadg
 import { FOCUS_HOLD_MS, qualityBadgesShown } from "@tentacle-tv/tv-core";
 import { useDwell, Reveal } from "../motion/Reveal";
 import { interTextWidth } from "../theme/interMetrics";
-import { brandTint, colors, fonts, scrim, white } from "../theme/tokens";
-import { MARKER_INSET, RATING_PILL, qualitySlot } from "./cardMarkerGeometry";
+import { brandTint, colors, fonts, white } from "../theme/tokens";
+import { MARK_BG, MARKER_INSET, RATING_PILL, qualitySlot } from "./cardMarkerGeometry";
 import type { CardQuality } from "./cardTypes";
 import { useQualityBadges } from "./qualityBadgeSource";
 
@@ -75,16 +75,16 @@ export interface CardQualityBadgesProps {
   progress?: number;
   /** Une affiche (les petites pastilles de la note) plutôt qu'une vignette. */
   compact: boolean;
-  /** Une vignette porte un logo : sans note, il descend jusqu'à la rangée. */
-  logo: boolean;
+  /** Sans effet : une vignette ne porte plus de logo. */
+  logo?: boolean;
 }
 
-export const CardQualityBadges = memo(function CardQualityBadges({ quality, focused, width, markers, progress, compact, logo }: CardQualityBadgesProps) {
+export const CardQualityBadges = memo(function CardQualityBadges({ quality, focused, width, markers, progress, compact }: CardQualityBadgesProps) {
   // Le focus a tenu : de quoi LIRE un titre que la liste ne porte pas — jamais de quoi attendre pour montrer.
   const held = useDwell(focused, FOCUS_HOLD_MS);
   const badges = useQualityBadges(quality, held);
   const size = compact ? SIZES.compact : SIZES.regular;
-  const slot = useMemo(() => qualitySlot(width, markers, progress, compact, logo), [width, markers, progress, compact, logo]);
+  const slot = useMemo(() => qualitySlot(width, markers, progress, compact), [width, markers, progress, compact]);
   const fitted = useMemo(
     () => (badges ? fitQualityBadges(badges, slot.maxWidth - FIT_MARGIN, (kept) => pillWidth(kept, size)) : NO_QUALITY_BADGES),
     [badges, slot.maxWidth, size],
@@ -118,7 +118,7 @@ function QualityPill({ badges, size }: { badges: readonly QualityBadge[]; size: 
 
 const styles = StyleSheet.create({
   anchor: { position: "absolute", right: MARKER_INSET },
-  pill: { flexDirection: "row", alignItems: "center", backgroundColor: scrim(0.72) },
+  pill: { flexDirection: "row", alignItems: "center", backgroundColor: MARK_BG },
   token: { ...fonts.bold, color: colors.onMediaSecondary },
   tokenAccent: { color: colors.onMedia },
   dot: { ...fonts.bold, color: white(0.45) },
