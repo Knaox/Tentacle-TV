@@ -99,7 +99,7 @@ export const HomeView = memo(function HomeView({
     <SceneProvider hero={hero}>
       <View style={styles.root}>
         <SceneBackground />
-        {holdFocus && status ? <StatusPanel {...status} /> : null}
+        {holdFocus && status ? <StatusPanel {...status} held /> : null}
         <ScreenReveal ready={!holdFocus}>
           {holdFocus ? null : status ? (
             <StatusPanel {...status} />

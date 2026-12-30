@@ -28,6 +28,31 @@ suit la règle de voisinage de T3.
 
 ---
 
+## 0. Une page a toujours une cible
+
+Sans rien de focalisable, un téléviseur n'a plus de focus : les flèches ne mènent
+nulle part, et sur Apple TV Menu n'arrive plus à l'écran — UIKit QUITTE l'app, même
+sur une page poussée (relevé sur un serveur lent, « Gérer les profils », 2026-12-30).
+
+- **SC-1** Une page qui n'a rien à viser porte une ANCRE invisible (`FocusAnchor`,
+  `status:anchor`). `StatusPanel` la pose de lui-même dès qu'il n'a aucun bouton ;
+  une page qui attend sans panneau la pose elle-même.
+- **SC-2** L'ancre ne demande rien : ni préférence, ni réclamation. La barre ouverte
+  et un volet gardent leur focus. C'est l'ENTRÉE de l'écran qui la vise
+  (`homeEntryKey`, `forYouEntryKey`, `profilesEntryKey`, `manageEntryKey`,
+  `parentalEntryKey` la rendent au lieu de `null`).
+- **SC-3** Elle n'est pas du contenu (`holdsArrival`) : l'arrivée reste ouverte, et la
+  première vraie cible se réclame.
+- **SC-4** Une page avec la barre a toujours une cible : la barre, fermée
+  (`railHeld`) — la fiche, une personne, Ma liste, Favoris et « Mes demandes » pendant
+  leur premier chargement.
+- La migration de la base (`MigrationRedesign`) est la seule page sans cible, par choix :
+  Menu y quitte l'app, il n'y a rien où reculer.
+
+Preuve au banc, focus natif : scène `focus/sans-cible` (`--focus=none`).
+
+---
+
 ## 1. La fiche (`MediaDetail`)
 
 **Fichiers** — câblage `apps/tv/src/redesignWiring/detail/`

@@ -135,7 +135,7 @@ describe("homeEntry — l'entrée de l'accueil et de « Pour vous »", () => {
     expect(homeEntryKey({ ...home, failed: true, loading: true })).toBe("status:primary");
     // Le chargement tient le focus dans le contenu : la navigation ne se déplie pas.
     expect(homeEntryKey({ ...home, loading: true })).toBe("home:loading");
-    expect(homeEntryKey({ ...home, empty: true })).toBeNull();
+    expect(homeEntryKey({ ...home, empty: true })).toBe("status:anchor");
     expect(homeEntryKey(home)).toBe("hero:primary");
     expect(homeEntryKey({ ...home, hasHero: false })).toBe("resume:0");
     expect(homeEntryKey({ ...home, hasHero: false, firstRowKey: null })).toBeNull();
@@ -144,7 +144,7 @@ describe("homeEntry — l'entrée de l'accueil et de « Pour vous »", () => {
   it("« Pour vous » : panneau avec bouton → lui, sans bouton → rien, tête → Lire, sinon la 1re carte", () => {
     const forYou = { status: null, hasHero: true, firstShelfKey: "shelf:a" };
     expect(forYouEntryKey({ ...forYou, status: { withAction: true } })).toBe("status:primary");
-    expect(forYouEntryKey({ ...forYou, status: { withAction: false } })).toBeNull();
+    expect(forYouEntryKey({ ...forYou, status: { withAction: false } })).toBe("status:anchor");
     expect(forYouEntryKey(forYou)).toBe("hero:primary");
     expect(forYouEntryKey({ ...forYou, hasHero: false })).toBe("shelf:a:0");
     expect(forYouEntryKey({ ...forYou, hasHero: false, firstShelfKey: null })).toBeNull();
@@ -177,10 +177,24 @@ describe("l'accueil se montre d'un bloc", () => {
   });
 });
 
-describe("l'ancre du chargement de l'accueil", () => {
+describe("les ancres : l'accueil qui se charge, une page sans rien à viser", () => {
   it("tient le focus sans clore l'arrivée ni compter comme contenu", () => {
     expect(holdsArrival("home:loading")).toBe(true);
+    expect(holdsArrival("status:anchor")).toBe(true);
+    expect(holdsArrival("status:primary")).toBe(false);
     expect(holdsArrival("hero:primary")).toBe(false);
     expect(holdsArrival("nav:Home")).toBe(false);
+  });
+
+  it("partie, elle rend l'arrivée au contenu ; mais qui a ouvert la barre entre-temps la garde", () => {
+    const holder = focusHolderAfter(null, "status:anchor", true, 1_000);
+    // Le contenu arrive, l'ancre se démonte : le focus tombé dans la barre n'est demandé par personne.
+    expect(railTakenByLoss(holder, () => false, 5_000)).toBe(true);
+    // L'ancre encore là : c'est GAUCHE qui y a mené.
+    expect(railTakenByLoss(holder, (key) => key === "status:anchor", 5_000)).toBe(false);
+    // La barre tenue par l'utilisateur : le contenu qui arrive ne reprend rien.
+    expect(railTakenByLoss(focusHolderAfter(holder, "nav:Home", true, 6_000), () => false, 7_000)).toBe(false);
+    const arrival = startArrival(1_000);
+    expect(closesArrival(arrival, true, 6_000)).toBe(true);
   });
 });

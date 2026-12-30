@@ -12,6 +12,15 @@
 
 /** Le bouton principal du panneau d'état (Réessayer…). */
 export const STATUS_PRIMARY_KEY = "status:primary";
+/**
+ * L'ANCRE d'une page qui n'a rien à viser : un chargement, un vide sans bouton,
+ * une étape qui attend. Un point invisible, que la page remplace dès sa première
+ * vraie cible. Sans aucune cible, un téléviseur n'a plus de focus : les flèches
+ * ne mènent nulle part, et sur Apple TV le Retour n'arrive plus à l'app, qui se
+ * FERME (relevé sur un serveur lent, 2026-12-30). Une page sans cible rend donc
+ * cette clé pour entrée, jamais « rien ».
+ */
+export const STATUS_ANCHOR_KEY = "status:anchor";
 /** La première vignette de la bande de la scène (`hero/heroStrip.ts`) : la première reprise. */
 export const HERO_PRIMARY_KEY = "hero:primary";
 /**
@@ -77,13 +86,13 @@ export interface HomeEntryState {
 
 /**
  * L'accueil : l'erreur → « Réessayer » ; le chargement → l'ancre invisible
- * (`HOME_LOADING_KEY`) ; l'accueil vide → aucune entrée ; une scène → la
- * première vignette de sa bande ; sinon la première carte.
+ * (`HOME_LOADING_KEY`) ; l'accueil vide, sans bouton → l'ancre de son panneau ;
+ * une scène → la première vignette de sa bande ; sinon la première carte.
  */
 export function homeEntryKey(state: HomeEntryState): string | null {
   if (state.failed) return STATUS_PRIMARY_KEY;
   if (state.loading) return HOME_LOADING_KEY;
-  if (state.empty) return null;
+  if (state.empty) return STATUS_ANCHOR_KEY;
   if (state.hasHero) return HERO_PRIMARY_KEY;
   return state.firstRowKey ? rowCardKey(state.firstRowKey, 0) : null;
 }
@@ -97,11 +106,11 @@ export interface ForYouEntryState {
 }
 
 /**
- * « Pour vous » : un panneau d'état → son bouton s'il en a un, sinon aucune
- * entrée ; une scène → la première vignette de sa bande ; sinon la première carte.
+ * « Pour vous » : un panneau d'état → son bouton s'il en a un, sinon son
+ * ancre ; une scène → la première vignette de sa bande ; sinon la première carte.
  */
 export function forYouEntryKey(state: ForYouEntryState): string | null {
-  if (state.status) return state.status.withAction ? STATUS_PRIMARY_KEY : null;
+  if (state.status) return state.status.withAction ? STATUS_PRIMARY_KEY : STATUS_ANCHOR_KEY;
   if (state.hasHero) return HERO_PRIMARY_KEY;
   return state.firstShelfKey ? rowCardKey(state.firstShelfKey, 0) : null;
 }

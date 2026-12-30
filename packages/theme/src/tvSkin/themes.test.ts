@@ -92,4 +92,12 @@ describe("ce que porte un lieu", () => {
     expect(skinColors(BRAND_SKIN).brand).toEqual(["#7c3aed", "#db2777"]);
     expect(skinColors(FILM, LAGOON).play[0]).toBe(skinColors(LAGOON, LAGOON).brand[0]);
   });
+
+  it("dessine le bouton de lecture comme un navigateur, même quand le thème sort du sRGB", () => {
+    // « Lagon » sous un film orange, relevé au navigateur : parti de la couleur déjà rognée, le vert du milieu ternissait.
+    const drawn = ["#00779d", "#008082", "#008460", "#008438", "#397f00", "#6c7700", "#8f6b00", "#a95e00", "#bb5000"];
+    const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+    const stops = skinColors({ hue: 236, chroma: 0.058, keyHue: 56, keyChroma: 0.17, keyLight: 0.78 }, LAGOON).playStops;
+    stops.forEach((stop, i) => channels(stop).forEach((v, c) => expect(Math.abs(v - channels(drawn[i])[c])).toBeLessThanOrEqual(1)));
+  });
 });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import {
+  STATUS_ANCHOR_KEY,
   railSetupAfterContinue,
   railSetupApplyDue,
   railSetupApplyEntryKey,
@@ -117,7 +118,7 @@ export function RailSetupRedesign({ navigation, route }: Props) {
   }, [step, origin, targets, selected, gate.status, editor.libraries, editor.preview]);
 
   const entryKey =
-    model.kind === "libraries" ? railSetupEntryKey(model.libraries.length) : model.kind === "apply" ? railSetupApplyEntryKey(model.targets.length) : null;
+    model.kind === "libraries" ? railSetupEntryKey(model.libraries.length) : model.kind === "apply" ? railSetupApplyEntryKey(model.targets.length) : STATUS_ANCHOR_KEY;
   useRailSetupEntry(store, entryKey);
 
   return (

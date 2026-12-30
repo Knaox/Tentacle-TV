@@ -74,6 +74,8 @@ export const ActionSheetView = memo(function ActionSheetView({
   onClosed,
 }: ActionSheetViewProps) {
   useExit(!closing, 0, onClosed);
+  // Les gestes peuvent partir pendant qu'il est ouvert (la demande faite ailleurs) : il garde alors une cible.
+  const bare = actions.length === 0 && (!rating || rating.pending === true);
   const scroll = useRef<ScrollView>(null);
   const toTop = useCallback(() => scroll.current?.scrollTo({ y: 0, animated: true }), []);
   return (
@@ -86,7 +88,7 @@ export const ActionSheetView = memo(function ActionSheetView({
           {actions.length > 0 ? <SheetGestures actions={actions} onAction={onAction} /> : null}
         </ScrollView>
       </SidePanel>
-      {anchored ? <FocusAnchor focusKey={SHEET_CLOSE_KEY} label={header.title} /> : null}
+      {anchored || bare ? <FocusAnchor focusKey={SHEET_CLOSE_KEY} label={header.title} /> : null}
       <SheetToast text={toast} />
     </View>
   );

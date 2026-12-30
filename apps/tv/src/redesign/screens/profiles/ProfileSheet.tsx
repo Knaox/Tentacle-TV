@@ -2,6 +2,7 @@ import { memo } from "react";
 import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MANAGE_SHEET_GROUP } from "@tentacle-tv/tv-core";
+import { FocusAnchor } from "../../focus/FocusAnchor";
 import { FocusSection } from "../../focus/FocusSection";
 import { ListRow } from "../../list/ListRow";
 import { DisplayTitle } from "../../text/DisplayTitle";
@@ -26,6 +27,7 @@ export const ProfileSheet = memo(function ProfileSheet({ sheet, onRow, onRowBlur
 }) {
   const { t } = useTranslation("preferences");
   return (
+    <>
     <DuoStage top={120} subject={{ id: sheet.id, name: sheet.name, color: sheet.color, uri: sheet.avatarUri }}>
       <DisplayTitle max={116} width={DUO_WIDTH} lines={1}>{sheet.name}</DisplayTitle>
       <NoticeLine notice={sheet.notice} idle={sheet.detail} style={styles.line} />
@@ -55,6 +57,9 @@ export const ProfileSheet = memo(function ProfileSheet({ sheet, onRow, onRowBlur
         })}
       </FocusSection>
     </DuoStage>
+    {/* Tous ses gestes retirés pendant qu'elle est ouverte : Retour recule quand même. */}
+    {sheet.rows.length === 0 ? <FocusAnchor /> : null}
+    </>
   );
 });
 
