@@ -4,9 +4,11 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon, type IconName } from "../../icons/Icon";
+import { pressScale, usePressProgress } from "../../motion/pressProgress";
 import { focusScale } from "../../render/focusScale";
+import { FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
-import { colors, fonts } from "../../theme/tokens";
+import { fonts } from "../../theme/tokens";
 import { KEYBOARD_WIDTH, KEY_GAP, KEY_SIZE, type SearchInputLabels } from "./searchViewModel";
 
 /**
@@ -50,19 +52,14 @@ interface KeyProps {
 function KeyFace({ focused, width, label, icon, active }: { focused: boolean; width: number } & Pick<KeyProps, "label" | "icon" | "active">) {
   const skin = useSkin();
   const p = useFocusProgress(focused, 160);
-  const lift = useAnimatedStyle(() => ({ transform: [{ scale: 1 + GROW * p.value }] }));
-  const whiteLayer = useAnimatedStyle(() => ({ opacity: p.value }));
-  const content = (color: string) => (
-    <View style={styles.center}>
+  const press = usePressProgress();
+  const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + GROW * p.value) * pressScale(press ? press.value : 0) }] }));
+  const color = focused ? FOCUS_INK : active ? skin.key : skin.ink;
+  const ground = focused ? FOCUS_WHITE : active ? skin.soft : skin.fill;
+  return (
+    <Animated.View style={[styles.key, { width, backgroundColor: ground }, lift]}>
       {icon ? <Icon name={icon} size={30} color={color} /> : null}
       {label ? <Text style={[label.length > 1 ? styles.word : styles.char, { color }]} numberOfLines={1}>{label}</Text> : null}
-    </View>
-  );
-  return (
-    <Animated.View style={[{ width, height: KEY_SIZE }, lift]}>
-      <View style={[StyleSheet.absoluteFill, styles.shape, { backgroundColor: active ? skin.soft : skin.fill }]} />
-      {content(active ? skin.key : skin.ink)}
-      <Animated.View style={[StyleSheet.absoluteFill, styles.shape, styles.white, whiteLayer]}>{content(colors.ctaFg)}</Animated.View>
     </Animated.View>
   );
 }
@@ -111,9 +108,7 @@ export const SearchKeyboard = memo(function SearchKeyboard({
 const styles = StyleSheet.create({
   keyboard: { width: KEYBOARD_WIDTH, gap: KEY_GAP },
   row: { flexDirection: "row", gap: KEY_GAP },
-  center: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  shape: { borderRadius: 18 },
-  white: { backgroundColor: colors.ctaBg },
+  key: { height: KEY_SIZE, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   char: { ...fonts.text[650], fontSize: 28 },
   word: { ...fonts.text[650], fontSize: 24 },
 });

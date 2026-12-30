@@ -16,6 +16,7 @@ import { GridSkeleton } from "../library/GridSkeleton";
 import type { ActiveFilterModel, FilterPillModel, LibraryFilterKey } from "../library/libraryTypes";
 import { PageHeading } from "../library/PageHeading";
 import { PosterGrid, useGridColumns } from "../library/PosterGrid";
+import { RowsSkeleton } from "../library/RowsSkeleton";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 
 /**
@@ -89,6 +90,7 @@ export const CollectionView = memo(function CollectionView(props: CollectionView
   const { onPressPill, onRemoveFilter, onClearAll } = props;
   const { bg } = useSkin();
   const activeFilters = props.activeFilters ?? NO_ACTIVE;
+  const inRows = props.rows !== undefined;
   const columns = useGridColumns(props.columns);
   // La barre ne vaut qu'avec des titres : ni chargement, ni vide (CO-3).
   const showBar = !loading && !empty;
@@ -113,7 +115,7 @@ export const CollectionView = memo(function CollectionView(props: CollectionView
     [title, note, showBar, pills, filterLabels, activeFilters, onPressPill, onRemoveFilter, onClearAll],
   );
   const placeholder = loading ? (
-    <GridSkeleton columns={columns} rows={2} />
+    inRows ? <RowsSkeleton /> : <GridSkeleton columns={columns} rows={2} />
   ) : noResults ? (
     <FocusGroup focusKey="library:empty" style={styles.noResults}>
       <EmptyState
@@ -132,7 +134,7 @@ export const CollectionView = memo(function CollectionView(props: CollectionView
         <StatePage title={empty.title} note={empty.message}>
           <PillButton variant="primary" label={empty.actionLabel} focusKey="empty:primary" onPress={onEmptyAction} />
         </StatePage>
-      ) : props.rows !== undefined ? (
+      ) : inRows ? (
         <OpenRowsBody header={header} empty={placeholder}>{props.rows}</OpenRowsBody>
       ) : (
         <PosterGrid

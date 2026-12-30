@@ -15,6 +15,7 @@ import { GridSkeleton } from "./GridSkeleton";
 import type { ActiveFilterModel, FilterPillModel, FilterSheetHandlers, FilterSheetModel, LibraryFilterKey } from "./libraryTypes";
 import { PageHeading } from "./PageHeading";
 import { PosterGrid, useGridColumns } from "./PosterGrid";
+import { RowsSkeleton } from "./RowsSkeleton";
 
 /**
  * Une bibliothèque : son nom en très grand et son nombre de titres à côté
@@ -94,6 +95,7 @@ export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
   const columns = useGridColumns(props.columns);
   const { bg } = useSkin();
   const { onPressPill, onRemoveFilter, onClearAll } = props;
+  const inRows = props.rows !== undefined;
   // Des éléments stables : neufs à chaque rendu, ils redessinaient toute la
   // liste, en-tête et barre de filtres compris.
   const header = useMemo(
@@ -115,7 +117,7 @@ export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
   const empty = useMemo(
     () =>
       loading ? (
-        <GridSkeleton columns={columns} rows={2} />
+        inRows ? <RowsSkeleton /> : <GridSkeleton columns={columns} rows={2} />
       ) : noResults ? (
         <FocusGroup focusKey="library:empty" style={styles.noResults}>
           <EmptyState
@@ -125,7 +127,7 @@ export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
           />
         </FocusGroup>
       ) : null,
-    [loading, columns, noResults, onClearAll],
+    [loading, inRows, columns, noResults, onClearAll],
   );
   const footer = useMemo(
     () => (loadingMore ? <View style={styles.more}><GridSkeleton columns={columns} rows={1} /></View> : null),
@@ -136,7 +138,7 @@ export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
       <AmbientBackdrop palette={NEUTRAL_PALETTE} />
       {status ? (
         <StatusPanel {...status} />
-      ) : props.rows !== undefined ? (
+      ) : inRows ? (
         <OpenRowsBody header={header} empty={empty}>{props.rows}</OpenRowsBody>
       ) : (
         <PosterGrid

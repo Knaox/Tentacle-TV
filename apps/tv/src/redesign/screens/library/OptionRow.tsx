@@ -3,8 +3,8 @@ import { LIST_ROW, ListRow } from "../../list/ListRow";
 
 /**
  * Une ligne d'une liste de choix : LA ligne de l'app (`ListRow`). Une CASE
- * (choix multiple) garde sa coche, posée ou vide ; un choix unique ne coche que
- * ce qui est retenu, sur un fond léger. Le détail se lit à droite.
+ * (choix multiple) se montre, cochée ou vide ; un choix unique porte une coche
+ * nue sur ce qui est retenu, et un fond léger. Le détail se lit à droite.
  */
 
 export interface OptionRowProps {
@@ -31,13 +31,15 @@ export const OptionRow = memo(function OptionRow({ label, detail, selected, mode
     if (onSelect && value !== undefined) onSelect(value);
     else onPress?.();
   }, [value, onSelect, onPress]);
+  const single = mode === "radio" && selected;
   return (
     <ListRow
       focusKey={focusKey}
       title={label}
       value={detail}
-      selected={mode === "radio" && selected}
-      checked={mode === "check" || selected ? selected : undefined}
+      selected={single}
+      trailingIcon={single ? "check" : undefined}
+      checked={mode === "check" ? selected : undefined}
       minHeight={minHeight}
       accessibilityLabel={label}
       onPress={onSelect || onPress ? select : undefined}

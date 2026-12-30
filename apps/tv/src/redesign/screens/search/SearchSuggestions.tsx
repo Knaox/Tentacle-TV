@@ -1,11 +1,10 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { FocusTarget } from "../../focus/FocusTarget";
-import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon } from "../../icons/Icon";
+import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
-import { colors, fonts } from "../../theme/tokens";
+import { fonts } from "../../theme/tokens";
 import { KEYBOARD_WIDTH, type SearchSuggestionModel } from "./searchViewModel";
 
 /**
@@ -33,20 +32,12 @@ function Label({ query, typed, color, strong }: { query: string; typed: string; 
 
 function Face({ suggestion, typed, focused }: { suggestion: SearchSuggestionModel; typed: string; focused: boolean }) {
   const skin = useSkin();
-  const p = useFocusProgress(focused, 160);
-  const whiteLayer = useAnimatedStyle(() => ({ opacity: p.value }));
   const complete = suggestion.kind === "complete";
-  const row = (color: string, icon: string) => (
-    <View style={styles.row}>
-      <Icon name="search" size={24} color={icon} />
-      <Label query={suggestion.query} typed={typed} color={color} strong={complete} />
-    </View>
-  );
+  const color = focused ? FOCUS_INK : complete ? skin.ink : skin.ink2;
   return (
-    <View style={styles.face}>
-      {complete ? <View style={[StyleSheet.absoluteFill, styles.shape, { backgroundColor: skin.fill }]} /> : null}
-      {row(complete ? skin.ink : skin.ink2, complete ? skin.key : skin.ink3)}
-      <Animated.View style={[StyleSheet.absoluteFill, styles.shape, styles.white, whiteLayer]}>{row(colors.ctaFg, colors.ctaFg)}</Animated.View>
+    <View style={[styles.row, { backgroundColor: focused ? FOCUS_WHITE : complete ? skin.fill : undefined }]}>
+      <Icon name="search" size={24} color={focused ? FOCUS_INK_SOFT : complete ? skin.key : skin.ink3} />
+      <Label query={suggestion.query} typed={typed} color={color} strong={complete} />
     </View>
   );
 }
@@ -77,10 +68,7 @@ export const SearchSuggestions = memo(function SearchSuggestions({ typed, sugges
 
 const styles = StyleSheet.create({
   column: { width: KEYBOARD_WIDTH + BLEED * 2, marginHorizontal: -BLEED, gap: 4 },
-  face: { height: HEIGHT },
-  shape: { borderRadius: 18 },
-  white: { backgroundColor: colors.ctaBg },
-  row: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: BLEED },
+  row: { height: HEIGHT, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: BLEED },
   regular: { ...fonts.text[500], fontSize: 25, flexShrink: 1 },
   strong: { ...fonts.text[600], fontSize: 25, flexShrink: 1 },
   head: { ...fonts.text[700] },

@@ -1,11 +1,10 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { FocusTarget } from "../../focus/FocusTarget";
-import { useFocusProgress } from "../../focus/useFocusProgress";
+import { alpha, FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
 import { fitTitle } from "../../text/fitTitle";
-import { colors, fonts, scrim } from "../../theme/tokens";
+import { colors, fonts } from "../../theme/tokens";
 import { KEYBOARD_WIDTH } from "./searchViewModel";
 
 /**
@@ -42,12 +41,14 @@ type Line = Pick<SearchFieldProps, "query" | "completion" | "placeholder">;
 
 function QueryLine({ query, completion, placeholder, typed, rest, cursor }: Line & { typed: string; rest: string; cursor: string }) {
   const size = Math.max(MIN_SIZE, fitTitle(query.trim() || placeholder, MAX_SIZE, KEYBOARD_WIDTH - 12));
-  const font = [styles.text, { fontSize: size, lineHeight: Math.round(size * 1.2) }];
+  const box = Math.round(size * 1.2);
+  // Une hauteur dite, plus haute que le champ : mesuré, le texte s'y serrait et perdait ses jambages.
+  const font = [styles.text, { fontSize: size, lineHeight: box, height: box }];
   if (!query) return <Text style={[font, { color: rest }]} numberOfLines={1}>{placeholder}</Text>;
   return (
     <View style={styles.line}>
       <Text style={[font, styles.typed, { color: typed }]} numberOfLines={1} ellipsizeMode="head">{query}</Text>
-      <View style={[styles.cursor, { height: Math.round(size * 0.8), marginTop: Math.round(size * 0.14), backgroundColor: cursor }]} />
+      <View style={[styles.cursor, { height: Math.round(size * 0.8), backgroundColor: cursor }]} />
       {completion ? <Text style={[font, styles.completion, { color: rest }]} numberOfLines={1}>{completion}</Text> : null}
     </View>
   );
@@ -55,14 +56,15 @@ function QueryLine({ query, completion, placeholder, typed, rest, cursor }: Line
 
 function Face({ focused, ...line }: Line & { focused: boolean }) {
   const skin = useSkin();
-  const p = useFocusProgress(focused);
-  const whiteLayer = useAnimatedStyle(() => ({ opacity: p.value }));
   return (
     <View style={styles.field}>
-      <QueryLine {...line} typed={skin.ink} rest={skin.ink3} cursor={skin.key} />
-      <Animated.View style={[styles.plate, whiteLayer]}>
-        <QueryLine {...line} typed={colors.ctaFg} rest={scrim(0.42)} cursor={colors.accentDeep} />
-      </Animated.View>
+      {focused ? <View style={styles.plate} /> : null}
+      <QueryLine
+        {...line}
+        typed={focused ? FOCUS_INK : skin.ink}
+        rest={focused ? alpha(FOCUS_INK, 0.42) : skin.ink3}
+        cursor={focused ? colors.accentDeep : skin.key}
+      />
     </View>
   );
 }
@@ -85,10 +87,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: -PLATE,
     right: -PLATE,
-    paddingHorizontal: PLATE,
-    justifyContent: "center",
     borderRadius: 26,
-    backgroundColor: colors.ctaBg,
+    backgroundColor: FOCUS_WHITE,
   },
   line: { flexDirection: "row", alignItems: "center" },
   text: { ...fonts.display },

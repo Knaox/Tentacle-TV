@@ -1,13 +1,10 @@
 import { memo, type ReactNode } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { FOCUS_INK_SOFT } from "@tentacle-tv/theme";
 import { ProgressBar } from "../../controls/ProgressBar";
 import { FocusTarget } from "../../focus/FocusTarget";
-import { useFocusProgress } from "../../focus/useFocusProgress";
 import type { MetaItem } from "../../hero/MetaLine";
 import { Icon } from "../../icons/Icon";
-import { BRAND_SKIN } from "../../skin/skin";
+import { BRAND_SKIN, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
 import { SkinProvider, useSkin } from "../../skin/SkinProvider";
 import { fitTitle } from "../../text/fitTitle";
 import { colors, fonts, text } from "../../theme/tokens";
@@ -83,26 +80,16 @@ function Picture({ top }: { top: SearchTopModel }) {
   );
 }
 
-const ON_WHITE: Ink = { title: colors.ctaFg, body: FOCUS_INK_SOFT, soft: FOCUS_INK_SOFT, accent: colors.accentDeep };
+const ON_WHITE: Ink = { title: FOCUS_INK, body: FOCUS_INK_SOFT, soft: FOCUS_INK_SOFT, accent: colors.accentDeep };
 
 function Body({ top, label, width, focused }: { top: SearchTopModel; label: string; width: number; focused: boolean }) {
   const skin = useSkin();
-  const p = useFocusProgress(focused);
-  const rest = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
-  const lit = useAnimatedStyle(() => ({ opacity: p.value }));
-  const left = PAD + (top.kind === "person" ? PORTRAIT : POSTER.width) + GAP;
-  const words = { top, label, width: width - left - PAD };
-  const frame = [styles.wordsFrame, { left }];
+  const picture = top.kind === "person" ? PORTRAIT : POSTER.width;
+  const ink = focused ? ON_WHITE : { title: skin.ink, body: skin.ink2, soft: skin.ink3, accent: skin.key };
   return (
-    <View style={[styles.line, { width, backgroundColor: skin.bg2 }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.white, lit]} />
+    <View style={[styles.line, { width, backgroundColor: focused ? FOCUS_WHITE : skin.bg2 }]}>
       <Picture top={top} />
-      <Animated.View style={[frame, rest]}>
-        <Words {...words} ink={{ title: skin.ink, body: skin.ink2, soft: skin.ink3, accent: skin.key }} />
-      </Animated.View>
-      <Animated.View style={[frame, lit]}>
-        <Words {...words} ink={ON_WHITE} />
-      </Animated.View>
+      <Words top={top} label={label} width={width - picture - GAP - PAD * 2} ink={ink} />
     </View>
   );
 }
@@ -142,12 +129,10 @@ function SearchTopSkin({ top, children }: { top: SearchTopModel; children: React
 }
 
 const styles = StyleSheet.create({
-  line: { minHeight: TOP_HIT_HEIGHT, flexDirection: "row", alignItems: "center", paddingLeft: PAD, borderRadius: 26, overflow: "hidden" },
-  white: { backgroundColor: colors.ctaBg },
+  line: { minHeight: TOP_HIT_HEIGHT, flexDirection: "row", alignItems: "center", gap: GAP, padding: PAD, borderRadius: 26 },
   poster: { ...POSTER, borderRadius: 16, overflow: "hidden" },
   progress: { position: "absolute", left: 14, right: 14, bottom: 14 },
-  wordsFrame: { position: "absolute", top: PAD, bottom: PAD, right: PAD, justifyContent: "center" },
-  words: { gap: 12 },
+  words: { flex: 1, gap: 12 },
   title: { ...fonts.displayMid },
   reason: { ...fonts.text[650], fontSize: 26, flexShrink: 1 },
   action: { flexDirection: "row", alignItems: "center", gap: 6 },
