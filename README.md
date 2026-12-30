@@ -43,21 +43,80 @@
 
 ## Why Tentacle TV
 
-Jellyfin is a great server. Tentacle TV is a **different family of clients** for it, plus a small companion
-server that adds what a household actually asks for:
+Jellyfin is a great server. Tentacle TV is a **different family of clients** for it, plus an optional
+companion server that adds what a household actually asks for:
 
-- **One design on every screen.** Web, Windows, macOS, Linux, iPhone, iPad, Android, Apple TV, Android TV and LG
-  webOS share the same card model, the same actions and the same TV navigation rules.
+- **One design on every screen.** Web, Windows, macOS, Linux, iPhone, iPad, Android, Apple TV and Android TV
+  share the same card model, the same actions and the same TV navigation rules.
 - **Playback that respects the source.** Direct play first; a native mpv player on desktop (Dolby Vision, HDR10,
   Atmos passthrough), ExoPlayer on Android TV, AVPlayer on Apple TV. Each player *declares* what its engine
   decodes and the server decides what has to be transcoded — no hard-coded "H.264 + AAC" fallback.
 - **What Jellyfin clients usually don't do.** Family profiles with PINs, Watch Together, offline copies on phone
   and desktop, personal recommendations, trailer previews, a guided setup and a tested remote access.
+- **With or without our server.** On phones, tablets and computers, the app connects straight to Jellyfin; the
+  Tentacle server adds the web and TV apps, and more ([what each mode does](#do-you-need-the-tentacle-server)).
 - **Yours.** Self-hosted, free and open source (AGPL), no account on our side, nothing behind a paywall.
 
 ---
 
-## Quick Start (Docker)
+## Do you need the Tentacle server?
+
+**On a phone, a tablet or a computer: no.** The app connects straight to your Jellyfin server. The Tentacle server is
+a companion you add when you want the web and TV apps, or what Jellyfin does not do by itself.
+
+| Your device | Straight to Jellyfin, no Tentacle server | With a Tentacle server |
+|---|---|---|
+| **iPhone, iPad, Android** (app 1.50 or later) | ✅ Yes | ✅ Yes |
+| **macOS, Windows, Linux** (app 1.52 or later) | ✅ Yes | ✅ Yes |
+| **Apple TV, Android TV** | ⏳ Not yet, coming soon | ✅ Yes, required today |
+| **Web browser** | ❌ No: the Tentacle server is what serves it | ✅ Yes |
+
+**To connect without a Tentacle server:** open the app, enter the address of your Jellyfin server (for example
+`192.168.1.20:8096`), then sign in with your Jellyfin account or with Jellyfin's Quick Connect. Jellyfin 10.10 or
+later. The same field takes either address: the app recognises what answers.
+
+| | Straight to Jellyfin | With a Tentacle server |
+|---|---|---|
+| Libraries, playback, resume, favourites, ratings, search | ✅ | ✅ |
+| Direct play, Dolby Vision, HDR10, Atmos | ✅ | ✅ |
+| "For you", trailers, skip intro and credits | ✅ | ✅ and more (trending, titles outside your library) |
+| Offline copies | ✅ the original file | ✅ plus a lighter version prepared by the server |
+| Family profiles with PINs | ✅ kept in Jellyfin | ✅ PINs checked by the server |
+| Watch Together | ✅ synchronised playback, through SyncPlay | ✅ plus chat, reactions and affinity |
+| Octave, the music mode | ✅ on computers | ✅ on computers, phones and the web, plus playlist import and sharing |
+| Web app, Apple TV and Android TV | ❌ | ✅ |
+| Invitations, notifications, statistics, support tickets, plugins, administration | ❌ | ✅ |
+
+You can start without the server and add it later: change server in the app and enter its address. Details:
+[docs/server/without-server.md](docs/server/without-server.md).
+
+<details>
+<summary>🇫🇷 Faut-il le serveur Tentacle ? (français)</summary>
+
+**Sur téléphone, tablette ou ordinateur : non.** L'app se connecte directement à votre serveur Jellyfin. Le serveur
+Tentacle s'ajoute quand vous voulez l'app web et les apps TV, ou ce que Jellyfin ne fait pas seul.
+
+| Votre appareil | Directement à Jellyfin, sans serveur Tentacle | Avec un serveur Tentacle |
+|---|---|---|
+| **iPhone, iPad, Android** (app 1.50 ou plus récente) | ✅ Oui | ✅ Oui |
+| **macOS, Windows, Linux** (app 1.52 ou plus récente) | ✅ Oui | ✅ Oui |
+| **Apple TV, Android TV** | ⏳ Pas encore, bientôt | ✅ Oui, nécessaire aujourd'hui |
+| **Navigateur web** | ❌ Non : c'est le serveur Tentacle qui le sert | ✅ Oui |
+
+**Pour se connecter sans serveur Tentacle :** ouvrez l'app, saisissez l'adresse de votre serveur Jellyfin (par exemple
+`192.168.1.20:8096`), puis connectez-vous avec votre compte Jellyfin ou par le Quick Connect de Jellyfin. Jellyfin
+10.10 ou plus récent. Le même champ prend les deux adresses : l'app reconnaît ce qui répond.
+
+Ce que chaque mode permet, en détail : [docs/server/fr/without-server.md](docs/server/fr/without-server.md).
+
+</details>
+
+---
+
+## Install the Tentacle server (Docker)
+
+> Only on a phone, a tablet or a computer? You can skip this: [the app connects straight to
+> Jellyfin](#do-you-need-the-tentacle-server).
 
 **One file, one command: Tentacle and Jellyfin, ready together.** A setup wizard then configures everything
 from your browser.
@@ -116,34 +175,34 @@ the overview notices the restarted server on its own.
 
 ## Platforms
 
-| Platform | Status | Get it | Technology |
-|----------|--------|--------|------------|
-| **Web** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | Served by your Tentacle server | React 19 + Vite 6 + Tailwind CSS |
-| **macOS** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Native app (Rust) + mpv player |
-| **Windows** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.microsoft.com/detail/9NKHL0T84245"><img src="https://img.shields.io/badge/Microsoft_Store-0078D4?style=flat-square&logo=microsoftstore&logoColor=white" alt="Microsoft Store" /></a> | Native app (Rust) + mpv player |
-| **Linux** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/deb%20%C2%B7%20rpm%20%C2%B7%20pacman%20%C2%B7%20AppImage-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" /></a> | Native app (Rust) + mpv player |
-| **iOS / iPadOS** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native + Expo |
-| **Android** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + Expo |
-| **Apple TV** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native (tvOS) + AVPlayer |
-| **Android TV** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + ExoPlayer/Media3 |
-| **LG webOS** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/IPK-A50034?style=flat-square&logo=lg&logoColor=white" alt="IPK" /></a> | Web client served by your server under `/tv` |
-| **Tentacle Server (Windows)** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | Microsoft Store — [guide](docs/server/windows.md) | The Docker image's server, without Docker |
+| Platform | Status | Get it | Without a Tentacle server | Technology |
+|----------|--------|--------|--------|------------|
+| **Web** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | Served by your Tentacle server | No | React 19 + Vite 6 + Tailwind CSS |
+| **macOS** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Yes | Native app (Rust) + mpv player |
+| **Windows** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.microsoft.com/detail/9NKHL0T84245"><img src="https://img.shields.io/badge/Microsoft_Store-0078D4?style=flat-square&logo=microsoftstore&logoColor=white" alt="Microsoft Store" /></a> | Yes | Native app (Rust) + mpv player |
+| **Linux** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/deb%20%C2%B7%20rpm%20%C2%B7%20pacman%20%C2%B7%20AppImage-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" /></a> | Yes | Native app (Rust) + mpv player |
+| **iOS / iPadOS** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Yes | React Native + Expo |
+| **Android** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | Yes | React Native + Expo |
+| **Apple TV** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Soon | React Native (tvOS) + AVPlayer |
+| **Android TV** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | Soon | React Native + ExoPlayer/Media3 |
+| **Tentacle Server (Windows)** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | Microsoft Store — [guide](docs/server/windows.md) | — | The Docker image's server, without Docker |
+| **LG webOS** | ![Discontinued](https://img.shields.io/badge/Discontinued-6b7280?style=flat-square) | — | — | No longer developed: no new versions, no fixes |
 
 <details>
 <summary>🇫🇷 Plateformes (français)</summary>
 
-| Plateforme | Statut | Où la trouver | Technologie |
-|------------|--------|---------------|-------------|
-| **Web** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | Servie par votre serveur Tentacle | React 19 + Vite 6 + Tailwind CSS |
-| **macOS** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | App native (Rust) + lecteur mpv |
-| **Windows** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.microsoft.com/detail/9NKHL0T84245"><img src="https://img.shields.io/badge/Microsoft_Store-0078D4?style=flat-square&logo=microsoftstore&logoColor=white" alt="Microsoft Store" /></a> | App native (Rust) + lecteur mpv |
-| **Linux** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/deb%20%C2%B7%20rpm%20%C2%B7%20pacman%20%C2%B7%20AppImage-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" /></a> | App native (Rust) + lecteur mpv |
-| **iOS / iPadOS** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native + Expo |
-| **Android** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + Expo |
-| **Apple TV** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native (tvOS) + AVPlayer |
-| **Android TV** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + ExoPlayer/Media3 |
-| **LG webOS** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/IPK-A50034?style=flat-square&logo=lg&logoColor=white" alt="IPK" /></a> | Client web servi par votre serveur sous `/tv` |
-| **Tentacle Server (Windows)** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | Microsoft Store — [guide](docs/server/fr/windows.md) | Le serveur de l'image Docker, sans Docker |
+| Plateforme | Statut | Où la trouver | Sans serveur Tentacle | Technologie |
+|------------|--------|---------------|--------|-------------|
+| **Web** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | Servie par votre serveur Tentacle | Non | React 19 + Vite 6 + Tailwind CSS |
+| **macOS** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Oui | App native (Rust) + lecteur mpv |
+| **Windows** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.microsoft.com/detail/9NKHL0T84245"><img src="https://img.shields.io/badge/Microsoft_Store-0078D4?style=flat-square&logo=microsoftstore&logoColor=white" alt="Microsoft Store" /></a> | Oui | App native (Rust) + lecteur mpv |
+| **Linux** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/deb%20%C2%B7%20rpm%20%C2%B7%20pacman%20%C2%B7%20AppImage-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" /></a> | Oui | App native (Rust) + lecteur mpv |
+| **iOS / iPadOS** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Oui | React Native + Expo |
+| **Android** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | Oui | React Native + Expo |
+| **Apple TV** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Bientôt | React Native (tvOS) + AVPlayer |
+| **Android TV** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | Bientôt | React Native + ExoPlayer/Media3 |
+| **Tentacle Server (Windows)** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | Microsoft Store — [guide](docs/server/fr/windows.md) | — | Le serveur de l'image Docker, sans Docker |
+| **LG webOS** | ![Abandonné](https://img.shields.io/badge/Abandonn%C3%A9-6b7280?style=flat-square) | — | — | N'est plus développé : ni nouvelle version, ni correctif |
 
 </details>
 
@@ -174,7 +233,7 @@ the overview notices the restarted server on its own.
 
 ### Interface
 - Dark glassmorphism theme with purple → pink accents, and **Liquid Glass** on macOS 26
-- TV navigation designed for the remote: Siri Remote, Android TV remotes, LG Magic Remote
+- TV navigation designed for the remote: Siri Remote, Android TV remotes
 - 36 hand-drawn avatar characters (no AI-generated images)
 - English and French throughout
 
@@ -338,7 +397,7 @@ pnpm dev:desktop    # Desktop app (Rust, GPUI): build, then open
 pnpm check:desktop  # Rust checks: fmt, clippy, tests (engine and desktop)
 pnpm dev:mobile     # Expo app (iOS, Android)
 pnpm dev:tv         # Apple TV / Android TV app
-pnpm dev:webos      # LG webOS client
+pnpm dev:webos      # LG webOS client (discontinued)
 
 pnpm lint           # ESLint across all packages
 pnpm typecheck      # TypeScript --noEmit across all packages
@@ -367,7 +426,7 @@ apps/
   web/               React 19 + Vite 6 + Tailwind (web client)
   mobile/            Expo 52 + React Native (iPhone, iPad, Android)
   tv/                React Native for Apple TV (tvOS) and Android TV
-  tv-webos/          LG webOS shell (IPK); the client itself is a build variant of apps/web
+  tv-webos/          LG webOS shell (IPK), discontinued: kept for reference, no longer developed
   backend/           Fastify 5 + Prisma 6 + SQLite (the Tentacle server)
   server-windows/    Tentacle Server packaged for the Microsoft Store
   port-check/        External service that tests remote access from the Internet
@@ -414,7 +473,7 @@ at the root, the desktop in `apps/desktop/`); `versions.json` is the single sour
 │ Clients                  │  /api  │ Tentacle server  │        │  SQLite   │
 │ web · desktop · mobile   │───────▶│ (Fastify 5)      │───────▶│ (Prisma)  │
 │ Apple TV · Android TV    │        │ auth, family,    │        └───────────┘
-│ LG webOS                 │        │ reco, plugins,   │
+│                          │        │ reco, plugins,   │
 └────────────┬─────────────┘        │ Jellyfin proxy   │        ┌───────────┐
              │                      └────────┬─────────┘        │           │
              │   direct streaming (optional) │  admin API key   │ Jellyfin  │
@@ -424,8 +483,11 @@ at the root, the desktop in `apps/desktop/`); `versions.json` is the single sour
 
 - **Tentacle server** (`/api/*`): authentication, family and profiles, invitations, recommendations, Watch
   Together, pairing, plugins — and a proxy to Jellyfin, so the admin API key never leaves the server.
-- **Jellyfin**: browsing and streaming go through that proxy, or straight to Jellyfin when direct streaming is
-  configured. Native apps fall back to the proxy on their own; the web client does too when CORS is not set up.
+- **Without a Tentacle server**: the mobile and desktop apps talk to Jellyfin alone, with the user's own token; what
+  only the server can do has no button. Which function comes from where: [`core/FEATURES.md`](core/FEATURES.md).
+- **Jellyfin**, with a Tentacle server: browsing and streaming go through that proxy, or straight to Jellyfin when
+  direct streaming is configured. Native apps fall back to the proxy on their own; the web client does too when CORS
+  is not set up.
 - **Server capabilities**: the server declares what it can do (`GET /api/config` → `capabilities`), and every
   client hides what its server doesn't support — an up-to-date app works with an older server, without errors.
 
