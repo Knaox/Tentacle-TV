@@ -5,4 +5,5 @@
  * lui, est propre à la TV (`launchGuard`).
  */
 export * from "@tentacle-tv/shared/brandIntro";
+export * from "./bootLanguage";
 export * from "./launchGuard";
