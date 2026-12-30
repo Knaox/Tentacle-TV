@@ -31,7 +31,7 @@ export const UpNextCard = memo(function UpNextCard({ model, labels, onPlayNext, 
         <View style={styles.image}>
           {model.imageUri ? <Image source={{ uri: model.imageUri }} style={styles.picture} resizeMode="cover" fadeDuration={0} /> : null}
         </View>
-        <View accessible accessibilityLiveRegion="polite">
+        <View accessible accessibilityLiveRegion="polite" style={styles.words}>
           <Text style={styles.kicker} numberOfLines={1}>{model.kicker}</Text>
           <DisplayTitle max={62} lines={2} width={CORNER_BOX_INNER - IMAGE.width - GAP}>{model.title}</DisplayTitle>
         </View>
@@ -48,5 +48,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: GAP, marginBottom: 26 },
   image: { ...IMAGE, borderRadius: 16, borderCurve: "circular", backgroundColor: PLAYER.bg3 },
   picture: { ...IMAGE, borderRadius: 16, borderCurve: "circular" },
+  // Centré contre l'image, le texte tombait un point trop bas.
+  words: { paddingBottom: 2 },
   kicker: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3 },
 });

@@ -46,7 +46,7 @@ export const CornerBox = memo(function CornerBox({ lift, children }: { lift?: nu
 export const CornerWords = memo(function CornerWords({ title, body, status }: { title: string; body: string; status?: string }) {
   return (
     <View accessible accessibilityLiveRegion="polite">
-      <DisplayTitle max={62} lines={2} width={CORNER_BOX_INNER}>{title}</DisplayTitle>
+      <DisplayTitle max={62} lines={2} width={CORNER_BOX_INNER} style={status ? styles.title : undefined}>{title}</DisplayTitle>
       <Text style={styles.body} numberOfLines={4}>{body}</Text>
       {status ? <Text style={styles.status} numberOfLines={1}>{status}</Text> : null}
     </View>
@@ -59,6 +59,8 @@ export const CORNER_ACTIONS = { flexDirection: "row", gap: ACTIONS_GAP } as cons
 const styles = StyleSheet.create({
   corner: { position: "absolute", ...CORNER },
   box: { width: CORNER_BOX_INNER + 2 * PAD, padding: PAD, borderRadius: 40, borderCurve: "circular", backgroundColor: PLAYER.bg1 },
+  // Avec une ligne de plus dessous, l'arrondi des hauteurs le posait un point trop bas.
+  title: { marginTop: -1, marginBottom: 1 },
   body: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 12, color: PLAYER.ink2 },
   status: { ...fonts.text[500], fontSize: 25, lineHeight: 35, marginTop: 8, color: PLAYER.ink3 },
 });

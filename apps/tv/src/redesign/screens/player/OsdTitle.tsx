@@ -93,7 +93,7 @@ export const OsdTitle = memo(function OsdTitle({ media, remaining, shown, clear 
     <View style={styles.row} pointerEvents="none">
       <Side hidden={overTitle}>
         {media.subtitle ? <Text style={[styles.line, styles.subtitle, high && styles.high]} numberOfLines={1} onLayout={measure("subtitle")}>{media.subtitle}</Text> : null}
-        <DisplayTitle max={TITLE} width={TITLE_WIDTH}>{media.title}</DisplayTitle>
+        <DisplayTitle max={TITLE} width={TITLE_WIDTH} style={styles.title}>{media.title}</DisplayTitle>
       </Side>
       <Side hidden={overEnd}>
         {end !== null ? <Text style={[styles.line, styles.end]} onLayout={measure("end")}>{t("timeEnd", { time: clockTime(end, i18n.language) })}</Text> : null}
@@ -107,6 +107,8 @@ const styles = StyleSheet.create({
   // Le halo ne se voit que sur une image claire, où cette teinte se perdrait.
   line: { ...fonts.text[500], fontSize: 28, lineHeight: LINE, color: PLAYER.ink3, textShadowColor: shade(0.6), textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } },
   end: { fontVariant: ["tabular-nums"], textAlign: "right", marginRight: 1, marginBottom: 1 },
+  // iOS pose cette police un point plus bas que l'artefact.
+  title: { marginTop: -1, marginBottom: 1 },
   subtitle: { alignSelf: "flex-start", maxWidth: TITLE_WIDTH },
   high: { color: PLAYER.ink },
 });

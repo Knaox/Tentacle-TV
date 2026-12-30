@@ -63,7 +63,7 @@ export const PlayerSheet = memo(function PlayerSheet({ prefix, title, note, entr
       <SidePanel skin={PLAYER_SKIN} title={title} note={note}>
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={styles.lists}
+          contentContainerStyle={[styles.lists, note ? styles.noted : null]}
           contentOffset={{ x: 0, y: Math.max(0, entry - 3) * ROW_STEP }}
           showsVerticalScrollIndicator={false}
         >
@@ -79,4 +79,6 @@ const styles = StyleSheet.create({
   // Jusqu'au bord du volet : une liste qui continue ne se coupe pas dans le vide.
   scroll: { flex: 1, marginBottom: -SIDE_PANEL.padBottom },
   lists: { paddingBottom: SIDE_PANEL.padBottom },
+  /** Sous une note, les demi-points de l'en-tête s'arrondissent vers le haut. */
+  noted: { paddingTop: 0.5 },
 });
