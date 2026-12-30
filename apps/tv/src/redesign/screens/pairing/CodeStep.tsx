@@ -7,6 +7,7 @@ import { RoundButton } from "../../controls/RoundButton";
 import { FocusSection } from "../../focus/FocusSection";
 import { Icon } from "../../icons/Icon";
 import { Rise } from "../../motion/rise";
+import { alpha } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
@@ -113,7 +114,7 @@ function Path({ places }: { places: string[] }) {
     <View style={styles.path}>
       {places.map((place, index) => (
         <View key={place} style={styles.place}>
-          {index > 0 ? <View style={styles.caret}><Icon name="chevronRight" size={21.6} color={skin.ink} /></View> : null}
+          {index > 0 ? <Icon name="chevronRight" size={21.6} color={alpha(skin.ink, 0.6)} /> : null}
           <Text style={[styles.placeText, { color: skin.ink }]} numberOfLines={1}>{place}</Text>
         </View>
       ))}
@@ -125,18 +126,17 @@ const styles = StyleSheet.create({
   kicker: raised({ ...fonts.bold, fontSize: 30, lineHeight: 42.6, marginBottom: 10 }),
   gestures: { marginTop: 39, marginBottom: 1, gap: 22 },
   gesture: { flexDirection: "row", alignItems: "center", gap: 26, height: 85 },
-  rank: { width: 70, height: 70, borderRadius: 35, alignItems: "center", justifyContent: "center" },
+  rank: { width: 70, height: 70, borderRadius: 35, borderCurve: "circular", alignItems: "center", justifyContent: "center" },
   rankText: { ...fonts.displayText, fontSize: 38, lineHeight: 46 },
   gestureTexts: { flex: 1, height: 85 },
   gestureTitle: raised({ ...fonts.bold, fontSize: 34, lineHeight: 42.5 }),
   gestureHint: { ...fonts.medium, fontSize: 26, lineHeight: 32.5, marginTop: 5.8 },
-  band: { flexDirection: "row", alignItems: "center", gap: 26, marginTop: 44, marginBottom: 30, height: 124, paddingLeft: 32, paddingRight: 26, borderRadius: 32 },
+  band: { flexDirection: "row", alignItems: "center", gap: 26, marginTop: 44, marginBottom: 30, height: 124, paddingLeft: 32, paddingRight: 26, borderRadius: 32, borderCurve: "circular" },
   way: { flex: 1 },
   wayHint: raised({ ...fonts.medium, fontSize: 23, lineHeight: 32.66 }),
   path: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 3, marginBottom: 1 },
   place: { flexDirection: "row", alignItems: "center", gap: 10 },
   placeText: { ...fonts.bold, fontSize: 26, lineHeight: 36.92 },
-  caret: { opacity: 0.6 },
   ways: { flexDirection: "row", alignItems: "center", gap: 16 },
   origin: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 29 },
   originText: { ...fonts.medium, fontSize: 23, lineHeight: 32.66, flexShrink: 1 },

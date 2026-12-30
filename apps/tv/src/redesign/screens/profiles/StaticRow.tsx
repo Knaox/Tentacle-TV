@@ -18,7 +18,12 @@ export const StaticRow = memo(function StaticRow({ leading, title, note, value, 
 }) {
   const skin = useSkin();
   return (
-    <View accessible accessibilityLabel={[title, note, value].filter(Boolean).join(", ")} style={[styles.row, quiet ? styles.quiet : null]}>
+    <View
+      accessible
+      accessibilityLabel={[title, note, value].filter(Boolean).join(", ")}
+      needsOffscreenAlphaCompositing={false}
+      style={[styles.row, quiet ? styles.quiet : null]}
+    >
       {leading}
       <View style={styles.texts}>
         <Text style={[styles.title, { color: skin.ink }]} numberOfLines={1}>{title}</Text>

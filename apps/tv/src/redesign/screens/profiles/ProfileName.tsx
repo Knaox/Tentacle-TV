@@ -1,6 +1,6 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../icons/Icon";
 import { useMotion } from "../../motion/useMotion";
@@ -14,7 +14,8 @@ import type { ProfileTileModel } from "./profilesTypes";
  * Le nom d'un profil au pied de son portrait, et ce qu'il faut savoir avant d'y
  * entrer (son code PIN, un blocage, « Invitée »). Désigné, il grandit : un seul
  * texte, à l'échelle. Un prénom trop long pour sa colonne étroite s'y coupe
- * (« Marie-Antoi… ») et se lit en entier dès qu'on le désigne.
+ * (« Marie-Antoi… ») et se lit en entier dès qu'on le désigne ; de même, ce qui
+ * le suit (« Bloqué jusqu'à 22:15 ») se resserre à la largeur de sa colonne.
  */
 const LIT = 128;
 const QUIET = 72;
@@ -40,12 +41,12 @@ export const ProfileName = memo(function ProfileName({ model, count, lit, width,
   /** « Ouverture de Léa… », quand le serveur tarde : à la place de ce qui suit le nom. */
   hint?: string;
 }) {
-  const { room, size, quiet, cut } = useMemo(() => {
+  const { room, narrow, size, quiet, cut } = useMemo(() => {
     const widths = panelWidths(count);
     const space = Math.min(widths.lit, 1500) - 48;
     const large = fitTitle(model.name, LIT, space);
     const small = fitTitle(model.name, QUIET, widths.quiet - 32);
-    return { room: space, size: large, quiet: Math.max(QUIET_FLOOR, small), cut: small < QUIET_FLOOR ? widths.quiet - 32 : 0 };
+    return { room: space, narrow: widths.quiet - 24, size: large, quiet: Math.max(QUIET_FLOOR, small), cut: small < QUIET_FLOOR ? widths.quiet - 32 : 0 };
   }, [model.name, count]);
   const grown = useMotion(lit, "panel");
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: (width.value - room) / 2 }] }));
@@ -61,10 +62,22 @@ export const ProfileName = memo(function ProfileName({ model, count, lit, width,
       {cut ? (
         <Animated.Text style={[styles.name, styles.cut, lineOf(quiet), { width: cut, left: (room - cut) / 2 }, small]} numberOfLines={1} allowFontScaling={false}>{model.name}</Animated.Text>
       ) : null}
-      <Facts model={model} hint={hint} />
+      <Fitted narrow={narrow} grown={grown}><Facts model={model} hint={hint} /></Fitted>
     </Animated.View>
   );
 });
+
+/** Plus large que sa colonne étroite, une ligne se resserre — et reprend sa taille avec le nom. */
+function Fitted({ narrow, grown, children }: { narrow: number; grown: SharedValue<number>; children: ReactNode }) {
+  const own = useSharedValue(0);
+  const style = useAnimatedStyle(() => {
+    const least = own.value > narrow ? narrow / own.value : 1;
+    return { transform: [{ scale: least + (1 - least) * Math.min(1, Math.max(0, grown.value)) }] };
+  }, [narrow]);
+  return (
+    <Animated.View onLayout={(event) => { own.value = event.nativeEvent.layout.width; }} style={style}>{children}</Animated.View>
+  );
+}
 
 function Facts({ model, hint }: { model: ProfileTileModel; hint?: string }) {
   const { t } = useTranslation(["familyTv", "family"]);

@@ -7,6 +7,7 @@ import { FocusTarget } from "../../focus/FocusTarget";
 import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon } from "../../icons/Icon";
 import { pressScale, usePressProgress } from "../../motion/pressProgress";
+import { CornerCover } from "../../render/CornerCover";
 import { focusScale } from "../../render/focusScale";
 import { useSkin } from "../../skin/SkinProvider";
 import { colors, scrim } from "../../theme/tokens";
@@ -60,6 +61,7 @@ function Body({ character, focused, state }: { character: AvatarGalleryCharacter
             <ActivityIndicator size="large" color="#fff" />
           </View>
         ) : null}
+        <CornerCover radius={RADIUS} color={skin.bg} />
       </View>
       {done || state === "failed" ? (
         <View style={[styles.badge, { backgroundColor: done ? skin.key : skin.bg2 }]}>
@@ -73,7 +75,8 @@ function Body({ character, focused, state }: { character: AvatarGalleryCharacter
 
 const styles = StyleSheet.create({
   tile: { width: AVATAR_TILE, height: AVATAR_TILE },
-  square: { width: AVATAR_TILE, height: AVATAR_TILE, borderRadius: RADIUS, overflow: "hidden" },
+  // Un rognage droit, sans arrondi : les coins sont peints. Vingt-cinq tuiles arrondies demandaient autant de surfaces au rendu.
+  square: { width: AVATAR_TILE, height: AVATAR_TILE, overflow: "hidden" },
   image: { width: "100%", height: "100%" },
   veil: { alignItems: "center", justifyContent: "center", backgroundColor: scrim(0.5) },
   badge: {
@@ -83,6 +86,7 @@ const styles = StyleSheet.create({
     width: BADGE,
     height: BADGE,
     borderRadius: BADGE / 2,
+    borderCurve: "circular",
     alignItems: "center",
     justifyContent: "center",
   },

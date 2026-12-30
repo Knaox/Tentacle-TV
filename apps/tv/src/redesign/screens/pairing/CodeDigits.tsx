@@ -51,7 +51,7 @@ function Sign({ sign, rank, size, color }: { sign: string; rank: number; size: n
   // Un chiffre occupe toujours la même place : un code qui change ne fait rien bouger à côté.
   const place = /\d/.test(sign) ? { width: size * DIGIT, alignItems: "center" as const } : null;
   return (
-    <Animated.View style={[place, rise]}>
+    <Animated.View needsOffscreenAlphaCompositing={false} style={[place, rise]}>
       <Text style={[size >= 70 ? styles.large : styles.long, { fontSize: size, lineHeight: box, marginVertical: (size - box) / 2, color }]} allowFontScaling={false}>{sign}</Text>
     </Animated.View>
   );

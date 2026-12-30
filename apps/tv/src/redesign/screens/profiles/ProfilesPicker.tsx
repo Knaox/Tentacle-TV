@@ -99,7 +99,7 @@ export const ProfilesPicker = memo(function ProfilesPicker({ model, onPick, onTi
           />
         ))}
       </FocusSection>
-      <Animated.View style={[styles.top, chrome]}>
+      <Animated.View needsOffscreenAlphaCompositing={false} style={[styles.top, chrome]}>
         <FocusSection focusKey={PROFILES_ACTIONS_GROUP} style={styles.actions}>
           {canManage ? (
             <OverlayPill label={t("familyTv:manageProfiles")} icon="userGear" focusKey={PROFILES_MANAGE_KEY} disabled={entering} onPress={onManage} onFocusChange={onAbove} />

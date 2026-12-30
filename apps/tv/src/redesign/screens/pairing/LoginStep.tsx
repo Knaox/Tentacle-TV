@@ -146,7 +146,7 @@ function loginMessage(t: TFunction, error: LoginError): string {
 }
 
 const styles = StyleSheet.create({
-  quick: { flexDirection: "row", alignItems: "center", gap: 24, borderRadius: 28, paddingHorizontal: 30, paddingVertical: 20, marginBottom: 18 },
+  quick: { flexDirection: "row", alignItems: "center", gap: 24, borderRadius: 28, borderCurve: "circular", paddingHorizontal: 30, paddingVertical: 20, marginBottom: 18 },
   quickText: { flex: 1 },
   quickTitle: { ...fonts.bold, fontSize: 28, lineHeight: 38 },
   quickHint: { ...fonts.medium, fontSize: 23, lineHeight: 31 },

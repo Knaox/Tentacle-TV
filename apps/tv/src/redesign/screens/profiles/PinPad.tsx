@@ -132,9 +132,9 @@ const DOT = 26;
 const styles = StyleSheet.create({
   line: raised({ ...fonts.medium, fontSize: 28, lineHeight: 39.76, height: 39.76, marginTop: 14, marginBottom: 36 }),
   dots: { flexDirection: "row", gap: DOT, marginBottom: 46 },
-  dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
+  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, borderCurve: "circular" },
   hollow: { borderWidth: 3 },
   exit: { flexDirection: "row" },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: KEY_GAP, width: 3 * KEY + 2 * KEY_GAP },
-  key: { width: KEY, height: KEY, borderRadius: KEY / 2, alignItems: "center", justifyContent: "center" },
+  key: { width: KEY, height: KEY, borderRadius: KEY / 2, borderCurve: "circular", alignItems: "center", justifyContent: "center" },
 });

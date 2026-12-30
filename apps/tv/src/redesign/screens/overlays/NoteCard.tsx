@@ -38,7 +38,7 @@ export const NoteCard = memo(function NoteCard({ icon, title, text, titleLines =
 const LINE = 36.92;
 
 const styles = StyleSheet.create({
-  card: { width: NOTE.width, flexDirection: "row", alignItems: "flex-start", gap: 22, paddingVertical: 24, paddingHorizontal: 30, borderRadius: 28 },
+  card: { width: NOTE.width, flexDirection: "row", alignItems: "flex-start", gap: 22, paddingVertical: 24, paddingHorizontal: 30, borderRadius: 28, borderCurve: "circular" },
   texts: { flex: 1 },
   title: raised({ ...fonts.bold, fontSize: 26, lineHeight: LINE }),
   text: raised({ ...fonts.medium, fontSize: 26, lineHeight: LINE }),

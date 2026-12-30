@@ -102,7 +102,7 @@ function SwatchBody({ tint, selected, focused }: { tint: string; selected: boole
 const styles = StyleSheet.create({
   explain: { marginTop: 18, marginBottom: 36, maxWidth: 725 },
   swatches: { flexDirection: "row", gap: 22, marginBottom: 44, alignSelf: "stretch" },
-  swatch: { width: SWATCH, height: SWATCH, borderRadius: SWATCH / 2, alignItems: "center", justifyContent: "center" },
+  swatch: { width: SWATCH, height: SWATCH, borderRadius: SWATCH / 2, borderCurve: "circular", alignItems: "center", justifyContent: "center" },
   ring: { borderWidth: 8 },
   // Pleine largeur : BAS depuis la dernière couleur y mène.
   submit: { flexDirection: "row", alignItems: "center", gap: 16, alignSelf: "stretch" },

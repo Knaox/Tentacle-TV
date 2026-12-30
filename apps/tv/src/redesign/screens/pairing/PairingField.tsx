@@ -96,7 +96,7 @@ function Face({ focused, icon, shown, placeholder, busy }: { focused: boolean; i
   const color = focused ? (empty ? FOCUS_INK_SOFT : FOCUS_INK) : empty ? alpha(skin.ink3, 0.8) : skin.ink;
   return (
     <View style={[styles.field, { backgroundColor: focused ? FOCUS_WHITE : skin.fill }]}>
-      <View style={styles.icon}><Icon name={icon} size={34.8} color={focused ? FOCUS_INK : skin.ink} /></View>
+      <View style={styles.icon}><Icon name={icon} size={34.8} color={alpha(focused ? FOCUS_INK : skin.ink, 0.85)} /></View>
       <Text style={[styles.value, { color }]} numberOfLines={1}>{empty ? placeholder : shown}</Text>
       {busy ? <ActivitySpinner size="large" color={focused ? FOCUS_INK : skin.ink} /> : null}
     </View>
@@ -105,8 +105,8 @@ function Face({ focused, icon, shown, placeholder, busy }: { focused: boolean; i
 
 const styles = StyleSheet.create({
   block: { alignSelf: "stretch" },
-  field: { height: FIELD.height, borderRadius: FIELD.radius, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 26 },
-  icon: { opacity: 0.85, marginBottom: 1 },
+  field: { height: FIELD.height, borderRadius: FIELD.radius, borderCurve: "circular", flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 26 },
+  icon: { marginBottom: 1 },
   value: { ...fonts.semibold, flex: 1, fontSize: 31, lineHeight: 44 },
   hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0 },
 });

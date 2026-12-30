@@ -25,7 +25,7 @@ export const ScreenSkeleton = memo(function ScreenSkeleton({ nav }: ScreenSkelet
   // Les affiches fantômes à la taille des cartes réglée : rien ne saute à l'arrivée.
   const card = useOpenCardMetrics();
   const bone = (key: string | number, width: number, height: number, borderRadius: number, marginTop = 0) => (
-    <View key={key} style={[styles.bone, { width, height, borderRadius, marginTop, backgroundColor: skin.fill }]} />
+    <View key={key} style={[styles.bone, { width, height, borderRadius, borderCurve: "circular", marginTop, backgroundColor: skin.fill }]} />
   );
   return (
     <View style={[styles.root, { backgroundColor: skin.bg }]} accessibilityRole="progressbar">

@@ -101,7 +101,7 @@ function Eyes({ gaze }: { gaze: MascotGaze }) {
 
 function Dot({ x, y, r, color }: { x: number; y: number; r: number; color: string }) {
   const size = 2 * r * UNIT;
-  return <View style={{ position: "absolute", left: (x - r - EYES.x) * UNIT, top: (y - r - EYES.y) * UNIT, width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />;
+  return <View style={{ position: "absolute", left: (x - r - EYES.x) * UNIT, top: (y - r - EYES.y) * UNIT, width: size, height: size, borderRadius: size / 2, borderCurve: "circular", backgroundColor: color }} />;
 }
 
 const place = (box: { x: number; y: number; width: number; height: number }) => ({ left: box.x * UNIT, top: box.y * UNIT, width: box.width * UNIT, height: box.height * UNIT });

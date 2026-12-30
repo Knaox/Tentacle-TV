@@ -47,7 +47,7 @@ export const NoticeToast = memo(function NoticeToast({ notice }: { notice: Pick<
 
 const styles = StyleSheet.create({
   layer: { position: "absolute", left: 0, right: 0, bottom: 70, alignItems: "center", zIndex: 20 },
-  pill: { maxWidth: 1400, paddingVertical: 20, paddingHorizontal: 36, borderRadius: 40, backgroundColor: FOCUS_WHITE },
+  pill: { maxWidth: 1400, paddingVertical: 20, paddingHorizontal: 36, borderRadius: 40, borderCurve: "circular", backgroundColor: FOCUS_WHITE },
   title: { ...fonts.bold, fontSize: 28, lineHeight: 33.6, color: FOCUS_INK, textAlign: "center" },
   text: { ...fonts.medium, color: FOCUS_INK_SOFT },
 });

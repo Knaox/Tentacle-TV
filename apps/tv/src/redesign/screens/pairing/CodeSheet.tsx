@@ -90,7 +90,7 @@ function QrCode({ link }: { link: string }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  face: { ...StyleSheet.absoluteFillObject, borderRadius: 44, backfaceVisibility: "hidden" },
+  face: { ...StyleSheet.absoluteFillObject, borderRadius: 44, borderCurve: "circular", backfaceVisibility: "hidden" },
   // Le QR code tient dans ses marges : seule la feuille du portrait rogne ce qu'elle porte.
   portrait: { overflow: "hidden" },
   paper: { backgroundColor: FOCUS_WHITE },

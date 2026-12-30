@@ -57,7 +57,7 @@ function Body({ label, icon, checked, focused, hidden }: { label: string; icon?:
 }
 
 const styles = StyleSheet.create({
-  pill: { height: HEIGHT, borderRadius: HEIGHT / 2, paddingHorizontal: 34, justifyContent: "center" },
+  pill: { height: HEIGHT, borderRadius: HEIGHT / 2, borderCurve: "circular", paddingHorizontal: 34, justifyContent: "center" },
   content: { flexDirection: "row", alignItems: "center", gap: 14 },
   hidden: { opacity: 0 },
   label: { ...fonts.bold, fontSize: 28 },

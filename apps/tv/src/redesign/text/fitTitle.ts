@@ -15,7 +15,17 @@ export function fitTitle(title: string, max: number, width: number): number {
   return Math.max(1, Math.floor(size));
 }
 
-/** Le titre sur plusieurs lignes équilibrées, sans couper un mot : `DisplayTitle` s'en sert. */
+/** Une ligne de plus ne gagne que si elle grandit le titre d'un vingtième (`titleFit`) : rapetissé de peu, il ne la prenait pas. */
+const STEADY_ROOM = 0.95;
+
+/**
+ * Le titre sur plusieurs lignes équilibrées, sans couper un mot : `DisplayTitle` s'en sert. `steady` : le corps d'abord,
+ * comme le titre d'une page dans l'artefact — une ligne de plus dès qu'il faudrait rapetisser.
+ */
 export function fitTitleLines(title: string, max: number, width: number, lines: number, steady = false) {
-  return layOut(title, { width, max, min: Math.min(max, 62), lines, hardLines: Math.max(lines, 3), floor: 38, steady });
+  const lay = (room: number) => layOut(title, { width: room, max, min: Math.min(max, 62), lines, hardLines: Math.max(lines, 3), floor: 38 });
+  const fitted = lay(width);
+  if (!steady || fitted.size >= max) return fitted;
+  const taller = lay(width * STEADY_ROOM);
+  return taller.size > fitted.size ? taller : fitted;
 }

@@ -101,7 +101,7 @@ function Layer({ present, still, children }: {
     p.value = withSpring(1, PAGE);
   }, [present, instant, p]);
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, 0.2 + 0.8 * p.value), transform: [{ scale: 1.09 - 0.09 * p.value }] }));
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
+  return <Animated.View pointerEvents="none" needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({
