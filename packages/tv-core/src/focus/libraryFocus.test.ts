@@ -3,6 +3,7 @@ import {
   filterFocusAfterClearAll,
   filterPillPress,
   libraryClaimAfterLoad,
+  libraryClaimWall,
   libraryEntryKey,
   libraryFocusMoved,
   libraryPrefetchTarget,
@@ -53,6 +54,16 @@ describe("les quatre pastilles", () => {
     expect(filterFocusAfterClearAll("empty:primary")).toBe("grid:0");
     expect(filterFocusAfterClearAll("empty:primary", "group:genre:g:0")).toBe("group:genre:g:0");
     expect(filterFocusAfterClearAll("sheet:clear")).toBeNull();
+  });
+});
+
+describe("rangée par couleur", () => {
+  it("le mur qu'on vient de choisir prend le focus à la pastille, si personne n'a bougé", () => {
+    const chosen = { chosen: true, ready: true, focusedKey: "pill:group" };
+    expect(libraryClaimWall(chosen)).toBe("grid:0");
+    expect(libraryClaimWall({ ...chosen, ready: false })).toBeNull();
+    expect(libraryClaimWall({ ...chosen, chosen: false })).toBeNull();
+    expect(libraryClaimWall({ ...chosen, focusedKey: "pill:sort" })).toBeNull();
   });
 });
 

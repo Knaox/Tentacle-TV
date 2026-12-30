@@ -44,6 +44,15 @@ export function libraryClaimAfterLoad(state: { loading: boolean; items: number; 
   return first;
 }
 
+/**
+ * « Ranger par » › Couleur (BI-10) : c'est une autre page qui s'ouvre — le mur
+ * rangé, sa première affiche prend le focus à la pastille, si personne n'a bougé.
+ * `chosen` : on vient de la choisir ; `ready` : le mur est là, le volet parti.
+ */
+export function libraryClaimWall(state: { chosen: boolean; ready: boolean; focusedKey: string | null }): string | null {
+  return state.chosen && state.ready && state.focusedKey === LIBRARY_LOADING_ENTRY ? GRID_FIRST_KEY : null;
+}
+
 /** OK sur une pastille (BI-5) : « Au hasard » ouvre une fiche, les autres leur volet. */
 export function filterPillPress(pill: string): "random" | "openSheet" {
   return pill === "random" ? "random" : "openSheet";

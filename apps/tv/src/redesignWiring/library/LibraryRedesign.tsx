@@ -6,7 +6,7 @@ import { useLibraryFilters } from "../../hooks/useLibraryFilters";
 import { railNavigate } from "../../navigation/railNavigate";
 import type { RootStackParamList } from "../../navigation/types";
 import { usePerfReady } from "../../platform/perf";
-import { useClearAllFocus, useLibraryGroups, useLibraryLoadReprise } from "../../platform/tvos/screens/library";
+import { useClearAllFocus, useLibraryGroups, useLibraryLoadReprise, useWallReprise } from "../../platform/tvos/screens/library";
 import { RENDER } from "../../redesign/render/renderProfile";
 import { GridSettleProvider } from "../../redesign/screens/library/gridSettlePort";
 import type { LibraryFilterKey } from "../../redesign/screens/library/libraryTypes";
@@ -132,6 +132,7 @@ export function LibraryRedesign({ libraryId, libraryName }: Params) {
   }, [clearFocus, update]);
 
   useLibraryLoadReprise(focus, { loading, items: shown }, first);
+  useWallReprise(focus, { rainbow, ready: rainbow && !loading && !sheets.covering && shown > 0 });
   // Le mode de mesure (Android TV, éteint par défaut) : la bibliothèque est prête.
   usePerfReady("bibliothèque", !loading);
 
