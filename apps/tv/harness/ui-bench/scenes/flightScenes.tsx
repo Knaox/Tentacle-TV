@@ -3,6 +3,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NavigationContainer, NavigationIndependentTree, useNavigation, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { TV_MOTION } from "@tentacle-tv/theme";
+import { CARD_FOCUS_SCALE } from "../../../src/redesign/cards/cardFocus";
 import { CardFrame } from "../../../src/redesign/cards/CardFrame";
 import { PillButton } from "../../../src/redesign/controls/PillButton";
 import { FocusTarget } from "../../../src/redesign/focus/FocusTarget";
@@ -56,7 +57,7 @@ function List({ vanishing = false }: { vanishing?: boolean }) {
   const [there, setThere] = useState(true);
   const open = useCallback(() => {
     // Ce que fait la cible quand OK s'enfonce, puis se relâche.
-    noteTakeoff(card.current, { uri: demoPoster(IDS[AT]) });
+    noteTakeoff(card.current, { uri: demoPoster(IDS[AT]), scale: CARD_FOCUS_SCALE });
     setTimeout(() => nav.navigate("Page"), 90);
     if (!vanishing) return;
     setTimeout(() => setThere(false), STEP_MS / 2);

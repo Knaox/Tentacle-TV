@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import type { ArtworkPalette } from "../color/artworkPalette";
 import { FocusTarget } from "../focus/FocusTarget";
+import { CARD_FOCUS_SCALE } from "./cardFocus";
 
 /**
  * L'ossature d'une carte focalisable : sa LÉGENDE, puis sa cible
@@ -44,18 +45,24 @@ export interface CardShellProps {
   flightUri?: string | null;
   /** Les couleurs de cette image : la page qui s'ouvre les porte aussitôt. */
   flightPalette?: ArtworkPalette;
+  /** Comment l'image grandit sous le focus, si ce n'est pas comme un `CardFrame` : d'un bloc avec une carte ouverte, large de `span`. */
+  flightLift?: { scale: number; span: number };
   style?: StyleProp<ViewStyle>;
   /** La légende, dessinée SOUS la cible. */
   children?: ReactNode;
 }
 
 export const CardShell = memo(function CardShell(props: CardShellProps) {
-  const { focusKey, width, frameHeight, frame, centerFrame = false, front, onPress, onLongPress, onTargetFocusChange, accessibilityLabel, flightUri, flightPalette, style, children } = props;
+  const { focusKey, width, frameHeight, frame, centerFrame = false, front, onPress, onLongPress, onTargetFocusChange, accessibilityLabel, flightUri, flightPalette, flightLift, style, children } = props;
   const renderFrame = useCallback(
     () => (centerFrame ? <View style={styles.center}>{frame}</View> : frame),
     [centerFrame, frame],
   );
-  const flight = useMemo(() => (flightUri ? { uri: flightUri, height: frameHeight, palette: flightPalette } : undefined), [flightUri, frameHeight, flightPalette]);
+  const { scale = CARD_FOCUS_SCALE, span } = flightLift ?? {};
+  const flight = useMemo(
+    () => (flightUri ? { uri: flightUri, height: frameHeight, palette: flightPalette, scale, span } : undefined),
+    [flightUri, frameHeight, flightPalette, scale, span],
+  );
   return (
     // Jamais aplatie (`collapsable={false}`) : sur Android, `zIndex` posé au
     // focus ferait créer la vue et re-parenter la cible — qui perdait le focus.
