@@ -20,14 +20,16 @@ export const ProgressBar = memo(function ProgressBar({ value, height = 6, onWhit
   const round = { height, borderRadius: height / 2 };
   const part = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
   return (
-    <View style={[styles.track, round, { backgroundColor: onWhite ? alpha(FOCUS_INK, 0.18) : white(0.26) }, style]}>
+    <View style={[round, { backgroundColor: onWhite ? alpha(FOCUS_INK, 0.18) : white(0.26) }, style]}>
       {part > 0 ? (
-        <View style={[styles.track, round, { width: `${part * 100}%` }]}>
-          <BrandGradient style={round} />
+        <View style={{ height, width: `${part * 100}%`, minWidth: height }}>
+          <BrandGradient style={[styles.fill, round]} />
         </View>
       ) : null}
     </View>
   );
 });
 
-const styles = StyleSheet.create({ track: { overflow: "hidden" } });
+// Le dégradé s'arrondit LUI-MÊME : une piste et une part qui rognaient leur contenu demandaient deux surfaces au rendu par
+// barre, à chaque image. Au moins aussi large que haut, un début de lecture est un point.
+const styles = StyleSheet.create({ fill: { overflow: "hidden" } });
